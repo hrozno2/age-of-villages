@@ -17,6 +17,8 @@ namespace AgeOfVillages.View
     {
         /// <summary>The building the player has selected (0 for none). A generator shows its power area.</summary>
         public int SelectedBuildingId;
+        /// <summary>The core game: the buildings selected together (see PlacementController.Group), outlined.</summary>
+        public System.Collections.Generic.List<int> SelectedGroup;
 
         MatchRunner runner;
         UnitViews units;
@@ -221,6 +223,18 @@ namespace AgeOfVillages.View
                     var def = d.buildings[b.Def];
                     if (def.powerRadius > 0) PowerArea(b.Origin, def.width, def.height, def.powerRadius);
                 }
+            // The core game: the buildings selected together, each outlined on the ground.
+            if (SelectedGroup != null && SelectedGroup.Count > 1)
+            {
+                var edge = (Color32)new Color(1f, 0.86f, 0.42f, 0.95f);
+                for (int i = 0; i < s.Buildings.Count; i++)
+                {
+                    var b = s.Buildings[i];
+                    if (!SelectedGroup.Contains(b.Id)) continue;
+                    var def = d.buildings[b.Def];
+                    Outline(b.Origin.X - 0.2f, b.Origin.Y - 0.2f, b.Origin.X + def.width + 0.2f, b.Origin.Y + def.height + 0.2f, 0.07f, 0.16f, edge);
+                }
+            }
             if (previewPower) PowerArea(previewOrigin, previewW, previewH, previewRadius);
             if (previewReach) Square(reachOrigin, reachW, reachH, reachRadius, Palette.Reach, 0.06f);
             if (previewRange) RangeRing(rangeOrigin, rangeW, rangeH, rangeMilli / (float)Geo.Tile, WithAlpha(Palette.Team(runner.HumanPlayer), 0.7f), false);

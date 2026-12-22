@@ -108,6 +108,7 @@ namespace AgeOfVillages.View
             runner = GetComponent<MatchRunner>();
             overlay = GetComponent<OverlayView>();
             buildingViews = GetComponent<BuildingViews>();
+            overlay.SelectedGroup = Group;
             var art = ViewArt.Require();
             ground = new QuadBatch("Placement ground", transform, art.Overlay);
             ghostOk = GhostMaterial(art, Palette.GhostOk, GhostAlpha);
@@ -181,6 +182,93 @@ namespace AgeOfVillages.View
         {
             SelectedBuildingId = buildingId;
             overlay.SelectedBuildingId = buildingId;
+            Group.Clear();
+        }
+
+        // ---- The core game: several buildings at once (a double click on one: all of its kind; a box dragged over the map) ----
+
+        /// <summary>The buildings selected together (two or more), the first of them also SelectedBuildingId; empty otherwise.</summary>
+        public readonly List<int> Group = new List<int>();
+
+        /// <summary>True while a selection box is being dragged; Box is its screen rectangle (Input System pixels).</summary>
+        public bool Boxing { get; private set; }
+        public Rect Box { get; private set; }
+
+        const float DoubleClickSeconds = 0.35f, BoxPixels = 8f;
+        Vector2 boxFrom;
+        bool boxArmed;
+        int lastClickId;
+        float lastClickTime = -10f;
+
+        /// <summary>Selects these buildings together (one: plainly; none: nothing).</summary>
+        public void SelectGroup(List<int> ids)
+        {
+            Select(ids.Count > 0 ? ids[0] : 0);
+            if (ids.Count > 1) Group.AddRange(ids);
+        }
+
+        // Ours, standing, seen, and something an order can reach: a soldier building or one that takes levels (not the
+        // Hero Shop, whose selection opens the shop instead of a card).
+        bool Groupable(Match m, Building b)
+        {
+            var shop = ShopSystem.BuildingOf(m.State, runner.HumanPlayer);
+            return b.Owner == runner.HumanPlayer && b.Hp > 0 && buildingViews.TryGetSeen(b.Id, out _) && (shop == null || shop.Id != b.Id)
+                && (Stream.LaneOf(m.State, b.Id) >= 0 || (TownTech.Levels(m.Defs, b) && !FortSystem.IsTownWallSection(m.State, m.Defs, b)));
+        }
+
+        /// <summary>Selects every building of ours of the same kind as this one.</summary>
+        public void SelectKind(int buildingId)
+        {
+            var m = runner.Match;
+            var one = m != null ? m.State.Buildings.Find(x => x.Id == buildingId) : null;
+            if (one == null || !Groupable(m, one)) { Select(buildingId); return; }
+            var ids = new List<int>();
+            foreach (var b in m.State.Buildings) if (b.Def == one.Def && Groupable(m, b)) ids.Add(b.Id);
+            SelectGroup(ids);
+        }
+
+        /// <summary>Selects every building of ours whose middle is inside this screen rectangle (Input System pixels).</summary>
+        public void SelectInBox(Rect screen)
+        {
+            var m = runner.Match;
+            if (m == null) return;
+            if (cam == null) cam = Camera.main;
+            var ids = new List<int>();
+            foreach (var b in m.State.Buildings)
+            {
+                if (!Groupable(m, b)) continue;
+                var bd = m.Defs.buildings[b.Def];
+                var at = cam.WorldToScreenPoint(WorldSpace.FootprintCenter(b.Origin, bd.width, bd.height));
+                if (at.z > 0f && screen.Contains(new Vector2(at.x, at.y))) ids.Add(b.Id);
+            }
+            SelectGroup(ids);
+        }
+
+        // A press on the map arms the box; moving BoxPixels makes it a box; letting go selects what is inside. A second
+        // click on the same building soon after the first selects all of its kind.
+        void UpdateGroup(Match m, Mouse mouse)
+        {
+            if (!Stream.On(m.State)) { Boxing = boxArmed = false; return; }
+            if (leftPressed && !PointerOverUi)
+            {
+                boxArmed = true; boxFrom = Pointer;
+                int id = SelectedBuildingId;
+                if (id != 0 && id == lastClickId && Time.unscaledTime - lastClickTime < DoubleClickSeconds) { SelectKind(id); lastClickId = 0; }
+                else { lastClickId = id; lastClickTime = Time.unscaledTime; }
+            }
+            if (!boxArmed) return;
+            if (mouse.leftButton.isPressed)
+            {
+                var r = Rect.MinMaxRect(Mathf.Min(boxFrom.x, Pointer.x), Mathf.Min(boxFrom.y, Pointer.y), Mathf.Max(boxFrom.x, Pointer.x), Mathf.Max(boxFrom.y, Pointer.y));
+                if (r.width > BoxPixels || r.height > BoxPixels) Boxing = true;
+                Box = r;
+                return;
+            }
+            boxArmed = false;
+            if (!Boxing) return;
+            Boxing = false;
+            lastClickId = 0;
+            SelectInBox(Box);
         }
 
         void Update()
@@ -227,6 +315,10 @@ namespace AgeOfVillages.View
 
             if (Active) UpdatePlacing(m, keyboard);
             else if (leftPressed && !PointerOverUi) Select(PickBuilding(m));
+            if (!Active) UpdateGroup(m, mouse); else Boxing = boxArmed = false;
+            for (int i = Group.Count - 1; i >= 0; i--) if (!Exists(m.State, Group[i])) Group.RemoveAt(i);
+            if (Group.Count == 1) Group.Clear();
+            if (Group.Count > 0 && !Group.Contains(SelectedBuildingId)) { SelectedBuildingId = Group[0]; overlay.SelectedBuildingId = Group[0]; }
 
             if (SelectedBuildingId != 0 && (!Exists(m.State, SelectedBuildingId) || (FogOfWar.On && !buildingViews.TryGetSeen(SelectedBuildingId, out _)))) Select(0);
         }
