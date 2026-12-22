@@ -31,7 +31,7 @@ namespace AgeOfVillages.View
                 case HeroMode.Recall: return RosterStrip.CanBuy(s, d, h) ? "Going shopping" : "Riding home";
                 case HeroMode.Heal: return RosterStrip.CanBuy(s, d, h) ? "Shopping" : "Healing up";
                 case HeroMode.Rotate: return "Joining a fight";
-                case HeroMode.Group: return TeamCalls(s, h) ? "Grouping up" : "Awaiting wave";
+                case HeroMode.Group: return TeamCalls(s, h) ? "Grouping up" : Sim.Stream.On(s) ? "Waiting for soldiers" : "Awaiting wave";
                 case HeroMode.Jungle: return "Clearing camp";
                 default: return At(s, u.TargetEntityId != 0 ? "Pushing" : "Riding", h.Lane);
             }

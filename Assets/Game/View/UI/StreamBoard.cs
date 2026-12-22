@@ -1,0 +1,439 @@
+using System.Collections.Generic;
+using AgeOfVillages.Sim;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.UIElements;
+
+namespace AgeOfVillages.View
+{
+    /// <summary>
+    /// The core game's town board (B, or the strip's Board button): one window at the right with two pages. Buildings:
+    /// a row for every soldier building and workshop the player owns, with its name, level, trail buttons, its next
+    /// level and its next upgrade, each with the price; over them one trail and "level up all" for the lot. Upgrades:
+    /// every soldier upgrade and workshop level, one click each, greyed with the reason when it cannot be bought.
+    /// Hidden in every other match.
+    /// </summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    public sealed class StreamBoard : IHudPart
+    {
+        public const string WindowName = "town-board";
+        const int RefreshTicks = 5;
+
+        /// <summary>Whether the board is open; the strip's button and B flip it.</summary>
+        public static bool Open { get; private set; }
+        public static void Toggle() { Open = !Open; }
+        public static void SetOpen(bool on) { Open = on; }
+
+        sealed class Line
+        {
+            public int Id, Upgrade = -1;
+            public Label Name;
+            public readonly List<Button> Lanes = new List<Button>();
+            public Button Level, Up;
+            public Label LevelText, UpText;
+            public PriceTag LevelPrice, UpPrice;
+        }
+
+        MatchRunner runner;
+        PlacementController placement;
+        VisualElement window, buildingsPage, upgradesPage, rows, upRows;
+        Button tabBuildings, tabUpgrades;
+        readonly List<Button> allLanes = new List<Button>();
+        Button allLevel;
+        Label allLevelText, allWhy;
+        PriceTag allPrice;
+        readonly List<Line> lines = new List<Line>(), upLines = new List<Line>();
+        bool upgradesShown;
+        int shownTick = int.MinValue;
+        string shownKey = "";
+
+        public void Build(VisualElement root, MatchRunner matchRunner)
+        {
+            runner = matchRunner;
+            placement = Object.FindAnyObjectByType<PlacementController>();
+            var old = root.Q(WindowName);
+            if (old != null) old.RemoveFromHierarchy();
+            window = StreamControls.Panel(WindowName);
+            var w = window.style;
+            w.position = Position.Absolute; w.top = 106; w.right = 8; w.width = 620; w.bottom = 236;
+            w.paddingLeft = w.paddingRight = 8; w.paddingTop = 6; w.paddingBottom = 6;
+
+            var head = StreamControls.Row(window);
+            head.style.marginTop = 0; head.style.flexShrink = 0;
+            var title = StreamControls.Word("Town board", 18, head, "town-board-title");
+            title.style.color = HudArt.Brass; title.style.unityFontStyleAndWeight = FontStyle.Bold; title.style.marginRight = 12;
+            tabBuildings = StreamControls.Small(head, "board-tab-buildings", "Buildings", () => { upgradesShown = false; shownTick = int.MinValue; });
+            tabUpgrades = StreamControls.Small(head, "board-tab-upgrades", "Upgrades", () => { upgradesShown = true; shownTick = int.MinValue; });
+            var gap = new VisualElement(); gap.style.flexGrow = 1; head.Add(gap);
+            StreamControls.Small(head, "board-close", "Close (B)", () => Open = false);
+
+            buildingsPage = new VisualElement { name = "board-buildings" };
+            buildingsPage.style.flexGrow = 1; buildingsPage.style.flexShrink = 1;
+            window.Add(buildingsPage);
+            var all = StreamControls.Row(buildingsPage);
+            all.style.flexShrink = 0;
+            StreamControls.Word("All:", 14, all).style.width = 40;
+            allLanes.Clear();
+            for (int l = 0; l < 4; l++) { int lane = l; allLanes.Add(StreamControls.Small(all, "board-all-trail-" + l, "", () => AllTo(lane))); }
+            allLevel = Priced(all, "board-level-all", out allLevelText, out allPrice, LevelAll);
+            allLevel.style.marginLeft = 10;
+            allWhy = StreamControls.Word("", 12, buildingsPage, "board-level-why");
+            allWhy.style.color = new Color(1f, 0.62f, 0.5f);
+            allWhy.style.flexShrink = 0;
+            var cols = StreamControls.Row(buildingsPage);
+            cols.style.flexShrink = 0;
+            Head(cols, "Building", 150); Head(cols, "Trail", 188); Head(cols, "Next level", 112); Head(cols, "Next upgrade", 120);
+            var scroll = new ScrollView(ScrollViewMode.Vertical) { name = "board-rows", horizontalScrollerVisibility = ScrollerVisibility.Hidden };
+            scroll.style.flexGrow = 1; scroll.style.flexShrink = 1;
+            buildingsPage.Add(scroll);
+            rows = scroll.contentContainer;
+
+            upgradesPage = new VisualElement { name = "board-upgrades" };
+            upgradesPage.style.flexGrow = 1; upgradesPage.style.flexShrink = 1;
+            window.Add(upgradesPage);
+            var upScroll = new ScrollView(ScrollViewMode.Vertical) { name = "board-upgrade-rows", horizontalScrollerVisibility = ScrollerVisibility.Hidden };
+            upScroll.style.flexGrow = 1; upScroll.style.flexShrink = 1;
+            upgradesPage.Add(upScroll);
+            upRows = upScroll.contentContainer;
+
+            window.style.display = DisplayStyle.None;
+            (root.Q("hud") ?? root).Add(window);
+            lines.Clear(); upLines.Clear();
+            shownKey = ""; shownTick = int.MinValue;
+        }
+
+        static void Head(VisualElement row, string text, int width)
+        {
+            var l = StreamControls.Word(text, 12, row);
+            l.style.width = width; l.style.color = HudArt.Brass;
+        }
+
+        static Button Priced(VisualElement parent, string name, out Label text, out PriceTag price, System.Action click)
+        {
+            var bt = StreamControls.Small(parent, name, "", click);
+            bt.style.flexWrap = Wrap.NoWrap;
+            text = bt.Q<Label>();
+            price = new PriceTag();
+            price.style.marginLeft = 4;
+            bt.Add(price);
+            return bt;
+        }
+
+        public void Refresh()
+        {
+            var m = runner != null ? runner.Match : null;
+            if (window == null || m == null) return;
+            var s = m.State;
+            bool on = Stream.On(s) && s.Winner == Winner.None;
+            if (on) Keys();
+            bool shows = on && Open;
+            window.style.display = shows ? DisplayStyle.Flex : DisplayStyle.None;
+            if (!shows) return;
+            if (s.Tick < shownTick + RefreshTicks && s.Tick >= shownTick) return;
+            shownTick = s.Tick;
+            buildingsPage.style.display = upgradesShown ? DisplayStyle.None : DisplayStyle.Flex;
+            upgradesPage.style.display = upgradesShown ? DisplayStyle.Flex : DisplayStyle.None;
+            tabBuildings.EnableInClassList("current", !upgradesShown);
+            tabUpgrades.EnableInClassList("current", upgradesShown);
+            var d = m.Defs;
+            int me = runner.HumanPlayer;
+            PanelKit.Runner = runner;
+            if (upgradesShown) FillUpgrades(s, d, me); else FillBuildings(s, d, me);
+        }
+
+        void Keys()
+        {
+            var kb = Keyboard.current;
+            if (kb == null || (placement != null && placement.InputBlocked)) return;
+            var panel = window.panel;
+            if (panel != null && panel.focusController.focusedElement is TextField) return;
+            if (kb.bKey.wasPressedThisFrame) { Open = !Open; shownTick = int.MinValue; }
+            if (Open && kb.escapeKey.wasPressedThisFrame && (placement == null || placement.EscapeUsedFrame != Time.frameCount)) Open = false;
+        }
+
+        // ---- Buildings ----
+
+        // Every soldier building and workshop of ours, in the order they were placed.
+        static List<int> Owned(MatchState s, GameDefs d, int me)
+        {
+            var ids = new List<int>();
+            var r = d.houseRules.stream;
+            foreach (var b in s.Buildings)
+            {
+                if (b.Owner != me || b.Hp <= 0) continue;
+                string id = d.buildings[b.Def].id;
+                bool shop = Stream.LaneOf(s, b.Id) >= 0 || r.workshops.Exists(x => x.id == id) || r.upgrades.Exists(x => x.building == id);
+                if (shop) ids.Add(b.Id);
+            }
+            return ids;
+        }
+
+        void FillBuildings(MatchState s, GameDefs d, int me)
+        {
+            var ids = Owned(s, d, me);
+            string key = string.Join(",", ids);
+            if (key != shownKey) LayOut(s, d, ids);
+            shownKey = key;
+            int lanes = Lanes.Count(s.Map);
+            bool blocked = placement != null && placement.InputBlocked;
+            var soldiers = StreamOrders.SoldierBuildings(s, me);
+            int shared = StreamOrders.SharedLane(s, soldiers);
+            for (int l = 0; l < allLanes.Count; l++) LaneButton(allLanes[l], l, lanes, soldiers.Count > 0 && shared == (l >= 3 ? lanes : l), soldiers.Count > 0 && !blocked);
+            var ups = StreamOrders.LevelUp(s, d, me, ids);
+            int wood = 0, gold = 0;
+            foreach (var c in ups) { var p = StreamOrders.LevelPrice(s, d, me, ((BuyLevel)c).BuildingId); wood += p.Wood; gold += p.Gold; }
+            allLevelText.text = ups.Count > 0 ? "Level up " + ups.Count + " of " + ids.Count : "Level up all";
+            allPrice.Set(wood, gold);
+            allPrice.style.display = ups.Count > 0 ? DisplayStyle.Flex : DisplayStyle.None;
+            StreamControls.SetOn(allLevel, ups.Count > 0 && !blocked);
+            allLevel.tooltip = "Starts the next level of as many of them as your wood and gold pay for, cheapest first";
+            allWhy.text = ids.Count == 0 ? "No soldier buildings or workshops yet" : ups.Count > 0 ? "" : StreamControls.WhyNoLevel(s, d, me, ids);
+            foreach (var line in lines) FillLine(s, d, me, line, lanes, blocked);
+        }
+
+        void LayOut(MatchState s, GameDefs d, List<int> ids)
+        {
+            rows.Clear();
+            lines.Clear();
+            for (int i = 0; i < ids.Count; i++)
+            {
+                var line = new Line { Id = ids[i] };
+                var row = StreamControls.Row(rows);
+                row.name = "board-row-" + ids[i];
+                row.style.paddingTop = row.style.paddingBottom = 2;
+                if (i % 2 == 1) row.style.backgroundColor = new Color(1f, 1f, 1f, 0.05f);
+                line.Name = StreamControls.Word("", 14, row);
+                line.Name.style.width = 150; line.Name.style.overflow = Overflow.Hidden;
+                line.Name.style.flexShrink = 0;
+                var trails = new VisualElement(); trails.style.flexDirection = FlexDirection.Row; trails.style.width = 188; trails.style.flexShrink = 0;
+                row.Add(trails);
+                if (Stream.LaneOf(s, ids[i]) >= 0)
+                    for (int l = 0; l < 4; l++)
+                    {
+                        int lane = l, id = ids[i];
+                        var bt = StreamControls.Small(trails, "board-trail-" + id + "-" + l, "", () => OneTo(id, lane));
+                        bt.style.paddingLeft = bt.style.paddingRight = 3; bt.style.marginRight = 2;
+                        line.Lanes.Add(bt);
+                    }
+                int bid = ids[i];
+                line.Level = Priced(row, "board-level-" + bid, out line.LevelText, out line.LevelPrice, () => Level(bid));
+                line.Level.style.width = 108; line.Level.style.flexShrink = 0;
+                line.Up = Priced(row, "board-upgrade-" + bid, out line.UpText, out line.UpPrice, () => Upgrade(line));
+                line.Up.style.flexShrink = 1; line.Up.style.flexGrow = 1; line.Up.style.overflow = Overflow.Hidden;
+                line.UpText.style.flexShrink = 1; line.UpText.style.overflow = Overflow.Hidden; line.UpText.style.textOverflow = TextOverflow.Ellipsis;
+                line.UpPrice.style.flexShrink = 0;
+                lines.Add(line);
+            }
+        }
+
+        void FillLine(MatchState s, GameDefs d, int me, Line line, int lanes, bool blocked)
+        {
+            var b = s.Buildings.Find(x => x.Id == line.Id);
+            if (b == null) return;
+            int level = TownTech.Level(s, b);
+            string name = d.buildings[b.Def].name + "  Lv " + level;
+            if (line.Name.text != name) line.Name.text = name;
+            int lane = Stream.LaneOf(s, b.Id);
+            for (int l = 0; l < line.Lanes.Count; l++) LaneButton(line.Lanes[l], l, lanes, lane == (l >= 3 ? lanes : l), !blocked);
+
+            var r = TownTech.CheckLevel(s, d, me, b.Id);
+            var e = TownTech.Entry(s, b.Id);
+            var price = StreamOrders.LevelPrice(s, d, me, b.Id);
+            if (e != null && e.Job == TechJob.Level) { line.LevelText.text = "Lv " + e.JobWhat + " " + (e.JobTotal > 0 ? e.JobTicks * 100 / e.JobTotal : 0) + "%"; line.LevelPrice.style.display = DisplayStyle.None; }
+            else if (r == TechResult.MaxLevel) { line.LevelText.text = "Top level"; line.LevelPrice.style.display = DisplayStyle.None; }
+            else { line.LevelText.text = "Lv " + (level + 1); line.LevelPrice.Set(price.Wood, price.Gold); line.LevelPrice.style.display = DisplayStyle.Flex; }
+            StreamControls.SetOn(line.Level, r == TechResult.Ok && !blocked);
+            line.Level.tooltip = r == TechResult.Ok ? "Buy level " + (level + 1) + ": " + BuyPanel.Price(price) : BuyPanel.Reason(r, s, d, me, b.Id, price, level + 1);
+
+            // The next upgrade here: one under way at this building, else the first that is not done and has its forerunner.
+            var ups = d.houseRules.stream.upgrades;
+            var job = StreamUpgrades.Job(s, b.Id);
+            int next = job != null ? job.Upgrade : -1;
+            for (int i = 0; next < 0 && i < ups.Count; i++)
+            {
+                if (ups[i].building != d.buildings[b.Def].id || StreamUpgrades.Done(s, me, i) || s.HouseRules.Researching.Exists(j => j.Player == me && j.Upgrade == i)) continue;
+                var ur = StreamUpgrades.Check(s, d, me, b.Id, i);
+                if (ur == UpgradeResult.NeedsEarlier) continue;
+                next = i;
+            }
+            line.Upgrade = next;
+            line.Up.style.visibility = next >= 0 ? Visibility.Visible : Visibility.Hidden;
+            if (next < 0) return;
+            var u = ups[next];
+            var res = StreamUpgrades.Check(s, d, me, b.Id, next);
+            if (job != null) { line.UpText.text = u.name + " " + (100 - job.Ticks * 100 / Mathf.Max(1, u.ticks)) + "%"; line.UpPrice.style.display = DisplayStyle.None; }
+            else { line.UpText.text = u.name; line.UpPrice.Set(u.costWood, u.costGold); line.UpPrice.style.display = DisplayStyle.Flex; }
+            StreamControls.SetOn(line.Up, res == UpgradeResult.Ok && !blocked);
+            line.Up.tooltip = u.text + (res == UpgradeResult.Ok || job != null ? "" : " (" + Why(res, u) + ")");
+        }
+
+        // ---- Upgrades ----
+
+        void FillUpgrades(MatchState s, GameDefs d, int me)
+        {
+            var r = d.houseRules.stream;
+            if (upLines.Count == 0) LayOutUpgrades(d);
+            bool blocked = placement != null && placement.InputBlocked;
+            foreach (var line in upLines)
+            {
+                if (line.Upgrade >= 0) { FillUpgrade(s, d, me, line, blocked); continue; }
+                // A workshop's level: the best of the player's workshops of that kind.
+                var w = r.workshops[line.Id];
+                int def = DefIndex.Building(d, w.id);
+                Building best = null;
+                foreach (var b in s.Buildings) if (b.Owner == me && b.Def == def && b.Hp > 0 && (best == null || TownTech.Level(s, b) > TownTech.Level(s, best))) best = b;
+                int level = best != null ? TownTech.Level(s, best) : 0;
+                line.Name.text = d.buildings[def].name + (best != null ? "  Lv " + level : "") + ": +" + w.percent + "% for " + School(w.school) + " each level"
+                    + (best != null ? " (now +" + StreamKinds.SchoolPercent(s, d, me, w.school) + "%)" : "");
+                if (best == null) { line.UpText.text = "Build one"; line.UpPrice.style.display = DisplayStyle.None; StreamControls.SetOn(line.Up, false); line.Up.tooltip = "You have no " + d.buildings[def].name; continue; }
+                line.Upgrade = -1; line.Up.userData = best.Id;
+                var tr = TownTech.CheckLevel(s, d, me, best.Id);
+                var price = StreamOrders.LevelPrice(s, d, me, best.Id);
+                line.UpText.text = tr == TechResult.MaxLevel ? "Top level" : "Lv " + (level + 1);
+                line.UpPrice.Set(price.Wood, price.Gold);
+                line.UpPrice.style.display = tr == TechResult.MaxLevel ? DisplayStyle.None : DisplayStyle.Flex;
+                StreamControls.SetOn(line.Up, tr == TechResult.Ok && !blocked);
+                line.Up.tooltip = tr == TechResult.Ok ? "Buy the next level" : BuyPanel.Reason(tr, s, d, me, best.Id, price, level + 1);
+            }
+        }
+
+        static string School(string school) { return school == "body" ? "fighters" : school == "magic" ? "magic soldiers" : school == "help" ? "helpers" : school; }
+
+        void LayOutUpgrades(GameDefs d)
+        {
+            upRows.Clear();
+            upLines.Clear();
+            var r = d.houseRules.stream;
+            StreamControls.Word("Workshop levels", 13, upRows).style.color = HudArt.Brass;
+            for (int i = 0; i < r.workshops.Count; i++)
+            {
+                var line = new Line { Id = i, Upgrade = -1 };
+                UpgradeRow(line, "board-workshop-" + r.workshops[i].id, () => WorkshopLevel(line));
+            }
+            StreamControls.Word("Soldier upgrades", 13, upRows).style.color = HudArt.Brass;
+            for (int i = 0; i < r.upgrades.Count; i++)
+            {
+                int k = i;
+                var line = new Line { Id = -1, Upgrade = i };
+                UpgradeRow(line, "board-buy-" + r.upgrades[i].id, () => BuyAnywhere(k));
+            }
+        }
+
+        void UpgradeRow(Line line, string name, System.Action click)
+        {
+            var row = StreamControls.Row(upRows);
+            row.style.paddingTop = row.style.paddingBottom = 1;
+            if (upLines.Count % 2 == 1) row.style.backgroundColor = new Color(1f, 1f, 1f, 0.05f);
+            line.Name = StreamControls.Word("", 13, row);
+            line.Name.style.flexGrow = 1; line.Name.style.flexShrink = 1; line.Name.style.whiteSpace = WhiteSpace.Normal;
+            line.Up = Priced(row, name, out line.UpText, out line.UpPrice, click);
+            line.Up.style.width = 150; line.Up.style.flexShrink = 0;
+            upLines.Add(line);
+        }
+
+        void FillUpgrade(MatchState s, GameDefs d, int me, Line line, bool blocked)
+        {
+            var u = d.houseRules.stream.upgrades[line.Upgrade];
+            int def = DefIndex.Building(d, u.building);
+            string at = def >= 0 ? d.buildings[def].name : u.building;
+            line.Name.text = u.name + ": " + u.text + "  (" + at + ")";
+            var job = s.HouseRules.Researching.Find(j => j.Player == me && j.Upgrade == line.Upgrade);
+            StreamOrders.UpgradeAt(s, d, me, line.Upgrade, out var r);
+            line.UpPrice.Set(u.costWood, u.costGold);
+            line.UpPrice.style.display = DisplayStyle.Flex;
+            if (StreamUpgrades.Done(s, me, line.Upgrade)) { line.UpText.text = "Done"; line.UpPrice.style.display = DisplayStyle.None; }
+            else if (job != null) { line.UpText.text = (100 - job.Ticks * 100 / Mathf.Max(1, u.ticks)) + "%"; line.UpPrice.style.display = DisplayStyle.None; }
+            else line.UpText.text = r == UpgradeResult.Ok ? "Buy" : "";
+            line.Up.EnableInClassList("current", StreamUpgrades.Done(s, me, line.Upgrade));
+            StreamControls.SetOn(line.Up, r == UpgradeResult.Ok && !blocked);
+            line.Up.tooltip = r == UpgradeResult.Ok ? "Buy it at your " + at : r == UpgradeResult.Unknown ? "Needs a " + at : Why(r, u);
+        }
+
+        static string Why(UpgradeResult r, StreamUpgrade u)
+        {
+            switch (r)
+            {
+                case UpgradeResult.Ok: return "";
+                case UpgradeResult.Busy: return "Every building that sells it is busy";
+                case UpgradeResult.Done: return "Under way";
+                case UpgradeResult.NeedsLevel: return "Needs building level " + u.needsLevel;
+                case UpgradeResult.NeedsEarlier: return "Needs the one before it";
+                case UpgradeResult.Unfinished: return "Not finished yet";
+                case UpgradeResult.CannotAfford: return "Not enough wood or gold";
+                default: return "Not here";
+            }
+        }
+
+        // ---- What the buttons do ----
+
+        static void LaneButton(Button bt, int l, int lanes, bool current, bool enabled)
+        {
+            int lane = l >= 3 ? lanes : l;
+            bt.style.display = l >= 3 || l < lanes ? DisplayStyle.Flex : DisplayStyle.None;
+            var label = bt.Q<Label>();
+            string word = StreamControls.TrailWord(lane, lanes);
+            if (label.text != word) label.text = word;
+            bt.EnableInClassList("current", current);
+            StreamControls.SetOn(bt, enabled);
+        }
+
+        bool Blocked() { return runner.Match == null || (placement != null && placement.InputBlocked); }
+
+        int LaneOf(int l) { int lanes = Lanes.Count(runner.Match.State.Map); return l >= 3 ? lanes : l; }
+
+        void Again() { shownTick = runner.Match.State.Tick - RefreshTicks + 1; } // the orders land on the next tick
+
+        void AllTo(int l)
+        {
+            if (Blocked()) return;
+            var s = runner.Match.State;
+            StreamControls.Send(runner, StreamOrders.SetLane(s, runner.HumanPlayer, StreamOrders.SoldierBuildings(s, runner.HumanPlayer), LaneOf(l)));
+            Again();
+        }
+
+        void OneTo(int id, int l)
+        {
+            if (Blocked()) return;
+            StreamControls.Send(runner, StreamOrders.SetLane(runner.Match.State, runner.HumanPlayer, new List<int> { id }, LaneOf(l)));
+            Again();
+        }
+
+        void LevelAll()
+        {
+            if (Blocked()) return;
+            var m = runner.Match;
+            StreamControls.Send(runner, StreamOrders.LevelUp(m.State, m.Defs, runner.HumanPlayer, Owned(m.State, m.Defs, runner.HumanPlayer)));
+            Again();
+        }
+
+        void Level(int id)
+        {
+            if (Blocked()) return;
+            runner.Enqueue(new BuyLevel { Player = runner.HumanPlayer, BuildingId = id });
+            Again();
+        }
+
+        void Upgrade(Line line)
+        {
+            if (Blocked() || line.Upgrade < 0) return;
+            runner.Enqueue(new BuyUpgrade { Player = runner.HumanPlayer, BuildingId = line.Id, Upgrade = line.Upgrade });
+            Again();
+        }
+
+        void BuyAnywhere(int upgrade)
+        {
+            if (Blocked()) return;
+            var m = runner.Match;
+            var c = StreamOrders.BuyUpgrade(m.State, m.Defs, runner.HumanPlayer, upgrade);
+            if (c != null) runner.Enqueue(c);
+            Again();
+        }
+
+        void WorkshopLevel(Line line)
+        {
+            if (Blocked() || !(line.Up.userData is int id)) return;
+            runner.Enqueue(new BuyLevel { Player = runner.HumanPlayer, BuildingId = id });
+            Again();
+        }
+    }
+}

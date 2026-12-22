@@ -1,0 +1,289 @@
+using System.Collections.Generic;
+using AgeOfVillages.Sim;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace AgeOfVillages.View
+{
+    /// <summary>
+    /// The core game's orders for many buildings at once (see <see cref="StreamOrders"/>): an always-on strip at the top
+    /// right that sets the trail of every soldier building (North, Main, South, Split) and opens the town board
+    /// (<see cref="StreamBoard"/>, also on B); the box dragged over the map while it is being drawn; and, with several
+    /// buildings selected (a double click, a box), a group card over the building card: how many, one trail for them
+    /// all, and every next level the stock pays for, cheapest first. Hidden in every other match.
+    /// </summary>
+    public sealed class StreamControls : IHudPart
+    {
+        public const string StripName = "trail-strip", GroupName = "group-card", BoxName = "select-box";
+        const int RefreshTicks = 5;
+
+        MatchRunner runner;
+        PlacementController placement;
+        VisualElement strip, group, box, buySection;
+        readonly List<Button> stripLanes = new List<Button>(), groupLanes = new List<Button>();
+        VisualElement groupLaneRow;
+        Label groupTitle, groupKinds, levelText, levelWhy;
+        Button levelAll;
+        PriceTag levelPrice;
+        int shownTick = int.MinValue, shownCount = -1;
+        string shownKey = "";
+
+        public void Build(VisualElement root, MatchRunner matchRunner)
+        {
+            runner = matchRunner;
+            placement = Object.FindAnyObjectByType<PlacementController>();
+            foreach (var n in new[] { StripName, GroupName, BoxName }) { var old = root.Q(n); if (old != null) old.RemoveFromHierarchy(); }
+            var hud = root.Q("hud") ?? root;
+
+            strip = Panel(StripName);
+            var s = strip.style;
+            s.position = Position.Absolute; s.top = 72; s.right = 8;
+            s.flexDirection = FlexDirection.Row; s.alignItems = Align.Center;
+            var caption = Word("All soldiers:", 14, strip);
+            caption.style.marginRight = 6;
+            stripLanes.Clear();
+            for (int l = 0; l < 4; l++) { int lane = l; stripLanes.Add(Small(strip, "trail-all-" + l, "", () => AllTo(lane))); }
+            var board = Small(strip, "board-open", "Board (B)", StreamBoard.Toggle);
+            board.style.marginLeft = 8;
+            board.tooltip = "Every soldier building, its trail, level and upgrades, and every upgrade, in one window";
+            strip.style.display = DisplayStyle.None;
+            hud.Add(strip);
+
+            box = new VisualElement { name = BoxName, pickingMode = PickingMode.Ignore };
+            var b = box.style;
+            b.position = Position.Absolute;
+            b.borderTopWidth = b.borderBottomWidth = b.borderLeftWidth = b.borderRightWidth = 2;
+            b.borderTopColor = b.borderBottomColor = b.borderLeftColor = b.borderRightColor = new Color(1f, 0.86f, 0.42f, 0.95f);
+            b.backgroundColor = new Color(1f, 0.86f, 0.42f, 0.12f);
+            b.display = DisplayStyle.None;
+            root.Add(box);
+
+            var card = root.Q("info-card");
+            group = new VisualElement { name = GroupName };
+            group.style.display = DisplayStyle.None;
+            group.style.paddingLeft = group.style.paddingRight = 6; group.style.paddingTop = 2;
+            group.style.width = 400; group.style.flexShrink = 0; // where the building's own buttons stand
+            groupTitle = Word("", 17, group, "group-title");
+            groupTitle.style.color = HudArt.Brass; groupTitle.style.unityFontStyleAndWeight = FontStyle.Bold;
+            groupKinds = Word("", 13, group, "group-kinds");
+            groupKinds.style.whiteSpace = WhiteSpace.Normal;
+            groupLaneRow = Row(group);
+            Word("Trail:", 14, groupLaneRow).style.width = 52;
+            groupLanes.Clear();
+            for (int l = 0; l < 4; l++) { int lane = l; groupLanes.Add(Small(groupLaneRow, "group-trail-" + l, "", () => GroupTo(lane))); }
+            var levelRow = Row(group);
+            levelAll = new Button(LevelAll) { name = "group-level-all", focusable = false };
+            levelAll.ClearClassList(); levelAll.AddToClassList("trade-button");
+            levelAll.style.flexWrap = Wrap.NoWrap;
+            levelText = new Label { pickingMode = PickingMode.Ignore }; levelText.AddToClassList("trade-button__text");
+            levelPrice = new PriceTag();
+            levelPrice.style.marginLeft = 8;
+            levelAll.Add(levelText); levelAll.Add(levelPrice);
+            levelRow.Add(levelAll);
+            levelWhy = Word("", 13, levelRow, "group-level-why");
+            levelWhy.style.marginLeft = 8; levelWhy.style.color = new Color(1f, 0.62f, 0.5f);
+            if (card != null)
+            {
+                buySection = card.Q("buy-section");
+                var rule = card.Q(className: "info-card__rule");
+                int at = rule != null ? card.IndexOf(rule) + 1 : 0;
+                card.Insert(Mathf.Min(at, card.childCount), group);
+            }
+            shownTick = int.MinValue; shownCount = -1; shownKey = "";
+        }
+
+        public void Refresh()
+        {
+            var m = runner != null ? runner.Match : null;
+            if (strip == null || m == null) return;
+            var s = m.State;
+            bool on = Stream.On(s) && s.Winner == Winner.None;
+            strip.style.display = on ? DisplayStyle.Flex : DisplayStyle.None;
+            ShowBox(on);
+            int count = on && placement != null ? placement.Group.Count : 0;
+            group.style.display = count > 1 ? DisplayStyle.Flex : DisplayStyle.None;
+            if ((buySection == null || buySection.panel == null) && group.parent != null) buySection = group.parent.Q("buy-section");
+            if (buySection != null) buySection.style.display = count > 1 ? DisplayStyle.None : StyleKeyword.Null;
+            if (!on) return;
+            if (count == shownCount && s.Tick < shownTick + RefreshTicks && s.Tick >= shownTick) return;
+            shownTick = s.Tick; shownCount = count;
+            var d = m.Defs;
+            int me = runner.HumanPlayer, lanes = Lanes.Count(s.Map);
+            var mine = StreamOrders.SoldierBuildings(s, me);
+            ShowLanes(stripLanes, StreamOrders.SharedLane(s, mine), lanes, mine.Count > 0, "every soldier building");
+            if (count > 1) FillGroup(s, d, me, lanes);
+        }
+
+        void FillGroup(MatchState s, GameDefs d, int me, int lanes)
+        {
+            var ids = placement.Group;
+            groupTitle.text = ids.Count + " buildings selected";
+            var kinds = new SortedDictionary<string, int>();
+            var soldiers = new List<int>();
+            foreach (int id in ids)
+            {
+                var b = s.Buildings.Find(x => x.Id == id);
+                if (b == null) continue;
+                string n = d.buildings[b.Def].name;
+                kinds[n] = kinds.TryGetValue(n, out int k) ? k + 1 : 1;
+                if (Stream.LaneOf(s, id) >= 0) soldiers.Add(id);
+            }
+            string key = "";
+            foreach (var kv in kinds) key += (key.Length > 0 ? ", " : "") + kv.Value + " " + kv.Key;
+            if (key != shownKey) { groupKinds.text = key; shownKey = key; }
+            groupLaneRow.style.display = soldiers.Count > 0 ? DisplayStyle.Flex : DisplayStyle.None;
+            ShowLanes(groupLanes, StreamOrders.SharedLane(s, soldiers), lanes, soldiers.Count > 0, "the selected soldier buildings");
+            var list = StreamOrders.LevelUp(s, d, me, ids);
+            int wood = 0, gold = 0;
+            foreach (var c in list) { var p = StreamOrders.LevelPrice(s, d, me, ((BuyLevel)c).BuildingId); wood += p.Wood; gold += p.Gold; }
+            levelText.text = list.Count == 0 ? "Level up all" : "Level up " + list.Count + " of " + ids.Count;
+            levelPrice.Set(wood, gold);
+            levelPrice.style.display = list.Count > 0 ? DisplayStyle.Flex : DisplayStyle.None;
+            SetOn(levelAll, list.Count > 0 && !placement.InputBlocked);
+            levelAll.tooltip = "Starts the next level of as many of them as your wood and gold pay for, cheapest first";
+            levelWhy.text = list.Count > 0 ? "" : WhyNoLevel(s, d, me, ids);
+        }
+
+        /// <summary>Why none of these buildings can take a level now, in plain words.</summary>
+        public static string WhyNoLevel(MatchState s, GameDefs d, int me, List<int> ids)
+        {
+            bool poor = false, tier = false, busy = false, staff = false;
+            foreach (int id in ids)
+            {
+                var r = TownTech.CheckLevel(s, d, me, id);
+                poor |= r == TechResult.CannotAfford; tier |= r == TechResult.NeedsTier; busy |= r == TechResult.Busy; staff |= r == TechResult.NeedsStaff;
+            }
+            if (poor) return "Not enough wood or gold for the next level";
+            if (tier) return "The next level needs a bigger town hall";
+            if (busy) return "All under way";
+            if (staff) return "They need workers";
+            return "All at their top level";
+        }
+
+        // The four trail buttons: their words, the one all are set to marked.
+        void ShowLanes(List<Button> buttons, int shared, int lanes, bool any, string whom)
+        {
+            for (int l = 0; l < buttons.Count; l++)
+            {
+                var bt = buttons[l];
+                int lane = l >= 3 ? lanes : l;
+                bt.style.display = l >= 3 || l < lanes ? DisplayStyle.Flex : DisplayStyle.None;
+                string word = TrailWord(lane, lanes);
+                var label = bt.Q<Label>();
+                if (label.text != word) label.text = word;
+                bt.EnableInClassList("current", any && shared == lane);
+                SetOn(bt, any && (placement == null || !placement.InputBlocked));
+                bt.tooltip = lane >= lanes ? "Split " + whom + " over all trails, one soldier after the other" : "Send " + whom + " down the " + StreamActions.LaneName(lane);
+            }
+        }
+
+        /// <summary>"North", "Main", "South" or "Split".</summary>
+        public static string TrailWord(int lane, int lanes) { return lane >= lanes ? "Split" : StreamActions.LaneName(lane).Split(' ')[0]; }
+
+        // Button l: trails 0..2, 3 the split (the number of trails).
+        int LaneOfButton(int l) { int lanes = Lanes.Count(runner.Match.State.Map); return l >= 3 ? lanes : l; }
+
+        void AllTo(int l)
+        {
+            var m = runner.Match;
+            if (m == null || (placement != null && placement.InputBlocked)) return;
+            Send(runner, StreamOrders.SetLane(m.State, runner.HumanPlayer, StreamOrders.SoldierBuildings(m.State, runner.HumanPlayer), LaneOfButton(l)));
+            Soon();
+        }
+
+        void GroupTo(int l)
+        {
+            var m = runner.Match;
+            if (m == null || placement == null || placement.InputBlocked) return;
+            Send(runner, StreamOrders.SetLane(m.State, runner.HumanPlayer, placement.Group, LaneOfButton(l)));
+            Soon();
+        }
+
+        void LevelAll()
+        {
+            var m = runner.Match;
+            if (m == null || placement == null || placement.InputBlocked) return;
+            Send(runner, StreamOrders.LevelUp(m.State, m.Defs, runner.HumanPlayer, placement.Group));
+            Soon();
+        }
+
+        // The orders land on the next tick: look again then, not a whole refresh later.
+        void Soon() { shownTick = runner.Match.State.Tick - RefreshTicks + 1; }
+
+        /// <summary>Sends these commands, in order, for the human.</summary>
+        public static void Send(MatchRunner r, List<Command> list) { foreach (var c in list) r.Enqueue(c); }
+
+        void ShowBox(bool on)
+        {
+            bool shows = on && placement != null && placement.Boxing && box.panel != null;
+            box.style.display = shows ? DisplayStyle.Flex : DisplayStyle.None;
+            if (!shows) return;
+            var r = placement.Box;
+            var a = RuntimePanelUtils.ScreenToPanel(box.panel, new Vector2(r.xMin, Screen.height - r.yMax));
+            var c = RuntimePanelUtils.ScreenToPanel(box.panel, new Vector2(r.xMax, Screen.height - r.yMin));
+            box.style.left = a.x; box.style.top = a.y; box.style.width = c.x - a.x; box.style.height = c.y - a.y;
+        }
+
+        // ---- Small builders shared with the board ----
+
+        /// <summary>A dark wooden box with a brass edge, taking the pointer so a click on it never reaches the map.</summary>
+        public static VisualElement Panel(string name)
+        {
+            var e = new VisualElement { name = name, pickingMode = PickingMode.Position };
+            var b = e.style;
+            b.paddingLeft = 8; b.paddingRight = 6; b.paddingTop = b.paddingBottom = 4;
+            b.backgroundColor = new Color(0.12f, 0.08f, 0.05f, 0.94f);
+            b.borderTopWidth = b.borderBottomWidth = b.borderLeftWidth = b.borderRightWidth = 1;
+            b.borderTopColor = b.borderBottomColor = b.borderLeftColor = b.borderRightColor = HudArt.Brass;
+            b.borderTopLeftRadius = b.borderTopRightRadius = b.borderBottomLeftRadius = b.borderBottomRightRadius = 4;
+            return e;
+        }
+
+        public static Label Word(string text, int size, VisualElement parent, string name = null)
+        {
+            var l = new Label(text) { pickingMode = PickingMode.Ignore };
+            if (name != null) l.name = name;
+            l.style.color = HudArt.Cream; l.style.fontSize = size;
+            l.style.marginLeft = l.style.marginRight = 0; l.style.paddingLeft = l.style.paddingRight = 0;
+            parent.Add(l);
+            return l;
+        }
+
+        public static VisualElement Row(VisualElement parent)
+        {
+            var r = new VisualElement();
+            r.style.flexDirection = FlexDirection.Row; r.style.alignItems = Align.Center; r.style.marginTop = 3;
+            parent.Add(r);
+            return r;
+        }
+
+        /// <summary>
+        /// Enables or greys a button of these panels. The paper buttons' own grey (dim ink, no paper) cannot be read on
+        /// the dark wood, so a greyed one keeps a dark face and pale words.
+        /// </summary>
+        public static void SetOn(Button bt, bool on)
+        {
+            if (bt.enabledSelf != on) bt.SetEnabled(on);
+            bool current = bt.ClassListContains("current");
+            bt.style.backgroundColor = on || current ? (StyleColor)StyleKeyword.Null : new Color(0.25f, 0.18f, 0.11f, 0.9f);
+            bt.style.opacity = on || current ? 1f : 0.85f;
+            foreach (var l in bt.Query<Label>().ToList()) l.style.color = on ? (StyleColor)StyleKeyword.Null : current ? new Color(0.13f, 0.09f, 0.05f) : new Color(0.86f, 0.78f, 0.63f);
+        }
+
+        /// <summary>A small paper button with one word on it.</summary>
+        public static Button Small(VisualElement parent, string name, string text, System.Action click)
+        {
+            var bt = new Button(click) { name = name, focusable = false };
+            bt.ClearClassList();
+            bt.AddToClassList("trade-button");
+            bt.style.marginRight = 3; bt.style.marginBottom = 0; bt.style.minHeight = 22;
+            bt.style.paddingLeft = bt.style.paddingRight = 6;
+            var l = new Label(text) { pickingMode = PickingMode.Ignore };
+            l.AddToClassList("trade-button__text");
+            l.style.fontSize = 13;
+            bt.Add(l);
+            parent.Add(bt);
+            return bt;
+        }
+    }
+}
