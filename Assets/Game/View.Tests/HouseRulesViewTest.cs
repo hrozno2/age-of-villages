@@ -489,15 +489,22 @@ namespace AgeOfVillages.View.Tests
             yield return null; yield return null;
             yield return Shot(hudDoc, "core-area-" + area.look, 1920, 1080, true);
             Debug.Log("core game area attack " + area.name + " (" + area.look + ") by " + d.heroes[h.Def].name);
-            if (area.look != "dust")
+            // Each look alone beside our hall, where nothing else is going on: dust (the Outlaw's and the Wrangler's) is
+            // earthy, not a white cloud; the spark burst for comparison.
             {
-                // The dust look (the Outlaw's and the Wrangler's) in the same place, to see that it is earthy, not a white cloud.
-                yield return new WaitForSecondsRealtime(3f); // the first burst's smoke clears
                 var fx = Object.FindAnyObjectByType<HeroEffects>();
                 Assert.IsNotNull(fx);
-                fx.Area("dust", me, null, WorldGround.On(WorldSpace.FromMilli(spot)), area.radius / (float)Geo.Tile);
-                for (int f = 0; f < 8; f++) yield return null;
-                yield return Shot(hudDoc, "core-area-dust", 1920, 1080, true);
+                var home = Geo.TileCenter(s.Map.TownHalls[me]); // seen for sure
+                var lookAt = new Vec2i(home.X + 6000, home.Y + 6000);
+                foreach (var look in new[] { "dust", "spark" })
+                {
+                    yield return new WaitForSecondsRealtime(3f); // what went before clears
+                    rig.LookAt(WorldSpace.FromMilli(lookAt), 14f);
+                    for (int f = 0; f < 4; f++) yield return null;
+                    fx.Area(look, me, null, WorldGround.On(WorldSpace.FromMilli(lookAt)), area.radius / (float)Geo.Tile);
+                    yield return new WaitForSecondsRealtime(0.35f);
+                    yield return Shot(hudDoc, "core-area-alone-" + look, 1920, 1080, true);
+                }
             }
 
             // A charge of our own, marked; then an enemy walks onto it.
