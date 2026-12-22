@@ -259,6 +259,9 @@
     text-shadow: 0 1px 0 #000;
 }
 
+/* The core game's Jail: "In jail" over the seconds, smaller, on a barred red. */
+.portrait__respawn--jail { font-size: 11px; white-space: normal; background-color: rgba(110, 24, 18, 0.75); }
+
 /* ---------- Cooldown sweep ---------- */
 
 .radial-cooldown {

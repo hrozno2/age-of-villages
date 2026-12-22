@@ -7,7 +7,7 @@ namespace AgeOfVillages.Sim
     [System.Flags]
     public enum HouseRule : byte { None = 0, GoldRush = 1, BountyBoard = 2, Eclipse = 4, Stream = 8 }
 
-    public enum HouseRuleEventKind : byte { SackDropped, SackPicked, SackBanked, SackLost, Posted, TornDown, Claimed, FreeStepUsed }
+    public enum HouseRuleEventKind : byte { SackDropped, SackPicked, SackBanked, SackLost, Posted, TornDown, Claimed, FreeStepUsed, RelicTaken, RelicHome, Converted, TrainIn, InJail, PrisonBreak }
 
     /// <summary>Something a house rule did, for the log and the view. In the checksum by count only.</summary>
     public struct HouseRuleEvent
@@ -66,6 +66,11 @@ namespace AgeOfVillages.Sim
         public int[] WallWait = new int[2];
         /// <summary>Per player: the id of its free soldier building; 0 while it has none.</summary>
         public int[] FreeBuilding = new int[2];
+        // The core game's University, Monastery, Railroad Station and Jail (see StreamPlaces)
+        public List<Relic> Relics = new List<Relic>();
+        public List<Jailed> Jailed = new List<Jailed>();
+        /// <summary>Per player: the trail its train goes down (-1 the weakest) and the ticks to the next train.</summary>
+        public int[] TrainLane = new int[2], TrainWait = new int[2];
 
         // Eclipse: which tiles are lit, derived from the buildings at the start of each tick (see Eclipse.Step).
         [NotSaved] internal byte[] Lit;
@@ -179,6 +184,7 @@ namespace AgeOfVillages.Sim
             if (s.HouseRules.On == 0) return;
             if (On(s, HouseRule.GoldRush)) GoldRush.HeroDown(s, d, h, at);
             if (On(s, HouseRule.BountyBoard)) BountyBoard.HeroDown(s, d, h, at);
+            if (On(s, HouseRule.Stream)) StreamPlaces.HeroDown(s, d, h, at); // the core game: the Jail
         }
 
         /// <summary>Adds the house rules' state to the checksum; nothing in a match that plays none.</summary>

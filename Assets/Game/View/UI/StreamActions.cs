@@ -17,6 +17,7 @@ namespace AgeOfVillages.View
         {
             if (!Stream.On(c.S)) return;
             Upgrades(c, into);
+            Train(c, into);
             if (Stream.LaneOf(c.S, c.B.Id) < 0) return;
             var r = c.D.houseRules.stream;
             for (int l = 0; l < Lanes.Count(c.S.Map); l++)
@@ -73,6 +74,27 @@ namespace AgeOfVillages.View
                     Price = () => new TechPrice { Wood = u.costWood, Gold = u.costGold },
                     Run = () => c.Send(new BuyUpgrade { Player = c.Player, BuildingId = c.B.Id, Upgrade = k }),
                     Card = () => { var card = new CardInfo { Title = u.name, Icon = u.stat == "hp" ? "stat-armor" : "stat-damage", Wood = u.costWood, Gold = u.costGold, Ticks = u.ticks }; card.Effects.Add(u.text); if (u.needsLevel > 1) card.Needs.Add("Building level " + u.needsLevel); card.Blocked = Why(StreamUpgrades.Check(c.S, c.D, c.Player, c.B.Id, k), u); return card; },
+                });
+            }
+        }
+
+        // The Railroad Station: which trail the next train goes down, and when it comes.
+        static void Train(ActionContext c, List<BuildingAction> into)
+        {
+            var places = c.D.houseRules.stream.places;
+            if (places == null || c.Def.id != places.station || c.B.Owner != c.Player) return;
+            for (int l = -1; l < Lanes.Count(c.S.Map); l++)
+            {
+                int lane = l;
+                string name = lane < 0 ? "Weakest trail" : LaneName(lane);
+                into.Add(new BuildingAction
+                {
+                    Name = "train-lane-" + lane, Icon = lane < 0 ? "set" : Icons[lane % Icons.Length], Group = "The train goes down", What = name,
+                    Title = () => (lane < 0 ? "The train takes the weakest enemy trail" : "The train goes down the " + name) + ": " + places.trainSoldiers + " soldiers every " + HudArt.Clock(HudArt.Seconds(places.trainEveryTicks)) + ", next in " + HudArt.Clock(HudArt.Seconds(c.S.HouseRules.TrainWait[c.Player])),
+                    Cost = () => c.S.HouseRules.TrainLane[c.Player] == lane ? "on" : lane < 0 ? "Weakest" : name.Split(' ')[0],
+                    Blocked = () => c.S.HouseRules.TrainLane[c.Player] == lane ? "Done" : "",
+                    Progress = () => lane == c.S.HouseRules.TrainLane[c.Player] && c.S.HouseRules.TrainWait[c.Player] > 0 ? 1f - c.S.HouseRules.TrainWait[c.Player] / (float)places.trainEveryTicks : -1f,
+                    Run = () => c.Send(new SetTrainLane { Player = c.Player, Lane = lane }),
                 });
             }
         }

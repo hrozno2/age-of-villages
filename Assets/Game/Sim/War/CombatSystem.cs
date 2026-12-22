@@ -39,8 +39,8 @@ namespace AgeOfVillages.Sim
             for (int i = 0; i < s.Buildings.Count; i++)
                 scratch.Shielded[i] = scratch.BuildingDamage[i] > 0 && LaneShield.Shielded(s, d, s.Buildings[i]);
             for (int i = 0; i < s.Buildings.Count; i++)
-                s.Buildings[i].Hp -= Siege.Warded(s, d, s.Buildings[i], hallDef, FortSystem.WallShield(s, d, s.Buildings[i], LaneSystem.StructureDamage(s, d, s.Buildings[i],
-                    scratch.Shielded[i] ? LaneShield.ShieldedDamage(s, d, scratch.BuildingDamage[i]) : scratch.BuildingDamage[i]))); // the final battle's ward over the city; balance3: the Town Wall shields the hall and inner towers
+                s.Buildings[i].Hp -= StreamPlaces.Taken(s, d, s.Buildings[i], Siege.Warded(s, d, s.Buildings[i], hallDef, FortSystem.WallShield(s, d, s.Buildings[i], LaneSystem.StructureDamage(s, d, s.Buildings[i],
+                    scratch.Shielded[i] ? LaneShield.ShieldedDamage(s, d, scratch.BuildingDamage[i]) : scratch.BuildingDamage[i])))); // the core game's University; the final battle's ward over the city; balance3: the Town Wall shields the hall and inner towers
 
             RemoveDeadUnits(s, d);
             RemoveDeadBuildings(s, d, hallDef);
@@ -318,7 +318,7 @@ namespace AgeOfVillages.Sim
         public static int TowerTarget(MatchState s, GameDefs d, Building b)
         {
             var def = d.buildings[b.Def];
-            long range = WeatherSystem.TowerRange(s, def.towerRange + Walls.TowerRangeBonus(s, d, b) + Lattice.RangeBonus(s, d, b)); // weather mechanics round: dust, rain and fog
+            long range = WeatherSystem.TowerRange(s, def.towerRange + Walls.TowerRangeBonus(s, d, b) + Lattice.RangeBonus(s, d, b) + StreamPlaces.TowerRangeBonus(s, d, b)); // weather mechanics round: dust, rain and fog; the core game's University
             long rangeSq = range * range;
             bool lane = def.laneTier > 0;
             int target = -1, tier = 0;

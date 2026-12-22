@@ -331,6 +331,58 @@ namespace AgeOfVillages.View.Tests
             for (int f = 0; f < 30; f++) yield return null;
             yield return Shot(hudDoc, "core-fight", 1920, 1080, true);
             Debug.Log("core game soldiers " + mine.Count + " / " + s.Units.Count(u => u.Owner == 1 - me && !u.IsHero));
+
+            // The University, the Monastery, the Jail and the Railroad Station, the train's trail on its card, and a relic.
+            var dd = runner.Match.Defs;
+            s.Tech.Players[me].HallTier = 3;
+            s.Players[me].Wood = s.Players[me].Gold = 5000000;
+            var hall = s.Map.TownHalls[me];
+            foreach (var id in new[] { "university", "monastery", "jail", "railstation" })
+            {
+                if (s.Buildings.Any(b => b.Owner == me && dd.buildings[b.Def].id == id)) continue;
+                int def = DefIndex.Building(dd, id);
+                bool put = false;
+                for (int r = 5; r < 24 && !put; r++)
+                    for (int y = -r; y <= r && !put; y++)
+                        for (int x = -r; x <= r && !put; x++)
+                        {
+                            var at = new TilePos(hall.X + x, hall.Y + y);
+                            if (Placement.Validate(s, dd, me, def, at) != PlacementResult.Ok) continue;
+                            runner.Enqueue(new PlaceBuilding { Player = me, Def = def, Origin = at });
+                            put = true;
+                        }
+                yield return SimWait.Ticks(runner, 2);
+                Assert.IsTrue(put, "room for the " + id);
+            }
+            foreach (var b in s.Buildings.Where(b => b.Owner == me && !b.Complete)) { b.BuildProgress = dd.buildings[b.Def].buildTicks; b.Complete = true; b.Hp = TownTech.MaxHp(s, dd, b); }
+            s.Builders[me].Queue.Clear();
+            yield return SimWait.Ticks(runner, 3);
+            var news = s.Buildings.Where(b => b.Owner == me && new[] { "university", "monastery", "jail", "railstation" }.Contains(dd.buildings[b.Def].id)).ToList();
+            Assert.AreEqual(4, news.Count, "all four stand");
+            var mid = new Vec2i((int)news.Average(b => Geo.TileCenter(b.Origin).X), (int)news.Average(b => Geo.TileCenter(b.Origin).Y));
+            rig.LookAt(WorldSpace.FromMilli(mid), 20f);
+            for (int f = 0; f < 30; f++) yield return null;
+            yield return Shot(hudDoc, "core-places", 1920, 1080, true);
+            var station = news.First(b => dd.buildings[b.Def].id == "railstation");
+            Object.FindAnyObjectByType<PlacementController>().Select(station.Id);
+            for (int f = 0; f < 12; f++) yield return null;
+            var train = hud.Root.Q<Button>("train-lane-0");
+            Assert.IsNotNull(train, "the train's trail is picked on the Station's card");
+            Assert.IsTrue(HudOverlapTest.Shown(train));
+            yield return Shot(hudDoc, "core-station", 1366, 768, true);
+            using (var e = NavigationSubmitEvent.GetPooled()) { e.target = train; train.SendEvent(e); }
+            yield return SimWait.Ticks(runner, 3);
+            Assert.AreEqual(0, s.HouseRules.TrainLane[me]);
+            var uni = news.First(b => dd.buildings[b.Def].id == "university");
+            Object.FindAnyObjectByType<PlacementController>().Select(uni.Id);
+            for (int f = 0; f < 12; f++) yield return null;
+            Assert.IsTrue(hud.Root.Query<Button>().ToList().Any(x => x.name.StartsWith("upgrade-") && HudOverlapTest.Shown(x)) || Enumerable.Range(0, ups.Count).Where(i => ups[i].building == "university").All(i => StreamUpgrades.Done(s, me, i)), "tower and wall upgrades at the University");
+            yield return Shot(hudDoc, "core-university", 1366, 768, true);
+            Object.FindAnyObjectByType<PlacementController>().Select(0);
+            var relic = s.HouseRules.Relics.FirstOrDefault(x => x.Home == 0) ?? s.HouseRules.Relics[0];
+            rig.LookAt(WorldSpace.FromMilli(relic.Pos), 10f);
+            for (int f = 0; f < 30; f++) yield return null;
+            yield return Shot(hudDoc, "core-relic", 1366, 768, true);
         }
     }
 }

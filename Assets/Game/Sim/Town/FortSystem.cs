@@ -264,7 +264,7 @@ namespace AgeOfVillages.Sim
             if (missing <= 0 || full <= 0) return new TechPrice();
             long wood = 0, gold = 0;
             for (int l = 1; l <= f.Level; l++) { wood += d.fort.wallLevels[l - 1].costWood; gold += d.fort.wallLevels[l - 1].costGold; }
-            long div = full * 100;
+            long div = full * 100 * 100 / (100 - StreamPlaces.RepairPercent(s, d, player)); // the core game's University: cheaper repairs
             return new TechPrice
             {
                 Wood = (int)((wood * d.fort.repairPercent * missing + div - 1) / div),

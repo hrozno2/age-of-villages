@@ -167,7 +167,8 @@ namespace AgeOfVillages.Sim
         {
             var def = d.buildings[b.Def];
             int percent = 100 + Modifiers.Percent(s, d, b, Stat.TowerDamage) + Rules(d).levelTowerDamagePercent * (Level(s, b) - 1)
-                + FortSystem.TowerDamagePercent(s, d, b) + FactionSystem.TowerPercent(s, d, b); // factions round
+                + FortSystem.TowerDamagePercent(s, d, b) + FactionSystem.TowerPercent(s, d, b) // factions round
+                + StreamPlaces.TowerDamagePercent(s, d, b); // the core game: the University
             if (percent <= 0) return 0;
             long shot = (long)def.towerDamage * percent / 100;
             int bonus = 100 + (target.IsHero ? def.towerHeroBonusPercent : def.towerCreepBonusPercent);
