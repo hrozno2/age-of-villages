@@ -89,6 +89,7 @@ namespace AgeOfVillages.View
                 case "stagecoach": StageStation(s, team); h = 2.1f; break;
                 case "telegraph": TelegraphOffice(s, team); h = 2.7f; break;
                 case "bank": Bank(s, team); h = 2.1f; break;
+                case "jailhouse": Bank(s, team, true); h = 2.1f; break; // the core game's Jail: the bank's iron doors, barred windows and no sign
                 case "ledgerhouse": LedgerHouse(s, team, Swatch.Cedar); fp = new Vector2(2, 2); h = 2.7f; break; // Hag Covens
                 default:
                     if (Landmark(s, id, team, Swatch.Cedar, ref h)) { fp = new Vector2(3, 3); break; } // pace (View/Pace)

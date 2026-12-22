@@ -57,6 +57,8 @@ namespace AgeOfVillages.Sim
         /// <summary>Heroes' second abilities, one per hero (see StreamHeroes), and the one hero's hidden charges.</summary>
         public List<StreamArea> heroAreas;
         public StreamTrapRules heroTrap;
+        /// <summary>The University, Monastery, Railroad Station and Jail (see StreamPlaces).</summary>
+        public StreamPlaceRules places;
     }
 
     /// <summary>A soldier building's place in the stream: the trail it sends to and the ticks until its next soldier.</summary>
@@ -96,6 +98,7 @@ namespace AgeOfVillages.Sim
             if ((HouseRules.Read(d, setup.HouseRules) & HouseRule.Stream) == 0) return;
             StreamKinds.Extend(d);
             StreamSpoils.Extend(d);
+            StreamPlaces.Extend(d);
         }
 
         internal static void Init(MatchState s, GameDefs d)
@@ -104,6 +107,7 @@ namespace AgeOfVillages.Sim
             var st = s.HouseRules;
             StreamSpoils.Init(s, d);
             StreamHeroes.Init(s);
+            StreamPlaces.Init(s, d);
             st.WallWait = new int[n];
             st.AllLane = new int[n]; st.AllTicks = new int[n]; st.AllWait = new int[n]; st.FreeBuilding = new int[n];
         }
@@ -179,7 +183,7 @@ namespace AgeOfVillages.Sim
         /// <summary>Whether the town has as many of this building as it may.</summary>
         public static bool AtCap(MatchState s, GameDefs d, int player, int def)
         {
-            return On(s) && Counted(d, def) && Copies(s, player, def) >= d.houseRules.stream.kindCap;
+            return On(s) && ((Counted(d, def) && Copies(s, player, def) >= d.houseRules.stream.kindCap) || StreamPlaces.AtCap(s, d, player, def));
         }
 
         /// <summary>Whether the player's next soldier building costs nothing.</summary>
@@ -207,7 +211,7 @@ namespace AgeOfVillages.Sim
                 if (b != null && b.Owner == lane.Player && Post(s, b.Id) != null) Post(s, b.Id).Lane = lane.Lane;
                 return true;
             }
-            if (StreamSpoils.Apply(s, d, c) || StreamUpgrades.Apply(s, d, c)) return true;
+            if (StreamSpoils.Apply(s, d, c) || StreamUpgrades.Apply(s, d, c) || StreamPlaces.Apply(s, d, c)) return true;
             if (!(c is SendAll all)) return false;
             if (!On(s) || all.Lane < 0 || all.Lane >= Lanes.Count(s.Map) || s.HouseRules.AllWait[all.Player] > 0) return true;
             s.HouseRules.AllLane[all.Player] = all.Lane;
@@ -242,6 +246,7 @@ namespace AgeOfVillages.Sim
             StreamSpoils.Step(s, d);
             StreamLate.Step(s, d);
             StreamHeroes.Step(s, d);
+            StreamPlaces.Step(s, d);
             foreach (var post in st.Posts)
             {
                 var b = s.Buildings.Find(x => x.Id == post.Building);
@@ -385,6 +390,8 @@ namespace AgeOfVillages.Sim
         public static int BotNextBuilding(MatchState s, GameDefs d, int player)
         {
             var r = d.houseRules.stream;
+            int place = StreamPlaces.BotNext(s, d, player); // the University, Monastery, Station and Jail, once each
+            if (place >= 0) return place;
             int posts = 0, towers = 0;
             foreach (var b in s.Buildings)
                 if (b.Owner == player)
@@ -456,6 +463,7 @@ namespace AgeOfVillages.Sim
             StreamLate.Checksum(s, ref h);
             StreamUpgrades.Checksum(s, ref h);
             StreamHeroes.Checksum(s, ref h);
+            StreamPlaces.Checksum(s, ref h);
             foreach (int w in st.WallWait) h.Add(w);
             h.Add(st.Posts.Count);
             foreach (var p in st.Posts) { h.Add(p.Building); h.Add(p.Lane); h.Add(p.Wait); h.Add(p.Turn); }

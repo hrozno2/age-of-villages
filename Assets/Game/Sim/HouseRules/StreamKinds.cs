@@ -73,7 +73,7 @@ namespace AgeOfVillages.Sim
             if (d.houseRules == null || d.houseRules.stream == null) return false;
             foreach (var k in Rules(d).kinds) if (New(k.building) && k.building.id == id) return true;
             foreach (var w in Rules(d).workshops) if (New(w.building) && w.building.id == id) return true;
-            return false;
+            return StreamPlaces.Own(d, id);
         }
 
         /// <summary>The kind of this unit def, or null.</summary>

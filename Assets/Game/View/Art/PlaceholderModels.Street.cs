@@ -290,7 +290,7 @@ namespace AgeOfVillages.View
         }
 
         // The Bank: square and heavy, cut stone on a tall base, a deep barred front between two piers, a coffered cornice.
-        static void Bank(Spec s, Swatch team)
+        static void Bank(Spec s, Swatch team, bool jail = false)
         {
             Foundation(1.86f, 1.76f, 0.2f);
             const float b = 0.2f, fz = -0.4f;
@@ -303,6 +303,7 @@ namespace AgeOfVillages.View
                 body.Block(new Vector3(sx * 0.7f, b + 1.2f, fz - 0.1f), new Vector3(0.38f, 0.1f, 0.3f), Swatch.RockDark);
                 body.Cylinder(new Vector3(sx * 0.34f, b, fz - 0.14f), 0.1f, 0.085f, 1.2f, 8, Swatch.Paint, Swatch.Paint);
                 Opening(sx * 0.52f, b + 0.34f, fz, 0.16f, 0.5f, Swatch.Window, Swatch.RockDark);
+                if (jail) for (int k = -1; k <= 1; k++) body.Block(new Vector3(sx * 0.52f + k * 0.055f, b + 0.34f, fz - 0.035f), new Vector3(0.025f, 0.5f, 0.025f), Swatch.Iron); // the Jail's bars
                 body.Block(new Vector3(sx * 0.74f, b + 1.66f, 0.22f), new Vector3(0.12f, 0.2f, 1.2f), Swatch.Stone);
                 LampPost(sx * 0.84f, -0.94f, 0.94f);
             }
@@ -311,7 +312,7 @@ namespace AgeOfVillages.View
             body.Block(new Vector3(0, b + 1.44f, fz - 0.04f), new Vector3(1.6f, 0.36f, 0.16f), Swatch.Stone);
             body.Block(new Vector3(0, b + 1.8f, fz - 0.04f), new Vector3(1.7f, 0.06f, 0.24f), Swatch.RockDark);
             body.Block(new Vector3(0, b + 1.74f, 0.78f), new Vector3(1.6f, 0.12f, 0.12f), Swatch.Stone);
-            Sign(new Vector3(0, b + 1.47f, fz - 0.14f), 1.2f, 0.3f, "BANK", team);
+            if (!jail) Sign(new Vector3(0, b + 1.47f, fz - 0.14f), 1.2f, 0.3f, "BANK", team); // the Jail has no word of its own on the sign atlas
             // The doors: iron, studded, under a brass coin.
             Opening(0, b, fz - 0.01f, 0.42f, 0.76f, Swatch.Iron, Swatch.Brass);
             for (int i = 0; i < 2; i++) body.Block(new Vector3(0, b + 0.2f + i * 0.28f, fz - 0.06f), new Vector3(0.42f, 0.05f, 0.02f), Swatch.Brass);

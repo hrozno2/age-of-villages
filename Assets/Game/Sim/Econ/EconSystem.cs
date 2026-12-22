@@ -308,7 +308,7 @@ namespace AgeOfVillages.Sim
             {
                 if (b.Id != buildingId) continue;
                 int max = TownTech.MaxHp(s, d, b);
-                b.Hp = Math.Min(max, b.Hp + (int)((long)max * r.repairPercent / 100));
+                b.Hp = Math.Min(max, b.Hp + (int)((long)max * r.repairPercent * (100 + StreamPlaces.RepairPercent(s, d, player)) / 10000)); // the core game's University mends more
                 s.Players[player].Wood -= r.repairWood * 1000;
                 s.Econ.RepairIds.Add(buildingId);
                 s.Econ.RepairReady.Add(s.Tick + r.repairCooldownTicks);
