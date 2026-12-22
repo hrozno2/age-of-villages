@@ -66,7 +66,7 @@ namespace AgeOfVillages.View
                 int k = i;
                 into.Add(new BuildingAction
                 {
-                    Name = "upgrade-" + u.id, Icon = u.stat == "hp" ? "stat-armor" : "stat-damage", Group = "Upgrades", What = u.name,
+                    Name = "upgrade-" + u.id, Icon = u.stat == "hp" || u.stat.EndsWith("Hp") ? "stat-armor" : "stat-damage", Group = "Upgrades", What = u.name,
                     Title = () => u.name + ": " + u.text + " - " + u.costWood + " wood, " + u.costGold + " gold",
                     Cost = () => u.costWood + "w " + u.costGold + "g",
                     Blocked = () => Why(StreamUpgrades.Check(c.S, c.D, c.Player, c.B.Id, k), u),

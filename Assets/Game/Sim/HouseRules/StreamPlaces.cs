@@ -231,7 +231,7 @@ namespace AgeOfVillages.Sim
         /// Where a calm hero turns aside to: home to its Monastery with a relic, to a relic lying close to its path, or to an
         /// enemy Jail near by that holds a friend. False when none of that.
         /// </summary>
-        internal static bool Steer(MatchState s, GameDefs d, HeroState h, Unit hero, out Vec2i to)
+        public static bool Steer(MatchState s, GameDefs d, HeroState h, Unit hero, out Vec2i to)
         {
             to = default(Vec2i);
             if (!Stream.On(s) || !Has(d)) return false;

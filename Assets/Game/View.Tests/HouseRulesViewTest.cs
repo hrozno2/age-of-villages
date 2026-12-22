@@ -363,6 +363,13 @@ namespace AgeOfVillages.View.Tests
             rig.LookAt(WorldSpace.FromMilli(mid), 20f);
             for (int f = 0; f < 30; f++) yield return null;
             yield return Shot(hudDoc, "core-places", 1920, 1080, true);
+            foreach (var b in news)
+            {
+                var def = dd.buildings[b.Def];
+                rig.LookAt(WorldSpace.FromMilli(new Vec2i(b.Origin.X * Geo.Tile + def.width * Geo.Tile / 2, b.Origin.Y * Geo.Tile + def.height * Geo.Tile / 2)), 8f);
+                for (int f = 0; f < 20; f++) yield return null;
+                yield return WorldShot("core-place-" + def.id);
+            }
             var station = news.First(b => dd.buildings[b.Def].id == "railstation");
             Object.FindAnyObjectByType<PlacementController>().Select(station.Id);
             for (int f = 0; f < 12; f++) yield return null;
