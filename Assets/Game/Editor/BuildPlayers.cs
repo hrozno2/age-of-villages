@@ -20,6 +20,7 @@ namespace AgeOfVillages.EditorTools
 
         public static void All()
         {
+            NoDiagnostics.Off(); // the built game must not report to Unity
             string only = Environment.GetEnvironmentVariable("AOV_BUILD_ONLY") ?? "";
             // Measuring (Tools/perf-run.sh): AOV_FRAME_TIMING=1 turns on frame timing stats (CPU and GPU frame times)
             // for this build only; AOV_DEV_BUILD=1 makes a development build.
