@@ -312,11 +312,11 @@ namespace AgeOfVillages.View
                 var b = LogButton(r, i);
                 bool on = i < n;
                 b.EnableInClassList("hidden", !on);
-                if (!on) { b.name = null; continue; }
+                if (!on) { b.name = ""; continue; }
                 string words = l.More != null ? l.More[i].Text : l.Button;
                 string name = l.More != null ? l.More[i].Name : l.Name;
                 if (b.text != words) b.text = words;
-                b.name = name;
+                b.name = name ?? "";
             }
         }
 
