@@ -24,6 +24,9 @@ namespace AgeOfVillages.View
             "sheriff", "range", "stable", "teslaworkshop", "watchtower", "gatlingtower", "sharpshootertower", "gate", "freightdepot",
             "scrappost", "switchhouse", "croupierspost", "lightningrod", "brazier", "patch", "dynamite", "bugle", "lastround",
             "stat-damage", "stat-armor", "stat-hp", "stat-speed", "stat-range", "stat-output", "stat-growth", "stat-tower", // playtest 4: one per kind of research
+            // the core screen: its build bar is glyphs, one per building of the core game
+            "church", "monastery", "hawkhouse", "wagonworks", "skydock", "cartridgeworks", "tonicshop", "gunworks", "foundry",
+            "conjurer", "university", "jail", "railstation",
         };
 
         string key;
@@ -405,6 +408,73 @@ namespace AgeOfVillages.View
                 case "lastround": // a filled glass
                     Line(p, P(0.22f, 0.16f), P(0.3f, 0.86f), P(0.7f, 0.86f), P(0.78f, 0.16f), P(0.22f, 0.16f));
                     Poly(p, true, P(0.26f, 0.44f), P(0.74f, 0.44f), P(0.69f, 0.82f), P(0.31f, 0.82f));
+                    break;
+                // ---- the core game's own buildings ----
+                case "church": // a steeple with its cross
+                    Poly(p, false, P(0.28f, 0.92f), P(0.28f, 0.5f), P(0.5f, 0.28f), P(0.72f, 0.5f), P(0.72f, 0.92f));
+                    Line(p, P(0.5f, 0.04f), P(0.5f, 0.28f)); Line(p, P(0.4f, 0.13f), P(0.6f, 0.13f));
+                    Rect(p, 0.42f, 0.66f, 0.16f, 0.26f, P, true);
+                    break;
+                case "monastery": // a bell
+                    Poly(p, true, P(0.5f, 0.1f), P(0.66f, 0.2f), P(0.7f, 0.58f), P(0.86f, 0.74f), P(0.14f, 0.74f), P(0.3f, 0.58f), P(0.34f, 0.2f));
+                    Circle(p, P(0.5f, 0.86f), 0.08f * s, true);
+                    break;
+                case "hawkhouse": // a hawk on the wing
+                    Line(p, P(0.06f, 0.4f), P(0.28f, 0.28f), P(0.5f, 0.48f), P(0.72f, 0.28f), P(0.94f, 0.4f));
+                    Poly(p, true, P(0.42f, 0.44f), P(0.58f, 0.44f), P(0.5f, 0.78f));
+                    break;
+                case "wagonworks": // an iron wagon
+                    Rect(p, 0.1f, 0.3f, 0.8f, 0.3f, P, true);
+                    Circle(p, P(0.3f, 0.74f), 0.13f * s, false); Circle(p, P(0.7f, 0.74f), 0.13f * s, false);
+                    Line(p, P(0.1f, 0.22f), P(0.9f, 0.22f));
+                    break;
+                case "skydock": // an airship: the gas bag and its gondola
+                    Poly(p, true, P(0.06f, 0.34f), P(0.24f, 0.16f), P(0.76f, 0.16f), P(0.94f, 0.34f), P(0.76f, 0.52f), P(0.24f, 0.52f));
+                    Line(p, P(0.36f, 0.52f), P(0.4f, 0.68f)); Line(p, P(0.64f, 0.52f), P(0.6f, 0.68f));
+                    Rect(p, 0.36f, 0.68f, 0.28f, 0.14f, P, false);
+                    break;
+                case "cartridgeworks": // three cartridges
+                    for (int i = 0; i < 3; i++)
+                    {
+                        float x = 0.17f + i * 0.24f;
+                        Rect(p, x, 0.42f, 0.18f, 0.46f, P, true);
+                        Poly(p, true, P(x, 0.38f), P(x + 0.09f, 0.14f), P(x + 0.18f, 0.38f));
+                    }
+                    break;
+                case "tonicshop": // a round flask with its cork, half full
+                    Circle(p, P(0.5f, 0.62f), 0.27f * s, false);
+                    Rect(p, 0.42f, 0.1f, 0.16f, 0.25f, P, false);
+                    Poly(p, true, P(0.27f, 0.66f), P(0.73f, 0.66f), P(0.62f, 0.84f), P(0.38f, 0.84f));
+                    break;
+                case "gunworks": // a gun carriage: barrels over a spoked wheel
+                    Circle(p, P(0.32f, 0.68f), 0.2f * s, false);
+                    Line(p, P(0.32f, 0.48f), P(0.32f, 0.88f)); Line(p, P(0.12f, 0.68f), P(0.52f, 0.68f));
+                    for (int i = 0; i < 3; i++) Line(p, P(0.4f, 0.3f + i * 0.1f), P(0.94f, 0.18f + i * 0.1f));
+                    break;
+                case "foundry": // a cannon on its wheel
+                    Poly(p, true, P(0.08f, 0.36f), P(0.78f, 0.2f), P(0.84f, 0.42f), P(0.14f, 0.54f));
+                    Circle(p, P(0.4f, 0.68f), 0.2f * s, false);
+                    Circle(p, P(0.4f, 0.68f), 0.05f * s, true);
+                    break;
+                case "conjurer": // a top hat and a star over it
+                    Rect(p, 0.3f, 0.34f, 0.4f, 0.4f, P, true);
+                    Line(p, P(0.14f, 0.76f), P(0.86f, 0.76f));
+                    Star(p, P(0.76f, 0.18f), 0.14f * s);
+                    break;
+                case "university": // an open book
+                    Poly(p, false, P(0.5f, 0.28f), P(0.1f, 0.2f), P(0.1f, 0.76f), P(0.5f, 0.86f));
+                    Poly(p, false, P(0.5f, 0.28f), P(0.9f, 0.2f), P(0.9f, 0.76f), P(0.5f, 0.86f));
+                    Line(p, P(0.2f, 0.4f), P(0.4f, 0.44f)); Line(p, P(0.6f, 0.44f), P(0.8f, 0.4f));
+                    break;
+                case "jail": // a barred window
+                    Rect(p, 0.16f, 0.16f, 0.68f, 0.7f, P, false);
+                    for (int i = 1; i <= 3; i++) Line(p, P(0.16f + i * 0.17f, 0.16f), P(0.16f + i * 0.17f, 0.86f));
+                    break;
+                case "railstation": // a locomotive
+                    Rect(p, 0.1f, 0.4f, 0.52f, 0.26f, P, true);
+                    Rect(p, 0.62f, 0.24f, 0.26f, 0.42f, P, true);
+                    Poly(p, true, P(0.18f, 0.4f), P(0.15f, 0.16f), P(0.33f, 0.16f), P(0.3f, 0.4f));
+                    for (int i = 0; i < 3; i++) Circle(p, P(0.26f + i * 0.25f, 0.8f), 0.09f * s, true);
                     break;
                 default:
                     Star(p, P(0.5f, 0.52f), 0.4f * s);

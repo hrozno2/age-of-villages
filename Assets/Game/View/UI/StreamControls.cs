@@ -6,21 +6,23 @@ using UnityEngine.UIElements;
 namespace AgeOfVillages.View
 {
     /// <summary>
-    /// The core game's orders for many buildings at once (see <see cref="StreamOrders"/>): an always-on strip at the top
-    /// right that sets the trail of every soldier building (North, Main, South, Split) and opens the town board
-    /// (<see cref="StreamBoard"/>, also on B); the box dragged over the map while it is being drawn; and, with several
+    /// The core game's orders for many buildings at once (see <see cref="StreamOrders"/>): an always-on block at the right
+    /// end of the bottom bar that sets the trail of every soldier building (North, Main, South, Split), each button with
+    /// how many soldiers walk there, and opens the town board (<see cref="StreamBoard"/>, also on B); the box dragged over the map while it is being drawn; and, with several
     /// buildings selected (a double click, a box), a group card over the building card: how many, one trail for them
     /// all, and every next level the stock pays for, cheapest first. Hidden in every other match.
     /// </summary>
     public sealed class StreamControls : IHudPart
     {
-        public const string StripName = "trail-strip", GroupName = "group-card", BoxName = "select-box";
+        public const string StripName = "trail-strip", GroupName = "group-card", BoxName = "select-box", ToolsSlot = "core-tools";
         const int RefreshTicks = 5;
 
         MatchRunner runner;
         PlacementController placement;
         VisualElement strip, group, box, buySection;
         readonly List<Button> stripLanes = new List<Button>(), groupLanes = new List<Button>();
+        readonly Label[] stripCounts = new Label[4];
+        readonly int[] shownCounts = new int[4];
         VisualElement groupLaneRow;
         Label groupTitle, groupKinds, levelText, levelWhy;
         Button levelAll;
@@ -35,19 +37,33 @@ namespace AgeOfVillages.View
             foreach (var n in new[] { StripName, GroupName, BoxName }) { var old = root.Q(n); if (old != null) old.RemoveFromHierarchy(); }
             var hud = root.Q("hud") ?? root;
 
-            strip = Panel(StripName);
-            var s = strip.style;
-            s.position = Position.Absolute; s.top = 72; s.right = 8;
-            s.flexDirection = FlexDirection.Row; s.alignItems = Align.Center;
-            var caption = Word("All soldiers:", 14, strip);
-            caption.style.marginRight = 6;
-            stripLanes.Clear();
-            for (int l = 0; l < 4; l++) { int lane = l; stripLanes.Add(Small(strip, "trail-all-" + l, "", () => AllTo(lane))); }
-            var board = Small(strip, "board-open", "Board (B)", StreamBoard.Toggle);
-            board.style.marginLeft = 8;
+            // The core screen: one block at the bottom bar's right end, every soldier building's trail with how many of
+            // the town's soldiers are on each, the board, and the small buttons that stood under the stocks (CoreScreen).
+            strip = HudArt.Box("console-section core-trails", null, StripName);
+            strip.pickingMode = PickingMode.Position;
+            var head = HudArt.Box("core-trails__head", strip);
+            HudArt.Text("All soldiers", "core-trails__caption", head);
+            var board = Small(head, "board-open", "Board (B)", StreamBoard.Toggle);
+            board.AddToClassList("core-trails__board");
             board.tooltip = "Every soldier building, its trail, level and upgrades, and every upgrade, in one window";
+            var row = HudArt.Box("core-trails__lanes", strip);
+            stripLanes.Clear();
+            for (int l = 0; l < 4; l++)
+            {
+                int lane = l;
+                var bt = Small(row, "trail-all-" + l, "", () => AllTo(lane));
+                bt.AddToClassList("core-trails__lane");
+                stripCounts[l] = HudArt.Text("", "core-trails__count", bt, "trail-count-" + l);
+                shownCounts[l] = -1;
+                stripLanes.Add(bt);
+            }
+            HudArt.Box("core-trails__tools", strip, ToolsSlot);
             strip.style.display = DisplayStyle.None;
-            hud.Add(strip);
+            var dock = root.Q("build-dock");
+            var hand = dock != null ? dock.Q("hand-section") : null;
+            if (dock == null) hud.Add(strip);
+            else if (hand != null) dock.Insert(dock.IndexOf(hand), strip);
+            else dock.Add(strip);
 
             box = new VisualElement { name = BoxName, pickingMode = PickingMode.Ignore };
             var b = box.style;
@@ -111,7 +127,28 @@ namespace AgeOfVillages.View
             int me = runner.HumanPlayer, lanes = Lanes.Count(s.Map);
             var mine = StreamOrders.SoldierBuildings(s, me);
             ShowLanes(stripLanes, StreamOrders.SharedLane(s, mine), lanes, mine.Count > 0, "every soldier building");
+            Count(s, me);
             if (count > 1) FillGroup(s, d, me, lanes);
+        }
+
+        // How many of the town's soldiers walk each trail; the split button: all of them. Texts only when a number changes.
+        void Count(MatchState s, int me)
+        {
+            int a = 0, b = 0, c = 0, all = 0;
+            foreach (var u in s.Units)
+            {
+                if (u.Owner != me || u.IsHero || u.Hp <= 0) continue;
+                all++;
+                if (u.Lane == 0) a++; else if (u.Lane == 1) b++; else if (u.Lane == 2) c++;
+            }
+            SetCount(0, a); SetCount(1, b); SetCount(2, c); SetCount(3, all);
+        }
+
+        void SetCount(int i, int n)
+        {
+            if (stripCounts[i] == null || shownCounts[i] == n) return;
+            shownCounts[i] = n;
+            stripCounts[i].text = n.ToString();
         }
 
         void FillGroup(MatchState s, GameDefs d, int me, int lanes)

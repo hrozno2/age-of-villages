@@ -151,8 +151,13 @@ namespace AgeOfVillages.View.Tests
 
             yield return Until(runner, "welcome", 200);
             for (int f = 0; f < 4; f++) yield return null;
-            Assert.IsTrue(Shown(guide), "the deputy's tip shows");
-            Assert.IsFalse(Shown(hud.Root.Q("wave-section")), "the trail counts wait for their tip");
+            // The core screen (owner, 23 Dec): the tip is a line in the one message list, with its buttons on it.
+            Assert.IsFalse(Shown(guide), "no box of its own at the top right");
+            Assert.IsTrue(Shown(hud.Root.Q<Button>("guide-next")), "the deputy's tip shows, with its Got it");
+            bool tipListed = false;
+            for (int i = 0; i < EventFeed.Current.Count; i++) tipListed |= EventFeed.Current.TextOf(i).StartsWith(TrainingOverlay.Speaker);
+            Assert.IsTrue(tipListed, "the tip is in the list");
+            Assert.IsFalse(Shown(hud.Root.Q(StreamControls.StripName)), "the trail block waits for its tip");
             var defence = hud.Root.Q("build-tab-defence");
             if (defence != null) Assert.IsFalse(Shown(defence), "the Defence tab waits for the raid");
             yield return Shot(doc, "guide-welcome", 1366, 768);
@@ -178,7 +183,7 @@ namespace AgeOfVillages.View.Tests
             Assert.IsNull(GuideHud.Now, "Got it closes the tip");
             yield return Until(runner, "trails", 3000);
             for (int f = 0; f < 4; f++) yield return null;
-            Assert.IsTrue(Shown(hud.Root.Q("wave-section")), "the trail counts come with their tip");
+            Assert.IsTrue(Shown(hud.Root.Q(StreamControls.StripName)), "the trail block comes with its tip");
             yield return Shot(doc, "guide-trails", 1366, 768);
             CollectionAssert.AreEqual(new[] { "welcome", "economy", "trails" }, GuideHud.History.GetRange(0, 3), "the first three tips in turn");
 
@@ -187,6 +192,8 @@ namespace AgeOfVillages.View.Tests
             for (int f = 0; f < 4; f++) yield return null;
             Assert.IsTrue(GuideHud.Skipped);
             Assert.IsFalse(Shown(guide));
+            var left = hud.Root.Q<Button>("guide-next");
+            Assert.IsTrue(left == null || !Shown(left), "the answered tip keeps its words, not its buttons");
             Assert.IsFalse(Shown(hud.Root.Q("team-calls")), "no hero calls in the core game (owner, 23 Dec)");
             if (defence != null) Assert.IsTrue(Shown(hud.Root.Q("build-tab-defence")), "the Defence tab is back");
             int seen = GuideHud.History.Count, tick = s.Tick;

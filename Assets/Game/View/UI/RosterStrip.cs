@@ -190,6 +190,7 @@ namespace AgeOfVillages.View
                     t.Role.text = HudArt.RoleName(m.Defs, h.Def);
                     t.Role.style.color = t.Portrait.Colour;
                     t.Box.style.borderLeftColor = t.Portrait.Colour;
+                    if (Stream.On(s)) t.Box.style.borderTopColor = t.Box.style.borderRightColor = t.Box.style.borderBottomColor = t.Portrait.Colour; // the core screen's squares: all round
                 }
                 // What the hero just said, in place of what it is doing, while it lasts.
                 bool said = !dead && ViewClock.Time < t.SaidUntil && t.SaidWords.Length > 0;

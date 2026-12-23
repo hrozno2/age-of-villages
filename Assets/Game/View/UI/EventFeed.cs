@@ -18,17 +18,22 @@ namespace AgeOfVillages.View
     /// (<see cref="MatchEvents"/>) come in here by themselves; everything else says its piece with <see cref="Post"/>,
     /// mostly through <see cref="MatchNews"/>. Hero chat is spoken over the hero's head (<see cref="HeroSpeech"/>), only a
     /// request comes here. The three rows are made once and refilled only when a line comes or goes.
+    /// The core game (<see cref="CoreScreen"/>) keeps the list as a log instead: three lines tall over the hero squares,
+    /// scrollable back over the last <see cref="LogLines"/> lines, the newest at the bottom, nothing pushed out or gone
+    /// after six seconds (older lines dim). There the big moments, the hero chat, the next step and the deputy's tips are
+    /// lines too, and a line may carry up to three small buttons (<see cref="PostButtons"/>). Its rows are pooled.
     /// </summary>
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class EventFeed : IHudPart
     {
-        public const int MaxLines = 3;
+        public const int MaxLines = 3, LogLines = 40;
+        public const string LogName = "news-log";
         public const float LineSeconds = 6f, RepeatSeconds = 45f;
         const float AttachSeconds = 2f;
 
-        sealed class Line { public NewsKind Kind; public string Key, Text, Icon, Button; public Action Go; public float Born; }
+        sealed class Line { public NewsKind Kind; public string Key, Text, Icon, Button, Name; public Action Go; public float Born; public NewsButton[] More; public bool Old; }
 
-        sealed class Row { public VisualElement Box, Icon; public Label Text; public Button Do; public string IconClass; public Line Shown; }
+        sealed class Row { public VisualElement Box, Icon; public Label Text; public Button Do; public string IconClass; public Line Shown; public readonly List<Button> Buttons = new List<Button>(); }
 
         MatchRunner runner;
         VisualElement feed;
@@ -36,6 +41,12 @@ namespace AgeOfVillages.View
         readonly List<Line> lines = new List<Line>(); // oldest first
         readonly Row[] rows = new Row[MaxLines];
         readonly Dictionary<string, float> told = new Dictionary<string, float>();
+        // The core game's log: its scroll view, its rows in line order, the rows put by, the first line not dimmed yet.
+        bool log;
+        ScrollView scroll;
+        readonly List<Row> logRows = new List<Row>(), spare = new List<Row>();
+        int firstBright;
+        Action toEnd;
 
         /// <summary>The part built last.</summary>
         public static EventFeed Current { get; private set; }
@@ -46,6 +57,9 @@ namespace AgeOfVillages.View
         /// <summary>The words of line i, the newest first; "" when there is none (for tests).</summary>
         public string TextOf(int i) { return i >= 0 && i < lines.Count ? lines[lines.Count - 1 - i].Text : ""; }
 
+        /// <summary>Whether the list is the core game's log (for tests).</summary>
+        public bool Log { get { return log; } }
+
         public void Build(VisualElement root, MatchRunner runner)
         {
             Current = this;
@@ -54,7 +68,19 @@ namespace AgeOfVillages.View
             feed.Clear();
             lines.Clear();
             told.Clear();
-            for (int i = 0; i < rows.Length; i++)
+            logRows.Clear(); spare.Clear(); firstBright = 0;
+            log = CoreScreen.On(runner);
+            feed.EnableInClassList("event-feed--log", log);
+            if (log)
+            {
+                feed.pickingMode = PickingMode.Position;
+                scroll = new ScrollView(ScrollViewMode.Vertical) { name = LogName, horizontalScrollerVisibility = ScrollerVisibility.Hidden };
+                scroll.AddToClassList("news-log");
+                feed.Add(scroll);
+                toEnd = ShowNewest;
+            }
+            else feed.pickingMode = PickingMode.Ignore;
+            for (int i = 0; i < rows.Length && !log; i++)
             {
                 int k = i;
                 var r = rows[i] = new Row();
@@ -95,6 +121,40 @@ namespace AgeOfVillages.View
             return Current != null && Current.Add(kind, key, text, button, go, icon, again);
         }
 
+        /// <summary>
+        /// As <see cref="Post"/>, with up to three named buttons on the line (the core game's log shows them all; the
+        /// normal list only the first).
+        /// </summary>
+        public static bool PostButtons(NewsKind kind, string key, string text, string icon, float again, params NewsButton[] buttons)
+        {
+            var f = Current;
+            if (f == null) return false;
+            var first = buttons != null && buttons.Length > 0 ? buttons[0] : default(NewsButton);
+            bool added = f.Add(kind, key, text, first.Text, first.Go, icon, again);
+            var l = f.Find(key);
+            if (l == null) return added;
+            l.Name = first.Name;
+            l.More = buttons != null && buttons.Length > 1 ? buttons : null;
+            f.Fill();
+            return added;
+        }
+
+        /// <summary>Takes the buttons off the line with this key, the words stay (a tip answered, a step done).</summary>
+        public static void Retire(string key)
+        {
+            var f = Current;
+            var l = f != null ? f.Find(key) : null;
+            if (l == null || (l.Go == null && l.More == null)) return;
+            l.Button = null; l.Go = null; l.More = null; l.Name = null;
+            f.Fill();
+        }
+
+        Line Find(string key)
+        {
+            for (int i = lines.Count - 1; i >= 0; i--) if (lines[i].Key == key) return lines[i];
+            return null;
+        }
+
         /// <summary>Puts a button on the newest line if it has none and has only just come (the replay of what it tells).</summary>
         public static bool Attach(string button, Action go)
         {
@@ -111,6 +171,7 @@ namespace AgeOfVillages.View
         {
             if (feed == null || string.IsNullOrEmpty(text)) return false;
             float now = ViewClock.Time;
+            if (log) return AddToLog(kind, key, text, button, go, icon, again, now);
             for (int i = 0; i < lines.Count; i++)
             {
                 if (lines[i].Key != key) continue;
@@ -134,6 +195,115 @@ namespace AgeOfVillages.View
             return true;
         }
 
+        // The log: the same fact again while it may not be told anew only changes its line's words and button.
+        bool AddToLog(NewsKind kind, string key, string text, string button, Action go, string icon, float again, float now)
+        {
+            var same = Find(key);
+            bool recent = told.TryGetValue(key, out float last) && now - last < again && now >= last;
+            if (recent)
+            {
+                if (same == null || (same.Text == text && same.Button == button)) return false;
+                same.Text = text; same.Button = button; same.Go = go;
+                Fill();
+                return false;
+            }
+            told[key] = now;
+            if (same != null) { same.Button = null; same.Go = null; same.More = null; same.Name = null; Fill(); } // the newest line of it has the button
+            if (lines.Count >= LogLines)
+            {
+                lines.RemoveAt(0);
+                var r0 = logRows[0];
+                logRows.RemoveAt(0);
+                r0.Box.RemoveFromHierarchy();
+                spare.Add(r0);
+                if (firstBright > 0) firstBright--;
+            }
+            bool atEnd = scroll.scrollOffset.y >= scroll.contentContainer.layout.height - scroll.contentViewport.layout.height - 4f;
+            lines.Add(new Line { Kind = kind, Key = key, Text = text, Button = button, Go = go, Icon = icon, Born = now });
+            var r = spare.Count > 0 ? spare[spare.Count - 1] : NewLogRow();
+            if (spare.Count > 0) spare.RemoveAt(spare.Count - 1);
+            logRows.Add(r);
+            scroll.Add(r.Box);
+            r.Box.name = "news-" + (lines.Count - 1);
+            Show(r, lines[lines.Count - 1]);
+            if (atEnd || float.IsNaN(scroll.contentContainer.layout.height)) scroll.schedule.Execute(toEnd);
+            return true;
+        }
+
+        // The newest line in the window: its first words, when it is longer than the window.
+        void ShowNewest()
+        {
+            if (scroll == null || logRows.Count == 0) return;
+            float end = scroll.contentContainer.layout.height - scroll.contentViewport.layout.height;
+            float top = logRows[logRows.Count - 1].Box.layout.y;
+            if (float.IsNaN(end) || float.IsNaN(top)) return;
+            scroll.scrollOffset = new Vector2(0f, Mathf.Max(0f, Mathf.Min(end, top)));
+        }
+
+        Row NewLogRow()
+        {
+            var r = new Row();
+            r.Box = HudArt.Box("news news--log", null);
+            r.Icon = HudArt.Icon(null, "news__icon");
+            r.Box.Add(r.Icon);
+            r.Text = HudArt.Text("", "news__text", r.Box);
+            r.Box.RegisterCallback<ClickEvent>(e => { if (!(e.target is Button) && r.Shown != null && r.Shown.Go != null) r.Shown.Go(); });
+            HoverCard.Attach(r.Box, () => r.Shown != null && r.Text.text.Length > 70 ? new CardInfo { Title = r.Shown.Text } : null);
+            return r;
+        }
+
+        // A log row's button i: made once, reused; its name and words from the line.
+        Button LogButton(Row r, int i)
+        {
+            while (r.Buttons.Count <= i)
+            {
+                int k = r.Buttons.Count;
+                var b = new Button(() => PressLog(r, k)) { focusable = false, text = "" };
+                b.ClearClassList();
+                b.AddToClassList("news__do");
+                r.Box.Add(b);
+                r.Buttons.Add(b);
+            }
+            return r.Buttons[i];
+        }
+
+        static void PressLog(Row r, int i)
+        {
+            var l = r.Shown;
+            if (l == null) return;
+            if (l.More != null) { if (i < l.More.Length && l.More[i].Go != null) l.More[i].Go(); }
+            else if (i == 0 && l.Go != null) l.Go();
+        }
+
+        void Show(Row r, Line l)
+        {
+            r.Shown = l;
+            r.Box.EnableInClassList("news--red", l.Kind == NewsKind.Red);
+            r.Box.EnableInClassList("news--brass", l.Kind == NewsKind.Brass);
+            r.Box.EnableInClassList("news--link", l.Go != null);
+            r.Box.EnableInClassList("news--old", l.Old);
+            if (r.Text.text != l.Text) r.Text.text = l.Text;
+            if (r.IconClass != l.Icon)
+            {
+                if (r.IconClass != null) r.Icon.RemoveFromClassList(r.IconClass);
+                if (l.Icon != null) r.Icon.AddToClassList(l.Icon);
+                r.IconClass = l.Icon;
+            }
+            r.Icon.EnableInClassList("hidden", l.Icon == null);
+            int n = l.More != null ? l.More.Length : l.Button != null ? 1 : 0;
+            for (int i = 0; i < Mathf.Max(n, r.Buttons.Count); i++)
+            {
+                var b = LogButton(r, i);
+                bool on = i < n;
+                b.EnableInClassList("hidden", !on);
+                if (!on) { b.name = null; continue; }
+                string words = l.More != null ? l.More[i].Text : l.Button;
+                string name = l.More != null ? l.More[i].Name : l.Name;
+                if (b.text != words) b.text = words;
+                b.name = name;
+            }
+        }
+
         void OnEvent(MatchEvent e)
         {
             int me = runner != null ? runner.HumanPlayer : 0;
@@ -142,12 +312,16 @@ namespace AgeOfVillages.View
             {
                 case MatchEventKind.HeroDied: Say(e, NewsKind.Grey, "icon-i-death"); break;
                 case MatchEventKind.HeroLevel: if (mine) Say(e, NewsKind.Grey, "icon-i-sun"); break; // theirs is on the scoreboard
-                // These come up large in the middle (Announcer), and the list does not say them again.
-                case MatchEventKind.TowerFell: case MatchEventKind.BossRisen: break;
-                case MatchEventKind.Signature: if (!Announcer.Large(e)) Say(e, NewsKind.Grey, "icon-i-lead"); break;
+                // These come up large in the middle (Announcer), and the list does not say them again; the core game has
+                // no middle: they are lines in its log.
+                case MatchEventKind.TowerFell: if (log) Say(e, HudArt.Friend(e.Side, me) ? NewsKind.Red : NewsKind.Brass, "icon-i-tower"); break;
+                case MatchEventKind.BossRisen: if (log) Say(e, NewsKind.Brass, "icon-i-boss"); break;
+                case MatchEventKind.Signature: if (log || !Announcer.Large(e)) Say(e, NewsKind.Grey, "icon-i-lead"); break;
                 // MatchNews says which building is hit, with the way there; only a lost wagon comes as an event alone.
                 case MatchEventKind.TownAttack: if (e.Text == "Supply wagon lost") Say(e, NewsKind.Red, "icon-i-alert"); break;
                 case MatchEventKind.Chat:
+                    // The core game's chat is in its log, not over the heroes' heads (HeroSpeech).
+                    if (log && !(mine && e.Ask && (e.AskItem >= 0 || e.AskBuilding >= 0 || e.AskUnit >= 0))) { Post(NewsKind.Grey, "chat:" + e.Side + ":" + e.HeroDef + ":" + e.Text, (mine ? "" : "Them, ") + e.Text, null, null, Face(e), 20f); break; }
                     if (!mine || !e.Ask || (e.AskItem < 0 && e.AskBuilding < 0 && e.AskUnit < 0)) break;
                     var ask = e;
                     Post(NewsKind.Brass, "ask:" + e.HeroDef, e.Text, "Show", () => AskJump.Go(runner, ask), Face(e));
@@ -169,7 +343,9 @@ namespace AgeOfVillages.View
         {
             Action go = null;
             if (e.At != Vector3.zero) { var at = e.At; go = () => MatchNews.Look(at); }
-            Post(kind, (int)e.Kind + ":" + e.Side + ":" + e.HeroDef + ":" + e.Text, Sentence(e.Text), null, go, Face(e) ?? icon);
+            string text = Sentence(e.Text);
+            if (log && !string.IsNullOrEmpty(e.Sub)) text += ": " + e.Sub; // no poster under it to say the rest
+            Post(kind, (int)e.Kind + ":" + e.Side + ":" + e.HeroDef + ":" + e.Text, text, null, go, Face(e) ?? icon);
         }
 
         /// <summary>Words in capitals ("HIGH NOON") as a line of normal letters.</summary>
@@ -189,6 +365,17 @@ namespace AgeOfVillages.View
                 if (events != null) events.Raised += OnEvent;
             }
             float now = ViewClock.Time;
+            if (log)
+            {
+                // Older lines dim; nothing goes. One look at the oldest bright line a frame.
+                while (firstBright < lines.Count && now - lines[firstBright].Born >= LineSeconds)
+                {
+                    lines[firstBright].Old = true;
+                    logRows[firstBright].Box.AddToClassList("news--old");
+                    firstBright++;
+                }
+                return;
+            }
             bool changed = false;
             for (int i = lines.Count - 1; i >= 0; i--)
             {
@@ -201,6 +388,7 @@ namespace AgeOfVillages.View
 
         void Fill()
         {
+            if (log) { for (int i = 0; i < logRows.Count && i < lines.Count; i++) Show(logRows[i], lines[i]); return; }
             for (int i = 0; i < rows.Length; i++)
             {
                 var r = rows[i];
@@ -227,6 +415,14 @@ namespace AgeOfVillages.View
                 if (l.Button != null && r.Do.text != l.Button) r.Do.text = l.Button;
             }
         }
+    }
+
+    /// <summary>A button on a line of the list: its element name (for tests and the guide), its words, what it does.</summary>
+    public struct NewsButton
+    {
+        public string Name, Text;
+        public Action Go;
+        public NewsButton(string name, string text, Action go) { Name = name; Text = text; Go = go; }
     }
 
     /// <summary>

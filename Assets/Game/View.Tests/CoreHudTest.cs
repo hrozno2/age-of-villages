@@ -71,6 +71,7 @@ namespace AgeOfVillages.View.Tests
             for (int f = 0; f < 60; f++) yield return null;
             yield return Shot(hudDoc, "core-hud-early-" + Tag, 1366, 768);
             yield return Shot(hudDoc, "core-hud-early-" + Tag, 1920, 1080);
+            if (Tag != "before") Layout(hud, s, d);
 
             // Late and busy: a soldier building chosen, warnings coming in.
             runner.DebugBotPlaysHuman = true;
@@ -87,9 +88,55 @@ namespace AgeOfVillages.View.Tests
             for (int f = 0; f < 30; f++) yield return null;
             yield return Shot(hudDoc, "core-hud-late-" + Tag, 1366, 768);
             yield return Shot(hudDoc, "core-hud-late-" + Tag, 1920, 1080);
+            if (Tag != "before")
+            {
+                Assert.GreaterOrEqual(EventFeed.Current.Count, 3, "the log keeps what was said");
+                Assert.IsTrue(HudOverlapTest.Shown(hud.Root.Q<Button>(className: "news__do")), "a line keeps its button");
+                Assert.IsTrue(HudOverlapTest.Shown(hud.Root.Q(StreamControls.StripName)), "the trail block stays beside a building's card");
+                var dock = hud.Root.Q("build-dock").worldBound; var team = hud.Root.Q("team-column").worldBound;
+                Assert.LessOrEqual(dock.yMin, Screen.height);
+                Debug.Log("core hud late: dock " + dock + " heroes " + team + " feed " + hud.Root.Q("event-feed").worldBound);
+            }
             Object.FindAnyObjectByType<PlacementController>().Select(0);
             for (int f = 0; f < 10; f++) yield return null;
             yield return Shot(hudDoc, "core-hud-build-" + Tag, 1366, 768);
+        }
+
+        // Three places and nothing else: the squares over the minimap, the list over them, the trails in the bottom bar.
+        static void Layout(HudController hud, MatchState s, GameDefs d)
+        {
+            var root = hud.Root;
+            Assert.IsTrue(root.Q("hud").ClassListContains(CoreScreen.ClassName), "the core screen is on");
+            var map = root.Q("minimap").worldBound; var team = root.Q("team-column").worldBound; var feed = root.Q("event-feed").worldBound;
+            Debug.Log("core hud: minimap " + map + " heroes " + team + " feed " + feed + " dock " + root.Q("build-dock").worldBound);
+            Assert.LessOrEqual(team.yMax, map.yMin + 1f, "the heroes stand over the minimap");
+            Assert.Less(map.yMin - team.yMax, 24f, "just over it");
+            Assert.LessOrEqual(feed.yMax, team.yMin + 1f, "the list stands over the heroes");
+            Assert.LessOrEqual(root.Q("event-feed").layout.height, 70f, "the list is three lines tall");
+            var t0 = root.Q("roster-tile-0").worldBound; var t1 = root.Q("roster-tile-1").worldBound;
+            Assert.AreEqual(t0.y, t1.y, 1f, "the heroes side by side");
+            var face = root.Q("roster-tile-0").Q(className: "portrait").worldBound;
+            Assert.AreEqual(face.width, face.height, 1f, "a square face");
+            Assert.Less(t0.width * 4f, team.width, "five small squares in the row");
+            Assert.IsTrue(HudOverlapTest.Shown(root.Q("roster-hp")), "each with its health");
+            foreach (var gone in new[] { "announce", "wave-section", StreamHud.RowName, GuideHud.PanelName })
+            {
+                var e = root.Q(gone);
+                Assert.IsTrue(e == null || !HudOverlapTest.Shown(e), gone + " is not on the core screen");
+            }
+            var strip = root.Q(StreamControls.StripName);
+            Assert.IsTrue(HudOverlapTest.Shown(strip), "the trail block");
+            Assert.AreEqual("build-dock", strip.parent.name, "in the bottom bar");
+            Assert.IsNotNull(strip.Q(MatchScreen.ToolsName), "with the small buttons that stood under the stocks");
+            for (int l = 0; l < 4; l++) Assert.IsTrue(int.TryParse(root.Q<Label>("trail-count-" + l).text, out _), "trail button " + l + " shows its count");
+            Assert.AreEqual(0, root.Q("build-bar").Query(className: BuildingPictures.PictureClass).ToList().Count, "no photographs on the build buttons");
+            foreach (int def in hud.BuildBar.ButtonDefs)
+            {
+                string key = BuildingIcons.Key(d, def);
+                Assert.IsTrue(DrawnIcon.Known(key), d.buildings[def].id + " has a glyph of its own (" + key + ")");
+            }
+            for (int i = 0; i < d.buildings.Count; i++)
+                if (Stream.Offered(s, d, i)) Assert.AreNotEqual("building", BuildingIcons.Key(d, i), d.buildings[i].id + " has a glyph");
         }
 
         // The panel over the world at this size.

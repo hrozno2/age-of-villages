@@ -28,12 +28,16 @@ namespace AgeOfVillages.View
         readonly List<bool> buttonLocked = new List<bool>();
         int shownTier = -1;
         bool updated; // HUD theme round: true after the first Update, so the start of a match pulses nothing
+        // The core screen: flat drawn glyphs in small squares instead of the buildings' photographs.
+        readonly bool glyphs;
 
         public BuildBar(VisualElement bar, GameDefs d, PlacementController placement, MatchState s = null)
         {
             this.bar = bar;
             this.placement = placement;
             defs = d;
+            glyphs = s != null && Stream.On(s);
+            bar.EnableInClassList("build-bar--glyphs", glyphs);
             bar.Clear();
             tabRow = new VisualElement { name = "build-tabs" };
             tabRow.AddToClassList("build-tabs");
@@ -336,7 +340,7 @@ namespace AgeOfVillages.View
             button.ClearClassList();
             button.AddToClassList("build-button");
             button.Add(new DrawnIcon(BuildingIcons.Key(defs, defIndex)));
-            BuildingPictures.Ask(LandView.Look(defs, bd.id), button);
+            if (!glyphs) BuildingPictures.Ask(LandView.Look(defs, bd.id), button);
 
             var key = new Label(slot < 9 ? ((char)('1' + slot)).ToString() : "");
             key.AddToClassList("build-button__key");

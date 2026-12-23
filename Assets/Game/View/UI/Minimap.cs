@@ -97,9 +97,13 @@ namespace AgeOfVillages.View
         /// <summary>Alt+click on the map: the ground point, for a team call there.</summary>
         public event System.Action<Vector3> AltClicked;
 
+        // The core game's minimap: a touch more colour (Unlit, DrawEdge).
+        readonly bool tinted;
+
         public Minimap(VisualElement frame, MatchRunner runner)
         {
             this.runner = runner;
+            tinted = CoreScreen.On(runner);
             frame.Clear();
             frame.pickingMode = PickingMode.Position;
 
@@ -558,7 +562,7 @@ namespace AgeOfVillages.View
 
         void DrawEdge(int player, Color32[] pixels)
         {
-            var edge = (Color32)Color.Lerp(HudArt.Side(player, runner.HumanPlayer), Color.white, 0.35f);
+            var edge = (Color32)Color.Lerp(HudArt.Side(player, runner.HumanPlayer), Color.white, tinted ? 0.12f : 0.35f); // the core screen: the towns' colours a bit stronger
             foreach (int i in zoneEdge[player]) pixels[i] = edge;
         }
 
@@ -591,11 +595,19 @@ namespace AgeOfVillages.View
         {
             if (unseen == null) return;
             var px = unseen.GetRawTextureData<Color32>();
-            byte g = Unlit(terrainPixels[i]);
-            px[i] = new Color32(g, g, g, px[i].a);
+            var c = Unlit(terrainPixels[i]);
+            c.a = px[i].a;
+            px[i] = c;
         }
 
-        static byte Unlit(Color32 c) { return (byte)(((c.r * 54 + c.g * 183 + c.b * 19) >> 8) * 62 / 100); }
+        // Unseen land: grey, darker than the land. The core screen keeps a touch of its colour (owner, 23 Dec: "add some
+        // color back into the minimap, just a touch"): a third of the way back to the land's own, a little brighter.
+        Color32 Unlit(Color32 c)
+        {
+            byte g = (byte)(((c.r * 54 + c.g * 183 + c.b * 19) >> 8) * 62 / 100);
+            if (!tinted) return new Color32(g, g, g, 255);
+            return new Color32((byte)((g * 60 + c.r * 34) / 100), (byte)((g * 60 + c.g * 34) / 100), (byte)((g * 60 + c.b * 34) / 100), 255);
+        }
 
         // Land round: felled forest turns from pine to open ground; the zones' edges drawn over it stay. Returns whether
         // the picture changed.
@@ -635,8 +647,7 @@ namespace AgeOfVillages.View
             var px = unseen.GetRawTextureData<Color32>();
             for (int i = 0; i < land.Length; i++)
             {
-                byte g = Unlit(land[i]);
-                px[i] = new Color32(g, g, g, 255);
+                px[i] = Unlit(land[i]);
             }
             unseen.Apply(false);
             fog.style.backgroundImage = new StyleBackground(unseen);

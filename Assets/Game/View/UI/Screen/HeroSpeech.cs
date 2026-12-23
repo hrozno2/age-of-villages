@@ -72,7 +72,7 @@ namespace AgeOfVillages.View
             int colon = e.Text != null ? e.Text.IndexOf(": ") : -1;
             string words = colon > 0 && colon < 24 ? e.Text.Substring(colon + 2) : e.Text;
             Last = words;
-            if (u == null) return;
+            if (u == null || CoreScreen.On(runner)) return; // the core game says it in its one list (EventFeed)
             free.Hero = who;
             free.Label.text = words;
             free.Words = words;

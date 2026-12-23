@@ -1,0 +1,155 @@
+/* The core game's screen (owner, 23 Dec: "we in general have too much ui"), on #hud.hud--core (CoreScreen.cs).
+   Only three places: the top middle row (the score, as everywhere), the stocks in the top right corner, and one bottom
+   bar with everything else. Over the minimap, on the left: the five heroes as small squares, and over them the one
+   message list, three lines tall. Reference pixels 1600 x 900, as HudLayout.uss. Nothing here touches the normal game. */
+
+/* ---------- Gone from the core screen: their words are lines in the message list ---------- */
+.hud--core #announce,
+.hud--core #team-column > #wave-section,
+.hud--core #roster-mount > .roster-header__discount { display: none; }
+
+/* ---------- The heroes: five squares over the minimap ---------- */
+.hud--core .region.team-column { left: 4px; top: auto; bottom: 268px; width: 260px; height: 64px; }
+.hud--core #team-column > .roster-mount {
+    height: auto;
+    padding: 0;
+    background-image: none;
+    background-color: rgba(0, 0, 0, 0);
+    border-width: 0;
+    overflow: visible;
+}
+.hud--core #roster-mount > .roster-strip { flex-direction: row; }
+.hud--core #roster-mount .roster-tile,
+.hud--core #roster-mount .roster-tile.selected,
+.hud--core #roster-mount .roster-tile.roster-tile--can-buy {
+    width: 48px;
+    height: 62px;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    margin: 0 4px 0 0;
+    padding: 0;
+    border-width: 2px;
+    border-left-width: 2px;
+    border-radius: 3px;
+    background-color: rgba(20, 12, 7, 0.92);
+}
+.hud--core #roster-mount .roster-tile:hover { background-color: #3B2415; }
+.hud--core #roster-mount .roster-tile.selected { background-color: #5A3A1E; }
+.hud--core #roster-mount .roster-tile .portrait { width: 44px; height: 44px; margin: 0; border-width: 0; border-radius: 1px; }
+.hud--core #roster-mount .roster-tile.selected .portrait { border-width: 2px; border-color: #F3D891; }
+.hud--core #roster-mount .portrait__well { border-radius: 1px; }
+.hud--core #roster-mount .portrait__role { display: none; }
+.hud--core #roster-mount .portrait__level { right: 1px; bottom: 1px; min-width: 14px; height: 14px; padding: 0 2px; font-size: 11px; }
+.hud--core #roster-mount .roster-tile__body { flex-grow: 0; padding: 2px 1px 0 1px; }
+.hud--core #roster-mount .roster-tile__top { position: absolute; right: 1px; top: -44px; height: 14px; margin: 0; }
+.hud--core #roster-mount .roster-tile__hero,
+.hud--core #roster-mount .roster-tile__role,
+.hud--core #roster-mount .roster-doing,
+.hud--core #roster-mount .roster-said { display: none; }
+.hud--core #roster-mount .face-mark { width: 13px; height: 13px; margin: 0; font-size: 10px; border-radius: 7px; }
+.hud--core #roster-mount .roster-tile__bar { height: 6px; }
+.hud--core #roster-mount .roster-grit { height: 3px; }
+.hud--core #roster-mount .roster-tile__order { left: 1px; top: 1px; width: 14px; height: 14px; font-size: 11px; }
+
+/* A hero's full card opens beside the message list, over the bottom bar. */
+.hud--core .region.selection-slot { left: 432px; top: auto; bottom: 126px; }
+.hud--core.hud--building .region.selection-slot { bottom: 212px; }
+
+/* ---------- The message list: three lines tall, the newest at the bottom, scrollable back ---------- */
+.hud--core .region.event-feed {
+    left: 4px;
+    top: auto;
+    bottom: 338px;
+    width: 420px;
+    height: 64px;
+    padding: 2px 0 2px 2px;
+    background-color: rgba(18, 11, 6, 0.8);
+    border-width: 1px;
+    border-color: rgba(0, 0, 0, 0.6);
+    border-top-color: #6B4726;
+    border-radius: 3px;
+}
+.hud--core .news-log { flex-grow: 1; }
+.hud--core .news-log .unity-scroller--vertical { width: 8px; }
+.hud--core .news-log .unity-scroller--vertical .unity-base-slider__dragger { width: 6px; left: 1px; background-color: #6B4726; border-width: 0; }
+.hud--core .news-log .unity-scroller--vertical .unity-base-slider__tracker { background-color: rgba(0, 0, 0, 0.3); border-width: 0; }
+.hud--core .news-log .unity-scroller__low-button, .hud--core .news-log .unity-scroller__high-button { display: none; }
+.hud--core .news--log {
+    flex-direction: row;
+    align-items: flex-start;
+    min-height: 0;
+    max-height: none;
+    margin: 0 2px 1px 0;
+    padding: 1px 3px 1px 4px;
+    border-width: 0;
+    border-left-width: 3px;
+    border-left-color: #8F8574;
+    border-radius: 0;
+    background-color: rgba(0, 0, 0, 0);
+}
+.hud--core .news--log.news--brass { border-left-color: var(--brass); }
+.hud--core .news--log.news--red { border-left-color: var(--danger); background-color: rgba(66, 20, 12, 0.55); }
+.hud--core .news--log.news--old { opacity: 0.62; }
+.hud--core .news--log .news__icon { width: 14px; height: 14px; margin: 1px 5px 0 0; }
+.hud--core .news--log .news__text { max-height: none; font-size: 13px; }
+.hud--core .news--log .news__do { height: 16px; margin: 0 0 0 4px; padding: 0 5px; font-size: 12px; }
+.hud--core .news--log .news__do.hidden { display: none; }
+
+/* ---------- The bottom bar: lower, with flat glyphs ---------- */
+.hud--core .region.build-dock { height: 120px; }
+.hud--core.hud--building .region.build-dock { height: 206px; }
+.hud--core #build-bar .build-tabs { height: 22px; margin-bottom: 3px; }
+.hud--core #build-bar .build-tab, .hud--core #build-bar .build-tab.current { height: 22px; }
+.hud--core #build-bar .build-button {
+    width: 54px;
+    margin: 0 4px 0 0;
+    padding: 2px 1px 2px 1px;
+    justify-content: flex-start;
+    flex-shrink: 0;
+}
+.hud--core #build-bar .build-button > .drawn-icon,
+.hud--core #build-bar .build-buttons--dense .build-button > .drawn-icon { width: 34px; height: 34px; margin: 5px 0 3px 0; }
+.hud--core #build-bar .build-button__name,
+.hud--core #build-bar .build-buttons--dense .build-button__name { display: none; }
+.hud--core #build-bar .build-button__cost,
+.hud--core #build-bar .build-buttons--dense .build-button__cost { flex-direction: column; height: 28px; }
+.hud--core #build-bar .build-button .cost,
+.hud--core #build-bar .build-buttons--dense .cost { height: 14px; margin: 0; }
+.hud--core #build-bar .build-button .cost__coin { width: 12px; height: 12px; }
+.hud--core #build-bar .build-button .cost__amount { font-size: 12px; }
+.hud--core #build-bar .build-button__key { left: 2px; top: 2px; min-width: 14px; height: 14px; font-size: 11px; }
+
+/* A building's card in the lower bar: smaller pictures on its buttons. */
+.hud--core #building-slot .info-side { width: 200px; }
+.hud--core #info-card.pn .action-button { width: 50px; }
+.hud--core #info-card.pn .action-button__face { width: 38px; height: 38px; }
+.hud--core #info-card.pn .action-button__icon, .hud--core #info-card.pn .action-button__image { width: 24px; height: 24px; }
+.hud--core #info-card.pn .action-button__cost { width: 50px; margin-top: 1px; }
+.hud--core #info-card.pn .action-group { margin: 0 6px 4px 0; padding: 2px 0 0 5px; }
+.hud--core #info-card.pn .action-group__caption { margin: 0 0 2px 0; font-size: 13px; }
+.hud--core #info-card.pn .action-group .action-cell { margin: 0 4px 3px 0; }
+.hud--core #info-card.pn .action-group .action-button, .hud--core #info-card.pn .action-group .action-button__cost { width: 46px; }
+.hud--core #info-card.pn .action-cell { margin: 0 0 3px 0; }
+
+/* ---------- The trail block at the bar's right end: every soldier building's trail, each with its soldiers ---------- */
+.hud--core .core-trails { flex-shrink: 0; flex-direction: column; width: 252px; margin: 0 0 0 6px; padding: 3px 6px; }
+.core-trails__head { flex-direction: row; align-items: center; justify-content: space-between; height: 22px; }
+.core-trails__caption { margin: 0; padding: 0; font-size: 13px; -unity-font-style: bold; color: var(--brass-light); }
+.core-trails__lanes { flex-direction: row; margin: 3px 0 0 0; }
+.core-trails .core-trails__lane {
+    width: 57px;
+    height: 38px;
+    min-height: 38px;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    justify-content: center;
+    align-items: center;
+    margin: 0 3px 0 0;
+}
+.core-trails__count { margin: 0; padding: 0; font-size: 15px; -unity-font-style: bold; color: var(--text-bright); -unity-text-align: middle-center; }
+.core-trails .core-trails__lane.current .core-trails__count { color: #22160D; }
+.core-trails__tools { flex-direction: row; margin: 4px 0 0 0; height: 26px; }
+.hud--core #tools-row { position: relative; left: auto; right: auto; top: auto; height: 26px; flex-direction: row; }
+.hud--core #tools-row > .tool-button, .hud--core #tools-row .town-plan-toggle, .hud--core #tools-row .stats-toggle__button { height: 24px; }
+.hud--core #tools-row > .stats-toggle { height: 24px; }

@@ -19,6 +19,8 @@ namespace AgeOfVillages.View
     /// a time, when the match gives a reason, and the panels it is about come onto the screen with it and stay. The
     /// match never waits: a tip goes when what it asks is done, on "Got it", or after a while. "Skip all tips" leaves
     /// the match as a normal one. It reads the match only; its buttons give the same orders as the HUD's.
+    /// On the core screen (<see cref="CoreScreen"/>) the tip is a line in the message list, with its buttons on it, and
+    /// the box at the top right stays away; an answered tip keeps its words there and loses its buttons.
     /// </summary>
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class GuideHud : IHudPart
@@ -27,7 +29,7 @@ namespace AgeOfVillages.View
         // Ticks a tip stays when its task is not done, and the quiet between two tips.
         const int StayTicks = 450, GapTicks = 40;
         // Panels off the screen until the tip about them: by name, the tip that brings it, and whether it is a tab (no gap left).
-        static readonly string[] Panels = { "team-calls", "wave-section", "build-tab-defence", "build-tab-support" };
+        static readonly string[] Panels = { "team-calls", StreamControls.StripName, "build-tab-defence", "build-tab-support" };
         static readonly string[] PanelTips = { "heroes", "trails", "raid", "upgrades" };
 
         /// <summary>The tip on screen (null for none), and the tips shown so far in this match, in order (for tests).</summary>
@@ -53,6 +55,9 @@ namespace AgeOfVillages.View
         // What the tip on screen is about: a building, a trail, a hero, a number; and whether its order was given.
         int subject, lane, number, hero = -1;
         bool ordered;
+        // The core screen: the tip's line in the list, and the words it said there last.
+        bool listed;
+        string saidWords = "";
 
         public void Build(VisualElement hudRoot, MatchRunner matchRunner)
         {
@@ -134,7 +139,8 @@ namespace AgeOfVillages.View
             if (!on) { panel.style.display = DisplayStyle.None; Now = null; if (MatchLaunch.Guided) Panel(true); return; }
             Panel(false);
             var s = m.State;
-            panel.style.display = current >= 0 && s.Winner == Winner.None ? DisplayStyle.Flex : DisplayStyle.None;
+            listed = CoreScreen.On(runner);
+            panel.style.display = !listed && current >= 0 && s.Winner == Winner.None ? DisplayStyle.Flex : DisplayStyle.None;
             if (s.Tick == lastTick) return;
             lastTick = s.Tick;
             if (current >= 0)
@@ -186,7 +192,7 @@ namespace AgeOfVillages.View
             History.Add(Now);
             for (int k = 0; k < Panels.Length; k++) if (PanelTips[k] == Now) open[k] = true;
             Say(m);
-            panel.style.display = DisplayStyle.Flex;
+            panel.style.display = listed ? DisplayStyle.None : DisplayStyle.Flex;
             panel.BringToFront();
         }
 
@@ -197,12 +203,21 @@ namespace AgeOfVillages.View
             body.text = Fill(m, t.text);
             count.text = (current + 1) + " / " + tips.Count;
             show.style.display = CanShow(t.id) ? DisplayStyle.Flex : DisplayStyle.None;
+            if (!listed || body.text == saidWords) return;
+            saidWords = body.text;
+            var got = new NewsButton("guide-next", "Got it", Close);
+            var skip = new NewsButton("guide-skip-all", "Skip all", SkipAll);
+            string words = TrainingOverlay.Speaker + ": " + t.title + ". " + body.text;
+            if (CanShow(t.id)) EventFeed.PostButtons(NewsKind.Brass, "guide:" + t.id, words, "icon-g-guard", 600f, new NewsButton("guide-show", "Show me", Show), got, skip);
+            else EventFeed.PostButtons(NewsKind.Brass, "guide:" + t.id, words, "icon-g-guard", 600f, got, skip);
         }
 
         /// <summary>"Got it": this tip goes; the next comes when its moment does.</summary>
         public void Close()
         {
             if (current < 0) return;
+            EventFeed.Retire("guide:" + tips[current].id);
+            saidWords = "";
             seen[current] = true;
             current = -1;
             Now = null;

@@ -6,7 +6,9 @@ namespace AgeOfVillages.View
 {
     /// <summary>
     /// The core game's line under the score: the most useful next step with a button that does it (see
-    /// <see cref="StreamStep"/>), and the news of its monsters. Hidden in every other match.
+    /// <see cref="StreamStep"/>), and the news of its monsters. Hidden in every other match. On the core screen
+    /// (<see cref="CoreScreen"/>) the line is not under the score: each new step is a line in the message list with its
+    /// button, and the step before it loses its button.
     /// </summary>
     public sealed class StreamHud : IHudPart
     {
@@ -19,6 +21,12 @@ namespace AgeOfVillages.View
         int[] stock;
         bool ghost, won;
         Match boundTo;
+        // The step said in the list last: its key, kind, subject, words and whether it was being saved for.
+        string saidKey;
+        StepKind saidKind = StepKind.None;
+        int saidSubject;
+        string saidText;
+        bool saidSaving;
 
         public void Build(VisualElement root, MatchRunner matchRunner)
         {
@@ -60,11 +68,26 @@ namespace AgeOfVillages.View
             if (!Stream.On(m.State)) { row.style.display = DisplayStyle.None; return; }
             News(m);
             shown = StreamStep.For(m.State, m.Defs, runner.HumanPlayer);
-            row.style.display = shown.Kind == StepKind.None || m.State.Winner != Winner.None ? DisplayStyle.None : DisplayStyle.Flex;
+            bool listed = CoreScreen.On(runner);
+            row.style.display = listed || shown.Kind == StepKind.None || m.State.Winner != Winner.None ? DisplayStyle.None : DisplayStyle.Flex;
+            if (listed && m.State.Winner == Winner.None) Say();
             if (shown.Kind == StepKind.None) return;
-            text.text = shown.Text;
-            buttonText.text = shown.Button;
-            button.SetEnabled(!shown.Saving);
+            if (text.text != shown.Text) text.text = shown.Text;
+            if (buttonText.text != shown.Button) buttonText.text = shown.Button;
+            if (button.enabledSelf == shown.Saving) button.SetEnabled(!shown.Saving);
+        }
+
+        // The step into the list when it changed; strings are made only then.
+        void Say()
+        {
+            if (shown.Kind == saidKind && shown.Subject == saidSubject && shown.Text == saidText && shown.Saving == saidSaving) return;
+            bool same = shown.Kind == saidKind && shown.Subject == saidSubject;
+            if (!same && saidKey != null) EventFeed.Retire(saidKey);
+            saidKind = shown.Kind; saidSubject = shown.Subject; saidText = shown.Text; saidSaving = shown.Saving;
+            if (shown.Kind == StepKind.None) { saidKey = null; return; }
+            if (!same) saidKey = "next:" + (int)shown.Kind + ":" + shown.Subject;
+            bool can = !shown.Saving && !string.IsNullOrEmpty(shown.Button);
+            EventFeed.PostButtons(NewsKind.Brass, saidKey, shown.Text, "icon-i-lead", 90f, can ? new NewsButton("next-step-do", shown.Button, Do) : default(NewsButton));
         }
 
         void Do()
@@ -83,7 +106,7 @@ namespace AgeOfVillages.View
         {
             var st = m.State.HouseRules;
             var side = st.Spoils[runner.HumanPlayer];
-            if (boundTo != m) { boundTo = m; stock = side.Stock.ToArray(); ghost = st.GhostCame; won = side.LegendWon; return; }
+            if (boundTo != m) { boundTo = m; stock = side.Stock.ToArray(); ghost = st.GhostCame; won = side.LegendWon; saidKey = null; saidKind = StepKind.None; saidText = null; return; }
             var r = m.Defs.houseRules.stream;
             for (int i = 0; i < stock.Length; i++)
             {
