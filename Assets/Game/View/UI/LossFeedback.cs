@@ -171,7 +171,7 @@ namespace AgeOfVillages.View
                 int def = DefIndex.Building(d, hr != null && !string.IsNullOrEmpty(hr.promptSoldierBuilding) ? hr.promptSoldierBuilding : "sheriff");
                 if (def >= 0)
                 {
-                    msg = "Your waves have no soldiers. Build a " + d.buildings[def].name + ".";
+                    msg = (Sim.Stream.On(s) ? "No soldiers are marching. Build a " : "Your waves have no soldiers. Build a ") + d.buildings[def].name + ".";
                     label = "Build";
                     build = def;
                     return PromptKind.NoSoldiers;

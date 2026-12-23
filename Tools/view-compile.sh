@@ -43,7 +43,7 @@ if [ -z "$UNITY_PACKAGES" ]; then
     CANDIDATES=()
     # This worktree's Library, then the first (main) worktree's Library.
     CANDIDATES+=("$ROOT/Library/ScriptAssemblies")
-    MAIN_WT="$(git -C "$ROOT" worktree list --porcelain 2>/dev/null | awk '/^worktree /{print $2; exit}')"
+    MAIN_WT="$(git -C "$ROOT" worktree list --porcelain 2>/dev/null | awk '/^worktree / && !f {sub(/^worktree /, ""); print; f=1}')"
     if [ -n "$MAIN_WT" ]; then CANDIDATES+=("$MAIN_WT/Library/ScriptAssemblies"); fi
     # Precompiled project-template caches shipped with the Unity Editor.
     while IFS= read -r d; do CANDIDATES+=("$d"); done < <(find /Applications/Unity/Hub/Editor -path "*ProjectTemplates/libcache/*/ScriptAssemblies" -type d 2>/dev/null | sort -r)
