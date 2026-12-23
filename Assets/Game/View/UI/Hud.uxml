@@ -20,7 +20,7 @@
     <!-- The match screen (2026-12-20 redesign): the console, the messages, the board by trail, the panels. Last of all. -->
     <ui:Style src="HudMatchScreen.uss" />
     <ui:Style src="Panels.uss" />
-    <!-- The core game's screen in three places (owner, 23 Dec): only on #hud.hud--core. -->
+    <!-- The core game's screen in three places (owner, 23 Dec): only on the core HUD class (CoreScreen). -->
     <ui:Style src="HudCore.uss" />
     <ui:VisualElement name="hud" class="hud" picking-mode="Ignore">
         <!-- Labels anchored to the world (synergy preview, placement reason, queue numbers), filled from code. -->
