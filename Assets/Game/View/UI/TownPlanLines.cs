@@ -43,7 +43,7 @@ namespace AgeOfVillages.View
         public static List<PlanLine> Lines(MatchState s, GameDefs d, int player)
         {
             var lines = new List<PlanLine>();
-            if (!TownPlan.Active(s, d)) return lines;
+            if (!TownPlan.Counts(s, d)) return lines;
             FocusLines(s, d, player, lines);
             for (int slot = 0; slot < s.TeamSize; slot++)
             {
@@ -274,7 +274,7 @@ namespace AgeOfVillages.View
             text = "";
             var e = h == null ? null : TownPlan.Entry(d, h.Def);
             var ph = TownPlan.Of(s, h);
-            if (e == null || e.quest == null || ph == null || ph.Done || !TownPlan.Active(s, d)) return false;
+            if (e == null || e.quest == null || ph == null || ph.Done || !TownPlan.Counts(s, d)) return false;
             text = "Sidequest: " + e.quest.name + " " + Progress(s, d, h, e.quest);
             return true;
         }
@@ -283,7 +283,7 @@ namespace AgeOfVillages.View
         public static CardInfo HeroCard(MatchRunner runner, int slot)
         {
             var m = runner != null ? runner.Match : null;
-            if (m == null || !TownPlan.Active(m.State, m.Defs)) return null;
+            if (m == null || !TownPlan.Counts(m.State, m.Defs)) return null;
             var s = m.State; var d = m.Defs;
             var h = Teams.At(s, runner.HumanPlayer, slot);
             var e = h == null ? null : TownPlan.Entry(d, h.Def);
@@ -306,7 +306,7 @@ namespace AgeOfVillages.View
         /// <summary>The building card's plan words: who likes it and the sets it is in (nothing off the plan).</summary>
         public static void AddTo(CardInfo c, MatchState s, GameDefs d, int player, int def)
         {
-            if (c == null || !TownPlan.Active(s, d) || def < 0 || def >= d.buildings.Count) return;
+            if (c == null || !TownPlan.Counts(s, d) || def < 0 || def >= d.buildings.Count) return;
             string id = d.buildings[def].id;
             var likers = new List<string>();
             for (int slot = 0; slot < s.TeamSize; slot++)
@@ -326,7 +326,7 @@ namespace AgeOfVillages.View
         /// <summary>The placement ghost's note for the new neighbour pairs this spot would make ("" for none).</summary>
         public static string PairNote(MatchState s, GameDefs d, int player, int def, TilePos origin)
         {
-            if (!TownPlan.Active(s, d) || d.plan.pairs == null) return "";
+            if (!TownPlan.Counts(s, d) || d.plan.pairs == null) return "";
             var words = new List<string>();
             for (int k = 0; k < d.plan.pairs.Count; k++)
             {
@@ -341,7 +341,7 @@ namespace AgeOfVillages.View
         public static void AddLikers(VisualElement stack, MatchRunner runner, GameDefs d, int unit)
         {
             var m = runner != null ? runner.Match : null;
-            if (stack == null || m == null || !TownPlan.Active(m.State, d)) return;
+            if (stack == null || m == null || !TownPlan.Counts(m.State, d)) return;
             var row = HudArt.Box("stack__likers", stack, "stack-likers-" + d.units[unit].id);
             row.pickingMode = PickingMode.Ignore;
             var s = m.State;

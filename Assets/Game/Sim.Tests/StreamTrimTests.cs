@@ -67,7 +67,15 @@ namespace AgeOfVillages.Sim.Tests
             Assert.IsFalse(Stream.Works(m.Defs, tesla));
             Assert.AreEqual(PowerSystem.Lack.NoGenerator, PowerSystem.Why(m.State, m.Defs, tesla));
             Assert.AreEqual(0, Soldiers(m, 0), "no power, no soldiers");
+            foreach (var id in new[] { "homestead", "lumbercamp", "mine" }) Put(m, 0, id);
+            Run(m, 300);
+            if (m.State.Players[0].Population >= m.State.Players[0].PopulationCap) m.State.Players[0].Population = m.State.Players[0].PopulationCap - 1; // nothing more urgent than the power
+            var step = StreamStep.For(m.State, m.Defs, 0);
+            Assert.AreEqual(StepKind.Build, step.Kind, step.Text);
+            Assert.AreEqual(DefIndex.Building(m.Defs, "generator"), step.Subject, "the next step is a Generator: " + step.Text);
+            StringAssert.Contains("no power", step.Text);
 
+            m.State.Players[0].Population = 60; // hands for the Generator too
             var gen = Put(m, 0, "generator");
             Run(m, 600);
             Assert.IsTrue(PowerSystem.IsRunning(m.State, m.Defs, gen), "staffed and burning wood");

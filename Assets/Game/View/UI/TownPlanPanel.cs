@@ -134,7 +134,7 @@ namespace AgeOfVillages.View
             if (toggle == null || runner == null || runner.Match == null) return;
             var m = runner.Match;
             var s = m.State; var d = m.Defs;
-            bool active = TownPlan.Active(s, d);
+            bool active = TownPlan.Counts(s, d);
             toggle.EnableInClassList("hidden", !active);
             if (!active) { panel.EnableInClassList("hidden", true); return; }
             ReadKey();
