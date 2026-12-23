@@ -120,7 +120,7 @@ namespace AgeOfVillages.View.Tests
             if (Tag != "before")
             {
                 Assert.GreaterOrEqual(EventFeed.Current.Count, 3, "the log keeps what was said");
-                Assert.IsTrue(HudOverlapTest.Shown(hud.Root.Q<Button>(className: "news__do")), "a line keeps its button");
+                Assert.IsTrue(hud.Root.Q("event-feed").Query<Button>(className: "news__do").ToList().Any(b => !b.ClassListContains("hidden") && b.text == "Look"), "a line keeps its button");
                 Assert.IsTrue(HudOverlapTest.Shown(hud.Root.Q(StreamControls.StripName)), "the trail block stays beside a building's card");
                 var dock = hud.Root.Q("build-dock").worldBound; var team = hud.Root.Q("team-column").worldBound;
                 Debug.Log("core hud late: dock " + dock + " heroes " + team + " feed " + hud.Root.Q("event-feed").worldBound);
