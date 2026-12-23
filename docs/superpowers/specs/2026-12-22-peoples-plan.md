@@ -161,6 +161,8 @@ little of this with favoured heroes.
 - Elves have no Church (no Medic), so their healing comes only from Groves.
 - Later, only if it's fun: Groves grow with time (bigger heal radius), felled woods regrow.
 
+**Idea from the owner (23 December):** "maybe one of the races is super about electricity as their main thing." Economy catch-up: one mechanic per people.
+
 (Earlier choices, kept for reference.)
 **Choices for the Elves' central mechanic:**
 1. **Veterans** (my pick): few soldiers who come back. Each soldier that survives a trip walks home and returns stronger. Quality over numbers, and fewer figures on screen helps the frame rate.

@@ -57,3 +57,26 @@ Reading the code found them. They aren't all confirmed by play.
 "Cut" can mean two things. You choose per item, or for all of them:
 - **Hide:** off in the core game and gone from its menus, with the code left in place. Quick and safe.
 - **Delete:** the code is gone too. This is the clean-up for when the core game becomes the normal game.
+
+## The owner's decisions (23 December)
+| Part | Decision | When |
+|---|---|---|
+| Weather | Keep, but no longer picked in the setup: each map has its own weather | now |
+| Storm answers | Only in the campaign's final fight | now |
+| Morale | Keep; rework later, how is open | later |
+| Town plan | Cut | now |
+| Economy catch-up | Keep, but one mechanic per people | with the peoples |
+| Team comp | Cut | now |
+| Team calls | Cut: the heroes act on their own | now |
+| Hero paths | Keep, as one pick for the whole squad instead of one per hero | now |
+| Wells (hero stations) | Keep: they are in the core game. The Meeting House is not; it stays out unless the owner wants it | now |
+| Watchtower upgrades | Keep | |
+| Factions | Look only, no effect on play: the player types a faction name and picks one of a few logos | now |
+| Generator | Back, but only electric buildings need power: the magic school (Tesla Workshop, Magic Workshop, Sky Dock) | now |
+| A people built on electricity | Idea for the peoples plan | with the peoples |
+| Mills (Farm, Windmill) | Back | now |
+| Map events, final battle | Keep for now; review later | later |
+| Campaign | Keep; rework later | later |
+| LAN, old saves | Keep | |
+| Maps | Only the strongest; the rest saved for later. Lead's pick from the map review: Badlands, Splitwater, Longwinter Hollow, Bitter Flats, Ashfall Caldera (desert, river, snow, salt, lava) | now |
+| Race picker | Keep, with the new peoples | with the peoples |
