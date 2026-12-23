@@ -169,6 +169,8 @@ namespace AgeOfVillages.View.Tests
                 string key = BuildingIcons.Key(d, def);
                 Assert.IsTrue(DrawnIcon.Known(key), d.buildings[def].id + " has a glyph of its own (" + key + ")");
             }
+            var keys = hud.BuildBar.ButtonDefs.Select(def => BuildingIcons.Key(d, def)).ToList();
+            Assert.AreEqual(keys.Count, keys.Distinct().Count(), "one glyph per building: " + string.Join(", ", keys));
             for (int i = 0; i < d.buildings.Count; i++)
                 if (AgeOfVillages.Sim.Stream.Offered(s, d, i)) Assert.AreNotEqual("building", BuildingIcons.Key(d, i), d.buildings[i].id + " has a glyph");
         }

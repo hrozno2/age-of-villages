@@ -147,7 +147,12 @@ namespace AgeOfVillages.View
                     Line(p, P(0.5f, 0.5f), P(0.5f, 0.24f));
                     Line(p, P(0.5f, 0.5f), P(0.68f, 0.6f));
                     break;
-                case "livery": case "hitchingpost": // a horseshoe
+                case "livery": // a saddle with its stirrup (the Stable has the horseshoe)
+                    Poly(p, true, P(0.1f, 0.42f), P(0.28f, 0.34f), P(0.5f, 0.44f), P(0.72f, 0.26f), P(0.9f, 0.3f), P(0.84f, 0.54f), P(0.5f, 0.62f), P(0.16f, 0.58f));
+                    Line(p, P(0.46f, 0.6f), P(0.46f, 0.8f));
+                    Line(p, P(0.36f, 0.86f), P(0.56f, 0.86f));
+                    break;
+                case "hitchingpost": // a horseshoe
                     Line(p, P(0.3f, 0.88f), P(0.2f, 0.6f), P(0.22f, 0.32f), P(0.36f, 0.14f), P(0.64f, 0.14f), P(0.78f, 0.32f), P(0.8f, 0.6f), P(0.7f, 0.88f));
                     break;
                 case "powderhouse": case "ammocrate": // three cartridges
@@ -429,16 +434,19 @@ namespace AgeOfVillages.View
                     Line(p, P(0.1f, 0.22f), P(0.9f, 0.22f));
                     break;
                 case "skydock": // an airship: the gas bag and its gondola
-                    Poly(p, true, P(0.06f, 0.34f), P(0.24f, 0.16f), P(0.76f, 0.16f), P(0.94f, 0.34f), P(0.76f, 0.52f), P(0.24f, 0.52f));
+                    Poly(p, true, P(0.04f, 0.34f), P(0.1f, 0.22f), P(0.26f, 0.14f), P(0.5f, 0.12f), P(0.74f, 0.14f), P(0.9f, 0.22f), P(0.96f, 0.34f),
+                        P(0.9f, 0.46f), P(0.74f, 0.54f), P(0.5f, 0.56f), P(0.26f, 0.54f), P(0.1f, 0.46f));
                     Line(p, P(0.36f, 0.52f), P(0.4f, 0.68f)); Line(p, P(0.64f, 0.52f), P(0.6f, 0.68f));
                     Rect(p, 0.36f, 0.68f, 0.28f, 0.14f, P, false);
                     break;
-                case "cartridgeworks": // three cartridges
-                    for (int i = 0; i < 3; i++)
+                case "cartridgeworks": // a cartridge box, two rounds standing out of it (the Powder House has three loose)
+                    Rect(p, 0.14f, 0.5f, 0.72f, 0.38f, P, false);
+                    Line(p, P(0.14f, 0.62f), P(0.86f, 0.62f));
+                    for (int i = 0; i < 2; i++)
                     {
-                        float x = 0.17f + i * 0.24f;
-                        Rect(p, x, 0.42f, 0.18f, 0.46f, P, true);
-                        Poly(p, true, P(x, 0.38f), P(x + 0.09f, 0.14f), P(x + 0.18f, 0.38f));
+                        float x = 0.3f + i * 0.24f;
+                        Rect(p, x, 0.3f, 0.16f, 0.2f, P, true);
+                        Poly(p, true, P(x, 0.27f), P(x + 0.08f, 0.08f), P(x + 0.16f, 0.27f));
                     }
                     break;
                 case "tonicshop": // a round flask with its cork, half full
