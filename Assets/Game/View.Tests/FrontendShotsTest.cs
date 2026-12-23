@@ -71,7 +71,7 @@ namespace AgeOfVillages.View.Tests
             settings = doc.panelSettings;
             var root = doc.rootVisualElement;
             var problems = new List<string>();
-            string faction = menu.PlayerFaction, rival = menu.RivalFaction;
+            string logo = menu.BannerLogo;
             bool hadWinter = CampaignUnlocks.LongWinter;
             var screens = new List<KeyValuePair<string, System.Action>>
             {
@@ -80,14 +80,14 @@ namespace AgeOfVillages.View.Tests
                 new KeyValuePair<string, System.Action>("3-settings", menu.ShowSettings),
                 new KeyValuePair<string, System.Action>("4-offer", () => { PlayerPrefs.SetInt(GameSettings.TutorialOfferedKey, 0); menu.NewGame(); }),
                 new KeyValuePair<string, System.Action>("5-maps", menu.ShowMaps),
-                new KeyValuePair<string, System.Action>("5a-hoarfrost", () => { menu.ShowMaps(); menu.PickMap(MapLayout.HoarfrostPass); }),
+                new KeyValuePair<string, System.Action>("5a-longwinter", () => { menu.ShowMaps(); menu.PickMap(MapLayout.LongwinterHollow); }),
                 new KeyValuePair<string, System.Action>("5b-people", () => { menu.PickMap(MapLayout.Badlands); menu.ShowPeople(); }),
                 new KeyValuePair<string, System.Action>("5c-people-tip", () => { menu.ShowPeople(); MenuTip.Current.Show(root.Q("race-elf")); }),
-                new KeyValuePair<string, System.Action>("5d-weather-tip", () => { menu.ShowMaps(); MenuTip.Current.Show(root.Q("weather-heat")); }),
+                new KeyValuePair<string, System.Action>("5d-map-tip", () => { menu.ShowMaps(); MenuTip.Current.Show(root.Q("map-" + MapLayout.BitterFlats)); }),
                 new KeyValuePair<string, System.Action>("6-team", () => { menu.PickMap(MapLayout.Badlands); menu.ShowTeam(); }),
-                new KeyValuePair<string, System.Action>("6b-hero-tip", () => { menu.ShowTeam(); MenuTip.Current.Show(root.Q("hero-card-1")); }),
-                new KeyValuePair<string, System.Action>("7-oneLane", () => { menu.ShowMaps(); menu.PickMap(MapLayout.OneLane); }),
-                new KeyValuePair<string, System.Action>("8-saints", () => { menu.PickMap(MapLayout.Badlands); menu.PickFaction(FactionArt.Saints); menu.PickRival(FactionArt.Kin); menu.PickComp("powdergang"); }),
+                new KeyValuePair<string, System.Action>("6b-difficulty-tip", () => { menu.ShowTeam(); MenuTip.Current.Show(root.Q("difficulty-hardcase")); }),
+                new KeyValuePair<string, System.Action>("7-ashfall", () => { menu.ShowMaps(); menu.PickMap(MapLayout.AshfallCaldera); }),
+                new KeyValuePair<string, System.Action>("8-cactus", () => { menu.PickMap(MapLayout.Badlands); menu.PickLogo(FactionArt.Cactus); }),
                 new KeyValuePair<string, System.Action>("9-loading", () => { menu.ShowLoadingPreview(); }),
                 new KeyValuePair<string, System.Action>("2-campaign", () => { CampaignSaveSystem.Delete(); menu.ShowCampaign(); }),
                 new KeyValuePair<string, System.Action>("2b-campaign-map", () => { var c = (CampaignScreen)menu.Campaign; c.StartNew("compact", 5); c.SelectRegion(c.Game.Targets(c.Game.Player)[0]); c.Map.ShowTip(c.Game.Capital(c.Game.Player)); }),
@@ -150,7 +150,7 @@ namespace AgeOfVillages.View.Tests
             menu.ShowTitle();
             CampaignSaveSystem.Delete();
             if (!hadWinter) CampaignUnlocks.ForgetLongWinter();
-            menu.PickFaction(faction); menu.PickRival(rival); menu.PickComp(null);
+            menu.PickLogo(logo);
             Assert.IsEmpty(problems, string.Join("\n", problems));
             LogAssert.NoUnexpectedReceived();
         }

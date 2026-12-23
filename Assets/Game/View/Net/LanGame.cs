@@ -18,13 +18,15 @@ namespace AgeOfVillages.View
         public string HouseRules = "";
         /// <summary>Big fights on both towns; team calls are open either way, as in a skirmish.</summary>
         public bool BigFights;
+        /// <summary>Look only, by side: the outfit's "logo:name" (see <see cref="Banners"/>); empty for none.</summary>
+        public string[] Banners = { "", "" };
 
         static string Clean(string s) { return (s ?? "").Replace(",", "").Replace("|", "").Replace(";", ""); }
 
         public string Write()
         {
             return string.Join(",", ((int)Layout).ToString(CultureInfo.InvariantCulture), Seed.ToString(CultureInfo.InvariantCulture),
-                Clean(Factions[0]), Clean(Factions[1]), Clean(Races[0]), Clean(Races[1]), Clean(Weather), Clean(BotLevel), Clean(HouseRules), BigFights ? "1" : "0");
+                Clean(Factions[0]), Clean(Factions[1]), Clean(Races[0]), Clean(Races[1]), Clean(Weather), Clean(BotLevel), Clean(HouseRules), BigFights ? "1" : "0", Clean(Banners[0]), Clean(Banners[1]));
         }
 
         public static LanSetup Parse(string text)
@@ -34,7 +36,7 @@ namespace AgeOfVillages.View
             if (!int.TryParse(p[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out int layout)) return null;
             if (!int.TryParse(p[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out int seed)) return null;
             if (!Enum.IsDefined(typeof(MapLayout), (MapLayout)layout) || MapGenerator.Seats((MapLayout)layout) > 2) return null; // LAN is two towns; the final battle is the campaign's
-            return new LanSetup { Layout = (MapLayout)layout, Seed = seed, Factions = new[] { p[2], p[3] }, Races = new[] { p[4], p[5] }, Weather = p[6], BotLevel = p[7], HouseRules = p.Length > 8 ? p[8] : "", BigFights = p.Length > 9 && p[9] == "1" };
+            return new LanSetup { Layout = (MapLayout)layout, Seed = seed, Factions = new[] { p[2], p[3] }, Races = new[] { p[4], p[5] }, Weather = p[6], BotLevel = p[7], HouseRules = p.Length > 8 ? p[8] : "", BigFights = p.Length > 9 && p[9] == "1", Banners = new[] { p.Length > 10 ? p[10] : "", p.Length > 11 ? p[11] : "" } };
         }
 
         static string[] OrNull(string[] two) { return string.IsNullOrEmpty(two[0]) && string.IsNullOrEmpty(two[1]) ? null : two; }
@@ -204,6 +206,14 @@ namespace AgeOfVillages.View
         }
 
         /// <summary>The match of the LAN game being played: the same on every machine.</summary>
+        /// <summary>Look only: the match's outfit names and logos, from the host's line (side 0 the red town).</summary>
+        public static void SetBanners()
+        {
+            AgeOfVillages.View.Banners.Clear();
+            if (Setup == null || Setup.Banners == null) return;
+            for (int side = 0; side < 2 && side < Setup.Banners.Length; side++) AgeOfVillages.View.Banners.Read(side, Setup.Banners[side]);
+        }
+
         public static MatchSession NewSession(GameDefs defs)
         {
             return SessionFor(Setup, defs);

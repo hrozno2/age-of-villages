@@ -140,25 +140,19 @@ namespace AgeOfVillages.View.Tests
             Assert.AreEqual("gold_rush+eclipse", menu.HouseRulePick);
             Assert.AreEqual("Gold Rush, Eclipse", root.Q<Label>("summary-rules").text);
             menu.ToggleHouseRule("bounty_board");
-            menu.PickWeather("dust");
             yield return null;
             yield return Shot(doc, "setup-all", 1366, 768, false);
             yield return Shot(doc, "setup-all", 1920, 1080, false);
             foreach (var l in MainMenu.Layouts())
             {
-                menu.PickMap(l);
-                foreach (var w in DefsLoader.Load().weather.weather)
-                {
-                    menu.PickWeather(w.id);
-                    yield return null; yield return null;
-                    InsideParent(root.Q("rules-row"), "on " + l + " in " + w.id);
-                }
+                menu.PickMap(l); // each map comes with its own weather
+                yield return null; yield return null;
+                InsideParent(root.Q("rules-row"), "on " + l + " in " + menu.Weather);
             }
             menu.PickMap(MapLayout.Badlands);
             menu.ToggleHouseRule("");
             Assert.AreEqual("", menu.HouseRulePick, "None takes them all off");
             foreach (var id in All.Split('+')) menu.ToggleHouseRule(id);
-            menu.PickWeather("dust");
             menu.StartMatch();
 
             MatchRunner runner = null;

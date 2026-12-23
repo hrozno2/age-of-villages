@@ -192,6 +192,7 @@ namespace AgeOfVillages.View
                 // with nobody on it is the bot's). Which side this screen shows is this machine's person's.
                 HumanPlayer = LanGame.LocalSide;
                 var lanSession = LanGame.NewSession(defs);
+                LanGame.SetBanners(); // look only: the outfits' names and logos from the host's line
                 MatchWiring.Hook(defs);
                 var lanFile = new MatchLogFile();
                 var lanLog = new MatchLog(lanSession, lanFile.Add);
@@ -204,6 +205,7 @@ namespace AgeOfVillages.View
             if (Mission != null)
             {
                 var lesson = new MatchSession(MapLayout.SawtoothGorge, Seed, 1, HumanPlayer, defs, training: Mission);
+                Banners.Clear();
                 MatchWiring.Hook(defs);
                 var lessonFile = new MatchLogFile();
                 var lessonLog = new MatchLog(lesson, lessonFile.Add);
@@ -217,6 +219,7 @@ namespace AgeOfVillages.View
             if (session == null) session = battle != null
                 ? battle.ToSession(defs, HumanPlayer, CampaignBattle.Factions(defs, HumanPlayer), PinComps)
                 : new MatchSession(Layout, Seed, MatchSession.DefaultTeamSize(Layout), HumanPlayer, defs, PinComps, objective: core ? null : ObjectiveChoice.ForNewMatch(), openCalls: ObjectiveChoice.OpenCalls(), hand: !core && HandView.InNewMatches, factions: MatchWiring.Factions(defs, HumanPlayer, Seed), botLevel: MatchWiring.BotLevel(), races: MatchWiring.Races(defs, HumanPlayer, Seed), weather: MatchWiring.Weather(defs), houseRules: MatchWiring.HouseRules(defs)); // objectives lane; factions round; QA round
+            Banners.ForMatch(battle == null ? SkirmishSetup.Last : null, HumanPlayer); // look only: the skirmish's own outfit names and logos
             MatchWiring.Hook(defs);
             var file = new MatchLogFile();
             var matchLog = new MatchLog(session, file.Add);

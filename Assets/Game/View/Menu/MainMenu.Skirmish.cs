@@ -7,34 +7,33 @@ using UnityEngine.UIElements;
 namespace AgeOfVillages.View
 {
     // The skirmish setup, one step on screen at a time: the ground (a ticket per map beside the picked map and
-    // its weather), the people (a card per race), the flags (the faction's deed, the rival, the posse). A strip under
-    // the heading keeps the picks so far in sight; the foot has the seed and the one button that moves on.
+    // its own weather), the people (a card per race), the flag (the player's own outfit name and logo, the rival and
+    // how hard it plays). A strip under the heading keeps the picks so far in sight; the foot has the seed and the one
+    // button that moves on. Owner, 23 Dec: the weather is the map's, factions are look only, no posse pick.
     public sealed partial class MainMenu
     {
         MapLayout layout = MapLayout.Badlands;
         int seed;
         TextField seedField;
-        string playerFaction = FactionArt.Compact, rivalFaction = "";
-        string comp; // null: drawn from the seed
+        string bannerName = Banners.DefaultName, bannerLogo = FactionArt.Compact;
         Difficulty difficulty = Difficulty.Regular;
 
         readonly Dictionary<MapLayout, Texture2D> previews = new Dictionary<MapLayout, Texture2D>();
         Texture2D bigPreview;
-        VisualElement skirmish, mapInfo, factionBox, factionDetail, rivalBox, diffBox, compBox, posseBox, colMap, colPosse, colRace, colFlags, raceBox, rivalRaceBox, stepStrip, weatherBox, rulesBox, summaryBox;
+        VisualElement skirmish, mapInfo, logoBox, bannerPreview, rivalBox, diffBox, colMap, colRival, colRace, colFlags, raceBox, rivalRaceBox, stepStrip, weatherBox, rulesBox, summaryBox;
+        TextField bannerField;
         bool bigFights = true, fogOfWar = true;
         Label sumMap, sumWeather, sumRules, sumPeople, sumFlag, sumRival;
         MapDef factsMap; MapLayout factsLayout; int factsSeed = -1;
         Button nextButton, prevButton;
         string playerRace = "human", rivalRace = "", weather = "";
-        // Weather mechanics round: the player's own weather pick and the map it was made for; any other map starts on its own weather.
-        string pickedWeather = "", pickedWeatherFor = "";
         string houseRules = ""; // house rules: ids joined by "+", empty for none
 
-        /// <summary>The setup's step: 0 the ground (map), 1 the people (race), 2 the flags (faction, rival, posse).</summary>
+        /// <summary>The setup's step: 0 the ground (map), 1 the people (race), 2 the flag (name, logo, rival).</summary>
         public int Step { get; private set; }
         public string PlayerRace { get { return playerRace; } }
         public string RivalRace { get { return rivalRace; } }
-        /// <summary>The picked weather id; empty for clear skies.</summary>
+        /// <summary>The map's own weather id; empty for clear skies.</summary>
         public string Weather { get { return weather; } }
         static readonly string[] StepNames = { "Map", "People", "Flag" };
         IVisualElementScheduledItem pendingRefresh;
@@ -42,9 +41,12 @@ namespace AgeOfVillages.View
         /// <summary>The map and seed picked (for tests).</summary>
         public MapLayout Layout { get { return layout; } }
         public int Seed { get { return seed; } }
-        public string PlayerFaction { get { return playerFaction; } }
-        public string RivalFaction { get { return rivalFaction; } }
-        public string Comp { get { return comp; } }
+        /// <summary>The player's outfit name as it will show (the default when left empty), and its logo.</summary>
+        public string BannerName { get { return Banners.NameOr(bannerName); } }
+        public string BannerLogo { get { return bannerLogo; } }
+        /// <summary>The rival's name and logo, drawn from the seed.</summary>
+        public string RivalBanner { get { Banners.Rival(seed, bannerLogo, out string n, out _); return n; } }
+        public string RivalLogo { get { Banners.Rival(seed, bannerLogo, out _, out string l); return l; } }
         public Difficulty Level { get { return difficulty; } }
 
         static int RandomSeed() { return 1 + (int)((uint)Environment.TickCount % 99999u); }
@@ -68,18 +70,15 @@ namespace AgeOfVillages.View
 
         void LoadChoices()
         {
-            string f = PlayerPrefs.GetString(SkirmishSetup.FactionKey, FactionArt.Compact);
-            playerFaction = FactionCatalog.Find(f) != null ? f : FactionArt.Compact;
-            string r = PlayerPrefs.GetString(SkirmishSetup.RivalKey, "");
-            rivalFaction = FactionCatalog.Find(r) != null ? r : "";
+            bannerName = Banners.Clean(PlayerPrefs.GetString(Banners.NameKey, Banners.DefaultName));
+            if (bannerName.Length == 0) bannerName = Banners.DefaultName;
+            bannerLogo = Banners.Logo(PlayerPrefs.GetString(Banners.LogoKey, FactionArt.Compact));
             difficulty = (Difficulty)Mathf.Clamp(PlayerPrefs.GetInt(SkirmishSetup.DifficultyKey, (int)Difficulty.Regular), 0, 2);
             string pr = PlayerPrefs.GetString(SkirmishSetup.RaceKey, "human");
             playerRace = RaceUnlocks.Playable(RaceOf(pr)) ? pr : "human";
             string rr = PlayerPrefs.GetString(SkirmishSetup.RivalRaceKey, "human");
             rivalRace = RaceUnlocks.Playable(RaceOf(rr)) ? rr : "";
-            pickedWeather = PlayerPrefs.GetString(SkirmishSetup.WeatherKey, "");
-            pickedWeatherFor = PlayerPrefs.GetString(SkirmishSetup.WeatherForKey, "");
-            weather = MapCatalog.StartWeather(defs, layout, pickedWeather, pickedWeatherFor);
+            weather = MapCatalog.Weather(defs, layout);
             bigFights = ObjectiveChoice.Setting != ObjectiveChoice.Off;
             fogOfWar = PlayerPrefs.GetInt(SkirmishSetup.FogOfWarKey, 1) != 0;
             houseRules = HouseRules.Canonical(defs, PlayerPrefs.GetString(SkirmishSetup.HouseRulesKey, "")) ?? "";
@@ -102,27 +101,23 @@ namespace AgeOfVillages.View
 
         void SaveChoices()
         {
-            PlayerPrefs.SetString(SkirmishSetup.FactionKey, playerFaction ?? "");
-            PlayerPrefs.SetString(SkirmishSetup.RivalKey, rivalFaction ?? "");
+            PlayerPrefs.SetString(Banners.NameKey, bannerName ?? "");
+            PlayerPrefs.SetString(Banners.LogoKey, bannerLogo ?? "");
             PlayerPrefs.SetInt(SkirmishSetup.DifficultyKey, (int)difficulty);
             PlayerPrefs.SetString(SkirmishSetup.RaceKey, playerRace ?? "");
             PlayerPrefs.SetString(SkirmishSetup.RivalRaceKey, rivalRace ?? "");
-            PlayerPrefs.SetString(SkirmishSetup.WeatherKey, pickedWeather ?? "");
-            PlayerPrefs.SetString(SkirmishSetup.WeatherForKey, pickedWeatherFor ?? "");
             PlayerPrefs.SetString(SkirmishSetup.HouseRulesKey, houseRules ?? "");
             PlayerPrefs.SetInt(SkirmishSetup.FogOfWarKey, fogOfWar ? 1 : 0);
             ObjectiveChoice.Setting = bigFights ? ObjectiveSystem.Fights : ObjectiveChoice.Off;
         }
 
-        /// <summary>Every map layout the game has, Badlands first (layouts added later show up on their own).</summary>
+        /// <summary>The maps the setup offers (defs.json maps.offered: the strongest; the rest are saved for later).</summary>
         public static List<MapLayout> Layouts()
         {
-            // The maps lane's menu order: Badlands, its family, then the two old maps.
-            var list = new List<MapLayout>(MapCatalog.Menu);
-            return list;
+            GameDefs d = null;
+            try { d = DefsLoader.Load(); } catch (Exception e) { Debug.LogWarning(e.Message); }
+            return MapCatalog.Picker(d);
         }
-
-        bool CompsApply { get { return MatchSession.DefaultTeamSize(layout) == 5 && defs != null && defs.comps != null && defs.comps.comps != null && defs.comps.comps.Count > 0; } }
 
         // The seed field back to the seed in use (after it was left empty).
         void ShowSeed()
@@ -143,15 +138,15 @@ namespace AgeOfVillages.View
             nav.Reset("map-" + layout);
         }
 
-        /// <summary>The skirmish screen with the posse in front (Esc goes back to the ground).</summary>
+        /// <summary>The skirmish screen on its last step, the flag (Esc goes back a step).</summary>
         public void ShowTeam()
         {
             ShowSeed();
             bool built = skirmish != null && skirmish.panel != null && (Showing == Screen.Maps || Showing == Screen.Team);
             Showing = Screen.Team;
-            if (!built) BuildSkirmish(); else RefreshPosse();
+            if (!built) BuildSkirmish(); else RefreshFlags();
             Step = 2;
-            Front(colPosse);
+            Front(colFlags);
             nav.Reset("team-continue");
         }
 
@@ -184,8 +179,8 @@ namespace AgeOfVillages.View
 
         void Front(VisualElement col)
         {
-            // One step on screen at a time: the ground, then the people, then the flags with the posse beside them.
-            Show(colMap, Step == 0); Show(colRace, Step == 1); Show(colFlags, Step == 2); Show(colPosse, Step == 2);
+            // One step on screen at a time: the ground, then the people, then the flag with the rival beside it.
+            Show(colMap, Step == 0); Show(colRace, Step == 1); Show(colFlags, Step == 2); Show(colRival, Step == 2);
             if (nextButton != null) nextButton.text = Step == 2 ? "Ride out" : "Next";
             if (prevButton != null) prevButton.text = Step == 0 ? "Back" : "Back a step";
             if (stepStrip != null)
@@ -254,21 +249,24 @@ namespace AgeOfVillages.View
             MenuUi.Text("The rival's people", "fe-key-label", rivalPeople);
             rivalRaceBox = MenuUi.Box("fe-rivals sk-rivals", rivalPeople, "rival-race-row");
 
-            // Step 3, the flags: the factions, the picked one's deed, the rival and how hard it plays; the posse beside.
+            // Step 3, the flag: the outfit's own name and logo (look only: no effect on play); the rival and how hard it plays beside.
             colFlags = Column(body, "Your flag", "fe-col--flags");
-            factionBox = MenuUi.Box("sk-flags", colFlags, "faction-grid");
-            factionDetail = MenuUi.Box("sk-deed", colFlags, "faction-detail");
-            var versus = MenuUi.Box("sk-versus", colFlags);
-            var rivalCol = MenuUi.Box("sk-versus__col sk-versus__col--rival", versus);
-            MenuUi.Text("The rival's flag", "fe-key-label", rivalCol);
-            rivalBox = MenuUi.Box("fe-rivals", rivalCol, "rival-row");
-            var diffCol = MenuUi.Box("sk-versus__col", versus);
-            MenuUi.Text("Difficulty", "fe-key-label", diffCol);
-            diffBox = MenuUi.Box("fe-difficulty", diffCol, "difficulty-row");
+            MenuUi.Text("Your outfit's name", "fe-key-label", colFlags);
+            bannerField = new TextField { name = "banner-name", value = bannerName, isDelayed = false, maxLength = Banners.MaxName };
+            bannerField.AddToClassList("fe-lan__field");
+            bannerField.AddToClassList("sk-banner__field");
+            // Only letters and single spaces stay, typed or pasted; left empty, the default name shows.
+            bannerField.RegisterValueChangedCallback(e => PickBannerName(e.newValue));
+            colFlags.Add(bannerField);
+            MenuUi.Text("Its logo", "fe-key-label sk-banner__key", colFlags);
+            logoBox = MenuUi.Box("sk-flags sk-logos", colFlags, "logo-row");
+            bannerPreview = MenuUi.Box("sk-deed sk-banner", colFlags, "banner-preview");
+            MenuUi.Text("Your flag is your own: it flies over your town and shows on the scoreboard and the loading screen. It changes nothing in play.", "fe-body sk-banner__note", colFlags, "banner-note");
 
-            colPosse = Column(body, "Your posse", "fe-col--posse");
-            compBox = MenuUi.Box("fe-comps", colPosse, "comp-row");
-            posseBox = MenuUi.Box("fe-posse", colPosse, "posse");
+            colRival = Column(body, "Against", "fe-col--posse");
+            rivalBox = MenuUi.Box("sk-deed sk-banner sk-banner--rival", colRival, "rival-banner");
+            MenuUi.Text("Difficulty", "fe-key-label sk-banner__key", colRival);
+            diffBox = MenuUi.Box("fe-difficulty", colRival, "difficulty-row");
 
             var foot = MenuUi.Box("fe-foot", card);
             MenuUi.Text("Seed", "fe-key-label fe-foot__key", foot);
@@ -300,7 +298,6 @@ namespace AgeOfVillages.View
             RefreshRules();
             RefreshMap();
             RefreshFlags();
-            RefreshPosse();
             FrontendArt.Skin(card);
         }
 
@@ -334,7 +331,7 @@ namespace AgeOfVillages.View
             if (l != MapLayout.Badlands) MenuUi.Text(Experimental, "sk-experimental", words);
             var blurb = text.Map(l);
             string first = blurb.special != null && blurb.special.Count > 0 ? blurb.special[0] : "";
-            var usual = WeatherOf(MapCatalog.DefaultWeather(l));
+            var usual = WeatherOf(MapCatalog.Weather(defs, l));
             if (first.Length > 0) MenuUi.Text(first, "sk-ticket__line", words);
             var row = MenuUi.Box("sk-ticket__row", words);
             row.Add(new WeatherGlyph(usual));
@@ -352,22 +349,30 @@ namespace AgeOfVillages.View
         public void PickMap(MapLayout l)
         {
             layout = l;
-            weather = MapCatalog.StartWeather(defs, layout, pickedWeather, pickedWeatherFor); // the map's own weather, unless the player picked one for it
+            weather = MapCatalog.Weather(defs, layout); // every map has its own weather; it is not picked
             if (skirmish == null || skirmish.panel == null) return;
             RefreshWeather();
             RefreshRules(); // whether the map can hold big fights
             RefreshMap();
-            RefreshPosse();
         }
 
-        public void PickFaction(string id) { playerFaction = id; SaveChoices(); RefreshFlags(); RefreshPosse(); }
+        /// <summary>The outfit's name as typed: only letters and single spaces stay (empty shows the default name).</summary>
+        public void PickBannerName(string typed)
+        {
+            string clean = Banners.Clean(typed);
+            // A space typed after a word stays in the field, so two words can be typed.
+            string shown = clean + (typed != null && typed.EndsWith(" ") && clean.Length > 0 && clean.Length < Banners.MaxName ? " " : "");
+            if (bannerField != null && bannerField.value != shown) bannerField.SetValueWithoutNotify(shown);
+            if (clean == bannerName) return;
+            bannerName = clean;
+            SaveChoices();
+            RefreshBanner();
+            UpdateSummary();
+        }
 
-        public void PickRival(string id) { rivalFaction = id ?? ""; SaveChoices(); RefreshFlags(); }
+        public void PickLogo(string id) { bannerLogo = Banners.Logo(id); SaveChoices(); RefreshFlags(); }
 
         public void PickDifficulty(Difficulty d) { difficulty = d; SaveChoices(); RefreshFlags(); }
-
-        /// <summary>Pins the posse's comp (null: drawn from the seed).</summary>
-        public void PickComp(string id) { comp = id; RefreshPosse(); }
 
         void RollSeed()
         {
@@ -379,7 +384,7 @@ namespace AgeOfVillages.View
             SeedChanged();
         }
 
-        // A new seed redraws the previews and the posse, a moment after the last keystroke.
+        // A new seed redraws the previews and the rival, a moment after the last keystroke.
         void SeedChanged()
         {
             ClearPreviews();
@@ -394,7 +399,7 @@ namespace AgeOfVillages.View
             {
                 if (Showing != Screen.Maps && Showing != Screen.Team) return;
                 RefreshMap();
-                RefreshPosse();
+                RefreshFlags(); // the rival is drawn from the seed
             });
             pendingRefresh.ExecuteLater(120);
         }
@@ -462,18 +467,18 @@ namespace AgeOfVillages.View
             return factsMap;
         }
 
-        // ---------------- The flags ----------------
+        // ---------------- The flag ----------------
 
         void RefreshFlags()
         {
+            if (logoBox == null) return;
             nav.Keep();
-            factionBox.Clear();
-            foreach (var f in FactionCatalog.All) factionBox.Add(FactionCard(f));
-            FactionDeed(FactionCatalog.Find(playerFaction));
+            logoBox.Clear();
+            foreach (var id in Banners.Logos) logoBox.Add(LogoCard(id));
+            RefreshBanner();
 
             rivalBox.Clear();
-            rivalBox.Add(RivalChip("", "Any"));
-            foreach (var f in FactionCatalog.All) rivalBox.Add(RivalChip(f.id, ShortName(f.name)));
+            BannerBlock(rivalBox, RivalLogo, RivalBanner, "rival", "Drawn from the seed. A new seed, a new rival.");
 
             diffBox.Clear();
             var row = MenuUi.Box("fe-segment", diffBox);
@@ -486,118 +491,63 @@ namespace AgeOfVillages.View
                 row.Add(MenuTip.On(b, line.name, line.line));
             }
             FrontendArt.Skin(colFlags);
+            FrontendArt.Skin(colRival);
             UpdateSummary();
         }
 
-        FactionDef RulesOf(string id)
+        // The flag as it will fly: the picked logo, large, and the name.
+        void RefreshBanner()
         {
-            var rules = defs != null ? defs.factions : null;
-            int i = FactionDefs.Index(rules, id);
-            return i >= 0 ? rules.factions[i] : null;
+            if (bannerPreview == null) return;
+            bannerPreview.Clear();
+            BannerBlock(bannerPreview, bannerLogo, BannerName, "flag", Banners.LogoName(bannerLogo) + " on " + (MapCatalog.Info(layout) != null ? MapCatalog.Info(layout).Name : FrontendText.Title(layout, text)) + ".");
         }
 
-        // The picked faction's deed: who they are, how they play and how hard that is, the numbers as chips, their
-        // own building and passive, and the heroes they favour.
-        void FactionDeed(FactionInfo f)
+        static void BannerBlock(VisualElement box, string logo, string name, string id, string line)
         {
-            factionDetail.Clear();
-            if (f == null) return;
-            var rules = RulesOf(f.id);
-            var top = MenuUi.Box("sk-deed__top", factionDetail);
-            var emblem = new FactionEmblem(f.id);
+            var top = MenuUi.Box("sk-deed__top", box);
+            var emblem = new FactionEmblem(logo);
             emblem.AddToClassList("sk-deed__emblem");
+            emblem.AddToClassList("sk-banner__emblem");
             top.Add(emblem);
             var who = MenuUi.Box("sk-deed__who", top);
-            MenuUi.Text(f.name, "sk-deed__name", who, "faction-name");
-            string level = fe.Level(f.level);
-            if (level.Length > 0)
-            {
-                var pips = MenuUi.Box("sk-pips", who, "faction-level");
-                for (int i = 1; i <= 3; i++) MenuUi.Box(i <= f.level ? "sk-pip sk-pip--on" : "sk-pip", pips);
-                MenuUi.Text(level, "sk-pips__text", pips);
-            }
-            string style = !string.IsNullOrEmpty(f.style) ? f.style : f.bonus;
-            if (!string.IsNullOrEmpty(style)) MenuUi.Text(style, "fe-body sk-deed__style", factionDetail, "faction-style");
-
-            var chips = MenuUi.Box("fe-chips sk-deed__chips", factionDetail, "faction-chips");
-            var list = SetupFacts.FactionChips(rules, defs);
-            if (list.Count == 0 && !string.IsNullOrEmpty(f.bonus)) list.Add(new SetupChip(f.bonus, 0));
-            foreach (var c in list) SetupFacts.Chip(c, chips);
-
-            if (rules != null)
-            {
-                if (rules.unique != null && !string.IsNullOrEmpty(rules.uniqueText)) Ledger("Only theirs", rules.unique.name, rules.uniqueText, "faction-unique");
-                if (!string.IsNullOrEmpty(rules.passiveName)) Ledger("Always on", rules.passiveName, rules.passiveText, "faction-passive");
-            }
-
-            var favoured = rules != null && rules.favoured != null && rules.favoured.Count > 0 ? rules.favoured : f.favoured;
-            if (favoured != null && favoured.Count > 0)
-            {
-                var names = new List<string>();
-                foreach (var id in favoured) names.Add(HudArt.ShortName(HeroName(id)));
-                var perks = new List<string>();
-                if (rules != null && rules.favouredXpPercent != 0) perks.Add((rules.favouredXpPercent > 0 ? "+" : "") + rules.favouredXpPercent + "% experience");
-                if (rules != null && rules.favouredPurse != 0) perks.Add(rules.favouredPurse + " gold in the purse at the start");
-                Ledger("Favoured heroes", string.Join(" and ", names), perks.Count > 0 ? string.Join(", ", perks) + "." : "", "faction-favoured");
-            }
+            MenuUi.Text(name, "sk-deed__name", who, id + "-name");
+            MenuUi.Text(line, "fe-body sk-deed__style", who, id + "-line");
         }
 
-        // One line of the deed: what kind of thing, and its name; what it does is in its hover text.
-        void Ledger(string key, string name, string what, string id)
+        // A logo to pick: the mark in its colours and its name.
+        VisualElement LogoCard(string id)
         {
-            Button row = null;
-            row = FrontendUi.Card(id, "sk-ledger", () => { if (tip != null) tip.Show(row); });
-            factionDetail.Add(row);
-            MenuUi.Text(key, "sk-ledger__key", row);
-            MenuUi.Text(name, "sk-ledger__line", row);
-            MenuTip.On(row, name, what);
+            var colours = FactionArt.Of(id);
+            var card = FrontendUi.Card("logo-" + id, "fe-faction sk-flag sk-logo", () => PickLogo(id));
+            card.EnableInClassList("fe-faction--on", id == bannerLogo);
+            var stripe = MenuUi.Box("fe-faction__stripe", card);
+            var a = MenuUi.Box("fe-faction__band", stripe); a.style.backgroundColor = colours.Primary;
+            var b = MenuUi.Box("fe-faction__band", stripe); b.style.backgroundColor = colours.Secondary;
+            var emblem = new FactionEmblem(id) { Alpha = id == bannerLogo ? 1f : 0.85f };
+            emblem.AddToClassList("fe-faction__emblem");
+            card.Add(emblem);
+            MenuUi.Text(Banners.LogoName(id), "fe-faction__name", card);
+            return card;
         }
 
-        public void PickWeather(string id)
-        {
-            weather = pickedWeather = WeatherOf(id) != null ? id : "";
-            pickedWeatherFor = layout.ToString();
-            SaveChoices();
-            RefreshWeather();
-        }
-
+        // The map's own weather: what it is and what it does. It comes with the map and is not picked (owner, 23 Dec).
         void RefreshWeather()
         {
             if (weatherBox == null) return;
             nav.Keep();
             weatherBox.Clear();
-            var picked = WeatherOf(weather);
-            string usual = MapCatalog.StartWeather(defs, layout, "", "");
-            var usualDef = WeatherOf(usual);
-
+            var w = WeatherOf(weather);
             var head = MenuUi.Box("sk-weather__head", weatherBox);
             MenuUi.Text("Weather", "fe-key-label", head);
-            head.Add(new WeatherGlyph(picked));
-            MenuUi.Text(picked != null ? picked.name : "Clear skies", "sk-weather__name", head, "weather-name");
-            MenuUi.Text(weather == usual ? "This map's own weather." : "Your pick. This map's own is " + (usualDef != null ? usualDef.name : "clear skies") + ".", "sk-weather__tag", head, "weather-line");
-
-            var row = MenuUi.Box("fe-segment fe-segment--wrap", weatherBox);
-            var clear = FrontendUi.Button("weather-clear", "Clear", () => PickWeather(""), false, "fe-seg fe-seg--small");
-            clear.EnableInClassList("fe-seg--on", weather == "");
-            clear.EnableInClassList("sk-seg--usual", usual == "");
-            row.Add(MenuTip.On(clear, "Clear skies", "Fine weather all match."));
-            if (defs != null && defs.weather != null && defs.weather.weather != null)
-                foreach (var w in defs.weather.weather)
-                {
-                    if (w == null || w.onTicks <= 0) continue;
-                    string id = w.id;
-                    var b = FrontendUi.Button("weather-" + id, w.name, () => PickWeather(id), false, "fe-seg fe-seg--small");
-                    b.EnableInClassList("fe-seg--on", id == weather);
-                    b.EnableInClassList("sk-seg--usual", id == usual);
-                    var def = w;
-                    MenuTip.On(b, () => new TipText(def.name, def.blurb).Fact(WeatherWhen(def)));
-                    row.Add(b);
-                }
-
-            // What it does while it is on, in the rules' own words and numbers, a chip a change; when it comes is in the hover text.
+            head.Add(new WeatherGlyph(w));
+            MenuUi.Text(w != null ? w.name : "Clear skies", "sk-weather__name", head, "weather-name");
+            MenuUi.Text("This map's own weather.", "sk-weather__tag", head, "weather-line");
+            if (w != null) MenuTip.On(head, () => new TipText(w.name, w.blurb).Fact(WeatherWhen(w)));
+            // What it does while it is on, in the rules' own words and numbers, a chip a change.
             var chips = MenuUi.Box("fe-chips sk-weather__chips", weatherBox, "weather-effects");
-            if (picked != null)
-                foreach (var part in WeatherHud.Effects(picked, defs).Split(new[] { "; " }, StringSplitOptions.RemoveEmptyEntries))
+            if (w != null)
+                foreach (var part in WeatherHud.Effects(w, defs).Split(new[] { "; " }, StringSplitOptions.RemoveEmptyEntries))
                     SetupFacts.Chip(new SetupChip(part, 0), chips).AddToClassList("sk-chip--effect");
             UpdateSummary();
         }
@@ -628,9 +578,11 @@ namespace AgeOfVillages.View
             rulesBox.Clear();
             bool any = defs != null && defs.houseRules != null && defs.houseRules.rules != null && defs.houseRules.rules.Count > 0;
             rulesBox.style.display = DisplayStyle.Flex;
-            FightsSwitch();
+            // While the core game is the default, the house rules and big fights stay out of sight (the code stays).
+            bool core = SkirmishSetup.CoreFirst;
+            if (!core) FightsSwitch();
             FogSwitch();
-            if (!any) return;
+            if (!any || core) { UpdateSummary(); return; }
             var head = MenuUi.Box("sk-weather__head", rulesBox);
             MenuUi.Text("House rules", "fe-key-label", head);
             var row = MenuUi.Box("fe-segment fe-segment--wrap sk-rules__row", head);
@@ -759,220 +711,32 @@ namespace AgeOfVillages.View
             return card;
         }
 
-        static string ShortName(string full)
-        {
-            if (string.IsNullOrEmpty(full)) return "";
-            var words = full.Split(' ');
-            return words[words.Length - 1];
-        }
-
-        // A faction's flag: its colours, its mark and its name. What it does is on the deed below.
-        VisualElement FactionCard(FactionInfo f)
-        {
-            var colours = FactionArt.Of(f.id);
-            var card = FrontendUi.Card("faction-" + f.id, "fe-faction sk-flag", () => PickFaction(f.id));
-            card.EnableInClassList("fe-faction--on", f.id == playerFaction);
-            var stripe = MenuUi.Box("fe-faction__stripe", card);
-            var a = MenuUi.Box("fe-faction__band", stripe); a.style.backgroundColor = colours.Primary;
-            var b = MenuUi.Box("fe-faction__band", stripe); b.style.backgroundColor = colours.Secondary;
-            var emblem = new FactionEmblem(f.id) { Alpha = f.id == playerFaction ? 1f : 0.85f };
-            emblem.AddToClassList("fe-faction__emblem");
-            card.Add(emblem);
-            MenuUi.Text(f.name, "fe-faction__name", card);
-            MenuTip.On(card, () => new TipText(f.name, f.idea + (string.IsNullOrEmpty(f.style) ? "" : "\n\n" + f.style)).Fact(fe.Level(f.level)));
-            return card;
-        }
-
-        VisualElement RivalChip(string id, string label)
-        {
-            var chip = FrontendUi.Card(id.Length > 0 ? "rival-" + id : "rival-any", "fe-rival", () => PickRival(id));
-            chip.EnableInClassList("fe-rival--on", id == rivalFaction);
-            var emblem = new FactionEmblem(id.Length > 0 ? id : "any");
-            emblem.AddToClassList("fe-rival__emblem");
-            chip.Add(emblem);
-            MenuUi.Text(label, "fe-rival__name", chip);
-            var f = FactionCatalog.Find(id);
-            if (f != null) MenuTip.On(chip, f.name, f.style);
-            else MenuTip.On(chip, "Any flag", "Drawn when the match starts.");
-            return chip;
-        }
-
-        // ---------------- The posse ----------------
-
-        void RefreshPosse()
-        {
-            if (posseBox == null) return;
-            nav.Keep();
-            compBox.Clear();
-            if (CompsApply)
-            {
-                var row = MenuUi.Box("fe-segment fe-segment--wrap", compBox);
-                row.Add(MenuTip.On(CompChip(null, "Drawn"), "Drawn", "The seed picks the five heroes."));
-                foreach (var c in defs.comps.comps)
-                {
-                    var pick = c;
-                    row.Add(MenuTip.On(CompChip(c.id, c.name.StartsWith("The ") ? c.name.Substring(4) : c.name), () => new TipText(pick.name, pick.line + "\n\n" + Wants(pick)).Fact("Good at " + pick.good, 1).Fact("Lacks " + pick.lacks, -1)));
-                }
-                row.Add(MenuTip.On(CompChip(TeamComps.Classic, "Classic"), "The classic five", "Today's roster, no comp bonuses."));
-            }
-            posseBox.Clear();
-            string sub = FrontendText.Title(layout, text) + ", seed " + seed + "." + (layout == MapLayout.Badlands ? "  Mind the train." : "");
-
-            List<int> ours = new List<int>(), theirs = new List<int>();
-            CompDef ourComp, theirComp;
-            Draw(ours, theirs, out ourComp, out theirComp);
-            if (ourComp != null) CompBlock(posseBox, ourComp);
-            else if (comp == TeamComps.Classic && CompsApply)
-            {
-                var box = MenuUi.Box("team-comp", posseBox, "team-comp");
-                MenuUi.Text("The classic five: no comp bonuses.", "team-comp__line", box, "team-comp-line");
-            }
-            var grid = MenuUi.Box("team-grid fe-heroes", posseBox, "team-grid");
-            var fav = FactionCatalog.Find(playerFaction);
-            for (int i = 0; i < ours.Count; i++) grid.Add(HeroCard(ours[i], i, fav));
-
-            if (theirs.Count > 0 && defs != null)
-            {
-                var names = new List<string>();
-                foreach (var d in theirs) names.Add(HudArt.ShortName(defs.heroes[d].name));
-                var enemy = MenuUi.Box("team-enemy", posseBox);
-                MenuUi.Text("Facing you", "team-enemy__key", enemy);
-                var foe = text.Tip(defs.heroes[theirs[0]].id, defs.heroes[theirs[0]].role);
-                string who = theirComp != null ? theirComp.name + ": " + string.Join(", ", names) + ".  Weak at " + theirComp.lacks + "."
-                    : string.Join(", ", names) + ".  " + foe.enemy;
-                MenuUi.Text(who, "team-enemy__line", enemy, "team-enemy-line");
-            }
-            MenuUi.Text(sub, "menu-sub fe-sub", posseBox, "team-sub");
-            UpdateSummary();
-        }
-
-        VisualElement CompChip(string id, string label)
-        {
-            var b = FrontendUi.Button("comp-" + (id ?? "drawn"), label, () => PickComp(id), false, "fe-seg fe-seg--small");
-            b.EnableInClassList("fe-seg--on", id == comp);
-            return b;
-        }
-
-        static string A(string word, bool capital)
-        {
-            bool vowel = !string.IsNullOrEmpty(word) && "AEIOUaeiou".IndexOf(word[0]) >= 0;
-            return (vowel ? (capital ? "An " : "an ") : (capital ? "A " : "a ")) + word;
-        }
-
-        // The comp: its name and identity, and the town focus it wants (and the one that lets it down).
-        void CompBlock(VisualElement parent, CompDef c)
-        {
-            var box = MenuUi.Box("team-comp", parent, "team-comp");
-            var left = MenuUi.Box("team-comp__who", box);
-            MenuUi.Text(c.name, "team-comp__name", left, "team-comp-name");
-            MenuUi.Text("Good at " + c.good + "; lacks " + c.lacks + ".", "team-comp__line", box, "team-comp-line");
-            string wants = Wants(c);
-            if (wants.Length > 0) MenuUi.Text(wants, "team-comp__wants", box, "team-comp-wants");
-        }
-
-        string Wants(CompDef c)
-        {
-            var best = Focus(c.best);
-            var worst = Focus(c.worst);
-            string wants = best != null ? "Build " + A(best.name, false) + " town: " + Parts(best) + "." : "";
-            if (worst != null) wants += "  " + A(worst.name, true) + " town lets it down.";
-            return wants;
-        }
-
-        FocusDef Focus(string id)
-        {
-            if (defs == null || defs.comps == null || defs.comps.focuses == null) return null;
-            foreach (var f in defs.comps.focuses) if (f.id == id) return f;
-            return null;
-        }
-
-        static string Parts(FocusDef f)
-        {
-            var list = new List<string>();
-            if (f.parts != null) foreach (var p in f.parts) if (!string.IsNullOrEmpty(p.text)) list.Add(p.text.ToLowerInvariant());
-            return list.Count > 0 ? string.Join(", ", list) : f.line;
-        }
-
-        string[] Pins() { return CompsApply && comp != null ? new[] { comp, null } : null; }
-
-        // The heroes and comp each side fields for this map, seed and pick, read from a match created the way the game creates it.
-        void Draw(List<int> ours, List<int> theirs, out CompDef ourComp, out CompDef theirComp)
-        {
-            ourComp = theirComp = null;
-            if (defs == null || defs.heroes == null || defs.heroes.Count == 0) return;
-            try
-            {
-                var m = new Match(new MatchSetup { Map = MapGenerator.Create(layout, seed), Seed = seed, TeamSize = MatchSession.DefaultTeamSize(layout), Comps = Pins() }, defs);
-                var s = m.State;
-                for (int slot = 0; slot < s.TeamSize; slot++)
-                {
-                    var a = Teams.At(s, 0, slot); if (a != null) ours.Add(a.Def);
-                    var b = Teams.At(s, 1, slot); if (b != null) theirs.Add(b.Def);
-                }
-                ourComp = TeamComps.CompOf(s, defs, 0);
-                theirComp = TeamComps.CompOf(s, defs, 1);
-            }
-            catch (Exception e)
-            {
-                Debug.LogWarning("Team draw failed: " + e.Message);
-                for (int i = 0; i < MatchSession.DefaultTeamSize(layout); i++) ours.Add(i % defs.heroes.Count);
-            }
-        }
-
-        VisualElement HeroCard(int def, int index, FactionInfo faction)
-        {
-            var h = defs.heroes[def];
-            var words0 = text.Tip(h.id, h.role);
-            Button card = null;
-            card = FrontendUi.Card("hero-card-" + index, "hero-card fe-hero", () => { if (tip != null) tip.Show(card); });
-            var portrait = MenuUi.Box("portrait portrait--menu portrait--ally fe-hero__portrait", card);
-            portrait.Add(HudArt.Icon(HudArt.Portrait(defs, def), "portrait__face"));
-            var words = MenuUi.Box("fe-hero__words", card);
-            var names = MenuUi.Box("fe-hero__names", words);
-            MenuUi.Text(h.name, "hero-card__name fe-hero__name", names);
-            MenuUi.Text(words0.role, "hero-card__role fe-hero__role", names);
-            if (faction != null && faction.favoured != null && faction.favoured.Contains(h.id)) MenuUi.Text("★ Favoured", "fe-hero__fav", names);
-            MenuUi.Text(Short(words0.town), "hero-card__tip fe-hero__tip", words, "hero-tip-" + index);
-            MenuTip.On(card, h.name, words0.fights + "\n\n" + words0.town);
-            return card;
-        }
-
-        // A town tip's opening words: up to the first colon or full stop ("Build a Tesla Workshop early").
-        static string Short(string s)
-        {
-            if (string.IsNullOrEmpty(s)) return "";
-            int at = s.IndexOfAny(new[] { ':', '.', ',', ';' });
-            return at > 0 ? s.Substring(0, at) : s;
-        }
-
         void UpdateSummary()
         {
             if (sumMap == null) return;
-            var f = FactionCatalog.Find(playerFaction);
-            var r = FactionCatalog.Find(rivalFaction);
             var pr = RaceOf(playerRace);
             var rr = RaceOf(rivalRace);
             var w = WeatherOf(weather);
             sumMap.text = FrontendText.Title(layout, text);
             sumWeather.text = w != null ? w.name : "Clear";
             sumRules.text = HouseRules.Read(defs, houseRules) == (HouseRule.GoldRush | HouseRule.BountyBoard | HouseRule.Eclipse) ? "All three" : HouseRules.Names(defs, houseRules);
-            if (!bigFights && BadlandsFamily.IsFamily(layout)) sumRules.text += ", no big fights";
+            if (!bigFights && BadlandsFamily.IsFamily(layout) && !SkirmishSetup.CoreFirst) sumRules.text += ", no big fights";
             sumPeople.text = pr != null ? pr.name : "Humans";
-            sumFlag.text = f != null ? f.name : "No faction";
-            sumRival.text = (rr != null ? rr.name + " of " : "") + (r != null ? r.name : rr != null ? "any flag" : "Any rival") + ", " + fe.Difficulty(difficulty).name;
+            sumFlag.text = BannerName;
+            sumRival.text = (rr != null ? rr.name + ", " : "") + RivalBanner + ", " + fe.Difficulty(difficulty).name;
         }
 
-        /// <summary>Ride out: starts the match on the picked map, seed and comp, after the loading screen.</summary>
+        /// <summary>Ride out: starts the match on the picked map and seed, the map's own weather, after the loading screen.</summary>
         public void StartMatch()
         {
             ShowSeed();
             var setup = new SkirmishSetup
             {
-                Layout = layout, Seed = seed, PlayerFaction = playerFaction ?? "", RivalFaction = rivalFaction ?? "",
-                Comp = CompsApply ? comp : null, Difficulty = difficulty, PlayerRace = playerRace ?? "", RivalRace = rivalRace ?? "", Weather = weather ?? "", HouseRules = houseRules ?? "", BigFights = bigFights, FogOfWar = fogOfWar,
+                Layout = layout, Seed = seed, PlayerBanner = BannerName, PlayerLogo = bannerLogo, RivalBanner = RivalBanner, RivalLogo = RivalLogo,
+                Difficulty = difficulty, PlayerRace = playerRace ?? "", RivalRace = rivalRace ?? "", Weather = weather ?? "", HouseRules = houseRules ?? "", BigFights = bigFights, FogOfWar = fogOfWar,
             };
             SaveChoices();
-            Leave(() => MatchLaunch.StartSkirmish(setup), LoadingScreen.ForMatch(this, layout, seed, setup.PlayerFaction, setup.RivalFaction, null));
+            Leave(() => MatchLaunch.StartSkirmish(setup), LoadingScreen.ForMatch(this, layout, seed, setup, null));
         }
 
         internal string ObjectiveOf(MapLayout l) { return fe.Map(l, text).objective; }

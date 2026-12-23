@@ -53,16 +53,16 @@ namespace AgeOfVillages.View
             menu.NewGame(); yield return Shoot("4-tutorial-offer-" + size);
             menu.ShowMaps(); yield return Shoot("5-maps-" + size);
             menu.PickMap(MapLayout.Badlands); menu.ShowTeam(); yield return Shoot("6-team-" + size);
-            // The skirmish screen on every layout, and with each faction and the comp picks.
-            string keepFaction = menu.PlayerFaction, keepRival = menu.RivalFaction;
+            // The skirmish screen on every offered map, and with each logo.
+            string keepLogo = menu.BannerLogo;
             var keepLevel = menu.Level;
             foreach (var l in MainMenu.Layouts()) { menu.PickMap(l); yield return Shoot("5-maps-" + l + "-" + size); }
             menu.PickMap(MapLayout.Badlands);
-            foreach (var f in FactionCatalog.All) { menu.PickFaction(f.id); yield return Shoot("5-faction-" + f.id + "-" + size); }
-            menu.PickRival(FactionArt.Dominion); menu.PickDifficulty(Difficulty.Hardcase); menu.PickComp(TeamComps.Classic);
-            yield return Shoot("6-team-classic-" + size);
+            foreach (var id in Banners.Logos) { menu.PickLogo(id); yield return Shoot("5-logo-" + id + "-" + size); }
+            menu.PickDifficulty(Difficulty.Hardcase);
+            yield return Shoot("6-team-hard-" + size);
             menu.ShowLoadingPreview(); yield return Shoot("9-loading-" + size);
-            menu.PickFaction(keepFaction); menu.PickRival(keepRival); menu.PickDifficulty(keepLevel); menu.PickComp(null);
+            menu.PickLogo(keepLogo); menu.PickDifficulty(keepLevel);
             menu.ShowCampaign(); yield return Shoot("2-campaign-" + size);
             if (menu.Campaign is CampaignScreen campaign && CampaignScreen.LoadLessons() != null)
             {

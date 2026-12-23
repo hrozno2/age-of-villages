@@ -297,6 +297,7 @@
 .scoreboard__emblem { width: 18px; height: 18px; margin-right: 6px; }
 .scoreboard__side--ally .scoreboard__emblem { -unity-background-image-tint-color: var(--ally-light); }
 .scoreboard__side--enemy .scoreboard__emblem { -unity-background-image-tint-color: var(--enemy-light); }
+.scoreboard__flag { width: 26px; height: 26px; }
 
 .scoreboard__side-text {
     font-size: 15px;

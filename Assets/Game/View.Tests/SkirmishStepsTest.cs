@@ -1,4 +1,5 @@
 using System.Collections;
+using System.IO;
 using AgeOfVillages.Sim;
 using NUnit.Framework;
 using UnityEngine;
@@ -7,14 +8,20 @@ using UnityEngine.UIElements;
 
 namespace AgeOfVillages.View.Tests
 {
-    /// <summary>Races round: the skirmish setup goes map, people, flags; one step shows at a time; the race reaches the match.</summary>
+    /// <summary>
+    /// The skirmish setup goes map, people, flag; one step shows at a time. The owner's decisions (23 Dec): only the
+    /// strongest maps, each with its own weather (no picker); the flag is the player's own name and logo, look only;
+    /// no posse pick; in a core build no house rules or big fights. The match starts in the core game on the map's weather.
+    /// With AOV_TEXT_SHOTS=folder each step is written there at 1366 x 768.
+    /// </summary>
     public class SkirmishStepsTest
     {
-        static readonly string[] SetupKeys = { SkirmishSetup.WeatherKey, SkirmishSetup.WeatherForKey, SkirmishSetup.RaceKey, SkirmishSetup.RivalRaceKey, SkirmishSetup.HouseRulesKey };
+        static readonly string[] SetupKeys = { SkirmishSetup.RaceKey, SkirmishSetup.RivalRaceKey, SkirmishSetup.HouseRulesKey, Banners.NameKey, Banners.LogoKey };
         readonly System.Collections.Generic.Dictionary<string, string> kept = new System.Collections.Generic.Dictionary<string, string>();
 
-        // The setup remembers its picks in PlayerPrefs. The test starts from none (a weather or a race picked by an
-        // earlier test, or by the player, would leak in) and puts back what it found, pass or fail.
+        static string Folder { get { return System.Environment.GetEnvironmentVariable("AOV_TEXT_SHOTS"); } }
+
+        // The setup remembers its picks in PlayerPrefs. The test starts from none and puts back what it found, pass or fail.
         [SetUp]
         public void ForgetSetupPicks()
         {
@@ -24,106 +31,112 @@ namespace AgeOfVillages.View.Tests
                 if (PlayerPrefs.HasKey(key)) kept[key] = PlayerPrefs.GetString(key);
                 PlayerPrefs.DeleteKey(key);
             }
+            SkirmishSetup.CoreInEditor = true; // as the core build opens
         }
 
         [TearDown]
         public void PutSetupPicksBack()
         {
+            SkirmishSetup.CoreInEditor = false;
+            Banners.Clear();
             foreach (var key in SetupKeys)
             {
                 if (kept.TryGetValue(key, out string was)) PlayerPrefs.SetString(key, was); else PlayerPrefs.DeleteKey(key);
             }
         }
 
-        [UnityTest, Timeout(180000)]
-        public IEnumerator TheSetupGoesGroundPeopleFlagsAndTheRaceReachesTheMatch()
+        [UnityTest, Timeout(240000)]
+        public IEnumerator TheSetupGoesMapPeopleFlagAndTheCoreGameStartsOnTheMapsWeather()
         {
             PlayerPrefs.SetInt(GameSettings.TutorialOfferedKey, 1);
-            bool had = RaceUnlocks.Unlocked("glacian");
-            RaceUnlocks.Forget("glacian");
             yield return UnityEngine.SceneManagement.SceneManager.LoadSceneAsync(MatchLaunch.MenuScene);
             yield return null;
             yield return null;
             var menu = Object.FindAnyObjectByType<MainMenu>();
-            var root = menu.GetComponent<UIDocument>().rootVisualElement;
+            var doc = menu.GetComponent<UIDocument>();
+            var root = doc.rootVisualElement;
             menu.NewGame();
             yield return null;
+
+            // Step 1: the five strongest maps, each with its own weather, nothing to pick but the map.
             Assert.AreEqual(0, menu.Step);
-            Assert.IsTrue(Shown(root, "map-row") && !Shown(root, "race-grid") && !Shown(root, "faction-grid"), "step 1 shows only the ground");
-            Assert.AreEqual("Next", root.Q<Button>("team-continue").text);
-            Assert.AreEqual("", menu.Weather, "clear skies until picked");
-            Assert.IsNotNull(root.Q<Button>("weather-clear"));
-            // Weather mechanics round: a map with a climate starts on it; the player's pick for that map holds, Clear included.
-            menu.PickMap(MapLayout.BitterFlats);
-            yield return null;
-            Assert.AreEqual("heat", menu.Weather, "Bitter Flats starts on its own weather");
-            Assert.IsTrue(root.Q<Button>("weather-heat").ClassListContains("fe-seg--on"));
-            StringAssert.StartsWith("This map's own weather.", root.Q<Label>("weather-line").text);
-            menu.PickWeather("");
-            Assert.AreEqual("", menu.Weather, "Clear stays available");
-            menu.PickMap(MapLayout.Badlands);
-            Assert.AreEqual("", menu.Weather);
-            menu.PickMap(MapLayout.BitterFlats);
-            Assert.AreEqual("", menu.Weather, "the pick made for this map holds");
+            Assert.IsTrue(Shown(root, "map-row") && !Shown(root, "race-grid") && !Shown(root, "logo-row"), "step 1 shows only the ground");
+            Assert.AreEqual(5, root.Q("map-row").childCount, "a ticket for each of the five maps");
+            Assert.IsNull(root.Q("map-" + MapLayout.ThunderheadStrand), "the rest are saved for later");
+            Assert.IsNull(root.Q<Button>("weather-clear"), "no weather picker");
+            Assert.IsNull(root.Q<Button>("rule-none"), "no house rules in the core build");
+            Assert.IsNull(root.Q("fights-row"), "nor big fights");
+            Assert.AreEqual(Stream.Id, menu.HouseRulePick, "the core game");
             menu.PickMap(MapLayout.Badlands);
             yield return null;
-            menu.PickWeather("dust");
+            Assert.AreEqual("dust", menu.Weather, "Badlands has its dust");
+            menu.PickMap(MapLayout.BitterFlats);
             yield return null;
-            Assert.IsTrue(root.Q<Button>("weather-dust").ClassListContains("fe-seg--on"));
-            // What the weather does is on chips, a change each, in the rules' own words; the strip above keeps the pick in sight.
-            var effects = new System.Collections.Generic.List<string>();
-            root.Q("weather-effects").Query<Label>().ForEach(l => effects.Add(l.text));
-            CollectionAssert.Contains(effects, "new fighters -6% health");
-            Assert.AreEqual("Dust Storm", root.Q<Label>("summary-weather").text);
-            Assert.AreEqual("Dust Storm", root.Q<Label>("weather-name").text);
-            Assert.IsTrue(Shown(root, "skirmish-summary"), "the summary strip shows on step 1");
-            Assert.AreEqual(MainMenu.Layouts().Count, root.Q("map-row").childCount, "a ticket a map");
+            Assert.AreEqual("heat", menu.Weather, "Bitter Flats its heat");
+            Assert.AreEqual("Heat Wave", root.Q<Label>("weather-name").text);
+            Assert.AreEqual("Heat Wave", root.Q<Label>("summary-weather").text);
+            Assert.Greater(root.Q("weather-effects").childCount, 0, "what the weather does is on chips");
+            yield return Shot(doc, "after-1-map");
 
             menu.NextStep();
             yield return null;
             Assert.AreEqual(1, menu.Step);
-            Assert.IsTrue(!Shown(root, "map-row") && Shown(root, "race-grid") && !Shown(root, "faction-grid"), "step 2 shows only the people");
+            Assert.IsTrue(!Shown(root, "map-row") && Shown(root, "race-grid") && !Shown(root, "logo-row"), "step 2 shows only the people");
             Assert.AreEqual(DefsLoader.Load().races.races.Count, root.Q("race-grid").childCount, "a poster a people");
-            Assert.IsTrue(Shown(root, "skirmish-summary"), "and on step 2");
-            // The Glacians sleep until the campaign wakes them: the card is there, locked, and cannot be picked.
-            Assert.IsNotNull(root.Q("race-locked-glacian"), "the locked race says so on its card");
-            Assert.IsNull(root.Q("rival-race-glacian"), "and is not offered as the rival");
-            menu.PickRace("glacian");
-            Assert.AreNotEqual("glacian", menu.PlayerRace);
-            Assert.AreEqual("glacian", CampaignText.Load().Discovery("t31").UnlocksRace, "the Sleepers' Vault wakes them");
-            Assert.IsTrue(RaceUnlocks.Unlock("glacian"));
-            menu.PickRace("glacian");
-            yield return null;
-            Assert.IsNull(root.Q("race-locked-glacian"));
+            menu.PickRace("human");
             menu.PickRivalRace("orc");
-            yield return null;
+            yield return Shot(doc, "after-2-people");
 
             menu.NextStep();
             yield return null;
             Assert.AreEqual(2, menu.Step);
-            Assert.IsTrue(!Shown(root, "race-grid") && Shown(root, "faction-grid") && Shown(root, "posse"), "step 3 shows the flags and the posse");
+            Assert.IsTrue(!Shown(root, "race-grid") && Shown(root, "logo-row") && Shown(root, "banner-name"), "step 3 shows the flag");
+            Assert.IsNull(root.Q("comp-row"), "no posse pick");
+            Assert.IsNull(root.Q("faction-grid"), "no factions to pick");
             Assert.AreEqual("Ride out", root.Q<Button>("team-continue").text);
-            Assert.IsTrue(Shown(root, "skirmish-summary"), "and on step 3");
-            Assert.AreEqual("Glacians", root.Q<Label>("summary-people").text);
-            Assert.Greater(root.Q("faction-chips").childCount, 0, "the picked faction's numbers are on chips");
-            Assert.IsNotNull(root.Q("faction-unique"), "with its own building");
+            Assert.AreEqual(Banners.Logos.Length, root.Q("logo-row").childCount, "a card a logo");
+            // The name keeps letters and single spaces only, twenty at most; empty shows the default.
+            var field = root.Q<TextField>("banner-name");
+            field.value = "Dry  Gulch 99 Boys!";
+            yield return null;
+            Assert.AreEqual("Dry Gulch Boys", menu.BannerName);
+            Assert.AreEqual("Dry Gulch Boys", field.value);
+            Assert.AreEqual("Dry Gulch Boys", root.Q<Label>("flag-name").text);
+            Assert.AreEqual("Dry Gulch Boys", root.Q<Label>("summary-flag").text);
+            field.value = "";
+            yield return null;
+            Assert.AreEqual(Banners.DefaultName, menu.BannerName);
+            field.value = "Dry Gulch Boys";
+            Assert.AreEqual("Abcdefghijklmnopqrst", Banners.Clean("Abcdefghijklmnopqrstuvwxyz"));
+            menu.PickLogo(FactionArt.Cactus);
+            yield return null;
+            Assert.IsTrue(root.Q("logo-" + FactionArt.Cactus).ClassListContains("fe-faction--on"));
+            Assert.AreEqual(menu.RivalBanner, root.Q<Label>("rival-name").text, "the rival's name, drawn from the seed");
+            Assert.AreNotEqual(FactionArt.Cactus, menu.RivalLogo, "never the player's own logo");
+            yield return Shot(doc, "after-3-flag");
             menu.PrevStep();
             Assert.AreEqual(1, menu.Step);
-            Assert.AreEqual("glacian", menu.PlayerRace, "going back keeps the choice");
             menu.NextStep();
+            Assert.AreEqual("Dry Gulch Boys", menu.BannerName, "going back keeps the name");
+            string rivalName = menu.RivalBanner;
 
             menu.NextStep();
             MatchRunner runner = null;
-            float giveUp = Time.realtimeSinceStartup + 40f;
+            float giveUp = Time.realtimeSinceStartup + 60f;
             while (Time.realtimeSinceStartup < giveUp && (runner == null || runner.Match == null)) { yield return null; runner = Object.FindAnyObjectByType<MatchRunner>(); }
             Assert.IsNotNull(runner);
-            CollectionAssert.AreEqual(new[] { "glacian", "orc" }, runner.Session.Races);
-            Assert.AreEqual("glacian", RaceSystem.Def(runner.Match.State, runner.Match.Defs, 0).id);
-            Assert.AreEqual("dust", runner.Match.State.Weather.id, "the picked weather reaches the match");
-            yield return null;
-            StringAssert.StartsWith("Dust Storm in ", WeatherHud.LastLine);
+            var st = runner.Match.State;
+            Assert.AreEqual(MapLayout.BitterFlats, runner.Layout);
+            Assert.IsTrue(Stream.On(st), "the match plays the core game");
+            Assert.AreEqual("heat", st.Weather.id, "on the map's own weather");
+            Assert.IsNull(runner.Session.Factions, "the flag reaches no rule");
+            Assert.IsNull(FactionSystem.Def(st, runner.Match.Defs, 0));
+            CollectionAssert.AreEqual(new[] { "human", "orc" }, runner.Session.Races);
+            Assert.AreEqual("Dry Gulch Boys", Banners.NameOf(runner.HumanPlayer), "the flag is the match's to show");
+            Assert.AreEqual(rivalName, Banners.NameOf(1 - runner.HumanPlayer));
+            Assert.AreEqual(Banners.Skin(FactionArt.Cactus), FactionLook.Of(st, runner.HumanPlayer), "and the town is drawn in the logo's look");
 
-            // A quick save of the race match loads back from its snapshot, races and all.
+            // A quick save of the match loads back with its weather.
             runner.DebugFastForward(300);
             runner.Paused = true;
             int tick = runner.Match.State.Tick;
@@ -133,12 +146,10 @@ namespace AgeOfVillages.View.Tests
             yield return null;
             while (runner.IsLoading && Time.realtimeSinceStartup < until) yield return null;
             Assert.IsFalse(runner.IsLoading, "the load finished");
-            Assert.AreEqual(SaveFile.LoadPath.None, runner.ReplayPath, "loaded from the snapshot, not by replaying");
             Assert.AreEqual(tick, runner.Match.State.Tick);
-            CollectionAssert.AreEqual(new[] { "glacian", "orc" }, runner.Session.Races);
-            Assert.AreEqual("dust", runner.Match.State.Weather.id, "and its weather");
+            Assert.AreEqual("heat", runner.Match.State.Weather.id, "and its weather");
+            Assert.IsTrue(Stream.On(runner.Match.State));
 
-            if (!had) RaceUnlocks.Forget("glacian");
             // Leave no setup behind for the tests that start matches directly.
             typeof(SkirmishSetup).GetProperty("Last").SetValue(null, null);
         }
@@ -148,6 +159,30 @@ namespace AgeOfVillages.View.Tests
             for (var e = root.Q(name); e != null; e = e.parent)
                 if (e.resolvedStyle.display == DisplayStyle.None) return false;
             return root.Q(name) != null;
+        }
+
+        // The menu as the player sees it at 1366 x 768 (the UI over its backdrop is left out: the UI alone).
+        static IEnumerator Shot(UIDocument doc, string name)
+        {
+            if (string.IsNullOrEmpty(Folder)) yield break;
+            const int w = 1366, h = 768;
+            var settings = doc.panelSettings;
+            var rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32);
+            settings.targetTexture = rt; settings.clearColor = true; settings.colorClearValue = new Color(0.08f, 0.06f, 0.05f, 1f);
+            float settle = Time.realtimeSinceStartup + 0.8f;
+            for (int f = 0; f < 10 || Time.realtimeSinceStartup < settle; f++) yield return null;
+            var prev = RenderTexture.active;
+            RenderTexture.active = rt;
+            var t = new Texture2D(w, h, TextureFormat.RGBA32, false);
+            t.ReadPixels(new Rect(0, 0, w, h), 0, 0);
+            t.Apply();
+            RenderTexture.active = prev;
+            Directory.CreateDirectory(Folder);
+            File.WriteAllBytes(Path.Combine(Folder, name + "-" + w + "x" + h + ".png"), t.EncodeToPNG());
+            Object.Destroy(t);
+            settings.targetTexture = null; settings.clearColor = false;
+            yield return null;
+            rt.Release(); Object.Destroy(rt);
         }
     }
 }

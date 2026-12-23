@@ -135,12 +135,11 @@ namespace AgeOfVillages.View.Tests
             menu.NewGame();
             yield return null;
             Assert.IsNotNull(root.Q<Button>("lan-host"), "the skirmish screen offers to host one");
-            menu.PickWeather("dust");
-            menu.HostLan();
+            menu.HostLan(); // Badlands: its own weather is the dust
             yield return null;
             Assert.AreEqual(LanGame.Phase.Lobby, LanGame.State, LanGame.Status);
             Assert.AreEqual(MainMenu.Screen.Lan, menu.Showing);
-            Assert.AreEqual("dust", LanGame.Setup.Weather, "the skirmish picks are the LAN game's");
+            Assert.AreEqual("dust", LanGame.Setup.Weather, "the map's own weather is the LAN game's");
             Assert.IsNotNull(root.Q<Label>("lan-bot-1"), "nobody on the blue town yet: the bot has it");
 
             var bob = Joiner("Bob");
@@ -200,11 +199,10 @@ namespace AgeOfVillages.View.Tests
             Assert.GreaterOrEqual(CountBuildings(runner.Match, 0), before);
         }
 
-        // Weather maps round: a LAN game on a map with a weather of its own starts with it unless the host picked
-        // another (the skirmish's rule, MapCatalog.StartWeather), and the id every machine plays is the one in the
-        // host's line, whatever that machine's own menu last picked.
+        // Weather maps round, and the owner's decisions (23 Dec): a LAN game plays its map's own weather (it is not
+        // picked), and the id every machine plays is the one in the host's line.
         [UnityTest, Timeout(120000)]
-        public IEnumerator ALanGameStartsWithTheMapsOwnWeatherUnlessTheHostPickedAnother()
+        public IEnumerator ALanGameStartsWithTheMapsOwnWeather()
         {
             PlayerPrefs.SetInt(GameSettings.TutorialOfferedKey, 1);
             PlayerPrefs.DeleteKey(SkirmishSetup.WeatherKey);
@@ -218,13 +216,13 @@ namespace AgeOfVillages.View.Tests
             menu.NewGame();
             yield return null;
 
-            // No pick: every map hosts with its own weather (clear where it has none).
-            foreach (var layout in MapCatalog.Menu)
+            // Every offered map hosts with its own weather.
+            foreach (var layout in MainMenu.Layouts())
             {
                 menu.PickMap(layout);
                 menu.HostLan();
                 Assert.AreEqual(LanGame.Phase.Lobby, LanGame.State, LanGame.Status);
-                Assert.AreEqual(MapCatalog.StartWeather(defs, layout, "", ""), LanGame.Setup.Weather, layout + " hosts with its own weather");
+                Assert.AreEqual(MapCatalog.Weather(defs, layout), LanGame.Setup.Weather, layout + " hosts with its own weather");
                 LanGame.Clear();
                 yield return null;
             }
@@ -254,20 +252,14 @@ namespace AgeOfVillages.View.Tests
             yield return null;
             yield return null;
 
-            // The host's own pick for this map wins over the map's weather: clear skies, then another weather.
-            menu.PickMap(MapLayout.ThunderheadStrand);
-            menu.PickWeather("");
-            menu.HostLan();
-            Assert.AreEqual("", LanGame.Setup.Weather, "the host picked clear skies for this map");
-            LanGame.Clear();
-            menu.PickWeather("fog");
-            menu.HostLan();
-            Assert.AreEqual("fog", LanGame.Setup.Weather, "the host picked fog for this map");
-            LanGame.Clear();
-            // A pick made for one map is not carried to another: that one hosts with its own.
+            // Another map, its own weather.
             menu.PickMap(MapLayout.AshfallCaldera);
             menu.HostLan();
-            Assert.AreEqual("ash", LanGame.Setup.Weather, "a pick for another map does not follow");
+            Assert.AreEqual("ash", LanGame.Setup.Weather, "the caldera hosts with its ash");
+            Assert.AreEqual(2, LanGame.Setup.Banners.Length);
+            StringAssert.EndsWith(":" + menu.BannerName, LanGame.Setup.Banners[0], "the host's outfit is in the line, look only");
+            Assert.AreEqual(LanGame.Setup.Banners[1], LanSetup.Parse(LanGame.Setup.Write()).Banners[1], "and survives the line");
+            LanGame.Clear();
         }
 
         static int CountBuildings(Match m, int owner)
