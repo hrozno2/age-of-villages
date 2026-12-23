@@ -14,7 +14,7 @@ namespace AgeOfVillages.Sim
 
         public void Step(MatchState s, GameDefs d, int t, Action<MatchLog.Line> emit)
         {
-            if (!TownPlan.Active(s, d)) return;
+            if (!TownPlan.Counts(s, d)) return;
             var st = s.Plan;
             if (done == null)
             {

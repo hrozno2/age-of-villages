@@ -64,7 +64,7 @@ namespace AgeOfVillages.View
             if (bd.workers > 0) c.Needs.Add("Staff: " + bd.workers + (bd.workers == 1 ? " worker" : " workers"));
             if (bd.hallTier > 1) c.Needs.Add("Needs a " + BuyPanel.TierName(d, bd.hallTier) + " hall");
             if (!string.IsNullOrEmpty(bd.requiresTerrain)) c.Needs.Add("Build on " + (bd.requiresTerrain == "GoldVein" ? "a gold vein" : bd.requiresTerrain.ToLowerInvariant() + " ground"));
-            if (bd.requiresPower && !Stream.On(s)) c.Needs.Add("Needs power: a Generator close by (Economy)");
+            if (bd.requiresPower) c.Needs.Add("Needs power: a Generator close by (Economy)");
             Want(c, d, HeroNeeds.WantBuilding(s, d, player, def));
             var p = s.Players[player];
             if (p.Wood < c.Wood * 1000 || p.Gold < c.Gold * 1000) c.Blocked = Short(p, c.Wood, c.Gold);

@@ -37,7 +37,7 @@ namespace AgeOfVillages.Sim
         {
             var st = s.Frontier.Storm;
             int n = s.Players.Length, lanes = s.Map.Lanes.Length;
-            if (Rules(d) == null || lanes == 0) return;
+            if (Rules(d) == null || lanes == 0 || Stream.On(s)) return; // the core game has none (they stay for the campaign's final fight)
             st.Charge = new int[n * lanes];
             st.Spent = new bool[n * lanes];
             st.Brigade = new bool[n];
@@ -45,9 +45,9 @@ namespace AgeOfVillages.Sim
 
         // ---- Which answer this match has a use for ----
 
-        public static bool RodUseful(MatchState s) { return s.Weather != null && s.Map.Lanes.Length > 0 && WeatherSystem.HasLightning(s.Weather); }
+        public static bool RodUseful(MatchState s) { return !Stream.On(s) && s.Weather != null && s.Map.Lanes.Length > 0 && WeatherSystem.HasLightning(s.Weather); }
 
-        public static bool BrazierUseful(MatchState s) { return s.Weather != null && s.Map.Lanes.Length > 0 && s.Weather.cold; }
+        public static bool BrazierUseful(MatchState s) { return !Stream.On(s) && s.Weather != null && s.Map.Lanes.Length > 0 && s.Weather.cold; }
 
         public static bool BrigadeUseful(MatchState s, GameDefs d)
         {
@@ -157,7 +157,7 @@ namespace AgeOfVillages.Sim
         {
             var w = s.Weather;
             var f = s.Map.Features;
-            if (w == null || w.fordDamagePerSecond <= 0 || f == null || s.Tick % WeatherSystem.TicksPerSecond != 0 || !WeatherSystem.Active(s)) return;
+            if (w == null || w.fordDamagePerSecond <= 0 || f == null || Stream.On(s) || s.Tick % WeatherSystem.TicksPerSecond != 0 || !WeatherSystem.Active(s)) return;
             for (int i = 0; i < s.Units.Count; i++)
             {
                 var u = s.Units[i];

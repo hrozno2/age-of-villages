@@ -255,6 +255,8 @@ namespace AgeOfVillages.View.Tests
             Assert.IsFalse(runner.Session.Hand, "no powers");
             for (int f = 0; f < 6; f++) yield return null;
             Assert.IsTrue(HudOverlapTest.Shown(hud.Root.Q(StreamHud.RowName)), "the next step is said from the start");
+            Assert.IsFalse(HudOverlapTest.Shown(hud.Root.Q("team-calls")), "no team calls in the core game (Push here, Fall back, Take the boss, Guard here)");
+            foreach (var call in new[] { "call-push", "call-back", "call-boss", "call-guard" }) Assert.IsFalse(HudOverlapTest.Shown(hud.Root.Q(call)), call);
             StringAssert.Contains("free", hud.Root.Q<Label>("next-step-text").text);
             yield return Shot(hudDoc, "core-start", 1366, 768, true);
             var bar = hud.BuildBar;
@@ -291,6 +293,54 @@ namespace AgeOfVillages.View.Tests
             using (var e = NavigationSubmitEvent.GetPooled()) { e.target = button; button.SendEvent(e); }
             yield return SimWait.Ticks(runner, 3);
             Assert.AreEqual(other, post.Lane, "pressing it sends the soldiers there");
+
+            // Only the electric buildings need a Generator: an unpowered Tesla Workshop's card says why it sends nothing.
+            {
+                var dd = runner.Match.Defs;
+                int tesla = DefIndex.Building(dd, "teslaworkshop");
+                s.Players[me].Wood = s.Players[me].Gold = 5000000;
+                var gens = s.Buildings.Where(b => b.Owner == me && dd.buildings[b.Def].powerRadius > 0).ToList();
+                var hallAt = s.Map.TownHalls[me];
+                TilePos site = default; bool found = false;
+                for (int r = 3; r < 20 && !found; r++)
+                    for (int y = -r; y <= r && !found; y++)
+                        for (int x = -r; x <= r && !found; x++)
+                        {
+                            var at = new TilePos(hallAt.X + x, hallAt.Y + y);
+                            if (gens.Any(g => System.Math.Abs(at.X - g.Origin.X) <= dd.buildings[g.Def].powerRadius + 4 && System.Math.Abs(at.Y - g.Origin.Y) <= dd.buildings[g.Def].powerRadius + 4)) continue;
+                            if (Placement.Validate(s, dd, me, tesla, at) == PlacementResult.Ok) { site = at; found = true; }
+                        }
+                Building unpowered = null;
+                if (found)
+                {
+                    runner.Enqueue(new PlaceBuilding { Player = me, Def = tesla, Origin = site });
+                    yield return SimWait.Ticks(runner, 2);
+                    unpowered = s.Buildings.FirstOrDefault(b => b.Owner == me && b.Def == tesla && b.Origin.X == site.X && b.Origin.Y == site.Y);
+                    if (unpowered != null)
+                    {
+                        unpowered.BuildProgress = dd.buildings[tesla].buildTicks; unpowered.Complete = true; unpowered.Hp = dd.buildings[tesla].hp;
+                        s.Builders[me].Queue.RemoveAll(o => o.BuildingId == unpowered.Id);
+                    }
+                }
+                bool cold = unpowered == null; // no room or at the cap: an electric building of ours with the Generators out of wood
+                if (cold) unpowered = s.Buildings.First(b => b.Owner == me && b.Complete && dd.buildings[b.Def].requiresPower);
+                for (int i = 0; i < 40 && !(unpowered.Complete && !unpowered.Powered); i++)
+                {
+                    if (cold) s.Players[me].Wood = 0;
+                    yield return SimWait.Ticks(runner, 1);
+                }
+                Debug.Log("unpowered test building " + dd.buildings[unpowered.Def].id + " complete " + unpowered.Complete + " powered " + unpowered.Powered + " progress " + unpowered.BuildProgress + " cold " + cold + " site " + found);
+                Assert.IsTrue(unpowered.Complete && !unpowered.Powered, "an unpowered electric building (cold: " + cold + ")");
+                rig.LookAt(WorldSpace.FromMilli(Geo.TileCenter(unpowered.Origin)), 18f);
+                Object.FindAnyObjectByType<PlacementController>().Select(unpowered.Id);
+                for (int f = 0; f < 12; f++) yield return null;
+                var powerLine = hud.Root.Q<Label>("info-power");
+                Debug.Log("unpowered " + dd.buildings[unpowered.Def].id + " card: " + powerLine.text);
+                Assert.IsTrue(powerLine.text == "No Generator near" || powerLine.text == "Generator idle", "the card says why it sends nothing: " + powerLine.text);
+                Debug.Log("next step with it unpowered: " + hud.Root.Q<Label>("next-step-text").text);
+                yield return Shot(hudDoc, "core-tesla-unpowered", 1366, 768, true);
+                s.Players[me].Wood = 5000000;
+            }
 
             // What the monsters leave, and one of every soldier side by side.
             s.HouseRules.Spoils[me].Stock[2] = 1;

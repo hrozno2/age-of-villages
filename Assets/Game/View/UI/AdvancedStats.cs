@@ -371,7 +371,7 @@ namespace AgeOfVillages.View
 
             // Town and Defence
             Set(hall, BuyPanel.TierName(d, TownTech.HallTier(s, me)));
-            Set(plan, TownPlan.Active(s, d) ? TownPlanLines.Summary(TownPlanLines.Lines(s, d, me)) : "none on this map");
+            Set(plan, TownPlan.Counts(s, d) ? TownPlanLines.Summary(TownPlanLines.Lines(s, d, me)) : "none on this map");
             var f = d.fort != null && FortSystem.Active(s, d) ? FortSystem.Side(s, me) : null;
             wall.parent.EnableInClassList("hidden", f == null);
             sections.parent.EnableInClassList("hidden", f == null);

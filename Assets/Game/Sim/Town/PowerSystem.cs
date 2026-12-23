@@ -4,7 +4,8 @@ namespace AgeOfVillages.Sim
 {
     /// <summary>
     /// Wood-burning generators. Rebuilt from scratch every tick: a complete, staffed generator whose owner has wood
-    /// burns it and powers every complete building of that owner within powerRadius tiles of its footprint.
+    /// burns it and powers every complete building of that owner within powerRadius tiles of its footprint. In the core
+    /// game everything else counts as powered, and only the electric buildings (requiresPower) need a generator in reach.
     /// </summary>
     public static class PowerSystem
     {
@@ -17,7 +18,7 @@ namespace AgeOfVillages.Sim
             for (int i = 0; i < s.Buildings.Count; i++)
             {
                 var b = s.Buildings[i];
-                b.Powered = Stream.On(s) && b.Complete; // the core game needs no power
+                b.Powered = Stream.On(s) && b.Complete && !d.buildings[b.Def].requiresPower; // the core game: only the electric buildings need a generator
                 if (!IsRunning(s, d, b)) continue;
                 Burn(s.Players[b.Owner], d.buildings[b.Def], b);
                 running.Add(b);
@@ -53,6 +54,23 @@ namespace AgeOfVillages.Sim
             if (def.powerRadius <= 0 || !b.Complete || b.Workers <= 0) return false;
             if (b.Owner < 0 || b.Owner >= s.Players.Length) return false;
             return s.Players[b.Owner].Wood > 0;
+        }
+
+        public enum Lack : byte { None, NoGenerator, GeneratorIdle, OutOfReach }
+
+        /// <summary>Why a building that needs power has none: no generator of its owner, none of them running (unstaffed,
+        /// unfinished or out of wood), or none in reach. None when it is powered or needs no power. Read-only, for its card.</summary>
+        public static Lack Why(MatchState s, GameDefs d, Building b)
+        {
+            if (b.Powered || !d.buildings[b.Def].requiresPower) return Lack.None;
+            bool any = false, running = false;
+            foreach (var g in s.Buildings)
+            {
+                if (g.Owner != b.Owner || g.Hp <= 0 || d.buildings[g.Def].powerRadius <= 0) continue;
+                any = true;
+                running |= IsRunning(s, d, g);
+            }
+            return !any ? Lack.NoGenerator : !running ? Lack.GeneratorIdle : Lack.OutOfReach;
         }
 
         /// <summary>Milli-wood a running generator of this def burns a minute; 0 for anything that is no generator.</summary>

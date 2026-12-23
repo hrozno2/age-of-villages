@@ -101,6 +101,7 @@ namespace AgeOfVillages.Sim
             StreamKinds.Extend(d);
             StreamSpoils.Extend(d);
             StreamPlaces.Extend(d);
+            StreamMills.Extend(d);
         }
 
         internal static void Init(MatchState s, GameDefs d)

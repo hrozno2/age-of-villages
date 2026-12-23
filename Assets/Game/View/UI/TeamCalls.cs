@@ -111,7 +111,7 @@ namespace AgeOfVillages.View
             var m = runner != null ? runner.Match : null;
             if (m == null || buttons[0] == null || m.State.Tick == shownTick) return;
             shownTick = m.State.Tick;
-            column.EnableInClassList("hidden", m.State.TeamSize <= 1);
+            column.EnableInClassList("hidden", m.State.TeamSize <= 1 || Stream.On(m.State)); // the core game: no calls, the heroes act on their own
             int player = runner.HumanPlayer;
             bool running = Sim.TeamCalls.Running(m.State, player, out var now);
             for (int i = 0; i < buttons.Length; i++)
@@ -148,7 +148,7 @@ namespace AgeOfVillages.View
             return Sim.TeamCalls.Check(m.State, m.Defs, runner.HumanPlayer, (TeamCallKind)SimCall[call], lane);
         }
 
-        void OnMapAlt(Vector3 world) { Call(armed, world); }
+        void OnMapAlt(Vector3 world) { if (runner != null && runner.Match != null && !Stream.On(runner.Match.State)) Call(armed, world); }
 
         void CallAtView(int call)
         {

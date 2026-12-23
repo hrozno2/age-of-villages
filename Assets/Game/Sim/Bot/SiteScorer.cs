@@ -34,7 +34,7 @@ namespace AgeOfVillages.Sim
             preview.Prepare(s, d, player, def);
             supply.Prepare(s, d, player, def);
             partners.Clear();
-            if (TownPlan.Active(s, d) && d.plan.pairs != null)
+            if (TownPlan.Counts(s, d) && d.plan.pairs != null)
                 for (int k = 0; k < d.plan.pairs.Count; k++)
                 {
                     found.Clear();
