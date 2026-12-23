@@ -26,9 +26,10 @@ namespace AgeOfVillages.Sim
     {
         public const int Kinds = 3;
 
-        /// <summary>Whether the side may call at all: open calls, or a working Telegraph Office.</summary>
+        /// <summary>Whether the side may call at all: open calls, or a working Telegraph Office; never in the core game.</summary>
         public static bool Allowed(MatchState s, GameDefs d, int player)
         {
+            if (Stream.On(s)) return false; // the core game: the heroes act on their own
             return (s.Support != null && s.Support.OpenCalls) || SupportSystem.Has(s, d, player, SupportSystem.Telegraph);
         }
 

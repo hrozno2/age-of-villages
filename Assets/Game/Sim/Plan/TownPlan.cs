@@ -78,6 +78,9 @@ namespace AgeOfVillages.Sim
                 && (s.TeamSize == Teams.MaxSize || TrainingSystem.On(s)) && s.Plan != null && s.Plan.Heroes.Length == s.Heroes.Length;
         }
 
+        /// <summary>Whether the plan's likes, sets, pairs and sidequests count: never in the core game (the owner cut it).</summary>
+        public static bool Counts(MatchState s, GameDefs d) { return Active(s, d) && !Stream.On(s); }
+
         /// <summary>The plan entry of a hero def, or null.</summary>
         public static PlanHero Entry(GameDefs d, int heroDef)
         {
@@ -154,7 +157,7 @@ namespace AgeOfVillages.Sim
         /// can re-read the town without a tick.</summary>
         public static void Step(MatchState s, GameDefs d)
         {
-            if (!Active(s, d)) return;
+            if (!Counts(s, d)) return;
             var st = s.Plan;
             var r = d.plan;
             if (st.Owned.Length != d.buildings.Count) st.Owned = new int[d.buildings.Count];

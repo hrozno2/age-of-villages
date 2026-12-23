@@ -29,7 +29,7 @@ namespace AgeOfVillages.Sim
         // True when it placed a building (the build order waits this think).
         bool PlanBuild(MatchState s, GameDefs d, List<Command> output)
         {
-            if (!FollowsPlan || !TownPlan.Active(s, d)) return false;
+            if (!FollowsPlan || !TownPlan.Counts(s, d)) return false;
             var r = d.plan;
             if (s.Tick < r.botFromTicks || s.Tick < planNextTick || s.Builders[player].Queue.Count > 0) return false;
             Wants(s, d);
@@ -55,7 +55,7 @@ namespace AgeOfVillages.Sim
         void Wants(MatchState s, GameDefs d)
         {
             planWant.Clear();
-            if (!TownPlan.Active(s, d)) return;
+            if (!TownPlan.Counts(s, d)) return;
             var r = d.plan;
             var owned = new HashSet<int>();
             foreach (var b in s.Buildings) if (b.Owner == player && b.Hp > 0) owned.Add(b.Def);
@@ -95,7 +95,7 @@ namespace AgeOfVillages.Sim
         /// <summary>Boon pick weight: the bot's heroes that like this boon (loop-town).</summary>
         int BoonLikeScore(MatchState s, GameDefs d, string boonId)
         {
-            if (!TownPlan.Active(s, d)) return 0;
+            if (!TownPlan.Counts(s, d)) return 0;
             int n = 0;
             for (int slot = 0; slot < s.TeamSize; slot++)
             {
