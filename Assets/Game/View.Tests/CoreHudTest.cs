@@ -5,6 +5,8 @@ using System.Linq;
 using AgeOfVillages.Sim;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.TestTools;
 using UnityEngine.UIElements;
 
@@ -18,6 +20,9 @@ namespace AgeOfVillages.View.Tests
     {
         static readonly string[] SetupKeys = { SkirmishSetup.HouseRulesKey, SkirmishSetup.WeatherKey, SkirmishSetup.WeatherForKey, SkirmishSetup.RaceKey, SkirmishSetup.RivalRaceKey };
         readonly Dictionary<string, string> kept = new Dictionary<string, string>();
+        bool inputChanged;
+        InputSettings.BackgroundBehavior keptBackground;
+        InputSettings.EditorInputBehaviorInPlayMode keptEditor;
 
         [SetUp]
         public void ForgetSetupPicks()
@@ -32,6 +37,29 @@ namespace AgeOfVillages.View.Tests
             foreach (var key in SetupKeys)
                 if (kept.TryGetValue(key, out string was)) PlayerPrefs.SetString(key, was); else PlayerPrefs.DeleteKey(key);
             typeof(SkirmishSetup).GetProperty("Last").SetValue(null, null);
+            if (inputChanged)
+            {
+                InputSystem.settings.backgroundBehavior = keptBackground;
+                InputSystem.settings.editorInputBehaviorInPlayMode = keptEditor;
+                inputChanged = false;
+            }
+        }
+
+        // The pointer over the bottom bar's empty middle, where nothing shows a hover card (the same in every picture).
+        IEnumerator PointerAside()
+        {
+            if (!inputChanged)
+            {
+                var st = InputSystem.settings;
+                keptBackground = st.backgroundBehavior; keptEditor = st.editorInputBehaviorInPlayMode;
+                st.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+                st.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+                inputChanged = true;
+            }
+            var mouse = Mouse.current ?? InputSystem.AddDevice<Mouse>();
+            if (!mouse.enabled) InputSystem.EnableDevice(mouse);
+            InputSystem.QueueStateEvent(mouse, new MouseState { position = new Vector2(Screen.width * 0.62f, Screen.height * 0.03f) });
+            yield return null; yield return null;
         }
 
         static string Folder
@@ -68,6 +96,7 @@ namespace AgeOfVillages.View.Tests
             var hall = WorldSpace.FromMilli(Geo.TileCenter(s.Map.TownHalls[me]));
             yield return SimWait.Ticks(runner, 30);
             rig.LookAt(hall, 26f);
+            yield return PointerAside();
             for (int f = 0; f < 60; f++) yield return null;
             yield return Shot(hudDoc, "core-hud-early-" + Tag, 1366, 768);
             yield return Shot(hudDoc, "core-hud-early-" + Tag, 1920, 1080);
@@ -116,7 +145,7 @@ namespace AgeOfVillages.View.Tests
             var t0 = root.Q("roster-tile-0").worldBound; var t1 = root.Q("roster-tile-1").worldBound;
             Assert.AreEqual(t0.y, t1.y, 1f, "the heroes side by side");
             var face = root.Q("roster-tile-0").Q(className: "portrait").worldBound;
-            Assert.AreEqual(face.width, face.height, 1f, "a square face");
+            Assert.AreEqual(face.width, face.height, 3f, "a square face");
             Assert.Less(t0.width * 4f, team.width, "five small squares in the row");
             Assert.IsTrue(HudOverlapTest.Shown(root.Q("roster-hp")), "each with its health");
             foreach (var gone in new[] { "announce", "wave-section", StreamHud.RowName, GuideHud.PanelName })

@@ -601,12 +601,12 @@ namespace AgeOfVillages.View
         }
 
         // Unseen land: grey, darker than the land. The core screen keeps a touch of its colour (owner, 23 Dec: "add some
-        // color back into the minimap, just a touch"): a third of the way back to the land's own, a little brighter.
+        // color back into the minimap, just a touch"): half the land's own colour under the grey, still darker than seen land.
         Color32 Unlit(Color32 c)
         {
             byte g = (byte)(((c.r * 54 + c.g * 183 + c.b * 19) >> 8) * 62 / 100);
             if (!tinted) return new Color32(g, g, g, 255);
-            return new Color32((byte)((g * 60 + c.r * 34) / 100), (byte)((g * 60 + c.g * 34) / 100), (byte)((g * 60 + c.b * 34) / 100), 255);
+            return new Color32((byte)((g * 42 + c.r * 52) / 100), (byte)((g * 42 + c.g * 52) / 100), (byte)((g * 42 + c.b * 52) / 100), 255);
         }
 
         // Land round: felled forest turns from pine to open ground; the zones' edges drawn over it stay. Returns whether

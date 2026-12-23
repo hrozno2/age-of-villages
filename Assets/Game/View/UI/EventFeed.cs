@@ -46,7 +46,8 @@ namespace AgeOfVillages.View
         ScrollView scroll;
         readonly List<Row> logRows = new List<Row>(), spare = new List<Row>();
         int firstBright;
-        Action toEnd;
+        EventCallback<GeometryChangedEvent> onLaidOut;
+        bool follow; // a line came while the window showed the newest: show the new one when it is laid out
 
         /// <summary>The part built last.</summary>
         public static EventFeed Current { get; private set; }
@@ -77,7 +78,9 @@ namespace AgeOfVillages.View
                 scroll = new ScrollView(ScrollViewMode.Vertical) { name = LogName, horizontalScrollerVisibility = ScrollerVisibility.Hidden };
                 scroll.AddToClassList("news-log");
                 feed.Add(scroll);
-                toEnd = ShowNewest;
+                // The newest line is shown once the window has laid it out (its place is known only then).
+                if (onLaidOut == null) onLaidOut = OnLaidOut;
+                scroll.contentContainer.RegisterCallback(onLaidOut);
             }
             else feed.pickingMode = PickingMode.Ignore;
             for (int i = 0; i < rows.Length && !log; i++)
@@ -226,9 +229,11 @@ namespace AgeOfVillages.View
             scroll.Add(r.Box);
             r.Box.name = "news-" + (lines.Count - 1);
             Show(r, lines[lines.Count - 1]);
-            if (atEnd || float.IsNaN(scroll.contentContainer.layout.height)) scroll.schedule.Execute(toEnd);
+            if (atEnd || float.IsNaN(scroll.contentContainer.layout.height)) follow = true;
             return true;
         }
+
+        void OnLaidOut(GeometryChangedEvent e) { if (follow) ShowNewest(); }
 
         // The newest line in the window: its first words, when it is longer than the window.
         void ShowNewest()
@@ -238,6 +243,7 @@ namespace AgeOfVillages.View
             float top = logRows[logRows.Count - 1].Box.layout.y;
             if (float.IsNaN(end) || float.IsNaN(top)) return;
             scroll.scrollOffset = new Vector2(0f, Mathf.Max(0f, Mathf.Min(end, top)));
+            follow = false;
         }
 
         Row NewLogRow()
@@ -248,6 +254,8 @@ namespace AgeOfVillages.View
             r.Box.Add(r.Icon);
             r.Text = HudArt.Text("", "news__text", r.Box);
             r.Box.RegisterCallback<ClickEvent>(e => { if (!(e.target is Button) && r.Shown != null && r.Shown.Go != null) r.Shown.Go(); });
+            if (onLaidOut == null) onLaidOut = OnLaidOut;
+            r.Box.RegisterCallback(onLaidOut); // a reused row moves to the end: the content's size may not change
             HoverCard.Attach(r.Box, () => r.Shown != null && r.Text.text.Length > 70 ? new CardInfo { Title = r.Shown.Text } : null);
             return r;
         }

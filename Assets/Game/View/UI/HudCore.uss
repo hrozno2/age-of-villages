@@ -109,13 +109,13 @@
     flex-shrink: 0;
 }
 .hud--core #build-bar .build-button > .drawn-icon,
-.hud--core #build-bar .build-buttons--dense .build-button > .drawn-icon { width: 34px; height: 34px; margin: 5px 0 3px 0; }
+.hud--core #build-bar .build-buttons--dense .build-button > .drawn-icon { width: 32px; height: 32px; margin: 3px 0 2px 0; }
 .hud--core #build-bar .build-button__name,
 .hud--core #build-bar .build-buttons--dense .build-button__name { display: none; }
 .hud--core #build-bar .build-button__cost,
-.hud--core #build-bar .build-buttons--dense .build-button__cost { flex-direction: column; height: 28px; }
+.hud--core #build-bar .build-buttons--dense .build-button__cost { flex-direction: column; height: 26px; }
 .hud--core #build-bar .build-button .cost,
-.hud--core #build-bar .build-buttons--dense .cost { height: 14px; margin: 0; }
+.hud--core #build-bar .build-buttons--dense .cost { height: 13px; margin: 0; }
 .hud--core #build-bar .build-button .cost__coin { width: 12px; height: 12px; }
 .hud--core #build-bar .build-button .cost__amount { font-size: 12px; }
 .hud--core #build-bar .build-button__key { left: 2px; top: 2px; min-width: 14px; height: 14px; font-size: 11px; }
