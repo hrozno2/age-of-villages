@@ -136,7 +136,7 @@ namespace AgeOfVillages.View.Tests
                 Assert.IsTrue(DrawnIcon.Known(key), d.buildings[def].id + " has a glyph of its own (" + key + ")");
             }
             for (int i = 0; i < d.buildings.Count; i++)
-                if (Stream.Offered(s, d, i)) Assert.AreNotEqual("building", BuildingIcons.Key(d, i), d.buildings[i].id + " has a glyph");
+                if (AgeOfVillages.Sim.Stream.Offered(s, d, i)) Assert.AreNotEqual("building", BuildingIcons.Key(d, i), d.buildings[i].id + " has a glyph");
         }
 
         // The panel over the world at this size.
