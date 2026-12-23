@@ -23,6 +23,18 @@ namespace AgeOfVillages.Sim
         public int icePathCost, lavaPathCost;
         /// <summary>Damage lava does to a unit standing in it, per second, dealt every lavaBurnEveryTicks ticks (0: no burn).</summary>
         public int lavaDamagePerSecond, lavaBurnEveryTicks;
+        /// <summary>The owner's decisions (23 Dec): the layouts the setup offers, by their enum names, in picker order; the
+        /// rest stay in the game, saved for later. Empty or missing: every layout of <see cref="MapCatalog.Menu"/>.</summary>
+        public System.Collections.Generic.List<string> offered;
+        /// <summary>Each map's own weather (not picked in the setup): a layout's enum name and a weather id ("" for clear).</summary>
+        public System.Collections.Generic.List<MapWeather> weather;
+    }
+
+    /// <summary>One map's own weather (see <see cref="MapRules.weather"/>).</summary>
+    [Serializable]
+    public class MapWeather
+    {
+        public string map, weather;
     }
 
     /// <summary>
