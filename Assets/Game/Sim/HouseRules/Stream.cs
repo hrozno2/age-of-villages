@@ -50,6 +50,8 @@ namespace AgeOfVillages.Sim
         public int eliteEvery, elitePercent;
         /// <summary>No hero gold (see StreamItems): percent of an item's price added to its town cost, and percent of what a hero earns that goes to its town.</summary>
         public int itemPricePercent, heroGoldHomePercent;
+        /// <summary>Gold the town keeps for its buildings: the shop starts an item only with this much left over (0: the shop's own).</summary>
+        public int itemReserveGold;
         [NonSerialized] internal bool boosted, priced;
         public List<int> townRadius;
         /// <summary>The bot's build order in this mode.</summary>

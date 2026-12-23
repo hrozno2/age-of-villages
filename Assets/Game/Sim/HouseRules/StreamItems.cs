@@ -16,6 +16,7 @@ namespace AgeOfVillages.Sim
             if (r.priced || d.shop == null || d.shop.items == null) return; // once for these defs
             r.priced = true;
             int pct = r.itemPricePercent;
+            if (r.itemReserveGold > 0) d.shop.autoReserveGold = r.itemReserveGold; // the shop leaves the town this much for its buildings
             foreach (var it in d.shop.items)
             {
                 it.costGold += it.price * pct / 100;

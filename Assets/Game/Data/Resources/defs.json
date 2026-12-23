@@ -3016,7 +3016,7 @@
       "abilityPercent": 160,
       "captainReach": 8000,
       "captainPercent": 25,
-      "itemPricePercent": 100, "heroGoldHomePercent": 100,
+      "itemPricePercent": 100, "heroGoldHomePercent": 100, "itemReserveGold": 120,
       "eliteEvery": 5,
       "elitePercent": 150,
       "heroAreas": [
