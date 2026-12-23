@@ -128,6 +128,12 @@ namespace AgeOfVillages.View.Tests
             Object.FindAnyObjectByType<PlacementController>().Select(0);
             for (int f = 0; f < 10; f++) yield return null;
             yield return Shot(hudDoc, "core-hud-build-" + Tag, 1366, 768);
+            hud.BuildBar.SelectTab(2);
+            for (int f = 0; f < 20; f++) yield return null;
+            yield return Shot(hudDoc, "core-hud-military-" + Tag, 1920, 1080);
+            hud.BuildBar.SelectTab(4);
+            for (int f = 0; f < 20; f++) yield return null;
+            yield return Shot(hudDoc, "core-hud-support-" + Tag, 1366, 768);
         }
 
         // Three places and nothing else: the squares over the minimap, the list over them, the trails in the bottom bar.
