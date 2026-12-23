@@ -27,7 +27,7 @@ namespace AgeOfVillages.View
     {
         public const string PanelName = "guide";
         // Ticks a tip stays when its task is not done, and the quiet between two tips.
-        const int StayTicks = 450, GapTicks = 40;
+        const int StayTicks = 450, GapTicks = 450; // 45 s between two tips (owner: fewer, not spam)
         // Panels off the screen until the tip about them: by name, the tip that brings it, and whether it is a tab (no gap left).
         static readonly string[] Panels = { "team-calls", StreamControls.StripName, "build-tab-defence", "build-tab-support" };
         static readonly string[] PanelTips = { "heroes", "trails", "raid", "upgrades" };

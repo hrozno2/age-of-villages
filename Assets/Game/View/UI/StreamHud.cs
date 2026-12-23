@@ -87,7 +87,8 @@ namespace AgeOfVillages.View
             if (shown.Kind == StepKind.None) { saidKey = null; return; }
             if (!same) saidKey = "next:" + (int)shown.Kind + ":" + shown.Subject;
             bool can = !shown.Saving && !string.IsNullOrEmpty(shown.Button);
-            EventFeed.PostButtons(NewsKind.Brass, saidKey, shown.Text, "icon-i-lead", 90f, can ? new NewsButton("next-step-do", shown.Button, Do) : default(NewsButton));
+            bool told = EventFeed.PostButtons(NewsKind.Brass, saidKey, shown.Text, "icon-i-lead", 90f, can ? new NewsButton("next-step-do", shown.Button, Do) : default(NewsButton));
+            if (!told && !EventFeed.Shows(saidKey)) saidText = null; // held back (tips are paced): try again next frame
         }
 
         void Do()

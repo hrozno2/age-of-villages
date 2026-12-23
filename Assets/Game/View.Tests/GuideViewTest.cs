@@ -174,7 +174,7 @@ namespace AgeOfVillages.View.Tests
             int sheriff = DefIndex.Building(d, "sheriff");
             Assert.IsTrue(TownForeman.FirstSite(s, d, me, sheriff, s.Map.TownHalls[me], 3, 30, out TilePos at), "room for the Sheriff's Office");
             runner.Enqueue(new PlaceBuilding { Player = me, Def = sheriff, Origin = at });
-            yield return Until(runner, "economy", 400);
+            yield return Until(runner, "economy", 1000); // 45 s at most after the welcome closes (GuideHud.GapTicks, owner: fewer tips)
             yield return Shot(doc, "guide-economy", 1366, 768);
 
             // One tip skipped; the next comes when the building stands.

@@ -26,6 +26,12 @@ namespace AgeOfVillages.View
         public static bool Wasd { get { return PlayerPrefs.GetInt(WasdKey, 0) != 0; } }
         public static void SetWasd(bool on) { PlayerPrefs.SetInt(WasdKey, on ? 1 : 0); }
 
+        /// <summary>Tips in the message log: the next step, hints, hero requests and chat (EventFeed.Advice). Off leaves
+        /// warnings, what happened in the match and the guided first match's tips. On unless switched off.</summary>
+        public const string TipsKey = "hud.tips";
+        public static bool Tips { get { return PlayerPrefs.GetInt(TipsKey, 1) != 0; } }
+        public static void SetTips(bool on) { PlayerPrefs.SetInt(TipsKey, on ? 1 : 0); }
+
         /// <summary>The town foreman's two jobs (<see cref="Foreman"/>), each on unless switched off.</summary>
         public static bool ForemanMerges { get { return PlayerPrefs.GetInt(ForemanMergeKey, 1) != 0; } }
         public static bool ForemanHelpers { get { return PlayerPrefs.GetInt(ForemanHelpersKey, 1) != 0; } }

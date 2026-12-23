@@ -18,7 +18,7 @@ namespace AgeOfVillages.View
     /// (<see cref="MatchEvents"/>) come in here by themselves; everything else says its piece with <see cref="Post"/>,
     /// mostly through <see cref="MatchNews"/>. Hero chat is spoken over the hero's head (<see cref="HeroSpeech"/>), only a
     /// request comes here. The three rows are made once and refilled only when a line comes or goes.
-    /// The core game (<see cref="CoreScreen"/>) keeps the list as a log instead: three lines tall over the hero squares,
+    /// The core game (<see cref="CoreScreen"/>) keeps the list as a log instead: five lines tall over the hero squares, as wide as the minimap,
     /// scrollable back over the last <see cref="LogLines"/> lines, the newest at the bottom, nothing pushed out or gone
     /// after six seconds (older lines dim). There the big moments, the hero chat, the next step and the deputy's tips are
     /// lines too, and a line may carry up to three small buttons (<see cref="PostButtons"/>). Its rows are pooled.
@@ -29,6 +29,10 @@ namespace AgeOfVillages.View
         public const int MaxLines = 3, LogLines = 40;
         public const string LogName = "news-log";
         public const float LineSeconds = 6f, RepeatSeconds = 45f;
+        /// <summary>The core game's log (owner, 23 Dec: "the tips should be more sparse, and not spam the player"): no
+        /// advice but the next step in a match's first QuietSeconds, then at most one advice line every AdviceGapSeconds (match time).</summary>
+        public const int QuietSeconds = 60, AdviceGapSeconds = 45;
+        int lastAdviceTick = int.MinValue / 2;
         const float AttachSeconds = 2f;
 
         sealed class Line { public NewsKind Kind; public string Key, Text, Icon, Button, Name; public Action Go; public float Born; public NewsButton[] More; public bool Old; }
@@ -105,6 +109,7 @@ namespace AgeOfVillages.View
             if (events != null) events.Raised -= OnEvent;
             events = MatchEvents.Current;
             if (events != null) events.Raised += OnEvent;
+            lastAdviceTick = int.MinValue / 2;
         }
 
         void Press(int row)
@@ -161,6 +166,9 @@ namespace AgeOfVillages.View
             return null;
         }
 
+        /// <summary>Whether a line with this key is in the list.</summary>
+        public static bool Shows(string key) { return Current != null && Current.Find(key) != null; }
+
         /// <summary>Puts a button on the newest line if it has none and has only just come (the replay of what it tells).</summary>
         public static bool Attach(string button, Action go)
         {
@@ -205,6 +213,7 @@ namespace AgeOfVillages.View
         bool AddToLog(NewsKind kind, string key, string text, string button, Action go, string icon, float again, float now)
         {
             var same = Find(key);
+            if (Advice(kind, key) && same == null && !AdviceNow(key)) return false; // the source tries again later
             bool recent = told.TryGetValue(key, out float last) && now - last < again && now >= last;
             if (recent)
             {
@@ -231,6 +240,26 @@ namespace AgeOfVillages.View
             scroll.Add(r.Box);
             r.Box.name = "news-" + (lines.Count - 1);
             Show(r, lines[lines.Count - 1]);
+            return true;
+        }
+
+        /// <summary>A line of advice: not red, not something that happened in the match (those keys start with its
+        /// number), not the answer to a click that was refused.</summary>
+        static bool Advice(NewsKind kind, string key)
+        {
+            return kind != NewsKind.Red && !string.IsNullOrEmpty(key) && !char.IsDigit(key[0]) && key != "refused";
+        }
+
+        // The guided first match's own tips keep their own pace (GuideHud) and hold the rest back; other advice waits for
+        // the quiet start and the gap, and the Tips setting turns it off.
+        bool AdviceNow(string key)
+        {
+            var m = runner != null ? runner.Match : null;
+            int tick = m != null ? m.State.Tick : 0;
+            bool guide = key.StartsWith("guide:");
+            bool quiet = tick < QuietSeconds * 10 && !key.StartsWith("next:"); // the one next step is there from the start
+            if (!guide && (!GameSettings.Tips || quiet || tick - lastAdviceTick < AdviceGapSeconds * 10)) return false;
+            lastAdviceTick = tick;
             return true;
         }
 
@@ -337,7 +366,8 @@ namespace AgeOfVillages.View
                 case MatchEventKind.TownAttack: if (e.Text == "Supply wagon lost") Say(e, NewsKind.Red, "icon-i-alert"); break;
                 case MatchEventKind.Chat:
                     // The core game's chat is in its log, not over the heroes' heads (HeroSpeech).
-                    if (log && !(mine && e.Ask && (e.AskItem >= 0 || e.AskBuilding >= 0 || e.AskUnit >= 0))) { Post(NewsKind.Grey, "chat:" + e.Side + ":" + e.HeroDef + ":" + e.Text, (mine ? "" : "Them, ") + e.Text, null, null, Face(e), 20f); break; }
+                    if (log && !mine) break; // their chat is noise in your log
+                    if (log && !(mine && e.Ask && (e.AskItem >= 0 || e.AskBuilding >= 0 || e.AskUnit >= 0))) { Post(NewsKind.Grey, "chat:" + e.Side + ":" + e.HeroDef + ":" + e.Text, e.Text, null, null, Face(e), 20f); break; }
                     if (!mine || !e.Ask || (e.AskItem < 0 && e.AskBuilding < 0 && e.AskUnit < 0)) break;
                     var ask = e;
                     Post(NewsKind.Brass, "ask:" + e.HeroDef, e.Text, "Show", () => AskJump.Go(runner, ask), Face(e));

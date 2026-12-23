@@ -137,6 +137,47 @@ namespace AgeOfVillages.View.Tests
         }
 
         // Three places and nothing else: the squares over the minimap, the list over them, the trails in the bottom bar.
+        // Owner, 23 Dec: tips came seconds after the start and one on another. Now: none in the first minute, then one
+        // every 45 s at most; warnings always; the Tips setting turns them off.
+        [UnityTest, Timeout(300000)]
+        public IEnumerator TipsWaitAMinuteAndSpaceOut()
+        {
+            PlayerPrefs.SetInt(GameSettings.TutorialOfferedKey, 1);
+            bool tipsWere = GameSettings.Tips;
+            GameSettings.SetTips(true);
+            yield return UnityEngine.SceneManagement.SceneManager.LoadSceneAsync(MatchLaunch.MenuScene);
+            yield return null; yield return null;
+            var menu = Object.FindAnyObjectByType<MainMenu>();
+            menu.NewGame();
+            yield return null;
+            menu.PickMap(MapLayout.Badlands);
+            menu.ToggleHouseRule("stream");
+            yield return null; yield return null;
+            menu.StartMatch();
+            MatchRunner runner = null;
+            float giveUp = Time.realtimeSinceStartup + 60f;
+            while (Time.realtimeSinceStartup < giveUp && (runner == null || runner.Match == null)) { yield return null; runner = Object.FindAnyObjectByType<MatchRunner>(); }
+            yield return SimWait.Ticks(runner, 30);
+            try
+            {
+                Assert.IsFalse(EventFeed.Post(NewsKind.Brass, "test:early", "A tip at the start"), "no tip in the first minute");
+                Assert.IsTrue(EventFeed.Post(NewsKind.Red, "test:red", "Your town is under attack"), "a warning comes at once");
+                runner.DebugFastForward(QuietTicks());
+                bool said = false;
+                for (int i = 0; i < 60 && !said; i++) { said = EventFeed.Post(NewsKind.Brass, "test:one", "A tip after the first minute"); if (!said) runner.DebugFastForward(10); }
+                Assert.IsTrue(said, "a tip once the minute is over");
+                Assert.IsFalse(EventFeed.Post(NewsKind.Brass, "test:two", "Another tip at once"), "the next one waits");
+                Assert.IsFalse(EventFeed.Post(NewsKind.Grey, "test:three", "And a grey one"), "grey too");
+                GameSettings.SetTips(false);
+                runner.DebugFastForward(EventFeed.AdviceGapSeconds * 10 + 10);
+                Assert.IsFalse(EventFeed.Post(NewsKind.Brass, "test:off", "A tip with tips off"), "tips off: none");
+                Assert.IsTrue(EventFeed.Post(NewsKind.Red, "test:red2", "Your south tower is under attack"), "warnings still come");
+            }
+            finally { GameSettings.SetTips(tipsWere); }
+        }
+
+        static int QuietTicks() { return EventFeed.QuietSeconds * 10; }
+
         static void Layout(HudController hud, MatchState s, GameDefs d)
         {
             var root = hud.Root;
@@ -146,7 +187,9 @@ namespace AgeOfVillages.View.Tests
             Assert.LessOrEqual(team.yMax, map.yMin + 1f, "the heroes stand over the minimap");
             Assert.Less(map.yMin - team.yMax, 24f, "just over it");
             Assert.LessOrEqual(feed.yMax, team.yMin + 1f, "the list stands over the heroes");
-            Assert.LessOrEqual(root.Q("event-feed").layout.height, 70f, "the list is three lines tall");
+            Assert.LessOrEqual(root.Q("event-feed").layout.height, 110f, "the list is five lines tall");
+            Assert.LessOrEqual(feed.width, map.width + 8f, "no wider than the minimap");
+            Assert.LessOrEqual(feed.xMax, map.xMax + 1f, "and over it");
             var t0 = root.Q("roster-tile-0").worldBound; var t1 = root.Q("roster-tile-1").worldBound;
             Assert.AreEqual(t0.y, t1.y, 1f, "the heroes side by side");
             var face = root.Q("roster-tile-0").Q(className: "portrait").worldBound;
