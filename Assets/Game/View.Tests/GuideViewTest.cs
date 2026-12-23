@@ -152,7 +152,6 @@ namespace AgeOfVillages.View.Tests
             yield return Until(runner, "welcome", 200);
             for (int f = 0; f < 4; f++) yield return null;
             Assert.IsTrue(Shown(guide), "the deputy's tip shows");
-            Assert.IsFalse(Shown(hud.Root.Q("team-calls")), "the hero calls wait for their tip");
             Assert.IsFalse(Shown(hud.Root.Q("wave-section")), "the trail counts wait for their tip");
             var defence = hud.Root.Q("build-tab-defence");
             if (defence != null) Assert.IsFalse(Shown(defence), "the Defence tab waits for the raid");
@@ -188,7 +187,7 @@ namespace AgeOfVillages.View.Tests
             for (int f = 0; f < 4; f++) yield return null;
             Assert.IsTrue(GuideHud.Skipped);
             Assert.IsFalse(Shown(guide));
-            Assert.IsTrue(Shown(hud.Root.Q("team-calls")), "the hero calls are back");
+            Assert.IsFalse(Shown(hud.Root.Q("team-calls")), "no hero calls in the core game (owner, 23 Dec)");
             if (defence != null) Assert.IsTrue(Shown(hud.Root.Q("build-tab-defence")), "the Defence tab is back");
             int seen = GuideHud.History.Count, tick = s.Tick;
             runner.DebugBotPlaysHuman = true;
