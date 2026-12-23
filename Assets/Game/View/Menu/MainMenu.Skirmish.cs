@@ -318,6 +318,8 @@ namespace AgeOfVillages.View
         // A map's ticket: its picture, its name, and under it the lanes and the weather it starts on.
         // One people on one map is what gets finished first (owner, 21 Dec 2026); the rest can be played and says so.
         const string Experimental = "Experimental";
+        // A map on the offered list (defs.json maps.offered) is one of the finished ones: no "Experimental" mark.
+        bool Offered(MapLayout l) { return defs != null && defs.maps != null && defs.maps.offered != null && defs.maps.offered.Contains(l.ToString()); }
 
         VisualElement MapTab(MapLayout l)
         {
@@ -328,7 +330,7 @@ namespace AgeOfVillages.View
             var words = MenuUi.Box("sk-ticket__words", tab);
             words.pickingMode = PickingMode.Ignore;
             MenuUi.Text(FrontendText.Title(l, text), "fe-map-tab__name", words);
-            if (l != MapLayout.Badlands) MenuUi.Text(Experimental, "sk-experimental", words);
+            if (!Offered(l)) MenuUi.Text(Experimental, "sk-experimental", words);
             var blurb = text.Map(l);
             string first = blurb.special != null && blurb.special.Count > 0 ? blurb.special[0] : "";
             var usual = WeatherOf(MapCatalog.Weather(defs, l));
@@ -338,7 +340,7 @@ namespace AgeOfVillages.View
             MenuUi.Text(usual != null ? usual.name : "Clear", "sk-ticket__line", row);
             MenuTip.On(tab, () =>
             {
-                var t = new TipText(FrontendText.Title(l, text), fe.Map(l, text).description + (l != MapLayout.Badlands ? "\n\nExperimental: playable, but not finished or balanced yet." : ""));
+                var t = new TipText(FrontendText.Title(l, text), fe.Map(l, text).description + (!Offered(l) ? "\n\nExperimental: playable, but not finished or balanced yet." : ""));
                 if (blurb.special != null) foreach (var c in blurb.special) t.Fact(c, SetupFacts.Hazard(c) ? -1 : 0);
                 return t;
             });
