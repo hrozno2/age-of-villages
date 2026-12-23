@@ -137,6 +137,13 @@ namespace AgeOfVillages.View
             var s = m.State; var d = m.Defs;
             if (!Signatures.Active(d) || s.Shop == null || me >= s.Shop.Players.Length) return;
             var sp = s.Shop.Players[me];
+            if (StreamSquadPath.Active(s, d)) // the core game: the squad asks once
+            {
+                var first = Teams.At(s, me, 0);
+                if (StreamSquadPath.CardOf(s, me) < 0 && StreamSquadPath.AskedAt(s, me) >= 0 && first != null)
+                    EventFeed.Post(NewsKind.Brass, "path:squad", "Your posse asks how to fight", "Choose", () => { if (PathPicker.Current != null) PathPicker.Current.Open(0); }, HudArt.Portrait(d, first.Def), Nag);
+                return;
+            }
             for (int slot = 0; slot < s.TeamSize && slot < sp.Path.Length && slot < sp.AskedAt.Length; slot++)
             {
                 if (sp.Path[slot] >= 0 || sp.AskedAt[slot] < 0) continue;

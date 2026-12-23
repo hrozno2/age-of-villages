@@ -283,6 +283,10 @@
 #path-picker.pn .path-card__item.path-card__item--stage { border-width: 2px; border-color: var(--w-brass-light); }
 #path-picker.pn .path-card__home { align-self: flex-start; margin: 10px 0 0 0; padding: 0; border-width: 0; background-color: rgba(0, 0, 0, 0); font-size: 14px; -unity-font-style: normal; color: var(--w-bad); }
 #path-picker.pn .path-card__home.path-card__home--ok { border-width: 0; background-color: rgba(0, 0, 0, 0); color: var(--w-good); }
+#path-picker.pn .squad-card__lines { margin: 10px 0 0 0; }
+#path-picker.pn .squad-card__hero { margin: 6px 0 0 0; padding: 0; font-size: 14px; color: var(--w-brass-light); -unity-text-align: upper-left; }
+#path-picker.pn .squad-card__does { margin: 0; padding: 0; font-size: 13px; color: var(--w-text); white-space: normal; -unity-text-align: upper-left; }
+#path-picker.pn .path-card.squad-card .path-card__kind { white-space: normal; }
 
 /* ================= A building's card =================
    Colours and type hold wherever the card stands; what depends on its width is under #selection-slot only. */

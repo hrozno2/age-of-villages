@@ -90,6 +90,14 @@ namespace AgeOfVillages.View
         {
             var m = runner != null ? runner.Match : null;
             if (m == null || !Signatures.Active(m.Defs)) return;
+            if (StreamSquadPath.Active(m.State, m.Defs)) // the core game: one card for the whole squad
+            {
+                if (StreamSquadPath.Locked(m.State, m.Defs, runner.HumanPlayer)) return;
+                slot = System.Math.Max(0, teamSlot);
+                open = manual = true;
+                Refresh();
+                return;
+            }
             var h = Teams.At(m.State, runner.HumanPlayer, teamSlot);
             if (h == null || BuildPaths.Count(m.Defs, h.Def) == 0 || Signatures.Locked(m.State, m.Defs, h)) return;
             slot = teamSlot;
@@ -122,6 +130,12 @@ namespace AgeOfVillages.View
         {
             var m = runner != null ? runner.Match : null;
             if (m == null || slot < 0 || card < 0 || card >= shown.Length || shown[card] == null) return;
+            if (StreamSquadPath.Active(m.State, m.Defs))
+            {
+                runner.Enqueue(new SetSquadPath { Player = runner.HumanPlayer, Card = shown[card].Path });
+                Close();
+                return;
+            }
             runner.Enqueue(new SetBuildPath { Player = runner.HumanPlayer, Hero = slot, Path = shown[card].Path });
             if (slot < sentAt.Length) sentAt[slot] = m.State.Tick;
             int next = NextAsking(m, slot);
@@ -165,9 +179,10 @@ namespace AgeOfVillages.View
             var m = runner != null ? runner.Match : null;
             if (m == null || panel == null) return;
             var s = m.State; var d = m.Defs;
-            if (boundTo != m) { boundTo = m; slot = -1; open = false; manual = false; askedSeen = 0; tabs = new Tab[0]; panel.AddToClassList("hidden"); }
+            if (boundTo != m) { boundTo = m; slot = -1; open = false; manual = false; askedSeen = 0; tabs = new Tab[0]; shownSlot = -1; panel.AddToClassList("hidden"); }
             var sp = Player(m);
             if (!Signatures.Active(d) || sp == null || s.Winner != Winner.None) { panel.AddToClassList("hidden"); return; }
+            if (StreamSquadPath.Active(s, d)) { RefreshSquad(m); return; }
             if (sentAt.Length != sp.Path.Length) { sentAt = new int[sp.Path.Length]; for (int k = 0; k < sentAt.Length; k++) sentAt[k] = int.MinValue; }
             // Match screen redesign: a new ask no longer opens the panel over the fight. The hero's face is marked and the
             // message list offers the pick (MatchNews); Open does the rest.
@@ -251,6 +266,70 @@ namespace AgeOfVillages.View
                 }
                 string line = PathFacts.TownLine(s, d, runner.HumanPlayer, out int missing);
                 if (town.text != line) town.text = line;
+            }
+        }
+
+        // The core game: three squad cards, each naming what every hero of the posse rides on it.
+        const int SquadShown = -2;
+
+        void RefreshSquad(Match m)
+        {
+            var s = m.State; var d = m.Defs;
+            int me = runner.HumanPlayer;
+            if (open && StreamSquadPath.Locked(s, d, me)) open = false;
+            if (hudc == null) hudc = Object.FindAnyObjectByType<HudController>();
+            bool behind = (hudc != null && hudc.State != null && hudc.State.ShopOpen) || (hudRoot != null && hudRoot.ClassListContains("hud--scoreboard"));
+            bool showing = open && !behind;
+            if (showing && panel.ClassListContains("hidden")) HudSkin.Enter(panel);
+            panel.EnableInClassList("hidden", !showing);
+            if (!showing) return;
+            tabsRow.AddToClassList("hidden");
+            if (shownSlot != SquadShown) FillSquad(m);
+            PanelKit.Set(title, "Your posse: one path for all five");
+            int card = StreamSquadPath.CardOf(s, me), asked = StreamSquadPath.AskedAt(s, me);
+            var r = Signatures.Rules(d);
+            if (card < 0 && asked >= 0) PanelKit.Set(sub, "They pick one themselves in " + HudArt.Seconds(System.Math.Max(0, asked + r.timeoutTicks - s.Tick)) + " s");
+            else if (card < 0) PanelKit.Set(sub, "Each hero rides its own version of the card");
+            else PanelKit.Set(sub, "You can change it until a hero owns " + r.lockItems + " items of its path");
+            for (int k = 0; k < shown.Length; k++) if (shown[k] != null) shown[k].Box.EnableInClassList("chosen", shown[k].Path == card);
+        }
+
+        void FillSquad(Match m)
+        {
+            var s = m.State; var d = m.Defs;
+            cards.Clear();
+            shownSlot = SquadShown; shownDef = -1;
+            var list = StreamSquadPath.Cards(d);
+            for (int k = 0; k < shown.Length; k++)
+            {
+                shown[k] = null;
+                if (k >= list.Count) continue;
+                int pick = k;
+                var sc = list[k];
+                var c = new Card { Path = k };
+                c.Box = new Button(() => Choose(pick)) { name = "path-card-" + k, focusable = false };
+                c.Box.ClearClassList();
+                c.Box.AddToClassList("path-card");
+                c.Box.AddToClassList("squad-card");
+                c.Box.AddToClassList(PathFacts.KindClass(sc.kind).Replace("path-kind--", "path-card--"));
+                var head = HudArt.Box("path-card__head", c.Box);
+                var picture = HudArt.Box("path-card__picture", head);
+                picture.Add(HudArt.Icon(PathFacts.KindIcon(sc.kind), "path-card__kind-image"));
+                var words = HudArt.Box("path-card__words", head);
+                c.Name = HudArt.Text(sc.name, "path-card__name", words, "path-card-name-" + k);
+                HudArt.Text(sc.text, "path-card__kind", words, "path-card-kind-" + k);
+                var lines = HudArt.Box("squad-card__lines", c.Box, "squad-card-lines-" + k);
+                for (int slotK = 0; slotK < s.TeamSize; slotK++)
+                {
+                    var h = Teams.At(s, runner.HumanPlayer, slotK);
+                    int path = h != null ? StreamSquadPath.PathFor(d, k, h.Def) : -1;
+                    var p = path >= 0 ? BuildPaths.Get(d, h.Def, path) : null;
+                    if (p == null) continue;
+                    HudArt.Text(HudArt.ShortName(MatchEvents.HeroName(d, h.Def)) + ": " + p.name, "squad-card__hero", lines, "squad-card-hero-" + k + "-" + slotK);
+                    HudArt.Text(p.signature != null ? p.signature.text : "", "squad-card__does", lines, "squad-card-does-" + k + "-" + slotK);
+                }
+                cards.Add(c.Box);
+                shown[k] = c;
             }
         }
 

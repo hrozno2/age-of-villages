@@ -9,6 +9,8 @@ namespace AgeOfVillages.Sim
     public class SquadPathCard
     {
         public string id, name, text;
+        /// <summary>The path kind whose colour and picture the card wears (Damage, Survival, Mobility).</summary>
+        public string kind;
         public List<string> paths;
     }
 

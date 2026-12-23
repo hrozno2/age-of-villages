@@ -578,5 +578,63 @@ namespace AgeOfVillages.View.Tests
             for (int f = 0; f < 30; f++) yield return null;
             yield return Shot(hudDoc, "core-relic", 1366, 768, true);
         }
+
+        // The core game's hero paths: one pick for the squad. The squad asks once (one message, not five), the pick shows
+        // three cards that each name what all five heroes ride, and a card puts the whole squad on it.
+        [UnityTest, Timeout(300000)]
+        public IEnumerator TheCoreGamePlaysOneSquadPathPick()
+        {
+            PlayerPrefs.SetInt(GameSettings.TutorialOfferedKey, 1);
+            yield return UnityEngine.SceneManagement.SceneManager.LoadSceneAsync(MatchLaunch.MenuScene);
+            yield return null; yield return null;
+            var menu = Object.FindAnyObjectByType<MainMenu>();
+            menu.NewGame();
+            yield return null;
+            menu.PickMap(MapLayout.Badlands);
+            menu.ToggleHouseRule("stream");
+            yield return null; yield return null;
+            menu.StartMatch();
+            MatchRunner runner = null;
+            float giveUp = Time.realtimeSinceStartup + 60f;
+            while (Time.realtimeSinceStartup < giveUp && (runner == null || runner.Match == null)) { yield return null; runner = Object.FindAnyObjectByType<MatchRunner>(); }
+            var s = runner.Match.State; var d = runner.Match.Defs; int me = runner.HumanPlayer;
+            var hud = Object.FindAnyObjectByType<HudController>();
+            var hudDoc = hud.GetComponent<UIDocument>();
+            Assert.IsTrue(StreamSquadPath.Active(s, d));
+            runner.DebugFastForward(d.shopLoop.pick.askTicks + 5 - s.Tick);
+            yield return SimWait.Ticks(runner, 2);
+            Assert.GreaterOrEqual(StreamSquadPath.AskedAt(s, me), 0, "the squad asks");
+            Assert.AreEqual(-1, StreamSquadPath.CardOf(s, me));
+            var picker = PathPicker.Current;
+            picker.Open(0);
+            for (int f = 0; f < 6; f++) yield return null;
+            Assert.IsTrue(picker.IsOpen);
+            Assert.AreEqual("Your posse: one path for all five", hud.Root.Q<Label>("path-picker-title").text);
+            var cards = StreamSquadPath.Cards(d);
+            for (int c = 0; c < 3; c++)
+            {
+                Assert.AreEqual(cards[c].name, hud.Root.Q<Label>("path-card-name-" + c).text);
+                for (int k = 0; k < 5; k++)
+                {
+                    var h = Teams.At(s, me, k);
+                    var p = BuildPaths.Get(d, h.Def, StreamSquadPath.PathFor(d, c, h.Def));
+                    StringAssert.EndsWith(": " + p.name, hud.Root.Q<Label>("squad-card-hero-" + c + "-" + k).text);
+                    Assert.AreEqual(p.signature.text, hud.Root.Q<Label>("squad-card-does-" + c + "-" + k).text);
+                }
+            }
+            var region = hud.Root.Q(PathPicker.RegionName);
+            runner.Paused = true;
+            yield return Shot(hudDoc, "core-squad-path", 1366, 768, true);
+            var screen = hud.Root.panel.visualTree.layout;
+            Assert.IsTrue(region.worldBound.yMin >= 0f && region.worldBound.yMax <= screen.height + 0.5f && region.worldBound.xMin >= 0f && region.worldBound.xMax <= screen.width + 0.5f, "the pick " + region.worldBound + " fits the screen " + screen);
+            runner.Paused = false;
+            picker.Choose(1); // what a click on the second card does
+            yield return SimWait.Ticks(runner, 2);
+            for (int f = 0; f < 3; f++) yield return null;
+            Assert.AreEqual(1, StreamSquadPath.CardOf(s, me));
+            Assert.IsFalse(picker.IsOpen, "picked: the panel closes");
+            var sp = ShopSystem.Of(s, me);
+            for (int k = 0; k < 5; k++) Assert.AreEqual(StreamSquadPath.PathFor(d, 1, Teams.At(s, me, k).Def), sp.Path[k], "hero " + k + " rides the card");
+        }
     }
 }

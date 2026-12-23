@@ -3037,9 +3037,9 @@
       "squad": {
         "botWeightBase": 4, "botWeightHome": 2,
         "cards": [
-          {"id": "gunpowder", "name": "Gunpowder", "text": "Hit harder: every hero takes its damage path", "paths": ["deadeye", "sermon", "longrange", "rockfall", "bushwhacker", "lassohand", "powdermonkey", "housecalls"]},
-          {"id": "grit", "name": "Grit", "text": "Stay standing: every hero takes its toughest path", "paths": ["lawmansiron", "steadfast", "insulated", "bedrock", "ambusher", "rawhide", "demolition", "fieldkit"]},
-          {"id": "fasthorses", "name": "Fast Horses", "text": "Move first: every hero takes its quickest path", "paths": ["quickdraw", "circuitrider", "livewire", "muletrain", "getaway", "stampede", "shortfuse", "riderdoc"]}
+          {"id": "gunpowder", "kind": "Damage", "name": "Gunpowder", "text": "Hit harder: every hero takes its damage path", "paths": ["deadeye", "sermon", "longrange", "rockfall", "bushwhacker", "lassohand", "powdermonkey", "housecalls"]},
+          {"id": "grit", "kind": "Survival", "name": "Grit", "text": "Stay standing: every hero takes its toughest path", "paths": ["lawmansiron", "steadfast", "insulated", "bedrock", "ambusher", "rawhide", "demolition", "fieldkit"]},
+          {"id": "fasthorses", "kind": "Mobility", "name": "Fast Horses", "text": "Move first: every hero takes its quickest path", "paths": ["quickdraw", "circuitrider", "livewire", "muletrain", "getaway", "stampede", "shortfuse", "riderdoc"]}
         ]
       },
       "guide": [
