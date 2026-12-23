@@ -321,6 +321,8 @@ namespace AgeOfVillages.View
             }
             int purse = h.Purse / 1000;
             if (purse != shownPurse) { purseLabel.text = purse.ToString(); shownPurse = purse; }
+            var purseRow = purseLabel.parent?.parent;
+            if (purseRow != null) purseRow.style.display = AgeOfVillages.Sim.Stream.On(s) ? DisplayStyle.None : StyleKeyword.Null; // the core game: no hero gold
             // The words are built only when what they say changes (this runs every frame).
             int intentKey = alive ? (int)h.Mode : -1 - (h.RespawnTicks + TicksPerSecond - 1) / TicksPerSecond;
             if (intentKey != shownIntentKey || shownIntent == null)
@@ -414,7 +416,7 @@ namespace AgeOfVillages.View
             if (next != shownNextKeyItem || h.Purse / 1000 != shownNextKeyPurse || nextPrice != shownNextKeyPrice || off != shownNextKeyOff || shownNext == null)
             {
                 string nextText = next >= 0 && d.shop != null && next < d.shop.items.Count
-                    ? d.shop.items[next].name + "  ·  " + (h.Purse / 1000) + " / " + nextPrice
+                    ? d.shop.items[next].name + (AgeOfVillages.Sim.Stream.On(s) ? "" : "  ·  " + (h.Purse / 1000) + " / " + nextPrice)
                     : "nothing wanted";
                 if (off > 0 && next >= 0) nextText += " (" + off + "% off)";
                 SetText(nextLabel, nextText, ref shownNext);

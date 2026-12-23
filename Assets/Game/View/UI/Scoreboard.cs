@@ -124,7 +124,7 @@ namespace AgeOfVillages.View
                 r.Deaths.text = KillCredit.Kills(s, h) + "/" + (ev != null ? ev.Deaths(r.Hero) : 0) + "/" + KillCredit.Assists(s, h);
                 int worth = h.Purse / 1000;
                 if (d.shop != null) foreach (var it in h.Items) if (it >= 0 && it < d.shop.items.Count) worth += d.shop.items[it].price;
-                r.Gold.text = hidden ? "?" : (h.Purse / 1000) + " (" + worth + ")"; // purse, and with its items
+                r.Gold.text = hidden ? "?" : AgeOfVillages.Sim.Stream.On(s) ? worth.ToString() : (h.Purse / 1000) + " (" + worth + ")"; // purse, and with its items (the core game: no purse)
                 r.Respawn.text = alive ? "—" : HudArt.Seconds(h.RespawnTicks) + " s";
                 r.Respawn.EnableInClassList("dead", !alive);
                 ItemSlotsView.Show(d, h, r.Slots, r.SlotItem);

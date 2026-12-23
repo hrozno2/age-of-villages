@@ -71,6 +71,7 @@ namespace AgeOfVillages.View
                 Set(enemyTowers, ev.TowersStanding(them), ref shownEt);
             }
 
+            lead.style.display = AgeOfVillages.Sim.Stream.On(s) ? DisplayStyle.None : StyleKeyword.Null; // the core game: heroes carry no gold to compare
             // Loss-feedback round: only gold a hero can still spend counts (its slots are not full, its list not done).
             int mine = 0, theirs = 0;
             for (int i = 0; i < s.Heroes.Length && s.Tick != leadTick; i++)

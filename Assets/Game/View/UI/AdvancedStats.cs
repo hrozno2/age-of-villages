@@ -344,7 +344,7 @@ namespace AgeOfVillages.View
                 Set(heroHead[i], def.name + "  Lv " + h.Level + "  ·  " + (u != null ? u.Hp : 0) + " / " + max);
                 int damage = u != null ? u.Damage : def.unit.damage + ShopSystem.DamageBonus(d, h);
                 int deaths = ev != null ? ev.Deaths(h.Index) : 0;
-                string numbers = damage + " damage  ·  range " + (def.unit.range / 1000) + "  ·  " + deaths + (deaths == 1 ? " death" : " deaths") + "  ·  " + (h.Purse / 1000) + " gold";
+                string numbers = damage + " damage  ·  range " + (def.unit.range / 1000) + "  ·  " + deaths + (deaths == 1 ? " death" : " deaths") + (AgeOfVillages.Sim.Stream.On(s) ? "" : "  ·  " + (h.Purse / 1000) + " gold");
                 var plan = TeamSystem.Of(s, h);
                 // The ability's state, which the hero card's round icon showed before this round.
                 string ability = "";

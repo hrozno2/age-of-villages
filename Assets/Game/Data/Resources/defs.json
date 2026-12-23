@@ -3016,6 +3016,7 @@
       "abilityPercent": 160,
       "captainReach": 8000,
       "captainPercent": 25,
+      "itemPricePercent": 100, "heroGoldHomePercent": 100,
       "eliteEvery": 5,
       "elitePercent": 150,
       "heroAreas": [
@@ -3057,7 +3058,7 @@
         {"id": "heroes", "amount": 1500, "title": "Your heroes", "text": "Your five heroes choose their own trails and fights; nobody gives them orders. Help them from town: soldiers on their trail, a Smithy for their fighters, gold for the shop. At 2:00 they ask you for one path for the whole posse."},
         {"id": "raid", "amount": 6, "title": "Riders coming", "text": "{count} enemy soldiers are at your tower on the {trail}. Walls and towers from the Defence tab hold them at the gate; a soldier building sending down that trail helps too."},
         {"id": "upgrades", "amount": 250, "title": "Spend that gold", "text": "Gold is piling up. Press B for the town board: level up all with one click (its soldiers get {percent}% stronger), and buy upgrades on its Upgrades page. Double-click a building to pick all of its kind, or drag a box over several."},
-        {"id": "shop", "amount": 250, "title": "Gear for a hero", "text": "{hero} carries {gold} gold. The Hero Shop makes gear by itself; open it and pick an item to have it made next. A carrier walks it to the front."},
+        {"id": "shop", "amount": 250, "title": "Gear for a hero", "text": "{hero} needs gear, and your town pays for it. The Hero Shop makes gear by itself; open it and pick an item to have it made next. A carrier walks it to the front."},
         {"id": "brew", "amount": 0, "title": "A brew", "text": "A camp is cleared and its ingredient is yours. Open the Hero Shop and brew it for one hero: a strong buff that runs out after a while."},
         {"id": "bugle", "amount": 8, "title": "All here", "text": "Your soldiers have the upper hand on the {trail}. Click a soldier building and blow the bugle, All here: for {seconds} seconds every new soldier goes down that one trail."},
         {"id": "ghost", "amount": 0, "title": "The Red Ghost", "text": "The Red Ghost walks. Whoever fells it wins the one legendary item of the match. Send your heroes with Take the boss before the other town does."},

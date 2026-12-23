@@ -608,7 +608,9 @@ namespace AgeOfVillages.View
                 if (BuildPaths.Count(d, h.Def) > 0) ShowPaths(row, s, d, sp, h, next);
                 else ShowPath(row, s, d, h, BuildPath(s, d, h), next);
                 PanelKit.Set(row.Gold, (h.Purse / 1000).ToString());
-                row.Price.EnableInClassList("hidden", next < 0);
+                bool noPurse = AgeOfVillages.Sim.Stream.On(s); // the core game: the town pays, a hero carries no gold
+                row.Gold.EnableInClassList("hidden", noPurse);
+                row.Price.EnableInClassList("hidden", next < 0 || noPurse);
                 if (next >= 0)
                 {
                     var it = d.shop.items[next];

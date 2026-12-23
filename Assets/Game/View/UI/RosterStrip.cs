@@ -443,13 +443,15 @@ namespace AgeOfVillages.View
             c.Effects.Add(HeroPanel.Intent(h) + (unit != null ? ", " + unit.Hp + " of " + unit.MaxHp + " health" : ""));
             if (def.ability != null && plan != null)
                 c.Effects.Add(def.ability.name + (unit == null ? "" : plan.AbilityCooldown <= 0 ? ": ready" : ": ready in " + HudArt.Seconds(plan.AbilityCooldown) + " s"));
-            c.Effects.Add("Next item: " + NextItem(s, d, h, h.Purse / 1000) + " gold");
+            c.Effects.Add("Next item: " + (Stream.On(s) ? NextName(d, ShopSystem.NextWanted(s, d, h, false)) : NextItem(s, d, h, h.Purse / 1000) + " gold"));
             var t = slot < tiles.Length ? tiles[slot] : null;
             if (t != null && t.Asks) c.Needs.Add("Asks which build to play");
             if (t != null && t.NeedKey > 0) c.Needs.Add("Wants: " + HeroNeeds.Label(s, d, t.Open) + (t.WhyShown.Length > 0 ? " (" + t.WhyShown + ")" : ""));
             c.Hint = "Click for the full card. Space goes to the next hero.";
             return c;
         }
+
+        static string NextName(GameDefs d, int next) { return next < 0 || d.shop == null || next >= d.shop.items.Count ? "nothing wanted" : d.shop.items[next].name; }
 
         static string NextItem(MatchState s, GameDefs d, HeroState h, int gold)
         {

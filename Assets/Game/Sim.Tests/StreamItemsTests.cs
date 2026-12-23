@@ -1,0 +1,59 @@
+using System.Linq;
+using NUnit.Framework;
+
+namespace AgeOfVillages.Sim.Tests
+{
+    /// <summary>The core game has no hero gold (the owner's pick, 23 December): the town pays for items, heroes send what
+    /// they earn home. The normal game keeps its purses.</summary>
+    public class StreamItemsTests
+    {
+        static Match New(bool core, int seed = 1)
+        {
+            return new Match(new MatchSetup
+            {
+                Map = MapGenerator.Create(MapLayout.Badlands, seed), Seed = seed, TeamSize = 5, HouseRules = core ? "stream" : null,
+            }, TestWorld.LoadDefs());
+        }
+
+        static void Run(Match m, int ticks) { for (int i = 0; i < ticks; i++) m.Tick(); }
+
+        [Test]
+        public void TheTownPaysTheWholePriceAndAHeroPaysNothing()
+        {
+            var plain = TestWorld.LoadDefs();
+            var m = New(true);
+            int pct = m.Defs.houseRules.stream.itemPricePercent;
+            for (int i = 0; i < m.Defs.shop.items.Count; i++)
+            {
+                var was = plain.shop.items[i];
+                var now = m.Defs.shop.items[i];
+                Assert.AreEqual(was.costGold + was.price * pct / 100, now.costGold, now.id + ": the town's cost takes in the price");
+                Assert.AreEqual(0, now.price, now.id + ": a hero pays nothing");
+            }
+        }
+
+        [Test]
+        public void HeroesCarryNoGoldInTheCoreGameAndTheTownGetsIt()
+        {
+            var m = New(true);
+            var twin = New(true);
+            var h = m.State.Heroes.First(x => x.Owner == 0);
+            h.Purse = 300 * 1000; // as a kill or a camp pays it
+            m.Tick(); twin.Tick();
+            Assert.AreEqual(0, h.Purse, "the purse went home");
+            Assert.AreEqual(300 * 1000 * m.Defs.houseRules.stream.heroGoldHomePercent / 100, m.State.Players[0].Gold - twin.State.Players[0].Gold, "the town has the hero's gold");
+            Run(m, 3000);
+            Assert.IsTrue(m.State.Heroes.All(x => x.Purse == 0), "no hero holds gold after five minutes");
+        }
+
+        [Test]
+        public void TheNormalGameKeepsItsPurses()
+        {
+            var plain = TestWorld.LoadDefs();
+            var m = New(false);
+            Assert.AreEqual(plain.shop.items[0].price, m.Defs.shop.items[0].price);
+            Run(m, 3000);
+            Assert.IsTrue(m.State.Heroes.Any(x => x.Purse > 0), "heroes still earn gold of their own");
+        }
+    }
+}

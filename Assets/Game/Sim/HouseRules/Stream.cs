@@ -48,7 +48,9 @@ namespace AgeOfVillages.Sim
         public int heroSplash, heroSplashPercent, heroSplashPerLevel, heroSplashPerItem, toughPerLevel, toughPerItem, toughMost, abilityPercent, captainReach, captainPercent;
         /// <summary>A building at its top level sends every eliteEvery-th soldier as an elite with elitePercent more health and damage.</summary>
         public int eliteEvery, elitePercent;
-        [NonSerialized] internal bool boosted;
+        /// <summary>No hero gold (see StreamItems): percent of an item's price added to its town cost, and percent of what a hero earns that goes to its town.</summary>
+        public int itemPricePercent, heroGoldHomePercent;
+        [NonSerialized] internal bool boosted, priced;
         public List<int> townRadius;
         /// <summary>The bot's build order in this mode.</summary>
         public List<string> botOrder;
@@ -102,6 +104,7 @@ namespace AgeOfVillages.Sim
             StreamSpoils.Extend(d);
             StreamPlaces.Extend(d);
             StreamMills.Extend(d);
+            StreamItems.Extend(d);
         }
 
         internal static void Init(MatchState s, GameDefs d)
@@ -253,6 +256,7 @@ namespace AgeOfVillages.Sim
             StreamHeroes.Step(s, d);
             StreamPlaces.Step(s, d);
             StreamSquadPath.Step(s, d);
+            StreamItems.Step(s, d);
             foreach (var post in st.Posts)
             {
                 var b = s.Buildings.Find(x => x.Id == post.Building);

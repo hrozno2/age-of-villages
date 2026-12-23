@@ -270,8 +270,9 @@ namespace AgeOfVillages.View
                 case "shop":
                     var shop = ShopSystem.BuildingOf(s, me);
                     if (shop == null) return false;
+                    if (s.Players[me].Gold / 1000 < t.amount) return false; // no hero gold: the town pays for gear
                     foreach (var h in s.Heroes)
-                        if (h.Owner == me && h.Purse / 1000 >= t.amount) { subject = shop.Id; hero = h.Index; number = h.Purse / 1000; return true; }
+                        if (h.Owner == me && ShopSystem.NextWanted(s, d, h, false) >= 0) { subject = shop.Id; hero = h.Index; number = s.Players[me].Gold / 1000; return true; }
                     return false;
                 case "brew":
                     if (me >= s.HouseRules.Spoils.Length || ShopSystem.BuildingOf(s, me) == null) return false;
