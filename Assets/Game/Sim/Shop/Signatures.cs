@@ -378,6 +378,7 @@ namespace AgeOfVillages.Sim
                     if (h == null) continue;
                     if (BuildPaths.ChosenIndex(s, d, h) < 0)
                     {
+                        if (Stream.On(s)) continue; // the core game: the squad picks once (StreamSquadPath)
                         int starter = Starter(s, d, h);
                         if (sp.AskedAt[slot] < 0 && (PaceSystem.On(s) ? PaceSystem.MayAsk(s, d, sp) : s.Tick >= r.askTicks + slot * r.askStaggerTicks || (starter >= 0 && h.Items.Contains(starter))))
                         {

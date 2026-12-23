@@ -3034,6 +3034,14 @@
           {"id": "railstation", "look": "freightdepot", "single": true, "text": "Every 2:30 a train brings 16 of your soldiers to the front of a trail you pick", "building": {"id": "railstation", "name": "Railroad Station", "category": "Military", "width": 2, "height": 2, "costWood": 300, "costGold": 400, "buildTicks": 240, "hp": 900, "workers": 0, "housing": 0, "requiresTerrain": "", "produces": "", "outputPerMinute": 0, "woodBurnPerMinute": 0, "powerRadius": 0, "growthPoints": 0, "unlocksUnit": "", "isIndustry": false, "requiresPower": false, "hallTier": 3, "towerRange": 0, "towerDamage": 0, "towerCooldownTicks": 0, "modifiers": []}}
         ]
       },
+      "squad": {
+        "botWeightBase": 4, "botWeightHome": 2,
+        "cards": [
+          {"id": "gunpowder", "name": "Gunpowder", "text": "Hit harder: every hero takes its damage path", "paths": ["deadeye", "sermon", "longrange", "rockfall", "bushwhacker", "lassohand", "powdermonkey", "housecalls"]},
+          {"id": "grit", "name": "Grit", "text": "Stay standing: every hero takes its toughest path", "paths": ["lawmansiron", "steadfast", "insulated", "bedrock", "ambusher", "rawhide", "demolition", "fieldkit"]},
+          {"id": "fasthorses", "name": "Fast Horses", "text": "Move first: every hero takes its quickest path", "paths": ["quickdraw", "circuitrider", "livewire", "muletrain", "getaway", "stampede", "shortfuse", "riderdoc"]}
+        ]
+      },
       "guide": [
         {"id": "welcome", "amount": 20, "title": "A real match", "text": "This is a real match against an easy town, and you can win it. Your heroes ride by themselves; your town sends them soldiers. The line at the top always names the next useful step, and its button does it. Start there: your first soldier building is free."},
         {"id": "economy", "amount": 0, "title": "Food, wood and gold", "text": "Soldier buildings need workers, and workers need food. A Homestead, a Lumber Camp and a Mine keep the town fed, building and paid. The line at the top offers each in turn."},

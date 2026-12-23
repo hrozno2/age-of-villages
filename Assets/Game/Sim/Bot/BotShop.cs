@@ -51,7 +51,7 @@ namespace AgeOfVillages.Sim
         {
             var r = d.shopLoop;
             if (!BuildPaths.Active(d)) return;
-            for (int slot = 0; slot < sp.Path.Length; slot++)
+            for (int slot = 0; slot < sp.Path.Length && !Stream.On(s); slot++) // the core game: one squad pick (StreamSquadPath.Bot)
             {
                 var h = Teams.At(s, player, slot);
                 if (h == null) continue;

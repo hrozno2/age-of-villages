@@ -79,6 +79,8 @@ namespace AgeOfVillages.Sim
         public List<Jailed> Jailed = new List<Jailed>();
         /// <summary>Per player: the trail its train goes down (-1 the weakest) and the ticks to the next train.</summary>
         public int[] TrainLane = new int[2], TrainWait = new int[2];
+        /// <summary>Per player: the squad path card (-1 none yet) and the tick the squad asked for it (see StreamSquadPath).</summary>
+        public int[] Squad = { -1, -1 }, SquadAsked = { -1, -1 };
 
         // Eclipse: which tiles are lit, derived from the buildings at the start of each tick (see Eclipse.Step).
         [NotSaved] internal byte[] Lit;

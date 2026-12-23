@@ -59,6 +59,8 @@ namespace AgeOfVillages.Sim
         public StreamTrapRules heroTrap;
         /// <summary>The University, Monastery, Railroad Station and Jail (see StreamPlaces).</summary>
         public StreamPlaceRules places;
+        /// <summary>The squad's one hero path pick (see StreamSquadPath).</summary>
+        public SquadPathRules squad;
     }
 
     /// <summary>A soldier building's place in the stream: the trail it sends to and the ticks until its next soldier.</summary>
@@ -109,6 +111,8 @@ namespace AgeOfVillages.Sim
             StreamHeroes.Init(s);
             StreamPlaces.Init(s, d);
             st.WallWait = new int[n];
+            st.Squad = new int[n]; st.SquadAsked = new int[n];
+            for (int p = 0; p < n; p++) st.Squad[p] = st.SquadAsked[p] = -1;
             st.AllLane = new int[n]; st.AllTicks = new int[n]; st.AllWait = new int[n]; st.FreeBuilding = new int[n];
         }
 
@@ -211,7 +215,7 @@ namespace AgeOfVillages.Sim
                 if (b != null && b.Owner == lane.Player && Post(s, b.Id) != null) Post(s, b.Id).Lane = lane.Lane;
                 return true;
             }
-            if (StreamSpoils.Apply(s, d, c) || StreamUpgrades.Apply(s, d, c) || StreamPlaces.Apply(s, d, c)) return true;
+            if (StreamSpoils.Apply(s, d, c) || StreamUpgrades.Apply(s, d, c) || StreamPlaces.Apply(s, d, c) || StreamSquadPath.Apply(s, d, c)) return true;
             if (!(c is SendAll all)) return false;
             if (!On(s) || all.Lane < 0 || all.Lane >= Lanes.Count(s.Map) || s.HouseRules.AllWait[all.Player] > 0) return true;
             s.HouseRules.AllLane[all.Player] = all.Lane;
@@ -247,6 +251,7 @@ namespace AgeOfVillages.Sim
             StreamLate.Step(s, d);
             StreamHeroes.Step(s, d);
             StreamPlaces.Step(s, d);
+            StreamSquadPath.Step(s, d);
             foreach (var post in st.Posts)
             {
                 var b = s.Buildings.Find(x => x.Id == post.Building);
@@ -426,6 +431,7 @@ namespace AgeOfVillages.Sim
             if (!On(s)) return;
             StreamSpoils.Bot(s, d, player, output);
             StreamUpgrades.Bot(s, d, player, output);
+            StreamSquadPath.Bot(s, d, player, output);
             // One main trail gets every other building: where the most enemy towers are down, else one that changes every
             // three minutes and is not the other town's.
             {
@@ -464,6 +470,7 @@ namespace AgeOfVillages.Sim
             StreamUpgrades.Checksum(s, ref h);
             StreamHeroes.Checksum(s, ref h);
             StreamPlaces.Checksum(s, ref h);
+            StreamSquadPath.Checksum(s, ref h);
             foreach (int w in st.WallWait) h.Add(w);
             h.Add(st.Posts.Count);
             foreach (var p in st.Posts) { h.Add(p.Building); h.Add(p.Lane); h.Add(p.Wait); h.Add(p.Turn); }

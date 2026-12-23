@@ -315,6 +315,7 @@ namespace AgeOfVillages.Sim
                     var h = bp.Hero >= 0 ? Teams.At(s, c.Player, bp.Hero) : null;
                     if (sp == null || h == null || bp.Hero >= sp.Path.Length || bp.Path < 0 || bp.Path >= BuildPaths.Count(d, h.Def)) return true;
                     if (!Signatures.Active(d)) { sp.Path[bp.Hero] = bp.Path; return true; }
+                    if (StreamSquadPath.Active(s, d)) { StreamSquadPath.FromHero(s, d, c.Player, h, bp.Path); return true; } // the core game: the squad's card
                     // Hero paths round: locked once the hero owns lockItems of its path.
                     if (sp.Path[bp.Hero] == bp.Path || Signatures.Locked(s, d, h)) return true;
                     Signatures.Choose(s, d, sp, h, bp.Path, 1);
