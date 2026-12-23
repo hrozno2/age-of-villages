@@ -47,7 +47,8 @@ namespace AgeOfVillages.View
         readonly List<Row> logRows = new List<Row>(), spare = new List<Row>();
         int firstBright;
         EventCallback<GeometryChangedEvent> onLaidOut;
-        bool follow; // a line came while the window showed the newest: show the new one when it is laid out
+        // The window keeps to the newest line until the player scrolls back, and again once they scroll to the end.
+        bool follow = true, setting;
 
         /// <summary>The part built last.</summary>
         public static EventFeed Current { get; private set; }
@@ -81,6 +82,8 @@ namespace AgeOfVillages.View
                 // The newest line is shown once the window has laid it out (its place is known only then).
                 if (onLaidOut == null) onLaidOut = OnLaidOut;
                 scroll.contentContainer.RegisterCallback(onLaidOut);
+                scroll.verticalScroller.valueChanged += OnScrolled;
+                follow = true;
             }
             else feed.pickingMode = PickingMode.Ignore;
             for (int i = 0; i < rows.Length && !log; i++)
@@ -221,7 +224,6 @@ namespace AgeOfVillages.View
                 spare.Add(r0);
                 if (firstBright > 0) firstBright--;
             }
-            bool atEnd = scroll.scrollOffset.y >= scroll.contentContainer.layout.height - scroll.contentViewport.layout.height - 4f;
             lines.Add(new Line { Kind = kind, Key = key, Text = text, Button = button, Go = go, Icon = icon, Born = now });
             var r = spare.Count > 0 ? spare[spare.Count - 1] : NewLogRow();
             if (spare.Count > 0) spare.RemoveAt(spare.Count - 1);
@@ -229,11 +231,16 @@ namespace AgeOfVillages.View
             scroll.Add(r.Box);
             r.Box.name = "news-" + (lines.Count - 1);
             Show(r, lines[lines.Count - 1]);
-            if (atEnd || float.IsNaN(scroll.contentContainer.layout.height)) follow = true;
             return true;
         }
 
         void OnLaidOut(GeometryChangedEvent e) { if (follow) ShowNewest(); }
+
+        void OnScrolled(float y)
+        {
+            if (setting || scroll == null) return;
+            follow = y >= scroll.contentContainer.layout.height - scroll.contentViewport.layout.height - 4f;
+        }
 
         // The newest line in the window: its first words, when it is longer than the window.
         void ShowNewest()
@@ -242,8 +249,9 @@ namespace AgeOfVillages.View
             float end = scroll.contentContainer.layout.height - scroll.contentViewport.layout.height;
             float top = logRows[logRows.Count - 1].Box.layout.y;
             if (float.IsNaN(end) || float.IsNaN(top)) return;
+            setting = true;
             scroll.scrollOffset = new Vector2(0f, Mathf.Max(0f, Mathf.Min(end, top)));
-            follow = false;
+            setting = false;
         }
 
         Row NewLogRow()

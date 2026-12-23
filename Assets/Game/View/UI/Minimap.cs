@@ -483,6 +483,11 @@ namespace AgeOfVillages.View
                     float ex = Mathf.Abs(px / (float)w - 0.5f) * 2f, ey = Mathf.Abs(py / (float)h - 0.5f) * 2f;
                     float edge = Mathf.Max(ex, ey);
                     c *= 1f - 0.3f * Mathf.SmoothStep(0.72f, 1f, edge);
+                    if (tinted) // the core screen: the map's own colours a touch stronger
+                    {
+                        float l = c.r * 0.3f + c.g * 0.59f + c.b * 0.11f;
+                        c = new Color(l + (c.r - l) * 1.45f, l + (c.g - l) * 1.45f, l + (c.b - l) * 1.45f);
+                    }
                     c.a = 1f;
                     pixels[py * w + px] = c;
                 }

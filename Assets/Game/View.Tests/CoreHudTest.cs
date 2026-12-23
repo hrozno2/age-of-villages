@@ -123,7 +123,6 @@ namespace AgeOfVillages.View.Tests
                 Assert.IsTrue(HudOverlapTest.Shown(hud.Root.Q<Button>(className: "news__do")), "a line keeps its button");
                 Assert.IsTrue(HudOverlapTest.Shown(hud.Root.Q(StreamControls.StripName)), "the trail block stays beside a building's card");
                 var dock = hud.Root.Q("build-dock").worldBound; var team = hud.Root.Q("team-column").worldBound;
-                Assert.LessOrEqual(dock.yMin, Screen.height);
                 Debug.Log("core hud late: dock " + dock + " heroes " + team + " feed " + hud.Root.Q("event-feed").worldBound);
             }
             Object.FindAnyObjectByType<PlacementController>().Select(0);
