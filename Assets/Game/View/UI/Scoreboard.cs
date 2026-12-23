@@ -56,7 +56,9 @@ namespace AgeOfVillages.View
             {
                 int side = k == 0 ? me : Sides.Rival(s, me);
                 var head = HudArt.Box("scoreboard__side " + (side == me ? "scoreboard__side--ally" : "scoreboard__side--enemy"), board);
-                head.Add(HudArt.Icon(side == me ? "icon-g-guard" : "icon-ab-ambush", "scoreboard__emblem"));
+                // Look only: the outfit's own logo when the match has one, else the side's icon.
+                if (Banners.LogoOf(side) != null) { var flag = new FactionEmblem(Banners.LogoOf(side)); flag.AddToClassList("scoreboard__emblem"); flag.AddToClassList("scoreboard__flag"); head.Add(flag); }
+                else head.Add(HudArt.Icon(side == me ? "icon-g-guard" : "icon-ab-ambush", "scoreboard__emblem"));
                 sideLines[k] = HudArt.Text("", "scoreboard__side-text", head);
                 var cols = HudArt.Box("scoreboard__row scoreboard__cols", board);
                 foreach (var c in new[] { "Hero|sb-hero", "Lane|sb-lane", "Level|sb-num", "K/D/A|sb-num", "Gold|sb-gold", "Items|sb-items", "Back in|sb-num" })
@@ -104,7 +106,7 @@ namespace AgeOfVillages.View
                 int kills = ev != null ? ev.Kills(side) : 0, towers = ev != null ? ev.TowersStanding(side) : 0;
                 // Hero-first round: the comparison strip's numbers, per side.
                 var t = TeamTally.Of(s, d, side);
-                sideLines[k].text = HudArt.SideName(side, me) + "  ·  " + kills + " kills  ·  " + towers + " towers  ·  level "
+                sideLines[k].text = (Banners.NameOf(side) ?? HudArt.SideName(side, me)) + "  ·  " + kills + " kills  ·  " + towers + " towers  ·  level "
                     + TeamTally.Level(t.LevelTenths) + "  ·  " + t.Items + " items  ·  " + t.Gold + " hero gold";
             }
             for (int i = 0; i < rows.Count; i++)

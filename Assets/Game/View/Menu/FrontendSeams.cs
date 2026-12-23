@@ -112,6 +112,8 @@ namespace AgeOfVillages.View
         public int Seed = 1;
         /// <summary>Faction ids; empty for none (the rival: any, drawn by the game).</summary>
         public string PlayerFaction = "", RivalFaction = "";
+        /// <summary>Look only (owner, 23 Dec): the player's own outfit name and logo, and the rival's; empty for none.</summary>
+        public string PlayerBanner = "", PlayerLogo = "", RivalBanner = "", RivalLogo = "";
         /// <summary>Race ids; empty is human for the player, and for the rival any race, drawn from the seed.</summary>
         public string PlayerRace = "", RivalRace = "";
         public const string RaceKey = "skirmish.race", RivalRaceKey = "skirmish.rivalrace";
@@ -124,7 +126,9 @@ namespace AgeOfVillages.View
         public string HouseRules = "";
         public const string HouseRulesKey = "skirmish.houserules";
         /// <summary>A build made for trying the core game (Tools/build-release.sh core), told by the mark it leaves.</summary>
-        public static bool CoreFirst { get { return !Application.isEditor && System.IO.File.Exists(System.IO.Path.Combine(Application.streamingAssetsPath, "core.txt")); } }
+        public static bool CoreFirst { get { return CoreInEditor || (!Application.isEditor && System.IO.File.Exists(System.IO.Path.Combine(Application.streamingAssetsPath, "core.txt"))); } }
+        /// <summary>Tests: the editor acts as a core build (the setup hides the house rules and big fights).</summary>
+        public static bool CoreInEditor;
         /// <summary>Big fights: a contested event every few minutes, on both towns; on unless switched off.</summary>
         public bool BigFights = true;
         /// <summary>Fog of war: enemies, their town and what they do show only in sight of one's own side. The picture only.</summary>
@@ -139,7 +143,7 @@ namespace AgeOfVillages.View
         public const string FactionKey = "skirmish.faction", RivalKey = "skirmish.rival", DifficultyKey = "skirmish.difficulty";
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() { Last = null; }
+        static void ResetStatics() { Last = null; CoreInEditor = false; }
 
         public SkirmishSetup Copy() { return (SkirmishSetup)MemberwiseClone(); }
     }

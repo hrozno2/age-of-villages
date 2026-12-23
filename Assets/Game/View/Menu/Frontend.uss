@@ -251,6 +251,15 @@
 .fe .sk-deed__who { flex-basis: 0; flex-grow: 1; flex-shrink: 1; margin-left: 12px; }
 .fe .sk-deed__name { font-size: 20px; -unity-font-style: bold; color: var(--w-text); padding: 0; margin: 0 0 2px 0; }
 .fe .sk-deed__style { margin-bottom: 8px; }
+/* The flag step (owner, 23 Dec): the outfit's own name and one of six logos; look only. */
+.fe .sk-banner__field { width: 360px; margin: 0 0 10px 0; }
+.fe .sk-banner__key { margin-top: 6px; }
+.fe .sk-logos { flex-wrap: wrap; }
+.fe .fe-faction.sk-logo { flex-basis: 30%; flex-grow: 1; margin: 0 6px 6px 0; }
+.fe .sk-banner { flex-grow: 0; flex-shrink: 0; margin-top: 4px; }
+.fe .sk-banner__emblem { width: 72px; height: 72px; }
+.fe .sk-banner--rival { margin: 0 0 10px 0; }
+.fe .sk-banner__note { margin-top: 8px; color: var(--w-dim); }
 .fe .sk-pips { flex-direction: row; align-items: center; }
 .fe .sk-pip { width: 10px; height: 10px; border-radius: 5px; background-color: #120A05; margin-right: 4px; }
 .fe .sk-pip--on { background-color: var(--w-dim); }

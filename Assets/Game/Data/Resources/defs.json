@@ -2713,7 +2713,15 @@
     "duneSpeedPercent": 75, "fordSpeedPercent": 60, "dunePathCost": 2, "fordPathCost": 3, "ruinsPathCost": 1,
     "ruinsCoverPercent": 70, "bridgeCoverPercent": 80, "coverMinRange": 2000,
     "iceSpeedPercent": 130, "iceRangedDamagePercent": 75, "icePathCost": 1,
-    "lavaPathCost": 12, "lavaDamagePerSecond": 30, "lavaBurnEveryTicks": 5
+    "lavaPathCost": 12, "lavaDamagePerSecond": 30, "lavaBurnEveryTicks": 5,
+    "offered": ["Badlands", "Splitwater", "LongwinterHollow", "BitterFlats", "AshfallCaldera"],
+    "weather": [
+      { "map": "Badlands", "weather": "dust" },
+      { "map": "Splitwater", "weather": "rain" },
+      { "map": "LongwinterHollow", "weather": "snowfall" },
+      { "map": "BitterFlats", "weather": "heat" },
+      { "map": "AshfallCaldera", "weather": "ash" }
+    ]
   },
   "qa": {
     "levels": [

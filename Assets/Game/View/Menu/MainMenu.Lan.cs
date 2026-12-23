@@ -6,7 +6,7 @@ using UnityEngine.UIElements;
 namespace AgeOfVillages.View
 {
     // LAN round: the menu's part of a LAN game. "Host on LAN" on the skirmish screen takes the map, seed, flags, races,
-    // weather and difficulty picked there and opens the lobby; "Join a LAN game" on the title asks for the host's
+    // the map's weather and difficulty picked there and opens the lobby; "Join a LAN game" on the title asks for the host's
     // address. In the lobby each person picks a town; the host starts the match for everyone (see LanGame).
     public sealed partial class MainMenu
     {
@@ -40,7 +40,7 @@ namespace AgeOfVillages.View
 
         static string LanName() { return PlayerPrefs.GetString(LanNameKey, "Player"); }
 
-        /// <summary>Skirmish screen: host a LAN game on the map, seed, flags, races, weather and difficulty picked there.</summary>
+        /// <summary>Skirmish screen: host a LAN game on the map, seed, flags, races, the map's weather and difficulty picked there.</summary>
         public void HostLan()
         {
             ShowSeed();
@@ -49,7 +49,7 @@ namespace AgeOfVillages.View
             var keep = SkirmishSetup.Last;
             SkirmishSetup.Last = new SkirmishSetup
             {
-                Layout = layout, Seed = seed, PlayerFaction = playerFaction ?? "", RivalFaction = rivalFaction ?? "",
+                Layout = layout, Seed = seed,
                 Difficulty = difficulty, PlayerRace = playerRace ?? "", RivalRace = rivalRace ?? "", Weather = weather ?? "", HouseRules = houseRules ?? "",
             };
             var defs = DefsLoader.Load();
@@ -59,11 +59,12 @@ namespace AgeOfVillages.View
             {
                 Layout = layout, Seed = seed,
                 Factions = new[] { At(factions, 0), At(factions, 1) }, Races = new[] { At(races, 0), At(races, 1) },
-                // The skirmish's rule: the host's own pick when it was made for this map, else the map's own weather
-                // (thunder on Thunderhead Strand, ash in the caldera...). The id goes out in the start line, so every
-                // machine plays the same weather whatever its own menu last picked.
-                Weather = MapCatalog.StartWeather(defs, layout, pickedWeather, pickedWeatherFor), BotLevel = MatchWiring.BotLevel() ?? "",
-                HouseRules = houseRules ?? "", BigFights = bigFights,
+                // The map's own weather (ash in the caldera, snow in the hollow...). The id goes out in the start line,
+                // so every machine plays the same weather.
+                Weather = MapCatalog.Weather(defs, layout), BotLevel = MatchWiring.BotLevel() ?? "",
+                HouseRules = houseRules ?? "", BigFights = bigFights && !SkirmishSetup.CoreFirst,
+                // Look only: the host's outfit flies over the red town, the rival's over the blue.
+                Banners = new[] { BannerLogo + ":" + BannerName, RivalLogo + ":" + RivalBanner },
             };
             SkirmishSetup.Last = keep;
             HookLan();
@@ -144,7 +145,8 @@ namespace AgeOfVillages.View
                 {
                     var f = FactionCatalog.Find(setup.Factions[sideIndex]);
                     var race = RaceOf(setup.Races[sideIndex]);
-                    string who = (race != null ? race.name : "") + (race != null && f != null ? " of " : "") + (f != null ? f.name : "");
+                    string banner = setup.Banners != null && sideIndex < setup.Banners.Length && setup.Banners[sideIndex].IndexOf(':') >= 0 ? setup.Banners[sideIndex].Substring(setup.Banners[sideIndex].IndexOf(':') + 1) : f != null ? f.name : "";
+                    string who = (race != null ? race.name : "") + (race != null && banner.Length > 0 ? " of " : "") + banner;
                     if (who.Length > 0) MenuUi.Text(who, "fe-lan__who", col, "lan-who-" + sideIndex);
                 }
                 int n = 0;

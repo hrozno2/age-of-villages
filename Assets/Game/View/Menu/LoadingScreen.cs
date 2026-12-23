@@ -18,6 +18,8 @@ namespace AgeOfVillages.View
             public MapLayout Layout;
             public int Seed;
             public string PlayerFaction = "", RivalFaction = "";
+            /// <summary>Look only: the outfits' own names and logos; empty falls back to the factions.</summary>
+            public string PlayerBanner = "", PlayerLogo = "", RivalBanner = "", RivalLogo = "";
         }
 
         static int tipCounter = System.Environment.TickCount & 0xffff;
@@ -32,6 +34,15 @@ namespace AgeOfVillages.View
                 Title = menu.TitleOf(layout), Objective = menu.ObjectiveOf(layout), Tip = NextTip(),
                 Line = line ?? "Seed " + seed + ".  Saddling the posse...",
             };
+        }
+
+        /// <summary>A skirmish: its map, and the two outfits' own names and logos.</summary>
+        public static Info ForMatch(MainMenu menu, MapLayout layout, int seed, SkirmishSetup setup, string line)
+        {
+            var info = ForMatch(menu, layout, seed, setup.PlayerFaction, setup.RivalFaction, line);
+            info.PlayerBanner = setup.PlayerBanner ?? ""; info.PlayerLogo = setup.PlayerLogo ?? "";
+            info.RivalBanner = setup.RivalBanner ?? ""; info.RivalLogo = setup.RivalLogo ?? "";
+            return info;
         }
 
         public static Info ForSave(string line)
@@ -77,9 +88,9 @@ namespace AgeOfVillages.View
             if (info.HasMap)
             {
                 var vs = MenuUi.Box("fe-versus", side, "loading-versus");
-                Side(vs, info.PlayerFaction, "You");
+                Side(vs, info.PlayerFaction, "You", info.PlayerLogo, info.PlayerBanner);
                 MenuUi.Text("against", "fe-versus__vs", vs);
-                Side(vs, info.RivalFaction, "The rival");
+                Side(vs, info.RivalFaction, "The rival", info.RivalLogo, info.RivalBanner);
             }
 
             var tip = MenuUi.Box("fe-tip", card, "loading-tip");
@@ -98,15 +109,16 @@ namespace AgeOfVillages.View
             return card;
         }
 
-        static void Side(VisualElement row, string id, string who)
+        static void Side(VisualElement row, string id, string who, string logo, string banner)
         {
             var f = FactionCatalog.Find(id);
             var box = MenuUi.Box("fe-versus__side", row);
-            var emblem = new FactionEmblem(f != null ? f.id : "any");
+            bool own = !string.IsNullOrEmpty(logo);
+            var emblem = new FactionEmblem(own ? logo : f != null ? f.id : "any");
             emblem.AddToClassList("fe-versus__emblem");
             box.Add(emblem);
             MenuUi.Text(who, "fe-key-label fe-versus__who", box);
-            MenuUi.Text(f != null ? f.name : (who == "You" ? "No faction" : "Drawn at the table"), "fe-versus__name", box);
+            MenuUi.Text(own ? banner : f != null ? f.name : (who == "You" ? "No faction" : "Drawn at the table"), "fe-versus__name", box);
         }
     }
 }

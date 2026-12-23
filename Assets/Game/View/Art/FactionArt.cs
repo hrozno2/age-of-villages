@@ -15,6 +15,8 @@ namespace AgeOfVillages.View
         public const string Compact = "compact", Saints = "saints", Kin = "kin", Dominion = "dominion";
         /// <summary>The campaign's fifth power, the Elder Pact: not a faction a town can be, only colours for the campaign map.</summary>
         public const string Elder = "elder";
+        /// <summary>Two more logos for a player's own outfit (look only, see <see cref="Banners"/>).</summary>
+        public const string Horseshoe = "horseshoe", Cactus = "cactus";
 
         /// <summary>The roadmap's four faction ids, in their fixed order.</summary>
         public static readonly string[] Ids = { Compact, Saints, Kin, Dominion };
@@ -32,6 +34,8 @@ namespace AgeOfVillages.View
         static readonly Colours KinColours = new Colours { Primary = Hex(0xD49B3C), Secondary = Hex(0x3D2F6E), Ink = Hex(0x2B1D06) };
         static readonly Colours DominionColours = new Colours { Primary = Hex(0x611B24), Secondary = Hex(0xD7B155), Ink = Hex(0x26090D) };
         static readonly Colours ElderColours = new Colours { Primary = Hex(0x3B2A5C), Secondary = Hex(0xBFE3EE), Ink = Hex(0x150D24) };
+        static readonly Colours HorseshoeColours = new Colours { Primary = Hex(0x3E5B3A), Secondary = Hex(0xE2C27A), Ink = Hex(0x15200F) };
+        static readonly Colours CactusColours = new Colours { Primary = Hex(0xB86A3C), Secondary = Hex(0x2F6B4A), Ink = Hex(0x3A1C0B) };
         static readonly Colours NeutralColours = new Colours { Primary = Hex(0x6B5A44), Secondary = Hex(0xD9C9A0), Ink = Hex(0x241A10) };
 
         public static Colours Of(string id)
@@ -43,6 +47,8 @@ namespace AgeOfVillages.View
                 case Kin: return KinColours;
                 case Dominion: return DominionColours;
                 case Elder: return ElderColours;
+                case Horseshoe: return HorseshoeColours;
+                case Cactus: return CactusColours;
                 default: return NeutralColours;
             }
         }
@@ -63,6 +69,8 @@ namespace AgeOfVillages.View
                 case Saints: DrawSaints(k, c); break;
                 case Kin: DrawKin(k, c); break;
                 case Dominion: DrawDominion(k, c); break;
+                case Horseshoe: DrawHorseshoe(k, c); break;
+                case Cactus: DrawCactus(k, c); break;
                 default: DrawNeutral(k, c); break;
             }
         }
@@ -148,6 +156,33 @@ namespace AgeOfVillages.View
             }
             k.Fill(PaintKit.Circle(hub, 0.05f, 16), c.Secondary);
             k.Line(c.Secondary, 0.045f, new Vector2(0.38f, 0.27f), new Vector2(0.5f, 0.19f), new Vector2(0.62f, 0.27f));
+        }
+
+        // A round badge with a horseshoe, open end up, and its nail holes.
+        static void DrawHorseshoe(Pen k, Colours c)
+        {
+            var center = new Vector2(0.5f, 0.5f);
+            k.Shape(PaintKit.Circle(center, 0.46f, 32), c.Primary, c.Ink, 0.05f);
+            var shoe = new List<Vector2>();
+            PaintKit.Arc(shoe, new Vector2(0.5f, 0.5f), 0.25f, 0.27f, -60f, 240f, 24);
+            k.Line(c.Secondary, 0.11f, shoe.ToArray());
+            for (int i = 0; i < 6; i++)
+            {
+                float a = (-30f + i * 48f) * Mathf.Deg2Rad;
+                k.Fill(PaintKit.Circle(center + new Vector2(Mathf.Cos(a) * 0.25f, Mathf.Sin(a) * 0.27f), 0.018f, 8), c.Ink);
+            }
+        }
+
+        // A sunset disc with a saguaro standing in front of it.
+        static void DrawCactus(Pen k, Colours c)
+        {
+            var center = new Vector2(0.5f, 0.5f);
+            k.Shape(PaintKit.Circle(center, 0.46f, 32), c.Primary, c.Ink, 0.05f);
+            k.Fill(PaintKit.Circle(new Vector2(0.5f, 0.42f), 0.22f, 28), Color.Lerp(c.Primary, Color.white, 0.35f));
+            k.Line(c.Secondary, 0.11f, new Vector2(0.5f, 0.82f), new Vector2(0.5f, 0.22f));
+            k.Line(c.Secondary, 0.08f, new Vector2(0.5f, 0.6f), new Vector2(0.33f, 0.6f), new Vector2(0.33f, 0.4f));
+            k.Line(c.Secondary, 0.08f, new Vector2(0.5f, 0.52f), new Vector2(0.67f, 0.52f), new Vector2(0.67f, 0.32f));
+            k.Line(c.Ink, 0.04f, new Vector2(0.2f, 0.82f), new Vector2(0.8f, 0.82f));
         }
 
         static void DrawNeutral(Pen k, Colours c)

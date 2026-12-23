@@ -150,6 +150,28 @@ namespace AgeOfVillages.Sim
             return Offered(d, id) ? id : "";
         }
 
+        /// <summary>The layouts the setup offers: defs.json maps.offered in its order (unknown names skipped), or every
+        /// layout of <see cref="Menu"/> when the list is missing or empty.</summary>
+        public static System.Collections.Generic.List<MapLayout> Picker(GameDefs d)
+        {
+            var list = new System.Collections.Generic.List<MapLayout>();
+            if (d != null && d.maps != null && d.maps.offered != null)
+                foreach (var name in d.maps.offered)
+                    if (System.Enum.TryParse(name, out MapLayout l) && System.Array.IndexOf(Menu, l) >= 0 && !list.Contains(l)) list.Add(l);
+            if (list.Count == 0) list.AddRange(Menu);
+            return list;
+        }
+
+        /// <summary>A map's own weather, which every match on it plays (the setup no longer picks one): defs.json
+        /// maps.weather, else the layout's designed <see cref="DefaultWeather"/>; "" for clear skies. Never null.</summary>
+        public static string Weather(GameDefs d, MapLayout layout)
+        {
+            string id = DefaultWeather(layout);
+            if (d != null && d.maps != null && d.maps.weather != null)
+                foreach (var w in d.maps.weather) if (w != null && w.map == layout.ToString()) id = w.weather;
+            return Offered(d, id) ? id : "";
+        }
+
         /// <summary>Whether the setup can offer this weather: it is in the defs and comes on at some time.</summary>
         public static bool Offered(GameDefs d, string id)
         {
