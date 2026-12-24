@@ -98,7 +98,7 @@ namespace AgeOfVillages.Sim
         }
 
         // The trail with a waypoint nearest this point.
-        static int NearestTrail(MatchState s, Vec2i at)
+        internal static int NearestTrail(MatchState s, Vec2i at)
         {
             int best = 0;
             long bestDist = long.MaxValue;
@@ -155,14 +155,14 @@ namespace AgeOfVillages.Sim
             }
             if (u.Cooldown > 0 || Geo.DistSq(u.Pos, aim) > rangeSq) return true;
             u.Cooldown = u.CooldownTicks;
-            if (building >= 0) { buildingDamage[building] += u.Damage; return true; }
-            unitDamage[target] += u.Damage;
+            if (building >= 0) { buildingDamage[building] += StreamStats.HitBuilding(s, d, u, s.Buildings[building], u.Damage, HitFrom.Attack); return true; }
+            unitDamage[target] += StreamStats.Hit(s, d, u, s.Units[target], u.Damage, HitFrom.Attack);
             if (def.splashRadius <= 0) return true;
             long splash = (long)def.splashRadius * def.splashRadius;
             for (int i = 0; i < s.Units.Count; i++)
             {
                 var e = s.Units[i];
-                if (i != target && e.Owner != Camps.Neutral && e.Hp > 0 && Geo.DistSq(e.Pos, aim) <= splash) unitDamage[i] += u.Damage;
+                if (i != target && e.Owner != Camps.Neutral && e.Hp > 0 && Geo.DistSq(e.Pos, aim) <= splash) unitDamage[i] += StreamStats.Hit(s, d, u, e, u.Damage, HitFrom.Splash);
             }
             return true;
         }

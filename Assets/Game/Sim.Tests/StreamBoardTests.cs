@@ -60,8 +60,8 @@ namespace AgeOfVillages.Sim.Tests
             BuildBoard.Validate(d, errors);
             CollectionAssert.IsEmpty(errors);
             var r = BuildBoard.Rules(d);
-            Assert.AreEqual(3, r.builds.Count);
-            CollectionAssert.AreEqual(new[] { "gunpowder", "fasthorses", "grit" }, r.builds.Select(b => b.card).ToArray(), "each build's hero card");
+            foreach (var race in r.builds.GroupBy(b => b.race ?? "")) Assert.AreEqual(3, race.Count(), "builds of '" + race.Key + "'");
+            CollectionAssert.AreEqual(new[] { "gunpowder", "fasthorses", "grit" }, r.builds.Where(b => string.IsNullOrEmpty(b.race)).Select(b => b.card).ToArray(), "each build's hero card");
             Assert.AreEqual(5, r.perks.Count);
             foreach (var b in r.builds) Assert.IsFalse(string.IsNullOrEmpty(b.look) || string.IsNullOrEmpty(b.name) || string.IsNullOrEmpty(b.text), b.id);
         }
@@ -75,7 +75,7 @@ namespace AgeOfVillages.Sim.Tests
             Assert.IsFalse(CanPlace(m, 0, "wagonworks"), "no build: no Iron Horse soldiers");
             Assert.IsFalse(CanPlace(m, 0, "church"), "nor medics");
             Assert.IsTrue(CanPlace(m, 0, "sheriff"), "the plain soldiers are for everyone");
-            Assert.AreEqual(ShopResult.NotOnSale, Sale(m, 0, "dynamite"), "no build: tier 1 only");
+            Assert.AreEqual(ShopResult.NotOnSale, Sale(m, 0, "hangmanrifle"), "no build: tier 1 only");
             Assert.AreNotEqual(ShopResult.NotOnSale, Sale(m, 0, "trailknife"));
             Assert.IsNull(BuildBoard.Look(m.State, m.Defs, 0));
 
@@ -86,8 +86,8 @@ namespace AgeOfVillages.Sim.Tests
             Assert.IsTrue(CanPlace(m, 0, "wagonworks") && CanPlace(m, 0, "gunworks") && CanPlace(m, 0, "foundry"));
             Assert.IsFalse(CanPlace(m, 0, "hawkhouse") || CanPlace(m, 0, "church") || CanPlace(m, 0, "skydock"), "other builds' soldiers stay shut");
             Assert.IsFalse(CanPlace(m, 1, "wagonworks"), "the other town has not picked");
-            Assert.AreNotEqual(ShopResult.NotOnSale, Sale(m, 0, "dynamite"));
-            Assert.AreEqual(ShopResult.NotOnSale, Sale(m, 0, "saddle"), "Open Range's saddle is not sold");
+            Assert.AreNotEqual(ShopResult.NotOnSale, Sale(m, 0, "hangmanrifle"));
+            Assert.AreEqual(ShopResult.NotOnSale, Sale(m, 0, "ponyexpress"), "Open Range's saddle is not sold");
             Assert.AreEqual("ironroofs", BuildBoard.Look(m.State, m.Defs, 0));
             int card = m.Defs.houseRules.stream.squad.cards.FindIndex(c => c.id == "gunpowder");
             Assert.AreEqual(card, StreamSquadPath.CardOf(m.State, 0), "the heroes ride Gunpowder");

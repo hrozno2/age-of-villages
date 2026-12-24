@@ -87,7 +87,7 @@ namespace AgeOfVillages.View
                 // hud.chatGapSeconds; deaths, kills, towers, the boss and the player's own praise or flame always show.
                 // Allied towns (the final battle) share one such line, deaths and kills too: three towns talk at once.
                 bool ally = e.Player != runner.HumanPlayer && HudArt.Friend(e.Player, runner.HumanPlayer);
-                if (ally || !Urgent(e.Event))
+                if (ally || !(Urgent(e.Event) || (e.Player == runner.HumanPlayer && Request(e.Event))))
                 {
                     int side = e.Player == runner.HumanPlayer ? 0 : ally ? 2 : 1;
                     int gap = (m.Defs.hud != null && m.Defs.hud.chatGapSeconds > 0 ? m.Defs.hud.chatGapSeconds : 40) * 10;

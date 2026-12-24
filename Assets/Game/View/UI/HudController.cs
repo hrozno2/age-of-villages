@@ -211,7 +211,7 @@ namespace AgeOfVillages.View
                 new BuyPanel(), new LevelPips(), new StarBadges(),
                 // end stream C
                 new GatherHud(), // gathering round
-                new GritBars(), new SupportCard(), // support round (its team calls are the TeamCalls buttons)
+                new GritBars(), new HeroStatBlock(), new SupportCard(), // support round (its team calls are the TeamCalls buttons)
                 // Hero Shop
                 new ShopPanel(),
                 // end Hero Shop
@@ -229,6 +229,7 @@ namespace AgeOfVillages.View
                 new ObjectiveHud(), new FightCard(), // objectives lane: the fight's line and map markers; ride for it or hold the lanes
                 new SiegeHud(), // the final battle: the five towns and the city's ward
                 new WeatherHud(), // weather round: the weather's line, in a match that has weather
+                new RuckusHud(), // the core game: the Orcs' meter, and each people's one tip (before the next steps, so it gets its turn)
                 new StreamHud(), // the core game: the next step, with a button
                 new GuideHud(), // the tutorial: the deputy's tips in a guided core-game match
                 new StreamControls(), new StreamBoard(), // the core game: one trail for all, a group's card, the town board
@@ -352,6 +353,8 @@ namespace AgeOfVillages.View
             if (b.Complete && def.laneTier > 0 && LaneShield.Shielded(s, d, b))
                 infoStatus.text += "  •  shielded, takes " + (100 - d.rules.shieldedDamagePercent) + "% less damage";
 
+            if (Stream.On(s)) infoStatus.text += CoreCard(d, def);
+
             infoHp.text = b.Hp + " / " + (b.Complete ? TownTech.MaxHp(s, d, b) : def.hp);
             infoWorkers.text = def.workers > 0 ? b.Workers + " / " + def.workers : "none needed";
 
@@ -389,7 +392,7 @@ namespace AgeOfVillages.View
             {
                 infoOutputKey.text = "Trains";
                 int u = DefIndex.Unit(d, def.unlocksUnit);
-                infoOutput.text = u >= 0 ? d.units[u].name + "s" : def.unlocksUnit;
+                infoOutput.text = u >= 0 ? Plural(d.units[u].name) : def.unlocksUnit;
             }
             else
             {
@@ -397,6 +400,7 @@ namespace AgeOfVillages.View
                 infoOutput.text = "—";
             }
 
+            infoOutput.parent.EnableInClassList("hidden", infoOutput.text == "—"); // nothing to say, no row
             infoPower.text = PowerText.Of(s, d, b);
             infoPower.EnableInClassList("powered", b.Powered);
 
@@ -410,6 +414,21 @@ namespace AgeOfVillages.View
             }
             infoModifiers.text = mods.Length > 0 ? mods : "No placement bonuses";
         }
+
+        // The core game: a tower's armor and magic resist, and those of the soldier a building sends, under its name.
+        static string CoreCard(GameDefs d, BuildingDef def)
+        {
+            var own = CoreStats.Building(d, def.id);
+            string text = own != null ? "\n" + CoreStats.Resists(own) : "";
+            int u = string.IsNullOrEmpty(def.unlocksUnit) ? -1 : DefIndex.Unit(d, def.unlocksUnit);
+            if (u < 0) return text;
+            var unit = d.units[u];
+            var st = CoreStats.Soldier(d, unit.id);
+            return text + "\n" + unit.name + "\n" + unit.hp + " health, " + unit.damage + (st != null ? " " + StreamStats.Kind(st.attack).ToString().ToLowerInvariant() + " damage\n" + CoreStats.Resists(st) : " damage");
+        }
+
+        /// <summary>"Deputies", "Riders".</summary>
+        public static string Plural(string name) { return name.EndsWith("y") ? name.Substring(0, name.Length - 1) + "ies" : name + "s"; }
 
         // Wall-edge round: a click on any part of the Town Wall shows the whole wall: its level, one health for every
         // section, its gates and breaches.
@@ -616,11 +635,12 @@ namespace AgeOfVillages.View
                     return "Can't build in the forest";
                 case PlacementResult.CannotAfford:
                     var p = m.State.Players[runner.HumanPlayer];
-                    bool wood = p.Wood < bd.costWood * 1000, gold = p.Gold < bd.costGold * 1000;
+                    FactionSystem.BuildingCost(m.State, m.Defs, runner.HumanPlayer, def, out int needWood, out int needGold);
+                    bool wood = p.Wood < needWood * 1000, gold = p.Gold < needGold * 1000;
                     return wood && gold ? "Not enough wood and gold" : gold ? "Not enough gold" : "Not enough wood";
                 case PlacementResult.BlocksTownHall: return "Would wall in your town hall";
                 case PlacementResult.Unreachable: return "Your builder couldn't reach it";
-                case PlacementResult.NeedsTier: return "Needs " + BuyPanel.TierName(m.Defs, bd.hallTier);
+                case PlacementResult.NeedsTier: return "Needs your hall to be a " + BuyPanel.TierName(m.Defs, BuildBoard.HallTierFor(m.State, m.Defs, runner.HumanPlayer, def));
                 // Gathering round
                 case PlacementResult.NeedsPoint: return "Build it on a resource point";
                 case PlacementResult.PointTaken: return "That point is already claimed";
@@ -633,7 +653,9 @@ namespace AgeOfVillages.View
                 case PlacementResult.OutOfSight: return "None of your fighters can see that spot";
                 case PlacementResult.LedgerCap: return "One " + m.Defs.bargains.ledger.name + " per town"; // Hag Covens
                 // town-wall round
-                case PlacementResult.KindCap: return "You have " + m.Defs.houseRules.stream.kindCap + " of these already: build another kind";
+                case PlacementResult.NeedsTrail: return "By a trail, on your own side of the map"; // Elves: a Grove
+                case PlacementResult.KindCap: if (StreamElves.IsGrove(m.Defs, def)) return "You have all " + StreamElves.Most(m.State, m.Defs, runner.HumanPlayer) + " Groves";
+                    return StreamPlaces.AtCap(m.State, m.Defs, runner.HumanPlayer, def) ? "A town has only one" : "You have " + m.Defs.houseRules.stream.kindCap + " of these already: build another kind";
                 case PlacementResult.TowerCap: return "Tower limit reached (" + FortSystem.TowerCap(m.State, m.Defs) + "): upgrade a tower instead";
                 case PlacementResult.OutpostCap: return "Outpost limit reached (" + Outworks.Cap(m.State, m.Defs, runner.HumanPlayer) + "): raise the town hall for more";
                 case PlacementResult.OutpostInTown: return "Outposts go out by the resource points";
@@ -648,7 +670,7 @@ namespace AgeOfVillages.View
                 case PlacementResult.NeedsRail: return "Build it within " + m.Defs.frontier.freight.switchHouse.railReach + " tiles of the rails";
                 case PlacementResult.NeedsLaneTower: return "Build it by one of your lane towers";
                 case PlacementResult.PostCap: return "No more of these: the town has its fill";
-                case PlacementResult.StreetFull: return "Main street is full: raise the town hall for another place";
+                case PlacementResult.StreetFull: return "No place for another hero stop: a bigger Town Hall gives one more";
                 case PlacementResult.NeedsOutpost: return "Build it within " + m.Defs.land.outworks.reachTiles + " tiles of one of your Outposts"; // land round
                 case PlacementResult.OutpostFull: return "This Outpost has no place left (" + m.Defs.land.outworks.places + " of " + m.Defs.land.outworks.places + ")";
                 case PlacementResult.NeedsTrees: return "Build it within " + m.Defs.land.chopReach + " tiles of standing trees"; // land round

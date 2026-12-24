@@ -147,7 +147,6 @@ namespace AgeOfVillages.View
         void OnDestroy()
         {
             Clear();
-            for (int i = 0; i < figure.Length; i++) if (figure[i] != null) Destroy(figure[i]);
             if (sackMesh != null) Destroy(sackMesh);
             if (logsMesh != null) Destroy(logsMesh);
             if (oreMesh != null) Destroy(oreMesh);
@@ -164,6 +163,7 @@ namespace AgeOfVillages.View
             handRing = null; handLoad = null; handRingMesh = null;
             foreach (var kv in haulers) if (kv.Value != null) Destroy(kv.Value.gameObject);
             haulers.Clear();
+            for (int i = 0; i < figure.Length; i++) { if (figure[i] != null) Destroy(figure[i]); figure[i] = null; } // the next match may have other people
         }
 
         public static Swatch ResourceSwatch(Resource kind)

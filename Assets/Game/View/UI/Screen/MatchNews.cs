@@ -103,7 +103,7 @@ namespace AgeOfVillages.View
                 string label = HeroPrompt.FixText;
                 EventFeed.Post(NewsKind.Brass, "prompt:" + HeroPrompt.Kind, HeroPrompt.Text, label.Length > 0 ? label : null, label.Length > 0 ? () => { if (HeroPrompt.Current != null) HeroPrompt.Current.OnFix(); } : (System.Action)null, "icon-i-alert", Nag);
             }
-            string hint = CompareStrip.Hint;
+            string hint = Stream.On(s) ? "" : CompareStrip.Hint; // the core game gives its advice in one place, the next step
             if (!string.IsNullOrEmpty(hint))
             {
                 bool feast = hint == EconSystem.FeastHint;

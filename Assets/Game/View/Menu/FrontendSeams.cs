@@ -152,6 +152,23 @@ namespace AgeOfVillages.View
             };
         }
 
+        /// <summary>Puts what only the setup knows into a save: the fog of war and the two outfits' flags.</summary>
+        public static void Write(SaveFile save)
+        {
+            save.Extras["fog"] = Last == null || Last.FogOfWar ? "on" : "off";
+            save.Extras["flag0"] = Banners.Write(0);
+            save.Extras["flag1"] = Banners.Write(1);
+        }
+
+        /// <summary>A loaded match's setup: it looks the same, and Play again starts its like.</summary>
+        public static void Read(SaveFile save, MatchSession session)
+        {
+            Banners.Clear();
+            Banners.Read(0, save.Extra("flag0"));
+            Banners.Read(1, save.Extra("flag1"));
+            Last = Of(session, save.Extra("fog") != "off");
+        }
+
         public SkirmishSetup Copy() { return (SkirmishSetup)MemberwiseClone(); }
     }
 }

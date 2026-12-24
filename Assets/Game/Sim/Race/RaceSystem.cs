@@ -12,6 +12,8 @@ namespace AgeOfVillages.Sim
         public bool locked;
         /// <summary>What the setup says on the race's card while it is locked.</summary>
         public string lockedText;
+        /// <summary>The core game: one line in the message list at the start, on what this people does.</summary>
+        public string tip;
         /// <summary>Percent added to the max health of the town's buildings.</summary>
         public int buildingHpPercent;
         /// <summary>Percent added to the health of the fighters the town sends out in waves.</summary>
@@ -45,11 +47,11 @@ namespace AgeOfVillages.Sim
             s.Races = new int[0];
             if (setup == null || setup.Races == null || d.races == null || d.races.races == null) return;
             var of = new int[s.Players.Length];
-            bool any = false;
+            bool any = false, core = (HouseRules.Read(d, setup.HouseRules) & HouseRule.Stream) != 0; // the core game's peoples are more than a trait (StreamRaces)
             for (int p = 0; p < of.Length; p++)
             {
                 of[p] = p < setup.Races.Length ? Index(d, setup.Races[p]) : -1;
-                any |= of[p] >= 0 && HasTrait(d.races.races[of[p]]);
+                any |= of[p] >= 0 && (core ? setup.Races[p] != StreamRaces.Human : HasTrait(d.races.races[of[p]]));
             }
             if (any) s.Races = of;
         }
@@ -72,17 +74,20 @@ namespace AgeOfVillages.Sim
             return i < 0 ? null : d.races.races[i];
         }
 
+        // The race whose trait counts: none in the core game, where a people is its mechanic and its builds.
+        static RaceDef Trait(MatchState s, GameDefs d, int player) { return Stream.On(s) ? null : Def(s, d, player); }
+
         /// <summary>The percent the owner's race adds to the building's max health.</summary>
         public static int BuildingHpPercent(MatchState s, GameDefs d, Building b)
         {
-            var r = Def(s, d, b.Owner);
+            var r = Trait(s, d, b.Owner);
             return r == null ? 0 : r.buildingHpPercent;
         }
 
         /// <summary>A wave fighter just fielded: its health with its race's change in it.</summary>
         public static void Spawned(MatchState s, GameDefs d, Unit u)
         {
-            var r = Def(s, d, u.Owner);
+            var r = Trait(s, d, u.Owner);
             if (r == null || r.fighterHpPercent == 0) return;
             u.PlainMaxHp = Math.Max(1, Scale(u.PlainMaxHp, r.fighterHpPercent));
             u.MaxHp = Math.Max(1, Scale(u.MaxHp, r.fighterHpPercent));
@@ -92,7 +97,7 @@ namespace AgeOfVillages.Sim
         /// <summary>The experience a hero earns with its race's change in it.</summary>
         public static int Xp(MatchState s, GameDefs d, HeroState h, int xp)
         {
-            var r = Def(s, d, h.Owner);
+            var r = Trait(s, d, h.Owner);
             return r == null || r.heroXpPercent == 0 ? xp : Scale(xp, r.heroXpPercent);
         }
 

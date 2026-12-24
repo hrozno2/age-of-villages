@@ -132,7 +132,7 @@ namespace AgeOfVillages.Sim
                 // Economy catch-up round: a Saloon's levels reach further and make its wait shorter (Badlands).
                 long r = (long)(d.rules.heroSaloonHealRadius + EconSystem.SaloonRadiusPlus(s, d, b)) * Geo.Tile, rSq = r * r;
                 if (Geo.DistSq(MovementSystem.NearestPoint(d, b, hero.Pos), hero.Pos) > rSq) continue;
-                hero.Hp = hero.MaxHp;
+                StreamStats.Heal(s, d, hero, hero.MaxHp - hero.Hp);
                 h.SaloonCooldown = (int)((long)d.rules.heroSaloonHealCooldownTicks * EconSystem.SaloonCooldownPercent(s, d, b) / 100);
                 return;
             }
@@ -150,10 +150,9 @@ namespace AgeOfVillages.Sim
             percent += EconSystem.RegenPercent(s, d, h); // economy catch-up round: provisions
             long numerator = (long)hero.MaxHp * percent + h.RegenRemainder;
             long divisor = 100 * TicksPerMinute;
-            long hp = hero.Hp + numerator / divisor;
+            StreamStats.Heal(s, d, hero, (int)(numerator / divisor));
             h.RegenRemainder = (int)(numerator % divisor);
-            if (hp >= hero.MaxHp) { hp = hero.MaxHp; h.RegenRemainder = 0; }
-            hero.Hp = (int)hp;
+            if (hero.Hp >= hero.MaxHp) h.RegenRemainder = 0;
         }
     }
 }

@@ -35,32 +35,32 @@
   ],
   "levels": ["Easy to pick up", "Takes some care", "For old hands"],
   "peoples": [
-    { "id": "human", "plays": "The organiser. Build a Freight Depot early, keep its roads clear, and your fighters march out stronger." },
-    { "id": "elf", "plays": "The patient settler. Leave the forest standing and it pays you; regrow it in the enemy's path and move your camp out of trouble." },
-    { "id": "orc", "plays": "The brawler. Pick fights and keep them going: a loud town builds faster and hits harder." },
-    { "id": "glacian", "plays": "The tunneller. Win ground with your heroes, dig a mouth there, and come and go under the ice." },
-    { "id": "ancient_elf", "plays": "The surveyor. Three Spires make the ground between them work for you." },
-    { "id": "hag", "plays": "The dealmaker. Raise the Ledger House, read all three cards, and take the price your best hero will never feel." }
+    { "id": "human", "plays": "No special rule: every building, and an answer to anything. The best people to learn on." },
+    { "id": "elf", "plays": "Plant up to three Groves by the trails. Soldiers who pass one heal; enemies can cut it down." },
+    { "id": "orc", "plays": "Fighting fills a meter. When it is full, every soldier building sends faster for a while." },
+    { "id": "glacian", "plays": "Send one trail's soldiers under the ice. They come up at a Gallery Mouth you place, dazed for a moment." },
+    { "id": "ancient_elf", "plays": "Buildings close together link up. Soldiers leaving a linked one carry a spark that jumps to a second enemy." },
+    { "id": "hag", "plays": "Take power now and pay for it later. The card says both plainly." }
   ],
   "tips": [
-    "Your heroes fight on their own. Your job is the town that arms, heals and backs them.",
-    "A building without workers makes nothing. Staff it, or let it fill itself.",
-    "Pick your build early: it opens buildings of its own and sets what the shop sells.",
-    "The town pays for hero items. A carrier takes each finished one to the front by itself.",
-    "A Sheriff's Office sends defenders, a Range shooters, a Stable riders. Mix them.",
+    "Your heroes fight on their own. You build the town that sends them soldiers and gear.",
+    "The Build button glows when a choice waits: your build at the start, one more at Town, one at Boomtown.",
+    "Every soldier building sends soldiers by itself, all match long.",
+    "The trail buttons at the bottom right send all your soldiers North, Middle, South or down all three.",
+    "Click a soldier building to give it a trail of its own. Double-click it to pick all of its kind.",
+    "All here sends every new soldier down one trail for a while. Use it where their line is thin.",
+    "Break one of their towers and your soldiers hit harder on that trail for the rest of the match.",
+    "The Hero Shop makes gear by itself. Press G and click an item to have it made next.",
+    "A wagon takes gear to the front. If it is lost, so is the gear on it: keep your soldiers near its road.",
+    "A cleared camp leaves an ingredient. Brew it in the Hero Shop for the hero who needs it.",
+    "The Red Ghost comes once a match, at minute 15. Whoever fells it can make the one legendary item.",
+    "The Tesla Workshop, the Magic Workshop and the Sky Dock need a Generator close by.",
+    "A second copy of a soldier building costs more, and three is the most. Mix the kinds instead.",
     "Short on wood or food? A Marketplace buys it, but every buy raises the price a little.",
-    "Walls slow a push on your town. They buy time; they do not win the fight.",
-    "Mind the train on the arroyo. It does not stop for anyone.",
-    "A soldier building at a higher level sends stronger soldiers.",
-    "Every enemy tower that falls makes your soldiers on that trail stronger.",
-    "Sound the bugle to send every new soldier down one trail for a while.",
-    "Every soldier building sends a soldier every few seconds. Click it to pick the trail they take.",
-    "Press I for the Advanced stats board: red means behind.",
+    "Press B for the town board: every soldier building, its trail and its level in one window.",
+    "A bigger Town Hall means more ground, higher levels and a new choice on your build board.",
     "F5 saves quickly, F9 loads. Esc pauses and saves.",
-    "Lane towers guard every trail. Break them before you can reach the town behind.",
-    "On the Badlands, three trails lead to each town. Watch the one the enemy posse is not on.",
-    "Heroes carry relics home to a Monastery. Each one pays gold for as long as it stands.",
-    "The Tombstone Flyer is worth a detour, but not a lost trail."
+    "Three trails lead to each town. Watch the one your soldiers are not on."
   ],
   "towns": [
     "Dry Creek", "Bitterwell", "Salt Hollow", "Copperend", "Red Mesa", "Last Water", "Cinder Flats", "Broken Spur",
@@ -69,8 +69,8 @@
   "maps": [
     {
       "layout": "Badlands",
-      "description": "Three trails cross the badlands between two towns. Five heroes a side, camps in the scrub, a Tombstone Flyer in the hills and a railway down the dry arroyo.",
-      "objective": "Push a trail through two lane towers and burn the rival Town Hall. If neither falls by sundown, the side with more standing wins."
+      "description": "Three trails cross the badlands between two towns. Five heroes a side, camps in the scrub and a great monster in the hills.",
+      "objective": "Push a trail past its towers and burn the rival Town Hall. If neither falls by sundown, the side with more left standing wins."
     },
     {
       "layout": "ThreeLanes",
@@ -94,11 +94,13 @@
     { "id": "high", "name": "High", "line": "Everything as designed, at your screen's full resolution: long soft shadows, HDR light and every bit of dust." }
   ],
   "keys": [
-    { "id": "esc", "name": "Esc", "line": "Back, or pause and save in a match" },
-    { "id": "mute", "name": "M,  -  =", "line": "Mute, volume down and up" },
-    { "id": "save", "name": "F5  F9", "line": "Quick save and quick load" },
-    { "id": "stats", "name": "I", "line": "Advanced stats board" },
-    { "id": "hand", "name": "Arrows", "line": "Move the view in a match" },
-    { "id": "nav", "name": "Arrows  Enter", "line": "Move between buttons and press one (a gamepad works too)" }
+    { "id": "esc", "name": "Esc", "line": "Close what is open, or pause and save in a match" },
+    { "id": "build", "name": "F1 - F4   1 - 9", "line": "Building tabs, and the buildings on them" },
+    { "id": "panels", "name": "B   G   I", "line": "Town board, Hero Shop, statistics" },
+    { "id": "score", "name": "Tab   Space", "line": "Hold for the scoreboard; go to the next hero" },
+    { "id": "group", "name": "Double-click   drag", "line": "Pick all buildings of a kind, or those in a box" },
+    { "id": "delete", "name": "Delete", "line": "Cancel or tear down the building you picked" },
+    { "id": "save", "name": "F5   F9", "line": "Quick save and quick load" },
+    { "id": "mute", "name": "M   -   =", "line": "Mute, volume down and up" }
   ]
 }

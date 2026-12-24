@@ -17,7 +17,7 @@ namespace AgeOfVillages.Sim
         public int outerPlaces, innerPlaces, towerReach;
         /// <summary>A hero stops looking for a well it has not reached after this many ticks, until it next leaves every well's range.</summary>
         public int seekTicks;
-        /// <summary>A hero turns to a healing well below this percent of health or grit, and drinks its bottle below drinkHpPercent.</summary>
+        /// <summary>A hero turns to a healing well below this percent of health or grit (the core game's mana), and drinks its bottle below drinkHpPercent.</summary>
         public int seekHpPercent, seekGritPercent, drinkHpPercent;
         public int botFromTicks, botTowerFromTicks;
         /// <summary>The town foreman (<see cref="TownForeman"/>) leaves this much wood and gold in stock, and waits while enemies stand within this many tiles of the tower.</summary>
@@ -37,7 +37,7 @@ namespace AgeOfVillages.Sim
         /// <summary>A hero this near uses it, and one this near that needs it walks to it (milli-tiles).</summary>
         public int reach, seek;
         public List<int> rechargeTicks;
-        /// <summary>At once: percent of full health, points of grit, and percent off the ability's remaining cooldown.</summary>
+        /// <summary>At once: percent of full health, points of grit (the core game: percent of the mana pool), and percent off the ability's remaining cooldown.</summary>
         public List<int> hpPercent, grit, readyPercent;
         /// <summary>A bottle to carry: it gives back this percent of full health when the hero is nearly down.</summary>
         public List<int> bottleHpPercent;
@@ -217,9 +217,13 @@ namespace AgeOfVillages.Sim
         static void Use(MatchState s, GameDefs d, HeroState h, Unit hero, WellHero g, WellDef w, Building b, int level)
         {
             int hp = At(w.hpPercent, level), grit = At(w.grit, level), ready = At(w.readyPercent, level), bottle = At(w.bottleHpPercent, level);
-            if (hp > 0) Heal(hero, hp);
+            if (hp > 0) Heal(s, d, hero, hp);
             var sup = SupportSystem.Of(s, h);
-            if (grit > 0 && sup != null && SupportSystem.GritOn(s, d)) sup.Grit = (int)Math.Min(SupportSystem.GritMax(s, d, h), sup.Grit + grit * 1000L);
+            if (grit > 0 && sup != null && SupportSystem.GritOn(s, d))
+            {
+                int max = SupportSystem.GritMax(s, d, h);
+                sup.Grit = (int)Math.Min(max, sup.Grit + (StreamStats.On(s, d) ? (long)max * grit / 100 : grit * 1000L));
+            }
             var t = TeamSystem.Of(s, h);
             if (ready > 0 && t != null) t.AbilityCooldown = (int)((long)t.AbilityCooldown * (100 - Math.Min(100, ready)) / 100);
             if (bottle > g.Bottle) g.Bottle = bottle;
@@ -231,7 +235,7 @@ namespace AgeOfVillages.Sim
             s.Frontier.Add(new FrontierEvent { Tick = s.Tick, Kind = FrontierEventKind.WellUsed, Player = h.Owner, Lane = h.Index, A = b.Id, B = b.Def });
         }
 
-        static void Heal(Unit hero, int percent) { hero.Hp = (int)Math.Min(hero.MaxHp, hero.Hp + (long)hero.MaxHp * percent / 100); }
+        static void Heal(MatchState s, GameDefs d, Unit hero, int percent) { StreamStats.Heal(s, d, hero, (int)((long)hero.MaxHp * percent / 100)); }
 
         public static void Step(MatchState s, GameDefs d)
         {
@@ -253,7 +257,7 @@ namespace AgeOfVillages.Sim
                 if (!road && (hero.Hp < g.LastHp || s.Heroes[i].Mode == HeroMode.Fight)) g.MountTicks = 0;
                 if (g.Bottle > 0 && (long)hero.Hp * 100 < (long)hero.MaxHp * Rules(d).drinkHpPercent)
                 {
-                    Heal(hero, g.Bottle);
+                    Heal(s, d, hero, g.Bottle);
                     g.Bottle = 0;
                     g.Drunk++;
                     s.Frontier.Add(new FrontierEvent { Tick = s.Tick, Kind = FrontierEventKind.BottleDrunk, Player = s.Heroes[i].Owner, Lane = i, A = hero.Pos.X, B = hero.Pos.Y });
@@ -345,7 +349,7 @@ namespace AgeOfVillages.Sim
             var parts = new List<string>();
             int v;
             if ((v = At(w.hpPercent, level)) > 0) parts.Add(v + "% health");
-            if ((v = At(w.grit, level)) > 0) parts.Add(v + " grit");
+            if ((v = At(w.grit, level)) > 0) parts.Add(v + "% mana");
             if ((v = At(w.readyPercent, level)) > 0) parts.Add(v >= 100 ? "ability ready at once" : v + "% off the ability's wait");
             if ((v = At(w.bottleHpPercent, level)) > 0) parts.Add("a bottle, drunk when nearly down: " + v + "% health");
             if ((v = At(w.speedPercent, level)) > 0) parts.Add("a fresh horse, " + v + "% faster until hit");

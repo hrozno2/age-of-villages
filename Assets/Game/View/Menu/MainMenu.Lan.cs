@@ -62,6 +62,7 @@ namespace AgeOfVillages.View
                 // The map's own weather (ash in the caldera, snow in the hollow...). The id goes out in the start line,
                 // so every machine plays the same weather.
                 Weather = MapCatalog.Weather(defs, layout), BotLevel = MatchWiring.BotLevel() ?? "",
+                FogOff = !fogOfWar,
                 // Look only: the host's outfit flies over the red town, the rival's over the blue.
                 Banners = new[] { BannerLogo + ":" + BannerName, RivalLogo + ":" + RivalBanner },
             };
@@ -175,6 +176,7 @@ namespace AgeOfVillages.View
         {
             var parts = new List<string> { "Map: " + FrontendText.Title(s.Layout, null), "seed " + s.Seed };
             if (!string.IsNullOrEmpty(s.Weather)) parts.Add("weather: " + s.Weather);
+            if (s.FogOff) parts.Add("no fog of war");
             if (!string.IsNullOrEmpty(s.BotLevel)) parts.Add("bot: " + s.BotLevel);
             return string.Join(", ", parts);
         }

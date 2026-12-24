@@ -24,7 +24,7 @@ namespace AgeOfVillages.Sim
         }
 
         /// <summary>The player's build zone radius now, in tiles.</summary>
-        public static int Radius(MatchState s, GameDefs d, int player) { return RadiusAt(s, d, TownTech.HallTier(s, player)); }
+        public static int Radius(MatchState s, GameDefs d, int player) { return RadiusAt(s, d, Step(s, d, player)); }
 
         /// <summary>The widest a build zone gets on this map.</summary>
         public static int MaxRadius(MatchState s, GameDefs d) { return RadiusAt(s, d, int.MaxValue); }
@@ -32,17 +32,27 @@ namespace AgeOfVillages.Sim
         /// <summary>The outline tier: how many different sizes the town has, 1 where it never grows.</summary>
         public static int Tiers(MatchState s, GameDefs d) { return On(s, d) ? d.land.townRadius.Count : 1; }
 
-        /// <summary>The player's size step: the hall tier, within the sizes there are.</summary>
-        public static int Step(MatchState s, GameDefs d, int player) { return Math.Max(1, Math.Min(TownTech.HallTier(s, player), Tiers(s, d))); }
+        /// <summary>The player's size step: the hall tier, within the sizes there are, and never smaller than its Town Wall.</summary>
+        public static int Step(MatchState s, GameDefs d, int player)
+        {
+            var f = FortSystem.Side(s, player);
+            return Math.Max(1, Math.Min(Math.Max(TownTech.HallTier(s, player), f == null ? 0 : f.RingTier), Tiers(s, d)));
+        }
+
+        /// <summary>The size step a Town Wall bought now is built for: the core game has one wall, at the town's last edge.</summary>
+        public static int WallStep(MatchState s, GameDefs d, int player) { return Stream.On(s) ? Tiers(s, d) : Step(s, d, player); }
+
+        /// <summary>A number that changes whenever the player's building land does (its size, or a wall bought): the view then draws the border again.</summary>
+        public static int Shape(MatchState s, GameDefs d, int player) { return Step(s, d, player) * 2 + (FortSystem.WallLevel(s, player) > 0 ? 1 : 0); }
 
         /// <summary>How many tiles further out than at tier 1 the town's edge lies.</summary>
         public static int Reach(MatchState s, GameDefs d, int tier) { return RadiusAt(s, d, tier) - RadiusAt(s, d, 1); }
 
-        /// <summary>Both towns' sizes in one number: the view draws the zones again when it changes.</summary>
+        /// <summary>Every town's shape in one number: the view draws the zones again when it changes.</summary>
         public static int Key(MatchState s, GameDefs d)
         {
             int key = 0;
-            for (int p = 0; p < s.Players.Length; p++) key = key * 16 + Step(s, d, p);
+            for (int p = 0; p < s.Players.Length; p++) key = key * 16 + Shape(s, d, p);
             return key;
         }
 

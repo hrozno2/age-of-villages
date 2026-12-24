@@ -55,6 +55,7 @@ namespace AgeOfVillages.Sim
         public static void BuildingDestroyed(MatchState s, GameDefs d, Building b)
         {
             FactionSystem.BuildingDestroyed(s, d, b); // factions round: Saints scrap
+            if (Stream.On(s) && StreamElves.IsGrove(d, b.Def)) s.HouseRules.GrovesFelled[b.Owner]++;
             if (d.heroes == null || d.heroes.Count == 0) return;
             if (Walls.IsPieceDef(s, b.Def)) return; // walls round: breaking a wall piece earns no xp
             foreach (var h in s.Heroes)

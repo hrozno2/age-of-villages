@@ -133,6 +133,42 @@ namespace AgeOfVillages.View
             target.RegisterCallback<DetachFromPanelEvent>(_ => Leave(target));
         }
 
+        /// <summary>
+        /// Gives every button in this box its tooltip as a hover card: UI Toolkit shows tooltips only in the editor. The box
+        /// looks for the button under the pointer, because a greyed one takes no pointer and is the one that has to say why.
+        /// </summary>
+        public static void Tooltips(VisualElement box)
+        {
+            Button on = null;
+            box.RegisterCallback<PointerMoveEvent>(e =>
+            {
+                var b = TipAt(box, e.position);
+                if (b == on) return;
+                if (on != null) Leave(on);
+                on = b;
+                if (b != null) Wait(b, () => TipCard(b));
+            }, TrickleDown.TrickleDown);
+            box.RegisterCallback<PointerLeaveEvent>(_ => { if (on != null) Leave(on); on = null; });
+        }
+
+        /// <summary>A button's tooltip as a card: its word, and what it does or why it cannot.</summary>
+        public static CardInfo TipCard(Button b)
+        {
+            if (string.IsNullOrEmpty(b.tooltip)) return null;
+            var word = b.Q<Label>();
+            var c = new CardInfo { Title = word != null ? word.text : b.text, Icon = "board" };
+            c.Effects.Add(b.tooltip);
+            return c;
+        }
+
+        static Button TipAt(VisualElement e, Vector2 at)
+        {
+            if (e.resolvedStyle.display == DisplayStyle.None || !e.worldBound.Contains(at)) return null;
+            if (e is Button b && !string.IsNullOrEmpty(b.tooltip)) return b;
+            for (int i = 0; i < e.hierarchy.childCount; i++) { var found = TipAt(e.hierarchy[i], at); if (found != null) return found; }
+            return null;
+        }
+
         /// <summary>The pointer rests on something this long before its card opens, so a pointer passing by opens none.</summary>
         public const float WaitSeconds = 0.15f;
 

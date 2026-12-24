@@ -39,15 +39,13 @@ namespace AgeOfVillages.View
             Stepper(rows, refresh, "settings-quality", "Graphics", () => GraphicsQuality.Names[(int)GraphicsQuality.Current],
                 d => GraphicsQuality.Set((GraphicsQuality.Level)Mathf.Clamp((int)GraphicsQuality.Current + d, 0, 2)));
             Switch(rows, refresh, "settings-edgepan", "Edge scroll", () => GameSettings.EdgePan, GameSettings.SetEdgePan, "On", "Off");
-            Switch(rows, refresh, "settings-wasd", "Move the view with WASD", () => GameSettings.Wasd, GameSettings.SetWasd, "On", "Off");
             Switch(rows, refresh, "settings-tips", "Tips", () => GameSettings.Tips, GameSettings.SetTips, "On", "Off");
             Switch(rows, refresh, "settings-marks", GroundMarks.Title, () => GroundMarks.Always, GroundMarks.SetAlways, "Always", "When needed");
             Switch(rows, refresh, "settings-audiologs", "Audiologs", () => Audiologs.On, Audiologs.SetOn, "On", "Off");
-            ForemanRows(rows, refresh);
             Cine.CineSettings.AddRow(rows, refresh); // cine: Cinematics Full / Short / Off
 
             var foot = MenuUi.Box("menu-row menu-row--end", rows);
-            foot.Add(MenuUi.Button("settings-back", "Back", back, true));
+            foot.Add(MenuUi.Button("settings-back", "Back", () => { PlayerPrefs.Save(); back(); }, true));
             rows.schedule.Execute(() => { foreach (var r in refresh) r(); }).Every(RefreshMs);
         }
 
@@ -73,15 +71,12 @@ namespace AgeOfVillages.View
             var play = Group(left, "Game");
             Switch(play, refresh, "settings-edgepan", "Edge scroll", () => GameSettings.EdgePan, GameSettings.SetEdgePan, "On", "Off",
                 () => "The map scrolls when the pointer touches the edge of the screen.");
-            Switch(play, refresh, "settings-wasd", "Move the view with WASD", () => GameSettings.Wasd, GameSettings.SetWasd, "On", "Off",
-                () => "W, A, S and D move the view, as the arrow keys do. The dynamite is then on X.");
             Switch(play, refresh, "settings-tips", "Tips", () => GameSettings.Tips, GameSettings.SetTips, "On", "Off",
                 () => "Hints, the next step and your heroes' requests in the message log. Off: only warnings and what happens in the match.");
             Switch(play, refresh, "settings-marks", GroundMarks.Title, () => GroundMarks.Always, GroundMarks.SetAlways, "Always", "When needed",
                 () => "The build zone, resource circles, tower ranges and the way to the target. When needed: only while you build, point at them or select them.");
             Switch(play, refresh, "settings-audiologs", "Audiologs", () => Audiologs.On, Audiologs.SetOn, "On", "Off",
                 () => "Recordings of the people of Kade, offered between matches and found on the campaign map.");
-            ForemanRows(play, refresh);
             Cine.CineSettings.AddRow(play, refresh);
             Switch(play, refresh, "settings-update", "Update by itself", () => Updates.Updater.Auto, Updates.Updater.SetAuto, "On", "Off",
                 () => "The game looks for a newer version when the menu opens and installs it by itself.");
@@ -110,17 +105,8 @@ namespace AgeOfVillages.View
             }
 
             var foot = MenuUi.Box("menu-row menu-row--end", rows);
-            foot.Add(MenuUi.Button("settings-back", "Back", back, true));
+            foot.Add(MenuUi.Button("settings-back", "Back", () => { PlayerPrefs.Save(); back(); }, true));
             rows.schedule.Execute(() => { foreach (var r in refresh) r(); }).Every(RefreshMs);
-        }
-
-        // The town foreman's two jobs, in both panels.
-        static void ForemanRows(VisualElement parent, List<Action> refresh)
-        {
-            Switch(parent, refresh, "settings-foreman-merge", "Merge three alike soldiers for me", () => GameSettings.ForemanMerges, GameSettings.SetForemanMerges, "On", "Off",
-                () => "When your Smithy can do it. Merging is free.");
-            Switch(parent, refresh, "settings-foreman-helpers", "Keep tower helpers built for me", () => GameSettings.ForemanHelpers, GameSettings.SetForemanHelpers, "On", "Off",
-                () => "Place one Water Wagon, Ammunition Crate or Hitching Post by a lane tower. Your builder then adds the same kind by your other towers when wood and gold are spare.");
         }
 
         static VisualElement Group(VisualElement parent, string title)

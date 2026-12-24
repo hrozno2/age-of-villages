@@ -84,7 +84,7 @@ namespace AgeOfVillages.View
 
     /// <summary>
     /// DEBUG: a player started with <c>-perfLog &lt;file&gt;</c> measures itself and quits. It runs the phases in
-    /// <c>-perfPhases</c> (default <c>title,early,late,paused</c>): the title screen, a Badlands bot-vs-bot match at
+    /// <c>-perfPhases</c> (default <c>title,early,late,paused</c>): the title screen, a Badlands bot-vs-bot core game at
     /// minute 2, the same match fast-forwarded to <c>-perfLateMinute</c> (default 21; <c>-perfMap</c> names another map), and that match paused with the
     /// pause menu up. <c>-perfQuality n</c> forces a Unity quality level, <c>-perfGraphics Low|Medium|High</c> a graphics level (not stored), <c>-perfRender scale=0.7,cascades=2,...</c> single render settings. Each phase warms up for 4 s and then logs one line a second for <c>-perfSeconds</c> (default 20):
     /// fps, the frame's CPU and GPU time (when frame timing stats are on), draw calls, batches, set-pass calls,
@@ -447,6 +447,13 @@ namespace AgeOfVillages.View
         int ticksSeen;
         MapLayout layout = MapLayout.Badlands; // -perfMap: BlackSpire is the final battle, five towns
 
+        // The game the app ships: the core game, with its fog and the map's own weather.
+        void StartMatch()
+        {
+            SkirmishSetup.Last = new SkirmishSetup { Layout = layout, Seed = 7, Weather = MapCatalog.Weather(DefsLoader.Load(), layout) };
+            MatchLaunch.StartNew(layout, 7);
+        }
+
         IEnumerator Enter(string phase)
         {
             switch (phase)
@@ -457,7 +464,7 @@ namespace AgeOfVillages.View
                     break;
                 case "early":
                 case "human":
-                    MatchLaunch.StartNew(layout, 7);
+                    StartMatch();
                     for (int f = 0; f < 5; f++) yield return null;
                     runner = FindAnyObjectByType<MatchRunner>();
                     if (runner == null) { abort = "no match runner"; yield break; }
@@ -465,7 +472,7 @@ namespace AgeOfVillages.View
                     runner.DebugFastForward(1200);
                     break;
                 case "late":
-                    if (runner == null) { MatchLaunch.StartNew(layout, 7); for (int f = 0; f < 5; f++) yield return null; runner = FindAnyObjectByType<MatchRunner>(); }
+                    if (runner == null) { StartMatch(); for (int f = 0; f < 5; f++) yield return null; runner = FindAnyObjectByType<MatchRunner>(); }
                     if (runner == null) { abort = "no match runner"; yield break; }
                     runner.DebugBotPlaysHuman = true;
                     int target = lateMinute * 600;

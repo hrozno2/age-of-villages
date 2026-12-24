@@ -12,7 +12,7 @@ namespace AgeOfVillages.Sim
         public string school;
         /// <summary>Ticks between two of them; 0 takes stream.everyTicks.</summary>
         public int everyTicks;
-        /// <summary>heal (mends the most hurt friend), hawk (flies out hawks), ammo or grit (for heroes near by); empty for a fighter.</summary>
+        /// <summary>heal (mends the most hurt friend), hawk (flies out hawks), ammo or grit (damage or mana for heroes near by); empty for a fighter.</summary>
         public string help;
         /// <summary>It flies: only what shoots from afar can hit it.</summary>
         public bool flies;
@@ -136,7 +136,7 @@ namespace AgeOfVillages.Sim
                 if (u.Hp <= 0) continue;
                 var k = Of(d, u);
                 if (k == null) continue;
-                if (k.help == "heal") Heal(s, u, near);
+                if (k.help == "heal") Heal(s, d, u, near);
                 foreach (var h in s.Heroes)
                 {
                     if (h.Owner != u.Owner || h.UnitId == 0) continue;
@@ -154,7 +154,7 @@ namespace AgeOfVillages.Sim
 
         static string RoleOf(MatchState s, GameDefs d, HeroState h) { return d.heroes[h.Def].role; }
 
-        static void Heal(MatchState s, Unit medic, long near)
+        static void Heal(MatchState s, GameDefs d, Unit medic, long near)
         {
             Unit worst = null;
             foreach (var u in s.Units)
@@ -162,7 +162,7 @@ namespace AgeOfVillages.Sim
                 if (u.Owner != medic.Owner || u == medic || u.Hp <= 0 || u.Hp >= u.MaxHp || Geo.DistSq(u.Pos, medic.Pos) > near) continue;
                 if (worst == null || (long)u.Hp * worst.MaxHp < (long)worst.Hp * u.MaxHp) worst = u;
             }
-            if (worst != null) worst.Hp = Math.Min(worst.MaxHp, worst.Hp + medic.Damage);
+            if (worst != null) StreamStats.Heal(s, d, worst, medic.Damage);
         }
 
         // A hawker flies one out wherever its town has none near by; a hawk with no hawker near goes hungry and leaves.

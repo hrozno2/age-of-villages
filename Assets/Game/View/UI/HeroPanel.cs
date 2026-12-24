@@ -43,6 +43,8 @@ namespace AgeOfVillages.View
         HeroPortrait portrait;
         Label roleLabel, damageLabel, rangeLabel, deathsLabel, nextLabel, abilityName, abilityState;
         Label signatureLabel; // hero paths round
+        Label abilityCost;
+        int shownWait = -1;
         string shownSignature = "";
         VisualElement hpTicks, abilityIcon;
         RadialCooldown abilitySweep;
@@ -59,6 +61,7 @@ namespace AgeOfVillages.View
         {
             if (runner == null || runner.Match == null || slot < 0 || slot >= runner.Match.State.TeamSize || slot == Slot) return;
             Slot = slot;
+            lastMaxHp = 0;
             toastReady = false;
         }
 
@@ -154,6 +157,7 @@ namespace AgeOfVillages.View
             abilityState = HudArt.Text("", "hero-ability__state", line, "hero-ability-state");
             ability.pickingMode = PickingMode.Position;
             HoverCard.Attach(ability, AbilityCard); // what it does in numbers
+            abilityCost = CoreScreen.On(runner) ? HudArt.Text("", "hero-ability__cost", words, "hero-ability-cost") : null; // the core game: mana, wait, kind of damage
             signatureLabel = HudArt.Text("", "hero-ability__signature hidden", words, "hero-signature"); // hero paths round
             shownSignature = ""; shownSignatureTick = -1;
             var items = doc.Q("hero-items"); items.Clear();
@@ -231,7 +235,7 @@ namespace AgeOfVillages.View
             var m = runner != null ? runner.Match : null;
             var h = m != null ? Teams.At(m.State, runner.HumanPlayer, Slot) : null;
             if (h == null) return null;
-            if (at >= h.Items.Count) return PanelKit.Words("Empty slot", "craft", "The hero buys its next item when it has the gold and the shop has made it");
+            if (at >= h.Items.Count) return PanelKit.Words("Empty slot", "craft", CoreScreen.On(runner) ? "The town's shop makes the hero's next item" : "The hero buys its next item when it has the gold and the shop has made it");
             var c = GameCards.ForItem(m.State, m.Defs, runner.HumanPlayer, h.Items[at]);
             c.Blocked = "";
             c.Hint = "Carried";
@@ -301,6 +305,7 @@ namespace AgeOfVillages.View
             var unit = HeroSystem.HeroUnit(s, h);
             bool alive = unit != null;
             if (alive) lastMaxHp = unit.MaxHp;
+            else if (lastMaxHp == 0) lastMaxHp = heroes[h.Def].unit.hp; // picked while down
             int hp = alive ? unit.Hp : 0;
             int max = Mathf.Max(1, lastMaxHp);
 
@@ -390,6 +395,7 @@ namespace AgeOfVillages.View
                 var area = AgeOfVillages.Sim.Stream.On(s) ? StreamHeroes.AreaOf(d, h.Def) : null; // the core game: both abilities by name
                 if (area != null) abilityName.text = (ab != null ? ab.name + " · " : "") + area.name;
                 shownAbilityDef = h.Def;
+                shownWait = -1;
             }
             if (s.Tick != shownSignatureTick || h.Index != shownSignatureHero)
             {
@@ -401,6 +407,16 @@ namespace AgeOfVillages.View
                 int full = Mathf.Max(1, ShopSystem.AbilityCooldown(d, h, Signatures.AbilityOf(s, d, h).cooldownTicks));
                 int left = alive ? plan.AbilityCooldown : full;
                 abilitySweep.SetRemaining(left / (float)full);
+                if (abilityCost != null && full != shownWait)
+                {
+                    var st = CoreStats.Hero(d, h.Def);
+                    var kind = StreamStats.Kind(st != null ? st.ability : null);
+                    var area = StreamHeroes.AreaOf(d, h.Def);
+                    abilityCost.text = (area != null ? "First: " : "") + (st != null ? st.abilityMana + " mana  ·  " : "") + HudArt.Seconds(full) + " s  ·  " + (ab.damage > 0 ? kind + " damage" : "Healing")
+                        + (area != null && st != null ? "\nSecond: " + st.areaMana + " mana  ·  " + HudArt.Seconds(area.cooldownTicks) + " s" : "");
+                    abilityCost.style.color = CoreStats.Colour(kind);
+                    shownWait = full;
+                }
                 int stateKey = !alive ? -2 : left <= 0 ? -1 : HudArt.Seconds(left);
                 if (stateKey != shownAbilityStateKey)
                 {
@@ -435,12 +451,13 @@ namespace AgeOfVillages.View
             {
                 shownNextItem = item;
                 nextPicture.Clear();
-                if (item >= 0) nextPicture.Add(HudArt.Icon(HudArt.Item(d.shop.items[item]), "pn-slot__image"));
+                if (item >= 0) nextPicture.Add(CoreShop.Icon(d.shop.items[item], "pn-slot__image"));
                 nextName.text = item >= 0 ? d.shop.items[item].name : "Wants nothing more";
                 nextRow.EnableInClassList("hero-next--none", item < 0);
             }
             if (gold == shownNextGold && price == shownNextPrice) return;
             shownNextGold = gold; shownNextPrice = price;
+            nextRow.EnableInClassList("hero-next--free", CoreScreen.On(runner)); // the core game: heroes carry no gold
             nextGold.text = price > 0 ? gold + " / " + price : gold.ToString();
             nextGold.EnableInClassList("hero-next__gold--ok", price > 0 && gold >= price);
             nextFill.style.width = Length.Percent(price > 0 ? Mathf.Min(100f, 100f * gold / price) : 0f);
@@ -462,6 +479,7 @@ namespace AgeOfVillages.View
             int mark = Signatures.Rules(d).markItems;
             string head = stage == 2 ? "Full " + p.signature.name : stage == 1 ? p.signature.name + ", first mark" : p.signature.name;
             string tail = stage == 2 ? "" : stage == 1 ? " · full at 6 items" : " · " + System.Math.Min(owned, mark) + "/" + mark + " items";
+            if (stage < 2 && StreamItems.On(d)) tail = " · " + (stage == 1 ? "full at " + d.houseRules.stream.fullItems + " completed items" : "starts with the first completed item");
             int home = Signatures.MissingHome(s, d, h);
             if (stage < 2 && home >= 0) tail += " · needs a " + d.buildings[home].name;
             return head + ": " + p.signature.text + tail;
@@ -541,6 +559,7 @@ namespace AgeOfVillages.View
         {
             var keyboard = Keyboard.current;
             if (keyboard == null || !keyboard.spaceKey.wasPressedThisFrame) return;
+            if (Cine.CineCampaign.Playing) return; // Space skips the scene
             var focused = root.panel != null ? root.panel.focusController.focusedElement : null;
             if (focused is TextField) return;
             CycleNext();

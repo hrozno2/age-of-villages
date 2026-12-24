@@ -14,6 +14,8 @@ namespace AgeOfVillages.View
         /// <summary>By side (0 the red town, 1 the blue): faction and race ids, empty for none.</summary>
         public string[] Factions = { "", "" }, Races = { "", "" };
         public string Weather = "", BotLevel = "";
+        /// <summary>The host switched the fog of war off, for everybody.</summary>
+        public bool FogOff;
         /// <summary>Look only, by side: the outfit's "logo:name" (see <see cref="Banners"/>); empty for none.</summary>
         public string[] Banners = { "", "" };
 
@@ -22,7 +24,7 @@ namespace AgeOfVillages.View
         public string Write()
         {
             return string.Join(",", ((int)Layout).ToString(CultureInfo.InvariantCulture), Seed.ToString(CultureInfo.InvariantCulture),
-                Clean(Factions[0]), Clean(Factions[1]), Clean(Races[0]), Clean(Races[1]), Clean(Weather), Clean(BotLevel), Clean(Banners[0]), Clean(Banners[1]));
+                Clean(Factions[0]), Clean(Factions[1]), Clean(Races[0]), Clean(Races[1]), Clean(Weather), Clean(BotLevel), Clean(Banners[0]), Clean(Banners[1]), FogOff ? "1" : "0");
         }
 
         public static LanSetup Parse(string text)
@@ -32,7 +34,7 @@ namespace AgeOfVillages.View
             if (!int.TryParse(p[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out int layout)) return null;
             if (!int.TryParse(p[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out int seed)) return null;
             if (!Enum.IsDefined(typeof(MapLayout), (MapLayout)layout) || MapGenerator.Seats((MapLayout)layout) > 2) return null; // LAN is two towns; the final battle is the campaign's
-            return new LanSetup { Layout = (MapLayout)layout, Seed = seed, Factions = new[] { p[2], p[3] }, Races = new[] { p[4], p[5] }, Weather = p[6], BotLevel = p[7], Banners = new[] { p.Length > 8 ? p[8] : "", p.Length > 9 ? p[9] : "" } };
+            return new LanSetup { Layout = (MapLayout)layout, Seed = seed, Factions = new[] { p[2], p[3] }, Races = new[] { p[4], p[5] }, Weather = p[6], BotLevel = p[7], Banners = new[] { p.Length > 8 ? p[8] : "", p.Length > 9 ? p[9] : "" }, FogOff = p.Length > 10 && p[10] == "1" };
         }
 
         static string[] OrNull(string[] two) { return string.IsNullOrEmpty(two[0]) && string.IsNullOrEmpty(two[1]) ? null : two; }

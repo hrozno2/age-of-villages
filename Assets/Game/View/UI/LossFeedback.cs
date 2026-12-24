@@ -362,14 +362,15 @@ namespace AgeOfVillages.View
             int soldierA = When(a.FirstSoldiersTick, end), soldierB = When(b.FirstSoldiersTick, end);
             int buildA = When(a.FirstUnitBuildingTick, end), buildB = When(b.FirstUnitBuildingTick, end);
 
-            sum.Rows.Add(Row("Soldiers first marched", Time(a.FirstSoldiersTick), Time(b.FirstSoldiersTick), soldierB - soldierA, 300));
+            bool core = AgeOfVillages.Sim.Stream.On(s); // no waves, feasts by hand or hero builds to look back on
+            if (!core) sum.Rows.Add(Row("Soldiers first marched", Time(a.FirstSoldiersTick), Time(b.FirstSoldiersTick), soldierB - soldierA, 300));
             sum.Rows.Add(Row("First soldier building", Time(a.FirstUnitBuildingTick), Time(b.FirstUnitBuildingTick), buildB - buildA, 300));
             sum.Rows.Add(Row("Hero items " + itemsWhen, itemsA.ToString(), itemsB.ToString(), itemsA - itemsB, 2));
             sum.Rows.Add(Row("Hero deaths", a.HeroDeaths.ToString(), b.HeroDeaths.ToString(), b.HeroDeaths - a.HeroDeaths, 3));
             sum.Rows.Add(Row("Average hero level", TeamTally.Level(levelA), TeamTally.Level(levelB), levelA - levelB, 5));
             sum.Rows.Add(Row("Gold idle while heroes asked", Time(a.IdleAskTicks), Time(b.IdleAskTicks), b.IdleAskTicks - a.IdleAskTicks, 600));
             sum.Rows.Add(Row("Time with a full store", Time(a.FullStoreTicks), Time(b.FullStoreTicks), b.FullStoreTicks - a.FullStoreTicks, 600));
-            if (Signatures.Active(d) && s.Shop != null && s.Shop.Players.Length == 2) // hero paths round
+            if (!core && Signatures.Active(d) && s.Shop != null && s.Shop.Players.Length == 2) // hero paths round
             {
                 Paths(s, me, out string pa, out int fa); Paths(s, Sides.Rival(s, me), out string pb, out int fb);
                 sum.Rows.Add(Row("Builds picked · marks · full", pa, pb, fa - fb, 1));
@@ -383,21 +384,21 @@ namespace AgeOfVillages.View
             var found = new List<KeyValuePair<int, string>>();
             if (!won)
             {
-                if (soldierA - soldierB >= soldiersGap)
+                if (!core && soldierA - soldierB >= soldiersGap)
                     found.Add(Pair(soldierA - soldierB, (a.FirstSoldiersTick < 0 ? "Your waves never had soldiers" : "Your waves had no soldiers until " + Time(a.FirstSoldiersTick))
                         + (b.FirstSoldiersTick >= 0 ? "; theirs marched from " + Time(b.FirstSoldiersTick) : "") + ". Build a " + soldierName + " early."));
                 if (itemsB - itemsA >= itemsGap)
-                    found.Add(Pair((itemsB - itemsA) * 600, "Your heroes had " + Count(itemsA, "item") + " " + itemsWhen + "; theirs had " + itemsB + ". Build the Hero Shop and the buildings your heroes ask for early."));
+                    found.Add(Pair((itemsB - itemsA) * 600, "Your heroes had " + Count(itemsA, "item") + " " + itemsWhen + "; theirs had " + itemsB + (core ? ". Leave the Hero Shop some gold and wood early." : ". Build the Hero Shop and the buildings your heroes ask for early.")));
                 if (a.HeroDeaths - b.HeroDeaths >= deathsGap)
-                    found.Add(Pair((a.HeroDeaths - b.HeroDeaths) * 300, "Your heroes died " + Count(a.HeroDeaths, "time") + "; theirs " + b.HeroDeaths + ". Gear them first, and feast before big fights."));
+                    found.Add(Pair((a.HeroDeaths - b.HeroDeaths) * 300, "Your heroes died " + Count(a.HeroDeaths, "time") + "; theirs " + b.HeroDeaths + (core ? ". Gear them, and send soldiers down their trails." : ". Gear them first, and feast before big fights.")));
                 if (a.IdleAskTicks >= idle && a.IdleAskTicks > b.IdleAskTicks)
                     found.Add(Pair(a.IdleAskTicks / 2, "Your gold sat idle for " + Time(a.IdleAskTicks) + " while your heroes asked for things. Build what they ask for."));
                 if (a.FullStoreTicks >= full && a.FullStoreTicks > b.FullStoreTicks)
-                    found.Add(Pair(a.FullStoreTicks / 4, "Your store sat full for " + Time(a.FullStoreTicks) + ". Spend it on your heroes: a Feast, the Hero Shop, provisions."));
+                    found.Add(Pair(a.FullStoreTicks / 4, "Your store sat full for " + Time(a.FullStoreTicks) + (core ? ". Spend it: grow the hall, level up, build more." : ". Spend it on your heroes: a Feast, the Hero Shop, provisions.")));
             }
             else
             {
-                if (soldierB - soldierA >= soldiersGap)
+                if (!core && soldierB - soldierA >= soldiersGap)
                     found.Add(Pair(soldierB - soldierA, "Your soldiers marched from " + Time(a.FirstSoldiersTick) + (b.FirstSoldiersTick < 0 ? "; theirs never did." : "; theirs not until " + Time(b.FirstSoldiersTick) + ".")));
                 if (itemsA - itemsB >= itemsGap)
                     found.Add(Pair((itemsA - itemsB) * 600, "Your heroes had " + Count(itemsA, "item") + " " + itemsWhen + "; theirs had " + itemsB + "."));
@@ -409,7 +410,7 @@ namespace AgeOfVillages.View
             found.Sort((x, y) => y.Key.CompareTo(x.Key));
             int max = r.maxLines > 0 ? r.maxLines : 3;
             for (int i = 0; i < found.Count && i < max; i++) sum.Lines.Add(found[i].Value);
-            if (sum.Lines.Count == 0) sum.Lines.Add(won ? "A close win: no single big lead." : "A close match: no single big gap. Keep the waves full and the heroes geared.");
+            if (sum.Lines.Count == 0) sum.Lines.Add(won ? "A close win: no single big lead." : "A close match: no single big gap. Keep building, and keep the heroes geared.");
             return sum;
         }
 

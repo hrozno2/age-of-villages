@@ -255,7 +255,7 @@ namespace AgeOfVillages.Sim
             int rival = Sides.Rival(s, player);
             for (int y = origin.Y; y < origin.Y + b.height; y++)
                 for (int x = origin.X; x < origin.X + b.width; x++)
-                    if (Placement.InZone(s, d, rival, new TilePos(x, y))) return PlacementResult.EnemyBase;
+                    if (Placement.Reserved(s, d, rival, new TilePos(x, y))) return PlacementResult.EnemyBase;
             return AnyTree(s, d, Centre(b, origin)) ? PlacementResult.Ok : PlacementResult.NeedsTrees;
         }
 

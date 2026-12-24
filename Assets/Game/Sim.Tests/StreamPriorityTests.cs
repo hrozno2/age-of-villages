@@ -94,6 +94,21 @@ namespace AgeOfVillages.Sim.Tests
         }
 
         [Test]
+        public void APriorityMarkLeavesTheFoodPlaceItsLastWorker()
+        {
+            var m = New();
+            var farm = Put(m, 0, "homestead");
+            var mine = Put(m, 0, "mine");
+            var p = m.State.Players[0];
+            for (int i = 0; i < 5; i++) m.Tick();
+            p.Population = p.Enlisted + 2; // direct test write: two people in the whole town
+            Send(m, new SetPriority { Player = 0, BuildingId = mine.Id, On = true });
+            for (int i = 0; i < 30; i++) m.Tick();
+            Assert.AreEqual(1, farm.Assigned, "somebody still brings food");
+            Assert.AreEqual(1, mine.Assigned);
+        }
+
+        [Test]
         public void TheUnstaffedShopMarkedPriorityTakesItsPeople()
         {
             var m = New();

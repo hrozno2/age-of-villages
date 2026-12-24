@@ -102,6 +102,25 @@ namespace AgeOfVillages.View
             smoke = DustSystem(transform, art.Soft, "Gun smoke", 260, -0.012f, 3.2f);
         }
 
+        MatchRunner runner;
+
+        void OnEnable()
+        {
+            runner = GetComponent<MatchRunner>();
+            if (runner != null) runner.MatchStarted += Clear;
+        }
+
+        void OnDisable() { if (runner != null) runner.MatchStarted -= Clear; }
+
+        // A new match or a load: nothing of the last one goes on.
+        void Clear()
+        {
+            next = used = nextScorch = usedScorch = 0;
+            System.Array.Clear(pending, 0, pending.Length);
+            foreach (var h in hats) if (h != null) h.gameObject.SetActive(false);
+            dust.Clear(); debris.Clear(); smoke.Clear();
+        }
+
         ref Fx Add(Kind kind, Vector3 from, Vector3 to, Color color, float life, float size, float delay = 0f)
         {
             ref var f = ref fx[next];
@@ -183,6 +202,7 @@ namespace AgeOfVillages.View
         // The white smoke of black powder: thrown out along the barrel, it hangs, swells and drifts off with the wind.
         void GunFog(Vector3 at, Vector3 along, float size)
         {
+            if (!FogOfWar.Sees(at)) return;
             var p = new ParticleSystem.EmitParams { applyShapeToPosition = true, startColor = GunSmoke };
             for (int i = 0; i < 3; i++)
             {
@@ -212,6 +232,7 @@ namespace AgeOfVillages.View
 
         void EmitFog(Vector3 at, float size, int count, Color color)
         {
+            if (!FogOfWar.Sees(at)) return;
             var p = new ParticleSystem.EmitParams { applyShapeToPosition = true, startColor = color };
             for (int i = 0; i < count; i++)
             {

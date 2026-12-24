@@ -208,6 +208,8 @@ namespace AgeOfVillages.Sim
         public bool Powered;
         /// <summary>Ticks until a watchtower can fire, or a marketplace can trade, again.</summary>
         public int Cooldown;
+        /// <summary>The core game: the hero this tower last shot at (unit id, 0 for none) and how often in a row (see StreamStats.TowerShot).</summary>
+        public int RampUnit, RampShots;
         /// <summary>Production carried between ticks, in 1/(workers*100*600) of a milli-unit, so no output is lost to rounding.</summary>
         public int OutputRemainder;
         /// <summary>Wood burn carried between ticks, in 1/600 of a milli-unit, so no burn is lost to rounding.</summary>
@@ -247,6 +249,8 @@ namespace AgeOfVillages.Sim
         /// <summary>A wave creep's star, 1..3 (checksummed by TechSystem); 0 for anything else.</summary>
         public int Star;
         // end stream C
+        /// <summary>The core game: the kind of damage that hurt it last, for the colour of the number over it. No rule reads it.</summary>
+        [NotSaved] public DamageKind LastHit;
     }
 
     public sealed class CapturePoint
