@@ -76,6 +76,14 @@ namespace AgeOfVillages.Sim
 
         static bool In(GameDefs d, List<string> list, int def) { return list.Contains(d.buildings[def].id) || (list.Contains(Soldiers) && !string.IsNullOrEmpty(d.buildings[def].unlocksUnit)); }
 
+        // Which building defs are in the list.
+        static bool[] Kinds(GameDefs d, List<string> list)
+        {
+            var kinds = new bool[d.buildings.Count];
+            for (int def = 0; def < kinds.Length; def++) kinds[def] = In(d, list, def);
+            return kinds;
+        }
+
         static bool Touch(BuildingDef a, int ax, int ay, BuildingDef b, TilePos at)
         {
             int x = Modifiers.Gap(ax, a.width, at.X, b.width), y = Modifiers.Gap(ay, a.height, at.Y, b.height);
@@ -101,19 +109,25 @@ namespace AgeOfVillages.Sim
             s.HouseRules.LinksKey = key.Value;
             var links = s.HouseRules.Links = new List<NeighbourLink>();
             var pairs = Pairs(d);
+            var friends = new List<Building>();
             for (int k = 0; k < pairs.Count; k++)
+            {
+                bool[] gains = Kinds(d, pairs[k].a), helps = Kinds(d, pairs[k].b);
+                friends.Clear(); // first the few buildings that can be a friend, for there are hundreds to find one for
+                foreach (var b in s.Buildings) if (helps[b.Def] && b.Hp > 0) friends.Add(b);
                 foreach (var a in s.Buildings)
                 {
-                    if (a.Hp <= 0 || a.Owner < 0 || a.Owner >= s.Players.Length || !In(d, pairs[k].a, a.Def) || !ForRace(s, d, a.Owner, pairs[k])) continue;
+                    if (!gains[a.Def] || a.Hp <= 0 || a.Owner < 0 || a.Owner >= s.Players.Length || !ForRace(s, d, a.Owner, pairs[k])) continue;
                     Building friend = null;
-                    foreach (var b in s.Buildings)
+                    foreach (var b in friends)
                     {
-                        if (b.Owner != a.Owner || b.Hp <= 0 || b.Def == a.Def || !Touch(d.buildings[a.Def], a.Origin.X, a.Origin.Y, d.buildings[b.Def], b.Origin) || !In(d, pairs[k].b, b.Def)) continue;
+                        if (b.Owner != a.Owner || b.Def == a.Def || !Touch(d.buildings[a.Def], a.Origin.X, a.Origin.Y, d.buildings[b.Def], b.Origin)) continue;
                         if (pairs[k].effect == Mill && Mills.FieldOf(s, d, b) != a) continue; // a mill grinds for one field
                         if (friend == null || (!Ready(s, d, friend) && Ready(s, d, b))) friend = b;
                     }
                     if (friend != null) links.Add(new NeighbourLink { Pair = k, A = a.Id, B = friend.Id, Works = Ready(s, d, a) && Ready(s, d, friend) });
                 }
+            }
         }
 
         /// <summary>Whether this link is an earlier one the other way round: two soldier buildings that help each other touch once, so the view shows it once.</summary>
