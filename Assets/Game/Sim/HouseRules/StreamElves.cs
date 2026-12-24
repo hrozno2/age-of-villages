@@ -46,7 +46,7 @@ namespace AgeOfVillages.Sim
         }
 
         /// <summary>A Grove goes by a trail, nearer to the own hall than to any enemy's.</summary>
-        internal static PlacementResult CheckPlace(MatchState s, GameDefs d, int player, int def, TilePos origin)
+        public static PlacementResult CheckPlace(MatchState s, GameDefs d, int player, int def, TilePos origin)
         {
             if (!IsGrove(d, def)) return PlacementResult.Ok;
             var r = Rules(d);

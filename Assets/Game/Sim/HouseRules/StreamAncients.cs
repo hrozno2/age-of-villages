@@ -24,32 +24,45 @@ namespace AgeOfVillages.Sim
 
         public static bool Plays(MatchState s, GameDefs d, int player) { return StreamDeep.Side(s, d, player, StreamRaces.AncientElf) != null; }
 
-        // Everything finished but houses, walls and the trails' own towers; the hall counts.
-        static bool Joins(MatchState s, GameDefs d, Building b)
+        /// <summary>Whether this kind of building links: all but houses, walls and the trails' own towers; the hall does.</summary>
+        public static bool Links(MatchState s, GameDefs d, int def)
         {
-            var def = d.buildings[b.Def];
-            if (!b.Complete || b.Hp <= 0) return false;
-            return def.id == Placement.TownHallId || (!def.prebuilt && def.laneTier == 0 && def.id != "house" && !Walls.IsPieceDef(s, b.Def));
+            var b = d.buildings[def];
+            return b.id == Placement.TownHallId || (!b.prebuilt && b.laneTier == 0 && b.id != "house" && !Walls.IsPieceDef(s, def));
         }
 
         /// <summary>Whether two buildings of an Ancient Elf town are linked.</summary>
         public static bool Linked(MatchState s, GameDefs d, Building a, Building b)
         {
-            if (a == b || a.Owner != b.Owner || !Plays(s, d, a.Owner) || !Joins(s, d, a) || !Joins(s, d, b)) return false;
-            var da = d.buildings[a.Def];
+            return a != b && a.Owner == b.Owner && a.Complete && a.Hp > 0 && Plays(s, d, a.Owner) && Joins(s, d, a.Def, a.Origin, b);
+        }
+
+        /// <summary>The finished buildings of the player that one of this kind links with on this spot, once it is finished itself.</summary>
+        public static List<Building> LinksAt(MatchState s, GameDefs d, int player, int def, TilePos at)
+        {
+            if (!Plays(s, d, player)) return new List<Building>();
+            return s.Buildings.FindAll(b => b.Owner == player && (b.Origin.X != at.X || b.Origin.Y != at.Y) && Joins(s, d, def, at, b));
+        }
+
+        // A finished building b, and one of this kind here: both of a kind that links, with at most gapTiles between them.
+        static bool Joins(MatchState s, GameDefs d, int def, TilePos at, Building b)
+        {
+            if (!b.Complete || b.Hp <= 0 || !Links(s, d, def) || !Links(s, d, b.Def)) return false;
+            var da = d.buildings[def];
             var db = d.buildings[b.Def];
-            int x = Math.Max(a.Origin.X - b.Origin.X - db.width, b.Origin.X - a.Origin.X - da.width);
-            int y = Math.Max(a.Origin.Y - b.Origin.Y - db.height, b.Origin.Y - a.Origin.Y - da.height);
+            int x = Math.Max(at.X - b.Origin.X - db.width, b.Origin.X - at.X - da.width);
+            int y = Math.Max(at.Y - b.Origin.Y - db.height, b.Origin.Y - at.Y - da.height);
             return Math.Max(x, y) <= Rules(d).gapTiles;
         }
 
-        /// <summary>The sparks a soldier of this building carries: one for each link, at most sparkMost, and Long Spark's on top.</summary>
-        public static int Sparks(MatchState s, GameDefs d, Building b)
+        /// <summary>The sparks a soldier of a building with this many links carries: one for each, at most sparkMost, and Long Spark's on top.</summary>
+        public static int Sparks(MatchState s, GameDefs d, int player, int links)
         {
-            int links = 0;
-            foreach (var other in s.Buildings) if (Linked(s, d, b, other)) links++;
-            return links == 0 ? 0 : Math.Min(links, Rules(d).sparkMost) + BuildBoard.Sum(s, d, b.Owner, o => o.sparkMore);
+            return links == 0 ? 0 : Math.Min(links, Rules(d).sparkMost) + BuildBoard.Sum(s, d, player, o => o.sparkMore);
         }
+
+        /// <summary>The sparks a soldier of this finished building carries.</summary>
+        public static int Sparks(MatchState s, GameDefs d, Building b) { return Sparks(s, d, b.Owner, LinksAt(s, d, b.Owner, b.Def, b.Origin).Count); }
 
         /// <summary>A soldier just left its building: its sparks, and with Shielded Soldiers its shield.</summary>
         internal static void Sent(MatchState s, GameDefs d, Building from, Unit soldier)
