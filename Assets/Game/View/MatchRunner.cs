@@ -208,6 +208,7 @@ namespace AgeOfVillages.View
                 lanFile.Open(MatchLogFile.NewPath(Seed));
                 UseSession(lanSession, lanLog, lanFile);
                 HumanPlayer = LanGame.LocalSide;
+                StartInGroups();
                 return;
             }
             if (LanGame.Playing) LanGame.Clear(); // Play again after a LAN match is an ordinary match
@@ -234,7 +235,11 @@ namespace AgeOfVillages.View
             var matchLog = new MatchLog(session, file.Add);
             file.Open(MatchLogFile.NewPath(Seed));
             UseSession(session, matchLog, file);
+            StartInGroups();
         }
+
+        // A person's new match starts in Groups; an order like any other, so a save, a replay and the other machines have it too.
+        void StartInGroups() { if (Stream.On(Match.State)) Enqueue(new SetGroups { Player = HumanPlayer, On = true }); }
 
         void UseSession(MatchSession session, MatchLog matchLog, MatchLogFile file)
         {

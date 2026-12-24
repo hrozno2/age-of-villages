@@ -101,6 +101,9 @@ namespace AgeOfVillages.Sim
         public List<ItemMark> ItemMarks = new List<ItemMark>();
         public List<ItemHit> ItemHits = new List<ItemHit>();
         public int[] HeroHurt = new int[4];
+        /// <summary>Per player: its soldiers set off in groups (see StreamGroups), and where they wait: per player and trail, worked out each tick.</summary>
+        public bool[] Groups = new bool[2];
+        [NotSaved] internal Vec2i[] GroupAt;
 
         // Eclipse: which tiles are lit, derived from the buildings at the start of each tick (see Eclipse.Step).
         [NotSaved] internal byte[] Lit;
@@ -334,7 +337,7 @@ namespace AgeOfVillages.Sim
                 var t = r.stream;
                 if (t == null) errors.Add("houseRules.stream is missing");
                 else if (t.buildings == null || t.buildings.Count == 0) errors.Add("houseRules.stream.buildings must not be empty"); // some are added only when a match starts (wells, camps)
-                else if (t.everyTicks < 1 || t.perBuilding < 1 || t.rewardPercent < 0 || t.allTicks < 1 || t.allWaitTicks < t.allTicks || t.noonTicks < 1 || t.spotReach < 1 || (d.lane != null && d.lane.sundownTicks > 0 && t.noonTicks >= d.lane.sundownTicks)) errors.Add("houseRules.stream: everyTicks, perBuilding, spotReach and allTicks must be at least 1, allWaitTicks no less than allTicks, rewardPercent not negative, noonTicks before sundown");
+                else if (t.everyTicks < 1 || t.perBuilding < 1 || t.rewardPercent < 0 || t.allTicks < 1 || t.allWaitTicks < t.allTicks || t.noonTicks < 1 || t.spotReach < 1 || t.groupTicks < 1 || t.groupReach < 1 || (d.lane != null && d.lane.sundownTicks > 0 && t.noonTicks >= d.lane.sundownTicks)) errors.Add("houseRules.stream: everyTicks, perBuilding, spotReach, groupTicks, groupReach and allTicks must be at least 1, allWaitTicks no less than allTicks, rewardPercent not negative, noonTicks before sundown");
                 if (t != null) { Stream.ValidateSquads(d, errors); BuildBoard.Validate(d, errors); StreamStats.Validate(d, errors); StreamItems.Validate(d, errors); StreamOrcs.Validate(d, errors); StreamElves.Validate(d, errors); StreamDeep.Validate(d, errors); } // the build board, the stats, the items and the peoples
             }
             var c = r.eclipse;

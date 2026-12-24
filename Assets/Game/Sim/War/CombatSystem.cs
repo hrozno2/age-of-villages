@@ -237,6 +237,7 @@ namespace AgeOfVillages.Sim
                 if (StreamKinds.OutOfReach(s, d, def, e) || StreamStats.Shut(s, d, e)) continue; // the core game: it flies; nobody can touch it
                 long dist = Geo.DistSq(u.Pos, e.Pos);
                 if (defending ? dist > rangeSq && !Defence.InZone(s, d, u.Owner, e.Pos) : dist > reachSq) continue;
+                if (dist > rangeSq && StreamGroups.Leaves(s, d, u, e.Pos)) continue; // the core game: it waits for its group
                 int range = backLine ? UnitStats.Of(s, d, e).range : 0;
                 if (best >= 0)
                 {

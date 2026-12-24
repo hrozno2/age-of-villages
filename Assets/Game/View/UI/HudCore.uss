@@ -212,6 +212,7 @@
     align-items: center;
     margin: 0 3px 0 0;
 }
+.core-trails .core-trails__pace { width: 117px; height: 25px; min-height: 25px; }
 .core-trails__count { margin: 0; padding: 0; font-size: 15px; -unity-font-style: bold; color: var(--text-bright); -unity-text-align: middle-center; }
 .core-trails .core-trails__lane.current .core-trails__count { color: #22160D; }
 .core-trails__tools { flex-direction: row; margin: 4px 0 0 0; height: 26px; }

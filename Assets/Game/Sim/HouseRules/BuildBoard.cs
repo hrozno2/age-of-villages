@@ -571,7 +571,7 @@ namespace AgeOfVillages.Sim
                 var u = foes[i];
                 u.Hp = Math.Max(1, u.Hp - StreamStats.Hit(s, d, null, u, (int)((long)u.MaxHp * o.strikePercent / 100), HitFrom.World));
                 u.StunTicks = Math.Max(u.StunTicks, o.strikeDaze);
-                if (o.strikeTurns) { u.Owner = p; u.TargetEntityId = 0; u.Blocker = 0; }
+                if (o.strikeTurns) { u.Owner = p; u.TargetEntityId = 0; u.Blocker = 0; u.Waits = false; }
             }
             s.HouseRules.Add(new HouseRuleEvent { Tick = s.Tick, Kind = HouseRuleEventKind.BoardStrike, Player = p, Hero = lane, Gold = n, At = foes[0].Pos });
         }
