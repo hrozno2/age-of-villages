@@ -157,7 +157,7 @@
       "tier": 1,
       "goal": "towers",
       "count": 1,
-      "defenderTowers": 50
+      "defenderTowers": 10
     }
   ],
   "chapters": [
@@ -167,7 +167,7 @@
       "name": "White land",
       "concept": "Taking ground",
       "done": "Ride in, win, and the map turns your colour.",
-      "setup": ["own steps none", "own fogbell none", "set 0 600", "seed 290"],
+      "setup": ["own steps none", "own fogbell none", "set 0 600", "seed 7"],
       "unlock": ["attack"],
       "steps": [
         {

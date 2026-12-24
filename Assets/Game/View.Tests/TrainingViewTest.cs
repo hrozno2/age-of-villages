@@ -281,7 +281,8 @@ namespace AgeOfVillages.View.Tests
             runner.Enqueue(new PlaceBuilding { Player = 0, Def = sheriff, Origin = at });
             for (int i = 0; i < 250; i++) { runner.DebugFastForward(10); yield return null; }
             CollectionAssert.IsSubsetOf(GuideHud.History, new[] { "welcome", "economy", "heroes" });
-            CollectionAssert.IsSupersetOf(GuideHud.History, new[] { "economy", "heroes" });
+            CollectionAssert.Contains(GuideHud.History, "economy");
+            if (s.Winner == Winner.None) CollectionAssert.Contains(GuideHud.History, "heroes"); // it comes at 2:30, and a quick win may be sooner
             Picture("battle-4later");
             if (s.Winner == Winner.None) s.Buildings.First(b => b.Owner == 1 && runner.Match.Defs.buildings[b.Def].laneTier == 1).Hp = 0;
             for (int i = 0; i < 40 && s.Winner == Winner.None; i++) { runner.DebugFastForward(1); yield return null; }
