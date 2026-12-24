@@ -103,7 +103,7 @@ namespace AgeOfVillages.View
             // The wash keeps the map view's own pebbles.
             if (desert && inside && t == Terrain.Dirt && map.Arroyo != null && map.Arroyo.Length >= 2 && Mathf.Abs(PlaceholderTextures.ArroyoAcross(pos.x, pos.z)) < 4.6f) return false;
             // Low graphics: half the scatter.
-            if (GameSettings.Quality <= 0 && Noise.Hash(id, 3, 8201) < 0.5f) return true;
+            if (GraphicsQuality.Low && Noise.Hash(id, 3, 8201) < 0.5f) return true;
             pos.y = WorldGround.Height(pos.x, pos.z);
             int tx = Mathf.FloorToInt(pos.x), tz = Mathf.FloorToInt(pos.z);
             int ground = !inside ? 0 : t == Terrain.Dirt ? 1 : 2;

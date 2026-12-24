@@ -111,7 +111,7 @@ namespace AgeOfVillages.View
             mat.SetTexture("_Grain", Grain);
             // Photographed stone (Poly Haven, CC0), but for Low graphics.
             var side = Resources.Load<Texture2D>("RockPhoto/rock_face_03_diff_1k");
-            if (side != null && GameSettings.Quality > 0)
+            if (side != null && !GraphicsQuality.Low)
             {
                 mat.SetTexture("_SideDiff", side);
                 mat.SetTexture("_SideNor", Resources.Load<Texture2D>("RockPhoto/rock_face_03_nor_gl_1k"));

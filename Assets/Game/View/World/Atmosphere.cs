@@ -372,9 +372,9 @@ namespace AgeOfVillages.View
         static readonly MapSky RedSmoke = new MapSky
         {
             Name = "red smoke",
-            Sun = C(1f, 0.84f, 0.74f), SunStrength = 0.95f, Shadow = 0.85f,
+            Sun = C(1f, 0.86f, 0.77f), SunStrength = 1.3f, Shadow = 0.8f,
             Haze = C(0.3f, 0.15f, 0.11f), Background = C(0.13f, 0.06f, 0.05f), HazeAmount = 0.92f, FogScale = 0.75f,
-            Ambient = C(0.64f, 0.63f, 0.74f), Equator = C(0.62f, 0.54f, 0.55f), AmbientAmount = 0.85f,
+            Ambient = C(0.86f, 0.84f, 0.95f), Equator = C(0.78f, 0.7f, 0.7f), AmbientAmount = 0.85f,
             Lamps = 0.45f, WeatherShare = 0.4f,
         };
 

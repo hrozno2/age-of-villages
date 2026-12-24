@@ -60,7 +60,7 @@ namespace AgeOfVillages.View
 
         static void Require()
         {
-            int want = GameSettings.Quality <= 0 ? 256 : 512;
+            int want = GraphicsQuality.Low ? 256 : 512;
             if (colour != null && size == want) return;
             if (colour != null) UnityEngine.Object.Destroy(colour);
             if (bumps != null) UnityEngine.Object.Destroy(bumps);

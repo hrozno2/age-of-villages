@@ -136,6 +136,8 @@ namespace AgeOfVillages.View
             if (m == null) return;
             var s = m.State;
             PlaceholderModels.SetRaces(RaceIds(m)); // races round: before any figure of this match is made
+            // The heroes in the saddle, while the match is still loading: each takes 10 ms and more.
+            foreach (var h in s.Heroes) if (h.Def >= 0) PlaceholderModels.MakeUnit(PlaceholderModels.Mounted(m.Defs.heroes[h.Def].unit.id), h.Owner);
             builders = new UnitView[s.Builders.Length];
             for (int p = 0; p < s.Builders.Length; p++)
             {

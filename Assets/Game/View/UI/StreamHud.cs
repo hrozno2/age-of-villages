@@ -21,6 +21,7 @@ namespace AgeOfVillages.View
         int[] stock;
         bool won;
         Match boundTo;
+        int shownTick;
         // The step said in the list last: its key, kind, subject, words and whether it was being saved for.
         string saidKey;
         StepKind saidKind = StepKind.None;
@@ -66,6 +67,8 @@ namespace AgeOfVillages.View
             var m = runner != null ? runner.Match : null;
             if (row == null || m == null) return;
             if (!Stream.On(m.State)) { row.style.display = DisplayStyle.None; return; }
+            if (boundTo == m && m.State.Tick == shownTick) return; // the step changes with the match, not with the frame
+            shownTick = m.State.Tick;
             News(m);
             shown = StreamStep.For(m.State, m.Defs, runner.HumanPlayer);
             bool listed = CoreScreen.On(runner);

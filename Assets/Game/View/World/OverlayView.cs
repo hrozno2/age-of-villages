@@ -472,11 +472,11 @@ namespace AgeOfVillages.View
         }
 
         // A faint dashed line from the player's hall to their target, and a pulsing ring with four ticks on it (just
-        // the ring, round the player's own hall, when they defend). Only while the way is asked for (MarkNeeds);
-        // else the line alone lies on the road as worn chalk, and stops at the edge of either town.
+        // the ring, round the player's own hall, when they defend). Only while the way is asked for (MarkNeeds).
         void Target(Match m, int player)
         {
             float way = needs.Way;
+            if (way <= 0.01f) return;
             var s = m.State;
             if (player < 0 || player >= s.Players.Length) return;
             int target = s.Players[player].TargetId;
@@ -504,8 +504,7 @@ namespace AgeOfVillages.View
             from.y = to.y = 0.07f;
 
             var color = Palette.Team(player);
-            var line = (Color32)WithAlpha(Color.Lerp(Palette.ZoneRope, color, way), Mathf.Lerp(needs.Chalk, 0.5f, way));
-            var inTown = (Color32)WithAlpha(color, 0.5f * way);
+            var line = (Color32)WithAlpha(color, 0.5f * way);
             var dir = to - from;
             float length = dir.magnitude - radius - hallDef.width * 0.5f;
             if (length > 1f)
@@ -514,15 +513,8 @@ namespace AgeOfVillages.View
                 var start = from + dir * (hallDef.width * 0.5f + 0.5f);
                 const float dash = 0.9f, gap = 0.7f;
                 for (float d = 0f; d < length; d += dash + gap)
-                {
-                    var mid = start + dir * (d + dash * 0.5f);
-                    var tile = new TilePos(Mathf.FloorToInt(mid.x), Mathf.FloorToInt(mid.z));
-                    bool town = Placement.InZone(s, m.Defs, player, tile) || (s.Players.Length > 1 && Placement.InZone(s, m.Defs, 1 - player, tile));
-                    if (town && way <= 0.01f) continue;
-                    overlay.GroundLine(start + dir * d, start + dir * Mathf.Min(d + dash, length), 0.16f, town ? inTown : line);
-                }
+                    overlay.GroundLine(start + dir * d, start + dir * Mathf.Min(d + dash, length), 0.16f, line);
             }
-            if (way <= 0.01f) return;
 
             float pulse = Mathf.Repeat(ViewClock.Time * 0.6f, 1f);
             Arc(to, radius, 1f, 0.2f, WithAlpha(color, 0.9f * way));
