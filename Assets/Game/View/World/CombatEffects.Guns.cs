@@ -9,7 +9,10 @@ namespace AgeOfVillages.View
     public sealed partial class CombatEffects
     {
         const float ShellFlight = 0.3f, ShellApex = 0.5f;
-        static readonly Color Flame = new Color(1f, 0.8f, 0.45f), Clods = new Color(0.34f, 0.25f, 0.17f, 0.9f), Black = new Color(0.13f, 0.12f, 0.12f, 0.95f);
+        static readonly Color Flame = new Color(1f, 0.8f, 0.45f), Black = new Color(0.13f, 0.12f, 0.12f, 0.95f);
+
+        // Clouds of black smoke laid over one another: one alone is hardly seen from the play camera.
+        static int Thick { get { return FigureStyle.Low ? 2 : 4; } }
 
         /// <summary>A machine's shot, from its gun's mouth. shot counts the shots it has fired.</summary>
         public void Gun(Weapon gun, Vector3 from, Vector3 to, int shot)
@@ -18,15 +21,14 @@ namespace AgeOfVillages.View
             {
                 case Weapon.Cannon:
                 {
-                    // Flame and smoke, an iron ball that can be followed, a small burst of fire and earth where it lands.
+                    // Flame and smoke, an iron ball that can be followed, a small burst of fire and black smoke where it lands.
                     Muzzle(from, to, 0.4f, Flame);
                     Add(Kind.Shell, from, to, Color.white, ShellFlight, 0.2f);
                     to.y = WorldGround.Height(to.x, to.z);
-                    Spark(to + Vector3.up * 0.3f, 0.8f, Fire, ShellFlight);
-                    Puff(to, 0.8f, 5, Clods, ShellFlight);
+                    Spark(to + Vector3.up * 0.7f, 0.8f, Fire, ShellFlight);
                     Puff(to, 0.5f, 5, Palette.TimberDark, ShellFlight, true);
+                    Fog(to + Vector3.up * 0.4f, 0.9f, Thick, Black, ShellFlight);
                     Scorch(to, 0.8f, ShellFlight);
-                    if (!FigureStyle.Low) Fog(to + Vector3.up * 0.3f, 0.8f, 2, Black, ShellFlight + 0.05f);
                     break;
                 }
                 case Weapon.Gatling:
@@ -51,13 +53,11 @@ namespace AgeOfVillages.View
             for (int i = 0; i < 2; i++) scorches.Billboard(ball, right * f.Size, up * f.Size, new Color32(26, 22, 20, 255)); // twice: a firmer edge
         }
 
-        /// <summary>A machine breaks: planks and a dark cloud now, a thread of smoke over it for the time it lies there.</summary>
+        /// <summary>A machine breaks: planks fly, and black smoke stands over it for the time it lies there.</summary>
         public void Wreck(Vector3 at, float height)
         {
             Puff(at, 0.7f, 6, Palette.TimberDark, 0f, true);
-            var top = at + Vector3.up * (height * 0.5f);
-            Fog(top, 0.8f, 2, Black);
-            for (int i = 1; i < 8; i++) Fog(top, 0.45f, 1, Black, i * 0.45f);
+            for (int i = 0; i < 8; i++) Fog(at + Vector3.up * (height * 0.8f), 0.55f, Thick, Black, i * 0.45f);
         }
     }
 }

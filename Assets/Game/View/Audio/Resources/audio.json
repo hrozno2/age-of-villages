@@ -1167,18 +1167,6 @@
    "sound": "weapon.zap"
   },
   {
-   "id": "ironwagon",
-   "sound": "weapon.shotgun"
-  },
-  {
-   "id": "gatlingwagon",
-   "sound": "weapon.gatling"
-  },
-  {
-   "id": "fieldcannon",
-   "sound": "weapon.tower"
-  },
-  {
    "id": "marshal",
    "sound": "weapon.rifle"
   },
