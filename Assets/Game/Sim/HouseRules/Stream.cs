@@ -165,6 +165,7 @@ namespace AgeOfVillages.Sim
         internal static int LaneNow(MatchState s, Building b)
         {
             var post = Post(s, b.Id);
+            if (post == null) return Lanes.Count(s.Map) / 2;
             return s.HouseRules.AllTicks[b.Owner] > 0 ? s.HouseRules.AllLane[b.Owner] : post.Lane < Lanes.Count(s.Map) ? post.Lane : post.Turn % post.Lane;
         }
 

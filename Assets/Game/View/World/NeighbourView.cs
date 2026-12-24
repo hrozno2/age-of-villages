@@ -114,7 +114,7 @@ namespace AgeOfVillages.View
             {
                 var a = s.Buildings.Find(x => x.Id == links[i].A);
                 var b = s.Buildings.Find(x => x.Id == links[i].B);
-                if ((a ?? b) == null || (a ?? b).Owner != runner.HumanPlayer) continue;
+                if ((ghost ? a ?? b : b == null ? null : a) == null || (a ?? b).Owner != runner.HumanPlayer) continue;
                 if (pool.Count == n)
                 {
                     var go = new GameObject("Neighbours' path");

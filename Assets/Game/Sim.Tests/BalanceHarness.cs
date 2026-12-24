@@ -204,7 +204,7 @@ namespace AgeOfVillages.Sim.Tests
                         if (k >= 0) foreach (var h in s.Heroes) r.ItemsAt[h.Owner, k] += h.Items.Count;
                     }
                 }
-                foreach (var l in StreamNeighbours.Links(s, m.Defs)) if (l.Works) r.Links[s.Buildings.Find(b => b.Id == l.A).Owner]++;
+                foreach (var l in StreamNeighbours.Links(s, m.Defs)) if (l.Works && s.Buildings.Find(b => b.Id == l.A) is Building a) r.Links[a.Owner]++;
                 r.Tick = s.Tick; r.Winner = s.Winner; r.Sundown = s.Lane != null && s.Lane.Sundown;
                 // A match that ended before a sampled minute keeps its last item counts there.
                 int ended = s.Tick / 600;

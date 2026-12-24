@@ -41,8 +41,9 @@ namespace AgeOfVillages.View
                 foreach (var mod in bd.modifiers)
                     if (mod.source != "Powered") // the electric bonus is said with the Generator, not as a neighbour
                     c.Effects.Add(Signed(mod.percentEach) + " " + StatWord(mod.stat) + " next to " + SourceWord(d, mod));
-            foreach (int friend in StreamNeighbours.Friends(s, d, player, def)) c.BesideIcons.Add(BuildingIcons.Key(d, friend));
-            c.Beside = NeighbourText.Beside(d, StreamNeighbours.Friends(s, d, player, def));
+            var friends = StreamNeighbours.Friends(s, d, player, def);
+            foreach (int friend in friends) c.BesideIcons.Add(BuildingIcons.Key(d, friend));
+            c.Beside = NeighbourText.Beside(d, friends);
             if (bd.id == MarketSystem.MarketId && MarketSystem.Live(s, d))
                 c.Effects.Add("Buy and sell wood and food from the resource bar: " + d.market.lot + " for " + d.market.buyWoodGold + " gold to start");
             if (d.shop != null && d.shop.families != null)

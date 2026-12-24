@@ -37,6 +37,7 @@ namespace AgeOfVillages.View
                 if (l.A != b.Id && l.B != b.Id) continue;
                 var p = StreamNeighbours.Pairs(d)[l.Pair];
                 var other = s.Buildings.Find(x => x.Id == (l.A == b.Id ? l.B : l.A));
+                if (other == null) continue; // it fell this very tick
                 lines.Add("<b>" + p.name + "</b>" + (l.A == b.Id ? ": " + p.text : " helps the " + d.buildings[other.Def].name) + (l.Works ? "" : " (not working yet)"));
             }
             return string.Join("\n", lines);
