@@ -415,7 +415,7 @@ namespace AgeOfVillages.View
         {
             wood = defs.buildings[def].costWood; gold = defs.buildings[def].costGold;
             var m = placement != null && placement.Runner != null ? placement.Runner.Match : null;
-            if (m != null && Stream.On(m.State)) FactionSystem.BuildingCost(m.State, defs, placement.Runner.HumanPlayer, def, out wood, out gold);
+            if (m != null && Stream.On(m.State)) Placement.Cost(m.State, defs, placement.Runner.HumanPlayer, def, out wood, out gold);
         }
 
         void Refuse(int i)
@@ -457,7 +457,7 @@ namespace AgeOfVillages.View
                 int needWood = bd.costWood, needGold = bd.costGold;
                 if (match != null && Stream.On(match.State)) // the core game: the first soldier building is free
                 {
-                    FactionSystem.BuildingCost(match.State, d, placement.Runner.HumanPlayer, buttonDefs[i], out needWood, out needGold);
+                    Placement.Cost(match.State, d, placement.Runner.HumanPlayer, buttonDefs[i], out needWood, out needGold);
                     if (needWood != shownWood[i] || needGold != shownGold[i])
                     {
                         shownWood[i] = needWood; shownGold[i] = needGold;

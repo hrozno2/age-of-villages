@@ -23,7 +23,7 @@ namespace AgeOfVillages.View
             }
             if (Stream.On(s))
             {
-                FactionSystem.BuildingCost(s, d, player, def, out c.Wood, out c.Gold);
+                Placement.Cost(s, d, player, def, out c.Wood, out c.Gold);
                 if (Stream.NextIsFree(s, d, player, def)) c.Effects.Add("Your first soldier building is free");
                 var place = StreamPlaces.Of(d, bd.id); // the University, Monastery, Station and Jail
                 if (place != null && !string.IsNullOrEmpty(place.text)) c.Effects.Add(place.text);

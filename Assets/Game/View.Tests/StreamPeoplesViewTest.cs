@@ -38,7 +38,7 @@ namespace AgeOfVillages.View.Tests
 
         Sim.Unit Soldier(int owner, string id, Vec2i at)
         {
-            var u = WaveSystem.Field(s, d, owner, 0, DefIndex.Unit(d, id), 0, 1, new TilePos(at.X / Geo.Tile, at.Y / Geo.Tile), 0, 0, 0);
+            var u = Soldiers.Field(s, d, owner, 0, DefIndex.Unit(d, id), 0, 1, new TilePos(at.X / Geo.Tile, at.Y / Geo.Tile), 0, 0, 0);
             u.Pos = at;
             return u;
         }

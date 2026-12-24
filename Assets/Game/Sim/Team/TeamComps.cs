@@ -87,8 +87,6 @@ namespace AgeOfVillages.Sim
         [SaveDef(DefList.Comp)] public int Comp = -1;
         /// <summary>Index into comps.focuses of the town's focus, or -1 (none or mixed).</summary>
         [SaveDef(DefList.Focus)] public int Focus = -1;
-        /// <summary>The core game: index into stream.squads, or -1; read only while the match is made.</summary>
-        [SaveDerived] public int Squad = -1;
         /// <summary>Per focus part, flattened in defs order: whether the town has it now.</summary>
         [SaveDerived] public bool[] Met = new bool[0];
         // The bonuses in force, rebuilt from Comp, Focus and the defs every step; derived, left out of the checksum.
@@ -212,31 +210,16 @@ namespace AgeOfVillages.Sim
             var c = s.Team.Comp;
             c.Sides = new CompSide[s.Players.Length];
             c.PinImmune = new int[s.Heroes.Length];
-            bool core = (HouseRules.Read(d, setup.HouseRules) & HouseRule.Stream) != 0; // before the match knows its rules
-            bool on = Applies(s, d) && !core;
+            bool on = Applies(s, d) && !Stream.On(d, setup); // the core game has squads instead (Stream.Squad)
             int parts = 0;
             if (on) foreach (var f in d.comps.focuses) parts += f.parts.Count;
             for (int p = 0; p < c.Sides.Length; p++)
-                c.Sides[p] = new CompSide { Comp = on ? Draw(setup, d, p) : -1, Met = new bool[on ? parts : 0], Squad = core && s.TeamSize == Teams.MaxSize ? DrawSquad(setup, d, p) : -1 };
+                c.Sides[p] = new CompSide { Comp = on ? Draw(setup, d, p) : -1, Met = new bool[on ? parts : 0] };
         }
 
-        /// <summary>The core game: the five heroes a side plays with, one of stream.squads by the seed (or the one the setup names); -1 without any.</summary>
-        static int DrawSquad(MatchSetup setup, GameDefs d, int side)
-        {
-            var squads = d.houseRules.stream.squads;
-            if (squads == null || squads.Count == 0) return -1;
-            int named = setup.Comps != null && side < setup.Comps.Length ? squads.FindIndex(q => q.id == setup.Comps[side]) : -1;
-            if (named >= 0) return named;
-            var rng = new SimRandom(unchecked((uint)setup.Seed * 2654435761u ^ (uint)(side + 1) * 0x9E3779B9u));
-            rng.Next(7);
-            return rng.Next(squads.Count);
-        }
-
-        /// <summary>The slot's hero and lane from the owner's squad or comp, or null when it has none.</summary>
+        /// <summary>The slot's hero and lane from the owner's comp, or null when it has none.</summary>
         public static RosterSlot SlotFor(MatchState s, GameDefs d, int owner, int slot)
         {
-            int squad = State(s) != null && owner >= 0 && owner < State(s).Sides.Length ? State(s).Sides[owner].Squad : -1;
-            if (squad >= 0) return slot >= 0 && slot < d.houseRules.stream.squads[squad].heroes.Count ? d.houseRules.stream.squads[squad].heroes[slot] : null;
             var c = CompOf(s, d, owner);
             return c == null || c.heroes == null || slot < 0 || slot >= c.heroes.Count ? null : c.heroes[slot];
         }

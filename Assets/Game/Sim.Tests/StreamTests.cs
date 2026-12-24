@@ -57,10 +57,10 @@ namespace AgeOfVillages.Sim.Tests
             var m = New();
             var p = m.State.Players[0];
             int def = DefIndex.Building(m.Defs, "sheriff");
-            FactionSystem.BuildingCost(m.State, m.Defs, 0, def, out int wood, out int gold);
+            Placement.Cost(m.State, m.Defs, 0, def, out int wood, out int gold);
             Assert.AreEqual(0, wood + gold);
             Put(m, 0, "sheriff");
-            FactionSystem.BuildingCost(m.State, m.Defs, 0, def, out wood, out gold);
+            Placement.Cost(m.State, m.Defs, 0, def, out wood, out gold);
             Assert.AreEqual(m.Defs.buildings[def].costWood * 150 / 100, wood, "the second one pays, and half again");
             Assert.AreEqual(m.Defs.buildings[def].costGold * 150 / 100, gold);
             Demolition.DemolishRefund(m.State, m.Defs, m.State.Buildings.Last(x => x.Def == def), out wood, out gold);
@@ -367,11 +367,11 @@ namespace AgeOfVillages.Sim.Tests
             var m = New();
             Rich(m);
             int def = DefIndex.Building(m.Defs, "range");
-            FactionSystem.BuildingCost(m.State, m.Defs, 0, def, out int free, out int _);
+            Placement.Cost(m.State, m.Defs, 0, def, out int free, out int _);
             Put(m, 0, "range");
-            FactionSystem.BuildingCost(m.State, m.Defs, 0, def, out int first, out int _);
+            Placement.Cost(m.State, m.Defs, 0, def, out int first, out int _);
             Put(m, 0, "range");
-            FactionSystem.BuildingCost(m.State, m.Defs, 0, def, out int third, out int _);
+            Placement.Cost(m.State, m.Defs, 0, def, out int third, out int _);
             Assert.AreEqual(0, free, "the first soldier building is free");
             Assert.AreEqual(m.Defs.buildings[def].costWood * 150 / 100, first, "the second costs half again");
             Assert.AreEqual(m.Defs.buildings[def].costWood * 200 / 100, third, "the third twice");
@@ -380,7 +380,7 @@ namespace AgeOfVillages.Sim.Tests
             Assert.AreEqual(10, FortSystem.TowerCap(m.State, m.Defs));
             int house = DefIndex.Building(m.Defs, "house");
             Put(m, 0, "house"); Put(m, 0, "house");
-            FactionSystem.BuildingCost(m.State, m.Defs, 0, house, out int houseWood, out int _);
+            Placement.Cost(m.State, m.Defs, 0, house, out int houseWood, out int _);
             Assert.AreEqual(m.Defs.buildings[house].costWood, houseWood, "houses do not get dearer");
         }
 

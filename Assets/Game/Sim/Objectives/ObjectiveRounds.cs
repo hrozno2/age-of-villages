@@ -113,7 +113,7 @@ namespace AgeOfVillages.Sim
             ObjectiveSystem.Emit(s, ObjectiveEventKind.Announce, st.Escort, Math.Max(0, st.NextStart - s.Tick), MainPos(s));
         }
 
-        static int Length(Vec2i a, Vec2i b) { return (int)ObjectiveSystem.ISqrt(Geo.DistSq(a, b)); }
+        static int Length(Vec2i a, Vec2i b) { return (int)Geo.ISqrt(Geo.DistSq(a, b)); }
 
         /// <summary>Where the round is: its first zone (the view's marker and the cinematics' camera).</summary>
         internal static Vec2i MainPos(MatchState s)

@@ -1,8 +1,11 @@
 namespace AgeOfVillages.Sim
 {
-    /// <summary>Helpers over lane ids: which lane a board slot feeds, and what the next enemy structure in a lane is.</summary>
+    /// <summary>Helpers over lane ids: their names, which lane a board slot feeds, what the next enemy structure in a lane is, and points along a lane.</summary>
     public static class Lanes
     {
+        /// <summary>The trails as every text names them, by lane index.</summary>
+        public static readonly string[] Names = { "North trail", "Middle trail", "South trail" };
+
         /// <summary>Number of lanes on the map; 1 when it has no lane list.</summary>
         public static int Count(MapDef map)
         {
@@ -144,6 +147,75 @@ namespace AgeOfVillages.Sim
                 if (tower == null || tier < d.buildings[tower.Def].laneTier) tower = b;
             }
             return tower != null ? tower : hall;
+        }
+
+        // Whether the owner's end of the lane is its last waypoint (so a run starts there and takes the waypoints backwards).
+        static bool Reversed(MatchState s, int owner, int lane)
+        {
+            var wp = s.Map.Lanes[lane].Waypoints;
+            var hall = Geo.TileCenter(s.Map.TownHalls[owner]);
+            return Geo.DistSq(Geo.TileCenter(wp[wp.Length - 1]), hall) < Geo.DistSq(Geo.TileCenter(wp[0]), hall);
+        }
+
+        static Vec2i Waypoint(MatchState s, int owner, int lane, int i)
+        {
+            var wp = s.Map.Lanes[lane].Waypoints;
+            return Geo.TileCenter(wp[Reversed(s, owner, lane) ? wp.Length - 1 - i : i]);
+        }
+
+        /// <summary>The lane's length in milli-tiles, waypoint to waypoint.</summary>
+        public static long Length(MatchState s, int lane)
+        {
+            var wp = s.Map.Lanes[lane].Waypoints;
+            long total = 0;
+            for (int i = 0; i + 1 < wp.Length; i++) total += Geo.ISqrt(Geo.DistSq(Geo.TileCenter(wp[i]), Geo.TileCenter(wp[i + 1])));
+            return total;
+        }
+
+        /// <summary>The point this many milli-tiles along the lane from the owner's end (clamped to the lane), and the way the lane runs there.</summary>
+        public static Vec2i PointAlong(MatchState s, int owner, int lane, long along, out Vec2i dir)
+        {
+            int n = s.Map.Lanes[lane].Waypoints.Length;
+            var a = Waypoint(s, owner, lane, 0);
+            dir = new Vec2i(0, 0);
+            if (along < 0) along = 0;
+            for (int i = 0; i + 1 < n; i++)
+            {
+                var b = Waypoint(s, owner, lane, i + 1);
+                long len = Geo.ISqrt(Geo.DistSq(a, b));
+                dir = new Vec2i(b.X - a.X, b.Y - a.Y);
+                if (along <= len || i + 2 == n)
+                {
+                    if (len == 0) return a;
+                    if (along > len) along = len;
+                    return new Vec2i((int)(a.X + (b.X - a.X) * along / len), (int)(a.Y + (b.Y - a.Y) * along / len));
+                }
+                along -= len;
+                a = b;
+            }
+            return a;
+        }
+
+        // How far along the lane (from the owner's end) the point's nearest spot on it lies, and whether the point is within halfWidth of the lane.
+        internal static bool OnLane(MatchState s, int owner, int lane, Vec2i p, long halfWidth, out long along)
+        {
+            int n = s.Map.Lanes[lane].Waypoints.Length;
+            long bestSq = long.MaxValue, run = 0;
+            along = 0;
+            var a = Waypoint(s, owner, lane, 0);
+            for (int i = 0; i + 1 < n; i++)
+            {
+                var b = Waypoint(s, owner, lane, i + 1);
+                long dx = b.X - a.X, dy = b.Y - a.Y, lenSq = dx * dx + dy * dy, len = Geo.ISqrt(lenSq);
+                long t = lenSq == 0 ? 0 : ((p.X - a.X) * dx + (long)(p.Y - a.Y) * dy);
+                if (t < 0) t = 0; else if (t > lenSq) t = lenSq;
+                long nx = lenSq == 0 ? a.X : a.X + dx * t / lenSq, ny = lenSq == 0 ? a.Y : a.Y + dy * t / lenSq;
+                long ex = p.X - nx, ey = p.Y - ny, distSq = ex * ex + ey * ey;
+                if (distSq < bestSq) { bestSq = distSq; along = run + (lenSq == 0 ? 0 : len * t / lenSq); }
+                run += len;
+                a = b;
+            }
+            return bestSq <= halfWidth * halfWidth;
         }
     }
 }

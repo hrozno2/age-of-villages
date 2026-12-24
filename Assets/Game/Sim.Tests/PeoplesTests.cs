@@ -319,9 +319,9 @@ namespace AgeOfVillages.Sim.Tests
             var s = m.State; var d = m.Defs; var f = d.peoples.supply.freight;
             s.Units.Clear();
             int lane = 0;
-            long length = SupplyLine.LaneLength(s, lane);
+            long length = Lanes.Length(s, lane);
             Assert.Greater(length, 0);
-            var mid = SupplyLine.PointAlong(s, 0, lane, length / 2, out _);
+            var mid = Lanes.PointAlong(s, 0, lane, length / 2, out _);
             var midTile = new TilePos(mid.X / Geo.Tile, mid.Y / Geo.Tile);
             var enemy = TestWorld.SpawnUnit(m, 1, "deputy", midTile);
             var own = TestWorld.SpawnUnit(m, 0, "deputy", midTile);

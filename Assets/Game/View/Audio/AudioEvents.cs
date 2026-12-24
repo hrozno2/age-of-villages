@@ -387,7 +387,7 @@ namespace AgeOfVillages.View
             if (freight.On && freight.Phase == TrainPhase.Running && s.Tick - rumbleAt >= RumbleEveryTicks)
             {
                 rumbleAt = s.Tick;
-                Add(into, Sound.TrainRumble, WorldSpace.FromMilli(SupplyLine.PointAlong(s, freight.From, freight.Lane, freight.Front, out _)), false, 1900 + s.Tick % 97);
+                Add(into, Sound.TrainRumble, WorldSpace.FromMilli(Lanes.PointAlong(s, freight.From, freight.Lane, freight.Front, out _)), false, 1900 + s.Tick % 97);
             }
 
             // The Sheriff's Hand: each power where it is used, the caller's own bugle and Last Round everywhere.

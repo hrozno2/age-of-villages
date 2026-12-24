@@ -143,7 +143,7 @@ namespace AgeOfVillages.Sim
             for (int i = 0; i < s.Buildings.Count && !trains; i++)
                 trains = s.Buildings[i].Owner == player && s.Buildings[i].Complete && SupplyLine.IsTraining(d, s.Buildings[i].Def);
             if (!trains) return false;
-            FactionSystem.BuildingCost(s, d, player, def, out int wood, out int gold);
+            Placement.Cost(s, d, player, def, out int wood, out int gold);
             var p = s.Players[player];
             if (p.Wood < wood * 1000L || p.Gold < gold * 1000L) return false;
             if (!FindSite(s, d, def, out TilePos at)) { noSiteVersion[def] = s.Occupancy.Version; return false; }

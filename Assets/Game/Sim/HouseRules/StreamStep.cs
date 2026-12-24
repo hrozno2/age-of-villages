@@ -68,7 +68,7 @@ namespace AgeOfVillages.Sim
             if (posts >= 3 && s.HouseRules.AllWait[player] == 0)
             {
                 int lane = Stream.WeakTrail(s, d, player);
-                if (lane >= 0) return new NextStep { Kind = StepKind.All, Subject = lane, Text = PlayHints.LaneNames[lane] + " looks weakest: send everybody there for a while.", Button = "All there" };
+                if (lane >= 0) return new NextStep { Kind = StepKind.All, Subject = lane, Text = Lanes.Names[lane] + " looks weakest: send everybody there for a while.", Button = "All there" };
             }
             return default(NextStep);
         }
@@ -128,7 +128,7 @@ namespace AgeOfVillages.Sim
         static NextStep Place(MatchState s, GameDefs d, int player, string id, string text)
         {
             int def = DefIndex.Building(d, id);
-            FactionSystem.BuildingCost(s, d, player, def, out int wood, out int gold);
+            Placement.Cost(s, d, player, def, out int wood, out int gold);
             string name = d.buildings[def].name;
             return Save(s, d, player, new NextStep { Kind = StepKind.Build, Subject = def, Text = text, Button = name }, wood, gold, name + ": ");
         }

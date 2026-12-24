@@ -86,7 +86,7 @@ namespace AgeOfVillages.Sim.Tests
         }
 
         /// <summary>
-        /// Test-only: adds a unit at the centre of the tile with the stats WaveSystem gives it when no board trait or
+        /// Test-only: adds a unit at the centre of the tile with the stats Soldiers.Field gives it when no board trait or
         /// building bonus applies, linked to no board slot (Slot -1).
         /// </summary>
         public static Unit SpawnUnit(Match m, int player, string unitId, TilePos at)

@@ -437,15 +437,6 @@ namespace AgeOfVillages.Sim
 
         internal static int Scale(int value, int percent) { return (int)((long)value * percent / 100); }
 
-        internal static long ISqrt(long v)
-        {
-            if (v <= 0) return 0;
-            long r = (long)Math.Sqrt(v);
-            while (r * r > v) r--;
-            while ((r + 1) * (r + 1) <= v) r++;
-            return r;
-        }
-
         internal static Vec2i Lerp(Vec2i a, Vec2i b, int along, int length)
         {
             if (length <= 0) return a;

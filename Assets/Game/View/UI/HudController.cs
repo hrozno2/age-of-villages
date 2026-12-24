@@ -659,7 +659,7 @@ namespace AgeOfVillages.View
                     return "Can't build in the forest";
                 case PlacementResult.CannotAfford:
                     var p = m.State.Players[runner.HumanPlayer];
-                    FactionSystem.BuildingCost(m.State, m.Defs, runner.HumanPlayer, def, out int needWood, out int needGold);
+                    AgeOfVillages.Sim.Placement.Cost(m.State, m.Defs, runner.HumanPlayer, def, out int needWood, out int needGold);
                     bool wood = p.Wood < needWood * 1000, gold = p.Gold < needGold * 1000;
                     return wood && gold ? "Not enough wood and gold" : gold ? "Not enough gold" : "Not enough wood";
                 case PlacementResult.BlocksTownHall: return "Would wall in your town hall";

@@ -180,7 +180,7 @@ namespace AgeOfVillages.View.Tests
             runner.Paused = true;
             for (int i = 0; i < 4; i++) yield return null;
             Assert.Greater(view.CarsShown, 5, "the train is on the map");
-            var front = SupplyLine.PointAlong(s, st.From, st.Lane, st.Front - 6000, out _);
+            var front = Lanes.PointAlong(s, st.From, st.Lane, st.Front - 6000, out _);
             yield return Shot(new Vector3(front.X / 1000f, 0f, front.Y / 1000f), 18f, "ironhorse-freight");
             yield return Shot(new Vector3(front.X / 1000f, 0f, front.Y / 1000f), 11f, "ironhorse-freight-close");
             runner.Paused = false;

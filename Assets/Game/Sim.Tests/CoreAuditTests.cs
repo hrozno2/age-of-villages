@@ -47,7 +47,7 @@ namespace AgeOfVillages.Sim.Tests
             int smithy = DefIndex.Building(m.Defs, "smithy");
             for (int copy = 0; copy < 2; copy++)
             {
-                FactionSystem.BuildingCost(m.State, m.Defs, 0, smithy, out int costWood, out int costGold);
+                Placement.Cost(m.State, m.Defs, 0, smithy, out int costWood, out int costGold);
                 Assert.Greater(costWood, 0);
                 int wood = p.Wood, gold = p.Gold;
                 var b = Put(m, "smithy", false);

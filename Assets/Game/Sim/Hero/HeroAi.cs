@@ -821,7 +821,7 @@ namespace AgeOfVillages.Sim
 
         static bool IsBossAt(MatchState s, GameDefs d, Vec2i p)
         {
-            int boss = TeamCalls.BossCamp(s, d);
+            int boss = Camps.BossCamp(s, d);
             return boss >= 0 && Camps.Centre(s, boss).X == p.X && Camps.Centre(s, boss).Y == p.Y;
         }
 

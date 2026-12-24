@@ -146,7 +146,7 @@ namespace AgeOfVillages.View
             line = new Vector3[map.Lanes.Length][];
             for (int l = 0; l < line.Length; l++)
             {
-                float len = SupplyLine.LaneLength(s, l) / (float)Geo.Tile;
+                float len = Lanes.Length(s, l) / (float)Geo.Tile;
                 int n = Mathf.Max(2, Mathf.CeilToInt(len) + 1);
                 var w = line[l] = new Vector3[n];
                 for (int i = 0; i < n; i++)
@@ -154,7 +154,7 @@ namespace AgeOfVillages.View
                     // The corners of the lane drawn as curves: each point is the mean of the lane's points round it.
                     float a = len * i / (n - 1), reach = Mathf.Min(4f, Mathf.Min(a, len - a));
                     var sum = Vector3.zero;
-                    for (int k = -2; k <= 2; k++) sum += WorldSpace.FromMilli(SupplyLine.PointAlong(s, 0, l, (long)((a + reach * k * 0.5f) * Geo.Tile), out _));
+                    for (int k = -2; k <= 2; k++) sum += WorldSpace.FromMilli(Lanes.PointAlong(s, 0, l, (long)((a + reach * k * 0.5f) * Geo.Tile), out _));
                     w[i] = sum / 5f;
                 }
                 for (int i = 0; i < n; i++) w[i].y = Deck(map, w[i]) ? OnDeck : Deck(map, w[Mathf.Max(0, i - 1)]) || Deck(map, w[Mathf.Min(n - 1, i + 1)]) ? OnDeck * 0.5f : 0f;
@@ -366,7 +366,7 @@ namespace AgeOfVillages.View
             int shown = 0;
             if (running)
             {
-                float len = SupplyLine.LaneLength(s, st.Lane) / (float)Geo.Tile;
+                float len = Lanes.Length(s, st.Lane) / (float)Geo.Tile;
                 float front = (st.Front + (s.Winner == Winner.None ? d.frontier.freight.speed * runner.TickAlpha : 0f)) / Geo.Tile;
                 for (int i = 0; i < cars.Length; i++)
                 {
@@ -422,10 +422,10 @@ namespace AgeOfVillages.View
             for (int i = 1; i < w.Length; i++) p.LineTo(map.ToMinimap(WorldSpace.TileCenter(w[i])));
             p.Stroke();
             if (st.Phase != TrainPhase.Running) return;
-            long len = SupplyLine.LaneLength(s, st.Lane);
+            long len = Lanes.Length(s, st.Lane);
             long hi = System.Math.Min(len, st.Front), lo = System.Math.Max(0, System.Math.Min(len, st.Front - (long)d.frontier.freight.length));
-            var a = map.ToMinimap(WorldSpace.FromMilli(SupplyLine.PointAlong(s, st.From, st.Lane, lo, out _)));
-            var b = map.ToMinimap(WorldSpace.FromMilli(SupplyLine.PointAlong(s, st.From, st.Lane, hi, out _)));
+            var a = map.ToMinimap(WorldSpace.FromMilli(Lanes.PointAlong(s, st.From, st.Lane, lo, out _)));
+            var b = map.ToMinimap(WorldSpace.FromMilli(Lanes.PointAlong(s, st.From, st.Lane, hi, out _)));
             p.strokeColor = new Color(0.08f, 0.05f, 0.03f, 0.95f); p.lineWidth = 6f;
             p.BeginPath(); p.MoveTo(a); p.LineTo(b); p.Stroke();
             p.strokeColor = new Color(1f, 0.78f, 0.3f); p.lineWidth = 3f;

@@ -19,9 +19,6 @@ namespace AgeOfVillages.Sim
         /// <summary>The hint line holds one line of about this many characters at 1366 wide.</summary>
         public const int MaxChars = 90;
 
-        /// <summary>Player-facing lane names, by lane index (the view's lane words read these too).</summary>
-        public static readonly string[] LaneNames = { "North trail", "Middle trail", "South trail" };
-
         readonly int[] ready = new int[Kinds];
         int until = -1, quietUntil, lastTick = -1, theirCalls = -1, theirCallTick = int.MinValue, theirCallKind, theirCallLane;
         MatchState seen;
@@ -135,7 +132,7 @@ namespace AgeOfVillages.Sim
             string what;
             if (theirCallKind == (int)TeamCallKind.GroupUp)
             {
-                string lane = theirCallLane >= 0 && theirCallLane < LaneNames.Length && theirCallLane < s.Map.Lanes.Length ? LaneNames[theirCallLane] : "a lane";
+                string lane = theirCallLane >= 0 && theirCallLane < Lanes.Names.Length && theirCallLane < s.Map.Lanes.Length ? Lanes.Names[theirCallLane] : "a lane";
                 what = "They are grouping on the " + lane;
                 nudge = PushBit | BackBit;
                 if (CanCall(s, d, player)) return Fit(what + ": call Push here or Fall back (" + Buttons + ")", what + ": call Push here or Fall back");

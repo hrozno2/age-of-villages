@@ -28,7 +28,7 @@ namespace AgeOfVillages.Sim
                     if (Owned(s, def) < listed) want = PowerFirst(s, d, def);
                 }
             if (want < 0 || !MaySite(s, want)) return false;
-            FactionSystem.BuildingCost(s, d, player, want, out int wood, out int gold);
+            Placement.Cost(s, d, player, want, out int wood, out int gold);
             var p = s.Players[player];
             if (p.Wood < (wood + bot.reserveWood) * 1000L || p.Gold < (gold + bot.reserveGold) * 1000L) return false;
             if (!FindSite(s, d, want, out TilePos at)) { noSiteVersion[want] = s.Occupancy.Version; return false; }

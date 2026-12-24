@@ -152,12 +152,12 @@ namespace AgeOfVillages.View
                     stripe.GroundLine(a, b, 0.22f, col);
                 }
                 if (s.Tick < run.StartTick) continue;
-                long length = SupplyLine.LaneLength(s, run.Lane);
+                long length = Lanes.Length(s, run.Lane);
                 for (int c = 0; c < perRun; c++)
                 {
                     long along = run.Front - (long)(c * CarStep * 1000f);
                     if (along < 0 || along > length) continue;
-                    var at = SupplyLine.PointAlong(s, run.Owner, run.Lane, along, out Vec2i dir);
+                    var at = Lanes.PointAlong(s, run.Owner, run.Lane, along, out Vec2i dir);
                     var t = Car(used++, c == 0);
                     var pos = WorldSpace.FromMilli(at);
                     pos.y = WorldGround.Height(pos.x, pos.z);

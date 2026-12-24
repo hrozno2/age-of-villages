@@ -25,7 +25,7 @@ namespace AgeOfVillages.Sim
     /// and so does a match where nobody has one (no hook below changes a number then, and nothing enters the checksum).
     /// A faction changes, through hooks in the systems that compute each number:
     /// building cost (Placement, Match.Place), build time (a head start on the site), max health (TownTech.MaxHp),
-    /// tower damage (TownTech.TowerDamage); wave unit cost, health and damage (WaveSystem) and speed (UnitStats);
+    /// tower damage (TownTech.TowerDamage); wave unit cost (WaveSystem), health and damage (Soldiers) and speed (UnitStats);
     /// growth (PopulationSystem); hauler reach and load (GatherSystem, Gathering); the supply wagon's health; scrap
     /// and bounties on deaths (HeroRewards); favoured heroes' xp (HeroRewards.AddXp). Its unique building and its
     /// passive act in <see cref="Step"/> and in those hooks:
@@ -164,15 +164,8 @@ namespace AgeOfVillages.Sim
             return v < 0 ? 0 : (int)v;
         }
 
-        /// <summary>What this player pays for the def, in whole wood and gold (the def's own cost without a faction).</summary>
-        public static void BuildingCost(MatchState s, GameDefs d, int player, int def, out int wood, out int gold)
-        {
-            if (Stream.NextIsFree(s, d, player, def) || BuildBoard.Free(s, d, player, def)) { wood = gold = 0; return; } // the core game: the first soldier building; the board's free station
-            var b = d.buildings[def];
-            int percent = Percent(s, d, player, def, Cost) + Stream.CopyPercent(s, d, player, def);
-            wood = WheelSystem.Cost(s, d, Scale(b.costWood, percent)); // content wave: Gold Rain
-            gold = WheelSystem.Cost(s, d, Scale(b.costGold, percent));
-        }
+        /// <summary>The percent the faction adds to the building's price (0 without one).</summary>
+        internal static int CostPercent(MatchState s, GameDefs d, int player, int def) { return Percent(s, d, player, def, Cost); }
 
         /// <summary>A placed site's head start: a faction that builds faster starts it part done (with that part's health).</summary>
         public static void Placed(MatchState s, GameDefs d, Building b)

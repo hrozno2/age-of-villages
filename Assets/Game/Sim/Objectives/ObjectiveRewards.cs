@@ -79,48 +79,12 @@ namespace AgeOfVillages.Sim
             if (n > 0) ObjectiveSystem.Emit(s, ObjectiveEventKind.Reward, w, n, at, lane);
         }
 
-        static readonly int[] OffX = { 0, 700, -700, 0, 0, 700, -700, 700, -700 };
-        static readonly int[] OffY = { 0, 0, 0, 700, -700, 700, -700, -700, 700 };
-
-        /// <summary>Puts count units of the unit def on the field for the side, in the lane, round the spot; returns how many. Ticks below 0: they stay until they fall.</summary>
+        /// <summary>Troops that leave again after these ticks; returns how many came.</summary>
         internal static int SpawnUnits(MatchState s, GameDefs d, int side, int lane, Vec2i at, string unit, int count, int hpPercent, int damagePercent, int ticks)
         {
-            int def = DefIndex.Unit(d, unit);
-            if (def < 0 || d.units == null) return 0;
-            var ud = d.units[def];
-            int made = 0;
-            for (int k = 0; k < count; k++)
-            {
-                var pos = new Vec2i(at.X + OffX[k % OffX.Length], at.Y + OffY[k % OffY.Length]);
-                if (!Walkable(s, pos)) pos = at;
-                int hp = Math.Max(1, ObjectiveSystem.Scale(ud.hp, hpPercent > 0 ? hpPercent : 100));
-                int dmg = Math.Max(1, ObjectiveSystem.Scale(ud.damage, damagePercent > 0 ? damagePercent : 100));
-                var u = new Unit
-                {
-                    Id = s.NextEntityId++,
-                    Owner = side,
-                    Def = def,
-                    Slot = -1,
-                    Lane = lane,
-                    Pos = pos,
-                    Hp = hp,
-                    MaxHp = hp,
-                    Damage = dmg,
-                    CooldownTicks = Math.Max(1, ud.cooldownTicks),
-                    PlainMaxHp = hp,
-                    PlainDamage = dmg,
-                };
-                s.Units.Add(u);
-                if (ticks >= 0) s.Objective.Spawned.Add(new ObjectiveSpawn { UnitId = u.Id, Ticks = Math.Max(1, ticks) });
-                made++;
-            }
+            int made = BattleMissions.Spawn(s, d, side, lane, at, unit, count, hpPercent, damagePercent);
+            for (int i = s.Units.Count - made; i < s.Units.Count; i++) s.Objective.Spawned.Add(new ObjectiveSpawn { UnitId = s.Units[i].Id, Ticks = Math.Max(1, ticks) });
             return made;
-        }
-
-        static bool Walkable(MatchState s, Vec2i p)
-        {
-            int x = p.X / Geo.Tile, y = p.Y / Geo.Tile;
-            return p.X >= 0 && p.Y >= 0 && Placement.Walkable(s, x, y);
         }
     }
 }

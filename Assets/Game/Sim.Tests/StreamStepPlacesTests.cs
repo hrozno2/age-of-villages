@@ -100,7 +100,7 @@ namespace AgeOfVillages.Sim.Tests
             Put(m, 0, "jail");
             Assert.AreEqual("railstation", Next(m));
             int def = DefIndex.Building(m.Defs, "railstation");
-            FactionSystem.BuildingCost(m.State, m.Defs, 0, def, out int wood, out int gold);
+            Placement.Cost(m.State, m.Defs, 0, def, out int wood, out int gold);
             m.State.Players[0].Gold = (gold + 50) * 1000;
             Assert.AreNotEqual("railstation", Next(m), "no gold to spare");
             m.State.Players[0].Gold = 5000000;

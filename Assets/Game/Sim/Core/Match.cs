@@ -43,7 +43,7 @@ namespace AgeOfVillages.Sim
             PopulationSystem.Step(s, Defs);
             TechSystem.Step(s, Defs);
             FortSystem.Step(s, Defs);
-            WaveSystem.Step(s, Defs);
+            if (Stream.On(s)) Stream.Step(s, Defs); else WaveSystem.Step(s, Defs); // soldiers: the core game's stream, the old game's waves
             HeroSystem.Step(s, Defs);
             SupportSystem.Step(s, Defs);
             ShopSystem.Step(s, Defs);
@@ -199,7 +199,7 @@ namespace AgeOfVillages.Sim
             if (Placement.Validate(s, Defs, player, defIndex, origin) != PlacementResult.Ok) return;
             var def = Defs.buildings[defIndex];
             var p = s.Players[player];
-            FactionSystem.BuildingCost(s, Defs, player, defIndex, out int costWood, out int costGold); // factions round
+            Placement.Cost(s, Defs, player, defIndex, out int costWood, out int costGold);
             p.Wood -= costWood * 1000;
             p.Gold -= costGold * 1000;
 
@@ -339,7 +339,7 @@ namespace AgeOfVillages.Sim
 
             LaneSystem.Init(s, defs);
             TeamComps.Init(s, defs, setup);
-            TeamSystem.Init(s, defs);
+            TeamSystem.Init(s, defs, setup);
             TechSystem.Init(s, defs);
             SupportSystem.Init(s, defs);
             s.Support.OpenCalls = setup.OpenCalls;

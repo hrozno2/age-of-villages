@@ -551,9 +551,9 @@ namespace AgeOfVillages.Sim
             int wide = Math.Max(1, d.rules.boardCols / Lanes.Count(s.Map)), sent = 0;
             for (int i = 0; i < count; i++)
             {
-                if (!WaveSystem.FreeTileNear(s, d, p, lane, at, claimed, out var tile)) break;
+                if (!Soldiers.FreeTileNear(s, d, p, lane, at, claimed, out var tile)) break;
                 claimed.Add(tile);
-                WaveSystem.Field(s, d, p, lane * wide + s.NextEntityId % wide, unit, lane, 1, tile, better, better, 0);
+                Soldiers.Field(s, d, p, lane * wide + s.NextEntityId % wide, unit, lane, 1, tile, better, better, 0);
                 sent++;
             }
             s.HouseRules.Add(new HouseRuleEvent { Tick = s.Tick, Kind = HouseRuleEventKind.Stampede, Player = p, Hero = lane, Gold = sent, At = Geo.TileCenter(at) });

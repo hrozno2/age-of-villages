@@ -136,7 +136,7 @@ namespace AgeOfVillages.Sim
         static void Refund(MatchState s, GameDefs d, Building b, int percent, out int wood, out int gold)
         {
             int costWood = b.PaidWood, costGold = b.PaidGold; // what was paid: the next copy costs more than this one did
-            if (!Stream.On(s)) FactionSystem.BuildingCost(s, d, b.Owner, b.Def, out costWood, out costGold);
+            if (!Stream.On(s)) Placement.Cost(s, d, b.Owner, b.Def, out costWood, out costGold);
             wood = (int)((long)Math.Max(0, costWood) * percent / 100);
             gold = (int)((long)Math.Max(0, costGold) * percent / 100);
         }

@@ -33,7 +33,7 @@ namespace AgeOfVillages.Sim
     /// Races round (Vitroseau). Each player may play a race (MatchSetup.Races); a player with none, or with a race whose
     /// trait numbers are all 0 (Humans), plays exactly as before, and a match where nobody has a trait adds nothing to
     /// the checksum. A race is a look, names and one trait; the trait acts through three hooks: building max health
-    /// (TownTech.MaxHp), wave fighters' health (WaveSystem) and heroes' experience (HeroRewards.AddXp).
+    /// (TownTech.MaxHp), soldiers' health (Soldiers) and heroes' experience (HeroRewards.AddXp).
     /// </summary>
     public static class RaceSystem
     {

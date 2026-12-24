@@ -97,8 +97,8 @@ namespace AgeOfVillages.Sim.Tests
         {
             var m = NewMatch("compact", "dominion");
             int house = Building(m, "house"), watch = Building(m, "watchtower");
-            FactionSystem.BuildingCost(m.State, m.Defs, 0, house, out int w0, out _);
-            FactionSystem.BuildingCost(m.State, m.Defs, 1, watch, out int w1, out int g1);
+            Placement.Cost(m.State, m.Defs, 0, house, out int w0, out _);
+            Placement.Cost(m.State, m.Defs, 1, watch, out int w1, out int g1);
             Assert.AreEqual(m.Defs.buildings[house].costWood * 70 / 100, w0, "Compact houses 30% cheaper");
             Assert.AreEqual(m.Defs.buildings[watch].costWood * 115 / 100, w1, "Dominion builds dearer");
             Assert.AreEqual(m.Defs.buildings[watch].costGold * 115 / 100, g1);

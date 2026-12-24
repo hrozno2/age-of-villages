@@ -353,7 +353,7 @@ namespace AgeOfVillages.Sim
             {
                 var a = Geo.TileCenter(w[back ? w.Length - 1 - i : i]);
                 var b = Geo.TileCenter(w[back ? w.Length - 2 - i : i + 1]);
-                long len = ObjectiveSystem.ISqrt(Geo.DistSq(a, b));
+                long len = Geo.ISqrt(Geo.DistSq(a, b));
                 for (long k = 0; k < len; k += Geo.Tile)
                 {
                     var at = new Vec2i((int)(a.X + (b.X - a.X) * k / len), (int)(a.Y + (b.Y - a.Y) * k / len));
@@ -386,13 +386,13 @@ namespace AgeOfVillages.Sim
             for (int i = 0; i < r.trainSoldiers; i++)
             {
                 int unit = mix[i % mix.Count];
-                if (!WaveSystem.FreeTileNear(s, d, p, lane, at, claimed, out var tile)) break;
+                if (!Soldiers.FreeTileNear(s, d, p, lane, at, claimed, out var tile)) break;
                 claimed.Add(tile);
                 var kind = StreamKinds.Of(d, unit);
                 int better = StreamKinds.SchoolPercent(s, d, p, kind.school);
                 string row = d.units[unit].preferredRow;
                 int line = row == "Back" ? d.rules.boardRows - 1 : row == "Middle" ? d.rules.boardRows / 2 : 0;
-                WaveSystem.Field(s, d, p, line * d.rules.boardCols + lane * wide + s.NextEntityId % wide, unit, lane, 1, tile,
+                Soldiers.Field(s, d, p, line * d.rules.boardCols + lane * wide + s.NextEntityId % wide, unit, lane, 1, tile,
                     better + StreamUpgrades.Percent(s, d, p, kind, "hp"), better + StreamUpgrades.Percent(s, d, p, kind, "damage"), 0);
                 sent++;
             }

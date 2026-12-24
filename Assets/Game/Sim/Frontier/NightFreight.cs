@@ -71,7 +71,7 @@ namespace AgeOfVillages.Sim
             var b = d.buildings[def];
             var centre = new Vec2i(origin.X * Geo.Tile + b.width * Geo.Tile / 2, origin.Y * Geo.Tile + b.height * Geo.Tile / 2);
             for (int l = 0; l < s.Map.Lanes.Length; l++)
-                if (SupplyLine.OnLane(s, 0, l, centre, (long)h.railReach * Geo.Tile, out _)) return PlacementResult.Ok;
+                if (Lanes.OnLane(s, 0, l, centre, (long)h.railReach * Geo.Tile, out _)) return PlacementResult.Ok;
             return PlacementResult.NeedsRail;
         }
 
@@ -113,7 +113,7 @@ namespace AgeOfVillages.Sim
             {
                 case TrainPhase.Idle:
                     if (s.Tick < st.NextRun - r.warningTicks) return;
-                    if (!ObjectiveSystem.Clear(s, r.warningTicks + (int)((SupplyLine.LaneLength(s, st.NextLane) + r.length) / r.speed))) { st.NextRun = s.Tick + 1 + r.warningTicks; return; } // a big fight goes first
+                    if (!ObjectiveSystem.Clear(s, r.warningTicks + (int)((Lanes.Length(s, st.NextLane) + r.length) / r.speed))) { st.NextRun = s.Tick + 1 + r.warningTicks; return; } // a big fight goes first
                     st.Phase = TrainPhase.Warning;
                     st.Lane = st.NextLane;
                     st.Thrower = st.NextThrower;
@@ -131,7 +131,7 @@ namespace AgeOfVillages.Sim
                 default:
                     st.Front += r.speed;
                     Strike(s, d, r);
-                    long length = SupplyLine.LaneLength(s, st.Lane);
+                    long length = Lanes.Length(s, st.Lane);
                     if (st.Front - (long)r.length <= length) return;
                     st.Phase = TrainPhase.Idle;
                     st.Runs++;
@@ -157,7 +157,7 @@ namespace AgeOfVillages.Sim
             for (int i = 0; i < s.Units.Count; i++)
             {
                 var u = s.Units[i];
-                if (u.Hp <= 0 || !SupplyLine.OnLane(s, st.From, st.Lane, u.Pos, r.halfWidth, out long along) || along < lo || along > hi) continue;
+                if (u.Hp <= 0 || !Lanes.OnLane(s, st.From, st.Lane, u.Pos, r.halfWidth, out long along) || along < lo || along > hi) continue;
                 if (st.Hit.Contains(u.Id) || InTown(s, d, u.Pos)) continue;
                 st.Hit.Add(u.Id);
                 long damage = (train.damageFlat + (long)u.MaxHp * train.damagePercent / 100) * r.damagePercent / 100;
@@ -177,7 +177,7 @@ namespace AgeOfVillages.Sim
             {
                 var h = g.Haulers[i];
                 if (h.State == HaulerState.Down || st.Hit.Contains(-(h.Id + 1))) continue;
-                if (!SupplyLine.OnLane(s, st.From, st.Lane, h.Pos, r.halfWidth, out long along) || along < lo || along > hi || InTown(s, d, h.Pos)) continue;
+                if (!Lanes.OnLane(s, st.From, st.Lane, h.Pos, r.halfWidth, out long along) || along < lo || along > hi || InTown(s, d, h.Pos)) continue;
                 st.Hit.Add(-(h.Id + 1));
                 h.Carry = 0;
                 h.DropId = 0;
@@ -208,8 +208,8 @@ namespace AgeOfVillages.Sim
             if (!st.On || !u.IsHero || st.Phase == TrainPhase.Idle) return false;
             var r = Rules(d);
             long edge = (long)r.halfWidth + r.dodgeMargin;
-            if (!SupplyLine.OnLane(s, st.From, st.Lane, u.Pos, edge, out long along) || !Danger(s, r, along) || InTown(s, d, u.Pos)) return false;
-            var on = SupplyLine.PointAlong(s, st.From, st.Lane, along, out var dir);
+            if (!Lanes.OnLane(s, st.From, st.Lane, u.Pos, edge, out long along) || !Danger(s, r, along) || InTown(s, d, u.Pos)) return false;
+            var on = Lanes.PointAlong(s, st.From, st.Lane, along, out var dir);
             long dx = dir.X, dy = dir.Y, len = Math.Max(1, HeroRoute.Isqrt(dx * dx + dy * dy));
             long across = (dx * (u.Pos.Y - on.Y) - dy * (u.Pos.X - on.X)) / len;
             // On the line itself: whichever side the unit's number says, so two heroes there do not always pick one.
@@ -229,8 +229,8 @@ namespace AgeOfVillages.Sim
             if (!st.On || !u.IsHero || u.Hp <= 0 || st.Phase == TrainPhase.Idle || (was.X == u.Pos.X && was.Y == u.Pos.Y)) return;
             var r = Rules(d);
             long edge = (long)r.halfWidth + r.dodgeMargin;
-            if (!SupplyLine.OnLane(s, st.From, st.Lane, u.Pos, edge, out long along) || !Danger(s, r, along) || InTown(s, d, u.Pos)) return;
-            if (SupplyLine.OnLane(s, st.From, st.Lane, was, edge, out _)) return;
+            if (!Lanes.OnLane(s, st.From, st.Lane, u.Pos, edge, out long along) || !Danger(s, r, along) || InTown(s, d, u.Pos)) return;
+            if (Lanes.OnLane(s, st.From, st.Lane, was, edge, out _)) return;
             u.Pos = was;
         }
 

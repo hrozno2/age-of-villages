@@ -29,7 +29,7 @@ namespace AgeOfVillages.Sim
                 if (b.Complete && SupplyLine.IsTraining(d, b.Def)) training++;
             }
             if (training < bot.depotMinTraining) return false;
-            FactionSystem.BuildingCost(s, d, player, depot, out int wood, out int gold);
+            Placement.Cost(s, d, player, depot, out int wood, out int gold);
             var p = s.Players[player];
             if (p.Wood < wood * 1000L || p.Gold < gold * 1000L) return false;
             if (!FindSite(s, d, depot, out TilePos at)) { noSiteVersion[depot] = s.Occupancy.Version; return false; }

@@ -11,7 +11,7 @@ namespace AgeOfVillages.Sim
         public int everyTicks, perBuilding;
         /// <summary>A Generator stops burning when the town is down to this much wood, so it can always build its way out.</summary>
         public int generatorKeepsWood;
-        /// <summary>The fives a side may play with; the seed picks one for each side (see TeamComps.DrawSquad).</summary>
+        /// <summary>The fives a side may play with; the seed picks one for each side (see Stream.Squad).</summary>
         public List<StreamSquad> squads;
         /// <summary>The fighting stats: Armor, Magic Resist, mana and the rest (see StreamStats).</summary>
         public StatRules stats;
@@ -140,7 +140,22 @@ namespace AgeOfVillages.Sim
 
         public static bool On(MatchState s) { return HouseRules.On(s, HouseRule.Stream); }
 
+        /// <summary>The same before the match exists.</summary>
+        internal static bool On(GameDefs d, MatchSetup setup) { return (HouseRules.Read(d, setup.HouseRules) & HouseRule.Stream) != 0; }
+
         static bool Trains(GameDefs d, int def) { return !string.IsNullOrEmpty(d.buildings[def].unlocksUnit); }
+
+        /// <summary>The five heroes a side plays with: the squad the setup names, else one of stream.squads by the seed; null without any.</summary>
+        internal static List<RosterSlot> Squad(GameDefs d, MatchSetup setup, int side)
+        {
+            var squads = On(d, setup) ? d.houseRules.stream.squads : null;
+            if (squads == null || squads.Count == 0 || Teams.Clamp(setup.TeamSize) != Teams.MaxSize) return null;
+            var named = setup.Comps != null && side < setup.Comps.Length ? squads.Find(q => q.id == setup.Comps[side]) : null;
+            if (named != null) return named.heroes;
+            var rng = new SimRandom(unchecked((uint)setup.Seed * 2654435761u ^ (uint)(side + 1) * 0x9E3779B9u));
+            rng.Next(7);
+            return squads[rng.Next(squads.Count)].heroes;
+        }
 
         /// <summary>Faults in stream.squads: every squad has five different heroes of the defs.</summary>
         internal static void ValidateSquads(GameDefs d, List<string> errors)
@@ -154,7 +169,7 @@ namespace AgeOfVillages.Sim
 
         internal static void Extend(GameDefs d, MatchSetup setup)
         {
-            if ((HouseRules.Read(d, setup.HouseRules) & HouseRule.Stream) == 0) return;
+            if (!On(d, setup)) return;
             StreamKinds.Extend(d);
             StreamSpoils.Extend(d);
             StreamPlaces.Extend(d);
@@ -473,7 +488,7 @@ namespace AgeOfVillages.Sim
         {
             taken = taken ?? new List<TilePos>();
             var from = at ?? (WonSpot(s, d, b.Owner, lane, out var spot) ? spot : Door(d, b));
-            if (!WaveSystem.FreeTileNear(s, d, b.Owner, lane, from, taken, out var tile)) return null;
+            if (!Soldiers.FreeTileNear(s, d, b.Owner, lane, from, taken, out var tile)) return null;
             taken.Add(tile);
             // A place in the old board's shape, so heroes' bonds and the lanes' formations know the soldier's row and trail.
             string row = d.units[unit].preferredRow;
@@ -481,7 +496,7 @@ namespace AgeOfVillages.Sim
             int wide = Math.Max(1, d.rules.boardCols / Lanes.Count(s.Map));
             int extra = CampaignMatchHook.FirstSoldiers(s, d, b.Owner);
             int hpBetter = extra + Better(s, d, b, unit, "hp"), dmgBetter = extra + Better(s, d, b, unit, "damage");
-            var u = WaveSystem.Field(s, d, b.Owner, line * d.rules.boardCols + lane * wide + s.NextEntityId % wide, unit, lane, 1, tile, hpBetter, dmgBetter, 0);
+            var u = Soldiers.Field(s, d, b.Owner, line * d.rules.boardCols + lane * wide + s.NextEntityId % wide, unit, lane, 1, tile, hpBetter, dmgBetter, 0);
             u.Gifts = StreamNeighbours.Gifts(s, d, b);
             return u;
         }
@@ -504,7 +519,7 @@ namespace AgeOfVillages.Sim
                 long dx = b.X - a.X, dy = b.Y - a.Y, px = u.Pos.X - a.X, py = u.Pos.Y - a.Y, l2 = dx * dx + dy * dy;
                 long t = px * dx + py * dy;
                 if (l2 == 0 || t <= 0 || t >= l2) continue;
-                long len = ObjectiveSystem.ISqrt(l2), off = (dx * py - dy * px) / len;
+                long len = Geo.ISqrt(l2), off = (dx * py - dy * px) / len;
                 if ((off < 0 ? -off : off) >= (best < 0 ? -best : best)) continue;
                 best = off; bx = -dy * 1000 / len; by = dx * 1000 / len; found = true;
             }
@@ -583,7 +598,7 @@ namespace AgeOfVillages.Sim
                 {
                     if (!Counted(d, def) || !hasSite(def) || !Offered(s, d, def, player) || AtCap(s, d, player, def) || BuildBoard.HallTierFor(s, d, player, def) > TownTech.HallTier(s, player)) continue;
                     if (pass == 0 && Copies(s, player, def) > 0) continue; // first the kinds it lacks
-                    FactionSystem.BuildingCost(s, d, player, def, out int wood, out int gold);
+                    Placement.Cost(s, d, player, def, out int wood, out int gold);
                     if (wood + gold < bestCost) { best = def; bestCost = wood + gold; }
                 }
                 if (best >= 0) return best;

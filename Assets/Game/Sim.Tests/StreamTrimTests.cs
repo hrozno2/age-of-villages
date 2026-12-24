@@ -221,7 +221,7 @@ namespace AgeOfVillages.Sim.Tests
             foreach (var f in r.factions)
                 if (f.unique != null) Assert.AreEqual(-1, DefIndex.Building(m.Defs, f.unique.id), "no " + f.unique.id);
             int house = DefIndex.Building(m.Defs, "house");
-            FactionSystem.BuildingCost(m.State, m.Defs, 0, house, out int wood, out int gold);
+            Placement.Cost(m.State, m.Defs, 0, house, out int wood, out int gold);
             Assert.AreEqual(m.Defs.buildings[house].costWood, wood);
             Assert.AreEqual(m.Defs.buildings[house].costGold, gold);
         }

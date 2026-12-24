@@ -215,7 +215,7 @@ namespace AgeOfVillages.Sim.Tests
             Assert.AreEqual(3, BuildBoard.HallTierFor(m.State, m.Defs, 0, station));
             Send(m, new PickBranch { Player = 0, Step = 0, Option = 1 });
             Assert.AreEqual(2, BuildBoard.HallTierFor(m.State, m.Defs, 0, station));
-            FactionSystem.BuildingCost(m.State, m.Defs, 0, station, out int wood, out int gold);
+            Placement.Cost(m.State, m.Defs, 0, station, out int wood, out int gold);
             Assert.AreEqual(0, wood + gold);
             Put(m, 0, "railstation");
             Assert.Less(BuildBoard.TrainTicks(m.State, m.Defs, 0, 1000), 1000, "trains come sooner");

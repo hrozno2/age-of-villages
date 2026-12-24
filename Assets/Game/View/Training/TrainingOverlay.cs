@@ -13,7 +13,6 @@ namespace AgeOfVillages.View
     [DefaultExecutionOrder(140)]
     public sealed class TrainingOverlay : MonoBehaviour
     {
-        public const string Speaker = "Deputy Ames";
         /// <summary>Seconds of no order before the clearer line; a task alone gets longer.</summary>
         public const float HintAfter = 20f, HintAfterAlone = 60f;
         const float GlowPad = 4f, MoveSeconds = 0.6f;
@@ -84,7 +83,7 @@ namespace AgeOfVillages.View
             card = MenuUi.Box("training-card", layer, "training-card");
             Wood.Nail(card);
             var top = MenuUi.Box("training-card__top", card);
-            speaker = MenuUi.Text(Speaker, "training-card__speaker", top, "training-speaker");
+            speaker = MenuUi.Text(GuideHud.Speaker, "training-card__speaker", top, "training-speaker");
             count = MenuUi.Text("", "training-card__count", top, "training-count");
             line = MenuUi.Text("", "training-card__line", card, "training-line");
             var row = MenuUi.Box("menu-row menu-row--end", card);

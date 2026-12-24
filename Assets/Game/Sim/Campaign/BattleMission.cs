@@ -246,8 +246,42 @@ namespace AgeOfVillages.Sim
             int made = 0, lanes = Lanes.Count(s.Map);
             for (int lane = 0; lane < lanes; lane++)
                 if (t.Lane < 0 || t.Lane == lane || (t.Lane >= lanes && lane == 0))
-                    made += ObjectiveRewards.SpawnUnits(s, d, t.Player, lane, Geo.TileCenter(tile), t.Unit, t.Count, t.Percent, t.Percent, -1);
+                    made += Spawn(s, d, t.Player, lane, Geo.TileCenter(tile), t.Unit, t.Count, t.Percent, t.Percent);
             return made;
+        }
+
+        static readonly int[] OffX = { 0, 700, -700, 0, 0, 700, -700, 700, -700 };
+        static readonly int[] OffY = { 0, 0, 0, 700, -700, 700, -700, -700, 700 };
+
+        /// <summary>Puts count units of the unit def on the field for the side, in the lane, round the spot; returns how many.</summary>
+        internal static int Spawn(MatchState s, GameDefs d, int side, int lane, Vec2i at, string unit, int count, int hpPercent, int damagePercent)
+        {
+            int def = DefIndex.Unit(d, unit);
+            if (def < 0 || d.units == null) return 0;
+            var ud = d.units[def];
+            int hp = Math.Max(1, (int)((long)ud.hp * (hpPercent > 0 ? hpPercent : 100) / 100));
+            int damage = Math.Max(1, (int)((long)ud.damage * (damagePercent > 0 ? damagePercent : 100) / 100));
+            for (int k = 0; k < count; k++)
+            {
+                var pos = new Vec2i(at.X + OffX[k % OffX.Length], at.Y + OffY[k % OffY.Length]);
+                if (pos.X < 0 || pos.Y < 0 || !Placement.Walkable(s, pos.X / Geo.Tile, pos.Y / Geo.Tile)) pos = at;
+                s.Units.Add(new Unit
+                {
+                    Id = s.NextEntityId++,
+                    Owner = side,
+                    Def = def,
+                    Slot = -1,
+                    Lane = lane,
+                    Pos = pos,
+                    Hp = hp,
+                    MaxHp = hp,
+                    Damage = damage,
+                    CooldownTicks = Math.Max(1, ud.cooldownTicks),
+                    PlainMaxHp = hp,
+                    PlainDamage = damage,
+                });
+            }
+            return Math.Max(0, count);
         }
 
         internal static void Checksum(MatchState s, ref Match.Fnv h)
