@@ -93,14 +93,14 @@ namespace AgeOfVillages.View
             shown = list.Count;
         }
 
-        // The core game: the side's flag where the last enemy tower of a trail fell, while its soldiers hold the spot.
+        // The core game: the side's flag where the last enemy tower of a trail fell, while the spot is its own.
         void DrawFlags(MatchState s, GameDefs d)
         {
             int lanes = Lanes.Count(s.Map);
             for (int i = 0; i < s.Players.Length * lanes; i++)
             {
                 if (flags.Count <= i) flags.Add(Flag(i / lanes));
-                bool won = Stream.Camp(s, d, i / lanes, i % lanes, out var tile) && Stream.Holds(s, d, i / lanes, tile);
+                bool won = Stream.WonSpot(s, d, i / lanes, i % lanes, out var tile);
                 if (flags[i].gameObject.activeSelf != won) flags[i].gameObject.SetActive(won);
                 if (!won) continue;
                 var at = WorldSpace.FromMilli(Geo.TileCenter(tile));

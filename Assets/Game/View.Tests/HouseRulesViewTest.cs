@@ -446,7 +446,7 @@ namespace AgeOfVillages.View.Tests
             var tower = s.Buildings.First(b => b.Owner == 1 - me && b.Lane == 1 && d.buildings[b.Def].laneTier == 1);
             Object.FindAnyObjectByType<RtsCamera>().LookAt(WorldSpace.FromMilli(Geo.TileCenter(tower.Origin)), 18f);
             for (int f = 0; f < 60; f++) yield return null;
-            yield return Shot(hudDoc, "core-camp-before", 1366, 768, true);
+            yield return Shot(hudDoc, "core-spot-before", 1366, 768, true);
             tower.Hp = 0;
             yield return SimWait.Ticks(runner, 10);
             var flag = Object.FindAnyObjectByType<HouseRulesView>().GetComponentsInChildren<MeshFilter>(true).Where(x => x.name == "Spot flag").ElementAt(me * Lanes.Count(s.Map) + 1).gameObject;
@@ -455,7 +455,7 @@ namespace AgeOfVillages.View.Tests
             Assert.IsTrue(flag.activeSelf, "its flag is up");
             Assert.IsTrue(Enumerable.Range(0, EventFeed.Current.Count).Any(i => EventFeed.Current.TextOf(i).Contains("start there now")), "the log says it is won");
             for (int f = 0; f < 60; f++) yield return null;
-            yield return Shot(hudDoc, "core-camp-after", 1366, 768, true);
+            yield return Shot(hudDoc, "core-spot-after", 1366, 768, true);
             var at = Geo.TileCenter(tower.Origin);
             for (int k = 0; k < 6; k++)
                 s.Units.Add(new Unit { Id = 830000 + k, Owner = 1 - me, Def = DefIndex.Unit(d, "deputy"), Slot = 0, Lane = 1, Pos = new Vec2i(at.X - 3000 + k * 1200, at.Y - 2500), Hp = 50000, MaxHp = 50000, Damage = 1, CooldownTicks = 10, StunTicks = 1000 });

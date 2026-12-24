@@ -40,15 +40,6 @@ namespace AgeOfVillages.Sim
             return copy;
         }
 
-        // ---- The last act ----
-
-        /// <summary>The damage a building takes: from crackTick towers, walls and halls crack, crackPercent more every minute.</summary>
-        internal static int Cracked(MatchState s, GameDefs d, int damage)
-        {
-            if (!Stream.On(s) || Rules(d).crackPercent <= 0 || s.Tick < Rules(d).crackTick) return damage;
-            return (int)((long)damage * (100 + Rules(d).crackPercent * ((s.Tick - Rules(d).crackTick) / 600 + 1)) / 100);
-        }
-
         // ---- The Red Ghost's charge ----
 
         /// <summary>Whether this unit is the Red Ghost on its charge.</summary>

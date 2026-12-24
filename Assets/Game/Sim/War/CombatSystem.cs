@@ -53,7 +53,7 @@ namespace AgeOfVillages.Sim
         /// <summary>What a building takes of the damage on it: its kind's share, the Town Wall's shield over the hall and inner towers, the final battle's ward over the city, the core game's University.</summary>
         internal static int StructureTakes(MatchState s, GameDefs d, Building b, int hallDef, int damage)
         {
-            return StreamLate.Cracked(s, d, StreamPlaces.Taken(s, d, b, Siege.Warded(s, d, b, hallDef, FortSystem.WallShield(s, d, b, LaneSystem.StructureDamage(s, d, b, damage)))));
+            return StreamPlaces.Taken(s, d, b, Siege.Warded(s, d, b, hallDef, FortSystem.WallShield(s, d, b, LaneSystem.StructureDamage(s, d, b, damage))));
         }
 
         // Damage queued this tick, by index into s.Units and s.Buildings, which do not change until it is applied.

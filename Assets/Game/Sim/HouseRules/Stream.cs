@@ -28,10 +28,8 @@ namespace AgeOfVillages.Sim
         public int rewardPercent;
         /// <summary>Percent more health and damage of a building's soldiers for each level above its first.</summary>
         public int levelPercent;
-        /// <summary>How near (milli-tiles) soldiers must stand to a fallen tower to count for who holds the spot (see Stream.Holds).</summary>
-        public int campReach;
-        /// <summary>From crackTick on, buildings take crackPercent more damage with every minute (0: never; see StreamLate).</summary>
-        public int crackTick, crackPercent;
+        /// <summary>How near (milli-tiles) soldiers must stand to a fallen tower to count for whose spot it is (see Stream.WonSpot).</summary>
+        public int spotReach;
         /// <summary>Everything onto one trail: how long, and the wait from its start to the next.</summary>
         public int allTicks, allWaitTicks;
         /// <summary>The bot throws everything onto one trail from this tick on.</summary>
@@ -393,28 +391,25 @@ namespace AgeOfVillages.Sim
             return n < 0 ? 0 : n;
         }
 
-        /// <summary>The spot on this trail where the last enemy tower fell, the player's camp there. False while they all stand.</summary>
-        public static bool Camp(MatchState s, GameDefs d, int player, int lane, out TilePos at)
+        /// <summary>
+        /// Take a tower and the spot is yours, until more enemy soldiers than yours stand on it: your soldiers for that trail
+        /// start there. The spot is where the last enemy tower of the trail fell; false with none, or while it is lost.
+        /// </summary>
+        public static bool WonSpot(MatchState s, GameDefs d, int player, int lane, out TilePos spot)
         {
-            at = default(TilePos);
+            spot = default(TilePos);
             int down = FallenTowers(s, d, player, lane);
-            foreach (var t in s.Map.LaneTowers)
-                if (t.Lane == lane && t.Tier == down && Sides.Hostile(s, t.Owner, player)) { at = t.Origin; return true; }
-            return false;
-        }
-
-        /// <summary>Whether the player holds its camp: no more enemy soldiers than its own stand within campReach of it. New soldiers for the trail then start there.</summary>
-        public static bool Holds(MatchState s, GameDefs d, int player, TilePos camp)
-        {
-            var at = Geo.TileCenter(camp);
-            long reach = d.houseRules.stream.campReach;
-            int own = 0, foes = 0;
+            if (down == 0) return false;
+            foreach (var t in s.Map.LaneTowers) if (t.Lane == lane && t.Tier == down && Sides.Hostile(s, t.Owner, player)) spot = t.Origin;
+            var at = Geo.TileCenter(spot);
+            long reach = d.houseRules.stream.spotReach;
+            int more = 0; // enemy soldiers there beyond the player's own
             foreach (var u in s.Units)
             {
                 if (u.IsHero || u.Hp <= 0 || u.Owner == Camps.Neutral || Geo.DistSq(u.Pos, at) > reach * reach) continue;
-                if (u.Owner == player) own++; else if (Sides.Hostile(s, u.Owner, player)) foes++;
+                if (u.Owner == player) more--; else if (Sides.Hostile(s, u.Owner, player)) more++;
             }
-            return own >= foes;
+            return more <= 0;
         }
 
         /// <summary>Whether the building sends soldiers now: finished, staffed, and powered if it needs that.</summary>
@@ -439,11 +434,11 @@ namespace AgeOfVillages.Sim
             return kind == null ? better : better + StreamKinds.SchoolPercent(s, d, b.Owner, kind.school) + StreamUpgrades.Percent(s, d, b.Owner, kind, stat);
         }
 
-        /// <summary>A soldier of this kind out of the building's door, or from the camp it holds on this trail, as strong as the building makes it; null with no room.</summary>
+        /// <summary>A soldier of this kind out of the building's door, or from the spot the town has won on this trail, as strong as the building makes it; null with no room.</summary>
         internal static Unit Field(MatchState s, GameDefs d, Building b, int lane, int unit)
         {
             var def = d.buildings[b.Def];
-            var door = Camp(s, d, b.Owner, lane, out var camp) && Holds(s, d, b.Owner, camp) ? camp : new TilePos(b.Origin.X + def.width / 2, b.Origin.Y + def.height / 2);
+            var door = WonSpot(s, d, b.Owner, lane, out var spot) ? spot : new TilePos(b.Origin.X + def.width / 2, b.Origin.Y + def.height / 2);
             if (!WaveSystem.FreeTileNear(s, d, b.Owner, lane, door, new List<TilePos>(), out var tile)) return null;
             // A place in the old board's shape, so heroes' bonds and the lanes' formations know the soldier's row and trail.
             string row = d.units[unit].preferredRow;

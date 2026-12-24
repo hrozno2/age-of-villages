@@ -2921,7 +2921,7 @@
       "buildings": ["house", "homestead", "lumbercamp", "mine", "sheriff", "range", "stable", "teslaworkshop", "smithy", "saloon", "market", "watchtower", "depot", "bathhouse", "apothecary", "clocktower", "livery", "powderhouse", "generator", "farm", "windmill"],
       "rewardPercent": 30,
       "levelPercent": 40,
-      "campReach": 6000, "crackTick": 9600, "crackPercent": 0,
+      "spotReach": 6000,
       "allTicks": 200,
       "allWaitTicks": 1200,
       "botAllFromTick": 3000,
@@ -3266,7 +3266,7 @@
         {"id": "brew", "amount": 0, "title": "A brew", "text": "You cleared a camp and won its ingredient. Brew it in the Hero Shop and choose the hero who drinks it."},
         {"id": "bugle", "amount": 8, "title": "All here", "text": "You are winning the {trail}. Click a soldier building and press All here: every new soldier goes there for {seconds} seconds."},
         {"id": "ghost", "amount": 0, "title": "The Red Ghost", "text": "It comes once a match. Whoever fells it can make the one legendary item. Your heroes go for it by themselves."},
-        {"id": "tower", "amount": 0, "title": "A tower down", "text": "Their tower on the {trail} fell. Hold the spot: your soldiers for that trail start there."}
+        {"id": "tower", "amount": 0, "title": "A tower down", "text": "Their tower on the {trail} fell. The spot is yours until more of their soldiers than yours stand on it: your soldiers for that trail start there."}
       ]
     }
   },

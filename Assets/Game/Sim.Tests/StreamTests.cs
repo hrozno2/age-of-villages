@@ -144,23 +144,23 @@ namespace AgeOfVillages.Sim.Tests
         }
 
         [Test]
-        public void SoldiersStartWhereTheLastTowerFellWhileTheirTownHoldsTheSpot()
+        public void SoldiersStartWhereTheLastTowerFellUntilMoreEnemiesStandThere()
         {
             var m = New();
             var s = m.State;
             var home = Put(m, 0, "sheriff");
             m.Enqueue(new SetBuildingLane { Player = 0, BuildingId = home.Id, Lane = 1 });
-            Assert.IsFalse(Stream.Camp(s, m.Defs, 0, 1, out _), "every tower stands");
+            Assert.IsFalse(Stream.WonSpot(s, m.Defs, 0, 1, out _), "every tower stands");
             var tower = s.Buildings.First(b => b.Owner == 1 && b.Lane == 1 && m.Defs.buildings[b.Def].laneTier == 1);
             tower.Hp = 0;
             m.Tick();
-            Assert.IsTrue(Stream.Camp(s, m.Defs, 0, 1, out var camp));
-            Assert.AreEqual(tower.Origin, camp);
-            Assert.IsFalse(Stream.Camp(s, m.Defs, 0, 0, out _), "not on the other trails");
-            Assert.IsFalse(Stream.Camp(s, m.Defs, 1, 1, out _), "not for the town that lost it");
-            Assert.Less(Far(m, camp), 4, "it starts at the camp");
-            for (int i = 0; i < 20; i++) TestWorld.SpawnUnit(m, 1, "deputy", new TilePos(camp.X - 1, camp.Y)).Hp = 1000000;
-            Assert.IsFalse(Stream.Holds(s, m.Defs, 0, camp), "more of theirs stand there");
+            Assert.IsTrue(Stream.WonSpot(s, m.Defs, 0, 1, out var spot));
+            Assert.AreEqual(tower.Origin, spot);
+            Assert.IsFalse(Stream.WonSpot(s, m.Defs, 0, 0, out _), "not on the other trails");
+            Assert.IsFalse(Stream.WonSpot(s, m.Defs, 1, 1, out _), "not for the town that lost it");
+            Assert.Less(Far(m, spot), 4, "it starts there");
+            for (int i = 0; i < 20; i++) TestWorld.SpawnUnit(m, 1, "deputy", new TilePos(spot.X - 1, spot.Y)).Hp = 1000000;
+            Assert.IsFalse(Stream.WonSpot(s, m.Defs, 0, 1, out _), "more of theirs stand there");
             Assert.Less(Far(m, home.Origin), 4, "back out of the building's own door");
         }
 
