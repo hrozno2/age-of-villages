@@ -38,15 +38,15 @@ namespace AgeOfVillages.View
             switch (s)
             {
                 case Swatch.Timber: case Swatch.TimberDark: case Swatch.Weathered: case Swatch.Plank: case Swatch.Birch:
-                case Swatch.Paint: case Swatch.Cedar: case Swatch.BarnRed: case Swatch.Ochre: case Swatch.Whitewash: case Swatch.Sage: return SurfaceLayer.Planks;
+                case Swatch.Paint: case Swatch.Cedar: case Swatch.RanchRed: case Swatch.BarnRed: case Swatch.Ochre: case Swatch.Whitewash: case Swatch.Sage: return SurfaceLayer.Planks;
                 case Swatch.Shingle: case Swatch.TeamRedDark: case Swatch.TeamBlueDark: case Swatch.IceDark: case Swatch.Lapis: return SurfaceLayer.Shingles;
                 case Swatch.Tin: return SurfaceLayer.Tin;
                 case Swatch.Stone: case Swatch.IceStone: return SurfaceLayer.Stone;
                 case Swatch.Brick: return SurfaceLayer.Brick;
                 case Swatch.Adobe: return SurfaceLayer.Plaster;
-                case Swatch.Canvas: case Swatch.TeamRed: case Swatch.TeamBlue: case Swatch.ClothRed: case Swatch.ClothRedDark: case Swatch.ClothBlue: case Swatch.ClothBlueDark: case Swatch.Shirt: case Swatch.Denim: case Swatch.Duster: return SurfaceLayer.Cloth;
+                case Swatch.Canvas: case Swatch.TeamRed: case Swatch.TeamBlue: case Swatch.ClothRed: case Swatch.ClothRedDark: case Swatch.ClothBlue: case Swatch.ClothBlueDark: case Swatch.Shirt: case Swatch.Denim: case Swatch.Duster: case Swatch.PlumCanvas: return SurfaceLayer.Cloth;
                 case Swatch.Leather: case Swatch.Felt: case Swatch.FeltBlack: return SurfaceLayer.Leather;
-                case Swatch.Iron: case Swatch.Copper: return SurfaceLayer.Iron;
+                case Swatch.Iron: case Swatch.Copper: case Swatch.BlackIron: return SurfaceLayer.Iron;
                 case Swatch.Bark: return SurfaceLayer.Bark;
                 case Swatch.Hay: case Swatch.Crop: return SurfaceLayer.Thatch;
                 case Swatch.Rock: case Swatch.RockDark: case Swatch.Mesa: case Swatch.MesaLight: case Swatch.Dirt: case Swatch.Soil: case Swatch.Furrow: return SurfaceLayer.Earth;
