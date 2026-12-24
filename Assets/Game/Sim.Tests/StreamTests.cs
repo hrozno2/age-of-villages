@@ -132,7 +132,7 @@ namespace AgeOfVillages.Sim.Tests
         }
 
         [Test]
-        public void AFallenTowerMakesTheAttackersOnThatTrailStronger()
+        public void AFallenTowerCountsOnItsOwnTrailForTheOtherSide()
         {
             var m = New();
             Assert.AreEqual(0, Stream.FallenTowers(m.State, m.Defs, 0, 1));

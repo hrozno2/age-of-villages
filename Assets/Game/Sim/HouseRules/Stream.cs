@@ -19,8 +19,6 @@ namespace AgeOfVillages.Sim
         public int rewardPercent;
         /// <summary>Percent more health and damage of a building's soldiers for each level above its first.</summary>
         public int levelPercent;
-        /// <summary>Percent more health and damage on a trail for each enemy tower that has fallen there.</summary>
-        public int towerPercent;
         /// <summary>Everything onto one trail: how long, and the wait from its start to the next.</summary>
         public int allTicks, allWaitTicks;
         /// <summary>The bot throws everything onto one trail from this tick on.</summary>
@@ -381,7 +379,7 @@ namespace AgeOfVillages.Sim
             string row = d.units[unit].preferredRow;
             int line = row == "Back" ? d.rules.boardRows - 1 : row == "Middle" ? d.rules.boardRows / 2 : 0;
             int wide = Math.Max(1, d.rules.boardCols / Lanes.Count(s.Map));
-            int better = d.houseRules.stream.levelPercent * (TownTech.Level(s, b) - 1) + d.houseRules.stream.towerPercent * FallenTowers(s, d, b.Owner, lane);
+            int better = d.houseRules.stream.levelPercent * (TownTech.Level(s, b) - 1);
             var kind = StreamKinds.Of(d, unit);
             if (kind != null) better += StreamKinds.SchoolPercent(s, d, b.Owner, kind.school);
             int hpBetter = better + StreamUpgrades.Percent(s, d, b.Owner, kind, "hp"), dmgBetter = better + StreamUpgrades.Percent(s, d, b.Owner, kind, "damage");

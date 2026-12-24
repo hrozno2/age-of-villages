@@ -382,7 +382,7 @@ namespace AgeOfVillages.Sim
                 if (!WaveSystem.FreeTileNear(s, d, p, lane, at, claimed, out var tile)) break;
                 claimed.Add(tile);
                 var kind = StreamKinds.Of(d, unit);
-                int better = StreamKinds.SchoolPercent(s, d, p, kind.school) + t.towerPercent * Stream.FallenTowers(s, d, p, lane);
+                int better = StreamKinds.SchoolPercent(s, d, p, kind.school);
                 string row = d.units[unit].preferredRow;
                 int line = row == "Back" ? d.rules.boardRows - 1 : row == "Middle" ? d.rules.boardRows / 2 : 0;
                 WaveSystem.Field(s, d, p, line * d.rules.boardCols + lane * wide + s.NextEntityId % wide, unit, lane, 1, tile,

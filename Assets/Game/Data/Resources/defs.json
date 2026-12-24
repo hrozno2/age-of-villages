@@ -2920,7 +2920,6 @@
       "buildings": ["house", "homestead", "lumbercamp", "mine", "sheriff", "range", "stable", "teslaworkshop", "smithy", "saloon", "market", "watchtower", "depot", "bathhouse", "apothecary", "clocktower", "livery", "powderhouse", "generator", "farm", "windmill"],
       "rewardPercent": 30,
       "levelPercent": 40,
-      "towerPercent": 70,
       "allTicks": 200,
       "allWaitTicks": 1200,
       "botAllFromTick": 3000,
@@ -3127,7 +3126,7 @@
         {"id": "brew", "amount": 0, "title": "A brew", "text": "A camp is cleared and its ingredient is yours. Open the Hero Shop and brew it for one hero: a strong buff that runs out after a while."},
         {"id": "bugle", "amount": 8, "title": "All here", "text": "Your soldiers have the upper hand on the {trail}. Click a soldier building and blow the bugle, All here: for {seconds} seconds every new soldier goes down that one trail."},
         {"id": "ghost", "amount": 0, "title": "The Red Ghost", "text": "The Red Ghost walks. Whoever fells it wins the one legendary item of the match. Your heroes go after it by themselves; soldiers on their trail help them get there first."},
-        {"id": "tower", "amount": 0, "title": "A tower down", "text": "One of their towers on the {trail} has fallen: your soldiers there hit {tower}% harder now. Break through their wall and burn their Town Hall to win."}
+        {"id": "tower", "amount": 0, "title": "A tower down", "text": "One of their towers on the {trail} has fallen. Bring down the second one and your soldiers for that trail start from a camp in its place, right outside their town. Then burn their Town Hall to win."}
       ]
     }
   },

@@ -397,7 +397,6 @@ namespace AgeOfVillages.View
                 .Replace("{gold}", number.ToString())
                 .Replace("{count}", number.ToString())
                 .Replace("{percent}", r.levelPercent.ToString())
-                .Replace("{tower}", r.towerPercent.ToString())
                 .Replace("{seconds}", (r.allTicks / 10).ToString())
                 .Replace("{points}", number.ToString())
                 .Replace("{every}", BuildBoard.Rules(d) != null ? BuildBoard.Rules(d).pointEvery.ToString() : "");
