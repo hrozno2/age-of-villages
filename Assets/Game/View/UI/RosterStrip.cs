@@ -414,7 +414,7 @@ namespace AgeOfVillages.View
                     int item = HeroNeeds.CraftStep(s, d, player, n.Subject);
                     if (item < 0) return;
                     var it = d.shop.items[item];
-                    if (why.Length > 0) { ResourceWarning.Report("the " + it.name, it.costWood, 0, it.costGold); return; }
+                    if (why.Length > 0) { ResourceWarning.Report("the " + it.Label, it.costWood, 0, it.costGold); return; }
                     runner.Enqueue(new QueueCraft { Player = player, Item = item });
                     break;
                 }

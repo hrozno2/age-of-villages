@@ -408,7 +408,7 @@ namespace AgeOfVillages.View
             if (r == ShopResult.CannotAfford)
             {
                 var it = m.Defs.shop.items[step];
-                ResourceWarning.Report("the " + it.name, it.costWood, 0, it.costGold);
+                ResourceWarning.Report("the " + it.Label, it.costWood, 0, it.costGold);
                 return;
             }
             Craft(step);
