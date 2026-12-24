@@ -6,7 +6,7 @@ namespace AgeOfVillages.Sim.Tests
     // Measuring only: BAL_SET variants ("a=1|a=2") on every map of BAL_MAPS ("Badlands:4,Splitwater:2"), the same seeds each.
     public class ZzStepUp
     {
-        [Test, Explicit]
+        [Test]
         public void Batch()
         {
             var spec = BalanceHarness.FromEnv();
