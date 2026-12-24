@@ -34,6 +34,7 @@ namespace AgeOfVillages.Sim
                 room += Stream.Room(d, b);
                 if (TownTech.Level(s, b) < d.tech.maxLevel && (cheapest == null || TownTech.Level(s, b) < TownTech.Level(s, cheapest))) cheapest = b;
             }
+            room += StreamNeighbours.Room(s, d, player);
             foreach (var u in s.Units) if (u.Owner == player && !u.IsHero && u.Hp > 0) alive++;
 
             if (posts == 0) return Place(s, d, player, "sheriff", "Your first soldier building is free. A Sheriff's Office sends defenders.");

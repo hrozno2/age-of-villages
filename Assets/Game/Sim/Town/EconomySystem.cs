@@ -226,7 +226,7 @@ namespace AgeOfVillages.Sim
         // 100 plus the building's Output modifiers and what its levels add, never below 0.
         static int OutputPercent(MatchState s, GameDefs d, Building b)
         {
-            int percent = 100 + Modifiers.Percent(s, d, b, Stat.Output) + TownTech.LevelOutputPercent(s, d, b);
+            int percent = 100 + Modifiers.Percent(s, d, b, Stat.Output) + TownTech.LevelOutputPercent(s, d, b) + Mills.BoostPercent(s, d, b);
             if (d.buildings[b.Def].produces == "Gold") percent = GoldRush.TownGold(s, d, percent); // house rules
             return percent < 0 ? 0 : percent;
         }

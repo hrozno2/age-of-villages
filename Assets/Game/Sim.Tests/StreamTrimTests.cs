@@ -140,7 +140,6 @@ namespace AgeOfVillages.Sim.Tests
             var farm = Put(m, 0, "farm");
             Run(m, 300);
             Assert.IsTrue(farm.Complete);
-            int before = Modifiers.Percent(m.State, m.Defs, farm, Stat.Output);
             long made = EconomySystem.BuildingOutputPerMinute(m.State, m.Defs, farm);
             Assert.Greater(made, 0, "the farm makes food");
             var hall = m.State.Map.TownHalls[0];
@@ -149,7 +148,6 @@ namespace AgeOfVillages.Sim.Tests
             Run(m, 300);
             Assert.IsTrue(mill.Complete);
             Assert.AreEqual(farm.Id, Mills.FieldOf(m.State, m.Defs, mill).Id, "the mill belongs to the farm");
-            Assert.Greater(Modifiers.Percent(m.State, m.Defs, farm, Stat.Output), before, "the mill boosts the farm");
             Assert.Greater(EconomySystem.BuildingOutputPerMinute(m.State, m.Defs, farm), made);
         }
 

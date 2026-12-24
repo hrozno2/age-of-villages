@@ -318,7 +318,7 @@ namespace AgeOfVillages.Sim
                 if (--st.TrainWait[p] > 0) continue;
                 st.TrainWait[p] = every;
                 int lane = TrainLane(s, d, p);
-                Arrive(s, d, p, lane);
+                Arrive(s, d, p, lane, station);
             }
         }
 
@@ -357,7 +357,7 @@ namespace AgeOfVillages.Sim
             return last;
         }
 
-        static void Arrive(MatchState s, GameDefs d, int p, int lane)
+        static void Arrive(MatchState s, GameDefs d, int p, int lane, Building station)
         {
             var r = Rules(d);
             var mix = new List<int>();
@@ -376,9 +376,10 @@ namespace AgeOfVillages.Sim
             var claimed = new List<TilePos>();
             var t = d.houseRules.stream;
             int wide = Math.Max(1, d.rules.boardCols / Lanes.Count(s.Map)), sent = 0;
-            for (int i = 0; i < r.trainSoldiers; i++)
+            var beside = StreamNeighbours.OnTrain(s, d, station, out int more); // the building beside the Station sends some along
+            for (int i = 0; i < r.trainSoldiers + more; i++)
             {
-                int unit = mix[i % mix.Count];
+                int unit = i < r.trainSoldiers ? mix[i % mix.Count] : DefIndex.Unit(d, d.buildings[beside.Def].unlocksUnit);
                 if (!WaveSystem.FreeTileNear(s, d, p, lane, at, claimed, out var tile)) break;
                 claimed.Add(tile);
                 var kind = StreamKinds.Of(d, unit);
@@ -395,7 +396,7 @@ namespace AgeOfVillages.Sim
         // ---------------- The Jail ----------------
 
         /// <summary>A hero fell in a fight: in the ground of an enemy town with a Jail, it is held there and waits longer.</summary>
-        internal static void HeroDown(MatchState s, GameDefs d, HeroState h, Vec2i at)
+        public static void HeroDown(MatchState s, GameDefs d, HeroState h, Vec2i at)
         {
             if (!Has(d) || h.RespawnTicks <= 0) return;
             var r = Rules(d);
@@ -405,6 +406,7 @@ namespace AgeOfVillages.Sim
                 h.RespawnTicks = Math.Max(1, (int)((long)h.RespawnTicks * r.jailPercent / 100));
                 s.HouseRules.Jailed.Add(new Jailed { Hero = h.Index, Jail = b.Id });
                 s.HouseRules.Add(new HouseRuleEvent { Tick = s.Tick, Kind = HouseRuleEventKind.InJail, Player = b.Owner, Hero = h.Index, At = at });
+                StreamNeighbours.Extra(s, d, b.Owner, StreamNeighbours.Jail, b);
                 return;
             }
         }

@@ -9,7 +9,9 @@ namespace AgeOfVillages.Sim
 
     public enum HouseRuleEventKind : byte { SackDropped, SackPicked, SackBanked, SackLost, Posted, TornDown, Claimed, FreeStepUsed, HeroArea, TrapBlast, RelicTaken, RelicHome, Converted, TrainIn, InJail, PrisonBreak, BoardPicked, Stampede, Revived, Roar, ScrapBlast,
         /// <summary>A hero's item went off by itself (Hero; Gold: the item's index): a burst, a spell shield, stasis or a shield.</summary>
-        ItemFired }
+        ItemFired,
+        /// <summary>A pair of good neighbours did something (Gold: the pair): soldiers from its door, a chest of gold or a first hit, At where.</summary>
+        Neighbour }
 
     /// <summary>Something a house rule did, for the log and the view. In the checksum by count only.</summary>
     public struct HouseRuleEvent
@@ -96,6 +98,11 @@ namespace AgeOfVillages.Sim
         public List<ItemMark> ItemMarks = new List<ItemMark>();
         public List<ItemHit> ItemHits = new List<ItemHit>();
         public int[] HeroHurt = new int[4];
+
+        /// <summary>Good neighbours (see StreamNeighbours), per player: ticks until its houses answer enemies in town again. The links are found again from the buildings.</summary>
+        public int[] RaidWait = new int[2];
+        [NotSaved] internal List<NeighbourLink> Links;
+        [NotSaved] internal ulong LinksKey;
 
         // Eclipse: which tiles are lit, derived from the buildings at the start of each tick (see Eclipse.Step).
         [NotSaved] internal byte[] Lit;
@@ -193,6 +200,7 @@ namespace AgeOfVillages.Sim
         {
             if (s.HouseRules.On == 0) return;
             if (On(s, HouseRule.Eclipse)) Eclipse.Step(s, d);
+            if (On(s, HouseRule.Stream)) StreamNeighbours.Refresh(s, d);
             if (On(s, HouseRule.GoldRush)) GoldRush.Step(s, d);
             if (On(s, HouseRule.BountyBoard)) BountyBoard.Step(s, d);
         }
@@ -330,7 +338,7 @@ namespace AgeOfVillages.Sim
                 if (t == null) errors.Add("houseRules.stream is missing");
                 else if (t.buildings == null || t.buildings.Count == 0) errors.Add("houseRules.stream.buildings must not be empty"); // some are added only when a match starts (wells, camps)
                 else if (t.everyTicks < 1 || t.perBuilding < 1 || t.rewardPercent < 0 || t.allTicks < 1 || t.allWaitTicks < t.allTicks || t.noonTicks < 1 || (d.lane != null && d.lane.sundownTicks > 0 && t.noonTicks >= d.lane.sundownTicks)) errors.Add("houseRules.stream: everyTicks, perBuilding and allTicks must be at least 1, allWaitTicks no less than allTicks, rewardPercent not negative, noonTicks before sundown");
-                if (t != null) { BuildBoard.Validate(d, errors); StreamStats.Validate(d, errors); StreamItems.Validate(d, errors); StreamOrcs.Validate(d, errors); StreamElves.Validate(d, errors); } // the build board, the stats, the items and the peoples
+                if (t != null) { BuildBoard.Validate(d, errors); StreamStats.Validate(d, errors); StreamItems.Validate(d, errors); StreamOrcs.Validate(d, errors); StreamElves.Validate(d, errors); StreamNeighbours.Validate(d, errors); } // the build board, the stats, the items and the peoples
             }
             var c = r.eclipse;
             if ((seen & (int)HouseRule.Eclipse) != 0)

@@ -74,6 +74,8 @@ namespace AgeOfVillages.Sim.Tests
             // Peoples round: per seat, the Ruckus meter's peak and roars, slings thrown, Depots standing at the end, freights called.
             /// <summary>Per seat: the people, the build picked on the build board, and what the core game's peoples did.</summary>
             public string[] Race = { "human", "human" }, Build = { "none", "none" };
+            /// <summary>Good neighbours that help each other at the end (see StreamNeighbours).</summary>
+            public int[] Links = new int[2];
             public int[] Blown = new int[2], GrovesPlanted = new int[2], GrovesFelled = new int[2], GroveHealed = new int[2];
             public int[] RuckusPeak = new int[2], Roars = new int[2], Slings = new int[2], Depots = new int[2], Freights = new int[2];
             /// <summary>The Sheriff's Hand: per seat and power, times used; and the heroes hit and finished by dynamite, and the health healed.</summary>
@@ -202,6 +204,7 @@ namespace AgeOfVillages.Sim.Tests
                         if (k >= 0) foreach (var h in s.Heroes) r.ItemsAt[h.Owner, k] += h.Items.Count;
                     }
                 }
+                foreach (var l in StreamNeighbours.Links(s, m.Defs)) if (l.Works) r.Links[s.Buildings.Find(b => b.Id == l.A).Owner]++;
                 r.Tick = s.Tick; r.Winner = s.Winner; r.Sundown = s.Lane != null && s.Lane.Sundown;
                 // A match that ended before a sampled minute keeps its last item counts there.
                 int ended = s.Tick / 600;
@@ -394,6 +397,7 @@ namespace AgeOfVillages.Sim.Tests
             sb.Append("| matches | ").Append(ok.Count).Append(sum.Errors > 0 ? " (" + sum.Errors + " threw)" : "").Append(" |\n");
             sb.Append("| wins p0 / p1 / draw | ").Append(sum.Wins0).Append(" / ").Append(sum.Wins1).Append(" / ").Append(sum.Draws).Append(" |\n");
             foreach (var kv in levelWins) sb.Append("| level ").Append(kv.Key).Append(" wins | ").Append(kv.Value.won).Append(" of ").Append(kv.Value.played).Append(" (").Append(Pct(kv.Value.won, kv.Value.played).Trim()).Append(") |\n");
+            sb.Append("| good-neighbour links at the end, mean a town | ").Append(ok.Sum(r => r.Links[0] + r.Links[1]) * 5 / ok.Count / 10.0).Append(" |\n");
             sb.Append("| ended by Sundown | ").Append(ok.Count(r => r.Sundown)).Append(" |\n");
             var mo = minutes.OrderBy(x => x).ToList();
             sb.Append("| length min / p25 / median / p75 / max (minutes) | ").Append(mo[0]).Append(" / ").Append(mo[mo.Count / 4]).Append(" / ").Append(sum.MedianMinutes)
