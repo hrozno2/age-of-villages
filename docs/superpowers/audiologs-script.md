@@ -12,7 +12,7 @@
 | Old Cobb | Freight driver, deceased | very old American man, cracked slow drawl, dry as dust, kind |
 | Ilvane | Last archivist of the ancient elves | mature woman, formal, cool, grieving, very clear diction |
 | Warden Skarn | Keeper of the gallery | very deep slow man, heavy pauses, gentle |
-| Mother Sedge | Eldest of the three covens | sweet old grandmother, soft, unhurried, quietly frightening |
+| Mother Sedge | Voice of the three covens | sweet old grandmother, soft, unhurried, quietly frightening |
 | Tamsin Hollis | Marshal-General, the Frontier Compact | middle-aged American woman, firm, plain, lawful |
 | Ottoline Spar | Keeper of the Ninth Engine, the Rust Saints | older woman, hushed, devout, tender |
 | Mags Tallow | Trail Boss, the Dune Kin | husky American woman, amused, easy, sharp |
@@ -57,7 +57,7 @@ Is this thing on? Ha! Hello, me! Grusha Two-Knuckle, best road gang in the dry s
 ### Where the Map Stops
 *Sorrel of Ingen, The Ingen woods* (`sorrel`)
 
-Sorrel, of Ingen. I'm your pathfinder, so listen once. My grandmother mapped every stream in this country. Her map stops in the north, at a line, and past that line she wrote nothing. She'd been there. She came home with white hair, and she never would say why. I'm taking you over the line because I want to know what she saw. Three rules. Step where I step. Don't eat anything that's been left out for you. And if the birds stop singing, so do you.
+Sorrel, of Ingen. I'm your pathfinder, so listen once. My grandmother mapped every stream in this country. Her map stops in the south, at a line, and past that line she wrote nothing. She'd been there. She came home with white hair, and she never would say why. I'm taking you over the line because I want to know what she saw. Three rules. Step where I step. Don't eat anything that's been left out for you. And if the birds stop singing, so do you.
 
 ## Open from the start: the places
 
@@ -74,12 +74,12 @@ It's Della. I light the lamps on the boardwalk at Hangmoss. It doesn't get light
 ### Right on My Claim
 *Isaac Pell, Bitter Flats* (`salt`)
 
-Isaac Pell. Forty years I've dug salt on the Flats, and nobody ever robbed me, on account of it's salt. Heh. Now there's a gang camped by the ghost town, right on my claim, sitting on more gold than I ever saw. I want them out. You can keep the gold. Come in by the old houses, there's cover there, and stay off the dunes or you'll be wading all day. And don't count on soldiers in this heat, they wilt. Send heroes. I'd pay a third of the salt. Half. And bring water. I had some, but I got to talking.
+Isaac Pell. Forty years I've dug salt on the Flats, and nobody ever robbed me, on account of it's salt. Heh. Now there's a gang camped by the ghost town, right on my claim, sitting on more gold than I ever saw. I want them out. You can keep the gold. Come in by the old houses, there's cover there, and stay off the dunes or you'll be wading all day. And don't hurry, not in this heat. Every plank and every sack takes longer. But do come. I'd pay a third of the salt. Half. And bring water. I had some, but I got to talking.
 
 ### Last Wire from Windscour
 *Wren Addy, Windscour telegraph office* (`storm`)
 
-Windscour telegraph to anybody on the line. This is Wren Addy, and I'm talking because I broke my key hand. The sky's gone green, so that's twisters. The wind shoves you sideways and your shots go wide, so get in close if you've got to fight. And if the ground starts humming, that isn't wind, that's buffalo. Get off the road and let them by. I've tied myself to the office bell. The roof just left. So if somebody's coming this way, and you've got a knife on you, I can't reach the knot.
+Windscour telegraph to anybody on the line. This is Wren Addy, and I'm talking because I broke my key hand. The sky's gone green, so that's twisters. The wind shoves you sideways if you're caught in the open, so don't be. And if the ground starts humming, that isn't wind, that's buffalo. Get off the road and let them by. I've tied myself to the office bell. The roof just left. So if somebody's coming this way, and you've got a knife on you, I can't reach the knot.
 
 ### How to Stand at Noon
 *Old Cobb, A porch, Crown Mesa* (`noon`)
@@ -109,7 +109,7 @@ That's my wagon you've found. Name's Cobb. I froze to death about forty feet fro
 A freight ledger, sealed in wax. Coal, rope, lamp glass, and an astonishing amount of soup. All of it is booked to a harbour past the southern sea. I own every chart ever printed, and there is no harbour there. Cobb knew the handwriting. This is the load he died hauling. Three old ladies, he says. Always paid in advance, always asked after his mother. So somebody lives out past the edge of the map, and they have been buying supplies for fifty years. I should like to know who. Would you mind awfully if we kept going south?
 
 ### The Blue Beacon
-*Sorrel of Ingen, The north headland* (`find.t27`)
+*Sorrel of Ingen, The stone jetty* (`find.t27`)
 
 Eastwatch Cape. There's a lantern out here with no oil and no wick, and it burns blue. My people built it. I know because they signed it. Everybody thinks a beacon calls ships in. But this one's shuttered on the land side. It points at one stretch of water, south-east, and it's been pointing there since before there were maps. It isn't a welcome. It's a guard. They were watching for something to come across. Now we've got two barges and good weather, and everyone's packing. I'd like somebody to try and talk me out of it.
 

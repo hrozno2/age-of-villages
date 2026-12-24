@@ -17,7 +17,7 @@ namespace AgeOfVillages.View
         // Heroes
         HeroDeath, HeroRespawn, LevelUp, AbilityBurst, AbilityHymn, AbilityChain, AbilityStun, AbilityAmbush, AbilityCast,
         // The world and alerts
-        WaveHorn, ObjectiveHorn, AttackAlert, ThunderbirdCry, Thunder, HighNoonBell, Sundown, Bird, Creak,
+        WaveHorn, AttackAlert, ThunderbirdCry, Thunder, HighNoonBell, Sundown, Bird, Creak,
         // Interface
         UiHover, UiClick, UiOpen, UiClose, UiError, ChatBlip,
         // The second batch (recipes in Synth.World.cs). New sounds go at the END: the number seeds the noise, so a moved
@@ -61,7 +61,7 @@ namespace AgeOfVillages.View
             new Entry("hero.death", 3), new Entry("hero.respawn", 3), new Entry("hero.levelUp", 3), new Entry("ability.burst", 3),
             new Entry("ability.hymn", 3), new Entry("ability.chain", 3), new Entry("ability.stun", 3), new Entry("ability.ambush", 3),
             new Entry("ability.cast", 3),
-            new Entry("alert.wave", 3), new Entry("alert.objective", 3), new Entry("alert.attack", 3), new Entry("world.thunderbirdCry", 3),
+            new Entry("alert.wave", 3), new Entry("alert.attack", 3), new Entry("world.thunderbirdCry", 3),
             new Entry("world.thunder", 3), new Entry("world.highNoonBell", 3), new Entry("world.sundown", 3),
             new Entry("amb.bird", 5, Bus.Ambience), new Entry("amb.creak", 4, Bus.Ambience),
             new Entry("ui.hover", 3, Bus.Ui), new Entry("ui.click", 4, Bus.Ui), new Entry("ui.open", 3, Bus.Ui), new Entry("ui.close", 3, Bus.Ui),
@@ -103,7 +103,8 @@ namespace AgeOfVillages.View
         public static float[] Make(Sound s, int variant, int rate)
         {
             int v = Math.Max(0, Math.Min(Variants(s) - 1, variant));
-            var r = new Rng((int)s * 7919 + v * 104729 + 17);
+            int n = s < Sound.AttackAlert ? (int)s : (int)s + 1; // a sound before AttackAlert is gone: those after it keep their noise
+            var r = new Rng(n * 7919 + v * 104729 + 17);
             float k = VaryOf(v);
             float[] x;
             switch (s)
@@ -145,7 +146,6 @@ namespace AgeOfVillages.View
                 case Sound.AbilityAmbush: x = Ambush(rate, ref r, k); break;
                 case Sound.AbilityCast: x = Cast(rate, ref r, k); break;
                 case Sound.WaveHorn: x = Horn(rate, 146.83f * (1f + 0.004f * k), 196f, 1.7f); break;
-                case Sound.ObjectiveHorn: x = Horn(rate, 110f * (1f + 0.004f * k), 164.81f, 2.2f); break;
                 case Sound.AttackAlert: x = Triangle(rate, ref r, k); break;
                 case Sound.ThunderbirdCry: x = Cry(rate, ref r, k); break;
                 case Sound.Thunder: x = Thunder(rate, ref r); break;

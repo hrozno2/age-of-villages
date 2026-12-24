@@ -119,6 +119,24 @@ namespace AgeOfVillages.View.Tests
             LogAssert.NoUnexpectedReceived();
         }
 
+        [Test]
+        public void NothingInTheWorldRunsOnUnitysOwnClock()
+        {
+            // The trees went on swaying in the pause: their shader read _Time. The menu's sky may, no match holds it.
+            var free = new[] { "ViewClock.cs", "MenuShot.cs", "MenuSky.shader" };
+            var wrong = new List<string>();
+            foreach (var path in System.IO.Directory.GetFiles(Application.dataPath + "/Game/View", "*.*", System.IO.SearchOption.AllDirectories))
+            {
+                bool shader = path.EndsWith(".shader") || path.EndsWith(".hlsl");
+                if (!shader && !path.EndsWith(".cs")) continue;
+                string name = System.IO.Path.GetFileName(path);
+                if (System.Array.IndexOf(free, name) >= 0) continue;
+                string code = System.Text.RegularExpressions.Regex.Replace(System.IO.File.ReadAllText(path), "//.*", "");
+                if (System.Text.RegularExpressions.Regex.IsMatch(code, shader ? @"\b_Time\b" : @"\bTime\.time\b")) wrong.Add(name);
+            }
+            CollectionAssert.IsEmpty(wrong, "these read Unity's clock and move while the match is paused; use ViewClock (_ViewTime in a shader)");
+        }
+
         [UnityTest]
         public IEnumerator FlagsHoldTheirPoseWhilePaused()
         {
