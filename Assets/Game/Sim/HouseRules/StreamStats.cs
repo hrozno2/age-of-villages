@@ -187,13 +187,19 @@ namespace AgeOfVillages.Sim
             if (by != null) damage = StreamSpoils.Damage(s, d, by, damage);
             if (from == HitFrom.Attack && by != null) damage = StreamItemEffects.OnAttack(s, d, by, target, damage);
             var kind = KindOf(s, d, by, from);
-            target.LastHit = kind;
-            damage = After(damage, Resist(s, d, target, kind), Penetration(s, d, by, kind));
-            damage = StreamSpoils.Taken(s, d, target, damage);
-            damage = StreamItemEffects.OnDamaged(s, d, by, target, damage, kind);
+            damage = Taken(s, d, by, target, damage, kind);
             if (from == HitFrom.Attack && by != null && by.IsHero)
                 Heal(s, d, by, (int)((long)Math.Min(damage, target.Hp) * ShopSystem.Sum(d, Teams.Of(s, by), StealOf) / 100));
             return damage;
+        }
+
+        /// <summary>The second half of a hit, and all of one an item deals by itself: the resist less penetration, then the target's buffs and items.</summary>
+        internal static int Taken(MatchState s, GameDefs d, Unit by, Unit target, int damage, DamageKind kind)
+        {
+            target.LastHit = kind;
+            damage = After(damage, Resist(s, d, target, kind), Penetration(s, d, by, kind));
+            damage = StreamSpoils.Taken(s, d, target, damage);
+            return StreamItemEffects.OnDamaged(s, d, by, target, damage, kind);
         }
 
         /// <summary>The same for a building: the attacker's buffs, and the building's resist less penetration.</summary>

@@ -426,6 +426,91 @@ namespace AgeOfVillages.View.Tests
             BuildBoardHud.SetOpen(false);
         }
 
+        // A choice that worked is seen once over the buildings it changed, then it is gone (coordinator, 24 Dec).
+        [UnityTest, Timeout(300000)]
+        public IEnumerator AChoiceThatWorkedShowsOnceOverItsBuildings()
+        {
+            yield return StartCoreGame();
+            var runner = Object.FindAnyObjectByType<MatchRunner>();
+            var s = runner.Match.State; var d = runner.Match.Defs; int me = runner.HumanPlayer;
+            var hud = Object.FindAnyObjectByType<HudController>();
+            yield return SimWait.Ticks(runner, 20);
+            Assert.IsEmpty(StrongerMarks.Shown, "nothing at the start");
+            runner.Enqueue(new PickBuild { Player = me, Build = 0 });
+            yield return SimWait.Ticks(runner, 4);
+            CollectionAssert.Contains(StrongerMarks.Shown, BuildBoard.Rules(d).builds[0].name, "the pick, over the hall");
+
+            runner.DebugBotPlaysHuman = true;
+            runner.DebugFastForward(4000);
+            runner.DebugBotPlaysHuman = false;
+            s.Players[me].Wood = s.Players[me].Gold = 3000000;
+            if (TownTech.HallTier(s, me) < 2) runner.Enqueue(new BuyHallTier { Player = me });
+            for (int i = 0; i < 3000 && TownTech.HallTier(s, me) < 2; i++) runner.DebugFastForward(1);
+            yield return SimWait.Ticks(runner, 20);
+            s.Players[me].Wood = s.Players[me].Gold = 3000000;
+            var home = s.Buildings.First(b => StreamOrders.SoldierBuildings(s, me).Contains(b.Id) && b.Complete && TownTech.CheckLevel(s, d, me, b.Id) == TechResult.Ok);
+            int level = TownTech.Level(s, home);
+            int unit = DefIndex.Unit(d, d.buildings[home.Def].unlocksUnit);
+            int before = AgeOfVillages.Sim.Stream.Better(s, d, home, unit, "hp");
+            for (int i = 0; i < 200 && StrongerMarks.Shown.Count > 0; i++) yield return null;
+            runner.Enqueue(new BuyLevel { Player = me, BuildingId = home.Id });
+            for (int i = 0; i < 1500 && TownTech.Level(s, home) == level; i++) runner.DebugFastForward(1);
+            Assert.AreEqual(level + 1, TownTech.Level(s, home), "the building went up a level");
+            Assert.Greater(AgeOfVillages.Sim.Stream.Better(s, d, home, unit, "hp"), before);
+            s.HouseRules.Upgraded.Add(me * 1000);
+            Object.FindAnyObjectByType<RtsCamera>().LookAt(WorldSpace.FromMilli(Geo.TileCenter(home.Origin)), 20f);
+            yield return SimWait.Ticks(runner, 12);
+            string words = HudController.Plural(d.units[unit].name) + " stronger";
+            CollectionAssert.Contains(StrongerMarks.Shown, words);
+            CollectionAssert.Contains(StrongerMarks.Shown, d.houseRules.stream.upgrades[0].name, "and the towers' upgrade over the towers");
+            runner.Paused = true;
+            yield return ScreenShot(hud, "stronger");
+            runner.Paused = false;
+            float until = Time.time + 6f;
+            while (Time.time < until && StrongerMarks.Shown.Count > 0) yield return null;
+            Assert.IsEmpty(StrongerMarks.Shown, "gone again, and not said twice");
+        }
+
+        // Double speed is twice as many of the same ticks: the match comes out as it would have at normal speed.
+        [UnityTest, Timeout(200000)]
+        public IEnumerator DoubleSpeedPlaysTheSameMatch()
+        {
+            yield return StartCoreGame();
+            var runner = Object.FindAnyObjectByType<MatchRunner>();
+            yield return SimWait.Ticks(runner, 20);
+            var root = Object.FindAnyObjectByType<HudController>().Root;
+            var button = root.Q<Button>(MatchScreen.SpeedButton);
+            Assert.IsTrue(HudOverlapTest.Shown(button));
+            Assert.AreEqual(1, runner.Speed);
+            Assert.IsTrue(runner.Save(SaveSlots.Quick));
+            Click(button);
+            yield return null;
+            Assert.AreEqual(2, runner.Speed, "the button doubles it");
+            Assert.IsTrue(button.ClassListContains("current"));
+            int from = runner.Match.State.Tick; float at = Time.time;
+            while (Time.time < at + 4f) yield return null;
+            Assert.AreEqual(20f, (runner.Match.State.Tick - from) / (Time.time - at), 2f, "twenty ticks a second");
+            runner.Paused = true;
+            int tick = runner.Match.State.Tick;
+            ulong fast = runner.Match.Checksum();
+            Click(button);
+            Assert.IsTrue(runner.Fast, "a held match keeps its speed");
+            runner.Load(SaveSlots.Quick);
+            yield return null;
+            while (runner.IsLoading) yield return null;
+            runner.Fast = false;
+            runner.Paused = true;
+            runner.DebugFastForward(tick - runner.Match.State.Tick);
+            Assert.AreEqual(tick, runner.Match.State.Tick);
+            Assert.AreEqual(fast, runner.Match.Checksum(), "the same match");
+        }
+
+        // The game's own screen as it is: the panel's signs over buildings stand right only at the screen's own size.
+        static IEnumerator ScreenShot(HudController hud, string name)
+        {
+            yield return Shot(hud.GetComponent<UIDocument>(), name, Screen.width, Screen.height);
+        }
+
         static int QuietTicks() { return EventFeed.QuietSeconds * 10; }
 
         static void Layout(HudController hud, MatchState s, GameDefs d)

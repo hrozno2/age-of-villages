@@ -50,6 +50,10 @@ namespace AgeOfVillages.View
         public const float WayShownFor = 5f;
         const float FadeIn = 6f, FadeOut = 3f;
 
+        /// <summary>The layer of what is laid over the world for the player: health bars, level plates, rings under figures,
+        /// selection and range marks. A cutscene's camera leaves it out. (Unity's own TransparentFX, used by nothing else.)</summary>
+        public const int Layer = 1;
+
         MatchRunner runner;
         PlacementController placement;
         BoardPanel board;

@@ -66,10 +66,12 @@ namespace AgeOfVillages.View
             Wind = TerrainTuning.Current.Wind;
             var art = ViewArt.Require();
             var k = new MeshKit();
-            // A tumbleweed: a loose ball of dry twigs, several jittered blobs inside one another.
-            k.Blob(Vector3.zero, Vector3.one * 0.32f, 7, 4, Swatch.Tuft, 0.3f, 3);
-            k.Blob(new Vector3(0.05f, 0.02f, -0.04f), Vector3.one * 0.26f, 6, 3, Swatch.Bark, 0.35f, 5);
-            k.Blob(new Vector3(-0.04f, -0.03f, 0.05f), Vector3.one * 0.22f, 6, 3, Swatch.Hay, 0.35f, 7);
+            // A tumbleweed: a ball of dry twigs, each a chord from one spot on it to another not far off.
+            for (int i = 0; i < 70; i++)
+            {
+                Vector3 a = Spot(i, 5211), b = (a + Spot(i, 5212) * 1.2f).normalized;
+                k.Beam(a * 0.31f, b * 0.31f, 0.02f, i % 3 == 0 ? Swatch.Bark : Swatch.Hay);
+            }
             weedMesh = k.ToMesh("Tumbleweed");
             k.Clear();
             BuzzardBody(k);
@@ -105,6 +107,13 @@ namespace AgeOfVillages.View
                 birds[i].Center = new Vector3(40f + i * 12f, 0f, 70f - i * 9f);
             }
             motes = Motes(transform, art.SoftGlow);
+        }
+
+        // A spot on a ball one wide, the same every time.
+        static Vector3 Spot(int i, int salt)
+        {
+            float y = Noise.Hash(i, 1, salt) * 2f - 1f, a = Noise.Hash(i, 2, salt) * Mathf.PI * 2f, r = Mathf.Sqrt(1f - y * y);
+            return new Vector3(Mathf.Cos(a) * r, y, Mathf.Sin(a) * r);
         }
 
         /// <summary>A buzzard's dark body and fanned tail, for the match and the title scene.</summary>
