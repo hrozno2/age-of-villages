@@ -148,6 +148,8 @@ namespace AgeOfVillages.View
                 if (bare) key |= 1 << 29;
                 if (n == 0) key |= 1 << 28;
                 if (key == heapKeys[i]) continue;
+                // Out of sight a site stays as last seen: that somebody builds there is not given away.
+                if (heapKeys[i] != 0 && !FogOfWar.SeesAny(new TilePos(points[i].Pos.X - 1, points[i].Pos.Y - 1), 3, 3)) continue;
                 if (most-- <= 0) return false;
                 heapKeys[i] = key;
                 var kit = heapKit.Clear();
@@ -165,7 +167,7 @@ namespace AgeOfVillages.View
                     if ((key & (1 << k)) == 0) continue;
                     var at = Spot(points[i].Pos, k);
                     at.y = WorldGround.Height(at.x, at.z);
-                    float big = 0.8f + 0.4f * Noise.Hash(i, k, 5);
+                    float big = 0.65f + 0.6f * Noise.Hash(i, k, 5);
                     if (gold) PlaceholderModels.OreBoulder(heapRock, at, big, i * 31 + k);
                     else PlaceholderModels.BerryBush(kit, at, big, i * 31 + k);
                 }
@@ -191,11 +193,12 @@ namespace AgeOfVillages.View
             return true;
         }
 
-        // Just outside the ground camps claim, so they are seen beside them.
+        // Just outside the ground camps claim, so they are seen beside them, and a little out of line, as things lie and grow.
         public static Vector3 Spot(TilePos p, int k)
         {
-            float a = (k + 0.5f) / Heaps * Mathf.PI * 2f * 3f; // round the place three steps at a time: it thins evenly
-            return new Vector3(p.X + 0.5f + Mathf.Cos(a) * 3.05f, 0f, p.Y + 0.5f + Mathf.Sin(a) * 3.05f);
+            float a = (k + 0.5f) / Heaps * Mathf.PI * 2f * 3f + 0.36f * (Noise.Hash(p.X, p.Y, k) - 0.5f); // round the place three steps at a time: it thins evenly
+            float r = 2.85f + 0.65f * Noise.Hash(p.X, p.Y, k + Heaps);
+            return new Vector3(p.X + 0.5f + Mathf.Cos(a) * r, 0f, p.Y + 0.5f + Mathf.Sin(a) * r);
         }
 
         static TilePos Tile(TilePos p, int k) { var at = Spot(p, k); return new TilePos(Mathf.FloorToInt(at.x), Mathf.FloorToInt(at.z)); }

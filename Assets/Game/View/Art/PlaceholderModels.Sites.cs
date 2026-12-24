@@ -6,7 +6,7 @@ namespace AgeOfVillages.View
     // a food site (LandView places them), and the flag on a won spot (SpotFlags does).
     public static partial class PlaceholderModels
     {
-        static readonly Leafage BerryLeaf = new Leafage(0x1E2E1A, 0x3A5429, 0x6E8745), Berry = new Leafage(0x8C1230, 0xE23650, 0xFF9A9C);
+        static readonly Leafage BerryLeaf = new Leafage(0x1E2E1A, 0x3A5429, 0x6E8745), Berry = new Leafage(0x7A0F28, 0xD42A40, 0xF2606A);
 
         /// <summary>The rich outcrop in the middle of a gold site that nobody mines yet: low enough to walk over.</summary>
         public static void OreOutcrop(RockMesh m, Vector3 at, int seed)

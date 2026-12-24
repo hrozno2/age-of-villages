@@ -13,8 +13,8 @@ namespace AgeOfVillages.View.Tests
     // clicked first in every match, and the flag on a won spot.
     // With AOV_OWN_SHOTS=<folder> it saves, always from the same cameras:
     //   houses-*.png, close-*.png, levels.png, signs.png   the six houses beside the models they borrowed, and signs
-    //   sites-*.png                                        the start's gold and food: each graphics level, built on, used up, unseen, in snow
-    //   flag-*.png                                         the flag in each logo
+    //   sites-*.png                                        the start's gold and food: each graphics level, built on, unseen, in snow
+    //   flag-*.png                                         the flag in each logo, and waving
     public class OwnHousesTest
     {
         [UnitySetUp] public IEnumerator WaitForStartup() { yield return null; }
@@ -58,8 +58,9 @@ namespace AgeOfVillages.View.Tests
         [Test]
         public void TheHeapsRoundASiteStandOnPlacesOfTheirOwn()
         {
-            for (int i = 0; i < LandView.Heaps; i++)
-                for (int k = 0; k < i; k++) Assert.Greater((LandView.Spot(new TilePos(20, 20), i) - LandView.Spot(new TilePos(20, 20), k)).magnitude, 1.5f, i + " and " + k);
+            for (int x = 0; x < 60; x++)
+                for (int i = 0; i < LandView.Heaps; i++)
+                    for (int k = 0; k < i; k++) Assert.Greater((LandView.Spot(new TilePos(x, x * 7 % 60), i) - LandView.Spot(new TilePos(x, x * 7 % 60), k)).magnitude, 0.75f, i + " and " + k + " of the site at " + x);
         }
 
         [Test]
@@ -67,6 +68,27 @@ namespace AgeOfVillages.View.Tests
         {
             string Mark(string logo) { return string.Concat(WarTowns.Emblem(logo).Select(c => (char)c.a)); }
             Assert.AreEqual(Banners.Logos.Length + 1, Banners.Logos.Append("a logo nobody drew").Select(Mark).Distinct().Count());
+        }
+
+        // The thicket goes when somebody builds in it: in the fog that would tell where the enemy is building.
+        [UnityTest]
+        public IEnumerator ASiteOutOfSightStaysAsLastSeen()
+        {
+            yield return MatchScene.Load(MapLayout.Badlands); yield return SimWait.SceneStarted();
+            var runner = Object.FindAnyObjectByType<MatchRunner>();
+            var m = runner.Match; int foe = 1 - runner.HumanPlayer;
+            var site = m.State.Map.ResourcePoints[Site(m.State, TownLookViewTest.HallCentre(m, foe), Resource.Food)].Pos;
+            Mesh Drawn() { return runner.GetComponentsInChildren<MeshFilter>().Where(f => f.name == "Veins and berries").OrderBy(f => (f.sharedMesh.bounds.center - WorldSpace.TileCenter(site)).sqrMagnitude).First().sharedMesh; }
+            FogOfWar.Force = true;
+            yield return SimFrames(runner, 5);
+            var seen = Drawn();
+            BuildAt(m, foe, "homestead", site);
+            yield return new WaitForSecondsRealtime(1.5f); // the sites are looked over once a second
+            Assert.AreSame(seen, Drawn(), "out of sight");
+            FogOfWar.Force = false;
+            yield return SimFrames(runner, 5);
+            yield return new WaitForSecondsRealtime(1.5f);
+            Assert.AreNotSame(seen, Drawn(), "in sight");
         }
 
         [UnityTest, Timeout(600000)]
@@ -77,33 +99,45 @@ namespace AgeOfVillages.View.Tests
             var runner = Object.FindAnyObjectByType<MatchRunner>();
             runner.Paused = true;
             var rts = Object.FindAnyObjectByType<RtsCamera>();
+            Object.FindAnyObjectByType<UnitViews>().enabled = false;
+            foreach (var v in Object.FindObjectsByType<UnitView>(FindObjectsSortMode.None)) v.gameObject.SetActive(false);
+            foreach (var v in Object.FindObjectsByType<HeroBars>(FindObjectsSortMode.None)) v.gameObject.SetActive(false);
             foreach (var v in Object.FindObjectsByType<BuildingView>(FindObjectsSortMode.None)) v.gameObject.SetActive(false);
             var hall = TownLookViewTest.HallCentre(runner.Match, 0);
-            foreach (int now in new[] { 0, 1 })
+            GameObject House(int i, bool now, int side)
             {
-                var town = new GameObject("Town");
-                for (int i = 0; i < Own.GetLength(0); i++)
-                    for (int side = 0; side < 2; side++)
-                    {
-                        // In front plain and red, behind blue in a look of its people, grown.
-                        PlaceholderModels.SetRaces(new[] { Own[i, 2], Own[i, 2] });
-                        PlaceholderModels.SetBoardLook(1, Own[i, 3], 3);
-                        var go = PlaceholderModels.Building(Own[i, 1 - now], side, FactionLook.Compact);
-                        go.transform.SetParent(town.transform, false);
-                        go.transform.position = WorldGround.On(hall + new Vector3((i - 2.5f) * 4.3f, 0f, side == 0 ? -2.6f : 3f));
-                    }
-                foreach (int height in new[] { 18, 24 })
-                {
-                    rts.LookAt(hall, height);
-                    for (int f = 0; f < 6; f++) yield return null;
-                    Shoot("houses-" + (now == 1 ? "new-" : "old-") + height);
-                }
-                Object.DestroyImmediate(town);
+                PlaceholderModels.SetRaces(new[] { Own[i, 2], Own[i, 2] });
+                return PlaceholderModels.Building(Own[i, now ? 0 : 1], side, FactionLook.Compact);
             }
+            foreach (bool now in new[] { false, true })
+                for (int side = 0; side < 2; side++)
+                {
+                    // Red and plain, then blue in a look of its people, grown.
+                    var town = new GameObject("Town");
+                    for (int i = 0; i < Own.GetLength(0); i++)
+                    {
+                        PlaceholderModels.SetBoardLook(1, Own[i, 3], 3);
+                        var go = House(i, now, side);
+                        go.transform.SetParent(town.transform, false);
+                        go.transform.position = WorldGround.On(hall + new Vector3(i * 4.3f - 12.75f, 0f, -0.6f));
+                    }
+                    foreach (int height in new[] { 18, 24 })
+                    {
+                        rts.LookAt(hall + new Vector3(-2f, 0f, -0.6f), height);
+                        for (int f = 0; f < 6; f++) yield return null;
+                        Shoot("houses-" + (now ? "new-" : "old-") + (side == 0 ? "plain-" : "look-") + height);
+                    }
+                    Object.DestroyImmediate(town);
+                }
             rts.enabled = false;
+            for (int half = 0; half < 2; half++)
+                Sheet("close-" + half, 3, 2, 455, 384, i =>
+                {
+                    PlaceholderModels.SetBoardLook(0, Own[half * 3 + i % 3, 3], 2);
+                    return House(half * 3 + i % 3, i / 3 == 1, 0);
+                });
             PlaceholderModels.SetRaces(null);
-            PlaceholderModels.SetBoardLook(1, null, 1);
-            for (int half = 0; half < 2; half++) Sheet("close-" + half, 3, 2, 455, 384, i => PlaceholderModels.Building(Own[half * 3 + i % 3, 1 - i / 3], 0, FactionLook.Compact));
+            for (int side = 0; side < 2; side++) PlaceholderModels.SetBoardLook(side, null, 1);
             Sheet("signs", 2, 2, 683, 384, i => PlaceholderModels.Building(new[] { "stable", "livery", "heroshop", "market" }[i], 0, FactionLook.Compact));
             var grown = new[] { "brawlpit", "riflelodge", "monastery" };
             var looks = new[] { "spikedhides", "scrapplate", "hidetents", "livingwood", "silverleaf", "leafsails", "ironroofs", "redbarns", "stripedcanvas" };
@@ -169,16 +203,7 @@ namespace AgeOfVillages.View.Tests
                     yield return At(WorldSpace.TileCenter(s.Map.ResourcePoints[farFood].Pos), 24f, "unseen-food");
                     FogOfWar.Force = false;
                     yield return SimFrames(runner, 5);
-                    s.Land.PointLeft[gold] = s.Land.PointFull[gold] / 2; s.Land.PointLeft[food] = s.Land.PointFull[food] / 2;
-                    yield return SimFrames(runner, 20);
-                    yield return At(goldAt, 18f, "gold-half");
-                    yield return At(foodAt, 18f, "food-half");
-                    s.Land.PointLeft[gold] = s.Land.PointLeft[food] = 0;
-                    yield return SimFrames(runner, 20);
-                    yield return At(goldAt, 18f, "gold-spent");
-                    yield return At(foodAt, 18f, "food-spent");
-                    s.Land.PointLeft[gold] = s.Land.PointFull[gold]; s.Land.PointLeft[food] = s.Land.PointFull[food];
-                    BuildAt(m, "mine", s.Map.ResourcePoints[gold].Pos); BuildAt(m, "homestead", s.Map.ResourcePoints[food].Pos);
+                    BuildAt(m, 0, "mine", s.Map.ResourcePoints[gold].Pos); BuildAt(m, 0, "homestead", s.Map.ResourcePoints[food].Pos);
                     yield return SimFrames(runner, 20);
                     yield return At(goldAt, 18f, "gold-mine");
                     yield return At(foodAt, 18f, "food-homestead");
@@ -208,6 +233,8 @@ namespace AgeOfVillages.View.Tests
             CollectionAssert.AreEqual(new[] { "Spot flag " + FactionArt.Cactus, "Spot flag " + FactionArt.Kin }, Shown(), "each in its own side's logo");
             if (string.IsNullOrEmpty(Folder)) yield break;
             var rts = Object.FindAnyObjectByType<RtsCamera>();
+            rts.LookAt(won[me], 12f);
+            for (int f = 0; f < 60; f++) { yield return null; if (f % 15 == 14) Shoot("flag-waves-" + f / 15); }
             for (int l = 0; l < Banners.Logos.Length; l++)
             {
                 Banners.Set(me, "Mine", Banners.Logos[l], "Theirs", Banners.Logos[(l + 1) % Banners.Logos.Length]);
@@ -242,10 +269,10 @@ namespace AgeOfVillages.View.Tests
             return best;
         }
 
-        static void BuildAt(Match m, string id, TilePos site)
+        static void BuildAt(Match m, int owner, string id, TilePos site)
         {
             var s = m.State; int def = DefIndex.Building(m.Defs, id); var bd = m.Defs.buildings[def];
-            var b = new Building { Id = s.NextEntityId++, Owner = 0, Def = def, Origin = new TilePos(site.X - bd.width / 2, site.Y - bd.height / 2), Hp = bd.hp, BuildProgress = bd.buildTicks, Complete = true };
+            var b = new Building { Id = s.NextEntityId++, Owner = owner, Def = def, Origin = new TilePos(site.X - bd.width / 2, site.Y - bd.height / 2), Hp = bd.hp, BuildProgress = bd.buildTicks, Complete = true };
             s.Buildings.Add(b);
             s.Occupancy.Set(b, bd);
         }
