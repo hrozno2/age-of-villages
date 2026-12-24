@@ -117,6 +117,22 @@ namespace AgeOfVillages.Sim.Tests
             foreach (var m in all) Assert.LessOrEqual(System.Math.Abs(m.Session.Match.State.Tick - t0), Lockstep.DefaultDelay + 5);
         }
 
+        // Code audit, 24 December: a machine sends its bundles in order, one a tick. One that skips far ahead, or sends a
+        // tick again with other orders, would hold the match up when it leaves, or split it.
+        [Test]
+        public void ABundleOutOfTurnIsNotTaken()
+        {
+            var net = new Lockstep(new[] { 0, 1 }, 0);
+            net.Receive(1, "2000000000|-1|0|");
+            net.Receive(1, "-5|-1|0|");
+            net.Receive(1, "3|-1|0|Resign Player=0");
+            net.Receive(1, "3|-1|0|Resign Player=1");
+            Assert.AreEqual(3, net.LastFrom(1), "the match can go on from tick 4 once the machine is gone");
+            var m = new MatchSession(MapLayout.ThreeLanes, 1, 1, 0, TestWorld.LoadDefs());
+            for (int i = 0; i < 4; i++) Assert.IsTrue(net.TryStep(m));
+            Assert.AreEqual(Winner.None, m.Match.State.Winner, "the first bundle for tick 3 counts, and it gave an order for the other side");
+        }
+
         // The map and the teams of five a LAN match is played with: the same match everywhere, and it ends the same way
         // for everybody on a side.
         [TestCase(new[] { 0, 1 }, TestName = "BadlandsForTwo")]
