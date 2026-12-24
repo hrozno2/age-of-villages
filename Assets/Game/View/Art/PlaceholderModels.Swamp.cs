@@ -74,7 +74,7 @@ namespace AgeOfVillages.View
             {
                 Teeth(b.Head, new Vector2(6.75f, side * 140f), new Vector2(5.6f, side * 125f), 3, new Vector3(0f, -0.007f, 0f), 2.6f, Swatch.OldBone);
                 EarShell(side, new Vector3(side * 0.03f, 0.436f, 0.292f), new Vector3(side * 0.052f, 0.496f, 0.282f), 0.022f, 0.014f, 0.15f, coat, 0.4f, 0.95f);
-                BeastEye(side, Skin(b.Head, 5.05f, side * 47f, -0.002f), 0.0125f, Swatch.GoldFleck, 1.1f, 0.2f);
+                BeastEye(side, Skin(b.Head, 5.05f, side * 47f, -0.002f), 0.0125f, Swatch.GoldFleck, 1.1f, 0.2f, 0.17f);
             }
             f.Blob(new Vector3(0f, 0.3905f, 0.3915f), new Vector3(0.009f, 0.0065f, 0.006f), 6, 3, Swatch.FeltBlack);
             f.To(Limb.Base);
@@ -93,13 +93,13 @@ namespace AgeOfVillages.View
             Head = new[]
             {
                 H(0.19f, 0.172f, 0.112f, 0.08f, 0.078f, 0.02f, 0.8f), H(0.27f, 0.176f, 0.104f, 0.073f, 0.07f, 0.02f, 0.78f), H(0.34f, 0.183f, 0.11f, 0.066f, 0.05f, 0.1f, 0.74f),
-                H(0.4f, 0.188f, 0.1f, 0.056f, 0.03f, 0.25f, 0.72f), H(0.46f, 0.178f, 0.074f, 0.036f, 0.022f, 0.3f, 0.7f), H(0.54f, 0.166f, 0.06f, 0.027f, 0.018f, 0.3f, 0.7f),
-                H(0.62f, 0.159f, 0.057f, 0.025f, 0.017f, 0.3f, 0.72f), H(0.675f, 0.158f, 0.056f, 0.029f, 0.015f, 0.3f, 0.78f), H(0.71f, 0.154f, 0.036f, 0.02f, 0.01f, 0.3f, 0.8f),
+                H(0.4f, 0.188f, 0.102f, 0.056f, 0.03f, 0.25f, 0.72f), H(0.46f, 0.178f, 0.084f, 0.036f, 0.022f, 0.3f, 0.7f), H(0.54f, 0.166f, 0.074f, 0.027f, 0.018f, 0.3f, 0.7f),
+                H(0.61f, 0.159f, 0.073f, 0.025f, 0.017f, 0.3f, 0.72f), H(0.66f, 0.158f, 0.068f, 0.029f, 0.015f, 0.3f, 0.78f), H(0.695f, 0.154f, 0.044f, 0.02f, 0.01f, 0.3f, 0.8f),
             },
             Jaw = new[]
             {
-                H(0.31f, 0.14f, 0.098f, 0.012f, 0.038f, 0f, 0.3f), H(0.4f, 0.14f, 0.09f, 0.01f, 0.032f, 0f, 0.3f), H(0.5f, 0.139f, 0.062f, 0.008f, 0.024f, 0f, 0.3f),
-                H(0.6f, 0.14f, 0.05f, 0.007f, 0.018f, 0f, 0.35f), H(0.69f, 0.142f, 0.036f, 0.005f, 0.012f, 0.05f, 0.4f),
+                H(0.31f, 0.14f, 0.098f, 0.012f, 0.038f, 0f, 0.3f), H(0.4f, 0.14f, 0.09f, 0.01f, 0.032f, 0f, 0.3f), H(0.5f, 0.139f, 0.074f, 0.008f, 0.024f, 0f, 0.3f),
+                H(0.6f, 0.14f, 0.066f, 0.007f, 0.018f, 0f, 0.35f), H(0.675f, 0.142f, 0.046f, 0.005f, 0.012f, 0.05f, 0.4f),
             },
             Tail = new[]
             {
@@ -134,7 +134,7 @@ namespace AgeOfVillages.View
                 Plates(b.Head, new Vector2(2.1f, side * 13f), new Vector2(0.4f, side * 15f), 4, plate * 0.8f);
                 Teeth(b.Head, new Vector2(7.4f, side * 118f), new Vector2(3.6f, side * 106f), 11, new Vector3(side * 0.002f, -0.021f, 0f), 1.1f, Swatch.OldBone);
                 f.Blob(Skin(b.Head, 3.1f, side * 30f, 0.002f), new Vector3(0.026f, 0.025f, 0.032f), 7, 4, b.Coat);
-                BeastEye(side, Skin(b.Head, 3.2f, side * 38f, 0.02f), 0.0125f, Swatch.GoldFleck, 0.5f, 0.35f);
+                BeastEye(side, Skin(b.Head, 3.2f, side * 38f, 0.02f), 0.0125f, Swatch.GoldFleck, 0.5f, 0.35f, 0.2f);
                 f.Blob(Skin(b.Head, 7.3f, side * 26f, -0.001f), new Vector3(0.012f, 0.009f, 0.014f), 6, 3, Swatch.FeltBlack);
                 f.To(Limb.Head);
                 Teeth(b.Jaw, new Vector2(3.9f, side * 72f), new Vector2(1f, side * 80f), 8, new Vector3(side * 0.003f, 0.019f, 0f), 1.4f, Swatch.OldBone);
@@ -157,8 +157,8 @@ namespace AgeOfVillages.View
             {
                 var on = Vector2.Lerp(from, to, i / (cols - 1f));
                 var root = Skin(r, on.x, on.y, -0.004f);
-                return t == 0f || (i & 1) == 0 ? root : root + way * (0.8f + 0.4f * Uneven(i * 3 + plates));
-            }, (i, t) => 0.95f - 0.35f * t);
+                return t == 0f || (i & 1) == 0 ? root : root + way * (0.6f + 0.6f * Uneven(i * 3 + plates));
+            }, (i, t) => 0.85f - 0.4f * t);
         }
 
         // Old Hollowback, the bayou's guard: as heavy as a bison, bark for a hide and moss for a coat. Its back has caved in;
@@ -209,7 +209,11 @@ namespace AgeOfVillages.View
                 }
             f.Blob(Skin(b.Trunk, 3.5f, 0f, -0.012f), new Vector3(0.075f, 0.03f, 0.12f), 9, 4, Swatch.Crop);
             // Moss hanging from its flanks, its neck and its throat.
-            for (int i = 0; i < 2; i++) Mat(b.Trunk, 1f + i * 0.3f, 6.8f, 54f + i * 28f, 88f + i * 22f, 13, 0.014f, 0.1f + 0.05f * i, i == 0 ? Swatch.Juniper : Swatch.Pine);
+            for (int i = 0; i < 9; i++)
+            {
+                float t = 0.9f + 0.62f * i, high = 48f + 44f * Uneven(i * 5);
+                Locks(b.Trunk, new Vector2(t, (i & 1) == 0 ? high : -high), new Vector2(t + 1.3f, (i & 1) == 0 ? high : -high), new Vector2(0f, (i & 1) == 0 ? 42f : -42f), 5, 0.014f, 0.09f + 0.06f * Uneven(i), i % 3 == 0 ? Swatch.Pine : Swatch.Juniper);
+            }
             f.To(Limb.Upper);
             Mat(b.Head, 0.7f, 2.9f, 70f, 104f, 7, 0.012f, 0.11f, Swatch.Juniper);
             for (int side = -1; side <= 1; side += 2)

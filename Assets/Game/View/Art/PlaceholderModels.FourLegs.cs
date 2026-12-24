@@ -109,8 +109,9 @@ namespace AgeOfVillages.View
             }
         }
 
-        /// <summary>An eye set into the head: a dark rim, the iris and the pupil on one small dome.</summary>
-        static void BeastEye(int side, Vector3 at, float r, Swatch iris, float ahead = 0.5f, float up = 0.12f)
+        /// <summary>An eye set into the head: a dark rim, the iris and the pupil on one small dome. pupil is its half width: 0.5
+        /// round, less for a slit.</summary>
+        static void BeastEye(int side, Vector3 at, float r, Swatch iris, float ahead = 0.5f, float up = 0.12f, float pupil = 0.5f)
         {
             if (!fine) { f.Gem(at, r, iris); return; }
             f.Push(Matrix4x4.TRS(at, Quaternion.LookRotation(new Vector3(side, up, ahead)), Vector3.one * r));
@@ -119,8 +120,8 @@ namespace AgeOfVillages.View
             for (int row = 0; row < 4; row++)
                 for (int i = 0; i < cols; i++)
                 {
-                    float a = i * Mathf.PI * 2f / cols, wide = row == 0 ? 1.25f : row == 1 ? 0.92f : row == 2 ? 0.5f : 0f;
-                    p[row * cols + i] = new Vector3(Mathf.Cos(a) * wide, -Mathf.Sin(a) * wide * (row == 0 ? 0.9f : 1f), row == 0 ? -0.25f : row == 1 ? 0.3f : row == 2 ? 0.62f : 0.72f);
+                    float a = i * Mathf.PI * 2f / cols, wide = row == 0 ? 1.3f : row == 1 ? 0.95f : row == 2 ? pupil : 0f, high = row == 0 ? 1.1f : row == 1 ? 0.88f : row == 2 ? 0.6f : 0f;
+                    p[row * cols + i] = new Vector3(Mathf.Cos(a) * wide, -Mathf.Sin(a) * high, row == 0 ? -0.25f : row == 1 ? 0.3f : row == 2 ? 0.62f : 0.72f);
                 }
             f.Sheet(p, cols, 4, true, false, new[] { Swatch.FeltBlack, iris, Swatch.BlackIron }, 0.3f, 0.95f);
             f.Pop();
