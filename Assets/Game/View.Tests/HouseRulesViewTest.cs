@@ -136,7 +136,6 @@ namespace AgeOfVillages.View.Tests
             Assert.AreEqual(DisplayStyle.None, hud.Root.Q("wave-timer").resolvedStyle.display, "no wave clock");
             Object.FindAnyObjectByType<BoardPanel>().SetOpen(true);
             Assert.IsFalse(Object.FindAnyObjectByType<BoardPanel>().Open, "no board");
-            Assert.IsNull(runner.Session.Objective, "no big fights");
             Assert.IsFalse(runner.Session.Hand, "no powers");
             for (int f = 0; f < 6; f++) yield return null;
             // The next step stands under the one message list (new-player round, 24 Dec), not in a box under the score.

@@ -148,7 +148,6 @@ namespace AgeOfVillages.Sim
             SetHero(s, d, output);
             if (!SpendFreeStep(s, d, output)) BuyTech(s, d, output); // house rules: a bounty's free step first
             Support(s, d, output); // support round (BotSupport.cs)
-            RideOrHold(s, d, output); // big fights (BotFights.cs)
             UseShop(s, d, output);
             BotEcon.Think(s, d, player, output); // economy catch-up round
             Peoples(s, d, output); // peoples round: the freight and the sling (BotPeoples.cs)
