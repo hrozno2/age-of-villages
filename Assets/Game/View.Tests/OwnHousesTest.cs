@@ -77,10 +77,12 @@ namespace AgeOfVillages.View.Tests
             yield return MatchScene.Load(MapLayout.Badlands); yield return SimWait.SceneStarted();
             var runner = Object.FindAnyObjectByType<MatchRunner>();
             var m = runner.Match; int foe = 1 - runner.HumanPlayer;
-            var site = m.State.Map.ResourcePoints[Site(m.State, TownLookViewTest.HallCentre(m, foe), Resource.Food)].Pos;
+            TilePos site = default;
             Mesh Drawn() { return runner.GetComponentsInChildren<MeshFilter>().Where(f => f.name == "Veins and berries").OrderBy(f => (f.sharedMesh.bounds.center - WorldSpace.TileCenter(site)).sqrMagnitude).First().sharedMesh; }
             FogOfWar.Force = true;
             yield return SimFrames(runner, 5);
+            // One where the rival has not begun already: it builds at its own first thing.
+            site = m.State.Map.ResourcePoints.First(p => p.Kind == Resource.Food && m.State.Occupancy.BuildingAt(p.Pos) == 0 && !FogOfWar.SeesAny(new TilePos(p.Pos.X - 1, p.Pos.Y - 1), 3, 3)).Pos;
             var seen = Drawn();
             BuildAt(m, foe, "homestead", site);
             yield return new WaitForSecondsRealtime(1.5f); // the sites are looked over once a second
@@ -234,7 +236,9 @@ namespace AgeOfVillages.View.Tests
             if (string.IsNullOrEmpty(Folder)) yield break;
             var rts = Object.FindAnyObjectByType<RtsCamera>();
             rts.LookAt(won[me], 12f);
-            for (int f = 0; f < 60; f++) { yield return null; if (f % 15 == 14) Shoot("flag-waves-" + f / 15); }
+            runner.Paused = false; // paused, it stands still
+            for (int i = 0; i < 4; i++) { yield return new WaitForSeconds(0.4f); Shoot("flag-waves-" + i); }
+            runner.Paused = true;
             for (int l = 0; l < Banners.Logos.Length; l++)
             {
                 Banners.Set(me, "Mine", Banners.Logos[l], "Theirs", Banners.Logos[(l + 1) % Banners.Logos.Length]);
