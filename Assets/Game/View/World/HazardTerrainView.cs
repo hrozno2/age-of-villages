@@ -76,10 +76,11 @@ namespace AgeOfVillages.View
             }
             if (anyLava)
             {
-                var f = new ReliefField(map, t => t == Sim.Terrain.Lava, perTile, 1).Soften();
+                // Not softened: that rounded one burning tile in eight away, so it looked safe.
+                var f = new ReliefField(map, t => t == Sim.Terrain.Lava, perTile, 1);
                 var melt = new Sheet(); var lip = new Sheet(); var light = new Sheet();
                 Fill(f, melt, 0.05f, Color.white);
-                for (int i = 0; i < melt.V.Count; i++) melt.U[i] = new Vector2(Mathf.Clamp01((f.At(melt.V[i].x, melt.V[i].z) - 0.5f) * 3f), 0f);
+                for (int i = 0; i < melt.V.Count; i++) melt.U[i] = new Vector2(Mathf.Clamp01((f.At(melt.V[i].x, melt.V[i].z) - 0.5f) * 2.2f), 0f);
                 Rim(f, lip, -0.1f, 0.4f, 0.03f, Scorch); // black against the melt: what burns ends here
                 GroundLight(map, light);
                 var hot = new Material(Resources.Load<Shader>("Lava")) { name = "Lava (runtime)" };
