@@ -139,7 +139,13 @@ The three acts, the four openings, Masterworks, the siege train and the landmark
 
 **Materials:** food feeds people, wood builds, gold pays for gear. Workers staff buildings; Houses bring people. **In**
 
-**Buildings** **In**
+**Buildings of the core game** (owner, 25 December 2026) **In**
+
+Sixteen kinds that every people shares: House, Saloon, Marketplace, Homestead, Lumber camp, Mine, Depot, Sheriff's Office, Shooting Range,
+Stable, Tesla Workshop, Smithy, Bathhouse, Livery, Powder House, Watchtower. A play style adds its own; the Railroad Station is Big Guns' alone.
+Glacians have no Stable, Elves have their Grove. Upgrades of the towers and the town wall are bought on the town board. Nothing needs power.
+
+**Buildings of the old game** **In**
 
 | Kind | Buildings |
 |---|---|
