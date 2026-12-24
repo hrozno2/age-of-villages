@@ -282,7 +282,7 @@ namespace AgeOfVillages.Sim
             return Affords(s.Players[player], RepairPrice(s, d, player)) ? FortResult.Ok : FortResult.CannotAfford;
         }
 
-        /// <summary>Health the ring is short of: damage on standing sections, plus full health per lost section a tile is free for.</summary>
+        /// <summary>Health the ring is short of: damage on standing sections, plus full health per lost section.</summary>
         public static long Missing(MatchState s, GameDefs d, int player, FortSide f)
         {
             int hp = SectionHp(d, f.Level);
@@ -290,7 +290,7 @@ namespace AgeOfVillages.Sim
             for (int i = 0; i < f.Ring.Count; i++)
             {
                 var b = BuildingOn(s, f.Ring[i]);
-                if (b == null) { missing += hp; continue; }
+                if (b == null) { if (i < f.Raise) missing += hp; continue; } // those not raised yet are paid for
                 if (b.Owner == player && Walls.IsPieceDef(s, b.Def) && b.Hp < hp) missing += hp - b.Hp;
             }
             return missing;
@@ -346,7 +346,7 @@ namespace AgeOfVillages.Sim
             if (!Active(s, d) || def < 0 || def >= d.buildings.Count || Walls.IsPieceDef(s, def) || player < 0 || player >= s.Players.Length) return false;
             // Land round: the line of the wall as it stands (or would be bought now), and those it moves out to later.
             var f = Side(s, player);
-            int first = f != null && f.RingTier > 0 ? f.RingTier : TownGrowth.Step(s, d, player), last = TownGrowth.Tiers(s, d);
+            int last = TownGrowth.Tiers(s, d), first = Stream.On(s) ? last : f != null && f.RingTier > 0 ? f.RingTier : TownGrowth.Step(s, d, player); // the core game: one wall, at the last edge
             var b = d.buildings[def];
             for (int y = origin.Y; y < origin.Y + b.height; y++)
                 for (int x = origin.X; x < origin.X + b.width; x++)

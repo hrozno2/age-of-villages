@@ -288,7 +288,7 @@ namespace AgeOfVillages.Sim
             Building b = null;
             foreach (var x in s.Buildings) if (x.Id == buildingId) { b = x; break; }
             if (b == null || b.Owner != player || b.Hp <= 0 || !(IsLaneTower(d, b) || (Stream.On(s) && d.buildings[b.Def].towerDamage > 0))) return EconResult.NotATower; // the core game: every tower
-            if (b.Hp >= TownTech.MaxHp(s, d, b)) return EconResult.Healthy;
+            if (!b.Complete || b.Hp >= TownTech.MaxHp(s, d, b)) return EconResult.Healthy; // a site gets its health as it goes up
             if (s.Econ.RepairIds.Contains(buildingId)) return EconResult.Cooldown;
             if (s.Players[player].Wood < d.econ.helps.repairWood * 1000) return EconResult.CannotAfford;
             return EconResult.Ok;
