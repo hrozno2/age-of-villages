@@ -32,6 +32,7 @@ namespace AgeOfVillages.View
 
         MatchRunner runner;
         HeroPanel heroPanel;
+        PlacementController placement;
         InputAction pan, letters, zoom, point, watch;
         Vector2 panVelocity;
         float targetHeight;
@@ -156,7 +157,8 @@ namespace AgeOfVillages.View
             if (Watching && TryWatched(out var hero))
                 Focus = Vector3.Lerp(Focus, hero, 1f - Mathf.Exp(-dt * FollowEase));
 
-            float scroll = zoom.ReadValue<float>();
+            if (placement == null) placement = FindAnyObjectByType<PlacementController>();
+            float scroll = placement != null && placement.PointerOverUi ? 0f : zoom.ReadValue<float>(); // over the HUD the wheel scrolls its lists
             if (Mathf.Abs(scroll) > 0.01f) targetHeight *= scroll > 0f ? 0.88f : 1.14f;
             targetHeight = Mathf.Clamp(targetHeight, MinHeight, MaxHeight);
             Height = Mathf.Lerp(Height, targetHeight, 1f - Mathf.Exp(-dt * 10f));

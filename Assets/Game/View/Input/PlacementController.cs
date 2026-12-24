@@ -70,13 +70,15 @@ namespace AgeOfVillages.View
         /// readers of Esc (the board, the pause menu) leave that press alone.</summary>
         public int EscapeUsedFrame { get; private set; } = -1;
 
-        /// <summary>True while the match is paused or over: no placing, selecting or world clicks.</summary>
+        EndScreen endScreen;
+
+        /// <summary>True while the match is paused or over, or its menu is open (a LAN match runs on behind it): no placing, selecting or world clicks.</summary>
         public bool InputBlocked
         {
             get
             {
                 var m = runner != null ? runner.Match : null;
-                return m == null || runner.Paused || m.State.Winner != Winner.None;
+                return m == null || runner.Paused || (endScreen != null && endScreen.MenuOpen) || m.State.Winner != Winner.None;
             }
         }
 
@@ -105,6 +107,7 @@ namespace AgeOfVillages.View
 
         void Awake()
         {
+            endScreen = FindAnyObjectByType<EndScreen>();
             runner = GetComponent<MatchRunner>();
             overlay = GetComponent<OverlayView>();
             buildingViews = GetComponent<BuildingViews>();
