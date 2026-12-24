@@ -28,12 +28,14 @@ namespace AgeOfVillages.View
             else if (which == Card.End && game.Story) FindLog("end." + EndingKey(game.Ending));
         }
 
-        // A small Listen button on a journal entry that has a recording.
+        // A small button on a journal entry that has a recording: to hear it, or to read it while it has no voice.
         void ListenButton(VisualElement entry, string id)
         {
-            if (Audiologs.Load().Get(id) == null) return;
+            var logs = Audiologs.Load();
+            var log = logs.Get(id);
+            if (log == null) return;
             var row = MenuUi.Box("menu-row campaign-leader__buttons", entry);
-            row.Add(FrontendUi.Button("campaign-listen-" + id.Replace('.', '-'), "Play the recording", () => AudiologPlayer.Ensure().Play(id), false));
+            row.Add(FrontendUi.Button("campaign-listen-" + id.Replace('.', '-'), logs.HasVoice(log) ? "Play the recording" : "Read the recording", () => AudiologPlayer.Ensure().Play(id), false));
         }
     }
 }

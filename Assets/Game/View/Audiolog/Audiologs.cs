@@ -45,6 +45,8 @@ namespace AgeOfVillages.View
         public Log Get(string id) { return id != null && byId.TryGetValue(id, out var l) ? l : null; }
         public Speaker Who(Log l) { return l != null && cast.TryGetValue(l.who, out var s) ? s : null; }
         public static AudioClip Voice(Log l) { return l != null ? Resources.Load<AudioClip>("Audiologs/" + l.id) : null; }
+        /// <summary>Whether a voice was recorded for this log, without loading it: only those have sentence times.</summary>
+        public bool HasVoice(Log l) { return l != null && times.ContainsKey(l.id); }
 
         // ---------------- Captions ----------------
 
@@ -83,7 +85,7 @@ namespace AgeOfVillages.View
         public static void MarkFound(Log l) { Mark(FoundKey, l.id); }
         public static void MarkHeard(Log l) { Mark(HeardKey, l.id); }
 
-        /// <summary>The next log after this one that the player has found: one not heard yet if there is any.</summary>
+        /// <summary>The next log with a voice after this one that the player has found: one not heard yet if there is any.</summary>
         public Log Next(Log after)
         {
             int at = after != null ? All.IndexOf(after) : -1;
@@ -91,7 +93,7 @@ namespace AgeOfVillages.View
             for (int i = 1; i <= All.Count; i++)
             {
                 var l = All[(at + i + All.Count) % All.Count];
-                if (l == after || !Found(l)) continue;
+                if (l == after || !HasVoice(l) || !Found(l)) continue;
                 if (!Heard(l)) return l;
                 any = any ?? l;
             }

@@ -50,6 +50,14 @@ namespace AgeOfVillages.View.Tests
             Assert.GreaterOrEqual(open, 10, "enough to hear before the campaign");
         }
 
+        [Test]
+        public void TheFirstRecordingOfferedHasAVoice()
+        {
+            var logs = Audiologs.Load();
+            foreach (var l in logs.All) Assert.AreEqual(Audiologs.Voice(l) != null, logs.HasVoice(l), l.id + ": a voice in Resources/Audiologs and its times in audiolog-times.json go together");
+            Assert.IsTrue(logs.HasVoice(logs.Next(null)), "a new player hears the first one offered");
+        }
+
         [UnityTest, Timeout(150000)]
         public IEnumerator ARecordingPlaysPausesGoesOnIntoAMatchAndEnds()
         {
@@ -68,6 +76,7 @@ namespace AgeOfVillages.View.Tests
             float at = p.At;
             yield return new WaitForSecondsRealtime(0.4f);
             Assert.AreEqual(at, p.At, 0.001f, "paused");
+            Assert.AreEqual(DisplayStyle.None, p.Strip.Box.Q("audiolog-next").resolvedStyle.display, "no Next while it is the only one with a voice");
             p.Toggle();
             yield return Shot("audiolog-menu");
             var menu = Object.FindAnyObjectByType<MainMenu>();
@@ -99,8 +108,9 @@ namespace AgeOfVillages.View.Tests
             Assert.AreEqual("story.hags", p.Current.id);
             Assert.IsTrue(p.Paused, "with no voice it waits to be read");
             Assert.IsTrue(logs.Found(logs.Get("story.hags")));
-            Audiologs.MarkHeard(logs.Get("quill"));
-            Assert.AreEqual("compact", logs.Next(null).id, "the first one not heard yet");
+            Audiologs.MarkFound(logs.Get("story.glacians"));
+            Audiologs.MarkHeard(logs.Get("grusha"));
+            Assert.AreEqual("story.glacians", logs.Next(null).id, "the first one not heard yet");
         }
 
         // The interface at two sizes: the machine stays on the screen and its words stay inside it, for the longest

@@ -50,6 +50,8 @@ namespace AgeOfVillages.View
         public float At { get; private set; }
         public float Length { get { return times != null ? times.length : 0f; } }
         public bool Voiced { get { return voice != null && voice.clip != null; } }
+        /// <summary>Whether there is another recording to go on to.</summary>
+        public bool More { get; private set; }
         public AudiologStrip Strip { get { return strip; } }
 
         static bool Auto { get { return ForceAuto ?? (Audiologs.On && !Application.isBatchMode); } }
@@ -182,7 +184,7 @@ namespace AgeOfVillages.View
             Audiologs.MarkHeard(Current);
             bool voiced = Voiced;
             Put();
-            if (waiting.Count > 0) { var l = waiting.Dequeue(); Open(l, true); }
+            if (waiting.Count > 0) { var l = waiting.Dequeue(); Open(l, logs.HasVoice(l)); } // one without a voice waits to be read
             else if (!inMatch && voiced && Auto) browseAt = Time.unscaledTime + GapSeconds;
         }
 
@@ -194,6 +196,7 @@ namespace AgeOfVillages.View
             var hud = FindAnyObjectByType<HudController>();
             inMatch = hud != null;
             if (inMatch && Current != null && Paused && At <= 0f) Put(); // only a recording that was started comes along
+            More = Current != null && (waiting.Count > 0 || logs.Next(Current) != Current);
             if (cine == null) cine = FindAnyObjectByType<CineDirector>();
             bool held = cine != null && cine.Playing;
             if (held != Held) { Held = held; Sound(); }

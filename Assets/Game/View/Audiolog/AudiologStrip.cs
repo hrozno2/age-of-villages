@@ -124,7 +124,7 @@ namespace AgeOfVillages.View
             Set(title, docked ? log.title + ", " + name : log.title);
             Set(who, match ? name : docked ? log.place : name + ", " + log.place);
             if (docked) Show(who, !loaded);
-            Show(words, loaded); Show(bar, loaded); Show(close, loaded); Show(next, !quiet);
+            Show(words, loaded); Show(bar, loaded); Show(close, loaded); Show(next, !quiet && p.More);
             if (loaded)
             {
                 Set(words, p.Caption);
