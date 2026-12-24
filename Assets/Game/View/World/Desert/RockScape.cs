@@ -51,7 +51,7 @@ namespace AgeOfVillages.View
             return m;
         }
 
-        static Vector3 On(Vector2 p, float sink = 0f) { return new Vector3(p.x, WorldGround.Height(p.x, p.y) - sink, p.y); }
+        static Vector3 On(Vector2 p, float sink = 0f) { return new Vector3(p.x, WorldGround.Earth(p.x, p.y) - sink, p.y); }
         static Vector2 Dir(float a) { return new Vector2(Mathf.Cos(a), Mathf.Sin(a)); }
         float H(int a, int b, int salt) { return Noise.Hash(a, b, seed + salt); }
 
@@ -455,7 +455,7 @@ namespace AgeOfVillages.View
             // Never so far in that the plain cliff behind shows, never over a third of a tile out.
             if (row > 0) reach = Mathf.Clamp(reach * (0.75f + 0.6f * swell) - 0.1f * cleft * (row < 7 ? 1f : 0f), 0.03f, 0.34f);
             float y = row == RowAt.Length - 1 ? -0.1f : h * RowAt[row] + (row == 0 ? 0.015f : row < 3 ? 0.03f - 0.12f * cleft : (swell - 0.5f) * 0.14f);
-            var at = new Vector3(p.x + n.x * reach, y + WorldGround.Height(p.x, p.z), p.z + n.y * reach);
+            var at = new Vector3(p.x + n.x * reach, y + WorldGround.Earth(p.x, p.z), p.z + n.y * reach);
             var normal = new Vector3(n.x, RowUp[row], n.y).normalized;
             return m.Vertex(at, normal, RockMesh.Shade(RowOpen[row] * (1f - 0.6f * cleft), 0.5f + (swell - 0.5f) * 0.4f, Mathf.Max(0f, y)));
         }
@@ -505,7 +505,7 @@ namespace AgeOfVillages.View
                     // In the crack beside it, up on the rim.
                     var q = new Vector2(mid.x, mid.z) - n * 0.5f + new Vector2(-n.y, n.x) * r * 0.9f;
                     float t = Top(q.x, q.y);
-                    if (t > 0f) Plant(q, new Vector3(q.x, WorldGround.Height(q.x, q.y) + t - 0.02f, q.y), 0.9f, id);
+                    if (t > 0f) Plant(q, new Vector3(q.x, WorldGround.Earth(q.x, q.y) + t - 0.02f, q.y), 0.9f, id);
                 }
             }
         }
