@@ -71,6 +71,16 @@ namespace AgeOfVillages.View.Tests
             Assert.AreEqual(9, Root.Q("end-summary-table").childCount, "a head and eight numbers");
             Assert.AreEqual(10, Root.Q("end-page").Query(className: "portrait").ToList().Count, "ten heroes");
 
+            // The pointer rests on an item: its card tells what it is, over the page.
+            var item = Root.Q("end-page").Q(className: "item-slot__icon").parent;
+            using (var enter = PointerEnterEvent.GetPooled()) { enter.target = item; item.SendEvent(enter); }
+            for (float until = Time.realtimeSinceStartup + 0.5f; Time.realtimeSinceStartup < until;) yield return null;
+            Assert.IsTrue(HoverCard.Open);
+            Assert.AreEqual(item.tooltip, HoverCard.Shown.Title);
+            var hud = HoverCard.Card.parent;
+            Assert.Greater(hud.IndexOf(HoverCard.Card), hud.IndexOf(Root.Q("end-screen")));
+            HoverCard.Hide();
+
             // On the other side's screen, as two people on a network see it.
             yield return Again(1);
             yield return Page("Your Town Hall fell at 12:00.", "4-lost");
