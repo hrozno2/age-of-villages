@@ -2948,6 +2948,68 @@
         {"id": "watchtower", "towerDamage": 18}, {"id": "gatlingtower", "towerDamage": 12}, {"id": "sharpshootertower", "towerDamage": 68}
       ],
       "campPercent": 50, "homesteadLevelPercent": 50,
+      "opens": {
+        "start": ["homestead", "lumbercamp", "mine", "house", "sheriff"], "basics": ["saloon", "depot", "grove"],
+        "town": ["market", "stable", "bathhouse"], "boomtown": ["livery", "powderhouse", "teslaworkshop"], "wallTier": 2
+      },
+      "about": [
+        {"id": "homestead", "tab": "makes", "does": "Its workers grow food. People only come to town when they can eat.",
+         "use": "Build it first. Put it on green ground, close to the Town Hall."},
+        {"id": "lumbercamp", "tab": "makes", "does": "Its workers cut trees and carry the wood home.",
+         "use": "Put it beside trees: the shorter the walk, the more wood comes in."},
+        {"id": "mine", "tab": "makes", "does": "Its workers dig gold and carry it home.",
+         "use": "Put it beside a gold vein. Soldier buildings and hero gear cost gold."},
+        {"id": "house", "tab": "makes", "does": "People move in. They work in your camps.",
+         "use": "Build another one whenever the town is full."},
+        {"id": "market", "tab": "makes", "does": "Swaps gold for wood or food, and wood or food for gold.",
+         "use": "One is enough. Use it when one store is full and another is empty."},
+        {"id": "sheriff", "tab": "makes", "does": "Sends Deputies: tough soldiers that hold a trail.",
+         "use": "Put them in front. Shooters behind them live longer."},
+        {"id": "range", "tab": "makes", "does": "Sends Gunslingers: they shoot from afar.",
+         "use": "They fall fast up close, so send Deputies down the same trail."},
+        {"id": "stable", "tab": "makes", "does": "Sends Riders: fast, and they go for shooters and healers first.",
+         "use": "Good against a trail full of shooters."},
+        {"id": "teslaworkshop", "tab": "makes", "does": "Sends Sparkers: their magic hits a whole group.",
+         "use": "Good against a crowd of weak soldiers."},
+        {"id": "church", "tab": "makes", "does": "Sends Medics: they heal the soldiers beside them.",
+         "use": "Send them down a trail that already has fighters."},
+        {"id": "hawkhouse", "tab": "makes", "does": "Sends Hawkers: their hawks show you what comes down the trail.",
+         "use": "One is enough for a trail you cannot see."},
+        {"id": "wagonworks", "tab": "makes", "does": "Sends Iron Wagons: slow, very tough, and they break towers.",
+         "use": "Send them where an enemy tower stands in the way."},
+        {"id": "skydock", "tab": "makes", "does": "Sends Airships: only shooters, magic and towers can hit them.",
+         "use": "Good against an enemy with many Deputies and Riders."},
+        {"id": "cartridgeworks", "tab": "makes", "does": "Sends Ammo Mules: every hero beside one hits harder.",
+         "use": "Send them down the trail where your heroes fight."},
+        {"id": "tonicshop", "tab": "makes", "does": "Sends Tonic Sellers: every hero beside one gets mana back.",
+         "use": "Send them down the trail where your heroes fight."},
+        {"id": "gunworks", "tab": "makes", "does": "Sends Gatling Wagons: they mow down whole crowds.",
+         "use": "Good against many weak soldiers. Keep fighters in front of them."},
+        {"id": "foundry", "tab": "makes", "does": "Sends Field Cannons: they break towers and walls from very far away.",
+         "use": "Keep fighters in front of them."},
+        {"id": "brawlpit", "tab": "makes", "does": "Sends Brawlers: their fists hit everybody in front of them.",
+         "use": "They have to get close, so send many down one trail."},
+        {"id": "riflelodge", "tab": "makes", "does": "Sends Long Rifles: they shoot from very far, but slowly.",
+         "use": "They fall fast up close. Send Deputies down the same trail."},
+        {"id": "railstation", "tab": "makes", "does": "Now and then a train brings many of your soldiers at once to the front.",
+         "use": "Pick the trail for the train where you want to break through."},
+        {"id": "saloon", "tab": "helps", "does": "Houses in its area fill twice as fast. It also heals heroes.",
+         "use": "Works for Houses. Useless alone."},
+        {"id": "smithy", "tab": "helps", "does": "Makes your fighters and magic soldiers stronger. The Hero Shop needs it for weapons and coats.",
+         "use": "Works for the whole town, and most for the soldier buildings beside it."},
+        {"id": "depot", "tab": "helps", "does": "Camp workers drop their loads here and do not walk to the Town Hall.",
+         "use": "Works for camps far from the Town Hall. Useless beside it."},
+        {"id": "bathhouse", "tab": "helps", "does": "Heroes come here for health and mana.",
+         "use": "Helps your heroes, from anywhere in town."},
+        {"id": "livery", "tab": "helps", "does": "Heroes pick up a fresh horse here and ride faster until they are hit.",
+         "use": "Helps your heroes, from anywhere in town."},
+        {"id": "powderhouse", "tab": "helps", "does": "Heroes pick up fresh powder here and hit harder for a while.",
+         "use": "Helps your heroes, from anywhere in town."},
+        {"id": "grove", "tab": "helps", "does": "Heals your soldiers beside it. It grows by itself.",
+         "use": "Works for soldiers on a trail. Enemies that pass attack it."},
+        {"id": "watchtower", "tab": "defends", "does": "Shoots enemies that come into its circle.",
+         "use": "Put it where a trail comes into town."}
+      ],
       "buildings": ["house", "homestead", "lumbercamp", "mine", "sheriff", "range", "stable", "teslaworkshop", "smithy", "saloon", "market", "watchtower", "depot", "bathhouse", "livery", "powderhouse"],
       "rewardPercent": 30,
       "levelPercent": 40,
@@ -3199,7 +3261,7 @@
               {"id": "armoredcolumn", "name": "Armored Column", "text": "An iron wagon rides with every squad.", "escort": "ironwagon", "escortEvery": 1}
             ]},
           {"id": "openrange", "name": "Fast Riders", "text": "Riders come more often, with hawkers to spot and ammo mules to help. The shop sells fast guns and fast horses. Your heroes move and shoot faster.", "look": "redbarns", "card": "fasthorses",
-            "buildings": ["hawkhouse", "cartridgeworks"], "faster": "rider", "fasterPercent": 70,
+            "buildings": ["hawkhouse", "cartridgeworks"], "early": ["stable"], "faster": "rider", "fasterPercent": 70,
             "itemList": "speed",
             "town": [
               {"id": "stampede", "name": "Stampede", "text": "Every 2 minutes a pack of riders charges down the busiest trail.", "stampedeTicks": 1200, "stampedeCount": 8, "stampedeUnit": "rider"},
@@ -3243,7 +3305,7 @@
               {"id": "bigbarrels", "name": "Big Barrels", "text": "The Cannon Foundry opens: field cannons, which go off when they fall too.", "buildings": ["foundry"]}
             ]},
           {"id": "wildhunt", "race": "orc", "name": "Riders and Bears", "text": "Riders come more often, and a tamed grizzly walks with every third squad. Opens the Hawk House. Your heroes move and shoot faster.", "look": "hidetents", "card": "fasthorses",
-            "buildings": ["hawkhouse"], "faster": "rider", "fasterPercent": 70, "escort": "grizzly", "escortEvery": 3,
+            "buildings": ["hawkhouse"], "early": ["stable"], "faster": "rider", "fasterPercent": 70, "escort": "grizzly", "escortEvery": 3,
             "itemList": "speed",
             "town": [
               {"id": "huntinghorn", "name": "Hunting Horn", "text": "Every time the Ruckus roars, 8 riders charge down the busiest trail.", "roarUnit": "rider", "roarCount": 8},
@@ -3254,7 +3316,7 @@
               {"id": "coyotepack", "name": "Coyote Pack", "text": "Every 2 minutes 10 tamed coyotes charge down the busiest trail.", "stampedeTicks": 1200, "stampedeCount": 10, "stampedeUnit": "coyote"}
             ]},
           {"id": "heartwood", "firstPick": true, "race": "elf", "name": "Healing Groves", "text": "Plant one more Grove to heal your soldiers. Deputies come more often, and the Tonic Shop opens. Your heroes last longer.", "look": "livingwood", "card": "grit",
-            "buildings": ["tonicshop"], "faster": "deputy", "fasterPercent": 80, "groveMore": 1,
+            "buildings": ["tonicshop"], "early": ["tonicshop"], "faster": "deputy", "fasterPercent": 80, "groveMore": 1,
             "itemList": "guard",
             "town": [
               {"id": "secondspring", "name": "Second Spring", "text": "A soldier that falls gets up once, at home.", "revive": true},
@@ -3276,7 +3338,7 @@
               {"id": "treetopwatch", "name": "Treetop Watch", "text": "A hawker walks with every squad, and your towers see 50% further.", "escort": "hawker", "escortEvery": 1, "towerSightPercent": 50}
             ]},
           {"id": "windriders", "race": "elf", "name": "Horse Raids", "text": "Riders come more often. From Hall level 2 (Town) on they can ride out in raids. Opens the Hawk House. Your heroes move and shoot faster.", "look": "leafsails", "card": "fasthorses",
-            "buildings": ["hawkhouse"], "faster": "rider", "fasterPercent": 70,
+            "buildings": ["hawkhouse"], "early": ["stable"], "faster": "rider", "fasterPercent": 70,
             "itemList": "speed",
             "town": [
               {"id": "dawnraid", "name": "Dawn Raid", "text": "Every 90 seconds 6 riders charge down the busiest trail.", "stampedeTicks": 900, "stampedeCount": 6, "stampedeUnit": "rider"},
@@ -3313,7 +3375,7 @@
               {"id": "longsleep", "name": "Long Sleep", "text": "A soldier that falls comes back once, at home.", "revive": true},
               {"id": "winterrations", "name": "Winter Rations", "text": "A medic walks with every squad.", "escort": "medic", "escortEvery": 1}
             ]},
-          {"id": "stormspire", "name": "Lightning Soldiers", "race": "ancient_elf", "text": "Sparkers come more often: their lightning hits a whole group. Opens the Sky Dock: airships. Your heroes hit harder.", "look": "stormcopper", "card": "gunpowder", "itemList": "magic", "buildings": ["skydock"], "faster": "sparker", "fasterPercent": 70,
+          {"id": "stormspire", "name": "Lightning Soldiers", "race": "ancient_elf", "text": "Sparkers come more often: their lightning hits a whole group. Opens the Sky Dock: airships. Your heroes hit harder.", "look": "stormcopper", "card": "gunpowder", "itemList": "magic", "buildings": ["skydock"], "early": ["teslaworkshop"], "faster": "sparker", "fasterPercent": 70,
             "town": [
               {"id": "thunderhead", "name": "Thunderhead", "text": "Every minute lightning strikes 6 enemy soldiers on the busiest trail for half their health.", "strikeTicks": 600, "strikeCount": 6, "strikePercent": 50},
               {"id": "longspark", "name": "Long Spark", "text": "Soldiers from a linked building carry 2 more sparks.", "sparkMore": 2}

@@ -10,7 +10,7 @@ namespace AgeOfVillages.Sim
         {
             var r = d.houseRules.stream.places;
             int def = r == null ? -1 : DefIndex.Building(d, r.station);
-            if (def < 0 || TownTech.HallTier(s, player) < 3 || Has(s, d, player, r.station) || !Stream.Offered(s, d, def, player)) return default(NextStep);
+            if (def < 0 || TownTech.HallTier(s, player) < 3 || Has(s, d, player, r.station) || !Stream.MayBuild(s, d, def, player)) return default(NextStep);
             FactionSystem.BuildingCost(s, d, player, def, out int wood, out int gold);
             var p = s.Players[player];
             if (p.Wood / 1000 < wood || p.Gold / 1000 < gold + StationSpareGold) return default(NextStep);

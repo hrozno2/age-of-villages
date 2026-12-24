@@ -107,8 +107,9 @@ namespace AgeOfVillages.Sim.Tests
             Assert.AreEqual(0, ShopSystem.OpensAt(m.State, m.Defs, 0), "enough people open it");
         }
 
+        // The owner, 24 December: the line told players to buy wood and to send workers. Wood short under a full store of gold only says what is to go.
         [Test]
-        public void WithGoldFullAndWoodShortTheLineSellsGoldForWood()
+        public void NoStepBuysWoodOrSendsWorkers()
         {
             var m = Town(1, basics: false);
             Put(m, 0, "mine");
@@ -117,13 +118,10 @@ namespace AgeOfVillages.Sim.Tests
             p.Population = p.PopulationCap;
             p.Wood = 0;
             p.Gold = EconSystem.StorageCap(m.State, m.Defs, 0) * 1000;
+            m.State.Buildings.First(b => b.Owner == 0 && m.Defs.buildings[b.Def].id == "sheriff").HandSet = true;
             var step = StreamStep.For(m.State, m.Defs, 0);
-            Assert.AreEqual(StepKind.Buy, step.Kind, step.Text);
-            Assert.IsFalse(step.Saving, "the button works");
-            for (int i = 0; i < step.Subject; i++) m.Enqueue(new Trade { Player = 0, MarketId = MarketSystem.FirstMarket(m.State, m.Defs, 0).Id, Give = Resource.Gold, Get = Resource.Wood });
-            m.Tick();
             Assert.AreEqual("house", Next(m));
-            Assert.IsFalse(StreamStep.For(m.State, m.Defs, 0).Saving, "what it buys pays for the House");
+            Assert.IsTrue(step.Saving, step.Text);
         }
 
         [Test]
