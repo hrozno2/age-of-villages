@@ -12,7 +12,7 @@ namespace AgeOfVillages.View
     /// has a rounded bank with a dark wet strip (ice on the snow map), fords are pale gravel beds with stones, dune and
     /// ruin tints are rounded patches, and ruins are low broken walls that run on from one ruin tile into the next.
     /// Built once per map into three merged meshes (water; rock, banks and walls; bridge planks) with three materials;
-    /// nothing per frame. Maps without features draw nothing. Low graphics uses a coarser rim and casts no shadows.
+    /// nothing per frame. Maps without features draw nothing. Low graphics casts no shadows.
     /// </summary>
     public static class MapTerrainView
     {
@@ -92,7 +92,7 @@ namespace AgeOfVillages.View
 
             var capShader = mesa && relief.GroundCaps && TerrainDetail.Tuning.groundShader ? Resources.Load<Shader>("DesertGround") : null;
             var caps = capShader != null && capShader.isSupported ? new ReliefMesh() : solid; // the tops, as open country
-            if (mesa) relief.BuildRock(map, perTile, low, solid, caps);
+            if (mesa) relief.BuildRock(map, solid, caps);
             if (dune) Patch(solid, map, t => t == Sim.Terrain.Dune, perTile, 0.012f, MapRelief.DuneV);
             if (water)
             {

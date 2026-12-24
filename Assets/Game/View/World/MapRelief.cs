@@ -5,8 +5,8 @@ namespace AgeOfVillages.View
 {
     /// <summary>
     /// Landscape round: how one map layout's solid terrain stands up (view only, plain numbers), and the mesh and
-    /// texture made from them. The mesa tiles become one smoothed rock mass: a rounded outline, cliff faces with a
-    /// scree foot, an uneven top that climbs toward the middle of a big mass (mountains on the snow map, a ridge on
+    /// texture made from them. The mesa tiles become one smoothed rock mass: a rounded outline, plain cliffs
+    /// (RockScape puts the worn face before them), an uneven top that climbs toward the middle of a big mass (mountains on the snow map, a ridge on
     /// the crater rim, low grassy banks on the prairie). The colours come from the layout's <see cref="MapLook"/>
     /// swatches, baked with strata bands into one small texture that the banks, ford beds and ruin walls share, so all
     /// of it is one mesh and one material. Built once per map; nothing per frame.
@@ -23,8 +23,6 @@ namespace AgeOfVillages.View
         public float Rough = 0.25f;
         /// <summary>Benches: the top is cut into steps this high (0: none), by this share.</summary>
         public float Terrace = 0.7f, TerraceMix = 0.7f;
-        /// <summary>How far the scree foot reaches out from the rim, in tiles (kept well under a third of a tile).</summary>
-        public float Foot = 0.2f;
         /// <summary>A top face tilted more than this (its normal's y below it) is drawn as a rock face, not as cap.</summary>
         public float SteepNy = 0.74f;
         /// <summary>The strata: the bands' height in world units and how dark the darkest band is.</summary>
@@ -68,14 +66,14 @@ namespace AgeOfVillages.View
         // Storm shore: low dark sea rock.
         static readonly MapRelief Strand = new MapRelief { Cliff = 1.3f, Slope = 0.25f, MaxRise = 0.8f, Rough = 0.25f, Terrace = 0.45f, TerraceMix = 0.5f };
         // Prairie bluffs: low banks with grass on top.
-        static readonly MapRelief Prairie = new MapRelief { Cliff = 0.8f, Slope = 0.18f, MaxRise = 0.4f, Rough = 0.1f, Terrace = 0f, Foot = 0.16f, Band = 0.2f, CapGround = 0.7f };
+        static readonly MapRelief Prairie = new MapRelief { Cliff = 0.8f, Slope = 0.18f, MaxRise = 0.4f, Rough = 0.1f, Terrace = 0f, Band = 0.2f, CapGround = 0.7f };
         // Crater rim: a sharp black ridge.
         static readonly MapRelief Caldera = new MapRelief { Cliff = 1.3f, Slope = 1.1f, MaxRise = 2.4f, Rough = 0.5f, Terrace = 0f, SteepNy = 0.6f, BandDark = 0.6f };
 
         // Content wave. The railway cut: sheer slate blasted in benches, its long walls climbing away from the beds.
         static readonly MapRelief Ironhorse = new MapRelief { Cliff = 1.9f, Slope = 0.42f, MaxRise = 3.4f, Rough = 0.55f, Terrace = 1.1f, TerraceMix = 0.85f, Band = 0.28f, BandDark = 0.6f, Bleach = 0.55f };
         // The mill bottoms: low mossy banks.
-        static readonly MapRelief Bottoms = new MapRelief { Cliff = 1.1f, Slope = 0.2f, MaxRise = 0.6f, Rough = 0.2f, Terrace = 0f, Foot = 0.15f, CapGround = 0.6f };
+        static readonly MapRelief Bottoms = new MapRelief { Cliff = 1.1f, Slope = 0.2f, MaxRise = 0.6f, Rough = 0.2f, Terrace = 0f, CapGround = 0.6f };
 
         public static MapRelief For(MapLayout layout)
         {
@@ -308,14 +306,14 @@ namespace AgeOfVillages.View
         }
 
         /// <summary>
-        /// Adds the map's rock to the mesh: the mesa tiles as one smoothed mass. perTile lattice points a tile along
-        /// the rim (2 on low graphics, 3 otherwise); tiles wholly inside a mass are two triangles each either way.
+        /// Adds the map's rock to the mesh: the mesa tiles as one smoothed mass, the same on every graphics level (the
+        /// detail is in RockScape's worn face, which stands before the rim). A tile the rim does not cross is two triangles.
         /// </summary>
-        internal void BuildRock(MapDef map, int perTile, bool low, ReliefMesh mesh, ReliefMesh caps)
+        internal void BuildRock(MapDef map, ReliefMesh mesh, ReliefMesh caps)
         {
-            var f = new ReliefField(map, t => t == Sim.Terrain.Mesa, perTile, Margin);
+            const int S = 2; // lattice points a tile
+            var f = new ReliefField(map, t => t == Sim.Terrain.Mesa, S, Margin);
             if (!f.Any) return;
-            int S = f.S;
             var depth = f.Distance(RimLevel);
             var h = new float[f.V.Length];
             for (int j = 0; j < f.Nz; j++)
@@ -326,16 +324,15 @@ namespace AgeOfVillages.View
                     h[k] = HeightAt(f.X(i), f.X(j), depth[k]) + Noise.Hash(i, j, 9107) * 0.07f;
                 }
 
-            // Tiles wholly inside a mass are drawn coarse; the lattice points along their edges are put on the straight
-            // line between the tile's corners, so the fine tiles beside them meet them without a crack.
+            // Tiles the outline does not cross are drawn coarse; the lattice points between their corners are put where
+            // they are drawn, so the fine tiles beside them meet them without a crack and TopAt tells the truth.
             var coarse = new bool[f.Tw * f.Th];
-            for (int ty = 1; ty < f.Th - 1; ty++)
-                for (int tx = 1; tx < f.Tw - 1; tx++)
+            for (int ty = 0; ty < f.Th; ty++)
+                for (int tx = 0; tx < f.Tw; tx++)
                 {
                     bool all = true;
-                    for (int oy = -1; oy <= 1 && all; oy++)
-                        for (int ox = -1; ox <= 1; ox++)
-                            if (!f.On(tx + ox, ty + oy)) { all = false; break; }
+                    for (int j = 0; j <= S && all; j++)
+                        for (int i = 0; i <= S && all; i++) all = f.V[(ty * S + j) * f.Nx + tx * S + i] >= RimLevel;
                     coarse[ty * f.Tw + tx] = all;
                 }
             for (int ty = 0; ty < f.Th; ty++)
@@ -344,40 +341,24 @@ namespace AgeOfVillages.View
                     if (!coarse[ty * f.Tw + tx]) continue;
                     int i0 = tx * S, j0 = ty * S;
                     int a = j0 * f.Nx + i0, b = a + S, c = a + S * f.Nx, d = c + S;
-                    for (int k = 1; k < S; k++)
-                    {
-                        float t = (float)k / S;
-                        h[a + k] = Mathf.Lerp(h[a], h[b], t);
-                        h[c + k] = Mathf.Lerp(h[c], h[d], t);
-                        h[a + k * f.Nx] = Mathf.Lerp(h[a], h[c], t);
-                        h[b + k * f.Nx] = Mathf.Lerp(h[b], h[d], t);
-                    }
+                    h[a + 1] = (h[a] + h[b]) * 0.5f; h[c + 1] = (h[c] + h[d]) * 0.5f;
+                    h[a + f.Nx] = (h[a] + h[c]) * 0.5f; h[b + f.Nx] = (h[b] + h[d]) * 0.5f;
+                    h[a + f.Nx + 1] = (((tx + ty) & 1) == 0 ? h[a] + h[d] : h[b] + h[c]) * 0.5f; // on the diagonal it is split along
                 }
 
             top = f; topHeights = h;
 
-            // The rim's fine cells: the top out to the rim, and from each piece of the rim the cliff down to its foot.
-            float[] rowAt = low ? new[] { 1f, 0.24f, 0f } : new[] { 1f, 0.8f, 0.54f, 0.2f, 0f };
-            float[] rowOut = low ? new[] { 0f, 0.4f, 1f } : new[] { 0f, 0.5f, 0.26f, 0.6f, 1f };
+            // The rim's fine cells: the top out to the rim, and from each piece of the rim a plain wall straight down. It is
+            // only a backing: RockScape's worn face stands in front of it.
             f.March(RimLevel, h, coarse,
                 (p, n) => { for (int k = 1; k + 1 < n; k++) Top(mesh, caps, f, h, p[0], p[k], p[k + 1]); },
                 (a, b) =>
                 {
-                    var na = f.Outward(a.x, a.z); var nb = f.Outward(b.x, b.z);
-                    if (na == Vector2.zero || nb == Vector2.zero)
-                    {
-                        var along = new Vector2(b.x - a.x, b.z - a.z).normalized;
-                        na = nb = new Vector2(along.y, -along.x);
-                    }
-                    var toward = new Vector3(na.x + nb.x, 0.35f, na.y + nb.y);
-                    Vector3 pa = a, pb = b;
-                    for (int r = 1; r < rowAt.Length; r++)
-                    {
-                        var qa = Row(a, na, rowAt[r], rowOut[r], r);
-                        var qb = Row(b, nb, rowAt[r], rowOut[r], r);
-                        mesh.Quad(OnGround(pa), OnGround(pb), OnGround(qb), OnGround(qa), FaceUV(pa), FaceUV(pb), FaceUV(qb), FaceUV(qa), toward);
-                        pa = qa; pb = qb;
-                    }
+                    var along = new Vector2(b.x - a.x, b.z - a.z).normalized;
+                    var n = f.Outward(a.x, a.z);
+                    if (n == Vector2.zero) n = new Vector2(along.y, -along.x);
+                    Vector3 fa = new Vector3(a.x, -0.08f, a.z), fb = new Vector3(b.x, -0.08f, b.z);
+                    mesh.Quad(OnGround(a), OnGround(b), OnGround(fb), OnGround(fa), FaceUV(a), FaceUV(b), FaceUV(fb), FaceUV(fa), new Vector3(n.x, 0f, n.y));
                 });
 
             // The inside of a big mass: a tile a quad, split one way then the other so no grain shows.
@@ -393,15 +374,6 @@ namespace AgeOfVillages.View
                     if (((tx + ty) & 1) == 0) { Top(mesh, caps, f, h, p00, p01, p11); Top(mesh, caps, f, h, p00, p11, p10); }
                     else { Top(mesh, caps, f, h, p00, p01, p10); Top(mesh, caps, f, h, p10, p01, p11); }
                 }
-        }
-
-        // A point of the cliff under rim point p: at the share `at` of the rim's height, pushed out by the share
-        // `reach` of the foot (unevenly, so the face is not a ruled sheet). The lowest row is sunk into the ground.
-        Vector3 Row(Vector3 p, Vector2 outward, float at, float reach, int row)
-        {
-            float wobble = 0.65f + 0.7f * Noise.Value(p.x * 1.9f + row * 3.3f, p.z * 1.9f - row * 1.7f, 9110);
-            float o = Foot * reach * wobble;
-            return new Vector3(p.x + outward.x * o, at > 0f ? p.y * at : -0.08f, p.z + outward.y * o);
         }
     }
 }
