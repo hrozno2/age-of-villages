@@ -101,6 +101,7 @@ namespace AgeOfVillages.View
         /// ridge runs along x) in the trim swatch, and a few mended patches.</summary>
         static void Roof(Vector3 eave, float w, float d, float rise, float over, Swatch roof, Swatch gable, bool alongX, Swatch trim, int seed)
         {
+            if (RoofByLook(eave, w, d, rise, over, gable, alongX, seed)) return;
             body.Gable(eave, w, d, rise, over, roof, gable, alongX);
             body.Push(Matrix4x4.TRS(eave, alongX ? Quaternion.identity : Quaternion.Euler(0, 90, 0), Vector3.one));
             float L = (alongX ? w : d) * 0.5f + over, H = (alongX ? d : w) * 0.5f, drop = rise * over / H;
@@ -180,6 +181,7 @@ namespace AgeOfVillages.View
         /// <summary>A barn roof in four slopes, its gable end facing the street.</summary>
         static void Gambrel(Vector3 eave, float w, float d, float rise, float over, Swatch roof, Swatch gable, Swatch trim)
         {
+            if (RoofByLook(eave, w, d, rise, over, gable, false, 45)) return;
             float hw = w * 0.5f, z0 = eave.z - d * 0.5f, z1 = eave.z + d * 0.5f;
             var px = new[] { -hw - over, -hw * 0.66f, 0f, hw * 0.66f, hw + over };
             var py = new[] { -rise * 0.14f, rise * 0.64f, rise, rise * 0.64f, -rise * 0.14f };
