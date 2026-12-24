@@ -326,7 +326,11 @@ namespace AgeOfVillages.Sim.Tests
         {
             var log = new StringBuilder("machine: " + Machine() + "\n## " + g.Name + "\n");
             int from = EnvInt("BAL_FROM", 0);
-            var a = g.New(); var s = a.Match.State;
+            string save = Env("BAL_SAVE", "");
+            MatchSession a;
+            if (save == "") a = g.New();
+            else { a = SaveFile.Load(SaveFile.Parse(File.ReadAllText(save)), TestWorld.LoadDefs(), out _); a.BotPlaysHuman = true; }
+            var s = a.Match.State;
             Trace trace = null;
             double toMs = 1e3 / Stopwatch.Frequency;
             while (s.Winner == Winner.None && s.Tick < Math.Min(g.MaxTicks, EnvInt("BAL_TICKS", g.MaxTicks)))
