@@ -450,6 +450,9 @@ namespace AgeOfVillages.Sim
             return kind == null ? better : better + StreamKinds.SchoolPercent(s, d, b.Owner, kind.school) + StreamUpgrades.Percent(s, d, b.Owner, kind, stat);
         }
 
+        /// <summary>Where a building stands: its middle in the core game, the middle of its near corner's tile in the older one.</summary>
+        internal static Vec2i At(MatchState s, GameDefs d, Building b) { return On(s) ? Gathering.Centre(d, b) : Geo.TileCenter(b.Origin); }
+
         /// <summary>A soldier of this kind out of the building's door, or from the spot the town has won on this trail, as strong as the building makes it; null with no room.</summary>
         public static Unit Field(MatchState s, GameDefs d, Building b, int lane, int unit)
         {
@@ -524,7 +527,7 @@ namespace AgeOfVillages.Sim
                 Building own = null;
                 foreach (var b in s.Buildings) if (b.Owner == player && b.Lane == lane && b.Hp > 0 && d.buildings[b.Def].laneTier > 0 && (own == null || d.buildings[b.Def].laneTier < d.buildings[own.Def].laneTier)) own = b;
                 if (own == null) continue;
-                var at = Geo.TileCenter(own.Origin);
+                var at = Gathering.Centre(d, own);
                 int theirs = 0, ours = 0;
                 foreach (var u in s.Units)
                 {
