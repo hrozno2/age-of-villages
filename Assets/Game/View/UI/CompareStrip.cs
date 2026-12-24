@@ -131,7 +131,6 @@ namespace AgeOfVillages.View
             string h = Moments.Update(s, d, me);
             if (h.Length == 0) h = HintText(s, d, me, a, b);
             if (teaching) h = ""; // the deputy's line is the help while it runs: no line of advice beside them
-            h = h.Replace(PlayHints.LaneNames[1], HeroNames.LaneNames[1]); // "Main street" is the town's own street now
             Hint = h;
             if (h != shownHint)
             {

@@ -107,7 +107,7 @@ namespace AgeOfVillages.View
                 // Hero-first round: the comparison strip's numbers, per side.
                 var t = TeamTally.Of(s, d, side);
                 sideLines[k].text = (Banners.NameOf(side) ?? HudArt.SideName(side, me)) + "  ·  " + kills + " kills  ·  " + towers + " towers  ·  level "
-                    + TeamTally.Level(t.LevelTenths) + "  ·  " + t.Items + " items  ·  " + t.Gold + " hero gold";
+                    + TeamTally.Level(t.LevelTenths) + "  ·  " + t.Items + " items" + (AgeOfVillages.Sim.Stream.On(s) ? "" : "  ·  " + t.Gold + " hero gold");
             }
             for (int i = 0; i < rows.Count; i++)
             {

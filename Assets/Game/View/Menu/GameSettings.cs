@@ -89,7 +89,7 @@ namespace AgeOfVillages.View
             if (!Application.isBatchMode) GraphicsQuality.Apply(GraphicsQuality.Current);
         }
 
-        static void ApplyVolume() { AudioListener.volume = Muted ? 0f : Master; }
+        public static void ApplyVolume() { AudioListener.volume = Muted ? 0f : Master; }
 
         static void ApplyWindow()
         {

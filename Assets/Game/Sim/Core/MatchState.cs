@@ -202,9 +202,14 @@ namespace AgeOfVillages.Sim
         public bool HandSet;
         /// <summary>True once an untouched building has taken its first workers (when finished and able to work).</summary>
         public bool Opened;
+        /// <summary>The core game: the player marked it Priority (<see cref="SetPriority"/>), so it is staffed before the
+        /// town's other buildings, from their people if need be.</summary>
+        public bool Priority;
         public bool Powered;
         /// <summary>Ticks until a watchtower can fire, or a marketplace can trade, again.</summary>
         public int Cooldown;
+        /// <summary>The core game: the hero this tower last shot at (unit id, 0 for none) and how often in a row (see StreamStats.TowerShot).</summary>
+        public int RampUnit, RampShots;
         /// <summary>Production carried between ticks, in 1/(workers*100*600) of a milli-unit, so no output is lost to rounding.</summary>
         public int OutputRemainder;
         /// <summary>Wood burn carried between ticks, in 1/600 of a milli-unit, so no burn is lost to rounding.</summary>

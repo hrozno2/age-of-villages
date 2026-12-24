@@ -121,6 +121,8 @@ namespace AgeOfVillages.View
         // figure carries its side on one garment without the paint-box loudness of the rings and bars.
         public static readonly Color ClothRed = Hex(0xB23C2C), ClothRedDark = Hex(0x7A2A20);
         public static readonly Color ClothBlue = Hex(0x416590), ClothBlueDark = Hex(0x2B4462);
+        /// <summary>The build looks: a railway's black iron, without rust, the medicine show's plum canvas and a ranch's barn paint.</summary>
+        public static readonly Color BlackIron = Hex(0x3C434B), PlumCanvas = Hex(0x74407A), RanchRed = Hex(0xA62A22);
         public static readonly Color Electric = Hex(0x4FC3F7);
         /// <summary>Neutral monsters (camps and the Thunderbird): bars and minimap dots.</summary>
         public static readonly Color Wild = Hex(0xF2D04E);
@@ -206,11 +208,12 @@ namespace AgeOfVillages.View
         SkinHag, HagGlow, BogWater, HagShawl, // Hag Covens
         // People's clothes in the sides' colours, dusty and faded (rings and bars keep TeamRed and TeamBlue); a ninth row.
         ClothRed, ClothRedDark, ClothBlue, ClothBlueDark,
+        BlackIron, PlumCanvas, RanchRed, // the build looks; the tenth row
     }
 
     public static class Swatches
     {
-        public const int Count = (int)Swatch.ClothBlueDark + 1;
+        public const int Count = (int)Swatch.RanchRed + 1;
 
         public static Swatch Team(int owner) { return owner == 1 ? Swatch.TeamBlue : owner == 0 ? Swatch.TeamRed : owner == Sim.Camps.Neutral ? Swatch.Neutral : owner == 2 ? Swatch.AllyGreen : owner == 3 ? Swatch.AllyPlum : owner == 4 ? Swatch.AllyBone : Swatch.Canvas; }
 
@@ -276,6 +279,9 @@ namespace AgeOfVillages.View
                 case Swatch.ClothRedDark: return Palette.ClothRedDark;
                 case Swatch.ClothBlue: return Palette.ClothBlue;
                 case Swatch.ClothBlueDark: return Palette.ClothBlueDark;
+                case Swatch.BlackIron: return Palette.BlackIron;
+                case Swatch.PlumCanvas: return Palette.PlumCanvas;
+                case Swatch.RanchRed: return Palette.RanchRed;
                 case Swatch.Soil: return Palette.FertileSoil;
                 case Swatch.Furrow: return Palette.FertileFurrow;
                 case Swatch.GoldFleck: return Palette.GoldFleck;
@@ -326,6 +332,7 @@ namespace AgeOfVillages.View
                 case Swatch.Birch:
                 case Swatch.Paint:
                 case Swatch.BarnRed:
+                case Swatch.RanchRed:
                 case Swatch.Ochre:
                 case Swatch.Whitewash:
                 case Swatch.Sage:
@@ -358,6 +365,7 @@ namespace AgeOfVillages.View
                 case Swatch.Dirt:
                     return SwatchPattern.Blotchy;
                 case Swatch.Iron:
+                case Swatch.BlackIron:
                     return SwatchPattern.Sheet;
                 case Swatch.Canvas:
                 case Swatch.TeamRed:
@@ -366,6 +374,7 @@ namespace AgeOfVillages.View
                 case Swatch.ClothRedDark:
                 case Swatch.ClothBlue:
                 case Swatch.ClothBlueDark:
+                case Swatch.PlumCanvas:
                     return SwatchPattern.Cloth;
                 case Swatch.Hay:
                     return SwatchPattern.Thatch;

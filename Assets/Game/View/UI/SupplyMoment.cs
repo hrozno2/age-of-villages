@@ -58,7 +58,7 @@ namespace AgeOfVillages.View
                 if (e.Player != me) continue;
                 if (e.Kind == ShopEventKind.Delivered && e.Count > 0) Spike(m, e);
                 else if (e.Kind == ShopEventKind.WagonLost && MatchEvents.Current != null)
-                    MatchEvents.Current.Post(new MatchEvent { Kind = MatchEventKind.TownAttack, Side = me, HeroDef = -1, Text = "Supply wagon lost", Sub = "Its items are back on the shelf" });
+                    MatchEvents.Current.Post(new MatchEvent { Kind = MatchEventKind.TownAttack, Side = me, HeroDef = -1, Text = "Supply wagon lost", Sub = Stream.On(m.State) ? "the gear on it is gone" : "Its items are back on the shelf" });
             }
             float now = ViewClock.Time;
             if (items != null) items.EnableInClassList("compare-cell--flash", now < flashUntil);

@@ -68,10 +68,11 @@ namespace AgeOfVillages.Sim
                 var def = d.buildings[b.Def];
                 if (!Sides.Hostile(s, b.Owner, player) || def.towerDamage <= 0 || !b.Complete || b.Hp <= 0) continue;
                 bool covered = false;
+                long range = TowerRange(s, d, b);
                 for (int k = 0; k < s.Units.Count && !covered; k++)
                 {
                     var c = s.Units[k];
-                    covered = !Sides.Hostile(s, c.Owner, player) && !c.IsHero && c.Hp > 0 && InTowerRange(d, b, c.Pos);
+                    covered = !Sides.Hostile(s, c.Owner, player) && !c.IsHero && c.Hp > 0 && InRange(d, b, c.Pos, range);
                 }
                 if (!covered && dive > 0) covered = HeroesNear(s, d, player, b) >= dive;
                 if (!covered) into.Add(i);
@@ -82,7 +83,7 @@ namespace AgeOfVillages.Sim
         // The player's living heroes at or above team.diveHpPercent hp within the tower's range plus team.diveReach.
         static int HeroesNear(MatchState s, GameDefs d, int player, Building tower)
         {
-            long reach = (long)d.buildings[tower.Def].towerRange + d.team.diveReach;
+            long reach = TowerRange(s, d, tower) + d.team.diveReach;
             int n = 0;
             for (int k = 0; k < s.Units.Count; k++)
             {
@@ -98,13 +99,17 @@ namespace AgeOfVillages.Sim
         internal static bool UnderTower(MatchState s, GameDefs d, List<int> towers, Vec2i p)
         {
             for (int i = 0; i < towers.Count; i++)
-                if (InTowerRange(d, s.Buildings[towers[i]], p)) return true;
+                if (InTowerRange(s, d, s.Buildings[towers[i]], p)) return true;
             return false;
         }
 
-        static bool InTowerRange(GameDefs d, Building tower, Vec2i p)
+        /// <summary>How near a tower heroes think is dangerous: in the core game as far as it shoots, before that its def's range.</summary>
+        internal static long TowerRange(MatchState s, GameDefs d, Building tower) { return Stream.On(s) ? CombatSystem.TowerReach(s, d, tower) : d.buildings[tower.Def].towerRange; }
+
+        static bool InTowerRange(MatchState s, GameDefs d, Building tower, Vec2i p) { return InRange(d, tower, p, TowerRange(s, d, tower)); }
+
+        static bool InRange(GameDefs d, Building tower, Vec2i p, long range)
         {
-            long range = d.buildings[tower.Def].towerRange;
             return Geo.DistSq(MovementSystem.NearestPoint(d, tower, p), p) <= range * range;
         }
 
@@ -218,6 +223,7 @@ namespace AgeOfVillages.Sim
             t.HasWalk = plan.Walk;
             t.WalkTo = plan.Walk ? plan.To : default(Vec2i);
             t.FollowId = plan.Follow;
+            if (Stream.On(s) && t.Roams && plan.Lane >= 0 && plan.Lane != h.Lane) { t.BlockedBy = 0; t.BlockedWait = 0; } // the old trail's tower is none of its business now
             if (t.Roams && plan.Lane >= 0) { h.Lane = plan.Lane; hero.Lane = plan.Lane; }
             h.Mode = best;
             h.Goal = GoalFor(s, d, h);
@@ -365,6 +371,7 @@ namespace AgeOfVillages.Sim
             if (hp < (long)RuckusSystem.RetreatPercent(s, d, h, RetreatPercent(d, h.Stance) + MoraleSystem.RetreatShift(s, d, h)) * hero.MaxHp) return true; // peoples round: a roaring town's hero fights on
             bool back = h.Mode == HeroMode.Retreat || h.Mode == HeroMode.Recall || h.Mode == HeroMode.Heal;
             if (back && hp < (long)d.rules.heroReadyPercent * hero.MaxHp) return true;
+            if (StreamStats.Dry(s, d, h, hero)) return true; // the core game: out of mana
             // Hero-first: outmatched by the enemy heroes around it, a hero pulls out sooner (no stance overrides this).
             return s.Map.Layout == MapLayout.Badlands && d.team.outmatchRetreatPercent > 0
                 && hp < (long)d.team.outmatchRetreatPercent * hero.MaxHp && Outmatched(s, d, h, hero);
@@ -404,7 +411,7 @@ namespace AgeOfVillages.Sim
             {
                 var b = s.Buildings[i];
                 if (!Sides.Hostile(s, b.Owner, h.Owner) || b.Hp <= 0 || !b.Complete || d.buildings[b.Def].towerDamage <= 0) continue;
-                if (InTowerRange(d, b, hero.Pos)) return false;
+                if (InTowerRange(s, d, b, hero.Pos)) return false;
             }
             return true;
         }
@@ -498,7 +505,7 @@ namespace AgeOfVillages.Sim
             for (int i = 0; i < unguarded.Count; i++)
             {
                 var b = s.Buildings[unguarded[i]];
-                if (InTowerRange(d, b, look)) { t.BlockedBy = b.Id; return; }
+                if (InTowerRange(s, d, b, look)) { t.BlockedBy = b.Id; return; }
             }
         }
 
@@ -536,7 +543,7 @@ namespace AgeOfVillages.Sim
             {
                 var b = s.Buildings[i];
                 if (b.Id != towerId) continue;
-                long wait = d.buildings[b.Def].towerRange + 2L * d.team.towerLookAhead;
+                long wait = TowerRange(s, d, b) + 2L * d.team.towerLookAhead;
                 return Geo.DistSq(MovementSystem.NearestPoint(d, b, hero.Pos), hero.Pos) <= wait * wait;
             }
             return false;
@@ -596,7 +603,7 @@ namespace AgeOfVillages.Sim
                 follow = escort.Id;
                 return escort.Pos;
             }
-            long range = d.buildings[tower.Def].towerRange, wait = range + 2L * d.team.towerLookAhead;
+            long range = TowerRange(s, d, tower), wait = range + 2L * d.team.towerLookAhead;
             if (heroDist > wait * wait) return WalkTarget(s, d, h, hero, WalkLane(s, d, h, h.Lane)); // far back (a recall, a respawn): walk up
             if (heroDist > range * range) return hero.Pos;
             // Inside the range: step straight back out to the waiting distance.

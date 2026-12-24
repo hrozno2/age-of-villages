@@ -284,7 +284,7 @@ namespace AgeOfVillages.View
                     if (b.Def == FortSystem.OutpostDef(d)) alpha = Mathf.Max(alpha, 0.3f);
                 }
                 if (alpha <= 0.01f) continue;
-                float reach = (def.towerRange + Walls.TowerRangeBonus(s, d, b) + Lattice.RangeBonus(s, d, b)) / (float)Geo.Tile;
+                float reach = CombatSystem.TowerReach(s, d, b) / (float)Geo.Tile;
                 RangeRing(b.Origin, def.width, def.height, reach, WithAlpha(Palette.Team(b.Owner), alpha), selected);
             }
         }

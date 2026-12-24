@@ -158,7 +158,7 @@ namespace AgeOfVillages.View
                 Focus = Vector3.Lerp(Focus, hero, 1f - Mathf.Exp(-dt * FollowEase));
 
             float scroll = zoom.ReadValue<float>();
-            if (placement == null && runner != null) placement = runner.GetComponent<PlacementController>();
+            if (placement == null) placement = FindAnyObjectByType<PlacementController>();
             if (Mathf.Abs(scroll) > 0.01f && (placement == null || !placement.PointerOverUi)) targetHeight *= scroll > 0f ? 0.88f : 1.14f;
             targetHeight = Mathf.Clamp(targetHeight, MinHeight, MaxHeight);
             Height = Mathf.Lerp(Height, targetHeight, 1f - Mathf.Exp(-dt * 10f));

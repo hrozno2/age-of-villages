@@ -199,7 +199,7 @@
 .info-head__titles { flex-grow: 1; flex-shrink: 1; min-width: 0; }
 .info-head__line { flex-direction: row; align-items: center; justify-content: space-between; }
 .info-head__line > Label { margin: 0; padding: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex-shrink: 1; }
-.info-head__level { flex-shrink: 0; font-size: 13px; color: var(--ink, #2A1B10); -unity-font-style: bold; margin-left: 6px; }
+.info-head__line > .info-head__level { flex-shrink: 0; font-size: 13px; color: var(--ink, #2A1B10); -unity-font-style: bold; margin-left: 6px; }
 .info-head__bar { height: 14px; margin-top: 2px; background-color: rgba(42, 27, 16, 0.85); border-width: 1px; border-color: #000; overflow: hidden; }
 .info-head__fill { position: absolute; left: 0; top: 0; bottom: 0; background-color: var(--good); }
 .info-head__hp { position: absolute; left: 0; right: 0; top: -1px; margin: 0; padding: 0; font-size: 13px; -unity-font-style: bold; color: #FFFFFF; -unity-text-align: middle-center; }

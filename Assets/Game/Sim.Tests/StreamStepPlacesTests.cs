@@ -44,7 +44,7 @@ namespace AgeOfVillages.Sim.Tests
             m.State.Tech.Players[0].HallTier = tier;
             foreach (var id in basics ? new[] { "sheriff", "homestead", "lumbercamp", "mine", "house" } : new[] { "sheriff", "homestead", "lumbercamp" }) Put(m, 0, id);
             var pl = m.State.Players[0];
-            if (pl.Population >= pl.PopulationCap) pl.Population = pl.PopulationCap - 1;
+            if (pl.Population > pl.PopulationCap - 3) pl.Population = pl.PopulationCap - 3; // room enough: no House first
             return m;
         }
 
