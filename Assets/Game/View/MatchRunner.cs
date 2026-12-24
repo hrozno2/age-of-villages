@@ -41,8 +41,11 @@ namespace AgeOfVillages.View
         public string Mission { get; private set; }
         /// <summary>Tutorial: the clock waits for the player's order. Unlike <see cref="Paused"/> the player may act.</summary>
         public bool Held;
+        /// <summary>An error in the rules stopped the match in the middle of a tick: it cannot go on and is not saved any more
+        /// (<see cref="LoadingCard"/> tells the player).</summary>
+        public bool Broken { get; private set; }
         /// <summary>Holds the match. A LAN match is never held: the pause menu opens over a running game.</summary>
-        public bool Paused { get { return paused && !Lan; } set { paused = value; } }
+        public bool Paused { get { return Broken || (paused && !Lan); } set { paused = value; } }
         bool paused;
 
         /// <summary>The player's fast setting: twice as many ticks a second, each the same tick. Never in a LAN match, a lesson or a cutscene.</summary>
@@ -245,6 +248,7 @@ namespace AgeOfVillages.View
             Seed = session.Seed; Layout = session.Layout; HumanPlayer = session.HumanPlayer;
             accumulator = 0f;
             autosaveDue = false;
+            Broken = false;
             TickAlpha = 0f;
             Paused = false;
             Held = false;
@@ -315,8 +319,19 @@ namespace AgeOfVillages.View
             if (!Lan) Session.BotPlaysHuman = DebugBotPlaysHuman;
             long t0 = PerfProbe.Begin();
             bool wasOn = Match.State.Winner == Winner.None;
-            if (Lan) { if (!LanGame.TryStep(Session)) { PerfProbe.End(PerfProbe.Section.Sim, t0); return false; } }
-            else Session.Step();
+            try
+            {
+                if (Lan) { if (!LanGame.TryStep(Session)) { PerfProbe.End(PerfProbe.Section.Sim, t0); return false; } }
+                else Session.Step();
+            }
+            catch (Exception e) when (running)
+            {
+                // Tried again, the same tick would fail on every frame.
+                Broken = true;
+                Debug.LogException(e); // the match log takes it from there (OnUnityLog)
+                if (logFile != null) logFile.Flush();
+                return false;
+            }
             PerfProbe.End(PerfProbe.Section.Sim, t0);
             PerfProbe.EndNamed("sim", t0);
             if (Match.State.Tick % AutosaveTicks == 0 && Match.State.Winner == Winner.None)
@@ -354,7 +369,7 @@ namespace AgeOfVillages.View
         /// Soon: the file is written on another thread, so a running match does not stop for the disk.</summary>
         public bool Save(string slot, bool announce = true, bool soon = false)
         {
-            if (Session == null || IsLoading) return false;
+            if (Session == null || IsLoading || Broken) return false;
             if (Mission != null) return false; // a lesson is short and never writes over the player's saves
             if (Lan) { if (announce) Notice?.Invoke("A LAN match is not saved."); return false; }
             SaveFile save;
