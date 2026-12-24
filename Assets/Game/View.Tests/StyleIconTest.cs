@@ -124,6 +124,18 @@ namespace AgeOfVillages.View.Tests
             runner.Enqueue(new PickBuild { Player = me, Build = 0 });
             yield return SimWait.Ticks(runner, 3);
             BuildBoardHud.SetOpen(false);
+            var button = hud.Root.Q<Button>(BuildBoardHud.ButtonName); var name = button.Q<Label>("build-board-button-sub");
+            Assert.IsTrue(HudOverlapTest.Shown(button.Q<StyleIcon>()), "the picked play style's picture stands on the button");
+            string picked = name.text;
+            runner.Paused = true;
+            foreach (var b in BuildBoard.Rules(d).builds)
+            {
+                name.text = b.name;
+                yield return null; yield return null;
+                Assert.IsTrue(name.worldBound.yMax <= button.worldBound.yMax && button.Q<StyleIcon>().worldBound.yMin >= button.worldBound.yMin, b.name + " fits on the button under its picture");
+            }
+            name.text = picked;
+            runner.Paused = false;
             yield return CoreHudTest.Shot(doc, "style-button-" + Tag, 1366, 768);
             s.Tech.Players[me].HallTier = BuildBoard.Rules(d).townTier;
             BuildBoardHud.SetOpen(true);

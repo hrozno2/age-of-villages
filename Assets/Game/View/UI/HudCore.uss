@@ -317,7 +317,8 @@
 .build-board .bb-option--perk { padding-left: 42px; }
 .bb-option--perk > .style-icon { width: 32px; height: 32px; }
 .bb-button > .style-icon, .bb-button--picked > .bb-button__title { display: none; }
-.bb-button--picked > .style-icon { display: flex; width: 36px; height: 36px; }
+.bb-button.bb-button--picked { padding: 1px 0; } /* the longest name in two lines */
+.bb-button--picked > .style-icon { display: flex; width: 32px; height: 32px; }
 #board-upgrades .style-icon, #board-upgrades .drawn-icon { width: 24px; height: 24px; margin: 0 6px 0 2px; }
 
 /* A choice that worked, once over its building (StrongerMarks.cs): it rises and fades. */
