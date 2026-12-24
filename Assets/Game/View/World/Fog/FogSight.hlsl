@@ -49,11 +49,13 @@ half3 FogFactor(half3 c, half2 sight)
 // For the land's own shaders (ground, rock, flora, weathered wood): land never seen gives up its colour as it is lit,
 // pixel by pixel. The fog over the ground works from a half-size copy of the picture, which cannot follow the grain of
 // a photographed surface or the warm sun and cool shade on every lump; after this it has only grey left to darken.
-// Seen before and in sight are left as they are.
+// Seen before and in sight are left as they are. A treetop or a cliff asks about the ground behind it on the screen, as
+// the fog's sheet does: by its own spot the two disagreed at the edge of the known land, and it turned violet or green.
 half3 FogUnseenGrey(half3 lit, float3 positionWS)
 {
     UNITY_BRANCH if (_FogSightMap.w < 0.5) return lit;
-    half2 sight = FogSightAt(positionWS.xz);
+    float3 ray = positionWS - GetCameraPositionWS();
+    half2 sight = FogSightAt(positionWS.xz - ray.xz * (positionWS.y / min(ray.y, -0.01)));
     return lerp(lit, FogGrey(lit).xxx, (1.0h - sight.y) * (1.0h - sight.x));
 }
 
