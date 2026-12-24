@@ -64,11 +64,12 @@ namespace AgeOfVillages.Sim
         static bool Site(MatchState s, GameDefs d, int player, int lane, out TilePos at)
         {
             var stop = StreamPlaces.Stop(s, d, player, lane, Rules(d).stopTiles);
+            int turn = Stream.Turn(s, d, player);
             for (int ring = 2; ring < 12; ring++)
                 for (int y = -ring; y <= ring; y++)
                     for (int x = -ring; x <= ring; x++)
                     {
-                        at = new TilePos(stop.X / Geo.Tile + x, stop.Y / Geo.Tile + y);
+                        at = new TilePos(stop.X / Geo.Tile + x * turn, stop.Y / Geo.Tile + y * turn);
                         if ((Math.Abs(x) == ring || Math.Abs(y) == ring) && Free(s, at)) return true;
                     }
             at = default(TilePos);

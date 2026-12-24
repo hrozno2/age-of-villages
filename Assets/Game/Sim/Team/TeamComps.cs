@@ -232,11 +232,19 @@ namespace AgeOfVillages.Sim
             return rng.Next(squads.Count);
         }
 
-        /// <summary>The slot's hero and lane from the owner's squad or comp, or null when it has none.</summary>
+        /// <summary>
+        /// The slot's hero and lane from the owner's squad or comp, or null when it has none. On two trails two heroes of a
+        /// squad hold each and the fifth roams: three on one took the enemy's tower before the first soldiers came.
+        /// </summary>
         public static RosterSlot SlotFor(MatchState s, GameDefs d, int owner, int slot)
         {
             int squad = State(s) != null && owner >= 0 && owner < State(s).Sides.Length ? State(s).Sides[owner].Squad : -1;
-            if (squad >= 0) return slot >= 0 && slot < d.houseRules.stream.squads[squad].heroes.Count ? d.houseRules.stream.squads[squad].heroes[slot] : null;
+            if (squad >= 0)
+            {
+                var five = d.houseRules.stream.squads[squad].heroes;
+                if (slot < 0 || slot >= five.Count) return null;
+                return s.Map.Lanes.Length != 2 ? five[slot] : new RosterSlot { hero = five[slot].hero, lane = five[slot].lane / 2 * 2, roams = slot == (five[1].roams ? 1 : 2) };
+            }
             var c = CompOf(s, d, owner);
             return c == null || c.heroes == null || slot < 0 || slot >= c.heroes.Count ? null : c.heroes[slot];
         }

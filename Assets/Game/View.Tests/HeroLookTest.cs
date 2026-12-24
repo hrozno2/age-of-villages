@@ -9,8 +9,8 @@ using UnityEngine.TestTools;
 namespace AgeOfVillages.View.Tests
 {
     // Heroes round: every hero reads by its outline. Each hero's figure is a different shape from every other hero's in
-    // all four peoples' looks, stays inside the vertex budget, stands well above a soldier, and is drawn with no more
-    // renderers (draw calls) or materials than before the round. Each hero's stance and aim follow its weapon.
+    // all four peoples' looks, stays inside the vertex budget, stands well above a soldier, and is drawn as one piece and
+    // its lights, in the shared materials. Each hero's stance and aim follow its weapon.
     // With AOV_TEXT_SHOTS=<folder> it also saves the line-ups a reviewer looks at (AOV_SHOT_TAG prefixes the names):
     //   <tag>-heroes-lineup.png   all eight side by side: front and three-quarter view, red side then blue side
     //   <tag>-heroes-races.png    all eight as human, elf, orc and glacian
@@ -44,10 +44,6 @@ namespace AgeOfVillages.View.Tests
 
         static readonly string[] Heroes = { "marshal", "preacher", "tinkerer", "prospector", "outlaw", "wrangler", "sapper", "sawbones" };
         static readonly string[] Races = { "", "elf", "orc", "glacian" };
-
-        // The renderers each hero's jointed figure was drawn with before this round: six limbs, and a glow piece on each
-        // limb that carries a light (the Tinkerer's ball, fork and goggles; the Prospector's lamp; the Sapper's two).
-        static readonly int[] RenderersBefore = { 6, 6, 9, 7, 6, 6, 8, 6 };
 
         // A race adds one feature to the head (an orc's jaw and tusks are the largest: 120 vertices).
         const int RaceHeadAllowance = 130;
@@ -234,7 +230,7 @@ namespace AgeOfVillages.View.Tests
         }
 
         [UnityTest]
-        public IEnumerator HeroesCostNoMoreDrawCallsOrMaterialsThanBefore()
+        public IEnumerator AHeroIsDrawnAsOnePieceAndItsLights()
         {
             FigureStyle.LevelOverride = GraphicsQuality.Level.Medium;
             yield return Scene();
@@ -244,22 +240,24 @@ namespace AgeOfVillages.View.Tests
             var limbs = new[] { PlaceholderModels.Limb.Upper, PlaceholderModels.Limb.Head, PlaceholderModels.Limb.ArmL, PlaceholderModels.Limb.ArmR, PlaceholderModels.Limb.LegL, PlaceholderModels.Limb.LegR };
             for (int i = 0; i < Heroes.Length; i++)
             {
-                // Jointed (Medium and High): one skin that the limbs bend, and a glow piece on each limb with a light.
+                // Jointed (Medium and High): one skin that the limbs bend, and a glow piece on each limb with a light: only the
+                // Tinkerer has any, on his ball, fork and goggles.
+                int lights = Heroes[i] == "tinkerer" ? 3 : 0;
                 var v = Spawn(Heroes[i], i % 2, spot, 95000 + i, true);
                 Assert.IsTrue(v.Rigged, Heroes[i] + " has a jointed figure");
                 mats.Clear();
                 int n = Renderers(v, mats);
-                Assert.LessOrEqual(n, RenderersBefore[i], Heroes[i] + ": no renderer (draw call) added to the jointed figure");
+                Assert.AreEqual(1 + lights, n, Heroes[i] + ": renderers (draw calls) of the jointed figure");
                 var bones = v.GetComponentInChildren<SkinnedMeshRenderer>().bones;
                 foreach (var l in limbs) CollectionAssert.Contains(bones, v.Limbs[(int)l], Heroes[i] + ": its " + l + " moves the skin");
                 foreach (var m in mats) Assert.IsTrue(m == art.TravelMaterial || m == art.Glow, Heroes[i] + ": only the shared model and glow materials (" + m.name + ")");
                 Object.Destroy(v.gameObject);
 
-                // One mesh (Low): the body, and one glow mesh at most.
+                // One mesh (Low): the body, and all its lights in one more.
                 var low = Spawn(Heroes[i], i % 2, spot, 95100 + i, false);
                 mats.Clear();
                 int whole = Renderers(low, mats);
-                Assert.LessOrEqual(whole, 2, Heroes[i] + ": one body and at most one glow on Low");
+                Assert.AreEqual(lights > 0 ? 2 : 1, whole, Heroes[i] + ": renderers on Low");
                 foreach (var m in mats) Assert.IsTrue(m == art.FigureMaterial || m == art.Glow, Heroes[i] + " on Low: only the shared materials");
                 Object.Destroy(low.gameObject);
                 yield return null;
