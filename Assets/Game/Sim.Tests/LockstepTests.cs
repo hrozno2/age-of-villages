@@ -41,10 +41,11 @@ namespace AgeOfVillages.Sim.Tests
             var wire = new List<Line>();
             var rng = new System.Random(7);
             int round = 0;
+            var due = new int[all.Length, all.Length]; // late, but in order between two machines, as TCP is
             for (int i = 0; i < all.Length; i++)
             {
                 int from = i;
-                all[i].Net.Send = text => { for (int to = 0; to < all.Length; to++) if (to != from) wire.Add(new Line { From = from, To = to, Due = round + rng.Next(0, 5), Text = text }); };
+                all[i].Net.Send = text => { for (int to = 0; to < all.Length; to++) if (to != from) wire.Add(new Line { From = from, To = to, Due = due[from, to] = System.Math.Max(due[from, to], round + rng.Next(0, 5)), Text = text }); };
             }
             for (round = 0; round < rounds; round++)
             {
