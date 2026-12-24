@@ -124,8 +124,11 @@ namespace AgeOfVillages.View
                 var town = new MeshKit { Fine = !low };
                 GhostTown.Build(town, map);
                 var mesh = town.ToMesh("Ghost town");
-                owned.Add(mesh);
-                built.Add(Object(parent, mesh.name, mesh, art.ModelMaterial, !low));
+                // The dust that climbs its walls is the ground's own: salt on the flats.
+                var worn = new Material(art.ModelMaterial) { name = "Ghost town (runtime)" };
+                worn.SetColor("_GrimeColor", LayoutOf(map) == MapLayout.BitterFlats ? look.Salt : look.Earth);
+                owned.Add(mesh); owned.Add(worn);
+                built.Add(Object(parent, mesh.name, mesh, worn, !low));
             }
             if (planks.VertexCount > 0)
             {
