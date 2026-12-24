@@ -603,8 +603,11 @@ namespace AgeOfVillages.Sim
                 string at = "houseRules.stream.board '" + b.id + "'";
                 if (b.town == null || b.town.Count != 2 || b.boomtown == null || b.boomtown.Count != 2) errors.Add(at + ": two options at Town and two at Boomtown");
                 foreach (var o in new List<BoardOption>(Pair(b)) { b })
+                {
+                    if (o.blastDamage > 0 && (o.blastUnits == null || o.blastUnits.Count == 0)) errors.Add(at + ": '" + o.id + "' has blastDamage but no blastUnits");
                     foreach (var unit in new[] { o.faster, o.escort, o.stampedeUnit, o.hunter, o.roarUnit })
                         if (!string.IsNullOrEmpty(unit) && DefIndex.Unit(d, unit) < 0 && !d.houseRules.stream.kinds.Exists(k => k.unit == unit)) errors.Add(at + ": '" + o.id + "' names '" + unit + "', which is no soldier");
+                }
                 if (cards != null && cards.Count > 0 && !cards.Exists(c => c.id == b.card)) errors.Add(at + ": card '" + b.card + "' is no squad card");
                 if (d.houseRules.stream.items == null) continue;
                 var sold = StreamItems.ListOf(d, b);

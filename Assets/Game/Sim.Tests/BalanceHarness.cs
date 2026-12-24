@@ -61,6 +61,8 @@ namespace AgeOfVillages.Sim.Tests
             public int FirstTower = -1;
             /// <summary>The tick the first hero carried a completed (tier 3) item.</summary>
             public int FirstItem = -1;
+            /// <summary>Heroes at the end by their completed (tier 3) items: 0 to 5.</summary>
+            public int[] Completed = new int[6];
             public List<int> Lead = new List<int>(); // networth p0 - p1 per minute
             public List<int> Total = new List<int>();
             public int[] Feasts = new int[2];
@@ -227,6 +229,7 @@ namespace AgeOfVillages.Sim.Tests
                 }
                 foreach (var h in s.Heroes)
                 {
+                    r.Completed[Math.Min(5, h.Items.Count(x => m.Defs.shop.items[x].tier == 3))]++;
                     r.PurseEnd[h.Owner] += h.Purse / 1000;
                     var sp = s.Shop != null && s.Shop.Players.Length > h.Owner ? s.Shop.Players[h.Owner] : null;
                     var hr = new Hero { Side = h.Owner, Id = m.Defs.heroes[h.Def].id, Path = "none", MarkAt = -1, FullAt = -1, Deaths = KillCredit.Deaths(s, h), Kills = KillCredit.Kills(s, h), Items = h.Items.Count };
@@ -462,6 +465,7 @@ namespace AgeOfVillages.Sim.Tests
             sb.Append(" |\n");
             var firsts = ok.Where(r => r.FirstItem >= 0).Select(r => r.FirstItem).ToList();
             sb.Append("| first completed item, median minute | ").Append(firsts.Count == 0 ? "never" : (Median(firsts) / 600.0).ToString("0.0")).Append(" |\n");
+            sb.Append("| heroes at the end with 0/1/2/3/4/5 completed items | ").Append(string.Join(" / ", Enumerable.Range(0, 6).Select(k => ok.Sum(r => r.Completed[k])))).Append(" |\n");
 
             // Per hero and per path.
             var heroes = ok.SelectMany(r => r.Heroes.Select(h => (r, h))).ToList();

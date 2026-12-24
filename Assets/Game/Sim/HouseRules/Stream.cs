@@ -385,6 +385,14 @@ namespace AgeOfVillages.Sim
             return k != null && k.everyTicks > 0 ? k.everyTicks : r.everyTicks;
         }
 
+        /// <summary>Percent more of this stat ("hp" or "damage") the building's own soldiers leave with: its level, the workshops and the upgrades.</summary>
+        public static int Better(MatchState s, GameDefs d, Building b, int unit, string stat)
+        {
+            int better = d.houseRules.stream.levelPercent * (TownTech.Level(s, b) - 1);
+            var kind = StreamKinds.Of(d, unit);
+            return kind == null ? better : better + StreamKinds.SchoolPercent(s, d, b.Owner, kind.school) + StreamUpgrades.Percent(s, d, b.Owner, kind, stat);
+        }
+
         /// <summary>A soldier of this kind out of the building's door down this trail, as strong as the building makes it; null with no room.</summary>
         internal static Unit Field(MatchState s, GameDefs d, Building b, int lane, int unit)
         {
@@ -395,10 +403,8 @@ namespace AgeOfVillages.Sim
             string row = d.units[unit].preferredRow;
             int line = row == "Back" ? d.rules.boardRows - 1 : row == "Middle" ? d.rules.boardRows / 2 : 0;
             int wide = Math.Max(1, d.rules.boardCols / Lanes.Count(s.Map));
-            int better = d.houseRules.stream.levelPercent * (TownTech.Level(s, b) - 1) + d.houseRules.stream.towerPercent * FallenTowers(s, d, b.Owner, lane);
-            var kind = StreamKinds.Of(d, unit);
-            if (kind != null) better += StreamKinds.SchoolPercent(s, d, b.Owner, kind.school);
-            int hpBetter = better + StreamUpgrades.Percent(s, d, b.Owner, kind, "hp"), dmgBetter = better + StreamUpgrades.Percent(s, d, b.Owner, kind, "damage");
+            int towers = d.houseRules.stream.towerPercent * FallenTowers(s, d, b.Owner, lane);
+            int hpBetter = towers + Better(s, d, b, unit, "hp"), dmgBetter = towers + Better(s, d, b, unit, "damage");
             return WaveSystem.Field(s, d, b.Owner, line * d.rules.boardCols + lane * wide + s.NextEntityId % wide, unit, lane, 1, tile, hpBetter, dmgBetter, 0);
         }
 

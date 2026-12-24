@@ -180,6 +180,7 @@ namespace AgeOfVillages.View
                 case HouseRuleEventKind.BoardPicked: // the build board: ours in full, theirs only the build itself
                     var picked = BoardPick(m, e);
                     if (picked == null) return true;
+                    if (ours) StrongerMarks.OverHall(picked.name);
                     if (ours) Post(e.Player, (e.Hero == 3 ? "Perk: " : e.Hero == 0 ? "Your build: " : "You chose ") + picked.name, picked.text);
                     else if (e.Hero == 0) Post(e.Player, "They chose " + picked.name, "");
                     return true;

@@ -16,7 +16,7 @@ namespace AgeOfVillages.Sim.Tests
             {
                 item.id = "testitem"; item.name = "Test"; item.family = "weapon"; item.tier = 1; item.ticks = 1;
                 item.parts = new System.Collections.Generic.List<string>();
-                d.houseRules.stream.items.Add(item); // the last one of the core game's own
+                d.houseRules.stream.items.Add(item); // the core game's own list
             }
             return new Match(new MatchSetup { Map = MapGenerator.Create(layout, 1), Seed = 1, TeamSize = 5, HouseRules = rules }, d);
         }

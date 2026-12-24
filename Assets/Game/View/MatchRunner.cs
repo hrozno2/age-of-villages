@@ -45,6 +45,12 @@ namespace AgeOfVillages.View
         public bool Paused { get { return paused && !Lan; } set { paused = value; } }
         bool paused;
 
+        /// <summary>The player's fast setting: twice as many ticks a second, each the same tick. Never in a LAN match, a lesson or a cutscene.</summary>
+        public bool Fast;
+        public bool MayBeFast { get { return !Lan && Mission == null; } }
+        /// <summary>How fast the match and everything that moves in it run now: 1 or 2.</summary>
+        public int Speed { get { return Fast && MayBeFast && (Cine.CineDirector.Current == null || !Cine.CineDirector.Current.Playing) ? 2 : 1; } }
+
         [Header("Debug")]
         [Tooltip("DEBUG: multiplies the tick rate (the per-frame cap scales with it). 1 for normal play.")]
         [Range(1, 64)] public int DebugSpeed = 1;
@@ -268,7 +274,7 @@ namespace AgeOfVillages.View
             if (Paused || Held) return;
             if (Lan && LanGame.Status != lanStatus) { lanStatus = LanGame.Status; if (!string.IsNullOrEmpty(lanStatus)) Notice?.Invoke(lanStatus); }
 
-            int speed = Lan ? 1 : Mathf.Max(1, DebugSpeed);
+            int speed = Lan ? 1 : Mathf.Max(1, DebugSpeed) * Speed;
             accumulator += Time.deltaTime * speed;
             int ticks = 0, cap = MaxTicksPerFrame * speed;
             while (accumulator >= TickSeconds && ticks < cap)
