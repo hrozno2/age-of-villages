@@ -146,8 +146,7 @@ Open after this round:
 - Barracks are not in the tower order yet (they do not exist).
 - Whether a human match lasts 20–30 minutes is still unproven.
 - Open from the reviews: the bot builds a Marketplace but never trades; the vacuous "nothing placed" check in
-  MinimapTest.AClickOnTheMinimapPlacesNothing; screenshots defend-alert.jpg and one-lane-map.jpg show the old
-  build bar and board hint.
+  MinimapTest.AClickOnTheMinimapPlacesNothing.
 
 ## Designed, not built (docs/superpowers/specs/, dated 2026-12-13)
 - `hero-and-walls-design.md` — walls and gates (the AI hero, dials and lane towers are built; the shop and gear are not).
