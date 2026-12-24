@@ -437,12 +437,12 @@ namespace AgeOfVillages.View.Tests
             }
             foreach (var over in new[] { "food", "wood", "food" })
             {
-                var stat = root.Q("bar-trade-" + over).parent.worldBound.center;
-                using (var e = PointerMoveEvent.GetPooled(new Event { type = EventType.MouseMove, mousePosition = stat })) { e.target = root; root.SendEvent(e); }
+                PointAt(root, root.Q("bar-trade-" + over).parent.worldBound.center);
                 yield return null;
                 foreach (var word in new[] { "food", "wood" })
                     Assert.AreEqual(word == over ? DisplayStyle.Flex : DisplayStyle.None, root.Q("bar-trade-" + word).resolvedStyle.display, word + " with the pointer on " + over);
             }
+            PointAt(root, new Vector2(screen.width * 0.62f, screen.height * 0.97f)); // off the stocks: the next test would find the pointer resting there
             yield return PointerAside();
             var panel = Object.FindAnyObjectByType<HeroPanel>();
             var down = Teams.At(s, me, 1);
@@ -456,6 +456,11 @@ namespace AgeOfVillages.View.Tests
             yield return null;
             Assert.IsTrue(BuildBoardHud.Open, "the card's build row opens the build board");
             BuildBoardHud.SetOpen(false);
+        }
+
+        static void PointAt(VisualElement root, Vector2 at)
+        {
+            using (var e = PointerMoveEvent.GetPooled(new Event { type = EventType.MouseMove, mousePosition = at })) { e.target = root; root.SendEvent(e); }
         }
 
         // A choice that worked is seen once over the buildings it changed, then it is gone (coordinator, 24 Dec).

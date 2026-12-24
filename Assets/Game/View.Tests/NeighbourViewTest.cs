@@ -161,7 +161,7 @@ namespace AgeOfVillages.View.Tests
             var card = GameCards.ForBuilding(s, d, me, DefIndex.Building(d, "smithy"));
             StringAssert.Contains("Sheriff's Office", card.Beside);
             StringAssert.DoesNotContain("any", card.Beside, "a Smithy does not arm the Church or the Hawk House");
-            StringAssert.Contains("any other soldier building", GameCards.ForBuilding(s, d, me, DefIndex.Building(d, "railstation")).Beside);
+            StringAssert.Contains("any soldier building", GameCards.ForBuilding(s, d, me, DefIndex.Building(d, "railstation")).Beside);
             var button = hud.Root.Q("build-dock");
             HoverCard.Show(button, () => GameCards.ForBuilding(s, d, me, DefIndex.Building(d, "saloon")));
             for (int f = 0; f < 10; f++) yield return null;

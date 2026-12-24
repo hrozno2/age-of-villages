@@ -54,6 +54,7 @@ namespace AgeOfVillages.View
         {
             var m = runner.Match;
             if (m == null) return;
+            WorldGround.Use(m);
             if (built.Count > 0 && !treesCut && builtSeed == runner.Seed && builtLayout == MapTerrainView.LayoutOf(m.State.Map)) return;
             Clear();
             builtSeed = runner.Seed;
@@ -61,7 +62,6 @@ namespace AgeOfVillages.View
             var map = m.State.Map;
             MapBounds = new Bounds(new Vector3(map.Width * 0.5f, 0, map.Height * 0.5f), new Vector3(map.Width, 1, map.Height));
             Roads = RoadLines(map);
-            WorldGround.Use(map);
             RockLook.OnMap.Clear();
             var art = ViewArt.Require();
             BuildGround(m, art);
@@ -141,7 +141,7 @@ namespace AgeOfVillages.View
                 for (int i = 0; i <= n; i++)
                 {
                     float x = x0 + i, z = z0 + j;
-                    verts.Add(new Vector3(x, WorldGround.Height(x, z), z));
+                    verts.Add(new Vector3(x, WorldGround.Earth(x, z), z));
                     uvs.Add(new Vector2(i / (float)n, j / (float)nz));
                 }
             var tris = new List<int>(n * nz * 6);
@@ -571,7 +571,7 @@ namespace AgeOfVillages.View
             if (t == Terrain.Dirt && map.Arroyo != null && map.Arroyo.Length >= 2 && Mathf.Abs(PlaceholderTextures.ArroyoAcross(pos.x, pos.z)) < 4.6f)
             {
                 // The wash: only pebbles and the odd rock, sitting on its sunken bed.
-                pos.y = WorldGround.Height(pos.x, pos.z);
+                pos.y = WorldGround.Earth(pos.x, pos.z);
                 if (roll < 0.07f) PlaceholderModels.Rock(props, pos, yawP, sc * 0.7f, id);
                 return;
             }

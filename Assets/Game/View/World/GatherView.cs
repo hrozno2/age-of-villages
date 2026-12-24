@@ -125,12 +125,12 @@ namespace AgeOfVillages.View
             if (handRing.activeSelf != to) handRing.SetActive(to);
             if (to) handRing.transform.position = WorldSpace.TileCenter(HandGather.PosOf(m.State, b.HandPoint - 1)) + Vector3.up * 0.06f;
             bool full = b.HandCarry > 0;
-            if (handLoad.activeSelf != full) { handLoad.SetActive(full); if (full) handLoad.transform.position = WorldSpace.FromMilli(b.Pos); }
+            if (handLoad.activeSelf != full) { handLoad.SetActive(full); if (full) handLoad.transform.position = WorldGround.On(WorldSpace.FromMilli(b.Pos)); }
             if (!full) return;
             var cargo = Cargo(b.HandKind);
             var filter = handLoad.GetComponent<MeshFilter>();
             if (filter.sharedMesh != cargo) filter.sharedMesh = cargo;
-            var aim = WorldSpace.FromMilli(b.Pos);
+            var aim = WorldGround.On(WorldSpace.FromMilli(b.Pos));
             handLoad.transform.position = Vector3.MoveTowards(handLoad.transform.position, aim, ViewClock.Delta * (m.Defs.rules.builderSpeed / (float)Geo.Tile) * 15f);
         }
 
@@ -283,10 +283,10 @@ namespace AgeOfVillages.View
                 if (!haulers.TryGetValue(h.Id, out var t) || t == null)
                 {
                     t = MakeHauler(h.Owner);
-                    t.position = WorldSpace.FromMilli(h.Pos);
+                    t.position = WorldGround.On(WorldSpace.FromMilli(h.Pos));
                     haulers[h.Id] = t;
                 }
-                var target = WorldSpace.FromMilli(h.Pos);
+                var target = WorldGround.On(WorldSpace.FromMilli(h.Pos));
                 var dir = target - t.position;
                 bool sees = !FogOfWar.Hides(h.Owner, target); // fog of war
                 if (t.gameObject.activeSelf != sees) t.gameObject.SetActive(sees);

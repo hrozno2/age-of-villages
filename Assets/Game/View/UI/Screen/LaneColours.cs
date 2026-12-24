@@ -61,7 +61,7 @@ namespace AgeOfVillages.View
     /// </summary>
     public sealed class LaneMarks
     {
-        const float Half = 0.55f, Step = 1.5f, Lift = 0.06f;
+        const float Half = 0.55f, Step = 0.5f, Lift = 0.06f;
 
         GameObject holder;
         VisualElement layer;
