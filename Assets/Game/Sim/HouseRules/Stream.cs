@@ -488,15 +488,16 @@ namespace AgeOfVillages.Sim
 
         /// <summary>
         /// The small step that takes a marching soldier to its own place across the trail, so a stream fills the trail
-        /// instead of walking in single file. False for a hero, a fighter with a target, one far off its trail, and where
-        /// the way does not lead on along the trail: before a building that stands on it the way goes across, and a step
-        /// back to its place would undo that for good.
+        /// instead of walking in single file. False for a hero, a fighter with a target, one far off its trail, one that
+        /// has to get off a new building's site first, and where the way does not lead on along the trail: before a
+        /// building that stands on it the way goes across, and a step back to its place would undo that for good.
         /// </summary>
         [ThreadStatic] public static bool OldSide; // throw-away: ZzStandingStill plays every match with and without
         internal static bool Side(MatchState s, GameDefs d, Unit u, out Vec2i step)
         {
             step = default(Vec2i);
             if (u.IsHero || u.Owner < 0 || u.Owner >= s.Players.Length || u.TargetEntityId != 0 || u.Lane < 0 || u.Lane >= s.Map.Lanes.Length) return false;
+            if (!OldSide && s.Occupancy.BuildingAt(new TilePos(u.Pos.X / Geo.Tile, u.Pos.Y / Geo.Tile)) != 0) return false;
             var w = s.Map.Lanes[u.Lane].Waypoints;
             long best = 6L * Geo.Tile, bx = 0, by = 0; // farther off than this it only walks back
             bool found = false;
