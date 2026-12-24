@@ -283,7 +283,7 @@ namespace AgeOfVillages.Sim
                 var h = s.Heroes[i];
                 var m = st.Heroes[i];
                 if (Moody(s)) Decay(r, m);
-                if (r.askCheckTicks > 0 && (s.Tick + i * 7) % r.askCheckTicks == 0) Needs(s, d, h, m);
+                if (r.askCheckTicks > 0 && (s.Tick + i * 7) % r.askCheckTicks == 0 && !SeatSystem.IsOut(s, h.Owner)) Needs(s, d, h, m);
             }
             if (r.laneCallTicks > 0 && s.Map.Lanes.Length > 0) LaneCalls(s, d);
         }
@@ -494,7 +494,7 @@ namespace AgeOfVillages.Sim
                     Set(m, AskKind.Item, next, -1, -1); return true;
                 }
             }
-            if (Stream.On(s) || s.Map.Lanes.Length == 0 || BondOnBoard(s, d, h)) return false; // the core game has no board
+            if (s.Map.Lanes.Length == 0 || Stream.On(s) || BondOnBoard(s, d, h)) return false; // the core game has no board
             int lane = Roams(s, h) ? -1 : h.Lane;
             int unit = BondUnit(s, d, h, out bool owned);
             if (unit < 0) return false;

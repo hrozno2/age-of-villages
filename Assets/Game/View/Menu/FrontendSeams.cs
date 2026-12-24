@@ -145,6 +145,32 @@ namespace AgeOfVillages.View
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics() { Last = null; CoreInEditor = false; }
 
+        /// <summary>Puts what only the setup knows into a save: the fog of war and the two outfits' flags.</summary>
+        public static void Write(SaveFile save)
+        {
+            save.Extras["fog"] = Last == null || Last.FogOfWar ? "on" : "off";
+            save.Extras["flag0"] = Banners.Write(0);
+            save.Extras["flag1"] = Banners.Write(1);
+        }
+
+        /// <summary>The setup a loaded match was started with, so that it looks the same and Play again starts its like.</summary>
+        public static void Read(SaveFile save)
+        {
+            var races = save.Races ?? new string[0];
+            int me = save.HumanPlayer == 1 ? 1 : 0;
+            Banners.Clear();
+            Banners.Read(0, save.Extra("flag0"));
+            Banners.Read(1, save.Extra("flag1"));
+            Last = new SkirmishSetup
+            {
+                Layout = save.Layout, Seed = save.Seed, HouseRules = save.HouseRules ?? "", Weather = save.Weather ?? "", BigFights = !string.IsNullOrEmpty(save.Objective),
+                PlayerRace = me < races.Length ? races[me] ?? "" : "", RivalRace = 1 - me < races.Length ? races[1 - me] ?? "" : "",
+                Difficulty = save.BotLevel == BotLevels.Easy ? Difficulty.Tenderfoot : save.BotLevel == BotLevels.Hard ? Difficulty.Hardcase : Difficulty.Regular,
+                FogOfWar = save.Extra("fog") != "off",
+                PlayerBanner = Banners.NameOf(me) ?? "", PlayerLogo = Banners.LogoOf(me) ?? "", RivalBanner = Banners.NameOf(1 - me) ?? "", RivalLogo = Banners.LogoOf(1 - me) ?? "",
+            };
+        }
+
         public SkirmishSetup Copy() { return (SkirmishSetup)MemberwiseClone(); }
     }
 }

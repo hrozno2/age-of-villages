@@ -171,7 +171,7 @@ namespace AgeOfVillages.View.Cine
                     {
                         int camp = MatchEvents.BossCamp(s, d);
                         var at = camp >= 0 ? WorldSpace.TileCenter(s.Lane.Camps[camp].Pos) : new Vector3(s.Map.Width * 0.5f, 0f, s.Map.Height * 0.5f);
-                        Record("boss", side, at, null, null, null);
+                        Record("boss", side, at, MatchEvents.LastBoss, null, null);
                     }
                     bossKills[side] = s.Lane.BossKills[side];
                 }

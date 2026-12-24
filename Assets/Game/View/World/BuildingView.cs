@@ -20,6 +20,8 @@ namespace AgeOfVillages.View
         public int Tier;
         /// <summary>The build board's look this model was made in (PlaceholderModels.BoardLooks), or null.</summary>
         public string BoardLook;
+        /// <summary>How far the town had grown when it was made, for a soldier building in a look (PlaceholderModels.BoardLevelOf).</summary>
+        public int BoardLevel = 1;
         /// <summary>Whether a camp's site is used up (<see cref="LandView.Worn"/>), and the tick it is asked again.</summary>
         public bool Worn;
         public int WornAt;

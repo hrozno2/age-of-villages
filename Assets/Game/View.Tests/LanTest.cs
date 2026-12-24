@@ -259,6 +259,7 @@ namespace AgeOfVillages.View.Tests
             Assert.AreEqual(2, LanGame.Setup.Banners.Length);
             StringAssert.EndsWith(":" + menu.BannerName, LanGame.Setup.Banners[0], "the host's outfit is in the line, look only");
             Assert.AreEqual(LanGame.Setup.Banners[1], LanSetup.Parse(LanGame.Setup.Write()).Banners[1], "and survives the line");
+            Assert.IsTrue(LanSetup.Parse(new LanSetup { FogOff = true }.Write()).FogOff, "the host's fog choice too");
             LanGame.Clear();
         }
 

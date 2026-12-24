@@ -20,7 +20,7 @@ namespace AgeOfVillages.Sim
         public const int MaxChars = 90;
 
         /// <summary>Player-facing lane names, by lane index (the view's lane words read these too).</summary>
-        public static readonly string[] LaneNames = { "North trail", "Main street", "South trail" };
+        public static readonly string[] LaneNames = { "North trail", "Middle trail", "South trail" };
 
         readonly int[] ready = new int[Kinds];
         int until = -1, quietUntil, lastTick = -1, theirCalls = -1, theirCallTick = int.MinValue, theirCallKind, theirCallLane;

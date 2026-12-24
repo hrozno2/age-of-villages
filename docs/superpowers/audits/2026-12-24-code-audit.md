@@ -21,23 +21,23 @@ reading; nothing below was found by playing.
 | # | Severity | Where | What goes wrong | Sweep | Outcome |
 |---|---|---|---|---|---|
 | 0 | high | `Demolition.cs:138` | Cancelling a second or third copy of a soldier building or workshop refunds more than it cost: unlimited wood and gold | proved | **Fixed.** A building remembers what was paid for it; a refund is a share of that. |
-| 5 | high | `MatchLaunch.cs:139` | Play again after a loaded save starts the old (non-core) game with none of the player's setup | proved | **Fixed here** (lane 8 fixes the "old game" half too): Play again keeps race, weather and difficulty. The outfit names are still lost. |
+| 5 | high | `MatchLaunch.cs:139` | Play again after a loaded save starts the old (non-core) game with none of the player's setup | proved | **Fixed.** Play again keeps race, weather, difficulty and outfits, after a LAN match too. |
 | 10 | high | `Demolition.cs:139` | Cancelling a soldier building or workshop site pays back more than it cost: endless wood and gold | proved | **Fixed.** A building remembers what was paid for it; a refund is a share of that. |
 | 21 | high | `TargetBar.cs:186` | H key turns the whole army home in the core game, with no way to undo it | proved | With lane 12; not looked at here. |
 | 30 | high | `TeamComps.cs:354` | Health from Hero Shop items is erased every tick, so all coats do nothing for health | proved | **Fixed here.** The old team comp step no longer runs in the core game. |
 | 36 | high | `Demolition.cs:139` | Cancelling a copied building refunds more than was paid: unlimited wood and gold | proved | **Fixed.** A building remembers what was paid for it; a refund is a share of that. |
 | 45 | high | `Demolition.cs:139` | Cancelling a second or third copy of a soldier building or workshop pays back more than it cost (endless wood and gold) | proved | **Fixed.** A building remembers what was paid for it; a refund is a share of that. |
-| 58 | high | `MatchRunner.cs:221` | Play again after a LAN match starts the old, non-core game | proved | **Fixed here** (lane 8 fixes the "old game" half too): Play again keeps race, weather and difficulty. The outfit names are still lost. |
+| 58 | high | `MatchRunner.cs:221` | Play again after a LAN match starts the old, non-core game | proved | **Fixed.** Play again keeps race, weather, difficulty and outfits, after a LAN match too. |
 | 74 | high | `CompareStrip.cs:131` | Core game's message log tells the player to use the board, the Meeting House, the discount and team calls, none of which exist there | proved | **Fixed here** in the rules (`EconSystem.HintLine`, `PlayHints`). `CompareStrip.HintText` still has the Drill Yard line: lane 12. |
 | 75 | high | `ShopSystem.cs:963` | Heroes want items their build's shop does not sell, forever | proved | With lane 2; not looked at here. |
 | 93 | high | `TargetBar.cs:183` | Pressing H in the core game sends every soldier home for the rest of the match, with no way back | proved | With lane 12; not looked at here. |
-| 106 | high | `MatchLaunch.cs:139` | Play again after Continue, Load or a LAN match starts the old non-core game | proved | **Fixed here** (lane 8 fixes the "old game" half too): Play again keeps race, weather and difficulty. The outfit names are still lost. |
+| 106 | high | `MatchLaunch.cs:139` | Play again after Continue, Load or a LAN match starts the old non-core game | proved | **Fixed.** Play again keeps race, weather, difficulty and outfits, after a LAN match too. |
 | 119 | high | `BattleSetup.cs:96` | Campaign battles, the final battle and lessons do not play the core game: the stream rule is never passed in | proved | With lane 8; not looked at here. |
 | 129 | high | `defs.json:3056` | Hero path cards want items the chosen build's shop never sells, so most Medicine Show heroes stop at three or four items | proved | With lane 2; not looked at here. |
 | 159 | high | `Demolition.cs:139` | Cancelling a just-placed copy of a soldier building refunds more than it cost (free wood and gold) | proved | **Fixed.** A building remembers what was paid for it; a refund is a share of that. |
 | 199 | high | `GameSettings.cs:45` | The built game always draws the Low terrain (and light figures), whatever the Graphics setting says | proved | With lane 11; not looked at here. |
 | 1 | medium | `MatchStats.cs:111` | End screen always says soldiers "never" marched, for both sides, in the core game | proved | **Fixed.** Counts any living soldier in the core game. |
-| 4 | medium | `Stream.cs:221` | In the five-town final battle, soldier buildings are set to allies' trails instead of the town's own | likely | **Fixed, not tested.** The town's own road; the bots leave it there. No five-town test yet. |
+| 4 | medium | `Stream.cs:221` | In the five-town final battle, soldier buildings are set to allies' trails instead of the town's own | likely | **Fixed** on `feature/moba-stats` while this lane worked; its version is kept. |
 | 6 | medium | `Snapshot.cs:487` | An update that lowers any building's health makes older saves refuse to load | proved | With lane 8; not looked at here. |
 | 8 | medium | `StreamSpoils.cs:121` | Core-game brews, upgrades and board picks are saved by list position; an update that adds a brew makes a loaded match throw | proved | **Fixed here** for lists that grew or shrank. A new entry in the middle still shifts picks: only append. |
 | 11 | medium | `StreamLate.cs:205` | About two thirds of airships stop a hair outside their range and never shoot a standing target | proved | **Left to lane 1:** `StreamLate`. Still true. |
@@ -56,7 +56,7 @@ reading; nothing below was found by playing.
 | 33 | medium | `StreamPlaces.cs:177` | A relic under a rebuilt Monastery cannot be picked up, and calm heroes stand at the wall for good | proved | **Fixed.** The relic moves to the nearest open tile. |
 | 37 | medium | `EconomySystem.cs:42` | Wood relief stops at 40 wood, but the only wood building the core game offers costs 50 | proved | **Fixed.** Only wood buildings the match offers set the price. |
 | 38 | medium | `EconomySystem.cs:125` | A brief power cut leaves electric workshops empty for good once the player has set any worker by hand | proved | **Gone.** The core game has no workers by hand any more (Priority, merged today), and only that set it off. |
-| 39 | medium | `StreamStep.cs:46` | The next-step line's 'Send one' button for an idle Generator can do nothing | proved | **Fixed.** The hint shows only when a worker helps, and a Generator gets its first worker by itself. |
+| 39 | medium | `StreamStep.cs:46` | The next-step line's 'Send one' button for an idle Generator can do nothing | proved | **Fixed** here and by the play audit; the play audit's version is kept. |
 | 40 | medium | `EconSystem.cs:533` | From minute 3 the hint line tells every core-game player to use the removed token board | proved | **Fixed.** Core games get their own two lines. |
 | 41 | medium | `FortSystem.cs:293` | Repair wall charges for sections that are still going up anyway | proved | **Fixed.** Sections not raised yet are not counted. |
 | 46 | medium | `BotController.cs:350` | The bot permanently skips build-order steps when a level, upgrade or other purchase in the same think spent the money first | proved | **Fixed.** The bot orders its building before levels and upgrades. |
@@ -137,7 +137,7 @@ reading; nothing below was found by playing.
 | 18 | low | `StreamPlaces.cs:366` | The train brings soldiers of buildings that are only foundations | proved | **Fixed.** Only working buildings count. |
 | 19 | low | `StreamPlaces.cs:199` | When two rival heroes reach a relic on the same tick, seat 0 always gets it | proved | **Fixed, not tested by itself.** The nearest hero takes it; a tie changes from tick to tick. |
 | 20 | low | `StreamHeroes.cs:177` | An airship flying over a buried charge sets it off | proved | **Left to lane 1:** `StreamHeroes`. Still true. |
-| 22 | low | `Stream.cs:222` | In the five-town battle, soldier buildings are set to roads that do not belong to their town | likely | **Fixed, not tested.** The town's own road; the bots leave it there. No five-town test yet. |
+| 22 | low | `Stream.cs:222` | In the five-town battle, soldier buildings are set to roads that do not belong to their town | likely | **Fixed** on `feature/moba-stats` while this lane worked; its version is kept. |
 | 28 | low | `OverlayView.cs:287` | The tower range ring is drawn too small after Spyglasses | proved | With lane 1; not looked at here. |
 | 29 | low | `CombatSystem.cs:355` | Splash from melee heroes hits airships they cannot reach | proved | With lane 1; not looked at here. |
 | 34 | low | `HeroAi.cs:208` | Relic and jail detours override the 'do not walk under an unguarded tower' hold | proved | With lane 1; not looked at here. |

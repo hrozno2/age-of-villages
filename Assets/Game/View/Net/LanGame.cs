@@ -18,6 +18,8 @@ namespace AgeOfVillages.View
         public string HouseRules = "";
         /// <summary>Big fights on both towns; team calls are open either way, as in a skirmish.</summary>
         public bool BigFights;
+        /// <summary>The host switched the fog of war off, for everybody.</summary>
+        public bool FogOff;
         /// <summary>Look only, by side: the outfit's "logo:name" (see <see cref="Banners"/>); empty for none.</summary>
         public string[] Banners = { "", "" };
 
@@ -26,7 +28,7 @@ namespace AgeOfVillages.View
         public string Write()
         {
             return string.Join(",", ((int)Layout).ToString(CultureInfo.InvariantCulture), Seed.ToString(CultureInfo.InvariantCulture),
-                Clean(Factions[0]), Clean(Factions[1]), Clean(Races[0]), Clean(Races[1]), Clean(Weather), Clean(BotLevel), Clean(HouseRules), BigFights ? "1" : "0", Clean(Banners[0]), Clean(Banners[1]));
+                Clean(Factions[0]), Clean(Factions[1]), Clean(Races[0]), Clean(Races[1]), Clean(Weather), Clean(BotLevel), Clean(HouseRules), BigFights ? "1" : "0", Clean(Banners[0]), Clean(Banners[1]), FogOff ? "1" : "0");
         }
 
         public static LanSetup Parse(string text)
@@ -36,7 +38,7 @@ namespace AgeOfVillages.View
             if (!int.TryParse(p[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out int layout)) return null;
             if (!int.TryParse(p[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out int seed)) return null;
             if (!Enum.IsDefined(typeof(MapLayout), (MapLayout)layout) || MapGenerator.Seats((MapLayout)layout) > 2) return null; // LAN is two towns; the final battle is the campaign's
-            return new LanSetup { Layout = (MapLayout)layout, Seed = seed, Factions = new[] { p[2], p[3] }, Races = new[] { p[4], p[5] }, Weather = p[6], BotLevel = p[7], HouseRules = p.Length > 8 ? p[8] : "", BigFights = p.Length > 9 && p[9] == "1", Banners = new[] { p.Length > 10 ? p[10] : "", p.Length > 11 ? p[11] : "" } };
+            return new LanSetup { Layout = (MapLayout)layout, Seed = seed, Factions = new[] { p[2], p[3] }, Races = new[] { p[4], p[5] }, Weather = p[6], BotLevel = p[7], HouseRules = p.Length > 8 ? p[8] : "", BigFights = p.Length > 9 && p[9] == "1", Banners = new[] { p.Length > 10 ? p[10] : "", p.Length > 11 ? p[11] : "" }, FogOff = p.Length > 12 && p[12] == "1" };
         }
 
         static string[] OrNull(string[] two) { return string.IsNullOrEmpty(two[0]) && string.IsNullOrEmpty(two[1]) ? null : two; }
@@ -227,9 +229,10 @@ namespace AgeOfVillages.View
         public static MatchSession SessionFor(LanSetup lan, GameDefs defs)
         {
             ObjectiveChoice.Ensure();
+            bool core = (HouseRules.Read(defs, lan.HouseRules) & HouseRule.Stream) != 0; // the core game has no powers
             return new MatchSession(lan.Layout, lan.Seed, MatchSession.DefaultTeamSize(lan.Layout), 0, defs, null, factions: lan.FactionsOrNull,
                 botLevel: string.IsNullOrEmpty(lan.BotLevel) ? null : lan.BotLevel, races: lan.RacesOrNull, weather: string.IsNullOrEmpty(lan.Weather) ? null : lan.Weather, houseRules: lan.HouseRules,
-                objective: lan.BigFights ? ObjectiveSystem.Fights : null, openCalls: true, hand: true);
+                objective: lan.BigFights ? ObjectiveSystem.Fights : null, openCalls: true, hand: !core);
         }
 
         /// <summary>Whether anyone plays this side; a side with nobody is the bot's.</summary>

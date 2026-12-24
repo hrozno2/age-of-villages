@@ -9,6 +9,8 @@ namespace AgeOfVillages.Sim
     {
         /// <summary>Ticks between two soldiers of one building, and how many soldiers a town may have alive for each of its soldier buildings.</summary>
         public int everyTicks, perBuilding;
+        /// <summary>A Generator stops burning when the town is down to this much wood, so it can always build its way out.</summary>
+        public int generatorKeepsWood;
         /// <summary>The fighting stats: Armor, Magic Resist, mana and the rest (see StreamStats).</summary>
         public StatRules stats;
         /// <summary>The core game's own item list; empty: the shop's.</summary>
@@ -49,7 +51,7 @@ namespace AgeOfVillages.Sim
         /// <summary>Soldier buildings and workshops: at most kindCap of each, and each further copy copyPercent dearer than the one before.</summary>
         public int kindCap, copyPercent;
         /// <summary>Heroes: how far and how much their shots hit the soldiers round the target, the percent their abilities do more, and how near a hero leads soldiers and by how much.</summary>
-        public int heroSplash, heroSplashPercent, heroSplashPerLevel, heroSplashPerItem, toughPerLevel, toughPerItem, toughMost, abilityPercent, captainReach, captainPercent;
+        public int heroSplash, heroSplashPercent, heroSplashPerLevel, heroSplashPerItem, abilityPercent, captainReach, captainPercent;
         /// <summary>No hero gold (see StreamItems): percent of an item's price added to its town cost, and percent of what a hero earns that goes to its town.</summary>
         public int itemPricePercent, heroGoldHomePercent;
         /// <summary>Gold the town keeps for its buildings: the shop starts an item only with this much left over (0: the shop's own).</summary>
@@ -132,6 +134,7 @@ namespace AgeOfVillages.Sim
             for (int p = 0; p < n; p++) st.Squad[p] = st.SquadAsked[p] = -1;
             st.AllLane = new int[n]; st.AllTicks = new int[n]; st.AllWait = new int[n]; st.FreeBuilding = new int[n];
             BuildBoard.Init(s);
+            StreamStats.Init(s, d);
         }
 
         /// <summary>The trail the building sends to when nothing overrides it, or -1 for a building outside the stream.</summary>
@@ -159,7 +162,7 @@ namespace AgeOfVillages.Sim
         /// <summary>
         /// Owner, 24 Dec: no workers by hand in the core game, only a Priority mark. Every marked building that can work
         /// is filled first, from the free people or, with none left, one at a time from the unmarked workplace that has
-        /// the most.
+        /// the most. A food, wood or gold place keeps its last worker, so a mark never starves the town.
         /// </summary>
         internal static void Prioritise(MatchState s, GameDefs d, int[] assigned, int[] available)
         {
@@ -173,7 +176,7 @@ namespace AgeOfVillages.Sim
                     {
                         Building from = null;
                         foreach (var o in s.Buildings)
-                            if (o.Owner == b.Owner && !o.Priority && !o.HandSet && o.Assigned > 0 && (from == null || o.Assigned > from.Assigned)) from = o;
+                            if (o.Owner == b.Owner && !o.Priority && !o.HandSet && o.Assigned > (Gathers(d, o.Def) ? 1 : 0) && (from == null || o.Assigned > from.Assigned)) from = o;
                         if (from == null) break;
                         from.Assigned--;
                         assigned[b.Owner]--;
@@ -185,23 +188,33 @@ namespace AgeOfVillages.Sim
         }
 
         /// <summary>
-        /// Every finished Generator and soldier building nobody has set by hand gets its first worker before anything else, from the free
-        /// people or, with none left, from the workplace that has the most.
+        /// The first worker of every place nobody has set by hand, before anything else is staffed: first the food, wood and
+        /// gold places, so a town full of soldier buildings never starves or runs dry; then the Generators, so an electric building does not wait for one; then
+        /// the soldier buildings. From the free people or, with none left, from the workplace that has the most.
         /// </summary>
         internal static void Staff(MatchState s, GameDefs d, int[] assigned, int[] available)
         {
-            foreach (var b in s.Buildings) if (d.buildings[b.Def].powerRadius > 0) First(s, d, b, assigned, available);
-            foreach (var post in s.HouseRules.Posts) First(s, d, s.Buildings.Find(x => x.Id == post.Building), assigned, available);
+            foreach (var b in s.Buildings) if (Gathers(d, b.Def)) FirstWorker(s, d, b, assigned, available);
+            foreach (var b in s.Buildings) if (d.buildings[b.Def].powerRadius > 0) FirstWorker(s, d, b, assigned, available);
+            foreach (var post in s.HouseRules.Posts)
+            {
+                var b = s.Buildings.Find(x => x.Id == post.Building);
+                if (b != null) FirstWorker(s, d, b, assigned, available);
+            }
         }
 
-        static void First(MatchState s, GameDefs d, Building b, int[] assigned, int[] available)
+        static bool Gathers(GameDefs d, int def) { return d.buildings[def].produces == "Food" || Gathering.IsCamp(d, def); }
+
+        static void FirstWorker(MatchState s, GameDefs d, Building b, int[] assigned, int[] available)
         {
-            if (b == null || !b.Complete || b.HandSet || b.Assigned > 0 || d.buildings[b.Def].workers < 1 || (d.buildings[b.Def].requiresPower && !b.Powered)) return;
+            var def = d.buildings[b.Def];
+            if (!b.Complete || b.HandSet || b.Assigned > 0 || def.workers < 1 || b.Owner < 0 || b.Owner >= s.Players.Length || (def.requiresPower && !b.Powered)) return;
             if (available[b.Owner] <= assigned[b.Owner])
             {
+                int least = Gathers(d, b.Def) ? 0 : 1; // a gathering place may take the only worker of another
                 Building from = null;
                 foreach (var o in s.Buildings)
-                    if (o.Owner == b.Owner && !o.HandSet && !o.Priority && o.Assigned > 1 && (from == null || o.Assigned > from.Assigned)) from = o;
+                    if (o.Owner == b.Owner && !o.HandSet && !o.Priority && o.Assigned > least && !(least == 0 && o.Assigned == 1 && Gathers(d, o.Def)) && (from == null || o.Assigned > from.Assigned)) from = o;
                 if (from == null) return;
                 from.Assigned--;
                 assigned[b.Owner]--;
@@ -254,7 +267,7 @@ namespace AgeOfVillages.Sim
             int before = 0;
             foreach (var other in s.Buildings) if (other != b && other.Owner == b.Owner && Post(s, other.Id) != null) before++;
             int lanes = Lanes.Count(s.Map), turn = before % lanes, middle = lanes / 2;
-            s.HouseRules.Posts.Add(new StreamPost { Building = b.Id, Lane = SeatSystem.Active(s) ? Lanes.Nth(s, b.Owner, before) : turn == 0 ? middle : turn <= middle ? turn - 1 : turn }); // the final battle: a road of its own town
+            s.HouseRules.Posts.Add(new StreamPost { Building = b.Id, Lane = Lanes.Nth(s, b.Owner, turn == 0 ? middle : turn <= middle ? turn - 1 : turn) }); // with more than two towns: one of its own roads
         }
 
         internal static bool Apply(MatchState s, GameDefs d, Command c)
@@ -312,6 +325,8 @@ namespace AgeOfVillages.Sim
             StreamPlaces.Step(s, d);
             StreamSquadPath.Step(s, d);
             StreamItems.Step(s, d);
+            StreamStats.Step(s, d);
+            StreamItemEffects.Step(s, d);
             StreamRaces.Step(s, d);
             BuildBoard.Step(s, d);
             foreach (var post in st.Posts)
@@ -411,13 +426,6 @@ namespace AgeOfVillages.Sim
             return r.heroSplashPercent + r.heroSplashPerLevel * (h.Level - 1) + r.heroSplashPerItem * h.Items.Count;
         }
 
-        /// <summary>Percent less a hero takes from soldiers: grows with its level and its items, up to toughMost.</summary>
-        public static int HeroToughPercent(MatchState s, GameDefs d, HeroState h)
-        {
-            var r = d.houseRules.stream;
-            return Math.Min(r.toughMost, r.toughPerLevel * (h.Level - 1) + r.toughPerItem * h.Items.Count);
-        }
-
         /// <summary>The trail whose next enemy building has the least health left, or -1.</summary>
         public static int WeakTrail(MatchState s, GameDefs d, int player)
         {
@@ -500,7 +508,6 @@ namespace AgeOfVillages.Sim
             StreamSquadPath.Bot(s, d, player, output);
             // One main trail gets every other building: where the most enemy towers are down, else one that changes every
             // three minutes and is not the other town's.
-            if (!SeatSystem.Active(s)) // the final battle: they stay on their town's own road
             {
                 int lanes = Lanes.Count(s.Map), main = (s.Tick / 1800 + player) % lanes, n = 0;
                 for (int lane = 0; lane < lanes; lane++) if (FallenTowers(s, d, player, lane) > FallenTowers(s, d, player, main)) main = lane;
@@ -510,7 +517,7 @@ namespace AgeOfVillages.Sim
                 {
                     var b = s.Buildings.Find(x => x.Id == post.Building);
                     if (b == null || b.Owner != player) continue;
-                    int want = n % 4 == 3 ? lanes : n % 2 == 0 ? main : (main + 1 + n / 2) % lanes; // every fourth one splits
+                    int want = n % 4 == 3 ? lanes : Lanes.Nth(s, player, n % 2 == 0 ? main : (main + 1 + n / 2) % lanes); // every fourth one splits
                     n++;
                     if (post.Lane == want) continue;
                     output.Add(new SetBuildingLane { Player = player, BuildingId = b.Id, Lane = want });
@@ -537,6 +544,7 @@ namespace AgeOfVillages.Sim
             StreamUpgrades.Checksum(s, ref h);
             StreamHeroes.Checksum(s, ref h);
             StreamPlaces.Checksum(s, ref h);
+            StreamStats.Checksum(s, ref h);
             StreamSquadPath.Checksum(s, ref h);
             BuildBoard.Checksum(s, ref h);
             foreach (int w in st.WallWait) h.Add(w);

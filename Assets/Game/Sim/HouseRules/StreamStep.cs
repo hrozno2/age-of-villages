@@ -39,22 +39,18 @@ namespace AgeOfVillages.Sim
             if (posts == 0) return Place(s, d, player, "sheriff", (s.HouseRules.FreeBuilding[player] == 0 ? "Your first soldier building is free. " : "") + "A Sheriff's Office sends defenders.");
             foreach (var id in new[] { "homestead", "lumbercamp", "mine" })
                 if (!Has(s, d, player, id)) return Place(s, d, player, id, id == "homestead" ? "No food yet: people only come when they can eat." : id == "lumbercamp" ? "No wood yet: everything you build needs it." : "No gold yet: soldiers' buildings and gear need it.");
-            if (p.Population >= p.PopulationCap && !Building(s, player, d, "house")) return Place(s, d, player, "house", "No room for more people: " + p.Population + " of " + p.PopulationCap + ".");
-            if (unstaffed != null && d.buildings[unstaffed.Def].requiresPower && !unstaffed.Powered) // the electric ones need a Generator
-            {
-                string name = d.buildings[unstaffed.Def].name;
-                bool idle = PowerSystem.Why(s, d, unstaffed) == PowerSystem.Lack.GeneratorIdle;
-                var cold = idle ? s.Buildings.Find(g => g.Owner == player && g.Complete && g.Assigned == 0 && d.buildings[g.Def].powerRadius > 0) : null;
-                if (cold != null) return new NextStep { Kind = StepKind.Staff, Subject = cold.Id, Text = name + " has no power: nobody works at your Generator.", Button = "Send one" };
-                int gen = DefIndex.Building(d, "generator");
-                if (!idle) return Place(s, d, player, "generator", name + " has no power, so it sends nothing: a Generator within " + (gen >= 0 ? d.buildings[gen].powerRadius : 0) + " tiles runs it.");
-            }
-            else if (unstaffed != null) return new NextStep { Kind = StepKind.Staff, Subject = unstaffed.Id, Text = d.buildings[unstaffed.Def].name + ": nobody works there, so it sends no soldiers.", Button = "Send one" };
+            if (p.Population >= p.PopulationCap - 2 && EconomySystem.FreeWorkers(s, d, player) == 0 && !Building(s, player, d, "house")) return Place(s, d, player, "house", "Little room for more people: " + p.Population + " of " + p.PopulationCap + ".");
+            var help = Unstaffed(s, d, player, unstaffed);
+            if (help.Kind != StepKind.None) return help;
             var place = PlaceStep(s, d, player);
             if (place.Kind != StepKind.None) return place;
+            var hall = HallStep(s, d, player, posts);
+            if (hall.Kind != StepKind.None) return hall;
+            if (cheapest != null && TownTech.CheckLevel(s, d, player, cheapest.Id) == TechResult.Ok)
+                return new NextStep { Kind = StepKind.Level, Subject = cheapest.Id, Text = d.buildings[cheapest.Def].name + " can go up to level " + (TownTech.Level(s, cheapest) + 1) + ": its soldiers get " + r.levelPercent + "% stronger.", Button = "Upgrade" };
             if (alive >= room)
             {
-                string next = Stream.AtCap(s, d, player, DefIndex.Building(d, "sheriff")) ? null : "sheriff";
+                string next = null;
                 foreach (var k in r.kinds)
                 {
                     int def = SoldierBuilding(d, k.unit);
@@ -62,18 +58,54 @@ namespace AgeOfVillages.Sim
                     next = d.buildings[def].id;
                     break;
                 }
+                if (next == null) // every kind stands: one more of the first that is not at its limit
+                    foreach (int def in kinds) if (!Stream.AtCap(s, d, player, def) && Stream.Offered(s, d, def, player)) { next = d.buildings[def].id; break; }
                 if (next != null) return Place(s, d, player, next, "Soldiers " + alive + " of " + room + ": another soldier building sends more.");
             }
-            if (cheapest != null && TownTech.CheckLevel(s, d, player, cheapest.Id) == TechResult.Ok)
-                return new NextStep { Kind = StepKind.Level, Subject = cheapest.Id, Text = d.buildings[cheapest.Def].name + " can go up to level " + (TownTech.Level(s, cheapest) + 1) + ": its soldiers get " + r.levelPercent + "% stronger.", Button = "Upgrade" };
-            if (TownTech.CheckTier(s, d, player) == TechResult.Ok)
-                return new NextStep { Kind = StepKind.Hall, Text = "The Town Hall can grow: more ground and new buildings.", Button = "Grow" };
             if (posts >= 3 && s.HouseRules.AllWait[player] == 0)
             {
                 int lane = Stream.WeakTrail(s, d, player);
                 if (lane >= 0) return new NextStep { Kind = StepKind.All, Subject = lane, Text = PlayHints.LaneNames[lane] + " looks weakest: send everybody there for a while.", Button = "All there" };
             }
             return default(NextStep);
+        }
+
+        // The Town Hall grows after three soldier buildings, and again after six; saved for when the town is short.
+        static NextStep HallStep(MatchState s, GameDefs d, int player, int posts)
+        {
+            int tier = TownTech.HallTier(s, player);
+            var can = TownTech.CheckTier(s, d, player);
+            if (posts < 3 * tier || (can != TechResult.Ok && can != TechResult.CannotAfford)) return default(NextStep);
+            string next = d.tech.hallTiers[tier].name;
+            var price = TownTech.TierPrice(d, tier + 1);
+            string need = Missing(s.Players[player], price.Wood, price.Gold);
+            return new NextStep
+            {
+                Kind = StepKind.Hall, Subject = tier + 1, Button = "Grow", Saving = can != TechResult.Ok,
+                Text = "Your hall can grow into a " + next + ": more ground, higher levels and a choice on your build board." + (need.Length > 0 ? " " + need + " to go." : ""),
+            };
+        }
+
+        // A soldier building that sends nothing. None when nothing has to be pressed: the town staffs itself.
+        static NextStep Unstaffed(MatchState s, GameDefs d, int player, Building b)
+        {
+            if (b == null) return default(NextStep);
+            string name = d.buildings[b.Def].name;
+            if (d.buildings[b.Def].requiresPower && !b.Powered)
+            {
+                int gen = DefIndex.Building(d, "generator");
+                if (Building(s, player, d, "generator")) return default(NextStep); // one is going up
+                if (PowerSystem.Why(s, d, b) != PowerSystem.Lack.GeneratorIdle)
+                    return Place(s, d, player, "generator", name + " has no power, so it sends nothing: a Generator within " + d.buildings[gen].powerRadius + " tiles runs it.");
+                int keep = d.houseRules.stream.generatorKeepsWood;
+                if (s.Players[player].Wood <= keep * 1000 && !Building(s, player, d, "lumbercamp"))
+                    return Place(s, d, player, "lumbercamp", "Your Generator stopped: it leaves you your last " + keep + " wood. Another Lumber Camp feeds it.");
+                b = s.Buildings.Find(g => g.Owner == player && g.Complete && d.buildings[g.Def].powerRadius > 0 && g.HandSet);
+                if (b == null) return default(NextStep);
+                name = d.buildings[b.Def].name;
+            }
+            if (!b.HandSet || EconomySystem.FreeWorkers(s, d, player) == 0) return default(NextStep);
+            return new NextStep { Kind = StepKind.Staff, Subject = b.Id, Text = name + ": you sent its workers away, so it does nothing.", Button = "Send one" };
         }
 
         static int SoldierBuilding(GameDefs d, string unit)
@@ -100,11 +132,16 @@ namespace AgeOfVillages.Sim
             int def = DefIndex.Building(d, id);
             FactionSystem.BuildingCost(s, d, player, def, out int wood, out int gold);
             var p = s.Players[player];
-            int needWood = wood - p.Wood / 1000, needGold = gold - p.Gold / 1000;
-            string name = d.buildings[def].name;
-            if (needWood <= 0 && needGold <= 0) return new NextStep { Kind = StepKind.Build, Subject = def, Text = text, Button = name };
-            string need = (needWood > 0 ? needWood + " wood" : "") + (needWood > 0 && needGold > 0 ? " and " : "") + (needGold > 0 ? needGold + " gold" : "");
+            string name = d.buildings[def].name, need = Missing(p, wood, gold);
+            if (need.Length == 0) return new NextStep { Kind = StepKind.Build, Subject = def, Text = text, Button = name };
             return new NextStep { Kind = StepKind.Build, Subject = def, Text = text + " " + name + ": " + need + " to go.", Button = name, Saving = true };
+        }
+
+        // "40 wood and 20 gold", or "" when the town has it.
+        static string Missing(PlayerState p, int wood, int gold)
+        {
+            wood -= p.Wood / 1000; gold -= p.Gold / 1000;
+            return (wood > 0 ? wood + " wood" : "") + (wood > 0 && gold > 0 ? " and " : "") + (gold > 0 ? gold + " gold" : "");
         }
     }
 }

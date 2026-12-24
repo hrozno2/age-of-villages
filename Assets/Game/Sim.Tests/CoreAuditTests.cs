@@ -313,7 +313,7 @@ namespace AgeOfVillages.Sim.Tests
         }
 
         [Test]
-        public void TheIdleGeneratorHintHasAButtonThatHelps()
+        public void NoHintSendsAWorkerToAnUnfinishedGenerator()
         {
             var m = New();
             var s = m.State;
@@ -323,10 +323,6 @@ namespace AgeOfVillages.Sim.Tests
             var gen = Put(m, "generator", false);
             var step = StreamStep.For(s, m.Defs, 0);
             Assert.AreNotEqual(gen.Id, step.Subject, "it is still going up: no worker can be sent. " + step.Text);
-            gen.Complete = true; gen.Hp = 100;
-            step = StreamStep.For(s, m.Defs, 0);
-            Assert.AreEqual(StepKind.Staff, step.Kind, step.Text);
-            Assert.AreEqual(gen.Id, step.Subject);
         }
 
         [Test]

@@ -156,6 +156,8 @@ namespace AgeOfVillages.View
 
         /// <summary>LAN round: this match is a LAN game's (orders go over the wire, no saves).</summary>
         public bool Lan { get; private set; }
+        /// <summary>The pause menu is up. A LAN match runs on under it, but takes no keys or clicks.</summary>
+        public bool MenuUp;
 
         public void Enqueue(Command c)
         {
@@ -192,6 +194,9 @@ namespace AgeOfVillages.View
                 // with nobody on it is the bot's). Which side this screen shows is this machine's person's.
                 HumanPlayer = LanGame.LocalSide;
                 var lanSession = LanGame.NewSession(defs);
+                var like = SaveFile.From(lanSession); // what Play again starts, from this person's side
+                like.HumanPlayer = HumanPlayer;
+                SkirmishSetup.Read(like);
                 LanGame.SetBanners(); // look only: the outfits' names and logos from the host's line
                 MatchWiring.Hook(defs);
                 var lanFile = new MatchLogFile();
@@ -199,7 +204,6 @@ namespace AgeOfVillages.View
                 lanFile.Open(MatchLogFile.NewPath(Seed));
                 UseSession(lanSession, lanLog, lanFile);
                 HumanPlayer = LanGame.LocalSide;
-                SkirmishSetup.Last = MatchWiring.SetupOf(Session, HumanPlayer);
                 return;
             }
             if (LanGame.Playing) LanGame.Clear(); // Play again after a LAN match is an ordinary match
@@ -364,6 +368,7 @@ namespace AgeOfVillages.View
             if (cam != null)
                 save.Extras["camera"] = string.Join(",", F(cam.Focus.x), F(cam.Focus.z), F(cam.Height));
             if (CampaignBattle.Fighting != null && CampaignBattle.Fighting.Seed == Session.Seed) save.Extras[CampaignBattle.SaveKey] = Session.Seed.ToString(CultureInfo.InvariantCulture);
+            SkirmishSetup.Write(save);
             if (logFile != null && logFile.Path != null) save.Extras["log"] = System.IO.Path.GetFileName(logFile.Path);
             try { if (soon) SaveSlots.WriteSoon(slot, save); else SaveSlots.Write(slot, save); }
             catch (Exception e)
@@ -549,7 +554,11 @@ namespace AgeOfVillages.View
         {
             if (int.TryParse(save.Extra("speed"), NumberStyles.Integer, CultureInfo.InvariantCulture, out var speed)) DebugSpeed = Mathf.Clamp(speed, 1, 64);
             CampaignBattle.Resume(save); // campaign: a battle's save is that battle again
-            if (CampaignBattle.Fighting == null) SkirmishSetup.Last = MatchWiring.SetupOf(Session, HumanPlayer); // Play again: the same kind of match
+            if (CampaignBattle.Fighting == null)
+            {
+                SkirmishSetup.Read(save); // its fog and flags, and what Play again starts
+                Banners.ForMatch(SkirmishSetup.Last, HumanPlayer);
+            }
             MatchStarted?.Invoke();
             var cam = FindAnyObjectByType<RtsCamera>();
             var parts = save.Extra("camera")?.Split(',');

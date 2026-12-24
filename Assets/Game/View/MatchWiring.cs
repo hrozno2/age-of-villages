@@ -81,17 +81,6 @@ namespace AgeOfVillages.View
             }
         }
 
-        /// <summary>The skirmish setup that starts another match like this one (Play again after a loaded save or a LAN game).</summary>
-        public static SkirmishSetup SetupOf(MatchSession s, int me)
-        {
-            string Race(int side) { return s.Races != null && side < s.Races.Length ? s.Races[side] ?? "" : ""; }
-            return new SkirmishSetup
-            {
-                Layout = s.Layout, Seed = s.Seed, HouseRules = s.HouseRules ?? "", Weather = s.Weather ?? "", PlayerRace = Race(me), RivalRace = Race(1 - me),
-                Difficulty = s.BotLevel == BotLevels.Easy ? Difficulty.Tenderfoot : s.BotLevel == BotLevels.Hard ? Difficulty.Hardcase : Difficulty.Regular,
-            };
-        }
-
         /// <summary>Building skins follow the match's factions.</summary>
         public static void Hook(GameDefs defs)
         {
