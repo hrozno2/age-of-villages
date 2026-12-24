@@ -233,6 +233,22 @@ namespace AgeOfVillages.Sim.Tests
         }
 
         [Test]
+        public void OnTwoTrailsTwoHeroesHoldEachAndOneRoams()
+        {
+            var d = TestWorld.LoadDefs();
+            foreach (var squad in d.houseRules.stream.squads)
+            {
+                var m = new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.BitterFlats, 1), Seed = 1, TeamSize = 5, HouseRules = "stream", Comps = new[] { squad.id, squad.id } }, d);
+                for (int p = 0; p < 2; p++)
+                {
+                    var hold = m.State.Heroes.Where(h => h.Owner == p && !TeamSystem.Of(m.State, h).Roams).ToList();
+                    Assert.AreEqual(2, hold.Count(h => h.Lane == 0), squad.id);
+                    Assert.AreEqual(2, hold.Count(h => h.Lane == 1), squad.id);
+                }
+            }
+        }
+
+        [Test]
         public void SoldiersFillTheTrailInsteadOfWalkingInFile()
         {
             var m = New();
