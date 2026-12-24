@@ -22,7 +22,7 @@ namespace AgeOfVillages.View.Tests
     {
         static readonly Vector2Int[] Sizes = { new Vector2Int(1366, 768), new Vector2Int(1920, 1080) };
         static readonly string[] Keys = { SkirmishSetup.WeatherKey, SkirmishSetup.WeatherForKey, SkirmishSetup.RaceKey, SkirmishSetup.RivalRaceKey,
-            SkirmishSetup.DifficultyKey, SkirmishSetup.FogOfWarKey, GameSettings.TutorialOfferedKey, GameSettings.EdgePanKey, GameSettings.WasdKey, GameSettings.TipsKey, GameSettings.ForemanMergeKey,
+            SkirmishSetup.DifficultyKey, SkirmishSetup.FogOfWarKey, GameSettings.TutorialOfferedKey, GameSettings.EdgePanKey, GameSettings.TipsKey, GameSettings.ForemanMergeKey,
             GameSettings.ForemanHelpersKey, GameSettings.FullscreenKey, GameSettings.WidthKey, GameSettings.HeightKey, MatchAudio.MasterKey, MatchAudio.MutedKey, Cine.CineSettings.Key, Cine.CineSettings.OffersKey };
 
         string folder;

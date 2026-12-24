@@ -229,7 +229,7 @@ namespace AgeOfVillages.View
             bool core = !(SkirmishSetup.Last == null ? MatchWiring.OldGame : SkirmishSetup.Last.OldGame); // the old game: only in tests
             if (session == null) session = battle != null
                 ? battle.ToSession(defs, HumanPlayer, CampaignBattle.Factions(defs, HumanPlayer), PinComps)
-                : new MatchSession(Layout, Seed, MatchSession.DefaultTeamSize(Layout), HumanPlayer, defs, PinComps, openCalls: !core && !MatchLaunch.Tutorial && SkirmishSetup.Last != null, hand: !core && HandView.InNewMatches, factions: MatchWiring.Factions(defs, HumanPlayer, Seed), botLevel: MatchWiring.BotLevel(), races: MatchWiring.Races(defs, HumanPlayer, Seed), weather: MatchWiring.Weather(defs), oldGame: !core); // factions round; QA round
+                : new MatchSession(Layout, Seed, MatchSession.DefaultTeamSize(Layout), HumanPlayer, defs, PinComps, openCalls: !core && !MatchLaunch.Tutorial && SkirmishSetup.Last != null, factions: MatchWiring.Factions(defs, HumanPlayer, Seed), botLevel: MatchWiring.BotLevel(), races: MatchWiring.Races(defs, HumanPlayer, Seed), weather: MatchWiring.Weather(defs), oldGame: !core); // factions round; QA round
             Banners.ForMatch(battle == null ? SkirmishSetup.Last : null, HumanPlayer); // look only: the skirmish's own outfit names and logos
             MatchWiring.Hook(defs);
             var file = new MatchLogFile();

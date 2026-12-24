@@ -68,7 +68,6 @@ namespace AgeOfVillages.Sim
         public HouseRulesDef houseRules;
         public GrovesRules groves; public GalleryRules galleries; // peoples round, Elves and Glacians (see GrovesAndGalleries); a missing block turns that mechanic off
         public LatticeRules lattice; // Ancient Elves
-        public HandRules hand; // the Sheriff's Hand: the four powers aimed with the mouse (see SheriffsHand)
         public BargainRules bargains; // peoples round, Hag Covens (see Bargains); a missing block turns it off
         /// <summary>Cancelling planned buildings and demolishing finished ones (see <see cref="Demolition"/>); a missing block loads with zeros.</summary>
         public DemolishRules demolish;

@@ -26,7 +26,6 @@ namespace AgeOfVillages.Sim
             var world = stats ? scratch.World : scratch.UnitDamage;
             TerrainRules.Burn(s, d, world); // hazards round: lava burns whoever stands in it
             StormAnswers.Shock(s, world); // content wave: a ford conducts while it thunders
-            SheriffsHand.Blast(s, d, world); // the Sheriff's Hand: dynamite whose fuse has burnt down
             for (int i = 0; stats && i < s.Units.Count; i++) scratch.UnitDamage[i] += StreamStats.Hit(s, d, null, s.Units[i], world[i], HitFrom.World);
             TownPlan.Soften(s, scratch.UnitDamage); // loop-town: heroes' HeroTough
             Signatures.Soften(s, scratch.UnitDamage); // hero paths round: Armor buffs

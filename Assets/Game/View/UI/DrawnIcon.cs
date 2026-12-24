@@ -22,7 +22,7 @@ namespace AgeOfVillages.View
             // match screen redesign: the build cards are pictures, so every building has its own
             "house", "farm", "homestead", "windmill", "sawmill", "lumbercamp", "goldmine", "mine", "depot", "saloon", "generator",
             "sheriff", "range", "stable", "teslaworkshop", "watchtower", "gatlingtower", "sharpshootertower", "gate", "freightdepot",
-            "scrappost", "switchhouse", "croupierspost", "lightningrod", "brazier", "patch", "dynamite", "bugle", "lastround",
+            "scrappost", "switchhouse", "croupierspost", "lightningrod", "brazier", "dynamite", "bugle",
             "stat-damage", "stat-armor", "stat-hp", "stat-speed", "stat-range", "stat-output", "stat-growth", "stat-tower", // playtest 4: one per kind of research
             "stat-power", "stat-aspeed", "stat-haste", "stat-ward", "stat-mana", // the core game's fighting stats
             // the Hero Shop's items by their ids ("lightningrod" is above), and the picture of a shelf for an id without one
@@ -576,10 +576,6 @@ namespace AgeOfVillages.View
                     Line(p, P(0.18f, 0.56f), P(0.28f, 0.74f), P(0.72f, 0.74f), P(0.82f, 0.56f));
                     Line(p, P(0.36f, 0.74f), P(0.28f, 0.94f)); Line(p, P(0.64f, 0.74f), P(0.72f, 0.94f));
                     break;
-                case "patch": // a broad cross
-                    Poly(p, true, P(0.38f, 0.14f), P(0.62f, 0.14f), P(0.62f, 0.38f), P(0.86f, 0.38f), P(0.86f, 0.62f), P(0.62f, 0.62f),
-                        P(0.62f, 0.86f), P(0.38f, 0.86f), P(0.38f, 0.62f), P(0.14f, 0.62f), P(0.14f, 0.38f), P(0.38f, 0.38f));
-                    break;
                 case "dynamite": // three sticks, a band and a lit fuse
                     for (int i = 0; i < 3; i++) Rect(p, 0.2f + i * 0.19f, 0.38f, 0.15f, 0.52f, P, true);
                     Line(p, P(0.48f, 0.38f), P(0.52f, 0.2f), P(0.7f, 0.16f));
@@ -589,10 +585,6 @@ namespace AgeOfVillages.View
                     Line(p, P(0.08f, 0.5f), P(0.66f, 0.42f));
                     Poly(p, true, P(0.64f, 0.4f), P(0.92f, 0.2f), P(0.92f, 0.66f), P(0.64f, 0.48f));
                     Line(p, P(0.24f, 0.5f), P(0.26f, 0.72f), P(0.52f, 0.7f), P(0.54f, 0.46f));
-                    break;
-                case "lastround": // a filled glass
-                    Line(p, P(0.22f, 0.16f), P(0.3f, 0.86f), P(0.7f, 0.86f), P(0.78f, 0.16f), P(0.22f, 0.16f));
-                    Poly(p, true, P(0.26f, 0.44f), P(0.74f, 0.44f), P(0.69f, 0.82f), P(0.31f, 0.82f));
                     break;
                 // ---- the core game's own buildings ----
                 case "church": // a steeple with its cross

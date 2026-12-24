@@ -65,7 +65,6 @@ namespace AgeOfVillages.Sim
             GrovesAndGalleries.Step(s, Defs); // peoples round, Elves and Glacians: nothing unless the race plays
             Lattice.Step(s, Defs); // Ancient Elves
             FrontierSystem.Step(s, Defs); // content wave: the Night Freight, the Wheel and the storm answers; nothing unless the map or the weather has them
-            SheriffsHand.Step(s, Defs); // the Sheriff's Hand: cooldowns, the bugle, who a blast finished
             Bargains.Step(s, Defs); // peoples round, Hag Covens
             WeatherSystem.AdvanceTick(s, Defs); // weather round: rescale buildings when the weather flips
             BattleMissions.Step(s, Defs); // campaign: the battle's goal and its arriving troops
@@ -134,7 +133,6 @@ namespace AgeOfVillages.Sim
                     if (PeoplesSystem.Apply(s, Defs, c)) break; // peoples round
                     if (FrontierSystem.Apply(s, Defs, c)) break; // content wave
                     if (Stream.Apply(s, Defs, c)) break; // the soldier stream
-                    if (SheriffsHand.Apply(s, Defs, c)) break; // the Sheriff's Hand
                     if (EconSystem.Apply(s, Defs, c)) break; // economy catch-up round
                     if (GrovesAndGalleries.Apply(s, Defs, c)) break; // peoples round, Elves and Glacians
                     if (Lattice.Apply(s, Defs, c)) break; // Ancient Elves
@@ -360,7 +358,6 @@ namespace AgeOfVillages.Sim
             if (core) Stream.Init(s, defs);
             if (core) CampaignMatchHook.Init(s, defs, setup); // once the match knows its own buildings and ground
             FrontierSystem.Init(s, defs); // content wave (after the weather is known)
-            SheriffsHand.Init(s, defs, setup); // the Sheriff's Hand: nothing unless the setup asks for it
             Outworks.Init(s, defs); // land round: the Outposts' buildings, last of all
             Bargains.Init(s, defs); // peoples round, Hag Covens: after the Outposts' buildings, so none of theirs moves
             StreamDeep.Init(s, defs); // the core game: Glacians, Ancient Elves and Hag Covens play their own way there
@@ -514,7 +511,6 @@ namespace AgeOfVillages.Sim
             if (Stream.On(s)) Stream.Checksum(s, ref h);
             Land.Checksum(s, ref h); // land round: nothing unless the map's sites run out
             FrontierSystem.Checksum(s, ref h); // content wave: nothing until a freight map, the Wheel or a storm answer is in play
-            SheriffsHand.Checksum(s, ref h); // the Sheriff's Hand: nothing in a match without it
             BattleMissions.Checksum(s, ref h); // campaign: nothing without a mission
             TrainingSystem.Checksum(s, ref h); // tutorial: nothing without a mission
             Bargains.Checksum(s, ref h); // peoples round, Hag Covens: nothing unless the race plays

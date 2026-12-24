@@ -153,7 +153,6 @@ namespace AgeOfVillages.Sim
             Frontier(s, d, output); // content wave: the switch, the Wheel, the brigade (BotFrontier.cs)
             BotGrovesGalleries.Think(s, d, player, output); // peoples round, Elves and Glacians
             BotLattice.Think(s, d, player, output); // Ancient Elves
-            BotHand.Think(s, d, player, Level, output); // the Sheriff's Hand
             if (UsesPeoples) BotBargains.Think(s, d, player, output); // peoples round, Hag Covens
             BotLevels.Filter(s, d, player, level, output, firstOut); // QA round
         }

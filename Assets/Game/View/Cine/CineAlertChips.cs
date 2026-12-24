@@ -27,7 +27,7 @@ namespace AgeOfVillages.View.Cine
             public int Serial;
         }
 
-        /// <summary>The key that plays the newest card (R is the Sheriff's Hand's Last Round).</summary>
+        /// <summary>The key that plays the newest card.</summary>
         public const string KeyName = "V";
 
         const int Slots = 6;

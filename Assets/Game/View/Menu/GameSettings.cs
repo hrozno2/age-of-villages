@@ -9,7 +9,7 @@ namespace AgeOfVillages.View
     public static class GameSettings
     {
         public const string FullscreenKey = "video.fullscreen", WidthKey = "video.width", HeightKey = "video.height";
-        public const string EdgePanKey = "camera.edgePan", WasdKey = "camera.wasd";
+        public const string EdgePanKey = "camera.edgePan";
         public const string TutorialOfferedKey = "tutorial.offered";
         public const string ForemanMergeKey = "foreman.merge", ForemanHelpersKey = "foreman.helpers";
         /// <summary>Comfortable; all the way up is loud.</summary>
@@ -24,8 +24,6 @@ namespace AgeOfVillages.View
 
         public static bool EdgePan { get { return PlayerPrefs.GetInt(EdgePanKey, 1) != 0; } }
         /// <summary>W, A, S and D move the view in every match; the dynamite, W otherwise, is on X then.</summary>
-        public static bool Wasd { get { return PlayerPrefs.GetInt(WasdKey, 0) != 0; } }
-        public static void SetWasd(bool on) { PlayerPrefs.SetInt(WasdKey, on ? 1 : 0); }
 
         /// <summary>Tips in the message log: the next step, hints, hero requests and chat (EventFeed.Advice). Off leaves
         /// warnings, what happened in the match and the guided first match's tips. On unless switched off.</summary>

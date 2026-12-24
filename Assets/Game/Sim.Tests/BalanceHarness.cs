@@ -28,8 +28,6 @@ namespace AgeOfVillages.Sim.Tests
             public string Set;
             /// <summary>Peoples round: each seat's race id (BAL_RACES=orc,human); null: no races, as before. BAL_SWAP swaps them on odd seeds, as the levels.</summary>
             public string[] Races;
-            /// <summary>The Sheriff's Hand (BAL_HAND=1): the four powers on both seats; off: as before.</summary>
-            public bool Hand;
             /// <summary>BAL_TRACE=1: one line a minute for each match, and what each town did in it.</summary>
             public bool Trace;
             public int MaxTicks = 30000;
@@ -77,9 +75,6 @@ namespace AgeOfVillages.Sim.Tests
             public int[] RuckusPeak = new int[2], Roars = new int[2], Slings = new int[2], Depots = new int[2], Freights = new int[2];
             /// <summary>Glacians' galleries, Ancient Elves' sparks and jumps, or the Hag Covens' bargains used; mouths razed.</summary>
             public int[] RaceUses = new int[2], Razed = new int[2];
-            /// <summary>The Sheriff's Hand: per seat and power, times used; and the heroes hit and finished by dynamite, and the health healed.</summary>
-            public int[,] HandUses = new int[2, HandState.Powers];
-            public int[] BlastHit = new int[2], BlastKilled = new int[2], Healed = new int[2];
             // The core game's pace: the picks, the first tick enemy soldiers met, trail towers and hall health (percent) left, the longest
             // stretch in which a town chose nothing (see Choice) and when it began, and the trace.
             public string[] Picks = { "", "" };
@@ -108,7 +103,7 @@ namespace AgeOfVillages.Sim.Tests
             var s = new Spec
             {
                 Seeds = Env("BAL_SEEDS", 24), From = Env("BAL_FROM", 1), Threads = Env("BAL_THREADS", 4), TeamSize = Env("BAL_TEAM", 5),
-                Level0 = EnvS("BAL_P0"), Level1 = EnvS("BAL_P1"), Swap = Env("BAL_SWAP", 0) != 0, Hand = Env("BAL_HAND", 0) != 0, Set = EnvS("BAL_SET"), Trace = Env("BAL_TRACE", 0) != 0, MaxTicks = Env("BAL_TICKS", 30000),
+                Level0 = EnvS("BAL_P0"), Level1 = EnvS("BAL_P1"), Swap = Env("BAL_SWAP", 0) != 0, Set = EnvS("BAL_SET"), Trace = Env("BAL_TRACE", 0) != 0, MaxTicks = Env("BAL_TICKS", 30000),
             };
             var layout = EnvS("BAL_LAYOUT");
             if (layout != null) s.Layout = (MapLayout)Enum.Parse(typeof(MapLayout), layout);
@@ -260,13 +255,12 @@ namespace AgeOfVillages.Sim.Tests
             {
                 var defs = SoakHarness.Defs();
                 if (spec.Set != null) Override(defs, spec.Set);
-                var m = new Match(new MatchSetup { Map = MapGenerator.Create(spec.Layout, seed), Seed = seed, TeamSize = spec.TeamSize, Races = races, Hand = spec.Hand }, defs);
+                var m = new Match(new MatchSetup { Map = MapGenerator.Create(spec.Layout, seed), Seed = seed, TeamSize = spec.TeamSize, Races = races }, defs);
                 var s = m.State;
                 var bots = new[] { new BotController(1, seed) { Level = level1 }, new BotController(0, seed + 7919) { Level = level0 } };
                 for (int p = 0; p < 2; p++) r.Comps[p] = TeamComps.CompOf(s, m.Defs, p)?.id ?? "-";
                 int[] towersAtStart = { Towers(s, m.Defs, 0), Towers(s, m.Defs, 1) };
                 var wasDead = new bool[s.Heroes.Length];
-                int handSeen = 0;
                 var did = new[] { new List<string>(), new List<string>() };
                 var buffer = new List<Command>();
                 while (s.Winner == Winner.None && s.Tick < spec.MaxTicks)
@@ -277,13 +271,6 @@ namespace AgeOfVillages.Sim.Tests
                     if (r.FirstFight < 0 && s.Tick % 10 == 0 && Met(s)) r.FirstFight = s.Tick;
                     if (spec.Trace) Count(r, s, m.Defs);
                     if (spec.Trace && s.Tick % 600 == 0) TraceLine(r, s, m.Defs, did);
-                    for (; handSeen < s.Hand.Total; handSeen++)
-                    {
-                        var e = s.Hand.Events[handSeen - s.Hand.Dropped];
-                        if (e.Kind == HandEventKind.Blast) { r.BlastHit[e.Player] += e.Heroes; r.BlastKilled[e.Player] += e.Killed; continue; }
-                        r.HandUses[e.Player, (int)e.Power]++;
-                        if (e.Power == HandPower.PatchUp) r.Healed[e.Player] += e.Amount;
-                    }
                     for (int p = 0; p < 2; p++) for (int a = 0; a < 2; a++) if (r.ActAt[p, a] == 0 && TownTech.HallTier(s, p) >= a + 2) r.ActAt[p, a] = s.Tick;
                     if (RuckusSystem.Active(s)) for (int p = 0; p < 2; p++) r.RuckusPeak[p] = Math.Max(r.RuckusPeak[p], RuckusSystem.Points(s, p));
                     if (r.FirstTower < 0 && (Towers(s, m.Defs, 0) < towersAtStart[0] || Towers(s, m.Defs, 1) < towersAtStart[1])) r.FirstTower = s.Tick;
@@ -533,14 +520,6 @@ namespace AgeOfVillages.Sim.Tests
                 sb.Append("| hall tier ").Append(a + 2).Append(" reached, median minute (sides that got there) | ").Append((Median(at) / 600.0).ToString("0.0")).Append(" (").Append(at.Count).Append(" of ").Append(2 * ok.Count).Append(") |\n");
             }
             sb.Append("| feasts per side, mean | ").Append((ok.Sum(r => r.Feasts[0] + r.Feasts[1]) * 5 / ok.Count) / 10.0).Append(" |\n");
-            if (spec.Hand)
-                for (int p = 0; p < 2; p++)
-                {
-                    sb.Append("| the Sheriff's Hand, seat ").Append(p).Append(", uses a match | ");
-                    for (int k = 0; k < HandState.Powers; k++) sb.Append((HandPower)k).Append(' ').Append(ok.Sum(r => r.HandUses[p, k]) * 10 / ok.Count / 10.0).Append(", ");
-                    sb.Append("blasts hit ").Append(ok.Sum(r => r.BlastHit[p]) * 10 / ok.Count / 10.0).Append(" heroes and finished ").Append(ok.Sum(r => r.BlastKilled[p]) * 10 / ok.Count / 10.0)
-                        .Append(", healed ").Append(ok.Sum(r => r.Healed[p]) / ok.Count).Append(" |\n");
-                }
             var sides = ok.SelectMany(r => new[] { (r, p: 0), (r, p: 1) }).ToList();
             if (spec.Races != null)
                 foreach (var g in sides.GroupBy(x => x.r.Race[x.p]).OrderBy(g => g.Key, StringComparer.Ordinal))

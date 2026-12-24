@@ -133,7 +133,6 @@ namespace AgeOfVillages.Sim
             PeoplesDefs.Validate(defs, errors); // peoples round
             GrovesAndGalleries.Validate(defs, errors); // peoples round, Elves and Glacians
             Lattice.Validate(defs, errors); // Ancient Elves
-            SheriffsHand.Validate(defs, errors);
             FrontierDefs.Validate(defs, errors); // content wave
             Bargains.Validate(defs, errors); // peoples round, Hag Covens
             TerrainRules.Validate(defs, errors); // hazards round

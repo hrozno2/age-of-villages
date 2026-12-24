@@ -16,7 +16,7 @@ Reading the code found them. They aren't all confirmed by play.
 - [ ] Meeting House boons and the Wells bar (on for every Badlands match)
 - [ ] The Badlands railway train on the dry riverbed. This is a different train from the core game's Railroad Station
 - [ ] Watchtower upgrade to Gatling or Sharpshooter tower (old tower tech, still offered)
-- [ ] Factions (the Compact and others): their deeds and unique buildings, picked at the flag step
+- [x] Factions (the Compact and others): their deeds and unique buildings, picked at the flag step (deleted 25 December; their looks and logos stay)
 - [ ] The other peoples' own systems when picked: Elves, Orcs, Glacians, Ancient Elves, Hags
 - [ ] Supply Line: Depot roads and freight, on once a Depot is built
 - [ ] Star fusion at the Smithy (an old board-token merge; it may do nothing without the board)
@@ -27,7 +27,7 @@ Reading the code found them. They aren't all confirmed by play.
 - [ ] Waves, the soldier board, tokens, the wave timer
 - [ ] Research list in the town
 - [ ] Power and the Generator
-- [ ] Sheriff's Hand: the four powers
+- [x] Sheriff's Hand: the four powers (deleted 25 December)
 - [x] Objectives, big fights, the fight card, random events (deleted 24 December)
 - [x] Pace: acts, openings, masterworks, landmarks (deleted 24 December)
 - [ ] Night Freight and the Wheel (only on two other maps)

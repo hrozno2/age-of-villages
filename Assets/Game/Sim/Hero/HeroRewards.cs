@@ -41,7 +41,6 @@ namespace AgeOfVillages.Sim
             own.RespawnTicks = HeroSystem.RespawnTicksFor(d, own.Level);
             FactionSystem.HeroDown(s, d, own); // factions round: Posse Law
             SupplyLine.HeroDown(s, d, own); // peoples round: a supplied hero building
-            SheriffsHand.HeroDown(s, own); // the Sheriff's Hand: the longer wait after a Last Round
             Bargains.HeroDown(s, d, own); // peoples round, Hag Covens
             MatchStats.HeroDied(s, own); // loss-feedback round
             BattleMissions.HeroDied(s, own); // campaign

@@ -84,7 +84,7 @@ The third column is being built as a **town foreman** that does the routine for 
 |---|---|---|
 | place buildings | the town's direction | three alike soldiers merge at the Smithy |
 | place soldiers on three lanes | one build for each hero | heroes shop, use wells and drink bottles |
-| the four powers | which Outpost to claim, and its three places | the builder sets up tower helpers of the kind you picked once |
+| | which Outpost to claim, and its three places | the builder sets up tower helpers of the kind you picked once |
 | | | sets and neighbours show on the building card, never as a list to learn |
 
 The test: a player who touches only the first two columns plays a full match and can win on normal. The third column is the difference
@@ -105,7 +105,7 @@ between good and excellent, never between working and broken.
 | training buildings, soldiers on the board, no merging | three alike merging into a better one |
 | five heroes whose builds pick themselves; you may change them | provisions, discounts, bounties, escorts |
 | Hero Shop; the supply wagon leaves by itself | sending the wagon by hand |
-| wall and towers | the four powers, weather with effects |
+| wall and towers | weather with effects |
 
 For new players, one part of the Full game comes in after each match, with a sentence of its own.
 
@@ -296,15 +296,7 @@ places of its building. In the Full game the button has to say so: "3 become 1 s
 
 ## 8. Your own powers
 
-**The Sheriff's Hand:** four aimed powers on Q, W, E, R, paid for by the town. A good economy is something you can throw at a fight.
-**Tonight**
-
-| Key | Power | What it does | Price |
-|---|---|---|---|
-| Q | Patch Up | heals heroes in a circle | 100 food |
-| W | Dynamite Drop | lands after 1.5 seconds; the enemy sees the mark too | 120 wood |
-| E | Bugle | nearby heroes ride to the mark | free, long wait |
-| R | Last Round | a fallen hero gets up at once | gold, more the more it owns |
+The Sheriff's Hand, the four aimed powers of the old game, went with it (25 December).
 
 **Team calls** work from the first minute: Group up, Back off, Take the Thunderbird. The Telegraph makes them faster. **Tonight**
 

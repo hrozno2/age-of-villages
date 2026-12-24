@@ -46,8 +46,6 @@ namespace AgeOfVillages.Sim
         public string BotLevel { get; }
         /// <summary>Whether team calls work without a Telegraph Office (see <see cref="MatchSetup.OpenCalls"/>); kept for the save.</summary>
         public bool OpenCalls { get; }
-        /// <summary>The Sheriff's Hand plays in this match (see <see cref="MatchSetup.Hand"/>).</summary>
-        public bool Hand { get; }
         /// <summary>The tutorial mission's id, or null (see <see cref="MatchSetup.Training"/>).</summary>
         public string Training { get; }
         public Match Match { get; }
@@ -76,14 +74,14 @@ namespace AgeOfVillages.Sim
         internal BotController HumanSideBot { get { return humanBot; } }
         internal BotController[] OtherBots { get { return others; } }
 
-        public MatchSession(MapLayout layout, int seed, int teamSize, int humanPlayer, GameDefs defs, string[] comps = null, MatchBonus[] bonuses = null, string[] factions = null, string botLevel = null, string[] races = null, string weather = null, bool oldGame = false, bool openCalls = false, bool hand = false, string mission = null, string training = null)
+        public MatchSession(MapLayout layout, int seed, int teamSize, int humanPlayer, GameDefs defs, string[] comps = null, MatchBonus[] bonuses = null, string[] factions = null, string botLevel = null, string[] races = null, string weather = null, bool oldGame = false, bool openCalls = false, string mission = null, string training = null)
         {
             Training = string.IsNullOrEmpty(training) ? null : training;
             var lesson = Training == null ? null : TrainingDefs.Find(defs, Training);
             if (Training != null && lesson == null) throw new ArgumentException("no tutorial mission '" + Training + "'");
             if (lesson != null) EnemyBotOff = true; // a mission's other side is its script
-            Layout = layout; Seed = seed; TeamSize = teamSize; HumanPlayer = humanPlayer; Comps = comps; Factions = factions; Races = races; Weather = weather; OldGame = oldGame; BotLevel = botLevel; OpenCalls = openCalls; Hand = hand; Mission = mission; Bonuses = bonuses;
-            Match = new Match(new MatchSetup { Map = lesson != null ? TrainingSystem.Map(lesson) : MapGenerator.Create(layout, seed), Training = Training, Seed = seed, TeamSize = teamSize, Comps = comps, Bonuses = bonuses, Factions = factions, Races = races, Weather = weather, OldGame = oldGame, BotLevel = botLevel, OpenCalls = openCalls, Hand = hand, Mission = mission }, defs); // campaign-sim: bonuses; factions round; QA round
+            Layout = layout; Seed = seed; TeamSize = teamSize; HumanPlayer = humanPlayer; Comps = comps; Factions = factions; Races = races; Weather = weather; OldGame = oldGame; BotLevel = botLevel; OpenCalls = openCalls; Mission = mission; Bonuses = bonuses;
+            Match = new Match(new MatchSetup { Map = lesson != null ? TrainingSystem.Map(lesson) : MapGenerator.Create(layout, seed), Training = Training, Seed = seed, TeamSize = teamSize, Comps = comps, Bonuses = bonuses, Factions = factions, Races = races, Weather = weather, OldGame = oldGame, BotLevel = botLevel, OpenCalls = openCalls, Mission = mission }, defs); // campaign-sim: bonuses; factions round; QA round
             int seats = Match.State.Players.Length;
             bot = new BotController(seats == 2 ? 1 - humanPlayer : humanPlayer == 0 ? 1 : 0, seed) { Level = Level(humanPlayer == 0 ? 1 : 0) };
             humanBot = new BotController(humanPlayer, seed + 7919);
@@ -239,8 +237,6 @@ namespace AgeOfVillages.Sim
         public string BotLevel;
         /// <summary>Team calls without a Telegraph Office.</summary>
         public bool OpenCalls;
-        /// <summary>The Sheriff's Hand plays; a save from before it has no such line and loads without.</summary>
-        public bool Hand;
         /// <summary>The tutorial mission's id, or null for an ordinary match.</summary>
         public string Training;
         public ulong Checksum;
@@ -258,7 +254,7 @@ namespace AgeOfVillages.Sim
             return new SaveFile
             {
                 Layout = s.Layout, Seed = s.Seed, TeamSize = s.TeamSize, HumanPlayer = s.HumanPlayer,
-                Tick = s.Match.State.Tick, Checksum = s.Match.Checksum(), Winner = s.Match.State.Winner, Comps = s.Comps, Factions = s.Factions, Races = s.Races, Weather = s.Weather, OldGame = s.OldGame, BotLevel = s.BotLevel, OpenCalls = s.OpenCalls, Hand = s.Hand, Mission = s.Mission, Bonuses = s.Bonuses, Training = s.Training,
+                Tick = s.Match.State.Tick, Checksum = s.Match.Checksum(), Winner = s.Match.State.Winner, Comps = s.Comps, Factions = s.Factions, Races = s.Races, Weather = s.Weather, OldGame = s.OldGame, BotLevel = s.BotLevel, OpenCalls = s.OpenCalls, Mission = s.Mission, Bonuses = s.Bonuses, Training = s.Training,
                 Commands = new List<RecordedCommand>(s.Recorded),
                 Snapshot = Sim.Snapshot.Write(s),
             };
@@ -287,7 +283,6 @@ namespace AgeOfVillages.Sim
             if (Mission != null) Line(sb, "mission", Mission);
             if (BotLevel != null) Line(sb, "botLevel", BotLevel);
             if (OpenCalls) Line(sb, "openCalls", "1");
-            if (Hand) Line(sb, "hand", "1");
             if (Training != null) Line(sb, "training", Training);
             Line(sb, "tick", Num(Tick));
             Line(sb, "checksum", Checksum.ToString(CultureInfo.InvariantCulture));
@@ -390,7 +385,6 @@ namespace AgeOfVillages.Sim
                     case "mission": BattleMission.Parse(value); f.Mission = value.Length > 0 ? value : null; break;
                     case "botLevel": f.BotLevel = value; break;
                     case "openCalls": f.OpenCalls = value == "1"; break;
-                    case "hand": f.Hand = value == "1"; break;
                     case "training": f.Training = value.Length > 0 ? value : null; break;
                     case "tick": f.Tick = Int(value); break;
                     case "checksum": f.Checksum = ulong.Parse(value, CultureInfo.InvariantCulture); break;
@@ -560,7 +554,7 @@ namespace AgeOfVillages.Sim
         public Replay(SaveFile save, GameDefs defs)
         {
             Save = save;
-            Session = new MatchSession(save.Layout, save.Seed, save.TeamSize, save.HumanPlayer, defs, save.Comps, save.Bonuses, factions: save.Factions, botLevel: save.BotLevel, races: save.Races, weather: save.Weather, oldGame: save.OldGame, openCalls: save.OpenCalls, hand: save.Hand, mission: save.Mission, training: save.Training);
+            Session = new MatchSession(save.Layout, save.Seed, save.TeamSize, save.HumanPlayer, defs, save.Comps, save.Bonuses, factions: save.Factions, botLevel: save.BotLevel, races: save.Races, weather: save.Weather, oldGame: save.OldGame, openCalls: save.OpenCalls, mission: save.Mission, training: save.Training);
         }
 
         public bool Done { get; private set; }

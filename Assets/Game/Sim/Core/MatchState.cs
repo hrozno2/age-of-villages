@@ -57,7 +57,6 @@ namespace AgeOfVillages.Sim
         public LandState Land = new LandState(); // land round: what is left in the ground; off on the old maps
         public GrovesState Groves = new GrovesState(); public GalleryState Galleries = new GalleryState(); // peoples round, Elves and Glacians: empty unless the race plays (see GrovesAndGalleries)
         public LatticeState Lattice = new LatticeState(); // Ancient Elves
-        public HandState Hand = new HandState(); // the Sheriff's Hand: off unless the setup asks for it (see SheriffsHand)
         public BargainState Bargains = new BargainState(); // peoples round, Hag Covens: empty unless the race plays (see Bargains)
         /// <summary>Weather round: the weather definition currently active (see <see cref="WeatherSystem"/>). Set by <see cref="WeatherSystem.Init"/>; null for clear/no weather, and rebuilt from the save's weather id.</summary>
         [NotSaved] public WeatherDef Weather;

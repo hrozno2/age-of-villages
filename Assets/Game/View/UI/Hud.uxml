@@ -251,8 +251,6 @@
                     </ui:ScrollView>
                 </ui:VisualElement>
             </ui:VisualElement>
-            <!-- The Sheriff's Hand: HandHud fills it; not there in a match without the powers. -->
-            <ui:VisualElement name="hand-section" class="hand-section console-section" picking-mode="Ignore" />
         </ui:VisualElement>
 
         <!-- Held Tab: the scoreboard over the world box only. -->

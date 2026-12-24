@@ -61,10 +61,7 @@ namespace AgeOfVillages.View
             strip.style.display = DisplayStyle.None;
             HoverCard.Tooltips(strip);
             var dock = root.Q("build-dock");
-            var hand = dock != null ? dock.Q("hand-section") : null;
-            if (dock == null) hud.Add(strip);
-            else if (hand != null) dock.Insert(dock.IndexOf(hand), strip);
-            else dock.Add(strip);
+            (dock ?? hud).Add(strip);
 
             box = new VisualElement { name = BoxName, pickingMode = PickingMode.Ignore };
             var b = box.style;
