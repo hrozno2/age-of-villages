@@ -206,7 +206,7 @@ namespace AgeOfVillages.View
             switch (t.Kind)
             {
                 case TipKind.PlayStyle: return "You never picked a play style. Click the glowing Play Style button at the start and take one of the three: it decides your soldiers and your heroes' gear.";
-                case TipKind.EmptyTrail: return "For " + mine + " none of your soldiers were on the " + StreamActions.LaneName(t.Lane) + " while theirs were, and you lost " + Count(t.Theirs, "tower", "towers") + " there. The buttons at the bottom right say where your soldiers go.";
+                case TipKind.EmptyTrail: return "For " + mine + " none of your soldiers were on the " + StreamActions.LaneName(t.Lane) + " while theirs were, and you lost " + Count(t.Theirs, "tower", "towers") + " there. Send some with the trail buttons at the bottom right.";
                 case TipKind.NoItems:
                     return t.Theirs == 0 ? "Your heroes had no gear at the end, theirs did. Keep some gold for the Hero Shop: it makes gear by itself."
                         : "Your heroes had no gear. The Hero Shop opens when a town has " + t.Theirs + " people, and yours had " + t.Mine + "." + (t.Theirs > s.Players[me].PopulationCap ? " Build Houses early." : "");
