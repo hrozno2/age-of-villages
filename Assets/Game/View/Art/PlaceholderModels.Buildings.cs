@@ -62,7 +62,6 @@ namespace AgeOfVillages.View
                 case "gate": GatePiece(team); fp = new Vector2(1, 1); h = 2.3f; break;
                 // Town-wall round: a fortified camp's guard post and the Outpost by the resource points.
                 case "guardpost": GuardPost(s, team); fp = new Vector2(1, 1); h = 1.9f; break;
-                case "camp": KinTent(s, team); h = 2.4f; break; // the core game: a won trail's camp
                 case "outpost": Outpost(s, team); fp = new Vector2(1, 1); h = 3.0f; break;
                 case "meetinghouse": MeetingHouse(s, team); fp = new Vector2(3, 3); h = 4.0f; break;
                 case "depot": Depot(s, team); h = 1.9f; break;

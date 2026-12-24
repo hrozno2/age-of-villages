@@ -190,12 +190,6 @@ namespace AgeOfVillages.View
                 case HouseRuleEventKind.Roar:
                     Post(e.Player, ours ? "The Ruckus roars!" : "The enemy roars!", (ours ? "Our" : "Their") + " buildings send soldiers faster for " + HudArt.Seconds(m.Defs.houseRules.stream.ruckus.roarTicks) + " seconds");
                     return true;
-                case HouseRuleEventKind.CampUp:
-                    Post(e.Player, ours ? "Our camp is up" : "Enemy camp!", (ours ? "Our" : "Their") + " soldiers for the " + StreamActions.LaneName(e.Hero) + " start there now" + (ours ? "" : ": tear it down"));
-                    return true;
-                case HouseRuleEventKind.CampDown:
-                    Post(e.Player, ours ? "Our camp is down" : "Enemy camp torn down", (ours ? "Our" : "Their") + " soldiers for the " + StreamActions.LaneName(e.Hero) + " walk from home again");
-                    return true;
                 case HouseRuleEventKind.Revived:
                     if (ours) Post(e.Player, "Revival Tent", "a fallen soldier is back on its feet at home"); // said again only after a while (the feed's repeat)
                     return true;
