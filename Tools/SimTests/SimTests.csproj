@@ -9,6 +9,7 @@
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <NoWarn>$(NoWarn);CS0649;CS0414;NUnit2005;NUnit2006;NUnit2007</NoWarn>
     <RunAnalyzers>false</RunAnalyzers>
+    <Optimize>true</Optimize>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../Assets/Game/Sim/**/*.cs" LinkBase="Sim" />
