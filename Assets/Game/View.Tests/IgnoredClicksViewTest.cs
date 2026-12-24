@@ -376,6 +376,28 @@ namespace AgeOfVillages.View.Tests
             Assert.LessOrEqual(words.worldBound.xMax, hud.Root.worldBound.xMax);
         }
 
+        // The match log counts the hand's work: two numbers a minute, nothing about what or where.
+        [UnityTest, Timeout(300000)]
+        public IEnumerator TheLogCountsClicksAndKeysOfEachMinute()
+        {
+            yield return CoreGame();
+            string Last() { return File.ReadAllLines(runner.LogPath).Last(l => l.Contains("\"e\":\"snapshot\"")); }
+            void ToTheMinute() { runner.DebugFastForward(MatchLog.SnapshotTicks - s.Tick % MatchLog.SnapshotTicks); }
+            ToTheMinute();
+            var free = new Vector2(W * 0.5f, H * 0.6f);
+            yield return Click(free); yield return Click(free); yield return Click(free, MouseButton.Right);
+            yield return PressEscape(); // the pause menu, and out of it
+            yield return PressEscape();
+            ToTheMinute();
+            yield return new WaitForSecondsRealtime(3f); // the file is written every two seconds
+            string line = Last();
+            Debug.Log("fewer clicks: " + line);
+            StringAssert.Contains("\"clicks\":3,\"keys\":2", line);
+            ToTheMinute();
+            yield return new WaitForSecondsRealtime(3f);
+            StringAssert.Contains("\"clicks\":0,\"keys\":0", Last(), "since the last one only");
+        }
+
         // Finding 12: the building was placed, so it was no longer in hand, and the Esc meant for it paused the match.
         [UnityTest, Timeout(300000)]
         public IEnumerator OneEscIsLetGoWhenTheThingHasClosedByItself()
