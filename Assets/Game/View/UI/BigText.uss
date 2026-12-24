@@ -1,0 +1,48 @@
+/* What the larger text sizes (GameSettings.TextSize) need besides the scale. At Very large the whole screen is 1280 x 720
+   units instead of 1600 x 900, so what is taller or wider than that gives way here. GameFont.Apply puts "big-text" on
+   the root; the last sheet in Hud.uxml and Menu.uxml. */
+
+/* ---------- The title: a smaller name, so that the board and the version row fit under it ---------- */
+.big-text .fe .menu-side.fe-title { padding-top: 20px; }
+.big-text .fe .fe-wordmark { height: 160px; margin: 0 28px 14px 28px; }
+
+/* ---------- The people's cards scroll ---------- */
+.big-text .fe .sk-step--race .unity-scroll-view__content-container, .big-text .fe .sk-posters { flex-shrink: 0; }
+
+/* ---------- The campaign: a wider panel, whose texts need fewer lines, and the stores two a row ---------- */
+.big-text .fe .campaign-side { width: 480px; top: 8px; bottom: 8px; padding: 12px 14px 10px 14px; }
+.big-text .fe .campaign-stats { flex-direction: row; flex-wrap: wrap; }
+.big-text .fe .campaign-stat { width: 50%; padding-right: 14px; }
+.big-text .fe .campaign-region__view { display: none; }
+.big-text .fe .campaign-news { min-height: 0; }
+.big-text .fe .campaign-card { padding: 14px 16px 12px 16px; }
+.big-text .fe .campaign-key { bottom: 72px; }
+
+/* ---------- The match: the stocks closer together, so that they end beside the score ---------- */
+.big-text #resource-dock > .resource-strip { padding: 0 6px; }
+.big-text #resource-bar .stat { margin: 0 6px 0 0; }
+.big-text #resource-bar .stat__icon { width: 18px; height: 18px; margin-right: 4px; }
+
+/* The bottom bar is a little taller and its pages take the whole width (the room at the right was the old game's): a
+   building's name and its two prices may each take two lines, and the picture gives way first. */
+.big-text .hud--core .region.build-dock { height: 132px; }
+.big-text .hud--core #build-bar .build-tabs { margin-right: 0; }
+.big-text .hud--core #build-bar .build-buttons .build-button > .drawn-icon { width: 28px; height: 28px; margin: 1px 0 0 0; flex-shrink: 1; }
+.big-text .hud--core #build-bar .build-buttons .build-button .build-button__name { height: 28px; white-space: normal; flex-shrink: 0; }
+.big-text .hud--core #build-bar .build-buttons .build-button .build-button__cost { height: auto; max-width: 100%; flex-wrap: wrap; }
+
+/* The windows end over that bar and scroll inside; the wide ones begin right of the small map. */
+.big-text .hud--core .region.shop-slot { bottom: 138px; }
+.big-text .hud--core .region.selection-slot { bottom: 138px; max-height: 492px; }
+.big-text #hero-how { display: none; } /* the help page says it too */
+.big-text .region.stats-board, .big-text .region.scoreboard { left: 272px; margin-left: 0; max-height: 490px; }
+.big-text .build-board { width: 1000px; max-height: 490px; }
+
+/* A building's card has no room for three columns: its name and state at the left, beside them what it can do, and
+   under that its workers and numbers. */
+.big-text .hud--core #building-slot > #info-card { flex-direction: column; min-height: 136px; padding-left: 210px; }
+.big-text .hud--core #building-slot > #info-card.info-card--group { flex-direction: row; min-height: 0; padding-left: 0; }
+.big-text .hud--core #building-slot .info-side { position: absolute; left: 0; top: 0; }
+.big-text .hud--core #building-slot .info-card__rule { display: none; }
+.big-text .hud--core #building-slot .buy-section.info-card__section { width: auto; margin: 0; }
+.big-text .hud--core #info-card.pn .info-card__modifiers.neighbours { width: 200px; margin: 0; }

@@ -6,6 +6,7 @@ namespace AgeOfVillages.View
     /// The player's settings, kept in PlayerPrefs: master volume and mute (M, - and = in a match, see <see cref="MatchAudio"/>),
     /// window mode and resolution, graphics level (<see cref="GraphicsQuality"/>), and camera edge-scroll. Used by the main menu and the pause menu.
     /// </summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static class GameSettings
     {
         public const string FullscreenKey = "video.fullscreen", WidthKey = "video.width", HeightKey = "video.height";
@@ -32,6 +33,28 @@ namespace AgeOfVillages.View
         public const string TipsKey = "hud.tips";
         public static bool Tips { get { return PlayerPrefs.GetInt(TipsKey, 1) != 0; } }
         public static void SetTips(bool on) { PlayerPrefs.SetInt(TipsKey, on ? 1 : 0); }
+
+        /// <summary>How large the match and the menus are drawn, texts and all (<see cref="GameFont.Apply"/> scales every
+        /// panel by it). A test run starts at Normal, whatever this machine's player chose.</summary>
+        public const string TextSizeKey = "hud.textSize";
+        public static readonly string[] TextSizes = { "Normal", "Large", "Very large" };
+        static readonly float[] TextScales = { 1f, 1.12f, 1.25f };
+        static int textSize = -1; // not read yet
+        public static int TextSize
+        {
+            get
+            {
+                if (textSize < 0) textSize = Application.isBatchMode ? 0 : Mathf.Clamp(PlayerPrefs.GetInt(TextSizeKey, 0), 0, TextScales.Length - 1);
+                return textSize;
+            }
+        }
+        public static float TextScale { get { return TextScales[TextSize]; } }
+        public static void SetTextSize(int size)
+        {
+            textSize = Mathf.Clamp(size, 0, TextScales.Length - 1);
+            PlayerPrefs.SetInt(TextSizeKey, textSize);
+            GameFont.ApplyToAll();
+        }
 
         /// <summary>The town foreman's two jobs (<see cref="Foreman"/>), each on unless switched off.</summary>
         public static bool ForemanMerges { get { return PlayerPrefs.GetInt(ForemanMergeKey, 1) != 0; } }

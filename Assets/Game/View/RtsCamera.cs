@@ -35,7 +35,7 @@ namespace AgeOfVillages.View
         MatchRunner runner;
         HeroPanel heroPanel;
         PlacementController placement;
-        InputAction pan, letters, zoom, point, watch;
+        InputAction pan, letters, zoom, point;
         Vector2 panVelocity;
         float targetHeight;
         Vector2 firstPointer;
@@ -53,12 +53,11 @@ namespace AgeOfVillages.View
             pan.AddCompositeBinding("2DVector").With("Up", "<Keyboard>/upArrow").With("Down", "<Keyboard>/downArrow").With("Left", "<Keyboard>/leftArrow").With("Right", "<Keyboard>/rightArrow");
             zoom = new InputAction("Zoom", InputActionType.PassThrough, "<Mouse>/scroll/y");
             point = new InputAction("Point", InputActionType.PassThrough, "<Pointer>/position");
-            watch = new InputAction("Watch", InputActionType.Button, "<Keyboard>/f");
         }
 
         void OnEnable()
         {
-            pan.Enable(); letters.Enable(); zoom.Enable(); point.Enable(); watch.Enable();
+            pan.Enable(); letters.Enable(); zoom.Enable(); point.Enable();
             // The keys were off (a scene had the camera): a mouse at rest reports (0,0) until it moves, which is a corner.
             // Without this the view ran off to that corner after every scene.
             pointerRead = pointerSeen = false;
@@ -68,13 +67,13 @@ namespace AgeOfVillages.View
 
         void OnDisable()
         {
-            pan.Disable(); letters.Disable(); zoom.Disable(); point.Disable(); watch.Disable();
+            pan.Disable(); letters.Disable(); zoom.Disable(); point.Disable();
             if (runner != null) runner.MatchStarted -= FocusOnHome;
         }
 
         void OnDestroy()
         {
-            pan.Dispose(); letters.Dispose(); zoom.Dispose(); point.Dispose(); watch.Dispose();
+            pan.Dispose(); letters.Dispose(); zoom.Dispose(); point.Dispose();
         }
 
         void Start()
@@ -152,7 +151,7 @@ namespace AgeOfVillages.View
                 }
             }
             if (move.sqrMagnitude > 1f) move.Normalize();
-            if (watch.WasPressedThisFrame()) Watching = !Watching;
+            if (GameKeys.Follow.Pressed) Watching = !Watching;
             if (move.sqrMagnitude > 0.01f) Watching = false;
             float speed = PanSpeed * (Height / 24f);
             // Eased: the view gathers speed and glides to a stop instead of starting and stopping dead.

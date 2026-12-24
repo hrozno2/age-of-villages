@@ -9,7 +9,7 @@ namespace AgeOfVillages.View
     /// The end of the match and the pause menu. When the match has a winner it stops (a Town Hall that fell is seen to
     /// fall first) and the end screen shows Victory, Defeat or Draw for the human, how long the match lasted, and Play again (<see cref="MatchRunner.Restart"/>) and
     /// Quit. During a match Esc, when nothing nearer used it (placing, a selection, the board), opens a small menu that
-    /// pauses the match: Resume, Save, Load (a list of the save slots), Settings, Resign, Quit to main menu (autosaves). Both cover the screen, so the world takes no clicks behind them.
+    /// pauses the match: Resume, Save, Load (a list of the save slots), Settings, How to play, Resign, Quit to main menu (autosaves). Both cover the screen, so the world takes no clicks behind them.
     /// </summary>
     [DefaultExecutionOrder(120)]
     [RequireComponent(typeof(UIDocument))]
@@ -87,6 +87,7 @@ namespace AgeOfVillages.View
             if (!lesson) column.Add(MenuButton("pause-save", "Save", SaveQuick, false));
             if (!lesson) column.Add(MenuButton("pause-load", "Load", ShowLoadList, false));
             column.Add(MenuButton("pause-settings", "Settings", ShowSettings, false));
+            column.Add(MenuButton("pause-help", "How to play", () => ShowHelp(null), false));
             column.Add(MenuButton("pause-bug", "Report a bug", () => BugReport.Open(runner), false));
             column.Add(MenuButton("pause-sendlog", "Send this match to the makers", SendLog, false));
             if (lesson)
@@ -105,7 +106,14 @@ namespace AgeOfVillages.View
         public void ShowSettings()
         {
             column.Clear();
-            SettingsPanel.Build(column, ShowMainButtons);
+            SettingsPanel.Build(column, ShowMainButtons, () => ShowHelp(HelpPage.Keys));
+        }
+
+        /// <summary>The help page in their place, open at a chapter (null: the first).</summary>
+        public void ShowHelp(string chapter)
+        {
+            column.Clear();
+            HelpPage.Build(column, runner.Match.Defs, chapter, ShowMainButtons);
         }
 
         // The match stands still under the menu: saved once is enough, so the button says so and rests.
@@ -254,7 +262,7 @@ namespace AgeOfVillages.View
             if (CampaignBattle.Fighting != null && Time.unscaledTime > noteUntil && (Cine.CineDirector.Current == null || !Cine.CineDirector.Current.Playing)) { string news = CampaignGoal.News(runner); if (news != null) ShowNotice(news); }
 
             var keyboard = Keyboard.current;
-            if (keyboard == null || !keyboard.escapeKey.wasPressedThisFrame) return;
+            if (keyboard == null || !keyboard.escapeKey.wasPressedThisFrame || GameKeys.Listening) return;
             Escape(Time.frameCount);
         }
 
@@ -439,7 +447,7 @@ namespace AgeOfVillages.View
             row.AddToClassList("end-summary__row");
             if (header) row.AddToClassList("end-summary__row--head");
             var n = new Label(name); n.AddToClassList("end-summary__name"); row.Add(n);
-            var a = new Label(mine); a.AddToClassList("end-summary__value"); row.Add(a);
+            var a = new Label(HudArt.Sign(better) + mine); a.AddToClassList("end-summary__value"); row.Add(a);
             var b = new Label(theirs); b.AddToClassList("end-summary__value"); row.Add(b);
             a.EnableInClassList("end-summary__value--good", better > 0);
             a.EnableInClassList("end-summary__value--bad", better < 0);
