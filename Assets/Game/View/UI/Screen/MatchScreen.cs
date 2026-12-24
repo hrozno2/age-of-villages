@@ -329,7 +329,7 @@ namespace AgeOfVillages.View
             switch (p)
             {
                 case Panel.Hero: return hud.State.HeroOpen;
-                case Panel.Board: return board != null && board.Open;
+                case Panel.Board: return (board != null && board.Open) || StreamBoard.Open || BuildBoardHud.Open; // the core game's two boards
                 case Panel.Shop: return hud.State.ShopOpen;
                 case Panel.Plan: return TownPlanPanel.Current != null && TownPlanPanel.Current.Open;
                 case Panel.Stats: return AdvancedStats.IsOpen;
@@ -342,7 +342,7 @@ namespace AgeOfVillages.View
             switch (p)
             {
                 case Panel.Hero: hud.State.SetHero(false); break;
-                case Panel.Board: board.SetOpen(false); break;
+                case Panel.Board: if (board != null) board.SetOpen(false); StreamBoard.SetOpen(false); BuildBoardHud.SetOpen(false); break;
                 case Panel.Shop: if (placement != null) placement.Select(0); break;
                 case Panel.Plan: TownPlanPanel.Current.SetOpen(false); break;
                 case Panel.Stats: AdvancedStats.Current.SetOpen(false); break;

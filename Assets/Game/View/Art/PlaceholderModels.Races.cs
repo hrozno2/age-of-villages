@@ -29,7 +29,7 @@ namespace AgeOfVillages.View
         }
 
         // Wall and gate pieces must meet their neighbours edge to edge, so they keep the shared shape.
-        static bool RaceLooks(string id) { return id != "wall" && id != "gate" && id != "latticespire"; }
+        static bool RaceLooks(string id) { return id != "wall" && id != "gate" && id != "latticespire" && id != "grove"; }
 
         // The cache key's race part: empty for the human town, so those keys (and meshes) are the ones from before.
         static string RaceKey(int owner)

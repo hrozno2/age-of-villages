@@ -122,7 +122,7 @@ namespace AgeOfVillages.View
         {
             boundTo = m;
             var d = m.Defs;
-            kind = d.peoples == null ? PeopleKind.None : PeoplesSystem.Kind(m.State, runner.HumanPlayer);
+            kind = d.peoples == null || Stream.On(m.State) ? PeopleKind.None : PeoplesSystem.Kind(m.State, runner.HumanPlayer);
             if (kind == PeopleKind.Ruckus && d.peoples.ruckus == null) kind = PeopleKind.None;
             if (kind == PeopleKind.Supply && d.peoples.supply == null) kind = PeopleKind.None;
             row.style.display = kind == PeopleKind.None ? DisplayStyle.None : DisplayStyle.Flex;
