@@ -338,8 +338,6 @@ namespace AgeOfVillages.View
                     var target = n > 0 ? Ground(points[0]) : at;
                     float r = Mathf.Max(1f, radius);
                     effects.Dynamite(muzzle + Vector3.up * 0.3f, target, r, 0.55f);
-                    effects.Spark(target + Vector3.up * 0.4f, 1.6f, Blast, 0.55f);
-                    effects.Dust(target, 1f, 4);
                     break;
                 }
                 case "Ambush":

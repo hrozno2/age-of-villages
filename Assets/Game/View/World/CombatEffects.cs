@@ -339,7 +339,7 @@ namespace AgeOfVillages.View
 
         /// <summary>
         /// A stick of dynamite lobbed from one point to another, tumbling, fuse spitting; on landing a fireball, a
-        /// shock ring the size of the blast, dust, and a scorch mark that stays a while.
+        /// shock ring the size of the blast, dust, smoke along its edge, and a scorch mark that stays a while.
         /// </summary>
         public void Dynamite(Vector3 from, Vector3 to, float radius, float flight = 0.45f, float delay = 0f)
         {
@@ -347,17 +347,13 @@ namespace AgeOfVillages.View
             float land = delay + flight;
             var ground = to;
             ground.y = WorldGround.Height(ground.x, ground.z);
-            Spark(ground + Vector3.up * 0.35f, 0.9f + radius * 0.5f, Fire, land);
-            Flash(ground + Vector3.up * 0.3f, 1.2f + radius * 0.4f, new Color(1f, 0.9f, 0.6f), land);
+            Spark(ground + Vector3.up * 0.35f, 0.5f + radius * 0.25f, Fire, land);
             Ring(ground, Mathf.Max(0.6f, radius), Fire, 0.5f, land);
-            Puff(ground, 0.7f + radius * 0.3f, 8, Earth, land);
+            Puff(ground, 0.4f + radius * 0.15f, 6, Earth, land);
             if (!FigureStyle.Low)
             {
-                GroundLight(ground, 1.4f + radius, Fire, 0.35f, land);
                 Puff(ground, 0.35f, 6, Palette.TimberDark, land, true);
-                // Two heads of dark smoke that stand over the spot for a while after the fire is gone.
-                Fog(ground + Vector3.up * 0.35f, 0.75f + radius * 0.22f, 3, Soot, land + 0.06f);
-                Fog(ground + Vector3.up * 0.8f, 0.6f + radius * 0.18f, 2, Soot, land + 0.2f);
+                EdgeFog(ground + Vector3.up * 0.35f, radius, Soot, land + 0.06f);
             }
             Scorch(ground, Mathf.Max(0.5f, radius * 0.8f), land);
         }

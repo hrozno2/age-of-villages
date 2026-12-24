@@ -147,7 +147,6 @@ namespace AgeOfVillages.View
                     break;
                 case "blast":
                     effects.Dynamite(from + Vector3.up * 0.2f, at, r, 0.5f); // with its ring, smoke and scorch
-                    for (int k = 0; k < n; k += 2) effects.Spark(points[k], 0.7f, Blast, 0.5f + k * 0.015f);
                     effects.Debris(at + Vector3.up * 0.3f, 0.8f, 16);
                     break;
                 case "dust":
@@ -174,15 +173,14 @@ namespace AgeOfVillages.View
             }
         }
 
-        /// <summary>A charge going off: a flash, a ring out to its reach, earth and smoke thrown up.</summary>
+        /// <summary>A charge going off: a fireball, a ring out to its reach, earth and smoke thrown up.</summary>
         public void TrapBlast(Vector3 at, float radius)
         {
             float r = Mathf.Max(1f, radius);
-            effects.Flash(at + Vector3.up * 0.5f, r * 0.7f, Blast);
-            effects.Spark(at + Vector3.up * 0.4f, 1.4f, Blast);
+            effects.Spark(at + Vector3.up * 0.4f, 0.5f + r * 0.25f, Blast);
             effects.Ring(at, r, Blast, 0.6f);
             effects.Debris(at + Vector3.up * 0.2f, 0.7f, 14);
-            effects.Dust(at, 1.2f, 10);
+            effects.Dust(at, 0.7f, 6);
             effects.EdgeFog(at + Vector3.up * 0.8f, r, new Color(0.3f, 0.26f, 0.24f, 0.8f), 0.1f);
             effects.Scorch(at, r * 0.6f);
         }
