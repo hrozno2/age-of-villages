@@ -29,8 +29,9 @@ namespace AgeOfVillages.View
         {
             new Vector2Int(4, 3), new Vector2Int(3, 4), new Vector2Int(3, 3), new Vector2Int(4, 2), new Vector2Int(3, 2), new Vector2Int(2, 3), new Vector2Int(2, 2),
         };
-        static readonly string[] words = { "SALOON", "BANK", "SHERIFF", "TRADE", "DOCTOR", "STABLE", "BATHS", "SMITHY", "FREIGHT", "STAGE", "TELEGRAPH", "MILL" };
-        // Fewer houses than this are a toll house or a farm, no town: no chapel, no well, no water tower.
+        // The first seven are what one meets alone on the road, the others need a town round them.
+        static readonly string[] words = { "TRADE", "MILL", "STAGE", "FREIGHT", "TELEGRAPH", "SMITHY", "STABLE", "SALOON", "BANK", "SHERIFF", "DOCTOR", "BATHS" };
+        // Fewer houses than this are a toll house or a farm, no town: no chapel, no well, no water tower, no bank.
         const int Town = 12;
 
         static Vector3 P(float x, float y, float z) { return new Vector3(x, y, z); }
@@ -58,7 +59,7 @@ namespace AgeOfVillages.View
             for (int i = 0; i < free.Length; i++) if (free[i]) loose.Add(new Vector2Int(i % map.Width, i / map.Width));
 
             // The chapel is the deepest house near the middle; the other fronts take the signs in turn.
-            int chapel = -1, next = (seed & 0xFFFF) % words.Length;
+            int chapel = -1, next = (seed & 0xFFFF) % words.Length, trades = houses.Count >= Town ? words.Length : 7;
             float best = float.MaxValue;
             for (int i = 0; i < houses.Count && houses.Count >= Town; i++)
             {
@@ -70,7 +71,7 @@ namespace AgeOfVillages.View
                 var h = houses[i];
                 float roll = Noise.Hash(h.Seed, 1, 7810);
                 h.Kind = i == chapel ? Kind.Chapel : roll < 0.62f && h.At.height < 4 ? Kind.Shop : roll < 0.86f ? Kind.Cabin : Kind.Barn;
-                if (h.Kind == Kind.Shop) h.Word = words[next++ % words.Length];
+                if (h.Kind == Kind.Shop) h.Word = words[next++ % trades];
                 houses[i] = h;
             }
             return houses;
