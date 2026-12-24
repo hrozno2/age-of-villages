@@ -112,6 +112,7 @@ namespace AgeOfVillages.View.Tests
             EventFeed.Post(NewsKind.Red, "test:south", "Your south tower is under attack", "Look", () => MatchNews.Look(hall), "icon-i-tower");
             EventFeed.Post(NewsKind.Red, "test:wagon", "Supply wagon lost", null, null, "icon-i-alert");
             EventFeed.Post(NewsKind.Brass, "test:gen", "Tesla Workshop has no power: a Generator within 6 tiles runs it", "Generator", () => { }, "icon-i-alert");
+            Click(hud.Root.Q<Button>("trail-all-0"));
             Object.FindAnyObjectByType<PlacementController>().Select(home.Id);
             rig.LookAt(hall, 26f);
             for (int f = 0; f < 30; f++) yield return null;
@@ -122,6 +123,9 @@ namespace AgeOfVillages.View.Tests
                 Assert.GreaterOrEqual(EventFeed.Current.Count, 3, "the log keeps what was said");
                 Assert.IsTrue(hud.Root.Q("event-feed").Query<Button>(className: "news__do").ToList().Any(b => !b.ClassListContains("hidden") && b.text == "Look"), "a line keeps its button");
                 Assert.IsTrue(HudOverlapTest.Shown(hud.Root.Q(StreamControls.StripName)), "the trail block stays beside a building's card");
+                var trail = hud.Root.Q<Button>("trail-all-0");
+                Assert.IsTrue(trail.ClassListContains("current"), "the chosen trail is marked");
+                Assert.Greater(trail.resolvedStyle.backgroundColor.grayscale, trail.Q<Label>("trail-count-0").resolvedStyle.color.grayscale + 0.4f, "its count can be read on it");
                 var dock = hud.Root.Q("build-dock").worldBound; var team = hud.Root.Q("team-column").worldBound;
                 Debug.Log("core hud late: dock " + dock + " heroes " + team + " feed " + hud.Root.Q("event-feed").worldBound);
             }
@@ -223,7 +227,7 @@ namespace AgeOfVillages.View.Tests
                 for (int i = 0; i < 50 && BuildBoard.BuildOf(s, them) < 0; i++) yield return SimWait.Ticks(runner, 5);
                 int theirs = BuildBoard.BuildOf(s, them);
                 Assert.GreaterOrEqual(theirs, 0, "the bot picked its build");
-                int build = (theirs + 1) % BuildBoard.Rules(d).builds.Count;
+                int build = Enumerable.Range(0, BuildBoard.Rules(d).builds.Count).First(i => i != theirs && BuildBoard.Offers(s, d, me, i));
                 var hall = WorldSpace.FromMilli(Geo.TileCenter(s.Map.TownHalls[me]));
                 rig.LookAt(hall, 18f);
                 for (int f = 0; f < 30; f++) yield return null;
@@ -369,13 +373,57 @@ namespace AgeOfVillages.View.Tests
             var r = e.worldBound;
             Debug.Log("build board at " + w + "x" + h + ": " + r + " in " + screen);
             Assert.IsTrue(r.xMin >= -0.5f && r.yMin >= -0.5f && r.xMax <= screen.width + 0.5f && r.yMax <= screen.height + 0.5f, "the board " + r + " fits the screen " + screen);
-            Assert.LessOrEqual(r.width * r.height, 620f * (screen.height - 106f - 236f) * 1.01f, "no more of the battlefield than the town board");
-            var col = e.Q("build-board-col-0").worldBound; var perks = e.Q("build-board-perks").worldBound;
+            Assert.LessOrEqual(r.yMax, e.panel.visualTree.Q("build-dock").worldBound.yMin + 1f, "over the bottom bar, not on it");
+            var col = e.Q(className: "build-board__scroll").worldBound; var perks = e.Q("build-board-perks").worldBound;
             Assert.LessOrEqual(col.yMax, perks.yMin + 1f, "the builds stand over the perks, not under them");
             Assert.LessOrEqual(perks.yMax, r.yMax + 1f, "the perks inside the board");
             settings.targetTexture = null;
             yield return null;
             rt.Release(); Object.Destroy(rt);
+        }
+
+        // The small signs over buildings and the Buy and Sell under a stock, on the game's own screen (a picture taken at
+        // another size than the screen's has the signs off to the side): a sign's place is where the camera shows its
+        // building, and one stock opens at a time. A hero picked while it is down shows its own health.
+        [UnityTest, Timeout(200000)]
+        public IEnumerator SignsStandOverTheirBuildingsAndOneStockOpensAtATime()
+        {
+            yield return StartCoreGame();
+            var runner = Object.FindAnyObjectByType<MatchRunner>();
+            var s = runner.Match.State; int me = runner.HumanPlayer;
+            var root = Object.FindAnyObjectByType<HudController>().Root;
+            yield return SimWait.Ticks(runner, 20);
+            var cam = Camera.main;
+            var screen = root.panel.visualTree.layout;
+            foreach (var b in s.Buildings.Where(x => x.Owner == me))
+            {
+                var at = WorldSpace.FromMilli(Geo.TileCenter(b.Origin));
+                var sees = cam.WorldToViewportPoint(at);
+                var sign = RuntimePanelUtils.CameraTransformWorldToPanel(root.panel, at, cam);
+                Assert.AreEqual(sees.x * screen.width, sign.x, 2f, "across");
+                Assert.AreEqual((1f - sees.y) * screen.height, sign.y, 2f, "down");
+            }
+            foreach (var over in new[] { "food", "wood", "food" })
+            {
+                var stat = root.Q("bar-trade-" + over).parent.worldBound.center;
+                using (var e = PointerMoveEvent.GetPooled(new Event { type = EventType.MouseMove, mousePosition = stat })) { e.target = root; root.SendEvent(e); }
+                yield return null;
+                foreach (var word in new[] { "food", "wood" })
+                    Assert.AreEqual(word == over ? DisplayStyle.Flex : DisplayStyle.None, root.Q("bar-trade-" + word).resolvedStyle.display, word + " with the pointer on " + over);
+            }
+            yield return PointerAside();
+            var panel = Object.FindAnyObjectByType<HeroPanel>();
+            var down = Teams.At(s, me, 1);
+            HeroSystem.HeroUnit(s, down).Hp = 0;
+            yield return SimWait.Ticks(runner, 3);
+            Assert.IsNull(HeroSystem.HeroUnit(s, down));
+            panel.Select(1);
+            yield return null; yield return null;
+            Assert.AreEqual("0 / " + runner.Match.Defs.heroes[down.Def].unit.hp, root.Q<Label>("hero-hp").text);
+            Click(root.Q<Button>("roster-path-1"));
+            yield return null;
+            Assert.IsTrue(BuildBoardHud.Open, "the card's build row opens the build board");
+            BuildBoardHud.SetOpen(false);
         }
 
         static int QuietTicks() { return EventFeed.QuietSeconds * 10; }
@@ -392,6 +440,12 @@ namespace AgeOfVillages.View.Tests
             Assert.LessOrEqual(root.Q("event-feed").layout.height, 110f, "the list is five lines tall");
             Assert.LessOrEqual(feed.width, map.width + 8f, "no wider than the minimap");
             Assert.LessOrEqual(feed.xMax, map.xMax + 1f, "and over it");
+            var log = root.Q<ScrollView>(EventFeed.LogName);
+            float edge = log.contentViewport.worldBound.yMin;
+            foreach (var line in log.Query(className: "news--log").ToList())
+                Assert.IsFalse(line.worldBound.yMin < edge - 1f && line.worldBound.yMax > edge + 1f, "no line of the log is cut at its top edge");
+            var bar = root.Q("build-buttons"); var lastButton = bar.Children().Last(b => HudOverlapTest.Shown(b));
+            Assert.Less(bar.worldBound.xMax - lastButton.worldBound.xMax, 12f, "the open tab's buildings fill the bar");
             var t0 = root.Q("roster-tile-0").worldBound; var t1 = root.Q("roster-tile-1").worldBound;
             Assert.AreEqual(t0.y, t1.y, 1f, "the heroes side by side");
             var face = root.Q("roster-tile-0").Q(className: "portrait").worldBound;

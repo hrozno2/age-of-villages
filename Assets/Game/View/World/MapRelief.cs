@@ -33,9 +33,9 @@ namespace AgeOfVillages.View
         public float SideShade = 1f;
         /// <summary>How far the rock's colour is drained towards grey.</summary>
         public float Bleach = 0.08f;
-        /// <summary>The tops are drawn with the ground's own shader where there is one (Medium and up); snow and the
-        /// crater's black ridge keep the painted cap.</summary>
-        public bool GroundCaps { get { return SnowLine <= 0f && Slope < 1f; } }
+        /// <summary>The tops are drawn with the ground's own shader where there is one (Medium and up); snow
+        /// keeps the painted cap.</summary>
+        public bool GroundCaps { get { return SnowLine <= 0f; } }
 
         // ---- Snow and ice ----
         /// <summary>Above this height the faces are dusted with snow (0: no snow).</summary>
@@ -99,7 +99,7 @@ namespace AgeOfVillages.View
         // ---- The relief texture: rows of the one small texture every part of the relief mesh reads ----
         const int TexW = 64, TexH = 512;
         const int FaceRows = 300, RuinRow0 = 312, RuinRows = 32, CapRow0 = 456, CapRows = 56;
-        const float BankRow = 360f, FordRow = 380f, StoneRow = 400f, DuneRow = 420f, FloorRow = 440f;
+        const float BankRow = 360f, FordRow = 380f, DuneRow = 420f;
 
         /// <summary>Texture row of a rock face at a height: the strata are level bands across every face.</summary>
         public float FaceV(float height) { return (2f + Mathf.Clamp01(height / MaxHeight) * (FaceRows - 4f)) / TexH; }
@@ -107,8 +107,7 @@ namespace AgeOfVillages.View
         public float CapV(float t) { return (CapRow0 + 3f + Mathf.Clamp01(t) * (CapRows - 6f)) / TexH; }
         /// <summary>Texture row of a ruin wall, 0 at its foot and 1 at the top of the tallest.</summary>
         public static float RuinV(float t) { return (RuinRow0 + 2f + Mathf.Clamp01(t) * (RuinRows - 4f)) / TexH; }
-        public static readonly float BankV = BankRow / TexH, FordV = FordRow / TexH, StoneV = StoneRow / TexH,
-            DuneV = DuneRow / TexH, FloorV = FloorRow / TexH;
+        public static readonly float BankV = BankRow / TexH, FordV = FordRow / TexH, DuneV = DuneRow / TexH;
 
         Color Bleached(Color c)
         {
@@ -171,9 +170,7 @@ namespace AgeOfVillages.View
                     }
                     else if (row < 370) c = Color.Lerp(ground, look.Recolour ? look.Wet : ground * 0.45f, 0.55f);
                     else if (row < 390) c = Color.Lerp(look.Water, Color.Lerp(ground, Color.white, 0.3f), 0.4f);
-                    else if (row < 410) c = Color.Lerp(Swatches.ColorOf(Swatch.Rock), look.Water, 0.3f);
-                    else if (row < 430) c = Color.Lerp(look.Recolour ? look.Dune : Swatches.ColorOf(look.DuneTint), ground, 0.2f) * (0.95f + grain * 0.08f);
-                    else if (row < 448) c = Color.Lerp(ruin, look.Recolour ? look.Earth : ground, 0.7f);
+                    else if (row < CapRow0) c = Color.Lerp(look.Recolour ? look.Dune : Swatches.ColorOf(look.DuneTint), ground, 0.2f) * (0.95f + grain * 0.08f);
                     else
                     {
                         float t = Mathf.Clamp01((row - CapRow0) / (CapRows - 1f));

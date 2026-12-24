@@ -35,6 +35,7 @@ namespace AgeOfVillages.View
         readonly Dictionary<int, BuildingSeen> buildings = new Dictionary<int, BuildingSeen>();
         readonly List<int> stale = new List<int>();
         HeroMode[] mode = new HeroMode[0];
+        Vector3[] heroAt = new Vector3[0]; // where each stood last: a hero that falls has no unit any more
         int[] level = new int[0], abilityCd = new int[0], countdown = new int[0];
         bool[] campUp = new bool[0];
         int highNoon, bossKills, stamp;
@@ -74,7 +75,7 @@ namespace AgeOfVillages.View
             stamp = 0;
             foreach (var u in s.Units) units[u.Id] = new UnitSeen { Cooldown = u.Cooldown, Pos = WorldSpace.FromMilli(u.Pos), Hero = u.IsHero };
             foreach (var b in s.Buildings) buildings[b.Id] = Seen(d, b, Centre(d, b));
-            mode = new HeroMode[s.Heroes.Length]; level = new int[s.Heroes.Length]; abilityCd = new int[s.Heroes.Length];
+            heroAt = new Vector3[s.Heroes.Length]; mode = new HeroMode[s.Heroes.Length]; level = new int[s.Heroes.Length]; abilityCd = new int[s.Heroes.Length];
             for (int i = 0; i < s.Heroes.Length; i++)
             {
                 mode[i] = s.Heroes[i].Mode; level[i] = s.Heroes[i].Level;
@@ -285,7 +286,8 @@ namespace AgeOfVillages.View
             {
                 var h = s.Heroes[i];
                 var hu = HeroSystem.HeroUnit(s, h);
-                var at = hu != null ? WorldSpace.FromMilli(hu.Pos) : Vector3.zero;
+                if (hu != null) heroAt[i] = WorldSpace.FromMilli(hu.Pos);
+                var at = heroAt[i];
                 bool ours = h.Owner == HumanPlayer;
                 if (h.Mode != mode[i])
                 {

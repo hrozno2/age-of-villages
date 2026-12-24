@@ -66,6 +66,28 @@ namespace AgeOfVillages.View.Tests
             Assert.AreEqual(WorldSpace.FromMilli(new Vec2i(30000, 40000)), drink.Pos);
         }
 
+        // The core game: a hero's area attack, a buried charge and a rival hero's death made no sound at all (24 Dec).
+        [Test]
+        public void AreaAttacksChargesAndARivalHerosFallAreHeardWhereTheyHappen()
+        {
+            var session = New(out var ev, out var t);
+            var s = session.Match.State; var d = session.Match.Defs;
+            var at = new Vec2i(30000, 40000);
+            foreach (var a in d.houseRules.stream.heroAreas) Assert.IsTrue(t.Ability(a.look, out _), a.name + " has a sound");
+            s.HouseRules.Events.Add(new HouseRuleEvent { Tick = s.Tick, Kind = HouseRuleEventKind.HeroArea, Player = 0, Hero = 0, At = at });
+            t.Ability(StreamHeroes.AreaOf(d, s.Heroes[0].Def).look, out var want);
+            Assert.AreEqual(WorldSpace.FromMilli(at), Hear(ev, session.Match).Find(e => e.Sound == want).Pos);
+            s.HouseRules.Events.Add(new HouseRuleEvent { Tick = s.Tick, Kind = HouseRuleEventKind.TrapBlast, Player = 0, Hero = 0, At = at });
+            Assert.AreEqual(WorldSpace.FromMilli(at), Hear(ev, session.Match).Find(e => e.Sound == Sound.Dynamite).Pos);
+
+            HeroState rival = null;
+            foreach (var h in s.Heroes) if (h.Owner == 1 && HeroSystem.HeroUnit(s, h) != null) { rival = h; break; }
+            var fell = HeroSystem.HeroUnit(s, rival);
+            s.Units.Remove(fell);
+            rival.Mode = HeroMode.Dead; rival.UnitId = 0;
+            Assert.AreEqual(WorldSpace.FromMilli(fell.Pos), Hear(ev, session.Match).Find(e => e.Sound == Sound.HeroDeath).Pos, "where it fell, not at the map's corner");
+        }
+
         // The alarm's last time began at int.MinValue, so "ticks since" overflowed and the town's alarm never rang at all.
         [Test]
         public void TheTownsAlarmTheTowersBellAndTheEmptyStoresRing()

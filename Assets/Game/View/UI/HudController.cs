@@ -211,7 +211,7 @@ namespace AgeOfVillages.View
                 new BuyPanel(), new LevelPips(), new StarBadges(),
                 // end stream C
                 new GatherHud(), // gathering round
-                new GritBars(), new SupportCard(), // support round (its team calls are the TeamCalls buttons)
+                new GritBars(), new HeroStatBlock(), new SupportCard(), // support round (its team calls are the TeamCalls buttons)
                 // Hero Shop
                 new ShopPanel(),
                 // end Hero Shop
@@ -353,6 +353,8 @@ namespace AgeOfVillages.View
             if (b.Complete && def.laneTier > 0 && LaneShield.Shielded(s, d, b))
                 infoStatus.text += "  •  shielded, takes " + (100 - d.rules.shieldedDamagePercent) + "% less damage";
 
+            if (Stream.On(s)) infoStatus.text += CoreCard(d, def);
+
             infoHp.text = b.Hp + " / " + (b.Complete ? TownTech.MaxHp(s, d, b) : def.hp);
             infoWorkers.text = def.workers > 0 ? b.Workers + " / " + def.workers : "none needed";
 
@@ -411,6 +413,18 @@ namespace AgeOfVillages.View
                 mods += (mods.Length > 0 ? "\n" : "") + SignedPercent(pct) + " " + StatName(stat) + " from placement";
             }
             infoModifiers.text = mods.Length > 0 ? mods : "No placement bonuses";
+        }
+
+        // The core game: a tower's armor and magic resist, and those of the soldier a building sends, under its name.
+        static string CoreCard(GameDefs d, BuildingDef def)
+        {
+            var own = CoreStats.Building(d, def.id);
+            string text = own != null ? "\n" + CoreStats.Resists(own) : "";
+            int u = string.IsNullOrEmpty(def.unlocksUnit) ? -1 : DefIndex.Unit(d, def.unlocksUnit);
+            if (u < 0) return text;
+            var unit = d.units[u];
+            var st = CoreStats.Soldier(d, unit.id);
+            return text + "\n" + unit.name + "\n" + unit.hp + " health, " + unit.damage + (st != null ? " " + StreamStats.Kind(st.attack).ToString().ToLowerInvariant() + " damage\n" + CoreStats.Resists(st) : " damage");
         }
 
         /// <summary>"Deputies", "Riders".</summary>

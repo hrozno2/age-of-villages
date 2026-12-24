@@ -416,7 +416,7 @@ namespace AgeOfVillages.View
         /// <summary>Moves everything on by <paramref name="dt"/> and draws the picture when it changed (always, above Low graphics).</summary>
         public void Frame(float time, float dt, bool atOnce)
         {
-            Moved = false;
+            Moved = redraw; // a drag or a new fit since the last frame: the marks follow the view drawn now
             if (disposed) return;
             if (!Ready && !Upload()) return;
             if (!Ready || picture == null) return;

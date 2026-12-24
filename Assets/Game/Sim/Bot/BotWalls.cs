@@ -178,7 +178,7 @@ namespace AgeOfVillages.Sim
         /// </summary>
         public static List<KeyValuePair<TilePos, bool>> TownWallOutline(MatchState s, GameDefs d, int player)
         {
-            return TownWallOutline(s, d, player, TownGrowth.Step(s, d, player));
+            return TownWallOutline(s, d, player, TownGrowth.WallStep(s, d, player));
         }
 
         /// <summary>Land round: the same line for a town of this hall tier, as many tiles further out as its ground grew.</summary>

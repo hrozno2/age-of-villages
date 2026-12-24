@@ -31,6 +31,8 @@ namespace AgeOfVillages.View
                 else if (Stream.AtCap(s, d, player, def)) c.Blocked = "You have " + d.houseRules.stream.kindCap + " already: build another kind";
                 else if (Stream.CopyPercent(s, d, player, def) > 0) c.Effects.Add("Another copy: " + Stream.CopyPercent(s, d, player, def) + "% dearer than the first");
                 foreach (var k in d.houseRules.stream.kinds) if (k.unit == bd.unlocksUnit) c.Effects.Add(k.text);
+                var stats = CoreStats.Soldier(d, bd.unlocksUnit);
+                if (stats != null) c.Effects.Add(CoreStats.Resists(stats));
                 foreach (var w in d.houseRules.stream.workshops) if (w.id == bd.id) c.Effects.Add((w.school == "body" ? "Fighters" : w.school == "magic" ? "Magic soldiers" : "Helpers") + " get " + w.percent + "% stronger with every level");
             }
             if (bd.towerDamage > 0) c.Effects.Add(bd.towerDamage + " damage a shot, range " + (bd.towerRange / 1000f).ToString("0.#"));
@@ -78,8 +80,8 @@ namespace AgeOfVillages.View
         public static CardInfo ForItem(MatchState s, GameDefs d, int player, int item)
         {
             var it = d.shop.items[item];
-            var c = new CardInfo { Title = it.name, IconClass = HudArt.Item(it), Wood = it.costWood, Gold = it.costGold, Ticks = it.ticks };
-            foreach (var e in ShopPanel.Effect(it).Split(new[] { ", " }, System.StringSplitOptions.None)) c.Effects.Add(e);
+            var c = new CardInfo { Title = it.name, Icon = CoreShop.Glyph(it), Wood = it.costWood, Gold = Stream.On(s) ? StreamItems.Total(d, item) : it.costGold, Ticks = it.ticks };
+            c.Effects.AddRange(ShopPanel.EffectLines(it));
             var sp = ShopSystem.Of(s, player);
             int paid = sp != null ? ShopSystem.PriceGold(d, sp, item) : it.price;
             if (!Stream.On(s)) c.Effects.Add("A hero pays " + paid + " gold for it" + (paid != it.price ? " (" + it.price + ", " + sp.Discount + "% catch-up discount)" : ""));
@@ -93,7 +95,7 @@ namespace AgeOfVillages.View
             for (int k = 0; k < d.shop.items.Count; k++)
                 if (d.shop.items[k].parts != null && d.shop.items[k].parts.Contains(it.id)) into.Add(d.shop.items[k].name);
             if (into.Count > 0) c.Needs.Add("Builds into " + string.Join(", ", into));
-            if (it.tier > 1) c.Needs.Add("Needs a " + BuyPanel.TierName(d, it.tier) + " hall");
+            if (StreamItems.HallTier(d, it) > 1) c.Needs.Add("Needs a " + BuyPanel.TierName(d, StreamItems.HallTier(d, it)) + " hall");
             string fb = ShopSystem.FamilyBuilding(d, it.family);
             int b = DefIndex.Building(d, fb);
             if (b >= 0) c.Needs.Add("Needs a " + d.buildings[b].name);

@@ -135,16 +135,6 @@ namespace AgeOfVillages.View
 
         static string Pct(int percent) { return (percent > 0 ? "+" : "") + percent + "%"; }
 
-        /// <summary>A race's mechanics as chips (its old trait does nothing in the core game); "No modifiers" for a race without one.</summary>
-        public static List<SetupChip> RaceChips(RaceDef r)
-        {
-            var chips = new List<SetupChip>();
-            if (r == null) return chips;
-            foreach (var m in Mechanics(r.id)) chips.Add(new SetupChip(m.name, 0));
-            if (chips.Count == 0) chips.Add(new SetupChip("No modifiers", 0));
-            return chips;
-        }
-
         static string BuildingName(GameDefs d, string id)
         {
             if (d != null && d.buildings != null) foreach (var b in d.buildings) if (b != null && b.id == id) return b.name;

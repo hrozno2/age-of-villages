@@ -25,6 +25,73 @@ namespace AgeOfVillages.View.Tests
             return null;
         }
 
+        // Corners in all the woods of the map.
+        static int Drawn(MapView map)
+        {
+            int n = 0;
+            foreach (var f in map.GetComponentsInChildren<MeshFilter>()) if (f.name.StartsWith("Trees ") && f.sharedMesh != null) n += f.sharedMesh.vertexCount;
+            return n;
+        }
+
+        [UnityTest]
+        public IEnumerator NoYoungTreeGrowsThroughABuildingBesideTheWoods()
+        {
+            yield return MatchScene.Load(MapLayout.Badlands); yield return SimWait.SceneStarted();
+            var runner = Object.FindAnyObjectByType<MatchRunner>();
+            var map = Object.FindAnyObjectByType<MapView>();
+            var s = runner.Match.State; var d = runner.Match.Defs;
+            int house = DefIndex.Building(d, "house"), size = d.buildings[house].width;
+            for (int i = 0; i < 600 && map.TreesToRedraw > 0; i++) yield return null;
+            int before = Drawn(map), put = 0;
+            // Houses on open ground with a wood along their whole side: some of what grows there spills onto it.
+            for (int i = 0; i < s.Map.Tiles.Length && put < 12; i++)
+            {
+                var t = new TilePos(i % s.Map.Width, i / s.Map.Width);
+                if (t.X < 8 || t.Y < 8 || t.X > s.Map.Width - 8 || t.Y > s.Map.Height - 8) continue;
+                bool fits = true;
+                for (int y = 0; y < size; y++)
+                {
+                    fits &= s.Map.At(t.X - 1, t.Y + y) == Sim.Terrain.Forest;
+                    for (int x = 0; x < size; x++) fits &= s.Map.At(t.X + x, t.Y + y) == Sim.Terrain.Grass && s.Occupancy.BuildingAt(new TilePos(t.X + x, t.Y + y)) == 0;
+                }
+                if (!fits) continue;
+                var b = new Building { Id = s.NextEntityId++, Owner = 0, Def = house, Origin = t, Hp = d.buildings[house].hp, BuildProgress = d.buildings[house].buildTicks, Complete = true };
+                s.Buildings.Add(b);
+                s.Occupancy.Set(b, d.buildings[house]);
+                put++;
+            }
+            Assert.AreEqual(12, put, "woods with open ground beside them");
+            yield return SimWait.Ticks(runner, 3);
+            for (int i = 0; i < 2000 && map.TreesToRedraw > 0; i++) yield return null;
+            Assert.Less(Drawn(map), before, "the woods are drawn again without what spilled there");
+        }
+
+        // A hero's figure in the saddle took 9 to 27 ms in the frame it first mounted (24 Dec).
+        [UnityTest]
+        public IEnumerator EveryHeroInTheSaddleIsMadeAtTheStart()
+        {
+            yield return MatchScene.Load(MapLayout.Badlands); yield return SimWait.SceneStarted();
+            var m = Object.FindAnyObjectByType<MatchRunner>().Match;
+            PerfProbe.Named.Clear();
+            PerfProbe.On = true;
+            foreach (var h in m.State.Heroes) Object.Destroy(PlaceholderModels.Unit(PlaceholderModels.Mounted(m.Defs.heroes[h.Def].unit.id), h.Owner));
+            PerfProbe.On = false;
+            Assert.IsFalse(PerfProbe.Named.ContainsKey("model made"));
+        }
+
+        [UnityTest]
+        public IEnumerator PickingABuildCardMakesNoNewModel()
+        {
+            yield return MatchScene.Load(MapLayout.Badlands); yield return SimWait.SceneStarted();
+            var runner = Object.FindAnyObjectByType<MatchRunner>();
+            for (int i = 0; i < 600 && BuildingPictures.Left > 0; i++) yield return null;
+            PerfProbe.Named.Clear();
+            PerfProbe.On = true;
+            runner.GetComponent<PlacementController>().Begin(DefIndex.Building(runner.Match.Defs, "house"));
+            PerfProbe.On = false;
+            Assert.IsFalse(PerfProbe.Named.ContainsKey("model made"), "the ghost is the model its card shows");
+        }
+
         [UnityTest]
         public IEnumerator FelledTreesLeaveTheMapAFewRowsAFrame()
         {

@@ -44,7 +44,8 @@ namespace AgeOfVillages.View
             return f;
         }
 
-        static bool Wooded(MapDef map, int x, int z) { return !map.InBounds(x, z) || map.At(x, z) == Terrain.Forest; }
+        // A felled tile still counts: the trees round it keep their place and size.
+        static bool Wooded(MatchState s, int x, int z) { return !s.Map.InBounds(x, z) || s.Map.At(x, z) == Terrain.Forest || Land.Stump(s, x, z); }
 
         /// <summary>Two to a tile at most, one kind of tree gathered here and another there: 0 to 1, for <see cref="Tree"/>.</summary>
         static float Kind(int tx, int tz, int i, int seed)
@@ -58,13 +59,13 @@ namespace AgeOfVillages.View
         /// Everything that stands on one forest tile, and what spills from it. open: the eight tiles round it that are
         /// free ground (bit 0 the one at +x, then turning towards +z). Returns how many trees.
         /// </summary>
-        public static int Wood(MapLook look, MapDef map, int tx, int tz, int seed, int id, int open, MeshKit k)
+        public static int Wood(MapLook look, MatchState s, int tx, int tz, int seed, int id, int open, MeshKit k)
         {
             int crowd = 0, deep = 0;
             for (int dz = -2; dz <= 2; dz++)
                 for (int dx = -2; dx <= 2; dx++)
                 {
-                    if (dx == 0 && dz == 0 || !Wooded(map, tx + dx, tz + dz)) continue;
+                    if (dx == 0 && dz == 0 || !Wooded(s, tx + dx, tz + dz)) continue;
                     if (dx * dx <= 1 && dz * dz <= 1) crowd++; else deep++;
                 }
             bool lone = crowd <= 2, edge = crowd < 8;
