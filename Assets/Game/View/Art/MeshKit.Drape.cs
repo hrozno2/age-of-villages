@@ -7,19 +7,21 @@ namespace AgeOfVillages.View
         /// <summary>A point of a surface: u runs across it (0 to 1), v from its head (0) to its foot (1).</summary>
         public delegate Vector3 Surface(float u, float v);
 
+        static Vector3 NormalOf(Surface p, float u, float v)
+        {
+            const float e = 0.01f;
+            u = Mathf.Clamp(u, e, 1f - e); v = Mathf.Clamp(v, 2f * e, 1f - e); // off the very head, where a cone's corners meet
+            return Vector3.Cross(p(u + e, v) - p(u - e, v), p(u, v + e) - p(u, v - e)).normalized;
+        }
+
         /// <summary>
         /// A smooth curved surface: canvas, hide, bent iron, a sail. It is seen from the side that looks along facing (from both
-        /// when twoSided). paint gives each column its swatch, so stripes are columns.
+        /// when twoSided). paint gives each column its swatch, so stripes are columns. Low graphics draws half the rows.
         /// </summary>
         public void Drape(Surface p, int cols, int rows, System.Func<int, Swatch> paint, Vector3 facing, bool twoSided = false)
         {
-            Vector3 N(float u, float v)
-            {
-                const float e = 0.01f;
-                u = Mathf.Clamp(u, e, 1f - e); v = Mathf.Clamp(v, 2f * e, 1f - e); // off the very head, where a cone's corners meet
-                return Vector3.Cross(p(u + e, v) - p(u - e, v), p(u, v + e) - p(u, v - e)).normalized;
-            }
-            float turn = Vector3.Dot(N(0.5f, 0.5f), facing) < 0f ? -1f : 1f;
+            if (!Fine) rows = (rows + 1) / 2;
+            float turn = Vector3.Dot(NormalOf(p, 0.5f, 0.5f), facing) < 0f ? -1f : 1f;
             for (int c = 0; c < cols; c++)
             {
                 float u0 = c / (float)cols, u1 = (c + 1f) / cols;
@@ -27,14 +29,33 @@ namespace AgeOfVillages.View
                 for (int r = 0; r < rows; r++)
                 {
                     float v0 = r / (float)rows, v1 = (r + 1f) / rows;
-                    var lo0 = p(u0, v1); var hi0 = p(u0, v0); var hi1 = p(u1, v0); var lo1 = p(u1, v1);
-                    var a = N(u0, v1) * turn; var b = N(u0, v0) * turn; var g = N(u1, v0) * turn; var d = N(u1, v1) * turn;
-                    bool front = Vector3.Dot(Vector3.Cross(hi1 - lo0, lo1 - hi0), a + b + g + d) >= 0f;
-                    if (front) Curved(lo0, hi0, hi1, lo1, a, b, g, d, s); else Curved(lo1, hi1, hi0, lo0, d, g, b, a, s);
-                    if (!twoSided) continue;
-                    if (front) Curved(lo1, hi1, hi0, lo0, -d, -g, -b, -a, s); else Curved(lo0, hi0, hi1, lo1, -a, -b, -g, -d, s);
+                    Soft(p(u0, v1), p(u0, v0), p(u1, v0), p(u1, v1), NormalOf(p, u0, v1) * turn, NormalOf(p, u0, v0) * turn, NormalOf(p, u1, v0) * turn, NormalOf(p, u1, v1) * turn, s);
+                    if (twoSided) Soft(p(u0, v1), p(u0, v0), p(u1, v0), p(u1, v1), NormalOf(p, u0, v1) * -turn, NormalOf(p, u0, v0) * -turn, NormalOf(p, u1, v0) * -turn, NormalOf(p, u1, v1) * -turn, s);
                 }
             }
+        }
+
+        /// <summary>Leaves laid like shakes over a surface, points down the slope, lit as part of it.</summary>
+        public void Leaves(Surface p, int across, int rows, System.Func<int, Swatch> paint, Vector3 facing)
+        {
+            float turn = Vector3.Dot(NormalOf(p, 0.5f, 0.5f), facing) < 0f ? -1f : 1f, w = 0.66f / across;
+            for (int r = 0; r < rows; r++)
+                for (int i = 0; i < across; i++)
+                {
+                    float q = Noise.Hash(i, r, 83), u = (i + 0.5f + (r % 2) * 0.5f + (q - 0.5f) * 0.3f) / (across + 0.5f), v0 = r / (float)rows, v1 = Mathf.Min(1f, (r + 1.6f) / rows), vm = Mathf.Lerp(v0, v1, 0.45f);
+                    var n = NormalOf(p, u, vm) * turn; var tip = p(u, v1) + n * (0.045f + 0.03f * q); var head = p(u, v0) + n * 0.01f;
+                    var l = p(Mathf.Max(0f, u - w), vm) + n * 0.03f; var o = p(Mathf.Min(1f, u + w), vm) + n * 0.03f;
+                    var lean = (tip - head).normalized * (0.5f * q - 0.1f);
+                    var side = (o - l).normalized * 0.3f;
+                    Soft(tip, l, head, o, n + lean, n + lean - side, n, n + lean + side, paint(i * 3 + r * 5));
+                }
+        }
+
+        // A quad with these normals, wound to be seen from the side they look to.
+        void Soft(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 na, Vector3 nb, Vector3 nc, Vector3 nd, Swatch s)
+        {
+            if (Vector3.Dot(Vector3.Cross(c - a, d - b), na + nb + nc + nd) >= 0f) Curved(a, b, c, d, na, nb, nc, nd, s);
+            else Curved(d, c, b, a, nd, nc, nb, na, s);
         }
     }
 }

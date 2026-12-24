@@ -23,17 +23,17 @@ namespace AgeOfVillages.View
         static readonly TownLook[] TownLooks =
         {
             // Humans
-            new TownLook { Id = "ironroofs", Paint = LookPaint(), Roof = IronRoof, Dress = IronDress },
-            new TownLook { Id = "redbarns", Paint = LookPaint(), Roof = BarnRoof, Dress = BarnDress },
-            new TownLook { Id = "stripedcanvas", Paint = LookPaint(), Roof = TentRoof, Dress = TentDress },
+            new TownLook { Id = "ironroofs", Paint = LookPaint(walls: Swatch.Brick, roofs: Swatch.BlackIron, trim: Swatch.BlackIron, paint: Swatch.Brass, timber: Swatch.Brick), Roof = IronRoof, Dress = IronDress },
+            new TownLook { Id = "redbarns", Paint = LookPaint(walls: Swatch.RanchRed, roofs: Swatch.RanchRed, trim: Swatch.Whitewash, paint: Swatch.Whitewash, timber: Swatch.RanchRed), Roof = BarnRoof, Dress = BarnDress },
+            new TownLook { Id = "stripedcanvas", Paint = LookPaint(walls: Swatch.Whitewash, roofs: Swatch.PlumCanvas, trim: Swatch.PlumCanvas, paint: Swatch.Hay, timber: Swatch.Ochre), Roof = TentRoof, Dress = TentDress },
             // Orcs
-            new TownLook { Id = "spikedhides", Paint = LookPaint(), Roof = SpikedRoof, Dress = SpikedDress },
-            new TownLook { Id = "scrapplate", Paint = LookPaint(), Roof = ScrapRoof, Dress = ScrapDress },
-            new TownLook { Id = "hidetents", Paint = LookPaint(), Roof = HideRoof, Dress = HideDress },
+            new TownLook { Id = "spikedhides", Paint = LookPaint(walls: Swatch.Timber, roofs: Swatch.Leather, trim: Swatch.TimberDark, paint: Swatch.Mesa, boards: Swatch.Timber), Roof = SpikedRoof, Dress = SpikedDress },
+            new TownLook { Id = "scrapplate", Paint = LookPaint(walls: Swatch.Tin, roofs: Swatch.Tin, trim: Swatch.BlackIron, paint: Swatch.Copper, boards: Swatch.Weathered, timber: Swatch.Mesa), Roof = ScrapRoof, Dress = ScrapDress },
+            new TownLook { Id = "hidetents", Paint = LookPaint(walls: Swatch.Duster, roofs: Swatch.Leather, trim: Swatch.Timber, paint: Swatch.Brick, boards: Swatch.Plank, timber: Swatch.Duster, cloth: Swatch.Shirt), Roof = HideRoof, Dress = HideDress },
             // Elves
-            new TownLook { Id = "livingwood", Paint = LookPaint(), Roof = LivingRoof, Dress = LivingDress },
-            new TownLook { Id = "silverleaf", Paint = LookPaint(), Roof = SilverRoof, Dress = SilverDress },
-            new TownLook { Id = "leafsails", Paint = LookPaint(), Roof = SailRoof, Dress = SailDress },
+            new TownLook { Id = "livingwood", Paint = LookPaint(walls: Swatch.Bark, roofs: Swatch.Crop, trim: Swatch.TimberDark, paint: Swatch.Juniper, boards: Swatch.Timber, timber: Swatch.Bark, stone: Swatch.RockDark), Roof = LivingRoof, Dress = LivingDress },
+            new TownLook { Id = "silverleaf", Paint = LookPaint(walls: Swatch.Birch, roofs: Swatch.IceStone, trim: Swatch.IceDark, paint: Swatch.Brass, boards: Swatch.Birch, timber: Swatch.Birch, stone: Swatch.IceStone, brick: Swatch.IceStone), Roof = SilverRoof, Dress = SilverDress },
+            new TownLook { Id = "leafsails", Paint = LookPaint(walls: Swatch.Birch, roofs: Swatch.Hay, trim: Swatch.Timber, paint: Swatch.Crop, boards: Swatch.Plank, timber: Swatch.Birch), Roof = SailRoof, Dress = SailDress },
             // Glacians, Ancient Elves, Hags: add rows here
         };
 
@@ -74,6 +74,10 @@ namespace AgeOfVillages.View
             public Vector3 Eave;
             public float RoofX, RoofZ, Ridge;
             public bool Big { get { return Kind == LookKind.Hall || Kind == LookKind.Soldier; } }
+            /// <summary>A hall from Town on, a soldier building in Boomtown: it gets the look's second great piece.</summary>
+            public bool Grand { get { return Kind == LookKind.Hall ? Level > 1 : Level > 2; } }
+            /// <summary>How high the roof stands (not its flags and towers): what stacks, masts and trees are measured by.</summary>
+            public float Roofline { get { return Roofed ? Ridge : Top * 0.8f; } }
             /// <summary>Whether a spot on the ground is free of the building (up to a hand's height).</summary>
             public bool Free(float x, float z) { return body.HeightAt(x, z) < 0.22f; }
             /// <summary>A free spot at a back corner, else the back corner left; for stacks, masts and trunks.</summary>
@@ -187,10 +191,54 @@ namespace AgeOfVillages.View
             if (paint != null) gable = paint[(int)gable];
             body.Remap = null;
             body.Push(Matrix4x4.TRS(eave, alongX ? Quaternion.identity : Quaternion.Euler(0, 90, 0), Vector3.one));
-            lookNow.Roof(new LookRoof { X = (alongX ? w : d) * 0.5f, Z = (alongX ? d : w) * 0.5f, Rise = rise, Over = over, Gable = gable, Seed = seed, ToStreet = !alongX });
+            var look = lookNow;
+            lookNow = null; // a barn look may ask for the shared barn roof
+            look.Roof(new LookRoof { X = (alongX ? w : d) * 0.5f, Z = (alongX ? d : w) * 0.5f, Rise = rise, Over = over, Gable = gable, Seed = seed, ToStreet = !alongX });
+            lookNow = look;
             body.Pop();
             body.Remap = paint;
             return true;
+        }
+
+        /// <summary>Closes both ends of a roof under the curve y (t from -1 at one eave to 1 at the other).</summary>
+        static void Ends(in LookRoof r, System.Func<float, float> y)
+        {
+            const int n = 10;
+            float over = r.Z / (r.Z + r.Over);
+            for (int i = 0; i < n; i++)
+            {
+                float t0 = i * 2f / n - 1f, t1 = Mathf.Min(1f, (i + 1) * 2f / n - 1f), y0 = Mathf.Max(0f, y(t0 * over)), y1 = Mathf.Max(0f, y(t1 * over));
+                body.Quad(new Vector3(r.X, 0, t0 * r.Z), new Vector3(r.X, y0, t0 * r.Z), new Vector3(r.X, y1, t1 * r.Z), new Vector3(r.X, 0, t1 * r.Z), r.Gable);
+                body.Quad(new Vector3(-r.X, 0, t1 * r.Z), new Vector3(-r.X, y1, t1 * r.Z), new Vector3(-r.X, y0, t0 * r.Z), new Vector3(-r.X, 0, t0 * r.Z), r.Gable);
+            }
+        }
+
+        // Where the edge of a round-cornered tent over a plot of half sizes hx and hz runs, u once round it.
+        static Vector3 TentEdge(float u, float hx, float hz)
+        {
+            float a = u * Mathf.PI * 2f, c = Mathf.Cos(a), s = Mathf.Sin(a), m = Mathf.Lerp(1f, 1f / Mathf.Max(Mathf.Abs(c), Mathf.Abs(s)), 0.85f);
+            return new Vector3(c * m * hx, 0f, s * m * hz);
+        }
+
+        /// <summary>A tent: from one point high over at down to a round-cornered edge. The higher the power, the deeper its sides hang.</summary>
+        static void Tent(Vector3 at, float hx, float hz, float high, float power, int cloths, System.Func<int, Swatch> paint)
+        {
+            body.Drape((u, v) => at + TentEdge(u, hx, hz) * v + Vector3.up * (high * Mathf.Pow(1f - v, power) - 0.02f), cloths, body.Fine ? 6 : 4, paint, Vector3.up);
+        }
+
+        /// <summary>A round bent thing from r0 thick to r1: a tusk, a branch, a root, a crooked pipe. path runs from 0 to 1.</summary>
+        static void Tube(System.Func<float, Vector3> path, float r0, float r1, Swatch s)
+        {
+            var chord = path(1f) - path(0f);
+            var a = Vector3.Cross(chord, Mathf.Abs(chord.y) > 0.7f * chord.magnitude ? Vector3.forward : Vector3.up).normalized; var b = Vector3.Cross(chord, a).normalized;
+            body.Drape((u, v) => path(v) + (a * Mathf.Cos(u * Mathf.PI * 2f) + b * Mathf.Sin(u * Mathf.PI * 2f)) * Mathf.Lerp(r0, r1, v), body.Fine ? 9 : 5, body.Fine ? 7 : 4, c => s, -a);
+        }
+
+        /// <summary>The side's colour on a pole, baked in: a hanging banner with its crest.</summary>
+        static void BannerPole(LookSite at, Vector3 foot, float tall, Swatch pole)
+        {
+            body.Cylinder(foot, 0.035f, 0.03f, tall, 6, pole, pole);
+            Banner(foot + new Vector3(0f, tall - 0.06f, -0.05f), 0.3f, Mathf.Min(0.62f, tall * 0.55f), at.Team);
         }
 
         // Called last of all, in the building's final proportions.
@@ -212,6 +260,7 @@ namespace AgeOfVillages.View
                 var k = WarpPoint(new Vector3(1f, lookEave.y, 1f));
                 at.Eave = WarpPoint(lookEave); at.RoofX *= k.x; at.RoofZ *= k.z;
             }
+            if (race == "elf") { at.Hx *= 0.9f; at.Hz *= 0.9f; } // an elf building is slimmer than its plot
             look.Dress(at);
             h = Mathf.Min(Mathf.Max(h, at.Top), h * 1.35f);
         }
