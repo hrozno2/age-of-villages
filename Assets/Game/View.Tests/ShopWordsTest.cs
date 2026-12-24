@@ -69,8 +69,8 @@ namespace AgeOfVillages.View.Tests
             Says("Riding with the " + Short(m, 1) + ": no trail needs help now.", HeroMode.Group);
 
             // The town under attack: all who come home say so ("All five of my champs stand in the base doing nothing").
-            for (int k = 0; k < d.team.pressureTownWeight; k++)
-                s.Units.Add(new Unit { Id = 990000 + k, Owner = 1, Def = DefIndex.Unit(d, "deputy"), Lane = 1, Pos = home, Hp = 100, MaxHp = 100 });
+            int hall = s.Buildings.First(b => b.Owner == 0 && d.buildings[b.Def].id == Placement.TownHallId).Id;
+            s.Units.Add(new Unit { Id = 990000, Owner = 1, Def = DefIndex.Unit(d, "deputy"), Lane = 1, Pos = home, Hp = 100, MaxHp = 100, TargetEntityId = hall });
             t.FollowId = 0; t.WalkTo = home;
             foreach (var mode in new[] { HeroMode.Group, HeroMode.Defend, HeroMode.Recall }) Says("Guarding your town: it is under attack.", mode);
 
@@ -117,6 +117,7 @@ namespace AgeOfVillages.View.Tests
             Assert.AreEqual(next, coming);
             Assert.AreEqual(NeedKind.None, HeroNeeds.Of(s, d, h).Kind);
             Assert.AreEqual("Nobody needs this now", HeroNeeds.WhoGets(s, d, 0, next));
+            Assert.AreEqual("Nobody needs this now", HeroNeeds.Blocked(s, d, 0, new HeroNeed { Kind = NeedKind.Item, Subject = next })); // as the shop asks for each hero
             sp.Queue.Clear(); sp.QueueFor.Clear();
             sp.Shelf.Add(next); sp.ShelfFor.Add(0); sp.ShelfAt.Add(s.Tick); sp.ShelfIdle.Add(0);
             Assert.AreEqual("On its way: " + label, HeroNeeds.Coming(s, d, h, out _));
@@ -162,6 +163,7 @@ namespace AgeOfVillages.View.Tests
         {
             yield return CoreHudTest.StartCoreGame();
             var runner = Object.FindAnyObjectByType<MatchRunner>();
+            yield return SimWait.Ticks(runner, 3); // the shop stands
             var s = runner.Match.State; var d = runner.Match.Defs; int me = runner.HumanPlayer;
             var hud = Object.FindAnyObjectByType<HudController>();
             var root = hud.Root;
@@ -189,7 +191,7 @@ namespace AgeOfVillages.View.Tests
 
             // Open: what comes next and what it waits for. The items stay where they are when a prize, a brew or a ready item shows.
             prizes.Stock[0] = 0;
-            p.Population = d.shop.botStaffPopulation; p.PopulationCap = 30; p.Gold = 40000;
+            p.Population = d.shop.botStaffPopulation; p.Gold = 40000;
             yield return SimWait.Ticks(runner, 12);
             StringAssert.IsMatch("^Next: .+ for the .+, as soon as your town has [0-9]+ gold$", Text("shop-auto-next"));
             var first = root.Q("shop-item-" + d.shop.items[0].id);
@@ -208,19 +210,21 @@ namespace AgeOfVillages.View.Tests
             yield return SimWait.Ticks(runner, 2);
             Assert.AreEqual("Make", root.Q<Button>("shop-make").text);
             StringAssert.StartsWith("For the ", Text("shop-page-who"));
-            prizes.Stock[0] = 1; prizes.Brew = 1; prizes.BrewFor = 0;
+            prizes.Stock[0] = 1; prizes.Brew = 1; prizes.BrewFor = 0; prizes.BrewTicks = 600;
+            sp.Wagon.Cooldown = 9000;
             HeroSystem.HeroUnit(s, hero).Pos = Geo.TileCenter(s.Map.Lanes[1].Waypoints[s.Map.Lanes[1].Waypoints.Length / 2]);
             sp.Shelf.Add(next); sp.ShelfFor.Add(slot); sp.ShelfAt.Add(s.Tick); sp.ShelfIdle.Add(0);
             yield return SimWait.Ticks(runner, 3);
+            Assert.IsTrue(HudOverlapTest.Shown(root.Q("shelf-strip")));
             Assert.AreEqual("Ready", Text("shelf-strip-count"));
-            StringAssert.Contains(sp.Wagon.Cart == null ? "Waiting for a hero to come home, or for the wagon" : "agon is o", Text("shelf-strip-line"));
+            Assert.AreEqual("Waiting for a hero to come home, or for the wagon", Text("shelf-strip-line"));
             Assert.AreEqual(top, first.worldBound.yMin, 0.6f, "the items did not move");
             yield return Look("open", "shop-panel");
 
             // What nobody needs says so; thrown out, the news names it with the gold that came back.
-            sp.Queue.Clear(); sp.QueueFor.Clear(); sp.Shelf.Clear(); sp.ShelfFor.Clear(); sp.ShelfAt.Clear(); sp.ShelfIdle.Clear(); sp.Wagon.Cart = null;
+            sp.Queue.Clear(); sp.QueueFor.Clear(); sp.Shelf.Clear(); sp.ShelfFor.Clear(); sp.ShelfAt.Clear(); sp.ShelfIdle.Clear();
             var had = s.Heroes.Where(h => h.Owner == me).ToDictionary(h => h, h => h.Items.ToList());
-            foreach (var h in had.Keys) h.Items.AddRange(StreamItems.Goals(s, d, h));
+            foreach (var h in had.Keys) { var goals = StreamItems.Goals(s, d, h); h.Items.Clear(); h.Items.AddRange(goals.Where(i => i == goals[0] || d.shop.items[i].tier == 3)); }
             yield return SimWait.Ticks(runner, 2);
             Assert.AreEqual("Nobody needs this now", Text("shop-page-who"));
             sp.Shelf.Add(next); sp.ShelfFor.Add(-1); sp.ShelfAt.Add(s.Tick); sp.ShelfIdle.Add(d.shop.scrapTicks);
@@ -229,8 +233,9 @@ namespace AgeOfVillages.View.Tests
             foreach (var h in had) { h.Key.Items.Clear(); h.Key.Items.AddRange(h.Value); }
 
             // The Town Hall in line: its card, the board, the next step and the shop all say so, and a second press takes it out.
-            foreach (var id in new[] { "sheriff", "homestead", "lumbercamp", "mine" }) HudOverlapTest.Put(runner.Match, id);
-            p.Wood = 9000000; p.Gold = 100000; p.PopulationCap = 40;
+            p.Wood = 9000000;
+            foreach (var id in new[] { "sheriff", "homestead", "lumbercamp", "mine", "house", "house" }) HudOverlapTest.Put(runner.Match, id);
+            p.Gold = 100000;
             sp.Auto = true;
             var hall = s.Buildings.First(b => b.Owner == me && d.buildings[b.Def].id == Placement.TownHallId);
             place.Select(hall.Id);
@@ -243,7 +248,7 @@ namespace AgeOfVillages.View.Tests
             Assert.AreEqual("Take out", root.Q<Button>("next-step-do").text);
             yield return Look("hall-in-line", "info-card");
             place.Select(ShopSystem.BuildingOf(s, me).Id);
-            p.Gold = 300000 - 60000;
+            p.Gold = 200000;
             yield return SimWait.Ticks(runner, 12);
             Assert.AreEqual("Starts nothing by itself: your Town Hall is in line", Text("shop-auto-next"));
             Assert.AreEqual(0, sp.Queue.Count);
@@ -261,7 +266,9 @@ namespace AgeOfVillages.View.Tests
             runner.Enqueue(new Resign { Player = me });
             yield return SimWait.Ticks(runner, 2);
             for (int f = 0; f < 10; f++) yield return null;
-            Assert.IsNull(root.Query<Label>().ToList().Find(l => l.text.StartsWith("Gold not spent")));
+            var rows = root.Query<Label>().ToList();
+            Assert.IsNotNull(rows.Find(l => l.text == "Time with full storage"), "the end screen's rows");
+            Assert.IsNull(rows.Find(l => l.text.StartsWith("Gold not spent")));
         }
 
         [UnityTest, Timeout(500000)]
@@ -269,6 +276,7 @@ namespace AgeOfVillages.View.Tests
         {
             yield return CoreHudTest.StartCoreGame();
             var runner = Object.FindAnyObjectByType<MatchRunner>();
+            yield return SimWait.Ticks(runner, 3); // the shop stands
             var s = runner.Match.State; var d = runner.Match.Defs; int me = runner.HumanPlayer;
             var hud = Object.FindAnyObjectByType<HudController>();
             var root = hud.Root;
@@ -281,7 +289,7 @@ namespace AgeOfVillages.View.Tests
             runner.DebugBotPlaysHuman = false;
             sp.Auto = false;
             sp.Queue.Clear(); sp.QueueFor.Clear(); sp.Shelf.Clear(); sp.ShelfFor.Clear(); sp.ShelfAt.Clear(); sp.ShelfIdle.Clear(); sp.Wagon.Cart = null;
-            s.Players[me].Gold = 900000;
+            s.Players[me].Gold = 900000; s.Players[me].Population = Mathf.Max(s.Players[me].Population, d.shop.botStaffPopulation);
             Object.FindAnyObjectByType<RtsCamera>().LookAt(WorldSpace.FromMilli(Geo.TileCenter(s.Map.TownHalls[me])), 26f);
             hud.State.SetHero(true);
             string longest = d.heroes.Where(h => h.ability != null).Select(h => h.ability.name).OrderByDescending(n => n.Length).First();
@@ -318,15 +326,20 @@ namespace AgeOfVillages.View.Tests
             yield return CoreHudTest.Shot(doc, "shopwords-hero-being-made", 1366, 768);
             yield return ReadsWhole(doc, "hero-panel");
 
-            // The town attacked: the heroes who stand at home say why.
+            // The town attacked: a hero who stands at home says why.
             var home = Defence.HallCentre(s, d, me);
+            var tower = s.Buildings.First(b => b.Owner == me && d.buildings[b.Def].laneTier == 2);
+            var foes = Geo.TileCenter(tower.Origin);
             for (int k = 0; k < 14; k++)
-                s.Units.Add(new Unit { Id = 990000 + k, Owner = 1 - me, Def = DefIndex.Unit(d, "deputy"), Lane = 1, Pos = new Vec2i(home.X + 6000 + k % 7 * 700, home.Y - 6000 - k / 7 * 700), Hp = 90000, MaxHp = 90000, Damage = 1, CooldownTicks = 10 });
-            var u = HeroSystem.HeroUnit(s, Teams.At(s, me, at));
-            if (u != null) { u.Pos = home; u.Hp = u.MaxHp; }
-            yield return SimWait.Ticks(runner, 3);
-            string line = root.Q<Label>("hero-doing").text;
-            Assert.IsTrue(line == "Guarding your town: it is under attack." || line == "Fighting in your town.", line);
+                s.Units.Add(new Unit { Id = 990000 + k, Owner = 1 - me, Def = DefIndex.Unit(d, "deputy"), Lane = 1, Pos = new Vec2i(foes.X + 2500 + k % 7 * 700, foes.Y - 1000 - k / 7 * 700), Hp = 90000, MaxHp = 90000, Damage = 1, CooldownTicks = 10 });
+            var guard = s.Heroes.First(h => h.Owner == me && HeroSystem.HeroUnit(s, h) != null);
+            var u = HeroSystem.HeroUnit(s, guard);
+            u.Pos = home; u.Hp = u.MaxHp;
+            SupportSystem.Of(s, guard).Grit = SupportSystem.GritMax(s, d, guard);
+            panel.Select(guard.Slot);
+            var doing = root.Q<Label>("hero-doing");
+            for (int k = 0; k < 40 && doing.text != "Guarding your town: it is under attack."; k++) yield return SimWait.Ticks(runner, 2);
+            Assert.AreEqual("Guarding your town: it is under attack.", doing.text);
             yield return CoreHudTest.Shot(doc, "shopwords-hero-guards", 1366, 768);
         }
     }

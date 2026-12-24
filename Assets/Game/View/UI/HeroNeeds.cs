@@ -125,11 +125,13 @@ namespace AgeOfVillages.View
             return "On its way: " + d.shop.items[item].Label;
         }
 
-        /// <summary>The core game: whose item an order is, "For the Outlaw", or "Nobody needs this now".</summary>
+        const string Nobody = "Nobody needs this now";
+
+        /// <summary>The core game: whose item an order is, "For the Outlaw", or that nobody needs it.</summary>
         public static string WhoGets(MatchState s, GameDefs d, int player, int item)
         {
             StreamItems.Price(s, d, player, item, out int slot);
-            return slot < 0 ? "Nobody needs this now" : "For the " + Name(s, d, player, slot);
+            return slot < 0 ? Nobody : "For the " + Name(s, d, player, slot);
         }
 
         /// <summary>A hero's short name by its team slot: "Outlaw".</summary>
@@ -200,7 +202,7 @@ namespace AgeOfVillages.View
                     if (r != ShopResult.Ok) return ShopPanel.Reason(r, s, d, player, d.shop.items[item]);
                     if (!StreamItems.On(d)) return "";
                     StreamItems.Price(s, d, player, item, out int slot); // two want the same: the button must not make it for the other
-                    return slot == n.Slot ? "" : "The next one is for the " + Name(s, d, player, slot);
+                    return slot == n.Slot ? "" : slot < 0 ? Nobody : "The next one is for the " + Name(s, d, player, slot);
                 }
                 case NeedKind.Tier:
                 {
