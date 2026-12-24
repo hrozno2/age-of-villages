@@ -29,12 +29,12 @@ namespace AgeOfVillages.View
 
         static string Times(int n) { return n > 1 ? " x" + n : ""; }
 
-        /// <summary>The kinds a building is good beside, by name; "any other soldier building" where a pair takes them all.</summary>
+        /// <summary>The kinds a building is good beside, by name; "any soldier building" where a pair takes them all.</summary>
         public static string Beside(MatchState s, GameDefs d, int player, int def, List<int> friends)
         {
             bool all = StreamNeighbours.AnySoldiers(s, d, player, def);
             var names = friends.Where(f => !all || string.IsNullOrEmpty(d.buildings[f].unlocksUnit)).Select(f => d.buildings[f].name).ToList();
-            if (all) names.Insert(0, "any other soldier building");
+            if (all) names.Insert(0, string.IsNullOrEmpty(d.buildings[def].unlocksUnit) ? "any soldier building" : "any other soldier building");
             return names.Count > 0 ? "Good beside: " + string.Join(", ", names) : "";
         }
     }

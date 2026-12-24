@@ -28,7 +28,7 @@ namespace AgeOfVillages.View
         /// <summary>Adds one piece to a merged mesh, at its place on the drawn ground.</summary>
         public static void Add(MeshKit into, in ClutterPiece p, MapLook look, GraphicsQuality.Level level)
         {
-            into.Push(Matrix4x4.TRS(new Vector3(p.At.x, WorldGround.Height(p.At.x, p.At.y), p.At.y), Quaternion.Euler(p.Pitch, p.Yaw, p.Roll), Vector3.one * p.Scale));
+            into.Push(Matrix4x4.TRS(new Vector3(p.At.x, WorldGround.Earth(p.At.x, p.At.y), p.At.y), Quaternion.Euler(p.Pitch, p.Yaw, p.Roll), Vector3.one * p.Scale));
             into.Add(Get(p.Kind, p.Seed, look, level));
             into.Pop();
         }
