@@ -97,18 +97,19 @@ namespace AgeOfVillages.View
         /// <summary>
         /// Matted locks lying on a body. They grow side by side on a line over the skin from one place to another (x along
         /// the rings, y round them in degrees) and lie down by fall; past the widest point they hang free, by hang at most.
-        /// stand is how far the middle of a lock stands off.
+        /// stand is how far the middle of a lock stands off. Their ends bend aside, neighbours much the same way.
         /// </summary>
         static void Locks(Girth[] r, Vector2 from, Vector2 to, Vector2 fall, int locks, float stand, float hang, Swatch s)
         {
             int cols = Mathf.Max(3, Mathf.RoundToInt(locks * Mathf.Min(1f, detail * 1.3f))) * 2 + 1, seed = Mathf.RoundToInt(from.x * 31f + from.y * 3f);
             bool left = (to.x - from.x) * fall.y - (to.y - from.y) * fall.x < 0f;
-            Fall(cols, hang > 0f ? 3 : 2, left, false, One(s), (i, t) =>
+            Fall(cols, 3, left, false, One(s), (i, t) =>
             {
                 bool mid = (i & 1) == 1;
                 float u = Uneven(seed + i), far = t * (mid ? 0.6f + 0.4f * u : 0.3f + 0.25f * u);
+                float bend = (mid ? 3.4f : 1.2f) * (Uneven(seed + i * 7) - 0.5f) + 0.9f * Mathf.Sin(i * 0.55f + seed);
                 var on = Vector2.Lerp(from, to, Mathf.Clamp01((i + 0.7f * (Uneven(seed + i * 5) - 0.5f)) / (cols - 1f)));
-                on += fall * far - fall * (0.35f * Uneven(seed + i * 3) * (1f - t));
+                on += fall * far - fall * (0.35f * Uneven(seed + i * 3) * (1f - t)) + (to - from) * (bend * t * t / (cols - 1f));
                 if (hang > 0f) on.y = Mathf.Clamp(on.y, -97f, 97f);
                 var p = Skin(r, on.x, on.y, t == 0f ? -0.012f : stand * (mid ? 1f : 0.15f));
                 p.y -= hang * far;

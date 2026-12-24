@@ -99,7 +99,7 @@ namespace AgeOfVillages.View
         public static readonly Color HorseDark = Hex(0x3E2A1C);
         public static readonly Color HardHat = Hex(0xD9A93A);
         // The core game's two great monsters: the Red Ghost's hide and matted hair, old bone, the Flyer's hide and wing skin.
-        public static readonly Color CamelHide = Hex(0xA04A2C), CamelHair = Hex(0x6B2A1A), OldBone = Hex(0xD9C8A0);
+        public static readonly Color CamelHide = Hex(0xA04A2C), CamelHair = Hex(0x863E26), OldBone = Hex(0xD9C8A0);
         public static readonly Color LizardHide = Hex(0x716B4E), WingSkin = Hex(0x9A6242);
 
         // Towns of the peoples: an elf town's birch-white boards and deep green trim; a glacian town's snow, its

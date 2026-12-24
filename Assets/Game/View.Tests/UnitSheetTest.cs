@@ -65,7 +65,7 @@ namespace AgeOfVillages.View.Tests
             // Rounded on High (Low keeps the old shapes); measured with 300 of them in UnitLookTest's creature run.
             foreach (var id in Wild) Count(id, Camps.Neutral, id == "thunderbird" || id == "hollowback" ? 5000 : 4500, text, over);
             // The core game's great monsters stand three men high, and there is only ever one of them.
-            Count("redghost", Camps.Neutral, 13000, text, over);
+            Count("redghost", Camps.Neutral, 14500, text, over);
             Count("flyer", Camps.Neutral, 6000, text, over);
             foreach (var id in Heroes) Count(id, 0, 5600, text, over);
             // A hero in the saddle is a hero and a horse; and every people's heads fit the same limits.

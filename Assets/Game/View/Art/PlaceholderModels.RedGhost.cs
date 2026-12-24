@@ -83,7 +83,9 @@ namespace AgeOfVillages.View
             Mat(ghostTrunk, 3.8f, 6.8f, 22f, 60f, 10, 0.024f);
             Mat(ghostTrunk, 4f, 6.5f, -8f, 38f, 8, 0.028f);
             Cord(0.013f, Swatch.CamelHide, new Vector3(0f, 0.7f, -0.45f), new Vector3(0f, 0.6f, -0.515f), new Vector3(0f, 0.47f, -0.52f));
-            Body(new[] { R(-0.52f, 0.5f, 0.012f, 0.012f, 0.012f), R(-0.522f, 0.45f, 0.028f, 0.028f, 0.028f), R(-0.52f, 0.36f, 0.006f, 0.006f, 0.006f) }, 8, 2, true, Swatch.CamelHair);
+            var tuft = new[] { R(-0.52f, 0.52f, 0.013f, 0.013f, 0.013f), R(-0.523f, 0.465f, 0.022f, 0.022f, 0.022f), R(-0.523f, 0.41f, 0.024f, 0.024f, 0.024f), R(-0.52f, 0.33f, 0.004f, 0.004f, 0.004f) };
+            Body(tuft, 8, 2, true, Swatch.CamelHair);
+            Locks(tuft, new Vector2(0.3f, 0f), new Vector2(0.3f, 360f), new Vector2(2f, 0f), 6, 0.012f, 0f, Swatch.CamelHair);
             GhostRider();
             f.Pop();
         }
@@ -115,7 +117,7 @@ namespace AgeOfVillages.View
                 Fall(9, 5, side < 0, true, new[] { Swatch.Felt, Swatch.Canvas, Swatch.Felt, Swatch.Felt, Swatch.Felt }, (i, t) =>
                 {
                     float a = t * (92f + 34f * Uneven(i + way * 3)), low = Mathf.Max(0f, a - 96f);
-                    var p = Skin(ghostTrunk, Mathf.Lerp(1.35f, 3.5f, i / 8f), way * Mathf.Min(a, 96f), 0.012f + 0.008f * t * (i & 1));
+                    var p = Skin(ghostTrunk, Mathf.Lerp(1.35f, 3.5f, i / 8f), way * Mathf.Min(a, 96f), 0.02f + 0.008f * t * (i & 1));
                     p.y -= low * 0.003f;
                     return p;
                 });
@@ -147,16 +149,16 @@ namespace AgeOfVillages.View
                 f.Blob(hand, new Vector3(0.02f, 0.012f, 0.026f), 6, 3, Swatch.OldBone);
             }
             GhostSkull();
-            // The long coat, open in front, spread over the rump and down both flanks, torn to strips at the hem.
-            const int cols = 21;
-            Fall(cols, 5, false, true, One(Swatch.Duster), (i, t) =>
+            // The long coat, open in front, spread over the rump and down both flanks in folds, torn to strips at the hem.
+            const int cols = 33;
+            Fall(cols, 6, false, true, One(Swatch.Duster), (i, t) =>
             {
                 float a = Mathf.Lerp(-128f, 128f, i / (cols - 1f)) * Mathf.Deg2Rad, sin = Mathf.Sin(a), cos = Mathf.Cos(a), away = Mathf.Abs(sin);
-                float torn = (i % 4 == 1 ? 0.16f : 0.05f) * Uneven(i + 3) + (i % 5 == 3 ? 0.1f : 0f), hem = Mathf.Lerp(0.85f, 0.64f, away * away) + torn;
+                float torn = (i % 3 == 1 ? 0.2f : 0.05f) * Uneven(i + 3), hem = Mathf.Lerp(0.85f, 0.62f, away * away) + torn;
                 // From the collar over the shoulders, drawn in by the rope at the waist, then wide over the rump.
                 float top = Mathf.Min(1f, t * 6f), flare = Mathf.Max(0f, (t - 0.42f) / 0.58f);
                 float wide = Mathf.Lerp(0.045f, 0.1f, top) + 0.125f * flare, deep = Mathf.Lerp(0.035f, 0.064f, top) + 0.17f * flare;
-                float fold = 1f + 0.09f * t * Mathf.Sin(i * 2.3f);
+                float fold = 1f + 0.16f * t * Mathf.Sin(i * 1.75f) + 0.07f * t * Mathf.Sin(i * 0.9f + 5f * t);
                 return new Vector3(sin * wide * fold, Mathf.Lerp(1.215f - 0.025f * top, hem, t), -0.185f - cos * deep * fold);
             });
             // The ropes: round his waist, over his thighs and under the belly, and his hands to the hump.
