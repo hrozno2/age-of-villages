@@ -124,12 +124,12 @@ namespace AgeOfVillages.Sim
             return (int)((long)damage * p / 100);
         }
 
-        /// <summary>A hero's damage to a tower or hall with no soldiers of its own beside it, on a map with one road.</summary>
+        /// <summary>A hero's damage to a tower or hall with no soldiers of its own beside it, in an open core match and on a map with one road.</summary>
         public static int LoneHeroDamage(MatchState s, GameDefs d, Unit u, Building b, int damage)
         {
             int p = d.lane == null ? 0 : d.lane.loneHeroStructurePercent;
             if (p <= 0 || damage <= 0 || !u.IsHero || d.buildings[b.Def].laneTier <= 0) return damage;
-            if (s.Map.Lanes == null || s.Map.Lanes.Length != 1 || !EndingRulesApply(s)) return damage;
+            if (s.Map.Lanes == null || (s.Map.Lanes.Length != 1 && !StreamPace.On(s, d)) || !EndingRulesApply(s)) return damage;
             long reach = (long)d.lane.loneHeroRange * d.lane.loneHeroRange;
             for (int i = 0; i < s.Units.Count; i++)
             {

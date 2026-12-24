@@ -69,12 +69,14 @@ namespace AgeOfVillages.Sim
         public int heroGoldHomePercent;
         /// <summary>Gold the town keeps for its buildings: the shop starts an item only with this much left over (0: the shop's own).</summary>
         public int itemReserveGold;
-        [NonSerialized] internal bool boosted, ownItems;
+        [NonSerialized] internal bool boosted, ownItems, paced;
         public List<int> townRadius;
         /// <summary>The bot's build order in this mode.</summary>
         public List<string> botOrder;
         /// <summary>The tick High noon begins in this mode.</summary>
         public int noonTicks;
+        /// <summary>An open match goes slower than a battle of the campaign with its own limit (see StreamPace).</summary>
+        public StreamPace pace;
         /// <summary>Heroes' second abilities, one per hero (see StreamHeroes), and the one hero's hidden charges.</summary>
         public List<StreamArea> heroAreas;
         public StreamTrapRules heroTrap;
@@ -176,6 +178,7 @@ namespace AgeOfVillages.Sim
             StreamMills.Extend(d);
             StreamItems.Extend(d);
             StreamNeighbours.Extend(d); // last: it changes the buildings the others added
+            if (setup.Mission == null && setup.Training == null && setup.Map.TownHalls.Length == 2) StreamPace.Extend(d);
         }
 
         internal static void Init(MatchState s, GameDefs d)
@@ -409,7 +412,7 @@ namespace AgeOfVillages.Sim
             foreach (var post in st.Posts)
             {
                 var b = TownTech.Find(s, post.Building);
-                if (SeatSystem.IsOut(s, b.Owner) || !Works(d, b) || StreamHags.Idle(s, d, b.Owner)) continue;
+                if (StreamPace.Opening(s, d) || SeatSystem.IsOut(s, b.Owner) || !Works(d, b) || StreamHags.Idle(s, d, b.Owner)) continue;
                 if (post.Wait > 0) { post.Wait--; continue; }
                 int lane = LaneNow(s, b);
                 int unit = DefIndex.Unit(d, d.buildings[b.Def].unlocksUnit);
@@ -490,6 +493,7 @@ namespace AgeOfVillages.Sim
         /// </summary>
         public static Unit Field(MatchState s, GameDefs d, Building b, int lane, int unit, TilePos? at = null, List<TilePos> taken = null)
         {
+            if (StreamPace.Opening(s, d)) return null;
             taken = taken ?? new List<TilePos>();
             var from = at ?? (WonSpot(s, d, b.Owner, lane, out var spot) ? spot : Door(s, d, b));
             if (!WaveSystem.FreeTileNear(s, d, b.Owner, lane, from, taken, out var tile)) return null;
