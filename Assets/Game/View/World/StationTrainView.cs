@@ -284,7 +284,7 @@ namespace AgeOfVillages.View
             {
                 float a = Noise.Hash(i, 1, 8703) - 0.5f, b = Noise.Hash(i, 2, 8703) - 0.5f, h = Noise.Hash(i, 3, 8703);
                 float sway = Mathf.Sin(t * 0.9f + i * 2.4f) * 0.18f;
-                Puff(rail.TransformPoint(b * 2.4f + sway, 0.5f + h * 1.7f, Haze - 0.3f + a * 3.4f), 1.1f + 0.7f * h, Dust, thick * 0.55f);
+                Puff(rail.TransformPoint(b * 2.4f + sway, 0.3f + h * 1.3f, Haze - 0.8f + a * 3.8f), 1.1f + 0.7f * h, Dust, thick * 0.55f);
             }
             bool running = end > Start0 + 0.5f && end < End - 0.1f;
             for (int i = 0; i < 4 && running; i++) Puff(rail.TransformPoint((i - 1.5f) * 0.5f, 0.2f, end - Noise.Hash(i, 4, 8703)), 0.55f, Dust, 0.4f);
