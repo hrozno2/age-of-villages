@@ -69,14 +69,16 @@ namespace AgeOfVillages.Sim
                     for (int x = -ring; x <= ring; x++)
                     {
                         at = new TilePos(stop.X / Geo.Tile + x, stop.Y / Geo.Tile + y);
-                        if ((Math.Abs(x) == ring || Math.Abs(y) == ring) && Free(s, at)) return true;
+                        if ((Math.Abs(x) == ring || Math.Abs(y) == ring) && Free(s, d, at)) return true;
                     }
             at = default(TilePos);
             return false;
         }
 
-        static bool Free(MatchState s, TilePos at)
+        // Beside the railway, not on it, with room for everybody who comes up: a big wave fills the three tiles round the mouth.
+        static bool Free(MatchState s, GameDefs d, TilePos at)
         {
+            if (TrainSystem.Near(s, d, Geo.TileCenter(at), 3 * Geo.Tile)) return false;
             for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) if (!Galleries.Open(s, new TilePos(at.X + x, at.Y + y))) return false;
             var t = s.Map.At(at.X, at.Y);
             return t != Terrain.Forest && !TerrainRules.Unbuildable(t) && !GrovesAndGalleries.AnyoneOn(s, at, 1, 1);
