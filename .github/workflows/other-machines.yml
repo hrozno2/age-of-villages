@@ -65,6 +65,8 @@ jobs:
             Assets/Game/Sim.Tests
             Assets/Game/View/Update
             Assets/Game/View.Tests/Update
+            Assets/Game/View/Net
+            Assets/Game/View.Tests/Net
       - if: runner.os == 'Linux'
         run: sudo apt-get update -q && sudo apt-get install -qy --no-install-recommends xvfb libgl1-mesa-dri libgl1 libglu1-mesa
       - shell: bash
