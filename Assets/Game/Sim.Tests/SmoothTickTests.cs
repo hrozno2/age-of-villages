@@ -216,6 +216,30 @@ namespace AgeOfVillages.Sim.Tests
             Assert.Greater(seen[2], 0, "some shut the hall in");
         }
 
+        // Which towers stand unguarded is worked out once for a side while all heroes decide: together they must decide as
+        // they do one by one, and once they are done nothing old may be left over.
+        [Test]
+        public void HeroesDecideTogetherAsTheyDoOneByOne()
+        {
+            var session = new MatchSession(MapLayout.Badlands, 4, 5, 0, TestWorld.LoadDefs(), houseRules: Stream.Id) { BotPlaysHuman = true };
+            for (int look = 0; look < 60; look++)
+            {
+                for (int i = 0; i < 50; i++) session.Step();
+                string save = SaveFile.From(session).Write();
+                var together = SaveFile.Load(SaveFile.Parse(save), TestWorld.LoadDefs(), out _);
+                var alone = SaveFile.Load(SaveFile.Parse(save), TestWorld.LoadDefs(), out _);
+                HeroAi.DecideAll(together.Match.State, together.Match.Defs);
+                foreach (var h in alone.Match.State.Heroes) HeroAi.Decide(alone.Match.State, alone.Match.Defs, h);
+                Assert.AreEqual(Snapshot.Write(alone), Snapshot.Write(together), "tick " + session.Match.State.Tick);
+                foreach (var m in new[] { together.Match, alone.Match })
+                {
+                    m.State.Units.RemoveAll(u => !u.IsHero); // now nobody guards the heroes any more
+                    foreach (var h in m.State.Heroes) HeroAi.Decide(m.State, m.Defs, h);
+                }
+                Assert.AreEqual(Snapshot.Write(alone), Snapshot.Write(together), "alone, tick " + session.Match.State.Tick);
+            }
+        }
+
         [Test]
         public void TheSiteScoreIsTheSumOfThePreview()
         {

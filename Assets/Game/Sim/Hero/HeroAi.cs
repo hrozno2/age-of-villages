@@ -17,7 +17,7 @@ namespace AgeOfVillages.Sim
         /// Every hero in turn. Nobody moves, is hurt or changes sides while they decide, so UnguardedTowers keeps its answer
         /// for a side until the next side asks; a side's heroes follow each other in the list.
         /// </summary>
-        internal static void DecideAll(MatchState s, GameDefs d)
+        public static void DecideAll(MatchState s, GameDefs d)
         {
             s.HeroAvoidOf = -1;
             foreach (var h in s.Heroes) Decide(s, d, h);
