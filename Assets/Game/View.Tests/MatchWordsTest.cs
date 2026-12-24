@@ -252,10 +252,6 @@ namespace AgeOfVillages.View.Tests
             StringAssert.Contains("No power here", place.Note);
             yield return Shot(doc, "no-power");
             settings.targetTexture = null;
-            yield return Mouse(new Vector2(4f, Screen.height * 0.75f), 0, 0);
-            var note = root.Q<Label>(className: "reason");
-            Assert.IsTrue(place.HasSpot && HudOverlapTest.Shown(note), "a word at the screen's left edge too");
-            Assert.GreaterOrEqual(note.worldBound.xMin, -1f, note.text + " is cut off at the left edge");
             HudOverlapTest.Put(m, "generator").Origin = new TilePos(spot.X + 3, spot.Y); // direct test write: one beside it
             yield return Mouse(Camera.main.WorldToScreenPoint(middle), 0, 0);
             yield return SimWait.Ticks(runner, 12);

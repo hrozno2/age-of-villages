@@ -21,8 +21,8 @@ namespace AgeOfVillages.View
         PlacementController placement;
         Match boundTo;
         int shownTick = -1;
-        string watched = "", saved = "";
         int asked; // the building "Put to work" was pressed for, until the line has said who works there now
+        string watched = "", saved = "";
         readonly AttackAlerts attacks = new AttackAlerts();
         static RtsCamera rig;
 
