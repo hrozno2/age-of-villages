@@ -8,7 +8,7 @@ namespace AgeOfVillages.View
     /// <summary>
     /// HUD v2: the map sits bottom left; heroes are 14 px heads (a ring for your side, a square for theirs, hidden while
     /// dead), lane towers 12 px glyphs that grey out with a cross when they fall, camps a tent with a bone ring filling
-    /// while they respawn, a great monster its own sign (brass while up) with its timer; team calls are pins with the
+    /// while they respawn, the Thunderbird pit a bird (brass while up) with its timer; team calls are pins with the
     /// call's glyph and one expanding ring; Alt+click raises <see cref="AltClicked"/> (a call there); the camera frame
     /// is cream. Colours follow <see cref="HudArt"/> (yours orange, theirs sky blue, neutral bone).
     /// The minimap in the HUD's top-left corner (Hud.uxml "minimap"). A terrain layer (ground, forest, fertile soil,
@@ -72,7 +72,6 @@ namespace AgeOfVillages.View
         readonly List<Vector3> headAt = new List<Vector3>();
         readonly List<bool> headSeen = new List<bool>();
         Label bossTime;
-        int bossSeconds = -1;
         VisualElement glyphs, fog;
         Texture2D unseen;
         int unseenLook = -1, unseenRow;
@@ -876,18 +875,17 @@ namespace AgeOfVillages.View
                 Put(towerMarks[i], ToMinimap(tm.At), 12f);
             }
 
-            // Camps: a tent. A great monster: its own sign, brass, going where it goes as long as you see it (the Red Ghost
-            // in your town); else at its camp, grey while it is not there, with the time until the next one under it.
+            // Camps: a tent; the Thunderbird's pit a bird, grey with the time under it, brass while it is up.
             int nCamps = s.Lane != null ? s.Lane.Camps.Length : 0;
             while (campMarks.Count < nCamps)
             {
                 var c = HudArt.Icon(null, "minimap__camp");
                 glyphs.Insert(0, c);
                 campMarks.Add(c);
-                Says(c, () => CampWords(c));
+                Says(c, () => (c.ClassListContains("minimap__boss") ? "Monster" : "Camp") + (c.ClassListContains("up") ? "" : ", not there now"));
             }
             NoteCamps(s);
-            for (int i = 0, ticks = 0; i < campMarks.Count; i++)
+            for (int i = 0; i < campMarks.Count; i++)
             {
                 bool shown = i < nCamps;
                 if (shown && !Camps.IsBoss(s, d, i) && !FogOfWar.Seen(WorldSpace.TileCenter(s.Lane.Camps[i].Pos))) shown = false;
@@ -895,32 +893,25 @@ namespace AgeOfVillages.View
                 if (!shown) continue;
                 var camp = s.Lane.Camps[i];
                 bool boss = Camps.IsBoss(s, d, i);
-                string sign = boss ? HudArt.BossSign(d, StreamSpoils.NextMonster(s, d, i, out ticks)) : null;
-                foreach (var b in HudArt.BossSigns) campMarks[i].EnableInClassList(b, b == sign);
+                campMarks[i].EnableInClassList("icon-i-boss", boss);
                 campMarks[i].EnableInClassList("icon-i-camp", !boss);
                 campMarks[i].EnableInClassList("minimap__boss", boss);
-                var beast = boss && camp.Up ? Camps.NeutralById(s, camp.FirstId) : null;
-                bool seen = beast != null && !FogOfWar.Hides(beast.Owner, beast.Pos);
-                bool there = boss ? camp.Up && (seen || !StreamLate.Away(s, d, i)) : CampUp(s, i);
-                campMarks[i].EnableInClassList("up", there);
-                var at = ToMinimap(seen ? WorldSpace.FromMilli(beast.Pos) : WorldSpace.TileCenter(camp.Pos));
-                Put(campMarks[i], at, !boss ? 12f : there ? 20f : 16f);
+                campMarks[i].EnableInClassList("up", boss ? camp.Up : CampUp(s, i));
+                var at = ToMinimap(WorldSpace.TileCenter(camp.Pos));
+                Put(campMarks[i], at, boss ? 16f : 12f);
                 if (!boss) continue;
                 if (bossTime == null)
                 {
                     bossTime = new Label { name = "minimap-boss-time", pickingMode = PickingMode.Ignore };
                     bossTime.AddToClassList("minimap__boss-time");
-                    campMarks[i].RemoveFromHierarchy();
-                    glyphs.Insert(glyphs.IndexOf(callPins[0]), campMarks[i]); // over the towers, under the pins and the heads
-                    glyphs.Insert(glyphs.IndexOf(callPins[0]), bossTime);
+                    glyphs.Insert(glyphs.IndexOf(callPins[0]), bossTime); // under the pins and the heads
                 }
-                // Everybody knows the time in the core game; in the old one it needs a working Telegraph Office (where the
-                // match has support buildings).
-                bool known = Stream.On(s) || SupportSystem.Side(s, me) == null || SupportSystem.Has(s, d, me, SupportSystem.Telegraph);
-                bossTime.EnableInClassList("hidden", camp.Up || !known);
-                if (!camp.Up && known)
+                // wiring: the timer needs a working Telegraph Office (where the match has support buildings).
+                bool wired = SupportSystem.Side(s, me) == null || SupportSystem.Has(s, d, me, SupportSystem.Telegraph);
+                bossTime.EnableInClassList("hidden", camp.Up || !wired);
+                if (!camp.Up && wired)
                 {
-                    if (bossSeconds != HudArt.Seconds(ticks)) bossTime.text = HudArt.Clock(bossSeconds = HudArt.Seconds(ticks));
+                    bossTime.text = HudArt.Clock(HudArt.Seconds(camp.RespawnTicks));
                     bossTime.style.left = at.x - 20f;
                     bossTime.style.top = at.y + 8f;
                 }
@@ -994,20 +985,6 @@ namespace AgeOfVillages.View
 
         bool[] campDown = new bool[0];
         Match campsOf;
-
-        // What the pointer reads on a camp's sign: a great monster by its name, and when it comes.
-        string CampWords(VisualElement mark)
-        {
-            var s = runner.Match.State;
-            var d = runner.Match.Defs;
-            int i = campMarks.IndexOf(mark);
-            bool up = mark.ClassListContains("up");
-            if (!Camps.IsBoss(s, d, i)) return up ? "Camp" : "Camp, not there now";
-            string name = MatchEvents.MonsterName(d, StreamSpoils.NextMonster(s, d, i, out int ticks));
-            if (up) return name;
-            if (s.Lane.Camps[i].Up) return name + " has left its camp";
-            return bossTime.ClassListContains("hidden") ? name + ", not there now" : name + " comes here in " + HudArt.Clock(HudArt.Seconds(ticks));
-        }
 
         // A camp somebody cleared out of our sight still shows as up until one of ours looks; one we saw down comes
         // back on its clock, which we know from then.

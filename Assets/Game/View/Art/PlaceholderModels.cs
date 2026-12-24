@@ -64,16 +64,20 @@ namespace AgeOfVillages.View
             return go;
         }
 
+        /// <summary>The figure a monster of the core game borrows until it has its own; any other id is its own.</summary>
+        public static string Figure(string id) { return id == "flyer" ? "thunderbird" : id; }
+
         /// <summary>A unit figure of this def id (or <see cref="BuilderId"/>) for this owner, standing at its root.</summary>
         public static GameObject Unit(string id, int owner)
         {
+            id = Figure(id);
             return Assemble(UnitSpec(id, owner), "Unit " + id, owner, false, IsHeroId(id));
         }
 
         static Spec UnitSpec(string id, int owner) { return SpecFor("u:" + id + ":" + owner + LevelKey(id), () => BuildUnit(id, owner)); }
 
         /// <summary>Makes a figure's model ahead of the moment it is needed.</summary>
-        public static void MakeUnit(string id, int owner) { UnitSpec(id, owner); }
+        public static void MakeUnit(string id, int owner) { UnitSpec(Figure(id), owner); }
 
         // Buildings come in two makes: the close-up one for Medium and High (see MeshKit.Fine) and the plain one for Low.
         // Both are kept once built, so changing the setting back and forth costs nothing the second time.

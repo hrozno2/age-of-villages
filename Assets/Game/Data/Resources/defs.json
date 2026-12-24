@@ -3037,7 +3037,7 @@
       "brews": [
         {"name": "Coyote Tonic", "ingredient": "coyote teeth", "text": "20% more damage for 90 seconds", "from": ["small", "stalkers"], "ticks": 150, "lastTicks": 900, "damagePercent": 20, "armorPercent": 0},
         {"name": "Bearskin Salve", "ingredient": "bear fat", "text": "20% less damage taken for 90 seconds", "from": ["large", "lurker", "hollowback"], "ticks": 150, "lastTicks": 900, "damagePercent": 0, "armorPercent": 20},
-        {"name": "Storm Brew", "ingredient": "flyer's tooth", "text": "35% more damage and 25% less taken for 2 minutes", "from": ["flyer"], "ticks": 300, "lastTicks": 1200, "damagePercent": 35, "armorPercent": 25}
+        {"name": "Storm Brew", "ingredient": "flyer's feather", "text": "35% more damage and 25% less taken for 2 minutes", "from": ["flyer"], "ticks": 300, "lastTicks": 1200, "damagePercent": 35, "armorPercent": 25}
       ],
       "legend": {"name": "The Ghost's Saddle", "text": "50% more damage and 25% less taken, for the rest of the match", "ticks": 600, "heroLevel": 6, "damagePercent": 50, "armorPercent": 25},
       "carrier": {"costWood": 0, "costGold": 0, "cooldownTicks": 150, "hp": 140, "speed": 150, "reach": 1500, "maxTicks": 2400, "seekRange": 10000, "raidSeekRange": 20000, "seekHpPercent": 50, "escortPercent": 100},

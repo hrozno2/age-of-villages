@@ -113,19 +113,6 @@ namespace AgeOfVillages.Sim
             }
         }
 
-        /// <summary>The great monster (its camp kind) that stands in this boss camp or rises there next, and in how many ticks:
-        /// the Red Ghost takes the empty camp at its own time, however long the Flyer would still be away.</summary>
-        public static int NextMonster(MatchState s, GameDefs d, int camp, out int ticks)
-        {
-            var c = s.Lane.Camps[camp];
-            ticks = c.RespawnTicks;
-            if (c.Up || !Stream.On(s) || s.HouseRules.GhostCame) return c.Kind;
-            int ghost = Math.Max(1, Rules(d).ghostTick - s.Tick);
-            if (ghost > ticks) return c.Kind;
-            ticks = ghost;
-            return KindOf(d, Rules(d).ghost);
-        }
-
         /// <summary>A camp was cleared by this side.</summary>
         public static void Cleared(MatchState s, GameDefs d, int side, Camp camp)
         {

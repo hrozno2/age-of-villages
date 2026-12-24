@@ -45,10 +45,10 @@ namespace AgeOfVillages.View
                 case Swatch.Brick: return SurfaceLayer.Brick;
                 case Swatch.Adobe: return SurfaceLayer.Plaster;
                 case Swatch.Canvas: case Swatch.TeamRed: case Swatch.TeamBlue: case Swatch.ClothRed: case Swatch.ClothRedDark: case Swatch.ClothBlue: case Swatch.ClothBlueDark: case Swatch.Shirt: case Swatch.Denim: case Swatch.Duster: case Swatch.PlumCanvas: return SurfaceLayer.Cloth;
-                case Swatch.Leather: case Swatch.Felt: case Swatch.FeltBlack: case Swatch.LizardHide: case Swatch.WingSkin: return SurfaceLayer.Leather;
+                case Swatch.Leather: case Swatch.Felt: case Swatch.FeltBlack: return SurfaceLayer.Leather;
                 case Swatch.Iron: case Swatch.Copper: case Swatch.BlackIron: return SurfaceLayer.Iron;
                 case Swatch.Bark: return SurfaceLayer.Bark;
-                case Swatch.Hay: case Swatch.Crop: case Swatch.CamelHide: case Swatch.CamelHair: case Swatch.HangMoss: return SurfaceLayer.Thatch;
+                case Swatch.Hay: case Swatch.Crop: case Swatch.HangMoss: return SurfaceLayer.Thatch;
                 case Swatch.CoyoteCoat: case Swatch.BearCoat: case Swatch.CatCoat: case Swatch.Horse: case Swatch.HorseDark: return SurfaceLayer.Fur;
                 case Swatch.GatorHide: return SurfaceLayer.Scales;
                 case Swatch.StumpHide: return SurfaceLayer.Bark;
@@ -64,8 +64,7 @@ namespace AgeOfVillages.View
             {
                 case Swatch.Shirt: case Swatch.Denim: case Swatch.Duster: case Swatch.Leather: case Swatch.Felt: case Swatch.FeltBlack: return 0.4f;
                 case Swatch.Rock: case Swatch.RockDark: return 1.5f;
-                case Swatch.LizardHide: case Swatch.WingSkin: return 2f; // a beast as big as a house has big creases
-                case Swatch.CamelHide: case Swatch.StumpHide: return 0.5f; // short fur, finer than the locks
+                case Swatch.StumpHide: return 0.5f;
                 case Swatch.CoyoteCoat: case Swatch.GatorHide: return 0.35f;
                 case Swatch.CatCoat: case Swatch.Horse: case Swatch.HorseDark: return 0.25f;
                 case Swatch.BearCoat: return 0.6f;

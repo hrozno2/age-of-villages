@@ -105,15 +105,14 @@ namespace AgeOfVillages.View
                 Whole.Push(place); WholeGlow.Push(place);
             }
 
-            /// <summary>The limb begun last bends here (a knee, in figure space): what is below follows the shin, or what lies
-            /// that way of it (a wing's outer half).</summary>
-            public void Bends(Limb shin, Vector3 at, float soft, Vector3? way = null)
+            /// <summary>The limb begun last bends here (a knee, in figure space): what is below follows the shin.</summary>
+            public void Bends(Limb shin, Vector3 at, float soft)
             {
                 int i = (int)shin;
                 bool leg = cur == (int)Limb.LegL || cur == (int)Limb.LegR;
                 var size = new Vector3(1f, leg ? legStretch : 1f, 1f);
                 var away = Vector3.Scale(at - joint[cur], size);
-                bends[cur] = new MeshKit.Bend { Bone = i, At = Vector3.Scale(away, scale), Soft = soft * size.y * scale.y, Way = way ?? Vector3.down };
+                bends[cur] = new MeshKit.Bend { Bone = i, At = Vector3.Scale(away, scale), Soft = soft * size.y * scale.y };
                 Used[i] = true;
                 Pivot[i] = Pivot[cur] + away;
             }
@@ -316,7 +315,7 @@ namespace AgeOfVillages.View
             for (int i = 0; i < wagonBed.Length; i++) wagonBed[i] = null; // its driver is one of them
         }
 
-        static bool Animal(string id) { return id == "coyote" || id == "grizzly" || id == "thunderbird" || id == "redghost" || id == "flyer" || SwampCreature(id); }
+        static bool Animal(string id) { return id == "coyote" || id == "grizzly" || id == "thunderbird" || id == "redghost" || SwampCreature(id); }
 
         /// <summary>The one feature a race's head carries, drawn into the head limb.</summary>
         static void RaceHead(float y, float r)
@@ -402,8 +401,7 @@ namespace AgeOfVillages.View
                 case "coyote": Coyote(); height = 0.42f; break;
                 case "grizzly": Grizzly(); height = 0.62f; break;
                 case "thunderbird": Thunderbird(s); height = 1.9f; break;
-                case "redghost": RedGhost(); height = 1.45f * GhostK; break; // the core game's two great monsters
-                case "flyer": TombstoneFlyer(s); height = 1.62f * FlyerK; break;
+                case "redghost": RedGhost(); height = 1.45f * GhostK; break; // the core game's great monster
                 // The core game's soldiers (PlaceholderModels.CoreSoldiers.cs).
                 case "medic": Medic(team); height = 0.86f; break;
                 case "hawker": Hawker(team); height = 0.88f; break;
@@ -447,6 +445,7 @@ namespace AgeOfVillages.View
         /// </summary>
         public static Transform[] RigUnit(GameObject go, string id, int owner)
         {
+            id = Figure(id);
             // The graphics level may have changed since the figure was made; either level's pieces fit it.
             string key = id + ":" + owner;
             if (!rigSpecs.TryGetValue(key + LevelKey(id), out var rig) && !rigSpecs.TryGetValue(key, out rig) && !rigSpecs.TryGetValue(key + ":high", out rig) && !rigSpecs.TryGetValue(key + ":light", out rig)) return null;

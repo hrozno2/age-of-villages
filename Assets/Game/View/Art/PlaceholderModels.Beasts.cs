@@ -7,14 +7,6 @@ namespace AgeOfVillages.View
     /// </summary>
     public static partial class PlaceholderModels
     {
-        static void Ear(Vector3 root, Vector3 tip, float half, Swatch back, Swatch inside)
-        {
-            if (fine) { Tube(new[] { root, Vector3.Lerp(root, tip, 0.45f), tip }, new[] { half * 0.95f, half * 0.75f, 0.003f }, 6, One(back), 2); return; }
-            var w = new Vector3(half, 0f, 0f);
-            f.Tri(root - w, tip, root + w, back);
-            f.Tri(root + w, tip, root - w, inside);
-        }
-
         /// <summary>A small painted eye on the side of the head, looking out and forward.</summary>
         static void BeastEye(int side, Vector3 at, float r)
         {

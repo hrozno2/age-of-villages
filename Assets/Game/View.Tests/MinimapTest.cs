@@ -16,13 +16,6 @@ namespace AgeOfVillages.View.Tests
             yield return null;
         }
 
-        [TearDown]
-        public void PutThingsBack()
-        {
-            FogOfWar.Force = null;
-            typeof(SkirmishSetup).GetProperty("Last").SetValue(null, null);
-        }
-
         [UnityTest]
         public IEnumerator MinimapShowsBothTownHalls()
         {
@@ -211,53 +204,6 @@ namespace AgeOfVillages.View.Tests
             Assert.AreEqual(fellAt.y, down.layout.center.y, 3f, "where it fell (y)");
             Assert.AreEqual(DisplayStyle.None, root.Q("minimap-head-" + theirHero).resolvedStyle.display, "a dead enemy's head hides");
             LogAssert.NoUnexpectedReceived();
-        }
-
-        // The core game (24 Dec): the Red Ghost charged into the town while its sign, a bird, stayed at its camp across the
-        // map; and the time until the next great monster never showed.
-        [UnityTest]
-        public IEnumerator TheGreatMonstersSignGoesWithItAndItsEmptyCampTellsTheTime()
-        {
-            MatchLaunch.StartSkirmish(new SkirmishSetup { Layout = MapLayout.Badlands, Seed = 3, PlayerRace = "human", RivalRace = "human", HouseRules = "stream" });
-            yield return null; yield return SimWait.SceneStarted();
-            FogOfWar.Force = true;
-            var runner = Object.FindAnyObjectByType<MatchRunner>();
-            var hud = Object.FindAnyObjectByType<HudController>();
-            var s = runner.Match.State; var d = runner.Match.Defs;
-            var camp = System.Array.Find(s.Lane.Camps, c => d.lane.campKinds[c.Kind].boss);
-            var hall = Geo.TileCenter(s.Map.TownHalls[runner.HumanPlayer]);
-            runner.Paused = true;
-            yield return new WaitForSecondsRealtime(0.5f); // the marks are placed five times a second
-            var sign = hud.Root.Q(className: "minimap__boss");
-            var time = hud.Root.Q<Label>("minimap-boss-time");
-            SignIs(hud, sign, "icon-i-flyer", false, WorldSpace.TileCenter(camp.Pos), "the Flyer comes first");
-            Assert.AreEqual(DisplayStyle.Flex, time.resolvedStyle.display, "and when is under its camp");
-            Assert.AreEqual(HudArt.Clock(HudArt.Seconds(camp.RespawnTicks)), time.text);
-
-            runner.Paused = false;
-            camp.Kind = d.lane.campKinds.FindIndex(k => k.id == "redghost"); camp.RespawnTicks = 1; s.HouseRules.GhostCame = true;
-            yield return SimWait.Ticks(runner, 4);
-            runner.Paused = true;
-            var ghost = s.Units.Find(u => u.Id == s.HouseRules.GhostId);
-            s.HouseRules.GhostLane = 0; // it charges
-            ghost.Pos = new Vec2i(hall.X + 6000, hall.Y);
-            yield return new WaitForSecondsRealtime(0.5f);
-            SignIs(hud, sign, "icon-i-redghost", true, WorldSpace.FromMilli(ghost.Pos), "in our town");
-            Assert.AreEqual(DisplayStyle.None, time.resolvedStyle.display);
-
-            ghost.Pos = Geo.TileCenter(s.Map.TownHalls[1 - runner.HumanPlayer]);
-            yield return new WaitForSecondsRealtime(0.5f);
-            SignIs(hud, sign, "icon-i-redghost", false, WorldSpace.TileCenter(camp.Pos), "out of our sight: grey, at its camp");
-            LogAssert.NoUnexpectedReceived();
-        }
-
-        static void SignIs(HudController hud, VisualElement sign, string icon, bool up, Vector3 at, string why)
-        {
-            Assert.IsTrue(sign.ClassListContains(icon), why);
-            Assert.AreEqual(up, sign.ClassListContains("up"), why);
-            var want = hud.Minimap.ToMinimap(at);
-            Assert.AreEqual(want.x, sign.layout.center.x, 1.5f, why);
-            Assert.AreEqual(want.y, sign.layout.center.y, 1.5f, why);
         }
 
         // Playtest: "for towers or buildings under attack, a minimap alert on that location should show up". A building

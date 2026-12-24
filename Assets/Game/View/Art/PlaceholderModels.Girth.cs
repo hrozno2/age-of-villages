@@ -4,8 +4,8 @@ using UnityEngine;
 namespace AgeOfVillages.View
 {
     /// <summary>
-    /// What the two great monsters are made of: a body drawn through rings, and the things that lie on it or hang from
-    /// it (hair, cloth, ropes, wings), all placed from the same skin, so nothing floats and nothing sinks in.
+    /// What an animal is made of: a body drawn through rings, and the hair and moss that lie on it or hang from it, all
+    /// placed from the same skin, so nothing floats and nothing sinks in. From lane/monsters, without the monsters.
     /// </summary>
     public static partial class PlaceholderModels
     {
@@ -130,38 +130,10 @@ namespace AgeOfVillages.View
         }
 
         /// <summary>The same locks on both sides of a body, from ring place t0 to t1, growing at the angle a0 and lying down to a1.</summary>
-        static void Mat(Girth[] r, float t0, float t1, float a0, float a1, int locks, float stand, float hang = 0f, Swatch s = Swatch.CamelHair)
+        static void Mat(Girth[] r, float t0, float t1, float a0, float a1, int locks, float stand, float hang, Swatch s)
         {
             for (int side = -1; side <= 1; side += 2)
                 Locks(r, new Vector2(t0, side * a0), new Vector2(t1, side * a0), new Vector2(0f, side * (a1 - a0)), locks, stand, hang, s);
-        }
-
-        /// <summary>A rope or a bone of even thickness through these points.</summary>
-        static void Cord(float thick, Swatch s, params Vector3[] at)
-        {
-            var r = new float[at.Length];
-            for (int i = 0; i < r.Length; i++) r[i] = thick;
-            Tube(at, r, 5, One(s), 2);
-        }
-
-        /// <summary>A living eye under a heavy lid: a wet amber ball, a pupil lying across it, a spark of light.</summary>
-        static void Eye(int side, Vector3 at, float r, Swatch lid)
-        {
-            f.Push(Matrix4x4.TRS(at, Quaternion.LookRotation(new Vector3(side * 0.92f, 0.06f, 0.38f)), Vector3.one));
-            f.Blob(Vector3.zero, Vector3.one * r, 7, 5, Swatch.GoldFleck);
-            f.Blob(new Vector3(0f, -0.08f, 0.72f) * r, new Vector3(0.56f, 0.34f, 0.38f) * r, 6, 4, Swatch.BlackIron);
-            f.Blob(new Vector3(-0.3f, 0.2f, 0.98f) * r, Vector3.one * (0.14f * r), 4, 2, Swatch.Snow);
-            // The lids: the upper one hangs over a third of the ball, the lower one stops short of it.
-            for (int k = 0; k < 2; k++)
-            {
-                float from = k == 0 ? 90f : -90f, to = k == 0 ? 22f : -30f;
-                Fall(8, 3, k == 0, false, One(lid), (i, t) =>
-                {
-                    float a = Mathf.Lerp(-110f, 110f, i / 7f) * Mathf.Deg2Rad, b = Mathf.Lerp(from, to * Mathf.Cos(a * 0.6f), t) * Mathf.Deg2Rad;
-                    return new Vector3(Mathf.Sin(a) * Mathf.Cos(b), Mathf.Sin(b), Mathf.Cos(a) * Mathf.Cos(b)) * (r * (k == 0 ? 1.2f : 1.12f));
-                });
-            }
-            f.Pop();
         }
     }
 }

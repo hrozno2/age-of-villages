@@ -98,9 +98,8 @@ namespace AgeOfVillages.View
         public static readonly Color Horse = Hex(0x7B4A2D);
         public static readonly Color HorseDark = Hex(0x3E2A1C);
         public static readonly Color HardHat = Hex(0xD9A93A);
-        // The core game's two great monsters: the Red Ghost's hide and matted hair, old bone, the Flyer's hide and wing skin.
-        public static readonly Color CamelHide = Hex(0xA04A2C), CamelHair = Hex(0x863E26), OldBone = Hex(0xD9C8A0);
-        public static readonly Color LizardHide = Hex(0x716B4E), WingSkin = Hex(0x9A6242);
+
+        public static readonly Color OldBone = Hex(0xD9C8A0);
 
         // The wild animals' coats, each a run of colours from the belly to the back (the last ones for tips, stripes and noses).
         static readonly Color[] coyoteCoat = { Hex(0xE8DCC4), Hex(0xCDB694), Hex(0xA8855F), Hex(0x8C7A62), Hex(0x625850), Hex(0x2B2522) };
@@ -243,7 +242,7 @@ namespace AgeOfVillages.View
         // People's clothes in the sides' colours, dusty and faded (rings and bars keep TeamRed and TeamBlue); a ninth row.
         ClothRed, ClothRedDark, ClothBlue, ClothBlueDark,
         BlackIron, PlumCanvas, RanchRed, // the build looks; the tenth row
-        CamelHide, CamelHair, OldBone, LizardHide, WingSkin, // the two great monsters; into an eleventh row
+        OldBone, // teeth and tusks; into an eleventh row
         CoyoteCoat, BearCoat, CatCoat, GatorHide, StumpHide, HangMoss, // the wild animals' coats, each many colours (see Palette.Coat)
     }
 
@@ -318,11 +317,7 @@ namespace AgeOfVillages.View
                 case Swatch.BlackIron: return Palette.BlackIron;
                 case Swatch.PlumCanvas: return Palette.PlumCanvas;
                 case Swatch.RanchRed: return Palette.RanchRed;
-                case Swatch.CamelHide: return Palette.CamelHide;
-                case Swatch.CamelHair: return Palette.CamelHair;
                 case Swatch.OldBone: return Palette.OldBone;
-                case Swatch.LizardHide: return Palette.LizardHide;
-                case Swatch.WingSkin: return Palette.WingSkin;
                 case Swatch.Soil: return Palette.FertileSoil;
                 case Swatch.Furrow: return Palette.FertileFurrow;
                 case Swatch.GoldFleck: return Palette.GoldFleck;

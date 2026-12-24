@@ -117,16 +117,6 @@ namespace AgeOfVillages.View
             }
         }
 
-        /// <summary>The great monsters' signs, in the news, on the posters and on the minimap; the first is any other's.</summary>
-        public static readonly string[] BossSigns = { "icon-i-boss", "icon-i-flyer", "icon-i-redghost" };
-
-        /// <summary>The sign of this boss camp kind.</summary>
-        public static string BossSign(GameDefs d, int kind)
-        {
-            string id = d.lane.campKinds[kind].id;
-            return id == "flyer" ? BossSigns[1] : id == "redghost" ? BossSigns[2] : BossSigns[0];
-        }
-
         /// <summary>The hero's role as the HUD names it ("Carry", "Tank"), from the defs.</summary>
         public static string RoleName(GameDefs d, int heroDef)
         {

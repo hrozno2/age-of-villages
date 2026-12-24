@@ -37,7 +37,6 @@
 .icon-i-cs { background-image: url("project://database/Assets/Game/View/Art/Icons/i-cs.png"); -unity-background-scale-mode: scale-to-fit; }
 .icon-i-death { background-image: url("project://database/Assets/Game/View/Art/Icons/i-death.png"); -unity-background-scale-mode: scale-to-fit; }
 .icon-i-enlisted { background-image: url("project://database/Assets/Game/View/Art/Icons/i-enlisted.png"); -unity-background-scale-mode: scale-to-fit; }
-.icon-i-flyer { background-image: url("project://database/Assets/Game/View/Art/Icons/i-flyer.png"); -unity-background-scale-mode: scale-to-fit; }
 .icon-i-food { background-image: url("project://database/Assets/Game/View/Art/Icons/i-food.png"); -unity-background-scale-mode: scale-to-fit; }
 .icon-i-gold { background-image: url("project://database/Assets/Game/View/Art/Icons/i-gold.png"); -unity-background-scale-mode: scale-to-fit; }
 .icon-i-hall { background-image: url("project://database/Assets/Game/View/Art/Icons/i-hall.png"); -unity-background-scale-mode: scale-to-fit; }
@@ -45,7 +44,6 @@
 .icon-i-lead { background-image: url("project://database/Assets/Game/View/Art/Icons/i-lead.png"); -unity-background-scale-mode: scale-to-fit; }
 .icon-i-lock { background-image: url("project://database/Assets/Game/View/Art/Icons/i-lock.png"); -unity-background-scale-mode: scale-to-fit; }
 .icon-i-people { background-image: url("project://database/Assets/Game/View/Art/Icons/i-people.png"); -unity-background-scale-mode: scale-to-fit; }
-.icon-i-redghost { background-image: url("project://database/Assets/Game/View/Art/Icons/i-redghost.png"); -unity-background-scale-mode: scale-to-fit; }
 .icon-i-respawn { background-image: url("project://database/Assets/Game/View/Art/Icons/i-respawn.png"); -unity-background-scale-mode: scale-to-fit; }
 .icon-i-sun { background-image: url("project://database/Assets/Game/View/Art/Icons/i-sun.png"); -unity-background-scale-mode: scale-to-fit; }
 .icon-i-tower { background-image: url("project://database/Assets/Game/View/Art/Icons/i-tower.png"); -unity-background-scale-mode: scale-to-fit; }

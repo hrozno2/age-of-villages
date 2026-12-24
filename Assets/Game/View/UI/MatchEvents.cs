@@ -22,8 +22,6 @@ namespace AgeOfVillages.View
         /// <summary>wiring: a request to the viewer's own town, and what it names (-1 for none): the shop item, the
         /// building, the unit for the board; Tier asks name the item that needs the next hall tier.</summary>
         public bool Ask, AskTier;
-        /// <summary>The sign beside the words, where the kind of event alone does not say it (which great monster); null for the kind's own.</summary>
-        public string Icon;
         /// <summary>Land round: a click on the line moves the view to At.</summary>
         public bool Jump;
         public int AskItem, AskBuilding, AskUnit;
@@ -64,7 +62,6 @@ namespace AgeOfVillages.View
         readonly List<TowerMark> towers = new List<TowerMark>();
         /// <summary>The great monster that was up last, by name.</summary>
         public static string LastBoss { get; private set; } = "The Thunderbird";
-        string lastSign;
         bool bossUp, sundown, alertOn, ghostCharge;
         int noonSteps;
         readonly int[] bossKills = new int[Sides.MaxSeats];
@@ -147,21 +144,21 @@ namespace AgeOfVillages.View
             {
                 int boss = BossCamp(s, d);
                 bool up = boss >= 0 && s.Lane.Camps[boss].Up;
-                if (up) { LastBoss = BossName(s, d); lastSign = HudArt.BossSign(d, s.Lane.Camps[boss].Kind); }
-                if (up && !bossUp) Raise(MatchEventKind.BossRisen, -1, -1, Stream.On(s) ? "A big monster is awake: " + LastBoss.Replace("The ", "the ") : LastBoss + " has risen", RisenLine(s), Stream.On(s) ? WorldSpace.TileCenter(s.Lane.Camps[boss].Pos) : Vector3.zero, lastSign);
+                if (up) LastBoss = BossName(s, d);
+                if (up && !bossUp) Raise(MatchEventKind.BossRisen, -1, -1, Stream.On(s) ? "A big monster is awake: " + LastBoss.Replace("The ", "the ") : LastBoss + " has risen", RisenLine(s), Stream.On(s) ? WorldSpace.TileCenter(s.Lane.Camps[boss].Pos) : Vector3.zero);
                 bossUp = up;
                 bool charge = StreamLate.GhostCharges(s); // the core game: the Red Ghost charges a town
                 if (charge && !ghostCharge)
                 {
                     bool ours = HudArt.Friend(s.HouseRules.GhostFoe, runner.HumanPlayer);
-                    Raise(MatchEventKind.BossRisen, -1, -1, BossName(s, d) + " charges!", "Down the " + HeroNames.Lane(s.Map, s.HouseRules.GhostLane, false) + (ours ? " at your town" : " at their town"), Vector3.zero, lastSign);
+                    Raise(MatchEventKind.BossRisen, -1, -1, BossName(s, d) + " charges!", "Down the " + HeroNames.Lane(s.Map, s.HouseRules.GhostLane, false) + (ours ? " at your town" : " at their town"), Vector3.zero);
                 }
                 ghostCharge = charge;
                 for (int side = 0; side < bossKills.Length && side < s.Lane.BossKills.Length; side++)
                 {
                     if (s.Lane.BossKills[side] > bossKills[side])
                         Raise(MatchEventKind.BossTaken, side, -1, LastBoss + " is down",
-                            !Stream.On(s) ? HudArt.SideName(side, runner.HumanPlayer) + " carry its storm" : side == runner.HumanPlayer ? "your heroes have its prize" : "their heroes have its prize", Vector3.zero, lastSign);
+                            !Stream.On(s) ? HudArt.SideName(side, runner.HumanPlayer) + " carry its storm" : side == runner.HumanPlayer ? "your heroes have its prize" : "their heroes have its prize", Vector3.zero);
                     bossKills[side] = s.Lane.BossKills[side];
                 }
                 if (LaneSystem.EndingRulesApply(s))
@@ -240,18 +237,16 @@ namespace AgeOfVillages.View
         public static string BossName(MatchState s, GameDefs d)
         {
             if (s.Lane != null && s.Lane.Camps != null)
-                foreach (var c in s.Lane.Camps) if (d.lane.campKinds[c.Kind].boss && c.Up) return MonsterName(d, c.Kind);
+                foreach (var c in s.Lane.Camps)
+                {
+                    var k = d.lane.campKinds[c.Kind];
+                    if (!k.boss || !c.Up) continue;
+                    foreach (var u in d.lane.campUnits) if (u.id == k.unit) return u.name;
+                }
             return "The Thunderbird";
         }
 
-        /// <summary>The name of the monster of this camp kind.</summary>
-        public static string MonsterName(GameDefs d, int kind)
-        {
-            foreach (var u in d.lane.campUnits) if (u.id == d.lane.campKinds[kind].unit) return u.name;
-            return "";
-        }
-
-        // Why a great monster matters: the Red Ghost's one legendary item, the Flyer's tooth for the strongest drink.
+        // Why a great monster matters: the Red Ghost's one legendary item, the flyer's feather for the strongest drink.
         static string RisenLine(MatchState s)
         {
             return !Stream.On(s) ? "Over the arroyo" : s.HouseRules.GhostCame ? "The side that kills it can make the strongest item in the game" : "The side that kills it can make the strongest drink for a hero";
@@ -268,9 +263,9 @@ namespace AgeOfVillages.View
             return d.heroes != null && def >= 0 && def < d.heroes.Count ? d.heroes[def].name : "A hero";
         }
 
-        void Raise(MatchEventKind kind, int side, int heroDef, string text, string sub, Vector3 at, string icon = null)
+        void Raise(MatchEventKind kind, int side, int heroDef, string text, string sub, Vector3 at)
         {
-            if (Raised != null) Raised(new MatchEvent { Kind = kind, Side = side, HeroDef = heroDef, Text = text, Sub = sub, At = at, Icon = icon });
+            if (Raised != null) Raised(new MatchEvent { Kind = kind, Side = side, HeroDef = heroDef, Text = text, Sub = sub, At = at });
         }
     }
 }

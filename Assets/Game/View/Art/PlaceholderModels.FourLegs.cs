@@ -33,7 +33,7 @@ namespace AgeOfVillages.View
         static readonly Limb[] beastLeg = { Limb.LegBL, Limb.LegBR, Limb.LegFL, Limb.LegFR }, beastShin = { Limb.ShinBL, Limb.ShinBR, Limb.ShinFL, Limb.ShinFR };
 
         /// <summary>The whole animal but for its fur, ears, eyes and teeth. Its neck is the Upper limb, its jaw the Head, its
-        /// tail LegL (as on the Tombstone Flyer). Base stays selected.</summary>
+        /// tail LegL. Base stays selected.</summary>
         static void Beast(FourLegs b)
         {
             for (int i = 0; i < 4; i++)

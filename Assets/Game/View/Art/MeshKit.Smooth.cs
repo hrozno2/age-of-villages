@@ -172,10 +172,8 @@ namespace AgeOfVillages.View
         {
             public int Bone;
             public Vector3 At;
-            /// <summary>Half the length over which the two bones share the surface.</summary>
+            /// <summary>Half the height over which the two bones share the surface.</summary>
             public float Soft;
-            /// <summary>Which way the lower bone lies: down for a leg, outward for a wing, back for a tail.</summary>
-            public Vector3 Way;
         }
 
         /// <summary>
@@ -198,7 +196,7 @@ namespace AgeOfVillages.View
                     var w = new BoneWeight { boneIndex0 = i, weight0 = 1f };
                     if (bends[i].Bone > 0)
                     {
-                        float below = Mathf.SmoothStep(0f, 1f, (Vector3.Dot(at - bends[i].At, bends[i].Way) + bends[i].Soft) / (2f * bends[i].Soft));
+                        float below = Mathf.SmoothStep(0f, 1f, (bends[i].At.y + bends[i].Soft - at.y) / (2f * bends[i].Soft));
                         if (below >= 0.5f) { w.boneIndex0 = bends[i].Bone; w.weight0 = below; w.boneIndex1 = i; w.weight1 = 1f - below; }
                         else { w.weight0 = 1f - below; w.boneIndex1 = bends[i].Bone; w.weight1 = below; }
                     }

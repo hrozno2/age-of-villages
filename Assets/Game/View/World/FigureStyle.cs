@@ -44,6 +44,7 @@ namespace AgeOfVillages.View
 
         public static Style Of(string id)
         {
+            id = PlaceholderModels.Figure(id);
             switch (id)
             {
                 case "deputy": return new Style { Weapon = Weapon.Shotgun, Gait = Gait.Biped, Stride = 0.95f, AimTurn = 22f };
@@ -80,7 +81,6 @@ namespace AgeOfVillages.View
                 case "mudjaw": return new Style { Weapon = Weapon.Bite, Gait = Gait.Quadruped, Stride = 1.1f };
                 case "hollowback": return new Style { Weapon = Weapon.Bite, Gait = Gait.Quadruped, Stride = 1.3f };
                 case "redghost": return new Style { Weapon = Weapon.Bite, Gait = Gait.Quadruped, Stride = 2.6f }; // the core game
-                case "flyer": return new Style { Weapon = Weapon.Bite, Gait = Gait.Flyer, Stride = 2.6f };
                 default: return new Style { Weapon = Weapon.Rifle, Gait = Gait.Biped, Stride = 1f };
             }
         }
