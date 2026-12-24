@@ -44,7 +44,12 @@ namespace AgeOfVillages.View
                 if (stat.ClassListContains("carded")) continue; // the stock outlives a new build of the parts
                 stat.AddToClassList("carded");
                 int k = i;
-                HoverCard.Attach(stat, () => PanelKit.Words(Resources[k], Resources[k].ToLowerInvariant(), HudSkin.Signed(hudc.Rates.Shown(Resources[k])) + " a minute", For[k]));
+                HoverCard.Attach(stat, () =>
+                {
+                    var c = PanelKit.Words(Resources[k], null, HudSkin.Signed(hudc.Rates.Shown(Resources[k])) + " a minute", For[k]);
+                    c.IconClass = "icon-i-" + Resources[k].ToLowerInvariant();
+                    return c;
+                });
             }
             shownTick = int.MinValue;
             boundTo = null;

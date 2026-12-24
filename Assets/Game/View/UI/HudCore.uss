@@ -9,7 +9,7 @@
 .hud--core #roster-mount > .roster-header__discount { display: none; }
 
 /* ---------- The heroes: five squares over the minimap ---------- */
-.hud--core .region.team-column { left: 4px; top: auto; bottom: 268px; width: 260px; height: 64px; }
+.hud--core .region.team-column { left: 4px; top: auto; bottom: 268px; width: 260px; height: 78px; }
 .hud--core #team-column > .roster-mount {
     height: auto;
     padding: 0;
@@ -22,12 +22,12 @@
 .hud--core #roster-mount .roster-tile,
 .hud--core #roster-mount .roster-tile.selected,
 .hud--core #roster-mount .roster-tile.roster-tile--can-buy {
-    width: 48px;
-    height: 62px;
+    width: 49px;
+    height: 76px;
     flex-direction: column;
     align-items: stretch;
     justify-content: flex-start;
-    margin: 0 4px 0 0;
+    margin: 0 3px 0 0;
     padding: 0;
     border-width: 2px;
     border-left-width: 2px;
@@ -36,14 +36,14 @@
 }
 .hud--core #roster-mount .roster-tile:hover { background-color: #3B2415; }
 .hud--core #roster-mount .roster-tile.selected { background-color: #5A3A1E; }
-.hud--core #roster-mount .roster-tile .portrait { width: 44px; height: 44px; margin: 0; border-width: 0; border-radius: 1px; }
+.hud--core #roster-mount .roster-tile .portrait { width: 45px; height: 45px; margin: 0; border-width: 0; border-radius: 1px; }
 .hud--core #roster-mount .roster-tile.selected .portrait { border-width: 2px; border-color: #F3D891; }
 .hud--core #roster-mount .portrait__well { border-radius: 1px; }
 .hud--core #roster-mount .portrait__role { display: none; }
 .hud--core #roster-mount .portrait__level { right: 1px; bottom: 1px; min-width: 14px; height: 14px; padding: 0 2px; font-size: 11px; }
 .hud--core #roster-mount .roster-tile__body { flex-grow: 0; padding: 2px 1px 0 1px; }
 .hud--core #roster-mount .roster-tile__top { position: absolute; right: 1px; top: -44px; height: 14px; margin: 0; }
-.hud--core #roster-mount .roster-tile__hero,
+.hud--core #roster-mount .roster-tile__hero { margin: 1px -1px 0 -1px; padding: 0; font-size: 10px; -unity-text-align: middle-center; white-space: nowrap; overflow: visible; color: var(--text-bright); }
 .hud--core #roster-mount .roster-tile__role,
 .hud--core #roster-mount .roster-doing,
 .hud--core #roster-mount .roster-said { display: none; }
@@ -71,11 +71,26 @@
 .hud--core .hero-wants .roster-need { height: auto; min-height: 26px; flex-wrap: wrap; } /* the reason under the row, over its whole width */
 .hud--core .hero-wants .roster-need__text { white-space: normal; flex-basis: 120px; }
 .hud--core .hero-wants .roster-need__why { width: 100%; max-width: 100%; margin: 0 0 3px 0; white-space: normal; }
+/* First only who it is and how it stands; the numbers one press behind (HeroPanel.cs). */
+.hero-panel--short #hero-doing, .hero-panel--short #hero-statblock, .hero-panel--short #hero-ability, .hero-panel--short #hero-wants, .hero-panel--short #hero-grit { display: none; }
+.hero-panel__more { align-self: stretch; height: 28px; margin: 6px 0 0 0; justify-content: center; flex-shrink: 0; }
 #resource-bar #population-value.stat__value--crowded { color: #FF8A6E; }
 
 /* ---------- The shop: five shelves of pictures, and the picked item's page ---------- */
 .hud--core .region.shop-slot { width: 860px; top: 78px; bottom: 126px; }
-.core-shop__how { margin: 0 0 5px 0; padding: 0; font-size: 13px; color: #D9C49A; white-space: normal; }
+.core-shop__top { flex-direction: row; align-items: center; height: 38px; margin: 0 0 4px 0; } /* room for two lines: what is under it stays put */
+.core-shop__turn { width: 170px; height: 30px; margin: 0; flex-shrink: 0; justify-content: center; }
+.core-shop__best { flex-direction: row; flex-wrap: wrap; }
+.core-shop__best.hidden, .best-item.hidden { display: none; }
+.best-item { width: 49%; height: 58px; flex-direction: row; align-items: center; margin: 0 1% 5px 0; padding: 0 8px 0 6px; border-width: 1px; border-color: #A67C35; border-radius: 3px; background-color: #2A1A0F; }
+.best-item:hover { background-color: #3B2415; }
+.best-item.core-item--wanted { background-color: #24361A; }
+.best-item.core-item--picked { border-width: 1px; border-color: #FFFFFF; background-color: #4A2D1A; }
+.best-item__icon { width: 40px; height: 40px; margin: 0 8px 0 0; flex-shrink: 0; }
+.best-item__words { flex-grow: 1; flex-shrink: 1; flex-basis: 0; }
+.best-item__name { margin: 0; padding: 0; font-size: 15px; -unity-font-style: bold; color: #F7ECD2; white-space: normal; }
+.best-item__who { margin: 0; padding: 0; font-size: 13px; color: #CDB68F; }
+.core-shop__how { flex-grow: 1; flex-shrink: 1; flex-basis: 0; margin: 0 8px 0 0; padding: 0; font-size: 13px; color: #D9C49A; white-space: normal; }
 .core-shop { flex-direction: row; align-items: flex-start; }
 .core-shop__shelves { flex-grow: 1; flex-shrink: 1; flex-basis: 0; }
 .core-shelf { flex-direction: row; align-items: flex-start; padding: 3px 0 0 0; border-bottom-width: 1px; border-color: #3A2716; }
@@ -87,24 +102,28 @@
 .core-item:hover { background-color: #3B2415; }
 .core-item--picked { border-width: 2px; border-color: #FFFFFF; background-color: #4A2D1A; }
 .core-item--wanted { background-color: #24361A; }
-.core-item--off { opacity: 0.35; }
+.core-item__not { display: none; margin: 0; padding: 0; font-size: 11px; color: #CDB68F; }
+.core-item--off .core-item__not { display: flex; }
+.core-item--off .core-item__price { display: none; }
 .core-item__icon { width: 30px; height: 30px; }
 .core-item__price .pn-price__coin { width: 11px; height: 11px; margin: 0 1px 0 0; }
 .core-item__price .pn-price__amount { font-size: 13px; margin: 0 2px 0 0; }
 .core-shop__page { width: 236px; flex-shrink: 0; margin: 0 0 0 10px; padding: 10px; border-radius: 3px; background-color: #150D07; }
-.shop-page__head { flex-direction: row; align-items: center; }
+.shop-page__head { flex-direction: row; align-items: flex-start; height: 112px; overflow: hidden; } /* a fixed height, as the next two: Make stays under the pointer */
 .shop-page__icon { width: 52px; height: 52px; margin: 0 10px 0 0; }
 .shop-page__words { flex-grow: 1; flex-shrink: 1; flex-basis: 0; }
 .shop-page__name { margin: 0 0 3px 0; padding: 0; font-size: 18px; -unity-font-style: bold; color: #F3D891; white-space: normal; }
 .shop-page__job { margin: 0 0 3px 0; padding: 0; font-size: 14px; color: #F7ECD2; white-space: normal; }
 .shop-page__stats { margin: 8px 0 0 0; padding: 0; font-size: 14px; color: #A6D98A; white-space: normal; }
 .shop-page__who { margin: 8px 0 0 0; padding: 0; font-size: 13px; color: #CDB68F; white-space: normal; }
-.shop-page__order { flex-direction: row; align-items: center; margin: 8px 0 0 0; }
+.shop-page__order { flex-direction: row; align-items: center; height: 36px; margin: 4px 0 0 0; }
+.shop-page__state { height: 58px; margin: 4px 0 0 0; }
+.shop-page__making { margin: 0 0 4px 0; padding: 0; font-size: 14px; color: #F7ECD2; white-space: normal; }
 .shop-page__for { flex-grow: 1; flex-shrink: 1; flex-basis: 0; margin: 0 0 0 8px; padding: 0; font-size: 14px; color: #F7ECD2; white-space: normal; }
 .shop-page__make { width: 82px; height: 30px; flex-shrink: 0; margin: 0; padding: 0; border-width: 1px; border-color: #F3D891; border-radius: 3px; background-color: #CFA24C; color: #231405; font-size: 15px; -unity-font-style: bold; -unity-text-align: middle-center; }
 .shop-page__make:hover { background-color: #E6BF69; }
 .shop-page__make:disabled { background-color: #2A1A0F; border-color: #5A4022; color: #CDB68F; }
-.shop-page__why { margin: 5px 0 0 0; padding: 0; font-size: 13px; color: #FF8A70; white-space: normal; }
+.shop-page__why { margin: 0 0 3px 0; padding: 0; font-size: 13px; color: #FF8A70; white-space: normal; }
 .shop-page__caption { margin: 12px 0 4px 0; padding: 0; font-size: 14px; -unity-font-style: bold; color: #D9AD52; }
 .shop-tree-row { flex-direction: row; flex-wrap: wrap; }
 .shop-tree-row--under { flex-wrap: nowrap; margin-top: 4px; border-top-width: 2px; border-color: #6B4726; padding-top: 4px; }
@@ -122,7 +141,7 @@
 .hud--core .region.event-feed {
     left: 4px;
     top: auto;
-    bottom: 338px;
+    bottom: 352px;
     width: 260px;
     height: auto;
     padding: 2px 0 0 2px;
