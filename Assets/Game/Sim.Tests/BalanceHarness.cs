@@ -74,6 +74,7 @@ namespace AgeOfVillages.Sim.Tests
             // Peoples round: per seat, the Ruckus meter's peak and roars, slings thrown, Depots standing at the end, freights called.
             /// <summary>Per seat: the people, the build picked on the build board, and what the core game's peoples did.</summary>
             public string[] Race = { "human", "human" }, Build = { "none", "none" };
+            public int[] Links = new int[2];
             public int[] Blown = new int[2], GrovesPlanted = new int[2], GrovesFelled = new int[2], GroveHealed = new int[2];
             public int[] RuckusPeak = new int[2], Roars = new int[2], Slings = new int[2], Depots = new int[2], Freights = new int[2];
             /// <summary>The Sheriff's Hand: per seat and power, times used; and the heroes hit and finished by dynamite, and the health healed.</summary>
@@ -116,6 +117,30 @@ namespace AgeOfVillages.Sim.Tests
                 list[i] = Play(spec, seed, swap ? spec.Level1 : spec.Level0, swap ? spec.Level0 : spec.Level1);
             });
             return list.ToList();
+        }
+
+        // Good-neighbour pairs (measured here before the rule exists): buildings of the first list touching one of the second.
+        static readonly string[][] Pairs = {
+            new[]{"house","saloon"}, new[]{"farm,homestead","windmill"}, new[]{"sheriff,range,stable,teslaworkshop","smithy"},
+            new[]{"watchtower,gatlingtower,sharpshootertower","generator"}, new[]{"watchtower,gatlingtower,sharpshootertower","range"},
+            new[]{"sheriff","saloon"}, new[]{"range","powderhouse"}, new[]{"teslaworkshop","conjurer"}, new[]{"stable","farm,homestead"},
+            new[]{"jail","sheriff"}, new[]{"railstation","sheriff,range,stable,teslaworkshop"}, new[]{"market","saloon"}, new[]{"house","sheriff"} };
+        static int CountLinks(MatchState s, GameDefs d, int p)
+        {
+            int n = 0;
+            foreach (var pair in Pairs)
+                foreach (var a in s.Buildings)
+                {
+                    if (a.Owner != p || !a.Complete || !pair[0].Split(',').Contains(d.buildings[a.Def].id)) continue;
+                    if (s.Buildings.Any(b => b.Owner == p && b.Complete && pair[1].Split(',').Contains(d.buildings[b.Def].id) && Touch(d.buildings[a.Def], a.Origin, d.buildings[b.Def], b.Origin))) n++;
+                }
+            return n;
+        }
+        static bool Touch(BuildingDef a, TilePos p, BuildingDef b, TilePos q)
+        {
+            bool ox = p.X < q.X + b.width && q.X < p.X + a.width, oy = p.Y < q.Y + b.height && q.Y < p.Y + a.height;
+            bool tx = p.X + a.width == q.X || q.X + b.width == p.X, ty = p.Y + a.height == q.Y || q.Y + b.height == p.Y;
+            return (tx && oy) || (ty && ox);
         }
 
         static int Towers(MatchState s, GameDefs d, int player)
@@ -202,6 +227,7 @@ namespace AgeOfVillages.Sim.Tests
                         if (k >= 0) foreach (var h in s.Heroes) r.ItemsAt[h.Owner, k] += h.Items.Count;
                     }
                 }
+                for (int p = 0; p < 2; p++) r.Links[p] = CountLinks(s, m.Defs, p);
                 r.Tick = s.Tick; r.Winner = s.Winner; r.Sundown = s.Lane != null && s.Lane.Sundown;
                 // A match that ended before a sampled minute keeps its last item counts there.
                 int ended = s.Tick / 600;
@@ -394,6 +420,7 @@ namespace AgeOfVillages.Sim.Tests
             sb.Append("| matches | ").Append(ok.Count).Append(sum.Errors > 0 ? " (" + sum.Errors + " threw)" : "").Append(" |\n");
             sb.Append("| wins p0 / p1 / draw | ").Append(sum.Wins0).Append(" / ").Append(sum.Wins1).Append(" / ").Append(sum.Draws).Append(" |\n");
             foreach (var kv in levelWins) sb.Append("| level ").Append(kv.Key).Append(" wins | ").Append(kv.Value.won).Append(" of ").Append(kv.Value.played).Append(" (").Append(Pct(kv.Value.won, kv.Value.played).Trim()).Append(") |\n");
+            sb.Append("| good-neighbour links at the end, mean a town | ").Append(ok.Sum(r => r.Links[0] + r.Links[1]) * 5 / ok.Count / 10.0).Append(" |\n");
             sb.Append("| ended by Sundown | ").Append(ok.Count(r => r.Sundown)).Append(" |\n");
             var mo = minutes.OrderBy(x => x).ToList();
             sb.Append("| length min / p25 / median / p75 / max (minutes) | ").Append(mo[0]).Append(" / ").Append(mo[mo.Count / 4]).Append(" / ").Append(sum.MedianMinutes)
