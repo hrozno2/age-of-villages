@@ -27,7 +27,7 @@ namespace AgeOfVillages.Sim.Tests
 
         static Unit Soldier(Match m, string kind, int owner, Vec2i at, int damage = 0)
         {
-            var u = new Unit { Id = nextId++, Owner = owner, Def = DefIndex.Unit(m.Defs, kind), Lane = 1, Pos = at, Hp = 100000, MaxHp = 100000, Damage = damage, CooldownTicks = 10 };
+            var u = new Unit { Id = nextId++, Owner = owner, Def = DefIndex.Unit(m.Defs, kind), Lane = 1, Pos = at, Hp = 100000, MaxHp = 100000, Damage = damage, CooldownTicks = 10, Cooldown = damage > 0 ? 0 : 1000000 };
             m.State.Units.Add(u);
             return u;
         }
@@ -46,6 +46,7 @@ namespace AgeOfVillages.Sim.Tests
             foreach (var o in m.State.Heroes) if (o != h) { o.UnitId = 0; o.Mode = HeroMode.Dead; o.RespawnTicks = 1000000; }
             hu.Pos = at;
             hu.MaxHp = hu.Hp = 100000;
+            h.Focus = HeroFocus.Hunt; // with no enemy hero left it would march on the town
             return h;
         }
 
@@ -205,8 +206,8 @@ namespace AgeOfVillages.Sim.Tests
         {
             var m = New();
             var at = Middle(m);
-            var h = Alone(m, "marshal", at, out _);
-            Soldier(m, "deputy", 1, Right(at, 2000));
+            var h = Alone(m, "marshal", at, out var hu);
+            hu.TargetEntityId = Soldier(m, "deputy", 1, Right(at, 2000)).Id;
             var t = TeamSystem.Of(m.State, h);
             int cost = HeroLine(m, "marshal").abilityMana * 1000;
             Mana(m, h).Grit = cost / 2;
@@ -251,9 +252,11 @@ namespace AgeOfVillages.Sim.Tests
             hu.Pos = new Vec2i(hall.X + 4 * Geo.Tile, hall.Y + 4 * Geo.Tile);
             Mana(m, h).Grit = max / 2;
             hu.Hp = hu.MaxHp / 2;
+            int hp = hu.Hp;
             TestWorld.Run(m, 10);
             Assert.Greater(Mana(m, h).Grit - max / 2, inField * 3, "at home");
-            Assert.Greater(hu.Hp - hu.MaxHp / 2, hu.MaxHp / 20);
+            TestWorld.Run(m, m.Defs.team.plazaHealPauseTicks); // being hurt holds the healing up a little
+            Assert.Greater(hu.Hp - hp, hu.MaxHp / 20);
         }
 
         [TestCase(MapLayout.Badlands)]
