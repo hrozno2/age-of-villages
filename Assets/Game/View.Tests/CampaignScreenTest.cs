@@ -404,7 +404,7 @@ namespace AgeOfVillages.View.Tests
             yield return OpenMenu();
             var screen = Open();
             yield return null;
-            StringAssert.Contains("Still to come", root.Q<Label>("campaign-long-winter").text, "the bonus campaign is listed, and says it is not there yet");
+            StringAssert.Contains("to open it", root.Q<Label>("campaign-long-winter").text, "the bonus campaign is listed, and says what opens it");
             screen.StartNew("compact", 5);
             yield return null;
             var game = screen.Game;
