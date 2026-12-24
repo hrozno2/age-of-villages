@@ -773,8 +773,8 @@
       "twist": "Last month's train came in empty, with that same odd knot on its door."
     },
     "t04": {
-      "reason": "The river meadows feed two nations. Fill your stores before the frost.",
-      "goal": "Carry in 3500 food before the other side does.",
+      "reason": "The river meadows feed two nations. Fill your stores before the frost comes.",
+      "goal": "Carry in 2500 food before the frost.",
       "twist": "Drovers ride in to help you after four minutes.",
       "defendTwist": "Drovers ride in to help the attackers after four minutes."
     },
@@ -795,7 +795,7 @@
     },
     "t08": {
       "reason": "The harbour watches three shipping lanes, and its guns watch the harbour.",
-      "goal": "Bring down three enemy towers.",
+      "goal": "Bring down two enemy towers.",
       "twist": "You land under fire. Your own towers start damaged.",
       "defendTwist": "The attackers land under your guns. Their towers start damaged."
     },
@@ -827,8 +827,9 @@
     },
     "t14": {
       "reason": "Smugglers run the bays at night, and they have good shots.",
-      "goal": "Bring down eight enemy heroes before they bring down eight of yours.",
-      "twist": "Fog hides them, and it hides you too."
+      "goal": "Bring down six enemy heroes before they bring down six of yours.",
+      "twist": "Fog hides them, and it hides you too. Harbour guards with good rifles join you every four minutes.",
+      "defendTwist": "Fog hides them, and it hides you too. Harbour guards join the attackers every four minutes."
     },
     "t15": {
       "reason": "Something from the First Landing is buried in the ruins.",
@@ -868,11 +869,12 @@
     "t22": {
       "reason": "The only landing on the snowy tail of Kade is already taken.",
       "goal": "Break the town hall.",
-      "twist": "A snowslide has hit both camps. All towers start at half strength."
+      "twist": "A snowslide has hit both camps, theirs the harder. All towers start damaged, and your ship sends deputies every five minutes.",
+      "defendTwist": "A snowslide has hit both camps. All towers start damaged, and the attackers' ship sends them deputies every five minutes."
     },
     "t23": {
       "reason": "One rifle on this ridge can watch three valleys.",
-      "goal": "Bring down both enemy towers.",
+      "goal": "Bring down an enemy tower.",
       "twist": "Mountain guides ride in to help you every six minutes.",
       "defendTwist": "Mountain guides ride in to help the attackers every six minutes."
     },
@@ -913,7 +915,7 @@
     "t30": {
       "reason": "The seawall was broken from outside. The hags' mark is cut into the gate.",
       "goal": "Bring down two enemy towers.",
-      "twist": "The towers on the broken wall are damaged, but the covens send fresh soldiers through the gap every four minutes."
+      "twist": "The towers on the broken wall are damaged, but the covens send fresh soldiers through the gap every three minutes."
     },
     "t31": {
       "reason": "The Glacians are waking, and the hags told them you came to burn their home.",

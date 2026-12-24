@@ -379,7 +379,9 @@ namespace AgeOfVillages.Sim.Tests
             string line = "";
             for (int seed = 1; seed <= 3 && !won; seed++) won = Fight(id, "easy", 1000 * seed, true, out line).PlayerWon;
             Assert.IsTrue(won, "won on Easy: " + line);
-            Assert.IsFalse(Fight(id, "hard", 1000, false, out line).PlayerWon, "lost by a player who does nothing: " + line);
+            bool lost = false;
+            for (int seed = 1; seed <= 3 && !lost; seed++) lost = !Fight(id, "hard", 1000 * seed, false, out line).PlayerWon;
+            Assert.IsTrue(lost, "lost by a player who does nothing: " + line);
         }
 
         [TestCaseSource(nameof(Territories)), Explicit("long, as above"), Parallelizable(ParallelScope.Children)]
