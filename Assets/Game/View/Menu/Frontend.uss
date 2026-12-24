@@ -424,8 +424,8 @@
 .fe .campaign-leader__top { flex-direction: row; align-items: center; }
 .fe .campaign-leader__swatch { width: 14px; height: 14px; margin-right: 8px; border-radius: 2px; }
 .fe .campaign-leader__name { font-size: 14px; -unity-font-style: bold; color: var(--w-text); white-space: normal; margin: 0; padding: 0; }
-.fe .campaign-leader__buttons { flex-wrap: wrap; margin-top: 4px; }
-.fe .fe-button.campaign-small { font-size: 13px; padding: 4px 10px; margin: 2px 4px 2px 0; }
+.fe .campaign-leader__buttons { flex-wrap: wrap; margin-top: 2px; }
+.fe .fe-button.campaign-small { font-size: 13px; padding: 4px 7px; margin: 2px 4px 2px 0; }
 /* A leader's face in a brass frame, and the words beside it. */
 .fe .campaign-speaker { flex-direction: row; align-items: center; flex-shrink: 0; margin: 4px 0; }
 .fe .campaign-speaker__words { flex-basis: 0; flex-grow: 1; margin-left: 10px; }
@@ -435,8 +435,6 @@
 .fe .campaign-leader--faced { padding: 4px 9px; }
 .fe .campaign-leader--faced .campaign-speaker { margin: 0; }
 .fe .campaign-leader--faced .fe-sub { margin-top: 2px; }
-.fe .campaign-leader--faced .campaign-leader__buttons { margin-top: 2px; }
-.fe .campaign-leader--faced .fe-button.campaign-small { padding: 4px 7px; }
 .fe .campaign-journal { flex-grow: 1; flex-shrink: 1; flex-basis: 0; min-height: 80px; }
 .fe .campaign-relic { padding: 4px 12px; margin-bottom: 4px; }
 .fe .campaign-bonus { margin: 4px 0 0 0; }
