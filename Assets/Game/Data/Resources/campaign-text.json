@@ -764,12 +764,13 @@
     "t02": {
       "reason": "Barges have gone missing in the fog. Find out why, and stay the night.",
       "goal": "Keep your town hall standing through the night.",
-      "twist": "Strangers walk out of the fog again and again. One carries a charm tied in an odd knot."
+      "twist": "Your towers are old and half sunk, and strangers walk out of the fog every minute and a half. One carries a charm tied in an odd knot.",
+      "defendTwist": "Strangers walk out of the fog to help you every minute and a half. The attackers' towers are half sunk."
     },
     "t03": {
-      "reason": "The pay for the whole south was robbed on its way, and the robbers went to ground in the camps by the trails.",
-      "goal": "Clear twelve camps before the other side does.",
-      "twist": "The empty pay car stands in the yard, with that same odd knot on its door."
+      "reason": "The rail yard pays the whole south, and the pay train is stopped under the enemy's guns.",
+      "goal": "Bring down two enemy towers so that the train can roll.",
+      "twist": "Last month's train came in empty, with that same odd knot on its door."
     },
     "t04": {
       "reason": "The river meadows feed two nations. Fill your stores before the frost.",
@@ -814,13 +815,13 @@
       "twist": "The defenders hire guns as they go. More arrive every four minutes."
     },
     "t12": {
-      "reason": "Deep wells, steady tolls. In this heat the beasts hold the water, and whoever drives them off drinks.",
-      "goal": "Clear sixteen camps before the other side does.",
+      "reason": "Deep wells, steady tolls. Whoever fills the toll chest first owns the crossing.",
+      "goal": "Carry in 2500 gold before the other side does.",
       "twist": "The heat slows everyone."
     },
     "t13": {
       "reason": "Your ship is holed, and this is the last safe beach before the long crossing.",
-      "goal": "Carry in 3200 wood before the other side does.",
+      "goal": "Carry in 3200 wood to mend the ship.",
       "twist": "A wrecked crew joins you after five minutes.",
       "defendTwist": "A wrecked crew joins the attackers after five minutes."
     },
@@ -888,8 +889,8 @@
     "t26": {
       "reason": "The bluffs are the only shelter when the wind turns.",
       "goal": "Keep your town hall standing until the storm has passed.",
-      "twist": "Riders come at you out of the dust every three minutes.",
-      "defendTwist": "Riders come out of the dust to help you every three minutes."
+      "twist": "The wind has worn your towers down, and riders come at you out of the dust every minute and a half.",
+      "defendTwist": "Riders come out of the dust to help you every minute and a half."
     },
     "t27": {
       "reason": "The jetties point at a blue light across the channel. Somebody built guns to stop you following it.",
@@ -900,23 +901,24 @@
     "t28": {
       "reason": "Your ships need time to unload. Hold the landing until they do.",
       "goal": "Keep your town hall standing until the ships are unloaded.",
-      "twist": "The far shore is not empty. Something comes out of the mist every two minutes."
+      "twist": "The far shore is not empty. Something comes out of the mist every minute and a half, and your towers are half built.",
+      "defendTwist": "Something comes out of the mist to help you every minute and a half."
     },
     "t29": {
-      "reason": "Under the great tree, people stand in ice. Three relics are the seals on their door, and the hags' keepers want them too.",
-      "goal": "Bring three relics home to your Monastery before the keepers do.",
-      "twist": "The first ancient elves to wake join you after eight minutes.",
-      "defendTwist": "The attackers have woken sleepers of their own. They come after eight minutes."
+      "reason": "Under the great tree, people stand in ice. The relics in the woods are the seals on their door, and the hags' keepers want them too.",
+      "goal": "Bring two relics home to your Monastery before the keepers do.",
+      "twist": "The first ancient elves to wake ride with you. More follow every four minutes.",
+      "defendTwist": "The attackers have woken sleepers of their own. More follow every four minutes."
     },
     "t30": {
       "reason": "The seawall was broken from outside. The hags' mark is cut into the gate.",
-      "goal": "Bring down four enemy towers.",
+      "goal": "Bring down three enemy towers.",
       "twist": "The towers on the broken wall are damaged, but the covens send fresh soldiers through the gap every four minutes."
     },
     "t31": {
       "reason": "The Glacians are waking, and the hags told them you came to burn their home.",
       "goal": "Keep your town hall standing until the Glacians listen.",
-      "twist": "After 12 minutes the first Glacians see the lie, and change sides.",
+      "twist": "The Glacians come in strength every minute and a half. After 12 minutes the first of them see the lie, and change sides.",
       "defendTwist": "The cold is on everyone's side here. Both towns get fresh fighters as the battle goes on."
     },
     "t32": {
@@ -933,8 +935,7 @@
     "heroes": "Beat their heroes",
     "points": "Hold the flags",
     "beast": "Hunt the beast",
-    "relics": "Bring the relics home",
-    "camps": "Clear the camps"
+    "relics": "Bring the relics home"
   },
   "battleDefend": {
     "title": "Hold out",
@@ -965,8 +966,7 @@
         "heroes": "They have good shots. Ours are better rested.",
         "points": "Stand on the flag and do not step off it.",
         "beast": "It has eaten two surveyors. That is enough.",
-        "relics": "Bring them home whole, and sign for each one.",
-        "camps": "One camp at a time, and leave the road safe behind you."
+        "relics": "Bring them home whole, and sign for each one."
       },
       "foe": {
         "hall": "This hall has stood through worse than you.",
@@ -976,8 +976,7 @@
         "heroes": "Send your best. I will write their names down.",
         "points": "That flag is ours by law.",
         "beast": "Leave the beast to people who live here.",
-        "relics": "Those relics are on our books.",
-        "camps": "We were clearing those camps before you had a map."
+        "relics": "Those relics are on our books."
       }
     },
     "saints": {
@@ -990,8 +989,7 @@
         "heroes": "Aim for the ones with the good coats. They are in charge.",
         "points": "Three flags, three switches. Turn them all on.",
         "beast": "Big, angry, and probably not a machine. A pity.",
-        "relics": "It still hums! Carry it gently, please.",
-        "camps": "Look under every bedroll. Bandits steal the best parts."
+        "relics": "It still hums! Carry it gently, please."
       },
       "foe": {
         "hall": "Mind the floor. Some of it is not finished.",
@@ -1001,8 +999,7 @@
         "heroes": "My heroes have springs in their boots. Real ones.",
         "points": "Oh, that flag is wired. Did I not say?",
         "beast": "Please do not shoot it. I am drawing it.",
-        "relics": "Do not drop that. You have no idea what it does.",
-        "camps": "Leave me the wreckage. Any wreckage."
+        "relics": "Do not drop that. You have no idea what it does."
       }
     },
     "kin": {
@@ -1015,8 +1012,7 @@
         "heroes": "Stay close to your cousin and shoot what your cousin shoots.",
         "points": "Plant the flag and dance round it.",
         "beast": "Grandfather said it was bigger. Grandfather lied a lot.",
-        "relics": "Heavy old thing. Pass it down the line and sing.",
-        "camps": "Ride in loud. Half of them will run."
+        "relics": "Heavy old thing. Pass it down the line and sing."
       },
       "foe": {
         "hall": "You came without knocking. My mother would be ashamed of you.",
@@ -1026,8 +1022,7 @@
         "heroes": "My riders against yours? Oh, I like you.",
         "points": "That flag is holding up our washing.",
         "beast": "Shoo. That beast is a neighbour.",
-        "relics": "Finders, keepers, slowpoke!",
-        "camps": "We know every camp out here. We used to live in them."
+        "relics": "Finders, keepers, slowpoke!"
       }
     },
     "dominion": {
@@ -1040,8 +1035,7 @@
         "heroes": "Remove their best people. It is the cheapest way.",
         "points": "Own the flags and you own the road. I like owning roads.",
         "beast": "A dead beast has no owner. Until we own it.",
-        "relics": "A relic at home is an asset. A relic on the road is a risk.",
-        "camps": "Clear them. Bandits pay no tolls."
+        "relics": "A relic at home is an asset. A relic on the road is a risk."
       },
       "foe": {
         "hall": "You are standing on an investment.",
@@ -1051,8 +1045,7 @@
         "heroes": "Every hero has a price. Yours was low.",
         "points": "That flag is leased to me for ninety years.",
         "beast": "I had a buyer for that animal.",
-        "relics": "I had already sold those relics.",
-        "camps": "Every camp you clear raises the price of my road. Thank you."
+        "relics": "I had already sold those relics."
       }
     },
     "hags": {
@@ -1067,8 +1060,7 @@
         "heroes": "Such brave heroes. I shall keep their hats.",
         "points": "A flag! We had flags once. The moss took them.",
         "beast": "My pet is hungry, and you did come all this way.",
-        "relics": "Put that back, dear. It was keeping something asleep.",
-        "camps": "My little ones are hungry. Do go and see them."
+        "relics": "Put that back, dear. It was keeping something asleep."
       }
     },
     "glacians": {
@@ -1084,8 +1076,7 @@
         "heroes": "I do not hate you. I was told what you are.",
         "points": "That is our ground. It knows our feet.",
         "beast": "Even the beasts here fear fire.",
-        "relics": "Those are seals. You do not know what you are carrying.",
-        "camps": "Even the wild things here have more right than you."
+        "relics": "Those are seals. You do not know what you are carrying."
       }
     },
     "elves": {

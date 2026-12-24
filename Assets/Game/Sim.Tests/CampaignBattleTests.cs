@@ -54,7 +54,7 @@ namespace AgeOfVillages.Sim.Tests
                 if (def.Goal == MissionGoal.Towers) Assert.LessOrEqual(def.Count, m.State.Mission.StartTowers[1], id + " asks for more towers than the map has");
                 if (def.Goal == MissionGoal.Relics) Assert.LessOrEqual(def.Count, m.State.HouseRules.Relics.Count, id + " asks for more relics than the map has");
                 if (def.Goal == MissionGoal.Points) Assert.Greater(m.State.Points.Length, 0, id + " has flags");
-                if (def.Goal == MissionGoal.Camps || def.Goal == MissionGoal.Beast) Assert.Greater(m.State.Lane.Camps.Length, 0, id + " has camps");
+                if (def.Goal == MissionGoal.Beast) Assert.Greater(m.State.Lane.Camps.Length, 0, id + " has camps");
                 StringAssert.Contains("\"" + id + "\": {\n", words, id + " has words");
             }
             foreach (var dif in d.Difficulties)
@@ -145,19 +145,14 @@ namespace AgeOfVillages.Sim.Tests
             Assert.AreEqual(500, replayed.Match.State.Tick);
         }
 
-        [Test] public void RelicsAtHomeAndClearedCampsAreCounted()
+        [Test] public void EnoughRelicsAtHomeWin()
         {
-            foreach (string goal in new[] { "relics", "camps" })
-            {
-                var s = Session("goal:" + goal + ";side:0;count:2;limit:9000;race:1");
-                Run(s, 5);
-                Assert.AreEqual(Winner.None, s.Match.State.Winner);
-                var st = s.Match.State;
-                if (goal == "camps") st.Lane.CampsCleared[0] = 2;
-                else for (int i = 0; i < 2; i++) { st.HouseRules.Relics[i].Home = st.Buildings.Find(b => b.Owner == 0).Id; st.HouseRules.Relics[i].Owner = 0; }
-                Assert.AreEqual(Winner.Player0, Run(s, 5), goal);
-                Assert.AreEqual(MissionEnd.GoalMet, st.Mission.End, goal);
-            }
+            var s = Session("goal:relics;side:0;count:2;limit:9000;race:1");
+            Assert.AreEqual(Winner.None, Run(s, 5));
+            var st = s.Match.State;
+            for (int i = 0; i < 2; i++) { st.HouseRules.Relics[i].Home = st.Buildings.Find(b => b.Owner == 0).Id; st.HouseRules.Relics[i].Owner = 0; }
+            Assert.AreEqual(Winner.Player0, Run(s, 5));
+            Assert.AreEqual(MissionEnd.GoalMet, st.Mission.End);
         }
 
         // A battle saved with a goal the old game had: the same ground and supplies, today's goal.
@@ -363,6 +358,7 @@ namespace AgeOfVillages.Sim.Tests
         public void ABattleCanBeWonAndLost(string id)
         {
             MyShare(id);
+            if (id == "t32") Assert.Ignore("the final battle has five towns: FinalBattleBatch");
             bool won = false;
             string line = "";
             for (int seed = 1; seed <= 3 && !won; seed++) won = Fight(id, "easy", 1000 * seed, true, out line).PlayerWon;
