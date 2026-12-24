@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Linq;
 using AgeOfVillages.Sim;
 using NUnit.Framework;
 using UnityEngine;
@@ -12,25 +13,31 @@ namespace AgeOfVillages.View.Tests
     /// </summary>
     public class RockScapeTest
     {
+        // Every new game draws a seed, and it changes a map's rock by up to half. These two cost the most of the eight loaded on
+        // Ashfall Caldera, the heaviest map the setup offers.
+        static readonly int[] WorstSeeds = { 11, 12386 };
+
         [UnityTest]
         [Timeout(900000)]
         public IEnumerator RockKeepsOutOfPlay()
         {
             LogAssert.ignoreFailingMessages = true;
-            foreach (var layout in new[] { MapLayout.Badlands, MapLayout.CrownMesa, MapLayout.HoarfrostPass, MapLayout.AshfallCaldera })
+            foreach (var layout in MapCatalog.Picker(DefsLoader.Load()).Union(new[] { MapLayout.IronhorseCut, MapLayout.CrownMesa, MapLayout.HoarfrostPass }))
+            foreach (int seed in WorstSeeds)
             {
+                MatchRunner.StartSeed = seed;
                 yield return MatchScene.Load(layout);
                 yield return SimWait.SceneStarted();
                 for (int i = 0; i < 5; i++) yield return null;
                 var match = Object.FindAnyObjectByType<MatchRunner>().Match;
                 var rock = Object.FindAnyObjectByType<DesertScape>().Rock;
                 Assert.IsNotNull(rock, layout + " has its rock");
-                Debug.Log("[rock] " + layout + ": " + rock.Triangles + " triangles in " + rock.Chunks.Count + " chunks, " + rock.Groups + " groups, "
+                Debug.Log("[rock] " + layout + " seed " + seed + ": " + rock.Triangles + " triangles in " + rock.Chunks.Count + " chunks, " + rock.Groups + " groups, "
                     + rock.Inside.Count + " inside, " + rock.Buttresses + " buttresses");
                 Assert.Greater(rock.Groups, 10, layout + " has rock in groups");
-                Assert.Less(rock.Triangles, 700000, layout + ": the rock stays in budget");
-                if (layout != MapLayout.Badlands) Assert.Greater(rock.Buttresses, 10, layout + "'s mesas have buttresses");
+                Assert.Less(rock.Triangles, 700000, layout + " seed " + seed + ": the rock stays in budget");
                 var map = match.State.Map;
+                if (map.Tiles.Count(t => t == Sim.Terrain.Mesa) > 500) Assert.Greater(rock.Buttresses, 10, layout + "'s mesas have buttresses");
                 foreach (var g in rock.Inside)
                 {
                     Assert.LessOrEqual(g.w, RockScape.LowRock, layout + ": a rock at " + g + " could hide a soldier");
