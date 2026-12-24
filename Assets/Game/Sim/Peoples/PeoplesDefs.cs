@@ -34,6 +34,9 @@ namespace AgeOfVillages.Sim
         public int attackSpeedPercent, roarRetreatPercent;
         public SlingRules sling;
         public RuckusBotRules bot;
+        /// <summary>The core game (houseRules.stream.ruckus): a full meter roars for this many ticks, draining evenly and fed by nothing
+        /// (0: the old rule, decay against gains), and every soldier building waits roarWaitPercent of its usual ticks meanwhile.</summary>
+        public int roarTicks, roarWaitPercent;
     }
 
     /// <summary>Scrap-Sling (the Orcs' town ability): a ready-built guard post thrown onto a spot by a camp; it falls apart after a while.</summary>
