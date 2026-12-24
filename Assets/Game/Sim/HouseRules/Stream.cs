@@ -492,12 +492,11 @@ namespace AgeOfVillages.Sim
         /// has to get off a new building's site first, and where the way does not lead on along the trail: before a
         /// building that stands on it the way goes across, and a step back to its place would undo that for good.
         /// </summary>
-        [ThreadStatic] public static bool OldSide; // throw-away: ZzStandingStill plays every match with and without
         internal static bool Side(MatchState s, GameDefs d, Unit u, out Vec2i step)
         {
             step = default(Vec2i);
             if (u.IsHero || u.Owner < 0 || u.Owner >= s.Players.Length || u.TargetEntityId != 0 || u.Lane < 0 || u.Lane >= s.Map.Lanes.Length) return false;
-            if (!OldSide && s.Occupancy.BuildingAt(new TilePos(u.Pos.X / Geo.Tile, u.Pos.Y / Geo.Tile)) != 0) return false;
+            if (s.Occupancy.BuildingAt(new TilePos(u.Pos.X / Geo.Tile, u.Pos.Y / Geo.Tile)) != 0) return false;
             var w = s.Map.Lanes[u.Lane].Waypoints;
             long best = 6L * Geo.Tile, bx = 0, by = 0; // farther off than this it only walks back
             bool found = false;
@@ -516,9 +515,8 @@ namespace AgeOfVillages.Sim
             long go = (u.Id * 7 % 5 - 2) * 700 - best;
             go = go > 90 ? 90 : go < -90 ? -90 : go;
             step = new Vec2i((int)(bx * go / 1000), (int)(by * go / 1000));
-            if (OldSide) return true; // throw-away
             // The way on from there, to the middle of the field's next tile, has to lead along the trail and not straight
-            // across it. One part along for three across is the most a step from an outer place asks for on open ground.
+            // across it. On open ground even a soldier on an outer place goes one part along for three across.
             var way = LaneRoutes.Field(s, d, u.Owner, u.Lane, s.Players[u.Owner].TargetId);
             if (way == null) return false;
             var there = new Vec2i(u.Pos.X + step.X, u.Pos.Y + step.Y);
