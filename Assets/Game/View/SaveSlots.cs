@@ -9,7 +9,7 @@ using UnityEngine;
 namespace AgeOfVillages.View
 {
     /// <summary>
-    /// The save slots on disk: persistentDataPath/saves/&lt;slot&gt;.sav (outside the project, so saves survive git and
+    /// The save slots on disk: &lt;the player's folder&gt;/saves/&lt;slot&gt;.sav (outside the project, so saves survive git and
     /// worktrees). Tests point <see cref="RootOverride"/> at a temporary folder; logs live beside saves under the same root.
     /// </summary>
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
@@ -18,10 +18,10 @@ namespace AgeOfVillages.View
         public const string Quick = "quicksave", Auto = "autosave";
         public static readonly string[] All = { Quick, Auto };
 
-        /// <summary>When set, saves and logs go under this folder instead of persistentDataPath (tests).</summary>
+        /// <summary>When set, saves and logs go under this folder instead of the player's own (tests).</summary>
         public static string RootOverride;
 
-        public static string Root { get { return string.IsNullOrEmpty(RootOverride) ? Application.persistentDataPath : RootOverride; } }
+        public static string Root { get { return string.IsNullOrEmpty(RootOverride) ? Updates.OldNames.Folder(Application.persistentDataPath) : RootOverride; } }
         public static string Folder { get { return Path.Combine(Root, "saves"); } }
 
         /// <summary>The slot's file, once a save still on its way there (<see cref="WriteSoon"/>) has arrived.</summary>
