@@ -121,7 +121,7 @@ namespace AgeOfVillages.Sim
             ticks = c.RespawnTicks;
             if (c.Up || !Stream.On(s) || s.HouseRules.GhostCame) return c.Kind;
             int ghost = Math.Max(1, Rules(d).ghostTick - s.Tick);
-            if (ghost > ticks) return c.Kind;
+            if (ghost >= ticks) return c.Kind;
             ticks = ghost;
             return KindOf(d, Rules(d).ghost);
         }
