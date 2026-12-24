@@ -175,27 +175,34 @@ namespace AgeOfVillages.View
             ["repaircrews"] = g => g.Fill("M70 4L62 22 74 34 94 26C98 44 84 56 68 52L30 94C22 102 6 90 14 78L56 38C50 20 58 8 70 4Z").Gold().Line("M34 38L86 92", 0, 0, 100, 10).Fill("M8 34L36 6 50 20 22 48Z"),
         };
 
-        readonly string id;
+        string id;
 
         /// <summary>The choice's own picture, or its play style's (<paramref name="style"/>) when it has none.</summary>
         public StyleIcon(string id, string style = null)
         {
-            this.id = Known(id) ? id : style;
             pickingMode = PickingMode.Ignore;
             AddToClassList("style-icon");
-            generateVisualContent += Draw;
+            generateVisualContent += ctx => Paint(ctx, contentRect, this.id);
+            Set(Known(id) ? id : style);
+        }
+
+        public void Set(string id)
+        {
+            if (id == this.id) return;
+            this.id = id;
+            MarkDirtyRepaint();
         }
 
         /// <summary>Whether a choice has a picture of its own.</summary>
         public static bool Known(string id) { return id != null && Pictures.ContainsKey(id); }
 
-        void Draw(MeshGenerationContext ctx)
+        /// <summary>Draws a choice's picture into <paramref name="r"/> and says whether it has one.</summary>
+        public static bool Paint(MeshGenerationContext ctx, Rect r, string id)
         {
-            var r = contentRect;
+            if (!Known(id)) return false;
             float size = Mathf.Min(r.width, r.height);
-            if (size <= 1f || !Known(id)) return;
-            var g = new Pen(ctx.painter2D, new Vector2(r.x + (r.width - size) * 0.5f, r.y + (r.height - size) * 0.5f), size / 100f);
-            Pictures[id](g.Cream());
+            Pictures[id](new Pen(ctx.painter2D, new Vector2(r.x + (r.width - size) * 0.5f, r.y + (r.height - size) * 0.5f), size / 100f).Cream());
+            return true;
         }
 
         /// <summary>Draws the parts into the icon's square, 100 units a side.</summary>

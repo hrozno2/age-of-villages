@@ -66,14 +66,14 @@ namespace AgeOfVillages.View
                 int k = i;
                 into.Add(new BuildingAction
                 {
-                    Name = "upgrade-" + u.id, Icon = u.stat == "hp" || u.stat.EndsWith("Hp") ? "stat-armor" : "stat-damage", Group = "Upgrades", What = u.name,
+                    Name = "upgrade-" + u.id, Icon = u.id, Group = "Upgrades", What = u.name,
                     Title = () => u.name + ": " + u.text + " - " + u.costWood + " wood, " + u.costGold + " gold",
                     Cost = () => u.costWood + "w " + u.costGold + "g",
                     Blocked = () => Why(StreamUpgrades.Check(c.S, c.D, c.Player, c.B.Id, k), u),
                     Progress = () => { var j = StreamUpgrades.Job(c.S, c.B.Id); return j != null && j.Upgrade == k ? 1f - j.Ticks / (float)u.ticks : -1f; },
                     Price = () => new TechPrice { Wood = u.costWood, Gold = u.costGold },
                     Run = () => c.Send(new BuyUpgrade { Player = c.Player, BuildingId = c.B.Id, Upgrade = k }),
-                    Card = () => { var card = new CardInfo { Title = u.name, Icon = u.stat == "hp" ? "stat-armor" : "stat-damage", Wood = u.costWood, Gold = u.costGold, Ticks = u.ticks }; card.Effects.Add(u.text); if (u.needsLevel > 1) card.Needs.Add("Building level " + u.needsLevel); card.Blocked = Why(StreamUpgrades.Check(c.S, c.D, c.Player, c.B.Id, k), u); return card; },
+                    Card = () => { var card = new CardInfo { Title = u.name, Icon = u.id, Wood = u.costWood, Gold = u.costGold, Ticks = u.ticks }; card.Effects.Add(u.text); if (u.needsLevel > 1) card.Needs.Add("Building level " + u.needsLevel); card.Blocked = Why(StreamUpgrades.Check(c.S, c.D, c.Player, c.B.Id, k), u); return card; },
                 });
             }
         }

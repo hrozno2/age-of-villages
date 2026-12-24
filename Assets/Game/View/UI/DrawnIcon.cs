@@ -681,6 +681,7 @@ namespace AgeOfVillages.View
                     Line(p, P(0.5f, 0.6f), P(0.5f, 0.92f)); Line(p, P(0.22f, 0.74f), P(0.22f, 0.92f)); Line(p, P(0.78f, 0.74f), P(0.78f, 0.92f));
                     break;
                 default:
+                    if (StyleIcon.Paint(ctx, r, key)) break; // a choice's own picture
                     Star(p, P(0.5f, 0.52f), 0.4f * s);
                     break;
             }

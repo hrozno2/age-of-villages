@@ -60,6 +60,7 @@ namespace AgeOfVillages.View
         VisualElement block, window, perkRow;
         Button button;
         Label buttonSub, pointsText, title;
+        StyleIcon buttonIcon;
         readonly System.Collections.Generic.List<Column> columns = new System.Collections.Generic.List<Column>(); // this people's builds
         Option[] perks = new Option[0];
         Match boundTo;
@@ -91,6 +92,7 @@ namespace AgeOfVillages.View
             button.AddToClassList("bb-button");
             HudArt.Text("Play\nStyle", "bb-button__title", button);
             buttonSub = HudArt.Text("", "bb-button__sub", button, "build-board-button-sub");
+            button.Insert(0, buttonIcon = new StyleIcon(null));
             button.tooltip = "How your town fights: one big choice at the start for the whole match, and one of two each time your Town Hall grows";
             block.Add(button);
             HoverCard.Tooltips(block);
@@ -139,6 +141,7 @@ namespace AgeOfVillages.View
         {
             var c = new Column { Build = i };
             c.Box = HudArt.Box("bb-col", parent, "build-board-col-" + i);
+            c.Box.userData = b.id; // whose picture a choice without its own shows
             var swatch = HudArt.Box("bb-swatch", c.Box);
             var colours = PlaceholderModels.LookColours(b.look);
             for (int k = 0; k < 9; k++) HudArt.Box("bb-swatch__cell", swatch).style.backgroundColor = colours[k % colours.Length];
@@ -160,6 +163,7 @@ namespace AgeOfVillages.View
             x.Name = HudArt.Text(o.name, "bb-option__name", top);
             x.Tag = HudArt.Text("", "bb-option__tag", top);
             x.Text = HudArt.Text(o.text, "bb-option__text", x.Box);
+            x.Box.Add(new StyleIcon(o.id, parent.userData as string));
             parent.Add(x.Box);
             return x;
         }
@@ -226,6 +230,9 @@ namespace AgeOfVillages.View
             var r = BuildBoard.Rules(d);
             int build = BuildBoard.BuildOf(s, me);
             int town = BuildBoard.BranchOf(s, me, 0), boom = BuildBoard.BranchOf(s, me, 1);
+            // The pick's picture and name stand on the button; while a choice waits it says Play Style, as the tips do.
+            buttonIcon.Set(build >= 0 ? r.builds[build].id : null);
+            button.EnableInClassList("bb-button--picked", build >= 0 && choice == BoardChoice.None);
             buttonSub.text = choice == BoardChoice.Build ? "Pick one" : choice == BoardChoice.Town || choice == BoardChoice.Boomtown ? "Pick 1 of 2"
                 : choice == BoardChoice.Perk ? "Pick a perk" : build >= 0 ? r.builds[build].name : "";
             title.text = choice == BoardChoice.Build ? "Pick your play style" : choice == BoardChoice.Town ? TownTech.TierName(d, r.townTier) + ": pick one of two"
