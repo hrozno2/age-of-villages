@@ -28,7 +28,7 @@ namespace AgeOfVillages.Sim.Tests
             int t = d.Territory(id);
             for (int n = 0; n < 12; n++)
             {
-                var g = CampaignGame.New(d, seed + n, d.Factions[(seed + n) % 4].Id, difficulty);
+                var g = CampaignGame.New(d, seed * 12 + n, d.Factions[(seed + n) % 4].Id, difficulty); // no two seeds share a campaign
                 while (!g.Over && g.State.Turn < 150)
                 {
                     if (g.State.Phase == CampaignPhase.PlayerTurn && g.Targets(g.Player).Contains(t) && g.Attack(t) == ActionResult.Ok) return g.State.Pending;
@@ -64,10 +64,10 @@ namespace AgeOfVillages.Sim.Tests
         static string Pair(int mine, int theirs) { return mine + ":" + theirs; }
 
         // One battle to its end, as a line: battle, difficulty, seed, goal, limit, map, minutes, who won, what ended it, and how both sides stood.
-        static string Play(string id, string difficulty, int seed, bool attack)
+        static string Play(BattleSetup b, string difficulty, int seed, out BattleResult result)
         {
-            var b = attack ? Reached(id, difficulty, seed) : Attacked(id, difficulty, seed);
-            string head = id + "\t" + (attack ? "" : "defend ") + difficulty + "\t" + seed + "\t" + b.Mission.Goal + "\t" + (b.Mission.Limit / 600f).ToString("0.0") + "\t" + b.Layout + "\t";
+            result = new BattleResult();
+            string head = b.TerritoryId + "\t" + (b.PlayerAttacks ? "" : "defend ") + difficulty + "\t" + seed + "\t" + b.Mission.Goal + "\t" + (b.Mission.Limit / 600f).ToString("0.0") + "\t" + b.Layout + "\t";
             MatchSession s = null;
             try
             {
@@ -81,7 +81,8 @@ namespace AgeOfVillages.Sim.Tests
                 int Towers(int p) { return st.Buildings.FindAll(x => x.Owner == p && x.Hp > 0 && d.buildings[x.Def].laneTier % 3 > 0).Count; }
                 int Hall(int p) { var h = st.Buildings.Find(x => x.Owner == p && d.buildings[x.Def].id == Placement.TownHallId); return h == null ? 0 : (int)(100L * h.Hp / TownTech.MaxHp(st, d, h)); }
                 int Deaths(int p) { int n = 0; foreach (var h in st.Heroes) if (h.Owner == p) n += KillCredit.Deaths(st, h); return n; }
-                return head + (st.Tick / 600f).ToString("0.0") + "\t" + (BattleResult.From(st.Winner, 0, b.PlayerAttacks).PlayerWon ? "won" : "lost") + "\t" + end
+                result = BattleResult.From(st.Winner, 0, b.PlayerAttacks);
+                return head + (st.Tick / 600f).ToString("0.0") + "\t" + (result.PlayerWon ? "won" : "lost") + "\t" + end
                     + "\tprogress " + Pair(BattleMissions.Progress(st, d, 0), BattleMissions.Progress(st, d, foe)) + " of " + b.Mission.Count
                     + "\ttowers " + Pair(Towers(0), Towers(foe)) + "\thall " + Pair(Hall(0), Hall(foe)) + "\theroes lost " + Pair(Deaths(0), Deaths(foe))
                     + "\tsoldiers " + Pair(st.HouseRules.BoardSent[0], st.HouseRules.BoardSent[foe])
@@ -96,28 +97,55 @@ namespace AgeOfVillages.Sim.Tests
 
         [Test, Explicit("long: half an hour on sixteen machines")] public void EveryBattleToItsEnd()
         {
-            int seeds = int.Parse(Env("CAMPAIGN_SEEDS", "4")), from = int.Parse(Env("CAMPAIGN_FROM", "1")), part = int.Parse(Env("PART", "0")), parts = int.Parse(Env("PARTS", "1"));
             bool attack = Env("CAMPAIGN_DEFEND", "0") != "1";
             var only = Env("CAMPAIGN_ONLY", "").Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries);
-            var jobs = new List<Func<string>>();
-            int k = 0;
-            foreach (var t in Defs().Territories)
-                foreach (var level in Env("CAMPAIGN_LEVELS", "easy,normal,hard").Split(','))
+            Share(new List<string>(Array.ConvertAll(Defs().Territories.ToArray(), t => t.Id)).FindAll(id => (only.Length == 0 || Array.IndexOf(only, id) >= 0) && (attack || id != "t32")),
+                "easy,normal,hard", (id, level, seed) => Report(Play(attack ? Reached(id, level, seed) : Attacked(id, level, seed), level, seed, out _)));
+        }
+
+        /// <summary>Whole campaigns, every battle fought to its end from the save: a line a battle, then how it ended. CAMPAIGN_SEEDS=1 --parts 4 is one for each nation.</summary>
+        [Test, Explicit("long: an hour on four machines")] public void WholeCampaignsFought()
+        {
+            Share(new List<string> { "dominion", "saints", "compact", "kin" }, "easy", (who, level, seed) =>
+            {
+                var g = CampaignGame.New(Defs(), seed, who, level);
+                int won = 0, lost = 0;
+                while (!g.Over && g.State.Turn < 100)
+                {
+                    CampaignAutoPlayer.PlayTurn(g, waiting =>
+                    {
+                        string line = Play(CampaignGame.Load(Defs(), g.Save()).State.Pending, level, seed, out var result);
+                        if (result.PlayerWon) won++; else lost++;
+                        Report(who + " turn " + g.State.Turn + "\t" + line);
+                        return result;
+                    });
+                    g = CampaignGame.Load(Defs(), g.Save());
+                }
+                Report(who + " " + level + " " + seed + "\tEND " + g.Ending + " on turn " + g.State.Turn + ", " + won + " battles won and " + lost + " lost, " + g.Held(g.Player) + " regions, " + g.Treasures(g.Player) + " relics");
+            });
+        }
+
+        // This machine's share of every name on every difficulty with every seed, four at a time.
+        static void Share(List<string> names, string levels, Action<string, string, int> play)
+        {
+            int seeds = int.Parse(Env("CAMPAIGN_SEEDS", "4")), from = int.Parse(Env("CAMPAIGN_FROM", "1")), part = int.Parse(Env("PART", "0")), parts = int.Parse(Env("PARTS", "1")), k = 0;
+            var jobs = new List<Action>();
+            foreach (var name in names)
+                foreach (var level in Env("CAMPAIGN_LEVELS", levels).Split(','))
                     for (int seed = from; seed < from + seeds; seed++)
                     {
-                        if ((only.Length > 0 && Array.IndexOf(only, t.Id) < 0) || (!attack && t.Id == "t32")) continue;
-                        if (k++ % parts != part) continue;
-                        string id = t.Id, dif = level;
                         int n = seed;
-                        jobs.Add(() => Play(id, dif, n, attack));
+                        if (k++ % parts == part) jobs.Add(() => play(name, level, n));
                     }
-            string report = Env("CAMPAIGN_REPORT", null);
-            Parallel.ForEach(jobs, new ParallelOptions { MaxDegreeOfParallelism = int.Parse(Env("CAMPAIGN_THREADS", "4")) }, job =>
-            {
-                string line = job();
-                TestContext.Out.WriteLine(line);
-                if (report != null) lock (jobs) File.AppendAllText(report, line + "\n"); // at once: a machine that runs out of time still reports these
-            });
+            Parallel.ForEach(jobs, new ParallelOptions { MaxDegreeOfParallelism = int.Parse(Env("CAMPAIGN_THREADS", "4")) }, job => job());
+        }
+
+        // At once: a machine that runs out of time still reports what it played.
+        static void Report(string line)
+        {
+            TestContext.Out.WriteLine(line);
+            string file = Env("CAMPAIGN_REPORT", null);
+            if (file != null) lock (typeof(CampaignBatch)) File.AppendAllText(file, line + "\n");
         }
     }
 }

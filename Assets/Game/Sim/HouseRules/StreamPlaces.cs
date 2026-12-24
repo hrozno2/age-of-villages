@@ -341,9 +341,8 @@ namespace AgeOfVillages.Sim
 
         internal static Vec2i Stop(MatchState s, GameDefs d, int player, int lane, int stopTiles)
         {
-            var l = s.Map.Lanes[lane];
-            var w = l.Waypoints;
-            bool back = player == l.B && player != l.A;
+            var w = Lanes.Way(s.Map, lane);
+            bool back = Lanes.Backwards(s, lane, player);
             var target = Lanes.NextEnemyStructure(s, d, player, lane);
             var start = Geo.TileCenter(w[back ? w.Length - 1 : 0]);
             var aim = target != null ? MovementSystem.NearestPoint(d, target, start) : Geo.TileCenter(w[w.Length / 2]);
