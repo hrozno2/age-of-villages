@@ -29,7 +29,7 @@ namespace AgeOfVillages.Sim
         /// <summary>Percent more health and damage of a building's soldiers for each level above its first.</summary>
         public int levelPercent;
         /// <summary>How near (milli-tiles) soldiers must stand to a fallen tower to count for whose spot it is (see Stream.WonSpot).</summary>
-        public int spotReach, tryMain;
+        public int spotReach, tryMain, trySwap;
         /// <summary>How many of a town's first soldiers a campaign's bonus makes stronger (see CampaignMatchHook).</summary>
         public int firstSoldiers;
         /// <summary>Everything onto one trail: how long, and the wait from its start to the next.</summary>
@@ -588,7 +588,7 @@ namespace AgeOfVillages.Sim
             // One main trail gets every other building: where the most enemy towers are down, else one that changes every
             // three minutes and is not the other town's.
             {
-                int lanes = Lanes.Count(s.Map), main = (s.Tick / 1800 + (d.houseRules.stream.tryMain == 0 ? player : 0)) % lanes, n = 0;
+                int lanes = Lanes.Count(s.Map), main = (s.Tick / 1800 + (d.houseRules.stream.tryMain == 0 ? player : d.houseRules.stream.tryMain == 3 ? 1 - player : 0)) % lanes, n = 0;
                 if (d.houseRules.stream.tryMain == 2) main = HeroTrail(s, player, lanes);
                 for (int lane = 0; lane < lanes; lane++) if (FallenTowers(s, d, player, lane) > FallenTowers(s, d, player, main)) main = lane;
                 int pushed = Pushed(s, d, player); // a trail where the enemy pushes against its own tower comes first
