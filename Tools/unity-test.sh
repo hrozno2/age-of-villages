@@ -15,5 +15,6 @@ import sys, xml.etree.ElementTree as E
 r = E.parse(sys.argv[1]).getroot(); print({k: r.get(k) for k in ("total", "passed", "failed", "inconclusive", "skipped")})
 for c in r.iter("test-case"):
     if c.get("result") not in ("Passed", "Skipped"): print(c.get("result"), c.get("fullname"), " ".join((c.findtext(".//message") or "").split())[:400])
+if int(r.get("total") or 0) == 0: print("no test has that name"); sys.exit(1)
 sys.exit(int(r.get("failed")) > 0)
 P

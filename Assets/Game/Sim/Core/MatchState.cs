@@ -216,13 +216,15 @@ namespace AgeOfVillages.Sim
         public int BurnRemainder;
         /// <summary>For a lane tower, the lane of its site; 0 for every other building.</summary>
         public int Lane;
+        /// <summary>Whole wood and gold its owner paid to place it: what the core game's refunds are a share of.</summary>
+        public int PaidWood, PaidGold;
     }
 
     public sealed class Unit
     {
         public int Id, Owner;
-        /// <summary>Index into the defs' units; for a camp monster (Owner 2), into lane.campUnits; -1 for a hero.</summary>
-        [SaveDef(DefList.CampUnit, When = nameof(Owner), Is = 2), SaveDef(DefList.Unit)] public int Def;
+        /// <summary>Index into the defs' units; for a camp monster (<see cref="Camps.Neutral"/>), into lane.campUnits; -1 for a hero.</summary>
+        [SaveDef(DefList.CampUnit, When = nameof(Owner), Is = Camps.Neutral), SaveDef(DefList.Unit)] public int Def;
         public int Slot;
         public Vec2i Pos;
         public int Hp, MaxHp, Damage, CooldownTicks, Cooldown;

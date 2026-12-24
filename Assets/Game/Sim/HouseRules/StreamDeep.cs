@@ -101,7 +101,7 @@ namespace AgeOfVillages.Sim
             return percent == 0 ? def : Signatures.AtSpeed(s, def, def.speed * (100 + percent) / 100);
         }
 
-        /// <summary>An enemy soldier fell: with Crooked Court some get up in the covens' town.</summary>
+        /// <summary>An enemy soldier fell: with Steal Soldiers some get up in the covens' town.</summary>
         internal static void UnitDied(MatchState s, GameDefs d, Unit dead)
         {
             var sides = s.HouseRules.Deep.Sides;

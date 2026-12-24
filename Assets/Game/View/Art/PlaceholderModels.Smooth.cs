@@ -337,8 +337,7 @@ namespace AgeOfVillages.View
                 }
             f.Sheet(p, cols, rows, true, false, One(skinNow), 0.2f, 0.95f);
             f.Blob(new Vector3(0f, y - r * 0.12f, r * 1.02f), new Vector3(r * 0.15f, r * 0.24f, r * 0.2f), 6, 4, skinNow);
-            var hair = raceNow == "orc" ? Swatch.FeltBlack : raceNow == "elf" ? Swatch.Canvas : raceNow == "glacian" ? Swatch.Paint : raceNow == LatticeRace ? Swatch.Snow : Swatch.HorseDark;
-            f.Blob(new Vector3(0f, y + r * 0.14f, -r * 0.16f), new Vector3(r * 1.03f, r * 1.08f, r * 1.0f), 12, 7, hair);
+            f.Blob(new Vector3(0f, y + r * 0.14f, -r * 0.16f), new Vector3(r * 1.03f, r * 1.08f, r * 1.0f), 12, 7, people.Hair);
             for (int side = -1; side <= 1; side += 2)
             {
                 f.Blob(new Vector3(side * r * 0.36f, y + r * 0.12f, r * 0.88f), new Vector3(r * 0.13f, r * 0.1f, r * 0.08f), 6, 4, Swatch.FeltBlack);

@@ -127,7 +127,7 @@ namespace AgeOfVillages.View
             shownTick = int.MinValue; sigRush = sigBounty = sigTime = int.MinValue; sigFree = 0;
             seenEvents = s.HouseRules.Total;
             LastLine = "";
-            Show(row, HouseRules.Any(s));
+            Show(row, (s.HouseRules.On & ~(int)HouseRule.Stream) != 0); // the core game itself has no line here
             rush.text = bounty.text = guard.text = free.text = "";
             Show(rush, HouseRules.On(s, HouseRule.GoldRush));
             Show(bounty, HouseRules.On(s, HouseRule.BountyBoard));

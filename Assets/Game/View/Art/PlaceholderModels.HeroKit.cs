@@ -178,7 +178,7 @@ namespace AgeOfVillages.View
             if (mounted)
             {
                 // In the saddle: the horse, the legs down its flanks, and the rest of the figure lifted so the hips sit.
-                RiggedHorse(teamNow, teamDarkNow);
+                Mount(teamNow, teamDarkNow, true);
                 Astride(thick, trousers, boots);
                 f.Seat(HorseSeat - hip);
                 f.To(Limb.Upper, new Vector3(0f, hip, 0f));

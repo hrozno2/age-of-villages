@@ -102,7 +102,7 @@ namespace AgeOfVillages.View.Tests
             var link = LanLink.Join("127.0.0.1", out string error, TestPort);
             Assert.IsNull(error, error);
             var o = new Other { Link = link };
-            link.Send(0, "HELLO|" + name + "|" + Application.version);
+            link.Send(0, "HELLO|" + name + "|" + LanGame.Version);
             others.Add(o);
             return o;
         }
@@ -319,6 +319,28 @@ namespace AgeOfVillages.View.Tests
             Assert.AreEqual(runner.Match.Checksum(), host.Session.Match.Checksum(), "the same match on both");
         }
 
+        // Code audit, 24 December: what one machine does wrong must not stop the match for the others.
+        [UnityTest, Timeout(60000)]
+        public IEnumerator AMachineThatGoesSilentOrSendsTooMuchIsDropped()
+        {
+            LanGame.Port = TestPort;
+            LanGame.LoadScene = false;
+            LanGame.DropAfterSeconds = 1f;
+            Assert.IsTrue(LanGame.Host("Hosty", new LanSetup { Seed = 3 }), LanGame.Status);
+            var bob = Joiner("Bob");
+            bob.Link.Send(0, "HELLO|Bob|" + LanGame.Version);
+            var cyd = Joiner("Cyd");
+            yield return Until(() => { bob.Pump(0); cyd.Pump(0); return bob.Id > 0 && cyd.Id > 0; }, 5f, "both joined");
+            Assert.AreEqual(3, LanGame.Peers.Count, "saying hello twice takes one seat");
+            LanGame.StartMatch();
+            var match = LanGame.NewSession(DefsLoader.Load());
+            cyd.Link.Send(0, new string('x', LanLink.MaxLine + 10));
+            // Bob stays connected and sends nothing.
+            yield return Until(() => { LanGame.TryStep(match); return match.Match.State.Tick >= 30; }, 20f, "the host plays on: " + LanGame.Status);
+            Assert.IsTrue(LanGame.Net.IsDropped(1));
+            Assert.IsTrue(LanGame.Net.IsDropped(2));
+        }
+
         [UnityTest, Timeout(120000)]
         public IEnumerator AnotherVersionIsTurnedAwayAndBothSidesAreTold()
         {
@@ -332,7 +354,7 @@ namespace AgeOfVillages.View.Tests
             yield return Until(() => { old.Pump(0); return old.Seen.Count > 0; }, 5f, "the host answers");
             StringAssert.StartsWith("NO|", old.Seen[0]);
             StringAssert.Contains("version 0.0.1", old.Seen[0]);
-            StringAssert.Contains("version " + Application.version, old.Seen[0]);
+            StringAssert.Contains("version " + LanGame.Version, old.Seen[0]);
             StringAssert.Contains("has to update", old.Seen[0]);
             StringAssert.Contains("Olga could not join", LanGame.Status);
             Assert.AreEqual(1, LanGame.Peers.Count);

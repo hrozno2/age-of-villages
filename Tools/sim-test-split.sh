@@ -4,7 +4,8 @@
 set -uo pipefail
 cd "$(dirname "$0")/.."
 N=${1:-4}; OUT=~/.cache/age-of-villages/split; NAME=$(basename "$PWD"); mkdir -p "$OUT"
-bash Tools/sim-test.sh --filter "FullyQualifiedName~NoSuchTest" >/dev/null 2>&1   # builds once; the parts only run
+# Builds once; the parts only run. Without a build they would test the last one that worked.
+bash Tools/sim-test.sh --filter "FullyQualifiedName~NoSuchTest" >"$OUT/$NAME-build.log" 2>&1 || { grep -E "error" "$OUT/$NAME-build.log" | sort -u | head -20; echo "the build failed: nothing was tested"; exit 1; }
 CLASSES=($(grep -lE "\[(Test|TestCase|TestCaseSource|Theory)[](]" Assets/Game/Sim.Tests/*.cs | xargs grep -hoE "class [A-Za-z0-9_]+Tests?\b" | awk '{print $2}' | sort -u))
 pids=()
 for ((p = 0; p < N; p++)); do

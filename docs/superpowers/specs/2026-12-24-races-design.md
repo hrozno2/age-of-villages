@@ -50,3 +50,6 @@ The old Galleries, Lattice and Ledger House stay shut in the core game; only the
   (3 at most), and a spark makes one hit jump to a second enemy.
 - **Bargains:** from minute 2, every 4 minutes, two bargains wait behind the Bargain button; one may be taken, one runs at a time.
 - No new soldier kinds: the builds use the ones there are.
+- **Names on screen** (owner, 24 Dec: a build's name says what you play; the ids stay): deeproad Tunnel Attack, frozenwall Ice Fortress,
+  longwinter Slow and Freeze, stormspire Lightning Strikes, brightgrid Shielded Soldiers, walkinglight Jump Attack, blackkettle Curses and
+  Cures, crookedcourt Steal Soldiers, nightmarket Gold for the Dead.

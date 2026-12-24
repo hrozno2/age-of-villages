@@ -49,7 +49,7 @@ namespace AgeOfVillages.Sim
         {
             if (s != seen || s.Tick < lastTick) { Reset(); seen = s; }
             lastTick = s.Tick;
-            if (s.Map == null || s.Map.Layout != MapLayout.Badlands || player < 0 || player > 1 || s.Players.Length != 2) { Clear(); return Line; }
+            if (Stream.On(s) || s.Map == null || s.Map.Layout != MapLayout.Badlands || player < 0 || player > 1 || s.Players.Length != 2) { Clear(); return Line; }
             WatchTheirCalls(s, player);
             if (Kind >= 0 && s.Tick < until) return Line;
             if (Kind >= 0) { Clear(); quietUntil = s.Tick + Seconds(d, d.hud != null ? d.hud.playHintGapSeconds : 0, 10); }

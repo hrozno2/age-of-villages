@@ -85,7 +85,7 @@ namespace AgeOfVillages.Sim.Tests
             Assert.AreEqual(0, Side(m).Mouth);
             Assert.AreEqual(0, Side(m).Razed);
             Assert.Greater(Side(m).Wait, 0);
-            Assert.LessOrEqual(Side(m).Wait, Rules(m).waitTicks / 2, "Deep Road halves the wait");
+            Assert.LessOrEqual(Side(m).Wait, Rules(m).waitTicks / 2, "Tunnel Attack halves the wait");
             Assert.IsFalse(m.State.Buildings.Any(b => b.Def == Galleries.MouthDef(m.Defs)));
             Run(m, Rules(m).waitTicks);
             Assert.IsTrue(StreamGlacians.CanOpen(m.State, m.Defs, 0, 0));

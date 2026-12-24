@@ -51,7 +51,7 @@ namespace AgeOfVillages.Sim
             return links == 0 ? 0 : Math.Min(links, Rules(d).sparkMost) + BuildBoard.Sum(s, d, b.Owner, o => o.sparkMore);
         }
 
-        /// <summary>A soldier just left its building: its sparks, and with Bright Grid its shield.</summary>
+        /// <summary>A soldier just left its building: its sparks, and with Shielded Soldiers its shield.</summary>
         internal static void Sent(MatchState s, GameDefs d, Building from, Unit soldier)
         {
             if (!Plays(s, d, from.Owner)) return;
@@ -80,7 +80,7 @@ namespace AgeOfVillages.Sim
             return true;
         }
 
-        /// <summary>Walking Light: a soldier just out of reach of its enemy jumps up to it for one spark.</summary>
+        /// <summary>Jump Attack: a soldier just out of reach of its enemy jumps up to it for one spark.</summary>
         internal static void Step(MatchState s, GameDefs d)
         {
             for (int p = 0; p < s.Players.Length; p++)
