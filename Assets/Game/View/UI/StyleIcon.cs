@@ -12,7 +12,7 @@ namespace AgeOfVillages.View
     /// </summary>
     public sealed class StyleIcon : VisualElement
     {
-        static readonly Color Gold = new Color(0.95f, 0.72f, 0.27f), Shade = new Color(0.12f, 0.07f, 0.04f);
+        static readonly Color Gold = new Color(0.95f, 0.72f, 0.27f), Dull = new Color(0.58f, 0.5f, 0.41f), Shade = new Color(0.12f, 0.07f, 0.04f);
 
         // Parts, each in a box 100 wide. M, L, C and Z as in SVG; O is a circle (centre and radius). A shape inside another is a hole in it.
         const string
@@ -26,7 +26,7 @@ namespace AgeOfVillages.View
             Bear = "O50 54 40O34 44 5O66 44 5M50 56C64 56 70 64 67 74C63 84 37 84 33 74C30 64 36 56 50 56Z",
             Grizzly = "M2 50C4 34 18 28 34 26C44 12 62 12 70 22L77 16 83 24C90 28 96 38 100 46C98 53 92 55 86 54L79 60 80 86 64 86 62 66 42 68 42 86 26 86 24 68 18 72 18 86 3 86C4 74 1 62 2 50ZO84 36 3",
             Coyote = "M98 0L74 8 62 2 62 14C50 24 40 40 34 60C24 64 18 74 18 84L2 78C2 90 10 98 24 98L78 98 78 90 68 86C66 72 70 58 78 44C84 40 84 32 82 26L100 8Z",
-            Hawk = "M50 26C60 12 80 2 100 4C96 18 92 26 84 32C78 42 66 48 59 50L62 74 50 66 38 74 41 50C34 48 22 42 16 32C8 26 4 18 0 4C20 2 40 12 50 26Z",
+            Hawk = "M50 10C55 10 58 14 57 20L56 26C68 18 86 14 100 22C95 26 93 30 88 32L94 37C88 39 84 41 79 42L83 49C75 50 66 49 59 46L66 68 50 62 34 68 41 46C34 49 25 50 17 49L21 42C16 41 12 39 6 37L12 32C7 30 5 26 0 22C14 14 32 18 44 26L43 20C42 14 45 10 50 10Z",
             HawkHead = "M6 100C0 60 10 14 52 8C76 6 92 22 100 50C92 44 84 44 78 48C82 54 82 60 78 64C68 58 62 62 60 72C60 84 66 92 70 100ZO56 34 13",
             Skull = "M50 4C80 4 96 22 96 46C96 60 90 68 82 74L82 92 18 92 18 74C10 68 4 60 4 46C4 22 20 4 50 4ZO31 47 14O69 47 14M50 60L57 73 43 73Z",
             // guns, wagons and airships
@@ -35,7 +35,8 @@ namespace AgeOfVillages.View
             Rifle = "M96 4L99 9 50 52 45 47ZM42 44L54 56 34 76 22 98 4 82 24 66Z",
             Revolver = "M2 20L66 20 72 10 80 12 80 22C90 28 94 38 92 46L100 88 76 92 68 58 56 58 56 42 2 42ZM60 30L74 30 74 46 60 46Z",
             IronWagon = "M4 50L12 12 76 12 96 34 96 50ZM54 21L72 21 81 32 54 32ZO20 22 3O34 22 3O20 38 3O34 38 3O26 65 14O26 65 5O74 65 14O74 65 5",
-            Airship = "M12 30C18 10 40 2 60 2C82 2 97 14 101 30C97 46 82 58 60 58C40 58 18 50 12 30ZM18 12L0 2 0 58 18 48C12 42 8 36 7 30C8 24 12 18 18 12ZM42 66L78 66 72 82 48 82Z",
+            Airship = "M0 29C3 25 7 22 12 20L6 4 20 4 32 11C42 6 52 4 63 4C86 4 100 16 100 29C100 42 86 54 63 54C52 54 42 52 32 47L20 54 6 54 12 38C7 36 3 33 0 29ZM46 60L78 60 73 76 52 76ZM56 64L62 64 62 70 57 70ZM67 64L73 64 72 70 67 70Z",
+            Ribs = "M10 29L97 29M34 13C54 9 84 11 97 27M34 45C54 49 84 47 97 31",
             Loco = "M4 14L50 14 50 40 92 40 92 70 8 70 8 24 4 24ZM16 26L42 26 42 44 16 44ZM68 12L90 12 86 36 72 36ZM96 66L108 86 90 86 90 74ZO20 82 9O44 82 9O68 82 9",
             Keg = "M20 6C40 0 60 0 80 6C92 34 92 66 80 94C60 100 40 100 20 94C8 66 8 34 20 6Z",
             // the town
@@ -66,38 +67,38 @@ namespace AgeOfVillages.View
         {
             // ---------- Humans ----------
             ["ironhorse"] = g => g.Fill(Barrel, 14, 8, 80).Line("M30 58L4 92 18 92").Line(Wheel, 22, 46, 46, 7),
-            ["gatlingline"] = g => g.Gun(0, 0).Often(),
+            ["gatlingline"] = g => g.Gun(0, 0, 100).Often(),
             ["railraiders"] = g => g.Fill(Loco, 0, 10, 92).Dim().Fill("O64 12 7O48 6 6O32 4 5"),
             ["siegeworks"] = g => g.Fill(Barrel, 22, 0, 62).Line("M36 38L18 62 26 62", 0, 0, 100, 6).Line(Wheel, 28, 28, 34, 6).Squad(),
             ["armoredcolumn"] = g => g.Fill(IronWagon, 16, 6, 72).Squad(),
             ["openrange"] = g => g.Fill(Horse, 8, 28, 92).Fill(Jockey, 8, 28, 92).Gold().Line("M0 34L22 34M0 90L20 90M0 48L12 48", 0, 0, 100, 6),
-            ["stampede"] = g => g.Dim().Fill(Horse, 34, 4, 62).Fill(Horse, 2, 16, 62).Cream().Fill(Horse, 24, 42, 72).Gold().Fill("O8 86 7O20 92 6O4 74 4"),
-            ["posse"] = g => g.Fill(Hat, 24, 14, 60).Gold().Line("M94 44C94 62 76 74 54 74C30 74 14 62 14 46M14 46C14 40 18 34 22 32M94 44C94 38 90 34 86 32M54 74C40 82 26 78 16 98", 0, 0, 100, 7),
+            ["stampede"] = g => g.Dim().Fill(Horse, 34, 2, 64).Shade().Line(Horse, 4, 18, 64, 7).Dim().Fill(Horse, 4, 18, 64).Shade().Line(Horse, 24, 42, 74, 7).Cream().Fill(Horse, 24, 42, 74).Gold().Fill("O8 88 7O20 94 5O5 74 4"),
+            ["posse"] = g => g.Fill(Man, 8, -2, 72).Fill("M12 78L76 78 78 100 10 100Z").Shade().Line("M4 70C4 90 84 90 84 70", 0, 0, 100, 15).Gold().Line("M18 58C8 60 4 65 4 70C4 90 84 90 84 70C84 65 80 60 70 58M84 70C100 60 80 34 97 6", 0, 0, 100, 7).Fill("O84 70 6"),
             ["hawkeyes"] = g => g.Fill(HawkHead, 2, 0, 96).Gold().Fill("O56 33 7"),
             ["supplytrain"] = g => g.Fill(Mule, 0, 8, 92).Gold().Fill("M20 14L54 14 54 38 20 38ZM35 14L39 14 39 38 35 38Z"),
             ["medicineshow"] = g => g.Fill(Bottle + "M43 52L57 52 57 62 67 62 67 76 57 76 57 86 43 86 43 76 33 76 33 62 43 62Z", 4, 6, 74).Gold().Fill(Spark, 62, 0, 38).Fill(Spark, 76, 46, 24),
             ["revivaltent"] = g => g.Fill("M50 10L98 96 70 96 50 48 30 96 2 96Z").Gold().Line("M50 96L50 66M38 76L50 62 62 76").Line("M50 10L50 -2M43 4L57 4", 0, 0, 100, 6),
             ["stormcallers"] = g => g.Fill(Cloud, 0, 0, 96).Gold().Fill(Bolt, 14, 46, 52).Often(),
             ["sermon"] = g => g.Fill("M48 40C36 30 18 30 4 34L4 92C18 88 36 88 48 96ZM52 40C64 30 82 30 96 34L96 92C82 88 64 88 52 96ZM70 46L78 46 78 54 86 54 86 62 78 62 78 78 70 78 70 62 62 62 62 54 70 54Z").Gold().Line("M50 4L50 20M24 8L30 20M76 8L70 20", 0, 0, 100, 7),
-            ["skydock"] = g => g.Fill(Airship, 2, 0, 80).Gold().Line("M90 96L90 30M76 96L100 96M90 34L72 34", 0, 0, 100, 7),
+            ["skydock"] = g => g.Fill(Airship, 0, 4, 84).Shade().Line(Ribs, 0, 4, 84, 3).Gold().Line("M93 96L93 30M80 96L100 96M93 30L86 28", 0, 0, 100, 7),
             // ---------- Orcs ----------
-            ["brawlpit"] = g => g.Fist(0, 0).Gold().Line("M50 4L50 16M20 8L26 20M80 8L74 20", 0, 0, 100, 7),
+            ["brawlpit"] = g => g.Fist(0, 0, 100).Gold().Line("M50 4L50 16M20 8L26 20M80 8L74 20", 0, 0, 100, 7),
             ["ringthebell"] = g => g.Fill("M50 14C56 14 59 18 59 22C74 26 78 42 80 58L88 74 12 74 20 58C22 42 26 26 41 22C41 18 44 14 50 14ZO50 86 9").Gold().Line("M10 18C2 28 0 40 2 52M90 18C98 28 100 40 98 52", 0, 0, 100, 7),
-            ["pickafight"] = g => g.Fill(Hat, 44, 6, 56).Line("M10 60L34 60", 0, 0, 100, 26).Gold().Fill(Burst, 34, 36, 50),
-            ["frontrow"] = g => g.Dim().Fill(Man, 0, 20, 34).Fill(Man, 66, 20, 34).Cream().Fill(Man, 18, 26, 64).Gold().Line("O12 76 7O88 76 7", 0, 0, 100, 8),
-            ["secondround"] = g => g.Fill(Man, 46, 8, 52).Dim().Fill("O10 88 8M20 80L50 80 50 96 20 96Z").Gold().Line("M10 70C8 40 20 26 34 24", 0, 0, 100, 8).Fill("M30 10L50 22 32 38Z"),
-            ["scrapyard"] = g => g.Fill("O46 42 28").Fill("M36 8L56 8 56 18 36 18Z").Line("M46 8C46 -2 66 -2 70 10", 0, 0, 100, 6).Fill("M4 62L92 62 84 80 12 80Z").Line("O28 86 10O68 86 10", 0, 0, 100, 7).Gold().Fill(Burst, 58, 2, 38),
+            ["pickafight"] = g => g.Line("M8 62L20 62", 0, 0, 100, 22).Fill("M24 46C24 40 28 38 32 38L48 38C54 38 56 42 56 46L56 78C56 84 52 86 48 86L32 86C28 86 24 84 24 78Z").Shade().Line("M42 50L56 50M42 62L56 62M42 74L56 74", 0, 0, 100, 4).Cream().Fill("O88 64 12").Fill(Hat, 54, 0, 46).Gold().Fill(Burst, 50, 38, 40),
+            ["frontrow"] = g => g.Fist(20, 2, 60).Squad(),
+            ["secondround"] = g => g.Fill(Man, 46, 2, 54).Dim().Fill("O13 84 10M28 74L80 74C88 74 92 80 92 86L92 94 28 94Z").Gold().Line("M12 64C10 42 20 28 32 24", 0, 0, 100, 8).Fill("M26 10L48 20 32 38Z"),
+            ["scrapyard"] = g => g.Fill("O38 40 27M30 8L46 8 46 16 30 16Z").Line("M38 8C38 -4 58 -4 68 8", 0, 0, 100, 5).Shade().Line("M4 66L94 66", 0, 0, 100, 10).Cream().Fill("M2 66L96 66 88 82 10 82Z").Line("O28 88 9O70 88 9", 0, 0, 100, 7).Gold().Fill(Burst, 62, 0, 38),
             ["biggerbangs"] = g => g.Gold().Fill(Burst, 0, 4, 100).Cream().Fill(Burst, 24, 28, 52),
             ["rustrush"] = g => g.Dim().Fill(IronWagon, 34, 2, 62).Cream().Fill(IronWagon, 24, 40, 74).Gold().Line("M0 52L18 52M0 66L14 66M0 80L18 80", 0, 0, 100, 7),
             ["junkparade"] = g => g.Fill("M10 58L6 34 28 30 30 22 54 26 56 16 90 20 94 58Z").Shade().Line("M30 32L32 58M56 26L58 58M34 44L56 40", 0, 0, 100, 4).Cream().Line("O28 70 10O74 70 10", 0, 0, 100, 7).Gold().Line("M20 32L20 4", 0, 0, 100, 5).Fill("M20 4L44 10 20 18Z"),
-            ["bigbarrels"] = g => g.Fill("M14 30L58 2 88 48 44 76C24 86 2 48 14 30Z").Line("M10 90L92 90", 0, 0, 100, 10).Fill("M34 70L66 60 78 88 24 88Z").Shade().Fill("O72 24 13").Gold().Line("M14 34C4 28 4 18 10 12", 0, 0, 100, 6).Fill(Spark, 0, -6, 24),
+            ["bigbarrels"] = g => g.Fill("M0 82L78 82 84 98 -4 98ZM20 53L58 15 82 39 48 79C38 92 8 66 20 53ZM61 6L66 2 98 32 93 37Z").Shade().Line("M34 38L62 66", 0, 0, 100, 5).Line("M4 82L74 82", 0, 0, 100, 4).Gold().Line("M20 46C14 42 14 36 12 30", 0, 0, 100, 5).Fill(Burst, -4, 0, 34),
             ["wildhunt"] = g => g.Line("M22 98L10 74C2 40 14 6 50 6C86 6 98 40 90 74L78 98", 0, 0, 100, 11).Shade().Fill("O9 50 3O20 22 3O80 22 3O91 50 3").Cream().Fill("O32 40 8O68 40 8").Fill(Bear, 24, 34, 52).Gold().Fill("M46 67L54 67 50 72Z"),
-            ["huntinghorn"] = g => g.Fill("M2 26C6 66 44 96 74 74L92 54 66 30 58 46C46 60 24 52 12 22Z").Gold().Line("M74 24C84 28 92 36 96 46M80 8C92 12 100 20 104 30", 0, 0, 100, 7),
+            ["huntinghorn"] = g => g.Fill("M4 22C4 62 22 92 50 88C74 84 84 62 100 44L70 12C64 34 56 54 42 56C28 58 18 42 14 18Z", 0, 20, 80).Shade().Line("M60 30L82 54M4 42L20 36", 0, 20, 80, 5).Gold().Line("M72 23C79 25 85 30 87 38M74 9C87 11 98 22 99 35", 0, 0, 100, 7),
             ["bloodtrail"] = g => g.Fill(Hat, 42, 2, 56).Gold().Fill("M12 74C14 80 20 84 20 90C20 96 16 98 12 98C8 98 4 96 4 90C4 84 10 80 12 74ZM34 58C36 64 41 68 41 74C41 80 38 82 34 82C30 82 27 80 27 74C27 68 32 64 34 58ZM54 42C56 48 60 51 60 56C60 61 57 63 54 63C51 63 48 61 48 56C48 51 52 48 54 42Z"),
             ["bearline"] = g => g.Fill(Grizzly, 8, 0, 84).Squad(),
             ["coyotepack"] = g => g.Gold().Fill("O74 26 22").Dim().Fill(Coyote, 0, 40, 50).Cream().Fill(Coyote, 30, 28, 70),
             // ---------- Elves ----------
-            ["heartwood"] = g => g.Tree(10, 0, 80),
+            ["heartwood"] = g => g.Fill("M50 0C60 -3 72 2 76 11C90 11 100 23 95 37C100 50 90 62 77 61C70 70 58 71 50 67C42 71 30 70 23 61C10 62 0 50 5 37C0 23 10 11 24 11C28 2 40 -3 50 0ZM43 70L57 70 61 98 39 98Z").Line("M22 97L78 97", 0, 0, 100, 6).Shade().Line(Heart, 28, 13, 44, 9).Gold().Fill(Heart, 28, 13, 44),
             ["secondspring"] = g => g.Fill(Tomb, 14, 32, 72).Gold().Line("M50 34L50 18", 0, 0, 100, 6).Fill("M50 24C36 24 28 16 26 2C40 2 50 10 50 24ZM50 20C50 8 60 0 74 0C74 14 64 20 50 20Z"),
             ["deeproots"] = g => g.Tree(18, -4, 64).Line("M50 62L50 96M50 66C40 72 30 74 22 90M50 66C60 72 70 74 78 90M44 74C40 84 38 88 38 96M56 74C60 84 62 88 62 96", 0, 0, 100, 6).Gold().Line("M12 58L12 44M88 58L88 44", 0, 0, 100, 5).Fill(Heart, 1, 24, 22).Fill(Heart, 77, 24, 22),
             ["leafhealers"] = g => g.Fill(Leaf, 0, 0, 92).Shade().Line("M14 84L74 24", 0, 0, 100, 5).Shade().Line(Cross, 52, 52, 46, 12).Gold().Fill(Cross, 52, 52, 46),
@@ -109,18 +110,18 @@ namespace AgeOfVillages.View
             ["treetopwatch"] = g => g.Fill("M50 30L74 58 64 58 84 80 58 80 58 98 42 98 42 80 16 80 36 58 26 58Z").Line("M22 34L78 34", 0, 0, 100, 7).Gold().Eye(18, -4, 64),
             ["windriders"] = g => g.Dim().Fill(HorseHead, -8, 16, 62).Fill(HorseHead, 10, 8, 68).Shade().Line(HorseHead, 28, 0, 74, 9).Cream().Fill(HorseHead, 28, 0, 74).Gold().Line("M0 88L20 88M0 74L12 74", 0, 0, 100, 6),
             ["dawnraid"] = g => g.Gold().Fill("M20 62C20 22 80 22 80 62Z").Line("M50 14L50 6M20 26L14 20M80 26L86 20M8 50L2 48M92 50L98 48", 0, 0, 100, 6).Shade().Line(Horse, 12, 38, 78, 8).Cream().Fill(Horse, 12, 38, 78),
-            ["silverspurs"] = g => g.Fill(HorseHead, -10, 22, 70).Gold().Line(Aim, 42, -4, 62, 6).Cream().Fill(Hat, 58, 16, 30),
+            ["silverspurs"] = g => g.Fill(HorseHead, -10, 26, 70).Gold().Line(Aim, 40, -2, 62, 6).Cream().Fill(Hat, 56, 18, 30),
             ["leafsails"] = g => g.Fill("M0 34C20 4 60 -6 100 6C92 46 56 66 14 52ZM36 70L66 66 62 82 42 84Z").Shade().Line("M8 44C36 36 60 26 84 14M40 34L36 20M58 27L56 12M44 34L54 46M60 26L72 36", 0, 0, 100, 4).Gold().Line("M40 58L42 70M62 52L60 66", 0, 0, 100, 5),
             ["outriders"] = g => g.Fill(Horse, 0, 32, 86).Fill(Jockey, 0, 32, 86).Gold().Line(Plus, 72, 0, 28),
             // ---------- Glacians ----------
             ["deeproad"] = g => g.Fill("M0 34L10 34 10 60C10 100 90 100 90 60L90 34 100 34 100 100 0 100ZM36 34L64 34 64 58C64 68 36 68 36 58Z").Gold().Line("M23 40L23 60C23 84 77 84 77 60L77 22", 0, 0, 100, 9).Fill("M60 26L77 0 94 26Z"),
-            ["breaktheice"] = g => g.Fill("M0 54L32 54 40 66 26 78 38 100 0 100ZM100 54L68 54 60 66 74 78 62 100 100 100Z").Gold().Line("M50 98L50 22").Fill("M32 28L50 0 68 28Z").Cream().Line("M22 40L12 26M78 40L88 26", 0, 0, 100, 7),
-            ["shortcut"] = g => g.Dim().Line("M12 92C-6 60 30 58 26 40C22 22 -2 30 14 8", 0, 0, 100, 7).Gold().Line("M58 96L58 24", 0, 0, 100, 12).Fill("M34 32L58 0 82 32Z"),
+            ["breaktheice"] = g => g.Fill(Man, 20, 22, 60).Shade().Line("M8 86L20 80 34 92 50 80 66 92 80 80 92 86", 0, 0, 100, 16).Cream().Line("M4 92L20 83 34 95 50 83 66 95 80 83 96 92", 0, 0, 100, 7).Gold().Fill(Spark, 10, 8, 24).Fill(Spark, 38, -2, 24).Fill(Spark, 66, 8, 24),
+            ["shortcut"] = g => g.Line("M26 95C-10 72 50 62 32 44C18 30 -8 26 16 5", 0, 0, 100, 9).Gold().Line("M70 95L70 26", 0, 0, 100, 13).Fill("M44 34L70 0 96 34Z"),
             ["icedrills"] = g => g.Fill(IronWagon, 0, 18, 68).Gold().Fill("M68 20L104 44 68 66Z").Shade().Line("M76 24L72 64M86 30L82 58", 0, 0, 100, 4),
             ["powdersleds"] = g => g.Fill(Keg, 8, 12, 34).Fill(Keg, 46, 12, 34).Shade().Line("M12 26L38 26M12 40L38 40M50 26L76 26M50 40L76 40", 0, 0, 100, 4).Cream().Fill("M4 52L86 52 86 60 4 60Z").Line("M20 60L20 80M68 60L68 80M4 82L80 82C96 82 100 66 90 60", 0, 0, 100, 7).Gold().Line("M24 12C24 2 34 2 38 -4", 0, 0, 100, 5),
-            ["frozenwall"] = g => g.Fill(House + "M43 46L57 46 57 57 68 57 68 71 57 71 57 82 43 82 43 71 32 71 32 57 43 57Z", 18, 18, 64).Gold().Line("M8 66C-2 34 16 6 46 6M92 40C102 72 84 98 58 98", 0, 0, 100, 7).Fill("M42 -4L58 6 42 17ZM62 87L46 98 62 108Z"),
-            ["iceshot"] = g => g.Fill(Tower, -12, 4, 92).Gold().Line(Flake, 58, 4, 42, 5).Line("M56 56L46 64", 0, 0, 100, 5),
-            ["hail"] = g => g.Fill("O44 44 42O44 18 9O66 31 9O66 57 9O44 70 9O22 57 9O22 31 9O44 44 6").Often(),
+            ["frozenwall"] = g => g.Fill(House + "M43 46L57 46 57 57 68 57 68 71 57 71 57 82 43 82 43 71 32 71 32 57 43 57Z", 18, 18, 64).Gold().Line("M8 66C-2 34 16 8 46 8M92 34C102 66 84 92 54 92", 0, 0, 100, 7).Fill("M42 -2L60 8 42 18ZM58 82L40 92 58 102Z"),
+            ["iceshot"] = g => g.Fill(Tower, -16, 2, 96).Gold().Line(Flake, 62, 14, 38, 5).Line("M58 10L67 10M58 54L67 54", 0, 0, 100, 6),
+            ["hail"] = g => g.Gun(-6, 28, 74).Gold().Fill("O80 38 7O92 24 6O76 20 6O90 6 5O66 4 5").Often(),
             ["movingwall"] = g => g.Fill(Bricks, 10, -14, 84).Line("O28 84 10O76 84 10", 0, 0, 100, 8).Gold().Line("M0 30L4 30M0 48L4 48M0 64L4 64"),
             ["coldwelcome"] = g => g.Fill(Barrel, 0, 30, 66).Line("M12 66L-2 92 8 92", 0, 0, 100, 7).Line(Wheel, 8, 60, 36, 6).Gold().Line(Flake, 58, 0, 42, 5),
             ["longwinter"] = g => g.Fill("O40 46 34").Fill("M2 86C2 76 8 74 16 74L66 74C76 74 76 66 76 56L76 40C76 34 92 32 96 42C100 56 98 72 92 80C88 86 82 88 74 88L2 88Z").Line("M84 38L78 20M90 38L96 20", 0, 0, 100, 5).Shade().Line(Flake, 16, 22, 48, 5),
@@ -131,8 +132,8 @@ namespace AgeOfVillages.View
             // ---------- Ancient Elves ----------
             ["stormspire"] = g => g.Fill(Man, 4, 8, 82).Shade().Line(Bolt, 44, 34, 56, 9).Gold().Fill(Bolt, 44, 34, 56),
             ["thunderhead"] = g => g.Fill(Cloud, 0, 0, 100).Gold().Fill(Bolt, 8, 48, 32).Fill(Bolt, 54, 48, 32).Dim().Fill(Man, 34, 66, 30),
-            ["longspark"] = g => g.Line("M14 50L86 50", 0, 0, 100, 4).Fill(Spark, -4, 28, 44).Gold().Fill(Spark, 32, 28, 44).Fill(Spark, 68, 28, 44),
-            ["stormkites"] = g => g.Fill(Airship, 4, 0, 92).Gold().Fill(Bolt, 38, 60, 40),
+            ["longspark"] = g => g.Line("M14 50L86 50", 0, 0, 100, 4).Fill(Spark, 0, 30, 40).Gold().Fill(Spark, 30, 30, 40).Fill(Spark, 60, 30, 40),
+            ["stormkites"] = g => g.Fill(Airship).Shade().Line(Ribs, 0, 0, 100, 3).Gold().Fill(Bolt, 8, 54, 46),
             ["lampbearers"] = g => g.Fill(Man, 0, 26, 66).Line("M78 98L78 40").Gold().Fill(Spark, 56, 0, 44),
             ["brightgrid"] = g => g.Fill(Man, 27, 20, 46).Gold().Line(Shield, 5, 0, 90, 9),
             ["livingcopper"] = g => g.Fill(House).Shade().Line("M50 20L40 38 58 52 44 68 54 92", 0, 0, 100, 6).Gold().Line("M38 30L54 34M42 48L58 42M44 62L60 58M42 78L58 76", 0, 0, 100, 6),
@@ -142,8 +143,8 @@ namespace AgeOfVillages.View
             ["walkinglight"] = g => g.Fill("O62 12 9").Line("M54 26L44 46M56 28L78 32M50 32L30 24M44 46L66 52 74 68M44 46L26 56 8 50", 0, 0, 100, 10).Gold().Line("M6 94C16 72 66 66 86 86", 0, 0, 100, 7).Fill("M94 72L98 100 72 94Z").Fill(Spark, 74, 2, 24),
             ["lamplitroad"] = g => g.Fill("M40 30L60 30 92 98 8 98ZM48 40L52 40 53 52 47 52ZM46 62L54 62 56 82 44 82Z").Line("M10 60L10 34M90 60L90 34", 0, 0, 100, 5).Gold().Fill("O10 26 9O90 26 9").Line("M36 18L50 4 64 18", 0, 0, 100, 7),
             ["lightriders"] = g => g.Fill(Horse, 6, 30, 94).Gold().Fill(Spark, 0, 58, 30).Fill(Spark, 28, 0, 30).Fill(Spark, 6, 18, 18),
-            ["hunterslamp"] = g => g.Lamp(-14, 6, 66).Gold().Dim().Fill("M44 40L100 14 100 86 44 62Z").Cream().Fill(Hat, 56, 34, 42),
-            ["farlanterns"] = g => g.Fill(Hawk, 0, 0, 100).Line("M50 66L50 70", 0, 0, 100, 5).Gold().Lamp(30, 62, 38),
+            ["hunterslamp"] = g => g.Lamp(-14, 8, 66).Gold().Fill("M42 40L100 10 100 92 42 64Z").Shade().Fill(Hat, 56, 34, 42),
+            ["farlanterns"] = g => g.Fill(Hawk).Gold().Lamp(31, 64, 38),
             // ---------- Hags ----------
             ["blackkettle"] = g => g.Kettle(10, 34, 66).Fill(Skull, 8, 0, 34).Gold().Fill(Cross, 56, 2, 32),
             ["stickybrew"] = g => g.Fill("M34 0L68 0 66 44 92 58C98 62 98 70 96 76L32 76Z").Gold().Fill("M0 98C2 84 18 80 32 82L32 74 42 74 42 82 58 82 58 74 68 74 68 82 84 82 84 74 92 74 92 84C98 86 100 92 100 98Z"),
@@ -153,22 +154,22 @@ namespace AgeOfVillages.View
             ["crookedcourt"] = g => g.Hand(0, 0, 100),
             ["quicksentence"] = g => g.Hand(-4, 30, 50).Hand(54, 30, 50).Hand(22, 0, 58),
             ["summons"] = g => g.Dim().Fill(Man, 0, 0, 36).Fill(Man, 30, 0, 36).Cream().Fill(Man, 34, 58, 36).Fill(Man, 64, 58, 36).Gold().Line("M80 8C96 14 98 30 90 42", 0, 0, 100, 8).Fill("M100 40L84 56 76 34Z"),
-            ["bailiffs"] = g => g.Line("O24 66 20O76 66 20", 0, 0, 100, 10).Line("M40 48C44 36 56 36 60 48", 0, 0, 100, 7).Gold().Line("M16 30C28 8 68 6 82 22", 0, 0, 100, 7).Fill("M72 26L98 18 88 42Z"),
-            ["pardon"] = g => g.Fill(Tomb, 0, 24, 74).Shade().Line("M38 26L32 48 44 60 36 98", 0, 0, 100, 5).Gold().Line("M84 96L84 28").Fill("M68 32L84 6 100 32Z"),
+            ["bailiffs"] = g => g.Line("O24 32 18O72 74 18", 0, 0, 100, 9).Line("O44 50 4O53 58 4", 0, 0, 100, 5).Shade().Line("M34 36L42 44M56 62L64 70", 0, 0, 100, 3).Gold().Line("M54 14C74 10 90 20 90 34", 0, 0, 100, 8).Fill("M76 32L104 32 90 50Z"),
+            ["pardon"] = g => g.Fill(Tomb, -4, 24, 76).Gold().Line("M82 96L82 28").Fill("M64 34L82 4 100 34Z"),
             ["nightmarket"] = g => g.Fill(Skull, 2, 2, 96).Gold().Fill("O32 47 14O68 47 14").Shade().Line("O32 47 9O68 47 9", 0, 0, 100, 3),
             ["headprice"] = g => g.Fill(Hat, 0, 4, 84).Gold().Line("M62 50L70 62", 0, 0, 100, 5).Fill("M58 62L82 56 100 74 86 98 62 92ZO74 68 4"),
             ["openstalls"] = g => g.Fill(Stall).Shade().Line("M28 8L24 32M50 8L50 32M72 8L76 32", 0, 0, 100, 6).Gold().Fill(Bottle, 24, 40, 26).Fill(Bottle, 50, 40, 26),
-            ["hiredblades"] = g => g.Fill(Revolver, 0, 0, 88).Gold().Coin(24, 74, 22),
-            ["armoredstall"] = g => g.Fill(IronWagon, 4, 32, 92).Fill("M10 4L90 4 98 30 2 30Z").Shade().Line("M30 6L27 28M50 6L50 28M70 6L73 28", 0, 0, 100, 6),
+            ["hiredblades"] = g => g.Fill(Revolver, 0, 0, 88).Line("M50 50C48 66 60 66 64 58", 0, 0, 100, 4).Gold().Coin(24, 74, 22),
+            ["armoredstall"] = g => g.Fill(IronWagon, 8, 34, 84).Line("M20 28L20 48M72 28L72 48", 0, 0, 100, 5).Fill("M12 2L82 2 90 28 4 28Z").Shade().Line("M30 4L27 26M47 4L47 26M64 4L67 26", 0, 0, 100, 6),
             // ---------- perks ----------
             ["belltower"] = g => g.Fill(Man, 0, 0, 44).Fill(Man, 52, 0, 44).Fill(Man, 0, 52, 44).Gold().Fill(Man, 52, 52, 44),
             ["bountyboard"] = g => g.Fill("M8 2L74 2 74 90 8 90ZM16 72L66 72 66 78 16 78Z").Shade().Fill(Hat, 16, 18, 50).Gold().Coin(76, 74, 23),
             ["wantedposters"] = g => g.Fill("M2 30L34 20 66 30 98 20 98 88 66 98 34 88 2 98Z").Shade().Line("M34 24L34 84M66 34L66 94", 0, 0, 100, 4).Line(Hat, 24, 6, 52, 9).Gold().Fill(Hat, 24, 6, 52).Fill("M42 40L58 40 50 56Z"),
             ["watertower"] = g => g.Fill(House, 0, 10, 84).Shade().Line("M62 58L36 92M54 34L88 62", 0, 0, 100, 24).Gold().Line("M66 56L40 94", 0, 0, 100, 9).Fill("M62 26L100 56 88 72 50 42Z"),
-            ["lookout"] = g => g.Fill(Tower, 10, 30, 80).Gold().Eye(14, -8, 72),
+            ["lookout"] = g => g.Fill(Tower, 15, 31, 70).Gold().Eye(14, -2, 72),
             // ---------- the University's upgrades ----------
-            ["gunnery1"] = g => g.Fill(Tower, -14, 2, 96).Gold().Fill("O80 30 12").Line("M62 30L58 30", 0, 0, 100, 6),
-            ["gunnery2"] = g => g.Fill(Tower, -14, 2, 96).Gold().Fill("O82 18 12O82 50 12").Line("M64 18L58 18M64 50L58 50", 0, 0, 100, 6),
+            ["gunnery1"] = g => g.Fill(Tower, -16, 2, 96).Gold().Fill("O88 28 11").Line("M60 22L70 22M60 34L70 34", 0, 0, 100, 6),
+            ["gunnery2"] = g => g.Fill(Tower, -16, 2, 96).Gold().Fill("O88 16 11O88 48 11").Line("M60 10L70 10M60 22L70 22M60 42L70 42M60 54L70 54", 0, 0, 100, 6),
             ["spyglasses"] = g => g.Fill("M4 74L30 56 44 78 18 96ZM34 54L60 36 72 56 47 74ZM62 30L88 8 104 34 76 50Z").Gold().Line("M20 32L20 14M8 22L32 22", 0, 0, 100, 6),
             ["braces"] = g => g.Fill("M20 98L26 34 14 34 14 4 28 4 28 14 42 14 42 4 58 4 58 14 72 14 72 4 86 4 86 34 74 34 80 98Z").Shade().Line("M28 42L72 88M72 42L28 88", 0, 0, 100, 16).Gold().Line("M28 42L72 88M72 42L28 88", 0, 0, 100, 8),
             ["masonry"] = g => g.Fill(Bricks, 0, 0, 100).Shade().Line(Shield, 26, 0, 48, 10).Gold().Fill(Shield, 26, 0, 48),
@@ -219,7 +220,7 @@ namespace AgeOfVillages.View
             }
 
             public Pen Cream() { return Ink(HudArt.Cream); }
-            public Pen Dim() { return Ink(new Color(HudArt.Cream.r, HudArt.Cream.g, HudArt.Cream.b, 0.5f)); }
+            public Pen Dim() { return Ink(StyleIcon.Dull); }
             public Pen Gold() { return Ink(StyleIcon.Gold); }
             public Pen Shade() { return Ink(StyleIcon.Shade); }
             Pen Ink(Color c) { p.fillColor = p.strokeColor = c; return this; }
@@ -240,8 +241,8 @@ namespace AgeOfVillages.View
             public Pen Squad() { return Dim().Fill(Man, 12, 70, 25).Fill(Man, 38, 70, 25).Fill(Man, 64, 70, 25); }
             /// <summary>"Comes more often": two gold arrows forward.</summary>
             public Pen Often() { return Shade().Line(Twice, 62, 62, 36, 14).Gold().Line(Twice, 62, 62, 36, 8); }
-            public Pen Gun(float x, float y) { return Line("M44 34L92 10M48 47L96 23M52 60L98 37", x, y, 100, 8).Fill("M8 46L42 28 56 58 22 76Z", x, y).Line(Wheel, x + 10, y + 52, 42, 7); }
-            public Pen Fist(float x, float y) { return Line("M24 40L24 52M42 36L42 52M60 36L60 52M78 40L78 52", x, y, 100, 16).Fill("M16 58L86 58 86 74C84 82 78 84 74 86L74 100 32 100 32 86C22 84 16 76 16 66Z", x, y).Shade().Line("M26 62L58 62", x, y, 100, 20).Cream().Line("M24 63L56 63", x, y, 100, 12); }
+            public Pen Gun(float x, float y, float w) { return Line("M44 34L92 10M48 47L96 23M52 60L98 37", x, y, w, w * 0.08f).Fill("M8 46L42 28 56 58 22 76Z", x, y, w).Line(Wheel, x + w * 0.1f, y + w * 0.52f, w * 0.42f, w * 0.07f); }
+            public Pen Fist(float x, float y, float w) { return Line("M24 40L24 52M42 36L42 52M60 36L60 52M78 40L78 52", x, y, w, w * 0.16f).Fill("M16 58L86 58 86 74C84 82 78 84 74 86L74 100 32 100 32 86C22 84 16 76 16 66Z", x, y, w).Shade().Line("M26 62L58 62", x, y, w, w * 0.2f).Cream().Line("M24 63L56 63", x, y, w, w * 0.12f); }
             public Pen Tree(float x, float y, float w) { return Fill(Heart + "M46 94L46 66 28 48 33 44 47 57 47 36 53 36 53 52 67 40 72 45 54 61 54 94Z", x, y, w).Fill("M44 90L56 90 60 125 40 125Z", x, y, w).Line("M20 122L80 122", x, y, w, 7); }
             public Pen Kettle(float x, float y, float w) { return Fill(Pot, x, y, w).Line("M4 20L96 20", x, y, w, 8); }
             public Pen Lamp(float x, float y, float w) { return Line("M36 18C36 -2 64 -2 64 18", x, y, w, 6).Fill(Lantern, x, y, w).Shade().Fill(Flame, x + w * 0.38f, y + w * 0.44f, w * 0.24f); }
