@@ -1,6 +1,6 @@
 // The campaign's leaders in the portrait studio: painted clay (colour and gloss on the corners, how open the place lies and
 // how much light goes under it in the uv) in the studio's own lights and shadows, with a film's soft shoulder. Only the
-// picture taker (LeaderPortraitsTest) uses it; the game shows the pictures.
+// picture taker (CampaignLeadersTest) uses it; the game shows the pictures.
 Shader "Hidden/AgeOfVillages/LeaderClay"
 {
     Properties

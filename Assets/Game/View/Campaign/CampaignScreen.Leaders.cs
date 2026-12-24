@@ -7,7 +7,7 @@ namespace AgeOfVillages.View
 {
     /// <summary>
     /// The leaders' faces, and what they think of the player, on the campaign's cards. The pictures lie in
-    /// Resources/leaders by the ids of campaign-text.json's "leaders"; LeaderPortraitsTest takes them again.
+    /// Resources/leaders by the ids of campaign-text.json's "leaders"; CampaignLeadersTest takes them again.
     /// </summary>
     public sealed partial class CampaignScreen
     {

@@ -14,7 +14,7 @@ namespace AgeOfVillages.View.Tests
     /// <summary>
     /// The modelling clay the campaign's leaders are made of: balls, eggs, rods and slabs that melt into each other, given
     /// as distances, and a head with a face that is told apart by a page of numbers. Centimetres; the eyes at height 0,
-    /// the face towards +z. Only the picture taker uses it (LeaderPortraitsTest): nothing of it is in the game.
+    /// the face towards +z. Only the picture taker uses it (CampaignLeadersTest): nothing of it is in the game.
     /// </summary>
     public static partial class LeaderClay
     {
