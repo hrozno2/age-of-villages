@@ -1828,6 +1828,11 @@
    "gain": 0.7
   },
   {
+   "id": "heat",
+   "bed": "amb.heat",
+   "gain": 1
+  },
+  {
    "id": "twister",
    "bed": "amb.blizzard",
    "gain": 1
