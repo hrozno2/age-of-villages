@@ -275,7 +275,6 @@ namespace AgeOfVillages.View.Tests
                 c = Mix(c, f.Lips, lips * 0.8f);
                 c = Mix(c, c * 0.3f, 0.8f * Clamp01(1.2f - s * s) * Bump(y, 0.15f));
             }
-            // Dust and sweat in the creases of an old face.
             return c;
         }
     }

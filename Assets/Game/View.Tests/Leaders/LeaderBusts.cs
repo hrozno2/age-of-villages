@@ -168,7 +168,7 @@ namespace AgeOfVillages.View.Tests
             float hoop = Oval(h.x, h.z, 9.3f, 10.4f);
             c = Join(c, Metal(Min(Smax(Abs(h.y - 2.3f) - 0.22f, hoop - 0.12f, 0.1f), Smax(Abs(h.y - 6.3f) - 0.2f, Oval(h.x, h.z, 10.5f, 11.7f), 0.1f)), p, Brass));
             var k = Turn(h, V(0f, 0.2f, 6f), 24f, 0f, 0f);
-            c = Join(c, M(Smax(Smax(Oval(k.x, k.z, 8.6f, 9f), Abs(k.y - 0.02f * k.x * k.x * -1f) - 0.22f, 0.2f), -k.z - 1f, 0.3f), Dark * 1.6f, 0.82f));
+            c = Join(c, M(Smax(Smax(Oval(k.x, k.z, 8.6f, 9f), Abs(k.y + 0.02f * k.x * k.x) - 0.22f, 0.2f), -k.z - 1f, 0.3f), Dark * 1.6f, 0.82f));
             var plate = h - V(0f, 4.3f, 10.9f);
             c = Join(c, Metal(Min(Slab(plate, V(2.5f, 1.35f, 0.35f), 0.3f), Slab(plate - V(0f, 0f, 0.3f), V(1.7f, 0.25f, 0.25f), 0.1f)), p, Brass * 1.1f));
             // Small round spectacles, green as bottles; the arms run back over the ears.
@@ -219,8 +219,7 @@ namespace AgeOfVillages.View.Tests
             for (int i = 0; i < 3; i++) { float a = 0.5f + i * 2.094f; tube = Min(tube, Ball(g, V(Sin(a) * 2.1f, Cos(a) * 2.1f, 0.72f), 0.34f)); }
             c = Join(c, Metal(tube, p, Brass * 1.15f));
             c = Join(c, M(Smax(Ball(g, V(0f, 0f, -2.6f), 3f), r - 1.6f, 0.05f), Mix(Hex(0x1B3A44), Hex(0x7FC0C4), 0.35f + g.y * 0.3f + g.x * 0.12f), 0.95f));
-            float strap = Smax(Abs(face) - 0.9f, Abs(p.y - 1.6f - 0.42f * (p.x - 3.3f)) - 0.55f, 0.2f);
-            strap = Smax(Abs(FaceShape(spar, p)) - 0.28f, Max(Abs(p.y - 1.9f + 0.32f * (p.x - 1.2f)) - 0.6f, p.x - 1.8f), 0.15f);
+            float strap = Smax(Abs(FaceShape(spar, p)) - 0.28f, Max(Abs(p.y - 1.9f + 0.32f * (p.x - 1.2f)) - 0.6f, p.x - 1.8f), 0.15f);
             c = Join(c, Cloth(strap, p, Hex(0x3E2A20), 0.4f));
             // A brown shift under a verdigris apron with a riveted plate, and the wrench she wears like a cross.
             c = Join(c, Cloth(Shoulders(p, 17.5f, 3f), p, Hex(0x6A5442)));
