@@ -223,8 +223,7 @@ namespace AgeOfVillages.Sim
             {
                 var b = s.Buildings[i];
                 if (b.Def >= 0 && b.Def < nb) continue;
-                s.Players[b.Owner].Wood += b.PaidWood * 1000;
-                s.Players[b.Owner].Gold += b.PaidGold * 1000;
+                if (b.Owner >= 0 && b.Owner < s.Players.Length) { s.Players[b.Owner].Wood += b.PaidWood * 1000; s.Players[b.Owner].Gold += b.PaidGold * 1000; }
                 s.Occupancy.ClearId(b.Id);
                 s.Buildings.RemoveAt(i);
                 r.Note("took down a building this version does not have; what it cost went back to its town");
