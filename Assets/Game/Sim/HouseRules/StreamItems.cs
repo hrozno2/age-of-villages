@@ -267,7 +267,13 @@ namespace AgeOfVillages.Sim
             foreach (var h in d.heroes) if (!r.itemWishes.Exists(w => w.role == h.role)) errors.Add(at + "itemWishes has no list for the role '" + h.role + "'");
             if (r.board != null && r.board.builds != null)
                 foreach (var b in r.board.builds)
-                    if (!string.IsNullOrEmpty(b.itemList) && !r.itemLists.Exists(l => l.id == b.itemList)) errors.Add(at + "board '" + b.id + "' names unknown itemList '" + b.itemList + "'");
+                {
+                    string me = "board '" + b.id + "'";
+                    if (!string.IsNullOrEmpty(b.itemList) && !r.itemLists.Exists(l => l.id == b.itemList)) errors.Add(at + me + " names unknown itemList '" + b.itemList + "'");
+                    var sold = (ListOf(d, b) ?? r.items.ConvertAll(x => x.id)).FindAll(id => r.items.Exists(x => x.id == id && x.tier == 3));
+                    foreach (var w in r.itemWishes) if (sold.FindAll(w.items.Contains).Count < d.shop.heroSlots - 1) errors.Add(at + me + " sells too few completed items for the role '" + w.role + "' to fill its slots");
+                    foreach (var id in sold) if (!r.itemWishes.Exists(w => w.items.Contains(id))) errors.Add(at + me + " sells '" + id + "', which no role wants");
+                }
         }
     }
 }
