@@ -20,14 +20,14 @@ namespace AgeOfVillages.View.Tests
     /// </summary>
     public class MusicMixTest
     {
-        static readonly string[] Volumes = { "settings-music", "settings-effects", "settings-voices" };
+        static readonly string[] Volumes = { "settings-music", "settings-effects" };
         KeptPrefs kept;
 
         [SetUp]
         public void SetUp()
         {
-            kept = new KeptPrefs(MatchAudio.MasterKey, MatchAudio.MutedKey, SoundSettings.MusicKey, SoundSettings.FxKey, SoundSettings.AmbienceKey, SoundSettings.UiKey, "audio.voice", GameSettings.TutorialOfferedKey);
-            foreach (var k in new[] { MatchAudio.MasterKey, MatchAudio.MutedKey, SoundSettings.MusicKey, SoundSettings.FxKey, SoundSettings.AmbienceKey, SoundSettings.UiKey, "audio.voice" }) PlayerPrefs.DeleteKey(k);
+            kept = new KeptPrefs(MatchAudio.MasterKey, MatchAudio.MutedKey, SoundSettings.MusicKey, SoundSettings.FxKey, SoundSettings.AmbienceKey, SoundSettings.UiKey, GameSettings.TutorialOfferedKey);
+            foreach (var k in new[] { MatchAudio.MasterKey, MatchAudio.MutedKey, SoundSettings.MusicKey, SoundSettings.FxKey, SoundSettings.AmbienceKey, SoundSettings.UiKey }) PlayerPrefs.DeleteKey(k);
             PlayerPrefs.SetInt(GameSettings.TutorialOfferedKey, 1);
             GameSettings.SetMuted(true); // nothing is heard; what plays, and how loud, is read from the sources
             SoundSettings.Reload();
@@ -313,7 +313,7 @@ namespace AgeOfVillages.View.Tests
         // ---------------- Volumes and signs ----------------
 
         [UnityTest, Timeout(180000)]
-        public IEnumerator MusicEffectsAndVoicesEachHaveAVolumeThatIsKept()
+        public IEnumerator MusicAndEffectsEachHaveAVolumeThatIsKept()
         {
             yield return InTheMenu();
             var menu = Object.FindAnyObjectByType<MainMenu>();

@@ -278,7 +278,7 @@ namespace AgeOfVillages.View
             die.Add(new DieIcon());
             MenuUi.Text("Roll", "fe-die__text", die);
             seedBox.Add(die);
-            foot.Add(AudiologStrip.Slot(quiet: true)); // two buttons called "Next" side by side confused new players
+            MenuUi.Box("menu-grow", foot).pickingMode = PickingMode.Ignore;
             foot.Add(MenuTip.On(FrontendUi.Button("lan-host", "Host on LAN", HostLan, false, "fe-lanhost"), "Host on LAN", "Opens this match to up to three others on your network. They join from the title screen."));
             nextButton = FrontendUi.Button("team-continue", "Next", NextStep, true, "fe-start");
             foot.Add(nextButton);
