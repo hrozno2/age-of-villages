@@ -36,6 +36,8 @@ namespace AgeOfVillages.View.Cine
         /// <summary>Tiles around a moment's place that its clip keeps.</summary>
         public const float ClipRadius = 15f;
         const int MaxGhosts = 128;
+        /// <summary>Tiles between the two of the stand-off.</summary>
+        public const float StandOff = 7f;
 
         const byte Hero = 1, Attacked = 2, Hurt = 4, Dead = 8, Stunned = 16, Target = 32;
 
@@ -69,6 +71,7 @@ namespace AgeOfVillages.View.Cine
             public string Def;
             public int Owner, Id, Stamp;
             public bool Taken, Shown, Fell, IsHero;
+            public UnitView As; // the live figure it is dressed as (a horse, a bottle on the belt), or null
         }
 
         // ---------------- recording ----------------
@@ -282,10 +285,7 @@ namespace AgeOfVillages.View.Cine
         {
             index = -1;
             if (taken == 0) return 0;
-            if (showdown) index = ShowdownClip;
-            else
-                for (int c = 0; c < ShowdownClip; c++)
-                    if (clips[c] != playing && (index < 0 || clips[c].Serial < clips[index].Serial)) index = c;
+            index = showdown ? ShowdownClip : OldestCard();
             if (index < 0 || clips[index] == playing) { index = -1; return 0; }
             var clip = clips[index];
             clip.Focus = focus;
@@ -297,6 +297,52 @@ namespace AgeOfVillages.View.Cine
             clip.TailLeft = TailTicks;
             clip.Serial = ++clipSerial;
             return clip.Serial;
+        }
+
+        int OldestCard()
+        {
+            int index = -1;
+            for (int c = 0; c < ShowdownClip; c++)
+                if (clips[c] != playing && (index < 0 || clips[c].Serial < clips[index].Serial)) index = c;
+            return index;
+        }
+
+        /// <summary>
+        /// The stand-off: a clip that never happened, for two living heroes as they look now. They step out towards each
+        /// other along way, stand, both raise their weapon, winner strikes first and loser falls. Written over the
+        /// oldest card's clip; returns its serial, as <see cref="Keep"/> does.
+        /// </summary>
+        public int Stage(UnitView winner, UnitView loser, Vector3 at, Vector3 way, out int index)
+        {
+            const int moment = 30, frames = 70, still = moment - 14, draw = moment - 3;
+            index = OldestCard();
+            var clip = clips[index];
+            clip.Focus = at;
+            clip.Frames = frames;
+            clip.Moment = moment;
+            clip.TailLeft = 0;
+            var chest = Vector3.up * 0.6f;
+            for (int f = 0; f < frames; f++)
+            {
+                clip.Track.Count[f] = 2;
+                clip.Track.Tick[f] = f;
+                var off = way.normalized * (StandOff * 0.5f + 0.12f * Mathf.Max(0, still - f));
+                for (int k = 0; k < 2; k++)
+                {
+                    var v = k == 0 ? winner : loser;
+                    var pos = k == 0 ? at - off : at + off;
+                    byte flags = Hero;
+                    if (f >= draw && f <= moment) flags |= Target;
+                    if (f == moment && k == 0) flags |= Attacked;
+                    if (f > moment && k == 1) flags |= Dead;
+                    clip.Track.Samples[f * MaxActors + k] = new Sample
+                    {
+                        Id = v.EntityId, Hp = 1, MaxHp = 1, Cooldown = moment - f, X = pos.x, Z = pos.z, Def = v.DefId, Owner = (byte)v.Owner, Level = 1, Star = 1, Flags = flags,
+                        At = WorldGround.On(k == 0 ? at + off : at - off) + chest,
+                    };
+                }
+            }
+            return clip.Serial = ++clipSerial;
         }
 
         /// <summary>True while the clip of that serial is still kept (a later moment may have taken its place).</summary>
@@ -389,7 +435,7 @@ namespace AgeOfVillages.View.Cine
             {
                 var g = ghosts[i];
                 if (g.Taken || g.Owner != x.Owner || g.Def != x.Def || g.Go == null) continue;
-                g.Taken = true; g.Id = x.Id; g.Fell = false;
+                g.Taken = true; g.Id = x.Id; g.Fell = false; g.As = null;
                 Size(g, x.Star);
                 if (g.View.Bars != null) g.View.Bars.Refresh(x.Level, x.Hp, x.MaxHp);
                 return g;
@@ -415,6 +461,13 @@ namespace AgeOfVillages.View.Cine
         static void Size(Ghost g, int star)
         {
             g.Go.transform.localScale = !g.IsHero && star > 1 ? Vector3.one * (star >= 3 ? 1.4f : 1.2f) : Vector3.one;
+        }
+
+        /// <summary>Dresses the two framed figures as those live ones are now: on a horse, with a bottle on the belt.</summary>
+        public void Dress(UnitView a, UnitView b)
+        {
+            if (ghostA != null) ghostA.As = a;
+            if (ghostB != null) ghostB.As = b;
         }
 
         /// <summary>Starts the clip so that its moment comes this many seconds of clip time in (frames before the
@@ -478,10 +531,12 @@ namespace AgeOfVillages.View.Cine
                     g.Shown = true;
                     g.Go.SetActive(true);
                     g.View.Revive(pos);
+                    if (g.IsHero) g.View.Show(g.As != null && g.As.Riding, g.As != null && g.As.Powder, g.As != null && g.As.Bottle);
                 }
                 else g.View.Step(pos);
                 var v = g.View;
                 v.WindUp((flags & Target) != 0 ? t.Samples[at].Cooldown * MatchRunner.TickSeconds : -1f);
+                if ((flags & Target) != 0 && t.Samples[at].At != default) v.Aim(t.Samples[at].At);
                 v.Stunned = (flags & Stunned) != 0;
                 if (v.Bars != null) v.Bars.Refresh(t.Samples[at].Level, t.Samples[at].Hp, t.Samples[at].MaxHp);
                 if ((flags & Attacked) != 0)

@@ -181,6 +181,15 @@ namespace AgeOfVillages.View
             return true;
         }
 
+        /// <summary>Takes that button off every line again (the replay it plays is no longer offered).</summary>
+        public static void Detach(string button)
+        {
+            var f = Current;
+            if (f == null) return;
+            foreach (var l in f.lines) if (l.Button == button) { l.Button = null; l.Go = null; }
+            f.Fill();
+        }
+
         bool Add(NewsKind kind, string key, string text, string button, Action go, string icon, float again)
         {
             if (feed == null || string.IsNullOrEmpty(text)) return false;
@@ -244,10 +253,10 @@ namespace AgeOfVillages.View
         }
 
         /// <summary>A line of advice: not red, not something that happened in the match (those keys start with its
-        /// number), not the answer to a click that was refused, not what the game says itself (a save, a battle's goal).</summary>
+        /// number), not the answer to a click that was refused, not what the game says itself (a save, a battle's goal, a replay to watch).</summary>
         static bool Advice(NewsKind kind, string key)
         {
-            return kind != NewsKind.Red && !string.IsNullOrEmpty(key) && !char.IsDigit(key[0]) && key != "refused" && key != "goal" && !key.StartsWith("save:");
+            return kind != NewsKind.Red && !string.IsNullOrEmpty(key) && !char.IsDigit(key[0]) && key != "refused" && key != "goal" && !key.StartsWith("save:") && !key.StartsWith("watch:");
         }
 
         // The guided first match's own tips keep their own pace (GuideHud) and hold the rest back; other advice waits for

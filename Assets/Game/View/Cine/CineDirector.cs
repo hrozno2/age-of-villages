@@ -93,10 +93,6 @@ namespace AgeOfVillages.View.Cine
         public long AllocatedLastFrame { get; private set; }
         public CineOverlay Overlay { get { return overlay; } }
         public CineMoments Moments { get { return moments; } }
-        /// <summary>The duelling heroes of the last duel (indices into the match's heroes).</summary>
-        public int DuelA { get { return ctxA; } }
-        public int DuelB { get { return ctxB; } }
-
         public event Action<string, bool> Finished;
 
         // ---------------- parts ----------------
@@ -116,7 +112,11 @@ namespace AgeOfVillages.View.Cine
         CombatEffects effects;
         // A replay plays: the scene's heroA and heroB are the replay's two framed figures, and its pace is the shots'.
         bool replayOn;
-        float replayRate = 1f;
+        float replayRate = 1f, clearYaw;
+        Sound duelShot;
+        // The showdown: a stand-in for the fallen hall, up again until the blow; null when no hall fell.
+        BuildingView hallAgain;
+        bool hallFell;
         // The showdown: the clip kept on the tick the match ended, who stood where, and the first card's words.
         bool ended, blowShown;
         int showSerial, showClip = -1, showSubject, showActor, showSide;
@@ -281,7 +281,8 @@ namespace AgeOfVillages.View.Cine
             bool resigned = s.Players.Length > 1 && (s.Players[0].Resigned || s.Players[1].Resigned);
             Vector3 focus;
             showSubject = showActor = 0;
-            if (!sundown && !resigned)
+            hallFell = !sundown && !resigned;
+            if (hallFell)
             {
                 focus = Hall(s, loser);
                 showSide = winner;
@@ -382,24 +383,37 @@ namespace AgeOfVillages.View.Cine
             return Play("intro", null);
         }
 
+        /// <summary>
+        /// High noon's stand-off, a scene that never happened: stand-ins of the two heroes face each other on an open stretch
+        /// of trail and one falls, the lower level (the enemy's when they are level). The match waits as in a replay, and the
+        /// last card says that both still stand in it.
+        /// </summary>
         public bool PlayDuel(int heroA, int heroB)
         {
             var m = runner != null ? runner.Match : null;
-            if (m == null || heroA < 0 || heroB < 0 || heroA >= m.State.Heroes.Length || heroB >= m.State.Heroes.Length) return false;
+            if (m == null || Playing || replay == null || units == null || heroA < 0 || heroB < 0 || heroA >= m.State.Heroes.Length || heroB >= m.State.Heroes.Length) return false;
             var s = m.State;
+            if (s.Heroes[heroB].Level > s.Heroes[heroA].Level) (heroA, heroB) = (heroB, heroA);
+            var a = HeroSystem.HeroUnit(s, s.Heroes[heroA]);
+            var b = HeroSystem.HeroUnit(s, s.Heroes[heroB]);
+            if (a == null || b == null || !units.TryGetAny(a.Id, out var va) || !units.TryGetAny(b.Id, out var vb)) return false;
+            var at = CineStage.OpenTrail(s, (WorldSpace.FromMilli(a.Pos) + WorldSpace.FromMilli(b.Pos)) * 0.5f, out var way);
+            int serial = replay.Stage(va, vb, at, way, out int clip);
+            if (!replay.Begin(clip, serial, b.Id, a.Id, a.Owner, false, at - way, effects)) return false;
+            replay.Dress(va, vb);
             var text = CineData.File.text;
             BeginTokens(runner.Seed * 31 + s.Tick / 600 + heroA * 7 + heroB * 13);
             MatchTokens(m);
-            ctxA = heroA; ctxB = heroB;
             Token("heroA", MatchEvents.HeroName(m.Defs, s.Heroes[heroA].Def));
             Token("heroB", MatchEvents.HeroName(m.Defs, s.Heroes[heroB].Def));
-            Token("sideA", SideName(m, s.Heroes[heroA].Owner));
-            Token("sideB", SideName(m, s.Heroes[heroB].Owner));
+            Token("sideA", SideName(m, a.Owner));
+            Token("sideB", SideName(m, b.Owner));
             Token("duelKicker", text.duelKicker);
             Token("duelTitle", text.duelTitle);
-            Token("duelDraw", text.duelDraw);
-            lastA = SimPos(s, heroA); lastB = SimPos(s, heroB);
-            return Play("duel", null);
+            Token("duelEnd", text.duelEnd.Replace("{heroA}", MatchEvents.HeroName(m.Defs, s.Heroes[heroA].Def)));
+            var audio = runner.GetComponent<MatchAudio>();
+            duelShot = audio != null && audio.Events != null ? audio.Events.WeaponOf(UnitStats.Of(s, m.Defs, a)) : Sound.ShotPistol;
+            return StartReplay("duel");
         }
 
         public bool PlayAlert(CineAlert a)
@@ -407,7 +421,7 @@ namespace AgeOfVillages.View.Cine
             var m = runner != null ? runner.Match : null;
             if (m == null || a == null || Playing) return false;
             // High noon's card: the stand-off of the nearest opposing pair (the staged duel), when there is a pair.
-            if (a.Kind == "noon" && NearestPair(m.State, out int pa, out int pb, out _)) return PlayDuel(pa, pb);
+            if (a.Kind == "noon" && NearestPair(m.State, out int pa, out int pb, out _) && PlayDuel(pa, pb)) return true;
             // Map events round: a map event's card plays its short scene at the place.
             if (a.Kind == CineMoments.MapEventKind) return PlayMapEvent(a.Hero, a.Title, a.Meaning, a.At);
             // What happened, played again from the clip kept for it; the staged scene when there is none.
@@ -465,7 +479,7 @@ namespace AgeOfVillages.View.Cine
         {
             var m = runner != null ? runner.Match : null;
             if (m == null || a == null || replay == null || Playing) return false;
-            bool fallen = a.Kind == "herokill" || a.Kind == "firstblood" || a.Kind == "streak" || a.Kind == "boss";
+            bool fallen = a.Kind == "firstblood" || a.Kind == "streak" || a.Kind == "boss";
             int side = a.Side;
             var home = side >= 0 ? Hall(m.State, side) : a.At + Vector3.back;
             if (!replay.Begin(a.Clip, a.ClipSerial, a.SubjectUnit, a.ActorUnit, side, fallen, home, effects)) return false;
@@ -499,6 +513,7 @@ namespace AgeOfVillages.View.Cine
             float lead = 0f;
             for (int i = 0; i <= slowShot; i++) lead += planDur[i] * Rate(scene.shots[plan[i]]);
             replay.Start(Mathf.Max(0f, lead - 0.25f));
+            clearYaw = CineStage.ClearYaw(runner.Match.State, runner.Match.Defs, replay.PosB, replay.PosA);
             replayRate = Rate(scene.shots[plan[0]]);
             StartShot(0);
             Evaluate(0f);
@@ -523,6 +538,7 @@ namespace AgeOfVillages.View.Cine
             ResultTokens(m);
             Token("showKicker", showKicker);
             Token("showTitle", showTitle);
+            if (hallFell && buildings != null) hallAgain = buildings.StandInHall(ctxLoser);
             return StartReplay("showdown") || PlayOutro();
         }
 
@@ -888,11 +904,12 @@ namespace AgeOfVillages.View.Cine
                 float want = returning ? 1f : Rate(scene.shots[plan[cur]]);
                 replayRate = !returning && scene.shots[plan[cur]].cut ? want : Mathf.MoveTowards(replayRate, want, dt * 4f);
                 replay.Advance(dt, replayRate, shared ? dt * replayRate : Time.deltaTime);
-                // The showdown's deciding blow: a flash and a shake on the frame it lands.
+                // The showdown's deciding blow: a flash, a shake and the hall's fall on the frame it lands. The stand-off's: the shot.
                 if (!blowShown && !returning && replay.FrameNow >= replay.MomentFrame)
                 {
                     blowShown = true;
-                    if (scene.id == "showdown") { flashT = 0f; shakeT = 0f; }
+                    if (scene.id == "showdown") { flashT = 0f; shakeT = 0f; if (hallAgain != null) hallAgain.Collapse(effects); }
+                    if (scene.id == "duel") Sfx.Play(duelShot);
                 }
             }
             if (returning)
@@ -915,6 +932,8 @@ namespace AgeOfVillages.View.Cine
             if (!replayOn) return;
             replayOn = false;
             if (replay != null) replay.End();
+            if (hallAgain != null && !hallAgain.Fallen) hallAgain.Collapse(effects); // cut short: it still ends as rubble
+            hallAgain = null;
             if (units != null) units.Hidden = false;
         }
 
@@ -1047,7 +1066,6 @@ namespace AgeOfVillages.View.Cine
             var look = p.Target - pos;
             cam.transform.SetPositionAndRotation(pos, look.sqrMagnitude > 1e-6f ? Quaternion.LookRotation(look) : rot);
             cam.fieldOfView = p.Fov;
-            if (sh.face) FaceOff();
         }
 
         Pose Resolve(CinePose c, float yaw)
@@ -1182,6 +1200,7 @@ namespace AgeOfVillages.View.Cine
             {
                 case "world": return 0f;
                 case "side": return Angle(HeroAt(ctxB, ref lastB) - HeroAt(ctxA, ref lastA)) - 90f;
+                case "clear": return clearYaw;
                 case "behindB": case "faceA": return Angle(HeroAt(ctxA, ref lastA) - HeroAt(ctxB, ref lastB));
                 case "behindA": case "faceB": return Angle(HeroAt(ctxB, ref lastB) - HeroAt(ctxA, ref lastA));
                 case "trail":
@@ -1200,22 +1219,6 @@ namespace AgeOfVillages.View.Cine
         }
 
         static float Angle(Vector3 v) { return v.sqrMagnitude < 1e-6f ? 0f : Mathf.Atan2(v.x, v.z) * Mathf.Rad2Deg; }
-
-        // The two duelling heroes turn to face each other (the view only; their next steps turn them back).
-        void FaceOff()
-        {
-            var s = runner != null && runner.Match != null ? runner.Match.State : null;
-            if (s == null || units == null || ctxA < 0 || ctxB < 0 || replayOn) return;
-            var ua = HeroSystem.HeroUnit(s, s.Heroes[ctxA]);
-            var ub = HeroSystem.HeroUnit(s, s.Heroes[ctxB]);
-            if (ua == null || ub == null) return;
-            if (!units.TryGetAny(ua.Id, out var va) || !units.TryGetAny(ub.Id, out var vb) || va == null || vb == null) return;
-            var d = vb.transform.position - va.transform.position;
-            d.y = 0f;
-            if (d.sqrMagnitude < 1e-4f) return;
-            va.transform.rotation = Quaternion.LookRotation(d);
-            vb.transform.rotation = Quaternion.LookRotation(-d);
-        }
 
         public static float Ease(string kind, float t)
         {
