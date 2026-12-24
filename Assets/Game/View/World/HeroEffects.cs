@@ -5,8 +5,8 @@ using UnityEngine.Rendering;
 namespace AgeOfVillages.View
 {
     /// <summary>
-    /// What heroes do, made visible: a distinct effect per ability kind when one is cast, a gold pillar on a level-up,
-    /// a pale one on a respawn, floating numbers for the damage and healing heroes take, the Thunderbird's buff as an electric aura on the buffed team's heroes, stars circling stunned
+    /// What heroes do, made visible: a distinct effect per ability kind when one is cast, a gold ring on a level-up,
+    /// a pale column on a respawn, floating numbers for the damage and healing heroes take, the Thunderbird's buff as an electric aura on the buffed team's heroes, stars circling stunned
     /// units, and a thunderclap when the Thunderbird falls. Reads the match each tick; draws into fixed batches.
     /// </summary>
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
@@ -158,11 +158,8 @@ namespace AgeOfVillages.View
 
                 if (h.Level > lastLevel[i] && hu != null)
                 {
-                    effects.Pillar(at, 3.2f, Gold, 1.3f);
-                    effects.GroundLight(at, 2.2f, Gold, 0.9f);
-                    effects.Rays(at, 1.5f, Gold, 0.6f);
-                    effects.Spark(at + Vector3.up * 1.6f, 0.8f, Gold);
-                    effects.Spark(at + Vector3.up * 2.6f, 0.5f, Color.white, 0.15f);
+                    effects.Ring(at, 1.1f, Gold, 0.6f); // the number on its plate jumps with it
+                    if (h.Owner == runner.HumanPlayer) effects.Spark(at + Vector3.up * 1.6f, 0.5f, Gold);
                 }
                 lastLevel[i] = h.Level;
 

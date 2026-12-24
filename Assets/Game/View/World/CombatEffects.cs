@@ -7,7 +7,7 @@ namespace AgeOfVillages.View
     /// Short-lived feedback that makes fights read at a glance: tracers with a muzzle flash and an impact puff for
     /// shots, a swept arc for melee swings, forked crackling lightning, expanding ground rings for splash and abilities,
     /// a tumbling stick of dynamite on a high arc with its blast and a scorch left on the ground, a thrown tonic, a
-    /// lasso, rising crosses for healing, radiating rays and light pillars for level-ups and respawns, a sinking light
+    /// lasso, rising crosses for healing, radiating rays and light pillars for a respawn and a hero's mark, a sinking light
     /// for a fallen hero, a white flash on a hit, and dust and debris for hits, deaths and falling buildings. Fixed-size
     /// pools that overwrite their oldest entry; nothing allocates per shot. On the Low graphics level particle counts are
     /// halved and the secondary sparks are left out.
@@ -182,7 +182,7 @@ namespace AgeOfVillages.View
             Add(Kind.Ring, center, center, color, life, radius, delay);
         }
 
-        /// <summary>A column of light rising from the ground: level-ups (gold) and respawns (pale).</summary>
+        /// <summary>A column of light rising from the ground: a hero's mark (brass), a respawn (pale).</summary>
         public void Pillar(Vector3 at, float height, Color color, float life = 1.1f)
         {
             Add(Kind.Pillar, at, at + Vector3.up * height, color, life, 0.45f);
@@ -311,7 +311,7 @@ namespace AgeOfVillages.View
             Add(Kind.Heal, at, at + Vector3.up * height, color, 1.1f, height, delay);
         }
 
-        /// <summary>Rays thrown out flat from a point and up from it: a level-up, a respawn, a signature at full.</summary>
+        /// <summary>Rays thrown out flat from a point and up from it.</summary>
         public void Rays(Vector3 at, float radius, Color color, float life = 0.7f, float delay = 0f)
         {
             Add(Kind.Rays, at, at, color, life, radius, delay);
