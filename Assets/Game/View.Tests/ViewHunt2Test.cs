@@ -713,7 +713,7 @@ namespace AgeOfVillages.View.Tests
                     for (int guard = 0; guard < 400 && s.Winner == Winner.None; guard++) { runner.DebugFastForward(30); yield return null; }
                 }
                 Assert.AreNotEqual(Winner.None, s.Winner, "the match ended (by minute 40 at the latest)");
-                yield return Frames(4);
+                yield return new WaitForSecondsRealtime(3.5f); // a Town Hall is seen to fall first
                 Assert.IsTrue(Shown(hud.Root.Q("end-screen")), "the end screen shows");
                 StringAssert.IsMatch("^(Victory|Defeat|Draw)$", hud.Root.Q<Label>("end-title").text);
                 AdvancedStats.Current.SetOpen(true);

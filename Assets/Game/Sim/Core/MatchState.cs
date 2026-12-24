@@ -251,6 +251,8 @@ namespace AgeOfVillages.Sim
         public int Gifts;
         /// <summary>The core game: the kind of damage that hurt it last, for the colour of the number over it. No rule reads it.</summary>
         [NotSaved] public DamageKind LastHit;
+        /// <summary>Where it stood before anyone moved this tick: in the core game a chaser aims there (see MovementSystem).</summary>
+        [NotSaved] internal Vec2i Stood;
     }
 
     public sealed class CapturePoint

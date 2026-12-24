@@ -572,7 +572,7 @@ New ideas go on the list in `LATER.md`, not into the step being built.
 | Someone new says after ten minutes what they are doing and why | nobody asked yet | yes |
 | First soldiers in a new player's match | 5:51 (your match) | before 2:00 |
 | Gold lying idle in a new player's match | up to 3,000 (your match) | under 500 |
-| Different openings seen | nearly one | four, none above 40% of matches |
+| Play styles seen in matches | not measured | all three of a people, none above 50% |
 | Wood and gold from outside the town after minute 12 | not measured | half |
 | Hero gold unspent at the end | about 20,800 a side | under 4,000 |
 | Big contested fights in the first 12 minutes | 0 | 3 |

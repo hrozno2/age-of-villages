@@ -685,12 +685,11 @@ namespace AgeOfVillages.View.Tests
         }
 
         [UnityTest, Timeout(240000)]
-        public IEnumerator TheEndScreenComesAtOnceAndOffersTheShowdown()
+        public IEnumerator TheEndScreenComesWhenTheHallIsDownAndOffersTheShowdown()
         {
             yield return Match();
             Parts(out var runner, out var d, out var rts, out var cam);
             yield return ParkCamera(rts);
-            var before = PoseOf(cam);
             CineSettings.ForceAuto = true;
             // The enemy hall falls (a direct write).
             var s = runner.Match.State;
@@ -711,7 +710,8 @@ namespace AgeOfVillages.View.Tests
             }
             Assert.AreNotEqual(Winner.None, s.Winner, "the match is over");
             Assert.IsNotNull(end);
-            Assert.IsFalse(end.ClassListContains("hidden"), "the end screen shows at once");
+            Assert.IsFalse(end.ClassListContains("hidden"), "the end screen shows");
+            var before = PoseOf(cam); // over the fallen hall
             var watch = end.Q<Button>("end-watch");
             Assert.IsNotNull(watch, "with a Watch the showdown button");
             CineSettings.ForceAuto = false;

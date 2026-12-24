@@ -96,7 +96,7 @@ low sun and long shadows, layered red rock, worn planks, clutter in every yard. 
 
 ### Phase 8. Ready for other people
 
-1. Balance on 60 or more matches per question. Seats, peoples, factions, posses and openings inside 40 to 60%.
+1. Balance on 60 or more matches per question. Seats, peoples and play styles inside 40 to 60%.
 2. Long runs overnight: crashes, stuck units, memory, saves.
 3. Windows and Linux on real machines, then LAN between different systems. A weak laptop holds 60 on Low.
 4. Settings: keys, text size, colour-blind team colours, sound levels. Credits.
@@ -108,7 +108,7 @@ Not planned: play over the internet, commanding heroes by hand, other games' art
 
 | | Today | Goal |
 |---|---|---|
-| Different openings among matches | nearly one | four, none above 40% |
+| Play styles seen in matches | not measured | all three of a people, none above 50% |
 | Wood and gold from outside the town after minute 12 | not measured | half |
 | Hero gold left at the end | about 20,800 a side | under 4,000 |
 | Big contested fights in 12 minutes | 0 | 3 |
