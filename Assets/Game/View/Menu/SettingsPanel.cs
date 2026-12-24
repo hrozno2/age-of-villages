@@ -39,7 +39,6 @@ namespace AgeOfVillages.View
             Switch(rows, refresh, "settings-edgepan", "Edge scroll", () => GameSettings.EdgePan, GameSettings.SetEdgePan, "On", "Off");
             Switch(rows, refresh, "settings-tips", "Tips", () => GameSettings.Tips, GameSettings.SetTips, "On", "Off");
             Switch(rows, refresh, "settings-marks", GroundMarks.Title, () => GroundMarks.Always, GroundMarks.SetAlways, "Always", "When needed");
-            Switch(rows, refresh, "settings-audiologs", "Audiologs", () => Audiologs.On, Audiologs.SetOn, "On", "Off");
             Cine.CineSettings.AddRow(rows, refresh); // cine: Cinematics Full / Short / Off
 
             var foot = MenuUi.Box("menu-row menu-row--end", rows);
@@ -71,8 +70,6 @@ namespace AgeOfVillages.View
                 () => "Hints, the next step and your heroes' requests in the message log. Off: only warnings and what happens in the match.");
             Switch(play, refresh, "settings-marks", GroundMarks.Title, () => GroundMarks.Always, GroundMarks.SetAlways, "Always", "When needed",
                 () => "The build zone, resource circles, tower ranges and the way to the target. When needed: only while you build, point at them or select them.");
-            Switch(play, refresh, "settings-audiologs", "Audiologs", () => Audiologs.On, Audiologs.SetOn, "On", "Off",
-                () => "Recordings of the people of Kade, offered between matches and found on the campaign map.");
             Cine.CineSettings.AddRow(play, refresh);
             Switch(play, refresh, "settings-update", "Update by itself", () => Updates.Updater.Auto, Updates.Updater.SetAuto, "On", "Off",
                 () => "The game looks for a newer version when the menu opens and installs it by itself.");
@@ -105,14 +102,13 @@ namespace AgeOfVillages.View
             rows.schedule.Execute(() => { foreach (var r in refresh) r(); }).Every(RefreshMs);
         }
 
-        /// <summary>The volume of everything, of the music, the effects and the voices each, and the switch for all sound.</summary>
+        /// <summary>The volume of everything, of the music and of the effects, and the switch for all sound.</summary>
         static void Volumes(VisualElement rows, List<Action> refresh)
         {
             Volume(rows, refresh, "settings-volume", "Volume", () => GameSettings.Master, GameSettings.SetMaster);
             Volume(rows, refresh, "settings-music", "Music", () => SoundSettings.Get(Bus.Music), v => SoundSettings.Set(Bus.Music, v));
             Volume(rows, refresh, "settings-effects", "Effects", () => SoundSettings.Get(Bus.Fx),
                 v => { SoundSettings.Set(Bus.Fx, v); SoundSettings.Set(Bus.Ambience, v); SoundSettings.Set(Bus.Ui, v); });
-            Volume(rows, refresh, "settings-voices", "Voices", () => SoundSettings.Get(Bus.Voice), v => SoundSettings.Set(Bus.Voice, v));
             Switch(rows, refresh, "settings-mute", "Sound", () => !GameSettings.Muted, on => GameSettings.SetMuted(!on), "On", "Muted");
         }
 

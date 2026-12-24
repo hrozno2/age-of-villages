@@ -38,7 +38,6 @@ namespace AgeOfVillages.View
                 default: CloseCard(); return;
             }
             FrontendArt.Skin(card);
-            LogFor(which);
         }
 
         /// <summary>Closes the card over the map (the cards that must be answered open again at once).</summary>
@@ -387,7 +386,6 @@ namespace AgeOfVillages.View
                 MenuUi.Text(words.Title, "campaign-leader__name", entry);
                 if (words.Act.Length > 0) MenuUi.Text(words.Act, "fe-sub", entry);
                 if (words.Text.Length > 0) MenuUi.Text(words.Text, "fe-body fe-body--small", entry);
-                ListenButton(entry, beat == (int)StoryBeat.Race ? defs.Factions[game.Player].Id : "story." + BeatKey(beat));
             }
             var list = game.Discoveries;
             if (list.Count == 0) MenuUi.Text("Nothing yet. The unknown lands lie south-west and far to the east.", "fe-body", scroll.contentContainer, "campaign-journal-empty");
@@ -407,7 +405,6 @@ namespace AgeOfVillages.View
                         "fe-body fe-body--small", entry, "campaign-journal-relic-" + t.Id);
                 }
                 if (game.DiscoveredBy(list[k]) == game.Player && !string.IsNullOrEmpty(d.Text)) MenuUi.Text(d.Text, "fe-body fe-body--small", entry);
-                if (game.DiscoveredBy(list[k]) == game.Player) ListenButton(entry, "find." + t.Id);
             }
             for (int k = 1; k <= max; k++)
             {
