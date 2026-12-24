@@ -740,6 +740,49 @@ namespace AgeOfVillages.View.Tests
             Assert.IsTrue(runner.Paused, "over a held match");
         }
 
+        /// <summary>Pictures of every scene the core game shows, from one match at minute eight; only with AOV_CINE_SHOTS.</summary>
+        [UnityTest, Timeout(480000)]
+        public IEnumerator EverySceneOfTheCoreGameInPictures()
+        {
+            if (string.IsNullOrEmpty(Folder)) Assert.Ignore("set AOV_CINE_SHOTS to a folder");
+            var last = typeof(SkirmishSetup).GetProperty("Last");
+            last.SetValue(null, new SkirmishSetup { HouseRules = "stream", BigFights = false });
+            yield return Match();
+            last.SetValue(null, null);
+            Parts(out var runner, out var d, out var rts, out var cam);
+            runner.DebugBotPlaysHuman = true;
+            for (int i = 0; i < 44; i++) { runner.DebugFastForward(100); yield return null; }
+            for (int i = 0; i < 200; i++) yield return null; // what fell while time ran fast has sunk away
+            var s = runner.Match.State;
+            CineAlert alert = null;
+            d.Moments.Raised += x => alert = x;
+            runner.Paused = true;
+            Assert.IsTrue(d.NearestPair(s, out int a, out int b, out _));
+            var fallen = HeroSystem.HeroUnit(s, s.Heroes[b]);
+            yield return PlayThrough(d, "duel", () => d.PlayDuel(a, b));
+            var line = CineData.File.MapEvent("train");
+            yield return PlayThrough(d, "mapEvent", () => d.PlayMapEvent(line.kicker, line.title, line.line, new Vector3(64f, 0f, 64f)));
+            runner.Paused = false;
+            alert = null;
+            fallen.Hp = 0;
+            for (int i = 0; i < 200 && alert == null; i++) yield return null;
+            Assert.IsNotNull(alert, "a hero's fall is news");
+            yield return PlayThrough(d, "replay", () => d.PlayAlert(alert), "alert");
+            // The same moment with nothing recorded: the staged scene.
+            alert.Clip = -1; alert.ClipSerial = 0;
+            yield return PlayThrough(d, "alert", () => d.PlayAlert(alert));
+            int hall = s.Occupancy.BuildingAt(s.Map.TownHalls[1 - runner.HumanPlayer]);
+            foreach (var bld in s.Buildings) if (bld.Id == hall) bld.Hp = 0;
+            for (int i = 0; i < 300 && !d.HasShowdown; i++) yield return null;
+            yield return PlayThrough(d, "showdown", d.PlayShowdown, "outro");
+            yield return PlayThrough(d, "outro", d.PlayOutro);
+            // Another map: its own name on the opening card (it said The Badlands everywhere).
+            yield return MatchScene.Load(MapLayout.Splitwater);
+            yield return SimWait.SceneStarted();
+            Parts(out runner, out d, out rts, out cam);
+            yield return PlayThrough(d, "intro", d.PlayIntro);
+        }
+
         [UnityTest, Timeout(240000)]
         public IEnumerator TheShowdownReplaysTheDecidingBlowWithABeatAndSlowMotion()
         {

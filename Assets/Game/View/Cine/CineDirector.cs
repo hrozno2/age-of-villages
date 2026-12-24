@@ -610,7 +610,8 @@ namespace AgeOfVillages.View.Cine
             int me = runner.HumanPlayer;
             Token("own", SideName(m, me));
             Token("enemy", SideName(m, Sides.Rival(m.State, me)));
-            Token("map", m.State.Map.Layout == MapLayout.Badlands ? text.mapName : text.mapNameOld);
+            var info = MapCatalog.Info(MapTerrainView.LayoutOf(m.State.Map)); // Badlands and the old test maps have none
+            Token("map", info != null ? info.Name : m.State.Map.Layout == MapLayout.Badlands ? text.mapName : text.mapNameOld);
             Token("objective", text.objective);
             Token("objectiveSub", text.objectiveSub);
         }

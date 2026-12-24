@@ -75,9 +75,29 @@ forward lay there at once. With three seconds of real time before each picture t
 - `FogOfWar.Neutral` follows Unity's whole colour grading by hand, to undo it for grey.
 - `MarkNeeds` and `OverlayView` still carry the old game's target line and capture points.
 
+## Round three: the other cutscenes
+
+Every scene the core game can show, in one match at minute eight on the Badlands, plus the opening on Splitwater
+(`EverySceneOfTheCoreGameInPictures`, pictures in `round3/`).
+
+| Scene | Before | Now |
+|---|---|---|
+| Stand-off (High noon card) | camera low behind trees; dark faces; two extreme close-ups showed a hat and other soldiers | camera above the trees, faces lit, those two shots removed |
+| Replay of a kill | trees in front of the fight; "Preacher drops Preacher" when both sides have the hero | camera higher; "drops their" / "drops your" |
+| Showdown and end scene | "Victory" over empty land in the middle of the map; showdown camera low | stays over the fallen town |
+| Opening | said The Badlands or The Frontier on every map | the map's own name |
+| Map event (train), staged alert | "creeps" in the words | "soldiers" |
+
+Seen and left: soldiers can still walk in front of a hero's close-up, one hero looked half see-through in it, the pair stands near the picture's edges
+in the wide stand-off shot, and roofs hide part of the fallen hall.
+
+No longer reachable, for the clean-up: scenes `leader` and `territory` (`CineCampaign.LeaderCard`, `TerritoryTaken`,
+`PlayLeader`, `PlayTerritory`: only tests call them) and the alert `objective` (`CineMoments.Report`: only tests call it).
+
 ## Not looked at
 
-The other cutscenes (duel, stand-off, replay, showdown, campaign), and every sound: nobody has listened. The title
+The stand-off's two other opening shots and the other close-up variants (one of each is picked per match), a defeat, a draw, the replay of a tower or
+break-in, map events other than the train, and every sound: nobody has listened. The title
 screen looks good. Night (the Eclipse rule, which the app does not offer now) is dark but readable. The opening scene ends on the player's town in the picture and in its test.
 
 ## What must be measured
