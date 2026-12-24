@@ -102,16 +102,17 @@ namespace AgeOfVillages.View.Tests
             {
                 yield return Open(MapLayout.AshfallCaldera, 2, "human", "orc");
                 Light(0.4f, 0f, -50f);
-                yield return Beast("lava", 4330, 5f, Round(205f, 13f, 21f, 0f, 30f), Round(205f, 12f, 25f, 0f, 28f), Round(200f, 15f, 21f, -2f, 32f), Round(212f, 14f, 22f, -2f, 30f), Round(180f, 11f, 13f));
+                yield return Beast("lava", 4330, 5f, Round(205f, 12f, 25f, 0f, 28f), Round(180f, 11f, 13f));
+                yield return Beast("lava-later", 4330, 4f, Round(205f, 12f, 25f, 0f, 28f), Round(180f, 11f, 13f));
             }
             if (Wanted("snow"))
             {
                 yield return Open(MapLayout.LongwinterHollow, 1, "human", "glacian");
                 Light(-1f, 0f, 55f);
-                yield return Fight("snow-tower", 6680, 30, Past(0, 1.9f, 8f, 2.9f), Past(0, 1.5f, 6.5f, 2.3f, 36f));
+                yield return Fight("snow", 6680, 30, Past(0, 1.9f, 8f, 2.9f), Past(0, 1.5f, 6.5f, 2.3f, 36f));
                 yield return Play(7920);
                 Bring("snowfall");
-                yield return Fight("snow", 8290, 38, Past(3, -1.1f, 4.5f, 1.6f), Past(3, -1.1f, 5f, 1.8f, 36f), Past(2, 1.1f, 4.5f, 1.6f), Past(4, 1.1f, 5f, 1.8f, 36f));
+                yield return Fight("snow-heroes", 8290, 38, Past(3, -1.1f, 4.5f, 1.6f), Past(3, -1.1f, 5f, 1.8f, 36f), Past(2, 1.1f, 4.5f, 1.6f), Past(4, 1.1f, 5f, 1.8f, 36f));
             }
         }
 
@@ -120,12 +121,12 @@ namespace AgeOfVillages.View.Tests
         // The title's town with the game's name over it and nothing else of the menu.
         IEnumerator Title()
         {
-            var tapes = Object.FindAnyObjectByType<AudiologPlayer>(); // else its box joins every screen
-            if (tapes != null) tapes.enabled = false;
             MenuShot.ForcedSeed = 1000;
             yield return SceneManager.LoadSceneAsync(MatchLaunch.MenuScene);
             yield return null; yield return null;
             var doc = Object.FindAnyObjectByType<MainMenu>().GetComponent<UIDocument>();
+            var tapes = Object.FindAnyObjectByType<AudiologPlayer>(); // else its box joins every screen
+            if (tapes != null) tapes.enabled = false;
             doc.rootVisualElement.Clear();
             // The board under the name is cut off: the letters alone.
             var name = new VisualElement();
