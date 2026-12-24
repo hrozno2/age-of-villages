@@ -48,7 +48,7 @@ namespace AgeOfVillages.Sim
             if (!FortSystem.Active(s, d) || d.walls == null) return BotWallMode.Off;
             if (Mode != BotWallMode.Default) return Mode;
             if (!d.walls.botWalls) return BotWallMode.Off;
-            return WallFocus(d) || Roll < d.fort.botOtherPercent ? BotWallMode.Ring : BotWallMode.Off;
+            return Stream.On(s) || WallFocus(d) || Roll < d.fort.botOtherPercent ? BotWallMode.Ring : BotWallMode.Off;
         }
 
         /// <summary>What a bot that will wall its town keeps in stock for the first wall while it has none.</summary>
@@ -70,8 +70,9 @@ namespace AgeOfVillages.Sim
             var s = m.State;
             var d = m.Defs;
             var mode = ModeIn(s, d);
-            if (mode == BotWallMode.Off || s.Tick < d.fort.botWallStartTicks) return;
-            if (!WallFocus(d) && TownTech.HallTier(s, player) < d.fort.botOtherTier) return;
+            bool core = Stream.On(s); // the core game: every town, before High noon wears a wall down, and as strong as its hall allows
+            if (mode == BotWallMode.Off || s.Tick < (core ? d.houseRules.stream.botWallTicks : d.fort.botWallStartTicks)) return;
+            if (!core && !WallFocus(d) && TownTech.HallTier(s, player) < d.fort.botOtherTier) return;
             if (mode == BotWallMode.Spend)
             {
                 if (!budgeted)
@@ -92,7 +93,7 @@ namespace AgeOfVillages.Sim
                     output.Add(new BuyTownWall { Player = player });
                 return;
             }
-            if (f.Level < TargetLevel(d) && FortSystem.CheckUpgrade(s, d, player) == FortResult.Ok)
+            if ((core || f.Level < TargetLevel(d)) && FortSystem.CheckUpgrade(s, d, player) == FortResult.Ok)
             {
                 var price = FortSystem.LevelPrice(d, f.Level + 1);
                 if (wood >= price.Wood * 1000L && gold >= price.Gold * 1000L) { output.Add(new UpgradeTownWall { Player = player }); return; }

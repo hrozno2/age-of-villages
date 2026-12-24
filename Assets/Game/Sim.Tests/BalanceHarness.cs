@@ -34,6 +34,8 @@ namespace AgeOfVillages.Sim.Tests
             public string Rules;
             /// <summary>BAL_TRACE=1: one line a minute for each match, and what each town did in it.</summary>
             public bool Trace;
+            /// <summary>Sees the match after every tick, with its seed: for a batch that counts something of its own.</summary>
+            public Action<Match, int> Watch;
             public int MaxTicks = 30000;
         }
 
@@ -276,6 +278,7 @@ namespace AgeOfVillages.Sim.Tests
                     if (s.Tick % MatchSession.BotThinkInterval == 0)
                         foreach (var bot in bots) { buffer.Clear(); bot.Think(m, buffer); foreach (var c in buffer) { m.Enqueue(c); if (Stream.On(s)) Note(r, s, m.Defs, c, did); } }
                     m.Tick();
+                    spec.Watch?.Invoke(m, seed);
                     if (r.FirstFight < 0 && s.Tick % 10 == 0 && Met(s)) r.FirstFight = s.Tick;
                     if (spec.Trace) Count(r, s, m.Defs);
                     if (spec.Trace && s.Tick % 600 == 0) TraceLine(r, s, m.Defs, did);
