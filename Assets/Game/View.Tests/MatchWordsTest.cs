@@ -182,7 +182,8 @@ namespace AgeOfVillages.View.Tests
             Assert.AreEqual(1, Said(shop.Workers + " people now work in the Hero Shop"));
 
             // The board: beside each lock what it waits for, and the University's rows only once one stands.
-            HudOverlapTest.Put(m, "sheriff"); // direct test write
+            p.Wood = p.Gold = 1000000; // direct test write: Put looks for a spot the purse can pay for
+            HudOverlapTest.Put(m, "sheriff");
             p.Wood = p.Gold = 0;
             StreamBoard.ShowBuildings();
             yield return SimWait.Ticks(runner, 12);
@@ -198,7 +199,8 @@ namespace AgeOfVillages.View.Tests
             Reads(root.Q("town-board"));
             yield return Shot(doc, "upgrades");
             s.Tech.Players[me].HallTier = 2; // direct test write
-            var university = HudOverlapTest.Put(m, "university");
+            p.Wood = p.Gold = 3000000;
+            HudOverlapTest.Put(m, "university");
             yield return SimWait.Ticks(runner, 12);
             Assert.IsTrue(HudOverlapTest.Shown(root.Q("board-university")));
             Assert.AreEqual("University upgrades", root.Q<Label>("board-university-head").text);
@@ -277,6 +279,44 @@ namespace AgeOfVillages.View.Tests
             runner.Fast = false;
             yield return SimWait.Ticks(runner, 3);
             StringAssert.DoesNotContain("x", clock.text);
+
+            // Late in a match the tabs are full, whatever the play style opened: the names still fit.
+            s.Tech.Players[me].HallTier = TownTech.MaxTier(d); // direct test writes
+            var builds = BuildBoard.Rules(d).builds;
+            var mine = Enumerable.Range(0, builds.Count).Where(i => BuildBoard.Offers(s, d, me, i)).ToList();
+            foreach (int i in mine)
+            {
+                s.HouseRules.BoardPick[me] = i;
+                yield return SimWait.Ticks(runner, 3);
+                for (int t = 0; t < 5; t++)
+                {
+                    hud.BuildBar.SelectTab(t);
+                    yield return Frames(3);
+                    if (root.Q("build-buttons").Query<Button>().ToList().Any(HudOverlapTest.Shown)) Reads(root.Q("build-buttons"));
+                }
+                hud.BuildBar.SelectTab(2);
+                yield return Shot(doc, "late-military-" + builds[i].id);
+            }
+
+            // The texts of every people's play styles stand on the board without scrolling.
+            BuildBoardHud.SetOpen(true);
+            yield return Frames(4);
+            var scroll = root.Q<ScrollView>(className: "build-board__scroll");
+            void Write(string box, BoardOption o) { root.Q(box).Q<Label>(className: "bb-option__name").text = o.name; root.Q(box).Q<Label>(className: "bb-option__text").text = o.text; }
+            foreach (var people in builds.GroupBy(b => b.race ?? ""))
+            {
+                int column = 0;
+                foreach (var b in people.Take(mine.Count))
+                {
+                    int i = mine[column++];
+                    Write("build-board-build-" + i, b);
+                    for (int k = 0; k < 2; k++) { Write("build-board-town-" + i + "-" + k, b.town[k]); Write("build-board-boom-" + i + "-" + k, b.boomtown[k]); }
+                }
+                yield return Frames(4);
+                float needs = scroll.contentContainer.layout.height, has = scroll.contentViewport.layout.height;
+                Debug.Log("play styles of '" + people.Key + "' need " + needs + " and have " + has);
+                if (needs > has + 1f) problems.Add("the play styles of '" + people.Key + "' need " + needs + " and have " + has);
+            }
             Assert.IsEmpty(problems, string.Join("\n", problems));
         }
 
