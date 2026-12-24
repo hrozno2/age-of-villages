@@ -3022,8 +3022,6 @@
           {"id": "tonicseller", "attack": "physical", "armor": 5, "magicResist": 15},
           {"id": "gatlingwagon", "attack": "physical", "armor": 25, "magicResist": 5},
           {"id": "fieldcannon", "attack": "physical", "armor": 15, "magicResist": 5},
-          {"id": "brawler", "attack": "physical", "armor": 15, "magicResist": 5},
-          {"id": "longrifle", "attack": "physical", "armor": 0, "magicResist": 5},
           {"id": "preacher", "attack": "physical", "armor": 5, "magicResist": 25},
           {"id": "coyote", "attack": "physical", "armor": 0, "magicResist": 0},
           {"id": "grizzly", "attack": "physical", "armor": 20, "magicResist": 10},
