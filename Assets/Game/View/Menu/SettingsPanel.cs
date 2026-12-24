@@ -41,7 +41,6 @@ namespace AgeOfVillages.View
             Switch(rows, refresh, "settings-edgepan", "Edge scroll", () => GameSettings.EdgePan, GameSettings.SetEdgePan, "On", "Off");
             Switch(rows, refresh, "settings-tips", "Tips", () => GameSettings.Tips, GameSettings.SetTips, "On", "Off");
             Switch(rows, refresh, "settings-marks", GroundMarks.Title, () => GroundMarks.Always, GroundMarks.SetAlways, "Always", "When needed");
-            Switch(rows, refresh, "settings-audiologs", "Audiologs", () => Audiologs.On, Audiologs.SetOn, "On", "Off");
             Cine.CineSettings.AddRow(rows, refresh); // cine: Cinematics Full / Short / Off
 
             var foot = MenuUi.Box("menu-row menu-row--end", rows);
@@ -75,8 +74,6 @@ namespace AgeOfVillages.View
                 () => "Hints, the next step and your heroes' requests in the message log. Off: only warnings and what happens in the match.");
             Switch(play, refresh, "settings-marks", GroundMarks.Title, () => GroundMarks.Always, GroundMarks.SetAlways, "Always", "When needed",
                 () => "The build zone, resource circles, tower ranges and the way to the target. When needed: only while you build, point at them or select them.");
-            Switch(play, refresh, "settings-audiologs", "Audiologs", () => Audiologs.On, Audiologs.SetOn, "On", "Off",
-                () => "Recordings of the people of Kade, offered between matches and found on the campaign map.");
             Cine.CineSettings.AddRow(play, refresh);
             Switch(play, refresh, "settings-update", "Update by itself", () => Updates.Updater.Auto, Updates.Updater.SetAuto, "On", "Off",
                 () => "The game looks for a newer version when the menu opens and installs it by itself.");
