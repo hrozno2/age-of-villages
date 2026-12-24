@@ -408,6 +408,8 @@ namespace AgeOfVillages.View
                 case "hawker": Hawker(team); height = 0.88f; break;
                 case "ammomule": AmmoMule(team, dark); height = 0.95f; break;
                 case "tonicseller": TonicSeller(team); height = 0.88f; break;
+                case "brawler": Brawler(team); height = 0.92f; break;
+                case "longrifle": LongRifle(team); height = 0.9f; break;
                 case ParsonId: Parson(team); height = 0.88f; break;
                 case "ironwagon": IronWagon(team); height = 1.4f; break;
                 case "gatlingwagon": GatlingWagon(team); height = 0.9f; break;

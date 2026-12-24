@@ -12,14 +12,15 @@ namespace AgeOfVillages.View.Tests
     // Every soldier kind of the core game in every race: each its own shape,
     // each inside its triangle limit. With AOV_RACE_SHEETS=<folder> it saves what a reviewer looks at (AOV_SHOT_TAG
     // prefixes the names):
-    //   race-<race>.png   the 13 soldier kinds from the front in red, then from behind in blue
+    //   race-<race>.png   the 15 soldier kinds from the front in red, then from behind in blue
     //   play-0/1.png      all races (a row each) and all kinds (a column each) from the play camera, red and blue
+    //   grove.png         the Elves' Grove, red and blue, beside the map's own forest
     //   race-triangles.txt
     public class RaceSheetTest
     {
         static readonly string[] Kinds =
         {
-            "deputy", "gunslinger", "rider", "sparker", "medic", "hawker", "ironwagon", "airship", "ammomule", "tonicseller", "gatlingwagon", "fieldcannon", "preacher",
+            "deputy", "gunslinger", "rider", "sparker", "medic", "hawker", "ironwagon", "airship", "ammomule", "tonicseller", "gatlingwagon", "fieldcannon", "preacher", "brawler", "longrifle",
         };
         static readonly string[] Races = { "human", "orc", "elf", "glacian", "ancient_elf", "hag" };
         static string Folder { get { return System.Environment.GetEnvironmentVariable("AOV_RACE_SHEETS"); } }
@@ -118,7 +119,7 @@ namespace AgeOfVillages.View.Tests
             cam.enabled = false;
             cam.fieldOfView = 26f;
             cam.nearClipPlane = 0.1f;
-            const int cw = 220, ch = 230, cols = 7;
+            const int cw = 190, ch = 200, cols = 8;
             var small = new RenderTexture(cw, ch, 24) { antiAliasing = 4 };
             var wide = new RenderTexture(1366, 768, 24) { antiAliasing = 4 };
             foreach (var race in Races)
@@ -128,7 +129,7 @@ namespace AgeOfVillages.View.Tests
                 for (int i = 0; i < Kinds.Length * 2; i++)
                 {
                     bool back = i >= Kinds.Length;
-                    int k = i % Kinds.Length, cell = back ? k + 14 : k;
+                    int k = i % Kinds.Length, cell = back ? k + 16 : k;
                     var v = Spawn(Kinds[k], back ? 1 : 0, spot, 97000 + i);
                     for (int f = 0; f < 2; f++) { v.Render(1f, 0.02f); yield return null; }
                     v.Render(1f, 0.02f);
@@ -152,7 +153,7 @@ namespace AgeOfVillages.View.Tests
                 {
                     PlaceholderModels.SetRaces(new[] { Races[r], Races[r] });
                     for (int k = 0; k < Kinds.Length; k++)
-                        all.Add(Spawn(Kinds[k], side, spot + new Vector3((k - 6) * 1.75f, 0f, 5.6f - r * 2.1f), 98000 + r * 20 + k));
+                        all.Add(Spawn(Kinds[k], side, spot + new Vector3((k - 7) * 1.55f, 0f, 5.6f - r * 2.1f), 98000 + r * 20 + k));
                 }
                 for (int f = 0; f < 4; f++) { foreach (var v in all) v.Render(1f, 0.02f); yield return null; }
                 rts.LookAt(spot, RtsCamera.HomeHeight);
@@ -163,6 +164,21 @@ namespace AgeOfVillages.View.Tests
                 foreach (var v in all) Object.Destroy(v.gameObject);
                 yield return null;
             }
+            // The Elves' Grove among the forest's trees.
+            PlaceholderModels.SetRaces(new[] { "elf", "elf" });
+            var groves = new List<GameObject>();
+            for (int side = 0; side < 2; side++)
+            {
+                groves.Add(PlaceholderModels.Building("grove", side, FactionLook.Compact));
+                groves[side].transform.position = spot + new Vector3(side * 4f - 2f, 0f, 6f);
+            }
+            rts.LookAt(spot + Vector3.forward * 5f, 16f);
+            for (int f = 0; f < 6; f++) yield return null;
+            var shot = new Texture2D(1366, 768, TextureFormat.RGB24, false);
+            Grab(main, wide, shot, 0, 0);
+            Save(shot, "grove");
+            Debug.Log("grove: " + Triangles(groves[0]) + " triangles");
+            foreach (var g in groves) Object.Destroy(g);
             Object.Destroy(camGo);
             small.Release(); wide.Release();
         }

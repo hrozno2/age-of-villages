@@ -84,27 +84,30 @@ namespace AgeOfVillages.View
             doorX = 0.6f;
         }
 
-        // The Scrap post: a ring of broken iron as high as a man, boiler shells and wheels stood up in it, and in the middle
-        // a stout sling with its arm laid back, loaded; a rag of the side's colour.
-        // The Elves' Grove: five pale-stemmed trees in a ring of stones, the side's ribbon round the tallest.
+        // The Elves' Grove: one old cottonwood and two younger, the forest's own trees in a brighter leaf, in a ring of
+        // stones; the side's ribbon round the old one and its banner before it.
         static void Grove(Swatch team)
         {
-            for (int i = 0; i < 5; i++)
+            var leaves = CottonGreen.Toward(Hue(0xA6BE52), 0.6f);
+            Spread(body, 11, body.Fine ? 2 : 1, leaves, BarkPale, 2.45f, 0.82f, 0.75f, 0.17f, 0.1f, Leaf.LeafTwig, 5, 0.3f, 0f);
+            for (int side = -1; side <= 1; side += 2)
             {
-                float a = i * Mathf.PI * 0.5f, tall = i == 4 ? 1.5f : 0.95f + 0.12f * i, wide = i == 4 ? 0.5f : 0.38f;
-                var at = i == 4 ? Vector3.zero : new Vector3(Mathf.Cos(a + 0.6f) * 0.62f, 0f, Mathf.Sin(a + 0.6f) * 0.62f);
-                body.Cylinder(at, 0.07f, 0.045f, tall, 7, Swatch.Birch, Swatch.Birch);
-                body.Blob(at + Vector3.up * (tall + 0.05f), new Vector3(wide, wide * 0.8f, wide), 9, 5, Swatch.Leaf, 0.2f, i + 1);
-                body.Blob(at + Vector3.up * (tall + 0.4f), new Vector3(wide * 0.65f, wide * 0.7f, wide * 0.65f), 8, 5, Swatch.Leaf, 0.2f, i + 6);
+                body.Push(new Vector3(side * 0.6f, 0f, side * 0.35f), side * 70f);
+                Spread(body, 23 + side, 1, leaves, BarkPale, 1.5f, 0.42f, 0.8f, 0.08f, 0.08f, Leaf.LeafTwig, 4, 0.3f, 0f);
+                body.Pop();
             }
-            body.Cylinder(new Vector3(0f, 0.75f, 0f), 0.1f, 0.1f, 0.14f, 8, team, team);
+            body.Cylinder(new Vector3(0f, 0.5f, 0f), 0.2f, 0.19f, 0.13f, 8, team, team);
             for (int i = 0; i < 10; i++)
             {
                 float a = i * Mathf.PI * 0.2f;
                 body.Blob(new Vector3(Mathf.Cos(a) * 0.92f, 0.04f, Mathf.Sin(a) * 0.92f), new Vector3(0.12f, 0.1f, 0.12f), 6, 3, Swatch.Rock, 0.2f, i);
             }
+            body.Cylinder(new Vector3(0.45f, 0f, -0.78f), 0.03f, 0.025f, 0.95f, 6, Swatch.Birch, Swatch.Birch);
+            Banner(new Vector3(0.45f, 0.9f, -0.82f), 0.26f, 0.5f, team);
         }
 
+        // The Scrap post: a ring of broken iron as high as a man, boiler shells and wheels stood up in it, and in the middle
+        // a stout sling with its arm laid back, loaded; a rag of the side's colour.
         static void ScrapPost(Swatch team)
         {
             for (int i = 0; i < 9; i++)

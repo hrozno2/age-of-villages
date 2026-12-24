@@ -54,6 +54,8 @@ namespace AgeOfVillages.View
                 // The core game's helpers; its machines and anything unknown take the last line.
                 case "medic": case "hawker": case "tonicseller": case PlaceholderModels.ParsonId:
                     return new Style { Weapon = Weapon.Pistol, Gait = Gait.Biped, Stride = 0.95f, SteadyL = true, StillL = true };
+                case "brawler": return new Style { Weapon = Weapon.Melee, Gait = Gait.Biped, Stride = 1f };
+                case "longrifle": return new Style { Weapon = Weapon.Rifle, Gait = Gait.Biped, Stride = 1.05f, AimTurn = 8f };
                 case "ammomule": return new Style { Weapon = Weapon.None, Gait = Gait.Quadruped, Stride = 1f };
                 // Heroes round: each hero's stance and how its weapon comes up, matched to how its figure is drawn.
                 // The Marshal's rifle is held low across the body and shouldered level to fire.

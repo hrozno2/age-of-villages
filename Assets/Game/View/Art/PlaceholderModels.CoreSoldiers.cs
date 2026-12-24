@@ -207,6 +207,50 @@ namespace AgeOfVillages.View
             }
         }
 
+        // ---------------------------------------------------------------- the races' own fighters
+
+        static void Brawler(Swatch team)
+        {
+            // Half as broad again as a deputy, bare to the waist but for a sash and a belt in the side's colour, both great
+            // fists up, bound in iron.
+            Legs(0.1f, 0.27f, 0.105f, trousersNow, bootsNow);
+            Trunk(0.26f, new Vector2(0.17f, 0.125f), new Vector2(0.26f, 0.15f), 0.34f, skinNow, 7);
+            Trunk(0.24f, new Vector2(0.195f, 0.15f), new Vector2(0.2f, 0.15f), 0.1f, team, 7, false);
+            for (int way = -1; way <= 1; way += 2) f.Beam(new Vector3(-0.19f, 0.6f, 0.1f * way), new Vector3(0.15f, 0.31f, 0.145f * way), 0.075f, team);
+            for (int side = -1; side <= 1; side += 2)
+            {
+                var fist = new Vector3(side * 0.2f, 0.55f, 0.27f);
+                SoldierArm(side, new Vector3(side * 0.27f, 0.56f, 0f), new Vector3(side * 0.37f, 0.4f, 0.08f), fist, 0.12f, skinNow, skinNow);
+                f.Blob(fist, new Vector3(0.095f, 0.09f, 0.1f), 7, 4, bootsNow);
+                f.Block(fist + new Vector3(0f, -0.03f, 0.075f), new Vector3(0.15f, 0.07f, 0.05f), Swatch.Stone);
+            }
+            SoldierHead(0.63f, 0.7f, 0.088f);
+            Headdress(0.755f, 1.05f, team);
+            Mantle(0.58f, 0.24f);
+        }
+
+        static void LongRifle(Swatch team)
+        {
+            // Lean, in a coat of the side's colour, with a rifle longer than its owner is tall and a glass on it.
+            Legs(0.05f, 0.33f, 0.064f, trousersNow, bootsNow);
+            Trunk(0.31f, new Vector2(0.115f, 0.085f), new Vector2(0.135f, 0.085f), 0.28f, team, 7);
+            Hang(new Cloth { At = new Vector3(0f, 0.18f, 0f), Hem = new Vector2(0.18f, 0.145f), Top = new Vector2(0.14f, 0.098f), Height = 0.4f, Sides = 8, From = 30f, To = 330f }, team);
+            Belt(0.32f, 0.145f, 0.11f, 0.04f, bootsNow);
+            Kerchief(0.62f, 0.074f, 0.11f, 0.115f, 0.14f, scarfNow);
+            SoldierArm(-1, new Vector3(-0.15f, 0.55f, 0f), new Vector3(-0.2f, 0.43f, 0.08f), new Vector3(-0.05f, 0.46f, 0.3f), 0.064f, team, team);
+            SoldierArm(1, new Vector3(0.15f, 0.55f, 0f), new Vector3(0.23f, 0.42f, 0f), new Vector3(0.13f, 0.42f, 0.09f), 0.064f, team, team);
+            Geared();
+            var butt = new Vector3(0.2f, 0.4f, -0.1f); var mouth = new Vector3(-0.13f, 0.52f, 0.85f);
+            Rod(butt, Vector3.Lerp(butt, mouth, 0.24f), 0.085f, 0.05f, Swatch.Timber);
+            Rod(Vector3.Lerp(butt, mouth, 0.22f), mouth, 0.046f, 0.036f, Swatch.Iron);
+            Rod(Vector3.Lerp(butt, mouth, 0.3f) + Vector3.up * 0.05f, Vector3.Lerp(butt, mouth, 0.55f) + Vector3.up * 0.05f, 0.04f, 0.05f, Swatch.Brass);
+            Plain();
+            Tip(mouth + Vector3.down * 0.02f, mouth - butt, 0.2f);
+            SoldierHead(0.635f, 0.71f, 0.077f);
+            Headdress(0.76f, 0.9f, team);
+            Mantle(0.58f, 0.145f);
+        }
+
         // ---------------------------------------------------------------- the machines
 
         static void IronWagon(Swatch team)
