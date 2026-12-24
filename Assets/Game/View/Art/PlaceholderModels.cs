@@ -71,9 +71,13 @@ namespace AgeOfVillages.View
         public static GameObject Unit(string id, int owner)
         {
             id = Figure(id);
-            var spec = SpecFor("u:" + id + ":" + owner + LevelKey(id), () => BuildUnit(id, owner));
-            return Assemble(spec, "Unit " + id, owner, false, IsHeroId(id));
+            return Assemble(UnitSpec(id, owner), "Unit " + id, owner, false, IsHeroId(id));
         }
+
+        static Spec UnitSpec(string id, int owner) { return SpecFor("u:" + id + ":" + owner + LevelKey(id), () => BuildUnit(id, owner)); }
+
+        /// <summary>Makes a figure's model ahead of the moment it is needed.</summary>
+        public static void MakeUnit(string id, int owner) { UnitSpec(Figure(id), owner); }
 
         // Buildings come in two makes: the close-up one for Medium and High (see MeshKit.Fine) and the plain one for Low.
         // Both are kept once built, so changing the setting back and forth costs nothing the second time.
