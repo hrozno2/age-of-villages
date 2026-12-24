@@ -71,7 +71,7 @@ namespace AgeOfVillages.View
             var b = game.State.Pending;
             var t = defs.Territories[b.Territory];
             string attacker = F(b.Attacker), defender = b.Defender >= 0 ? F(b.Defender) : "the land's own people";
-            Head(card, b.Final ? "The final battle" : b.PlayerAttacks ? "Your attack" : "Under attack", T(b.Territory) + ", " + attacker + " against " + defender);
+            Head(card, b.Final ? "The final battle" : b.PlayerAttacks ? "Your attack" : "Under attack", Sentence(T(b.Territory) + ", " + attacker + " against " + defender));
             if (b.Final) MenuUi.Text("The covens' city stands fully built. Everything the Banner gathered goes up the road with you.", "fe-sub", card, "campaign-battle-final");
             string weather = WeatherName(b.Final ? FinalBattle.Weather(MatchDefs(), b) : b.Weather);
             if (lesson == null) MenuUi.Text((b.Final ? "Black bog" : text.TerrainName(t.Terrain)) + (weather.Length > 0 ? ", " + weather.ToLowerInvariant() + " likely" : "") + ". " + (b.Final ? "One road for each town, over black water, to one city. Five towns, four of them yours." : text.Terrain(t.Terrain).Blurb),
@@ -154,7 +154,7 @@ namespace AgeOfVillages.View
             int i = discoveryQueue.Peek();
             var t = defs.Territories[i];
             var d = text.Discovery(t.Id);
-            Head(card, Wood.Plain(d.Title), t.Spine > 0 ? "The trail, " + t.Spine + " of " + game.MaxSpine + ", " + T(i) : "Found in " + T(i));
+            Head(card, Wood.Plain(d.Title), Sentence(t.Spine > 0 ? "The trail, " + t.Spine + " of " + game.MaxSpine + ", " + T(i) : "Found in " + T(i)));
             if (!string.IsNullOrEmpty(d.Text)) MenuUi.Text(d.Text, "fe-body campaign-discovery__text", card, "campaign-discovery-text");
             var gains = new List<string>();
             if (t.DiscoveryGold > 0) gains.Add(t.DiscoveryGold + " gold");
@@ -167,19 +167,12 @@ namespace AgeOfVillages.View
                 MenuUi.Text("Relic: " + rw.Name + ", " + Boon(relic) + ".", "fe-faction__bonus", card, "campaign-discovery-relic");
                 if (rw.Text.Length > 0) MenuUi.Text(rw.Text, "fe-body fe-body--small", card, "campaign-discovery-relic-text");
             }
-            if (!string.IsNullOrEmpty(d.UnlocksRace))
-            {
-                // Races round: the story wakes a people; from now on they can be played in a skirmish.
-                Grant(d.UnlocksRace);
-                bool first = newlyUnlocked.Contains(d.UnlocksRace);
-                MenuUi.Text(RaceUnlocks.Name(d.UnlocksRace) + (first ? " unlocked: you can now play them in a skirmish." : " are already yours to play in a skirmish."),
-                    "fe-faction__bonus", card, "campaign-discovery-unlock");
-            }
-            if (!string.IsNullOrEmpty(t.DiscoveryModifier)) MenuUi.Text("What you learned here will help in every battle to come.", "fe-sub", card, "campaign-discovery-lesson");
+            if (!string.IsNullOrEmpty(d.UnlocksRace)) MenuUi.Text(WokenLine(d.UnlocksRace, ""), "fe-faction__bonus", card, "campaign-discovery-unlock");
+            if (!string.IsNullOrEmpty(t.DiscoveryModifier)) MenuUi.Text("What you learned here will help in battles to come.", "fe-sub", card, "campaign-discovery-lesson");
             if (t.Spine > 0 && t.Spine < game.MaxSpine)
             {
                 int next = game.SpineTerritory(t.Spine + 1);
-                if (next >= 0) MenuUi.Text("The way to " + T(next) + " is open.", "fe-sub", card, "campaign-discovery-next");
+                if (next >= 0) MenuUi.Text(Sentence("The way to " + T(next) + " is open."), "fe-sub", card, "campaign-discovery-next");
             }
             var foot = MenuUi.Box("menu-row menu-row--end", card);
             foot.Add(FrontendUi.Button("campaign-discovery-ok", "Ride on", ReadDiscovery, true));
@@ -195,7 +188,7 @@ namespace AgeOfVillages.View
         /// <summary>Puts the shown discovery away and opens whatever waits next.</summary>
         public void ReadDiscovery()
         {
-            if (discoveryQueue.Count > 0) newlyUnlocked.Remove(text.Discovery(defs.Territories[discoveryQueue.Dequeue()].Id).UnlocksRace ?? "");
+            if (discoveryQueue.Count > 0) discoveryQueue.Dequeue();
             CardShown = Card.None;
             NextCard();
         }
@@ -209,7 +202,7 @@ namespace AgeOfVillages.View
             if (!game.Story)
             {
                 Head(card, won ? "The frontier is yours" : "The campaign is lost",
-                    "Turn " + game.State.Turn + ", " + (won ? F(p) : winner >= 0 ? F(winner) + " holds the frontier" : "no one holds the frontier"));
+                    Sentence("Turn " + game.State.Turn + ", " + (won ? F(p) : winner >= 0 ? F(winner) + " holds the frontier" : "no one holds the frontier")));
                 MenuUi.Text(won
                     ? "The last rival flag came down and the white lands have names now. You held " + game.Held(p) + " regions when it ended."
                     : "Your towns answer to another flag. The trail into the white lands goes on without you.", "fe-body", card, "campaign-end-text");
@@ -217,7 +210,7 @@ namespace AgeOfVillages.View
             else
             {
                 var words = text.Ending(EndingKey(game.Ending));
-                Head(card, Wood.Plain(words.Title), "Turn " + game.State.Turn + ", " + (won ? F(p) + " under one Banner" : winner >= 0 ? F(winner) + " holds the frontier" : "no one holds the frontier"));
+                Head(card, Wood.Plain(words.Title), Sentence("Turn " + game.State.Turn + ", " + (won ? F(p) + " under one Banner" : winner >= 0 ? F(winner) + " holds the frontier" : "no one holds the frontier")));
                 MenuUi.Text(words.Text, "fe-body campaign-discovery__text", card, "campaign-end-text");
                 if (won)
                 {
@@ -232,12 +225,7 @@ namespace AgeOfVillages.View
                         "fe-sub", card, "campaign-end-unity");
                 }
                 MenuUi.Text("Relics carried home: " + game.Treasures(p) + " of " + defs.Treasures.Count + ".", "fe-sub", card, "campaign-end-relics");
-                if (won)
-                {
-                    bool first = winterNew;
-                    MenuUi.Text((first ? "Unlocked: The Long Winter" : "The Long Winter is unlocked") + ", the same war from the Elder Pact's side. It opens in a coming update.",
-                        "fe-faction__bonus", card, "campaign-end-unlock");
-                }
+                if (won) MenuUi.Text("You have earned The Long Winter, the same war from the Elder Pact's side. It is still being made.", "fe-faction__bonus", card, "campaign-end-unlock");
             }
             var foot = MenuUi.Box("menu-row menu-row--end", card);
             foot.Add(FrontendUi.Button("campaign-end-ok", "Back to menu", OnBack, true));
@@ -262,7 +250,7 @@ namespace AgeOfVillages.View
                 int index = k;
                 var o = offers[k];
                 var row = MenuUi.Box("campaign-leader campaign-offer", list, "campaign-offer-" + k);
-                MenuUi.Text(F(o.From) + " offers " + OfferText(o) + ".", "fe-body", row);
+                MenuUi.Text(Sentence(F(o.From) + " offers " + OfferText(o) + "."), "fe-body", row);
                 var buttons = MenuUi.Box("menu-row", row);
                 buttons.Add(FrontendUi.Button("campaign-offer-yes-" + k, "Accept", () => Talk(game.AcceptOffer(index), o.From, "Agreed."), true));
                 buttons.Add(FrontendUi.Button("campaign-offer-no-" + k, "Decline", () => Talk(game.DeclineOffer(index), o.From, "Declined."), false));
@@ -281,7 +269,7 @@ namespace AgeOfVillages.View
                 if (!game.Alive(f)) { MenuUi.Text("Driven off the map.", "fe-sub", row); continue; }
                 var stance = game.StanceOf(p, f);
                 int rel = game.Relation(p, f);
-                MenuUi.Text((info.Leader.Length > 0 ? info.Leader + ", " : "") + StanceWord(stance) + ", " + (Can("liking") ? RelationWord(rel) + " (" + rel + "), " : "") + "holds " + game.Held(f),
+                MenuUi.Text((info.Leader.Length > 0 ? info.Leader + ", " : "") + StanceWord(stance) + ", " + (Can("liking") ? RelationWord(rel) + " (" + rel + "), " : "") + "holds " + game.Held(f) + (game.Held(f) == 1 ? " region" : " regions"),
                     "fe-sub", row, "campaign-leader-state-" + defs.Factions[f].Id);
                 var buttons = MenuUi.Box("menu-row campaign-leader__buttons", row);
                 bool free = game.State.Phase == CampaignPhase.PlayerTurn && game.State.Factions[f].DealtTurn != game.State.Turn;
@@ -330,7 +318,7 @@ namespace AgeOfVillages.View
             return (give.Count > 0 ? string.Join(" and ", give) : "nothing") + " for " + (ask.Count > 0 ? string.Join(" and ", ask) : "nothing");
         }
 
-        static string StanceWord(Stance s) { return s == Stance.War ? "At war" : s == Stance.Pact ? "In a pact" : "At peace"; }
+        static string StanceWord(Stance s) { return s == Stance.War ? "at war" : s == Stance.Pact ? "in a pact" : "at peace"; }
 
         static string RelationWord(int r)
         {
@@ -346,7 +334,7 @@ namespace AgeOfVillages.View
             Head(card, "Supplies", "Bought once, used in your next battle.  Gold: " + fs.Gold);
             Supply(card, BuyKind.StartGold, "War chest", "Start the battle with " + r.BuyGoldAmount + " more gold.", fs.BuyGold);
             Supply(card, BuyKind.FirstWave, "Picked men", "Your first " + MatchDefs().houseRules.stream.firstSoldiers + " soldiers are " + r.BuyWavePercent + "% stronger.", fs.BuyWave);
-            Supply(card, BuyKind.FreeBuilding, "A tower raised ahead", "A building stands ready beside your hall.", fs.BuyBuilding);
+            Supply(card, BuyKind.FreeBuilding, "A tower raised ahead", "A " + r.BuyBuilding + " stands ready beside your hall.", fs.BuyBuilding);
             RelicsList(card);
             var foot = MenuUi.Box("menu-row menu-row--end", card);
             foot.Add(FrontendUi.Button("campaign-card-close", "Close", CloseByButton, true));
@@ -397,7 +385,7 @@ namespace AgeOfVillages.View
                 var words = text.StoryBeat(BeatKey(beat));
                 var entry = MenuUi.Box("campaign-leader campaign-beat", scroll.contentContainer, "campaign-beat-" + BeatKey(beat));
                 MenuUi.Text(words.Title, "campaign-leader__name", entry);
-                if (words.Act.Length > 0) MenuUi.Text(ActLine(words.Act), "fe-sub", entry);
+                if (words.Act.Length > 0) MenuUi.Text(words.Act, "fe-sub", entry);
                 if (words.Text.Length > 0) MenuUi.Text(words.Text, "fe-body fe-body--small", entry);
                 ListenButton(entry, beat == (int)StoryBeat.Race ? defs.Factions[game.Player].Id : "story." + BeatKey(beat));
             }
@@ -409,13 +397,13 @@ namespace AgeOfVillages.View
                 var d = text.Discovery(t.Id);
                 var entry = MenuUi.Box("campaign-leader", scroll.contentContainer, "campaign-journal-" + t.Id);
                 MenuUi.Text(d.Title + (t.Spine > 0 ? ", the trail, " + t.Spine + " of " + max : ""), "campaign-leader__name", entry);
-                MenuUi.Text(T(list[k]) + ", found by " + F(game.DiscoveredBy(list[k])), "fe-sub", entry);
+                MenuUi.Text(Sentence(T(list[k]) + ", found by " + F(game.DiscoveredBy(list[k]))), "fe-sub", entry);
                 var relic = defs.TreasureAt(list[k]);
                 if (relic != null && game.TreasureHolder(list[k]) >= 0)
                 {
                     int carrier = game.TreasureHolder(list[k]);
                     var rw = text.Treasure(relic.Id);
-                    MenuUi.Text("Relic: " + rw.Name + ", carried by " + (carrier == game.Player ? "you" : F(carrier)) + "." + (carrier == game.Player && rw.Text.Length > 0 ? "  " + rw.Text : ""),
+                    MenuUi.Text(Sentence("Relic: " + rw.Name + ", carried by " + (carrier == game.Player ? "you" : F(carrier)) + ".") + (carrier == game.Player && rw.Text.Length > 0 ? "  " + rw.Text : ""),
                         "fe-body fe-body--small", entry, "campaign-journal-relic-" + t.Id);
                 }
                 if (game.DiscoveredBy(list[k]) == game.Player && !string.IsNullOrEmpty(d.Text)) MenuUi.Text(d.Text, "fe-body fe-body--small", entry);
@@ -425,7 +413,7 @@ namespace AgeOfVillages.View
             {
                 int t = game.SpineTerritory(k);
                 if (t < 0 || game.IsDiscovered(t)) continue;
-                MenuUi.Text("The trail leads on to " + T(t) + ".", "fe-sub", scroll.contentContainer, "campaign-journal-next");
+                MenuUi.Text(Sentence("The trail leads on to " + T(t) + "."), "fe-sub", scroll.contentContainer, "campaign-journal-next");
                 break;
             }
             var foot = MenuUi.Box("menu-row menu-row--end", card);

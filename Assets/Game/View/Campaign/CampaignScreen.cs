@@ -102,10 +102,7 @@ namespace AgeOfVillages.View
             foreach (var fd in defs.Factions) if (!fd.Elder) grid.Add(FactionCard(fd));
             DifficultyRow(card);
             if (defs.Elder >= 0)
-                MenuUi.Text(CampaignUnlocks.LongWinter
-                    ? "The Long Winter: unlocked. It opens in a coming update."
-                    : "The Long Winter: locked. Win The Race for Kade to unlock it.",
-                    "fe-sub campaign-bonus", card, "campaign-long-winter");
+                MenuUi.Text("Still to come: The Long Winter, the same war from the Elder Pact's side.", "fe-sub campaign-bonus", card, "campaign-long-winter");
 
             var foot = MenuUi.Box("menu-row menu-row--end", card);
             foot.Add(FrontendUi.Button("campaign-back", "Back", OnBack, false));
@@ -176,8 +173,8 @@ namespace AgeOfVillages.View
             var words = MenuUi.Box("fe-head__words", head);
             MenuUi.Text("Start a new campaign?", "fe-heading campaign-confirm__heading", words);
             string existing = text.FactionName(savedGame.Defs.Factions[savedGame.Player].Id) + ", turn " + savedGame.State.Turn;
-            MenuUi.Text("A saved campaign is already in the slot: " + existing + ". Starting as " + text.FactionName(id) +
-                " replaces it. This cannot be undone.", "fe-body campaign-confirm__text", card, "campaign-confirm-text");
+            MenuUi.Text(Sentence("A saved campaign is already in the slot: " + existing + ". Starting as " + text.FactionName(id) +
+                " replaces it. This cannot be undone."), "fe-body campaign-confirm__text", card, "campaign-confirm-text");
             var foot = MenuUi.Box("menu-row menu-row--end", card);
             foot.Add(FrontendUi.Button("campaign-confirm-cancel", "Cancel", ShowPick, false));
             foot.Add(FrontendUi.Button("campaign-confirm-new", "Start new", ConfirmNew, true));
