@@ -36,15 +36,11 @@ namespace AgeOfVillages.View
         /// <summary>The most the edges ever show: the light of a strike and the fog's white, as alpha.</summary>
         public const float MaxEdgeLight = 0.22f, MaxEdgeFog = 0.34f;
 
-        /// <summary>Where the line stands: just under the score's clock (HudLayout.uss: the score ends at 48), as wide as
-        /// the objective's line; in a match with an objective, whose line and fight card take that place, under the
-        /// announcement strip as before, a little wider.</summary>
-        const float LineWidth = 440f, TopUnderClock = 51f, WideWidth = 600f, TopUnderAnnounce = 170f;
+        /// <summary>Where the line stands: just under the score's clock (HudLayout.uss: the score ends at 48).</summary>
+        const float LineWidth = 440f, TopUnderClock = 51f;
 
         MatchRunner runner;
         Label line;
-        VisualElement objective;
-        bool underObjective;
         VisualElement compass, edges, poster, rootElement;
         bool lineShown = true, compassShown;
         WeatherView view;
@@ -99,8 +95,6 @@ namespace AgeOfVillages.View
             cs.display = DisplayStyle.None;
             compass.generateVisualContent += DrawCompass;
             hud.Add(compass);
-            objective = root.Q("objective-readout");
-            underObjective = false;
 
             shownSeconds = -2; shownDef = null; shownVisible = true; announceReady = false; boundTo = null;
             needle = Vector2.zero; compassShown = false; edgeColor = default; view = null; seekIn = 0;
@@ -128,7 +122,6 @@ namespace AgeOfVillages.View
                 lineShown = show;
                 line.style.display = show ? DisplayStyle.Flex : DisplayStyle.None;
             }
-            if (show) Place();
             RefreshWorld(m, visible);
             if (!visible) return;
             bool on = WeatherSystem.Active(m.State);
@@ -143,17 +136,6 @@ namespace AgeOfVillages.View
                 : w.name + " in " + clock;
             line.text = LastLine;
             line.style.color = on ? HudArt.Noon : HudArt.Neutral;
-        }
-
-        // Straight under the clock, or under the announcement strip while the objective's line shows; moved only when that changes.
-        void Place()
-        {
-            bool under = objective != null && objective.resolvedStyle.display != DisplayStyle.None && !objective.ClassListContains("hidden");
-            if (under == underObjective) return;
-            underObjective = under;
-            float top = under ? TopUnderAnnounce : TopUnderClock, width = under ? WideWidth : LineWidth;
-            line.style.top = top; line.style.width = width; line.style.marginLeft = -width / 2;
-            compass.style.top = top - 3; compass.style.marginLeft = -width / 2 - 30;
         }
 
         static string Clock(int seconds) { return seconds < 0 ? "" : (seconds / 60) + ":" + (seconds % 60).ToString("00"); }
