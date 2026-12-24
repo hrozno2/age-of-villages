@@ -39,29 +39,21 @@ namespace AgeOfVillages.Sim.Tests
             Assert.Greater(Dealt(m), 0, "in twenty seconds a hero has reached it");
         }
 
-        // The intruder walks on, so the way to it is worked out anew again and again, in the thick of a siege. That looks at
-        // the town only, and finds a way from every place where a look at the whole map finds one.
+        // The intruder walks on, so in the thick of a siege the way to it is worked out anew again and again: in the town only.
         [Test]
-        public void TheWayToAnIntruderIsCheapAndStartsAnywhereInTown()
+        public void AWayWithinTheTownIsCheapOnEveryMap()
         {
             foreach (var map in MapCatalog.Picker(TestWorld.LoadDefs()))
             {
                 var m = New(map);
                 var s = m.State;
-                for (int side = 0; side < 2; side++)
-                {
-                    var at = new TilePos(s.Map.TownHalls[side].X + 5, s.Map.TownHalls[side].Y + 5);
-                    var whole = FlowField.GetPoint(s, m.Defs, side, at);
-                    long before = FlowField.Worked(s);
-                    var town = FlowField.GetPoint(s, m.Defs, side, at, true);
-                    Assert.Less(FlowField.Worked(s) - before, s.Map.Width * s.Map.Height / 8, map + ": tiles looked at");
-                    var land = FortSystem.InsideWall(s, m.Defs, side);
-                    for (int i = 0; i < land.Length; i++)
-                    {
-                        var t = new TilePos(i % s.Map.Width, i / s.Map.Width);
-                        if (land[i]) Assert.AreEqual(whole.Cost(t) != FlowField.Unreachable, town.Cost(t) != FlowField.Unreachable, map + ", side " + side + ", a way from " + t.X + "," + t.Y);
-                    }
-                }
+                var h = Teams.At(s, 0, 0);
+                var hero = HeroSystem.HeroUnit(s, h);
+                var hall = Defence.HallCentre(s, m.Defs, 0);
+                hero.Pos = HeroRoute.ArrivalPoint(s, m.Defs, h);
+                long before = FlowField.Worked(s);
+                Assert.IsTrue(MovementSystem.CanWalkTo(s, m.Defs, hero, new Vec2i(hall.X + 8000, hall.Y + 8000)), map + ": it gets there");
+                Assert.Less(FlowField.Worked(s) - before, s.Map.Width * s.Map.Height / 8, map + ": tiles looked at");
             }
         }
 

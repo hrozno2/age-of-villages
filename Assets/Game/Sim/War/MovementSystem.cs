@@ -468,7 +468,7 @@ namespace AgeOfVillages.Sim
                 case HeroMode.Defend:
                     if (HoldBehindWall(s, d, u, def)) return true;
                     // The core game: with nobody in sight it goes round the houses to the intruder; it stood at the hall before.
-                    if (Stream.On(s) && u.TargetEntityId == 0 && Defence.EnemyInZone(s, d, h.Owner, out var foe)) detour = Detour(s, d, u, foe, true);
+                    if (u.TargetEntityId == 0 && Defence.EnemyInZone(s, d, h.Owner, out var foe)) detour = TownDetour(s, d, u, foe);
                     defending = detour == null;
                     return false;
                 case HeroMode.Retreat:
@@ -476,7 +476,7 @@ namespace AgeOfVillages.Sim
                     // structure), not all the way home; any other retreat takes the field home.
                     if (t != null && t.HasWalk) return WalkStraight(s, d, u, def, t, ref chase, ref defending, ref detour);
                     // The core game: the field home ends at a guard spot, and houses push some of those out to where nobody heals.
-                    if (Stream.On(s) && Defence.InZone(s, d, h.Owner, u.Pos)) detour = Detour(s, d, u, HeroRoute.ArrivalPoint(s, d, h), true);
+                    detour = TownDetour(s, d, u, HeroRoute.ArrivalPoint(s, d, h));
                     return false;
                 case HeroMode.Fight:
                     return false;
@@ -511,11 +511,18 @@ namespace AgeOfVillages.Sim
         }
 
         // The field to the walk target, or null (the goal's field then) when it does not reach the hero.
-        static FlowField Detour(MatchState s, GameDefs d, Unit u, Vec2i to, bool home = false)
+        static FlowField Detour(MatchState s, GameDefs d, Unit u, Vec2i to)
         {
-            var f = FlowField.GetPoint(s, d, u.Owner, TileOf(to), home);
-            return f != null && f.Cost(TileOf(u.Pos)) != FlowField.Unreachable ? f : null;
+            return TownDetour(s, d, u, to) ?? Reaching(u, FlowField.GetPoint(s, d, u.Owner, TileOf(to)));
         }
+
+        // The core game: the same to a place in the hero's own town, looked for in the town only, for a tenth of the work.
+        static FlowField TownDetour(MatchState s, GameDefs d, Unit u, Vec2i to)
+        {
+            return Stream.On(s) && Defence.InZone(s, d, u.Owner, to) ? Reaching(u, FlowField.GetPoint(s, d, u.Owner, TileOf(to), true)) : null;
+        }
+
+        static FlowField Reaching(Unit u, FlowField f) { return f != null && f.Cost(TileOf(u.Pos)) != FlowField.Unreachable ? f : null; }
 
         /// <summary>Whether the hero gets to the point, straight or round what stands between.</summary>
         internal static bool CanWalkTo(MatchState s, GameDefs d, Unit u, Vec2i to) { return Detour(s, d, u, to) != null; }
