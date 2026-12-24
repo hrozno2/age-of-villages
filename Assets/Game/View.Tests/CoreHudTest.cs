@@ -321,6 +321,44 @@ namespace AgeOfVillages.View.Tests
             Assert.AreEqual(0, MoraleSystem.TeamMorale(runner.Match.State, runner.HumanPlayer));
         }
 
+        // Owner, 24 Dec: "cut workers by hand, only keep a small system where a player marks a building as priority".
+        // The selected building's card has no − + Fill Empty Auto, only Priority, which marks it and puts a star over it.
+        [UnityTest, Timeout(300000)]
+        public IEnumerator ABuildingsCardHasPriorityInsteadOfWorkersByHand()
+        {
+            yield return StartCoreGame();
+            var runner = Object.FindAnyObjectByType<MatchRunner>();
+            var root = Object.FindAnyObjectByType<HudController>().GetComponent<UIDocument>().rootVisualElement;
+            var s = runner.Match.State; var d = runner.Match.Defs; int me = runner.HumanPlayer;
+            runner.DebugBotPlaysHuman = true;
+            Building b = null;
+            for (int i = 0; i < 60 && b == null; i++)
+            {
+                runner.DebugFastForward(100);
+                yield return null;
+                b = s.Buildings.FirstOrDefault(x => x.Owner == me && x.Complete && d.buildings[x.Def].workers > 0 && x.Id != (ShopSystem.BuildingOf(s, me) != null ? ShopSystem.BuildingOf(s, me).Id : -1));
+            }
+            runner.DebugBotPlaysHuman = false;
+            Assert.IsNotNull(b, "a finished workplace");
+            Object.FindAnyObjectByType<PlacementController>().Select(b.Id);
+            yield return null; yield return null; yield return null;
+            Assert.IsTrue(HudOverlapTest.Shown(root.Q("info-workers-panel")), "the workers row shows");
+            foreach (var name in new[] { "workers-minus", "workers-plus", "workers-fill", "workers-empty", "workers-auto" })
+                Assert.IsFalse(HudOverlapTest.Shown(root.Q(name)), name + " is gone");
+            var priority = root.Q<Button>("workers-priority");
+            Assert.IsTrue(HudOverlapTest.Shown(priority), "the Priority toggle shows");
+            Assert.IsFalse(b.Priority);
+            using (var submit = NavigationSubmitEvent.GetPooled()) { submit.target = priority; priority.SendEvent(submit); }
+            yield return SimWait.Ticks(runner, 3);
+            yield return null; yield return null;
+            Assert.IsTrue(b.Priority, "the click marks it");
+            StringAssert.Contains("★", priority.text);
+            Assert.GreaterOrEqual(PriorityMarks.Shown, 1, "a star over it in the world");
+            using (var submit = NavigationSubmitEvent.GetPooled()) { submit.target = priority; priority.SendEvent(submit); }
+            yield return SimWait.Ticks(runner, 3);
+            Assert.IsFalse(b.Priority, "a second click clears it");
+        }
+
         static IEnumerator Fits(UIDocument doc, VisualElement e, int w, int h)
         {
             var settings = doc.panelSettings;
