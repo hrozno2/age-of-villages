@@ -33,7 +33,8 @@ namespace AgeOfVillages.Sim.Tests
         {
             var d = Defs();
             var defs = TestWorld.LoadDefs();
-            string words = File.ReadAllText("Assets/Game/Data/Resources/campaign-text.json");
+            var words = JsonNode.Parse(File.ReadAllText("Assets/Game/Data/Resources/campaign-text.json"))["battles"];
+            string[] numbers = { "", "", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve" };
             Assert.AreEqual(d.Territories.Count, d.Battles.Count);
             var g = CampaignGame.New(d, 3, "compact", "normal");
             var seen = new Dictionary<string, string>();
@@ -53,9 +54,12 @@ namespace AgeOfVillages.Sim.Tests
                 Assert.IsTrue(Stream.On(m.State), id + " plays the core game");
                 if (def.Goal == MissionGoal.Towers) Assert.LessOrEqual(def.Count, m.State.Mission.StartTowers[1], id + " asks for more towers than the map has");
                 if (def.Goal == MissionGoal.Relics) Assert.LessOrEqual(def.Count, m.State.HouseRules.Relics.Count, id + " asks for more relics than the map has");
-                if (def.Goal == MissionGoal.Points) Assert.Greater(m.State.Points.Length, 0, id + " has flags");
+                Assert.Greater(m.State.Map.Lanes.Length, 0, id + " has no trails: nobody could lead a hero or a squad there");
                 if (def.Goal == MissionGoal.Beast) Assert.Greater(m.State.Lane.Camps.Length, 0, id + " has camps");
-                StringAssert.Contains("\"" + id + "\": {\n", words, id + " has words");
+                Assert.LessOrEqual(def.Limit, 15000, id + " runs past half an hour on easy, which gives a fifth more time");
+                Assert.IsNotNull(words[id], id + " has words");
+                if (def.Goal == MissionGoal.Stock || def.Count > 1)
+                    StringAssert.Contains(def.Goal == MissionGoal.Stock ? def.Count + " " + def.Stock.ToString().ToLowerInvariant() : numbers[def.Count], words[id].StringOr("goal", ""), id + " says what it asks for");
             }
             foreach (var dif in d.Difficulties)
                 foreach (var level in dif.Levels) Assert.IsTrue(defs.qa.levels.Exists(l => l.id == level), dif.Id + " level " + level);
