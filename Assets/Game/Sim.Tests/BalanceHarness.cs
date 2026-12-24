@@ -32,6 +32,8 @@ namespace AgeOfVillages.Sim.Tests
             public bool Hand;
             /// <summary>House rules (BAL_RULES=stream), as in <see cref="MatchSetup.HouseRules"/>.</summary>
             public string Rules;
+            /// <summary>BAL_TRACE=1: one line a minute for each match, and what each town did in it.</summary>
+            public bool Trace;
             public int MaxTicks = 30000;
         }
 
@@ -72,6 +74,12 @@ namespace AgeOfVillages.Sim.Tests
             /// <summary>The Sheriff's Hand: per seat and power, times used; and the heroes hit and finished by dynamite, and the health healed.</summary>
             public int[,] HandUses = new int[2, HandState.Powers];
             public int[] BlastHit = new int[2], BlastKilled = new int[2], Healed = new int[2];
+            // The core game's pace: the picks, the first tick enemy soldiers met, trail towers and hall health (percent) left, the longest
+            // stretch in which a town chose nothing (see Choice) and when it began, and the trace.
+            public string[] Picks = { "", "" };
+            public int FirstFight = -1;
+            public int[] TowersLeft = new int[2], HallLeft = new int[2], Quiet = new int[2], QuietAt = new int[2], LastChoice = new int[2];
+            public StringBuilder Trace = new StringBuilder();
             public Exception Error;
             public int WinnerSide => Winner == Winner.Player0 ? 0 : Winner == Winner.Player1 ? 1 : -1;
         }
@@ -90,7 +98,7 @@ namespace AgeOfVillages.Sim.Tests
             var s = new Spec
             {
                 Seeds = Env("BAL_SEEDS", 24), From = Env("BAL_FROM", 1), Threads = Env("BAL_THREADS", 4), TeamSize = Env("BAL_TEAM", 5),
-                Level0 = EnvS("BAL_P0"), Level1 = EnvS("BAL_P1"), Swap = Env("BAL_SWAP", 0) != 0, Hand = Env("BAL_HAND", 0) != 0, Rules = EnvS("BAL_RULES"), Set = EnvS("BAL_SET"),
+                Level0 = EnvS("BAL_P0"), Level1 = EnvS("BAL_P1"), Swap = Env("BAL_SWAP", 0) != 0, Hand = Env("BAL_HAND", 0) != 0, Rules = EnvS("BAL_RULES"), Set = EnvS("BAL_SET"), Trace = Env("BAL_TRACE", 0) != 0,
             };
             var layout = EnvS("BAL_LAYOUT");
             if (layout != null) s.Layout = (MapLayout)Enum.Parse(typeof(MapLayout), layout);
@@ -136,6 +144,82 @@ namespace AgeOfVillages.Sim.Tests
             return w;
         }
 
+        // A choice a player would notice making, as one word; null for the rest (trails, workers, the shop's own buying).
+        static string Choice(MatchState s, GameDefs d, Command c)
+        {
+            if (c is PlaceBuilding b) { string id = d.buildings[b.Def].id; return id == "house" ? null : "+" + id; }
+            if (c is BuyLevel l) { var at = s.Buildings.Find(x => x.Id == l.BuildingId); return at == null ? null : "^" + d.buildings[at.Def].id; }
+            if (c is PickBuild || c is PickBranch || c is PickPerk) return "PICK";
+            if (c is BuyUpgrade u) return "*" + d.houseRules.stream.upgrades[u.Upgrade].id;
+            if (c is SendAll a) return "ALL" + a.Lane;
+            return c is BuyHallTier ? "HALL" : null;
+        }
+
+        static void Note(Match1 r, MatchState s, GameDefs d, Command c, List<string>[] did)
+        {
+            string what = Choice(s, d, c);
+            if (what == null) return;
+            did[c.Player].Add(what);
+            if (what.StartsWith("ALL")) return;
+            int gap = s.Tick - r.LastChoice[c.Player];
+            if (gap > r.Quiet[c.Player]) { r.Quiet[c.Player] = gap; r.QuietAt[c.Player] = r.LastChoice[c.Player]; }
+            r.LastChoice[c.Player] = s.Tick;
+        }
+
+        static string PicksOf(MatchState s, GameDefs d, int p)
+        {
+            if (!BuildBoard.On(s, d) || BuildBoard.BuildOf(s, p) < 0) return "";
+            var b = BuildBoard.Rules(d).builds[BuildBoard.BuildOf(s, p)];
+            string t = b.id;
+            for (int step = 0; step < 2; step++) { int o = BuildBoard.BranchOf(s, p, step); if (o >= 0) t += "/" + (step == 0 ? b.town : b.boomtown)[o].id; }
+            for (int k = 0; k < BuildBoard.Rules(d).perks.Count; k++) if (BuildBoard.HasPerk(s, p, k)) t += "+" + BuildBoard.Rules(d).perks[k].id;
+            return t;
+        }
+
+        static int HallPercent(MatchState s, GameDefs d, int p)
+        {
+            foreach (var b in s.Buildings) if (b.Owner == p && d.buildings[b.Def].id == Placement.TownHallId) return b.Hp <= 0 ? 0 : Math.Max(1, (int)(100L * b.Hp / TownTech.MaxHp(s, d, b)));
+            return 0;
+        }
+
+        // Whether soldiers of the two towns stand within five tiles of each other.
+        static bool Met(MatchState s)
+        {
+            foreach (var u in s.Units)
+                if (u.Owner == 0 && !u.IsHero && u.Hp > 0)
+                    foreach (var v in s.Units) if (v.Owner == 1 && !v.IsHero && v.Hp > 0 && Geo.DistSq(u.Pos, v.Pos) < 25L * Geo.Tile * Geo.Tile) return true;
+            return false;
+        }
+
+        // One trace line: per town its soldiers, stock, hall tier, hall health and each trail's towers standing with the mean place of its soldiers (0 home, 100 the enemy hall).
+        static void TraceLine(Match1 r, MatchState s, GameDefs d, List<string>[] did)
+        {
+            r.Trace.Append("  t").Append(s.Tick / 600).Append(" noon").Append(LaneSystem.HighNoonSteps(s, d));
+            int lanes = Lanes.Count(s.Map);
+            for (int p = 0; p < 2; p++)
+            {
+                var kinds = new SortedDictionary<string, int>(StringComparer.Ordinal);
+                var at = new long[lanes]; var n = new int[lanes]; var up = new int[lanes];
+                Vec2i home = Geo.TileCenter(s.Map.TownHalls[p]), away = Geo.TileCenter(s.Map.TownHalls[1 - p]);
+                foreach (var u in s.Units)
+                {
+                    if (u.Owner != p || u.IsHero || u.Hp <= 0) continue;
+                    string id = d.units[u.Def].id.Substring(0, 3);
+                    kinds.TryGetValue(id, out int k); kinds[id] = k + 1;
+                    if (u.Lane < 0 || u.Lane >= lanes) continue;
+                    double a = Math.Sqrt(Geo.DistSq(u.Pos, home)), b = Math.Sqrt(Geo.DistSq(u.Pos, away));
+                    at[u.Lane] += (long)(100 * a / Math.Max(1, a + b)); n[u.Lane]++;
+                }
+                foreach (var b in s.Buildings) if (b.Owner == p && b.Hp > 0 && b.Lane >= 0 && b.Lane < lanes && (d.buildings[b.Def].laneTier == 1 || d.buildings[b.Def].laneTier == 2)) up[b.Lane]++;
+                r.Trace.Append(" | p").Append(p).Append(" T").Append(TownTech.HallTier(s, p)).Append(" hall").Append(HallPercent(s, d, p)).Append(" g").Append(s.Players[p].Gold / 1000).Append(" w").Append(s.Players[p].Wood / 1000)
+                    .Append(" pop").Append(s.Players[p].Population).Append(" lv").Append(s.Heroes.Where(h => h.Owner == p).Sum(h => h.Level)).Append(" [").Append(string.Join(" ", kinds.Select(k => k.Key + k.Value))).Append("]");
+                for (int l = 0; l < lanes; l++) r.Trace.Append(' ').Append(up[l]).Append('@').Append(n[l] == 0 ? "-" : (at[l] / n[l]).ToString()).Append('x').Append(n[l]);
+                r.Trace.Append(" {").Append(string.Join(" ", did[p])).Append('}');
+                did[p].Clear();
+            }
+            r.Trace.Append('\n');
+        }
+
         /// <summary>One match: bots on both seats as a MatchSession would play them (seat 1 the "enemy" bot, seed; seat 0
         /// the human side's bot, seed + 7919; the enemy thinks first).</summary>
         public static Match1 Play(Spec spec, int seed, string level0, string level1)
@@ -153,12 +237,15 @@ namespace AgeOfVillages.Sim.Tests
                 int[] towersAtStart = { Towers(s, m.Defs, 0), Towers(s, m.Defs, 1) };
                 var wasDead = new bool[s.Heroes.Length];
                 int handSeen = 0;
+                var did = new[] { new List<string>(), new List<string>() };
                 var buffer = new List<Command>();
                 while (s.Winner == Winner.None && s.Tick < spec.MaxTicks)
                 {
                     if (s.Tick % MatchSession.BotThinkInterval == 0)
-                        foreach (var bot in bots) { buffer.Clear(); bot.Think(m, buffer); foreach (var c in buffer) m.Enqueue(c); }
+                        foreach (var bot in bots) { buffer.Clear(); bot.Think(m, buffer); foreach (var c in buffer) { m.Enqueue(c); if (Stream.On(s)) Note(r, s, m.Defs, c, did); } }
                     m.Tick();
+                    if (r.FirstFight < 0 && s.Tick % 10 == 0 && Met(s)) r.FirstFight = s.Tick;
+                    if (spec.Trace && s.Tick % 600 == 0) TraceLine(r, s, m.Defs, did);
                     for (; handSeen < s.Hand.Total; handSeen++)
                     {
                         var e = s.Hand.Events[handSeen - s.Hand.Dropped];
@@ -192,6 +279,12 @@ namespace AgeOfVillages.Sim.Tests
                         if (k >= 0) foreach (var h in s.Heroes) r.ItemsAt[h.Owner, k] += h.Items.Count;
                     }
                 }
+                for (int p = 0; p < 2; p++)
+                {
+                    r.Picks[p] = PicksOf(s, m.Defs, p); r.TowersLeft[p] = Towers(s, m.Defs, p); r.HallLeft[p] = HallPercent(s, m.Defs, p);
+                    if (s.Tick - r.LastChoice[p] > r.Quiet[p]) { r.Quiet[p] = s.Tick - r.LastChoice[p]; r.QuietAt[p] = r.LastChoice[p]; }
+                }
+                if (spec.Trace) TraceLine(r, s, m.Defs, did);
                 r.Tick = s.Tick; r.Winner = s.Winner; r.Sundown = s.Lane != null && s.Lane.Sundown;
                 // A match that ended before a sampled minute keeps its last item counts there.
                 int ended = s.Tick / 600;
@@ -388,6 +481,14 @@ namespace AgeOfVillages.Sim.Tests
             sb.Append("| comeback (behind at minute ").Append(EarlyMinute).Append(" and won) | ").Append(comebacks).Append(" of ").Append(led).Append(" (").Append(Pct(comebacks, led).Trim()).Append(") |\n");
             sb.Append("| snowball (minute-").Append(EarlyMinute).Append(" leader's share grew by minute ").Append(LateMinute).Append(") | ").Append(sum.SnowballPercent).Append("% |\n");
             sb.Append("| first tower down, median minute | ").Append(towers.Count == 0 ? "never" : (sum.FirstTowerMedian / 600.0).ToString("0.0")).Append(" |\n");
+            if (ok.Any(r => r.Picks[0] != ""))
+            {
+                sb.Append("| first fight, median minute | ").Append((Median(ok.Where(r => r.FirstFight >= 0).Select(r => r.FirstFight).ToList()) / 600.0).ToString("0.0")).Append(" |\n");
+                sb.Append("| longest stretch without a choice, median minutes | ").Append((Median(ok.SelectMany(r => r.Quiet).ToList()) / 600.0).ToString("0.0")).Append(", from minute ").Append((Median(ok.SelectMany(r => r.QuietAt).ToList()) / 600.0).ToString("0.0")).Append(" |\n");
+                foreach (var g in ok.SelectMany(r => new[] { (r, p: 0), (r, p: 1) }).SelectMany(x => x.r.Picks[x.p].Split('/', '+').Select(k => (x.r, x.p, k))).GroupBy(x => x.k).OrderBy(g => g.Key, StringComparer.Ordinal))
+                    sb.Append("| pick ").Append(g.Key).Append(": sides, won, its matches to Sundown, median length | ").Append(g.Count()).Append(", ").Append(Pct(g.Count(x => x.r.WinnerSide == x.p), g.Count()).Trim()).Append(", ")
+                        .Append(Pct(g.Count(x => x.r.Sundown), g.Count()).Trim()).Append(", ").Append(Median(g.Select(x => x.r.Tick / 600).ToList())).Append(" |\n");
+            }
             sb.Append("| hero deaths per side, mean | ").Append((ok.Sum(r => r.Deaths[0] + r.Deaths[1]) * 5 / ok.Count) / 10.0).Append(" |\n");
             sb.Append("| town gold banked, mean per minute sample | ").Append(ok.Sum(r => (r.BankSum[0] + r.BankSum[1]) / Math.Max(1, r.BankSamples)) / (2 * ok.Count)).Append(" |\n");
             sb.Append("| gold unspent at the end per side: town / hero purses | ").Append(ok.Sum(r => r.GoldEnd[0] + r.GoldEnd[1]) / (2 * ok.Count)).Append(" / ").Append(ok.Sum(r => r.PurseEnd[0] + r.PurseEnd[1]) / (2 * ok.Count)).Append(" |\n");
@@ -478,7 +579,9 @@ namespace AgeOfVillages.Sim.Tests
             foreach (var r in ok)
                 sb.Append("  ").Append(r.Seed).Append(' ').Append(r.Levels[0]).Append('/').Append(r.Levels[1]).Append(' ').Append(r.Comps[0]).Append('/').Append(r.Comps[1])
                     .Append(" -> ").Append(r.Winner).Append(r.Sundown ? " (sundown)" : "").Append(' ').Append(r.Tick / 600).Append(" min, ").Append(LeadChanges(r))
-                    .Append(" changes, ahead@8 p").Append(Ahead(r, EarlyMinute)).Append(", first tower ").Append(r.FirstTower < 0 ? "-" : (r.FirstTower / 600).ToString()).Append('\n');
+                    .Append(" changes, ahead@8 p").Append(Ahead(r, EarlyMinute)).Append(", first tower ").Append(r.FirstTower < 0 ? "-" : (r.FirstTower / 600).ToString())
+                    .Append(r.Picks[0] == "" ? "" : ", towers " + r.TowersLeft[0] + ":" + r.TowersLeft[1] + ", hall " + r.HallLeft[0] + ":" + r.HallLeft[1] + ", fight " + r.FirstFight + ", town " + r.ActAt[0, 0] + ":" + r.ActAt[1, 0] + ", boom " + r.ActAt[0, 1] + ":" + r.ActAt[1, 1]
+                        + ", quiet " + r.Quiet[0] + "@" + r.QuietAt[0] + ":" + r.Quiet[1] + "@" + r.QuietAt[1] + ", " + r.Picks[0] + " v " + r.Picks[1]).Append('\n').Append(r.Trace);
             sum.Text = sb.ToString();
             return sum;
         }
