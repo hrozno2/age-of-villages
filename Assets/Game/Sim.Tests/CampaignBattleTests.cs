@@ -331,6 +331,14 @@ namespace AgeOfVillages.Sim.Tests
         // By number, not from the file: test cases are listed before the working folder is set.
         static IEnumerable<string> Territories() { for (int i = 1; i <= 32; i++) yield return "t" + i.ToString("00"); }
 
+        // With CAMPAIGN_SPLIT=1 in the cloud (Tools/cloud-rules.sh) each machine plays its own share of the battles.
+        static void MyShare(string id)
+        {
+            if (System.Environment.GetEnvironmentVariable("CAMPAIGN_SPLIT") != "1") return;
+            int part = int.Parse(System.Environment.GetEnvironmentVariable("PART")), parts = int.Parse(System.Environment.GetEnvironmentVariable("PARTS"));
+            if (int.Parse(id.Substring(1)) % parts != part) Assert.Ignore("another machine's");
+        }
+
         // The player's attack on this territory: with a bot in the player's chair, or with nobody there.
         static BattleResult Fight(string id, string difficulty, int seed, bool played, out string line)
         {
@@ -351,9 +359,10 @@ namespace AgeOfVillages.Sim.Tests
             return BattleResult.From(st.Winner, 0, true);
         }
 
-        [TestCaseSource(nameof(Territories)), Category("Slow"), Parallelizable(ParallelScope.Children)]
+        [TestCaseSource(nameof(Territories)), Explicit("long: half an hour on eight machines"), Parallelizable(ParallelScope.Children)]
         public void ABattleCanBeWonAndLost(string id)
         {
+            MyShare(id);
             bool won = false;
             string line = "";
             for (int seed = 1; seed <= 3 && !won; seed++) won = Fight(id, "easy", 1000 * seed, true, out line).PlayerWon;
@@ -364,6 +373,7 @@ namespace AgeOfVillages.Sim.Tests
         [TestCaseSource(nameof(Territories)), Category("Slow"), Parallelizable(ParallelScope.Children)]
         public void ABattlePlaysToItsEnd(string id)
         {
+            MyShare(id);
             foreach (bool attack in new[] { true, false })
             {
                 var d = Defs();
