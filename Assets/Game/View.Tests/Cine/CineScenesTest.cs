@@ -443,34 +443,23 @@ namespace AgeOfVillages.View.Tests
             int steady = 0, clean = 0;
             bool sawSlow = false, sawHold = false, sawFall = false;
             ulong sum = runner.Match.Checksum();
-            System.Func<bool> start = () => d.PlayDuel(a, b);
-            // Watch the frames while it plays (in the quick run).
-            if (string.IsNullOrEmpty(Folder))
+            d.StepOverride = 0.05f;
+            Assert.IsTrue(d.PlayDuel(a, b));
+            int shot = d.ShotNow, frames = 0;
+            float giveUp = Time.realtimeSinceStartup + GiveUp;
+            while (d.Playing && Time.realtimeSinceStartup < giveUp)
             {
-                d.StepOverride = 0.05f;
-                Assert.IsTrue(start());
-                int shot = d.ShotNow, frames = 0;
-                float giveUp = Time.realtimeSinceStartup + GiveUp;
-                while (d.Playing && Time.realtimeSinceStartup < giveUp)
-                {
-                    yield return null;
-                    if (!d.Playing) break;
-                    if (Time.timeScale < 0.5f) sawSlow = true;
-                    if (d.Replay.Playing && d.Replay.FrameNow > d.Replay.MomentFrame) sawFall = true;
-                    if (runner.Paused && !d.Returning) { sawHold = true; Assert.AreEqual(sum, runner.Match.Checksum(), "the stand-off is only a picture: nothing in the match changes"); }
-                    if (d.ShotNow == shot && ++frames > 3) { steady++; if (d.AllocatedLastFrame == 0) clean++; }
-                    else if (d.ShotNow != shot) { shot = d.ShotNow; frames = 0; }
-                }
-                d.StepOverride = 0f;
-                Assert.IsFalse(d.Playing);
-                Assert.AreEqual("duel", d.LastFinished);
+                yield return null;
+                if (!d.Playing) break;
+                if (Time.timeScale < 0.5f) sawSlow = true;
+                if (d.Replay.Playing && d.Replay.FrameNow > d.Replay.MomentFrame) sawFall = true;
+                if (runner.Paused && !d.Returning) { sawHold = true; Assert.AreEqual(sum, runner.Match.Checksum(), "the stand-off is only a picture: nothing in the match changes"); }
+                if (d.ShotNow == shot && ++frames > 3) { steady++; if (d.AllocatedLastFrame == 0) clean++; }
+                else if (d.ShotNow != shot) { shot = d.ShotNow; frames = 0; }
             }
-            else
-            {
-                yield return PlayThrough(d, "duel", start);
-                sawSlow = sawHold = sawFall = true;
-                steady = clean = 1;
-            }
+            d.StepOverride = 0f;
+            Assert.IsFalse(d.Playing);
+            Assert.AreEqual("duel", d.LastFinished);
             Assert.IsTrue(sawSlow, "the duel slows time");
             Assert.IsTrue(sawHold, "and holds the match, as a replay does");
             Assert.IsTrue(sawFall, "it goes on past the shot");
