@@ -146,7 +146,7 @@ namespace AgeOfVillages.View
             rigged = footLimbs != null;
             if (!rigged) return;
             Use(footLimbs);
-            if (legL != null) { legLRest = legL.localPosition; legRRest = legR.localPosition; }
+            if (legR != null) { legLRest = legL.localPosition; legRRest = legR.localPosition; } // the Tombstone Flyer's left leg is its tail
         }
 
         // Moves the limbs of this set from now on (the figure on foot, or the one in the saddle).

@@ -89,6 +89,45 @@ namespace AgeOfVillages.View.Tests
             LogAssert.NoUnexpectedReceived();
         }
 
+        // The Tombstone Flyer is built and moves like no other figure (its front legs are wings, its left leg a tail): on every
+        // level it beats its wings above the railway's bridge over its camp, strikes, and comes down when it dies.
+        [UnityTest]
+        public IEnumerator TheTombstoneFlyerFliesStrikesAndComesDown()
+        {
+            yield return MatchScene.Load(MapLayout.Badlands);
+            yield return SimWait.SceneStarted();
+            var m = Object.FindAnyObjectByType<MatchRunner>().Match;
+            var camp = System.Array.Find(m.State.Lane.Camps, c => m.Defs.lane.campKinds[c.Kind].boss);
+            var lair = WorldSpace.TileCenter(camp.Pos);
+            Object.FindAnyObjectByType<RtsCamera>().LookAt(lair, RtsCamera.HomeHeight);
+            var cam = Camera.main;
+            cam.targetTexture = new RenderTexture(64, 64, 24);
+            foreach (var level in new[] { GraphicsQuality.Level.High, GraphicsQuality.Level.Medium, GraphicsQuality.Level.Low })
+            {
+                FigureStyle.LevelOverride = level;
+                var v = Spawn("flyer", Camps.Neutral, lair, 97950, level != GraphicsQuality.Level.Low);
+                Assert.Greater(v.Current.y, WorldGround.Height(lair.x, lair.z) + 2f, level + ": over the bridge, not in it");
+                var wing = v.Rigged ? v.Limbs[(int)PlaceholderModels.Limb.LegFL] : v.Parts.Flaps[0];
+                float low = 180f, high = -180f;
+                bool struck = false;
+                for (float from = ViewClock.Time; ViewClock.Time < from + 2f;)
+                {
+                    if (!struck && ViewClock.Time > from + 1f) { struck = true; v.Attacked(lair + Vector3.right * 2f, true); }
+                    cam.Render(); // a figure no camera draws only bobs
+                    v.Render(1f, ViewClock.Delta);
+                    float up = Mathf.DeltaAngle(0f, wing.localEulerAngles.z);
+                    low = Mathf.Min(low, up); high = Mathf.Max(high, up);
+                    yield return null;
+                }
+                Assert.Greater(high - low, 30f, level + ": its wings beat");
+                v.Die();
+                for (float from = ViewClock.Time; ViewClock.Time < from + 1.2f;) { v.Render(1f, ViewClock.Delta); yield return null; }
+                Assert.Less(v.Parts.Body.localPosition.y, -0.4f * v.Parts.Height, level + ": it lies on the ground");
+                Object.Destroy(v.gameObject);
+            }
+            LogAssert.NoUnexpectedReceived();
+        }
+
         // What a hero has from the town shows on it: a fresh horse, fresh powder, a bottle; and goes when it is used up.
         [UnityTest]
         public IEnumerator AHeroWithAFreshHorseRidesAndShowsItsPowderAndBottle()
