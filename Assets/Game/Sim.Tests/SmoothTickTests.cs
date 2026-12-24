@@ -63,6 +63,13 @@ namespace AgeOfVillages.Sim.Tests
             return list;
         }
 
+        // A field is worked out as far as somebody asks: here nobody does, or for places near its goal or anywhere.
+        static void Ask(FlowField f, Random rng)
+        {
+            for (int k = rng.Next(4); f != null && k > 0; k--)
+                f.Next(rng.Next(2) == 0 ? new TilePos(f.Goal.X - 12 + rng.Next(25), f.Goal.Y - 12 + rng.Next(25)) : new TilePos(rng.Next(128), rng.Next(128)));
+        }
+
         [TestCase(MapLayout.ThreeLanes)]
         [TestCase(MapLayout.Badlands)]
         [TestCase(MapLayout.Splitwater)]
@@ -87,14 +94,14 @@ namespace AgeOfVillages.Sim.Tests
                     live.State.Tick++;
                 }
                 if (rng.Next(3) == 0) continue; // the fields miss some changes
-                foreach (var f in Fields(live, spots)) Assert.IsTrue(f == null || f.MatchesPlain(), layout + " round " + round);
+                foreach (var f in Fields(live, spots)) { Ask(f, rng); Assert.IsTrue(f == null || f.MatchesPlain(), layout + " round " + round); }
             }
             // Now each field misses changes of its own, and the ground is looked at again with nothing new on it.
             var some = new Random(3);
             for (int round = 0; round < 40; round++)
             {
                 if (some.Next(3) > 0) Change(rng, live, fresh);
-                foreach (var f in Fields(live, spots, some)) Assert.IsTrue(f == null || f.MatchesPlain(), layout + " later round " + round);
+                foreach (var f in Fields(live, spots, some)) { Ask(f, some); Assert.IsTrue(f == null || f.MatchesPlain(), layout + " later round " + round); }
             }
             // The other match has the same buildings and never built a field until now.
             var a = Fields(live, spots);
@@ -116,15 +123,30 @@ namespace AgeOfVillages.Sim.Tests
             var m = TestWorld.NewMatch(1, MapLayout.Badlands);
             var s = m.State;
             var spots = new[] { new TilePos(40, 40) };
+            Func<int> askForEveryPlace = () =>
+            {
+                var asked = Fields(m, spots).FindAll(f => f != null);
+                foreach (var f in asked) for (int i = 0; i < s.Map.Tiles.Length; i++) f.Cost(new TilePos(i % s.Map.Width, i / s.Map.Width));
+                return asked.Count;
+            };
             long before = FlowField.Worked(s);
-            int fields = Fields(m, spots).FindAll(f => f != null).Count;
+            int fields = askForEveryPlace();
             long first = FlowField.Worked(s) - before;
             Assert.Greater(first, 10000L * fields / 2, "each kind of field covers the map once");
             // Far from every lane, at the edge of the map, nobody's route changes by much.
             TestWorld.CompleteBuilding(m, 0, "house", 120, 4);
             before = FlowField.Worked(s);
-            Fields(m, spots);
+            askForEveryPlace();
             Assert.Less(FlowField.Worked(s) - before, first / 20, "one house must not cost the fields the whole map again");
+        }
+
+        [Test]
+        public void AFlowFieldIsWorkedOutNoFurtherThanSomebodyAsks()
+        {
+            var m = TestWorld.NewMatch(1, MapLayout.Badlands);
+            long before = FlowField.Worked(m.State);
+            FlowField.GetHaulPoint(m.State, m.Defs, 0, new TilePos(40, 40)).Next(new TilePos(46, 40));
+            Assert.Less(FlowField.Worked(m.State) - before, 128 * 128 / 10, "six tiles' way is not the whole map's work");
         }
 
         // Placement's last two checks the plain way: fill the open ground from the hall's sides and from the builder with
