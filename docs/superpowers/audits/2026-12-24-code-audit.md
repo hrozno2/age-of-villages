@@ -16,7 +16,7 @@ reading; nothing below was found by playing.
 
 ## 1. The 212 findings of the sweep
 
-"Proved" and "likely" are the sweep's own words for having followed the code to the end; it ran nothing. Where the last column says fixed, a test failed before and passes now unless it says otherwise.
+"Proved" and "likely" are the sweep's own words for having followed the code to the end; it ran nothing. Where the last column says fixed, a rules test failed before and passes now unless it says otherwise. The tests of the view and of LAN play (`CodeAuditViewTest`, `LanTest`) pass now, but were not run against the old view.
 
 | # | Severity | Where | What goes wrong | Sweep | Outcome |
 |---|---|---|---|---|---|
@@ -142,7 +142,7 @@ reading; nothing below was found by playing.
 | 29 | low | `CombatSystem.cs:355` | Splash from melee heroes hits airships they cannot reach | proved | With lane 1; not looked at here. |
 | 34 | low | `HeroAi.cs:208` | Relic and jail detours override the 'do not walk under an unguarded tower' hold | proved | With lane 1; not looked at here. |
 | 35 | low | `HeroAi.cs:485` | A roamer that changes trail keeps the old trail's blocking tower and walks under the new one | proved | With lane 1; not looked at here. |
-| 42 | low | `FortSystem.cs:349` | Before the wall is bought, building is refused on wall lines the core game never uses, and the preview shows the wrong line | proved | **Fixed** in the rule. The preview on the wall button is drawn elsewhere and was not checked. |
+| 42 | low | `FortSystem.cs:349` | Before the wall is bought, building is refused on wall lines the core game never uses, and the preview shows the wrong line | proved | **Fixed** in the rule: 135 tiles are held instead of 369. The preview on the wall button is drawn elsewhere and was not checked. |
 | 43 | low | `Walls.cs:340` | A finished Town Wall bought at hall tier 1 does not count as closed, so ranged heroes do not hold behind it | proved | **Fixed.** Measured from the size the wall is built for. |
 | 44 | low | `Demolition.cs:138` | Cancelling the free first soldier building loses the free one, while the hint still says it is free | proved | **Fixed.** Cancelling it leaves the next one free; the hint says "free" only while it is. |
 | 50 | low | `Demolition.cs:198` | Demolishing a building that is researching a soldier or tower upgrade loses the upgrade's price | proved | **Fixed.** The running upgrade is paid back; one coming down takes no new one. |
@@ -151,7 +151,7 @@ reading; nothing below was found by playing.
 | 53 | low | `RandomEvents.cs:311` | A Gold Strike can appear inside one player's own town | likely | **Gone.** Big fights do not run in the core game; deleted with group D below. |
 | 54 | low | `RandomEvents.cs:303` | On Splitwater the merchant usually stops in deep river water that heroes cannot path to | likely | **Gone.** Big fights do not run in the core game; deleted with group D below. |
 | 55 | low | `ObjectiveHud.cs:211` | The objective line counts enemy heroes at the fight through the fog | likely | **Gone.** Big fights do not run in the core game; deleted with group D below. |
-| 61 | low | `LanGame.cs:368` | After anyone has left, a stalled LAN match no longer says who it waits for | proved | **Fixed.** |
+| 61 | low | `LanGame.cs:368` | After anyone has left, a stalled LAN match no longer says who it waits for | proved | **Fixed, not tested by itself.** The waiting line shows over an older one. |
 | 62 | low | `LanGame.cs:96` | Two different test builds pass the LAN version check and then play different matches | proved | **Fixed.** The version sent has a mark of the rules data. `factions.json` and `objectives.json` are not in the mark. |
 | 63 | low | `Lockstep.cs:89` | A bundle's tick number is trusted, so one bad line can lock the match for good | proved | **Fixed.** Bundles are taken only in turn. |
 | 64 | low | `UpdateHelper.cs:149` | The update helper checks for a running copy before the long copy, not before the swap | proved | **Fixed.** Looked for again right before the swap (checked in the script text; the race itself was not staged). |
