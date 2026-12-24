@@ -6,7 +6,7 @@ namespace AgeOfVillages.View
 {
     /// <summary>
     /// The building panel's Cancel (a planned or unfinished building) and Demolish (a finished one) buttons. Demolish asks
-    /// first: the first click turns the button to "Sure?" for <see cref="ConfirmSeconds"/>, the second sends the order.
+    /// first: the first click turns the button to "Click again" for <see cref="ConfirmSeconds"/>, the second sends the order.
     /// The Delete key and a right-click on a planned building use the same paths (see <see cref="PlacementController"/>).
     /// </summary>
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
@@ -18,7 +18,7 @@ namespace AgeOfVillages.View
         static int armedId;
         static float armedUntil = -1f;
 
-        /// <summary>Whether the Demolish button of this building is showing "Sure?".</summary>
+        /// <summary>Whether the Demolish button of this building is showing "Click again".</summary>
         public static bool Armed(int buildingId) { return buildingId != 0 && armedId == buildingId && Time.unscaledTime < armedUntil; }
 
         public static void Source(ActionContext c, List<BuildingAction> into)
@@ -87,7 +87,7 @@ namespace AgeOfVillages.View
             {
                 Name = DemolishName, Icon = "down", What = "demolishing",
                 Title = () => Armed(c.B.Id) ? "Sure? Click again to demolish" : "Demolish — refunds " + DemolishRefundText(c) + " · " + (ticks + 9) / 10 + " s",
-                Cost = () => Demolition.TearingDown(c.S, c.B.Id) ? "Down" : Armed(c.B.Id) ? "Sure?" : "Demolish",
+                Cost = () => Demolition.TearingDown(c.S, c.B.Id) ? "Down" : Armed(c.B.Id) ? "Click\nagain" : "Demolish",
                 Blocked = () => Why(Demolition.CheckDemolish(c.S, c.D, c.Player, c.B.Id)),
                 Progress = () =>
                 {

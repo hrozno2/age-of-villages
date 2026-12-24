@@ -84,7 +84,7 @@ namespace AgeOfVillages.View
             for (int i = 0; i < 2; i++)
             {
                 int place = i;
-                cards[i] = new Button(() => { runner.Enqueue(new StrikeBargain { Player = runner.HumanPlayer, Place = place }); Open = false; }) { name = "bargain-card-" + i, focusable = false };
+                cards[i] = new Button(() => { runner.Enqueue(new StrikeBargain { Player = runner.HumanPlayer, Place = place }); Open = false; runner.GetComponent<PlacementController>().RestEscape(); }) { name = "bargain-card-" + i, focusable = false };
                 cards[i].ClearClassList();
                 cards[i].AddToClassList("bb-option");
                 cards[i].AddToClassList("bb-option--open");
