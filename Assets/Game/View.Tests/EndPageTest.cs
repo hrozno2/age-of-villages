@@ -18,9 +18,10 @@ namespace AgeOfVillages.View.Tests
     {
         PanelSettings settings;
         MatchRunner runner;
+        readonly List<string> problems = new List<string>(); // of every page of the test, so one run shows them all
 
         [SetUp]
-        public void AsInTheApp() { MatchWiring.OldGame = false; }
+        public void AsInTheApp() { MatchWiring.OldGame = false; problems.Clear(); }
 
         [TearDown]
         public void PutBack()
@@ -48,6 +49,7 @@ namespace AgeOfVillages.View.Tests
             runner.Enqueue(new Resign { Player = 0 });
             yield return Page("You gave up at 5:05.", "1-gave-up");
             StringAssert.StartsWith("You never picked a play style.", Tips()[0]);
+            Assert.IsEmpty(problems);
         }
 
         // One match that ends in every way there is, one after the other (direct test writes set it going again).
@@ -101,6 +103,7 @@ namespace AgeOfVillages.View.Tests
             Assert.AreEqual("You gave up at 12:00.", EndPage.Headline(s, d, 1));
             s.Mission.Spec = new BattleMission { Goal = MissionGoal.Towers }; s.Mission.End = MissionEnd.GoalMet;
             Assert.AreEqual("You reached the goal. The battle took 12:00.", EndPage.Headline(s, d, 0));
+            Assert.IsEmpty(problems);
         }
 
         [UnityTest, Timeout(600000)]
@@ -110,6 +113,7 @@ namespace AgeOfVillages.View.Tests
             runner.Enqueue(new Resign { Player = BlackSpire.City });
             yield return Page("The city has fallen.", "6-final-battle");
             Assert.AreEqual(6, Root.Q("end-summary-table").childCount, "a head and five towns");
+            Assert.IsEmpty(problems);
         }
 
         // The end screen of the match as it is now, made anew for this side.
@@ -149,8 +153,7 @@ namespace AgeOfVillages.View.Tests
                     Directory.CreateDirectory(to);
                     File.WriteAllBytes(Path.Combine(to, name + ".png"), HudThemeShotsTest.Compose(Camera.main, rt));
                 }
-                var problems = Problems(Root.Q("end-screen").Q(className: "end-card"), Root.panel.visualTree.layout);
-                Assert.IsEmpty(problems, name + "\n" + string.Join("\n", problems));
+                foreach (var p in Problems(Root.Q("end-screen").Q(className: "end-card"), Root.panel.visualTree.layout)) problems.Add(name + ": " + p);
             }
             Root.RemoveFromClassList("big-text");
             settings.scale = 1f;

@@ -66,15 +66,17 @@ namespace AgeOfVillages.View
             }
         }
 
+        // Two short lines each, so the marks look alike.
         static string Words(MatchState s, GameDefs d, int me, TurningPoint p)
         {
             bool two = s.Players.Length == 2;
-            if (p.Fight) return "Big fight:\n" + (two ? "you" : "the towns") + " lost " + Count(p.Ours, "hero", "heroes") + ", " + (two ? "they" : "the city") + " lost " + p.Theirs;
+            if (p.Fight) return "Big fight: " + (two ? "you" : "the towns") + " lost\n" + Count(p.Ours, "hero", "heroes") + ", " + (two ? "they" : "the city") + " lost " + p.Theirs;
             var m = p.At;
             string who = m.Side == me ? "You" : two ? "They" : SiegeHud.Name(s, d, m.Side, me);
-            if (m.Kind == MomentKind.HallGrown) return who + " reached Town Hall level " + m.What;
-            if (m.Kind == MomentKind.MonsterBeaten) return who + " beat " + Monster(d, m.What);
-            return who + " lost an " + (m.What > 1 ? "inner" : "outer") + " tower" + (two ? "\non the " + StreamActions.LaneName(m.Lane) : "");
+            if (m.Kind == MomentKind.HallGrown) return who + " reached\nTown Hall level " + m.What;
+            if (m.Kind == MomentKind.MonsterBeaten) return who + " beat\n" + Monster(d, m.What);
+            string tower = "an " + (m.What > 1 ? "inner" : "outer") + " tower";
+            return two ? who + " lost " + tower + "\non the " + StreamActions.LaneName(m.Lane) : who + " lost\n" + tower;
         }
 
         static string Monster(GameDefs d, int kind)
@@ -89,7 +91,7 @@ namespace AgeOfVillages.View
         {
             var head = HudArt.Box("end-row end-row--head", table);
             HudArt.Text("", "end-hero", head);
-            foreach (var c in Columns) HudArt.Text(c, "end-num", head);
+            for (int c = 0; c < Columns.Length; c++) HudArt.Text(Columns[c], Cell(c), head);
             HudArt.Text("Items", "end-items", head);
 
             var shown = new List<HeroState>();
@@ -111,11 +113,13 @@ namespace AgeOfVillages.View
                 for (int c = 0; c < Columns.Length; c++)
                 {
                     int n = Value(s, h, c);
-                    HudArt.Text(n < 0 ? "–" : Number(n), "end-num" + (n <= 0 ? " end-zero" : n == best[c] && c != Level && c != Deaths ? " end-best" : ""), row);
+                    HudArt.Text(n < 0 ? "–" : Number(n), Cell(c) + (n <= 0 ? " end-zero" : n == best[c] && c != Level && c != Deaths ? " end-best" : ""), row);
                 }
                 Items(HudArt.Box("end-items", row), d, h);
             }
         }
+
+        static string Cell(int column) { return column < ToHeroes ? "end-num" : "end-num end-num--wide"; }
 
         // -1: not counted, in a match loaded from an older save.
         static int Value(MatchState s, HeroState h, int column)
@@ -213,7 +217,7 @@ namespace AgeOfVillages.View
                 case TipKind.IdleGold: return "For " + mine + " you had " + Number(d.summary.idleGold) + " gold or more lying around. Press B and level up all your buildings with one click.";
                 case TipKind.SmallHall: return "Your Town Hall stayed at level 1; theirs reached level " + t.Theirs + ". Upgrade it as soon as you can: it opens new buildings and one more play style choice.";
                 case TipKind.FullStores: return "Your stores were full for " + mine + ", so your people had to wait. Spend sooner: level up, build more.";
-                case TipKind.FewSoldiers: return "They sent " + Number(t.Theirs) + " soldiers, you sent " + Number(t.Mine) + ". Build more soldier buildings, and build them sooner.";
+                case TipKind.FewSoldiers: return "They sent " + Count(t.Theirs, "soldier", "soldiers") + ", you sent " + Number(t.Mine) + ". Build more soldier buildings, and build them sooner.";
                 case TipKind.HeroesFell: return "Your heroes fell " + Count(t.Mine, "time", "times") + ", theirs " + t.Theirs + ". They fight on their own: send soldiers down their trails and get them gear.";
                 case TipKind.GaveUp: return "You gave up with every tower still standing. Nothing was lost yet: fight on a little longer.";
                 default: return "No big mistake this time. Try another of the three play styles.";
@@ -226,7 +230,7 @@ namespace AgeOfVillages.View
             return def < 0 ? "soldier building" : d.buildings[def].name;
         }
 
-        static string Count(int n, string one, string many) { return n + " " + (n == 1 ? one : many); }
+        static string Count(int n, string one, string many) { return Number(n) + " " + (n == 1 ? one : many); }
 
         static string Number(int n) { return n.ToString("N0", CultureInfo.InvariantCulture); }
 
