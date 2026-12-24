@@ -3073,14 +3073,14 @@
               {"id": "icedrills", "name": "Ice Drills", "text": "An iron wagon rides with every other squad.", "escort": "ironwagon", "escortEvery": 2},
               {"id": "powdersleds", "name": "Powder Sleds", "text": "An ammo mule walks with every squad.", "escort": "ammomule", "escortEvery": 1}
             ]},
-          {"id": "frozenwall", "name": "Frozen Wall", "race": "glacian", "text": "A town that mends: your buildings, towers and walls heal by themselves. Opens Gatling wagons and field cannons.", "look": "rimewall", "card": "grit", "shopOf": "ironhorse", "buildings": ["gunworks", "foundry"], "early": ["gunworks"], "mendTicks": 50, "mendPercent": 1,
+          {"id": "frozenwall", "name": "Frozen Wall", "race": "glacian", "text": "A town that mends: your buildings, towers and walls heal by themselves. Opens Gatling wagons and field cannons.", "look": "rimewall", "card": "grit", "shopOf": "ironhorse", "buildings": ["gunworks", "foundry"], "early": ["gunworks"], "mendTicks": 100, "mendPercent": 1,
             "town": [
               {"id": "iceshot", "name": "Ice Shot", "text": "Whoever your towers hit walks at half speed for 3 seconds.", "towerChill": 1},
               {"id": "hail", "name": "Hail", "text": "Gatling wagons come twice as often.", "faster": "gatlingwagon", "fasterPercent": 50}
             ],
             "boomtown": [
               {"id": "movingwall", "name": "Moving Wall", "text": "An iron wagon rides with every squad.", "escort": "ironwagon", "escortEvery": 1},
-              {"id": "coldwelcome", "name": "Cold Welcome", "text": "A field cannon joins every other squad.", "escort": "fieldcannon", "escortEvery": 2}
+              {"id": "coldwelcome", "name": "Cold Welcome", "text": "A field cannon joins every third squad.", "escort": "fieldcannon", "escortEvery": 3}
             ]},
           {"id": "longwinter", "name": "Long Winter", "race": "glacian", "text": "Cold hands: whoever your soldiers hit walks at half speed for 3 seconds. Opens medics and tonic sellers.", "look": "snowdrift", "card": "grit", "shopOf": "medicineshow", "buildings": ["church", "tonicshop"], "early": ["church"], "chill": 1,
             "town": [
@@ -3136,7 +3136,7 @@
               {"id": "bailiffs", "name": "Bailiffs", "text": "A preacher walks with every other squad and turns enemy soldiers.", "escort": "preacher", "escortEvery": 2},
               {"id": "pardon", "name": "Grand Pardon", "text": "Your own soldier that falls comes back once, at home.", "revive": true}
             ]},
-          {"id": "nightmarket", "name": "Night Market", "race": "hag", "text": "Gold for blood: each of your soldiers that falls pays the town 2 gold. Opens ammo mules and Gatling wagons.", "look": "nightstalls", "card": "fasthorses", "shopOf": "openrange", "buildings": ["cartridgeworks", "gunworks"], "early": ["gunworks"], "fallGold": 2,
+          {"id": "nightmarket", "name": "Night Market", "race": "hag", "text": "Gold for blood: each of your soldiers that falls pays the town 3 gold. Opens ammo mules and Gatling wagons.", "look": "nightstalls", "card": "fasthorses", "shopOf": "openrange", "buildings": ["cartridgeworks", "gunworks"], "early": ["gunworks"], "fallGold": 3,
             "town": [
               {"id": "headprice", "name": "Price on Heads", "text": "Every enemy hero that falls pays the town 100 gold.", "heroGold": 100},
               {"id": "openstalls", "name": "Open Stalls", "text": "A tonic seller walks with every squad.", "escort": "tonicseller", "escortEvery": 1}
@@ -3160,15 +3160,15 @@
           {"id": "ancient_elf", "name": "The Grid", "tip": "Build close together: linked buildings give each soldier sparks, and a spark makes a hit jump to a second enemy."},
           {"id": "hag", "name": "Bargains", "tip": "Every few minutes two bargains wait behind the Bargain button: power now, a price later. Take one, or leave them."}
         ],
-        "gallery": {"openTicks": 900, "waitTicks": 600, "travelTicks": 150, "warnTicks": 40, "dazeTicks": 20, "stopTiles": 13, "breakReach": 5000},
-        "grid": {"gapTiles": 1, "sparkMost": 3, "sparkReach": 3000, "sparkPercent": 60},
+        "gallery": {"openTicks": 900, "waitTicks": 600, "travelTicks": 150, "warnTicks": 40, "dazeTicks": 20, "stopTiles": 20, "breakReach": 5000},
+        "grid": {"gapTiles": 1, "sparkMost": 3, "sparkReach": 3000, "sparkPercent": 40},
         "chillTicks": 30, "chillPercent": 50,
         "offerFirstTick": 1200, "offerEveryTicks": 2400,
         "bargains": [
           {"id": "purse", "name": "The Heavy Purse", "now": "300 gold.", "later": "In 3 minutes the town pays back 400, or all it has.", "gold": 300, "laterTicks": 1800, "goldBack": 400},
-          {"id": "boots", "name": "Borrowed Boots", "now": "12 gunslingers charge down the busiest trail.", "later": "In 1 minute your soldier buildings send nobody for 30 seconds.", "soldiers": 12, "soldier": "gunslinger", "laterTicks": 600, "idleTicks": 300},
+          {"id": "boots", "name": "Borrowed Boots", "now": "12 gunslingers charge down the busiest trail.", "later": "In 1 minute your soldier buildings send nobody for 20 seconds.", "soldiers": 12, "soldier": "gunslinger", "laterTicks": 600, "idleTicks": 200},
           {"id": "redmoon", "name": "Red Moon", "now": "For 1 minute your soldiers hit half again as hard.", "later": "Then every soldier you have loses 40% of its health.", "damagePercent": 50, "laterTicks": 600, "hurtPercent": 40},
-          {"id": "quickmarch", "name": "Quick March", "now": "For 1 minute your soldier buildings send twice as fast.", "later": "Then they send nobody for 40 seconds.", "waitPercent": 50, "laterTicks": 600, "idleTicks": 400},
+          {"id": "quickmarch", "name": "Quick March", "now": "For 1 minute your soldier buildings send twice as fast.", "later": "Then they send nobody for 30 seconds.", "waitPercent": 50, "laterTicks": 600, "idleTicks": 300},
           {"id": "blackharvest", "name": "Black Harvest", "now": "10 riders charge down the busiest trail.", "later": "In 1 minute the town pays 150 gold, or all it has.", "soldiers": 10, "soldier": "rider", "laterTicks": 600, "goldBack": 150}
         ]
       },
