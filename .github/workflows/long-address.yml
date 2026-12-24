@@ -1,0 +1,17 @@
+# One measurement for lane/match-log: how long an address the systems' browsers take. No secrets, read-only.
+name: Long address
+on: { push: { branches: [lane/match-log], paths: [.github/workflows/long-address.yml] } }
+permissions: { contents: read }
+jobs:
+  open:
+    strategy: { fail-fast: false, matrix: { os: [windows-latest, macos-latest, ubuntu-latest] } }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false, sparse-checkout: Tools/other-machines }
+      - shell: bash
+        run: |
+          if [ "$RUNNER_OS" = Linux ]; then Xvfb :99 -screen 0 1366x768x24 & export DISPLAY=:99 BROWSER="google-chrome --no-sandbox --no-first-run"; sleep 2; fi
+          PY=python3; [ "$RUNNER_OS" = Windows ] && PY=python
+          $PY Tools/other-machines/long-address.py
