@@ -78,7 +78,7 @@ namespace AgeOfVillages.View
         readonly List<int> queueShown = new List<int>();
         Label queueHead, crafters;
         Button priority; // the core game: the shop's Priority mark
-        VisualElement queueBar, queuePicture, queueRest;
+        VisualElement queueBar, queuePicture, queueRest, staff;
         int queuePictureOf = -2;
         int shownTick = int.MinValue;
         bool shown;
@@ -108,7 +108,7 @@ namespace AgeOfVillages.View
             title.AddToClassList("pn-title");
             head.Add(title);
             // Who works here, with the shop's speed in the hover card.
-            var staff = HudArt.Box("shop-staff", head, "shop-staff");
+            staff = HudArt.Box("shop-staff", head, "shop-staff");
             staff.pickingMode = PickingMode.Position;
             staff.Add(HudArt.Icon("icon-i-people", "shop-staff__icon"));
             // The core game has no crafters by hand (owner, 24 Dec): one Priority toggle fills the shop first instead.
@@ -501,8 +501,13 @@ namespace AgeOfVillages.View
             int speed = ShopSystem.SpeedPercent(d, b.Workers);
             PanelKit.Set(crafters, b.Workers + " / " + bd.workers);
             crafters.EnableInClassList("shop-staff__count--none", b.Workers <= 0);
+            // The core game's shop waits for a bigger town: until then only that line, and no switch that does nothing yet.
+            int opens = priority != null ? ShopSystem.OpensAt(s, d, player) : 0;
+            staff.EnableInClassList("hidden", opens > 0);
+            auto.parent.EnableInClassList("hidden", opens > 0);
             PanelKit.Set(status, b.Workers > 0 ? b.Workers + " of " + bd.workers + " crafters, working at " + speed + "% speed"
-                : priority != null ? "No crafters yet: mark it Priority to fill it first" : "No crafters: press + to put someone to work");
+                : opens > 0 ? "Opens when your town has " + opens + " people (now " + s.Players[player].Population + "). Build Houses."
+                : priority != null ? "Nobody works here yet: press Priority to fill it first" : "No crafters: press + to put someone to work");
             if (priority != null)
             {
                 PanelKit.Set(priority.Q<Label>(), b.Priority ? "★ Priority" : "☆ Priority");
@@ -575,7 +580,8 @@ namespace AgeOfVillages.View
                 var it = d.shop.items[first];
                 int pct = sp.Progress * 100 / (System.Math.Max(1, it.ticks) * 100);
                 string note = pct >= 100 ? ", shelf full" : b.Workers <= 0 ? ", no crafters" : "";
-                PanelKit.Set(queueHead, it.name + " " + System.Math.Min(100, pct) + "%" + note);
+                var who = priority != null && sp.QueueFor[0] >= 0 ? Teams.At(s, player, sp.QueueFor[0]) : null;
+                PanelKit.Set(queueHead, (priority != null ? "Making now: " + it.Label + (who != null ? " for " + d.heroes[who.Def].name : "") + ", " : it.name + " ") + System.Math.Min(100, pct) + "%" + note);
                 queueBar.style.width = Length.Percent(Mathf.Min(100, pct));
             }
             while (queueIcons.Count < sp.Queue.Count - 1)
@@ -854,7 +860,7 @@ namespace AgeOfVillages.View
             {
                 var b = d.shop.items[blocker];
                 var lockedBy = ShopSystem.Locked(s, d, player, blocker);
-                string what = lockedBy == ShopResult.NeedsTier ? "a " + BuyPanel.TierName(d, b.tier) + " hall"
+                string what = lockedBy == ShopResult.NeedsTier ? TownTech.TierName(d, b.tier)
                     : "a finished " + BuildingName(d, ShopSystem.FamilyBuilding(d, b.family));
                 return blocker == next ? "needs " + what : "its " + b.name + " needs " + what;
             }
@@ -965,9 +971,9 @@ namespace AgeOfVillages.View
             {
                 // Only the town's reserve holds it back: say so, and that a craft by hand goes ahead now.
                 if (saving && ShopSystem.CheckCraft(s, d, player, item) == ShopResult.Ok)
-                    return "Next: " + d.shop.items[item].name + " for " + d.heroes[who.Def].name + ". Waiting: keeps " + (d.shop.autoReserveWood > 0 ? d.shop.autoReserveWood + " wood and " : "")
+                    return "Next: " + d.shop.items[item].Label + " for " + d.heroes[who.Def].name + ". Waiting: keeps " + (d.shop.autoReserveWood > 0 ? d.shop.autoReserveWood + " wood and " : "")
                         + d.shop.autoReserveGold + " gold in reserve (craft it by hand to start now)";
-                return "Next: " + d.shop.items[item].name + " for " + d.heroes[who.Def].name + (saving ? " (town saving up)" : "");
+                return "Next: " + d.shop.items[item].Label + " for " + d.heroes[who.Def].name + (saving ? " (town saving up)" : "");
             }
             int poor = 0;
             for (int i = 0; i < sp.Shelf.Count; i++)
@@ -1026,9 +1032,9 @@ namespace AgeOfVillages.View
                 case ShopResult.Ok: return "";
                 case ShopResult.NotOnSale:
                     int build = BuildBoard.BuildOf(s, player);
-                    return build < 0 ? "Pick your build first: until then the shop sells only basic items" : BuildBoard.Rules(d).builds[build].name + " does not sell this";
+                    return build < 0 ? "Pick your play style first: until then the shop sells only basic items" : BuildBoard.Rules(d).builds[build].name + " does not sell this";
                 case ShopResult.NoShop: return "Your shop is gone";
-                case ShopResult.NeedsTier: return "Needs your hall to be a " + BuyPanel.TierName(d, StreamItems.HallTier(d, it));
+                case ShopResult.NeedsTier: return "Needs " + TownTech.TierName(d, StreamItems.HallTier(d, it));
                 case ShopResult.NeedsBuilding:
                 {
                     int def = DefIndex.Building(d, ShopSystem.FamilyBuilding(d, it.family));

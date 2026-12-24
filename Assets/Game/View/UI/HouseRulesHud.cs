@@ -181,8 +181,8 @@ namespace AgeOfVillages.View
                     var picked = BoardPick(m, e);
                     if (picked == null) return true;
                     if (ours) StrongerMarks.OverHall(picked.name);
-                    if (ours) Post(e.Player, (e.Hero == 3 ? "Perk: " : e.Hero == 0 ? "Your build: " : "You chose ") + picked.name, picked.text);
-                    else if (e.Hero == 0) Post(e.Player, "They chose " + picked.name, "");
+                    if (ours) Post(e.Player, (e.Hero == 3 ? "Perk: " : e.Hero == 0 ? "Your play style: " : "You chose ") + picked.name, picked.text);
+                    else if (e.Hero == 0) Post(e.Player, "The enemy plays " + picked.name, "");
                     return true;
                 case HouseRuleEventKind.Stampede:
                     Post(e.Player, ours ? "Stampede!" : "Enemy stampede!", e.Gold + " soldiers charge down the " + StreamActions.LaneName(e.Hero));

@@ -235,7 +235,7 @@ namespace AgeOfVillages.View
                 case "boardtown": return BuildBoard.CanPickBranch(s, d, me, 0);
                 case "boardperk":
                     if (!BuildBoard.On(s, d) || BuildBoard.PerkCount(s, me) > 0) return false;
-                    for (int i = 0; i < BuildBoard.Rules(d).perks.Count; i++) if (BuildBoard.CanPickPerk(s, d, me, i)) { number = BuildBoard.Points(s, d, me); return true; }
+                    for (int i = 0; i < BuildBoard.Rules(d).perks.Count; i++) if (BuildBoard.CanPickPerk(s, d, me, i)) return true;
                     return false;
                 case "economy": return Posts(s, d, me, false) > 0;
                 case "trails": subject = FirstPost(s, d, me, true); return subject != 0;
@@ -372,8 +372,7 @@ namespace AgeOfVillages.View
                 .Replace("{percent}", r.levelPercent.ToString())
                 .Replace("{tower}", r.towerPercent.ToString())
                 .Replace("{seconds}", (r.allTicks / 10).ToString())
-                .Replace("{points}", number.ToString())
-                .Replace("{every}", BuildBoard.Rules(d) != null ? BuildBoard.Rules(d).pointEvery.ToString() : "");
+                .Replace("{all}", StreamControls.TrailWord(Lanes.Count(s.Map), Lanes.Count(s.Map)));
         }
 
         // ---------------- Show me ----------------

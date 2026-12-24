@@ -93,6 +93,7 @@ namespace AgeOfVillages.View
             var w = d.shopLoop != null ? d.shopLoop.wagon : null;
             bool on = w != null;
             sendCell.EnableInClassList("hidden", !on);
+            count.parent.EnableInClassList("hidden", Stream.On(s) && sp.Shelf.Count == 0); // the core game: nothing to say about an empty shelf
             PanelKit.Set(count, "Shelf " + sp.Shelf.Count + " / " + d.shop.shelfSlots);
             // Icons: one per shelf entry, with the hero it waits for.
             while (slots.Count < sp.Shelf.Count)

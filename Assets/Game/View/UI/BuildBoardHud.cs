@@ -5,11 +5,11 @@ using UnityEngine.UIElements;
 namespace AgeOfVillages.View
 {
     /// <summary>
-    /// The core game's build board (docs/superpowers/specs/2026-12-24-build-board-design.md): a Build button on the bottom
+    /// The core game's build board (docs/superpowers/specs/2026-12-24-build-board-design.md): a Play Style button on the bottom
     /// bar that glows while a choice waits (<see cref="BuildBoard.Open"/>) and never opens anything by itself (owner,
-    /// 24 Dec), and the board it opens: the three builds side by side, each with its look, its words, its Town pair and its
-    /// Boomtown pair under it (locked ones dimmed with "at Town" / "at Boomtown", chosen ones marked), and the perks at the
-    /// foot with the points held and when the next comes. A click on what can be taken sends the pick; Esc, the x or the
+    /// 24 Dec), and the board it opens: the three builds side by side, each with its look, its words, its pairs
+    /// for hall levels 2 and 3 under it (locked ones dimmed, chosen ones marked), and the perks at the
+    /// foot with when the next one comes. A click on what can be taken sends the pick; Esc, the x or the
     /// button closes it. It reads the match only; every change is a <see cref="PickBuild"/>, <see cref="PickBranch"/> or
     /// <see cref="PickPerk"/>. Hidden in every match without a board.
     /// </summary>
@@ -89,9 +89,9 @@ namespace AgeOfVillages.View
             button = new Button(Toggle) { name = ButtonName, focusable = false };
             button.ClearClassList();
             button.AddToClassList("bb-button");
-            HudArt.Text("Build", "bb-button__title", button);
+            HudArt.Text("Play\nStyle", "bb-button__title", button);
             buttonSub = HudArt.Text("", "bb-button__sub", button, "build-board-button-sub");
-            button.tooltip = "Your build: one big choice at the start, one at Town, one at Boomtown, and perks for points";
+            button.tooltip = "How your town fights: one big choice at the start for the whole match, and one of two each time your Town Hall grows";
             block.Add(button);
             HoverCard.Tooltips(block);
             block.style.display = DisplayStyle.None;
@@ -106,10 +106,11 @@ namespace AgeOfVillages.View
             window.AddToClassList("build-board");
             var head = StreamControls.Row(window);
             head.AddToClassList("build-board__head");
-            title = StreamControls.Word("Your build", 18, head, "build-board-title");
+            title = StreamControls.Word("Your play style", 18, head, "build-board-title");
             title.AddToClassList("build-board__title");
             var gap = new VisualElement(); gap.style.flexGrow = 1; head.Add(gap);
             StreamControls.Small(head, "build-board-close", "Close (Esc)", () => Open = false);
+            HudArt.Text("Yours for the whole match. You cannot change it later.", "build-board__final", window, "build-board-final");
             var scroll = new ScrollView(ScrollViewMode.Vertical) { horizontalScrollerVisibility = ScrollerVisibility.Hidden };
             scroll.AddToClassList("build-board__scroll");
             window.Add(scroll);
@@ -118,7 +119,7 @@ namespace AgeOfVillages.View
             var r = m != null && BuildBoard.On(m.State, m.Defs) ? BuildBoard.Rules(m.Defs) : null;
             columns.Clear();
             for (int i = 0; r != null && i < r.builds.Count; i++)
-                if (BuildBoard.Offers(m.State, m.Defs, runner.HumanPlayer, i)) columns.Add(MakeColumn(cols, r.builds[i], i));
+                if (BuildBoard.Offers(m.State, m.Defs, runner.HumanPlayer, i)) columns.Add(MakeColumn(cols, m.Defs, r.builds[i], i));
             var foot = HudArt.Box("build-board__perks", window, "build-board-perks");
             var perkHead = HudArt.Box("build-board__perk-head", foot);
             HudArt.Text("Perks", "build-board__caption", perkHead);
@@ -134,7 +135,7 @@ namespace AgeOfVillages.View
             hud.Add(window);
         }
 
-        Column MakeColumn(VisualElement parent, BoardBuild b, int i)
+        Column MakeColumn(VisualElement parent, GameDefs d, BoardBuild b, int i)
         {
             var c = new Column { Build = i };
             c.Box = HudArt.Box("bb-col", parent, "build-board-col-" + i);
@@ -142,9 +143,9 @@ namespace AgeOfVillages.View
             var colours = PlaceholderModels.LookColours(b.look);
             for (int k = 0; k < 9; k++) HudArt.Box("bb-swatch__cell", swatch).style.backgroundColor = colours[k % colours.Length];
             c.Head = MakeOption(c.Box, "bb-option bb-option--build", "build-board-build-" + i, b, () => Send(new PickBuild { Build = i }));
-            HudArt.Text("At Town", "bb-step", c.Box);
+            HudArt.Text(TownTech.TierName(d, BuildBoard.Rules(d).townTier) + ": pick one", "bb-step", c.Box);
             for (int k = 0; k < 2 && b.town != null && k < b.town.Count; k++) { int o = k; c.Town[k] = MakeOption(c.Box, "bb-option", "build-board-town-" + i + "-" + k, b.town[k], () => Send(new PickBranch { Step = 0, Option = o })); }
-            HudArt.Text("At Boomtown", "bb-step", c.Box);
+            HudArt.Text(TownTech.TierName(d, BuildBoard.Rules(d).boomtownTier) + ": pick one", "bb-step", c.Box);
             for (int k = 0; k < 2 && b.boomtown != null && k < b.boomtown.Count; k++) { int o = k; c.Boom[k] = MakeOption(c.Box, "bb-option", "build-board-boom-" + i + "-" + k, b.boomtown[k], () => Send(new PickBranch { Step = 1, Option = o })); }
             return c;
         }
@@ -225,45 +226,45 @@ namespace AgeOfVillages.View
             var r = BuildBoard.Rules(d);
             int build = BuildBoard.BuildOf(s, me);
             int town = BuildBoard.BranchOf(s, me, 0), boom = BuildBoard.BranchOf(s, me, 1);
-            buttonSub.text = choice == BoardChoice.Build ? "Pick one" : choice == BoardChoice.Town ? "Town pick" : choice == BoardChoice.Boomtown ? "Boomtown pick"
-                : choice == BoardChoice.Perk ? "Buy a perk" : build >= 0 ? r.builds[build].name : "";
-            title.text = choice == BoardChoice.Build ? "Pick your build" : choice == BoardChoice.Town ? "Your town is a Town: pick one of two"
-                : choice == BoardChoice.Boomtown ? "Your town is a Boomtown: pick one of two" : choice == BoardChoice.Perk ? "A perk is yours to buy" : "Your build";
+            buttonSub.text = choice == BoardChoice.Build ? "Pick one" : choice == BoardChoice.Town || choice == BoardChoice.Boomtown ? "Pick 1 of 2"
+                : choice == BoardChoice.Perk ? "Pick a perk" : build >= 0 ? r.builds[build].name : "";
+            title.text = choice == BoardChoice.Build ? "Pick your play style" : choice == BoardChoice.Town ? TownTech.TierName(d, r.townTier) + ": pick one of two"
+                : choice == BoardChoice.Boomtown ? TownTech.TierName(d, r.boomtownTier) + ": pick one of two" : choice == BoardChoice.Perk ? "Pick a perk" : "Your play style";
             foreach (var c in columns)
             {
                 bool mine = build == c.Build, other = build >= 0 && !mine;
                 c.Box.EnableInClassList("bb-col--chosen", mine);
                 c.Box.EnableInClassList("bb-col--other", other);
-                State(c.Head, build < 0 ? Can.Open : mine ? Can.Chosen : Can.Other, build < 0 ? "Pick" : mine ? "Yours" : "");
+                State(c.Head, build < 0 ? Can.Open : mine ? Can.Chosen : Can.Other, build < 0 ? r.builds[c.Build].firstPick ? "Good first pick" : "Pick" : mine ? "Yours" : "");
                 for (int k = 0; k < 2; k++)
                 {
-                    Branch(c.Town[k], mine, town, k, BuildBoard.CanPickBranch(s, d, me, 0), other, "at Town");
-                    Branch(c.Boom[k], mine, boom, k, BuildBoard.CanPickBranch(s, d, me, 1), other, "at Boomtown");
+                    Branch(c.Town[k], mine, town, k, BuildBoard.CanPickBranch(s, d, me, 0), other);
+                    Branch(c.Boom[k], mine, boom, k, BuildBoard.CanPickBranch(s, d, me, 1), other);
                 }
             }
-            int count = BuildBoard.PerkCount(s, me), most = BuildBoard.PerkMost(d), points = BuildBoard.Points(s, d, me);
+            int count = BuildBoard.PerkCount(s, me), most = BuildBoard.PerkMost(d), missing = r.perkCost - BuildBoard.Points(s, d, me);
             BuildBoard.NextPointAt(s, d, me, out int counted, out int needed);
-            int left = Mathf.Max(0, needed - counted);
-            pointsText.text = "Points: " + points + "   ·   a perk costs " + r.perkCost + "   ·   " + count + " of " + most + " bought"
-                + (count >= most ? "" : "   ·   next point after " + left + " more building" + (left == 1 ? "" : "s"));
+            int left = Mathf.Max(0, needed - counted) + (missing - 1) * r.pointEvery; // buildings until the points pay for one
+            pointsText.text = count >= most ? "Small bonuses. You have all you can own." : "Small bonuses, " + most + " at most. "
+                + (missing <= 0 ? "Pick one now." : "After " + left + " more building" + (left == 1 ? "" : "s") + " you may pick one.");
             for (int i = 0; i < perks.Length; i++)
             {
                 if (BuildBoard.HasPerk(s, me, i)) State(perks[i], Can.Chosen, "Yours");
-                else if (BuildBoard.CanPickPerk(s, d, me, i)) State(perks[i], Can.Open, "Buy");
-                else State(perks[i], count >= most ? Can.Other : Can.Locked, ""); // the price is on the line above
+                else if (BuildBoard.CanPickPerk(s, d, me, i)) State(perks[i], Can.Open, "Pick");
+                else State(perks[i], count >= most ? Can.Other : Can.Locked, ""); // when it opens is on the line above
             }
         }
 
         enum Can { Open, Chosen, Other, Locked }
 
         // One option of a pair: chosen, the other one, open to take now, or locked until the hall's tier.
-        static void Branch(Option o, bool mine, int picked, int k, bool can, bool other, string when)
+        static void Branch(Option o, bool mine, int picked, int k, bool can, bool other)
         {
             if (o == null) return;
             if (other) State(o, Can.Other, "");
             else if (mine && picked >= 0) State(o, picked == k ? Can.Chosen : Can.Other, picked == k ? "Yours" : "");
             else if (mine && can) State(o, Can.Open, "Pick");
-            else State(o, Can.Locked, when);
+            else State(o, Can.Locked, ""); // the heading over the pair says when
         }
 
         static void State(Option o, Can can, string tag)

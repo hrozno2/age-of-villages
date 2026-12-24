@@ -72,7 +72,7 @@ namespace AgeOfVillages.View
             int tier = BuildBoard.HallTierFor(s, d, player, def);
             if (c.Blocked.Length > 0) { } // at its limit: nothing to save up for
             else if (p.Wood < c.Wood * 1000 || p.Gold < c.Gold * 1000) c.Blocked = Short(p, c.Wood, c.Gold);
-            else if (tier > TownTech.HallTier(s, player)) c.Blocked = "Needs your hall to be a " + BuyPanel.TierName(d, tier);
+            else if (tier > TownTech.HallTier(s, player)) c.Blocked = "Needs " + TownTech.TierName(d, tier);
             TownPlanLines.AddTo(c, s, d, player, def); // loop-town: liked by, sets
             return c;
         }
@@ -81,6 +81,7 @@ namespace AgeOfVillages.View
         {
             var it = d.shop.items[item];
             var c = new CardInfo { Title = it.name, Icon = CoreShop.Glyph(it), Wood = it.costWood, Gold = Stream.On(s) ? StreamItems.Total(d, item) : it.costGold, Ticks = it.ticks };
+            if (Stream.On(s)) c.Effects.Add(it.job);
             c.Effects.AddRange(ShopPanel.EffectLines(it));
             var sp = ShopSystem.Of(s, player);
             int paid = sp != null ? ShopSystem.PriceGold(d, sp, item) : it.price;
@@ -95,7 +96,7 @@ namespace AgeOfVillages.View
             for (int k = 0; k < d.shop.items.Count; k++)
                 if (d.shop.items[k].parts != null && d.shop.items[k].parts.Contains(it.id)) into.Add(d.shop.items[k].name);
             if (into.Count > 0) c.Needs.Add("Builds into " + string.Join(", ", into));
-            if (StreamItems.HallTier(d, it) > 1) c.Needs.Add("Needs a " + BuyPanel.TierName(d, StreamItems.HallTier(d, it)) + " hall");
+            if (StreamItems.HallTier(d, it) > 1) c.Needs.Add("Needs " + TownTech.TierName(d, StreamItems.HallTier(d, it)));
             string fb = ShopSystem.FamilyBuilding(d, it.family);
             int b = DefIndex.Building(d, fb);
             if (b >= 0) c.Needs.Add("Needs a " + d.buildings[b].name);
@@ -114,7 +115,7 @@ namespace AgeOfVillages.View
             var price = BountyBoard.Price(s, player, TownTech.ResearchPrice(d, research));
             var c = new CardInfo { CostNote = FreeNote(s, player), Title = rd.name, Icon = "research", Wood = price.Wood, Gold = price.Gold, Ticks = price.Ticks };
             c.Effects.Add(BuyPanel.ResearchEffect(d, rd));
-            if (rd.hallTier > 1) c.Needs.Add("Needs a " + BuyPanel.TierName(d, rd.hallTier) + " hall");
+            if (rd.hallTier > 1) c.Needs.Add("Needs " + TownTech.TierName(d, rd.hallTier));
             if (!string.IsNullOrEmpty(rd.requires))
             {
                 int req = TownTech.ResearchIndex(d, rd.requires);
@@ -147,13 +148,13 @@ namespace AgeOfVillages.View
             int tier = TownTech.HallTier(s, player);
             var price = BountyBoard.Price(s, player, TownTech.TierPrice(d, tier + 1));
             bool top = tier >= TownTech.MaxTier(d);
-            var c = new CardInfo { CostNote = top ? null : FreeNote(s, player), Title = top ? BuyPanel.TierName(d, tier) + " (top tier)" : "Become a " + BuyPanel.TierName(d, tier + 1), Icon = "tier" };
+            var c = new CardInfo { CostNote = top ? null : FreeNote(s, player), Title = top ? TownTech.TierName(d, tier) + ", the last one" : "Grow to " + TownTech.TierName(d, tier + 1), Icon = "tier" };
             if (!top)
             {
                 c.Wood = price.Wood; c.Gold = price.Gold; c.Ticks = price.Ticks;
                 c.Effects.Add("Buildings can go up to level " + (tier + 1));
                 bool core = Stream.On(s);
-                if (core) c.Effects.Add("More ground to build on, and a choice on your build board");
+                if (core) c.Effects.Add("More ground to build on, and one more choice of your play style");
                 int items = 0, buildings = 0, research = 0;
                 if (d.shop != null) foreach (var it in d.shop.items) if (it.tier == tier + 1) items++;
                 for (int i = 0; i < d.buildings.Count; i++) if (d.buildings[i].hallTier == tier + 1 && (!core || Stream.Offered(s, d, i, player))) buildings++;
@@ -177,7 +178,7 @@ namespace AgeOfVillages.View
             if (from.towerDamage > 0 && ud.towerDamage != from.towerDamage)
                 c.Effects.Add("Damage " + from.towerDamage + " → " + ud.towerDamage + " (" + Signed((ud.towerDamage - from.towerDamage) * 100 / from.towerDamage) + ")");
             foreach (var e in BuyPanel.TowerEffect(ud).Split(new[] { ", " }, System.StringSplitOptions.None)) c.Effects.Add(e);
-            if (ud.hallTier > 1) c.Needs.Add("Needs a " + BuyPanel.TierName(d, ud.hallTier) + " hall");
+            if (ud.hallTier > 1) c.Needs.Add("Needs " + TownTech.TierName(d, ud.hallTier));
             var r = TownTech.CheckUpgrade(s, d, player, b.Id, into);
             c.Blocked = BuyPanel.Reason(r, s, d, player, b.Id, price, ud.hallTier);
             return c;

@@ -84,7 +84,7 @@ namespace AgeOfVillages.View
             if (!lesson) column.Add(MenuButton("pause-load", "Load", ShowLoadList, false));
             column.Add(MenuButton("pause-settings", "Settings", ShowSettings, false));
             column.Add(MenuButton("pause-bug", "Report a bug", () => BugReport.Open(runner != null ? runner.Session : null), false));
-            column.Add(MenuButton("pause-sendlog", "Send match log", SendLog, false));
+            column.Add(MenuButton("pause-sendlog", "Send this match to the makers", SendLog, false));
             if (lesson)
             {
                 column.Add(MenuButton("pause-lesson-again", "Start the lesson again", () => MatchLaunch.StartMission(runner.Mission), false));
@@ -161,7 +161,7 @@ namespace AgeOfVillages.View
             }
             // cine: how the match ended, to watch if the player likes (never forced).
             buttons.Add(MenuButton("end-watch", Cine.CineData.File.text.showdownButton, WatchShowdown, false));
-            buttons.Add(MenuButton("end-sendlog", "Send match log", SendLog, false));
+            buttons.Add(MenuButton("end-sendlog", "Send this match to the makers", SendLog, false));
             buttons.Add(MenuButton("end-quit", "Quit", Quit, false));
 
             pauseMenu = root.Q("pause-menu");

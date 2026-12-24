@@ -311,7 +311,7 @@ namespace AgeOfVillages.View
             switch (r)
             {
                 case TechResult.Ok: return "";
-                case TechResult.NeedsTier: return "Needs your hall to be a " + TierName(d, needTier < 1 ? TownTech.HallTier(s, player) + 1 : needTier);
+                case TechResult.NeedsTier: return "Needs " + TownTech.TierName(d, needTier < 1 ? TownTech.HallTier(s, player) + 1 : needTier);
                 case TechResult.NeedsResearch: return "Needs " + (needResearch ?? "earlier research");
                 case TechResult.NeedsStaff: return "Needs workers";
                 case TechResult.Busy:
@@ -358,21 +358,13 @@ namespace AgeOfVillages.View
             switch (e.Job)
             {
                 case TechJob.Level: return "Building level " + e.JobWhat;
-                case TechJob.Tier: return "Becoming a " + TierName(d, e.JobWhat);
+                case TechJob.Tier: return "Growing to " + TownTech.TierName(d, e.JobWhat);
                 case TechJob.Research:
                     return "Researching " + (e.JobWhat >= 0 && e.JobWhat < d.tech.research.Count ? d.tech.research[e.JobWhat].name : "");
                 case TechJob.Upgrade:
                     return "Upgrading to " + (e.JobWhat >= 0 && e.JobWhat < d.buildings.Count ? d.buildings[e.JobWhat].name : "");
                 default: return "";
             }
-        }
-
-        /// <summary>The hall tier's name from the defs ("Town"), or "tier N".</summary>
-        public static string TierName(GameDefs d, int tier)
-        {
-            var tiers = d.tech != null ? d.tech.hallTiers : null;
-            if (tiers == null || tier < 1 || tier > tiers.Count) return "tier " + tier;
-            return tiers[tier - 1].name;
         }
 
         /// <summary>"◆◆◇": filled pips up to the level.</summary>

@@ -116,7 +116,7 @@ namespace AgeOfVillages.View
                     int other = 1 - HudArt.Team(h.Owner);
                     if (other == 0 || other == 1) kills[other]++;
                     string name = HeroName(d, h.Def);
-                    Raise(MatchEventKind.HeroDied, h.Owner, h.Def, Stream.On(s) ? (h.Owner == runner.HumanPlayer ? "Your " : "Their ") + HudArt.ShortName(name) + " fell" : name + " fell", "", Vector3.zero);
+                    Raise(MatchEventKind.HeroDied, h.Owner, h.Def, Stream.On(s) ? (h.Owner == runner.HumanPlayer ? "Your hero is down: " : "Enemy hero down: ") + HudArt.ShortName(name) : name + " fell", "", Vector3.zero);
                 }
                 alive[i] = now;
                 if (h.Level > level[i])
@@ -145,7 +145,7 @@ namespace AgeOfVillages.View
                 int boss = BossCamp(s, d);
                 bool up = boss >= 0 && s.Lane.Camps[boss].Up;
                 if (up) LastBoss = BossName(s, d);
-                if (up && !bossUp) Raise(MatchEventKind.BossRisen, -1, -1, LastBoss + " has risen", RisenLine(s), Vector3.zero);
+                if (up && !bossUp) Raise(MatchEventKind.BossRisen, -1, -1, Stream.On(s) ? "A big monster is awake: " + LastBoss.Replace("The ", "the ") : LastBoss + " has risen", RisenLine(s), Stream.On(s) ? WorldSpace.TileCenter(s.Lane.Camps[boss].Pos) : Vector3.zero);
                 bossUp = up;
                 bool charge = StreamLate.GhostCharges(s); // the core game: the Red Ghost charges a town
                 if (charge && !ghostCharge)
@@ -246,10 +246,10 @@ namespace AgeOfVillages.View
             return "The Thunderbird";
         }
 
-        // Why a great monster matters: the Red Ghost's one legendary item, the flyer's feather.
+        // Why a great monster matters: the Red Ghost's one legendary item, the flyer's feather for the strongest drink.
         static string RisenLine(MatchState s)
         {
-            return !Stream.On(s) ? "Over the arroyo" : s.HouseRules.GhostCame ? "whoever fells it can make the one legendary item" : "its feather makes the strongest brew";
+            return !Stream.On(s) ? "Over the arroyo" : s.HouseRules.GhostCame ? "The side that kills it can make the strongest item in the game" : "The side that kills it can make the strongest drink for a hero";
         }
 
         static Building Find(MatchState s, int id)

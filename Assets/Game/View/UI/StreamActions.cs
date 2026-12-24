@@ -36,8 +36,8 @@ namespace AgeOfVillages.View
             into.Add(new BuildingAction
             {
                 Name = "send-split", Icon = "set", Group = "Sends soldiers down", What = "all trails",
-                Title = () => "Split this building's soldiers over all trails, one after the other",
-                Cost = () => "Split",
+                Title = () => "Share this building's soldiers over all trails, one after the other",
+                Cost = () => StreamControls.TrailWord(every, every),
                 Blocked = () => Stream.LaneOf(c.S, c.B.Id) == every ? "Done" : "",
                 Run = () => c.Send(new SetBuildingLane { Player = c.Player, BuildingId = c.B.Id, Lane = every }),
             });

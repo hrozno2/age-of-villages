@@ -50,6 +50,7 @@ namespace AgeOfVillages.View
             this.runner = runner;
             this.craft = craft;
             var d = runner.Match.Defs;
+            HudArt.Text("Click an item to read it or have it made. Green: a hero needs it next. Dim: your play style does not sell it.", "core-shop__how", into);
             var row = HudArt.Box("core-shop", into);
             var list = HudArt.Box("core-shop__shelves", row);
             page = HudArt.Box("core-shop__page", row, "shop-page");
@@ -79,7 +80,7 @@ namespace AgeOfVillages.View
             b.Add(c.Price);
             c.Box = b;
             into.Add(b);
-            HoverCard.Attach(b, () => PanelKit.Words(it.name, Glyph(it), ShopPanel.EffectLines(it).ToArray()));
+            HoverCard.Attach(b, () => Words(it));
             cells.Add(c);
         }
 
@@ -116,6 +117,7 @@ namespace AgeOfVillages.View
             head.Add(Icon(item, "shop-page__icon"));
             var words = HudArt.Box("shop-page__words", head);
             HudArt.Text(item.name, "shop-page__name", words, "shop-page-name");
+            HudArt.Text(item.job, "shop-page__job", words, "shop-page-job");
             var price = new PriceTag();
             words.Add(price);
             price.Set(0, cost);
@@ -161,7 +163,10 @@ namespace AgeOfVillages.View
             b.AddToClassList("shop-tree-step");
             b.Add(Icon(it, "shop-tree-step__icon"));
             into.Add(b);
-            HoverCard.Attach(b, () => PanelKit.Words(it.name, Glyph(it), ShopPanel.EffectLines(it).ToArray()));
+            HoverCard.Attach(b, () => Words(it));
         }
+
+        // An item under the pointer: its name with its job, then what it gives.
+        static CardInfo Words(ShopItemDef it) { return PanelKit.Words(it.Label, Glyph(it), ShopPanel.EffectLines(it).ToArray()); }
     }
 }

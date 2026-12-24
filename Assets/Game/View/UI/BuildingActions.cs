@@ -86,8 +86,8 @@ namespace AgeOfVillages.View
                 Title = () =>
                 {
                     int tier = TownTech.HallTier(c.S, c.Player);
-                    return tier >= TownTech.MaxTier(d) ? BuyPanel.TierName(d, tier) + " (top tier)"
-                        : "Become a " + BuyPanel.TierName(d, tier + 1) + " — " + BuyPanel.Price(BountyBoard.Price(c.S, c.Player, TownTech.TierPrice(d, tier + 1)));
+                    return tier >= TownTech.MaxTier(d) ? TownTech.TierName(d, tier) + ", the last one"
+                        : "Grow to " + TownTech.TierName(d, tier + 1) + " — " + BuyPanel.Price(BountyBoard.Price(c.S, c.Player, TownTech.TierPrice(d, tier + 1)));
                 },
                 Cost = () => Short(BountyBoard.Price(c.S, c.Player, TownTech.TierPrice(d, TownTech.HallTier(c.S, c.Player) + 1)), TownTech.HallTier(c.S, c.Player) >= TownTech.MaxTier(d)),
                 Price = () => BountyBoard.Price(c.S, c.Player, TownTech.TierPrice(d, TownTech.HallTier(c.S, c.Player) + 1)),

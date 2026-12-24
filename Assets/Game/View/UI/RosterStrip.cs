@@ -172,7 +172,7 @@ namespace AgeOfVillages.View
                 if (t.Fresh || t.Card.ClassListContains("hidden") == sel) t.Card.EnableInClassList("hidden", !sel);
                 ShowNeed(m, h, t);
                 ShowPath(m, h, t);
-                bool mark = !dead && (t.Asks || t.NeedsYou);
+                bool mark = !dead && !Stream.On(s) && (t.Asks || t.NeedsYou); // the core game: the glowing Play Style button asks, the shop makes the items
                 if (mark != t.Marked || t.Fresh) { t.Marked = mark; t.Mark.EnableInClassList("hidden", !mark); }
                 if (t.Fresh || (s.Tick % 5 == 0 && s.Tick != t.CanBuyTick)) { t.CanBuyTick = s.Tick; ShowCanBuy(m, h, t); }
                 // Twice a second at most: what it is doing now (a death and a return are told at once).
@@ -227,11 +227,11 @@ namespace AgeOfVillages.View
 
         // ---------------- Hero paths round: the path row ----------------
 
-        /// <summary>The words of a hero's path row: "Pick a build", or the path's name ("Deadeye", "Deadeye: locked").</summary>
+        /// <summary>The words of a hero's path row: "Pick a build" (the core game: "Choose your play style first"), or the path's name.</summary>
         public static string PathRowText(MatchState s, GameDefs d, HeroState h)
         {
             var p = Signatures.PathOf(s, d, h);
-            if (p == null) return "Pick a build";
+            if (p == null) return BuildBoard.On(s, d) ? "Choose your play style first" : "Pick a build";
             return p.name;
         }
 
@@ -278,6 +278,7 @@ namespace AgeOfVillages.View
         void ShowNeed(Match m, HeroState h, Tile t)
         {
             var s = m.State; var d = m.Defs;
+            t.Need.EnableInClassList("hidden", BuildBoard.On(s, d) && BuildBoard.BuildOf(s, h.Owner) < 0); // the core game: first the play style, then what it wants
             if ((s.Tick % 5 != 0 || s.Tick == t.NeedTick) && !t.Fresh && t.NeedKey >= 0) return;
             t.NeedTick = s.Tick;
             var n = HeroNeeds.Of(s, d, h);
@@ -369,8 +370,8 @@ namespace AgeOfVillages.View
             bool locked = Signatures.Locked(m.State, m.Defs, h);
             return new CardInfo
             {
-                Title = p != null ? p.name : "Pick a build", Icon = "buy",
-                Hint = sig + (locked ? "\nLocked for the match." : CoreScreen.On(runner) ? "\nClick for the build board." : "\nClick to pick or change the build."),
+                Title = PathRowText(m.State, m.Defs, h), Icon = "buy",
+                Hint = sig + (locked ? "\nLocked for the match." : CoreScreen.On(runner) ? "\nClick to open Play Style." : "\nClick to pick or change the build."),
             };
         }
 
@@ -443,20 +444,20 @@ namespace AgeOfVillages.View
             var unit = HeroSystem.HeroUnit(s, h);
             var plan = TeamSystem.Of(s, h);
             var c = new CardInfo { Title = def.name, IconClass = HudArt.Portrait(d, h.Def) };
-            if (Stream.On(s)) c.Effects.Add(HudArt.RoleName(d, h.Def)); // the core screen's squares show no role
+            if (Stream.On(s)) c.Effects.Add(HudArt.RoleWords(d, h.Def)); // the core screen's squares show no role
             c.Effects.Add(HeroNames.Lane(s.Map, h.Lane, plan != null && plan.Roams) + ", level " + h.Level);
             c.Effects.Add(HeroPanel.Intent(h) + (unit != null ? ", " + unit.Hp + " of " + unit.MaxHp + " health" : ""));
             if (def.ability != null && plan != null)
                 c.Effects.Add(def.ability.name + (unit == null ? "" : plan.AbilityCooldown <= 0 ? ": ready" : ": ready in " + HudArt.Seconds(plan.AbilityCooldown) + " s"));
             c.Effects.Add("Next item: " + (Stream.On(s) ? NextName(d, ShopSystem.NextWanted(s, d, h, false)) : NextItem(s, d, h, h.Purse / 1000) + " gold"));
             var t = slot < tiles.Length ? tiles[slot] : null;
-            if (t != null && t.Asks) c.Needs.Add("Asks which build to play");
+            if (t != null && t.Asks) c.Needs.Add(Stream.On(s) ? "Choose your play style first" : "Asks which build to play");
             if (t != null && t.NeedKey > 0) c.Needs.Add("Wants: " + HeroNeeds.Label(s, d, t.Open) + (t.WhyShown.Length > 0 ? " (" + t.WhyShown + ")" : ""));
             c.Hint = "Click for the full card. Space goes to the next hero.";
             return c;
         }
 
-        static string NextName(GameDefs d, int next) { return next < 0 || d.shop == null || next >= d.shop.items.Count ? "nothing wanted" : d.shop.items[next].name; }
+        static string NextName(GameDefs d, int next) { return next < 0 || d.shop == null || next >= d.shop.items.Count ? "nothing wanted" : d.shop.items[next].Label; }
 
         static string NextItem(MatchState s, GameDefs d, HeroState h, int gold)
         {

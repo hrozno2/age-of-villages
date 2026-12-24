@@ -61,6 +61,7 @@ namespace AgeOfVillages.View.Tests
             // Step 1: the five strongest maps, each with its own weather, nothing to pick but the map.
             Assert.AreEqual(0, menu.Step);
             Assert.IsTrue(Shown(root, "map-row") && !Shown(root, "race-grid") && !Shown(root, "logo-row"), "step 1 shows only the ground");
+            Assert.IsTrue(Shown(root, "map-seed"), "with its seed");
             Assert.AreEqual(5, root.Q("map-row").childCount, "a ticket for each of the five maps");
             Assert.IsNull(root.Q("map-" + MapLayout.ThunderheadStrand), "the rest are saved for later");
             Assert.IsNull(root.Q<Button>("weather-clear"), "no weather picker");
@@ -81,6 +82,7 @@ namespace AgeOfVillages.View.Tests
             yield return null;
             Assert.AreEqual(1, menu.Step);
             Assert.IsTrue(!Shown(root, "map-row") && Shown(root, "race-grid") && !Shown(root, "logo-row"), "step 2 shows only the people");
+            Assert.IsFalse(Shown(root, "map-seed"), "the seed belongs to the ground");
             Assert.AreEqual(DefsLoader.Load().races.races.Count, root.Q("race-grid").childCount, "a poster a people");
             menu.PickRace("human");
             menu.PickRivalRace("orc");

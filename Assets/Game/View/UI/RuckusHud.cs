@@ -29,7 +29,7 @@ namespace AgeOfVillages.View
             if (old != null) old.RemoveFromHierarchy();
             row = new VisualElement { name = RowName, pickingMode = PickingMode.Position };
             var s = row.style;
-            s.position = Position.Absolute; s.left = 4; s.bottom = 446; s.width = 260; s.height = 24;
+            s.position = Position.Absolute; s.left = 4; s.bottom = 482; s.width = 260; s.height = 24;
             s.backgroundColor = Trough;
             s.borderTopWidth = s.borderBottomWidth = s.borderLeftWidth = s.borderRightWidth = 1;
             s.borderTopColor = s.borderBottomColor = s.borderLeftColor = s.borderRightColor = HudArt.Brass;

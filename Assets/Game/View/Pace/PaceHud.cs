@@ -148,7 +148,7 @@ namespace AgeOfVillages.View
                 if (i >= count) continue;
                 var price = offer == Offer.Hall ? TownTech.TierPrice(d, act + 1) : new TechPrice();
                 words[i].text = offer == Offer.Work ? d.pace.masterworks.list[means[i]].name : offer == Offer.Train ? Lane(s, means[i])
-                    : "Raise the hall to " + BuyPanel.TierName(d, act + 1) + ": " + BuyPanel.Price(price);
+                    : "Grow to " + TownTech.TierName(d, act + 1) + ": " + BuyPanel.Price(price);
                 said += " [" + words[i].text + "]";
             }
             buttons[Offers].style.display = food ? DisplayStyle.Flex : DisplayStyle.None;
@@ -218,7 +218,7 @@ namespace AgeOfVillages.View
             else foreach (var o in d.pace.openings.list) c.Effects.Add(o.name + " first: " + o.text);
             var other = Openings.Of(s, d, Sides.Rival(s, me));
             if (other != null) c.Effects.Add("The enemy, on the " + other.name + ": " + other.text);
-            c.Hint = "The first of the four you finish counts for the whole match. Each hall tier opens the next act";
+            c.Hint = "The first of the four you finish counts for the whole match. Each Hall level opens the next act";
             return c;
         }
 

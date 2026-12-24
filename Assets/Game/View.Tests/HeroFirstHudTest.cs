@@ -139,7 +139,7 @@ namespace AgeOfVillages.View.Tests
             yield return Until(() => HoverCard.Open);
             text = HoverCard.Shown.AllText();
             var price = TownTech.TierPrice(d, 2);
-            StringAssert.Contains("Become a " + BuyPanel.TierName(d, 2), text);
+            StringAssert.Contains("Grow to " + TownTech.TierName(d, 2), text);
             StringAssert.Contains(price.Wood + " wood", text);
             StringAssert.Contains("Hero Shop items unlock", text);
             LogAssert.NoUnexpectedReceived();
