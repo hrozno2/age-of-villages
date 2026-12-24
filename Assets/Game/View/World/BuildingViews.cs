@@ -12,6 +12,7 @@ namespace AgeOfVillages.View
     {
         MatchRunner runner;
         CombatEffects effects;
+        MapView map;
         readonly Dictionary<int, BuildingView> views = new Dictionary<int, BuildingView>();
         readonly Dictionary<int, int> seenAt = new Dictionary<int, int>();
         readonly List<int> stale = new List<int>();
@@ -102,6 +103,7 @@ namespace AgeOfVillages.View
         // The fog went on or off: without it everything shows as it is, and nothing is remembered.
         void OnFog()
         {
+            if (!ReferenceEquals(runner.Match, racesOf)) return; // these are the last match's: Rebuild follows
             if (!FogOfWar.On)
             {
                 foreach (var v in views.Values) if (v != null) { v.InSight = true; if (!v.gameObject.activeSelf) v.gameObject.SetActive(true); }
@@ -109,7 +111,7 @@ namespace AgeOfVillages.View
             }
             else
             {
-                foreach (var v in views.Values) if (v != null && !v.Known) v.gameObject.SetActive(false);
+                foreach (var v in views.Values) if (v != null && !v.Known) { if (runner.Match.Defs.buildings[v.Def].laneTier > 0) v.Known = true; else v.gameObject.SetActive(false); } // a hall or lane tower is no news
                 for (int i = 0; i < remembered.Count; i++) if (remembered[i] != null) remembered[i].gameObject.SetActive(true);
             }
             shownDirty = true;
@@ -420,6 +422,8 @@ namespace AgeOfVillages.View
             view.Worn = worn; view.WornAt = s.Tick + 10 + b.Id % 10;
             view.BoardLook = piece ? null : PlaceholderModels.BoardLookOf(b.Owner);
             view.BoardLevel = view.BoardLook == null || tier > 0 ? 1 : PlaceholderModels.BoardLevelOf(b.Owner, def.id);
+            if (map == null) map = FindAnyObjectByType<MapView>();
+            if (map != null) map.BuiltOn(b.Origin, def.width, def.height);
             return view;
         }
 

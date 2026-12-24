@@ -31,14 +31,15 @@ namespace AgeOfVillages.Sim
     /// </summary>
     public static class RuckusSystem
     {
-        static RuckusRules Rules(GameDefs d) { return d.peoples != null ? d.peoples.ruckus : null; }
+        /// <summary>The meter's numbers: the core game has its own.</summary>
+        public static RuckusRules Rules(MatchState s, GameDefs d) { return Stream.On(s) ? d.houseRules.stream.ruckus : d.peoples != null ? d.peoples.ruckus : null; }
 
         internal static void Init(MatchState s, GameDefs d)
         {
             var st = s.Peoples.Ruckus;
             bool any = false;
             for (int p = 0; p < s.Peoples.Kind.Length; p++) any |= s.Peoples.Kind[p] == (int)PeopleKind.Ruckus;
-            if (!any || Rules(d) == null) return;
+            if (!any || d.peoples.ruckus == null) return;
             int n = s.Players.Length;
             st.Meter = new int[n]; st.Roar = new bool[n]; st.BuildCarry = new int[n];
             st.Roars = new int[n]; st.Slings = new int[n]; st.SlingCooldown = new int[n];
@@ -62,13 +63,14 @@ namespace AgeOfVillages.Sim
         /// <summary>Whether the player's builder has the meter's build bonus now.</summary>
         public static bool BuildsFaster(MatchState s, GameDefs d, int player)
         {
-            return Has(s, player) && s.Peoples.Ruckus.Meter[player] >= Rules(d).buildAt * 1000;
+            return Has(s, player) && Rules(s, d).buildPercent > 0 && s.Peoples.Ruckus.Meter[player] >= Rules(s, d).buildAt * 1000;
         }
 
         static void Gain(MatchState s, GameDefs d, int player, int milli)
         {
             var st = s.Peoples.Ruckus;
-            int top = Rules(d).max * 1000;
+            if (st.Roar[player] && Rules(s, d).roarTicks > 0) return; // the core game: a roar never feeds itself
+            int top = Rules(s, d).max * 1000;
             int v = st.Meter[player] + milli;
             st.Meter[player] = v > top ? top : v;
         }
@@ -76,8 +78,8 @@ namespace AgeOfVillages.Sim
         /// <summary>A unit just attacked: its town's meter rises, and a roaring town's wave fighter is ready again sooner. Returns the cooldown to set.</summary>
         public static int Struck(MatchState s, GameDefs d, Unit u, int cooldown)
         {
-            if (!Has(s, u.Owner)) return cooldown;
-            var r = Rules(d);
+            if (!Has(s, u.Owner) || StreamKinds.Helps(s, d, u)) return cooldown;
+            var r = Rules(s, d);
             Gain(s, d, u.Owner, r.gainPerHit);
             if (u.IsHero || !s.Peoples.Ruckus.Roar[u.Owner] || r.attackSpeedPercent <= 0) return cooldown;
             int faster = (int)((long)cooldown * 100 / (100 + r.attackSpeedPercent));
@@ -88,7 +90,7 @@ namespace AgeOfVillages.Sim
         public static void Hurt(MatchState s, GameDefs d, int[] unitDamage)
         {
             if (!Active(s)) return;
-            int gain = Rules(d).gainPerHurt;
+            int gain = Rules(s, d).gainPerHurt;
             if (gain <= 0) return;
             for (int i = 0; i < s.Units.Count; i++)
                 if (unitDamage[i] > 0 && Has(s, s.Units[i].Owner)) Gain(s, d, s.Units[i].Owner, gain);
@@ -99,7 +101,7 @@ namespace AgeOfVillages.Sim
         {
             if (!BuildsFaster(s, d, player)) return 0;
             var st = s.Peoples.Ruckus;
-            st.BuildCarry[player] += Rules(d).buildPercent;
+            st.BuildCarry[player] += Rules(s, d).buildPercent;
             if (st.BuildCarry[player] < 100) return 0;
             st.BuildCarry[player] -= 100;
             return 1;
@@ -108,22 +110,22 @@ namespace AgeOfVillages.Sim
         /// <summary>A hero's low-health retreat threshold (a percent of its health): cut for a roaring town's hero.</summary>
         public static int RetreatPercent(MatchState s, GameDefs d, HeroState h, int percent)
         {
-            return Roaring(s, h.Owner) ? percent * Rules(d).roarRetreatPercent / 100 : percent;
+            return Roaring(s, h.Owner) ? percent * Rules(s, d).roarRetreatPercent / 100 : percent;
         }
 
         internal static void Step(MatchState s, GameDefs d)
         {
             if (!Active(s)) return;
             var st = s.Peoples.Ruckus;
-            var r = Rules(d);
+            var r = Rules(s, d);
             for (int p = 0; p < st.Meter.Length; p++)
             {
                 if (s.Peoples.Kind[p] != (int)PeopleKind.Ruckus) continue;
                 // The roar starts on what this tick's fighting brought the meter to, before the tick's drain.
-                if (!st.Roar[p] && st.Meter[p] >= r.roarAt * 1000) { st.Roar[p] = true; st.Roars[p]++; }
-                int v = st.Meter[p] - r.decayPerTick;
+                if (!st.Roar[p] && st.Meter[p] >= r.roarAt * 1000) { st.Roar[p] = true; st.Roars[p]++; StreamOrcs.RoarBegins(s, d, p); }
+                int v = st.Meter[p] - (st.Roar[p] && r.roarTicks > 0 ? Math.Max(1, r.max * 1000 / r.roarTicks) : r.decayPerTick);
                 st.Meter[p] = v < 0 ? 0 : v;
-                if (st.Roar[p] && st.Meter[p] < r.roarEndsBelow * 1000) st.Roar[p] = false;
+                if (st.Roar[p] && (r.roarTicks > 0 ? st.Meter[p] == 0 : st.Meter[p] < r.roarEndsBelow * 1000)) st.Roar[p] = false;
                 if (st.SlingCooldown[p] > 0) st.SlingCooldown[p]--;
             }
             for (int i = st.PostIds.Count - 1; i >= 0; i--)
@@ -163,7 +165,7 @@ namespace AgeOfVillages.Sim
         /// <summary>Whether the tile lies within sling.campReach tiles of a neutral camp.</summary>
         public static bool NearCamp(MatchState s, GameDefs d, TilePos t)
         {
-            int reach = Rules(d).sling.campReach;
+            int reach = Rules(s, d).sling.campReach;
             var camps = s.Lane.Camps;
             for (int i = 0; i < camps.Length; i++)
                 if (Math.Abs(camps[i].Pos.X - t.X) <= reach && Math.Abs(camps[i].Pos.Y - t.Y) <= reach) return true;
@@ -173,7 +175,7 @@ namespace AgeOfVillages.Sim
         /// <summary>Whether one of the player's living fighters or heroes stands within sling.sightRange of the tile.</summary>
         public static bool InSight(MatchState s, GameDefs d, int player, TilePos t)
         {
-            long r = Rules(d).sling.sightRange, rSq = r * r;
+            long r = Rules(s, d).sling.sightRange, rSq = r * r;
             var at = Geo.TileCenter(t);
             for (int i = 0; i < s.Units.Count; i++)
             {
@@ -186,7 +188,7 @@ namespace AgeOfVillages.Sim
         /// <summary>Whether the player may sling a post onto the tile now (the ordinary placement rules, free tile and price, come after).</summary>
         internal static PlacementResult CheckSling(MatchState s, GameDefs d, int player, TilePos origin)
         {
-            if (!Has(s, player) || Rules(d).sling == null) return PlacementResult.UnknownBuilding;
+            if (!Has(s, player) || Rules(s, d).sling == null) return PlacementResult.UnknownBuilding;
             if (s.Peoples.Ruckus.SlingCooldown[player] > 0) return PlacementResult.SlingCooldown;
             if (!NearCamp(s, d, origin)) return PlacementResult.NeedsCamp;
             if (Match.UnitOn(s, origin)) return PlacementResult.UnitInTheWay;
@@ -198,7 +200,7 @@ namespace AgeOfVillages.Sim
         internal static void Slung(MatchState s, GameDefs d, Building b)
         {
             var st = s.Peoples.Ruckus;
-            var sling = Rules(d).sling;
+            var sling = Rules(s, d).sling;
             var def = d.buildings[b.Def];
             b.BuildProgress = def.buildTicks;
             b.Complete = true;

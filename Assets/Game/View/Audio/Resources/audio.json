@@ -1293,6 +1293,30 @@
   {
    "id": "Pin",
    "sound": "ability.stun"
+  },
+  {
+   "id": "shots",
+   "sound": "ability.burst"
+  },
+  {
+   "id": "flash",
+   "sound": "ability.hymn"
+  },
+  {
+   "id": "spark",
+   "sound": "ability.chain"
+  },
+  {
+   "id": "blast",
+   "sound": "weapon.dynamite"
+  },
+  {
+   "id": "dust",
+   "sound": "ability.ambush"
+  },
+  {
+   "id": "smoke",
+   "sound": "ability.cast"
   }
  ],
  "mounted": [

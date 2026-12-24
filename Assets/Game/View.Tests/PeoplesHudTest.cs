@@ -183,11 +183,11 @@ namespace AgeOfVillages.View.Tests
             for (int f = 0; f < 6; f++) yield return null;
                 string at = " at " + size.x + "x" + size.y;
                 var screen = root.panel.visualTree.layout;
-                foreach (var id in new[] { "orc", "human", "elf", "glacian" })
+                foreach (var id in new[] { "orc", "elf" })
                 {
                     var line = root.Q<Label>("race-mechanic-" + id);
                     Assert.IsNotNull(line, "the " + id + " card names its mechanic");
-                    Assert.AreEqual(id == "orc" ? d.peoples.ruckus.cardText : id == "human" ? d.peoples.supply.cardText : id == "elf" ? d.groves.cardText : d.galleries.cardText, line.text);
+                    Assert.AreEqual(id == "orc" ? d.houseRules.stream.ruckus.cardText : d.houseRules.stream.groves.cardText, line.text);
                     var card = root.Q("race-" + id);
                     var r = card.worldBound; var l = line.worldBound;
                     if (r.yMax > screen.height + 0.5f || r.xMax > screen.width + 0.5f || r.yMin < -0.5f) problems.Add("the " + id + " card " + r + " leaves the screen" + at);

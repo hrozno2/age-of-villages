@@ -54,7 +54,7 @@ namespace AgeOfVillages.View
             var look = MapLook.Of(map);
             bool anyIce = map.Features.AnyIce, anyLava = map.Features.AnyLava;
             if (!anyIce && !anyLava && !look.Thicket) return;
-            bool low = GameSettings.Quality <= 0;
+            bool low = GraphicsQuality.Low;
 
             int perTile = low ? 2 : 3;
             if (anyIce)

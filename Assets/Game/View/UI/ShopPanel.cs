@@ -24,7 +24,7 @@ namespace AgeOfVillages.View
         {
             public int Item;
             public Button Button;
-            public Label Text, Effect, Reason, Name, Does; // Does: the core game's plain words on the cell
+            public Label Text, Effect, Reason, Name;
             public PriceTag Cost;
             public VisualElement Cell, Wants, Lock;
             public int WantMask = -1;
@@ -69,7 +69,7 @@ namespace AgeOfVillages.View
         Button auto, byHeroTab, byItemTab, discount;
         Label discountLine;
         Label townLine; // HUD theme round: the town's build list for this posse, over the heroes
-        Label coreHint; // the core game: the shop works by itself, a click only puts an item in line
+        CoreShop coreShop; // its page of items in the core game
         bool byItem;
         int hoverItem = -1;
         readonly List<Recipe> recipes = new List<Recipe>();
@@ -138,8 +138,7 @@ namespace AgeOfVillages.View
             var switches = HudArt.Box("shop-switches", work);
             auto = Switch("shop-auto", ToggleAuto, switches);
             HoverCard.Attach(auto, AutoCard);
-            coreHint = Stream.On(runner.Match.State) ? HudArt.Text("", "shop-core-hint", work, "shop-core-hint") : null;
-            panel.EnableInClassList("shop-panel--core", coreHint != null);
+            panel.EnableInClassList("shop-panel--core", Stream.On(runner.Match.State));
             // Economy catch-up round: the discount toggle and why it is open or not (Badlands).
             discount = Switch("shop-discount", ToggleDiscount, switches);
             HoverCard.Attach(discount, DiscountCard);
@@ -183,7 +182,9 @@ namespace AgeOfVillages.View
                 HudArt.Text(t == 0 ? "Basic" : t == 1 ? "Mid" : "Big", "shop-tree__title", cols[t]);
             }
             int count = d.shop != null && d.shop.items != null ? d.shop.items.Count : 0;
-            for (int i = 0; i < count; i++) AddRecipe(cols[Mathf.Clamp(d.shop.items[i].tier, 1, 3) - 1], i);
+            coreShop = core ? new CoreShop(itemView, runner, Craft) : null;
+            tiers.EnableInClassList("hidden", core);
+            for (int i = 0; i < count && !core; i++) AddRecipe(cols[Mathf.Clamp(d.shop.items[i].tier, 1, 3) - 1], i);
             // The core game has one queue to fill from one page of items; the heroes' faces show who wants what.
             tabs.EnableInClassList("hidden", core);
             SetView(byItem || core);
@@ -275,7 +276,7 @@ namespace AgeOfVillages.View
             r.Button = new Button(() => Craft(r.Item)) { name = "shop-craft-" + it.id, focusable = false };
             r.Button.ClearClassList();
             r.Button.AddToClassList("shop-item__button");
-            r.Button.Add(HudArt.Icon(HudArt.Item(it), "shop-item__icon"));
+            r.Button.Add(CoreShop.Icon(it, "shop-item__icon"));
             r.Cell.Add(r.Button);
             r.Cost = new PriceTag("shop-item__cost");
             r.Cell.Add(r.Cost);
@@ -283,7 +284,6 @@ namespace AgeOfVillages.View
             r.Cell.Add(r.Lock);
             r.Wants = HudArt.Box("shop-item__wants", r.Cell);
             r.Name = HudArt.Text(it.name, "shop-item__name", r.Cell);
-            if (Stream.On(runner.Match.State)) r.Does = HudArt.Text(Effect(it), "shop-item__does", r.Cell, "shop-does-" + it.id);
             // The full lines stay on the button, hidden: the hover card and the tests read them.
             r.Text = new Label { pickingMode = PickingMode.Ignore };
             r.Text.AddToClassList("trade-button__text");
@@ -510,9 +510,6 @@ namespace AgeOfVillages.View
             }
             status.EnableInClassList("hidden", b.Workers > 0);
             PanelKit.Set(auto.Q<Label>(), sp.Auto ? "Crafts by itself" : "Crafts by hand");
-            if (coreHint != null) PanelKit.Set(coreHint, sp.Auto
-                ? "Works by itself: it makes what each hero needs next. Clicking an item makes it next."
-                : "By hand: it makes only what you click. Turn on \"Crafts by itself\" to let it choose.");
             auto.EnableInClassList("current", sp.Auto);
             if (EconSystem.Active(s, d))
             {
@@ -556,6 +553,7 @@ namespace AgeOfVillages.View
                     }
                 }
             }
+            if (coreShop != null) coreShop.Fill(s, d, player, sp);
             NextLine(s, d, player, sp);
 
             // The head of the queue by name with its bar; the rest as pictures.
@@ -568,7 +566,7 @@ namespace AgeOfVillages.View
             {
                 queuePictureOf = first;
                 queuePicture.Clear();
-                if (making) queuePicture.Add(HudArt.Icon(HudArt.Item(d.shop.items[first]), "pn-slot__image"));
+                if (making) queuePicture.Add(CoreShop.Icon(d.shop.items[first], "pn-slot__image"));
                 else { var idle = new DrawnIcon("craft", HudArt.Brass); idle.AddToClassList("pn-slot__image"); queuePicture.Add(idle); }
                 queuePicture.EnableInClassList("pn-slot--empty", !making);
             }
@@ -600,7 +598,7 @@ namespace AgeOfVillages.View
                 queueShown[i] = item;
                 queueIcons[i].Clear();
                 queueIcons[i].EnableInClassList("hidden", item < 0);
-                if (item >= 0) queueIcons[i].Add(HudArt.Icon(HudArt.Item(d.shop.items[item]), "pn-slot__image"));
+                if (item >= 0) queueIcons[i].Add(CoreShop.Icon(d.shop.items[item], "pn-slot__image"));
             }
 
             var sb = new StringBuilder();
@@ -742,7 +740,7 @@ namespace AgeOfVillages.View
                         st.Icon = HudArt.Box("shop-step__icon", st.Box);
                         st.Box.pickingMode = PickingMode.Position;
                         st.Item = items[i];
-                        st.Icon.Add(HudArt.Icon(HudArt.Item(d.shop.items[items[i]]), "shop-step__image"));
+                        st.Icon.Add(CoreShop.Icon(d.shop.items[items[i]], "shop-step__image"));
                         st.Link.EnableInClassList("hidden", i == 0);
                         st.Link.EnableInClassList("joins", i > 0 && HeroNeeds.PartOf(d, items[i - 1], items[i], 3));
                         var step = st;
@@ -919,7 +917,7 @@ namespace AgeOfVillages.View
                 {
                     st.Item = item;
                     st.Icon.Clear();
-                    st.Icon.Add(HudArt.Icon(HudArt.Item(d.shop.items[item]), "shop-step__image"));
+                    st.Icon.Add(CoreShop.Icon(d.shop.items[item], "shop-step__image"));
                 }
                 bool owned = h.Items.Contains(item);
                 st.Box.EnableInClassList("owned", owned);
@@ -967,7 +965,7 @@ namespace AgeOfVillages.View
             {
                 // Only the town's reserve holds it back: say so, and that a craft by hand goes ahead now.
                 if (saving && ShopSystem.CheckCraft(s, d, player, item) == ShopResult.Ok)
-                    return "Next: " + d.shop.items[item].name + " for " + d.heroes[who.Def].name + ". Waiting: keeps " + d.shop.autoReserveWood + " wood and "
+                    return "Next: " + d.shop.items[item].name + " for " + d.heroes[who.Def].name + ". Waiting: keeps " + (d.shop.autoReserveWood > 0 ? d.shop.autoReserveWood + " wood and " : "")
                         + d.shop.autoReserveGold + " gold in reserve (craft it by hand to start now)";
                 return "Next: " + d.shop.items[item].name + " for " + d.heroes[who.Def].name + (saving ? " (town saving up)" : "");
             }
@@ -1006,32 +1004,19 @@ namespace AgeOfVillages.View
 
         static string TierWord(int tier) { return tier <= 1 ? "Basic" : tier == 2 ? "Mid" : "Big"; }
 
-        /// <summary>Plain words for what an item adds.</summary>
-        public static string Effect(ShopItemDef it)
+        /// <summary>Plain words for what an item adds, a line each; its effect's words last.</summary>
+        public static List<string> EffectLines(ShopItemDef it)
         {
-            var parts = new List<string>();
-            if (it.damage != 0) parts.Add("+" + it.damage + " damage");
-            if (it.hp != 0) parts.Add("+" + it.hp + " health");
-            if (it.attackSpeedPercent != 0) parts.Add("+" + it.attackSpeedPercent + "% attack speed");
-            if (it.speed != 0) parts.Add("+" + it.speed * 10 / 24 + "% move speed");
-            if (it.regenPercent != 0) parts.Add("+" + it.regenPercent + "% health a minute");
-            if (it.cooldownPercent != 0) parts.Add("ability " + it.cooldownPercent + "% sooner");
-            if (it.towerDamagePercent != 0) parts.Add("+" + it.towerDamagePercent + "% damage to buildings");
-            if (it.hazardWardPercent != 0) parts.Add("-" + it.hazardWardPercent + "% lava burn and ice slip"); // hazards round
-            return parts.Count == 0 ? "no effect" : string.Join(", ", parts);
+            var lines = new List<string>();
+            foreach (var w in CoreStats.All) if (w.Item(it) != 0) lines.Add("+" + w.Item(it) + w.Unit + " " + w.Name);
+            if (it.cooldownPercent != 0) lines.Add("Ability ready " + it.cooldownPercent + "% sooner");
+            if (it.towerDamagePercent != 0) lines.Add("+" + it.towerDamagePercent + "% damage to buildings");
+            if (it.hazardWardPercent != 0) lines.Add("-" + it.hazardWardPercent + "% lava burn and ice slip"); // hazards round
+            if (!string.IsNullOrEmpty(it.text)) lines.Add(it.text);
+            return lines;
         }
 
-        static string HeroEffect(GameDefs d, HeroState h)
-        {
-            var sum = new ShopItemDef
-            {
-                damage = ShopSystem.DamageBonus(d, h), hp = ShopSystem.HpBonus(d, h), speed = ShopSystem.SpeedBonus(d, h),
-                attackSpeedPercent = ShopSystem.AttackSpeedPercent(d, h), regenPercent = ShopSystem.RegenPercent(d, h),
-                cooldownPercent = ShopSystem.CooldownPercent(d, h), towerDamagePercent = ShopSystem.TowerDamagePercent(d, h),
-                hazardWardPercent = ShopSystem.HazardWardPercent(d, h), // hazards round
-            };
-            return Effect(sum);
-        }
+        public static string Effect(ShopItemDef it) { return string.Join(", ", EffectLines(it)); }
 
         /// <summary>Plain words for why a recipe cannot be crafted now; "" when it can.</summary>
         public static string Reason(ShopResult r, MatchState s, GameDefs d, int player, ShopItemDef it)
@@ -1039,8 +1024,11 @@ namespace AgeOfVillages.View
             switch (r)
             {
                 case ShopResult.Ok: return "";
+                case ShopResult.NotOnSale:
+                    int build = BuildBoard.BuildOf(s, player);
+                    return build < 0 ? "Pick your build first: until then the shop sells only basic items" : BuildBoard.Rules(d).builds[build].name + " does not sell this";
                 case ShopResult.NoShop: return "Your shop is gone";
-                case ShopResult.NeedsTier: return "Needs your hall to be a " + BuyPanel.TierName(d, it.tier);
+                case ShopResult.NeedsTier: return "Needs your hall to be a " + BuyPanel.TierName(d, StreamItems.HallTier(d, it));
                 case ShopResult.NeedsBuilding:
                 {
                     int def = DefIndex.Building(d, ShopSystem.FamilyBuilding(d, it.family));

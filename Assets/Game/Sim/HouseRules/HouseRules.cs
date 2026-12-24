@@ -7,7 +7,11 @@ namespace AgeOfVillages.Sim
     [System.Flags]
     public enum HouseRule : byte { None = 0, GoldRush = 1, BountyBoard = 2, Eclipse = 4, Stream = 8 }
 
-    public enum HouseRuleEventKind : byte { SackDropped, SackPicked, SackBanked, SackLost, Posted, TornDown, Claimed, FreeStepUsed, HeroArea, TrapBlast, RelicTaken, RelicHome, Converted, TrainIn, InJail, PrisonBreak, BoardPicked, Stampede, Revived, CampUp, CampDown }
+    public enum HouseRuleEventKind : byte { SackDropped, SackPicked, SackBanked, SackLost, Posted, TornDown, Claimed, FreeStepUsed, HeroArea, TrapBlast, RelicTaken, RelicHome, Converted, TrainIn, InJail, PrisonBreak, BoardPicked, Stampede, Revived, Roar, ScrapBlast,
+        /// <summary>A hero's item went off by itself (Hero; Gold: the item's index): a burst, a spell shield, stasis or a shield.</summary>
+        ItemFired,
+        /// <summary>The town (Player) pitched its camp on the trail (Hero), or lost it.</summary>
+        CampUp, CampDown }
 
     /// <summary>Something a house rule did, for the log and the view. In the checksum by count only.</summary>
     public struct HouseRuleEvent
@@ -87,6 +91,13 @@ namespace AgeOfVillages.Sim
         /// <summary>Perks bought (player * 1000 + perk); soldiers that came back once (unit ids) and those waiting to.</summary>
         public List<int> BoardPerks = new List<int>(), BoardRevived = new List<int>();
         public List<Revival> BoardRevivals = new List<Revival>();
+        /// <summary>Per player, for the balance report: machines that went off (Orcs), Groves planted and lost and the health they gave back (Elves).</summary>
+        public int[] Blown = new int[2], GrovesPlanted = new int[2], GrovesFelled = new int[2], GroveHealed = new int[2];
+
+        /// <summary>What items put on units, the hits they deal (see StreamItemEffects), and per player the physical and the magic damage its heroes took.</summary>
+        public List<ItemMark> ItemMarks = new List<ItemMark>();
+        public List<ItemHit> ItemHits = new List<ItemHit>();
+        public int[] HeroHurt = new int[4];
 
         // Eclipse: which tiles are lit, derived from the buildings at the start of each tick (see Eclipse.Step).
         [NotSaved] internal byte[] Lit;
@@ -321,9 +332,10 @@ namespace AgeOfVillages.Sim
                 if (t == null) errors.Add("houseRules.stream is missing");
                 else if (t.buildings == null || t.buildings.Count == 0) errors.Add("houseRules.stream.buildings must not be empty"); // some are added only when a match starts (wells, camps)
                 else if (t.everyTicks < 1 || t.perBuilding < 1 || t.rewardPercent < 0 || t.allTicks < 1 || t.allWaitTicks < t.allTicks || t.noonTicks < 1 || (d.lane != null && d.lane.sundownTicks > 0 && t.noonTicks >= d.lane.sundownTicks)) errors.Add("houseRules.stream: everyTicks, perBuilding and allTicks must be at least 1, allWaitTicks no less than allTicks, rewardPercent not negative, noonTicks before sundown");
-                if (t != null) BuildBoard.Validate(d, errors); // the build board
                 if (t != null && (t.camp == null || t.camp.id != Stream.CampId || t.camp.hp < 1 || !t.camp.prebuilt)) errors.Add("houseRules.stream.camp must be the prebuilt '" + Stream.CampId + "' with health");
                 if (t != null) StreamStats.Validate(d, errors);
+                if (t != null) { BuildBoard.Validate(d, errors); StreamElves.Validate(d, errors); } // the build board, the Groves
+                if (t != null) StreamItems.Validate(d, errors);
             }
             var c = r.eclipse;
             if ((seen & (int)HouseRule.Eclipse) != 0)

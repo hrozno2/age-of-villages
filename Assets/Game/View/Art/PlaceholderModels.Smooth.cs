@@ -18,7 +18,7 @@ namespace AgeOfVillages.View
 
         static void SetFine(bool hero = false)
         {
-            fine = !FigureStyle.Light;
+            fine = !FigureStyle.Low;
             heroFine = fine && hero;
             detail = hero ? (FigureStyle.High ? 0.7f : 0.55f) : FigureStyle.High ? 0.56f : 0.48f;
         }

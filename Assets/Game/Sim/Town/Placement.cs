@@ -3,7 +3,7 @@ using System;
 namespace AgeOfVillages.Sim
 {
     /// <summary>Why a placement was refused. Validate runs the checks in this order and reports the first failure.</summary>
-    public enum PlacementResult { Ok, UnknownBuilding, OutOfMap, OutOfZone, Occupied, WrongTerrain, CannotAfford, BlocksTownHall, Unreachable, NeedsTier, NeedsPoint, PointTaken, EnemyBase, ReplacedByCamps, UnitInTheWay, TowerCap, OutpostCap, OutpostInTown, PointFull, NeedsField, FieldHasMill, HouseCap, Retired, OnWallLine, TownWallOnly, SlingCooldown, NeedsCamp, OutOfSight, NeedsRail, NeedsLaneTower, PostCap, StreetFull, TowerPostsFull, NeedsTrees, NeedsOutpost, OutpostFull, LedgerCap, KindCap }
+    public enum PlacementResult { Ok, UnknownBuilding, OutOfMap, OutOfZone, Occupied, WrongTerrain, CannotAfford, BlocksTownHall, Unreachable, NeedsTier, NeedsPoint, PointTaken, EnemyBase, ReplacedByCamps, UnitInTheWay, TowerCap, OutpostCap, OutpostInTown, PointFull, NeedsField, FieldHasMill, HouseCap, Retired, OnWallLine, TownWallOnly, SlingCooldown, NeedsCamp, OutOfSight, NeedsRail, NeedsLaneTower, PostCap, StreetFull, TowerPostsFull, NeedsTrees, NeedsOutpost, OutpostFull, LedgerCap, KindCap, NeedsTrail }
 
     /// <summary>
     /// Where a player may put a building. Read-only queries over the state.
@@ -32,6 +32,8 @@ namespace AgeOfVillages.Sim
             if (player < 0 || player >= s.Players.Length) return PlacementResult.OutOfZone;
             var people = PeoplesSystem.CheckPlace(s, d, player, def, origin); // peoples round: the Depot is the Supply Line's, the slung post the Ruckus's
             if (people != PlacementResult.Ok) return people;
+            var grove = StreamElves.CheckPlace(s, d, player, def, origin); // the core game's Elves: a Grove by a trail
+            if (grove != PlacementResult.Ok) return grove;
             var frontier = FrontierSystem.CheckPlace(s, d, player, def, origin); // content wave: the Switch House by a rail bed, rods and braziers by a lane tower
             if (frontier != PlacementResult.Ok) return frontier;
             var outwork = Outworks.CheckPlace(s, d, player, def, origin); // land round: round an Outpost
@@ -48,7 +50,7 @@ namespace AgeOfVillages.Sim
             if (fort != PlacementResult.Ok) return fort;
             var house = SupportSystem.CheckPlace(s, d, player, def); // Meeting House round
             if (house != PlacementResult.Ok) return house;
-            for (int y = site.Y; y < site.Y + site.H && !Gathering.SkipsZone(s, d, def) && !FortSystem.SkipsZone(s, d, def) && !Mills.SkipsZone(s, d, def) && !PeoplesSystem.SkipsZone(s, d, def) && !FrontierSystem.SkipsZone(s, d, def) && !Outworks.SkipsZone(d, def); y++)
+            for (int y = site.Y; y < site.Y + site.H && !Gathering.SkipsZone(s, d, def) && !FortSystem.SkipsZone(s, d, def) && !Mills.SkipsZone(s, d, def) && !PeoplesSystem.SkipsZone(s, d, def) && !FrontierSystem.SkipsZone(s, d, def) && !StreamElves.IsGrove(d, def) && !Outworks.SkipsZone(d, def); y++)
                 for (int x = site.X; x < site.X + site.W; x++)
                     if (!zone.Contains(x, y)) return PlacementResult.OutOfZone;
 
@@ -71,7 +73,7 @@ namespace AgeOfVillages.Sim
             var p = s.Players[player];
             FactionSystem.BuildingCost(s, d, player, def, out int costWood, out int costGold); // factions round
             if (p.Wood < costWood * 1000 || p.Gold < costGold * 1000) return PlacementResult.CannotAfford;
-            if (PeoplesSystem.SkipsZone(s, d, def)) return PlacementResult.Ok; // peoples round: a slung post is thrown, so no builder has to reach it
+            if (PeoplesSystem.SkipsZone(s, d, def) || StreamElves.IsGrove(d, def)) return PlacementResult.Ok; // peoples round: a slung post is thrown and a Grove grows by itself, so no builder has to reach it
 
             // Walls round: a gate site is open to its own side, so it seals and strands nothing.
             var blocked = Walls.IsGateDef(s, def) ? new Rect { X = origin.X, Y = origin.Y } : site;
@@ -93,11 +95,22 @@ namespace AgeOfVillages.Sim
             return Gathering.ReplacedHere(s, d, def) || SupportSystem.RetiredHere(s, d, def);
         }
 
-        /// <summary>True when the tile's centre is within the build zone's radius (<see cref="TownGrowth"/>) of the centre of the player's town hall.</summary>
+        /// <summary>
+        /// Whether the tile is the player's building land: its centre is within the build zone's radius (<see cref="TownGrowth"/>)
+        /// of the hall's. In the core game the Town Wall's line is the limit: nothing beyond it, and once the wall is bought
+        /// everything inside it.
+        /// </summary>
         public static bool InZone(MatchState s, GameDefs d, int player, TilePos t)
         {
             if (player < 0 || player >= s.Players.Length) return false;
             return Zone.Of(s, d, player).Contains(t.X, t.Y);
+        }
+
+        /// <summary>Ground no one else may settle: the core game keeps all the land inside a town's wall line for that town, bought or not; else its build zone.</summary>
+        internal static bool Reserved(MatchState s, GameDefs d, int player, TilePos t)
+        {
+            var inside = s.Map.InBounds(t.X, t.Y) ? FortSystem.InsideWall(s, d, player) : null;
+            return inside != null ? inside[t.Y * s.Map.Width + t.X] : InZone(s, d, player, t);
         }
 
         /// <summary>On the map and not covered by any building.</summary>
@@ -189,6 +202,9 @@ namespace AgeOfVillages.Sim
         {
             public Rect Hall;
             long cx, cy, r2;
+            bool[] inside; // the core game: the tiles within the wall's line; null elsewhere
+            bool walled;
+            int width;
 
             public static Zone Of(MatchState s, GameDefs d, int player)
             {
@@ -201,11 +217,19 @@ namespace AgeOfVillages.Sim
                     cx = origin.X * 2L + hall.width,
                     cy = origin.Y * 2L + hall.height,
                     r2 = r * r,
+                    inside = FortSystem.InsideWall(s, d, player),
+                    walled = FortSystem.WallLevel(s, player) > 0,
+                    width = s.Map.Width,
                 };
             }
 
             public bool Contains(int x, int y)
             {
+                if (inside != null)
+                {
+                    if (x < 0 || y < 0 || x >= width || y >= inside.Length / width || !inside[y * width + x]) return false;
+                    if (walled) return true;
+                }
                 long dx = x * 2L + 1 - cx, dy = y * 2L + 1 - cy;
                 return dx * dx + dy * dy <= r2;
             }
