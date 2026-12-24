@@ -69,16 +69,16 @@ namespace AgeOfVillages.Sim
         public static int HallTier(GameDefs d, ShopItemDef it) { return On(d) ? Math.Max(1, it.tier - 1) : it.tier; }
 
         /// <summary>What an item costs with all its parts, in gold.</summary>
-        public static int Total(GameDefs d, int item) { return Left(d, new List<int>(), item); }
+        public static int Total(GameDefs d, int item) { return Left(d, null, item); }
 
-        // What is left to pay for an item; the parts found in have are taken out of it.
+        // What is left to pay for an item; the parts found in have (null: none) are taken out of it.
         static int Left(GameDefs d, List<int> have, int item)
         {
             int sum = d.shop.items[item].costGold;
             foreach (var id in d.shop.items[item].parts)
             {
                 int part = ShopSystem.ItemIndex(d, id);
-                if (!have.Remove(part)) sum += Left(d, have, part);
+                if (have == null || !have.Remove(part)) sum += Left(d, have, part);
             }
             return sum;
         }
@@ -92,11 +92,17 @@ namespace AgeOfVillages.Sim
         }
 
         /// <summary>Whether the hero carries this item, or one made out of it.</summary>
-        public static bool Has(GameDefs d, HeroState h, int item) { return h.Items.Exists(x => MadeOf(d, x, item)); }
+        public static bool Has(GameDefs d, HeroState h, int item)
+        {
+            foreach (int x in h.Items) if (MadeOf(d, x, item)) return true;
+            return false;
+        }
 
         static bool MadeOf(GameDefs d, int item, int part)
         {
-            return item == part || d.shop.items[item].parts.Exists(x => MadeOf(d, ShopSystem.ItemIndex(d, x), part));
+            if (item == part) return true;
+            foreach (var id in d.shop.items[item].parts) if (MadeOf(d, ShopSystem.ItemIndex(d, id), part)) return true;
+            return false;
         }
 
         // ---------------- What a hero buys ----------------
@@ -110,8 +116,9 @@ namespace AgeOfVillages.Sim
         /// </summary>
         public static List<int> Goals(MatchState s, GameDefs d, HeroState h)
         {
-            var goals = new List<int>();
-            var wish = d.shop.wishLists.Find(w => w.role == d.heroes[h.Def].role).items;
+            List<string> wish = null; // no lambdas here or in Has: heroes, shop and screens ask this all the time
+            foreach (var w in d.shop.wishLists) if (w.role == d.heroes[h.Def].role) { wish = w.items; break; }
+            var goals = new List<int>(wish.Count);
             int big = 0;
             foreach (var id in wish)
             {

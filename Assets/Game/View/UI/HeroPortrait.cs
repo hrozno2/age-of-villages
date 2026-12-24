@@ -55,14 +55,7 @@ namespace AgeOfVillages.View
                 well.style.backgroundImage = new StyleBackground(PortraitStudio.Backdrop(Colour));
                 photo.AddToClassList("hidden");
                 face.RemoveFromClassList("hidden");
-                int ask = ++asked;
-                PortraitStudio.Ask(id, h.Owner, null, PortraitStudio.Small, tex =>
-                {
-                    if (ask != asked) return; // another hero came in since
-                    photo.style.backgroundImage = new StyleBackground(tex);
-                    photo.RemoveFromClassList("hidden");
-                    face.AddToClassList("hidden");
-                });
+                AskPhoto(id, h.Owner);
             }
             if (h.Level != shownLevel) { level.text = h.Level.ToString(); shownLevel = h.Level; }
             int secs = alive ? -1 : HudArt.Seconds(h.RespawnTicks);
@@ -75,6 +68,19 @@ namespace AgeOfVillages.View
                 Root.EnableInClassList("portrait--dead", secs >= 0);
                 shownRespawn = secs;
             }
+        }
+
+        // On its own: a lambda inside Show made Show allocate on every call, photo or not.
+        void AskPhoto(string id, int owner)
+        {
+            int ask = ++asked;
+            PortraitStudio.Ask(id, owner, null, PortraitStudio.Small, tex =>
+            {
+                if (ask != asked) return; // another hero came in since
+                photo.style.backgroundImage = new StyleBackground(tex);
+                photo.RemoveFromClassList("hidden");
+                face.AddToClassList("hidden");
+            });
         }
     }
 }

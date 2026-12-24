@@ -140,7 +140,7 @@ namespace AgeOfVillages.View
             edges.Add(default); edges.Add(default); edges.Add(default);
             var level = Vector3.Cross(n, Vector3.up);
             level = level.sqrMagnitude < 1e-4f ? Vector3.right : level.normalized;
-            Lay(s, level, Vector3.Cross(level, n), 1f, 1f, a, a, b, c);
+            Lay(s, level, Vector3.Cross(level, n), 1f, 1f, a, stackalloc[] { a, b, c });
             if (s == Swatch.Dirt)
             {
                 bool path = v0 >= 0.5f;
@@ -206,8 +206,9 @@ namespace AgeOfVillages.View
             for (int i = 0; i < other.tris.Count; i++) tris.Add(start + other.tris[i]);
         }
 
-        // Lays corners on the swatch's layer: right and up are the face's own directions, w and h its size.
-        void Lay(Swatch s, Vector3 right, Vector3 up, float w, float h, Vector3 middle, params Vector3[] at)
+        // Lays corners on the swatch's layer: right and up are the face's own directions, w and h its size. The corners
+        // come as a span: an array for each face was some 60 KB of garbage whenever a tree fell.
+        void Lay(Swatch s, Vector3 right, Vector3 up, float w, float h, Vector3 middle, System.ReadOnlySpan<Vector3> at)
         {
             var layer = SurfaceLayers.Of(s);
             bool small = Mathf.Min(w, h) < 0.35f;
@@ -290,7 +291,7 @@ namespace AgeOfVillages.View
             normals.Add(n); normals.Add(n); normals.Add(n); normals.Add(n);
             var across = c + d - a - b; var up = b + c - a - d; // the middle lines of the face, also where two corners meet
             float hw = across.magnitude * 0.25f, hh = up.magnitude * 0.25f;
-            Lay(s, across.normalized, up.normalized, hw * 2f, hh * 2f, (a + b + c + d) * 0.25f, a, b, c, d);
+            Lay(s, across.normalized, up.normalized, hw * 2f, hh * 2f, (a + b + c + d) * 0.25f, stackalloc[] { a, b, c, d });
             if (Mathf.Min(hw, hh) < 0.14f) hw = hh = 0f;
             edges.Add(new Vector4(-hw, -hh, hw, hh)); edges.Add(new Vector4(-hw, hh, hw, hh)); edges.Add(new Vector4(hw, hh, hw, hh)); edges.Add(new Vector4(hw, -hh, hw, hh));
             uvs.Add(new Vector2(r.xMin, y0)); uvs.Add(new Vector2(r.xMin, y1));

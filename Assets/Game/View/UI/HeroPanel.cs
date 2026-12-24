@@ -399,7 +399,8 @@ namespace AgeOfVillages.View
             }
             if (s.Tick != shownSignatureTick || h.Index != shownSignatureHero)
             {
-                ShowSignature(s, d, h); // its words follow the sim: once a tick, not every frame
+                ShowSignature(s, d, h); // both follow the sim: once a tick, not every frame
+                nextWanted = ShopSystem.NextWanted(s, d, h, false);
                 shownSignatureTick = s.Tick; shownSignatureHero = h.Index;
             }
             if (ab != null && plan != null)
@@ -426,7 +427,7 @@ namespace AgeOfVillages.View
                 abilityState.EnableInClassList("ready", alive && left <= 0);
             }
             ItemSlotsView.Show(d, h, itemSlots, itemShown);
-            int next = ShopSystem.NextWanted(s, d, h, false);
+            int next = nextWanted;
             int nextPrice = next >= 0 && d.shop != null && next < d.shop.items.Count ? ShopSystem.PriceGold(d, ShopSystem.Of(s, h.Owner), next) : 0;
             int off = EconSystem.DiscountPercent(s, d, h.Owner); // glue round: the price above is already the discounted one
             if (next != shownNextKeyItem || h.Purse / 1000 != shownNextKeyPurse || nextPrice != shownNextKeyPrice || off != shownNextKeyOff || shownNext == null)
@@ -544,7 +545,7 @@ namespace AgeOfVillages.View
         }
 
         int shownIntentKey = int.MinValue, shownRoleKey = int.MinValue, shownAbilityStateKey = int.MinValue;
-        int shownSignatureTick = -1, shownSignatureHero = -1;
+        int shownSignatureTick = -1, shownSignatureHero = -1, nextWanted = -1;
         int shownNextKeyItem = -3, shownNextKeyPurse = -1, shownNextKeyPrice = -1, shownNextKeyOff = -1;
 
         static void SetText(Label label, string text, ref string shown)

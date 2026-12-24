@@ -27,10 +27,10 @@ namespace AgeOfVillages.View.Tests
                 var solid = GameObject.Find("Mesas and ruins");
                 Assert.IsNotNull(solid, layout + " draws its solid terrain");
                 var mesh = solid.GetComponent<MeshFilter>().sharedMesh;
-                // The tops may be a mesh of their own, drawn as open country; the budget covers both. Iron Horse Cut, the largest: 171,000.
+                // The tops may be a mesh of their own, drawn as open country; the budget covers both. Iron Horse Cut, the largest: 61,000.
                 var tops = GameObject.Find("Mesa tops");
                 int verts = mesh.vertexCount + (tops != null ? tops.GetComponent<MeshFilter>().sharedMesh.vertexCount : 0);
-                Assert.Less(verts, 180000, layout + ": the solid terrain stays a modest mesh");
+                Assert.Less(verts, 80000, layout + ": the solid terrain stays a modest mesh");
                 int mesas = 0;
                 for (int i = 0; i < map.Tiles.Length; i++) if (map.Tiles[i] == Sim.Terrain.Mesa) mesas++;
                 if (mesas > 0)

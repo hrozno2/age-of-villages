@@ -43,6 +43,22 @@ namespace AgeOfVillages.Sim.Tests
             Assert.IsTrue(m.State.Heroes.All(x => x.Purse < 200 * 1000), "no hero saves gold up: at most one tick's earnings");
         }
 
+        /// <summary>The shop asks every tick and the screens for every hero: it cost 3 KB of garbage a time late in a match,
+        /// so a frame made 16 KB. Two short lists are left (a few hundred bytes).</summary>
+        [Test]
+        public void AskingWhatAHeroWantsNextMakesHardlyAnyGarbage()
+        {
+            var m = New(true);
+            m.Tick();
+            foreach (var h in m.State.Heroes)
+                foreach (int item in StreamItems.Goals(m.State, m.Defs, h).Skip(1).Take(5)) h.Items.Add(item);
+            foreach (var h in m.State.Heroes) ShopSystem.NextWanted(m.State, m.Defs, h, false); // once, so nothing is counted that is only made the first time
+            long before = System.GC.GetAllocatedBytesForCurrentThread();
+            foreach (var h in m.State.Heroes) ShopSystem.NextWanted(m.State, m.Defs, h, false);
+            long each = (System.GC.GetAllocatedBytesForCurrentThread() - before) / m.State.Heroes.Length;
+            Assert.Less(each, 400);
+        }
+
         [Test]
         public void TheNormalGameKeepsItsPurses()
         {

@@ -91,11 +91,11 @@ namespace AgeOfVillages.View
                 case RockKind.Boulder:
                     if (r.Scale < 0.9f) m.Stone(r.At, r.Scale * (0.3f + 0.12f * f), r.Seed, f > 0.7f, 9);
                     else m.Body(r.At, f * 6.28f, Shape(r.Scale * (0.36f + 0.14f * f), r.Scale * (0.3f + 0.14f * f), r.Seed), r.Seed);
-                    Crumbs(m, r, 0.45f, 4);
+                    Crumbs(m, r, 0.45f, 3);
                     break;
                 case RockKind.Big:
                     m.Body(r.At, f * 6.28f, Shape(r.Scale * (0.5f + 0.2f * f), r.Scale * (0.42f + 0.14f * f), r.Seed), r.Seed);
-                    Crumbs(m, r, 0.75f, 7);
+                    Crumbs(m, r, 0.75f, 4);
                     break;
                 case RockKind.Pile:
                     for (int i = 0; i < 4; i++)
@@ -103,7 +103,7 @@ namespace AgeOfVillages.View
                         float a = i * 2.3f + f * 6f, d = i == 0 ? 0f : 0.28f;
                         m.Stone(r.At + new Vector3(Mathf.Cos(a) * d, 0f, Mathf.Sin(a) * d) * r.Scale, r.Scale * (i == 0 ? 0.34f : 0.16f + 0.1f * Noise.Hash(r.Seed, i, 8932)), r.Seed + i, i == 2, 8);
                     }
-                    Crumbs(m, r, 0.5f, 4);
+                    Crumbs(m, r, 0.5f, 3);
                     break;
                 case RockKind.Hoodoo:
                     // A thin column under a hard cap.
@@ -114,14 +114,14 @@ namespace AgeOfVillages.View
                     var cap = Shape(w * 1.45f, r.Scale * 0.34f, r.Seed + 1);
                     cap.Sides = low ? 9 : 14; cap.Layers = 1; cap.Lean = Vector2.zero;
                     m.Body(r.At + Vector3.up * (h * 0.93f), f * 9f, cap, r.Seed + 1);
-                    Crumbs(m, r, 0.4f, 5);
+                    Crumbs(m, r, 0.4f, 3);
                     break;
             }
         }
 
         void Crumbs(RockMesh m, LooseRock r, float reach, int n)
         {
-            if (low) return;
+            if (low || z.Outside(new Vector2(r.At.x, r.At.z)) > FarOut) return;
             float side = Noise.Hash(r.Seed, 2, 8933) * 6.28f;
             for (int i = 0; i < n; i++)
             {
@@ -139,7 +139,8 @@ namespace AgeOfVillages.View
         void Group(Vector2 p, float radius, float height, int id, Func<Vector2, bool> free)
         {
             var m = At(p);
-            m.Body(On(p), Noise.Hash(id, 1, 8851) * 6.28f, Shape(radius, height, id), id);
+            bool far = z.Outside(p) > FarOut;
+            m.Body(On(p), Noise.Hash(id, 1, 8851) * 6.28f, Shape(radius, height, id, far), id);
             int more = 2 + (int)(Noise.Hash(id, 2, 8851) * 2.6f);
             float side = Noise.Hash(id, 3, 8851) * 6.28f;
             for (int i = 0; i < more; i++)
@@ -149,10 +150,10 @@ namespace AgeOfVillages.View
                 float r = radius * (0.42f + 0.34f * Noise.Hash(id, 20 + i, 8851));
                 var q = p + Dir(a) * (radius * 0.72f + r * 0.6f);
                 if (!free(q)) continue;
-                m.Body(On(q), a, Shape(r, height * (0.36f + 0.4f * Noise.Hash(id, 30 + i, 8851)), id + 7 + i), id + 7 + i);
+                m.Body(On(q), a, Shape(r, height * (0.36f + 0.4f * Noise.Hash(id, 30 + i, 8851)), id + 7 + i, far), id + 7 + i);
             }
             // Rubble: thick at the foot, thinning outwards, on the side the small ones stand.
-            int stones = (int)((low ? 5 : 13) * Mathf.Clamp(radius, 0.6f, 1.8f));
+            int stones = (int)((low || far ? 5 : 13) * Mathf.Clamp(radius, 0.6f, 1.8f));
             for (int i = 0; i < stones; i++)
             {
                 float u = Noise.Hash(id, 40 + i, 8852);
@@ -169,16 +170,19 @@ namespace AgeOfVillages.View
             Groups++;
         }
 
-        RockShape Shape(float radius, float height, int id)
+        // Rock this many tiles beyond the map's edge is only ever seen small, at the top or the sides of the picture.
+        const float FarOut = 8f;
+
+        RockShape Shape(float radius, float height, int id, bool far = false)
         {
             float f = Noise.Hash(id, 5, 8856), g = Noise.Hash(id, 6, 8856);
             bool ash = look.Biome == MapBiome.Ash;
-            bool big = height > 1.5f || radius > 1.2f, tiny = radius < 0.4f;
+            bool big = height > 1.5f || radius > 1.2f, tiny = radius < 0.4f, plain = low || far;
             return new RockShape
             {
                 Radius = radius, Depth = 0.72f + 0.26f * f, Height = height,
-                Sides = low ? (big ? 14 : 10) : tiny ? 12 : big ? 30 : 22,
-                Layers = low ? (big ? 3 : 1) : tiny ? 1 : Mathf.Clamp(Mathf.RoundToInt(height / 0.5f), 2, 7),
+                Sides = plain ? (big ? 14 : 10) : tiny ? 10 : big ? 22 : 17,
+                Layers = plain ? (big ? 3 : 1) : Mathf.Clamp(Mathf.RoundToInt(height / 0.75f), 1, 4),
                 Crease = (ash ? 0.28f : 0.21f) + 0.09f * g, Ledge = ash ? 0.06f : 0.045f + 0.05f * f, Square = 2.7f + 2.2f * g,
                 Lean = Dir(g * 20f) * height * 0.05f,
                 Block = look.Biome == MapBiome.Snow || ash ? 0.8f : 0.45f + 0.4f * f,
@@ -314,7 +318,7 @@ namespace AgeOfVillages.View
             if (beyond < r * 1.15f + 0.4f || z.RoadDistance(p) < r + 2.4f) return;
             if (side == 2) tall = Mathf.Min(tall, (beyond - r * 0.5f) * 0.9f);
             var m = At(p);
-            var shape = Shape(r, tall, id);
+            var shape = Shape(r, tall, id, !front); // of the back row little more than the top shows
             shape.Square = 5f + 3f * Noise.Hash(id, 3, 8905);
             shape.Crease *= 1.15f;
             shape.Depth = 0.85f + 0.15f * Noise.Hash(id, 4, 8905);
@@ -325,13 +329,14 @@ namespace AgeOfVillages.View
             if (!front) { if (Noise.Hash(id, 6, 8905) < 0.3f && !low) Plant(p, On(p, -(tall * 0.93f)), 1.1f, id); return; }
             var toMap = side == 0 ? new Vector2(0f, -1f) : side == 1 ? new Vector2(-1f, 0f) : side == 2 ? new Vector2(0f, 1f) : new Vector2(1f, 0f);
             var along = new Vector2(-toMap.y, toMap.x);
-            int stones = low ? 3 : 9 + (int)(8f * Noise.Hash(id, 7, 8905));
+            int stones = side == 2 ? 0 : low ? 3 : 7 + (int)(7f * Noise.Hash(id, 7, 8905)); // south of the map they would lie behind it
             for (int i = 0; i < stones; i++)
             {
                 float u = Noise.Hash(id, 20 + i, 8906), big = Noise.Hash(id, 20 + i, 8907);
                 var q = p + toMap * (r * 0.95f + u * u * 1.9f) + along * ((Noise.Hash(id, 20 + i, 8908) - 0.5f) * 2.4f * r);
                 if (z.Outside(q) < 0.4f) continue;
-                At(q).Stone(On(q), (0.1f + 0.42f * big * big) * (1f - 0.5f * u), id + i * 3, Noise.Hash(id, 20 + i, 8909) > 0.5f);
+                float size = (0.1f + 0.42f * big * big) * (1f - 0.5f * u);
+                At(q).Stone(On(q), size, id + i * 3, Noise.Hash(id, 20 + i, 8909) > 0.5f, size > 0.16f ? 7 : 5);
             }
             int shrubs = low ? 0 : (int)(Noise.Hash(id, 8, 8905) * 2.6f);
             for (int i = 0; i < shrubs; i++)
@@ -352,13 +357,12 @@ namespace AgeOfVillages.View
                 float a = i * 2.4f + Noise.Hash(id, 2, 8881) * 6f, d = i == 0 ? 0f : radius * (0.75f + 0.25f * i / n);
                 float r = radius * (i == 0 ? 0.95f : 0.5f + 0.3f * Noise.Hash(id, 10 + i, 8881));
                 float h = tall * (i == 0 ? 1f : 0.3f + 0.55f * Noise.Hash(id, 20 + i, 8881));
-                var s = Shape(r, h, id + i);
+                var s = Shape(r, h, id + i, true);
                 s.Square = 3.2f + 1.5f * Noise.Hash(id, 30 + i, 8881);
                 s.Block = Mathf.Max(s.Block, 0.7f);
-                if (!low && i == 0) { s.Sides = 36; s.Layers = 7; }
                 m.Body(On(p + Dir(a) * d, 0.2f), a, s, id + i);
             }
-            int stones = low ? 8 : 26;
+            int stones = low ? 8 : 16;
             for (int i = 0; i < stones; i++)
             {
                 float u = Noise.Hash(id, 50 + i, 8882), a = Noise.Hash(id, 50 + i, 8883) * 6.28f;
