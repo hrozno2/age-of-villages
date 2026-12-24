@@ -31,7 +31,7 @@ namespace AgeOfVillages.View
     }
 
     /// <summary>Which mixer bus a sound plays on; each has its own volume (see <see cref="SoundSettings"/>).</summary>
-    public enum Bus : byte { Music, Fx, Ambience, Ui }
+    public enum Bus : byte { Music, Fx, Ambience, Ui, Voice }
 
     /// <summary>
     /// Builds every sound effect from code: filtered noise, damped sines, Karplus-Strong plucks, FM and inharmonic

@@ -49,6 +49,8 @@ namespace AgeOfVillages.View
         /// <summary>The menu plays the title theme; a match is picked up by its <see cref="MatchAudio"/>.</summary>
         static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
         {
+            var ear = FindAnyObjectByType<AudioListener>();
+            if (ear != null && ear.GetComponent<Loudness>() == null) ear.gameObject.AddComponent<Loudness>();
             if (FindAnyObjectByType<MainMenu>() != null) { var e = Ensure(); if (e != null) { e.CueMusic(AgeOfVillages.View.Cue.Title); e.rescanUiAt = 0; } }
             else if (Instance != null) Instance.rescanUiAt = 0;
         }

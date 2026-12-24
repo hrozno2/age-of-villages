@@ -1,9 +1,9 @@
 {
  "sampleRate": 44100,
  "maxVoices": 24,
- "mixBudget": 0.9,
+ "mixBudget": 0.98,
+ "loudness": 5,
  "minGrant": 0.35,
- "masterDefault": 0.8,
  "listener": {
   "refDistance": 4,
   "refPerHeight": 0.7,
@@ -24,7 +24,7 @@
   "fightFrom": [0, 52],
   "endLevel": 0.5,
   "cueGain": 0.2,
-  "recordedGain": 0.12
+  "recordedGain": 0.2
  },
  "duck": {
   "depth": 0.45,

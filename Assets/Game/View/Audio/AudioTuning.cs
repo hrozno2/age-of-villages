@@ -78,7 +78,7 @@ namespace AgeOfVillages.View
         /// <summary>Level of the stings and the faction motifs.</summary>
         public float cueGain = 0.2f;
         /// <summary>Level of the recorded songs (title, calm, fight, defeat).</summary>
-        public float recordedGain = 0.12f;
+        public float recordedGain = 0.2f;
     }
 
     /// <summary>Big moments duck the music: down by depth, attack and release in seconds.</summary>
@@ -142,10 +142,11 @@ namespace AgeOfVillages.View
         /// <summary>Pooled AudioSources for one-shots.</summary>
         public int maxVoices = 24;
         /// <summary>The sum of every playing voice's peak amplitude (beds included) is kept under this, so the mix cannot clip.</summary>
-        public float mixBudget = 0.9f;
+        public float mixBudget = 0.98f;
+        /// <summary>The finished mix is lifted this many times (see <see cref="Loudness"/>).</summary>
+        public float loudness = 5f;
         /// <summary>A voice that would get less than this fraction of its wanted level is dropped instead.</summary>
         public float minGrant = 0.35f;
-        public float masterDefault = 0.8f;
         public ListenerTuning listener = new ListenerTuning();
         public MusicTuning music = new MusicTuning();
         public DuckTuning duck = new DuckTuning();

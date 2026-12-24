@@ -9,12 +9,13 @@ namespace AgeOfVillages.View
     /// <summary>
     /// The match's side of the sound: after every tick turns the sim's changes (<see cref="AudioEvents"/>) into sounds
     /// on the <see cref="AudioEngine"/>, feeds the fight level to the music, cues High noon and the end stings, sets the
-    /// map's wind and puts a campfire at each town hall. M mutes, minus and equals step the master volume; both are kept
-    /// in PlayerPrefs. Attaches itself to the scene's <see cref="MatchRunner"/>, so the scene needs no edit.
+    /// map's wind and puts a campfire at each town hall. M switches the sound off and on, minus and equals step the volume
+    /// (<see cref="GameSettings"/> keeps both, <see cref="SoundSign"/> shows them). Attaches itself to the scene's <see cref="MatchRunner"/>, so the scene needs no edit.
     /// </summary>
     public sealed class MatchAudio : MonoBehaviour
     {
-        public const string MasterKey = "audio.master", MutedKey = "audio.muted";
+        /// <summary>Not "audio.master", which was for a much quieter game: whoever had turned that up starts afresh.</summary>
+        public const string MasterKey = "audio.volume", MutedKey = "audio.muted";
         const float VolumeStep = 0.1f;
 
         MatchRunner runner;
@@ -23,9 +24,6 @@ namespace AgeOfVillages.View
         AudioEngine engine;
         readonly List<AudioEvent> pending = new List<AudioEvent>(256);
 
-        /// <summary>The master volume 0..1 and mute, as stored in PlayerPrefs.</summary>
-        public float Master { get; private set; }
-        public bool Muted { get; private set; }
         /// <summary>The engine now (it outlives scenes, but may be replaced; the match sets a new one up on its next tick).</summary>
         public AudioEngine Engine { get { Acquire(); return engine; } }
         public AudioEvents Events { get { return events; } }
@@ -60,9 +58,7 @@ namespace AgeOfVillages.View
             engine = AudioEngine.Ensure();
             tuning = engine != null ? engine.Tuning : AudioTuning.Load();
             events = new AudioEvents(tuning);
-            Master = Mathf.Clamp01(PlayerPrefs.GetFloat(MasterKey, tuning.masterDefault));
-            Muted = PlayerPrefs.GetInt(MutedKey, 0) != 0;
-            ApplyMaster();
+            GameSettings.ApplyVolume();
         }
 
         void OnEnable()
@@ -196,25 +192,9 @@ namespace AgeOfVillages.View
         {
             var k = Keyboard.current;
             if (k == null) return;
-            if (k.mKey.wasPressedThisFrame) SetMuted(!Muted);
-            if (k.minusKey.wasPressedThisFrame) SetMaster(Master - VolumeStep);
-            if (k.equalsKey.wasPressedThisFrame) SetMaster(Master + VolumeStep);
+            if (k.mKey.wasPressedThisFrame) GameSettings.SetMuted(!GameSettings.Muted);
+            if (k.minusKey.wasPressedThisFrame) GameSettings.SetMaster(GameSettings.Master - VolumeStep);
+            if (k.equalsKey.wasPressedThisFrame) GameSettings.SetMaster(GameSettings.Master + VolumeStep);
         }
-
-        public void SetMaster(float v)
-        {
-            Master = Mathf.Clamp01(Mathf.Round(v * 10f) / 10f);
-            PlayerPrefs.SetFloat(MasterKey, Master);
-            ApplyMaster();
-        }
-
-        public void SetMuted(bool m)
-        {
-            Muted = m;
-            PlayerPrefs.SetInt(MutedKey, m ? 1 : 0);
-            ApplyMaster();
-        }
-
-        void ApplyMaster() { AudioListener.volume = Muted ? 0f : Master; }
     }
 }

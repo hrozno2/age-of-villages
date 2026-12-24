@@ -3,7 +3,7 @@ using UnityEngine;
 namespace AgeOfVillages.View
 {
     /// <summary>
-    /// The player's settings, kept in PlayerPrefs: master volume and mute (the same keys <see cref="MatchAudio"/> reads),
+    /// The player's settings, kept in PlayerPrefs: master volume and mute (M, - and = in a match, see <see cref="MatchAudio"/>),
     /// window mode and resolution, graphics level (<see cref="GraphicsQuality"/>), and camera edge-scroll. Used by the main menu and the pause menu.
     /// </summary>
     public static class GameSettings
@@ -12,7 +12,8 @@ namespace AgeOfVillages.View
         public const string EdgePanKey = "camera.edgePan", WasdKey = "camera.wasd";
         public const string TutorialOfferedKey = "tutorial.offered";
         public const string ForemanMergeKey = "foreman.merge", ForemanHelpersKey = "foreman.helpers";
-        const float DefaultMaster = 0.8f;
+        /// <summary>Comfortable; all the way up is loud.</summary>
+        const float DefaultMaster = 0.6f;
 
         public static float Master
         {
@@ -42,16 +43,13 @@ namespace AgeOfVillages.View
 
         public static void SetMaster(float v)
         {
-            v = Mathf.Clamp01(Mathf.Round(v * 10f) / 10f);
-            var audio = Object.FindAnyObjectByType<MatchAudio>();
-            if (audio != null) audio.SetMaster(v); else PlayerPrefs.SetFloat(MatchAudio.MasterKey, v);
+            PlayerPrefs.SetFloat(MatchAudio.MasterKey, Mathf.Clamp01(Mathf.Round(v * 10f) / 10f));
             ApplyVolume();
         }
 
         public static void SetMuted(bool m)
         {
-            var audio = Object.FindAnyObjectByType<MatchAudio>();
-            if (audio != null) audio.SetMuted(m); else PlayerPrefs.SetInt(MatchAudio.MutedKey, m ? 1 : 0);
+            PlayerPrefs.SetInt(MatchAudio.MutedKey, m ? 1 : 0);
             ApplyVolume();
         }
 

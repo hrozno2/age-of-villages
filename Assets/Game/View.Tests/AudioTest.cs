@@ -376,11 +376,11 @@ namespace AgeOfVillages.View.Tests
             for (int i = 0; i < 30; i++) yield return null;
             Assert.Greater(engine.TownLevel, 0f, "the town layer plays");
 
-            audio.SetMaster(0.5f);
+            GameSettings.SetMaster(0.5f);
             Assert.AreEqual(0.5f, PlayerPrefs.GetFloat(MatchAudio.MasterKey), 1e-4f);
-            audio.SetMuted(true);
+            GameSettings.SetMuted(true);
             Assert.AreEqual(0f, AudioListener.volume);
-            audio.SetMuted(false);
+            GameSettings.SetMuted(false);
             Assert.AreEqual(0.5f, AudioListener.volume, 1e-4f);
             int started = engine.Started;
             Sfx.Play("ui.click");
