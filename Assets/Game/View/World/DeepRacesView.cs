@@ -13,7 +13,7 @@ namespace AgeOfVillages.View
         static readonly Color32 Wire = new Color32(140, 205, 255, 200), Bolt = new Color32(215, 240, 255, 255), Shield = new Color32(150, 205, 255, 190);
         static readonly Color32 Frost = new Color32(190, 230, 255, 150), Warn = new Color32(255, 214, 120, 235);
 
-        const float WireHeight = 2.7f; // over the roofs, or the houses hide them
+        const float WireHeight = 3.5f; // over the roofs, or the houses hide them
 
         MatchRunner runner;
         UnitViews units;
