@@ -226,7 +226,7 @@ namespace AgeOfVillages.View
                         "fe-sub", card, "campaign-end-unity");
                 }
                 MenuUi.Text("Relics carried home: " + game.Treasures(p) + " of " + defs.Treasures.Count + ".", "fe-sub", card, "campaign-end-relics");
-                if (won) MenuUi.Text("You have earned The Long Winter, the same war from the Elder Pact's side. It is still being made.", "fe-faction__bonus", card, "campaign-end-unlock");
+                if (won) MenuUi.Text("The Long Winter is open: five battles from the Elder Pact's side of this war. You find it on the campaign page.", "fe-faction__bonus", card, "campaign-end-unlock");
             }
             var foot = MenuUi.Box("menu-row menu-row--end", card);
             foot.Add(FrontendUi.Button("campaign-end-ok", "Back to menu", OnBack, true, null, true));

@@ -13,7 +13,7 @@ namespace AgeOfVillages.View
     /// </summary>
     public sealed partial class CampaignScreen : ICampaignScreen
     {
-        public enum View { None, Pick, Confirm, Map, Victory, Defeat, Chapters }
+        public enum View { None, Pick, Confirm, Map, Victory, Defeat, Chapters, Winter }
 
         VisualElement root;
         Action back;
@@ -51,6 +51,7 @@ namespace AgeOfVillages.View
             if (CampaignBattle.ReturnToCampaign)
             {
                 CampaignBattle.ReturnToCampaign = false;
+                if (LongWinterProgress.Last != null) { ShowWinter(); return; }
                 if (savedGame != null) { ContinueGame(); return; }
             }
             ShowPick();
@@ -101,8 +102,7 @@ namespace AgeOfVillages.View
             var grid = MenuUi.Box("fe-factions campaign-factions", card, "campaign-faction-grid");
             foreach (var fd in defs.Factions) if (!fd.Elder) grid.Add(FactionCard(fd));
             DifficultyRow(card);
-            if (defs.Elder >= 0)
-                MenuUi.Text("Still to come: The Long Winter, the same war from the Elder Pact's side.", "fe-sub campaign-bonus", card, "campaign-long-winter");
+            WinterRow(card);
 
             var foot = MenuUi.Box("menu-row menu-row--end", card);
             foot.Add(FrontendUi.Button("campaign-back", "Back", OnBack, false, null, true));

@@ -4,8 +4,8 @@ namespace AgeOfVillages.View
 {
     /// <summary>
     /// What finishing the campaign opens, kept on this machine like <see cref="RaceUnlocks"/>. "The Long Winter" is
-    /// the bonus campaign played as the Elder Pact; winning "The Race for Kade" with any of its three endings unlocks
-    /// it. The bonus campaign itself is a later lane: until then the flag is only kept.
+    /// the bonus campaign played as the Elder Pact (<see cref="LongWinterProgress"/>); winning "The Race for Kade" with
+    /// any ending opens it.
     /// </summary>
     public static class CampaignUnlocks
     {

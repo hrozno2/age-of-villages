@@ -434,7 +434,11 @@ namespace AgeOfVillages.View
         }
 
         /// <summary>Esc while the marches are on show skips them instead of leaving the map. True when it did.</summary>
-        public bool TakesBack() { return mapView != null && mapView.Skip(); }
+        public bool TakesBack()
+        {
+            if (Showing == View.Winter) { ShowPick(); return true; } // one page back
+            return mapView != null && mapView.Skip();
+        }
 
         // What threatens a region: each rival that has set its eyes on it, and the hags' blight.
         string Threats(int i)

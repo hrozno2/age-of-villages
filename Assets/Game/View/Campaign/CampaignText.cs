@@ -115,6 +115,7 @@ namespace AgeOfVillages.View
             try { asset = Resources.Load<TextAsset>(ResourceName); }
             catch (Exception e) { Debug.LogWarning(ResourceName + ".json: " + e.Message); }
             cached = Parse(asset != null ? asset.text : null);
+            LongWinterProgress.AddWords(cached.Battles);
             return cached;
         }
 

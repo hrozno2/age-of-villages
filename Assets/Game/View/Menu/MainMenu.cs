@@ -151,7 +151,7 @@ namespace AgeOfVillages.View
             center.AddToClassList("hidden");
             caption.RemoveFromClassList("hidden");
             side.Clear();
-            side.Add(new Wordmark("Age of", "Villages", "Build the town, back the posse"));
+            side.Add(new Wordmark("Age of", "Villages", LongWinterProgress.AllDone ? "Keeper of the Long Winter" : "Build the town, back the posse"));
 
             var board = MenuUi.Box("fe-board", side, "menu-board");
             Wood.Nail(board, false); // planks only: the buttons are the content

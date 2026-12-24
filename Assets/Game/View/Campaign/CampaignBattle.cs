@@ -54,7 +54,7 @@ namespace AgeOfVillages.View
                 return;
             }
             b.TryLayout(out var layout);
-            Forget();
+            if (!LongWinterProgress.Is(b)) Forget(); // a main campaign's unread result waits for it
             MatchLaunch.StartNew(layout, b.Seed);
             SkirmishSetup.Last = null;
             Fighting = b;
@@ -73,6 +73,7 @@ namespace AgeOfVillages.View
         {
             // A save loaded over the battle is another match: its winner is not the battle's.
             if (Fighting == null || Fighting.Seed != matchSeed || winner == Winner.None) return;
+            if (LongWinterProgress.Is(Fighting)) { LongWinterProgress.Record(Fighting, BattleResult.From(winner, humanPlayer, true).PlayerWon); return; }
             Result = BattleResult.From(winner, humanPlayer, Fighting.PlayerAttacks);
             ResultSeed = Fighting.Seed;
             try { File.WriteAllText(ResultPath, ResultSeed.ToString(CultureInfo.InvariantCulture) + (Result.PlayerWon ? " won" : " lost")); }
@@ -94,7 +95,7 @@ namespace AgeOfVillages.View
         {
             Fighting = Pending(save);
             if (Fighting == null) return;
-            if (save.Winner == Winner.None) Forget(); // it is being fought again from here
+            if (save.Winner == Winner.None) { if (!LongWinterProgress.Is(Fighting)) Forget(); } // it is being fought again from here
             else Record(save.Winner, save.HumanPlayer, save.Seed);
         }
 
@@ -117,6 +118,8 @@ namespace AgeOfVillages.View
         {
             string mark = save != null ? save.Extra(SaveKey) : null;
             if (!int.TryParse(mark, NumberStyles.Integer, CultureInfo.InvariantCulture, out int seed) || seed != save.Seed) return null;
+            var winter = LongWinterProgress.Of(save);
+            if (winter != null) return winter;
             var asset = Resources.Load<TextAsset>("campaign");
             CampaignGame game = null;
             try { game = asset != null ? CampaignSaveSystem.Load(CampaignDefs.Parse(asset.text), out _) : null; }
@@ -129,6 +132,7 @@ namespace AgeOfVillages.View
         public static void Finish(Winner winner, int humanPlayer, int matchSeed)
         {
             Record(winner, humanPlayer, matchSeed);
+            LongWinterProgress.Last = LongWinterProgress.Is(Fighting) ? Fighting.TerritoryId : null;
             Fighting = null;
             ReturnToCampaign = true;
             MatchLaunch.ToMenu();
@@ -138,6 +142,7 @@ namespace AgeOfVillages.View
         public static void Abandon()
         {
             ReturnToCampaign = true;
+            LongWinterProgress.Last = LongWinterProgress.Is(Fighting) ? Fighting.TerritoryId : null;
             MatchLaunch.ToMenu(); // its autosave is marked as this battle, so this comes before letting go of it
             Fighting = null;
         }
