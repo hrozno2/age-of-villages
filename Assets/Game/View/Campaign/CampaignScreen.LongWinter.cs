@@ -12,7 +12,7 @@ namespace AgeOfVillages.View
         {
             var story = LongWinterProgress.Story;
             if (story == null) return;
-            var row = MenuUi.Box("campaign-continue-row campaign-winter-row", card, "campaign-long-winter-row");
+            var row = MenuUi.Box("campaign-continue-row", card, "campaign-long-winter-row");
             bool open = CampaignUnlocks.LongWinter;
             if (open) row.Add(FrontendUi.Button("campaign-winter-open", "The Long Winter", ShowWinter, false, "campaign-continue"));
             MenuUi.Text(open ? "Five battles from the Elder Pact's side of this war. " + WonCount(story)
@@ -32,7 +32,7 @@ namespace AgeOfVillages.View
             int won = LongWinterProgress.Won, fought = last != null ? story.IndexOf(last) : -1;
             Showing = View.Winter;
             root.Clear();
-            var card = MenuUi.Box("menu-card fe-sheet fe-campaign campaign-winter", root, "campaign-winter");
+            var card = MenuUi.Box("menu-card fe-sheet fe-campaign", root, "campaign-winter");
             FrontendArt.Trim(card);
             Head(card, "The Long Winter", "The same war from the other side. " + WonCount(story));
             WinterDifficulty(card);
