@@ -21,6 +21,7 @@ namespace AgeOfVillages.Sim
         public int levelPercent;
         /// <summary>Percent more health and damage on a trail for each enemy tower that has fallen there.</summary>
         public int towerPercent;
+        public int campTowers, campTier;
         /// <summary>Everything onto one trail: how long, and the wait from its start to the next.</summary>
         public int allTicks, allWaitTicks;
         /// <summary>The bot throws everything onto one trail from this tick on.</summary>
@@ -341,6 +342,17 @@ namespace AgeOfVillages.Sim
             return n < 0 ? 0 : n;
         }
 
+        /// <summary>The player's camp on this trail: where the last enemy tower there stood, once both are down. New soldiers for the trail start from it.</summary>
+        public static bool Camp(MatchState s, GameDefs d, int player, int lane, out TilePos at)
+        {
+            at = default(TilePos);
+            int need = d.houseRules.stream.campTowers;
+            if (need <= 0 || FallenTowers(s, d, player, lane) < need) return false;
+            foreach (var t in s.Map.LaneTowers)
+                if (t.Lane == lane && t.Tier == (d.houseRules.stream.campTier > 0 ? d.houseRules.stream.campTier : FallenTowers(s, d, player, lane)) && Sides.Hostile(s, t.Owner, player)) { at = t.Origin; return true; }
+            return false;
+        }
+
         /// <summary>Whether the building sends soldiers now: finished, staffed, and powered if it needs that.</summary>
         public static bool Works(GameDefs d, Building b)
         {
@@ -359,7 +371,7 @@ namespace AgeOfVillages.Sim
         internal static Unit Field(MatchState s, GameDefs d, Building b, int lane, int unit)
         {
             var def = d.buildings[b.Def];
-            var door = new TilePos(b.Origin.X + def.width / 2, b.Origin.Y + def.height / 2);
+            var door = Camp(s, d, b.Owner, lane, out var camp) ? camp : new TilePos(b.Origin.X + def.width / 2, b.Origin.Y + def.height / 2);
             if (!WaveSystem.FreeTileNear(s, d, b.Owner, lane, door, new List<TilePos>(), out var tile)) return null;
             // A place in the old board's shape, so heroes' bonds and the lanes' formations know the soldier's row and trail.
             string row = d.units[unit].preferredRow;
