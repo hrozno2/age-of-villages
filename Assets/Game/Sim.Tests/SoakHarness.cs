@@ -6,7 +6,7 @@ using System.Text;
 namespace AgeOfVillages.Sim.Tests
 {
     /// <summary>
-    /// The soak-and-fuzz harness: plays whole matches (bots on both sides, optionally a random "human" on one side),
+    /// The soak-and-fuzz harness: plays whole matches of the core game (bots on both sides, optionally a random "human" on one side),
     /// checks <see cref="Invariants"/> every few ticks, watches for stalls and records what it saw. Used by the Explicit
     /// SoakTests and FuzzTests; run them in bulk with Tools/soak.sh. Public members of the sim only.
     /// </summary>
@@ -18,10 +18,11 @@ namespace AgeOfVillages.Sim.Tests
         {
             public MapLayout Layout = MapLayout.Badlands;
             public int Seed = 1, TeamSize = 5, Human = 0;
-            public string[] Comps;
-            /// <summary>Overnight matrix: race and faction ids per player and the weather id; null as in a plain match.</summary>
+            /// <summary>Race and faction ids per player, the weather id and the opponent's level (BotLevels); null as in a plain match.</summary>
             public string[] Races, Factions;
-            public string Weather;
+            public string Weather, Level;
+            /// <summary>A match of the old game: only for the tests that replay a recorded one.</summary>
+            public bool OldGame;
             /// <summary>Ticks to play at most (Badlands ends at sundown, 24000, by itself).</summary>
             public int MaxTicks = 24100;
             public int CheckEvery = 10;
@@ -45,8 +46,7 @@ namespace AgeOfVillages.Sim.Tests
 
             public override string ToString()
             {
-                return Layout + " seed " + Seed + " team " + TeamSize + " human p" + Human + " comps "
-                    + (Comps == null ? "drawn" : (Comps[0] ?? "*") + "/" + (Comps[1] ?? "*")) + (Races == null ? "" : " races " + Races[0] + "/" + Races[1]) + (Factions == null ? "" : " factions " + Factions[0] + "/" + Factions[1])
+                return Layout + " seed " + Seed + " team " + TeamSize + " human p" + Human + (OldGame ? " old game" : "") + " level " + (Level ?? "normal") + (Races == null ? "" : " races " + Races[0] + "/" + Races[1]) + (Factions == null ? "" : " factions " + Factions[0] + "/" + Factions[1])
                     + (Weather == null ? "" : " weather " + Weather) + (HumanBot ? "" : " (no human bot)")
                     + (Fuzzer == Fuzz.None ? "" : " fuzz " + Fuzzer + " " + FuzzPercent + "%");
             }
@@ -124,7 +124,7 @@ namespace AgeOfVillages.Sim.Tests
 
         public static MatchSession NewSession(Spec spec)
         {
-            var session = new MatchSession(spec.Layout, spec.Seed, spec.TeamSize, spec.Human, Defs(), spec.Comps, factions: spec.Factions, races: spec.Races, weather: spec.Weather);
+            var session = new MatchSession(spec.Layout, spec.Seed, spec.TeamSize, spec.Human, Defs(), factions: spec.Factions, botLevel: spec.Level, races: spec.Races, weather: spec.Weather, houseRules: spec.OldGame ? null : Stream.Id);
             session.BotPlaysHuman = spec.HumanBot;
             return session;
         }
@@ -603,8 +603,8 @@ namespace AgeOfVillages.Sim.Tests
                 {
                     if (f.FieldType == typeof(bool)) v = rng.Next(2) == 0;
                     else if (f.FieldType.IsEnum) { var values = Enum.GetValues(f.FieldType); v = values.GetValue(rng.Next(values.Length)); }
-                    else if (f.FieldType == typeof(int)) v = rng.Next(4);
-                    else if (f.FieldType == typeof(TilePos)) v = new TilePos(0, 0);
+                    else if (f.FieldType == typeof(int)) v = rng.Next(6);
+                    else if (f.FieldType == typeof(TilePos)) v = new TilePos(rng.Next(s.Map.Width), rng.Next(s.Map.Height));
                 }
                 f.SetValue(c, v);
             }
