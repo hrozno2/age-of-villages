@@ -10,6 +10,8 @@ namespace AgeOfVillages.Sim
     /// T + Delay; a machine steps tick T only once it holds every machine's bundle for T, and applies them in machine
     /// order, so all matches stay the same. Every CheckEvery ticks a bundle also carries the match checksum, and a
     /// difference is reported as <see cref="DesyncPeer"/>. A machine that left is dropped from an agreed tick on.
+    /// When somebody comes back, or two machines differ, every machine loads the host's match and a new lockstep starts
+    /// at its tick.
     /// No sockets here: <see cref="Send"/> hands out the lines to send and <see cref="Receive"/> takes the others'.
     /// </summary>
     public sealed class Lockstep
@@ -30,19 +32,26 @@ namespace AgeOfVillages.Sim
         readonly List<string> pending = new List<string>();
         readonly Dictionary<int, ulong> sums = new Dictionary<int, ulong>();
         readonly Dictionary<long, ulong> theirs = new Dictionary<long, ulong>();
+        readonly int start;
         int sealedThrough;
         static readonly string[] None = new string[0];
 
         /// <param name="sideOfPeer">The side (player index) each machine plays; an order for another side is ignored.</param>
-        public Lockstep(int[] sideOfPeer, int local, int delay = DefaultDelay)
+        /// <param name="start">The tick every machine's match stands at: 0, or the host's when a match goes on from there.</param>
+        /// <param name="before">This machine's lockstep until now: its person's orders that no tick has used yet go along.</param>
+        public Lockstep(int[] sideOfPeer, int local, int delay = DefaultDelay, int start = 0, Lockstep before = null)
         {
             Peers = sideOfPeer.Length; Local = local; Delay = Math.Max(1, delay);
             sideOf = (int[])sideOfPeer.Clone();
             dropped = new bool[Peers];
             droppedFrom = new int[Peers];
             last = new int[Peers];
-            for (int p = 0; p < Peers; p++) last[p] = Delay - 1;
-            sealedThrough = Delay - 1; // the first Delay ticks have no orders from anyone
+            this.start = start;
+            for (int p = 0; p < Peers; p++) last[p] = start + Delay - 1;
+            sealedThrough = start + Delay - 1; // the first Delay ticks have no orders from anyone
+            if (before == null) return;
+            for (int t = start; t <= before.sealedThrough; t++) if (before.bundles.TryGetValue(Key(before.Local, t), out var mine)) pending.AddRange(mine);
+            pending.AddRange(before.pending);
         }
 
         static long Key(int peer, int tick) { return (long)tick * 16 + peer; }
@@ -52,7 +61,7 @@ namespace AgeOfVillages.Sim
 
         bool Has(int peer, int tick)
         {
-            if (tick < Delay) return true;
+            if (tick < start + Delay) return true;
             if (dropped[peer] && tick >= droppedFrom[peer]) return true;
             return bundles.ContainsKey(Key(peer, tick));
         }
