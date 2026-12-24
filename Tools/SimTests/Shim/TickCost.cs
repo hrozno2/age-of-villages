@@ -2,9 +2,12 @@
 // the same before and after. Not part of the game or of the suite; taken out again before the lane is done.
 //   BAL_TICK=cost   part PART's match, played once plainly and BAL_RUNS times with a clock round every system
 //   BAL_TICK=sums   part PART's share of the matches of Same(): a checksum every 100 ticks, a whole save every 600
+//   BAL_TICK=trace  part PART's match of Cost(), sampled a thousand times a second from tick BAL_FROM on (.NET's own event pipe)
+//   BAL_TICK=compare  the match BAL_GAMES[PART] of Cost() on this one machine with the rules of each commit in BAL_COMMITS (a,b,c)
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Diagnostics.Tracing;
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -233,6 +236,9 @@ namespace AgeOfVillages.Sim.Tests
         public void Measure()
         {
             string mode = Env("BAL_TICK", "cost");
+            if (mode == "profile") { Profile(); return; }
+            if (mode == "trace") { TraceOf(Cost()[int.Parse(Env("BAL_GAMES", "2,3,11,12").Split(',')[EnvInt("PART", 0)])]); return; }
+            if (mode == "compare") { Compare(int.Parse(Env("BAL_GAMES", "0,2,3,4,10,11,12,13").Split(',')[EnvInt("PART", 0)])); return; }
             int part = EnvInt("BAL_PART", EnvInt("PART", 0)), parts = EnvInt("PARTS", 1);
             var games = mode == "cost" ? Cost() : Same();
             var log = new StringBuilder("machine: " + Machine() + "\n");
@@ -244,6 +250,127 @@ namespace AgeOfVillages.Sim.Tests
             }
             File.WriteAllText(OutFile("tick-" + mode + "-" + part + ".txt"), log.ToString());
             Console.WriteLine(log);
+        }
+
+        // BAL_TICK=profile: plays on from the save BAL_SAVE, over and over for BAL_SECONDS, for a look with a sampler.
+        static void Profile()
+        {
+            string text = File.ReadAllText(Env("BAL_SAVE", ""));
+            int ticks = EnvInt("BAL_TICKS", 300), n = 0;
+            var defs = TestWorld.LoadDefs();
+            File.WriteAllText(Env("BAL_PID", "profile-pid.txt"), Environment.ProcessId.ToString());
+            var w = Stopwatch.StartNew();
+            while (w.Elapsed.TotalSeconds < EnvInt("BAL_SECONDS", 30))
+            {
+                var a = SaveFile.Load(SaveFile.Parse(text), defs, out _); a.BotPlaysHuman = true;
+                for (int i = 0; i < ticks && a.Match.State.Winner == Winner.None; i++, n++) a.Step();
+            }
+            Console.WriteLine(n + " ticks in " + w.Elapsed.TotalSeconds.ToString("0.0") + " s");
+        }
+
+        // ---------------- a look inside with .NET's own sampler ----------------
+
+        [EventSource(Name = "TickCost")]
+        sealed class Marks : EventSource
+        {
+            public static readonly Marks Log = new Marks();
+            [Event(1, Level = EventLevel.Informational)] public void Tick(int tick) { WriteEvent(1, tick); }
+        }
+
+        // Asks this process for a trace over its diagnostics socket, as dotnet-trace does; the stream that comes back is the file.
+        sealed class Trace
+        {
+            System.Net.Sockets.Socket socket; System.Threading.Thread reader; ulong session;
+
+            static System.Net.Sockets.Socket Open()
+            {
+                string dir = Environment.GetEnvironmentVariable("TMPDIR") ?? "/tmp";
+                string path = Directory.GetFiles(dir, "dotnet-diagnostic-" + Environment.ProcessId + "-*-socket").First();
+                var x = new System.Net.Sockets.Socket(System.Net.Sockets.AddressFamily.Unix, System.Net.Sockets.SocketType.Stream, System.Net.Sockets.ProtocolType.Unspecified);
+                x.Connect(new System.Net.Sockets.UnixDomainSocketEndPoint(path));
+                return x;
+            }
+
+            static void Send(System.Net.Sockets.Socket to, byte command, byte[] payload)
+            {
+                var m = new MemoryStream(); var w = new BinaryWriter(m);
+                w.Write(Encoding.ASCII.GetBytes("DOTNET_IPC_V1")); w.Write((byte)0); w.Write((ushort)(20 + payload.Length)); w.Write((byte)2); w.Write(command); w.Write((ushort)0); w.Write(payload);
+                to.Send(m.ToArray());
+            }
+
+            static byte[] Read(System.Net.Sockets.Socket from, int n) { var b = new byte[n]; for (int at = 0; at < n;) { int k = from.Receive(b, at, n - at, System.Net.Sockets.SocketFlags.None); if (k == 0) throw new Exception("closed"); at += k; } return b; }
+
+            static ulong Answer(System.Net.Sockets.Socket from)
+            {
+                var head = Read(from, 20); int size = BitConverter.ToUInt16(head, 14);
+                var rest = Read(from, size - 20);
+                if (head[16] != 255 || head[17] != 0) throw new Exception("refused: " + BitConverter.ToString(rest));
+                return BitConverter.ToUInt64(rest, 0);
+            }
+
+            public void Start(string file)
+            {
+                var m = new MemoryStream(); var w = new BinaryWriter(m);
+                void Text(string t) { if (t.Length == 0) { w.Write(0u); return; } w.Write((uint)t.Length + 1); w.Write(Encoding.Unicode.GetBytes(t)); w.Write((ushort)0); }
+                w.Write(256u); w.Write(1u); w.Write(3u);
+                foreach (var (name, keywords, level) in new[] { ("Microsoft-DotNETCore-SampleProfiler", 0UL, 4u), ("Microsoft-Windows-DotNETRuntime", 0x18UL, 5u), ("TickCost", ulong.MaxValue, 5u) }) { w.Write(keywords); w.Write(level); Text(name); Text(""); }
+                socket = Open(); Send(socket, 2, m.ToArray()); session = Answer(socket);
+                reader = new System.Threading.Thread(() => { using (var f = File.Create(file)) { var b = new byte[1 << 16]; for (int k; (k = socket.Receive(b)) > 0;) f.Write(b, 0, k); } });
+                reader.Start();
+            }
+
+            public void Stop() { var x = Open(); Send(x, 1, BitConverter.GetBytes(session)); Answer(x); reader.Join(); x.Dispose(); socket.Dispose(); }
+        }
+
+        static void TraceOf(Game g)
+        {
+            var log = new StringBuilder("machine: " + Machine() + "\n## " + g.Name + "\n");
+            int from = EnvInt("BAL_FROM", 0);
+            var a = g.New(); var s = a.Match.State;
+            Trace trace = null;
+            double toMs = 1e3 / Stopwatch.Frequency;
+            while (s.Winner == Winner.None && s.Tick < Math.Min(g.MaxTicks, EnvInt("BAL_TICKS", g.MaxTicks)))
+            {
+                if (s.Tick == 20) foreach (int p in g.Out) a.Match.Enqueue(new Resign { Player = p });
+                if (trace == null && s.Tick >= from) { trace = new Trace(); trace.Start(OutFile("trace-" + Safe(g.Name) + ".nettrace")); }
+                int t = s.Tick; long t0 = Now();
+                Marks.Log.Tick(t);
+                a.Step();
+                double ms = (Now() - t0) * toMs;
+                if (ms > 3) log.Append("t" + t + " " + s.Units.Count + " units " + ms.ToString("0.0") + " ms\n");
+            }
+            Marks.Log.Tick(-1);
+            if (trace != null) trace.Stop();
+            log.Append("end " + s.Tick + " " + a.Match.Checksum().ToString("x16") + "\n");
+            File.WriteAllText(OutFile("tick-trace-" + EnvInt("PART", 0) + ".txt"), log.ToString());
+            Console.WriteLine(log);
+        }
+
+        // ---------------- several commits on one machine ----------------
+
+        static void Compare(int game)
+        {
+            string here = Directory.GetCurrentDirectory();
+            int n = 0;
+            foreach (string sha in Env("BAL_COMMITS", "").Split(','))
+            {
+                string at = "/tmp/compare-" + n;
+                string script = "set -e; cd '" + here + "'; git fetch -q --depth 1 origin " + sha + "; rm -rf " + at + "; git worktree add -q --detach " + at + " " + sha
+                    + "; cp Tools/SimTests/Shim/TickCost.cs " + at + "/Tools/SimTests/Shim/; cp Tools/SimTests/SimTests.csproj " + at + "/Tools/SimTests/; cd " + at
+                    + "; dotnet test Tools/SimTests -v q --nologo --filter FullyQualifiedName~TickCost.Measure; cp out/tick-cost-" + game + ".txt '" + here + "/out/compare-" + game + "-" + n + "-" + sha + ".txt'";
+                n++;
+                var start = new ProcessStartInfo("env") { RedirectStandardOutput = true, RedirectStandardError = true };
+                foreach (var x in new[] { "-i", "HOME=" + Environment.GetEnvironmentVariable("HOME"), "PATH=" + Environment.GetEnvironmentVariable("PATH"), "DOTNET_ROOT=" + Environment.GetEnvironmentVariable("DOTNET_ROOT"),
+                    "DOTNET_CLI_TELEMETRY_OPTOUT=1", "BAL_TICK=cost", "BAL_PART=" + game, "PARTS=99", "BAL_RUNS=" + Env("BAL_RUNS", "3"), "bash", "-c", script }) start.ArgumentList.Add(x);
+                Directory.CreateDirectory("out");
+                using (var p = Process.Start(start))
+                {
+                    string text = p.StandardOutput.ReadToEnd() + p.StandardError.ReadToEnd();
+                    p.WaitForExit();
+                    Console.WriteLine(sha + " exit " + p.ExitCode + (p.ExitCode == 0 ? "" : "\n" + text));
+                    if (p.ExitCode != 0) File.WriteAllText(OutFile("compare-" + game + "-" + sha + "-failed.txt"), text);
+                }
+            }
         }
 
         // ---------------- the checksums ----------------
@@ -273,7 +400,7 @@ namespace AgeOfVillages.Sim.Tests
         static void CostOf(Game g, StringBuilder log)
         {
             log.Append("\n## " + g.Name + "\n");
-            ulong plain = Plain(g, log, 10800, 14400, 18000);
+            ulong plain = Plain(g, log);
             int runs = EnvInt("BAL_RUNS", 3);
             var all = new List<Record>();
             for (int k = 0; k < runs; k++)
