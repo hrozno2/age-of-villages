@@ -161,7 +161,7 @@ namespace AgeOfVillages.View.Cine
         readonly System.Collections.Generic.List<string> tokenValues = new System.Collections.Generic.List<string>();
 
         // What is given back at the end.
-        Vector3 savedPos, savedFocus; Quaternion savedRot; float savedFov, savedHeight, savedTimeScale = 1f, savedListener = 1f;
+        Vector3 savedPos, savedFocus; Quaternion savedRot; float savedFov, savedHeight, savedTimeScale = 1f;
         bool savedRtsEnabled, savedWatching, savedPaused, pausedByMe, menuWasOpen, ducked, hudHidden, timeTaken;
 
         // Triggers.
@@ -793,10 +793,10 @@ namespace AgeOfVillages.View.Cine
                 case "flash": flashT = 0f; break;
                 case "shake": shakeT = 0f; break;
                 case "silence":
-                    if (!ducked) { savedListener = AudioListener.volume; AudioListener.volume = savedListener * 0.2f; ducked = true; }
+                    if (!ducked) { AudioListener.volume *= 0.2f; ducked = true; }
                     break;
             }
-            if (sh.fx != "silence" && ducked) { AudioListener.volume = savedListener; ducked = false; }
+            if (sh.fx != "silence" && ducked) { GameSettings.ApplyVolume(); ducked = false; }
             ApplyHold(sh);
         }
 
@@ -921,7 +921,7 @@ namespace AgeOfVillages.View.Cine
             EndReplay();
             HomeNow();
             if (cam != null) { retPos = cam.transform.position; retRot = cam.transform.rotation; retFov = cam.fieldOfView; }
-            if (ducked) { AudioListener.volume = savedListener; ducked = false; }
+            if (ducked) { GameSettings.ApplyVolume(); ducked = false; }
             SetScale(1f, true);
             ReleasePause();
         }
@@ -1253,7 +1253,7 @@ namespace AgeOfVillages.View.Cine
             }
             landHome = false;
             if (timeTaken) { Time.timeScale = savedTimeScale; timeTaken = false; }
-            if (ducked) { AudioListener.volume = savedListener; ducked = false; }
+            if (ducked) { GameSettings.ApplyVolume(); ducked = false; }
             // Esc both skips and, a moment earlier in the frame, opened the pause menu: close it again.
             if (skipped && endScreen != null && endScreen.MenuOpen && !menuWasOpen) endScreen.Resume();
             ReleasePause();

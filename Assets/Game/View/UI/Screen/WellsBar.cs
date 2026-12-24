@@ -6,7 +6,7 @@ using UnityEngine.UIElements;
 namespace AgeOfVillages.View
 {
     /// <summary>
-    /// The wells at a glance, at the right end of the build tabs: how many of main street's places are taken ("Main street
+    /// The wells at a glance, at the right end of the build tabs: how many of the hero stops' places are taken ("Hero stops
     /// 2 / 5"), then one small picture per well that stands, bright when a hero can use it and dim with the seconds left
     /// while it recharges. A hover says what it does, a click selects it. Not there in a match without wells. Read ten times
     /// a second at most, texts rebuilt only when they change.
@@ -64,10 +64,10 @@ namespace AgeOfVillages.View
         {
             var m = runner.Match;
             if (m == null) return null;
-            var c = new CardInfo { Title = "Main street", Icon = "bathhouse" };
-            c.Effects.Add(shownTaken + " of " + shownPlaces + " places are taken");
-            c.Effects.Add("A hero who walks up to one of these buildings gets its effect at once; then it recharges");
-            if (TownTech.HallTier(m.State, runner.HumanPlayer) < 3) c.Hint = "Raise the town hall for another place.";
+            var c = new CardInfo { Title = "Hero stops", Icon = "bathhouse" };
+            c.Effects.Add("Bathhouse, Apothecary, Clock Tower, Livery and Powder House: " + shownTaken + " of " + shownPlaces + " places taken");
+            c.Effects.Add("A hero who walks up to one gets its effect at once; then it recharges");
+            if (TownTech.HallTier(m.State, runner.HumanPlayer) < 3) c.Hint = "A bigger Town Hall gives another place.";
             return c;
         }
 
@@ -93,7 +93,7 @@ namespace AgeOfVillages.View
             var s = m.State; var d = m.Defs; int me = runner.HumanPlayer;
             shownTick = s.Tick;
             bool on = WellSystem.On(s, d);
-            row.EnableInClassList("hidden", !on);
+            row.EnableInClassList("hidden", !on || (Stream.On(s) && WellSystem.Taken(s, d, me) == 0)); // the core game shows it with the first one built
             if (!on) { Text = ""; return; }
             if (s.Tick % 5 == 0 || shownTaken < 0)
             {
@@ -101,7 +101,7 @@ namespace AgeOfVillages.View
                 if (taken != shownTaken || all != shownPlaces)
                 {
                     shownTaken = taken; shownPlaces = all;
-                    places.text = Text = "Main street " + taken + " / " + all;
+                    places.text = Text = "Hero stops " + taken + " / " + all;
                     places.EnableInClassList("wells-bar__places--free", taken < all);
                 }
             }
