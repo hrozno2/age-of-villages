@@ -109,6 +109,24 @@ namespace AgeOfVillages.Sim.Tests
             Assert.Less(Geo.DistSq(hero.Pos, plan.WalkTo), 1000L * 1000, "in thirty seconds it is there");
         }
 
+        // On its way up to a tower it may not enter alone, a hero stopped a step and a half before a bend of its trail,
+        // where the rules still sent it to that bend: it stood there until soldiers came by.
+        [Test]
+        public void AHeroWithNobodyToFollowWalksAllTheWay()
+        {
+            var m = New();
+            var h = Teams.At(m.State, 0, 0);
+            var hero = HeroSystem.HeroUnit(m.State, h);
+            var plan = TeamSystem.Of(m.State, h);
+            var o = Open(m, 6, 6);
+            hero.Pos = Geo.TileCenter(new TilePos(o.X + 2, o.Y + 2));
+            h.Mode = HeroMode.Group;
+            plan.HasWalk = true;
+            plan.WalkTo = new Vec2i(hero.Pos.X + 1300, hero.Pos.Y);
+            for (int i = 0; i < 20; i++) MovementSystem.Step(m.State, m.Defs);
+            Assert.AreEqual(plan.WalkTo.X, hero.Pos.X);
+        }
+
         // Heroes at the hall wanted a Powder House in the middle of a block of houses, and stood fifteen seconds for it each time.
         [Test]
         public void AHeroTurnsAsideOnlyToAWellItCanWalkTo()

@@ -468,7 +468,8 @@ namespace AgeOfVillages.Sim
                 case HeroMode.Defend:
                     if (HoldBehindWall(s, d, u, def)) return true;
                     // The core game: with nobody in sight it goes round the houses to the intruder; it stood at the hall before.
-                    if (Stream.On(s) && u.TargetEntityId == 0 && Defence.EnemyInZone(s, d, h.Owner, out var foe)) { detour = Detour(s, d, u, foe); defending = detour == null; }
+                    if (Stream.On(s) && u.TargetEntityId == 0 && Defence.EnemyInZone(s, d, h.Owner, out var foe)) detour = Detour(s, d, u, foe);
+                    defending = detour == null;
                     return false;
                 case HeroMode.Retreat:
                     // QA 2 I1: backing off on a team call, the hero walks to the call's hold point (its front
@@ -485,7 +486,8 @@ namespace AgeOfVillages.Sim
             var to = t.WalkTo;
             long dx = to.X - u.Pos.X, dy = to.Y - u.Pos.Y;
             long dist = CeilSqrt(dx * dx + dy * dy);
-            int gap = h.Mode == HeroMode.Group && d.team != null ? d.team.followGap : 0;
+            // The core game: only somebody it follows is kept at a distance; a bend of the trail it stopped short of, it never took.
+            int gap = h.Mode == HeroMode.Group && d.team != null && (t.FollowId != 0 || !Stream.On(s)) ? d.team.followGap : 0;
             if (dist <= gap) return true;
             if (!WayClear(s, d, u, t, dist))
             {
