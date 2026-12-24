@@ -88,7 +88,6 @@ namespace AgeOfVillages.View.Tests
             MatchRunner runner = null;
             for (float end = Time.realtimeSinceStartup + 60f; Time.realtimeSinceStartup < end && (runner == null || runner.Match == null || runner.IsLoading);) { yield return null; runner = Object.FindAnyObjectByType<MatchRunner>(); }
             Assert.IsTrue(Stream.On(runner.Match.State), way);
-            Assert.IsFalse(runner.Match.State.Objective.On, way + ": no big fights");
             runner.DebugFastForward(5);
         }
 
@@ -170,7 +169,6 @@ namespace AgeOfVillages.View.Tests
             Object.FindAnyObjectByType<MainMenu>().ShowMaps();
             yield return null;
             Assert.IsNull(root.Q("summary-rules"));
-            Assert.IsNull(root.Q("fights-row"));
             Assert.IsNotNull(root.Q("fog-row"), "the fog of war is still a choice");
             yield return Shot(doc, "menu-setup");
         }

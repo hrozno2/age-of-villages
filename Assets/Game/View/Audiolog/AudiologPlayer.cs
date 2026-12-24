@@ -13,7 +13,7 @@ namespace AgeOfVillages.View
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class AudiologPlayer : MonoBehaviour
     {
-        const float BrowseDelay = 1.5f, GapSeconds = 1.2f, VoiceVolume = 0.95f, HissVolume = 0.035f;
+        const float BrowseDelay = 1.5f, GapSeconds = 1.2f, VoiceVolume = 0.35f, HissVolume = 0.013f;
 
         public static AudiologPlayer Instance { get; private set; }
 
@@ -58,25 +58,32 @@ namespace AgeOfVillages.View
         {
             logs = Audiologs.Load();
             voice = gameObject.AddComponent<AudioSource>();
-            voice.playOnAwake = false; voice.spatialBlend = 0f; voice.priority = 0; voice.volume = VoiceVolume;
+            voice.playOnAwake = false; voice.spatialBlend = 0f; voice.priority = 0;
             voice.ignoreListenerPause = true;
             // An old wax machine: no bass, no air.
             gameObject.AddComponent<AudioHighPassFilter>().cutoffFrequency = 220f;
             gameObject.AddComponent<AudioLowPassFilter>().cutoffFrequency = 5200f;
             hiss = new GameObject("Hiss").AddComponent<AudioSource>();
             hiss.transform.SetParent(transform, false);
-            hiss.playOnAwake = false; hiss.loop = true; hiss.spatialBlend = 0f; hiss.volume = HissVolume; hiss.ignoreListenerPause = true;
+            hiss.playOnAwake = false; hiss.loop = true; hiss.spatialBlend = 0f; hiss.ignoreListenerPause = true;
+            voice.volume = hiss.volume = 0f; // follow the settings from the first frame on
+            voice.mute = hiss.mute = Application.isBatchMode; // a scripted run (tests) is never heard
             hiss.clip = noise = Hiss();
             SceneManager.sceneLoaded += OnScene;
+            AudioSettings.OnAudioConfigurationChanged += OnNewDevice;
         }
 
         void OnDestroy()
         {
             SceneManager.sceneLoaded -= OnScene;
+            AudioSettings.OnAudioConfigurationChanged -= OnNewDevice;
             if (strip != null) strip.Destroy();
             if (noise != null) Destroy(noise);
             if (Instance == this) Instance = null;
         }
+
+        // A new sound device (headphones in or out) empties what was made in code; the recording itself goes on by Update.
+        void OnNewDevice(bool deviceWasChanged) { Destroy(noise); hiss.clip = noise = Hiss(); }
 
         void OnScene(Scene s, LoadSceneMode mode)
         {
@@ -166,6 +173,8 @@ namespace AgeOfVillages.View
                 var l = Current == null && Auto ? logs.Next(null) : null;
                 if (l != null && !Audiologs.Heard(l) && Audiologs.Voice(l) != null) Open(l, true);
             }
+            float volume = SoundSettings.Get(Bus.Voice);
+            voice.volume = VoiceVolume * volume; hiss.volume = HissVolume * volume;
             if (Running)
             {
                 At += Mathf.Min(Time.unscaledDeltaTime, 0.25f);

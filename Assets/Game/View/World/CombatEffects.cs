@@ -7,7 +7,7 @@ namespace AgeOfVillages.View
     /// Short-lived feedback that makes fights read at a glance: tracers with a muzzle flash and an impact puff for
     /// shots, a swept arc for melee swings, forked crackling lightning, expanding ground rings for splash and abilities,
     /// a tumbling stick of dynamite on a high arc with its blast and a scorch left on the ground, a thrown tonic, a
-    /// lasso, rising crosses for healing, radiating rays and light pillars for level-ups and respawns, a sinking light
+    /// lasso, rising crosses for healing, radiating rays and light pillars for a respawn and a hero's mark, a sinking light
     /// for a fallen hero, a white flash on a hit, and dust and debris for hits, deaths and falling buildings. Fixed-size
     /// pools that overwrite their oldest entry; nothing allocates per shot. On the Low graphics level particle counts are
     /// halved and the secondary sparks are left out.
@@ -19,7 +19,6 @@ namespace AgeOfVillages.View
             Bullet, Melee, Arc, Ring, Lob, Pillar, Slash, Spark,
             Muzzle, Flash, Heal, Rays, Rope, Dynamite, Vial, Sink, Cross,
             Fist, // races round: an orc pistol's shot
-            Light, // a shot's light on the ground
         }
 
         struct Fx
@@ -50,6 +49,17 @@ namespace AgeOfVillages.View
         /// <summary>How many effects can be alive at once; the oldest is reused past this.</summary>
         public const int Capacity = 384;
         const int PendingCapacity = 64, ScorchCapacity = 40;
+
+        // How much one blow shows, together here so a big fight stays easy to read.
+        /// <summary>Clouds of gun smoke a shot leaves.</summary>
+        public const int SoldierSmoke = 1, HeroSmoke = 3;
+        /// <summary>Clouds along the edge of a hero's area, and how big each is against the area's radius.</summary>
+        public const int AreaClouds = 4;
+        public const float AreaCloudSize = 0.3f;
+        /// <summary>A figure that is hit flinches and flashes at most this often (seconds), this strongly.</summary>
+        public const float HitEvery = 0.4f;
+        public static readonly Color HitFlash = new Color(1f, 1f, 1f, 0.1f);
+
         const float ScorchLife = 9f;
         readonly Fx[] fx = new Fx[Capacity];
         readonly Pending[] pending = new Pending[PendingCapacity];
@@ -137,13 +147,13 @@ namespace AgeOfVillages.View
             Shot(from, to, kind, color, 0f);
         }
 
-        /// <summary>A shot that starts after a delay (a fan of quick shots).</summary>
-        public void Shot(Vector3 from, Vector3 to, Kind kind, Color color, float delay)
+        /// <summary>A shot that starts after a delay (a fan of quick shots). Of a shotgun's pellets only one raises dust.</summary>
+        public void Shot(Vector3 from, Vector3 to, Kind kind, Color color, float delay, bool dust = true)
         {
             float life = kind == Kind.Arc ? 0.3f : kind == Kind.Melee ? 0.3f : kind == Kind.Lob ? 0.55f : kind == Kind.Fist ? 0.36f : 0.22f;
             Add(kind, from, to, color, life, 1f, delay);
             if (kind == Kind.Melee) Puff(to, 0.5f, 3, Palette.Dust, delay + 0.1f);
-            if (kind == Kind.Bullet)
+            if (kind == Kind.Bullet && dust)
             {
                 // It strikes with a puff off the cloth or wall, and kicks up the dirt under and behind it.
                 Puff(to, 0.3f, 2, Smoke, delay + 0.07f);
@@ -154,12 +164,7 @@ namespace AgeOfVillages.View
                     Puff(past, 0.42f, 2, Earth, delay + 0.09f);
                 }
             }
-            if (kind == Kind.Arc && !FigureStyle.Low)
-            {
-                // The bolt lights the ground it runs to and leaves a wisp.
-                GroundLight(to, 1.1f, color, 0.28f, delay);
-                Fog(to, 0.3f, 1, GunSmoke, delay + 0.12f);
-            }
+            if (kind == Kind.Arc && !FigureStyle.Low) Fog(to, 0.3f, 1, GunSmoke, delay + 0.12f); // the bolt leaves a wisp
             if (kind == Kind.Fist) Puff(to, 0.42f, 3, Palette.Dust, delay + 0.16f);
         }
 
@@ -169,10 +174,10 @@ namespace AgeOfVillages.View
             Add(Kind.Ring, center, center, color, life, radius, delay);
         }
 
-        /// <summary>A column of light rising from the ground: level-ups (gold) and respawns (pale).</summary>
+        /// <summary>A thin, dim column of light rising from the ground: a hero's mark (brass), a respawn (pale), the Preacher's light.</summary>
         public void Pillar(Vector3 at, float height, Color color, float life = 1.1f)
         {
-            Add(Kind.Pillar, at, at + Vector3.up * height, color, life, 0.45f);
+            Add(Kind.Pillar, at, at + Vector3.up * height, color, life, 0.2f);
         }
 
         /// <summary>Two crossing slashes at a point: the Outlaw's ambush.</summary>
@@ -187,24 +192,20 @@ namespace AgeOfVillages.View
             Add(Kind.Spark, at, at, color, 0.35f, size, delay);
         }
 
-        /// <summary>A muzzle flash at the gun's end, stretched along the line of fire, and a wisp of smoke.</summary>
-        public void Muzzle(Vector3 at, Vector3 toward, float size, Color color, float delay = 0f)
+        /// <summary>A muzzle flash at the gun's end, stretched along the line of fire, and its clouds of smoke.</summary>
+        public void Muzzle(Vector3 at, Vector3 toward, float size, Color color, float delay = 0f, int clouds = SoldierSmoke)
         {
             var along = (toward - at).normalized;
             Add(Kind.Muzzle, at, at + along * size * 2.4f, color, 0.11f, size, delay);
-            if (FigureStyle.Low) return;
-            var ground = at + along * size;
-            ground.y = WorldGround.Height(ground.x, ground.z);
-            Add(Kind.Light, ground, ground, new Color(1f, 0.5f, 0.16f), 0.16f, size * 3.4f, delay);
-            GunFog(at + along * size * 1.2f, along, size);
+            if (!FigureStyle.Low) GunFog(at + along * size * 1.2f, along, size, clouds);
         }
 
         // The white smoke of black powder: thrown out along the barrel, it hangs, swells and drifts off with the wind.
-        void GunFog(Vector3 at, Vector3 along, float size)
+        void GunFog(Vector3 at, Vector3 along, float size, int clouds)
         {
             if (!FogOfWar.Sees(at)) return;
             var p = new ParticleSystem.EmitParams { applyShapeToPosition = true, startColor = GunSmoke };
-            for (int i = 0; i < 3; i++)
+            for (int i = 0; i < clouds; i++)
             {
                 p.position = at + along * (size * 0.5f * i);
                 p.velocity = along * Random.Range(0.25f, 0.6f) + new Vector3(Random.Range(0.12f, 0.3f), Random.Range(0.06f, 0.16f), Random.Range(-0.08f, 0.12f));
@@ -212,13 +213,6 @@ namespace AgeOfVillages.View
                 p.startLifetime = Random.Range(1.6f, 2.8f);
                 smoke.Emit(p, 1);
             }
-        }
-
-        /// <summary>Light thrown on the ground for a moment: by a shot, a blast, a bolt.</summary>
-        public void GroundLight(Vector3 at, float radius, Color color, float life, float delay = 0f)
-        {
-            at.y = WorldGround.Height(at.x, at.z);
-            Add(Kind.Light, at, at, color, life, radius, delay);
         }
 
         /// <summary>Smoke that stays: count clouds that swell, drift with the wind and thin out over two to three seconds.</summary>
@@ -241,6 +235,17 @@ namespace AgeOfVillages.View
                 p.startSize = size * Random.Range(0.75f, 1.1f);
                 p.startLifetime = Random.Range(1.8f, 3f);
                 smoke.Emit(p, 1);
+            }
+        }
+
+        /// <summary>A few small clouds near the edge of an area, so the fight in the middle stays in sight.</summary>
+        public void EdgeFog(Vector3 at, float radius, Color color, float delay = 0f)
+        {
+            int n = FigureStyle.Low ? AreaClouds - 1 : AreaClouds;
+            for (int i = 0; i < n; i++)
+            {
+                float a = (i + Random.value * 0.5f) * Mathf.PI * 2f / n;
+                Fog(at + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * (radius * 0.85f), radius * AreaCloudSize, 1, color, delay);
             }
         }
 
@@ -275,7 +280,7 @@ namespace AgeOfVillages.View
             hatBorn[i] = ViewClock.Time;
         }
 
-        /// <summary>A quick white flash over a figure that was hit (camera-safe: the figure flashes, not the screen).</summary>
+        /// <summary>A quick white flash, as strong as the colour's alpha, over a figure that was hit.</summary>
         public void Flash(Vector3 at, float size, Color color, float delay = 0f)
         {
             Add(Kind.Flash, at, at, color, 0.13f, size, delay);
@@ -287,7 +292,7 @@ namespace AgeOfVillages.View
             Add(Kind.Heal, at, at + Vector3.up * height, color, 1.1f, height, delay);
         }
 
-        /// <summary>Rays thrown out flat from a point and up from it: a level-up, a respawn, a signature at full.</summary>
+        /// <summary>Rays thrown out flat from a point and up from it.</summary>
         public void Rays(Vector3 at, float radius, Color color, float life = 0.7f, float delay = 0f)
         {
             Add(Kind.Rays, at, at, color, life, radius, delay);
@@ -315,7 +320,7 @@ namespace AgeOfVillages.View
 
         /// <summary>
         /// A stick of dynamite lobbed from one point to another, tumbling, fuse spitting; on landing a fireball, a
-        /// shock ring the size of the blast, dust, and a scorch mark that stays a while.
+        /// shock ring the size of the blast, dust, smoke along its edge, and a scorch mark that stays a while.
         /// </summary>
         public void Dynamite(Vector3 from, Vector3 to, float radius, float flight = 0.45f, float delay = 0f)
         {
@@ -323,19 +328,24 @@ namespace AgeOfVillages.View
             float land = delay + flight;
             var ground = to;
             ground.y = WorldGround.Height(ground.x, ground.z);
-            Spark(ground + Vector3.up * 0.35f, 0.9f + radius * 0.5f, Fire, land);
-            Flash(ground + Vector3.up * 0.3f, 1.2f + radius * 0.4f, new Color(1f, 0.9f, 0.6f), land);
+            Spark(ground + Vector3.up * 0.35f, 0.5f + radius * 0.25f, Fire, land);
             Ring(ground, Mathf.Max(0.6f, radius), Fire, 0.5f, land);
-            Puff(ground, 0.7f + radius * 0.3f, 8, Earth, land);
+            Puff(ground, 0.4f + radius * 0.15f, 6, Earth, land);
             if (!FigureStyle.Low)
             {
-                GroundLight(ground, 1.4f + radius, Fire, 0.35f, land);
                 Puff(ground, 0.35f, 6, Palette.TimberDark, land, true);
-                // Two heads of dark smoke that stand over the spot for a while after the fire is gone.
-                Fog(ground + Vector3.up * 0.35f, 0.75f + radius * 0.22f, 3, Soot, land + 0.06f);
-                Fog(ground + Vector3.up * 0.8f, 0.6f + radius * 0.18f, 2, Soot, land + 0.2f);
+                EdgeFog(ground + Vector3.up * 0.35f, radius, Soot, land + 0.06f);
             }
             Scorch(ground, Mathf.Max(0.5f, radius * 0.8f), land);
+        }
+
+        /// <summary>The Sapper's plain throw: one small stick, a spark and a little dirt. The great blast is its ability's.</summary>
+        public void Stick(Vector3 from, Vector3 to, float flight)
+        {
+            Add(Kind.Dynamite, from, to, Fire, flight, 1f);
+            to.y = WorldGround.Height(to.x, to.z);
+            Spark(to + Vector3.up * 0.35f, 0.6f, Fire, flight);
+            Puff(to, 0.45f, 4, Earth, flight);
         }
 
         /// <summary>A tonic bottle lobbed at a target, bursting in a green puff.</summary>
@@ -531,7 +541,7 @@ namespace AgeOfVillages.View
                         float grow = 1f - (1f - age) * (1f - age);
                         // A wave running out over the ground: a broad faint band with a brighter front, gone as it arrives.
                         float edge = Mathf.Lerp(0.2f, f.Size, grow), broad = Mathf.Min(0.5f, f.Size * 0.3f);
-                        var pale = col; pale.a = (byte)(col.a * 0.3f * fade);
+                        var pale = col; pale.a = (byte)(col.a * 0.12f * fade);
                         var front = col; front.a = (byte)(col.a * 0.7f);
                         GroundRing(f.From, Mathf.Max(0.05f, edge - broad * 0.5f), broad, pale);
                         GroundRing(f.From, edge, 0.06f * fade + 0.015f, front);
@@ -573,6 +583,7 @@ namespace AgeOfVillages.View
                         float rise = Mathf.Clamp01(age * 3f);
                         var top = Vector3.Lerp(f.From, f.To, rise);
                         float w = f.Size * (1f - age * 0.6f);
+                        col.a /= 2;
                         lines.Line(f.From, top, w, col, camPos);
                         lines.Line(f.From, top, w * 0.35f, col, camPos);
                         GroundRing(f.From, 0.5f + age * 0.9f, 0.1f * fade, col);
@@ -606,16 +617,6 @@ namespace AgeOfVillages.View
                         flashes.Billboard(f.From, right * s * 1.6f * fade, up * s * 0.35f, col);
                         break;
                     }
-                    case Kind.Light:
-                    {
-                        // Flat on the ground, so the dirt and the legs near it light up for a moment.
-                        float s = f.Size * (0.85f + age * 0.3f);
-                        var at = f.From + Vector3.up * 0.07f;
-                        var warm = col; warm.a = (byte)(col.a * 0.55f);
-                        var x = new Vector3(s, 0f, 0f); var z = new Vector3(0f, 0f, s);
-                        flashes.Quad(at - x - z, at - x + z, at + x + z, at + x - z, warm);
-                        break;
-                    }
                     case Kind.Muzzle:
                     {
                         // A star of flame at the muzzle and a tongue of it along the line of fire.
@@ -629,15 +630,15 @@ namespace AgeOfVillages.View
                     }
                     case Kind.Flash:
                     {
-                        var white = new Color32(255, 255, 255, (byte)(col.a * 0.8f));
+                        var white = new Color32(255, 255, 255, (byte)(col.a * f.Color.a * 0.8f));
                         float s = f.Size * (0.7f + age * 0.5f);
                         flashes.Billboard(f.From, right * s, up * s, white);
                         break;
                     }
                     case Kind.Heal:
                     {
-                        // Five small crosses rising around the figure and fading as they go.
-                        int n = low ? 3 : 5;
+                        // Three small crosses rising around the figure and fading as they go.
+                        const int n = 3;
                         for (int k = 0; k < n; k++)
                         {
                             float a = f.Seed * 0.7f + k * (Mathf.PI * 2f / n);
@@ -647,7 +648,6 @@ namespace AgeOfVillages.View
                             flashes.Billboard(p, right * 0.12f, up * 0.04f, cc);
                             flashes.Billboard(p, right * 0.04f, up * 0.12f, cc);
                         }
-                        GroundRing(f.From, 0.55f + age * 0.25f, 0.06f * fade, col);
                         break;
                     }
                     case Kind.Cross:

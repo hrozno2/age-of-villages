@@ -197,7 +197,7 @@ namespace AgeOfVillages.Sim
             for (int i = 1; i < way.Length; i++)
             {
                 Vec2i a = Geo.TileCenter(way[back ? way.Length - i : i - 1]), b = Geo.TileCenter(way[back ? way.Length - 1 - i : i]);
-                long len = ObjectiveSystem.ISqrt(Geo.DistSq(a, b));
+                long len = Geo.ISqrt(Geo.DistSq(a, b));
                 while (next < len)
                 {
                     var at = new Vec2i((int)(a.X + (b.X - a.X) * next / len), (int)(a.Y + (b.Y - a.Y) * next / len));

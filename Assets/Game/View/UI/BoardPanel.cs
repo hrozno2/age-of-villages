@@ -438,7 +438,7 @@ namespace AgeOfVillages.View
             Open = open;
             shownTick = -1; // redraw at once, even while the match is paused
             if (panel != null) panel.EnableInClassList("hidden", !open);
-            if (hud != null) hud.EnableInClassList("hud--board", open);
+            if (hud != null) HudState.Mark(hud, "hud--board", open, "army-column");
             if (!open) CancelPick();
         }
 
