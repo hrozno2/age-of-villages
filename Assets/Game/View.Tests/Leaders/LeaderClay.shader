@@ -54,8 +54,9 @@ Shader "Hidden/AgeOfVillages/LeaderClay"
                 float3 h = normalize(v + l);
                 float nh = saturate(dot(n, h)), lh = max(0.1, saturate(dot(l, h))), q = nh * nh * (r2 - 1) + 1.00001;
                 float shine = min(40, r2 / (q * q * lh * lh * (rough * 4 + 2))) * 0.04;
-                float3 under = lerp(lit, soft * soft, float3(0.75, 0.3, 0.18) * skin);
-                return i.color.rgb * under + (i.color.a > 0.7 && skin == 0 ? i.color.rgb * 14 : 1) * (shine * lit * i.uv.x);
+                float3 under = lerp(lit.xxx, (soft * soft).xxx, float3(0.75, 0.3, 0.18) * skin);
+                float3 sheen = i.color.a > 0.7 && skin == 0 ? i.color.rgb * 14 : float3(1, 1, 1);
+                return i.color.rgb * under + sheen * (shine * lit * i.uv.x);
             }
 
             float4 Frag(Varyings input) : SV_Target

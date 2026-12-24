@@ -247,7 +247,7 @@ namespace AgeOfVillages.View.Tests
             var q = V(Abs(p.x), p.y, p.z);
             float locks = Smin(Smax(Egg(p, V(0f, 3f, -2.2f), V(8.7f, 9.4f, 9.9f)), p.z - 2.4f + 0.2f * p.y, 0.6f), Rod(q, V(7.8f, -1f, -1.6f), V(8.6f, -15f, 1f), 2f, 1.1f), 1.4f);
             c = Join(c, Hair(locks, V(p.x + 0.5f * Sin(p.y * 0.6f), p.y, p.z), Mix(Hex(0x8A5C34), Hex(0x3A2418), (p.y + 13f) * 0.1f), 0.5f));
-            c = Join(c, Hat(p, 5.6f, 8.6f, 0.82f, 1.5f, 18f, 17.5f, 1.6f, 7.6f, Hex(0x8F6C42), Hex(0x4A3222)));
+            c = Join(c, Hat(p, 5.6f, 8.6f, 0.82f, 1.5f, 16.8f, 17f, 1.6f, 7.6f, Hex(0x8F6C42), Hex(0x4A3222)));
             // Goggles of smoked glass pushed up on the crown, and the knots of what people owe her on the pinned side.
             var g = Turn(p, V(0f, 9f, 9.4f), -8f, 0f, 0f);
             g.z += 0.045f * g.x * g.x;
