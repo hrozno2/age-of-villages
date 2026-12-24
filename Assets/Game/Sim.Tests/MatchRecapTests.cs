@@ -80,11 +80,11 @@ namespace AgeOfVillages.Sim.Tests
             Assert.AreEqual(100000 - theirs.Hp, s.Stats.ToHeroes[h.Index], "off the enemy hero");
             Assert.AreEqual(0, s.Stats.ToHeroes[foe.Index]);
 
-            // The same for a building: a tower the one before it still shields.
+            // The same for a building: a tower the one before it still shields. A hero strikes it where a soldier of its own stands.
             var tower = s.Buildings.First(b => b.Owner == 1 && m.Defs.buildings[b.Def].laneTier == 2);
             int full = tower.Hp;
             mine.Pos = Geo.TileCenter(new TilePos(tower.Origin.X - 1, tower.Origin.Y + m.Defs.buildings[tower.Def].height / 2));
-            mine.Blocker = tower.Id;
+            Put(m, 0, tower.Lane).Pos = mine.Pos;
             Assert.AreEqual(0, s.Stats.ToBuildings[h.Index]);
             for (int k = 0; k < 100 && tower.Hp == full; k++) m.Tick();
             Assert.Less(tower.Hp, full, "it was hit");
@@ -112,10 +112,11 @@ namespace AgeOfVillages.Sim.Tests
         }
 
         // A soldier of this side at home, on this trail, that stands still.
-        static void Put(Match m, int owner, int lane)
+        static Unit Put(Match m, int owner, int lane)
         {
             var u = TestWorld.SpawnUnit(m, owner, m.Defs.units[0].id, m.State.Map.TownHalls[owner]);
             u.Lane = lane; u.StunTicks = 100000; u.Hp = u.MaxHp = 1000000;
+            return u;
         }
 
         [Test]
