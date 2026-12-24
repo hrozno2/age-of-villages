@@ -527,14 +527,14 @@ namespace AgeOfVillages.View
                     Ring(glow, v.transform.position, 0.7f + 0.12f * (int)b.Stat + pulse * 0.06f, 0.05f, c, 20);
                 }
 
-            // Stars circling stunned heads.
+            // Stars circling stunned heads: three for a hero, one for a soldier (a stunned crowd was a cloud of stars).
             if (units != null)
                 for (int i = 0; i < s.Units.Count; i++)
                 {
                     var u = s.Units[i];
                     if (u.StunTicks <= 0 || !units.TryGet(u.Id, out var v) || v.Dying || v.Fogged) continue;
                     var head = v.transform.position + Vector3.up * (v.Parts.Height + 0.2f);
-                    for (int k = 0; k < 3; k++)
+                    for (int k = 0; k < (u.IsHero ? 3 : 1); k++)
                     {
                         float a = now * 4f + k * (Mathf.PI * 2f / 3f);
                         var p = head + new Vector3(Mathf.Cos(a) * 0.32f, Mathf.Sin(a * 2f) * 0.04f, Mathf.Sin(a) * 0.32f);
