@@ -343,7 +343,7 @@ namespace AgeOfVillages.View
                 case TechResult.MaxTier: return "Top tier";
                 case TechResult.Unfinished: return "Not finished yet";
                 case TechResult.Forging: return "Another token is being forged";
-                case TechResult.NoLaneTowers: return "No lane towers to reinforce";
+                case TechResult.NoLaneTowers: return "No trail towers to reinforce";
                 case TechResult.MaxStar: return "Already top star";
                 case TechResult.TooFew: return "Needs 3 matching tokens";
                 case TechResult.NeedsSmithy: return "Needs a staffed Smithy";
@@ -437,7 +437,7 @@ namespace AgeOfVillages.View
                 case TownTech.CreepDamage: return "+" + r.amount + "% damage for " + who;
                 case TownTech.CreepRange: return "+" + r.amount + "% range for " + who;
                 case TownTech.CreepSpeed: return "+" + r.amount + "% speed for " + who;
-                case TownTech.LaneTowerHp: return "+" + r.amount + "% health for your lane towers";
+                case TownTech.LaneTowerHp: return "+" + r.amount + "% health for your trail towers";
                 default: return "";
             }
         }

@@ -337,7 +337,9 @@ namespace AgeOfVillages.Sim
         }
 
         /// <summary>Where the train's soldiers get off: along the trail from the player's end, just short of the enemy's next structure on it.</summary>
-        public static Vec2i Stop(MatchState s, GameDefs d, int player, int lane)
+        public static Vec2i Stop(MatchState s, GameDefs d, int player, int lane) { return Stop(s, d, player, lane, Rules(d).trainStopTiles); }
+
+        internal static Vec2i Stop(MatchState s, GameDefs d, int player, int lane, int stopTiles)
         {
             var l = s.Map.Lanes[lane];
             var w = l.Waypoints;
@@ -345,7 +347,7 @@ namespace AgeOfVillages.Sim
             var target = Lanes.NextEnemyStructure(s, d, player, lane);
             var start = Geo.TileCenter(w[back ? w.Length - 1 : 0]);
             var aim = target != null ? MovementSystem.NearestPoint(d, target, start) : Geo.TileCenter(w[w.Length / 2]);
-            long stop = (long)Rules(d).trainStopTiles * Geo.Tile, stopSq = stop * stop;
+            long stop = (long)stopTiles * Geo.Tile, stopSq = stop * stop;
             var last = start;
             for (int i = 0; i + 1 < w.Length; i++)
             {

@@ -222,13 +222,7 @@ namespace AgeOfVillages.View
         }
 
         /// <summary>The strength a region would meet an attack with, as its badge shows it.</summary>
-        int Defence(int i)
-        {
-            int p = game.Player;
-            var battle = game.MakeBattle(p, i, 0, game.State.Factions[p].Helper, -1);
-            game.Strength(battle, out _, out int defend);
-            return defend;
-        }
+        int Defence(int i) { return game.DefenceOf(i); }
 
         // ---------------- The legend ----------------
 

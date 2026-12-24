@@ -181,8 +181,6 @@
 .fe .sk-people__key { font-size: 16px; -unity-font-style: bold; color: var(--w-text); white-space: normal; padding: 8px 0 0 0; margin: 8px 0 4px 0; border-top-width: 1px; border-color: var(--w-line); }
 .fe .sk-people__line { font-size: 14px; color: var(--w-dim); white-space: normal; padding: 0; margin: 0; }
 .fe .sk-people--on .sk-people__line { color: var(--w-text); }
-.fe .sk-people__locked { font-size: 14px; color: var(--w-bad); -unity-text-align: middle-center; white-space: normal; padding: 0; margin: 0 0 8px 0; }
-.fe .fe-race--locked .sk-bust { opacity: 0.45; }
 
 /* Five peoples or more in the row: narrower boards and a smaller bust. */
 .fe .sk-posters--many .fe-race.sk-people { margin: 0 0 0 6px; padding: 10px; }
@@ -200,9 +198,6 @@
 .fe .sk-posters--many .sk-plate__name { font-size: 16px; letter-spacing: 2px; }
 .fe .sk-people--on .sk-plate { border-color: var(--w-brass); }
 .fe .sk-people--on .sk-plate__name { color: var(--w-brass-light); }
-.fe .fe-race--locked .sk-plate__photo { -unity-background-image-tint-color: #4C5866; }
-.fe .fe-race--locked .sk-plate { -unity-background-image-tint-color: #6A7480; }
-.fe .fe-race--locked .sk-plate__name { color: var(--w-dim); }
 
 /* The foot of the board: the people's eight heroes, each a small face on the hero's own colour. */
 .fe .sk-people__foot { flex-shrink: 0; margin: 8px 0 0 0; padding: 6px 0 0 0; border-top-width: 1px; border-color: var(--w-line); }
@@ -211,7 +206,6 @@
 .fe .sk-rider { width: 23.5%; height: 44px; margin: 0 0 3px 0; border-radius: 3px; border-width: 1px; border-color: #0F0804; overflow: hidden; -unity-background-scale-mode: scale-and-crop; }
 .fe .sk-posters--many .sk-rider { height: 32px; border-radius: 2px; }
 .fe .sk-rider__photo { position: absolute; left: 0; top: 0; right: 0; bottom: 0; -unity-background-scale-mode: scale-and-crop; }
-.fe .fe-race--locked .sk-rider__photo { -unity-background-image-tint-color: #4C5866; }
 
 /* A rival chip's face: the people's lead hero on their homeland. */
 .fe .sk-face { width: 32px; height: 32px; flex-shrink: 0; margin: 0 8px 0 0; border-radius: 3px; border-width: 1px; border-color: #0F0804; overflow: hidden; -unity-background-scale-mode: scale-and-crop; }

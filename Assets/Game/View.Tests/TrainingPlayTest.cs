@@ -61,11 +61,8 @@ namespace AgeOfVillages.View.Tests
                 shown++;
             }
             yield return Frames(5);
-            if (mission != "harbour")
-            {
-                Assert.IsTrue(lesson.DoneShown);
-                Picture(mission + "-won");
-            }
+            Assert.IsTrue(lesson.DoneShown);
+            Picture(mission + "-won");
             Assert.AreEqual(steps, shown);
             Assert.AreEqual(0, s.Training.Repeats, "no scene had to be played twice");
             LogAssert.NoUnexpectedReceived();

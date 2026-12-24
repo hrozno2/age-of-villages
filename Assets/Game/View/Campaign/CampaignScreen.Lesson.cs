@@ -16,7 +16,6 @@ namespace AgeOfVillages.View
         const float HintAfter = 20f, HintAfterAlone = 60f, ReadSeconds = 5f;
         const string ProgressPrefix = "campaign.";
 
-        static CampaignLesson waiting; // a chapter whose battle is being fought as a match
         static bool skipped;           // "Straight to the race", for this sitting
 
         CampaignLesson lesson;
@@ -30,7 +29,7 @@ namespace AgeOfVillages.View
         public CampaignLesson Lesson { get { return lesson; } }
         public string LessonLine { get { return lessonLine != null ? lessonLine.text : ""; } }
 
-        internal static void ForgetLesson() { waiting = null; skipped = false; }
+        internal static void ForgetLesson() { skipped = false; }
 
         /// <summary>Whether the screen may show this: always in the campaign, in a chapter only once it was shown.</summary>
         bool Can(string what) { return lesson == null || lesson.Unlocked(what); }
@@ -106,7 +105,7 @@ namespace AgeOfVillages.View
         // The campaign's own map, words and save again.
         void LeaveLesson()
         {
-            lesson = null; waiting = null;
+            lesson = null;
             game = null; mapView = null; modal = null; lessonLayer = null;
             CardShown = Card.None;
             defs = LoadDefs();
@@ -118,13 +117,6 @@ namespace AgeOfVillages.View
             var d = LoadLessons();
             if (d == null || d.Find(id) == null) return;
             OpenLesson(new CampaignLesson(d, id));
-        }
-
-        void ResumeLesson()
-        {
-            var l = waiting;
-            waiting = null;
-            OpenLesson(l);
         }
 
         void OpenLesson(CampaignLesson l)
@@ -146,13 +138,6 @@ namespace AgeOfVillages.View
             foreach (var kv in d.Names) t.Territories[kv.Key] = new CampaignTerritoryText { Name = kv.Value, Blurb = d.Blurbs[kv.Key] };
             foreach (var kv in d.Finds) t.Discoveries[kv.Key] = new CampaignDiscoveryText { Title = kv.Value, Text = d.FindTexts[kv.Key] };
             return t;
-        }
-
-        void FightLesson(BattleSetup b)
-        {
-            if (FightHook != null) { FightHook(b); return; }
-            waiting = lesson;
-            CampaignBattle.StartLesson(b, CampaignLesson.Field);
         }
 
         // ---------------- The map screen, less what no chapter has shown ----------------
@@ -188,7 +173,7 @@ namespace AgeOfVillages.View
             if (lesson == null)
             {
                 if (sp.StartGold > 0) parts.Add(sp.StartGold + " gold more in battle");
-                if (sp.WavePercent > 0) parts.Add("first wave +" + sp.WavePercent + "%");
+                if (sp.WavePercent > 0) parts.Add("first soldiers +" + sp.WavePercent + "%");
                 if (!string.IsNullOrEmpty(sp.FreeBuilding)) parts.Add("a " + sp.FreeBuilding + " ready in battle");
             }
             return parts.Count == 0 ? "" : char.ToUpperInvariant(id[0]) + id.Substring(1) + ": " + string.Join(", ", parts);

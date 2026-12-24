@@ -4,9 +4,9 @@ using UnityEngine;
 namespace AgeOfVillages.View
 {
     /// <summary>
-    /// Races round: which locked races (RaceDef.locked) the player has unlocked. The campaign's story unlocks a race
+    /// Races round: which peoples the campaign's story has woken. It wakes one
     /// when the player reads the discovery that names it; the unlock is kept on this machine for good and across
-    /// campaigns. The rules know nothing of it: a locked race is only left out of the skirmish setup.
+    /// campaigns. Every people can be played in a skirmish from the start (owner, 24 Dec); this is the story's own record.
     /// </summary>
     public static class RaceUnlocks
     {
@@ -25,9 +25,6 @@ namespace AgeOfVillages.View
 
         /// <summary>Tests: locks the race again.</summary>
         public static void Forget(string raceId) { PlayerPrefs.DeleteKey(Key(raceId)); }
-
-        /// <summary>Whether the setup may offer this race now.</summary>
-        public static bool Playable(RaceDef race) { return race != null && (!race.locked || Unlocked(race.id)); }
 
         public static RaceDef Find(GameDefs defs, string raceId)
         {

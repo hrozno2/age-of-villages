@@ -119,8 +119,8 @@ namespace AgeOfVillages.View
             return u != null && Hides(h.Owner, u.Pos);
         }
 
-        /// <summary>Whether this building is one of the viewer's own or any of its footprint is in sight.</summary>
-        public static bool SeesBuilding(Building b, BuildingDef def) { return !On || HudArt.Friend(b.Owner, current.viewer) || SeesAny(b.Origin, def.width, def.height); }
+        /// <summary>Whether this building is one of the viewer's own, a Glacian mouth (everybody sees those) or any of its footprint is in sight.</summary>
+        public static bool SeesBuilding(Building b, BuildingDef def) { return !On || HudArt.Friend(b.Owner, current.viewer) || def.id == "gallerymouth" || SeesAny(b.Origin, def.width, def.height); }
 
         /// <summary>Whether any of this footprint is in sight.</summary>
         public static bool SeesAny(TilePos origin, int width, int height)

@@ -70,6 +70,45 @@ namespace AgeOfVillages.View
             catch (Exception) { error = SaveFile.UnreadableMessage; return null; }
         }
 
+        // ---------------- Saves from before the core game ----------------
+
+        /// <summary>The last save version a match of the old game could be written in. A save that stops naming its house
+        /// rules must have a higher one, or it would be taken for an old one.</summary>
+        const int LastOldVersion = 2;
+
+        public const string OldRulesMessage = "This match was saved under the old rules, which the game no longer has.";
+        public const string RemovedNote = "Your saved skirmish was removed: it was played by the old rules, which the game no longer has.";
+
+        /// <summary>Whether <see cref="RemoveOldSkirmishes"/> removed anything since the game started (the menu says so).</summary>
+        public static bool Removed;
+
+        /// <summary>Whether this match was played by the old rules: it can no longer go on.</summary>
+        public static bool OldRules(SaveFile f)
+        {
+            return !MatchWiring.OldGame && f.Version <= LastOldVersion && (f.HouseRules == null || Array.IndexOf(f.HouseRules.Split(HouseRules.Separator), Sim.Stream.Id) < 0);
+        }
+
+        /// <summary>Strict, for the one place that deletes: a whole, sealed file this game wrote, of an old-rules match that is
+        /// neither a campaign battle nor a lesson. Whatever is in doubt is not one.</summary>
+        public static bool IsOldSkirmish(SaveFile f)
+        {
+            return f != null && f.Version == LastOldVersion && f.Integrity == SaveFile.Seal.Whole && f.HasSnapshot && f.Extra("savedAt") != null && OldRules(f)
+                && f.Extra(CampaignBattle.SaveKey) == null && f.Mission == null && f.Bonuses == null && f.Training == null;
+        }
+
+        /// <summary>At the start of the game: deletes the old-rules skirmishes in the game's own two slots, nothing else
+        /// (owner, 23 Dec). Never from the editor on the player's own folder.</summary>
+        public static void RemoveOldSkirmishes()
+        {
+            if (Application.isEditor && string.IsNullOrEmpty(RootOverride)) return;
+            foreach (var slot in All)
+            {
+                if (!IsOldSkirmish(Read(slot, out _))) continue;
+                try { File.Delete(PathOf(slot)); Removed = true; }
+                catch (Exception e) { UnityEngine.Debug.LogWarning("The old save could not be removed: " + e.Message); }
+            }
+        }
+
         /// <summary>One line for the load list: "Quick save  ·  Badlands, 12:34  ·  13 Dec 14:05", or "... empty".</summary>
         public static string Describe(string slot, out bool exists)
         {

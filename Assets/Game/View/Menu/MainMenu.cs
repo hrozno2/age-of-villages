@@ -46,6 +46,7 @@ namespace AgeOfVillages.View
         {
             document = GetComponent<UIDocument>();
             GameSettings.ApplyAll();
+            SaveSlots.RemoveOldSkirmishes();
             try { defs = DefsLoader.Load(); } catch (System.Exception e) { Debug.LogWarning(e.Message); }
             text = MenuText.Load();
             fe = FrontendText.Load();
@@ -160,6 +161,7 @@ namespace AgeOfVillages.View
             cont.SetEnabled(newest != null);
             list.Add(cont);
             MenuUi.Text(newest != null ? MatchLaunch.Describe(newest).Text : reason, "menu-hint fe-item__hint", list, "menu-continue-reason");
+            if (SaveSlots.Removed) MenuUi.Text(SaveSlots.RemovedNote, "menu-hint fe-item__hint", list, "menu-saves-removed");
             // Grey until a real campaign screen is plugged in (CampaignScreens.Factory); the placeholder is not a mode to play.
             var camp = FrontendUi.Button("menu-campaign", "Campaign", ShowCampaign, false, "fe-item");
             camp.SetEnabled(CampaignScreens.Factory != null);

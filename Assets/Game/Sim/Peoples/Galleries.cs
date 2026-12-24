@@ -320,7 +320,7 @@ namespace AgeOfVillages.Sim
         }
 
         // On the map, no building, and not water or mesa.
-        static bool Open(MatchState s, TilePos t)
+        internal static bool Open(MatchState s, TilePos t)
         {
             return s.Map.InBounds(t.X, t.Y) && s.Occupancy.BuildingAt(t) == 0 && !TerrainRules.IsBlocking(s.Map.At(t.X, t.Y));
         }

@@ -46,6 +46,8 @@ namespace AgeOfVillages.Sim
         /// <summary>Every stampedeTicks, stampedeCount of this kind charge down the trail with the most enemy soldiers.</summary>
         public int stampedeTicks, stampedeCount;
         public string stampedeUnit;
+        /// <summary>What each such charge costs the town; without the gold it does not come.</summary>
+        public int stampedeGold;
         /// <summary>Soldiers of this kind go for enemy heroes first; gold for every enemy hero that falls.</summary>
         public string hunter;
         public int heroGold;
@@ -55,6 +57,17 @@ namespace AgeOfVillages.Sim
         public bool seeHeroes;
         /// <summary>Every mendTicks each building gets mendPercent of its health back; towers see towerSightPercent further.</summary>
         public int mendTicks, mendPercent, towerSightPercent;
+        /// <summary>Every strikeTicks, the strikeCount enemy soldiers on the busiest trail that are nearest the town lose strikePercent of their health, stand dazed for strikeDaze ticks, or change sides (strikeTurns).</summary>
+        public int strikeTicks, strikeCount, strikePercent, strikeDaze;
+        public bool strikeTurns;
+        /// <summary>1: this side's soldiers' hits, or its towers' shots, slow whoever they hit. Percent faster its soldiers march.</summary>
+        public int chill, towerChill, marchPercent;
+        /// <summary>Gold for each of the town's own soldiers that falls; of 100 points, what each fallen enemy soldier adds toward one that gets up on this side.</summary>
+        public int fallGold, turnPoints;
+        /// <summary>Glacians: percent less wait between galleries and less time under the ice; ticks the enemies round the mouth stand dazed when soldiers come up.</summary>
+        public int galleryWaitLess, galleryTravelLess, galleryDaze;
+        /// <summary>Ancient Elves, for soldiers with a spark: more sparks, a shield of this percent of their health, and how many tiles they jump to an enemy.</summary>
+        public int sparkMore, shieldPercent, jumpTiles;
         /// <summary>Orcs: every roar sends roarCount of this kind charging down the busiest trail.</summary>
         public string roarUnit;
         public int roarCount;
@@ -301,8 +314,8 @@ namespace AgeOfVillages.Sim
                 var o = Pick(s, d, p, k);
                 if (o == null || squad % Math.Max(1, o.escortEvery) != 0) continue;
                 int escort = string.IsNullOrEmpty(o.escort) ? -1 : DefIndex.Unit(d, o.escort);
-                if (escort >= 0) Stream.Field(s, d, b, lane, escort);
-                if (o.extraSoldier) Stream.Field(s, d, b, lane, unit);
+                if (escort >= 0) Along(s, d, b, lane, escort);
+                if (o.extraSoldier) Along(s, d, b, lane, unit);
             }
         }
 
@@ -317,6 +330,12 @@ namespace AgeOfVillages.Sim
             }
         }
 
+        static void Along(MatchState s, GameDefs d, Building b, int lane, int unit)
+        {
+            var u = Stream.Field(s, d, b, lane, unit);
+            if (u != null) StreamRaces.Sent(s, d, b, u);
+        }
+
         public static BoardOption First(MatchState s, GameDefs d, int player, Func<BoardOption, bool> has)
         {
             if (!On(s, d) || player < 0 || player >= s.Players.Length) return null;
@@ -327,6 +346,18 @@ namespace AgeOfVillages.Sim
             }
             return null;
         }
+
+        /// <summary>One number of the player's picks, added up.</summary>
+        internal static int Sum(MatchState s, GameDefs d, int player, Func<BoardOption, int> of)
+        {
+            if (!On(s, d) || player < 0 || player >= s.Players.Length) return 0;
+            int sum = 0;
+            for (int k = 0; k < Slots(d); k++) { var o = Pick(s, d, player, k); if (o != null) sum += of(o); }
+            return sum;
+        }
+
+        /// <summary>The player's pick that strikes the busiest trail now and then, or null.</summary>
+        public static BoardOption Striker(MatchState s, GameDefs d, int player) { return First(s, d, player, o => o.strikeTicks > 0); }
 
         static bool IsStation(GameDefs d, int def) { var p = d.houseRules.stream.places; return p != null && d.buildings[def].id == p.station; }
 
@@ -399,6 +430,7 @@ namespace AgeOfVillages.Sim
             if (dead.IsHero || dead.Owner < 0 || dead.Owner >= s.Players.Length || StreamKinds.Of(d, dead) == null) return;
             var st = s.HouseRules;
             StreamOrcs.UnitDied(s, d, dead);
+            StreamDeep.UnitDied(s, d, dead);
             if (st.BoardRevived.Remove(dead.Id)) return; // it came back once already
             if (First(s, d, dead.Owner, o => o.revive) == null) return;
             st.BoardRevivals.Add(new Revival { Owner = dead.Owner, Unit = dead.Def });
@@ -419,9 +451,15 @@ namespace AgeOfVillages.Sim
                 int card = StreamSquadPath.Active(s, d) ? StreamSquadPath.Cards(d).FindIndex(c => c.id == r.builds[build].card) : -1;
                 if (card >= 0 && StreamSquadPath.CardOf(s, p) != card) StreamSquadPath.Set(s, d, p, card); // the build's hero path card
                 var herd = First(s, d, p, o => o.stampedeTicks > 0);
-                if (herd != null && ++st.BoardStampede[p] >= herd.stampedeTicks) { st.BoardStampede[p] = 0; Charge(s, d, p, herd.stampedeUnit, herd.stampedeCount); }
+                if (herd != null && ++st.BoardStampede[p] >= herd.stampedeTicks)
+                {
+                    st.BoardStampede[p] = 0;
+                    if (s.Players[p].Gold >= herd.stampedeGold * 1000) { s.Players[p].Gold -= herd.stampedeGold * 1000; Charge(s, d, p, herd.stampedeUnit, herd.stampedeCount); }
+                }
+                var strike = Striker(s, d, p);
+                if (strike != null && ++st.BoardStampede[p] >= strike.strikeTicks) { st.BoardStampede[p] = 0; Strike(s, d, p, strike); }
                 var mend = First(s, d, p, o => o.mendTicks > 0);
-                if (mend != null && s.Tick % mend.mendTicks == 0) Mend(s, d, p, mend.mendPercent);
+                if (mend != null && s.Tick % mend.mendTicks == 0) Mend(s, d, p, Sum(s, d, p, o => o.mendPercent));
             }
             Revive(s, d);
         }
@@ -478,25 +516,37 @@ namespace AgeOfVillages.Sim
             }
         }
 
-        // A charge: soldiers of one kind out of the town's end of the trail with the most enemy soldiers on it.
-        internal static void Charge(MatchState s, GameDefs d, int p, string kindId, int count)
+        /// <summary>A living soldier of a town the player fights.</summary>
+        internal static bool IsFoe(MatchState s, Unit u, int player)
         {
-            int unit = DefIndex.Unit(d, kindId);
-            if (unit < 0) return;
+            return !u.IsHero && u.Hp > 0 && u.Owner >= 0 && u.Owner < s.Players.Length && Sides.Hostile(s, u.Owner, player);
+        }
+
+        /// <summary>The trail with the most enemy soldiers on it.</summary>
+        internal static int BusiestTrail(MatchState s, int player)
+        {
             int lanes = Lanes.Count(s.Map), lane = lanes / 2, most = -1;
             for (int l = 0; l < lanes; l++)
             {
                 int n = 0;
-                foreach (var u in s.Units) if (!u.IsHero && u.Hp > 0 && u.Lane == l && u.Owner >= 0 && u.Owner < s.Players.Length && Sides.Hostile(s, u.Owner, p)) n++;
+                foreach (var u in s.Units) if (u.Lane == l && IsFoe(s, u, player)) n++;
                 if (n > most) { most = n; lane = l; }
             }
+            return lane;
+        }
+
+        // A charge: soldiers of one kind out of the town's end of the trail with the most enemy soldiers on it.
+        internal static void Charge(MatchState s, GameDefs d, int p, string kindId, int count)
+        {
+            int unit = DefIndex.Unit(d, kindId), lane = BusiestTrail(s, p);
+            if (unit < 0) return;
             var w = s.Map.Lanes[lane].Waypoints;
             var trail = s.Map.Lanes[lane];
             var at = w[p == trail.B && p != trail.A ? w.Length - 1 : 0];
             var claimed = new List<TilePos>();
             var kind = StreamKinds.Of(d, unit);
             int better = (kind != null ? StreamKinds.SchoolPercent(s, d, p, kind.school) : 0) + d.houseRules.stream.towerPercent * Stream.FallenTowers(s, d, p, lane);
-            int wide = Math.Max(1, d.rules.boardCols / lanes), sent = 0;
+            int wide = Math.Max(1, d.rules.boardCols / Lanes.Count(s.Map)), sent = 0;
             for (int i = 0; i < count; i++)
             {
                 if (!WaveSystem.FreeTileNear(s, d, p, lane, at, claimed, out var tile)) break;
@@ -505,6 +555,25 @@ namespace AgeOfVillages.Sim
                 sent++;
             }
             s.HouseRules.Add(new HouseRuleEvent { Tick = s.Tick, Kind = HouseRuleEventKind.Stampede, Player = p, Hero = lane, Gold = sent, At = Geo.TileCenter(at) });
+        }
+
+        // Lightning, a frost, a summons: it finds the enemy soldiers of the busiest trail that came nearest the town. None there: it waits for some.
+        static void Strike(MatchState s, GameDefs d, int p, BoardOption o)
+        {
+            int lane = BusiestTrail(s, p);
+            var home = Geo.TileCenter(s.Map.TownHalls[p]);
+            var foes = s.Units.FindAll(u => u.Lane == lane && IsFoe(s, u, p) && !Defence.InZone(s, d, u.Owner, u.Pos));
+            if (foes.Count == 0) { s.HouseRules.BoardStampede[p] = o.strikeTicks; return; }
+            foes.Sort((a, b) => { int c = Geo.DistSq(a.Pos, home).CompareTo(Geo.DistSq(b.Pos, home)); return c != 0 ? c : a.Id.CompareTo(b.Id); });
+            int n = Math.Min(foes.Count, o.strikeCount);
+            for (int i = 0; i < n; i++)
+            {
+                var u = foes[i];
+                u.Hp = Math.Max(1, u.Hp - StreamStats.Hit(s, d, null, u, (int)((long)u.MaxHp * o.strikePercent / 100), HitFrom.World));
+                u.StunTicks = Math.Max(u.StunTicks, o.strikeDaze);
+                if (o.strikeTurns) { u.Owner = p; u.TargetEntityId = 0; u.Blocker = 0; }
+            }
+            s.HouseRules.Add(new HouseRuleEvent { Tick = s.Tick, Kind = HouseRuleEventKind.BoardStrike, Player = p, Hero = lane, Gold = n, At = foes[0].Pos });
         }
 
         // ---------------- Commands ----------------

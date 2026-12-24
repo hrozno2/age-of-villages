@@ -33,54 +33,54 @@ namespace AgeOfVillages.Sim
             {
                 Layout = MapLayout.Splitwater, Name = "Splitwater",
                 Line = "A living river splits the badlands: hold the two bridges, wade the middle ford, or sneak over the side fords.",
-                Chips = new[] { "3 lanes", "River", "2 bridges", "Fords", "Boss on a sandbar" },
+                Chips = new[] { "3 trails", "River", "2 bridges", "Fords", "Boss on a sandbar" },
             },
             new MapInfo
             {
                 Layout = MapLayout.SawtoothGorge, Name = "Sawtooth Gorge",
                 Line = "One wide road down a red canyon; gaps in the walls lead out to side passes and the camps.",
-                Chips = new[] { "1 lane", "Mesa walls", "Side passes", "Dunes", "Wreck for cover" },
+                Chips = new[] { "1 trail", "Mesa walls", "Side passes", "Dunes", "Wreck for cover" },
             },
             new MapInfo
             {
                 Layout = MapLayout.BitterFlats, Name = "Bitter Flats",
                 Line = "Two long trails round a white salt pan. The rich camps, the ghost town and the railway are all out in the middle, inside a belt of dunes.",
-                Chips = new[] { "2 long lanes", "Contested middle", "Ghost town cover", "Dune belt", "Train" },
+                Chips = new[] { "2 long trails", "Contested middle", "Ghost town cover", "Dune belt", "Train" },
                 Weather = "heat", // a salt flat under a hard sun
             },
             new MapInfo
             {
                 Layout = MapLayout.CrownMesa, Name = "Crown Mesa",
                 Line = "Two roads ring a great mesa with big camps at its foot; a slot canyon through its crown lets heroes cut across.",
-                Chips = new[] { "2 lanes", "Central mesa", "Rich camps", "Slot canyon", "Ruins" },
+                Chips = new[] { "2 trails", "Central mesa", "Rich camps", "Slot canyon", "Ruins" },
             },
             // Weather maps: each is drawn for the weather it declares, which a skirmish on it starts with by default.
             new MapInfo
             {
                 Layout = MapLayout.HoarfrostPass, Name = "Hoarfrost Pass",
                 Line = "A high pass between two mountain walls. Two short roads run either side of a frozen tarn you can cross on the ice, and every camp is a short walk from one of them.",
-                Chips = new[] { "2 short lanes", "Mountain walls", "Ice to cross", "Snowdrifts", "Close camps" },
+                Chips = new[] { "2 short trails", "Mountain walls", "Ice to cross", "Snowdrifts", "Close camps" },
                 Weather = "snow", // a pass that blizzards close
             },
             new MapInfo
             {
                 Layout = MapLayout.ThunderheadStrand, Name = "Thunderhead Strand",
                 Line = "Bare shore under a black sky: three wide roads far apart, no trees to hide in, and the Thunderbird out on a tidal island you wade to. Plant Lightning Rods, and keep out of the fords while it storms.",
-                Chips = new[] { "3 wide lanes", "Open ground", "Two bays", "Shallows", "Boss on an island" },
+                Chips = new[] { "3 wide trails", "Open ground", "Two bays", "Shallows", "Boss on an island" },
                 Weather = "thunder", // open shore, nowhere to hide from lightning
             },
             new MapInfo
             {
                 Layout = MapLayout.WindscourPrairie, Name = "Windscour Prairie",
                 Line = "Three straight roads side by side across the wind, parted by low bluffs with gaps to slip through; the camps lie out beyond the tree lines.",
-                Chips = new[] { "3 straight lanes", "Bluff lines", "Gaps", "Shelterbelts", "Outer camps" },
+                Chips = new[] { "3 straight trails", "Bluff lines", "Gaps", "Shelterbelts", "Outer camps" },
                 Weather = "twister", // the wind crosses all three roads
             },
             new MapInfo
             {
                 Layout = MapLayout.AshfallCaldera, Name = "Ashfall Caldera",
                 Line = "Both roads squeeze through gates in a crater rim and cross the bowl, where the great monster sits and lava rings the gold. Hold a gate and you hold the road.",
-                Chips = new[] { "2 short lanes", "Crater rim", "4 gates", "Boss in the bowl", "Lava round the gold" },
+                Chips = new[] { "2 short trails", "Crater rim", "4 gates", "Boss in the bowl", "Lava round the gold" },
                 Weather = "ash", // the mountain is still smoking
             },
             // Hazards round: a snowed-in map and a night swamp.
@@ -88,14 +88,14 @@ namespace AgeOfVillages.Sim
             {
                 Layout = MapLayout.LongwinterHollow, Name = "Longwinter Hollow",
                 Line = "Snowed in to the eaves. Only the three ploughed roads and a few cleared yards are quick going; the frozen creek is the fast way between them, and firewood is a long haul.",
-                Chips = new[] { "3 ploughed lanes", "Deep snow", "Frozen creek", "Scarce wood", "Boss up the creek" },
+                Chips = new[] { "3 ploughed trails", "Deep snow", "Frozen creek", "Scarce wood", "Boss up the creek" },
                 Weather = "snowfall", // quiet, heavy snow: everything takes longer
             },
             new MapInfo
             {
                 Layout = MapLayout.HangmossBayou, Name = "Hangmoss Bayou",
                 Line = "Night in the swamp. Two crooked roads between thickets nobody walks through, a black slough to ford before each town, and things in the trees that are worse than coyotes.",
-                Chips = new[] { "2 twisting lanes", "Night", "Thickets", "Fords", "Swamp monsters" },
+                Chips = new[] { "2 twisting trails", "Night", "Thickets", "Fords", "Swamp monsters" },
                 Weather = "fog", // it never quite lifts down here
             },
             // Content wave: the railway canyon and the gambling hall.
@@ -103,14 +103,14 @@ namespace AgeOfVillages.Sim
             {
                 Layout = MapLayout.IronhorseCut, Name = "Ironhorse Cut",
                 Line = "Three rail beds down one canyon, and every one of them is a road. The night freight takes the middle line unless somebody throws the switch, so build a Switch House and send it where the enemy stands.",
-                Chips = new[] { "3 rail lanes", "Night freight", "Switch House", "Cuttings", "Trestles" },
+                Chips = new[] { "3 rail trails", "Night freight", "Switch House", "Cuttings", "Trestles" },
                 Weather = "dust", // cinders and blown sand down the cut
             },
             new MapInfo
             {
                 Layout = MapLayout.Wheelhouse, Name = "The Wheelhouse",
                 Line = "Two long roads round a gambling hall on a mill pond, with the Thunderbird in the middle of the floor. Every time it falls the great Wheel turns and one of six things happens to everyone.",
-                Chips = new[] { "2 long lanes", "The Wheel", "6 events", "Mill pond", "Boss at the hub" },
+                Chips = new[] { "2 long trails", "The Wheel", "6 events", "Mill pond", "Boss at the hub" },
             },
             // Not in Menu: only the campaign's final battle is fought here.
             new MapInfo

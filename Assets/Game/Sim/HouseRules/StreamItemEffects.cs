@@ -65,7 +65,7 @@ namespace AgeOfVillages.Sim
             return null;
         }
 
-        static void Mark(MatchState s, Unit u, ItemMarkKind kind, int value, int ticks)
+        internal static void Mark(MatchState s, Unit u, ItemMarkKind kind, int value, int ticks)
         {
             var m = Marked(s, u, kind);
             if (m == null) s.HouseRules.ItemMarks.Add(m = new ItemMark { Unit = u.Id, Kind = kind });

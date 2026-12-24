@@ -53,7 +53,7 @@ namespace AgeOfVillages.View
                 c.Effects.Add("Lays roads to training and hero buildings within " + k.roadReach + " tiles");
                 c.Effects.Add("Supplied: fighters +" + k.fighterPercent + "% health and damage, heroes back " + k.respawnPercent + "% sooner");
                 c.Effects.Add("An enemy on a road cuts it for " + HudArt.Seconds(k.cutTicks) + " seconds");
-                if (k.freight != null) c.Effects.Add("Lets you call the " + k.freight.name + " (" + k.freight.costGold + " gold) down a lane");
+                if (k.freight != null) c.Effects.Add("Lets you call the " + k.freight.name + " (" + k.freight.costGold + " gold) down a trail");
             }
             if (d.peoples != null && d.peoples.ruckus != null && d.peoples.ruckus.sling != null && d.peoples.ruckus.sling.building != null && bd.id == d.peoples.ruckus.sling.building.id)
             {
@@ -197,7 +197,7 @@ namespace AgeOfVillages.View
                     c.Effects.Add("Bonded creeps beside the hero: it fights harder");
                     c.Effects.Add(u.name + ": " + u.hp + " health, " + u.damage + " damage");
                     c.CostNote = "Cost a wave: " + u.costFood + " food" + (u.costGold > 0 ? ", " + u.costGold + " gold" : "");
-                    c.Hint = "Opens the board (B): put them in that lane's columns";
+                    c.Hint = "Opens the board (B): put them in that trail's columns";
                     return c;
                 }
                 default: return null;
