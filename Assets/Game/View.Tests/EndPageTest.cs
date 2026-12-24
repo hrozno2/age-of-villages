@@ -15,28 +15,18 @@ namespace AgeOfVillages.View.Tests
     /// </summary>
     public class EndPageTest
     {
-        string rootBefore, folder;
         PanelSettings settings;
         MatchRunner runner;
 
         [SetUp]
-        public void AsInTheApp()
-        {
-            MatchWiring.OldGame = false;
-            rootBefore = SaveSlots.RootOverride;
-            folder = Path.Combine(Path.GetTempPath(), "age-of-villages-end-page-" + System.Guid.NewGuid().ToString("N"));
-            Directory.CreateDirectory(folder);
-            SaveSlots.RootOverride = folder;
-        }
+        public void AsInTheApp() { MatchWiring.OldGame = false; }
 
         [TearDown]
         public void PutBack()
         {
             MatchWiring.OldGame = true;
-            SaveSlots.RootOverride = rootBefore;
             if (settings != null) { settings.targetTexture = null; settings.clearColor = false; }
             settings = null;
-            Directory.Delete(folder, true);
         }
 
         // A match of the core game up to this tick; the player's town is played by a bot or by nobody.
