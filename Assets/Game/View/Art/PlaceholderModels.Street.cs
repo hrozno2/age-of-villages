@@ -163,10 +163,10 @@ namespace AgeOfVillages.View
             for (int i = 0; i < 3; i++) Post(x0 - 0.6f + i * 0.6f, -0.73f, b, b + 0.82f, 0.055f, Swatch.Paint);
             Deck(x0, -0.5f, 1.38f, 0.58f, b, 6);
             Sign(new Vector3(x0, b + 0.83f, -0.82f), 1.1f, 0.22f, "DOCTOR", team);
-            // The sign: a white board with a red-brown cross, hung from the porch.
+            // The sign: a white board with a green cross, hung from the porch.
             body.Block(new Vector3(x0 + 0.34f, b + 0.44f, -0.79f), new Vector3(0.28f, 0.28f, 0.03f), Swatch.Canvas);
-            body.Block(new Vector3(x0 + 0.34f, b + 0.48f, -0.81f), new Vector3(0.07f, 0.2f, 0.02f), Swatch.Brick);
-            body.Block(new Vector3(x0 + 0.34f, b + 0.545f, -0.812f), new Vector3(0.2f, 0.07f, 0.02f), Swatch.Brick);
+            body.Block(new Vector3(x0 + 0.34f, b + 0.48f, -0.81f), new Vector3(0.07f, 0.2f, 0.02f), Swatch.Leaf);
+            body.Block(new Vector3(x0 + 0.34f, b + 0.545f, -0.812f), new Vector3(0.2f, 0.07f, 0.02f), Swatch.Leaf);
             LampPost(x0 - 0.7f, -0.9f, 0.9f);
             // The buggy.
             body.Block(new Vector3(0.74f, 0.28f, 0.16f), new Vector3(0.36f, 0.12f, 0.5f), Swatch.FeltBlack, Swatch.Leather);

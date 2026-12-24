@@ -78,7 +78,7 @@ namespace AgeOfVillages.View
 
         static void Medic(Swatch team)
         {
-            // A pale apron over the side's colour, and over the pack the healers' cross on a white board; a bag in the hand.
+            // A pale apron over the side's colour, and over the pack a green cross on a white board (a red one is the Red Cross's own); a bag in the hand.
             Legs(0.065f, 0.28f, 0.078f, trousersNow, bootsNow);
             Trunk(0.27f, new Vector2(0.14f, 0.1f), new Vector2(0.165f, 0.105f), 0.29f, team, 7);
             Hang(new Cloth { At = new Vector3(0f, 0.12f, 0f), Hem = new Vector2(0.19f, 0.15f), Top = new Vector2(0.158f, 0.118f), Height = 0.3f, Sides = 8, From = -75f, To = 75f }, Swatch.Paint);
@@ -88,8 +88,8 @@ namespace AgeOfVillages.View
             Rod(new Vector3(0f, 0.4f, -0.2f), new Vector3(0f, 0.86f, -0.22f), 0.03f, 0.028f, Swatch.TimberDark);
             Plain();
             f.Block(new Vector3(0f, 0.82f, -0.22f), new Vector3(0.27f, 0.27f, 0.024f), Swatch.Paint);
-            f.Block(new Vector3(0f, 0.85f, -0.22f), new Vector3(0.065f, 0.21f, 0.05f), Swatch.BarnRed);
-            f.Block(new Vector3(0f, 0.92f, -0.22f), new Vector3(0.21f, 0.065f, 0.05f), Swatch.BarnRed);
+            f.Block(new Vector3(0f, 0.85f, -0.22f), new Vector3(0.065f, 0.21f, 0.05f), Swatch.Leaf);
+            f.Block(new Vector3(0f, 0.92f, -0.22f), new Vector3(0.21f, 0.065f, 0.05f), Swatch.Leaf);
             SoldierArm(-1, new Vector3(-0.17f, 0.51f, 0f), new Vector3(-0.235f, 0.39f, 0.02f), new Vector3(-0.235f, 0.27f, 0.09f), 0.07f, team, Swatch.Paint);
             f.Block(new Vector3(-0.235f, 0.13f, 0.1f), new Vector3(0.09f, 0.13f, 0.19f), bootsNow);
             SoldierArm(1, new Vector3(0.17f, 0.51f, 0f), new Vector3(0.235f, 0.4f, 0.03f), new Vector3(0.16f, 0.42f, 0.18f), 0.07f, team, Swatch.Paint);
