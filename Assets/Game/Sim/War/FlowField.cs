@@ -161,7 +161,10 @@ namespace AgeOfVillages.Sim
         internal static FlowField GetPoint(MatchState s, GameDefs d, int player, TilePos to)
         {
             if (player < 0 || player >= s.Players.Length) return null;
-            int x = Math.Max(0, Math.Min(s.Map.Width - 1, to.X)) & ~1, y = Math.Max(0, Math.Min(s.Map.Height - 1, to.Y)) & ~1;
+            int x = Math.Max(0, Math.Min(s.Map.Width - 1, to.X)), y = Math.Max(0, Math.Min(s.Map.Height - 1, to.Y));
+            var even = new TilePos(x & ~1, y & ~1);
+            // The core game: free ground right behind a house or a rock is its own goal; a hero stopped on the near side.
+            if (!Stream.On(s) || !MovementSystem.Blocks(s, even, 0) || MovementSystem.Blocks(s, new TilePos(x, y), 0)) { x = even.X; y = even.Y; }
             var cache = FlowFieldCache.Of(s, d);
             int tile = y * s.Map.Width + x, key = tile * 8 + player;
             if (!cache.PointFields.TryGetValue(key, out var f))

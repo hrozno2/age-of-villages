@@ -109,6 +109,26 @@ namespace AgeOfVillages.Sim.Tests
             Assert.Less(Geo.DistSq(hero.Pos, plan.WalkTo), 1000L * 1000, "in thirty seconds it is there");
         }
 
+        // The way round ends on even tiles only. With the house on that tile a hero stopped before the house, seventeen
+        // seconds long at a gate of the crater, twenty seconds into a match.
+        [Test]
+        public void AHeroGetsToAPlaceRightBehindAHouse()
+        {
+            var m = New();
+            var o = Open(m, 12, 8);
+            int x = (o.X + 5) | 1, y = (o.Y + 3) & ~1; // the house stands on x and x + 1, and x + 1 is even
+            TestWorld.CompleteBuilding(m, 0, "house", x, y);
+            var h = Teams.At(m.State, 0, 0);
+            var hero = HeroSystem.HeroUnit(m.State, h);
+            var plan = TeamSystem.Of(m.State, h);
+            hero.Pos = Geo.TileCenter(new TilePos(x - 3, y));
+            h.Mode = HeroMode.Lane;
+            plan.HasWalk = true;
+            plan.WalkTo = Geo.TileCenter(new TilePos(x + 2, y));
+            for (int i = 0; i < 100; i++) MovementSystem.Step(m.State, m.Defs);
+            Assert.Less(Geo.DistSq(hero.Pos, plan.WalkTo), 1000L * 1000, "in ten seconds it is there");
+        }
+
         // On its way up to a tower it may not enter alone, a hero stopped a step and a half before a bend of its trail,
         // where the rules still sent it to that bend: it stood there until soldiers came by.
         [Test]

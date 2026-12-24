@@ -279,7 +279,7 @@ namespace AgeOfVillages.Sim
             }
         }
 
-        static bool Blocks(MatchState s, TilePos t, int except)
+        internal static bool Blocks(MatchState s, TilePos t, int except)
         {
             int id = s.Occupancy.BuildingAt(t);
             return (id != 0 && id != except) || TerrainRules.Blocks(s, t); // maps round: water and mesa
