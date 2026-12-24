@@ -768,12 +768,12 @@
     },
     "t03": {
       "reason": "The pay for the whole south was robbed on its way, and the robbers went to ground in the camps by the trails.",
-      "goal": "Clear six camps before the other side does.",
+      "goal": "Clear twelve camps before the other side does.",
       "twist": "The empty pay car stands in the yard, with that same odd knot on its door."
     },
     "t04": {
       "reason": "The river meadows feed two nations. Fill your stores before the frost.",
-      "goal": "Carry in 1500 food before the other side does.",
+      "goal": "Carry in 3500 food before the other side does.",
       "twist": "Drovers ride in to help you after four minutes.",
       "defendTwist": "Drovers ride in to help the attackers after four minutes."
     },
@@ -815,7 +815,7 @@
     },
     "t12": {
       "reason": "Deep wells, steady tolls. In this heat the beasts hold the water, and whoever drives them off drinks.",
-      "goal": "Clear eight camps before the other side does.",
+      "goal": "Clear sixteen camps before the other side does.",
       "twist": "The heat slows everyone."
     },
     "t13": {

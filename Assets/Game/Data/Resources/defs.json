@@ -100,7 +100,7 @@
     "city": {
       "gold": 900, "wood": 900, "food": 1200, "people": 44, "wavePercent": 0, "heroLevel": 5, "hallTier": 3, "wallLevel": 2, "guardPercent": 100,
       "buildings": [
-        { "id": "watchtower", "count": 4 }, { "id": "house", "count": 8 }, { "id": "farm", "count": 2 }, { "id": "mine", "count": 1 }, { "id": "lumbercamp", "count": 1 }, { "id": "homestead", "count": 2 },
+        { "id": "watchtower", "count": 4 }, { "id": "house", "count": 8 }, { "id": "farm", "count": 2 }, { "id": "mine", "count": 1 }, { "id": "lumbercamp", "count": 1 }, { "id": "homestead", "count": 1 },
         { "id": "saloon", "count": 1 }, { "id": "sheriff", "count": 2 }, { "id": "range", "count": 2 }, { "id": "stable", "count": 1 },
         { "id": "smithy", "count": 1 }, { "id": "generator", "count": 1 }, { "id": "teslaworkshop", "count": 1 }, { "id": "conjurer", "count": 1 },
         { "id": "university", "count": 1 }, { "id": "monastery", "count": 1 }, { "id": "market", "count": 1 }
