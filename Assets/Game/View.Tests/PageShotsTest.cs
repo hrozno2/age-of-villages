@@ -81,21 +81,25 @@ namespace AgeOfVillages.View.Tests
             if (Wanted("badlands"))
             {
                 yield return Open(MapLayout.Badlands, 1, "", "");
+                yield return Boards("choice-start");
                 yield return Fight("battle-a", 7280, 34);
+                yield return MatchScreen("match-a");
                 yield return Fight("battle-b", 7980, 36);
+                yield return MatchScreen("match-b");
+                yield return Boards("choice-late");
                 yield return Play(8980);
                 yield return Live(3f);
-                Dusk(0.55f);
-                yield return Look("town", TownLookViewTest.HallCentre(runner.Match, 0), null);
+                yield return Look("town", TownLookViewTest.HallCentre(runner.Match, 0), null, 0.55f);
                 yield return Fight("battle-c", 9000, 40);
                 yield return Fight("battle-d", 9310, 34);
                 yield return Beast("monster-a", 10100);
             }
             if (Wanted("lava"))
             {
-                yield return Open(MapLayout.AshfallCaldera, 1, "human", "orc");
-                yield return Beast("lava-a", 3440);
-                yield return Fight("lava-b", 6340, 28);
+                yield return Open(MapLayout.AshfallCaldera, 2, "human", "orc");
+                yield return Beast("lava-a", 4330);
+                yield return Fight("lava-b", 7150, 40);
+                yield return Beast("lava-c", 7790);
             }
             if (Wanted("snow"))
             {
@@ -185,6 +189,7 @@ namespace AgeOfVillages.View.Tests
             blur.focalLength.Override(60f);
             blur.aperture.Override(5.6f);
             blur.focusDistance.Override(10f);
+            blur.active = false;
             var volume = new GameObject("Lens").AddComponent<Volume>();
             volume.isGlobal = true; volume.priority = 30f; volume.sharedProfile = lens;
             GraphicsQuality.ReachShadows(110f);
@@ -209,8 +214,7 @@ namespace AgeOfVillages.View.Tests
             var heroes = new List<Unit>();
             for (float ask = size; Biggest(heroes, out at) < ask && s.Winner == Winner.None; ask -= 0.05f) yield return null;
             Debug.Log("[page] " + name + " at tick " + s.Tick + ", size " + Biggest(heroes, out at) + ", " + heroes.Count + " heroes at " + at);
-            Dusk(0.8f);
-            yield return Look(name, at, heroes);
+            yield return Look(name, at, heroes, 0.8f);
         }
 
         // A great monster with the most heroes round it.
@@ -230,8 +234,7 @@ namespace AgeOfVillages.View.Tests
             }
             if (beast == null) yield break;
             Debug.Log("[page] " + name + " at tick " + s.Tick + ", " + heroes.Count + " heroes round " + UnitStats.Of(s, runner.Match.Defs, beast).id + " at " + WorldSpace.FromMilli(beast.Pos));
-            Dusk(0.6f);
-            yield return Look(name, WorldSpace.FromMilli(beast.Pos), heroes);
+            yield return Look(name, WorldSpace.FromMilli(beast.Pos), heroes, 0.6f);
         }
 
         static float Tiles(Vec2i a, Vec2i b) { return (WorldSpace.FromMilli(a) - WorldSpace.FromMilli(b)).magnitude; }
@@ -260,16 +263,13 @@ namespace AgeOfVillages.View.Tests
 
         // ---------------- The camera ----------------
 
-        void Dusk(float dusk)
+        // The world stands still in this light (0 the day's own, 1 sundown) while the camera goes round it.
+        IEnumerator Look(string name, Vector3 at, List<Unit> heroes, float dusk)
         {
-            day.enabled = false; // the hour stands still
+            day.enabled = false;
             day.Apply(0f, dusk);
             grade.Set(0.5f);
-        }
-
-        // The world stands still while the camera goes round it.
-        IEnumerator Look(string name, Vector3 at, List<Unit> heroes)
-        {
+            blur.active = true;
             foreach (var n in Marks)
             {
                 var go = GameObject.Find(n);
@@ -285,7 +285,37 @@ namespace AgeOfVillages.View.Tests
             cam.fieldOfView = fov;
             rts.enabled = true;
             cam.cullingMask = mask;
+            blur.active = false;
+            grade.Set(0f);
+            day.TurnSun(float.NaN);
+            day.enabled = true;
         }
+
+        // ---------------- The screen as a player has it ----------------
+
+        // The town on one side, the fight nearest to it on the other.
+        IEnumerator MatchScreen(string name)
+        {
+            Biggest(new List<Unit>(), out var at);
+            rts.LookAt(Vector3.Lerp(TownLookViewTest.HallCentre(runner.Match, 0), at, 0.55f), RtsCamera.HomeHeight);
+            yield return Screen(name, Hud(), 1920, 1080, 0.5f);
+        }
+
+        // The Play Style board and the Hero Shop.
+        IEnumerator Boards(string name)
+        {
+            rts.LookAt(TownLookViewTest.HallCentre(runner.Match, 0), RtsCamera.HomeHeight);
+            BuildBoardHud.SetOpen(true);
+            yield return Screen(name + "-board", Hud(), 1920, 1080, 0.5f);
+            BuildBoardHud.SetOpen(false);
+            var shop = ShopSystem.BuildingOf(s, runner.HumanPlayer);
+            var hand = Object.FindAnyObjectByType<PlacementController>();
+            if (shop != null) hand.Select(shop.Id);
+            yield return Screen(name + "-shop", Hud(), 1920, 1080, 0.5f);
+            hand.Select(0);
+        }
+
+        static UIDocument Hud() { return Object.FindAnyObjectByType<HudController>().GetComponent<UIDocument>(); }
 
         // Small pictures from all round, and over both shoulders of every hero near.
         IEnumerator Fan(string name, Vector3 at, List<Unit> heroes)
