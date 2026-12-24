@@ -108,6 +108,7 @@ namespace AgeOfVillages.View
         static bool NeedsTwin(string id, int owner)
         {
             string race = RaceLooks(id) ? BuildingRace(owner) : "";
+            if (BoardLookOf(owner) != null) return false; // a build's look has no people's crown
             return !string.IsNullOrEmpty(race) && race != "orc";
         }
 
