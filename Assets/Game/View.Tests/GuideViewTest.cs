@@ -170,8 +170,8 @@ namespace AgeOfVillages.View.Tests
             Assert.IsFalse(end.MenuOpen);
             Assert.IsFalse(runner.Paused);
 
-            // The first tip is the build (owner, 24 Dec): the Build button glows, the board waits for a click, and the tip's
-            // own button opens it. Picking a build answers the tip.
+            // The first tip is the build (owner, 24 Dec): the Build button glows, the board waits for a click, and a click on
+            // the button opens it. Picking a build answers the tip.
             bool buildSaid = false;
             for (int i = 0; i < EventFeed.Current.Count; i++) buildSaid |= EventFeed.Current.TextOf(i).StartsWith(TrainingOverlay.Speaker) && EventFeed.Current.TextOf(i).Contains("Pick your build");
             Assert.IsTrue(buildSaid, "the first tip asks for the build");
@@ -179,9 +179,9 @@ namespace AgeOfVillages.View.Tests
             Assert.IsTrue(Shown(buildButton), "the Build button is there from the start");
             Assert.IsTrue(buildButton.ClassListContains(BuildBoardHud.ReadyClass), "and glows");
             Assert.IsFalse(BuildBoardHud.Open, "the board waits to be opened");
-            Click(hud.Root.Q<Button>("guide-show"));
+            Click(buildButton);
             for (int f = 0; f < 3; f++) yield return null;
-            Assert.IsTrue(BuildBoardHud.Open, "the tip's button opens the board");
+            Assert.IsTrue(BuildBoardHud.Open, "a click on the button opens the board");
             Assert.IsTrue(Shown(hud.Root.Q(BuildBoardHud.WindowName)));
             yield return Shot(doc, "guide-build", 1366, 768);
             Click(hud.Root.Q<Button>("build-board-build-0"));

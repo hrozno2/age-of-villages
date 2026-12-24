@@ -269,9 +269,8 @@ namespace AgeOfVillages.View
             for (int i = 0; i < perks.Length; i++)
             {
                 if (BuildBoard.HasPerk(s, me, i)) State(perks[i], Can.Chosen, "Yours");
-                else if (BuildBoard.CanPickPerk(s, d, me, i)) State(perks[i], Can.Open, r.perkCost + " points");
-                else if (count >= most) State(perks[i], Can.Other, "");
-                else State(perks[i], Can.Locked, r.perkCost + " points");
+                else if (BuildBoard.CanPickPerk(s, d, me, i)) State(perks[i], Can.Open, "Buy");
+                else State(perks[i], count >= most ? Can.Other : Can.Locked, ""); // the price is on the line above
             }
         }
 

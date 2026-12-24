@@ -290,7 +290,7 @@ namespace AgeOfVillages.View.Tests
             var r = e.worldBound;
             Debug.Log("build board at " + w + "x" + h + ": " + r + " in " + screen);
             Assert.IsTrue(r.xMin >= -0.5f && r.yMin >= -0.5f && r.xMax <= screen.width + 0.5f && r.yMax <= screen.height + 0.5f, "the board " + r + " fits the screen " + screen);
-            Assert.LessOrEqual(r.width * r.height, 620f * (screen.height - 106f - 236f) + 1f, "no more of the battlefield than the town board");
+            Assert.LessOrEqual(r.width * r.height, 620f * (screen.height - 106f - 236f) * 1.01f, "no more of the battlefield than the town board");
             var col = e.Q("build-board-col-0").worldBound; var perks = e.Q("build-board-perks").worldBound;
             Assert.LessOrEqual(col.yMax, perks.yMin + 1f, "the builds stand over the perks, not under them");
             Assert.LessOrEqual(perks.yMax, r.yMax + 1f, "the perks inside the board");

@@ -208,7 +208,7 @@ namespace AgeOfVillages.View
             var got = new NewsButton("guide-next", "Got it", Close);
             var skip = new NewsButton("guide-skip-all", "Skip all", SkipAll);
             string words = TrainingOverlay.Speaker + ": " + t.title + ". " + body.text;
-            if (CanShow(t.id)) EventFeed.PostButtons(NewsKind.Brass, "guide:" + t.id, words, "icon-g-guard", 600f, new NewsButton("guide-show", Board(t.id) ? "Open it" : "Show me", Show), got, skip);
+            if (CanShow(t.id)) EventFeed.PostButtons(NewsKind.Brass, "guide:" + t.id, words, "icon-g-guard", 600f, new NewsButton("guide-show", "Show me", Show), got, skip);
             else EventFeed.PostButtons(NewsKind.Brass, "guide:" + t.id, words, "icon-g-guard", 600f, got, skip);
         }
 
@@ -407,18 +407,13 @@ namespace AgeOfVillages.View
 
         static bool CanShow(string id)
         {
-            return id == "trails" || id == "upgrades" || id == "shop" || id == "brew" || id == "bugle" || id == "raid" || Board(id);
-        }
-
-        // The tips about the build board: their button opens it (the board never opens by itself).
-        static bool Board(string id) { return id == "welcome" || id == "boardtown" || id == "boardperk";
+            return id == "trails" || id == "upgrades" || id == "shop" || id == "brew" || id == "bugle" || id == "raid";
         }
 
         void Show()
         {
             var m = runner.Match;
             if (m == null || current < 0) return;
-            if (Board(tips[current].id)) { BuildBoardHud.SetOpen(true); return; }
             Building b = null;
             foreach (var x in m.State.Buildings) if (x.Id == subject) { b = x; break; }
             if (b == null) return;
