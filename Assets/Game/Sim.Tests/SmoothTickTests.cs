@@ -225,6 +225,47 @@ namespace AgeOfVillages.Sim.Tests
             Assert.Greater(seen[2], 0, "some shut the hall in");
         }
 
+        // What each side attacks next on each trail is found once and kept: as towers and whole towns fall it must stay the
+        // one found anew.
+        [TestCase(MapLayout.Badlands)]
+        [TestCase(MapLayout.BlackSpire)]
+        public void TheNextEnemyBuildingKeptIsTheOneFoundAnew(MapLayout layout)
+        {
+            var session = new MatchSession(layout, 4, 5, 0, TestWorld.LoadDefs(), houseRules: Stream.Id) { BotPlaysHuman = true };
+            var m = session.Match;
+            var s = m.State;
+            var rng = new Random(5);
+            Func<string> next = () =>
+            {
+                string all = "";
+                for (int p = 0; p < s.Players.Length; p++)
+                    for (int lane = 0; lane < s.Map.Lanes.Length; lane++) all += (Lanes.NextEnemyStructure(s, m.Defs, p, lane)?.Id ?? 0) + " " + (Lanes.Front(s, m.Defs, p, lane)?.Id ?? 0) + "  ";
+                return all;
+            };
+            Action<string> check = when =>
+            {
+                string kept = next();
+                s.Occupancy.Touch(); // now everything is looked up again
+                Assert.AreEqual(next(), kept, layout + " tick " + s.Tick + " " + when);
+            };
+            int hall = TestWorld.Def(m, Placement.TownHallId);
+            var seen = new HashSet<string>();
+            for (int round = 0; s.Winner == Winner.None && round < 60; round++)
+            {
+                var towers = s.Buildings.FindAll(x => x.Hp > 0 && x.Def != hall && m.Defs.buildings[x.Def].laneTier > 0);
+                bool town = towers.Count == 0 || (s.Players.Length > 2 && round % 5 == 4); // of five towns some fall early
+                var standing = town ? s.Buildings.FindAll(x => x.Hp > 0 && x.Def == hall) : towers;
+                standing[rng.Next(standing.Count)].Hp = 0;
+                check("a building down");
+                session.Step();
+                check("a tick later");
+                for (int i = 0; i < 25; i++) session.Step();
+                check("in play");
+                seen.Add(next());
+            }
+            Assert.Greater(seen.Count, 6, "the answers changed as the towns fell");
+        }
+
         // Which towers stand unguarded is worked out once for a side while all heroes decide: together they must decide as
         // they do one by one, and once they are done nothing old may be left over.
         [Test]

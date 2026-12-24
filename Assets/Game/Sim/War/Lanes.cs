@@ -127,9 +127,15 @@ namespace AgeOfVillages.Sim
         /// <summary>
         /// What a unit of <paramref name="owner"/> in <paramref name="lane"/> attacks next: the other player's standing
         /// lane tower in that lane with the lowest laneTier; when none stands, the other player's town hall. Null only
-        /// when that hall is gone.
+        /// when that hall is gone. Heroes ask many times a tick, so it is found once and kept (FlowFieldCache.LaneGoal).
         /// </summary>
         public static Building NextEnemyStructure(MatchState s, GameDefs d, int owner, int lane)
+        {
+            bool kept = owner >= 0 && owner < s.Players.Length && lane >= 0 && lane < s.Map.Lanes.Length;
+            return kept ? FlowFieldCache.Of(s, d).LaneGoal(s, d, owner, lane) : FindNext(s, d, owner, lane);
+        }
+
+        internal static Building FindNext(MatchState s, GameDefs d, int owner, int lane)
         {
             int hallDef = DefIndex.Building(d, Placement.TownHallId);
             int foe = SeatSystem.Active(s) ? Foe(s, owner, lane) : -1;

@@ -802,7 +802,7 @@ namespace AgeOfVillages.Sim
             var b = laneGoals[slot];
             if (laneGoalsVersion[slot] != s.Occupancy.Version || b == null || b.Hp <= 0)
             {
-                b = Lanes.NextEnemyStructure(s, d, player, lane);
+                b = Lanes.FindNext(s, d, player, lane);
                 laneGoals[slot] = b;
                 laneGoalsVersion[slot] = s.Occupancy.Version;
             }
