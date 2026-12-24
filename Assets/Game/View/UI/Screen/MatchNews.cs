@@ -23,7 +23,8 @@ namespace AgeOfVillages.View
         int shownTick = -1;
         int asked; // the building "Put to work" was pressed for, until the line has said who works there now
         string watched = "", saved = "";
-        readonly AttackAlerts attacks = new AttackAlerts();
+        readonly AttackAlerts attacks = new AttackAlerts(), theirs = new AttackAlerts();
+        bool hallSaid;
         static RtsCamera rig;
 
         public void Build(VisualElement root, MatchRunner runner)
@@ -40,7 +41,9 @@ namespace AgeOfVillages.View
         public static void Look(Vector3 at)
         {
             if (rig == null) rig = Object.FindAnyObjectByType<RtsCamera>();
-            if (rig != null) rig.LookAt(at, rig.Height);
+            if (rig == null) return;
+            rig.SetWatching(false); // a followed hero would pull the view straight back
+            rig.LookAt(at, rig.Height);
         }
 
         public void Refresh()
@@ -52,9 +55,10 @@ namespace AgeOfVillages.View
             var s = m.State;
             if (s.Tick == shownTick && boundTo == m) return;
             shownTick = s.Tick;
-            if (boundTo != m) { boundTo = m; attacks.Scan(s, runner.HumanPlayer); }
+            if (boundTo != m) { boundTo = m; attacks.Scan(s, runner.HumanPlayer); hallSaid = false; }
             if (s.Winner != Winner.None) return;
             Attacks(m);
+            if (!hallSaid) TheirHall(m);
             if (s.Tick % 5 != 0) return;
             Wants(m);
         }
@@ -82,6 +86,19 @@ namespace AgeOfVillages.View
                 else if (a.Fell) EventFeed.Post(NewsKind.Red, "fell:" + a.BuildingId, "Your " + bd.name + " is gone", "Look", () => Look(at), "icon-i-alert");
                 else if (Sim.Placement.InZone(s, d, me, a.Origin)) EventFeed.Post(NewsKind.Red, "hit:town", "Your town is under attack", "Look", () => Look(at), "icon-i-alert", 30f);
                 else EventFeed.Post(NewsKind.Red, "hit:" + bd.id, "Your " + bd.name + " is under attack", "Look", () => Look(at), "icon-i-alert");
+            }
+        }
+
+        // The goal of the match, said once: the first hit on their Town Hall.
+        void TheirHall(Match m)
+        {
+            int n = theirs.Scan(m.State, Sides.Rival(m.State, runner.HumanPlayer));
+            for (int i = 0; i < n; i++)
+            {
+                if (m.Defs.buildings[theirs[i].Def].id != Sim.Placement.TownHallId) continue;
+                var at = WorldSpace.FootprintCenter(theirs[i].Origin, 3, 3);
+                // The key starts with the event's number: this happened in the match, it is no advice that has to wait.
+                hallSaid = EventFeed.Post(NewsKind.Brass, (int)MatchEventKind.TownAttack + ":their hall", "Their Town Hall is under attack", "Look", () => Look(at), "icon-i-tower");
             }
         }
 

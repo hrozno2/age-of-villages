@@ -6,8 +6,8 @@ using UnityEngine.UIElements;
 namespace AgeOfVillages.View
 {
     /// <summary>
-    /// The end of the match and the pause menu. When the match has a winner it stops and the end screen shows Victory,
-    /// Defeat or Draw for the human, how long the match lasted, and Play again (<see cref="MatchRunner.Restart"/>) and
+    /// The end of the match and the pause menu. When the match has a winner it stops (a Town Hall that fell is seen to
+    /// fall first) and the end screen shows Victory, Defeat or Draw for the human, how long the match lasted, and Play again (<see cref="MatchRunner.Restart"/>) and
     /// Quit. During a match Esc, when nothing nearer used it (placing, a selection, the board), opens a small menu that
     /// pauses the match: Resume, Save, Load (a list of the save slots), Settings, Resign, Quit to main menu (autosaves). Both cover the screen, so the world takes no clicks behind them.
     /// </summary>
@@ -27,6 +27,10 @@ namespace AgeOfVillages.View
         Label title, subtitle, length;
         VisualElement summary; // loss-feedback round: "How it went"
         bool endShown;
+
+        const float FallSeconds = 3f;
+        bool wasOn; // the match was still being played a frame ago: its end happens before the player's eyes
+        float endAt;
 
         /// <summary>The summary shown on the end screen now (null before the end), for tests.</summary>
         public MatchSummary Summary { get; private set; }
@@ -192,7 +196,7 @@ namespace AgeOfVillages.View
 
             endScreen.AddToClassList("hidden");
             pauseMenu.AddToClassList("hidden");
-            endShown = false;
+            endShown = wasOn = false;
             MenuOpen = runner.MenuUp = false;
             Hud(false);
         }
@@ -247,9 +251,11 @@ namespace AgeOfVillages.View
 
             if (s.Winner != Winner.None)
             {
-                if (!endShown) ShowEnd(s);
+                if (wasOn) { wasOn = false; endAt = Time.unscaledTime + (LookAtTheFall(s) ? FallSeconds : 0f); }
+                if (!endShown && Time.unscaledTime >= endAt) ShowEnd(s);
                 return;
             }
+            wasOn = true;
             if (endShown) HideEnd(); // a new match was started
             if (CampaignBattle.Fighting != null && Time.unscaledTime > noteUntil && (Cine.CineDirector.Current == null || !Cine.CineDirector.Current.Playing)) { string news = CampaignGoal.News(runner); if (news != null) ShowNotice(news); }
 
@@ -279,6 +285,7 @@ namespace AgeOfVillages.View
             if (TownPlanPanel.CloseOnEscape(frame)) return; // then the Town plan checklist
             // then a hero's card, the team calls or the town drawer; in a lesson those are the lesson's, and Esc is the way out
             if (runner.Mission == null && MatchScreen.CloseOnEscape(frame)) return;
+            if (placement != null && placement.EscapeCameLate()) return; // meant for what has just closed by itself
             OpenMenu();
         }
 
@@ -338,6 +345,16 @@ namespace AgeOfVillages.View
 #else
             Application.Quit();
 #endif
+        }
+
+        // The Town Hall whose fall ended the match: the view goes there. False when none did (resigned, sundown, a goal) and
+        // with more than two towns, where a fallen hall stays on the map as a ruin.
+        bool LookAtTheFall(MatchState s)
+        {
+            var hall = s.Map.TownHalls[Sides.Won(s, runner.HumanPlayer) ? Sides.Rival(s, runner.HumanPlayer) : runner.HumanPlayer];
+            if (MenuOpen || SeatSystem.Active(s) || s.Buildings.Exists(b => b.Origin.X == hall.X && b.Origin.Y == hall.Y && b.Hp > 0)) return false;
+            MatchNews.Look(WorldSpace.FootprintCenter(hall, 3, 3));
+            return true;
         }
 
         void ShowEnd(MatchState s)
