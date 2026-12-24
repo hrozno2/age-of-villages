@@ -509,12 +509,11 @@ namespace AgeOfVillages.Sim
         /// has to get off a new building's site first, and where the way does not lead on along the trail: before a
         /// building that stands on it the way goes across, and a step back to its place would undo that for good.
         /// </summary>
-        [ThreadStatic] public static int SideRule; // THROW-AWAY, never commit
         internal static bool Side(MatchState s, GameDefs d, Unit u, out Vec2i step)
         {
             step = default(Vec2i);
             if (u.IsHero || u.Owner < 0 || u.Owner >= s.Players.Length || u.TargetEntityId != 0 || u.Lane < 0 || u.Lane >= s.Map.Lanes.Length) return false;
-            if (SideRule != 1 && s.Occupancy.BuildingAt(new TilePos(u.Pos.X / Geo.Tile, u.Pos.Y / Geo.Tile)) != 0) return false;
+            if (s.Occupancy.BuildingAt(new TilePos(u.Pos.X / Geo.Tile, u.Pos.Y / Geo.Tile)) != 0) return false;
             var w = s.Map.Lanes[u.Lane].Waypoints;
             long best = 6L * Geo.Tile, bx = 0, by = 0; // farther off than this it only walks back
             bool found = false;
@@ -533,26 +532,15 @@ namespace AgeOfVillages.Sim
             long go = (u.Id * 7 % 5 - 2) * 700 - best;
             go = go > 90 ? 90 : go < -90 ? -90 : go;
             step = new Vec2i((int)(bx * go / 1000), (int)(by * go / 1000));
-            // The way on from there, to the middle of the field's next tile, has to lead at least half as far along the trail
-            // as across it. A stricter share would put the soldiers back in single file.
+            // The way on from there, to the middle of the field's next tile, has to lead along the trail and not straight
+            // across it. On open ground even a soldier on an outer place goes one part along for three across: ask for more
+            // and it weaves.
             var way = LaneRoutes.Field(s, d, u.Owner, u.Lane, s.Players[u.Owner].TargetId);
             if (way == null) return false;
             var there = new Vec2i(u.Pos.X + step.X, u.Pos.Y + step.Y);
-            var at = new TilePos(there.X / Geo.Tile, there.Y / Geo.Tile); var to = way.Next(at);
-            var next = Geo.TileCenter(to);
+            var next = Geo.TileCenter(way.Next(new TilePos(there.X / Geo.Tile, there.Y / Geo.Tile)));
             long nx = next.X - there.X, ny = next.Y - there.Y, along = nx * by - ny * bx, across = nx * bx + ny * by;
-            int back = Lanes.Backwards(s, u.Lane, u.Owner) ? -1 : 1;
-            long tileAlong = back * ((to.X - at.X) * by - (to.Y - at.Y) * bx), tileAcross = Math.Abs((to.X - at.X) * bx + (to.Y - at.Y) * by);
-            along *= back; across = Math.Abs(across);
-            switch (SideRule)
-            {
-                case 1: return true;
-                case 2: return 2 * along >= across;
-                case 3: return 3 * along >= across;
-                case 5: return tileAlong > 0 && tileAlong >= tileAcross;
-                case 6: return tileAlong > 0 && along > 0;
-            }
-            return tileAlong > 0 && 3 * along >= across; // 0 and 4
+            return 3 * (Lanes.Backwards(s, u.Lane, u.Owner) ? -along : along) >= Math.Abs(across);
         }
 
         /// <summary>The share of a hero's hit the soldiers round its target take: grows with its level, so a grown hero holds a crowd and only a bigger one overwhelms it.</summary>
