@@ -57,14 +57,14 @@ namespace AgeOfVillages.Sim.Tests
         public static string[] Mirror(int seed, int swap, GameDefs d)
         {
             if (swap == 0 || Environment.GetEnvironmentVariable("LOOP_MIRROR") == "0" || d.comps == null || d.comps.comps == null) return null;
-            var drawn = new MatchSetup { Seed = seed };
+            var drawn = new MatchSetup { OldGame = true, Seed = seed };
             return new[] { d.comps.comps[TeamComps.Draw(drawn, d, 1)].id, d.comps.comps[TeamComps.Draw(drawn, d, 0)].id };
         }
 
         public static Res Run(int seed, int swap)
         {
             var defs = TestWorld.LoadDefs();
-            var setup = new MatchSetup { Map = MapGenerator.Create(MapLayout.Badlands, seed), Seed = seed, TeamSize = 5, Comps = Mirror(seed, swap, defs) };
+            var setup = new MatchSetup { OldGame = true, Map = MapGenerator.Create(MapLayout.Badlands, seed), Seed = seed, TeamSize = 5, Comps = Mirror(seed, swap, defs) };
             // LOOP_NOPLAN=1: the town plan off (as before the round); LOOP_NOFORM=1: the plan on, formations off.
             if (Environment.GetEnvironmentVariable("LOOP_NOPLAN") == "1") defs.plan = null;
             else if (Environment.GetEnvironmentVariable("LOOP_NOFORM") == "1") defs.plan.leash = 0;

@@ -86,7 +86,7 @@ namespace AgeOfVillages.Sim.Campaign
             return new MatchSetup
             {
                 Map = MapGenerator.Create(layout, Seed), Seed = Seed, TeamSize = MatchSession.DefaultTeamSize(layout), Bonuses = MatchBonuses(humanPlayer),
-                Weather = Weather, HouseRules = Stream.Id, Races = MatchRaces(humanPlayer), BotLevel = MatchBotLevel,
+                Weather = Weather, Races = MatchRaces(humanPlayer), BotLevel = MatchBotLevel,
                 Mission = MatchMission(humanPlayer),
             };
         }
@@ -124,7 +124,7 @@ namespace AgeOfVillages.Sim.Campaign
         {
             TryLayout(out var layout);
             return new MatchSession(layout, Seed, MatchSession.DefaultTeamSize(layout), humanPlayer, defs, comps, MatchBonuses(humanPlayer), null,
-                factions, MatchBotLevel, MatchRaces(humanPlayer), Weather, Stream.Id, mission: MatchMission(humanPlayer));
+                factions, MatchBotLevel, MatchRaces(humanPlayer), Weather, mission: MatchMission(humanPlayer));
         }
 
         /// <summary>Per match player, the bonus to hand a <see cref="MatchSession"/>.</summary>

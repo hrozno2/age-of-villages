@@ -95,7 +95,7 @@ namespace AgeOfVillages.Sim.Tests
             var defs = TestWorld.LoadDefs();
             defs.rules.waveIntervalTicks = 1000000;
             defs.heroes[0].unit.speed = 0;
-            return new Match(new MatchSetup { Map = MapGenerator.Create(layout, 1), Seed = 1 }, defs);
+            return new Match(new MatchSetup { OldGame = true, Map = MapGenerator.Create(layout, 1), Seed = 1 }, defs);
         }
 
         // An enemy-side deputy (owner 1 unless given) that is dead on the next tick, `tiles` east of the point.

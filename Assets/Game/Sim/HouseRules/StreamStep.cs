@@ -79,7 +79,7 @@ namespace AgeOfVillages.Sim
             int tier = TownTech.HallTier(s, player);
             var can = TownTech.CheckTier(s, d, player);
             if (posts < 3 * tier || (can != TechResult.Ok && can != TechResult.CannotAfford)) return default(NextStep);
-            var price = BountyBoard.Price(s, player, TownTech.TierPrice(d, tier + 1));
+            var price = TownTech.TierPrice(d, tier + 1);
             string text = "Your Town Hall can grow to " + TownTech.TierName(d, tier + 1) + ": more ground, higher levels and one more choice.";
             return Save(s, d, player, new NextStep { Kind = StepKind.Hall, Subject = tier + 1, Button = "Grow", Text = text }, price.Wood, price.Gold);
         }

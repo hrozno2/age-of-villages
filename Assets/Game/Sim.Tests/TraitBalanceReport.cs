@@ -30,7 +30,7 @@ namespace AgeOfVillages.Sim.Tests
             var results = new SeedResult[seeds.Length];
             for (int i = 0; i < seeds.Length; i++)
             {
-                var session = new MatchSession(MapLayout.ThreeLanes, seeds[i], 1, 0, defs, races: races, weather: weather) { BotPlaysHuman = true };
+                var session = new MatchSession(MapLayout.ThreeLanes, seeds[i], 1, 0, defs, races: races, weather: weather, oldGame: true) { BotPlaysHuman = true };
                 while (session.Match.State.Winner == Winner.None && session.Match.State.Tick < MaxTicks) session.Step();
                 results[i] = new SeedResult { Winner = session.Match.State.Winner, Ticks = session.Match.State.Tick };
             }
@@ -83,7 +83,7 @@ namespace AgeOfVillages.Sim.Tests
                 System.Threading.Tasks.Parallel.For(0, 2 * n, new System.Threading.Tasks.ParallelOptions { MaxDegreeOfParallelism = 6 }, i =>
                 {
                     bool raceFirst = i >= n;
-                    var session = new MatchSession(MapLayout.ThreeLanes, i % n + 1, 1, 0, defs, races: raceFirst ? new[] { race, "human" } : new[] { "human", race }) { BotPlaysHuman = true };
+                    var session = new MatchSession(MapLayout.ThreeLanes, i % n + 1, 1, 0, defs, races: raceFirst ? new[] { race, "human" } : new[] { "human", race }, oldGame: true) { BotPlaysHuman = true };
                     while (session.Match.State.Winner == Winner.None && session.Match.State.Tick < MaxTicks) session.Step();
                     var w = session.Match.State.Winner;
                     lock (gate)

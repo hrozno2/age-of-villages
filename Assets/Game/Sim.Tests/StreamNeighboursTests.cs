@@ -479,13 +479,13 @@ namespace AgeOfVillages.Sim.Tests
         [Test]
         public void ItIsSavedAndTheNormalGameHasNoneOfIt()
         {
-            var session = new MatchSession(MapLayout.Badlands, 5, 5, 0, TestWorld.LoadDefs(), houseRules: "stream") { BotPlaysHuman = true };
+            var session = new MatchSession(MapLayout.Badlands, 5, 5, 0, TestWorld.LoadDefs()) { BotPlaysHuman = true };
             for (int i = 0; i < 4000; i++) session.Step();
             Assert.Greater(StreamNeighbours.Links(session.Match.State, session.Match.Defs).Count, 0);
             session.Match.State.HouseRules.RaidWait[0] = 77;
             SavesAndPlaysOn(session);
 
-            var old = new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.Badlands, 1), Seed = 1, TeamSize = 5 }, TestWorld.LoadDefs());
+            var old = new Match(new MatchSetup { OldGame = true, Map = MapGenerator.Create(MapLayout.Badlands, 1), Seed = 1, TeamSize = 5 }, TestWorld.LoadDefs());
             CollectionAssert.IsEmpty(StreamNeighbours.Links(old.State, old.Defs));
             Assert.AreEqual(12, old.Defs.buildings[Def(old, "watchtower")].towerDamage);
             Assert.AreEqual(12, old.Defs.gather.haulerLoad);

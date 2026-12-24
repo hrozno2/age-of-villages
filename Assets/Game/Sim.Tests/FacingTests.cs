@@ -51,7 +51,7 @@ namespace AgeOfVillages.Sim.Tests
         public void InARealMatchWalkingHeroesNeverFaceAwayFromTheirWalk()
         {
             var defs = TestWorld.LoadDefs();
-            var session = new MatchSession(MapLayout.Badlands, 3, 5, 0, defs) { BotPlaysHuman = true };
+            var session = new MatchSession(MapLayout.Badlands, 3, 5, 0, defs, oldGame: true) { BotPlaysHuman = true };
             var seen = new Dictionary<int, Seen>();
             int walking = 0, oldRuleSideways = 0, shoved = 0;
             for (int i = 0; i < 3000; i++)

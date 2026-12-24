@@ -8,7 +8,7 @@ namespace AgeOfVillages.Sim.Tests
     {
         static Match New(int seed = 1)
         {
-            return new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.Badlands, seed), Seed = seed, TeamSize = 5, HouseRules = "stream" }, TestWorld.LoadDefs());
+            return new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.Badlands, seed), Seed = seed, TeamSize = 5 }, TestWorld.LoadDefs());
         }
 
         static void Run(Match m, int ticks) { for (int i = 0; i < ticks; i++) m.Tick(); }
@@ -45,7 +45,7 @@ namespace AgeOfVillages.Sim.Tests
         [Test]
         public void TheNewBuildingsAreOnlyInTheCoreGame()
         {
-            var plain = new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.Badlands, 1), Seed = 1, TeamSize = 5 }, TestWorld.LoadDefs());
+            var plain = new Match(new MatchSetup { OldGame = true, Map = MapGenerator.Create(MapLayout.Badlands, 1), Seed = 1, TeamSize = 5 }, TestWorld.LoadDefs());
             var core = New();
             foreach (var id in new[] { "university", "monastery", "jail", "railstation" })
             {
@@ -226,7 +226,7 @@ namespace AgeOfVillages.Sim.Tests
         {
             var defs = TestWorld.LoadDefs();
             defs.houseRules.stream.structurePercent = 150; // a long match, so the late buildings get used (150 since the Generator, Farm and Windmill joined the order)
-            var s = new MatchSession(MapLayout.Badlands, 5, 5, 0, defs, houseRules: "stream") { BotPlaysHuman = true };
+            var s = new MatchSession(MapLayout.Badlands, 5, 5, 0, defs) { BotPlaysHuman = true };
             for (int i = 0; i < 20000 && s.Match.State.Winner == Winner.None; i++) s.Step(); // up to 33 minutes: the order grew (Generator, Farm, Windmill)
             var st = s.Match.State;
             var d = s.Match.Defs;

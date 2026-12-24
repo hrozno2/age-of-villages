@@ -22,7 +22,7 @@ namespace AgeOfVillages.View
     /// finished / gone / burning / being built, the human's buildings hurt (an alarm), the human's gold jumping
     /// (coins), hero modes (death, respawn), levels and ability casts, waves, High noon, the Thunderbird, the train,
     /// wagons, chat lines, and footsteps and hooves near the camera. Also keeps the fight level the music follows.
-    /// The wells, walls, levels, work, alarms, map events and house rules are in AudioEvents.World.cs.
+    /// The wells, walls, levels, work, alarms, map events and the core game's own events are in AudioEvents.World.cs.
     /// Reads the state only; allocates nothing per tick once its maps are warm.
     /// </summary>
     public sealed partial class AudioEvents

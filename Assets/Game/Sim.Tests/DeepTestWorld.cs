@@ -9,7 +9,7 @@ namespace AgeOfVillages.Sim.Tests
     {
         public static Match New(string race, int seed = 1, MapLayout map = MapLayout.Badlands)
         {
-            var m = new Match(new MatchSetup { Map = MapGenerator.Create(map, seed), Seed = seed, TeamSize = 5, HouseRules = "stream", Races = new[] { race, "human" } }, TestWorld.LoadDefs());
+            var m = new Match(new MatchSetup { Map = MapGenerator.Create(map, seed), Seed = seed, TeamSize = 5, Races = new[] { race, "human" } }, TestWorld.LoadDefs());
             foreach (var p in m.State.Players) p.Wood = p.Gold = p.Food = 9000000;
             return m;
         }
@@ -88,7 +88,7 @@ namespace AgeOfVillages.Sim.Tests
         public static void SavesAndGoesOn(string race, System.Func<DeepSide, bool> busy)
         {
             var d = TestWorld.LoadDefs();
-            var a = new MatchSession(MapLayout.Badlands, 3, 5, 0, d, races: new[] { race, "human" }, houseRules: "stream") { BotPlaysHuman = true };
+            var a = new MatchSession(MapLayout.Badlands, 3, 5, 0, d, races: new[] { race, "human" }) { BotPlaysHuman = true };
             for (int i = 0; i < 9000 && !busy(a.Match.State.HouseRules.Deep.Sides[0]); i++) a.Step();
             Assert.IsTrue(busy(a.Match.State.HouseRules.Deep.Sides[0]), "the mechanic is under way at the save");
             var b = SaveFile.Load(SaveFile.Parse(SaveFile.From(a).Write()), TestWorld.LoadDefs(), out string error);

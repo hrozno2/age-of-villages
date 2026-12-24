@@ -13,7 +13,7 @@ namespace AgeOfVillages.Sim.Tests
         {
             return new Match(new MatchSetup
             {
-                Map = MapGenerator.Create(layout, 5), Seed = 5, TeamSize = 1, Comps = new[] { TeamComps.Classic, TeamComps.Classic },
+                OldGame = true, Map = MapGenerator.Create(layout, 5), Seed = 5, TeamSize = 1, Comps = new[] { TeamComps.Classic, TeamComps.Classic },
                 Races = races.Length == 0 ? null : races,
             }, d);
         }
@@ -348,7 +348,7 @@ namespace AgeOfVillages.Sim.Tests
         [Test]
         public void TheBotsUseBothMechanicsAndASaveBringsThemBack()
         {
-            var live = new MatchSession(MapLayout.Badlands, 7, 5, 0, TestWorld.LoadDefs(), new[] { TeamComps.Classic, TeamComps.Classic }, races: new[] { "orc", "human" }) { BotPlaysHuman = true };
+            var live = new MatchSession(MapLayout.Badlands, 7, 5, 0, TestWorld.LoadDefs(), new[] { TeamComps.Classic, TeamComps.Classic }, races: new[] { "orc", "human" }, oldGame: true) { BotPlaysHuman = true };
             int peak = 0, first = -1;
             for (int i = 0; i < 6000 && live.Match.State.Winner == Winner.None; i++)
             {
@@ -382,7 +382,7 @@ namespace AgeOfVillages.Sim.Tests
         [Test]
         public void ABotWhoseRaceTheSetupDidNotNameBuildsNoDepot()
         {
-            var session = new MatchSession(MapLayout.Badlands, 7, 5, 0, TestWorld.LoadDefs(), new[] { TeamComps.Classic, TeamComps.Classic }) { BotPlaysHuman = true };
+            var session = new MatchSession(MapLayout.Badlands, 7, 5, 0, TestWorld.LoadDefs(), new[] { TeamComps.Classic, TeamComps.Classic }, oldGame: true) { BotPlaysHuman = true };
             for (int i = 0; i < 3000; i++) session.Step();
             Assert.AreEqual(0, session.Match.State.Peoples.Supply.Depots);
             Assert.IsFalse(RuckusSystem.Active(session.Match.State));

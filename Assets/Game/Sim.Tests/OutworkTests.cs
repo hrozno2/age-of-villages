@@ -201,7 +201,7 @@ namespace AgeOfVillages.Sim.Tests
             int built = 0, posts = 0;
             for (int seed = 1; seed <= 3; seed++)
             {
-                var live = new MatchSession(MapLayout.Badlands, seed, 1, 0, TestWorld.LoadDefs()) { BotPlaysHuman = true };
+                var live = new MatchSession(MapLayout.Badlands, seed, 1, 0, TestWorld.LoadDefs(), oldGame: true) { BotPlaysHuman = true };
                 var seen = new System.Collections.Generic.SortedDictionary<int, string>();
                 var s = live.Match.State;
                 var d = live.Match.Defs;

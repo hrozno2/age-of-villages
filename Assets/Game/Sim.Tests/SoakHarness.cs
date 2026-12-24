@@ -124,7 +124,7 @@ namespace AgeOfVillages.Sim.Tests
 
         public static MatchSession NewSession(Spec spec)
         {
-            var session = new MatchSession(spec.Layout, spec.Seed, spec.TeamSize, spec.Human, Defs(), spec.Comps, factions: spec.Factions, races: spec.Races, weather: spec.Weather);
+            var session = new MatchSession(spec.Layout, spec.Seed, spec.TeamSize, spec.Human, Defs(), spec.Comps, factions: spec.Factions, races: spec.Races, weather: spec.Weather, oldGame: true);
             session.BotPlaysHuman = spec.HumanBot;
             return session;
         }

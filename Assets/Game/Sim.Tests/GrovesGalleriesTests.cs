@@ -12,7 +12,7 @@ namespace AgeOfVillages.Sim.Tests
     {
         static Match NewMatch(GameDefs d, string race0, string race1, MapLayout layout = MapLayout.ThreeLanes, int team = 1, int seed = 1)
         {
-            return new Match(new MatchSetup { Map = MapGenerator.Create(layout, seed), Seed = seed, TeamSize = team,
+            return new Match(new MatchSetup { OldGame = true, Map = MapGenerator.Create(layout, seed), Seed = seed, TeamSize = team,
                 Comps = new[] { TeamComps.Classic, TeamComps.Classic }, Races = new[] { race0, race1 } }, d);
         }
 
@@ -391,7 +391,7 @@ namespace AgeOfVillages.Sim.Tests
 
         static MatchSession Session(GameDefs d, int seed, params string[] races)
         {
-            return new MatchSession(MapLayout.Badlands, seed, 5, 0, d, races: races) { BotPlaysHuman = true };
+            return new MatchSession(MapLayout.Badlands, seed, 5, 0, d, races: races, oldGame: true) { BotPlaysHuman = true };
         }
 
         [Test]

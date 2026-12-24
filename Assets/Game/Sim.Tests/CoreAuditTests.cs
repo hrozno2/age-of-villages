@@ -9,7 +9,7 @@ namespace AgeOfVillages.Sim.Tests
     {
         static Match New(int seed = 1)
         {
-            var m = new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.Badlands, seed), Seed = seed, TeamSize = 5, HouseRules = "stream" }, TestWorld.LoadDefs());
+            var m = new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.Badlands, seed), Seed = seed, TeamSize = 5 }, TestWorld.LoadDefs());
             foreach (var p in m.State.Players) { p.Wood = p.Gold = p.Food = 5000000; }
             foreach (var t in m.State.Tech.Players) t.HallTier = 3;
             return m;
@@ -111,7 +111,7 @@ namespace AgeOfVillages.Sim.Tests
         {
             foreach (var comp in TestWorld.LoadDefs().comps.comps)
             {
-                var m = new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.Badlands, 1), Seed = 1, TeamSize = 5, HouseRules = "stream", Comps = new[] { comp.id, comp.id } }, TestWorld.LoadDefs());
+                var m = new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.Badlands, 1), Seed = 1, TeamSize = 5, Comps = new[] { comp.id, comp.id } }, TestWorld.LoadDefs());
                 foreach (var p in m.State.Players) { p.Wood = p.Gold = p.Food = 5000000; }
                 Put(m, "watchtower"); Put(m, "watchtower"); Put(m, "watchtower"); Put(m, "generator");
                 FortSystem.Side(m.State, 0).Level = 2;
@@ -223,7 +223,7 @@ namespace AgeOfVillages.Sim.Tests
         [Test]
         public void ASaveFromAGameWithOtherListsStillPlays()
         {
-            var session = new MatchSession(MapLayout.Badlands, 1, 5, 0, TestWorld.LoadDefs(), houseRules: "stream");
+            var session = new MatchSession(MapLayout.Badlands, 1, 5, 0, TestWorld.LoadDefs());
             for (int i = 0; i < 50; i++) session.Step();
             var st = session.Match.State.HouseRules;
             st.BoardPick[0] = 90; st.BoardTown[0] = 5; st.BoardPerks.Add(77); st.Upgraded.Add(88); st.BuffOf[0] = 40; st.BuffTicks[0] = 500; st.Spoils[0].Brew = 40; st.Spoils[0].BrewTicks = 500;
@@ -242,7 +242,7 @@ namespace AgeOfVillages.Sim.Tests
         [Test]
         public void ACampMonsterIsSavedAsAMonster()
         {
-            var session = new MatchSession(MapLayout.Badlands, 1, 5, 0, TestWorld.LoadDefs(), houseRules: "stream");
+            var session = new MatchSession(MapLayout.Badlands, 1, 5, 0, TestWorld.LoadDefs());
             var s = session.Match.State;
             for (int i = 0; i < 3000 && !s.Units.Exists(u => u.Owner == Camps.Neutral); i++) session.Step();
             var monster = s.Units.Find(u => u.Owner == Camps.Neutral);

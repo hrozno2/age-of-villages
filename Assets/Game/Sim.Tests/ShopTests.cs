@@ -289,7 +289,7 @@ namespace AgeOfVillages.Sim.Tests
 
         static ulong BotMatch(int ticks, out Match m)
         {
-            var setup = new MatchSetup { Map = MapGenerator.Create(MapLayout.Badlands, 4), Seed = 4, TeamSize = 5 };
+            var setup = new MatchSetup { OldGame = true, Map = MapGenerator.Create(MapLayout.Badlands, 4), Seed = 4, TeamSize = 5 };
             m = new Match(setup, TestWorld.LoadDefs());
             var bots = new[] { new BotController(0, 4), new BotController(1, 5) };
             var buffer = new List<Command>();
@@ -325,7 +325,7 @@ namespace AgeOfVillages.Sim.Tests
         [Test]
         public void TheMatchLogRecordsCraftsAndBuys()
         {
-            var session = new MatchSession(MapLayout.Badlands, 4, 5, 0, TestWorld.LoadDefs()) { BotPlaysHuman = true };
+            var session = new MatchSession(MapLayout.Badlands, 4, 5, 0, TestWorld.LoadDefs(), oldGame: true) { BotPlaysHuman = true };
             var lines = new List<string>();
             new MatchLog(session, lines.Add);
             for (int i = 0; i < 6000; i++) session.Step();
@@ -340,7 +340,7 @@ namespace AgeOfVillages.Sim.Tests
         public void ASaveWithShopCommandsReplaysToTheSameState()
         {
             var defs = TestWorld.LoadDefs();
-            var live = new MatchSession(MapLayout.Badlands, 2, 5, 0, defs);
+            var live = new MatchSession(MapLayout.Badlands, 2, 5, 0, defs, oldGame: true);
             for (int i = 0; i < 2500; i++)
             {
                 int t = live.Match.State.Tick;

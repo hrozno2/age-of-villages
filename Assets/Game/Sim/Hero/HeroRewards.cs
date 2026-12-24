@@ -46,7 +46,7 @@ namespace AgeOfVillages.Sim
             MatchStats.HeroDied(s, own); // loss-feedback round
             BattleMissions.HeroDied(s, own); // campaign
             KillCredit.Credit(s, d, own); // wiring
-            HouseRules.HeroDown(s, d, own, dead.Pos); // house rules: the sack it leaves, the bounty on it
+            if (Stream.On(s)) { StreamPlaces.HeroDown(s, d, own, dead.Pos); BuildBoard.HeroDown(s, d, own); } // the core game: the Jail, the board's bounties
             TeamSystem.HeroDied(s, own);
         }
 

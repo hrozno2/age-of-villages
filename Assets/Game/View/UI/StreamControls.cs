@@ -175,7 +175,7 @@ namespace AgeOfVillages.View
             ShowLanes(groupLanes, StreamOrders.SharedLane(s, soldiers), lanes, soldiers.Count > 0, "the selected soldier buildings");
             var list = StreamOrders.LevelUp(s, d, me, ids);
             int wood = 0, gold = 0;
-            foreach (var c in list) { var p = StreamOrders.LevelPrice(s, d, me, ((BuyLevel)c).BuildingId); wood += p.Wood; gold += p.Gold; }
+            foreach (var c in list) { var p = StreamOrders.LevelPrice(s, d, ((BuyLevel)c).BuildingId); wood += p.Wood; gold += p.Gold; }
             levelText.text = list.Count == 0 ? "Level up all" : "Level up " + list.Count + " of " + ids.Count;
             levelPrice.Set(wood, gold);
             levelPrice.style.display = list.Count > 0 ? DisplayStyle.Flex : DisplayStyle.None;

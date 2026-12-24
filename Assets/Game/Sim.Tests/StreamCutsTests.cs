@@ -11,7 +11,7 @@ namespace AgeOfVillages.Sim.Tests
             var defs = TestWorld.LoadDefs();
             foreach (var u in defs.units) u.speed = 0;
             foreach (var h in defs.heroes) h.unit.speed = 0;
-            return new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.Badlands, 1), Seed = 1, TeamSize = 5, HouseRules = stream ? "stream" : null }, defs);
+            return new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.Badlands, 1), Seed = 1, TeamSize = 5, OldGame = !stream }, defs);
         }
 
         // A hero of town 0 and a soldier of the kind it is bonded to beside it on its trail: the extra damage that soldier gets.

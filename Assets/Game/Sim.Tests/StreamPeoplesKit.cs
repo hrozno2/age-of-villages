@@ -8,7 +8,7 @@ namespace AgeOfVillages.Sim.Tests
     {
         public static Match New(string mine, string theirs = "human", MapLayout layout = MapLayout.Badlands, int seed = 1)
         {
-            var m = new Match(new MatchSetup { Map = MapGenerator.Create(layout, seed), Seed = seed, TeamSize = 5, HouseRules = "stream", Races = new[] { mine, theirs } }, TestWorld.LoadDefs());
+            var m = new Match(new MatchSetup { Map = MapGenerator.Create(layout, seed), Seed = seed, TeamSize = 5, Races = new[] { mine, theirs } }, TestWorld.LoadDefs());
             foreach (var p in m.State.Players) p.Wood = p.Gold = p.Food = 5000000;
             return m;
         }

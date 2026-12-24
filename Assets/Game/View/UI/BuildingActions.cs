@@ -87,14 +87,14 @@ namespace AgeOfVillages.View
                 {
                     int tier = TownTech.HallTier(c.S, c.Player);
                     return tier >= TownTech.MaxTier(d) ? TownTech.TierName(d, tier) + ", the last one"
-                        : "Grow to " + TownTech.TierName(d, tier + 1) + " — " + BuyPanel.Price(BountyBoard.Price(c.S, c.Player, TownTech.TierPrice(d, tier + 1)));
+                        : "Grow to " + TownTech.TierName(d, tier + 1) + " — " + BuyPanel.Price(TownTech.TierPrice(d, tier + 1));
                 },
-                Cost = () => Short(BountyBoard.Price(c.S, c.Player, TownTech.TierPrice(d, TownTech.HallTier(c.S, c.Player) + 1)), TownTech.HallTier(c.S, c.Player) >= TownTech.MaxTier(d)),
-                Price = () => BountyBoard.Price(c.S, c.Player, TownTech.TierPrice(d, TownTech.HallTier(c.S, c.Player) + 1)),
+                Cost = () => Short(TownTech.TierPrice(d, TownTech.HallTier(c.S, c.Player) + 1), TownTech.HallTier(c.S, c.Player) >= TownTech.MaxTier(d)),
+                Price = () => TownTech.TierPrice(d, TownTech.HallTier(c.S, c.Player) + 1),
                 Blocked = () =>
                 {
                     var r = TownTech.CheckTier(c.S, d, c.Player);
-                    return BuyPanel.Reason(r, c.S, d, c.Player, c.B.Id, BountyBoard.Price(c.S, c.Player, TownTech.TierPrice(d, TownTech.HallTier(c.S, c.Player) + 1)));
+                    return BuyPanel.Reason(r, c.S, d, c.Player, c.B.Id, TownTech.TierPrice(d, TownTech.HallTier(c.S, c.Player) + 1));
                 },
                 Progress = () => Job(c, TechJob.Tier, -1),
                 Run = () => c.Send(new BuyHallTier { Player = c.Player }),
@@ -114,15 +114,15 @@ namespace AgeOfVillages.View
                 Title = () =>
                 {
                     int level = TownTech.Level(c.S, c.B);
-                    return level >= max ? "Level " + level + " (top)" : "Buy level " + (level + 1) + " — " + BuyPanel.Price(BountyBoard.Price(c.S, c.Player, TownTech.LevelPrice(d, c.B.Def, level + 1)));
+                    return level >= max ? "Level " + level + " (top)" : "Buy level " + (level + 1) + " — " + BuyPanel.Price(TownTech.LevelPrice(d, c.B.Def, level + 1));
                 },
-                Cost = () => { int level = TownTech.Level(c.S, c.B); return Short(BountyBoard.Price(c.S, c.Player, TownTech.LevelPrice(d, c.B.Def, level + 1)), level >= max); },
-                Price = () => BountyBoard.Price(c.S, c.Player, TownTech.LevelPrice(d, c.B.Def, TownTech.Level(c.S, c.B) + 1)),
+                Cost = () => { int level = TownTech.Level(c.S, c.B); return Short(TownTech.LevelPrice(d, c.B.Def, level + 1), level >= max); },
+                Price = () => TownTech.LevelPrice(d, c.B.Def, TownTech.Level(c.S, c.B) + 1),
                 Blocked = () =>
                 {
                     int level = TownTech.Level(c.S, c.B);
                     var r = TownTech.CheckLevel(c.S, d, c.Player, c.B.Id);
-                    return BuyPanel.Reason(r, c.S, d, c.Player, c.B.Id, BountyBoard.Price(c.S, c.Player, TownTech.LevelPrice(d, c.B.Def, level + 1)), level + 1);
+                    return BuyPanel.Reason(r, c.S, d, c.Player, c.B.Id, TownTech.LevelPrice(d, c.B.Def, level + 1), level + 1);
                 },
                 Progress = () => Job(c, TechJob.Level, -1),
                 Run = () => c.Send(new BuyLevel { Player = c.Player, BuildingId = c.B.Id }),
@@ -146,11 +146,11 @@ namespace AgeOfVillages.View
                 into.Add(new BuildingAction
                 {
                     Name = "buy-research-" + rd.id, Icon = ResearchIcon(rd.stat), What = rd.name,
-                    Title = () => rd.name + " — " + BuyPanel.Price(BountyBoard.Price(c.S, c.Player, TownTech.ResearchPrice(d, r))),
-                    Cost = () => TownTech.Done(c.S, c.Player, r) ? "done" : Short(BountyBoard.Price(c.S, c.Player, TownTech.ResearchPrice(d, r)), false),
-                    Price = () => BountyBoard.Price(c.S, c.Player, TownTech.ResearchPrice(d, r)),
+                    Title = () => rd.name + " — " + BuyPanel.Price(TownTech.ResearchPrice(d, r)),
+                    Cost = () => TownTech.Done(c.S, c.Player, r) ? "done" : Short(TownTech.ResearchPrice(d, r), false),
+                    Price = () => TownTech.ResearchPrice(d, r),
                     Blocked = () => BuyPanel.Reason(TownTech.CheckResearch(c.S, d, c.Player, c.B.Id, r), c.S, d, c.Player, c.B.Id,
-                        BountyBoard.Price(c.S, c.Player, TownTech.ResearchPrice(d, r)), rd.hallTier, reqName),
+                        TownTech.ResearchPrice(d, r), rd.hallTier, reqName),
                     Progress = () => Job(c, TechJob.Research, r),
                     Run = () => c.Send(new StartResearch { Player = c.Player, BuildingId = c.B.Id, Research = r }),
                     Card = () => GameCards.ForResearch(c.S, d, c.Player, c.B.Id, r),
@@ -170,11 +170,11 @@ namespace AgeOfVillages.View
                 into.Add(new BuildingAction
                 {
                     Name = "buy-upgrade-" + ud.id, Icon = "upgrade", What = "the " + ud.name,
-                    Title = () => ud.name + " — " + BuyPanel.Price(BountyBoard.Price(c.S, c.Player, TownTech.UpgradePrice(d, u))),
-                    Cost = () => Short(BountyBoard.Price(c.S, c.Player, TownTech.UpgradePrice(d, u)), false),
-                    Price = () => BountyBoard.Price(c.S, c.Player, TownTech.UpgradePrice(d, u)),
+                    Title = () => ud.name + " — " + BuyPanel.Price(TownTech.UpgradePrice(d, u)),
+                    Cost = () => Short(TownTech.UpgradePrice(d, u), false),
+                    Price = () => TownTech.UpgradePrice(d, u),
                     Blocked = () => BuyPanel.Reason(TownTech.CheckUpgrade(c.S, d, c.Player, c.B.Id, u), c.S, d, c.Player, c.B.Id,
-                        BountyBoard.Price(c.S, c.Player, TownTech.UpgradePrice(d, u)), ud.hallTier),
+                        TownTech.UpgradePrice(d, u), ud.hallTier),
                     Progress = () => Job(c, TechJob.Upgrade, u),
                     Run = () => c.Send(new UpgradeTower { Player = c.Player, BuildingId = c.B.Id, Into = u }),
                     Card = () => GameCards.ForUpgrade(c.S, d, c.Player, c.B, u),

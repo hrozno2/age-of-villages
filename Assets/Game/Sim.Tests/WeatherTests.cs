@@ -8,7 +8,7 @@ namespace AgeOfVillages.Sim.Tests
     {
         static MatchSession Session(GameDefs d, string weather)
         {
-            return new MatchSession(MapLayout.Badlands, 7, 5, 0, d, new[] { TeamComps.Classic, TeamComps.Classic }, weather: string.IsNullOrEmpty(weather) ? null : weather) { BotPlaysHuman = true };
+            return new MatchSession(MapLayout.Badlands, 7, 5, 0, d, new[] { TeamComps.Classic, TeamComps.Classic }, weather: string.IsNullOrEmpty(weather) ? null : weather, oldGame: true) { BotPlaysHuman = true };
         }
 
         static void Run(MatchSession s, int ticks) { for (int i = 0; i < ticks; i++) s.Step(); }
@@ -280,7 +280,7 @@ namespace AgeOfVillages.Sim.Tests
         {
             var defs = TestWorld.LoadDefs();
             var w = defs.weather.weather.Find(x => x.id == "dust");
-            var session = new MatchSession(MapLayout.ThreeLanes, 3, 1, 0, defs, weather: "dust");
+            var session = new MatchSession(MapLayout.ThreeLanes, 3, 1, 0, defs, weather: "dust", oldGame: true);
             var s = session.Match.State;
             Assert.AreEqual(w.startTick, WeatherSystem.TicksToChange(s), "before the first storm: the ticks until it starts");
             Assert.IsFalse(WeatherSystem.Active(s));
@@ -290,7 +290,7 @@ namespace AgeOfVillages.Sim.Tests
             while (s.Tick < w.startTick + w.onTicks) session.Step();
             Assert.IsFalse(WeatherSystem.Active(s));
             Assert.AreEqual(w.offTicks, WeatherSystem.TicksToChange(s), "after it: the ticks until the next");
-            Assert.AreEqual(-1, WeatherSystem.TicksToChange(new MatchSession(MapLayout.ThreeLanes, 3, 1, 0, defs).Match.State), "no weather, no countdown");
+            Assert.AreEqual(-1, WeatherSystem.TicksToChange(new MatchSession(MapLayout.ThreeLanes, 3, 1, 0, defs, oldGame: true).Match.State), "no weather, no countdown");
         }
 
         // ---------------- Weather mechanics round ----------------
@@ -299,7 +299,7 @@ namespace AgeOfVillages.Sim.Tests
 
         static Match Small(GameDefs d, string weather, int seed = 3)
         {
-            return new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.ThreeLanes, seed), Seed = seed, TeamSize = 1, Weather = weather }, d);
+            return new Match(new MatchSetup { OldGame = true, Map = MapGenerator.Create(MapLayout.ThreeLanes, seed), Seed = seed, TeamSize = 1, Weather = weather }, d);
         }
 
         static WeatherDef Def(GameDefs d, string id) { return d.weather.weather.First(w => w.id == id); }
@@ -661,7 +661,7 @@ namespace AgeOfVillages.Sim.Tests
             var d = TestWorld.LoadDefs();
             var w = new WeatherDef { id = "tempest", name = "Tempest", blurb = "", startTick = 5, onTicks = 20, offTicks = 1000, lightningEveryTicks = 10, lightningDamage = 5, lightningRadius = 1500, windPush = 10 };
             d.weather.weather.Add(w);
-            var session = new MatchSession(MapLayout.ThreeLanes, 3, 1, 0, d, weather: "tempest");
+            var session = new MatchSession(MapLayout.ThreeLanes, 3, 1, 0, d, weather: "tempest", oldGame: true);
             var lines = new System.Collections.Generic.List<string>();
             var log = new MatchLog(session, lines.Add);
             for (int i = 0; i < 40; i++) session.Step();
@@ -680,9 +680,9 @@ namespace AgeOfVillages.Sim.Tests
             {
                 var w = Def(TestWorld.LoadDefs(), id);
                 int ticks = w.startTick + w.onTicks + 100;
-                var one = new MatchSession(MapLayout.ThreeLanes, 11, 1, 0, TestWorld.LoadDefs(), weather: id) { BotPlaysHuman = true };
-                var two = new MatchSession(MapLayout.ThreeLanes, 11, 1, 0, TestWorld.LoadDefs(), weather: id) { BotPlaysHuman = true };
-                var clear = new MatchSession(MapLayout.ThreeLanes, 11, 1, 0, TestWorld.LoadDefs()) { BotPlaysHuman = true };
+                var one = new MatchSession(MapLayout.ThreeLanes, 11, 1, 0, TestWorld.LoadDefs(), weather: id, oldGame: true) { BotPlaysHuman = true };
+                var two = new MatchSession(MapLayout.ThreeLanes, 11, 1, 0, TestWorld.LoadDefs(), weather: id, oldGame: true) { BotPlaysHuman = true };
+                var clear = new MatchSession(MapLayout.ThreeLanes, 11, 1, 0, TestWorld.LoadDefs(), oldGame: true) { BotPlaysHuman = true };
                 Run(one, w.startTick); Run(clear, w.startTick);
                 // Until it first comes on, the weather has changed nothing a player could see.
                 Assert.AreEqual(clear.Match.State.Units.Sum(u => (long)u.Pos.X * 31 + u.Pos.Y + u.Hp), one.Match.State.Units.Sum(u => (long)u.Pos.X * 31 + u.Pos.Y + u.Hp), id + " before it starts");
@@ -699,7 +699,7 @@ namespace AgeOfVillages.Sim.Tests
             foreach (string id in new[] { "thunder", "twister" })
             {
                 var w = Def(TestWorld.LoadDefs(), id);
-                var live = new MatchSession(MapLayout.ThreeLanes, 5, 1, 0, TestWorld.LoadDefs(), weather: id) { BotPlaysHuman = true };
+                var live = new MatchSession(MapLayout.ThreeLanes, 5, 1, 0, TestWorld.LoadDefs(), weather: id, oldGame: true) { BotPlaysHuman = true };
                 Run(live, w.startTick + w.onTicks / 2);
                 var st = live.Match.State;
                 Assert.IsTrue(WeatherSystem.Active(st), id);

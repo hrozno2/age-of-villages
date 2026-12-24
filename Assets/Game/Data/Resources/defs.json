@@ -2898,22 +2898,6 @@
     "botReserveGold": 150
   },
   "houseRules": {
-    "rules": [
-      { "id": "gold_rush", "name": "Gold Rush Fever", "shortName": "Gold Rush", "blurb": "Gold pours in, and fallen heroes drop some of theirs." },
-      { "id": "bounty_board", "name": "The Bounty Board", "shortName": "Bounty Board", "blurb": "The richest hero on each side is Wanted. Bring it down for a free upgrade." },
-      { "id": "eclipse", "name": "Eclipse", "shortName": "Eclipse", "blurb": "The sun stays gone. Ranged fighters see less far away from lit buildings." },
-      { "id": "stream", "name": "Core game (first try)", "shortName": "Core game", "blurb": "No waves: your buildings send soldiers all the time, down the trail you pick." }
-    ],
-    "goldRush": {
-      "townGoldPercent": 50, "purseGoldPercent": 50,
-      "sackPursePercent": 40, "sackMinGold": 20, "sackLifeTicks": 900, "maxSacks": 12,
-      "fetchTiles": 40, "fetchDangerTiles": 6
-    },
-    "bounty": { "firstTick": 1200, "everyTicks": 1500, "markTicks": 1350, "maxFreeSteps": 3, "huntReach": 9000 },
-    "eclipse": {
-      "rangedRangePercent": -25, "litTiles": 5,
-      "botLamp": "watchtower", "botLamps": 3, "botLampFromTick": 2400, "botReserveWood": 120, "botReserveGold": 120
-    },
     "stream": {
       "everyTicks": 36,
       "perBuilding": 14,

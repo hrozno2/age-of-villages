@@ -19,7 +19,7 @@ namespace AgeOfVillages.Sim.Tests
         // plan null: no support buildings and no calls.
         public static void Run(int seed, string plan0, string plan1, Side[] into, out int ticks, out Winner winner, bool noGrit = false)
         {
-            var setup = new MatchSetup { Map = MapGenerator.Create(MapLayout.Badlands, seed), Seed = seed, TeamSize = 5 };
+            var setup = new MatchSetup { OldGame = true, Map = MapGenerator.Create(MapLayout.Badlands, seed), Seed = seed, TeamSize = 5 };
             var defs = TestWorld.LoadDefs();
             if (noGrit) defs.support.gritMax = 0;
             var m = new Match(setup, defs);
@@ -127,7 +127,7 @@ namespace AgeOfVillages.Sim.Tests
         [Test, Explicit("diagnostic")]
         public void OneSupportMatchIsTraced()
         {
-            var setup = new MatchSetup { Map = MapGenerator.Create(MapLayout.Badlands, 1), Seed = 1, TeamSize = 5 };
+            var setup = new MatchSetup { OldGame = true, Map = MapGenerator.Create(MapLayout.Badlands, 1), Seed = 1, TeamSize = 5 };
             var m = new Match(setup, TestWorld.LoadDefs());
             var bots = new[] { new BotController(0, 1) { BuildsSupport = true, SupportPlan = "jungle" }, new BotController(1, 2) { BuildsSupport = false, MakesCalls = false } };
             var buffer = new List<Command>();

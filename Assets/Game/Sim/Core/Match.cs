@@ -35,7 +35,7 @@ namespace AgeOfVillages.Sim
             for (int i = 0; i < pending.Count; i++) Apply(pending[i]);
             pending.Clear();
 
-            HouseRules.Step(s, Defs); // house rules: nothing in a match without any
+            if (Stream.On(s)) StreamNeighbours.Refresh(s, Defs);
             BuilderSystem.Step(s, Defs);
             PowerSystem.Step(s, Defs);
             EconomySystem.Step(s, Defs);
@@ -72,7 +72,7 @@ namespace AgeOfVillages.Sim
             BattleMissions.Step(s, Defs); // campaign: the battle's goal and its arriving troops
             TrainingSystem.Step(s, Defs); // tutorial: nothing in a match without a mission
             Demolition.Step(s, Defs); // demolish: nothing unless a teardown runs
-            HouseRules.EndStep(s, Defs); // house rules, after all that takes buildings away: the Eclipse's lit ground, the core game's good neighbours
+            if (Stream.On(s)) StreamNeighbours.Refresh(s, Defs); // after all that takes buildings away
             s.Tick++;
         }
 
@@ -351,7 +351,7 @@ namespace AgeOfVillages.Sim
             TownPlan.Init(s, defs); // loop-town
             EconSystem.Init(s, defs); // economy catch-up round
             MatchStats.Init(s, defs); // loss-feedback round
-            bool core = (HouseRules.Read(defs, setup.HouseRules) & HouseRule.Stream) != 0;
+            bool core = Stream.On(setup);
             if (!core) CampaignMatchHook.Init(s, defs, setup); // campaign-sim
             ObjectiveSystem.Init(s, defs, setup); // objectives lane
             FactionSystem.Init(s, defs, setup); // factions round
@@ -360,7 +360,7 @@ namespace AgeOfVillages.Sim
             Lattice.Init(s, defs); // Ancient Elves
             WeatherSystem.Init(s, defs, setup); // weather round
             PeoplesSystem.Init(s, defs, setup); // peoples round
-            HouseRules.Init(s, defs, setup); // house rules: nothing unless the setup names one
+            if (core) Stream.Init(s, defs);
             if (core) CampaignMatchHook.Init(s, defs, setup); // once the match knows its own buildings and ground
             FrontierSystem.Init(s, defs); // content wave (after the weather is known)
             SheriffsHand.Init(s, defs, setup); // the Sheriff's Hand: nothing unless the setup asks for it
@@ -515,7 +515,7 @@ namespace AgeOfVillages.Sim
             WeatherSystem.Checksum(s, ref h); // weather round: adds weather id when set
             SeatSystem.Checksum(s, ref h); // nothing with two seats
             PeoplesSystem.Checksum(s, ref h); // peoples round: nothing without an orc town or a Depot
-            HouseRules.Checksum(s, ref h); // house rules: nothing unless the setup names one
+            if (Stream.On(s)) Stream.Checksum(s, ref h);
             Land.Checksum(s, ref h); // land round: nothing unless the map's sites run out
             FrontierSystem.Checksum(s, ref h); // content wave: nothing until a freight map, the Wheel or a storm answer is in play
             SheriffsHand.Checksum(s, ref h); // the Sheriff's Hand: nothing in a match without it

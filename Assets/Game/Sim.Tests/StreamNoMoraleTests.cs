@@ -7,7 +7,7 @@ namespace AgeOfVillages.Sim.Tests
     {
         static Match New(bool stream)
         {
-            return new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.Badlands, 3), Seed = 3, TeamSize = 5, HouseRules = stream ? "stream" : null }, TestWorld.LoadDefs());
+            return new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.Badlands, 3), Seed = 3, TeamSize = 5, OldGame = !stream }, TestWorld.LoadDefs());
         }
 
         static int Mood(Match m, int player, int slot) { return MoraleSystem.Of(m.State, Teams.At(m.State, player, slot)).Morale; }

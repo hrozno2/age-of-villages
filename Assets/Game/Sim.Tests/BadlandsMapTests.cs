@@ -148,7 +148,7 @@ namespace AgeOfVillages.Sim.Tests
             ulong Play()
             {
                 var defs = TestWorld.NewMatch(1).Defs;
-                var m = new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.Badlands, 1), Seed = 1 }, defs);
+                var m = new Match(new MatchSetup { OldGame = true, Map = MapGenerator.Create(MapLayout.Badlands, 1), Seed = 1 }, defs);
                 for (int i = 0; i < 600; i++) m.Tick();
                 return m.Checksum();
             }

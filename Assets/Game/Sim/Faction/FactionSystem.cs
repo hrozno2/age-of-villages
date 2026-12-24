@@ -55,7 +55,7 @@ namespace AgeOfVillages.Sim
             if (s.Faction == null) s.Faction = new FactionState();
             var r = d.factions;
             if (setup == null || setup.Factions == null || r == null || r.factions == null) return;
-            if ((HouseRules.Read(d, setup.HouseRules) & HouseRule.Stream) != 0) return; // the core game: a faction is a name and a logo, nothing more
+            if (Stream.On(setup)) return; // the core game: a faction is a name and a logo, nothing more
             var of = new int[s.Players.Length];
             bool any = false;
             for (int p = 0; p < of.Length; p++)

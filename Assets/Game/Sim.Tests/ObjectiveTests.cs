@@ -21,7 +21,7 @@ namespace AgeOfVillages.Sim.Tests
         /// <summary>A Badlands five-a-side session, both sides played by the bots, with this objective.</summary>
         public static MatchSession Session(int seed, string objective)
         {
-            return new MatchSession(MapLayout.Badlands, seed, 5, 0, TestWorld.LoadDefs(), null, objective: objective) { BotPlaysHuman = true };
+            return new MatchSession(MapLayout.Badlands, seed, 5, 0, TestWorld.LoadDefs(), null, objective: objective, oldGame: true) { BotPlaysHuman = true };
         }
 
         public static List<ObjectiveEvent> Run(MatchSession m, int untilTick)
@@ -59,9 +59,9 @@ namespace AgeOfVillages.Sim.Tests
         [Test]
         public void AMatchThatNamesNoObjectivePlaysExactlyAsWithoutTheLane()
         {
-            var with = new MatchSession(MapLayout.Badlands, 5, 5, 0, TestWorld.LoadDefs()) { BotPlaysHuman = true };
+            var with = new MatchSession(MapLayout.Badlands, 5, 5, 0, TestWorld.LoadDefs(), oldGame: true) { BotPlaysHuman = true };
             ObjectiveDefs.Shipped = null;
-            var without = new MatchSession(MapLayout.Badlands, 5, 5, 0, TestWorld.LoadDefs()) { BotPlaysHuman = true };
+            var without = new MatchSession(MapLayout.Badlands, 5, 5, 0, TestWorld.LoadDefs(), oldGame: true) { BotPlaysHuman = true };
             ObjectiveDefs.Shipped = defs;
             Assert.IsFalse(with.Match.State.Objective.On);
             for (int i = 0; i < 4500; i++)
@@ -74,8 +74,8 @@ namespace AgeOfVillages.Sim.Tests
         [Test]
         public void TheOldLayoutsIgnoreAnObjective()
         {
-            var m = new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.ThreeLanes, 1), Seed = 1, TeamSize = 1, Objective = "dust_storm" }, TestWorld.LoadDefs());
-            var plain = new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.ThreeLanes, 1), Seed = 1, TeamSize = 1 }, TestWorld.LoadDefs());
+            var m = new Match(new MatchSetup { OldGame = true, Map = MapGenerator.Create(MapLayout.ThreeLanes, 1), Seed = 1, TeamSize = 1, Objective = "dust_storm" }, TestWorld.LoadDefs());
+            var plain = new Match(new MatchSetup { OldGame = true, Map = MapGenerator.Create(MapLayout.ThreeLanes, 1), Seed = 1, TeamSize = 1 }, TestWorld.LoadDefs());
             Assert.IsFalse(m.State.Objective.On);
             TestWorld.Run(m, 300); TestWorld.Run(plain, 300);
             Assert.AreEqual(plain.Checksum(), m.Checksum());
@@ -242,7 +242,7 @@ namespace AgeOfVillages.Sim.Tests
         public void TheObjectiveIsKeptInASaveAndItsReplay()
         {
             var defs = TestWorld.LoadDefs();
-            var live = new MatchSession(MapLayout.Badlands, 3, 5, 0, defs, null, objective: "random") { BotPlaysHuman = true };
+            var live = new MatchSession(MapLayout.Badlands, 3, 5, 0, defs, null, objective: "random", oldGame: true) { BotPlaysHuman = true };
             for (int i = 0; i < 400; i++) live.Step();
             var text = SaveFile.From(live).Write();
             var save = SaveFile.Parse(text);
@@ -253,7 +253,7 @@ namespace AgeOfVillages.Sim.Tests
             var replayed = Replay.Run(SaveFile.Parse(text), TestWorld.LoadDefs(), out error);
             Assert.IsNull(error, error);
             Assert.AreEqual(live.Match.Checksum(), replayed.Match.Checksum());
-            Assert.IsFalse(SaveFile.From(new MatchSession(MapLayout.Badlands, 3, 5, 0, defs)).Write().Contains("objective="), "no objective, no line");
+            Assert.IsFalse(SaveFile.From(new MatchSession(MapLayout.Badlands, 3, 5, 0, defs, oldGame: true)).Write().Contains("objective="), "no objective, no line");
         }
     }
 }

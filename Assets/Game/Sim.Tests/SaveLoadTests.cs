@@ -9,7 +9,7 @@ namespace AgeOfVillages.Sim.Tests
     {
         static MatchSession NewSession(GameDefs defs, int seed = 3)
         {
-            return new MatchSession(MapLayout.Badlands, seed, 5, 0, defs);
+            return new MatchSession(MapLayout.Badlands, seed, 5, 0, defs, oldGame: true);
         }
 
         // Scripted human input on top of the human-side bot: a few direct commands on fixed ticks.

@@ -16,7 +16,7 @@ namespace AgeOfVillages.Sim.Tests
 
         static Match New(MapLayout layout, int seed)
         {
-            var m = new Match(new MatchSetup { Map = MapGenerator.Create(layout, seed), Seed = seed, TeamSize = 1, HouseRules = "stream" }, TestWorld.LoadDefs());
+            var m = new Match(new MatchSetup { Map = MapGenerator.Create(layout, seed), Seed = seed, TeamSize = 1 }, TestWorld.LoadDefs());
             foreach (var p in m.State.Players) p.Wood = p.Gold = p.Food = 90000000;
             return m;
         }
@@ -148,7 +148,7 @@ namespace AgeOfVillages.Sim.Tests
         [Test]
         public void AWallBoughtBeforeThisRuleKeepsItsLineInASave()
         {
-            var live = new MatchSession(MapLayout.Badlands, 5, 1, 0, TestWorld.LoadDefs(), houseRules: "stream");
+            var live = new MatchSession(MapLayout.Badlands, 5, 1, 0, TestWorld.LoadDefs());
             var s = live.Match.State;
             FortSystem.RaiseAll(s, live.Match.Defs, 0, 1);
             // As an older save has it: the wall one tile short of today's line at one place.

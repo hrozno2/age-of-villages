@@ -13,7 +13,7 @@ namespace AgeOfVillages.Sim.Tests
         {
             var d = TestWorld.LoadDefs();
             var plan = SiegeTowns.Plan(d, "dominion", null, joined ?? new[] { "saints", "compact", "kin" }, sworn ?? new[] { true, true, true }, "elder", null);
-            return new MatchSession(MapLayout.BlackSpire, seed, d.siege.teamSize, 0, d, bonuses: plan.Bonuses, races: plan.Races, houseRules: Stream.Id) { BotPlaysHuman = true };
+            return new MatchSession(MapLayout.BlackSpire, seed, d.siege.teamSize, 0, d, bonuses: plan.Bonuses, races: plan.Races) { BotPlaysHuman = true };
         }
 
         [Test] public void TheSpireIsTheSameForEveryAllyAndItsRoadsAreOpen()

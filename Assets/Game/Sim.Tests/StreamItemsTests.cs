@@ -11,7 +11,7 @@ namespace AgeOfVillages.Sim.Tests
         {
             return new Match(new MatchSetup
             {
-                Map = MapGenerator.Create(MapLayout.Badlands, seed), Seed = seed, TeamSize = 5, HouseRules = core ? "stream" : null,
+                Map = MapGenerator.Create(MapLayout.Badlands, seed), Seed = seed, TeamSize = 5, OldGame = !core,
             }, TestWorld.LoadDefs());
         }
 

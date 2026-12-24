@@ -17,7 +17,7 @@ namespace AgeOfVillages.Sim.Tests
                 var seen = new HashSet<string>();
                 for (int seed = 1; seed <= 12; seed++)
                 {
-                    var m = new Match(new MatchSetup { Map = MapGenerator.Create(layout, seed), Seed = seed, TeamSize = 5, HouseRules = "stream" }, TestWorld.LoadDefs());
+                    var m = new Match(new MatchSetup { Map = MapGenerator.Create(layout, seed), Seed = seed, TeamSize = 5 }, TestWorld.LoadDefs());
                     int lanes = Lanes.Count(m.State.Map);
                     for (int p = 0; p < 2; p++)
                     {

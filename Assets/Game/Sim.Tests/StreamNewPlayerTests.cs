@@ -11,7 +11,7 @@ namespace AgeOfVillages.Sim.Tests
     {
         static MatchSession Session(int seed, string level)
         {
-            return new MatchSession(MapLayout.Badlands, seed, 5, 0, TestWorld.LoadDefs(), houseRules: "stream", botLevel: level);
+            return new MatchSession(MapLayout.Badlands, seed, 5, 0, TestWorld.LoadDefs(), botLevel: level);
         }
 
         static Building Put(MatchSession m, string id, TilePos near, int from = 3)

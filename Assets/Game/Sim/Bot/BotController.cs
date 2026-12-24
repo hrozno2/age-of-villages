@@ -134,7 +134,6 @@ namespace AgeOfVillages.Sim
                 if (!placedAsk) placedAsk = PlanBuild(s, d, output); // loop-town: the heroes' likes, sidequests and sets (BotTownPlan.cs)
                 if (!placedAsk) placedAsk = FactionBuild(s, d, output); // factions round (Faction/BotFaction.cs)
                 if (!placedAsk) placedAsk = PeoplesBuild(s, d, output); // peoples round: the Humans' Depot (BotPeoples.cs)
-                if (!placedAsk) placedAsk = EclipseBuild(s, d, output); // house rules (HouseRules/BotHouseRules.cs)
                 if (!placedAsk) placedAsk = FrontierBuild(s, d, output); // content wave (BotFrontier.cs)
                 if (!placedAsk) placedAsk = LedgerBuild(s, d, output); // peoples round: the Hag Covens' Ledger House (BotBargains.cs)
             }
@@ -146,7 +145,7 @@ namespace AgeOfVillages.Sim
             if (AnswersAsks) AnswerBondAsks(s, d, output);
             Retarget(s, d, output);
             SetHero(s, d, output);
-            if (!SpendFreeStep(s, d, output)) BuyTech(s, d, output); // house rules: a bounty's free step first
+            BuyTech(s, d, output);
             Support(s, d, output); // support round (BotSupport.cs)
             RideOrHold(s, d, output); // big fights (BotFights.cs)
             UseShop(s, d, output);

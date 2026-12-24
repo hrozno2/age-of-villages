@@ -204,7 +204,7 @@ namespace AgeOfVillages.View
             for (int l = 0; l < allLanes.Count; l++) LaneButton(allLanes[l], l, lanes, soldiers.Count > 0 && shared == (l >= 3 ? lanes : l), soldiers.Count > 0 && !blocked);
             int tier = TownTech.HallTier(s, me);
             var grow = TownTech.CheckTier(s, d, me);
-            var cost = BountyBoard.Price(s, me, TownTech.TierPrice(d, tier + 1));
+            var cost = TownTech.TierPrice(d, tier + 1);
             hallName.text = "Town Hall: " + TownTech.TierName(d, tier);
             hallText.text = grow == TechResult.MaxTier ? "The last one" : "Grow to " + TownTech.TierName(d, tier + 1);
             hallPrice.Set(cost.Wood, cost.Gold);
@@ -213,7 +213,7 @@ namespace AgeOfVillages.View
             hallUp.tooltip = grow == TechResult.Ok ? "More ground to build on, higher levels for your buildings, and one more choice" : BuyPanel.Reason(grow, s, d, me, 0, cost);
             var ups = StreamOrders.LevelUp(s, d, me, ids);
             int wood = 0, gold = 0;
-            foreach (var c in ups) { var p = StreamOrders.LevelPrice(s, d, me, ((BuyLevel)c).BuildingId); wood += p.Wood; gold += p.Gold; }
+            foreach (var c in ups) { var p = StreamOrders.LevelPrice(s, d, ((BuyLevel)c).BuildingId); wood += p.Wood; gold += p.Gold; }
             allLevelText.text = ups.Count > 0 ? "Level up " + ups.Count + " of " + ids.Count : "Level up all";
             allPrice.Set(wood, gold);
             allPrice.style.display = ups.Count > 0 ? DisplayStyle.Flex : DisplayStyle.None;
@@ -276,7 +276,7 @@ namespace AgeOfVillages.View
 
             var r = TownTech.CheckLevel(s, d, me, b.Id);
             var e = TownTech.Entry(s, b.Id);
-            var price = StreamOrders.LevelPrice(s, d, me, b.Id);
+            var price = StreamOrders.LevelPrice(s, d, b.Id);
             if (e != null && e.Job == TechJob.Level) { line.LevelText.text = "Lv " + e.JobWhat + " " + (e.JobTotal > 0 ? e.JobTicks * 100 / e.JobTotal : 0) + "%"; line.LevelPrice.style.display = DisplayStyle.None; }
             else if (r == TechResult.MaxLevel) { line.LevelText.text = "Top level"; line.LevelPrice.style.display = DisplayStyle.None; }
             else { line.LevelText.text = "Lv " + (level + 1); line.LevelPrice.Set(price.Wood, price.Gold); line.LevelPrice.style.display = DisplayStyle.Flex; }
@@ -326,7 +326,7 @@ namespace AgeOfVillages.View
                 if (best == null) { line.UpText.text = "Build one"; line.UpPrice.style.display = DisplayStyle.None; SetBuy(line.Up, false, true); line.Up.tooltip = "You have no " + d.buildings[def].name; continue; }
                 line.Upgrade = -1; line.Up.userData = best.Id;
                 var tr = TownTech.CheckLevel(s, d, me, best.Id);
-                var price = StreamOrders.LevelPrice(s, d, me, best.Id);
+                var price = StreamOrders.LevelPrice(s, d, best.Id);
                 line.UpText.text = tr == TechResult.MaxLevel ? "Top level" : "Lv " + (level + 1);
                 line.UpPrice.Set(price.Wood, price.Gold);
                 line.UpPrice.style.display = tr == TechResult.MaxLevel ? DisplayStyle.None : DisplayStyle.Flex;

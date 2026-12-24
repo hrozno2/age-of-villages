@@ -28,7 +28,7 @@ namespace AgeOfVillages.Sim.Tests
         public static Res Run(string objective, int seed, ObjectiveDefs defs)
         {
             var d = TestWorld.LoadDefs();
-            var setup = new MatchSetup { Map = MapGenerator.Create(MapLayout.Badlands, seed), Seed = seed, TeamSize = 5, Objective = objective };
+            var setup = new MatchSetup { OldGame = true, Map = MapGenerator.Create(MapLayout.Badlands, seed), Seed = seed, TeamSize = 5, Objective = objective };
             ObjectiveDefs.Shipped = defs;
             var m = new Match(setup, d);
             var bots = new[] { new BotController(0, seed + 7919), new BotController(1, seed) };

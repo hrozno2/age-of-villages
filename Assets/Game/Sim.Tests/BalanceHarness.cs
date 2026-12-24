@@ -30,8 +30,6 @@ namespace AgeOfVillages.Sim.Tests
             public string[] Races;
             /// <summary>The Sheriff's Hand (BAL_HAND=1): the four powers on both seats; off: as before.</summary>
             public bool Hand;
-            /// <summary>House rules (BAL_RULES=stream), as in <see cref="MatchSetup.HouseRules"/>.</summary>
-            public string Rules;
             /// <summary>BAL_TRACE=1: one line a minute for each match, and what each town did in it.</summary>
             public bool Trace;
             public int MaxTicks = 30000;
@@ -110,7 +108,7 @@ namespace AgeOfVillages.Sim.Tests
             var s = new Spec
             {
                 Seeds = Env("BAL_SEEDS", 24), From = Env("BAL_FROM", 1), Threads = Env("BAL_THREADS", 4), TeamSize = Env("BAL_TEAM", 5),
-                Level0 = EnvS("BAL_P0"), Level1 = EnvS("BAL_P1"), Swap = Env("BAL_SWAP", 0) != 0, Hand = Env("BAL_HAND", 0) != 0, Rules = EnvS("BAL_RULES"), Set = EnvS("BAL_SET"), Trace = Env("BAL_TRACE", 0) != 0, MaxTicks = Env("BAL_TICKS", 30000),
+                Level0 = EnvS("BAL_P0"), Level1 = EnvS("BAL_P1"), Swap = Env("BAL_SWAP", 0) != 0, Hand = Env("BAL_HAND", 0) != 0, Set = EnvS("BAL_SET"), Trace = Env("BAL_TRACE", 0) != 0, MaxTicks = Env("BAL_TICKS", 30000),
             };
             var layout = EnvS("BAL_LAYOUT");
             if (layout != null) s.Layout = (MapLayout)Enum.Parse(typeof(MapLayout), layout);
@@ -262,7 +260,7 @@ namespace AgeOfVillages.Sim.Tests
             {
                 var defs = SoakHarness.Defs();
                 if (spec.Set != null) Override(defs, spec.Set);
-                var m = new Match(new MatchSetup { Map = MapGenerator.Create(spec.Layout, seed), Seed = seed, TeamSize = spec.TeamSize, Races = races, Hand = spec.Hand, HouseRules = spec.Rules }, defs);
+                var m = new Match(new MatchSetup { Map = MapGenerator.Create(spec.Layout, seed), Seed = seed, TeamSize = spec.TeamSize, Races = races, Hand = spec.Hand }, defs);
                 var s = m.State;
                 var bots = new[] { new BotController(1, seed) { Level = level1 }, new BotController(0, seed + 7919) { Level = level0 } };
                 for (int p = 0; p < 2; p++) r.Comps[p] = TeamComps.CompOf(s, m.Defs, p)?.id ?? "-";
@@ -274,7 +272,7 @@ namespace AgeOfVillages.Sim.Tests
                 while (s.Winner == Winner.None && s.Tick < spec.MaxTicks)
                 {
                     if (s.Tick % MatchSession.BotThinkInterval == 0)
-                        foreach (var bot in bots) { buffer.Clear(); bot.Think(m, buffer); foreach (var c in buffer) { m.Enqueue(c); if (Stream.On(s)) Note(r, s, m.Defs, c, did); } }
+                        foreach (var bot in bots) { buffer.Clear(); bot.Think(m, buffer); foreach (var c in buffer) { m.Enqueue(c); Note(r, s, m.Defs, c, did); } }
                     m.Tick();
                     if (r.FirstFight < 0 && s.Tick % 10 == 0 && Met(s)) r.FirstFight = s.Tick;
                     if (spec.Trace) Count(r, s, m.Defs);

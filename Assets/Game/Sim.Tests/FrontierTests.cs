@@ -9,7 +9,7 @@ namespace AgeOfVillages.Sim.Tests
     {
         static Match New(MapLayout layout, string weather = null, GameDefs d = null)
         {
-            var m = new Match(new MatchSetup { Map = MapGenerator.Create(layout, 5), Seed = 5, TeamSize = 1, Comps = new[] { TeamComps.Classic, TeamComps.Classic }, Weather = weather }, d ?? TestWorld.LoadDefs());
+            var m = new Match(new MatchSetup { OldGame = true, Map = MapGenerator.Create(layout, 5), Seed = 5, TeamSize = 1, Comps = new[] { TeamComps.Classic, TeamComps.Classic }, Weather = weather }, d ?? TestWorld.LoadDefs());
             TestWorld.NoHeroes(m);
             return m;
         }
@@ -114,7 +114,7 @@ namespace AgeOfVillages.Sim.Tests
         [Test]
         public void AHeroStepsOffTheRailsInTime()
         {
-            var m = new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.IronhorseCut, 5), Seed = 5, TeamSize = 1 }, TestWorld.LoadDefs());
+            var m = new Match(new MatchSetup { OldGame = true, Map = MapGenerator.Create(MapLayout.IronhorseCut, 5), Seed = 5, TeamSize = 1 }, TestWorld.LoadDefs());
             var s = m.State;
             var h = HeroSystem.HeroUnit(s, s.Heroes[0]);
             s.Tick = m.Defs.frontier.freight.firstRunTicks - 20;
@@ -294,7 +294,7 @@ namespace AgeOfVillages.Sim.Tests
 
         static MatchSession Session(MapLayout layout, string weather)
         {
-            return new MatchSession(layout, 7, 5, 0, TestWorld.LoadDefs(), new[] { TeamComps.Classic, TeamComps.Classic }, weather: weather) { BotPlaysHuman = true };
+            return new MatchSession(layout, 7, 5, 0, TestWorld.LoadDefs(), new[] { TeamComps.Classic, TeamComps.Classic }, weather: weather, oldGame: true) { BotPlaysHuman = true };
         }
 
         [TestCase(MapLayout.IronhorseCut, "dust", "switchhouse")]

@@ -43,7 +43,7 @@ namespace AgeOfVillages.Sim
             s.Races = new int[0];
             if (setup == null || setup.Races == null || d.races == null || d.races.races == null) return;
             var of = new int[s.Players.Length];
-            bool any = false, core = (HouseRules.Read(d, setup.HouseRules) & HouseRule.Stream) != 0; // the core game's peoples are more than a trait (StreamRaces)
+            bool any = false, core = Stream.On(setup); // the core game's peoples are more than a trait (StreamRaces)
             for (int p = 0; p < of.Length; p++)
             {
                 of[p] = p < setup.Races.Length ? Index(d, setup.Races[p]) : -1;

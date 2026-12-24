@@ -900,7 +900,7 @@ namespace AgeOfVillages.Sim.Tests
             var g = CampaignGame.New(d, 3, "compact");
             g.Attack(T(d, "t02"));
             var setup = g.State.Pending.ToMatchSetup(0);
-            var plain = new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.Splitwater, setup.Seed), Seed = setup.Seed, TeamSize = setup.TeamSize, HouseRules = Stream.Id }, defs);
+            var plain = new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.Splitwater, setup.Seed), Seed = setup.Seed, TeamSize = setup.TeamSize }, defs);
             var m = new Match(setup, defs);
             Assert.AreEqual(plain.State.Players[0].Gold + 150 * 1000, m.State.Players[0].Gold, "extra starting gold");
             int saloon = TestWorld.Def(m, "saloon");
@@ -908,7 +908,7 @@ namespace AgeOfVillages.Sim.Tests
             Assert.AreEqual(Count(plain, 0) + 1, Count(m, 0), "a free saloon, complete");
             Assert.AreEqual(5, CampaignMatchHook.WavePercent(m.State, 0), "fords gives the attacker a wave bonus");
             Assert.AreNotEqual(plain.Checksum(), m.Checksum());
-            var none = new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.Splitwater, setup.Seed), Seed = setup.Seed, TeamSize = setup.TeamSize, HouseRules = Stream.Id, Bonuses = new MatchBonus[2] }, defs);
+            var none = new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.Splitwater, setup.Seed), Seed = setup.Seed, TeamSize = setup.TeamSize, Bonuses = new MatchBonus[2] }, defs);
             Assert.AreEqual(plain.Checksum(), none.Checksum(), "no bonus changes nothing");
         }
 
@@ -916,7 +916,7 @@ namespace AgeOfVillages.Sim.Tests
         {
             var defs = TestWorld.LoadDefs();
             var bonus = new[] { new MatchBonus { StartGold = 100, FirstWavePercent = 20, FreeBuildings = new[] { "smithy" } }, null };
-            var session = new MatchSession(MapLayout.Badlands, 4, 5, 0, defs, null, bonus);
+            var session = new MatchSession(MapLayout.Badlands, 4, 5, 0, defs, null, bonus, oldGame: true);
             for (int i = 0; i < 50; i++) session.Step();
             var file = SaveFile.Parse(SaveFile.From(session).Write());
             var loaded = SaveFile.Load(file, defs, out string error);
@@ -931,7 +931,7 @@ namespace AgeOfVillages.Sim.Tests
             var bonus = new[] { new MatchBonus { FirstWavePercent = 50 }, null };
             Unit First(Match m) { foreach (var u in m.State.Units) if (u.Owner == 0 && !u.IsHero && u.Slot >= 0) return u; return null; }
             var plain = TestWorld.NewMatch(1, MapLayout.ThreeLanes);
-            var boosted = new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.ThreeLanes, 1), Seed = 1, TeamSize = 1, Bonuses = bonus }, defs);
+            var boosted = new Match(new MatchSetup { OldGame = true, Map = MapGenerator.Create(MapLayout.ThreeLanes, 1), Seed = 1, TeamSize = 1, Bonuses = bonus }, defs);
             var buffer = new List<Command>();
             foreach (var m in new[] { plain, boosted })
             {
@@ -959,7 +959,7 @@ namespace AgeOfVillages.Sim.Tests
 
         [Test] public void InTheCoreGameTheFirstSoldiersAreStrongerAndOnlyThey()
         {
-            Match Make(MatchBonus bonus) { return new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.Badlands, 1), Seed = 1, TeamSize = 5, HouseRules = Stream.Id, Bonuses = new[] { bonus, null } }, TestWorld.LoadDefs()); }
+            Match Make(MatchBonus bonus) { return new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.Badlands, 1), Seed = 1, TeamSize = 5, Bonuses = new[] { bonus, null } }, TestWorld.LoadDefs()); }
             int Next(Match m, int sent)
             {
                 var post = m.State.Buildings.Find(b => m.Defs.buildings[b.Def].id == "sheriff");
@@ -982,7 +982,7 @@ namespace AgeOfVillages.Sim.Tests
             Assert.Greater(ids.Count, 2);
             foreach (var id in ids)
             {
-                var m = new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.Badlands, 1), Seed = 1, TeamSize = 5, HouseRules = Stream.Id, Bonuses = new[] { new MatchBonus { FreeBuildings = new[] { id } }, null } }, TestWorld.LoadDefs());
+                var m = new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.Badlands, 1), Seed = 1, TeamSize = 5, Bonuses = new[] { new MatchBonus { FreeBuildings = new[] { id } }, null } }, TestWorld.LoadDefs());
                 Assert.IsTrue(m.State.Buildings.Exists(b => b.Owner == 0 && b.Complete && m.Defs.buildings[b.Def].id == id), id);
             }
         }

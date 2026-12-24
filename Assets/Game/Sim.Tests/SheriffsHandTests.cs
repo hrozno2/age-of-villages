@@ -10,14 +10,14 @@ namespace AgeOfVillages.Sim.Tests
         {
             return new Match(new MatchSetup
             {
-                Map = MapGenerator.Create(MapLayout.Badlands, seed), Seed = seed, TeamSize = teamSize, Hand = hand,
+                OldGame = true, Map = MapGenerator.Create(MapLayout.Badlands, seed), Seed = seed, TeamSize = teamSize, Hand = hand,
                 Comps = new[] { TeamComps.Classic, TeamComps.Classic },
             }, defs ?? TestWorld.LoadDefs());
         }
 
         static MatchSession Session(int seed, bool hand = true, string level = null)
         {
-            return new MatchSession(MapLayout.Badlands, seed, 5, 0, TestWorld.LoadDefs(), null, botLevel: level, hand: hand) { BotPlaysHuman = true };
+            return new MatchSession(MapLayout.Badlands, seed, 5, 0, TestWorld.LoadDefs(), null, botLevel: level, hand: hand, oldGame: true) { BotPlaysHuman = true };
         }
 
         static Unit Hero(Match m, int player, int slot) { return HeroSystem.HeroUnit(m.State, Teams.At(m.State, player, slot)); }
@@ -364,7 +364,7 @@ namespace AgeOfVillages.Sim.Tests
             var all = new MatchSession[2]; var nets = new Lockstep[2];
             for (int i = 0; i < 2; i++)
             {
-                all[i] = new MatchSession(MapLayout.Badlands, 8, 5, 0, defs, null, hand: true) { EnemyBotOff = true };
+                all[i] = new MatchSession(MapLayout.Badlands, 8, 5, 0, defs, null, hand: true, oldGame: true) { EnemyBotOff = true };
                 nets[i] = new Lockstep(new[] { 0, 1 }, i);
             }
             nets[0].Send = t => nets[1].Receive(0, t);
@@ -393,7 +393,7 @@ namespace AgeOfVillages.Sim.Tests
         [Test]
         public void TheLogTellsEachUseAndEachBlast()
         {
-            var session = new MatchSession(MapLayout.Badlands, 3, 5, 0, TestWorld.LoadDefs(), null, hand: true);
+            var session = new MatchSession(MapLayout.Badlands, 3, 5, 0, TestWorld.LoadDefs(), null, hand: true, oldGame: true);
             var lines = new List<string>();
             var log = new MatchLog(session, lines.Add);
             var u = Hero(session.Match, 0, 0);
@@ -413,7 +413,7 @@ namespace AgeOfVillages.Sim.Tests
             for (int seed = 1; seed <= 2; seed++)
             {
                 var defs = TestWorld.LoadDefs();
-                var m = new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.Badlands, seed), Seed = seed, TeamSize = 5, Hand = true }, defs);
+                var m = new Match(new MatchSetup { OldGame = true, Map = MapGenerator.Create(MapLayout.Badlands, seed), Seed = seed, TeamSize = 5, Hand = true }, defs);
                 var bots = new[] { new BotController(1, seed) { Level = BotLevels.Hard }, new BotController(0, seed + 7919) { Level = BotLevels.Easy } };
                 var buffer = new List<Command>();
                 while (m.State.Winner == Winner.None && m.State.Tick < 9000)

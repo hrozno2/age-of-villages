@@ -16,7 +16,7 @@ namespace AgeOfVillages.Sim.Tests
 
         static MatchSession Core(MapLayout map, int seed, string race0, string race1, string level, string weather = null, string[] factions = null)
         {
-            return new MatchSession(map, seed, 5, 0, TestWorld.LoadDefs(), factions: factions, botLevel: level, races: new[] { race0, race1 }, weather: weather, houseRules: "stream") { BotPlaysHuman = true };
+            return new MatchSession(map, seed, 5, 0, TestWorld.LoadDefs(), factions: factions, botLevel: level, races: new[] { race0, race1 }, weather: weather) { BotPlaysHuman = true };
         }
 
         static MatchSession Battle(string id)
@@ -35,7 +35,7 @@ namespace AgeOfVillages.Sim.Tests
             var d = TestWorld.LoadDefs();
             var plan = SiegeTowns.Plan(d, "dominion", new MatchBonus { StartGold = 700, FirstWavePercent = 15 }, new[] { "saints", "compact", "kin" }, new[] { true, false, false }, "elder",
                 new MatchBonus { StartGold = 500, FirstWavePercent = 30 });
-            return new MatchSession(MapLayout.BlackSpire, 1, d.siege.teamSize, 0, d, bonuses: plan.Bonuses, factions: plan.Factions, botLevel: d.siege.cityBotLevel, races: plan.Races, weather: d.siege.weather, houseRules: "stream") { BotPlaysHuman = true };
+            return new MatchSession(MapLayout.BlackSpire, 1, d.siege.teamSize, 0, d, bonuses: plan.Bonuses, factions: plan.Factions, botLevel: d.siege.cityBotLevel, races: plan.Races, weather: d.siege.weather) { BotPlaysHuman = true };
         }
 
         static MatchSession Case(string name)

@@ -270,7 +270,7 @@ namespace AgeOfVillages.Sim.Tests
         {
             played = 0;
             var defs = TestWorld.LoadDefs();
-            var session = new MatchSession(layout, seed, teamSize, seed % 2, defs) { BotPlaysHuman = true };
+            var session = new MatchSession(layout, seed, teamSize, seed % 2, defs, oldGame: true) { BotPlaysHuman = true };
             var s = session.Match.State; var d = session.Match.Defs;
             try
             {

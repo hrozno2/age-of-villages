@@ -318,7 +318,7 @@ namespace AgeOfVillages.View.Tests
                 yield return MatchScene.Load(MapLayout.OneLane);
                 yield return SimWait.SceneStarted();
                 Parts(out var runner, out var d, out var rts, out var cam);
-                var other = new MatchSession(MapLayout.Badlands, 7, 5, 1, DefsLoader.Load());
+                var other = new MatchSession(MapLayout.Badlands, 7, 5, 1, DefsLoader.Load(), oldGame: true);
                 for (int i = 0; i < 5; i++) other.Step();
                 var map = other.Match.State.Map;
                 Assert.Greater(map.Width, runner.Match.State.Map.Width + 4, "the saved match has the wider map");
@@ -746,7 +746,7 @@ namespace AgeOfVillages.View.Tests
         {
             if (string.IsNullOrEmpty(Folder)) Assert.Ignore("set AOV_CINE_SHOTS to a folder");
             var last = typeof(SkirmishSetup).GetProperty("Last");
-            last.SetValue(null, new SkirmishSetup { HouseRules = "stream" });
+            last.SetValue(null, new SkirmishSetup());
             yield return Match();
             last.SetValue(null, null);
             Parts(out var runner, out var d, out var rts, out var cam);

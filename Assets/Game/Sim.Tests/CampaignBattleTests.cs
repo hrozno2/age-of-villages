@@ -12,7 +12,7 @@ namespace AgeOfVillages.Sim.Tests
 
         static MatchSession Session(string mission, MapLayout layout = MapLayout.Badlands)
         {
-            return new MatchSession(layout, 5, MatchSession.DefaultTeamSize(layout), 0, TestWorld.LoadDefs(), houseRules: Stream.Id, mission: mission);
+            return new MatchSession(layout, 5, MatchSession.DefaultTeamSize(layout), 0, TestWorld.LoadDefs(), mission: mission);
         }
 
         static Winner Run(MatchSession s, int ticks)

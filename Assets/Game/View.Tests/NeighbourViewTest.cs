@@ -81,7 +81,7 @@ namespace AgeOfVillages.View.Tests
         [UnityTest, Timeout(400000)]
         public IEnumerator PlacingShowsTheFriendsAndAStandingPairKeepsItsPath()
         {
-            MatchLaunch.StartSkirmish(new SkirmishSetup { Layout = MapLayout.Badlands, Seed = 3, PlayerRace = "human", RivalRace = "human", HouseRules = "stream" });
+            MatchLaunch.StartSkirmish(new SkirmishSetup { Layout = MapLayout.Badlands, Seed = 3, PlayerRace = "human", RivalRace = "human" });
             yield return null;
             yield return SimWait.SceneStarted();
             runner = Object.FindAnyObjectByType<MatchRunner>(); hud = Object.FindAnyObjectByType<HudController>(); rig = Object.FindAnyObjectByType<RtsCamera>();

@@ -17,7 +17,7 @@ namespace AgeOfVillages.Sim.Tests
             var offered = BuildBoard.Rules(m.Defs).builds.Where((b, i) => BuildBoard.Offers(m.State, m.Defs, 0, i)).Select(b => b.id).ToArray();
             CollectionAssert.AreEqual(new[] { "brawlpit", "scrapyard", "wildhunt" }, offered);
             var errors = new List<string>();
-            HouseRules.Validate(m.Defs, errors);
+            Stream.Validate(m.Defs, errors);
             CollectionAssert.IsEmpty(errors);
             var at = Geo.TileCenter(m.State.Map.TownHalls[0]);
             Assert.AreEqual(Soldier(m, 1, "deputy", at).MaxHp, Soldier(m, 0, "deputy", at).MaxHp, "the old Thick Hide is gone");
@@ -179,7 +179,7 @@ namespace AgeOfVillages.Sim.Tests
         [TestCase(MapLayout.BitterFlats)]
         public void BotsRoarSaveAndPlayOnTheSame(MapLayout layout)
         {
-            var s = new MatchSession(layout, 3, 5, 0, TestWorld.LoadDefs(), races: new[] { "orc", "orc" }, houseRules: "stream") { BotPlaysHuman = true };
+            var s = new MatchSession(layout, 3, 5, 0, TestWorld.LoadDefs(), races: new[] { "orc", "orc" }) { BotPlaysHuman = true };
             var st = s.Match.State;
             for (int i = 0; i < 6000 && st.Peoples.Ruckus.Roars.Min() < 1; i++) s.Step();
             TestContext.Out.WriteLine(layout + ": " + Lanes.Count(st.Map) + " trails, both have roared by tick " + st.Tick);

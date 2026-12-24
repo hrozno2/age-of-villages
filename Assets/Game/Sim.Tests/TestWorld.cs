@@ -28,7 +28,7 @@ namespace AgeOfVillages.Sim.Tests
         /// <summary>As NewMatch, with each side's comp pinned (null: drawn from the seed; TeamComps.Classic: today's five).</summary>
         public static Match NewMatch(GameDefs defs, MapLayout layout, int teamSize, int seed, string comp0, string comp1)
         {
-            return new Match(new MatchSetup { Map = MapGenerator.Create(layout, seed), Seed = seed, TeamSize = teamSize,
+            return new Match(new MatchSetup { OldGame = true, Map = MapGenerator.Create(layout, seed), Seed = seed, TeamSize = teamSize,
                 Comps = new[] { comp0, comp1 } }, defs);
         }
 

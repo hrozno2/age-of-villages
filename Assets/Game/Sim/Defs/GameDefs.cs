@@ -64,7 +64,7 @@ namespace AgeOfVillages.Sim
         public PeoplesRules peoples; // peoples round: the Ruckus and the Supply Line (see PeoplesSystem)
         /// <summary>Weather round: the weather types and their rules (see <see cref="WeatherSystem"/>); a missing block means no weather.</summary>
         public WeatherRules weather;
-        /// <summary>House rules: the optional rules a match can be set up with (see <see cref="HouseRules"/>); a missing block means none.</summary>
+        /// <summary>The core game's numbers (see <see cref="Stream"/>).</summary>
         public HouseRulesDef houseRules;
         public GrovesRules groves; public GalleryRules galleries; // peoples round, Elves and Glacians (see GrovesAndGalleries); a missing block turns that mechanic off
         public LatticeRules lattice; // Ancient Elves

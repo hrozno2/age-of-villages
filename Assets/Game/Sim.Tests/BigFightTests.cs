@@ -16,7 +16,7 @@ namespace AgeOfVillages.Sim.Tests
 
         static MatchSession Session(MapLayout map, int seed, bool calls = true, string objective = ObjectiveSystem.Fights)
         {
-            return new MatchSession(map, seed, 5, 0, TestWorld.LoadDefs(), null, objective: objective, openCalls: calls) { BotPlaysHuman = true };
+            return new MatchSession(map, seed, 5, 0, TestWorld.LoadDefs(), null, objective: objective, openCalls: calls, oldGame: true) { BotPlaysHuman = true };
         }
 
         public static IEnumerable<MapLayout> Maps() { return MapCatalog.Menu.Where(BadlandsFamily.IsFamily); }
@@ -231,7 +231,7 @@ namespace AgeOfVillages.Sim.Tests
         [Test]
         public void WithoutTheSetupNothingOfItIsOn()
         {
-            var s = new MatchSession(MapLayout.Badlands, 5, 5, 0, TestWorld.LoadDefs()).Match.State;
+            var s = new MatchSession(MapLayout.Badlands, 5, 5, 0, TestWorld.LoadDefs(), oldGame: true).Match.State;
             Assert.IsFalse(s.Objective.On);
             Assert.IsFalse(s.Objective.Rotates);
             Assert.IsFalse(s.Support.OpenCalls);

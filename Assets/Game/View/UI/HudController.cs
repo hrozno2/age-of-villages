@@ -236,7 +236,7 @@ namespace AgeOfVillages.View
                 new BuildBoardHud(), // the core game: the build board and its glowing button (owner, 24 Dec)
                 new DeepRacesHud(), // the core game: the Glacians' gallery, the Hag Covens' bargains
                 new PriorityMarks(), // the core game: a star over the buildings marked Priority (owner, 24 Dec)
-                new HouseRulesHud(), // house rules: their row, the marks and sacks in the world; hidden without any
+                new HouseRulesHud(), // the core game's news in the feed, its relics and flags in the world
                 new FrontierHud(), // content wave: the Night Freight, the Wheel and the Bucket Brigade
                 new PeoplesHud(), // peoples round: the Ruckus meter or the Supply Line's count and freight
                 new GrovesGalleriesHud(), // peoples round, Elves and Glacians: the grove's income, the gallery's mouths, their abilities

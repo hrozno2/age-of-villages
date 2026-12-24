@@ -244,7 +244,6 @@ namespace AgeOfVillages.Sim
             long load = (long)d.gather.haulerLoad * 1000 * RichnessAt(s, d, point) / 100 * percent / 100;
             load = load * ShareYieldPercent(s, d, b) / 100;
             if (Land.On(s)) load = load * Land.YieldPercent(s, d, b) / 100;
-            if (CampResource(d, b.Def) == Resource.Gold) load = GoldRush.TownGold(s, d, (int)load); // house rules
             return FactionSystem.Load(s, d, b.Owner, (int)load); // factions round: Dominion wagons carry more
         }
 

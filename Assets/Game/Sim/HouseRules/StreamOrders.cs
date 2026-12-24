@@ -60,7 +60,7 @@ namespace AgeOfVillages.Sim
             {
                 var r = TownTech.CheckLevel(s, d, player, id);
                 if (r != TechResult.Ok && r != TechResult.CannotAfford) continue;
-                var p = LevelPrice(s, d, player, id);
+                var p = LevelPrice(s, d, id);
                 ready.Add(new KeyValuePair<long, int>((long)(p.Wood + p.Gold) * 100000 + ready.Count, id));
             }
             ready.Sort((a, b) => a.Key.CompareTo(b.Key));
@@ -69,7 +69,7 @@ namespace AgeOfVillages.Sim
             long wood = pl.Wood, gold = pl.Gold;
             foreach (var kv in ready)
             {
-                var p = LevelPrice(s, d, player, kv.Value);
+                var p = LevelPrice(s, d, kv.Value);
                 if (wood < p.Wood * 1000L || gold < p.Gold * 1000L) continue;
                 wood -= p.Wood * 1000L; gold -= p.Gold * 1000L;
                 list.Add(new BuyLevel { Player = player, BuildingId = kv.Value });
@@ -77,12 +77,12 @@ namespace AgeOfVillages.Sim
             return list;
         }
 
-        /// <summary>What the next level of this building costs the player now.</summary>
-        public static TechPrice LevelPrice(MatchState s, GameDefs d, int player, int buildingId)
+        /// <summary>What the next level of this building costs now.</summary>
+        public static TechPrice LevelPrice(MatchState s, GameDefs d, int buildingId)
         {
             var b = TownTech.Find(s, buildingId);
             if (b == null) return new TechPrice();
-            return BountyBoard.Price(s, player, TownTech.LevelPrice(d, b.Def, TownTech.Level(s, b) + 1));
+            return TownTech.LevelPrice(d, b.Def, TownTech.Level(s, b) + 1);
         }
 
         /// <summary>

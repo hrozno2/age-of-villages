@@ -12,7 +12,7 @@ namespace AgeOfVillages.Sim.Tests
 
         static Match New(MapLayout layout, int seed, int teamSize)
         {
-            var setup = new MatchSetup { Map = MapGenerator.Create(layout, seed), Seed = seed, TeamSize = teamSize };
+            var setup = new MatchSetup { OldGame = true, Map = MapGenerator.Create(layout, seed), Seed = seed, TeamSize = teamSize };
             return new Match(setup, TestWorld.LoadDefs());
         }
 

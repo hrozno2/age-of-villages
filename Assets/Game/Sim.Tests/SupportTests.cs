@@ -261,7 +261,7 @@ namespace AgeOfVillages.Sim.Tests
         public void SupportMatchesAreDeterministicAndReplay()
         {
             var defs = TestWorld.LoadDefs();
-            var session = new MatchSession(MapLayout.Badlands, 3, 5, 0, defs) { BotPlaysHuman = true };
+            var session = new MatchSession(MapLayout.Badlands, 3, 5, 0, defs, oldGame: true) { BotPlaysHuman = true };
             // long enough for the bots' tier II buildings (loop-town: or until a hall falls, so it cannot spin)
             while (session.Match.State.Tick < 9000 && session.Match.State.Winner == Winner.None)
             {

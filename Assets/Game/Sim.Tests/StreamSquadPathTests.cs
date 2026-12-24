@@ -12,7 +12,7 @@ namespace AgeOfVillages.Sim.Tests
         {
             var d = TestWorld.LoadDefs();
             d.houseRules.stream.board = null;
-            return new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.Badlands, seed), Seed = seed, TeamSize = 5, HouseRules = stream ? "stream" : null }, d);
+            return new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.Badlands, seed), Seed = seed, TeamSize = 5, OldGame = !stream }, d);
         }
 
         static void Run(Match m, int ticks) { for (int i = 0; i < ticks; i++) m.Tick(); }
@@ -116,7 +116,7 @@ namespace AgeOfVillages.Sim.Tests
             var seen = new HashSet<int>();
             for (int seed = 1; seed <= 8; seed++)
             {
-                var s = new MatchSession(MapLayout.Badlands, seed, 5, 0, TestWorld.LoadDefs(), houseRules: "stream") { BotPlaysHuman = true };
+                var s = new MatchSession(MapLayout.Badlands, seed, 5, 0, TestWorld.LoadDefs()) { BotPlaysHuman = true };
                 for (int i = 0; i < s.Match.Defs.shopLoop.pick.botPickTicks + 30; i++) s.Step();
                 for (int p = 0; p < 2; p++)
                 {
@@ -133,7 +133,7 @@ namespace AgeOfVillages.Sim.Tests
         [Test]
         public void ASaveKeepsTheSquadsCard()
         {
-            var s = new MatchSession(MapLayout.Badlands, 3, 5, 0, TestWorld.LoadDefs(), houseRules: "stream") { BotPlaysHuman = true };
+            var s = new MatchSession(MapLayout.Badlands, 3, 5, 0, TestWorld.LoadDefs()) { BotPlaysHuman = true };
             for (int i = 0; i < 1400; i++) s.Step();
             int card = StreamSquadPath.CardOf(s.Match.State, 0);
             Assert.GreaterOrEqual(card, 0);

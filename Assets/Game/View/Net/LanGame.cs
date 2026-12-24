@@ -225,7 +225,7 @@ namespace AgeOfVillages.View
         public static MatchSession SessionFor(LanSetup lan, GameDefs defs)
         {
             return new MatchSession(lan.Layout, lan.Seed, MatchSession.DefaultTeamSize(lan.Layout), 0, defs, null, factions: lan.FactionsOrNull,
-                botLevel: string.IsNullOrEmpty(lan.BotLevel) ? null : lan.BotLevel, races: lan.RacesOrNull, weather: string.IsNullOrEmpty(lan.Weather) ? null : lan.Weather, houseRules: Stream.Id);
+                botLevel: string.IsNullOrEmpty(lan.BotLevel) ? null : lan.BotLevel, races: lan.RacesOrNull, weather: string.IsNullOrEmpty(lan.Weather) ? null : lan.Weather);
         }
 
         /// <summary>Whether anyone plays this side; a side with nobody is the bot's.</summary>

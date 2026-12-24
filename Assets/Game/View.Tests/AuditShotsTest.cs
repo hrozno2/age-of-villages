@@ -119,7 +119,7 @@ namespace AgeOfVillages.View.Tests
         {
             var defs = DefsLoader.Load();
             var layout = (MapLayout)System.Enum.Parse(typeof(MapLayout), name);
-            SetLast(new SkirmishSetup { Layout = layout, Seed = 7, Weather = MapCatalog.Weather(defs, layout), HouseRules = "stream" });
+            SetLast(new SkirmishSetup { Layout = layout, Seed = 7, Weather = MapCatalog.Weather(defs, layout) });
             FogOfWar.Force = true;
             Time.captureDeltaTime = 1f / 30f;
             MatchRunner.StartSeed = 7;
@@ -134,7 +134,7 @@ namespace AgeOfVillages.View.Tests
             runner.DebugBotPlaysHuman = true;
         }
 
-        /// <summary>The cliffs round every offered map, and Badlands' town at noon, at dusk and by night.</summary>
+        /// <summary>The cliffs round every offered map, and Badlands' town at noon and at dusk.</summary>
         [UnityTest, Timeout(900000)]
         public IEnumerator CliffsAndTheHoursOfTheDay()
         {
@@ -159,9 +159,6 @@ namespace AgeOfVillages.View.Tests
                 yield return Look("hour-noon", hall, 24f);
                 light.Apply(0f, 1f);
                 yield return Look("hour-dusk", hall, 24f);
-                light.SetSky(MapSky.Night);
-                light.Apply(0f, 0f);
-                yield return Look("hour-night", hall, 24f);
             }
         }
 

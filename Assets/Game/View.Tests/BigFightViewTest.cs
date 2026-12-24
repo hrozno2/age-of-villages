@@ -96,7 +96,7 @@ namespace AgeOfVillages.View.Tests
                 Assert.LessOrEqual(l.worldBound.xMax, r.xMax + 1f, l.text + " runs out of " + name + where);
                 Assert.LessOrEqual(l.worldBound.yMax, r.yMax + 1f, l.text + " runs out of " + name + where);
             }
-            foreach (var other in new[] { "score-header", "resource-dock", "stats-toggle", "team-column", "army-column", "minimap", "build-dock", "peoples-row", "house-rules-row", "frontier-row",
+            foreach (var other in new[] { "score-header", "resource-dock", "stats-toggle", "team-column", "army-column", "minimap", "build-dock", "peoples-row", "frontier-row",
                 "weather-readout", "poster", "objective-readout", "fight-card" })
             {
                 var o = root.Q(other);

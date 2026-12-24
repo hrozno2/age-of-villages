@@ -23,7 +23,7 @@ namespace AgeOfVillages.Sim.Tests
             var d = TestWorld.LoadDefs();
             var m = new Match(new MatchSetup
             {
-                Map = MapGenerator.Create(map, seed), Seed = seed, TeamSize = 5,
+                OldGame = true, Map = MapGenerator.Create(map, seed), Seed = seed, TeamSize = 5,
                 Objective = mode == "fights" ? ObjectiveSystem.Fights : null, OpenCalls = mode != "off",
             }, d);
             var bots = new[] { new BotController(0, seed + 7919), new BotController(1, seed) };

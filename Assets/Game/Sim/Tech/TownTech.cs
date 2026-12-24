@@ -96,7 +96,7 @@ namespace AgeOfVillages.Sim
             if (hall == null) return TechResult.Unknown;
             var e = Entry(s, hall.Id);
             if (e != null && e.Job != TechJob.None) return TechResult.Busy;
-            if (!Affords(s.Players[player], BountyBoard.Price(s, player, TierPrice(d, tier + 1)))) return TechResult.CannotAfford;
+            if (!Affords(s.Players[player], TierPrice(d, tier + 1))) return TechResult.CannotAfford;
             return TechResult.Ok;
         }
 
@@ -115,7 +115,7 @@ namespace AgeOfVillages.Sim
             if (HallTier(s, player) < level + 1) return TechResult.NeedsTier;
             if (d.buildings[b.Def].workers > 0 && b.Workers <= 0) return TechResult.NeedsStaff;
             if (e != null && e.Job != TechJob.None) return TechResult.Busy;
-            if (!Affords(s.Players[player], BountyBoard.Price(s, player, LevelPrice(d, b.Def, level + 1)))) return TechResult.CannotAfford;
+            if (!Affords(s.Players[player], LevelPrice(d, b.Def, level + 1))) return TechResult.CannotAfford;
             return TechResult.Ok;
         }
 
@@ -265,7 +265,7 @@ namespace AgeOfVillages.Sim
             if (def.workers > 0 && b.Workers <= 0) return TechResult.NeedsStaff;
             var e = Entry(s, b.Id);
             if (e != null && e.Job != TechJob.None) return TechResult.Busy;
-            if (!Affords(s.Players[player], BountyBoard.Price(s, player, ResearchPrice(d, research)))) return TechResult.CannotAfford;
+            if (!Affords(s.Players[player], ResearchPrice(d, research))) return TechResult.CannotAfford;
             return TechResult.Ok;
         }
 
@@ -385,7 +385,7 @@ namespace AgeOfVillages.Sim
             if (HallTier(s, player) < d.buildings[intoDef].hallTier) return TechResult.NeedsTier;
             var e = Entry(s, b.Id);
             if (e != null && e.Job != TechJob.None) return TechResult.Busy;
-            if (!Affords(s.Players[player], BountyBoard.Price(s, player, UpgradePrice(d, intoDef)))) return TechResult.CannotAfford;
+            if (!Affords(s.Players[player], UpgradePrice(d, intoDef))) return TechResult.CannotAfford;
             return TechResult.Ok;
         }
 

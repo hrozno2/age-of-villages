@@ -82,7 +82,7 @@ namespace AgeOfVillages.View
         WeatherDef WeatherOf(string id)
         {
             if (string.IsNullOrEmpty(id) || defs == null) return null;
-            foreach (var w in WeatherSystem.List(defs, AgeOfVillages.Sim.Stream.Id)) if (w != null && w.id == id && w.onTicks > 0) return w;
+            foreach (var w in WeatherSystem.List(defs)) if (w != null && w.id == id && w.onTicks > 0) return w;
             return null;
         }
 
@@ -230,7 +230,7 @@ namespace AgeOfVillages.View
             var detail = Column(colMap, null, "sk-detail");
             mapInfo = MenuUi.Box("fe-map-info sk-map", detail, "map-info");
             weatherBox = MenuUi.Box("fe-weather sk-weather", detail, "weather-row");
-            fogBox = MenuUi.Box("fe-weather sk-weather sk-rules", detail, "rules-row");
+            fogBox = MenuUi.Box("fe-weather sk-weather sk-fog", detail, "fog-box");
 
             // Step 2, the people: a card per race, and who the rival is.
             colRace = MenuUi.Box("sk-step sk-step--race", body);
@@ -564,7 +564,7 @@ namespace AgeOfVillages.View
             fogBox.Clear();
             var head = MenuUi.Box("sk-weather__head", fogBox, "fog-row");
             MenuUi.Text("Fog of war", "fe-key-label", head);
-            var row = MenuUi.Box("fe-segment fe-segment--wrap sk-rules__row", head);
+            var row = MenuUi.Box("fe-segment fe-segment--wrap sk-fog__row", head);
             var yes = FrontendUi.Button("fog-on", "On", () => PickFogOfWar(true), false, "fe-seg fe-seg--small");
             yes.EnableInClassList("fe-seg--on", fogOfWar);
             row.Add(yes);

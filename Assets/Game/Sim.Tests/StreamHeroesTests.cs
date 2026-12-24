@@ -8,7 +8,7 @@ namespace AgeOfVillages.Sim.Tests
     {
         static Match New(int seed = 1)
         {
-            return new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.Badlands, seed), Seed = seed, TeamSize = 5, HouseRules = "stream" }, TestWorld.LoadDefs());
+            return new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.Badlands, seed), Seed = seed, TeamSize = 5 }, TestWorld.LoadDefs());
         }
 
         static int nextId = 900000;
@@ -189,7 +189,7 @@ namespace AgeOfVillages.Sim.Tests
         [Test]
         public void ASaveKeepsTheCharges()
         {
-            var s = new MatchSession(MapLayout.Badlands, 5, 5, 0, TestWorld.LoadDefs(), houseRules: "stream") { BotPlaysHuman = true };
+            var s = new MatchSession(MapLayout.Badlands, 5, 5, 0, TestWorld.LoadDefs()) { BotPlaysHuman = true };
             for (int i = 0; i < 600; i++) s.Step();
             var st = s.Match.State.HouseRules;
             st.Traps.Add(new HeroTrap { Owner = 0, Hero = 0, Ticks = 321, Pos = new Vec2i(12345, 23456) });
@@ -210,7 +210,7 @@ namespace AgeOfVillages.Sim.Tests
         [Test]
         public void InAPlayedMatchTheHeroesUseThemOnBothSides()
         {
-            var s = new MatchSession(MapLayout.Badlands, 5, 5, 0, TestWorld.LoadDefs(), houseRules: "stream") { BotPlaysHuman = true };
+            var s = new MatchSession(MapLayout.Badlands, 5, 5, 0, TestWorld.LoadDefs()) { BotPlaysHuman = true };
             var st = s.Match.State.HouseRules;
             var areas = new int[2];
             int traps = 0, seen = 0;

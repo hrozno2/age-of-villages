@@ -130,25 +130,24 @@ namespace AgeOfVillages.Sim
     }
 
     /// <summary>
-    /// The core game's soldier stream, as a house rule: no waves and no board. Every working soldier building sends one
+    /// The core game and its soldier stream: no waves and no board. Every working soldier building sends one
     /// soldier of its kind every stream.everyTicks, for nothing, out of its own door and down the trail it is set to.
     /// The town's first soldier building is free. For stream.allTicks the whole town can send down one trail.
     /// </summary>
     public static class Stream
     {
-        public const string Id = "stream";
-
-        public static bool On(MatchState s) { return HouseRules.On(s, HouseRule.Stream); }
+        /// <summary>Whether the match plays the core game: every match does, but for the lessons and the tests of the old one.</summary>
+        public static bool On(MatchState s) { return s.HouseRules.Core; }
 
         /// <summary>The same before the match exists.</summary>
-        internal static bool On(GameDefs d, MatchSetup setup) { return (HouseRules.Read(d, setup.HouseRules) & HouseRule.Stream) != 0; }
+        internal static bool On(MatchSetup setup) { return !setup.OldGame && setup.Training == null; }
 
         static bool Trains(GameDefs d, int def) { return !string.IsNullOrEmpty(d.buildings[def].unlocksUnit); }
 
         /// <summary>The five heroes a side plays with: the squad the setup names, else one of stream.squads by the seed; null without any.</summary>
         internal static List<RosterSlot> Squad(GameDefs d, MatchSetup setup, int side)
         {
-            var squads = On(d, setup) ? d.houseRules.stream.squads : null;
+            var squads = On(setup) ? d.houseRules.stream.squads : null;
             if (squads == null || squads.Count == 0 || Teams.Clamp(setup.TeamSize) != Teams.MaxSize) return null;
             var named = setup.Comps != null && side < setup.Comps.Length ? squads.Find(q => q.id == setup.Comps[side]) : null;
             if (named != null) return named.heroes;
@@ -157,8 +156,25 @@ namespace AgeOfVillages.Sim
             return squads[rng.Next(squads.Count)].heroes;
         }
 
-        /// <summary>Faults in stream.squads: every squad has five different heroes of the defs.</summary>
-        internal static void ValidateSquads(GameDefs d, List<string> errors)
+        /// <summary>Faults in the core game's numbers.</summary>
+        internal static void Validate(GameDefs d, List<string> errors)
+        {
+            var r = d.houseRules == null ? null : d.houseRules.stream;
+            if (r == null) { errors.Add("houseRules.stream is missing"); return; }
+            if (r.buildings == null || r.buildings.Count == 0) errors.Add("houseRules.stream.buildings must not be empty"); // some are added only when a match starts (wells, camps)
+            if (r.everyTicks < 1 || r.hawkApart < 1 || r.perBuilding < 1 || r.rewardPercent < 0 || r.allTicks < 1 || r.allWaitTicks < r.allTicks || r.noonTicks < 1 || r.spotReach < 1 || (d.lane != null && d.lane.sundownTicks > 0 && r.noonTicks >= d.lane.sundownTicks)) errors.Add("houseRules.stream: everyTicks, hawkApart, perBuilding, spotReach and allTicks must be at least 1, allWaitTicks no less than allTicks, rewardPercent not negative, noonTicks before sundown");
+            ValidateSquads(d, errors);
+            BuildBoard.Validate(d, errors);
+            StreamStats.Validate(d, errors);
+            StreamItems.Validate(d, errors);
+            StreamOrcs.Validate(d, errors);
+            StreamElves.Validate(d, errors);
+            StreamDeep.Validate(d, errors);
+            StreamNeighbours.Validate(d, errors);
+        }
+
+        // Every squad has five different heroes of the defs.
+        static void ValidateSquads(GameDefs d, List<string> errors)
         {
             var squads = d.houseRules.stream.squads;
             if (squads == null) return;
@@ -169,7 +185,7 @@ namespace AgeOfVillages.Sim
 
         internal static void Extend(GameDefs d, MatchSetup setup)
         {
-            if (!On(d, setup)) return;
+            if (!On(setup)) return;
             StreamKinds.Extend(d);
             StreamSpoils.Extend(d);
             StreamPlaces.Extend(d);
@@ -182,6 +198,7 @@ namespace AgeOfVillages.Sim
         {
             int n = s.Players.Length;
             var st = s.HouseRules;
+            st.Core = true;
             StreamSpoils.Init(s, d);
             StreamHeroes.Init(s);
             st.HeroHurt = new int[n * 2];
@@ -651,6 +668,7 @@ namespace AgeOfVillages.Sim
         internal static void Checksum(MatchState s, ref Match.Fnv h)
         {
             var st = s.HouseRules;
+            h.Add(st.Total);
             StreamSpoils.Checksum(s, ref h);
             StreamLate.Checksum(s, ref h);
             StreamUpgrades.Checksum(s, ref h);

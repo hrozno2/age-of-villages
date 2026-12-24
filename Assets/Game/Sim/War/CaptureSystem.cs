@@ -47,7 +47,7 @@ namespace AgeOfVillages.Sim
         static void Pay(MatchState s, GameDefs d, CapturePoint c)
         {
             if (c.Owner < 0 || c.Owner >= s.Players.Length) return;
-            int numerator = GoldRush.TownGold(s, d, d.rules.pointGoldPerMinute * 1000) + c.GoldRemainder;
+            int numerator = d.rules.pointGoldPerMinute * 1000 + c.GoldRemainder;
             s.Players[c.Owner].Gold += numerator / TicksPerMinute;
             c.GoldRemainder = numerator % TicksPerMinute;
         }

@@ -24,8 +24,8 @@ namespace AgeOfVillages.Sim
         public string[] Races;
         /// <summary>Weather round: the weather id ("clear", "dust", "snow", "heat", "rain", "ash"); null or "clear" leaves the match untouched.</summary>
         public string Weather;
-        /// <summary>House rules: the ids joined by "+" (see <see cref="AgeOfVillages.Sim.HouseRules"/>); null for none.</summary>
-        public string HouseRules;
+        /// <summary>Tests only: the old game with its waves instead of the core game (see <see cref="Stream"/>), until the last of it is deleted.</summary>
+        public bool OldGame;
         /// <summary>Campaign: the battle's goal and twist as text (see <see cref="BattleMission"/>); null for an ordinary match.</summary>
         public string Mission;
         /// <summary>QA round: the enemy bot's level id ("easy", "normal", "hard"; see <see cref="BotLevels"/>); null plays as today.</summary>

@@ -210,7 +210,7 @@ namespace AgeOfVillages.Sim
             var c = s.Team.Comp;
             c.Sides = new CompSide[s.Players.Length];
             c.PinImmune = new int[s.Heroes.Length];
-            bool on = Applies(s, d) && !Stream.On(d, setup); // the core game has squads instead (Stream.Squad)
+            bool on = Applies(s, d) && !Stream.On(setup); // the core game has squads instead (Stream.Squad)
             int parts = 0;
             if (on) foreach (var f in d.comps.focuses) parts += f.parts.Count;
             for (int p = 0; p < c.Sides.Length; p++)

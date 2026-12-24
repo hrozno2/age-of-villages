@@ -140,7 +140,7 @@ namespace AgeOfVillages.View.Tests
             Assert.IsNotNull(runner, "the Tutorial starts a match");
             Assert.IsTrue(MatchLaunch.Guided);
             Assert.IsNull(runner.Mission, "not an old lesson");
-            Assert.AreEqual("stream", runner.Session.HouseRules, "the core game");
+            Assert.IsTrue(AgeOfVillages.Sim.Stream.On(runner.Match.State), "the core game");
             Assert.AreEqual(MapLayout.Badlands, runner.Layout);
             Assert.AreEqual(BotLevels.Easy, runner.Session.BotLevel, "the easiest opponent");
             var s = runner.Match.State; var d = runner.Match.Defs; int me = runner.HumanPlayer;

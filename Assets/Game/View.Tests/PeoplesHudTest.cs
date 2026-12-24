@@ -37,7 +37,7 @@ namespace AgeOfVillages.View.Tests
 
         static IEnumerator Start(string race, string rival)
         {
-            MatchLaunch.StartSkirmish(new SkirmishSetup { HouseRules = "", Layout = MapLayout.Badlands, Seed = 3, PlayerRace = race, RivalRace = rival });
+            MatchLaunch.StartSkirmish(new SkirmishSetup { OldGame = true, Layout = MapLayout.Badlands, Seed = 3, PlayerRace = race, RivalRace = rival });
             yield return null;
             yield return SimWait.SceneStarted();
         }

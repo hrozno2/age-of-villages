@@ -122,8 +122,8 @@ namespace AgeOfVillages.View
         public const string WeatherKey = "skirmish.weather";
         /// <summary>The layout the stored weather was picked for; on any other map the map's own weather is the start.</summary>
         public const string WeatherForKey = "skirmish.weatherFor";
-        /// <summary>The core game. Tests of the old game set another; it goes with that game.</summary>
-        public string HouseRules = Stream.Id;
+        /// <summary>Tests only: the old game; it goes with that game.</summary>
+        public bool OldGame;
         /// <summary>Fog of war: enemies, their town and what they do show only in sight of one's own side. The picture only.</summary>
         public bool FogOfWar = true;
         public const string FogOfWarKey = "skirmish.fogofwar";
@@ -145,7 +145,7 @@ namespace AgeOfVillages.View
             string Race(int p) { return s.Races == null ? "" : s.Races[p] ?? "human"; }
             return new SkirmishSetup
             {
-                Layout = s.Layout, Seed = s.Seed, Weather = s.Weather ?? "", HouseRules = s.HouseRules ?? "", FogOfWar = fog, PlayerRace = Race(me), RivalRace = Race(1 - me),
+                Layout = s.Layout, Seed = s.Seed, Weather = s.Weather ?? "", OldGame = s.OldGame, FogOfWar = fog, PlayerRace = Race(me), RivalRace = Race(1 - me),
                 Difficulty = s.BotLevel == BotLevels.Easy ? Difficulty.Tenderfoot : s.BotLevel == BotLevels.Hard ? Difficulty.Hardcase : Difficulty.Regular,
                 PlayerBanner = Banners.NameOf(me) ?? "", PlayerLogo = Banners.LogoOf(me) ?? "", RivalBanner = Banners.NameOf(1 - me) ?? "", RivalLogo = Banners.LogoOf(1 - me) ?? "",
             };

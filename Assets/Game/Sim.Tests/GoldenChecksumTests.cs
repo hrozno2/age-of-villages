@@ -101,7 +101,7 @@ namespace AgeOfVillages.Sim.Tests
         static Golden Play(Golden row)
         {
             var session = new MatchSession(row.Layout, row.Seed, MatchSession.DefaultTeamSize(row.Layout), 0, TestWorld.LoadDefs(),
-                races: row.Races, weather: row.Weather) { BotPlaysHuman = true };
+                races: row.Races, weather: row.Weather, oldGame: true) { BotPlaysHuman = true };
             var got = new Golden { Sums = new ulong[Checkpoints.Length] };
             var s = session.Match.State;
             for (int i = 0; i < Checkpoints.Length; i++)

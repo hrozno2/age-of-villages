@@ -268,7 +268,7 @@ namespace AgeOfVillages.View.Tests
             var director = new SoundDirector(t, peaks, secs, SoundDirector.BedsPeak(t));
             Assert.Less(director.BedAmp, t.mixBudget * 0.5f, "the beds leave room for the game");
 
-            var session = new MatchSession(MapLayout.Badlands, 3, 5, 0, d) { BotPlaysHuman = true };
+            var session = new MatchSession(MapLayout.Badlands, 3, 5, 0, d, oldGame: true) { BotPlaysHuman = true };
             var events = new AudioEvents(t);
             events.Reset(session.Match, 0);
             var list = new List<AudioEvent>();

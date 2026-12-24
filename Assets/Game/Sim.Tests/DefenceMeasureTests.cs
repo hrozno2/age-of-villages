@@ -37,7 +37,7 @@ namespace AgeOfVillages.Sim.Tests
 
         public static Res Run(Cfg c)
         {
-            var setup = new MatchSetup { Map = MapGenerator.Create(MapLayout.Badlands, c.Seed), Seed = c.Seed, TeamSize = 5 };
+            var setup = new MatchSetup { OldGame = true, Map = MapGenerator.Create(MapLayout.Badlands, c.Seed), Seed = c.Seed, TeamSize = 5 };
             var defs = TestWorld.LoadDefs();
             Override(defs);
             var m = new Match(setup, defs);
