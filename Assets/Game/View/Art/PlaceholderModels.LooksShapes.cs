@@ -2,8 +2,8 @@ using UnityEngine;
 
 namespace AgeOfVillages.View
 {
-    /// <summary>What the looks of the Glacians, the Ancient Elves and the Hags share: a roof drawn through one curve, the
-    /// same roof set on a building that has a flat one, an arch and a crystal.</summary>
+    /// <summary>What the looks of the Glacians, the Ancient Elves and the Hags share: a roof drawn through one curve, a
+    /// banner, an arch and a cluster of crystals.</summary>
     public static partial class PlaceholderModels
     {
         /// <summary>A roof's outline: from the ridge (t 0) to the eave's edge (t 1), how far out (0 to 1) and how high
@@ -33,23 +33,10 @@ namespace AgeOfVillages.View
             }
         }
 
-        /// <summary>Sets the look's own roof on a hall or a soldier building that has a flat one, so none goes without.</summary>
-        static void RoofTheFlat(LookSite at, RoofMaker roof, Swatch gable)
+        /// <summary>The side's colour before every hall and soldier building, whatever its look.</summary>
+        static void SideBanner(LookSite at)
         {
-            if (at.Roofed || !at.Big) return;
-            float z = at.Hz * 0.3f, top = body.HeightAt(0f, z);
-            if (top < 0.9f) return;
-            bool Level(float x, float dz) { return Mathf.Abs(body.HeightAt(x, z + dz) - top) < 0.2f; }
-            float hx = 0f, hz = 0f;
-            while (hx < at.Hx - 0.15f && Level(hx + 0.08f, 0f) && Level(-hx - 0.08f, 0f)) hx += 0.08f;
-            while (hz < at.Hz - z - 0.12f && Level(0f, hz + 0.08f) && Level(0f, -hz - 0.08f)) hz += 0.08f;
-            if (hx < 0.3f || hz < 0.24f) return;
-            at.Roofed = true; at.AlongX = true;
-            at.Eave = new Vector3(0f, top - 0.04f, z); at.RoofX = hx; at.RoofZ = hz; at.Ridge = top + 0.5f;
-            body.Push(at.Eave);
-            roof(new LookRoof { X = hx, Z = hz, Rise = 0.5f, Over = 0.04f, Gable = gable });
-            body.Pop();
-            at.Top = Mathf.Max(at.Top, at.Ridge + 0.1f);
+            if (at.Big) BannerPole(at, new Vector3(0.1f - at.Hx, 0f, 0.04f - at.Hz), 1.35f, Swatch.TimberDark);
         }
 
         // The middle of the biggest roof's ridge, or of the building's top.

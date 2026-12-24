@@ -17,7 +17,7 @@ namespace AgeOfVillages.View
 
         static void IceGateDress(LookSite at)
         {
-            RoofTheFlat(at, IceGateRoof, Swatch.IceDark);
+            SideBanner(at);
             if (at.Kind == LookKind.Field || at.Kind == LookKind.Tower) return;
             var back = at.Back(0.24f);
             if (!at.Big) { Cluster(back, 0.7f); return; }
@@ -53,7 +53,7 @@ namespace AgeOfVillages.View
 
         static void RimeDress(LookSite at)
         {
-            RoofTheFlat(at, RimeRoof, Swatch.IceStone);
+            SideBanner(at);
             if (at.Kind == LookKind.Field || at.Kind == LookKind.Tower || !at.Roofed) return;
             // A buttress at each corner of the roof, thick at the foot; on the big ones a spike of ice stands on each.
             float tall = at.Eave.y + (at.Big ? 0.42f : 0.1f), w = at.Big ? 0.3f : 0.2f;
@@ -86,7 +86,7 @@ namespace AgeOfVillages.View
 
         static void DriftDress(LookSite at)
         {
-            RoofTheFlat(at, DriftRoof, Swatch.TimberDark);
+            SideBanner(at);
             if (at.Kind == LookKind.Tower) return;
             // A drift against each side.
             float k = at.Big ? 1f : 0.7f;

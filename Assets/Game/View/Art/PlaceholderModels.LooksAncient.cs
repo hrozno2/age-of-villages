@@ -27,7 +27,7 @@ namespace AgeOfVillages.View
 
         static void StormDress(LookSite at)
         {
-            RoofTheFlat(at, StormRoof, Swatch.Snow);
+            SideBanner(at);
             if (at.Kind == LookKind.Field || at.Kind == LookKind.Tower) return;
             var top = RoofTop(at) + Vector3.down * 0.08f;
             if (!at.Big) { body.Cylinder(top, 0.04f, 0.02f, 0.4f, 6, Swatch.Brass, Swatch.Brass); at.Top = Mathf.Max(at.Top, top.y + 0.35f); return; }
@@ -59,7 +59,7 @@ namespace AgeOfVillages.View
 
         static void GlassDress(LookSite at)
         {
-            RoofTheFlat(at, GlassRoof, Swatch.Snow);
+            SideBanner(at);
             if (at.Kind == LookKind.Field || at.Kind == LookKind.Tower) return;
             // The grid's posts, tied with wire: two at the back, on the big ones all four corners.
             var tops = new Vector3[4];
@@ -92,7 +92,7 @@ namespace AgeOfVillages.View
 
         static void LanternDress(LookSite at)
         {
-            RoofTheFlat(at, LanternRoof, Swatch.Snow);
+            SideBanner(at);
             if (at.Kind == LookKind.Field || at.Kind == LookKind.Tower) return;
             var top = RoofTop(at) + Vector3.down * 0.05f;
             if (!at.Big) { HangLamp(at.Back(0.14f), 1.1f); return; }

@@ -3,15 +3,22 @@ using UnityEngine;
 namespace AgeOfVillages.View
 {
     // The Hags' looks of the build board (the table is in PlaceholderModels.BoardLooks.cs). 
-    //   kettlesmoke    the Black Kettle: roofs bellied like kettles turned over, bent stacks, cauldrons of green brew
+    //   kettlesmoke    the Black Kettle: every roof an open kettle of green brew, bent stacks, cauldrons at the street
     //   crookedthatch  the Crooked Court: tall straw roofs that lean and sag, a leaning turret in a straw hat
-    //   nightstalls    the Night Market: tents striped purple and straw, a stall at the street, strings of green lamps
+    //   nightstalls    the Night Market: slack cloth in black and amber between lamp poles, a stall at the street, strings of green lamps
     public static partial class PlaceholderModels
     {
         static void KettleRoof(in LookRoof r)
         {
-            CurvedRoof(r, t => new Vector2(Mathf.Sin(t * 1.95f), 1.05f * Mathf.Cos(t * 1.95f) + 0.14f), c => c % 2 == 0 ? Swatch.Iron : Swatch.FeltBlack, Swatch.RockDark);
-            body.Beam(new Vector3(-r.X - r.Over, r.Rise * 1.2f, 0f), new Vector3(r.X + r.Over, r.Rise * 1.2f, 0f), 0.09f, Swatch.Juniper);
+            // The whole roof is one open kettle on a plank deck, brew to the brim, its handle standing over it.
+            float x = r.X + r.Over, z = r.Z + r.Over, h = Mathf.Max(0.3f, r.Rise * 0.85f);
+            body.Block(new Vector3(0f, -0.04f, 0f), new Vector3(2f * x, 0.1f, 2f * z), Swatch.TimberDark);
+            body.Push(Matrix4x4.Scale(new Vector3(x, 1f, z)));
+            body.Cylinder(Vector3.up * 0.05f, 0.66f, 0.98f, h, 12, Swatch.FeltBlack, Swatch.FeltBlack);
+            body.Cylinder(Vector3.up * (h - 0.02f), 1.06f, 1.06f, 0.1f, 12, Swatch.Iron, Swatch.Iron);
+            body.Cylinder(Vector3.up * (h + 0.08f), 0.86f, 0.82f, 0.02f, 12, Swatch.HagGlow, Swatch.HagGlow);
+            body.Pop();
+            Tube(t => new Vector3(-Mathf.Cos(t * Mathf.PI) * x, h + Mathf.Sin(t * Mathf.PI) * 0.45f, 0f), 0.035f, 0.035f, Swatch.Iron);
         }
 
         // A cauldron on its three legs, full to the brim.
@@ -41,16 +48,16 @@ namespace AgeOfVillages.View
 
         static void KettleDress(LookSite at)
         {
-            RoofTheFlat(at, KettleRoof, Swatch.TimberDark);
+            SideBanner(at);
             if (at.Kind == LookKind.Field || at.Kind == LookKind.Tower) return;
-            var top = RoofTop(at) + Vector3.down * 0.1f;
-            if (at.Kind != LookKind.Hall) at.Top = Mathf.Max(at.Top, BentStack(top + Vector3.right * 0.18f, at.Big ? 0.85f : 0.6f, 0.07f));
+            if (at.Kind != LookKind.Hall) at.Top = Mathf.Max(at.Top, BentStack(at.Back(0.12f), at.Top * 1.05f, 0.07f));
             if (!at.Big) return;
             Cauldron(new Vector3(at.Hx - 0.3f, 0f, -at.Hz + 0.24f), 0.26f);
             if (at.Level > 1 && at.Kind == LookKind.Soldier) Cauldron(at.Back(0.26f), 0.3f);
             if (at.Kind != LookKind.Hall) return;
-            // The great kettle boils over the hall's own bell.
-            Cauldron(top + Vector3.down * 0.4f, 0.5f);
+            // A greater one boils over the hall's own bell.
+            var top = RoofTop(at);
+            Cauldron(top + Vector3.down * 0.5f, 0.5f);
             at.Top = Mathf.Max(at.Top, top.y + 0.5f);
         }
 
@@ -65,7 +72,7 @@ namespace AgeOfVillages.View
 
         static void ThatchDress(LookSite at)
         {
-            RoofTheFlat(at, ThatchRoof, Swatch.TimberDark);
+            SideBanner(at);
             if (at.Kind == LookKind.Field || at.Kind == LookKind.Tower) return;
             // A leaning turret at the back in a tall straw hat; a small one on the houses.
             float k = at.Kind == LookKind.Hall ? 1.35f : at.Big ? 1f : 0.62f, tall = at.Big ? Mathf.Max(1.2f, at.Top * 0.62f) : 1.1f;
@@ -85,16 +92,23 @@ namespace AgeOfVillages.View
             HagLantern(post + new Vector3(0.04f, 1.2f, 0f), new Vector3(-0.32f, 0.08f, 0f), 1.2f);
         }
 
-        static Swatch StallStripe(int c) { return c % 2 == 0 ? Swatch.HagShawl : Swatch.Duster; }
+        static Swatch StallStripe(int c) { return c % 2 == 0 ? Swatch.BogWater : Swatch.Hay; }
 
         static void StallRoof(in LookRoof r)
         {
-            CurvedRoof(r, t => new Vector2(t * 1.04f, 1.28f * (1f - t) - 0.3f * Mathf.Sin(t * Mathf.PI) - 0.05f), StallStripe, Swatch.Bark, 6);
+            // Black and amber cloth hung slack between tall poles, a lamp on each.
+            CurvedRoof(r, t => new Vector2(t * 1.04f, 1.1f * (1f - t) - 0.42f * Mathf.Sin(t * Mathf.PI)), StallStripe, Swatch.Bark, 6);
+            for (int i = 0; i < 4; i++)
+            {
+                var foot = new Vector3((i % 2 == 0 ? 1f : -1f) * (r.X + r.Over), -0.1f, (i < 2 ? 1f : -1f) * (r.Z + r.Over));
+                body.Beam(foot, foot + Vector3.up * 0.62f, 0.05f, Swatch.Bark);
+                body.Blob(foot + Vector3.up * 0.7f, new Vector3(0.08f, 0.1f, 0.08f), 7, 4, Swatch.HagGlow);
+            }
         }
 
         static void StallDress(LookSite at)
         {
-            RoofTheFlat(at, StallRoof, Swatch.TimberDark);
+            SideBanner(at);
             if (at.Kind == LookKind.Field || at.Kind == LookKind.Tower) return;
             // A stall by the street: a striped awning on two poles, a counter with jars that glow.
             float w = at.Big ? 0.72f : 0.5f, x = at.Hx - w * 0.5f, z = -at.Hz + 0.1f, y = at.Big ? 0.98f : 0.78f;
@@ -116,7 +130,7 @@ namespace AgeOfVillages.View
             if (at.Kind != LookKind.Hall) return;
             // The great tent's peak on the hall.
             var foot = from + Vector3.down * 0.5f;
-            body.Cylinder(foot, 0.62f, 0.05f, 1.0f, 8, Swatch.HagShawl, Swatch.HagShawl, false);
+            body.Cylinder(foot, 0.62f, 0.05f, 1.0f, 8, Swatch.BogWater, Swatch.BogWater, false);
             body.Cylinder(foot + Vector3.down * 0.04f, 0.66f, 0.62f, 0.12f, 8, at.Team, at.Team, false);
             body.Blob(foot + Vector3.up * 1.05f, Vector3.one * 0.1f, 7, 4, Swatch.HagGlow);
             at.Top = Mathf.Max(at.Top, foot.y + 1.1f);

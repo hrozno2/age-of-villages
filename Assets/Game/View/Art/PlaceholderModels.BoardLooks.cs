@@ -45,7 +45,7 @@ namespace AgeOfVillages.View
             // Hags
             new TownLook { Id = "kettlesmoke", Paint = LookPaint(walls: Swatch.TimberDark, roofs: Swatch.Iron, trim: Swatch.FeltBlack, paint: Swatch.Juniper), Roof = KettleRoof, Dress = KettleDress },
             new TownLook { Id = "crookedthatch", Paint = LookPaint(walls: Swatch.Duster, roofs: Swatch.Hay, trim: Swatch.Bark, paint: Swatch.Bark), Roof = ThatchRoof, Dress = ThatchDress },
-            new TownLook { Id = "nightstalls", Paint = LookPaint(walls: Swatch.Bark, roofs: Swatch.HagShawl, trim: Swatch.TimberDark, paint: Swatch.HagShawl, cloth: Swatch.HagShawl), Roof = StallRoof, Dress = StallDress },
+            new TownLook { Id = "nightstalls", Paint = LookPaint(walls: Swatch.Bark, roofs: Swatch.BogWater, trim: Swatch.TimberDark, paint: Swatch.Hay, cloth: Swatch.BogWater), Roof = StallRoof, Dress = StallDress },
         };
 
         /// <summary>
