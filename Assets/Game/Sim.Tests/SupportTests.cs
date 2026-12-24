@@ -225,6 +225,26 @@ namespace AgeOfVillages.Sim.Tests
         }
 
         [Test]
+        public void OpenCallsNeedNoTelegraphOnlyMoreTimeAndTheBotsUseThem()
+        {
+            int calls = 0;
+            for (int seed = 1; seed <= 3 && calls == 0; seed++)
+            {
+                var m = new MatchSession(MapLayout.Badlands, seed, 5, 0, TestWorld.LoadDefs(), openCalls: true) { BotPlaysHuman = true };
+                var s = m.Match.State; var d = m.Match.Defs;
+                for (int p = 0; p < 2; p++) Assert.AreEqual(CallResult.Ok, TeamCalls.Check(s, d, p, TeamCallKind.GroupUp, 0), "side " + p);
+                Assert.Greater(TeamCalls.CooldownFor(s, d, 0, TeamCallKind.GroupUp), d.support.callCooldownTicks[0], "slower than with an office");
+                while (s.Tick < 6000 && s.Winner == Winner.None && calls == 0)
+                {
+                    m.Step();
+                    for (int p = 0; p < 2; p++)
+                        if (s.Support.Sides[p].CallsIssued > 0 && !SupportSystem.Has(s, d, p, SupportSystem.Telegraph)) calls++;
+                }
+            }
+            Assert.Greater(calls, 0, "a bot called without an office");
+        }
+
+        [Test]
         public void GroupUpBringsTheTeamToTheLane()
         {
             // Measured: the lane-2 pair (Marshal, Preacher) ends far nearer lane 0's front with the call than without.

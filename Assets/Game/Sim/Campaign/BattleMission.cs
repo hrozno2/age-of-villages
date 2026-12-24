@@ -7,12 +7,11 @@ namespace AgeOfVillages.Sim
 {
     /// <summary>
     /// What a campaign battle asks for. Hall: break the enemy hall (the ordinary match). Towers: bring down Count of the
-    /// enemy's lane towers. Hold: still stand at the limit. Rounds: win Count rounds of the map objective. Stock: carry
-    /// in Count of a resource. Heroes: fell enemy heroes Count times. Points: hold the capture points for Count ticks,
-    /// added up over the points. Beast: bring down the great camp beast Count times. Relics: have Count relics at home in
-    /// the Monastery at once. (Rounds is the old game's; no battle asks for it any more.)
+    /// enemy's lane towers. Hold: still stand at the limit. Stock: carry in Count of a resource. Heroes: fell enemy heroes
+    /// Count times. Points: hold the capture points for Count ticks, added up over the points. Beast: bring down the great
+    /// camp beast Count times. Relics: have Count relics at home in the Monastery at once.
     /// </summary>
-    public enum MissionGoal : byte { Hall, Towers, Hold, Rounds, Stock, Heroes, Points, Beast, Relics }
+    public enum MissionGoal : byte { Hall, Towers, Hold, Stock, Heroes, Points, Beast, Relics }
 
     /// <summary>Why a mission ended the match; None when the hall fell (or a side resigned) as in any match.</summary>
     public enum MissionEnd : byte { None, GoalMet, RivalFirst, TimeUp }
@@ -104,6 +103,7 @@ namespace AgeOfVillages.Sim
 
         public static MissionGoal GoalOf(string id)
         {
+            if (id == "rounds") return MissionGoal.Hall; // a save from the old game, whose map objectives are gone
             for (int i = 0; i <= (int)MissionGoal.Relics; i++)
                 if (((MissionGoal)i).ToString().ToLowerInvariant() == id) return (MissionGoal)i;
             throw new FormatException("battle mission: unknown goal " + id);
@@ -175,7 +175,6 @@ namespace AgeOfVillages.Sim
                     foreach (var b in s.Buildings) if (b.Owner == rival && b.Hp > 0 && Tower(d, b)) standing++;
                     return Math.Max(0, s.Mission.StartTowers[rival] - standing);
                 }
-                case MissionGoal.Rounds: return s.Objective.Wins != null && player < s.Objective.Wins.Length ? s.Objective.Wins[player] : 0;
                 case MissionGoal.Stock:
                 {
                     int i = player * 3 + (int)m.Stock - 1;
@@ -215,7 +214,6 @@ namespace AgeOfVillages.Sim
             var m = st.Spec;
             int now = s.Tick + 1;
             if (s.Winner != Winner.None) return;
-            if (m.Goal == MissionGoal.Rounds && !s.Objective.On) return; // no objectives loaded: the hall and sundown decide
             for (int i = 0; i < m.Troops.Count; i++)
                 if (m.Troops[i].Due(now) && Arrive(s, d, m.Troops[i]) > 0) { st.LastTroops = i; st.LastTroopsTick = now; }
             if (m.Goal == MissionGoal.Points)
