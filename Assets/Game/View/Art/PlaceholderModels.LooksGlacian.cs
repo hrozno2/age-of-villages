@@ -88,11 +88,10 @@ namespace AgeOfVillages.View
         {
             RoofTheFlat(at, DriftRoof, Swatch.TimberDark);
             if (at.Kind == LookKind.Tower) return;
-            // Drifts against both sides and the back.
+            // A drift against each side.
             float k = at.Big ? 1f : 0.7f;
             for (int side = -1; side <= 1; side += 2)
                 body.Blob(new Vector3(side * (at.Hx - 0.24f), -0.06f, at.Hz * 0.25f), new Vector3(0.38f, 0.34f * k, at.Hz * 0.66f), 8, 4, Swatch.Snow, 0.05f, 5 + side);
-            body.Blob(new Vector3(0f, 0f, at.Hz - 0.12f), new Vector3(at.Hx * 0.7f, 0.36f * k, 0.22f), 8, 4, Swatch.Snow, 0.05f, 9);
             if (at.Kind == LookKind.Field) return;
             // A fir bowed under snow at a back corner; the hall has one each side.
             SnowFir(at.Back(0.26f), at.Big ? 1.5f : 1.05f);
