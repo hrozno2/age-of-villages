@@ -60,7 +60,7 @@ namespace AgeOfVillages.View
                     if (!StreamAncients.Linked(s, m.Defs, s.Buildings[i], s.Buildings[k])) continue;
                     Vector3 a = Middle(m.Defs, s.Buildings[i]), b = Middle(m.Defs, s.Buildings[k]);
                     if (FogOfWar.Hides(s.Buildings[i].Owner, a) || FogOfWar.Hides(s.Buildings[i].Owner, b)) continue;
-                    links.GroundLine(On(a, WireHeight), On(b, WireHeight), 0.11f, Wire);
+                    links.GroundLine(On(a, WireHeight), On(b, WireHeight), 0.08f, Wire);
                     LinksDrawn++;
                 }
             links.End();

@@ -207,7 +207,7 @@
 
 /* The foot of the board: the people's eight heroes, each a small face on the hero's own colour. */
 .fe .sk-people__foot { flex-shrink: 0; margin: 8px 0 0 0; padding: 6px 0 0 0; border-top-width: 1px; border-color: var(--w-line); }
-.fe .sk-people__riders { font-size: 12px; -unity-font-style: bold; letter-spacing: 1px; color: var(--w-dim); padding: 0; margin: 0 0 4px 0; }
+.fe .sk-people__riders { font-size: 13px; -unity-font-style: bold; letter-spacing: 1px; color: var(--w-dim); padding: 0; margin: 0 0 4px 0; }
 .fe .sk-riders { flex-direction: row; flex-wrap: wrap; justify-content: space-between; }
 .fe .sk-rider { width: 23.5%; height: 44px; margin: 0 0 3px 0; border-radius: 3px; border-width: 1px; border-color: #0F0804; overflow: hidden; -unity-background-scale-mode: scale-and-crop; }
 .fe .sk-posters--many .sk-rider { height: 32px; border-radius: 2px; }

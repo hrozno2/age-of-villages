@@ -46,7 +46,7 @@ The old Galleries, Lattice and Ledger House stay shut in the core game; only the
 
 - **Galleries:** open a mouth on one trail; for 90 seconds its soldiers go under the ice and come up there together, dazed for
   2 seconds after a 4 second warning. Everybody sees the mouth (fog too). Razed, it ends and the next wait doubles.
-- **The Grid:** buildings with at most 2 tiles between them link; a soldier carries a spark for each link of its building
+- **The Grid:** buildings with at most 1 tile between them link; a soldier carries a spark for each link of its building
   (3 at most), and a spark makes one hit jump to a second enemy.
 - **Bargains:** from minute 2, every 4 minutes, two bargains wait behind the Bargain button; one may be taken, one runs at a time.
 - No new soldier kinds: the builds use the ones there are.
