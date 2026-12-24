@@ -312,6 +312,9 @@
 .fe .fe-lan__fieldbox { margin-right: 24px; }
 .fe .fe-lan .sk-logos { flex-wrap: nowrap; margin: 0; }
 .fe .fe-lan .fe-faction.sk-logo { flex-basis: 0; margin: 0 4px 0 0; }
+.fe .fe-lan .fe-faction__emblem { width: 30px; height: 30px; }
+.fe .fe-lan .fe-faction__name { margin-left: 4px; }
+.fe .fe-lan .fe-key-label { -unity-font-style: normal; }
 .fe .fe-lan__person { font-size: 16px; color: var(--w-text); padding: 0; margin: 2px 0; }
 .fe .fe-lan__person--bot { color: var(--w-dim); }
 .fe .fe-lan__town .fe-button { margin: 12px 0 0 0; align-self: flex-start; }

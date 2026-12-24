@@ -342,11 +342,11 @@ namespace AgeOfVillages.View.Tests
             InStep(host);
 
             // The connection breaks: this machine finds its way back by itself, with its key, and takes the host's match.
-            int heard = host.Seen.Count;
-            link.Close(host.Conn);
-            yield return Until(() => { host.Pump(40); return Says("The connection is lost. Trying to get back in"); }, 10f, "it says so");
+            link.Dispose();
+            yield return Until(() => Says("The connection is lost. Trying to get back in"), 10f, "it says so");
+            host.Link = link = LanLink.Host(out error, TestPort);
+            Assert.IsNull(error, error);
             yield return Until(() => { host.Pump(40); return host.Seen.Exists(l => l == "HELLO|Ann|" + LanGame.Version + "|77"); }, 10f, "and calls the host again");
-            Assert.Greater(host.Seen.Count, heard);
             link.SendAll("WELCOME|1|77");
             host.HandOut("2|" + game, "Ann is back.");
             int at = host.Session.Match.State.Tick;

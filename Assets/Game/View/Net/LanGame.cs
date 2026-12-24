@@ -600,7 +600,7 @@ namespace AgeOfVillages.View
             }
             int seconds = Mathf.Max(1, Mathf.CeilToInt(left));
             string line = off ? "The connection is lost. Trying to get back in (" + seconds + " s)."
-                : left > DropAfterSeconds ? "Waiting for " + Peers[late].Name + new string('.', 1 + seconds % 3)
+                : left > DropAfterSeconds ? "Waiting for " + Peers[late].Name + "..."
                 : "Waiting for " + Peers[late].Name + " to come back. The match goes on in " + seconds + " s.";
             if (Status != line) Say(line);
         }
