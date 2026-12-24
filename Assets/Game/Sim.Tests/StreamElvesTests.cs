@@ -131,7 +131,7 @@ namespace AgeOfVillages.Sim.Tests
         }
 
         [TestCase(MapLayout.Badlands)]
-        [TestCase(MapLayout.Splitwater)]
+        [TestCase(MapLayout.BitterFlats)]
         public void BotsPlantGrovesThatHealSaveAndPlayOnTheSame(MapLayout layout)
         {
             var s = new MatchSession(layout, 3, 5, 0, TestWorld.LoadDefs(), races: new[] { "elf", "elf" }, houseRules: "stream") { BotPlaysHuman = true };
