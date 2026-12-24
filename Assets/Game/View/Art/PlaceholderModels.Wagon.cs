@@ -85,7 +85,7 @@ namespace AgeOfVillages.View
             SetFine();
             f.Begin(1f);
             lite = false;
-            raceNow = RaceOf(owner); skinNow = SkinOf(raceNow); Clothe(raceNow);
+            Clothe(RaceOf(owner));
             WagonDriver(Swatches.Cloth(k));
             WagonMule(Swatches.Cloth(k), Swatches.ClothDark(k));
             kit.Add(f.Whole);

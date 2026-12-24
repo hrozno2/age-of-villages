@@ -70,12 +70,10 @@ namespace AgeOfVillages.View
             }
         }
 
-        // Pairs of (from, to); every other swatch stays itself.
+        // A town's materials: pairs of (from, to).
         static Swatch[] MakeRemap(params Swatch[] pairs)
         {
-            var map = new Swatch[Swatches.Count];
-            for (int i = 0; i < map.Length; i++) map[i] = (Swatch)i;
-            for (int i = 0; i + 1 < pairs.Length; i += 2) map[(int)pairs[i]] = pairs[i + 1];
+            var map = MapLook.Remap(pairs);
             // A people builds in its own stuff: no tin, and none of the human town's body colours.
             map[(int)Swatch.Tin] = map[(int)Swatch.Shingle];
             for (var c = Swatch.BarnRed; c <= Swatch.Sage; c++) map[(int)c] = map[(int)Swatch.Weathered];

@@ -6,26 +6,10 @@ namespace AgeOfVillages.View
     /// The soldiers and workers. Each is known by its outline from the match camera: the deputy broad with a shotgun
     /// across the body, the gunslinger a narrow flared coat with a pistol held out, the sparker a humming tank and mast on
     /// the back, the rider on a horse, the builder in a straw hat with planks on the back. Cloth is plain and worn, in the
-    /// colours of each people; the side's colour is the neckerchief, the hat band and one more band of cloth.
-    /// No figure is over 450 triangles, so every piece here is cut to its cheapest shape.
+    /// colours of each people (PlaceholderModels.People.cs); the side's colour is the body, the hat band and the blankets.
     /// </summary>
     public static partial class PlaceholderModels
     {
-        // What the people being drawn wear: set by Clothe for each figure.
-        static Swatch coatNow = Swatch.Iron, vestNow = Swatch.TimberDark, shirtNow = Swatch.Shirt, trousersNow = Swatch.Denim, hatNow = Swatch.Canvas, bootsNow = Swatch.TimberDark, scarfNow = Swatch.Leather;
-
-        /// <summary>What is not in the side's colour. A figure is found from far above by three clear steps: a light hat, a body in
-        /// the side's colour, dark legs. The people shows in the hat, the scarf, capes and gloves: frontier browns, elf greens and birch, orc hides, glacian furs, the Ancient Elves' white and sand.</summary>
-        static void Clothe(string race)
-        {
-            coatNow = Swatch.Iron; vestNow = Swatch.TimberDark; shirtNow = Swatch.Shirt; trousersNow = Swatch.Iron; hatNow = Swatch.Canvas; bootsNow = Swatch.TimberDark; scarfNow = Swatch.Leather;
-            if (race == "elf") { coatNow = Swatch.Pine; vestNow = Swatch.Juniper; shirtNow = Swatch.Birch; trousersNow = Swatch.Bark; hatNow = Swatch.Birch; bootsNow = Swatch.Leather; scarfNow = Swatch.Pine; }
-            if (race == "orc") { coatNow = Swatch.HorseDark; vestNow = Swatch.Horse; shirtNow = Swatch.Duster; trousersNow = Swatch.TimberDark; hatNow = Swatch.Duster; bootsNow = Swatch.FeltBlack; scarfNow = Swatch.HorseDark; }
-            if (race == "glacian") { coatNow = Swatch.IceDark; vestNow = Swatch.IceStone; shirtNow = Swatch.Snow; trousersNow = Swatch.IceDark; hatNow = Swatch.Snow; bootsNow = Swatch.Weathered; scarfNow = Swatch.IceStone; }
-            if (race == "hag") { coatNow = Swatch.HagShawl; vestNow = Swatch.Bark; shirtNow = Swatch.Weathered; trousersNow = Swatch.TimberDark; hatNow = Swatch.HagShawl; bootsNow = Swatch.FeltBlack; scarfNow = Swatch.BogWater; }
-            if (race == LatticeRace) { coatNow = Swatch.Snow; vestNow = Swatch.Duster; shirtNow = Swatch.Snow; trousersNow = Swatch.IceDark; hatNow = Swatch.Snow; bootsNow = Swatch.Leather; scarfNow = Swatch.Brass; }
-        }
-
         // ---------------------------------------------------------------- pieces
 
         /// <summary>A four-sided rod from a to b, t0 thick at a and t1 at b; open at a, where something always covers it.</summary>
@@ -150,9 +134,11 @@ namespace AgeOfVillages.View
             SoldierArm(1, sr, er, new Vector3(0.14f, 0.36f, 0.1f), 0.078f, sleeve, sleeve);
             Rod(new Vector3(0.12f, 0.365f, 0.11f), new Vector3(-0.14f, 0.425f, 0.43f), 0.05f, 0.046f, Swatch.Iron);
             Rod(new Vector3(0.12f, 0.37f, 0.12f), new Vector3(0.235f, 0.33f, -0.06f), 0.05f, 0.08f, Swatch.Timber);
+            Tip(new Vector3(-0.12f, 0.42f, 0.4f), new Vector3(-0.26f, 0.06f, 0.32f), 0.22f);
             SoldierHead(0.6f, 0.675f, 0.086f);
-            SoldierHat(0.73f, 0.22f, 0.2f, 0.06f, -0.035f, new Vector2(0.088f, 0.1f), new Vector2(0.06f, 0.085f), 0.115f, 0.035f, hatNow, team, 0.04f);
-            f.To(Limb.Upper);
+            if (people.Head != Headgear.Felt) RaceHat(0.73f, 1.05f, team);
+            else SoldierHat(0.73f, 0.22f, 0.2f, 0.06f, -0.035f, new Vector2(0.088f, 0.1f), new Vector2(0.06f, 0.085f), 0.115f, 0.035f, hatNow, team, 0.04f);
+            Mantle(0.55f, 0.19f);
         }
 
         static void Gunslinger(Swatch team, Swatch dark)
@@ -180,18 +166,17 @@ namespace AgeOfVillages.View
             SoldierArm(-1, new Vector3(-0.14f, 0.555f, 0f), new Vector3(-0.235f, 0.44f, -0.03f), new Vector3(-0.17f, 0.32f, 0.06f), 0.06f, cloth, cloth);
             SoldierArm(1, new Vector3(0.14f, 0.555f, 0f), new Vector3(0.2f, 0.44f, 0.06f), new Vector3(0.15f, 0.49f, 0.25f), 0.06f, cloth, cloth);
             Rod(new Vector3(0.15f, 0.515f, 0.23f), new Vector3(0.15f, 0.535f, 0.45f), 0.042f, 0.028f, Swatch.Stone);
+            Tip(new Vector3(0.15f, 0.533f, 0.42f), new Vector3(0f, 0.1f, 1f), 0.18f);
             SoldierHead(0.63f, 0.705f, 0.076f);
-            SoldierHat(0.755f, 0.185f, 0.185f, 0f, -0.012f, new Vector2(0.08f, 0.085f), new Vector2(0.077f, 0.08f), 0.07f, 0f, HatOr(Swatch.FeltBlack), team, 0.032f);
-            f.To(Limb.Upper);
+            if (people.Head != Headgear.Felt) RaceHat(0.755f, 0.9f, team);
+            else SoldierHat(0.755f, 0.185f, 0.185f, 0f, -0.012f, new Vector2(0.08f, 0.085f), new Vector2(0.077f, 0.08f), 0.07f, 0f, Swatch.FeltBlack, team, 0.032f);
+            Mantle(0.58f, 0.14f);
         }
-
-        // Black for the human figures, the people's own hat colour for the others.
-        static Swatch HatOr(Swatch human) { return raceNow == "" ? human : hatNow; }
 
         static void Rider(Swatch team, Swatch dark)
         {
             // A light horseman: short jacket, hat down, a curved saber up at the shoulder, reins in the other hand.
-            RiggedHorse(team, dark);
+            Mount(team, dark, true);
             Astride(0.07f, trousersNow, bootsNow);
             const float y = HorseSeat;
             f.To(Limb.Upper, new Vector3(0f, y, 0f));
@@ -210,8 +195,10 @@ namespace AgeOfVillages.View
             Rod(new Vector3(0.25f, y + 0.17f, 0.14f), new Vector3(0.27f, y + 0.44f, 0.2f), 0.034f, 0.03f, Swatch.Stone);
             f.Tri(new Vector3(0.27f, y + 0.43f, 0.22f), new Vector3(0.275f, y + 0.62f, 0.1f), new Vector3(0.27f, y + 0.43f, 0.18f), Swatch.Stone);
             f.Tri(new Vector3(0.27f, y + 0.43f, 0.18f), new Vector3(0.275f, y + 0.62f, 0.1f), new Vector3(0.27f, y + 0.43f, 0.22f), Swatch.Stone);
+            Tip(new Vector3(0.27f, y + 0.5f, 0.15f), new Vector3(0f, 1f, 0.1f), 0.28f);
             SoldierHead(y + 0.28f, y + 0.355f, 0.078f, 3);
-            SoldierHat(y + 0.405f, 0.17f, 0.19f, 0.075f, -0.03f, new Vector2(0.082f, 0.095f), new Vector2(0.055f, 0.075f), 0.1f, 0.03f, hatNow, team, 0.036f);
+            if (people.Head != Headgear.Felt) RaceHat(y + 0.405f, 0.95f, team);
+            else SoldierHat(y + 0.405f, 0.17f, 0.19f, 0.075f, -0.03f, new Vector2(0.082f, 0.095f), new Vector2(0.055f, 0.075f), 0.1f, 0.03f, hatNow, team, 0.036f);
             f.To(Limb.Upper);
         }
 
@@ -238,6 +225,9 @@ namespace AgeOfVillages.View
             SoldierHead(0.59f, 0.665f, 0.082f);
             f.Block(new Vector3(0, 0.665f, 0.045f), new Vector3(0.165f, 0.05f, 0.07f), Swatch.Brass);
             f.Quad(new Vector3(0.07f, 0.673f, 0.082f), new Vector3(0.07f, 0.707f, 0.082f), new Vector3(-0.07f, 0.707f, 0.082f), new Vector3(-0.07f, 0.673f, 0.082f), Swatch.Window);
+            Mantle(0.55f, 0.155f);
+            f.To(Limb.Head);
+            if (people.Head != Headgear.Felt) { RaceHat(0.74f, 0.9f, team); f.To(Limb.Upper); return; }
             // A quilted cap with the side's band round it.
             f.Cylinder(new Vector3(0, 0.705f, -0.005f), 0.094f, 0.088f, 0.034f, 7, team, team, false);
             f.Cylinder(new Vector3(0, 0.735f, -0.005f), 0.092f, 0.045f, 0.055f, 7, hatNow, hatNow);
@@ -277,10 +267,8 @@ namespace AgeOfVillages.View
         {
             lite = false;
             SetFine(false);
-            raceNow = RaceOf(owner);
-            f.Begin(0.88f, LegStretch(raceNow), 0.85f);
-            skinNow = SkinOf(raceNow);
-            Clothe(raceNow);
+            Clothe(RaceOf(owner));
+            f.Begin(0.88f, people.Legs, 0.85f, people.Wide);
             HaulerFigure(Swatches.Cloth(owner));
             return f.Whole.ToMesh("Hauler " + owner);
         }
@@ -294,10 +282,10 @@ namespace AgeOfVillages.View
             if (fallenHats[k] != null) return fallenHats[k];
             lite = false;
             SetFine(false);
-            raceNow = RaceOf(k);
+            Clothe(RaceOf(k));
             f.Begin(1f);
-            Clothe(raceNow);
-            SoldierHat(0f, 0.2f, 0.19f, 0.05f, -0.03f, new Vector2(0.085f, 0.095f), new Vector2(0.06f, 0.08f), 0.11f, 0.03f, hatNow, Swatches.Cloth(k), 0.04f);
+            if (people.Head != Headgear.Felt) RaceHat(0f, 1f, Swatches.Cloth(k));
+            else SoldierHat(0f, 0.2f, 0.19f, 0.05f, -0.03f, new Vector2(0.085f, 0.095f), new Vector2(0.06f, 0.08f), 0.11f, 0.03f, hatNow, Swatches.Cloth(k), 0.04f);
             return fallenHats[k] = f.Whole.ToMesh("Fallen hat " + k);
         }
 

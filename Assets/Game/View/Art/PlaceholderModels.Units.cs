@@ -13,9 +13,6 @@ namespace AgeOfVillages.View
         // height, a small head under a modest hat, a light frame. (Beasts and horses are drawn as they are.)
         const float PeopleScale = 1.06f;
 
-        // How much longer than drawn the legs of this people are: the dwarfish glacians stay short, the orcs heavy.
-        static float LegStretch(string race) { return race == "glacian" ? 1.3f : race == "orc" ? 1.5f : race == "" ? 1.65f : 1.7f; }
-
         /// <summary>
         /// The jointed pieces of a figure. Each is its own mesh built about its joint, so the view can swing it:
         /// Base stays with the figure's root (a horse's barrel, a rider's legs), Upper is the torso from the hips up,
@@ -44,7 +41,7 @@ namespace AgeOfVillages.View
             public readonly Vector3[] Pivot = new Vector3[LimbCount];
             public readonly bool[] Used = new bool[LimbCount];
             int cur;
-            float scale = 1f;
+            Vector3 scale = Vector3.one;
             /// <summary>Set while a limb this figure does not have is selected: a rider's walking legs are not drawn.</summary>
             bool Mute;
             Vector3 lift;
@@ -54,25 +51,32 @@ namespace AgeOfVillages.View
                 for (int i = 0; i < LimbCount; i++) { kits[i] = new MeshKit(); glows[i] = new MeshKit(); }
             }
 
-            public float Scale { get { return scale; } }
+            public Vector3 Scale { get { return scale; } }
             /// <summary>How far the figure has been lifted by <see cref="Seat"/>.</summary>
             public float Lift { get { return lift.y; } }
 
             /// <summary>legs: how much longer than drawn the walking legs are (all above the hip stands higher for it);
-            /// headSize: the head and hat against what is drawn.</summary>
-            public void Begin(float s, float legs = 1f, float headSize = 1f)
+            /// headSize: the head and hat against what is drawn; wide: the breadth against the height.</summary>
+            public void Begin(float s, float legs = 1f, float headSize = 1f, float wide = 1f)
             {
-                scale = s;
+                scale = new Vector3(s * wide, s, s * wide);
                 legStretch = legs;
                 headScale = headSize;
                 wrapped = false;
                 lift = Vector3.zero;
                 Mute = false;
                 Whole.Clear(); WholeGlow.Clear();
-                Whole.Push(Vector3.zero, 0f, s);
-                WholeGlow.Push(Vector3.zero, 0f, s);
+                Whole.Push(Matrix4x4.Scale(scale));
+                WholeGlow.Push(Matrix4x4.Scale(scale));
                 for (int i = 0; i < LimbCount; i++) { Used[i] = false; kits[i].Clear(); glows[i].Clear(); bends[i] = default; Pivot[i] = Vector3.zero; }
                 To(Limb.Base, Vector3.zero);
+            }
+
+            /// <summary>Paints what is drawn from now on in other swatches; null ends it.</summary>
+            public void Remap(Swatch[] map)
+            {
+                Whole.Remap = map;
+                for (int i = 0; i < LimbCount; i++) kits[i].Remap = map;
             }
 
             /// <summary>Draws into this piece from now on; the first call names its pivot (in figure space).</summary>
@@ -88,7 +92,7 @@ namespace AgeOfVillages.View
                     Used[i] = true;
                     joint[i] = pivot;
                     Pivot[i] = leg ? Vector3.Scale(pivot, size) : pivot + lift;
-                    var local = Matrix4x4.Scale(size * scale) * Matrix4x4.Translate(-pivot);
+                    var local = Matrix4x4.Scale(Vector3.Scale(size, scale)) * Matrix4x4.Translate(-pivot);
                     kits[i].Push(local);
                     glows[i].Push(local);
                 }
@@ -108,7 +112,7 @@ namespace AgeOfVillages.View
                 bool leg = cur == (int)Limb.LegL || cur == (int)Limb.LegR;
                 var size = new Vector3(1f, leg ? legStretch : 1f, 1f);
                 var away = Vector3.Scale(at - joint[cur], size);
-                bends[cur] = new MeshKit.Bend { Bone = i, At = away * scale, Soft = soft * size.y * scale };
+                bends[cur] = new MeshKit.Bend { Bone = i, At = Vector3.Scale(away, scale), Soft = soft * size.y * scale.y };
                 Used[i] = true;
                 Pivot[i] = Pivot[cur] + away;
             }
@@ -119,7 +123,7 @@ namespace AgeOfVillages.View
             public Mesh SkinMesh(string name, bool outlined)
             {
                 var pivots = new Vector3[LimbCount];
-                for (int i = 0; i < LimbCount; i++) pivots[i] = Pivot[i] * scale;
+                for (int i = 0; i < LimbCount; i++) pivots[i] = Vector3.Scale(Pivot[i], scale);
                 return MeshKit.Skinned(name, kits, pivots, bends, pivots, outlined);
             }
 
@@ -288,10 +292,9 @@ namespace AgeOfVillages.View
 
         static string[] races;
         static string raceNow = "";
-        static Swatch skinNow = Swatch.Skin;
 
         /// <summary>The race id figures of this owner are drawn as; empty for human.</summary>
-        public static string RaceOf(int owner) { return races != null && owner >= 0 && owner < races.Length && races[owner] != null ? races[owner] : ""; }
+        public static string RaceOf(int owner) { return races != null && owner >= 0 && owner < races.Length && races[owner] != null && races[owner] != "human" ? races[owner] : ""; }
 
         /// <summary>
         /// The race of each owner's figures for the match about to be drawn (null: everyone human). A race changes a
@@ -313,8 +316,6 @@ namespace AgeOfVillages.View
         }
 
         static bool Animal(string id) { return id == "coyote" || id == "grizzly" || id == "thunderbird" || id == "redghost" || SwampCreature(id); }
-
-        static float RaceScale(string race) { return race == "orc" ? 1.08f : race == "glacian" ? 0.93f : race == "elf" || race == LatticeRace ? 1.03f : race == "hag" ? 0.97f : 1f; }
 
         /// <summary>The one feature a race's head carries, drawn into the head limb.</summary>
         static void RaceHead(float y, float r)
@@ -342,9 +343,10 @@ namespace AgeOfVillages.View
             }
         }
 
-        static Swatch SkinOf(string race) { return race == "orc" ? Swatch.SkinOrc : race == "elf" || race == LatticeRace ? Swatch.SkinElf : race == "glacian" ? Swatch.SkinGlacian : race == "hag" ? Swatch.SkinHag : Swatch.Skin; }
-
         const float HeroLegStretch = 1.15f, HeroHead = 0.78f, HeroTrim = 0.93f;
+
+        // A hero keeps its own hat and coat; the race shows in its head and, by half, in its breadth.
+        static float HeroWide { get { return (1f + people.Wide) * 0.5f; } }
 
         static Spec BuildUnit(string id, int owner)
         {
@@ -360,9 +362,7 @@ namespace AgeOfVillages.View
             // The camps' creatures are rounded too on Medium and High (Low keeps their simple shapes), finer than the
             // soldiers, since their bodies are big round barrels and a camp has a handful of them, never hundreds.
             if (Animal(id) && fine) detail = FigureStyle.High ? 0.82f : 0.66f;
-            raceNow = Animal(id) ? "" : RaceOf(owner);
-            skinNow = SkinOf(raceNow);
-            Clothe(raceNow);
+            Clothe(Animal(id) ? "" : RaceOf(owner));
             string model = id;
             bool hero = IsHeroId(id);
             id = OnFoot(id);
@@ -380,9 +380,9 @@ namespace AgeOfVillages.View
             {
                 // A rounded hero has a grown-up's build: longer legs and a smaller head, the whole a little smaller so
                 // that it stands as tall on the map as before.
-                f.Begin(ScaleOf(id) * RaceScale(raceNow) * HeroTrim, LegStretch(raceNow) * HeroLegStretch, HeroHead);
+                f.Begin(ScaleOf(id) * people.Scale * HeroTrim, people.Legs * HeroLegStretch, HeroHead, HeroWide);
             }
-            else f.Begin(ScaleOf(id) * RaceScale(raceNow), LegStretch(raceNow), hero ? 0.88f : fine ? 0.7f : 0.8f);
+            else f.Begin(ScaleOf(id) * people.Scale, people.Legs, hero ? 0.88f : fine ? 0.7f : 0.8f, hero ? HeroWide : people.Wide);
             float height;
             switch (id)
             {
@@ -403,34 +403,18 @@ namespace AgeOfVillages.View
                 case "grizzly": Grizzly(); height = 0.62f; break;
                 case "thunderbird": Thunderbird(s); height = 1.9f; break;
                 case "redghost": RedGhost(); height = 1.45f * GhostK; break; // the core game's great monster
-                // The core game's soldiers: a known figure with what it is for on its back, a wagon and an airship.
-                case "medic": Deputy(team, dark); f.Block(new Vector3(0f, 0.5f, -0.17f), new Vector3(0.26f, 0.28f, 0.12f), Swatch.Canvas); f.Block(new Vector3(0f, 0.5f, -0.24f), new Vector3(0.06f, 0.2f, 0.03f), Swatch.BarnRed); f.Block(new Vector3(0f, 0.5f, -0.24f), new Vector3(0.2f, 0.06f, 0.03f), Swatch.BarnRed); height = 0.86f; break;
-                case "hawker": Deputy(team, dark); f.Blob(new Vector3(0.2f, 0.78f, 0f), new Vector3(0.06f, 0.09f, 0.11f), 7, 4, Swatch.TimberDark); f.Block(new Vector3(0.2f, 0.8f, -0.02f), new Vector3(0.34f, 0.02f, 0.1f), Swatch.TimberDark); height = 0.95f; break;
-                case "ammomule": Rider(team, dark); f.Block(new Vector3(0.2f, 0.52f, -0.2f), new Vector3(0.16f, 0.2f, 0.26f), Swatch.Plank); f.Block(new Vector3(-0.2f, 0.52f, -0.2f), new Vector3(0.16f, 0.2f, 0.26f), Swatch.Plank); height = 1.12f; break;
-                case "tonicseller": Gunslinger(team, dark); f.Blob(new Vector3(0f, 0.56f, -0.2f), new Vector3(0.11f, 0.2f, 0.11f), 8, 5, Swatch.Canvas); height = 0.9f; break;
-                case "ironwagon":
-                    f.Block(new Vector3(0f, 0.42f, 0f), new Vector3(0.62f, 0.4f, 1.05f), Swatch.Iron, team);
-                    f.Block(new Vector3(0f, 0.72f, 0.1f), new Vector3(0.36f, 0.22f, 0.5f), Swatch.Iron, dark);
-                    f.Block(new Vector3(0f, 0.72f, 0.55f), new Vector3(0.09f, 0.09f, 0.5f), Swatch.TimberDark);
-                    for (int w = 0; w < 4; w++) f.Blob(new Vector3(w % 2 == 0 ? 0.36f : -0.36f, 0.2f, w < 2 ? 0.34f : -0.34f), new Vector3(0.06f, 0.2f, 0.2f), 10, 5, Swatch.TimberDark);
-                    height = 0.95f; break;
-                case "gatlingwagon":
-                    f.Block(new Vector3(0f, 0.34f, 0f), new Vector3(0.56f, 0.24f, 0.9f), Swatch.Plank, team);
-                    for (int g = -1; g <= 1; g++) f.Block(new Vector3(g * 0.05f, 0.56f, 0.32f), new Vector3(0.035f, 0.035f, 0.5f), Swatch.Iron);
-                    f.Block(new Vector3(0f, 0.5f, 0.05f), new Vector3(0.2f, 0.16f, 0.2f), Swatch.Iron);
-                    for (int w = 0; w < 4; w++) f.Blob(new Vector3(w % 2 == 0 ? 0.32f : -0.32f, 0.18f, w < 2 ? 0.3f : -0.3f), new Vector3(0.05f, 0.18f, 0.18f), 10, 5, Swatch.TimberDark);
-                    height = 0.75f; break;
-                case "fieldcannon":
-                    f.Block(new Vector3(0f, 0.22f, -0.15f), new Vector3(0.16f, 0.1f, 0.6f), Swatch.TimberDark);
-                    f.Block(new Vector3(0f, 0.36f, 0.12f), new Vector3(0.14f, 0.14f, 0.8f), Swatch.Iron);
-                    for (int w = -1; w <= 1; w += 2) f.Blob(new Vector3(w * 0.26f, 0.26f, 0.05f), new Vector3(0.05f, 0.26f, 0.26f), 12, 5, Swatch.Timber);
-                    height = 0.6f; break;
-                case "airship":
-                    f.Blob(new Vector3(0f, 2.65f, 0f), new Vector3(0.36f, 0.34f, 0.85f), 12, 8, Swatch.Canvas);
-                    f.Blob(new Vector3(0f, 2.65f, 0f), new Vector3(0.375f, 0.355f, 0.16f), 12, 6, team);
-                    f.Block(new Vector3(0f, 2.14f, 0.05f), new Vector3(0.24f, 0.16f, 0.5f), Swatch.Plank);
-                    f.Block(new Vector3(0f, 2.7f, -0.8f), new Vector3(0.04f, 0.5f, 0.24f), dark);
-                    height = 3f; break;
+                // The core game's soldiers (PlaceholderModels.CoreSoldiers.cs).
+                case "medic": Medic(team); height = 0.86f; break;
+                case "hawker": Hawker(team); height = 0.88f; break;
+                case "ammomule": AmmoMule(team, dark); height = 0.95f; break;
+                case "tonicseller": TonicSeller(team); height = 0.88f; break;
+                case "brawler": Brawler(team); height = 0.92f; break;
+                case "longrifle": LongRifle(team); height = 0.9f; break;
+                case ParsonId: Parson(team); height = 0.88f; break;
+                case "ironwagon": IronWagon(team); height = 1.4f; break;
+                case "gatlingwagon": GatlingWagon(team); height = 0.9f; break;
+                case "fieldcannon": FieldCannon(team); height = 0.8f; break;
+                case "airship": Airship(team, dark); height = 3f; break;
                 default: if (!Swamp(id, out height)) { Deputy(team, dark); height = 0.86f; } break; // hazards round: the bayou's creatures
             }
             mounted = false;
@@ -438,7 +422,7 @@ namespace AgeOfVillages.View
             s.Body = f.Whole.ToMesh(model, hero);
             s.Glow = f.WholeGlow.VertexCount > 0 ? f.WholeGlow.ToMesh(id + " glow") : null;
             s.Footprint = Vector2.one;
-            s.Height = height * f.Scale;
+            s.Height = height * f.Scale.y;
             if (id != "thunderbird")
             {
                 var rig = new RigSpec();
@@ -447,7 +431,7 @@ namespace AgeOfVillages.View
                     rig.Used[i] = f.Used[i];
                     if (!fine) rig.Body[i] = f.PartMesh(i, model + " " + (Limb)i, hero);
                     rig.Glow[i] = f.PartGlow(i, id + " " + (Limb)i + " glow");
-                    rig.Pivot[i] = f.Pivot[i] * f.Scale;
+                    rig.Pivot[i] = Vector3.Scale(f.Pivot[i], f.Scale);
                 }
                 if (fine) rig.Skin = f.SkinMesh(model + " skin", hero);
                 rigSpecs[model + ":" + owner + level] = rig;
