@@ -210,6 +210,21 @@ namespace AgeOfVillages.Sim.Tests
         }
 
         [Test]
+        public void SoldiersWalkOffTheSiteOfAHousePlacedOnThem()
+        {
+            var m = New();
+            Rich(m);
+            var b = Put(m, 0, "sheriff");
+            var wagons = Enumerable.Range(0, 5).Select(i => Stream.Field(m.State, m.Defs, b, 2, DefIndex.Unit(m.Defs, "gatlingwagon"))).ToList(); // one for each place across the trail
+            for (int i = 0; i < 5; i++) wagons[i].Pos = new Vec2i(20200 + 400 * i, 13900);
+            m.Enqueue(new PlaceBuilding { Player = 0, Def = DefIndex.Building(m.Defs, "house"), Origin = new TilePos(20, 13) });
+            m.Tick();
+            Assert.AreNotEqual(0, m.State.Occupancy.BuildingAt(new TilePos(20, 13)), "the house may stand there");
+            Run(m, 30);
+            Assert.IsEmpty(wagons.Where(u => m.State.Occupancy.BuildingAt(new TilePos(u.Pos.X / 1000, u.Pos.Y / 1000)) != 0).Select(u => u.Id + " at " + u.Pos.X + "," + u.Pos.Y), "still on the site");
+        }
+
+        [Test]
         public void ASaveOfACoreGamePlaysOnTheSame()
         {
             var s = new MatchSession(MapLayout.Badlands, 5, 5, 0, TestWorld.LoadDefs(), houseRules: "stream") { BotPlaysHuman = true };
