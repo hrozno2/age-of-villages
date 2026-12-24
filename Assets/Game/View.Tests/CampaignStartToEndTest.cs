@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using AgeOfVillages.Sim;
 using AgeOfVillages.Sim.Campaign;
 using NUnit.Framework;
@@ -17,14 +18,15 @@ namespace AgeOfVillages.View.Tests
     public class CampaignStartToEndTest
     {
         KeptPrefs kept;
-        int size;
+        int size, pictures;
 
         [SetUp]
         public void Keep()
         {
-            kept = new KeptPrefs(GameSettings.TutorialOfferedKey, "audiolog.found", "audiolog.heard", "audiolog.on", CampaignUnlocks.LongWinterKey,
-                RaceUnlocks.Key("glacian"), RaceUnlocks.Key(CampaignUnlocks.AncientElfRace)); // what a campaign writes for good
+            var keys = new List<string>(KeptPrefs.Campaign) { GameSettings.TutorialOfferedKey, RaceUnlocks.Key("glacian"), RaceUnlocks.Key(CampaignUnlocks.AncientElfRace) };
+            kept = new KeptPrefs(keys.ToArray());
             size = NewPlayerSeat.SetScreenSize();
+            pictures = 0;
         }
 
         [TearDown]
@@ -50,29 +52,29 @@ namespace AgeOfVillages.View.Tests
             Press(doc, "campaign-difficulty-easy");
             yield return null;
             Assert.IsNotNull(doc.rootVisualElement.Q<Button>("campaign-faction-compact"), "the nations to choose from");
-            yield return CoreHudTest.Shot(doc, "campaign-1-nations", 1366, 768);
+            yield return Picture(doc, "nations");
             var screen = (CampaignScreen)menu.Campaign;
             screen.StartNew("compact", 1); // as a press on the nation, but not with a seed drawn from the clock
             yield return null;
+            yield return Picture(doc, "first-card");
             CampaignScreenTest.Clear(screen);
             int target = screen.Game.Targets(screen.Game.Player)[0];
             screen.SelectRegion(target);
-            yield return null;
+            yield return Picture(doc, "map");
             Press(doc, "campaign-attack");
             yield return null;
             Assert.AreEqual(CampaignScreen.Card.Battle, screen.CardShown);
-            yield return CoreHudTest.Shot(doc, "campaign-2-battle-card", 1366, 768);
+            yield return Picture(doc, "battle-card");
             Press(doc, "campaign-fight");
 
             MatchRunner runner = null;
-            yield return Until(() => { runner = UnityEngine.Object.FindAnyObjectByType<MatchRunner>(); return runner != null && runner.Match != null; }, "the battle started");
-            yield return SimWait.Ticks(runner, 30);
+            yield return Until(() => { runner = UnityEngine.Object.FindAnyObjectByType<MatchRunner>(); return runner != null && runner.Match != null && runner.Match.State.Tick > 30; }, "the battle started");
             doc = UnityEngine.Object.FindAnyObjectByType<HudController>().GetComponent<UIDocument>();
             var root = doc.rootVisualElement;
             Assert.IsTrue(AgeOfVillages.Sim.Stream.On(runner.Match.State), "a battle is a match of the core game");
             Assert.IsTrue(HudOverlapTest.Shown(root.Q("build-board-button")), "on the core screen, with its Play Style button");
             Assert.IsNotNull(runner.Match.State.Mission.Spec, "with the goal the card named");
-            yield return CoreHudTest.Shot(doc, "campaign-3-battle-begins", 1366, 768);
+            yield return Picture(doc, "battle-begins");
             runner.DebugBotPlaysHuman = true;
             for (bool seen = false; runner.Match.State.Winner == Winner.None && runner.Match.State.Tick < 25000;)
             {
@@ -80,13 +82,13 @@ namespace AgeOfVillages.View.Tests
                 yield return null;
                 if (seen || runner.Match.State.Tick < 3000) continue;
                 seen = true;
-                yield return CoreHudTest.Shot(doc, "campaign-4-battle", 1366, 768);
+                yield return Picture(doc, "battle");
             }
             Assert.AreNotEqual(Winner.None, runner.Match.State.Winner, "the battle ends");
             bool won = Sides.Won(runner.Match.State, runner.HumanPlayer);
             yield return Until(() => HudOverlapTest.Shown(root.Q("end-campaign")), "the end screen leads back to the campaign");
             yield return new WaitForSecondsRealtime(1.5f); // it fades in
-            yield return CoreHudTest.Shot(doc, "campaign-5-battle-ends", 1366, 768);
+            yield return Picture(doc, "battle-ends");
             Press(doc, "end-campaign");
 
             menu = null;
@@ -97,7 +99,7 @@ namespace AgeOfVillages.View.Tests
             CollectionAssert.Contains(screen.News, won ? "You won the fight." : "You lost the fight.");
             Assert.AreEqual(won, screen.Game.Owner(target) == screen.Game.Player, "the region goes to the winner");
             CampaignScreenTest.Clear(screen);
-            yield return CoreHudTest.Shot(doc, "campaign-6-back-on-the-map", 1366, 768);
+            yield return Picture(doc, "back-on-the-map");
 
             for (int turn = 0; turn < 300 && !screen.Game.Over; turn++)
             {
@@ -108,7 +110,7 @@ namespace AgeOfVillages.View.Tests
             }
             Assert.IsTrue(screen.Game.Over, "the campaign ends");
             Assert.AreEqual(CampaignScreen.Card.End, screen.CardShown);
-            yield return CoreHudTest.Shot(doc, "campaign-7-ending", 1366, 768);
+            yield return Picture(doc, "ending");
             Debug.Log("campaign start to end: the battle " + (won ? "won" : "lost") + ", the campaign " + screen.Game.Ending + " on turn " + screen.Game.State.Turn);
             Press(doc, "campaign-end-ok");
             yield return null;
@@ -116,6 +118,8 @@ namespace AgeOfVillages.View.Tests
             Assert.IsFalse(CampaignSaveSystem.HasSave, "a finished campaign leaves no save");
             LogAssert.NoUnexpectedReceived();
         }
+
+        IEnumerator Picture(UIDocument doc, string what) { return CoreHudTest.Shot(doc, "campaign-" + ++pictures + "-" + what, 1366, 768); }
 
         static void Press(UIDocument doc, string name)
         {
