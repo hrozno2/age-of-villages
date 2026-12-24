@@ -85,9 +85,10 @@ namespace AgeOfVillages.Sim
         public StreamGroveRules groves;
         /// <summary>Good neighbours: the buildings that help each other when they touch (see StreamNeighbours).</summary>
         public List<NeighbourPair> neighbours;
-        /// <summary>What towers and the Farm do here, in place of their defs' numbers, and what one hauler carries, in place of gather.haulerLoad.</summary>
+        /// <summary>What towers and the Farm do here, in place of their defs' numbers.</summary>
         public List<StreamNumber> numbers;
-        public int haulerLoad;
+        /// <summary>Percent more a camp's hauler brings home than it takes from the ground, as levels and mills add it.</summary>
+        public int campPercent;
         /// <summary>Glacians, Ancient Elves and Hag Covens (see StreamDeep).</summary>
         public DeepRules deep;
     }
@@ -437,13 +438,17 @@ namespace AgeOfVillages.Sim
             return kind == null ? better : better + StreamKinds.SchoolPercent(s, d, b.Owner, kind.school) + StreamUpgrades.Percent(s, d, b.Owner, kind, stat);
         }
 
-        /// <summary>A soldier of this kind out of the building's door (or another's: from) down this trail, as strong as the building makes it; null with no room.</summary>
-        public static Unit Field(MatchState s, GameDefs d, Building b, int lane, int unit, Building from = null)
+        internal static TilePos Door(GameDefs d, Building b) { return new TilePos(b.Origin.X + d.buildings[b.Def].width / 2, b.Origin.Y + d.buildings[b.Def].height / 2); }
+
+        /// <summary>
+        /// A soldier of this kind down this trail, as strong as the building makes it; null with no room. It comes out of the
+        /// building's door, or stands at another place: several at once keep off each other's tiles (taken).
+        /// </summary>
+        public static Unit Field(MatchState s, GameDefs d, Building b, int lane, int unit, TilePos? at = null, List<TilePos> taken = null)
         {
-            var def = d.buildings[(from ?? b).Def];
-            var at = (from ?? b).Origin;
-            var door = new TilePos(at.X + def.width / 2, at.Y + def.height / 2);
-            if (!WaveSystem.FreeTileNear(s, d, b.Owner, lane, door, new List<TilePos>(), out var tile)) return null;
+            taken = taken ?? new List<TilePos>();
+            if (!WaveSystem.FreeTileNear(s, d, b.Owner, lane, at ?? Door(d, b), taken, out var tile)) return null;
+            taken.Add(tile);
             // A place in the old board's shape, so heroes' bonds and the lanes' formations know the soldier's row and trail.
             string row = d.units[unit].preferredRow;
             int line = row == "Back" ? d.rules.boardRows - 1 : row == "Middle" ? d.rules.boardRows / 2 : 0;

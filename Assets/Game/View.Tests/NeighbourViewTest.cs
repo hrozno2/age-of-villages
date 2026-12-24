@@ -115,7 +115,7 @@ namespace AgeOfVillages.View.Tests
             Assert.AreEqual(PlacementResult.Ok, placement.Result);
             Assert.AreEqual(3, placement.Links.Count);
             Assert.Greater(view.GoldTiles, 8, "gold tiles beside the friends");
-            StringAssert.Contains("Saloon Row x2", placement.Note);
+            StringAssert.Contains("Saloon Row</b> x2", placement.Note);
             StringAssert.Contains("Last Call", placement.Note);
             Assert.AreEqual(3, hud.Root.Query<Label>(className: "synergy").ToList().Count(l => !l.ClassListContains("hidden")), "a name over each friend");
             yield return CoreHudTest.Shot(doc, "neighbours-2-placing", 1366, 768);
@@ -127,7 +127,7 @@ namespace AgeOfVillages.View.Tests
             Assert.AreEqual(0, view.GoldTiles);
 
             // The block built: the paths stay, and one half laid beside a site.
-            Stand("saloon", o.X + 2, o.Y + 2);
+            var saloon = Stand("saloon", o.X + 2, o.Y + 2);
             Stand("smithy", o.X + 6, o.Y + 2);
             var range = Stand("range", o.X + 6, o.Y + 4);
             Stand("watchtower", o.X + 8, o.Y + 4);
@@ -151,13 +151,17 @@ namespace AgeOfVillages.View.Tests
             Assert.IsTrue(HudOverlapTest.Shown(words), "the card says so");
             yield return CoreHudTest.Shot(doc, "neighbours-6-card", 1366, 768);
 
-            placement.Select(range.Id);
+            placement.Select(saloon.Id);
             for (int f = 0; f < 20; f++) yield return null;
-            yield return CoreHudTest.Shot(doc, "neighbours-6-card-range", 1366, 768);
+            StringAssert.Contains("Saloon Row</b> helps the House x2", words.text, "one line a pair");
+            Assert.AreEqual(3, words.text.Split('\n').Length, words.text);
+            yield return CoreHudTest.Shot(doc, "neighbours-6-card-saloon", 1366, 768);
 
             // The build menu's card, and soldiers with what they carry.
             var card = GameCards.ForBuilding(s, d, me, DefIndex.Building(d, "smithy"));
-            Assert.AreEqual("Good beside: any soldier building", card.Beside);
+            StringAssert.Contains("Sheriff's Office", card.Beside);
+            StringAssert.DoesNotContain("any", card.Beside, "a Smithy does not arm the Church or the Hawk House");
+            StringAssert.Contains("any other soldier building", GameCards.ForBuilding(s, d, me, DefIndex.Building(d, "railstation")).Beside);
             var button = hud.Root.Q("build-dock");
             HoverCard.Show(button, () => GameCards.ForBuilding(s, d, me, DefIndex.Building(d, "saloon")));
             for (int f = 0; f < 10; f++) yield return null;
@@ -175,6 +179,19 @@ namespace AgeOfVillages.View.Tests
             rig.LookAt(WorldSpace.FromMilli(armed.Pos), 9f);
             for (int f = 0; f < 5; f++) yield return null;
             yield return CoreHudTest.Shot(doc, "neighbours-8-soldiers", 1366, 768);
+
+            // The fullest spot: four friends round one Office, four short sentences by the pointer.
+            o = Field(8, 8);
+            Stand("smithy", o.X + 1, o.Y + 3); Stand("saloon", o.X + 5, o.Y + 3); Stand("house", o.X + 3, o.Y + 1);
+            Stand("jail", o.X + 3, o.Y + 5);
+            yield return SimWait.Ticks(runner, 3);
+            rig.LookAt(new Vector3(o.X + 4f, 0f, o.Y + 4f), 17f);
+            for (int f = 0; f < 40; f++) yield return null;
+            placement.Begin(DefIndex.Building(d, "sheriff"));
+            yield return PointAt(new TilePos(o.X + 3, o.Y + 3), "sheriff");
+            Assert.AreEqual(4, placement.Links.Count, placement.Note);
+            Assert.AreEqual(4, placement.Note.Split('\n').Length, placement.Note);
+            yield return CoreHudTest.Shot(doc, "neighbours-9-four", 1366, 768);
         }
     }
 }

@@ -319,6 +319,143 @@ namespace AgeOfVillages.Sim.Tests
         }
 
         [Test]
+        public void ACampBringsHalfAgainAsMuchAsItTakesFromTheGround()
+        {
+            var m = New("human"); var s = m.State;
+            var mine = Put(m, "mine");
+            int point = Gathering.PointOf(s, m.Defs, mine), rich = Gathering.RichnessAt(s, m.Defs, point);
+            Assert.AreEqual(18000 * rich / 100, Gathering.Load(s, m.Defs, mine), "a full load, as before the pairs");
+            Assert.AreEqual(12000 * rich / 100, EconSystem.BaseLoad(s, m.Defs, mine, point), "and what it costs the vein, as before the pairs");
+        }
+
+        [Test]
+        public void ALinkEndsInTheTickItsFriendComesDown()
+        {
+            var m = Town(); var o = Field(m); var s = m.State;
+            At(m, "house", o.X, o.Y);
+            var saloon = At(m, "saloon", o.X + 2, o.Y);
+            Send(m, new DemolishBuilding { Player = 0, BuildingId = saloon.Id });
+            for (int i = 0; i < 1000 && s.Buildings.Contains(saloon); i++) m.Tick();
+            Assert.IsFalse(s.Buildings.Contains(saloon));
+            CollectionAssert.IsEmpty(StreamNeighbours.Links(s, m.Defs), "a bot asks between two ticks and must hear what it hears after a load");
+            var sites = new StreamNeighbours.Sites();
+            sites.Prepare(s, m.Defs, 0, Def(m, "saloon"));
+            Assert.AreEqual(Pair(m, "saloonrow").worth, sites.At(o.X + 2, o.Y));
+        }
+
+        [Test]
+        public void TwoSoldierBuildingsThatHelpEachOtherAreOneTouch()
+        {
+            var m = Town("orc"); var o = Field(m); var s = m.State;
+            var office = At(m, "sheriff", o.X, o.Y);
+            var sites = new StreamNeighbours.Sites();
+            sites.Prepare(s, m.Defs, 0, Def(m, "range"));
+            var preview = new List<NeighbourLink>();
+            Assert.AreEqual(Pair(m, "shouldertoshoulder").worth, sites.At(o.X + 2, o.Y, preview));
+            Assert.AreEqual(1, preview.Count, "said once while placing");
+            At(m, "range", o.X + 2, o.Y);
+            Assert.AreEqual(1, Shown(m), "and one path once it stands");
+            sites.Prepare(s, m.Defs, 0, Def(m, "stable"));
+            preview.Clear();
+            sites.At(o.X + 2, o.Y + 2, preview);
+            Assert.AreEqual(1, preview.Count);
+            At(m, "stable", o.X + 2, o.Y + 2);
+            Assert.AreEqual(2, Shown(m));
+            int before = Soldiers(m);
+            StreamOrcs.RoarBegins(s, m.Defs, 0);
+            Assert.AreEqual(before + 6, Soldiers(m), "two out of each of the three doors, however many it touches");
+        }
+
+        static int Shown(Match m) { var links = StreamNeighbours.Links(m.State, m.Defs); return Enumerable.Range(0, links.Count).Count(i => !StreamNeighbours.Again(links, i)); }
+
+        [Test]
+        public void SoldiersFromTheBuildingBesideTheStationCarryWhatItGivesThem()
+        {
+            var m = Town(); var o = Field(m); var s = m.State;
+            var range = At(m, "range", o.X, o.Y);
+            At(m, "powderhouse", o.X, o.Y + 2);
+            At(m, "smithy", o.X - 2, o.Y);
+            At(m, "railstation", o.X + 2, o.Y);
+            Assert.IsTrue(Linked(m, "powderkeg", range));
+            s.HouseRules.TrainWait[0] = 1;
+            int newest = s.NextEntityId;
+            m.Tick();
+            var came = s.Units.Where(u => u.Owner == 0 && !u.IsHero && u.Id >= newest).ToList();
+            int gunslinger = Unit(m, "gunslinger"), gifts = StreamNeighbours.Gifts(s, m.Defs, range);
+            var beside = came.Where(u => u.Def == gunslinger && u.Gifts == gifts && Geo.DistSq(u.Pos, Geo.TileCenter(range.Origin)) > 100L * Geo.Tile * Geo.Tile).ToList();
+            Assert.AreEqual(4, beside.Count, "four with their powder and steel, off the train");
+            Assert.AreEqual(4, beside.Select(u => u.Pos).Distinct().Count(), "each on its own spot");
+        }
+
+        [Test]
+        public void AStunSparesTheMonstersOfTheMapToo()
+        {
+            var m = Town(); var o = Field(m);
+            var post = At(m, "stable", o.X, o.Y);
+            At(m, "farm", o.X, o.Y + 2);
+            var u = Stream.Field(m.State, m.Defs, post, 0, Unit(m, "rider"));
+            m.State.Units.RemoveAll(x => x != u);
+            var beast = Soldier(m, 1, "ironwagon", u.Pos);
+            beast.Owner = Camps.Neutral;
+            var stun = new int[2];
+            StreamNeighbours.FirstHit(m.State, m.Defs, u, beast, new int[2], stun);
+            Assert.AreEqual(0, stun[1], "a stream of Riders would hold the Red Ghost for good");
+            Assert.AreNotEqual(0, u.Gifts, "the charge waits for a soldier");
+        }
+
+        [Test]
+        public void TheIceLetsASoldierFromAHotSpringComeUpAwake()
+        {
+            var m = Town("glacian"); var o = Field(m); var s = m.State;
+            var office = At(m, "sheriff", o.X, o.Y);
+            At(m, "bathhouse", o.X + 2, o.Y);
+            Send(m, new SetBuildingLane { Player = 0, BuildingId = office.Id, Lane = 0 });
+            Send(m, new OpenGallery { Player = 0, Lane = 0 });
+            var side = StreamGlacians.Of(s, m.Defs, 0);
+            for (int i = 0; i < 1200 && side.Under.Count == 0; i++) m.Tick();
+            Assert.Greater(side.Under.Count, 0);
+            int id = side.Under[0].Id;
+            for (int i = 0; i < 600 && side.Under.Exists(u => u.Id == id); i++) m.Tick();
+            var up = s.Units.Find(u => u.Id == id);
+            Assert.IsNotNull(up, "it came up");
+            Assert.AreEqual(0, up.StunTicks, "wide awake");
+        }
+
+        [Test]
+        public void ASlowCandlePutsTheHagsPriceOff()
+        {
+            int Due(bool with)
+            {
+                var m = Town("hag"); var o = Field(m); var s = m.State;
+                At(m, "apothecary", o.X, o.Y);
+                At(m, "saloon", o.X + (with ? 2 : 5), o.Y);
+                var side = StreamHags.Of(s, m.Defs, 0);
+                side.OfferA = 0; side.OfferB = 1; // the Heavy Purse
+                Send(m, new StrikeBargain { Player = 0, Place = 0 });
+                int from = s.Tick;
+                for (int i = 0; i < 4000 && side.Deal >= 0; i++) { m.Tick(); s.Buildings.RemoveAll(b => with && i == 100 && b.Def == Def(m, "saloon")); }
+                Assert.AreEqual(-1, side.Deal, "it is paid, though the Saloon fell meanwhile");
+                return s.Tick - from;
+            }
+            Assert.AreEqual(Due(false) + 300, Due(true));
+        }
+
+        [Test]
+        public void TheSentencesTakeTheirNumbersFromTheData()
+        {
+            var d = TestWorld.LoadDefs();
+            foreach (var p in StreamNeighbours.Pairs(d))
+            {
+                Assert.IsFalse(System.Text.RegularExpressions.Regex.IsMatch(p.text, @"\d|\b(two|three|four|third|half|twice)\b"), p.id + " has a number typed in: " + p.text);
+                Assert.LessOrEqual(StreamNeighbours.Says(p).Length, 90, p.id + " is too long to read beside the pointer");
+            }
+            var row = StreamNeighbours.Pairs(d).Find(p => p.id == "lastcall");
+            row.every = 7; row.count = 9;
+            StringAssert.Contains("7", StreamNeighbours.Says(row));
+            StringAssert.Contains("9", StreamNeighbours.Says(row));
+        }
+
+        [Test]
         public void TheBotPutsFriendsSideBySide()
         {
             var m = New("human", seed: 3);
@@ -364,6 +501,7 @@ namespace AgeOfVillages.Sim.Tests
             StringAssert.Contains("needs a name", Fault(p => p.text = ""));
             StringAssert.Contains("is no people", Fault(p => p.race = "martian"));
             StringAssert.Contains("an id of its own", Fault(p => p.id = "millfield"));
+            StringAssert.Contains("unknown {cuont}", Fault(p => p.text = "{cuont} more"));
         }
     }
 }

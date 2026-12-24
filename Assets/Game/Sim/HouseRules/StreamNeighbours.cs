@@ -8,6 +8,7 @@ namespace AgeOfVillages.Sim
     public class NeighbourPair
     {
         public string id, name, text;
+        // In the text {amount}, {count}, {every} and {seconds} are this pair's numbers (see StreamNeighbours.Says).
         /// <summary>The buildings that gain (a) and their friends (b), by id; "@soldiers" is every soldier building.</summary>
         public List<string> a, b;
         /// <summary>What it does: one of <see cref="StreamNeighbours.Effects"/>. For extraSoldiers, when: one of <see cref="StreamNeighbours.Moments"/>.</summary>
@@ -48,8 +49,8 @@ namespace AgeOfVillages.Sim
     public static class StreamNeighbours
     {
         public const string Growth = "growth", Mill = "mill", SoldierDamage = "soldierDamage", TowerDamage = "towerDamage", TowerSplash = "towerSplash",
-            ExtraSoldiers = "extraSoldiers", FirstBlast = "firstBlast", FirstStun = "firstStun", Gold = "gold", Mend = "mend";
-        public static readonly string[] Effects = { Growth, Mill, SoldierDamage, TowerDamage, TowerSplash, ExtraSoldiers, FirstBlast, FirstStun, Gold, Mend };
+            ExtraSoldiers = "extraSoldiers", FirstBlast = "firstBlast", FirstStun = "firstStun", Gold = "gold", Mend = "mend", Awake = "awake", PriceLater = "priceLater";
+        public static readonly string[] Effects = { Growth, Mill, SoldierDamage, TowerDamage, TowerSplash, ExtraSoldiers, FirstBlast, FirstStun, Gold, Mend, Awake, PriceLater };
         public const string Sent = "sent", Train = "train", Jail = "jail", Raid = "raid", Roar = "roar";
         public static readonly string[] Moments = { Sent, Train, Jail, Raid, Roar };
         const string Soldiers = "@soldiers";
@@ -69,7 +70,6 @@ namespace AgeOfVillages.Sim
                 if (n.towerDamage > 0) b.towerDamage = n.towerDamage;
                 if (n.outputPerMinute > 0) b.outputPerMinute = n.outputPerMinute;
             }
-            if (d.gather != null) d.gather.haulerLoad = r.haulerLoad;
         }
 
         // ---- Who touches whom ----
@@ -92,7 +92,7 @@ namespace AgeOfVillages.Sim
             return s.HouseRules.Links;
         }
 
-        /// <summary>At the start of every tick: looks again only when a building came, went, was finished or changed, or a Generator started or stopped.</summary>
+        /// <summary>At the start and the end of every tick: looks again only when a building came, went, was finished or changed, or a Generator started or stopped.</summary>
         public static void Refresh(MatchState s, GameDefs d)
         {
             var key = Match.Fnv.Start();
@@ -116,9 +116,23 @@ namespace AgeOfVillages.Sim
                 }
         }
 
+        /// <summary>Whether this link is an earlier one the other way round: two soldier buildings that help each other touch once, so the view shows it once.</summary>
+        public static bool Again(List<NeighbourLink> links, int i)
+        {
+            for (int k = 0; k < i; k++) if (links[k].Pair == links[i].Pair && links[k].A == links[i].B && links[k].B == links[i].A) return true;
+            return false;
+        }
+
         static bool Ready(MatchState s, GameDefs d, Building b) { return b.Complete && (d.buildings[b.Def].powerRadius <= 0 || PowerSystem.IsRunning(s, d, b)); }
 
         // ---- What it gives ----
+
+        /// <summary>The pair's sentence with its numbers in.</summary>
+        public static string Says(NeighbourPair p)
+        {
+            return p.text.Replace("{amount}", p.amount.ToString()).Replace("{count}", p.count.ToString()).Replace("{every}", p.every.ToString())
+                .Replace("{seconds}", ((p.every > 0 ? p.every : p.ticks) / WeatherSystem.TicksPerSecond).ToString());
+        }
 
         /// <summary>The amount of this effect the building has from a friend, 0 for none (the best one counts).</summary>
         public static int Percent(MatchState s, GameDefs d, Building b, string effect)
@@ -150,7 +164,12 @@ namespace AgeOfVillages.Sim
                 if (a == null || a.Owner != player) continue;
                 var home = string.IsNullOrEmpty(d.buildings[a.Def].unlocksUnit) ? PeoplesSystem.Find(s, l.B) : a; // A's own soldiers, or its friend's when A trains nobody
                 if (home == null || !Stream.Works(d, home)) continue;
-                for (int i = 0; i < p.count; i++) Stream.Field(s, d, home, Stream.LaneNow(s, home), DefIndex.Unit(d, d.buildings[home.Def].unlocksUnit), a);
+                var taken = new List<TilePos>();
+                for (int i = 0; i < p.count; i++)
+                {
+                    var u = Stream.Field(s, d, home, Stream.LaneNow(s, home), DefIndex.Unit(d, d.buildings[home.Def].unlocksUnit), Stream.Door(d, a), taken);
+                    if (u != null) StreamRaces.Sent(s, d, home, u);
+                }
                 Tell(s, d, l.Pair, a);
             }
         }
@@ -161,33 +180,53 @@ namespace AgeOfVillages.Sim
             count = 0;
             foreach (var l in Links(s, d))
             {
-                if (!l.Works || l.A != station.Id || Pairs(d)[l.Pair].when != Train) continue;
+                var home = l.Works && l.A == station.Id && Pairs(d)[l.Pair].when == Train ? PeoplesSystem.Find(s, l.B) : null;
+                if (home == null || !Stream.Works(d, home)) continue;
                 count = Pairs(d)[l.Pair].count;
-                return PeoplesSystem.Find(s, l.B);
+                return home;
             }
             return null;
         }
 
-        /// <summary>What a soldier from this door carries: a bit for each pair that makes it hit harder or gives it a first hit.</summary>
+        /// <summary>Ticks later that the price of a bargain struck now comes due.</summary>
+        internal static int PriceWait(MatchState s, GameDefs d, int player)
+        {
+            foreach (var l in Links(s, d)) if (l.Works && Pairs(d)[l.Pair].effect == PriceLater && PeoplesSystem.Find(s, l.A)?.Owner == player) return Pairs(d)[l.Pair].ticks;
+            return 0;
+        }
+
+        /// <summary>What a soldier from this door carries: a bit for each pair that makes it hit harder, gives it a first hit or keeps it awake under the ice.</summary>
         internal static int Gifts(MatchState s, GameDefs d, Building b)
         {
             int gifts = 0;
             foreach (var l in Links(s, d))
             {
                 string e = Pairs(d)[l.Pair].effect;
-                if (l.A == b.Id && l.Works && (e == SoldierDamage || e == FirstBlast || e == FirstStun)) gifts |= 1 << l.Pair;
+                if (l.A == b.Id && l.Works && (e == SoldierDamage || e == FirstBlast || e == FirstStun || e == Awake)) gifts |= 1 << l.Pair;
             }
             return gifts;
         }
 
-        /// <summary>The soldier hits a unit: a first hit it still carries goes off, a blast or a stun. A stun waits for a soldier and never holds a hero.</summary>
+        /// <summary>Whether the soldier comes up from the ice awake; that uses it up.</summary>
+        internal static bool WakesUp(GameDefs d, Unit u)
+        {
+            for (int k = 0; k < Pairs(d).Count; k++)
+            {
+                if ((u.Gifts & 1 << k) == 0 || Pairs(d)[k].effect != Awake) continue;
+                u.Gifts &= ~(1 << k);
+                return true;
+            }
+            return false;
+        }
+
+        /// <summary>The soldier hits a unit: a first hit it still carries goes off, a blast or a stun. A stun waits for a soldier and never holds a hero or a monster.</summary>
         public static void FirstHit(MatchState s, GameDefs d, Unit by, Unit target, int[] damage, int[] stun)
         {
             for (int k = 0; k < Pairs(d).Count; k++)
             {
                 var p = Pairs(d)[k];
                 bool blast = p.effect == FirstBlast;
-                if ((by.Gifts & 1 << k) == 0 || (!blast && (p.effect != FirstStun || target.IsHero))) continue;
+                if ((by.Gifts & 1 << k) == 0 || (!blast && (p.effect != FirstStun || target.IsHero || target.Owner == Camps.Neutral))) continue;
                 by.Gifts &= ~(1 << k);
                 long reach = (long)p.radius * p.radius;
                 for (int i = 0; i < s.Units.Count; i++)
@@ -252,6 +291,12 @@ namespace AgeOfVillages.Sim
             return list;
         }
 
+        /// <summary>Whether one of the player's pairs takes every soldier building as this one's friend.</summary>
+        public static bool AnySoldiers(MatchState s, GameDefs d, int player, int def)
+        {
+            return Stream.On(s) && Pairs(d).Exists(p => ForRace(s, d, player, p) && ((In(d, p.a, def) && p.b.Contains(Soldiers)) || (In(d, p.b, def) && p.a.Contains(Soldiers))));
+        }
+
         /// <summary>The friends of one building def in a town, looked up once, and what each spot would give: for the placing preview and the bot.</summary>
         public sealed class Sites
         {
@@ -286,12 +331,13 @@ namespace AgeOfVillages.Sim
             public int At(int x, int y, List<NeighbourLink> into = null)
             {
                 int worth = 0, had = -1;
+                Building by = null;
                 foreach (var f in friends)
                 {
                     var p = Pairs(d)[f.Pair];
                     bool once = f.Gains || p.effect == Mill; // one friend is enough, and a mill has one field
-                    if ((once && had == f.Pair) || !Touch(d.buildings[def], x, y, d.buildings[f.With.Def], f.With.Origin)) continue;
-                    if (once) had = f.Pair;
+                    if ((had == f.Pair && (once || by == f.With)) || !Touch(d.buildings[def], x, y, d.buildings[f.With.Def], f.With.Origin)) continue; // two that help each other touch once
+                    if (once) { had = f.Pair; by = f.With; }
                     worth += p.worth;
                     if (into != null) into.Add(new NeighbourLink { Pair = f.Pair, A = f.Gains ? 0 : f.With.Id, B = f.Gains ? f.With.Id : 0, Works = f.With.Complete });
                 }
@@ -314,7 +360,7 @@ namespace AgeOfVillages.Sim
         internal static void Validate(GameDefs d, List<string> errors)
         {
             var r = d.houseRules.stream;
-            if (r.haulerLoad < 1) errors.Add("houseRules.stream.haulerLoad must be at least 1");
+            if (r.campPercent < 0) errors.Add("houseRules.stream.campPercent must not be negative");
             if (r.numbers == null) errors.Add("houseRules.stream.numbers is missing");
             else foreach (var n in r.numbers) if (DefIndex.Building(d, n.id) < 0) errors.Add("houseRules.stream.numbers: '" + n.id + "' is not a building");
             if (r.neighbours == null) { errors.Add("houseRules.stream.neighbours is missing"); return; }
@@ -324,6 +370,7 @@ namespace AgeOfVillages.Sim
                 string who = "houseRules.stream.neighbours '" + p.id + "'";
                 if (string.IsNullOrEmpty(p.id) || r.neighbours.FindAll(x => x.id == p.id).Count > 1) errors.Add(who + ": every pair needs an id of its own");
                 if (string.IsNullOrEmpty(p.name) || string.IsNullOrEmpty(p.text) || string.IsNullOrEmpty(p.prop)) errors.Add(who + " needs a name, a text and a prop");
+                else if (Says(p).Contains("{")) errors.Add(who + ": its text has an unknown " + Says(p).Substring(Says(p).IndexOf('{')).Split(' ')[0]);
                 foreach (var side in new[] { p.a, p.b })
                 {
                     if (side == null || side.Count == 0) { errors.Add(who + " needs buildings on both sides (a, b)"); continue; }
@@ -332,7 +379,7 @@ namespace AgeOfVillages.Sim
                 if (Array.IndexOf(Effects, p.effect) < 0) errors.Add(who + " has unknown effect '" + p.effect + "'");
                 bool extra = p.effect == ExtraSoldiers, timed = p.effect == Gold || p.effect == Mend || (extra && (p.when == Sent || p.when == Raid));
                 if (extra != !string.IsNullOrEmpty(p.when) || (extra && Array.IndexOf(Moments, p.when) < 0)) errors.Add(who + ": when '" + p.when + "' goes with extraSoldiers and is one of " + string.Join(", ", Moments));
-                if (extra ? p.count < 1 : p.effect == FirstStun ? p.ticks < 1 : p.effect != Mill && p.effect != TowerSplash && p.amount < 1) errors.Add(who + " does nothing: it needs an amount, a count or ticks");
+                if (extra ? p.count < 1 : p.effect == FirstStun || p.effect == PriceLater ? p.ticks < 1 : p.effect != Mill && p.effect != TowerSplash && p.effect != Awake && p.amount < 1) errors.Add(who + " does nothing: it needs an amount, a count or ticks");
                 if (timed && p.every < 1) errors.Add(who + ": every must be at least 1");
                 if (p.radius < 0 || p.room < 0 || p.worth < 0) errors.Add(who + ": radius, room and worth must not be negative");
                 if (!string.IsNullOrEmpty(p.race) && (d.races == null || !d.races.races.Exists(x => x.id == p.race))) errors.Add(who + ": '" + p.race + "' is no people");

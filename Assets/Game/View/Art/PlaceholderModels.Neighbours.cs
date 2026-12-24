@@ -43,11 +43,11 @@ namespace AgeOfVillages.View
                     k.Blob(new Vector3(0f, 0.42f, 0f), new Vector3(0.19f, 0.16f, 0.17f), 8, 5, Swatch.Whitewash);
                     break;
                 case "anvil":
-                    k.Block(Vector3.zero, new Vector3(0.42f, 0.14f, 0.3f), Swatch.Stone);
-                    k.Block(new Vector3(0f, 0.14f, 0f), new Vector3(0.22f, 0.14f, 0.2f), Swatch.Stone);
-                    k.Block(new Vector3(-0.06f, 0.28f, 0f), new Vector3(0.6f, 0.17f, 0.28f), Swatch.Stone, Swatch.Whitewash);
-                    k.Taper(new Vector3(0.38f, 0.32f, 0f), new Vector2(0.3f, 0.2f), new Vector2(0.3f, 0.08f), 0.12f, Swatch.Stone, Swatch.Whitewash);
-                    k.Block(new Vector3(-0.05f, 0.45f, 0f), new Vector3(0.36f, 0.06f, 0.08f), Swatch.TeamRed, Swatch.GoldFleck);
+                    k.Block(Vector3.zero, new Vector3(0.6f, 0.16f, 0.4f), Swatch.BlackIron);
+                    k.Block(new Vector3(0f, 0.16f, 0f), new Vector3(0.26f, 0.3f, 0.24f), Swatch.BlackIron);
+                    k.Block(new Vector3(-0.1f, 0.46f, 0f), new Vector3(0.78f, 0.24f, 0.36f), Swatch.BlackIron);
+                    k.Cylinder(new Vector3(0.42f, 0.48f, 0f), 0.17f, 0.03f, 0.22f, 8, Swatch.BlackIron, Swatch.BlackIron); // its horn
+                    k.Block(new Vector3(-0.1f, 0.7f, 0f), new Vector3(0.62f, 0.09f, 0.15f), Swatch.GoldFleck); // the bar on it, hot
                     break;
                 case "coil":
                 case "arc":
@@ -82,14 +82,23 @@ namespace AgeOfVillages.View
                     k.Beam(new Vector3(0.1f, 0.42f, 0f), new Vector3(0.1f, 0.57f, 0f), 0.035f, Swatch.FeltBlack); k.Beam(new Vector3(0.1f, 0.42f, 0f), new Vector3(0.1f, 0.42f, 0.11f), 0.035f, Swatch.FeltBlack);
                     break;
                 case "stall":
-                    for (int i = 0; i < 4; i++) k.Block(new Vector3(0f, 0f, -0.45f + i * 0.3f), new Vector3(0.9f, 0.06f, 0.3f), i % 2 == 0 ? Swatch.BarnRed : Swatch.Whitewash);
-                    k.Block(new Vector3(0f, 0.06f, 0f), new Vector3(0.24f, 0.18f, 0.34f), Swatch.Timber, Swatch.GoldFleck);
+                    k.Block(Vector3.zero, new Vector3(0.44f, 0.3f, 0.62f), Swatch.BarnRed); // the peddler's chest, full
+                    for (int i = -1; i <= 1; i += 2) k.Block(new Vector3(0f, 0f, i * 0.2f), new Vector3(0.48f, 0.32f, 0.07f), Swatch.BlackIron);
+                    k.Blob(new Vector3(0f, 0.32f, 0f), new Vector3(0.2f, 0.17f, 0.29f), 9, 5, Swatch.GoldFleck);
                     break;
                 case "bell":
                     k.Cylinder(new Vector3(0f, -0.42f, 0f), 0.22f, 0.12f, 0.3f, 10, Swatch.Brass, Swatch.Brass); k.Blob(new Vector3(0f, -0.44f, 0f), Vector3.one * 0.06f, 6, 4, Swatch.Iron);
                     break;
                 case "drum":
                     k.Cylinder(Vector3.zero, 0.26f, 0.3f, 0.36f, 12, Swatch.BarnRed, Swatch.Canvas); k.Cylinder(new Vector3(0f, 0.3f, 0f), 0.32f, 0.32f, 0.05f, 12, Swatch.BlackIron, Swatch.Canvas);
+                    break;
+                case "candle":
+                    k.Cylinder(Vector3.zero, 0.24f, 0.24f, 0.06f, 10, Swatch.Brass, Swatch.Brass); k.Cylinder(new Vector3(0f, 0.06f, 0f), 0.13f, 0.11f, 0.75f, 9, Swatch.HagGlow, Swatch.HagGlow);
+                    k.Blob(new Vector3(0f, 0.95f, 0f), new Vector3(0.09f, 0.17f, 0.09f), 7, 5, Swatch.GoldFleck);
+                    break;
+                case "steam":
+                    k.Cylinder(new Vector3(0f, -0.05f, 0f), 0.3f, 0.34f, 0.26f, 10, Swatch.Timber, Swatch.Electric);
+                    for (int i = 0; i < 3; i++) k.Blob(new Vector3((i % 2 - 0.5f) * 0.2f, 0.4f + i * 0.24f, 0f), Vector3.one * (0.14f + i * 0.04f), 8, 5, Swatch.Snow);
                     break;
                 default: // vines, and any prop without a figure: leaves over the beam
                     for (int i = 0; i < 6; i++) k.Blob(new Vector3((i % 2 - 0.5f) * 0.2f, 0.05f - i % 3 * 0.12f, -0.5f + i * 0.2f), new Vector3(0.17f, 0.14f, 0.17f), 6, 4, i % 2 == 0 ? Swatch.Leaf : Swatch.Cactus);

@@ -214,6 +214,7 @@ namespace AgeOfVillages.Sim
         internal static void EndStep(MatchState s, GameDefs d)
         {
             if (On(s, HouseRule.Eclipse)) Eclipse.Step(s, d);
+            if (On(s, HouseRule.Stream)) StreamNeighbours.Refresh(s, d);
         }
 
         /// <summary>A hero was killed in a fight (its killer is credited already): it leaves gold, and its bounty is paid.</summary>

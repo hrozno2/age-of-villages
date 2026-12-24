@@ -383,10 +383,9 @@ namespace AgeOfVillages.Sim
             var claimed = new List<TilePos>();
             var t = d.houseRules.stream;
             int wide = Math.Max(1, d.rules.boardCols / Lanes.Count(s.Map)), sent = 0;
-            var beside = StreamNeighbours.OnTrain(s, d, station, out int more); // the building beside the Station sends some along
-            for (int i = 0; i < r.trainSoldiers + more; i++)
+            for (int i = 0; i < r.trainSoldiers; i++)
             {
-                int unit = i < r.trainSoldiers ? mix[i % mix.Count] : DefIndex.Unit(d, d.buildings[beside.Def].unlocksUnit);
+                int unit = mix[i % mix.Count];
                 if (!WaveSystem.FreeTileNear(s, d, p, lane, at, claimed, out var tile)) break;
                 claimed.Add(tile);
                 var kind = StreamKinds.Of(d, unit);
@@ -395,6 +394,14 @@ namespace AgeOfVillages.Sim
                 int line = row == "Back" ? d.rules.boardRows - 1 : row == "Middle" ? d.rules.boardRows / 2 : 0;
                 WaveSystem.Field(s, d, p, line * d.rules.boardCols + lane * wide + s.NextEntityId % wide, unit, lane, 1, tile,
                     better + StreamUpgrades.Percent(s, d, p, kind, "hp"), better + StreamUpgrades.Percent(s, d, p, kind, "damage"), 0);
+                sent++;
+            }
+            var beside = StreamNeighbours.OnTrain(s, d, station, out int more); // the building beside the Station sends some along
+            for (int i = 0; i < more; i++)
+            {
+                var u = Stream.Field(s, d, beside, lane, DefIndex.Unit(d, d.buildings[beside.Def].unlocksUnit), at, claimed);
+                if (u == null) break;
+                StreamAncients.Sent(s, d, beside, u);
                 sent++;
             }
             s.HouseRules.Add(new HouseRuleEvent { Tick = s.Tick, Kind = HouseRuleEventKind.TrainIn, Player = p, Hero = lane, Gold = sent, At = stop });

@@ -43,7 +43,7 @@ namespace AgeOfVillages.View
                     c.Effects.Add(Signed(mod.percentEach) + " " + StatWord(mod.stat) + " next to " + SourceWord(d, mod));
             var friends = StreamNeighbours.Friends(s, d, player, def);
             foreach (int friend in friends) c.BesideIcons.Add(BuildingIcons.Key(d, friend));
-            c.Beside = NeighbourText.Beside(d, friends);
+            c.Beside = NeighbourText.Beside(s, d, player, def, friends);
             if (bd.id == MarketSystem.MarketId && MarketSystem.Live(s, d))
                 c.Effects.Add("Buy and sell wood and food from the resource bar: " + d.market.lot + " for " + d.market.buyWoodGold + " gold to start");
             if (d.shop != null && d.shop.families != null)

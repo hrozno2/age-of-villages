@@ -7,7 +7,7 @@ namespace AgeOfVillages.View
     /// <summary>
     /// Good neighbours on the ground (<see cref="StreamNeighbours"/>): a plank path and one small thing between two
     /// buildings of the player's town that help each other, half laid while one is not finished. While placing: the friends
-    /// already in town in a gold outline, gold tiles where the building may stand beside one, and the same path between the
+    /// already in town in a white outline, gold tiles where the building may stand beside one, and the same path between the
     /// ghost and its friends. Nothing is built again until the links, the spot or the town change. Added to the match
     /// runner by <see cref="HouseRulesView"/>.
     /// </summary>
@@ -23,7 +23,7 @@ namespace AgeOfVillages.View
         readonly List<Building> friends = new List<Building>();
         readonly HashSet<TilePos> spots = new HashSet<TilePos>();
 
-        static readonly Color32 Fill = new Color32(255, 200, 60, 90), Edge = new Color32(255, 214, 90, 255);
+        static readonly Color32 Fill = new Color32(255, 200, 60, 90), Edge = new Color32(255, 250, 235, 255);
 
         /// <summary>Paths standing now, and gold tiles while placing (for tests).</summary>
         public int Paths { get; private set; }
@@ -106,7 +106,7 @@ namespace AgeOfVillages.View
         }
 
         // One path for each link of the player's town, in the pool's objects; the rest of the pool goes out of sight.
-        int Lay(Match m, IReadOnlyList<NeighbourLink> links, List<GameObject> pool, bool ghost)
+        int Lay(Match m, List<NeighbourLink> links, List<GameObject> pool, bool ghost)
         {
             var s = m.State; var d = m.Defs;
             int n = 0;
@@ -114,7 +114,7 @@ namespace AgeOfVillages.View
             {
                 var a = s.Buildings.Find(x => x.Id == links[i].A);
                 var b = s.Buildings.Find(x => x.Id == links[i].B);
-                if ((ghost ? a ?? b : b == null ? null : a) == null || (a ?? b).Owner != runner.HumanPlayer) continue;
+                if ((ghost ? a ?? b : b == null ? null : a) == null || (a ?? b).Owner != runner.HumanPlayer || StreamNeighbours.Again(links, i)) continue;
                 if (pool.Count == n)
                 {
                     var go = new GameObject("Neighbours' path");
