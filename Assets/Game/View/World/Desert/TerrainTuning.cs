@@ -16,7 +16,7 @@ namespace AgeOfVillages.View
         /// <summary>Set pieces: wagons, fences, camps, First Landing wreckage.</summary>
         public bool setPieces = true;
         public bool sky = true, mountains = true, water = true, heatShimmer = true;
-        public int lizards = 6, dustDevils = 2, tumbleweeds = 4, buzzards = 5;
+        public int lizards = 3, dustDevils = 1, tumbleweeds = 2, buzzards = 3;
         /// <summary>Lane dust puffs and campfire smoke puffs a second near the view (0 = none).</summary>
         public float laneDust = 3f, campSmoke = 4f;
     }
@@ -34,16 +34,18 @@ namespace AgeOfVillages.View
         public TerrainLevelTuning low = new TerrainLevelTuning
         {
             groundShader = false, propDensity = 0.45f, smallProps = false, setPieces = true, sky = false, mountains = true,
-            water = false, heatShimmer = false, lizards = 0, dustDevils = 0, tumbleweeds = 2, buzzards = 3, laneDust = 0f, campSmoke = 1.5f,
+            water = false, heatShimmer = false, lizards = 0, dustDevils = 0, tumbleweeds = 1, buzzards = 2, laneDust = 0f, campSmoke = 1.5f,
         };
         public TerrainLevelTuning medium = new TerrainLevelTuning
         {
-            propDensity = 0.75f, heatShimmer = false, lizards = 3, dustDevils = 1, tumbleweeds = 3, buzzards = 4, laneDust = 2f, campSmoke = 3f,
+            propDensity = 0.75f, heatShimmer = false, tumbleweeds = 1, buzzards = 2, laneDust = 2f, campSmoke = 3f,
         };
         public TerrainLevelTuning high = new TerrainLevelTuning();
 
         /// <summary>The wind's heading in degrees (0 = +z, 90 = +x): ripples lie across it, dust and weeds go with it.</summary>
         public float windHeading = 68f;
+        /// <summary>Seconds, more or less, with none between two tumbleweeds and between two dust devils.</summary>
+        public float tumbleweedRest = 30f, dustDevilRest = 60f;
         /// <summary>Cloud shadows: how dark (0..1), how big (world units per noise tile), and how fast they drift (units/s).</summary>
         public float cloudShadow = 0.22f, cloudScale = 70f, cloudSpeed = 1.6f;
         /// <summary>The dusty air over the far ground: how much of the haze lies over the picture's far edge (0..1).</summary>
