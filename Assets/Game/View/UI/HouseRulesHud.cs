@@ -31,6 +31,8 @@ namespace AgeOfVillages.View
         Match boundTo;
         int shownTick, seenEvents;
         int sigRush, sigBounty, sigTime, sigFree;
+        bool[] campHeld; // the core game: which camps the log last said are held, by seat * trails + trail
+        int[] campSince; // and since when each is otherwise
 
         public void Build(VisualElement root, MatchRunner matchRunner)
         {
@@ -85,6 +87,7 @@ namespace AgeOfVillages.View
             var st = s.HouseRules;
             int me = runner.HumanPlayer;
             Announce(m);
+            CampNews(s, m.Defs, me);
             bool changed = false;
             if (HouseRules.On(s, HouseRule.GoldRush))
             {
@@ -118,6 +121,23 @@ namespace AgeOfVillages.View
             if (changed) LastLine = rush.text + "|" + bounty.text + "|" + guard.text + "|" + (sigFree > 0 ? free.text : "") + "|" + eclipse.text;
         }
 
+        // The core game: one line when a side has held the spot of a fallen tower for five seconds, one when it has lost it as long.
+        void CampNews(MatchState s, GameDefs d, int me)
+        {
+            if (!Stream.On(s) || s.Tick % 10 != 0) return;
+            int lanes = Lanes.Count(s.Map);
+            for (int i = 0; i < campHeld.Length; i++)
+            {
+                int side = i / lanes;
+                bool held = Stream.Camp(s, d, side, i % lanes, out var at) && Stream.Holds(s, d, side, at);
+                if (held == campHeld[i]) { campSince[i] = s.Tick; continue; }
+                if (s.Tick - campSince[i] < 50) continue;
+                campHeld[i] = held;
+                string who = side == me ? "Your" : "Their", trail = StreamActions.LaneName(i % lanes);
+                Post(side, held ? (side == me ? "Spot won" : "They hold your tower's spot") : (side == me ? "Spot lost" : "Spot won back"), who + " soldiers for the " + trail + (held ? " start there now" : " start at home again"));
+            }
+        }
+
         static string Name(Match m, int hero) { return HudArt.ShortName(MatchEvents.HeroName(m.Defs, m.State.Heroes[hero].Def)); }
 
         void Bind(Match m)
@@ -126,6 +146,8 @@ namespace AgeOfVillages.View
             var s = m.State;
             shownTick = int.MinValue; sigRush = sigBounty = sigTime = int.MinValue; sigFree = 0;
             seenEvents = s.HouseRules.Total;
+            campHeld = new bool[s.Players.Length * Lanes.Count(s.Map)];
+            campSince = new int[campHeld.Length];
             LastLine = "";
             Show(row, (s.HouseRules.On & ~(int)HouseRule.Stream) != 0); // the core game itself has no line here
             rush.text = bounty.text = guard.text = free.text = "";

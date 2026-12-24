@@ -65,7 +65,7 @@ Version 8, test app of 22 December 2026. Tick what to cut, or write "cut" next t
 - [ ] Camps and the Tombstone Flyer
 - [ ] Red Ghost (once a match, minute 15+)
 - [ ] High Noon: everyone gets faster from minute 8
-- [ ] Both towers of a trail down: your soldiers for it start from a camp there, until the enemy tears it down (24 Dec; replaces the hidden 70%)
+- [ ] Take a tower and hold the spot: your soldiers for that trail start there (24 Dec; replaces "a fallen tower makes attackers 70% stronger")
 - [ ] Wall built once at the town edge; can't be rebuilt for 90 s after it breaks
 - [ ] Up to 10 towers, all repairable
 - [ ] The next-step line at the top

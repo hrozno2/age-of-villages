@@ -423,9 +423,9 @@ namespace AgeOfVillages.View.Tests
             yield return Shot(hudDoc, "core-ghost-hawk", 1920, 1080, true);
         }
 
-        // The core game's camp: with both towers of a trail down it stands where the inner one stood, and the log says so.
+        // The core game's camp: a tent where the last tower fell, its flag up while soldiers of ours hold the spot; the log says what it gives.
         [UnityTest, Timeout(300000)]
-        public IEnumerator TheCoreGameShowsAWonTrailsCamp()
+        public IEnumerator TheCoreGameShowsTheCampWhereATowerFell()
         {
             PlayerPrefs.SetInt(GameSettings.TutorialOfferedKey, 1);
             yield return UnityEngine.SceneManagement.SceneManager.LoadSceneAsync(MatchLaunch.MenuScene);
@@ -443,19 +443,28 @@ namespace AgeOfVillages.View.Tests
             var s = runner.Match.State; var d = runner.Match.Defs; int me = runner.HumanPlayer;
             var hudDoc = Object.FindAnyObjectByType<HudController>().GetComponent<UIDocument>();
             yield return SimWait.Ticks(runner, 30);
-            var towers = s.Buildings.Where(b => b.Owner == 1 - me && b.Lane == 1 && (d.buildings[b.Def].laneTier == 1 || d.buildings[b.Def].laneTier == 2)).ToList();
-            var inner = towers.First(b => d.buildings[b.Def].laneTier == 2);
-            Object.FindAnyObjectByType<RtsCamera>().LookAt(WorldSpace.FromMilli(Geo.TileCenter(inner.Origin)), 18f);
+            var tower = s.Buildings.First(b => b.Owner == 1 - me && b.Lane == 1 && d.buildings[b.Def].laneTier == 1);
+            Object.FindAnyObjectByType<RtsCamera>().LookAt(WorldSpace.FromMilli(Geo.TileCenter(tower.Origin)), 18f);
             for (int f = 0; f < 60; f++) yield return null;
             yield return Shot(hudDoc, "core-camp-before", 1366, 768, true);
-            foreach (var b in towers) b.Hp = 0;
-            yield return SimWait.Ticks(runner, 40);
-            var camp = AgeOfVillages.Sim.Stream.Camp(s, d, me, 1);
-            Assert.IsNotNull(camp);
-            Assert.IsNotNull(GameObject.Find("camp #" + camp.Id), "it has a view");
-            Assert.IsTrue(Enumerable.Range(0, EventFeed.Current.Count).Any(i => EventFeed.Current.TextOf(i).Contains("camp is up")), "the log says so");
-            for (int f = 0; f < 120; f++) yield return null;
+            tower.Hp = 0;
+            yield return SimWait.Ticks(runner, 10);
+            var tent = Object.FindAnyObjectByType<HouseRulesView>().GetComponentsInChildren<MeshFilter>().First(x => x.name == "Camp").transform;
+            var flag = tent.GetChild(0).gameObject;
+            Assert.IsFalse(flag.activeSelf, "nobody holds it yet");
+            Assert.IsTrue(Enumerable.Range(0, EventFeed.Current.Count).Any(i => EventFeed.Current.TextOf(i).Contains("hold the spot")), "the log says what it gives");
+            var at = Geo.TileCenter(tower.Origin);
+            for (int k = 0; k < 6; k++)
+                s.Units.Add(new Unit { Id = 830000 + k, Owner = me, Def = DefIndex.Unit(d, "deputy"), Slot = 0, Lane = 1, Pos = new Vec2i(at.X - 3000 + k * 1200, at.Y - 2500), Hp = 50000, MaxHp = 50000, Damage = 1, CooldownTicks = 10, StunTicks = 1000 });
+            yield return SimWait.Ticks(runner, 80);
+            Assert.IsTrue(flag.activeSelf, "its flag is up");
+            Assert.IsTrue(Enumerable.Range(0, EventFeed.Current.Count).Any(i => EventFeed.Current.TextOf(i).Contains("start there now")), "the log says it is won");
+            for (int f = 0; f < 60; f++) yield return null;
             yield return Shot(hudDoc, "core-camp-after", 1366, 768, true);
+            s.Units.RemoveAll(u => u.Id >= 830000 && u.Id < 830006);
+            yield return SimWait.Ticks(runner, 80);
+            Assert.IsFalse(flag.activeSelf, "and down again");
+            Assert.IsTrue(Enumerable.Range(0, EventFeed.Current.Count).Any(i => EventFeed.Current.TextOf(i).Contains("start at home again")), "the log says it is lost");
         }
 
         // The core game's heroes: the second ability bursts over a crowd of enemy soldiers, the hero's card names it, and

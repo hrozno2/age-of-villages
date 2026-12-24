@@ -202,7 +202,7 @@ namespace AgeOfVillages.Sim.Tests
             return false;
         }
 
-        // Every tick of a traced match: what each side's defences took and mended, soldiers lost, heroes' dead time, camps standing.
+        // Every tick of a traced match: what each side's defences took and mended, soldiers lost, heroes' dead time, camps held.
         static void Count(Match1 r, MatchState s, GameDefs d)
         {
             foreach (var b in s.Buildings)
@@ -217,7 +217,7 @@ namespace AgeOfVillages.Sim.Tests
             foreach (int id in r.Alive) if (!now.Contains(id)) r.Lost[id % 2]++;
             r.Alive = now;
             foreach (var h in s.Heroes) if (h.Mode == HeroMode.Dead) r.Dead[h.Owner]++;
-            for (int p = 0; p < 2; p++) for (int l = 0; l < Lanes.Count(s.Map); l++) if (Stream.Camp(s, d, p, l, out _)) r.Camps[p]++;
+            for (int p = 0; p < 2; p++) for (int l = 0; l < Lanes.Count(s.Map); l++) if (Stream.Camp(s, d, p, l, out var at) && Stream.Holds(s, d, p, at)) r.Camps[p]++;
         }
 
         // One trace line: per town its stock and soldiers; per trail its towers standing and how many soldiers (and heroes, h) stand in each tenth of the way to the enemy hall.

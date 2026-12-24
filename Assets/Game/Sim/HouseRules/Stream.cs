@@ -28,8 +28,8 @@ namespace AgeOfVillages.Sim
         public int rewardPercent;
         /// <summary>Percent more health and damage of a building's soldiers for each level above its first.</summary>
         public int levelPercent;
-        /// <summary>From this many enemy towers down on a trail, the town's soldiers for it start from a camp where the last one stood.</summary>
-        public int campTowers, campHeld;
+        /// <summary>How near (milli-tiles) a town's soldiers must stand to a fallen enemy tower to hold it as their camp (see Stream.Camp).</summary>
+        public int campReach;
         /// <summary>From crackTick on, buildings take crackPercent more damage with every minute (0: never; see StreamLate).</summary>
         public int crackTick, crackPercent;
         /// <summary>Everything onto one trail: how long, and the wait from its start to the next.</summary>
@@ -393,28 +393,25 @@ namespace AgeOfVillages.Sim
             return n < 0 ? 0 : n;
         }
 
-        /// <summary>
-        /// The player's camp on this trail: where the last enemy tower that fell there stood, once campTowers are down. Its
-        /// soldiers for the trail start from it, so a won trail is not walked again from home. False with no camp.
-        /// </summary>
+        /// <summary>The spot on this trail where the last enemy tower fell, the player's camp there. False while they all stand.</summary>
         public static bool Camp(MatchState s, GameDefs d, int player, int lane, out TilePos at)
         {
             at = default(TilePos);
             int down = FallenTowers(s, d, player, lane);
-            if (down < d.houseRules.stream.campTowers) return false;
             foreach (var t in s.Map.LaneTowers)
-                if (t.Lane == lane && t.Tier == down && Sides.Hostile(s, t.Owner, player)) { at = t.Origin; return d.houseRules.stream.campHeld == 0 || Held(s, player, at); }
+                if (t.Lane == lane && t.Tier == down && Sides.Hostile(s, t.Owner, player)) { at = t.Origin; return true; }
             return false;
         }
 
-        // Whether the player has soldiers within six tiles of the place, and no fewer than its enemies.
-        static bool Held(MatchState s, int player, TilePos at)
+        /// <summary>Whether the player's soldiers hold their camp: some stand within campReach of it, and no fewer than the enemy's. New soldiers for the trail then start there.</summary>
+        public static bool Holds(MatchState s, GameDefs d, int player, TilePos camp)
         {
-            var p = Geo.TileCenter(at);
+            var at = Geo.TileCenter(camp);
+            long reach = d.houseRules.stream.campReach;
             int own = 0, foes = 0;
             foreach (var u in s.Units)
             {
-                if (u.IsHero || u.Hp <= 0 || u.Owner == Camps.Neutral || Geo.DistSq(u.Pos, p) > 36L * Geo.Tile * Geo.Tile) continue;
+                if (u.IsHero || u.Hp <= 0 || u.Owner == Camps.Neutral || Geo.DistSq(u.Pos, at) > reach * reach) continue;
                 if (u.Owner == player) own++; else if (Sides.Hostile(s, u.Owner, player)) foes++;
             }
             return own > 0 && own >= foes;
@@ -442,11 +439,11 @@ namespace AgeOfVillages.Sim
             return kind == null ? better : better + StreamKinds.SchoolPercent(s, d, b.Owner, kind.school) + StreamUpgrades.Percent(s, d, b.Owner, kind, stat);
         }
 
-        /// <summary>A soldier of this kind out of the building's door, or from the town's camp on this trail, as strong as the building makes it; null with no room.</summary>
+        /// <summary>A soldier of this kind out of the building's door, or from the camp it holds on this trail, as strong as the building makes it; null with no room.</summary>
         internal static Unit Field(MatchState s, GameDefs d, Building b, int lane, int unit)
         {
             var def = d.buildings[b.Def];
-            var door = Camp(s, d, b.Owner, lane, out var camp) ? camp : new TilePos(b.Origin.X + def.width / 2, b.Origin.Y + def.height / 2);
+            var door = Camp(s, d, b.Owner, lane, out var camp) && Holds(s, d, b.Owner, camp) ? camp : new TilePos(b.Origin.X + def.width / 2, b.Origin.Y + def.height / 2);
             if (!WaveSystem.FreeTileNear(s, d, b.Owner, lane, door, new List<TilePos>(), out var tile)) return null;
             // A place in the old board's shape, so heroes' bonds and the lanes' formations know the soldier's row and trail.
             string row = d.units[unit].preferredRow;
