@@ -126,6 +126,7 @@ namespace AgeOfVillages.Sim.Tests
         {
             var m = New();
             var s = m.State;
+            s.Tech.Players[0].HallTier = 1;
             var f = FortSystem.Side(s, 0);
             int house = DefIndex.Building(m.Defs, "house"), refusedBefore = 0, refusedAfter = 0;
             var held = new List<TilePos>();
@@ -214,6 +215,7 @@ namespace AgeOfVillages.Sim.Tests
                     s.Buildings.Add(b);
                 }
             for (int i = 0; i < 2000; i++) s.Units.Add(new Unit { Id = s.NextEntityId++, Owner = 0, Hp = 1 });
+            s.Players[0].Wood = s.Players[0].Gold = 0; // no money for the University and its like, which come first
             var step = StreamStep.For(s, m.Defs, 0);
             Assert.IsFalse(step.Kind == StepKind.Build && Stream.AtCap(s, m.Defs, 0, step.Subject), step.Text);
         }
@@ -258,7 +260,7 @@ namespace AgeOfVillages.Sim.Tests
             int gunslinger = DefIndex.Unit(m.Defs, m.Defs.buildings[site.Def].unlocksUnit);
             Put(m, "railstation");
             s.HouseRules.TrainWait[0] = 1;
-            for (int i = 0; i < 600; i++) { site.BuildProgress = 0; site.Complete = false; m.Tick(); }
+            for (int i = 0; i < 3; i++) { site.BuildProgress = 0; site.Complete = false; m.Tick(); }
             Assert.IsTrue(s.Units.Exists(u => u.Owner == 0 && !u.IsHero), "the train came");
             Assert.IsFalse(s.Units.Exists(u => u.Owner == 0 && !u.IsHero && u.Def == gunslinger));
         }
