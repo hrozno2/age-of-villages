@@ -164,11 +164,11 @@ namespace AgeOfVillages.View
             if (spoils != null && send != null) send.style.display = DisplayStyle.None; // the carrier leaves by itself
             if (spoils != null) discount.EnableInClassList("hidden", true);
 
-            // BY HERO: one row per hero in serving order, its build as a path of item icons.
+            // BY HERO: one row per hero in serving order, its build as a path of item icons. The core game never shows it.
             heroView = HudArt.Box("shop-by-hero", columns, "shop-by-hero");
             heroRows = heroView;
-            townLine = HudArt.Text("", "shop-town action-button__hidden", heroView, "shop-town");
-            int team = runner.Match.State.TeamSize;
+            townLine = core ? null : HudArt.Text("", "shop-town action-button__hidden", heroView, "shop-town");
+            int team = core ? 0 : runner.Match.State.TeamSize;
             for (int k = 0; k < team; k++) AddHeroRow(k);
 
             // BY ITEM: the recipes as a small tree, basics left, what they build into right.
@@ -516,7 +516,7 @@ namespace AgeOfVillages.View
             status.EnableInClassList("hidden", b.Workers > 0);
             PanelKit.Set(auto.Q<Label>(), sp.Auto ? "Crafts by itself" : "Crafts by hand");
             auto.EnableInClassList("current", sp.Auto);
-            if (EconSystem.Active(s, d))
+            if (coreShop == null && EconSystem.Active(s, d)) // the core game hides the switch
             {
                 var side = EconSystem.Side(s, player);
                 int allowed = EconSystem.AllowedPercent(s, d, player);
@@ -629,9 +629,7 @@ namespace AgeOfVillages.View
                 if (BuildPaths.Count(d, h.Def) > 0) ShowPaths(row, s, d, sp, h, next);
                 else ShowPath(row, s, d, h, BuildPath(s, d, h), next);
                 PanelKit.Set(row.Gold, (h.Purse / 1000).ToString());
-                bool noPurse = AgeOfVillages.Sim.Stream.On(s); // the core game: the town pays, a hero carries no gold
-                row.Gold.EnableInClassList("hidden", noPurse);
-                row.Price.EnableInClassList("hidden", next < 0 || noPurse);
+                row.Price.EnableInClassList("hidden", next < 0);
                 if (next >= 0)
                 {
                     var it = d.shop.items[next];

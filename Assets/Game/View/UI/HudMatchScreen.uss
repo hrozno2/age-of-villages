@@ -745,3 +745,19 @@
     flex-shrink: 0;
 }
 .news__do:hover { background-color: #F0D48A; }
+
+/* The sound keys' small sign (SoundSign.cs), left of the score. */
+.sound-sign {
+    position: absolute;
+    right: 50%;
+    margin: 0 155px 0 0;
+    top: 10px;
+    padding: 3px 9px 4px 9px;
+    font-size: 14px;
+    -unity-font-style: bold;
+    color: var(--text-bright);
+    background-color: rgba(30, 19, 11, 0.9);
+    border-width: 1px;
+    border-color: #6B4726;
+    border-radius: 3px;
+}
