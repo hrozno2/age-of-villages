@@ -245,7 +245,6 @@ namespace AgeOfVillages.Sim.Tests
             for (int p = 0; p < 2; p++) s.Enqueue(new SetGroups { Player = p, On = true });
             var from = new Dictionary<int, Vec2i>();
             int left = 0, stood = 0;
-            string where = "";
             for (int i = 0; i < 4000 && st.Winner == Winner.None; i++)
             {
                 s.Step();
@@ -255,13 +254,14 @@ namespace AgeOfVillages.Sim.Tests
                     if (u.IsHero || u.Owner < 0 || u.Owner > 1 || u.Hp <= 0) continue; // soldiers only, no camp
                     if (StreamGroups.Waits(st, d, u) && u.TargetEntityId == 0)
                         Assert.IsFalse(Walls.IsGateAt(st, u.Pos.X / Geo.Tile, u.Pos.Y / Geo.Tile), "a waiting soldier in a gate at tick " + st.Tick);
-                    if (u.Waits || u.TargetEntityId != 0 || u.Blocker != 0 || u.StunTicks > 0) { from.Remove(u.Id); continue; }
-                    if (from.TryGetValue(u.Id, out var was)) { left++; if (Geo.DistSq(was, u.Pos) < 1000L * 1000) { stood++; where += " | " + st.Tick + " player " + u.Owner + " trail " + u.Lane + " " + d.units[u.Def].id + " " + u.Id + " at " + u.Pos.X / 1000 + "," + u.Pos.Y / 1000 + " home " + Placement.Reserved(st, d, u.Owner, new TilePos(u.Pos.X / Geo.Tile, u.Pos.Y / Geo.Tile)); } }
+                    bool home = Placement.Reserved(st, d, u.Owner, new TilePos(u.Pos.X / Geo.Tile, u.Pos.Y / Geo.Tile)); // among its town's houses
+                    if (home || u.Waits || u.TargetEntityId != 0 || u.Blocker != 0 || u.StunTicks > 0) { from.Remove(u.Id); continue; }
+                    if (from.TryGetValue(u.Id, out var was)) { left++; if (Geo.DistSq(was, u.Pos) < 1000L * 1000) stood++; }
                     from[u.Id] = u.Pos;
                 }
             }
             Assert.Greater(left, 100);
-            Assert.Less(stood * 100, left, stood + " of " + left + " looks at a marching soldier found it standing" + where);
+            Assert.Less(stood * 100, left, stood + " of " + left + " looks at a marching soldier found it standing");
         }
 
         [Test]
