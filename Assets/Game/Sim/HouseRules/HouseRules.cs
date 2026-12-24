@@ -333,9 +333,7 @@ namespace AgeOfVillages.Sim
                 else if (t.buildings == null || t.buildings.Count == 0) errors.Add("houseRules.stream.buildings must not be empty"); // some are added only when a match starts (wells, camps)
                 else if (t.everyTicks < 1 || t.perBuilding < 1 || t.rewardPercent < 0 || t.allTicks < 1 || t.allWaitTicks < t.allTicks || t.noonTicks < 1 || (d.lane != null && d.lane.sundownTicks > 0 && t.noonTicks >= d.lane.sundownTicks)) errors.Add("houseRules.stream: everyTicks, perBuilding and allTicks must be at least 1, allWaitTicks no less than allTicks, rewardPercent not negative, noonTicks before sundown");
                 if (t != null && (t.camp == null || t.camp.id != Stream.CampId || t.camp.hp < 1 || !t.camp.prebuilt)) errors.Add("houseRules.stream.camp must be the prebuilt '" + Stream.CampId + "' with health");
-                if (t != null) StreamStats.Validate(d, errors);
-                if (t != null) { BuildBoard.Validate(d, errors); StreamElves.Validate(d, errors); } // the build board, the Groves
-                if (t != null) StreamItems.Validate(d, errors);
+                if (t != null) { Stream.ValidateSquads(d, errors); BuildBoard.Validate(d, errors); StreamStats.Validate(d, errors); StreamItems.Validate(d, errors); StreamOrcs.Validate(d, errors); StreamElves.Validate(d, errors); } // the build board, the stats, the items and the peoples
             }
             var c = r.eclipse;
             if ((seen & (int)HouseRule.Eclipse) != 0)

@@ -104,9 +104,9 @@ namespace AgeOfVillages.Sim
             foreach (var u in s.Units)
             {
                 if (u.IsHero || u.Hp <= 0 || u.Hp >= u.MaxHp || u.Owner < 0 || u.Owner >= s.Players.Length || !ByGrove(s, d, u)) continue;
-                int heal = Math.Min(u.MaxHp - u.Hp, Math.Max(1, u.MaxHp * r.healPercent / 100));
-                u.Hp += heal;
-                s.HouseRules.GroveHealed[u.Owner] += heal;
+                int before = u.Hp;
+                StreamStats.Heal(s, d, u, Math.Max(1, u.MaxHp * r.healPercent / 100));
+                s.HouseRules.GroveHealed[u.Owner] += u.Hp - before;
             }
         }
 

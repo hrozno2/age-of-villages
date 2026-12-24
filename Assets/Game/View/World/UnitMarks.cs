@@ -42,8 +42,8 @@ namespace AgeOfVillages.View
             units = GetComponent<UnitViews>();
             buildings = GetComponent<BuildingViews>();
             var art = ViewArt.Require();
-            flat = new QuadBatch("Selection marks", transform, art.Overlay);
-            glow = new QuadBatch("Selection glow", transform, art.OverlayGlow);
+            flat = new QuadBatch("Selection marks", transform, art.Overlay, MarkNeeds.Layer);
+            glow = new QuadBatch("Selection glow", transform, art.OverlayGlow, MarkNeeds.Layer);
         }
 
         void LateUpdate()

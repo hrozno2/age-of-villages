@@ -200,6 +200,7 @@ namespace AgeOfVillages.View
             {
                 // The team marker on the ground under every unit, so sides read by shape as well as colour.
                 var marker = NewMeshObject("Marker", root.transform, hero ? HeroMarker(owner) : TeamMarker(owner, spec.Height, hero), art.Overlay, false);
+                marker.layer = MarkNeeds.Layer;
                 marker.GetComponent<MeshRenderer>().receiveShadows = false;
             }
 

@@ -135,8 +135,8 @@ namespace AgeOfVillages.Sim
 
         static void Refund(MatchState s, GameDefs d, Building b, int percent, out int wood, out int gold)
         {
-            if (Stream.On(s) && s.HouseRules.FreeBuilding[b.Owner] == b.Id) { wood = gold = 0; return; }
-            FactionSystem.BuildingCost(s, d, b.Owner, b.Def, out int costWood, out int costGold);
+            int costWood = b.PaidWood, costGold = b.PaidGold; // what was paid: the next copy costs more than this one did
+            if (!Stream.On(s)) FactionSystem.BuildingCost(s, d, b.Owner, b.Def, out costWood, out costGold);
             wood = (int)((long)Math.Max(0, costWood) * percent / 100);
             gold = (int)((long)Math.Max(0, costGold) * percent / 100);
         }
@@ -163,6 +163,7 @@ namespace AgeOfVillages.Sim
                 case AutoWorkers x: id = x.BuildingId; break;
                 case BuyLevel x: id = x.BuildingId; break;
                 case StartResearch x: id = x.BuildingId; break;
+                case BuyUpgrade x: id = x.BuildingId; break;
                 case UpgradeTower x: id = x.BuildingId; break;
                 case FortifyBuilding x: id = x.BuildingId; break;
                 case PickBoon x: id = x.BuildingId; break;
@@ -181,6 +182,7 @@ namespace AgeOfVillages.Sim
             var p = s.Players[player];
             p.Wood += wood * 1000;
             p.Gold += gold * 1000;
+            if (Stream.On(s) && s.HouseRules.FreeBuilding[player] == b.Id) s.HouseRules.FreeBuilding[player] = 0; // the next one is free again
             Remove(s, d, b);
         }
 
@@ -210,6 +212,7 @@ namespace AgeOfVillages.Sim
                 p.Gold += price.Gold * 1000;
                 e.Job = TechJob.None; e.JobWhat = 0; e.JobTicks = 0; e.JobTotal = 0;
             }
+            StreamUpgrades.Stop(s, d, b.Id);
             var st = s.Demolish;
             st.Ids.Add(b.Id);
             st.Ends.Add(s.Tick + TeardownTicks(d));

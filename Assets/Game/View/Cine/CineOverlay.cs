@@ -274,7 +274,7 @@ namespace AgeOfVillages.View.Cine
             c.Box.style.position = Position.Absolute;
             c.Box.style.left = Length.Percent(6);
             c.Box.style.bottom = Length.Percent(17);
-            c.Box.style.maxWidth = Length.Percent(62);
+            c.Box.style.maxWidth = Length.Percent(88); // five heroes' names on one line
             c.Box.style.flexDirection = FlexDirection.Row;
             var bar = Box(c.Box, null);
             bar.style.width = 5; bar.style.backgroundColor = Brass;

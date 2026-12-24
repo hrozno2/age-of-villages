@@ -21,11 +21,11 @@ namespace AgeOfVillages.View
         readonly List<int> tris = new List<int>(1536);
         static readonly Vector2 Uv00 = new Vector2(0, 0), Uv01 = new Vector2(0, 1), Uv11 = new Vector2(1, 1), Uv10 = new Vector2(1, 0);
 
-        public QuadBatch(string name, Transform parent, Material material)
+        public QuadBatch(string name, Transform parent, Material material, int layer = 0)
         {
             mesh = new Mesh { name = name };
             mesh.MarkDynamic();
-            var go = new GameObject(name);
+            var go = new GameObject(name) { layer = layer };
             go.transform.SetParent(parent, false);
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
             var r = go.AddComponent<MeshRenderer>();

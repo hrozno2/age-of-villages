@@ -91,11 +91,15 @@ namespace AgeOfVillages.View
         static int nextId;
         static string localName = "";
         static float stalledSince = -1f;
+        /// <summary>The host drops a machine the match has waited on this long (unplugged, asleep); the others play on.</summary>
+        public static float DropAfterSeconds = 60f;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() { Clear(); Changed = null; LoadScene = true; Port = LanLink.Port; }
+        static void ResetStatics() { Clear(); Changed = null; LoadScene = true; DropAfterSeconds = 60f; Port = LanLink.Port; }
 
-        public static string Version { get { return Application.version; } }
+        static string version;
+        /// <summary>The game's version and a mark of its rules' data: two test builds of one version may still differ.</summary>
+        public static string Version { get { return version ?? (version = Application.version + "-" + Snapshot.Fingerprint(DefsLoader.Load()).Substring(0, 6)); } }
 
         public static LanPeer Local { get { return Find(LocalId); } }
         public static int LocalSide { get { var p = Local; return p != null ? p.Side : 0; } }
@@ -284,6 +288,7 @@ namespace AgeOfVillages.View
             {
                 case "HELLO":
                 {
+                    if (peer != null) return; // it is in already: a second seat would never send orders
                     var f = (p.Length > 1 ? p[1] : "").Split('|');
                     string why = State != Phase.Lobby ? "The match has already started." : Peers.Count >= MaxPeople ? "The game is full." : null;
                     if (f.Length < 2 || f[1] != Version)
@@ -368,11 +373,11 @@ namespace AgeOfVillages.View
             if (stepped) { if (stalledSince >= 0f && Status != null && Status.StartsWith("Waiting")) Say(null); stalledSince = -1f; return true; }
             if (session.Match.State.Winner != Winner.None) return false;
             if (stalledSince < 0f) stalledSince = Time.realtimeSinceStartup;
-            else if (Time.realtimeSinceStartup - stalledSince > 0.7f && (Status == null || Status.StartsWith("Waiting")))
-            {
-                string who = "Waiting for " + NameOf(Net.WaitingFor(session.Match.State.Tick)) + "...";
-                if (Status != who) Say(who);
-            }
+            float stalled = Time.realtimeSinceStartup - stalledSince;
+            int late = Net.WaitingFor(session.Match.State.Tick);
+            string who = "Waiting for " + NameOf(late) + "...";
+            if (stalled > 0.7f && Status != who && Net.DesyncPeer < 0) Say(who);
+            if (IsHost && late >= 0 && stalled > DropAfterSeconds) link.Close(Peers[late].Conn); // read back as a machine that left
             return false;
         }
 

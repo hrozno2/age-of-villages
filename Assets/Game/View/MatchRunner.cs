@@ -45,6 +45,12 @@ namespace AgeOfVillages.View
         public bool Paused { get { return paused && !Lan; } set { paused = value; } }
         bool paused;
 
+        /// <summary>The player's fast setting: twice as many ticks a second, each the same tick. Never in a LAN match, a lesson or a cutscene.</summary>
+        public bool Fast;
+        public bool MayBeFast { get { return !Lan && Mission == null; } }
+        /// <summary>How fast the match and everything that moves in it run now: 1 or 2.</summary>
+        public int Speed { get { return Fast && MayBeFast && (Cine.CineDirector.Current == null || !Cine.CineDirector.Current.Playing) ? 2 : 1; } }
+
         [Header("Debug")]
         [Tooltip("DEBUG: multiplies the tick rate (the per-frame cap scales with it). 1 for normal play.")]
         [Range(1, 64)] public int DebugSpeed = 1;
@@ -117,7 +123,6 @@ namespace AgeOfVillages.View
 
         void Awake()
         {
-            defs = DefsLoader.Load();
             if (StartLayout.HasValue) { Layout = StartLayout.Value; StartLayout = null; }
             if (StartSeed.HasValue) { Seed = StartSeed.Value; StartSeed = null; }
             Mission = StartMission; StartMission = null;
@@ -187,6 +192,7 @@ namespace AgeOfVillages.View
 
         void CreateMatch()
         {
+            defs = DefsLoader.Load(); // each match changes its defs (the core game's prices and soldiers), so none gets another's
             Lan = LanGame.TakeStart();
             if (Lan)
             {
@@ -194,6 +200,9 @@ namespace AgeOfVillages.View
                 // with nobody on it is the bot's). Which side this screen shows is this machine's person's.
                 HumanPlayer = LanGame.LocalSide;
                 var lanSession = LanGame.NewSession(defs);
+                var like = SaveFile.From(lanSession); // what Play again starts, from this person's side
+                like.HumanPlayer = HumanPlayer;
+                SkirmishSetup.Read(like);
                 LanGame.SetBanners(); // look only: the outfits' names and logos from the host's line
                 MatchWiring.Hook(defs);
                 var lanFile = new MatchLogFile();
@@ -265,7 +274,7 @@ namespace AgeOfVillages.View
             if (Paused || Held) return;
             if (Lan && LanGame.Status != lanStatus) { lanStatus = LanGame.Status; if (!string.IsNullOrEmpty(lanStatus)) Notice?.Invoke(lanStatus); }
 
-            int speed = Lan ? 1 : Mathf.Max(1, DebugSpeed);
+            int speed = Lan ? 1 : Mathf.Max(1, DebugSpeed) * Speed;
             accumulator += Time.deltaTime * speed;
             int ticks = 0, cap = MaxTicksPerFrame * speed;
             while (accumulator >= TickSeconds && ticks < cap)
@@ -393,10 +402,7 @@ namespace AgeOfVillages.View
             if (error != null) { Notice?.Invoke(error); return; }
             // As the menu's load list: a save from a newer game, or with no version, is not tried.
             if (save.Version < 1 || save.Version > SaveFile.CurrentVersion) { Notice?.Invoke(NewerSaveMessage); return; }
-            // Another map's match has buildings of its own that joined these defs when it began: a save from a different map
-            // is read with clean ones, or some of its own (the echo of a guard post) would be missing.
-            // The core game changes some numbers of the defs too: always clean ones.
-            defs = DefsLoader.Load();
+            defs = DefsLoader.Load(); // as for a new match: clean ones
             replaySlot = slot;
             // A sealed file that does not match its seal (cut short or changed) is not restored from: its orders are
             // replayed from tick 0 behind the loading card's bar, and checked against the saved checksum.
