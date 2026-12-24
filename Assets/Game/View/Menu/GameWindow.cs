@@ -3,11 +3,29 @@ using UnityEngine;
 namespace AgeOfVillages.View
 {
     /// <summary>
-    /// The game's window among the other windows: the sizes it may have, and the pointer, which stays inside while a
-    /// match fills the screen.
+    /// The game's window among the other windows: whether another program is in front, the sizes it may have, and the
+    /// pointer, which stays inside while a match fills the screen.
     /// </summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static class GameWindow
     {
+        /// <summary>Another program is in front: a match alone waits with the pause menu (<see cref="MatchRunner"/>), a match
+        /// against people goes on, and the game is silent unless the settings say otherwise.</summary>
+        public static bool Away { get; private set; }
+
+        /// <summary>Tests call it themselves: their window is never in front.</summary>
+        public static void SetAway(bool away) { Away = away; GameSettings.ApplyVolume(); }
+
+        // Not in the editor, whose other panels take the front all the time, nor in runs nobody watches (measuring, pictures).
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        static void Watch()
+        {
+            Away = false;
+            if (Application.isEditor || Application.isBatchMode) return;
+            foreach (var a in System.Environment.GetCommandLineArgs()) if (a == "-perfLog" || a == "-menuShots") return;
+            Application.focusChanged += front => SetAway(!front);
+        }
+
         // ---------------- Sizes ----------------
 
         /// <summary>The display the window is on.</summary>
@@ -46,10 +64,10 @@ namespace AgeOfVillages.View
 
         /// <summary>Whether the pointer stays inside the window: while a match is played on the full screen. With two
         /// displays it slipped off the edge that scrolls the map, and the next click left the game. It is free in every
-        /// menu and on the end page.</summary>
+        /// menu, on the end page and when another program is in front.</summary>
         public static bool HoldsPointer(bool fullscreen, MatchRunner runner)
         {
-            return fullscreen && runner != null && runner.Match != null && runner.Match.State.Winner == Sim.Winner.None
+            return fullscreen && !Away && runner != null && runner.Match != null && runner.Match.State.Winner == Sim.Winner.None
                 && !runner.IsLoading && !runner.Paused && !runner.MenuUp;
         }
 

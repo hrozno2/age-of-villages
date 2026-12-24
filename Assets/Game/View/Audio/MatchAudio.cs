@@ -213,6 +213,6 @@ namespace AgeOfVillages.View
             ApplyMaster();
         }
 
-        void ApplyMaster() { AudioListener.volume = Muted ? 0f : Master; }
+        void ApplyMaster() { GameSettings.ApplyVolume(); }
     }
 }

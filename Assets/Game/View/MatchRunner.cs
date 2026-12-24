@@ -272,6 +272,7 @@ namespace AgeOfVillages.View
                 TickAlpha = 1f;
                 return;
             }
+            if (GameWindow.Away && !Lan && !Paused) OpenPauseMenu();
             // Paused: hold TickAlpha where it is, so moving units freeze in place instead of snapping ahead.
             if (Paused || Held) return;
             if (Lan && LanGame.Status != lanStatus) { lanStatus = LanGame.Status; if (!string.IsNullOrEmpty(lanStatus)) Notice?.Invoke(lanStatus); }
@@ -298,6 +299,12 @@ namespace AgeOfVillages.View
         {
             if (card == null) card = FindAnyObjectByType<LoadingCard>();
             return card != null && card.Shown;
+        }
+
+        static void OpenPauseMenu()
+        {
+            var screen = FindAnyObjectByType<EndScreen>();
+            if (screen != null) screen.OpenMenu();
         }
 
         // An autosave that fell due in a running frame waits for the next frame with no tick in it: the match stands still

@@ -21,6 +21,11 @@ namespace AgeOfVillages.View
 
         public static bool Muted { get { return PlayerPrefs.GetInt(MatchAudio.MutedKey, 0) != 0; } }
 
+        /// <summary>The sound goes on while another program is in front. Off unless switched on.</summary>
+        public const string SoundAwayKey = "audio.away";
+        public static bool SoundAway { get { return PlayerPrefs.GetInt(SoundAwayKey, 0) != 0; } }
+        public static void SetSoundAway(bool on) { PlayerPrefs.SetInt(SoundAwayKey, on ? 1 : 0); }
+
         public static bool EdgePan { get { return PlayerPrefs.GetInt(EdgePanKey, 1) != 0; } }
         /// <summary>W, A, S and D move the view in every match; the dynamite, W otherwise, is on X then.</summary>
         public static bool Wasd { get { return PlayerPrefs.GetInt(WasdKey, 0) != 0; } }
@@ -87,7 +92,7 @@ namespace AgeOfVillages.View
             if (!Application.isBatchMode) GraphicsQuality.Apply(GraphicsQuality.Current);
         }
 
-        public static void ApplyVolume() { AudioListener.volume = Muted ? 0f : Master; }
+        public static void ApplyVolume() { AudioListener.volume = Muted || (GameWindow.Away && !SoundAway) ? 0f : Master; }
 
         static void SetWindow(Vector2Int size, bool fullscreen)
         {

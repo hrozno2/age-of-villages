@@ -24,6 +24,7 @@ namespace AgeOfVillages.View
             Stepper(rows, refresh, "settings-volume", "Master volume", () => Mathf.RoundToInt(GameSettings.Master * 100f) + "%",
                 d => GameSettings.SetMaster(GameSettings.Master + d * 0.1f));
             Switch(rows, refresh, "settings-mute", "Sound", () => !GameSettings.Muted, on => GameSettings.SetMuted(!on), "On", "Muted");
+            Switch(rows, refresh, "settings-away", "Sound in background", () => GameSettings.SoundAway, GameSettings.SetSoundAway, "On", "Off");
             Switch(rows, refresh, "settings-fullscreen", "Window", () => GameSettings.Fullscreen, GameSettings.SetFullscreen, "Fullscreen", "Windowed");
 
             Stepper(rows, refresh, "settings-resolution", "Resolution", () => { var r = GameSettings.Resolution; return r.x + " x " + r.y; }, GameSettings.StepResolution);
@@ -58,6 +59,8 @@ namespace AgeOfVillages.View
             Stepper(sound, refresh, "settings-volume", "Volume", () => Mathf.RoundToInt(GameSettings.Master * 100f) + "%",
                 d => GameSettings.SetMaster(GameSettings.Master + d * 0.1f));
             Switch(sound, refresh, "settings-mute", "Sound", () => !GameSettings.Muted, on => GameSettings.SetMuted(!on), "On", "Muted");
+            Switch(sound, refresh, "settings-away", "Sound in background", () => GameSettings.SoundAway, GameSettings.SetSoundAway, "On", "Off",
+                () => "Whether you still hear the game while another program is in front of it.");
 
             // The game's own switches: one more (updates, say) is one more Switch line here.
             var play = Group(left, "Game");
