@@ -3026,7 +3026,7 @@
         ]
       },
       "ruckus": {"race": "orc", "name": "The Ruckus", "cardText": "Every blow your side gives or takes fills the Ruckus. Full, the town roars: for 25 seconds every soldier building sends twice as fast.", "max": 100, "gainPerHit": 60, "gainPerHurt": 30, "decayPerTick": 50, "roarAt": 100, "roarRetreatPercent": 100, "roarTicks": 250, "roarWaitPercent": 50},
-      "groves": {"race": "elf", "name": "Groves", "cardText": "Plant up to 3 Groves by the trails on your side of the map. Your soldiers beside one heal; enemies that pass attack it.", "building": "grove", "most": 3, "reachTiles": 45, "clearTiles": 2, "trailTiles": 4, "healReach": 6000, "healPercent": 4, "everyTicks": 10},
+      "groves": {"race": "elf", "name": "Groves", "cardText": "Plant up to 3 Groves by the trails on your side of the map. Your soldiers beside one heal; enemies that pass attack it.", "building": "grove", "most": 3, "clearTiles": 2, "trailTiles": 4, "healReach": 6000, "healPercent": 4, "everyTicks": 10},
       "squad": {
         "botWeightBase": 4, "botWeightHome": 2,
         "cards": [

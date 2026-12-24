@@ -57,6 +57,9 @@ namespace AgeOfVillages.View.Tests
             var hall = WorldSpace.FromMilli(Geo.TileCenter(s.Map.TownHalls[me]));
             rig.LookAt(hall, 26f);
             yield return SimWait.Ticks(runner, 12);
+            for (int i = 0; i < 20 && !EventFeed.Shows("people"); i++) { runner.DebugFastForward(30); yield return null; yield return null; }
+            s.Peoples.Ruckus.Meter[me] = 60000;
+            yield return SimWait.Ticks(runner, 2);
             Assert.IsTrue(EventFeed.Shows("people"), "the people's tip was said");
             yield return CoreHudTest.Shot(doc, "peoples-orc-filling", 1366, 768);
             s.Peoples.Ruckus.Meter[me] = 100000;

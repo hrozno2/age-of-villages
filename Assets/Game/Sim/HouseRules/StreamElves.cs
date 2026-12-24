@@ -12,8 +12,8 @@ namespace AgeOfVillages.Sim
         /// <summary>The Grove's building (one of stream.places), and how many a town may have.</summary>
         public string building;
         public int most;
-        /// <summary>Most tiles from the own hall, and least and most tiles from the middle of a trail.</summary>
-        public int reachTiles, clearTiles, trailTiles;
+        /// <summary>Least and most tiles from the middle of a trail.</summary>
+        public int clearTiles, trailTiles;
         /// <summary>Every everyTicks each soldier of the town within healReach gets healPercent of its health back.</summary>
         public int healReach, healPercent, everyTicks;
     }
@@ -45,14 +45,14 @@ namespace AgeOfVillages.Sim
             return n;
         }
 
-        /// <summary>A Grove goes by a trail, within reachTiles of the own hall and nearer to it than to any enemy's.</summary>
+        /// <summary>A Grove goes by a trail, nearer to the own hall than to any enemy's.</summary>
         internal static PlacementResult CheckPlace(MatchState s, GameDefs d, int player, int def, TilePos origin)
         {
             if (!IsGrove(d, def)) return PlacementResult.Ok;
             var r = Rules(d);
             var at = Middle(d, def, origin);
             long own = Geo.DistSq(at, Geo.TileCenter(s.Map.TownHalls[player])), off = TrailDistSq(s, at);
-            if (own > Sq(r.reachTiles * Geo.Tile) || off < Sq(r.clearTiles * Geo.Tile) || off > Sq(r.trailTiles * Geo.Tile)) return PlacementResult.NeedsTrail;
+            if (off < Sq(r.clearTiles * Geo.Tile) || off > Sq(r.trailTiles * Geo.Tile)) return PlacementResult.NeedsTrail;
             for (int p = 0; p < s.Players.Length; p++)
                 if (Sides.Hostile(s, p, player) && Geo.DistSq(at, Geo.TileCenter(s.Map.TownHalls[p])) <= own) return PlacementResult.NeedsTrail;
             return PlacementResult.Ok;
@@ -127,11 +127,22 @@ namespace AgeOfVillages.Sim
         internal static void Bot(MatchState s, GameDefs d, int player, List<Command> output)
         {
             if (Rules(d) == null || !StreamRaces.Is(s, d, player, StreamRaces.Elf) || s.HouseRules.FreeBuilding[player] == 0 || s.Builders[player].Queue.Count > 1) return;
-            int def = DefIndex.Building(d, Rules(d).building), lanes = Lanes.Count(s.Map), lane = 0;
-            if (def < 0 || Count(s, d, player) >= Most(s, d, player)) return;
+            int def = DefIndex.Building(d, Rules(d).building), lanes = Lanes.Count(s.Map), count = Count(s, d, player);
+            if (def < 0 || count >= Most(s, d, player) || s.Players[player].Wood < d.buildings[def].costWood * 1000) return;
             var groves = new int[lanes];
             foreach (var b in s.Buildings) if (b.Owner == player && IsGrove(d, b.Def)) groves[StreamLate.NearestTrail(s, Middle(d, b.Def, b.Origin))]++;
-            for (int l = 1; l < lanes; l++) if (groves[l] < groves[lane]) lane = l;
+            for (int have = 0; have <= count; have++)
+                for (int lane = 0; lane < lanes; lane++)
+                {
+                    if (groves[lane] != have || !BotSite(s, d, player, def, lane, out var site)) continue;
+                    output.Add(new PlaceBuilding { Player = player, Def = def, Origin = site });
+                    return;
+                }
+        }
+
+        // The free place nearest the player's foremost tower still standing on the trail (its hall without one).
+        static bool BotSite(MatchState s, GameDefs d, int player, int def, int lane, out TilePos site)
+        {
             var front = s.Map.TownHalls[player];
             int tier = int.MaxValue;
             foreach (var b in s.Buildings)
@@ -143,10 +154,11 @@ namespace AgeOfVillages.Sim
                 for (int y = front.Y - ring; y <= front.Y + ring; y++)
                     for (int x = front.X - ring; x <= front.X + ring; x++)
                     {
-                        if (Math.Max(Math.Abs(x - front.X), Math.Abs(y - front.Y)) != ring || Placement.Validate(s, d, player, def, new TilePos(x, y)) != PlacementResult.Ok) continue;
-                        output.Add(new PlaceBuilding { Player = player, Def = def, Origin = new TilePos(x, y) });
-                        return;
+                        site = new TilePos(x, y);
+                        if (Math.Max(Math.Abs(x - front.X), Math.Abs(y - front.Y)) == ring && Placement.Validate(s, d, player, def, site) == PlacementResult.Ok) return true;
                     }
+            site = front;
+            return false;
         }
 
         internal static void Validate(GameDefs d, List<string> errors)
@@ -154,7 +166,7 @@ namespace AgeOfVillages.Sim
             var r = Rules(d);
             if (r == null || string.IsNullOrEmpty(r.building)) return;
             if (StreamPlaces.Of(d, r.building) == null) errors.Add("houseRules.stream.groves.building '" + r.building + "' is not one of stream.places");
-            if (r.most < 1 || r.reachTiles < 1 || r.clearTiles < 1 || r.trailTiles <= r.clearTiles || r.healReach < 1 || r.healPercent < 1 || r.everyTicks < 1) errors.Add("houseRules.stream.groves: every number must be at least 1, and trailTiles more than clearTiles");
+            if (r.most < 1 || r.clearTiles < 1 || r.trailTiles <= r.clearTiles || r.healReach < 1 || r.healPercent < 1 || r.everyTicks < 1) errors.Add("houseRules.stream.groves: every number must be at least 1, and trailTiles more than clearTiles");
         }
     }
 }

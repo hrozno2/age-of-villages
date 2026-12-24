@@ -229,6 +229,7 @@ namespace AgeOfVillages.View
                 new ObjectiveHud(), new FightCard(), // objectives lane: the fight's line and map markers; ride for it or hold the lanes
                 new SiegeHud(), // the final battle: the five towns and the city's ward
                 new WeatherHud(), // weather round: the weather's line, in a match that has weather
+                new RuckusHud(), // the core game: the Orcs' meter, and each people's one tip (before the next steps, so it gets its turn)
                 new StreamHud(), // the core game: the next step, with a button
                 new GuideHud(), // the tutorial: the deputy's tips in a guided core-game match
                 new StreamControls(), new StreamBoard(), // the core game: one trail for all, a group's card, the town board
@@ -237,7 +238,6 @@ namespace AgeOfVillages.View
                 new HouseRulesHud(), // house rules: their row, the marks and sacks in the world; hidden without any
                 new FrontierHud(), // content wave: the Night Freight, the Wheel and the Bucket Brigade
                 new PaceHud(), // pace: the act, what both towns were founded on, and what is ready to buy
-                new RuckusHud(), // the core game: the Orcs' meter, and each people's one tip
                 new PeoplesHud(), // peoples round: the Ruckus meter or the Supply Line's count and freight
                 new GrovesGalleriesHud(), // peoples round, Elves and Glacians: the grove's income, the gallery's mouths, their abilities
                 new LatticeHud(), // Ancient Elves: the Spires, what the Lattice pays, Recall and the Sweep
