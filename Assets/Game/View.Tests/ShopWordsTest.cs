@@ -156,6 +156,22 @@ namespace AgeOfVillages.View.Tests
             Assert.IsEmpty(bad, part);
         }
 
+        // The card that opens while the pointer rests on this, as a picture, and its words read like a panel's.
+        static IEnumerator Hover(UIDocument doc, string over, string name)
+        {
+            var rt = new RenderTexture(1366, 768, 24);
+            doc.panelSettings.targetTexture = rt; // the card is placed for the size it is pictured at
+            for (int f = 0; f < 6; f++) yield return null;
+            var target = doc.rootVisualElement.Q(over);
+            using (var enter = PointerEnterEvent.GetPooled()) { enter.target = target; target.SendEvent(enter); }
+            yield return new WaitForSecondsRealtime(0.5f);
+            yield return CoreHudTest.Shot(doc, "shopwords-" + name, 1366, 768);
+            rt.Release(); Object.Destroy(rt);
+            Assert.IsTrue(HoverCard.Open, over);
+            yield return ReadsWhole(doc, "hover-card");
+            HoverCard.Hide();
+        }
+
         static string Said(string part) { return Enumerable.Range(0, EventFeed.Current.Count).Select(i => EventFeed.Current.TextOf(i)).FirstOrDefault(t => t.Contains(part)); }
 
         [UnityTest, Timeout(500000)]
@@ -185,7 +201,7 @@ namespace AgeOfVillages.View.Tests
             Assert.IsFalse(root.Q<Button>("shop-make").enabledSelf);
             Assert.AreEqual("The shop opens when your town has 12 people", Text("shop-page-why"));
             Assert.IsFalse(root.Q<Button>("brew-0-0").enabledSelf);
-            Assert.IsNotNull(root.Q("shop-spoils").Query<Label>().ToList().Find(l => l.text.EndsWith("The shop opens when your town has 12 people.")));
+            Assert.IsNotNull(root.Q("shop-spoils").Query<Label>().ToList().Find(l => l.text.EndsWith(" seconds. The shop opens when your town has 12 people.")));
             StringAssert.Contains("pick your play style first", root.Q<Label>(null, "core-shop__how").text);
             yield return Look("shut", "shop-panel");
 
@@ -203,6 +219,9 @@ namespace AgeOfVillages.View.Tests
             StringAssert.Contains("your play style does not sell it", root.Q<Label>(null, "core-shop__how").text);
             Assert.AreEqual(d.shop.autoQueueLimit, sp.Queue.Count);
             Assert.IsNotNull(root.Q("shop-queue").Query<Label>().ToList().Find(l => l.text.StartsWith("Making now: ") && l.text.Contains(" for the ")));
+            sp.Queue[0] = Enumerable.Range(0, d.shop.items.Count).OrderByDescending(i => d.shop.items[i].Label.Length).First();
+            yield return SimWait.Ticks(runner, 6);
+            Assert.AreEqual(top, first.worldBound.yMin, 0.6f, "nor for the longest name");
             int slot = Enumerable.Range(0, s.TeamSize).First(k => ShopSystem.Pending(sp, k) == 0);
             var hero = Teams.At(s, me, slot);
             int next = ShopSystem.NextWanted(s, d, hero, false);
@@ -214,7 +233,7 @@ namespace AgeOfVillages.View.Tests
             sp.Wagon.Cooldown = 9000;
             HeroSystem.HeroUnit(s, hero).Pos = Geo.TileCenter(s.Map.Lanes[1].Waypoints[s.Map.Lanes[1].Waypoints.Length / 2]);
             sp.Shelf.Add(next); sp.ShelfFor.Add(slot); sp.ShelfAt.Add(s.Tick); sp.ShelfIdle.Add(0);
-            yield return SimWait.Ticks(runner, 3);
+            yield return SimWait.Ticks(runner, 6);
             Assert.IsTrue(HudOverlapTest.Shown(root.Q("shelf-strip")));
             Assert.AreEqual("Ready", Text("shelf-strip-count"));
             Assert.AreEqual("Waiting for a hero to come home, or for the wagon", Text("shelf-strip-line"));
@@ -225,7 +244,7 @@ namespace AgeOfVillages.View.Tests
             sp.Queue.Clear(); sp.QueueFor.Clear(); sp.Shelf.Clear(); sp.ShelfFor.Clear(); sp.ShelfAt.Clear(); sp.ShelfIdle.Clear();
             var had = s.Heroes.Where(h => h.Owner == me).ToDictionary(h => h, h => h.Items.ToList());
             foreach (var h in had.Keys) { var goals = StreamItems.Goals(s, d, h); h.Items.Clear(); h.Items.AddRange(goals.Where(i => i == goals[0] || d.shop.items[i].tier == 3)); }
-            yield return SimWait.Ticks(runner, 2);
+            yield return SimWait.Ticks(runner, 6);
             Assert.AreEqual("Nobody needs this now", Text("shop-page-who"));
             sp.Shelf.Add(next); sp.ShelfFor.Add(-1); sp.ShelfAt.Add(s.Tick); sp.ShelfIdle.Add(d.shop.scrapTicks);
             yield return SimWait.Ticks(runner, 4);
@@ -240,13 +259,16 @@ namespace AgeOfVillages.View.Tests
             var hall = s.Buildings.First(b => b.Owner == me && d.buildings[b.Def].id == Placement.TownHallId);
             place.Select(hall.Id);
             yield return SimWait.Ticks(runner, 3);
+            StringAssert.StartsWith("Press to put it in line: ", BuyPanel.HallHint(s, d, me));
             CoreHudTest.Click(root.Q<Button>("buy-tier"));
-            yield return SimWait.Ticks(runner, 3);
+            yield return SimWait.Ticks(runner, 6);
             Assert.IsTrue(TownTech.HallWaits(s, me));
             StringAssert.IsMatch("^In line: [0-9]+ more gold$", Text("buy-job"));
             StringAssert.StartsWith("Your Town Hall is in line: ", Text("next-step-text"));
             Assert.AreEqual("Take out", root.Q<Button>("next-step-do").text);
             yield return Look("hall-in-line", "info-card");
+            yield return Hover(doc, "cell-buy-tier", "hall-hint");
+            StringAssert.EndsWith("the Hero Shop starts nothing by itself. Press again to take it out.", HoverCard.Shown.Hint);
             place.Select(ShopSystem.BuildingOf(s, me).Id);
             p.Gold = 200000;
             yield return SimWait.Ticks(runner, 12);
@@ -319,12 +341,14 @@ namespace AgeOfVillages.View.Tests
             Assert.IsTrue(HudOverlapTest.Shown(order));
             Assert.AreEqual("Make", order.Q<Label>().text);
             CoreHudTest.Click(order);
-            yield return SimWait.Ticks(runner, 40); // past the tick for the need that was met
+            yield return SimWait.Ticks(runner, 8); // the row looks twice a second
             StringAssert.StartsWith("Being made: ", root.Q<Label>("roster-need-text-" + at).text);
             Assert.IsFalse(HudOverlapTest.Shown(order), "no second order for him");
             Assert.AreEqual(1, sp.Queue.Count);
             yield return CoreHudTest.Shot(doc, "shopwords-hero-being-made", 1366, 768);
             yield return ReadsWhole(doc, "hero-panel");
+            yield return Hover(doc, "roster-tile-" + at, "hero-face");
+            StringAssert.Contains("Being made: ", HoverCard.Shown.AllText());
 
             // The town attacked: a hero who stands at home says why.
             var home = Defence.HallCentre(s, d, me);
