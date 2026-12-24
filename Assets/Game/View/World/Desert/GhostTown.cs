@@ -260,6 +260,11 @@ namespace AgeOfVillages.View
             PlaceholderModels.BoardWall(k, P(a, 0f, z), P(mid - door, 0f, z), 0.5f, 0.75f, 0.85f, h.Seed + 3, paint);
             PlaceholderModels.BoardWall(k, P(mid + door, 0f, z), P(b, 0f, z), 0.75f, 0.4f, 0.75f, h.Seed + 4, paint);
             foreach (float x in new[] { mid - door, mid + door }) k.Beam(P(x, 0f, z), P(x, top, z), 0.07f, post);
+            // Its windows, where there is room for them; one door hangs open on its post, seen edge-on; a barn's other one lies in the way.
+            float side = mid - door - a;
+            if (side > 0.62f) foreach (float x in new[] { a + side * 0.5f, b - side * 0.5f }) PlaceholderModels.OldWindow(k, P(x, 0.5f, z - 0.02f), Mathf.Min(0.24f, side * 0.26f), h.Seed + (int)(x * 8f));
+            PlaceholderModels.OldDoor(k, P(mid + door - 0.02f, 0.05f, z + 0.3f), P(mid + door - 0.12f, 1.08f, z + 0.33f), new Vector3(0.02f, 0f, 0.26f), h.Seed);
+            if (h.Kind == Kind.Barn) PlaceholderModels.OldDoor(k, P(mid - 0.2f, 0.07f, z + 0.15f), P(mid - 0.05f, 0.1f, z + 1.2f), Vector3.right * 0.27f, h.Seed);
             k.Beam(P(mid - door, 1.24f, z), P(mid + door, 1.24f, z), 0.06f, wood);
             int pairs = h.At.height, stand = h.Kind == Kind.Chapel ? pairs : 1 + (int)(R(20) * pairs);
             float step = (h.At.height - 0.1f) / pairs;

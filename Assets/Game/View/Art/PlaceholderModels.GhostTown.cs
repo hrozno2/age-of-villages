@@ -73,7 +73,7 @@ namespace AgeOfVillages.View
         {
             const float lintel = 1.27f;
             float w = x1 - x0, door = Mathf.Lerp(x0, x1, 0.38f + 0.24f * Gh(seed, 1)), half = Mathf.Min(0.34f, w * 0.17f), mid = (x0 + x1) * 0.5f;
-            float wide = Mathf.Min(w * 0.84f, 2f), tall = wide / 5f, foot = lintel - 0.03f, high = foot + tall;
+            float wide = Mathf.Min(w * 0.82f, 1.7f), tall = wide / 5f, foot = lintel - 0.03f, high = foot + tall;
             var post = OldPost(seed);
             Vector3 P(float x, float y, float z = 0f) { return new Vector3(x, at.y + y, at.z + z); }
             k.Push(Matrix4x4.Translate(P(mid, 0f)) * Matrix4x4.Rotate(Quaternion.Euler((Gh(seed, 2) - 0.6f) * 6f, 0f, (Gh(seed, 3) - 0.5f) * 5f)) * Matrix4x4.Translate(-P(mid, 0f)));
@@ -82,14 +82,13 @@ namespace AgeOfVillages.View
             foreach (float x in new[] { door - half, door + half }) k.Beam(P(x, 0f), P(x, lintel), 0.07f, post);
             for (int side = 0; side < 2; side++)
             {
-                float a = side == 0 ? x0 + 0.09f : door + half, b = side == 0 ? door - half : x1 - 0.09f, pane = Mathf.Min(0.27f, (b - a) * 0.28f), c = (a + b) * 0.5f;
+                float a = side == 0 ? x0 + 0.09f : door + half, b = side == 0 ? door - half : x1 - 0.09f, pane = Mathf.Min(0.27f, (b - a) * 0.34f), c = (a + b) * 0.5f;
                 int own = seed + side * 31;
-                if (b - a < 0.62f) { LapWall(k, P(a, 0f), P(b, 0f), 0f, 0.36f + 0.3f * Gh(own, 4), 0.85f, own, paint); continue; }
+                if (b - a < 0.5f) { LapWall(k, P(a, 0f), P(b, 0f), 0f, 0.36f + 0.3f * Gh(own, 4), 0.85f, own, paint); continue; }
                 LapWall(k, P(a, 0f), P(b, 0f), 0f, 0.46f, 0.95f, own, paint);
                 LapWall(k, P(a, 0f), P(c - pane, 0f), 0.46f, 0.8f, 0.4f, own + 5, paint);
                 LapWall(k, P(c + pane, 0f), P(b, 0f), 0.46f, 0.8f, 0.4f, own + 9, paint);
-                OldBoard(k, P(c - pane - 0.06f, 0.47f, -0.025f), P(c + pane + 0.06f, 0.47f, -0.025f), Vector3.up * 0.03f, post);
-                if (Gh(own, 6) < 0.4f) OldBoard(k, P(c - pane, 0.58f, -0.045f), P(c + pane, 0.82f, -0.045f), Vector3.up * 0.05f, Swatch.Weathered); // boarded up once
+                OldWindow(k, P(c, 0.48f, -0.02f), pane, own);
             }
             k.Beam(P(x0 + 0.05f, lintel), P(x1 - 0.05f, lintel), 0.06f, post);
             // The sign, straight or hanging by one end, and what is left of the rail that held it.
@@ -104,9 +103,41 @@ namespace AgeOfVillages.View
             k.Beam(P(x0 - 0.04f, high - 0.17f), P(Mathf.Lerp(x0, x1, 0.55f + 0.5f * Gh(seed, 9)), high - 0.17f), 0.06f, Swatch.Weathered);
             foreach (float x in new[] { x0 + 0.12f, x1 - 0.12f }) k.Beam(P(x, high - 0.1f, 0.04f), P(x, 0.03f, 0.95f), 0.05f, Swatch.Weathered);
             k.Pop();
-            // The door has fallen in.
-            float skew = (Gh(seed, 10) - 0.5f) * 0.5f;
-            OldBoard(k, P(door, 0.08f, 0.2f), P(door + skew, 0.12f, 1.25f), new Vector3(half * 0.8f, 0f, -half * 0.8f * skew), paint);
+            OldDoor(k, P(door, 0.08f, 0.2f), P(door + (Gh(seed, 10) - 0.5f) * 0.5f, 0.12f, 1.25f), Vector3.right * half * 0.85f, seed); // fallen in
+            if (GraphicsQuality.Low) return;
+            // What is left of the boardwalk before it.
+            int boards = Mathf.RoundToInt(w * 5f);
+            for (int i = 0; i < boards; i++)
+            {
+                if (Gh(seed, i + 300) > 0.72f) continue;
+                float x = x0 + (i + 0.5f) / 5f, sunk = 0.035f * Gh(seed, i + 330);
+                OldBoard(k, P(x, 0.03f - sunk, -0.6f + 0.16f * Gh(seed, i + 360)), P(x + (Gh(seed, i + 390) - 0.5f) * 0.14f, 0.045f - sunk, -0.06f), Vector3.right * 0.082f, OldWood(seed, i, Swatch.Plank));
+            }
+        }
+
+        /// <summary>The frame of a window: its white paint has lasted, its glass and half its bars have not; in some a scrap of curtain.</summary>
+        public static void OldWindow(MeshKit k, Vector3 sill, float half, int seed)
+        {
+            const float high = 0.5f;
+            Vector3 P(float x, float y) { return sill + new Vector3(x, y, 0f); }
+            OldBoard(k, P(-half - 0.06f, 0f), P(half + 0.06f, 0f), Vector3.up * 0.03f, Swatch.Whitewash);
+            if (GraphicsQuality.Low) return;
+            foreach (float x in new[] { -half, half }) OldBoard(k, P(x, 0f), P(x, high), Vector3.right * 0.028f, Swatch.Whitewash);
+            OldBoard(k, P(-half - 0.04f, high), P(half + 0.04f, high - 0.05f * Gh(seed, 21)), Vector3.up * 0.028f, Swatch.Whitewash);
+            OldBoard(k, P(0f, Gh(seed, 22) < 0.5f ? 0f : high * 0.5f), P(0f, high), Vector3.right * 0.013f, Swatch.Whitewash);
+            OldBoard(k, P(Gh(seed, 23) < 0.5f ? -half : 0f, high * 0.5f), P(half, high * 0.5f), Vector3.up * 0.013f, Swatch.Whitewash);
+            if (Gh(seed, 24) < 0.45f) OldBoard(k, P(-half * 0.55f, high - 0.03f) + Vector3.forward * 0.03f, P(-half * 0.75f, high * 0.3f) + Vector3.forward * 0.07f, Vector3.right * half * 0.36f, Swatch.Canvas, 0.01f);
+        }
+
+        /// <summary>A braced door from its foot to its head, lying or hanging; half runs from its middle line to one edge.</summary>
+        public static void OldDoor(MeshKit k, Vector3 foot, Vector3 head, Vector3 half, int seed)
+        {
+            OldBoard(k, foot, head, half, Gh(seed, 11) < 0.5f ? Swatch.BarnRed : Swatch.Sage);
+            if (GraphicsQuality.Low) return;
+            var along = (head - foot).normalized; var face = Vector3.Cross(head - foot, half).normalized * 0.025f;
+            if (face.y < 0f) face = -face;
+            foreach (float t in new[] { 0.13f, 0.87f }) OldBoard(k, Vector3.Lerp(foot, head, t) + face - half * 0.92f, Vector3.Lerp(foot, head, t) + face + half * 0.92f, along * 0.05f, Swatch.Whitewash, 0.02f);
+            OldBoard(k, Vector3.Lerp(foot, head, 0.17f) + face - half * 0.8f, Vector3.Lerp(foot, head, 0.83f) + face + half * 0.8f, half.normalized * 0.045f, Swatch.Whitewash, 0.02f);
         }
 
         /// <summary>A strip of roof still hanging on a wall's head: from its broken inner edge down to the eaves.</summary>
@@ -265,7 +296,7 @@ namespace AgeOfVillages.View
         public static void WheellessWagon(MeshKit k, Vector3 at, float yaw, int seed)
         {
             k.Push(Matrix4x4.TRS(at, Quaternion.Euler(-3f, yaw, 5f), Vector3.one));
-            for (int i = 0; i < 4; i++) k.Block(new Vector3(0f, 0.05f, -0.27f + i * 0.18f), new Vector3(1.55f - 0.2f * Gh(seed, i), 0.04f, 0.165f), Swatch.Weathered);
+            for (int i = 0; i < 4; i++) k.Block(new Vector3(0f, 0.05f, -0.27f + i * 0.18f), new Vector3(1.55f - 0.2f * Gh(seed, i), 0.03f, 0.165f), Swatch.Weathered);
             LapWall(k, new Vector3(-0.78f, 0.06f, 0.37f), new Vector3(0.78f, 0.06f, 0.37f), 0f, 0.34f, 1f, seed);
             LapWall(k, new Vector3(-0.78f, 0.06f, -0.37f), new Vector3(0.3f, 0.06f, -0.37f), 0f, 0.17f, 1f, seed + 1);
             LapWall(k, new Vector3(0.78f, 0.06f, -0.37f), new Vector3(0.78f, 0.06f, 0.37f), 0f, 0.34f, 1f, seed + 2);
@@ -290,8 +321,8 @@ namespace AgeOfVillages.View
         public static void DryTrough(MeshKit k, Vector3 at, float yaw, int seed)
         {
             k.Push(at, yaw, 1f);
-            foreach (float z in new[] { -0.15f, 0.15f }) OldBoard(k, new Vector3(-0.42f, 0.16f, z), new Vector3(z < 0f ? 0.18f : 0.42f, 0.16f, z), Vector3.up * 0.12f, Swatch.Timber, 0.04f);
-            foreach (float x in new[] { -0.42f, 0.42f }) OldBoard(k, new Vector3(x, 0.16f, -0.17f), new Vector3(x, 0.16f, 0.17f), Vector3.up * 0.12f, Swatch.TimberDark, 0.04f);
+            foreach (float z in new[] { -0.15f, 0.15f }) OldBoard(k, new Vector3(-0.42f, 0.16f, z), new Vector3(z < 0f ? 0.18f : 0.42f, 0.16f, z), Vector3.up * 0.12f, Swatch.Timber);
+            foreach (float x in new[] { -0.42f, 0.42f }) OldBoard(k, new Vector3(x, 0.16f, -0.17f), new Vector3(x, 0.16f, 0.17f), Vector3.up * 0.12f, Swatch.TimberDark);
             k.Block(new Vector3(0f, 0.02f, 0f), new Vector3(0.82f, 0.05f, 0.27f), Swatch.Dirt);
             k.Beam(new Vector3(-0.45f, 0f, 0.32f), new Vector3(-0.43f, 0.55f, 0.32f), 0.07f, Swatch.TimberDark);
             k.Beam(new Vector3(0.45f, 0f, 0.32f), new Vector3(0.47f, 0.5f, 0.3f), 0.07f, Swatch.TimberDark);
@@ -310,8 +341,8 @@ namespace AgeOfVillages.View
             foreach (float z in new[] { -0.42f, 0.4f })
             {
                 float h = z > 0f ? 0.5f : 0.34f;
-                foreach (float x in new[] { 0.1f, 0.44f }) k.Beam(new Vector3(x, 0f, z), new Vector3(x, h, z), 0.032f, Swatch.Iron);
-                k.Beam(new Vector3(0.1f, h, z), new Vector3(0.44f, h, z), 0.032f, Swatch.Iron);
+                foreach (float x in new[] { 0.1f, 0.44f }) k.Beam(new Vector3(x, 0f, z), new Vector3(x, h, z), 0.031f, Swatch.Iron);
+                k.Beam(new Vector3(0.1f, h, z), new Vector3(0.44f, h, z), 0.031f, Swatch.Iron);
             }
             OldBoard(k, new Vector3(0.27f, 0.17f, -0.42f), new Vector3(0.27f, 0.05f, 0.4f), Vector3.right * 0.16f, Swatch.Canvas);
             k.Pop();
