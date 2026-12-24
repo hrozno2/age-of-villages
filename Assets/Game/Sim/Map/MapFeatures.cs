@@ -2,7 +2,7 @@ using System.Collections.Generic;
 
 namespace AgeOfVillages.Sim
 {
-    /// <summary>A named spot on a map for other systems to use (map objectives, events, hints): "mid", "ford1", "northPass".</summary>
+    /// <summary>A named spot on a map for other systems to use (events, hints): "mid", "ford1", "northPass".</summary>
     public struct MapPoint
     {
         public string Id;
@@ -86,15 +86,6 @@ namespace AgeOfVillages.Sim
                 foreach (int t in Crossings[c].Tiles) BridgeAt[t] = (short)c;
             }
             Holders = new int[Crossings.Length];
-        }
-
-        /// <summary>The named point's tile; false when the layout has no point of that id.</summary>
-        public bool TryPoint(string id, out TilePos pos)
-        {
-            for (int i = 0; i < Points.Length; i++)
-                if (Points[i].Id == id) { pos = Points[i].Pos; return true; }
-            pos = default(TilePos);
-            return false;
         }
 
         /// <summary>Whether the tile (on the map) is water or mesa, or shut by an event.</summary>
