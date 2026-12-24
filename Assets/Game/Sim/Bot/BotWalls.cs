@@ -237,7 +237,7 @@ namespace AgeOfVillages.Sim
                 prev = off;
             }
             for (int i = 0; i < ring.Count; i++) ring[i] = new TilePos(farX ? map.Width - 1 - ring[i].X : ring[i].X, farY ? map.Height - 1 - ring[i].Y : ring[i].Y);
-            if (straight && Stream.On(s)) RoundSpots(s, d, player, ring);
+            var inside = straight && Stream.On(s) ? RoundSpots(s, d, player, ring) : null;
 
             int wallDef = Walls.WallDef(s), gateDef = Walls.GateDef(s), towerDef = DefIndex.Building(d, "watchtower");
             var gates = new List<int>();
@@ -260,7 +260,7 @@ namespace AgeOfVillages.Sim
                 var other = Defence.HallCentre(s, d, Sides.Rival(s, player));
                 foreach (var rp in map.ResourcePoints)
                 {
-                    if (rp.Tier < 1 || rp.Tier > roadTier) continue;
+                    if (rp.Tier < 1 || rp.Tier > roadTier || (inside != null && inside[rp.Pos.Y * map.Width + rp.Pos.X])) continue; // no road out to a spot within the wall
                     var at = Geo.TileCenter(rp.Pos);
                     if (Geo.DistSq(at, own) >= Geo.DistSq(at, other)) continue;
                     int best = -1;
@@ -303,8 +303,8 @@ namespace AgeOfVillages.Sim
         }
 
         // The core game: the wall goes round a gathering spot, never through it. A spot whose middle is inside or on the line
-        // lies wholly inside, any other wholly outside; the line then runs along the edge of what is inside.
-        static void RoundSpots(MatchState s, GameDefs d, int player, List<TilePos> ring)
+        // lies wholly inside, any other wholly outside; the line then runs along the edge of what is inside. Returns the tiles inside.
+        static bool[] RoundSpots(MatchState s, GameDefs d, int player, List<TilePos> ring)
         {
             var map = s.Map;
             int w = map.Width, r = d.gather.claimRadius;
@@ -323,6 +323,7 @@ namespace AgeOfVillages.Sim
                 if (inside[i]) continue;
                 if ((x > 0 && inside[i - 1]) || (x + 1 < w && inside[i + 1]) || (i >= w && inside[i - w]) || (i + w < inside.Length && inside[i + w])) ring.Add(new TilePos(x, i / w));
             }
+            return inside;
         }
 
         static void Fill(MapDef map, bool[] tiles, TilePos at, int r, bool value)

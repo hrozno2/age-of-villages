@@ -348,8 +348,8 @@ namespace AgeOfVillages.View
             {
                 int me = runner.HumanPlayer;
                 var f = FortSystem.Side(s, me);
-                var ok = (Color32)WithAlpha(Palette.GhostOk, 0.5f);
-                var gate = (Color32)WithAlpha(Palette.GoldFleck, 0.75f);
+                var ok = (Color32)WithAlpha(ShowWallLine ? Palette.GhostBad : Palette.GhostOk, 0.5f);
+                var gate = ShowWallLine ? ok : (Color32)WithAlpha(Palette.GoldFleck, 0.75f);
                 if (f != null && f.Level > 0 && f.NextTier != 0) // land round: the wall on its way out
                     for (int i = 0; i < f.NextRing.Count; i++) TileQuad(f.NextRing[i], 0.08f, f.NextGate[i] ? gate : ok);
                 else if (f != null && f.Level > 0 && f.RingTier >= TownGrowth.Step(s, d, me))
