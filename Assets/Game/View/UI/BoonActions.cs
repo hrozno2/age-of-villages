@@ -125,8 +125,8 @@ namespace AgeOfVillages.View
                 case SupportSystem.DocsOffice:
                     return "Dead heroes respawn " + P(r.docRespawnSpeedPercent) + "% faster; +" + P(r.docFieldRegenPercentPerMinute) + "% hp a minute in the field";
                 case SupportSystem.Chapel:
-                    return "Heroes in town regain " + P(r.chapelGritPerMinute) + " grit a minute; +" + P(r.chapelRegenPercent)
-                        + "% grit regen everywhere" + (level > 1 ? "; grit pool +" + r.chapelPoolPercentPerLevel * (level - 1) + "%" : "");
+                    return "Heroes in town regain " + P(r.chapelGritPerMinute) + " mana a minute; +" + P(r.chapelRegenPercent)
+                        + "% mana regen everywhere" + (level > 1 ? "; mana pool +" + r.chapelPoolPercentPerLevel * (level - 1) + "%" : "");
                 case SupportSystem.TrainingYard:
                     return "Heroes behind the team's best gain " + P(r.trainingBehindXpPerMinute) + " xp a minute, the rest " + P(r.trainingAllXpPerMinute);
                 case SupportSystem.Stagecoach:

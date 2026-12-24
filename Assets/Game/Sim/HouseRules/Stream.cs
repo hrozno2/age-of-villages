@@ -49,7 +49,7 @@ namespace AgeOfVillages.Sim
         /// <summary>Soldier buildings and workshops: at most kindCap of each, and each further copy copyPercent dearer than the one before.</summary>
         public int kindCap, copyPercent;
         /// <summary>Heroes: how far and how much their shots hit the soldiers round the target, the percent their abilities do more, and how near a hero leads soldiers and by how much.</summary>
-        public int heroSplash, heroSplashPercent, heroSplashPerLevel, heroSplashPerItem, toughPerLevel, toughPerItem, toughMost, abilityPercent, captainReach, captainPercent;
+        public int heroSplash, heroSplashPercent, heroSplashPerLevel, heroSplashPerItem, abilityPercent, captainReach, captainPercent;
         /// <summary>No hero gold (see StreamItems): percent of an item's price added to its town cost, and percent of what a hero earns that goes to its town.</summary>
         public int itemPricePercent, heroGoldHomePercent;
         /// <summary>Gold the town keeps for its buildings: the shop starts an item only with this much left over (0: the shop's own).</summary>
@@ -132,6 +132,7 @@ namespace AgeOfVillages.Sim
             for (int p = 0; p < n; p++) st.Squad[p] = st.SquadAsked[p] = -1;
             st.AllLane = new int[n]; st.AllTicks = new int[n]; st.AllWait = new int[n]; st.FreeBuilding = new int[n];
             BuildBoard.Init(s);
+            StreamStats.Init(s, d);
         }
 
         /// <summary>The trail the building sends to when nothing overrides it, or -1 for a building outside the stream.</summary>
@@ -252,7 +253,7 @@ namespace AgeOfVillages.Sim
             int before = 0;
             foreach (var other in s.Buildings) if (other != b && other.Owner == b.Owner && Post(s, other.Id) != null) before++;
             int lanes = Lanes.Count(s.Map), turn = before % lanes, middle = lanes / 2;
-            s.HouseRules.Posts.Add(new StreamPost { Building = b.Id, Lane = turn == 0 ? middle : turn <= middle ? turn - 1 : turn });
+            s.HouseRules.Posts.Add(new StreamPost { Building = b.Id, Lane = Lanes.Nth(s, b.Owner, turn == 0 ? middle : turn <= middle ? turn - 1 : turn) }); // with more than two towns: one of its own roads
         }
 
         internal static bool Apply(MatchState s, GameDefs d, Command c)
@@ -310,6 +311,8 @@ namespace AgeOfVillages.Sim
             StreamPlaces.Step(s, d);
             StreamSquadPath.Step(s, d);
             StreamItems.Step(s, d);
+            StreamStats.Step(s, d);
+            StreamItemEffects.Step(s, d);
             StreamRaces.Step(s, d);
             BuildBoard.Step(s, d);
             foreach (var post in st.Posts)
@@ -409,13 +412,6 @@ namespace AgeOfVillages.Sim
             return r.heroSplashPercent + r.heroSplashPerLevel * (h.Level - 1) + r.heroSplashPerItem * h.Items.Count;
         }
 
-        /// <summary>Percent less a hero takes from soldiers: grows with its level and its items, up to toughMost.</summary>
-        public static int HeroToughPercent(MatchState s, GameDefs d, HeroState h)
-        {
-            var r = d.houseRules.stream;
-            return Math.Min(r.toughMost, r.toughPerLevel * (h.Level - 1) + r.toughPerItem * h.Items.Count);
-        }
-
         /// <summary>The trail whose next enemy building has the least health left, or -1.</summary>
         public static int WeakTrail(MatchState s, GameDefs d, int player)
         {
@@ -507,7 +503,7 @@ namespace AgeOfVillages.Sim
                 {
                     var b = s.Buildings.Find(x => x.Id == post.Building);
                     if (b == null || b.Owner != player) continue;
-                    int want = n % 4 == 3 ? lanes : n % 2 == 0 ? main : (main + 1 + n / 2) % lanes; // every fourth one splits
+                    int want = n % 4 == 3 ? lanes : Lanes.Nth(s, player, n % 2 == 0 ? main : (main + 1 + n / 2) % lanes); // every fourth one splits
                     n++;
                     if (post.Lane == want) continue;
                     output.Add(new SetBuildingLane { Player = player, BuildingId = b.Id, Lane = want });
@@ -534,6 +530,7 @@ namespace AgeOfVillages.Sim
             StreamUpgrades.Checksum(s, ref h);
             StreamHeroes.Checksum(s, ref h);
             StreamPlaces.Checksum(s, ref h);
+            StreamStats.Checksum(s, ref h);
             StreamSquadPath.Checksum(s, ref h);
             BuildBoard.Checksum(s, ref h);
             foreach (int w in st.WallWait) h.Add(w);

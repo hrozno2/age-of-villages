@@ -90,12 +90,16 @@ namespace AgeOfVillages.Sim
                 if (st.TrapWait[i] > 0) st.TrapWait[i]--;
                 var h = s.Heroes[i];
                 var hu = HeroSystem.HeroUnit(s, h);
-                if (hu == null || hu.Hp <= 0 || hu.StunTicks > 0 || !Abilities.CanFireIn(h.Mode)) continue;
+                if (hu == null || hu.Hp <= 0 || hu.StunTicks > 0 || StreamStats.Shut(s, d, hu) || !Abilities.CanFireIn(h.Mode)) continue;
                 var a = AreaOf(d, h.Def);
-                if (a != null && st.AreaWait[i] == 0 && Cast(s, h, hu, a)) st.AreaWait[i] = a.cooldownTicks;
+                if (a != null && st.AreaWait[i] == 0 && SupportSystem.HasGrit(s, d, h, StreamStats.AreaMana(d, h) * 1000) && Cast(s, d, h, hu, a)) // only with mana left for its first ability
+                {
+                    st.AreaWait[i] = StreamStats.Hasted(a.cooldownTicks, StreamStats.Haste(d, h));
+                    SupportSystem.Of(s, h).Grit -= StreamStats.AreaMana(d, h) * 1000;
+                }
                 if (r.heroTrap != null && st.TrapWait[i] == 0 && LaysTraps(d, h.Def) && Lay(s, h, hu, r.heroTrap)) st.TrapWait[i] = r.heroTrap.everyTicks;
             }
-            Traps(s, r.heroTrap);
+            Traps(s, d, r.heroTrap);
         }
 
         /// <summary>The middle of the best circle for this hero: the enemy soldier in range with the most others round it, if at least `least`.</summary>
@@ -122,28 +126,29 @@ namespace AgeOfVillages.Sim
             return true;
         }
 
-        static bool Cast(MatchState s, HeroState h, Unit hu, StreamArea a)
+        static bool Cast(MatchState s, GameDefs d, HeroState h, Unit hu, StreamArea a)
         {
             if (!Aim(s, hu, a, out var at)) return false;
-            Blast(s, hu.Owner, at, a.radius, a.damage + a.perLevel * (h.Level - 1), false, null);
+            int bonus = StreamStats.AbilityBonus(s, d, h);
+            Blast(s, d, hu.Owner, at, a.radius, a.damage + a.perLevel * (h.Level - 1) + bonus, false, hu);
             if (a.heal > 0)
             {
                 long radiusSq = (long)a.radius * a.radius;
                 foreach (var u in s.Units)
-                    if (u.Hp > 0 && u.Owner == hu.Owner && Geo.DistSq(at, u.Pos) <= radiusSq) u.Hp = Math.Min(u.MaxHp, u.Hp + a.heal);
+                    if (u.Hp > 0 && u.Owner == hu.Owner && Geo.DistSq(at, u.Pos) <= radiusSq) StreamStats.Heal(s, d, u, a.heal + bonus);
             }
             s.HouseRules.Add(new HouseRuleEvent { Tick = s.Tick, Kind = HouseRuleEventKind.HeroArea, Player = hu.Owner, Hero = h.Index, At = at });
             return true;
         }
 
         // Every enemy in the circle takes the hit: soldiers only, or heroes too.
-        static void Blast(MatchState s, int player, Vec2i at, int radius, int damage, bool heroes, Unit by)
+        static void Blast(MatchState s, GameDefs d, int player, Vec2i at, int radius, int damage, bool heroes, Unit by)
         {
             long radiusSq = (long)radius * radius;
             foreach (var u in s.Units)
             {
                 if (!(heroes ? Enemy(s, u, player) : EnemySoldier(s, u, player)) || Geo.DistSq(at, u.Pos) > radiusSq) continue;
-                u.Hp -= damage;
+                u.Hp -= StreamStats.Hit(s, d, by, u, damage, HitFrom.Ability);
                 if (u.IsHero && by != null) KillCredit.NoteHit(s, by, u);
             }
         }
@@ -166,7 +171,7 @@ namespace AgeOfVillages.Sim
         }
 
         // Charges age; the first enemy within trigger of one sets it off, and it is gone.
-        static void Traps(MatchState s, StreamTrapRules t)
+        static void Traps(MatchState s, GameDefs d, StreamTrapRules t)
         {
             var list = s.HouseRules.Traps;
             for (int i = list.Count - 1; i >= 0; i--)
@@ -179,7 +184,8 @@ namespace AgeOfVillages.Sim
                 {
                     var h = k.Hero >= 0 && k.Hero < s.Heroes.Length ? s.Heroes[k.Hero] : null;
                     int level = h != null ? h.Level : 1;
-                    Blast(s, k.Owner, k.Pos, t.radius, t.damage + t.perLevel * (level - 1), true, h != null ? HeroSystem.HeroUnit(s, h) : null);
+                    int bonus = h != null ? StreamStats.AbilityBonus(s, d, h) : 0;
+                    Blast(s, d, k.Owner, k.Pos, t.radius, t.damage + t.perLevel * (level - 1) + bonus, true, h != null ? HeroSystem.HeroUnit(s, h) : null);
                     s.HouseRules.Add(new HouseRuleEvent { Tick = s.Tick, Kind = HouseRuleEventKind.TrapBlast, Player = k.Owner, Hero = k.Hero, At = k.Pos });
                     list.RemoveAt(i);
                     continue;
