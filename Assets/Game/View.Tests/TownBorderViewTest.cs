@@ -12,15 +12,16 @@ namespace AgeOfVillages.View.Tests
     // (then along its inside face). With AOV_BORDER_SHOTS=<folder> it saves the town from above, 1366x768.
     public class TownBorderViewTest
     {
-        bool marks;
+        KeptPrefs prefs;
 
         [TearDown]
-        public void PutBack() { GroundMarks.SetAlways(marks); }
+        public void PutBack() { GroundMarks.SetAlways(false); prefs.Dispose(); }
 
         [UnityTest, Timeout(600000)]
         public IEnumerator TheRopeLiesOnTheBorderOfTheLandAndMovesToTheWall()
         {
-            marks = GroundMarks.Always;
+            prefs = new KeptPrefs(SkirmishSetup.HouseRulesKey, SkirmishSetup.WeatherKey, SkirmishSetup.WeatherForKey, GroundMarks.Key);
+            PlayerPrefs.DeleteKey(SkirmishSetup.HouseRulesKey); // the toggle below turns the core game on, whatever was played last
             GroundMarks.SetAlways(true);
             yield return UnityEngine.SceneManagement.SceneManager.LoadSceneAsync(MatchLaunch.MenuScene);
             yield return null; yield return null;
