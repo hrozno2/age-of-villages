@@ -205,7 +205,7 @@
 #hero-panel.pn .hero-panel__head { flex-direction: row; align-items: center; justify-content: space-between; margin: 0; }
 #hero-panel.pn .hero-panel__name { margin: 0; padding: 0; font-size: 22px; -unity-font-style: bold; color: var(--w-brass-light); flex-shrink: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #hero-panel.pn .hero-panel__level { margin: 0; padding: 0; font-size: 16px; -unity-font-style: bold; color: var(--w-text); flex-shrink: 0; }
-#hero-panel.pn .hero-panel__role { font-size: 14px; color: var(--w-dim); }
+#hero-panel.pn .hero-panel__role { font-size: 14px; color: var(--w-dim); white-space: normal; }
 #hero-panel.pn .hero-panel__bar { height: 18px; margin: 4px 0 0 0; border-width: 1px; border-color: #000000; border-radius: 2px; background-color: #0C0703; }
 #hero-panel.pn .hero-panel__hp { font-size: 13px; -unity-font-style: bold; color: #FFFFFF; -unity-text-align: middle-center; text-shadow: 0 1px 1px #000000; }
 #hero-panel.pn .hero-panel__ability { padding: 8px; margin: 0 0 8px 0; border-width: 1px; border-color: rgba(0, 0, 0, 0.6); border-bottom-color: rgba(107, 71, 38, 0.8); border-radius: 3px; background-color: #150D07; }

@@ -315,6 +315,7 @@ namespace AgeOfVillages.View.Tests
             Object.FindAnyObjectByType<RtsCamera>().LookAt(WorldSpace.FromMilli(Geo.TileCenter(s.Map.TownHalls[me])), 26f);
             hud.State.SetHero(true);
             string longest = d.heroes.Where(h => h.ability != null).Select(h => h.ability.name).OrderByDescending(n => n.Length).First();
+            string longestRole = d.heroes.Select((h, i) => HudArt.RoleWords(d, i)).OrderByDescending(r => r.Length).First() + "  ·  Middle trail";
             for (int slot = 0; slot < s.TeamSize; slot++)
             {
                 panel.Select(slot);
@@ -327,9 +328,12 @@ namespace AgeOfVillages.View.Tests
                 StringAssert.EndsWith(".", root.Q<Label>("hero-doing").text);
                 yield return ReadsWhole(doc, "hero-panel");
                 Assert.LessOrEqual(root.Q("hero-ability-name").worldBound.yMax, root.Q("hero-ability-cost").worldBound.yMin + 1f, "the title over its costs");
-                root.Q<Label>("hero-ability-name").text = longest;
+                var role = root.Q<Label>("hero-role");
+                string own = role.text;
+                root.Q<Label>("hero-ability-name").text = longest; role.text = longestRole;
                 yield return ReadsWhole(doc, "hero-panel");
-                root.Q<Label>("hero-ability-name").text = def.ability.name;
+                if (slot == 0) yield return CoreHudTest.Shot(doc, "shopwords-hero-longest", 1366, 768);
+                root.Q<Label>("hero-ability-name").text = def.ability.name; role.text = own;
             }
 
             // An item ordered from his row: the row says it is being made and has no button any more.
