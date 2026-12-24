@@ -10,13 +10,13 @@ namespace AgeOfVillages.View
 
         static float Gh(int seed, int i) { return Noise.Hash(seed, i, 7800); }
 
-        /// <summary>What a house was painted with once, by its seed; a board in three still shows it.</summary>
+        /// <summary>What a house was painted with once, by its seed; every other board still shows it.</summary>
         public static Swatch OldPaint(int seed) { return oldPaint[(int)(Gh(seed, 499) * 4.99f)]; }
 
         static Swatch OldWood(int seed, int i, Swatch paint)
         {
             float own = Gh(seed, i + 500);
-            return own < (paint == Swatch.Whitewash ? 0.65f : 0.34f) ? paint : own < 0.88f ? Swatch.Weathered : own < 0.95f ? Swatch.Plank : Swatch.TimberDark;
+            return own < 0.58f ? paint : own < 0.84f ? Swatch.Weathered : own < 0.9f ? Swatch.Plank : Swatch.TimberDark;
         }
 
         /// <summary>The posts of a house: most have gone grey, some were tarred.</summary>
@@ -66,31 +66,33 @@ namespace AgeOfVillages.View
 
         /// <summary>
         /// A shop's false front from x0 to x1, looking south: corner posts, boards round a doorway and its windows, the faded
-        /// sign over them on an open frame, and the props that keep it up from behind.
+        /// sign over the door, and the props that keep it up from behind. The sign is the one solid band above the belt (the
+        /// lintel and the rail run behind its edges), so nobody who stands behind it is lost.
         /// </summary>
         public static void FalseFront(MeshKit k, float x0, float x1, Vector3 at, string word, Swatch paint, int seed)
         {
-            const float lintel = 1.22f;
+            const float lintel = 1.27f;
             float w = x1 - x0, door = Mathf.Lerp(x0, x1, 0.38f + 0.24f * Gh(seed, 1)), half = Mathf.Min(0.34f, w * 0.17f), mid = (x0 + x1) * 0.5f;
-            float wide = Mathf.Min(w * 0.84f, 2.2f), tall = wide / 4.8f, foot = 1.62f + 0.14f * Gh(seed, 5), high = foot + tall + 0.08f + 0.16f * Gh(seed, 6);
+            float wide = Mathf.Min(w * 0.84f, 2f), tall = wide / 4.8f, foot = lintel - 0.03f, high = foot + tall;
             var post = OldPost(seed);
             Vector3 P(float x, float y, float z = 0f) { return new Vector3(x, at.y + y, at.z + z); }
             k.Push(Matrix4x4.Translate(P(mid, 0f)) * Matrix4x4.Rotate(Quaternion.Euler((Gh(seed, 2) - 0.6f) * 6f, 0f, (Gh(seed, 3) - 0.5f) * 5f)) * Matrix4x4.Translate(-P(mid, 0f)));
-            foreach (float x in new[] { x0 + 0.05f, x1 - 0.05f }) k.Beam(P(x, 0f), P(x, high), 0.09f, post);
+            k.Beam(P(x0 + 0.05f, 0f), P(x0 + 0.05f, high + 0.4f * Gh(seed, 5)), 0.09f, post);
+            k.Beam(P(x1 - 0.05f, 0f), P(x1 - 0.05f, high + 0.4f * Gh(seed, 6)), 0.09f, post);
             foreach (float x in new[] { door - half, door + half }) k.Beam(P(x, 0f), P(x, lintel), 0.07f, post);
             for (int side = 0; side < 2; side++)
             {
                 float a = side == 0 ? x0 + 0.09f : door + half, b = side == 0 ? door - half : x1 - 0.09f, pane = Mathf.Min(0.27f, (b - a) * 0.28f), c = (a + b) * 0.5f;
                 int own = seed + side * 31;
-                if (b - a < 0.62f) { LapWall(k, P(a, 0f), P(b, 0f), 0f, 0.52f + 0.35f * Gh(own, 4), 0.8f, own, paint); continue; }
+                if (b - a < 0.62f) { LapWall(k, P(a, 0f), P(b, 0f), 0f, 0.36f + 0.3f * Gh(own, 4), 0.85f, own, paint); continue; }
                 LapWall(k, P(a, 0f), P(b, 0f), 0f, 0.5f, 0.95f, own, paint);
-                LapWall(k, P(a, 0f), P(c - pane, 0f), 0.5f, 0.86f, 0.6f, own + 5, paint);
-                LapWall(k, P(c + pane, 0f), P(b, 0f), 0.5f, 0.86f, 0.6f, own + 9, paint);
-                foreach (float y in new[] { 0.51f, 1.03f }) OldBoard(k, P(c - pane - 0.06f, y, -0.025f), P(c + pane + 0.06f, y, -0.025f), Vector3.up * 0.03f, post);
+                LapWall(k, P(a, 0f), P(c - pane, 0f), 0.5f, 0.86f, 0.4f, own + 5, paint);
+                LapWall(k, P(c + pane, 0f), P(b, 0f), 0.5f, 0.86f, 0.4f, own + 9, paint);
+                OldBoard(k, P(c - pane - 0.06f, 0.51f, -0.025f), P(c + pane + 0.06f, 0.51f, -0.025f), Vector3.up * 0.03f, post);
                 if (Gh(own, 6) < 0.5f) OldBoard(k, P(c - pane, 0.62f, -0.045f), P(c + pane, 0.9f, -0.045f), Vector3.up * 0.055f, Swatch.Weathered); // boarded up once
             }
             k.Beam(P(x0 + 0.05f, lintel), P(x1 - 0.05f, lintel), 0.06f, post);
-            // The sign, straight or hanging by one end, and what is left of the cornice.
+            // The sign, straight or hanging by one end, and what is left of the rail that held it.
             float hang = Gh(seed, 7) < 0.35f ? (Gh(seed, 8) < 0.5f ? -6f : 6f) : 0f;
             var pin = P(mid - Mathf.Sign(hang) * wide * 0.5f, foot + tall, -0.06f);
             k.Push(Matrix4x4.Translate(pin) * Matrix4x4.Rotate(Quaternion.Euler(0f, 0f, hang)) * Matrix4x4.Translate(-pin));
@@ -99,8 +101,8 @@ namespace AgeOfVillages.View
             var letters = SignPaint.Strip(word, out float v0, out float v1);
             k.Quad(s0 + front, s0 + up + front, s0 + up + right + front, s0 + right + front, letters, v0, v1);
             k.Pop();
-            k.Beam(P(x0 - 0.04f, high, -0.02f), P(Mathf.Lerp(x0, x1, 0.55f + 0.5f * Gh(seed, 9)), high, -0.02f), 0.08f, Swatch.Weathered);
-            foreach (float x in new[] { x0 + 0.12f, x1 - 0.12f }) k.Beam(P(x, high - 0.25f, 0.04f), P(x, 0.03f, 0.95f), 0.05f, Swatch.Weathered);
+            k.Beam(P(x0 - 0.04f, high - 0.17f), P(Mathf.Lerp(x0, x1, 0.55f + 0.5f * Gh(seed, 9)), high - 0.17f), 0.06f, Swatch.Weathered);
+            foreach (float x in new[] { x0 + 0.12f, x1 - 0.12f }) k.Beam(P(x, high - 0.1f, 0.04f), P(x, 0.03f, 0.95f), 0.05f, Swatch.Weathered);
             k.Pop();
             // The door has fallen in.
             float skew = (Gh(seed, 10) - 0.5f) * 0.5f;
@@ -132,8 +134,8 @@ namespace AgeOfVillages.View
                     var turn = Quaternion.Euler(0f, i * 90f, 0f);
                     k.Beam(turn * new Vector3(-r - 0.05f, y, -r), turn * new Vector3(r + 0.05f, y, -r), 0.07f, Swatch.Whitewash);
                 }
-            BoardWall(k, new Vector3(-r, 0f, -r), new Vector3(-0.2f, 0f, -r), 1.25f, 1.25f, 0.9f, seed, Swatch.Whitewash);
-            BoardWall(k, new Vector3(0.2f, 0f, -r), new Vector3(r, 0f, -r), 1.25f, 1.25f, 0.9f, seed + 1, Swatch.Whitewash);
+            BoardWall(k, new Vector3(-r, 0f, -r), new Vector3(-0.2f, 0f, -r), 0.95f, 0.95f, 0.9f, seed, Swatch.Whitewash);
+            BoardWall(k, new Vector3(0.2f, 0f, -r), new Vector3(r, 0f, -r), 0.95f, 0.95f, 0.9f, seed + 1, Swatch.Whitewash);
             k.Cylinder(new Vector3(0f, 1.74f, 0f), 0.15f, 0.06f, 0.24f, 8, Swatch.Brass, Swatch.Brass);
             k.Beam(new Vector3(-r, 2f, 0f), new Vector3(r, 2f, 0f), 0.05f, Swatch.TimberDark);
             // The spire hangs over to one side.
@@ -149,7 +151,7 @@ namespace AgeOfVillages.View
                 for (int row = 0; row < 7; row++)
                 {
                     // Whole near the tip, bare ribs toward the eaves.
-                    if (Gh(seed, 200 + i * 10 + row) > row * 0.24f - 0.35f) continue;
+                    if (Gh(seed, 200 + i * 10 + row) > row * 0.3f - 0.35f) continue;
                     float t0 = row / 7f, t1 = (row + 1.1f) / 7f;
                     k.Quad(Vector3.Lerp(a, tip, t0), Vector3.Lerp(a, tip, Mathf.Min(1f, t1)), Vector3.Lerp(b, tip, Mathf.Min(1f, t1)), Vector3.Lerp(b, tip, t0), Swatch.Shingle, 0.2f, 0.8f, true);
                 }

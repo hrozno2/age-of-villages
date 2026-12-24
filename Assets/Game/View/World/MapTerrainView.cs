@@ -9,9 +9,9 @@ namespace AgeOfVillages.View
     /// Maps round: draws the Badlands-family terrain on top of the ground, in the layout's colours (<see cref="MapLook"/>;
     /// salt, and drifts on the newer maps, are painted into the ground texture instead). Landscape round: nothing is a
     /// tile-sized box any more. The mesas are one smoothed rock mass with cliffs (<see cref="MapRelief"/>), the water
-    /// has a rounded bank with a dark wet strip (ice on the snow map), fords are pale gravel beds with stones, dune and
-    /// ruin tints are rounded patches, and ruins are low broken walls that run on from one ruin tile into the next.
-    /// Built once per map into three merged meshes (water; rock, banks and walls; bridge planks) with three materials;
+    /// has a rounded bank with a dark wet strip (ice on the snow map), fords are pale gravel beds with stones, dune
+    /// tints are rounded patches, and ruins are what is left of a town (<see cref="GhostTown"/>).
+    /// Built once per map into four merged meshes (water; rock and banks; the ruins; bridge planks), a material each;
     /// nothing per frame. Maps without features draw nothing. Low graphics casts no shadows.
     /// </summary>
     public static class MapTerrainView

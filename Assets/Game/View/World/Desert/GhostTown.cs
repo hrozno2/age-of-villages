@@ -111,7 +111,9 @@ namespace AgeOfVillages.View
         {
             var houses = Plan(map, out var loose);
             foreach (var h in houses) Shell(k, map, h);
+            // A town has a well and a water tower; the tower is tall, so it stands where there is no cover behind it to hide in.
             bool town = houses.Count >= Town;
+            var tower = town ? loose.FindLast(p => !Ruin(map, p.x, p.y + 1) && !Ruin(map, p.x, p.y + 2)) : Vector2Int.zero;
             var used = new HashSet<Vector2Int>();
             int turn = 0;
             foreach (var p in loose)
@@ -121,22 +123,22 @@ namespace AgeOfVillages.View
                 var at = new Vector3(p.x + 0.5f, WorldGround.Height(p.x + 0.5f, p.y + 0.5f), p.y + 0.5f);
                 float yaw = Noise.Hash(seed, 2, 7810) * 360f;
                 var east = new Vector2Int(p.x + 1, p.y);
-                if (loose.Contains(east) && !used.Contains(east) && Noise.Hash(seed, 3, 7810) < 0.5f)
+                if (p == tower) { PlaceholderModels.ThreeLegTower(k, at, yaw, seed); continue; }
+                if (loose.Contains(east) && east != tower && !used.Contains(east) && Noise.Hash(seed, 3, 7810) < 0.5f)
                 {
                     PlaceholderModels.WheellessWagon(k, at + Vector3.right * 0.5f, (Noise.Hash(seed, 4, 7810) - 0.5f) * 24f, seed);
                     used.Add(east);
                     continue;
                 }
-                // One of each kind in turn, so no two neighbours are alike; the well and the tower only once.
-                switch (town && turn < 2 ? turn : 2 + (turn + (int)(Noise.Hash(seed, 5, 7810) * 2f)) % 6)
+                // One of each kind in turn, so no two neighbours are alike; the well only once.
+                switch (town && turn == 0 ? 0 : 1 + (turn + (int)(Noise.Hash(seed, 5, 7810) * 2f)) % 6)
                 {
                     case 0: PlaceholderModels.DryWell(k, at, seed); break;
-                    case 1: PlaceholderModels.ThreeLegTower(k, at, yaw, seed); break;
-                    case 2: PlaceholderModels.LoneChimney(k, at, 1.1f + 0.35f * Noise.Hash(seed, 6, 7810), seed); break;
-                    case 3: PlaceholderModels.SunkBarrels(k, at, yaw, seed); break;
-                    case 4: PlaceholderModels.PlankHeap(k, at, seed); break;
-                    case 5: PlaceholderModels.DryTrough(k, at, (Noise.Hash(seed, 7, 7810) - 0.5f) * 40f, seed); break;
-                    case 6: PlaceholderModels.ColdHearth(k, at, (Noise.Hash(seed, 7, 7810) - 0.5f) * 60f, seed); break;
+                    case 1: PlaceholderModels.LoneChimney(k, at, 0.95f + 0.25f * Noise.Hash(seed, 6, 7810), seed); break;
+                    case 2: PlaceholderModels.SunkBarrels(k, at, yaw, seed); break;
+                    case 3: PlaceholderModels.PlankHeap(k, at, seed); break;
+                    case 4: PlaceholderModels.DryTrough(k, at, (Noise.Hash(seed, 7, 7810) - 0.5f) * 40f, seed); break;
+                    case 5: PlaceholderModels.ColdHearth(k, at, (Noise.Hash(seed, 7, 7810) - 0.5f) * 60f, seed); break;
                     default:
                         PlaceholderModels.BoardWall(k, at + new Vector3(-0.46f, 0f, 0.1f), at + new Vector3(0.46f, 0f, 0.16f), 0.9f, 0.5f, 0.85f, seed);
                         PlaceholderModels.PlankHeap(k, at + Vector3.back * 0.22f, seed);
@@ -250,9 +252,9 @@ namespace AgeOfVillages.View
             float mid = (a + b) * 0.5f, rise = Mathf.Min(0.85f, (b - a) * 0.3f), z = h.At.yMin + 0.05f, door = h.Kind == Kind.Barn ? 0.55f : 0.32f;
             var wood = h.Kind == Kind.Chapel ? Swatch.Whitewash : Swatch.Weathered;
             float top = front + rise * (1f - door / (mid - a));
-            // The boards of the gable are gone above a man's shoulder; its frame still shows where it reached.
-            PlaceholderModels.BoardWall(k, P(a, 0f, z), P(mid - door, 0f, z), 0.75f, 1f, 0.8f, h.Seed + 3, paint);
-            PlaceholderModels.BoardWall(k, P(mid + door, 0f, z), P(b, 0f, z), 1f, 0.6f, 0.7f, h.Seed + 4, paint);
+            // The boards of the gable are gone above a man's belt; its frame still shows where it reached.
+            PlaceholderModels.BoardWall(k, P(a, 0f, z), P(mid - door, 0f, z), 0.5f, 0.75f, 0.85f, h.Seed + 3, paint);
+            PlaceholderModels.BoardWall(k, P(mid + door, 0f, z), P(b, 0f, z), 0.75f, 0.4f, 0.75f, h.Seed + 4, paint);
             foreach (float x in new[] { mid - door, mid + door }) k.Beam(P(x, 0f, z), P(x, top, z), 0.07f, PlaceholderModels.OldPost(h.Seed));
             k.Beam(P(mid - door, 1.24f, z), P(mid + door, 1.24f, z), 0.06f, wood);
             int pairs = h.At.height, stand = h.Kind == Kind.Chapel ? pairs : 1 + (int)(R(20) * pairs);

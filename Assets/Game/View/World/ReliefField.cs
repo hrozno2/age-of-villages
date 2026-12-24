@@ -300,32 +300,6 @@ namespace AgeOfVillages.View
             Tri(a, c, d, ua, uc, ud, toward);
         }
 
-        /// <summary>
-        /// A box standing on bottomCenter: its sides run from texture row vBottom at the foot to vTop at the top, its
-        /// lid takes vLid; u runs along each side from u0 at uPerUnit a world unit.
-        /// </summary>
-        public void Box(Vector3 bottomCenter, Vector3 size, float vBottom, float vTop, float vLid, float u0, float uPerUnit)
-        {
-            float hx = size.x * 0.5f, hz = size.z * 0.5f;
-            var c = bottomCenter;
-            var p0 = c + new Vector3(-hx, 0, -hz); var p1 = c + new Vector3(hx, 0, -hz);
-            var p2 = c + new Vector3(hx, 0, hz); var p3 = c + new Vector3(-hx, 0, hz);
-            var up = Vector3.up * size.y;
-            Side(p0, p1, up, vBottom, vTop, u0, uPerUnit, Vector3.back);
-            Side(p1, p2, up, vBottom, vTop, u0 + 0.17f, uPerUnit, Vector3.right);
-            Side(p2, p3, up, vBottom, vTop, u0 + 0.31f, uPerUnit, Vector3.forward);
-            Side(p3, p0, up, vBottom, vTop, u0 + 0.53f, uPerUnit, Vector3.left);
-            var lid = new Vector2(u0, vLid);
-            Quad(p0 + up, p1 + up, p2 + up, p3 + up, lid, lid + new Vector2(size.x * uPerUnit, 0f),
-                lid + new Vector2(size.x * uPerUnit, 0f), lid, Vector3.up);
-        }
-
-        void Side(Vector3 a, Vector3 b, Vector3 up, float vBottom, float vTop, float u0, float uPerUnit, Vector3 toward)
-        {
-            float u1 = u0 + (b - a).magnitude * uPerUnit;
-            Quad(a, b, b + up, a + up, new Vector2(u0, vBottom), new Vector2(u1, vBottom), new Vector2(u1, vTop), new Vector2(u0, vTop), toward);
-        }
-
         public Mesh ToMesh(string name)
         {
             var mesh = new Mesh { name = name, indexFormat = verts.Count > 65000 ? IndexFormat.UInt32 : IndexFormat.UInt16 };

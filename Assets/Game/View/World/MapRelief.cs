@@ -8,7 +8,7 @@ namespace AgeOfVillages.View
     /// texture made from them. The mesa tiles become one smoothed rock mass: a rounded outline, plain cliffs
     /// (RockScape puts the worn face before them), an uneven top that climbs toward the middle of a big mass (mountains on the snow map, a ridge on
     /// the crater rim, low grassy banks on the prairie). The colours come from the layout's <see cref="MapLook"/>
-    /// swatches, baked with strata bands into one small texture that the banks, ford beds and ruin walls share, so all
+    /// swatches, baked with strata bands into one small texture that the banks and ford beds share, so all
     /// of it is one mesh and one material. Built once per map; nothing per frame.
     /// </summary>
     public sealed class MapRelief
@@ -96,15 +96,13 @@ namespace AgeOfVillages.View
 
         // ---- The relief texture: rows of the one small texture every part of the relief mesh reads ----
         const int TexW = 64, TexH = 512;
-        const int FaceRows = 300, RuinRow0 = 312, RuinRows = 32, CapRow0 = 456, CapRows = 56;
+        const int FaceRows = 300, CapRow0 = 456, CapRows = 56;
         const float BankRow = 360f, FordRow = 380f, DuneRow = 420f;
 
         /// <summary>Texture row of a rock face at a height: the strata are level bands across every face.</summary>
         public float FaceV(float height) { return (2f + Mathf.Clamp01(height / MaxHeight) * (FaceRows - 4f)) / TexH; }
         /// <summary>Texture row of the cap, 0 at the rim's height and 1 on the highest tops.</summary>
         public float CapV(float t) { return (CapRow0 + 3f + Mathf.Clamp01(t) * (CapRows - 6f)) / TexH; }
-        /// <summary>Texture row of a ruin wall, 0 at its foot and 1 at the top of the tallest.</summary>
-        public static float RuinV(float t) { return (RuinRow0 + 2f + Mathf.Clamp01(t) * (RuinRows - 4f)) / TexH; }
         public static readonly float BankV = BankRow / TexH, FordV = FordRow / TexH, DuneV = DuneRow / TexH;
 
         Color Bleached(Color c)
@@ -119,7 +117,6 @@ namespace AgeOfVillages.View
             // Sun-bleached: the swatches keep the atlas's strength for small things; a whole cliff takes less.
             var side = Bleached(Swatches.ColorOf(look.MesaSide) * SideShade);
             var top = Color.Lerp(Color.Lerp(Bleached(Swatches.ColorOf(look.MesaTop)), look.Grass, CapGround), Snow, CapSnow);
-            var ruin = Swatches.ColorOf(look.RuinsTint);
             var ground = look.Grass;
             var px = new Color32[TexW * TexH];
             float hMax = MaxHeight;
@@ -155,16 +152,6 @@ namespace AgeOfVillages.View
                             if (fr > 0.8f && y > SnowLine - 0.8f) s = Mathf.Max(s, 0.5f); // snow lying on the ledges
                             c = Color.Lerp(c, Snow * (0.96f + grain * 0.04f), s);
                         }
-                    }
-                    else if (row < RuinRow0 + RuinRows + 4)
-                    {
-                        // Laid stone: courses with a dark joint, staggered uprights, darker toward the foot.
-                        int r = Mathf.Clamp(row - RuinRow0, 0, RuinRows - 1);
-                        int course = r / 6;
-                        bool joint = r % 6 == 0 || (x + course * 7) % 14 == 0;
-                        c = ruin * (0.66f + 0.38f * r / (RuinRows - 1f)) * (0.88f + Noise.Hash(x / 14 + course * 31, course, 9206) * 0.2f);
-                        if (joint) c *= 0.74f;
-                        c *= 0.96f + grain * 0.08f;
                     }
                     else if (row < 370) c = Color.Lerp(ground, look.Recolour ? look.Wet : ground * 0.45f, 0.55f);
                     else if (row < 390) c = Color.Lerp(look.Water, Color.Lerp(ground, Color.white, 0.3f), 0.4f);
