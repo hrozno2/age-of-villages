@@ -3115,21 +3115,6 @@
         ]
       },
       "guide": [
-<<<<<<< HEAD
-        {"id": "welcome", "amount": 20, "title": "Pick your build", "text": "This is a real match against an easy town, and you can win it. First pick your build: click the glowing Build button in the bottom bar and take one of the three. It decides which soldiers your town sends, what the Hero Shop sells and how your heroes fight, and it dresses your town. The button glows again whenever a choice waits. After that the message log over your heroes names the next useful step, and its button does it."},
-        {"id": "economy", "amount": 0, "title": "Food, wood and gold", "text": "Soldier buildings need workers, and workers need food. A Homestead, a Lumber Camp and a Mine keep the town fed, building and paid. The message log offers each in turn."},
-        {"id": "trails", "amount": 0, "title": "Pick a trail", "text": "Your {building} is sending soldiers. They keep to one trail until you say otherwise: the trail buttons at the right of the bottom bar send all your soldiers North, Main, South or Split, and the town board (B) sets each building on its own. The number on each trail button says how many walk that trail."},
-        {"id": "boardtown", "amount": 0, "title": "Your Town choice", "text": "Your hall is a Town now, and the Build button glows again. Open it and take one of your build's two Town choices: each changes which soldiers come and how they fight. At Boomtown you get one more."},
-        {"id": "boardperk", "amount": 0, "title": "A perk", "text": "Every {every} buildings you finish earn a point, and you have {points}: enough for a perk. Click the glowing Build button and buy one at the foot of the board. You can have two in all."},
-        {"id": "heroes", "amount": 1500, "title": "Your heroes", "text": "Your five heroes choose their own trails and fights; nobody gives them orders. Help them from town: soldiers on their trail and gear from the Hero Shop. Your build set how the whole posse fights."},
-        {"id": "raid", "amount": 6, "title": "Riders coming", "text": "{count} enemy soldiers are at your tower on the {trail}. Walls and towers from the Defence tab hold them at the gate; a soldier building sending down that trail helps too."},
-        {"id": "upgrades", "amount": 250, "title": "Spend that gold", "text": "Gold is piling up. Press B for the town board: level up all with one click (its soldiers get {percent}% stronger). Double-click a building to pick all of its kind, or drag a box over several."},
-        {"id": "shop", "amount": 250, "title": "Gear for a hero", "text": "{hero} needs gear, and your town pays for it. The Hero Shop makes gear by itself; open it and pick an item to have it made next. A carrier walks it to the front."},
-        {"id": "brew", "amount": 0, "title": "A brew", "text": "A camp is cleared and its ingredient is yours. Open the Hero Shop and brew it for one hero: a strong buff that runs out after a while."},
-        {"id": "bugle", "amount": 8, "title": "All here", "text": "Your soldiers have the upper hand on the {trail}. Click a soldier building and blow the bugle, All here: for {seconds} seconds every new soldier goes down that one trail."},
-        {"id": "ghost", "amount": 0, "title": "The Red Ghost", "text": "The Red Ghost walks. Whoever fells it wins the one legendary item of the match. Your heroes go after it by themselves; soldiers on their trail help them get there first."},
-        {"id": "tower", "amount": 0, "title": "A tower down", "text": "One of their towers on the {trail} has fallen. Bring down the second one and your soldiers for that trail start from a camp in its place, right outside their town. Then burn their Town Hall to win."}
-=======
         {"id": "welcome", "amount": 20, "title": "Pick your build", "text": "Click the glowing Build button and take one of the three. It decides which soldiers you send, what the Hero Shop sells and how your heroes fight."},
         {"id": "economy", "amount": 0, "title": "Food, wood and gold", "text": "A Homestead, a Lumber Camp and a Mine keep the town going. The next step in this log always has a button that starts it."},
         {"id": "trails", "amount": 0, "title": "Pick a trail", "text": "Your {building} sends soldiers by itself. The buttons at the bottom right say where they all go: North, Middle, South or Split."},
@@ -3142,8 +3127,7 @@
         {"id": "brew", "amount": 0, "title": "A brew", "text": "You cleared a camp and won its ingredient. Brew it in the Hero Shop and choose the hero who drinks it."},
         {"id": "bugle", "amount": 8, "title": "All here", "text": "You are winning the {trail}. Click a soldier building and press All here: every new soldier goes there for {seconds} seconds."},
         {"id": "ghost", "amount": 0, "title": "The Red Ghost", "text": "It comes once a match. Whoever fells it can make the one legendary item. Your heroes go for it by themselves."},
-        {"id": "tower", "amount": 0, "title": "A tower down", "text": "Their tower on the {trail} fell: your soldiers hit {tower}% harder there now. Get through and burn their Town Hall to win."}
->>>>>>> feature/moba-stats
+        {"id": "tower", "amount": 0, "title": "A tower down", "text": "One of their towers on the {trail} has fallen. Bring down the second one and your soldiers for that trail start from a camp in its place, right outside their town. Then burn their Town Hall to win."}
       ]
     }
   },
