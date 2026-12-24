@@ -219,7 +219,8 @@ namespace AgeOfVillages.View.Tests
             bool wait = UnityEditor.ShaderUtil.allowAsyncCompilation;
             UnityEditor.ShaderUtil.allowAsyncCompilation = false;
 #endif
-            var fine = PortraitStudio.Take(figure, Tall, Eyes, Frame * Unit / Tall / 0.9f, Size * Finer);
+            // The studio looks well below the eyes; under a hat it has to look higher.
+            var fine = PortraitStudio.Take(figure, Tall, Eyes + 0.023f, Frame * Unit / Tall / 0.9f, Size * Finer);
 #if UNITY_EDITOR
             UnityEditor.ShaderUtil.allowAsyncCompilation = wait;
 #endif
