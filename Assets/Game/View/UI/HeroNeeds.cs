@@ -62,8 +62,9 @@ namespace AgeOfVillages.View
             // so the card and the shop row both name the chosen path's next item.
             // (A building or tier asked for to unlock some other item is stale the same way.)
             int wanted = ShopSystem.NextWanted(s, d, h, false);
-            bool staleAsk = m != null && BuildPaths.ChosenIndex(s, d, h) >= 0
-                && ((m.Ask == AskKind.Item && m.AskSubject != wanted) || ((m.Ask == AskKind.Building || m.Ask == AskKind.Tier) && m.AskItem >= 0 && m.AskItem != wanted));
+            // The core game has no bonds: a bond ask names nothing to do there.
+            bool staleAsk = m != null && ((m.Ask == AskKind.Bond && Stream.On(s)) || (BuildPaths.ChosenIndex(s, d, h) >= 0
+                && ((m.Ask == AskKind.Item && m.AskSubject != wanted) || ((m.Ask == AskKind.Building || m.Ask == AskKind.Tier) && m.AskItem >= 0 && m.AskItem != wanted))));
             if (m != null && m.Ask != AskKind.None && !staleAsk)
             {
                 need.Kind = KindOf(m.Ask); need.Subject = m.AskSubject; need.Item = m.AskItem; need.Lane = m.AskLane;
@@ -98,7 +99,7 @@ namespace AgeOfVillages.View
                     }
                 }
             }
-            if (s.Map.Lanes.Length == 0 || MoraleSystem.BondOnBoard(s, d, h)) return need;
+            if (s.Map.Lanes.Length == 0 || Stream.On(s) || MoraleSystem.BondOnBoard(s, d, h)) return need;
             int unit = BondUnit(s, d, h, out bool owned);
             if (unit < 0) return need;
             var plan = TeamSystem.Of(s, h);
