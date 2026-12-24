@@ -70,15 +70,20 @@ namespace AgeOfVillages.View
             voice.mute = hiss.mute = Application.isBatchMode; // a scripted run (tests) is never heard
             hiss.clip = noise = Hiss();
             SceneManager.sceneLoaded += OnScene;
+            AudioSettings.OnAudioConfigurationChanged += OnNewDevice;
         }
 
         void OnDestroy()
         {
             SceneManager.sceneLoaded -= OnScene;
+            AudioSettings.OnAudioConfigurationChanged -= OnNewDevice;
             if (strip != null) strip.Destroy();
             if (noise != null) Destroy(noise);
             if (Instance == this) Instance = null;
         }
+
+        // A new sound device (headphones in or out) empties what was made in code; the recording itself goes on by Update.
+        void OnNewDevice(bool deviceWasChanged) { Destroy(noise); hiss.clip = noise = Hiss(); }
 
         void OnScene(Scene s, LoadSceneMode mode)
         {

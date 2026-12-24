@@ -52,7 +52,6 @@ namespace AgeOfVillages.View
 
         void CloseByButton()
         {
-            MenuSounds.Back();
             CloseCard();
             StoryNotes();
         }
@@ -241,7 +240,7 @@ namespace AgeOfVillages.View
                 }
             }
             var foot = MenuUi.Box("menu-row menu-row--end", card);
-            foot.Add(FrontendUi.Button("campaign-end-ok", "Back to menu", OnBack, true, null, true));
+            foot.Add(FrontendUi.Button("campaign-end-ok", "Back to menu", OnBack, true));
             Showing = won ? View.Victory : View.Defeat;
         }
 
@@ -300,7 +299,7 @@ namespace AgeOfVillages.View
                 }
             }
             var foot = MenuUi.Box("menu-row menu-row--end", card);
-            foot.Add(FrontendUi.Button("campaign-card-close", "Close", CloseByButton, true, null, true));
+            foot.Add(FrontendUi.Button("campaign-card-close", "Close", CloseByButton, true));
         }
 
         static void Add(VisualElement row, string name, string label, Action onClick, bool enabled)
@@ -350,7 +349,7 @@ namespace AgeOfVillages.View
             Supply(card, BuyKind.FreeBuilding, "A tower raised ahead", "A building stands ready beside your hall.", fs.BuyBuilding);
             RelicsList(card);
             var foot = MenuUi.Box("menu-row menu-row--end", card);
-            foot.Add(FrontendUi.Button("campaign-card-close", "Close", CloseByButton, true, null, true));
+            foot.Add(FrontendUi.Button("campaign-card-close", "Close", CloseByButton, true));
         }
 
         void Supply(VisualElement card, BuyKind kind, string title, string what, int owned)
@@ -430,7 +429,7 @@ namespace AgeOfVillages.View
                 break;
             }
             var foot = MenuUi.Box("menu-row menu-row--end", card);
-            foot.Add(FrontendUi.Button("campaign-card-close", "Close", CloseByButton, true, null, true));
+            foot.Add(FrontendUi.Button("campaign-card-close", "Close", CloseByButton, true));
         }
     }
 }

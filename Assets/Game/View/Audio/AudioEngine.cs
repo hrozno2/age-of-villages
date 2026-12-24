@@ -130,7 +130,7 @@ namespace AgeOfVillages.View
 
         public SoundDirector Director { get { return director; } }
         public AudioTuning Tuning { get { return tuning; } }
-        /// <summary>Every effect clip is made.</summary>
+        /// <summary>Every effect clip is made (also after a new sound device).</summary>
         public bool Ready { get { return sfxReady >= Synth.Count; } }
         public bool Silent { get { return silent; } }
         /// <summary>Voices started and refused (limits, distance) since the last <see cref="ResetStats"/>.</summary>
@@ -181,11 +181,8 @@ namespace AgeOfVillages.View
             for (int i = 0; i < Tails; i++) tail[i] = Source(false, 128);
             for (int i = 0; i < Emitters; i++) emitter[i] = Source(true, 20);
 
-            lock (sync)
-            {
-                for (int i = 0; i < n; i++) normal.Enqueue(i);
-                // The beds are made when a map or a weather first wants them: each is over 2 MB, and a match uses four or five.
-            }
+            MakeClips();
+            AudioSettings.OnAudioConfigurationChanged += OnNewDevice;
             // Normal priority: on macOS a below-normal thread drops to background QoS and is throttled hard.
             worker = new Thread(Work) { IsBackground = true, Name = "AudioSynth" };
             worker.Start();
@@ -237,10 +234,34 @@ namespace AgeOfVillages.View
             }
         }
 
+        /// <summary>Has the worker make every effect, the interface's first, and the beds and cues that are wanted so far. (Those are
+        /// made when first asked for: a bed is over 2 MB, and a match uses four or five.)</summary>
+        void MakeClips()
+        {
+            lock (sync)
+            {
+                urgent.Clear(); normal.Clear(); done.Clear();
+                for (int i = 0; i < Synth.Count; i++) (Synth.BusOf((Sound)i) == Bus.Ui ? urgent : normal).Enqueue(i);
+                for (int i = 0; i < Beds.Count; i++) if (bedAsked[i]) normal.Enqueue(Synth.Count + i);
+                for (int i = 0; i < Score.Count; i++) if (cueAsked[i]) normal.Enqueue(Synth.Count + Beds.Count + i);
+                Monitor.Pulse(sync);
+            }
+        }
+
+        /// <summary>A new sound device (headphones in or out) stops every source and empties every clip made in code: make them again.
+        /// What plays starts again by itself, the songs where they were.</summary>
+        void OnNewDevice(bool deviceWasChanged)
+        {
+            DestroyClips();
+            sfxReady = 0;
+            silent = false;
+            MakeClips();
+        }
+
         // Called with the lock held.
         void Ask(int cue, bool first)
         {
-            if (cueAsked[cue]) return;
+            if (cueAsked[cue] || cues[cue] != null) return;
             cueAsked[cue] = true;
             (first ? urgent : normal).Enqueue(Synth.Count + Beds.Count + cue);
             Monitor.Pulse(sync);
@@ -284,14 +305,16 @@ namespace AgeOfVillages.View
             lock (sync) Monitor.PulseAll(sync);
             Unhook();
             if (Instance == this) Instance = null;
-            DestroyClips();
+            AudioSettings.OnAudioConfigurationChanged -= OnNewDevice;
+            if (sfx != null) DestroyClips();
         }
 
+        /// <summary>Every clip made in code goes; the recordings stay.</summary>
         void DestroyClips()
         {
-            if (sfx != null) foreach (var vs in sfx) if (vs != null) foreach (var c in vs) if (c != null) Destroy(c);
-            if (beds != null) foreach (var c in beds) if (c != null) Destroy(c);
-            if (cues != null) foreach (var c in cues) if (c != null) Destroy(c);
+            for (int i = 0; i < sfx.Length; i++) { if (sfx[i] != null) foreach (var c in sfx[i]) if (c != null) Destroy(c); sfx[i] = null; }
+            for (int i = 0; i < beds.Length; i++) { if (beds[i] != null) Destroy(beds[i]); beds[i] = null; }
+            for (int i = 0; i < cues.Length; i++) if (cueAsked[i]) { if (cues[i] != null) Destroy(cues[i]); cues[i] = null; }
         }
 
         static float PeakOf(float[] x) { float m = 0f; for (int i = 0; i < x.Length; i++) { float a = x[i] < 0f ? -x[i] : x[i]; if (a > m) m = a; } return m; }
@@ -454,10 +477,11 @@ namespace AgeOfVillages.View
             calmSongs = LoadAll(CalmTracks);
             fightSongs = LoadAll(FightTracks);
             music = new MatchMusic(tuning.music, Seconds(calmSongs), Seconds(fightSongs));
-            if (recTitle != null) Take(AgeOfVillages.View.Cue.Title, recTitle);
-            if (recDefeat != null) Take(AgeOfVillages.View.Cue.Defeat, recDefeat);
-            if (calmSongs.Length > 0) Take(AgeOfVillages.View.Cue.Town, calmSongs[0]);
-            if (fightSongs.Length > 0) Take(AgeOfVillages.View.Cue.Tension, fightSongs[0]);
+            // A cue with a recording is not made in code.
+            cues[(int)AgeOfVillages.View.Cue.Title] = recTitle;
+            cues[(int)AgeOfVillages.View.Cue.Defeat] = recDefeat;
+            if (calmSongs.Length > 0) cues[(int)AgeOfVillages.View.Cue.Town] = calmSongs[0];
+            if (fightSongs.Length > 0) cues[(int)AgeOfVillages.View.Cue.Tension] = fightSongs[0];
         }
 
         static AudioClip[] LoadAll(string[] paths)
@@ -469,7 +493,6 @@ namespace AgeOfVillages.View
 
         static float[] Seconds(AudioClip[] songs) { return Array.ConvertAll(songs, s => s.length); }
 
-        void Take(Cue c, AudioClip clip) { cues[(int)c] = clip; cueAsked[(int)c] = true; } // never made in code
 
         /// <summary>Plays what the deck says, and tells it where the song really is.</summary>
         static void Follow(AudioSource a, MatchMusic.Deck deck, AudioClip[] songs, float gain)
@@ -664,6 +687,7 @@ namespace AgeOfVillages.View
                 var root = docs[i] != null ? docs[i].rootVisualElement : null;
                 if (root == null || hooked.Contains(root)) continue;
                 root.RegisterCallback<ClickEvent>(OnUiClick, TrickleDown.TrickleDown);
+                root.RegisterCallback<NavigationSubmitEvent>(OnUiClick, TrickleDown.TrickleDown);
                 root.RegisterCallback<PointerEnterEvent>(OnUiHover, TrickleDown.TrickleDown);
                 hooked.Add(root);
             }
@@ -676,6 +700,7 @@ namespace AgeOfVillages.View
             {
                 if (root == null) continue;
                 root.UnregisterCallback<ClickEvent>(OnUiClick, TrickleDown.TrickleDown);
+                root.UnregisterCallback<NavigationSubmitEvent>(OnUiClick, TrickleDown.TrickleDown);
                 root.UnregisterCallback<PointerEnterEvent>(OnUiHover, TrickleDown.TrickleDown);
             }
             hooked.Clear();
@@ -684,7 +709,7 @@ namespace AgeOfVillages.View
         /// <summary>Hooks clicks and hovers on every UI document now in the scene (a match calls this after its HUD is up).</summary>
         public void RescanUi() { rescanUiAt = 0; }
 
-        void OnUiClick(ClickEvent e)
+        void OnUiClick(EventBase e)
         {
             for (var el = e.target as VisualElement; el != null; el = el.parent)
                 if (el is Button) { Play(Sound.UiClick, true, Vector3.zero); return; }

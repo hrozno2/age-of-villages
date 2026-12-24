@@ -155,8 +155,8 @@ namespace AgeOfVillages.View.Tests
             typeof(MatchRunner).GetMethod("StepOnce", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).Invoke(runner, new object[] { false });
             yield return Until(() => Playing("victory") != null || Playing("defeat") != null, winner == Winner.Draw ? 2f : 30f);
             Assert.IsNull(Playing("defeat"), "no defeat song when nobody lost");
-            if (winner == Winner.Draw) Assert.IsNull(Playing("victory"), "and none for a win");
-            else Playing("victory").time = Playing("victory").clip.length - 0.5f;
+            Assert.AreEqual(winner == Winner.Player0, Playing("victory") != null, "the piece for a win, only for a win");
+            if (winner == Winner.Player0) Playing("victory").time = Playing("victory").clip.length - 0.5f;
             yield return Until(() => Song("title") != null && Song("title").volume > 0.03f, 8f);
             Assert.IsNotNull(Song("title"), "music while the player reads the end screen");
         }
@@ -170,7 +170,7 @@ namespace AgeOfVillages.View.Tests
             yield return InAMatch();
             var engine = AudioEngine.Instance;
             yield return Until(() => Playing("amb.wind") != null && Song("town") != null, 20f);
-            Assert.IsTrue(HasSound(Playing("amb.wind").clip), "the wind blows before");
+            Assert.IsTrue(Playing("amb.wind") != null && HasSound(Playing("amb.wind").clip), "the wind blows before");
             AudioSettings.Reset(AudioSettings.GetConfiguration());
             yield return Wait(1f);
             yield return Until(() => Playing("amb.wind") != null && HasSound(Playing("amb.wind").clip) && Song("town") != null, 60f);

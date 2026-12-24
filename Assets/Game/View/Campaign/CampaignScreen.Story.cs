@@ -206,7 +206,7 @@ namespace AgeOfVillages.View
             card.Add(scroll);
             for (int f = 0; f < defs.Factions.Count; f++) if (game.IsRival(f)) UnityRow(scroll.contentContainer, f);
             var foot = MenuUi.Box("menu-row menu-row--end", card);
-            foot.Add(FrontendUi.Button("campaign-card-close", "Close", CloseByButton, true, null, true));
+            foot.Add(FrontendUi.Button("campaign-card-close", "Close", CloseByButton, true));
         }
 
         void UnityRow(VisualElement list, int f)

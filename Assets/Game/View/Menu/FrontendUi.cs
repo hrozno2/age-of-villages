@@ -4,8 +4,8 @@ using UnityEngine.UIElements;
 namespace AgeOfVillages.View
 {
     /// <summary>
-    /// Element factories for the front end's look (Frontend.uss): buttons that tick on hover, click when pressed and
-    /// take the keyboard focus ring when the pointer is over them, choice chips, and panel boxes.
+    /// Element factories for the front end's look (Frontend.uss): buttons that take the keyboard focus ring when the
+    /// pointer is over them, choice chips, and panel boxes. The <see cref="AudioEngine"/> makes every button tick and click.
     /// </summary>
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static class FrontendUi
@@ -13,10 +13,10 @@ namespace AgeOfVillages.View
         /// <summary>The menu's focus ring, set by <see cref="MainMenu"/> (hover moves it).</summary>
         public static MenuNav Nav;
 
-        public static Button Button(string name, string text, Action onClick, bool primary, string extra = null, bool quiet = false)
+        public static Button Button(string name, string text, Action onClick, bool primary, string extra = null)
         {
             var b = MenuUi.Button(name, text, onClick, primary, "fe-button" + (string.IsNullOrEmpty(extra) ? "" : " " + extra));
-            Hook(b, quiet);
+            Hook(b);
             return b;
         }
 
@@ -26,20 +26,11 @@ namespace AgeOfVillages.View
             var b = new Button(onClick) { name = name, focusable = false, text = "" };
             b.ClearClassList();
             foreach (var c in cls.Split(' ')) if (c.Length > 0) b.AddToClassList(c);
-            Hook(b, false);
+            Hook(b);
             return b;
         }
 
-        static void Hook(Button b, bool quiet)
-        {
-            b.RegisterCallback<PointerEnterEvent>(_ =>
-            {
-                if (!b.enabledInHierarchy) return;
-                MenuSounds.Hover();
-                if (Nav != null) Nav.Hovered(b);
-            });
-            if (!quiet) b.clicked += MenuSounds.Press;
-        }
+        static void Hook(Button b) { b.RegisterCallback<PointerEnterEvent>(_ => { if (b.enabledInHierarchy && Nav != null) Nav.Hovered(b); }); }
 
         /// <summary>Fades an element in: it starts clear and the stylesheet's transition brings it up.</summary>
         public static void FadeIn(VisualElement e)
