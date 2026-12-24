@@ -227,7 +227,7 @@ namespace AgeOfVillages.Sim
         {
             var st = s.HouseRules;
             h.Add(st.GhostCame); h.Add(st.Hawks.Count);
-            foreach (var k in st.Hawks) { h.Add(k.Owner); h.Add(k.Food); h.Add(k.Pos.X); h.Add(k.Pos.Y); }
+            foreach (var k in st.Hawks) { h.Add(k.Owner); h.Add(k.Pos.X); h.Add(k.Pos.Y); }
             for (int i = 0; i < st.BuffOf.Length; i++) { h.Add(st.HeroHelp[i]); h.Add(st.BuffOf[i]); h.Add(st.BuffTicks[i]); }
             foreach (var p in st.Spoils)
             {

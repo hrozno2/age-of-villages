@@ -14,10 +14,10 @@ namespace AgeOfVillages.View
         {
             var d = c.D;
             if (d.fort == null || !FortSystem.Active(c.S, d) || FortSystem.Side(c.S, c.Player) == null) return;
-            if (c.Def.id == Sim.Placement.TownHallId) { Wall(c, into); Repair(c, into); Escorts(c, into); }
+            if (c.Def.id == Sim.Placement.TownHallId) { Wall(c, into); Repair(c, into); if (!Stream.On(c.S)) Escorts(c, into); }
             // Wall-edge round: any part of the Town Wall stands for the whole wall: its one set of upgrades and its repair.
             else if (FortSystem.IsTownWallSection(c.S, d, c.B)) { if (c.B.Owner == c.Player) { Wall(c, into); Repair(c, into); } }
-            else if (FortSystem.CheckFortify(c.S, d, c.Player, c.B.Id) != FortResult.NotACamp) Fortify(c, into);
+            else if (!Stream.On(c.S) && FortSystem.CheckFortify(c.S, d, c.Player, c.B.Id) != FortResult.NotACamp) Fortify(c, into);
         }
 
         // The level the wall button would buy next (1-based), or 0 when the wall is at its best.

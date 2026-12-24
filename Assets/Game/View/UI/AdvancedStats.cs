@@ -380,8 +380,8 @@ namespace AgeOfVillages.View
             var f = d.fort != null && FortSystem.Active(s, d) ? FortSystem.Side(s, me) : null;
             wall.parent.EnableInClassList("hidden", f == null);
             sections.parent.EnableInClassList("hidden", f == null);
-            escorts.parent.EnableInClassList("hidden", f == null);
-            fortified.parent.EnableInClassList("hidden", f == null);
+            escorts.parent.EnableInClassList("hidden", f == null || AgeOfVillages.Sim.Stream.On(s));
+            fortified.parent.EnableInClassList("hidden", f == null || AgeOfVillages.Sim.Stream.On(s));
             if (f != null)
             {
                 int max = FortSystem.MaxLevel(d);

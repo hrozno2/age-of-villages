@@ -7,11 +7,10 @@ namespace AgeOfVillages.View
     /// <summary>
     /// The core game's hawks (<see cref="HouseRuleState.Hawks"/>), in the sky: a small bird circling high over the spot it
     /// watches, its tail in its town's colour. Its own side always sees it; the other side only where it has sight.
-    /// One pooled mesh each, at most <see cref="Most"/>; nothing is made in a match without hawks. Added by <see cref="HouseRulesView"/>.
+    /// One pooled mesh each; nothing is made in a match without hawks. Added by <see cref="HouseRulesView"/>.
     /// </summary>
     public sealed class HawkView : MonoBehaviour
     {
-        public const int Most = 40;
         const float Height = 2.8f, Radius = 1.3f, Turn = 0.9f, Size = 1.4f;
 
         MatchRunner runner;
@@ -38,7 +37,7 @@ namespace AgeOfVillages.View
             if (hawks.Count == 0 && shown == 0) return;
             int n = 0;
             float now = ViewClock.Time;
-            for (int i = 0; i < hawks.Count && n < Most; i++)
+            for (int i = 0; i < hawks.Count; i++)
             {
                 var h = hawks[i];
                 var at = WorldSpace.FromMilli(h.Pos);

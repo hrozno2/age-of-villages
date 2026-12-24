@@ -375,7 +375,7 @@ namespace AgeOfVillages.Sim
         public static int RaidTarget(MatchState s, GameDefs d, Unit u, UnitDef def, long reach, bool defending, List<int> avoid)
         {
             if (defending || !Active(s, d) || u.Owner < 0 || u.Owner >= s.Players.Length) return -1;
-            if (Raider(s, u) && d.gather.raidReach > reach) reach = d.gather.raidReach;
+            if (Raider(s, u)) reach = System.Math.Max(reach, WeatherSystem.Sees(s, d.gather.raidReach));
             long reachSq = reach * reach, rangeSq = (long)def.range * def.range;
             int best = -1;
             long bestDist = 0;

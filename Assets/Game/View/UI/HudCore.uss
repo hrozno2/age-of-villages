@@ -62,6 +62,7 @@
 .stat-cell > .drawn-icon { width: 20px; height: 20px; margin: 0 6px 0 0; }
 .stat-cell__value { margin: 0; padding: 0; font-size: 16px; -unity-font-style: bold; color: #F7ECD2; }
 .hero-ability__cost { margin: 2px 0 0 0; padding: 0; font-size: 13px; }
+.hud--core .hero-panel__controls { display: none; } /* no stance and no focus: heroes decide by themselves */
 .hero-next--free .pn-bar, .hero-next--free .pn-price__coin, .hero-next--free .hero-next__gold { display: none; }
 
 /* ---------- The shop: five shelves of pictures, and the picked item's page ---------- */

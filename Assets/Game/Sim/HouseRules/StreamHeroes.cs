@@ -103,10 +103,10 @@ namespace AgeOfVillages.Sim
         }
 
         /// <summary>The middle of the best circle for this hero: the enemy soldier in range with the most others round it, if at least `least`.</summary>
-        public static bool Aim(MatchState s, Unit hu, StreamArea a, out Vec2i at)
+        public static bool Aim(MatchState s, GameDefs d, Unit hu, StreamArea a, out Vec2i at)
         {
             at = hu.Pos;
-            long rangeSq = (long)a.range * a.range, radiusSq = (long)a.radius * a.radius;
+            long range = WeatherSystem.Aims(s, d, a.range), rangeSq = range * range, radiusSq = (long)a.radius * a.radius;
             int best = -1, bestCount = 0;
             long bestDist = 0;
             for (int i = 0; i < s.Units.Count; i++)
@@ -128,7 +128,7 @@ namespace AgeOfVillages.Sim
 
         static bool Cast(MatchState s, GameDefs d, HeroState h, Unit hu, StreamArea a)
         {
-            if (!Aim(s, hu, a, out var at)) return false;
+            if (!Aim(s, d, hu, a, out var at)) return false;
             int bonus = StreamStats.AbilityBonus(s, d, h);
             Blast(s, d, hu.Owner, at, a.radius, a.damage + a.perLevel * (h.Level - 1) + bonus, false, hu);
             if (a.heal > 0)

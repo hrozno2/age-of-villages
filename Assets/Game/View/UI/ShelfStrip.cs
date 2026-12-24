@@ -68,7 +68,7 @@ namespace AgeOfVillages.View
             c.Effects.Add("Takes every shelved item to its hero in the field, all at once");
             c.Effects.Add("Heroes in town take theirs from the shelf by themselves");
             c.Needs.Add("Keeps to the trails; enemy heroes near its road go for it. Lost, it drops nothing and its items go back on the shelf");
-            if (w.escortPercent > 0) c.Needs.Add("Hauler escorts ride along: it takes " + w.escortPercent + "% of the damage and the deputy shoots back");
+            if (w.escortPercent > 0 && !AgeOfVillages.Sim.Stream.On(m.State)) c.Needs.Add("Hauler escorts ride along: it takes " + w.escortPercent + "% of the damage and the deputy shoots back");
             c.Needs.Add("Ready again " + HudArt.Seconds(w.cooldownTicks) + " s after it leaves");
             c.Blocked = Why(m.State, m.Defs, player);
             return c;

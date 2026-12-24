@@ -48,6 +48,10 @@ namespace AgeOfVillages.Sim
         public int fordDamagePerSecond;
         /// <summary>The slowing is the cold's, so a Brazier's warmth undoes it (see <see cref="StormAnswers"/>).</summary>
         public bool cold;
+        /// <summary>The core game: percent added to how far everybody sees and picks a target (fog, ash: negative).</summary>
+        public int sightPercent;
+        /// <summary>The core game: its one effect in one short sentence, shown instead of the numbers.</summary>
+        public string says;
         /// <summary>Embers fall with it and singe wooden buildings (see <see cref="StormAnswers"/>).</summary>
         public bool embers;
     }
@@ -111,10 +115,10 @@ namespace AgeOfVillages.Sim
         public static void Init(MatchState s, GameDefs defs, MatchSetup setup)
         {
             s.Weather = null;
-            if (setup == null || defs.weather == null || defs.weather.weather == null || defs.weather.weather.Count == 0) return;
+            if (setup == null) return;
             string id = setup.Weather;
             if (id == null || id == "clear" || id == "*") return;
-            var list = defs.weather.weather;
+            var list = List(defs, setup.HouseRules);
             for (int i = 0; i < list.Count; i++)
             {
                 var w = list[i];
@@ -125,12 +129,19 @@ namespace AgeOfVillages.Sim
             }
         }
 
+        /// <summary>The weathers a match with these house rules can have: the core game has its own. Never null.</summary>
+        public static List<WeatherDef> List(GameDefs d, string houseRules)
+        {
+            var list = (HouseRules.Read(d, houseRules) & HouseRule.Stream) != 0 ? d.houseRules.stream.weather : d.weather != null ? d.weather.weather : null;
+            return list ?? new List<WeatherDef>();
+        }
+
         // A weather whose numbers are all 0 changes nothing, so it plays exactly like "clear".
         static bool HasEffect(WeatherDef w)
         {
             return w != null && (w.fighterHpPercent != 0 || w.heroXpPercent != 0 || w.buildingHpPercent != 0
                 || w.moveSpeedPercent != 0 || w.rangedRangePercent != 0 || w.rangedDamagePercent != 0 || w.workSpeedPercent != 0
-                || HasLightning(w) || w.windPush > 0);
+                || w.sightPercent != 0 || HasLightning(w) || w.windPush > 0);
         }
 
         internal static bool HasLightning(WeatherDef w) { return w.lightningEveryTicks > 0 && w.lightningRadius > 0 && (w.lightningDamage > 0 || w.lightningBuildingDamage > 0); }
@@ -303,6 +314,8 @@ namespace AgeOfVillages.Sim
         public static int RangedDamagePercent(MatchState s) { return Active(s) ? s.Weather.rangedDamagePercent : 0; }
         /// <summary>Percent on the builder's and the haulers' pace now (0 when off).</summary>
         public static int WorkSpeedPercent(MatchState s) { return Active(s) ? s.Weather.workSpeedPercent : 0; }
+        /// <summary>Percent on how far everybody sees now (0 when off).</summary>
+        public static int SightPercent(MatchState s) { return Active(s) ? s.Weather.sightPercent : 0; }
         /// <summary>Milli-tiles a tick the wind pushes now (0 when off).</summary>
         public static int WindPush(MatchState s) { return Active(s) ? s.Weather.windPush : 0; }
 
@@ -341,6 +354,15 @@ namespace AgeOfVillages.Sim
             cache.Add(new KeyValuePair<UnitDef, UnitDef>(def, copy));
             return copy;
         }
+
+        /// <summary>How far a target is picked now that is picked from this far on a clear day: less in fog and ash.</summary>
+        public static long Sees(MatchState s, long reach) { return reach * (100 + SightPercent(s)) / 100; }
+
+        /// <summary>
+        /// How far a gun, a tower or an ability of this range can aim now: its range, or how far its owner sees if that is
+        /// less. On a clear day everybody looks rules.aggroExtraRange past its range.
+        /// </summary>
+        public static long Aims(MatchState s, GameDefs d, long range) { return Math.Min(range, Sees(s, range + d.rules.aggroExtraRange)); }
 
         /// <summary>A tower's range with the weather in it (CombatSystem.TowerTarget, the one place that calls this).</summary>
         public static long TowerRange(MatchState s, long range)
@@ -510,6 +532,7 @@ namespace AgeOfVillages.Sim
         public static string Effects(WeatherDef w, GameDefs d)
         {
             if (w == null) return "no effect";
+            if (!string.IsNullOrEmpty(w.says)) return w.says;
             var sb = new System.Text.StringBuilder();
             Part(sb, w.fighterHpPercent, "new fighters ", " health");
             Part(sb, w.buildingHpPercent, "buildings ", " health");
@@ -553,17 +576,38 @@ namespace AgeOfVillages.Sim
         {
             var r = defs.weather;
             if (r == null || r.weather == null) return;
+            var core = defs.houseRules != null && defs.houseRules.stream != null ? defs.houseRules.stream.weather : null;
+            if (core != null)
+            {
+                Validate(core, errors);
+                foreach (var w in core) if (w != null && (string.IsNullOrEmpty(w.says) || Things(w) != 1)) errors.Add("weather " + w.id + ": in the core game it does exactly one thing and says it");
+                foreach (var w in r.weather) if (w != null && w.onTicks > 0 && !core.Exists(x => x != null && x.id == w.id)) errors.Add("weather " + w.id + ": the core game has none of that id");
+            }
             if (r.rangedMinRange < 0 || r.lightningScatterTiles < 0 || r.lightningBuildingFloorPercent < 0 || r.lightningBuildingFloorPercent > 100)
                 errors.Add("weather: rangedMinRange, lightningScatterTiles and lightningBuildingFloorPercent (at most 100) must not be negative");
+            Validate(r.weather, errors);
+        }
+
+        // How many different things a weather does.
+        static int Things(WeatherDef w)
+        {
+            int n = HasLightning(w) ? 1 : 0;
+            foreach (int x in new[] { w.fighterHpPercent, w.heroXpPercent, w.buildingHpPercent, w.moveSpeedPercent, w.rangedRangePercent, w.rangedDamagePercent,
+                w.workSpeedPercent, w.sightPercent, w.windPush, w.fordDamagePerSecond, w.embers ? 1 : 0 }) if (x != 0) n++;
+            return n;
+        }
+
+        static void Validate(List<WeatherDef> list, List<string> errors)
+        {
             var seen = new HashSet<string>();
-            foreach (var w in r.weather)
+            foreach (var w in list)
             {
                 if (w == null || string.IsNullOrEmpty(w.id)) { errors.Add("weather: an entry has no id"); continue; }
                 if (!seen.Add(w.id)) errors.Add("weather " + w.id + ": the id is used twice");
                 if (string.IsNullOrEmpty(w.name)) errors.Add("weather " + w.id + ": no name");
                 if (w.startTick < 0 || w.onTicks < 0 || w.offTicks < 0) errors.Add("weather " + w.id + ": startTick, onTicks and offTicks must not be negative");
                 if (w.moveSpeedPercent <= -90 || w.rangedRangePercent <= -90 || w.rangedDamagePercent <= -90 || w.workSpeedPercent <= -90
-                    || w.fighterHpPercent <= -90 || w.buildingHpPercent <= -90 || w.heroXpPercent <= -100)
+                    || w.fighterHpPercent <= -90 || w.buildingHpPercent <= -90 || w.heroXpPercent <= -100 || w.sightPercent <= -90)
                     errors.Add("weather " + w.id + ": a percent takes away 90% or more");
                 if (w.lightningEveryTicks < 0 || w.lightningDamage < 0 || w.lightningBuildingDamage < 0 || w.lightningRadius < 0 || w.windPush < 0 || w.fordDamagePerSecond < 0)
                     errors.Add("weather " + w.id + ": lightning and wind numbers must not be negative");

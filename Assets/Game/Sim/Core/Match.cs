@@ -113,6 +113,7 @@ namespace AgeOfVillages.Sim
                     break;
                 case SetHeroStance hs:
                 {
+                    if (Stream.On(s)) return; // the core game's heroes decide by themselves
                     var hero = Teams.At(s, c.Player, hs.Hero);
                     if (hero == null || hs.Stance > HeroStance.Careful) return;
                     hero.Stance = hs.Stance;
@@ -120,6 +121,7 @@ namespace AgeOfVillages.Sim
                 }
                 case SetHeroFocus hf:
                 {
+                    if (Stream.On(s)) return;
                     var hero = Teams.At(s, c.Player, hf.Hero);
                     if (hero == null || hf.Focus > HeroFocus.Guard) return;
                     if (hf.Focus == HeroFocus.Points && s.Points.Length == 0) return;

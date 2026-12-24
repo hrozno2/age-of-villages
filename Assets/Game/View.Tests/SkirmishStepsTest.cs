@@ -75,6 +75,9 @@ namespace AgeOfVillages.View.Tests
             Assert.AreEqual("Heat Wave", root.Q<Label>("weather-name").text);
             Assert.AreEqual("Heat Wave", root.Q<Label>("summary-weather").text);
             Assert.Greater(root.Q("weather-effects").childCount, 0, "what the weather does is on chips");
+            MenuTip.Current.Show(root.Q("weather-name").parent);
+            Assert.AreEqual("Building and hauling take longer.", root.Q<Label>("menu-tip-body").text, "and its hover card says it too");
+            MenuTip.Current.Hide();
             yield return Shot(doc, "after-1-map");
 
             menu.NextStep();

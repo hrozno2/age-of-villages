@@ -366,6 +366,8 @@ namespace AgeOfVillages.View.Cine
         {
             var text = CineData.File.Alert(kind);
             if (text == null || runner == null || runner.Match == null) return null;
+            // The core game offers only these: a tower, a great monster and the high noon stand-off (the hall's fall is on the end screen).
+            if (Stream.On(runner.Match.State) && kind != "tower" && kind != "boss" && kind != "noon") return null;
             // High noon is nobody's: it reads as the viewer's own news.
             bool ours = HudArt.Friend(side, runner.HumanPlayer) || side < 0;
             // The oldest record goes when all are in use.

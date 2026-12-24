@@ -43,7 +43,9 @@ namespace AgeOfVillages.Sim
         public List<StreamWorkshop> workshops;
         /// <summary>Range from which a shot reaches what flies; how often helpers help, how far, what each gives a hero (percent damage) and the most.</summary>
         public int shootsUp, helpEveryTicks, helpReach, helpPercent, ammoPercent, helpMost, gritMilli;
-        public int hawkFoodTicks, hawkFeedReach, hawkApart, hawkSight;
+        public int hawkApart, hawkSight;
+        /// <summary>The core game's weathers: the same ids as the old game's, each doing one thing and saying it.</summary>
+        public List<WeatherDef> weather;
         // The monsters and what they leave (see StreamSpoils).
         public List<UnitDef> monsterUnits;
         public List<CampKind> monsters;
