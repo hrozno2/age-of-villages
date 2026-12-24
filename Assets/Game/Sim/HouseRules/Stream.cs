@@ -554,8 +554,8 @@ namespace AgeOfVillages.Sim
             return best;
         }
 
-        // The trail where the most enemy soldiers beyond the bot's own stand near its next tower there, or near its hall with no
-        // tower left; -1 for none. At a last tower or the hall (home) one more counts and comes first, elsewhere five more.
+        // The trail where the enemy has the most soldiers near the bot's own next tower, if that is more than its own there; -1 for none.
+        // At a trail's last tower, or at the hall with none left (home), one more is enough and comes first; elsewhere it takes five.
         static int Pushed(MatchState s, GameDefs d, int player, out bool home)
         {
             int best = -1, bestGap = 0;
