@@ -5,11 +5,12 @@
 set -euo pipefail
 repo="hrozno2/age-of-villages"; ref="${1:?branch}"; shift; filter="" parts=8 set="" out=""
 while [ $# -gt 0 ]; do case "$1" in --filter) filter="$2" ;; --parts) parts="$2" ;; --set) set="$2" ;; --out) out="$2" ;; *) echo "unknown $1"; exit 2 ;; esac; shift 2; done
-said="$(gh workflow run rules.yml --repo "$repo" -f ref="$ref" -f filter="$filter" -f parts="$parts" -f settings="$set" 2>&1)" || { echo "not started: $said"; exit 1; }
+sha="$(gh api "repos/$repo/commits/$ref" --jq .sha)" || { echo "no branch $ref on GitHub"; exit 1; } # the commit as it is now: the run may wait while the branch moves on
+said="$(gh workflow run rules.yml --repo "$repo" -f ref="$sha" -f filter="$filter" -f parts="$parts" -f settings="$set" 2>&1)" || { echo "not started: $said"; exit 1; }
 id="$(grep -oE 'runs/[0-9]+' <<<"$said" | head -1 | tr -dc 0-9 || true)"
 [ -n "$id" ] || { echo "started, but gh did not say which run it is (needs gh 2.87 or newer): $said"; exit 1; } # never guess: it may be another lane's
 out="${out:-$HOME/.cache/age-of-villages/cloud/$id}"; mkdir -p "$out"
-echo "run https://github.com/$repo/actions/runs/$id -> $out"
+echo "$ref at ${sha:0:8}: run https://github.com/$repo/actions/runs/$id -> $out"
 gh run watch "$id" --repo "$repo" --interval 20 >/dev/null 2>&1 || true # a dropped connection: asked again below
 while state="$(gh run view "$id" --repo "$repo" --json status,conclusion --jq '.status + " " + .conclusion' 2>/dev/null || true)"; [[ "$state" != completed* ]]; do sleep 30; done
 gh run download "$id" --repo "$repo" --dir "$out" >/dev/null 2>&1 || echo "no files"

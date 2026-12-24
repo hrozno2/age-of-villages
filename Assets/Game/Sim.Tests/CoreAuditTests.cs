@@ -11,6 +11,7 @@ namespace AgeOfVillages.Sim.Tests
         {
             var m = new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.Badlands, seed), Seed = seed, TeamSize = 5, HouseRules = "stream" }, TestWorld.LoadDefs());
             foreach (var p in m.State.Players) { p.Wood = p.Gold = p.Food = 5000000; }
+            foreach (var t in m.State.Tech.Players) t.HallTier = 3;
             return m;
         }
 
@@ -52,6 +53,10 @@ namespace AgeOfVillages.Sim.Tests
                 Demolition.CancelRefund(m.State, m.Defs, b, out int backWood, out int backGold);
                 Assert.AreEqual(paidWood, backWood * 1000, "wood back for copy " + copy);
                 Assert.AreEqual(paidGold, backGold * 1000, "gold back for copy " + copy);
+                Send(m, new CancelBuilding { Player = 0, BuildingId = b.Id });
+                Assert.AreEqual(wood, p.Wood, "place, then cancel: the stock is as it was");
+                Assert.AreEqual(gold, p.Gold);
+                Put(m, "smithy", false);
             }
         }
 
@@ -250,11 +255,161 @@ namespace AgeOfVillages.Sim.Tests
             Put(m, "sheriff");
             var site = Put(m, "range", false);
             int gunslinger = DefIndex.Unit(m.Defs, m.Defs.buildings[site.Def].unlocksUnit);
-            Put(m, "station");
+            Put(m, "railstation");
             s.HouseRules.TrainWait[0] = 1;
             for (int i = 0; i < 600; i++) { site.BuildProgress = 0; site.Complete = false; m.Tick(); }
             Assert.IsTrue(s.Units.Exists(u => u.Owner == 0 && !u.IsHero), "the train came");
             Assert.IsFalse(s.Units.Exists(u => u.Owner == 0 && !u.IsHero && u.Def == gunslinger));
+        }
+
+        [Test]
+        public void TheEndScreenKnowsWhenSoldiersFirstMarched()
+        {
+            var m = New();
+            for (int i = 0; i < 20; i++) m.Tick();
+            Assert.AreEqual(-1, MatchStats.Of(m.State, 0).FirstSoldiersTick);
+            Put(m, "sheriff");
+            for (int i = 0; i < 300; i++) m.Tick();
+            Assert.Greater(MatchStats.Of(m.State, 0).FirstSoldiersTick, 20);
+            Assert.AreEqual(-1, MatchStats.Of(m.State, 1).FirstSoldiersTick, "the other town has none");
+            Assert.AreEqual(0, MatchStats.Of(m.State, 0).EmptyWaves, "there are no waves");
+        }
+
+        [Test]
+        public void AShortPowerCutDoesNotEmptyAWorkshopForGood()
+        {
+            var m = New();
+            var s = m.State;
+            var gen = Put(m, "generator");
+            var shop = Put(m, "teslaworkshop");
+            s.Players[0].Population = 40; s.Players[0].PopulationCap = 60;
+            Send(m, new SetWorkers { Player = 0, BuildingId = gen.Id, Count = 1 }); // from now on the player sets workers by hand
+            for (int i = 0; i < 20; i++) m.Tick();
+            int full = shop.Assigned;
+            Assert.AreEqual(m.Defs.buildings[shop.Def].workers, full, "staffed while it has power");
+            s.Players[0].Wood = 0;
+            for (int i = 0; i < 5; i++) m.Tick();
+            Assert.AreEqual(0, shop.Assigned, "no power, nobody works");
+            s.Players[0].Wood = 1000000;
+            for (int i = 0; i < 20; i++) m.Tick();
+            Assert.AreEqual(full, shop.Assigned, "the power is back and so are its people");
+        }
+
+        [Test]
+        public void ATownWithoutWoodIsHelpedUntilItCanPayALumberCamp()
+        {
+            var m = New();
+            var p = m.State.Players[0];
+            int camp = DefIndex.Building(m.Defs, "lumbercamp");
+            p.Wood = 0;
+            for (int i = 0; i < 6100 && p.Wood < m.Defs.buildings[camp].costWood * 1000; i++) m.Tick();
+            Assert.GreaterOrEqual(p.Wood, m.Defs.buildings[camp].costWood * 1000);
+        }
+
+        [Test]
+        public void ARelicUnderANewBuildingMovesBesideIt()
+        {
+            var m = New();
+            var s = m.State;
+            var b = Put(m, "monastery");
+            var relic = s.HouseRules.Relics[0];
+            relic.Pos = Geo.TileCenter(new TilePos(b.Origin.X + 1, b.Origin.Y + 1));
+            m.Tick();
+            Assert.IsTrue(Placement.Walkable(s, relic.Pos.X / Geo.Tile, relic.Pos.Y / Geo.Tile), "a hero can reach it");
+        }
+
+        [Test]
+        public void TheRelicsLieFairlyBetweenTheTowns()
+        {
+            var m = New();
+            var s = m.State;
+            var own = new List<long>(); var theirs = new List<long>();
+            foreach (var r in s.HouseRules.Relics) { own.Add(Geo.DistSq(r.Pos, Defence.HallCentre(s, m.Defs, 0))); theirs.Add(Geo.DistSq(r.Pos, Defence.HallCentre(s, m.Defs, 1))); }
+            own.Sort(); theirs.Sort();
+            CollectionAssert.AreEqual(own, theirs, "as far for one town as for the other");
+        }
+
+        [Test]
+        public void TheIdleGeneratorHintHasAButtonThatHelps()
+        {
+            var m = New();
+            var s = m.State;
+            foreach (var id in new[] { "homestead", "lumbercamp", "mine" }) s.Buildings.Add(new Building { Id = s.NextEntityId++, Owner = 0, Def = DefIndex.Building(m.Defs, id), Hp = 1, Complete = true });
+            s.Players[0].Population = 0; // nobody to work
+            Put(m, "teslaworkshop");
+            var gen = Put(m, "generator", false);
+            var step = StreamStep.For(s, m.Defs, 0);
+            Assert.AreNotEqual(gen.Id, step.Subject, "it is still going up: no worker can be sent. " + step.Text);
+            gen.Complete = true; gen.Hp = 100;
+            step = StreamStep.For(s, m.Defs, 0);
+            Assert.AreEqual(StepKind.Staff, step.Kind, step.Text);
+            Assert.AreEqual(gen.Id, step.Subject);
+        }
+
+        [Test]
+        public void AGeneratorGetsAWorkerEvenWhenEverybodyIsBusy()
+        {
+            var m = New();
+            var s = m.State;
+            var office = Put(m, "sheriff");
+            s.Players[0].Population = m.Defs.buildings[office.Def].workers;
+            for (int i = 0; i < 5; i++) m.Tick();
+            if (office.Assigned < 2) Assert.Ignore("one worker fills the office");
+            var gen = Put(m, "generator");
+            for (int i = 0; i < 5; i++) m.Tick();
+            Assert.AreEqual(1, gen.Assigned);
+        }
+
+        [Test]
+        public void AWallAtTheLastEdgeClosesASmallTown()
+        {
+            var m = New();
+            var s = m.State;
+            s.Tech.Players[0].HallTier = 1;
+            Send(m, new BuyTownWall { Player = 0 });
+            var f = FortSystem.Side(s, 0);
+            for (int i = 0; i < 6000 && (f.Level == 0 || f.Raise < f.Ring.Count); i++) { s.Players[0].Wood = s.Players[0].Gold = 5000000; m.Tick(); }
+            Assert.AreEqual(f.Ring.Count, f.Raise, "every section stands");
+            Assert.IsTrue(Walls.Enclosed(s, m.Defs, 0));
+        }
+
+        [Test]
+        public void TheBotsBuildingComesBeforeItsLevels()
+        {
+            var m = New();
+            var s = m.State;
+            var bot = new BotController(1, 1);
+            var output = new List<Command>();
+            for (int i = 0; i < 1200; i++)
+            {
+                if (s.Tick % 10 == 0)
+                {
+                    output.Clear();
+                    bot.Think(m, output);
+                    int place = output.FindIndex(c => c is PlaceBuilding), spend = output.FindIndex(c => c is BuyLevel || c is BuyUpgrade);
+                    Assert.IsTrue(place < 0 || spend < 0 || place < spend, "tick " + s.Tick + ": a building it could pay is not lost to a level");
+                    foreach (var c in output) m.Enqueue(c);
+                }
+                m.Tick();
+            }
+        }
+
+        [Test]
+        public void AnIdleReserveDoesNotCostTheEasyBotItsFreeBuilding()
+        {
+            var m = New();
+            Assert.AreEqual(0, BotLevels.GoldOf(m.State, m.Defs, 1, new PlaceBuilding { Player = 1, Def = DefIndex.Building(m.Defs, "sheriff") }));
+        }
+
+        [Test]
+        public void ABuildingWithNoSiteDoesNotStopTheOthers()
+        {
+            var m = New();
+            int first = Stream.BotNextBuilding(m.State, m.Defs, 1, def => true);
+            Assert.GreaterOrEqual(first, 0);
+            int second = Stream.BotNextBuilding(m.State, m.Defs, 1, def => def != first);
+            Assert.GreaterOrEqual(second, 0);
+            Assert.AreNotEqual(first, second);
         }
     }
 }
