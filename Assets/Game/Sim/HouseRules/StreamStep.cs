@@ -53,15 +53,15 @@ namespace AgeOfVillages.Sim
             if (place.Kind != StepKind.None) return place;
             if (alive >= room)
             {
-                string next = null;
+                string next = Stream.AtCap(s, d, player, DefIndex.Building(d, "sheriff")) ? null : "sheriff";
                 foreach (var k in r.kinds)
                 {
                     int def = SoldierBuilding(d, k.unit);
-                    if (def < 0 || kinds.Contains(def) || d.buildings[def].hallTier > TownTech.HallTier(s, player) || !Stream.Offered(s, d, def, player)) continue;
+                    if (def < 0 || kinds.Contains(def) || BuildBoard.HallTierFor(s, d, player, def) > TownTech.HallTier(s, player) || !Stream.Offered(s, d, def, player)) continue;
                     next = d.buildings[def].id;
                     break;
                 }
-                return Place(s, d, player, next ?? "sheriff", "Soldiers " + alive + " of " + room + ": another soldier building sends more.");
+                if (next != null) return Place(s, d, player, next, "Soldiers " + alive + " of " + room + ": another soldier building sends more.");
             }
             if (cheapest != null && TownTech.CheckLevel(s, d, player, cheapest.Id) == TechResult.Ok)
                 return new NextStep { Kind = StepKind.Level, Subject = cheapest.Id, Text = d.buildings[cheapest.Def].name + " can go up to level " + (TownTech.Level(s, cheapest) + 1) + ": its soldiers get " + r.levelPercent + "% stronger.", Button = "Upgrade" };

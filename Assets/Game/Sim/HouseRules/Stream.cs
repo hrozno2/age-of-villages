@@ -433,7 +433,7 @@ namespace AgeOfVillages.Sim
             {
                 for (int def = 0; def < d.buildings.Count; def++)
                 {
-                    if (!Counted(d, def) || !Offered(s, d, def, player) || AtCap(s, d, player, def) || d.buildings[def].hallTier > TownTech.HallTier(s, player)) continue;
+                    if (!Counted(d, def) || !Offered(s, d, def, player) || AtCap(s, d, player, def) || BuildBoard.HallTierFor(s, d, player, def) > TownTech.HallTier(s, player)) continue;
                     if (pass == 0 && Copies(s, player, def) > 0) continue; // first the kinds it lacks
                     FactionSystem.BuildingCost(s, d, player, def, out int wood, out int gold);
                     if (wood + gold < bestCost) { best = def; bestCost = wood + gold; }
