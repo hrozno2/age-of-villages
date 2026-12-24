@@ -191,33 +191,31 @@ namespace AgeOfVillages.Sim.Tests
             return false;
         }
 
-        // One trace line: per town its soldiers, stock, hall tier, hall health and each trail's towers standing with the mean place of its soldiers (0 home, 100 the enemy hall).
+        // One trace line: per town its stock and soldiers; per trail its towers standing and how many soldiers (and heroes, h) stand in each tenth of the way to the enemy hall.
         static void TraceLine(Match1 r, MatchState s, GameDefs d, List<string>[] did)
         {
-            r.Trace.Append("  t").Append(s.Tick / 600).Append(" noon").Append(LaneSystem.HighNoonSteps(s, d));
+            r.Trace.Append("  t").Append(s.Tick / 600).Append(" noon").Append(LaneSystem.HighNoonSteps(s, d)).Append('\n');
             int lanes = Lanes.Count(s.Map);
             for (int p = 0; p < 2; p++)
             {
-                var kinds = new SortedDictionary<string, int>(StringComparer.Ordinal);
-                var at = new long[lanes]; var n = new int[lanes]; var up = new int[lanes];
+                r.Trace.Append("    p").Append(p).Append(" hall ").Append(TownTech.HallTier(s, p)).Append(" (").Append(HallPercent(s, d, p)).Append("%) gold ").Append(s.Players[p].Gold / 1000).Append(" wood ").Append(s.Players[p].Wood / 1000)
+                    .Append(" people ").Append(s.Players[p].Population).Append(" hero levels ").Append(s.Heroes.Where(h => h.Owner == p).Sum(h => h.Level)).Append(" soldiers ").Append(s.Units.Count(u => u.Owner == p && !u.IsHero && u.Hp > 0));
                 Vec2i home = Geo.TileCenter(s.Map.TownHalls[p]), away = Geo.TileCenter(s.Map.TownHalls[1 - p]);
-                foreach (var u in s.Units)
+                for (int l = 0; l < lanes; l++)
                 {
-                    if (u.Owner != p || u.IsHero || u.Hp <= 0) continue;
-                    string id = d.units[u.Def].id.Substring(0, 3);
-                    kinds.TryGetValue(id, out int k); kinds[id] = k + 1;
-                    if (u.Lane < 0 || u.Lane >= lanes) continue;
-                    double a = Math.Sqrt(Geo.DistSq(u.Pos, home)), b = Math.Sqrt(Geo.DistSq(u.Pos, away));
-                    at[u.Lane] += (long)(100 * a / Math.Max(1, a + b)); n[u.Lane]++;
+                    int up = s.Buildings.Count(b => b.Owner == p && b.Hp > 0 && b.Lane == l && (d.buildings[b.Def].laneTier == 1 || d.buildings[b.Def].laneTier == 2));
+                    var n = new int[10]; var h = new int[10];
+                    foreach (var u in s.Units)
+                    {
+                        if (u.Owner != p || u.Hp <= 0 || u.Lane != l) continue;
+                        double a = Math.Sqrt(Geo.DistSq(u.Pos, home)), b = Math.Sqrt(Geo.DistSq(u.Pos, away));
+                        (u.IsHero ? h : n)[Math.Min(9, (int)(10 * a / Math.Max(1, a + b)))]++;
+                    }
+                    r.Trace.Append(" | T").Append(up).Append(' ').Append(string.Join(" ", Enumerable.Range(0, 10).Select(i => n[i] + (h[i] > 0 ? "h" + h[i] : ""))));
                 }
-                foreach (var b in s.Buildings) if (b.Owner == p && b.Hp > 0 && b.Lane >= 0 && b.Lane < lanes && (d.buildings[b.Def].laneTier == 1 || d.buildings[b.Def].laneTier == 2)) up[b.Lane]++;
-                r.Trace.Append(" | p").Append(p).Append(" T").Append(TownTech.HallTier(s, p)).Append(" hall").Append(HallPercent(s, d, p)).Append(" g").Append(s.Players[p].Gold / 1000).Append(" w").Append(s.Players[p].Wood / 1000)
-                    .Append(" pop").Append(s.Players[p].Population).Append(" lv").Append(s.Heroes.Where(h => h.Owner == p).Sum(h => h.Level)).Append(" [").Append(string.Join(" ", kinds.Select(k => k.Key + k.Value))).Append("]");
-                for (int l = 0; l < lanes; l++) r.Trace.Append(' ').Append(up[l]).Append('@').Append(n[l] == 0 ? "-" : (at[l] / n[l]).ToString()).Append('x').Append(n[l]);
-                r.Trace.Append(" {").Append(string.Join(" ", did[p])).Append('}');
+                r.Trace.Append(" {").Append(string.Join(" ", did[p])).Append("}\n");
                 did[p].Clear();
             }
-            r.Trace.Append('\n');
         }
 
         /// <summary>One match: bots on both seats as a MatchSession would play them (seat 1 the "enemy" bot, seed; seat 0
