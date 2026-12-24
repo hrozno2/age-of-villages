@@ -65,12 +65,17 @@ namespace AgeOfVillages.Sim
         public int heroGoldHomePercent;
         /// <summary>Gold the town keeps for its buildings: the shop starts an item only with this much left over (0: the shop's own).</summary>
         public int itemReserveGold;
-        [NonSerialized] internal bool boosted, ownItems;
+        [NonSerialized] internal bool boosted, ownItems, paced;
         public List<int> townRadius;
         /// <summary>The bot's build order in this mode.</summary>
         public List<string> botOrder;
         /// <summary>The tick High noon begins in this mode.</summary>
         public int noonTicks;
+        /// <summary>An open match goes slower than a battle of the campaign with its own limit (see StreamPace).</summary>
+        public StreamPace pace;
+        /// <summary>When the buildings open, and the words for every building (see BuildBoard).</summary>
+        public StreamOpens opens;
+        public List<BuildingAbout> about;
         /// <summary>Heroes' second abilities, one per hero (see StreamHeroes), and the one hero's hidden charges.</summary>
         public List<StreamArea> heroAreas;
         public StreamTrapRules heroTrap;
@@ -171,6 +176,8 @@ namespace AgeOfVillages.Sim
             StreamPlaces.Extend(d);
             StreamItems.Extend(d);
             StreamNeighbours.Extend(d); // last: it changes the buildings the others added
+            if (d.houseRules.stream.opens != null) d.fort.wallLevels[0].hallTier = d.houseRules.stream.opens.wallTier;
+            if (setup.Mission == null && setup.Training == null && setup.Map.TownHalls.Length == 2) StreamPace.Extend(d);
         }
 
         internal static void Init(MatchState s, GameDefs d)
@@ -186,7 +193,7 @@ namespace AgeOfVillages.Sim
             st.Squad = new int[n]; st.SquadAsked = new int[n];
             for (int p = 0; p < n; p++) st.Squad[p] = st.SquadAsked[p] = -1;
             st.AllLane = new int[n]; st.AllTicks = new int[n]; st.AllWait = new int[n]; st.FreeBuilding = new int[n];
-            BuildBoard.Init(s);
+            BuildBoard.Init(s, d);
             StreamStats.Init(s, d);
             StreamRaces.Init(s);
         }
@@ -219,7 +226,13 @@ namespace AgeOfVillages.Sim
             string id = d.buildings[def].id;
             if (!On(s)) return !StreamKinds.Own(d, id);
             if (player >= 0 && ((StreamElves.IsGrove(d, def) && !StreamRaces.Is(s, d, player, StreamRaces.Elf)) || StreamGlacians.Without(s, d, player, id))) return false;
-            return (d.houseRules.stream.buildings.Contains(id) || StreamKinds.Own(d, id)) && (player < 0 || BuildBoard.Opens(s, d, player, id));
+            return (d.houseRules.stream.buildings.Contains(id) || StreamKinds.Own(d, id)) && (player < 0 || BuildBoard.Opens(s, d, player, def));
+        }
+
+        /// <summary>Whether the player may place this building now: the match offers it, and its moment and hall tier have come.</summary>
+        public static bool MayBuild(MatchState s, GameDefs d, int def, int player)
+        {
+            return Offered(s, d, def, player) && BuildBoard.HallTierFor(s, d, player, def) <= TownTech.HallTier(s, player);
         }
 
         /// <summary>
@@ -403,7 +416,7 @@ namespace AgeOfVillages.Sim
             foreach (var post in st.Posts)
             {
                 var b = TownTech.Find(s, post.Building);
-                if (SeatSystem.IsOut(s, b.Owner) || !Works(d, b) || StreamHags.Idle(s, d, b.Owner)) continue;
+                if (StreamPace.Opening(s, d) || SeatSystem.IsOut(s, b.Owner) || !Works(d, b) || StreamHags.Idle(s, d, b.Owner)) continue;
                 if (post.Wait > 0) { post.Wait--; continue; }
                 int lane = LaneNow(s, b);
                 int unit = DefIndex.Unit(d, d.buildings[b.Def].unlocksUnit);
@@ -483,6 +496,7 @@ namespace AgeOfVillages.Sim
         /// </summary>
         public static Unit Field(MatchState s, GameDefs d, Building b, int lane, int unit, TilePos? at = null, List<TilePos> taken = null)
         {
+            if (StreamPace.Opening(s, d)) return null;
             taken = taken ?? new List<TilePos>();
             var from = at ?? (WonSpot(s, d, b.Owner, lane, out var spot) ? spot : Door(s, d, b));
             if (!WaveSystem.FreeTileNear(s, d, b.Owner, lane, from, taken, out var tile)) return null;
@@ -604,7 +618,7 @@ namespace AgeOfVillages.Sim
             {
                 for (int def = 0; def < d.buildings.Count; def++)
                 {
-                    if (!Counted(d, def) || !hasSite(def) || !Offered(s, d, def, player) || AtCap(s, d, player, def) || BuildBoard.HallTierFor(s, d, player, def) > TownTech.HallTier(s, player)) continue;
+                    if (!Counted(d, def) || !hasSite(def) || !MayBuild(s, d, def, player) || AtCap(s, d, player, def)) continue;
                     if (pass == 0 && Copies(s, player, def) > 0) continue; // first the kinds it lacks
                     FactionSystem.BuildingCost(s, d, player, def, out int wood, out int gold);
                     if (wood + gold < bestCost) { best = def; bestCost = wood + gold; }
