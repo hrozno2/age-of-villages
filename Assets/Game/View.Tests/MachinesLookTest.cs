@@ -38,6 +38,7 @@ namespace AgeOfVillages.View.Tests
             yield return null;
             CineSettings.ForceAuto = false;
             GraphicsQuality.Apply((GraphicsQuality.Level)Level);
+            if (Level == 0) TownLife.Forced = FigureStyle.LevelOverride = GraphicsQuality.Level.Low;
             Time.captureDeltaTime = 0.1f; // a frame a tick, however slow the computer is
             draws = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Draw Calls Count");
             triangles = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Triangles Count");
@@ -51,6 +52,8 @@ namespace AgeOfVillages.View.Tests
             Time.captureDeltaTime = 0f;
             CineSettings.ForceAuto = null;
             GraphicsQuality.Apply(GraphicsQuality.Level.High); // as test runs keep it
+            TownLife.Forced = FigureStyle.LevelOverride = null;
+            FogOfWar.Force = false; // as FogOffForOtherTests keeps it
             draws.Dispose(); triangles.Dispose();
             hold = null;
             Object.Destroy(small);
@@ -59,7 +62,7 @@ namespace AgeOfVillages.View.Tests
 
         static IEnumerator Core(MapLayout layout)
         {
-            MatchLaunch.StartSkirmish(new SkirmishSetup { Layout = layout, Seed = 3, PlayerRace = "human", RivalRace = "human", FogOfWar = false });
+            MatchLaunch.StartSkirmish(new SkirmishSetup { Layout = layout, Seed = 3, PlayerRace = "human", RivalRace = "human" });
             yield return null;
             yield return SimWait.SceneStarted();
         }
@@ -227,6 +230,8 @@ namespace AgeOfVillages.View.Tests
             yield return Fires(guns[0]);
             yield return Frames(2);
             yield return Shot("fire-play");
+            yield return Frames(7);
+            yield return Shot("fire-play-lands");
             sheet = new Sheet(6, 3, 480, 270);
             for (int m = 0; m < 3; m++)
             {
@@ -337,8 +342,31 @@ namespace AgeOfVillages.View.Tests
             }
         }
 
-        // One run of a map's event: a sheet from the height the camera shows it at and one from nearer, and full pictures.
-        IEnumerator Event(MapLayout layout, float near, params (string name, System.Func<MatchState, bool> when)[] moments)
+        // The tiles whose middle a flat drawn sheet covers. Where its uv.x is below zero the sheet draws nothing.
+        static HashSet<int> Covered(Mesh sheet, int width)
+        {
+            var v = sheet.vertices; var t = sheet.triangles; var uv = new List<Vector2>();
+            sheet.GetUVs(0, uv);
+            var on = new HashSet<int>();
+            for (int i = 0; i < t.Length; i += 3)
+            {
+                Vector3 a = v[t[i]], b = v[t[i + 1]] - a, c = v[t[i + 2]] - a;
+                float area = b.x * c.z - c.x * b.z;
+                if (Mathf.Abs(area) < 1e-6f) continue;
+                for (int y = Mathf.FloorToInt(a.z + Mathf.Min(0f, b.z, c.z)); y <= a.z + Mathf.Max(0f, b.z, c.z); y++)
+                    for (int x = Mathf.FloorToInt(a.x + Mathf.Min(0f, b.x, c.x)); x <= a.x + Mathf.Max(0f, b.x, c.x); x++)
+                    {
+                        float px = x + 0.5f - a.x, pz = y + 0.5f - a.z;
+                        float p = (px * c.z - c.x * pz) / area, q = (b.x * pz - px * b.z) / area;
+                        if (p >= 0f && q >= 0f && p + q <= 1f && uv[t[i]].x * (1f - p - q) + uv[t[i + 1]].x * p + uv[t[i + 2]].x * q >= 0f) on.Add(y * width + x);
+                    }
+            }
+            return on;
+        }
+
+        // A map's event from before its warning until after it is over, with what must hold of its drawing on the quiet map.
+        // Saves a sheet from the height the camera shows it at, one from nearer, and full pictures of the named moments.
+        IEnumerator Event(MapLayout layout, float near, System.Action<MatchRunner> holds, params (string name, System.Func<MatchState, bool> when)[] moments)
         {
             yield return Core(layout);
             playFov = Camera.main.fieldOfView;
@@ -349,6 +377,7 @@ namespace AgeOfVillages.View.Tests
             Play(focus, 34f);
             yield return Frames(30);
             yield return Shot(layout + "-0-quiet");
+            holds(runner);
             MapEventSystem.StartIn(s, 0, MapEventSystem.Def(d, site).warningTicks);
             var wide = new Sheet(4, 3, 480, 270); var close = new Sheet(4, 3, 480, 270);
             for (int i = 0; i < moments.Length; i++)
@@ -375,10 +404,66 @@ namespace AgeOfVillages.View.Tests
             System.Func<MatchState, bool> Front(float tiles) { return s => s.Lane.Events.Sites[0].Phase == MapEventPhase.Active && s.Lane.Events.Sites[0].Front >= tiles * Geo.Tile; }
             int passed = 0;
             System.Func<MatchState, bool> After(int ticks) { return s => { var st = s.Lane.Events.Sites[0]; if (st.Phase == MapEventPhase.Active) { passed = s.Tick; return false; } return s.Tick >= passed + ticks; }; }
-            yield return Event(MapLayout.Splitwater, 16f,
+            // Each line's water covers the river's tiles that the rules flood there, and no dry one.
+            void Holds(MatchRunner runner)
+            {
+                var map = runner.Match.State.Map; var site = map.Features.Events[0];
+                long wide = MapEventSystem.Def(runner.Match.Defs, site).halfWidth;
+                var beds = runner.GetComponentsInChildren<MeshFilter>(true).Where(f => f.name == "Flood").Select(f => Covered(f.sharedMesh, map.Width)).ToArray();
+                Assert.AreEqual(site.Lines.Length, beds.Length);
+                for (int l = 0; l < beds.Length; l++)
+                {
+                    MapEventSystem.Ends(site, l, out var from, out var to);
+                    var a = new Vector2(from.X, from.Y); var dir = new Vector2(to.X, to.Y) - a; float len = dir.magnitude; dir /= len;
+                    int wet = 0, dry = 0, missed = 0;
+                    for (int i = 0; i < map.Width * map.Height; i++)
+                    {
+                        var t = map.At(i % map.Width, i / map.Width);
+                        var p = new Vector2(i % map.Width + 0.5f, i / map.Width + 0.5f) * Geo.Tile - a;
+                        float along = Vector2.Dot(p, dir), across = dir.x * p.y - dir.y * p.x;
+                        bool floods = (t == Sim.Terrain.Water || t == Sim.Terrain.Ford) && along >= 0f && along <= len && Mathf.Abs(across) <= wide;
+                        if (floods) wet++;
+                        if (floods && !beds[l].Contains(i)) missed++;
+                        if (!floods && t != Sim.Terrain.Bridge && beds[l].Contains(i)) dry++;
+                    }
+                    Debug.Log("[machines] flood line " + l + ": " + wet + " tiles flood; the drawn water leaves out " + missed + " of them and covers " + dry + " dry ones");
+                    Assert.LessOrEqual(missed, 4, "the drawn flood covers what the rules flood"); // two lie on the bank's very line (Low: four)
+                    Assert.LessOrEqual(dry, 1, "and nothing else");
+                }
+            }
+            yield return Event(MapLayout.Splitwater, 16f, Holds,
                 ("warning", s => s.Lane.Events.Sites[0].Phase == MapEventPhase.Warning && s.Lane.Events.Sites[0].NextStart - s.Tick < 60),
                 ("", Front(68f)), ("front", Front(77f)), ("", Front(86f)), ("body", Front(110f)), ("", Front(135f)),
                 ("tail", Front(141f)), ("", Front(147f)), ("drains", Front(154f)), ("", Front(165f)), ("", Front(185f)), ("over", After(30)));
+        }
+
+        // The flood is drawn after the fog of war's sheet and takes the fog on itself: out of sight it is as dark as the land.
+        [UnityTest, Timeout(600000)]
+        public IEnumerator TheFloodLiesUnderTheFogOfWar()
+        {
+            FogOfWar.Force = true;
+            yield return Core(MapLayout.Splitwater);
+            playFov = Camera.main.fieldOfView;
+            var runner = Object.FindAnyObjectByType<MatchRunner>();
+            var s = runner.Match.State; var d = runner.Match.Defs;
+            var man = Field(s, d, "deputy", runner.HumanPlayer, 1, new Vec2i(54500, 62500)); // on the bank, by the middle ford
+            hold = () => man.Pos = new Vec2i(54500, 62500);
+            var site = s.Lane.Events.Sites[0];
+            MapEventSystem.StartIn(s, 0, 5);
+            for (int f = 0; f < 600 && !(site.Phase == MapEventPhase.Active && site.Front > 110000); f++) yield return Frames(1);
+            Play(new Vector3(63.5f, 0f, 63.5f), 34f);
+            yield return Frames(20);
+            var t = See(1366, 768);
+            float Bright(float x, float z)
+            {
+                var cam = Camera.main;
+                cam.targetTexture = small; var at = cam.WorldToViewportPoint(new Vector3(x, 0f, z)); cam.targetTexture = null;
+                return t.GetPixels((int)(at.x * 1366f) - 12, (int)(at.y * 768f) - 12, 25, 25).Average(c => c.grayscale);
+            }
+            float seen = Bright(57.5f, 66.5f), hidden = Bright(74.5f, 57.5f);
+            Save(t, "Splitwater-fog");
+            Debug.Log("[machines] the flood's brightness in sight " + seen.ToString("0.000") + ", out of sight " + hidden.ToString("0.000"));
+            Assert.Less(hidden, seen * 0.8f, "the flood is darker where nobody sees it");
         }
 
         [UnityTest, Timeout(600000)]
@@ -389,7 +474,32 @@ namespace AgeOfVillages.View.Tests
             System.Func<MatchState, bool> Left(int ticks) { return s => s.Lane.Events.Sites[0].Phase == MapEventPhase.Active && s.Lane.Events.Sites[0].EndsAt - s.Tick <= ticks; }
             int shut = 0;
             System.Func<MatchState, bool> After(int ticks) { return s => { if (s.Lane.Events.Sites[0].Phase == MapEventPhase.Active) { shut = s.Tick; return false; } return s.Tick >= shut + ticks; }; }
-            yield return Event(MapLayout.LongwinterHollow, 14f,
+            // The open water covers the tiles the rules shut, no other, and every floe lies in it.
+            void Holds(MatchRunner runner)
+            {
+                var map = runner.Match.State.Map;
+                var shutTiles = new HashSet<int>(MapEventSystem.Zone(runner.Match.State, runner.Match.Defs, 0));
+                var water = Covered(runner.GetComponentsInChildren<MeshFilter>(true).First(f => f.name == "Open water").sharedMesh, map.Width);
+                var floes = runner.GetComponentsInChildren<SkinnedMeshRenderer>(true).First(f => f.name == "Floes").sharedMesh;
+                var at = floes.vertices; var adrift = new Vector3[at.Length];
+                floes.GetBlendShapeFrameVertices(0, 0, adrift, null, null);
+                float off = 0f;
+                for (int i = 0; i < at.Length; i++)
+                    foreach (var p in new[] { at[i], at[i] + adrift[i] })
+                    {
+                        float near = 9f; // how far beyond the nearest tile of ice
+                        for (int y = (int)p.z - 1; y <= (int)p.z + 1; y++)
+                            for (int x = (int)p.x - 1; x <= (int)p.x + 1; x++)
+                                if (map.At(x, y) == Sim.Terrain.Ice) near = Mathf.Min(near, new Vector2(Mathf.Max(0f, x - p.x, p.x - x - 1f), Mathf.Max(0f, y - p.z, p.z - y - 1f)).magnitude);
+                        off = Mathf.Max(off, near);
+                    }
+                Debug.Log("[machines] ice: " + shutTiles.Count + " tiles shut; the open water leaves out " + shutTiles.Count(i => !water.Contains(i)) + " of them (the creek's ends are drawn round) and covers " + water.Count(i => !shutTiles.Contains(i))
+                    + " others; " + at.Length + " corners of floes, the farthest " + off.ToString("0.00") + " tiles beyond a tile of ice; " + floes.triangles.Length / 3 + " triangles");
+                Assert.LessOrEqual(shutTiles.Count(i => !water.Contains(i)), 14, "the open water covers what the rules shut");
+                Assert.AreEqual(0, water.Count(i => !shutTiles.Contains(i)), "and nothing else");
+                Assert.Less(off, 0.3f, "no floe lies on the snow");
+            }
+            yield return Event(MapLayout.LongwinterHollow, 14f, Holds,
                 ("", s => s.Lane.Events.Sites[0].Phase == MapEventPhase.Warning), ("warning", s => s.Lane.Events.Sites[0].NextStart - s.Tick < 40),
                 ("", s => s.Lane.Events.Sites[0].NextStart - s.Tick < 4 || s.Lane.Events.Sites[0].Phase == MapEventPhase.Active),
                 ("", Open(3)), ("opens", Open(8)), ("", Open(20)), ("open", Open(100)), ("", Left(30)), ("closing", Left(12)), ("", Left(3)), ("", After(6)), ("over", After(30)));
