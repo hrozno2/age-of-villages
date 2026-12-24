@@ -461,6 +461,7 @@ namespace AgeOfVillages.Sim
         /// the way does not lead on along the trail: before a building that stands on it the way goes across, and a step
         /// back to its place would undo that for good.
         /// </summary>
+        [ThreadStatic] public static bool OldSide; // throw-away: ZzStandingStill plays every match with and without
         internal static bool Side(MatchState s, GameDefs d, Unit u, out Vec2i step)
         {
             step = default(Vec2i);
@@ -483,12 +484,15 @@ namespace AgeOfVillages.Sim
             long go = (u.Id * 7 % 5 - 2) * 700 - best;
             go = go > 90 ? 90 : go < -90 ? -90 : go;
             step = new Vec2i((int)(bx * go / 1000), (int)(by * go / 1000));
-            var at = new TilePos((u.Pos.X + step.X) / Geo.Tile, (u.Pos.Y + step.Y) / Geo.Tile);
-            var next = LaneRoutes.Field(s, d, u.Owner, u.Lane, s.Players[u.Owner].TargetId)?.Next(at) ?? at;
-            long nx = next.X - at.X, ny = next.Y - at.Y;
-            long along = nx * by - ny * bx, across = nx * bx + ny * by;
-            if (Lanes.Backwards(s, u.Lane, u.Owner)) along = -along;
-            return along > 0 && along >= Math.Abs(across);
+            if (OldSide) return true; // throw-away
+            // The way on from there, to the middle of the field's next tile, has to lead along the trail and not straight
+            // across it. One part along for three across is the most a step from an outer place asks for on open ground.
+            var way = LaneRoutes.Field(s, d, u.Owner, u.Lane, s.Players[u.Owner].TargetId);
+            if (way == null) return false;
+            var there = new Vec2i(u.Pos.X + step.X, u.Pos.Y + step.Y);
+            var next = Geo.TileCenter(way.Next(new TilePos(there.X / Geo.Tile, there.Y / Geo.Tile)));
+            long nx = next.X - there.X, ny = next.Y - there.Y, along = nx * by - ny * bx, across = nx * bx + ny * by;
+            return 3 * (Lanes.Backwards(s, u.Lane, u.Owner) ? -along : along) >= Math.Abs(across);
         }
 
         /// <summary>The share of a hero's hit the soldiers round its target take: grows with its level, so a grown hero holds a crowd and only a bigger one overwhelms it.</summary>
