@@ -159,6 +159,7 @@ namespace AgeOfVillages.Sim
         // free people. Marks it hand-set, so it no longer fills itself, and marks the player as setting workers by hand.
         void AssignByHand(int player, int buildingId, int count)
         {
+            if (Stream.On(State)) return; // owner, 24 Dec: the core game has no workers by hand, only Priority
             var b = OwnWorkplace(player, buildingId);
             if (b == null) return;
             var s = State;
@@ -461,6 +462,7 @@ namespace AgeOfVillages.Sim
                 h.Add(b.Origin.X); h.Add(b.Origin.Y);
                 h.Add(b.Hp); h.Add(b.BuildProgress); h.Add(b.Complete);
                 h.Add(b.Workers); h.Add(b.Assigned); h.Add(b.HandSet); h.Add(b.Opened); h.Add(b.Powered); h.Add(b.Cooldown); h.Add(b.OutputRemainder); h.Add(b.BurnRemainder);
+                if (b.Priority) h.Add(b.Id); // the core game's mark; nothing when unmarked, so the old checksums stand
                 h.Add(b.Lane);
             }
 

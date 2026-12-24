@@ -202,6 +202,9 @@ namespace AgeOfVillages.Sim
         public bool HandSet;
         /// <summary>True once an untouched building has taken its first workers (when finished and able to work).</summary>
         public bool Opened;
+        /// <summary>The core game: the player marked it Priority (<see cref="SetPriority"/>), so it is staffed before the
+        /// town's other buildings, from their people if need be.</summary>
+        public bool Priority;
         public bool Powered;
         /// <summary>Ticks until a watchtower can fire, or a marketplace can trade, again.</summary>
         public int Cooldown;
