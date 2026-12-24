@@ -68,7 +68,7 @@ namespace AgeOfVillages.View
             bool was = frozen;
             frozen = Held();
             if (frozen != was) HoldParticles(frozen);
-            delta = frozen ? 0f : step;
+            delta = frozen ? 0f : runner != null ? step * runner.Speed : step;
             time += delta;
             Shader.SetGlobalFloat(ShaderId, time);
         }

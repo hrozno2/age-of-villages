@@ -100,6 +100,7 @@
     { "id": "score", "name": "Tab   Space", "line": "Hold for the scoreboard; go to the next hero" },
     { "id": "group", "name": "Double-click   drag", "line": "Pick all buildings of a kind, or those in a box" },
     { "id": "delete", "name": "Delete", "line": "Cancel or tear down the building you picked" },
+    { "id": "speed", "name": "F", "line": "Normal or double speed (not in a LAN match)" },
     { "id": "save", "name": "F5   F9", "line": "Quick save and quick load" },
     { "id": "mute", "name": "M   -   =", "line": "Mute, volume down and up" }
   ]
