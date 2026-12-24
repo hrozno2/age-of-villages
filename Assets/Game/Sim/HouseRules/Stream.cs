@@ -221,7 +221,7 @@ namespace AgeOfVillages.Sim
             int before = 0;
             foreach (var other in s.Buildings) if (other != b && other.Owner == b.Owner && Post(s, other.Id) != null) before++;
             int lanes = Lanes.Count(s.Map), turn = before % lanes, middle = lanes / 2;
-            s.HouseRules.Posts.Add(new StreamPost { Building = b.Id, Lane = turn == 0 ? middle : turn <= middle ? turn - 1 : turn });
+            s.HouseRules.Posts.Add(new StreamPost { Building = b.Id, Lane = SeatSystem.Active(s) ? Lanes.Nth(s, b.Owner, before) : turn == 0 ? middle : turn <= middle ? turn - 1 : turn }); // the final battle: a road of its own town
         }
 
         internal static bool Apply(MatchState s, GameDefs d, Command c)
@@ -459,6 +459,7 @@ namespace AgeOfVillages.Sim
             StreamSquadPath.Bot(s, d, player, output);
             // One main trail gets every other building: where the most enemy towers are down, else one that changes every
             // three minutes and is not the other town's.
+            if (!SeatSystem.Active(s)) // the final battle: they stay on their town's own road
             {
                 int lanes = Lanes.Count(s.Map), main = (s.Tick / 1800 + player) % lanes, n = 0;
                 for (int lane = 0; lane < lanes; lane++) if (FallenTowers(s, d, player, lane) > FallenTowers(s, d, player, main)) main = lane;
