@@ -294,7 +294,8 @@ namespace AgeOfVillages.Sim
             return On(s) && Trains(d, def) && s.HouseRules.FreeBuilding[player] == 0;
         }
 
-        /// <summary>A building was placed: a soldier building gets its trail, the middle one first, then the others in turn.</summary>
+        /// <summary>A building was placed: a soldier building gets its trail, the middle one first, then the others in turn;
+        /// but the trail all the others are on, once the player has set one (a lone one still in the middle is where the game put it).</summary>
         internal static void Placed(MatchState s, GameDefs d, Building b)
         {
             if (!On(s)) return;
@@ -304,7 +305,10 @@ namespace AgeOfVillages.Sim
             int before = 0;
             foreach (var other in s.Buildings) if (other != b && other.Owner == b.Owner && Post(s, other.Id) != null) before++;
             int lanes = Lanes.Count(s.Map), turn = before % lanes, middle = lanes / 2;
-            s.HouseRules.Posts.Add(new StreamPost { Building = b.Id, Lane = Lanes.Nth(s, b.Owner, turn == 0 ? middle : turn <= middle ? turn - 1 : turn) }); // with more than two towns: one of its own roads
+            int lane = Lanes.Nth(s, b.Owner, turn == 0 ? middle : turn <= middle ? turn - 1 : turn); // with more than two towns: one of its own roads
+            int shared = StreamOrders.SharedLane(s, StreamOrders.SoldierBuildings(s, b.Owner));
+            if (shared >= 0 && (before > 1 || shared != Lanes.Nth(s, b.Owner, middle))) lane = shared;
+            s.HouseRules.Posts.Add(new StreamPost { Building = b.Id, Lane = lane });
         }
 
         internal static bool Apply(MatchState s, GameDefs d, Command c)
