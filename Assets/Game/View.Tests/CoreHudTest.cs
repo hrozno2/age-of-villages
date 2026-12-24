@@ -559,6 +559,49 @@ namespace AgeOfVillages.View.Tests
                 if (AgeOfVillages.Sim.Stream.Offered(s, d, i)) Assert.AreNotEqual("building", BuildingIcons.Key(d, i), d.buildings[i].id + " has a glyph");
         }
 
+        // Owner, 24 Dec, the five cuts: the hero's card has no stance and no focus, the weather line says one thing, the town
+        // has no escort and no fortify button, and a fallen hero brings no replay while a fallen tower does. Pictures:
+        // cuts-hero and cuts-weather.
+        [UnityTest, Timeout(300000)]
+        public IEnumerator TheFiveCutsAreGoneFromTheScreen()
+        {
+            yield return StartCoreGame();
+            var runner = Object.FindAnyObjectByType<MatchRunner>();
+            var hud = Object.FindAnyObjectByType<HudController>();
+            var hudDoc = hud.GetComponent<UIDocument>();
+            var root = hudDoc.rootVisualElement;
+            var s = runner.Match.State; int me = runner.HumanPlayer;
+            Object.FindAnyObjectByType<RtsCamera>().LookAt(WorldSpace.FromMilli(Geo.TileCenter(s.Map.TownHalls[me])), 26f);
+            hud.State.SetHero(true);
+            yield return PointerAside();
+            for (int f = 0; f < 60; f++) yield return null;
+            yield return Shot(hudDoc, "cuts-hero-" + Tag, 1366, 768);
+            hud.State.SetHero(false);
+            runner.DebugFastForward(s.Weather.startTick - s.Tick + 2);
+            for (int f = 0; f < 60; f++) yield return null;
+            yield return Shot(hudDoc, "cuts-weather-" + Tag, 1366, 768);
+            if (Tag == "before") yield break;
+
+            StringAssert.StartsWith("Dust Storm: guns and towers do not reach as far", WeatherHud.LastLine);
+            Assert.IsFalse(WeatherHud.LastLine.Contains("%"), WeatherHud.LastLine);
+            hud.State.SetHero(true);
+            yield return null; yield return null;
+            Assert.IsTrue(HudOverlapTest.Shown(root.Q("hero-ability")), "the hero's card is open");
+            foreach (var name in new[] { "hero-stance-steady", "hero-focus-push" }) Assert.IsFalse(HudOverlapTest.Shown(root.Q(name)), name);
+            hud.State.SetHero(false);
+            Assert.IsNotNull(root.Q(BuildBar.WallButton), "the Town Wall stays");
+            Assert.IsNull(root.Q(BuildBar.EscortButton));
+            Assert.IsNull(root.Q(BuildBar.FortifyButton));
+
+            var chips = Cine.CineAlertChips.Current;
+            HeroSystem.HeroUnit(s, Teams.At(s, Sides.Rival(s, me), 0)).Hp = 0;
+            yield return SimWait.Ticks(runner, 8);
+            Assert.AreEqual(0, chips.Showing, "a fallen hero: no replay (" + chips.NewestText + ")");
+            s.Buildings.First(b => b.Owner != me && runner.Match.Defs.buildings[b.Def].laneTier == 1).Hp = 0;
+            yield return SimWait.Ticks(runner, 8);
+            Assert.AreEqual(1, chips.Showing, "a fallen tower: a replay");
+        }
+
         // The panel over the world at this size.
         public static IEnumerator Shot(UIDocument doc, string name, int w, int h)
         {
