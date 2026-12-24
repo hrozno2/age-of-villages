@@ -258,7 +258,7 @@ Still to design and build:
 The owner found the pack's whole houses worse than our own buildings with photo textures (20 Dec, 21:50). Kept for parts:
 the two-storey false front with a gallery (pack Build_5) could become a saloon or hotel variant. Credit it again if any part ships.
 
-## Next up: the lessons as one match (owner, 21 Dec 2026)
+## The lessons as one match (owner, 21 Dec 2026): DONE, and the old lessons deleted on 24 December
 
 The owner's words: "rework tutorials where i just watch, lets make all the tutorials one after another as a part of a standard match."
 
@@ -268,7 +268,6 @@ Draft, to be agreed before building:
 - No scene resets the town, nothing is staged to be lost, and nobody waits for a scene: while something is on its way there is always something to do.
 - A panel appears when it is first needed and then stays.
 - Skip one tip, skip all tips, and stop at any time; the match goes on as a normal one. A save remembers how far the tips are.
-- The eight short lessons go, or stay as a list to look things up (owner decides).
 - Test: a clumsy newcomer bot finishes the match; no stretch longer than ten seconds without something to do.
 
 ## Found while playing (owner, 21 Dec 2026), first after the weekly reset
@@ -300,7 +299,7 @@ Draft, to be agreed before building:
 | 14:00 food at 0, four farms and camps lost outside the wall. | Warn before it is empty, and say why. |
 | "Send match log" sent an empty form: the file has to be dragged in by hand. | Put the gist (Tools/log-short.py) into the form by itself. |
 
-So the guided first match (above) comes first, and the "next step" line belongs in every match for new players, not only in the lessons.
+So the guided first match (above) comes first, and the "next step" line belongs in every match for new players, not only in the guided one.
 ## First of all: less (owner, 21 Dec 2026)
 
 "i think we have too much going on. the resources ran out quickly in town for me, and then i panicked because i didnt know how to keep building."

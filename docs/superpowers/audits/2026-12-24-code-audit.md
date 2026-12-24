@@ -430,6 +430,12 @@ The tick order in `Sim/Core/Match.cs` calls every system in every match. "Old" i
 - **Tests:** `BoardTests`, `AutoEnlistTests`, `WaveTests`, `TraitBalanceReport`, `FusionTests`, `BoardFusionTest` go. Rewrite `LaneRouteTests`, `LaneIdTests`, `MatchCoreTests`, `ForemanTests`, `Invariants`, `MatchSceneSmokeTest`, `LossFeedbackTests`.
 
 #### J. Old lessons
+- **Done on 24 December.** Corrections to the list below:
+  - The campaign no longer blocked it: lane 8 had taken the first chapter's battle out, so nothing led to `harbour`. The chapter has a real battle again, on the core game (`battles` in `campaign-training.json`, `CampaignBattle.Lesson`): one trail, the gentlest computer, one tower to bring down, three of the guide's tips.
+  - `TrainingTerm` is a file of its own beside the chapters. `Speaker` is a constant of `GuideHud`. `TrainingProgress` keeps `Done` and `SetDone`.
+  - Not in the list and gone too: `FogOfWar.Mission` and `MissionAsks`, `PlacementController.Suggest`, `ShopSystem.Shelve`, `PlayHints.Paused`, `MovementSystem.MovePosted`, `MatchRunner.Held` and `StartPath`, the menu's page of lessons, `.training-off`.
+  - `EnemyBotOff` stays: a LAN match has no computer on the other side.
+  - `TrainingViewTest` stays, rewritten: it plays the chapters. Three rules only the lessons proved are in `StreamFirstThingsTests` now.
 - **Whole (1,243):** `Sim/Training/TrainingSystem.cs` 647, `View/Training/TrainingOverlay.cs` 313, `TrainingMarks.cs` 145, `TrainingHud.cs` 117, `TrainingLoader.cs` 21.
 - **Keep or move:**
   - `TrainingTerm` (in `TrainingDefs.cs`): the campaign's training chapters parse with it.
@@ -524,7 +530,7 @@ The tick order in `Sim/Core/Match.cs` calls every system in every match. "Old" i
 | 5 | E Calls, then comps | Comps read tokens and research, so before H and I. Needs the line-up rule |
 | 6 | G Factions | After `BuildingCost` has moved |
 | 7 | F Town plan and bonds | Reads tokens and boons; keep formations |
-| 8 | J Old lessons | Writes to the board and fusion, so before I. Needs the `harbour` battle replaced |
+| 8 | J Old lessons (**done**) | Writes to the board and fusion, so before I |
 | 9 | H Research | Its readers are gone |
 | 10 | I Waves and board | Most linked; by now few readers remain |
 | 11 | K Support and old buildings | Needs wells re-gated, `siege` data changed, looks kept |
