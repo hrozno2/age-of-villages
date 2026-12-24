@@ -305,6 +305,100 @@ namespace AgeOfVillages.Sim.Tests
             for (int i = 0; i < 20; i++) { m.Tick(); Assert.AreEqual(HeroMode.Fight, h.Mode); }
         }
 
+        // ---------------- One path for every hit ----------------
+
+        [Test]
+        public void ACoatKeepsItsHealthInAMatchWithComps()
+        {
+            var m = New(item: new ShopItemDef { hp = 300 });
+            var h = m.State.Heroes[0];
+            var u = HeroSystem.HeroUnit(m.State, h);
+            m.Tick();
+            int bare = u.MaxHp;
+            GiveItem(m, h);
+            m.Tick();
+            Assert.AreEqual(bare + 300, u.MaxHp);
+        }
+
+        [Test]
+        public void ASalveHelpsAgainstTowersAbilitiesAndTheWorldAndNeverMakesAHeroImmune()
+        {
+            var m = New();
+            var s = m.State;
+            var h = s.Heroes[0];
+            var u = HeroSystem.HeroUnit(s, h);
+            var foe = HeroSystem.HeroUnit(s, s.Heroes.First(x => x.Owner == 1));
+            int[] Hits() { return new[] { StreamStats.Hit(s, m.Defs, null, u, 1000, HitFrom.Attack), StreamStats.Hit(s, m.Defs, foe, u, 1000, HitFrom.Ability), StreamStats.Hit(s, m.Defs, foe, u, 1000, HitFrom.Splash), StreamStats.Hit(s, m.Defs, null, u, 1000, HitFrom.World) }; }
+            var bare = Hits();
+            int storm = m.Defs.houseRules.stream.brews.FindIndex(b => b.damagePercent > 0 && b.armorPercent > 0);
+            var brew = m.Defs.houseRules.stream.brews[storm];
+            s.HouseRules.BuffOf[h.Index] = storm;
+            var salved = Hits();
+            for (int i = 0; i < bare.Length; i++) Assert.AreEqual(bare[i] * (100 - brew.armorPercent) / 100, salved[i]);
+            s.HouseRules.Spoils[0].LegendHero = h.Slot;
+            h.Level = 10;
+            Assert.Greater(StreamStats.Hit(s, m.Defs, null, u, 1000, HitFrom.Attack), 200, "brew, legend and level together");
+            var weak = Soldier(m, "hawker", 1, foe.Pos);
+            Assert.Greater(StreamStats.Hit(s, m.Defs, u, weak, 1000, HitFrom.Ability), 1500, "and its own abilities hit harder too");
+        }
+
+        [Test]
+        public void ArmorOfTheHeroInFrontDoesNotCoverTheSoldiersBesideIt()
+        {
+            var m = New();
+            var at = Middle(m);
+            var h = Alone(m, "prospector", at, out var hu);
+            h.Level = 10;
+            var beside = Soldier(m, "hawker", 0, Right(at, -500));
+            Soldier(m, "fieldcannon", 1, Right(at, 5000), 1000);
+            CombatSystem.Step(m.State, m.Defs);
+            Assert.AreEqual(1000, beside.MaxHp - beside.Hp);
+            Assert.Less(hu.MaxHp - hu.Hp, 700);
+        }
+
+        [Test]
+        public void TrainsAndFloodsPassUnderAnAirship()
+        {
+            var m = New();
+            Assert.AreEqual(0, StreamStats.Hit(m.State, m.Defs, null, Soldier(m, "airship", 1, Middle(m)), 1000, HitFrom.World));
+            Assert.AreEqual(1000, StreamStats.Hit(m.State, m.Defs, null, Soldier(m, "deputy", 1, Middle(m)), 1000, HitFrom.World));
+        }
+
+        [Test]
+        public void AFistDoesNotSplashAnAirship()
+        {
+            var m = New();
+            var at = Middle(m);
+            Alone(m, "prospector", at, out var hu);
+            hu.Damage = 1000;
+            var foe = Soldier(m, "deputy", 1, Right(at, 1000));
+            var airship = Soldier(m, "airship", 1, Right(at, 1500));
+            CombatSystem.Step(m.State, m.Defs);
+            Assert.Less(foe.Hp, foe.MaxHp);
+            Assert.AreEqual(airship.MaxHp, airship.Hp);
+        }
+
+        [Test]
+        public void AnAbilityBreaksARecall()
+        {
+            var m = New();
+            var s = m.State;
+            var at = Middle(m);
+            var h = s.Heroes.First(x => x.Owner == 0);
+            var u = HeroSystem.HeroUnit(s, h);
+            var other = s.Heroes.First(x => x.Owner == 1);
+            other.Def = m.Defs.heroes.FindIndex(x => x.id == "tinkerer");
+            var ou = HeroSystem.HeroUnit(s, other);
+            s.Units.RemoveAll(x => x != u && x != ou);
+            foreach (var o in s.Heroes) if (o != h && o != other) { o.UnitId = 0; o.Mode = HeroMode.Dead; o.RespawnTicks = 1000000; }
+            u.Pos = at; ou.Pos = Right(at, 4800); // in reach of its sparks only
+            ou.Cooldown = 1000;
+            m.Tick();
+            Assert.Greater(TeamSystem.Of(s, other).AbilityCooldown, 0, "the sparks flew");
+            m.Tick();
+            Assert.Less(TeamSystem.Of(s, h).QuietTicks, 5, "a hit is a hit");
+        }
+
         [Test]
         public void ASavedCoreGameGoesOnExactlyAsTheOriginal()
         {

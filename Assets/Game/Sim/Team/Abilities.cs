@@ -151,7 +151,7 @@ namespace AgeOfVillages.Sim
                 var b = s.Buildings[sc.BlastIndex[k]];
                 int dmg = sc.BlastDamage[k];
                 if (LaneShield.Shielded(s, d, b)) dmg = LaneShield.ShieldedDamage(s, d, dmg);
-                b.Hp -= LaneSystem.StructureDamage(s, d, b, dmg);
+                b.Hp -= Stream.On(s) ? CombatSystem.StructureTakes(s, d, b, DefIndex.Building(d, Placement.TownHallId), dmg) : LaneSystem.StructureDamage(s, d, b, dmg);
             }
         }
 
