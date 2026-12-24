@@ -61,24 +61,24 @@ namespace AgeOfVillages.View
         public float panWidth = 1.6f, maxPan = 0.6f;
     }
 
-    /// <summary>Music levels and how the layers follow the match.</summary>
+    /// <summary>Music levels and how the songs follow the match (see <see cref="MatchMusic"/>).</summary>
     [Serializable]
     public class MusicTuning
     {
-        /// <summary>Level of a music layer at full (times the clip's peak).</summary>
-        public float gain = 0.16f;
-        /// <summary>The fight level (see <see cref="AudioEvents.Combat"/>) at which the tension layer is fully in.</summary>
-        public float tensionAt = 6f;
-        /// <summary>Seconds to cross-fade into and out of tension.</summary>
-        public float rise = 2.5f, fall = 6f;
-        /// <summary>The town layer's level while tension is fully in (the layers share the bars, so they blend).</summary>
-        public float townUnderTension = 0.45f;
-        /// <summary>Seconds a cue's layers fade in or out.</summary>
-        public float fade = 1.5f;
-        /// <summary>Level of the title theme, the stings and the faction motifs.</summary>
+        /// <summary>The fight level (see <see cref="AudioEvents.Combat"/>) at which a fight song starts, and the share of it below which the fight is over.</summary>
+        public float tensionAt = 14f, fightOver = 0.2f;
+        /// <summary>Seconds a fight song takes to come in and to go, and any other song.</summary>
+        public float rise = 3f, fall = 7f, fade = 2f;
+        /// <summary>Seconds without music after every song.</summary>
+        public float rest = 35f;
+        /// <summary>The second each fight song starts at (fight2 opens too softly for a fight).</summary>
+        public float[] fightFrom = { 0f, 52f };
+        /// <summary>How loud the title song is on the end screen, of its level in the menu.</summary>
+        public float endLevel = 0.5f;
+        /// <summary>Level of the stings and the faction motifs.</summary>
         public float cueGain = 0.2f;
-        /// <summary>Level of the recorded tracks (title, town, fight, defeat).</summary>
-        public float recordedGain = 0.12f;
+        /// <summary>Level of the recorded songs (title, calm, fight, defeat).</summary>
+        public float recordedGain = 0.16f;
     }
 
     /// <summary>Big moments duck the music: down by depth, attack and release in seconds.</summary>
@@ -144,10 +144,11 @@ namespace AgeOfVillages.View
         /// <summary>Pooled AudioSources for one-shots.</summary>
         public int maxVoices = 24;
         /// <summary>The sum of every playing voice's peak amplitude (beds included) is kept under this, so the mix cannot clip.</summary>
-        public float mixBudget = 0.9f;
+        public float mixBudget = 0.94f;
+        /// <summary>The finished mix is lifted this many times (see <see cref="Loudness"/>).</summary>
+        public float loudness = 5f;
         /// <summary>A voice that would get less than this fraction of its wanted level is dropped instead.</summary>
         public float minGrant = 0.35f;
-        public float masterDefault = 0.8f;
         public ListenerTuning listener = new ListenerTuning();
         public MusicTuning music = new MusicTuning();
         public DuckTuning duck = new DuckTuning();

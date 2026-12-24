@@ -13,8 +13,8 @@ namespace AgeOfVillages.View
     /// cues when first wanted) and turns them into AudioClips a few per frame; plays one-shots on a fixed pool of
     /// AudioSources through the <see cref="SoundDirector"/> (distance from the camera, voice limit with priority,
     /// a peak budget so the mix cannot clip); mixes four buses (music, effects, ambience, interface) at the player's
-    /// <see cref="SoundSettings"/> volumes; runs the adaptive score (title, the town and tension layers cross-fading by
-    /// the fight level, the high-noon cue's tolls and held silence, the end stings, the faction motifs); ducks the music
+    /// <see cref="SoundSettings"/> volumes; plays the music (the title song, the match's songs as <see cref="MatchMusic"/> picks
+    /// them, the high-noon cue's tolls and held silence, the end stings, the faction motifs); ducks the music
     /// under big moments; and keeps the map's wind, positional loops (campfire, river) and distant birds and creaks.
     /// The trigger API is <see cref="Sfx"/>, <see cref="Music"/> and <see cref="Ambience"/>. Nothing allocates per frame.
     /// Without an audio device it stays silent and never throws.
@@ -49,6 +49,8 @@ namespace AgeOfVillages.View
         /// <summary>The menu plays the title theme; a match is picked up by its <see cref="MatchAudio"/>.</summary>
         static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
         {
+            var ear = FindAnyObjectByType<AudioListener>();
+            if (ear != null && ear.GetComponent<Loudness>() == null) ear.gameObject.AddComponent<Loudness>();
             if (FindAnyObjectByType<MainMenu>() != null) { var e = Ensure(); if (e != null) { e.CueMusic(AgeOfVillages.View.Cue.Title); e.rescanUiAt = 0; } }
             else if (Instance != null) Instance.rescanUiAt = 0;
         }
@@ -71,13 +73,14 @@ namespace AgeOfVillages.View
         float[][][] sfxData;
         float[][] bedData, cueData;
         bool[] cueAsked, bedAsked;
+        int batch; // counts the sound devices: what the worker still made for the last one is dropped
         Thread worker;
         volatile bool quitting;
 
         // Sources.
         AudioSource[] pool;
         Bus[] poolBus;
-        AudioSource title, town, tension, sting, wind, weather;
+        AudioSource title, calm, fight, sting, wind, weather;
         // A voice cut short is faded out over a few hundredths of a second on one of these, not stopped dead (which clicked).
         const int Tails = 6;
         const float TailSeconds = 0.06f;
@@ -91,17 +94,17 @@ namespace AgeOfVillages.View
         readonly Vector3[] emitterTo = new Vector3[Emitters];
         readonly bool[] emitterOn = new bool[Emitters];
 
-        // Recorded music (Resources/Music). Where a list is empty the piece made in code (see Score) plays instead.
+        // Recorded music (Resources/Music).
         AudioClip recTitle, recDefeat;
-        AudioClip[] recTown, recFight;
-        int townAt = -1, fightAt = -1;
+        AudioClip[] calmSongs, fightSongs;
 
         // Music state.
+        const Cue NoSting = (Cue)255;
         Mode mode;
-        bool layersStarted;
-        float titleLevel, townLevel, tensionLevel, intensity, duckLevel = 1f;
-        double holdTensionUntil, silenceUntil, motifUntil, duckUntil;
-        Cue pendingSting = (Cue)255;
+        MatchMusic music;
+        float titleLevel, intensity, duckLevel = 1f;
+        double silenceUntil, duckUntil;
+        Cue pendingSting = NoSting;
         Bed windBed = Bed.WindDesert;
         bool windWanted, birds = true;
         Bed weatherBed;
@@ -118,7 +121,7 @@ namespace AgeOfVillages.View
         readonly List<VisualElement> hooked = new List<VisualElement>(8);
         UIDocument[] docs;
         int rescanUiAt = -1;
-        int frame;
+        int frame, movedAt; // the frame the pointer last moved in
 
         // Stats.
         readonly Stopwatch work = new Stopwatch();
@@ -128,7 +131,7 @@ namespace AgeOfVillages.View
 
         public SoundDirector Director { get { return director; } }
         public AudioTuning Tuning { get { return tuning; } }
-        /// <summary>Every effect clip is made.</summary>
+        /// <summary>Every effect clip is made (also after a new sound device).</summary>
         public bool Ready { get { return sfxReady >= Synth.Count; } }
         public bool Silent { get { return silent; } }
         /// <summary>Voices started and refused (limits, distance) since the last <see cref="ResetStats"/>.</summary>
@@ -142,8 +145,8 @@ namespace AgeOfVillages.View
         public long AllocatedBytes { get { return allocated; } }
         public int Frames { get { return frames; } }
         public float Intensity { get { return intensity; } }
-        public float TensionLevel { get { return tensionLevel; } }
-        public float TownLevel { get { return townLevel; } }
+        public float TensionLevel { get { return music.Fight.Level; } }
+        public float TownLevel { get { return music.Calm.Level; } }
         public float DuckLevel { get { return duckLevel; } }
         public bool InSilence { get { return Now < silenceUntil; } }
         public bool CueReady(Cue c) { return cues[(int)c] != null; }
@@ -174,18 +177,13 @@ namespace AgeOfVillages.View
             pool = new AudioSource[tuning.maxVoices];
             poolBus = new Bus[tuning.maxVoices];
             for (int i = 0; i < pool.Length; i++) pool[i] = Source(false, 128);
-            title = Source(true, 0); town = Source(true, 0); tension = Source(true, 0); sting = Source(false, 0);
+            title = Source(true, 0); calm = Source(false, 0); fight = Source(false, 0); sting = Source(false, 0);
             wind = Source(true, 10); weather = Source(true, 10);
             for (int i = 0; i < Tails; i++) tail[i] = Source(false, 128);
             for (int i = 0; i < Emitters; i++) emitter[i] = Source(true, 20);
 
-            lock (sync)
-            {
-                for (int i = 0; i < n; i++) normal.Enqueue(i);
-                // The beds are made when a map or a weather first wants them: each is over 2 MB, and a match uses four or five.
-                // The match layers are wanted soon in any session; make them early, behind the effects.
-                Ask((int)AgeOfVillages.View.Cue.Town, false); Ask((int)AgeOfVillages.View.Cue.Tension, false);
-            }
+            MakeClips();
+            AudioSettings.OnAudioConfigurationChanged += OnNewDevice;
             // Normal priority: on macOS a below-normal thread drops to background QoS and is throttled hard.
             worker = new Thread(Work) { IsBackground = true, Name = "AudioSynth" };
             worker.Start();
@@ -237,10 +235,36 @@ namespace AgeOfVillages.View
             }
         }
 
+        /// <summary>Has the worker make every effect, and the beds and cues that are wanted so far: the interface's sounds and the beds first.
+        /// (Beds and cues are made when first asked for: a bed is over 2 MB, and a match uses four or five.)</summary>
+        void MakeClips()
+        {
+            lock (sync)
+            {
+                batch++;
+                urgent.Clear(); normal.Clear(); done.Clear();
+                for (int i = 0; i < Synth.Count; i++) (Synth.BusOf((Sound)i) == Bus.Ui ? urgent : normal).Enqueue(i);
+                for (int i = 0; i < Beds.Count; i++) if (bedAsked[i]) urgent.Enqueue(Synth.Count + i);
+                for (int i = 0; i < Score.Count; i++) if (cueAsked[i]) normal.Enqueue(Synth.Count + Beds.Count + i);
+                Monitor.Pulse(sync);
+            }
+        }
+
+        /// <summary>A new sound device (headphones in or out) stops every source and empties every clip made in code: make them again.
+        /// What plays starts again by itself, a match's song where it was, at the player's volume.</summary>
+        void OnNewDevice(bool deviceWasChanged)
+        {
+            GameSettings.ApplyVolume();
+            DestroyClips();
+            sfxReady = 0;
+            silent = false;
+            MakeClips();
+        }
+
         // Called with the lock held.
         void Ask(int cue, bool first)
         {
-            if (cueAsked[cue]) return;
+            if (cueAsked[cue] || cues[cue] != null) return;
             cueAsked[cue] = true;
             (first ? urgent : normal).Enqueue(Synth.Count + Beds.Count + cue);
             Monitor.Pulse(sync);
@@ -251,12 +275,13 @@ namespace AgeOfVillages.View
             var sw = new Stopwatch();
             while (!quitting)
             {
-                int job;
+                int job, of;
                 lock (sync)
                 {
                     while (urgent.Count == 0 && normal.Count == 0 && !quitting) Monitor.Wait(sync);
                     if (quitting) return;
                     job = urgent.Count > 0 ? urgent.Dequeue() : normal.Dequeue();
+                    of = batch;
                 }
                 sw.Restart();
                 try
@@ -274,7 +299,7 @@ namespace AgeOfVillages.View
                 }
                 catch (Exception) { }
                 sw.Stop();
-                lock (sync) { SynthMs += (float)sw.Elapsed.TotalMilliseconds; done.Enqueue(job); }
+                lock (sync) { SynthMs += (float)sw.Elapsed.TotalMilliseconds; if (of == batch) done.Enqueue(job); }
             }
         }
 
@@ -284,15 +309,16 @@ namespace AgeOfVillages.View
             lock (sync) Monitor.PulseAll(sync);
             Unhook();
             if (Instance == this) Instance = null;
-            DestroyClips();
+            AudioSettings.OnAudioConfigurationChanged -= OnNewDevice;
+            if (sfx != null) DestroyClips();
         }
 
+        /// <summary>Every clip made in code goes; the recordings stay.</summary>
         void DestroyClips()
         {
-            if (sfx != null) foreach (var vs in sfx) if (vs != null) foreach (var c in vs) if (c != null) Destroy(c);
-            if (beds != null) foreach (var c in beds) if (c != null) Destroy(c);
-            // The recordings are assets, not clips made here.
-            if (cues != null) foreach (var c in cues) if (c != null && c != recTitle && c != recDefeat && Array.IndexOf(recTown, c) < 0 && Array.IndexOf(recFight, c) < 0) Destroy(c);
+            for (int i = 0; i < sfx.Length; i++) { if (sfx[i] != null) foreach (var c in sfx[i]) if (c != null) Destroy(c); sfx[i] = null; }
+            for (int i = 0; i < beds.Length; i++) { if (beds[i] != null) Destroy(beds[i]); beds[i] = null; }
+            for (int i = 0; i < cues.Length; i++) if (cueAsked[i]) { if (cues[i] != null) Destroy(cues[i]); cues[i] = null; }
         }
 
         static float PeakOf(float[] x) { float m = 0f; for (int i = 0; i < x.Length; i++) { float a = x[i] < 0f ? -x[i] : x[i]; if (a > m) m = a; } return m; }
@@ -400,28 +426,32 @@ namespace AgeOfVillages.View
 
         // ---------------- Music ----------------
 
+        /// <summary>A match begins: with a calm song. The fight songs come with the fight level (<see cref="SetIntensity"/>).</summary>
+        public void BeginMatch()
+        {
+            mode = Mode.Match;
+            intensity = 0f;
+            music.Begin();
+            sting.Stop();
+            pendingSting = NoSting;
+        }
+
         /// <summary>Starts a music cue (see <see cref="Score"/>); unknown values are ignored.</summary>
         public void CueMusic(Cue c)
         {
             if ((int)c >= Score.Count) return;
             lock (sync) Ask((int)c, true);
-            double now = Now;
             switch (c)
             {
-                case AgeOfVillages.View.Cue.Title: mode = Mode.Title; StopLayers(); sting.Stop(); break;
-                case AgeOfVillages.View.Cue.Town: if (mode != Mode.Match) { mode = Mode.Match; layersStarted = false; sting.Stop(); pendingSting = (Cue)255; } holdTensionUntil = 0; break;
-                case AgeOfVillages.View.Cue.Tension: if (mode != Mode.Match) { mode = Mode.Match; layersStarted = false; } holdTensionUntil = now + 20.0; break;
-                case AgeOfVillages.View.Cue.HighNoon:
-                    if (mode != Mode.Match) { mode = Mode.Match; layersStarted = false; }
-                    float len = Score.Of(c).Seconds + 1f;
-                    silenceUntil = now + len;
-                    holdTensionUntil = now + len + 20.0;
-                    pendingSting = c;
-                    break;
+                case AgeOfVillages.View.Cue.Title: mode = Mode.Title; sting.Stop(); pendingSting = NoSting; break;
+                case AgeOfVillages.View.Cue.HighNoon: silenceUntil = Now + Score.Of(c).Seconds + 1f; pendingSting = c; break;
                 case AgeOfVillages.View.Cue.Victory: case AgeOfVillages.View.Cue.Defeat: mode = Mode.Ended; pendingSting = c; break;
-                default: motifUntil = now + Score.Of(c).Seconds + 0.5; pendingSting = c; break;
+                default: Duck(Score.Of(c).Seconds); pendingSting = c; break;
             }
         }
+
+        /// <summary>The match is over and nobody won: no piece for the end, only the quiet music after it.</summary>
+        public void EndInADraw() { mode = Mode.Ended; }
 
         /// <summary>Makes a cue ahead of time (behind what is already asked for), so it plays at once when cued.</summary>
         public void Prepare(Cue c)
@@ -430,7 +460,7 @@ namespace AgeOfVillages.View
             lock (sync) Ask((int)c, false);
         }
 
-        /// <summary>The fight level 0..1 the tension layer follows.</summary>
+        /// <summary>The fight level 0..1 the match's music follows.</summary>
         public void SetIntensity(float v) { intensity = Mathf.Clamp01(v); }
 
         /// <summary>Ducks the music for this many seconds (big moments; also done by any sound at or above the duck's priority).</summary>
@@ -450,19 +480,18 @@ namespace AgeOfVillages.View
             birds = true;
         }
 
-        void StopLayers() { layersStarted = false; }
-
-        static readonly string[] TownTracks = { "Music/town1", "Music/town2", "Music/town3" }, FightTracks = { "Music/fight1", "Music/fight2" };
+        static readonly string[] CalmTracks = { "Music/town1", "Music/town2", "Music/town3" }, FightTracks = { "Music/fight1", "Music/fight2" };
 
         void LoadRecorded()
         {
             recTitle = Resources.Load<AudioClip>("Music/title");
             recDefeat = Resources.Load<AudioClip>("Music/defeat");
-            recTown = LoadAll(TownTracks);
-            recFight = LoadAll(FightTracks);
-            if (recTitle != null) Take(AgeOfVillages.View.Cue.Title, recTitle);
-            if (recDefeat != null) Take(AgeOfVillages.View.Cue.Defeat, recDefeat);
-            if (Recorded) { Take(AgeOfVillages.View.Cue.Town, recTown[0]); Take(AgeOfVillages.View.Cue.Tension, recFight[0]); }
+            calmSongs = LoadAll(CalmTracks);
+            fightSongs = LoadAll(FightTracks);
+            music = new MatchMusic(tuning.music, Seconds(calmSongs), Seconds(fightSongs));
+            // A cue with a recording is not made in code.
+            cues[(int)AgeOfVillages.View.Cue.Title] = recTitle;
+            cues[(int)AgeOfVillages.View.Cue.Defeat] = recDefeat;
         }
 
         static AudioClip[] LoadAll(string[] paths)
@@ -472,42 +501,18 @@ namespace AgeOfVillages.View
             return l.ToArray();
         }
 
-        void Take(Cue c, AudioClip clip) { cues[(int)c] = clip; cueAsked[(int)c] = true; } // never made in code
+        static float[] Seconds(AudioClip[] songs) { return Array.ConvertAll(songs, s => s.length); }
 
-        /// <summary>The match plays recordings: the town's and the fight's tracks share no bars, so they cross-fade whole.</summary>
-        bool Recorded { get { return recTown != null && recTown.Length > 0 && recFight.Length > 0; } }
-
-        /// <summary>The town's tracks follow one another; a fight takes the next of its own each time the music turns to it.</summary>
-        void UpdateRecorded(float wantTension)
+        /// <summary>Plays what the deck says, and tells it where the song really is.</summary>
+        static void Follow(AudioSource a, MatchMusic.Deck deck, AudioClip[] songs, float gain)
         {
-            if (!town.isPlaying)
-            {
-                townAt = (townAt + 1) % recTown.Length;
-                town.loop = false; town.clip = recTown[townAt]; town.Play();
-            }
-            if (wantTension > 0.5f && tensionLevel <= 0f)
-            {
-                fightAt = (fightAt + 1) % recFight.Length;
-                tension.loop = true; tension.clip = recFight[fightAt]; tension.Play();
-            }
-            else if (wantTension <= 0.5f && tensionLevel <= 0f && tension.isPlaying) tension.Stop();
-            layersStarted = true;
-        }
-
-        void StartLayers()
-        {
-            var tc = cues[(int)AgeOfVillages.View.Cue.Town];
-            var xc = cues[(int)AgeOfVillages.View.Cue.Tension];
-            if (tc == null || xc == null || silent) return;
-            try
-            {
-                town.clip = tc; tension.clip = xc;
-                // Started together on the audio clock, so the two layers stay bar for bar in step.
-                double at = UnityEngine.AudioSettings.dspTime + 0.1;
-                town.PlayScheduled(at); tension.PlayScheduled(at);
-                layersStarted = true;
-            }
-            catch (Exception) { silent = true; }
+            if (deck.Song < 0) return;
+            var song = songs[deck.Song];
+            bool on = deck.Level > 0f;
+            a.volume = deck.Level * gain;
+            if (a.isPlaying && (!on || a.clip != song)) a.Stop();
+            if (a.isPlaying) deck.At = a.time;
+            else if (on && deck.Left > 0f) { a.clip = song; a.time = deck.At; a.Play(); }
         }
 
         static float Toward(float cur, float target, float seconds, float dt)
@@ -522,47 +527,26 @@ namespace AgeOfVillages.View
             var mt = tuning.music;
             float bus = SoundSettings.Get(Bus.Music);
 
-            float wantTitle = mode == Mode.Title ? 1f : 0f;
-            float wantTension = 0f, wantTown = 0f;
-            if (mode == Mode.Match)
-            {
-                float t = now < holdTensionUntil ? 1f : intensity;
-                wantTension = t;
-                wantTown = 1f - (1f - mt.townUnderTension) * t;
-                if (now < silenceUntil) { wantTension = 0f; wantTown = 0f; }
-                else if (now < motifUntil) { wantTension *= 0.35f; wantTown *= 0.35f; }
-                if (Recorded)
-                {
-                    // Half a fight is no song: it is either the town's music or the fight's.
-                    wantTension = t > (tensionLevel > 0f ? 0.25f : 0.6f) ? 1f : 0f;
-                    wantTown = 1f - wantTension;
-                    if (now < silenceUntil) { wantTension = 0f; wantTown = 0f; }
-                    else if (now < motifUntil) { wantTension *= 0.35f; wantTown *= 0.35f; }
-                    if (!silent) UpdateRecorded(wantTension > 0f ? 1f : 0f);
-                }
-                else if (!layersStarted) StartLayers();
-            }
-            titleLevel = Toward(titleLevel, wantTitle, mt.fade, dt);
-            float silenceFade = now < silenceUntil ? 0.6f : 0f;
-            tensionLevel = Toward(tensionLevel, wantTension, silenceFade > 0f ? silenceFade : wantTension > tensionLevel ? mt.rise : mt.fall, dt);
-            townLevel = Toward(townLevel, wantTown, silenceFade > 0f ? silenceFade : mt.fade, dt);
+            music.Step(dt, intensity, mode != Mode.Match || now < silenceUntil);
+            // The title song in the menu, and softly on the end screen once the piece for the win or the loss is over.
+            bool over = mode == Mode.Ended && pendingSting == NoSting && !sting.isPlaying;
+            titleLevel = Toward(titleLevel, mode == Mode.Title ? 1f : over ? mt.endLevel : 0f, mt.fade, dt);
 
             bool ducked = now < duckUntil;
             var dk = tuning.duck;
             duckLevel = Toward(duckLevel, ducked ? 1f - dk.depth : 1f, ducked ? dk.attack : dk.release, dt);
 
             if (silent) return;
+            float song = mt.recordedGain * bus * duckLevel;
+            Follow(calm, music.Calm, calmSongs, song);
+            Follow(fight, music.Fight, fightSongs, song);
             // The title theme starts when made, and only while wanted.
             var tclip = cues[(int)AgeOfVillages.View.Cue.Title];
-            if (mode == Mode.Title && tclip != null && !title.isPlaying) { title.clip = tclip; title.Play(); }
+            if (titleLevel > 0f && tclip != null && !title.isPlaying) { title.clip = tclip; title.Play(); }
             if (titleLevel <= 0f && title.isPlaying) title.Stop();
             title.volume = titleLevel * (recTitle != null ? mt.recordedGain : mt.cueGain) * bus * duckLevel;
-            float layer = Recorded ? mt.recordedGain : mt.gain;
-            town.volume = townLevel * layer * bus * duckLevel;
-            tension.volume = tensionLevel * layer * bus * duckLevel;
-            if (mode != Mode.Match && townLevel <= 0f && tensionLevel <= 0f && (town.isPlaying || tension.isPlaying)) { town.Stop(); tension.Stop(); layersStarted = false; }
 
-            if ((int)pendingSting < Score.Count)
+            if (pendingSting != NoSting)
             {
                 var sc = cues[(int)pendingSting];
                 if (sc != null)
@@ -570,7 +554,7 @@ namespace AgeOfVillages.View
                     sting.Stop();
                     sting.clip = sc;
                     sting.Play();
-                    pendingSting = (Cue)255;
+                    pendingSting = NoSting;
                 }
             }
             sting.volume = (sting.clip != null && sting.clip == recDefeat ? mt.recordedGain : mt.cueGain * 1.4f) * bus;
@@ -712,6 +696,8 @@ namespace AgeOfVillages.View
                 var root = docs[i] != null ? docs[i].rootVisualElement : null;
                 if (root == null || hooked.Contains(root)) continue;
                 root.RegisterCallback<ClickEvent>(OnUiClick, TrickleDown.TrickleDown);
+                root.RegisterCallback<NavigationSubmitEvent>(OnUiClick, TrickleDown.TrickleDown);
+                root.RegisterCallback<PointerMoveEvent>(OnUiMove, TrickleDown.TrickleDown);
                 root.RegisterCallback<PointerEnterEvent>(OnUiHover, TrickleDown.TrickleDown);
                 hooked.Add(root);
             }
@@ -724,6 +710,8 @@ namespace AgeOfVillages.View
             {
                 if (root == null) continue;
                 root.UnregisterCallback<ClickEvent>(OnUiClick, TrickleDown.TrickleDown);
+                root.UnregisterCallback<NavigationSubmitEvent>(OnUiClick, TrickleDown.TrickleDown);
+                root.UnregisterCallback<PointerMoveEvent>(OnUiMove, TrickleDown.TrickleDown);
                 root.UnregisterCallback<PointerEnterEvent>(OnUiHover, TrickleDown.TrickleDown);
             }
             hooked.Clear();
@@ -732,15 +720,18 @@ namespace AgeOfVillages.View
         /// <summary>Hooks clicks and hovers on every UI document now in the scene (a match calls this after its HUD is up).</summary>
         public void RescanUi() { rescanUiAt = 0; }
 
-        void OnUiClick(ClickEvent e)
+        void OnUiClick(EventBase e)
         {
             for (var el = e.target as VisualElement; el != null; el = el.parent)
                 if (el is Button) { Play(Sound.UiClick, true, Vector3.zero); return; }
         }
 
+        void OnUiMove(PointerMoveEvent e) { movedAt = frame; }
+
+        // The pointer moved onto a button. (One that appears under a resting pointer, as when a click opens a screen, makes no sound.)
         void OnUiHover(PointerEnterEvent e)
         {
-            if (e.target is Button b && b.enabledInHierarchy) Play(Sound.UiHover, true, Vector3.zero);
+            if (movedAt == frame && e.target is Button b && b.enabledInHierarchy) Play(Sound.UiHover, true, Vector3.zero);
         }
 
         // Panels that open and close by a class: the drawer sound when one appears or goes. Watched from here, so the
@@ -833,15 +824,15 @@ namespace AgeOfVillages.View
     }
 
     /// <summary>
-    /// The score by cue id, for any lane: <c>Music.Cue("highNoon")</c>. Ids: title, town, tension, highNoon, victory,
-    /// defeat, compact, saints, kin, dominion. Unknown ids are ignored.
+    /// The score by cue id, for any lane: <c>Music.Cue("highNoon")</c>. Ids: title, highNoon, victory, defeat, compact, saints,
+    /// kin, dominion. Unknown ids are ignored.
     /// </summary>
     public static class Music
     {
         public static bool Has(string id) { return Score.TryParse(id, out _); }
         public static void Cue(string id) { if (Score.TryParse(id, out var c)) Cue(c); }
         public static void Cue(AgeOfVillages.View.Cue c) { var e = AudioEngine.Ensure(); if (e != null) e.CueMusic(c); }
-        /// <summary>The fight level 0..1 (a match sets it every tick from the heroes' fighting).</summary>
+        /// <summary>The fight level 0..1 (a match sets it every tick, see <see cref="AudioEvents.Combat"/>).</summary>
         public static void SetIntensity(float v) { var e = AudioEngine.Instance; if (e != null) e.SetIntensity(v); }
         /// <summary>Lowers the music for a few seconds under a big moment (a cinematic line, an explosion).</summary>
         public static void Duck(float seconds) { var e = AudioEngine.Instance; if (e != null) e.Duck(seconds); }

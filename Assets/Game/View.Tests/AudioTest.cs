@@ -145,13 +145,10 @@ namespace AgeOfVillages.View.Tests
         }
 
         [Test]
-        public void EveryMusicCueRendersWithinBoundsAndTheLayersLoopInStep()
+        public void EveryMusicCueRendersWithinBounds()
         {
             int rate = AudioTuning.Load().sampleRate;
             var table = new StringBuilder();
-            var town = Score.Of(Cue.Town); var tension = Score.Of(Cue.Tension);
-            Assert.AreEqual(town.Bpm, tension.Bpm, "the match layers share a tempo");
-            Assert.AreEqual(town.Bars, tension.Bars, "and a length, so they cross-fade bar for bar");
             for (int i = 0; i < Score.Count; i++)
             {
                 var c = (Cue)i;
@@ -241,7 +238,7 @@ namespace AgeOfVillages.View.Tests
         /// <summary>
         /// A Badlands 5v5 with bots on both sides: every sound the sim's events ask for goes through the director as if
         /// played right under the camera (the loudest case), and the samples (the chosen variants) are mixed offline with
-        /// both music layers and the wind. The voice caps hold every tick and the mixed peak stays under full scale.
+        /// a song and the wind. The voice caps hold every tick and the mixed peak stays under full scale.
         /// </summary>
         [Test]
         public void AFiveVersusFiveFightStaysWithinTheVoiceLimitsAndDoesNotClip()
@@ -278,10 +275,7 @@ namespace AgeOfVillages.View.Tests
             long done = 0;
             float mixPeak = 0f, worstUsed = 0f, worstCombat = 0f;
             int worstVoices = 0, busiestTick = 0;
-            var town = Score.Render(Cue.Town, rate);
-            var tension = Score.Render(Cue.Tension, rate);
             var wind = Beds.Make(Bed.WindDesert, rate);
-            float musicGain = t.music.gain, under = t.music.townUnderTension;
 
             const int ticks = 3600;
             for (int tick = 1; tick <= ticks && session.Match.State.Winner == Winner.None; tick++)
@@ -289,12 +283,12 @@ namespace AgeOfVillages.View.Tests
                 session.Step();
                 double now = tick * 0.1;
                 long upto = (long)(now * rate);
-                // The worst case for the beds: tension fully in, the town layer under it, the wind.
+                // The worst case for the beds: a song at the peak of its recording all the time, and the wind.
                 for (long i = done; i < upto; i++)
                 {
                     int r = (int)(i % ring);
-                    float v = mix[r] + (tension[i % tension.Length] + town[i % town.Length] * under) * musicGain + wind[i % wind.Length] * t.ambience.windGain;
-                    mixPeak = Mathf.Max(mixPeak, Mathf.Abs(v));
+                    float v = mix[r] + wind[i % wind.Length] * t.ambience.windGain;
+                    mixPeak = Mathf.Max(mixPeak, Mathf.Abs(v) + t.music.recordedGain);
                     mix[r] = 0f;
                 }
                 done = upto;
@@ -336,7 +330,7 @@ namespace AgeOfVillages.View.Tests
             Assert.AreEqual(director.Limiter.Budget, worstUsed, 0.01f, "the fight filled the budget, so the limiter was tested");
             Assert.Greater(requested[(int)Sound.HeroDeath], 0, "heroes died");
             Assert.Greater(requested[(int)Sound.Footsteps], 0, "units walked");
-            Assert.Greater(worstCombat, t.music.tensionAt, "the heroes' fight brings the tension layer fully in");
+            Assert.Greater(worstCombat, t.music.tensionAt, "the heroes' fight brings the fight music");
             Assert.LessOrEqual(worstVoices, t.maxVoices);
             Assert.LessOrEqual(worstUsed, director.Limiter.Budget + 1e-4f);
             Assert.Less(mixPeak, 0.95f, "the mix stays under full scale");
@@ -368,7 +362,7 @@ namespace AgeOfVillages.View.Tests
             Assert.IsNotNull(audio, "the audio attaches itself to the match");
             var engine = audio.Engine;
             Assert.IsNotNull(engine, "the engine is up");
-            yield return WaitReady(engine, Cue.Town, Cue.Tension);
+            yield return WaitReady(engine);
             engine.ResetStats();
             for (int i = 0; i < 60 && engine.Started == 0; i++) { runner.DebugFastForward(30); yield return null; }
             Assert.Greater(engine.Started, 0, "the fight made sounds");
@@ -376,11 +370,11 @@ namespace AgeOfVillages.View.Tests
             for (int i = 0; i < 30; i++) yield return null;
             Assert.Greater(engine.TownLevel, 0f, "the town layer plays");
 
-            audio.SetMaster(0.5f);
+            GameSettings.SetMaster(0.5f);
             Assert.AreEqual(0.5f, PlayerPrefs.GetFloat(MatchAudio.MasterKey), 1e-4f);
-            audio.SetMuted(true);
+            GameSettings.SetMuted(true);
             Assert.AreEqual(0f, AudioListener.volume);
-            audio.SetMuted(false);
+            GameSettings.SetMuted(false);
             Assert.AreEqual(0.5f, AudioListener.volume, 1e-4f);
             int started = engine.Started;
             Sfx.Play("ui.click");
@@ -440,7 +434,7 @@ namespace AgeOfVillages.View.Tests
             yield return SimWait.SceneStarted();
             var runner = UnityEngine.Object.FindAnyObjectByType<MatchRunner>();
             var engine = runner.GetComponent<MatchAudio>().Engine;
-            yield return WaitReady(engine, Cue.Town, Cue.Tension, Cue.HighNoon);
+            yield return WaitReady(engine, Cue.HighNoon);
             runner.Paused = true;
             yield return null;
 
@@ -477,7 +471,7 @@ namespace AgeOfVillages.View.Tests
             var runner = UnityEngine.Object.FindAnyObjectByType<MatchRunner>();
             var audio = runner.GetComponent<MatchAudio>();
             var engine = audio.Engine;
-            yield return WaitReady(engine, Cue.Town, Cue.Tension);
+            yield return WaitReady(engine);
             // Late: about nine minutes in, then a few frames so every map and pool is warm.
             for (int i = 0; i < 18 && runner.Match.State.Winner == Winner.None; i++) { runner.DebugFastForward(300); yield return null; }
             runner.DebugFastForward(60);

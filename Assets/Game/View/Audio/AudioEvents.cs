@@ -56,11 +56,11 @@ namespace AgeOfVillages.View
         /// <summary>The player gave an order in this tick: gold that leaves the purse now is spent by him, not by the town.</summary>
         public bool Ordered;
 
-        /// <summary>How hard the heroes are fighting: rises with every hero shot and death, decays by half every 2 s.</summary>
+        /// <summary>How big the fight is that the music follows: rises with every blow that counts (<see cref="Worth"/>) and every hero's death, and halves every 5 s.</summary>
         public float Combat { get; private set; }
-        /// <summary>This tick High noon struck (the music's duel cue).</summary>
+        /// <summary>This tick High noon struck (the music's duel cue): once in a match.</summary>
         public bool HighNoonNow { get; private set; }
-        /// <summary>This tick the match ended: 1 the human won, -1 lost, 0 not this tick.</summary>
+        /// <summary>This tick the match ended: 1 the human won, -1 lost, 2 nobody won; 0 not this tick.</summary>
         public int EndedNow { get; private set; }
 
         public AudioEvents(AudioTuning tuning) { this.tuning = tuning; }
@@ -174,6 +174,15 @@ namespace AgeOfVillages.View
 
         static float Dist2(Vector3 a, Vector3 b) { float x = a.x - b.x, z = a.z - b.z; return x * x + z * z; }
 
+        /// <summary>What a blow adds to the fight level: a hero's on a hero or on the human's town or towers, and a little a soldier's on the town.
+        /// Monsters, soldiers among themselves and the waves at the towers are everyday business.</summary>
+        float Worth(GameDefs d, Unit u)
+        {
+            if (units.TryGetValue(u.TargetEntityId, out var hit)) return u.IsHero && hit.Hero ? 1f : 0f;
+            if (!buildings.TryGetValue(u.TargetEntityId, out var b) || b.Owner != HumanPlayer) return 0f;
+            return u.IsHero ? 1f : d.buildings[b.Def].laneTier > 0 ? 0f : 0.25f;
+        }
+
         /// <summary>Appends this tick's sounds. Call once after every tick.</summary>
         public void Collect(Match m, List<AudioEvent> into)
         {
@@ -181,8 +190,7 @@ namespace AgeOfVillages.View
             var mv = tuning.movement;
             stamp++;
             HighNoonNow = false; EndedNow = 0;
-            // Halves every 20 ticks (2 s).
-            Combat *= 0.966f;
+            Combat *= 0.9862f; // halves every 50 ticks
             CollectWalls(s, into);
 
             // Units: shots and blows from a restarted cooldown, falls from units gone, and what moves near the camera.
@@ -196,7 +204,7 @@ namespace AgeOfVillages.View
                     {
                         var weapon = WeaponOf(UnitStats.Of(s, d, u), RaceSystem.Def(s, d, u.Owner)?.id == "orc");
                         if (weapon is Sound sound) Add(into, sound, at, false, u.Id);
-                        if (u.IsHero && FogOfWar.Sees(at)) Combat += 1f;
+                        if (FogOfWar.Sees(at)) Combat += Worth(d, u);
                         if (IsBullet(weapon) && buildings.TryGetValue(u.TargetEntityId, out var tb))
                         {
                             Add(into, Sound.ImpactWood, tb.Pos, false, u.Id + 7);
@@ -320,7 +328,6 @@ namespace AgeOfVillages.View
                     {
                         var hd = d.heroes != null && h.Def >= 0 && h.Def < d.heroes.Count ? d.heroes[h.Def] : null;
                         Add(into, hd != null && hd.ability != null ? tuning.AbilityOf(hd.ability.id, hd.ability.kind) : Sound.AbilityCast, at, false, 1200 + i);
-                        if (ours || FogOfWar.Sees(at)) Combat += 1.5f;
                     }
                     abilityCd[i] = cd;
                 }
@@ -350,8 +357,9 @@ namespace AgeOfVillages.View
             if (kills > bossKills) Add(into, Sound.Thunder, Vector3.zero, true, 1500);
             bossKills = kills;
 
+            // The rules count a step every minute from here on; only the first is High noon.
             int noon = LaneSystem.HighNoonSteps(s, d);
-            if (noon > highNoon) { Add(into, Sound.HighNoonBell, Vector3.zero, true, 1600 + noon); HighNoonNow = true; }
+            if (noon > 0 && highNoon == 0) { Add(into, Sound.HighNoonBell, Vector3.zero, true, 1600); HighNoonNow = true; }
             highNoon = noon;
 
             if (s.Lane.Sundown && !sundown) Add(into, Sound.Sundown, Vector3.zero, true, 1700);
@@ -359,8 +367,7 @@ namespace AgeOfVillages.View
             if (s.Winner != Winner.None && !ended)
             {
                 ended = true;
-                bool won = Sides.Won(s, HumanPlayer);
-                EndedNow = won ? 1 : -1;
+                EndedNow = Sides.Won(s, HumanPlayer) ? 1 : s.Winner == Winner.Draw ? 2 : -1;
             }
 
             // The train's whistle on its warning (heard everywhere), then its rumble where it is while it runs.
