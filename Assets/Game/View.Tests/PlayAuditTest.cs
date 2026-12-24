@@ -401,6 +401,7 @@ namespace AgeOfVillages.View.Tests
 
         void Status(Match m, int me)
         {
+            File.WriteAllText(Path.Combine(folder, TestContext.CurrentContext.Test.MethodName + ".txt"), log.ToString()); // a run cut short leaves this much
             var s = m.State; var ev = MatchEvents.Current; int them = 1 - me;
             string Side(int p)
             {
@@ -500,25 +501,26 @@ namespace AgeOfVillages.View.Tests
             // Minute 1, then a town big enough to try the rest on.
             runner.DebugBotPlaysHuman = true;
             Time.maximumDeltaTime = 0.5f; Time.timeScale = 8f;
-            yield return Until(m, 600, me); yield return Shot("match-05-minute1"); Words("minute 1", root);
-            yield return Until(m, 3000, me); yield return Shot("match-06-minute5"); Words("minute 5", root);
+            yield return Until(600, me); yield return Shot("match-05-minute1"); Words("minute 1", root);
+            yield return Until(3000, me); yield return Shot("match-06-minute5"); Words("minute 5", root);
             Time.timeScale = 1f;
             runner.DebugBotPlaysHuman = false;
 
             yield return Controls(m, me, root, placement, rig, end);
 
+            s = runner.Match.State;
             runner.DebugBotPlaysHuman = true;
             Time.timeScale = 8f;
-            yield return Until(m, 6000, me); yield return Shot("match-20-minute10"); Words("minute 10", root); Hovers("minute 10", root);
-            yield return Until(m, 9200, me); yield return Shot("match-21-minute15");
-            yield return Until(m, 12000, me); yield return Shot("match-22-minute20");
+            yield return Until(6000, me); yield return Shot("match-20-minute10"); Words("minute 10", root); Hovers("minute 10", root);
+            yield return Until(9200, me); yield return Shot("match-21-minute15");
+            yield return Until(12000, me); yield return Shot("match-22-minute20");
             if (s.Winner == Winner.None)
             {
                 Click(root.Q<Button>(BuildBoardHud.ButtonName)); yield return Frames(5); yield return Shot("match-23-buildboard-late"); BuildBoardHud.SetOpen(false);
                 var shop = ShopSystem.BuildingOf(s, me);
                 if (shop != null) { placement.Select(shop.Id); yield return Frames(20); Words("shop late", root); yield return Shot("match-24-shop-late"); placement.Select(0); }
             }
-            yield return Until(m, 24000, me);
+            yield return Until(24000, me);
             Say("winner " + s.Winner + ", lines " + said);
             Time.timeScale = 1f;
             yield return Frames(90);
@@ -529,8 +531,9 @@ namespace AgeOfVillages.View.Tests
             Say("Play again: tick " + runner.Match.State.Tick + ", winner " + runner.Match.State.Winner);
         }
 
-        IEnumerator Until(Match m, int tick, int me)
+        IEnumerator Until(int tick, int me)
         {
+            var m = runner.Match; // a loaded save is a new match
             int minute = m.State.Tick / 600;
             while (m.State.Winner == Winner.None && m.State.Tick < tick)
             {
