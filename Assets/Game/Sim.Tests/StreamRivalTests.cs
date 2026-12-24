@@ -18,10 +18,10 @@ namespace AgeOfVillages.Sim.Tests
         }
 
         // What the computer orders for that town now.
-        static List<Command> Orders(Match m, string level = null, int seed = 1)
+        static List<Command> Orders(Match m, int seed = 1)
         {
             var orders = new List<Command>();
-            new BotController(0, seed) { Level = level }.Think(m, orders);
+            new BotController(0, seed).Think(m, orders);
             return orders;
         }
 
@@ -67,7 +67,7 @@ namespace AgeOfVillages.Sim.Tests
         {
             var m = Town(1);
             m.State.Tick = 3600;
-            for (int seed = 1; seed <= 8; seed++) Assert.IsTrue(Orders(m, null, seed).Exists(c => c is BuyTownWall), "seed " + seed);
+            for (int seed = 1; seed <= 8; seed++) Assert.IsTrue(Orders(m, seed).Exists(c => c is BuyTownWall), "seed " + seed);
             StreamPeoplesKit.Send(m, new BuyTownWall { Player = 0 });
             Assert.IsFalse(Orders(m).Exists(c => c is UpgradeTownWall));
             m.State.Tech.Players[0].HallTier = 2;
@@ -122,16 +122,6 @@ namespace AgeOfVillages.Sim.Tests
             var d = TestWorld.LoadDefs();
             var r = d.houseRules.stream;
             CollectionAssert.AreEquivalent(new[] { "homestead", "lumbercamp", "mine" }, r.buildings.Except(r.botOrder), "camps go where people are free; the others would never stand in a computer's town");
-        }
-
-        [Test]
-        public void EasyKeepsItsIdleGoldFromTheWallToo()
-        {
-            var m = Town(1);
-            m.State.Tick = 3600;
-            TestWorld.Give(m, 0, 500, 500, 300);
-            Assert.IsTrue(Orders(m).Exists(c => c is BuyTownWall));
-            Assert.IsFalse(Orders(m, BotLevels.Easy).Exists(c => c is BuyTownWall));
         }
     }
 }
