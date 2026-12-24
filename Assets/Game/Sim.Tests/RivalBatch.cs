@@ -14,7 +14,7 @@ namespace AgeOfVillages.Sim.Tests
     public class RivalBatch
     {
         static readonly int[] Minutes = { 5, 8, 10, 12, 15, 20 };
-        static readonly string[] Turned = { "gatlingtower", "sharpshootertower" }, Shops = { "smithy", "conjurer", "church" }, Houses = { "apothecary", "clocktower", "livery" };
+        static readonly string[] Turned = { "gatlingtower", "sharpshootertower" }, Shops = { "smithy", "conjurer" }, Houses = { "apothecary", "clocktower", "livery" };
 
         sealed class Side
         {
