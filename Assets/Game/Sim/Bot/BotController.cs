@@ -547,7 +547,7 @@ namespace AgeOfVillages.Sim
                 break;
             }
 
-            if (TownTech.CheckTier(s, d, player) == TechResult.Ok
+            if (TownTech.CheckTier(s, d, player) == TechResult.Ok && Stream.ReadyForHall(s, d, player)
                 && KeepsReserve(p, TownTech.TierPrice(d, TownTech.HallTier(s, player) + 1)))
             {
                 output.Add(new BuyHallTier { Player = player });

@@ -2967,6 +2967,7 @@
       "allTicks": 200,
       "allWaitTicks": 1200,
       "botAllFromTick": 3000,
+      "botHallPosts": [3, 6],
       "noonTicks": 4800,
       "upgrades": [
         {"id": "gunnery1", "name": "Gunnery I", "building": "university", "school": "", "unit": "", "stat": "towerDamage", "percent": 20, "costWood": 100, "costGold": 120, "ticks": 450, "needsLevel": 1, "after": "", "text": "Your towers hit harder: +20%"},

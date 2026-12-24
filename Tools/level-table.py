@@ -42,7 +42,8 @@ for (change, a, b, where), g in groups.items():
     for side, name in (("a", a), ("b", b)):
         def at(what): return "/".join("%d" % median([int(r[side + "." + what + str(m)]) for r in g]) for m in (3, 5, 8, 10, 15, 20))
         def share(what, before): return sum(0 <= int(r[side + "." + what]) < before * 600 for r in g)
-        print("  %-9s soldiers at 3/5/8/10/15/20 min %s; sent %s; soldier buildings %s; heroes' falls %s; gold %s" % (name, at("soldiers"), at("sent"), at("posts"), at("deaths"), at("gold")))
+        print("  %-9s soldiers at 3/5/8/10/15/20 min %s; sent %s; soldier buildings %s; heroes' falls %s, items %s" % (name, at("soldiers"), at("sent"), at("posts"), at("deaths"), at("items")))
+        print("  %-9s people %s; gold %s; wood %s" % ("", at("people"), at("gold"), at("wood")))
         print("  %-9s Town %s, Boomtown %s; hero fell %s; tower hit %s, lost %s; enemy in town %s, soldier %s; early: tower %d, town %d of %d; towers left %d" % ("", when(g, side + ".town"), when(g, side + ".boomtown"), when(g, side + ".heroFell"), when(g, side + ".towerHit"), when(g, side + ".towerLost"),
               when(g, side + ".inTown"), when(g, side + ".soldierInTown"), share("towerLost", 7), share("inTown", 10), n, median([int(r[side + ".towersLeft"]) for r in g])))
 if not rows: sys.exit("no lines found")

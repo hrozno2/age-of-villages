@@ -23,7 +23,7 @@ namespace AgeOfVillages.Sim.Tests
         sealed class Side
         {
             public int TowerHit = -1, TowerLost = -1, HeroFell = -1, InTown = -1, SoldierInTown = -1, Town = -1, Boomtown = -1, Falls;
-            public readonly int[] Soldiers = new int[Minutes.Length], Sent = new int[Minutes.Length], Posts = new int[Minutes.Length], Deaths = new int[Minutes.Length], Gold = new int[Minutes.Length];
+            public readonly int[] Soldiers = new int[Minutes.Length], Sent = new int[Minutes.Length], Posts = new int[Minutes.Length], Deaths = new int[Minutes.Length], Gold = new int[Minutes.Length], Wood = new int[Minutes.Length], People = new int[Minutes.Length], Items = new int[Minutes.Length];
         }
 
         static bool LaneTower(GameDefs d, Building b) { return d.buildings[b.Def].laneTier > 0 && d.buildings[b.Def].id != Placement.TownHallId; }
@@ -47,17 +47,20 @@ namespace AgeOfVillages.Sim.Tests
                 x.Posts[k] = s.HouseRules.Posts.Count(o => TownTech.Find(s, o.Building)?.Owner == p);
                 x.Deaths[k] = x.Falls;
                 x.Gold[k] = s.Players[p].Gold / 1000;
+                x.Wood[k] = s.Players[p].Wood / 1000;
+                x.People[k] = s.Players[p].Population;
+                x.Items[k] = s.Heroes.Where(h => h.Owner == p).Sum(h => h.Items.Count);
             }
         }
 
         static string Heads(string who)
         {
-            return string.Join("\t", new[] { "towerHit", "towerLost", "heroFell", "inTown", "soldierInTown", "town", "boomtown", "towersLeft" }.Concat(new[] { "soldiers", "sent", "posts", "deaths", "gold" }.SelectMany(n => Minutes.Select(m => n + m))).Select(n => who + "." + n));
+            return string.Join("\t", new[] { "towerHit", "towerLost", "heroFell", "inTown", "soldierInTown", "town", "boomtown", "towersLeft" }.Concat(new[] { "soldiers", "sent", "posts", "deaths", "gold", "wood", "people", "items" }.SelectMany(n => Minutes.Select(m => n + m))).Select(n => who + "." + n));
         }
 
         static string Line(Side x, int towersLeft)
         {
-            return string.Join("\t", new[] { x.TowerHit, x.TowerLost, x.HeroFell, x.InTown, x.SoldierInTown, x.Town, x.Boomtown, towersLeft }.Concat(x.Soldiers).Concat(x.Sent).Concat(x.Posts).Concat(x.Deaths).Concat(x.Gold));
+            return string.Join("\t", new[] { x.TowerHit, x.TowerLost, x.HeroFell, x.InTown, x.SoldierInTown, x.Town, x.Boomtown, towersLeft }.Concat(x.Soldiers).Concat(x.Sent).Concat(x.Posts).Concat(x.Deaths).Concat(x.Gold).Concat(x.Wood).Concat(x.People).Concat(x.Items));
         }
 
         static string Play(string set, string a, string b, MapLayout map, int seed)
