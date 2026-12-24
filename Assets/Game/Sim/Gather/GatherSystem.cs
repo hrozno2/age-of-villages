@@ -54,14 +54,15 @@ namespace AgeOfVillages.Sim
             if (g.Haulers.Count == 0) return;
             if (s.RaidSq == null || s.RaidSq.Length < s.Units.Count) s.RaidSq = new long[s.Units.Count * 2];
             for (int k = 0; k < s.Units.Count; k++) s.RaidSq[k] = RaidSq(s, d, s.Units[k]);
+            var at = s.Places();
             for (int i = 0; i < g.Haulers.Count; i++)
             {
                 var h = g.Haulers[i];
                 if (h.State == HaulerState.Down) continue;
                 for (int k = 0; k < s.Units.Count; k++)
                 {
+                    if (Geo.DistSq(at[k], h.Pos) > s.RaidSq[k] || !Sides.Hostile(s, s.Units[k].Owner, h.Owner)) continue;
                     var u = s.Units[k];
-                    if (Geo.DistSq(u.Pos, h.Pos) > s.RaidSq[k] || !Sides.Hostile(s, u.Owner, h.Owner)) continue;
                     u.Cooldown = u.CooldownTicks;
                     if (u.Cooldown > 0) s.RaidSq[k] = -1; // its shot is spent
                     h.Carry = 0;

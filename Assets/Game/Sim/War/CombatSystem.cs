@@ -59,7 +59,7 @@ namespace AgeOfVillages.Sim
             public int[] UnitDamage = new int[0], BuildingDamage = new int[0], World = new int[0], Stun = new int[0];
             public bool[] Shielded = new bool[0];
             public Footprint[] Ground = new Footprint[0]; // where each building stands
-            public Vec2i[] At = new Vec2i[0]; // and each unit: nobody moves while they fight
+            public Vec2i[] At; // and each unit: nobody moves while they fight
             public readonly List<int> Near = new List<int>(); // see BuildingsNear
         }
 
@@ -68,7 +68,7 @@ namespace AgeOfVillages.Sim
         {
             if (s.Combat == null) s.Combat = new CombatScratch();
             var c = s.Combat;
-            if (c.UnitDamage.Length < s.Units.Count) { c.UnitDamage = new int[s.Units.Count * 2]; c.World = new int[s.Units.Count * 2]; c.Stun = new int[s.Units.Count * 2]; c.At = new Vec2i[s.Units.Count * 2]; }
+            if (c.UnitDamage.Length < s.Units.Count) { c.UnitDamage = new int[s.Units.Count * 2]; c.World = new int[s.Units.Count * 2]; c.Stun = new int[s.Units.Count * 2]; }
             if (c.BuildingDamage.Length < s.Buildings.Count) c.BuildingDamage = new int[s.Buildings.Count * 2];
             if (c.Shielded.Length < s.Buildings.Count) { c.Shielded = new bool[s.Buildings.Count * 2]; c.Ground = new Footprint[s.Buildings.Count * 2]; }
             System.Array.Clear(c.UnitDamage, 0, s.Units.Count);
@@ -76,7 +76,7 @@ namespace AgeOfVillages.Sim
             System.Array.Clear(c.Stun, 0, s.Units.Count);
             System.Array.Clear(c.BuildingDamage, 0, s.Buildings.Count);
             for (int i = 0; i < s.Buildings.Count; i++) c.Ground[i] = new Footprint(d, s.Buildings[i]);
-            for (int i = 0; i < s.Units.Count; i++) c.At[i] = s.Units[i].Pos;
+            c.At = s.Places();
             return c;
         }
 
@@ -235,8 +235,10 @@ namespace AgeOfVillages.Sim
             bool jungle = u.IsHero && Teams.Of(s, u).Mode == HeroMode.Jungle;
             for (int i = 0; i < s.Units.Count; i++)
             {
+                int x = scratch.At[i].X;
+                if (!defending && (x > u.Pos.X + reach || x < u.Pos.X - reach)) continue; // first, because nearly everybody is too far off
                 long dist = Geo.DistSq(u.Pos, scratch.At[i]);
-                if (dist > near && !defending) continue; // first, because nearly everybody is too far off
+                if (dist > near && !defending) continue;
                 var e = s.Units[i];
                 if (!Sides.Hostile(s, e.Owner, u.Owner) || e.Hp <= 0 || (heroesOnly && !e.IsHero)) continue;
                 if (e.Owner == Camps.Neutral && !jungle && !StreamLate.Charging(s, e)) continue; // the core game: everyone fights the charging Red Ghost
@@ -263,7 +265,10 @@ namespace AgeOfVillages.Sim
         {
             scratch.Near.Clear();
             for (int i = 0; i < s.Buildings.Count; i++)
+            {
+                if (scratch.Ground[i].Left > u.Pos.X + reach || scratch.Ground[i].Right < u.Pos.X - reach) continue; // first, because nearly every one is too far off
                 if (scratch.Ground[i].DistSq(u.Pos) <= reach * reach && Sides.Hostile(s, s.Buildings[i].Owner, u.Owner)) scratch.Near.Add(i);
+            }
             return scratch.Near;
         }
 

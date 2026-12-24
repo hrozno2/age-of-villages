@@ -95,6 +95,19 @@ namespace AgeOfVillages.Sim
         // Damage buffers CombatSystem reuses each tick; empty between ticks, so left out of the checksum.
         [NotSaved] internal CombatSystem.CombatScratch Combat;
 
+        [NotSaved] Vec2i[] places = new Vec2i[0];
+
+        /// <summary>
+        /// Where each unit stands now, by index into Units: side by side, for a loop in which nearly every unit is too far
+        /// off to be looked at any closer. One array, filled anew by every call.
+        /// </summary>
+        internal Vec2i[] Places()
+        {
+            if (places.Length < Units.Count) places = new Vec2i[Units.Count * 2];
+            for (int i = 0; i < Units.Count; i++) places[i] = Units[i].Pos;
+            return places;
+        }
+
         // What BuilderSystem's search for a way writes into, a number for each tile; rewritten before use, so left out of the checksum.
         [NotSaved] internal int[] WayFrom, WayQueue;
 
