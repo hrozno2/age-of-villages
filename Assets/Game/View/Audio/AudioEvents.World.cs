@@ -6,7 +6,7 @@ namespace AgeOfVillages.View
 {
     /// <summary>
     /// The second half of <see cref="AudioEvents"/>: hero wells and bottles, the town wall, building levels, hall tiers and
-    /// research, work at the resource points and felled trees, the stores running empty, capture points, objectives, the
+    /// research, work at the resource points and felled trees, the stores running empty, capture points, the
     /// map's own events, lightning, the peoples' powers, team calls and the house rules. Each is a difference against the
     /// last tick or a new entry in one of the sim's event lists; nothing is written and nothing allocated once warm.
     /// </summary>
@@ -17,7 +17,7 @@ namespace AgeOfVillages.View
         int[] tiers = new int[0], calls = new int[0], carried = new int[0], points = new int[0], powers = new int[0];
         bool[] roaring = new bool[0];
         int[] siteSoundAt = new int[0];
-        int researchSeen, fortSeen, mapSeen, objectiveSeen, rulesSeen, strikesSeen;
+        int researchSeen, fortSeen, mapSeen, rulesSeen, strikesSeen;
         int shortageAt = Never, towerAlertAt = Never;
 
         void ResetWorld(Match m)
@@ -44,7 +44,6 @@ namespace AgeOfVillages.View
             for (int i = 0; i < siteSoundAt.Length; i++) siteSoundAt[i] = Never;
             researchSeen = ResearchDone(s);
             fortSeen = s.Fort.Total; mapSeen = s.Lane.Events.Total;
-            objectiveSeen = s.Objective.Dropped + s.Objective.Events.Count;
             rulesSeen = s.HouseRules.Total; strikesSeen = s.Storm.Total;
             shortageAt = towerAlertAt = Never;
         }
@@ -200,20 +199,6 @@ namespace AgeOfVillages.View
                 if (points[i] == HumanPlayer) Add(into, Sound.ObjectiveLost, at, true, 3270 + i, 0.6f);
                 else if (owner >= 0) Add(into, Sound.PointTaken, at, owner == HumanPlayer, 3280 + i);
                 points[i] = owner;
-            }
-
-            var ob = s.Objective;
-            int obTotal = ob.Dropped + ob.Events.Count;
-            Catch(ref objectiveSeen, ob.Dropped, obTotal);
-            for (; objectiveSeen < obTotal; objectiveSeen++)
-            {
-                var e = ob.Events[objectiveSeen - ob.Dropped];
-                switch (e.Kind)
-                {
-                    case ObjectiveEventKind.Announce: case ObjectiveEventKind.EventStart: Add(into, Sound.ObjectiveHorn, Vector3.zero, true, 3300); break;
-                    case ObjectiveEventKind.Progress: Add(into, Sound.PointTaken, WorldSpace.FromMilli(e.Pos), e.Player == HumanPlayer, 3301, e.Player == HumanPlayer ? 0.7f : 0f); break;
-                    case ObjectiveEventKind.Won: if (e.Player >= 0) Add(into, e.Player == HumanPlayer ? Sound.ObjectiveWon : Sound.ObjectiveLost, Vector3.zero, true, 3302); break;
-                }
             }
 
             MapEvents(s, d, into);

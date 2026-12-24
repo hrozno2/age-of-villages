@@ -345,7 +345,6 @@ namespace AgeOfVillages.View
             weather = MapCatalog.Weather(defs, layout); // every map has its own weather; it is not picked
             if (skirmish == null || skirmish.panel == null) return;
             RefreshWeather();
-            RefreshFog(); // whether the map can hold big fights
             RefreshMap();
         }
 

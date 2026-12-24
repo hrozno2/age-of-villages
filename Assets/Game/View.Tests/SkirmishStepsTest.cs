@@ -13,7 +13,7 @@ namespace AgeOfVillages.View.Tests
     /// <summary>
     /// The skirmish setup goes map, people, flag; one step shows at a time. The owner's decisions (23 Dec): only the
     /// strongest maps, each with its own weather (no picker); the flag is the player's own name and logo, look only;
-    /// no posse pick, no house rules or big fights. The match starts in the core game on the map's weather.
+    /// no posse pick, no house rules. The match starts in the core game on the map's weather.
     /// With AOV_TEXT_SHOTS=folder each step is written there at 1366 x 768.
     /// </summary>
     public class SkirmishStepsTest
@@ -66,7 +66,6 @@ namespace AgeOfVillages.View.Tests
             Assert.IsNull(root.Q("map-" + MapLayout.ThunderheadStrand), "the rest are saved for later");
             Assert.IsNull(root.Q<Button>("weather-clear"), "no weather picker");
             Assert.IsNull(root.Q<Button>("rule-none"), "no house rules");
-            Assert.IsNull(root.Q("fights-row"), "nor big fights");
             menu.PickMap(MapLayout.Badlands);
             yield return null;
             Assert.AreEqual("dust", menu.Weather, "Badlands has its dust");
