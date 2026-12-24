@@ -13,9 +13,11 @@ the races other than Humans.
 1. **The help led a new player into a dead end.** From 5:36 the next-step line offered "Send one" worker to a Generator, and pressing it did
    nothing. It stood in front of every other step for the rest of the match: the town never became a Town, wood stood at 0 from minute 10,
    and the player lost to the *easiest* opponent at 17:42. **Fixed:** the line never offers a press that does nothing, and it grows the hall.
-2. **A town could starve for good.** Every soldier building took its first worker before the Homestead did. In one match the town fell to 3
-   people at minute 5 and stayed under 9 until it lost at 17:28, with food at 0 for seven minutes. The computer player falls into the same hole.
-   **Fixed:** food is staffed first. A Generator also leaves the town its last 100 wood.
+2. **A town could get stuck for good.** Every soldier building took its first worker before the Homestead and the Lumber camp did. In one
+   normal match the player's side, run by the computer player, fell to 3 people at minute 5, had no food for seven minutes and lost at 17:28.
+   With the food mended it stood at 8 people until it lost, with 4,000 gold: no wood, and no House because the bot waited for more food first.
+   **Fixed** in both places: food, wood and gold get the first workers, and the bot builds a House once today's people are fed. A Generator
+   also leaves the town its last 100 wood. This will change bot matches, so balance numbers from before it are out of date.
 3. **The help could not be read, and half of it was about a game that is gone.** Tips stood one word to a line beside their three buttons.
    Around them came "put tokens on the board", "take the Telegraph Desk boon (Meeting House)" and "turn on the catch-up discount".
    **Fixed:** words take the full width, tips are half as long, and advice comes from one place.
