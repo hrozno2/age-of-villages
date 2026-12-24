@@ -39,10 +39,10 @@ namespace AgeOfVillages.View.Cine
     /// <summary>
     /// Watches the match for the big advances of either side (a hero killed: first blood, a streak, or any kill after
     /// a quiet spell; the Thunderbird taken; High noon declared; a lane tower taken, a key building finished, a hero's
-    /// full signature, an objective won, a town broken into) and keeps a ring buffer of every hero's recent position,
+    /// full signature, a town broken into) and keeps a ring buffer of every hero's recent position,
     /// sampled every few ticks, so each moment carries the route its heroes took to it. Read-only over the match;
     /// all storage is made when a match is bound. Signatures come from the HUD's events (<see cref="CineAlertChips"/>
-    /// forwards them); objectives come from whoever runs them, through <see cref="Report"/>.
+    /// forwards them).
     /// </summary>
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class CineMoments
@@ -86,18 +86,6 @@ namespace AgeOfVillages.View.Cine
         }
 
         public void Release() { if (Current == this) Current = null; }
-
-        /// <summary>The objectives lane (or anyone running a map objective) calls this when a side wins one.</summary>
-        public static void Report(int side, Vector3 at, string objectiveName)
-        {
-            if (Current != null) Current.Objective(side, at, objectiveName);
-        }
-
-        public void Objective(int side, Vector3 at, string name)
-        {
-            if (runner == null || runner.Match == null) return;
-            Record("objective", side, at, name, null, null);
-        }
 
         /// <summary>A hero's full signature (from the HUD's Signature event).</summary>
         public void Signature(int side, int heroDef, string signatureName)

@@ -77,27 +77,6 @@ namespace AgeOfVillages.View
         }
     }
 
-    /// <summary>The menu's sounds. Set <see cref="MenuSounds.Override"/> to route them elsewhere (the sound lane).</summary>
-    public interface IMenuSounds
-    {
-        void Hover();
-        void Press();
-        void Back();
-        void Open();
-    }
-
-    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
-    public static class MenuSounds
-    {
-        public static IMenuSounds Override;
-        internal static MenuAudio Local;
-
-        public static void Hover() { if (Override != null) Override.Hover(); else if (Local != null) Local.Play(MenuAudio.Cue.Hover); }
-        public static void Press() { if (Override != null) Override.Press(); else if (Local != null) Local.Play(MenuAudio.Cue.Press); }
-        public static void Back() { if (Override != null) Override.Back(); else if (Local != null) Local.Play(MenuAudio.Cue.Back); }
-        public static void Open() { if (Override != null) Override.Open(); else if (Local != null) Local.Play(MenuAudio.Cue.Open); }
-    }
-
     public enum Difficulty { Tenderfoot = 0, Regular = 1, Hardcase = 2 }
 
     /// <summary>

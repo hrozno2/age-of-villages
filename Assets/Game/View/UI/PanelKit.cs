@@ -89,7 +89,8 @@ namespace AgeOfVillages.View
 
     /// <summary>
     /// A price as the whole game shows it: a small picture of the stock and its number, red when there is not enough.
-    /// Writes only when a number or its colour changes.
+    /// Writes only when a number or its colour changes, and holds only the stocks it has shown: there is a price on
+    /// hundreds of buttons, and most cost one stock.
     /// </summary>
     public sealed class PriceTag : VisualElement
     {
@@ -98,7 +99,7 @@ namespace AgeOfVillages.View
         readonly Label[] amounts = new Label[3];
         readonly int[] shown = { -1, -1, -1 };
         readonly bool[] shortOf = new bool[3];
-        readonly Label word;
+        Label word;
         string shownShort;
 
         public PriceTag(string cls = null, string name = null)
@@ -107,12 +108,6 @@ namespace AgeOfVillages.View
             if (name != null) this.name = name;
             AddToClassList("pn-price");
             if (!string.IsNullOrEmpty(cls)) foreach (var c in cls.Split(' ')) AddToClassList(c);
-            for (int i = 0; i < 3; i++)
-            {
-                coins[i] = HudArt.Box("pn-price__coin pn-price__coin--" + Kinds[i] + " icon-i-" + Kinds[i] + " hidden", this);
-                amounts[i] = HudArt.Text("", "pn-price__amount hidden", this);
-            }
-            word = HudArt.Text("", "pn-price__word hidden", this);
         }
 
         /// <summary>An amount of one stock, with whether it can be paid.</summary>
@@ -166,13 +161,22 @@ namespace AgeOfVillages.View
 
         void Word(string text)
         {
-            if (word.text == text) return;
+            if (word == null && text.Length > 0) word = HudArt.Text("", "pn-price__word", this);
+            if (word == null || word.text == text) return;
             word.text = text;
             word.EnableInClassList("hidden", text.Length == 0);
         }
 
         void One(int i, int amount, bool ok)
         {
+            if (amounts[i] == null)
+            {
+                if (amount <= 0) return;
+                int at = 0;
+                for (int k = 0; k < i; k++) if (amounts[k] != null) at += 2; // wood, gold, food, then the word
+                Insert(at, coins[i] = HudArt.Box("pn-price__coin pn-price__coin--" + Kinds[i] + " icon-i-" + Kinds[i]));
+                Insert(at + 1, amounts[i] = HudArt.Text("", "pn-price__amount"));
+            }
             if (amount != shown[i])
             {
                 shown[i] = amount;
