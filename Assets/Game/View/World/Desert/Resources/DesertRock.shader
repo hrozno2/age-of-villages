@@ -109,10 +109,10 @@ Shader "AgeOfVillages/DesertRock"
                     half3 dy = SAMPLE_TEXTURE2D(_TopDiff, sampler_SideDiff, uy).rgb;
                     half2 nx = SAMPLE_TEXTURE2D(_SideNor, sampler_SideDiff, ux).rg - 0.5h, nz = SAMPLE_TEXTURE2D(_SideNor, sampler_SideDiff, uz).rg - 0.5h;
                     half2 ny = SAMPLE_TEXTURE2D(_TopNor, sampler_SideDiff, uy).rg - 0.5h;
-                    half photo = dot(dx, 0.333h) * tri.x + dot(dy, 0.333h) * tri.y + dot(dz, 0.333h) * tri.z;
+                    half photo = dot(dx, 2.2h) * tri.x + dot(dy, 0.86h) * tri.y + dot(dz, 2.2h) * tri.z; // by each photo's own mean: 1 on average
                     float3 relief = float3(0, -nx.y, -nx.x) * tri.x + float3(-ny.x, 0, -ny.y) * tri.y + float3(-nz.x, -nz.y, 0) * tri.z;
                 #else
-                    half photo = 0.42h;
+                    half photo = 1.0h;
                     float3 relief = 0;
                 #endif
                 half crack = gx.b * tri.x + gy.b * tri.y * 0.3h + gz.b * tri.z;
@@ -128,12 +128,15 @@ Shader "AgeOfVillages/DesertRock"
                 col *= 1.0h - bed.a * 0.45h * steep;
                 col *= (0.82h + 0.36h * broad.a) * (0.9h + 0.2h * fine.g) * (0.86h + 0.28h * input.color.g);
 
-                col *= (1.0h - crack * 0.6h) * (0.72h + 0.62h * lump) * saturate(0.35h + photo * 1.55h);
+                // The stone itself: cracks, lumps and the photographed face. The worn top gets it too: without it the tops,
+                // which the play camera sees most of, looked like smooth clay.
+                half stone = (1.0h - crack * 0.6h) * (0.72h + 0.62h * lump) * 0.88h * photo * sqrt(photo);
+                col *= stone;
 
                 // Worn tops and lips: bleached stone, snow, moss or ash.
                 half lip = (bed.b - 0.5h) * 0.7h * steep;
                 half cap = smoothstep(_CapRange.x, _CapRange.y, n.y + lip + (broad.r * 0.6h + fine.r * 0.4h - 0.5h) * _CapRange.w) * _CapRange.z * smoothstep(0.35h, 0.8h, input.color.r);
-                col = lerp(col, _Cap.rgb * (0.88h + 0.24h * fine.r), cap);
+                col = lerp(col, _Cap.rgb * (0.88h + 0.24h * fine.r) * lerp(1.0h, stone, 0.8h), cap);
 
                 // Down in the creases.
                 half open = saturate(input.color.r * 1.12h - 0.06h);
@@ -145,7 +148,7 @@ Shader "AgeOfVillages/DesertRock"
 
                 // The lips tilt the light; lumps and pits besides.
                 float3 uphill = normalize(float3(0, 1, 0) - n * n.y + 1e-4);
-                n = normalize(n + uphill * (bed.b - 0.5h) * _Beds.w * steep - bump * 1.7 + relief * 1.6 + float3(fine.r - 0.5, 0, broad.a - 0.5) * 0.3);
+                n = normalize(n + uphill * (bed.b - 0.5h) * _Beds.w * steep - bump * 1.7 + relief * 2.8 + float3(fine.r - 0.5, 0, broad.a - 0.5) * 0.3);
 
                 Light light = GetMainLight(TransformWorldToShadowCoord(w), w, half4(1, 1, 1, 1));
                 half ndl = saturate(dot(n, light.direction));

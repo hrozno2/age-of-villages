@@ -231,6 +231,16 @@ namespace AgeOfVillages.View
             if (cam != null) cam.backgroundColor = Color.Lerp(cam.backgroundColor, sky.Background, sky.HazeAmount);
         }
 
+        float sceneYaw = float.NaN;
+
+        /// <summary>A scene's shot turns the sun to this heading at once; NaN gives the day's own back.</summary>
+        public void TurnSun(float yaw)
+        {
+            if (sceneYaw.Equals(yaw)) return;
+            sceneYaw = yaw;
+            Apply(Noon, Dusk);
+        }
+
         /// <summary>Sets the look for these two phases (also used by tests and screenshots).</summary>
         public void Apply(float noon, float dusk)
         {
@@ -243,7 +253,7 @@ namespace AgeOfVillages.View
                 // Higher at noon, low in the west at Sundown, so shadows shorten then stretch.
                 var e = baseRotation.eulerAngles;
                 float pitch = Mathf.Lerp(Mathf.Lerp(e.x, NoonPitch, noon), 20f, dusk);
-                sun.transform.rotation = Quaternion.Euler(pitch, Mathf.Lerp(e.y, e.y + 18f, dusk), e.z);
+                sun.transform.rotation = Quaternion.Euler(pitch, float.IsNaN(sceneYaw) ? Mathf.Lerp(e.y, e.y + 18f, dusk) : sceneYaw, e.z);
             }
             RenderSettings.fogColor = Color.Lerp(Color.Lerp(baseHaze, NoonHaze, noon * 0.6f), DuskHaze, dusk);
             RenderSettings.ambientSkyColor = Color.Lerp(baseSky, DuskSky, dusk);

@@ -60,6 +60,7 @@ namespace AgeOfVillages.View.Tests
             Assert.Less(Quaternion.Angle(cam.transform.rotation, before.Rot), 0.05f, what + ": and looks the same way");
             Assert.AreEqual(before.Fov, cam.fieldOfView, 1e-3f, what + ": with the same field of view");
             Assert.AreEqual(1f, Time.timeScale, 1e-4f, what + ": time runs at its speed");
+            Assert.AreNotEqual(0, cam.cullingMask & 1 << MarkNeeds.Layer, what + ": bars and rings show again");
             if (runner != null) Assert.AreEqual(paused, runner.Paused, what + ": the match is held or running as before");
             Assert.IsFalse(d.Overlay != null && d.Overlay.Visible, what + ": the overlay is gone");
             var hud = Object.FindAnyObjectByType<HudController>();
