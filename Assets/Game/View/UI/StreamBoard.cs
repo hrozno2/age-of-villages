@@ -64,7 +64,7 @@ namespace AgeOfVillages.View
             if (old != null) old.RemoveFromHierarchy();
             window = StreamControls.Panel(WindowName);
             var w = window.style;
-            w.position = Position.Absolute; w.top = 106; w.right = 8; w.width = 634; w.bottom = 236;
+            w.position = Position.Absolute; w.top = 106; w.right = 8; w.width = 646; w.bottom = 236;
             w.paddingLeft = w.paddingRight = 8; w.paddingTop = 6; w.paddingBottom = 6;
 
             var head = StreamControls.Row(window);
@@ -100,7 +100,7 @@ namespace AgeOfVillages.View
             allWhy.style.flexShrink = 0;
             var cols = StreamControls.Row(buildingsPage);
             cols.style.flexShrink = 0;
-            Head(cols, "Building", 150); Head(cols, "Trail", 202); Head(cols, "Next level", 154); upgradeHead = Head(cols, "Next upgrade", 120);
+            Head(cols, "Building", 150); Head(cols, "Trail", 202); Head(cols, "Next level", 166); upgradeHead = Head(cols, "Next upgrade", 120);
             var scroll = new ScrollView(ScrollViewMode.Vertical) { name = "board-rows", horizontalScrollerVisibility = ScrollerVisibility.Hidden };
             scroll.style.flexGrow = 1; scroll.style.flexShrink = 1;
             buildingsPage.Add(scroll);
@@ -268,7 +268,7 @@ namespace AgeOfVillages.View
                     }
                 int bid = ids[i];
                 line.Level = Priced(row, "board-level-" + bid, out line.LevelText, out line.LevelPrice, () => Level(bid));
-                line.Level.style.width = 150; line.Level.style.flexShrink = 0;
+                line.Level.style.width = 162; line.Level.style.flexShrink = 0;
                 line.Up = Priced(row, "board-upgrade-" + bid, out line.UpText, out line.UpPrice, () => Upgrade(line));
                 line.Up.style.flexShrink = 1; line.Up.style.flexGrow = 1; line.Up.style.overflow = Overflow.Hidden;
                 line.UpText.style.flexShrink = 1; line.UpText.style.overflow = Overflow.Hidden; line.UpText.style.textOverflow = TextOverflow.Ellipsis;

@@ -75,7 +75,7 @@ namespace AgeOfVillages.View.Tests
         // Kept to the end of the test, and in Unity's log in case the test stops before.
         void Problem(string text) { problems.Add(text); Debug.Log("problem: " + text); }
 
-        // Every word shown in here can be read: 13 px or more, and nothing cut off.
+        // Every word shown in here can be read: 13 px or more, nothing cut off, and inside its button.
         void Reads(VisualElement part, string className = null)
         {
             var words = part.Query<TextElement>(className: className).ToList().Where(l => !string.IsNullOrEmpty(l.text) && HudOverlapTest.Shown(l)).ToList();
@@ -86,6 +86,8 @@ namespace AgeOfVillages.View.Tests
                 bool wraps = l.resolvedStyle.whiteSpace == WhiteSpace.Normal;
                 var need = l.MeasureTextSize(l.text, wraps ? l.contentRect.width : 0f, wraps ? VisualElement.MeasureMode.AtMost : VisualElement.MeasureMode.Undefined, 0f, VisualElement.MeasureMode.Undefined);
                 if (need.x > l.contentRect.width + 1f || (wraps && need.y > l.contentRect.height + 1f)) Problem(l.text + " needs " + need + " and has " + l.contentRect.size);
+                var round = l.GetFirstAncestorOfType<Button>();
+                if (round != null && l.worldBound.xMax > round.worldBound.xMax + 0.5f) Problem(l.text + " sticks out of " + round.name);
             }
         }
 
@@ -181,6 +183,9 @@ namespace AgeOfVillages.View.Tests
             runner.Enqueue(new PickBuild { Player = me, Build = 0 });
 
             // "Put to work" says who works where now.
+            var shop = ShopSystem.BuildingOf(s, me);
+            ShopSystem.Of(s, me).AutoStaffed = true; // direct test writes: the shop has opened once, and its people were sent away
+            shop.HandSet = true; shop.Assigned = 0;
             VisualElement idle = null;
             for (int i = 0; i < 40 && idle == null; i++)
             {
@@ -191,7 +196,6 @@ namespace AgeOfVillages.View.Tests
             Assert.IsNotNull(idle, "people without work and a shop that waits for them");
             CoreHudTest.Click(idle.Q<Button>(className: "news__do"));
             yield return SimWait.Ticks(runner, 5);
-            var shop = ShopSystem.BuildingOf(s, me);
             Assert.Greater(shop.Workers, 1);
             Assert.AreEqual(1, Said(shop.Workers + " people now work in the Hero Shop"));
 
@@ -218,7 +222,12 @@ namespace AgeOfVillages.View.Tests
             yield return SimWait.Ticks(runner, 12);
             Assert.IsTrue(HudOverlapTest.Shown(root.Q("board-university")));
             Assert.AreEqual("University upgrades", root.Q<Label>("board-university-head").text);
+            Reads(root.Q("town-board"));
             yield return Shot(doc, "upgrades-university");
+            StreamBoard.ShowBuildings();
+            yield return SimWait.Ticks(runner, 12);
+            Reads(root.Q("town-board"));
+            yield return Shot(doc, "board-university");
             StreamBoard.SetOpen(false);
 
             // The Town Hall's buttons have names.
@@ -228,7 +237,19 @@ namespace AgeOfVillages.View.Tests
             CollectionAssert.IsSupersetOf(names, new[] { "Grow", "Wall" });
             Reads(root.Q("info-card"), "action-button__word");
             yield return Shot(doc, "hall");
+
+            // The hall's level stands in full on its card while it grows, and among the stats.
+            runner.Enqueue(new BuyHallTier { Player = me });
+            yield return SimWait.Ticks(runner, 12);
+            Reads(root.Q("info-card").Query<Label>().Where(l => l.text.StartsWith("Growing to Town Hall level 3 (Boomtown)")).First().parent);
+            yield return Shot(doc, "hall-grows");
             place.Select(0);
+            CoreHudTest.Click(root.Q<Button>(AdvancedStats.OpenButton));
+            yield return Frames(8);
+            Assert.AreEqual("Town Hall level 2 (Town)", root.Q<Label>("stats-hall").text);
+            Reads(root.Q("stats-hall").parent);
+            CoreHudTest.Click(root.Q<Button>(AdvancedStats.CloseButton));
+            yield return Frames(3);
 
             // What a card needs is on it and under the pointer before it is placed.
             int electric = Enumerable.Range(0, d.buildings.Count).First(i => d.buildings[i].requiresPower && Stream.Offered(s, d, i, me));
@@ -318,6 +339,7 @@ namespace AgeOfVillages.View.Tests
             // The texts of every people's play styles stand on the board without scrolling.
             BuildBoardHud.SetOpen(true);
             yield return Frames(4);
+            Reads(root.Q("build-board"));
             var scroll = root.Q<ScrollView>(className: "build-board__scroll");
             void Write(string box, BoardOption o) { root.Q(box).Q<Label>(className: "bb-option__name").text = o.name; root.Q(box).Q<Label>(className: "bb-option__text").text = o.text; }
             foreach (var people in builds.GroupBy(b => b.race ?? ""))
@@ -410,18 +432,27 @@ namespace AgeOfVillages.View.Tests
             Assert.IsFalse(HudOverlapTest.Shown(press), "nothing to press");
             yield return Shot(doc, "goal");
 
-            // The longest line there may be (StreamStepPlacesTests), with and without a button: the box keeps its height.
+            // The next step's longest lines (StreamStep), each with its own button: the box keeps its height.
             runner.Paused = true;
-            step.text = "No gold yet: soldiers' buildings and gear need it. Gun Carriage Works: 170 wood and 200 gold to go. A Marketplace sells the wood for gold.";
-            yield return Frames(3);
-            Reads(step.parent);
-            if (root.Q("event-feed").layout.height > 180f) Problem("the box is " + root.Q("event-feed").layout.height + " high without a button");
-            step.text = "Town Hall level 3 (Boomtown): 1200 wood to go. Your gold buys it, at a price, right now.";
-            press.text = "Gun Carriage Works";
-            press.RemoveFromClassList("hidden");
-            yield return Frames(3);
-            Reads(step.parent);
-            if (root.Q("event-feed").layout.height > 180f) Problem("the box is " + root.Q("event-feed").layout.height + " high with a button");
+            foreach (var (line, label) in new[]
+            {
+                ("Your Town Hall can grow: more ground, higher levels, one more choice. Town Hall level 3 (Boomtown): 400 wood and 500 gold to go.", ""),
+                ("No gold yet: soldiers' buildings and gear need it. Gun Carriage Works: 170 wood and 200 gold to go.", ""),
+                ("Your first soldier building is free. A Sheriff's Office sends defenders.", "Sheriff's Office"),
+                ("Your Generator stopped to leave you 100 wood. One more Lumber Camp feeds it.", "Lumber camp"),
+                ("Town Hall level 3 (Boomtown): 400 wood to go. A Marketplace sells it for gold.", "Marketplace"),
+                ("Town Hall level 3 (Boomtown): 400 wood to go. Your gold buys it.", "Buy wood"),
+                ("Gun Carriage Works has no power and sends nobody: put a Generator within 6 tiles.", "Generator"),
+                ("Spare gold: a Railroad Station sends trains of soldiers to the front.", "Railroad Station"),
+                ("Soldiers 143 of 160: another soldier building sends more.", "Gun Carriage Works"),
+            })
+            {
+                step.text = line; press.text = label;
+                press.EnableInClassList("hidden", label.Length == 0);
+                yield return Frames(3);
+                Reads(step.parent);
+                if (root.Q("event-feed").layout.height > 180f) Problem("the box is " + root.Q("event-feed").layout.height + " high: " + line);
+            }
             yield return Shot(doc, "longest-step");
             Assert.IsEmpty(problems, string.Join("\n", problems));
         }

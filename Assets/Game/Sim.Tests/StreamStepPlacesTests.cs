@@ -53,7 +53,7 @@ namespace AgeOfVillages.Sim.Tests
         static string Next(Match m)
         {
             var step = StreamStep.For(m.State, m.Defs, 0);
-            Assert.LessOrEqual((step.Text ?? "").Length, step.Saving ? 140 : 90, "four lines at most, beside its button: " + step.Text);
+            Assert.LessOrEqual((step.Text ?? "").Length, step.Saving ? 140 : 82, "four lines at most, beside its button: " + step.Text);
             return step.Kind == StepKind.Build ? m.Defs.buildings[step.Subject].id : step.Kind.ToString();
         }
 

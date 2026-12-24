@@ -96,7 +96,7 @@ namespace AgeOfVillages.Sim
                     return Place(s, d, player, "generator", name + " has no power and sends nobody: put a Generator within " + d.buildings[gen].powerRadius + " tiles.");
                 int keep = d.houseRules.stream.generatorKeepsWood;
                 if (s.Players[player].Wood <= keep * 1000 && !Building(s, player, d, "lumbercamp"))
-                    return Place(s, d, player, "lumbercamp", "Your Generator stopped: it leaves you your last " + keep + " wood. Another Lumber Camp feeds it.");
+                    return Place(s, d, player, "lumbercamp", "Your Generator stopped to leave you " + keep + " wood. One more Lumber Camp feeds it.");
                 b = s.Buildings.Find(g => g.Owner == player && g.Complete && d.buildings[g.Def].powerRadius > 0 && g.HandSet);
                 if (b == null) return default(NextStep);
                 name = d.buildings[b.Def].name;
