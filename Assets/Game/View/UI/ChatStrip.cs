@@ -7,7 +7,8 @@ namespace AgeOfVillages.View
     /// The heroes' chat (morale round), in HUD v2: each new line from either team (the enemy's requests to its own
     /// town are left out) goes to the telegraph-tape feed as a hero-speech tape (<see cref="MatchEventKind.Chat"/>);
     /// the human team's morale and the Praise / Flame buttons for the whole team are a row under the roster tiles
-    /// ("chat-strip" in "roster-mount"). Hidden when the match has no morale.
+    /// ("chat-strip" in "roster-mount"). Hidden when the match has no morale, and in the core game, which has none
+    /// (owner: "cut morale altogether"); its heroes' lines still go to the feed.
     /// </summary>
     public sealed class ChatStrip : IHudPart
     {
@@ -58,9 +59,8 @@ namespace AgeOfVillages.View
             if (strip == null || runner == null || runner.Match == null) return;
             var m = runner.Match;
             var s = m.State;
-            bool on = MoraleSystem.Active(s);
-            strip.style.display = on ? DisplayStyle.Flex : DisplayStyle.None;
-            if (!on) return;
+            strip.style.display = MoraleSystem.Moody(s) ? DisplayStyle.Flex : DisplayStyle.None;
+            if (!MoraleSystem.Active(s)) return;
             // A new match (or a rebuilt HUD) starts from the lines said so far: only new lines go to the feed.
             if (boundTo != m) { boundTo = m; shownCount = s.Morale.Chat.Count; shownMorale = int.MinValue; lastChat[0] = lastChat[1] = int.MinValue / 2; }
 
