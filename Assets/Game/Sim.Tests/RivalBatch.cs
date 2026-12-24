@@ -1,0 +1,134 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using NUnit.Framework;
+
+namespace AgeOfVillages.Sim.Tests
+{
+    /// <summary>
+    /// Throw-away: what the computer's towns do in the core game, one line a side and match. BAL_SEEDS matches on Badlands and
+    /// the first of them on Splitwater: Tools/cloud-rules.sh BRANCH --filter "FullyQualifiedName~RivalBatch" --parts 16 --set
+    /// "BAL_RULES=stream BAL_SEEDS=4 BAL_SWAP=1".
+    /// </summary>
+    public class RivalBatch
+    {
+        static readonly int[] Minutes = { 5, 8, 10, 12, 15, 20 };
+        static readonly string[] Turned = { "gatlingtower", "sharpshootertower" }, Shops = { "smithy", "conjurer", "church" }, Houses = { "apothecary", "clocktower", "livery" };
+
+        sealed class Side
+        {
+            public int WallAt = -1, Wall2At = -1, Wall3At = -1, Wall, Repairs, Broken, MasonryAt = -1, TurnedAt = -1, Turned, Watch, ShopAt = -1, ShopLevels, Shops, Houses, HousesAt = -1, NoMine, NoMineEnd, Late;
+            public readonly int[] People = new int[Minutes.Length], Idle = new int[Minutes.Length], Camps = new int[Minutes.Length], Soldiers = new int[Minutes.Length], Gold = new int[Minutes.Length], Wood = new int[Minutes.Length], Food = new int[Minutes.Length], Hall = new int[Minutes.Length], Buildings = new int[Minutes.Length];
+            // While the Town Hall is losing health, and while the last tower of a trail is: seconds, own soldiers there, all own, enemies there, seconds with nobody there.
+            public int HallHp, HallHit = -9999, Storm, StormHome, StormAll, StormFoes, StormNobody;
+            public int Tower, TowerHome, TowerAll, TowerFoes, TowerNobody;
+            public readonly Dictionary<int, int> Hp = new Dictionary<int, int>(), Hit = new Dictionary<int, int>();
+            // From High noon on, with nothing of the last line attacked: soldiers in the own town of all, and how far all have come, in percent of the way.
+            public int Quiet, QuietHome, QuietAll; public long Way;
+        }
+
+        static string Id(GameDefs d, Building b) { return d.buildings[b.Def].id; }
+
+        static void Look(Match m, Side[] sides)
+        {
+            var s = m.State; var d = m.Defs;
+            if (s.Tick % 10 != 0) return;
+            for (int p = 0; p < 2; p++)
+            {
+                var x = sides[p];
+                var own = s.Buildings.Where(b => b.Owner == p && b.Hp > 0).ToList();
+                var men = s.Units.Where(u => u.Owner == p && !u.IsHero && u.Hp > 0).ToList();
+                x.Wall = FortSystem.WallLevel(s, p);
+                if (x.WallAt < 0 && x.Wall > 0) x.WallAt = s.Tick;
+                if (x.Wall2At < 0 && x.Wall > 1) x.Wall2At = s.Tick;
+                if (x.Wall3At < 0 && x.Wall > 2) x.Wall3At = s.Tick;
+                var made = d.houseRules.stream.upgrades.FindIndex(u => u.stat == "wallHp");
+                if (x.MasonryAt < 0 && StreamUpgrades.Done(s, p, made)) x.MasonryAt = s.Tick;
+                x.Turned = own.Count(b => Turned.Contains(Id(d, b)));
+                x.Watch = own.Count(b => Id(d, b) == "watchtower");
+                if (x.TurnedAt < 0 && x.Turned > 0) x.TurnedAt = s.Tick;
+                x.Shops = own.Count(b => b.Complete && Shops.Contains(Id(d, b)));
+                x.ShopLevels = own.Where(b => b.Complete && Shops.Contains(Id(d, b))).Sum(b => TownTech.Level(s, b) - 1);
+                if (x.ShopAt < 0 && x.ShopLevels > 0) x.ShopAt = s.Tick;
+                x.Houses = own.Where(b => b.Complete && Houses.Contains(Id(d, b))).Select(b => b.Def).Distinct().Count();
+                if (x.HousesAt < 0 && x.Houses == 3) x.HousesAt = s.Tick;
+                bool mine = own.Any(b => b.Complete && Gathering.CampResource(d, b.Def) == Resource.Gold);
+                x.NoMineEnd = mine ? 0 : 1;
+                if (s.Tick >= 6000) { x.Late++; if (!mine) x.NoMine++; }
+                for (int k = 0; k < Minutes.Length; k++)
+                {
+                    if (s.Tick > Minutes[k] * 600) continue; // a match that ends sooner keeps its last count
+                    x.People[k] = s.Players[p].Population; x.Idle[k] = EconomySystem.FreeWorkers(s, d, p);
+                    x.Camps[k] = own.Count(b => b.Complete && Gathering.CampResource(d, b.Def) != Resource.None && !Land.Idle(s, d, b));
+                    x.Soldiers[k] = men.Count; x.Gold[k] = s.Players[p].Gold / 1000; x.Wood[k] = s.Players[p].Wood / 1000; x.Food[k] = s.Players[p].Food / 1000;
+                    x.Hall[k] = TownTech.HallTier(s, p); x.Buildings[k] = own.Count(b => b.Complete && !Walls.IsPieceDef(s, b.Def));
+                }
+                var hall = own.Find(b => Id(d, b) == Placement.TownHallId);
+                if (hall == null) continue;
+                bool foes = Defence.EnemyInZone(s, d, p, out _);
+                if (hall.Hp < x.HallHp && foes) x.HallHit = s.Tick;
+                x.HallHp = hall.Hp;
+                int home = men.Count(u => Defence.InZone(s, d, p, u.Pos));
+                bool storm = s.Tick - x.HallHit <= 100, last = false;
+                if (storm) { x.Storm++; x.StormHome += home; x.StormAll += men.Count; x.StormFoes += s.Units.Count(u => u.Owner == 1 - p && u.Hp > 0 && Defence.InZone(s, d, p, u.Pos)); if (home == 0) x.StormNobody++; }
+                for (int lane = 0; lane < Lanes.Count(s.Map); lane++)
+                {
+                    var up = own.Where(b => b.Lane == lane && (d.buildings[b.Def].laneTier == 1 || d.buildings[b.Def].laneTier == 2)).ToList();
+                    if (up.Count != 1) continue;
+                    var t = up[0];
+                    if (x.Hp.TryGetValue(t.Id, out int was) && t.Hp < was) x.Hit[t.Id] = s.Tick;
+                    x.Hp[t.Id] = t.Hp;
+                    if (!x.Hit.TryGetValue(t.Id, out int hit) || s.Tick - hit > 100) continue;
+                    last = true;
+                    var at = Geo.TileCenter(t.Origin); long near = 16L * Geo.Tile * 16L * Geo.Tile;
+                    int there = men.Count(u => Geo.DistSq(u.Pos, at) <= near);
+                    x.Tower++; x.TowerHome += there; x.TowerAll += men.Count; x.TowerFoes += s.Units.Count(u => u.Owner == 1 - p && u.Hp > 0 && Geo.DistSq(u.Pos, at) <= near); if (there == 0) x.TowerNobody++;
+                }
+                if (storm || last || s.Tick < 4800 || men.Count == 0) continue;
+                x.Quiet++; x.QuietHome += home; x.QuietAll += men.Count;
+                Vec2i a = Defence.HallCentre(s, d, p), z = Defence.HallCentre(s, d, 1 - p);
+                x.Way += (long)men.Average(u => { double i = Math.Sqrt(Geo.DistSq(u.Pos, a)), o = Math.Sqrt(Geo.DistSq(u.Pos, z)); return 100 * i / Math.Max(1, i + o); });
+            }
+            foreach (var x in sides) { x.Repairs = 0; x.Broken = 0; }
+            if (s.Fort == null) return;
+            foreach (var e in s.Fort.Events) { if (e.Kind == FortEventKind.WallRepaired) sides[e.Player].Repairs++; if (e.Kind == FortEventKind.WallBreached) sides[e.Player].Broken++; }
+        }
+
+        static string Heads()
+        {
+            return string.Join("\t", new[] { "map", "seed", "p", "level", "won", "ticks", "sundown", "ahead8", "changes", "firstTower", "towersLeft", "hallLeft", "wallAt", "wall2At", "wall3At", "wall", "repairs", "broken", "masonryAt", "turnedAt", "turned", "watch", "shopAt", "shopLevels", "shops", "houses", "housesAt", "noMine", "noMineEnd", "late", "storm", "stormHome", "stormAll", "stormFoes", "stormNobody", "tower", "towerHome", "towerAll", "towerFoes", "towerNobody", "quiet", "quietHome", "quietAll", "way" }
+                .Concat(new[] { "people", "idle", "camps", "soldiers", "gold", "wood", "food", "hall", "buildings" }.SelectMany(n => Minutes.Select(k => n + k))));
+        }
+
+        static string Line(string map, BalanceHarness.Match1 r, int p, Side x)
+        {
+            return string.Join("\t", new object[] { map, r.Seed, p, r.Levels[p], r.WinnerSide == p ? 1 : 0, r.Tick, r.Sundown ? 1 : 0, BalanceHarness.Ahead(r, BalanceHarness.EarlyMinute) == p ? 1 : 0, BalanceHarness.LeadChanges(r), r.FirstTower, r.TowersLeft[p], r.HallLeft[p],
+                x.WallAt, x.Wall2At, x.Wall3At, x.Wall, x.Repairs, x.Broken, x.MasonryAt, x.TurnedAt, x.Turned, x.Watch, x.ShopAt, x.ShopLevels, x.Shops, x.Houses, x.HousesAt, x.NoMine, x.NoMineEnd, x.Late, x.Storm, x.StormHome, x.StormAll, x.StormFoes, x.StormNobody, x.Tower, x.TowerHome, x.TowerAll, x.TowerFoes, x.TowerNobody, x.Quiet, x.QuietHome, x.QuietAll, x.Way }
+                .Concat(new[] { x.People, x.Idle, x.Camps, x.Soldiers, x.Gold, x.Wood, x.Food, x.Hall, x.Buildings }.SelectMany(a => a.Cast<object>())));
+        }
+
+        [Test, Explicit("long: bot matches, see the class")]
+        public void Play()
+        {
+            string text = Heads() + "\n";
+            int errors = 0;
+            foreach (var map in new[] { MapLayout.Badlands, MapLayout.Splitwater })
+            {
+                var spec = BalanceHarness.FromEnv();
+                spec.Layout = map;
+                if (map != MapLayout.Badlands) spec.Seeds = (spec.Seeds + 3) / 4;
+                var sides = Enumerable.Range(0, spec.Seeds).Select(_ => new[] { new Side(), new Side() }).ToArray();
+                spec.Watch = (m, seed) => Look(m, sides[seed - spec.From]);
+                foreach (var r in BalanceHarness.Run(spec))
+                {
+                    if (r.Error != null) { errors++; text += "ERROR\t" + map + "\t" + r.Seed + "\t" + r.Error + "\n"; continue; }
+                    for (int p = 0; p < 2; p++) text += Line(map.ToString(), r, p, sides[r.Seed - spec.From][p]) + "\n";
+                }
+            }
+            string file = Environment.GetEnvironmentVariable("BAL_OUT");
+            if (!string.IsNullOrEmpty(file)) File.AppendAllText(file, text); else TestContext.Progress.WriteLine(text);
+            Assert.AreEqual(0, errors, "matches threw");
+        }
+    }
+}
