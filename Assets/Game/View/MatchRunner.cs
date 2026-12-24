@@ -123,7 +123,6 @@ namespace AgeOfVillages.View
 
         void Awake()
         {
-            defs = DefsLoader.Load();
             if (StartLayout.HasValue) { Layout = StartLayout.Value; StartLayout = null; }
             if (StartSeed.HasValue) { Seed = StartSeed.Value; StartSeed = null; }
             Mission = StartMission; StartMission = null;
@@ -193,6 +192,7 @@ namespace AgeOfVillages.View
 
         void CreateMatch()
         {
+            defs = DefsLoader.Load(); // each match changes its defs (the core game's prices and soldiers), so none gets another's
             Lan = LanGame.TakeStart();
             if (Lan)
             {
@@ -200,6 +200,9 @@ namespace AgeOfVillages.View
                 // with nobody on it is the bot's). Which side this screen shows is this machine's person's.
                 HumanPlayer = LanGame.LocalSide;
                 var lanSession = LanGame.NewSession(defs);
+                var like = SaveFile.From(lanSession); // what Play again starts, from this person's side
+                like.HumanPlayer = HumanPlayer;
+                SkirmishSetup.Read(like);
                 LanGame.SetBanners(); // look only: the outfits' names and logos from the host's line
                 MatchWiring.Hook(defs);
                 var lanFile = new MatchLogFile();
@@ -399,10 +402,7 @@ namespace AgeOfVillages.View
             if (error != null) { Notice?.Invoke(error); return; }
             // As the menu's load list: a save from a newer game, or with no version, is not tried.
             if (save.Version < 1 || save.Version > SaveFile.CurrentVersion) { Notice?.Invoke(NewerSaveMessage); return; }
-            // Another map's match has buildings of its own that joined these defs when it began: a save from a different map
-            // is read with clean ones, or some of its own (the echo of a guard post) would be missing.
-            // The core game changes some numbers of the defs too: always clean ones.
-            defs = DefsLoader.Load();
+            defs = DefsLoader.Load(); // as for a new match: clean ones
             replaySlot = slot;
             // A sealed file that does not match its seal (cut short or changed) is not restored from: its orders are
             // replayed from tick 0 behind the loading card's bar, and checked against the saved checksum.

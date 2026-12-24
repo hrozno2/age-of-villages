@@ -231,6 +231,7 @@ namespace AgeOfVillages.Sim
             var c = State(s);
             if (c == null) return;
             for (int i = 0; i < c.PinImmune.Length; i++) if (c.PinImmune[i] > 0) c.PinImmune[i]--;
+            if (Stream.On(s)) return; // the core game: a comp only picks the heroes; their health is the level's and the items'
             for (int p = 0; p < c.Sides.Length; p++)
             {
                 var side = c.Sides[p];
@@ -353,7 +354,6 @@ namespace AgeOfVillages.Sim
                 var def = d.heroes[h.Def].unit;
                 long plain = (long)def.hp * (100 + d.rules.heroHpPerLevelPercent * (h.Level - 1)) / 100;
                 int want = (int)(plain * (100 + bonus) / 100);
-                if (Stream.On(s)) want = want * (100 + h.Guard) / 100 + ShopSystem.HpBonus(d, h); // the core game: as HeroSystem.ApplyLevel has it
                 if (want < 1 || u.MaxHp == want) continue;
                 long hp = (long)u.Hp * want / Math.Max(1, u.MaxHp);
                 u.MaxHp = want;

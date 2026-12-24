@@ -368,9 +368,31 @@ namespace AgeOfVillages.Sim
                 }
             }
 
+            if (Stream.On(s)) RepairCore(s, d, r);
             if (s.Fort != null && d.fort != null && d.fort.wallLevels != null)
                 foreach (var side in s.Fort.Sides)
                     if (side != null && side.Level > d.fort.wallLevels.Count) { side.Level = d.fort.wallLevels.Count; r.Note("clamped a Town Wall level to today's maximum"); }
+        }
+
+        // The core game's picks are saved as places in their lists: one past the end of today's list is dropped.
+        static void RepairCore(MatchState s, GameDefs d, Reader r)
+        {
+            var st = s.HouseRules;
+            var rules = d.houseRules.stream;
+            int builds = rules.board != null && rules.board.builds != null ? rules.board.builds.Count : 0, perks = rules.board != null && rules.board.perks != null ? rules.board.perks.Count : 0;
+            int cards = rules.squad != null && rules.squad.cards != null ? rules.squad.cards.Count : 0, brews = rules.brews.Count;
+            int gone = st.BoardPerks.RemoveAll(x => x % 1000 >= perks) + st.Upgraded.RemoveAll(x => x % 1000 >= rules.upgrades.Count) + st.Researching.RemoveAll(j => j.Upgrade >= rules.upgrades.Count);
+            for (int p = 0; p < s.Players.Length; p++)
+            {
+                if (st.BoardPick[p] >= builds) { st.BoardPick[p] = st.BoardTown[p] = st.BoardBoom[p] = -1; gone++; }
+                if (st.Squad[p] >= cards) { st.Squad[p] = -1; gone++; }
+                var side = st.Spoils[p];
+                if (side.Brew >= brews) { side.Brew = -1; gone++; }
+                while (side.Stock.Count < brews) side.Stock.Add(0);
+                if (side.Stock.Count > brews) side.Stock.RemoveRange(brews, side.Stock.Count - brews);
+            }
+            for (int i = 0; i < st.BuffOf.Length; i++) if (st.BuffOf[i] >= brews) { st.BuffOf[i] = -1; st.BuffTicks[i] = 0; gone++; }
+            if (gone > 0) r.Note("dropped " + gone + " picks, upgrades or brews that no longer exist");
         }
 
         // ---------------- Check: a loaded state must hold together ----------------

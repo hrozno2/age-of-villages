@@ -204,7 +204,7 @@ namespace AgeOfVillages.Sim
             p.Wood -= costWood * 1000;
             p.Gold -= costGold * 1000;
 
-            var b = new Building { Id = s.NextEntityId++, Owner = player, Def = defIndex, Origin = origin, Hp = 1 };
+            var b = new Building { Id = s.NextEntityId++, Owner = player, Def = defIndex, Origin = origin, Hp = 1, PaidWood = costWood, PaidGold = costGold };
             Stream.Placed(s, Defs, b); // the soldier stream: its trail, and the free first one
             FactionSystem.Placed(s, Defs, b); // factions round: a head start for a faster builder
             bool finished = PeoplesSystem.Placed(s, Defs, b) || StreamElves.IsGrove(Defs, defIndex); // peoples round: a Depot is counted; a slung post lands ready-built; the core game's Grove grows by itself

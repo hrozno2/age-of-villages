@@ -284,7 +284,7 @@ namespace AgeOfVillages.Sim
             return Affords(s.Players[player], RepairPrice(s, d, player)) ? FortResult.Ok : FortResult.CannotAfford;
         }
 
-        /// <summary>Health the ring is short of: damage on standing sections, plus full health per lost section a tile is free for.</summary>
+        /// <summary>Health the ring is short of: damage on standing sections, plus full health per lost section.</summary>
         public static long Missing(MatchState s, GameDefs d, int player, FortSide f)
         {
             int hp = SectionHp(d, f.Level);
@@ -292,7 +292,7 @@ namespace AgeOfVillages.Sim
             for (int i = 0; i < f.Ring.Count; i++)
             {
                 var b = BuildingOn(s, f.Ring[i]);
-                if (b == null) { missing += hp; continue; }
+                if (b == null) { if (i < f.Raise) missing += hp; continue; } // those not raised yet are paid for
                 if (b.Owner == player && Walls.IsPieceDef(s, b.Def) && b.Hp < hp) missing += hp - b.Hp;
             }
             return missing;

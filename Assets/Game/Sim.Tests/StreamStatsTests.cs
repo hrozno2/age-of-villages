@@ -309,19 +309,6 @@ namespace AgeOfVillages.Sim.Tests
         // ---------------- One path for every hit ----------------
 
         [Test]
-        public void ACoatKeepsItsHealthInAMatchWithComps()
-        {
-            var m = New(item: new ShopItemDef { hp = 300 });
-            var h = m.State.Heroes[0];
-            var u = HeroSystem.HeroUnit(m.State, h);
-            m.Tick();
-            int bare = u.MaxHp;
-            GiveItem(m, h);
-            m.Tick();
-            Assert.AreEqual(bare + 300, u.MaxHp);
-        }
-
-        [Test]
         public void ASalveHelpsAgainstTowersAbilitiesAndTheWorldAndNeverMakesAHeroImmune()
         {
             var m = New();

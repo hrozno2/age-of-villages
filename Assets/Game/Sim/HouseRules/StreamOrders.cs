@@ -16,7 +16,7 @@ namespace AgeOfVillages.Sim
             if (!Stream.On(s)) return ids;
             foreach (var p in s.HouseRules.Posts)
             {
-                var b = s.Buildings.Find(x => x.Id == p.Building);
+                var b = TownTech.Find(s, p.Building);
                 if (b != null && b.Owner == player && b.Hp > 0) ids.Add(b.Id);
             }
             return ids;
@@ -80,7 +80,7 @@ namespace AgeOfVillages.Sim
         /// <summary>What the next level of this building costs the player now.</summary>
         public static TechPrice LevelPrice(MatchState s, GameDefs d, int player, int buildingId)
         {
-            var b = s.Buildings.Find(x => x.Id == buildingId);
+            var b = TownTech.Find(s, buildingId);
             if (b == null) return new TechPrice();
             return BountyBoard.Price(s, player, TownTech.LevelPrice(d, b.Def, TownTech.Level(s, b) + 1));
         }
