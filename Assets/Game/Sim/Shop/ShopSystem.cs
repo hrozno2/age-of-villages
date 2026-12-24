@@ -573,8 +573,9 @@ namespace AgeOfVillages.Sim
                 OpenToWorkers(s, d, p, sp, b);
                 Craft(s, d, p, sp, b);
                 Scrap(s, d, p, sp);
-                if (StreamItems.On(d)) { if (s.Tick % 10 == 0) HandSpares(s, d, p, sp); }
-                if (sp.Auto && (!StreamItems.On(d) || s.Tick % 10 == 0)) AutoQueue(s, d, p, sp);
+                bool shops = !StreamItems.On(d) || s.Tick % 10 == 0; // the core game's shop looks once a second
+                if (shops && StreamItems.On(d)) HandSpares(s, d, p, sp);
+                if (shops && sp.Auto) AutoQueue(s, d, p, sp);
                 SupplyWagons.Step(s, d, p, sp);
                 Serve(s, d, p, sp);
             }
@@ -1186,7 +1187,7 @@ namespace AgeOfVillages.Sim
             int speed = SpeedBonus(d, h);
             if (speed == 0 || s.Shop == null) return def;
             var sh = s.Shop;
-            if (sh.Moving == null || sh.Moving.Length != s.Heroes.Length) { sh.Moving = new UnitDef[s.Heroes.Length]; }
+            if (sh.Moving == null || sh.Moving.Length != s.Heroes.Length) sh.Moving = new UnitDef[s.Heroes.Length];
             var copy = sh.Moving[h.Index];
             if (copy == null || copy.speed != def.speed + speed || copy.id != def.id)
             {

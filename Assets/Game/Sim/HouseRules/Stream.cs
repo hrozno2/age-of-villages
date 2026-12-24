@@ -11,7 +11,7 @@ namespace AgeOfVillages.Sim
         public int everyTicks, perBuilding;
         /// <summary>The fighting stats: Armor, Magic Resist, mana and the rest (see StreamStats).</summary>
         public StatRules stats;
-        /// <summary>The core game's own item list; empty: the shop's (see StreamItems). The leanings a build can sell, and
+        /// <summary>The core game's items, in place of the shop's (see StreamItems). The leanings a build can sell, and
         /// what each hero role buys, best first: its starter, spurs, boots, then completed items.</summary>
         public List<ShopItemDef> items;
         public List<ItemListDef> itemLists;
@@ -57,11 +57,11 @@ namespace AgeOfVillages.Sim
         public int heroSplash, heroSplashPercent, heroSplashPerLevel, heroSplashPerItem, toughPerLevel, toughPerItem, toughMost, abilityPercent, captainReach, captainPercent;
         /// <summary>A building at its top level sends every eliteEvery-th soldier as an elite with elitePercent more health and damage.</summary>
         public int eliteEvery, elitePercent;
-        /// <summary>No hero gold (see StreamItems): percent of an item's price added to its town cost, and percent of what a hero earns that goes to its town.</summary>
-        public int itemPricePercent, heroGoldHomePercent;
+        /// <summary>No hero gold (see StreamItems): percent of what a hero earns that goes to its town.</summary>
+        public int heroGoldHomePercent;
         /// <summary>Gold the town keeps for its buildings: the shop starts an item only with this much left over (0: the shop's own).</summary>
         public int itemReserveGold;
-        [NonSerialized] internal bool boosted, priced, ownItems;
+        [NonSerialized] internal bool boosted, ownItems;
         public List<int> townRadius;
         /// <summary>The bot's build order in this mode.</summary>
         public List<string> botOrder;

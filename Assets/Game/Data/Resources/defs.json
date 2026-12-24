@@ -3048,7 +3048,7 @@
         {"role": "tank", "items": ["horseshoe", "spurs", "ironstirrups", "ironclad", "cactuscoat", "prairiequilt", "ballandchain", "lightningrod", "nitrocrate", "safecracker"]},
         {"role": "diver", "items": ["horseshoe", "spurs", "ironstirrups", "ballandchain", "ironclad", "safecracker", "buffalogun", "cactuscoat", "prairiequilt", "undertakersflask"]}
       ],
-      "itemPricePercent": 100, "heroGoldHomePercent": 100, "itemReserveGold": 120,
+      "heroGoldHomePercent": 100, "itemReserveGold": 120,
       "eliteEvery": 5,
       "elitePercent": 150,
       "heroAreas": [

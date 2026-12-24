@@ -24,13 +24,6 @@ namespace AgeOfVillages.Sim
         /// <summary>Whether this match plays with the core game's own items.</summary>
         public static bool On(GameDefs d) { return d.houseRules != null && d.houseRules.stream != null && d.houseRules.stream.ownItems; }
 
-        /// <summary>The core game's items, also before a match starts; the shop's when it has none of its own.</summary>
-        public static List<ShopItemDef> Items(GameDefs d)
-        {
-            var own = d.houseRules.stream.items;
-            return own != null && own.Count > 0 ? own : d.shop.items;
-        }
-
         /// <summary>The ids of the items this build sells, also before a match starts; null for all of them.</summary>
         public static List<string> ListOf(GameDefs d, BoardBuild b)
         {
@@ -38,7 +31,7 @@ namespace AgeOfVillages.Sim
             var list = string.IsNullOrEmpty(b.itemList) || lists == null ? null : lists.Find(x => x.id == b.itemList);
             if (list == null) return b.items != null && b.items.Count > 0 ? b.items : null;
             var ids = new List<string>();
-            foreach (var it in Items(d)) if (it.tier < 3 || list.items.Contains(it.id)) ids.Add(it.id);
+            foreach (var it in d.houseRules.stream.items) if (it.tier < 3 || list.items.Contains(it.id)) ids.Add(it.id);
             return ids;
         }
 
@@ -46,16 +39,9 @@ namespace AgeOfVillages.Sim
         internal static void Extend(GameDefs d)
         {
             var r = d.houseRules.stream;
-            if (r.priced || d.shop == null || d.shop.items == null) return; // once for these defs
-            r.priced = true;
-            if (r.itemReserveGold > 0) d.shop.autoReserveGold = r.itemReserveGold; // the shop leaves the town this much for its buildings
-            if (r.items == null || r.items.Count == 0)
-            {
-                // The shop's own items: the hero's price joins the town's cost.
-                foreach (var it in d.shop.items) { it.costGold += it.price * r.itemPricePercent / 100; it.price = 0; }
-                return;
-            }
+            if (r.ownItems || d.shop == null || r.items == null || r.items.Count == 0) return; // once for these defs
             r.ownItems = true;
+            if (r.itemReserveGold > 0) d.shop.autoReserveGold = r.itemReserveGold; // the shop leaves the town this much for its buildings
             d.shop.items = r.items;
             d.shop.wishLists = r.itemWishes;
             d.shop.autoReserveWood = 0; // items cost gold only
@@ -246,8 +232,8 @@ namespace AgeOfVillages.Sim
         internal static void Validate(GameDefs d, List<string> errors)
         {
             var r = d.houseRules.stream;
-            if (r.items == null || r.items.Count == 0) return;
             const string at = "houseRules.stream.";
+            if (r.items == null || r.items.Count == 0 || r.itemLists == null || r.itemWishes == null) { errors.Add(at + "items, itemLists and itemWishes must not be empty"); return; }
             void Known(string id, string where) { if (!r.items.Exists(x => x.id == id)) errors.Add(at + where + " names unknown item '" + id + "'"); }
             foreach (var it in r.items)
             {

@@ -583,12 +583,12 @@ namespace AgeOfVillages.Sim
                 string at = "houseRules.stream.board '" + b.id + "'";
                 if (b.town == null || b.town.Count != 2 || b.boomtown == null || b.boomtown.Count != 2) errors.Add(at + ": two options at Town and two at Boomtown");
                 if (cards != null && cards.Count > 0 && !cards.Exists(c => c.id == b.card)) errors.Add(at + ": card '" + b.card + "' is no squad card");
-                if (d.shop == null || d.shop.items == null) continue;
+                if (d.houseRules.stream.items == null) continue;
                 var sold = StreamItems.ListOf(d, b);
                 if (sold == null) continue;
                 foreach (var id in sold)
                 {
-                    var it = StreamItems.Items(d).Find(x => x.id == id);
+                    var it = d.houseRules.stream.items.Find(x => x.id == id);
                     if (it == null) { errors.Add(at + ": item '" + id + "' is not in the shop"); continue; }
                     if (it.parts != null) foreach (var part in it.parts) if (!sold.Contains(part)) errors.Add(at + ": '" + id + "' needs '" + part + "', which is not on sale");
                 }
