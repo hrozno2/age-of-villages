@@ -39,7 +39,7 @@ namespace AgeOfVillages.View
             if (sackMesh != null) Destroy(sackMesh);
             if (relicMesh != null) Destroy(relicMesh);
             for (int i = 0; i < relics.Count; i++) if (relics[i] != null) Destroy(relics[i].gameObject);
-            foreach (var f in flags) Destroy(f.GetComponent<MeshFilter>().sharedMesh);
+            foreach (var f in flags) if (f != null) Destroy(f.GetComponent<MeshFilter>().sharedMesh);
             for (int i = 0; i < sacks.Count; i++) if (sacks[i] != null) Destroy(sacks[i].gameObject);
         }
 
