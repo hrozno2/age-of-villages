@@ -338,6 +338,11 @@
     translate: 0 1px;
 }
 
+.workers-button--priority-on {
+    background-color: var(--brass-light);
+    border-color: var(--brass-dark);
+}
+
 .workers-button:disabled {
     opacity: 0.4;
 }
