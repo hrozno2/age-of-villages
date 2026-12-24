@@ -26,8 +26,8 @@ namespace AgeOfVillages.View
         /// <summary>Links and spark jumps drawn now (tests).</summary>
         public int LinksDrawn { get; private set; }
         public int JumpsDrawn { get; private set; }
-        /// <summary>The ids of the buildings a link is drawn to.</summary>
-        public readonly HashSet<int> Wired = new HashSet<int>();
+        /// <summary>How many links are drawn to a building, by its id.</summary>
+        public readonly Dictionary<int, int> Wired = new Dictionary<int, int>();
 
         void Awake() { runner = GetComponent<MatchRunner>(); }
 
@@ -49,7 +49,7 @@ namespace AgeOfVillages.View
             marks.End();
         }
 
-        // Only links that reach a building without one yet: every linked building shows it, and no net covers the town.
+        // A soldier carries a spark for each link of its building, up to a few: a building shows that many links, and no net covers the town.
         void Links(Match m)
         {
             var s = m.State;
@@ -57,17 +57,19 @@ namespace AgeOfVillages.View
             for (int i = 0; i < s.Buildings.Count; i++) if (s.Buildings[i].Complete) key = unchecked(key * 31 + s.Buildings[i].Id);
             if (linksFor == m && key == linksKey) return;
             linksFor = m; linksKey = key; LinksDrawn = 0;
+            int most = StreamDeep.Rules(m.Defs).grid.sparkMost;
             links.Begin();
             Wired.Clear();
             for (int i = 0; i < s.Buildings.Count; i++)
                 for (int k = i + 1; k < s.Buildings.Count; k++)
                 {
                     int one = s.Buildings[i].Id, two = s.Buildings[k].Id;
-                    if (Wired.Contains(one) && Wired.Contains(two) || !StreamAncients.Linked(s, m.Defs, s.Buildings[i], s.Buildings[k])) continue;
+                    Wired.TryGetValue(one, out int first); Wired.TryGetValue(two, out int second);
+                    if (first >= most && second >= most || !StreamAncients.Linked(s, m.Defs, s.Buildings[i], s.Buildings[k])) continue;
                     Vector3 a = Middle(m.Defs, s.Buildings[i]), b = Middle(m.Defs, s.Buildings[k]);
                     if (FogOfWar.Hides(s.Buildings[i].Owner, a) || FogOfWar.Hides(s.Buildings[i].Owner, b)) continue;
                     links.GroundLine(On(a, WireHeight), On(b, WireHeight), 0.08f, Wire);
-                    Wired.Add(one); Wired.Add(two);
+                    Wired[one] = first + 1; Wired[two] = second + 1;
                     LinksDrawn++;
                 }
             links.End();
