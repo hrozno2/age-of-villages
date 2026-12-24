@@ -73,6 +73,7 @@ namespace AgeOfVillages.View
         float[][][] sfxData;
         float[][] bedData, cueData;
         bool[] cueAsked, bedAsked;
+        int batch; // counts the sound devices: what the worker still made for the last one is dropped
         Thread worker;
         volatile bool quitting;
 
@@ -240,6 +241,7 @@ namespace AgeOfVillages.View
         {
             lock (sync)
             {
+                batch++;
                 urgent.Clear(); normal.Clear(); done.Clear();
                 for (int i = 0; i < Synth.Count; i++) (Synth.BusOf((Sound)i) == Bus.Ui ? urgent : normal).Enqueue(i);
                 for (int i = 0; i < Beds.Count; i++) if (bedAsked[i]) urgent.Enqueue(Synth.Count + i);
@@ -272,12 +274,13 @@ namespace AgeOfVillages.View
             var sw = new Stopwatch();
             while (!quitting)
             {
-                int job;
+                int job, of;
                 lock (sync)
                 {
                     while (urgent.Count == 0 && normal.Count == 0 && !quitting) Monitor.Wait(sync);
                     if (quitting) return;
                     job = urgent.Count > 0 ? urgent.Dequeue() : normal.Dequeue();
+                    of = batch;
                 }
                 sw.Restart();
                 try
@@ -295,7 +298,7 @@ namespace AgeOfVillages.View
                 }
                 catch (Exception) { }
                 sw.Stop();
-                lock (sync) { SynthMs += (float)sw.Elapsed.TotalMilliseconds; done.Enqueue(job); }
+                lock (sync) { SynthMs += (float)sw.Elapsed.TotalMilliseconds; if (of == batch) done.Enqueue(job); }
             }
         }
 

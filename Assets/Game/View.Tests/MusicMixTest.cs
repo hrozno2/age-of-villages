@@ -230,6 +230,9 @@ namespace AgeOfVillages.View.Tests
             Assert.IsTrue(Playing("amb.wind") != null && HasSound(Playing("amb.wind").clip), "the wind blows before");
             yield return Wait(4f);
             float at = Song("town").time, since = Time.realtimeSinceStartup;
+            // Twice in a moment, as a wireless headset does it: the second comes while the clips are being made again.
+            AudioSettings.Reset(AudioSettings.GetConfiguration());
+            yield return Wait(0.3f);
             AudioSettings.Reset(AudioSettings.GetConfiguration());
             yield return Wait(1f);
             yield return Until(() => Playing("amb.wind") != null && HasSound(Playing("amb.wind").clip) && Song("town") != null, 60f);
