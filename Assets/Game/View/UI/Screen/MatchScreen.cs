@@ -89,7 +89,7 @@ namespace AgeOfVillages.View
                 () => new CardInfo { Title = "Town rules", Icon = "set", Hint = "What this match adds: your people's own powers, the weather, the freight and the house rules." });
             shop = Tool(tools, ShopButton, "craft", "G", ToggleShop,
                 () => new CardInfo { Title = "Hero Shop", Icon = "craft", Hint = "Press G. Gear for your heroes, made in town. A wagon takes it to the front.", Blocked = ShopSystem.BuildingOf(runner.Match.State, runner.HumanPlayer) == null ? "Build a Hero Shop first" : "" });
-            speed = Tool(tools, SpeedButton, "stat-speed", "F", ToggleSpeed,
+            speed = Tool(tools, SpeedButton, "stat-speed", "T", ToggleSpeed,
                 () => PanelKit.Words(runner.Fast ? "Fast: twice the speed" : "Normal speed", "stat-speed", "Press F to change it. Esc pauses."));
             speed.style.display = runner.MayBeFast ? DisplayStyle.Flex : DisplayStyle.None;
             shownFast = false;
@@ -379,7 +379,7 @@ namespace AgeOfVillages.View
             if (hud == null) hud = Object.FindAnyObjectByType<HudController>();
             if (board == null) board = Object.FindAnyObjectByType<BoardPanel>();
             var kb = Keyboard.current;
-            if (kb != null && kb.fKey.wasPressedThisFrame && !(root.panel.focusController.focusedElement is TextField)) ToggleSpeed();
+            if (kb != null && kb.tKey.wasPressedThisFrame && !(root.panel.focusController.focusedElement is TextField)) ToggleSpeed();
             if (runner.Fast != shownFast) { shownFast = runner.Fast; speed.EnableInClassList("current", shownFast); }
             if (placement == null) placement = Object.FindAnyObjectByType<PlacementController>();
             if (hud == null) return;
