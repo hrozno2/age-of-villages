@@ -152,7 +152,7 @@ reading; nothing below was found by playing.
 | 54 | low | `RandomEvents.cs:303` | On Splitwater the merchant usually stops in deep river water that heroes cannot path to | likely | **Gone.** Big fights do not run in the core game; deleted with group D below. |
 | 55 | low | `ObjectiveHud.cs:211` | The objective line counts enemy heroes at the fight through the fog | likely | **Gone.** Big fights do not run in the core game; deleted with group D below. |
 | 61 | low | `LanGame.cs:368` | After anyone has left, a stalled LAN match no longer says who it waits for | proved | **Fixed, not tested by itself.** The waiting line shows over an older one. |
-| 62 | low | `LanGame.cs:96` | Two different test builds pass the LAN version check and then play different matches | proved | **Fixed.** The version sent has a mark of the rules data. `factions.json` and `objectives.json` are not in the mark. |
+| 62 | low | `LanGame.cs:96` | Two different test builds pass the LAN version check and then play different matches | proved | **Fixed.** The version sent has a mark of the rules data. `factions.json` is not in the mark. |
 | 63 | low | `Lockstep.cs:89` | A bundle's tick number is trusted, so one bad line can lock the match for good | proved | **Fixed.** Bundles are taken only in turn. |
 | 64 | low | `UpdateHelper.cs:149` | The update helper checks for a running copy before the long copy, not before the swap | proved | **Fixed.** Looked for again right before the swap (checked in the script text; the race itself was not staged). |
 | 67 | low | `BuildingViews.cs:112` | Loading a save while a scene plays hides the enemy's hall and lane towers | proved | With lane 11; not looked at here. |
@@ -184,7 +184,7 @@ reading; nothing below was found by playing.
 | 118 | low | `SettingsPanel.cs:113` | Changed settings are lost if the game does not close cleanly | likely | With lane 12; not looked at here. |
 | 123 | low | `CineDirector.cs:284` | The showdown says the town hall fell when a campaign goal or the clock ended the battle | proved | With lane 8; not looked at here. |
 | 124 | low | `CineDirector.cs:799` | Muting or changing the volume during a cinematic's quiet beat is undone when the beat ends | proved | With lane 8; not looked at here. |
-| 125 | low | `ObjectiveSystem.cs:64` | Region t24 runs the payroll train on a map whose data rules it out | proved | With lane 8; not looked at here. |
+| 125 | low | `ObjectiveSystem.cs:64` | Region t24 runs the payroll train on a map whose data rules it out | proved | **Gone** with group D below. |
 | 126 | low | `CampaignScreen.Story.cs:198` | The Banner card shows the wrong Dread rise per turn on Easy and Normal | proved | With lane 8; not looked at here. |
 | 127 | low | `CampaignScreen.Map.cs:480` | The Defence number on the player's own regions includes the enemy's difficulty bonus | proved | With lane 8; not looked at here. |
 | 128 | low | `CampaignScreen.Map.cs:477` | The map tooltip names the terrain's weather, not the region's | proved | With lane 8; not looked at here. |
@@ -257,7 +257,7 @@ reading; nothing below was found by playing.
 | low | `SaveSlots.cs:34` | A failed autosave is never told to the player | Open, traced |
 | low | `MatchRunner.cs:337` | Leaving a match after one second replaces the autosave of the long one before it | Open, traced |
 | low | `AudioEvents.cs:353` | A draw plays the defeat music | Open, traced: lane 11 |
-| low | `RandomEvents.cs:270` | Old game only: an item from the travelling merchant makes later saves fail their check | Open; goes with group D |
+| low | `RandomEvents.cs:270` | Old game only: an item from the travelling merchant makes later saves fail their check | **Gone** with group D |
 | low | `TechJobs.cs` Finish | Old game only: a tower upgrade can leave more health than the maximum, and that save is refused | Open; goes with group H |
 | medium | `BuildBoard.cs:472` | A stampede on a map without lanes would fail with an index error (OneLane, ThreeLanes; two campaign battles use them) | Suspected; needs lane 8's battles on those maps |
 
@@ -281,7 +281,7 @@ Counts are from the code at `1e667f15`. Savings are estimates.
 | **Prices with the word "faction"** | `FactionSystem.BuildingCost` asks faction, copies, board, openings and the Wheel | `Stream.Cost`: base, copies, free or not | about 30 lines |
 | **"May this stand outside the town?"** | Seven `SkipsZone` methods, six asked again for every row of the site | One field of the building in `defs.json` | about 40 lines |
 | **Find a building or unit by its number** | About a dozen private copies of the same loop. The 17 `Buildings.Find(x => x.Id == ...)`, which made garbage every tick, now use `TownTech.Find` | One `MatchState.Building(id)` and `Unit(id)` | about 90 lines |
-| **The same small helper again** | Three `Filled`, two integer square roots, `Math.Sqrt` in `Abilities.Pull` | One of each in `Geo` | about 25 lines |
+| **The same small helper again** | Three `Filled`, `Math.Sqrt` in `Abilities.Pull`, five more square roots that round down like `Geo.Sqrt` (`HeroRoute`, `TrainSystem`, `MapEventSystem`, `Formations`, `SupplyLine`), two that round up (`Gathering`, `MovementSystem`) | One of each in `Geo` | about 75 lines |
 | **Three ways to fill the Hero Shop's queue** | Hero paths, a wish list and "craft ahead" with prices that are always 0 | Paths only | several hundred lines of `ShopSystem` (1,252) |
 | **The squad asks for its path** | Ask, wait and time-out in `StreamSquadPath`; the build board always answers first | The board sets the card | about 100 lines |
 | **The catch-up discount** | A step ladder, a toggle, a bot rule and a hint for something that changes no price | Cut it, or one line in the item's cost | about 120 lines |
@@ -355,6 +355,12 @@ The tick order in `Sim/Core/Match.cs` calls every system in every match. "Old" i
 - **Tests:** `SheriffsHandTests`, `HandHudTest` go. Rewrite `BalanceHarness`.
 
 #### D. Objectives, big fights, random events
+- **Done on 24 December.** Corrections to the list below:
+  - `ISqrt` had four users, also `StreamKinds` and `StreamAncients`. It is `Geo.Sqrt` now; `SpawnUnits` is `Spawn` in `BattleMission.cs`.
+  - The campaign no longer blocked it: lane 8 left no battle with the goal `rounds`. A battle saved in the old game with `rounds` is still read, so it can start over with today's goal.
+  - Not in the list and gone too: the horn `alert.objective`, the Watch card's objective, `MapFeatures.TryPoint`, `BadlandsFamily.IsFamily`, `Minimap.AddMark`, the empty lesson "The big fight". `ObjectiveChoice.cs` had 51 lines.
+  - `ObjectiveWon`, `ObjectiveLost` and `PointTaken` stay: capture points and bounties play them.
+  - Two cases of `BigFightTests` prove team calls, so they moved to `SupportTests` and go with group E.
 - **Whole (2,356):** `Sim/Objectives/*` 1,794, `Sim/Bot/BotFights.cs` 29, `View/UI/ObjectiveHud.cs` 347, `FightCard.cs` 128, `ObjectiveChoice.cs` 58.
 - **Data, state, commands:** `objectives.json` (323), `MatchState.Objective`, `MatchSetup.Objective`, `SetObjectiveCommit`.
 - **Move first:**
@@ -483,7 +489,7 @@ The tick order in `Sim/Core/Match.cs` calls every system in every match. "Old" i
 | Hero paths | `Signatures` 383 and `BuildPaths` 123 call pace and comps |
 | Economy catch-up | `EconSystem` stays; only `HireHands` and the board hint go |
 | Factions as looks | `MatchWiring.Hook` via `FactionSystem.Id` |
-| Campaign troops | `ObjectiveRewards.SpawnUnits` |
+| Campaign troops | `BattleMission.cs` (moved out of group D) |
 | Final battle | storm answers; old buildings in `siege` |
 | Relics, hawks | hosted by `HouseRulesHud` / `HouseRulesView` |
 
@@ -494,7 +500,7 @@ The tick order in `Sim/Core/Match.cs` calls every system in every match. "Old" i
 1. **Free buildings send no soldiers.** `CampaignMatchHook.PlaceFree` and `SiegeTowns.Place` never call `Stream.Placed` (only `Match.Place` does). The final city's Sheriff's Offices and Ranges would stand idle.
 2. **`wavePercent` bonuses do nothing.** Only the old `SpawnWave` reads them. Terrain, treasures, fortify, difficulty and allies all grant them.
 3. **Crash risk on lane-less maps.** `BuildBoard.Stampede` line 472 reads `s.Map.Lanes[lane]`, but OneLane and ThreeLanes have none (t19, t09).
-4. **Goal names must stay readable.** `BattleMission.Parse` throws on an unknown goal, and campaign loading then fails for the **whole campaign**. Keep accepting `rounds` even after no battle uses it.
+4. **Goal names must stay readable.** `BattleMission.Parse` throws on an unknown goal, and campaign loading then fails for the **whole campaign**. No battle uses `rounds` any more, but old battle saves say it: `GoalOf` keeps the word.
 
 ### 5. Hazards for every group
 
@@ -502,7 +508,7 @@ The tick order in `Sim/Core/Match.cs` calls every system in every match. "Old" i
 - **Orders carry raw list positions** (`PlaceBuilding Def=12`). Removing a building shifts them: queued orders in an old save can name another building, and old replays stop matching.
 - **`Snapshot.cs`** names doomed fields in `Repair` and `CheckAll`; edit it with each group.
 - **Campaign save:** `battleTwist` needs at least 6 parts. Keep the objective and house-rule slots, even if empty.
-- **LAN:** `LanSetup` is read by position (8 house rules, 9 big fights, 10–11 banners), and the map travels as a number. Leave empty slots or bump the version; joining checks only `Application.version`.
+- **LAN:** `LanSetup` is read by position (8–9 banners, 10 fog; house rules and big fights are out of it), and the map travels as a number. Leave empty slots or bump the version; joining checks only `Application.version`.
 - **Checksums:** `Match.Checksum` adds the board fields, and `TechSystem` adds stars and research, in every match. Building list positions are also summed. Core checksums change even when play does not, so compare end tick and winner as well.
 - **Tests:** 138 of 151 `Sim.Tests` files never mention the core game. Expect wide breakage at step 2, before step 5 starts. `GoldenChecksumTests` is rewritten.
 
