@@ -53,7 +53,7 @@ namespace AgeOfVillages.View
         }
 
         // The middle of the biggest roof's ridge, or of the building's top.
-        static Vector3 RidgeOf(LookSite at)
+        static Vector3 RoofTop(LookSite at)
         {
             float x = at.Roofed ? at.Eave.x : 0f, z = at.Roofed ? at.Eave.z : 0f;
             return new Vector3(x, Mathf.Max(body.HeightAt(x, z), 0.05f), z);

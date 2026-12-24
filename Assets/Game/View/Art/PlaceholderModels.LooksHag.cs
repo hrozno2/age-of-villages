@@ -43,7 +43,7 @@ namespace AgeOfVillages.View
         {
             RoofTheFlat(at, KettleRoof, Swatch.TimberDark);
             if (at.Kind == LookKind.Field || at.Kind == LookKind.Tower) return;
-            var top = RidgeOf(at) + Vector3.down * 0.1f;
+            var top = RoofTop(at) + Vector3.down * 0.1f;
             if (at.Kind != LookKind.Hall) at.Top = Mathf.Max(at.Top, BentStack(top + Vector3.right * 0.18f, at.Big ? 0.85f : 0.6f, 0.07f));
             if (!at.Big) return;
             Cauldron(new Vector3(at.Hx - 0.3f, 0f, -at.Hz + 0.24f), 0.26f);
@@ -103,7 +103,7 @@ namespace AgeOfVillages.View
             body.Block(new Vector3(x, 0.28f, z + 0.12f), new Vector3(w * 0.9f, 0.08f, 0.24f), Swatch.Bark);
             for (int i = 0; i < 3; i++) body.Cylinder(new Vector3(x + (i - 1) * w * 0.27f, 0.36f, z + 0.1f), 0.05f, 0.04f, 0.12f, 6, i == 1 ? Swatch.Electric : Swatch.HagGlow, Swatch.Bark);
             // A string of lamps from the ridge down to a pole at the other corner.
-            var from = RidgeOf(at); var to = new Vector3(-at.Hx + 0.08f, y + 0.2f, z);
+            var from = RoofTop(at); var to = new Vector3(-at.Hx + 0.08f, y + 0.2f, z);
             body.Beam(new Vector3(to.x, 0f, to.z), to, 0.05f, Swatch.Bark);
             int n = at.Big ? 5 : 3;
             for (int i = 0; i < n; i++)

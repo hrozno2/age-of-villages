@@ -81,17 +81,8 @@ namespace AgeOfVillages.View
             coatNow = people.Coat; vestNow = people.Vest; shirtNow = people.Shirt; trousersNow = people.Trousers; hatNow = people.Hat; bootsNow = people.Boots; scarfNow = people.Scarf;
         }
 
-        // Pairs of (from, to); every other swatch stays itself.
-        static Swatch[] Repaint(params Swatch[] pairs)
-        {
-            var map = new Swatch[Swatches.Count];
-            for (int i = 0; i < map.Length; i++) map[i] = (Swatch)i;
-            for (int i = 0; i + 1 < pairs.Length; i += 2) map[(int)pairs[i]] = pairs[i + 1];
-            return map;
-        }
-
         // From here until Plain() the human gear is drawn in this people's materials.
-        static void Geared() { f.Remap(Repaint(people.Gear)); }
+        static void Geared() { f.Remap(MapLook.Remap(people.Gear)); }
         static void Plain() { f.Remap(null); }
 
         // ---------------------------------------------------------------- pieces
@@ -210,7 +201,7 @@ namespace AgeOfVillages.View
         /// <summary>The people's beast, in the horse's joints.</summary>
         static void Mount(Swatch team, Swatch dark, bool saddled)
         {
-            f.Remap(Repaint(Swatch.Horse, people.Hide, Swatch.HorseDark, people.Mane));
+            f.Remap(MapLook.Remap(Swatch.Horse, people.Hide, Swatch.HorseDark, people.Mane));
             RiggedHorse(team, dark, saddled);
             Plain();
             if (people.Shag.HasValue) f.Blob(new Vector3(0f, 0.58f, 0.25f), new Vector3(0.155f, 0.19f, 0.15f), 8, 5, people.Shag.Value);

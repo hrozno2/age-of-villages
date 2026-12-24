@@ -6,8 +6,7 @@ namespace AgeOfVillages.View
     /// The soldiers and workers. Each is known by its outline from the match camera: the deputy broad with a shotgun
     /// across the body, the gunslinger a narrow flared coat with a pistol held out, the sparker a humming tank and mast on
     /// the back, the rider on a horse, the builder in a straw hat with planks on the back. Cloth is plain and worn, in the
-    /// colours of each people; the side's colour is the neckerchief, the hat band and one more band of cloth.
-    /// No figure is over 450 triangles, so every piece here is cut to its cheapest shape.
+    /// colours of each people (PlaceholderModels.People.cs); the side's colour is the body, the hat band and the blankets.
     /// </summary>
     public static partial class PlaceholderModels
     {

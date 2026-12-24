@@ -29,7 +29,7 @@ namespace AgeOfVillages.View
         {
             RoofTheFlat(at, StormRoof, Swatch.Snow);
             if (at.Kind == LookKind.Field || at.Kind == LookKind.Tower) return;
-            var top = RidgeOf(at) + Vector3.down * 0.08f;
+            var top = RoofTop(at) + Vector3.down * 0.08f;
             if (!at.Big) { body.Cylinder(top, 0.04f, 0.02f, 0.4f, 6, Swatch.Brass, Swatch.Brass); at.Top = Mathf.Max(at.Top, top.y + 0.35f); return; }
             // On the ground at the back, taller than the roof; the hall wears another on its ridge.
             at.Top = Mathf.Max(at.Top, CoilMast(at.Back(0.22f), Mathf.Max(at.Top * 0.95f, 1.7f) + 0.15f * at.Level) - 0.1f);
@@ -76,7 +76,7 @@ namespace AgeOfVillages.View
             if (posts == 4) body.Beam(tops[3], tops[0], 0.024f, Swatch.GoldFleck);
             if (!at.Big) return;
             // The dome over the ridge.
-            var top = RidgeOf(at);
+            var top = RoofTop(at);
             float r = at.Kind == LookKind.Hall ? 0.5f : 0.3f;
             body.Cylinder(top + Vector3.down * 0.12f, r * 1.08f, r * 1.08f, 0.18f, 8, Swatch.Snow, Swatch.GoldFleck);
             body.Cylinder(top + Vector3.up * 0.06f, r, r * 0.72f, r * 0.55f, 6, Swatch.Electric, Swatch.Electric);
@@ -94,7 +94,7 @@ namespace AgeOfVillages.View
         {
             RoofTheFlat(at, LanternRoof, Swatch.Snow);
             if (at.Kind == LookKind.Field || at.Kind == LookKind.Tower) return;
-            var top = RidgeOf(at) + Vector3.down * 0.05f;
+            var top = RoofTop(at) + Vector3.down * 0.05f;
             if (!at.Big) { HangLamp(at.Back(0.14f), 1.1f); return; }
             // A white arch over the street with a great lamp in it, a lamp on a crook at each back corner.
             var foot = DoorStep(at);

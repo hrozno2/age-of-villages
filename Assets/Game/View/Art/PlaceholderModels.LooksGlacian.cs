@@ -32,7 +32,7 @@ namespace AgeOfVillages.View
             Cluster(back + Vector3.up * 0.4f, 0.5f + 0.15f * at.Level);
             if (at.Kind != LookKind.Hall) return;
             // The hall's own shards stand over the whole town.
-            var top = RidgeOf(at) + Vector3.down * 0.1f;
+            var top = RoofTop(at) + Vector3.down * 0.1f;
             Cluster(top, 1.05f);
             at.Top = Mathf.Max(at.Top, top.y + 0.95f);
         }
