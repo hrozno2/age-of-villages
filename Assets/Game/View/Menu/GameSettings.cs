@@ -4,12 +4,12 @@ namespace AgeOfVillages.View
 {
     /// <summary>
     /// The player's settings, kept in PlayerPrefs: master volume and mute (the same keys <see cref="MatchAudio"/> reads),
-    /// window mode and resolution, quality level, graphics level (<see cref="GraphicsQuality"/>), and camera edge-scroll. Used by the main menu and the pause menu.
+    /// window mode and resolution, graphics level (<see cref="GraphicsQuality"/>), and camera edge-scroll. Used by the main menu and the pause menu.
     /// </summary>
     public static class GameSettings
     {
         public const string FullscreenKey = "video.fullscreen", WidthKey = "video.width", HeightKey = "video.height";
-        public const string QualityKey = "video.quality", EdgePanKey = "camera.edgePan", WasdKey = "camera.wasd";
+        public const string EdgePanKey = "camera.edgePan", WasdKey = "camera.wasd";
         public const string TutorialOfferedKey = "tutorial.offered";
         public const string ForemanMergeKey = "foreman.merge", ForemanHelpersKey = "foreman.helpers";
         const float DefaultMaster = 0.8f;
@@ -40,11 +40,6 @@ namespace AgeOfVillages.View
 
         public static bool Fullscreen { get { return PlayerPrefs.GetInt(FullscreenKey, Screen.fullScreen ? 1 : 0) != 0; } }
 
-        public static int Quality
-        {
-            get { return Mathf.Clamp(PlayerPrefs.GetInt(QualityKey, QualitySettings.GetQualityLevel()), 0, Mathf.Max(0, QualitySettings.names.Length - 1)); }
-        }
-
         public static void SetMaster(float v)
         {
             v = Mathf.Clamp01(Mathf.Round(v * 10f) / 10f);
@@ -65,13 +60,6 @@ namespace AgeOfVillages.View
             PlayerPrefs.SetInt(EdgePanKey, on ? 1 : 0);
             var cam = Object.FindAnyObjectByType<RtsCamera>();
             if (cam != null) cam.EdgePan = on;
-        }
-
-        public static void SetQuality(int level)
-        {
-            level = Mathf.Clamp(level, 0, Mathf.Max(0, QualitySettings.names.Length - 1));
-            PlayerPrefs.SetInt(QualityKey, level);
-            QualitySettings.SetQualityLevel(level, true);
         }
 
         public static void SetFullscreen(bool on)
@@ -97,7 +85,6 @@ namespace AgeOfVillages.View
         public static void ApplyAll()
         {
             ApplyVolume();
-            if (PlayerPrefs.HasKey(QualityKey)) QualitySettings.SetQualityLevel(Quality, true);
             if (PlayerPrefs.HasKey(FullscreenKey) || PlayerPrefs.HasKey(WidthKey)) ApplyWindow();
             if (!Application.isBatchMode) GraphicsQuality.Apply(GraphicsQuality.Current);
         }
