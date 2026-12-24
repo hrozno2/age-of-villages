@@ -31,6 +31,13 @@ namespace AgeOfVillages.Sim.Tests
             return HeroSystem.HeroUnit(m.State, h);
         }
 
+        // What a magic (or physical) hit of an item leaves after the target's resist.
+        static int After(Match m, Unit target, int damage, bool magic = true)
+        {
+            var line = StreamStats.Of(m.State, m.Defs, target);
+            return StreamStats.After(damage, magic ? line.MagicResist : line.Armor, 0);
+        }
+
         static void Step(Match m, int ticks = 1) { for (int i = 0; i < ticks; i++) StreamItemEffects.Step(m.State, m.Defs); }
 
         // ---------------- The list ----------------
@@ -148,11 +155,11 @@ namespace AgeOfVillages.Sim.Tests
             int a = target.Hp, b = beside.Hp, hit = 40 + 48 * 30 / 100;
             Assert.IsFalse(StreamItemEffects.Blocks(m.State, m.Defs, by, target));
             Step(m);
-            Assert.AreEqual(hit, a - target.Hp);
-            Assert.AreEqual(hit, b - beside.Hp);
+            Assert.AreEqual(After(m, target, hit), a - target.Hp);
+            Assert.AreEqual(After(m, beside, hit), b - beside.Hp);
             StreamItemEffects.Blocks(m.State, m.Defs, by, target);
             Step(m);
-            Assert.AreEqual(hit, a - target.Hp, "once every ten seconds");
+            Assert.AreEqual(After(m, target, hit), a - target.Hp, "once every ten seconds");
         }
 
         [Test]
@@ -192,14 +199,14 @@ namespace AgeOfVillages.Sim.Tests
             int hp = target.Hp;
             Assert.AreEqual(30, StreamItemEffects.OnAttack(m.State, m.Defs, With(m, 0, "galvanicpistol"), target, 30));
             Step(m);
-            Assert.AreEqual(10 + 28 * 20 / 100, hp - target.Hp, "magic damage on hit");
+            Assert.AreEqual(After(m, target, 10 + 28 * 20 / 100), hp - target.Hp, "magic damage on hit");
 
             var beside = HeroSystem.HeroUnit(m.State, Hero(m, 1, 1));
             beside.Pos = target.Pos;
             hp = beside.Hp;
             StreamItemEffects.OnAttack(m.State, m.Defs, With(m, 0, "scattergun"), target, 100);
             Step(m);
-            Assert.AreEqual(35, hp - beside.Hp, "the splash");
+            Assert.AreEqual(After(m, beside, 35, false), hp - beside.Hp, "the splash");
         }
 
         [Test]
@@ -226,7 +233,84 @@ namespace AgeOfVillages.Sim.Tests
             int hp = by.Hp;
             Assert.AreEqual(50, StreamItemEffects.OnAttack(m.State, m.Defs, by, With(m, 1, "cactuscoat"), 50));
             Step(m);
-            Assert.AreEqual(8 + 50 * 20 / 100, hp - by.Hp);
+            Assert.AreEqual(After(m, by, 8 + 50 * 20 / 100), hp - by.Hp);
+        }
+
+        // ---------------- In real hits ----------------
+
+        [Test]
+        public void AShieldedAbilityDoesNothingAndAnAttackGoesThrough()
+        {
+            var m = New(0);
+            var target = With(m, 0, "lightningrod");
+            var by = With(m, 1, null);
+            Assert.Greater(StreamStats.Hit(m.State, m.Defs, by, target, 100, HitFrom.Attack), 0);
+            Assert.AreEqual(0, StreamStats.Hit(m.State, m.Defs, by, target, 100, HitFrom.Ability));
+            Assert.Greater(StreamStats.Hit(m.State, m.Defs, by, target, 100, HitFrom.Ability), 0);
+        }
+
+        [Test]
+        public void AReflectNeverAnswersAReflect()
+        {
+            var m = New(0);
+            var a = With(m, 0, "cactuscoat");
+            var b = With(m, 1, "cactuscoat");
+            int hp = a.Hp, own = b.Hp;
+            StreamStats.Hit(m.State, m.Defs, a, b, 50, HitFrom.Attack);
+            Step(m);
+            Assert.AreEqual(After(m, a, 8 + 50 * 20 / 100), hp - a.Hp, "one thorn back");
+            Step(m, 5);
+            Assert.AreEqual(own, b.Hp, "and nothing for the one with the coat");
+            Assert.IsEmpty(m.State.HouseRules.ItemHits);
+        }
+
+        [Test]
+        public void AHeroInThePineBoxTakesNothingFromAnyone()
+        {
+            var m = New(0);
+            var u = With(m, 0, "pinebox");
+            var by = With(m, 1, "galvanicpistol");
+            Assert.AreEqual(0, StreamStats.Hit(m.State, m.Defs, by, u, u.MaxHp * 5, HitFrom.Attack));
+            Assert.AreEqual(0, StreamStats.Hit(m.State, m.Defs, null, u, 500, HitFrom.World));
+            int hp = u.Hp;
+            Step(m);
+            Assert.AreEqual(hp, u.Hp, "nor from the spark that was on its way");
+        }
+
+        [Test]
+        public void AHurtHeroHealsLessAfterTheSafecracker()
+        {
+            var m = New(0);
+            var u = With(m, 1, null);
+            StreamStats.Hit(m.State, m.Defs, With(m, 0, "safecracker"), u, 20, HitFrom.Attack);
+            u.Hp = 100;
+            StreamStats.Heal(m.State, m.Defs, u, 100);
+            Assert.AreEqual(160, u.Hp);
+        }
+
+        [Test]
+        public void ItemsGoOffByThemselvesInABotMatch()
+        {
+            var s = new MatchSession(MapLayout.Badlands, 5, 5, 0, TestWorld.LoadDefs(), houseRules: "stream") { BotPlaysHuman = true };
+            var m = s.Match;
+            s.Step();
+            foreach (var h in m.State.Heroes)
+                foreach (var id in new[] { "lightningcoil", "lightningrod", "pinebox", "ironclad", "cactuscoat" })
+                {
+                    h.Items.Add(Item(m, id));
+                    m.State.Shop.Players[h.Owner].Sold++;
+                }
+            var seen = new HashSet<string>();
+            int from = 0;
+            while (m.State.Tick < 9000 && m.State.Winner == Winner.None && seen.Count < 4)
+            {
+                s.Step();
+                var st = m.State.HouseRules;
+                for (from = System.Math.Max(from, st.Dropped); from < st.Total; from++)
+                    if (st.Events[from - st.Dropped].Kind == HouseRuleEventKind.ItemFired) seen.Add(m.Defs.shop.items[st.Events[from - st.Dropped].Gold].effect);
+                if (m.State.Tick % 600 == 0) CollectionAssert.IsEmpty(Snapshot.Check(m.State, m.Defs), "tick " + m.State.Tick);
+            }
+            CollectionAssert.AreEquivalent(new[] { "burst", "spellshield", "stasis", "shield" }, seen);
         }
 
         // ---------------- In a match ----------------

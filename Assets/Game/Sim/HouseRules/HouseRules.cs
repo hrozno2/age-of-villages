@@ -328,7 +328,7 @@ namespace AgeOfVillages.Sim
                 if (t == null) errors.Add("houseRules.stream is missing");
                 else if (t.buildings == null || t.buildings.Count == 0) errors.Add("houseRules.stream.buildings must not be empty"); // some are added only when a match starts (wells, camps)
                 else if (t.everyTicks < 1 || t.perBuilding < 1 || t.rewardPercent < 0 || t.allTicks < 1 || t.allWaitTicks < t.allTicks || t.noonTicks < 1 || (d.lane != null && d.lane.sundownTicks > 0 && t.noonTicks >= d.lane.sundownTicks)) errors.Add("houseRules.stream: everyTicks, perBuilding and allTicks must be at least 1, allWaitTicks no less than allTicks, rewardPercent not negative, noonTicks before sundown");
-                if (t != null) { StreamItems.Validate(d, errors); BuildBoard.Validate(d, errors); }
+                if (t != null) { StreamItems.Validate(d, errors); BuildBoard.Validate(d, errors); StreamStats.Validate(d, errors); }
             }
             var c = r.eclipse;
             if ((seen & (int)HouseRule.Eclipse) != 0)

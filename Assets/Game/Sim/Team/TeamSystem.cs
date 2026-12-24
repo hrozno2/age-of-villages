@@ -170,7 +170,13 @@ namespace AgeOfVillages.Sim
             TrainingSystem.Steer(s, d); // tutorial: heroes stay in the scene
             if (lanes) CountDownRecalls(s);
             if (lanes) PlazaHeal(s, d);
+            if (Stream.On(s)) NoteHp(s); // the core game: before the abilities, so that their hits count as hits (TrackHits)
             Abilities.Fire(s, d);
+            if (!Stream.On(s)) NoteHp(s);
+        }
+
+        static void NoteHp(MatchState s)
+        {
             for (int i = 0; i < s.Heroes.Length && i < s.Team.Heroes.Length; i++)
             {
                 var u = HeroSystem.HeroUnit(s, s.Heroes[i]);
@@ -224,10 +230,9 @@ namespace AgeOfVillages.Sim
                 if (u.Hp >= u.MaxHp) { t.PlazaRemainder = 0; continue; }
                 long numerator = (long)u.MaxHp * d.team.plazaHealPercentPerMinute + t.PlazaRemainder;
                 const long divisor = 100 * 600;
-                long hp = u.Hp + numerator / divisor;
+                StreamStats.Heal(s, d, u, (int)(numerator / divisor));
                 t.PlazaRemainder = (int)(numerator % divisor);
-                if (hp >= u.MaxHp) { hp = u.MaxHp; t.PlazaRemainder = 0; }
-                u.Hp = (int)hp;
+                if (u.Hp >= u.MaxHp) t.PlazaRemainder = 0;
             }
         }
 

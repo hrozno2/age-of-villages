@@ -285,7 +285,7 @@ namespace AgeOfVillages.Sim
                 t.HitThisRun.Add(u.Id);
                 long damage = r.damageFlat + (long)u.MaxHp * r.damagePercent / 100;
                 if (u.IsHero && !r.killsHeroes && damage >= u.Hp) damage = Math.Max(0, u.Hp - 1);
-                u.Hp -= (int)Math.Min(int.MaxValue, damage);
+                u.Hp -= StreamStats.Hit(s, d, null, u, (int)Math.Min(int.MaxValue, damage), HitFrom.World);
                 var push = PointAt(s, along, Side(s, d, u, across) * ((long)r.halfWidth + r.pushMargin));
                 if (Placeable(s, push)) u.Pos = push;
                 u.TargetEntityId = 0;

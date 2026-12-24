@@ -67,6 +67,7 @@ namespace AgeOfVillages.View
         /// <summary>The model a building wears: an Outpost's building may borrow another's (the data's look).</summary>
         public static string Look(GameDefs d, string id)
         {
+            if (PlaceholderModels.HasOwnModel(id)) return id;
             if (d.land != null && d.land.outworks != null)
                 foreach (var k in d.land.outworks.kinds) if (k.building.id == id && !string.IsNullOrEmpty(k.look)) return k.look;
             if (d.houseRules != null && d.houseRules.stream != null) // the core game's buildings
