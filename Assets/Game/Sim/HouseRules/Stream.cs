@@ -29,7 +29,9 @@ namespace AgeOfVillages.Sim
         /// <summary>Percent more health and damage of a building's soldiers for each level above its first.</summary>
         public int levelPercent;
         /// <summary>From this many enemy towers down on a trail, the town's soldiers for it start from a camp where the last one stood.</summary>
-        public int campTowers;
+        public int campTowers, campHeld;
+        /// <summary>From crackTick on, buildings take crackPercent more damage with every minute (0: never; see StreamLate).</summary>
+        public int crackTick, crackPercent;
         /// <summary>Everything onto one trail: how long, and the wait from its start to the next.</summary>
         public int allTicks, allWaitTicks;
         /// <summary>The bot throws everything onto one trail from this tick on.</summary>
@@ -401,8 +403,21 @@ namespace AgeOfVillages.Sim
             int down = FallenTowers(s, d, player, lane);
             if (down < d.houseRules.stream.campTowers) return false;
             foreach (var t in s.Map.LaneTowers)
-                if (t.Lane == lane && t.Tier == down && Sides.Hostile(s, t.Owner, player)) { at = t.Origin; return true; }
+                if (t.Lane == lane && t.Tier == down && Sides.Hostile(s, t.Owner, player)) { at = t.Origin; return d.houseRules.stream.campHeld == 0 || Held(s, player, at); }
             return false;
+        }
+
+        // Whether the player has soldiers within six tiles of the place, and no fewer than its enemies.
+        static bool Held(MatchState s, int player, TilePos at)
+        {
+            var p = Geo.TileCenter(at);
+            int own = 0, foes = 0;
+            foreach (var u in s.Units)
+            {
+                if (u.IsHero || u.Hp <= 0 || u.Owner == Camps.Neutral || Geo.DistSq(u.Pos, p) > 36L * Geo.Tile * Geo.Tile) continue;
+                if (u.Owner == player) own++; else if (Sides.Hostile(s, u.Owner, player)) foes++;
+            }
+            return own > 0 && own >= foes;
         }
 
         /// <summary>Whether the building sends soldiers now: finished, staffed, and powered if it needs that.</summary>

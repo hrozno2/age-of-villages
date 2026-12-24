@@ -2921,7 +2921,7 @@
       "buildings": ["house", "homestead", "lumbercamp", "mine", "sheriff", "range", "stable", "teslaworkshop", "smithy", "saloon", "market", "watchtower", "depot", "bathhouse", "apothecary", "clocktower", "livery", "powderhouse", "generator", "farm", "windmill"],
       "rewardPercent": 30,
       "levelPercent": 40,
-      "campTowers": 2,
+      "campTowers": 2, "campHeld": 0, "crackTick": 9600, "crackPercent": 0,
       "allTicks": 200,
       "allWaitTicks": 1200,
       "botAllFromTick": 3000,
