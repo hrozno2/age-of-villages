@@ -1,6 +1,8 @@
 using System.Collections;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using AgeOfVillages.Sim;
 using NUnit.Framework;
 using UnityEngine;
@@ -206,6 +208,20 @@ namespace AgeOfVillages.View.Tests
             for (int f = 0; f < 4; f++) yield return null;
             yield return Shot(doc, "guide-trails", 1366, 768);
             CollectionAssert.AreEqual(new[] { "welcome", "economy", "trails" }, GuideHud.History.GetRange(0, 3), "the first three tips in turn");
+
+            // "Show me" on the tip about levels opens the board with its one button for all, not one building. The tips between are passed over.
+            const BindingFlags inner = BindingFlags.Instance | BindingFlags.NonPublic;
+            var deputy = ((IHudPart[])typeof(HudController).GetField("parts", inner).GetValue(hud)).OfType<GuideHud>().Single();
+            var tips = (List<GuideTip>)typeof(GuideHud).GetField("tips", inner).GetValue(deputy);
+            var passed = (bool[])typeof(GuideHud).GetField("seen", inner).GetValue(deputy);
+            for (int i = 0; i < tips.Count; i++) passed[i] |= tips[i].id != "upgrades";
+            s.Tech.Players[me].HallTier = 2; s.Players[me].Wood = s.Players[me].Gold = 1000000; // direct test writes
+            Click(hud.Root.Q<Button>("guide-next"));
+            yield return Until(runner, "upgrades", 1000);
+            for (int f = 0; f < 4; f++) yield return null;
+            Click(hud.Root.Q<Button>("guide-show"));
+            Assert.IsTrue(StreamBoard.Open);
+            StreamBoard.SetOpen(false);
 
             // All skipped: every panel shows, no tip comes again, and the match plays on as a normal one.
             Click(hud.Root.Q<Button>("guide-skip-all"));

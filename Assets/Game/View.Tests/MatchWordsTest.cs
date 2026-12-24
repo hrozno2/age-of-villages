@@ -72,17 +72,20 @@ namespace AgeOfVillages.View.Tests
             yield return Frames(3);
         }
 
+        // Kept to the end of the test, and in Unity's log in case the test stops before.
+        void Problem(string text) { problems.Add(text); Debug.Log("problem: " + text); }
+
         // Every word shown in here can be read: 13 px or more, and nothing cut off.
         void Reads(VisualElement part, string className = null)
         {
             var words = part.Query<TextElement>(className: className).ToList().Where(l => !string.IsNullOrEmpty(l.text) && HudOverlapTest.Shown(l)).ToList();
-            if (words.Count == 0) problems.Add("no words in " + part.name + " " + className);
+            if (words.Count == 0) Problem("no words in " + part.name + " " + className);
             foreach (var l in words)
             {
-                if (l.resolvedStyle.fontSize < 12.9f) problems.Add(l.text + " is " + l.resolvedStyle.fontSize + " px");
+                if (l.resolvedStyle.fontSize < 12.9f) Problem(l.text + " is " + l.resolvedStyle.fontSize + " px");
                 bool wraps = l.resolvedStyle.whiteSpace == WhiteSpace.Normal;
                 var need = l.MeasureTextSize(l.text, wraps ? l.contentRect.width : 0f, wraps ? VisualElement.MeasureMode.AtMost : VisualElement.MeasureMode.Undefined, 0f, VisualElement.MeasureMode.Undefined);
-                if (need.x > l.contentRect.width + 1f || (wraps && need.y > l.contentRect.height + 1f)) problems.Add(l.text + " needs " + need + " and has " + l.contentRect.size);
+                if (need.x > l.contentRect.width + 1f || (wraps && need.y > l.contentRect.height + 1f)) Problem(l.text + " needs " + need + " and has " + l.contentRect.size);
             }
         }
 
@@ -119,6 +122,9 @@ namespace AgeOfVillages.View.Tests
             Assert.AreEqual(1, Said("You do not steer"), "once a match");
             settings.targetTexture = small;
             yield return Frames(6);
+
+            // No hero's sidequest: the card that says "on the board" is left out where the town's plan is not counted.
+            Assert.IsNull(TownPlanLines.QuestCard(s, d, Teams.At(s, me, 0)));
 
             // One first soldier building is free, so its four cards say "First one free" until it is used.
             string Price(int def) { return root.Q("build-" + d.buildings[def].id).Q<Label>(className: "cost__amount").text; }
@@ -167,7 +173,7 @@ namespace AgeOfVillages.View.Tests
                 style.text = b.name;
                 yield return Frames(2);
                 Reads(button);
-                if (style.worldBound.yMax > button.worldBound.yMax - 2f || button.Q<Label>(className: "bb-button__title").worldBound.yMin < button.worldBound.yMin) problems.Add(b.name + " spills over the Play Style button");
+                if (style.worldBound.yMax > button.worldBound.yMax - 2f || button.Q<Label>(className: "bb-button__title").worldBound.yMin < button.worldBound.yMin) Problem(b.name + " spills over the Play Style button");
             }
             yield return Shot(doc, "play-style-button");
             style.text = was;
@@ -266,7 +272,7 @@ namespace AgeOfVillages.View.Tests
             window.style.display = DisplayStyle.Flex; // as with the pointer on the food
             yield return Frames(4);
             Reads(window);
-            if (window.worldBound.xMax > root.panel.visualTree.layout.width) problems.Add("the food window leaves the screen");
+            if (window.worldBound.xMax > root.panel.visualTree.layout.width) Problem("the food window leaves the screen");
             yield return Shot(doc, "food");
             CoreHudTest.Click(root.Q<Button>(FeastButton.ButtonName));
             yield return SimWait.Ticks(runner, 3);
@@ -330,7 +336,7 @@ namespace AgeOfVillages.View.Tests
                 yield return Frames(4);
                 float needs = scroll.contentContainer.layout.height, has = scroll.contentViewport.layout.height;
                 Debug.Log("play styles of '" + people.Key + "' need " + needs + " and have " + has);
-                if (needs > has + 1f) problems.Add("the play styles of '" + people.Key + "' need " + needs + " and have " + has);
+                if (needs > has + 1f) Problem("the play styles of '" + people.Key + "' need " + needs + " and have " + has);
             }
             Assert.IsEmpty(problems, string.Join("\n", problems));
         }
@@ -413,13 +419,13 @@ namespace AgeOfVillages.View.Tests
             step.text = "No gold yet: soldiers' buildings and gear need it. Gun Carriage Works: 170 wood and 200 gold to go. A Marketplace sells the wood for gold.";
             yield return Frames(3);
             Reads(step.parent);
-            if (root.Q("event-feed").layout.height > 180f) problems.Add("the box is " + root.Q("event-feed").layout.height + " high without a button");
+            if (root.Q("event-feed").layout.height > 180f) Problem("the box is " + root.Q("event-feed").layout.height + " high without a button");
             step.text = "Town Hall level 3 (Boomtown): 1200 wood to go. Your gold buys it, at a price, right now.";
             press.text = "Gun Carriage Works";
             press.RemoveFromClassList("hidden");
             yield return Frames(3);
             Reads(step.parent);
-            if (root.Q("event-feed").layout.height > 180f) problems.Add("the box is " + root.Q("event-feed").layout.height + " high with a button");
+            if (root.Q("event-feed").layout.height > 180f) Problem("the box is " + root.Q("event-feed").layout.height + " high with a button");
             yield return Shot(doc, "longest-step");
             Assert.IsEmpty(problems, string.Join("\n", problems));
         }
