@@ -62,7 +62,7 @@ namespace AgeOfVillages.View
             void Update()
             {
                 if (look || (runner == null && Time.frameCount % 30 == 0)) { look = false; runner = FindAnyObjectByType<MatchRunner>(); }
-                bool playing = runner != null && runner.Match != null && (!runner.Paused || runner.IsLoading);
+                bool playing = runner != null && runner.Match != null && (!runner.Paused || runner.IsLoading || (Cine.CineDirector.Current != null && Cine.CineDirector.Current.Playing));
                 Set(!playing);
             }
         }

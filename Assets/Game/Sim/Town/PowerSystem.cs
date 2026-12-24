@@ -46,14 +46,14 @@ namespace AgeOfVillages.Sim
 
         /// <summary>
         /// Whether this building is a generator that runs (burns wood and gives power) at the town's present state:
-        /// complete, staffed and its owner has wood. Read-only; this system and the rate query both use it.
+        /// complete, staffed and its owner has wood (in the core game more than it keeps back). Read-only; this system and the rate query both use it.
         /// </summary>
         public static bool IsRunning(MatchState s, GameDefs d, Building b)
         {
             var def = d.buildings[b.Def];
             if (def.powerRadius <= 0 || !b.Complete || b.Workers <= 0) return false;
             if (b.Owner < 0 || b.Owner >= s.Players.Length) return false;
-            return s.Players[b.Owner].Wood > 0;
+            return s.Players[b.Owner].Wood > (Stream.On(s) ? d.houseRules.stream.generatorKeepsWood * 1000 : 0);
         }
 
         public enum Lack : byte { None, NoGenerator, GeneratorIdle, OutOfReach }

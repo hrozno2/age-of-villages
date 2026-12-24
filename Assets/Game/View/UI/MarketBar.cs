@@ -13,7 +13,6 @@ namespace AgeOfVillages.View
     /// </summary>
     public sealed class MarketBar : IHudPart
     {
-        const long HoldMs = 450;
         static readonly Resource[] Goods = { Resource.Wood, Resource.Food };
 
         MatchRunner runner;
@@ -55,26 +54,11 @@ namespace AgeOfVillages.View
             b.AddToClassList("bar-trade__button");
             b.AddToClassList(buying ? "bar-trade__button--buy" : "bar-trade__button--sell");
             text = HudArt.Text("", "bar-trade__text", b);
-            bool pressed = false, held = false;
             b.clicked += () =>
             {
-                if (held) { held = false; return; }
                 var kb = Keyboard.current;
-                bool shift = kb != null && kb.shiftKey.isPressed;
-                Trade(runner, placement, Goods[good], buying, shift ? Bulk(runner) : 1);
+                Trade(runner, placement, Goods[good], buying, kb != null && kb.shiftKey.isPressed ? Bulk(runner) : 1);
             };
-            b.RegisterCallback<PointerDownEvent>(_ =>
-            {
-                pressed = true; held = false;
-                b.schedule.Execute(() =>
-                {
-                    if (!pressed) return;
-                    held = true;
-                    Trade(runner, placement, Goods[good], buying, Bulk(runner));
-                }).StartingIn(HoldMs);
-            }, TrickleDown.TrickleDown);
-            b.RegisterCallback<PointerUpEvent>(_ => pressed = false, TrickleDown.TrickleDown);
-            b.RegisterCallback<PointerLeaveEvent>(_ => { pressed = false; });
             HoverCard.Attach(b, () => Card(Goods[good], buying));
             into.Add(b);
             return b;
@@ -121,7 +105,7 @@ namespace AgeOfVillages.View
                 c.Effects.Add(moved == 0 ? "At the base price"
                     : (moved > 0 ? "+" : "−") + Mathf.Abs(moved) + "% from your own trading; drifts back " + mr.driftPercentPerMinute + "% a minute");
                 c.Effects.Add("Each " + (buying ? "purchase" : "sale") + " moves the price " + mr.stepPercent + "%");
-                c.Hint = "Shift-click or hold: " + mr.bulkLots + " lots";
+                c.Hint = "Shift-click: " + mr.bulkLots + " at once";
             }
             if (MarketSystem.FirstMarket(s, d, player) == null)
                 c.Blocked = MarketSystem.HasMarket(s, d, player) ? "Your Marketplace is still being built" : "Build a Marketplace to trade";

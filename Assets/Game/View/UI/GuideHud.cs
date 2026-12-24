@@ -16,7 +16,7 @@ namespace AgeOfVillages.View
 
     /// <summary>
     /// The tutorial: an ordinary core-game match (<see cref="MatchLaunch.Guided"/>) in which the deputy says one thing at
-    /// a time, when the match gives a reason, and the panels it is about come onto the screen with it and stay. The
+    /// a time, when the match gives a reason. The
     /// match never waits: a tip goes when what it asks is done, on "Got it", or after a while. "Skip all tips" leaves
     /// the match as a normal one. It reads the match only; its buttons give the same orders as the HUD's.
     /// On the core screen (<see cref="CoreScreen"/>) the tip is a line in the message list, with its buttons on it, and
@@ -28,10 +28,6 @@ namespace AgeOfVillages.View
         public const string PanelName = "guide";
         // Ticks a tip stays when its task is not done, and the quiet between two tips.
         const int StayTicks = 450, GapTicks = 450; // 45 s between two tips (owner: fewer, not spam)
-        // Panels off the screen until the tip about them: by name, the tip that brings it, and whether it is a tab (no gap left).
-        static readonly string[] Panels = { "team-calls", StreamControls.StripName, "build-tab-defence", "build-tab-support" };
-        static readonly string[] PanelTips = { "heroes", "trails", "raid", "upgrades" };
-
         /// <summary>The tip on screen (null for none), and the tips shown so far in this match, in order (for tests).</summary>
         public static string Now { get; private set; }
         public static readonly List<string> History = new List<string>();
@@ -47,8 +43,6 @@ namespace AgeOfVillages.View
         Button show;
         List<GuideTip> tips;
         bool[] seen;
-        readonly bool[] open = new bool[Panels.Length];
-        readonly VisualElement[] found = new VisualElement[Panels.Length];
         int current = -1, shownAt, closedAt = -100000, lastTick = -1;
         Match boundTo;
         MatchSession listening;
@@ -103,7 +97,6 @@ namespace AgeOfVillages.View
             panel.Add(row);
             panel.style.display = DisplayStyle.None;
             (root.Q("hud") ?? root).Add(panel);
-            for (int i = 0; i < open.Length; i++) open[i] = false;
         }
 
         static Button Button(string name, string text, Action click)
@@ -136,8 +129,7 @@ namespace AgeOfVillages.View
             if (panel == null || m == null) return;
             if (boundTo != m) Begin(m);
             bool on = MatchLaunch.Guided && Stream.On(m.State) && !Skipped && tips.Count > 0;
-            if (!on) { panel.style.display = DisplayStyle.None; Now = null; if (MatchLaunch.Guided) Panel(true); return; }
-            Panel(false);
+            if (!on) { panel.style.display = DisplayStyle.None; Now = null; return; }
             var s = m.State;
             listed = CoreScreen.On(runner);
             panel.style.display = !listed && current >= 0 && s.Winner == Winner.None ? DisplayStyle.Flex : DisplayStyle.None;
@@ -166,7 +158,6 @@ namespace AgeOfVillages.View
             seen = new bool[tips.Count];
             current = -1; closedAt = -100000; lastTick = -1;
             Now = null; History.Clear(); Skipped = false;
-            for (int i = 0; i < open.Length; i++) open[i] = false;
             if (listening != null) listening.CommandQueued -= OnCommand;
             listening = runner.Session;
             if (listening != null) listening.CommandQueued += OnCommand;
@@ -190,7 +181,6 @@ namespace AgeOfVillages.View
             shownAt = m.State.Tick;
             Now = tips[i].id;
             History.Add(Now);
-            for (int k = 0; k < Panels.Length; k++) if (PanelTips[k] == Now) open[k] = true;
             Say(m);
             panel.style.display = listed ? DisplayStyle.None : DisplayStyle.Flex;
             panel.BringToFront();
@@ -225,29 +215,12 @@ namespace AgeOfVillages.View
             panel.style.display = DisplayStyle.None;
         }
 
-        /// <summary>No more tips: every panel shows, and the match goes on as a normal one.</summary>
+        /// <summary>No more tips: the match goes on as a normal one.</summary>
         public void SkipAll()
         {
             Close();
             Skipped = true;
             Now = null;
-            Panel(true);
-        }
-
-        // Puts the panels not yet talked about off the screen; all of them back when the tips are over.
-        void Panel(bool all)
-        {
-            for (int k = 0; k < Panels.Length; k++)
-            {
-                var e = found[k];
-                if (e == null || e.panel == null) e = found[k] = root.Q(Panels[k]); // the HUD's parts may have built it anew
-                if (e == null) continue;
-                bool showIt = all || open[k];
-                bool tab = Panels[k].StartsWith("build-tab-");
-                if (tab) e.style.display = showIt ? StyleKeyword.Null : DisplayStyle.None;
-                else if (Panels[k] == "team-calls") e.style.display = showIt ? StyleKeyword.Null : DisplayStyle.None;
-                else e.style.visibility = showIt ? StyleKeyword.Null : Visibility.Hidden;
-            }
         }
 
         // ---------------- When a tip comes, and when it is done ----------------

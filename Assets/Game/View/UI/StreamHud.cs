@@ -19,7 +19,7 @@ namespace AgeOfVillages.View
         Button button;
         NextStep shown;
         int[] stock;
-        bool ghost, won;
+        bool won;
         Match boundTo;
         // The step said in the list last: its key, kind, subject, words and whether it was being saved for.
         string saidKey;
@@ -102,20 +102,18 @@ namespace AgeOfVillages.View
             else if (shown.Kind == StepKind.All) runner.Enqueue(new SendAll { Player = me, Lane = shown.Subject });
         }
 
-        // An ingredient won, the great monster's coming and its prize: each said once, with a way to the shop.
+        // An ingredient won and the great monster's prize: each said once, with a way to the shop.
         void News(Match m)
         {
             var st = m.State.HouseRules;
             var side = st.Spoils[runner.HumanPlayer];
-            if (boundTo != m) { boundTo = m; stock = side.Stock.ToArray(); ghost = st.GhostCame; won = side.LegendWon; saidKey = null; saidKind = StepKind.None; saidText = null; return; }
+            if (boundTo != m) { boundTo = m; stock = side.Stock.ToArray(); won = side.LegendWon; saidKey = null; saidKind = StepKind.None; saidText = null; return; }
             var r = m.Defs.houseRules.stream;
             for (int i = 0; i < stock.Length; i++)
             {
                 if (side.Stock[i] > stock[i]) EventFeed.Post(NewsKind.Brass, "brew:" + i, "Won: " + r.brews[i].ingredient + ". Brew a " + r.brews[i].name + " for one hero", "Shop", OpenShop);
                 stock[i] = side.Stock[i];
             }
-            if (st.GhostCame && !ghost) EventFeed.Post(NewsKind.Red, "ghost", "The Red Ghost walks. Who fells it gets the one legendary item");
-            ghost = st.GhostCame;
             if (side.LegendWon && !won) EventFeed.Post(NewsKind.Brass, "legend", r.legend.name + " is yours to make. Choose the hero who wears it", "Shop", OpenShop);
             won = side.LegendWon;
         }
