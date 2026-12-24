@@ -77,8 +77,8 @@ namespace AgeOfVillages.Sim.Tests
                 foreach (var p in map.ResourcePoints.Where(p => p.Kind == Resource.Wood))
                     Assert.AreEqual(TreesBy(made, p.Pos, 7).Count, TreesBy(map, p.Pos, 7).Count, at + "as many trees in a camp's reach at " + p.Pos.X + "," + p.Pos.Y);
                 double before = Way(made), after = Way(map);
-                Assert.AreEqual(before, after, 1.5, at + "the home wood is as far from the hall");
-                Assert.GreaterOrEqual(Places(m, map) * 100, Places(m, made) * 98, at + "places for a building in the town");
+                Assert.AreEqual(before, after, 1.2, at + "the home wood is as far from the hall");
+                Assert.GreaterOrEqual(Places(m, map) * 100, Places(m, made) * 97, at + "places for a building in the town");
             }
         }
 

@@ -10,8 +10,8 @@ namespace AgeOfVillages.Sim
     /// </summary>
     public static class Woods
     {
-        // Squared, in tiles: how far from its spot a wood reaches (a Lumber Camp cuts 7 tiles far), and from the middle of the home wood.
-        const int Reach = 42, HomeReach = 26;
+        // How far from its spot a wood reaches, in tiles, squared (a Lumber Camp cuts 7 tiles far).
+        const int Reach = 42;
 
         public static void Grow(MapDef map, int seed)
         {
@@ -25,19 +25,19 @@ namespace AgeOfVillages.Sim
         {
             int n = map.Width, last = map.Tiles.Length - 1;
             bool home = spot.Tier == 0;
-            var mid = home ? new TilePos(spot.Pos.X - 1, spot.Pos.Y + 3) : spot.Pos; // at home the camp stands beside the wood, not in it
             var ground = new HashSet<int>();
             var old = new List<int>();
             for (int i = 0; i <= last; i++)
             {
-                if (Far(mid, i, n) > (home ? HomeReach : Reach) || Far(mid, last - i, n) <= Reach || !MayStand(map, i, home)) continue;
+                if (Far(spot.Pos, i, n) > Reach || Far(spot.Pos, last - i, n) <= Reach || !MayStand(map, i, home)) continue;
                 ground.Add(i);
                 if (map.Tiles[i] == Terrain.Forest) old.Add(i);
             }
             if (old.Count == 0) return;
 
             var wood = new HashSet<int>();
-            var edge = new List<int> { old[rng.Next(old.Count)] };
+            // At home from the middle of the rectangle, so that the way to the trees stays as long as it was; outside from any side.
+            var edge = new List<int> { home ? (spot.Pos.Y + 4) * n + spot.Pos.X - 1 : old[rng.Next(old.Count)] };
             while (wood.Count < old.Count && edge.Count > 0)
             {
                 int k = rng.Next(edge.Count), t = edge[k];
@@ -70,9 +70,10 @@ namespace AgeOfVillages.Sim
         static bool MayStand(MapDef map, int tile, bool home)
         {
             var t = map.Tiles[tile];
-            if (t == Terrain.Forest) return true;
             int n = map.Width, x = tile % n, y = tile / n;
-            if ((t != Terrain.Grass && t != Terrain.Salt) || home != MapCanvas.InZone(x, y)) return false;
+            if (home != MapCanvas.InZone(x, y)) return false; // the wood at home stays at home, the others outside
+            if (t == Terrain.Forest) return true;
+            if (t != Terrain.Grass && t != Terrain.Salt && t != Terrain.Dune) return false;
             for (int l = 0; l < map.Lanes.Length; l++) if (LaneCorridor.Contains(map, l, x, y, home ? 2 : 4)) return false;
             if (map.Arroyo.Length > 0 && System.Math.Abs(x + y - (n - 1)) <= 5) return false;
             foreach (var p in map.ResourcePoints) if (System.Math.Abs(x - p.Pos.X) <= 2 && System.Math.Abs(y - p.Pos.Y) <= 2) return false;
