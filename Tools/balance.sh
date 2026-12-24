@@ -12,7 +12,8 @@
 #   BAL_HAND=1                                   the Sheriff's Hand, the four powers, on both seats (unset = off)
 #   BAL_RULES=stream BAL_TRACE=1                  the core game; one line a minute for every match
 #   BAL_SET="shopLoop.pick.markItems=2;shopLoop.paths[rawhide].signature.effects[0].full=1"
-#                                                try defs changes without editing defs.json
+#                                                try defs changes without editing defs.json; "a=1|a=2|" plays the
+#                                                same seeds with each set in turn (the last one empty: as it is)
 #
 # The table: wins by seat and by level; length (min / quartiles / max, histogram); lead changes (the side ahead by
 # worth, by more than 5% of both sides' worth, changes; worth = hero items at their price + 100 a hero kill + 300 an

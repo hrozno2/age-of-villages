@@ -307,7 +307,7 @@ namespace AgeOfVillages.Sim.Tests
                     var s = m.State;
                     s.Tick = clear ? 901 : s.Weather.startTick + 1;
                     Vec2i from = Geo.TileCenter(s.Map.Lanes[1].Waypoints[0]), to = Geo.TileCenter(s.Map.Lanes[1].Waypoints[1]); // the straight middle trail
-                    long length = ObjectiveSystem.ISqrt(Geo.DistSq(from, to));
+                    long length = (long)System.Math.Sqrt(Geo.DistSq(from, to));
                     System.Func<long, Vec2i> along = far => new Vec2i((int)(from.X + (to.X - from.X) * (length / 2 + far) / length), (int)(from.Y + (to.Y - from.Y) * (length / 2 + far) / length));
                     s.Units.RemoveAll(u => !u.IsHero);
                     var soldier = Fielded(m, side, along(0));

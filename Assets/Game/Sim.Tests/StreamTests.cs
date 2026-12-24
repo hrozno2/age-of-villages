@@ -132,7 +132,7 @@ namespace AgeOfVillages.Sim.Tests
         }
 
         [Test]
-        public void AFallenTowerMakesTheAttackersOnThatTrailStronger()
+        public void AFallenTowerCountsOnItsOwnTrailForTheOtherSide()
         {
             var m = New();
             Assert.AreEqual(0, Stream.FallenTowers(m.State, m.Defs, 0, 1));
@@ -141,6 +141,37 @@ namespace AgeOfVillages.Sim.Tests
             Assert.AreEqual(1, Stream.FallenTowers(m.State, m.Defs, 0, 1));
             Assert.AreEqual(0, Stream.FallenTowers(m.State, m.Defs, 0, 0), "not on the other trails");
             Assert.AreEqual(0, Stream.FallenTowers(m.State, m.Defs, 1, 1), "not for the side that lost it");
+        }
+
+        [Test]
+        public void SoldiersStartWhereTheLastTowerFellUntilMoreEnemiesStandThere()
+        {
+            var m = New();
+            var s = m.State;
+            var home = Put(m, 0, "sheriff");
+            m.Enqueue(new SetBuildingLane { Player = 0, BuildingId = home.Id, Lane = 1 });
+            Assert.IsFalse(Stream.WonSpot(s, m.Defs, 0, 1, out _), "every tower stands");
+            var tower = s.Buildings.First(b => b.Owner == 1 && b.Lane == 1 && m.Defs.buildings[b.Def].laneTier == 1);
+            tower.Hp = 0;
+            m.Tick();
+            Assert.IsTrue(Stream.WonSpot(s, m.Defs, 0, 1, out var spot));
+            Assert.AreEqual(tower.Origin, spot);
+            Assert.IsFalse(Stream.WonSpot(s, m.Defs, 0, 0, out _), "not on the other trails");
+            Assert.IsFalse(Stream.WonSpot(s, m.Defs, 1, 1, out _), "not for the town that lost it");
+            Assert.Less(Far(m, spot), 4, "it starts there");
+            for (int i = 0; i < 20; i++) TestWorld.SpawnUnit(m, 1, "deputy", new TilePos(spot.X - 1, spot.Y)).Hp = 1000000;
+            Assert.IsFalse(Stream.WonSpot(s, m.Defs, 0, 1, out _), "more of theirs stand there");
+            Assert.Less(Far(m, home.Origin), 4, "back out of the building's own door");
+        }
+
+        // Tiles from the place to where the next soldier of player 0 comes out.
+        static int Far(Match m, TilePos from)
+        {
+            int last = m.State.NextEntityId;
+            Unit next = null;
+            for (int i = 0; i < 900 && next == null; i++) { m.Tick(); next = m.State.Units.Find(u => u.Id >= last && u.Owner == 0 && !u.IsHero); }
+            Assert.IsNotNull(next);
+            return (int)System.Math.Sqrt(Geo.DistSq(next.Pos, Geo.TileCenter(from))) / Geo.Tile;
         }
 
         [Test]
@@ -277,7 +308,7 @@ namespace AgeOfVillages.Sim.Tests
                         for (int i = 0; i + 1 < lane.Waypoints.Length; i++)
                         {
                             Vec2i a = Geo.TileCenter(lane.Waypoints[i]), b = Geo.TileCenter(lane.Waypoints[i + 1]);
-                            long len = ObjectiveSystem.ISqrt(Geo.DistSq(a, b));
+                            long len = (long)System.Math.Sqrt(Geo.DistSq(a, b));
                             for (long k = 0; k < len; k += 100, step++)
                             {
                                 var at = new Vec2i((int)(a.X + (b.X - a.X) * k / len), (int)(a.Y + (b.Y - a.Y) * k / len));

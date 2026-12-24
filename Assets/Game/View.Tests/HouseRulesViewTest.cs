@@ -313,6 +313,46 @@ namespace AgeOfVillages.View.Tests
             Assert.GreaterOrEqual(hawks.Shown, 60, "every hawk is drawn");
         }
 
+        // The core game: where the last tower fell our flag is up while our soldiers hold the spot; the log says it when won and when lost.
+        [UnityTest, Timeout(300000)]
+        public IEnumerator TheCoreGameShowsWhichSpotIsWon()
+        {
+            PlayerPrefs.SetInt(GameSettings.TutorialOfferedKey, 1);
+            yield return UnityEngine.SceneManagement.SceneManager.LoadSceneAsync(MatchLaunch.MenuScene);
+            yield return null; yield return null;
+            var menu = Object.FindAnyObjectByType<MainMenu>();
+            menu.NewGame();
+            yield return null;
+            menu.PickMap(MapLayout.Badlands);
+            yield return null; yield return null;
+            menu.StartMatch();
+            MatchRunner runner = null;
+            float giveUp = Time.realtimeSinceStartup + 60f;
+            while (Time.realtimeSinceStartup < giveUp && (runner == null || runner.Match == null)) { yield return null; runner = Object.FindAnyObjectByType<MatchRunner>(); }
+            var s = runner.Match.State; var d = runner.Match.Defs; int me = runner.HumanPlayer;
+            var hudDoc = Object.FindAnyObjectByType<HudController>().GetComponent<UIDocument>();
+            yield return SimWait.Ticks(runner, 30);
+            var tower = s.Buildings.First(b => b.Owner == 1 - me && b.Lane == 1 && d.buildings[b.Def].laneTier == 1);
+            Object.FindAnyObjectByType<RtsCamera>().LookAt(WorldSpace.FromMilli(Geo.TileCenter(tower.Origin)), 18f);
+            for (int f = 0; f < 60; f++) yield return null;
+            yield return Shot(hudDoc, "core-spot-before", 1366, 768, true);
+            tower.Hp = 0;
+            yield return SimWait.Ticks(runner, 10);
+            var flag = Object.FindAnyObjectByType<HouseRulesView>().GetComponentsInChildren<MeshFilter>(true).Where(x => x.name == "Spot flag").ElementAt(me * Lanes.Count(s.Map) + 1).gameObject;
+            Assert.IsTrue(Enumerable.Range(0, EventFeed.Current.Count).Any(i => EventFeed.Current.TextOf(i).Contains("the spot is yours")), "the log says what it gives");
+            yield return SimWait.Ticks(runner, 80);
+            Assert.IsTrue(flag.activeSelf, "its flag is up");
+            Assert.IsTrue(Enumerable.Range(0, EventFeed.Current.Count).Any(i => EventFeed.Current.TextOf(i).Contains("start there now")), "the log says it is won");
+            for (int f = 0; f < 60; f++) yield return null;
+            yield return Shot(hudDoc, "core-spot-after", 1366, 768, true);
+            var at = Geo.TileCenter(tower.Origin);
+            for (int k = 0; k < 6; k++)
+                s.Units.Add(new Unit { Id = 830000 + k, Owner = 1 - me, Def = DefIndex.Unit(d, "deputy"), Slot = 0, Lane = 1, Pos = new Vec2i(at.X - 3000 + k * 1200, at.Y - 2500), Hp = 50000, MaxHp = 50000, Damage = 1, CooldownTicks = 10, StunTicks = 1000 });
+            yield return SimWait.Ticks(runner, 80);
+            Assert.IsFalse(flag.activeSelf, "more of theirs stand there: the flag is down");
+            Assert.IsTrue(Enumerable.Range(0, EventFeed.Current.Count).Any(i => EventFeed.Current.TextOf(i).Contains("start at home again")), "the log says it is lost");
+        }
+
         // The core game's heroes: the second ability bursts over a crowd of enemy soldiers, the hero's card names it, and
         // a charge of our own lies marked on the ground until an enemy steps on it.
         [UnityTest, Timeout(300000)]

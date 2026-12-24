@@ -545,7 +545,7 @@ namespace AgeOfVillages.Sim
             var at = w[p == trail.B && p != trail.A ? w.Length - 1 : 0];
             var claimed = new List<TilePos>();
             var kind = StreamKinds.Of(d, unit);
-            int better = (kind != null ? StreamKinds.SchoolPercent(s, d, p, kind.school) : 0) + d.houseRules.stream.towerPercent * Stream.FallenTowers(s, d, p, lane);
+            int better = kind != null ? StreamKinds.SchoolPercent(s, d, p, kind.school) : 0;
             int wide = Math.Max(1, d.rules.boardCols / Lanes.Count(s.Map)), sent = 0;
             for (int i = 0; i < count; i++)
             {
