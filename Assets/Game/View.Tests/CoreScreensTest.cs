@@ -96,6 +96,16 @@ namespace AgeOfVillages.View.Tests
             yield return SimWait.Ticks(runner, 3);
             Assert.AreEqual(had + 1, ShopSystem.Of(s, me).Queue.Count(x => x == at));
 
+            // Nobody carries gold, so no card names it; one big panel at a time; the chosen trail is marked.
+            foreach (var line in GameCards.ForItem(s, d, me, at).Effects) StringAssert.DoesNotContain("hero pays", line);
+            Assert.IsTrue(hud.State.ShopOpen);
+            BuildBoardHud.SetOpen(true);
+            for (int f = 0; f < 4; f++) yield return null;
+            Assert.IsTrue(BuildBoardHud.Open && !hud.State.ShopOpen, "the build board closes the shop");
+            Object.FindAnyObjectByType<PlacementController>().Select(ShopSystem.BuildingOf(s, me).Id);
+            for (int f = 0; f < 4; f++) yield return null;
+            Assert.IsTrue(!BuildBoardHud.Open && hud.State.ShopOpen, "and the shop closes the board");
+
             // A tower's card.
             var tower = s.Buildings.First(b => b.Owner == me && d.buildings[b.Def].towerDamage > 0);
             Object.FindAnyObjectByType<PlacementController>().Select(tower.Id);
@@ -105,6 +115,30 @@ namespace AgeOfVillages.View.Tests
             yield return Shot(doc, "tower");
             Object.FindAnyObjectByType<PlacementController>().Select(0);
             yield return null;
+        }
+
+        // Another people's board: only its own builds, all of it on the screen over the bottom bar.
+        [UnityTest, Timeout(300000)]
+        public IEnumerator TheBoardShowsOnlyThePlayersPeoplesBuilds()
+        {
+            yield return Menu();
+            var menu = Object.FindAnyObjectByType<MainMenu>();
+            menu.PickMap(MapLayout.Badlands);
+            menu.PickRace("orc"); menu.PickRivalRace("human");
+            menu.StartMatch();
+            MatchRunner runner = null;
+            float giveUp = Time.realtimeSinceStartup + 60f;
+            while (Time.realtimeSinceStartup < giveUp && (runner == null || runner.Match == null)) { yield return null; runner = Object.FindAnyObjectByType<MatchRunner>(); }
+            yield return SimWait.Ticks(runner, 20);
+            var s = runner.Match.State; var d = runner.Match.Defs;
+            var hud = Object.FindAnyObjectByType<HudController>();
+            BuildBoardHud.SetOpen(true);
+            yield return null; yield return null;
+            for (int i = 0; i < BuildBoard.Rules(d).builds.Count; i++)
+                Assert.AreEqual(BuildBoard.Offers(s, d, runner.HumanPlayer, i), hud.Root.Q("build-board-col-" + i) != null, BuildBoard.Rules(d).builds[i].name);
+            yield return Shot(hud.GetComponent<UIDocument>(), "board-orc");
+            Assert.LessOrEqual(hud.Root.Q(BuildBoardHud.WindowName).worldBound.yMax, hud.Root.Q("build-dock").worldBound.yMin + 1f, "over the bottom bar");
+            BuildBoardHud.SetOpen(false);
         }
 
         [UnityTest, Timeout(200000)]

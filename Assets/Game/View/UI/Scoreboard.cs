@@ -61,9 +61,11 @@ namespace AgeOfVillages.View
                 else head.Add(HudArt.Icon(side == me ? "icon-g-guard" : "icon-ab-ambush", "scoreboard__emblem"));
                 sideLines[k] = HudArt.Text("", "scoreboard__side-text", head);
                 var cols = HudArt.Box("scoreboard__row scoreboard__cols", board);
+                bool gold = !AgeOfVillages.Sim.Stream.On(s); // the core game: the town pays, a hero carries none
                 foreach (var c in new[] { "Hero|sb-hero", "Lane|sb-lane", "Level|sb-num", "K/D/A|sb-num", "Gold|sb-gold", "Items|sb-items", "Back in|sb-num" })
                 {
                     var parts = c.Split('|');
+                    if (parts[0] == "Gold" && !gold) continue;
                     HudArt.Text(parts[0], "caption " + parts[1], cols);
                 }
                 for (int i = 0; i < s.Heroes.Length; i++)
@@ -81,7 +83,7 @@ namespace AgeOfVillages.View
                     r.Lane = HudArt.Text("", "sb-lane", line);
                     r.Level = HudArt.Text("", "sb-num", line);
                     r.Deaths = HudArt.Text("", "sb-num", line);
-                    r.Gold = HudArt.Text("", "sb-gold", line);
+                    r.Gold = HudArt.Text("", "sb-gold", gold ? line : null);
                     var items = HudArt.Box("sb-items", line);
                     for (int j = 0; j < ItemSlots; j++) { r.Slots[j] = HudArt.Box("item-slot item-slot--small", items); r.SlotItem[j] = -2; }
                     r.Respawn = HudArt.Text("", "sb-num sb-respawn", line);
@@ -107,7 +109,7 @@ namespace AgeOfVillages.View
                 // Hero-first round: the comparison strip's numbers, per side.
                 var t = TeamTally.Of(s, d, side);
                 sideLines[k].text = (Banners.NameOf(side) ?? HudArt.SideName(side, me)) + "  ·  " + kills + " kills  ·  " + towers + " towers  ·  level "
-                    + TeamTally.Level(t.LevelTenths) + "  ·  " + t.Items + " items  ·  " + t.Gold + " hero gold";
+                    + TeamTally.Level(t.LevelTenths) + "  ·  " + t.Items + " items" + (AgeOfVillages.Sim.Stream.On(s) ? "" : "  ·  " + t.Gold + " hero gold");
             }
             for (int i = 0; i < rows.Count; i++)
             {
@@ -124,7 +126,7 @@ namespace AgeOfVillages.View
                 r.Deaths.text = KillCredit.Kills(s, h) + "/" + (ev != null ? ev.Deaths(r.Hero) : 0) + "/" + KillCredit.Assists(s, h);
                 int worth = h.Purse / 1000;
                 if (d.shop != null) foreach (var it in h.Items) if (it >= 0 && it < d.shop.items.Count) worth += d.shop.items[it].price;
-                r.Gold.text = hidden ? "?" : AgeOfVillages.Sim.Stream.On(s) ? worth.ToString() : (h.Purse / 1000) + " (" + worth + ")"; // purse, and with its items (the core game: no purse)
+                r.Gold.text = hidden ? "?" : (h.Purse / 1000) + " (" + worth + ")"; // purse, and with its items
                 r.Respawn.text = alive ? "—" : HudArt.Seconds(h.RespawnTicks) + " s";
                 r.Respawn.EnableInClassList("dead", !alive);
                 ItemSlotsView.Show(d, h, r.Slots, r.SlotItem);

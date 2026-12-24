@@ -275,7 +275,7 @@ namespace AgeOfVillages.View
                 c.Effects.Add("Towers standing: " + ev.TowersStanding(me) + " yours, " + ev.TowersStanding(1 - me) + " theirs");
             }
             var lead = root.Q<Label>("score-lead");
-            if (lead != null && lead.text.Length > 0) c.Effects.Add("Hero gold: " + (lead.text.StartsWith("even") ? "even" : lead.text + (lead.text[0] == '+' ? " ahead" : " behind")));
+            if (lead != null && lead.text.Length > 0 && !Stream.On(s)) c.Effects.Add("Hero gold: " + (lead.text.StartsWith("even") ? "even" : lead.text + (lead.text[0] == '+' ? " ahead" : " behind")));
             var boss = root.Q<Label>("score-boss-time");
             if (boss != null && boss.parent != null && !boss.parent.ClassListContains("hidden"))
                 c.Effects.Add(boss.text == "up" ? "The Thunderbird is up" : "The Thunderbird rises in " + boss.text);
@@ -329,7 +329,7 @@ namespace AgeOfVillages.View
             switch (p)
             {
                 case Panel.Hero: return hud.State.HeroOpen;
-                case Panel.Board: return board != null && board.Open;
+                case Panel.Board: return (board != null && board.Open) || StreamBoard.Open || BuildBoardHud.Open; // the core game's two boards
                 case Panel.Shop: return hud.State.ShopOpen;
                 case Panel.Plan: return TownPlanPanel.Current != null && TownPlanPanel.Current.Open;
                 case Panel.Stats: return AdvancedStats.IsOpen;
@@ -342,7 +342,7 @@ namespace AgeOfVillages.View
             switch (p)
             {
                 case Panel.Hero: hud.State.SetHero(false); break;
-                case Panel.Board: board.SetOpen(false); break;
+                case Panel.Board: if (board != null) board.SetOpen(false); StreamBoard.SetOpen(false); BuildBoardHud.SetOpen(false); break;
                 case Panel.Shop: if (placement != null) placement.Select(0); break;
                 case Panel.Plan: TownPlanPanel.Current.SetOpen(false); break;
                 case Panel.Stats: AdvancedStats.Current.SetOpen(false); break;

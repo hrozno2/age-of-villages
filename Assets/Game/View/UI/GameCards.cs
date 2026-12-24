@@ -82,7 +82,7 @@ namespace AgeOfVillages.View
             c.Effects.AddRange(ShopPanel.EffectLines(it));
             var sp = ShopSystem.Of(s, player);
             int paid = sp != null ? ShopSystem.PriceGold(d, sp, item) : it.price;
-            c.Effects.Add("A hero pays " + paid + " gold for it" + (paid != it.price ? " (" + it.price + ", " + sp.Discount + "% catch-up discount)" : ""));
+            if (!Stream.On(s)) c.Effects.Add("A hero pays " + paid + " gold for it" + (paid != it.price ? " (" + it.price + ", " + sp.Discount + "% catch-up discount)" : ""));
             if (it.parts != null && it.parts.Count > 0)
             {
                 var names = new List<string>();

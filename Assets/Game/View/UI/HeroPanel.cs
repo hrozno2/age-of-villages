@@ -234,7 +234,7 @@ namespace AgeOfVillages.View
             var m = runner != null ? runner.Match : null;
             var h = m != null ? Teams.At(m.State, runner.HumanPlayer, Slot) : null;
             if (h == null) return null;
-            if (at >= h.Items.Count) return PanelKit.Words("Empty slot", "craft", "The hero buys its next item when it has the gold and the shop has made it");
+            if (at >= h.Items.Count) return PanelKit.Words("Empty slot", "craft", CoreScreen.On(runner) ? "The town's shop makes the hero's next item" : "The hero buys its next item when it has the gold and the shop has made it");
             var c = GameCards.ForItem(m.State, m.Defs, runner.HumanPlayer, h.Items[at]);
             c.Blocked = "";
             c.Hint = "Carried";

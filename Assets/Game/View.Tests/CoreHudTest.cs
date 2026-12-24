@@ -112,6 +112,7 @@ namespace AgeOfVillages.View.Tests
             EventFeed.Post(NewsKind.Red, "test:south", "Your south tower is under attack", "Look", () => MatchNews.Look(hall), "icon-i-tower");
             EventFeed.Post(NewsKind.Red, "test:wagon", "Supply wagon lost", null, null, "icon-i-alert");
             EventFeed.Post(NewsKind.Brass, "test:gen", "Tesla Workshop has no power: a Generator within 6 tiles runs it", "Generator", () => { }, "icon-i-alert");
+            Click(hud.Root.Q<Button>("trail-all-0"));
             Object.FindAnyObjectByType<PlacementController>().Select(home.Id);
             rig.LookAt(hall, 26f);
             for (int f = 0; f < 30; f++) yield return null;
@@ -122,6 +123,9 @@ namespace AgeOfVillages.View.Tests
                 Assert.GreaterOrEqual(EventFeed.Current.Count, 3, "the log keeps what was said");
                 Assert.IsTrue(hud.Root.Q("event-feed").Query<Button>(className: "news__do").ToList().Any(b => !b.ClassListContains("hidden") && b.text == "Look"), "a line keeps its button");
                 Assert.IsTrue(HudOverlapTest.Shown(hud.Root.Q(StreamControls.StripName)), "the trail block stays beside a building's card");
+                var trail = hud.Root.Q<Button>("trail-all-0");
+                Assert.IsTrue(trail.ClassListContains("current"), "the chosen trail is marked");
+                Assert.Greater(trail.resolvedStyle.backgroundColor.grayscale, trail.Q<Label>("trail-count-0").resolvedStyle.color.grayscale + 0.4f, "its count can be read on it");
                 var dock = hud.Root.Q("build-dock").worldBound; var team = hud.Root.Q("team-column").worldBound;
                 Debug.Log("core hud late: dock " + dock + " heroes " + team + " feed " + hud.Root.Q("event-feed").worldBound);
             }
