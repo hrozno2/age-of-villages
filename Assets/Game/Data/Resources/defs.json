@@ -2977,7 +2977,7 @@
         {"id": "snowfall", "name": "High Country Snow", "says": "building and hauling take longer", "startTick": 2000, "onTicks": 500, "offTicks": 500, "workSpeedPercent": -25},
         {"id": "fog", "name": "Gulch Fog", "says": "nobody sees as far", "startTick": 900, "onTicks": 400, "offTicks": 500, "sightPercent": -50}
       ],
-      "hawkApart": 12000,
+      "hawkApart": 20000,
       "hawkSight": 12000,
       "monsterUnits": [
         {"id": "flyer", "name": "The Tombstone Flyer", "hp": 3500, "damage": 45, "range": 2500, "cooldownTicks": 12, "speed": 150, "splashRadius": 1200, "costFood": 0, "costGold": 0, "targeting": "Nearest", "preferredRow": "Front", "traits": []},

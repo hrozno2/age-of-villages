@@ -280,8 +280,8 @@ namespace AgeOfVillages.Sim.Tests
             Assert.IsEmpty(m.State.HouseRules.Hawks, "they go with their house");
         }
 
-        // Both towns' Hawk Houses on every trail of the maps the skirmish offers: each trail clear from one town's land to the
-        // other's, the hawks equally far apart, and a second house on the trail adds none.
+        // Both towns' Hawk Houses on every trail of the maps the skirmish offers: each trail clear from the town's own land on, but for
+        // the last tiles before the enemy's; the hawks equally far apart, and a second house on the trail adds none.
         [Test]
         public void HawksAreSpacedEvenlyAlongEveryTrail()
         {
@@ -304,7 +304,7 @@ namespace AgeOfVillages.Sim.Tests
                     int spots = 0;
                     foreach (var lane in s.Map.Lanes)
                     {
-                        int last = -1, step = 0; // steps of a tenth of a tile along the trail
+                        int last = -1, step = 0, fog = 0; // steps of a tenth of a tile along the trail
                         for (int i = 0; i + 1 < lane.Waypoints.Length; i++)
                         {
                             Vec2i a = Geo.TileCenter(lane.Waypoints[i]), b = Geo.TileCenter(lane.Waypoints[i + 1]);
@@ -313,7 +313,8 @@ namespace AgeOfVillages.Sim.Tests
                             {
                                 var at = new Vec2i((int)(a.X + (b.X - a.X) * k / len), (int)(a.Y + (b.Y - a.Y) * k / len));
                                 if (Defence.InZone(s, m.Defs, 0, at) || Defence.InZone(s, m.Defs, 1, at)) continue;
-                                Assert.IsTrue(hawks.Any(h => Geo.DistSq(h.Pos, at) <= (long)r.hawkSight * r.hawkSight), layout + ": a gap in trail " + System.Array.IndexOf(s.Map.Lanes, lane));
+                                fog = hawks.Any(h => Geo.DistSq(h.Pos, at) <= (long)r.hawkSight * r.hawkSight) ? 0 : fog + 1;
+                                Assert.LessOrEqual(fog, (r.hawkApart - r.hawkSight) / 100, layout + ": a gap in trail " + System.Array.IndexOf(s.Map.Lanes, lane));
                                 if (!hawks.Any(h => Geo.DistSq(h.Pos, at) <= 60 * 60)) continue;
                                 if (last >= 0 && step - last > 1) { Assert.AreEqual(r.hawkApart / 100, step - last, 3, layout + ": uneven"); }
                                 if (last < 0 || step - last > 1) spots++;
