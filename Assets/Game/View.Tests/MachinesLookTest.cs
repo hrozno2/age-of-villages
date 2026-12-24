@@ -280,6 +280,7 @@ namespace AgeOfVillages.View.Tests
             var s = runner.Match.State; var d = runner.Match.Defs;
             s.Tech.Players[player].HallTier = 3;
             s.Players[player].Wood = s.Players[player].Gold = 5000000;
+            s.HouseRules.BoardPick[player] = BuildBoard.Rules(d).builds.FindIndex(b => b.id == "ironhorse"); // the Station is Big Guns' alone
             int def = DefIndex.Building(d, "railstation");
             var hall = s.Map.TownHalls[player];
             for (int r = 5; r < 24; r++)

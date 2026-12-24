@@ -3,7 +3,7 @@ using NUnit.Framework;
 
 namespace AgeOfVillages.Sim.Tests
 {
-    /// <summary>The core game's University, Monastery (relics and the Preacher), Railroad Station and Jail.</summary>
+    /// <summary>The core game's shared buildings, the Railroad Station, the Preacher and the upgrades of the towers and the town wall.</summary>
     public class StreamPlacesTests
     {
         static Match New(int seed = 1)
@@ -42,35 +42,129 @@ namespace AgeOfVillages.Sim.Tests
 
         static Unit Hero(Match m, int player, int nth = 0) { return HeroSystem.HeroUnit(m.State, m.State.Heroes.Where(h => h.Owner == player).ElementAt(nth)); }
 
+        // The owner's list of 25 December 2026, for every people; the Glacians have no Stable, the Elves have their Grove.
+        static readonly string[] Shared = { "house", "saloon", "market", "homestead", "lumbercamp", "mine", "depot", "sheriff", "range", "stable", "teslaworkshop", "smithy", "bathhouse", "livery", "powderhouse", "watchtower" };
+
         [Test]
-        public void TheNewBuildingsAreOnlyInTheCoreGame()
+        public void EveryPeopleHasTheSixteenSharedBuildingsAndItsStylesOwn([Values("human", "orc", "elf", "glacian", "ancient_elf", "hag")] string race)
         {
+            var m = StreamPeoplesKit.New(race);
             var plain = new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.Badlands, 1), Seed = 1, TeamSize = 5 }, TestWorld.LoadDefs());
-            var core = New();
-            foreach (var id in new[] { "university", "monastery", "jail", "railstation" })
+            string[] Offered() { return m.Defs.buildings.Where((b, i) => Stream.Offered(m.State, m.Defs, i, 0)).Select(b => b.id).ToArray(); }
+            var shared = Shared.Where(id => race != "glacian" || id != "stable").Concat(race == "elf" ? new[] { "grove" } : new string[0]).ToList();
+            CollectionAssert.AreEquivalent(shared, Offered(), "before a play style is picked");
+            foreach (var style in BuildBoard.Rules(m.Defs).builds.Where(b => (string.IsNullOrEmpty(b.race) ? "human" : b.race) == race))
             {
-                Assert.AreEqual(-1, DefIndex.Building(plain.Defs, id), id + " in the normal game");
-                Assert.IsTrue(Stream.Offered(core.State, core.Defs, DefIndex.Building(core.Defs, id)), id);
+                m = StreamPeoplesKit.New(race);
+                StreamPeoplesKit.Pick(m, style.id);
+                CollectionAssert.AreEquivalent(shared.Concat(style.buildings), Offered(), style.name);
+                Assert.AreEqual(style.id == "ironhorse", Offered().Contains("railstation"), "the Railroad Station is Big Guns' alone");
             }
+            Assert.AreEqual(-1, DefIndex.Building(plain.Defs, "railstation"), "the normal game has none");
         }
 
         [Test]
-        public void AUniversityTownHasOneOfEachSingleBuilding()
+        public void ATownHasOneRailroadStation()
         {
             var m = New();
             Rich(m);
-            Put(m, 0, "university");
-            Assert.IsTrue(Stream.AtCap(m.State, m.Defs, 0, DefIndex.Building(m.Defs, "university")));
-            Assert.IsFalse(Stream.AtCap(m.State, m.Defs, 1, DefIndex.Building(m.Defs, "university")));
-            Assert.IsFalse(Stream.AtCap(m.State, m.Defs, 0, DefIndex.Building(m.Defs, "railstation")));
+            int station = DefIndex.Building(m.Defs, "railstation");
+            Assert.AreNotEqual(PlacementResult.Ok, FirstAnswer(m, station), "not without Big Guns");
+            BigGuns(m);
+            Put(m, 0, "railstation");
+            Assert.IsTrue(Stream.AtCap(m.State, m.Defs, 0, station));
+            Assert.IsFalse(Stream.AtCap(m.State, m.Defs, 1, station));
+        }
+
+        // Ok when some tile round the hall takes the building.
+        static PlacementResult FirstAnswer(Match m, int def)
+        {
+            var hall = m.State.Map.TownHalls[0]; var last = PlacementResult.Ok;
+            for (int y = -14; y <= 14; y++)
+                for (int x = -14; x <= 14; x++)
+                    if ((last = Placement.Validate(m.State, m.Defs, 0, def, new TilePos(hall.X + x, hall.Y + y))) == PlacementResult.Ok) return last;
+            return last;
+        }
+
+        static void BigGuns(Match m) { m.Enqueue(new PickBuild { Player = 0, Build = m.Defs.houseRules.stream.board.builds.FindIndex(b => b.id == "ironhorse") }); m.Tick(); }
+
+        [Test]
+        public void AHomesteadFeedsATownAsTheHomesteadAndItsWindmillDid()
+        {
+            var m = New();
+            Rich(m);
+            var home = Put(m, 0, "homestead");
+            home.Workers = m.Defs.buildings[home.Def].workers;
+            long one = Gathering.PerMinute(m.State, m.Defs, home);
+            var tech = new BuildingTech { BuildingId = home.Id, Level = 2 };
+            m.State.Tech.Buildings.Add(tech);
+            Assert.AreEqual(one * 3 / 2, Gathering.PerMinute(m.State, m.Defs, home), one / 100, "what a first Windmill added");
+            tech.Level = 3;
+            Assert.AreEqual(one * 2, Gathering.PerMinute(m.State, m.Defs, home), one / 100);
         }
 
         [Test]
-        public void UniversityUpgradesMakeTowersAndTheWallStronger()
+        public void TheSmithyMakesFightersAndMagicSoldiersStronger()
         {
             var m = New();
             Rich(m);
-            var uni = Put(m, 0, "university");
+            Put(m, 0, "smithy");
+            Assert.AreEqual(15, StreamKinds.SchoolPercent(m.State, m.Defs, 0, "body"));
+            Assert.AreEqual(15, StreamKinds.SchoolPercent(m.State, m.Defs, 0, "magic"));
+            Assert.AreEqual(0, StreamKinds.SchoolPercent(m.State, m.Defs, 0, "help"), "the helpers have the Church");
+        }
+
+        // A match saved before the cut (state 9f1a3cf8): player 0 had every kind that is gone, an upgrade under way, a relic at home and one on a hero.
+        [Test]
+        public void ASaveFromTheTimeOfTwentySixKindsLoadsAndPlaysOn()
+        {
+            var save = SaveFile.Parse(System.IO.File.ReadAllText("Assets/Game/Sim.Tests/Fixtures/town-of-26-kinds.sav"));
+            var session = SaveFile.Load(save, TestWorld.LoadDefs(), out string error);
+            Assert.IsNotNull(session, error + " " + save.LoadReason);
+            var s = session.Match.State; var d = session.Match.Defs;
+            Assert.AreEqual(save.Tick, s.Tick);
+            var town = s.Buildings.Where(b => b.Owner == 0).Select(b => d.buildings[b.Def].id).ToList();
+            foreach (var id in new[] { "homestead", "teslaworkshop", "smithy", "watchtower", "railstation" }) CollectionAssert.Contains(town, id);
+            foreach (var id in new[] { "farm", "windmill", "generator", "apothecary", "clocktower" }) CollectionAssert.Contains(town, id, "it stands on, though nobody can build another");
+            Assert.AreEqual(1, s.HouseRules.Researching.Count, "the upgrade goes on without the University");
+            Assert.AreEqual("gunnery1", d.houseRules.stream.upgrades[s.HouseRules.Researching[0].Upgrade].id);
+            int left = s.HouseRules.Researching[0].Ticks;
+            for (int i = 0; i < left + 600; i++) session.Step();
+            Assert.IsTrue(StreamUpgrades.Done(s, 0, 0));
+            StreamPeoplesKit.SavesAndPlaysOn(session);
+        }
+
+        static string[] Styles() { return TestWorld.LoadDefs().houseRules.stream.board.builds.Select(b => b.id).ToArray(); }
+
+        [Test]
+        public void ABotOfEveryPlayStyleEndsItsMatchAndBuildsOnlyWhatItMay([ValueSource(nameof(Styles))] string id)
+        {
+            var defs = TestWorld.LoadDefs();
+            int pick = defs.houseRules.stream.board.builds.FindIndex(b => b.id == id);
+            var style = defs.houseRules.stream.board.builds[pick];
+            string race = string.IsNullOrEmpty(style.race) ? "human" : style.race;
+            var q = new MatchSession(MapLayout.Badlands, 5, 5, 0, defs, houseRules: Stream.Id, races: new[] { race, race }) { BotPlaysHuman = true };
+            q.Match.Enqueue(new PickBuild { Player = 0, Build = pick });
+            var s = q.Match.State; var d = q.Match.Defs;
+            var may = Shared.Where(x => race != "glacian" || x != "stable").Concat(style.buildings).Concat(race == "elf" ? new[] { "grove" } : new string[0]).ToList();
+            var built = new System.Collections.Generic.HashSet<string>();
+            while (s.Winner == Winner.None && s.Tick < 60 * 600)
+            {
+                q.Step();
+                if (s.Tick % 100 == 0) foreach (var b in s.Buildings) if (b.Owner == 0 && b.PaidWood + b.PaidGold > 0) built.Add(d.buildings[b.Def].id);
+            }
+            TestContext.WriteLine(id + ": " + s.Winner + " at tick " + s.Tick + ", built " + string.Join(" ", built));
+            Assert.AreEqual(pick, BuildBoard.BuildOf(s, 0));
+            CollectionAssert.IsSubsetOf(built, may);
+            Assert.IsTrue(style.buildings.Any(built.Contains), "it builds something of its own");
+            Assert.AreNotEqual(Winner.None, s.Winner, "it ends within the hour");
+        }
+
+        [Test]
+        public void UpgradesMakeTowersAndTheWallStronger()
+        {
+            var m = New();
+            Rich(m);
             var tower = Put(m, 0, "watchtower");
             var foe = Hero(m, 1);
             int before = TownTech.TowerDamage(m.State, m.Defs, tower, foe);
@@ -78,72 +172,16 @@ namespace AgeOfVillages.Sim.Tests
             foreach (var id in new[] { "gunnery1", "spyglasses", "braces" })
             {
                 int k = list.FindIndex(u => u.id == id);
-                m.Enqueue(new BuyUpgrade { Player = 0, BuildingId = uni.Id, Upgrade = k });
+                m.Enqueue(new BuyUpgrade { Player = 0, Upgrade = k });
                 Run(m, list[k].ticks + 2);
                 Assert.IsTrue(StreamUpgrades.Done(m.State, 0, k), id);
             }
             Assert.Greater(TownTech.TowerDamage(m.State, m.Defs, tower, foe), before, "towers hit harder");
             Assert.AreEqual(m.Defs.buildings[tower.Def].towerRange * 15 / 100, StreamPlaces.TowerRangeBonus(m.State, m.Defs, tower));
             Assert.AreEqual(100, StreamPlaces.Taken(m.State, m.Defs, tower, 130), "30% more health: 130 damage does what 100 did");
-            Assert.AreEqual(130, StreamPlaces.Taken(m.State, m.Defs, uni, 130), "only towers");
+            Assert.AreEqual(130, StreamPlaces.Taken(m.State, m.Defs, m.State.Buildings.First(b => b.Owner == 0 && m.Defs.buildings[b.Def].id == "townhall"), 130), "only towers");
             var enemyTower = m.State.Buildings.First(b => b.Owner == 1 && m.Defs.buildings[b.Def].towerDamage > 0);
             Assert.AreEqual(0, StreamPlaces.TowerRangeBonus(m.State, m.Defs, enemyTower), "only the town's own");
-        }
-
-        [Test]
-        public void ARelicIsCarriedHomeAndPaysEveryMinute()
-        {
-            var m = New();
-            Rich(m);
-            var st = m.State.HouseRules;
-            Assert.AreEqual(5, st.Relics.Count, "one in the middle and two mirrored pairs");
-            var mid = new Vec2i((st.Relics[1].Pos.X + st.Relics[2].Pos.X) / 2, (st.Relics[1].Pos.Y + st.Relics[2].Pos.Y) / 2);
-            Assert.Less(Geo.DistSq(mid, st.Relics[0].Pos), 4L * Geo.Tile * Geo.Tile, "the pair lies either side of the middle");
-            var monastery = Put(m, 0, "monastery");
-            var hero = Hero(m, 0);
-            hero.Pos = st.Relics[1].Pos;
-            m.Tick();
-            Assert.AreEqual(1, StreamPlaces.Carries(m.State, hero.HeroIndex), "picked up");
-            hero.Pos = Geo.TileCenter(monastery.Origin);
-            Run(m, 2);
-            Assert.AreEqual(1, StreamPlaces.AtHome(m.State, 0));
-            Assert.AreEqual(-1, StreamPlaces.Carries(m.State, hero.HeroIndex));
-            m.State.Shop.Players[0].Auto = false; // the shop spends nothing, so the gold can be counted
-            long gold = m.State.Players[0].Gold;
-            Run(m, m.Defs.houseRules.stream.places.relicEveryTicks + 1);
-            Assert.GreaterOrEqual(m.State.Players[0].Gold - gold, m.Defs.houseRules.stream.places.relicGold * 1000L, "a minute's pay");
-            monastery.Hp = 0;
-            Run(m, 3);
-            Assert.AreEqual(0, StreamPlaces.AtHome(m.State, 0), "a fallen Monastery leaves its relics for anyone");
-        }
-
-        [Test]
-        public void AFallenCarrierDropsItsRelicWhereItFell()
-        {
-            var m = New();
-            var st = m.State.HouseRules;
-            var hero = Hero(m, 1);
-            hero.Pos = st.Relics[0].Pos;
-            m.Tick();
-            Assert.AreEqual(0, StreamPlaces.Carries(m.State, hero.HeroIndex));
-            var at = new Vec2i(hero.Pos.X + 3000, hero.Pos.Y);
-            hero.Pos = at;
-            m.Tick();
-            hero.Hp = 0;
-            Run(m, 3);
-            Assert.AreEqual(-1, st.Relics[0].Carrier);
-            Assert.Less(Geo.DistSq(st.Relics[0].Pos, at), 2L * Geo.Tile * Geo.Tile, "dropped where it fell");
-        }
-
-        [Test]
-        public void AHeroWalksToARelicNearItsPath()
-        {
-            var m = New();
-            var st = m.State.HouseRules;
-            var hero = Hero(m, 0);
-            hero.Pos = new Vec2i(st.Relics[0].Pos.X - 6000, st.Relics[0].Pos.Y);
-            Assert.IsTrue(StreamPlaces.Steer(m.State, m.Defs, m.State.Heroes[hero.HeroIndex], hero, out var to));
-            Assert.AreEqual(st.Relics[0].Pos, to);
         }
 
         [Test]
@@ -167,6 +205,7 @@ namespace AgeOfVillages.Sim.Tests
             Rich(m);
             Put(m, 0, "sheriff");
             Put(m, 0, "range");
+            BigGuns(m);
             Put(m, 0, "railstation");
             m.Enqueue(new SetTrainLane { Player = 0, Lane = 2 });
             m.Enqueue(new SetTrainLane { Player = 0, Lane = 7 });
@@ -186,59 +225,5 @@ namespace AgeOfVillages.Sim.Tests
             Assert.Greater(Geo.DistSq(stop, hall), 30L * Geo.Tile * 30L * Geo.Tile, "far out from home");
         }
 
-        [Test]
-        public void AJailHoldsAHeroAndAPrisonBreakFreesIt()
-        {
-            var m = New();
-            Rich(m);
-            var jail = Put(m, 0, "jail");
-            var foe = Hero(m, 1);
-            var h = m.State.Heroes[foe.HeroIndex];
-            foe.Pos = Geo.TileCenter(new TilePos(jail.Origin.X - 6, jail.Origin.Y - 6));
-            foe.Hp = 0;
-            m.Tick();
-            Assert.IsTrue(StreamPlaces.InJail(m.State, h));
-            Assert.Greater(h.RespawnTicks, HeroSystem.RespawnTicksFor(m.Defs, h.Level) * 3 / 2, "it waits about twice as long");
-            int hp = jail.Hp;
-            var friend = Hero(m, 1, 1);
-            friend.Pos = Geo.TileCenter(new TilePos(jail.Origin.X - 2, jail.Origin.Y));
-            Run(m, 12);
-            Assert.IsFalse(StreamPlaces.InJail(m.State, h), "broken out");
-            Assert.AreNotEqual(0, h.UnitId, "back at once");
-            Assert.Less(jail.Hp, hp, "the Jail takes the damage");
-            Assert.IsTrue(m.State.HouseRules.Events.Any(e => e.Kind == HouseRuleEventKind.PrisonBreak));
-        }
-
-        [Test]
-        public void AHeroFallingOutsideTheTownIsNotHeld()
-        {
-            var m = New();
-            Rich(m);
-            Put(m, 0, "jail");
-            var foe = Hero(m, 1);
-            foe.Hp = 0; // at home, far from the Jail
-            m.Tick();
-            Assert.IsFalse(StreamPlaces.InJail(m.State, m.State.Heroes[foe.HeroIndex]));
-        }
-
-        [Test]
-        public void TheBotBuildsAndUsesTheNewBuildings()
-        {
-            var defs = TestWorld.LoadDefs();
-            defs.houseRules.stream.structurePercent = 150; // a long match, so the late buildings get used (150 since the Generator, Farm and Windmill joined the order)
-            var s = new MatchSession(MapLayout.Badlands, 5, 5, 0, defs, houseRules: "stream") { BotPlaysHuman = true };
-            for (int i = 0; i < 20000 && s.Match.State.Winner == Winner.None; i++) s.Step(); // up to 33 minutes: the order grew (Generator, Farm, Windmill)
-            var st = s.Match.State;
-            var d = s.Match.Defs;
-            for (int p = 0; p < 2; p++)
-                foreach (var id in new[] { "university", "monastery", "jail" })
-                    Assert.IsTrue(st.Buildings.Any(b => b.Owner == p && d.buildings[b.Def].id == id), "town " + p + " builds the " + id + " (tick " + st.Tick + ")");
-            System.Console.WriteLine("tick " + st.Tick + " relics: " + string.Join(" | ", st.HouseRules.Relics.Select(r => r.Carrier + "/" + r.Home + "/" + r.Owner + " at " + r.Pos.X / 1000 + "," + r.Pos.Y / 1000)));
-            System.Console.WriteLine("events: " + string.Join(",", st.HouseRules.Events.GroupBy(e => e.Kind).Select(g => g.Key + "=" + g.Count())));
-            System.Console.WriteLine("buildings: " + string.Join(",", st.Buildings.Where(b => b.Owner < 2).GroupBy(b => b.Owner + ":" + d.buildings[b.Def].id).Select(g => g.Key + "x" + g.Count())));
-            Assert.IsTrue(st.HouseRules.Events.Any(e => e.Kind == HouseRuleEventKind.RelicHome) || st.HouseRules.Relics.Any(r => r.Home != 0), "heroes bring relics home");
-            var list = d.houseRules.stream.upgrades;
-            Assert.IsTrue(Enumerable.Range(0, list.Count).Any(i => list[i].building == "university" && (StreamUpgrades.Done(st, 0, i) || StreamUpgrades.Done(st, 1, i))), "University upgrades bought");
-        }
     }
 }

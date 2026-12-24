@@ -1034,26 +1034,6 @@
    "jitter": 0
   },
   {
-   "id": "hero.jailed",
-   "gain": 0.3,
-   "maxVoices": 1,
-   "minInterval": 1,
-   "priority": 5,
-   "spatial": true,
-   "pitchSpread": 0,
-   "jitter": 0
-  },
-  {
-   "id": "hero.jailBreak",
-   "gain": 0.3,
-   "maxVoices": 1,
-   "minInterval": 1,
-   "priority": 5,
-   "spatial": true,
-   "pitchSpread": 0,
-   "jitter": 0
-  },
-  {
    "id": "hero.item",
    "gain": 0.16,
    "maxVoices": 1,
@@ -1211,26 +1191,6 @@
    "priority": 5,
    "spatial": true,
    "pitchSpread": 0.02,
-   "jitter": 0
-  },
-  {
-   "id": "relic.taken",
-   "gain": 0.19,
-   "maxVoices": 1,
-   "minInterval": 1,
-   "priority": 5,
-   "spatial": true,
-   "pitchSpread": 0,
-   "jitter": 0
-  },
-  {
-   "id": "relic.home",
-   "gain": 0.23,
-   "maxVoices": 1,
-   "minInterval": 1,
-   "priority": 5,
-   "spatial": true,
-   "pitchSpread": 0,
    "jitter": 0
   },
   {

@@ -401,7 +401,7 @@ namespace AgeOfVillages.View
                 int u = DefIndex.Unit(d, def.unlocksUnit);
                 parts.Add("+" + t.levelTokens + " " + (u >= 0 ? d.units[u].name : def.unlocksUnit) + " token");
             }
-            if (Stream.On(s)) foreach (var w in d.houseRules.stream.workshops) if (w.id == def.id) parts.Add(StreamBoard.School(w.school) + " get " + w.percent + "% stronger");
+            if (Stream.On(s)) foreach (var w in d.houseRules.stream.workshops) if (w.id == def.id) parts.Add(StreamBoard.Schools(w) + " get " + w.percent + "% stronger");
             if (!string.IsNullOrEmpty(def.produces) && def.outputPerMinute > 0) parts.Add("+" + t.levelOutputPercent + "% output");
             if (def.towerDamage > 0) parts.Add("+" + t.levelTowerDamagePercent + "% damage");
             if (b.Def == SupportSystem.HouseDef(d)) parts.Add("one more boon pick; every boon works at level " + (level + 1));

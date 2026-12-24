@@ -38,7 +38,7 @@ namespace AgeOfVillages.Sim
             foreach (var u in s.Units) if (u.Owner == player && !u.IsHero && u.Hp > 0) alive++;
 
             if (posts == 0) return Place(s, d, player, "sheriff", (s.HouseRules.FreeBuilding[player] == 0 ? "Your first soldier building is free. " : "") + "A Sheriff's Office sends defenders.");
-            foreach (var id in new[] { Has(s, d, player, "farm") ? "farm" : "homestead", "lumbercamp", "mine" })
+            foreach (var id in new[] { "homestead", "lumbercamp", "mine" })
                 if (!Has(s, d, player, id)) return Place(s, d, player, id, id == "homestead" ? "No food yet: people only come when they can eat." : id == "lumbercamp" ? "No wood yet: everything you build needs it." : "No gold yet: soldiers' buildings and gear need it.");
             int opens = ShopSystem.OpensAt(s, d, player);
             if (p.Population >= p.PopulationCap - 2 && (EconomySystem.FreeWorkers(s, d, player) == 0 || opens > p.PopulationCap) && !Building(s, player, d, "house"))
@@ -87,23 +87,8 @@ namespace AgeOfVillages.Sim
         // A soldier building that sends nothing. None when nothing has to be pressed: the town staffs itself.
         static NextStep Unstaffed(MatchState s, GameDefs d, int player, Building b)
         {
-            if (b == null) return default(NextStep);
-            string name = d.buildings[b.Def].name;
-            if (d.buildings[b.Def].requiresPower && !b.Powered)
-            {
-                int gen = DefIndex.Building(d, "generator");
-                if (Building(s, player, d, "generator")) return default(NextStep); // one is going up
-                if (PowerSystem.Why(s, d, b) != PowerSystem.Lack.GeneratorIdle)
-                    return Place(s, d, player, "generator", name + " has no power, so it sends nothing: a Generator within " + d.buildings[gen].powerRadius + " tiles runs it.");
-                int keep = d.houseRules.stream.generatorKeepsWood;
-                if (s.Players[player].Wood <= keep * 1000 && !Building(s, player, d, "lumbercamp"))
-                    return Place(s, d, player, "lumbercamp", "Your Generator stopped: it leaves you your last " + keep + " wood. Another Lumber Camp feeds it.");
-                b = s.Buildings.Find(g => g.Owner == player && g.Complete && d.buildings[g.Def].powerRadius > 0 && g.HandSet);
-                if (b == null) return default(NextStep);
-                name = d.buildings[b.Def].name;
-            }
-            if (!b.HandSet || EconomySystem.FreeWorkers(s, d, player) == 0) return default(NextStep);
-            return new NextStep { Kind = StepKind.Staff, Subject = b.Id, Text = name + ": you sent its workers away, so it does nothing.", Button = "Send one" };
+            if (b == null || !b.HandSet || EconomySystem.FreeWorkers(s, d, player) == 0) return default(NextStep);
+            return new NextStep { Kind = StepKind.Staff, Subject = b.Id, Text = d.buildings[b.Def].name + ": you sent its workers away, so it does nothing.", Button = "Send one" };
         }
 
         static int SoldierBuilding(GameDefs d, string unit)

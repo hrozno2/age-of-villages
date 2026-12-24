@@ -32,8 +32,8 @@ namespace AgeOfVillages.View
             "assayersacid", "pinebox", "doctorsbag", "ironclad", "cactuscoat", "prairiequilt", "ballandchain",
             "item-attack", "item-magic", "item-defence", "item-support", "item-boots",
             // the core screen: its build bar is glyphs, one per building of the core game
-            "church", "monastery", "hawkhouse", "wagonworks", "skydock", "cartridgeworks", "tonicshop", "gunworks", "foundry",
-            "conjurer", "university", "jail", "railstation", "brawlpit", "riflelodge", "grove",
+            "church", "hawkhouse", "wagonworks", "skydock", "cartridgeworks", "tonicshop", "gunworks", "foundry",
+            "railstation", "brawlpit", "riflelodge", "grove",
         };
 
         string key;
@@ -600,10 +600,6 @@ namespace AgeOfVillages.View
                     Line(p, P(0.5f, 0.04f), P(0.5f, 0.28f)); Line(p, P(0.4f, 0.13f), P(0.6f, 0.13f));
                     Rect(p, 0.42f, 0.66f, 0.16f, 0.26f, P, true);
                     break;
-                case "monastery": // a bell
-                    Poly(p, true, P(0.5f, 0.1f), P(0.66f, 0.2f), P(0.7f, 0.58f), P(0.86f, 0.74f), P(0.14f, 0.74f), P(0.3f, 0.58f), P(0.34f, 0.2f));
-                    Circle(p, P(0.5f, 0.86f), 0.08f * s, true);
-                    break;
                 case "hawkhouse": // a hawk on the wing
                     Line(p, P(0.06f, 0.4f), P(0.28f, 0.28f), P(0.5f, 0.48f), P(0.72f, 0.28f), P(0.94f, 0.4f));
                     Poly(p, true, P(0.42f, 0.44f), P(0.58f, 0.44f), P(0.5f, 0.78f));
@@ -643,20 +639,6 @@ namespace AgeOfVillages.View
                     Poly(p, true, P(0.08f, 0.36f), P(0.78f, 0.2f), P(0.84f, 0.42f), P(0.14f, 0.54f));
                     Circle(p, P(0.4f, 0.68f), 0.2f * s, false);
                     Circle(p, P(0.4f, 0.68f), 0.05f * s, true);
-                    break;
-                case "conjurer": // a top hat and a star over it
-                    Rect(p, 0.3f, 0.34f, 0.4f, 0.4f, P, true);
-                    Line(p, P(0.14f, 0.76f), P(0.86f, 0.76f));
-                    Star(p, P(0.76f, 0.18f), 0.14f * s);
-                    break;
-                case "university": // an open book
-                    Poly(p, false, P(0.5f, 0.28f), P(0.1f, 0.2f), P(0.1f, 0.76f), P(0.5f, 0.86f));
-                    Poly(p, false, P(0.5f, 0.28f), P(0.9f, 0.2f), P(0.9f, 0.76f), P(0.5f, 0.86f));
-                    Line(p, P(0.2f, 0.4f), P(0.4f, 0.44f)); Line(p, P(0.6f, 0.44f), P(0.8f, 0.4f));
-                    break;
-                case "jail": // a barred window
-                    Rect(p, 0.16f, 0.16f, 0.68f, 0.7f, P, false);
-                    for (int i = 1; i <= 3; i++) Line(p, P(0.16f + i * 0.17f, 0.16f), P(0.16f + i * 0.17f, 0.86f));
                     break;
                 case "railstation": // a locomotive
                     Rect(p, 0.1f, 0.4f, 0.52f, 0.26f, P, true);
