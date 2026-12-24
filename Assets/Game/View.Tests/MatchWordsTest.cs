@@ -91,6 +91,9 @@ namespace AgeOfVillages.View.Tests
             }
         }
 
+        [Test]
+        public void TheMenuSpeaksOfTrails() { StringAssert.DoesNotContain(" lane", Resources.Load<TextAsset>("menu").text); }
+
         [UnityTest, Timeout(500000)]
         public IEnumerator EveryClickIsAnsweredAndEveryCardSaysWhatItNeeds()
         {
