@@ -280,6 +280,47 @@ namespace AgeOfVillages.View.Tests
         }
 
         // The panel laid out at this size: the element inside the screen and no bigger than the town board's place.
+        // A core-game match on Badlands from the menu, as a player starts one.
+        static IEnumerator StartCoreGame()
+        {
+            PlayerPrefs.SetInt(GameSettings.TutorialOfferedKey, 1);
+            yield return UnityEngine.SceneManagement.SceneManager.LoadSceneAsync(MatchLaunch.MenuScene);
+            yield return null; yield return null;
+            var menu = Object.FindAnyObjectByType<MainMenu>();
+            menu.NewGame();
+            yield return null;
+            menu.PickMap(MapLayout.Badlands);
+            menu.ToggleHouseRule("stream");
+            yield return null; yield return null;
+            menu.StartMatch();
+            MatchRunner runner = null;
+            float giveUp = Time.realtimeSinceStartup + 60f;
+            while (Time.realtimeSinceStartup < giveUp && (runner == null || runner.Match == null)) { yield return null; runner = Object.FindAnyObjectByType<MatchRunner>(); }
+            Assert.IsNotNull(runner, "the match started");
+            Assert.IsTrue(AgeOfVillages.Sim.Stream.On(runner.Match.State), "the core game");
+        }
+
+        // Owner, 24 Dec: "lets cut morale alltogether." No morale row, no Praise or Flame in the core game.
+        [UnityTest, Timeout(300000)]
+        public IEnumerator TheCoreGameShowsNoMorale()
+        {
+            yield return StartCoreGame();
+            var runner = Object.FindAnyObjectByType<MatchRunner>();
+            var root = Object.FindAnyObjectByType<HudController>().GetComponent<UIDocument>().rootVisualElement;
+            yield return SimWait.Ticks(runner, 30);
+            AdvancedStats.Current.SetOpen(true);
+            yield return null; yield return null;
+            var strip = root.Q("chat-strip");
+            if (strip != null) Assert.AreEqual(DisplayStyle.None, strip.resolvedStyle.display, "no morale row");
+            foreach (var name in new[] { "chat-praise", "chat-flame", "chat-morale" })
+            {
+                var e = root.Q(name);
+                Assert.IsTrue(e == null || !HudOverlapTest.Shown(e), name + " is not shown");
+            }
+            AdvancedStats.Current.SetOpen(false);
+            Assert.AreEqual(0, MoraleSystem.TeamMorale(runner.Match.State, runner.HumanPlayer));
+        }
+
         static IEnumerator Fits(UIDocument doc, VisualElement e, int w, int h)
         {
             var settings = doc.panelSettings;

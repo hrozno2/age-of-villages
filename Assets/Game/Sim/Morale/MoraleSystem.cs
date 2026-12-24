@@ -136,6 +136,10 @@ namespace AgeOfVillages.Sim
     {
         public static bool Active(MatchState s) { return s.Morale != null && s.Morale.Heroes.Length > 0; }
 
+        /// <summary>Whether moods move and count: never in the core game (owner: "cut morale altogether"), where heroes
+        /// still have temperaments and chat but their morale stays 0.</summary>
+        public static bool Moody(MatchState s) { return Active(s) && !Stream.On(s); }
+
         public static MoraleHero Of(MatchState s, HeroState h)
         {
             if (h == null || !Active(s) || h.Index < 0 || h.Index >= s.Morale.Heroes.Length) return null;
@@ -199,7 +203,7 @@ namespace AgeOfVillages.Sim
         /// <summary>A hero's basic attack damage after morale; everything else unchanged.</summary>
         public static int Damage(MatchState s, GameDefs d, Unit attacker, int damage)
         {
-            if (!attacker.IsHero || damage <= 0 || !Active(s)) return damage;
+            if (!attacker.IsHero || damage <= 0 || !Moody(s)) return damage;
             var m = Of(s, Teams.Of(s, attacker));
             if (m == null || d.morale.damagePercentAtMax == 0) return damage;
             long percent = 100L * 100 + (long)m.Morale * d.morale.damagePercentAtMax; // in 1/100 percent
@@ -212,7 +216,7 @@ namespace AgeOfVillages.Sim
             var m = Of(s, h);
             if (m == null) return 0;
             var p = PersonalityOf(s, d, h);
-            int mood = m.Morale < 0 ? -m.Morale * d.morale.retreatShiftAtMin / 100 : m.Morale * d.morale.retreatShiftAtMax / 100;
+            int mood = !Moody(s) ? 0 : m.Morale < 0 ? -m.Morale * d.morale.retreatShiftAtMin / 100 : m.Morale * d.morale.retreatShiftAtMax / 100;
             // Never below the stance's own threshold: a temperament or a mood can make a hero pull out sooner, never
             // stay in longer than its stance allows (so stance stays the player's guarantee).
             return Math.Max(0, (p != null ? p.retreatShift : 0) + mood);
@@ -231,7 +235,7 @@ namespace AgeOfVillages.Sim
         internal static bool Apply(MatchState s, GameDefs d, Command c)
         {
             if (!(c is Cheer cheer)) return false;
-            if (!Active(s) || c.Player < 0 || c.Player >= s.Players.Length || s.Morale.CheerCooldown[c.Player] > 0) return true;
+            if (!Moody(s) || c.Player < 0 || c.Player >= s.Players.Length || s.Morale.CheerCooldown[c.Player] > 0) return true;
             var r = d.morale;
             if (cheer.Hero < -1 || cheer.Hero >= s.TeamSize) return true;
             s.Morale.CheerCooldown[c.Player] = r.cheerCooldownTicks;
@@ -278,7 +282,7 @@ namespace AgeOfVillages.Sim
             {
                 var h = s.Heroes[i];
                 var m = st.Heroes[i];
-                Decay(r, m);
+                if (Moody(s)) Decay(r, m);
                 if (r.askCheckTicks > 0 && (s.Tick + i * 7) % r.askCheckTicks == 0) Needs(s, d, h, m);
             }
             if (r.laneCallTicks > 0 && s.Map.Lanes.Length > 0) LaneCalls(s, d);
@@ -692,7 +696,7 @@ namespace AgeOfVillages.Sim
         static void Change(MatchState s, GameDefs d, HeroState h, int delta)
         {
             var m = Of(s, h);
-            if (m == null || delta == 0) return;
+            if (m == null || delta == 0 || !Moody(s)) return;
             var p = PersonalityOf(s, d, h);
             int scaled = delta * (p == null ? 100 : delta > 0 ? p.gainPercent : p.lossPercent) / 100;
             m.Morale = Math.Max(d.morale.min, Math.Min(d.morale.max, m.Morale + scaled));

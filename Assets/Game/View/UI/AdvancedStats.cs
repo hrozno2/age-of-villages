@@ -173,7 +173,9 @@ namespace AgeOfVillages.View
             HoverCard.Attach(toggle, () => new CardInfo
             {
                 Title = "Advanced stats", Icon = "plan",
-                Hint = "Press I. Yours against theirs, income per minute, morale, each hero's numbers, the comp, the wall and the recent feed.",
+                Hint = runner != null && runner.Match != null && AgeOfVillages.Sim.Stream.On(runner.Match.State)
+                    ? "Press I. Yours against theirs, income per minute, each hero's numbers, the comp, the wall and the recent feed."
+                    : "Press I. Yours against theirs, income per minute, morale, each hero's numbers, the comp, the wall and the recent feed.",
             });
             toggleRegion.Add(toggle);
             var header = hud.Q("score-header");
