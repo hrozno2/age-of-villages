@@ -59,6 +59,40 @@ namespace AgeOfVillages.Sim.Tests
             Assert.Less(each, 400);
         }
 
+        /// <summary>The shop's page takes every price at once: always the price the shop asks for that one item, whatever the
+        /// heroes own, wait for or are hurt by, and whatever the build board sells.</summary>
+        [Test]
+        public void AllPricesAtOnceAreThePricesAskedOneByOne()
+        {
+            var m = New(true);
+            m.Tick();
+            var s = m.State; var d = m.Defs;
+            var all = new int[d.shop.items.Count];
+            void Check(string when)
+            {
+                for (int p = 0; p < 2; p++)
+                {
+                    StreamItems.Prices(s, d, p, all);
+                    for (int i = 0; i < all.Length; i++) Assert.AreEqual(StreamItems.Price(s, d, p, i, out _), all[i], when + ", player " + p + ": " + d.shop.items[i].id);
+                }
+            }
+            Check("at the start");
+            for (int round = 0; round < 6; round++)
+            {
+                foreach (var h in s.Heroes)
+                {
+                    int next = StreamItems.Next(s, d, h);
+                    if (next >= 0 && (h.Index + round) % 3 != 0) StreamItems.MakeRoom(d, ShopSystem.Of(s, h.Owner), h, HeroSystem.HeroUnit(s, h), next);
+                    if (next >= 0 && (h.Index + round) % 3 != 0) h.Items.Add(next);
+                }
+                Check("after buying " + (round + 1));
+                if (round == 1) s.HouseRules.BoardPick[0] = 0;
+                if (round == 2) s.HouseRules.HeroHurt[1] = 1 << 20; // mostly magic now: the other twin fits
+                if (round == 3) { var sp = ShopSystem.Of(s, 0); sp.Queue.Add(0); sp.QueueFor.Add(2); }
+                Check("after the change of round " + round);
+            }
+        }
+
         [Test]
         public void TheNormalGameKeepsItsPurses()
         {
