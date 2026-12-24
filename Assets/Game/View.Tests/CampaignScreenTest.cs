@@ -51,7 +51,7 @@ namespace AgeOfVillages.View.Tests
             Assert.Fail("cards kept opening");
         }
 
-        // The story wakes the Glacians: reading the Sleepers' Vault unlocks them for skirmishes, once.
+        // The story wakes the Glacians: the card of the Sleepers' Vault keeps the record of it and says they can be played.
         [UnityTest, Timeout(120000)]
         public IEnumerator TheSleepersVaultUnlocksTheGlacians()
         {
