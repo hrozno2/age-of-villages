@@ -9,6 +9,10 @@ namespace AgeOfVillages.Sim
     {
         /// <summary>Ticks between two soldiers of one building, and how many soldiers a town may have alive for each of its soldier buildings.</summary>
         public int everyTicks, perBuilding;
+        /// <summary>The fighting stats: Armor, Magic Resist, mana and the rest (see StreamStats).</summary>
+        public StatRules stats;
+        /// <summary>The core game's own item list; empty: the shop's.</summary>
+        public List<ShopItemDef> items;
         /// <summary>The only buildings a town may place in this mode.</summary>
         public List<string> buildings;
         /// <summary>Percent of the usual xp and purse a fallen soldier pays: there are many more of them.</summary>
@@ -264,6 +268,7 @@ namespace AgeOfVillages.Sim
             StreamPlaces.Step(s, d);
             StreamSquadPath.Step(s, d);
             StreamItems.Step(s, d);
+            StreamRaces.Step(s, d);
             BuildBoard.Step(s, d);
             foreach (var post in st.Posts)
             {
@@ -272,10 +277,11 @@ namespace AgeOfVillages.Sim
                 if (post.Wait > 0) { post.Wait--; continue; }
                 int lane = st.AllTicks[b.Owner] > 0 ? st.AllLane[b.Owner] : post.Lane < Lanes.Count(s.Map) ? post.Lane : post.Turn % post.Lane;
                 int unit = DefIndex.Unit(d, d.buildings[b.Def].unlocksUnit);
-                if (alive[b.Owner] >= most[b.Owner] || Field(s, d, b, lane, unit) == null) continue;
+                if (alive[b.Owner] >= most[b.Owner] || !(Field(s, d, b, lane, unit) is Unit sent)) continue;
+                StreamRaces.Sent(s, d, b, sent);
                 post.Turn++;
                 alive[b.Owner]++;
-                post.Wait = BuildBoard.Wait(s, d, b.Owner, unit, Every(d, r, b)) - 1;
+                post.Wait = StreamRaces.Wait(s, d, b.Owner, unit, BuildBoard.Wait(s, d, b.Owner, unit, Every(d, r, b))) - 1;
                 BuildBoard.Sent(s, d, b, lane, unit); // the board's escorts go along with every squad
             }
         }
@@ -445,6 +451,7 @@ namespace AgeOfVillages.Sim
         {
             if (!On(s)) return;
             BuildBoard.Bot(s, d, player, output); // the build board: a build at once, the rest as it opens
+            StreamRaces.Bot(s, d, player, output);
             StreamSpoils.Bot(s, d, player, output);
             StreamUpgrades.Bot(s, d, player, output);
             StreamSquadPath.Bot(s, d, player, output);

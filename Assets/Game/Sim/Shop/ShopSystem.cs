@@ -145,6 +145,11 @@ namespace AgeOfVillages.Sim
         public int damage, hp, speed, attackSpeedPercent, regenPercent, cooldownPercent, towerDamagePercent;
         /// <summary>Hazards round: the share of lava's burn and of ice's aim penalty this item turns away (a hero's items add up, to 100).</summary>
         public int hazardWardPercent;
+        // The core game (see StreamStats). damage is Attack Damage, hp Health, speed Move Speed.
+        public int abilityPower, armor, magicResist, mana, manaRegen, abilityHaste, armorPen, magicPen, lifeStealPercent;
+        /// <summary>What it does beyond its stats (see StreamItemEffects), with its numbers, and the words the player reads.</summary>
+        public string effect, text;
+        public int amount, percent, effectTicks, waitTicks;
     }
 
     [Serializable]

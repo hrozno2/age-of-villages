@@ -63,6 +63,8 @@ namespace AgeOfVillages.Sim
     {
         /// <summary>The look id the view dresses the town in; the squad path card's id.</summary>
         public string look, card;
+        /// <summary>The people whose board it is on; empty: Humans, and any people without builds of its own.</summary>
+        public string race;
         /// <summary>The items the shop sells (and heroes build from).</summary>
         public List<string> items;
         /// <summary>The pair at Town and the pair at Boomtown.</summary>
@@ -115,6 +117,15 @@ namespace AgeOfVillages.Sim
         public static BoardRules Rules(GameDefs d)
         {
             return d.houseRules != null && d.houseRules.stream != null ? d.houseRules.stream.board : null;
+        }
+
+        /// <summary>Whether this build is on the player's board: its own people's, or the Humans' when its people has none.</summary>
+        public static bool Offers(MatchState s, GameDefs d, int player, int build)
+        {
+            var list = Rules(d).builds;
+            if (build < 0 || build >= list.Count) return false;
+            string of = string.IsNullOrEmpty(list[build].race) ? StreamRaces.Human : list[build].race, mine = StreamRaces.Of(s, d, player);
+            return of == mine || (of == StreamRaces.Human && !list.Exists(b => b.race == mine));
         }
 
         public static bool On(MatchState s, GameDefs d)
@@ -482,7 +493,7 @@ namespace AgeOfVillages.Sim
             var st = s.HouseRules;
             if (c is PickBuild pb)
             {
-                if (!CanPickBuild(s, d, pb.Player) || pb.Build < 0 || pb.Build >= Rules(d).builds.Count) return true;
+                if (!CanPickBuild(s, d, pb.Player) || !Offers(s, d, pb.Player, pb.Build)) return true;
                 st.BoardPick[pb.Player] = pb.Build;
                 Picked(s, pb.Player, 0, pb.Build);
                 return true;
@@ -515,7 +526,14 @@ namespace AgeOfVillages.Sim
             var r = Rules(d);
             switch (Open(s, d, player))
             {
-                case BoardChoice.Build: output.Add(new PickBuild { Player = player, Build = (int)(mix % (uint)r.builds.Count) }); break;
+                case BoardChoice.Build:
+                    int offered = 0;
+                    for (int i = 0; i < r.builds.Count; i++) if (Offers(s, d, player, i)) offered++;
+                    if (offered == 0) break;
+                    int nth = (int)(mix % (uint)offered);
+                    for (int i = 0; i < r.builds.Count; i++)
+                        if (Offers(s, d, player, i) && nth-- == 0) output.Add(new PickBuild { Player = player, Build = i });
+                    break;
                 case BoardChoice.Town: output.Add(new PickBranch { Player = player, Step = 0, Option = (int)(mix >> 3 & 1) }); break;
                 case BoardChoice.Boomtown: output.Add(new PickBranch { Player = player, Step = 1, Option = (int)(mix >> 5 & 1) }); break;
                 case BoardChoice.Perk:
