@@ -273,6 +273,7 @@ namespace AgeOfVillages.View
         void ShowDone()
         {
             if (doneCard != null) return;
+            Sfx.Play(Sound.LessonDone);
             var mission = TrainingSystem.MissionOf(runner.Match.State, runner.Match.Defs);
             TrainingProgress.SetDone(mission.id);
             PlayerPrefs.Save();

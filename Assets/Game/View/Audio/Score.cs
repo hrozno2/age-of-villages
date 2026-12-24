@@ -3,8 +3,8 @@ using System.Collections.Generic;
 
 namespace AgeOfVillages.View
 {
-    /// <summary>The music cues: the title theme, the two match layers, the high-noon cue, the end stings, and one motif per faction.</summary>
-    public enum Cue : byte { Title, Town, Tension, HighNoon, Victory, Defeat, Compact, Saints, Kin, Dominion }
+    /// <summary>The music cues: the title theme, the high-noon cue, the end stings, and one motif per faction. (A match's songs are <see cref="MatchMusic"/>'s.)</summary>
+    public enum Cue : byte { Title, HighNoon, Victory, Defeat, Compact, Saints, Kin, Dominion }
 
     /// <summary>One instrument's line in a piece: its pattern (see <see cref="Score"/>), level, reverb send and steps per beat.</summary>
     public sealed class Part
@@ -32,8 +32,7 @@ namespace AgeOfVillages.View
     }
 
     /// <summary>
-    /// The score, composed as data: an original Western score in D minor (title, a calm town layer and a tension
-    /// layer on the same eight bars and tempo so they cross-fade in step, the high-noon cue with tolling bells and a
+    /// The score, composed as data: an original Western score in D minor (title, the high-noon cue with tolling bells and a
     /// held silence, the victory and defeat stings, and a motif per faction). Pattern notation, one token per step
     /// (an eighth note unless the part says otherwise), bar lines "|" ignored:
     /// <list type="bullet">
@@ -52,25 +51,6 @@ namespace AgeOfVillages.View
             { "Bb", "Bb2 D3 F3 Bb3 D4" }, { "Gm", "G2 D3 G3 Bb3 D4" }, { "G", "G2 B2 D3 G3 B3" }, { "A", "A2 E3 A3 C#4 E4" },
             { "Em", "E2 B2 E3 G3 B3" },
         };
-
-        // Eight bars in D minor: Dm Dm Bb F | C Dm Gm A. The town and tension layers share them.
-        const string TownGuitar =
-            "D2 A3 F3+D4 A3 A2 A3 F3+D4 A3 | D2 A3 F3+D4 A3 A2 A3 F3+D4 E4 | Bb1 F3 D3+Bb3 F3 F2 F3 D3+Bb3 F3 | F2 C4 A3+F4 C4 C3 C4 A3+F4 C4 | " +
-            "C3 G3 E3+C4 G3 G2 G3 E3+C4 G3 | D2 A3 F3+D4 A3 A2 A3 F3+D4 A3 | G2 Bb3 G3+D4 Bb3 D3 Bb3 G3+D4 Bb3 | A2 C#4 A3+E4 C#4 E3 C#4 A3+E4 C#4";
-        const string TownReed =
-            "A4 - - - . . G4 F4 | E4 - D4 - - - . . | D4 - F4 - Bb4 - A4 G4 | A4 - - - - - . . | " +
-            "G4 - E4 - C5 - Bb4 A4 | A4 - - - F4 - D4 - | D4 - G4 - Bb4 - A4 G4 | C#5 - - - A4 - - -";
-        const string TownBrush = ". . o . . . o . | . . o . . . o . | . . o . . . o . | . . o . . . o o | . . o . . . o . | . . o . . . o . | . . o . . . o . | . . o . o . o o";
-        const string TownBanjo = ". . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . . . C5 A4 | . . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . . . E5 C#5";
-
-        const string Gallop = "X . o o x . o o X . o o x . o o";
-        const string TensionChug =
-            "D2 D2 D2 D2 D2 D2 F2 E2 | D2 D2 D2 D2 D2 D2 A1 C2 | Bb1 Bb1 Bb1 Bb1 Bb1 Bb1 C2 D2 | F2 F2 F2 F2 F2 F2 E2 C2 | " +
-            "C2 C2 C2 C2 C2 C2 D2 E2 | D2 D2 D2 D2 D2 D2 F2 E2 | G1 G1 G1 G1 G1 G1 A1 Bb1 | A1 A1 A1 A1 A1 A1 C#2 E2";
-        const string TensionBass = "D2 . . . A1 . . . | D2 . . . A1 . . . | Bb1 . . . F1 . . . | F1 . . . C2 . . . | C2 . . . G1 . . . | D2 . . . A1 . . . | G1 . . . D2 . . . | A1 . . . E2 . . .";
-        const string TensionWhistle =
-            "D5 - - - - - C5 A4 | D5 - - - - - . . | F5 - E5 D5 - - Bb4 - | C5 - - - - - . . | " +
-            "E5 - G5 - E5 C5 - - | D5 - - - A4 - - - | Bb4 - D5 - G5 - F5 E5 | E5 - - - C#5 - - -";
 
         // Title: Dm F C Dm | Bb F Gm A, slower and broader.
         const string TitleStrum =
@@ -92,16 +72,6 @@ namespace AgeOfVillages.View
                 new Part(Instrument.Guitar, 0.55f, 0.25f, TitleStrum), new Part(Instrument.Whistle, 0.8f, 0.45f, TitleWhistle),
                 new Part(Instrument.Reed, 0.3f, 0.3f, TitleReed), new Part(Instrument.Drum, 0.6f, 0.2f, TitleDrum),
                 new Part(Instrument.Banjo, 0.3f, 0.2f, TitleBanjo), new Part(Instrument.Bell, 0.6f, 0.5f, "D4 . . . . . . ."),
-            } },
-            new Piece { Id = "town", Bpm = 88, Bars = 8, Loop = true, Tail = 4f, Parts = new[]
-            {
-                new Part(Instrument.Guitar, 0.7f, 0.2f, TownGuitar), new Part(Instrument.Reed, 0.55f, 0.3f, TownReed),
-                new Part(Instrument.Brush, 0.6f, 0.1f, TownBrush), new Part(Instrument.Banjo, 0.35f, 0.2f, TownBanjo),
-            } },
-            new Piece { Id = "tension", Bpm = 88, Bars = 8, Loop = true, Tail = 4f, Room = 0.8f, Parts = new[]
-            {
-                new Part(Instrument.Drum, 0.75f, 0.15f, Repeat(Gallop, 8), 4), new Part(Instrument.Chug, 0.55f, 0.1f, TensionChug),
-                new Part(Instrument.Bass, 0.6f, 0.05f, TensionBass), new Part(Instrument.Whistle, 0.65f, 0.4f, TensionWhistle),
             } },
             // The duel at noon: three tolls, then nothing but the held breath, then one reed note swelling.
             new Piece { Id = "highNoon", Bpm = 60, Bars = 3, Loop = false, Tail = 3f, Room = 1.1f, Parts = new[]
@@ -151,14 +121,12 @@ namespace AgeOfVillages.View
             } },
         };
 
-        static string Repeat(string bar, int n) { var s = bar; for (int i = 1; i < n; i++) s += " | " + bar; return s; }
-
         public static int Count { get { return Pieces.Length; } }
         public static Piece Of(Cue c) { return Pieces[(int)c]; }
         public static string Id(Cue c) { return Pieces[(int)c].Id; }
 
         static Dictionary<string, Cue> byId;
-        /// <summary>The cue with this id ("title", "town", "tension", "highNoon", "victory", "defeat", "compact", "saints", "kin", "dominion").</summary>
+        /// <summary>The cue with this id ("title", "highNoon", "victory", "defeat", "compact", "saints", "kin", "dominion").</summary>
         public static bool TryParse(string id, out Cue c)
         {
             if (byId == null)

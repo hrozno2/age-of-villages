@@ -632,7 +632,7 @@ namespace AgeOfVillages.View
             if (!click || table == null) return;
             int at = table.Pick(Share(e.position));
             if (at < 0) return;
-            MenuSounds.Press();
+            Sfx.Play(Sound.UiClick);
             onPick?.Invoke(at);
         }
 

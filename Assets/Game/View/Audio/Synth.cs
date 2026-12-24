@@ -28,10 +28,15 @@ namespace AgeOfVillages.View
         Surgery, Coyote, Grizzly, LanternEye, Mudjaw, Hollowback, ObjectiveWon, ObjectiveLost, TeamCall,
         PointTaken, MapWarning, Flood, Rockslide, Stampede, IceCrack, LavaBurst, MarshLight, SwitchLever,
         Drums, ThunderFar,
+        // The core game's own (recipes in Synth.Core.cs).
+        Cannon, Stick, Vial, PickBlow, Paws, Wings, Airship, Wreck,
+        Turns, Marches, RelicTaken, RelicHome, Jailed, JailBreak, ItemFired, BargainOffered, BargainDue,
+        Whirl, Fumes,
+        ChoiceWaits, LessonDone,
     }
 
     /// <summary>Which mixer bus a sound plays on; each has its own volume (see <see cref="SoundSettings"/>).</summary>
-    public enum Bus : byte { Music, Fx, Ambience, Ui }
+    public enum Bus : byte { Music, Fx, Ambience, Ui, Voice }
 
     /// <summary>
     /// Builds every sound effect from code: filtered noise, damped sines, Karplus-Strong plucks, FM and inharmonic
@@ -78,6 +83,12 @@ namespace AgeOfVillages.View
             new Entry("world.point", 3), new Entry("alert.world", 3), new Entry("world.flood", 3), new Entry("world.rockslide", 3),
             new Entry("world.stampede", 3), new Entry("world.iceCrack", 3), new Entry("world.lava", 3), new Entry("world.marsh", 3),
             new Entry("world.switch", 3), new Entry("world.drums", 3), new Entry("world.thunderFar", 3),
+            new Entry("weapon.cannon", 3), new Entry("weapon.stick", 3), new Entry("weapon.vial", 3), new Entry("hit.pick", 4),
+            new Entry("unit.paws", 4), new Entry("unit.wings", 3), new Entry("unit.airship", 3), new Entry("unit.wreck", 3),
+            new Entry("unit.turns", 3), new Entry("unit.marches", 3), new Entry("relic.taken", 3), new Entry("relic.home", 3),
+            new Entry("hero.jailed", 3), new Entry("hero.jailBreak", 3), new Entry("hero.item", 3), new Entry("bargain.offered", 3), new Entry("bargain.due", 3),
+            new Entry("ability.whirl", 3), new Entry("ability.fumes", 3),
+            new Entry("ui.choice", 3, Bus.Ui), new Entry("ui.lesson", 3, Bus.Ui),
         };
 
         public static int Count { get { return Table.Length; } }
@@ -159,7 +170,7 @@ namespace AgeOfVillages.View
                 case Sound.UiClose: x = Drawer(rate, ref r, false, k); break;
                 case Sound.UiError: x = ShutBox(rate, ref r, k); break;
                 case Sound.ChatBlip: x = Tick(rate, ref r, k); break;
-                default: x = MakeWorld(s, v, rate, ref r, k); break;
+                default: x = MakeCore(s, rate, ref r, k) ?? MakeWorld(s, v, rate, ref r, k); break;
             }
             Dsp.DcBlock(x, rate);
             Dsp.Fade(x, rate, 0.001f, 0.015f);

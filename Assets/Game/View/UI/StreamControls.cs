@@ -218,7 +218,9 @@ namespace AgeOfVillages.View
         }
 
         /// <summary>"North", "Middle", "South"; past the last trail "All 3", or "Both" on a map with two.</summary>
-        public static string TrailWord(int lane, int lanes) { return lane >= lanes ? lanes == 2 ? "Both" : "All " + lanes : StreamActions.LaneName(lane).Split(' ')[0]; }
+        public static string TrailWord(int lane, int lanes) { return lane >= lanes ? lanes == 2 ? "Both" : "All " + lanes : trailWords[lane]; }
+
+        static readonly string[] trailWords = System.Array.ConvertAll(PlayHints.LaneNames, n => n.Split(' ')[0]);
 
         // Button l: trails 0..2, 3 all of them (the number of trails).
         int LaneOfButton(int l) { int lanes = Lanes.Count(runner.Match.State.Map); return l >= 3 ? lanes : l; }
@@ -303,10 +305,12 @@ namespace AgeOfVillages.View
         /// </summary>
         public static void SetOn(Button bt, bool on)
         {
-            if (bt.enabledSelf != on) bt.SetEnabled(on);
             bool current = bt.ClassListContains("current");
+            float opacity = on || current ? 1f : 0.85f;
+            if (bt.enabledSelf == on && bt.style.opacity.value == opacity) return; // it looks so already
+            bt.SetEnabled(on);
+            bt.style.opacity = opacity;
             bt.style.backgroundColor = on || current ? (StyleColor)StyleKeyword.Null : new Color(0.25f, 0.18f, 0.11f, 0.9f);
-            bt.style.opacity = on || current ? 1f : 0.85f;
             foreach (var l in bt.Query<Label>().ToList()) l.style.color = on ? (StyleColor)StyleKeyword.Null : current ? new Color(0.13f, 0.09f, 0.05f) : new Color(0.86f, 0.78f, 0.63f);
         }
 
