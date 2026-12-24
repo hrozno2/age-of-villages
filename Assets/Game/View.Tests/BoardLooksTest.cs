@@ -155,7 +155,8 @@ namespace AgeOfVillages.View.Tests
                         if (box.max.x > hx + 0.3f || -box.min.x > hx + 0.3f || box.max.z > hz + 0.3f || -box.min.z > hz + 0.5f) faults.Add(what + " reaches out of its plot: " + box.min + " " + box.max);
                         if (rend > rendHad) faults.Add(what + " has " + (rend - rendHad) + " renderers more");
                         if (mats > matsHad) faults.Add(what + " has " + (mats - matsHad) + " materials more");
-                        if (!low && System.Array.IndexOf(Others, id) < 0)
+                        // The Brawl Pit is the Orcs' own: no match ever shows it in another people's look.
+                        if (!low && System.Array.IndexOf(Others, id) < 0 && (id != "brawlpit" || Looks[l, 1] == "orc"))
                         {
                             go.SetActive(false);
                             seen["plain " + Looks[l, 1]] = See(cam, small, plain);
