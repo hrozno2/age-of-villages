@@ -181,6 +181,7 @@ namespace AgeOfVillages.Sim
             var p = s.Players[player];
             p.Wood += wood * 1000;
             p.Gold += gold * 1000;
+            if (Stream.On(s) && s.HouseRules.FreeBuilding[player] == b.Id) s.HouseRules.FreeBuilding[player] = 0; // the next one is free again
             Remove(s, d, b);
         }
 
