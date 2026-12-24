@@ -117,7 +117,7 @@ namespace AgeOfVillages.View
             }
         }
 
-        /// <summary>The great monsters' signs, in the news, on the posters and on the minimap; the first is any other's.</summary>
+        /// <summary>The great monsters' signs, in the news and on the minimap; the first is any other's.</summary>
         public static readonly string[] BossSigns = { "icon-i-boss", "icon-i-flyer", "icon-i-redghost" };
 
         /// <summary>The sign of this boss camp kind.</summary>
