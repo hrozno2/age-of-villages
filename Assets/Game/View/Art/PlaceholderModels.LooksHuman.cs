@@ -35,6 +35,7 @@ namespace AgeOfVillages.View
             float tall = at.Roofline + (at.Big ? 0.35f + 0.12f * at.Level : 0.15f);
             Smokestack(at, at.Back(0.24f), at.Big ? 0.17f : 0.12f, tall, at.Big);
             if (!at.Big) return;
+            BannerPole(at, new Vector3(at.Hx - 0.08f, 0f, -at.Hz + 0.04f), 1.3f, Swatch.BlackIron);
             if (at.Grand) Smokestack(at, at.Back(0.24f, -1f), 0.14f, tall - 0.35f, at.Kind == LookKind.Hall);
             // A boiler on its side by a free wall, piped into the roof.
             for (int s = -1; s <= 1; s += 2)
@@ -98,6 +99,7 @@ namespace AgeOfVillages.View
             YardFence(at, Swatch.Whitewash);
             HayBales(at);
             if (!at.Big) return;
+            BannerPole(at, new Vector3(-at.Hx + 0.08f, 0f, -at.Hz + 0.04f), 1.3f, Swatch.Whitewash);
             // Silos at the back: the outline of a ranch.
             float tall = Mathf.Max(at.Roofline * 0.82f, 1.3f) + 0.1f * at.Level;
             Silo(at, at.Back(0.28f), 0.27f, tall);
