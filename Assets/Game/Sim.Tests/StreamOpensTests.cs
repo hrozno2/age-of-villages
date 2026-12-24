@@ -115,7 +115,7 @@ namespace AgeOfVillages.Sim.Tests
             OpenGates(m); Pick(m, "ironhorse");
             m.State.Tech.Players[0].HallTier = 2;
             CollectionAssert.DoesNotContain(Open(m), "railstation");
-            int side = BuildBoard.Build(m.State, m.Defs, 0).town.FindIndex(o => o.stationTier == 2);
+            int side = BuildBoard.Rules(m.Defs).builds.Find(b => b.id == "ironhorse").town.FindIndex(o => o.stationTier == 2);
             m.Enqueue(new PickBranch { Player = 0, Step = 0, Option = side }); m.Tick();
             CollectionAssert.Contains(Open(m), "railstation");
         }

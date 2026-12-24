@@ -120,7 +120,7 @@ namespace AgeOfVillages.View.Tests
             Assert.AreEqual(3, hud.Root.Query<Label>(className: "synergy").ToList().Count(l => !l.ClassListContains("hidden")), "a name over each friend");
             yield return CoreHudTest.Shot(doc, "neighbours-2-placing", 1366, 768);
             yield return PointAt(new TilePos(o.X + 9, o.Y + 6), "saloon");
-            Assert.AreEqual("No neighbour here", placement.Note);
+            Assert.AreEqual("No bonus here. That is fine.", placement.Note);
             yield return CoreHudTest.Shot(doc, "neighbours-3-none", 1366, 768);
             placement.Cancel();
             yield return null;

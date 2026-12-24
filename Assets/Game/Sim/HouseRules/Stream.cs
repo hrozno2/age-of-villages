@@ -225,8 +225,13 @@ namespace AgeOfVillages.Sim
         {
             string id = d.buildings[def].id;
             if (!On(s)) return !StreamKinds.Own(d, id);
-            if (player >= 0 && ((StreamElves.IsGrove(d, def) && !StreamRaces.Is(s, d, player, StreamRaces.Elf)) || StreamGlacians.Without(s, d, player, id))) return false;
-            return (d.houseRules.stream.buildings.Contains(id) || StreamKinds.Own(d, id)) && (player < 0 || BuildBoard.Opens(s, d, player, def));
+            return (d.houseRules.stream.buildings.Contains(id) || StreamKinds.Own(d, id)) && (player < 0 || (PeopleHas(s, d, def, player) && BuildBoard.Opens(s, d, player, def)));
+        }
+
+        /// <summary>Whether the player's people know this building: the Groves are the Elves', and the Glacians go without some.</summary>
+        public static bool PeopleHas(MatchState s, GameDefs d, int def, int player)
+        {
+            return StreamElves.IsGrove(d, def) ? StreamRaces.Is(s, d, player, StreamRaces.Elf) : !StreamGlacians.Without(s, d, player, d.buildings[def].id);
         }
 
         /// <summary>Whether the player may place this building now: the match offers it, and its moment and hall tier have come.</summary>
@@ -299,8 +304,8 @@ namespace AgeOfVillages.Sim
             assigned[b.Owner]++;
         }
 
-        // A soldier building or a workshop: the kinds a town should mix rather than copy.
-        static bool Counted(GameDefs d, int def)
+        /// <summary>A soldier building or a workshop: the kinds a town should mix rather than copy.</summary>
+        public static bool Counted(GameDefs d, int def)
         {
             if (Trains(d, def)) return true;
             foreach (var w in d.houseRules.stream.workshops) if (w.id == d.buildings[def].id) return true;

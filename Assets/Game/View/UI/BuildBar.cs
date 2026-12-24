@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using AgeOfVillages.Sim;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -9,9 +10,10 @@ namespace AgeOfVillages.View
     /// <summary>
     /// The build bar along the bottom of the HUD (Hud.uxml "build-bar"): a row of category tabs (Town, Economy,
     /// Military, Defence, from each building's defs category; F1-F4 or a click) over the open tab's buildings, each a
-    /// card with its picture, its price and its hotkey, 1-9 in order within the tab (the core game has one Defence building, so its
-    /// watchtower and the Town Wall stand in the Town tab and there are four tabs); the name too while the tab has few
-    /// cards, and everything else in its hover card. What needs a higher hall tier is not shown until then. A click or the
+    /// card with its picture, its price and its hotkey, 1-9 in order within the tab; the name too while the tab has few
+    /// cards, and everything else in its hover card. The core game has three tabs by what a building is for (defs.json
+    /// stream.about), in the order the buildings open. What has not opened yet is not shown: a grey line at the end of the
+    /// tab says when more comes, and a card that has just come wears "New" until it is looked at. A click or the
     /// hotkey starts placing that building, and keeps it in hand when it is there already; one the town cannot afford
     /// only flashes. Nothing while input is blocked (paused, or after the match).
     /// </summary>
@@ -25,9 +27,11 @@ namespace AgeOfVillages.View
         readonly List<int> buttonDefs = new List<int>(), buttonTab = new List<int>(), buttonSlot = new List<int>();
         readonly List<Label> woodCosts = new List<Label>(), goldCosts = new List<Label>();
         int tab = -1, shownPlacingDef = -2;
-        // Hidden until the town hall reaches the building's tier.
+        // Hidden until the building opens.
         readonly List<bool> buttonLocked = new List<bool>();
-        int shownTier = -1;
+        int shownTick = -1;
+        Label more; // the core game: when the next buildings of the open tab come
+        bool wallClosed, hasWall;
         bool updated; // HUD theme round: true after the first Update, so the start of a match pulses nothing
         // The core screen: flat drawn glyphs in small squares instead of the buildings' photographs.
         readonly bool glyphs;
@@ -58,6 +62,7 @@ namespace AgeOfVillages.View
                 for (int i = 0; i < buttons.Count; i++)
                 {
                     if (buttons[i].resolvedStyle.display == DisplayStyle.None || !buttons[i].worldBound.Contains(e.position)) continue;
+                    buttons[i].RemoveFromClassList("build-button--new");
                     if (hovered != i || !HoverCard.Open) { hovered = i; int k = i; HoverCard.Show(buttons[i], () => Card(k)); }
                     return;
                 }
@@ -76,12 +81,12 @@ namespace AgeOfVillages.View
 
             IReadOnlyList<string> categories = glyphs ? CoreTabs : DefIndex.Categories;
             // Support round: the Support tab (the last category) only where support buildings work (Badlands).
-            bool supportTab = s == null || s.Map.Layout == MapLayout.Badlands;
+            bool supportTab = glyphs || s == null || s.Map.Layout == MapLayout.Badlands;
             int shownTabs = supportTab ? categories.Count : categories.Count - 1;
             for (int t = 0; t < shownTabs; t++)
             {
                 int index = t;
-                var b = new Button(() => SelectTab(index)) { name = "build-tab-" + categories[t].ToLowerInvariant(), focusable = false };
+                var b = new Button(() => SelectTab(index)) { name = "build-tab-" + (glyphs ? CoreTabIds[t] : categories[t].ToLowerInvariant()), focusable = false };
                 b.ClearClassList();
                 b.AddToClassList("build-tab");
                 var text = new Label(categories[t]) { pickingMode = PickingMode.Ignore };
@@ -98,10 +103,12 @@ namespace AgeOfVillages.View
             int me = placement != null && placement.Runner != null ? placement.Runner.HumanPlayer : 0;
             BuildingPictures.Begin(me, FactionLook.Of(s, me));
             var perTab = new int[categories.Count];
-            for (int i = 0; i < d.buildings.Count; i++)
+            IEnumerable<int> defOrder = Enumerable.Range(0, d.buildings.Count);
+            if (glyphs) defOrder = defOrder.OrderBy(i => BuildBoard.MomentOf(d, i)).ThenBy(i => d.houseRules.stream.opens == null ? 0 : d.houseRules.stream.opens.start.IndexOf(d.buildings[i].id)); // what opens later stands behind
+            foreach (int i in defOrder)
             {
                 var bd = d.buildings[i];
-                int t = TabOf(categories, bd.category);
+                int t = glyphs ? CoreTab(d, bd.id) : IndexOf(categories, bd.category);
                 if (bd.id == Sim.Placement.TownHallId || bd.laneTier > 0 || !string.IsNullOrEmpty(bd.upgradeOf) || bd.prebuilt || t < 0 || t >= shownTabs) continue;
                 // Gathering: camps and the Depot only on a map with resource points, the old producers only without.
                 if (s != null && (Gathering.Active(s, d) ? Gathering.Replaced(d, i) : Gathering.IsGatherBuilding(d, i))) continue;
@@ -116,23 +123,29 @@ namespace AgeOfVillages.View
                 if (s != null && !FrontierSystem.Offered(s, d, i)) continue; // content wave: only where it does something
                 AddButton(bd, i, t, perTab[t]++);
             }
-            if (s != null && FortSystem.Active(s, d)) AddFortButtons(d, TabOf(categories, "Defence"));
+            if (s != null && FortSystem.Active(s, d)) AddFortButtons(d, glyphs ? 2 : IndexOf(categories, "Defence"));
+            if (glyphs)
+            {
+                more = new Label("") { name = "build-more" };
+                more.AddToClassList("build-more");
+                buttonRow.Add(more);
+            }
             SelectTab(0);
         }
 
-        // The core game's tabs: a tab for its one Defence building alone is a click too many.
-        static readonly string[] CoreTabs = { "Town", "Economy", "Military", "Support" };
+        // The core game's tabs say what a building is for (defs.json stream.about has the ids).
+        static readonly string[] CoreTabs = { "Makes", "Helps others", "Defends" }, CoreTabIds = { "makes", "helps", "defends" };
 
-        static int TabOf(IReadOnlyList<string> tabs, string category)
+        static int CoreTab(GameDefs d, string id)
         {
-            int t = IndexOf(tabs, category);
-            return t < 0 && category == "Defence" ? IndexOf(tabs, "Town") : t;
+            var about = BuildBoard.About(d, id);
+            return about == null ? -1 : System.Array.IndexOf(CoreTabIds, about.tab);
         }
 
         /// <summary>The open tab: its place in the row.</summary>
         public int Tab { get { return tab; } }
 
-        /// <summary>The buttons, in defs order, whether their tab is open or not.</summary>
+        /// <summary>The buttons, in the order they stand in, whether their tab is open or not.</summary>
         public IReadOnlyList<Button> Buttons { get { return buttons; } }
 
         /// <summary>The building def each of <see cref="Buttons"/> places.</summary>
@@ -170,12 +183,36 @@ namespace AgeOfVillages.View
             // Fortify works on a selected camp, whose own card has it: here it would only ever be refused.
             for (int i = 0; i < fortButtons.Count; i++)
             {
-                bool on = fortTab == tab && fortButtons[i].name != FortifyButton;
+                bool on = fortTab == tab && fortButtons[i].name != FortifyButton && !(glyphs && FortClosed(i));
                 fortButtons[i].EnableInClassList("hidden", !on);
                 if (on) count++;
             }
             buttonRow.EnableInClassList("build-buttons--dense", count > 10);
             buttonRow.EnableInClassList("build-buttons--packed", count > 12);
+            if (more != null) more.text = MoreText();
+        }
+
+        static readonly string[] MoreWords = { "", "More when your first five buildings stand", "More when the gates open", "More at Town Hall 2", "More at Town Hall 3" };
+
+        // When the next buildings of the open tab come; "" when there are none.
+        string MoreText()
+        {
+            var m = placement != null && placement.Runner != null ? placement.Runner.Match : null;
+            if (m == null) return "";
+            int me = placement.Runner.HumanPlayer;
+            var next = tab == fortTab && FortClosed(0) ? Moment.Town : Moment.Boomtown + 1;
+            for (int i = 0; i < buttons.Count; i++)
+                if (buttonTab[i] == tab && buttonLocked[i] && Stream.PeopleHas(m.State, m.Defs, buttonDefs[i], me) && BuildBoard.Chosen(m.State, m.Defs, me, m.Defs.buildings[buttonDefs[i]].id) && !Stream.AtCap(m.State, m.Defs, me, buttonDefs[i]))
+                    next = (Moment)Mathf.Min((int)next, (int)BuildBoard.MomentFor(m.State, m.Defs, me, buttonDefs[i]));
+            return next > Moment.Boomtown ? "" : MoreWords[(int)next];
+        }
+
+        // The core game: no wall before its hall tier, and nothing to repair before there is one.
+        bool FortClosed(int i)
+        {
+            var m = placement != null && placement.Runner != null ? placement.Runner.Match : null;
+            return m != null && fortButtons.Count > i && FortSystem.WallLevel(m.State, Human(m)) == 0
+                && (fortButtons[i].name == RepairButton || TownTech.HallTier(m.State, Human(m)) < m.Defs.fort.wallLevels[0].hallTier);
         }
 
         // ---- Town-wall round: the Town Wall, its repair, hauler escorts and fortifying the selected camp ----
@@ -371,6 +408,9 @@ namespace AgeOfVillages.View
             desc.AddToClassList("build-button__desc");
 
             button.Add(title); button.Add(cost); button.Add(desc); button.Add(key);
+            var fresh = new Label("New") { pickingMode = PickingMode.Ignore };
+            fresh.AddToClassList("build-button__new");
+            button.Add(fresh);
             buttonRow.Add(button);
             buttonLocked.Add(false);
             buttons.Add(button); buttonDefs.Add(defIndex); buttonTab.Add(tabIndex); buttonSlot.Add(slot);
@@ -448,16 +488,28 @@ namespace AgeOfVillages.View
             var match = placement != null && placement.Runner != null ? placement.Runner.Match : null;
             int me = match != null ? placement.Runner.HumanPlayer : 0;
             int tier = match != null ? TownTech.HallTier(match.State, me) : 0;
-            // The core game's build board opens some buildings and holds others back: its picks count as the tier does.
-            bool board = match != null && BuildBoard.On(match.State, d);
-            int seen = !board ? tier : tier + 8 * (1 + BuildBoard.BuildOf(match.State, me) + 4 * (1 + BuildBoard.BranchOf(match.State, me, 0) + 4 * (1 + BuildBoard.BranchOf(match.State, me, 1))));
-            if (match != null && seen != shownTier)
+            if (match != null && match.State.Tick != shownTick)
             {
-                shownTier = seen;
+                bool first = shownTick < 0, changed = first, wall = glyphs && FortClosed(0);
+                shownTick = match.State.Tick;
+                string opened = "";
                 for (int i = 0; i < buttons.Count; i++)
-                    buttonLocked[i] = board ? BuildBoard.HallTierFor(match.State, d, me, buttonDefs[i]) > tier || !Stream.Offered(match.State, d, buttonDefs[i], me)
-                        : d.buildings[buttonDefs[i]].hallTier > tier;
-                ShowTab();
+                {
+                    int def = buttonDefs[i];
+                    // The core game: what is open now, without the one a town has only once and has already.
+                    bool locked = glyphs ? !Stream.MayBuild(match.State, d, def, me) || StreamPlaces.AtCap(match.State, d, me, def) : d.buildings[def].hallTier > tier;
+                    if (locked == buttonLocked[i]) continue;
+                    changed = true;
+                    buttonLocked[i] = locked;
+                    if (locked || first || !glyphs) continue;
+                    buttons[i].AddToClassList("build-button--new");
+                    opened += (opened.Length > 0 ? ", " : "") + d.buildings[def].name;
+                }
+                if (wall != wallClosed) { if (!wall && !first) opened += (opened.Length > 0 ? ", " : "") + "Town Wall"; wallClosed = wall; changed = true; }
+                bool walled = glyphs && FortSystem.WallLevel(match.State, me) > 0;
+                if (walled != hasWall) { hasWall = walled; changed = true; }
+                if (changed) ShowTab();
+                if (opened.Length > 0) EventFeed.Post(NewsKind.Brass, shownTick + ":opened", "You can now build: " + opened);
             }
             for (int i = 0; i < buttons.Count; i++)
             {

@@ -10,7 +10,7 @@ namespace AgeOfVillages.View
         /// <summary>While placing: one line for each pair the spot makes, or that there is none here.</summary>
         public static string Spot(GameDefs d, List<NeighbourLink> links)
         {
-            return links.Count > 0 ? Lines(d, links, " When both are finished.", (p, g) => Times(g.Count()) + ": " + StreamNeighbours.Says(p)) : "No neighbour here";
+            return links.Count > 0 ? Lines(d, links, " When both are finished.", (p, g) => Times(g.Count()) + ": " + StreamNeighbours.Says(p)) : "No bonus here. That is fine.";
         }
 
         /// <summary>The links a standing building is in, one line for each pair; "" for none.</summary>
@@ -29,13 +29,13 @@ namespace AgeOfVillages.View
 
         static string Times(int n) { return n > 1 ? " x" + n : ""; }
 
-        /// <summary>The kinds a building is good beside, by name; "any soldier building" where a pair takes them all.</summary>
+        /// <summary>Two kinds a building is good beside, by name; "any soldier building" where a pair takes them all.</summary>
         public static string Beside(MatchState s, GameDefs d, int player, int def, List<int> friends)
         {
             bool all = StreamNeighbours.AnySoldiers(s, d, player, def);
             var names = friends.Where(f => !all || string.IsNullOrEmpty(d.buildings[f].unlocksUnit)).Select(f => d.buildings[f].name).ToList();
             if (all) names.Insert(0, string.IsNullOrEmpty(d.buildings[def].unlocksUnit) ? "any soldier building" : "any other soldier building");
-            return names.Count > 0 ? "Good beside: " + string.Join(", ", names) : "";
+            return names.Count > 0 ? "Good beside: " + string.Join(", ", names.Take(2)) : "";
         }
     }
 }

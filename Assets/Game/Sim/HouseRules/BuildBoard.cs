@@ -327,13 +327,27 @@ namespace AgeOfVillages.Sim
                 foreach (var id in o.basics) OpenNow(s, d, player, id);
         }
 
+        /// <summary>When this building opens for the player, whose picks may open it sooner; Start once it is open for good.</summary>
+        public static Moment MomentFor(MatchState s, GameDefs d, int player, int def)
+        {
+            var moment = MomentOf(d, def);
+            if (OpenedTo(s, player, def)) return Moment.Start;
+            if (moment <= Moment.Basics) return moment;
+            int tier = HallTierFor(s, d, player, def);
+            return tier <= 1 ? Moment.Gates : tier == 2 ? Moment.Town : Moment.Boomtown;
+        }
+
         /// <summary>Whether the player may have this building: its moment has come (<see cref="HallTierFor"/> says the hall's part), and one the board holds back needs the pick that opens it.</summary>
         public static bool Opens(MatchState s, GameDefs d, int player, int def)
         {
             if (OpenedTo(s, player, def)) return true;
-            var moment = MomentOf(d, def);
-            if (moment == Moment.Basics || (moment > Moment.Basics && HallTierFor(s, d, player, def) <= 1 && StreamPace.Opening(s, d))) return false;
-            string id = d.buildings[def].id;
+            var moment = MomentFor(s, d, player, def);
+            return moment != Moment.Basics && !(moment == Moment.Gates && StreamPace.Opening(s, d)) && Chosen(s, d, player, d.buildings[def].id);
+        }
+
+        /// <summary>Whether the board lets the player have this building at all: it holds nothing back of it, or a pick opens it.</summary>
+        public static bool Chosen(MatchState s, GameDefs d, int player, string id)
+        {
             if (!On(s, d) || !Gated(d, id)) return true;
             for (int k = 0; k < Slots(d); k++)
             {
