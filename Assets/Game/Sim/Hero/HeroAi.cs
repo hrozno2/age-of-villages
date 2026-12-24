@@ -365,6 +365,7 @@ namespace AgeOfVillages.Sim
             if (hp < (long)RuckusSystem.RetreatPercent(s, d, h, RetreatPercent(d, h.Stance) + MoraleSystem.RetreatShift(s, d, h)) * hero.MaxHp) return true; // peoples round: a roaring town's hero fights on
             bool back = h.Mode == HeroMode.Retreat || h.Mode == HeroMode.Recall || h.Mode == HeroMode.Heal;
             if (back && hp < (long)d.rules.heroReadyPercent * hero.MaxHp) return true;
+            if (StreamStats.Dry(s, d, h, hero)) return true; // the core game: out of mana
             // Hero-first: outmatched by the enemy heroes around it, a hero pulls out sooner (no stance overrides this).
             return s.Map.Layout == MapLayout.Badlands && d.team.outmatchRetreatPercent > 0
                 && hp < (long)d.team.outmatchRetreatPercent * hero.MaxHp && Outmatched(s, d, h, hero);

@@ -49,7 +49,7 @@ namespace AgeOfVillages.Sim
         /// <summary>Soldier buildings and workshops: at most kindCap of each, and each further copy copyPercent dearer than the one before.</summary>
         public int kindCap, copyPercent;
         /// <summary>Heroes: how far and how much their shots hit the soldiers round the target, the percent their abilities do more, and how near a hero leads soldiers and by how much.</summary>
-        public int heroSplash, heroSplashPercent, heroSplashPerLevel, heroSplashPerItem, toughPerLevel, toughPerItem, toughMost, abilityPercent, captainReach, captainPercent;
+        public int heroSplash, heroSplashPercent, heroSplashPerLevel, heroSplashPerItem, abilityPercent, captainReach, captainPercent;
         /// <summary>A building at its top level sends every eliteEvery-th soldier as an elite with elitePercent more health and damage.</summary>
         public int eliteEvery, elitePercent;
         /// <summary>No hero gold (see StreamItems): percent of an item's price added to its town cost, and percent of what a hero earns that goes to its town.</summary>
@@ -127,6 +127,7 @@ namespace AgeOfVillages.Sim
             for (int p = 0; p < n; p++) st.Squad[p] = st.SquadAsked[p] = -1;
             st.AllLane = new int[n]; st.AllTicks = new int[n]; st.AllWait = new int[n]; st.FreeBuilding = new int[n];
             BuildBoard.Init(s);
+            StreamStats.Init(s, d);
         }
 
         /// <summary>The trail the building sends to when nothing overrides it, or -1 for a building outside the stream.</summary>
@@ -268,6 +269,8 @@ namespace AgeOfVillages.Sim
             StreamPlaces.Step(s, d);
             StreamSquadPath.Step(s, d);
             StreamItems.Step(s, d);
+            StreamStats.Step(s, d);
+            StreamItemEffects.Step(s, d);
             StreamRaces.Step(s, d);
             BuildBoard.Step(s, d);
             foreach (var post in st.Posts)
@@ -366,13 +369,6 @@ namespace AgeOfVillages.Sim
             var r = d.houseRules.stream;
             var h = Teams.Of(s, hero);
             return r.heroSplashPercent + r.heroSplashPerLevel * (h.Level - 1) + r.heroSplashPerItem * h.Items.Count;
-        }
-
-        /// <summary>Percent less a hero takes from soldiers: grows with its level and its items, up to toughMost.</summary>
-        public static int HeroToughPercent(MatchState s, GameDefs d, HeroState h)
-        {
-            var r = d.houseRules.stream;
-            return Math.Min(r.toughMost, r.toughPerLevel * (h.Level - 1) + r.toughPerItem * h.Items.Count);
         }
 
         /// <summary>The trail whose next enemy building has the least health left, or -1.</summary>
@@ -493,6 +489,7 @@ namespace AgeOfVillages.Sim
             StreamUpgrades.Checksum(s, ref h);
             StreamHeroes.Checksum(s, ref h);
             StreamPlaces.Checksum(s, ref h);
+            StreamStats.Checksum(s, ref h);
             StreamSquadPath.Checksum(s, ref h);
             BuildBoard.Checksum(s, ref h);
             foreach (int w in st.WallWait) h.Add(w);

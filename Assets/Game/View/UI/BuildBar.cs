@@ -509,7 +509,7 @@ namespace AgeOfVillages.View
                 case "relaystation": return "By an Outpost: heroes riding between town and here keep their horse";
                 case "deepshaft": return "By an Outpost: a spent vein gives half again";
                 // wells
-                case "bathhouse": return "Heroes wash up: health and grit at once";
+                case "bathhouse": return "Heroes wash up: health and mana at once";
                 case "apothecary": return "Hands each hero a bottle for when they are nearly down";
                 case "clocktower": return "Heroes passing have their ability ready again";
                 case "livery": return "A fresh horse: faster until the hero is hit";
@@ -525,7 +525,7 @@ namespace AgeOfVillages.View
                 case "ledgerhouse": return "Opens the book of Bargains"; // Hag Covens
                 // support round
                 case "docsoffice": return "Healer: faster respawn, field healing";
-                case "chapel": return "Healer: more grit, refilled in town";
+                case "chapel": return "Healer: more mana, refilled in town";
                 case "trainingyard": return "Aggressive: xp for lagging heroes";
                 case "stagecoach": return "Aggressive: heroes gallop to lane";
                 case "telegraph": return "Jungle: team calls, boss timer";

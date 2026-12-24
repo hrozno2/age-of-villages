@@ -224,10 +224,9 @@ namespace AgeOfVillages.Sim
                 if (u.Hp >= u.MaxHp) { t.PlazaRemainder = 0; continue; }
                 long numerator = (long)u.MaxHp * d.team.plazaHealPercentPerMinute + t.PlazaRemainder;
                 const long divisor = 100 * 600;
-                long hp = u.Hp + numerator / divisor;
+                StreamStats.Heal(s, d, u, (int)(numerator / divisor));
                 t.PlazaRemainder = (int)(numerator % divisor);
-                if (hp >= u.MaxHp) { hp = u.MaxHp; t.PlazaRemainder = 0; }
-                u.Hp = (int)hp;
+                if (u.Hp >= u.MaxHp) t.PlazaRemainder = 0;
             }
         }
 
