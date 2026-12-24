@@ -29,10 +29,13 @@ namespace AgeOfVillages.Sim.Tests
                     Parallel.For(0, n, new ParallelOptions { MaxDegreeOfParallelism = 4 }, i => lines[i] = Play(layout, first + i, 3000, set));
                     text.Append(string.Join("\n", lines)).Append('\n');
                 }
-                if (Env("BAL_FULL", "1") != "1") continue;
-                var spec = new BalanceHarness.Spec { Layout = layout, Seeds = n, From = first, Rules = "stream", Set = set };
-                foreach (var r in BalanceHarness.Run(spec))
-                    text.Append("MATCH\t").Append(string.Join("\t", layout, r.Seed, r.Winner, r.Tick, r.Sundown, r.FirstTower, r.FirstDeath, BalanceHarness.Ahead(r, 8), r.TowersLeft[0], r.TowersLeft[1], r.Deaths[0], r.Deaths[1], r.Felled, r.Error)).Append('\n');
+                foreach (var (tag, level0, level1, rule) in new (string, string, string, string)[] { ("normal-on", null, null, null), ("hard-off", "hard", null, "lane.loneHeroStructurePercent=100"), ("hard-on", "hard", null, null) })
+                {
+                    if (!Env("BAL_RUNS", tag).Split(',').Contains(tag)) continue;
+                    var spec = new BalanceHarness.Spec { Layout = layout, Seeds = n, From = first, Rules = "stream", Set = rule ?? set, Level0 = level0, Level1 = level1, Swap = true };
+                    foreach (var r in BalanceHarness.Run(spec))
+                        text.Append("MATCH\t").Append(string.Join("\t", layout, r.Seed, r.Winner, r.Tick, r.Sundown, r.FirstTower, r.FirstDeath, BalanceHarness.Ahead(r, 8), r.TowersLeft[0], r.TowersLeft[1], r.Deaths[0], r.Deaths[1], r.Felled, r.Error, tag)).Append('\n');
+                }
             }
             var path = Environment.GetEnvironmentVariable("BAL_OUT");
             if (!string.IsNullOrEmpty(path)) System.IO.File.AppendAllText(path, text.ToString() + "\n");
