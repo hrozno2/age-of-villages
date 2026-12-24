@@ -210,7 +210,7 @@ namespace AgeOfVillages.View
                     Post(e.Player, ours ? "Stampede!" : "Enemy stampede!", e.Gold + " soldiers charge down the " + StreamActions.LaneName(e.Hero));
                     return true;
                 case HouseRuleEventKind.Column:
-                    Post(e.Player, ours ? "Wagon column!" : "Enemy wagon column!", (ours ? "Our full store sends " : "Their full store sends ") + StreamColumn.Wagons(m.Defs, e.Gold) + " down the " + StreamActions.LaneName(e.Hero));
+                    Post(e.Player, ours ? "Wagon column" : "Enemy wagon column", (ours ? "our full store sends " : "their full store sends ") + StreamColumn.Wagons(m.Defs, e.Gold) + " down the " + StreamActions.LaneName(e.Hero));
                     return true;
                 case HouseRuleEventKind.Roar:
                     Post(e.Player, ours ? "The Ruckus roars!" : "The enemy roars!", (ours ? "Our" : "Their") + " buildings send soldiers faster for " + HudArt.Seconds(m.Defs.houseRules.stream.ruckus.roarTicks) + " seconds");

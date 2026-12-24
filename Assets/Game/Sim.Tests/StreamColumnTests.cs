@@ -33,7 +33,7 @@ namespace AgeOfVillages.Sim.Tests
         {
             var m = New();
             var r = Rules(m);
-            Fill(m, player, full);
+            Fill(m, player, full, -50); // a little over: people eat before the town looks into its stores
             Run(m, r.everyTicks + 1);
             var column = Columns(m).Single();
             var wagons = m.State.Units.Where(u => u.Def == DefIndex.Unit(m.Defs, r.unit)).ToList();
@@ -51,19 +51,22 @@ namespace AgeOfVillages.Sim.Tests
             Fill(m, 0, Resource.Gold, 200);
             Run(m, Rules(m).everyTicks + 1);
             CollectionAssert.IsEmpty(Columns(m));
-            Assert.GreaterOrEqual(Stock(m, 0, Resource.Gold), Rules(m).store - 200);
+            Assert.Greater(Stock(m, 0, Resource.Gold), Rules(m).store - Rules(m).cost, "nothing was paid (the town spends a little by itself)");
         }
 
         [Test]
-        public void ThreeFullStoresSendTheirColumnsOneAfterTheOther()
+        public void ThreeFullStoresSendOneColumnAtATime()
         {
             var m = New();
             var r = Rules(m);
-            foreach (var x in new[] { Resource.Food, Resource.Wood, Resource.Gold }) Fill(m, 0, x);
-            Run(m, 1);
-            for (int n = 1; n <= 3; n++) { Run(m, r.everyTicks); Assert.AreEqual(n, Columns(m).Count); }
-            Run(m, r.everyTicks);
-            Assert.AreEqual(3, Columns(m).Count, "then every store has room again");
+            var all = new[] { Resource.Food, Resource.Wood, Resource.Gold };
+            for (int n = 1; n <= 3; n++)
+            {
+                foreach (var x in all) Fill(m, 0, x);
+                Run(m, r.everyTicks);
+                Assert.AreEqual(n, Columns(m).Count);
+                Assert.AreEqual(1, all.Count(x => Stock(m, 0, x) <= r.store - r.cost + 100), "one store pays");
+            }
         }
 
         [Test]

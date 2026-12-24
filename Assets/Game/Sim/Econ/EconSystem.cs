@@ -507,7 +507,7 @@ namespace AgeOfVillages.Sim
             string text = "";
             long ppm = point >= 0 ? PointPerMinute(s, d, point) : long.MaxValue;
             if (ppm != long.MaxValue) text += "\nThe point gives up to " + ppm / 1000 + " " + kind.ToString().ToLowerInvariant() + " a minute, shared by its camps (bonuses on top)";
-            if (Full(s, d, camp.Owner, kind)) text += "\nStorage full (" + StorageCap(s, d, camp.Owner) + "): haulers wait. Spend, or build a Depot";
+            if (Full(s, d, camp.Owner, kind)) text += "\nStorage full (" + StorageCap(s, d, camp.Owner) + "): " + (Stream.On(s) ? "a wagon column is about to leave" : "haulers wait. Spend, or build a Depot");
             return text;
         }
 
