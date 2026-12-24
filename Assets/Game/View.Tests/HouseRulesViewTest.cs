@@ -139,11 +139,10 @@ namespace AgeOfVillages.View.Tests
             Assert.IsNull(runner.Session.Objective, "no big fights");
             Assert.IsFalse(runner.Session.Hand, "no powers");
             for (int f = 0; f < 6; f++) yield return null;
-            // The core screen (owner, 23 Dec): the next step is a line in the one message list, not a box under the score.
+            // The next step stands under the one message list (new-player round, 24 Dec), not in a box under the score.
             string step = hud.Root.Q<Label>("next-step-text").text;
             Assert.IsTrue(EventFeed.Current.Log, "the core game's list is a log");
-            Assert.IsTrue(Enumerable.Range(0, EventFeed.Current.Count).Any(i => EventFeed.Current.TextOf(i) == step), "the next step is said from the start: " + step);
-            Assert.IsFalse(HudOverlapTest.Shown(hud.Root.Q(StreamHud.RowName)), "not under the score");
+            Assert.IsTrue(HudOverlapTest.Shown(hud.Root.Q("event-feed").Q(StreamHud.RowName)), "the next step is there from the start: " + step);
             Assert.IsFalse(HudOverlapTest.Shown(hud.Root.Q("team-calls")), "no team calls in the core game (Push here, Fall back, Take the boss, Guard here)");
             foreach (var call in new[] { "call-push", "call-back", "call-boss", "call-guard" }) Assert.IsFalse(HudOverlapTest.Shown(hud.Root.Q(call)), call);
             StringAssert.Contains("free", hud.Root.Q<Label>("next-step-text").text);
@@ -291,7 +290,7 @@ namespace AgeOfVillages.View.Tests
             Assert.IsTrue(StreamLate.GhostCharges(s), "and charges");
             for (int f = 0; f < 6; f++) yield return null;
             MatchEvents.Current.Raised -= listen;
-            Assert.IsTrue(said.Any(x => x.Contains("has risen")), string.Join(" | ", said));
+            Assert.IsTrue(said.Any(x => x.Contains("A big monster is awake")), string.Join(" | ", said));
             Assert.IsTrue(said.Any(x => x.Contains("charges")), string.Join(" | ", said));
             yield return Shot(hudDoc, "core-ghost-charges", 1920, 1080, true);
             var ghost = s.Units.First(u => u.Id == s.HouseRules.GhostId);

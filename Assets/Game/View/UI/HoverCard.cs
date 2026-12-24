@@ -250,6 +250,7 @@ namespace AgeOfVillages.View
             cost.text = c;
             cost.EnableInClassList("hidden", c.Length == 0);
             ShowPrice(i);
+            i.Needs.Remove(i.Blocked); // said once, in red
             Lines(needs, i.Needs, "hover-card__need tip__body");
             Lines(wanted, i.WantedBy, "hover-card__want tip__body");
             blocked.text = i.Blocked ?? "";

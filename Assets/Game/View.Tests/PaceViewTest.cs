@@ -165,7 +165,7 @@ namespace AgeOfVillages.View.Tests
             yield return Build("sheriff", new TilePos(s.Map.TownHalls[me].X + 1, s.Map.TownHalls[me].Y + 1), 3);
             yield return SimWait.Ticks(runner, 10);
             StringAssert.Contains("Sheriff", PaceHud.LastLine);
-            StringAssert.Contains("Raise the hall", PaceHud.LastLine);
+            StringAssert.Contains("Grow to Hall level 2", PaceHud.LastLine);
             foreach (bool big in new[] { false, true }) yield return Shot(home, 22f, "pace-hall-offer", big);
 
             s.Tech.Players[me].HallTier = 3;

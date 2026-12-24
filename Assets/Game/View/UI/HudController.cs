@@ -272,6 +272,12 @@ namespace AgeOfVillages.View
             if (workers != shownWorkers || p.Population != shownPopulation || p.PopulationCap != shownCap)
             {
                 populationValue.text = p.Population + " / " + p.PopulationCap; // who works, is enlisted or is free: the stock's hover
+                if (Stream.On(s)) // no room for more people: as loud as a full stock
+                {
+                    bool full = p.Population >= p.PopulationCap;
+                    if (full) populationValue.text += " full";
+                    populationValue.EnableInClassList("stat__value--crowded", full);
+                }
                 shownWorkers = workers; shownPopulation = p.Population; shownCap = p.PopulationCap;
             }
             if (p.Enlisted != shownEnlisted)
@@ -649,7 +655,7 @@ namespace AgeOfVillages.View
                     return wood && gold ? "Not enough wood and gold" : gold ? "Not enough gold" : "Not enough wood";
                 case PlacementResult.BlocksTownHall: return "Would wall in your town hall";
                 case PlacementResult.Unreachable: return "Your builder couldn't reach it";
-                case PlacementResult.NeedsTier: return "Needs your hall to be a " + BuyPanel.TierName(m.Defs, BuildBoard.HallTierFor(m.State, m.Defs, runner.HumanPlayer, def));
+                case PlacementResult.NeedsTier: return "Needs " + TownTech.TierName(m.Defs, BuildBoard.HallTierFor(m.State, m.Defs, runner.HumanPlayer, def));
                 // Gathering round
                 case PlacementResult.NeedsPoint: return "Build it on a resource point";
                 case PlacementResult.PointTaken: return "That point is already claimed";

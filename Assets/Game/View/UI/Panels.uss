@@ -188,7 +188,8 @@
 #shop-panel.pn .shop-item__name { margin: 4px 0 0 0; padding: 0; font-size: 13px; -unity-font-style: normal; color: var(--w-text); white-space: normal; overflow: hidden; -unity-text-align: upper-left; }
 /* The core game: each item says what it does under its name, so the cell grows to fit; a line says the shop works by itself. */
 #shop-panel.pn.shop-panel--core .shop-work { flex-direction: row; align-items: center; }
-#shop-panel.pn.shop-panel--core .shop-now { flex-grow: 1; flex-shrink: 1; flex-basis: 0; }
+#shop-panel.pn.shop-panel--core .shop-now { flex-grow: 1; flex-shrink: 1; flex-basis: 0; height: auto; min-height: 58px; }
+#shop-panel.pn.shop-panel--core .shop-now__name { white-space: normal; }
 #shop-panel.pn.shop-panel--core .shop-switches { width: 170px; flex-shrink: 0; margin: 0 -6px 0 10px; }
 #shop-panel.pn.shop-panel--core .shop-auto__next { white-space: normal; }
 #shop-panel.pn.shop-panel--core .shop-spoils { margin: 0 0 6px 0; }

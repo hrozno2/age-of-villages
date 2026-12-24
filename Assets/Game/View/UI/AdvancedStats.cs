@@ -168,7 +168,7 @@ namespace AgeOfVillages.View
             toggle = new Button(() => SetOpen(!open)) { name = OpenButton, focusable = false };
             toggle.ClearClassList();
             toggle.AddToClassList("stats-toggle__button");
-            HudArt.Text("Advanced stats", "stats-toggle__text", toggle);
+            HudArt.Text(CoreScreen.On(runner) ? "Stats" : "Advanced stats", "stats-toggle__text", toggle);
             HudArt.Text("I", "key-badge stats-toggle__key", toggle);
             HoverCard.Attach(toggle, () => new CardInfo
             {
@@ -375,7 +375,7 @@ namespace AgeOfVillages.View
             }
 
             // Town and Defence
-            Set(hall, BuyPanel.TierName(d, TownTech.HallTier(s, me)));
+            Set(hall, TownTech.TierName(d, TownTech.HallTier(s, me)));
             Set(plan, TownPlan.Counts(s, d) ? TownPlanLines.Summary(TownPlanLines.Lines(s, d, me)) : "none on this map");
             var f = d.fort != null && FortSystem.Active(s, d) ? FortSystem.Side(s, me) : null;
             wall.parent.EnableInClassList("hidden", f == null);

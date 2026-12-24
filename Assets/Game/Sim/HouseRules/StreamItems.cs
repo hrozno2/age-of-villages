@@ -250,6 +250,8 @@ namespace AgeOfVillages.Sim
                 string me = "items '" + it.id + "'";
                 if (r.items.FindAll(x => x.id == it.id).Count > 1) errors.Add(at + me + " is defined twice");
                 if (it.tier < 1 || it.tier > 3 || it.ticks < 1 || it.costGold < 0 || it.parts == null) { errors.Add(at + me + " needs a tier of 1 to 3, ticks, a cost and parts (or [])"); continue; }
+                int words = (it.job ?? "").Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries).Length;
+                if (words < 1 || words > 4) errors.Add(at + me + " needs a job of one to four words: what it is for");
                 if (!string.IsNullOrEmpty(it.twin)) Known(it.twin, me);
                 if (!string.IsNullOrEmpty(it.effect) && Array.IndexOf(StreamItemEffects.All, it.effect) < 0) errors.Add(at + me + " has unknown effect '" + it.effect + "'");
                 foreach (var p in it.parts)

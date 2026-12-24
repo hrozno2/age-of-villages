@@ -90,7 +90,7 @@ namespace AgeOfVillages.Sim
                 var def = d.buildings[b.Def];
                 int reach = b.Complete ? building[b.Def] : defs.site;
                 if (reach <= 0) return false;
-                if (def.towerDamage > 0) reach += reach * BuildBoard.TowerSightPercent(s, d, b.Owner) / 100; // the build board: Lookout
+                if (def.towerDamage > 0) reach += reach * BuildBoard.TowerSightPercent(s, d, b.Owner) / 100; // the build board: Towers See Further
                 eye.X0 = b.Origin.X * Geo.Tile; eye.Y0 = b.Origin.Y * Geo.Tile;
                 eye.X1 = eye.X0 + def.width * Geo.Tile; eye.Y1 = eye.Y0 + def.height * Geo.Tile;
                 eye.Reach = reach * percent / 100;

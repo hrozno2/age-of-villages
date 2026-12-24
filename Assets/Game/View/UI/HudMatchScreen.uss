@@ -136,7 +136,7 @@
 /* ================= Top centre: the score ================= */
 
 #score-header { padding: 2px 10px; align-items: center; }
-#score-header .score-side { width: 72px; }
+#score-header .score-side { width: 94px; }
 #score-header .score-emblem, #score-header .score-names { display: none; }
 #score-header .score-side--ally { flex-direction: row-reverse; justify-content: space-between; }
 #score-header .score-side--enemy { flex-direction: row; justify-content: space-between; }
@@ -210,7 +210,7 @@
 #tools-row > .stats-toggle { position: relative; left: auto; right: auto; top: auto; width: auto; height: 30px; margin: 0; padding: 0; background-image: none; background-color: rgba(0, 0, 0, 0); border-width: 0; }
 #tools-row .drawn-icon { width: 18px; height: 18px; margin: 0; flex-shrink: 0; }
 #tools-row .key-badge { margin: 0 0 0 5px; padding: 0 3px; height: 18px; }
-#tools-row .town-plan-toggle__text, #tools-row .stats-toggle__text { display: none; }
+#tools-row .town-plan-toggle__text, #tools-row .stats-toggle__text, .tool-button__word { display: none; }
 #tools-row .greyed { opacity: 0.5; }
 
 /* ================= The console ================= */

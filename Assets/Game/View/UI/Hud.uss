@@ -1334,11 +1334,14 @@
     align-items: center;
 }
 
-.staff-marker__power {
+.staff-marker__person { width: 16px; height: 16px; margin: 0 2px 0 0; }
+.staff-marker.empty .staff-marker__pips { display: none; }
+
+.staff-marker__words {
     display: none;
-    margin: 0 0 0 4px;
+    margin: 0 2px 0 2px;
     padding: 0;
-    color: var(--electric);
+    color: var(--text);
     font-size: var(--size-caption);
     -unity-font-style: bold;
 }
@@ -1355,9 +1358,8 @@
     background-color: var(--electric);
 }
 
-.staff-marker.no-power .staff-marker__power {
-    display: flex;
-}
+.staff-marker.empty .staff-marker__words, .staff-marker.no-power .staff-marker__words { display: flex; }
+.staff-marker.no-power .staff-marker__words { color: var(--electric); }
 
 /* ---------- Hero panel (left, under the minimap) ---------- */
 

@@ -62,7 +62,7 @@ namespace AgeOfVillages.View
                     {
                         var p = FortSystem.LevelPrice(d, n);
                         card.Wood = p.Wood; card.Gold = p.Gold; card.Ticks = d.fort.wallLevels[n - 1].ticks;
-                        if (d.fort.wallLevels[n - 1].hallTier > 1) card.Needs.Add("Hall tier " + d.fort.wallLevels[n - 1].hallTier);
+                        if (d.fort.wallLevels[n - 1].hallTier > 1) card.Needs.Add("Needs " + TownTech.TierName(d, d.fort.wallLevels[n - 1].hallTier));
                     }
                     card.Blocked = Reason(c, WallCheck(c), FortSystem.LevelPrice(d, Mathf.Max(1, n)), Mathf.Max(1, n));
                     return card;
@@ -167,7 +167,7 @@ namespace AgeOfVillages.View
                     if (w > 0 && g > 0) return "Needs " + w + " more wood and " + g + " more gold";
                     return w > 0 ? "Needs " + w + " more wood" : "Needs " + g + " more gold";
                 }
-                case FortResult.NeedsTier: return "Needs hall tier " + c.D.fort.wallLevels[Mathf.Clamp(level, 1, c.D.fort.wallLevels.Count) - 1].hallTier;
+                case FortResult.NeedsTier: return "Needs " + TownTech.TierName(c.D, c.D.fort.wallLevels[Mathf.Clamp(level, 1, c.D.fort.wallLevels.Count) - 1].hallTier);
                 case FortResult.Busy: return "The wall is being built";
                 case FortResult.MaxLevel: return "The Town Wall is at its best";
                 case FortResult.HasWall: return "You already have the Town Wall";

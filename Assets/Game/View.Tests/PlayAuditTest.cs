@@ -397,6 +397,7 @@ namespace AgeOfVillages.View.Tests
             else if (step.Kind == StepKind.Staff) runner.Enqueue(new AutoWorkers { Player = me, BuildingId = step.Subject });
             else if (step.Kind == StepKind.Level) runner.Enqueue(new BuyLevel { Player = me, BuildingId = step.Subject });
             else if (step.Kind == StepKind.Hall) runner.Enqueue(new BuyHallTier { Player = me });
+            else if (step.Kind == StepKind.Buy) for (int i = 0; i < step.Subject; i++) runner.Enqueue(new Trade { Player = me, MarketId = MarketSystem.FirstMarket(s, d, me).Id, Give = Resource.Gold, Get = Resource.Wood });
             else if (step.Kind == StepKind.All) runner.Enqueue(new SendAll { Player = me, Lane = step.Subject });
         }
 
