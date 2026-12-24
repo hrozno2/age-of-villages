@@ -137,8 +137,9 @@ namespace AgeOfVillages.Sim
             const int R = 4, N = 2 * R + 1;
             var start = TileOf(u.Pos);
             int site = s.Occupancy.BuildingAt(start);
-            System.Span<int> parent = stackalloc int[N * N], queue = stackalloc int[N * N];
-            parent.Fill(-1);
+            var parent = new int[N * N];
+            for (int i = 0; i < parent.Length; i++) parent[i] = -1;
+            var queue = new int[N * N];
             int head = 0, tail = 0, origin = R * N + R, found = -1;
             parent[origin] = origin; queue[tail++] = origin;
             while (head < tail && found < 0)
