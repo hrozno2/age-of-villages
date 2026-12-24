@@ -19,7 +19,7 @@ namespace AgeOfVillages.View
     public sealed partial class MainMenu : MonoBehaviour
     {
         /// <summary>Maps and Team are the skirmish screen with the ground or the posse in front.</summary>
-        public enum Screen { Title, Load, Settings, Maps, Team, Offer, Leaving, Campaign, Lan, Lessons, Credits }
+        public enum Screen { Title, Load, Settings, Maps, Team, Offer, Leaving, Campaign, Lan, Lessons, Credits, Help }
 
         UIDocument document;
         VisualElement root, side, center, fader;
@@ -134,7 +134,7 @@ namespace AgeOfVillages.View
                 case Screen.Team: PrevStep(); break;
                 case Screen.Lan: LeaveLan(); break;
                 case Screen.Campaign when Campaign is CampaignScreen marching && marching.TakesBack(): return; // Esc skips the marches on show
-                case Screen.Load: case Screen.Settings: case Screen.Maps: case Screen.Offer: case Screen.Campaign: case Screen.Lessons: case Screen.Credits:
+                case Screen.Load: case Screen.Settings: case Screen.Maps: case Screen.Offer: case Screen.Campaign: case Screen.Lessons: case Screen.Credits: case Screen.Help:
                     ShowTitle(); break;
                 default: return;
             }
@@ -174,9 +174,10 @@ namespace AgeOfVillages.View
             // The smaller things, two a row under the board's rule.
             var links = MenuUi.Box("fe-links", board);
             links.Add(FrontendUi.Button("menu-tutorial", "Tutorial", StartGuided, false, "fe-link")); // the guided match; the old lessons are off the menu
+            links.Add(FrontendUi.Button("menu-help", "How to play", () => ShowHelp(null), false, "fe-link"));
             links.Add(FrontendUi.Button("menu-load", "Load a save", ShowLoad, false, "fe-link"));
             links.Add(FrontendUi.Button("menu-lan", "Join a LAN game", ShowLanJoin, false, "fe-link"));
-            links.Add(FrontendUi.Button("menu-bug", "Report a bug", () => BugReport.Open(null), false, "fe-link"));
+            links.Add(FrontendUi.Button("menu-bug", "Report a bug", () => BugReport.Open(null), false, "fe-link fe-link--wide"));
             var gap = MenuUi.Box("menu-grow", side);
             gap.pickingMode = PickingMode.Ignore;
             // The foot: the version, with room beside it for one small line about updates.
@@ -264,7 +265,7 @@ namespace AgeOfVillages.View
             {
                 var info = MatchLaunch.Describe(slot);
                 string pick = slot;
-                var b = FrontendUi.Button("menu-load-" + slot, info.Text, () => Leave(() => MatchLaunch.StartLoad(pick), LoadingScreen.ForSave(info.Text)),
+                var b = FrontendUi.Button("menu-load-" + slot, info.Text, () => Leave(() => MatchLaunch.StartLoad(pick), LoadingScreen.ForSave(this, info.Text)),
                     false, "menu-button--slot fe-slot");
                 b.SetEnabled(info.Loads);
                 if (info.Exists && !info.Loads) b.AddToClassList("menu-button--broken");
@@ -312,9 +313,19 @@ namespace AgeOfVillages.View
             var card = OpenCenter("fe-sheet fe-settings", "menu-settings-card");
             FrontendArt.Trim(card);
             Head(card, "Settings", null);
-            SettingsPanel.BuildGrouped(card, ShowTitle);
+            SettingsPanel.Build(card, ShowTitle, () => ShowHelp(HelpPage.Keys));
             card.Query<Button>().ForEach(b => b.AddToClassList("fe-button"));
             FrontendArt.Skin(card);
+        }
+
+        /// <summary>How to play, open at a chapter (null: the first).</summary>
+        public void ShowHelp(string chapter)
+        {
+            Showing = Screen.Help;
+            var card = OpenCenter("fe-sheet", "menu-help-card");
+            FrontendArt.Trim(card);
+            Head(card, "How to play", null);
+            HelpPage.Build(card, defs, chapter, ShowTitle);
         }
 
         static VisualElement Head(VisualElement card, string title, string sub)
@@ -353,7 +364,7 @@ namespace AgeOfVillages.View
         public void ContinueSave()
         {
             string newest = MatchLaunch.Newest(out _);
-            if (newest != null) Leave(() => MatchLaunch.StartLoad(newest), LoadingScreen.ForSave(MatchLaunch.Describe(newest).Text));
+            if (newest != null) Leave(() => MatchLaunch.StartLoad(newest), LoadingScreen.ForSave(this, MatchLaunch.Describe(newest).Text));
         }
 
         // ---------------- Leaving ----------------

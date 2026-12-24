@@ -84,6 +84,7 @@
 .fe .fe-item__hint { font-size: 13px; color: var(--w-text); -unity-text-align: middle-center; background-color: rgba(18, 10, 5, 0.8); border-radius: 3px; padding: 3px 8px; margin: 0 0 4px 0; }
 .fe .fe-links { flex-direction: row; flex-wrap: wrap; justify-content: space-between; margin-top: 12px; padding-top: 12px; border-top-width: 2px; border-color: #150B05; }
 .fe .fe-button.fe-link { width: 49%; font-size: 14px; padding: 6px 4px; margin: 2px 0; white-space: nowrap; }
+.fe .fe-button.fe-link--wide { width: 100%; }
 .fe .fe-update { flex-direction: row; align-items: center; flex-shrink: 1; }
 .fe .fe-update__line { flex-shrink: 1; }
 .fe .fe-button.fe-update__go { width: auto; min-width: 0; font-size: 13px; padding: 2px 8px; margin: 0 0 0 8px; }
@@ -98,13 +99,6 @@
 .fe .menu-offer { width: 520px; }
 
 .fe .fe-settings { width: 980px; max-width: 94%; }
-.fe .fe-settings__cols { flex-direction: row; align-items: flex-start; margin-right: -16px; }
-.fe .fe-settings__col { flex-basis: 0; flex-grow: 1; margin: 0 16px 0 0; }
-.fe .fe-group { padding-bottom: 8px; margin-bottom: 8px; }
-.fe .fe-group__title { font-size: 16px; -unity-font-style: bold; color: var(--w-text); padding: 0 0 4px 0; margin: 0 0 6px 0; border-bottom-width: 1px; border-color: var(--w-line); }
-.fe .fe-key { flex-direction: row; align-items: center; margin: 3px 0; }
-.fe .fe-key__cap { min-width: 112px; font-size: 13px; -unity-font-style: bold; -unity-text-align: middle-center; color: var(--w-text); background-color: rgba(247, 236, 210, 0.1); border-radius: 3px; padding: 2px 8px; margin: 0 12px 0 0; }
-.fe .fe-key__line { font-size: 14px; color: var(--w-dim); white-space: normal; flex-shrink: 1; flex-basis: 0; flex-grow: 1; padding: 0; margin: 0; }
 
 /* ---------------- Skirmish: the frame ---------------- */
 

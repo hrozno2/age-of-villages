@@ -2,7 +2,6 @@ using System;
 using System.Globalization;
 using AgeOfVillages.Sim;
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 namespace AgeOfVillages.View
 {
@@ -258,13 +257,12 @@ namespace AgeOfVillages.View
             if (logFile != null && Time.realtimeSinceStartup >= nextFlush) { long t0 = PerfProbe.Begin(); logFile.FlushSoon(); nextFlush = Time.realtimeSinceStartup + FlushSeconds; PerfProbe.EndNamed("log flush", t0); }
             if (restoring != null) { if (restoreWait-- <= 0) FinishRestore(); return; }
             if (replay != null) { ContinueLoad(); return; }
-            var keyboard = Keyboard.current;
-            bool f5 = keyboard != null && keyboard.f5Key.wasPressedThisFrame, f9 = keyboard != null && keyboard.f9Key.wasPressedThisFrame;
+            bool save = GameKeys.Save.Pressed, load = GameKeys.Load.Pressed;
             // Under the load card ("This save no longer loads") the match behind is an empty stand-in: a quick save
             // would overwrite the player's quick save with it, so the keys wait for the card's buttons.
-            if ((f5 || f9) && CardUp()) f5 = f9 = false;
-            if (f5) Save(SaveSlots.Quick);
-            if (f9) { Load(SaveSlots.Quick); return; }
+            if ((save || load) && CardUp()) save = load = false;
+            if (save) Save(SaveSlots.Quick);
+            if (load) { Load(SaveSlots.Quick); return; }
             if (Match.State.Winner != Winner.None)
             {
                 TickAlpha = 1f;

@@ -95,7 +95,7 @@ namespace AgeOfVillages.View
             HoverCard.Attach(discountMark, () => new CardInfo
             {
                 Title = "Catch-up discount " + shownOff + "% off", Icon = "buy",
-                Hint = "Your heroes pay " + shownOff + "% less for Hero Shop items while they are behind. The prices on the cards are the discounted ones. Turn it off in the Hero Shop (G).",
+                Hint = "Your heroes pay " + shownOff + "% less for Hero Shop items while they are behind. The prices on the cards are the discounted ones. Turn it off in the Hero Shop (" + GameKeys.Shop.Name + ").",
             });
             shownOff = 0;
             strip = new VisualElement { name = StripName, pickingMode = PickingMode.Ignore };
@@ -454,7 +454,7 @@ namespace AgeOfVillages.View
             var t = slot < tiles.Length ? tiles[slot] : null;
             if (t != null && t.Asks) c.Needs.Add(Stream.On(s) ? "Choose your play style first" : "Asks which build to play");
             if (t != null && t.NeedKey > 0) c.Needs.Add("Wants: " + HeroNeeds.Label(s, d, t.Open) + (t.WhyShown.Length > 0 ? " (" + t.WhyShown + ")" : ""));
-            c.Hint = "Click for the full card. Space goes to the next hero.";
+            c.Hint = "Click for the full card. " + GameKeys.Hero.Name + " goes to the next hero.";
             return c;
         }
 

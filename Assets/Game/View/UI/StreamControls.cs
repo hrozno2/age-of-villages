@@ -43,7 +43,7 @@ namespace AgeOfVillages.View
             strip.pickingMode = PickingMode.Position;
             var head = HudArt.Box("core-trails__head", strip);
             HudArt.Text("All soldiers", "core-trails__caption", head);
-            var board = Small(head, "board-open", "Board (B)", StreamBoard.Toggle);
+            var board = Small(head, "board-open", "Board (" + GameKeys.Board.Name + ")", StreamBoard.Toggle);
             board.AddToClassList("core-trails__board");
             board.tooltip = "Every soldier building, its trail, level and upgrades, and every upgrade, in one window";
             var row = HudArt.Box("core-trails__lanes", strip);

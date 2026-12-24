@@ -109,7 +109,7 @@
                     <!-- Free people while a hand-set building is short: they wait for the player to place them. -->
                     <ui:Label name="free-note" text="" class="free-note chip hidden" picking-mode="Ignore" />
                 </ui:VisualElement>
-                <ui:Button name="builder-toggle" text="Builder panels  `" class="builder-toggle" focusable="false" />
+                <ui:Button name="builder-toggle" class="builder-toggle" focusable="false" />
             </ui:VisualElement>
         </ui:VisualElement>
 

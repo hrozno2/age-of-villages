@@ -1,0 +1,41 @@
+/* How to play (HelpPage): the same page on the title screen and in the pause menu, so nothing here hangs on .fe or the
+   HUD. Menu.uss imports it. The page must fit the smallest canvas, 1280 x 720 (text size Very large), with the board
+   round it. */
+
+.help { flex-direction: row; width: 920px; height: 480px; }
+.help__side { width: 212px; flex-shrink: 0; margin-right: 20px; }
+.help__page { flex-grow: 1; flex-shrink: 1; }
+
+.wood-panel .help .help__tab { margin: 0 0 4px 0; padding: 6px 12px; font-size: 14px; -unity-text-align: middle-left; }
+.wood-panel .help .help__tab--on { background-color: var(--w-picked); border-color: var(--w-brass); color: var(--w-brass-light); }
+.wood-panel .help .help__tab--on.fe-focus { border-color: #FFF3D2; }
+.wood-panel .help #help-back { margin: 0; }
+
+.help__title { font-size: 24px; -unity-font-style: bold; color: var(--w-text); padding: 0; margin: 0 0 8px 0; }
+.help__text { font-size: 16px; color: var(--w-text); white-space: normal; padding: 0; margin: 0 12px 8px 0; }
+
+/* A picture with its name and line beside it; the eight heroes stand two a row. */
+.help__rows { flex-direction: row; flex-wrap: wrap; }
+.help__row { flex-direction: row; align-items: center; width: 100%; margin-top: 8px; padding-right: 12px; }
+.help__row--half { width: 50%; }
+.help__words { flex-grow: 1; flex-shrink: 1; flex-basis: 0; margin-left: 14px; }
+.help__name { font-size: 16px; -unity-font-style: bold; color: var(--w-text); white-space: normal; padding: 0; margin: 0; }
+.help__line { font-size: 14px; color: var(--w-dim); white-space: normal; padding: 0; margin: 0; }
+.help__icon { width: 44px; height: 44px; flex-shrink: 0; padding: 8px; background-color: var(--w-leather-2); border-radius: 3px; -unity-background-image-tint-color: var(--w-text); }
+.help__map { width: 330px; height: 330px; margin-top: 4px; border-radius: 3px; -unity-background-scale-mode: scale-to-fit; }
+.help__face, .help .help__row .sk-face { width: 52px; height: 52px; flex-shrink: 0; margin: 0; border-radius: 3px; border-width: 1px; border-color: var(--w-edge); background-color: var(--w-leather-2); overflow: hidden; -unity-background-scale-mode: scale-and-crop; }
+.help .help__row .sk-face .sk-bust { position: absolute; left: 0; top: 0; width: 100%; height: 100%; margin: 0; }
+.help .help__row .sk-face .sk-face__photo { position: absolute; left: 0; top: 0; right: 0; bottom: 0; -unity-background-scale-mode: scale-and-crop; }
+
+/* Keys: a framed cap can be changed, a plain one is fixed. */
+.help__keyhead { flex-direction: row; align-items: center; justify-content: space-between; margin-right: 12px; }
+.help__group { margin: 10px 12px 4px 0; padding-bottom: 2px; border-bottom-width: 1px; border-color: var(--w-line); }
+.help__key { flex-direction: row; align-items: center; margin: 2px 12px 2px 0; }
+.help__key .help__line { flex-grow: 1; flex-shrink: 1; flex-basis: 0; }
+.help__cap, .wood-panel .help .help__cap { width: 168px; flex-shrink: 0; font-size: 14px; -unity-font-style: bold; -unity-text-align: middle-center; color: var(--w-text); padding: 3px 6px; margin: 0 14px 0 0; }
+
+.help .unity-scroller--vertical { width: 10px; border-width: 0; background-color: rgba(0, 0, 0, 0); }
+.help .unity-scroller--vertical .unity-scroller__low-button, .help .unity-scroller--vertical .unity-scroller__high-button { display: none; }
+.help .unity-scroller--vertical .unity-scroller__slider { width: 10px; min-width: 10px; margin: 0; }
+.help .unity-scroller--vertical .unity-base-slider__tracker { left: 0; width: 10px; border-width: 0; border-radius: 3px; background-color: #0C0703; }
+.help .unity-scroller--vertical .unity-base-slider__dragger { left: 1px; width: 8px; border-width: 0; border-radius: 3px; background-color: #8A6236; }

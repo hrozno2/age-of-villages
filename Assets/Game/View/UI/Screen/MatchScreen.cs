@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using AgeOfVillages.Sim;
 using UnityEngine;
-using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
 
 namespace AgeOfVillages.View
@@ -87,10 +86,10 @@ namespace AgeOfVillages.View
             if (dock != null) hudElement.Insert(hudElement.IndexOf(dock) + 1, tools); else hudElement.Add(tools);
             town = Tool(tools, TownButton, "set", "Town", null, () => hud.State.SetTown(!hud.State.TownOpen),
                 () => new CardInfo { Title = "Town rules", Icon = "set", Hint = "What this match adds: your people's own powers, the weather, the freight and the house rules." });
-            shop = Tool(tools, ShopButton, "craft", "Shop", "G", ToggleShop,
-                () => new CardInfo { Title = "Hero Shop", Icon = "craft", Hint = "Press G. Gear for your heroes, made in town. A wagon takes it to the front.", Blocked = ShopSystem.BuildingOf(runner.Match.State, runner.HumanPlayer) == null ? "Build a Hero Shop first" : "" });
-            speed = Tool(tools, SpeedButton, "stat-speed", "Speed", "T", ToggleSpeed,
-                () => PanelKit.Words(runner.Fast ? "Fast: twice the speed" : "Normal speed", "stat-speed", "Press T to change it. Esc pauses."));
+            shop = Tool(tools, ShopButton, "craft", "Shop", GameKeys.Shop.Name, ToggleShop,
+                () => new CardInfo { Title = "Hero Shop", Icon = "craft", Hint = "Press " + GameKeys.Shop.Name + ". Gear for your heroes, made in town. A wagon takes it to the front.", Blocked = ShopSystem.BuildingOf(runner.Match.State, runner.HumanPlayer) == null ? "Build a Hero Shop first" : "" });
+            speed = Tool(tools, SpeedButton, "stat-speed", "Speed", GameKeys.Speed.Name, ToggleSpeed,
+                () => PanelKit.Words(runner.Fast ? "Fast: twice the speed" : "Normal speed", "stat-speed", "Press " + GameKeys.Speed.Name + " to change it. Esc pauses."));
             speed.style.display = runner.MayBeFast ? DisplayStyle.Flex : DisplayStyle.None;
             shownFast = false;
             // The town plan's and the statistics' own buttons, which their parts made, stand in the same row.
@@ -217,7 +216,7 @@ namespace AgeOfVillages.View
             }
             if (any == 0) c.Blocked = "No soldiers march here";
             else if (none > 0) c.Blocked = none + (none == 1 ? " place has" : " places have") + " no recruit: the town has too few people";
-            c.Hint = "Click to set who marches where (B).";
+            c.Hint = "Click to set who marches where (" + GameKeys.Board.Name + ").";
             return c;
         }
 
@@ -292,7 +291,7 @@ namespace AgeOfVillages.View
             if (ending != null && ending.text.Length > 0 && !ending.ClassListContains("hidden")) c.Effects.Add(EventFeed.Sentence(ending.text));
             var weather = root.Q<Label>("weather-readout");
             if (weather != null && weather.style.display.value != DisplayStyle.None && weather.text.Length > 0) c.Effects.Add(EventFeed.Sentence(weather.text));
-            c.Hint = "Hold Tab for every hero.";
+            c.Hint = "Hold " + GameKeys.Score.Name + " for every hero.";
             return c;
         }
 
@@ -327,7 +326,7 @@ namespace AgeOfVillages.View
                 c.Effects.Add(f.Spawning + " of " + f.Wanted + " recruits ride, for " + f.WantedFood + " food and " + f.WantedGold + " gold");
                 if (f.Spawning < f.Wanted) c.Blocked = "Not enough " + (f.ShortOfFood && f.ShortOfGold ? "food and gold" : f.ShortOfFood ? "food" : "gold");
             }
-            c.Hint = "Press B to set who marches where.";
+            c.Hint = "Press " + GameKeys.Board.Name + " to set who marches where.";
             return c;
         }
 
@@ -379,8 +378,7 @@ namespace AgeOfVillages.View
             if (m == null || drawer == null) return;
             if (hud == null) hud = Object.FindAnyObjectByType<HudController>();
             if (board == null) board = Object.FindAnyObjectByType<BoardPanel>();
-            var kb = Keyboard.current;
-            if (kb != null && kb.tKey.wasPressedThisFrame && !(root.panel.focusController.focusedElement is TextField)) ToggleSpeed();
+            if (GameKeys.Speed.Pressed && !(root.panel.focusController.focusedElement is TextField)) ToggleSpeed();
             if (runner.Fast != shownFast) { shownFast = runner.Fast; speed.EnableInClassList("current", shownFast); }
             if (placement == null) placement = Object.FindAnyObjectByType<PlacementController>();
             if (hud == null) return;

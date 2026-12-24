@@ -79,6 +79,7 @@ namespace AgeOfVillages.View
         readonly List<Label> queueLabels = new List<Label>();
         Label reasonLabel;
         int shownPlacementVersion = -1, shownQueueCount = -1;
+        int boundKeys;
 
         void Awake()
         {
@@ -122,6 +123,7 @@ namespace AgeOfVillages.View
             var root = document != null ? document.rootVisualElement : null;
             if (root == null || runner == null || runner.Match == null) return;
             Root = root;
+            boundKeys = GameKeys.Version;
 
             foodValue = root.Q<Label>("food-value"); foodRate = root.Q<Label>("food-rate");
             woodValue = root.Q<Label>("wood-value"); woodRate = root.Q<Label>("wood-rate");
@@ -478,7 +480,7 @@ namespace AgeOfVillages.View
 
         void LateUpdate()
         {
-            if (Root == null) Bind();
+            if (Root == null || (boundKeys != GameKeys.Version && !runner.MenuUp)) Bind(); // a key changed: its letter stands on buttons
             if (Root == null) return;
             var m = runner.Match;
             if (m == null) return;

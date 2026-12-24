@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using AgeOfVillages.Sim;
 using UnityEngine;
-using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
 
 namespace AgeOfVillages.View
@@ -74,7 +73,7 @@ namespace AgeOfVillages.View
             tabBuildings = StreamControls.Small(head, "board-tab-buildings", "Buildings", () => { upgradesShown = false; shownTick = int.MinValue; });
             tabUpgrades = StreamControls.Small(head, "board-tab-upgrades", "Upgrades", () => { upgradesShown = true; shownTick = int.MinValue; });
             var gap = new VisualElement(); gap.style.flexGrow = 1; head.Add(gap);
-            StreamControls.Small(head, "board-close", "Close (B)", () => Open = false);
+            StreamControls.Small(head, "board-close", "Close (" + GameKeys.Board.Name + ")", () => Open = false);
 
             buildingsPage = new VisualElement { name = "board-buildings" };
             buildingsPage.style.flexGrow = 1; buildingsPage.style.flexShrink = 1;
@@ -171,11 +170,10 @@ namespace AgeOfVillages.View
 
         void Keys()
         {
-            var kb = Keyboard.current;
-            if (kb == null || (placement != null && placement.InputBlocked)) return;
+            if (placement != null && placement.InputBlocked) return;
             var panel = window.panel;
             if (panel != null && panel.focusController.focusedElement is TextField) return;
-            if (kb.bKey.wasPressedThisFrame) { Open = !Open; shownTick = int.MinValue; }
+            if (GameKeys.Board.Pressed) { Open = !Open; shownTick = int.MinValue; }
         }
 
         // ---- Buildings ----

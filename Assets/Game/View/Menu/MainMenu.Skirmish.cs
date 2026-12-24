@@ -86,7 +86,7 @@ namespace AgeOfVillages.View
             return null;
         }
 
-        RaceDef RaceOf(string id)
+        internal RaceDef RaceOf(string id)
         {
             if (string.IsNullOrEmpty(id) || defs == null || defs.races == null || defs.races.races == null) return null;
             foreach (var r in defs.races.races) if (r != null && r.id == id) return r;

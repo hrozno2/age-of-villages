@@ -1,0 +1,74 @@
+{
+  "chapters": [
+    {
+      "id": "win",
+      "title": "How you win",
+      "text": "{objective} Your soldiers walk the trails and your heroes fight on their own: you build the town behind them. Where one of their towers falls, the spot is yours, and your soldiers for that trail start there."
+    },
+    {
+      "id": "town",
+      "title": "Your town",
+      "text": "Click a building on the bar, then the ground: your builder puts it up. Some buildings help each other when they touch; look for the gold tiles. A bigger Town Hall means more ground, higher levels and one more Play Style choice.",
+      "lines": [
+        { "icon": "homestead", "name": "{building:homestead}", "text": "Food for your people." },
+        { "icon": "lumbercamp", "name": "{building:lumbercamp}", "text": "Wood for new buildings." },
+        { "icon": "mine", "name": "{building:mine}", "text": "Gold for soldier buildings and upgrades." },
+        { "icon": "house", "name": "{building:house}", "text": "Room for more people. They work in your buildings." }
+      ]
+    },
+    {
+      "id": "trails",
+      "title": "Trails and soldiers",
+      "text": "Every soldier building sends soldiers by itself. The buttons at the bottom right say down which trail. Press {key:board} to see them all in one window.",
+      "lines": [
+        { "icon": "sheriff", "name": "{building:sheriff}", "text": "{kind:deputy}" },
+        { "icon": "range", "name": "{building:range}", "text": "{kind:gunslinger}" },
+        { "icon": "stable", "name": "{building:stable}", "text": "{kind:rider}" },
+        { "icon": "teslaworkshop", "name": "{building:teslaworkshop}", "text": "{kind:sparker}" }
+      ]
+    },
+    {
+      "id": "heroes",
+      "title": "Your heroes and the shop",
+      "text": "{tip:heroes} The shop makes gear by itself; press {key:shop} and click an item to have it made next. A fallen hero comes back after a while."
+    },
+    {
+      "id": "style",
+      "title": "Your play style",
+      "text": "{tip:welcome} At Town Hall level {town} and level {boomtown} you choose once more. For every {pointevery} buildings you get a point (Houses do not count); {perkcost} points buy a small bonus. The Humans have these three:",
+      "lines": [
+        { "icon": "gunworks", "name": "{style:ironhorse}" },
+        { "icon": "stable", "name": "{style:openrange}" },
+        { "icon": "tonicshop", "name": "{style:medicineshow}" }
+      ]
+    },
+    {
+      "id": "monsters",
+      "title": "Great monsters and relics",
+      "text": "The small map shows them. Your heroes go there by themselves.",
+      "lines": [
+        { "icon": "icon-i-boss", "name": "{monster:flyer}", "text": "Comes at minute {flyer} and keeps coming back. The side that kills it can make a {brew:flyer} for one hero." },
+        { "icon": "icon-i-boss", "name": "{monster:redghost}", "text": "Comes once, at minute {ghost}. The side that kills it can make the strongest item in the game." },
+        { "icon": "monastery", "name": "Relics and the Monastery", "text": "{place:monastery}." }
+      ]
+    },
+    {
+      "id": "peoples",
+      "title": "The six peoples",
+      "text": "You pick your people before a match. Each has one rule of its own."
+    },
+    {
+      "id": "noon",
+      "title": "High noon and Sundown",
+      "text": "Point at the clock at the top: it says what comes next, and when.",
+      "lines": [
+        { "icon": "icon-i-sun", "name": "High noon, minute {noon}", "text": "From now on, every {noonstep} seconds all soldiers hit {noondamage}% harder and march {noonspeed}% faster (at most {noonmost}%), and the shields of towers get weaker." },
+        { "icon": "icon-i-clock", "name": "Sundown, minute {sundown}", "text": "The match ends. The side whose towers and Town Hall have more health left wins." }
+      ]
+    },
+    {
+      "id": "keys",
+      "title": "Keys and mouse"
+    }
+  ]
+}
