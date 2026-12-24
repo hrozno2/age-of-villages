@@ -245,7 +245,7 @@ Still to design and build:
 
 - Dwarves, gnomes and goblins as peoples of their own: parked. Seven peoples is enough for now.
 - The hags' homeland as a region of its own in southern Bomyardia on the campaign map: after the living map is merged.
-- The Long Winter: four or five battles.
+- The Long Winter: five battles (built 24 Dec). Left out: spoken letters, a flag of its own for the player.
 - Spare hero gold flowing to the town by itself: only if 60 matches still show more than 4,000 left over a side.
 
 ## Fog of war, open questions for the owner (20 Dec, night)

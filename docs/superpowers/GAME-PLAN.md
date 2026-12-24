@@ -425,8 +425,9 @@ Three levels of difficulty, a battle of its own for every region, training at th
 clouds over unknown land. After your critique of the first picture: more room for the map, names that never cover it, a right panel you can
 read at a glance. **Building**
 
-**The Long Winter**, a short bonus campaign from the hags' side, four or five battles. Finishing it unlocks the Hag Covens for skirmish.
-**Planned**
+**The Long Winter**, a short bonus campaign: the same war from the other side, told in letters. Five battles in a row as the Glacians, the
+Hag Covens and the Ancient Elves; each one won brings a gift into the next. It opens on the campaign page once The Race for Kade is won, with
+any ending. It locks nothing: the covens are playable in skirmish from the start. **Built, not yet played by a person**
 
 ---
 
@@ -614,7 +615,7 @@ Settled on 20 December, when you left them to my judgement. Say so if you want o
 | Attacking the Spire with fewer than three nations | allowed once the Dread is full, with a warning; on Hard it stays closed | built, being tested |
 | Colours | each town has its own colour; people sharing a town share it | built, being tested |
 | The hags' homeland | becomes a region of its own in southern Bomyardia | after the living map is in |
-| The Long Winter | four or five battles instead of six to eight | after the Full game is back |
+| The Long Winter | five battles in a row, no map and no turns | built, not yet played by a person |
 | Audiologs | no voices until you approve the script and the names in the game stop changing | waiting |
 | Peoples | ten in the end: four at the start (Humans, Elves, Orcs, Undead), four from the campaign, two from skirmish (dwarves, goblins) | after your lore; until then only Humans on Badlands are finished |
 
