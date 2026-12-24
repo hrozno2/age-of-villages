@@ -10,7 +10,7 @@ namespace AgeOfVillages.View
     /// <summary>
     /// DEBUG: a player started with <c>-lanTrial &lt;file&gt; -lanName Bob</c> plays LAN matches by itself. It joins the first
     /// game it finds on the network and rides with the people of <c>-lanRace</c>; with <c>-lanHost n</c> it opens a game on
-    /// Badlands, starts it once n people are there, and the next one right after it. Its person's orders are a bot's.
+    /// Badlands, starts it once n people are there and have picked, and the next one right after it. Its person's orders are a bot's.
     /// <c>-lanResign t</c> gives the first match up at tick t; <c>-lanSplit t</c> gives its town gold there that the rules do not know of.
     /// The file gets every line its person would read and, every five seconds of a match, the match's seed, tick and
     /// checksum; saves go beside it. Tools/lan-trial.sh starts several on one machine and compares the files.
@@ -67,7 +67,7 @@ namespace AgeOfVillages.View
                     break;
                 case LanGame.Phase.Lobby:
                     if (!picked) { picked = true; LanGame.SetMine(race, Banners.Logos[1] + ":" + rider + "s own", rider); }
-                    if (LanGame.IsHost && LanGame.Peers.Count >= people) { people = 1; LanGame.StartMatch(); }
+                    if (LanGame.IsHost && LanGame.Peers.Count >= people && LanGame.Peers.TrueForAll(p => p.Race.Length > 0)) { people = 1; LanGame.StartMatch(); }
                     break;
                 case LanGame.Phase.Playing:
                     picked = false;
