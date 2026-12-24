@@ -41,12 +41,12 @@ namespace AgeOfVillages.View
         public string Mission { get; private set; }
         /// <summary>Tutorial: the clock waits for the player's order. Unlike <see cref="Paused"/> the player may act.</summary>
         public bool Held;
-        /// <summary>An error in the rules stopped the match in the middle of a tick: it cannot go on and is not saved any more
-        /// (<see cref="LoadingCard"/> tells the player).</summary>
-        public bool Broken { get; private set; }
         /// <summary>Holds the match. A LAN match is never held: the pause menu opens over a running game.</summary>
         public bool Paused { get { return Broken || (paused && !Lan); } set { paused = value; } }
         bool paused;
+        /// <summary>An error in the rules stopped the match in the middle of a tick: it cannot go on and is not saved any more
+        /// (<see cref="LoadingCard"/> tells the player).</summary>
+        public bool Broken { get; private set; }
 
         /// <summary>The player's fast setting: twice as many ticks a second, each the same tick. Never in a LAN match, a lesson or a cutscene.</summary>
         public bool Fast;
@@ -248,8 +248,8 @@ namespace AgeOfVillages.View
             Seed = session.Seed; Layout = session.Layout; HumanPlayer = session.HumanPlayer;
             accumulator = 0f;
             autosaveDue = false;
-            Broken = false;
             TickAlpha = 0f;
+            Broken = false;
             Paused = false;
             Held = false;
         }
@@ -376,9 +376,10 @@ namespace AgeOfVillages.View
         /// Soon: the file is written on another thread, so a running match does not stop for the disk.</summary>
         public bool Save(string slot, bool announce = true, bool soon = false)
         {
-            if (Session == null || IsLoading || Broken) return false;
+            if (Session == null || IsLoading) return false;
             if (Mission != null) return false; // a lesson is short and never writes over the player's saves
             if (Lan) { if (announce) Notice?.Invoke("A LAN match is not saved."); return false; }
+            if (Broken) return false;
             SaveFile save;
             try { save = SaveFile.From(Session); }
             catch (Exception e)
@@ -584,8 +585,8 @@ namespace AgeOfVillages.View
         // After a load: the save's speed and camera, then "Loaded".
         void Loaded(SaveFile save, string recovered)
         {
-            if (int.TryParse(save.Extra("speed"), NumberStyles.Integer, CultureInfo.InvariantCulture, out var speed)) DebugSpeed = Mathf.Clamp(speed, 1, 64);
             Fast = save.Extra("fast") != null;
+            if (int.TryParse(save.Extra("speed"), NumberStyles.Integer, CultureInfo.InvariantCulture, out var speed)) DebugSpeed = Mathf.Clamp(speed, 1, 64);
             CampaignBattle.Resume(save); // campaign: a battle's save is that battle again
             if (CampaignBattle.Fighting == null) SkirmishSetup.Read(save, Session); // its fog and flags, and what Play again starts
             else SkirmishSetup.Last = null;
