@@ -5,46 +5,30 @@ namespace AgeOfVillages.Sim
     /// <summary>The bot builder's gathering on a map with resource points (gathering round). Reads the state only.</summary>
     public static class BotGathering
     {
-        /// <summary>Whether the bot's builder has enough in hand: one job, in the core game three, so a rich town keeps building.</summary>
-        internal static bool Busy(MatchState s, int player) { return s.Builders[player].Queue.Count > (Stream.On(s) ? 2 : 0); }
-
-        /// <summary>How many of the bot's people have neither work nor an open place in a camp that stands or goes up.</summary>
-        internal static int Idle(MatchState s, GameDefs d, int player)
-        {
-            int idle = EconomySystem.FreeWorkers(s, d, player);
-            foreach (var b in s.Buildings)
-            {
-                if (b.Owner != player || !Gathering.IsCamp(d, b.Def) || Land.Idle(s, d, b)) continue; // land round: a camp at a spent site is no camp
-                if (Land.Lean(s, d, b)) idle += b.Assigned; // its people would rather work elsewhere
-                else idle -= d.buildings[b.Def].workers - (b.Complete ? b.Assigned : 0);
-            }
-            return idle;
-        }
-
-        // On a map with resource points, before the build order: a camp for any resource it has none of (while the builder
-        // has other jobs, once there are more people than places in its camps); then, one at a time so that the town grows
-        // too, a Depot by a camp whose nearest drop-off is further than gather.botDepotTiles, or another camp once
+        // On a map with resource points, before the build order: a camp for any resource it has none of; then a
+        // Depot by a camp whose nearest drop-off is further than gather.botDepotTiles; then another camp once
         // gather.botFreeWorkers people stand idle with no camp place for them. The resource is food while food is
         // short, else whichever of wood and gold comes in slower; the point is the nearest free one not in the enemy
         // base, from the hall. True when it placed something, or is saving up for a first camp (the build order waits).
         public static bool Think(MatchState s, GameDefs d, int player, int foodMarginPercent, List<Command> output)
         {
-            if (!Gathering.Active(s, d) || Busy(s, player)) return false;
+            if (!Gathering.Active(s, d) || s.Builders[player].Queue.Count > 0) return false;
             var r = d.gather;
             var p = s.Players[player];
             var count = new int[4];
-            int places = 0;
-            bool inHand = false;
-            foreach (var b in s.Buildings)
+            int room = 0, spare = 0;
+            for (int i = 0; i < s.Buildings.Count; i++)
             {
-                if (b.Owner != player || !Gathering.IsGatherBuilding(d, b.Def)) continue;
-                if (!b.Complete) inHand = true;
-                if (Gathering.IsDepot(d, b.Def) || Land.Idle(s, d, b)) continue; // land round: a camp at a spent site is no camp
-                count[(int)Gathering.CampResource(d, b.Def)]++;
-                places += d.buildings[b.Def].workers;
+                var b = s.Buildings[i];
+                var kind = Gathering.CampResource(d, b.Def);
+                if (b.Owner != player || kind == Resource.None) continue;
+                if (Land.Idle(s, d, b)) continue; // land round: a camp at a spent site is no camp
+                count[(int)kind]++;
+                if (Land.Lean(s, d, b)) { spare += b.Assigned; continue; } // its people would rather work elsewhere
+                room += d.buildings[b.Def].workers - (b.Complete ? b.Assigned : 0);
             }
             for (int k = 1; k <= 3; k++)
-                if (count[k] == 0 && (p.Population > places || s.Builders[player].Queue.Count == 0))
+                if (count[k] == 0)
                 {
                     int def = CampDef(d, (Resource)k);
                     if (def < 0) continue;
@@ -52,10 +36,9 @@ namespace AgeOfVillages.Sim
                     if (Claim(s, d, player, def, (Resource)k, output)) return true;
                 }
 
-            if (inHand) return false;
             if (Depot(s, d, player, output)) return true;
 
-            if (Idle(s, d, player) < r.botFreeWorkers) return false;
+            if (EconomySystem.FreeWorkers(s, d, player) + spare - room < r.botFreeWorkers) return false;
             int house = DefIndex.Building(d, BotBuildOrders.House);
             int mouths = house >= 0 ? d.buildings[house].housing : 0;
             long wanted = (long)(p.Population + mouths) * d.rules.foodPerPersonPerMinute * 1000 * foodMarginPercent / 100;
