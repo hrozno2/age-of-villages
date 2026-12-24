@@ -295,6 +295,8 @@ namespace AgeOfVillages.View.Tests
             yield return Core(MapLayout.Badlands);
             playFov = Camera.main.fieldOfView;
             var runner = Object.FindAnyObjectByType<MatchRunner>();
+            var trains = runner.GetComponent<StationTrainView>();
+            var units = runner.GetComponent<UnitViews>();
             var s = runner.Match.State; var d = runner.Match.Defs;
             for (int p = 0; p < 2; p++)
             {
@@ -313,12 +315,21 @@ namespace AgeOfVillages.View.Tests
                 yield return Frames(3);
                 var stop = WorldSpace.FromMilli(StreamPlaces.Stop(s, d, p, 1));
                 Play(stop, 20f);
+                Assert.IsNull(trains.Engine(p), "no train before its time");
                 int came = s.Tick + s.HouseRules.TrainWait[p];
                 var sheet = new Sheet(3, 4, 640, 360);
                 foreach (int t in new[] { -46, -36, -26, -14, -4, 2, 10, 20, 30, 40, 52, 66 })
                 {
                     while (s.Tick < came + t) yield return Frames(1);
                     sheet.Add();
+                    var engine = trains.Engine(p);
+                    if (t == -26 || t == 2) Assert.IsNotNull(engine, "tick " + t + ": the train is seen");
+                    if (t == 2)
+                    {
+                        Assert.Less((engine.position - stop).magnitude, 4.5f, "it stands beside the stop");
+                        Assert.GreaterOrEqual(s.Units.Count(u => u.Owner == p && units.TryGet(u.Id, out var v) && (v.Current - stop).sqrMagnitude < 49f && (v.transform.position - v.Current).magnitude > 0.5f), 8, "the soldiers are on their way from its cars");
+                    }
+                    if (t == 66) Assert.IsNull(engine, "it has left");
                     if (t == -26 || t == 2 || t == 40) yield return Shot("train-" + who + "-" + t);
                     if (t == 10) { Play(stop, 12f); yield return Frames(1); yield return Shot("train-" + who + "-near"); Play(stop, 20f); }
                 }

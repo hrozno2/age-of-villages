@@ -277,6 +277,20 @@ namespace AgeOfVillages.View
             Current = WorldGround.On(at);
         }
 
+        Vector3 off;
+        float offLeft;
+
+        /// <summary>Drawn walking from here to where the rules already have it, after waiting this long (seconds): a soldier off a train.</summary>
+        public void ComeFrom(Vector3 at, float wait)
+        {
+            off = at - Current;
+            offLeft = off.magnitude + wait * OffPace;
+            lastPos = at;
+            yaw = Mathf.Atan2(-off.x, -off.z) * Mathf.Rad2Deg;
+        }
+
+        const float OffPace = 3f;
+
         /// <summary>Called per tick with how long until the unit's next blow (seconds), or a negative value when it has no target.</summary>
         public void WindUp(float seconds)
         {
@@ -375,12 +389,14 @@ namespace AgeOfVillages.View
             StepMark();
 
             var pos = Vector3.Lerp(Previous, Current, alpha);
+            if (offLeft > 0f) { pos += Vector3.ClampMagnitude(off, offLeft); offLeft -= OffPace * dt; }
             float dx = pos.x - lastPos.x, dz = pos.z - lastPos.z;
             float moved = Mathf.Sqrt(dx * dx + dz * dz);
             if (moved > 2f) moved = 0f; // a teleport (respawn), not a stride
             lastPos = pos;
             if (dt > 1e-5f) speed = Mathf.Lerp(speed, Mathf.Min(moved / dt, 6f), 1f - Mathf.Exp(-dt * 10f));
             var move = Current - Previous;
+            if (offLeft > 0f) move = -off;
             move.y = 0f;
             bool moving = move.sqrMagnitude > 1e-6f;
 
