@@ -18,12 +18,28 @@
 .big-text .fe .campaign-card { padding: 14px 16px 12px 16px; }
 .big-text .fe .campaign-key { bottom: 72px; }
 
-/* ---------- The match: the windows end over the bottom bar and scroll inside ---------- */
-.big-text .hud--core .region.selection-slot { max-height: 504px; }
-.big-text .hud--core.hud--building .region.selection-slot { max-height: 420px; }
-.big-text .region.stats-board, .big-text .region.scoreboard { max-height: 496px; }
-.big-text .build-board { max-height: 496px; }
+/* ---------- The match: the stocks closer together, so that they end beside the score ---------- */
+.big-text #resource-dock > .resource-strip { padding: 0 6px; }
+.big-text #resource-bar .stat { margin: 0 6px 0 0; }
+.big-text #resource-bar .stat__icon { width: 18px; height: 18px; margin-right: 4px; }
 
-/* The bar's pages take the whole width (the room at the right was the old game's), the buildings' names two lines. */
+/* The windows end over the bottom bar and scroll inside; the wide ones begin right of the small map. */
+.big-text .hud--core .region.selection-slot { max-height: 504px; }
+.big-text #hero-how { display: none; } /* the help page says it too */
+.big-text .region.stats-board, .big-text .region.scoreboard { left: 272px; margin-left: 0; max-height: 496px; }
+.big-text .build-board { width: 1000px; max-height: 496px; }
+
+/* The bar's pages take the whole width (the room at the right was the old game's); a smaller picture leaves the
+   buildings' names two lines. */
 .big-text .hud--core #build-bar .build-tabs { margin-right: 0; }
+.big-text .hud--core #build-bar .build-buttons .build-button > .drawn-icon { width: 20px; height: 20px; margin: 1px 0 0 0; }
 .big-text .hud--core #build-bar .build-buttons .build-button .build-button__name { height: 28px; white-space: normal; }
+
+/* A building's card has no room for three columns: its name and state at the left, beside them what it can do, and
+   under that its workers and numbers. */
+.big-text .hud--core #building-slot > #info-card { flex-direction: column; min-height: 136px; padding-left: 210px; }
+.big-text .hud--core #building-slot > #info-card.info-card--group { flex-direction: row; min-height: 0; padding-left: 0; }
+.big-text .hud--core #building-slot .info-side { position: absolute; left: 0; top: 0; }
+.big-text .hud--core #building-slot .info-card__rule { display: none; }
+.big-text .hud--core #building-slot .buy-section.info-card__section { width: auto; margin: 0; }
+.big-text .hud--core #info-card.pn .info-card__modifiers.neighbours { width: 200px; margin: 0; }

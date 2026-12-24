@@ -4,6 +4,15 @@
 /* The menu's plain parts, shared by the main menu and by the cards a match shows (pause, settings, loading, tutorial).
    The look (boards, buttons, hover cards) is UI/Wood.uss; the front end's screens are Frontend.uss. */
 
+/* ---------- Every scroll bar: a thin leather groove with a wooden thumb ---------- */
+.unity-scroller--vertical { width: 10px; border-width: 0; background-color: rgba(0, 0, 0, 0); }
+.unity-scroller--vertical .unity-scroller__low-button, .unity-scroller--vertical .unity-scroller__high-button { display: none; }
+.unity-scroller--vertical .unity-scroller__slider { width: 10px; min-width: 10px; margin: 0; }
+.unity-scroller--vertical .unity-base-slider__tracker { left: 0; width: 10px; border-width: 0; border-radius: 3px; background-color: #0C0703; }
+.unity-scroller--vertical .unity-base-slider__dragger { left: 1px; width: 8px; border-width: 0; border-radius: 3px; background-color: #8A6236; }
+.unity-scroller--vertical .unity-base-slider__dragger:hover { background-color: var(--w-brass); }
+.unity-scroller--vertical .unity-base-slider__dragger-border { display: none; }
+
 .menu { position: absolute; left: 0; top: 0; right: 0; bottom: 0; color: var(--w-text); font-size: 14px; }
 
 .menu-side { position: absolute; left: 0; top: 0; bottom: 0; width: 600px; }
