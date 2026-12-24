@@ -409,7 +409,9 @@ namespace AgeOfVillages.View
                 {
                     var st = CoreStats.Hero(d, h.Def);
                     var kind = StreamStats.Kind(st != null ? st.ability : null);
-                    abilityCost.text = (st != null ? st.abilityMana + " mana  ·  " : "") + HudArt.Seconds(full) + " s  ·  " + (ab.damage > 0 ? kind + " damage" : "Healing");
+                    var area = StreamHeroes.AreaOf(d, h.Def);
+                    abilityCost.text = (area != null ? "First: " : "") + (st != null ? st.abilityMana + " mana  ·  " : "") + HudArt.Seconds(full) + " s  ·  " + (ab.damage > 0 ? kind + " damage" : "Healing")
+                        + (area != null && st != null ? "\nSecond: " + st.areaMana + " mana  ·  " + HudArt.Seconds(area.cooldownTicks) + " s" : "");
                     abilityCost.style.color = CoreStats.Colour(kind);
                     shownWait = full;
                 }
