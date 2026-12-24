@@ -313,7 +313,7 @@ namespace AgeOfVillages.View
             bool bad = feeds >= 0 && p.PopulationCap > feeds;
             if (feeds == shownFeeds && bad == shownFeedsBad) return;
             feedsValue.EnableInClassList("hidden", feeds < 0);
-            if (feeds >= 0) feedsValue.text = "feeds " + feeds;
+            if (feeds >= 0) feedsValue.text = HudArt.Sign(bad ? -1 : 0) + "feeds " + feeds;
             feedsValue.EnableInClassList("bad", bad);
             shownFeeds = feeds; shownFeedsBad = bad;
         }

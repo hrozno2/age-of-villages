@@ -6,6 +6,18 @@
 .big-text .fe .menu-side.fe-title { padding-top: 20px; }
 .big-text .fe .fe-wordmark { height: 160px; margin: 0 28px 14px 28px; }
 
+/* ---------- The people's cards scroll ---------- */
+.big-text .fe .sk-step--race .unity-scroll-view__content-container, .big-text .fe .sk-posters { flex-shrink: 0; }
+
+/* ---------- The campaign: a wider panel, whose texts need fewer lines, and the stores two a row ---------- */
+.big-text .fe .campaign-side { width: 480px; top: 8px; bottom: 8px; padding: 12px 14px 10px 14px; }
+.big-text .fe .campaign-stats { flex-direction: row; flex-wrap: wrap; }
+.big-text .fe .campaign-stat { width: 50%; padding-right: 14px; }
+.big-text .fe .campaign-region__view { display: none; }
+.big-text .fe .campaign-news { min-height: 0; }
+.big-text .fe .campaign-card { padding: 14px 16px 12px 16px; }
+.big-text .fe .campaign-key { bottom: 72px; }
+
 /* ---------- The match: the windows end over the bottom bar and scroll inside ---------- */
 .big-text .hud--core .region.selection-slot { max-height: 504px; }
 .big-text .hud--core.hud--building .region.selection-slot { max-height: 420px; }

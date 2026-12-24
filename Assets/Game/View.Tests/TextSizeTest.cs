@@ -152,7 +152,7 @@ namespace AgeOfVillages.View.Tests
 
         // ---------------- The eyes ----------------
 
-        static readonly MethodInfo clips = typeof(VisualElement).GetMethod("ShouldClip", BindingFlags.NonPublic | BindingFlags.Instance);
+        static readonly MethodInfo clips = typeof(VisualElement).GetMethod("ShouldClip", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
 
         /// <summary>
         /// Every text that is cut or off the screen, and every two texts or buttons that lie over each other. The key is

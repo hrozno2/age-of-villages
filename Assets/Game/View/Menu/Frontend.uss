@@ -168,6 +168,7 @@
 /* ---------------- Skirmish 2: the people ---------------- */
 
 .fe .sk-step--race { flex-direction: column; }
+.fe .sk-step--race .unity-scroll-view__content-container { flex-grow: 1; flex-shrink: 1; }
 .fe .sk-posters { flex-direction: row; align-items: stretch; flex-grow: 1; flex-shrink: 1; min-height: 0; }
 .fe .fe-race.sk-people { flex-basis: 0; flex-grow: 1; min-width: 0; min-height: 0; flex-direction: column; align-items: stretch; justify-content: flex-start; margin: 0 0 0 10px; padding: 14px; overflow: hidden; }
 .fe .sk-bust { width: 208px; height: 208px; flex-shrink: 0; align-self: center; background-color: #120A05; border-radius: 3px; margin-bottom: 10px; }
