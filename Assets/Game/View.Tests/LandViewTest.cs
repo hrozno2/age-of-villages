@@ -25,6 +25,56 @@ namespace AgeOfVillages.View.Tests
             return null;
         }
 
+        // How much of the woods' drawing stands inside these tiles.
+        static int Growing(Mesh chunk, TilePos at, int size)
+        {
+            int n = 0;
+            foreach (var v in chunk.vertices) if (v.y > 0.3f && v.x > at.X && v.x < at.X + size && v.z > at.Y && v.z < at.Y + size) n++;
+            return n;
+        }
+
+        [UnityTest]
+        public IEnumerator NoYoungTreeGrowsThroughABuildingBesideTheWoods()
+        {
+            yield return MatchScene.Load(MapLayout.Badlands); yield return SimWait.SceneStarted();
+            var runner = Object.FindAnyObjectByType<MatchRunner>();
+            var map = Object.FindAnyObjectByType<MapView>();
+            var s = runner.Match.State; var d = runner.Match.Defs;
+            int house = DefIndex.Building(d, "house"), size = d.buildings[house].width;
+            for (int i = 0; i < 600 && map.TreesToRedraw > 0; i++) yield return null;
+            // The first open ground beside a wood that the wood spills onto.
+            TilePos at = default; Mesh chunk = null;
+            for (int i = 0; i < s.Map.Tiles.Length && chunk == null; i++)
+            {
+                var t = new TilePos(i % s.Map.Width, i / s.Map.Width);
+                if (t.X < 2 || t.Y < 2 || t.X > s.Map.Width - 6 || t.Y > s.Map.Height - 6 || s.Map.At(t.X - 1, t.Y) != Sim.Terrain.Forest) continue;
+                bool open = true;
+                for (int k = 0; k < size * size; k++) open &= s.Map.At(t.X + k % size, t.Y + k / size) == Sim.Terrain.Grass && s.Occupancy.BuildingAt(new TilePos(t.X + k % size, t.Y + k / size)) == 0;
+                var c = open ? Chunk(map, t) : null;
+                if (c != null && Growing(c, t, size) > 0) { at = t; chunk = c; }
+            }
+            Assert.IsNotNull(chunk, "a wood spills over its edge somewhere");
+            var b = new Building { Id = s.NextEntityId++, Owner = 0, Def = house, Origin = at, Hp = d.buildings[house].hp, BuildProgress = d.buildings[house].buildTicks, Complete = true };
+            s.Buildings.Add(b);
+            s.Occupancy.Set(b, d.buildings[house]);
+            yield return SimWait.Ticks(runner, 3);
+            for (int i = 0; i < 600 && map.TreesToRedraw > 0; i++) yield return null;
+            Assert.AreEqual(0, Growing(Chunk(map, at), at, size));
+        }
+
+        [UnityTest]
+        public IEnumerator PickingABuildCardMakesNoNewModel()
+        {
+            yield return MatchScene.Load(MapLayout.Badlands); yield return SimWait.SceneStarted();
+            var runner = Object.FindAnyObjectByType<MatchRunner>();
+            for (int i = 0; i < 600 && BuildingPictures.Left > 0; i++) yield return null;
+            PerfProbe.Named.Clear();
+            PerfProbe.On = true;
+            runner.GetComponent<PlacementController>().Begin(DefIndex.Building(runner.Match.Defs, "house"));
+            PerfProbe.On = false;
+            Assert.IsFalse(PerfProbe.Named.ContainsKey("model made"), "the ghost is the model its card shows");
+        }
+
         [UnityTest]
         public IEnumerator FelledTreesLeaveTheMapAFewRowsAFrame()
         {

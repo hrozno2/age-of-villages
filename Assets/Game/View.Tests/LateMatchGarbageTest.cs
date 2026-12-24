@@ -20,8 +20,22 @@ namespace AgeOfVillages.View.Tests
     /// </summary>
     public class LateMatchGarbageTest
     {
+        [TearDown]
+        public void ForgetSetup() { typeof(SkirmishSetup).GetProperty("Last").SetValue(null, null); FogOfWar.Force = false; }
+
         [UnityTest, Timeout(1200000)]
-        public IEnumerator ALateMatchFrameAllocatesUnderOneKilobyte()
+        public IEnumerator ALateMatchFrameAllocatesUnderOneKilobyte() { return Measure(); }
+
+        /// <summary>The same in the core game, the one the app opens on, with its fog.</summary>
+        [UnityTest, Timeout(1200000)]
+        public IEnumerator ALateCoreGameFrameAllocatesUnderOneKilobyte()
+        {
+            typeof(SkirmishSetup).GetProperty("Last").SetValue(null, new SkirmishSetup { HouseRules = "stream", BigFights = false });
+            FogOfWar.Force = true;
+            return Measure();
+        }
+
+        static IEnumerator Measure()
         {
             yield return MatchScene.Load(MapLayout.Badlands); yield return SimWait.SceneStarted();
             var runner = UnityEngine.Object.FindAnyObjectByType<MatchRunner>();

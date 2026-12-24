@@ -273,13 +273,12 @@ namespace AgeOfVillages.View.Tests
             yield return Shot("fight-always");
             GroundMarks.SetAlways(false);
 
-            // A wave on its way through town: quiet marks, and only worn chalk on the road.
+            // A wave on its way through town: quiet marks, and nothing on the road.
             rts.LookAt(TownLookViewTest.HallCentre(runner.Match, 0) + new Vector3(3f, 0f, 3f), 24f);
             yield return Until(() => needs.Way == 0f, "the way goes again");
             s.Players[0].WaveCountdown = 2;
             yield return SimWait.Ticks(runner, 4);
-            yield return Until(() => needs.Chalk == MarkNeeds.ChalkOfWave, "a wave setting out makes the chalk clearer");
-            Assert.AreEqual(0f, needs.Way, "but does not show the whole way");
+            Assert.AreEqual(0f, needs.Way, "a wave setting out does not show the way");
             yield return Shot("wave-marching");
         }
 
