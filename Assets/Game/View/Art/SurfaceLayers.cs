@@ -48,7 +48,7 @@ namespace AgeOfVillages.View
                 case Swatch.Leather: case Swatch.Felt: case Swatch.FeltBlack: case Swatch.LizardHide: case Swatch.WingSkin: return SurfaceLayer.Leather;
                 case Swatch.Iron: case Swatch.Copper: case Swatch.BlackIron: return SurfaceLayer.Iron;
                 case Swatch.Bark: return SurfaceLayer.Bark;
-                case Swatch.Hay: case Swatch.Crop: case Swatch.CamelHide: case Swatch.CamelHair: return SurfaceLayer.Thatch;
+                case Swatch.Hay: case Swatch.Crop: case Swatch.CamelHide: case Swatch.CamelHair: case Swatch.CoyoteCoat: case Swatch.BearCoat: return SurfaceLayer.Thatch;
                 case Swatch.Rock: case Swatch.RockDark: case Swatch.Mesa: case Swatch.MesaLight: case Swatch.Dirt: case Swatch.Soil: case Swatch.Furrow: return SurfaceLayer.Earth;
                 default: return SurfaceLayer.Smooth;
             }
@@ -62,7 +62,7 @@ namespace AgeOfVillages.View
                 case Swatch.Shirt: case Swatch.Denim: case Swatch.Duster: case Swatch.Leather: case Swatch.Felt: case Swatch.FeltBlack: return 0.4f;
                 case Swatch.Rock: case Swatch.RockDark: return 1.5f;
                 case Swatch.LizardHide: case Swatch.WingSkin: return 2f; // a beast as big as a house has big creases
-                case Swatch.CamelHide: return 0.5f; // short fur, finer than the locks
+                case Swatch.CamelHide: case Swatch.CoyoteCoat: case Swatch.BearCoat: return 0.5f; // short fur, finer than the locks
                 case Swatch.Mesa: case Swatch.MesaLight: return 2.5f;
                 default: return 1f;
             }
@@ -83,7 +83,7 @@ namespace AgeOfVillages.View
             {
                 case Swatch.TeamRed: case Swatch.TeamRedDark: case Swatch.TeamBlue: case Swatch.TeamBlueDark: case Swatch.Neutral:
                 case Swatch.Electric: case Swatch.GoldFleck: case Swatch.Window: case Swatch.Skin: case Swatch.SkinOrc: case Swatch.SkinElf:
-                case Swatch.SkinGlacian: case Swatch.Snow: case Swatch.Lapis: return true;
+                case Swatch.SkinGlacian: case Swatch.Snow: case Swatch.Lapis: case Swatch.CoyoteCoat: case Swatch.BearCoat: return true;
                 default: return false;
             }
         }

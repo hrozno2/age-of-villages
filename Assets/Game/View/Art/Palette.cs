@@ -102,6 +102,29 @@ namespace AgeOfVillages.View
         public static readonly Color CamelHide = Hex(0xA04A2C), CamelHair = Hex(0x863E26), OldBone = Hex(0xD9C8A0);
         public static readonly Color LizardHide = Hex(0x716B4E), WingSkin = Hex(0x9A6242);
 
+        // The wild animals' coats, each a run of colours from the belly to the back (the last ones for tips, stripes and noses).
+        static readonly Color[] coyoteCoat = { Hex(0xE6D8BD), Hex(0xCBAE86), Hex(0xA67A4E), Hex(0x8E7858), Hex(0x62554A), Hex(0x2C2621) };
+        static readonly Color[] bearCoat = { Hex(0x21170F), Hex(0x38281B), Hex(0x503926), Hex(0x6B4F35), Hex(0x8C6D4B), Hex(0xB59A70) };
+
+        /// <summary>The colours of an animal's coat, from the bottom of its cell to the top; null for a swatch of one colour.</summary>
+        public static Color[] Coat(Swatch s)
+        {
+            switch (s)
+            {
+                case Swatch.CoyoteCoat: return coyoteCoat;
+                case Swatch.BearCoat: return bearCoat;
+                default: return null;
+            }
+        }
+
+        /// <summary>The colour at t (0 to 1) of a coat.</summary>
+        public static Color Along(Color[] coat, float t)
+        {
+            t = Mathf.Clamp01(t) * (coat.Length - 1);
+            int i = Mathf.Min((int)t, coat.Length - 2);
+            return Color.Lerp(coat[i], coat[i + 1], t - i);
+        }
+
         // Towns of the peoples: an elf town's birch-white boards and deep green trim; a glacian town's snow, its
         // blue-grey ice stone and the darker stone of its footings and slates. All kept well short of the team blue.
         public static readonly Color Birch = Hex(0xEFE9DA), Leaf = Hex(0x2E6B45);
@@ -213,11 +236,12 @@ namespace AgeOfVillages.View
         ClothRed, ClothRedDark, ClothBlue, ClothBlueDark,
         BlackIron, PlumCanvas, RanchRed, // the build looks; the tenth row
         CamelHide, CamelHair, OldBone, LizardHide, WingSkin, // the two great monsters; into an eleventh row
+        CoyoteCoat, BearCoat, // the wild animals' coats, each many colours (see Palette.Coat)
     }
 
     public static class Swatches
     {
-        public const int Count = (int)Swatch.WingSkin + 1;
+        public const int Count = (int)Swatch.BearCoat + 1;
 
         public static Swatch Team(int owner) { return owner == 1 ? Swatch.TeamBlue : owner == 0 ? Swatch.TeamRed : owner == Sim.Camps.Neutral ? Swatch.Neutral : owner == 2 ? Swatch.AllyGreen : owner == 3 ? Swatch.AllyPlum : owner == 4 ? Swatch.AllyBone : Swatch.Canvas; }
 
@@ -322,7 +346,7 @@ namespace AgeOfVillages.View
                 case Swatch.BogWater: return Palette.BogWater;
                 case Swatch.HagShawl: return Palette.HagShawl;
                 case Swatch.Neutral: return Palette.Wild;
-                default: return Palette.Canvas;
+                default: return Palette.Coat(s)?[2] ?? Palette.Canvas;
             }
         }
 
