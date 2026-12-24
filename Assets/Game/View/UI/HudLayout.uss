@@ -190,21 +190,16 @@
     width: auto;
 }
 
-/* ---------- States (HudState and MatchScreen put these classes on #hud) ---------- */
+/* ---------- States: HudState puts a mode's class on the regions it changes, not on #hud (see HudState.Mark) ---------- */
 
-/* A building selected: its card takes the place of the build pictures, and the console grows for its buttons (the
-   calm screen stays under 22 percent); the board moves up with it. */
-.hud--building .region.build-dock { height: 262px; }
-.hud--building .region.army-column { bottom: 266px; }
+/* A building selected: see HudState.ShowBuilding. */
 /* Held Tab: the scoreboard needs the middle, the messages wait. */
-.hud--scoreboard #event-feed, .hud--stats #event-feed { display: none; }
-.hud--building #build-bar { display: none; }
-.hud--building #building-slot { display: flex; }
+#event-feed.hud--scoreboard, #event-feed.hud--stats { display: none; }
 
-.hud--hero #selection-slot { display: flex; }
-.hud--board #army-column { display: flex; }
-.hud--shop #shop-slot { display: flex; }
-.hud--town #town-drawer { display: flex; }
+#selection-slot.hud--hero { display: flex; }
+#army-column.hud--board { display: flex; }
+#shop-slot.hud--shop { display: flex; }
+#town-drawer.hud--town { display: flex; }
 
 /* Builder collapsed (`): the console folds away and the enemy five show. */
 .hud--collapsed #build-dock,
@@ -213,12 +208,12 @@
 .hud--collapsed #builder-toggle { display: flex; }
 
 /* Scoreboard held (Tab). */
-.hud--scoreboard #scoreboard { display: flex; }
-.hud--scoreboard #announce,
-.hud--scoreboard #stats-board,
-.hud--scoreboard #fight-card,
-.hud--stats #announce,
-.hud--stats #fight-card { display: none; }
+#scoreboard.hud--scoreboard { display: flex; }
+#announce.hud--scoreboard,
+#stats-board.hud--scoreboard,
+#fight-card.hud--scoreboard,
+#announce.hud--stats,
+#fight-card.hud--stats { display: none; }
 
 /* A fight's question holds the place of the big moments while it is asked. */
 .hud--fight-card #announce { top: 250px; }

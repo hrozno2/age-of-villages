@@ -20,9 +20,10 @@ namespace AgeOfVillages.View
         {
             public BuildingAction Action;
             public Button Button;
-            public Label Text, Effect, Reason;
+            public Label Text, Reason;
             public PriceTag Cost;
-            public ProgressRing Ring;
+            public VisualElement Face;
+            public ProgressRing Ring; // made when its action first runs
             public string Why = "";
         }
 
@@ -34,8 +35,7 @@ namespace AgeOfVillages.View
         Label jobText, pips, headLevel, headHp;
         readonly List<Item> items = new List<Item>();
         readonly ActionContext ctx = new ActionContext();
-        int shownId = -1, shownDef = -1, shownTick = int.MinValue, shownJob = -1;
-        string shownKey = "";
+        int shownId = -1, shownDef = -1, shownTick = int.MinValue, shownJob = -1, shownHp = -1, shownMax;
 
         /// <summary>The row's buttons for the selected building, for tests.</summary>
         public IReadOnlyList<Button> Buttons { get { var l = new List<Button>(); foreach (var it in items) l.Add(it.Button); return l; } }
@@ -112,7 +112,7 @@ namespace AgeOfVillages.View
             }
             PanelKit.Frame(card);
             items.Clear();
-            shownId = shownDef = -1;
+            shownId = shownDef = shownHp = -1;
             shownTick = int.MinValue;
         }
 
@@ -127,7 +127,8 @@ namespace AgeOfVillages.View
             Building b = null;
             for (int i = 0; id != 0 && i < s.Buildings.Count; i++) if (s.Buildings[i].Id == id) { b = s.Buildings[i]; break; }
             if (b != null) ShowHead(s, d, b);
-            bool visible = b != null && b.Owner == player && b.Hp > 0; // demolish: an unfinished one shows its Cancel
+            bool visible = b != null && b.Owner == player && b.Hp > 0 // demolish: an unfinished one shows its Cancel
+                && b != ShopSystem.BuildingOf(s, player); // the shop has its own panel, and this card is not on the screen
             if (!visible)
             {
                 if (shownId != 0) { section.AddToClassList("hidden"); shownId = 0; shownDef = -1; }
@@ -135,18 +136,16 @@ namespace AgeOfVillages.View
             }
             if (b.Id != shownId || b.Def != shownDef)
             {
-                Layout(s, d, b);
+                ctx.S = s; ctx.D = d; ctx.Player = player; ctx.B = b; ctx.Runner = runner; ctx.Placement = placement;
                 shownId = b.Id; shownDef = b.Def;
                 shownTick = int.MinValue;
-                section.EnableInClassList("hidden", items.Count == 0);
             }
             var e = TownTech.Entry(s, b.Id);
             int jobKey = e == null ? 0 : (int)e.Job * 100000 + e.JobWhat + TownTech.HallTier(s, player) * 1000000;
             if (jobKey == shownJob && s.Tick < shownTick + RefreshTicks && s.Tick >= shownTick) return;
             shownJob = jobKey;
             shownTick = s.Tick;
-            // The set of actions can change on the same building (a boon pick opens or closes): lay it out again.
-            if (Key() != shownKey) Layout(s, d, b);
+            Layout();
             Fill(s, d, player, b);
         }
 
@@ -174,21 +173,31 @@ namespace AgeOfVillages.View
             int max = b.Complete ? TownTech.MaxHp(s, d, b) : d.buildings[b.Def].hp;
             max = Mathf.Max(1, max);
             hpFill.style.width = Length.Percent(Mathf.Clamp01(b.Hp / (float)max) * 100f);
-            string hp = b.Hp + " / " + max;
-            if (headHp.text != hp) headHp.text = hp;
+            if (b.Hp != shownHp || max != shownMax) headHp.text = b.Hp + " / " + max;
+            shownHp = b.Hp; shownMax = max;
             string lv = TownTech.Levels(d, b) ? "Lv " + TownTech.Level(s, b) : d.buildings[b.Def].id == Sim.Placement.TownHallId ? "Tier " + TownTech.HallTier(s, b.Owner) : "";
             if (headLevel.text != lv) headLevel.text = lv;
         }
 
-        void Layout(MatchState s, GameDefs d, Building b)
+        // The buttons are made again only when the building's actions are others than those shown (another kind of
+        // building, a boon pick that opens or closes); two of a kind share them, each button taking the new action.
+        void Layout()
         {
+            var actions = BuildingActions.For(ctx);
+            section.EnableInClassList("hidden", actions.Count == 0);
+            bool same = actions.Count == items.Count;
+            for (int i = 0; same && i < items.Count; i++)
+            {
+                BuildingAction a = actions[i], was = items[i].Action;
+                same = a.Name == was.Name && a.Group == was.Group && a.Icon == was.Icon && a.IconClass == was.IconClass;
+            }
+            if (same) { for (int i = 0; i < items.Count; i++) items[i].Action = actions[i]; return; }
             rows.Clear();
             items.Clear();
-            ctx.S = s; ctx.D = d; ctx.Player = runner.HumanPlayer; ctx.B = b; ctx.Runner = runner; ctx.Placement = placement;
             string group = null;
             VisualElement into = rows;
             bool groups = false;
-            foreach (var a in BuildingActions.For(ctx))
+            foreach (var a in actions)
             {
                 if (a.Group != group)
                 {
@@ -205,18 +214,7 @@ namespace AgeOfVillages.View
                 }
                 AddItem(into, a);
             }
-            shownKey = Key();
-            section.EnableInClassList("hidden", items.Count == 0);
             section.EnableInClassList("buy-section--groups", groups);
-        }
-
-        // The names of the actions the registry gives for the shown building now, in order.
-        string Key()
-        {
-            if (ctx.B == null) return "";
-            var sb = new System.Text.StringBuilder();
-            foreach (var a in BuildingActions.For(ctx)) sb.Append(a.Name).Append('|').Append(a.Group).Append(';');
-            return sb.ToString();
         }
 
         void AddItem(VisualElement into, BuildingAction a)
@@ -225,23 +223,19 @@ namespace AgeOfVillages.View
             it.Button = new Button(() => Send(it)) { name = a.Name, focusable = false };
             it.Button.ClearClassList();
             it.Button.AddToClassList("action-button");
-            var face = HudArt.Box("action-button__face", it.Button);
+            var face = it.Face = HudArt.Box("action-button__face", it.Button);
             if (!string.IsNullOrEmpty(a.IconClass)) face.Add(HudArt.Icon(a.IconClass, "action-button__image"));
             else { var icon = new DrawnIcon(a.Icon); icon.AddToClassList("action-button__icon"); face.Add(icon); }
-            it.Ring = new ProgressRing();
-            it.Ring.AddToClassList("action-button__ring");
-            face.Add(it.Ring);
             it.Cost = new PriceTag("action-button__cost");
             it.Button.Add(it.Cost);
             // The full lines stay on the button, hidden: the hover card and the tests read them.
             it.Text = HudArt.Text("", "trade-button__text action-button__hidden", it.Button);
-            it.Effect = HudArt.Text("", "buy-effect action-button__hidden", it.Button);
             it.Reason = HudArt.Text("", "trade-button__short buy-reason action-button__hidden", it.Button);
             // A disabled button takes no pointer events, so the hover card and the refused click live on its cell.
             var cell = HudArt.Box("action-cell", into, "cell-" + a.Name);
             cell.pickingMode = PickingMode.Position;
             cell.Add(it.Button);
-            HoverCard.Attach(cell, () => a.Card != null ? a.Card() : PlainCard(a));
+            HoverCard.Attach(cell, () => it.Action.Card != null ? it.Action.Card() : PlainCard(it.Action));
             cell.RegisterCallback<PointerDownEvent>(_ => { if (!it.Button.enabledSelf) Send(it); });
             items.Add(it);
         }
@@ -283,7 +277,8 @@ namespace AgeOfVillages.View
                 if (it.Button.enabledSelf != on) it.Button.SetEnabled(on);
                 it.Button.EnableInClassList("done", why == "Done" || why == "Top level" || why == "Top tier");
                 float f = a.Progress != null ? a.Progress() : -1f;
-                it.Ring.Set(f);
+                if (it.Ring == null && f >= 0f) { it.Ring = new ProgressRing(); it.Ring.AddToClassList("action-button__ring"); it.Face.Add(it.Ring); }
+                if (it.Ring != null) it.Ring.Set(f);
                 it.Button.EnableInClassList("running", f >= 0f);
             }
         }
