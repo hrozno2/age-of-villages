@@ -151,8 +151,11 @@ namespace AgeOfVillages.View.Tests
         {
             foreach (int seed in seeds)
             {
-                int fine = Town(Flats(seed)).triangles.Length / 3, low = Town(Flats(seed), true).triangles.Length / 3;
-                Debug.Log("[ghost town] seed " + seed + ": " + fine + " triangles, " + low + " on Low");
+                var map = Flats(seed);
+                int low = Town(map, true).triangles.Length / 3;
+                var clock = System.Diagnostics.Stopwatch.StartNew();
+                int fine = Town(map).triangles.Length / 3;
+                Debug.Log("[ghost town] seed " + seed + ": " + fine + " triangles made in " + clock.ElapsedMilliseconds + " ms, " + low + " on Low");
                 Assert.Less(fine, 70000, "seed " + seed);
                 Assert.Less(low, 28000, "seed " + seed + " on Low");
             }
