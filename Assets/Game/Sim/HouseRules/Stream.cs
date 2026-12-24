@@ -561,9 +561,7 @@ namespace AgeOfVillages.Sim
             var need = d.houseRules.stream.botHallPosts;
             int tier = TownTech.HallTier(s, player);
             if (need == null || tier > need.Count) return true;
-            int posts = 0;
-            foreach (var post in s.HouseRules.Posts) if (TownTech.Find(s, post.Building)?.Owner == player) posts++;
-            return posts >= need[tier - 1];
+            return StreamOrders.SoldierBuildings(s, player).Count >= need[tier - 1];
         }
 
         // The trail where the enemy has the most soldiers near the bot's own next tower, if that is more than its own there; -1 for none.

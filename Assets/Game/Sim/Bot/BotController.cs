@@ -90,7 +90,6 @@ namespace AgeOfVillages.Sim
         public string Level;
         [NotSaved] BotLevelDef level;
         [NotSaved] bool levelResolved;
-        int thinks; // QA round: thinks asked for, for the level's thinkEvery
 
         public BotController(int player, int seed)
         {
@@ -121,8 +120,6 @@ namespace AgeOfVillages.Sim
             }
 
             if (!levelResolved) { level = BotLevels.Get(d, Level); levelResolved = true; }
-            if (level != null && level.thinkEvery > 1 && thinks++ % level.thinkEvery != 0) return;
-            int firstOut = output.Count;
             if (!focusResolved) ResolveFocus(s, d);
             Walls.Focus = focus != null ? focus.id : null;
             Walls.Think(player, m, output);
@@ -130,7 +127,7 @@ namespace AgeOfVillages.Sim
             bool placedAsk = false;
             if (!Stream.On(s)) // the core game has only its own build order
             {
-                placedAsk = AnswersAsks && (level == null || !level.ignoresAsks) && AnswerAsks(s, d, output); // wiring: the heroes' chat requests first
+                placedAsk = AnswersAsks && AnswerAsks(s, d, output); // wiring: the heroes' chat requests first
                 if (!placedAsk) placedAsk = PlanBuild(s, d, output); // loop-town: the heroes' likes, sidequests and sets (BotTownPlan.cs)
                 if (!placedAsk) placedAsk = FactionBuild(s, d, output); // factions round (Faction/BotFaction.cs)
                 if (!placedAsk) placedAsk = PeoplesBuild(s, d, output); // peoples round: the Humans' Depot (BotPeoples.cs)
@@ -141,7 +138,7 @@ namespace AgeOfVillages.Sim
             if (!placedAsk && !Gather(s, d, output)) Build(s, d, output);
             Stream.Bot(s, d, player, output); // the core game: trails, levels, buffs, everything onto one trail; after the building, whose step is gone when a level takes its money
             SellWood(s, d, output);
-            MarketSystem.BotThink(s, d, player, output); // market round: banked gold buys wood or food (Badlands)
+            MarketSystem.BotThink(s, d, player, output, level != null ? level.buyWoodBelow : 0); // market round: banked gold buys wood or food (Badlands)
             FillBoard(s, d, output);
             if (AnswersAsks) AnswerBondAsks(s, d, output);
             Retarget(s, d, output);
@@ -157,7 +154,6 @@ namespace AgeOfVillages.Sim
             BotLattice.Think(s, d, player, output); // Ancient Elves
             BotHand.Think(s, d, player, Level, output); // the Sheriff's Hand
             if (UsesPeoples) BotBargains.Think(s, d, player, output); // peoples round, Hag Covens
-            BotLevels.Filter(s, d, player, level, output, firstOut); // QA round
         }
 
         /// <summary>wiring: whether the bot answers its heroes' chat requests (Badlands with morale only). On by default.</summary>
@@ -286,7 +282,8 @@ namespace AgeOfVillages.Sim
             var sp = ShopSystem.Of(s, player);
             var b = ShopSystem.BuildingOf(s, player);
             if (sp == null || b == null || d.shop == null) return;
-            if (!sp.Auto) output.Add(new SetShopAuto { Player = player, On = true });
+            bool items = level == null || s.Tick >= level.itemsFromTicks;
+            if (sp.Auto != items) output.Add(new SetShopAuto { Player = player, On = items });
             ShopLoop(s, d, sp, output); // loop-shop round (BotShop.cs)
             if (b.HandSet && b.Assigned == 0 && s.Players[player].Population >= d.shop.botStaffPopulation)
                 output.Add(new AutoWorkers { Player = player, BuildingId = b.Id });
@@ -331,11 +328,10 @@ namespace AgeOfVillages.Sim
 
             var b = d.buildings[def];
             var p = s.Players[player];
-            var save = BotGathering.Saving(s, d, player); // Badlands: the next hall tier's price stays in stock
-            if (level != null && s.Tick < level.soldiersFromTicks && BotLevels.IsSoldierBuilding(d, def)) return; // QA round: late soldiers
-            int idle = level != null && b.costGold > 0 ? level.idleGold : 0; // QA round: gold left idle
+            var save = BotGathering.Saving(s, d, player, level != null && level.hallEarly); // Badlands: the next hall tier's price stays in stock
+            if (level != null && BotLevels.IsSoldierBuilding(d, def) && s.Tick < (StreamOrders.SoldierBuildings(s, player).Count + 1) * level.soldierEvery) return; // the level's pace
             FactionSystem.BuildingCost(s, d, player, def, out int costWood, out int costGold); // what it really costs (the core game: copies dearer, the first free)
-            if (p.Wood < (costWood + save.Wood) * 1000L || p.Gold < (costGold + save.Gold + idle) * 1000L) return; // wait for it
+            if (p.Wood < (costWood + save.Wood) * 1000L || p.Gold < (costGold + save.Gold) * 1000L) return; // wait for it
 
             TilePos origin;
             if (FindSite(s, d, def, out origin))
@@ -534,8 +530,6 @@ namespace AgeOfVillages.Sim
         {
             if (!BuysTechOn(s) || s.Tech == null || d.tech == null) return;
             var p = s.Players[player];
-            if (level != null && level.techReserve != 0) // QA round: the level keeps more (or less) back from tech
-                p = new PlayerState { Wood = p.Wood - level.techReserve * 1000, Gold = p.Gold - level.techReserve * 1000, BoardSlots = p.BoardSlots };
 
             // Fusing costs nothing, so it is not the purchase.
             for (int slot = 0; slot < p.BoardSlots.Length; slot++)
@@ -553,7 +547,7 @@ namespace AgeOfVillages.Sim
                 output.Add(new BuyHallTier { Player = player });
                 return;
             }
-            var save = BotGathering.Saving(s, d, player); // Badlands: research and levels leave the next tier's price
+            var save = BotGathering.Saving(s, d, player, level != null && level.hallEarly); // Badlands: research and levels leave the next tier's price
             if (save.Wood > 0 || save.Gold > 0) p = new PlayerState { Wood = p.Wood - save.Wood * 1000, Gold = p.Gold - save.Gold * 1000 };
 
             if (focus != null && BuyFocusTech(s, d, p, output)) return;

@@ -136,8 +136,8 @@ namespace AgeOfVillages.Sim
 
         /// <summary>The bot's market (live rules only): with more than botBuyAboveGold banked, it buys a lot of whichever
         /// of wood and food is under botBuyBelowStock (the lower first), while the price stays under botMaxPercent above base
-        /// and the purchase leaves botKeepGold. At most one trade per call. Commands only.</summary>
-        public static void BotThink(MatchState s, GameDefs d, int player, System.Collections.Generic.List<Command> output)
+        /// and the purchase leaves botKeepGold. At most one trade per call. Commands only. A bot level can want more wood (woodBelow).</summary>
+        public static void BotThink(MatchState s, GameDefs d, int player, System.Collections.Generic.List<Command> output, int woodBelow = 0)
         {
             if (!Live(s, d)) return;
             var mr = d.market;
@@ -146,7 +146,7 @@ namespace AgeOfVillages.Sim
             var b = FirstMarket(s, d, player);
             if (b == null) return;
             Resource want = Resource.None;
-            if (p.Wood < mr.botBuyBelowStock * 1000L && (p.Food >= mr.botBuyBelowStock * 1000L || p.Wood <= p.Food)) want = Resource.Wood;
+            if (p.Wood < System.Math.Max(woodBelow, mr.botBuyBelowStock) * 1000L && (p.Food >= mr.botBuyBelowStock * 1000L || p.Wood <= p.Food)) want = Resource.Wood;
             else if (p.Food < mr.botBuyBelowStock * 1000L) want = Resource.Food;
             if (want == Resource.None || PressurePercent(s, player, want) >= mr.botMaxPercent) return;
             if (p.Gold - BuyPrice(s, d, player, want) * 1000L < mr.botKeepGold * 1000L) return;
