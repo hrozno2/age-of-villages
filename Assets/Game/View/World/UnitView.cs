@@ -11,7 +11,7 @@ namespace AgeOfVillages.View
     /// Pure math on cached transforms each frame: nothing allocates. On the Low graphics level (or off screen) the
     /// figure is one mesh that only bobs and leans.
     /// </summary>
-    public sealed class UnitView : MonoBehaviour
+    public sealed partial class UnitView : MonoBehaviour
     {
         public int EntityId;
         public int Owner;
@@ -368,7 +368,7 @@ namespace AgeOfVillages.View
         public void Render(float alpha, float dt)
         {
             float now = ViewClock.Time;
-            if (Dying) { RenderDeath(now); return; }
+            if (Dying) { if (DefId == "flyer") Crash(now); else RenderDeath(now); return; }
             StepMark();
 
             var pos = Vector3.Lerp(Previous, Current, alpha);
@@ -423,12 +423,13 @@ namespace AgeOfVillages.View
                 return;
             }
             // Dust where a foot or hoof comes down: every beat of a horse, every second step on foot.
-            if (Fx != null && walk > 0.5f && (int)(before / (style.Gait == Gait.Biped ? Mathf.PI * 2f : Mathf.PI)) != (int)(phase / (style.Gait == Gait.Biped ? Mathf.PI * 2f : Mathf.PI)))
+            if (Fx != null && walk > 0.5f && style.Gait != Gait.Flyer && (int)(before / (style.Gait == Gait.Biped ? Mathf.PI * 2f : Mathf.PI)) != (int)(phase / (style.Gait == Gait.Biped ? Mathf.PI * 2f : Mathf.PI)))
                 Fx.Step(pos - facing * new Vector3(0f, 0f, style.Gait == Gait.Biped ? 0.06f : 0.25f), style.Gait == Gait.Biped ? 0.24f : 0.2f + Parts.Height * 0.28f);
             switch (style.Gait)
             {
                 case Gait.Rider: Rider(now, walk, run); break;
                 case Gait.Quadruped: Quadruped(now, walk); break;
+                case Gait.Flyer: Flight(now, walk); break;
                 default: Biped(now, walk, run); break;
             }
         }
