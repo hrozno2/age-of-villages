@@ -23,6 +23,7 @@ namespace AgeOfVillages.Sim
         {
             Formations.Prepare(s, d); // loop-town: creeps' places round their hero
             MapEventSystem.Sync(s, d); // map events round: a strip an event has shut
+            foreach (var u in s.Units) u.Stood = u.Pos;
             for (int i = 0; i < s.Units.Count; i++)
             {
                 var u = s.Units[i];
@@ -33,7 +34,6 @@ namespace AgeOfVillages.Sim
                 TrainSystem.Hold(s, d, u, was);
                 NightFreight.Hold(s, d, u, was); // content wave: Ironhorse Cut
                 MapEventSystem.Hold(s, d, u, was); // map events round
-                ObjectiveSystem.Drag(s, u, was); // objectives lane: a sandstorm slows everyone
             }
             Separate(s);
         }
@@ -355,7 +355,7 @@ namespace AgeOfVillages.Sim
             {
                 var t = s.Units[i];
                 if (t.Id != id) continue;
-                aim = t.Pos;
+                aim = Stream.On(s) ? t.Stood : t.Pos; // the core game: nobody gains by moving after its target
                 return t.Hp > 0;
             }
             for (int i = 0; i < s.Buildings.Count; i++)
