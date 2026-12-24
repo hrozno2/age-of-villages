@@ -234,15 +234,15 @@ namespace AgeOfVillages.View
             }
         }
 
-        /// <summary>Has the worker make every effect, the interface's first, and the beds and cues that are wanted so far. (Those are
-        /// made when first asked for: a bed is over 2 MB, and a match uses four or five.)</summary>
+        /// <summary>Has the worker make every effect, and the beds and cues that are wanted so far: the interface's sounds and the beds first.
+        /// (Beds and cues are made when first asked for: a bed is over 2 MB, and a match uses four or five.)</summary>
         void MakeClips()
         {
             lock (sync)
             {
                 urgent.Clear(); normal.Clear(); done.Clear();
                 for (int i = 0; i < Synth.Count; i++) (Synth.BusOf((Sound)i) == Bus.Ui ? urgent : normal).Enqueue(i);
-                for (int i = 0; i < Beds.Count; i++) if (bedAsked[i]) normal.Enqueue(Synth.Count + i);
+                for (int i = 0; i < Beds.Count; i++) if (bedAsked[i]) urgent.Enqueue(Synth.Count + i);
                 for (int i = 0; i < Score.Count; i++) if (cueAsked[i]) normal.Enqueue(Synth.Count + Beds.Count + i);
                 Monitor.Pulse(sync);
             }
