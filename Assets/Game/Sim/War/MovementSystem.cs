@@ -474,8 +474,10 @@ namespace AgeOfVillages.Sim
                 case HeroMode.Retreat:
                     // QA 2 I1: backing off on a team call, the hero walks to the call's hold point (its front
                     // structure), not all the way home; any other retreat takes the field home.
-                    if (t == null || !t.HasWalk) return false;
-                    return WalkStraight(s, d, u, def, t, ref chase, ref defending, ref detour);
+                    if (t != null && t.HasWalk) return WalkStraight(s, d, u, def, t, ref chase, ref defending, ref detour);
+                    // The core game: the field home ends at a guard spot, and houses push some of those out to where nobody heals.
+                    if (Stream.On(s) && Defence.InZone(s, d, h.Owner, u.Pos)) detour = Detour(s, d, u, HeroRoute.ArrivalPoint(s, d, h));
+                    return false;
                 case HeroMode.Fight:
                     return false;
             }
