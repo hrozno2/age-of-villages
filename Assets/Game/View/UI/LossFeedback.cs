@@ -371,7 +371,7 @@ namespace AgeOfVillages.View
             sum.Rows.Add(Row("Hero items " + itemsWhen, itemsA.ToString(), itemsB.ToString(), itemsA - itemsB, 2));
             sum.Rows.Add(Row("Hero deaths", a.HeroDeaths.ToString(), b.HeroDeaths.ToString(), b.HeroDeaths - a.HeroDeaths, 3));
             sum.Rows.Add(Row("Average hero level", TeamTally.Level(levelA), TeamTally.Level(levelB), levelA - levelB, 5));
-            sum.Rows.Add(Row("Gold not spent while heroes needed items", Time(a.IdleAskTicks), Time(b.IdleAskTicks), b.IdleAskTicks - a.IdleAskTicks, 600));
+            if (!core) sum.Rows.Add(Row("Gold not spent while heroes needed items", Time(a.IdleAskTicks), Time(b.IdleAskTicks), b.IdleAskTicks - a.IdleAskTicks, 600));
             sum.Rows.Add(Row("Time with full storage", Time(a.FullStoreTicks), Time(b.FullStoreTicks), b.FullStoreTicks - a.FullStoreTicks, 600));
             if (!core && Signatures.Active(d) && s.Shop != null && s.Shop.Players.Length == 2) // hero paths round
             {
@@ -395,7 +395,7 @@ namespace AgeOfVillages.View
                     found.Add(Pair((itemsB - itemsA) * 600, "Your heroes had " + Count(itemsA, "item") + " " + itemsWhen + "; theirs had " + itemsB + (opens > 0 ? ". Your town had " + s.Players[me].Population + " people and the Hero Shop opens at " + opens + ": build Houses early." : core ? ". Keep some gold for the Hero Shop." : ". Build the Hero Shop and the buildings your heroes ask for early.")));
                 if (a.HeroDeaths - b.HeroDeaths >= deathsGap)
                     found.Add(Pair((a.HeroDeaths - b.HeroDeaths) * 300, "Your heroes died " + Count(a.HeroDeaths, "time") + "; theirs " + b.HeroDeaths + (core ? ". Gear them, and send soldiers down their trails." : ". Gear them first, and feast before big fights.")));
-                if (a.IdleAskTicks >= idle && a.IdleAskTicks > b.IdleAskTicks)
+                if (!core && a.IdleAskTicks >= idle && a.IdleAskTicks > b.IdleAskTicks) // the core game's shop spends by itself
                     found.Add(Pair(a.IdleAskTicks / 2, "Your gold sat idle for " + Time(a.IdleAskTicks) + " while your heroes asked for things. Build what they ask for."));
                 if (a.FullStoreTicks >= full && a.FullStoreTicks > b.FullStoreTicks)
                     found.Add(Pair(a.FullStoreTicks / 4, "Your storage was full for " + Time(a.FullStoreTicks) + (core ? ". Spend it: grow the hall, level up, build more." : ". Spend it on your heroes: a Feast, the Hero Shop, provisions.")));
@@ -408,7 +408,7 @@ namespace AgeOfVillages.View
                     found.Add(Pair((itemsA - itemsB) * 600, "Your heroes had " + Count(itemsA, "item") + " " + itemsWhen + "; theirs had " + itemsB + "."));
                 if (b.HeroDeaths - a.HeroDeaths >= deathsGap)
                     found.Add(Pair((b.HeroDeaths - a.HeroDeaths) * 300, "Your heroes died " + Count(a.HeroDeaths, "time") + "; theirs " + b.HeroDeaths + "."));
-                if (b.IdleAskTicks - a.IdleAskTicks >= idle)
+                if (!core && b.IdleAskTicks - a.IdleAskTicks >= idle)
                     found.Add(Pair((b.IdleAskTicks - a.IdleAskTicks) / 2, "Your gold went to work: idle " + Time(a.IdleAskTicks) + " while heroes asked; theirs " + Time(b.IdleAskTicks) + "."));
             }
             found.Sort((x, y) => y.Key.CompareTo(x.Key));
