@@ -6,15 +6,15 @@ using UnityEngine.UIElements;
 namespace AgeOfVillages.View
 {
     /// <summary>
-    /// The core game: a choice that worked shows once over the buildings it changed, a few words that rise and fade:
-    /// "Riders stronger" or "Riders come sooner" over a soldier building whenever the rules' own number for it went up, a
-    /// finished University upgrade over the towers, a pick on the build board over the town hall.
+    /// The core game: a choice that worked shows once, over the town hall, a few words that rise and fade: "Riders
+    /// stronger" or "Riders come sooner" when the rules' own number for a soldier building went up ("Soldiers" for more
+    /// than one), a finished University upgrade and a pick on the build board by name.
     /// </summary>
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class StrongerMarks : IHudPart
     {
         const int LookTicks = 10;
-        const float Life = 2.6f, Rise = 46f;
+        const float Life = 2.6f, Rise = 46f, Gap = 1.5f; // seconds; after a gap a mark has risen clear of the next one
 
         sealed class Mark { public Label Label; public Vector3 At; public float Born; }
 
@@ -28,7 +28,7 @@ namespace AgeOfVillages.View
         readonly Dictionary<int, Vector2Int> soldiers = new Dictionary<int, Vector2Int>(); // building id: percent stronger, wait
         readonly List<Mark> marks = new List<Mark>();
 
-        /// <summary>The words of the marks that show now (tests).</summary>
+        /// <summary>The words of the marks that show now or wait their turn (tests).</summary>
         public static readonly List<string> Shown = new List<string>();
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -59,29 +59,30 @@ namespace AgeOfVillages.View
         {
             int me = runner.HumanPlayer;
             var mine = StreamOrders.SoldierBuildings(s, me);
+            string who = null; bool stronger = false;
             foreach (var b in s.Buildings)
             {
                 int unit = b.Complete && mine.Contains(b.Id) ? DefIndex.Unit(d, d.buildings[b.Def].unlocksUnit) : -1;
                 if (unit < 0) continue;
                 var now = new Vector2Int(AgeOfVillages.Sim.Stream.Better(s, d, b, unit, "hp") + AgeOfVillages.Sim.Stream.Better(s, d, b, unit, "damage"), BuildBoard.Wait(s, d, me, unit, 1000));
                 if (soldiers.TryGetValue(b.Id, out var was) && (now.x > was.x || now.y < was.y))
-                    Show(d, b, HudController.Plural(d.units[unit].name) + (now.x > was.x ? " stronger" : " come sooner"));
+                {
+                    string name = HudController.Plural(d.units[unit].name);
+                    who = who == null || who == name ? name : "Soldiers";
+                    stronger |= now.x > was.x;
+                }
                 soldiers[b.Id] = now;
             }
 
+            if (who != null) OverHall(who + (stronger ? " stronger" : " come sooner"));
+
             var up = s.HouseRules.Upgraded;
             for (int i = first ? up.Count : upgrades; i < up.Count; i++)
-            {
-                if (up[i] / 1000 != me) continue;
-                var u = d.houseRules.stream.upgrades[up[i] % 1000];
-                bool towers = u.stat.StartsWith("tower");
-                foreach (var b in s.Buildings)
-                    if (b.Owner == me && b.Complete && (towers ? d.buildings[b.Def].towerDamage > 0 : d.buildings[b.Def].id == u.building)) Show(d, b, u.name);
-            }
+                if (up[i] / 1000 == me) OverHall(d.houseRules.stream.upgrades[up[i] % 1000].name);
             upgrades = up.Count;
         }
 
-        /// <summary>A pick on the build board, by name, over the player's town hall.</summary>
+        /// <summary>A few words over the player's town hall.</summary>
         public static void OverHall(string words)
         {
             var c = Current;
@@ -104,11 +105,13 @@ namespace AgeOfVillages.View
         {
             at.y = WorldGround.Height(at.x, at.z) + 3.4f;
             var label = HudArt.Text(words, "world-label stronger-mark", layer);
-            marks.Add(new Mark { Label = label, At = at, Born = ViewClock.Time });
+            float born = ViewClock.Time;
+            foreach (var k in marks) if (k.At == at) born = Mathf.Max(born, k.Born + Gap); // over the same place one after the other
+            marks.Add(new Mark { Label = label, At = at, Born = born });
             Shown.Add(words);
         }
 
-        // Each mark over its building, a little higher every frame, gone when its time is up.
+        // Each mark over its place once its turn comes, a little higher every frame, gone when its time is up.
         void Move()
         {
             var cam = Camera.main;
@@ -118,9 +121,9 @@ namespace AgeOfVillages.View
                 var k = marks[i];
                 float age = (ViewClock.Time - k.Born) / Life;
                 if (age >= 1f) { k.Label.RemoveFromHierarchy(); marks.RemoveAt(i); Shown.RemoveAt(i); continue; }
-                bool ahead = Vector3.Dot(k.At - cam.transform.position, cam.transform.forward) > 0f;
-                k.Label.style.opacity = ahead ? Mathf.Clamp01((1f - age) * 3f) : 0f;
-                if (!ahead) continue;
+                bool shows = age >= 0f && Vector3.Dot(k.At - cam.transform.position, cam.transform.forward) > 0f;
+                k.Label.style.opacity = shows ? Mathf.Clamp01((1f - age) * 3f) : 0f;
+                if (!shows) continue;
                 var at = RuntimePanelUtils.CameraTransformWorldToPanel(root.panel, k.At, cam);
                 k.Label.style.left = at.x;
                 k.Label.style.top = at.y - Rise * age;

@@ -188,7 +188,7 @@ namespace AgeOfVillages.View
                     float a = Noise.Hash(i, Time.frameCount, 9101) * Mathf.PI * 2f;
                     float d = 3f + Noise.Hash(i, Time.frameCount, 9102) * 16f;
                     var p = focus + new Vector3(Mathf.Cos(a) * d, 0f, Mathf.Sin(a) * d * 0.8f);
-                    if (!Open(map, p)) { l.Live = false; continue; }
+                    if (!MapLook.Of(map).Desert || !Open(map, p)) { l.Live = false; continue; }
                     l.Pos = p;
                     l.Heading = Noise.Hash(i, Time.frameCount, 9103) * 360f;
                     l.Timer = 0.5f + Noise.Hash(i, Time.frameCount, 9104) * 3f;
@@ -247,7 +247,7 @@ namespace AgeOfVillages.View
                 {
                     float a = Noise.Hash(i, Time.frameCount, 9201) * Mathf.PI * 2f;
                     var p = focus - wind * 8f + new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)) * (6f + Noise.Hash(i, Time.frameCount, 9202) * 10f);
-                    if (!Open(map, p) || (scape != null && scape.Zones != null && scape.Zones.Calm(new Vector2(p.x, p.z)) > 0.5f))
+                    if (!MapLook.Of(map).Desert || !Open(map, p) || (scape != null && scape.Zones != null && scape.Zones.Calm(new Vector2(p.x, p.z)) > 0.5f))
                     {
                         d.Born = now + 1.5f;
                         continue;
