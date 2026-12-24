@@ -46,6 +46,17 @@ namespace AgeOfVillages.View
             return mesh;
         }
 
+        static Mesh manaBar;
+
+        /// <summary>The fill of a hero's mana bar, just under its health bar.</summary>
+        public static Mesh HeroManaBar()
+        {
+            if (manaBar != null) return manaBar;
+            var k = new MeshKit();
+            k.Quad(new Vector3(0, -0.075f, -0.002f), new Vector3(0, -0.02f, -0.002f), new Vector3(1, -0.02f, -0.002f), new Vector3(1, -0.075f, -0.002f), Swatch.Electric, 0.2f, 1f, true);
+            return manaBar = k.ToMesh("Hero mana bar");
+        }
+
         // ---------------------------------------------------------------- heroes (figure space, scaled by HeroScale)
         //
         // Every hero reads by its outline first, from above as well as from the side, because the match camera looks

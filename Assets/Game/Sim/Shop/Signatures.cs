@@ -98,7 +98,7 @@ namespace AgeOfVillages.Sim
             var items = k < 0 ? null : BuildPaths.Items(s, d, h.Def, k);
             if (items == null) return 0;
             int n = 0;
-            foreach (int it in items) if (h.Items.Contains(it)) n++;
+            foreach (int it in items) if (StreamItems.On(d) ? StreamItems.Has(d, h, it) : h.Items.Contains(it)) n++;
             return n;
         }
 
@@ -108,6 +108,7 @@ namespace AgeOfVillages.Sim
             if (h == null || !Active(d)) return 0;
             int k = BuildPaths.ChosenIndex(s, d, h);
             if (k < 0) return 0;
+            if (StreamItems.On(d)) return StreamItems.Stage(d, h);
             var items = BuildPaths.Items(s, d, h.Def, k);
             if (items == null || items.Length == 0) return 0;
             if (h.Items.Contains(items[items.Length - 1])) return 2;
@@ -157,7 +158,7 @@ namespace AgeOfVillages.Sim
         /// <summary>The home building the hero's capstone waits for (-1: none, or it stands).</summary>
         public static int MissingHome(MatchState s, GameDefs d, HeroState h)
         {
-            if (h == null || !Active(d)) return -1;
+            if (h == null || !Active(d) || StreamItems.On(d)) return -1; // the core game's items need no workshop
             var p = PathOf(s, d, h);
             int home = HomeDef(d, p);
             return home < 0 || HasComplete(s, h.Owner, home) ? -1 : home;
@@ -314,10 +315,14 @@ namespace AgeOfVillages.Sim
         {
             if (def == null || s.Shop == null || s.Shop.Buffs.Count == 0) return def;
             int pct = BuffPercent(s, u.Id, BuffStat.Speed);
-            if (pct <= 0) return def;
+            return pct <= 0 ? def : AtSpeed(s, def, Pct(def.speed, pct));
+        }
+
+        /// <summary>A kept copy of the def at this speed.</summary>
+        internal static UnitDef AtSpeed(MatchState s, UnitDef def, int speed)
+        {
             var sh = s.Shop;
             if (sh.Fast == null) sh.Fast = new List<KeyValuePair<UnitDef, UnitDef>>();
-            int speed = Pct(def.speed, pct);
             foreach (var kv in sh.Fast) if (ReferenceEquals(kv.Key, def) && kv.Value.speed == speed) return kv.Value;
             var copy = new UnitDef
             {

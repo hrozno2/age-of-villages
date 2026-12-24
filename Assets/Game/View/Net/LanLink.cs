@@ -18,6 +18,10 @@ namespace AgeOfVillages.View
     public sealed class LanLink : IDisposable
     {
         public const int Port = 47770;
+        /// <summary>The longest line taken from another machine; one that sends a longer one is cut off.</summary>
+        public const int MaxLine = 64 * 1024;
+        // A machine that stops reading (asleep, unplugged) holds the game up this long at most, then it is cut off.
+        const int SendMilliseconds = 3000;
 
         sealed class Conn
         {
@@ -76,13 +80,14 @@ namespace AgeOfVillages.View
                 catch (Exception) { return; }
                 int id;
                 lock (conns) id = nextId++;
-                Adopt(client, id);
+                try { Adopt(client, id); } catch (Exception) { client.Close(); } // gone again already: the next one can still join
             }
         }
 
         void Adopt(TcpClient client, int id)
         {
             client.NoDelay = true;
+            client.SendTimeout = SendMilliseconds;
             var stream = client.GetStream();
             var conn = new Conn { Id = id, Client = client, Out = new StreamWriter(stream, new UTF8Encoding(false)) { AutoFlush = true, NewLine = "\n" } };
             lock (conns) conns[id] = conn;
@@ -92,13 +97,25 @@ namespace AgeOfVillages.View
                 try
                 {
                     string line;
-                    while (!closed && (line = reader.ReadLine()) != null) inbox.Enqueue(new KeyValuePair<int, string>(id, line));
+                    while (!closed && (line = ReadLine(reader)) != null) inbox.Enqueue(new KeyValuePair<int, string>(id, line));
                 }
                 catch (Exception) { }
                 conn.Closed = true;
                 inbox.Enqueue(new KeyValuePair<int, string>(id, null));
             }) { IsBackground = true, Name = "LAN read " + id };
             t.Start();
+        }
+
+        // The next line, or null when the other end closed or sends more than any order of the game needs.
+        static string ReadLine(StreamReader reader)
+        {
+            var text = new StringBuilder();
+            for (int c = reader.Read(); c >= 0 && text.Length < MaxLine; c = reader.Read())
+            {
+                if (c == '\n') return text.ToString();
+                text.Append((char)c);
+            }
+            return null;
         }
 
         /// <summary>The next line that arrived, with the connection it came on; a null line means it closed.</summary>
@@ -115,7 +132,7 @@ namespace AgeOfVillages.View
             lock (conns) if (!conns.TryGetValue(conn, out c)) return;
             if (c.Closed) return;
             try { lock (c) c.Out.WriteLine(line); }
-            catch (Exception) { c.Closed = true; }
+            catch (Exception) { c.Closed = true; c.Client.Close(); } // its reader ends too, and the game hears that it left
         }
 
         public void SendAll(string line, int except = -1)

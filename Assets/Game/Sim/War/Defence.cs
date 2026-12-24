@@ -19,6 +19,7 @@ namespace AgeOfVillages.Sim
         public static bool InZone(MatchState s, GameDefs d, int player, Vec2i p)
         {
             if (player < 0 || player >= s.Map.TownHalls.Length) return false;
+            if (Stream.On(s)) return Placement.InZone(s, d, player, new TilePos(p.X / Geo.Tile, p.Y / Geo.Tile)); // the core game: home is the land the town may build on
             long r = (long)TownGrowth.Radius(s, d, player) * Geo.Tile;
             return Geo.DistSq(p, HallCentre(s, d, player)) <= r * r;
         }
@@ -40,12 +41,12 @@ namespace AgeOfVillages.Sim
             at = default(Vec2i);
             if (player < 0 || player >= s.Map.TownHalls.Length) return false;
             var centre = HallCentre(s, d, player);
-            long r = (long)TownGrowth.Radius(s, d, player) * Geo.Tile, best = r * r;
+            long best = long.MaxValue;
             int bestId = 0;
             for (int i = 0; i < s.Units.Count; i++)
             {
                 var u = s.Units[i];
-                if (!Sides.Hostile(s, u.Owner, player) || u.Owner == Camps.Neutral || u.Hp <= 0) continue;
+                if (!Sides.Hostile(s, u.Owner, player) || u.Owner == Camps.Neutral || u.Hp <= 0 || !InZone(s, d, player, u.Pos)) continue;
                 long dist = Geo.DistSq(u.Pos, centre);
                 if (dist > best || (dist == best && bestId != 0 && u.Id > bestId)) continue;
                 best = dist; bestId = u.Id; at = u.Pos;

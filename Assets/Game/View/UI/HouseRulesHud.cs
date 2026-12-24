@@ -127,7 +127,7 @@ namespace AgeOfVillages.View
             shownTick = int.MinValue; sigRush = sigBounty = sigTime = int.MinValue; sigFree = 0;
             seenEvents = s.HouseRules.Total;
             LastLine = "";
-            Show(row, HouseRules.Any(s));
+            Show(row, (s.HouseRules.On & ~(int)HouseRule.Stream) != 0); // the core game itself has no line here
             rush.text = bounty.text = guard.text = free.text = "";
             Show(rush, HouseRules.On(s, HouseRule.GoldRush));
             Show(bounty, HouseRules.On(s, HouseRule.BountyBoard));
@@ -180,17 +180,21 @@ namespace AgeOfVillages.View
                 case HouseRuleEventKind.BoardPicked: // the build board: ours in full, theirs only the build itself
                     var picked = BoardPick(m, e);
                     if (picked == null) return true;
+                    if (ours) StrongerMarks.OverHall(picked.name);
                     if (ours) Post(e.Player, (e.Hero == 3 ? "Perk: " : e.Hero == 0 ? "Your build: " : "You chose ") + picked.name, picked.text);
                     else if (e.Hero == 0) Post(e.Player, "They chose " + picked.name, "");
                     return true;
                 case HouseRuleEventKind.Stampede:
-                    Post(e.Player, ours ? "Stampede!" : "Enemy stampede!", e.Gold + " riders charge down the " + StreamActions.LaneName(e.Hero));
+                    Post(e.Player, ours ? "Stampede!" : "Enemy stampede!", e.Gold + " soldiers charge down the " + StreamActions.LaneName(e.Hero));
+                    return true;
+                case HouseRuleEventKind.Roar:
+                    Post(e.Player, ours ? "The Ruckus roars!" : "The enemy roars!", (ours ? "Our" : "Their") + " buildings send soldiers faster for " + HudArt.Seconds(m.Defs.houseRules.stream.ruckus.roarTicks) + " seconds");
                     return true;
                 case HouseRuleEventKind.Revived:
                     if (ours) Post(e.Player, "Revival Tent", "a fallen soldier is back on its feet at home"); // said again only after a while (the feed's repeat)
                     return true;
                 default:
-                    return e.Kind == HouseRuleEventKind.RelicTaken || e.Kind == HouseRuleEventKind.Converted;
+                    return e.Kind == HouseRuleEventKind.RelicTaken || e.Kind == HouseRuleEventKind.Converted || e.Kind == HouseRuleEventKind.ScrapBlast;
             }
         }
 

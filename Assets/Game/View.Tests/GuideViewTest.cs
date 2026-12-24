@@ -1,5 +1,6 @@
 using System.Collections;
 using System.IO;
+using System.Linq;
 using AgeOfVillages.Sim;
 using NUnit.Framework;
 using UnityEngine;
@@ -11,7 +12,7 @@ using UnityEngine.UIElements;
 namespace AgeOfVillages.View.Tests
 {
     // The tutorial: the menu's Tutorial starts one ordinary core-game match on Badlands against the easiest town; the
-    // deputy's tips come one at a time when the match gives a reason, the panels they are about come with them, Esc
+    // deputy's tips come one at a time when the match gives a reason, Esc
     // opens the pause menu, and "Skip all tips" leaves a normal match running. With AOV_GUIDE_SHOTS=<folder> (or by
     // default ~/.cache/age-of-villages/guide-shots) the tips are written as PNGs.
     public class GuideViewTest
@@ -157,9 +158,8 @@ namespace AgeOfVillages.View.Tests
             bool tipListed = false;
             for (int i = 0; i < EventFeed.Current.Count; i++) tipListed |= EventFeed.Current.TextOf(i).StartsWith(TrainingOverlay.Speaker);
             Assert.IsTrue(tipListed, "the tip is in the list");
-            Assert.IsFalse(Shown(hud.Root.Q(StreamControls.StripName)), "the trail block waits for its tip");
-            var defence = hud.Root.Q("build-tab-defence");
-            if (defence != null) Assert.IsFalse(Shown(defence), "the Defence tab waits for the raid");
+            Assert.IsTrue(Shown(hud.Root.Q(StreamControls.StripName)) && Shown(hud.Root.Q("build-tab-defence")) && Shown(hud.Root.Q("build-tab-support")), "every panel is there from the start");
+            Assert.Greater(hud.Root.Q("event-feed").Query<Label>(className: "news__text").ToList().Max(l => l.worldBound.width), 180f, "a tip's words take the list's width, its buttons stand under them");
             yield return Shot(doc, "guide-welcome", 1366, 768);
 
             // Esc opens the pause menu over the tutorial, and closes it again (an old bug of the lessons).
@@ -204,7 +204,6 @@ namespace AgeOfVillages.View.Tests
             Assert.IsNull(GuideHud.Now, "Got it closes the tip");
             yield return Until(runner, "trails", 3000);
             for (int f = 0; f < 4; f++) yield return null;
-            Assert.IsTrue(Shown(hud.Root.Q(StreamControls.StripName)), "the trail block comes with its tip");
             yield return Shot(doc, "guide-trails", 1366, 768);
             CollectionAssert.AreEqual(new[] { "welcome", "economy", "trails" }, GuideHud.History.GetRange(0, 3), "the first three tips in turn");
 
@@ -216,7 +215,6 @@ namespace AgeOfVillages.View.Tests
             var left = hud.Root.Q<Button>("guide-next");
             Assert.IsTrue(left == null || !Shown(left), "the answered tip keeps its words, not its buttons");
             Assert.IsFalse(Shown(hud.Root.Q("team-calls")), "no hero calls in the core game (owner, 23 Dec)");
-            if (defence != null) Assert.IsTrue(Shown(hud.Root.Q("build-tab-defence")), "the Defence tab is back");
             int seen = GuideHud.History.Count, tick = s.Tick;
             runner.DebugBotPlaysHuman = true;
             for (int i = 0; i < 60; i++) { runner.DebugFastForward(20); yield return null; Assert.IsNull(GuideHud.Now, "no tip after Skip all"); }

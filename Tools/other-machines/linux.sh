@@ -76,10 +76,10 @@ if [ "$(sha256sum <"$own/saves/quicksave.sav")" = "$before" ]; then note "the sa
 
 note "--- $older, in a folder that cannot be changed"
 put "$old" "$game"; chmod a-w "$(dirname "$game")"; begin update-readonly; kill $pid; gone $pid; chmod u+w "$(dirname "$game")"
-note "stays: $(stamp "$game")"
+note "stays: $(stamp "$game")"; [ "$(stamp "$game")" = "Age of Villages $older" ] || fail "changed in a folder that cannot be changed"
 note "--- $older, among other files"
 echo mine >"$game/letter.txt"; begin update-mixed; kill $pid; gone $pid
-note "stays: $(stamp "$game"), letter: $(cat "$game/letter.txt")"
+note "stays: $(stamp "$game"), letter: $(cat "$game/letter.txt")"; [ "$(stamp "$game") $(cat "$game/letter.txt")" = "Age of Villages $older mine" ] || fail "changed among other files"
 
 grep -vrnI ' GL_' "$out" --include='*.txt' --exclude=summary.txt --exclude=folders.txt --exclude=vulkan.txt | grep -E "Exception|Crash|SIG(SEGV|ABRT)|[Ss]hader.*(not supported|error|missing)|Failed|ERROR" | cut -c1-300 | sort | uniq | head -200 >"$out/problems.txt"
 note "done, bad=$bad"; exit $bad

@@ -89,7 +89,6 @@ namespace AgeOfVillages.View
 
         static int readFrame = -1000;
         static GraphicsQuality.Level level = GraphicsQuality.Level.High;
-        static bool lowQuality;
 
         /// <summary>The level figures are drawn at (re-read from the settings about once a second).</summary>
         public static GraphicsQuality.Level Level
@@ -101,15 +100,12 @@ namespace AgeOfVillages.View
                 {
                     readFrame = Time.frameCount;
                     level = GraphicsQuality.Current;
-                    lowQuality = GameSettings.Quality <= 0;
                 }
                 return level;
             }
         }
 
         public static bool Low { get { return Level == GraphicsQuality.Level.Low; } }
-        /// <summary>Whether heroes are built light (fewer sides, no small trimmings): on Low, and at the lowest quality level.</summary>
-        public static bool Light { get { return Low || (!LevelOverride.HasValue && lowQuality); } }
         public static bool High { get { return Level == GraphicsQuality.Level.High; } }
     }
 }

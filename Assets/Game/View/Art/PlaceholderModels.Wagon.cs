@@ -62,7 +62,7 @@ namespace AgeOfVillages.View
         /// </summary>
         public static Mesh SupplyWagonBed(int owner)
         {
-            int k = owner > 0 && owner < Sim.Sides.MaxSeats ? owner : 0, slot = k * 2 + (FigureStyle.Light ? 0 : 1);
+            int k = owner > 0 && owner < Sim.Sides.MaxSeats ? owner : 0, slot = k * 2 + (FigureStyle.Low ? 0 : 1);
             if (wagonBed[slot] != null) return wagonBed[slot];
             var kit = new MeshKit();
             var team = Swatches.Team(k);

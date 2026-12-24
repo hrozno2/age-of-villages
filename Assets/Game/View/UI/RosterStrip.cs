@@ -265,7 +265,8 @@ namespace AgeOfVillages.View
 
         void OpenPick(int slot)
         {
-            if (PathPicker.Current != null) PathPicker.Current.Open(slot);
+            if (CoreScreen.On(runner)) BuildBoardHud.SetOpen(true); // the core game: the build sets every hero's path
+            else if (PathPicker.Current != null) PathPicker.Current.Open(slot);
         }
 
         // ---------------- Hero-first round: needs ----------------
@@ -365,7 +366,7 @@ namespace AgeOfVillages.View
             return new CardInfo
             {
                 Title = p != null ? p.name : "Pick a build", Icon = "buy",
-                Hint = sig + (locked ? "\nLocked for the match." : "\nClick to pick or change the build."),
+                Hint = sig + (locked ? "\nLocked for the match." : CoreScreen.On(runner) ? "\nClick for the build board." : "\nClick to pick or change the build."),
             };
         }
 

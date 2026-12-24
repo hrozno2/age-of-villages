@@ -476,7 +476,7 @@ namespace AgeOfVillages.Sim
                     if (!Struck(u) || Geo.DistSq(u.Pos, at) > radiusSq) continue;
                     int damage = w.lightningDamage;
                     if (u.IsHero && damage >= u.Hp) damage = Math.Max(0, u.Hp - 1);
-                    u.Hp -= damage;
+                    u.Hp -= StreamStats.Hit(s, d, null, u, damage, HitFrom.World);
                     e.Units++;
                     if (u.Hp <= 0) e.Killed++;
                 }

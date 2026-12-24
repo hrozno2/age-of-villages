@@ -85,6 +85,7 @@ namespace AgeOfVillages.View
                 case "heroshop": TradingPost(s, team); h = 2.0f; break;
                 case "freightdepot": FreightDepot(s, team); h = 2.0f; break;
                 case "scrappost": ScrapPost(team); fp = new Vector2(1, 1); h = 1.9f; break;
+                case "grove": Grove(team); h = 2.4f; break;
                 case "docsoffice": DocsOffice(s, team); h = 2.2f; break;
                 case "chapel": Chapel(s, team); h = 2.9f; break;
                 case "trainingyard": TrainingYard(s, team); h = 1.5f; break;

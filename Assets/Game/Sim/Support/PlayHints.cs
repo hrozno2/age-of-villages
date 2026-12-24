@@ -20,7 +20,7 @@ namespace AgeOfVillages.Sim
         public const int MaxChars = 90;
 
         /// <summary>Player-facing lane names, by lane index (the view's lane words read these too).</summary>
-        public static readonly string[] LaneNames = { "North trail", "Main street", "South trail" };
+        public static readonly string[] LaneNames = { "North trail", "Middle trail", "South trail" };
 
         readonly int[] ready = new int[Kinds];
         int until = -1, quietUntil, lastTick = -1, theirCalls = -1, theirCallTick = int.MinValue, theirCallKind, theirCallLane;
@@ -49,7 +49,7 @@ namespace AgeOfVillages.Sim
         {
             if (s != seen || s.Tick < lastTick) { Reset(); seen = s; }
             lastTick = s.Tick;
-            if (s.Map == null || s.Map.Layout != MapLayout.Badlands || player < 0 || player > 1 || s.Players.Length != 2) { Clear(); return Line; }
+            if (Stream.On(s) || s.Map == null || s.Map.Layout != MapLayout.Badlands || player < 0 || player > 1 || s.Players.Length != 2) { Clear(); return Line; }
             WatchTheirCalls(s, player);
             if (Kind >= 0 && s.Tick < until) return Line;
             if (Kind >= 0) { Clear(); quietUntil = s.Tick + Seconds(d, d.hud != null ? d.hud.playHintGapSeconds : 0, 10); }

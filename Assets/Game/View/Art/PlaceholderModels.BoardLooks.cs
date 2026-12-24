@@ -128,6 +128,15 @@ namespace AgeOfVillages.View
             return null;
         }
 
+        /// <summary>A look's roofs, walls and paint, for the strip on its build's card; tin for a look not in the list.</summary>
+        public static Color[] LookColours(string look)
+        {
+            var row = LookNamed(look);
+            if (row == null) return new[] { Palette.Tin };
+            Color Of(Swatch s) { return Swatches.ColorOf(row.Paint[(int)s] ?? s); }
+            return new[] { Of(Swatch.Tin), Of(Swatch.Weathered), Of(Swatch.Paint) };
+        }
+
         // Walls and gates meet their neighbours edge to edge, and keep the town's plain look.
         static bool BoardLooks(string id) { return id != "wall" && id != "gate" && id != "latticespire"; }
 

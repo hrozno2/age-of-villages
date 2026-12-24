@@ -17,7 +17,7 @@ namespace AgeOfVillages.View
         static Swatch teamNow = Swatch.TeamRed, teamDarkNow = Swatch.TeamRedDark;
 
         /// <summary>Marks the cache keys of each graphics level's figures.</summary>
-        static string LevelKey(string id) { return FigureStyle.Light ? ":light" : FigureStyle.High ? ":high" : ""; }
+        static string LevelKey(string id) { return FigureStyle.Low ? ":light" : FigureStyle.High ? ":high" : ""; }
 
         static int Sides(int n) { return lite ? Mathf.Max(5, n * 2 / 3) : n; }
 

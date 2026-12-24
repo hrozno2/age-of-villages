@@ -533,7 +533,7 @@ namespace AgeOfVillages.Sim
                     run.Hit.Add(u.Id);
                     long damage = (train.damageFlat + (long)u.MaxHp * train.damagePercent / 100) * f.trainDamagePercent / 100;
                     if (u.IsHero && !train.killsHeroes && damage >= u.Hp) damage = Math.Max(0, u.Hp - 1);
-                    u.Hp -= (int)Math.Min(int.MaxValue, damage);
+                    u.Hp -= StreamStats.Hit(s, d, null, u, (int)Math.Min(int.MaxValue, damage), HitFrom.World);
                     if (u.Hp <= 0) { u.TargetEntityId = 0; anyDead = true; }
                 }
                 if (lo > LaneLength(s, run.Lane)) st.Freights.RemoveAt(i);

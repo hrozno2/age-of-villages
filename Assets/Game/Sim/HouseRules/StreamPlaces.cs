@@ -113,18 +113,16 @@ namespace AgeOfVillages.Sim
             for (int p = 0; p < n; p++) st.TrainLane[p] = -1;
             if (!Has(d) || s.Map.TownHalls.Length < 2) return;
             var r = Rules(d);
-            var a = Geo.TileCenter(s.Map.TownHalls[0]);
-            var b = Geo.TileCenter(s.Map.TownHalls[1]);
+            Vec2i a = Defence.HallCentre(s, d, 0), b = Defence.HallCentre(s, d, 1);
             long cx = (a.X + b.X) / 2, cy = (a.Y + b.Y) / 2, dx = b.X - a.X, dy = b.Y - a.Y;
             for (int i = 0; i + 1 < r.relicSpots.Count; i += 2)
             {
                 long along = r.relicSpots[i], across = r.relicSpots[i + 1];
-                for (int side = 0; side < (along == 0 && across == 0 ? 1 : 2); side++)
-                {
-                    long k = side == 0 ? 1 : -1;
-                    long x = cx + k * (dx * along - dy * across) / 1000, y = cy + k * (dy * along + dx * across) / 1000;
-                    st.Relics.Add(new Relic { Pos = Geo.TileCenter(Open(s, new TilePos((int)(x / Geo.Tile), (int)(y / Geo.Tile)))) });
-                }
+                bool middle = along == 0 && across == 0;
+                long x = cx + (dx * along - dy * across) / 1000, y = cy + (dy * along + dx * across) / 1000;
+                var at = Open(s, new TilePos((int)(x / Geo.Tile) - (middle ? 1 : 0), (int)(y / Geo.Tile))); // the middle is a corner of four tiles: one as far from both halls
+                st.Relics.Add(new Relic { Pos = Geo.TileCenter(at) });
+                if (!middle) st.Relics.Add(new Relic { Pos = new Vec2i(a.X + b.X - Geo.TileCenter(at).X, a.Y + b.Y - Geo.TileCenter(at).Y) }); // its mirror, as far for the other town
             }
         }
 
@@ -172,7 +170,7 @@ namespace AgeOfVillages.Sim
                 var relic = st.Relics[i];
                 if (relic.Home != 0)
                 {
-                    var home = s.Buildings.Find(x => x.Id == relic.Home);
+                    var home = TownTech.Find(s, relic.Home);
                     if (home != null && home.Hp > 0) continue;
                     relic.Home = 0; relic.Owner = -1; // its Monastery fell: it lies in the ruins for anyone
                     continue;
@@ -196,15 +194,22 @@ namespace AgeOfVillages.Sim
                     }
                     continue;
                 }
+                var under = new TilePos(relic.Pos.X / Geo.Tile, relic.Pos.Y / Geo.Tile);
+                if (!Placement.Walkable(s, under.X, under.Y)) relic.Pos = Geo.TileCenter(Open(s, under)); // somebody built on it
+                HeroState taker = null;
+                long nearest = reach;
                 foreach (var h in s.Heroes)
                 {
                     if (Carries(s, h.Index) >= 0) continue;
                     var hu = HeroSystem.HeroUnit(s, h);
-                    if (hu == null || hu.Hp <= 0 || Geo.DistSq(hu.Pos, relic.Pos) > reach) continue;
-                    relic.Carrier = h.Index;
-                    st.Add(new HouseRuleEvent { Tick = s.Tick, Kind = HouseRuleEventKind.RelicTaken, Player = h.Owner, Hero = h.Index, At = relic.Pos });
-                    break;
+                    if (hu == null || hu.Hp <= 0) continue;
+                    long far = Geo.DistSq(hu.Pos, relic.Pos);
+                    if (far > nearest || (far == nearest && taker != null && (s.Tick + i) % 2 == 0)) continue; // the nearest; a tie is not always the first town's
+                    taker = h; nearest = far;
                 }
+                if (taker == null) continue;
+                relic.Carrier = taker.Index;
+                st.Add(new HouseRuleEvent { Tick = s.Tick, Kind = HouseRuleEventKind.RelicTaken, Player = taker.Owner, Hero = taker.Index, At = relic.Pos });
             }
             if (s.Tick == 0 || s.Tick % r.relicEveryTicks != 0) return;
             foreach (var relic in st.Relics)
@@ -249,10 +254,11 @@ namespace AgeOfVillages.Sim
                 return best != long.MaxValue;
             }
             if ((long)hero.Hp * 100 < 60L * hero.MaxHp) return false;
+            var towers = h.Stance == HeroStance.Bold ? null : HeroAi.UnguardedTowers(s, d, h.Owner); // only a bold hero goes in there alone
             long seek = (long)r.relicSeek * r.relicSeek, near = long.MaxValue;
             foreach (var relic in s.HouseRules.Relics)
             {
-                if (relic.Carrier >= 0 || relic.Home != 0) continue;
+                if (relic.Carrier >= 0 || relic.Home != 0 || (towers != null && HeroAi.UnderTower(s, d, towers, relic.Pos))) continue;
                 long sq = Geo.DistSq(relic.Pos, hero.Pos);
                 if (sq <= seek && sq < near) { near = sq; to = relic.Pos; }
             }
@@ -262,10 +268,10 @@ namespace AgeOfVillages.Sim
             foreach (var j in s.HouseRules.Jailed)
             {
                 if (Sides.Hostile(s, s.Heroes[j.Hero].Owner, h.Owner)) continue;
-                var jail = s.Buildings.Find(x => x.Id == j.Jail);
+                var jail = TownTech.Find(s, j.Jail);
                 if (jail == null) continue;
                 var at = MovementSystem.NearestPoint(d, jail, hero.Pos);
-                if (Geo.DistSq(at, hero.Pos) > rescue) continue;
+                if (Geo.DistSq(at, hero.Pos) > rescue || (towers != null && HeroAi.UnderTower(s, d, towers, at))) continue;
                 to = at;
                 return true;
             }
@@ -362,8 +368,8 @@ namespace AgeOfVillages.Sim
             var mix = new List<int>();
             foreach (var post in s.HouseRules.Posts)
             {
-                var b = s.Buildings.Find(x => x.Id == post.Building);
-                if (b == null || b.Owner != p) continue;
+                var b = TownTech.Find(s, post.Building);
+                if (b == null || b.Owner != p || !Stream.Works(d, b)) continue;
                 int unit = DefIndex.Unit(d, d.buildings[b.Def].unlocksUnit);
                 var k = StreamKinds.Of(d, unit);
                 if (k != null && string.IsNullOrEmpty(k.help) && !mix.Contains(unit)) mix.Add(unit);
@@ -426,7 +432,7 @@ namespace AgeOfVillages.Sim
                 var j = list[i];
                 var h = s.Heroes[j.Hero];
                 if (h.Mode != HeroMode.Dead || h.UnitId != 0 || h.RespawnTicks <= 0) { list.RemoveAt(i); continue; } // out, the long way
-                var jail = s.Buildings.Find(x => x.Id == j.Jail);
+                var jail = TownTech.Find(s, j.Jail);
                 bool broken = jail == null || jail.Hp <= 0;
                 if (!broken && s.Tick % 10 == 0)
                 {
@@ -485,13 +491,13 @@ namespace AgeOfVillages.Sim
         // ---------------- The bot ----------------
 
         /// <summary>The bot's next special building: the first of these it lacks and may place now, or -1.</summary>
-        public static int BotNext(MatchState s, GameDefs d, int player)
+        public static int BotNext(MatchState s, GameDefs d, int player, Func<int, bool> hasSite)
         {
             if (!Has(d)) return -1;
             foreach (var p in Rules(d).list)
             {
                 int def = DefIndex.Building(d, p.id);
-                if (def < 0 || BuildBoard.HallTierFor(s, d, player, def) > TownTech.HallTier(s, player) || !Stream.Offered(s, d, def, player)) continue;
+                if (def < 0 || !hasSite(def) || StreamElves.IsGrove(d, def) || BuildBoard.HallTierFor(s, d, player, def) > TownTech.HallTier(s, player) || !Stream.Offered(s, d, def, player)) continue;
                 bool has = false;
                 foreach (var b in s.Buildings) if (b.Owner == player && b.Def == def) { has = true; break; }
                 if (!has) return def;

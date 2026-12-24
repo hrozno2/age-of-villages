@@ -168,7 +168,7 @@ namespace AgeOfVillages.View
                 Card = () =>
                 {
                     var card = new CardInfo { Title = "Repair tower", Icon = "repair", Wood = r.repairWood };
-                    card.Effects.Add("Heals the tower " + r.repairPercent + "% of its health at once");
+                    card.Effects.Add("Heals the tower " + r.repairPercent * (100 + (Stream.On(c.S) ? StreamPlaces.RepairPercent(c.S, c.D, c.Player) : 0)) / 100 + "% of its health at once");
                     card.Effects.Add("Once every " + Minutes(r.repairCooldownTicks) + " a tower");
                     card.Blocked = Why(c, EconSystem.CheckRepair(c.S, c.D, c.Player, c.B.Id), price, 0, EconSystem.RepairWait(c.S, c.B.Id));
                     return card;

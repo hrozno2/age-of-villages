@@ -185,7 +185,7 @@ namespace AgeOfVillages.View
                 if (hu != null)
                 {
                     int delta = hu.Hp - lastHp[i];
-                    if (delta <= -1) AddNumber(i, at + Vector3.up * 2.1f, -delta, Hurt);
+                    if (delta <= -1) AddNumber(i, at + Vector3.up * 2.1f, -delta, StreamStats.On(s, d) ? CoreStats.Colour(hu.LastHit) : Hurt);
                     else if (delta >= 6) AddNumber(i, at + Vector3.up * 2.1f, delta, Healed);
                     lastHp[i] = hu.Hp;
                 }

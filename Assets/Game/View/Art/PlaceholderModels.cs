@@ -71,9 +71,13 @@ namespace AgeOfVillages.View
         public static GameObject Unit(string id, int owner)
         {
             id = Figure(id);
-            var spec = SpecFor("u:" + id + ":" + owner + LevelKey(id), () => BuildUnit(id, owner));
-            return Assemble(spec, "Unit " + id, owner, false, IsHeroId(id));
+            return Assemble(UnitSpec(id, owner), "Unit " + id, owner, false, IsHeroId(id));
         }
+
+        static Spec UnitSpec(string id, int owner) { return SpecFor("u:" + id + ":" + owner + LevelKey(id), () => BuildUnit(id, owner)); }
+
+        /// <summary>Makes a figure's model ahead of the moment it is needed.</summary>
+        public static void MakeUnit(string id, int owner) { UnitSpec(Figure(id), owner); }
 
         // Buildings come in two makes: the close-up one for Medium and High (see MeshKit.Fine) and the plain one for Low.
         // Both are kept once built, so changing the setting back and forth costs nothing the second time.
@@ -196,6 +200,7 @@ namespace AgeOfVillages.View
             {
                 // The team marker on the ground under every unit, so sides read by shape as well as colour.
                 var marker = NewMeshObject("Marker", root.transform, hero ? HeroMarker(owner) : TeamMarker(owner, spec.Height, hero), art.Overlay, false);
+                marker.layer = MarkNeeds.Layer;
                 marker.GetComponent<MeshRenderer>().receiveShadows = false;
             }
 
@@ -248,9 +253,10 @@ namespace AgeOfVillages.View
             float r = (sizeKey == 2 ? 1.25f : sizeKey == 1 ? 0.62f : 0.4f) * reach;
             float w = Mathf.Lerp(0.035f, sizeKey == 1 ? 0.1f : 0.075f, k) * corner, soft = Mathf.Lerp(0.03f, 0.015f, k) * corner;
             var col = Palette.Team(owner);
-            var line = new Color(col.r, col.g, col.b, Mathf.Lerp(0.5f, 0.95f, k));
+            float rest = owner == Sim.Camps.Neutral ? 0f : 1f; // monsters at home wear no mark: it comes with a fight
+            var line = new Color(col.r, col.g, col.b, Mathf.Lerp(0.5f * rest, 0.95f, k));
             var none = new Color(col.r, col.g, col.b, 0f);
-            var fill = new Color(col.r, col.g, col.b, Mathf.Lerp(0.05f, 0.22f, k));
+            var fill = new Color(col.r, col.g, col.b, Mathf.Lerp(0.05f * rest, 0.22f, k));
             int sides = round ? 20 : 4;
             var at = new Vector2[sides];
             for (int i = 0; i < sides; i++)

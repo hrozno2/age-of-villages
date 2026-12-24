@@ -627,7 +627,7 @@ namespace AgeOfVillages.Sim
             if (ward > 0) damage = damage * (100 - ward) / 100;
             if (u.IsHero && !def.killsHeroes && damage >= u.Hp) damage = Math.Max(0, u.Hp - 1);
             var at = u.Pos;
-            u.Hp -= (int)Math.Min(int.MaxValue, damage);
+            u.Hp -= StreamStats.Hit(s, d, null, u, (int)Math.Min(int.MaxValue, damage), HitFrom.World);
             if (def.stunTicks > u.StunTicks) u.StunTicks = def.stunTicks;
             if ((to.X != u.Pos.X || to.Y != u.Pos.Y) && Placeable(s, to)) u.Pos = to;
             u.TargetEntityId = 0;

@@ -19,10 +19,9 @@ namespace AgeOfVillages.View.Cine
 
         public float Weight { get { return volume.enabled ? volume.weight : 0f; } }
 
-        public CineGrade(Transform parent, CineLook look)
+        /// <summary>The look's colours, without the vignette: the one grade that scenes and play (<see cref="Atmosphere"/>) share.</summary>
+        public static ColorAdjustments AddColours(VolumeProfile profile, CineLook look)
         {
-            profile = ScriptableObject.CreateInstance<VolumeProfile>();
-            profile.name = "Cine grade (runtime)";
             var grade = profile.Add<ColorAdjustments>(false);
             grade.colorFilter.Override(look.filter);
             grade.saturation.Override(look.saturation);
@@ -30,6 +29,14 @@ namespace AgeOfVillages.View.Cine
             var balance = profile.Add<WhiteBalance>(false);
             balance.temperature.Override(look.temperature);
             balance.tint.Override(look.tint);
+            return grade;
+        }
+
+        public CineGrade(Transform parent, CineLook look)
+        {
+            profile = ScriptableObject.CreateInstance<VolumeProfile>();
+            profile.name = "Cine grade (runtime)";
+            AddColours(profile, look);
             vignette = profile.Add<Vignette>(false);
             vignette.color.Override(new Color(0.09f, 0.04f, 0.02f));
             bool low = GraphicsQuality.Current == GraphicsQuality.Level.Low && !look.lowVignette;

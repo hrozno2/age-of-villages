@@ -4,6 +4,8 @@ using AgeOfVillages.Sim;
 using AgeOfVillages.View.Cine;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.TestTools;
 using UnityEngine.UIElements;
 
@@ -58,6 +60,7 @@ namespace AgeOfVillages.View.Tests
             Assert.Less(Quaternion.Angle(cam.transform.rotation, before.Rot), 0.05f, what + ": and looks the same way");
             Assert.AreEqual(before.Fov, cam.fieldOfView, 1e-3f, what + ": with the same field of view");
             Assert.AreEqual(1f, Time.timeScale, 1e-4f, what + ": time runs at its speed");
+            Assert.AreNotEqual(0, cam.cullingMask & 1 << MarkNeeds.Layer, what + ": bars and rings show again");
             if (runner != null) Assert.AreEqual(paused, runner.Paused, what + ": the match is held or running as before");
             Assert.IsFalse(d.Overlay != null && d.Overlay.Visible, what + ": the overlay is gone");
             var hud = Object.FindAnyObjectByType<HudController>();
@@ -108,7 +111,7 @@ namespace AgeOfVillages.View.Tests
             float giveUp = Time.realtimeSinceStartup + GiveUp;
             while (d.Playing && Time.realtimeSinceStartup < giveUp)
             {
-                if (cap != null) { yield return new WaitForEndOfFrame(); cap.Shot(frame++); }
+                if (cap != null) cap.Shot(frame++); // not WaitForEndOfFrame: it never comes in batch mode
                 yield return null;
             }
             if (cap != null) cap.Dispose();
@@ -251,6 +254,120 @@ namespace AgeOfVillages.View.Tests
                 yield return null;
                 AssertAtHome(d, rts, cam, runner, who + ", camera moved under the scene");
             }
+        }
+
+        static readonly MapLayout[] Offered = { MapLayout.Badlands, MapLayout.Splitwater, MapLayout.LongwinterHollow, MapLayout.BitterFlats, MapLayout.AshfallCaldera };
+
+        // The mouse was moved before the scene and rests while it plays: the view stays where the scene left it. It used
+        // to run off to a corner, because a pointer that has not moved since the camera came back reports (0,0), an edge.
+        [UnityTest, Timeout(240000)]
+        public IEnumerator AfterASceneTheViewStaysWithAMouseAtRest([ValueSource(nameof(Offered))] MapLayout layout)
+        {
+            var input = InputSystem.settings;
+            var background = input.backgroundBehavior; var editor = input.editorInputBehaviorInPlayMode;
+            input.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+            input.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+            try
+            {
+                yield return MatchScene.Load(layout);
+                yield return SimWait.SceneStarted();
+                Parts(out var runner, out var d, out var rts, out var cam);
+                rts.EdgePan = rts.EdgePanUnfocused = true;
+                var mouse = Mouse.current ?? InputSystem.AddDevice<Mouse>();
+                if (!mouse.enabled) InputSystem.EnableDevice(mouse);
+                CineAlert alert = null;
+                d.Moments.Raised += x => alert = x;
+                CineMoments.Report(1 - runner.HumanPlayer, new Vector3(64f, 0f, 64f), "the Well");
+                yield return null;
+                for (int side = 0; side < 2; side++)
+                {
+                    runner.HumanPlayer = side;
+                    foreach (bool skip in new[] { false, true })
+                        foreach (var name in new[] { "intro", "alert" })
+                        {
+                            yield return ParkCamera(rts);
+                            for (int i = 0; i < 3; i++)
+                            {
+                                InputSystem.QueueStateEvent(mouse, new MouseState { position = new Vector2(Screen.width * 0.5f + i, Screen.height * 0.5f) });
+                                yield return null;
+                            }
+                            var before = PoseOf(cam);
+                            Assert.IsTrue(name == "intro" ? d.PlayIntro() : d.PlayAlert(alert), name + " starts");
+                            d.StepOverride = 0.25f;
+                            for (int f = 0; f < (skip ? 5 : 400) && d.Playing; f++) yield return null;
+                            if (skip) d.Skip();
+                            d.StepOverride = 0f;
+                            for (int f = 0; f < 30; f++) yield return null;
+                            string what = layout + ", side " + side + ", " + name + (skip ? " skipped" : " played out");
+                            if (!string.IsNullOrEmpty(Folder))
+                                using (var cap = new Capture(Path.Combine(Folder, what))) { yield return null; yield return null; cap.Shot(0); }
+                            if (name == "intro") AssertAtHome(d, rts, cam, runner, what);
+                            else AssertGivenBack(d, rts, cam, before, runner, false, what);
+                        }
+                }
+            }
+            finally { input.backgroundBehavior = background; input.editorInputBehaviorInPlayMode = editor; }
+        }
+
+        // A save opened while a scene plays: the view is on the loaded match, at the save's own view or else at home.
+        [UnityTest, Timeout(240000)]
+        public IEnumerator AMatchLoadedDuringASceneIsSeenFromTheSavesViewOrFromHome()
+        {
+            foreach (bool withView in new[] { false, true })
+            {
+                yield return MatchScene.Load(MapLayout.OneLane);
+                yield return SimWait.SceneStarted();
+                Parts(out var runner, out var d, out var rts, out var cam);
+                var other = new MatchSession(MapLayout.Badlands, 7, 5, 1, DefsLoader.Load());
+                for (int i = 0; i < 5; i++) other.Step();
+                var map = other.Match.State.Map;
+                Assert.Greater(map.Width, runner.Match.State.Map.Width + 4, "the saved match has the wider map");
+                var save = SaveFile.From(other);
+                if (withView) save.Extras["camera"] = (map.Width - 2) + "," + (map.Height - 2) + ",30";
+                SaveSlots.Write(SaveSlots.Quick, save);
+                Assert.IsTrue(d.PlayMapEvent("", "Buffalo stampede", "", new Vector3(20f, 0f, 20f)));
+                yield return null;
+                runner.Load(SaveSlots.Quick);
+                for (int f = 0; f < 60 && runner.IsLoading; f++) yield return null;
+                Assert.AreEqual(MapLayout.Badlands, runner.Layout, "the save was loaded");
+                yield return null;
+                if (!withView) { AssertAtHome(d, rts, cam, runner, "loaded without a view"); continue; }
+                Assert.IsFalse(d.Playing);
+                Assert.Less(Vector3.Distance(rts.Focus, new Vector3(map.Width - 2, 0f, map.Height - 2)), 1e-3f, "loaded with a view in the far corner");
+                Assert.AreEqual(30f, rts.Height, 1e-3f);
+            }
+        }
+
+        // Space skips a scene; it must not also pick the next hero, whom a following view would then run to.
+        [UnityTest, Timeout(240000)]
+        public IEnumerator SkippingWithSpaceKeepsTheSelectedHero()
+        {
+            var input = InputSystem.settings;
+            var background = input.backgroundBehavior; var editor = input.editorInputBehaviorInPlayMode;
+            input.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+            input.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+            var keyboard = Keyboard.current ?? InputSystem.AddDevice<Keyboard>();
+            if (!keyboard.enabled) InputSystem.EnableDevice(keyboard);
+            try
+            {
+                yield return Match();
+                Parts(out var runner, out var d, out var rts, out var cam);
+                var heroes = Object.FindAnyObjectByType<HeroPanel>();
+                int slot = heroes.Slot;
+                yield return ParkCamera(rts);
+                var before = PoseOf(cam);
+                Assert.IsTrue(d.PlayMapEvent("", "Buffalo stampede", "", new Vector3(63f, 0f, 63f)));
+                d.StepOverride = 0.1f;
+                while (d.SceneTime < 0.6f) yield return null;
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Space));
+                yield return null;
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState()); // let go here: a key left down spoils the next test
+                yield return null; yield return null;
+                Assert.IsTrue(d.LastSkipped, "Space skipped the scene");
+                Assert.AreEqual(slot, heroes.Slot, "and did not change the hero");
+                AssertGivenBack(d, rts, cam, before, runner, false, "skipped with Space");
+            }
+            finally { input.backgroundBehavior = background; input.editorInputBehaviorInPlayMode = editor; }
         }
 
         [UnityTest, Timeout(240000)]
@@ -621,6 +738,49 @@ namespace AgeOfVillages.View.Tests
             yield return null;
             Assert.IsFalse(end.ClassListContains("hidden"), "then the end screen shows again");
             Assert.IsTrue(runner.Paused, "over a held match");
+        }
+
+        /// <summary>Pictures of every scene the core game shows, from one match at minute eight; only with AOV_CINE_SHOTS.</summary>
+        [UnityTest, Timeout(480000)]
+        public IEnumerator EverySceneOfTheCoreGameInPictures()
+        {
+            if (string.IsNullOrEmpty(Folder)) Assert.Ignore("set AOV_CINE_SHOTS to a folder");
+            var last = typeof(SkirmishSetup).GetProperty("Last");
+            last.SetValue(null, new SkirmishSetup { HouseRules = "stream", BigFights = false });
+            yield return Match();
+            last.SetValue(null, null);
+            Parts(out var runner, out var d, out var rts, out var cam);
+            runner.DebugBotPlaysHuman = true;
+            for (int i = 0; i < 44; i++) { runner.DebugFastForward(100); yield return null; }
+            for (int i = 0; i < 200; i++) yield return null; // what fell while time ran fast has sunk away
+            var s = runner.Match.State;
+            CineAlert alert = null;
+            d.Moments.Raised += x => alert = x;
+            runner.Paused = true;
+            Assert.IsTrue(d.NearestPair(s, out int a, out int b, out _));
+            var fallen = HeroSystem.HeroUnit(s, s.Heroes[b]);
+            yield return PlayThrough(d, "duel", () => d.PlayDuel(a, b));
+            var line = CineData.File.MapEvent("train");
+            yield return PlayThrough(d, "mapEvent", () => d.PlayMapEvent(line.kicker, line.title, line.line, new Vector3(64f, 0f, 64f)));
+            runner.Paused = false;
+            alert = null;
+            fallen.Hp = 0;
+            for (int i = 0; i < 200 && alert == null; i++) yield return null;
+            Assert.IsNotNull(alert, "a hero's fall is news");
+            yield return PlayThrough(d, "replay", () => d.PlayAlert(alert), "alert");
+            // The same moment with nothing recorded: the staged scene.
+            alert.Clip = -1; alert.ClipSerial = 0;
+            yield return PlayThrough(d, "alert", () => d.PlayAlert(alert));
+            int hall = s.Occupancy.BuildingAt(s.Map.TownHalls[1 - runner.HumanPlayer]);
+            foreach (var bld in s.Buildings) if (bld.Id == hall) bld.Hp = 0;
+            for (int i = 0; i < 300 && !d.HasShowdown; i++) yield return null;
+            yield return PlayThrough(d, "showdown", d.PlayShowdown, "outro");
+            yield return PlayThrough(d, "outro", d.PlayOutro);
+            // Another map: its own name on the opening card (it said The Badlands everywhere).
+            yield return MatchScene.Load(MapLayout.Splitwater);
+            yield return SimWait.SceneStarted();
+            Parts(out runner, out d, out rts, out cam);
+            yield return PlayThrough(d, "intro", d.PlayIntro);
         }
 
         [UnityTest, Timeout(240000)]

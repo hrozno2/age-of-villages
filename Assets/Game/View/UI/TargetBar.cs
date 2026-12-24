@@ -183,7 +183,7 @@ namespace AgeOfVillages.View
         void ReadHotkey(MatchState s)
         {
             var keyboard = Keyboard.current;
-            if (keyboard == null || !keyboard.hKey.wasPressedThisFrame) return;
+            if (Stream.On(s) || keyboard == null || !keyboard.hKey.wasPressedThisFrame) return;
             var focused = root.panel != null ? root.panel.focusController.focusedElement : null;
             if (focused is TextField) return;
             Choose(Targets.Home(s));
