@@ -54,7 +54,7 @@ namespace AgeOfVillages.View.Tests
             string line = Enumerable.Range(0, EventFeed.Current.Count).Select(i => EventFeed.Current.TextOf(i)).FirstOrDefault(t => t.StartsWith("Wagon column"));
             Assert.AreEqual("Wagon column: our full store sends " + StreamColumn.Wagons(d, sent.Gold) + " down the " + StreamActions.LaneName(sent.Hero), line);
             Assert.Less(s.Players[me].Wood, EconSystem.StorageCap(s, d, me) * 1000);
-            var wagons = s.Units.Where(u => u.Owner == me && u.Lane == sent.Hero && d.units[u.Def].id == d.houseRules.stream.column.unit).ToList();
+            var wagons = s.Units.Where(u => !u.IsHero && u.Owner == me && u.Lane == sent.Hero && d.units[u.Def].id == d.houseRules.stream.column.unit).ToList();
             Assert.GreaterOrEqual(wagons.Count, sent.Gold);
             var first = wagons.OrderBy(u => u.Id).Last();
             runner.DebugFastForward(40);
