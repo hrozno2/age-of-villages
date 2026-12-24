@@ -614,7 +614,7 @@ namespace AgeOfVillages.View
             card.Add(PeoplePortraits.Plate(race.id, race.name));
             if (race.id != "human") MenuUi.Text(Experimental, "sk-experimental", card);
             CoreFacts(card, race.id);
-            MenuTip.On(card, () => new TipText(race.name, race.blurb).Fact("Cannot build: " + string.Join(", ", BuildBoard.Never(defs, race.id).ConvertAll(id => defs.buildings[DefIndex.Building(defs, id)].name))));
+            MenuTip.On(card, () => new TipText(race.name, race.blurb).Fact("Cannot build: " + string.Join(", ", BuildBoard.Never(defs, race.id).ConvertAll(id => StreamKinds.BuildingName(defs, id)))));
             return card;
         }
 

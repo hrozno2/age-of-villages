@@ -157,6 +157,7 @@ namespace AgeOfVillages.View.Tests
             yield return Place("grove", Nearest(trail, t => Placement.Validate(s, d, me, grove, t) == PlacementResult.Ok));
             yield return Shot("elf-grove");
             Assert.IsTrue(runner.GetComponent<OverlayView>().RangeRingShown);
+            StringAssert.Contains("heal inside the ring", placement.Note);
         }
 
         [UnityTest, Timeout(600000)]

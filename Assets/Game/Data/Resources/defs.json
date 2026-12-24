@@ -3392,7 +3392,7 @@
           "without": ["stable"],
           "openTicks": 900, "waitTicks": 600, "travelTicks": 150, "warnTicks": 40, "dazeTicks": 20, "stopTiles": 20, "breakReach": 5000},
         "grid": {
-          "race": "ancient_elf", "name": "The Grid", "cardText": "Buildings side by side link; Houses, walls and trail towers never do. Each link of its building gives a soldier a spark, up to 3: one hit that jumps to a second enemy.",
+          "race": "ancient_elf", "name": "The Grid", "cardText": "Buildings side by side link (not Houses, walls or trail towers). Each link gives a building's soldiers a spark, up to 3: one hit that jumps to a second enemy.",
           "gapTiles": 1, "sparkMost": 3, "sparkReach": 3000, "sparkPercent": 40},
         "chillTicks": 30, "chillPercent": 50,
         "covens": {

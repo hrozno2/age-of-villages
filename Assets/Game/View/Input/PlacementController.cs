@@ -388,7 +388,7 @@ namespace AgeOfVillages.View
                 if (bd.powerRadius > 0) overlay.ShowPowerArea(Origin, bd.width, bd.height, bd.powerRadius);
                 if (reachRadius > 0) overlay.ShowReachArea(Origin, bd.width, bd.height, reachRadius);
                 if (bd.towerRange > 0 && bd.towerDamage > 0) overlay.ShowRangeRing(Origin, bd.width, bd.height, bd.towerRange);
-                else if (StreamElves.IsGrove(m.Defs, def)) overlay.ShowRangeRing(new TilePos(Origin.X + bd.width / 2, Origin.Y + bd.height / 2), 0, 0, StreamElves.Rules(m.Defs).healReach); // as far as it heals, from its middle
+                else if (StreamElves.IsGrove(m.Defs, def)) overlay.ShowRangeRing(new TilePos(Origin.X + bd.width / 2, Origin.Y + bd.height / 2), 0, 0, StreamElves.Rules(m.Defs).healReach, true); // as far as it heals, from its middle
                 else overlay.HideRangeRing();
             }
             else
@@ -426,8 +426,8 @@ namespace AgeOfVillages.View
             string note = NoteFor(s, m.Defs, result, origin);
             if (result == PlacementResult.Ok)
             {
-                string link = NeighbourText.Grid(s, m.Defs, runner.HumanPlayer, def, grid.Count);
-                note = NeighbourText.Join(note, links.Count > 0 || (hasFriends && link.Length == 0) ? NeighbourText.Spot(m.Defs, links) : "", link);
+                string own = StreamElves.IsGrove(m.Defs, def) ? "Your soldiers heal inside the ring" : NeighbourText.Grid(s, m.Defs, runner.HumanPlayer, def, grid.Count); // the people's own mechanic
+                note = NeighbourText.Join(note, links.Count > 0 || (hasFriends && own.Length == 0) ? NeighbourText.Spot(m.Defs, links) : "", own);
             }
             if (!moved && result == Result && note == Note && SamePreview(next, preview)) return;
             Links = links;
@@ -584,21 +584,19 @@ namespace AgeOfVillages.View
             return r;
         }
 
-        // The strips by the trails where a Grove may stand: every tile it would cover on a spot the rules allow.
+        // The strips by the trails where a Grove may stand, in blocks of its own size (every single tile takes too long to ask).
         void GroveGround(Match m, BuildingDef bd)
         {
-            var tiles = new HashSet<TilePos>();
-            for (int y = 0; y < m.State.Map.Height; y++)
-                for (int x = 0; x < m.State.Map.Width; x++)
+            var fill = (Color32)new Color(Palette.NeededGround.r, Palette.NeededGround.g, Palette.NeededGround.b, 0.3f);
+            for (int y = 0; y < m.State.Map.Height; y += bd.height)
+                for (int x = 0; x < m.State.Map.Width; x += bd.width)
                 {
                     var at = new TilePos(x, y);
                     if (StreamElves.CheckPlace(m.State, m.Defs, runner.HumanPlayer, def, at) != PlacementResult.Ok) continue; // the quick look first
                     var r = Placement.Validate(m.State, m.Defs, runner.HumanPlayer, def, at);
                     if (r != PlacementResult.Ok && r != PlacementResult.CannotAfford) continue;
-                    for (int j = 0; j < bd.height; j++) for (int i = 0; i < bd.width; i++) tiles.Add(new TilePos(x + i, y + j));
+                    ground.Quad(new Vector3(x, 0.045f, y), new Vector3(x, 0.045f, y + bd.height), new Vector3(x + bd.width, 0.045f, y + bd.height), new Vector3(x + bd.width, 0.045f, y), fill);
                 }
-            var fill = (Color32)new Color(Palette.NeededGround.r, Palette.NeededGround.g, Palette.NeededGround.b, 0.3f);
-            foreach (var t in tiles) ground.Quad(new Vector3(t.X, 0.045f, t.Y), new Vector3(t.X, 0.045f, t.Y + 1), new Vector3(t.X + 1, 0.045f, t.Y + 1), new Vector3(t.X + 1, 0.045f, t.Y), fill);
         }
 
         // Tints every tile of the needed terrain inside the human's build zone.

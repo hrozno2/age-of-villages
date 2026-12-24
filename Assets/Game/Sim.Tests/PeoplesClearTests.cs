@@ -70,7 +70,10 @@ namespace AgeOfVillages.Sim.Tests
                     for (int def = 0; def < m.Defs.buildings.Count; def++) if (Stream.Offered(m.State, m.Defs, def, 0)) got.Add(m.Defs.buildings[def].id);
                 }
             var all = m.Defs.buildings.Where((b, def) => b.id != "grove" && Stream.Offered(m.State, m.Defs, def)).Select(b => b.id);
-            CollectionAssert.AreEquivalent(all.Except(got), BuildBoard.Never(m.Defs, people));
+            var never = BuildBoard.Never(m.Defs, people);
+            CollectionAssert.AreEquivalent(all.Except(got), never);
+            var menu = TestWorld.LoadDefs(); // no match has added the special buildings to these
+            CollectionAssert.AreEqual(never.Select(id => m.Defs.buildings[DefIndex.Building(m.Defs, id)].name), BuildBoard.Never(menu, people).Select(id => StreamKinds.BuildingName(menu, id)));
         }
 
         [Test]
