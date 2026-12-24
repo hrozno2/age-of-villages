@@ -518,16 +518,6 @@
    "jitter": 0.0
   },
   {
-   "id": "alert.objective",
-   "gain": 0.3,
-   "maxVoices": 1,
-   "minInterval": 2.0,
-   "priority": 8,
-   "spatial": false,
-   "pitchSpread": 0.0,
-   "jitter": 0.0
-  },
-  {
    "id": "alert.attack",
    "gain": 0.25,
    "maxVoices": 1,

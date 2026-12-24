@@ -146,14 +146,6 @@
 #score-header .score-clock { font-size: 24px; color: var(--text-bright); margin: 0; padding: 0; }
 #score-header #score-timers { display: none; }
 
-#objective-readout {
-    align-items: center;
-    justify-content: center;
-    background-image: none;
-    background-color: rgba(30, 19, 11, 0.86); /* a plate of its own: bare on pale ground the line could not be read */
-    border-width: 0;
-}
-
 /* ================= Top right: the stocks ================= */
 
 #resource-dock > .resource-strip { height: 40px; padding: 0 12px 0 12px; overflow: visible; }
