@@ -907,12 +907,12 @@
     "t29": {
       "reason": "Under the great tree, people stand in ice. The relics in the woods are the seals on their door, and the hags' keepers want them too.",
       "goal": "Bring two relics home to your Monastery before the keepers do.",
-      "twist": "The first ancient elves to wake ride with you. More follow every four minutes.",
-      "defendTwist": "The attackers have woken sleepers of their own. More follow every four minutes."
+      "twist": "The first ancient elves to wake ride with you, and more follow every six minutes. The keepers send for help as well.",
+      "defendTwist": "The attackers have woken sleepers of their own. More follow every six minutes, and help comes to you as well."
     },
     "t30": {
       "reason": "The seawall was broken from outside. The hags' mark is cut into the gate.",
-      "goal": "Bring down three enemy towers.",
+      "goal": "Bring down two enemy towers.",
       "twist": "The towers on the broken wall are damaged, but the covens send fresh soldiers through the gap every four minutes."
     },
     "t31": {
