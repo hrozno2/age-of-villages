@@ -20,7 +20,7 @@ namespace AgeOfVillages.View
         void StoryNotes()
         {
             if (lesson != null || game == null || !game.Story || !game.ElderEntered || CardShown != Card.None || noteLayer != null) return;
-            if (Note("dread", "campaign-dread-row", "The Dread climbs every turn. Full, it ends us all.")) return;
+            if (Note("dread", "campaign-dread-row", "The Dread climbs every turn. Do not let it fill.")) return;
             if (Note("oaths", "campaign-banner", "Leaders will swear an oath now. Here is each one's price.")) return;
             if (game.BannerFlying) Note("banner", "campaign-banner-state", "All under one Banner. Now the Black Spire can be taken.");
             else if (game.LastMarch) Note("march", "campaign-dread-row", "The Dread is full. The road to the Black Spire lies open to you.");

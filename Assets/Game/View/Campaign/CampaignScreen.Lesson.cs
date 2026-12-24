@@ -158,7 +158,7 @@ namespace AgeOfVillages.View
         {
             if (game == null || i < 0 || i >= game.TerritoryCount) return "";
             int owner = game.Owner(i);
-            string s = owner == game.Player ? "Yours" : owner < 0 ? "Nobody's yet" : "Held by " + F(owner);
+            string s = owner == game.Player ? "Yours" : owner < 0 ? "Nobody's yet" : Sentence("Held by " + F(owner));
             if (Can("income")) s += "\nIncome: +" + defs.Territories[i].Gold + " gold, +" + defs.Territories[i].Food + " food";
             return s;
         }

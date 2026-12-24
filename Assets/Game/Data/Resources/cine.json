@@ -62,8 +62,8 @@
     "showdownPair": "{heroA} faces {heroB}"
   },
   "alerts": [
-    { "kind": "tower", "enemyChip": "They took a tower", "enemyTitle": "Your {lane} tower falls", "enemyMeaning": "Their soldiers walk on to your inner tower. Send a hero to hold the lane.",
-      "ownChip": "Tower taken", "ownTitle": "Their {lane} tower falls", "ownMeaning": "The lane is open: push on while their heroes are away." },
+    { "kind": "tower", "enemyChip": "They took a tower", "enemyTitle": "Your {lane} tower falls", "enemyMeaning": "Their soldiers start from that spot now. Outnumber them on it to win it back.",
+      "ownChip": "Tower taken", "ownTitle": "Their {lane} tower falls", "ownMeaning": "The spot is yours: your soldiers on this trail start from there now." },
     { "kind": "building", "enemyChip": "They built a {name}", "enemyTitle": "The enemy finished a {name}", "enemyMeaning": "Their heroes grow stronger from it. Answer it or hit it.",
       "ownChip": "{name} finished", "ownTitle": "Your {name} stands", "ownMeaning": "Your heroes can use what it gives them now." },
     { "kind": "signature", "enemyChip": "Enemy signature", "enemyTitle": "{hero} completes {name}", "enemyMeaning": "That hero now fights at full strength. Do not meet it alone.",
@@ -76,7 +76,7 @@
       "ownChip": "First blood: {name}", "ownTitle": "First blood: {hero} drops their {name}", "ownMeaning": "First blood is yours. Keep them on the back foot." },
     { "kind": "streak", "enemyChip": "{lane}: {hero}", "enemyTitle": "{lane}: {hero} drops your {name}", "enemyMeaning": "Their guns are hot. Do not meet them in ones and twos.",
       "ownChip": "{lane}: {hero}", "ownTitle": "{lane}: {hero} drops their {name}", "ownMeaning": "Your posse is on a run. Take a tower while they are down." },
-    { "kind": "boss", "enemyChip": "They felled {name}", "enemyTitle": "{name} falls to them", "enemyMeaning": "Its prize is theirs. Fight them where your towers stand.",
+    { "kind": "boss", "enemyChip": "They felled {name}", "enemyTitle": "{name} falls to them", "enemyMeaning": "Its prize is theirs, and it makes their heroes stronger.",
       "ownChip": "{name} is down", "ownTitle": "{name} falls to you", "ownMeaning": "Its prize is yours. Look in the Hero Shop." },
     { "kind": "noon", "enemyChip": "High noon: the stand-off", "enemyTitle": "High noon", "enemyMeaning": "Every soldier walks faster from here on. Somebody ends this.",
       "ownChip": "High noon: the stand-off", "ownTitle": "High noon", "ownMeaning": "Every soldier walks faster from here on. Somebody ends this." }
@@ -85,13 +85,13 @@
     { "id": "train", "kicker": "On the railway", "title": "Train coming", "line": "It stops for nobody. Heroes step off the track; soldiers on it do not.", "chip": "Train coming" },
     { "id": "flashFlood", "kicker": "Up the river", "title": "Flash flood", "line": "The fords go under and whoever wades them is carried off. The bridges stand.", "chip": "Flash flood coming" },
     { "id": "rockslide", "kicker": "In the gorge", "title": "Rockslide", "line": "The road shuts at the middle until the rocks are cleared. The side passes stay open.", "chip": "Rockslide coming" },
-    { "id": "payrollCoach", "kicker": "Through the slot canyon", "title": "The payroll stage", "line": "Ride with it: the posse that keeps it company longest is paid in gold.", "chip": "Payroll stage rolling",
-      "wonLine": "Your posse rode with it: {gold} gold in every hero's purse.", "lostLine": "Their posse rode with it and took the pay.", "nobodyLine": "Nobody rode with it. The pay went on east." },
-    { "id": "avalanche", "kicker": "Off the mountain wall", "title": "Avalanche", "line": "Snow comes down across the road to the tarn. Stand clear of the marked slope.", "chip": "Avalanche coming" },
+    { "id": "payrollCoach", "kicker": "Through the slot canyon", "title": "The payroll stage", "line": "Heroes near it ride along. The side that rides with it longest is paid in gold.", "chip": "Payroll stage rolling",
+      "wonLine": "Your heroes rode longest: {gold} gold each for the town.", "lostLine": "Their posse rode with it and took the pay.", "nobodyLine": "Neither side rode with it longer, so the pay went on east." },
+    { "id": "avalanche", "kicker": "Off the mountain wall", "title": "Avalanche", "line": "Snow comes down across the road to the tarn. Heroes step clear of it; soldiers do not.", "chip": "Avalanche coming" },
     { "id": "stormTide", "kicker": "On both beaches", "title": "Storm tide", "line": "The sea comes up over the shore roads and throws back whoever stands there.", "chip": "Storm tide rising" },
-    { "id": "stampede", "kicker": "Across the roads", "title": "Buffalo stampede", "line": "The herd runs the middle line through the gaps. Do not be standing in it.", "chip": "Stampede coming" },
-    { "id": "lavaBombs", "kicker": "In the bowl", "title": "The mountain spits fire", "line": "Lava bombs fall on the marked ground along both roads. Step off the rings.", "chip": "Lava bombs falling" },
-    { "id": "iceBreak", "kicker": "Along the creek", "title": "The ice is breaking", "line": "The creek opens to black water for a while. Get off the ice and keep off it.", "chip": "Creek ice breaking" },
+    { "id": "stampede", "kicker": "Across the roads", "title": "Buffalo stampede", "line": "The herd runs the middle line through the gaps. Heroes step aside; soldiers do not.", "chip": "Stampede coming" },
+    { "id": "lavaBombs", "kicker": "In the bowl", "title": "The mountain spits fire", "line": "Lava bombs fall along both roads. Heroes step off the marked rings; soldiers do not.", "chip": "Lava bombs falling" },
+    { "id": "iceBreak", "kicker": "Along the creek", "title": "The ice is breaking", "line": "The creek opens to black water for a while. Heroes step off it in time; soldiers do not.", "chip": "Creek ice breaking" },
     { "id": "marshLights", "kicker": "On the swamp roads", "title": "Marsh lights", "line": "Lights rise out of the bog. Whoever is near one when it bursts stands frozen with fright.", "chip": "Marsh lights rising" }
   ],
   "scenes": [

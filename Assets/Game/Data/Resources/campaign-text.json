@@ -112,7 +112,7 @@
           "Take it. Oil it every season. If you do not, I will know.",
           "I will trade you what you need for what you do not understand. That is a kindness.",
           "Good. It is seated. Do not overtighten it by asking for more.",
-          "The Saints keep no money. We keep tools. Tools remember who used them well."
+          "The Saints do not count money. We count tools. Tools remember who used them well."
         ],
         "pact": [
           "Two hands on one bolt. That is how we marry, and that is how we ally.",
@@ -197,9 +197,9 @@
           "That's a fair price. I know because I'm the one who set it.",
           "Count your change twice. Everyone does with me, and they're right to.",
           "I'll take the gold. Gold's heavy, but it never dies of thirst.",
-          "Done! Don't tell the Dominion what you paid. They'll want the same.",
+          "Done! Don't tell the neighbours what you paid. They'll want the same.",
           "Hard bargain. Not as hard as mine, but I'll let you feel proud of it.",
-          "Map's yours. It's right this season. Next season, come back and pay again.",
+          "That price is right this season. Next season, come back and pay again.",
           "Everything walks out here, friend. Goods walk fastest when they're paid for."
         ],
         "pact": [
@@ -236,11 +236,11 @@
           "Thank you kindly for the wagons. We'll put them to good use somewhere far away.",
           "Told you we'd go round. Nobody listens.",
           "That went well. For me. Try being on my side some time, it's lovely here.",
-          "We're gone by sundown. Don't bother chasing, the tracks lead to a dry well.",
+          "Don't bother chasing. The tracks only lead to a dry well.",
           "The herd's fed, the riders are rich and you're on foot. A good day.",
           "Pleasure fighting you, neighbour. Same time next season?",
           "You held the middle beautifully. We took everything else.",
-          "Keep the field. We only wanted the wagons."
+          "We only wanted the wagons. The walk home is all yours."
         ],
         "lose": [
           "Fine, take it. It's not like we were going to stay.",
@@ -355,7 +355,7 @@
     "elder": {
       "name": "The Elder Pact",
       "leader": "Mother Wrack",
-      "title": "The hag covens of southern Bomyardia, and the Glacians who believed them",
+      "title": "Eldest of the hag covens",
       "blurb": "The covens kept the far lands empty for longer than the nations have had names. The Glacians march for them because of a lie told in the ice. There is no treating with the Pact.",
       "quotes": {
         "war": [
@@ -378,7 +378,7 @@
         ],
         "taunt": [
           "How are the pacts holding, dear? We hear the ink is still wet and the knives are already out.",
-          "Every turn you spend arguing over tolls, the winter walks a mile.",
+          "Every week you spend arguing over tolls, the winter walks another mile.",
           "We did not need to divide you. We only needed to wait.",
           "Count your nations. Now count the ones that would come if you called."
         ]
@@ -392,7 +392,7 @@
     },
     "t02": {
       "name": "Bomyardia Marsh",
-      "blurb": "Low reed flats on Bomyardia's western tip. Barges pole freight through fog where wagons sink."
+      "blurb": "Low reed flats on Bomyardia's western tip. Bargemen pole freight through fog where wagons sink."
     },
     "t03": {
       "name": "South Bomyardia",
@@ -412,7 +412,7 @@
     },
     "t07": {
       "name": "Cantia Reach",
-      "blurb": "Cantia's foothold on the frontier island: a stout wharf, powder sheds and a steep road inland."
+      "blurb": "Cantia's foothold on Kade's western island: a stout wharf, powder sheds and a steep road inland."
     },
     "t08": {
       "name": "Cadia Isle",
@@ -436,11 +436,11 @@
     },
     "t13": {
       "name": "South Ruiz",
-      "blurb": "Cold pines and gravel beaches. The last friendly anchorage before the long crossing south-east."
+      "blurb": "Cold pines and gravel beaches. The last friendly anchorage before the long crossing east."
     },
     "t14": {
       "name": "Ruiz Bays",
-      "blurb": "Marshy inlets along the southern shore of the eastern continent. Flat boats move salt, fish and mail."
+      "blurb": "Marshy inlets along the southern shore of the eastern mainland. Flat boats move salt, fish and mail."
     },
     "t15": {
       "name": "West Alalbata",
@@ -492,7 +492,7 @@
     },
     "t27": {
       "name": "Eastwatch Cape",
-      "blurb": "Kade's easternmost point. Long stone jetties run out toward the channel and the mist beyond."
+      "blurb": "Kade's eastern cape. Long stone jetties run out toward the channel and the mist beyond."
     },
     "t28": {
       "name": "Greenharbour",
@@ -576,15 +576,15 @@
   "discoveries": {
     "t20": {
       "title": "Driftwood Cairns",
-      "text": "Three drystone cairns face west over open water. Under the middle stone is a waxed crate of salted pork, still dry and still good."
+      "text": "Three driftwood cairns face west over open water. Under the middle one is a waxed crate of salted pork, still dry and still good."
     },
     "t21": {
       "title": "Old Pine Survey",
-      "text": "Oak survey pegs stand in the shingle where someone drove them ten winters ago, half a crate of brass measuring chains beside them. The tide took their boat, not their stakes. The tally marks on the pegs wait on timber wagons that never came before frost."
+      "text": "Oak survey pegs stand in the shingle where someone drove them ten winters ago, half a crate of brass measuring chains beside them. The tide took their boat, not their stakes. The stores they laid in for timber wagons that never came have mostly kept."
     },
     "t22": {
       "title": "Snowline Cache",
-      "text": "A frozen wagon tongue sticks out of the drift above the bay, its axle grease still soft. The driver unhitched the team and walked north without the heavy coats packed under the bench."
+      "text": "A frozen wagon sticks out of the drift above the bay, its axle grease still soft. The driver unhitched the team and walked north without the heavy coats packed under the bench."
     },
     "t23": {
       "title": "Watch-Stone Ridge",
@@ -592,7 +592,7 @@
     },
     "t24": {
       "title": "The Stamped Ledger",
-      "text": "Halfway up the saddle, iron rail ties stand spiked into bedrock with no rail laid on them. Under a loose plate sits a wax-sealed ledger: freight booked for a harbour past the southern sea."
+      "text": "Halfway up the saddle the old rails stop, and the iron ties go on alone, spiked into bedrock with no rail laid on them. Under a loose plate lie the last crew's pay and a wax-sealed ledger: freight booked for a harbour past the southern sea."
     },
     "t25": {
       "title": "Brine Pans",
@@ -620,7 +620,7 @@
     },
     "t31": {
       "title": "The Sleepers' Vault",
-      "text": "North of the autumn pass, pale blue pipes run under the snow into an arched ice cave. Behind its last door stand rows of ice folk, asleep on their feet since before anyone crossed to Kade. Your lamps are the first warmth the vault has known. One of them opens her eyes, and then all of them do. The Glacians are awake, and they remember who wired the barriers.",
+      "text": "East of the autumn valley, pale blue pipes run under the snow into an ice cave. Behind its last door stand the rest of the ice folk, asleep on their feet since before anyone crossed to Kade. Your lamps are the first warmth they have known. One of them opens her eyes, and then all of them do. The Glacians are awake, and they remember who wired the barriers.",
       "unlocksRace": "glacian"
     },
     "t32": {
@@ -630,43 +630,43 @@
   },
   "story": {
     "race": {
-      "act": "ACT I  -  THE RACE",
+      "act": "Act I: The Race",
       "title": "The Race for Kade",
-      "text": "Four nations, and one blank on the map. West and south of Kade the charts run out, and every survey office in Vitroseau has bought the same rumour: relics of the Age of Advancement, lying where they were dropped. Crates are nailed shut, mules cost twice what they did last month, and somebody's expedition is always one day ahead of yours. Find the relics. Follow the trail. Try to be the one who gets there first."
+      "text": "Four nations, and one blank on the map: Kade. Past its northern shore the charts run out, and every survey office in Vitroseau has bought the same rumour: relics of the Age of Advancement, lying where they were dropped. Crates are nailed shut, mules cost twice what they did last month, and somebody's expedition is always one day ahead of yours. Find the relics. Follow the trail. Try to be the one who gets there first."
     },
     "elves": {
-      "act": "ACT II  -  WHAT SLEEPS",
+      "act": "Act II: What Sleeps",
       "title": "Thawed Under the Great Tree",
       "text": "Under the roots at Goldcrown the expedition broke a seal of blue glass and found a hall of people standing in frost: the last of the ancient elves, a few dozen where there were once whole cities. Lamps and blankets did the rest. They woke slowly, asked what year it was, and did not like the answer. They say they did not freeze themselves. One house of them will march with whoever brought the lamps. The first to speak gives a name, Saelin Orrow, and asks who shut the door.",
       "unlocksRace": "ancient_elf",
       "unlocksRaceName": "Ancient Elves"
     },
     "hags": {
-      "act": "ACT II  -  WHAT SLEEPS",
+      "act": "Act II: What Sleeps",
       "title": "The Knot on the Gate",
       "text": "The seawall at Redbough was broken from the sea side, and the forges behind it were put out on purpose. Cut into the gate is a mark every child in southern Bomyardia is taught to walk past quickly: the knot of the hag covens. The far lands were never lost. They were emptied and kept empty, and whoever slept here was meant to stay asleep."
     },
     "glacians": {
-      "act": "ACT II  -  WHAT SLEEPS",
+      "act": "Act II: What Sleeps",
       "title": "The Voice in the Cold",
-      "text": "At Frostvault the ice folk opened their eyes. The Glacians remember a voice in the cold. It told them the warm nations would come one day to burn their galleries, and that a black tower in the south would keep them safe. The voice was the covens'. One hold has thrown in with the lamps that woke it. The rest believe what they were told, and they are already marching. Their warden is called Isholt, and has never broken a promise. This one was made to a liar.",
+      "text": "At Frostvault the ice folk opened their eyes. The Glacians remember a voice in the cold. It told them the warm nations would come one day to burn their galleries, and that a black tower beyond the snow would keep them safe. The voice was the covens'. One hold has thrown in with the lamps that woke it. The rest believe what they were told, and they are already marching. Their warden is called Isholt, and has never broken a promise. This one was made to a liar.",
       "unlocksRace": "glacian",
       "unlocksRaceName": "Glacians"
     },
     "pact": {
-      "act": "ACT III  -  ONE BANNER",
+      "act": "Act III: One Banner",
       "title": "The Elder Pact",
-      "text": "The hag covens of southern Bomyardia have come to collect. Their city stands finished at The Black Spire, the Glacians they lied to hold the passes for them, and every turn the cold reaches further. That reach is the Dread, and when it is full the map is theirs. No nation will take the Spire alone. Bring the other three under one Banner, by their oath or by holding their capitals; the winter does not care which. When the Banner flies, the road to the Spire opens. Their eldest signs her letters Mother Wrack, and calls everybody dear."
+      "text": "The hag covens of southern Bomyardia have come to collect. Their city stands finished at the Black Spire, the Glacians they lied to hold the passes for them, and every turn the cold reaches further. That reach is the Dread, and once it is full, talking is over. No nation will take the Spire alone. Bring the other three under one Banner, by their oath or by holding their capitals; the winter does not care which. When the Banner flies, the road to the Spire opens. Their eldest signs her letters Mother Wrack, and calls everybody dear."
     },
     "truth": {
-      "act": "ACT III  -  ONE BANNER",
+      "act": "Act III: One Banner",
       "title": "The Lie in the Ice",
       "text": "The first Glacian wardens taken on the field asked why the warm folk had not yet burned the galleries. Nobody had planned to. Shown the cold forges at Redbough and the knot cut into the gate, they went very quiet. Word is going back through the ice now, hold by hold: the covens lied. Not every hold believes it yet. The ones that do have stopped sharpening anything."
     },
     "banner": {
-      "act": "ACT III  -  ONE BANNER",
+      "act": "Act III: One Banner",
       "title": "The Banner Flies",
-      "text": "Three nations stand with yours, some on their word and some because your garrison sits in their capital. Nobody had sewn a flag for this, so the quartermasters stitched four together. It will do. The Black Spire can be attacked now. The covens' city is fully built and has had centuries to get ready. Yours is whatever you can carry up the road."
+      "text": "Three nations stand with yours, on their word or because your garrison sits in their capital. Nobody had sewn a flag for this, so the quartermasters stitched four together. It will do. The Black Spire can be attacked now. The covens' city is fully built and has had centuries to get ready. Yours is whatever you can carry up the road."
     }
   },
   "endings": {
@@ -732,7 +732,7 @@
     },
     "cold_wick": {
       "name": "The Cold Wick",
-      "text": "The beacon's spare: a twist of blue salt that burns without smoke. Carried at the head of a night march, it is seen only from behind."
+      "text": "Left beside the beacon: a twist of blue salt that burns without smoke. Carried at the head of a night march, it is seen only from behind."
     },
     "harbour_key": {
       "name": "The Harbourmaster's Key",
@@ -747,7 +747,7 @@
       "text": "From the dead forge by the broken gate. It will not take heat, and whatever it strikes cold comes out harder than iron has a right to be."
     },
     "sleepers_key": {
-      "name": "The Sleeper's Key",
+      "name": "The Sleepers' Key",
       "text": "A rod of clear ice that does not melt in the hand. The Glacian hold that woke for you says it opens galleries the covens never found."
     },
     "master_pin": {
@@ -770,7 +770,7 @@
     "t03": {
       "reason": "The rail yard pays the whole south, and the pay train is stopped under the enemy's guns.",
       "goal": "Bring down two enemy towers so that the train can roll.",
-      "twist": "Last month's train came in empty, with that same odd knot on its door."
+      "twist": "Last month's train came in empty, with an odd knot scratched into its door."
     },
     "t04": {
       "reason": "The river meadows feed two nations. Fill your stores before the frost comes.",
@@ -791,7 +791,7 @@
     "t07": {
       "reason": "The wharf is the quickest way to the islands. A storm has cut it off.",
       "goal": "Bring down three enemy towers.",
-      "twist": "The powder sheds have blown: the enemy's towers are already damaged."
+      "twist": "The powder sheds have blown: the defenders' towers are already damaged."
     },
     "t08": {
       "reason": "The harbour watches three shipping lanes, and its guns watch the harbour.",
@@ -801,7 +801,7 @@
     },
     "t09": {
       "reason": "The stone storehouses are full. Hold the landing and they are yours.",
-      "goal": "Hold the three flags. The first side to 50 minutes of flag time wins, and every flag counts.",
+      "goal": "Hold the three flags. The minutes you hold each one add up; the first side to 50 wins.",
       "twist": "One hero a side, and three flags to watch."
     },
     "t10": {
@@ -817,7 +817,7 @@
     "t12": {
       "reason": "Deep wells, steady tolls. Whoever fills the toll chest first owns the crossing.",
       "goal": "Carry in 2500 gold before the other side does.",
-      "twist": "The heat slows everyone."
+      "twist": "In the worst of the heat, building and hauling take longer."
     },
     "t13": {
       "reason": "Your ship is holed, and this is the last safe beach before the long crossing.",
@@ -839,7 +839,7 @@
     "t16": {
       "reason": "Old machines are being rebuilt under the red sand. Best to arrive before one is finished.",
       "goal": "Break the town hall.",
-      "twist": "Dust storms cross the sand, and fitters with sparkers come every five minutes."
+      "twist": "Dust storms cross the sand, and fitters with sparkers join the defenders every five minutes."
     },
     "t17": {
       "reason": "The spur tracks feed the eastern front. Cut them.",
@@ -847,7 +847,7 @@
       "twist": "The payroll is lying in the open. Both towns start with 300 more gold."
     },
     "t18": {
-      "reason": "A flying beast has the quiet towns paying for their own water.",
+      "reason": "A flying beast keeps the quiet towns away from their own wells.",
       "goal": "Bring down the great beast before the other side does.",
       "twist": "Snow keeps falling, and the beast sleeps deep between the trails."
     },
@@ -881,7 +881,7 @@
     "t24": {
       "reason": "Old rails lead south to a harbour nobody remembers. Something still runs on them.",
       "goal": "Break the town hall.",
-      "twist": "The old line still runs: a car of soldiers rolls in for each side every five minutes. The sealed ones are marked for The Black Spire."
+      "twist": "The old line still runs: a car of soldiers rolls in for each side every five minutes. The sealed ones are marked for the Black Spire."
     },
     "t25": {
       "reason": "Salt keeps meat, and meat keeps an expedition alive.",
@@ -895,7 +895,7 @@
       "defendTwist": "Riders come out of the dust to help you every minute and a half."
     },
     "t27": {
-      "reason": "The jetties point at a blue light across the channel. Somebody built guns to stop you following it.",
+      "reason": "A blue light burns at the end of the jetty and points across the channel. Somebody built guns to stop you following it.",
       "goal": "Bring down four enemy towers.",
       "twist": "Two barges of your gunslingers land, at five and at ten minutes.",
       "defendTwist": "Two barges of gunslingers land to help the attackers, at five and at ten minutes."
@@ -907,24 +907,24 @@
       "defendTwist": "Something comes out of the mist to help you every minute and a half."
     },
     "t29": {
-      "reason": "Under the great tree, people stand in ice. The relics in the woods are the seals on their door, and the hags' keepers want them too.",
+      "reason": "Under the Great Tree, people stand in ice. The relics in the woods are the seals on their door, and its keepers want them too.",
       "goal": "Bring two relics home to your Monastery before the keepers do.",
       "twist": "The first ancient elves to wake ride with you, and more follow every six minutes. The keepers send for help as well.",
       "defendTwist": "The attackers have woken sleepers of their own. More follow every six minutes, and help comes to you as well."
     },
     "t30": {
-      "reason": "The seawall was broken from outside. The hags' mark is cut into the gate.",
+      "reason": "The seawall was broken from outside, and an odd knot is cut into the gate.",
       "goal": "Bring down two enemy towers.",
-      "twist": "The towers on the broken wall are damaged, but the covens send fresh soldiers through the gap every three minutes."
+      "twist": "The towers on the broken wall are damaged, but fresh soldiers come through the gap to the defenders every three minutes."
     },
     "t31": {
-      "reason": "The Glacians are waking, and the hags told them you came to burn their home.",
+      "reason": "The Glacians are waking, and somebody has told them you came to burn their home.",
       "goal": "Keep your town hall standing until the Glacians listen.",
       "twist": "The Glacians come in strength every minute and a half. After 12 minutes the first of them see the lie, and change sides.",
       "defendTwist": "The cold is on everyone's side here. Both towns get fresh fighters as the battle goes on."
     },
     "t32": {
-      "reason": "The hags' city. Everything they took, they took from here.",
+      "reason": "The hags' city. Everything they took, they brought here.",
       "goal": "Break the town hall.",
       "twist": "The covens call fresh fighters every four minutes."
     },
@@ -978,7 +978,7 @@
       "foe": {
         "hall": "This hall has stood through worse than you.",
         "towers": "Every one of those towers has a deed. So has the land under it.",
-        "hold": "You want us out? Bring a judge.",
+        "hold": "Come out by daylight. After that the law comes in.",
         "stock": "Our people work for themselves. Watch them outwork you.",
         "heroes": "Send your best. I will write their names down.",
         "points": "That flag is ours by law.",
@@ -1001,7 +1001,7 @@
       "foe": {
         "hall": "Mind the floor. Some of it is not finished.",
         "towers": "I built those towers from a stove. Be nice to them.",
-        "hold": "Come in, come in! The doors lock behind you.",
+        "hold": "Open the door, child. We have only come to mend things.",
         "stock": "You carry like someone with no wheels.",
         "heroes": "My heroes have springs in their boots. Real ones.",
         "points": "Oh, that flag is wired. Did I not say?",
@@ -1013,7 +1013,7 @@
       "character": "Warm, loud and loyal. Family first, and everyone fed is family.",
       "own": {
         "hall": "One big push, then supper. Ride!",
-        "towers": "Towers cannot run. We can.",
+        "towers": "Towers can't run. We can.",
         "hold": "Circle up. Nobody gets through to the little ones.",
         "stock": "Fill the wagons. A hungry camp is a sad camp.",
         "heroes": "Stay close to your cousin and shoot what your cousin shoots.",
@@ -1023,13 +1023,13 @@
       },
       "foe": {
         "hall": "You came without knocking. My mother would be ashamed of you.",
-        "towers": "We put those towers up in a day. We will put them up again.",
-        "hold": "This is our home. You will find that it bites.",
+        "towers": "We put those towers up in a day. We'll put them up again.",
+        "hold": "Nice walls. We'll be outside till you get thirsty.",
         "stock": "We have more hands than you, and they all like each other.",
         "heroes": "My riders against yours? Oh, I like you.",
         "points": "That flag is holding up our washing.",
         "beast": "Shoo. That beast is a neighbour.",
-        "relics": "Finders, keepers, slowpoke!"
+        "relics": "Finders keepers, neighbour."
       }
     },
     "dominion": {
@@ -1078,7 +1078,7 @@
       "foe": {
         "hall": "You came to burn our halls. The voice warned us.",
         "towers": "The ice has stood longer than your nation. So will these walls.",
-        "hold": "We will not leave our home. Not to you.",
+        "hold": "We were warned about your fires. We have come to put them out.",
         "stock": "Take what you can carry. You will not carry it far.",
         "heroes": "I do not hate you. I was told what you are.",
         "points": "That is our ground. It knows our feet.",
