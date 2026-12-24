@@ -367,7 +367,7 @@ namespace AgeOfVillages.View
             line.Up = Priced(row, name, out line.UpText, out line.UpPrice, click);
             line.Up.style.width = 150; line.Up.style.flexShrink = 0;
             var rules = runner.Match.Defs.houseRules.stream;
-            row.Insert(0, line.Upgrade >= 0 ? new StyleIcon(rules.upgrades[line.Upgrade].id) : (VisualElement)new DrawnIcon(rules.workshops[line.Id].id));
+            row.Insert(0, line.Upgrade >= 0 ? new StyleIcon(rules.upgrades[line.Upgrade].id) : (VisualElement)new DrawnIcon(BuildingIcons.Key(runner.Match.Defs, DefIndex.Building(runner.Match.Defs, rules.workshops[line.Id].id))));
             upLines.Add(line);
         }
 
