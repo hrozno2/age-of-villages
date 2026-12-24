@@ -169,6 +169,22 @@ namespace AgeOfVillages.Sim.Tests
             Assert.AreEqual(now, back.Save(), "nothing else changed");
         }
 
+        [Test] public void TheMapSaysTheDefenceAndTheDreadAsTheyAre()
+        {
+            var d = Defs();
+            foreach (string dif in new[] { "easy", "normal", "hard" })
+            {
+                var g = CampaignGame.New(d, 3, "compact", dif);
+                g.IntentOdds(d.Faction("kin"), g.Capital(g.Player), out _, out int met);
+                Assert.AreEqual(met, g.DefenceOf(g.Capital(g.Player)), dif + ": what a rival's attack meets");
+                g.State.ElderEntered = true;
+                g.State.Dread = 10;
+                int rise = g.DreadRise;
+                g.EndTurn();
+                Assert.AreEqual(10 + rise, g.State.Dread, dif);
+            }
+        }
+
         // ---- difficulty and lost battles -------------------------------------------------------------------------
 
         [Test] public void TheDifficultyChangesTheBattleAndIsSaved()
