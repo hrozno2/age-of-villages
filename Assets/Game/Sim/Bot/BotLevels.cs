@@ -38,6 +38,14 @@ namespace AgeOfVillages.Sim
             return null;
         }
 
+        /// <summary>Faults in the "qa" block: a level that is missing would play as the plain bot, and nobody would notice.</summary>
+        public static void Validate(GameDefs d, List<string> errors)
+        {
+            if (d.qa == null || d.qa.levels == null) return;
+            foreach (var id in new[] { Easy, Normal, Hard, NewPlayer }) if (Get(d, id) == null) errors.Add("qa.levels needs a '" + id + "' entry");
+            foreach (var l in d.qa.levels) if (l.soldierEvery < 0 || l.itemsFromTicks < 0 || l.buyWoodBelow < 0) errors.Add("qa.levels '" + l.id + "': no number may be negative");
+        }
+
         /// <summary>Whether this def is a soldier building (it unlocks a unit).</summary>
         public static bool IsSoldierBuilding(GameDefs d, int def)
         {
