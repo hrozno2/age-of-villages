@@ -59,6 +59,8 @@ namespace AgeOfVillages.Sim
         public WagonRules carrier;
         /// <summary>Ticks a broken town wall cannot be rebuilt, and the town's building ground by hall tier.</summary>
         public int brokenWallTicks, towerCap, structurePercent;
+        /// <summary>The bot buys its Town Wall from this tick on.</summary>
+        public int botWallTicks;
         /// <summary>Soldier buildings and workshops: at most kindCap of each, and each further copy copyPercent dearer than the one before.</summary>
         public int kindCap, copyPercent;
         /// <summary>Heroes: how far and how much their shots hit the soldiers round the target, the percent their abilities do more, and how near a hero leads soldiers and by how much.</summary>
@@ -558,14 +560,14 @@ namespace AgeOfVillages.Sim
         {
             int best = -1, bestGap = 0;
             long near = 16L * Geo.Tile * 16L * Geo.Tile;
+            home = false;
             for (int lane = 0; lane < Lanes.Count(s.Map); lane++)
             {
-            home = false;
                 var own = Lanes.Ends(s, lane, player) ? Lanes.Front(s, d, player, lane) : null;
                 if (own == null) continue;
+                bool last = d.buildings[own.Def].laneTier > 1;
                 var at = Geo.TileCenter(own.Origin);
                 int gap = last ? 0 : -4;
-                bool last = d.buildings[own.Def].laneTier > 1;
                 foreach (var u in s.Units)
                 {
                     if (u.IsHero || u.Hp <= 0 || u.Owner == Camps.Neutral || Geo.DistSq(u.Pos, at) > near) continue;
@@ -625,9 +627,9 @@ namespace AgeOfVillages.Sim
             StreamSquadPath.Bot(s, d, player, output);
             // One main trail gets every other building: where the most enemy towers are down, else one that changes every
             // three minutes and is not the other town's.
+            bool home;
             {
                 int lanes = Lanes.Count(s.Map), main = (s.Tick / 1800 + player) % lanes, n = 0;
-            bool home;
                 for (int lane = 0; lane < lanes; lane++) if (FallenTowers(s, d, player, lane) > FallenTowers(s, d, player, main)) main = lane;
                 int pushed = Pushed(s, d, player, out home); // a trail where the enemy pushes comes first; at its last tower or the hall it gets everybody
                 if (pushed >= 0) main = pushed;
