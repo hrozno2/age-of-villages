@@ -92,7 +92,7 @@ namespace AgeOfVillages.View
 
             var capShader = mesa && relief.GroundCaps && TerrainDetail.Tuning.groundShader ? Resources.Load<Shader>("DesertGround") : null;
             var caps = capShader != null && capShader.isSupported ? new ReliefMesh() : solid; // the tops, as open country
-            if (mesa) relief.BuildRock(map, solid, caps);
+            if (mesa) relief.BuildRock(map, low, solid, caps);
             if (dune) Patch(solid, map, t => t == Sim.Terrain.Dune, perTile, 0.012f, MapRelief.DuneV);
             if (water)
             {
