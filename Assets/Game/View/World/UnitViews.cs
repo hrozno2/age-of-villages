@@ -200,6 +200,7 @@ namespace AgeOfVillages.View
                     var well = WellSystem.Hero(s, hero);
                     view.Show(WellSystem.MountPercent(s, hero) > 0, WellSystem.DamagePercent(s, hero) > 0, well != null && well.Bottle > 0);
                 }
+                if (u.Gifts != view.Gifts) view.ShowGifts(u.Gifts, NeighbourView.Gift(d, u.Gifts));
                 seenAt[u.Id] = stamp;
                 if (u.Cooldown > view.LastCooldown) Attack(u, UnitStats.Of(s, d, u), view);
                 view.LastCooldown = u.Cooldown;
@@ -207,7 +208,6 @@ namespace AgeOfVillages.View
                 // Where its target is now, so a figure standing to fight turns to the target it holds (see UnitView.Aim).
                 if (u.TargetEntityId != 0 && TargetPoint(u, view, out var aim)) view.Aim(aim);
                 view.Stunned = u.StunTicks > 0;
-                if (view.Stunned && effects != null && !hidden && view.IsVisible) Dazed(effects, view, s.Tick);
                 if (view.LastHp >= 0 && u.Hp < view.LastHp) Hurt(view, u);
                 view.LastHp = u.Hp;
             }
@@ -224,7 +224,6 @@ namespace AgeOfVillages.View
                     {
                         view.Die();
                         dying.Add(view);
-                        if (effects != null && !hidden) effects.Dust(view.Current, 0.7f, 6);
                     }
                 }
                 views.Remove(id);
@@ -347,7 +346,8 @@ namespace AgeOfVillages.View
 
         static readonly Color Daze = new Color(1f, 0.9f, 0.35f);
 
-        /// <summary>Stun stars: small sparks circling over a stunned figure's head, a few each tick (one on Low).</summary>
+        /// <summary>Stun stars in a replay: small sparks circling over a stunned figure's head, a few each tick (one on
+        /// Low). In the match <see cref="HeroEffects"/> draws them.</summary>
         public static void Dazed(CombatEffects effects, UnitView view, int tick)
         {
             var top = view.transform.position + Vector3.up * (view.Parts.Height + 0.15f);
@@ -361,7 +361,7 @@ namespace AgeOfVillages.View
         }
 
         /// <summary>
-        /// The shot effect of a view's weapon toward a target point: a splash bolt (splash, in tiles, above 0), a melee
+        /// The shot effect of a view's weapon toward a target point: a splash (in tiles, above 0) of its own kind, a melee
         /// sweep, a shotgun spread, a zap, a lobbed stick of dynamite or tonic, or a rifle or pistol tracer.
         /// </summary>
         public static void Fire(CombatEffects effects, UnitView view, Vector3 target, float splash, bool neutral)
@@ -370,12 +370,14 @@ namespace AgeOfVillages.View
             bool low = FigureStyle.Low;
             if (splash > 0f)
             {
-                // Splash: the bolt, and the area it hits marked on the ground.
-                effects.Shot(from + Vector3.up * 0.15f, target, CombatEffects.Kind.Arc, Palette.Electric);
+                // Splash: the shot, and the area it hits marked on the ground. Only an electric weapon throws a bolt; fists,
+                // bullets and shells raise dust.
+                bool bolt = view.Weapon == Weapon.Zap || view.Weapon == Weapon.Flyer;
+                effects.Shot(from + Vector3.up * 0.15f, target, bolt ? CombatEffects.Kind.Arc : FigureStyle.IsRanged(view.Weapon) ? CombatEffects.Kind.Bullet : CombatEffects.Kind.Melee, bolt ? Palette.Electric : Palette.Flash);
                 var ground = target;
                 ground.y = WorldGround.Height(ground.x, ground.z);
-                effects.Ring(ground, splash, Palette.Electric, 0.4f);
-                if (!low) effects.Scorch(ground, 0.45f, 0.05f);
+                effects.Ring(ground, splash, bolt ? Palette.Electric : Palette.Dust, 0.4f);
+                if (!low && bolt) effects.Scorch(ground, 0.45f, 0.05f);
                 return;
             }
             switch (view.Weapon)

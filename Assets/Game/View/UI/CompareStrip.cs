@@ -187,7 +187,7 @@ namespace AgeOfVillages.View
                         var h = Teams.At(s, me, slot);
                         if (h == null) continue;
                         var n = HeroNeeds.Of(s, d, h);
-                        if (pass == 0 && n.Kind == NeedKind.Tier) return "Items: reach hall tier " + (n.Subject >= 0 ? d.shop.items[n.Subject].tier : TownTech.HallTier(s, me) + 1);
+                        if (pass == 0 && n.Kind == NeedKind.Tier) return "Items: reach " + TownTech.TierName(d, n.Subject >= 0 ? d.shop.items[n.Subject].tier : TownTech.HallTier(s, me) + 1);
                         if (pass == 1 && n.Kind == NeedKind.Building) return "Items: build a " + d.buildings[n.Subject].name;
                         if (pass == 2 && n.Kind == NeedKind.Item) return "Items: craft a " + d.shop.items[n.Subject].name + " for " + d.heroes[h.Def].name;
                     }

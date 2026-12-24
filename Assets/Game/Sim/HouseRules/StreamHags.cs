@@ -68,7 +68,7 @@ namespace AgeOfVillages.Sim
             if (b == null || !Waits(s, d, k.Player)) return true;
             var x = Of(s, d, k.Player);
             x.Deal = k.Place == 0 ? x.OfferA : x.OfferB;
-            x.DealTick = s.Tick;
+            x.DealTick = s.Tick + StreamNeighbours.PriceWait(s, d, k.Player);
             x.OfferA = x.OfferB = -1;
             x.Uses++;
             s.Players[k.Player].Gold += b.gold * 1000;

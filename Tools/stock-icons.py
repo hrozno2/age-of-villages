@@ -3,7 +3,7 @@
 
 Owner: "lets redo the resource icons so theyre clearer both in resources and in store items where you buy things."
 Each has its own outline and colour so it reads at 16 to 20 px: gold a stack of coins with one standing in front,
-wood two crossed logs with their end grain, food a tied wheat sheaf with green leaves, people a hat over a bust.
+wood two crossed logs with their end grain, food a loaf of bread with three cuts, people a hat over a bust.
 Painted: a light from the upper left, a worn grain, and a dark rim round the whole shape so it holds on wood and on
 the map. The HUD shows them untinted (white tint). Drawn at 512 and scaled down. Run from the repository root:
     python3 Tools/stock-icons.py [out-folder]
@@ -134,45 +134,17 @@ def wood(path):
     finish(img, path)
 
 
-# ---------------- Food: a wheat sheaf tied with a band ----------------
-
-def ear(d, x, y, ang, scale=1.0):
-    """One ear of wheat: kernels in two columns up a stalk at angle ang (degrees from straight up)."""
-    a = math.radians(ang)
-    ux, uy = math.sin(a), -math.cos(a)
-    px, py = -uy, ux
-    for k in range(5):
-        t = 18 + k * 26 * scale
-        for side in (-1, 1):
-            cx = x + ux * t + px * side * 15 * scale
-            cy = y + uy * t + py * side * 15 * scale
-            r1, r2 = 19 * scale, 28 * scale
-            d.ellipse([cx - r1, cy - r2 * 0.8, cx + r1, cy + r2 * 0.8], fill=(232, 182, 64, 255), outline=INK, width=6)
-    tx, ty = x + ux * (18 + 5 * 26 * scale), y + uy * (18 + 5 * 26 * scale)
-    d.ellipse([tx - 14 * scale, ty - 20 * scale, tx + 14 * scale, ty + 20 * scale], fill=(240, 196, 80, 255), outline=INK, width=6)
-    for side in (-1, 1):  # awns
-        d.line([tx, ty, tx + ux * 50 * scale + px * side * 20, ty + uy * 50 * scale + py * side * 20], fill=INK, width=5)
-
+# ---------------- Food: a loaf of bread ----------------
 
 def food(path):
     img = layer()
     d = ImageDraw.Draw(img)
-    waist = (256, 330)
-    # Stalks: from a spread foot, through the waist, fanning to the ears.
-    tops = [(-36, 150, 190), (-16, 206, 160), (0, 256, 150), (16, 306, 160), (36, 362, 190)]
-    for k, (ang, tx, ty) in enumerate(tops):
-        fx = 256 + (k - 2) * 44
-        d.line([fx, 480, waist[0] + (k - 2) * 8, waist[1], tx, ty + 30], fill=INK, width=30, joint="curve")
-        d.line([fx, 480, waist[0] + (k - 2) * 8, waist[1], tx, ty + 30], fill=(222, 178, 80, 255), width=18, joint="curve")
-    # Leaves: two green blades out of the waist.
-    d.polygon([(250, 340), (120, 250), (96, 196), (160, 240), (262, 318)], fill=(104, 140, 52, 255), outline=INK, width=8)
-    d.polygon([(262, 340), (390, 262), (424, 214), (356, 246), (250, 318)], fill=(88, 124, 44, 255), outline=INK, width=8)
-    for ang, tx, ty in tops:
-        ear(d, tx, ty + 30, ang * 0.6, 0.85)
-    # The band round the waist.
-    d.rounded_rectangle([186, 310, 326, 366], radius=14, fill=(150, 58, 30, 255), outline=INK, width=9)
-    d.line([206, 326, 306, 326], fill=(196, 98, 58, 255), width=6)
-    finish(img, path)
+    # A long loaf lying a little askew: a brown crust, paler on top, with three open cuts.
+    d.rounded_rectangle([28, 150, 484, 394], radius=118, fill=(190, 116, 50, 255), outline=INK, width=14)
+    d.rounded_rectangle([54, 170, 458, 330], radius=78, fill=(222, 154, 78, 255))
+    for x in (120, 226, 332):
+        d.polygon([(x + 46, 176), (x + 84, 196), (x + 26, 340), (x - 14, 322)], fill=(252, 226, 170, 255), outline=(126, 72, 30, 255), width=9)
+    finish(img.rotate(14, resample=Image.BICUBIC, center=(256, 262)), path)
 
 
 # ---------------- People: a hat over a head and shoulders ----------------

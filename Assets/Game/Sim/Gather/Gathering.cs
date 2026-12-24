@@ -238,7 +238,8 @@ namespace AgeOfVillages.Sim
             int point = PointOf(s, d, b);
             bool free = point < 0 && Land.On(s) && CampResource(d, b.Def) == Resource.Wood; // land round: trees far from any wood point
             if (point < 0 && !free) return 0;
-            int percent = 100 + Modifiers.Percent(s, d, b, Stat.Output) + TownTech.LevelOutputPercent(s, d, b) + Mills.BoostPercent(s, d, b) + Outworks.BoostPercent(s, d, b);
+            int percent = 100 + Modifiers.Percent(s, d, b, Stat.Output) + TownTech.LevelOutputPercent(s, d, b) + Mills.BoostPercent(s, d, b) + Outworks.BoostPercent(s, d, b)
+                + (Stream.On(s) ? d.houseRules.stream.campPercent : 0);
             if (percent < 0) percent = 0;
             long load = (long)d.gather.haulerLoad * 1000 * RichnessAt(s, d, point) / 100 * percent / 100;
             load = load * ShareYieldPercent(s, d, b) / 100;
@@ -375,7 +376,7 @@ namespace AgeOfVillages.Sim
         public static int RaidTarget(MatchState s, GameDefs d, Unit u, UnitDef def, long reach, bool defending, List<int> avoid)
         {
             if (defending || !Active(s, d) || u.Owner < 0 || u.Owner >= s.Players.Length) return -1;
-            if (Raider(s, u) && d.gather.raidReach > reach) reach = d.gather.raidReach;
+            if (Raider(s, u)) reach = System.Math.Max(reach, WeatherSystem.Sees(s, d.gather.raidReach));
             long reachSq = reach * reach, rangeSq = (long)def.range * def.range;
             int best = -1;
             long bestDist = 0;

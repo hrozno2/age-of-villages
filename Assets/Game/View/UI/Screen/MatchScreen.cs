@@ -85,11 +85,11 @@ namespace AgeOfVillages.View
             var tools = HudArt.Box("region tools-row", null, ToolsName);
             var dock = root.Q("resource-dock");
             if (dock != null) hudElement.Insert(hudElement.IndexOf(dock) + 1, tools); else hudElement.Add(tools);
-            town = Tool(tools, TownButton, "set", null, () => hud.State.SetTown(!hud.State.TownOpen),
+            town = Tool(tools, TownButton, "set", "Town", null, () => hud.State.SetTown(!hud.State.TownOpen),
                 () => new CardInfo { Title = "Town rules", Icon = "set", Hint = "What this match adds: your people's own powers, the weather, the freight and the house rules." });
-            shop = Tool(tools, ShopButton, "craft", "G", ToggleShop,
+            shop = Tool(tools, ShopButton, "craft", "Shop", "G", ToggleShop,
                 () => new CardInfo { Title = "Hero Shop", Icon = "craft", Hint = "Press G. Gear for your heroes, made in town. A wagon takes it to the front.", Blocked = ShopSystem.BuildingOf(runner.Match.State, runner.HumanPlayer) == null ? "Build a Hero Shop first" : "" });
-            speed = Tool(tools, SpeedButton, "stat-speed", "T", ToggleSpeed,
+            speed = Tool(tools, SpeedButton, "stat-speed", "Speed", "T", ToggleSpeed,
                 () => PanelKit.Words(runner.Fast ? "Fast: twice the speed" : "Normal speed", "stat-speed", "Press T to change it. Esc pauses."));
             speed.style.display = runner.MayBeFast ? DisplayStyle.Flex : DisplayStyle.None;
             shownFast = false;
@@ -105,12 +105,13 @@ namespace AgeOfVillages.View
             }
         }
 
-        Button Tool(VisualElement row, string name, string icon, string key, System.Action click, System.Func<CardInfo> card)
+        Button Tool(VisualElement row, string name, string icon, string word, string key, System.Action click, System.Func<CardInfo> card)
         {
             var b = new Button(() => { if (hud != null && runner.Match != null) click(); }) { name = name, focusable = false };
             b.ClearClassList();
             b.AddToClassList("tool-button");
             b.Add(new DrawnIcon(icon));
+            HudArt.Text(word, "tool-button__word", b); // the core game shows the word, the others the picture (HudCore.uss)
             if (key != null) HudArt.Text(key, "key-badge tool-button__key", b);
             HoverCard.Attach(b, () => runner.Match != null ? card() : null);
             row.Add(b);

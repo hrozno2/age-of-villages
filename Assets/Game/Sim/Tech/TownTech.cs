@@ -17,6 +17,13 @@ namespace AgeOfVillages.Sim
             return players[player].HallTier;
         }
 
+        /// <summary>The hall's step as the player reads it everywhere: "Hall level 2 (Town)".</summary>
+        public static string TierName(GameDefs d, int tier)
+        {
+            var tiers = Rules(d).hallTiers;
+            return "Hall level " + tier + (tiers != null && tier > 1 && tier <= tiers.Count ? " (" + tiers[tier - 1].name + ")" : "");
+        }
+
         /// <summary>The number of hall tiers in the defs, or 1 when there are none.</summary>
         public static int MaxTier(GameDefs d)
         {
@@ -170,7 +177,7 @@ namespace AgeOfVillages.Sim
                 + FortSystem.TowerDamagePercent(s, d, b) + FactionSystem.TowerPercent(s, d, b) // factions round
                 + StreamPlaces.TowerDamagePercent(s, d, b); // the core game: the University
             if (percent <= 0) return 0;
-            long shot = (long)def.towerDamage * percent / 100;
+            long shot = (long)def.towerDamage * percent / 100 * (100 + StreamNeighbours.Percent(s, d, b, StreamNeighbours.TowerDamage)) / 100; // the core game: a friend beside it
             int bonus = 100 + (target.IsHero ? def.towerHeroBonusPercent : def.towerCreepBonusPercent);
             return bonus <= 0 ? 0 : (int)(shot * bonus / 100);
         }

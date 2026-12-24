@@ -237,7 +237,7 @@ namespace AgeOfVillages.Sim
             if (r == null || (r.seekRange <= 0 && r.raidSeekRange <= 0)) return false;
             if ((long)hero.Hp * 100 < (long)r.seekHpPercent * hero.MaxHp) return false;
             long range = Gathering.Raider(s, hero) ? Math.Max(r.seekRange, r.raidSeekRange) : r.seekRange;
-            var cart = SupplyWagons.EnemyCartNear(s, h.Owner, hero.Pos, range);
+            var cart = SupplyWagons.EnemyCartNear(s, h.Owner, hero.Pos, WeatherSystem.Sees(s, range));
             if (cart == null) return false;
             at = cart.Pos;
             return true;

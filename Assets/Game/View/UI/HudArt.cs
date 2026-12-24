@@ -124,6 +124,23 @@ namespace AgeOfVillages.View
             return string.IsNullOrEmpty(role) ? "" : char.ToUpperInvariant(role[0]) + role.Substring(1);
         }
 
+        /// <summary>The hero's role as what it does, for the core game's cards.</summary>
+        public static string RoleWords(GameDefs d, int heroDef)
+        {
+            switch (RoleName(d, heroDef))
+            {
+                case "Tank": return "Takes the hits for the others";
+                case "Carry": return "Weak early, deadly with good items";
+                case "Mage": return "Hits groups with magic";
+                case "Healer": return "Heals friends";
+                case "Support": return "Makes friends stronger";
+                case "Diver": return "Jumps on enemy heroes";
+                case "Roamer": return "Walks between the trails";
+                case "Siege": return "Breaks towers";
+                default: return RoleName(d, heroDef);
+            }
+        }
+
         public static string HeroId(GameDefs d, int heroDef)
         {
             return d != null && d.heroes != null && heroDef >= 0 && heroDef < d.heroes.Count ? d.heroes[heroDef].id : "";

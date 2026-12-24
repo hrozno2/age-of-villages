@@ -176,7 +176,7 @@ namespace AgeOfVillages.Sim.Tests
             var r = m.Defs.houseRules.stream.places;
             for (int i = 0; i < r.trainEveryTicks + 5 && !m.State.HouseRules.Events.Any(e => e.Kind == HouseRuleEventKind.TrainIn); i++) m.Tick();
             var came = m.State.HouseRules.Events.Last(e => e.Kind == HouseRuleEventKind.TrainIn);
-            Assert.AreEqual(r.trainSoldiers, came.Gold);
+            Assert.AreEqual(r.trainSoldiers + 4, came.Gold, "its load, and four from the soldier building this Station touches (Troop Train)");
             Assert.AreEqual(2, came.Hero, "down the trail picked");
             var stop = StreamPlaces.Stop(m.State, m.Defs, 0, 2);
             var load = m.State.Units.Where(u => u.Owner == 0 && !u.IsHero && u.Id >= last && Geo.DistSq(u.Pos, stop) < 64L * Geo.Tile * Geo.Tile).ToList();

@@ -2,36 +2,17 @@ using System.Collections;
 using AgeOfVillages.Sim;
 using NUnit.Framework;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
-using UnityEngine.UIElements;
 
 namespace AgeOfVillages.View.Tests
 {
-    // Wiring round on screen: the posse screen names the drawn comp and the town it wants, and a hero's request in
-    // the feed jumps to the thing asked for.
+    // Wiring round on screen: a hero's request in the feed jumps to the thing asked for.
     public class WiringViewTest
     {
         [UnitySetUp]
         public IEnumerator WaitForStartup()
         {
             yield return null;
-        }
-
-        [UnityTest]
-        public IEnumerator ThePosseScreenNamesTheCompAndTheTownItWants()
-        {
-            yield return SceneManager.LoadSceneAsync(MatchLaunch.MenuScene);
-            yield return null; yield return null;
-            var menu = Object.FindAnyObjectByType<MainMenu>();
-            menu.PickMap(MapLayout.Badlands);
-            menu.ShowTeam();
-            yield return null; yield return null;
-            var root = menu.GetComponent<UIDocument>().rootVisualElement;
-            Assert.IsNotEmpty(root.Q<Label>("team-comp-name").text, "the drawn comp has a name");
-            StringAssert.Contains("town", root.Q<Label>("team-comp-wants").text, "and the town it wants");
-            StringAssert.Contains("train", root.Q<Label>("team-sub").text.ToLowerInvariant(), "Badlands mentions the train");
-            StringAssert.Contains("Weak at", root.Q<Label>("team-enemy-line").text, "the enemy comp and its weakness");
         }
 
         [UnityTest]

@@ -188,7 +188,8 @@
 #shop-panel.pn .shop-item__name { margin: 4px 0 0 0; padding: 0; font-size: 13px; -unity-font-style: normal; color: var(--w-text); white-space: normal; overflow: hidden; -unity-text-align: upper-left; }
 /* The core game: each item says what it does under its name, so the cell grows to fit; a line says the shop works by itself. */
 #shop-panel.pn.shop-panel--core .shop-work { flex-direction: row; align-items: center; }
-#shop-panel.pn.shop-panel--core .shop-now { flex-grow: 1; flex-shrink: 1; flex-basis: 0; }
+#shop-panel.pn.shop-panel--core .shop-now { flex-grow: 1; flex-shrink: 1; flex-basis: 0; height: auto; min-height: 58px; }
+#shop-panel.pn.shop-panel--core .shop-now__name { white-space: normal; }
 #shop-panel.pn.shop-panel--core .shop-switches { width: 170px; flex-shrink: 0; margin: 0 -6px 0 10px; }
 #shop-panel.pn.shop-panel--core .shop-auto__next { white-space: normal; }
 #shop-panel.pn.shop-panel--core .shop-spoils { margin: 0 0 6px 0; }
@@ -310,10 +311,11 @@
 #selection-slot #info-card.pn .info-row { align-items: center; min-height: 22px; margin: 0; }
 #selection-slot #info-card.pn .info-row--output:hover { background-color: var(--w-leather-2); }
 #info-card.pn .info-card__detail, #info-card.pn .info-card__modifiers { display: none; }
+#info-card.pn .info-card__modifiers.neighbours { display: flex; width: 234px; margin: 4px 0; font-size: 13px; color: #FFD66B; }
 #info-card.pn .info-card__caption { margin: 0 0 4px 0; font-size: 14px; letter-spacing: 0; -unity-font-style: normal; color: var(--w-dim); }
 #selection-slot #info-card.pn .info-card__section { margin: 6px 0 0 0; padding: 7px 0 0 0; border-top-width: 1px; border-color: var(--w-line); }
 #selection-slot #info-card.pn .buy-section { margin: 0 0 4px 0; padding: 0; border-top-width: 0; }
-#info-card.pn .support-perk, #info-card.pn #info-gather { font-size: 14px; color: var(--w-text); }
+#info-card.pn .support-perk { font-size: 14px; color: var(--w-text); }
 
 /* ---------- What it can do: a picture, and its price under it ---------- */
 /* 62 px with no gap: wide enough for "Demolish" under its picture. */
@@ -375,6 +377,8 @@
 #hover-card.pn .hover-card__need { margin: 0 0 2px 0; padding: 0; font-size: 14px; color: var(--w-dim); white-space: normal; }
 #hover-card.pn .hover-card__need--met { color: var(--w-good); }
 #hover-card.pn .hover-card__want { margin: 0 0 2px 0; padding: 0; font-size: 14px; -unity-font-style: normal; color: #FFC08A; white-space: normal; }
+#hover-card.pn .hover-card__beside { flex-direction: row; flex-wrap: wrap; align-items: center; margin: 3px 0; }
+#hover-card.pn .hover-card__friend { width: 20px; height: 20px; margin: 0 4px 2px 0; }
 #hover-card.pn .hover-card__check { flex-direction: row; align-items: flex-start; }
 #hover-card.pn .hover-card__check .hover-card__need { flex-shrink: 1; min-width: 0; }
 #hover-card.pn .hover-card__tick { width: 14px; height: 14px; margin: 2px 7px 0 0; flex-shrink: 0; border-width: 1px; border-color: var(--w-line); border-radius: 2px; background-color: #0C0703; }

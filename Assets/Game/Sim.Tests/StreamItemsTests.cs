@@ -29,6 +29,19 @@ namespace AgeOfVillages.Sim.Tests
         }
 
         [Test]
+        public void EveryItemSaysItsJobInAFewWordsAndEachPeopleHasOneGoodFirstPick()
+        {
+            var d = TestWorld.LoadDefs();
+            CollectionAssert.IsEmpty(DefIndex.Validate(d));
+            d.houseRules.stream.items[0].job = null;
+            d.houseRules.stream.items[1].job = "far too many words for a tile";
+            d.houseRules.stream.board.builds.First(b => b.firstPick).firstPick = false;
+            var errors = DefIndex.Validate(d);
+            Assert.AreEqual(2, errors.Count(e => e.Contains("needs a job")), string.Join(", ", errors));
+            Assert.IsTrue(errors.Any(e => e.Contains("firstPick")), string.Join(", ", errors));
+        }
+
+        [Test]
         public void HeroesCarryNoGoldInTheCoreGameAndTheTownGetsIt()
         {
             var m = New(true);
@@ -41,6 +54,22 @@ namespace AgeOfVillages.Sim.Tests
             Assert.AreEqual(300 * 1000 * m.Defs.houseRules.stream.heroGoldHomePercent / 100, m.State.Players[0].Gold - twin.State.Players[0].Gold, "the town has the hero's gold");
             Run(m, 3000);
             Assert.IsTrue(m.State.Heroes.All(x => x.Purse < 200 * 1000), "no hero saves gold up: at most one tick's earnings");
+        }
+
+        /// <summary>The shop asks every tick and the screens for every hero: it cost 3 KB of garbage a time late in a match,
+        /// so a frame made 16 KB. Two short lists are left (a few hundred bytes).</summary>
+        [Test]
+        public void AskingWhatAHeroWantsNextMakesHardlyAnyGarbage()
+        {
+            var m = New(true);
+            m.Tick();
+            foreach (var h in m.State.Heroes)
+                foreach (int item in StreamItems.Goals(m.State, m.Defs, h).Skip(1).Take(5)) h.Items.Add(item);
+            foreach (var h in m.State.Heroes) ShopSystem.NextWanted(m.State, m.Defs, h, false); // once, so nothing is counted that is only made the first time
+            long before = System.GC.GetAllocatedBytesForCurrentThread();
+            foreach (var h in m.State.Heroes) ShopSystem.NextWanted(m.State, m.Defs, h, false);
+            long each = (System.GC.GetAllocatedBytesForCurrentThread() - before) / m.State.Heroes.Length;
+            Assert.Less(each, 400);
         }
 
         [Test]

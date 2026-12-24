@@ -130,6 +130,8 @@ namespace AgeOfVillages.View
                 hall.style.backgroundColor = HudArt.Side(i, runner.HumanPlayer);
                 map.Add(hall);
                 hallMarks[i] = hall;
+                int seat = i;
+                Says(hall, () => HudArt.Friend(seat, runner.HumanPlayer) ? "Your Town Hall" : "Enemy Town Hall");
             }
             glyphs = new VisualElement { name = "minimap-glyphs", pickingMode = PickingMode.Ignore };
             glyphs.AddToClassList("minimap__layer");
@@ -312,6 +314,13 @@ namespace AgeOfVillages.View
         }
 
         // ---------------- Input ----------------
+
+        // A pointer resting on a sign says what it is; a click on it still lands on the map, its parent.
+        static void Says(VisualElement sign, System.Func<string> word)
+        {
+            sign.pickingMode = PickingMode.Position;
+            HoverCard.Attach(sign, () => PanelKit.Words(word(), "board"));
+        }
 
         void OnDown(PointerDownEvent e)
         {
@@ -800,14 +809,16 @@ namespace AgeOfVillages.View
             // while it is dead; yours stays, dimmed, where it fell. Yours are restacked to the front of the glyphs
             // whenever heads are made, so nothing but an alert ever covers them.
             bool made = heads.Count < s.Heroes.Length;
-            bool posters = BuildBoard.SeesEnemyHeroes(s, d, me); // the build board's Wanted Posters: theirs through the fog
+            bool posters = BuildBoard.SeesEnemyHeroes(s, d, me); // the build board's See Enemy Heroes: theirs through the fog
             while (heads.Count < s.Heroes.Length)
             {
                 var head = new VisualElement { name = "minimap-head-" + heads.Count, pickingMode = PickingMode.Ignore };
                 head.AddToClassList("minimap__head");
                 head.Add(HudArt.Icon(null, "minimap__face"));
                 glyphs.Add(head);
+                int hero = heads.Count;
                 heads.Add(head);
+                Says(head, () => (heads[hero].ClassListContains("ally") ? "Your hero: " : "Enemy hero: ") + MatchEvents.HeroName(runner.Match.Defs, runner.Match.State.Heroes[hero].Def));
                 headFace.Add(null);
                 headAt.Add(Vector3.zero);
                 headSeen.Add(false);
@@ -820,7 +831,7 @@ namespace AgeOfVillages.View
                 var h = i < s.Heroes.Length ? s.Heroes[i] : null;
                 var u = h != null ? HeroSystem.HeroUnit(s, h) : null;
                 bool mine = h != null && HudArt.Friend(h.Owner, me);
-                if (u != null && !posters && FogOfWar.Hides(h.Owner, u.Pos)) u = null; // fog of war: an enemy's head only in sight (Wanted Posters: always)
+                if (u != null && !posters && FogOfWar.Hides(h.Owner, u.Pos)) u = null; // fog of war: an enemy's head only in sight (See Enemy Heroes: always)
                 if (u != null) { headAt[i] = WorldSpace.FromMilli(u.Pos); headSeen[i] = true; }
                 bool down = u == null && mine && headSeen[i];
                 heads[i].EnableInClassList("hidden", u == null && !down);
@@ -850,6 +861,12 @@ namespace AgeOfVillages.View
                 t.Add(cross);
                 glyphs.Insert(0, t);
                 towerMarks.Add(t);
+                Says(t, () =>
+                {
+                    var tm = MatchEvents.Current.Towers[towerMarks.IndexOf(t)];
+                    bool ours = HudArt.Friend(tm.Owner, runner.HumanPlayer);
+                    return tm.Standing ? ours ? "Your tower" : "Enemy tower" : ours ? "Your tower, lost" : "Enemy tower, destroyed";
+                });
             }
             for (int i = 0; i < towerMarks.Count; i++)
             {
@@ -869,6 +886,7 @@ namespace AgeOfVillages.View
                 var c = HudArt.Icon(null, "minimap__camp");
                 glyphs.Insert(0, c);
                 campMarks.Add(c);
+                Says(c, () => (c.ClassListContains("minimap__boss") ? "Monster" : "Camp") + (c.ClassListContains("up") ? "" : ", not there now"));
             }
             NoteCamps(s);
             for (int i = 0; i < campMarks.Count; i++)

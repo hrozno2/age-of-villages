@@ -339,6 +339,7 @@ The tick order in `Sim/Core/Match.cs` calls every system in every match. "Old" i
 - **Hazard:** campaign battles t06, t10, t17, t30, t32 name these rules.
 
 #### B. Pace
+- **Done on 24 December.** One correction to the list below: `PlaceholderModels.Landmarks.cs` is not pace. It holds the capture point and flag models that `OverlayView` draws, so it stays.
 - `pace.on` is **false** in the shipped `defs.json`, so this is off in every mode today. Tests switch it on with `TestWorld.PacedDefs`.
 - **Whole (1,623):** `Sim/Pace/*` 1,249; `View/Pace/PaceHud.cs` 250, `PlaceholderModels.Pace.cs` 86; `View/Art/PlaceholderModels.Landmarks.cs` 38.
 - **Data, state, commands:** `pace` block (87 lines), `MatchState.Pace`, `BuyFood`, `MakeMasterwork`, `SendSiegeTrain`.

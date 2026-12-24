@@ -81,14 +81,6 @@ namespace AgeOfVillages.Sim
             // Stream A: a creep on a map with lanes follows its own lane's field (heroes never take it).
             // Playtest 4: a hero whose straight walk is blocked goes round by a field to that same point.
             var field = detour ?? (u.IsHero ? FlowField.Get(s, d, u.Owner, targetId) : LaneRoutes.Field(s, d, u.Owner, u.Lane, targetId));
-            // Pace: the Sheriff's posse rides to its camp, the siege train down its lane, whatever the town's target.
-            bool rides = Posse.Road(s, d, u, out var road), engine = !rides && SiegeTrain.Is(s, u);
-            if (rides || engine)
-            {
-                targetId = Targets.EnemyTown(s);
-                defending = false;
-                field = rides ? road : LaneRoutes.Field(s, d, u.Owner, u.Lane, targetId);
-            }
             if (chase && u.TargetEntityId != 0 && LiveTargetPoint(s, d, u.TargetEntityId, u.Pos, out var aim)
                 && (!defending || Defence.InZone(s, d, u.Owner, aim) || !Defence.InZone(s, d, u.Owner, u.Pos))
                 && TerrainRules.Engage(s, u.Pos, aim, def.range)) // maps round: across water, round by the crossing
@@ -98,7 +90,7 @@ namespace AgeOfVillages.Sim
                 u.Blocker = BlockerAhead(s, u, field);
                 return;
             }
-            if (!u.IsHero && !rides && !engine && FollowHero(s, d, u, def, field)) return; // loop-town: see Formations
+            if (!u.IsHero && FollowHero(s, d, u, def, field)) return; // loop-town: see Formations
 
             if (targetId < s.Points.Length && !Sides.Hostile(s, s.Points[targetId].Owner, u.Owner))
             {

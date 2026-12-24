@@ -6,15 +6,16 @@ using Terrain = AgeOfVillages.Sim.Terrain;
 namespace AgeOfVillages.View
 {
     /// <summary>
-    /// Cheap ambient life around wherever the camera looks, view only: dust motes drifting in the light, a few
-    /// tumbleweeds bowling along on the breeze, and buzzards circling high overhead. Fixed counts per graphics level
-    /// (terrain.json), reused forever. It also brings in the desert's dressing (<see cref="DesertScape"/>) and its
-    /// smaller life (<see cref="DesertLife"/>).
+    /// Cheap ambient life, view only, and little of it: now and then a tumbleweed bowls through the picture, and a few
+    /// buzzards each circle wide over a wild place of their own, so they come into the picture and leave it by themselves.
+    /// Counts per graphics level and pauses are in terrain.json. It also brings in the desert's dressing
+    /// (<see cref="DesertScape"/>) and its smaller life (<see cref="DesertLife"/>).
     /// </summary>
     public sealed class AmbientLife : MonoBehaviour
     {
-        const int MaxTumbleweeds = 8, MaxBirds = 8;
-        int Tumbleweeds = 4, Birds = 5;
+        const int MaxTumbleweeds = 2, MaxBirds = 3;
+        const float Apart = 40f; // tiles from a buzzard's place to either town and to the next buzzard's
+        int Tumbleweeds, Birds;
         Vector3 Wind = new Vector3(0.85f, 0f, 0.35f).normalized;
 
         struct Weed
@@ -35,7 +36,7 @@ namespace AgeOfVillages.View
         RtsCamera rts;
         readonly Weed[] weeds = new Weed[MaxTumbleweeds];
         readonly Bird[] birds = new Bird[MaxBirds];
-        ParticleSystem motes;
+        MapDef flownOver;
         Mesh weedMesh, birdBody, birdWing;
         bool built;
 
@@ -85,7 +86,7 @@ namespace AgeOfVillages.View
                 var go = MeshObject("Tumbleweed", weedMesh, art.TravelMaterial, true);
                 weeds[i].T = go.transform;
                 weeds[i].Life = -1f;
-                weeds[i].Born = ViewClock.Time + i * 3.5f;
+                weeds[i].Born = ViewClock.Time + i * TerrainTuning.Current.tumbleweedRest;
                 go.SetActive(false);
             }
             for (int i = 0; i < Birds; i++)
@@ -100,13 +101,27 @@ namespace AgeOfVillages.View
                 birds[i] = new Bird
                 {
                     T = go.transform, LeftWing = lw, RightWing = rw,
-                    Radius = 5f + Noise.Hash(i, 1, 5101) * 5f, Angle = Noise.Hash(i, 2, 5101) * 6.28f,
-                    Speed = (0.18f + Noise.Hash(i, 3, 5101) * 0.12f) * (i % 2 == 0 ? 1f : -1f),
-                    Height = 8f + Noise.Hash(i, 4, 5101) * 4f, Flap = Noise.Hash(i, 5, 5101) * 6f,
+                    Radius = 16f + Noise.Hash(i, 1, 5101) * 4f, Angle = Noise.Hash(i, 2, 5101) * 6.28f,
+                    Speed = (0.12f + Noise.Hash(i, 3, 5101) * 0.03f) * (i % 2 == 0 ? 1f : -1f),
+                    Height = 7f + Noise.Hash(i, 4, 5101) * 2f, Flap = Noise.Hash(i, 5, 5101) * 6f,
                 };
-                birds[i].Center = new Vector3(40f + i * 12f, 0f, 70f - i * 9f);
             }
-            motes = Motes(transform, art.SoftGlow);
+        }
+
+        // Every buzzard gets a camp of the wild's creatures to circle over, well away from the towns and the other buzzards.
+        void Settle(MapDef map)
+        {
+            flownOver = map;
+            int n = 0;
+            for (int c = 0; map.Camps != null && c < map.Camps.Length && n < Birds; c++)
+            {
+                var at = WorldSpace.TileCenter(map.Camps[c].Pos);
+                bool wild = true;
+                foreach (var hall in map.TownHalls) wild &= Vector3.Distance(at, WorldSpace.TileCenter(hall)) > Apart;
+                for (int i = 0; i < n; i++) wild &= Vector3.Distance(at, birds[i].Center) > Apart;
+                if (wild) birds[n++].Center = at;
+            }
+            for (int i = 0; i < Birds; i++) birds[i].T.gameObject.SetActive(i < n);
         }
 
         // A spot on a ball one wide, the same every time.
@@ -158,29 +173,30 @@ namespace AgeOfVillages.View
             var focus = rts != null ? rts.Focus : new Vector3(64f, 0f, 64f);
             float now = ViewClock.Time, dt = ViewClock.Delta;
             var map = m.State.Map;
-
-            if (motes != null) motes.transform.position = focus + Vector3.up * 1.5f;
+            if (map != flownOver) Settle(map);
+            // To the side the picture reaches a little less far than this: a weed rolls in from beyond it and out again.
+            float camera = rts != null ? rts.Height : RtsCamera.HomeHeight, reach = camera * 1.15f;
 
             for (int i = 0; i < Tumbleweeds; i++)
             {
                 ref var w = ref weeds[i];
-                if (now < w.Born) continue;
-                if (w.Life < 0f || now - w.Born > w.Life)
+                if (w.Life >= 0f && now - w.Born > w.Life)
                 {
-                    // A new one, upwind of the view, on open ground.
-                    var start = focus - Wind * (10f + Noise.Hash(i, Time.frameCount, 5201) * 6f)
-                                + new Vector3(-Wind.z, 0, Wind.x) * ((Noise.Hash(i, Time.frameCount, 5202) - 0.5f) * 22f);
+                    // Gone: nothing for a good while before the next one.
+                    w.T.gameObject.SetActive(false);
+                    w.Life = -1f;
+                    w.Born = now + TerrainTuning.Current.tumbleweedRest * (0.5f + Noise.Hash(i, Time.frameCount, 5201));
+                }
+                if (now < w.Born) continue;
+                if (w.Life < 0f)
+                {
+                    // A new one, upwind and out of the picture.
+                    var start = focus - Wind * reach + new Vector3(-Wind.z, 0, Wind.x) * ((Noise.Hash(i, Time.frameCount, 5202) - 0.5f) * 22f);
+                    if (Wooded(map, start)) { w.Born = now + 2f; continue; }
                     int tx = Mathf.FloorToInt(start.x), tz = Mathf.FloorToInt(start.z);
-                    if (!map.InBounds(tx, tz) || map.At(tx, tz) == Terrain.Forest)
-                    {
-                        w.T.gameObject.SetActive(false);
-                        w.Born = now + 2f;
-                        w.Life = -1f;
-                        continue;
-                    }
                     w.Pos = start;
                     w.Born = now;
-                    w.Life = 9f + Noise.Hash(i, tx, 5203) * 5f;
+                    w.Life = float.MaxValue;
                     w.Speed = 1.6f + Noise.Hash(i, tz, 5204) * 1.2f;
                     w.Size = 0.8f + Noise.Hash(tx, tz, 5205) * 0.5f;
                     w.Spin = 0f;
@@ -197,19 +213,17 @@ namespace AgeOfVillages.View
                 w.T.localPosition = p;
                 w.T.localRotation = Quaternion.AngleAxis(w.Spin, new Vector3(Wind.z, 0f, -Wind.x));
                 w.T.localScale = Vector3.one * (w.Size * grow);
-                int cx = Mathf.FloorToInt(w.Pos.x), cz = Mathf.FloorToInt(w.Pos.z);
-                if (!map.InBounds(cx, cz) || map.At(cx, cz) == Terrain.Forest) w.Life = Mathf.Min(w.Life, age + 0.8f);
+                // Caught in the trees, or out of the picture.
+                if (Wooded(map, w.Pos) || (w.Pos - focus).sqrMagnitude > 1.7f * reach * reach) w.Life = Mathf.Min(w.Life, age + 0.8f);
             }
 
             for (int i = 0; i < Birds; i++)
             {
                 ref var b = ref birds[i];
-                // Each flock keeps loosely near the view, drifting its circle centre after the camera.
-                var want = focus + new Vector3((i - 2) * 6f, 0f, (i % 3 - 1) * 7f);
-                b.Center = Vector3.Lerp(b.Center, want, 1f - Mathf.Exp(-dt * 0.08f));
                 b.Angle += b.Speed * dt;
                 var p = b.Center + new Vector3(Mathf.Cos(b.Angle), 0f, Mathf.Sin(b.Angle)) * b.Radius;
-                p.y = b.Height + Mathf.Sin(now * 0.4f + i) * 0.6f;
+                // High up, but never nearer the lens than half the camera's height.
+                p.y = Mathf.Min(b.Height + Mathf.Sin(now * 0.4f + i) * 0.6f, camera * 0.45f);
                 var tangent = new Vector3(-Mathf.Sin(b.Angle), 0f, Mathf.Cos(b.Angle)) * Mathf.Sign(b.Speed);
                 b.T.localPosition = p;
                 b.T.localRotation = Quaternion.LookRotation(tangent) * Quaternion.Euler(0f, 0f, -14f * Mathf.Sign(b.Speed));
@@ -220,45 +234,10 @@ namespace AgeOfVillages.View
             }
         }
 
-        // Specks of sunlit dust hanging in the air around the view.
-        static ParticleSystem Motes(Transform parent, Material glow)
+        static bool Wooded(MapDef map, Vector3 p)
         {
-            var go = new GameObject("Dust motes");
-            go.transform.SetParent(parent, false);
-            var ps = go.AddComponent<ParticleSystem>();
-            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
-            var main = ps.main;
-            main.loop = true;
-            main.playOnAwake = true;
-            main.simulationSpace = ParticleSystemSimulationSpace.World;
-            main.maxParticles = 90;
-            main.startLifetime = new ParticleSystem.MinMaxCurve(6f, 10f);
-            main.startSpeed = new ParticleSystem.MinMaxCurve(0.05f, 0.2f);
-            main.startSize = new ParticleSystem.MinMaxCurve(0.05f, 0.11f);
-            main.startColor = new Color(1f, 0.86f, 0.6f, 0.5f);
-            var emission = ps.emission;
-            emission.rateOverTime = 11f;
-            var shape = ps.shape;
-            shape.shapeType = ParticleSystemShapeType.Box;
-            shape.scale = new Vector3(34f, 3f, 26f);
-            var vel = ps.velocityOverLifetime;
-            vel.enabled = true;
-            vel.space = ParticleSystemSimulationSpace.World;
-            vel.x = new ParticleSystem.MinMaxCurve(0.15f, 0.35f);
-            vel.y = new ParticleSystem.MinMaxCurve(-0.03f, 0.06f);
-            vel.z = new ParticleSystem.MinMaxCurve(0.02f, 0.12f);
-            var col = ps.colorOverLifetime;
-            col.enabled = true;
-            var g = new Gradient();
-            g.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
-                new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.3f), new GradientAlphaKey(1f, 0.7f), new GradientAlphaKey(0f, 1f) });
-            col.color = g;
-            var r = go.GetComponent<ParticleSystemRenderer>();
-            r.sharedMaterial = glow;
-            r.shadowCastingMode = ShadowCastingMode.Off;
-            r.receiveShadows = false;
-            ps.Play();
-            return ps;
+            int x = Mathf.FloorToInt(p.x), z = Mathf.FloorToInt(p.z);
+            return map.InBounds(x, z) && map.At(x, z) == Terrain.Forest;
         }
     }
 }

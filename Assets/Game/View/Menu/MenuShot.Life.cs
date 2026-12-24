@@ -351,7 +351,7 @@ namespace AgeOfVillages.View
 
         readonly System.Collections.Generic.List<BuildingLife> houses = new System.Collections.Generic.List<BuildingLife>();
         readonly System.Collections.Generic.List<UnityEngine.Light> lampLights = new System.Collections.Generic.List<UnityEngine.Light>();
-        readonly Transform[] weeds = new Transform[2], birds = new Transform[6], wingsL = new Transform[6], wingsR = new Transform[6];
+        readonly Transform[] weeds = new Transform[2], birds = new Transform[3], wingsL = new Transform[3], wingsR = new Transform[3];
         ParticleSystem gusts;
         static readonly Vector2[] WeedStreet = { new Vector2(27f, 21f), new Vector2(20f, 11.6f), new Vector2(14f, 7.6f), new Vector2(8.2f, 5.4f), new Vector2(4.2f, 0.6f), new Vector2(2.6f, -9f) };
         static readonly Vector2[] WeedPlain = { new Vector2(48f, 31f), new Vector2(12f, 27f), new Vector2(-30f, 34f) };
@@ -428,7 +428,7 @@ namespace AgeOfVillages.View
             {
                 if (birds[i] == null) continue;
                 float dir = i % 3 == 0 ? -1f : 1f, a = t * dir * (0.13f + 0.02f * i) + i * 1.9f, r = 5f + 2.2f * i;
-                var c = i < 3 ? new Vector3(17f, 15f, 58f) : new Vector3(-3f, 18f, 72f);
+                var c = i < 2 ? new Vector3(17f, 15f, 58f) : new Vector3(-3f, 18f, 72f);
                 birds[i].localPosition = c + new Vector3(Mathf.Cos(a) * r, Mathf.Sin(t * 0.4f + i) * 0.7f + i * 0.8f, Mathf.Sin(a) * r);
                 birds[i].localRotation = Quaternion.LookRotation(new Vector3(-Mathf.Sin(a), 0f, Mathf.Cos(a)) * dir) * Quaternion.Euler(0f, 0f, -14f * dir);
                 float flap = Mathf.Repeat(t * 0.25f + i * 0.31f, 1f) < 0.3f ? Mathf.Sin(t * 9f + i) * 28f : 6f;

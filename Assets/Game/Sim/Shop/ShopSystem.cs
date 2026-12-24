@@ -151,6 +151,10 @@ namespace AgeOfVillages.Sim
         public int amount, percent, effectTicks, waitTicks, radius, below;
         /// <summary>The item that does the same job against the other kind of damage (Armor or Magic Resist).</summary>
         public string twin;
+        /// <summary>The core game: what it is for in two to four plain words, since its name does not say it.</summary>
+        public string job;
+        /// <summary>The name with its job: "Snake Oil (Ability Power)".</summary>
+        public string Label { get { return string.IsNullOrEmpty(job) ? name : name + " (" + job + ")"; } }
     }
 
     [Serializable]
@@ -589,6 +593,13 @@ namespace AgeOfVillages.Sim
             if (s.Players[player].Population < d.shop.botStaffPopulation) return;
             sp.AutoStaffed = true;
             if (b.HandSet && b.Assigned == 0) b.HandSet = false;
+        }
+
+        /// <summary>The people a town needs before its shop takes workers by itself (<see cref="OpenToWorkers"/>), while it still waits for them; 0 once it is open.</summary>
+        public static int OpensAt(MatchState s, GameDefs d, int player)
+        {
+            var b = BuildingOf(s, player);
+            return b != null && BuildPaths.Active(d) && !Of(s, player).AutoStaffed && b.HandSet && b.Assigned == 0 ? d.shop.botStaffPopulation : 0;
         }
 
         static void Craft(MatchState s, GameDefs d, int player, ShopPlayer sp, Building b)

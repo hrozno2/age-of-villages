@@ -238,7 +238,6 @@ namespace AgeOfVillages.View
                 new PriorityMarks(), // the core game: a star over the buildings marked Priority (owner, 24 Dec)
                 new HouseRulesHud(), // house rules: their row, the marks and sacks in the world; hidden without any
                 new FrontierHud(), // content wave: the Night Freight, the Wheel and the Bucket Brigade
-                new PaceHud(), // pace: the act, what both towns were founded on, and what is ready to buy
                 new PeoplesHud(), // peoples round: the Ruckus meter or the Supply Line's count and freight
                 new GrovesGalleriesHud(), // peoples round, Elves and Glacians: the grove's income, the gallery's mouths, their abilities
                 new LatticeHud(), // Ancient Elves: the Spires, what the Lattice pays, Recall and the Sweep
@@ -272,6 +271,12 @@ namespace AgeOfVillages.View
             if (workers != shownWorkers || p.Population != shownPopulation || p.PopulationCap != shownCap)
             {
                 populationValue.text = p.Population + " / " + p.PopulationCap; // who works, is enlisted or is free: the stock's hover
+                if (Stream.On(s)) // no room for more people: as loud as a full stock
+                {
+                    bool full = p.Population >= p.PopulationCap;
+                    if (full) populationValue.text += " full";
+                    populationValue.EnableInClassList("stat__value--crowded", full);
+                }
                 shownWorkers = workers; shownPopulation = p.Population; shownCap = p.PopulationCap;
             }
             if (p.Enlisted != shownEnlisted)
@@ -360,13 +365,21 @@ namespace AgeOfVillages.View
             infoWorkers.text = def.workers > 0 ? b.Workers + " / " + def.workers : "none needed";
 
             bool producer = !string.IsNullOrEmpty(def.produces) && def.outputPerMinute > 0;
-            infoOutputDetail.EnableInClassList("hidden", !producer);
+            bool gathers = Gathering.Active(s, d) && Gathering.IsGatherBuilding(d, b.Def);
+            infoOutputDetail.EnableInClassList("hidden", !producer && !gathers);
             if (producer)
             {
                 infoOutputKey.text = "Output";
                 long perMinute = EconomySystem.BuildingOutputPerMinute(s, d, b) / 1000;
                 infoOutput.text = perMinute + " " + def.produces.ToLowerInvariant() + "/min";
                 infoOutputDetail.text = OutputText.Explain(s, d, b);
+            }
+            else if (gathers)
+            {
+                var kind = Gathering.CampResource(d, b.Def);
+                infoOutputKey.text = kind == Resource.None ? "Drop-off" : "Output";
+                infoOutput.text = kind == Resource.None ? "for camps nearby" : Gathering.PerMinute(s, d, b) / 1000 + " " + kind.ToString().ToLowerInvariant() + "/min";
+                infoOutputDetail.text = GatherHud.Text(s, d, b);
             }
             else if (def.powerRadius > 0)
             {
@@ -413,7 +426,9 @@ namespace AgeOfVillages.View
                 if (pct == 0) continue;
                 mods += (mods.Length > 0 ? "\n" : "") + SignedPercent(pct) + " " + StatName(stat) + " from placement";
             }
+            if (Stream.On(s)) mods = NeighbourText.Now(s, d, b);
             infoModifiers.text = mods.Length > 0 ? mods : "No placement bonuses";
+            infoModifiers.EnableInClassList("neighbours", Stream.On(s) && mods.Length > 0);
         }
 
         // The core game: a tower's armor and magic resist, and those of the soldier a building sends, under its name.
@@ -453,6 +468,7 @@ namespace AgeOfVillages.View
             infoPower.text = "Unpowered";
             infoPower.EnableInClassList("powered", false);
             infoModifiers.text = "One wall: upgrade and repair it here or at the town hall";
+            infoModifiers.RemoveFromClassList("neighbours");
         }
 
         // ---------------- World labels ----------------
@@ -506,6 +522,7 @@ namespace AgeOfVillages.View
                 shownPlacementVersion = Placement.Version;
             }
 
+            reasonLabel.EnableInClassList("note", placing && Placement.Result == PlacementResult.Ok);
             reasonLabel.EnableInClassList("hidden", !placing || (Placement.Result == PlacementResult.Ok && string.IsNullOrEmpty(Placement.Note)));
             if (!placing)
             {
@@ -532,7 +549,7 @@ namespace AgeOfVillages.View
                 else if (views != null && views.TryGet(id, out var v) && v != null)
                     world = v.transform.position + Vector3.up * (v.Parts.Height * v.Parts.Body.localScale.y + 0.5f);
                 else { label.EnableInClassList("hidden", true); continue; }
-                if (!Place(label, world, synergyStack[i] * -30f)) continue;
+                if (!Place(label, world, synergyStack[i] * -30f - (id == 0 ? 0f : 28f))) continue; // above the badge for missing workers
                 label.EnableInClassList("hidden", false);
             }
         }
@@ -550,19 +567,25 @@ namespace AgeOfVillages.View
             {
                 var e = preview[i];
                 if (e.Percent == 0) continue;
-                // Stack entries that share a building upwards, in preview order.
-                int stack = 0;
-                for (int j = 0; j < used; j++) if (synergyAnchor[j] == e.BuildingId) stack++;
-                var label = SynergyLabel(used);
-                synergyAnchor[used] = e.BuildingId;
-                synergyStack[used] = stack;
-                label.text = SignedPercent(e.Percent) + " " + StatName(e.Stat);
-                label.RemoveFromClassList("unused");
-                label.EnableInClassList("positive", e.Percent > 0);
-                label.EnableInClassList("negative", e.Percent < 0);
-                label.EnableInClassList("own", e.BuildingId == 0);
-                used++;
+                ShowSynergy(used++, e.BuildingId, SignedPercent(e.Percent) + " " + StatName(e.Stat), e.Percent > 0);
             }
+            if (Placement.Result != PlacementResult.Ok) return;
+            foreach (var l in Placement.Links) ShowSynergy(used++, l.A != 0 ? l.A : l.B, StreamNeighbours.Pairs(m.Defs)[l.Pair].name, true); // over each friend, the pair's name
+        }
+
+        void ShowSynergy(int index, int building, string words, bool good)
+        {
+            // Stack entries that share a building upwards, in order.
+            int stack = 0;
+            for (int j = 0; j < index; j++) if (synergyAnchor[j] == building) stack++;
+            var label = SynergyLabel(index);
+            synergyAnchor[index] = building;
+            synergyStack[index] = stack;
+            label.text = words;
+            label.RemoveFromClassList("unused");
+            label.EnableInClassList("positive", good);
+            label.EnableInClassList("negative", !good);
+            label.EnableInClassList("own", building == 0);
         }
 
         Label SynergyLabel(int index)
@@ -641,7 +664,7 @@ namespace AgeOfVillages.View
                     return wood && gold ? "Not enough wood and gold" : gold ? "Not enough gold" : "Not enough wood";
                 case PlacementResult.BlocksTownHall: return "Would wall in your town hall";
                 case PlacementResult.Unreachable: return "Your builder couldn't reach it";
-                case PlacementResult.NeedsTier: return "Needs your hall to be a " + BuyPanel.TierName(m.Defs, BuildBoard.HallTierFor(m.State, m.Defs, runner.HumanPlayer, def));
+                case PlacementResult.NeedsTier: return "Needs " + TownTech.TierName(m.Defs, BuildBoard.HallTierFor(m.State, m.Defs, runner.HumanPlayer, def));
                 // Gathering round
                 case PlacementResult.NeedsPoint: return "Build it on a resource point";
                 case PlacementResult.PointTaken: return "That point is already claimed";

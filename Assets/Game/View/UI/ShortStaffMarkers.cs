@@ -6,9 +6,9 @@ using UnityEngine.UIElements;
 namespace AgeOfVillages.View
 {
     /// <summary>
-    /// Worker pips over each of the human's finished buildings that is short of workers, so the state shows without
-    /// selecting. Two kinds: no power (it needs power and has none; the pips show the people assigned, waiting, in the
-    /// electric colour, with "no power") and no workers (empty or part-staffed; red when empty). Markers are pooled in
+    /// A person and worker pips over each of the human's finished buildings that is short of workers, so the state shows
+    /// without selecting. Two kinds: no power (it needs power and has none; the pips show the people assigned, waiting, in
+    /// the electric colour, with "needs a Generator") and no workers (part-staffed; empty: red, "no workers" for the pips). Markers are pooled in
     /// the HUD's world-label layer.
     /// </summary>
     public sealed class ShortStaffMarkers
@@ -17,6 +17,7 @@ namespace AgeOfVillages.View
         readonly BuildingViews views;
         readonly List<VisualElement> markers = new List<VisualElement>();
         readonly List<VisualElement> markerPips = new List<VisualElement>();
+        readonly List<Label> markerWords = new List<Label>();
         // (pips filled * 16 + def workers) * 2 + (1 when no power) shown by each marker, -1 when hidden.
         readonly List<int> shown = new List<int>();
 
@@ -32,11 +33,11 @@ namespace AgeOfVillages.View
         public void Update(Match m, int player, Camera cam, IPanel panel)
         {
             var s = m.State;
-            int used = 0;
+            int used = 0, waits = ShopSystem.OpensAt(s, m.Defs, player) > 0 ? ShopSystem.BuildingOf(s, player).Id : 0; // the shop waits for more people: no sign for what is not a fault
             for (int i = 0; i < s.Buildings.Count; i++)
             {
                 var b = s.Buildings[i];
-                if (b.Owner != player || !b.Complete || b.Hp <= 0) continue;
+                if (b.Owner != player || !b.Complete || b.Hp <= 0 || b.Id == waits) continue;
                 var def = m.Defs.buildings[b.Def];
                 int max = def.workers;
                 if (max <= 0 || b.Workers >= max) continue;
@@ -53,6 +54,7 @@ namespace AgeOfVillages.View
                     WorkerPips.Show(markerPips[used], filled, max);
                     marker.EnableInClassList(NoPowerClass, noPower);
                     marker.EnableInClassList("empty", !noPower && b.Workers == 0);
+                    markerWords[used].text = noPower ? "needs a Generator" : b.Workers == 0 ? "no workers" : "";
                     marker.RemoveFromClassList("hidden");
                     shown[used] = key;
                 }
@@ -77,12 +79,11 @@ namespace AgeOfVillages.View
                 e.AddToClassList("world-label");
                 e.AddToClassList("staff-marker");
                 e.AddToClassList("hidden");
+                e.Add(HudArt.Icon("icon-i-people", "staff-marker__person"));
                 var row = new VisualElement { pickingMode = PickingMode.Ignore };
                 row.AddToClassList("staff-marker__pips");
                 e.Add(row);
-                var label = new Label("no power") { pickingMode = PickingMode.Ignore };
-                label.AddToClassList("staff-marker__power");
-                e.Add(label);
+                markerWords.Add(HudArt.Text("", "staff-marker__words", e));
                 layer.Add(e);
                 markers.Add(e);
                 markerPips.Add(row);

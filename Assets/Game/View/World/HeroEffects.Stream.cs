@@ -27,6 +27,7 @@ namespace AgeOfVillages.View
             {
                 if (streamSeen < st.Dropped) continue;
                 var e = st.Events[streamSeen - st.Dropped];
+                if (e.Kind == HouseRuleEventKind.Neighbour) { NeighbourEvent(d, e); continue; }
                 if (e.Kind != HouseRuleEventKind.HeroArea && e.Kind != HouseRuleEventKind.TrapBlast && e.Kind != HouseRuleEventKind.ScrapBlast) continue;
                 var at = WorldGround.On(WorldSpace.FromMilli(e.At));
                 if (!FogOfWar.Sees(at)) continue;
@@ -40,6 +41,28 @@ namespace AgeOfVillages.View
                 if (hu != null && units != null) units.TryGet(hu.Id, out cv);
                 Area(a.look, e.Player, cv, at, a.radius / (float)Geo.Tile);
             }
+        }
+
+        // Good neighbours: a first hit goes off, soldiers come out of the door together, the peddler leaves a chest.
+        void NeighbourEvent(GameDefs d, HouseRuleEvent e)
+        {
+            var at = WorldGround.On(WorldSpace.FromMilli(e.At));
+            if (!FogOfWar.Sees(at)) return;
+            var p = StreamNeighbours.Pairs(d)[e.Gold];
+            float reach = Mathf.Max(0.7f, p.radius / (float)Geo.Tile);
+            bool blast = p.effect == StreamNeighbours.FirstBlast;
+            if (blast || p.effect == StreamNeighbours.FirstStun)
+            {
+                var c = NeighbourView.Gift(d, 1 << e.Gold);
+                effects.Flash(at + Vector3.up * 0.5f, reach, c);
+                effects.Ring(at, reach, c);
+                if (blast) effects.Debris(at, 0.5f, 5); else effects.Dust(at, 0.5f, 4);
+                return;
+            }
+            effects.Dust(at, 0.7f, 5);
+            effects.Rays(at + Vector3.up * 0.2f, 1.4f, HudArt.Brass);
+            if (e.Player != runner.HumanPlayer || p.when == StreamNeighbours.Sent) return; // every third soldier: seen, not said
+            StrongerMarks.Over(at, p.effect == StreamNeighbours.Gold ? "+" + p.amount + " gold" : p.name);
         }
 
         // Once a second: a roaring orc town's soldier buildings beat with fire, and an elf Grove that heals somebody lights
@@ -121,12 +144,9 @@ namespace AgeOfVillages.View
                     effects.GroundLight(at, r, Palette.Electric, 0.6f);
                     break;
                 case "blast":
-                    effects.Dynamite(from + Vector3.up * 0.2f, at, r, 0.5f);
-                    effects.Ring(at, r * 1.2f, Blast, 0.7f, 0.5f);
+                    effects.Dynamite(from + Vector3.up * 0.2f, at, r, 0.5f); // with its ring, smoke and scorch
                     for (int k = 0; k < n; k += 2) effects.Spark(points[k], 0.7f, Blast, 0.5f + k * 0.015f);
-                    effects.Fog(at + Vector3.up * 1f, r * 0.6f, 5, new Color(0.3f, 0.26f, 0.24f, 0.85f), 0.6f);
                     effects.Debris(at + Vector3.up * 0.3f, 0.8f, 16);
-                    effects.Scorch(at, r * 0.7f, 0.5f);
                     break;
                 case "dust":
                     // Earthy, not a white cloud: a low brown haze, brown puffs where hooves strike, dull tan slashes.

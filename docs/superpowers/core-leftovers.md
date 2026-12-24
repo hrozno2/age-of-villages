@@ -29,7 +29,7 @@ Reading the code found them. They aren't all confirmed by play.
 - [ ] Power and the Generator
 - [ ] Sheriff's Hand: the four powers
 - [ ] Objectives, big fights, the fight card, random events. The "Big fights" switch still shows in the setup and does nothing
-- [ ] Pace: acts, openings, masterworks, landmarks
+- [x] Pace: acts, openings, masterworks, landmarks (deleted 24 December)
 - [ ] Night Freight and the Wheel (only on two other maps)
 - [ ] Mills (windmill and farm)
 - [ ] Map events: flood, rockslide, stage (other maps only)

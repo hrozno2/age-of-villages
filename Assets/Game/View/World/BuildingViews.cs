@@ -476,9 +476,10 @@ namespace AgeOfVillages.View
             bool gun = view.Life != null && view.Life.Turret != null;
             var top = view.Muzzle;
             // A muzzle flash and a puff of powder smoke at the gun's mouth.
-            effects.Spark(top, gun ? 0.45f : 0.55f, b.Powered ? Palette.Electric : Palette.Flash);
+            bool leaps = CombatSystem.Splashes(s, d, b);
+            effects.Spark(top, gun ? 0.45f : 0.55f, leaps ? Palette.Electric : Palette.Flash);
             if (gun && TownLife.Detail != GraphicsQuality.Level.Low) effects.Dust(top, 0.25f, 2);
-            if (b.Powered) effects.Shot(top + Vector3.up * 0.3f, aim, CombatEffects.Kind.Arc, Palette.Electric);
+            if (leaps) effects.Shot(top + Vector3.up * 0.3f, aim, CombatEffects.Kind.Arc, Palette.Electric);
             else effects.Shot(top, aim, CombatEffects.Kind.Bullet, Palette.Flash);
         }
     }

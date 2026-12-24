@@ -85,7 +85,7 @@ namespace AgeOfVillages.Sim
             var sb = new StringBuilder(lines[e.Line]);
             var h = Teams.At(s, e.Player, e.Hero);
             sb.Replace("{hero}", HeroName(d, h));
-            sb.Replace("{item}", e.Item >= 0 && d.shop != null && d.shop.items != null && e.Item < d.shop.items.Count ? d.shop.items[e.Item].name : "the next piece");
+            sb.Replace("{item}", e.Item >= 0 && d.shop != null && d.shop.items != null && e.Item < d.shop.items.Count ? d.shop.items[e.Item].Label : "the next piece");
             sb.Replace("{building}", e.Building >= 0 && e.Building < d.buildings.Count ? d.buildings[e.Building].name : "that building");
             sb.Replace("{unit}", BondText(d, h, e.Unit));
             sb.Replace("{lane}", LaneName(d, e.Lane));

@@ -82,7 +82,7 @@ The third column is being built as a **town foreman** that does the routine for 
 
 | You do this all match | You choose this a few times | This runs by itself, and you may step in |
 |---|---|---|
-| place buildings | the opening, the town's direction, the landmark | three alike soldiers merge at the Smithy |
+| place buildings | the town's direction | three alike soldiers merge at the Smithy |
 | place soldiers on three lanes | one build for each hero | heroes shop, use wells and drink bottles |
 | the four powers | ride or hold at each big fight | the builder sets up tower helpers of the kind you picked once |
 | | which Outpost to claim, and its three places | sets and neighbours show on the building card, never as a list to learn |
@@ -119,53 +119,19 @@ For new players, one part of the Full game comes in after each match, with a sen
 
 No alarm without an answer: "Mine empty. You still have 2,300 gold. A new mine can stand here", and the place lights up.
 
-The rest of this section describes the Full game. What the simple match keeps of the openings and late goals is settled when it is built.
+The rest of this section describes the Full game.
 
-### The three acts
+### How long it lasts
 
-A match takes 22 to 28 minutes and ends when a Town Hall falls. Today each act opens with the Town Hall's next level;
-conquered lands take that over. **Tonight**
-
-| | Settle, 0 to 5 min | Grow, 5 to 12 min | Boomtown, from 12 min |
-|---|---|---|---|
-| You learn | people, materials, soldiers | a direction for town and heroes | how to finish |
-| New in town | House, Farm, Homestead, Lumber camp, Sawmill, mines, Sheriff's Office, Smithy | Range, Stable, Saloon, Marketplace, Watchtower, Town Wall, Meeting House, Windmill | Generator, Tesla Workshop, big turrets, a landmark, the siege train |
-| Fights | first wave at 1:15, one small fight near 4:00 | a big fight about every 3 minutes | bigger prizes |
+A match takes 22 to 28 minutes and ends when a Town Hall falls.
 
 **High noon** comes at minute 20: towers lose their protection and soldiers hit harder, step by step. **Sundown** at minute 40 ends a match
 nobody has won, on the health of towers and halls. **In**
 
-### Four ways to open
+Nobody can starve to a dead end: hunger stops at the last three people, and the builder can gather by hand. **In**
 
-The first of these four you finish is your founding building. It keeps its gift all match; the others can still be built. **Tonight**
-
-| Founding building | Gift | What you do without |
-|---|---|---|
-| Homestead | people come 40% faster | soldiers: the first wave is thin |
-| Lumber camp | buildings cost 15% less and rise 30% faster | gold: heroes shop late |
-| Mine | each hero starts with 60 gold; gold buys food | walls and people |
-| Sheriff's Office | a posse clears monster camps, which pay food and gold | a steady income |
-
-Nobody can starve to a dead end any more: hunger stops at the last three people, and the builder can gather by hand. **Tonight**
-
-### Things worth saving for late
-
-All three are **Tonight**.
-
-- **Masterworks.** A hero with a finished build has one item remade by name, for 2,000 gold from its own purse.
-
-  | Masterwork | What it does |
-  |---|---|
-  | The Last Word | hits also strike everyone round the target; 20% more damage |
-  | The Widow's Coat | the hero stands up again once, with half its health |
-  | Old Thunder | lightning strikes the five nearest enemies every 6 seconds |
-  | The Pale Horse | the hero and everyone riding with it move 25% faster |
-  | Judgement Day | 80% more damage to buildings |
-  | The Mercy Bell | friends nearby take less damage and heal |
-
-- **The siege train.** One big engine rolls down a lane you choose, and both sides see it coming. Ride with it, or ride against it.
-- **A landmark**, one a town: Mercy Hospital (heroes come back sooner and heal anywhere), The Ironworks (a free siege train every 4
-  minutes), Trophy Lodge (18% more damage), The Citadel (35% less damage to your buildings).
+The three acts, the four openings, Masterworks, the siege train and the landmark were cut on 24 December 2026. Their designs stay in
+`specs/2026-12-20-match-pace-design.md` and `specs/2026-12-20-openings-design.md`.
 
 ---
 
@@ -627,9 +593,9 @@ New ideas go on the list in `LATER.md`, not into the step being built.
 
 **Two of these numbers need care**
 
-- **Hero gold, 20,800 a side,** was measured before Masterworks, landmarks and the siege train existed. All three spend it: five Masterworks
-  alone cost 10,000. Target: a hero's six items are complete around minute 15 to 17, and the rest of the match pays for late things. If
-  more than 4,000 is still left after 60 matches, the next step is spare gold flowing to the town by itself.
+- **Hero gold, 20,800 a side:** the things meant to spend it (Masterworks, landmarks, the siege train) are cut. Target: a hero's six items
+  are complete around minute 15 to 17. If more than 4,000 is still left after 60 matches, the next step is spare gold flowing to the
+  town by itself.
 - **Comebacks, about 37%,** come from 120 matches on Badlands (41% and 32% in two halves). The older 63% came from 12 matches and no longer
   counts. With heroes who pass their soldiers, not merged yet, it is 53% and 46%: that has to be looked at before the merge.
 

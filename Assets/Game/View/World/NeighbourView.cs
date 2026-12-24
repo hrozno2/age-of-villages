@@ -1,0 +1,167 @@
+using System.Collections.Generic;
+using AgeOfVillages.Sim;
+using UnityEngine;
+
+namespace AgeOfVillages.View
+{
+    /// <summary>
+    /// Good neighbours on the ground (<see cref="StreamNeighbours"/>): a plank path and one small thing between two
+    /// buildings of the player's town that help each other, half laid while one is not finished. While placing: the friends
+    /// already in town in a white outline, gold tiles where the building may stand beside one, and the same path between the
+    /// ghost and its friends. Nothing is built again until the links, the spot or the town change. Added to the match
+    /// runner by <see cref="HouseRulesView"/>.
+    /// </summary>
+    public sealed class NeighbourView : MonoBehaviour
+    {
+        MatchRunner runner;
+        PlacementController placement;
+        QuadBatch gold;
+        readonly List<GameObject> paths = new List<GameObject>(), ghosts = new List<GameObject>();
+        List<NeighbourLink> shownLinks;
+        int shownVersion = -1, shownTown = -1, spotsDef = -1;
+        bool drawn, paid;
+        readonly List<Building> friends = new List<Building>();
+        readonly HashSet<TilePos> spots = new HashSet<TilePos>();
+
+        static readonly Color32 Fill = new Color32(255, 200, 60, 90), Edge = new Color32(255, 250, 235, 255);
+
+        /// <summary>Paths standing now, and gold tiles while placing (for tests).</summary>
+        public int Paths { get; private set; }
+        public int GoldTiles { get { return drawn ? spots.Count : 0; } }
+
+        void Awake()
+        {
+            runner = GetComponent<MatchRunner>();
+            placement = GetComponent<PlacementController>();
+            gold = new QuadBatch("Good neighbours", transform, ViewArt.Require().Overlay);
+        }
+
+        void LateUpdate()
+        {
+            var m = runner.Match;
+            if (m == null) return;
+            var links = StreamNeighbours.Links(m.State, m.Defs);
+            if (!ReferenceEquals(links, shownLinks))
+            {
+                shownLinks = links;
+                Paths = Lay(m, links, paths, false);
+            }
+            if (!AgeOfVillages.Sim.Stream.On(m.State) || placement == null || (!drawn && !placement.Active)) return;
+            if (placement.Version == shownVersion && m.State.Occupancy.Version == shownTown) return;
+            shownVersion = placement.Version; shownTown = m.State.Occupancy.Version;
+            Placing(m);
+        }
+
+        void Placing(Match m)
+        {
+            drawn = placement.Active;
+            gold.Begin();
+            if (drawn) Glow(m);
+            gold.End();
+            Lay(m, drawn && placement.HasSpot && placement.Result == PlacementResult.Ok ? placement.Links : Nothing, ghosts, true);
+        }
+
+        static readonly List<NeighbourLink> Nothing = new List<NeighbourLink>();
+
+        int spotsTown = -1;
+
+        void Glow(Match m)
+        {
+            var s = m.State; var d = m.Defs;
+            int def = placement.Def, me = runner.HumanPlayer;
+            FactionSystem.BuildingCost(s, d, me, def, out int wood, out int cost);
+            bool pays = s.Players[me].Wood >= wood * 1000 && s.Players[me].Gold >= cost * 1000;
+            if (def != spotsDef || spotsTown != s.Occupancy.Version || pays != paid)
+            {
+                spotsDef = def; spotsTown = s.Occupancy.Version; paid = pays;
+                FindSpots(s, d, me, def);
+            }
+            const float y = 0.06f, inset = 0.05f;
+            foreach (var t in spots) gold.Quad(new Vector3(t.X + inset, y, t.Y + inset), new Vector3(t.X + inset, y, t.Y + 1 - inset), new Vector3(t.X + 1 - inset, y, t.Y + 1 - inset), new Vector3(t.X + 1 - inset, y, t.Y + inset), Fill);
+            foreach (var b in friends)
+            {
+                var bd = d.buildings[b.Def];
+                Vector3 a = new Vector3(b.Origin.X, y + 0.02f, b.Origin.Y), c = a + new Vector3(bd.width, 0f, bd.height);
+                gold.GroundLine(a, new Vector3(c.x, a.y, a.z), 0.12f, Edge); gold.GroundLine(new Vector3(c.x, a.y, a.z), c, 0.12f, Edge);
+                gold.GroundLine(c, new Vector3(a.x, a.y, c.z), 0.12f, Edge); gold.GroundLine(new Vector3(a.x, a.y, c.z), a, 0.12f, Edge);
+            }
+        }
+
+        // The tiles the building would cover on every spot the rules allow that touches a friend.
+        void FindSpots(MatchState s, GameDefs d, int me, int def)
+        {
+            spots.Clear();
+            var bd = d.buildings[def];
+            placement.Sites.Buildings(friends);
+            foreach (var f in friends)
+            {
+                var fd = d.buildings[f.Def];
+                for (int y = f.Origin.Y - bd.height; y <= f.Origin.Y + fd.height; y++)
+                    for (int x = f.Origin.X - bd.width; x <= f.Origin.X + fd.width; x++)
+                    {
+                        if (placement.Sites.At(x, y) == 0 || Placement.Validate(s, d, me, def, new TilePos(x, y)) != PlacementResult.Ok) continue;
+                        for (int j = 0; j < bd.height; j++) for (int i = 0; i < bd.width; i++) spots.Add(new TilePos(x + i, y + j));
+                    }
+            }
+        }
+
+        // One path for each link of the player's town, in the pool's objects; the rest of the pool goes out of sight.
+        int Lay(Match m, List<NeighbourLink> links, List<GameObject> pool, bool ghost)
+        {
+            var s = m.State; var d = m.Defs;
+            int n = 0;
+            for (int i = 0; i < links.Count; i++)
+            {
+                var a = s.Buildings.Find(x => x.Id == links[i].A);
+                var b = s.Buildings.Find(x => x.Id == links[i].B);
+                if ((ghost ? a ?? b : b == null ? null : a) == null || (a ?? b).Owner != runner.HumanPlayer || StreamNeighbours.Again(links, i)) continue;
+                if (pool.Count == n)
+                {
+                    var go = new GameObject("Neighbours' path");
+                    go.transform.SetParent(transform, false);
+                    go.AddComponent<MeshFilter>();
+                    go.AddComponent<MeshRenderer>().sharedMaterial = ViewArt.Require().ModelMaterial;
+                    pool.Add(go);
+                }
+                var path = pool[n++];
+                Seam(Foot(d, a), Foot(d, b), out var at, out bool turned);
+                at.y = WorldGround.Height(at.x, at.z) + (turned ? 0.7f : 0f); // behind a roof the sign stands higher
+                path.transform.localPosition = at;
+                path.transform.localRotation = Quaternion.Euler(0f, turned ? 90f : 0f, 0f);
+                path.GetComponent<MeshFilter>().sharedMesh = PlaceholderModels.NeighbourPath(StreamNeighbours.Pairs(d)[links[i].Pair].prop, ghost || links[i].Works);
+                path.SetActive(true);
+            }
+            for (int i = n; i < pool.Count; i++) pool[i].SetActive(false);
+            return n;
+        }
+
+        // The building's footprint, or the ghost's for the one being placed.
+        Rect Foot(GameDefs d, Building b)
+        {
+            var bd = d.buildings[b != null ? b.Def : placement.Def];
+            var o = b != null ? b.Origin : placement.Origin;
+            return new Rect(o.X, o.Y, bd.width, bd.height);
+        }
+
+        // Where the path crosses the wall two touching footprints share: at its near end, by the doors; in its middle (turned) when one stands behind the other.
+        static void Seam(Rect a, Rect b, out Vector3 at, out bool turned)
+        {
+            float x0 = Mathf.Max(a.xMin, b.xMin), x1 = Mathf.Min(a.xMax, b.xMax), z0 = Mathf.Max(a.yMin, b.yMin), z1 = Mathf.Min(a.yMax, b.yMax);
+            turned = x1 - x0 > z1 - z0;
+            at = new Vector3((x0 + x1) * 0.5f, 0f, turned ? (z0 + z1) * 0.5f : z0 + 0.1f);
+        }
+
+        /// <summary>The glow of what a soldier carries from its door: the first hit still to come, else the Smithy's steel.</summary>
+        public static Color Gift(GameDefs d, int gifts)
+        {
+            var color = new Color(1f, 0.62f, 0.18f);
+            for (int k = 0; k < StreamNeighbours.Pairs(d).Count; k++)
+            {
+                var p = StreamNeighbours.Pairs(d)[k];
+                if ((gifts & 1 << k) == 0 || p.effect == StreamNeighbours.SoldierDamage) continue;
+                color = p.effect == StreamNeighbours.FirstBlast ? new Color(1f, 0.2f, 0.05f) : p.radius > 0 ? new Color(0.3f, 0.75f, 1f) : new Color(1f, 0.95f, 0.6f);
+            }
+            return color;
+        }
+    }
+}

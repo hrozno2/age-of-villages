@@ -22,7 +22,7 @@ namespace AgeOfVillages.View
     {
         /// <summary>Half its width, its depth as a share of that, and its height above the ground.</summary>
         public float Radius, Depth, Height;
-        /// <summary>Corners round it and beds of stone up it: what it costs (about sides x (layers x 3 + 3) x 2 triangles).</summary>
+        /// <summary>Corners round it and beds of stone up it: what it costs (about sides x (layers x 3 + 1.5) x 2 triangles).</summary>
         public int Sides, Layers;
         /// <summary>How deep the upright creases cut, how far the beds stand out, and how square its shoulders are
         /// (2 a dome, 5 a block).</summary>
@@ -122,7 +122,6 @@ namespace AgeOfVillages.View
                 u += tall;
             }
             Row(foot, s, n, 0.95f, 0f, 1f, seed, cy, sy, tone, tilt, tiltDir); rows++;
-            Row(foot, s, n, 0.995f, 0f, 1f, seed, cy, sy, tone, tilt, tiltDir); rows++;
             int crown = Vertex(foot + new Vector3(s.Lean.x, s.Height * 1.0f, s.Lean.y), Vector3.up, Shade(1f, tone, s.Height));
 
             Grid(start, rows, n, crown);

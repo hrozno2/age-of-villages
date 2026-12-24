@@ -1,13 +1,13 @@
 namespace AgeOfVillages.Sim
 {
-    public enum StepKind : byte { None, Build, Staff, Level, All, Shop, Hall }
+    public enum StepKind : byte { None, Build, Staff, Level, All, Buy, Hall }
 
     /// <summary>The most useful next thing a town in the core game can do, in one line with a button.</summary>
     public struct NextStep
     {
         public StepKind Kind;
         public string Text, Button;
-        /// <summary>The building def to place, or the building or trail the button is about.</summary>
+        /// <summary>The building def to place, the building or trail the button is about, or how many lots of wood to buy.</summary>
         public int Subject;
         /// <summary>It cannot be paid yet: the line says what for.</summary>
         public bool Saving;
@@ -34,12 +34,15 @@ namespace AgeOfVillages.Sim
                 room += Stream.Room(d, b);
                 if (TownTech.Level(s, b) < d.tech.maxLevel && (cheapest == null || TownTech.Level(s, b) < TownTech.Level(s, cheapest))) cheapest = b;
             }
+            room += StreamNeighbours.Room(s, d, player);
             foreach (var u in s.Units) if (u.Owner == player && !u.IsHero && u.Hp > 0) alive++;
 
             if (posts == 0) return Place(s, d, player, "sheriff", (s.HouseRules.FreeBuilding[player] == 0 ? "Your first soldier building is free. " : "") + "A Sheriff's Office sends defenders.");
             foreach (var id in new[] { "homestead", "lumbercamp", "mine" })
                 if (!Has(s, d, player, id)) return Place(s, d, player, id, id == "homestead" ? "No food yet: people only come when they can eat." : id == "lumbercamp" ? "No wood yet: everything you build needs it." : "No gold yet: soldiers' buildings and gear need it.");
-            if (p.Population >= p.PopulationCap - 2 && EconomySystem.FreeWorkers(s, d, player) == 0 && !Building(s, player, d, "house")) return Place(s, d, player, "house", "Little room for more people: " + p.Population + " of " + p.PopulationCap + ".");
+            int opens = ShopSystem.OpensAt(s, d, player);
+            if (p.Population >= p.PopulationCap - 2 && (EconomySystem.FreeWorkers(s, d, player) == 0 || opens > p.PopulationCap) && !Building(s, player, d, "house"))
+                return Place(s, d, player, "house", (p.Population < p.PopulationCap ? "Little" : "No") + " room for more people: " + p.Population + " of " + p.PopulationCap + "." + (opens > 0 ? " The Hero Shop opens at " + opens + "." : ""));
             var help = Unstaffed(s, d, player, unstaffed);
             if (help.Kind != StepKind.None) return help;
             var place = PlaceStep(s, d, player);
@@ -76,14 +79,9 @@ namespace AgeOfVillages.Sim
             int tier = TownTech.HallTier(s, player);
             var can = TownTech.CheckTier(s, d, player);
             if (posts < 3 * tier || (can != TechResult.Ok && can != TechResult.CannotAfford)) return default(NextStep);
-            string next = d.tech.hallTiers[tier].name;
-            var price = TownTech.TierPrice(d, tier + 1);
-            string need = Missing(s.Players[player], price.Wood, price.Gold);
-            return new NextStep
-            {
-                Kind = StepKind.Hall, Subject = tier + 1, Button = "Grow", Saving = can != TechResult.Ok,
-                Text = "Your hall can grow into a " + next + ": more ground, higher levels and a choice on your build board." + (need.Length > 0 ? " " + need + " to go." : ""),
-            };
+            var price = BountyBoard.Price(s, player, TownTech.TierPrice(d, tier + 1));
+            string text = "Your Town Hall can grow to " + TownTech.TierName(d, tier + 1) + ": more ground, higher levels and one more choice.";
+            return Save(s, d, player, new NextStep { Kind = StepKind.Hall, Subject = tier + 1, Button = "Grow", Text = text }, price.Wood, price.Gold);
         }
 
         // A soldier building that sends nothing. None when nothing has to be pressed: the town staffs itself.
@@ -131,17 +129,22 @@ namespace AgeOfVillages.Sim
         {
             int def = DefIndex.Building(d, id);
             FactionSystem.BuildingCost(s, d, player, def, out int wood, out int gold);
-            var p = s.Players[player];
-            string name = d.buildings[def].name, need = Missing(p, wood, gold);
-            if (need.Length == 0) return new NextStep { Kind = StepKind.Build, Subject = def, Text = text, Button = name };
-            return new NextStep { Kind = StepKind.Build, Subject = def, Text = text + " " + name + ": " + need + " to go.", Button = name, Saving = true };
+            string name = d.buildings[def].name;
+            return Save(s, d, player, new NextStep { Kind = StepKind.Build, Subject = def, Text = text, Button = name }, wood, gold, name + ": ");
         }
 
-        // "40 wood and 20 gold", or "" when the town has it.
-        static string Missing(PlayerState p, int wood, int gold)
+        // The step as it is when the town can pay; else what is still to go. Only wood short under a full store of gold: buy it.
+        static NextStep Save(MatchState s, GameDefs d, int player, NextStep step, int wood, int gold, string what = "")
         {
+            var p = s.Players[player];
             wood -= p.Wood / 1000; gold -= p.Gold / 1000;
-            return (wood > 0 ? wood + " wood" : "") + (wood > 0 && gold > 0 ? " and " : "") + (gold > 0 ? gold + " gold" : "");
+            if (wood <= 0 && gold <= 0) return step;
+            step.Saving = true;
+            step.Text += " " + what + (wood > 0 ? wood + " wood" : "") + (wood > 0 && gold > 0 ? " and " : "") + (gold > 0 ? gold + " gold" : "") + " to go.";
+            var market = MarketSystem.FirstMarket(s, d, player);
+            if (gold > 0 || !EconSystem.Full(s, d, player, Resource.Gold) || market == null || MarketSystem.Check(s, d, player, market.Id, Resource.Gold, Resource.Wood) != TradeResult.Ok) return step;
+            int lot = MarketSystem.Lot(s, d);
+            return new NextStep { Kind = StepKind.Buy, Subject = (wood + lot - 1) / lot, Button = "Buy wood", Text = step.Text + " Your gold is full: buy wood." };
         }
     }
 }

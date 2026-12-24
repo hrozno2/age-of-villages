@@ -2,19 +2,20 @@
   "low": {
     "groundShader": false, "propDensity": 0.45, "smallProps": false, "setPieces": true,
     "sky": false, "mountains": true, "water": false, "heatShimmer": false,
-    "lizards": 0, "dustDevils": 0, "tumbleweeds": 2, "buzzards": 3, "laneDust": 0, "campSmoke": 1.5
+    "lizards": 0, "dustDevils": 0, "tumbleweeds": 1, "buzzards": 2, "laneDust": 0, "campSmoke": 1.5
   },
   "medium": {
     "groundShader": true, "propDensity": 0.75, "smallProps": true, "setPieces": true,
     "sky": true, "mountains": true, "water": true, "heatShimmer": false,
-    "lizards": 3, "dustDevils": 1, "tumbleweeds": 3, "buzzards": 4, "laneDust": 5, "campSmoke": 3
+    "lizards": 3, "dustDevils": 1, "tumbleweeds": 1, "buzzards": 2, "laneDust": 5, "campSmoke": 3
   },
   "high": {
     "groundShader": true, "propDensity": 1.0, "smallProps": true, "setPieces": true,
     "sky": true, "mountains": true, "water": true, "heatShimmer": true,
-    "lizards": 6, "dustDevils": 2, "tumbleweeds": 4, "buzzards": 5, "laneDust": 8, "campSmoke": 4
+    "lizards": 3, "dustDevils": 1, "tumbleweeds": 2, "buzzards": 3, "laneDust": 8, "campSmoke": 4
   },
   "windHeading": 68,
+  "tumbleweedRest": 30, "dustDevilRest": 60,
   "veil": 0.4,
   "cloudShadow": 0.2, "cloudScale": 210, "cloudSpeed": 1.6,
   "sunPitch": 36, "sunYaw": 58, "sunIntensity": 1.75, "shadowStrength": 0.84,

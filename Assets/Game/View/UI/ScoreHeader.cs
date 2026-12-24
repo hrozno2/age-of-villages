@@ -49,7 +49,9 @@ namespace AgeOfVillages.View
             var t = HudArt.Box("score-count score-towers", side);
             t.Add(HudArt.Icon("icon-i-tower", "score-count__icon"));
             towers = HudArt.Text("0", "score-count__value", t, ally ? "score-towers-ally" : "score-towers-enemy");
-            kills = HudArt.Text("0", "score-kills", side, ally ? "score-kills-ally" : "score-kills-enemy");
+            var k = HudArt.Box("score-count", side);
+            k.Add(HudArt.Icon("icon-i-death", "score-count__icon"));
+            kills = HudArt.Text("0", "score-kills", k, ally ? "score-kills-ally" : "score-kills-enemy");
             return side;
         }
 
@@ -71,10 +73,11 @@ namespace AgeOfVillages.View
                 Set(enemyTowers, ev.TowersStanding(them), ref shownEt);
             }
 
-            lead.style.display = AgeOfVillages.Sim.Stream.On(s) ? DisplayStyle.None : StyleKeyword.Null; // the core game: heroes carry no gold to compare
+            bool core = AgeOfVillages.Sim.Stream.On(s); // heroes carry no gold to compare
+            lead.style.display = core ? DisplayStyle.None : StyleKeyword.Null;
             // Loss-feedback round: only gold a hero can still spend counts (its slots are not full, its list not done).
             int mine = 0, theirs = 0;
-            for (int i = 0; i < s.Heroes.Length && s.Tick != leadTick; i++)
+            for (int i = 0; i < s.Heroes.Length && s.Tick != leadTick && !core; i++)
             {
                 var h = s.Heroes[i];
                 if (ShopSystem.NextWanted(s, m.Defs, h, false) < 0) continue;

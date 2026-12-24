@@ -43,7 +43,9 @@ namespace AgeOfVillages.Sim
         public List<StreamWorkshop> workshops;
         /// <summary>Range from which a shot reaches what flies; how often helpers help, how far, what each gives a hero (percent damage) and the most.</summary>
         public int shootsUp, helpEveryTicks, helpReach, helpPercent, ammoPercent, helpMost, gritMilli;
-        public int hawkFoodTicks, hawkFeedReach, hawkApart, hawkSight;
+        public int hawkApart, hawkSight;
+        /// <summary>The core game's weathers: the same ids as the old game's, each doing one thing and saying it.</summary>
+        public List<WeatherDef> weather;
         // The monsters and what they leave (see StreamSpoils).
         public List<UnitDef> monsterUnits;
         public List<CampKind> monsters;
@@ -83,6 +85,12 @@ namespace AgeOfVillages.Sim
         /// <summary>The Orcs' Ruckus and the Elves' Groves (see StreamOrcs, StreamElves).</summary>
         public RuckusRules ruckus;
         public StreamGroveRules groves;
+        /// <summary>Good neighbours: the buildings that help each other when they touch (see StreamNeighbours).</summary>
+        public List<NeighbourPair> neighbours;
+        /// <summary>What towers and the Farm do here, in place of their defs' numbers.</summary>
+        public List<StreamNumber> numbers;
+        /// <summary>Percent more a camp's hauler brings home than it takes from the ground, as levels and mills add it.</summary>
+        public int campPercent;
         /// <summary>Glacians, Ancient Elves and Hag Covens (see StreamDeep).</summary>
         public DeepRules deep;
     }
@@ -162,6 +170,7 @@ namespace AgeOfVillages.Sim
             StreamPlaces.Extend(d);
             StreamMills.Extend(d);
             StreamItems.Extend(d);
+            StreamNeighbours.Extend(d); // last: it changes the buildings the others added
         }
 
         internal static void Init(MatchState s, GameDefs d)
@@ -171,6 +180,7 @@ namespace AgeOfVillages.Sim
             StreamSpoils.Init(s, d);
             StreamHeroes.Init(s);
             st.HeroHurt = new int[n * 2];
+            st.RaidWait = new int[n];
             StreamPlaces.Init(s, d);
             st.WallWait = new int[n];
             st.Squad = new int[n]; st.SquadAsked = new int[n];
@@ -186,6 +196,14 @@ namespace AgeOfVillages.Sim
         {
             var post = Post(s, buildingId);
             return post == null ? -1 : post.Lane;
+        }
+
+        /// <summary>The trail the soldier building's next soldier goes down.</summary>
+        internal static int LaneNow(MatchState s, Building b)
+        {
+            var post = Post(s, b.Id);
+            if (post == null) return Lanes.Count(s.Map) / 2;
+            return s.HouseRules.AllTicks[b.Owner] > 0 ? s.HouseRules.AllLane[b.Owner] : post.Lane < Lanes.Count(s.Map) ? post.Lane : post.Turn % post.Lane;
         }
 
         static StreamPost Post(MatchState s, int buildingId)
@@ -305,7 +323,7 @@ namespace AgeOfVillages.Sim
         }
 
         /// <summary>A building was placed: a soldier building gets its trail, the middle one first, then the others in turn.</summary>
-        internal static void Placed(MatchState s, GameDefs d, Building b)
+        public static void Placed(MatchState s, GameDefs d, Building b)
         {
             if (!On(s)) return;
             if (StreamElves.IsGrove(d, b.Def)) s.HouseRules.GrovesPlanted[b.Owner]++;
@@ -365,6 +383,7 @@ namespace AgeOfVillages.Sim
                 var b = TownTech.Find(s, post.Building);
                 if (Works(d, b)) most[b.Owner] += Room(d, b);
             }
+            for (int p = 0; p < most.Length; p++) most[p] += StreamNeighbours.Room(s, d, p);
             StreamKinds.Step(s, d);
             StreamUpgrades.Step(s);
             StreamSpoils.Step(s, d);
@@ -377,12 +396,13 @@ namespace AgeOfVillages.Sim
             StreamItemEffects.Step(s, d);
             StreamRaces.Step(s, d);
             BuildBoard.Step(s, d);
+            StreamNeighbours.Step(s, d);
             foreach (var post in st.Posts)
             {
                 var b = TownTech.Find(s, post.Building);
                 if (SeatSystem.IsOut(s, b.Owner) || !Works(d, b) || StreamHags.Idle(s, d, b.Owner)) continue;
                 if (post.Wait > 0) { post.Wait--; continue; }
-                int lane = st.AllTicks[b.Owner] > 0 ? st.AllLane[b.Owner] : post.Lane < Lanes.Count(s.Map) ? post.Lane : post.Turn % post.Lane;
+                int lane = LaneNow(s, b);
                 int unit = DefIndex.Unit(d, d.buildings[b.Def].unlocksUnit);
                 if (alive[b.Owner] >= most[b.Owner] || !(Field(s, d, b, lane, unit) is Unit sent)) continue;
                 StreamRaces.Sent(s, d, b, sent);
@@ -390,6 +410,7 @@ namespace AgeOfVillages.Sim
                 alive[b.Owner]++;
                 post.Wait = StreamRaces.Wait(s, d, b.Owner, unit, BuildBoard.Wait(s, d, b.Owner, unit, Every(d, r, b))) - 1;
                 BuildBoard.Sent(s, d, b, lane, unit); // the board's escorts go along with every squad
+                StreamNeighbours.Extra(s, d, b.Owner, StreamNeighbours.Sent, b, post.Turn);
             }
         }
 
@@ -442,30 +463,40 @@ namespace AgeOfVillages.Sim
             return k != null && k.everyTicks > 0 ? k.everyTicks : r.everyTicks;
         }
 
-        /// <summary>Percent more of this stat ("hp" or "damage") the building's own soldiers leave with: its level, the workshops and the upgrades.</summary>
+        /// <summary>Percent more of this stat ("hp" or "damage") the building's own soldiers leave with: its level, the workshops, the upgrades and a friend beside it.</summary>
         public static int Better(MatchState s, GameDefs d, Building b, int unit, string stat)
         {
             int better = d.houseRules.stream.levelPercent * (TownTech.Level(s, b) - 1);
             var kind = StreamKinds.Of(d, unit);
+            if (stat == "damage") better += StreamNeighbours.Percent(s, d, b, StreamNeighbours.SoldierDamage);
             return kind == null ? better : better + StreamKinds.SchoolPercent(s, d, b.Owner, kind.school) + StreamUpgrades.Percent(s, d, b.Owner, kind, stat);
         }
 
         /// <summary>Where a building stands: its middle in the core game, the middle of its near corner's tile in the older one.</summary>
         internal static Vec2i At(MatchState s, GameDefs d, Building b) { return On(s) ? Gathering.Centre(d, b) : Geo.TileCenter(b.Origin); }
 
-        /// <summary>A soldier of this kind out of the building's door, or from the spot the town has won on this trail, as strong as the building makes it; null with no room.</summary>
-        public static Unit Field(MatchState s, GameDefs d, Building b, int lane, int unit)
+        internal static TilePos Door(MatchState s, GameDefs d, Building b) { return Middle(s, d, b.Owner, b.Origin, d.buildings[b.Def].width, d.buildings[b.Def].height); }
+
+        /// <summary>
+        /// A soldier of this kind down this trail, as strong as the building makes it; null with no room. It comes out of the
+        /// building's door, or from the spot the town has won on this trail, or stands where at says; several at once keep off
+        /// each other's tiles (taken).
+        /// </summary>
+        public static Unit Field(MatchState s, GameDefs d, Building b, int lane, int unit, TilePos? at = null, List<TilePos> taken = null)
         {
-            var def = d.buildings[b.Def];
-            var door = WonSpot(s, d, b.Owner, lane, out var spot) ? spot : Middle(s, d, b.Owner, b.Origin, def.width, def.height);
-            if (!WaveSystem.FreeTileNear(s, d, b.Owner, lane, door, new List<TilePos>(), out var tile)) return null;
+            taken = taken ?? new List<TilePos>();
+            var from = at ?? (WonSpot(s, d, b.Owner, lane, out var spot) ? spot : Door(s, d, b));
+            if (!WaveSystem.FreeTileNear(s, d, b.Owner, lane, from, taken, out var tile)) return null;
+            taken.Add(tile);
             // A place in the old board's shape, so heroes' bonds and the lanes' formations know the soldier's row and trail.
             string row = d.units[unit].preferredRow;
             int line = row == "Back" ? d.rules.boardRows - 1 : row == "Middle" ? d.rules.boardRows / 2 : 0;
             int wide = Math.Max(1, d.rules.boardCols / Lanes.Count(s.Map));
             int extra = CampaignMatchHook.FirstSoldiers(s, d, b.Owner);
             int hpBetter = extra + Better(s, d, b, unit, "hp"), dmgBetter = extra + Better(s, d, b, unit, "damage");
-            return WaveSystem.Field(s, d, b.Owner, line * d.rules.boardCols + lane * wide + s.NextEntityId % wide, unit, lane, 1, tile, hpBetter, dmgBetter, 0);
+            var u = WaveSystem.Field(s, d, b.Owner, line * d.rules.boardCols + lane * wide + s.NextEntityId % wide, unit, lane, 1, tile, hpBetter, dmgBetter, 0);
+            u.Gifts = StreamNeighbours.Gifts(s, d, b);
+            return u;
         }
 
         /// <summary>
@@ -628,6 +659,7 @@ namespace AgeOfVillages.Sim
             StreamSquadPath.Checksum(s, ref h);
             BuildBoard.Checksum(s, ref h);
             StreamRaces.Checksum(s, ref h);
+            StreamNeighbours.Checksum(s, ref h);
             StreamDeep.Checksum(s, ref h);
             foreach (int w in st.WallWait) h.Add(w);
             foreach (var b in s.Buildings) { h.Add(b.PaidWood); h.Add(b.PaidGold); }

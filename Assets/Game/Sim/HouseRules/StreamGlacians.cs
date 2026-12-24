@@ -137,7 +137,7 @@ namespace AgeOfVillages.Sim
             foreach (var u in x.Under)
             {
                 if (WaveSystem.FreeTileNear(s, d, p, x.Lane, mouth.Origin, taken, out var tile)) { taken.Add(tile); u.Pos = Geo.TileCenter(tile); }
-                u.StunTicks = Rules(d).dazeTicks;
+                u.StunTicks = StreamNeighbours.WakesUp(d, u) ? 0 : Rules(d).dazeTicks;
                 s.Units.Add(u);
             }
             var at = Geo.TileCenter(mouth.Origin);

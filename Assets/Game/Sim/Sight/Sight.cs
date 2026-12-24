@@ -19,6 +19,8 @@ namespace AgeOfVillages.Sim
             d = defs;
             unit = new int[d.units.Count];
             for (int i = 0; i < unit.Length; i++) unit[i] = sight.unit;
+            if (d.houseRules?.stream?.kinds != null) // the core game: a hawk flies over every hawker
+                foreach (var k in d.houseRules.stream.kinds) { int u = DefIndex.Unit(d, k.unit); if (k.help == "hawk" && u >= 0) unit[u] = d.houseRules.stream.hawkSight; }
             if (sight.units != null) foreach (var u in sight.units) unit[DefIndex.Unit(d, u.id)] = u.sight;
             hero = new int[d.heroes != null ? d.heroes.Count : 0];
             for (int i = 0; i < hero.Length; i++) hero[i] = sight.hero;
@@ -51,6 +53,7 @@ namespace AgeOfVillages.Sim
         /// <summary>Percent of the clear day's reach everybody sees at now (100 unless a weather shortens it).</summary>
         public int Percent(MatchState s)
         {
+            if (Stream.On(s)) return 100 + WeatherSystem.SightPercent(s); // its weathers do one thing each
             if (defs.weather == null || s.Weather == null || !WeatherSystem.Active(s)) return 100;
             for (int i = 0; i < defs.weather.Count; i++) if (defs.weather[i].id == s.Weather.id) return defs.weather[i].percent;
             return 100;
@@ -87,7 +90,7 @@ namespace AgeOfVillages.Sim
                 var def = d.buildings[b.Def];
                 int reach = b.Complete ? building[b.Def] : defs.site;
                 if (reach <= 0) return false;
-                if (def.towerDamage > 0) reach += reach * BuildBoard.TowerSightPercent(s, d, b.Owner) / 100; // the build board: Lookout
+                if (def.towerDamage > 0) reach += reach * BuildBoard.TowerSightPercent(s, d, b.Owner) / 100; // the build board: Towers See Further
                 eye.X0 = b.Origin.X * Geo.Tile; eye.Y0 = b.Origin.Y * Geo.Tile;
                 eye.X1 = eye.X0 + def.width * Geo.Tile; eye.Y1 = eye.Y0 + def.height * Geo.Tile;
                 eye.Reach = reach * percent / 100;
