@@ -14,7 +14,8 @@ server = http.server.ThreadingHTTPServer(("127.0.0.1", 8765), Page)
 threading.Thread(target=server.serve_forever, daemon=True).start()
 base = "http://127.0.0.1:8765"
 for size in (500, 2000, 2050, 2100, 2500, 3000, 3500, 4000, 4500, 5000, 6000, 8000, 16000):
-    path = "/?body=" + ("5%3A00%20You%0A" * 2000)[: size - len(base) - 7]
+    room = size - len(base) - len("/?body=")
+    path = "/?body=" + "5%3A00%20You%0A" * (room // 15) + "x" * (room % 15) # never cut inside a %3A
     try:
         if sys.platform == "win32": os.startfile(base + path) # ShellExecute, as Application.OpenURL
         else: subprocess.Popen(["open" if sys.platform == "darwin" else "xdg-open", base + path])
