@@ -531,7 +531,7 @@ namespace AgeOfVillages.View
             if (inside && t == Terrain.Forest)
             {
                 // Art round: the wood's own picture of this tile, and what spills from it onto open ground.
-                TreeCount += MapFlora.Wood(look, map, tx, tz, seed, id, OpenRound(s, tx, tz, pointR), trees);
+                TreeCount += MapFlora.Wood(look, s, tx, tz, seed, id, OpenRound(s, tx, tz, pointR), trees);
                 return;
             }
             if (inside && t != Terrain.Grass && t != Terrain.Dirt) return;
