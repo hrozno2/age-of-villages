@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using AgeOfVillages.Sim;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -83,6 +84,10 @@ namespace AgeOfVillages.View
 
         public void HideRangeRing() { previewRange = false; }
 
+        /// <summary>Shows where the Town Wall runs: a building being placed is refused because it would stand on that line.</summary>
+        public bool ShowWallLine;
+        List<KeyValuePair<TilePos, bool>> wallLine; // the line of a wall not bought yet, worked out when first shown
+
         /// <summary>Whether a placement range ring is showing (for tests).</summary>
         public bool RangeRingShown { get { return previewRange; } }
 
@@ -94,6 +99,7 @@ namespace AgeOfVillages.View
             previewPower = false;
             previewReach = false;
             previewRange = false;
+            ShowWallLine = false;
             BuildZone(m, runner.HumanPlayer);
             BuildPoints(m);
         }
@@ -107,12 +113,13 @@ namespace AgeOfVillages.View
             var s = m.State;
             var map = s.Map;
             zoneShape = TownGrowth.Shape(s, m.Defs, player);
+            wallLine = null;
             var rope = (Color32)WithAlpha(Palette.ZoneRope, 0.55f);
             zone.Begin();
             const float y = 0.035f, w = 0.075f;
             // No town reaches further from its hall's corner than this.
             var hall = map.TownHalls[player];
-            int reach = TownGrowth.Radius(s, m.Defs, player) + 5;
+            int reach = TownGrowth.Radius(s, m.Defs, player) + 8;
             for (int ty = Mathf.Max(0, hall.Y - reach); ty < Mathf.Min(map.Height, hall.Y + reach + 1); ty++)
                 for (int tx = Mathf.Max(0, hall.X - reach); tx < Mathf.Min(map.Width, hall.X + reach + 1); tx++)
                 {
@@ -337,7 +344,7 @@ namespace AgeOfVillages.View
                 Bar(WorldSpace.TileCenter(at) + Vector3.up * 2.1f, 1.2f, 0.1f, hp / (float)full, p, right, up, 0);
             }
             string hover = HoverCard.AnchorName;
-            if (HoverCard.Open && (hover == "cell-buy-town-wall" || hover == BuildBar.WallButton))
+            if (ShowWallLine || (HoverCard.Open && (hover == "cell-buy-town-wall" || hover == BuildBar.WallButton)))
             {
                 int me = runner.HumanPlayer;
                 var f = FortSystem.Side(s, me);
@@ -348,7 +355,7 @@ namespace AgeOfVillages.View
                 else if (f != null && f.Level > 0 && f.RingTier >= TownGrowth.Step(s, d, me))
                     for (int i = 0; i < f.Ring.Count; i++) TileQuad(f.Ring[i], 0.08f, f.Gate[i] ? gate : ok);
                 else
-                    foreach (var kv in BotWalls.TownWallOutline(s, d, me)) TileQuad(kv.Key, 0.08f, kv.Value ? gate : ok);
+                    foreach (var kv in wallLine ??= BotWalls.TownWallOutline(s, d, me)) TileQuad(kv.Key, 0.08f, kv.Value ? gate : ok);
             }
         }
 

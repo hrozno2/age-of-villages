@@ -364,7 +364,9 @@ namespace AgeOfVillages.Sim
             if (lines == null || lines.Length != s.Players.Length * tiers) lines = s.Fort.Lines = new HashSet<int>[s.Players.Length * tiers];
             if (lines[k] != null) return lines[k];
             var set = new HashSet<int>();
-            foreach (var kv in BotWalls.TownWallOutline(s, d, player, tier)) set.Add(kv.Key.Y * s.Map.Width + kv.Key.X);
+            var f = Side(s, player);
+            if (f != null && f.RingTier == tier) foreach (var t in f.Ring) set.Add(t.Y * s.Map.Width + t.X); // the wall as it stands: an older save's keeps its line
+            else foreach (var kv in BotWalls.TownWallOutline(s, d, player, tier)) set.Add(kv.Key.Y * s.Map.Width + kv.Key.X);
             return lines[k] = set;
         }
 
@@ -376,11 +378,15 @@ namespace AgeOfVillages.Sim
             var all = s.Fort.Inside;
             if (all == null || all.Length != s.Players.Length) all = s.Fort.Inside = new bool[s.Players.Length][];
             if (all[player] != null) return all[player];
-            var map = s.Map;
-            var line = WallLine(s, d, player, TownGrowth.Tiers(s, d));
+            return all[player] = Within(s.Map, s.Map.TownHalls[player], WallLine(s, d, player, TownGrowth.Tiers(s, d)));
+        }
+
+        /// <summary>The tiles a walk from the hall reaches without crossing the line, by tile index.</summary>
+        internal static bool[] Within(MapDef map, TilePos hall, HashSet<int> line)
+        {
             var inside = new bool[map.Width * map.Height];
             var open = new Stack<TilePos>();
-            open.Push(map.TownHalls[player]);
+            open.Push(hall);
             while (open.Count > 0)
             {
                 var t = open.Pop();
@@ -389,7 +395,7 @@ namespace AgeOfVillages.Sim
                 inside[i] = true;
                 for (int k = 0; k < 4; k++) open.Push(new TilePos(t.X + Placement.Dx[k], t.Y + Placement.Dy[k]));
             }
-            return all[player] = inside;
+            return inside;
         }
 
         /// <summary>An Outpost is placed by the resource points, not inside the build zone.</summary>

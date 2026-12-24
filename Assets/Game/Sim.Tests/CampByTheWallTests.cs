@@ -1,0 +1,147 @@
+using System.Collections.Generic;
+using System.Linq;
+using NUnit.Framework;
+
+namespace AgeOfVillages.Sim.Tests
+{
+    /// <summary>
+    /// The core game (owner, 24 Dec: "outposts near the city wall sometimes interfere in zoning and placing buildings", and by
+    /// those the gathering camps): the Town Wall goes round a gathering spot, never through it. Measured on every offered map,
+    /// several seeds, both towns.
+    /// </summary>
+    public class CampByTheWallTests
+    {
+        const int Seeds = 24;
+        static readonly string[] Camps = { "homestead", "lumbercamp", "mine" };
+
+        static Match New(MapLayout layout, int seed)
+        {
+            var m = new Match(new MatchSetup { Map = MapGenerator.Create(layout, seed), Seed = seed, TeamSize = 1, HouseRules = "stream" }, TestWorld.LoadDefs());
+            foreach (var p in m.State.Players) p.Wood = p.Gold = p.Food = 90000000;
+            return m;
+        }
+
+        static int CampOf(Match m, Resource kind) { return TestWorld.Def(m, Camps[(int)kind - (int)Resource.Food]); }
+
+        // Every place a camp can stand at the spot: wholly on its claim area.
+        static List<TilePos> Sites(Match m, ResourcePoint p)
+        {
+            int r = m.Defs.gather.claimRadius;
+            var list = new List<TilePos>();
+            for (int y = p.Pos.Y - r; y < p.Pos.Y + r; y++) for (int x = p.Pos.X - r; x < p.Pos.X + r; x++) list.Add(new TilePos(x, y));
+            return list;
+        }
+
+        // What a walk from the hall reaches when it may cross neither a wall section, a gate nor a building.
+        static HashSet<TilePos> Reached(Match m, int player)
+        {
+            var s = m.State;
+            var seen = new HashSet<TilePos>();
+            var open = new Stack<TilePos>();
+            var h = s.Map.TownHalls[player];
+            for (int d = -1; d <= 4; d++) { open.Push(new TilePos(h.X + d, h.Y - 1)); open.Push(new TilePos(h.X - 1, h.Y + d)); }
+            while (open.Count > 0)
+            {
+                var t = open.Pop();
+                if (!s.Map.InBounds(t.X, t.Y) || s.Occupancy.BuildingAt(t) != 0 || !seen.Add(t)) continue;
+                for (int k = 0; k < 4; k++) open.Push(new TilePos(t.X + new[] { 1, -1, 0, 0 }[k], t.Y + new[] { 0, 0, 1, -1 }[k]));
+            }
+            return seen;
+        }
+
+        static void Put(Match m, int player, int def, TilePos at)
+        {
+            var b = new Building { Id = m.State.NextEntityId++, Owner = player, Def = def, Origin = at, Hp = m.Defs.buildings[def].hp, Complete = true };
+            m.State.Buildings.Add(b);
+            m.State.Occupancy.Set(b, m.Defs.buildings[def]);
+        }
+
+        [TestCase(MapLayout.Badlands)]
+        [TestCase(MapLayout.Splitwater)]
+        [TestCase(MapLayout.LongwinterHollow)]
+        [TestCase(MapLayout.BitterFlats)]
+        [TestCase(MapLayout.AshfallCaldera)]
+        public void TheWallGoesRoundEveryGatheringSpot(MapLayout layout)
+        {
+            int cut = 0, onLine = 0, sites = 0, lost = 0, holes = 0, inside = 0, near = 0;
+            for (int seed = 1; seed <= Seeds; seed++)
+                for (int player = 0; player < 2; player++)
+                    for (int level = 0; level <= 1; level++)
+                    {
+                        var m = New(layout, seed);
+                        var s = m.State;
+                        if (level > 0) FortSystem.RaiseAll(s, m.Defs, player, 1);
+                        var line = new HashSet<TilePos>(BotWalls.TownWallOutline(s, m.Defs, player).Select(kv => kv.Key));
+                        for (int i = 0; i < s.Map.ResourcePoints.Length; i++)
+                        {
+                            var p = s.Map.ResourcePoints[i];
+                            if (!line.Any(t => System.Math.Max(System.Math.Abs(t.X - p.Pos.X), System.Math.Abs(t.Y - p.Pos.Y)) <= 6)) continue;
+                            near++;
+                            var spot = Sites(m, p);
+                            var why = spot.Select(t => Placement.Validate(s, m.Defs, player, CampOf(m, p.Kind), t)).ToList();
+                            int no = why.Count(r => r == PlacementResult.OnWallLine);
+                            sites += spot.Count; onLine += no;
+                            if (no > 0) cut++;
+                            if (Placement.Reserved(s, m.Defs, player, p.Pos)) inside++;
+                            TestContext.WriteLine(layout + " seed " + seed + " side " + player + " wall " + level + " " + p.Kind + " " + p.Pos.X + "," + p.Pos.Y + " tier " + p.Tier + ": "
+                                + string.Join(" ", why.GroupBy(r => r).Select(g => g.Key + "=" + g.Count())));
+                        }
+                    }
+            // A camp on every spot there is by the wall, before it is bought: what else may be built, and the wall that then goes up.
+            for (int seed = 1; seed <= Seeds; seed++)
+                for (int player = 0; player < 2; player++)
+                {
+                    var m = New(layout, seed);
+                    var s = m.State;
+                    int tower = TestWorld.Def(m, "watchtower");
+                    var map = s.Map;
+                    var line = BotWalls.TownWallOutline(s, m.Defs, player).Select(kv => kv.Key).ToList();
+                    var all = Enumerable.Range(0, map.Width * map.Height).Select(i => new TilePos(i % map.Width, i / map.Width)).Where(t => Placement.InZone(s, m.Defs, player, t)).ToList();
+                    var ok = all.Where(t => Placement.Validate(s, m.Defs, player, tower, t) == PlacementResult.Ok).ToList();
+                    int camps = 0;
+                    foreach (var p in map.ResourcePoints)
+                    {
+                        if (!line.Any(t => System.Math.Max(System.Math.Abs(t.X - p.Pos.X), System.Math.Abs(t.Y - p.Pos.Y)) <= 6)) continue;
+                        // The place nearest the line that is allowed.
+                        var free = Sites(m, p).Where(t => Placement.Validate(s, m.Defs, player, CampOf(m, p.Kind), t) == PlacementResult.Ok)
+                            .OrderBy(t => line.Min(l => (l.X - t.X) * (l.X - t.X) + (l.Y - t.Y) * (l.Y - t.Y))).ToList();
+                        if (free.Count == 0) continue;
+                        Put(m, player, CampOf(m, p.Kind), free[0]);
+                        camps++;
+                    }
+                    lost += ok.Count(t => s.Occupancy.BuildingAt(t) == 0 && Placement.Validate(s, m.Defs, player, tower, t) != PlacementResult.Ok);
+                    int before = s.Buildings.Count(b => Gathering.IsCamp(m.Defs, b.Def) && b.Hp > 0);
+                    FortSystem.RaiseAll(s, m.Defs, player, 1);
+                    Assert.AreEqual(before, s.Buildings.Count(b => Gathering.IsCamp(m.Defs, b.Def) && b.Hp > 0), "the camps still stand");
+                    var f = FortSystem.Side(s, player);
+                    var walk = Reached(m, player);
+                    bool open = walk.Contains(new TilePos(map.Width / 2, map.Height / 2)) || walk.Count > 2000;
+                    if (open) holes++;
+                    foreach (var t in f.Ring) if (s.Occupancy.BuildingAt(t) == 0) holes++;
+                    TestContext.WriteLine(layout + " seed " + seed + " side " + player + ": " + camps + " camps, ring " + f.Ring.Count + " gates " + f.Gate.Count(x => x) + " inside " + walk.Count + (open ? " OPEN" : ""));
+                }
+            TestContext.WriteLine("TOTAL " + layout + ": spots by the wall " + near + ", cut by the line " + cut + ", inside " + inside + "; camp places " + sites + ", refused on the line " + onLine + "; tiles a camp takes from other buildings " + lost + "; holes " + holes);
+            Assert.AreEqual(0, onLine, "camp places refused because of the wall's line");
+            Assert.AreEqual(0, lost, "tiles beside a camp where a tower is no longer allowed");
+            Assert.AreEqual(0, holes, "holes in the wall");
+        }
+
+        [Test]
+        public void AWallBoughtBeforeThisRuleKeepsItsLineInASave()
+        {
+            var live = new MatchSession(MapLayout.Badlands, 5, 1, 0, TestWorld.LoadDefs(), houseRules: "stream");
+            var s = live.Match.State;
+            FortSystem.RaiseAll(s, live.Match.Defs, 0, 1);
+            // As an older save has it: the wall one tile short of today's line at one place.
+            var f = FortSystem.Side(s, 0);
+            int i = f.Ring.FindIndex(t => t.X == 0);
+            var was = f.Ring[i];
+            f.Ring[i] = new TilePos(0, was.Y - 1);
+            var loaded = SaveFile.Load(SaveFile.Parse(SaveFile.From(live).Write()), TestWorld.LoadDefs(), out var error);
+            Assert.IsNotNull(loaded, error);
+            int tower = TestWorld.Def(loaded.Match, "watchtower");
+            Assert.IsTrue(FortSystem.OnWallLine(loaded.Match.State, loaded.Match.Defs, 0, tower, f.Ring[i]), "the wall as it stands");
+            Assert.IsFalse(FortSystem.OnWallLine(loaded.Match.State, loaded.Match.Defs, 0, tower, was), "not today's line");
+        }
+    }
+}
