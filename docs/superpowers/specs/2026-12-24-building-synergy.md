@@ -64,7 +64,7 @@ the splash they always had unless they stand by a running Generator; the trails'
 ## Changed from the design
 - The sign does not move: "without cost per frame" came first.
 - One glow in four colours instead of four different figures (steel, barrel, coil, lance).
-- Extra soldiers go the way the building's own soldiers go (its door, or the spot of a tower the town has taken); a building
+- Extra soldiers go the way the building's own soldiers go (its door, or the own tower its trail starts from); a building
   that trains nobody sends them out of its own door (a Jail's four Deputies come out of the Jail).
 - A Grove mends its tower 1% every two seconds, not at the soldiers' 8% a second, which no attack could beat.
 
