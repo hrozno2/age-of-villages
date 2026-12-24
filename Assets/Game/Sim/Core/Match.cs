@@ -219,6 +219,7 @@ namespace AgeOfVillages.Sim
             Walls.AddPieces(defs, setup.Map);
             var r = defs.rules;
             var map = Land.Own(setup.Map, defs); // land round: its own tiles, as trees fall
+            if (map != setup.Map && string.IsNullOrEmpty(setup.Training) && (HouseRules.Read(defs, setup.HouseRules) & HouseRule.Stream) != 0) Woods.Grow(map, setup.Seed); // the core game: natural woods (a lesson names its places)
             int teamSize = Teams.Clamp(setup.TeamSize);
             int PlayerCount = map.TownHalls.Length; // a seat per town hall on the map
             var roster = new HeroState[PlayerCount * teamSize];
