@@ -327,7 +327,6 @@ A countdown at the top names the next big fight, and thirty seconds before it on
 - **Camps** in the wild and **the Thunderbird**, the great boss. **In**
 - **Events of the land:** train, flash flood, rockslide, payroll stage, avalanche, storm tide, buffalo stampede, eruption, breaking ice,
   marsh lights. Each is announced by a short scene. **In**
-- **House rules** to switch on for a match: Gold Rush Fever, The Bounty Board, Eclipse. **Tonight**
 
 ---
 
@@ -458,7 +457,7 @@ mission 1.
 
 | Mode | |
 |---|---|
-| **Skirmish** against the computer: map, people, nation, rival, difficulty, weather | In; house rules tonight |
+| **Skirmish** against the computer: map, people, nation, rival, difficulty, weather | In |
 | **Campaign** | In, much larger tonight |
 | **LAN for 2, 3 or 4 people**, on either side, sharing a town or against each other | In; not yet tried between a Mac and a Windows machine |
 | **Teams and free-for-all** with three or four towns, the computer in empty seats | Tonight |
