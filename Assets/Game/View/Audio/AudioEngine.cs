@@ -408,7 +408,7 @@ namespace AgeOfVillages.View
             switch (c)
             {
                 case AgeOfVillages.View.Cue.Title: mode = Mode.Title; StopLayers(); sting.Stop(); break;
-                case AgeOfVillages.View.Cue.Town: if (mode != Mode.Match) { mode = Mode.Match; layersStarted = false; } holdTensionUntil = 0; break;
+                case AgeOfVillages.View.Cue.Town: if (mode != Mode.Match) { mode = Mode.Match; layersStarted = false; sting.Stop(); pendingSting = (Cue)255; } holdTensionUntil = 0; break;
                 case AgeOfVillages.View.Cue.Tension: if (mode != Mode.Match) { mode = Mode.Match; layersStarted = false; } holdTensionUntil = now + 20.0; break;
                 case AgeOfVillages.View.Cue.HighNoon:
                     if (mode != Mode.Match) { mode = Mode.Match; layersStarted = false; }

@@ -60,6 +60,8 @@ namespace AgeOfVillages.View
         int[] deaths = new int[0];
         readonly int[] kills = new int[2];
         readonly List<TowerMark> towers = new List<TowerMark>();
+        /// <summary>The great monster that was up last, by name.</summary>
+        public static string LastBoss { get; private set; } = "The Thunderbird";
         bool bossUp, sundown, alertOn, ghostCharge;
         int noonSteps;
         readonly int[] bossKills = new int[Sides.MaxSeats];
@@ -114,7 +116,7 @@ namespace AgeOfVillages.View
                     int other = 1 - HudArt.Team(h.Owner);
                     if (other == 0 || other == 1) kills[other]++;
                     string name = HeroName(d, h.Def);
-                    Raise(MatchEventKind.HeroDied, h.Owner, h.Def, name + " fell", "", Vector3.zero);
+                    Raise(MatchEventKind.HeroDied, h.Owner, h.Def, Stream.On(s) ? (h.Owner == runner.HumanPlayer ? "Your " : "Their ") + HudArt.ShortName(name) + " fell" : name + " fell", "", Vector3.zero);
                 }
                 alive[i] = now;
                 if (h.Level > level[i])
@@ -142,7 +144,8 @@ namespace AgeOfVillages.View
             {
                 int boss = BossCamp(s, d);
                 bool up = boss >= 0 && s.Lane.Camps[boss].Up;
-                if (up && !bossUp) Raise(MatchEventKind.BossRisen, -1, -1, BossName(s, d) + " has risen", "Over the arroyo", Vector3.zero);
+                if (up) LastBoss = BossName(s, d);
+                if (up && !bossUp) Raise(MatchEventKind.BossRisen, -1, -1, LastBoss + " has risen", RisenLine(s), Vector3.zero);
                 bossUp = up;
                 bool charge = StreamLate.GhostCharges(s); // the core game: the Red Ghost charges a town
                 if (charge && !ghostCharge)
@@ -154,15 +157,15 @@ namespace AgeOfVillages.View
                 for (int side = 0; side < bossKills.Length && side < s.Lane.BossKills.Length; side++)
                 {
                     if (s.Lane.BossKills[side] > bossKills[side])
-                        Raise(MatchEventKind.BossTaken, side, -1, "The Thunderbird is taken",
-                            HudArt.SideName(side, runner.HumanPlayer) + " carry its storm", Vector3.zero);
+                        Raise(MatchEventKind.BossTaken, side, -1, LastBoss + " is down",
+                            !Stream.On(s) ? HudArt.SideName(side, runner.HumanPlayer) + " carry its storm" : side == runner.HumanPlayer ? "your heroes have its prize" : "their heroes have its prize", Vector3.zero);
                     bossKills[side] = s.Lane.BossKills[side];
                 }
                 if (LaneSystem.EndingRulesApply(s))
                 {
                     int steps = LaneSystem.HighNoonSteps(s, d);
                     if (steps > 0 && noonSteps == 0)
-                        Raise(MatchEventKind.HighNoon, -1, -1, "High noon", "Creeps hit harder by the step", Vector3.zero);
+                        Raise(MatchEventKind.HighNoon, -1, -1, "High noon", Stream.On(s) ? "every soldier walks faster from here on" : "Creeps hit harder by the step", Vector3.zero);
                     noonSteps = steps;
                     if (s.Lane.Sundown && !sundown) Raise(MatchEventKind.Sundown, -1, -1, "Sundown", "The towns are open", Vector3.zero);
                     sundown = s.Lane.Sundown;
@@ -231,7 +234,7 @@ namespace AgeOfVillages.View
         }
 
         // The boss up now by its name (the core game's own monsters), else the Thunderbird.
-        static string BossName(MatchState s, GameDefs d)
+        public static string BossName(MatchState s, GameDefs d)
         {
             if (s.Lane != null && s.Lane.Camps != null)
                 foreach (var c in s.Lane.Camps)
@@ -241,6 +244,12 @@ namespace AgeOfVillages.View
                     foreach (var u in d.lane.campUnits) if (u.id == k.unit) return u.name;
                 }
             return "The Thunderbird";
+        }
+
+        // Why a great monster matters: the Red Ghost's one legendary item, the flyer's feather.
+        static string RisenLine(MatchState s)
+        {
+            return !Stream.On(s) ? "Over the arroyo" : s.HouseRules.GhostCame ? "whoever fells it can make the one legendary item" : "its feather makes the strongest brew";
         }
 
         static Building Find(MatchState s, int id)

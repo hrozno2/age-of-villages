@@ -90,7 +90,7 @@ namespace AgeOfVillages.Sim
             switch (c)
             {
                 case SetTarget t:
-                    if (t.TargetId < 0 || t.TargetId >= Targets.Count(s)) return;
+                    if (Stream.On(s) || t.TargetId < 0 || t.TargetId >= Targets.Count(s)) return; // the core game: soldiers always go forward
                     p.TargetId = t.TargetId;
                     break;
                 case SetBoardSlot b:

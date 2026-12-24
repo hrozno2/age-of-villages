@@ -363,6 +363,9 @@ namespace AgeOfVillages.Sim
             // pay for the army. A town that grows to exactly what it can eat keeps no food, and fields no units.
             int moreMouths = house >= 0 ? d.buildings[house].housing : 0;
             long wanted = (long)(p.Population + moreMouths) * d.rules.foodPerPersonPerMinute * 1000 * FoodMarginPercent / 100;
+            // The core game: enough for today's mouths is enough to build a House. The new people work the fields; a town that
+            // waited for the food first stayed at eight people for good.
+            if (Stream.On(s)) wanted = PopulationSystem.FoodEatenPerMinute(p, d);
             bool shortOfFood = EconomySystem.OutputPerMinute(s, d, player, "Food") < wanted;
             if (shortOfFood && farm >= 0 && !Stream.On(s) && FoodBuildingsStaffed(s, d) && MaySite(s, farm)) return farm; // the core game feeds itself from its Homesteads; its farm is in the order
             if (!shortOfFood && p.Population >= p.PopulationCap && house >= 0 && MaySite(s, house)) return house;
