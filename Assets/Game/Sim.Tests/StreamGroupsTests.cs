@@ -112,9 +112,8 @@ namespace AgeOfVillages.Sim.Tests
                     m.State.Tech.Players[player].HallTier = 3; m.Tick(); // its widest
                     Assert.IsFalse(Placement.Reserved(m.State, m.Defs, player, new TilePos(last.X / Geo.Tile, last.Y / Geo.Tile)), "outside the town");
                     Assert.Less(At(), 40L * 40 * Geo.Tile * Geo.Tile, "but just outside");
-                    var theirs = Tower(m, 1 - player, lane, 1);
-                    var spot = theirs.Origin;
-                    theirs.Hp = 0; m.Tick();
+                    Tower(m, 1 - player, lane, 1).Hp = 0; m.Tick();
+                    Assert.IsTrue(Stream.WonSpot(m.State, m.Defs, player, lane, out var spot));
                     Assert.AreEqual(Geo.TileCenter(spot), StreamGroups.Front(m.State, m.Defs, player, lane), "a won spot moves it forward");
                 }
         }
