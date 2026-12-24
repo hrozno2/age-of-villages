@@ -117,10 +117,11 @@ namespace AgeOfVillages.Sim.Tests
         }
 
         [Test]
-        public void ItsOrderNamesEveryBuildingOfTheCoreGame()
+        public void ItsOrderNamesEveryBuildingOfTheCoreGameButTheCamps()
         {
-            var r = TestWorld.LoadDefs().houseRules.stream;
-            CollectionAssert.IsEmpty(r.buildings.Except(r.botOrder), "never stand in a computer's town");
+            var d = TestWorld.LoadDefs();
+            var r = d.houseRules.stream;
+            CollectionAssert.AreEquivalent(new[] { "homestead", "lumbercamp", "mine" }, r.buildings.Except(r.botOrder), "camps go where people are free; the others would never stand in a computer's town");
         }
 
         [Test]

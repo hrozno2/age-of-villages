@@ -8,7 +8,8 @@ namespace AgeOfVillages.Sim
         /// <summary>Whether the bot's builder has enough in hand: one job, in the core game three, so a rich town keeps building.</summary>
         internal static bool Busy(MatchState s, int player) { return s.Builders[player].Queue.Count > (Stream.On(s) ? 2 : 0); }
 
-        // On a map with resource points, before the build order: a camp for any resource it has none of; then a
+        // On a map with resource points, before the build order: a camp for any resource it has none of (beside other
+        // jobs only with somebody free to work there); then a
         // Depot by a camp whose nearest drop-off is further than gather.botDepotTiles; then another camp once
         // gather.botFreeWorkers people stand idle with no camp place for them. The resource is food while food is
         // short, else whichever of wood and gold comes in slower; the point is the nearest free one not in the enemy
@@ -30,8 +31,9 @@ namespace AgeOfVillages.Sim
                 if (Land.Lean(s, d, b)) { spare += b.Assigned; continue; } // its people would rather work elsewhere
                 room += d.buildings[b.Def].workers - (b.Complete ? b.Assigned : 0);
             }
+            int free = EconomySystem.FreeWorkers(s, d, player) + spare - room;
             for (int k = 1; k <= 3; k++)
-                if (count[k] == 0)
+                if (count[k] == 0 && (free > 0 || s.Builders[player].Queue.Count == 0))
                 {
                     int def = CampDef(d, (Resource)k);
                     if (def < 0) continue;
@@ -41,7 +43,7 @@ namespace AgeOfVillages.Sim
 
             if (Depot(s, d, player, output)) return true;
 
-            if (EconomySystem.FreeWorkers(s, d, player) + spare - room < r.botFreeWorkers) return false;
+            if (free < r.botFreeWorkers) return false;
             int house = DefIndex.Building(d, BotBuildOrders.House);
             int mouths = house >= 0 ? d.buildings[house].housing : 0;
             long wanted = (long)(p.Population + mouths) * d.rules.foodPerPersonPerMinute * 1000 * foodMarginPercent / 100;
