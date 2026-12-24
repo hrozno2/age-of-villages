@@ -236,6 +236,8 @@ namespace AgeOfVillages.Sim
         // Stream B fields
         /// <summary>Ticks the unit can neither move nor attack.</summary>
         public int StunTicks;
+        /// <summary>The core game: the hits that still jump to a second enemy (StreamAncients), and the tick until which the unit walks slowly from the cold (StreamDeep).</summary>
+        public int Sparks, ChillUntil;
         // end stream B
         // Stream C fields
         /// <summary>A creep's max hp and damage before research (checksummed by TechSystem); 0 for a hero, and for a

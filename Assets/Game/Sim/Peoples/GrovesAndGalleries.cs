@@ -57,11 +57,16 @@ namespace AgeOfVillages.Sim
             if (groves.Regrown.Count > 0) pct = Groves.SpeedPercent(s, d, u, tile);
             if (galleries.Plays.Length > 0) pct = pct * Galleries.SpeedPercent(s, d, u, tile) / 100;
             pct = pct * Bargains.SpeedPercent(s, d, u, tile) / 100; // peoples round, Hag Covens: black water
-            if (pct >= 100) return def;
+            return pct >= 100 ? def : AtSpeed(s, def, pct);
+        }
+
+        /// <summary>The def at this percent of its speed: one shared copy per def and speed.</summary>
+        internal static UnitDef AtSpeed(MatchState s, UnitDef def, int pct)
+        {
             int speed = (int)((long)def.speed * pct / 100);
             if (speed < 1) speed = 1;
             if (speed == def.speed) return def;
-            var cache = groves.SlowDefs ?? (groves.SlowDefs = new List<KeyValuePair<UnitDef, UnitDef>>());
+            var cache = s.Groves.SlowDefs ?? (s.Groves.SlowDefs = new List<KeyValuePair<UnitDef, UnitDef>>());
             for (int i = 0; i < cache.Count; i++) if (ReferenceEquals(cache[i].Key, def) && cache[i].Value.speed == speed) return cache[i].Value;
             var copy = new UnitDef
             {

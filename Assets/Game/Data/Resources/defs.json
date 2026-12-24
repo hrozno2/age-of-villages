@@ -3063,6 +3063,87 @@
             "boomtown": [
               {"id": "sermon", "name": "Sermon", "text": "A preacher walks with every squad.", "escort": "preacher", "escortEvery": 1},
               {"id": "skydock", "name": "Sky Dock", "text": "The Sky Dock opens: airships come out.", "buildings": ["skydock"]}
+            ]},
+          {"id": "deeproad", "name": "Deep Road", "race": "glacian", "text": "Tunnels: your next gallery is ready in half the time. Opens iron wagons and field cannons.", "look": "icegate", "card": "gunpowder", "shopOf": "ironhorse", "buildings": ["wagonworks", "foundry"], "early": ["wagonworks"], "galleryWaitLess": 50,
+            "town": [
+              {"id": "breaktheice", "name": "Break the Ice", "text": "When your soldiers come up, every enemy soldier near the mouth is dazed too.", "galleryDaze": 40},
+              {"id": "shortcut", "name": "Short Cut", "text": "Your soldiers spend half as long under the ice.", "galleryTravelLess": 50}
+            ],
+            "boomtown": [
+              {"id": "icedrills", "name": "Ice Drills", "text": "An iron wagon rides with every other squad.", "escort": "ironwagon", "escortEvery": 2},
+              {"id": "powdersleds", "name": "Powder Sleds", "text": "An ammo mule walks with every squad.", "escort": "ammomule", "escortEvery": 1}
+            ]},
+          {"id": "frozenwall", "name": "Frozen Wall", "race": "glacian", "text": "A town that mends: your buildings, towers and walls heal by themselves. Opens Gatling wagons and field cannons.", "look": "rimewall", "card": "grit", "shopOf": "ironhorse", "buildings": ["gunworks", "foundry"], "early": ["gunworks"], "mendTicks": 50, "mendPercent": 1,
+            "town": [
+              {"id": "iceshot", "name": "Ice Shot", "text": "Whoever your towers hit walks at half speed for 3 seconds.", "towerChill": 1},
+              {"id": "hail", "name": "Hail", "text": "Gatling wagons come twice as often.", "faster": "gatlingwagon", "fasterPercent": 50}
+            ],
+            "boomtown": [
+              {"id": "movingwall", "name": "Moving Wall", "text": "An iron wagon rides with every squad.", "escort": "ironwagon", "escortEvery": 1},
+              {"id": "coldwelcome", "name": "Cold Welcome", "text": "A field cannon joins every other squad.", "escort": "fieldcannon", "escortEvery": 2}
+            ]},
+          {"id": "longwinter", "name": "Long Winter", "race": "glacian", "text": "Cold hands: whoever your soldiers hit walks at half speed for 3 seconds. Opens medics and tonic sellers.", "look": "snowdrift", "card": "grit", "shopOf": "medicineshow", "buildings": ["church", "tonicshop"], "early": ["church"], "chill": 1,
+            "town": [
+              {"id": "deepfreeze", "name": "Deep Freeze", "text": "Every 90 seconds the enemy soldiers on the busiest trail freeze where they stand for 4 seconds.", "strikeTicks": 900, "strikeCount": 12, "strikeDaze": 40},
+              {"id": "frostlanterns", "name": "Frost Lanterns", "text": "Sparkers come twice as often.", "faster": "sparker", "fasterPercent": 50}
+            ],
+            "boomtown": [
+              {"id": "longsleep", "name": "Long Sleep", "text": "A soldier that falls comes back once, at home.", "revive": true},
+              {"id": "winterrations", "name": "Winter Rations", "text": "A medic walks with every squad.", "escort": "medic", "escortEvery": 1}
+            ]},
+          {"id": "stormspire", "name": "Storm Spire", "race": "ancient_elf", "text": "Lightning: sparkers come more often, and airships fly from the Sky Dock.", "look": "stormcopper", "card": "gunpowder", "shopOf": "medicineshow", "buildings": ["skydock"], "faster": "sparker", "fasterPercent": 70,
+            "town": [
+              {"id": "thunderhead", "name": "Thunderhead", "text": "Every minute lightning strikes 6 enemy soldiers on the busiest trail for half their health.", "strikeTicks": 600, "strikeCount": 6, "strikePercent": 50},
+              {"id": "longspark", "name": "Long Spark", "text": "Soldiers from a linked building carry 2 more sparks.", "sparkMore": 2}
+            ],
+            "boomtown": [
+              {"id": "stormkites", "name": "Storm Kites", "text": "An airship flies with every other squad.", "escort": "airship", "escortEvery": 2},
+              {"id": "lampbearers", "name": "Lamp Bearers", "text": "A sparker walks with every squad.", "escort": "sparker", "escortEvery": 1}
+            ]},
+          {"id": "brightgrid", "name": "Bright Grid", "race": "ancient_elf", "text": "Shields: soldiers from a linked building leave with a shield worth a quarter of their health. Opens medics and iron wagons.", "look": "glassgrid", "card": "grit", "shopOf": "medicineshow", "buildings": ["church", "wagonworks"], "early": ["wagonworks"], "shieldPercent": 25,
+            "town": [
+              {"id": "livingcopper", "name": "Living Copper", "text": "Your buildings mend by themselves.", "mendTicks": 50, "mendPercent": 2},
+              {"id": "mirrorguard", "name": "Mirror Guard", "text": "Defenders come almost twice as often.", "faster": "deputy", "fasterPercent": 55}
+            ],
+            "boomtown": [
+              {"id": "glasscarriage", "name": "Glass Carriage", "text": "An iron wagon rides with every other squad.", "escort": "ironwagon", "escortEvery": 2},
+              {"id": "lightkeepers", "name": "Light Keepers", "text": "A preacher walks with every other squad and turns enemy soldiers.", "escort": "preacher", "escortEvery": 2}
+            ]},
+          {"id": "walkinglight", "name": "Walking Light", "race": "ancient_elf", "text": "Short jumps: a soldier with a spark jumps the last 3 tiles to its enemy, which uses the spark up. Opens hawkers and ammo mules.", "look": "lanternarch", "card": "fasthorses", "shopOf": "openrange", "buildings": ["hawkhouse", "cartridgeworks"], "jumpTiles": 3,
+            "town": [
+              {"id": "lamplitroad", "name": "Lamplit Road", "text": "Your soldiers march a third faster.", "marchPercent": 33},
+              {"id": "lightriders", "name": "Light Riders", "text": "Every 2 minutes 8 riders charge down the busiest trail.", "stampedeTicks": 1200, "stampedeCount": 8, "stampedeUnit": "rider"}
+            ],
+            "boomtown": [
+              {"id": "hunterslamp", "name": "Hunters' Lamp", "text": "Riders go for enemy heroes first, and every enemy hero that falls pays 60 gold.", "hunter": "rider", "heroGold": 60},
+              {"id": "farlanterns", "name": "Far Lanterns", "text": "A hawker walks with every squad.", "escort": "hawker", "escortEvery": 1}
+            ]},
+          {"id": "blackkettle", "name": "Black Kettle", "race": "hag", "text": "Brews and curses: every 90 seconds a curse takes a third of the health of 8 enemy soldiers on the busiest trail. Opens medics and tonic sellers.", "look": "kettlesmoke", "card": "grit", "shopOf": "medicineshow", "buildings": ["church", "tonicshop"], "early": ["church"], "strikeTicks": 900, "strikeCount": 8, "strikePercent": 33,
+            "town": [
+              {"id": "stickybrew", "name": "Sticky Brew", "text": "Whoever your soldiers hit walks at half speed for 3 seconds.", "chill": 1},
+              {"id": "thickbroth", "name": "Thick Broth", "text": "Medics come twice as often.", "faster": "medic", "fasterPercent": 50}
+            ],
+            "boomtown": [
+              {"id": "roundforall", "name": "A Round for All", "text": "A tonic seller walks with every squad.", "escort": "tonicseller", "escortEvery": 1},
+              {"id": "secondpot", "name": "The Second Pot", "text": "A sparker walks with every squad.", "escort": "sparker", "escortEvery": 1}
+            ]},
+          {"id": "crookedcourt", "name": "Crooked Court", "race": "hag", "text": "Turned coats: one in eight enemy soldiers that fall gets up again in your town, on your side. Opens hawkers and iron wagons.", "look": "crookedthatch", "card": "gunpowder", "shopOf": "ironhorse", "buildings": ["hawkhouse", "wagonworks"], "early": ["wagonworks"], "turnPoints": 12,
+            "town": [
+              {"id": "quicksentence", "name": "Quick Sentence", "text": "One in four gets up instead.", "turnPoints": 13},
+              {"id": "summons", "name": "Summons", "text": "Every 2 minutes 4 enemy soldiers on the busiest trail change sides.", "strikeTicks": 1200, "strikeCount": 4, "strikeTurns": true}
+            ],
+            "boomtown": [
+              {"id": "bailiffs", "name": "Bailiffs", "text": "A preacher walks with every other squad and turns enemy soldiers.", "escort": "preacher", "escortEvery": 2},
+              {"id": "pardon", "name": "Grand Pardon", "text": "Your own soldier that falls comes back once, at home.", "revive": true}
+            ]},
+          {"id": "nightmarket", "name": "Night Market", "race": "hag", "text": "Gold for blood: each of your soldiers that falls pays the town 2 gold. Opens ammo mules and Gatling wagons.", "look": "nightstalls", "card": "fasthorses", "shopOf": "openrange", "buildings": ["cartridgeworks", "gunworks"], "early": ["gunworks"], "fallGold": 2,
+            "town": [
+              {"id": "headprice", "name": "Price on Heads", "text": "Every enemy hero that falls pays the town 100 gold.", "heroGold": 100},
+              {"id": "openstalls", "name": "Open Stalls", "text": "A tonic seller walks with every squad.", "escort": "tonicseller", "escortEvery": 1}
+            ],
+            "boomtown": [
+              {"id": "hiredblades", "name": "Hired Guns", "text": "Every 90 seconds 10 gunslingers charge down the busiest trail for 80 gold. Without the gold they stay home.", "stampedeTicks": 900, "stampedeCount": 10, "stampedeUnit": "gunslinger", "stampedeGold": 80},
+              {"id": "armoredstall", "name": "Armored Stall", "text": "An iron wagon rides with every other squad.", "escort": "ironwagon", "escortEvery": 2}
             ]}
         ],
         "perks": [
@@ -3071,6 +3152,24 @@
           {"id": "wantedposters", "name": "Wanted Posters", "text": "Enemy heroes show on your map.", "seeHeroes": true},
           {"id": "watertower", "name": "Water Tower", "text": "Your buildings mend by themselves, slowly.", "mendTicks": 50, "mendPercent": 1},
           {"id": "lookout", "name": "Lookout", "text": "Your towers see half as far again.", "towerSightPercent": 50}
+        ]
+      },
+      "deep": {
+        "races": [
+          {"id": "glacian", "without": ["stable"], "tip": "Your soldiers can go under the ice. Open a gallery on one trail: they come up near the enemy, dazed for 2 seconds. Guard the mouth."},
+          {"id": "ancient_elf", "tip": "Build close together: linked buildings give each soldier sparks, and a spark makes a hit jump to a second enemy."},
+          {"id": "hag", "tip": "Every few minutes two bargains wait behind the Bargain button: power now, a price later. Take one, or leave them."}
+        ],
+        "gallery": {"openTicks": 900, "waitTicks": 600, "travelTicks": 150, "warnTicks": 40, "dazeTicks": 20, "stopTiles": 13, "breakReach": 5000},
+        "grid": {"gapTiles": 2, "sparkMost": 3, "sparkReach": 3000, "sparkPercent": 60},
+        "chillTicks": 30, "chillPercent": 50,
+        "offerFirstTick": 1200, "offerEveryTicks": 2400,
+        "bargains": [
+          {"id": "purse", "name": "The Heavy Purse", "now": "300 gold.", "later": "In 3 minutes the town pays back 400, or all it has.", "gold": 300, "laterTicks": 1800, "goldBack": 400},
+          {"id": "boots", "name": "Borrowed Boots", "now": "12 gunslingers charge down the busiest trail.", "later": "In 1 minute your soldier buildings send nobody for 30 seconds.", "soldiers": 12, "soldier": "gunslinger", "laterTicks": 600, "idleTicks": 300},
+          {"id": "redmoon", "name": "Red Moon", "now": "For 1 minute your soldiers hit half again as hard.", "later": "Then every soldier you have loses 40% of its health.", "damagePercent": 50, "laterTicks": 600, "hurtPercent": 40},
+          {"id": "quickmarch", "name": "Quick March", "now": "For 1 minute your soldier buildings send twice as fast.", "later": "Then they send nobody for 40 seconds.", "waitPercent": 50, "laterTicks": 600, "idleTicks": 400},
+          {"id": "blackharvest", "name": "Black Harvest", "now": "10 riders charge down the busiest trail.", "later": "In 1 minute the town pays 150 gold, or all it has.", "soldiers": 10, "soldier": "rider", "laterTicks": 600, "goldBack": 150}
         ]
       },
       "guide": [

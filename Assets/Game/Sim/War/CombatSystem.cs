@@ -122,6 +122,7 @@ namespace AgeOfVillages.Sim
             damage = PaceSystem.Damage(s, d, u, damage, targetUnit < 0); // pace: masterworks and landmarks
             damage = WeatherSystem.RangedDamage(s, d, def, damage); // weather mechanics round: wind spoils shots
             damage = TerrainRules.Footing(s, d, u, def, damage); // hazards round: poor footing on ice
+            damage = StreamHags.Damage(s, d, u, damage); // the core game: a running bargain
             damage = StreamSpoils.Damage(s, d, u, damage); // the core game: soldiers beside a hero, buffs, the legend
             if (targetUnit >= 0) damage = StreamSpoils.Taken(s, d, s.Units[targetUnit], damage, u);
             if (targetUnit >= 0) TeamComps.NoteHit(s, u, s.Units[targetUnit]);
@@ -129,6 +130,7 @@ namespace AgeOfVillages.Sim
             if (targetUnit < 0) damage = LaneSystem.LoneHeroDamage(s, d, u, s.Buildings[targetBuilding], damage); // one road: heroes need their soldiers
             if (targetUnit >= 0) scratch.UnitDamage[targetUnit] += TerrainRules.Cover(s, d, u, def, s.Units[targetUnit], Walls.Cover(s, d, u, def, s.Units[targetUnit], damage)); // maps round: ruins and held bridges
             else scratch.BuildingDamage[targetBuilding] += Walls.Siege(s, d, u, def, s.Buildings[targetBuilding], damage);
+            if (targetUnit >= 0) StreamDeep.Struck(s, d, u, targetUnit, damage, scratch.UnitDamage); // the core game: cold hits, sparks
             if (u.IsHero) TeamSystem.NoteDealt(s, u, damage);
             if (u.IsHero && targetUnit >= 0 && s.Units[targetUnit].IsHero) MarkForTowers(s, d, u, s.Units[targetUnit]);
             if (def.splashRadius > 0) Splash(s, u.Owner, aim, def.splashRadius, targetUnit, damage, scratch);
@@ -252,7 +254,7 @@ namespace AgeOfVillages.Sim
             {
                 var b = s.Buildings[i];
                 if (!Sides.Hostile(s, b.Owner, u.Owner) || b.Hp <= 0) continue;
-                bool isTower = d.buildings[b.Def].towerDamage > 0 || (PaceSystem.On(s) && TownLandmarks.IndexOf(d, b.Def) >= 0), isHall = b.Def == hallDef;
+                bool isTower = d.buildings[b.Def].towerDamage > 0 || (PaceSystem.On(s) && TownLandmarks.IndexOf(d, b.Def) >= 0) || StreamGlacians.IsMouth(s, b), isHall = b.Def == hallDef;
                 if (!isTower && !isHall) continue;
                 var aim = MovementSystem.NearestPoint(d, b, u.Pos);
                 long dist = Geo.DistSq(u.Pos, aim);
@@ -310,6 +312,7 @@ namespace AgeOfVillages.Sim
             damage = WeatherSystem.TowerDamage(s, damage); // weather mechanics round: wind spoils shots
             b.Cooldown = def.towerCooldownTicks;
             scratch.UnitDamage[target] += damage;
+            StreamDeep.TowerStruck(s, d, b, s.Units[target]); // the core game: cold shots
             if (b.Powered) Splash(s, b.Owner, s.Units[target].Pos, d.rules.poweredTowerSplashRadius, target, damage, scratch);
         }
 

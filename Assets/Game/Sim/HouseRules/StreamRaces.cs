@@ -26,13 +26,29 @@ namespace AgeOfVillages.Sim
             StreamGlacians.Step(s, d);
             StreamAncients.Step(s, d);
             StreamHags.Step(s, d);
+            StreamDeep.Step(s);
         }
 
         /// <summary>Ticks a soldier building of the player waits between two soldiers, after its build's change.</summary>
-        internal static int Wait(MatchState s, GameDefs d, int player, int unit, int ticks) { return StreamOrcs.Wait(s, d, player, unit, ticks); }
+        internal static int Wait(MatchState s, GameDefs d, int player, int unit, int ticks) { return StreamHags.Wait(s, d, player, StreamOrcs.Wait(s, d, player, unit, ticks)); }
 
         /// <summary>A soldier just left its building.</summary>
-        internal static void Sent(MatchState s, GameDefs d, Building from, Unit soldier) { StreamGlacians.Sent(s, d, from, soldier); }
+        internal static void Sent(MatchState s, GameDefs d, Building from, Unit soldier) 
+        {
+            StreamAncients.Sent(s, d, from, soldier);
+            StreamGlacians.Sent(s, d, from, soldier);
+        }
+
+        /// <summary>Buildings the player's people does without.</summary>
+        internal static bool Without(MatchState s, GameDefs d, int player, string building)
+        {
+            var race = StreamDeep.Race(s, d, player);
+            return race != null && race.without != null && race.without.Contains(building);
+        }
+
+        internal static bool Apply(MatchState s, GameDefs d, Command c) { return StreamGlacians.Apply(s, d, c) || StreamHags.Apply(s, d, c); }
+
+        internal static void UnitDied(MatchState s, GameDefs d, Unit dead) { StreamDeep.UnitDied(s, d, dead); }
 
         /// <summary>The people's computer player: its own mechanic's commands.</summary>
         internal static void Bot(MatchState s, GameDefs d, int player, System.Collections.Generic.List<Command> output)
@@ -40,7 +56,6 @@ namespace AgeOfVillages.Sim
             StreamOrcs.Bot(s, d, player, output);
             StreamElves.Bot(s, d, player, output);
             StreamGlacians.Bot(s, d, player, output);
-            StreamAncients.Bot(s, d, player, output);
             StreamHags.Bot(s, d, player, output);
         }
     }

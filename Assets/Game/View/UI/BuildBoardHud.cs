@@ -252,6 +252,7 @@ namespace AgeOfVillages.View
             {
                 var c = columns[i];
                 bool mine = build == i, other = build >= 0 && !mine;
+                c.Box.style.display = BuildBoard.Offers(s, d, me, i) ? DisplayStyle.Flex : DisplayStyle.None; // its own people's three
                 c.Box.EnableInClassList("bb-col--chosen", mine);
                 c.Box.EnableInClassList("bb-col--other", other);
                 State(c.Head, build < 0 ? Can.Open : mine ? Can.Chosen : Can.Other, build < 0 ? "Pick" : mine ? "Yours" : "");

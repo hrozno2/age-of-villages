@@ -69,6 +69,8 @@ namespace AgeOfVillages.Sim.Tests
             public int[] Works = new int[2], Trains = new int[2], Late = new int[2];
             // Peoples round: per seat, the Ruckus meter's peak and roars, slings thrown, Depots standing at the end, freights called.
             public int[] RuckusPeak = new int[2], Roars = new int[2], Slings = new int[2], Depots = new int[2], Freights = new int[2];
+            /// <summary>Glacians' galleries, Ancient Elves' sparks and jumps, or the Hag Covens' bargains used; mouths razed.</summary>
+            public int[] RaceUses = new int[2], Razed = new int[2];
             /// <summary>The Sheriff's Hand: per seat and power, times used; and the heroes hit and finished by dynamite, and the health healed.</summary>
             public int[,] HandUses = new int[2, HandState.Powers];
             public int[] BlastHit = new int[2], BlastKilled = new int[2], Healed = new int[2];
@@ -202,6 +204,7 @@ namespace AgeOfVillages.Sim.Tests
                 for (int p = 0; p < 2; p++)
                 {
                     if (RuckusSystem.Has(s, p)) { r.Roars[p] = s.Peoples.Ruckus.Roars[p]; r.Slings[p] = s.Peoples.Ruckus.Slings[p]; }
+                    if (s.HouseRules.Deep.Sides.Length > 0) { r.RaceUses[p] = s.HouseRules.Deep.Sides[p].Uses; r.Razed[p] = s.HouseRules.Deep.Sides[p].Razed; }
                     if (SupplyLine.Active(s)) { r.Depots[p] = SupplyLine.HasDepot(s, m.Defs, p) ? 1 : 0; r.Freights[p] = s.Peoples.Supply.FreightsCalled[p]; }
                 }
                 for (int p = 0; p < 2 && PaceSystem.On(s); p++)
@@ -415,7 +418,8 @@ namespace AgeOfVillages.Sim.Tests
                     sb.Append("| peoples, seat ").Append(p).Append(" (").Append(p < spec.Races.Length ? spec.Races[p] : "-").Append("), a match | Ruckus peak ")
                         .Append(ok.Sum(r => r.RuckusPeak[p]) / ok.Count).Append(", roars ").Append(ok.Sum(r => r.Roars[p]) * 10 / ok.Count / 10.0)
                         .Append(", slings ").Append(ok.Sum(r => r.Slings[p]) * 10 / ok.Count / 10.0).Append("; Depot standing at the end ").Append(ok.Sum(r => r.Depots[p])).Append(" of ").Append(ok.Count)
-                        .Append(", freights ").Append(ok.Sum(r => r.Freights[p]) * 10 / ok.Count / 10.0).Append(" |\n");
+                        .Append(", freights ").Append(ok.Sum(r => r.Freights[p]) * 10 / ok.Count / 10.0)
+                        .Append("; galleries, sparks or bargains used ").Append(ok.Sum(r => r.RaceUses[p]) * 10 / ok.Count / 10.0).Append(", mouths razed ").Append(ok.Sum(r => r.Razed[p]) * 10 / ok.Count / 10.0).Append(" |\n");
             if (ok.Any(r => r.Felled > 0))
             {
                 string[] kinds = { "food", "wood", "gold" };

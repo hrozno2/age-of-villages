@@ -26,8 +26,8 @@ namespace AgeOfVillages.View
         /// <summary>Tests: locks the race again.</summary>
         public static void Forget(string raceId) { PlayerPrefs.DeleteKey(Key(raceId)); }
 
-        /// <summary>Whether the setup may offer this race now.</summary>
-        public static bool Playable(RaceDef race) { return race != null && (!race.locked || Unlocked(race.id)); }
+        /// <summary>Whether the setup may offer this race: all of them (owner, 24 Dec); the campaign still tells when each one wakes.</summary>
+        public static bool Playable(RaceDef race) { return race != null; }
 
         public static RaceDef Find(GameDefs defs, string raceId)
         {
