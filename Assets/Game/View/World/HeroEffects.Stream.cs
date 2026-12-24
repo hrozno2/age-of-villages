@@ -129,7 +129,6 @@ namespace AgeOfVillages.View
                     }
                     effects.Muzzle(from, at, 0.6f, Gold, 0f, CombatEffects.HeroSmoke);
                     effects.Ring(at, r, Gold, 0.6f);
-                    effects.GroundLight(at, r, Gold, 0.5f);
                     break;
                 case "flash":
                     effects.Pillar(at, 2.4f, Hymn, 0.8f);
@@ -143,7 +142,6 @@ namespace AgeOfVillages.View
                         effects.Flash(points[k], 0.5f, Palette.Electric, k * 0.03f);
                     }
                     effects.Ring(at, r, Palette.Electric, 0.6f);
-                    effects.GroundLight(at, r, Palette.Electric, 0.6f);
                     break;
                 case "blast":
                     effects.Dynamite(from + Vector3.up * 0.2f, at, r, 0.5f); // with its ring, smoke and scorch
@@ -163,7 +161,6 @@ namespace AgeOfVillages.View
                     effects.Vial(from, at, 0.4f);
                     effects.EdgeFog(at + Vector3.up * 0.5f, r, new Color(Smoke.r, Smoke.g, Smoke.b, 0.75f), 0.4f);
                     effects.Ring(at, r, Smoke, 0.8f, 0.4f);
-                    effects.GroundLight(at, r, Smoke, 0.9f, 0.4f);
                     for (int k = 0; k < n; k += 2) effects.Puff(Ground(points[k]), 0.4f, 2, Smoke, 0.45f + k * 0.02f);
                     break;
                 default:

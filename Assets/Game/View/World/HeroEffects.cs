@@ -168,7 +168,6 @@ namespace AgeOfVillages.View
                     if (lastUnit[i] != 0 || s.Tick > 5)
                     {
                         effects.Pillar(at, 4f, Respawn, 1.2f);
-                        effects.GroundLight(at, 1.8f, Respawn, 0.8f);
                         effects.Ring(at, 2f, Palette.Team(hu.Owner), 0.6f, 0.15f);
                         effects.Dust(at, 0.8f, 8);
                     }
@@ -287,7 +286,6 @@ namespace AgeOfVillages.View
                         effects.Flash(target, 0.5f, Gold, k * 0.07f + 0.1f);
                     }
                     effects.Spark(muzzle, 0.7f, Gold);
-                    effects.GroundLight(at, 1.8f, Gold, 0.3f);
                     break;
                 }
                 case "Hymn":
@@ -300,14 +298,8 @@ namespace AgeOfVillages.View
                         // Field surgery: a green cross over the doctor, a tight ring of stitches, crosses on the patients.
                         effects.Cross(chest + Vector3.up * 0.9f, 0.9f, Healed);
                         effects.Ring(at, r, Healed, 0.8f);
-                        effects.GroundLight(at, r * CombatEffects.AreaGlow, Healed, 0.9f);
                     }
-                    else
-                    {
-                        effects.Ring(at, r, Hymn, 0.9f);
-                        // Lantern light round the singer, and one slow wave out to the edge of the song's reach.
-                        effects.GroundLight(at, r * CombatEffects.AreaGlow, Hymn, 1.1f);
-                    }
+                    else effects.Ring(at, r, Hymn, 0.9f); // one slow wave out to the edge of the song's reach
                     for (int i = 0; i < n; i++)
                     {
                         var p = points[i];
@@ -384,7 +376,7 @@ namespace AgeOfVillages.View
         static readonly Color Rope = new Color(1f, 0.85f, 0.5f);
 
         // Hero paths round: a cast with a signature shows it. At the mark (stage 1) a brass ring with four brass sparks
-        // round it; at full (stage 2) a wider ring and brass light on the ground. The column of light is for the moment the
+        // round it; at full (stage 2) a wider ring and one spark over the hero. The column of light is for the moment the
         // hero reaches it (SupplyMoment). A Lasso Hand throws a second rope to its second target.
         void SignatureCast(MatchState s, HeroState h, Unit hu, Vector3 at)
         {
@@ -411,11 +403,7 @@ namespace AgeOfVillages.View
             bool full = stage >= 2;
             float r = full ? 2.4f : 1.6f;
             effects.Ring(at, r, Brass, 0.8f);
-            if (full)
-            {
-                effects.GroundLight(at, r * 1.3f, Brass, 0.7f);
-                effects.Spark(at + Vector3.up * 1.8f, 0.9f, Brass);
-            }
+            if (full) effects.Spark(at + Vector3.up * 1.8f, 0.9f, Brass);
             else
                 for (int q = 0; q < 4; q++)
                 {

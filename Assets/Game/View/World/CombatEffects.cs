@@ -19,7 +19,6 @@ namespace AgeOfVillages.View
             Bullet, Melee, Arc, Ring, Lob, Pillar, Slash, Spark,
             Muzzle, Flash, Heal, Rays, Rope, Dynamite, Vial, Sink, Cross,
             Fist, // races round: an orc pistol's shot
-            Light, // a shot's light on the ground
         }
 
         struct Fx
@@ -57,8 +56,6 @@ namespace AgeOfVillages.View
         /// <summary>Clouds along the edge of a hero's area, and how big each is against the area's radius.</summary>
         public const int AreaClouds = 4;
         public const float AreaCloudSize = 0.3f;
-        /// <summary>The share of an area a hero's flash or song lights up; its ring still shows the whole of it.</summary>
-        public const float AreaGlow = 0.5f;
         /// <summary>A figure that is hit flinches and flashes at most this often (seconds), this strongly.</summary>
         public const float HitEvery = 0.4f;
         public static readonly Color HitFlash = new Color(1f, 1f, 1f, 0.45f);
@@ -167,12 +164,7 @@ namespace AgeOfVillages.View
                     Puff(past, 0.42f, 2, Earth, delay + 0.09f);
                 }
             }
-            if (kind == Kind.Arc && !FigureStyle.Low)
-            {
-                // The bolt lights the ground it runs to and leaves a wisp.
-                GroundLight(to, 1.1f, color, 0.28f, delay);
-                Fog(to, 0.3f, 1, GunSmoke, delay + 0.12f);
-            }
+            if (kind == Kind.Arc && !FigureStyle.Low) Fog(to, 0.3f, 1, GunSmoke, delay + 0.12f); // the bolt leaves a wisp
             if (kind == Kind.Fist) Puff(to, 0.42f, 3, Palette.Dust, delay + 0.16f);
         }
 
@@ -205,11 +197,7 @@ namespace AgeOfVillages.View
         {
             var along = (toward - at).normalized;
             Add(Kind.Muzzle, at, at + along * size * 2.4f, color, 0.11f, size, delay);
-            if (FigureStyle.Low) return;
-            var ground = at + along * size;
-            ground.y = WorldGround.Height(ground.x, ground.z);
-            Add(Kind.Light, ground, ground, new Color(1f, 0.5f, 0.16f), 0.16f, size * 3.4f, delay);
-            GunFog(at + along * size * 1.2f, along, size, clouds);
+            if (!FigureStyle.Low) GunFog(at + along * size * 1.2f, along, size, clouds);
         }
 
         // The white smoke of black powder: thrown out along the barrel, it hangs, swells and drifts off with the wind.
@@ -225,13 +213,6 @@ namespace AgeOfVillages.View
                 p.startLifetime = Random.Range(1.6f, 2.8f);
                 smoke.Emit(p, 1);
             }
-        }
-
-        /// <summary>Light thrown on the ground for a moment: by a shot, a blast, a bolt.</summary>
-        public void GroundLight(Vector3 at, float radius, Color color, float life, float delay = 0f)
-        {
-            at.y = WorldGround.Height(at.x, at.z);
-            Add(Kind.Light, at, at, color, life, radius, delay);
         }
 
         /// <summary>Smoke that stays: count clouds that swell, drift with the wind and thin out over two to three seconds.</summary>
@@ -634,16 +615,6 @@ namespace AgeOfVillages.View
                         flashes.Billboard(f.From, right * s * fade, up * s * fade, col);
                         flashes.Billboard(f.From, right * s * 0.35f, up * s * 1.6f * fade, col);
                         flashes.Billboard(f.From, right * s * 1.6f * fade, up * s * 0.35f, col);
-                        break;
-                    }
-                    case Kind.Light:
-                    {
-                        // Flat on the ground, so the dirt and the legs near it light up for a moment.
-                        float s = f.Size * (0.85f + age * 0.3f);
-                        var at = f.From + Vector3.up * 0.07f;
-                        var warm = col; warm.a = (byte)(col.a * 0.55f);
-                        var x = new Vector3(s, 0f, 0f); var z = new Vector3(0f, 0f, s);
-                        flashes.Quad(at - x - z, at - x + z, at + x + z, at + x - z, warm);
                         break;
                     }
                     case Kind.Muzzle:
