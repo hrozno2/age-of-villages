@@ -32,7 +32,7 @@ namespace AgeOfVillages.View.Tests
         [SetUp]
         public void ASaveFolderOfItsOwn()
         {
-            prefs = new KeptPrefs("audiolog.found", "audiolog.heard", "audiolog.on", CampaignUnlocks.LongWinterKey, GameSettings.TutorialOfferedKey);
+            prefs = new KeptPrefs(GameSettings.TutorialOfferedKey, "audiolog.found");
             savesBefore = SaveSlots.RootOverride;
             saves = Path.Combine(Path.GetTempPath(), "aov-leaders-" + System.Guid.NewGuid().ToString("N"));
             SaveSlots.RootOverride = saves;
