@@ -176,8 +176,9 @@ namespace AgeOfVillages.Sim
         // ---------------- The shop's side ----------------
 
         /// <summary>
-        /// What the town pays for this item now, in gold, and the team slot of the hero it is for: the poorest one with
-        /// nothing on its way whose next buy it is or who needs it in the end; -1 and the whole price when nobody does.
+        /// What the town pays for this item now, in gold, and the team slot of the hero it is for: of those with nothing on
+        /// their way the poorest whose next buy it is, else the poorest who needs it in the end; -1 and the whole price when
+        /// nobody does.
         /// </summary>
         public static int Price(MatchState s, GameDefs d, int player, int item, out int slot)
         {
@@ -185,11 +186,10 @@ namespace AgeOfVillages.Sim
             foreach (int k in Poorest(s, d, player))
             {
                 var h = Teams.At(s, player, k);
-                if (Next(s, d, h) != item && (Has(d, h, item) || !Goals(s, d, h).Contains(item))) continue;
-                slot = k;
-                return Left(d, new List<int>(h.Items), item);
+                if (Next(s, d, h) == item) { slot = k; break; }
+                if (slot < 0 && !Has(d, h, item) && Goals(s, d, h).Contains(item)) slot = k;
             }
-            return Total(d, item);
+            return slot < 0 ? Total(d, item) : Left(d, new List<int>(Teams.At(s, player, slot).Items), item);
         }
 
         // The team slots with nothing on the way, by what their items cost, cheapest first.
