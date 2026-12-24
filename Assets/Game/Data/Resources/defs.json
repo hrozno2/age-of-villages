@@ -2993,6 +2993,61 @@
       "abilityPercent": 160,
       "captainReach": 8000,
       "captainPercent": 25,
+      "markItems": 1, "fullItems": 3,
+      "items": [
+        {"id": "squirrelrifle", "name": "Squirrel Rifle", "tier": 1, "family": "weapon", "costGold": 100, "ticks": 250, "parts": [], "damage": 4, "hp": 50, "text": "A cheap first gun. It goes when you need the slot."},
+        {"id": "primer", "name": "Greenhorn's Primer", "tier": 1, "family": "medicine", "costGold": 100, "ticks": 250, "parts": [], "abilityPower": 8, "mana": 60, "text": "A cheap first book of tricks. It goes when you need the slot."},
+        {"id": "horseshoe", "name": "Lucky Horseshoe", "tier": 1, "family": "trinket", "costGold": 100, "ticks": 250, "parts": [], "hp": 70, "regenPercent": 3, "text": "Keeps a fighter standing early. It goes when you need the slot."},
+        {"id": "trailknife", "name": "Trail Knife", "tier": 1, "family": "weapon", "costGold": 120, "ticks": 250, "parts": [], "damage": 5, "text": "Attacks hit harder."},
+        {"id": "hairtrigger", "name": "Hair Trigger", "tier": 1, "family": "sight", "costGold": 110, "ticks": 250, "parts": [], "attackSpeedPercent": 12, "text": "Attacks come faster."},
+        {"id": "snakeoil", "name": "Snake Oil", "tier": 1, "family": "medicine", "costGold": 120, "ticks": 250, "parts": [], "abilityPower": 10, "text": "Abilities hit and heal harder."},
+        {"id": "canteen", "name": "Full Canteen", "tier": 1, "family": "medicine", "costGold": 100, "ticks": 250, "parts": [], "mana": 120, "text": "More mana for abilities."},
+        {"id": "dustercoat", "name": "Duster Coat", "tier": 1, "family": "coat", "costGold": 120, "ticks": 250, "parts": [], "hp": 110, "text": "More health."},
+        {"id": "leathervest", "name": "Leather Vest", "tier": 1, "family": "coat", "costGold": 110, "ticks": 250, "parts": [], "armor": 15, "text": "Less damage from guns, blades and fists."},
+        {"id": "wovencharm", "name": "Woven Charm", "tier": 1, "family": "trinket", "costGold": 120, "ticks": 250, "parts": [], "magicResist": 20, "text": "Less damage from magic."},
+        {"id": "spurs", "name": "Silver Spurs", "tier": 1, "family": "horse", "costGold": 110, "ticks": 250, "parts": [], "speed": 20, "text": "Move faster. The start of every pair of boots."},
+        {"id": "ironstirrups", "name": "Iron-Toed Boots", "tier": 2, "family": "horse", "costGold": 100, "ticks": 300, "parts": ["spurs", "leathervest"], "speed": 34, "armor": 20, "twin": "charmboots", "text": "Boots against guns, blades and fists."},
+        {"id": "charmboots", "name": "Beaded Boots", "tier": 2, "family": "horse", "costGold": 100, "ticks": 300, "parts": ["spurs", "wovencharm"], "speed": 34, "magicResist": 22, "twin": "ironstirrups", "text": "Boots against magic."},
+        {"id": "rowelspurs", "name": "Rowel Spurs", "tier": 2, "family": "horse", "costGold": 100, "ticks": 300, "parts": ["spurs", "hairtrigger"], "speed": 34, "attackSpeedPercent": 25, "text": "Boots for those who attack a lot."},
+        {"id": "courierboots", "name": "Courier Boots", "tier": 2, "family": "horse", "costGold": 180, "ticks": 300, "parts": ["spurs"], "speed": 34, "abilityHaste": 15, "text": "Boots for those who use abilities a lot."},
+        {"id": "pearlgrips", "name": "Pearl-Handled Iron", "tier": 2, "family": "weapon", "costGold": 100, "ticks": 300, "parts": ["trailknife", "trailknife"], "damage": 13, "text": "Attacks hit much harder."},
+        {"id": "leechjar", "name": "Leech Jar", "tier": 2, "family": "trinket", "costGold": 140, "ticks": 300, "parts": ["trailknife"], "damage": 6, "lifeStealPercent": 6, "text": "Heals you for 6% of the physical damage you deal."},
+        {"id": "telegraphkey", "name": "Telegraph Key", "tier": 2, "family": "gadget", "costGold": 140, "ticks": 300, "parts": ["snakeoil"], "abilityPower": 13, "abilityHaste": 10, "text": "Stronger abilities, sooner."},
+        {"id": "buffalocoat", "name": "Buffalo Hide Coat", "tier": 2, "family": "coat", "costGold": 90, "ticks": 300, "parts": ["dustercoat", "dustercoat"], "hp": 270, "text": "Much more health."},
+        {"id": "hangmanrifle", "name": "Hangman's Rifle", "tier": 3, "family": "weapon", "costGold": 420, "ticks": 400, "parts": ["pearlgrips", "pearlgrips"], "damage": 38, "text": "The hardest-hitting gun in the shop."},
+        {"id": "undertakersflask", "name": "Undertaker's Flask", "tier": 3, "family": "trinket", "costGold": 380, "ticks": 400, "parts": ["pearlgrips", "leechjar"], "damage": 24, "lifeStealPercent": 16, "text": "Heals you for 16% of the physical damage you deal."},
+        {"id": "safecracker", "name": "Safecracker", "tier": 3, "family": "weapon", "costGold": 420, "ticks": 400, "parts": ["pearlgrips", "trailknife"], "damage": 22, "armorPen": 18, "abilityHaste": 10, "effect": "antiheal", "percent": 40, "effectTicks": 30, "text": "Cuts through armor. Whoever you hurt heals 40% less for 3 seconds."},
+        {"id": "buffalogun", "name": "Buffalo Gun", "tier": 3, "family": "sight", "costGold": 400, "ticks": 400, "parts": ["leechjar", "hairtrigger", "hairtrigger"], "damage": 14, "attackSpeedPercent": 28, "lifeStealPercent": 8, "effect": "maxhealth", "percent": 2, "amount": 60, "text": "Your attacks also do 2% of the target's full health, up to 60."},
+        {"id": "scattergun", "name": "Scattergun", "tier": 3, "family": "sight", "costGold": 400, "ticks": 400, "parts": ["hairtrigger", "hairtrigger", "trailknife"], "damage": 8, "attackSpeedPercent": 35, "effect": "splash", "percent": 35, "radius": 1800, "text": "Your attacks also hit everyone close to the target for 35% of the damage."},
+        {"id": "ponyexpress", "name": "Pony Express Saddle", "tier": 3, "family": "horse", "costGold": 420, "ticks": 400, "parts": ["hairtrigger", "hairtrigger", "trailknife"], "damage": 10, "attackSpeedPercent": 35, "speed": 18, "text": "Shoot fast and ride fast."},
+        {"id": "nitrocrate", "name": "Nitro Crate", "tier": 3, "family": "powder", "costGold": 400, "ticks": 400, "parts": ["pearlgrips", "dustercoat"], "damage": 16, "hp": 200, "towerDamagePercent": 80, "text": "Your attacks do 80% more damage to buildings."},
+        {"id": "galvanicpistol", "name": "Galvanic Pistol", "tier": 3, "family": "gadget", "costGold": 400, "ticks": 400, "parts": ["telegraphkey", "hairtrigger", "hairtrigger"], "abilityPower": 28, "attackSpeedPercent": 30, "effect": "onhit", "amount": 10, "percent": 20, "text": "Your attacks also do 10 magic damage, plus 20% of your Ability Power."},
+        {"id": "lightningcoil", "name": "Lightning Coil", "tier": 3, "family": "gadget", "costGold": 420, "ticks": 400, "parts": ["telegraphkey", "snakeoil", "canteen"], "abilityPower": 48, "mana": 200, "abilityHaste": 10, "effect": "burst", "amount": 40, "percent": 30, "radius": 1800, "waitTicks": 100, "text": "Every 10 seconds your ability also bursts: 40 magic damage, plus 30% of your Ability Power, to the target and everyone close to it."},
+        {"id": "assayersacid", "name": "Assayer's Acid", "tier": 3, "family": "medicine", "costGold": 420, "ticks": 400, "parts": ["snakeoil", "snakeoil", "canteen"], "abilityPower": 40, "magicPen": 15, "mana": 150, "effect": "antiheal", "percent": 40, "effectTicks": 30, "text": "Cuts through magic resist. Whoever you hurt heals 40% less for 3 seconds."},
+        {"id": "pinebox", "name": "Pine Box", "tier": 3, "family": "medicine", "costGold": 420, "ticks": 400, "parts": ["telegraphkey", "leathervest", "snakeoil"], "abilityPower": 42, "armor": 35, "abilityHaste": 10, "effect": "stasis", "below": 25, "effectTicks": 25, "waitTicks": 900, "twin": "lightningrod", "text": "When a hit would leave you below 25% health, nobody can hurt you for 2.5 seconds, but you cannot act. Every 90 seconds."},
+        {"id": "lightningrod", "name": "Lightning Rod", "tier": 3, "family": "gadget", "costGold": 420, "ticks": 400, "parts": ["telegraphkey", "wovencharm", "snakeoil"], "abilityPower": 42, "magicResist": 35, "abilityHaste": 10, "effect": "spellshield", "waitTicks": 400, "twin": "pinebox", "text": "Blocks one enemy ability every 40 seconds."},
+        {"id": "doctorsbag", "name": "Doctor's Bag", "tier": 3, "family": "medicine", "costGold": 400, "ticks": 400, "parts": ["telegraphkey", "canteen", "canteen"], "abilityPower": 22, "mana": 350, "manaRegen": 90, "abilityHaste": 25, "text": "Lots of mana, and your ability is ready much sooner."},
+        {"id": "ironclad", "name": "Ironclad Duster", "tier": 3, "family": "coat", "costGold": 420, "ticks": 400, "parts": ["buffalocoat", "dustercoat"], "hp": 520, "effect": "shield", "below": 35, "percent": 25, "effectTicks": 50, "waitTicks": 600, "text": "When a hit would leave you below 35% health, you get a shield of 25% of your health for 5 seconds. Every 60 seconds."},
+        {"id": "cactuscoat", "name": "Cactus Coat", "tier": 3, "family": "coat", "costGold": 420, "ticks": 400, "parts": ["buffalocoat", "leathervest"], "hp": 250, "armor": 50, "effect": "reflect", "amount": 8, "percent": 20, "twin": "prairiequilt", "text": "Whoever attacks you takes 8 magic damage, plus 20% of the hit."},
+        {"id": "prairiequilt", "name": "Prairie Quilt", "tier": 3, "family": "coat", "costGold": 420, "ticks": 400, "parts": ["buffalocoat", "wovencharm"], "hp": 280, "magicResist": 50, "regenPercent": 8, "twin": "cactuscoat", "text": "Keeps magic out and heals you over time."},
+        {"id": "ballandchain", "name": "Ball and Chain", "tier": 3, "family": "coat", "costGold": 400, "ticks": 400, "parts": ["buffalocoat", "trailknife"], "damage": 12, "hp": 330, "effect": "slow", "percent": 25, "effectTicks": 15, "text": "Your attacks slow the target by 25% for 1.5 seconds."}
+      ],
+      "itemLists": [
+        {"id": "power", "items": ["hangmanrifle", "safecracker", "undertakersflask", "nitrocrate", "lightningcoil", "assayersacid", "ironclad", "cactuscoat", "prairiequilt"]},
+        {"id": "speed", "items": ["buffalogun", "ponyexpress", "undertakersflask", "scattergun", "galvanicpistol", "doctorsbag", "ballandchain", "ironclad", "cactuscoat", "prairiequilt"]},
+        {"id": "magic", "items": ["lightningcoil", "assayersacid", "pinebox", "lightningrod", "doctorsbag", "galvanicpistol", "buffalogun", "ironclad", "cactuscoat", "prairiequilt"]},
+        {"id": "guard", "items": ["ballandchain", "buffalogun", "undertakersflask", "nitrocrate", "pinebox", "lightningrod", "doctorsbag", "ironclad", "cactuscoat", "prairiequilt"]}
+      ],
+      "itemWishes": [
+        {"role": "carry", "items": ["squirrelrifle", "spurs", "rowelspurs", "buffalogun", "hangmanrifle", "safecracker", "ponyexpress", "undertakersflask", "scattergun", "galvanicpistol", "ironclad", "cactuscoat", "prairiequilt"]},
+        {"role": "roamer", "items": ["squirrelrifle", "spurs", "courierboots", "safecracker", "buffalogun", "hangmanrifle", "ponyexpress", "undertakersflask", "ballandchain", "galvanicpistol", "ironclad", "cactuscoat", "prairiequilt"]},
+        {"role": "siege", "items": ["squirrelrifle", "spurs", "courierboots", "nitrocrate", "hangmanrifle", "ponyexpress", "buffalogun", "safecracker", "scattergun", "undertakersflask", "ironclad", "cactuscoat", "prairiequilt"]},
+        {"role": "mage", "items": ["primer", "spurs", "courierboots", "lightningcoil", "assayersacid", "pinebox", "lightningrod", "doctorsbag", "galvanicpistol", "ironclad", "cactuscoat", "prairiequilt"]},
+        {"role": "support", "items": ["primer", "spurs", "courierboots", "doctorsbag", "lightningrod", "pinebox", "lightningcoil", "ironclad", "cactuscoat", "prairiequilt", "assayersacid"]},
+        {"role": "healer", "items": ["primer", "spurs", "courierboots", "doctorsbag", "lightningcoil", "pinebox", "lightningrod", "ironclad", "cactuscoat", "prairiequilt", "assayersacid"]},
+        {"role": "tank", "items": ["horseshoe", "spurs", "ironstirrups", "ironclad", "cactuscoat", "prairiequilt", "ballandchain", "lightningrod", "nitrocrate", "safecracker"]},
+        {"role": "diver", "items": ["horseshoe", "spurs", "ironstirrups", "ballandchain", "ironclad", "safecracker", "buffalogun", "cactuscoat", "prairiequilt", "undertakersflask"]}
+      ],
       "itemPricePercent": 100, "heroGoldHomePercent": 100, "itemReserveGold": 120,
       "eliteEvery": 5,
       "elitePercent": 150,
@@ -3031,9 +3086,9 @@
       "board": {
         "pointEvery": 4, "pointSkip": ["house", "townhall"], "perkCost": 2, "perkMost": 2, "squadSize": 6, "townTier": 2, "boomtownTier": 3,
         "builds": [
-          {"id": "ironhorse", "name": "Iron Horse", "text": "Steel and steam: iron wagons, Gatling wagons and field cannons. The shop sells powder and heavy guns; your heroes ride Gunpowder.", "look": "ironroofs", "card": "gunpowder",
+          {"id": "ironhorse", "name": "Iron Horse", "text": "Steel and steam: iron wagons, Gatling wagons and field cannons. The shop sells heavy guns that cut through armor; your heroes ride Gunpowder.", "look": "ironroofs", "card": "gunpowder",
             "buildings": ["wagonworks", "gunworks", "foundry"], "early": ["gunworks"],
-            "items": ["trailknife", "dustercoat", "spurs", "spyglass", "horseshoe", "blastingcaps", "dynamite", "nitrocrate", "buffalocoat", "scope", "pearlgrips", "hangmanrifle", "ironclad"],
+            "itemList": "power",
             "town": [
               {"id": "gatlingline", "name": "Gatling Line", "text": "Gatling wagons come twice as often.", "faster": "gatlingwagon", "fasterPercent": 50},
               {"id": "railraiders", "name": "Rail Raiders", "text": "The Railroad Station opens at Town and is free; its trains bring soldiers to your trail more often.", "stationFree": true, "stationTier": 2, "trainPercent": 60}
@@ -3042,9 +3097,9 @@
               {"id": "siegeworks", "name": "Siege Works", "text": "A field cannon joins every other squad.", "escort": "fieldcannon", "escortEvery": 2},
               {"id": "armoredcolumn", "name": "Armored Column", "text": "An iron wagon rides with every squad.", "escort": "ironwagon", "escortEvery": 1}
             ]},
-          {"id": "openrange", "name": "Open Range", "text": "Riders: riders come more often, with hawkers and ammo mules. The shop sells saddles and spurs; your heroes ride Fast Horses.", "look": "redbarns", "card": "fasthorses",
+          {"id": "openrange", "name": "Open Range", "text": "Riders: riders come more often, with hawkers and ammo mules. The shop sells fast guns and fast horses; your heroes ride Fast Horses.", "look": "redbarns", "card": "fasthorses",
             "buildings": ["hawkhouse", "cartridgeworks"], "faster": "rider", "fasterPercent": 70,
-            "items": ["trailknife", "dustercoat", "spurs", "spyglass", "horseshoe", "blastingcaps", "saddle", "ponyexpress", "buffalocoat"],
+            "itemList": "speed",
             "town": [
               {"id": "stampede", "name": "Stampede", "text": "Every 2 minutes a pack of riders charges down the busiest trail.", "stampedeTicks": 1200, "stampedeCount": 8, "stampedeUnit": "rider"},
               {"id": "posse", "name": "Posse", "text": "Riders go for enemy heroes first, and every enemy hero that falls pays the town.", "hunter": "rider", "heroGold": 60}
@@ -3053,9 +3108,9 @@
               {"id": "hawkeyes", "name": "Hawk Eyes", "text": "A hawker walks with every squad.", "escort": "hawker", "escortEvery": 1},
               {"id": "supplytrain", "name": "Supply Train", "text": "An ammo mule walks with every squad.", "escort": "ammomule", "escortEvery": 1}
             ]},
-          {"id": "medicineshow", "name": "Medicine Show", "text": "Healing and sparks: medics and tonic sellers, preachers at Boomtown. The shop sells grips, keys and coils; your heroes ride Grit.", "look": "stripedcanvas", "card": "grit",
+          {"id": "medicineshow", "name": "Medicine Show", "text": "Healing and sparks: medics and tonic sellers, preachers at Boomtown. The shop sells magic, mana and cures; your heroes ride Grit.", "look": "stripedcanvas", "card": "grit",
             "buildings": ["church", "tonicshop"],
-            "items": ["trailknife", "dustercoat", "spurs", "spyglass", "horseshoe", "blastingcaps", "pearlgrips", "telegraphkey", "lightningcoil"],
+            "itemList": "magic",
             "town": [
               {"id": "revivaltent", "name": "Revival Tent", "text": "A soldier that falls comes back once, at home.", "revive": true},
               {"id": "stormcallers", "name": "Storm Callers", "text": "Sparkers come twice as often.", "faster": "sparker", "fasterPercent": 50}

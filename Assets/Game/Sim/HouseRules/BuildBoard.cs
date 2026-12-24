@@ -65,7 +65,8 @@ namespace AgeOfVillages.Sim
         public string look, card;
         /// <summary>The people whose board it is on; empty: Humans, and any people without builds of its own.</summary>
         public string race;
-        /// <summary>The items the shop sells (and heroes build from).</summary>
+        /// <summary>What the shop sells: a leaning (houseRules.stream.itemLists), or every item by its id (see StreamItems.ListOf).</summary>
+        public string itemList;
         public List<string> items;
         /// <summary>The pair at Town and the pair at Boomtown.</summary>
         public List<BoardOption> town, boomtown;
@@ -582,12 +583,14 @@ namespace AgeOfVillages.Sim
                 string at = "houseRules.stream.board '" + b.id + "'";
                 if (b.town == null || b.town.Count != 2 || b.boomtown == null || b.boomtown.Count != 2) errors.Add(at + ": two options at Town and two at Boomtown");
                 if (cards != null && cards.Count > 0 && !cards.Exists(c => c.id == b.card)) errors.Add(at + ": card '" + b.card + "' is no squad card");
-                if (b.items == null || d.shop == null || d.shop.items == null) continue;
-                foreach (var id in b.items)
+                if (d.shop == null || d.shop.items == null) continue;
+                var sold = StreamItems.ListOf(d, b);
+                if (sold == null) continue;
+                foreach (var id in sold)
                 {
-                    var it = d.shop.items.Find(x => x.id == id);
+                    var it = StreamItems.Items(d).Find(x => x.id == id);
                     if (it == null) { errors.Add(at + ": item '" + id + "' is not in the shop"); continue; }
-                    if (it.parts != null) foreach (var part in it.parts) if (!b.items.Contains(part)) errors.Add(at + ": '" + id + "' needs '" + part + "', which is not on sale");
+                    if (it.parts != null) foreach (var part in it.parts) if (!sold.Contains(part)) errors.Add(at + ": '" + id + "' needs '" + part + "', which is not on sale");
                 }
             }
         }
