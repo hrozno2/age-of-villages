@@ -152,8 +152,15 @@ namespace AgeOfVillages.View
                 Show(view);
                 builders[p] = view;
             }
+            starting = true;
             Sync();
+            starting = false;
         }
+
+        bool starting; // the figures of a match just begun or loaded stand where they are; later ones come out of a door
+
+        /// <summary>People who are no units but are drawn with them (see <see cref="ForwardCampView"/>).</summary>
+        public readonly List<UnitView> Guests = new List<UnitView>();
 
         void Sync()
         {
@@ -186,6 +193,7 @@ namespace AgeOfVillages.View
                     view = Create(u, BargainsText.Figure(s, u, UnitStats.Of(s, d, u).id), at);
                     views.Add(u.Id, view);
                     changed = true;
+                    if (other == null && !starting && SoldierDoors.Find(s, d, u, buildings, out var door, out var step)) view.ComeFrom(door, step);
                 }
                 view.Step(at);
                 view.Look(!FogOfWar.Hides(u.Owner, at));
@@ -430,6 +438,7 @@ namespace AgeOfVillages.View
             float alpha = runner.TickAlpha, dt = ViewClock.Delta;
             for (int i = 0; i < builders.Length; i++) if (builders[i] != null && !builders[i].Fogged) builders[i].Render(alpha, dt);
             for (int i = 0; i < live.Count; i++) if (live[i] != null && !live[i].Fogged) live[i].Render(alpha, dt);
+            for (int i = 0; i < Guests.Count; i++) if (Guests[i].gameObject.activeInHierarchy) Guests[i].Render(alpha, dt);
             Contacts();
             for (int i = dying.Count - 1; i >= 0; i--)
             {
@@ -451,6 +460,7 @@ namespace AgeOfVillages.View
             contact.Begin();
             for (int i = 0; i < live.Count; i++) if (live[i] != null) Shade(live[i]);
             for (int i = 0; i < builders.Length; i++) if (builders[i] != null) Shade(builders[i]);
+            for (int i = 0; i < Guests.Count; i++) if (Guests[i].gameObject.activeInHierarchy) Shade(Guests[i]);
             contact.End();
         }
 

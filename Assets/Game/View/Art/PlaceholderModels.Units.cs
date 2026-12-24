@@ -414,6 +414,7 @@ namespace AgeOfVillages.View
                 case "gatlingwagon": GatlingWagon(team); height = 0.9f; break;
                 case "fieldcannon": FieldCannon(team); height = 0.8f; break;
                 case "airship": Airship(team, dark); height = 3f; break;
+                case CampRecruit: case CampHauler: case CampHand: CampPerson(id, team); height = 0.86f; break; // the road to a won spot (ForwardCampView)
                 default: if (!Swamp(id, out height)) { Deputy(team, dark); height = 0.86f; } break; // hazards round: the bayou's creatures
             }
             mounted = false;

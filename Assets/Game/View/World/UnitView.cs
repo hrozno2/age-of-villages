@@ -11,7 +11,7 @@ namespace AgeOfVillages.View
     /// Pure math on cached transforms each frame: nothing allocates. On the Low graphics level (or off screen) the
     /// figure is one mesh that only bobs and leans.
     /// </summary>
-    public sealed class UnitView : MonoBehaviour
+    public sealed partial class UnitView : MonoBehaviour
     {
         public int EntityId;
         public int Owner;
@@ -273,6 +273,7 @@ namespace AgeOfVillages.View
         {
             Previous = Current;
             Current = WorldGround.On(at);
+            if (Coming) comeTick++;
         }
 
         /// <summary>Called per tick with how long until the unit's next blow (seconds), or a negative value when it has no target.</summary>
@@ -372,12 +373,13 @@ namespace AgeOfVillages.View
             StepMark();
 
             var pos = Vector3.Lerp(Previous, Current, alpha);
+            if (Coming) pos = Arriving(pos, alpha);
             float dx = pos.x - lastPos.x, dz = pos.z - lastPos.z;
             float moved = Mathf.Sqrt(dx * dx + dz * dz);
             if (moved > 2f) moved = 0f; // a teleport (respawn), not a stride
             lastPos = pos;
             if (dt > 1e-5f) speed = Mathf.Lerp(speed, Mathf.Min(moved / dt, 6f), 1f - Mathf.Exp(-dt * 10f));
-            var move = Current - Previous;
+            var move = Coming ? (pos - transform.localPosition) * (MatchRunner.TickSeconds / Mathf.Max(dt, 1e-3f)) : Current - Previous;
             move.y = 0f;
             bool moving = move.sqrMagnitude > 1e-6f;
 

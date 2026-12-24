@@ -32,6 +32,7 @@ namespace AgeOfVillages.View
             runner = GetComponent<MatchRunner>(); units = GetComponent<UnitViews>(); needs = MarkNeeds.On(gameObject);
             if (GetComponent<HawkView>() == null) gameObject.AddComponent<HawkView>(); // the core game's hawks
             if (GetComponent<NeighbourView>() == null) gameObject.AddComponent<NeighbourView>(); // and its good neighbours
+            if (GetComponent<ForwardCampView>() == null) gameObject.AddComponent<ForwardCampView>(); // the camp on a won spot and the road to it
             if (GetComponent<DeepRacesView>() == null) gameObject.AddComponent<DeepRacesView>(); // the core game's Glacians, Ancient Elves and Hag Covens
         }
 

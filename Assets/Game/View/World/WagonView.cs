@@ -15,13 +15,13 @@ namespace AgeOfVillages.View
         readonly Dictionary<int, Transform> carts = new Dictionary<int, Transform>();
         // Buildings lane: each cart's moving parts: wheels that roll with the road, the mule's walking legs, the cover
         // and a crate per item it carries; and one shared dust trail.
-        sealed class Rig
+        internal sealed class Rig
         {
             public Transform Body;
             public Transform[] Wheels, Legs, Crates;
             public float[] Radius;
             public GameObject Cover;
-            public float Rolled;
+            public float Rolled, Moved;
             public Vector3 Last;
         }
         readonly Dictionary<int, Rig> rigs = new Dictionary<int, Rig>();
@@ -67,7 +67,9 @@ namespace AgeOfVillages.View
                     var target = WorldGround.On(WorldSpace.FromMilli(cart.Pos));
                     if (!carts.TryGetValue(cart.Id, out var t) || t == null)
                     {
-                        t = Make(p, out var rig);
+                        var rig = Make(transform, p);
+                        t = rig.Body.parent;
+                        if (dust == null) dust = Dust(transform, ViewArt.Require().Soft);
                         t.position = target;
                         rig.Last = target;
                         carts[cart.Id] = t;
@@ -79,7 +81,12 @@ namespace AgeOfVillages.View
                     if (dir.sqrMagnitude > 9f) t.position = target;
                     else t.position = Vector3.MoveTowards(t.position, target, Mathf.Max(step, dir.magnitude * 0.2f));
                     if (dir.sqrMagnitude > 1e-4f) t.rotation = Quaternion.Slerp(t.rotation, Quaternion.LookRotation(new Vector3(dir.x, 0f, dir.z)), 0.25f);
-                    if (sees && rigs.TryGetValue(cart.Id, out var r)) Animate(r, t, cart.Items.Count, p == 0 || CratesShown < 0);
+                    if (sees && rigs.TryGetValue(cart.Id, out var r)) 
+                    {
+                        Animate(r, t, cart.Items.Count);
+                        if (p == 0) { CratesShown = Mathf.Min(cart.Items.Count, r.Crates.Length); WheelTurn = r.Rolled; }
+                        if (r.Moved > 0.002f) Raise(t, r.Moved);
+                    }
                 }
             }
             stale.Clear();
@@ -93,12 +100,12 @@ namespace AgeOfVillages.View
         }
 
         // Wheels roll by the distance driven, legs swing in a walk, the load shows a crate per item (up to four) under
-        // the cover; empty on the way home the cover is struck. Dust kicks up behind while it moves (not on Low).
-        void Animate(Rig r, Transform t, int items, bool report)
+        // the cover; empty on the way home the cover is struck.
+        internal static void Animate(Rig r, Transform t, int items)
         {
             var moved = t.position - r.Last;
             moved.y = 0f;
-            float d = moved.magnitude;
+            float d = r.Moved = moved.magnitude;
             r.Last = t.position;
             r.Rolled += d;
             for (int i = 0; i < r.Wheels.Length; i++) r.Wheels[i].localRotation = Quaternion.Euler(r.Rolled / r.Radius[i] * Mathf.Rad2Deg, 0f, 0f);
@@ -109,8 +116,12 @@ namespace AgeOfVillages.View
             for (int i = 0; i < r.Crates.Length; i++)
                 if (r.Crates[i].gameObject.activeSelf != (i < shown)) r.Crates[i].gameObject.SetActive(i < shown);
             if (r.Cover.activeSelf != (items > 0)) r.Cover.SetActive(items > 0);
-            if (report) { CratesShown = shown; WheelTurn = r.Rolled; }
-            if (d > 0.002f && TownLife.Detail != GraphicsQuality.Level.Low && dust != null && Random.value < Mathf.Clamp01(d * 6f))
+        }
+
+        // Dust kicks up behind while it moves (not on Low).
+        void Raise(Transform t, float d)
+        {
+            if (TownLife.Detail != GraphicsQuality.Level.Low && dust != null && Random.value < Mathf.Clamp01(d * 6f))
             {
                 var ep = new ParticleSystem.EmitParams
                 {
@@ -122,12 +133,12 @@ namespace AgeOfVillages.View
             }
         }
 
-        Transform Make(int owner, out Rig rig)
+        internal static Rig Make(Transform parent, int owner)
         {
             var mat = ViewArt.Require().TravelMaterial;
             var root = new GameObject("Supply wagon").transform;
-            root.SetParent(transform, false);
-            rig = new Rig();
+            root.SetParent(parent, false);
+            var rig = new Rig();
             rig.Body = Part("Bed", root, PlaceholderModels.SupplyWagonBed(owner), mat, Vector3.zero);
             rig.Wheels = new Transform[4];
             rig.Radius = new float[4];
@@ -149,11 +160,10 @@ namespace AgeOfVillages.View
                 rig.Crates[i] = Part("Crate", rig.Body, PlaceholderModels.WagonCrate(), mat, at);
                 rig.Crates[i].localRotation = Quaternion.Euler(0f, i * 17f - 20f, 0f);
             }
-            if (dust == null) dust = Dust(transform, ViewArt.Require().Soft);
-            return root;
+            return rig;
         }
 
-        static Transform Part(string name, Transform parent, Mesh mesh, Material mat, Vector3 at)
+        internal static Transform Part(string name, Transform parent, Mesh mesh, Material mat, Vector3 at)
         {
             var go = new GameObject(name);
             go.transform.SetParent(parent, false);
