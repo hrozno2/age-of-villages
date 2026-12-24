@@ -27,25 +27,33 @@ modifiers and `plan.pairs` in the core game; the old game keeps both.
 | Called to Arms (Humans) | House | Sheriff's Office | enemies in town: a Deputy from each such House, then half a minute of rest |
 | Shoulder to Shoulder (Orcs) | any soldier building | another kind | the Ruckus roars: two more soldiers each |
 | Rooted Tower (Elves) | a trail tower | Grove | the Grove mends the tower |
+| Hot Spring (Glacians) | any soldier building | Bathhouse | its soldiers come up from the ice without the daze |
+| Slow Candle (Hags) | Apothecary | Saloon | the price of a bargain comes due 30 seconds later |
+
+The Ancient Elves' Grid stays their own rule (`StreamAncients`: buildings linked by wires over a gap of one tile). Making
+it need a shared wall would weaken that people, and it already shows its links as wires.
 
 ## A new pair is one line of data
 `a` gains, `b` is the friend ("@soldiers": every soldier building), `effect` is one of growth, mill, soldierDamage,
-towerDamage, towerSplash, extraSoldiers (with `when`: sent, train, jail, raid, roar), firstBlast, firstStun, gold, mend.
+towerDamage, towerSplash, extraSoldiers (with `when`: sent, train, jail, raid, roar), firstBlast, firstStun, gold, mend, awake, priceLater.
 `race` keeps it to one people, `room` lets the town have the extra soldiers alive, `worth` is what the bot gives the
-spot. The defs validation names every mistake. The rules are in `Sim/HouseRules/StreamNeighbours.cs`.
+spot. The sentence takes its numbers from the line itself: {amount}, {count}, {every}, {seconds}. The defs validation
+names every mistake. The rules are in `Sim/HouseRules/StreamNeighbours.cs`.
 
-Waiting for the Glacians', Ancient Elves' and Hags' rules (origin/lane/deep-races): Hot Spring (soldier building +
-Bathhouse), The Grid (their links, by this touching rule) and Slow Candle (Apothecary + Saloon). Each needs one effect.
+Links are looked up at the start and at the end of a tick, so a building that comes down ends its links in that tick.
+Two soldier buildings that help each other (Orcs) are two links in the rules and one touch on the screen and for the bot.
 
 ## True numbers
 Power counted as "on" for every building that needs none, so towers always had +100% damage and camps and Farms +50%.
 Those bonuses are gone and the numbers hold them: `houseRules.stream.numbers` (Watchtower 18, Gatling 12, Sharpshooter
-68, Farm 90) and `haulerLoad` 18. At level 1 all are as strong as before. Bonuses in percent now count from the true
+68, Farm 90) and `campPercent` 50, which adds to what a hauler brings home and not to what it takes from the ground. Camps
+earn exactly what they did: ten minutes of nine town layouts gave the same gold, wood and food before the pairs and now.
+At level 1 towers and Farms are as strong as before. A tower's or Farm's bonuses in percent now count from the true
 number, so a level or a mill gives a little more than it did (a level 3 Watchtower 45 a shot, was 42). Built towers lose
 the splash they always had unless they stand by a running Generator; the trails' own towers keep it.
 
 ## On the screen
-- Placing: friends in town get a gold outline, tiles that would touch one glow gold (only where the rules allow the
+- Placing: friends in town get a white outline, tiles that would touch one glow gold (only where the rules allow the
   building), each friend carries the pair's name, and one sentence a pair stands by the pointer; else "No neighbour here".
 - Standing: a plank path and a small sign between the two, half laid while one is not finished. Only in the player's own
   town, built once when the links change; nothing moves and nothing costs time each frame.
@@ -56,10 +64,12 @@ the splash they always had unless they stand by a running Generator; the trails'
 ## Changed from the design
 - The sign does not move: "without cost per frame" came first.
 - One glow in four colours instead of four different figures (steel, barrel, coil, lance).
-- Extra soldiers leave by the door of the building that gains (a Jail's four Deputies come out of the Jail).
+- Extra soldiers go the way the building's own soldiers go (its door, or the spot of a tower the town has taken); a building
+  that trains nobody sends them out of its own door (a Jail's four Deputies come out of the Jail).
 - A Grove mends its tower 1% every two seconds, not at the soldiers' 8% a second, which no attack could beat.
 
 ## Measured
+Taken before the camps were set right (they emptied the ground half again as fast then); not measured again since.
 30 bot matches (seeds 1 to 30, Badlands, Humans, seats swapped) before and after, on the same base: links working a town at the end
 14.4 and 28.6; median length 40 and 33 minutes; matches that ran to the 40-minute end 19 and 13; seats won 13:17 and 12:17 with
 a draw; builds won Iron Horse 13 and 12 of 20, Medicine Show 11 and 11 of 16, Open Range 6 and 6 of 24.
