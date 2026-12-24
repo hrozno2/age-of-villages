@@ -29,7 +29,7 @@ namespace AgeOfVillages.View.Tests
         }
 
         [TearDown]
-        public void PutBack() { GroundMarks.SetAlways(false); prefs.Dispose(); InputSystem.settings.backgroundBehavior = keptBackground; InputSystem.settings.editorInputBehaviorInPlayMode = keptEditor; }
+        public void PutBack() { typeof(SkirmishSetup).GetProperty("Last").SetValue(null, null); GroundMarks.SetAlways(false); prefs.Dispose(); InputSystem.settings.backgroundBehavior = keptBackground; InputSystem.settings.editorInputBehaviorInPlayMode = keptEditor; }
 
         [UnityTest, Timeout(600000)]
         public IEnumerator TheRopeLiesOnTheBorderOfTheLandAndMovesToTheWall()

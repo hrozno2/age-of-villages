@@ -31,6 +31,7 @@ namespace AgeOfVillages.View.Tests
         {
             SaveSlots.RootOverride = rootBefore;
             MatchLaunch.PendingLoad = null;
+            typeof(SkirmishSetup).GetProperty("Last").SetValue(null, null); // the next test opens its own kind of match
         }
 
         static MatchSession Core()

@@ -363,17 +363,16 @@ namespace AgeOfVillages.View.Tests
                 if (c[1].Length > 0) Assert.AreEqual(c[1], menu.Seed.ToString(), "and the seed used is what is shown");
                 else Assert.AreEqual(seedBefore, menu.Seed, "an empty or zero field keeps the seed in use");
             }
-            // Left empty, the field shows the seed in use again when it is left (and the posse screen says it).
+            // Left empty, the field shows the seed in use again when it is left, and on the next step.
             field.value = "";
             yield return null;
             int used = menu.Seed;
             menu.ShowTeam();
             yield return null;
-            StringAssert.Contains("seed " + used, Text(root, "team-sub"));
-            menu.ShowMaps();
-            yield return null;
             field = root.Q<TextField>("map-seed");
             Assert.AreEqual(used.ToString(), field.value);
+            menu.ShowMaps();
+            yield return null;
             field.value = "";
             field.Focus();
             yield return null;

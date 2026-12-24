@@ -52,9 +52,8 @@ namespace AgeOfVillages.View.Tests
         // A race adds one feature to the head (an orc's jaw and tusks are the largest: 120 vertices).
         const int RaceHeadAllowance = 130;
 
-        // Two heroes count as different shapes when some face of their bounding boxes is at least this far apart
-        // (world units; a hero stands about 1.6 to 1.9 tall).
-        const float DifferentBy = 0.1f;
+        // Two figures are different shapes when at least this much of their two outlines, laid on each other, is only one's.
+        const float DifferentBy = 0.25f;
 
         static IEnumerator Scene()
         {
@@ -71,7 +70,7 @@ namespace AgeOfVillages.View.Tests
                 for (int dy = -r; dy <= r; dy++)
                     for (int dx = -r; dx <= r; dx++)
                     {
-                        int x = s.Map.Width / 2 + dx, y = s.Map.Height / 2 + dy;
+                        int x = s.Map.Width / 2 + 9 + dx, y = s.Map.Height / 2 + 9 + dy; // on the middle trail, clear of the railway's bank
                         if (s.Map.InBounds(x, y) && s.Occupancy.BuildingAt(new TilePos(x, y)) == 0 && s.Map.At(x, y) != AgeOfVillages.Sim.Terrain.Forest) return Geo.TileCenter(new TilePos(x, y));
                     }
             return Geo.TileCenter(new TilePos(s.Map.Width / 2, s.Map.Height / 2));
@@ -96,6 +95,7 @@ namespace AgeOfVillages.View.Tests
         struct Shape
         {
             public Mesh Body;
+            public bool[] Outline;
             public Bounds Box;
             public int Verts;
             public float Height;
@@ -108,6 +108,8 @@ namespace AgeOfVillages.View.Tests
             var parts = go.GetComponent<ModelParts>();
             var shape = new Shape { Height = parts.Height };
             shape.Body = parts.Body.GetComponent<MeshFilter>().sharedMesh;
+            shape.Outline = Outline(go);
+            go.SetActive(false); // not in the next one's picture
             shape.Box = shape.Body.bounds;
             shape.Verts = shape.Body.vertexCount;
             if (parts.Glow != null) shape.Verts += parts.Glow.GetComponent<MeshFilter>().sharedMesh.vertexCount;
@@ -120,6 +122,36 @@ namespace AgeOfVillages.View.Tests
         {
             var lo = a.min - b.min; var hi = a.max - b.max;
             return Mathf.Max(Mathf.Max(Mathf.Abs(lo.x), Mathf.Abs(lo.y), Mathf.Abs(lo.z)), Mathf.Max(Mathf.Abs(hi.x), Mathf.Abs(hi.y), Mathf.Abs(hi.z)));
+        }
+
+        // Which cells of 0.04 units the figure covers, seen from the front high over the map, with nothing behind it.
+        static bool[] Outline(GameObject figure)
+        {
+            const int size = 64;
+            figure.transform.position = Vector3.up * 200f;
+            var go = new GameObject("Outline camera");
+            go.transform.SetPositionAndRotation(new Vector3(0f, 201f, 5f), Quaternion.Euler(0f, 180f, 0f));
+            var cam = go.AddComponent<Camera>();
+            cam.enabled = false; cam.orthographic = true; cam.orthographicSize = size * 0.02f; cam.farClipPlane = 10f;
+            cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = Color.magenta;
+            var rt = new RenderTexture(size, size, 24);
+            var picture = new Texture2D(size, size, TextureFormat.RGB24, false);
+            Grab(cam, rt, picture, 0, 0);
+            var on = System.Array.ConvertAll(picture.GetPixels32(), c => c.g > 40 || c.r < 200 || c.b < 200);
+            rt.Release(); Object.Destroy(picture); Object.Destroy(go);
+            return on;
+        }
+
+        // How different two outlines are: 0 the same, 1 nothing in common.
+        static float Differ(Shape a, Shape b)
+        {
+            int one = 0, any = 0;
+            for (int i = 0; i < a.Outline.Length; i++)
+            {
+                if (a.Outline[i] || b.Outline[i]) any++;
+                if (a.Outline[i] != b.Outline[i]) one++;
+            }
+            return one / (float)Mathf.Max(1, any);
         }
 
         [UnityTest]
@@ -162,8 +194,7 @@ namespace AgeOfVillages.View.Tests
                 for (int i = 0; i < Heroes.Length; i++)
                     for (int k = i + 1; k < Heroes.Length; k++)
                     {
-                        float apart = Apart(shapes[i].Box, shapes[k].Box);
-                        Assert.GreaterOrEqual(apart, DifferentBy, people + ": " + Heroes[i] + " and " + Heroes[k] + " are different shapes (" + shapes[i].Box + " / " + shapes[k].Box + ")");
+                        Assert.GreaterOrEqual(Differ(shapes[i], shapes[k]), DifferentBy, people + ": " + Heroes[i] + " and " + Heroes[k] + " are different shapes");
                         Assert.AreNotEqual(shapes[i].Verts, shapes[k].Verts, people + ": " + Heroes[i] + " and " + Heroes[k] + " are different models");
                     }
                 yield return null;
@@ -175,7 +206,7 @@ namespace AgeOfVillages.View.Tests
             {
                 var sh = Whole(sid, 0);
                 for (int i = 0; i < Heroes.Length; i++)
-                    Assert.GreaterOrEqual(Apart(human[i].Box, sh.Box), DifferentBy, Heroes[i] + " is a different shape from a " + sid);
+                    Assert.GreaterOrEqual(Differ(human[i], sh), DifferentBy, Heroes[i] + " is a different shape from a " + sid);
             }
             LogAssert.NoUnexpectedReceived();
         }
@@ -293,12 +324,16 @@ namespace AgeOfVillages.View.Tests
             float[] least = { 15f, 55f, 60f };
             var views = new UnitView[ids.Length];
             for (int i = 0; i < ids.Length; i++) views[i] = Spawn(ids[i], 0, spot + new Vector3(i * 1.6f - 1.6f, 0f, 0f), 96000 + i, true);
-            // A few frames so the figures have been drawn (a figure off screen is not animated).
+            // A run without a window draws nothing by itself, and a figure nobody draws is not animated.
+            var film = new RenderTexture(64, 64, 24);
+            var cam = rts.GetComponent<Camera>();
+            cam.targetTexture = film;
             for (int f = 0; f < 5; f++) { foreach (var v in views) v.Render(1f, 0.02f); yield return null; }
             for (int i = 0; i < ids.Length; i++)
             {
                 var v = views[i];
-                Assume.That(v.IsVisible, ids[i] + " is on screen");
+                cam.Render();
+                Assert.IsTrue(v.IsVisible, ids[i] + " is on screen");
                 var arm = v.Limbs[(int)PlaceholderModels.Limb.ArmR];
                 var armL = v.Limbs[(int)PlaceholderModels.Limb.ArmL];
                 Pose(v, 40);
@@ -307,6 +342,7 @@ namespace AgeOfVillages.View.Tests
                 v.Attacked(v.transform.position + v.transform.forward * 4f + Vector3.up, false);
                 // Past the recoil (which dies away in a fraction of a second of view time), holding the aim.
                 yield return Settle();
+                cam.Render();
                 Pose(v, 40);
                 float raised = Quaternion.Angle(idle, arm.localRotation);
                 Assert.GreaterOrEqual(raised, least[i], ids[i] + ": the gun arm comes up to aim (" + raised.ToString("0") + " degrees)");
@@ -314,6 +350,8 @@ namespace AgeOfVillages.View.Tests
                 if (ids[i] == "preacher") Assert.Less(Quaternion.Angle(idleL, armL.localRotation), 3f, "the Preacher's staff stays planted");
             }
             foreach (var v in views) Object.Destroy(v.gameObject);
+            cam.targetTexture = null;
+            film.Release();
             LogAssert.NoUnexpectedReceived();
         }
 

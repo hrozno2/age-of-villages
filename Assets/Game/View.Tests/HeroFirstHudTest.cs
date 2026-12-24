@@ -124,7 +124,7 @@ namespace AgeOfVillages.View.Tests
             Assert.IsTrue(HoverCard.Open, "hovering the item opens the card");
             string text = HoverCard.Shown.AllText();
             StringAssert.Contains(it.name, text);
-            StringAssert.Contains("+" + it.hp + " health", text);
+            StringAssert.Contains("+" + it.hp + " Health", text);
             StringAssert.Contains(it.costWood > 0 ? it.costWood + " wood" : it.costGold + " gold", text);
             StringAssert.Contains("Built from", text);
             placement.Select(0);
