@@ -92,7 +92,7 @@ namespace AgeOfVillages.Sim
                     if (u.Owner != p || u.Sparks == 0 || u.TargetEntityId == 0 || u.StunTicks > 0) continue;
                     var foe = s.Units.Find(e => e.Id == u.TargetEntityId);
                     if (foe == null) continue;
-                    long range = UnitStats.Of(s, d, u).range, dist = Geo.Sqrt(Geo.DistSq(u.Pos, foe.Pos));
+                    long range = UnitStats.Of(s, d, u).range, dist = Geo.ISqrt(Geo.DistSq(u.Pos, foe.Pos));
                     if (dist <= range || dist > range + jump) continue;
                     var to = new Vec2i((int)(foe.Pos.X + (u.Pos.X - foe.Pos.X) * range / dist), (int)(foe.Pos.Y + (u.Pos.Y - foe.Pos.Y) * range / dist));
                     if (!Galleries.Open(s, new TilePos(to.X / Geo.Tile, to.Y / Geo.Tile))) continue;

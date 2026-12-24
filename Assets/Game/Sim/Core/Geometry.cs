@@ -30,8 +30,8 @@ namespace AgeOfVillages.Sim
             return new Vec2i(p.X * Tile + Tile / 2, p.Y * Tile + Tile / 2);
         }
 
-        /// <summary>The integer square root: the largest r with r * r not above v; 0 for v of 0 or less.</summary>
-        internal static long Sqrt(long v)
+        /// <summary>The square root, rounded down.</summary>
+        internal static long ISqrt(long v)
         {
             if (v <= 0) return 0;
             long r = (long)System.Math.Sqrt(v);
