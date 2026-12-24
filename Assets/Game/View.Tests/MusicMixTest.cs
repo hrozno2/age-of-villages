@@ -47,7 +47,7 @@ namespace AgeOfVillages.View.Tests
 
         static MatchSession Session()
         {
-            var ses = new MatchSession(MapLayout.Badlands, 5, 5, 0, DefsLoader.Load(), objective: null, houseRules: "stream");
+            var ses = new MatchSession(MapLayout.Badlands, 5, 5, 0, DefsLoader.Load(), houseRules: "stream");
             for (int i = 0; i < 100; i++) ses.Step();
             return ses;
         }
