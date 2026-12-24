@@ -8,14 +8,14 @@ namespace AgeOfVillages.View
 {
     /// <summary>
     /// The desert's small motions around wherever the camera looks (view only, fixed pools, nothing allocated per
-    /// frame): lizards darting between rests (instanced, one draw), dust devils wandering with the wind, dust drifting
-    /// along the lanes, smoke and embers over the camps' fires, cloud shadows sliding over the ground (a global the
+    /// frame): lizards darting between rests (instanced, one draw), now and then a dust devil wandering with the wind,
+    /// dust drifting along the lanes, smoke and embers over the camps' fires, cloud shadows sliding over the ground (a global the
     /// ground shader reads), and heat shimmer over the far ground. Counts follow the graphics level. Added by AmbientLife
     /// alongside its tumbleweeds and buzzards.
     /// </summary>
     public sealed class DesertLife : MonoBehaviour
     {
-        const int MaxLizards = 12, MaxDevils = 4;
+        const int MaxLizards = 3, MaxDevils = 1;
         static readonly int CloudsId = Shader.PropertyToID("_AovClouds");
 
         struct Lizard
@@ -143,7 +143,7 @@ namespace AgeOfVillages.View
             for (int i = 0; i < MaxDevils; i++)
             {
                 devils[i].Life = -1f;
-                devils[i].Born = ViewClock.Time + 2f + i * 6f;
+                devils[i].Born = ViewClock.Time + tuning.dustDevilRest;
                 SetEmitting(devils[i].Ps, false);
                 if (i >= devilCount) devils[i].Ps.Clear(true);
             }
@@ -170,7 +170,6 @@ namespace AgeOfVillages.View
             Lizards(map, focus, now, dt);
             Devils(map, focus, now, dt);
             LaneDust(focus, dt);
-            WalkerDust(m.State, focus, now);
             Motes(focus, dt);
             Smoke(focus, dt);
         }
@@ -265,7 +264,7 @@ namespace AgeOfVillages.View
                 {
                     SetEmitting(d.Ps, false);
                     d.Life = -1f;
-                    d.Born = now + 6f + Noise.Hash(i, Time.frameCount, 9205) * 10f;
+                    d.Born = now + tuning.dustDevilRest * (0.5f + Noise.Hash(i, Time.frameCount, 9205));
                     continue;
                 }
                 d.Pos += (d.Drift + new Vector3(Mathf.Sin(age * 0.9f + i), 0f, Mathf.Cos(age * 0.7f + i)) * 0.4f) * dt;
@@ -431,47 +430,6 @@ namespace AgeOfVillages.View
                     startSize = 0.07f + Noise.Hash(f, 6, 9331) * 0.08f,
                     startLifetime = 4f + Noise.Hash(f, 7, 9331) * 4f,
                     startColor = new Color(sun.r, sun.g, sun.b, 0.5f),
-                }, 1);
-            }
-        }
-
-        // Boots, hooves and wheels raise dust: a few people near the view are looked at each frame, and whoever has moved
-        // since the last look leaves a small puff behind. The pool and the looks are fixed, however many walk.
-        const int Looks = 6;
-        struct Step { public int Id; public Vector3 At; public float When; }
-        readonly Step[] steps = new Step[256];
-        UnitViews walkers;
-        int nextWalker;
-
-        void WalkerDust(MatchState s, Vector3 focus, float now)
-        {
-            if (tune.laneDust <= 0f || s.Units.Count == 0) return;
-            if (walkers == null) { walkers = FindAnyObjectByType<UnitViews>(); if (walkers == null) return; }
-            if (walkers.Hidden) return;
-            int looks = Mathf.Min(Looks, s.Units.Count);
-            for (int i = 0; i < looks; i++)
-            {
-                nextWalker = (nextWalker + 1) % s.Units.Count;
-                int id = s.Units[nextWalker].Id;
-                if (!walkers.TryGet(id, out var view) || view == null || !view.IsVisible) continue;
-                var at = view.Current;
-                if ((at - focus).sqrMagnitude > 26f * 26f) continue;
-                ref var step = ref steps[id & 255];
-                var moved = at - step.At;
-                float far = moved.sqrMagnitude;
-                if (step.Id == id && far < 0.3f) continue;
-                bool walking = step.Id == id && far < 9f && now - step.When < 2.5f;
-                step.Id = id; step.At = at; step.When = now;
-                if (!walking) continue;
-                int f = Time.frameCount + i * 7919;
-                laneDust.Emit(new ParticleSystem.EmitParams
-                {
-                    position = at - moved.normalized * 0.35f + Vector3.up * 0.16f,
-                    velocity = wind * 0.35f + Vector3.up * 0.16f - moved.normalized * 0.15f,
-                    startSize = 0.55f + Noise.Hash(f, 1, 9321) * 0.65f,
-                    startLifetime = 1.2f + Noise.Hash(f, 2, 9322) * 1.1f,
-                    startColor = new Color(Palette.Dust.r, Palette.Dust.g * 0.97f, Palette.Dust.b * 0.92f, 0.3f),
-                    rotation = Noise.Hash(f, 3, 9323) * 360f,
                 }, 1);
             }
         }
