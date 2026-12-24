@@ -64,6 +64,13 @@ namespace AgeOfVillages.Sim
         /// <summary>The sparks a soldier of this finished building carries.</summary>
         public static int Sparks(MatchState s, GameDefs d, Building b) { return Sparks(s, d, b.Owner, LinksAt(s, d, b.Owner, b.Def, b.Origin).Count); }
 
+        /// <summary>The sparks one more link would add to the soldiers of this building; 0 when it sends none, or they carry the most.</summary>
+        public static int Gain(MatchState s, GameDefs d, Building b)
+        {
+            int links = LinksAt(s, d, b.Owner, b.Def, b.Origin).Count;
+            return string.IsNullOrEmpty(d.buildings[b.Def].unlocksUnit) ? 0 : Sparks(s, d, b.Owner, links + 1) - Sparks(s, d, b.Owner, links);
+        }
+
         /// <summary>A soldier just left its building: its sparks, and with Shielded Soldiers its shield.</summary>
         internal static void Sent(MatchState s, GameDefs d, Building from, Unit soldier)
         {

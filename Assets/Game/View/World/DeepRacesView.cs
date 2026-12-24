@@ -5,8 +5,9 @@ namespace AgeOfVillages.View
 {
     /// <summary>
     /// The core game's deep races on the ground: the Ancient Elves' links between buildings (one mesh, made again only when
-    /// a building comes or goes), the jumps of their sparks, the shields; frost under whoever walks slowly from the cold;
-    /// and a ring round a Glacian mouth that closes in while the warning runs. Nothing is drawn in a match without them.
+    /// a building comes or goes) and those the building in hand would have, the jumps of their sparks, the shields; frost
+    /// under whoever walks slowly from the cold; and a ring round a
+    /// Glacian mouth that closes in while the warning runs. Nothing is drawn in a match without them.
     /// </summary>
     public sealed class DeepRacesView : MonoBehaviour
     {
@@ -16,6 +17,7 @@ namespace AgeOfVillages.View
         const float WireHeight = 3.5f; // over the roofs, or the houses hide them
 
         MatchRunner runner;
+        PlacementController placement;
         UnitViews units;
         QuadBatch links, marks;
         Match linksFor;
@@ -26,7 +28,7 @@ namespace AgeOfVillages.View
         public int LinksDrawn { get; private set; }
         public int JumpsDrawn { get; private set; }
 
-        void Awake() { runner = GetComponent<MatchRunner>(); }
+        void Awake() { runner = GetComponent<MatchRunner>(); placement = GetComponent<PlacementController>(); }
 
         void LateUpdate()
         {
@@ -68,6 +70,12 @@ namespace AgeOfVillages.View
 
         void Marks(MatchState s, GameDefs d)
         {
+            if (placement != null && placement.HasSpot) // the wires the building in hand would have here
+            {
+                var bd = d.buildings[placement.Def];
+                var ghost = On(WorldSpace.FootprintCenter(placement.Origin, bd.width, bd.height), WireHeight);
+                foreach (var b in placement.GridLinks) marks.GroundLine(ghost, On(Middle(d, b), WireHeight), 0.08f, Wire);
+            }
             foreach (var z in s.HouseRules.Deep.Zaps)
             {
                 if (s.Tick - z.Tick > 3) continue;

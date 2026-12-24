@@ -571,6 +571,11 @@ namespace AgeOfVillages.View
             }
             if (Placement.Result != PlacementResult.Ok) return;
             foreach (var l in Placement.Links) ShowSynergy(used++, l.A != 0 ? l.A : l.B, StreamNeighbours.Pairs(m.Defs)[l.Pair].name, true); // over each friend, the pair's name
+            foreach (var b in Placement.GridLinks) // Ancient Elves: over each soldier building that links here, the sparks it gains
+            {
+                int more = StreamAncients.Gain(m.State, m.Defs, b);
+                if (more > 0) ShowSynergy(used++, b.Id, "+" + NeighbourText.Sparks(more), true);
+            }
         }
 
         void ShowSynergy(int index, int building, string words, bool good)

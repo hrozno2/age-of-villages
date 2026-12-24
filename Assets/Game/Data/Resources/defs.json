@@ -3392,7 +3392,7 @@
           "without": ["stable"],
           "openTicks": 900, "waitTicks": 600, "travelTicks": 150, "warnTicks": 40, "dazeTicks": 20, "stopTiles": 20, "breakReach": 5000},
         "grid": {
-          "race": "ancient_elf", "name": "The Grid", "cardText": "Buildings side by side link. A soldier carries a spark for each link of its building, and a spark makes one hit jump to a second enemy. Houses, walls and the trails' towers never link.",
+          "race": "ancient_elf", "name": "The Grid", "cardText": "Buildings side by side link. A soldier carries a spark for each link of its building, up to 3, and a spark makes one hit jump to a second enemy. Houses, walls and the trails' towers never link.",
           "gapTiles": 1, "sparkMost": 3, "sparkReach": 3000, "sparkPercent": 40},
         "chillTicks": 30, "chillPercent": 50,
         "covens": {
