@@ -59,7 +59,7 @@ namespace AgeOfVillages.Sim
             public int[] UnitDamage = new int[0], BuildingDamage = new int[0], World = new int[0], Stun = new int[0];
             public bool[] Shielded = new bool[0];
             public Footprint[] Ground = new Footprint[0]; // where each building stands
-            public Vec2i[] At; // and each unit: nobody moves while they fight
+            public int[] East = new int[0], Who = new int[0]; // the units from west to east: how far east, and which one (nobody moves while they fight)
             public readonly List<int> Near = new List<int>(); // see BuildingsNear
         }
 
@@ -68,7 +68,7 @@ namespace AgeOfVillages.Sim
         {
             if (s.Combat == null) s.Combat = new CombatScratch();
             var c = s.Combat;
-            if (c.UnitDamage.Length < s.Units.Count) { c.UnitDamage = new int[s.Units.Count * 2]; c.World = new int[s.Units.Count * 2]; c.Stun = new int[s.Units.Count * 2]; }
+            if (c.UnitDamage.Length < s.Units.Count) { c.UnitDamage = new int[s.Units.Count * 2]; c.World = new int[s.Units.Count * 2]; c.Stun = new int[s.Units.Count * 2]; c.East = new int[s.Units.Count * 2]; c.Who = new int[s.Units.Count * 2]; }
             if (c.BuildingDamage.Length < s.Buildings.Count) c.BuildingDamage = new int[s.Buildings.Count * 2];
             if (c.Shielded.Length < s.Buildings.Count) { c.Shielded = new bool[s.Buildings.Count * 2]; c.Ground = new Footprint[s.Buildings.Count * 2]; }
             System.Array.Clear(c.UnitDamage, 0, s.Units.Count);
@@ -76,7 +76,8 @@ namespace AgeOfVillages.Sim
             System.Array.Clear(c.Stun, 0, s.Units.Count);
             System.Array.Clear(c.BuildingDamage, 0, s.Buildings.Count);
             for (int i = 0; i < s.Buildings.Count; i++) c.Ground[i] = new Footprint(d, s.Buildings[i]);
-            c.At = s.Places();
+            for (int i = 0; i < s.Units.Count; i++) { c.East[i] = s.Units[i].Pos.X; c.Who[i] = i; }
+            System.Array.Sort(c.East, c.Who, 0, s.Units.Count);
             return c;
         }
 
@@ -230,15 +231,17 @@ namespace AgeOfVillages.Sim
             long rangeSq = (long)def.range * def.range, near = defending ? System.Math.Min(rangeSq, reach * reach) : reach * reach;
             var home = defending ? Defence.Home.Of(s, d, u.Owner) : default(Defence.Home);
             int best = -1, bestRange = 0;
-            long bestDist = 0, left = u.Pos.X - reach, right = u.Pos.X + reach;
+            long bestDist = 0;
             // Neutral monsters are fair game only for a hero in the jungle.
             bool jungle = u.IsHero && Teams.Of(s, u).Mode == HeroMode.Jungle;
-            for (int i = 0; i < s.Units.Count; i++)
+            // Only those of like longitude are looked at, for nearly everybody else is too far off; in which order makes no difference.
+            long west = defending ? long.MinValue : u.Pos.X - reach, east = defending ? long.MaxValue : u.Pos.X + reach;
+            for (int k = First(scratch.East, s.Units.Count, west); k < s.Units.Count && scratch.East[k] <= east; k++)
             {
-                if (!defending && (scratch.At[i].X < left || scratch.At[i].X > right)) continue; // first, because nearly everybody is too far off
-                long dist = Geo.DistSq(u.Pos, scratch.At[i]);
-                if (dist > near && !defending) continue;
+                int i = scratch.Who[k];
                 var e = s.Units[i];
+                long dist = Geo.DistSq(u.Pos, e.Pos);
+                if (dist > near && !defending) continue;
                 if (!Sides.Hostile(s, e.Owner, u.Owner) || e.Hp <= 0 || (heroesOnly && !e.IsHero)) continue;
                 if (e.Owner == Camps.Neutral && !jungle && !StreamLate.Charging(s, e)) continue; // the core game: everyone fights the charging Red Ghost
                 if (StreamKinds.OutOfReach(s, d, def, e) || StreamStats.Shut(s, d, e)) continue; // the core game: it flies; nobody can touch it
@@ -257,6 +260,18 @@ namespace AgeOfVillages.Sim
                 best = i; bestRange = range; bestDist = dist;
             }
             return best;
+        }
+
+        // The first of the sorted places that is no further west.
+        static int First(int[] places, int count, long west)
+        {
+            int from = 0, to = count;
+            while (from < to)
+            {
+                int middle = (from + to) / 2;
+                if (places[middle] < west) from = middle + 1; else to = middle;
+            }
+            return from;
         }
 
         // The enemy buildings within reach, in list order: found once, for every kind a unit may attack is among these few.
