@@ -171,7 +171,7 @@ namespace AgeOfVillages.Sim.Tests
                 {
                     x.Run++;
                     if (x.Run == 1) { x.RunAt = s.Tick; x.RunWhy = why; x.RunPos = u.Pos; }
-                    if (x.Run % 20 == 0) x.RunWhy = why;
+                    if (x.Run % 20 == 0 && x.Run <= 100) x.RunWhy = why; // what it was when it had lasted ten seconds
                 }
                 else End(x, i);
                 return what;
