@@ -150,7 +150,7 @@ namespace AgeOfVillages.View.Tests
             foreach (var b in s.Buildings) if (b.Def == camp && b.Owner == 0) built = b;
             Object.FindAnyObjectByType<PlacementController>().Select(built.Id);
             yield return SimWait.Ticks(runner, 3);
-            var line = Object.FindAnyObjectByType<UIDocument>().rootVisualElement.Q<Label>("info-gather");
+            var line = Object.FindAnyObjectByType<UIDocument>().rootVisualElement.Q<Label>("info-output-detail");
             StringAssert.Contains("wood left", line.text);
 
             runner.Restart();

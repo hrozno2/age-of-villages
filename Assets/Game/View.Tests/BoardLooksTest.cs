@@ -26,7 +26,7 @@ namespace AgeOfVillages.View.Tests
             PlaceholderModels.SetRaces(null);
             Wear(0, null, 1); Wear(1, null, 1);
             TownLife.Forced = null;
-            FogOfWar.Force = null;
+            FogOfWar.Force = false; // as FogOffForOtherTests leaves it
         }
 
         static string Folder { get { return System.Environment.GetEnvironmentVariable("AOV_LOOK_SHOTS"); } }
