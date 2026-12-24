@@ -138,7 +138,7 @@ namespace AgeOfVillages.View.Tests
             Assert.IsFalse(Object.FindAnyObjectByType<BoardPanel>().Open, "no board");
             Assert.IsFalse(runner.Session.Hand, "no powers");
             for (int f = 0; f < 6; f++) yield return null;
-            // The next step stands under the one message list (new-player round, 24 Dec), not in a box under the score.
+            // The next step is the one row over the minimap.
             string step = hud.Root.Q<Label>("next-step-text").text;
             Assert.IsTrue(EventFeed.Current.Log, "the core game's list is a log");
             Assert.IsTrue(HudOverlapTest.Shown(hud.Root.Q("event-feed").Q(StreamHud.RowName)), "the next step is there from the start: " + step);
@@ -337,7 +337,7 @@ namespace AgeOfVillages.View.Tests
             tower.Hp = 0;
             yield return SimWait.Ticks(runner, 10);
             var flag = Object.FindAnyObjectByType<HouseRulesView>().GetComponentsInChildren<MeshFilter>(true).Where(x => x.name == "Spot flag").ElementAt(me * Lanes.Count(s.Map) + 1).gameObject;
-            Assert.IsTrue(Enumerable.Range(0, EventFeed.Current.Count).Any(i => EventFeed.Current.TextOf(i).Contains("the spot is yours")), "the log says what it gives");
+            Assert.IsTrue(Enumerable.Range(0, EventFeed.Current.Count).Any(i => EventFeed.Current.TextOf(i).Contains("Your soldiers start further forward now")), "the log says what it gives");
             yield return SimWait.Ticks(runner, 80);
             Assert.IsTrue(flag.activeSelf, "its flag is up");
             Assert.IsTrue(Enumerable.Range(0, EventFeed.Current.Count).Any(i => EventFeed.Current.TextOf(i).Contains("start there now")), "the log says it is won");

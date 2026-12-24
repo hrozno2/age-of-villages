@@ -116,7 +116,7 @@ namespace AgeOfVillages.View
             }
             // The announcer's poster shows in the same place: the line steps aside while one is up.
             if (poster == null && visible) poster = rootElement.Q("poster");
-            bool show = visible && (poster == null || poster.ClassListContains("hidden"));
+            bool show = visible && (!Stream.On(m.State) || WeatherSystem.Active(m.State)) && (poster == null || poster.ClassListContains("hidden"));
             if (show != lineShown)
             {
                 lineShown = show;

@@ -20,6 +20,7 @@ namespace AgeOfVillages.View
         VisualElement root, items;
         Match boundTo;
         int seen;
+        Wagon cart; // ours, as it was at the last look
         float flashUntil = -1f;
         readonly float[] glowUntil = new float[Teams.MaxSize];
         CombatEffects effects;
@@ -57,9 +58,11 @@ namespace AgeOfVillages.View
                 if (e.Kind == ShopEventKind.SignatureMark || e.Kind == ShopEventKind.SignatureFull) { Signature(m, e, me); continue; } // hero paths round
                 if (e.Player != me) continue;
                 if (e.Kind == ShopEventKind.Delivered && e.Count > 0) Spike(m, e);
+                else if (e.Kind == ShopEventKind.WagonLost && Stream.On(m.State)) Robbed(m, me);
                 else if (e.Kind == ShopEventKind.WagonLost && MatchEvents.Current != null)
-                    MatchEvents.Current.Post(new MatchEvent { Kind = MatchEventKind.TownAttack, Side = me, HeroDef = -1, Text = "Supply wagon lost", Sub = Stream.On(m.State) ? "the gear on it is gone" : "Its items are back on the shelf" });
+                    MatchEvents.Current.Post(new MatchEvent { Kind = MatchEventKind.TownAttack, Side = me, HeroDef = -1, Text = "Supply wagon lost", Sub = "Its items are back on the shelf" });
             }
+            cart = me < sh.Players.Length ? sh.Players[me].Wagon.Cart : null;
             float now = ViewClock.Time;
             if (items != null) items.EnableInClassList("compare-cell--flash", now < flashUntil);
             for (int slot = 0; slot < m.State.TeamSize && slot < glowUntil.Length; slot++)
@@ -67,6 +70,16 @@ namespace AgeOfVillages.View
                 var tile = tiles.Get(slot);
                 if (tile != null) tile.EnableInClassList("roster-tile--geared", now < glowUntil[slot]);
             }
+        }
+
+        // The core game: what was on the lost wagon and whose it was. The hero still lacks it, so the shop makes it again.
+        void Robbed(Match m, int me)
+        {
+            if (cart == null || cart.Items.Count == 0 || MatchEvents.Current == null) return;
+            var h = Teams.At(m.State, me, cart.For[0] < 0 ? -2 - cart.For[0] : cart.For[0]);
+            string load = "the " + m.Defs.shop.items[cart.Items[0]].name + " for your " + HudArt.ShortName(MatchEvents.HeroName(m.Defs, h.Def));
+            if (cart.Items.Count > 1) load += " and " + (cart.Items.Count - 1) + " more";
+            MatchEvents.Current.Post(new MatchEvent { Kind = MatchEventKind.WagonLost, Side = me, HeroDef = -1, Text = load });
         }
 
         /// <summary>Hero paths round: the words of the last signature banner (tests).</summary>
