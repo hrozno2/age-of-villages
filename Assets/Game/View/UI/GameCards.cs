@@ -37,6 +37,7 @@ namespace AgeOfVillages.View
             if (bd.powerRadius > 0) c.Effects.Add("Powers buildings within " + bd.powerRadius + "; burns " + bd.woodBurnPerMinute + " wood a minute");
             if (bd.modifiers != null)
                 foreach (var mod in bd.modifiers)
+                    if (mod.source != "Powered") // the electric bonus is said with the Generator, not as a neighbour
                     c.Effects.Add(Signed(mod.percentEach) + " " + StatWord(mod.stat) + " next to " + SourceWord(d, mod));
             if (bd.id == MarketSystem.MarketId && MarketSystem.Live(s, d))
                 c.Effects.Add("Buy and sell wood and food from the resource bar: " + d.market.lot + " for " + d.market.buyWoodGold + " gold to start");
@@ -66,8 +67,10 @@ namespace AgeOfVillages.View
             if (bd.requiresPower) c.Needs.Add("Needs power: a Generator close by (Economy)");
             Want(c, d, HeroNeeds.WantBuilding(s, d, player, def));
             var p = s.Players[player];
-            if (p.Wood < c.Wood * 1000 || p.Gold < c.Gold * 1000) c.Blocked = Short(p, c.Wood, c.Gold);
-            else if (bd.hallTier > TownTech.HallTier(s, player)) c.Blocked = "Needs your hall to be a " + BuyPanel.TierName(d, bd.hallTier);
+            int tier = BuildBoard.HallTierFor(s, d, player, def);
+            if (c.Blocked.Length > 0) { } // at its limit: nothing to save up for
+            else if (p.Wood < c.Wood * 1000 || p.Gold < c.Gold * 1000) c.Blocked = Short(p, c.Wood, c.Gold);
+            else if (tier > TownTech.HallTier(s, player)) c.Blocked = "Needs your hall to be a " + BuyPanel.TierName(d, tier);
             TownPlanLines.AddTo(c, s, d, player, def); // loop-town: liked by, sets
             return c;
         }
@@ -79,7 +82,7 @@ namespace AgeOfVillages.View
             foreach (var e in ShopPanel.Effect(it).Split(new[] { ", " }, System.StringSplitOptions.None)) c.Effects.Add(e);
             var sp = ShopSystem.Of(s, player);
             int paid = sp != null ? ShopSystem.PriceGold(d, sp, item) : it.price;
-            c.Effects.Add("A hero pays " + paid + " gold for it" + (paid != it.price ? " (" + it.price + ", " + sp.Discount + "% catch-up discount)" : ""));
+            if (!Stream.On(s)) c.Effects.Add("A hero pays " + paid + " gold for it" + (paid != it.price ? " (" + it.price + ", " + sp.Discount + "% catch-up discount)" : ""));
             if (it.parts != null && it.parts.Count > 0)
             {
                 var names = new List<string>();
@@ -230,7 +233,7 @@ namespace AgeOfVillages.View
         static string SourceWord(GameDefs d, ModifierDef mod)
         {
             int b = DefIndex.Building(d, mod.sourceId);
-            string name = b >= 0 ? d.buildings[b].name : mod.sourceId;
+            string name = b >= 0 ? d.buildings[b].name : mod.sourceId == "@industry" ? "noisy workplace" : mod.sourceId;
             return mod.radius > 0 ? "each " + name + " within " + mod.radius : "a " + name;
         }
     }

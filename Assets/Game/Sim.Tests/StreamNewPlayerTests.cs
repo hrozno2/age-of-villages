@@ -79,6 +79,25 @@ namespace AgeOfVillages.Sim.Tests
         }
 
         [Test]
+        public void NobodyCanSendTheArmyHomeForGood()
+        {
+            var m = Session(1, BotLevels.Easy);
+            int before = m.Match.State.Players[0].TargetId;
+            m.Enqueue(new SetTarget { Player = 0, TargetId = Targets.Home(m.Match.State) });
+            m.Step(); m.Step();
+            Assert.AreEqual(before, m.Match.State.Players[0].TargetId, "the core game's soldiers always go forward");
+        }
+
+        [Test]
+        public void HeroesAskForNothingTheCoreGameDoesNotHave()
+        {
+            var m = Session(2, BotLevels.Easy);
+            m.BotPlaysHuman = true;
+            for (int i = 0; i < 4800; i++) m.Step();
+            foreach (var c in m.Match.State.Morale.Chat) Assert.AreNotEqual(ChatEvent.AskBond, c.Event, "no asking for soldiers on a board");
+        }
+
+        [Test]
         public void ATownFullOfSoldierBuildingsStillEats()
         {
             var m = Session(1, BotLevels.Easy);

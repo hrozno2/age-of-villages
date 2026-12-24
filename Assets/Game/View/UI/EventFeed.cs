@@ -393,7 +393,7 @@ namespace AgeOfVillages.View
             if (e.At != Vector3.zero) { var at = e.At; go = () => MatchNews.Look(at); }
             string text = Sentence(e.Text);
             if (log && !string.IsNullOrEmpty(e.Sub)) text += ": " + e.Sub; // no poster under it to say the rest
-            Post(kind, (int)e.Kind + ":" + e.Side + ":" + e.HeroDef + ":" + e.Text, text, null, go, Face(e) ?? icon, again);
+            Post(kind, (int)e.Kind + ":" + e.Side + ":" + e.HeroDef + ":" + (e.Kind == MatchEventKind.TowerFell ? e.Sub : e.Text), text, null, go, Face(e) ?? icon, again);
         }
 
         /// <summary>Words in capitals ("HIGH NOON") as a line of normal letters.</summary>

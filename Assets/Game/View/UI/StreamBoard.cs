@@ -52,6 +52,7 @@ namespace AgeOfVillages.View
 
         public void Build(VisualElement root, MatchRunner matchRunner)
         {
+            Open = false;
             runner = matchRunner;
             placement = Object.FindAnyObjectByType<PlacementController>();
             var old = root.Q(WindowName);

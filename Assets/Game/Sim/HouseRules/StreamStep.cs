@@ -54,11 +54,13 @@ namespace AgeOfVillages.Sim
                 foreach (var k in r.kinds)
                 {
                     int def = SoldierBuilding(d, k.unit);
-                    if (def < 0 || kinds.Contains(def) || d.buildings[def].hallTier > TownTech.HallTier(s, player) || !Stream.Offered(s, d, def, player)) continue;
+                    if (def < 0 || kinds.Contains(def) || BuildBoard.HallTierFor(s, d, player, def) > TownTech.HallTier(s, player) || !Stream.Offered(s, d, def, player)) continue;
                     next = d.buildings[def].id;
                     break;
                 }
-                return Place(s, d, player, next ?? "sheriff", "Soldiers " + alive + " of " + room + ": another soldier building sends more.");
+                if (next == null) // every kind stands: one more of the first that is not at its limit
+                    foreach (int def in kinds) if (!Stream.AtCap(s, d, player, def) && Stream.Offered(s, d, def, player)) { next = d.buildings[def].id; break; }
+                if (next != null) return Place(s, d, player, next, "Soldiers " + alive + " of " + room + ": another soldier building sends more.");
             }
             if (posts >= 3 && s.HouseRules.AllWait[player] == 0)
             {

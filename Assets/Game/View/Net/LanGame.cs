@@ -223,9 +223,10 @@ namespace AgeOfVillages.View
         public static MatchSession SessionFor(LanSetup lan, GameDefs defs)
         {
             ObjectiveChoice.Ensure();
+            bool core = (HouseRules.Read(defs, lan.HouseRules) & HouseRule.Stream) != 0; // the core game has no powers
             return new MatchSession(lan.Layout, lan.Seed, MatchSession.DefaultTeamSize(lan.Layout), 0, defs, null, factions: lan.FactionsOrNull,
                 botLevel: string.IsNullOrEmpty(lan.BotLevel) ? null : lan.BotLevel, races: lan.RacesOrNull, weather: string.IsNullOrEmpty(lan.Weather) ? null : lan.Weather, houseRules: lan.HouseRules,
-                objective: lan.BigFights ? ObjectiveSystem.Fights : null, openCalls: true, hand: true);
+                objective: lan.BigFights ? ObjectiveSystem.Fights : null, openCalls: true, hand: !core);
         }
 
         /// <summary>Whether anyone plays this side; a side with nobody is the bot's.</summary>

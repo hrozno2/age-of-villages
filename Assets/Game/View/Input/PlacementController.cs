@@ -241,7 +241,7 @@ namespace AgeOfVillages.View
                 var at = cam.WorldToScreenPoint(WorldSpace.FootprintCenter(b.Origin, bd.width, bd.height));
                 if (at.z > 0f && screen.Contains(new Vector2(at.x, at.y))) ids.Add(b.Id);
             }
-            SelectGroup(ids);
+            if (ids.Count > 0) SelectGroup(ids); // an empty box is a click that slipped: what it picked stays
         }
 
         // A press on the map arms the box; moving BoxPixels makes it a box; letting go selects what is inside. A second
@@ -297,6 +297,7 @@ namespace AgeOfVillages.View
             {
                 // A paused or finished match takes no building orders; the menu or end screen covers the world.
                 Cancel();
+                Boxing = boxArmed = false;
                 if (m.State.Winner != Winner.None) Select(0);
                 return;
             }

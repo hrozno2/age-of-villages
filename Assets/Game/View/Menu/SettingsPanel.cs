@@ -39,7 +39,7 @@ namespace AgeOfVillages.View
             Stepper(rows, refresh, "settings-quality", "Graphics", () => GraphicsQuality.Names[(int)GraphicsQuality.Current],
                 d => GraphicsQuality.Set((GraphicsQuality.Level)Mathf.Clamp((int)GraphicsQuality.Current + d, 0, 2)));
             Switch(rows, refresh, "settings-edgepan", "Edge scroll", () => GameSettings.EdgePan, GameSettings.SetEdgePan, "On", "Off");
-            Switch(rows, refresh, "settings-wasd", "Move the view with WASD", () => GameSettings.Wasd, GameSettings.SetWasd, "On", "Off");
+            if (!SkirmishSetup.CoreFirst) Switch(rows, refresh, "settings-wasd", "Move the view with WASD", () => GameSettings.Wasd, GameSettings.SetWasd, "On", "Off");
             Switch(rows, refresh, "settings-tips", "Tips", () => GameSettings.Tips, GameSettings.SetTips, "On", "Off");
             Switch(rows, refresh, "settings-marks", GroundMarks.Title, () => GroundMarks.Always, GroundMarks.SetAlways, "Always", "When needed");
             Switch(rows, refresh, "settings-audiologs", "Audiologs", () => Audiologs.On, Audiologs.SetOn, "On", "Off");
@@ -47,7 +47,7 @@ namespace AgeOfVillages.View
             Cine.CineSettings.AddRow(rows, refresh); // cine: Cinematics Full / Short / Off
 
             var foot = MenuUi.Box("menu-row menu-row--end", rows);
-            foot.Add(MenuUi.Button("settings-back", "Back", back, true));
+            foot.Add(MenuUi.Button("settings-back", "Back", () => { PlayerPrefs.Save(); back(); }, true));
             rows.schedule.Execute(() => { foreach (var r in refresh) r(); }).Every(RefreshMs);
         }
 
@@ -73,7 +73,7 @@ namespace AgeOfVillages.View
             var play = Group(left, "Game");
             Switch(play, refresh, "settings-edgepan", "Edge scroll", () => GameSettings.EdgePan, GameSettings.SetEdgePan, "On", "Off",
                 () => "The map scrolls when the pointer touches the edge of the screen.");
-            Switch(play, refresh, "settings-wasd", "Move the view with WASD", () => GameSettings.Wasd, GameSettings.SetWasd, "On", "Off",
+            if (!SkirmishSetup.CoreFirst) Switch(play, refresh, "settings-wasd", "Move the view with WASD", () => GameSettings.Wasd, GameSettings.SetWasd, "On", "Off",
                 () => "W, A, S and D move the view, as the arrow keys do.");
             Switch(play, refresh, "settings-tips", "Tips", () => GameSettings.Tips, GameSettings.SetTips, "On", "Off",
                 () => "Hints, the next step and your heroes' requests in the message log. Off: only warnings and what happens in the match.");
@@ -110,7 +110,7 @@ namespace AgeOfVillages.View
             }
 
             var foot = MenuUi.Box("menu-row menu-row--end", rows);
-            foot.Add(MenuUi.Button("settings-back", "Back", back, true));
+            foot.Add(MenuUi.Button("settings-back", "Back", () => { PlayerPrefs.Save(); back(); }, true));
             rows.schedule.Execute(() => { foreach (var r in refresh) r(); }).Every(RefreshMs);
         }
 

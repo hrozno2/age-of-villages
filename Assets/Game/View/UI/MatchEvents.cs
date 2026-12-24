@@ -60,7 +60,8 @@ namespace AgeOfVillages.View
         int[] deaths = new int[0];
         readonly int[] kills = new int[2];
         readonly List<TowerMark> towers = new List<TowerMark>();
-        string bossName = "The Thunderbird";
+        /// <summary>The great monster that was up last, by name.</summary>
+        public static string LastBoss { get; private set; } = "The Thunderbird";
         bool bossUp, sundown, alertOn, ghostCharge;
         int noonSteps;
         readonly int[] bossKills = new int[Sides.MaxSeats];
@@ -143,8 +144,8 @@ namespace AgeOfVillages.View
             {
                 int boss = BossCamp(s, d);
                 bool up = boss >= 0 && s.Lane.Camps[boss].Up;
-                if (up) bossName = BossName(s, d);
-                if (up && !bossUp) Raise(MatchEventKind.BossRisen, -1, -1, bossName + " has risen", RisenLine(s), Vector3.zero);
+                if (up) LastBoss = BossName(s, d);
+                if (up && !bossUp) Raise(MatchEventKind.BossRisen, -1, -1, LastBoss + " has risen", RisenLine(s), Vector3.zero);
                 bossUp = up;
                 bool charge = StreamLate.GhostCharges(s); // the core game: the Red Ghost charges a town
                 if (charge && !ghostCharge)
@@ -156,7 +157,7 @@ namespace AgeOfVillages.View
                 for (int side = 0; side < bossKills.Length && side < s.Lane.BossKills.Length; side++)
                 {
                     if (s.Lane.BossKills[side] > bossKills[side])
-                        Raise(MatchEventKind.BossTaken, side, -1, bossName + " is down",
+                        Raise(MatchEventKind.BossTaken, side, -1, LastBoss + " is down",
                             !Stream.On(s) ? HudArt.SideName(side, runner.HumanPlayer) + " carry its storm" : side == runner.HumanPlayer ? "your heroes have its prize" : "their heroes have its prize", Vector3.zero);
                     bossKills[side] = s.Lane.BossKills[side];
                 }

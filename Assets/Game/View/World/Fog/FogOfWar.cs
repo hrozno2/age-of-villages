@@ -172,13 +172,13 @@ namespace AgeOfVillages.View
             return setup == null || setup.FogOfWar;
         }
 
-        // A cutscene or a replay. A map event's short scene flies over the running match: the fog stays for that one.
+        // A cutscene or a replay that holds the match. Over a running match (a map event, the duel, LAN) the fog stays.
         static bool SceneOn
         {
             get
             {
                 var cine = CineDirector.Current;
-                return cine != null && cine.Playing && cine.PlayingId != "mapEvent";
+                return cine != null && cine.Playing && current != null && (current.runner.Paused || current.runner.Match.State.Winner != Winner.None);
             }
         }
 

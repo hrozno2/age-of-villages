@@ -86,14 +86,15 @@ namespace AgeOfVillages.View
             for (int l = -1; l < Lanes.Count(c.S.Map); l++)
             {
                 int lane = l;
+                int every = BuildBoard.TrainTicks(c.S, c.D, c.Player, places.trainEveryTicks);
                 string name = lane < 0 ? "Weakest trail" : LaneName(lane);
                 into.Add(new BuildingAction
                 {
                     Name = "train-lane-" + lane, Icon = lane < 0 ? "set" : Icons[lane % Icons.Length], Group = "The train goes down", What = name,
-                    Title = () => (lane < 0 ? "The train takes the weakest enemy trail" : "The train goes down the " + name) + ": " + places.trainSoldiers + " soldiers every " + HudArt.Clock(HudArt.Seconds(places.trainEveryTicks)) + ", next in " + HudArt.Clock(HudArt.Seconds(c.S.HouseRules.TrainWait[c.Player])),
+                    Title = () => (lane < 0 ? "The train takes the weakest enemy trail" : "The train goes down the " + name) + ": " + places.trainSoldiers + " soldiers every " + HudArt.Clock(HudArt.Seconds(every)) + ", next in " + HudArt.Clock(HudArt.Seconds(c.S.HouseRules.TrainWait[c.Player])),
                     Cost = () => c.S.HouseRules.TrainLane[c.Player] == lane ? "on" : lane < 0 ? "Weakest" : name.Split(' ')[0],
                     Blocked = () => c.S.HouseRules.TrainLane[c.Player] == lane ? "Done" : "",
-                    Progress = () => lane == c.S.HouseRules.TrainLane[c.Player] && c.S.HouseRules.TrainWait[c.Player] > 0 ? 1f - c.S.HouseRules.TrainWait[c.Player] / (float)places.trainEveryTicks : -1f,
+                    Progress = () => lane == c.S.HouseRules.TrainLane[c.Player] && c.S.HouseRules.TrainWait[c.Player] > 0 ? 1f - c.S.HouseRules.TrainWait[c.Player] / (float)every : -1f,
                     Run = () => c.Send(new SetTrainLane { Player = c.Player, Lane = lane }),
                 });
             }

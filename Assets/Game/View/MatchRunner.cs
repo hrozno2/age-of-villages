@@ -363,6 +363,7 @@ namespace AgeOfVillages.View
             if (cam != null)
                 save.Extras["camera"] = string.Join(",", F(cam.Focus.x), F(cam.Focus.z), F(cam.Height));
             if (CampaignBattle.Fighting != null && CampaignBattle.Fighting.Seed == Session.Seed) save.Extras[CampaignBattle.SaveKey] = Session.Seed.ToString(CultureInfo.InvariantCulture);
+            SkirmishSetup.Write(save);
             if (logFile != null && logFile.Path != null) save.Extras["log"] = System.IO.Path.GetFileName(logFile.Path);
             try { if (soon) SaveSlots.WriteSoon(slot, save); else SaveSlots.Write(slot, save); }
             catch (Exception e)
@@ -392,7 +393,8 @@ namespace AgeOfVillages.View
             if (save.Version < 1 || save.Version > SaveFile.CurrentVersion) { Notice?.Invoke(NewerSaveMessage); return; }
             // Another map's match has buildings of its own that joined these defs when it began: a save from a different map
             // is read with clean ones, or some of its own (the echo of a guard post) would be missing.
-            if (save.Layout != Layout) defs = DefsLoader.Load();
+            // The core game changes some numbers of the defs too: always clean ones.
+            defs = DefsLoader.Load();
             replaySlot = slot;
             // A sealed file that does not match its seal (cut short or changed) is not restored from: its orders are
             // replayed from tick 0 behind the loading card's bar, and checked against the saved checksum.
@@ -550,6 +552,11 @@ namespace AgeOfVillages.View
         {
             if (int.TryParse(save.Extra("speed"), NumberStyles.Integer, CultureInfo.InvariantCulture, out var speed)) DebugSpeed = Mathf.Clamp(speed, 1, 64);
             CampaignBattle.Resume(save); // campaign: a battle's save is that battle again
+            if (CampaignBattle.Fighting == null)
+            {
+                SkirmishSetup.Read(save); // its fog and flags, and what Play again starts
+                Banners.ForMatch(SkirmishSetup.Last, HumanPlayer);
+            }
             MatchStarted?.Invoke();
             var cam = FindAnyObjectByType<RtsCamera>();
             var parts = save.Extra("camera")?.Split(',');

@@ -619,11 +619,12 @@ namespace AgeOfVillages.View
                     return "Can't build in the forest";
                 case PlacementResult.CannotAfford:
                     var p = m.State.Players[runner.HumanPlayer];
-                    bool wood = p.Wood < bd.costWood * 1000, gold = p.Gold < bd.costGold * 1000;
+                    FactionSystem.BuildingCost(m.State, m.Defs, runner.HumanPlayer, def, out int needWood, out int needGold);
+                    bool wood = p.Wood < needWood * 1000, gold = p.Gold < needGold * 1000;
                     return wood && gold ? "Not enough wood and gold" : gold ? "Not enough gold" : "Not enough wood";
                 case PlacementResult.BlocksTownHall: return "Would wall in your town hall";
                 case PlacementResult.Unreachable: return "Your builder couldn't reach it";
-                case PlacementResult.NeedsTier: return "Needs " + BuyPanel.TierName(m.Defs, bd.hallTier);
+                case PlacementResult.NeedsTier: return "Needs your hall to be a " + BuyPanel.TierName(m.Defs, BuildBoard.HallTierFor(m.State, m.Defs, runner.HumanPlayer, def));
                 // Gathering round
                 case PlacementResult.NeedsPoint: return "Build it on a resource point";
                 case PlacementResult.PointTaken: return "That point is already claimed";
@@ -636,7 +637,7 @@ namespace AgeOfVillages.View
                 case PlacementResult.OutOfSight: return "None of your fighters can see that spot";
                 case PlacementResult.LedgerCap: return "One " + m.Defs.bargains.ledger.name + " per town"; // Hag Covens
                 // town-wall round
-                case PlacementResult.KindCap: return "You have " + m.Defs.houseRules.stream.kindCap + " of these already: build another kind";
+                case PlacementResult.KindCap: return StreamPlaces.AtCap(m.State, m.Defs, runner.HumanPlayer, def) ? "A town has only one" : "You have " + m.Defs.houseRules.stream.kindCap + " of these already: build another kind";
                 case PlacementResult.TowerCap: return "Tower limit reached (" + FortSystem.TowerCap(m.State, m.Defs) + "): upgrade a tower instead";
                 case PlacementResult.OutpostCap: return "Outpost limit reached (" + Outworks.Cap(m.State, m.Defs, runner.HumanPlayer) + "): raise the town hall for more";
                 case PlacementResult.OutpostInTown: return "Outposts go out by the resource points";
