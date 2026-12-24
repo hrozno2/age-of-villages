@@ -3030,7 +3030,8 @@
           {"id": "innertower", "armor": 30, "magicResist": 30},
           {"id": "watchtower", "armor": 15, "magicResist": 15},
           {"id": "gatlingtower", "armor": 20, "magicResist": 10},
-          {"id": "sharpshootertower", "armor": 15, "magicResist": 15}
+          {"id": "sharpshootertower", "armor": 15, "magicResist": 15},
+          {"id": "gallerymouth", "armor": 100, "magicResist": 100}
         ]
       },
       "abilityPercent": 160,

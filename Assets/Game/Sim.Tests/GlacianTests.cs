@@ -81,7 +81,7 @@ namespace AgeOfVillages.Sim.Tests
         public void TheMouthShutsByItselfAndTheNextWaits()
         {
             var m = Open();
-            Run(m, Rules(m).openTicks + Rules(m).travelTicks + 5);
+            for (int i = 0; i < Rules(m).openTicks + Rules(m).travelTicks + 5; i++) { if (Mouth(m) != null) Mouth(m).Hp = 5000; m.Tick(); } // nobody breaks it
             Assert.AreEqual(0, Side(m).Mouth);
             Assert.AreEqual(0, Side(m).Razed);
             Assert.Greater(Side(m).Wait, 0);
