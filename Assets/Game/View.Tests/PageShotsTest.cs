@@ -26,7 +26,7 @@ namespace AgeOfVillages.View.Tests
         {
             "Trail marks", "Effect rings", "Hero rings", "Status marks", "Damage numbers", "Gold sack rings", "Claim rings", "Good neighbours",
             "Map event marks", "Map event ground", "Frontier ground", "Race marks", "Supply roads", "Supplied frames", "Unsupplied frames", "Freight stripe",
-            "Site pointed at", "Gathering by hand",
+            "Site pointed at", "Gathering by hand", "Relic",
         };
 
         string folder, only, rootBefore;
@@ -86,42 +86,32 @@ namespace AgeOfVillages.View.Tests
             {
                 yield return Open(MapLayout.Badlands, 1, "", "");
                 Light(0.6f, 0f, -50f);
-                yield return Play(6900);
-                yield return Gates("early");
-                yield return Fight("battle-b", 7980, 36, Past(2, 0.5f, 11f, 4f), Past(2, 0f, 10f, 3f), Past(2, 1.5f, 13f, 4.5f));
+                yield return Fight("town", 7980, 36, Past(2, 0f, 10f, 3f), Past(2, 0.5f, 11f, 4f));
                 yield return MatchScreen("match");
                 yield return Boards("choice");
-                yield return Play(8900);
-                yield return Live(2f);
-                yield return Look("town", TownLookViewTest.HallCentre(runner.Match, 0), null, Round(45f, 11f, 19f), Round(340f, 13f, 21f), Round(60f, 9f, 17f), Round(20f, 13f, 21f));
-                yield return Gates("late");
-                yield return Fight("battle-c", 8960, 40, Past(2, -1.9f, 8f, 2.9f), Past(2, -1.6f, 6.5f, 2.3f, 36f), Past(0, -1.1f, 4.5f, 1.6f, 36f));
-                yield return Fight("battle-d", 9290, 34, Round(45f, 11f, 11f, 2f), Round(45f, 13f, 10f, 3f), Round(52f, 11f, 11f, 2.5f), Round(35f, 11f, 11f, 1f), Round(45f, 9f, 9f, 1.5f));
+                yield return Fight("battle", 9290, 34, Round(45f, 11f, 11f, 2f), Round(45f, 11.5f, 11.5f, 1.2f), Round(42f, 12f, 12f, 1.5f), Round(45f, 9f, 9f, 1.5f));
             }
             if (Wanted("monster"))
             {
                 yield return Open(MapLayout.Badlands, 2, "", "");
-                Light(0.6f, 0f, -50f);
-                yield return Fight("battle-e", 7480, 38, Past(2, 1.1f, 4.5f, 1.6f), Past(2, 1.3f, 5.2f, 1.7f, 36f), Past(0, -1.1f, 4.5f, 1.6f, 36f), Past(2, 1.9f, 6.5f, 2.2f));
-                yield return Beast("monster-b", 10710, 5f, Past(2, 1.9f, 9.5f, 3f, 38f), Past(0, 1.9f, 9.5f, 2.6f, 40f), Past(0, 1.9f, 8f, 2f, 42f), Past(3, -1.9f, 9.5f, 2.6f, 38f));
+                Light(0.25f, 0f, 55f);
+                yield return Fight("battle-near", 7480, 38, Past(2, 1.1f, 4.5f, 1.6f), Past(2, 1.3f, 5.2f, 1.7f, 36f));
+                yield return Beast("monster", 10710, 5f, Past(2, 1.9f, 8f, 3f, 37f), Past(2, 1.4f, 7f, 2.4f, 42f), Past(0, 1.9f, 8f, 2.6f, 38f), Past(2, 2.4f, 7f, 2.2f, 42f));
             }
             if (Wanted("lava"))
             {
                 yield return Open(MapLayout.AshfallCaldera, 2, "human", "orc");
                 Light(0.4f, 0f, -50f);
-                Place[] river = { Round(225f, 13f, 29f, 0f, 27f), Round(225f, 10f, 24f, 0f, 30f), Round(215f, 13f, 30f, 0f, 25f), Round(45f, 13f, 29f, 0f, 27f), Round(205f, 12f, 25f, 0f, 28f), Round(180f, 11f, 15f), Past(1, 1.1f, 5.5f, 1.8f) };
-                yield return Beast("lava-a", 4330, 5f, river);
-                yield return Beast("lava-c", 7790, 5f, river);
+                yield return Beast("lava", 4330, 5f, Round(205f, 13f, 21f, 0f, 30f), Round(205f, 12f, 25f, 0f, 28f), Round(200f, 15f, 21f, -2f, 32f), Round(212f, 14f, 22f, -2f, 30f), Round(180f, 11f, 13f));
             }
             if (Wanted("snow"))
             {
                 yield return Open(MapLayout.LongwinterHollow, 1, "human", "glacian");
-                yield return Play(6670);
-                Bring("snowfall");
                 Light(-1f, 0f, 55f);
-                yield return Fight("snow-a", 6680, 30, Past(0, -1.9f, 8f, 2.9f), Past(0, 1.9f, 8f, 2.9f), Past(0, -1f, 4.5f, 1.6f));
-                Light(0f, 0f, -50f);
-                yield return Fight("snow-c", 8290, 38, Past(3, -1.1f, 4.5f, 1.6f), Past(3, 1.1f, 5f, 1.8f, 36f), Past(1, -1.9f, 8f, 2.9f), Past(4, 1.1f, 5.5f, 1.8f, 36f));
+                yield return Fight("snow-tower", 6680, 30, Past(0, 1.9f, 8f, 2.9f), Past(0, 1.5f, 6.5f, 2.3f, 36f));
+                yield return Play(7920);
+                Bring("snowfall");
+                yield return Fight("snow", 8290, 38, Past(3, -1.1f, 4.5f, 1.6f), Past(3, -1.1f, 5f, 1.8f, 36f), Past(2, 1.1f, 4.5f, 1.6f), Past(4, 1.1f, 5f, 1.8f, 36f));
             }
         }
 
@@ -132,27 +122,23 @@ namespace AgeOfVillages.View.Tests
         {
             var tapes = Object.FindAnyObjectByType<AudiologPlayer>(); // else its box joins every screen
             if (tapes != null) tapes.enabled = false;
-            for (int i = 0; i < 3; i++)
-                foreach (float seconds in new[] { 1.4f, 2f })
-                {
-                    MenuShot.ForcedSeed = 1000 + i * 7919;
-                    yield return SceneManager.LoadSceneAsync(MatchLaunch.MenuScene);
-                    yield return null; yield return null;
-                    var doc = Object.FindAnyObjectByType<MainMenu>().GetComponent<UIDocument>();
-                    doc.rootVisualElement.Clear();
-                    // The board under the name is cut off: the letters alone.
-                    var name = new VisualElement();
-                    name.style.position = Position.Absolute;
-                    name.style.left = 80f; name.style.top = 80f; name.style.width = 900f; name.style.height = 285f;
-                    name.style.overflow = Overflow.Hidden;
-                    var word = new Wordmark("Age of", "Villages", "");
-                    word.Q("menu-tagline").style.display = DisplayStyle.None;
-                    word.style.height = 370f; word.style.flexShrink = 0f;
-                    name.Add(word);
-                    doc.rootVisualElement.Add(name);
-                    cam = Camera.main;
-                    yield return Screen("banner-" + i + "-" + seconds, doc, 2560, 1097, seconds, 0f);
-                }
+            MenuShot.ForcedSeed = 1000;
+            yield return SceneManager.LoadSceneAsync(MatchLaunch.MenuScene);
+            yield return null; yield return null;
+            var doc = Object.FindAnyObjectByType<MainMenu>().GetComponent<UIDocument>();
+            doc.rootVisualElement.Clear();
+            // The board under the name is cut off: the letters alone.
+            var name = new VisualElement();
+            name.style.position = Position.Absolute;
+            name.style.left = 80f; name.style.top = 80f; name.style.width = 900f; name.style.height = 285f;
+            name.style.overflow = Overflow.Hidden;
+            var word = new Wordmark("Age of", "Villages", "");
+            word.Q("menu-tagline").style.display = DisplayStyle.None;
+            word.style.height = 370f; word.style.flexShrink = 0f;
+            name.Add(word);
+            doc.rootVisualElement.Add(name);
+            cam = Camera.main;
+            yield return Screen("banner", doc, 2560, 1097, 2f, 0f);
             if (tapes != null) tapes.enabled = true;
         }
 
@@ -163,22 +149,18 @@ namespace AgeOfVillages.View.Tests
             var menu = Object.FindAnyObjectByType<MainMenu>();
             var doc = menu.GetComponent<UIDocument>();
             cam = Camera.main;
-            foreach (int seed in new[] { 5, 8 })
+            CampaignSaveSystem.Delete(); // in this test's own folder
+            menu.ShowCampaign();
+            var c = (CampaignScreen)menu.Campaign;
+            c.StartNew("compact", 5);
+            for (int turn = 1; turn <= 8 && !c.Game.Over; turn++)
             {
-                CampaignSaveSystem.Delete(); // in this test's own folder
-                menu.ShowCampaign();
-                var c = (CampaignScreen)menu.Campaign;
-                c.StartNew("compact", seed);
-                for (int turn = 1; turn <= 9 && !c.Game.Over; turn++)
-                {
-                    var near = c.Game.Targets(c.Game.Player);
-                    if (near.Count > 0) c.SelectRegion(near[0]);
-                    if (turn == 1 || turn >= 6) yield return Screen("campaign-" + seed + "-" + turn, doc, 1920, 1080, 1f);
-                    if (turn == 8) { c.Map.ZoomBy(0.01f); yield return Screen("campaign-" + seed + "-whole", doc, 1920, 1080, 1.5f); }
-                    if (near.Count > 0 && c.AttackBlock(near[0]) == null) { c.Attack(near[0]); FrontendShotsTest.CampaignFree(c); }
-                    c.EndTurn();
-                    FrontendShotsTest.CampaignFree(c);
-                }
+                var near = c.Game.Targets(c.Game.Player);
+                if (near.Count > 0) c.SelectRegion(near[0]);
+                if (turn == 8) { yield return Screen("campaign", doc, 1920, 1080, 1f); yield break; }
+                if (near.Count > 0 && c.AttackBlock(near[0]) == null) { c.Attack(near[0]); FrontendShotsTest.CampaignFree(c); }
+                c.EndTurn();
+                FrontendShotsTest.CampaignFree(c);
             }
         }
 
@@ -291,20 +273,6 @@ namespace AgeOfVillages.View.Tests
             return best;
         }
 
-        // Every gate of the own town, from outside, with the town behind it.
-        IEnumerator Gates(string name)
-        {
-            var hall = TownLookViewTest.HallCentre(runner.Match, 0);
-            int n = 0;
-            foreach (var b in s.Buildings.FindAll(b => b.Hp > 0 && b.Owner == 0 && runner.Match.Defs.buildings[b.Def].id == "gate"))
-            {
-                var at = new Vector3(b.Origin.X + 0.5f, 0f, b.Origin.Y + 0.5f);
-                float yaw = Quaternion.LookRotation(hall - at).eulerAngles.y;
-                Debug.Log("[page] gate " + n + " at " + at + ", town towards " + yaw);
-                yield return Look("gate-" + name + "-" + n++, at, null, Round(yaw, 14f, 13f), Round(yaw + 30f, 14f, 13f), Round(yaw - 30f, 14f, 13f));
-            }
-        }
-
         // ---------------- The screen as a player has it ----------------
 
         // The town on one side, the fight nearest to it on the other.
@@ -320,7 +288,7 @@ namespace AgeOfVillages.View.Tests
         {
             rts.LookAt(TownLookViewTest.HallCentre(runner.Match, 0), RtsCamera.HomeHeight);
             BuildBoardHud.SetOpen(true);
-            yield return Screen(name + "-board", Hud(), 1920, 1080, 0.5f, 0.8f);
+            yield return Screen(name, Hud(), 1920, 1080, 0.5f, 0.8f);
             BuildBoardHud.SetOpen(false);
             var shop = ShopSystem.BuildingOf(s, runner.HumanPlayer);
             var hand = Object.FindAnyObjectByType<PlacementController>();
@@ -366,11 +334,9 @@ namespace AgeOfVillages.View.Tests
             day.Apply(Mathf.Max(0f, -dusk), Mathf.Max(0f, dusk));
             day.TurnSun(cam.transform.eulerAngles.y + side);
             yield return null; // what always faces the camera turns to it
-            foreach (var n in Marks)
-            {
-                var go = GameObject.Find(n);
-                if (go != null) foreach (var t in go.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = MarkNeeds.Layer;
-            }
+            foreach (var mark in Object.FindObjectsByType<Transform>())
+                if (System.Array.IndexOf(Marks, mark.name) >= 0)
+                    foreach (var part in mark.GetComponentsInChildren<Transform>(true)) part.gameObject.layer = MarkNeeds.Layer;
             yield return null;
             Save(name, wide, wide * 9 / 16, null);
         }
@@ -439,7 +405,7 @@ namespace AgeOfVillages.View.Tests
         {
             var settings = doc.panelSettings;
             var world = new RenderTexture(w, h, 24);
-            var ui = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32);
+            var ui = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32) { antiAliasing = 4 }; // smooth letters
             settings.targetTexture = ui;
             settings.clearColor = true;
             settings.colorClearValue = new Color(0f, 0f, 0f, 0f);
