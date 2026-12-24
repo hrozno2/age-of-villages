@@ -17,6 +17,13 @@ namespace AgeOfVillages.Sim
             return players[player].HallTier;
         }
 
+        /// <summary>The hall's step as the player reads it everywhere: "Hall level 2 (Town)".</summary>
+        public static string TierName(GameDefs d, int tier)
+        {
+            var tiers = Rules(d).hallTiers;
+            return "Hall level " + tier + (tiers != null && tier > 1 && tier <= tiers.Count ? " (" + tiers[tier - 1].name + ")" : "");
+        }
+
         /// <summary>The number of hall tiers in the defs, or 1 when there are none.</summary>
         public static int MaxTier(GameDefs d)
         {

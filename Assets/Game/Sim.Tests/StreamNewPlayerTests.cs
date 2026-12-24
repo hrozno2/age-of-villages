@@ -44,6 +44,7 @@ namespace AgeOfVillages.Sim.Tests
                 case StepKind.Staff: m.Enqueue(new AutoWorkers { Player = 0, BuildingId = step.Subject }); break;
                 case StepKind.Level: m.Enqueue(new BuyLevel { Player = 0, BuildingId = step.Subject }); break;
                 case StepKind.Hall: m.Enqueue(new BuyHallTier { Player = 0 }); break;
+                case StepKind.Buy: for (int i = 0; i < step.Subject; i++) m.Enqueue(new Trade { Player = 0, MarketId = MarketSystem.FirstMarket(s, d, 0).Id, Give = Resource.Gold, Get = Resource.Wood }); break;
                 case StepKind.All: m.Enqueue(new SendAll { Player = 0, Lane = step.Subject }); break;
             }
             return step;

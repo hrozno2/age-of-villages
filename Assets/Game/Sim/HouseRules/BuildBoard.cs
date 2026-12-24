@@ -17,7 +17,7 @@ namespace AgeOfVillages.Sim
     //   BuildBoard.NextPointAt(s, d, player)    finished buildings counted, and how many the next point needs
     //   BuildBoard.Look(s, d, player)           the build's look id ("ironroofs", "redbarns", "stripedcanvas"), or null
     //   BuildBoard.CanPickBuild / CanPickBranch / CanPickPerk   whether that pick is taken now
-    //   BuildBoard.SeesEnemyHeroes(s, d, p)     Wanted Posters: show the enemy heroes on the map
+    //   BuildBoard.SeesEnemyHeroes(s, d, p)     See Enemy Heroes: show them on the map
     //   Each option has .id, .name and .text for its card; a build also .look and .card (the hero path card's id).
     //   Commands: PickBuild { Build }, PickBranch { Step, Option }, PickPerk { Perk }.
     //   Events: HouseRuleEventKind.BoardPicked (Hero: 0 build, 1 Town, 2 Boomtown, 3 perk; Gold: the option's index),
@@ -86,6 +86,8 @@ namespace AgeOfVillages.Sim
         public string look, card;
         /// <summary>The people whose board it is on; empty: Humans, and any people without builds of its own.</summary>
         public string race;
+        /// <summary>The one build of its people the board recommends to a new player.</summary>
+        public bool firstPick;
         /// <summary>What the shop sells: a leaning (houseRules.stream.itemLists), or every item by its id (see StreamItems.ListOf).</summary>
         public string itemList;
         public List<string> items;
@@ -399,17 +401,17 @@ namespace AgeOfVillages.Sim
             return false;
         }
 
-        /// <summary>Wanted Posters: the player's map shows the enemy heroes.</summary>
+        /// <summary>See Enemy Heroes: the player's map shows the enemy heroes.</summary>
         public static bool SeesEnemyHeroes(MatchState s, GameDefs d, int player) { return First(s, d, player, o => o.seeHeroes) != null; }
 
-        /// <summary>Lookout: percent further the player's towers see.</summary>
+        /// <summary>Towers See Further: percent further the player's towers see.</summary>
         public static int TowerSightPercent(MatchState s, GameDefs d, int player)
         {
             var o = First(s, d, player, x => x.towerSightPercent > 0);
             return o != null ? o.towerSightPercent : 0;
         }
 
-        /// <summary>An enemy hero fell: Posse and Bounty Board pay their towns.</summary>
+        /// <summary>An enemy hero fell: Posse and Gold for Hero Kills pay their towns.</summary>
         public static void HeroDown(MatchState s, GameDefs d, HeroState h)
         {
             if (!On(s, d)) return;
@@ -670,6 +672,7 @@ namespace AgeOfVillages.Sim
             foreach (var b in r.builds)
             {
                 string at = "houseRules.stream.board '" + b.id + "'";
+                if (r.builds.FindAll(x => x.race == b.race && x.firstPick).Count != 1) errors.Add(at + ": one build of each people is its firstPick");
                 if (b.town == null || b.town.Count != 2 || b.boomtown == null || b.boomtown.Count != 2) errors.Add(at + ": two options at Town and two at Boomtown");
                 foreach (var o in new List<BoardOption>(Pair(b)) { b })
                 {

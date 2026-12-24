@@ -141,7 +141,7 @@ namespace AgeOfVillages.Sim.Tests
             Assert.GreaterOrEqual(m.State.HouseRules.Events.Count(e => e.Kind == HouseRuleEventKind.Stampede && e.Player == 0 && e.Gold == 6), 1, "Dawn Raid");
             m = New("elf");
             Pick(m, "windriders", 1, 0);
-            Assert.IsTrue(BuildBoard.HuntsHeroes(m.State, m.Defs, Soldier(m, 0, "rider", Geo.TileCenter(m.State.Map.TownHalls[0]))), "Silver Spurs");
+            Assert.IsTrue(BuildBoard.HuntsHeroes(m.State, m.Defs, Soldier(m, 0, "rider", Geo.TileCenter(m.State.Map.TownHalls[0]))), "Riders Hunt Heroes");
             Assert.IsTrue(Stream.Offered(m.State, m.Defs, DefIndex.Building(m.Defs, "skydock"), 0), "Leaf Sails");
         }
 
