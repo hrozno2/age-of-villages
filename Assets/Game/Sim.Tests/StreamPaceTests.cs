@@ -88,18 +88,6 @@ namespace AgeOfVillages.Sim.Tests
         }
 
         [Test]
-        public void TheEasyComputerNeverThrowsEverythingDownOneTrail()
-        {
-            var m = New();
-            foreach (var id in new[] { BotLevels.Easy, BotLevels.NewPlayer, BotLevels.Hard })
-            {
-                var output = new List<Command> { new SendAll { Player = 1, Lane = 0 } };
-                BotLevels.Filter(m.State, m.Defs, 1, BotLevels.Get(m.Defs, id), output, 0);
-                Assert.AreEqual(id == BotLevels.Hard ? 1 : 0, output.Count, id);
-            }
-        }
-
-        [Test]
         public void AHeroAloneBarelyHurtsATower()
         {
             var m = New();

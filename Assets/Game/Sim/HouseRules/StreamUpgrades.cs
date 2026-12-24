@@ -110,7 +110,7 @@ namespace AgeOfVillages.Sim
         }
 
         /// <summary>The bot: the first upgrade it can pay with something to spare, where it has the building, else a better Watchtower.</summary>
-        internal static void Bot(MatchState s, GameDefs d, int player, List<Command> output)
+        internal static void Bot(MatchState s, GameDefs d, int player, int top, List<Command> output)
         {
             var p = s.Players[player];
             if (p.Gold < 150000 || p.Wood < 120000) return;
@@ -120,6 +120,7 @@ namespace AgeOfVillages.Sim
                 {
                     int i = (start + k) % n;
                     if (b.Owner != player || d.buildings[b.Def].id != List(d)[i].building) continue;
+                    if (!BotLevelDef.Buys(top, string.IsNullOrEmpty(List(d)[i].after) ? 2 : 3)) continue; // the first of a row counts as level 2
                     if (List(d)[i].stat == "wallHp" && FortSystem.WallLevel(s, player) == 0) continue;
                     if (Check(s, d, player, b.Id, i) != UpgradeResult.Ok) continue;
                     output.Add(new BuyUpgrade { Player = player, BuildingId = b.Id, Upgrade = i });

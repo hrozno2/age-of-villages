@@ -25,6 +25,9 @@ namespace AgeOfVillages.Sim
         /// <summary>Balance 2: the focus the bot builds (set by BotController each think), null for the generic way.</summary>
         public string Focus;
 
+        /// <summary>The highest wall level the bot's level buys; 0: all.</summary>
+        [NotSaved] public int TopLevel;
+
         /// <summary>0..99 from the bot's seed: under fort.botOtherPercent, a town without the wall focus walls too.</summary>
         public int Roll;
 
@@ -93,7 +96,7 @@ namespace AgeOfVillages.Sim
                     output.Add(new BuyTownWall { Player = player });
                 return;
             }
-            if ((core || f.Level < TargetLevel(d)) && FortSystem.CheckUpgrade(s, d, player) == FortResult.Ok)
+            if ((core || f.Level < TargetLevel(d)) && BotLevelDef.Buys(TopLevel, f.Level + 1) && FortSystem.CheckUpgrade(s, d, player) == FortResult.Ok)
             {
                 var price = FortSystem.LevelPrice(d, f.Level + 1);
                 if (wood >= price.Wood * 1000L && gold >= price.Gold * 1000L) { output.Add(new UpgradeTownWall { Player = player }); return; }

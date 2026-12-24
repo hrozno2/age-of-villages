@@ -34,8 +34,8 @@ namespace AgeOfVillages.Sim
         public int firstSoldiers;
         /// <summary>Everything onto one trail: how long, and the wait from its start to the next.</summary>
         public int allTicks, allWaitTicks;
-        /// <summary>The bot throws everything onto one trail from this tick on.</summary>
-        public int botAllFromTick;
+        /// <summary>The computer's big attacks, everybody down one trail: the first, the time from one to the next, and how long one lasts.</summary>
+        public int botAllFromTick, botAllEveryTicks, botAllTicks;
         // The kinds of soldiers and their helpers (see StreamKinds).
         public List<StreamKind> kinds;
         public List<StreamUpgrade> upgrades;
@@ -330,6 +330,13 @@ namespace AgeOfVillages.Sim
             return On(s) && Trains(d, def) && s.HouseRules.FreeBuilding[player] == 0;
         }
 
+        /// <summary>The trail of a town's n-th soldier building when they spread out: the middle one first, then the others in turn; with more than two towns one of its own roads.</summary>
+        internal static int TurnLane(MatchState s, int player, int n)
+        {
+            int lanes = Lanes.Count(s.Map), turn = n % lanes, middle = lanes / 2;
+            return Lanes.Nth(s, player, turn == 0 ? middle : turn <= middle ? turn - 1 : turn);
+        }
+
         /// <summary>A building was placed: a soldier building gets its trail, the middle one first, then the others in turn.</summary>
         public static void Placed(MatchState s, GameDefs d, Building b)
         {
@@ -339,8 +346,8 @@ namespace AgeOfVillages.Sim
             if (s.HouseRules.FreeBuilding[b.Owner] == 0) s.HouseRules.FreeBuilding[b.Owner] = b.Id;
             int before = 0;
             foreach (var other in s.Buildings) if (other != b && other.Owner == b.Owner && Post(s, other.Id) != null) before++;
-            int lanes = Lanes.Count(s.Map), turn = before % lanes, middle = lanes / 2;
-            int lane = Lanes.Nth(s, b.Owner, turn == 0 ? middle : turn <= middle ? turn - 1 : turn); // with more than two towns: one of its own roads
+            int lanes = Lanes.Count(s.Map), middle = lanes / 2;
+            int lane = TurnLane(s, b.Owner, before);
             // The player keeps all the others on one trail: this one goes there too. (A lone one in the middle is where the game put it.)
             int shared = StreamOrders.SharedLane(s, StreamOrders.SoldierBuildings(s, b.Owner));
             if (shared >= 0 && (before > 1 || shared != Lanes.Nth(s, b.Owner, middle))) lane = shared;
@@ -571,7 +578,7 @@ namespace AgeOfVillages.Sim
 
         // The trail where the enemy has the most soldiers near the bot's own next tower, if that is more than its own there; -1 for none.
         // At a trail's last tower, or at the hall with none left (home), one more is enough and comes first; elsewhere it takes five.
-        static int Pushed(MatchState s, GameDefs d, int player, out bool home)
+        internal static int Pushed(MatchState s, GameDefs d, int player, out bool home)
         {
             int best = -1, bestGap = 0;
             long near = 12L * Geo.Tile * 12L * Geo.Tile; // as far as a tower sees (sight.json)
@@ -632,40 +639,19 @@ namespace AgeOfVillages.Sim
         /// <summary>How many living soldiers the building keeps going.</summary>
         public static int Room(GameDefs d, Building b) { var r = d.houseRules.stream; return Math.Max(1, r.perBuilding * r.everyTicks / Every(d, r, b)); }
 
-        /// <summary>The bot, now and then: everything onto the trail where the enemy has the fewest buildings left standing.</summary>
-        internal static void Bot(MatchState s, GameDefs d, int player, List<Command> output)
+        /// <summary>The bot's board, upgrades and levels, none above the top (0: all). Its trails: BotController.Trails.</summary>
+        internal static void Bot(MatchState s, GameDefs d, int player, int top, List<Command> output)
         {
             if (!On(s)) return;
             BuildBoard.Bot(s, d, player, output); // the build board: a build at once, the rest as it opens
             StreamRaces.Bot(s, d, player, output);
             StreamSpoils.Bot(s, d, player, output);
-            StreamUpgrades.Bot(s, d, player, output);
+            StreamUpgrades.Bot(s, d, player, top, output);
             StreamSquadPath.Bot(s, d, player, output);
-            // One main trail gets every other building: where the most enemy towers are down, else one that changes every
-            // three minutes and is not the other town's.
-            bool home;
-            {
-                int lanes = Lanes.Count(s.Map), main = (s.Tick / 1800 + player) % lanes, n = 0;
-                for (int lane = 0; lane < lanes; lane++) if (FallenTowers(s, d, player, lane) > FallenTowers(s, d, player, main)) main = lane;
-                int pushed = Pushed(s, d, player, out home); // a trail where the enemy pushes comes first; at its last tower or the hall it gets everybody
-                if (pushed >= 0) main = pushed;
-                foreach (var post in s.HouseRules.Posts)
-                {
-                    var b = TownTech.Find(s, post.Building);
-                    if (b == null || b.Owner != player) continue;
-                    int want = home ? pushed : n % 4 == 3 ? lanes : Lanes.Nth(s, player, n % 2 == 0 ? main : (main + 1 + n / 2) % lanes); // every fourth one splits
-                    n++;
-                    if (post.Lane == want) continue;
-                    output.Add(new SetBuildingLane { Player = player, BuildingId = b.Id, Lane = want });
-                }
-            }
             // Spare gold and wood become stronger soldiers: a soldier building's level, with none to raise a workshop's.
-            bool Can(Building b) { return TownTech.CheckLevel(s, d, player, b.Id) == TechResult.Ok; }
+            bool Can(Building b) { return BotLevelDef.Buys(top, TownTech.Level(s, b) + 1) && TownTech.CheckLevel(s, d, player, b.Id) == TechResult.Ok; }
             var raise = s.Buildings.Find(b => Trains(d, b.Def) && Can(b)) ?? s.Buildings.Find(b => d.houseRules.stream.workshops.Exists(w => w.id == d.buildings[b.Def].id) && Can(b));
             if (raise != null) output.Add(new BuyLevel { Player = player, BuildingId = raise.Id });
-            if (home || s.Tick < d.houseRules.stream.botAllFromTick || s.HouseRules.AllWait[player] > 0) return;
-            int best = WeakTrail(s, d, player);
-            if (best >= 0) output.Add(new SendAll { Player = player, Lane = best });
         }
 
         internal static void Checksum(MatchState s, ref Match.Fnv h)

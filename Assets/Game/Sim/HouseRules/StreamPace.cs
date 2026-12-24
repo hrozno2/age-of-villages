@@ -13,7 +13,7 @@ namespace AgeOfVillages.Sim
         /// <summary>Until this tick no soldier leaves its town and no hero crosses the middle.</summary>
         public int openingTicks;
         /// <summary>The stream's numbers of the same names; kindPercent: percent on the ticks of the kinds with a clock of their own.</summary>
-        public int everyTicks, perBuilding, kindPercent, structurePercent, botAllFromTick;
+        public int everyTicks, perBuilding, kindPercent, structurePercent, botAllFromTick, botAllEveryTicks, botAllTicks;
         /// <summary>The end: High noon, its steps, Sundown, and what the hall takes.</summary>
         public int noonTicks, noonStepTicks, sundownTicks, hallDamagePercent;
         public int startPopulation, trainFirstTicks, trainEveryTicks;
@@ -26,7 +26,7 @@ namespace AgeOfVillages.Sim
             var p = r.pace;
             if (p == null || p.everyTicks < 1 || r.paced) return;
             r.paced = true;
-            r.everyTicks = p.everyTicks; r.perBuilding = p.perBuilding; r.structurePercent = p.structurePercent; r.botAllFromTick = p.botAllFromTick; r.noonTicks = p.noonTicks;
+            r.everyTicks = p.everyTicks; r.perBuilding = p.perBuilding; r.structurePercent = p.structurePercent; r.botAllFromTick = p.botAllFromTick; r.botAllEveryTicks = p.botAllEveryTicks; r.botAllTicks = p.botAllTicks; r.noonTicks = p.noonTicks;
             foreach (var k in r.kinds) k.everyTicks = k.everyTicks * p.kindPercent / 100;
             r.deep.covens.firstTick = Math.Max(r.deep.covens.firstTick, p.openingTicks);
             d.lane.highNoonStepTicks = p.noonStepTicks; d.lane.sundownTicks = p.sundownTicks; d.lane.hallDamagePercent = p.hallDamagePercent;

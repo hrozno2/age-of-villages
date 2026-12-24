@@ -77,19 +77,18 @@ namespace AgeOfVillages.Sim.Tests
             s.Tick = 5400;
             foreach (var b in s.Buildings) if (b.Owner == 0 && b.Lane == 2 && m.Defs.buildings[b.Def].laneTier < 3 && m.Defs.buildings[b.Def].laneTier > 0) b.Hp = 0;
             m.Tick();
-            Assert.IsTrue(Orders(m).Exists(c => c is SendAll), "in quiet times everybody goes to one enemy trail now and then");
+            Assert.IsFalse(Orders(m).Exists(c => c is SetBuildingLane), "in quiet times they spread out");
             var hall = Defence.HallCentre(s, m.Defs, 0);
             for (int i = 0; i < 12; i++) StreamPeoplesKit.Soldier(m, 1, "deputy", new Vec2i(hall.X + 7000, hall.Y + (i - 6) * 500)).Lane = 2;
 
             var orders = Orders(m);
-            Assert.IsFalse(orders.Exists(c => c is SendAll), "nobody is sent to another trail");
             foreach (var c in orders) if (c is SetBuildingLane) m.Enqueue(c);
             m.Tick();
             Assert.IsTrue(s.HouseRules.Posts.All(p => p.Lane == 2), "all go down the trail the enemy comes on: " + string.Join(" ", s.HouseRules.Posts.Select(p => p.Lane)));
 
             s.Units.RemoveAll(u => u.Owner == 1);
             orders = Orders(m);
-            Assert.IsTrue(orders.Exists(c => c is SendAll) && orders.Exists(c => c is SetBuildingLane l && l.Lane != 2), "and out again afterwards");
+            Assert.IsTrue(orders.Exists(c => c is SetBuildingLane l && l.Lane != 2), "and out again afterwards");
         }
 
         [Test]

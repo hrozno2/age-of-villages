@@ -2725,10 +2725,12 @@
   },
   "qa": {
     "levels": [
-      { "id": "easy", "neverAll": true, "thinkEvery": 3, "soldiersFromTicks": 1500, "idleGold": 150, "pickDelayTicks": 600, "forgetsFeast": true, "ignoresAsks": false, "noWagon": false, "lateTech": false, "techReserve": 100 },
-      { "id": "normal" },
-      { "id": "hard", "thinkEvery": 1, "soldiersFromTicks": 0, "idleGold": 0, "pickDelayTicks": -300, "forgetsFeast": false, "ignoresAsks": false, "noWagon": false, "lateTech": false, "techReserve": -50 },
-      { "id": "newplayer", "neverAll": true, "thinkEvery": 2, "soldiersFromTicks": 4800, "idleGold": 300, "pickDelayTicks": 1800, "forgetsFeast": true, "ignoresAsks": true, "noWagon": true, "lateTech": true, "techReserve": 0 }
+      { "id": "newplayer", "orders": 1, "attackFromTick": 10200, "attackEveryTicks": 4800, "attackShare": 3, "soldierTicks": [0, 0], "topHall": 1, "topLevel": 1, "topItem": 1 },
+      { "id": "easy", "orders": 2, "attackFromTick": 10200, "attackEveryTicks": 4800, "attackShare": 2, "soldierTicks": [0, 0, 7200, 12000], "topHall": 2, "topLevel": 2, "topItem": 2 },
+      { "id": "normal", "orders": 5 },
+      { "id": "hard" },
+      { "id": "person2", "orders": 2, "answerTicks": 200 },
+      { "id": "person4", "orders": 4, "answerTicks": 200 }
     ]
   },
   "peoples": {
@@ -2966,10 +2968,10 @@
       "firstSoldiers": 20,
       "allTicks": 200,
       "allWaitTicks": 1200,
-      "botAllFromTick": 3000,
+      "botAllFromTick": 3000, "botAllEveryTicks": 1200, "botAllTicks": 200,
       "noonTicks": 4800,
       "pace": {
-        "openingTicks": 3600, "everyTicks": 72, "perBuilding": 7, "kindPercent": 200, "structurePercent": 250, "botAllFromTick": 7200,
+        "openingTicks": 3600, "everyTicks": 72, "perBuilding": 7, "kindPercent": 200, "structurePercent": 250, "botAllFromTick": 7200, "botAllEveryTicks": 3000, "botAllTicks": 1200,
         "noonTicks": 19200, "noonStepTicks": 1200, "sundownTicks": 36000, "hallDamagePercent": 300,
         "startPopulation": 8, "trainFirstTicks": 5400, "trainEveryTicks": 3600,
         "heroLevelXp": [0, 100, 250, 450, 700, 1000, 1350, 1750, 2200, 2700],
