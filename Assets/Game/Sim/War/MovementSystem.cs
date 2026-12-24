@@ -59,7 +59,7 @@ namespace AgeOfVillages.Sim
         static void Move(MatchState s, GameDefs d, Unit u)
         {
             u.Blocker = 0;
-            if (u.StunTicks > 0) return;
+            if (u.StunTicks > 0 || StreamStats.Shut(s, d, u)) return;
             if (u.Hp <= 0) return;
             if (StreamLate.Flies(s, d, u)) { var fa = u.Pos; bool has = u.TargetEntityId != 0 && LiveTargetPoint(s, d, u.TargetEntityId, u.Pos, out fa); StreamLate.Fly(s, d, u, UnitStats.Of(s, d, u), fa, has); return; } // the core game: airships go over walls
             // Soak fix: a unit caught on an enemy's building site walks off it first, whatever it was doing: one

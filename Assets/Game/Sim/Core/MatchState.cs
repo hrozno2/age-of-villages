@@ -205,6 +205,8 @@ namespace AgeOfVillages.Sim
         public bool Powered;
         /// <summary>Ticks until a watchtower can fire, or a marketplace can trade, again.</summary>
         public int Cooldown;
+        /// <summary>The core game: the hero this tower last shot at (unit id, 0 for none) and how often in a row (see StreamStats.TowerShot).</summary>
+        public int RampUnit, RampShots;
         /// <summary>Production carried between ticks, in 1/(workers*100*600) of a milli-unit, so no output is lost to rounding.</summary>
         public int OutputRemainder;
         /// <summary>Wood burn carried between ticks, in 1/600 of a milli-unit, so no burn is lost to rounding.</summary>
