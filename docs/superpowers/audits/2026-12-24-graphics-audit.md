@@ -39,12 +39,15 @@ The app gets heavier on Medium and High, so the frame rate must be measured agai
 | 18 | Stutter late in a match: the core game's screen made 4.7 KB of garbage a frame, five times our own limit | test | medium | fixed: two parts of the screen made strings every frame (see below) |
 | 19 | Towns have one roof colour and no street by minute 25 | `Badlands-3late-town-1366` | medium | left: buildings are lanes 6 and 7 |
 | 20 | Red soldiers on red earth and red-lit ash are hard to find | `AshfallCaldera-2mid-close` | medium | better with 4; the figures are lane 7 |
-| 21 | Map-edge cliffs look like smooth clay, not cracked stone | `Badlands-1start-food` | medium | left: needs a rock pass of its own |
-| 22 | The opening scene looks warmer and richer than the match (the owner likes the scene's look) | `cine.json` against `terrain.json` | medium | open: scene filter (1, 0.90, 0.76), temperature 22, saturation -6; match temperature 7, saturation -18. One change in `Atmosphere`; snow, salt and night need their own share |
+| 21 | Map-edge cliffs look like smooth clay, not cracked stone | `round2/cliffs.jpg` | medium | fixed: the photographed stone now shows on the worn tops too, finer and deeper; the same number of texture reads |
+| 22 | The opening scene looks warmer than the match | | medium | fixed by another lane: play uses the scene's colours |
 | 23 | Bare trail posts, cacti and rocks can stand inside a Lumber camp put on open country | by code | low | posts fixed; scatter left, it is one merged mesh |
 | 24 | Switching to or from Low in a match forgets scouted enemy houses | by code | low | left: rare, and the first look at the town brings them back |
-| 25 | Opening scene: level plates and health bars hang over the heroes and across the title | `opening-scene.jpg` (005, 025, 029) | medium | open: hide `HeroBars` while a scene plays |
-| 26 | Opening scene: the heroes' close-ups are nearly black figures | `opening-scene.jpg` (025, 029) | medium | open: do it with 22, or the match gets this darkness too |
+| 25 | Opening scene: level plates and health bars over the heroes and the title | `round2/opening-scene.jpg` | medium | fixed: marks have a layer of their own, which no scene's camera sees |
+| 26 | Opening scene: the heroes' close-ups are nearly black | `round2/opening-scene.jpg` | medium | fixed: a low sun over the camera's shoulder in that shot (`"sun"` in cine.json); the names fit on one line |
+| 27 | Dusk is so dark and red that nobody can be found | `round2/dusk-night-title.jpg` | high | fixed |
+| 28 | Tumbleweeds are tumbling boxes | `round2/opening-scene.jpg` | low | fixed: balls of twigs |
+| 29 | Title: the version touches the credits button | `round2/dusk-night-title.jpg` | low | fixed |
 
 Good as they are: Longwinter Hollow and Bitter Flats (ground, light, snow, heat), trails, woods, rail and trestle, dust
 storm, towers, fields, minimap at both sizes.
@@ -74,8 +77,8 @@ forward lay there at once. With three seconds of real time before each picture t
 
 ## Not looked at
 
-The title screen, the other cutscenes (duel, stand-off, replay, showdown, campaign), dusk and night by themselves, and
-every sound: nobody has listened. The opening scene ends on the player's town in the picture and in its test.
+The other cutscenes (duel, stand-off, replay, showdown, campaign), and every sound: nobody has listened. The title
+screen looks good. Night (the Eclipse rule, which the app does not offer now) is dark but readable. The opening scene ends on the player's town in the picture and in its test.
 
 ## What must be measured
 

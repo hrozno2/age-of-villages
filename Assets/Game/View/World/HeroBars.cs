@@ -57,7 +57,7 @@ namespace AgeOfVillages.View
             tickFilter = ticks.GetComponent<MeshFilter>();
 
             plate = AddMesh("Level plate", transform, PlaceholderModels.HeroBarMesh(0), material);
-            var labelGo = new GameObject("Level");
+            var labelGo = new GameObject("Level") { layer = MarkNeeds.Layer };
             labelGo.transform.SetParent(transform, false);
             label = labelGo.transform;
             text = labelGo.AddComponent<TextMesh>();
@@ -88,7 +88,7 @@ namespace AgeOfVillages.View
 
         static Transform AddMesh(string name, Transform parent, Mesh mesh, Material material)
         {
-            var go = new GameObject(name);
+            var go = new GameObject(name) { layer = MarkNeeds.Layer };
             go.transform.SetParent(parent, false);
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
             var r = go.AddComponent<MeshRenderer>();
@@ -221,7 +221,7 @@ namespace AgeOfVillages.View
                 billMesh.RecalculateBounds();
             }
             bill = AddMesh("Wanted bill", transform, billMesh, ViewArt.Require().Overlay);
-            var go = new GameObject("Wanted");
+            var go = new GameObject("Wanted") { layer = MarkNeeds.Layer };
             go.transform.SetParent(bill, false);
             go.transform.localPosition = new Vector3(0f, 0.2f, -0.012f);
             var t = go.AddComponent<TextMesh>();
