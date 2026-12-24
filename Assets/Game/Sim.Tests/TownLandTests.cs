@@ -68,6 +68,7 @@ namespace AgeOfVillages.Sim.Tests
                             var t = new TilePos(i % s.Map.Width, i / s.Map.Width);
                             bool zone = Placement.InZone(s, m.Defs, player, t);
                             if (zone) land++;
+                            if (zone != Defence.InZone(s, m.Defs, player, Geo.TileCenter(t))) Assert.Fail("tile " + t.X + "," + t.Y + ": what may be built on is also home ground, and defended");
                             if (zone && !inside[i]) over++;
                             if (!inside[i]) continue;
                             if (!zone && level > 0) no++;
