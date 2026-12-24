@@ -56,6 +56,18 @@ namespace AgeOfVillages.View
         static readonly Dictionary<int, Mesh> flagMeshes = new Dictionary<int, Mesh>();
         static readonly MeshKit body = new MeshKit(), glow = new MeshKit(), part = new MeshKit(), lit = new MeshKit();
 
+        /// <summary>
+        /// Whose screen this is (see <see cref="Palette.Seen"/>). Models carry their side's colour and shape, so the ones
+        /// made for the other seat are dropped: call it before a match's models are made.
+        /// </summary>
+        public static void SetViewer(int player)
+        {
+            if (player == Palette.Viewer) return;
+            Palette.Viewer = player;
+            specs.Clear(); rigSpecs.Clear(); flagMeshes.Clear(); markerMeshes.Clear(); heroMarkers.Clear(); rims.Clear(); teamBarFills.Clear();
+            foreach (var made in new[] { fallenHats, wagonMesh, wagonBed }) System.Array.Clear(made, 0, made.Length);
+        }
+
         /// <summary>A finished building of this def id for this owner, its root at the footprint centre on the ground.</summary>
         public static GameObject Building(string id, int owner)
         {
@@ -236,7 +248,7 @@ namespace AgeOfVillages.View
         public const int MarkSteps = 4;
 
         /// <summary>
-        /// A flat outline on the ground in the owner's colour: a circle for player 0, a square for player 1, a
+        /// A flat outline on the ground in the owner's colour: a circle for your own side, a square for the rival, a
         /// diamond for neutral monsters, with a faint fill. Big figures (the Thunderbird, heroes) get a wider one.
         /// At step 0 it is a thin line with soft edges that the ground shows through; each step up is firmer.
         /// </summary>
@@ -248,8 +260,9 @@ namespace AgeOfVillages.View
             if (markerMeshes.TryGetValue(key, out var mesh) && mesh != null) return mesh;
             float k = step / (MarkSteps - 1f);
             // Distances are to a corner: the square's and the diamond's reach further for the same width of line.
-            bool round = HudArt.Team(owner) == 0; // the player's side: round, allied towns included
-            float reach = round ? 1f : owner == 1 ? 1.32f : 1.38f, corner = round ? 1f : 1.414f;
+            int look = Palette.Seen(owner);
+            bool round = HudArt.Team(look) == 0; // the player's side: round, allied towns included
+            float reach = round ? 1f : look == 1 ? 1.32f : 1.38f, corner = round ? 1f : 1.414f;
             float r = (sizeKey == 2 ? 1.25f : sizeKey == 1 ? 0.62f : 0.4f) * reach;
             float w = Mathf.Lerp(0.035f, sizeKey == 1 ? 0.1f : 0.075f, k) * corner, soft = Mathf.Lerp(0.03f, 0.015f, k) * corner;
             var col = Palette.Team(owner);
@@ -261,7 +274,7 @@ namespace AgeOfVillages.View
             var at = new Vector2[sides];
             for (int i = 0; i < sides; i++)
             {
-                float a = ((owner == 1 ? 45f : 0f) + i * 360f / sides) * Mathf.Deg2Rad;
+                float a = ((look == 1 ? 45f : 0f) + i * 360f / sides) * Mathf.Deg2Rad;
                 at[i] = new Vector2(Mathf.Sin(a), Mathf.Cos(a));
             }
             var f = new Flat();
@@ -397,14 +410,14 @@ namespace AgeOfVillages.View
             return ps;
         }
 
-        // A flag in three folds, so it reads as cloth; its pivot is the pole edge. Player 0 flies a long pennant that runs
-        // out to a point; player 1 a square flag with a pale bar across it, so the two read apart without their colours.
+        // A flag in three folds, so it reads as cloth; its pivot is the pole edge. Your own town flies a long pennant that runs
+        // out to a point; the rival a square flag with a pale bar across it, so the two read apart without their colours.
         static Mesh FlagMesh(int owner)
         {
             if (flagMeshes.TryGetValue(owner, out var mesh) && mesh != null) return mesh;
             var k = part.Clear();
             var s = Swatches.Team(owner);
-            bool square = owner == 1;
+            bool square = Palette.Seen(owner) == 1;
             const float h = 0.36f;
             float long_ = square ? 0.52f : 0.74f;
             float[] wave = { 0f, 0.05f, -0.03f, 0.03f };

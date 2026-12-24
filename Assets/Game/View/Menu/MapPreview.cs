@@ -63,7 +63,7 @@ namespace AgeOfVillages.View
         static Color32 Side(int owner, bool light)
         {
             if (owner > 1) return Palette.Team(owner); // an allied town of the final battle
-            var c = owner == 0 ? (light ? HudArt.AllyLight : HudArt.Ally) : (light ? HudArt.EnemyLight : HudArt.Enemy);
+            var c = Palette.Seen(owner) == 0 ? (light ? HudArt.AllyLight : HudArt.Ally) : (light ? HudArt.EnemyLight : HudArt.Enemy);
             return c;
         }
 

@@ -23,7 +23,9 @@ namespace AgeOfVillages.View
         const float ReplaySecondsPerFrame = 0.05f;
 
         public int Seed = 1;
-        public int HumanPlayer = 0;
+        /// <summary>The town of the person at this screen. It wears "your own" colours on it, whichever town it is.</summary>
+        public int HumanPlayer { get { return humanPlayer; } set { humanPlayer = value; PlaceholderModels.SetViewer(value); } }
+        int humanPlayer;
         [Tooltip("The map: Badlands (three lanes, five heroes a side) by default; one lane or the old three-lane map for tests. Play again keeps it.")]
         public MapLayout Layout = MapLayout.Badlands;
 
