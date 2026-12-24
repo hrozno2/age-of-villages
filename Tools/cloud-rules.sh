@@ -11,9 +11,9 @@ id="$(grep -oE 'runs/[0-9]+' <<<"$said" | head -1 | tr -dc 0-9 || true)"
 [ -n "$id" ] || { echo "started, but gh did not say which run it is (needs gh 2.87 or newer): $said"; exit 1; } # never guess: it may be another lane's
 out="${out:-$HOME/.cache/age-of-villages/cloud/$id}"; mkdir -p "$out"
 echo "$ref at ${sha:0:8}: run https://github.com/$repo/actions/runs/$id -> $out"
-gh run watch "$id" --repo "$repo" --interval 20 >/dev/null 2>&1 || true # a dropped connection: asked again below
-while state="$(gh run view "$id" --repo "$repo" --json status,conclusion --jq '.status + " " + .conclusion' 2>/dev/null || true)"; [[ "$state" != completed* ]]; do sleep 30; done
-gh run download "$id" --repo "$repo" --dir "$out" >/dev/null 2>&1 || echo "no files"
+# Asked once a minute: several lanes share GitHub's hourly allowance. An answer that does not come is asked for again.
+while state="$(gh run view "$id" --repo "$repo" --json status,conclusion --jq '.status + " " + .conclusion' 2>/dev/null || true)"; [[ "$state" != completed* ]]; do sleep 60; done
+for try in 1 2 3; do gh run download "$id" --repo "$repo" --dir "$out" >/dev/null 2>&1 && break; sleep 60; done
 code=0; [ "$state" = "completed success" ] || code=1
 for ((p = 0; p < parts; p++)); do
   s="$out/part-$p"; echo "== part-$p"
