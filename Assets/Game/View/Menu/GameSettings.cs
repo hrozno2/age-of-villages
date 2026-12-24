@@ -13,7 +13,7 @@ namespace AgeOfVillages.View
         public const string TutorialOfferedKey = "tutorial.offered";
         public const string ForemanMergeKey = "foreman.merge", ForemanHelpersKey = "foreman.helpers";
         /// <summary>Comfortable; all the way up is loud.</summary>
-        const float DefaultMaster = 0.6f;
+        const float DefaultMaster = 0.5f;
 
         public static float Master
         {

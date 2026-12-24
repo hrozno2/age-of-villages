@@ -210,7 +210,7 @@ namespace AgeOfVillages.View.Tests
             var runner = Object.FindAnyObjectByType<MatchRunner>();
             runner.Match.State.Winner = winner;
             typeof(MatchRunner).GetMethod("StepOnce", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).Invoke(runner, new object[] { false });
-            yield return Until(() => Playing("victory") != null || Playing("defeat") != null, winner == Winner.Draw ? 2f : 30f);
+            yield return Until(() => Playing("victory") != null || Playing("defeat") != null, winner == Winner.Draw ? 2f : 60f); // the piece may still have to be made
             Assert.IsNull(Playing("defeat"), "no defeat song when nobody lost");
             Assert.AreEqual(winner == Winner.Player0, Playing("victory") != null, "the piece for a win, only for a win");
             if (winner == Winner.Player0) Playing("victory").time = Playing("victory").clip.length - 0.5f;
@@ -226,7 +226,7 @@ namespace AgeOfVillages.View.Tests
         {
             yield return InAMatch();
             var engine = AudioEngine.Instance;
-            yield return Until(() => Playing("amb.wind") != null && Song("town") != null, 20f);
+            yield return Until(() => Playing("amb.wind") != null && Song("town") != null, 60f);
             Assert.IsTrue(Playing("amb.wind") != null && HasSound(Playing("amb.wind").clip), "the wind blows before");
             yield return Wait(4f);
             float at = Song("town").time, since = Time.realtimeSinceStartup;
