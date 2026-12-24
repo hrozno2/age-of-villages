@@ -56,7 +56,7 @@ namespace AgeOfVillages.View.Tests
             var screen = (CampaignScreen)menu.Campaign;
             screen.StartNew("compact", 1); // as a press on the nation, but not with a seed drawn from the clock
             yield return null;
-            yield return Picture(doc, "first-card");
+            yield return Picture(doc, "first-turn");
             CampaignScreenTest.Clear(screen);
             int target = screen.Game.Targets(screen.Game.Player)[0];
             screen.SelectRegion(target);
@@ -111,7 +111,7 @@ namespace AgeOfVillages.View.Tests
             Assert.IsTrue(screen.Game.Over, "the campaign ends");
             Assert.AreEqual(CampaignScreen.Card.End, screen.CardShown);
             yield return Picture(doc, "ending");
-            Debug.Log("campaign start to end: the battle " + (won ? "won" : "lost") + ", the campaign " + screen.Game.Ending + " on turn " + screen.Game.State.Turn);
+            TestContext.WriteLine("the battle " + (won ? "won" : "lost") + ", the campaign " + screen.Game.Ending + " on turn " + screen.Game.State.Turn);
             Press(doc, "campaign-end-ok");
             yield return null;
             Assert.IsNull(doc.rootVisualElement.Q("campaign-end-ok"), "back in the menu");
