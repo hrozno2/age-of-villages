@@ -71,9 +71,8 @@ namespace AgeOfVillages.View
         /// </summary>
         public static void FalseFront(MeshKit k, float x0, float x1, Vector3 at, string word, Swatch paint, int seed)
         {
-            const float lintel = 1.27f;
+            const float lintel = 1.27f, high = lintel + 0.31f;
             float w = x1 - x0, door = Mathf.Lerp(x0, x1, 0.38f + 0.24f * Gh(seed, 1)), half = Mathf.Min(0.34f, w * 0.17f), mid = (x0 + x1) * 0.5f;
-            const float high = lintel + 0.31f;
             var post = OldPost(seed);
             Vector3 P(float x, float y, float z = 0f) { return new Vector3(x, at.y + y, at.z + z); }
             k.Push(Matrix4x4.Translate(P(mid, 0f)) * Matrix4x4.Rotate(Quaternion.Euler((Gh(seed, 2) - 0.6f) * 6f, 0f, (Gh(seed, 3) - 0.5f) * 5f)) * Matrix4x4.Translate(-P(mid, 0f)));
@@ -318,7 +317,7 @@ namespace AgeOfVillages.View
                 }
             }
             k.Beam(new Vector3(-0.8f, 0.1f, 0f), new Vector3(-1.35f, 0.02f, -0.12f), 0.055f, Swatch.Timber);
-            Wheel(k, new Vector3(0.45f, 0.26f, -0.5f), Quaternion.Euler(-16f, 0f, 0f), 0.29f);
+            Wheel(k, new Vector3(0.45f, 0.26f, -0.43f), Quaternion.Euler(-12f, 0f, 0f), 0.29f);
             k.Pop();
         }
 

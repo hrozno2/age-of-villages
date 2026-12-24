@@ -33,6 +33,7 @@ namespace AgeOfVillages.View
         // Fewer houses than this are a toll house or a farm, no town: no chapel, no well, no water tower.
         const int Town = 12;
 
+        static Vector3 P(float x, float y, float z) { return new Vector3(x, y, z); }
         static bool Ruin(MapDef map, int x, int y) { return map.InBounds(x, y) && map.At(x, y) == Sim.Terrain.Ruins; }
 
         /// <summary>The houses on a map's ruin tiles, and the ruin tiles no house stands on.</summary>
@@ -106,7 +107,8 @@ namespace AgeOfVillages.View
             return (0.25f + 0.6f * DesertZones.Step(0.35f, 0.62f, Noise.Value(x * 0.42f, y * 0.42f, 523))) * (1f - DesertZones.Step(13f, 21f, off));
         }
 
-        /// <summary>Everything on the map's ruin tiles, written into one kit.</summary>
+        /// <summary>Everything on the map's ruin tiles, written into one empty kit. It is made on level ground and then laid on
+        /// the real one, so a house at the edge of a wash has settled into it.</summary>
         public static void Build(MeshKit k, MapDef map)
         {
             var houses = Plan(map, out var loose);
@@ -120,7 +122,7 @@ namespace AgeOfVillages.View
             {
                 if (used.Contains(p)) continue;
                 int seed = p.x * 131 + p.y * 7919;
-                var at = new Vector3(p.x + 0.5f, WorldGround.Height(p.x + 0.5f, p.y + 0.5f), p.y + 0.5f);
+                var at = new Vector3(p.x + 0.5f, 0f, p.y + 0.5f);
                 float yaw = Noise.Hash(seed, 2, 7810) * 360f;
                 var east = new Vector2Int(p.x + 1, p.y);
                 if (p == tower) { PlaceholderModels.ThreeLegTower(k, at, yaw, seed); continue; }
@@ -142,30 +144,29 @@ namespace AgeOfVillages.View
                     case 5: PlaceholderModels.ColdHearth(k, at, (Noise.Hash(seed, 7, 7810) - 0.5f) * 60f, seed); break;
                     default:
                         PlaceholderModels.BoardWall(k, at + new Vector3(-0.46f, 0f, 0.1f), at + new Vector3(0.46f, 0f, 0.16f), 0.9f, 0.5f, 0.85f, seed);
-                        PlaceholderModels.PlankHeap(k, at + Vector3.back * 0.22f, seed);
+                        PlaceholderModels.PlankHeap(k, at + Vector3.back * 0.1f, seed);
                         break;
                 }
                 turn++;
             }
+            k.Settle();
         }
 
         // One house: its floor, whatever is left of its walls and roof, and its front.
         static void Shell(MeshKit k, MapDef map, House h)
         {
             int x0 = h.At.xMin, x1 = h.At.xMax, z0 = h.At.yMin, z1 = h.At.yMax, seed = h.Seed;
-            float ground = WorldGround.Height(h.At.center.x, h.At.center.y);
             var paint = h.Kind == Kind.Chapel ? Swatch.Whitewash : PlaceholderModels.OldPaint(seed);
             var post = h.Kind == Kind.Chapel ? Swatch.Whitewash : PlaceholderModels.OldPost(seed);
             var roof = seed % 3 == 0 ? Swatch.Tin : seed % 3 == 1 ? Swatch.Shingle : Swatch.Cedar;
             bool Has(int x, int y) { return h.At.Contains(new Vector2Int(x, y)) && Ruin(map, x, y); }
             float R(int i) { return Noise.Hash(seed, i, 7820); }
-            Vector3 P(float x, float y, float z) { return new Vector3(x, ground + y, z); }
 
             // Shops fall off to the back; a gable carries its rafters level.
             float front = 1.25f + 0.22f * R(1), back = h.Kind == Kind.Shop ? 0.8f + 0.2f * R(2) : front - 0.1f;
             float Eaves(float z) { return Mathf.Lerp(front, back, (z - z0) / h.At.height); }
 
-            // The floor lies where the cover is, broken off at the holes; a barn has next to none.
+            // The floor lies where the cover is, broken off at the holes; a barn has little more than one row of boards.
             int rows = GraphicsQuality.Low ? 3 : 4;
             for (int y = z0; y < z1; y++)
                 for (int x = x0; x < x1; x++)
@@ -176,7 +177,7 @@ namespace AgeOfVillages.View
                     for (int r = 0; r < rows; r++)
                     {
                         int own = (x * 7 + y * 31) * 11 + r;
-                        if (R(own) > (h.Kind == Kind.Barn ? 0.3f : 0.9f)) continue;
+                        if (r > 0 && R(own) > (h.Kind == Kind.Barn ? 0.3f : 0.9f)) continue;
                         float a = x + (x == x0 ? 0.04f : (R(own + 1000) - 0.4f) * 0.4f), b = end - (end == x1 ? 0.04f : (R(own + 2000) - 0.4f) * 0.4f), z = y + (r + 0.5f) / rows;
                         float lift = R(own + 3000) > 0.9f ? 0.1f : 0f;
                         PlaceholderModels.OldBoard(k, P(a, 0.04f, z), P(b, 0.04f + lift, z), new Vector3(0f, 0f, 0.47f / rows), R(own + 4000) < 0.2f ? Swatch.Plank : Swatch.Weathered);
@@ -193,14 +194,14 @@ namespace AgeOfVillages.View
                     int own = seed + y * 17 + side;
                     float Q(int i) { return Noise.Hash(own, i, 7821); }
                     // Here and there a length of it leans out, its foot still in the ground; every other length can be stepped through.
-                    float lean = h.Kind != Kind.Chapel && Q(5) < 0.22f ? dir * (9f + 9f * Q(6)) : 0f;
+                    float lean = h.Kind != Kind.Chapel && Q(5) < 0.22f ? dir * (7f + 5f * Q(6)) : 0f;
                     k.Push(Matrix4x4.Translate(P(x, 0f, y)) * Matrix4x4.Rotate(Quaternion.Euler(0f, 0f, lean)) * Matrix4x4.Translate(-P(x, 0f, y)));
                     PlaceholderModels.BoardWall(k, P(x, 0f, y), P(x, 0f, y + 1f), Eaves(y), Eaves(y + 1f), Q(1) < 0.25f ? 0.45f : 0.9f, own, paint, (y + side) % 2 == 0);
                     k.Beam(P(x, Eaves(y) - 0.1f, y), P(x, Eaves(y + 1f) - 0.1f, y + 1f), 0.05f, Swatch.Weathered);
                     k.Pop();
                     if (lean != 0f) continue;
                     if (h.Kind == Kind.Chapel || Q(2) > 0.5f) continue;
-                    float deep = 0.08f + 0.12f * Q(3), cut = 0.5f + 0.4f * Q(4), over = 0.2f;
+                    float deep = 0.08f + 0.06f * Q(3), cut = 0.5f + 0.4f * Q(4), over = 0.14f;
                     PlaceholderModels.RoofStrip(k, P(x + dir * deep, Eaves(y) + deep * 0.6f, y + 0.02f), P(x + dir * deep * 0.6f, Eaves(y + cut) + deep * 0.36f, y + cut),
                         P(x - dir * over, Eaves(y) - over * 0.6f, y + 0.02f), P(x - dir * over, Eaves(y + cut) - over * 0.6f, y + cut), roof);
                 }
@@ -246,13 +247,13 @@ namespace AgeOfVillages.View
             PlaceholderModels.DustDrift(k, P((from + to) * 0.5f, 0f, z0 + 0.1f), R(5) * 40f - 20f, 0.9f, 0.6f, dust, seed);
             PlaceholderModels.DustDrift(k, P(x1 + 0.05f, 0f, z1 - 0.7f), 90f, 1.3f, 0.5f, dust, seed + 1);
             if (h.Kind == Kind.Shop) PlaceholderModels.FalseFront(k, from, to, P(0f, 0f, z0 + 0.05f), h.Word, paint, seed);
-            else Gable(k, P, h, from, to, front, back, paint, post, R);
+            else Gable(k, h, from, to, front, back, paint, post, R);
             for (int x = x0; x < x1; x++)
                 if (Has(x, z0) && (x < from || x >= to)) PlaceholderModels.BoardWall(k, P(x, 0f, z0 + 0.05f), P(x + 1f, 0f, z0 + 0.05f), 0.9f, 0.6f, 0.8f, seed + x, paint, true);
         }
 
         // A gabled front with its doorway, and the bare rafters behind it as far as they still stand; the chapel's steeple before it.
-        static void Gable(MeshKit k, System.Func<float, float, float, Vector3> P, House h, float a, float b, float front, float back, Swatch paint, Swatch post, System.Func<int, float> R)
+        static void Gable(MeshKit k, House h, float a, float b, float front, float back, Swatch paint, Swatch post, System.Func<int, float> R)
         {
             float mid = (a + b) * 0.5f, rise = Mathf.Min(0.85f, (b - a) * 0.3f), z = h.At.yMin + 0.05f, door = h.Kind == Kind.Barn ? 0.55f : 0.32f;
             var wood = h.Kind == Kind.Chapel ? Swatch.Whitewash : Swatch.Weathered;

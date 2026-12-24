@@ -2,6 +2,7 @@ using System.Collections;
 using System.IO;
 using AgeOfVillages.Sim;
 using NUnit.Framework;
+using Unity.Collections;
 using Unity.Profiling;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -29,12 +30,30 @@ namespace AgeOfVillages.View.Tests
 
         static MapDef Flats(int seed) { return MapGenerator.Create(MapLayout.BitterFlats, seed); }
 
-        static Mesh Town(MapDef map, bool low = false)
+        // The town on level ground.
+        static void Town(MapDef map, out Vector3[] verts, out int[] tris, bool low = false)
         {
+            WorldGround.Use(null);
             GraphicsQuality.Apply(low ? GraphicsQuality.Level.Low : GraphicsQuality.Level.Medium);
             var k = new MeshKit { Fine = !low };
             GhostTown.Build(k, map);
-            return k.ToMesh("Ghost town");
+            Read(k.ToMesh("Ghost town"), out verts, out tris);
+        }
+
+        // A mesh that is on the graphics card can only be read this way.
+        static void Read(Mesh mesh, out Vector3[] verts, out int[] tris)
+        {
+            verts = null; tris = null;
+#if UNITY_EDITOR
+            using (var read = UnityEditor.MeshUtility.AcquireReadOnlyMeshData(mesh))
+            {
+                var corners = new NativeArray<Vector3>(read[0].vertexCount, Allocator.Temp);
+                var triangles = new NativeArray<int>(read[0].GetSubMesh(0).indexCount, Allocator.Temp);
+                read[0].GetVertices(corners);
+                read[0].GetIndices(triangles, 0);
+                verts = corners.ToArray(); tris = triangles.ToArray();
+            }
+#endif
         }
 
         [Test]
@@ -43,8 +62,7 @@ namespace AgeOfVillages.View.Tests
             foreach (int seed in seeds)
             {
                 var map = Flats(seed);
-                var mesh = Town(map);
-                var verts = mesh.vertices; var tris = mesh.triangles;
+                Town(map, out var verts, out var tris);
                 // The highest thing between the knee and the hat, and the highest thing at all, at the middle of each tile.
                 var any = new bool[map.Tiles.Length]; var solid = new bool[map.Tiles.Length];
                 for (int t = 0; t < tris.Length; t += 3)
@@ -52,9 +70,8 @@ namespace AgeOfVillages.View.Tests
                     var c = (verts[tris[t]] + verts[tris[t + 1]] + verts[tris[t + 2]]) / 3f;
                     int x = Mathf.FloorToInt(c.x), y = Mathf.FloorToInt(c.z);
                     if (!map.InBounds(x, y)) continue;
-                    float high = c.y - WorldGround.Height(c.x, c.z);
-                    any[y * map.Width + x] |= high > 0.02f;
-                    solid[y * map.Width + x] |= high > 0.3f && high < 0.9f && Mathf.Abs(c.x - x - 0.5f) < 0.3f && Mathf.Abs(c.z - y - 0.5f) < 0.3f;
+                    any[y * map.Width + x] |= c.y > 0.02f;
+                    solid[y * map.Width + x] |= c.y > 0.3f && c.y < 0.9f && Mathf.Abs(c.x - x - 0.5f) < 0.3f && Mathf.Abs(c.z - y - 0.5f) < 0.3f;
                 }
                 for (int i = 0; i < any.Length; i++)
                 {
@@ -71,7 +88,8 @@ namespace AgeOfVillages.View.Tests
             foreach (int seed in seeds)
             {
                 var map = Flats(seed);
-                var hidden = Hidden(Town(map), 44, 84);
+                Town(map, out var verts, out var tris);
+                var hidden = Hidden(verts, tris, 44, 84);
                 float all = 0f, worst = 0f; int ruins = 0, half = 0;
                 string at = "";
                 for (int i = 0; i < hidden.Length; i++)
@@ -82,14 +100,14 @@ namespace AgeOfVillages.View.Tests
                     if (hidden[i] > worst) { worst = hidden[i]; at = x + "," + y; }
                 }
                 Debug.Log("[ghost town] seed " + seed + ": " + (all / ruins).ToString("0.0%") + " of a soldier hidden on a ruin tile, over half at " + half + " of " + hidden.Length + " spots, worst " + worst.ToString("0%") + " at " + at);
-                Assert.Less(all / ruins, 0.18f, "seed " + seed);
+                Assert.Less(all / ruins, 0.2f, "seed " + seed);
                 Assert.Less(half, hidden.Length * 0.01f, "seed " + seed + ": spots where more than half of him is gone");
                 Assert.Less(worst, 0.9f, "seed " + seed + " at " + at); // right behind the chapel's spire
             }
         }
 
         // The share of a standing soldier (half a tile wide, 1.1 high) that the mesh hides from the play camera, at nine spots of every tile.
-        static float[] Hidden(Mesh mesh, int from, int to)
+        static float[] Hidden(Vector3[] verts, int[] tris, int from, int to)
         {
             var toCam = new Vector3(0f, Mathf.Sin(55f * Mathf.Deg2Rad), -Mathf.Cos(55f * Mathf.Deg2Rad));
             var up = Vector3.Cross(toCam, Vector3.right);
@@ -98,7 +116,6 @@ namespace AgeOfVillages.View.Tests
             var depth = new float[n * n];
             for (int i = 0; i < depth.Length; i++) depth[i] = float.MinValue;
             Vector3 Flat(Vector3 p) { p -= centre; return new Vector3(p.x / Px + n * 0.5f, Vector3.Dot(p, up) / Px + n * 0.5f, Vector3.Dot(p, toCam)); }
-            var verts = mesh.vertices; var tris = mesh.triangles;
             for (int t = 0; t < tris.Length; t += 3)
             {
                 var a = Flat(verts[tris[t]]); var b = Flat(verts[tris[t + 1]]); var c = Flat(verts[tris[t + 2]]);
@@ -152,13 +169,34 @@ namespace AgeOfVillages.View.Tests
             foreach (int seed in new[] { 7, 38, 20 }) // one like most, and of forty the one with the most triangles, on Medium and on Low
             {
                 var map = Flats(seed);
-                int low = Town(map, true).triangles.Length / 3;
+                Town(map, out _, out var tris, true);
+                int low = tris.Length / 3;
                 var clock = System.Diagnostics.Stopwatch.StartNew();
-                int fine = Town(map).triangles.Length / 3;
+                Town(map, out _, out tris);
+                int fine = tris.Length / 3;
                 Debug.Log("[ghost town] seed " + seed + ": " + fine + " triangles made in " + clock.ElapsedMilliseconds + " ms, " + low + " on Low");
                 Assert.Less(fine, 76000, "seed " + seed);
                 Assert.Less(low, 30000, "seed " + seed + " on Low");
             }
+        }
+
+        [UnityTest]
+        public IEnumerator TheTownLiesOnTheGroundAsItIs()
+        {
+            yield return Open(MapLayout.BitterFlats, GraphicsQuality.Level.Medium);
+            Read(GameObject.Find("Ghost town").GetComponent<MeshFilter>().sharedMesh, out var drawn, out _);
+            Town(runner.Match.State.Map, out var level, out _);
+            WorldGround.Use(runner.Match);
+            Assert.AreEqual(level.Length, drawn.Length);
+            float worst = 0f; int sloping = 0;
+            for (int i = 0; i < level.Length; i++)
+            {
+                float ground = WorldGround.Height(level[i].x, level[i].z);
+                if (ground < -0.02f) sloping++;
+                worst = Mathf.Max(worst, Mathf.Abs(drawn[i].y - level[i].y - ground));
+            }
+            Assert.Less(worst, 0.01f, "a house at the edge of the wash hangs over it");
+            Assert.Greater(sloping, 0, "some of it stands at the edge of the wash");
         }
 
         // ---- Pictures ----

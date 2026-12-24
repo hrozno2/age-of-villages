@@ -35,6 +35,12 @@ namespace AgeOfVillages.View
             }
         }
 
+        /// <summary>Lays everything drawn so far, made on level ground, on the ground as it is.</summary>
+        public void Settle()
+        {
+            for (int i = 0; i < verts.Count; i++) verts[i] += Vector3.up * WorldGround.Height(verts[i].x, verts[i].z);
+        }
+
         /// <summary>Leaves laid like shakes over a surface, points down the slope, lit as part of it.</summary>
         public void Leaves(Surface p, int across, int rows, System.Func<int, Swatch> paint, Vector3 facing)
         {
