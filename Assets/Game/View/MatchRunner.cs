@@ -117,7 +117,6 @@ namespace AgeOfVillages.View
 
         void Awake()
         {
-            defs = DefsLoader.Load();
             if (StartLayout.HasValue) { Layout = StartLayout.Value; StartLayout = null; }
             if (StartSeed.HasValue) { Seed = StartSeed.Value; StartSeed = null; }
             Mission = StartMission; StartMission = null;
@@ -185,6 +184,7 @@ namespace AgeOfVillages.View
 
         void CreateMatch()
         {
+            defs = DefsLoader.Load(); // each match changes its defs (the core game's prices and soldiers), so none gets another's
             Lan = LanGame.TakeStart();
             if (Lan)
             {
@@ -199,6 +199,7 @@ namespace AgeOfVillages.View
                 lanFile.Open(MatchLogFile.NewPath(Seed));
                 UseSession(lanSession, lanLog, lanFile);
                 HumanPlayer = LanGame.LocalSide;
+                SkirmishSetup.Last = MatchWiring.SetupOf(Session, HumanPlayer);
                 return;
             }
             if (LanGame.Playing) LanGame.Clear(); // Play again after a LAN match is an ordinary match
@@ -390,9 +391,7 @@ namespace AgeOfVillages.View
             if (error != null) { Notice?.Invoke(error); return; }
             // As the menu's load list: a save from a newer game, or with no version, is not tried.
             if (save.Version < 1 || save.Version > SaveFile.CurrentVersion) { Notice?.Invoke(NewerSaveMessage); return; }
-            // Another map's match has buildings of its own that joined these defs when it began: a save from a different map
-            // is read with clean ones, or some of its own (the echo of a guard post) would be missing.
-            if (save.Layout != Layout) defs = DefsLoader.Load();
+            defs = DefsLoader.Load(); // as for a new match: clean ones
             replaySlot = slot;
             // A sealed file that does not match its seal (cut short or changed) is not restored from: its orders are
             // replayed from tick 0 behind the loading card's bar, and checked against the saved checksum.
@@ -550,6 +549,7 @@ namespace AgeOfVillages.View
         {
             if (int.TryParse(save.Extra("speed"), NumberStyles.Integer, CultureInfo.InvariantCulture, out var speed)) DebugSpeed = Mathf.Clamp(speed, 1, 64);
             CampaignBattle.Resume(save); // campaign: a battle's save is that battle again
+            if (CampaignBattle.Fighting == null) SkirmishSetup.Last = MatchWiring.SetupOf(Session, HumanPlayer); // Play again: the same kind of match
             MatchStarted?.Invoke();
             var cam = FindAnyObjectByType<RtsCamera>();
             var parts = save.Extra("camera")?.Split(',');
