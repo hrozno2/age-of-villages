@@ -54,11 +54,12 @@ namespace AgeOfVillages.View
             Fixed(group, "Double-click", "Select all buildings of that kind.");
             Fixed(group, "Drag", "Select every building in the box.");
             Fixed(group, "Right-click", "Let go of what you selected.");
+            Fixed(group, "Point at something", "A card says what a button or a sign is for. On wood or food: buy and sell.");
 
             group = "Build";
             Fixed(group, "F1 to F4", "The pages of the build bar.", "f1", "f2", "f3", "f4");
             Fixed(group, "1 to 9", "Take a building from the page. Click the ground to place it.", "1", "2", "3", "4", "5", "6", "7", "8", "9");
-            Fixed(group, "Shift", "Hold it to place several.", "leftShift", "rightShift");
+            Fixed(group, "Shift", "Hold it to place several buildings. On Buy and Sell: trade more at once.", "leftShift", "rightShift");
             Fixed(group, "Right-click", "Put the building back. On a planned one: cancel it. On berries, trees or gold: your builder gathers there.");
             Demolish = Key(group, "demolish", "delete", "Take the selected building down.");
             Demolish.Action.AddBinding(Keyboards + "backspace"); // the key a Mac laptop calls "delete"
@@ -68,7 +69,7 @@ namespace AgeOfVillages.View
             Fixed(group, "A building's card", "Click a trail on it: only this building's soldiers go there.");
 
             group = "Windows";
-            Fixed(group, "Esc", "Close what is open. With nothing open: pause.", "escape");
+            Fixed(group, "Esc", "Close what is open, or skip a film. With nothing open: pause.", "escape");
             Board = Key(group, "board", "b", "Your soldier buildings, their trails and levels.");
             Shop = Key(group, "shop", "g", "The Hero Shop.");
             Stats = Key(group, "stats", "i", "Statistics.");
