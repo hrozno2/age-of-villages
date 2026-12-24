@@ -10,7 +10,8 @@
 
 While ~/.cache/age-of-villages/go-easy exists (the owner uses the Mac), one job of any kind runs at a time.
 
-First come, first served within each kind; folders named in ~/.cache/age-of-villages/first-in-queue go ahead.
+First come, first served within each kind; folders named in ~/.cache/age-of-villages/first-in-queue go ahead, and a job
+started with AOV_LAST=1 lets every other one of its kind go first (work that is nice to have).
 
 On 20 December 2026 five agents' tests ran at once (31 busy threads on 10 cores) while the owner played; the screen
 froze for 40 s and the Mac had to be forced off. Two rules runs are four threads at most. The locks are the kernel's, so they free themselves if their holder dies.
@@ -49,7 +50,7 @@ try:
         ahead = any(name.strip() and "/" + name.strip() + "/" in os.getcwd() + "/ " + " ".join(sys.argv) + "/" for name in names)
 except FileNotFoundError:
     ahead = False
-ticket_path = os.path.join(tickets, ("!!" if os.environ.get("AOV_FIRST") else "!" if ahead else "") + "%020d-%d" % (time.time_ns(), os.getpid()))
+ticket_path = os.path.join(tickets, ("!!" if os.environ.get("AOV_FIRST") else "!" if ahead else "~" if os.environ.get("AOV_LAST") else "") + "%020d-%d" % (time.time_ns(), os.getpid()))
 ticket = open(ticket_path, "a")
 fcntl.flock(ticket, fcntl.LOCK_EX)
 
