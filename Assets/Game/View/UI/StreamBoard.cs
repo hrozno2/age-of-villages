@@ -64,7 +64,7 @@ namespace AgeOfVillages.View
             if (old != null) old.RemoveFromHierarchy();
             window = StreamControls.Panel(WindowName);
             var w = window.style;
-            w.position = Position.Absolute; w.top = 106; w.right = 8; w.width = 620; w.bottom = 236;
+            w.position = Position.Absolute; w.top = 106; w.right = 8; w.width = 634; w.bottom = 236;
             w.paddingLeft = w.paddingRight = 8; w.paddingTop = 6; w.paddingBottom = 6;
 
             var head = StreamControls.Row(window);
@@ -100,7 +100,7 @@ namespace AgeOfVillages.View
             allWhy.style.flexShrink = 0;
             var cols = StreamControls.Row(buildingsPage);
             cols.style.flexShrink = 0;
-            Head(cols, "Building", 150); Head(cols, "Trail", 188); Head(cols, "Next level", 154); upgradeHead = Head(cols, "Next upgrade", 120);
+            Head(cols, "Building", 150); Head(cols, "Trail", 202); Head(cols, "Next level", 154); upgradeHead = Head(cols, "Next upgrade", 120);
             var scroll = new ScrollView(ScrollViewMode.Vertical) { name = "board-rows", horizontalScrollerVisibility = ScrollerVisibility.Hidden };
             scroll.style.flexGrow = 1; scroll.style.flexShrink = 1;
             buildingsPage.Add(scroll);
@@ -256,7 +256,7 @@ namespace AgeOfVillages.View
                 line.Name.tooltip = "Show it on the map";
                 int show = ids[i];
                 line.Name.RegisterCallback<ClickEvent>(_ => { var b = runner.Match.State.Buildings.Find(x => x.Id == show); if (b != null) MatchNews.Look(WorldSpace.TileCenter(b.Origin)); });
-                var trails = new VisualElement(); trails.style.flexDirection = FlexDirection.Row; trails.style.width = 188; trails.style.flexShrink = 0;
+                var trails = new VisualElement(); trails.style.flexDirection = FlexDirection.Row; trails.style.width = 202; trails.style.flexShrink = 0;
                 row.Add(trails);
                 if (Stream.LaneOf(s, ids[i]) >= 0)
                     for (int l = 0; l < 4; l++)
