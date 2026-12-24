@@ -136,6 +136,22 @@ namespace AgeOfVillages.View
             return Mathf.Lerp(BankTop, earth, (off - BankHalf) / (BankFoot - BankHalf));
         }
 
+        /// <summary>
+        /// The top of the rails here, falling away to the ground beside them: what a great monster stands on, whose camp
+        /// lies under the bridge. It leaps over each car of a train that passes.
+        /// </summary>
+        public static float RailTop(Match m, float x, float z, float ground)
+        {
+            TrainSystem.Project(m.State, new Vec2i((int)(x * Geo.Tile), (int)(z * Geo.Tile)), out long along, out long across);
+            float top = Height(m.State, m.Defs, along / (float)Geo.Tile) + 0.13f;
+            if (TrainSystem.Body(m.State, m.Defs, out long from, out long to) && along > from && along < to)
+            {
+                float apart = (to - from) / (float)(Geo.Tile * (Cars + 1)), car = Mathf.Repeat((along - from) / (float)Geo.Tile, apart) - apart * 0.5f;
+                top += 2.1f * Mathf.SmoothStep(0f, 1f, (3.6f - Mathf.Abs(car)) / 1.8f);
+            }
+            return Mathf.SmoothStep(top, ground, Mathf.Abs(across) / (1.6f * Geo.Tile) - 0.45f);
+        }
+
         static Vector3 At(MatchState s, float alongTiles, float acrossTiles, float y)
         {
             var p = WorldSpace.FromMilli(TrainSystem.PointAt(s, (long)(alongTiles * Geo.Tile), (long)(acrossTiles * Geo.Tile)));

@@ -267,7 +267,7 @@ namespace AgeOfVillages.View
                 if (!needs.OnGround) continue;
                 // The pointer's ray meets the ground behind a figure's feet, so its whole height counts.
                 var off = needs.Ground - v.Current;
-                off.z -= Mathf.Clamp(off.z, 0f, v.Parts.Height * 0.7f);
+                off.z -= Mathf.Clamp(off.z, 0f, (v.Current.y + v.Parts.Height) * 0.7f);
                 off.y = 0f;
                 float far = off.magnitude;
                 if (far < best) { best = far; hovered = u.Id; }

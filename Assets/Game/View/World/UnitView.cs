@@ -77,6 +77,8 @@ namespace AgeOfVillages.View
         /// <summary>The figure's def id (as given to <see cref="Setup"/>).</summary>
         public string DefId { get; private set; }
         public Gait Gait { get { return style.Gait; } }
+        /// <summary>A camp's creature too big to pass below the railway's bridge, so it stands on it: the core game's great monsters.</summary>
+        bool Great { get { return Owner == Sim.Camps.Neutral && Parts.Height > 3f; } }
         /// <summary>Whether the figure is drawn in jointed pieces (Medium and High).</summary>
         public bool Rigged { get { return limbs != null; } }
         /// <summary>The jointed limb transforms (by <see cref="PlaceholderModels.Limb"/>), or null when not rigged.</summary>
@@ -111,18 +113,18 @@ namespace AgeOfVillages.View
         bool attackMelee, landed, hasFace;
         int shots;
         Vector3 faceTarget, lastPos, windLean;
-        float fallPitch, fallRoll;
+        float fallPitch, fallRoll, fallDrop;
 
         public void Init(int id, int owner, int def, ModelParts parts, Vector3 at, int cooldown)
         {
             EntityId = id; Owner = owner; Def = def; Parts = parts;
-            at = WorldGround.On(at);
+            at = WorldGround.On(at, Great);
             Previous = Current = lastPos = at;
             LastCooldown = cooldown;
             seed = Mathf.Abs(id * 0.618f) % 1f * 10f;
             phase = seed;
-            // Fresh recruits face the enemy's side of the map.
-            yaw = owner == 0 ? 45f : 225f;
+            // Fresh recruits face the enemy's side of the map; a great monster rises along the railway's bridge.
+            yaw = Great ? 135f : owner == 0 ? 45f : 225f;
             transform.localPosition = at;
             transform.localRotation = Quaternion.Euler(0, yaw, 0);
         }
@@ -272,7 +274,7 @@ namespace AgeOfVillages.View
         public void Step(Vector3 at)
         {
             Previous = Current;
-            Current = WorldGround.On(at);
+            Current = WorldGround.On(at, Great);
         }
 
         /// <summary>Called per tick with how long until the unit's next blow (seconds), or a negative value when it has no target.</summary>
@@ -332,7 +334,7 @@ namespace AgeOfVillages.View
             nextAttackAt = -1f;
             aim = 0f; speed = 0f; yawVel = 0f;
             Stunned = false;
-            at = WorldGround.On(at);
+            at = WorldGround.On(at, Great);
             Previous = Current = lastPos = at;
             transform.localPosition = at;
             Parts.Body.localPosition = Vector3.zero;
@@ -354,6 +356,8 @@ namespace AgeOfVillages.View
             float dir = (EntityId & 1) == 0 ? 1f : -1f;
             fallPitch = side ? 0f : -84f;
             fallRoll = side ? 82f * dir : 0f;
+            // Over the side of the railway's bridge it comes down to the ground.
+            fallDrop = Great ? WorldGround.On(transform.position - transform.right * (dir * Parts.Height * 0.5f), true).y - transform.position.y : 0f;
         }
 
         // A quick rise then an exponential fall: recoils, flinches, strikes.
@@ -396,6 +400,7 @@ namespace AgeOfVillages.View
             }
             if (dt > 1e-5f) yaw = Mathf.SmoothDampAngle(yaw, want, ref yawVel, 0.1f, 1000f, dt);
             transform.localPosition = pos;
+            if (Great && markShape != null) markShape.transform.localPosition = Vector3.up * (WorldGround.Height(pos.x, pos.z) - pos.y); // its mark lies on the ground, not in the air beside the bridge
             var facing = Quaternion.Euler(0f, yaw, 0f);
             // Weather: a figure the gust shoves (in the open; camp monsters are not pushed) leans the way it blows.
             var gust = Owner != Sim.Camps.Neutral ? WeatherView.LeanAt(pos) : Vector3.zero;
@@ -696,7 +701,7 @@ namespace AgeOfVillages.View
             float k = e - bounce * 0.07f;
             float gone = Mathf.Clamp01((t - 2.2f) / 0.8f);
             Parts.Body.localRotation = Quaternion.Euler(fallPitch * k, 0f, fallRoll * k);
-            Parts.Body.localPosition = new Vector3(0f, -gone * Parts.Height * 0.45f, 0f);
+            Parts.Body.localPosition = new Vector3(0f, fallDrop * e - gone * Parts.Height * 0.45f, 0f);
             Parts.Body.localScale = Vector3.one * (1f - gone * 0.4f);
             if (limbs != null)
             {
@@ -717,7 +722,7 @@ namespace AgeOfVillages.View
                 if (Fx != null)
                 {
                     var side = transform.rotation * new Vector3(fallRoll > 0f ? -1f : fallRoll < 0f ? 1f : 0f, 0f, fallPitch < 0f ? -1f : 0f);
-                    Fx.Dust(transform.position + side * (Parts.Height * 0.55f), 0.65f * big, FigureStyle.Low ? 3 : (int)(8 * big));
+                    Fx.Dust(transform.position + side * (Parts.Height * 0.55f) + Vector3.up * fallDrop, 0.65f * big, FigureStyle.Low ? 3 : (int)(8 * big));
                     // The hat rolls clear of the head.
                     if (Owner >= 0 && style.Gait != Gait.Quadruped) Fx.LeaveHat(transform.position + side * (Parts.Height * 1.25f), Owner, EntityId * 47f);
                 }

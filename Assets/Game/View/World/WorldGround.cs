@@ -50,10 +50,11 @@ namespace AgeOfVillages.View
             return -ArroyoDepth * along * (1f - t * t * (3f - 2f * t));
         }
 
-        /// <summary>The point with its height set to the ground's.</summary>
-        public static Vector3 On(Vector3 p)
+        /// <summary>The point with its height set to the ground's; great: for a monster too big to pass below the railway's bridge.</summary>
+        public static Vector3 On(Vector3 p, bool great = false)
         {
             p.y = Height(p.x, p.z);
+            if (great && railway != null) p.y = TrainView.RailTop(railway, p.x, p.z, p.y);
             return p;
         }
     }
