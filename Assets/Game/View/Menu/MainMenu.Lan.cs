@@ -50,7 +50,7 @@ namespace AgeOfVillages.View
             SkirmishSetup.Last = new SkirmishSetup
             {
                 Layout = layout, Seed = seed,
-                Difficulty = difficulty, PlayerRace = playerRace ?? "", RivalRace = rivalRace ?? "", Weather = weather ?? "", HouseRules = houseRules ?? "",
+                Difficulty = difficulty, PlayerRace = playerRace ?? "", RivalRace = rivalRace ?? "", Weather = weather ?? "",
             };
             var defs = DefsLoader.Load();
             var factions = MatchWiring.Factions(defs, 0, seed);
@@ -62,7 +62,6 @@ namespace AgeOfVillages.View
                 // The map's own weather (ash in the caldera, snow in the hollow...). The id goes out in the start line,
                 // so every machine plays the same weather.
                 Weather = MapCatalog.Weather(defs, layout), BotLevel = MatchWiring.BotLevel() ?? "",
-                HouseRules = houseRules ?? "", BigFights = bigFights && !SkirmishSetup.CoreFirst,
                 // Look only: the host's outfit flies over the red town, the rival's over the blue.
                 Banners = new[] { BannerLogo + ":" + BannerName, RivalLogo + ":" + RivalBanner },
             };
@@ -176,8 +175,6 @@ namespace AgeOfVillages.View
         {
             var parts = new List<string> { "Map: " + FrontendText.Title(s.Layout, null), "seed " + s.Seed };
             if (!string.IsNullOrEmpty(s.Weather)) parts.Add("weather: " + s.Weather);
-            if (!string.IsNullOrEmpty(s.HouseRules)) parts.Add("house rules: " + AgeOfVillages.Sim.HouseRules.Names(defs, s.HouseRules));
-            if (!s.BigFights) parts.Add("no big fights");
             if (!string.IsNullOrEmpty(s.BotLevel)) parts.Add("bot: " + s.BotLevel);
             return string.Join(", ", parts);
         }

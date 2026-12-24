@@ -35,22 +35,10 @@ namespace AgeOfVillages.View
         public static System.Action<BattleSetup> FinalBattleLauncher;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() { Fighting = null; Result = null; ResultSeed = 0; ReturnToCampaign = false; drill = false; }
+        static void ResetStatics() { Fighting = null; Result = null; ResultSeed = 0; ReturnToCampaign = false; StartedOver = false; }
 
         /// <summary>Any match that is not a campaign battle clears the hand-off.</summary>
-        public static void Clear() { Fighting = null; drill = false; }
-
-        static bool drill; // a training chapter's battle: the mission has a seed of its own
-
-        /// <summary>A training chapter's battle, fought as one small mission of training.json.</summary>
-        public static void StartLesson(BattleSetup b, string mission)
-        {
-            if (b == null) return;
-            Result = null;
-            MatchLaunch.StartMission(mission); // clears the hand-off
-            Fighting = b;
-            drill = true;
-        }
+        public static void Clear() { Fighting = null; StartedOver = false; }
 
         /// <summary>Loads the match scene for this battle.</summary>
         public static void Start(BattleSetup b)
@@ -84,10 +72,9 @@ namespace AgeOfVillages.View
         public static void Record(Winner winner, int humanPlayer, int matchSeed)
         {
             // A save loaded over the battle is another match: its winner is not the battle's.
-            if (Fighting == null || (!drill && Fighting.Seed != matchSeed) || winner == Winner.None) return;
+            if (Fighting == null || Fighting.Seed != matchSeed || winner == Winner.None) return;
             Result = BattleResult.From(winner, humanPlayer, Fighting.PlayerAttacks);
             ResultSeed = Fighting.Seed;
-            if (drill) return; // a training chapter keeps nothing on disk
             try { File.WriteAllText(ResultPath, ResultSeed.ToString(CultureInfo.InvariantCulture) + (Result.PlayerWon ? " won" : " lost")); }
             catch (System.Exception e) { Debug.LogWarning("The battle's result could not be written: " + e.Message); }
         }
@@ -105,18 +92,37 @@ namespace AgeOfVillages.View
         /// </summary>
         public static void Resume(SaveFile save)
         {
-            Fighting = null;
+            Fighting = Pending(save);
+            if (Fighting == null) return;
+            if (save.Winner == Winner.None) Forget(); // it is being fought again from here
+            else Record(save.Winner, save.HumanPlayer, save.Seed);
+        }
+
+        /// <summary>Whether the battle on screen was started over from a save of the old rules (its first line says so).</summary>
+        public static bool StartedOver { get; private set; }
+
+        /// <summary>An unfinished battle saved under the old rules: the campaign's waiting battle starts from the beginning.
+        /// False when the campaign does not wait for it.</summary>
+        public static bool StartOver(SaveFile save)
+        {
+            var b = save.Winner == Winner.None ? Pending(save) : null;
+            if (b == null) return false;
+            Start(b);
+            StartedOver = true;
+            return true;
+        }
+
+        // The battle the saved campaign waits for, when this save is of it; else null.
+        static BattleSetup Pending(SaveFile save)
+        {
             string mark = save != null ? save.Extra(SaveKey) : null;
-            if (!int.TryParse(mark, NumberStyles.Integer, CultureInfo.InvariantCulture, out int seed) || seed != save.Seed) return;
+            if (!int.TryParse(mark, NumberStyles.Integer, CultureInfo.InvariantCulture, out int seed) || seed != save.Seed) return null;
             var asset = Resources.Load<TextAsset>("campaign");
             CampaignGame game = null;
             try { game = asset != null ? CampaignSaveSystem.Load(CampaignDefs.Parse(asset.text), out _) : null; }
             catch (System.Exception e) { Debug.LogWarning("Campaign data: " + e.Message); }
             var pending = game != null ? game.State.Pending : null;
-            if (pending == null || pending.Seed != seed) return; // settled since, or another campaign
-            Fighting = pending;
-            if (save.Winner == Winner.None) Forget(); // it is being fought again from here
-            else Record(save.Winner, save.HumanPlayer, seed);
+            return pending != null && pending.Seed == seed ? pending : null; // settled since, or another campaign
         }
 
         /// <summary>The match's end screen calls this: records who won and opens the campaign again.</summary>

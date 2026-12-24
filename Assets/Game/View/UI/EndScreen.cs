@@ -87,8 +87,6 @@ namespace AgeOfVillages.View
             column.Add(MenuButton("pause-sendlog", "Send match log", SendLog, false));
             if (lesson)
             {
-                // A chapter of the campaign's training fights on this ground too, and goes back to its map.
-                if (CampaignBattle.Fighting != null) { column.Add(MenuButton("pause-quit", "Leave the battle", CampaignBattle.Abandon, false)); return; }
                 column.Add(MenuButton("pause-lesson-again", "Start the lesson again", () => MatchLaunch.StartMission(runner.Mission), false));
                 column.Add(MenuButton("pause-quit", "Leave the lesson", MatchLaunch.ToLessons, false));
                 return;

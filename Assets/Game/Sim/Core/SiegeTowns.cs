@@ -145,6 +145,7 @@ namespace AgeOfVillages.Sim
                         b.Hp = TownTech.MaxHp(s, d, b);
                         s.Buildings.Add(b);
                         s.Occupancy.Set(b, bd);
+                        Stream.Placed(s, d, b);
                         placed = true;
                     }
             }

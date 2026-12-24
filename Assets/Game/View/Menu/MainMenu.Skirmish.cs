@@ -20,14 +20,13 @@ namespace AgeOfVillages.View
 
         readonly Dictionary<MapLayout, Texture2D> previews = new Dictionary<MapLayout, Texture2D>();
         Texture2D bigPreview;
-        VisualElement skirmish, mapInfo, logoBox, bannerPreview, rivalBox, diffBox, colMap, colRival, colRace, colFlags, raceBox, rivalRaceBox, stepStrip, weatherBox, rulesBox, summaryBox;
+        VisualElement skirmish, mapInfo, logoBox, bannerPreview, rivalBox, diffBox, colMap, colRival, colRace, colFlags, raceBox, rivalRaceBox, stepStrip, weatherBox, fogBox, summaryBox;
         TextField bannerField;
-        bool bigFights = true, fogOfWar = true;
-        Label sumMap, sumWeather, sumRules, sumPeople, sumFlag, sumRival;
+        bool fogOfWar = true;
+        Label sumMap, sumWeather, sumPeople, sumFlag, sumRival;
         MapDef factsMap; MapLayout factsLayout; int factsSeed = -1;
         Button nextButton, prevButton;
         string playerRace = "human", rivalRace = "", weather = "";
-        string houseRules = ""; // house rules: ids joined by "+", empty for none
 
         /// <summary>The setup's step: 0 the ground (map), 1 the people (race), 2 the flag (name, logo, rival).</summary>
         public int Step { get; private set; }
@@ -79,10 +78,7 @@ namespace AgeOfVillages.View
             string rr = PlayerPrefs.GetString(SkirmishSetup.RivalRaceKey, "human");
             rivalRace = RaceUnlocks.Playable(RaceOf(rr)) ? rr : "";
             weather = MapCatalog.Weather(defs, layout);
-            bigFights = ObjectiveChoice.Setting != ObjectiveChoice.Off;
             fogOfWar = PlayerPrefs.GetInt(SkirmishSetup.FogOfWarKey, 1) != 0;
-            houseRules = HouseRules.Canonical(defs, PlayerPrefs.GetString(SkirmishSetup.HouseRulesKey, "")) ?? "";
-            if (SkirmishSetup.CoreFirst) houseRules = Stream.Id; // the test game always opens on the core game
         }
 
         WeatherDef WeatherOf(string id)
@@ -106,9 +102,7 @@ namespace AgeOfVillages.View
             PlayerPrefs.SetInt(SkirmishSetup.DifficultyKey, (int)difficulty);
             PlayerPrefs.SetString(SkirmishSetup.RaceKey, playerRace ?? "");
             PlayerPrefs.SetString(SkirmishSetup.RivalRaceKey, rivalRace ?? "");
-            PlayerPrefs.SetString(SkirmishSetup.HouseRulesKey, houseRules ?? "");
             PlayerPrefs.SetInt(SkirmishSetup.FogOfWarKey, fogOfWar ? 1 : 0);
-            ObjectiveChoice.Setting = bigFights ? ObjectiveSystem.Fights : ObjectiveChoice.Off;
         }
 
         /// <summary>The maps the setup offers (defs.json maps.offered: the strongest; the rest are saved for later).</summary>
@@ -189,10 +183,10 @@ namespace AgeOfVillages.View
                     stepStrip[i].EnableInClassList("fe-step--on", i == Step);
                     stepStrip[i].EnableInClassList("fe-step--done", i < Step);
                 }
-            // The strip's cells light for the step they belong to: ground, weather and house rules, people, flag and rival.
+            // The strip's cells light for the step they belong to: ground and weather, people, flag and rival.
             if (summaryBox != null)
                 for (int i = 0; i < summaryBox.childCount; i++)
-                    summaryBox[i].EnableInClassList("sk-sum--on", (i <= 2 ? 0 : i == 3 ? 1 : 2) == Step);
+                    summaryBox[i].EnableInClassList("sk-sum--on", (i <= 1 ? 0 : i == 2 ? 1 : 2) == Step);
         }
 
         static void Show(VisualElement e, bool on) { if (e != null) e.style.display = on ? DisplayStyle.Flex : DisplayStyle.None; }
@@ -221,7 +215,6 @@ namespace AgeOfVillages.View
             summaryBox.pickingMode = PickingMode.Ignore;
             sumMap = SummaryCell("Map", "summary-map");
             sumWeather = SummaryCell("Weather", "summary-weather");
-            sumRules = SummaryCell("Rules", "summary-rules");
             sumPeople = SummaryCell("People", "summary-people");
             sumFlag = SummaryCell("Flag", "summary-flag");
             sumRival = SummaryCell("Against", "summary-rival");
@@ -240,7 +233,7 @@ namespace AgeOfVillages.View
             var detail = Column(colMap, null, "sk-detail");
             mapInfo = MenuUi.Box("fe-map-info sk-map", detail, "map-info");
             weatherBox = MenuUi.Box("fe-weather sk-weather", detail, "weather-row");
-            rulesBox = MenuUi.Box("fe-weather sk-weather sk-rules", detail, "rules-row");
+            fogBox = MenuUi.Box("fe-weather sk-weather sk-rules", detail, "rules-row");
 
             // Step 2, the people: a card per race, and who the rival is.
             colRace = MenuUi.Box("sk-step sk-step--race", body);
@@ -295,7 +288,7 @@ namespace AgeOfVillages.View
 
             RefreshRaces();
             RefreshWeather();
-            RefreshRules();
+            RefreshFog();
             RefreshMap();
             RefreshFlags();
             FrontendArt.Skin(card);
@@ -354,7 +347,7 @@ namespace AgeOfVillages.View
             weather = MapCatalog.Weather(defs, layout); // every map has its own weather; it is not picked
             if (skirmish == null || skirmish.panel == null) return;
             RefreshWeather();
-            RefreshRules(); // whether the map can hold big fights
+            RefreshFog(); // whether the map can hold big fights
             RefreshMap();
         }
 
@@ -560,80 +553,18 @@ namespace AgeOfVillages.View
                 + (w.offTicks > 0 ? ", then every " + SetupFacts.Clock(w.offTicks) : "") + ", on both towns";
         }
 
-        /// <summary>The picked house rules' ids joined by "+"; empty for none.</summary>
-        public string HouseRulePick { get { return houseRules; } }
-
-        /// <summary>House rules: puts a rule on or takes it off; an empty id takes them all off.</summary>
-        public void ToggleHouseRule(string id)
-        {
-            var on = string.IsNullOrEmpty(id) ? HouseRule.None : HouseRules.Read(defs, houseRules) ^ HouseRules.Parse(id);
-            houseRules = HouseRules.Canonical(defs, HouseRules.Write(on)) ?? "";
-            SaveChoices();
-            RefreshRules();
-        }
-
-        // House rules: a switch per rule, any mix of them, none to start with; what each does is in its hover text.
-        void RefreshRules()
-        {
-            if (rulesBox == null) return;
-            nav.Keep();
-            rulesBox.Clear();
-            bool any = defs != null && defs.houseRules != null && defs.houseRules.rules != null && defs.houseRules.rules.Count > 0;
-            rulesBox.style.display = DisplayStyle.Flex;
-            // While the core game is the default, the house rules and big fights stay out of sight (the code stays).
-            bool core = SkirmishSetup.CoreFirst;
-            if (!core) FightsSwitch();
-            FogSwitch();
-            if (!any || core) { UpdateSummary(); return; }
-            var head = MenuUi.Box("sk-weather__head", rulesBox);
-            MenuUi.Text("House rules", "fe-key-label", head);
-            var row = MenuUi.Box("fe-segment fe-segment--wrap sk-rules__row", head);
-            var none = FrontendUi.Button("rule-none", "None", () => ToggleHouseRule(""), false, "fe-seg fe-seg--small");
-            none.EnableInClassList("fe-seg--on", houseRules == "");
-            row.Add(MenuTip.On(none, "No house rules", "The plain game."));
-            var on = HouseRules.Read(defs, houseRules);
-            foreach (var r in defs.houseRules.rules)
-            {
-                string id = r.id;
-                var b = FrontendUi.Button("rule-" + id, r.name, () => ToggleHouseRule(id), false, "fe-seg fe-seg--small");
-                b.EnableInClassList("fe-seg--on", (on & HouseRules.Parse(id)) != 0);
-                string ruleName = r.name;
-                MenuTip.On(b, () => new TipText(ruleName, HouseRules.Effects(defs, HouseRules.Parse(id)) + ".").Fact("Holds for both towns"));
-                row.Add(b);
-            }
-            UpdateSummary();
-        }
-
-        /// <summary>Whether the next match has big fights.</summary>
-        public bool BigFightsPick { get { return bigFights; } }
-
-        public void PickBigFights(bool on) { bigFights = on; SaveChoices(); RefreshRules(); }
-
-        // Big fights: on to start with, or Off. The two old practice maps have nowhere to hold them.
-        void FightsSwitch()
-        {
-            bool can = BadlandsFamily.IsFamily(layout);
-            var head = MenuUi.Box("sk-weather__head", rulesBox, "fights-row");
-            MenuUi.Text("Big fights", "fe-key-label", head);
-            if (!can) { MenuUi.Text("None on this map", "fe-body fe-body--small", head, "fights-none"); return; }
-            var row = MenuUi.Box("fe-segment fe-segment--wrap sk-rules__row", head);
-            var yes = FrontendUi.Button("fights-on", "Every 3 minutes", () => PickBigFights(true), false, "fe-seg fe-seg--small");
-            yes.EnableInClassList("fe-seg--on", bigFights);
-            row.Add(yes);
-            var no = FrontendUi.Button("fights-off", "Off", () => PickBigFights(false), false, "fe-seg fe-seg--small");
-            no.EnableInClassList("fe-seg--on", !bigFights);
-            row.Add(no);
-        }
-
         /// <summary>Whether the next match is played in the fog of war.</summary>
         public bool FogOfWarPick { get { return fogOfWar; } }
 
-        public void PickFogOfWar(bool on) { fogOfWar = on; SaveChoices(); RefreshRules(); }
+        public void PickFogOfWar(bool on) { fogOfWar = on; SaveChoices(); RefreshFog(); }
 
         // Fog of war: the enemy shows only in sight of one's own side. The picture only, so it holds on every map.
-        void FogSwitch()
+        void RefreshFog()
         {
-            var head = MenuUi.Box("sk-weather__head", rulesBox, "fog-row");
+            if (fogBox == null) return;
+            nav.Keep();
+            fogBox.Clear();
+            var head = MenuUi.Box("sk-weather__head", fogBox, "fog-row");
             MenuUi.Text("Fog of war", "fe-key-label", head);
             var row = MenuUi.Box("fe-segment fe-segment--wrap sk-rules__row", head);
             var yes = FrontendUi.Button("fog-on", "On", () => PickFogOfWar(true), false, "fe-seg fe-seg--small");
@@ -721,8 +652,6 @@ namespace AgeOfVillages.View
             var w = WeatherOf(weather);
             sumMap.text = FrontendText.Title(layout, text);
             sumWeather.text = w != null ? w.name : "Clear";
-            sumRules.text = HouseRules.Read(defs, houseRules) == (HouseRule.GoldRush | HouseRule.BountyBoard | HouseRule.Eclipse) ? "All three" : HouseRules.Names(defs, houseRules);
-            if (!bigFights && BadlandsFamily.IsFamily(layout) && !SkirmishSetup.CoreFirst) sumRules.text += ", no big fights";
             sumPeople.text = pr != null ? pr.name : "Humans";
             sumFlag.text = BannerName;
             sumRival.text = (rr != null ? rr.name + ", " : "") + RivalBanner + ", " + fe.Difficulty(difficulty).name;
@@ -735,7 +664,7 @@ namespace AgeOfVillages.View
             var setup = new SkirmishSetup
             {
                 Layout = layout, Seed = seed, PlayerBanner = BannerName, PlayerLogo = bannerLogo, RivalBanner = RivalBanner, RivalLogo = RivalLogo,
-                Difficulty = difficulty, PlayerRace = playerRace ?? "", RivalRace = rivalRace ?? "", Weather = weather ?? "", HouseRules = houseRules ?? "", BigFights = bigFights, FogOfWar = fogOfWar,
+                Difficulty = difficulty, PlayerRace = playerRace ?? "", RivalRace = rivalRace ?? "", Weather = weather ?? "", FogOfWar = fogOfWar,
             };
             SaveChoices();
             Leave(() => MatchLaunch.StartSkirmish(setup), LoadingScreen.ForMatch(this, layout, seed, setup, null));

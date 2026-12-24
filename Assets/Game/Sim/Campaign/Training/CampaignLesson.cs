@@ -32,8 +32,6 @@ namespace AgeOfVillages.Sim.Campaign
         public bool Shown { get; private set; }
         /// <summary>The line about the turn given again, until the player's next move; empty otherwise.</summary>
         public string Wrong { get; private set; }
-        /// <summary>The mission of training.json a fought battle of this chapter is (the small one lane field).</summary>
-        public const string Field = "harbour";
 
         string start; // the step's first moment, to give it again
         int startTurn, savedTurn;

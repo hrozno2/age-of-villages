@@ -18,7 +18,7 @@ namespace AgeOfVillages.View.Tests
     // all. Pictures go to AOV_HOUSERULES_SHOTS (or ~/.cache/age-of-villages/houserules-shots).
     public class CoreControlsViewTest
     {
-        static readonly string[] SetupKeys = { SkirmishSetup.HouseRulesKey, SkirmishSetup.WeatherKey, SkirmishSetup.WeatherForKey, SkirmishSetup.RaceKey, SkirmishSetup.RivalRaceKey };
+        static readonly string[] SetupKeys = { SkirmishSetup.WeatherKey, SkirmishSetup.WeatherForKey, SkirmishSetup.RaceKey, SkirmishSetup.RivalRaceKey };
         readonly Dictionary<string, string> kept = new Dictionary<string, string>();
         bool inputChanged;
         InputSettings.BackgroundBehavior keptBackground;
@@ -94,7 +94,6 @@ namespace AgeOfVillages.View.Tests
             menu.NewGame();
             yield return null;
             menu.PickMap(MapLayout.Badlands);
-            menu.ToggleHouseRule("stream");
             yield return null; yield return null;
             menu.StartMatch();
             MatchRunner runner = null;

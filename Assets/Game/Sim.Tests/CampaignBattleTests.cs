@@ -52,13 +52,12 @@ namespace AgeOfVillages.Sim.Tests
                 Assert.IsNotNull(def, id);
                 var b = g.MakeBattle(g.Player, t, 7, -1, -1);
                 Assert.IsTrue(b.TryLayout(out _), id + " layout");
-                string same = b.Layout + "|" + b.Weather + "|" + b.Objective + "|" + b.HouseRules + "|" + b.Mission;
+                string same = b.Layout + "|" + b.Weather + "|" + b.Mission;
                 Assert.IsFalse(seen.ContainsKey(same), id + " is the same battle as " + (seen.ContainsKey(same) ? seen[same] : ""));
                 seen[same] = id;
                 foreach (var tr in def.Troops) Assert.IsTrue(defs.units.Exists(u => u.id == tr.Unit), id + " sends " + tr.Unit);
-                if (b.Objective.Length > 0 && b.Objective != "events")
-                    Assert.IsTrue(ObjectiveDefs.Shipped.objectives.Exists(o => o.id == b.Objective), id + " objective " + b.Objective);
-                if (def.Goal == MissionGoal.Rounds) Assert.IsNotEmpty(b.Objective, id + " has rounds to win");
+                Assert.AreNotEqual(MissionGoal.Rounds, def.Goal, id + ": the core game has no map objectives");
+                Assert.IsTrue(Stream.On(new Match(b.ToMatchSetup(), TestWorld.LoadDefs()).State), id + " plays the core game");
                 StringAssert.Contains("\"" + id + "\": {\n", words, id + " has words");
             }
             foreach (var dif in d.Difficulties)
@@ -305,6 +304,36 @@ namespace AgeOfVillages.Sim.Tests
 
         // By number, not from the file: test cases are listed before the working folder is set.
         static IEnumerable<string> Territories() { for (int i = 1; i <= 32; i++) yield return "t" + i.ToString("00"); }
+
+        // The player's attack on this territory: with a bot in the player's chair, or with nobody there.
+        static BattleResult Fight(string id, string difficulty, int seed, bool played, out string line)
+        {
+            var d = Defs();
+            var g = CampaignGame.New(d, 3, "compact", difficulty);
+            int t = d.Territory(id), p = g.Player;
+            if (g.State.Owner[t] == p) g.State.Owner[t] = d.Faction("kin");
+            var b = g.MakeBattle(p, t, seed, -1, -1);
+            var s = b.ToSession(TestWorld.LoadDefs());
+            s.BotPlaysHuman = played;
+            Run(s, 24100);
+            var st = s.Match.State;
+            line = id + " " + difficulty + (played ? " played " : " idle ") + seed + " " + b.Layout + " " + b.Mission.Goal + " " + st.Winner + " tick " + st.Tick + " " + st.Mission.End
+                + " progress " + BattleMissions.Progress(st, s.Match.Defs, 0) + ":" + BattleMissions.Progress(st, s.Match.Defs, 1) + " of " + b.Mission.Count;
+            TestContext.Out.WriteLine(line);
+            string report = System.Environment.GetEnvironmentVariable("CAMPAIGN_REPORT");
+            if (!string.IsNullOrEmpty(report)) File.AppendAllText(report, line + "\n");
+            return BattleResult.From(st.Winner, 0, true);
+        }
+
+        [TestCaseSource(nameof(Territories)), Category("Slow")]
+        public void ABattleCanBeWonAndLost(string id)
+        {
+            bool won = false;
+            string line = "";
+            for (int seed = 1; seed <= 3 && !won; seed++) won = Fight(id, "easy", 1000 * seed, true, out line).PlayerWon;
+            Assert.IsTrue(won, "won on Easy: " + line);
+            Assert.IsFalse(Fight(id, "hard", 1000, false, out line).PlayerWon, "lost by a player who does nothing: " + line);
+        }
 
         [TestCaseSource(nameof(Territories)), Category("Slow")]
         public void ABattlePlaysToItsEnd(string id)

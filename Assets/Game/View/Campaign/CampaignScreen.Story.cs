@@ -80,7 +80,7 @@ namespace AgeOfVillages.View
         {
             var parts = new List<string>();
             if (tr.StartGold > 0) parts.Add("+" + tr.StartGold + " gold at the start of every battle");
-            if (tr.WavePercent > 0) parts.Add("first wave " + tr.WavePercent + "% stronger");
+            if (tr.WavePercent > 0) parts.Add("first soldiers " + tr.WavePercent + "% stronger");
             if (!string.IsNullOrEmpty(tr.FreeBuilding)) parts.Add("a " + tr.FreeBuilding + " standing ready");
             string s = string.Join(", ", parts);
             return s.Length > 0 ? char.ToUpperInvariant(s[0]) + s.Substring(1) : s;
@@ -90,7 +90,7 @@ namespace AgeOfVillages.View
         {
             var parts = new List<string>();
             if (b.StartGold > 0) parts.Add("+" + b.StartGold + " gold");
-            if (b.WavePercent > 0) parts.Add("first wave +" + b.WavePercent + "%");
+            if (b.WavePercent > 0) parts.Add("first soldiers +" + b.WavePercent + "%");
             foreach (var id in b.FreeBuildings) parts.Add("a " + id);
             return parts.Count == 0 ? "nothing" : string.Join(", ", parts);
         }

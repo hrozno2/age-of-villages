@@ -351,7 +351,8 @@ namespace AgeOfVillages.Sim
             TownPlan.Init(s, defs); // loop-town
             EconSystem.Init(s, defs); // economy catch-up round
             MatchStats.Init(s, defs); // loss-feedback round
-            CampaignMatchHook.Init(s, defs, setup); // campaign-sim
+            bool core = (HouseRules.Read(defs, setup.HouseRules) & HouseRule.Stream) != 0;
+            if (!core) CampaignMatchHook.Init(s, defs, setup); // campaign-sim
             ObjectiveSystem.Init(s, defs, setup); // objectives lane
             FactionSystem.Init(s, defs, setup); // factions round
             RaceSystem.Init(s, defs, setup); // races round
@@ -360,6 +361,7 @@ namespace AgeOfVillages.Sim
             WeatherSystem.Init(s, defs, setup); // weather round
             PeoplesSystem.Init(s, defs, setup); // peoples round
             HouseRules.Init(s, defs, setup); // house rules: nothing unless the setup names one
+            if (core) CampaignMatchHook.Init(s, defs, setup); // once the match knows its own buildings and ground
             FrontierSystem.Init(s, defs); // content wave (after the weather is known)
             SheriffsHand.Init(s, defs, setup); // the Sheriff's Hand: nothing unless the setup asks for it
             Outworks.Init(s, defs); // land round: the Outposts' buildings, last of all

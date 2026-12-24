@@ -45,22 +45,22 @@
   "tips": [
     "Your heroes fight on their own. Your job is the town that arms, heals and backs them.",
     "A building without workers makes nothing. Staff it, or let it fill itself.",
-    "Read the comp first: every posse wants a different town, and the wrong one lets it down.",
-    "The Hero Shop only sells what is on the shelf. Queue the items your heroes wish for.",
-    "A Smithy forges guns and coats; a Stable breeds spurs and saddles; a Tesla Workshop wires the lightning.",
+    "Pick your build early: it opens buildings of its own and sets what the shop sells.",
+    "The town pays for hero items. A carrier takes each finished one to the front by itself.",
+    "A Sheriff's Office sends defenders, a Range shooters, a Stable riders. Mix them.",
     "Short on wood or food? A Marketplace buys it, but every buy raises the price a little.",
     "Walls slow a push on your town. They buy time; they do not win the fight.",
     "Mind the train on the arroyo. It does not stop for anyone.",
-    "When the posse falls behind, the shop offers a catch-up discount. Take it.",
-    "The Meeting House gives one boon at a time. Pick the one the posse needs now.",
-    "Your heroes only fight as one when you call it: Push here, Fall back, Take the boss, Guard here.",
-    "The wave clock counts down to the soldiers on your board marching out. Set the board before it hits zero.",
+    "A soldier building at a higher level sends stronger soldiers.",
+    "Every enemy tower that falls makes your soldiers on that trail stronger.",
+    "Sound the bugle to send every new soldier down one trail for a while.",
+    "Every soldier building sends a soldier every few seconds. Click it to pick the trail they take.",
     "Press I for the Advanced stats board: red means behind.",
     "F5 saves quickly, F9 loads. Esc pauses and saves.",
     "Lane towers guard every trail. Break them before you can reach the town behind.",
     "On the Badlands, three trails lead to each town. Watch the one the enemy posse is not on.",
-    "Gold spent on a hero's wish list comes back as kills.",
-    "The Thunderbird is worth a detour, but not a lost lane."
+    "Heroes carry relics home to a Monastery. Each one pays gold for as long as it stands.",
+    "The Tombstone Flyer is worth a detour, but not a lost trail."
   ],
   "towns": [
     "Dry Creek", "Bitterwell", "Salt Hollow", "Copperend", "Red Mesa", "Last Water", "Cinder Flats", "Broken Spur",
@@ -98,7 +98,7 @@
     { "id": "mute", "name": "M,  -  =", "line": "Mute, volume down and up" },
     { "id": "save", "name": "F5  F9", "line": "Quick save and quick load" },
     { "id": "stats", "name": "I", "line": "Advanced stats board" },
-    { "id": "hand", "name": "Q  W  E  R", "line": "The Sheriff's Hand in a match (the arrows move the view)" },
+    { "id": "hand", "name": "Arrows", "line": "Move the view in a match" },
     { "id": "nav", "name": "Arrows  Enter", "line": "Move between buttons and press one (a gamepad works too)" }
   ]
 }

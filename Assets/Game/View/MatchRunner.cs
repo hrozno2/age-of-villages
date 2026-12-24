@@ -215,10 +215,10 @@ namespace AgeOfVillages.View
             }
             var battle = CampaignBattle.Fighting; // campaign: a battle fought as a match brings its own factions, bonuses, weather, goal and twist
             var session = FinalBattle.NewSession(defs, Layout, Seed, HumanPlayer, battle); // a map with several towns: the final battle
-            bool core = battle == null && (HouseRules.Read(defs, MatchWiring.HouseRules(defs)) & HouseRule.Stream) != 0; // the core game: no big fights and no powers
+            bool core = (HouseRules.Read(defs, MatchWiring.HouseRules(defs)) & HouseRule.Stream) != 0; // the core game: no big fights, no team calls and no powers
             if (session == null) session = battle != null
                 ? battle.ToSession(defs, HumanPlayer, CampaignBattle.Factions(defs, HumanPlayer), PinComps)
-                : new MatchSession(Layout, Seed, MatchSession.DefaultTeamSize(Layout), HumanPlayer, defs, PinComps, objective: core ? null : ObjectiveChoice.ForNewMatch(), openCalls: ObjectiveChoice.OpenCalls(), hand: !core && HandView.InNewMatches, factions: MatchWiring.Factions(defs, HumanPlayer, Seed), botLevel: MatchWiring.BotLevel(), races: MatchWiring.Races(defs, HumanPlayer, Seed), weather: MatchWiring.Weather(defs), houseRules: MatchWiring.HouseRules(defs)); // objectives lane; factions round; QA round
+                : new MatchSession(Layout, Seed, MatchSession.DefaultTeamSize(Layout), HumanPlayer, defs, PinComps, objective: core ? null : ObjectiveChoice.ForNewMatch(), openCalls: !core && ObjectiveChoice.OpenCalls(), hand: !core && HandView.InNewMatches, factions: MatchWiring.Factions(defs, HumanPlayer, Seed), botLevel: MatchWiring.BotLevel(), races: MatchWiring.Races(defs, HumanPlayer, Seed), weather: MatchWiring.Weather(defs), houseRules: MatchWiring.HouseRules(defs)); // objectives lane; factions round; QA round
             Banners.ForMatch(battle == null ? SkirmishSetup.Last : null, HumanPlayer); // look only: the skirmish's own outfit names and logos
             MatchWiring.Hook(defs);
             var file = new MatchLogFile();
@@ -390,6 +390,11 @@ namespace AgeOfVillages.View
             if (error != null) { Notice?.Invoke(error); return; }
             // As the menu's load list: a save from a newer game, or with no version, is not tried.
             if (save.Version < 1 || save.Version > SaveFile.CurrentVersion) { Notice?.Invoke(NewerSaveMessage); return; }
+            if (SaveSlots.OldRules(save))
+            {
+                if (!CampaignBattle.StartOver(save)) Refuse(save, SaveSlots.OldRulesMessage);
+                return;
+            }
             // Another map's match has buildings of its own that joined these defs when it began: a save from a different map
             // is read with clean ones, or some of its own (the echo of a guard post) would be missing.
             if (save.Layout != Layout) defs = DefsLoader.Load();

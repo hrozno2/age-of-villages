@@ -66,9 +66,8 @@ namespace AgeOfVillages.Sim.Campaign
                 BonusLine(sb, "battleDefender", b.DefenderBonus);
                 sb.Append("battleModifiers=").Append(string.Join(",", b.Modifiers)).Append('\n');
                 sb.Append("battleLayout=").Append(b.Layout).Append('\n');
-                sb.Append("battleTwist=").Append(b.Tier).Append('|').Append(b.Weather).Append('|').Append(b.Objective).Append('|').Append(b.HouseRules)
+                sb.Append("battleTwist=").Append(b.Tier).Append('|').Append(b.Weather).Append("||") // two empty places, once the map objective's and the house rules'
                     .Append('|').Append(b.EnemyRace).Append('|').Append(b.BotLevel).Append('\n');
-                if (b.Mission != null) sb.Append("battleMission=").Append(b.Mission.ToString()).Append('\n');
                 if (b.Final) Line(sb, "battleFinal", 1);
                 if (b.Joined.Count > 0)
                 {
@@ -175,10 +174,9 @@ namespace AgeOfVillages.Sim.Campaign
                         {
                             var v = val.Split('|');
                             if (v.Length < 6) throw new FormatException("campaign save: bad battle twist " + val);
-                            battle.Tier = Int(v[0]); battle.Weather = v[1].Length > 0 ? v[1] : null; battle.Objective = v[2]; battle.HouseRules = v[3]; battle.EnemyRace = v[4]; battle.BotLevel = v[5];
+                            battle.Tier = Int(v[0]); battle.Weather = v[1].Length > 0 ? v[1] : null; battle.EnemyRace = v[4]; battle.BotLevel = v[5];
                         }
                         break;
-                    case "battleMission": if (battle != null) battle.Mission = BattleMission.Parse(val); break;
                     case "intent": s.Intent = Ints(val); if (s.Intent.Length != n) s.Intent = null; break;
                     case "blight": s.Blight = Ints(val); if (s.Blight.Length != t) s.Blight = null; break;
                     case "battleFinal": if (battle != null) battle.Final = Ints(val)[0] != 0; break;
@@ -271,6 +269,7 @@ namespace AgeOfVillages.Sim.Campaign
                 if (defs.StoryHags >= 0 && s.DiscoveredBy[defs.StoryHags] >= 0) s.Beats.Add((int)StoryBeat.Hags);
                 if (defs.StoryGlacians >= 0 && s.DiscoveredBy[defs.StoryGlacians] >= 0) s.Beats.Add((int)StoryBeat.Glacians);
             }
+            if (battle != null) g.SetMission(battle); // always today's goal and twist
             if (s.Intent == null) g.PlanMarches(); // a save from before the rivals announced their marches
             return g;
         }

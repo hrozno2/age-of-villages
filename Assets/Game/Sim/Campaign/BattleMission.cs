@@ -9,9 +9,10 @@ namespace AgeOfVillages.Sim
     /// What a campaign battle asks for. Hall: break the enemy hall (the ordinary match). Towers: bring down Count of the
     /// enemy's lane towers. Hold: still stand at the limit. Rounds: win Count rounds of the map objective. Stock: carry
     /// in Count of a resource. Heroes: fell enemy heroes Count times. Points: hold the capture points for Count ticks,
-    /// added up over the points. Beast: bring down the great camp beast Count times.
+    /// added up over the points. Beast: bring down the great camp beast Count times. Relics: have Count relics at home in
+    /// the Monastery at once. Camps: clear Count monster camps. (Rounds is the old game's; no battle asks for it any more.)
     /// </summary>
-    public enum MissionGoal : byte { Hall, Towers, Hold, Rounds, Stock, Heroes, Points, Beast }
+    public enum MissionGoal : byte { Hall, Towers, Hold, Rounds, Stock, Heroes, Points, Beast, Relics, Camps }
 
     /// <summary>Why a mission ended the match; None when the hall fell (or a side resigned) as in any match.</summary>
     public enum MissionEnd : byte { None, GoalMet, RivalFirst, TimeUp }
@@ -103,7 +104,7 @@ namespace AgeOfVillages.Sim
 
         public static MissionGoal GoalOf(string id)
         {
-            for (int i = 0; i <= (int)MissionGoal.Beast; i++)
+            for (int i = 0; i <= (int)MissionGoal.Camps; i++)
                 if (((MissionGoal)i).ToString().ToLowerInvariant() == id) return (MissionGoal)i;
             throw new FormatException("battle mission: unknown goal " + id);
         }
@@ -183,6 +184,13 @@ namespace AgeOfVillages.Sim
                 case MissionGoal.Heroes: return s.Mission.HeroesFelled[player];
                 case MissionGoal.Points: return s.Mission.PointTicks[player];
                 case MissionGoal.Beast: return s.Lane != null && s.Lane.BossKills != null ? s.Lane.BossKills[player] : 0;
+                case MissionGoal.Camps: return s.Lane != null && s.Lane.CampsCleared != null ? s.Lane.CampsCleared[player] : 0;
+                case MissionGoal.Relics:
+                {
+                    int home = 0;
+                    foreach (var r in s.HouseRules.Relics) if (r.Home != 0 && r.Owner == player) home++;
+                    return home;
+                }
                 default: return 0;
             }
         }

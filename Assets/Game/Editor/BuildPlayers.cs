@@ -16,8 +16,7 @@ namespace AgeOfVillages.EditorTools
     /// </summary>
     public static class BuildPlayers
     {
-        const string Product = "AgeOfVillages", Stamps = "Assets/StreamingAssets", Stamp = Stamps + "/" + View.Updates.GameFolder.StampName,
-            Core = Stamps + "/core.txt";
+        const string Product = "AgeOfVillages", Stamps = "Assets/StreamingAssets", Stamp = Stamps + "/" + View.Updates.GameFolder.StampName;
 
         public static void All()
         {
@@ -36,10 +35,6 @@ namespace AgeOfVillages.EditorTools
             {
                 // A stamp left by a build that was cut off must not get into an ordinary one.
                 AssetDatabase.DeleteAsset(Stamp);
-                // The core game is the game now (owner, 23 Dec): every build opens on it (SkirmishSetup.CoreFirst).
-                Directory.CreateDirectory(Stamps);
-                File.WriteAllText(Core, "core\n");
-                AssetDatabase.Refresh();
                 if (release.Length > 0)
                 {
                     PlayerSettings.bundleVersion = release;
@@ -56,7 +51,6 @@ namespace AgeOfVillages.EditorTools
                 PlayerSettings.enableFrameTimingStats = hadTiming;
                 PlayerSettings.bundleVersion = hadVersion;
                 AssetDatabase.DeleteAsset(Stamp);
-                AssetDatabase.DeleteAsset(Core);
                 if (madeFolder) AssetDatabase.DeleteAsset(Stamps);
                 AssetDatabase.SaveAssets();
             }

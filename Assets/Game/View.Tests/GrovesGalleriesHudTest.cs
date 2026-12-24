@@ -46,7 +46,7 @@ namespace AgeOfVillages.View.Tests
         IEnumerator Start(string race, string rival)
         {
             GrovesGalleriesView.IgnorePointer = true;
-            SetLast(new SkirmishSetup { Layout = MapLayout.Badlands, PlayerRace = race, RivalRace = rival });
+            SetLast(new SkirmishSetup { HouseRules = "", Layout = MapLayout.Badlands, PlayerRace = race, RivalRace = rival });
             yield return MatchScene.Load(MapLayout.Badlands);
             yield return SimWait.SceneStarted();
             runner = Object.FindAnyObjectByType<MatchRunner>();

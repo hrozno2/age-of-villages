@@ -2921,6 +2921,7 @@
       "rewardPercent": 30,
       "levelPercent": 40,
       "towerPercent": 70,
+      "firstSoldiers": 20,
       "allTicks": 200,
       "allWaitTicks": 1200,
       "botAllFromTick": 3000,

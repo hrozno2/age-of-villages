@@ -41,14 +41,7 @@ namespace AgeOfVillages.View
                 ShowError("The campaign data could not be read (Resources/campaign).");
                 return;
             }
-            // Back from a training battle: the chapter waited in memory, apart from the campaign's save.
             lesson = null;
-            if (CampaignBattle.ReturnToCampaign && waiting != null)
-            {
-                CampaignBattle.ReturnToCampaign = false;
-                ResumeLesson();
-                return;
-            }
             savedGame = null;
             if (CampaignSaveSystem.HasSave)
             {

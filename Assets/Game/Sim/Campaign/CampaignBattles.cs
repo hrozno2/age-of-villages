@@ -12,8 +12,7 @@ namespace AgeOfVillages.Sim.Campaign
     }
 
     /// <summary>
-    /// What makes one territory's battle its own: the attacker's goal, how long it has, the map objective, house rules,
-    /// the people who hold it, troops that come and towers already battered. From campaign.json's "battles"; the words
+    /// What makes one territory's battle its own: the attacker's goal, how long it has, the people who hold it, troops that come and towers already battered. From campaign.json's "battles"; the words
     /// (why, what, the twist) are campaign-text.json's, under the same territory id. Defending a territory is always
     /// "hold until the attackers give up", on the same ground with the same twist.
     /// </summary>
@@ -28,8 +27,6 @@ namespace AgeOfVillages.Sim.Campaign
         public int Defend;
         public bool Race;
         public Resource Stock = Resource.Wood;
-        /// <summary>Map objective and house rules as a match setup names them, or empty.</summary>
-        public string Objective = "", HouseRules = "";
         /// <summary>The race that holds the place while no nation does, or empty (humans).</summary>
         public string Keepers = "";
         /// <summary>The percent of their hit points each side's lane towers start with (0: whole).</summary>
@@ -42,8 +39,7 @@ namespace AgeOfVillages.Sim.Campaign
             {
                 Territory = n.StringOr("territory", ""), Tier = n.IntOr("tier", 1), Goal = BattleMission.GoalOf(n.StringOr("goal", "hall")),
                 Count = n.IntOr("count", 1), Limit = n.IntOr("limit", 0), Defend = n.IntOr("defend", 0), Race = n.BoolOr("race", false),
-                Stock = BattleMission.StockOf(n.StringOr("stock", "wood")), Objective = n.StringOr("objective", ""),
-                HouseRules = n.StringOr("houseRules", ""), Keepers = n.StringOr("keepers", ""),
+                Stock = BattleMission.StockOf(n.StringOr("stock", "wood")), Keepers = n.StringOr("keepers", ""),
                 AttackerTowers = n.IntOr("attackerTowers", 0), DefenderTowers = n.IntOr("defenderTowers", 0),
             };
             var troops = n["troops"];
@@ -135,9 +131,16 @@ namespace AgeOfVillages.Sim.Campaign
                     b.PlayerBonus.WavePercent += tries * dif.HelpWave;
                 }
             }
+            SetMission(b);
+        }
+
+        // The territory's goal and twist, from the data; a loaded campaign asks again, so a waiting battle always has today's.
+        void SetMission(BattleSetup b)
+        {
+            var def = Defs.Battle(b.Territory);
             if (def == null) return;
-            b.Objective = def.Objective;
-            b.HouseRules = def.HouseRules;
+            var dif = Difficulty;
+            bool playerIn = b.PlayerAttacks || (b.Defender >= 0 && b.Defender == State.Player);
             // Who the other town's people are: the place's keepers while no nation holds it; the Pact's own are the Glacians it deceived, and the covens themselves once their lie is out (and always at the Spire).
             if (b.PlayerAttacks && b.Defender < 0) b.EnemyRace = def.Keepers;
             else if (IsElder(b.PlayerAttacks ? b.Defender : b.Attacker)) b.EnemyRace = b.Territory == Spire ? def.Keepers : HasBeat(StoryBeat.Truth) && Defs.Factions[Elder].LateRace.Length > 0 ? Defs.Factions[Elder].LateRace : Defs.Factions[Elder].Race;

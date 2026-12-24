@@ -8,7 +8,7 @@ namespace AgeOfVillages.Sim.Campaign
     {
         /// <summary>Whole gold added to the town's starting gold.</summary>
         public int StartGold;
-        /// <summary>Percent added to the hp and damage of the town's first wave.</summary>
+        /// <summary>Percent added to the hp and damage of the town's first soldiers (defs.json houseRules.stream.firstSoldiers).</summary>
         public int WavePercent;
         /// <summary>Building def ids the town starts with, complete.</summary>
         public readonly List<string> FreeBuildings = new List<string>();
@@ -56,8 +56,8 @@ namespace AgeOfVillages.Sim.Campaign
 
         /// <summary>The battle's goal and twist with the attacker as player 0 and the defender as player 1; null for an ordinary match.</summary>
         public BattleMission Mission;
-        /// <summary>The map objective and the house rules the match plays with, and the enemy town's race; empty for none.</summary>
-        public string Objective = "", HouseRules = "", EnemyRace = "";
+        /// <summary>The enemy town's race; empty for humans.</summary>
+        public string EnemyRace = "";
         /// <summary>The enemy bot's level id, or empty (the plain bot).</summary>
         public string BotLevel = "";
         /// <summary>1 to 5: how far along the road the battle is (see <see cref="BattleDef.Tier"/>).</summary>
@@ -86,14 +86,12 @@ namespace AgeOfVillages.Sim.Campaign
             return new MatchSetup
             {
                 Map = MapGenerator.Create(layout, Seed), Seed = Seed, TeamSize = MatchSession.DefaultTeamSize(layout), Bonuses = MatchBonuses(humanPlayer),
-                Weather = Weather, Objective = MatchObjective, HouseRules = MatchHouseRules, Races = MatchRaces(humanPlayer), BotLevel = MatchBotLevel,
+                Weather = Weather, HouseRules = Stream.Id, Races = MatchRaces(humanPlayer), BotLevel = MatchBotLevel,
                 Mission = MatchMission(humanPlayer),
             };
         }
 
         // What a MatchSession takes: null where the battle has nothing to say.
-        public string MatchObjective { get { return None(Objective); } }
-        public string MatchHouseRules { get { return None(HouseRules); } }
         public string MatchBotLevel { get { return None(BotLevel); } }
         static string None(string s) { return string.IsNullOrEmpty(s) ? null : s; }
 
@@ -125,8 +123,8 @@ namespace AgeOfVillages.Sim.Campaign
         public MatchSession ToSession(GameDefs defs, int humanPlayer = 0, string[] factions = null, string[] comps = null)
         {
             TryLayout(out var layout);
-            return new MatchSession(layout, Seed, MatchSession.DefaultTeamSize(layout), humanPlayer, defs, comps, MatchBonuses(humanPlayer), MatchObjective,
-                factions, MatchBotLevel, MatchRaces(humanPlayer), Weather, MatchHouseRules, mission: MatchMission(humanPlayer));
+            return new MatchSession(layout, Seed, MatchSession.DefaultTeamSize(layout), humanPlayer, defs, comps, MatchBonuses(humanPlayer), null,
+                factions, MatchBotLevel, MatchRaces(humanPlayer), Weather, Stream.Id, mission: MatchMission(humanPlayer));
         }
 
         /// <summary>Per match player, the bonus to hand a <see cref="MatchSession"/>.</summary>

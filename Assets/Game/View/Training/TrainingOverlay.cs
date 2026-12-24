@@ -84,7 +84,7 @@ namespace AgeOfVillages.View
             card = MenuUi.Box("training-card", layer, "training-card");
             Wood.Nail(card);
             var top = MenuUi.Box("training-card__top", card);
-            speaker = MenuUi.Text(CampaignBattle.Fighting != null ? CampaignScreen.Quill : Speaker, "training-card__speaker", top, "training-speaker");
+            speaker = MenuUi.Text(Speaker, "training-card__speaker", top, "training-speaker");
             count = MenuUi.Text("", "training-card__count", top, "training-count");
             line = MenuUi.Text("", "training-card__line", card, "training-line");
             var row = MenuUi.Box("menu-row menu-row--end", card);
@@ -98,7 +98,7 @@ namespace AgeOfVillages.View
             listening.CommandQueued += OnCommand;
         }
 
-        static void Leave() { if (CampaignBattle.Fighting != null) CampaignBattle.Abandon(); else MatchLaunch.ToLessons(); }
+        static void Leave() { MatchLaunch.ToLessons(); }
 
         void Update()
         {
@@ -111,7 +111,6 @@ namespace AgeOfVillages.View
             if (covered) { marks.Draw(false); return; }
             layer.BringToFront();
             sweep -= Time.unscaledDeltaTime;
-            if (s.Training.Done && CampaignBattle.Fighting != null) { CampaignBattle.Finish(runner.HumanPlayer == 0 ? Winner.Player0 : Winner.Player1, runner.HumanPlayer, runner.Session.Seed); enabled = false; return; }
             if (s.Training.Done) { ShowDone(); marks.Draw(false); if (sweep <= 0f) { sweep = 0.25f; TrainingHud.Apply(hudRoot, s, d); } return; }
             var now = TrainingSystem.StepOf(s, d);
             if (now == null) return;
