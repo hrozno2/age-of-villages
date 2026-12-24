@@ -269,12 +269,12 @@ namespace AgeOfVillages.View
                 var swatch = MenuUi.Box("campaign-leader__swatch", top);
                 swatch.style.backgroundColor = FactionArt.Of(defs.Factions[f].Id).Primary;
                 MenuUi.Text(info.Name, "campaign-leader__name", top);
-                if (!game.Alive(f)) { MenuUi.Text("Driven off the map.", "fe-sub", words); continue; }
+                if (!game.Alive(f)) { MenuUi.Text("Driven off the map.", "fe-sub", row); continue; }
+                MenuUi.Text(Says(f), "campaign-leader__says", words, "campaign-leader-says-" + defs.Factions[f].Id);
                 var stance = game.StanceOf(p, f);
                 int rel = game.Relation(p, f);
                 MenuUi.Text((info.Leader.Length > 0 ? info.Leader + ", " : "") + StanceWord(stance) + ", " + (Can("liking") ? RelationWord(rel) + " (" + rel + "), " : "") + "holds " + game.Held(f) + (game.Held(f) == 1 ? " region" : " regions"),
-                    "fe-sub", words, "campaign-leader-state-" + defs.Factions[f].Id);
-                MenuUi.Text(Says(f), "campaign-leader__says", words, "campaign-leader-says-" + defs.Factions[f].Id);
+                    "fe-sub", row, "campaign-leader-state-" + defs.Factions[f].Id);
                 var buttons = MenuUi.Box("menu-row campaign-leader__buttons", row);
                 bool free = game.State.Phase == CampaignPhase.PlayerTurn && game.State.Factions[f].DealtTurn != game.State.Turn;
                 if (stance == Stance.Peace && Can("pact")) Add(buttons, "campaign-pact-" + who, "Propose a pact", () => Talk(game.ProposePact(who), who, "The pact is signed."), free);

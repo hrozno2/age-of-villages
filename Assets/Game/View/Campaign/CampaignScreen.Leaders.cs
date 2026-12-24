@@ -43,12 +43,12 @@ namespace AgeOfVillages.View
             var memory = game.MemoryOf(f, game.Player);
             string kind = stance == Stance.Pact ? CampaignEvents.Pact : memory.Betrayals + memory.Broken > 0 ? CampaignEvents.Betray
                 : stance == Stance.War ? CampaignEvents.War : CampaignEvents.Greet;
-            // Another line each turn, and one that fits beside the face.
+            // Another line each turn, and one that is no taller than the face beside it.
             string line = "";
             for (int k = 0; k < 8; k++)
             {
                 line = text.Quote(defs.Factions[f].Id, kind, game.State.Turn + f * 3 + k);
-                if (line.Length <= 66) break;
+                if (line.Length <= 80) break;
             }
             return line.Length > 0 ? "\"" + line + "\"" : "";
         }
