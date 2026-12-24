@@ -390,6 +390,7 @@ namespace AgeOfVillages.View
             save.Extras["savedAt"] = DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture);
             save.Extras["game"] = Application.version;
             save.Extras["speed"] = DebugSpeed.ToString(CultureInfo.InvariantCulture);
+            if (Fast) save.Extras["fast"] = "1";
             var cam = FindAnyObjectByType<RtsCamera>();
             if (cam != null)
                 save.Extras["camera"] = string.Join(",", F(cam.Focus.x), F(cam.Focus.z), F(cam.Height));
@@ -584,6 +585,7 @@ namespace AgeOfVillages.View
         void Loaded(SaveFile save, string recovered)
         {
             if (int.TryParse(save.Extra("speed"), NumberStyles.Integer, CultureInfo.InvariantCulture, out var speed)) DebugSpeed = Mathf.Clamp(speed, 1, 64);
+            Fast = save.Extra("fast") != null;
             CampaignBattle.Resume(save); // campaign: a battle's save is that battle again
             if (CampaignBattle.Fighting == null) SkirmishSetup.Read(save, Session); // its fog and flags, and what Play again starts
             else SkirmishSetup.Last = null;
