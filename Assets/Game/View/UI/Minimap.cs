@@ -20,7 +20,7 @@ namespace AgeOfVillages.View
     /// Playtest ("on minimap my heroes should always be visible", "towers fall and I did not notice"): the viewing
     /// side's hero heads are the last glyphs drawn (over the enemy's heads, the towers, the camps and the pins) and a
     /// little larger, and a hero of yours that is down stays on the map, dimmed, where it fell; over everything, heads
-    /// included, sits the alert layer: a red dot with a pulsing ring where one of your buildings is under attack
+    /// included, sits the alert layer: a pulsing red dot where one of your buildings is under attack
     /// (<see cref="Alert"/>, fed by <see cref="TownAlert"/>).
     /// </summary>
     public sealed class Minimap
@@ -85,7 +85,7 @@ namespace AgeOfVillages.View
         const float AlertPulseSeconds = 0.9f, AlertSide = 20f;
         VisualElement alertLayer;
         readonly VisualElement[] alertMarks = new VisualElement[MaxAlerts];
-        readonly VisualElement[] alertRings = new VisualElement[MaxAlerts];
+        readonly VisualElement[] alertDots = new VisualElement[MaxAlerts];
         readonly Vector3[] alertAt = new Vector3[MaxAlerts];
         readonly float[] alertTime = new float[MaxAlerts], alertFor = new float[MaxAlerts];
         readonly bool[] alertLive = new bool[MaxAlerts];
@@ -151,15 +151,12 @@ namespace AgeOfVillages.View
                 var mark = new VisualElement { name = "minimap-alert-" + i, pickingMode = PickingMode.Ignore };
                 mark.AddToClassList("minimap__alert");
                 mark.AddToClassList("hidden");
-                var ring = new VisualElement { pickingMode = PickingMode.Ignore };
-                ring.AddToClassList("minimap__alert-ring");
-                mark.Add(ring);
                 var dot = new VisualElement { pickingMode = PickingMode.Ignore };
                 dot.AddToClassList("minimap__alert-dot");
                 mark.Add(dot);
                 alertLayer.Add(mark);
                 alertMarks[i] = mark;
-                alertRings[i] = ring;
+                alertDots[i] = dot;
             }
 
             map.RegisterCallback<PointerDownEvent>(OnDown);
@@ -191,8 +188,8 @@ namespace AgeOfVillages.View
         }
 
         /// <summary>
-        /// One of the viewer's buildings is under attack there (fell: it has just fallen): a red dot with a pulsing
-        /// ring, over everything else on the map, for <see cref="AlertSeconds"/> (<see cref="FellSeconds"/> for a
+        /// One of the viewer's buildings is under attack there (fell: it has just fallen): a pulsing red
+        /// dot, over everything else on the map, for <see cref="AlertSeconds"/> (<see cref="FellSeconds"/> for a
         /// fall). A spot already marked is marked afresh instead of twice; with every marker in use the oldest gives
         /// way. How often a building may raise one is <see cref="Sim.AttackAlerts"/>'s business.
         /// </summary>
@@ -224,8 +221,8 @@ namespace AgeOfVillages.View
             return false;
         }
 
-        // Per frame, and only while a marker shows: the ring grows and fades once every AlertPulseSeconds. Scale and
-        // opacity only (no layout, nothing allocated); a marker past its time is hidden.
+        // Per frame, and only while a marker shows: the dot swells once every AlertPulseSeconds. Scale only (no
+        // layout, nothing allocated); a marker past its time is hidden.
         void PulseAlerts()
         {
             float now = Time.unscaledTime;
@@ -241,9 +238,8 @@ namespace AgeOfVillages.View
                     continue;
                 }
                 float f = Mathf.Repeat(age, AlertPulseSeconds) / AlertPulseSeconds;
-                float k = 0.5f + f * 1.5f;
-                alertRings[i].style.scale = new Scale(new Vector3(k, k, 1f));
-                alertRings[i].style.opacity = 1f - f * f;
+                float k = 1.7f - f * 0.7f;
+                alertDots[i].style.scale = new Scale(new Vector3(k, k, 1f));
             }
         }
 

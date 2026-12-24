@@ -27,6 +27,7 @@ namespace AgeOfVillages.View
             public int Value;
             public float Born;
             public Color32 Color;
+            public int Row; // the hero times two, and one more for healing
         }
 
         MatchRunner runner;
@@ -40,9 +41,9 @@ namespace AgeOfVillages.View
         int[] lastLevel = new int[0], lastCooldown = new int[0], lastUnit = new int[0], lastHp = new int[0];
         // Units round: where each hero last stood, for its fall when its unit is gone.
         Vector3[] lastAt = new Vector3[0];
-        // wiring: per hero, the number slot it last wrote (+1; 0 none), so hits close together add up in one number.
-        int[] lastNumber = new int[0];
-        const float MergeSeconds = 0.45f;
+        // What hits a hero, or heals it, within this time adds up in one number; a sum too small to matter is not drawn.
+        const float MergeSeconds = 0.6f;
+        const int SmallNumber = 20;
         int bossId = -1;
         Vector3 bossAt;
         readonly Number[] numbers = new Number[NumberCapacity];
@@ -117,7 +118,6 @@ namespace AgeOfVillages.View
         void Restart()
         {
             lastLevel = new int[0];
-            lastNumber = new int[0];
             usedNumbers = 0;
             nextNumber = 0;
             bossId = -1;
@@ -134,7 +134,7 @@ namespace AgeOfVillages.View
             if (lastLevel.Length != s.Heroes.Length)
             {
                 int n = s.Heroes.Length;
-                lastLevel = new int[n]; lastCooldown = new int[n]; lastUnit = new int[n]; lastHp = new int[n]; lastNumber = new int[n];
+                lastLevel = new int[n]; lastCooldown = new int[n]; lastUnit = new int[n]; lastHp = new int[n];
                 lastAt = new Vector3[n];
                 for (int i = 0; i < n; i++)
                 {
@@ -185,8 +185,8 @@ namespace AgeOfVillages.View
                 if (hu != null)
                 {
                     int delta = hu.Hp - lastHp[i];
-                    if (delta <= -1) AddNumber(i, at + Vector3.up * 2.1f, -delta, StreamStats.On(s, d) ? CoreStats.Colour(hu.LastHit) : Hurt);
-                    else if (delta >= 6) AddNumber(i, at + Vector3.up * 2.1f, delta, Healed);
+                    if (delta <= -1) AddNumber(i * 2, at + Vector3.up * 2.1f, -delta, StreamStats.On(s, d) ? CoreStats.Colour(hu.LastHit) : Hurt);
+                    else if (delta >= 6) AddNumber(i * 2 + 1, at + Vector3.up * 2.1f, delta, Healed);
                     lastHp[i] = hu.Hp;
                 }
 
@@ -303,13 +303,13 @@ namespace AgeOfVillages.View
                         // Field surgery: a green cross over the doctor, a tight ring of stitches, crosses on the patients.
                         effects.Cross(chest + Vector3.up * 0.9f, 0.9f, Healed);
                         effects.Ring(at, r, Healed, 0.8f);
-                        effects.GroundLight(at, r, Healed, 0.9f);
+                        effects.GroundLight(at, r * CombatEffects.AreaGlow, Healed, 0.9f);
                     }
                     else
                     {
                         effects.Ring(at, r, Hymn, 0.9f);
-                        // Lantern light over the whole reach of the song, and one slow wave out to its edge.
-                        effects.GroundLight(at, r, Hymn, 1.1f);
+                        // Lantern light round the singer, and one slow wave out to the edge of the song's reach.
+                        effects.GroundLight(at, r * CombatEffects.AreaGlow, Hymn, 1.1f);
                     }
                     for (int i = 0; i < n; i++)
                     {
@@ -388,9 +388,9 @@ namespace AgeOfVillages.View
         static readonly Color Brass = new Color(1f, 0.78f, 0.3f);
         static readonly Color Rope = new Color(1f, 0.85f, 0.5f);
 
-        // Hero paths round: a cast with a signature shows it. At the mark (stage 1) a brass double ring with four brass
-        // sparks round it; at full (stage 2) a wider triple ring, brass rays and a column of brass light. A Lasso Hand
-        // throws a second rope to its second target.
+        // Hero paths round: a cast with a signature shows it. At the mark (stage 1) a brass ring with four brass sparks
+        // round it; at full (stage 2) a wider ring and brass light on the ground. The column of light is for the moment the
+        // hero reaches it (SupplyMoment). A Lasso Hand throws a second rope to its second target.
         void SignatureCast(MatchState s, HeroState h, Unit hu, Vector3 at)
         {
             if (s.Shop == null || s.Shop.Casts == null) return;
@@ -419,7 +419,6 @@ namespace AgeOfVillages.View
             if (full)
             {
                 effects.GroundLight(at, r * 1.3f, Brass, 0.7f);
-                effects.Pillar(at, 2.8f, Brass, 0.8f);
                 effects.Spark(at + Vector3.up * 1.8f, 0.9f, Brass);
             }
             else
@@ -468,22 +467,13 @@ namespace AgeOfVillages.View
             return n;
         }
 
-        void AddNumber(int hero, Vector3 at, int value, Color color)
+        void AddNumber(int row, Vector3 at, int value, Color color)
         {
             if (!ShowNumbers || !FogOfWar.Sees(at)) return;
-            Color32 c32 = color;
-            int last = hero >= 0 && hero < lastNumber.Length ? lastNumber[hero] - 1 : -1;
-            if (last >= 0)
-            {
-                ref var old = ref numbers[last];
-                if (old.Color.r == c32.r && old.Color.g == c32.g && ViewClock.Time - old.Born < MergeSeconds)
-                {
-                    old.Value += value;
-                    return;
-                }
-            }
-            if (hero >= 0 && hero < lastNumber.Length) lastNumber[hero] = nextNumber + 1;
+            for (int i = 0; i < usedNumbers; i++)
+                if (numbers[i].Row == row && ViewClock.Time - numbers[i].Born < MergeSeconds) { numbers[i].Value += value; return; }
             ref var n = ref numbers[nextNumber];
+            n.Row = row;
             n.At = at + new Vector3(Random.Range(-0.25f, 0.25f), 0f, Random.Range(-0.25f, 0.25f));
             n.Value = value;
             n.Born = ViewClock.Time;
@@ -587,7 +577,7 @@ namespace AgeOfVillages.View
             {
                 ref var n = ref numbers[i];
                 float age = (now - n.Born) / 1.1f;
-                if (age < 0f || age >= 1f) continue;
+                if (age < 0f || age >= 1f || n.Value < SmallNumber) continue;
                 var p = n.At + Vector3.up * (age * 1.1f);
                 float size = 0.42f * (age < 0.12f ? 1f + (0.12f - age) * 4f : 1f);
                 var c = n.Color;

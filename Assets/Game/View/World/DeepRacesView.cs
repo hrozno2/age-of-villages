@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using AgeOfVillages.Sim;
 using UnityEngine;
 
@@ -25,6 +26,8 @@ namespace AgeOfVillages.View
         /// <summary>Links and spark jumps drawn now (tests).</summary>
         public int LinksDrawn { get; private set; }
         public int JumpsDrawn { get; private set; }
+        /// <summary>The ids of the buildings a link is drawn to.</summary>
+        public readonly HashSet<int> Wired = new HashSet<int>();
 
         void Awake() { runner = GetComponent<MatchRunner>(); }
 
@@ -46,6 +49,7 @@ namespace AgeOfVillages.View
             marks.End();
         }
 
+        // Only links that reach a building without one yet: every linked building shows it, and no net covers the town.
         void Links(Match m)
         {
             var s = m.State;
@@ -54,13 +58,16 @@ namespace AgeOfVillages.View
             if (linksFor == m && key == linksKey) return;
             linksFor = m; linksKey = key; LinksDrawn = 0;
             links.Begin();
+            Wired.Clear();
             for (int i = 0; i < s.Buildings.Count; i++)
                 for (int k = i + 1; k < s.Buildings.Count; k++)
                 {
-                    if (!StreamAncients.Linked(s, m.Defs, s.Buildings[i], s.Buildings[k])) continue;
+                    int one = s.Buildings[i].Id, two = s.Buildings[k].Id;
+                    if (Wired.Contains(one) && Wired.Contains(two) || !StreamAncients.Linked(s, m.Defs, s.Buildings[i], s.Buildings[k])) continue;
                     Vector3 a = Middle(m.Defs, s.Buildings[i]), b = Middle(m.Defs, s.Buildings[k]);
                     if (FogOfWar.Hides(s.Buildings[i].Owner, a) || FogOfWar.Hides(s.Buildings[i].Owner, b)) continue;
                     links.GroundLine(On(a, WireHeight), On(b, WireHeight), 0.08f, Wire);
+                    Wired.Add(one); Wired.Add(two);
                     LinksDrawn++;
                 }
             links.End();

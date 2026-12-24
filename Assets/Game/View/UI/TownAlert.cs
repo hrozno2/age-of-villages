@@ -7,19 +7,16 @@ namespace AgeOfVillages.View
     /// <summary>
     /// The red "TOWN UNDER ATTACK" banner (Hud.uxml "town-alert"), worked out by the view alone: shown while an
     /// enemy unit stands in the human's build zone or the human's town hall lost health in the last 5 seconds of
-    /// match time. While it shows it flashes, and every few seconds it pings the minimap where the nearest attacker is
-    /// (or the hall). Whether the banner shows or not, any of the human's buildings under attack is marked on the
-    /// minimap. TargetBar makes the Defend button pulse while <see cref="Active"/> is set.
+    /// match time. While it shows it flashes. Whether the banner shows or not, any of the human's buildings under attack
+    /// is marked on the minimap by one dot. TargetBar makes the Defend button pulse while <see cref="Active"/> is set.
     /// </summary>
     public sealed class TownAlert
     {
         /// <summary>How long after the hall last lost health the alert stays up, in ticks (5 s).</summary>
         public const int HallHitTicks = 50;
-        const float PingEverySeconds = 3f;
 
         readonly Label label;
         int hallHp = -1, hallId, hitAt = int.MinValue;
-        float pingAt = -100f;
         bool shown;
 
         public TownAlert(Label label)
@@ -33,7 +30,7 @@ namespace AgeOfVillages.View
         /// <summary>Whether the alert is up.</summary>
         public bool Active { get { return shown; } }
 
-        /// <summary>Re-reads the match; pings the minimap (if any) while the alert is up.</summary>
+        /// <summary>Re-reads the match, and marks buildings under attack on the minimap (if any).</summary>
         public void Update(Match m, int player, Minimap minimap)
         {
             var s = m.State;
@@ -44,18 +41,10 @@ namespace AgeOfVillages.View
             if (hall.Hp < hallHp) hitAt = s.Tick;
             hallHp = hall.Hp;
 
-            bool enemy = Defence.EnemyInZone(s, m.Defs, player, out var at);
+            bool enemy = Defence.EnemyInZone(s, m.Defs, player, out _);
             bool hit = hitAt != int.MinValue && s.Tick - hitAt <= HallHitTicks;
             Show(enemy || hit);
-            if (!shown) return;
-
-            label.EnableInClassList("flash-on", Mathf.Repeat(ViewClock.Time, 0.8f) < 0.4f);
-            if (minimap != null && ViewClock.Time >= pingAt + PingEverySeconds)
-            {
-                pingAt = ViewClock.Time;
-                var hallDef = m.Defs.buildings[hall.Def];
-                minimap.Ping(enemy ? WorldSpace.FromMilli(at) : WorldSpace.FootprintCenter(hall.Origin, hallDef.width, hallDef.height));
-            }
+            if (shown) label.EnableInClassList("flash-on", Mathf.Repeat(ViewClock.Time, 0.8f) < 0.4f);
         }
 
         // Playtest 5, then "towers fall and I did not notice": each of the player's buildings that loses health gets
@@ -86,7 +75,7 @@ namespace AgeOfVillages.View
             if (on == shown) return;
             shown = on;
             label.EnableInClassList("hidden", !on);
-            if (!on) { label.RemoveFromClassList("flash-on"); pingAt = -100f; }
+            if (!on) label.RemoveFromClassList("flash-on");
         }
 
         static Building Hall(Match m, int player)
