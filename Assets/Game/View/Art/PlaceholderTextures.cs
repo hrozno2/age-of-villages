@@ -49,7 +49,7 @@ namespace AgeOfVillages.View
                                 SurfacePaint.Bare((x + 0.5f - Inset) / (Cell - 2 * Inset) * SurfacePaint.Wide, t * SurfacePaint.Tall, s));
                             c = new Color(Mathf.Clamp01(under.r * m.x), Mathf.Clamp01(under.g * m.y), Mathf.Clamp01(under.b * m.z));
                         }
-                        else if (pattern == SwatchPattern.Sign) c = SignPaint.Pixel(s - (int)Swatch.SignA, (x + 0.5f - Inset) / (Cell - 2 * Inset), t);
+                        else if (pattern == SwatchPattern.Sign) c = SignPaint.Pixel(SignPaint.CellOf(swatch), (x + 0.5f - Inset) / (Cell - 2 * Inset), t);
                         else
                         {
                             int cx = x / Coarse, cy = y / Coarse;
