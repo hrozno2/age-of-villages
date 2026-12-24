@@ -3043,9 +3043,9 @@
         {"role": "roamer", "items": ["squirrelrifle", "spurs", "courierboots", "safecracker", "buffalogun", "hangmanrifle", "ponyexpress", "undertakersflask", "ballandchain", "galvanicpistol", "ironclad", "cactuscoat", "prairiequilt"]},
         {"role": "siege", "items": ["squirrelrifle", "spurs", "courierboots", "nitrocrate", "hangmanrifle", "ponyexpress", "buffalogun", "safecracker", "scattergun", "undertakersflask", "ironclad", "cactuscoat", "prairiequilt"]},
         {"role": "mage", "items": ["primer", "spurs", "courierboots", "lightningcoil", "assayersacid", "pinebox", "lightningrod", "doctorsbag", "galvanicpistol", "ironclad", "cactuscoat", "prairiequilt"]},
-        {"role": "support", "items": ["primer", "spurs", "courierboots", "doctorsbag", "lightningrod", "pinebox", "lightningcoil", "ironclad", "cactuscoat", "prairiequilt", "assayersacid"]},
-        {"role": "healer", "items": ["primer", "spurs", "courierboots", "doctorsbag", "lightningcoil", "pinebox", "lightningrod", "ironclad", "cactuscoat", "prairiequilt", "assayersacid"]},
-        {"role": "tank", "items": ["horseshoe", "spurs", "ironstirrups", "ironclad", "cactuscoat", "prairiequilt", "ballandchain", "lightningrod", "nitrocrate", "safecracker"]},
+        {"role": "support", "items": ["primer", "spurs", "courierboots", "doctorsbag", "lightningrod", "pinebox", "lightningcoil", "ironclad", "cactuscoat", "prairiequilt", "galvanicpistol", "assayersacid"]},
+        {"role": "healer", "items": ["primer", "spurs", "courierboots", "doctorsbag", "lightningcoil", "pinebox", "lightningrod", "ironclad", "cactuscoat", "prairiequilt", "galvanicpistol", "assayersacid"]},
+        {"role": "tank", "items": ["horseshoe", "spurs", "ironstirrups", "ironclad", "cactuscoat", "prairiequilt", "ballandchain", "lightningrod", "nitrocrate", "safecracker", "buffalogun"]},
         {"role": "diver", "items": ["horseshoe", "spurs", "ironstirrups", "ballandchain", "ironclad", "safecracker", "buffalogun", "cactuscoat", "prairiequilt", "undertakersflask"]}
       ],
       "heroGoldHomePercent": 100, "itemReserveGold": 120,
