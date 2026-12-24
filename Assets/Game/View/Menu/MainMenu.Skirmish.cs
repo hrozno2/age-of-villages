@@ -614,7 +614,7 @@ namespace AgeOfVillages.View
             card.Add(PeoplePortraits.Plate(race.id, race.name));
             if (race.id != "human") MenuUi.Text(Experimental, "sk-experimental", card);
             CoreFacts(card, race.id);
-            MenuTip.On(card, () => new TipText(race.name, race.blurb));
+            MenuTip.On(card, () => new TipText(race.name, race.blurb).Fact("Cannot build: " + string.Join(", ", BuildBoard.Never(defs, race.id).ConvertAll(id => defs.buildings[DefIndex.Building(defs, id)].name))));
             return card;
         }
 
@@ -627,7 +627,7 @@ namespace AgeOfVillages.View
             MenuUi.Text("Play styles", "sk-people__key", card);
             foreach (var b in BuildBoard.Rules(defs).builds)
             {
-                if ((string.IsNullOrEmpty(b.race) ? StreamRaces.Human : b.race) != race) continue;
+                if (!BuildBoard.IsOf(defs, b, race)) continue;
                 var row = MenuUi.Box("sk-build", card, "race-build-" + b.id);
                 row.pickingMode = PickingMode.Ignore;
                 foreach (var c in PlaceholderModels.LookColours(b.look)) MenuUi.Box("sk-build__colour", row).style.backgroundColor = c;
@@ -665,5 +665,7 @@ namespace AgeOfVillages.View
         internal string ObjectiveOf(MapLayout l) { return fe.Map(l, text).objective; }
 
         internal string TitleOf(MapLayout l) { return FrontendText.Title(l, text); }
+
+        internal GameDefs Defs { get { return defs; } }
     }
 }
