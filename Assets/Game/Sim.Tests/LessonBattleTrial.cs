@@ -11,26 +11,29 @@ namespace AgeOfVillages.Sim.Tests
     {
         static IEnumerable<TestCaseData> Rows()
         {
-            foreach (int percent in new[] { 100, 50, 25 })
-                foreach (var who in new[] { "computer", "beginner", "slow", "idle" }) yield return new TestCaseData(percent, who);
+            foreach (var help in new[] { "none", "4 rider 100", "8 rider 100", "8 deputy 100" })
+                foreach (int seed in new[] { 290, 1, 2 })
+                    foreach (var who in new[] { "beginner", "idle" }) yield return new TestCaseData(help, seed, who);
         }
 
         [TestCaseSource(nameof(Rows))]
-        public void Trial(int percent, string who)
+        public void Trial(string help, int seed, string who)
         {
             var d = TestWorld.LoadDefs();
             var l = new Campaign.CampaignLesson(Campaign.CampaignLessonDefs.Parse(System.IO.File.ReadAllText("Assets/Game/Data/Resources/campaign.json"), System.IO.File.ReadAllText("Assets/Game/Data/Resources/campaign-training.json")), "ground");
+            l.Game.LessonSeed = seed;
             l.Game.Attack(l.Defs.Map.Territory("flats"));
             var battle = l.Game.State.Pending;
-            battle.Mission.TowerPercent[1] = percent < 100 ? percent : 0;
-            var layout = battle.Layout; int seed = battle.Seed;
+            var h = help.Split(' ');
+            if (h.Length == 3) battle.Mission.Troops.Add(new MissionTroops { Player = 0, At = 300, Every = 600, Unit = h[1], Count = int.Parse(h[0]), Percent = int.Parse(h[2]) });
+            var layout = help; int percent = 50;
             var m = battle.ToSession(d);
             if (who == "computer") m.BotPlaysHuman = true;
             var s = m.Match.State;
             var sb = new StringBuilder();
             sb.Append("TRIAL ").Append(layout).Append(" seed ").Append(seed).Append(" towers ").Append(percent).Append(' ').Append(who).Append(':');
             int style = -1, post = -1, every = who == "slow" ? 200 : 50;
-            while (s.Winner == Winner.None && s.Tick < 4800)
+            while (s.Winner == Winner.None && s.Tick < 3600)
             {
                 if ((who == "beginner" || who == "slow") && s.Tick > 0 && s.Tick % every == 0) Press(m);
                 if (style < 0 && BuildBoard.BuildOf(s, 0) >= 0) style = s.Tick;

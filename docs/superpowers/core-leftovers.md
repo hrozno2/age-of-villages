@@ -35,14 +35,14 @@ Reading the code found them. They aren't all confirmed by play.
 - [ ] Map events: flood, rockslide, stage (other maps only)
 - [ ] Siege and the final battle (campaign only)
 - [ ] Campaign battle missions
-- [ ] Old lessons system
+- [x] Old lessons system (deleted 24 December)
 - [ ] Old buildings: Farm, Windmill, Sawmill, Gold Mine, Generator, Doc's Office, Chapel, Training Yard, Stagecoach Station, Telegraph Office, Bank
 - [ ] The computer's old build orders and wall plans
 - Keep: the town hall and the lane towers are still placed by themselves, and the core game uses them
 
 ## C. Outside the match (menus and modes)
 - [ ] Campaign (the Long Dry)
-- [ ] Old tutorial and lessons list, and the "Take the tutorial" offer before the first match. The new guided match replaces these
+- [x] Old tutorial and lessons list (deleted 24 December). The Tutorial button and the offer before the first match start the guided match
 - [ ] LAN: join and host
 - [ ] Load and Continue for saves from old modes
 - [ ] Maps other than Badlands (14): Splitwater, Sawtooth Gorge, Bitter Flats, Crown Mesa, Hoarfrost, Thunderhead, Windscour, Ashfall, Longwinter, Hangmoss, Ironhorse Cut, Wheelhouse, One Lane, Three Lanes

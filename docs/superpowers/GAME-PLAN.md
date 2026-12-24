@@ -422,25 +422,15 @@ read at a glance. **Building**
 
 ## 14. Learning the game
 
-**Next: the lessons become one guided match.** A normal match on Badlands against the gentlest computer, which brings up one thing at a time
-when the match gives a reason for it. Nothing is staged to be lost and nobody waits for a scene. The draft is in `LATER.md`; you agree it
-before it is built. **Planned**
-
-What exists today:
-
-**Tutorial, seven small missions of 3 to 5 minutes.** You see a fight go wrong, change one thing, and see it go right. **Tonight**
-
-| 1 | 2 | 3 | 4 | 5 | 6 | 7 |
-|---|---|---|---|---|---|---|
-| Your hero | Soldiers | Workers | Items | Defence | Your powers | Builds: Lawman's Iron |
-
-Mission 6 still has to be written, now that the powers exist.
+**The Tutorial is one guided match.** A normal match on Badlands against the easiest computer, in which the deputy brings up one thing at a
+time when the match gives a reason for it. Nothing is staged to be lost and nobody waits for a scene. The seven small missions it replaces
+were deleted on 24 December. **In**
 
 **Campaign training at Boomtown Harbour**, seven short chapters on their own small map: taking ground, living off it, holding it, preparing a
-battle, dealing, friends, then on your own. **Tonight**
+battle, dealing, friends, then on your own. The first chapter has one small battle to fight, with three of the deputy's tips; the other
+battles are settled on the map. **In**
 
-Still to do: update the wording for wells, hand gathering, land that runs out and the new screen, and have someone new to the game play
-mission 1.
+Still to do: have someone new to the game play the first chapter.
 
 ---
 
@@ -619,8 +609,7 @@ Settled on 21 December:
 | Computer opponents | see only what a player would see |
 | `main` on GitHub | gets all finished work, and is the one page for players |
 
-**Still yours to say:** whether the eight short lessons go or stay as a list to look things up, and whether the campaign is marked
-"Experimental" too.
+**Still yours to say:** whether the campaign is marked "Experimental" too.
 
 ---
 

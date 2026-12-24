@@ -153,9 +153,8 @@ tags, alert chips over open panels, research icons all the same, Report a bug. S
 A picture only: the rules, the bots and the checksums are as they were. Who sees what is one plain class
 (`Assets/Game/Sim/Sight/Sight.cs`, numbers in `Assets/Game/Data/Resources/sight.json`); everything drawn asks
 `FogOfWar` (`Assets/Game/View/World/Fog/`). Never seen: black and white, with only the halls and lane towers standing
-there in their starting look. Seen before: muted, buildings as last seen. In sight: as it is. No fog in the tutorial, a
-training mission that does not ask for it (`FogOfWar.Mission`, `MissionAsks`), cutscenes, replays and a finished match;
-the switch is `SkirmishSetup.FogOfWar` (on).
+there in their starting look. Seen before: muted, buildings as last seen. In sight: as it is. No fog in cutscenes,
+replays and a finished match; the switch is `SkirmishSetup.FogOfWar` (on).
 
 The player's own heroes that went missing on the minimap lay under the objectives' marks, or exactly on each other.
 Fixed on the same branch: marks go under the heads, and heads that stand together fan out.
