@@ -25,6 +25,7 @@ namespace AgeOfVillages.View.Tests
                 var runner = Object.FindAnyObjectByType<MatchRunner>();
                 var map = runner.Match.State.Map;
                 var solid = GameObject.Find("Mesas and ruins");
+                if (layout == MapLayout.BitterFlats) continue; // no rock on the flats; the town has limits of its own (GhostTownTest)
                 Assert.IsNotNull(solid, layout + " draws its solid terrain");
                 var mesh = solid.GetComponent<MeshFilter>().sharedMesh;
                 // The tops may be a mesh of their own, drawn as open country; the budget covers both. Iron Horse Cut, the largest: 61,000.
