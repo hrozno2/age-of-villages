@@ -153,6 +153,7 @@ namespace AgeOfVillages.Sim.Tests
             public int Ticks;
             public List<int[]> Ns = new List<int[]>(), Bytes = new List<int[]>();
             public List<int> Units = new List<int>(), Buildings = new List<int>();
+            public List<string> Fields = new List<string>(); // path fields filled, repaired, copied, and the tiles worked through
             public ulong Sum;
             public Winner Winner;
         }
@@ -170,6 +171,7 @@ namespace AgeOfVillages.Sim.Tests
             {
                 var ns = new int[Rows]; var by = new int[Rows];
                 r.Ns.Add(ns); r.Bytes.Add(by); r.Units.Add(s.Units.Count); r.Buildings.Add(s.Buildings.Count);
+                var ff = s.FlowFields; int f0 = ff == null ? 0 : ff.Fills, f1 = ff == null ? 0 : ff.Repairs, f2 = ff == null ? 0 : ff.Copies; long f3 = ff == null ? 0 : ff.Work.Settled;
                 if (s.Tick == 20) foreach (int p in g.Out) m.Enqueue(new Resign { Player = p });
                 long b0 = GC.GetAllocatedBytesForCurrentThread(), t0 = Now();
                 void Mark(int row) { long t1 = Now(), b1 = GC.GetAllocatedBytesForCurrentThread(); ns[row] += (int)((t1 - t0) * toNs); by[row] += (int)(b1 - b0); b0 = GC.GetAllocatedBytesForCurrentThread(); t0 = Now(); }
@@ -192,6 +194,7 @@ namespace AgeOfVillages.Sim.Tests
                 Mark(Commands);
                 for (int i = 0; i < Systems.Length; i++) { Systems[i].Step(s, d); Mark(i); }
                 s.Tick++;
+                r.Fields.Add(s.FlowFields == null ? "" : (s.FlowFields.Fills - f0) + " filled " + (s.FlowFields.Repairs - f1) + " repaired " + (s.FlowFields.Copies - f2) + " copied " + (s.FlowFields.Work.Settled - f3) + " tiles");
             }
             r.Ticks = s.Tick; r.Sum = m.Checksum(); r.Winner = s.Winner;
             return r;
@@ -458,7 +461,7 @@ namespace AgeOfVillages.Sim.Tests
             }
             log.Append("   the worst ticks:\n");
             foreach (int t in ticks.OrderByDescending(t => Total(r, t)).Take(12))
-                log.Append("     t" + t + " " + r.Units[t] + " units" + Ms(Total(r, t)) + " ms: " + string.Join(", ", Enumerable.Range(0, Rows).Where(i => i != OwnBot).OrderByDescending(i => r.Ns[t][i]).Take(5).Select(i => NameOf(i) + " " + Ms(r.Ns[t][i]).Trim())) + "\n");
+                log.Append("     t" + t + " " + r.Units[t] + " units" + Ms(Total(r, t)) + " ms: " + string.Join(", ", Enumerable.Range(0, Rows).Where(i => i != OwnBot).OrderByDescending(i => r.Ns[t][i]).Take(5).Select(i => NameOf(i) + " " + Ms(r.Ns[t][i]).Trim())) + "; fields " + r.Fields[t] + "\n");
         }
     }
 }
