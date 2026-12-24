@@ -34,7 +34,7 @@ namespace AgeOfVillages.Sim.Tests
             var plan = SiegeTowns.Plan(d, "dominion", new MatchBonus { StartGold = 700, FirstWavePercent = 15 }, kind == "alone" ? null : Rivals, sworn, "elder",
                 new MatchBonus { StartGold = 500, FirstWavePercent = 30 }); // what a late campaign brings to either side
             return new MatchSession(MapLayout.BlackSpire, seed, d.siege.teamSize, 0, d, bonuses: plan.Bonuses, factions: plan.Factions,
-                botLevel: string.IsNullOrEmpty(d.siege.cityBotLevel) ? null : d.siege.cityBotLevel, races: plan.Races, weather: string.IsNullOrEmpty(d.siege.weather) ? null : d.siege.weather) { BotPlaysHuman = true };
+                botLevel: string.IsNullOrEmpty(d.siege.cityBotLevel) ? null : d.siege.cityBotLevel, races: plan.Races, weather: string.IsNullOrEmpty(d.siege.weather) ? null : d.siege.weather, houseRules: Stream.Id) { BotPlaysHuman = true };
         }
 
         static Result Play(string kind, int seed, string set)
@@ -61,6 +61,39 @@ namespace AgeOfVillages.Sim.Tests
         }
 
         static string Clock(int ticks) { return ticks < 0 ? "-" : ticks / 600 + ":" + (ticks / 10 % 60).ToString("00"); }
+
+        [Test] public void EveryBuildingOfTheTownsStands()
+        {
+            foreach (var kind in new[] { "sworn", "taken" })
+            {
+                var m = Battle(kind, 1, null).Match;
+                var s = m.State; var d = m.Defs;
+                Assert.IsTrue(Stream.On(s));
+                int Stand(int p, string id) { return s.Buildings.FindAll(b => b.Owner == p && b.Complete && d.buildings[b.Def].id == id).Count; }
+                foreach (var b in d.siege.city.buildings) Assert.GreaterOrEqual(Stand(City, b.id), b.count, "the city's " + b.id);
+                for (int n = 0; n < Rivals.Length; n++)
+                {
+                    var nation = d.siege.Nation(Rivals[n]);
+                    var town = kind == "sworn" ? nation.sworn : nation.taken;
+                    if (town.buildings != null) foreach (var b in town.buildings) Assert.GreaterOrEqual(Stand(City + 1 + n, b.id), b.count, Rivals[n] + " " + kind + " " + b.id);
+                }
+                Assert.Greater(s.HouseRules.Posts.FindAll(p => s.Buildings.Find(b => b.Id == p.Building).Owner == City).Count, 4, "the city's soldier buildings send soldiers");
+            }
+        }
+
+        [Test, Category("Slow")] public void TheFinalBattleCanBeWonAndLost()
+        {
+            bool won = false, lost = false;
+            foreach (var kind in new[] { "sworn", "alone", "mixed" })
+                for (int seed = 1; seed <= 3 && !(won && lost); seed++)
+                {
+                    var r = Play(kind, seed, null);
+                    TestContext.Out.WriteLine("t32 hard " + kind + " " + seed + " " + r.Winner + " " + r.Tick + " towns lost " + r.TownsLost + " city hall " + r.CityHall);
+                    Assert.AreNotEqual(Winner.None, r.Winner);
+                    if (r.Winner == Winner.Player0) won = true; else lost = true;
+                }
+            Assert.IsTrue(won && lost, "won " + won + ", lost " + lost);
+        }
 
         [Test, Explicit("long: run with Tools/balance-siege.sh")]
         public void SiegeBatch()

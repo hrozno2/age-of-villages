@@ -21,7 +21,7 @@ namespace AgeOfVillages.View.Tests
     public class PlayAuditTest
     {
         static readonly Vector2Int[] Sizes = { new Vector2Int(1366, 768), new Vector2Int(1920, 1080) };
-        static readonly string[] Keys = { SkirmishSetup.HouseRulesKey, SkirmishSetup.WeatherKey, SkirmishSetup.WeatherForKey, SkirmishSetup.RaceKey, SkirmishSetup.RivalRaceKey,
+        static readonly string[] Keys = { SkirmishSetup.WeatherKey, SkirmishSetup.WeatherForKey, SkirmishSetup.RaceKey, SkirmishSetup.RivalRaceKey,
             SkirmishSetup.DifficultyKey, SkirmishSetup.FogOfWarKey, GameSettings.TutorialOfferedKey, GameSettings.EdgePanKey, GameSettings.WasdKey, GameSettings.TipsKey, GameSettings.ForemanMergeKey,
             GameSettings.ForemanHelpersKey, GameSettings.FullscreenKey, GameSettings.WidthKey, GameSettings.HeightKey, MatchAudio.MasterKey, MatchAudio.MutedKey, Cine.CineSettings.Key, Cine.CineSettings.OffersKey };
 
@@ -50,7 +50,6 @@ namespace AgeOfVillages.View.Tests
             SaveSlots.RootOverride = Path.Combine(folder, "saves");
             if (Directory.Exists(SaveSlots.Folder)) Directory.Delete(SaveSlots.Folder, true);
             foreach (var k in Keys) PlayerPrefs.DeleteKey(k); // a new player
-            SkirmishSetup.CoreInEditor = true; // as the app ships
             FogOfWar.Force = true;
             LogAssert.ignoreFailingMessages = true;
             Application.logMessageReceived += OnLog;
@@ -74,7 +73,6 @@ namespace AgeOfVillages.View.Tests
             keys = null; mouse = null;
             InputSystem.settings.backgroundBehavior = keptBackground; InputSystem.settings.editorInputBehaviorInPlayMode = keptEditor;
             SaveSlots.RootOverride = rootBefore;
-            SkirmishSetup.CoreInEditor = false;
             FogOfWar.Force = false; // as FogOffForOtherTests leaves it
             StreamBoard.SetOpen(false);
             BuildBoardHud.SetOpen(false);

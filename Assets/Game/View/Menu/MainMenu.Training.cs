@@ -6,7 +6,7 @@ namespace AgeOfVillages.View
     // The tutorial's list of lessons: each can be played, played again or left out, in any order.
     public sealed partial class MainMenu
     {
-        /// <summary>The list of lessons (the title's Tutorial, and where a lesson goes back to).</summary>
+        /// <summary>The list of the old game's lessons: no menu leads here; it goes with that game.</summary>
         public void ShowLessons()
         {
             Showing = Screen.Lessons;
@@ -55,15 +55,6 @@ namespace AgeOfVillages.View
             info.Heading = "Tutorial";
             info.Objective = "Win a real match. The deputy explains one thing at a time, when it comes up; skip the tips whenever you like.";
             Leave(() => MatchLaunch.StartGuided(seed), info);
-        }
-
-        /// <summary>Starts the first lesson not done yet, or the first (the old lessons: off the menu, still playable from code).</summary>
-        public void StartTutorial()
-        {
-            var m = TrainingProgress.FirstOpen(defs);
-            var all = TrainingProgress.Missions(defs);
-            if (m == null) foreach (var a in all) if (!a.soon) { m = a; break; }
-            if (m != null) StartLesson(m.id);
         }
     }
 }

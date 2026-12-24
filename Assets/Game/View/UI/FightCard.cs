@@ -43,7 +43,7 @@ namespace AgeOfVillages.View
             prize = HudArt.Text("", "fight-card__line", card);
             var row = HudArt.Box("fight-card__row", card);
             rideSub = Choice(row, "fight-ride", "Ride for it", "Y", true);
-            Choice(row, "fight-hold", "Hold the lanes", "N", false).text = "Everyone stays; they may take it";
+            Choice(row, "fight-hold", "Hold the trails", "N", false).text = "Everyone stays; they may take it";
             countdown = HudArt.Text("", "fight-card__line fight-card__count", card);
             card.style.display = DisplayStyle.None;
             boundTo = null; answeredRound = 0; shownTick = -1; shown = false;

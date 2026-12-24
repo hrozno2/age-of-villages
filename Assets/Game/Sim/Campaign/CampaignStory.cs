@@ -344,6 +344,16 @@ namespace AgeOfVillages.Sim.Campaign
 
         // ---- the Elder Pact ------------------------------------------------------------------------------------
 
+        /// <summary>How much the Dread rises a turn, on this difficulty.</summary>
+        public int DreadRise
+        {
+            get
+            {
+                int rise = Rules.DreadPerTurn + Rules.DreadPerTaken * UnityCount(UnityState.Taken);
+                return Difficulty == null ? rise : System.Math.Max(1, Percent(rise, Difficulty.DreadPercent));
+            }
+        }
+
         // The end of a round: the Elder Pact enters once the Glacians have been woken; after that its Dread rises
         // and the lands of nations held by force cost food.
         void StoryRound()
@@ -354,11 +364,8 @@ namespace AgeOfVillages.Sim.Campaign
                 if (Defs.StoryGlacians < 0 || IsDiscovered(Defs.StoryGlacians)) { if (Defs.StoryGlacians >= 0) EnterElder(); }
                 return;
             }
-            int p = State.Player, taken = UnityCount(UnityState.Taken);
-            int rise = Rules.DreadPerTurn + Rules.DreadPerTaken * taken;
-            var dif = Difficulty;
-            if (dif != null) rise = System.Math.Max(1, Percent(rise, dif.DreadPercent));
-            int dread = State.Dread + rise;
+            int p = State.Player;
+            int dread = State.Dread + DreadRise;
             if (dread > Rules.DreadCap) dread = Rules.DreadCap;
             if (dread != State.Dread) { State.Dread = dread; Add(EventKind.Dread, Elder, -1, -1, dread, "", -1); }
             int unrest = 0;

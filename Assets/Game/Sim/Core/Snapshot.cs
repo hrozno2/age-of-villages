@@ -44,7 +44,7 @@ namespace AgeOfVillages.Sim
     public static class DefList
     {
         public const string Building = "b", Unit = "u", Hero = "h", Item = "i", Research = "r", Focus = "f", Comp = "c",
-            CampKind = "k", CampUnit = "m", Personality = "p";
+            CampKind = "k", CampUnit = "m", Personality = "p", Upgrade = "g", Build = "d", Perk = "e";
 
         internal static string Path(string alias)
         {
@@ -60,6 +60,9 @@ namespace AgeOfVillages.Sim
                 case CampKind: return "lane.campKinds";
                 case CampUnit: return "lane.campUnits";
                 case Personality: return "morale.personalities";
+                case Upgrade: return "houseRules.stream.upgrades";
+                case Build: return "houseRules.stream.board.builds";
+                case Perk: return "houseRules.stream.board.perks";
                 default: return null;
             }
         }
@@ -135,6 +138,8 @@ namespace AgeOfVillages.Sim
             if (s.Tech != null && s.Tech.Players != null)
                 for (int p = 0; p < s.Tech.Players.Length; p++)
                     if (s.Tech.Players[p] != null && s.Tech.Players[p].Done != null) TownTech.RebuildEffective(s, d, p);
+            if (!r.SameDefs) // an update may have made a building weaker
+                foreach (var b in s.Buildings) b.Hp = Math.Min(b.Hp, TownTech.MaxHp(s, d, b));
 
             if (root.Fields.TryGetValue("pending", out var pending) && pending.Items != null)
                 foreach (var line in pending.Items)
@@ -230,6 +235,18 @@ namespace AgeOfVillages.Sim
                 b.Assigned = places;
                 if (b.Workers > places) b.Workers = places;
                 r.Note("sent workers home from a building that needs fewer now");
+            }
+            // The core game's lists: what today's defs no longer have goes, a brew that is new starts empty.
+            var core = s.HouseRules;
+            core.Upgraded.RemoveAll(x => x < 0);
+            core.Researching.RemoveAll(x => x.Upgrade < 0);
+            core.BoardPerks.RemoveAll(x => x < 0);
+            int brews = Stream.On(s) ? d.houseRules.stream.brews.Count : 0;
+            foreach (var side in core.Spoils)
+            {
+                while (side.Stock.Count < brews) side.Stock.Add(0);
+                if (side.Stock.Count > brews) side.Stock.RemoveRange(brews, side.Stock.Count - brews);
+                if (side.Brew >= brews) side.Brew = -1;
             }
             foreach (var bu in s.Builders)
                 if (bu != null && bu.Queue != null && bu.Queue.RemoveAll(o => o.Def < 0 || o.Def >= nb) > 0) r.Note("dropped a build order whose def no longer exists");
@@ -828,10 +845,12 @@ namespace AgeOfVillages.Sim
                 return fi != null ? fi.GetValue(def) as string : null;
             }
 
-            /// <summary>alias:id, with #n for the n-th repeat of an id; the plain number when it is no def.</summary>
+            /// <summary>alias:id, with #n for the n-th repeat of an id; the plain number when it is no def. The core game
+            /// keeps "player * 1000 + index" in some lists: that is player@alias:id.</summary>
             public string Token(string alias, int index)
             {
                 var t = Get(alias);
+                if (index >= 1000 && t != null && index % 1000 < t.Ids.Length) return (index / 1000).ToString(CultureInfo.InvariantCulture) + "@" + Token(alias, index % 1000);
                 if (t == null || index < 0 || index >= t.Ids.Length || string.IsNullOrEmpty(t.Ids[index])) return index.ToString(CultureInfo.InvariantCulture);
                 return alias + ":" + Key(t, index);
             }
@@ -1262,7 +1281,12 @@ namespace AgeOfVillages.Sim
 
             int Def(string tok)
             {
-                int colon = tok.IndexOf(':');
+                int colon = tok.IndexOf(':'), at = tok.IndexOf('@', 0, colon);
+                if (at > 0)
+                {
+                    int one = Def(tok.Substring(at + 1));
+                    return one < 0 ? -1 : int.Parse(tok.Substring(0, at), CultureInfo.InvariantCulture) * 1000 + one;
+                }
                 string alias = tok.Substring(0, colon), key = tok.Substring(colon + 1);
                 var table = defs.Get(alias);
                 int index = table != null ? DefTables.Find(table, key) : -1;

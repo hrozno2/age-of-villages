@@ -135,7 +135,7 @@ namespace AgeOfVillages.View
                 case CallResult.NoTelegraph: return tip + "\nNeeds the Telegraph Desk boon at a staffed Meeting House (or a staffed Telegraph Office)";
                 case CallResult.Cooldown: return tip + "\nCooling down";
                 case CallResult.NoBoss: return tip + "\nThe Thunderbird is not up";
-                case CallResult.BadLane: return tip + "\nAim it at a lane";
+                case CallResult.BadLane: return tip + "\nAim it at a trail";
                 case CallResult.NotHere: return call == GuardCall ? tip + "\nThe two heroes nearest the spot guard the town" : tip;
                 default: return tip;
             }

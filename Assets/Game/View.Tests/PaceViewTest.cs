@@ -40,7 +40,7 @@ namespace AgeOfVillages.View.Tests
 
         IEnumerator Start(MapLayout layout, string weather = null)
         {
-            MatchLaunch.StartSkirmish(new SkirmishSetup { Layout = layout, Seed = 3, Weather = weather });
+            MatchLaunch.StartSkirmish(new SkirmishSetup { HouseRules = "", Layout = layout, Seed = 3, Weather = weather });
             yield return null;
             yield return SimWait.SceneStarted();
             runner = Object.FindAnyObjectByType<MatchRunner>();

@@ -474,12 +474,11 @@ namespace AgeOfVillages.View
             int owner = game.Owner(i), p = game.Player;
             bool hidden = owner < 0 && t.Unknown && !game.IsDiscovered(i);
             string s = (owner == p ? "Yours" : owner < 0 ? (hidden ? "Unknown land" : "Unclaimed") : "Held by " + F(owner)) + (t.Capital ? ", capital" : "");
-            string weather = WeatherName(defs.Terrain(t.Terrain).Weather);
+            string weather = WeatherName(t.Weather);
             s += "\n" + text.TerrainName(t.Terrain) + (weather.Length > 0 ? ", " + weather.ToLowerInvariant() : "");
             s += "\n+" + t.Gold + " gold, +" + t.Food + " food";
             var battle = game.MakeBattle(p, i, 0, game.State.Factions[p].Helper, -1);
-            game.Strength(battle, out _, out int defend);
-            s += "\nDefence: " + defend + (game.FortLevel(i) > 0 ? "  (fort " + game.FortLevel(i) + ")" : "");
+            s += "\nDefence: " + game.DefenceOf(i) + (game.FortLevel(i) > 0 ? "  (fort " + game.FortLevel(i) + ")" : "");
             s += Threats(i);
             if (owner == p || game.Over) return s;
             string why = AttackBlock(i);

@@ -31,7 +31,7 @@ namespace AgeOfVillages.View.Tests
         [UnityTest, Timeout(1200000)]
         public IEnumerator ALateCoreGameFrameAllocatesUnderTwoKilobytes()
         {
-            typeof(SkirmishSetup).GetProperty("Last").SetValue(null, new SkirmishSetup { HouseRules = "stream", BigFights = false });
+            typeof(SkirmishSetup).GetProperty("Last").SetValue(null, new SkirmishSetup { HouseRules = "stream" });
             FogOfWar.Force = true;
             return Measure(2048);
         }

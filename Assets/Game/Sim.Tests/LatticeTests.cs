@@ -76,8 +76,6 @@ namespace AgeOfVillages.Sim.Tests
             d.lattice.sweepMax = 0;
             d.lattice.minAreaTiles = 500;
             Assert.AreEqual(4, DefIndex.Validate(d).Count);
-            var race = d.races.races.First(r => r.id == Race);
-            Assert.IsTrue(race.locked); Assert.IsNotEmpty(race.lockedText);
         }
 
         [Test]

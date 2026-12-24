@@ -122,15 +122,8 @@ namespace AgeOfVillages.View
         public const string WeatherKey = "skirmish.weather";
         /// <summary>The layout the stored weather was picked for; on any other map the map's own weather is the start.</summary>
         public const string WeatherForKey = "skirmish.weatherFor";
-        /// <summary>House rules: their ids joined by "+"; empty for none.</summary>
-        public string HouseRules = "";
-        public const string HouseRulesKey = "skirmish.houserules";
-        /// <summary>A build made for trying the core game (Tools/build-release.sh core), told by the mark it leaves.</summary>
-        public static bool CoreFirst { get { return CoreInEditor || (!Application.isEditor && System.IO.File.Exists(System.IO.Path.Combine(Application.streamingAssetsPath, "core.txt"))); } }
-        /// <summary>Tests: the editor acts as a core build (the setup hides the house rules and big fights).</summary>
-        public static bool CoreInEditor;
-        /// <summary>Big fights: a contested event every few minutes, on both towns; on unless switched off.</summary>
-        public bool BigFights = true;
+        /// <summary>The core game. Tests of the old game set another; it goes with that game.</summary>
+        public string HouseRules = Stream.Id;
         /// <summary>Fog of war: enemies, their town and what they do show only in sight of one's own side. The picture only.</summary>
         public bool FogOfWar = true;
         public const string FogOfWarKey = "skirmish.fogofwar";
@@ -143,7 +136,20 @@ namespace AgeOfVillages.View
         public const string FactionKey = "skirmish.faction", RivalKey = "skirmish.rival", DifficultyKey = "skirmish.difficulty";
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() { Last = null; CoreInEditor = false; }
+        static void ResetStatics() { Last = null; }
+
+        /// <summary>The setup of a match that did not come from the setup screen (a loaded save, a LAN game), so that Play
+        /// again plays the same one on a new seed. The match's banners must be set by now.</summary>
+        public static SkirmishSetup Of(MatchSession s, int me, bool fog)
+        {
+            string Race(int p) { return s.Races == null ? "" : s.Races[p] ?? "human"; }
+            return new SkirmishSetup
+            {
+                Layout = s.Layout, Seed = s.Seed, Weather = s.Weather ?? "", HouseRules = s.HouseRules ?? "", FogOfWar = fog, PlayerRace = Race(me), RivalRace = Race(1 - me),
+                Difficulty = s.BotLevel == BotLevels.Easy ? Difficulty.Tenderfoot : s.BotLevel == BotLevels.Hard ? Difficulty.Hardcase : Difficulty.Regular,
+                PlayerBanner = Banners.NameOf(me) ?? "", PlayerLogo = Banners.LogoOf(me) ?? "", RivalBanner = Banners.NameOf(1 - me) ?? "", RivalLogo = Banners.LogoOf(1 - me) ?? "",
+            };
+        }
 
         /// <summary>Puts what only the setup knows into a save: the fog of war and the two outfits' flags.</summary>
         public static void Write(SaveFile save)
@@ -153,22 +159,13 @@ namespace AgeOfVillages.View
             save.Extras["flag1"] = Banners.Write(1);
         }
 
-        /// <summary>The setup a loaded match was started with, so that it looks the same and Play again starts its like.</summary>
-        public static void Read(SaveFile save)
+        /// <summary>A loaded match's setup: it looks the same, and Play again starts its like.</summary>
+        public static void Read(SaveFile save, MatchSession session)
         {
-            var races = save.Races ?? new string[0];
-            int me = save.HumanPlayer == 1 ? 1 : 0;
             Banners.Clear();
             Banners.Read(0, save.Extra("flag0"));
             Banners.Read(1, save.Extra("flag1"));
-            Last = new SkirmishSetup
-            {
-                Layout = save.Layout, Seed = save.Seed, HouseRules = save.HouseRules ?? "", Weather = save.Weather ?? "", BigFights = !string.IsNullOrEmpty(save.Objective),
-                PlayerRace = me < races.Length ? races[me] ?? "" : "", RivalRace = 1 - me < races.Length ? races[1 - me] ?? "" : "",
-                Difficulty = save.BotLevel == BotLevels.Easy ? Difficulty.Tenderfoot : save.BotLevel == BotLevels.Hard ? Difficulty.Hardcase : Difficulty.Regular,
-                FogOfWar = save.Extra("fog") != "off",
-                PlayerBanner = Banners.NameOf(me) ?? "", PlayerLogo = Banners.LogoOf(me) ?? "", RivalBanner = Banners.NameOf(1 - me) ?? "", RivalLogo = Banners.LogoOf(1 - me) ?? "",
-            };
+            Last = Of(session, session.HumanPlayer == 1 ? 1 : 0, save.Extra("fog") != "off");
         }
 
         public SkirmishSetup Copy() { return (SkirmishSetup)MemberwiseClone(); }

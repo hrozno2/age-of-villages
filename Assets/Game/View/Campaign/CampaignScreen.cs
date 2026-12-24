@@ -41,14 +41,7 @@ namespace AgeOfVillages.View
                 ShowError("The campaign data could not be read (Resources/campaign).");
                 return;
             }
-            // Back from a training battle: the chapter waited in memory, apart from the campaign's save.
             lesson = null;
-            if (CampaignBattle.ReturnToCampaign && waiting != null)
-            {
-                CampaignBattle.ReturnToCampaign = false;
-                ResumeLesson();
-                return;
-            }
             savedGame = null;
             if (CampaignSaveSystem.HasSave)
             {
@@ -101,7 +94,7 @@ namespace AgeOfVillages.View
             }
             else if (CampaignSaveSystem.HasSave)
             {
-                MenuUi.Text("The saved campaign could not be read; starting a new one replaces it.", "fe-body", card, "campaign-save-note");
+                MenuUi.Text("The saved campaign could not be read. If you start a new one, the old file is kept as " + CampaignSaveSystem.AsideName + ".", "fe-body", card, "campaign-save-note");
             }
 
             RopesRow(card);
@@ -164,7 +157,7 @@ namespace AgeOfVillages.View
         public void PickFaction(string id)
         {
             if (defs == null || defs.Faction(id) < 0 || defs.Factions[defs.Faction(id)].Elder) return;
-            if (savedGame != null || CampaignSaveSystem.HasSave)
+            if (savedGame != null)
             {
                 pendingFaction = id;
                 ShowConfirm(id);
@@ -182,9 +175,7 @@ namespace AgeOfVillages.View
             var head = MenuUi.Box("fe-head", card);
             var words = MenuUi.Box("fe-head__words", head);
             MenuUi.Text("Start a new campaign?", "fe-heading campaign-confirm__heading", words);
-            string existing = savedGame != null
-                ? text.FactionName(savedGame.Defs.Factions[savedGame.Player].Id) + ", turn " + savedGame.State.Turn
-                : "an unreadable save";
+            string existing = text.FactionName(savedGame.Defs.Factions[savedGame.Player].Id) + ", turn " + savedGame.State.Turn;
             MenuUi.Text("A saved campaign is already in the slot: " + existing + ". Starting as " + text.FactionName(id) +
                 " replaces it. This cannot be undone.", "fe-body campaign-confirm__text", card, "campaign-confirm-text");
             var foot = MenuUi.Box("menu-row menu-row--end", card);

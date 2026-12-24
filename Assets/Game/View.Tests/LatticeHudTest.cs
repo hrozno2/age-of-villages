@@ -54,7 +54,7 @@ namespace AgeOfVillages.View.Tests
         IEnumerator Start(string race, string rival)
         {
             LatticeView.IgnorePointer = true;
-            SetLast(new SkirmishSetup { Layout = MapLayout.Badlands, PlayerRace = race, RivalRace = rival });
+            SetLast(new SkirmishSetup { HouseRules = "", Layout = MapLayout.Badlands, PlayerRace = race, RivalRace = rival });
             yield return MatchScene.Load(MapLayout.Badlands);
             yield return SimWait.SceneStarted();
             runner = Object.FindAnyObjectByType<MatchRunner>();
@@ -376,7 +376,7 @@ namespace AgeOfVillages.View.Tests
         }
 
         [UnityTest, Timeout(180000)]
-        public IEnumerator TheirPosterIsLockedUntilTheCampaignWakesThem()
+        public IEnumerator TheirPosterCanBePickedBeforeTheCampaignWakesThem()
         {
             PlayerPrefs.SetInt(GameSettings.TutorialOfferedKey, 1);
             bool had = RaceUnlocks.Unlocked(Race);
@@ -391,11 +391,6 @@ namespace AgeOfVillages.View.Tests
                 yield return null;
                 menu.NextStep();
                 yield return null;
-                Assert.IsNotNull(page.Q("race-locked-" + Race), "asleep, and says so");
-                menu.PickRace(Race);
-                Assert.AreNotEqual(Race, menu.PlayerRace);
-                yield return HudShot("poster-locked");
-                Assert.IsTrue(RaceUnlocks.Unlock(Race));
                 menu.PickRace(Race);
                 yield return null; yield return null;
                 Assert.AreEqual(Race, menu.PlayerRace);

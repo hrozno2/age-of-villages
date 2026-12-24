@@ -14,7 +14,7 @@ namespace AgeOfVillages.View.Tests
     // 2026-12-24-races-design.md). Pictures at 1366x768 and 1920x1080 in ~/.cache/age-of-villages/screens-shots.
     public class CoreScreensTest
     {
-        static readonly string[] Keys = { SkirmishSetup.RaceKey, SkirmishSetup.RivalRaceKey, SkirmishSetup.HouseRulesKey };
+        static readonly string[] Keys = { SkirmishSetup.RaceKey, SkirmishSetup.RivalRaceKey };
         readonly Dictionary<string, string> kept = new Dictionary<string, string>();
 
         [SetUp]
@@ -23,13 +23,11 @@ namespace AgeOfVillages.View.Tests
             kept.Clear();
             foreach (var k in Keys) { if (PlayerPrefs.HasKey(k)) kept[k] = PlayerPrefs.GetString(k); PlayerPrefs.DeleteKey(k); }
             PlayerPrefs.SetInt(GameSettings.TutorialOfferedKey, 1);
-            SkirmishSetup.CoreInEditor = true;
         }
 
         [TearDown]
         public void PutBack()
         {
-            SkirmishSetup.CoreInEditor = false;
             foreach (var k in Keys) if (kept.TryGetValue(k, out var was)) PlayerPrefs.SetString(k, was); else PlayerPrefs.DeleteKey(k);
             typeof(SkirmishSetup).GetProperty("Last").SetValue(null, null);
         }

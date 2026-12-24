@@ -100,10 +100,10 @@
     "city": {
       "gold": 900, "wood": 900, "food": 1200, "people": 44, "wavePercent": 0, "heroLevel": 5, "hallTier": 3, "wallLevel": 2, "guardPercent": 100,
       "buildings": [
-        { "id": "house", "count": 8 }, { "id": "farm", "count": 2 }, { "id": "goldmine", "count": 2 }, { "id": "sawmill", "count": 1 },
+        { "id": "watchtower", "count": 4 }, { "id": "house", "count": 8 }, { "id": "farm", "count": 2 }, { "id": "mine", "count": 1 }, { "id": "lumbercamp", "count": 1 }, { "id": "homestead", "count": 1 },
         { "id": "saloon", "count": 1 }, { "id": "sheriff", "count": 2 }, { "id": "range", "count": 2 }, { "id": "stable", "count": 1 },
-        { "id": "smithy", "count": 1 }, { "id": "generator", "count": 1 }, { "id": "teslaworkshop", "count": 1 }, { "id": "docsoffice", "count": 1 },
-        { "id": "trainingyard", "count": 1 }, { "id": "bank", "count": 1 }, { "id": "market", "count": 1 }, { "id": "gatlingtower", "count": 4 }
+        { "id": "smithy", "count": 1 }, { "id": "generator", "count": 1 }, { "id": "teslaworkshop", "count": 1 }, { "id": "conjurer", "count": 1 },
+        { "id": "university", "count": 1 }, { "id": "monastery", "count": 1 }, { "id": "market", "count": 1 }
       ],
       "text": "A finished city behind black water: its wall stands, its streets are full and its champions are grown"
     },
@@ -113,8 +113,8 @@
         "sworn": { "guardPercent": 15, "gold": 300, "wood": 100, "people": 4, "buildings": [ { "id": "smithy", "count": 1 } ], "text": "A full war chest and a smithy already lit" },
         "taken": { "guardPercent": 5, "gold": 150, "text": "A war chest, half of it spent on the way" } },
       { "faction": "saints", "race": "human",
-        "sworn": { "guardPercent": 15, "gold": 100, "food": 200, "people": 4, "wavePercent": 25, "buildings": [ { "id": "docsoffice", "count": 1 } ], "text": "A doctor's office and a first charge with heart in it" },
-        "taken": { "guardPercent": 5, "gold": 50, "wavePercent": 10, "text": "A first charge that does as it is told" } },
+        "sworn": { "guardPercent": 15, "gold": 100, "food": 200, "people": 4, "wavePercent": 25, "buildings": [ { "id": "saloon", "count": 1 } ], "text": "A saloon with beds for the wounded, and first soldiers with heart in them" },
+        "taken": { "guardPercent": 5, "gold": 50, "wavePercent": 10, "text": "First soldiers that do as they are told" } },
       { "faction": "compact", "race": "human",
         "sworn": { "guardPercent": 15, "gold": 100, "wood": 300, "people": 4, "buildings": [ { "id": "house", "count": 1 }, { "id": "watchtower", "count": 2 } ], "text": "Timber, a house and two watchtowers, built on the road" },
         "taken": { "guardPercent": 5, "wood": 150, "buildings": [ { "id": "watchtower", "count": 1 } ], "text": "Timber and one watchtower" } },
@@ -2818,9 +2818,9 @@
       { "id": "human", "name": "Humans", "blurb": "The people of the Age of Humanity. They crossed to Kade in the greatest numbers and build the way they always have.", "traitName": "Settlers", "traitText": "No change: the measure the others are set against.", "buildingHpPercent": 0, "fighterHpPercent": 0, "heroXpPercent": 0, "heroNames": [] },
       { "id": "elf", "tip": "Plant Groves by the trails (Defence tab): your soldiers heal beside them.", "name": "Elves", "blurb": "Survivors of the fallen Elvenkin. Few are left, and each remembers more than a town of humans.", "traitName": "Long Memory", "traitText": "Heroes earn 8% more experience.", "buildingHpPercent": 0, "fighterHpPercent": 0, "heroXpPercent": 8, "heroNames": [] },
       { "id": "orc", "tip": "Fight: every blow fills the Ruckus. When it is full, your buildings send soldiers twice as fast.", "name": "Orcs", "blurb": "The orcs of Bomyardia's dry south, gunhands whose pistols throw a fist instead of a bullet. The frontier suits them.", "traitName": "Thick Hide", "traitText": "The fighters the town sends out have 4% more health.", "buildingHpPercent": 0, "fighterHpPercent": 4, "heroXpPercent": 0, "heroNames": [] },
-      { "id": "glacian", "locked": true, "lockedText": "Asleep under the ice. Wake them in the campaign.", "name": "Glacians", "blurb": "An ancient ice folk, once called ice dwarves, who slept under the snow through the whole Age of Humanity. They do not seek war, and they have never lost one.", "traitName": "Built to Last", "traitText": "Buildings have 10% more health.", "buildingHpPercent": 10, "fighterHpPercent": 0, "heroXpPercent": 0, "heroNames": [] },
-      { "id": "ancient_elf", "locked": true, "lockedText": "Asleep in the ice. Wake them in the campaign.", "name": "Ancient Elves", "blurb": "The last of the Elvenkin who did not fall. Keepers of white stone and gold wire, they slept frozen under the great tree until someone came.", "traitName": "Few and Old", "traitText": "Heroes earn 5% more experience; the town's fighters have 5% less health.", "buildingHpPercent": 0, "fighterHpPercent": -5, "heroXpPercent": 5, "heroNames": [] },
-      { "id": "hag", "locked": true, "lockedText": "Their cupboards are shut. Win The Race for Kade, by any ending, to open one.", "name": "Hag Covens", "blurb": "Three old covens from the bogs in Bomyardia's south. They sang the sleepers to sleep, they never shout, and they keep their word exactly.", "traitName": "Bound Debtors", "traitText": "Every wave fighter that falls pays the town 2 gold.", "buildingHpPercent": 0, "fighterHpPercent": 0, "heroXpPercent": 0, "fallenGold": 2, "heroNames": [] }
+      { "id": "glacian", "tip": "Open a gallery on one trail: its soldiers go under the ice and come up near the enemy. Guard the mouth.", "name": "Glacians", "blurb": "An ancient ice folk, once called ice dwarves, who slept under the snow through the whole Age of Humanity. They do not seek war, and they have never lost one.", "traitName": "Built to Last", "traitText": "Buildings have 10% more health.", "buildingHpPercent": 10, "fighterHpPercent": 0, "heroXpPercent": 0, "heroNames": [] },
+      { "id": "ancient_elf", "tip": "Build close together: linked buildings give each soldier sparks, and a spark makes a hit jump to a second enemy.", "name": "Ancient Elves", "blurb": "The last of the Elvenkin who did not fall. Keepers of white stone and gold wire, they slept frozen under the great tree until someone came.", "traitName": "Few and Old", "traitText": "Heroes earn 5% more experience; the town's fighters have 5% less health.", "buildingHpPercent": 0, "fighterHpPercent": -5, "heroXpPercent": 5, "heroNames": [] },
+      { "id": "hag", "tip": "Two bargains wait behind the Bargain button every few minutes: power now, a price later.", "name": "Hag Covens", "blurb": "Three old covens from the bogs in Bomyardia's south. They sang the sleepers to sleep, they never shout, and they keep their word exactly.", "traitName": "Bound Debtors", "traitText": "Every wave fighter that falls pays the town 2 gold.", "buildingHpPercent": 0, "fighterHpPercent": 0, "heroXpPercent": 0, "fallenGold": 2, "heroNames": [] }
     ]
   },
   "weather": {
@@ -2959,6 +2959,7 @@
       "rewardPercent": 30,
       "levelPercent": 40,
       "towerPercent": 70,
+      "firstSoldiers": 20,
       "allTicks": 200,
       "allWaitTicks": 1200,
       "botAllFromTick": 3000,
@@ -3074,7 +3075,8 @@
           {"id": "innertower", "armor": 30, "magicResist": 30},
           {"id": "watchtower", "armor": 15, "magicResist": 15},
           {"id": "gatlingtower", "armor": 20, "magicResist": 10},
-          {"id": "sharpshootertower", "armor": 15, "magicResist": 15}
+          {"id": "sharpshootertower", "armor": 15, "magicResist": 15},
+          {"id": "gallerymouth", "armor": 100, "magicResist": 100}
         ]
       },
       "abilityPercent": 160,
@@ -3280,6 +3282,87 @@
             "boomtown": [
               {"id": "leafsails", "name": "Leaf Sails", "text": "The Sky Dock opens: airships come out.", "buildings": ["skydock"]},
               {"id": "outriders", "name": "Outriders", "text": "One more rider rides with every squad.", "escort": "rider", "escortEvery": 1}
+            ]},
+          {"id": "deeproad", "name": "Tunnel Attack", "race": "glacian", "text": "Your soldiers attack out of the ice more often: the next gallery is ready in half the time. Opens the Wagon Works and the Cannon Foundry. Your heroes hit harder.", "look": "icegate", "card": "gunpowder", "itemList": "power", "buildings": ["wagonworks", "foundry"], "early": ["wagonworks"], "galleryWaitLess": 50,
+            "town": [
+              {"id": "breaktheice", "name": "Break the Ice", "text": "When your soldiers come up, every enemy soldier near the mouth is dazed too.", "galleryDaze": 40},
+              {"id": "shortcut", "name": "Short Cut", "text": "Your soldiers spend half as long under the ice.", "galleryTravelLess": 50}
+            ],
+            "boomtown": [
+              {"id": "icedrills", "name": "Ice Drills", "text": "An iron wagon rides with every other squad.", "escort": "ironwagon", "escortEvery": 2},
+              {"id": "powdersleds", "name": "Powder Sleds", "text": "An ammo mule walks with every squad.", "escort": "ammomule", "escortEvery": 1}
+            ]},
+          {"id": "frozenwall", "name": "Ice Fortress", "race": "glacian", "text": "Your buildings, towers and walls mend by themselves. Opens Gatling wagons and field cannons to hold the trails. Your heroes last longer.", "look": "rimewall", "card": "grit", "itemList": "guard", "buildings": ["gunworks", "foundry"], "early": ["gunworks"], "mendTicks": 100, "mendPercent": 1,
+            "town": [
+              {"id": "iceshot", "name": "Ice Shot", "text": "Whoever your towers hit walks at half speed for 3 seconds.", "towerChill": 1},
+              {"id": "hail", "name": "Hail", "text": "Gatling wagons come twice as often.", "faster": "gatlingwagon", "fasterPercent": 50}
+            ],
+            "boomtown": [
+              {"id": "movingwall", "name": "Moving Wall", "text": "An iron wagon rides with every squad.", "escort": "ironwagon", "escortEvery": 1},
+              {"id": "coldwelcome", "name": "Cold Welcome", "text": "A field cannon joins every fourth squad.", "escort": "fieldcannon", "escortEvery": 4}
+            ]},
+          {"id": "longwinter", "name": "Slow and Freeze", "race": "glacian", "text": "Every enemy your soldiers hit walks at half speed for 3 seconds. Opens medics and tonic sellers. Your heroes last longer.", "look": "snowdrift", "card": "grit", "itemList": "magic", "buildings": ["church", "tonicshop"], "early": ["church"], "chill": 1,
+            "town": [
+              {"id": "deepfreeze", "name": "Deep Freeze", "text": "Every 90 seconds the enemy soldiers on the busiest trail freeze where they stand for 4 seconds.", "strikeTicks": 900, "strikeCount": 12, "strikeDaze": 40},
+              {"id": "frostlanterns", "name": "Frost Lanterns", "text": "Sparkers come twice as often.", "faster": "sparker", "fasterPercent": 50}
+            ],
+            "boomtown": [
+              {"id": "longsleep", "name": "Long Sleep", "text": "A soldier that falls comes back once, at home.", "revive": true},
+              {"id": "winterrations", "name": "Winter Rations", "text": "A medic walks with every squad.", "escort": "medic", "escortEvery": 1}
+            ]},
+          {"id": "stormspire", "name": "Lightning Strikes", "race": "ancient_elf", "text": "Sparkers, whose magic hits a whole group, come more often. Opens the Sky Dock: airships. Your heroes hit harder.", "look": "stormcopper", "card": "gunpowder", "itemList": "magic", "buildings": ["skydock"], "faster": "sparker", "fasterPercent": 70,
+            "town": [
+              {"id": "thunderhead", "name": "Thunderhead", "text": "Every minute lightning strikes 6 enemy soldiers on the busiest trail for half their health.", "strikeTicks": 600, "strikeCount": 6, "strikePercent": 50},
+              {"id": "longspark", "name": "Long Spark", "text": "Soldiers from a linked building carry 2 more sparks.", "sparkMore": 2}
+            ],
+            "boomtown": [
+              {"id": "stormkites", "name": "Storm Kites", "text": "An airship flies with every other squad.", "escort": "airship", "escortEvery": 2},
+              {"id": "lampbearers", "name": "Lamp Bearers", "text": "A sparker walks with every squad.", "escort": "sparker", "escortEvery": 1}
+            ]},
+          {"id": "brightgrid", "name": "Shielded Soldiers", "race": "ancient_elf", "text": "Soldiers from a linked building carry a shield worth a quarter of their health. Opens medics and iron wagons. Your heroes last longer.", "look": "glassgrid", "card": "grit", "itemList": "guard", "buildings": ["church", "wagonworks"], "early": ["wagonworks"], "shieldPercent": 25,
+            "town": [
+              {"id": "livingcopper", "name": "Living Copper", "text": "Your buildings mend by themselves.", "mendTicks": 50, "mendPercent": 2},
+              {"id": "mirrorguard", "name": "Mirror Guard", "text": "Defenders come almost twice as often.", "faster": "deputy", "fasterPercent": 55}
+            ],
+            "boomtown": [
+              {"id": "glasscarriage", "name": "Glass Carriage", "text": "An iron wagon rides with every other squad.", "escort": "ironwagon", "escortEvery": 2},
+              {"id": "lightkeepers", "name": "Light Keepers", "text": "A preacher walks with every other squad and turns enemy soldiers.", "escort": "preacher", "escortEvery": 2}
+            ]},
+          {"id": "walkinglight", "name": "Jump Attack", "race": "ancient_elf", "text": "A soldier with a spark jumps the last 3 tiles to its enemy, which uses the spark up. Opens hawkers and ammo mules. Your heroes move and shoot faster.", "look": "lanternarch", "card": "fasthorses", "itemList": "speed", "buildings": ["hawkhouse", "cartridgeworks"], "jumpTiles": 3,
+            "town": [
+              {"id": "lamplitroad", "name": "Lamplit Road", "text": "Your soldiers march a third faster.", "marchPercent": 33},
+              {"id": "lightriders", "name": "Light Riders", "text": "Every 2 minutes 8 riders charge down the busiest trail.", "stampedeTicks": 1200, "stampedeCount": 8, "stampedeUnit": "rider"}
+            ],
+            "boomtown": [
+              {"id": "hunterslamp", "name": "Hunters' Lamp", "text": "Riders go for enemy heroes first, and every enemy hero that falls pays 60 gold.", "hunter": "rider", "heroGold": 60},
+              {"id": "farlanterns", "name": "Far Lanterns", "text": "A hawker walks with every squad.", "escort": "hawker", "escortEvery": 1}
+            ]},
+          {"id": "blackkettle", "name": "Curses and Cures", "race": "hag", "text": "Every 90 seconds a curse takes a third of the health of 8 enemy soldiers on the busiest trail. Opens medics and tonic sellers. Your heroes last longer.", "look": "kettlesmoke", "card": "grit", "itemList": "magic", "buildings": ["church", "tonicshop"], "early": ["church"], "strikeTicks": 900, "strikeCount": 8, "strikePercent": 33,
+            "town": [
+              {"id": "stickybrew", "name": "Sticky Brew", "text": "Whoever your soldiers hit walks at half speed for 3 seconds.", "chill": 1},
+              {"id": "thickbroth", "name": "Thick Broth", "text": "Medics come twice as often.", "faster": "medic", "fasterPercent": 50}
+            ],
+            "boomtown": [
+              {"id": "roundforall", "name": "A Round for All", "text": "A tonic seller walks with every squad.", "escort": "tonicseller", "escortEvery": 1},
+              {"id": "secondpot", "name": "The Second Pot", "text": "A sparker walks with every squad.", "escort": "sparker", "escortEvery": 1}
+            ]},
+          {"id": "crookedcourt", "name": "Steal Soldiers", "race": "hag", "text": "One in eight enemy soldiers that fall gets up again in your town, on your side. Opens hawkers and iron wagons. Your heroes hit harder.", "look": "crookedthatch", "card": "gunpowder", "itemList": "power", "buildings": ["hawkhouse", "wagonworks"], "early": ["wagonworks"], "turnPoints": 12,
+            "town": [
+              {"id": "quicksentence", "name": "Quick Sentence", "text": "One in four gets up instead.", "turnPoints": 13},
+              {"id": "summons", "name": "Summons", "text": "Every 2 minutes 4 enemy soldiers on the busiest trail change sides.", "strikeTicks": 1200, "strikeCount": 4, "strikeTurns": true}
+            ],
+            "boomtown": [
+              {"id": "bailiffs", "name": "Bailiffs", "text": "A preacher walks with every other squad and turns enemy soldiers.", "escort": "preacher", "escortEvery": 2},
+              {"id": "pardon", "name": "Grand Pardon", "text": "Your own soldier that falls comes back once, at home.", "revive": true}
+            ]},
+          {"id": "nightmarket", "name": "Gold for the Dead", "race": "hag", "text": "Each of your soldiers that falls pays the town 3 gold. Opens ammo mules and Gatling wagons. Your heroes move and shoot faster.", "look": "nightstalls", "card": "fasthorses", "itemList": "speed", "buildings": ["cartridgeworks", "gunworks"], "early": ["gunworks"], "fallGold": 3,
+            "town": [
+              {"id": "headprice", "name": "Price on Heads", "text": "Every enemy hero that falls pays the town 100 gold.", "heroGold": 100},
+              {"id": "openstalls", "name": "Open Stalls", "text": "A tonic seller walks with every squad.", "escort": "tonicseller", "escortEvery": 1}
+            ],
+            "boomtown": [
+              {"id": "hiredblades", "name": "Hired Guns", "text": "Every 90 seconds 10 gunslingers charge down the busiest trail for 80 gold. Without the gold they stay home.", "stampedeTicks": 900, "stampedeCount": 10, "stampedeUnit": "gunslinger", "stampedeGold": 80},
+              {"id": "armoredstall", "name": "Armored Stall", "text": "An iron wagon rides with every other squad.", "escort": "ironwagon", "escortEvery": 2}
             ]}
         ],
         "perks": [
@@ -3289,6 +3372,26 @@
           {"id": "watertower", "name": "Water Tower", "text": "Your buildings mend by themselves, slowly.", "mendTicks": 50, "mendPercent": 1},
           {"id": "lookout", "name": "Lookout", "text": "Your towers see half as far again.", "towerSightPercent": 50}
         ]
+      },
+      "deep": {
+        "gallery": {
+          "race": "glacian", "name": "Galleries", "cardText": "Open a gallery on one trail: for 90 seconds its soldiers go under the ice and come up near the enemy, dazed for 2 seconds. The enemy can break the mouth.",
+          "without": ["stable"],
+          "openTicks": 900, "waitTicks": 600, "travelTicks": 150, "warnTicks": 40, "dazeTicks": 20, "stopTiles": 20, "breakReach": 5000},
+        "grid": {
+          "race": "ancient_elf", "name": "The Grid", "cardText": "Buildings side by side link. A soldier carries a spark for each link of its building, and a spark makes one hit jump to a second enemy.",
+          "gapTiles": 1, "sparkMost": 3, "sparkReach": 3000, "sparkPercent": 40},
+        "chillTicks": 30, "chillPercent": 50,
+        "covens": {
+          "race": "hag", "name": "Bargains", "cardText": "Every few minutes two bargains are offered: power now, a price later, both said on the card. Take one, or leave them.",
+          "firstTick": 1200, "everyTicks": 2400,
+          "bargains": [
+            {"id": "purse", "name": "The Heavy Purse", "now": "300 gold.", "later": "In 3 minutes the town pays back 400, or all it has.", "gold": 300, "laterTicks": 1800, "goldBack": 400},
+            {"id": "boots", "name": "Borrowed Boots", "now": "12 gunslingers charge down the busiest trail.", "later": "In 1 minute your soldier buildings send nobody for 20 seconds.", "soldiers": 12, "soldier": "gunslinger", "laterTicks": 600, "idleTicks": 200},
+            {"id": "redmoon", "name": "Red Moon", "now": "For 1 minute your soldiers hit half again as hard.", "later": "Then every soldier you have loses 40% of its health.", "damagePercent": 50, "laterTicks": 600, "hurtPercent": 40},
+            {"id": "quickmarch", "name": "Quick March", "now": "For 1 minute your soldier buildings send twice as fast.", "later": "Then they send nobody for 30 seconds.", "waitPercent": 50, "laterTicks": 600, "idleTicks": 300},
+            {"id": "blackharvest", "name": "Black Harvest", "now": "10 riders charge down the busiest trail.", "later": "In 1 minute the town pays 150 gold, or all it has.", "soldiers": 10, "soldier": "rider", "laterTicks": 600, "goldBack": 150}
+          ]}
       },
       "guide": [
         {"id": "welcome", "amount": 20, "title": "Pick your build", "text": "Click the glowing Build button and take one of the three. It decides which soldiers you send, what the Hero Shop sells and how your heroes fight."},
@@ -3390,7 +3493,7 @@
           "building": { "id": "ironworks", "name": "The Ironworks", "category": "Support", "width": 3, "height": 3, "costWood": 300, "costGold": 500, "buildTicks": 1500, "hp": 4000, "workers": 0, "housing": 0, "requiresTerrain": "", "produces": "", "outputPerMinute": 0, "woodBurnPerMinute": 0, "powerRadius": 0, "growthPoints": 0, "unlocksUnit": "", "isIndustry": false, "requiresPower": false, "towerRange": 0, "towerDamage": 0, "towerCooldownTicks": 0, "modifiers": [], "hallTier": 3 } },
         { "focus": "jungle", "text": "Heroes and soldiers deal 18% more damage", "damagePercent": 18,
           "building": { "id": "trophylodge", "name": "Trophy Lodge", "category": "Support", "width": 3, "height": 3, "costWood": 300, "costGold": 500, "buildTicks": 1500, "hp": 4000, "workers": 0, "housing": 0, "requiresTerrain": "", "produces": "", "outputPerMinute": 0, "woodBurnPerMinute": 0, "powerRadius": 0, "growthPoints": 0, "unlocksUnit": "", "isIndustry": false, "requiresPower": false, "towerRange": 0, "towerDamage": 0, "towerCooldownTicks": 0, "modifiers": [], "hallTier": 3 } },
-        { "focus": "defensive", "text": "The town's buildings and lane towers take 35% less damage, and the towers mend themselves", "guardPercent": 35, "mendPercent": 3,
+        { "focus": "defensive", "text": "The town's buildings and trail towers take 35% less damage, and the towers mend themselves", "guardPercent": 35, "mendPercent": 3,
           "building": { "id": "citadel", "name": "The Citadel", "category": "Support", "width": 3, "height": 3, "costWood": 300, "costGold": 500, "buildTicks": 1500, "hp": 4000, "workers": 0, "housing": 0, "requiresTerrain": "", "produces": "", "outputPerMinute": 0, "woodBurnPerMinute": 0, "powerRadius": 0, "growthPoints": 0, "unlocksUnit": "", "isIndustry": false, "requiresPower": false, "towerRange": 0, "towerDamage": 0, "towerCooldownTicks": 0, "modifiers": [], "hallTier": 3 } }
       ]
     }

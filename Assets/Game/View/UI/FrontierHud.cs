@@ -135,7 +135,7 @@ namespace AgeOfVillages.View
 
         static string Lane(MatchState s, int lane)
         {
-            return s.Map.Lanes.Length == HeroNames.LaneNames.Length ? HeroNames.LaneNames[lane] : "lane " + (lane + 1);
+            return s.Map.Lanes.Length == HeroNames.LaneNames.Length ? HeroNames.LaneNames[lane] : "trail " + (lane + 1);
         }
 
         static string Clock(int ticks) { return HudArt.Clock(HudArt.Seconds(ticks)); }
@@ -266,7 +266,7 @@ namespace AgeOfVillages.View
             {
                 var r = f.freight;
                 c.Title = r.name;
-                c.Effects.Add("Every " + Clock(r.intervalTicks) + " a freight runs one lane from hall to hall, " + HudArt.Seconds(r.warningTicks) + " s after the whistle");
+                c.Effects.Add("Every " + Clock(r.intervalTicks) + " a freight runs one trail from hall to hall, " + HudArt.Seconds(r.warningTicks) + " s after the whistle");
                 c.Effects.Add("Whoever stands on the rails outside the towns takes " + d.train.damageFlat + " + " + d.train.damagePercent + "% of its health, once; heroes step aside if nothing holds them");
                 c.Effects.Add("It takes the " + Lane(s, Mathf.Min(r.lane, s.Map.Lanes.Length - 1)) + " unless a " + r.switchHouse.building.name + " sends it elsewhere. The last throw before the whistle counts");
                 c.Effects.Add("Throw: " + r.switchHouse.costGold + " gold, once every " + Clock(r.switchHouse.cooldownTicks) + ". Your own fighters, warned, take " + r.throwerPercent + "% of it");

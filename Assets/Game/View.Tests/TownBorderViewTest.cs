@@ -34,8 +34,7 @@ namespace AgeOfVillages.View.Tests
         [UnityTest, Timeout(600000)]
         public IEnumerator TheRopeLiesOnTheBorderOfTheLandAndMovesToTheWall()
         {
-            prefs = new KeptPrefs(SkirmishSetup.HouseRulesKey, SkirmishSetup.WeatherKey, SkirmishSetup.WeatherForKey, GroundMarks.Key);
-            PlayerPrefs.DeleteKey(SkirmishSetup.HouseRulesKey); // the toggle below turns the core game on, whatever was played last
+            prefs = new KeptPrefs(SkirmishSetup.WeatherKey, SkirmishSetup.WeatherForKey, GroundMarks.Key);
             GroundMarks.SetAlways(true);
             yield return UnityEngine.SceneManagement.SceneManager.LoadSceneAsync(MatchLaunch.MenuScene);
             yield return null; yield return null;
@@ -43,7 +42,6 @@ namespace AgeOfVillages.View.Tests
             menu.NewGame();
             yield return null;
             menu.PickMap(MapLayout.Badlands);
-            menu.ToggleHouseRule("stream");
             yield return null; yield return null;
             menu.StartMatch();
             MatchRunner runner = null;

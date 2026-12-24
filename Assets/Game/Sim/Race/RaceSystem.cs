@@ -8,10 +8,6 @@ namespace AgeOfVillages.Sim
     public sealed class RaceDef
     {
         public string id, name, blurb, traitName, traitText;
-        /// <summary>The view offers this race only once the campaign has unlocked it; the rules do not look at it.</summary>
-        public bool locked;
-        /// <summary>What the setup says on the race's card while it is locked.</summary>
-        public string lockedText;
         /// <summary>The core game: one line in the message list at the start, on what this people does.</summary>
         public string tip;
         /// <summary>Percent added to the max health of the town's buildings.</summary>
