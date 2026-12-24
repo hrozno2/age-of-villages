@@ -182,10 +182,10 @@ namespace AgeOfVillages.View
             Add(Kind.Ring, center, center, color, life, radius, delay);
         }
 
-        /// <summary>A column of light rising from the ground: a hero's mark (brass), a respawn (pale).</summary>
+        /// <summary>A thin, dim column of light rising from the ground: a hero's mark (brass), a respawn (pale), the Preacher's light.</summary>
         public void Pillar(Vector3 at, float height, Color color, float life = 1.1f)
         {
-            Add(Kind.Pillar, at, at + Vector3.up * height, color, life, 0.45f);
+            Add(Kind.Pillar, at, at + Vector3.up * height, color, life, 0.2f);
         }
 
         /// <summary>Two crossing slashes at a point: the Outlaw's ambush.</summary>
@@ -606,6 +606,7 @@ namespace AgeOfVillages.View
                         float rise = Mathf.Clamp01(age * 3f);
                         var top = Vector3.Lerp(f.From, f.To, rise);
                         float w = f.Size * (1f - age * 0.6f);
+                        col.a /= 2;
                         lines.Line(f.From, top, w, col, camPos);
                         lines.Line(f.From, top, w * 0.35f, col, camPos);
                         GroundRing(f.From, 0.5f + age * 0.9f, 0.1f * fade, col);

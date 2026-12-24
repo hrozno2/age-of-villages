@@ -132,12 +132,8 @@ namespace AgeOfVillages.View
                     effects.GroundLight(at, r, Gold, 0.5f);
                     break;
                 case "flash":
-                    effects.Pillar(at, 5f, Hymn, 0.8f);
-                    effects.Flash(at + Vector3.up * 1.2f, r * CombatEffects.AreaGlow, Color.white);
-                    effects.Rays(at, r, Hymn, 0.8f);
+                    effects.Pillar(at, 2.4f, Hymn, 0.8f);
                     effects.Ring(at, r, Hymn, 0.8f);
-                    effects.GroundLight(at, r * CombatEffects.AreaGlow, Hymn, 1f);
-                    for (int k = 0; k < n; k += 2) effects.Spark(points[k], 0.5f, Hymn, 0.1f + k * 0.02f);
                     break;
                 case "spark":
                     effects.Spark(at + Vector3.up * 1.2f, 1.4f, Palette.Electric);
