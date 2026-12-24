@@ -30,6 +30,7 @@ namespace AgeOfVillages.View
         {
             runner = GetComponent<MatchRunner>(); units = GetComponent<UnitViews>(); needs = MarkNeeds.On(gameObject);
             if (GetComponent<HawkView>() == null) gameObject.AddComponent<HawkView>(); // the core game's hawks
+            if (GetComponent<NeighbourView>() == null) gameObject.AddComponent<NeighbourView>(); // and its good neighbours
         }
 
         void OnDestroy()

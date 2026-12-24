@@ -412,7 +412,9 @@ namespace AgeOfVillages.View
                 if (pct == 0) continue;
                 mods += (mods.Length > 0 ? "\n" : "") + SignedPercent(pct) + " " + StatName(stat) + " from placement";
             }
+            if (Stream.On(s)) mods = NeighbourText.Now(s, d, b);
             infoModifiers.text = mods.Length > 0 ? mods : "No placement bonuses";
+            infoModifiers.EnableInClassList("neighbours", Stream.On(s) && mods.Length > 0);
         }
 
         // The core game: a tower's armor and magic resist, and those of the soldier a building sends, under its name.
@@ -452,6 +454,7 @@ namespace AgeOfVillages.View
             infoPower.text = "Unpowered";
             infoPower.EnableInClassList("powered", false);
             infoModifiers.text = "One wall: upgrade and repair it here or at the town hall";
+            infoModifiers.RemoveFromClassList("neighbours");
         }
 
         // ---------------- World labels ----------------
@@ -505,6 +508,7 @@ namespace AgeOfVillages.View
                 shownPlacementVersion = Placement.Version;
             }
 
+            reasonLabel.EnableInClassList("note", placing && Placement.Result == PlacementResult.Ok);
             reasonLabel.EnableInClassList("hidden", !placing || (Placement.Result == PlacementResult.Ok && string.IsNullOrEmpty(Placement.Note)));
             if (!placing)
             {
@@ -549,19 +553,25 @@ namespace AgeOfVillages.View
             {
                 var e = preview[i];
                 if (e.Percent == 0) continue;
-                // Stack entries that share a building upwards, in preview order.
-                int stack = 0;
-                for (int j = 0; j < used; j++) if (synergyAnchor[j] == e.BuildingId) stack++;
-                var label = SynergyLabel(used);
-                synergyAnchor[used] = e.BuildingId;
-                synergyStack[used] = stack;
-                label.text = SignedPercent(e.Percent) + " " + StatName(e.Stat);
-                label.RemoveFromClassList("unused");
-                label.EnableInClassList("positive", e.Percent > 0);
-                label.EnableInClassList("negative", e.Percent < 0);
-                label.EnableInClassList("own", e.BuildingId == 0);
-                used++;
+                ShowSynergy(used++, e.BuildingId, SignedPercent(e.Percent) + " " + StatName(e.Stat), e.Percent > 0);
             }
+            if (Placement.Result != PlacementResult.Ok) return;
+            foreach (var l in Placement.Links) ShowSynergy(used++, l.A != 0 ? l.A : l.B, StreamNeighbours.Pairs(m.Defs)[l.Pair].name, true); // over each friend, the pair's name
+        }
+
+        void ShowSynergy(int index, int building, string words, bool good)
+        {
+            // Stack entries that share a building upwards, in order.
+            int stack = 0;
+            for (int j = 0; j < index; j++) if (synergyAnchor[j] == building) stack++;
+            var label = SynergyLabel(index);
+            synergyAnchor[index] = building;
+            synergyStack[index] = stack;
+            label.text = words;
+            label.RemoveFromClassList("unused");
+            label.EnableInClassList("positive", good);
+            label.EnableInClassList("negative", !good);
+            label.EnableInClassList("own", building == 0);
         }
 
         Label SynergyLabel(int index)

@@ -12,6 +12,9 @@ namespace AgeOfVillages.View
         public readonly List<string> Effects = new List<string>();
         public int Wood, Gold, Food, Ticks;
         public string CostNote;
+        /// <summary>The core game: the buildings it is good beside, in words and as their icons.</summary>
+        public string Beside = "";
+        public readonly List<string> BesideIcons = new List<string>();
         public readonly List<string> Needs = new List<string>();
         public readonly List<string> WantedBy = new List<string>();
         /// <summary>Why it cannot be done now; empty when it can.</summary>
@@ -23,6 +26,7 @@ namespace AgeOfVillages.View
         {
             var parts = new List<string> { Title };
             parts.AddRange(Effects);
+            if (Beside.Length > 0) parts.Add(Beside);
             parts.Add(CostLine());
             parts.AddRange(Needs);
             parts.AddRange(WantedBy);
@@ -61,7 +65,7 @@ namespace AgeOfVillages.View
 
         static VisualElement card, root;
         static Label title, cost, blocked, hint;
-        static VisualElement effects, needs, wanted, price;
+        static VisualElement effects, beside, needs, wanted, price;
         static PriceTag priceTag;
         static Label priceTime;
         static DrawnIcon icon;
@@ -108,6 +112,7 @@ namespace AgeOfVillages.View
             head.Add(iconImage);
             title = HudArt.Text("", "hover-card__title tip__title", head, "hover-card-title");
             effects = HudArt.Box("hover-card__effects", card, "hover-card-effects");
+            beside = HudArt.Box("hover-card__beside", card, "hover-card-beside");
             cost = HudArt.Text("", "hover-card__cost tip__cost", card, "hover-card-cost");
             // The price as it looks everywhere: pictures and numbers, red when short (the words stay for the tests).
             cost.AddToClassList("action-button__hidden");
@@ -246,6 +251,10 @@ namespace AgeOfVillages.View
             icon.EnableInClassList("hidden", image);
             if (!image) icon.Set(i.Icon ?? "building");
             Lines(effects, i.Effects, "hover-card__effect tip__body");
+            beside.Clear();
+            beside.EnableInClassList("hidden", i.Beside.Length == 0);
+            foreach (var key in i.BesideIcons) { var friend = new DrawnIcon(key); friend.AddToClassList("hover-card__friend"); beside.Add(friend); }
+            HudArt.Text(i.Beside, "hover-card__effect tip__body", beside);
             string c = i.CostLine();
             cost.text = c;
             cost.EnableInClassList("hidden", c.Length == 0);

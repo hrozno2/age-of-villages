@@ -200,6 +200,7 @@ namespace AgeOfVillages.View
                     var well = WellSystem.Hero(s, hero);
                     view.Show(WellSystem.MountPercent(s, hero) > 0, WellSystem.DamagePercent(s, hero) > 0, well != null && well.Bottle > 0);
                 }
+                if (u.Gifts != view.Gifts) view.ShowGifts(u.Gifts, NeighbourView.Gift(d, u.Gifts));
                 seenAt[u.Id] = stamp;
                 if (u.Cooldown > view.LastCooldown) Attack(u, UnitStats.Of(s, d, u), view);
                 view.LastCooldown = u.Cooldown;

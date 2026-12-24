@@ -3289,6 +3289,7 @@
         {"id": "boardtown", "amount": 0, "title": "Your Town choice", "text": "Your hall is a Town now. Click the glowing Build button and take one of the two. At Boomtown you choose once more."},
         {"id": "boardperk", "amount": 0, "title": "A perk", "text": "Every {every} buildings earn a point, and you have {points}. Click the glowing Build button and buy a perk at the bottom."},
         {"id": "heroes", "amount": 1500, "title": "Your heroes", "text": "They fight on their own; you give no orders. Help them with soldiers on their trail and gear from the Hero Shop."},
+        {"id": "neighbour", "amount": 1200, "title": "Good neighbours", "text": "Some buildings help each other when they touch. Pick the Smithy, look for the gold tiles and put it against your {building}: its soldiers hit much harder."},
         {"id": "raid", "amount": 6, "title": "Riders coming", "text": "{count} enemy soldiers are at your tower on the {trail}. Send soldiers down that trail, or build a tower from the Defence tab."},
         {"id": "upgrades", "amount": 250, "title": "Spend that gold", "text": "Press B and level up all your buildings with one click. Each level makes their soldiers {percent}% stronger."},
         {"id": "shop", "amount": 250, "title": "Gear for a hero", "text": "{hero} needs gear. The Hero Shop makes it by itself; click an item there to have it made next."},

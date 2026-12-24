@@ -178,7 +178,7 @@ namespace AgeOfVillages.View
         ModelParts onFoot, inSaddle;
         Transform[] footLimbs, saddleLimbs;
         bool rigged;
-        Transform bottle, powder;
+        Transform bottle, powder, gift;
 
         /// <summary>The hero is drawn riding: it has a fresh horse.</summary>
         public bool Riding { get { return inSaddle != null && Parts == inSaddle; } }
@@ -204,6 +204,17 @@ namespace AgeOfVillages.View
                 powder.gameObject.SetActive(freshPowder);
             }
             if (Bars != null) Bars.SetPips(freshPowder, carried);
+        }
+
+        /// <summary>What the soldier carries from its door's neighbours (Unit.Gifts); anything makes its weapon glow.</summary>
+        public int Gifts { get; private set; }
+
+        public void ShowGifts(int gifts, Color glow)
+        {
+            Gifts = gifts;
+            if (gift == null) gift = Sign("Gift", null, ViewArt.Require().SoftGlow);
+            gift.GetComponent<MeshFilter>().sharedMesh = PlaceholderModels.Spark(glow);
+            gift.gameObject.SetActive(gifts != 0);
         }
 
         void Ride(bool on)

@@ -253,7 +253,7 @@ namespace AgeOfVillages.View
                 if (def.towerDamage > 0 && had && b.Cooldown > seen.Cooldown)
                 {
                     Sound shot;
-                    if (b.Powered) shot = Sound.TowerZap;
+                    if (CombatSystem.Splashes(s, d, b)) shot = Sound.TowerZap;
                     else if (!tuning.Tower(def.id, out shot)) shot = Sound.TowerShot;
                     Add(into, shot, pos + Vector3.up * 2f, false, b.Id);
                 }
