@@ -476,6 +476,12 @@ namespace AgeOfVillages.View.Tests
             runner.Enqueue(new PickBuild { Player = me, Build = 0 });
             yield return SimWait.Ticks(runner, 4);
             CollectionAssert.Contains(StrongerMarks.Shown, BuildBoard.Rules(d).builds[0].name, "the pick, over the hall");
+            var beside = WorldSpace.TileCenter(s.Map.TownHalls[me]) + Vector3.right * 6f;
+            StrongerMarks.Over(beside, "first"); StrongerMarks.Over(beside, "second");
+            yield return null; yield return null;
+            var seen = hud.Root.Query<Label>(className: "stronger-mark").Where(l => l.style.opacity.value > 0f).ToList().Select(l => l.text).ToList();
+            CollectionAssert.Contains(seen, "first", "a mark over another place does not wait for the hall's");
+            CollectionAssert.DoesNotContain(seen, "second", "one over the same place waits its turn");
 
             runner.DebugBotPlaysHuman = true;
             runner.DebugFastForward(4000);

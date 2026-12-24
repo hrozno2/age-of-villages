@@ -105,12 +105,13 @@ namespace AgeOfVillages.View
         {
             at.y = WorldGround.Height(at.x, at.z) + 3.4f;
             var label = HudArt.Text(words, "world-label stronger-mark", layer);
-            float born = marks.Count > 0 ? Mathf.Max(ViewClock.Time, marks[marks.Count - 1].Born + Gap) : ViewClock.Time;
+            float born = ViewClock.Time;
+            foreach (var k in marks) if (k.At == at) born = Mathf.Max(born, k.Born + Gap); // over the same place one after the other
             marks.Add(new Mark { Label = label, At = at, Born = born });
             Shown.Add(words);
         }
 
-        // Each mark over the hall once its turn comes, a little higher every frame, gone when its time is up.
+        // Each mark over its place once its turn comes, a little higher every frame, gone when its time is up.
         void Move()
         {
             var cam = Camera.main;
