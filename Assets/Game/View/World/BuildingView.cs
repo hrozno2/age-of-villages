@@ -41,8 +41,6 @@ namespace AgeOfVillages.View
         public float Progress { get { return shownProgress; } }
         /// <summary>True once the collapse has ended and only rubble is left.</summary>
         public bool Ruined { get; private set; }
-        /// <summary>ViewClock.Time when production last pulsed here, for the glow.</summary>
-        public float PulseAt = -100f;
 
         /// <summary>Aim point for shots at this building.</summary>
         public Vector3 Center { get { return transform.position + Vector3.up * (Parts.Height * 0.35f); } }
@@ -81,7 +79,7 @@ namespace AgeOfVillages.View
         CombatEffects effects;
         int collapseStep;
         bool shownComplete, shownPowered, initialised, smokeOn;
-        int lastCooldown, lastOutput;
+        int lastCooldown;
         float collapseStart = -1f, ruinedAt, nextWisp;
 
         public void Init(int id, int owner, int def, ModelParts parts)
@@ -127,9 +125,6 @@ namespace AgeOfVillages.View
                 if (Parts.Glow != null) Parts.Glow.SetActive(glow);
                 shownPowered = glow;
             }
-            // Production: the carried output wraps round when a unit of it is made.
-            if (initialised && b.Complete && b.OutputRemainder < lastOutput) PulseAt = ViewClock.Time;
-            lastOutput = b.OutputRemainder;
             Health = maxHp > 0 ? Mathf.Clamp01(hp / (float)maxHp) : 1f;
             int damage = !b.Complete ? 0 : Health < 0.35f ? 2 : Health < 0.7f ? 1 : 0;
             if (damage != shownDamage)
