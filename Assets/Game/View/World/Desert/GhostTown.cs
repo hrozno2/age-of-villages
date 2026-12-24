@@ -156,7 +156,7 @@ namespace AgeOfVillages.View
             float Eaves(float z) { return Mathf.Lerp(front, back, (z - z0) / h.At.height); }
 
             // The floor lies where the cover is, broken off at the holes; a barn has next to none.
-            int rows = GraphicsQuality.Low ? 3 : 5;
+            int rows = GraphicsQuality.Low ? 3 : 4;
             for (int y = z0; y < z1; y++)
                 for (int x = x0; x < x1; x++)
                 {
@@ -189,8 +189,8 @@ namespace AgeOfVillages.View
                     k.Beam(P(x, Eaves(y) - 0.1f, y), P(x, Eaves(y + 1f) - 0.1f, y + 1f), 0.05f, Swatch.Weathered);
                     k.Pop();
                     if (lean != 0f) continue;
-                    if (h.Kind == Kind.Chapel || Q(2) > 0.6f) continue;
-                    float deep = 0.14f + 0.16f * Q(3), cut = 0.6f + 0.4f * Q(4), over = 0.2f;
+                    if (h.Kind == Kind.Chapel || Q(2) > 0.5f) continue;
+                    float deep = 0.08f + 0.12f * Q(3), cut = 0.5f + 0.4f * Q(4), over = 0.2f;
                     PlaceholderModels.RoofStrip(k, P(x + dir * deep, Eaves(y) + deep * 0.6f, y + 0.02f), P(x + dir * deep * 0.6f, Eaves(y + cut) + deep * 0.36f, y + cut),
                         P(x - dir * over, Eaves(y) - over * 0.6f, y + 0.02f), P(x - dir * over, Eaves(y + cut) - over * 0.6f, y + cut), roof);
                 }
@@ -244,8 +244,8 @@ namespace AgeOfVillages.View
             var wood = h.Kind == Kind.Chapel ? Swatch.Whitewash : Swatch.Weathered;
             float top = front + rise * (1f - door / (mid - a));
             // The boards of the gable are gone above a man's shoulder; its frame still shows where it reached.
-            PlaceholderModels.BoardWall(k, P(a, 0f, z), P(mid - door, 0f, z), 0.95f, 1.1f, 0.85f, h.Seed + 3, paint);
-            PlaceholderModels.BoardWall(k, P(mid + door, 0f, z), P(b, 0f, z), 1.1f, 0.8f, 0.7f, h.Seed + 4, paint);
+            PlaceholderModels.BoardWall(k, P(a, 0f, z), P(mid - door, 0f, z), 0.75f, 1f, 0.8f, h.Seed + 3, paint);
+            PlaceholderModels.BoardWall(k, P(mid + door, 0f, z), P(b, 0f, z), 1f, 0.6f, 0.7f, h.Seed + 4, paint);
             foreach (float x in new[] { mid - door, mid + door }) k.Beam(P(x, 0f, z), P(x, top, z), 0.07f, PlaceholderModels.OldPost(h.Seed));
             k.Beam(P(mid - door, 1.24f, z), P(mid + door, 1.24f, z), 0.06f, wood);
             int pairs = Mathf.RoundToInt(h.At.height / 0.7f), stand = h.Kind == Kind.Chapel ? pairs : 1 + (int)(R(20) * pairs);
@@ -262,11 +262,11 @@ namespace AgeOfVillages.View
             }
             k.Beam(P(mid, Low(0f) + rise, z - 0.1f), P(mid, Low(stand * step) + rise, z + stand * step), 0.06f, wood);
             // Half a roof: the battens on the west side, every third one gone, none of them whole; the sky shows between them.
-            for (int i = 0; i < 6 && h.Kind != Kind.Barn; i++)
+            for (int i = 1; i < 6 && h.Kind != Kind.Barn; i++)
             {
                 float t = (i + 0.4f) / 6f, x = Mathf.Lerp(a, mid, t), from = stand * step * 0.5f * R(50 + i) * R(56 + i), to = stand * step * (0.6f + 0.45f * R(62 + i));
-                if (R(68 + i) < 0.3f) continue;
-                PlaceholderModels.OldBoard(k, P(x, Low(from) + rise * t + 0.045f, z + from), P(x, Low(to) + rise * t + 0.045f, z + to), new Vector3(mid - a, rise, 0f).normalized * 0.055f, i % 2 == 0 ? wood : Swatch.Weathered);
+                if (R(68 + i) < (h.Kind == Kind.Chapel ? 0.6f : 0.35f)) continue;
+                PlaceholderModels.OldBoard(k, P(x, Low(from) + rise * t + 0.045f, z + from), P(x, Low(to) + rise * t + 0.045f, z + to), new Vector3(mid - a, rise, 0f).normalized * 0.05f, i % 2 == 0 ? wood : Swatch.Weathered);
             }
             k.Fine = fine;
             if (h.Kind == Kind.Chapel) PlaceholderModels.CrookedSteeple(k, P(mid, 0f, h.At.yMin + 0.45f), h.Seed);
