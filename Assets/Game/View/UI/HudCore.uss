@@ -154,3 +154,76 @@
 .hud--core #tools-row { position: relative; left: auto; right: auto; top: auto; height: 26px; flex-direction: row; }
 .hud--core #tools-row > .tool-button, .hud--core #tools-row .town-plan-toggle, .hud--core #tools-row .stats-toggle__button { height: 24px; }
 .hud--core #tools-row > .stats-toggle { height: 24px; }
+
+/* ---------- The build board (BuildBoardHud.cs, owner 24 Dec): its button in the bottom bar glows while a choice waits
+   and never opens the board by itself; the board stands where the town board does, no larger ---------- */
+.bb-block { flex-shrink: 0; margin: 0 0 0 6px; padding: 4px 4px; justify-content: center; }
+.bb-button {
+    width: 78px;
+    height: 74px;
+    margin: 0;
+    padding: 4px 2px;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    background-color: #3A2414;
+    border-width: 2px;
+    border-color: #6B4726;
+    border-radius: 4px;
+    transition-property: background-color, border-color, scale;
+    transition-duration: 0.45s;
+}
+.bb-button:hover { background-color: #5A3A1E; border-color: var(--brass); }
+.bb-button__title { margin: 0; padding: 0; font-size: 19px; -unity-font-style: bold; color: var(--brass-light); -unity-text-align: middle-center; }
+.bb-button__sub { margin: 2px 0 0 0; padding: 0; font-size: 11px; color: #D9C9A0; -unity-text-align: middle-center; white-space: normal; }
+.bb-button.bb-button--ready { background-color: #7A4E1C; border-color: #F0D48A; }
+.bb-button.bb-button--ready .bb-button__sub { color: var(--text-bright); -unity-font-style: bold; }
+.bb-button.bb-button--ready.bb-button--bright { background-color: #C68A2E; border-color: #FFF0B8; scale: 1.05 1.05; }
+.bb-button.bb-button--ready.bb-button--bright .bb-button__title { color: #2E1C0E; }
+.bb-button.bb-button--ready.bb-button--bright .bb-button__sub { color: #2E1C0E; }
+.bb-button.bb-button--open { border-color: var(--brass-light); }
+
+.build-board { position: absolute; top: 106px; right: 8px; width: 620px; bottom: 236px; padding: 6px 8px; flex-direction: column; }
+.build-board__head { margin-top: 0; flex-shrink: 0; }
+.build-board__title { color: var(--brass-light); -unity-font-style: bold; }
+.build-board__cols { flex-direction: row; flex-grow: 1; flex-shrink: 1; margin-top: 4px; }
+.bb-col { flex-grow: 1; flex-basis: 0; flex-shrink: 1; margin: 0 3px; padding: 3px 4px 4px 4px; border-width: 1px; border-color: rgba(201, 160, 67, 0.25); border-radius: 3px; background-color: rgba(0, 0, 0, 0.18); }
+.bb-col.bb-col--chosen { border-color: var(--brass-light); background-color: rgba(90, 58, 30, 0.45); }
+.bb-col.bb-col--other { opacity: 0.55; }
+.bb-swatch { flex-direction: row; height: 9px; margin: 0 0 3px 0; border-radius: 2px; overflow: hidden; flex-shrink: 0; }
+.bb-swatch__cell { flex-grow: 1; height: 9px; }
+.bb-step { margin: 5px 0 1px 1px; padding: 0; font-size: 11px; -unity-font-style: bold; color: var(--brass); }
+
+.bb-option {
+    flex-direction: column;
+    align-items: stretch;
+    margin: 0 0 3px 0;
+    padding: 2px 5px 3px 5px;
+    background-color: rgba(30, 19, 11, 0.9);
+    border-width: 1px;
+    border-color: #4A3020;
+    border-radius: 3px;
+    flex-shrink: 0;
+}
+.bb-option__top { flex-direction: row; align-items: center; justify-content: space-between; }
+.bb-option__name { margin: 0; padding: 0; font-size: 13px; -unity-font-style: bold; color: #F4E7CA; flex-shrink: 1; white-space: normal; }
+.bb-option__tag { margin: 0 0 0 4px; padding: 0 4px; font-size: 10px; color: #D9C9A0; border-radius: 2px; background-color: rgba(0, 0, 0, 0.35); flex-shrink: 0; }
+.bb-option__text { margin: 1px 0 0 0; padding: 0; font-size: 11px; color: #E3D3B0; white-space: normal; }
+.bb-option--build .bb-option__name { font-size: 16px; color: var(--brass-light); }
+.bb-option--build .bb-option__text { font-size: 11px; }
+.bb-look { margin: 0 0 1px 0; padding: 0; font-size: 10px; color: #CFA54C; -unity-font-style: italic; white-space: normal; }
+.bb-option.bb-option--open { border-color: var(--brass); background-color: #4A2E16; }
+.bb-option.bb-option--open:hover { background-color: #6A4420; border-color: var(--brass-light); }
+.bb-option.bb-option--open .bb-option__tag { background-color: var(--brass); color: #2E1C0E; -unity-font-style: bold; }
+.bb-option.bb-option--chosen { border-color: var(--brass-light); border-width: 2px; background-color: #6A4420; }
+.bb-option.bb-option--chosen .bb-option__tag { background-color: var(--brass-light); color: #2E1C0E; -unity-font-style: bold; }
+.bb-option.bb-option--other { opacity: 0.5; }
+.bb-option.bb-option--locked { opacity: 0.6; }
+.bb-option.bb-option--locked .bb-option__tag { color: #F0D48A; }
+
+.build-board__perks { flex-shrink: 0; margin-top: 4px; padding-top: 3px; border-top-width: 1px; border-color: rgba(201, 160, 67, 0.35); }
+.build-board__perk-head { flex-direction: row; align-items: center; }
+.build-board__caption { margin: 0 8px 0 2px; padding: 0; font-size: 13px; -unity-font-style: bold; color: var(--brass-light); }
+.build-board__points { margin: 0; padding: 0; font-size: 12px; color: #E3D3B0; }
+.build-board__perk-row { flex-direction: row; margin-top: 3px; }
+.bb-option--perk { flex-grow: 1; flex-basis: 0; flex-shrink: 1; margin: 0 3px 0 0; }

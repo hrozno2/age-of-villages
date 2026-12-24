@@ -92,7 +92,7 @@ namespace AgeOfVillages.View
             if (m == null || !Signatures.Active(m.Defs)) return;
             if (StreamSquadPath.Active(m.State, m.Defs)) // the core game: one card for the whole squad
             {
-                if (StreamSquadPath.Locked(m.State, m.Defs, runner.HumanPlayer)) return;
+                if (BuildBoard.On(m.State, m.Defs) || StreamSquadPath.Locked(m.State, m.Defs, runner.HumanPlayer)) return; // the build sets the card
                 slot = System.Math.Max(0, teamSlot);
                 open = manual = true;
                 Refresh();
@@ -182,6 +182,7 @@ namespace AgeOfVillages.View
             if (boundTo != m) { boundTo = m; slot = -1; open = false; manual = false; askedSeen = 0; tabs = new Tab[0]; shownSlot = -1; panel.AddToClassList("hidden"); }
             var sp = Player(m);
             if (!Signatures.Active(d) || sp == null || s.Winner != Winner.None) { panel.AddToClassList("hidden"); return; }
+            if (BuildBoard.On(s, d)) { panel.AddToClassList("hidden"); return; } // the core game's build board sets the squad's card
             if (StreamSquadPath.Active(s, d)) { RefreshSquad(m); return; }
             if (sentAt.Length != sp.Path.Length) { sentAt = new int[sp.Path.Length]; for (int k = 0; k < sentAt.Length; k++) sentAt[k] = int.MinValue; }
             // Match screen redesign: a new ask no longer opens the panel over the fight. The hero's face is marked and the

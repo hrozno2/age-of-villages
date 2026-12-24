@@ -177,9 +177,34 @@ namespace AgeOfVillages.View
                 case HouseRuleEventKind.PrisonBreak:
                     Post(e.Player, "Prison break!", Name(m, e.Hero) + (ours ? " is out and back with us" : " broke out of our Jail"));
                     return true;
+                case HouseRuleEventKind.BoardPicked: // the build board: ours in full, theirs only the build itself
+                    var picked = BoardPick(m, e);
+                    if (picked == null) return true;
+                    if (ours) Post(e.Player, (e.Hero == 3 ? "Perk: " : e.Hero == 0 ? "Your build: " : "You chose ") + picked.name, picked.text);
+                    else if (e.Hero == 0) Post(e.Player, "They chose " + picked.name, "");
+                    return true;
+                case HouseRuleEventKind.Stampede:
+                    Post(e.Player, ours ? "Stampede!" : "Enemy stampede!", e.Gold + " riders charge down the " + StreamActions.LaneName(e.Hero));
+                    return true;
+                case HouseRuleEventKind.Revived:
+                    if (ours) Post(e.Player, "Revival Tent", "a fallen soldier is back on its feet at home"); // said again only after a while (the feed's repeat)
+                    return true;
                 default:
                     return e.Kind == HouseRuleEventKind.RelicTaken || e.Kind == HouseRuleEventKind.Converted;
             }
+        }
+
+        // What a BoardPicked event names: Hero is the step (0 the build, 1 at Town, 2 at Boomtown, 3 a perk), Gold the option.
+        static BoardOption BoardPick(Match m, HouseRuleEvent e)
+        {
+            var r = BuildBoard.Rules(m.Defs);
+            if (r == null) return null;
+            int i = e.Gold;
+            if (e.Hero == 0) return i >= 0 && i < r.builds.Count ? r.builds[i] : null;
+            if (e.Hero == 3) return i >= 0 && i < r.perks.Count ? r.perks[i] : null;
+            int b = BuildBoard.BuildOf(m.State, e.Player);
+            var pair = b < 0 ? null : e.Hero == 1 ? r.builds[b].town : r.builds[b].boomtown;
+            return pair != null && i >= 0 && i < pair.Count ? pair[i] : null;
         }
 
         static void Post(int side, string title, string sub)

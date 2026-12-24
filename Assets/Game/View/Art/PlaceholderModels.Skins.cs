@@ -91,7 +91,7 @@ namespace AgeOfVillages.View
             id = ModelId(id);
             skin = UniqueSkin(id) ?? (FactionLook.Known(skin) ? skin : FactionLook.Default);
             look = Looks(id) > 1 ? look % Looks(id) : 0;
-            return "bs:" + id + ":" + owner + ":" + skin + RaceKey(owner) + (look > 0 ? ":" + look : "");
+            return "bs:" + id + ":" + owner + ":" + skin + RaceKey(owner) + BoardLookKey(owner, id) + (look > 0 ? ":" + look : "");
         }
 
         static System.Func<Spec> Maker(string key, string id, int owner, string skin, int look)

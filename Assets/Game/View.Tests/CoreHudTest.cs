@@ -176,6 +176,129 @@ namespace AgeOfVillages.View.Tests
             finally { GameSettings.SetTips(tipsWere); }
         }
 
+        // The build board (owner, 24 Dec: "dont open the board up yourself, just have its icon glow"): the Build button
+        // glows from the start and nothing opens by itself; a click opens the board, which fits the screen and no more of
+        // it than the town board; a pick sends its command and the glow goes off; the town wears its build. Pictures:
+        // build-board-bar, build-board-open, build-board-town-before/after (the same camera), build-board-their-town.
+        [UnityTest, Timeout(400000)]
+        public IEnumerator TheBuildButtonGlowsAndOnlyAClickOpensTheBoard()
+        {
+            PlayerPrefs.SetInt(GameSettings.TutorialOfferedKey, 1);
+            FogOfWar.Force = false; // both towns in the pictures
+            try
+            {
+                yield return UnityEngine.SceneManagement.SceneManager.LoadSceneAsync(MatchLaunch.MenuScene);
+                yield return null; yield return null;
+                var menu = Object.FindAnyObjectByType<MainMenu>();
+                menu.NewGame();
+                yield return null;
+                menu.PickMap(MapLayout.Badlands);
+                menu.ToggleHouseRule("stream");
+                yield return null; yield return null;
+                menu.StartMatch();
+                MatchRunner runner = null;
+                float giveUp = Time.realtimeSinceStartup + 60f;
+                while (Time.realtimeSinceStartup < giveUp && (runner == null || runner.Match == null)) { yield return null; runner = Object.FindAnyObjectByType<MatchRunner>(); }
+                var s = runner.Match.State; var d = runner.Match.Defs; int me = runner.HumanPlayer, them = 1 - me;
+                var hud = Object.FindAnyObjectByType<HudController>();
+                var hudDoc = hud.GetComponent<UIDocument>();
+                var rig = Object.FindAnyObjectByType<RtsCamera>();
+                Assert.IsTrue(BuildBoard.On(s, d), "the core game plays the build board");
+                yield return SimWait.Ticks(runner, 30);
+                yield return PointerAside();
+                var button = hud.Root.Q<Button>(BuildBoardHud.ButtonName);
+                var window = hud.Root.Q(BuildBoardHud.WindowName);
+                Assert.IsTrue(HudOverlapTest.Shown(button), "the Build button is on the bottom bar");
+                Assert.IsNotNull(hud.Root.Q("build-dock").Q(BuildBoardHud.ButtonName), "in the bottom bar");
+                Assert.IsTrue(button.ClassListContains(BuildBoardHud.ReadyClass), "it glows: the build waits");
+                runner.DebugFastForward(300);
+                for (int f = 0; f < 10; f++) yield return null;
+                Assert.IsFalse(BuildBoardHud.Open, "the board never opens by itself");
+                Assert.IsFalse(HudOverlapTest.Shown(window));
+                Assert.IsTrue(button.ClassListContains(BuildBoardHud.ReadyClass), "still glowing");
+                for (int f = 0; f < 120 && !button.ClassListContains(BuildBoardHud.BrightClass); f++) yield return null;
+                yield return Shot(hudDoc, "build-board-bar-" + Tag, 1366, 768);
+
+                // The enemy's bot picks at once; ours is another, so the two towns differ.
+                for (int i = 0; i < 50 && BuildBoard.BuildOf(s, them) < 0; i++) yield return SimWait.Ticks(runner, 5);
+                int theirs = BuildBoard.BuildOf(s, them);
+                Assert.GreaterOrEqual(theirs, 0, "the bot picked its build");
+                int build = (theirs + 1) % BuildBoard.Rules(d).builds.Count;
+                var hall = WorldSpace.FromMilli(Geo.TileCenter(s.Map.TownHalls[me]));
+                rig.LookAt(hall, 18f);
+                for (int f = 0; f < 30; f++) yield return null;
+                yield return Shot(hudDoc, "build-board-town-before-" + Tag, 1366, 768);
+
+                Click(button);
+                for (int f = 0; f < 4; f++) yield return null;
+                Assert.IsTrue(BuildBoardHud.Open, "a click opens it");
+                Assert.IsTrue(HudOverlapTest.Shown(window));
+                Assert.AreEqual("at Town", hud.Root.Q("build-board-town-" + build + "-0").Q<Label>(className: "bb-option__tag").text, "the Town pair waits for Town");
+                yield return Fits(hudDoc, window, 1366, 768);
+                yield return Fits(hudDoc, window, 1920, 1080);
+                runner.Paused = true;
+                yield return Shot(hudDoc, "build-board-open-" + Tag, 1366, 768);
+                yield return Shot(hudDoc, "build-board-open-" + Tag, 1920, 1080);
+                runner.Paused = false;
+
+                Click(hud.Root.Q<Button>("build-board-build-" + build));
+                yield return SimWait.Ticks(runner, 3);
+                for (int f = 0; f < 3; f++) yield return null;
+                Assert.AreEqual(build, BuildBoard.BuildOf(s, me), "the click sent the pick");
+                Assert.AreEqual(BoardChoice.None, BuildBoard.Open(s, d, me));
+                Assert.IsFalse(button.ClassListContains(BuildBoardHud.ReadyClass), "the glow is off");
+                Assert.IsTrue(hud.Root.Q("build-board-col-" + build).ClassListContains("bb-col--chosen"), "the chosen build is marked");
+                string name = BuildBoard.Rules(d).builds[build].name;
+                Assert.IsTrue(Enumerable.Range(0, EventFeed.Current.Count).Any(i => EventFeed.Current.TextOf(i).Contains(name)), "the log says the pick");
+                Assert.IsTrue(Enumerable.Range(0, EventFeed.Current.Count).Any(i => EventFeed.Current.TextOf(i).Contains("They chose " + BuildBoard.Rules(d).builds[theirs].name)), "and theirs");
+                Click(button);
+                for (int f = 0; f < 3; f++) yield return null;
+                Assert.IsFalse(BuildBoardHud.Open, "the button closes it again");
+
+                // The town wears its build: every model made again in the build's look.
+                var views = Object.FindAnyObjectByType<BuildingViews>();
+                var hallB = s.Buildings.First(x => x.Owner == me && d.buildings[x.Def].id == AgeOfVillages.Sim.Placement.TownHallId);
+                string look = BuildBoard.Look(s, d, me);
+                BuildingView hv = null;
+                for (int f = 0; f < 600 && !(views.TryGetAny(hallB.Id, out hv) && hv != null && hv.BoardLook == look); f++) yield return null;
+                Assert.AreEqual(look, hv != null ? hv.BoardLook : null, "the hall is made again in its look");
+                for (int f = 0; f < 120; f++) yield return null;
+                rig.LookAt(hall, 18f);
+                for (int f = 0; f < 30; f++) yield return null;
+                yield return Shot(hudDoc, "build-board-town-after-" + Tag, 1366, 768);
+                rig.LookAt(WorldSpace.FromMilli(Geo.TileCenter(s.Map.TownHalls[them])), 18f);
+                for (int f = 0; f < 60; f++) yield return null;
+                yield return Shot(hudDoc, "build-board-their-town-" + Tag, 1366, 768);
+                Debug.Log("build board: ours " + name + " (" + look + "), theirs " + BuildBoard.Rules(d).builds[theirs].name + " (" + BuildBoard.Look(s, d, them) + ")");
+            }
+            finally { FogOfWar.Force = null; }
+        }
+
+        static void Click(Button b)
+        {
+            using (var e = NavigationSubmitEvent.GetPooled()) { e.target = b; b.SendEvent(e); }
+        }
+
+        // The panel laid out at this size: the element inside the screen and no bigger than the town board's place.
+        static IEnumerator Fits(UIDocument doc, VisualElement e, int w, int h)
+        {
+            var settings = doc.panelSettings;
+            var rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32);
+            settings.targetTexture = rt;
+            for (int f = 0; f < 6; f++) yield return null;
+            var screen = e.panel.visualTree.layout;
+            var r = e.worldBound;
+            Debug.Log("build board at " + w + "x" + h + ": " + r + " in " + screen);
+            Assert.IsTrue(r.xMin >= -0.5f && r.yMin >= -0.5f && r.xMax <= screen.width + 0.5f && r.yMax <= screen.height + 0.5f, "the board " + r + " fits the screen " + screen);
+            Assert.LessOrEqual(r.width * r.height, 620f * (screen.height - 106f - 236f) + 1f, "no more of the battlefield than the town board");
+            var col = e.Q("build-board-col-0").worldBound; var perks = e.Q("build-board-perks").worldBound;
+            Assert.LessOrEqual(col.yMax, perks.yMin + 1f, "the builds stand over the perks, not under them");
+            Assert.LessOrEqual(perks.yMax, r.yMax + 1f, "the perks inside the board");
+            settings.targetTexture = null;
+            yield return null;
+            rt.Release(); Object.Destroy(rt);
+        }
+
         static int QuietTicks() { return EventFeed.QuietSeconds * 10; }
 
         static void Layout(HudController hud, MatchState s, GameDefs d)

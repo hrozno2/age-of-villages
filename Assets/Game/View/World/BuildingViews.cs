@@ -230,6 +230,8 @@ namespace AgeOfVillages.View
             var s = m.State;
             var d = m.Defs;
             if (!ReferenceEquals(m, racesOf)) { racesOf = m; PlaceholderModels.SetRaces(RaceIds(m)); }
+            // The build board: a town's build dresses its buildings (PlaceholderModels.BoardLooks); a new look orders new models.
+            for (int p = 0; p < s.Players.Length; p++) { var look = BuildBoard.Look(s, d, p); if (look != PlaceholderModels.BoardLookOf(p)) PlaceholderModels.SetBoardLook(p, look); }
             stamp++;
             for (int i = 0; i < s.Buildings.Count; i++)
             {
@@ -248,7 +250,8 @@ namespace AgeOfVillages.View
                 if (piece) links = Links(s, b, out gateLinks, out wallLevel);
                 // The hall is rebuilt in boards, then in brick, as its town grows (PlaceholderModels.HallModel).
                 int tier = def.id == Placement.TownHallId ? TownTech.HallTier(s, b.Owner) : 0;
-                if (!piece && (known != null ? known.Def != b.Def || known.Tier != tier : !b.Complete) && Ordered(b, tier, known != null && known.Worn))
+                string dress = piece ? null : PlaceholderModels.BoardLookOf(b.Owner);
+                if (!piece && (known != null ? known.Def != b.Def || known.Tier != tier || known.BoardLook != dress : !b.Complete) && Ordered(b, tier, known != null && known.Worn))
                 {
                     if (known != null) seenAt[b.Id] = stamp; // it stands as it was until the new one is made
                     continue;
@@ -278,7 +281,7 @@ namespace AgeOfVillages.View
                     if (worn != view.Worn && Ordered(b, tier, worn)) worn = view.Worn; // asked again next tick
                     else view.WornAt = s.Tick + 10;
                 }
-                bool rebuilt = view != null && (view.Tier != tier || view.Worn != worn);
+                bool rebuilt = view != null && (view.Tier != tier || view.Worn != worn || view.BoardLook != dress);
                 if (rebuilt)
                 {
                     Destroy(view.gameObject);
@@ -414,6 +417,7 @@ namespace AgeOfVillages.View
             // Nobody in a frontier town built to a line: each house stands a few degrees off it (not towers, whose guns aim).
             if (!piece && def.towerDamage <= 0) view.Turn = (Noise.Hash(b.Id, 7, 71) - 0.5f) * 9f;
             view.Worn = worn; view.WornAt = s.Tick + 10 + b.Id % 10;
+            view.BoardLook = piece ? null : PlaceholderModels.BoardLookOf(b.Owner);
             return view;
         }
 

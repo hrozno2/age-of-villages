@@ -170,7 +170,28 @@ namespace AgeOfVillages.View.Tests
             Assert.IsFalse(end.MenuOpen);
             Assert.IsFalse(runner.Paused);
 
-            // The free soldier building: the first tip is done and the next comes.
+            // The first tip is the build (owner, 24 Dec): the Build button glows, the board waits for a click, and the tip's
+            // own button opens it. Picking a build answers the tip.
+            bool buildSaid = false;
+            for (int i = 0; i < EventFeed.Current.Count; i++) buildSaid |= EventFeed.Current.TextOf(i).StartsWith(TrainingOverlay.Speaker) && EventFeed.Current.TextOf(i).Contains("Pick your build");
+            Assert.IsTrue(buildSaid, "the first tip asks for the build");
+            var buildButton = hud.Root.Q<Button>(BuildBoardHud.ButtonName);
+            Assert.IsTrue(Shown(buildButton), "the Build button is there from the start");
+            Assert.IsTrue(buildButton.ClassListContains(BuildBoardHud.ReadyClass), "and glows");
+            Assert.IsFalse(BuildBoardHud.Open, "the board waits to be opened");
+            Click(hud.Root.Q<Button>("guide-show"));
+            for (int f = 0; f < 3; f++) yield return null;
+            Assert.IsTrue(BuildBoardHud.Open, "the tip's button opens the board");
+            Assert.IsTrue(Shown(hud.Root.Q(BuildBoardHud.WindowName)));
+            yield return Shot(doc, "guide-build", 1366, 768);
+            Click(hud.Root.Q<Button>("build-board-build-0"));
+            for (int i = 0; i < 20 && GuideHud.Now == "welcome"; i++) { runner.DebugFastForward(2); yield return null; }
+            Assert.AreEqual(0, BuildBoard.BuildOf(s, me), "the build is picked");
+            Assert.AreNotEqual("welcome", GuideHud.Now, "picking it answers the tip");
+            Assert.IsFalse(buildButton.ClassListContains(BuildBoardHud.ReadyClass), "the glow is off");
+            BuildBoardHud.SetOpen(false);
+
+            // The free soldier building: the next tip comes.
             int sheriff = DefIndex.Building(d, "sheriff");
             Assert.IsTrue(TownForeman.FirstSite(s, d, me, sheriff, s.Map.TownHalls[me], 3, 30, out TilePos at), "room for the Sheriff's Office");
             runner.Enqueue(new PlaceBuilding { Player = me, Def = sheriff, Origin = at });

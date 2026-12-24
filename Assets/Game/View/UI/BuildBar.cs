@@ -111,7 +111,7 @@ namespace AgeOfVillages.View
                 // Peoples round: the Freight Depot only for a Supply Line town, the Scrap-Sling's post only for a Ruckus town.
                 if (s != null && !PeoplesSystem.Offered(s, d, placement != null && placement.Runner != null ? placement.Runner.HumanPlayer : 0, i)) continue;
                 if (s != null && Outworks.Of(d, i) != null && !Outworks.On(s, d)) continue; // land round
-                if (s != null && !Stream.Offered(s, d, i)) continue; // the core game's few
+                if (s != null && !Stream.Offered(s, d, i)) continue; // the core game's few (the build board's picks are asked in Update, per player)
                 if (s != null && !FrontierSystem.Offered(s, d, i)) continue; // content wave: only where it does something
                 AddButton(bd, i, t, perTab[t]++);
             }
@@ -423,11 +423,17 @@ namespace AgeOfVillages.View
         {
             // The hall's tier decides which cards there are.
             var match = placement != null && placement.Runner != null ? placement.Runner.Match : null;
-            int tier = match != null ? TownTech.HallTier(match.State, placement.Runner.HumanPlayer) : 0;
-            if (match != null && tier != shownTier)
+            int me = match != null ? placement.Runner.HumanPlayer : 0;
+            int tier = match != null ? TownTech.HallTier(match.State, me) : 0;
+            // The core game's build board opens some buildings and holds others back: its picks count as the tier does.
+            bool board = match != null && BuildBoard.On(match.State, d);
+            int seen = !board ? tier : tier + 8 * (1 + BuildBoard.BuildOf(match.State, me) + 4 * (1 + BuildBoard.BranchOf(match.State, me, 0) + 4 * (1 + BuildBoard.BranchOf(match.State, me, 1))));
+            if (match != null && seen != shownTier)
             {
-                shownTier = tier;
-                for (int i = 0; i < buttons.Count; i++) buttonLocked[i] = d.buildings[buttonDefs[i]].hallTier > tier;
+                shownTier = seen;
+                for (int i = 0; i < buttons.Count; i++)
+                    buttonLocked[i] = board ? BuildBoard.HallTierFor(match.State, d, me, buttonDefs[i]) > tier || !Stream.Offered(match.State, d, buttonDefs[i], me)
+                        : d.buildings[buttonDefs[i]].hallTier > tier;
                 ShowTab();
             }
             for (int i = 0; i < buttons.Count; i++)

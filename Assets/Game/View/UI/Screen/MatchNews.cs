@@ -139,6 +139,7 @@ namespace AgeOfVillages.View
             var sp = s.Shop.Players[me];
             if (StreamSquadPath.Active(s, d)) // the core game: the squad asks once
             {
+                if (BuildBoard.On(s, d)) return; // the build board's build sets the card: nobody asks
                 var first = Teams.At(s, me, 0);
                 if (StreamSquadPath.CardOf(s, me) < 0 && StreamSquadPath.AskedAt(s, me) >= 0 && first != null)
                     EventFeed.Post(NewsKind.Brass, "path:squad", "Your posse asks how to fight", "Choose", () => { if (PathPicker.Current != null) PathPicker.Current.Open(0); }, HudArt.Portrait(d, first.Def), Nag);

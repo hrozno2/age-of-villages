@@ -18,6 +18,8 @@ namespace AgeOfVillages.View
         public int Links, GateLinks, WallLevel;
         /// <summary>The town hall's tier this model was built for; 0 for any other building.</summary>
         public int Tier;
+        /// <summary>The build board's look this model was made in (PlaceholderModels.BoardLooks), or null.</summary>
+        public string BoardLook;
         /// <summary>Whether a camp's site is used up (<see cref="LandView.Worn"/>), and the tick it is asked again.</summary>
         public bool Worn;
         public int WornAt;

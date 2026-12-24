@@ -208,7 +208,7 @@ namespace AgeOfVillages.View
             var got = new NewsButton("guide-next", "Got it", Close);
             var skip = new NewsButton("guide-skip-all", "Skip all", SkipAll);
             string words = TrainingOverlay.Speaker + ": " + t.title + ". " + body.text;
-            if (CanShow(t.id)) EventFeed.PostButtons(NewsKind.Brass, "guide:" + t.id, words, "icon-g-guard", 600f, new NewsButton("guide-show", "Show me", Show), got, skip);
+            if (CanShow(t.id)) EventFeed.PostButtons(NewsKind.Brass, "guide:" + t.id, words, "icon-g-guard", 600f, new NewsButton("guide-show", Board(t.id) ? "Open it" : "Show me", Show), got, skip);
             else EventFeed.PostButtons(NewsKind.Brass, "guide:" + t.id, words, "icon-g-guard", 600f, got, skip);
         }
 
@@ -258,6 +258,12 @@ namespace AgeOfVillages.View
             switch (t.id)
             {
                 case "welcome": return s.Tick >= t.amount;
+                // The build board: its Town pair open, and the first time the points buy a perk.
+                case "boardtown": return BuildBoard.CanPickBranch(s, d, me, 0);
+                case "boardperk":
+                    if (!BuildBoard.On(s, d) || BuildBoard.PerkCount(s, me) > 0) return false;
+                    for (int i = 0; i < BuildBoard.Rules(d).perks.Count; i++) if (BuildBoard.CanPickPerk(s, d, me, i)) { number = BuildBoard.Points(s, d, me); return true; }
+                    return false;
                 case "economy": return Posts(s, d, me, false) > 0;
                 case "trails": subject = FirstPost(s, d, me, true); return subject != 0;
                 case "heroes": return s.Tick >= t.amount;
@@ -294,7 +300,9 @@ namespace AgeOfVillages.View
             int picked = sel != null ? sel.SelectedBuildingId : 0;
             switch (id)
             {
-                case "welcome": return Posts(s, d, me, false) > 0;
+                case "welcome": return !BuildBoard.On(s, d) ? Posts(s, d, me, false) > 0 : BuildBoard.BuildOf(s, me) >= 0;
+                case "boardtown": return BuildBoard.BranchOf(s, me, 0) >= 0;
+                case "boardperk": return BuildBoard.PerkCount(s, me) > 0;
                 case "economy": return Has(s, d, me, "homestead") && Has(s, d, me, "lumbercamp") && Has(s, d, me, "mine");
                 case "trails": return ordered || (picked != 0 && IsPost(s, d, picked));
                 case "upgrades": return ordered;
@@ -390,20 +398,27 @@ namespace AgeOfVillages.View
                 .Replace("{count}", number.ToString())
                 .Replace("{percent}", r.levelPercent.ToString())
                 .Replace("{tower}", r.towerPercent.ToString())
-                .Replace("{seconds}", (r.allTicks / 10).ToString());
+                .Replace("{seconds}", (r.allTicks / 10).ToString())
+                .Replace("{points}", number.ToString())
+                .Replace("{every}", BuildBoard.Rules(d) != null ? BuildBoard.Rules(d).pointEvery.ToString() : "");
         }
 
         // ---------------- Show me ----------------
 
         static bool CanShow(string id)
         {
-            return id == "trails" || id == "upgrades" || id == "shop" || id == "brew" || id == "bugle" || id == "raid";
+            return id == "trails" || id == "upgrades" || id == "shop" || id == "brew" || id == "bugle" || id == "raid" || Board(id);
+        }
+
+        // The tips about the build board: their button opens it (the board never opens by itself).
+        static bool Board(string id) { return id == "welcome" || id == "boardtown" || id == "boardperk";
         }
 
         void Show()
         {
             var m = runner.Match;
             if (m == null || current < 0) return;
+            if (Board(tips[current].id)) { BuildBoardHud.SetOpen(true); return; }
             Building b = null;
             foreach (var x in m.State.Buildings) if (x.Id == subject) { b = x; break; }
             if (b == null) return;

@@ -800,6 +800,7 @@ namespace AgeOfVillages.View
             // while it is dead; yours stays, dimmed, where it fell. Yours are restacked to the front of the glyphs
             // whenever heads are made, so nothing but an alert ever covers them.
             bool made = heads.Count < s.Heroes.Length;
+            bool posters = BuildBoard.SeesEnemyHeroes(s, d, me); // the build board's Wanted Posters: theirs through the fog
             while (heads.Count < s.Heroes.Length)
             {
                 var head = new VisualElement { name = "minimap-head-" + heads.Count, pickingMode = PickingMode.Ignore };
@@ -819,7 +820,7 @@ namespace AgeOfVillages.View
                 var h = i < s.Heroes.Length ? s.Heroes[i] : null;
                 var u = h != null ? HeroSystem.HeroUnit(s, h) : null;
                 bool mine = h != null && HudArt.Friend(h.Owner, me);
-                if (u != null && FogOfWar.Hides(h.Owner, u.Pos)) u = null; // fog of war: an enemy's head only in sight
+                if (u != null && !posters && FogOfWar.Hides(h.Owner, u.Pos)) u = null; // fog of war: an enemy's head only in sight (Wanted Posters: always)
                 if (u != null) { headAt[i] = WorldSpace.FromMilli(u.Pos); headSeen[i] = true; }
                 bool down = u == null && mine && headSeen[i];
                 heads[i].EnableInClassList("hidden", u == null && !down);

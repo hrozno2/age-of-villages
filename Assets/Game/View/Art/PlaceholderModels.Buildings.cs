@@ -24,11 +24,13 @@ namespace AgeOfVillages.View
             // Races round: the owner's people repaint the shape's materials while it is built, then reshape and crown it.
             string race = RaceLooks(id) ? BuildingRace(owner) : "";
             body.Remap = RaceRemap(race);
+            if (skin != null) body.Remap = WithBoardLook(body.Remap, id, owner); // the build board's roofs (BoardLooks)
             if (SkinShape(s, id, skin, team, ref fp, ref h))
             {
                 Ground(fp, Seed(id));
                 SkinDressing(s, id, skin, fp, h, team);
                 RaceLook(s, race, fp, ref h);
+            if (skin != null) BoardProp(s, id, owner, fp, h);
                 return Finish(s, id, fp, h, true);
             }
             switch (id)
@@ -103,6 +105,7 @@ namespace AgeOfVillages.View
             if (id != "wall" && id != "gate" && id != "latticespire") s.Door = float.IsNaN(doorX) ? NoDoor : doorX;
             SkinDressing(s, id, skin, fp, h, team);
             RaceLook(s, race, fp, ref h);
+            if (skin != null) BoardProp(s, id, owner, fp, h);
             return Finish(s, id, fp, h, true);
         }
 

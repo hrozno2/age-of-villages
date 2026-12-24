@@ -9,8 +9,8 @@ namespace AgeOfVillages.View
     /// <summary>
     /// The core game's town board (B, or the strip's Board button): one window at the right with two pages. Buildings:
     /// a row for every soldier building and workshop the player owns, with its name, level, trail buttons, its next
-    /// level and its next upgrade, each with the price; over them one trail and "level up all" for the lot. Upgrades:
-    /// every soldier upgrade and workshop level, one click each, greyed with the reason when it cannot be bought.
+    /// level and its next upgrade (the University's only), each with the price; over them one trail and "level up all" for the lot. Upgrades:
+    /// every workshop level and University upgrade (soldier research went to the build board), one click each, greyed with the reason when it cannot be bought.
     /// Hidden in every other match.
     /// </summary>
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
@@ -310,7 +310,7 @@ namespace AgeOfVillages.View
                 var line = new Line { Id = i, Upgrade = -1 };
                 UpgradeRow(line, "board-workshop-" + r.workshops[i].id, () => WorkshopLevel(line));
             }
-            StreamControls.Word("Soldier upgrades", 13, upRows).style.color = HudArt.Brass;
+            StreamControls.Word("University upgrades", 13, upRows).style.color = HudArt.Brass;
             for (int i = 0; i < r.upgrades.Count; i++)
             {
                 int k = i;
