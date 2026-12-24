@@ -29,8 +29,8 @@ namespace AgeOfVillages.View
                 for (int r = 0; r < rows; r++)
                 {
                     float v0 = r / (float)rows, v1 = (r + 1f) / rows;
-                    Soft(p(u0, v1), p(u0, v0), p(u1, v0), p(u1, v1), NormalOf(p, u0, v1) * turn, NormalOf(p, u0, v0) * turn, NormalOf(p, u1, v0) * turn, NormalOf(p, u1, v1) * turn, s);
-                    if (twoSided) Soft(p(u0, v1), p(u0, v0), p(u1, v0), p(u1, v1), NormalOf(p, u0, v1) * -turn, NormalOf(p, u0, v0) * -turn, NormalOf(p, u1, v0) * -turn, NormalOf(p, u1, v1) * -turn, s);
+                    Soft(p(u0, v1), p(u0, v0), p(u1, v0), p(u1, v1), NormalOf(p, u0, v1) * turn, NormalOf(p, u0, v0) * turn, NormalOf(p, u1, v0) * turn, NormalOf(p, u1, v1) * turn, s, 1f - v1, 1f - v0);
+                    if (twoSided) Soft(p(u0, v1), p(u0, v0), p(u1, v0), p(u1, v1), NormalOf(p, u0, v1) * -turn, NormalOf(p, u0, v0) * -turn, NormalOf(p, u1, v0) * -turn, NormalOf(p, u1, v1) * -turn, s, 1f - v1, 1f - v0);
                 }
             }
         }
@@ -52,10 +52,10 @@ namespace AgeOfVillages.View
         }
 
         // A quad with these normals, wound to be seen from the side they look to.
-        void Soft(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 na, Vector3 nb, Vector3 nc, Vector3 nd, Swatch s)
+        void Soft(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 na, Vector3 nb, Vector3 nc, Vector3 nd, Swatch s, float foot = 0f, float head = 1f)
         {
-            if (Vector3.Dot(Vector3.Cross(c - a, d - b), na + nb + nc + nd) >= 0f) Curved(a, b, c, d, na, nb, nc, nd, s);
-            else Curved(d, c, b, a, nd, nc, nb, na, s);
+            if (Vector3.Dot(Vector3.Cross(c - a, d - b), na + nb + nc + nd) >= 0f) Curved(a, b, c, d, na, nb, nc, nd, s, foot, head);
+            else Curved(d, c, b, a, nd, nc, nb, na, s, foot, head);
         }
     }
 }

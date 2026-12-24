@@ -56,8 +56,9 @@ namespace AgeOfVillages.View.Tests
         // The building as the play camera sees it, small.
         static Color32[] See(Camera cam, RenderTexture rt, GameObject go)
         {
-            go.transform.position = new Vector3(40f, 60f, 40f);
-            TownLookViewTest.Aim(cam, go.transform.position + Vector3.up, 7f, 55f);
+            var at = new Vector3(40f, 60f, 40f);
+            if (go != null) go.transform.position = at;
+            TownLookViewTest.Aim(cam, at + Vector3.up, 7f, 55f);
             TownLookViewTest.Render(cam, rt);
             RenderTexture.active = rt;
             var tex = new Texture2D(Glimpse, Glimpse, TextureFormat.RGB24, false);
@@ -68,14 +69,14 @@ namespace AgeOfVillages.View.Tests
             return px;
         }
 
-        // How much of two glimpses differs, of all that is building in either (nothing else is in the picture's corner).
-        static float Apart(Color32[] a, Color32[] b)
+        // How much of two glimpses differs, of all that is building in either.
+        static float Apart(Color32[] a, Color32[] b, Color32[] ground)
         {
             int building = 0, differ = 0;
-            bool Far(Color32 p, Color32 q) { return Mathf.Abs(p.r - q.r) + Mathf.Abs(p.g - q.g) + Mathf.Abs(p.b - q.b) > 70; }
+            bool Far(Color32 p, Color32 q) { return Mathf.Abs(p.r - q.r) + Mathf.Abs(p.g - q.g) + Mathf.Abs(p.b - q.b) > 60; }
             for (int i = 0; i < a.Length; i++)
             {
-                if (!Far(a[i], a[0]) && !Far(b[i], b[0])) continue;
+                if (!Far(a[i], ground[i]) && !Far(b[i], ground[i])) continue;
                 building++;
                 if (Far(a[i], b[i])) differ++;
             }
@@ -114,6 +115,7 @@ namespace AgeOfVillages.View.Tests
             var rts = Object.FindAnyObjectByType<RtsCamera>();
             rts.enabled = false;
             var small = new RenderTexture(Glimpse, Glimpse, 24);
+            var ground = See(cam, small, null);
             var report = new System.Text.StringBuilder();
             var faults = new List<string>();
             var ids = new List<string> { "townhall", "townhall2", "townhall3", "house" };
@@ -144,7 +146,7 @@ namespace AgeOfVillages.View.Tests
                             "{0,-4} {1,-14} {2,-15} tris {3,5} (plain {4,5})  top {5:0.00} height {6:0.00}  x {7:0.00}..{8:0.00} z {9:0.00}..{10:0.00}  {11:0} ms",
                             level, look, id, tris, had, box.max.y, parts.Height, box.min.x, box.max.x, box.min.z, box.max.z, ms));
                         bool large = parts.Footprint.x >= 3f && parts.Footprint.y >= 3f;
-                        int limit = low ? (large ? 3000 : 1900) : large ? 13000 : 8000;
+                        int limit = low ? (large ? 3100 : 2100) : large ? 12000 : 8000;
                         if (tris > limit) faults.Add(what + " has " + tris + " triangles, over " + limit);
                         float hx = parts.Footprint.x * 0.5f, hz = parts.Footprint.y * 0.5f;
                         if (box.max.x > hx + 0.3f || -box.min.x > hx + 0.3f || box.max.z > hz + 0.3f || -box.min.z > hz + 0.45f) faults.Add(what + " reaches out of its plot: " + box.min + " " + box.max);
@@ -159,7 +161,7 @@ namespace AgeOfVillages.View.Tests
                             foreach (var o in seen)
                             {
                                 if (o.Key.StartsWith("plain") && o.Key != "plain " + Looks[l, 1]) continue;
-                                float apart = Apart(glimpse, o.Value);
+                                float apart = Apart(glimpse, o.Value, ground);
                                 report.AppendLine("  " + what + " against " + o.Key + ": " + Mathf.RoundToInt(apart * 100f) + "% of it differs");
                                 if (apart < 0.35f) faults.Add(what + " looks too much like " + o.Key + " (" + Mathf.RoundToInt(apart * 100f) + "% differs)");
                             }

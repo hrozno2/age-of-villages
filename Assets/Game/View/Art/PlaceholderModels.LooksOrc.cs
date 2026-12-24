@@ -51,14 +51,14 @@ namespace AgeOfVillages.View
         static void SpikedDress(LookSite at)
         {
             if (at.Kind == LookKind.Tower || at.Kind == LookKind.Field) return;
-            Palisade(at);
+            if (body.Fine) Palisade(at);
             if (!at.Big) return;
             // Great tusks standing at the front corners, bent over the way in; a pair more at the back when the town is grand.
             float tall = 1.15f + 0.22f * at.Level;
             for (int s = -1; s <= 1; s += 2)
             {
                 Tusk(new Vector3(s * (at.Hx - 0.06f), 0f, -at.Hz + 0.06f), -s, tall);
-                if (at.Grand) Tusk(new Vector3(s * (at.Hx - 0.1f), 0f, at.Hz - 0.1f), -s, tall + 0.6f);
+                if (at.Grand) Tusk(new Vector3(s * (at.Hx - 0.1f), 0f, at.Hz - 0.1f), -s, tall + 0.35f);
             }
             SkullPole(at, new Vector3(at.Hx * 0.55f, 0f, -at.Hz + 0.02f), 1.2f);
         }
@@ -85,13 +85,13 @@ namespace AgeOfVillages.View
             float x = at.Hx - 0.06f, z = at.Hz - 0.06f, front = at.Big ? -at.Hz * 0.35f : at.Hz * 0.2f;
             void Row(Vector3 a, Vector3 b)
             {
-                int n = Mathf.RoundToInt((b - a).magnitude / (body.Fine ? 0.17f : 0.3f));
+                int n = Mathf.RoundToInt((b - a).magnitude / 0.18f);
                 for (int i = 0; i <= n; i++)
                 {
                     float tall = 0.36f + 0.2f * Noise.Hash(i, n, 23);
                     var p = Vector3.Lerp(a, b, i / (float)n);
-                    body.Cylinder(p, 0.06f, 0.055f, tall, 5, Swatch.Timber, Swatch.Timber, false);
-                    body.Cylinder(p + Vector3.up * tall, 0.055f, 0f, 0.13f, 5, Swatch.Plank, Swatch.Plank, false);
+                    body.Cylinder(p, 0.045f, 0.045f, tall, 5, Swatch.Timber, Swatch.Timber, false);
+                    body.Cylinder(p + Vector3.up * tall, 0.045f, 0f, 0.13f, 5, Swatch.Plank, Swatch.Plank, false);
                 }
             }
             Row(new Vector3(-x, 0, z), new Vector3(x, 0, z));
@@ -100,7 +100,7 @@ namespace AgeOfVillages.View
 
         // ---------------------------------------------------------------- Scrap Yard
 
-        static readonly Swatch[] scrap = { Swatch.Tin, Swatch.Copper, Swatch.BlackIron, Swatch.Tin, Swatch.HardHat, Swatch.Weathered, Swatch.BlackIron, Swatch.Mesa };
+        static readonly Swatch[] scrap = { Swatch.Tin, Swatch.Copper, Swatch.BlackIron, Swatch.Tin, Swatch.Ochre, Swatch.Weathered, Swatch.BlackIron, Swatch.Mesa };
 
         static Swatch Scrap(int i, int j, int seed) { return scrap[Mathf.FloorToInt(Noise.Hash(i, j, seed) * scrap.Length) % scrap.Length]; }
 
@@ -136,9 +136,10 @@ namespace AgeOfVillages.View
             body.Push(Matrix4x4.TRS(at, turn * Quaternion.Euler(-90f, 0f, 0f), Vector3.one));
             body.Cylinder(new Vector3(0, -0.04f, 0), r * 0.82f, r * 0.82f, 0.08f, 12, metal, metal);
             body.Cylinder(new Vector3(0, -0.06f, 0), r * 0.3f, r * 0.3f, 0.12f, 8, Swatch.Iron, Swatch.FeltBlack);
-            for (int i = 0; i < 10; i++)
+            int teeth = body.Fine ? 10 : 6;
+            for (int i = 0; i < teeth; i++)
             {
-                body.Push(Matrix4x4.Rotate(Quaternion.Euler(0f, i * 36f, 0f)));
+                body.Push(Matrix4x4.Rotate(Quaternion.Euler(0f, i * 360f / teeth, 0f)));
                 body.Block(new Vector3(r * 0.88f, -0.04f, 0f), new Vector3(r * 0.26f, 0.08f, r * 0.24f), metal, metal);
                 body.Pop();
             }
@@ -148,7 +149,7 @@ namespace AgeOfVillages.View
         static void ScrapDress(LookSite at)
         {
             if (at.Kind == LookKind.Tower || at.Kind == LookKind.Field) return;
-            ScrapFence(at);
+            if (body.Fine) ScrapFence(at);
             float tall = at.Roofline + (at.Big ? 0.6f : 0.15f);
             CrookedPipe(at, at.Back(0.2f), at.Big ? 0.13f : 0.08f, tall, at.Big);
             if (!at.Big) return;

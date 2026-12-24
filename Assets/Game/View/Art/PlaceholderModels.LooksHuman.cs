@@ -96,7 +96,7 @@ namespace AgeOfVillages.View
         static void BarnDress(LookSite at)
         {
             if (at.Kind == LookKind.Tower || at.Kind == LookKind.Field) return;
-            YardFence(at, Swatch.Whitewash);
+            if (body.Fine) YardFence(at, Swatch.Whitewash);
             HayBales(at);
             if (!at.Big) return;
             BannerPole(at, new Vector3(-at.Hx + 0.08f, 0f, -at.Hz + 0.04f), 1.3f, Swatch.Whitewash);
@@ -202,7 +202,7 @@ namespace AgeOfVillages.View
             if (!at.Big) return;
             LanternPole(l, tall);
             // Bunting across the front.
-            const int n = 10;
+            int n = body.Fine ? 10 : 5;
             Vector3 Line(int i) { float u = i / (float)n; return Vector3.Lerp(l, r, u) + Vector3.up * (tall - 0.05f - 0.9f * u * (1f - u)); }
             for (int i = 0; i < n; i++)
             {

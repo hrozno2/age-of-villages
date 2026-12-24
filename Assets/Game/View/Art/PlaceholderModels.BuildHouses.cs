@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace AgeOfVillages.View
@@ -5,32 +6,14 @@ namespace AgeOfVillages.View
     // The buildings the build board opens, each with an outline of its own (they borrowed other buildings' models before).
     public static partial class PlaceholderModels
     {
-        /// <summary>Builds one of them; false for any other id.</summary>
-        static bool BuildHouse(Spec s, string id, Swatch team, ref float h)
+        static readonly Dictionary<string, (System.Action<Spec, Swatch> Make, float Height)> buildHouses = new Dictionary<string, (System.Action<Spec, Swatch>, float)>
         {
-            switch (id)
-            {
-                case "wagonworks": WagonWorks(s, team); h = 2.1f; return true;
-                case "gunworks": GunWorks(s, team); h = 2.1f; return true;
-                case "foundry": Foundry(s, team); h = 2.7f; return true;
-                case "hawkhouse": HawkHouse(s, team); h = 3.0f; return true;
-                case "cartridgeworks": CartridgeWorks(s, team); h = 2.0f; return true;
-                case "church": Church(s, team); h = 3.4f; return true;
-                case "tonicshop": TonicShop(s, team); h = 2.3f; return true;
-                case "skydock": SkyDock(s, team); h = 3.3f; return true;
-                default: return false;
-            }
-        }
+            { "wagonworks", (WagonWorks, 2.1f) }, { "gunworks", (GunWorks, 2.1f) }, { "foundry", (Foundry, 2.7f) }, { "hawkhouse", (HawkHouse, 3.0f) },
+            { "cartridgeworks", (CartridgeWorks, 2.0f) }, { "church", (Church, 3.4f) }, { "tonicshop", (TonicShop, 2.3f) }, { "skydock", (SkyDock, 3.3f) },
+        };
 
-        /// <summary>Whether a building of the core game has a model of its own, whatever look the data lends it.</summary>
-        public static bool HasOwnModel(string id)
-        {
-            switch (id)
-            {
-                case "wagonworks": case "gunworks": case "foundry": case "hawkhouse": case "cartridgeworks": case "church": case "tonicshop": case "skydock": return true;
-                default: return false;
-            }
-        }
+        /// <summary>Whether it is one of them: it wears its own model, whatever look the data lends it.</summary>
+        public static bool HasOwnModel(string id) { return buildHouses.ContainsKey(id); }
 
         // The Wagon Works: a wide shed open to the street, a wagon box up on trestles in its mouth, a great wheel over it.
         static void WagonWorks(Spec s, Swatch team)

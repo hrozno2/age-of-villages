@@ -44,8 +44,8 @@ namespace AgeOfVillages.View
                 Tube(v => new Vector3(Mathf.Lerp(foot.x, top.x, Mathf.Sqrt(v)), top.y * v, Mathf.Lerp(foot.z, top.z, Mathf.Sqrt(v))), 0.11f, 0.05f, Swatch.Bark);
             }
             if (at.Kind == LookKind.House || at.Kind == LookKind.Plain) { HouseTree(at, at.Back(0.22f), at.Roofline + 0.25f, 0.46f, 2); return; }
-            float tall = at.Roofline + 0.35f + 0.12f * at.Level;
-            HouseTree(at, at.Back(0.24f), tall, 0.72f + 0.06f * at.Level, 4);
+            float tall = at.Roofline + 0.6f + 0.12f * at.Level;
+            HouseTree(at, at.Back(0.24f), tall, 0.62f + 0.04f * at.Level, 4);
             if (at.Grand) HouseTree(at, at.Back(0.24f, -1f), tall - 0.4f, 0.6f, 3);
             BannerPole(at, new Vector3(at.Hx - 0.1f, 0f, -at.Hz + 0.04f), 1.3f, Swatch.Birch);
         }
@@ -54,7 +54,7 @@ namespace AgeOfVillages.View
         static void HouseTree(LookSite at, Vector3 foot, float tall, float crown, int clumps)
         {
             foot.y = 0f;
-            var head = new Vector3(foot.x * 0.62f, tall - crown * 0.5f, foot.z * 0.62f);
+            var head = new Vector3(foot.x * 0.85f, tall - crown * 0.4f, foot.z * 0.95f);
             Tube(v => Vector3.Lerp(foot, head, v) + new Vector3(foot.x > 0f ? 0.1f : -0.1f, 0f, 0.06f) * Mathf.Sin(v * Mathf.PI), 0.2f, 0.09f, Swatch.Bark);
             for (int i = 0; i < clumps; i++)
             {
@@ -77,7 +77,7 @@ namespace AgeOfVillages.View
                 return c + new Vector3(Mathf.Cos(a) * Mathf.Cos(p) * r, Mathf.Sin(p) * r * 0.74f, Mathf.Sin(a) * Mathf.Cos(p) * r) * swell;
             }
             body.Drape(P, 9, 6, g => Swatch.Pine, Vector3.back);
-            body.Leaves(P, body.Fine ? 17 : 7, body.Fine ? 9 : 3, Green, Vector3.back);
+            body.Leaves(P, body.Fine ? 14 : 7, body.Fine ? 8 : 3, Green, Vector3.back);
         }
 
         // ---------------------------------------------------------------- Long Shot
