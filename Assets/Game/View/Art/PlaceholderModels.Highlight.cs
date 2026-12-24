@@ -48,7 +48,7 @@ namespace AgeOfVillages.View
             var soft = Color.Lerp(team, Color.white, 0.25f); soft.a = 0.72f;
             var none = new Color(team.r, team.g, team.b, 0f);
             var k = new Flat();
-            bool round = owner == 0;
+            bool round = HudArt.Team(owner) == 0; // allied towns included
             // A circle for the first side, a square with soft corners for the second, a diamond of the same for the wild.
             const int sides = 48;
             var at = new Vector2[sides];
