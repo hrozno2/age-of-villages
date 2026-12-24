@@ -5,11 +5,20 @@
 set -euo pipefail
 repo="hrozno2/age-of-villages"; ref="${1:?branch}"; shift; filter="" parts=8 set="" out=""
 while [ $# -gt 0 ]; do case "$1" in --filter) filter="$2" ;; --parts) parts="$2" ;; --set) set="$2" ;; --out) out="$2" ;; *) echo "unknown $1"; exit 2 ;; esac; shift 2; done
-url="$(gh workflow run rules.yml --repo "$repo" -f ref="$ref" -f filter="$filter" -f parts="$parts" -f settings="$set" 2>&1 | grep -oE 'https://[^ ]+/runs/[0-9]+' || true)"
-if [ -n "$url" ]; then id="${url##*/}"; else sleep 6; id="$(gh run list --repo "$repo" --workflow rules.yml --limit 1 --json databaseId --jq '.[0].databaseId')"; fi
+said="$(gh workflow run rules.yml --repo "$repo" -f ref="$ref" -f filter="$filter" -f parts="$parts" -f settings="$set" 2>&1)" || { echo "not started: $said"; exit 1; }
+id="$(grep -oE 'runs/[0-9]+' <<<"$said" | head -1 | tr -dc 0-9 || true)"
+[ -n "$id" ] || { echo "started, but gh did not say which run it is (needs gh 2.87 or newer): $said"; exit 1; } # never guess: it may be another lane's
 out="${out:-$HOME/.cache/age-of-villages/cloud/$id}"; mkdir -p "$out"
 echo "run https://github.com/$repo/actions/runs/$id -> $out"
-code=0; gh run watch "$id" --repo "$repo" --interval 20 --exit-status >/dev/null 2>&1 || code=1
+gh run watch "$id" --repo "$repo" --interval 20 >/dev/null 2>&1 || true # a dropped connection: asked again below
+while state="$(gh run view "$id" --repo "$repo" --json status,conclusion --jq '.status + " " + .conclusion' 2>/dev/null || true)"; [[ "$state" != completed* ]]; do sleep 30; done
 gh run download "$id" --repo "$repo" --dir "$out" >/dev/null 2>&1 || echo "no files"
-for s in "$out"/*/summary.txt; do echo "== $(basename "$(dirname "$s")")"; cut -c1-300 "$s" | head -60; done
+code=0; [ "$state" = "completed success" ] || code=1
+for ((p = 0; p < parts; p++)); do
+  s="$out/part-$p"; echo "== part-$p"
+  cut -c1-300 "$s/summary.txt" 2>/dev/null | head -60
+  grep -E "^Total tests:|^ +(Passed|Failed|Skipped): [0-9]" "$s/log.txt" 2>/dev/null | tr -s ' \n' ' ' && echo || true
+  grep -q "^Test Run Successful" "$s/log.txt" 2>/dev/null || { echo "part-$p did not pass"; code=1; } # failed, did not compile, matched no test or never ran
+done
+[ $code = 0 ] && echo "run $id: passed" || echo "run $id: FAILED ($state)"
 exit $code
