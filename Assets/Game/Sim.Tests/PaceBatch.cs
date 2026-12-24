@@ -46,7 +46,8 @@ namespace AgeOfVillages.Sim.Tests
             string map = Env("BAL_LAYOUT", maps[k % maps.Count]);
             bool swap = Int("BAL_SWAP", 0) != 0 && seed % 2 == 1;
             var levels = new[] { Env(swap ? "BAL_P1" : "BAL_P0", "normal"), Env(swap ? "BAL_P0" : "BAL_P1", "normal") };
-            var m = new Match(new MatchSetup { Map = MapGenerator.Create((MapLayout)Enum.Parse(typeof(MapLayout), map), seed), Seed = seed, TeamSize = 5, Races = races, HouseRules = Stream.Id }, defs);
+            var layout = (MapLayout)Enum.Parse(typeof(MapLayout), map);
+            var m = new Match(new MatchSetup { Map = MapGenerator.Create(layout, seed), Weather = MapCatalog.Weather(defs, layout), Seed = seed, TeamSize = 5, Races = races, HouseRules = Stream.Id }, defs);
             var s = m.State; var d = m.Defs;
             var bots = new[] { new BotController(1, seed) { Level = levels[1] }, new BotController(0, seed + 7919) { Level = levels[0] } };
             var see = new Eyes(s, d);
@@ -79,6 +80,8 @@ namespace AgeOfVillages.Sim.Tests
 
             public Eyes(MatchState s, GameDefs d) { this.s = s; this.d = d; }
 
+            long Far(Unit u, int town) { return Geo.ISqrt(Geo.DistSq(u.Pos, Geo.TileCenter(s.Map.TownHalls[town]))); }
+
             // Everything the town has bought or picked, as one number that only grows.
             int Bought(int p)
             {
@@ -96,7 +99,7 @@ namespace AgeOfVillages.Sim.Tests
                 if (firstSoldier == 0 && s.Units.Exists(u => !u.IsHero && u.Owner >= 0 && u.Owner < 2)) firstSoldier = t;
                 if (firstCrossing == 0)
                     foreach (var u in s.Units)
-                        if (u.IsHero && u.Hp > 0 && u.Owner < 2 && Geo.DistSq(u.Pos, Geo.TileCenter(s.Map.TownHalls[1 - u.Owner])) < Geo.DistSq(u.Pos, Geo.TileCenter(s.Map.TownHalls[u.Owner]))) { firstCrossing = t; break; }
+                        if (u.IsHero && u.Hp > 0 && u.Owner < 2 && Far(u, 1 - u.Owner) + 3 * Geo.Tile < Far(u, u.Owner)) { firstCrossing = t; break; }
                 foreach (var b in s.Buildings)
                 {
                     if (d.buildings[b.Def].laneTier == 0) continue;
