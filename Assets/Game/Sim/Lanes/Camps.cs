@@ -280,6 +280,7 @@ namespace AgeOfVillages.Sim
             if (Stream.On(s)) StreamSpoils.Cleared(s, d, side, camp); // the core game: ingredients and the legend
             if (!kind.boss) return;
             s.Lane.BossKills[side]++;
+            MatchStats.Note(s, MomentKind.MonsterBeaten, side, d.lane.campKinds.IndexOf(kind));
             if (!Stream.On(s)) s.Lane.BuffTicks[side] = d.lane.bossBuffTicks;
         }
 

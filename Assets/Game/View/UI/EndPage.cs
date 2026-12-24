@@ -1,0 +1,235 @@
+using System.Collections.Generic;
+using System.Globalization;
+using AgeOfVillages.Sim;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace AgeOfVillages.View
+{
+    /// <summary>
+    /// What the end screen tells between its title and its buttons: what decided the match, the moments that turned it, who
+    /// did well, the two towns side by side and what to do differently next time. The picks are the sim's
+    /// (<see cref="MatchRecap"/>), the words are here, the look is EndPage.uss. Filled once, when the match ends.
+    /// </summary>
+    public static class EndPage
+    {
+        const int Level = 0, Kills = 1, Deaths = 2, Helps = 3, ToHeroes = 4, ToBuildings = 5, ItemSlots = 6;
+        static readonly string[] Columns = { "Level", "Kills", "Deaths", "Helps", "Damage to heroes", "Damage to buildings" };
+
+        /// <summary>One sentence: what decided the match, and when.</summary>
+        public static string Headline(MatchState s, GameDefs d, int me)
+        {
+            string at = Clock(s.Tick), took = " The battle took " + at + ".";
+            bool draw = s.Winner == Winner.Draw, won = Sides.Won(s, me);
+            string goal = CampaignGoal.EndLine(s, me);
+            if (goal != null) return goal + took;
+            if (s.Players.Length > 2)
+                return (draw ? "Nobody is left standing at the Spire."
+                    : won ? "The city has fallen. Four towns stand in the ruins, and the lanterns are out."
+                    : s.Lane.Sundown ? "Sundown: the city has outlasted the siege." : "The last of the four towns has fallen.") + took;
+            int them = Sides.Rival(s, me);
+            if (s.Lane.Sundown)
+                return "Sundown: at " + at + " your Town Hall and towers had " + Number(LaneSystem.StructureHealth(s, me, d)) + " health left, theirs " + Number(LaneSystem.StructureHealth(s, them, d)) + ".";
+            if (draw) return "Both towns fell at the same moment, at " + at + ".";
+            if (s.Players[won ? them : me].Resigned) return (won ? "They" : "You") + " gave up at " + at + ".";
+            return (won ? "Their" : "Your") + " Town Hall fell at " + at + ".";
+        }
+
+        public static void Show(VisualElement page, MatchState s, GameDefs d, int me)
+        {
+            page.Clear();
+            Line(page, s, d, me);
+            var body = HudArt.Box("end-body", page);
+            Heroes(HudArt.Box("end-box end-heroes", body), s, d, me);
+            var side = HudArt.Box("end-side", body);
+            var towns = HudArt.Box("end-box end-towns", side, "end-summary-table");
+            if (s.Players.Length > 2) FiveTowns(towns, s, d, me); else TwoTowns(towns, s, d, me);
+            var next = HudArt.Box("end-box end-next", side, "end-next");
+            HudArt.Text("Next time", "end-head", next);
+            foreach (var t in MatchRecap.Tips(s, d, me)) HudArt.Text(Words(s, d, me, t), "end-tip", next);
+        }
+
+        // ---- The line of time: round and orange where it went our way, square and blue where it went theirs ----
+
+        static void Line(VisualElement page, MatchState s, GameDefs d, int me)
+        {
+            var points = MatchRecap.TurningPoints(s, d, me);
+            if (points.Count == 0) return;
+            var line = HudArt.Box("end-line", page, "end-line");
+            HudArt.Box("end-line__rail", line);
+            foreach (var p in points)
+            {
+                var at = HudArt.Box("end-line__point", line);
+                HudArt.Box("end-line__mark " + (p.Good ? "end-line__mark--us" : "end-line__mark--them"), at);
+                HudArt.Text(Clock(p.At.Tick), "end-line__time", at);
+                HudArt.Text(Words(s, d, me, p), "end-line__words", at);
+            }
+        }
+
+        static string Words(MatchState s, GameDefs d, int me, TurningPoint p)
+        {
+            if (p.Fight) return "Big fight: " + p.Ours + " of your heroes fell, " + p.Theirs + " of theirs";
+            var m = p.At;
+            bool two = s.Players.Length == 2;
+            string who = two ? "They" : SiegeHud.Name(s, d, m.Side, me), whose = m.Side == me ? "Your" : two ? "Their" : who + "'s";
+            if (m.Kind == MomentKind.HallGrown) return whose + " Town Hall reached level " + m.What;
+            if (m.Kind == MomentKind.MonsterBeaten) return (m.Side == me ? "You" : who) + " beat " + Monster(d, m.What);
+            return whose + (m.What > 1 ? " last tower" : " tower") + (two ? " on the " + StreamActions.LaneName(m.Lane) : "") + " fell";
+        }
+
+        static string Monster(GameDefs d, int kind)
+        {
+            foreach (var u in d.lane.campUnits) if (u.id == d.lane.campKinds[kind].unit) return u.name.Replace("The ", "the ");
+            return "a great monster";
+        }
+
+        // ---- The heroes, ours on top; the best number of a column stands out ----
+
+        static void Heroes(VisualElement table, MatchState s, GameDefs d, int me)
+        {
+            var head = HudArt.Box("end-row end-row--head", table);
+            HudArt.Text("", "end-hero", head);
+            foreach (var c in Columns) HudArt.Text(c, "end-num", head);
+            HudArt.Text("Items", "end-items", head);
+
+            var shown = new List<HeroState>();
+            foreach (int side in new[] { me, Sides.Rival(s, me) }) foreach (var h in s.Heroes) if (h.Owner == side) shown.Add(h);
+            var best = new int[Columns.Length];
+            foreach (var h in shown) for (int c = 0; c < best.Length; c++) best[c] = Mathf.Max(best[c], Value(s, h, c));
+
+            for (int i = 0; i < shown.Count; i++)
+            {
+                var h = shown[i];
+                bool ours = h.Owner == me;
+                if (i == 0 || shown[i - 1].Owner != h.Owner) HudArt.Text(ours ? "Your heroes" : "Their heroes", "end-head " + (ours ? "end-us" : "end-them"), table);
+                var row = HudArt.Box("end-row", table, "end-hero-" + h.Index);
+                var who = HudArt.Box("end-hero", row);
+                var face = new HeroPortrait(ours, "portrait--small");
+                face.Show(d, h, true);
+                who.Add(face.Root);
+                HudArt.Text(HudArt.ShortName(MatchEvents.HeroName(d, h.Def)), "end-hero__name", who);
+                for (int c = 0; c < Columns.Length; c++)
+                {
+                    int n = Value(s, h, c);
+                    HudArt.Text(n < 0 ? "–" : Number(n), n > 0 && n == best[c] && c != Level && c != Deaths ? "end-num end-best" : "end-num", row);
+                }
+                Items(HudArt.Box("end-items", row), d, h);
+            }
+        }
+
+        // -1: not counted, in a match loaded from an older save.
+        static int Value(MatchState s, HeroState h, int column)
+        {
+            switch (column)
+            {
+                case Level: return h.Level;
+                case Kills: return KillCredit.Kills(s, h);
+                case Deaths: return KillCredit.Deaths(s, h);
+                case Helps: return KillCredit.Assists(s, h);
+                default: return !MatchRecap.Whole(s) ? -1 : (column == ToHeroes ? s.Stats.ToHeroes : s.Stats.ToBuildings)[h.Index];
+            }
+        }
+
+        static void Items(VisualElement box, GameDefs d, HeroState h)
+        {
+            var slots = new VisualElement[ItemSlots];
+            var shown = new int[ItemSlots];
+            for (int i = 0; i < ItemSlots; i++) { slots[i] = HudArt.Box("item-slot item-slot--small", box); shown[i] = -2; }
+            ItemSlotsView.Show(d, h, slots, shown);
+            for (int i = 0; i < ItemSlots; i++)
+            {
+                if (shown[i] < 0) continue;
+                var it = d.shop.items[shown[i]];
+                slots[i].pickingMode = PickingMode.Position;
+                HoverCard.Attach(slots[i], () => PanelKit.Words(it.Label, CoreShop.Glyph(it), ShopPanel.EffectLines(it).ToArray()));
+            }
+        }
+
+        // ---- The towns ----
+
+        static void TwoTowns(VisualElement table, MatchState s, GameDefs d, int me)
+        {
+            int them = Sides.Rival(s, me);
+            Row(table, "", "You", "Them", "end-row end-row--head");
+            Row(table, "Play style", PlayStyle(s, d, me), PlayStyle(s, d, them));
+            Compare(table, "Town Hall level", TownTech.HallTier(s, me), TownTech.HallTier(s, them));
+            Compare(table, "Towers taken", MatchRecap.TowersTaken(s, d, me), MatchRecap.TowersTaken(s, d, them));
+            Compare(table, "Spots held at the end", MatchRecap.SpotsHeld(s, d, me), MatchRecap.SpotsHeld(s, d, them));
+            Compare(table, "Great monsters beaten", s.Lane.BossKills[me], s.Lane.BossKills[them]);
+            if (!MatchRecap.Whole(s)) return; // an older save did not count these
+            SideStats a = MatchStats.Of(s, me), b = MatchStats.Of(s, them);
+            Compare(table, "Gold earned", a.GoldEarned / 1000, b.GoldEarned / 1000);
+            Compare(table, "Soldiers sent", a.SoldiersSent, b.SoldiersSent);
+            Row(table, "Soldiers lost", Number(MatchRecap.SoldiersLost(s, me)), Number(MatchRecap.SoldiersLost(s, them)));
+        }
+
+        // The final battle: how each of the five towns stood at the end and what its heroes did, the city last.
+        static void FiveTowns(VisualElement table, MatchState s, GameDefs d, int me)
+        {
+            Row(table, "", "Town Hall", "Kills / deaths", "end-row end-row--head");
+            for (int i = 0; i < s.Players.Length; i++)
+            {
+                int p = i == s.Players.Length - 1 ? BlackSpire.City : BlackSpire.Corner(i), kills = 0, deaths = 0;
+                foreach (var h in s.Heroes) if (h.Owner == p) { kills += KillCredit.Kills(s, h); deaths += KillCredit.Deaths(s, h); }
+                string hall = s.Seats.OutAt[p] >= 0 ? "fell at " + Clock(s.Seats.OutAt[p]) : SiegeHud.HallPercent(s, d, p) + "% standing";
+                Row(table, SiegeHud.Name(s, d, p, me), hall, kills + " / " + deaths);
+            }
+        }
+
+        static string PlayStyle(MatchState s, GameDefs d, int player)
+        {
+            int build = BuildBoard.BuildOf(s, player);
+            return build < 0 || !BuildBoard.On(s, d) ? "None" : BuildBoard.Rules(d).builds[build].name;
+        }
+
+        static void Compare(VisualElement table, string name, int mine, int theirs)
+        {
+            var row = Row(table, name, Number(mine), Number(theirs));
+            if (mine != theirs) row[mine > theirs ? 1 : 2].AddToClassList("end-best");
+        }
+
+        static VisualElement Row(VisualElement table, string name, string mine, string theirs, string cls = "end-row")
+        {
+            var row = HudArt.Box(cls, table);
+            HudArt.Text(name, "end-name", row);
+            HudArt.Text(mine, "end-value", row);
+            HudArt.Text(theirs, "end-value", row);
+            return row;
+        }
+
+        // ---- Next time ----
+
+        static string Words(MatchState s, GameDefs d, int me, Tip t)
+        {
+            string mine = Clock(t.Mine), theirs = Clock(t.Theirs);
+            switch (t.Kind)
+            {
+                case TipKind.PlayStyle: return "You never picked a play style. Click the glowing Play Style button at the start and take one of the three: it decides your soldiers and your heroes' gear.";
+                case TipKind.EmptyTrail: return "For " + mine + " none of your soldiers were on the " + StreamActions.LaneName(t.Lane) + " while theirs were, and you lost " + Count(t.Theirs, "tower") + " there. The buttons at the bottom right say where your soldiers go.";
+                case TipKind.NoItems:
+                    return t.Theirs == 0 ? "Your heroes had no gear at the end, theirs did. Keep some gold for the Hero Shop: it makes gear by itself."
+                        : "Your heroes had no gear. The Hero Shop opens when a town has " + t.Theirs + " people, and yours had " + t.Mine + "." + (t.Theirs > s.Players[me].PopulationCap ? " Build Houses early." : "");
+                case TipKind.LateSoldiers: return (t.Mine < 0 ? "You never had a soldier on the trails" : "Your first soldiers marched at " + mine) + "; theirs marched at " + theirs + ". Build a " + SoldierBuilding(d) + " first.";
+                case TipKind.IdleGold: return "For " + mine + " you had " + Number(d.summary.idleGold) + " gold or more lying around. Press B and level up all your buildings with one click.";
+                case TipKind.SmallHall: return "Your Town Hall stayed at level 1; theirs reached level " + t.Theirs + ". Upgrade it as soon as you can: it opens new buildings and one more play style choice.";
+                case TipKind.FullStores: return "Your stores were full for " + mine + ", so your people had to wait. Spend sooner: level up, build more.";
+                case TipKind.FewSoldiers: return "They sent " + Number(t.Theirs) + " soldiers, you sent " + Number(t.Mine) + ". Build more soldier buildings, and build them sooner.";
+                case TipKind.HeroesFell: return "Your heroes fell " + Count(t.Mine, "time") + ", theirs " + t.Theirs + ". They fight on their own: send soldiers down their trails and get them gear.";
+                case TipKind.GaveUp: return "You gave up with every tower still standing. Nothing was lost yet: fight on a little longer.";
+                default: return "No big mistake this time. Try another of the three play styles.";
+            }
+        }
+
+        static string SoldierBuilding(GameDefs d)
+        {
+            int def = DefIndex.Building(d, d.hud.promptSoldierBuilding);
+            return def < 0 ? "soldier building" : d.buildings[def].name;
+        }
+
+        static string Count(int n, string word) { return n + " " + word + (n == 1 ? "" : "s"); }
+
+        static string Number(int n) { return n.ToString("N0", CultureInfo.InvariantCulture); }
+
+        static string Clock(int ticks) { return HudArt.Clock(ticks / 10); }
+    }
+}

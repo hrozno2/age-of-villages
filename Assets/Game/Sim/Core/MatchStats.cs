@@ -1,65 +1,87 @@
 using System;
+using System.Collections.Generic;
 
 namespace AgeOfVillages.Sim
 {
     /// <summary>
-    /// Loss-feedback round: a few facts per side for the end screen's "How it went" and the HUD's early warnings.
+    /// What the end page tells (see <see cref="MatchRecap"/>) and the HUD warns of early: a few facts per side and hero.
     /// It only watches the match: nothing reads it back into play, so it is left out of the checksum (the pinned
     /// checksums stay), but it is saved and loaded with the state like everything else.
     /// </summary>
     public sealed class StatsState
     {
         public SideStats[] Sides = new SideStats[0];
+        /// <summary>Ticks watched: fewer than the match has when it was loaded from a save older than these counts.</summary>
+        public int Watched;
+        /// <summary>Health each hero, by its index, has taken off enemy heroes and off enemy buildings (the core game).</summary>
+        public int[] ToHeroes = new int[0], ToBuildings = new int[0];
+        public List<Moment> Moments = new List<Moment>();
+        /// <summary>Every soldier with a lower id has been counted.</summary>
+        public int NextSoldier;
+    }
+
+    public enum MomentKind : byte { TowerFell, MonsterBeaten, HallGrown, HeroFell }
+
+    /// <summary>What happened when, for the end page's line of time.</summary>
+    public sealed class Moment
+    {
+        public int Tick;
+        public MomentKind Kind;
+        /// <summary>Who lost the tower or the hero; who beat the monster; whose Town Hall grew.</summary>
+        public int Side;
+        /// <summary>The tower's trail.</summary>
+        public int Lane;
+        /// <summary>The tower's tier (2: the last one before the Town Hall), the hall's new level, the monster's kind.</summary>
+        [SaveDef(DefList.CampKind, When = nameof(Kind), Is = (int)MomentKind.MonsterBeaten)] public int What;
     }
 
     public sealed class SideStats
     {
         /// <summary>The tick of the first wave that marched with soldiers on the field (-1: none yet).</summary>
         public int FirstSoldiersTick = -1;
-        /// <summary>The tick the first building that trains soldiers was finished (-1: none yet).</summary>
-        public int FirstUnitBuildingTick = -1;
-        /// <summary>The tick the first of the side's heroes owned an item (-1: none yet).</summary>
-        public int FirstItemTick = -1;
-        /// <summary>Items the side's heroes owned at minute 10 (-1: the match has not got there).</summary>
-        public int ItemsAtTen = -1;
-        /// <summary>Waves that marched with no soldier on the field, and the tick of the last one (-1: none).</summary>
-        public int EmptyWaves, LastEmptyWaveTick = -1;
-        public int HeroDeaths;
-        /// <summary>Ticks the town sat on summary.idleGold or more gold while one of its heroes had an open ask.</summary>
-        public int IdleAskTicks;
+        /// <summary>Waves that marched with no soldier on the field.</summary>
+        public int EmptyWaves;
+        /// <summary>Soldiers that have come onto the field for this side.</summary>
+        public int SoldiersSent;
+        /// <summary>Gold that has come in, and the town's gold a tick ago; both in thousandths, as the town's own.</summary>
+        public int GoldEarned, GoldBefore;
+        /// <summary>Ticks the town had summary.idleGold or more gold lying unspent.</summary>
+        public int IdleGoldTicks;
         /// <summary>Ticks any of the town's food, wood or gold was at its storage limit (haulers waiting).</summary>
         public int FullStoreTicks;
+        /// <summary>For each trail, ticks the enemy had soldiers on it and this side none.</summary>
+        public int[] EmptyTrail = new int[0];
     }
 
-    /// <summary>The "summary" block of defs.json: the end screen's "How it went" rules (see the view's MatchSummary).</summary>
+    /// <summary>The "summary" block of defs.json: what is worth telling on the end page (see <see cref="MatchRecap"/>).</summary>
     [Serializable]
     public class SummaryRules
     {
-        /// <summary>Town gold that counts as idle while a hero asks for something.</summary>
-        public int idleGold;
-        /// <summary>A gap in when soldiers first marched (or the first soldier building) worth naming, in seconds.</summary>
-        public int soldiersGapSeconds;
-        /// <summary>A gap in hero items at minute 10 worth naming.</summary>
-        public int itemsGap;
-        /// <summary>A gap in hero deaths worth naming.</summary>
-        public int deathsGap;
-        /// <summary>Idle gold time worth naming, in seconds.</summary>
-        public int idleSeconds;
-        /// <summary>Full store time worth naming, in seconds.</summary>
+        /// <summary>Gold that counts as lying unspent, and for how long before it is worth telling.</summary>
+        public int idleGold, idleSeconds;
+        /// <summary>Full stores worth telling, in seconds.</summary>
         public int fullSeconds;
-        /// <summary>At most this many sentences above the table.</summary>
-        public int maxLines;
+        /// <summary>How much later than the enemy's the first soldiers marched, worth telling, in seconds.</summary>
+        public int lateSeconds;
+        /// <summary>A trail without soldiers worth telling when a tower fell there, in seconds.</summary>
+        public int emptyTrailSeconds;
+        /// <summary>So many percent more soldiers of theirs, or so many more of our heroes fallen, are worth telling.</summary>
+        public int moreSoldiersPercent, moreFallen;
+        /// <summary>A big fight: at least this many heroes fell within so many ticks.</summary>
+        public int fightHeroes, fightTicks;
     }
 
     public static class MatchStats
     {
-        public const int TenMinutes = 6000;
+        const int TrailTicks = 10;
 
         internal static void Init(MatchState s, GameDefs d)
         {
             var st = s.Stats;
             st.Sides = new SideStats[s.Players.Length];
-            for (int i = 0; i < st.Sides.Length; i++) st.Sides[i] = new SideStats();
+            for (int i = 0; i < st.Sides.Length; i++) st.Sides[i] = new SideStats { EmptyTrail = new int[Lanes.Count(s.Map)] };
+            st.ToHeroes = new int[s.Heroes.Length];
+            st.ToBuildings = new int[s.Heroes.Length];
         }
 
         public static SideStats Of(MatchState s, int player)
@@ -68,11 +90,27 @@ namespace AgeOfVillages.Sim
             return sides != null && player >= 0 && player < sides.Length ? sides[player] : null;
         }
 
-        /// <summary>A hero of the side has just died.</summary>
-        internal static void HeroDied(MatchState s, HeroState h)
+        internal static void Note(MatchState s, MomentKind kind, int side, int what, int lane = 0)
         {
-            var st = h != null ? Of(s, h.Owner) : null;
-            if (st != null) st.HeroDeaths++;
+            s.Stats.Moments.Add(new Moment { Tick = s.Tick + 1, Kind = kind, Side = side, What = what, Lane = lane });
+        }
+
+        /// <summary>A hero of the side has just died.</summary>
+        internal static void HeroDied(MatchState s, HeroState h) { if (h != null) Note(s, MomentKind.HeroFell, h.Owner, 0); }
+
+        /// <summary>A hit on a unit that takes this much health off it.</summary>
+        internal static void HitUnit(MatchState s, Unit by, Unit target, int damage)
+        {
+            if (by != null && by.IsHero && target.IsHero) s.Stats.ToHeroes[by.HeroIndex] += Math.Min(damage, Math.Max(0, target.Hp));
+        }
+
+        /// <summary>A hit on a building: what gets through its shields and its kind's share.</summary>
+        internal static void HitBuilding(MatchState s, GameDefs d, Unit by, Building b, int damage)
+        {
+            if (by == null || !by.IsHero) return;
+            if (LaneShield.Shielded(s, d, b)) damage = LaneShield.ShieldedDamage(s, d, damage);
+            damage = CombatSystem.StructureTakes(s, d, b, DefIndex.Building(d, Placement.TownHallId), damage);
+            s.Stats.ToBuildings[by.HeroIndex] += Math.Min(damage, Math.Max(0, b.Hp));
         }
 
         /// <summary>Whether the building def trains soldiers (Sheriff's Office, Shooting Range, Stable, ...).</summary>
@@ -103,40 +141,42 @@ namespace AgeOfVillages.Sim
 
         internal static void Step(MatchState s, GameDefs d)
         {
-            var sides = s.Stats.Sides;
-            int idle = d.summary != null && d.summary.idleGold > 0 ? d.summary.idleGold : 400;
-            int now = s.Tick + 1; // ticks run once this one ends, as the match log counts them
-            for (int p = 0; p < sides.Length && p < s.Players.Length; p++)
+            var st = s.Stats;
+            bool first = st.Watched++ == 0;
+            if (st.NextSoldier < s.NextEntityId) // somebody or something new
             {
-                var st = sides[p];
-                var pl = s.Players[p];
-                if (Stream.On(s)) { if (st.FirstSoldiersTick < 0 && Soldiers(s, p) > 0) st.FirstSoldiersTick = now; }
-                // The wave fired this tick: WaveSystem set the countdown back to the full interval.
-                else if (d.rules.waveIntervalTicks > 1 && pl.WaveCountdown == d.rules.waveIntervalTicks)
-                {
-                    if (Soldiers(s, p) > 0) { if (st.FirstSoldiersTick < 0) st.FirstSoldiersTick = now; }
-                    else { st.EmptyWaves++; st.LastEmptyWaveTick = now; }
-                }
-                if (st.FirstUnitBuildingTick < 0)
-                    foreach (var b in s.Buildings)
-                        if (b.Owner == p && b.Complete && b.Hp > 0 && TrainsSoldiers(d, b.Def)) { st.FirstUnitBuildingTick = now; break; }
-                int items = -1;
-                if (st.FirstItemTick < 0 && (items = Items(s, p)) > 0) st.FirstItemTick = now;
-                if (now == TenMinutes) st.ItemsAtTen = items >= 0 ? items : Items(s, p);
-                if (pl.Gold >= idle * 1000L && AnyAsk(s, p)) st.IdleAskTicks++;
-                if (EconSystem.AnyFull(s, d, p)) st.FullStoreTicks++;
+                foreach (var u in s.Units) if (u.Id >= st.NextSoldier && !u.IsHero && Of(s, u.Owner) is SideStats side) side.SoldiersSent++;
+                st.NextSoldier = s.NextEntityId;
             }
+            for (int p = 0; p < st.Sides.Length; p++) Watch(s, d, p, st.Sides[p], first);
         }
 
-        static bool AnyAsk(MatchState s, int player)
+        static void Watch(MatchState s, GameDefs d, int p, SideStats st, bool first)
         {
-            if (s.Morale == null || s.Morale.Heroes == null) return false;
-            foreach (var h in s.Heroes)
+            var pl = s.Players[p];
+            int now = s.Tick + 1; // ticks run once this one ends, as the match log counts them
+            if (Stream.On(s)) { if (st.FirstSoldiersTick < 0 && Soldiers(s, p) > 0) st.FirstSoldiersTick = now; }
+            // The wave fired this tick: WaveSystem set the countdown back to the full interval.
+            else if (d.rules.waveIntervalTicks > 1 && pl.WaveCountdown == d.rules.waveIntervalTicks)
             {
-                if (h.Owner != player) continue;
-                var m = MoraleSystem.Of(s, h);
-                if (m != null && m.Ask != AskKind.None) return true;
+                if (Soldiers(s, p) > 0) { if (st.FirstSoldiersTick < 0) st.FirstSoldiersTick = now; }
+                else st.EmptyWaves++;
             }
+            // What comes in on the very tick of a purchase is missed: a purse that shrinks tells nothing else.
+            if (!first && pl.Gold > st.GoldBefore) st.GoldEarned += pl.Gold - st.GoldBefore;
+            st.GoldBefore = pl.Gold;
+            if (d.summary != null && pl.Gold >= d.summary.idleGold * 1000L) st.IdleGoldTicks++;
+            if (EconSystem.AnyFull(s, d, p)) st.FullStoreTicks++;
+            if (s.Tick % TrailTicks != 0) return;
+            for (int l = 0; l < st.EmptyTrail.Length; l++)
+                if (OnTrail(s, p, l, true) && !OnTrail(s, p, l, false)) st.EmptyTrail[l] += TrailTicks;
+        }
+
+        // Whether soldiers of the side, or of its enemies, are on the trail.
+        static bool OnTrail(MatchState s, int player, int lane, bool enemies)
+        {
+            foreach (var u in s.Units)
+                if (u.Lane == lane && !u.IsHero && u.Hp > 0 && u.Owner != Camps.Neutral && (enemies ? Sides.Hostile(s, u.Owner, player) : u.Owner == player)) return true;
             return false;
         }
     }
