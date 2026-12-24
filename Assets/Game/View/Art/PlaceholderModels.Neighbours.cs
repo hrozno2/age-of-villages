@@ -21,7 +21,7 @@ namespace AgeOfVillages.View
                 k.Block(new Vector3(i * 0.2f, 0.02f, 0f), new Vector3(0.17f, 0.07f, 0.78f), Swatch.Plank, Swatch.Plank);
             if (whole)
             {
-                for (int i = -1; i <= 1; i += 2) k.Block(new Vector3(0f, 0f, i * 0.46f), new Vector3(0.09f, 2f, 0.09f), Swatch.TimberDark);
+                for (int i = -1; i <= 1; i += 2) k.Block(new Vector3(0f, 0f, i * 0.46f), new Vector3(0.07f, 2f, 0.07f), Swatch.TimberDark);
                 k.Beam(new Vector3(0f, 2f, -0.62f), new Vector3(0f, 2f, 0.62f), 0.1f, Swatch.TimberDark);
                 k.Push(new Vector3(0f, 2.05f, 0f));
                 NeighbourProp(k, prop);
@@ -99,8 +99,8 @@ namespace AgeOfVillages.View
 
         static void Lamp(MeshKit k, Vector3 at)
         {
-            k.Cylinder(at + Vector3.down * 0.22f, 0.11f, 0.15f, 0.24f, 7, Swatch.GoldFleck, Swatch.Brass);
-            k.Cylinder(at + Vector3.up * 0.02f, 0.17f, 0.03f, 0.07f, 7, Swatch.BlackIron, Swatch.BlackIron);
+            k.Blob(at + Vector3.down * 0.1f, new Vector3(0.17f, 0.2f, 0.17f), 9, 6, Swatch.GoldFleck); // round and bright: seen from above
+            k.Cylinder(at + Vector3.up * 0.08f, 0.06f, 0.04f, 0.06f, 6, Swatch.BlackIron, Swatch.BlackIron);
         }
     }
 }
