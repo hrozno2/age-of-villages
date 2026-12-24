@@ -108,7 +108,7 @@ namespace AgeOfVillages.View.Tests
             float giveUp = Time.realtimeSinceStartup + GiveUp;
             while (d.Playing && Time.realtimeSinceStartup < giveUp)
             {
-                if (cap != null) { yield return new WaitForEndOfFrame(); cap.Shot(frame++); }
+                if (cap != null) cap.Shot(frame++); // not WaitForEndOfFrame: it never comes in batch mode
                 yield return null;
             }
             if (cap != null) cap.Dispose();

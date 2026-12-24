@@ -24,7 +24,7 @@ The app gets heavier on Medium and High, so the frame rate must be measured agai
 | 3 | Heavy Rain turns noon into night; monsters are black shapes | `Splitwater-2mid-weather-town` | high | fixed: lighter |
 | 4 | Ashfall Caldera is too dark to read, worse in Ashfall | `AshfallCaldera-2mid-weather-fight-1366` | high | fixed: more light, same colours |
 | 5 | Trees and cliffs turn violet or green where known land ends | `BitterFlats-2mid-fight-1366` | medium | fixed: they ask the fog about the same ground as the fog's own sheet |
-| 6 | Gun smoke of unseen fights glows through the fog | `Badlands-3late-fight-1920` | medium | fixed |
+| 6 | Gun smoke of unseen fights glows through the fog | `before/smoke-in-fog`, and a test | medium | fixed |
 | 7 | A dashed line runs straight over lava, river and woods from hall to hall | `AshfallCaldera-1start-ground-lava` | medium | removed; the way still shows when asked for |
 | 8 | Hero area attacks, buried charges and a rival hero's death make no sound | by code | medium | fixed |
 | 9 | Young trees grow through buildings beside a wood | test | medium | fixed |
