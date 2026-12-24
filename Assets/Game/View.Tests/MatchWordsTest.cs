@@ -104,12 +104,11 @@ namespace AgeOfVillages.View.Tests
             yield return SimWait.Ticks(runner, 10);
             yield return Frames(30);
 
-            // Nobody is steered: a right-click on the land or the small map says so, once; one that drops an aim does not.
+            // Nobody is steered: a right-click on the land or the small map says so, once; one that drops the building in hand does not.
             var land = new Vector2(Screen.width * 0.5f, Screen.height * 0.6f);
-            HandView.Instance.Press(HandPower.Dynamite);
-            Assert.IsTrue(HandView.Instance.Aiming);
+            place.Begin(DefIndex.Building(d, "house"));
             yield return Mouse(land, 0, 2, 0);
-            Assert.IsFalse(HandView.Instance.Aiming);
+            Assert.IsFalse(place.Active);
             Assert.AreEqual(0, Said("You do not steer"));
             yield return Mouse(land, 2, 0);
             Assert.AreEqual(1, Said("You do not steer soldiers or heroes: pick the soldiers' trail at the bottom right"));
@@ -134,7 +133,12 @@ namespace AgeOfVillages.View.Tests
             Assert.IsTrue(TownForeman.FirstSite(s, d, me, sheriff, s.Map.TownHalls[me], 3, 30, out TilePos at));
             runner.Enqueue(new PlaceBuilding { Player = me, Def = sheriff, Origin = at });
             yield return SimWait.Ticks(runner, 3);
-            foreach (int def in free) Assert.AreEqual(d.buildings[def].costWood.ToString(), Price(def), d.buildings[def].id);
+            foreach (int def in free)
+            {
+                FactionSystem.BuildingCost(s, d, me, def, out int wood, out _);
+                Assert.Greater(wood, 0);
+                Assert.AreEqual(wood.ToString(), Price(def), d.buildings[def].id);
+            }
 
             // The shop waits for people: Houses only while there is no room for them.
             place.Select(ShopSystem.BuildingOf(s, me).Id);
@@ -171,10 +175,14 @@ namespace AgeOfVillages.View.Tests
             runner.Enqueue(new PickBuild { Player = me, Build = 0 });
 
             // "Put to work" says who works where now.
-            runner.DebugFastForward(700);
-            yield return SimWait.Ticks(runner, 3);
-            yield return Frames(3);
-            var idle = root.Query(className: "news").ToList().Last(r => HudOverlapTest.Shown(r) && r.Q<Label>(className: "news__text").text.Contains("nothing to do"));
+            VisualElement idle = null;
+            for (int i = 0; i < 40 && idle == null; i++)
+            {
+                runner.DebugFastForward(50);
+                yield return Frames(3);
+                idle = root.Query(className: "news").ToList().LastOrDefault(r => HudOverlapTest.Shown(r) && r.Q<Label>(className: "news__text").text.Contains("nothing to do"));
+            }
+            Assert.IsNotNull(idle, "people without work and a shop that waits for them");
             CoreHudTest.Click(idle.Q<Button>(className: "news__do"));
             yield return SimWait.Ticks(runner, 5);
             var shop = ShopSystem.BuildingOf(s, me);
@@ -218,25 +226,32 @@ namespace AgeOfVillages.View.Tests
 
             // What a card needs is on it and under the pointer before it is placed.
             int electric = Enumerable.Range(0, d.buildings.Count).First(i => d.buildings[i].requiresPower && Stream.Offered(s, d, i, me));
-            Assert.IsTrue(GameCards.ForBuilding(s, d, me, electric).Effects.Contains("Electric: it works only with a Generator within 6 tiles (Economy)"));
+            hud.BuildBar.SelectTab(2);
+            yield return Frames(4);
+            var card = root.Q("build-" + d.buildings[electric].id);
+            using (var enter = PointerEnterEvent.GetPooled()) { enter.target = card; card.SendEvent(enter); }
+            for (float until = Time.realtimeSinceStartup + 2f; !HoverCard.Open && Time.realtimeSinceStartup < until;) yield return null;
+            StringAssert.Contains("Electric: it works only with a Generator within 6 tiles (Economy)", HoverCard.Shown.AllText());
+            yield return Shot(doc, "electric-card");
+            HoverCard.Hide();
             p.Wood = p.Gold = 3000000;
-            var spot = MatchSceneSmokeTest.FindValidSpot(m, me, electric);
+            Assert.IsTrue(TownForeman.FirstSite(s, d, me, electric, s.Map.TownHalls[me], 3, 30, out TilePos spot));
             var middle = WorldSpace.FootprintCenter(spot, d.buildings[electric].width, d.buildings[electric].height);
             rig.LookAt(middle, 26f);
             yield return Frames(40);
             place.Begin(electric);
-            var on = Camera.main.WorldToScreenPoint(middle);
             settings.targetTexture = null;
-            yield return Mouse(on, 0, 0, 0);
+            yield return Mouse(Camera.main.WorldToScreenPoint(middle), 0, 0, 0);
             Assert.AreEqual(PlacementResult.Ok, place.Result, "a free spot");
             StringAssert.Contains("No power here", place.Note);
-            yield return Mouse(new Vector2(4f, Screen.height * 0.6f), 0, 0);
+            yield return Shot(doc, "no-power");
+            settings.targetTexture = null;
+            yield return Mouse(new Vector2(4f, Screen.height * 0.75f), 0, 0);
             var note = root.Q<Label>(className: "reason");
             Assert.IsTrue(place.HasSpot && HudOverlapTest.Shown(note), "a word at the screen's left edge too");
             Assert.GreaterOrEqual(note.worldBound.xMin, -1f, note.text + " is cut off at the left edge");
-            yield return Mouse(on, 0, 0);
             HudOverlapTest.Put(m, "generator").Origin = new TilePos(spot.X + 3, spot.Y); // direct test write: one beside it
-            yield return Mouse(on, 0);
+            yield return Mouse(Camera.main.WorldToScreenPoint(middle), 0, 0);
             yield return SimWait.Ticks(runner, 12);
             StringAssert.DoesNotContain("No power here", place.Note);
             place.Cancel();
@@ -380,15 +395,12 @@ namespace AgeOfVillages.View.Tests
             StreamBoard.SetOpen(false);
 
             // Nothing left to do: the next step says how the match is won.
-            s.Tech.Players[me].HallTier = TownTech.MaxTier(d); // direct test writes: a grown town without money, with room for people and soldiers
-            p.Wood = p.Gold = 0;
+            s.Tech.Players[me].HallTier = TownTech.MaxTier(d); // direct test writes: a grown town without gold, with wood for its Generator and room for people and soldiers
             p.Population = p.PopulationCap - 5;
             s.HouseRules.AllWait[me] = 600;
-            foreach (var u in s.Units.Where(u => u.Owner == me && !u.IsHero).Take(12)) u.Hp = 0;
-            yield return SimWait.Ticks(runner, 12);
-            p.Wood = p.Gold = 0;
+            foreach (var u in s.Units.Where(u => u.Owner == me && !u.IsHero).Skip(2)) u.Hp = 0;
+            for (int i = 0; i < 3; i++) { p.Wood = 150000; p.Gold = 0; yield return SimWait.Ticks(runner, 8); }
             Assert.AreEqual(StepKind.None, StreamStep.For(s, d, me).Kind, StreamStep.For(s, d, me).Text);
-            yield return SimWait.Ticks(runner, 12);
             var step = root.Q<Label>("next-step-text");
             Assert.AreEqual("Burn their Town Hall to win.", step.text);
             Assert.IsTrue(HudOverlapTest.Shown(step));
