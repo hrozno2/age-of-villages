@@ -23,6 +23,8 @@ namespace AgeOfVillages.Sim
         public int buyWoodBelow;
         /// <summary>It saves for the next Town Hall level as soon as it has the soldier buildings for it (else: gather.botSaveTierTicks).</summary>
         public bool hallEarly;
+        /// <summary>Measuring only, comes out again: one skill taken away or sharpened.</summary>
+        public int trial;
     }
 
     /// <summary>The level ids the game knows, and lookups.</summary>

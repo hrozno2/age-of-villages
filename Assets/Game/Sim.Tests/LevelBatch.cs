@@ -23,7 +23,7 @@ namespace AgeOfVillages.Sim.Tests
         sealed class Side
         {
             public int TowerHit = -1, TowerLost = -1, HeroFell = -1, InTown = -1, SoldierInTown = -1, Town = -1, Boomtown = -1, Falls;
-            public readonly int[] Soldiers = new int[Minutes.Length], Sent = new int[Minutes.Length], Posts = new int[Minutes.Length], Deaths = new int[Minutes.Length], Gold = new int[Minutes.Length], Wood = new int[Minutes.Length], People = new int[Minutes.Length], Items = new int[Minutes.Length];
+            public readonly int[] Soldiers = new int[Minutes.Length], Sent = new int[Minutes.Length], Posts = new int[Minutes.Length], Deaths = new int[Minutes.Length], Gold = new int[Minutes.Length], Wood = new int[Minutes.Length], People = new int[Minutes.Length], Items = new int[Minutes.Length], HeroLevels = new int[Minutes.Length], Levels = new int[Minutes.Length], Towers = new int[Minutes.Length];
         }
 
         static bool LaneTower(GameDefs d, Building b) { return d.buildings[b.Def].laneTier > 0 && d.buildings[b.Def].id != Placement.TownHallId; }
@@ -49,18 +49,22 @@ namespace AgeOfVillages.Sim.Tests
                 x.Gold[k] = s.Players[p].Gold / 1000;
                 x.Wood[k] = s.Players[p].Wood / 1000;
                 x.People[k] = s.Players[p].Population;
-                x.Items[k] = s.Heroes.Where(h => h.Owner == p).Sum(h => h.Items.Count);
+                x.Items[k] = s.Heroes.Where(h => h.Owner == p).Sum(h => h.Items.Sum(i => StreamItems.Total(d, i)));
+                x.HeroLevels[k] = s.Heroes.Where(h => h.Owner == p).Sum(h => h.Level);
+                x.Levels[k] = StreamOrders.SoldierBuildings(s, p).Sum(id => TownTech.Level(s, TownTech.Find(s, id)));
+                x.Towers[k] = s.Buildings.Count(b => b.Owner == p && b.Hp > 0 && LaneTower(d, b));
             }
         }
 
         static string Heads(string who)
         {
-            return string.Join("\t", new[] { "towerHit", "towerLost", "heroFell", "inTown", "soldierInTown", "town", "boomtown", "towersLeft" }.Concat(new[] { "soldiers", "sent", "posts", "deaths", "gold", "wood", "people", "items" }.SelectMany(n => Minutes.Select(m => n + m))).Select(n => who + "." + n));
+            return string.Join("\t", new[] { "style", "team", "towerHit", "towerLost", "heroFell", "inTown", "soldierInTown", "town", "boomtown", "towersLeft" }.Concat(new[] { "soldiers", "sent", "posts", "deaths", "gold", "wood", "people", "items", "heroLevels", "levels", "towers" }.SelectMany(n => Minutes.Select(m => n + m))).Select(n => who + "." + n));
         }
 
-        static string Line(Side x, int towersLeft)
+        static string Line(MatchState s, GameDefs d, int p, Side x, int towersLeft)
         {
-            return string.Join("\t", new[] { x.TowerHit, x.TowerLost, x.HeroFell, x.InTown, x.SoldierInTown, x.Town, x.Boomtown, towersLeft }.Concat(x.Soldiers).Concat(x.Sent).Concat(x.Posts).Concat(x.Deaths).Concat(x.Gold).Concat(x.Wood).Concat(x.People).Concat(x.Items));
+            string style = d.houseRules.stream.board.builds[Math.Max(0, BuildBoard.BuildOf(s, p))].id, team = d.houseRules.stream.squads[TeamComps.Side(s, p).Squad].id;
+            return style + "\t" + team + "\t" + string.Join("\t", new[] { x.TowerHit, x.TowerLost, x.HeroFell, x.InTown, x.SoldierInTown, x.Town, x.Boomtown, towersLeft }.Concat(x.Soldiers).Concat(x.Sent).Concat(x.Posts).Concat(x.Deaths).Concat(x.Gold).Concat(x.Wood).Concat(x.People).Concat(x.Items).Concat(x.HeroLevels).Concat(x.Levels).Concat(x.Towers));
         }
 
         static string Play(string set, string a, string b, MapLayout map, int seed)
@@ -87,7 +91,7 @@ namespace AgeOfVillages.Sim.Tests
                 m.Tick();
             }
             string won = s.Winner == Winner.Player0 ? (chair == 0 ? "a" : "b") : s.Winner == Winner.Player1 ? (chair == 1 ? "a" : "b") : "-";
-            return string.Join("\t", set, a, b, map, seed, chair, won, s.Tick, s.Lane.Sundown ? 1 : 0, met, Line(sides[chair], Towers(chair)), Line(sides[1 - chair], Towers(1 - chair)));
+            return string.Join("\t", set, a, b, map, seed, chair, won, s.Tick, s.Lane.Sundown ? 1 : 0, met, Line(s, d, chair, sides[chair], Towers(chair)), Line(s, d, 1 - chair, sides[1 - chair], Towers(1 - chair)));
         }
 
         [Test, Explicit("long: bot matches, see the class")]

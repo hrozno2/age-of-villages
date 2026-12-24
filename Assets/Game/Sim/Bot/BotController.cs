@@ -136,7 +136,7 @@ namespace AgeOfVillages.Sim
                 if (!placedAsk) placedAsk = LedgerBuild(s, d, output); // peoples round: the Hag Covens' Ledger House (BotBargains.cs)
             }
             if (!placedAsk && !Gather(s, d, output)) Build(s, d, output);
-            Stream.Bot(s, d, player, output); // the core game: trails, levels, buffs, everything onto one trail; after the building, whose step is gone when a level takes its money
+            Stream.Bot(s, d, player, output, level != null ? level.trial : 0); // the core game: trails, levels, buffs, everything onto one trail; after the building, whose step is gone when a level takes its money
             SellWood(s, d, output);
             MarketSystem.BotThink(s, d, player, output, level != null ? level.buyWoodBelow : 0); // market round: banked gold buys wood or food (Badlands)
             FillBoard(s, d, output);
@@ -323,6 +323,7 @@ namespace AgeOfVillages.Sim
             bool fromOrder;
             int def = NextBuilding(s, d, out fromOrder);
             if (def < 0) return;
+            if (level != null && level.trial == 10 && d.buildings[def].id == "watchtower") { if (fromOrder) step++; else noSiteVersion[def] = s.Occupancy.Version; return; }
             if (Stream.On(s) && PowerFirst(s, d, def) != def) { def = PowerFirst(s, d, def); fromOrder = false; } // the core game: a Generator before the first electric building
 
             var b = d.buildings[def];
@@ -540,7 +541,7 @@ namespace AgeOfVillages.Sim
                 break;
             }
 
-            if (TownTech.CheckTier(s, d, player) == TechResult.Ok && Stream.ReadyForHall(s, d, player)
+            if (TownTech.CheckTier(s, d, player) == TechResult.Ok && Stream.ReadyForHall(s, d, player) && (level == null || level.trial != 8)
                 && KeepsReserve(p, TownTech.TierPrice(d, TownTech.HallTier(s, player) + 1)))
             {
                 output.Add(new BuyHallTier { Player = player });
@@ -562,6 +563,7 @@ namespace AgeOfVillages.Sim
                     return;
                 }
 
+            if (this.level != null && this.level.trial == 6) return;
             for (int level = 1; level < d.tech.maxLevel; level++)
                 for (int i = 0; i < s.Buildings.Count; i++)
                 {
