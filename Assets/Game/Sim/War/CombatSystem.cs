@@ -59,7 +59,9 @@ namespace AgeOfVillages.Sim
             public int[] UnitDamage = new int[0], BuildingDamage = new int[0], World = new int[0], Stun = new int[0];
             public bool[] Shielded = new bool[0];
             public Footprint[] Ground = new Footprint[0]; // where each building stands
-            public int[] East = new int[0], Who = new int[0]; // the units from west to east: how far east, and which one (nobody moves while they fight)
+            // The units and the buildings from west to east: how far east (a building's western edge), and which one. Nobody moves while they fight.
+            public int[] East = new int[0], Who = new int[0], Edge = new int[0], Which = new int[0];
+            public int Widest; // of the buildings
             public readonly List<int> Near = new List<int>(); // see BuildingsNear
         }
 
@@ -70,12 +72,18 @@ namespace AgeOfVillages.Sim
             var c = s.Combat;
             if (c.UnitDamage.Length < s.Units.Count) { c.UnitDamage = new int[s.Units.Count * 2]; c.World = new int[s.Units.Count * 2]; c.Stun = new int[s.Units.Count * 2]; c.East = new int[s.Units.Count * 2]; c.Who = new int[s.Units.Count * 2]; }
             if (c.BuildingDamage.Length < s.Buildings.Count) c.BuildingDamage = new int[s.Buildings.Count * 2];
-            if (c.Shielded.Length < s.Buildings.Count) { c.Shielded = new bool[s.Buildings.Count * 2]; c.Ground = new Footprint[s.Buildings.Count * 2]; }
+            if (c.Shielded.Length < s.Buildings.Count) { c.Shielded = new bool[s.Buildings.Count * 2]; c.Ground = new Footprint[s.Buildings.Count * 2]; c.Edge = new int[s.Buildings.Count * 2]; c.Which = new int[s.Buildings.Count * 2]; }
             System.Array.Clear(c.UnitDamage, 0, s.Units.Count);
             System.Array.Clear(c.World, 0, s.Units.Count);
             System.Array.Clear(c.Stun, 0, s.Units.Count);
             System.Array.Clear(c.BuildingDamage, 0, s.Buildings.Count);
-            for (int i = 0; i < s.Buildings.Count; i++) c.Ground[i] = new Footprint(d, s.Buildings[i]);
+            for (int i = 0; i < s.Buildings.Count; i++)
+            {
+                c.Ground[i] = new Footprint(d, s.Buildings[i]);
+                c.Edge[i] = c.Ground[i].Left; c.Which[i] = i;
+                c.Widest = System.Math.Max(c.Widest, c.Ground[i].Right - c.Ground[i].Left);
+            }
+            System.Array.Sort(c.Edge, c.Which, 0, s.Buildings.Count);
             for (int i = 0; i < s.Units.Count; i++) { c.East[i] = s.Units[i].Pos.X; c.Who[i] = i; }
             System.Array.Sort(c.East, c.Who, 0, s.Units.Count);
             return c;
@@ -278,12 +286,12 @@ namespace AgeOfVillages.Sim
         static List<int> BuildingsNear(MatchState s, Unit u, long reach, CombatScratch scratch)
         {
             scratch.Near.Clear();
-            long left = u.Pos.X - reach, right = u.Pos.X + reach;
-            for (int i = 0; i < s.Buildings.Count; i++)
+            for (int k = First(scratch.Edge, s.Buildings.Count, u.Pos.X - reach - scratch.Widest); k < s.Buildings.Count && scratch.Edge[k] <= u.Pos.X + reach; k++)
             {
-                if (scratch.Ground[i].Right < left || scratch.Ground[i].Left > right) continue; // first, because nearly every one is too far off
+                int i = scratch.Which[k];
                 if (scratch.Ground[i].DistSq(u.Pos) <= reach * reach && Sides.Hostile(s, s.Buildings[i].Owner, u.Owner)) scratch.Near.Add(i);
             }
+            scratch.Near.Sort();
             return scratch.Near;
         }
 
