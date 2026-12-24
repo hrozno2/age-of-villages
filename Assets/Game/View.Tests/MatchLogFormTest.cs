@@ -52,6 +52,18 @@ namespace AgeOfVillages.View.Tests
             StringAssert.Contains(", you won\n", Body(BugReport.LogUrl(session, "m", "1", "x", log, 1)));
         }
 
+        [Test]
+        public void TheFinalBattleOfFiveTownsIsToldAsYouAgainstTheCity()
+        {
+            var defs = DefsLoader.Load();
+            var session = new MatchSession(MapLayout.BlackSpire, 3, defs.siege.teamSize, 0, defs, houseRules: Stream.Id) { BotPlaysHuman = true };
+            var log = new MatchLog(session, line => { });
+            for (int i = 0; i < 20; i++) session.Step();
+            string body = Body(BugReport.LogUrl(session, "m", "1", "x", log));
+            StringAssert.Contains("Map: The Black Spire, seed 3\nYou: Humans, ", body);
+            StringAssert.Contains("Length: 0:02, not finished\nHow it went (you / the other side):\n0:02 gold ", body);
+        }
+
         // Two hours of match with a town full of gold, the longest names there are, umlauts and quotes, on every map.
         [Test]
         public void TheLongestTextStillFitsGitHubsSignInPage()
@@ -61,7 +73,7 @@ namespace AgeOfVillages.View.Tests
             race.name = "Äöü \"" + race.name + "\" ß";
             var style = BuildBoard.Rules(defs).builds.OrderByDescending(b => b.name.Length).First();
             style.name = "Äöü \"" + style.name + "\" ß";
-            int longest = 0;
+            string longest = "";
             foreach (MapLayout map in Enum.GetValues(typeof(MapLayout)))
             {
                 if (MapGenerator.Seats(map) > 2) continue;
@@ -73,12 +85,12 @@ namespace AgeOfVillages.View.Tests
                 for (int t = 600; t < s.Tick; t += 600) log.Run.Add(new MatchPoint { Tick = t, Gold = new[] { 99999, 99999 }, Towers = new[] { 12, 12 }, Kills = new[] { 199, 199 } });
                 log.LastError = BugReport.ErrorLine(s.Tick, "System.Collections.Generic.KeyNotFoundException: x", "AgeOfVillages.View.Peoples.GrovesGalleriesView+<>c__DisplayClass30_0.<ContinueSomethingLong>b__0 ()");
                 string url = BugReport.LogUrl(session, "match-20261224-235959-seed2147483647-2.jsonl", "10.20.30", "Windows 11  (10.0.26100) 64bit", log);
-                longest = Math.Max(longest, Uri.EscapeDataString(url).Length);
+                if (url.Length > longest.Length) longest = url;
                 Assert.LessOrEqual(Uri.EscapeDataString(url).Length, BugReport.MostPacked, map.ToString());
                 StringAssert.Contains("Äöü \"", Body(url));
                 StringAssert.Contains("\n120:59 gold ", Body(url), "nothing had to stay out on " + map);
             }
-            TestContext.WriteLine("longest, packed: " + longest);
+            TestContext.WriteLine("longest: " + longest.Length + ", packed: " + Uri.EscapeDataString(longest).Length + "\n" + longest);
         }
 
         [Test]
@@ -122,6 +134,7 @@ namespace AgeOfVillages.View.Tests
                         foreach (var url in new[] { BugReport.LogUrl(session, "match-7.jsonl", "1", "x", log), BugReport.Url(session, "1", "x", log) })
                             foreach (var x in secrets) StringAssert.DoesNotContain(x.ToLowerInvariant(), Uri.UnescapeDataString(url).ToLowerInvariant());
                     }
+                Assert.AreEqual("Error at 0:00 in View.Foo+Runb__0", BugReport.ErrorLine(0, "", "UnityEngine.Debug:LogError (object)\nAgeOfVillages.View.Foo+<Run>b__0 ()"));
                 Assert.AreEqual("IOException at 0:00 in View.SaveSlots.Write", BugReport.ErrorLine(0, messages[0], stacks[0]));
             }
             finally { Banners.Clear(); }

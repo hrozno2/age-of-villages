@@ -69,7 +69,7 @@ namespace AgeOfVillages.View
         public static string ErrorLine(int tick, string message, string stack)
         {
             string kind = Regex.Match(message ?? "", @"^[\w.]*Exception\b").Value;
-            string place = Regex.Match(stack ?? "", @"^AgeOfVillages\.([\w.+<>`:]+)", RegexOptions.Multiline).Groups[1].Value;
+            string place = Regex.Match(stack ?? "", @"^AgeOfVillages\.([\w.+<>:]+)", RegexOptions.Multiline).Groups[1].Value.Replace("<", "").Replace(">", ""); // GitHub would take <x> for a page's tag
             return (kind.Length > 0 ? kind : "Error") + " at " + Clock(tick) + (place.Length > 0 ? " in " + place : "");
         }
 
