@@ -27,12 +27,13 @@ namespace AgeOfVillages.Sim.Tests
 
         static Unit Soldier(Match m, string kind, int owner, Vec2i at, int damage = 0)
         {
-            var u = new Unit { Id = nextId++, Owner = owner, Def = DefIndex.Unit(m.Defs, kind), Lane = 1, Pos = at, Hp = 100000, MaxHp = 100000, Damage = damage, CooldownTicks = 10 };
+            var u = new Unit { Id = nextId++, Owner = owner, Def = DefIndex.Unit(m.Defs, kind), Lane = 1, Pos = at, Hp = 100000, MaxHp = 100000, Damage = damage, CooldownTicks = 10, Cooldown = damage > 0 ? 0 : 1000000 };
             m.State.Units.Add(u);
             return u;
         }
 
-        static Vec2i Middle(Match m) { var w = m.State.Map.Lanes[1].Waypoints; return Geo.TileCenter(w[w.Length / 2]); }
+        // Half way between the halls, far from every tower.
+        static Vec2i Middle(Match m) { var h = m.State.Map.TownHalls; return Geo.TileCenter(new TilePos((h[0].X + h[1].X) / 2, (h[0].Y + h[1].Y) / 2)); }
 
         static Vec2i Right(Vec2i at, int x) { return new Vec2i(at.X + x, at.Y); }
 
@@ -46,6 +47,7 @@ namespace AgeOfVillages.Sim.Tests
             foreach (var o in m.State.Heroes) if (o != h) { o.UnitId = 0; o.Mode = HeroMode.Dead; o.RespawnTicks = 1000000; }
             hu.Pos = at;
             hu.MaxHp = hu.Hp = 100000;
+            h.Focus = HeroFocus.Hunt; // with no enemy hero left it would march on the town
             return h;
         }
 
@@ -205,8 +207,8 @@ namespace AgeOfVillages.Sim.Tests
         {
             var m = New();
             var at = Middle(m);
-            var h = Alone(m, "marshal", at, out _);
-            Soldier(m, "deputy", 1, Right(at, 2000));
+            var h = Alone(m, "marshal", at, out var hu);
+            hu.TargetEntityId = Soldier(m, "deputy", 1, Right(at, 2000)).Id;
             var t = TeamSystem.Of(m.State, h);
             int cost = HeroLine(m, "marshal").abilityMana * 1000;
             Mana(m, h).Grit = cost / 2;
@@ -250,10 +252,12 @@ namespace AgeOfVillages.Sim.Tests
             var hall = Geo.TileCenter(m.State.Map.TownHalls[0]);
             hu.Pos = new Vec2i(hall.X + 4 * Geo.Tile, hall.Y + 4 * Geo.Tile);
             Mana(m, h).Grit = max / 2;
-            hu.Hp = hu.MaxHp / 2;
+            hu.Hp = hu.MaxHp / 5; // hurt, so it stays
+            int hp = hu.Hp;
             TestWorld.Run(m, 10);
             Assert.Greater(Mana(m, h).Grit - max / 2, inField * 3, "at home");
-            Assert.Greater(hu.Hp - hu.MaxHp / 2, hu.MaxHp / 20);
+            TestWorld.Run(m, m.Defs.team.plazaHealPauseTicks); // being hurt holds the healing up a little
+            Assert.Greater(hu.Hp - hp, hu.MaxHp / 20);
         }
 
         [TestCase(MapLayout.Badlands)]
@@ -282,7 +286,7 @@ namespace AgeOfVillages.Sim.Tests
             bool Back() { m.State.Units.RemoveAll(u => !u.IsHero); m.Tick(); return h.Mode == HeroMode.Retreat || h.Mode == HeroMode.Recall || h.Mode == HeroMode.Heal; }
             Assert.IsFalse(Back(), "with mana it stays out");
             Mana(m, h).Grit = max / 10;
-            Assert.IsTrue(Back());
+            Assert.IsTrue(Back(), "dry");
             int ticks = 0;
             while (Back() && ticks < 1500) ticks++;
             Assert.Less(ticks, 1500, "it goes out again");
@@ -300,6 +304,100 @@ namespace AgeOfVillages.Sim.Tests
             m.Tick();
             Mana(m, h).Grit = 0;
             for (int i = 0; i < 20; i++) { m.Tick(); Assert.AreEqual(HeroMode.Fight, h.Mode); }
+        }
+
+        // ---------------- One path for every hit ----------------
+
+        [Test]
+        public void ACoatKeepsItsHealthInAMatchWithComps()
+        {
+            var m = New(item: new ShopItemDef { hp = 300 });
+            var h = m.State.Heroes[0];
+            var u = HeroSystem.HeroUnit(m.State, h);
+            m.Tick();
+            int bare = u.MaxHp;
+            GiveItem(m, h);
+            m.Tick();
+            Assert.AreEqual(bare + 300, u.MaxHp);
+        }
+
+        [Test]
+        public void ASalveHelpsAgainstTowersAbilitiesAndTheWorldAndNeverMakesAHeroImmune()
+        {
+            var m = New();
+            var s = m.State;
+            var h = s.Heroes[0];
+            var u = HeroSystem.HeroUnit(s, h);
+            var foe = HeroSystem.HeroUnit(s, s.Heroes.First(x => x.Owner == 1));
+            int[] Hits() { return new[] { StreamStats.Hit(s, m.Defs, null, u, 1000, HitFrom.Attack), StreamStats.Hit(s, m.Defs, foe, u, 1000, HitFrom.Ability), StreamStats.Hit(s, m.Defs, foe, u, 1000, HitFrom.Splash), StreamStats.Hit(s, m.Defs, null, u, 1000, HitFrom.World) }; }
+            var bare = Hits();
+            int storm = m.Defs.houseRules.stream.brews.FindIndex(b => b.damagePercent > 0 && b.armorPercent > 0);
+            var brew = m.Defs.houseRules.stream.brews[storm];
+            s.HouseRules.BuffOf[h.Index] = storm;
+            var salved = Hits();
+            for (int i = 0; i < bare.Length; i++) Assert.AreEqual(bare[i] * (100 - brew.armorPercent) / 100, salved[i]);
+            s.HouseRules.Spoils[0].LegendHero = h.Slot;
+            h.Level = 10;
+            Assert.Greater(StreamStats.Hit(s, m.Defs, null, u, 1000, HitFrom.Attack), 200, "brew, legend and level together");
+            var weak = Soldier(m, "hawker", 1, foe.Pos);
+            Assert.Greater(StreamStats.Hit(s, m.Defs, u, weak, 1000, HitFrom.Ability), 1500, "and its own abilities hit harder too");
+        }
+
+        [Test]
+        public void ArmorOfTheHeroInFrontDoesNotCoverTheSoldiersBesideIt()
+        {
+            var m = New();
+            var at = Middle(m);
+            var h = Alone(m, "prospector", at, out var hu);
+            h.Level = 10;
+            var beside = Soldier(m, "hawker", 0, Right(at, -500));
+            Soldier(m, "fieldcannon", 1, Right(at, 5000), 1000);
+            CombatSystem.Step(m.State, m.Defs);
+            Assert.AreEqual(1000, beside.MaxHp - beside.Hp);
+            Assert.Less(hu.MaxHp - hu.Hp, 700);
+        }
+
+        [Test]
+        public void TrainsAndFloodsPassUnderAnAirship()
+        {
+            var m = New();
+            Assert.AreEqual(0, StreamStats.Hit(m.State, m.Defs, null, Soldier(m, "airship", 1, Middle(m)), 1000, HitFrom.World));
+            Assert.AreEqual(1000, StreamStats.Hit(m.State, m.Defs, null, Soldier(m, "deputy", 1, Middle(m)), 1000, HitFrom.World));
+        }
+
+        [Test]
+        public void AFistDoesNotSplashAnAirship()
+        {
+            var m = New();
+            var at = Middle(m);
+            Alone(m, "prospector", at, out var hu);
+            hu.Damage = 1000;
+            var foe = Soldier(m, "deputy", 1, Right(at, 1000));
+            var airship = Soldier(m, "airship", 1, Right(at, 1500));
+            CombatSystem.Step(m.State, m.Defs);
+            Assert.Less(foe.Hp, foe.MaxHp);
+            Assert.AreEqual(airship.MaxHp, airship.Hp);
+        }
+
+        [Test]
+        public void AnAbilityBreaksARecall()
+        {
+            var m = New();
+            var s = m.State;
+            var at = Middle(m);
+            var h = s.Heroes.First(x => x.Owner == 0);
+            var u = HeroSystem.HeroUnit(s, h);
+            var other = s.Heroes.First(x => x.Owner == 1);
+            other.Def = m.Defs.heroes.FindIndex(x => x.id == "tinkerer");
+            var ou = HeroSystem.HeroUnit(s, other);
+            s.Units.RemoveAll(x => x != u && x != ou);
+            foreach (var o in s.Heroes) if (o != h && o != other) { o.UnitId = 0; o.Mode = HeroMode.Dead; o.RespawnTicks = 1000000; }
+            u.Pos = at; ou.Pos = Right(at, 4800); // in reach of its sparks only
+            ou.Cooldown = 1000;
+            m.Tick();
+            Assert.Greater(TeamSystem.Of(s, other).AbilityCooldown, 0, "the sparks flew");
+            m.Tick();
+            Assert.Less(TeamSystem.Of(s, h).QuietTicks, 5, "a hit is a hit");
         }
 
         [Test]

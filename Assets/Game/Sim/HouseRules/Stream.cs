@@ -268,7 +268,7 @@ namespace AgeOfVillages.Sim
             int before = 0;
             foreach (var other in s.Buildings) if (other != b && other.Owner == b.Owner && Post(s, other.Id) != null) before++;
             int lanes = Lanes.Count(s.Map), turn = before % lanes, middle = lanes / 2;
-            s.HouseRules.Posts.Add(new StreamPost { Building = b.Id, Lane = turn == 0 ? middle : turn <= middle ? turn - 1 : turn });
+            s.HouseRules.Posts.Add(new StreamPost { Building = b.Id, Lane = Lanes.Nth(s, b.Owner, turn == 0 ? middle : turn <= middle ? turn - 1 : turn) }); // with more than two towns: one of its own roads
         }
 
         internal static bool Apply(MatchState s, GameDefs d, Command c)
@@ -519,7 +519,7 @@ namespace AgeOfVillages.Sim
                 {
                     var b = s.Buildings.Find(x => x.Id == post.Building);
                     if (b == null || b.Owner != player) continue;
-                    int want = n % 4 == 3 ? lanes : n % 2 == 0 ? main : (main + 1 + n / 2) % lanes; // every fourth one splits
+                    int want = n % 4 == 3 ? lanes : Lanes.Nth(s, player, n % 2 == 0 ? main : (main + 1 + n / 2) % lanes); // every fourth one splits
                     n++;
                     if (post.Lane == want) continue;
                     output.Add(new SetBuildingLane { Player = player, BuildingId = b.Id, Lane = want });

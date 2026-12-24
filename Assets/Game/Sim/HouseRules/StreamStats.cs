@@ -175,29 +175,32 @@ namespace AgeOfVillages.Sim
         }
 
         /// <summary>
-        /// Every hit on a unit in the core game goes through here and comes out as the health it takes: on-hit effects or a
-        /// spell shield, the resist less penetration, what the target's items do, and last life steal. By: null for a tower
-        /// or the world. The old game: the damage as it is.
+        /// Every hit on a unit in the core game goes through here and comes out as the health it takes: a spell shield, the
+        /// attacker's buffs and on-hit effects, the resist less penetration, the target's buffs and items, and last life
+        /// steal. By: null for a tower or the world. The old game: the damage as it is.
         /// </summary>
         public static int Hit(MatchState s, GameDefs d, Unit by, Unit target, int damage, HitFrom from)
         {
             if (damage <= 0 || !On(s, d)) return damage;
-            if (Shut(s, d, target)) return 0;
+            if (Shut(s, d, target) || (from == HitFrom.World && StreamLate.Flies(s, d, target))) return 0; // trains, floods and lava stay on the ground
             if (from == HitFrom.Ability && StreamItemEffects.Blocks(s, d, by, target)) return 0;
+            if (by != null) damage = StreamSpoils.Damage(s, d, by, damage);
             if (from == HitFrom.Attack && by != null) damage = StreamItemEffects.OnAttack(s, d, by, target, damage);
             var kind = KindOf(s, d, by, from);
             target.LastHit = kind;
             damage = After(damage, Resist(s, d, target, kind), Penetration(s, d, by, kind));
+            damage = StreamSpoils.Taken(s, d, target, damage);
             damage = StreamItemEffects.OnDamaged(s, d, by, target, damage, kind);
             if (from == HitFrom.Attack && by != null && by.IsHero)
                 Heal(s, d, by, (int)((long)Math.Min(damage, target.Hp) * ShopSystem.Sum(d, Teams.Of(s, by), StealOf) / 100));
             return damage;
         }
 
-        /// <summary>The same for a building: its resist less penetration.</summary>
+        /// <summary>The same for a building: the attacker's buffs, and the building's resist less penetration.</summary>
         public static int HitBuilding(MatchState s, GameDefs d, Unit by, Building b, int damage, HitFrom from)
         {
             if (damage <= 0 || !On(s, d)) return damage;
+            if (by != null) damage = StreamSpoils.Damage(s, d, by, damage);
             var kind = KindOf(s, d, by, from);
             var def = Find(Rules(d).buildings, ref Rules(d).buildingById, d.buildings[b.Def].id);
             return After(damage, kind == DamageKind.Magic ? def.magicResist : def.armor, Penetration(s, d, by, kind));
