@@ -33,6 +33,8 @@ namespace AgeOfVillages.Sim
         int[] goals = new int[1];
         int goalCount;
         bool built;
+        // The core game: the far town's fields settle ties the other way round (see Stream.Turn).
+        bool turned;
         FlowGround land;
         int builtVersion, landMade, goalBuildingId;
         int windowX0, windowY0, windowW, windowH, stride;
@@ -161,7 +163,8 @@ namespace AgeOfVillages.Sim
         internal static FlowField GetPoint(MatchState s, GameDefs d, int player, TilePos to)
         {
             if (player < 0 || player >= s.Players.Length) return null;
-            int x = Math.Max(0, Math.Min(s.Map.Width - 1, to.X)) & ~1, y = Math.Max(0, Math.Min(s.Map.Height - 1, to.Y)) & ~1;
+            int odd = Stream.Turn(s, d, player) < 0 ? 1 : 0; // the core game: the far town rounds the other way
+            int x = Math.Max(0, Math.Min(s.Map.Width - 1, to.X)) & ~1 | odd, y = Math.Max(0, Math.Min(s.Map.Height - 1, to.Y)) & ~1 | odd;
             var cache = FlowFieldCache.Of(s, d);
             int tile = y * s.Map.Width + x, key = tile * 8 + player;
             if (!cache.PointFields.TryGetValue(key, out var f))
@@ -200,12 +203,13 @@ namespace AgeOfVillages.Sim
 
         // Brings the field up to the state as it stands now. The field is one certain function of the state: a tile's cost
         // is its cheapest route, and its next tile is, of the neighbours on such a route, the one with the lowest cost
-        // and then the lowest index. So it does not matter how it is reached: when only some tiles changed since the
+        // and then the lowest index (the highest when turned). So it does not matter how it is reached: when only some tiles changed since the
         // last build, only the routes over them are worked out again (Repair); otherwise all of it is (Fill). An ally's
         // field to the same place is simply taken over.
         void Build(MatchState s, GameDefs d, FlowFieldCache cache)
         {
             builtVersion = s.Occupancy.Version;
+            turned = Stream.Turn(s, d, player) < 0;
             int x0 = 0, y0 = 0, x1 = width - 1, y1 = height - 1;
             if (guardSpot >= 0) Defence.ZoneWindow(s, d, player, out x0, out y0, out x1, out y1);
             if (cost == null || x0 != windowX0 || y0 != windowY0 || x1 - x0 + 1 != windowW || y1 - y0 + 1 != windowH) SetWindow(x0, y0, x1 - x0 + 1, y1 - y0 + 1);
@@ -248,7 +252,7 @@ namespace AgeOfVillages.Sim
             for (int i = 0; i < fields.Length; i++)
             {
                 var f = fields[i];
-                if (f == null || f == this || !f.built || f.lane != lane || f.land != land || f.landMade != land.Made || f.goalCount != cache.Work.GoalCount) continue;
+                if (f == null || f == this || !f.built || f.lane != lane || f.land != land || f.landMade != land.Made || f.turned != turned || f.goalCount != cache.Work.GoalCount) continue;
                 bool same = true;
                 for (int g = 0; g < f.goalCount && same; g++) same = f.goals[g] == cache.Work.Goals[g];
                 if (same) return f;
@@ -305,7 +309,7 @@ namespace AgeOfVillages.Sim
                 var b = FlowFieldCache.Of(s, d).LaneGoal(s, d, player, lane);
                 var def = d.buildings[b.Def];
                 goalBuildingId = b.Id;
-                goal = new TilePos(b.Origin.X + def.width / 2, b.Origin.Y + def.height / 2);
+                goal = Stream.Middle(s, d, b.Owner, b.Origin, def.width, def.height);
             }
             else if (targetId == Targets.Home(s))
             {
@@ -365,7 +369,7 @@ namespace AgeOfVillages.Sim
                     if (total < old) { cost[u] = total; next[u] = v; work.Put(total, u); continue; }
                     int by = next[u];
                     // (A seed has no next while the neighbour its cost came from is itself a seed that got a better one.)
-                    if (by < 0 || dist < cost[by] || (dist == cost[by] && v < by)) next[u] = v;
+                    if (by < 0 || dist < cost[by] || (dist == cost[by] && v < by != turned)) next[u] = v;
                 }
             }
             work.Settled += settled;
@@ -508,7 +512,7 @@ namespace AgeOfVillages.Sim
                 if (from < 0 || from >= cost[u]) continue;
                 int w = StepCost(u, v, k);
                 if (w < 0 || from + w != cost[u]) continue;
-                if (best < 0 || from < cost[best] || (from == cost[best] && v < best)) best = v;
+                if (best < 0 || from < cost[best] || (from == cost[best] && v < best != turned)) best = v;
             }
             next[u] = best;
         }
@@ -521,22 +525,23 @@ namespace AgeOfVillages.Sim
         {
             var plainCost = new int[cost.Length];
             var plainNext = new int[cost.Length];
-            var open = new System.Collections.Generic.SortedSet<long>(); // by cost, then by tile
+            var open = new System.Collections.Generic.SortedSet<long>(); // by cost, then by tile (the highest first when turned)
+            int flip = turned ? int.MaxValue : 0;
             for (int i = 0; i < cost.Length; i++) { plainCost[i] = cost[i] == -1 ? -1 : Unreachable; plainNext[i] = -1; }
-            for (int i = 0; i < goalCount; i++) { plainCost[goals[i]] = 0; plainNext[goals[i]] = goals[i]; open.Add(goals[i]); }
+            for (int i = 0; i < goalCount; i++) { plainCost[goals[i]] = 0; plainNext[goals[i]] = goals[i]; open.Add(goals[i] ^ flip); }
             while (open.Count > 0)
             {
                 long least = open.Min;
                 open.Remove(least);
-                int v = (int)(least & 0xFFFFFFFFL);
+                int v = (int)(least & 0xFFFFFFFFL) ^ flip;
                 for (int k = 0; k < step.Length; k++)
                 {
                     int u = v + step[k], w = plainCost[u] < 0 ? -1 : StepCost(u, v, StepBack(k));
                     if (w < 0 || plainCost[v] + w >= plainCost[u]) continue;
-                    open.Remove(((long)plainCost[u] << 32) | (uint)u);
+                    open.Remove(((long)plainCost[u] << 32) | (uint)(u ^ flip));
                     plainCost[u] = plainCost[v] + w;
                     plainNext[u] = v;
-                    open.Add(((long)plainCost[u] << 32) | (uint)u);
+                    open.Add(((long)plainCost[u] << 32) | (uint)(u ^ flip));
                 }
             }
             for (int i = 0; i < cost.Length; i++) if (cost[i] != plainCost[i] || next[i] != plainNext[i]) return false;

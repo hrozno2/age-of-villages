@@ -118,7 +118,7 @@ namespace AgeOfVillages.Sim
             {
                 int index = ((facing + k * perimeter / slots - shift) % perimeter + perimeter) % perimeter;
                 var ideal = RingTile(x0, y0, w, h, index);
-                spots[k] = FreeSpot(s, zone, hall, o, ideal, spots, k);
+                spots[k] = FreeSpot(s, zone, hall, o, ideal, spots, k, Stream.Turn(s, d, player));
             }
             return spots;
         }
@@ -137,15 +137,15 @@ namespace AgeOfVillages.Sim
         }
 
         // The tile nearest the ideal one that is on the map, in the zone, free of buildings, off the hall's door ring
-        // and not already another slot's spot; ties go to the first in row-major order. The ideal tile when none is.
-        static TilePos FreeSpot(MatchState s, Placement.Zone zone, BuildingDef hall, TilePos o, TilePos ideal, TilePos[] taken, int count)
+        // and not already another slot's spot; ties go to the first in row-major order (the last for the core game's far town). The ideal tile when none is.
+        static TilePos FreeSpot(MatchState s, Placement.Zone zone, BuildingDef hall, TilePos o, TilePos ideal, TilePos[] taken, int count, int turn)
         {
             var best = ideal;
             long bestDist = long.MaxValue;
-            for (int y = ideal.Y - SpotSearch; y <= ideal.Y + SpotSearch; y++)
-                for (int x = ideal.X - SpotSearch; x <= ideal.X + SpotSearch; x++)
+            for (int dy = -SpotSearch; dy <= SpotSearch; dy++)
+                for (int dx = -SpotSearch; dx <= SpotSearch; dx++)
                 {
-                    long dx = x - ideal.X, dy = y - ideal.Y;
+                    int x = ideal.X + dx * turn, y = ideal.Y + dy * turn;
                     long dist = dx * dx + dy * dy;
                     if (dist >= bestDist || !Placement.Walkable(s, x, y) || !zone.Contains(x, y)) continue;
                     if (x >= o.X - 1 && x <= o.X + hall.width && y >= o.Y - 1 && y <= o.Y + hall.height) continue;

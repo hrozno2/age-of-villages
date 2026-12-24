@@ -132,6 +132,16 @@ namespace AgeOfVillages.Sim
 
         public static bool On(MatchState s) { return HouseRules.On(s, HouseRule.Stream); }
 
+        /// <summary>-1 in the core game for the town past the middle of the map, which looks for things the other way round, so that both towns find the same places; else 1.</summary>
+        internal static int Turn(MatchState s, GameDefs d, int player) { return On(s) ? Land.SideOf(s, d, player) : 1; }
+
+        /// <summary>The middle tile of the owner's building; of two, the one nearer the middle of the map.</summary>
+        internal static TilePos Middle(MatchState s, GameDefs d, int owner, TilePos origin, int width, int height)
+        {
+            int less = Turn(s, d, owner) < 0 ? 1 : 0;
+            return new TilePos(origin.X + (width - less) / 2, origin.Y + (height - less) / 2);
+        }
+
         static bool Trains(GameDefs d, int def) { return !string.IsNullOrEmpty(d.buildings[def].unlocksUnit); }
 
         /// <summary>Faults in stream.squads: every squad has five different heroes of the defs.</summary>
@@ -405,7 +415,7 @@ namespace AgeOfVillages.Sim
             spot = default(TilePos);
             int down = FallenTowers(s, d, player, lane);
             bool fell = false;
-            foreach (var t in s.Map.LaneTowers) if (t.Lane == lane && t.Tier == down && Sides.Hostile(s, t.Owner, player)) { spot = t.Origin; fell = true; }
+            foreach (var t in s.Map.LaneTowers) if (t.Lane == lane && t.Tier == down && Sides.Hostile(s, t.Owner, player)) { spot = Middle(s, d, t.Owner, t.Origin, 2, 2); fell = true; }
             if (!fell) return false;
             var at = Geo.TileCenter(spot);
             long reach = d.houseRules.stream.spotReach;
@@ -444,7 +454,7 @@ namespace AgeOfVillages.Sim
         public static Unit Field(MatchState s, GameDefs d, Building b, int lane, int unit)
         {
             var def = d.buildings[b.Def];
-            var door = WonSpot(s, d, b.Owner, lane, out var spot) ? spot : new TilePos(b.Origin.X + def.width / 2, b.Origin.Y + def.height / 2);
+            var door = WonSpot(s, d, b.Owner, lane, out var spot) ? spot : Middle(s, d, b.Owner, b.Origin, def.width, def.height);
             if (!WaveSystem.FreeTileNear(s, d, b.Owner, lane, door, new List<TilePos>(), out var tile)) return null;
             // A place in the old board's shape, so heroes' bonds and the lanes' formations know the soldier's row and trail.
             string row = d.units[unit].preferredRow;

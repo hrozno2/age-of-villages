@@ -17,21 +17,29 @@ namespace AgeOfVillages.Sim.Tests
                 map.ResourcePoints = map.ResourcePoints.Select(c => { c.Pos = T(c.Pos); return c; }).ToArray();
                 map.Arroyo = map.Arroyo.Select(T).ToArray();
             }
-            return new Match(new MatchSetup { Map = map, Seed = seed, TeamSize = 5, HouseRules = "stream" }, TestWorld.LoadDefs());
+            var defs = TestWorld.LoadDefs(); if (turned) { defs.shop.siteOffsetX = 5; defs.shop.siteOffsetY = 1; } // the shop behind the far hall
+            return new Match(new MatchSetup { Map = map, Seed = seed, TeamSize = 5, HouseRules = "stream" }, defs);
         }
-        [Test, Explicit] public void Walks()
+        [Test, Explicit] public void Turn()
         {
-            var log = new System.Text.StringBuilder(); var m = New(1, false); var s = m.State; var bots = new[] { new BotController(1, 1), new BotController(0, 1) }; var o = new List<Command>(); var last = new string[2];
-            int hd = DefIndex.Building(m.Defs, Placement.TownHallId);
-            log.Append("start " + s.Builders[0].Pos.X + "," + s.Builders[0].Pos.Y + " / turned " + (128000 - s.Builders[1].Pos.X) + "," + (128000 - s.Builders[1].Pos.Y) + "\n");
-            foreach (var b in s.Buildings) log.Append("  has " + m.Defs.buildings[b.Def].id + " of " + b.Owner + " " + b.Origin.X + "," + b.Origin.Y + "\n");
-            while (s.Tick < 400)
+            var log = new System.Text.StringBuilder(); int upto = int.Parse(Environment.GetEnvironmentVariable("BAL_TICKS") ?? "3600"), from = int.Parse(Environment.GetEnvironmentVariable("BAL_FROM") ?? "1"), many = int.Parse(Environment.GetEnvironmentVariable("BAL_SEEDS") ?? "1");
+            for (int seed = from; seed < from + many; seed++)
             {
-                if (s.Tick % MatchSession.BotThinkInterval == 0) foreach (var x in bots) { o.Clear(); x.Think(m, o); foreach (var c in o) m.Enqueue(c); }
-                m.Tick();
-                for (int p = 0; p < 2; p++) { var b = s.Builders[p]; string path = b.Path == null ? "none" : string.Join(" ", b.Path.Select(q => p == 0 ? q : T(q)).Select(q => q.X + "," + q.Y)); if (path != last[p]) log.Append("tick " + s.Tick + " seat " + p + " path (as from the near corner) " + path + "\n"); last[p] = path; }
+                Match a = New(seed, false), b = New(seed, true); var seen = new HashSet<int>(); int shown = 0;
+                var ba = new[] { new BotController(1, seed), new BotController(0, seed + 7919) }; var bb = new[] { new BotController(1, seed), new BotController(0, seed + 7919) }; var o = new List<Command>();
+                foreach (var u in a.State.Units) b.State.Units.Find(k => k.Id == u.Id).Pos = new Vec2i(128000 - u.Pos.X, 128000 - u.Pos.Y); // the same start
+                while (a.State.Tick < upto)
+                {
+                    foreach (var (m, bs) in new[] { (a, ba), (b, bb) }) if (m.State.Tick % MatchSession.BotThinkInterval == 0) foreach (var x in bs) { o.Clear(); x.Think(m, o); foreach (var c in o) m.Enqueue(c); }
+                    a.Tick(); b.Tick(); var of = b.State.Units.ToDictionary(u => u.Id);
+                    foreach (var x in a.State.Buildings) { if (seen.Contains(-x.Id)) continue; var y = b.State.Buildings.Find(k => k.Id == x.Id); var bd = a.Defs.buildings[x.Def];
+                        string p = y == null ? "none" : a.Defs.buildings[y.Def].id + " " + (128 - bd.width - y.Origin.X) + "," + (128 - bd.height - y.Origin.Y); string q = bd.id + " " + x.Origin.X + "," + x.Origin.Y; if (p != q) { seen.Add(-x.Id); if (shown++ < 16) log.Append("seed " + seed + " tick " + a.State.Tick + " seat " + x.Owner + " building " + q + " turned: " + p + "\n"); } }
+                    foreach (var u in a.State.Units) { if (seen.Contains(u.Id) || u.Owner > 1) continue; string who = "seat " + u.Owner + " " + (u.IsHero ? "hero " + a.Defs.heroes[a.State.Heroes[u.HeroIndex].Def].id + " " + a.State.Heroes[u.HeroIndex].Mode : u.Owner < 0 ? "monster" : a.Defs.units[u.Def].id);
+                        string p = of.TryGetValue(u.Id, out var w) ? (128000 - w.Pos.X) + "," + (128000 - w.Pos.Y) : "none", q = u.Pos.X + "," + u.Pos.Y; int off = w == null ? 0 : Math.Abs(128000 - w.Pos.X - u.Pos.X) + Math.Abs(128000 - w.Pos.Y - u.Pos.Y);
+                        if (w == null || off > 0) { seen.Add(u.Id); if (shown++ < 16) log.Append("seed " + seed + " tick " + a.State.Tick + " " + who + " #" + u.Id + " trail " + u.Lane + " at " + q + " turned: " + p + "\n"); } }
+                }
             }
-            Console.WriteLine("## Balance batch walks\n" + log);
+            Console.WriteLine("## Balance batch turn\n" + log);
         }
 
         [Test, Explicit] public void Builds()
