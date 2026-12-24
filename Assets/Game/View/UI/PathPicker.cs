@@ -23,7 +23,7 @@ namespace AgeOfVillages.View
 
         MatchRunner runner;
         HudController hudc;
-        VisualElement panel, tabsRow, cards, hudRoot;
+        VisualElement panel, tabsRow, cards;
         Label title, sub, town; // HUD theme round: town, the posse's build list under the cards
         int slot = -1, shownDef = -1, shownSlot = -1, askedSeen;
         int factsTick = int.MinValue, factsDef = -1;
@@ -75,7 +75,6 @@ namespace AgeOfVillages.View
             town = HudArt.Text("", "path-picker__town action-button__hidden", panel, "path-picker-town");
             var hud = root.Q("hud") ?? root;
             hud.Add(panel);
-            hudRoot = hud;
             slot = shownDef = shownSlot = -1;
             factsTick = int.MinValue; factsDef = -1;
             open = false;
@@ -205,7 +204,7 @@ namespace AgeOfVillages.View
             if (open && slot < 0) { slot = NextAsking(m, -1); if (slot < 0) open = false; }
             // The Hero Shop has its own path rows, and the held scoreboard covers the middle: the pick waits behind them.
             if (hudc == null) hudc = Object.FindAnyObjectByType<HudController>();
-            bool behind = (hudc != null && hudc.State != null && hudc.State.ShopOpen) || (hudRoot != null && hudRoot.ClassListContains("hud--scoreboard"));
+            bool behind = hudc != null && hudc.State != null && (hudc.State.ShopOpen || hudc.State.ScoreboardHeld);
             bool showing = open && slot >= 0 && !behind;
             if (showing && panel.ClassListContains("hidden")) HudSkin.Enter(panel); // HUD theme round
             panel.EnableInClassList("hidden", !showing);
@@ -279,7 +278,7 @@ namespace AgeOfVillages.View
             int me = runner.HumanPlayer;
             if (open && StreamSquadPath.Locked(s, d, me)) open = false;
             if (hudc == null) hudc = Object.FindAnyObjectByType<HudController>();
-            bool behind = (hudc != null && hudc.State != null && hudc.State.ShopOpen) || (hudRoot != null && hudRoot.ClassListContains("hud--scoreboard"));
+            bool behind = hudc != null && hudc.State != null && (hudc.State.ShopOpen || hudc.State.ScoreboardHeld);
             bool showing = open && !behind;
             if (showing && panel.ClassListContains("hidden")) HudSkin.Enter(panel);
             panel.EnableInClassList("hidden", !showing);

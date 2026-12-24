@@ -102,6 +102,6 @@
     { "id": "delete", "name": "Delete", "line": "Cancel or tear down the building you picked" },
     { "id": "speed", "name": "T", "line": "Normal or double speed (not in a LAN match)" },
     { "id": "save", "name": "F5   F9", "line": "Quick save and quick load" },
-    { "id": "mute", "name": "M   -   =", "line": "Mute, volume down and up" }
+    { "id": "mute", "name": "M   -   =", "line": "Sound off and on, quieter, louder; a sign by the score says so" }
   ]
 }

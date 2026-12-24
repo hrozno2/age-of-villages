@@ -277,9 +277,14 @@ namespace AgeOfVillages.Sim
         {
             foreach (var b in Rules(d).builds)
             {
-                if (b.buildings != null && b.buildings.Contains(id)) return true;
-                foreach (var o in Pair(b)) if (o.buildings != null && o.buildings.Contains(id)) return true;
+                if ((b.buildings != null && b.buildings.Contains(id)) || Gives(b.town, id) || Gives(b.boomtown, id)) return true;
             }
+            return false;
+        }
+
+        static bool Gives(List<BoardOption> pair, string id)
+        {
+            if (pair != null) foreach (var o in pair) if (o.buildings != null && o.buildings.Contains(id)) return true;
             return false;
         }
 
@@ -391,12 +396,24 @@ namespace AgeOfVillages.Sim
             return IsStation(d, def) && First(s, d, player, o => o.stationFree) != null;
         }
 
+        // Whether a pick opens this building from the first hall on. Its own loop: the screens ask it every tick, and First takes a new lambda each time.
+        static bool Early(MatchState s, GameDefs d, int player, string id)
+        {
+            if (!On(s, d) || player < 0 || player >= s.Players.Length) return false;
+            for (int k = 0; k < Slots(d); k++)
+            {
+                var o = Pick(s, d, player, k);
+                if (o != null && o.early != null && o.early.Contains(id)) return true;
+            }
+            return false;
+        }
+
         /// <summary>The hall tier this building needs for the player (Rail Raiders opens the station sooner).</summary>
         public static int HallTierFor(MatchState s, GameDefs d, int player, int def)
         {
             int tier = d.buildings[def].hallTier;
             string id = d.buildings[def].id;
-            if (First(s, d, player, o => o.early != null && o.early.Contains(id)) != null) return 1;
+            if (Early(s, d, player, id)) return 1;
             if (!IsStation(d, def)) return tier;
             var o = First(s, d, player, x => x.stationTier > 0);
             return o != null ? Math.Min(tier, o.stationTier) : tier;

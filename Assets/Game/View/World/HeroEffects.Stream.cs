@@ -10,11 +10,10 @@ namespace AgeOfVillages.View
     public sealed partial class HeroEffects
     {
         static readonly Color Smoke = new Color(0.55f, 0.85f, 0.35f);
-        static readonly Color Earth = new Color(0.72f, 0.56f, 0.38f);
         static readonly Color DustBrown = new Color(0.5f, 0.37f, 0.24f, 0.8f);
         static readonly Color DustHaze = new Color(0.46f, 0.35f, 0.24f, 0.55f);
         static readonly Color DustSlash = new Color(0.55f, 0.42f, 0.28f, 0.6f);
-        static readonly Color Rage = new Color(1f, 0.35f, 0.05f), Sap = new Color(0.1f, 0.95f, 0.2f);
+        static readonly Color Rage = new Color(1f, 0.35f, 0.05f, 0.7f), Sap = new Color(0.1f, 0.95f, 0.2f);
         int streamSeen = -1, peoplesBeat = -1;
 
         void StreamSync(MatchState s, GameDefs d)
@@ -28,6 +27,7 @@ namespace AgeOfVillages.View
                 if (streamSeen < st.Dropped) continue;
                 var e = st.Events[streamSeen - st.Dropped];
                 if (e.Kind == HouseRuleEventKind.Neighbour) { NeighbourEvent(d, e); continue; }
+                if (e.Kind == HouseRuleEventKind.Roar) { Roar(s, d, e.Player); continue; }
                 if (e.Kind != HouseRuleEventKind.HeroArea && e.Kind != HouseRuleEventKind.TrapBlast && e.Kind != HouseRuleEventKind.ScrapBlast) continue;
                 var at = WorldGround.On(WorldSpace.FromMilli(e.At));
                 if (!FogOfWar.Sees(at)) continue;
@@ -54,7 +54,7 @@ namespace AgeOfVillages.View
             if (blast || p.effect == StreamNeighbours.FirstStun)
             {
                 var c = NeighbourView.Gift(d, 1 << e.Gold);
-                effects.Flash(at + Vector3.up * 0.5f, reach, c);
+                effects.Spark(at + Vector3.up * 0.5f, 0.5f, c);
                 effects.Ring(at, reach, c);
                 if (blast) effects.Debris(at, 0.5f, 5); else effects.Dust(at, 0.5f, 4);
                 return;
@@ -65,37 +65,42 @@ namespace AgeOfVillages.View
             StrongerMarks.Over(at, p.effect == StreamNeighbours.Gold ? "+" + p.amount + " gold" : p.name);
         }
 
-        // Once a second: a roaring orc town's soldier buildings beat with fire, and an elf Grove that heals somebody lights
-        // up green out to its reach, with a rising glow on each soldier it heals.
+        static bool TrainsSoldiers(GameDefs d, Building b) { return b.Complete && b.Hp > 0 && !string.IsNullOrEmpty(d.buildings[b.Def].unlocksUnit); }
+
+        static Vector3 Middle(GameDefs d, Building b) { return WorldGround.On(WorldSpace.FromMilli(StreamElves.Middle(d, b.Def, b.Origin))); }
+
+        // An orc town begins to roar: one burst of red smoke over each of its soldier buildings.
+        void Roar(MatchState s, GameDefs d, int owner)
+        {
+            foreach (var b in s.Buildings)
+            {
+                if (b.Owner != owner || !TrainsSoldiers(d, b)) continue;
+                var at = Middle(d, b);
+                if (!FogOfWar.Sees(at)) continue;
+                effects.Ring(at, 2.2f, Rage, 0.9f);
+                effects.Fog(at + Vector3.up * 1.6f, 0.6f, 3, Rage);
+            }
+        }
+
+        // Once a second: one red cloud over each soldier building of a roaring orc town (over the roofs, or the houses hide
+        // it) while the roar lasts, and a rising glow on each soldier an elf Grove heals.
         void PeoplesBeat(MatchState s, GameDefs d)
         {
             foreach (var b in s.Buildings)
             {
                 if (!b.Complete || b.Hp <= 0) continue;
-                bool rage = RuckusSystem.Roaring(s, b.Owner) && !string.IsNullOrEmpty(d.buildings[b.Def].unlocksUnit), grove = StreamElves.IsGrove(d, b.Def);
-                if (!rage && !grove) continue;
-                var at = WorldGround.On(WorldSpace.FromMilli(StreamElves.Middle(d, b.Def, b.Origin)));
+                bool rage = RuckusSystem.Roaring(s, b.Owner) && TrainsSoldiers(d, b);
+                if (!rage && !StreamElves.IsGrove(d, b.Def)) continue;
+                var at = Middle(d, b);
                 if (!FogOfWar.Sees(at)) continue;
-                if (rage)
-                {
-                    effects.Ring(at, 2.2f, Rage, 0.9f);
-                    effects.GroundLight(at, 2.6f, Rage, 0.9f);
-                    effects.Fog(at + Vector3.up * 1.6f, 0.6f, 3, new Color(Rage.r, Rage.g, Rage.b, 0.7f));
-                    continue;
-                }
+                if (rage) { effects.Fog(at + Vector3.up * 1.6f, 0.6f, 1, Rage); continue; }
                 float reach = StreamElves.Rules(d).healReach / (float)Geo.Tile;
-                bool any = false;
                 foreach (var u in s.Units)
                 {
                     if (u.Owner != b.Owner || u.IsHero || u.Hp <= 0 || u.Hp >= u.MaxHp) continue;
                     var feet = WorldGround.On(WorldSpace.FromMilli(u.Pos));
-                    if ((feet - at).sqrMagnitude > reach * reach) continue;
-                    any = true;
-                    effects.Heal(feet, 1f, Sap);
+                    if ((feet - at).sqrMagnitude <= reach * reach) effects.Heal(feet, 1f, Sap);
                 }
-                if (!any) continue;
-                effects.Ring(at, reach, Sap, 0.9f);
-                effects.GroundLight(at, reach, Sap, 0.9f);
             }
         }
 
@@ -114,43 +119,26 @@ namespace AgeOfVillages.View
             switch (look)
             {
                 case "shots":
-                    for (int k = 0; k < n; k++)
-                    {
-                        float delay = k * 0.035f;
-                        effects.Shot(from, points[k], CombatEffects.Kind.Bullet, Gold, delay);
-                        effects.Spark(points[k], 0.4f, Gold, delay + 0.08f);
-                        effects.Puff(Ground(points[k]), 0.3f, 2, Earth, delay + 0.08f);
-                    }
-                    effects.Muzzle(from, at, 0.6f, Gold);
+                    for (int k = 0; k < n; k++) effects.Shot(from, points[k], CombatEffects.Kind.Bullet, Gold, k * 0.035f);
+                    effects.Muzzle(from, at, 0.6f, Gold, 0f, CombatEffects.HeroSmoke);
                     effects.Ring(at, r, Gold, 0.6f);
-                    effects.GroundLight(at, r, Gold, 0.5f);
                     break;
                 case "flash":
-                    effects.Pillar(at, 5f, Hymn, 0.8f);
-                    effects.Flash(at + Vector3.up * 1.2f, r * 0.9f, Color.white);
-                    effects.Rays(at, r, Hymn, 0.8f);
+                    effects.Pillar(at, 2.4f, Hymn, 0.8f);
                     effects.Ring(at, r, Hymn, 0.8f);
-                    effects.GroundLight(at, r * 1.1f, Hymn, 1f);
-                    for (int k = 0; k < n; k += 2) effects.Spark(points[k], 0.5f, Hymn, 0.1f + k * 0.02f);
                     break;
                 case "spark":
-                    effects.Spark(at + Vector3.up * 1.2f, 1.4f, Palette.Electric);
-                    for (int k = 0; k < n; k++)
-                    {
-                        effects.Shot(at + Vector3.up * 1.2f, points[k], CombatEffects.Kind.Arc, Palette.Electric, k * 0.03f);
-                        effects.Flash(points[k], 0.5f, Palette.Electric, k * 0.03f);
-                    }
+                    effects.Spark(at + Vector3.up * 1.2f, 0.7f, Palette.Electric);
+                    for (int k = 0; k < n; k++) effects.Shot(at + Vector3.up * 1.2f, points[k], CombatEffects.Kind.Arc, Palette.Electric, k * 0.03f);
                     effects.Ring(at, r, Palette.Electric, 0.6f);
-                    effects.GroundLight(at, r, Palette.Electric, 0.6f);
                     break;
                 case "blast":
                     effects.Dynamite(from + Vector3.up * 0.2f, at, r, 0.5f); // with its ring, smoke and scorch
-                    for (int k = 0; k < n; k += 2) effects.Spark(points[k], 0.7f, Blast, 0.5f + k * 0.015f);
                     effects.Debris(at + Vector3.up * 0.3f, 0.8f, 16);
                     break;
                 case "dust":
                     // Earthy, not a white cloud: a low brown haze, brown puffs where hooves strike, dull tan slashes.
-                    effects.Fog(at + Vector3.up * 0.4f, r * 0.55f, 5, DustHaze);
+                    effects.EdgeFog(at + Vector3.up * 0.4f, r, DustHaze);
                     effects.Ring(at, r, DustBrown, 0.7f);
                     for (int k = 0; k < n; k++)
                     {
@@ -160,28 +148,26 @@ namespace AgeOfVillages.View
                     break;
                 case "smoke":
                     effects.Vial(from, at, 0.4f);
-                    effects.Fog(at + Vector3.up * 0.5f, r * 0.7f, 8, new Color(Smoke.r, Smoke.g, Smoke.b, 0.75f), 0.4f);
+                    effects.EdgeFog(at + Vector3.up * 0.5f, r, new Color(Smoke.r, Smoke.g, Smoke.b, 0.75f), 0.4f);
                     effects.Ring(at, r, Smoke, 0.8f, 0.4f);
-                    effects.GroundLight(at, r, Smoke, 0.9f, 0.4f);
                     for (int k = 0; k < n; k += 2) effects.Puff(Ground(points[k]), 0.4f, 2, Smoke, 0.45f + k * 0.02f);
                     break;
                 default:
                     effects.Ring(at, r, Palette.Team(owner), 0.7f);
-                    effects.Flash(at + Vector3.up, r * 0.5f, Palette.Team(owner));
+                    effects.Spark(at + Vector3.up, 0.8f, Palette.Team(owner));
                     break;
             }
         }
 
-        /// <summary>A charge going off: a flash, a ring out to its reach, earth and smoke thrown up.</summary>
+        /// <summary>A charge going off: a fireball, a ring out to its reach, earth and smoke thrown up.</summary>
         public void TrapBlast(Vector3 at, float radius)
         {
             float r = Mathf.Max(1f, radius);
-            effects.Flash(at + Vector3.up * 0.5f, r * 0.7f, Blast);
-            effects.Spark(at + Vector3.up * 0.4f, 1.4f, Blast);
+            effects.Spark(at + Vector3.up * 0.4f, 0.5f + r * 0.25f, Blast);
             effects.Ring(at, r, Blast, 0.6f);
             effects.Debris(at + Vector3.up * 0.2f, 0.7f, 14);
-            effects.Dust(at, 1.2f, 10);
-            effects.Fog(at + Vector3.up * 0.8f, r * 0.5f, 4, new Color(0.3f, 0.26f, 0.24f, 0.8f), 0.1f);
+            effects.Dust(at, 0.7f, 6);
+            effects.EdgeFog(at + Vector3.up * 0.8f, r, new Color(0.3f, 0.26f, 0.24f, 0.8f), 0.1f);
             effects.Scorch(at, r * 0.6f);
         }
 

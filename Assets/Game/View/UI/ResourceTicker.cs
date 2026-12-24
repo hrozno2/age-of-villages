@@ -18,6 +18,7 @@ namespace AgeOfVillages.View
         static readonly string[] Resources = { "Food", "Wood", "Gold" };
 
         MatchRunner runner;
+        HudController hudc;
         readonly Label[] values = new Label[3], incomes = new Label[3], pops = new Label[3];
         readonly int[] lastStock = new int[3], shownIncome = new int[3];
         int shownTick = int.MinValue;
@@ -29,6 +30,7 @@ namespace AgeOfVillages.View
         public void Build(VisualElement root, MatchRunner matchRunner)
         {
             runner = matchRunner;
+            hudc = Object.FindAnyObjectByType<HudController>();
             hud = root.Q("hud") ?? root;
             for (int i = 0; i < 3; i++)
             {
@@ -71,7 +73,7 @@ namespace AgeOfVillages.View
                 int was = lastStock[i];
                 lastStock[i] = stock;
                 if (!fresh && was != int.MinValue && Mathf.Abs(stock - was) >= PopAt && !HudSkin.Still) Pop(i, stock - was);
-                int rate = (int)(EconomySystem.RatePerMinute(s, m.Defs, runner.HumanPlayer, Resources[i]) / 1000);
+                int rate = hudc.Rates.Shown(Resources[i]); // worked out this tick already
                 if (rate == shownIncome[i]) continue;
                 shownIncome[i] = rate;
                 incomes[i].text = rate == 0 ? "±0" : HudSkin.Signed(rate);
