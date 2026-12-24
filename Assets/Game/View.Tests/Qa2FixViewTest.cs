@@ -12,6 +12,8 @@ namespace AgeOfVillages.View.Tests
     // Regression tests for the view findings of the second QA pass (docs/superpowers/qa-2026-12-15.md).
     public class Qa2FixViewTest
     {
+        [TearDown] public void ForgetSetup() { typeof(SkirmishSetup).GetProperty("Last").SetValue(null, null); }
+
         [UnitySetUp]
         public IEnumerator WaitForStartup()
         {

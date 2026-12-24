@@ -86,6 +86,7 @@ namespace AgeOfVillages.View.Tests
         [TearDown]
         public void Close()
         {
+            typeof(SkirmishSetup).GetProperty("Last").SetValue(null, null); // the next test may open a match by itself
             LanGame.Clear();
             PlayerPrefs.DeleteKey(SkirmishSetup.WeatherKey); // the weather picked for the hosted game is not the next test's
             PlayerPrefs.DeleteKey(SkirmishSetup.WeatherForKey);
