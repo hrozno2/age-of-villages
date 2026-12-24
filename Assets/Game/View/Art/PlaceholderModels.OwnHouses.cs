@@ -11,10 +11,10 @@ namespace AgeOfVillages.View
         static void BrawlPit(Spec s, Swatch team)
         {
             const float gap = 0.44f; // half the gate's gap in the round, in radians
-            int n = body.Fine ? 15 : 10;
+            int n = body.Fine ? 15 : 10, edge = body.Fine ? 20 : 12, stake = body.Fine ? 6 : 4;
             Vector3 On(float a, float r, float y) { return new Vector3(Mathf.Sin(a) * r, y, -Mathf.Cos(a) * r); } // a 0 at the gate
-            body.Cylinder(Vector3.zero, 0.98f, 0.96f, 0.02f, 20, Swatch.Dirt, Swatch.Dirt);
-            body.Cylinder(Vector3.zero, 0.6f, 0.6f, 0.035f, 20, Swatch.Hay, Swatch.MesaLight);
+            body.Cylinder(Vector3.zero, 0.98f, 0.96f, 0.02f, edge, Swatch.Dirt, Swatch.Dirt);
+            body.Cylinder(Vector3.zero, 0.6f, 0.6f, 0.035f, edge, Swatch.Hay, Swatch.MesaLight);
             var p = new Vector3[8];
             for (int i = 0; i < n; i++)
             {
@@ -29,8 +29,8 @@ namespace AgeOfVillages.View
                 }
                 // Sharpened stakes round the outside.
                 var foot = On(a0, 0.97f, 0f);
-                body.Cylinder(foot, 0.05f, 0.045f, 0.56f * climb, 6, Swatch.Bark, Swatch.Bark, false);
-                body.Cylinder(foot + Vector3.up * 0.56f * climb, 0.045f, 0f, 0.13f, 6, Swatch.Plank, Swatch.Plank, false);
+                body.Cylinder(foot, 0.05f, 0.045f, 0.56f * climb, stake, Swatch.Bark, Swatch.Bark, false);
+                body.Cylinder(foot + Vector3.up * 0.56f * climb, 0.045f, 0f, 0.13f, stake, Swatch.Plank, Swatch.Plank, false);
             }
             // The great fist at the back, on a stump, a gong beside it.
             body.Cylinder(new Vector3(0, 0f, 0.74f), 0.36f, 0.3f, 0.74f, 10, Swatch.Bark, Swatch.Plank);
@@ -96,14 +96,14 @@ namespace AgeOfVillages.View
             for (int e = 0; e < 2; e++) Post(-0.74f + e * 0.88f, -0.38f, b, b + 0.74f, 0.07f, Swatch.TimberDark);
             SignRifle(new Vector3(0.02f, b + 0.98f, -0.3f), 1.7f);
             Antlers(new Vector3(0f, b + 1.2f, -0.1f), 0.95f, 0f, Swatch.HorseDark);
+            for (int e = -1; e <= 1; e += 2) body.Block(new Vector3(e * 0.055f, b + 1.17f, -0.24f), new Vector3(0.055f, 0.07f, 0.04f), Swatch.FeltBlack); // the skull's eyes
             // The stand, a rifle laid over its rail.
             for (int i = 0; i < 4; i++) Post(0.46f + (i % 2 == 0 ? -0.2f : 0.2f), -0.62f + (i < 2 ? -0.2f : 0.2f), 0f, 0.5f, 0.07f, Swatch.TimberDark);
             body.Block(new Vector3(0.46f, 0.48f, -0.62f), new Vector3(0.54f, 0.07f, 0.54f), Swatch.Plank);
-            Rail(new Vector3(0.22f, 0.55f, -0.87f), new Vector3(0.7f, 0.55f, -0.87f), 0.22f, 3, Swatch.Timber);
-            Rail(new Vector3(0.71f, 0.55f, -0.87f), new Vector3(0.71f, 0.55f, -0.37f), 0.22f, 3, Swatch.Timber);
+            Rail(new Vector3(0.22f, 0.55f, -0.87f), new Vector3(0.7f, 0.55f, -0.87f), 0.22f, 2, Swatch.Timber);
+            Rail(new Vector3(0.71f, 0.55f, -0.87f), new Vector3(0.71f, 0.55f, -0.37f), 0.22f, 2, Swatch.Timber);
             Ladder(new Vector3(0.02f, 0.02f, -0.6f), new Vector3(0.18f, 0.55f, -0.6f), 0.2f, 3);
             body.Beam(new Vector3(0.46f, 0.82f, -0.62f), new Vector3(0.4f, 0.79f, -1.0f), 0.035f, Swatch.Iron);
-            Sack(new Vector3(0.44f, 0.55f, -0.78f), 0.1f, 1);
             doorX = -0.3f;
         }
 
@@ -126,9 +126,6 @@ namespace AgeOfVillages.View
             body.Block(new Vector3(0.12f, -0.035f, 0f), new Vector3(0.3f, 0.05f, 0.05f), Swatch.Horse);
             body.Beam(new Vector3(-0.08f, 0.03f, 0f), new Vector3(0.5f, 0.03f, 0f), 0.036f, Swatch.Iron);
             body.Beam(new Vector3(-0.12f, 0.085f, 0f), new Vector3(0.24f, 0.085f, 0f), 0.028f, Swatch.Brass);
-            for (int i = 0; i < 2; i++) body.Block(new Vector3(-0.06f + i * 0.24f, 0.04f, 0f), new Vector3(0.02f, 0.05f, 0.04f), Swatch.Iron);
-            body.Beam(new Vector3(-0.1f, -0.03f, 0f), new Vector3(-0.07f, -0.08f, 0f), 0.014f, Swatch.Brass);
-            body.Beam(new Vector3(-0.07f, -0.08f, 0f), new Vector3(-0.02f, -0.03f, 0f), 0.014f, Swatch.Brass);
             body.Pop();
         }
 
@@ -181,8 +178,8 @@ namespace AgeOfVillages.View
             doorX = c.x;
         }
 
-        // The Railroad Station: a track across the front that ends at a buffer, a platform, and a house with a clock in its
-        // gable behind a long canopy.
+        // The Railroad Station: a track across the front that ends at a buffer, a platform, and a house with a clock turret
+        // behind a long canopy.
         static void RailStation(Spec s, Swatch team)
         {
             const float b = 0.2f, fz = 0.22f;
@@ -197,13 +194,13 @@ namespace AgeOfVillages.View
             Lean(-0.95f, 0.95f, -0.3f, b + 0.72f, fz + 0.02f, b + 0.86f, Swatch.Tin);
             for (int i = 0; i < 4; i++) Post(-0.86f + i * 0.573f, -0.22f, b, b + 0.74f, 0.06f, Swatch.TimberDark);
             Sign(new Vector3(0, b + 0.74f, -0.33f), 1.3f, 0.28f, "STATION", team);
-            // The clock gable.
-            body.Block(new Vector3(0, b + 0.82f, 0.32f), new Vector3(0.6f, 0.52f, 0.36f), Swatch.Ochre);
-            Roof(new Vector3(0, b + 1.34f, 0.32f), 0.6f, 0.36f, 0.34f, 0.07f, Swatch.Shingle, Swatch.Ochre, false, Swatch.TimberDark, 65);
-            Clock(new Vector3(0, b + 1.2f, 0.13f), 0.24f);
+            // The clock turret.
+            body.Block(new Vector3(0, b + 0.82f, 0.36f), new Vector3(0.58f, 0.62f, 0.44f), Swatch.Ochre);
+            body.Cylinder(new Vector3(0, b + 1.42f, 0.36f), 0.5f, 0.03f, 0.5f, 4, Swatch.Shingle, Swatch.Shingle, false, 45f);
+            Clock(new Vector3(0, b + 1.14f, 0.13f), 0.24f);
             // The track: gravel, sleepers, two polished rails and the buffer stop, which leaves the right corner free.
             body.Block(new Vector3(-0.22f, 0, -0.68f), new Vector3(1.56f, 0.03f, 0.62f), Swatch.RockDark, Swatch.RockDark);
-            for (int i = 0; i < 6; i++) body.Block(new Vector3(-0.88f + i * 0.225f, 0.03f, -0.68f), new Vector3(0.12f, 0.04f, 0.54f), Swatch.TimberDark, Swatch.Timber);
+            for (int i = 0; i < 5; i++) body.Block(new Vector3(-0.86f + i * 0.27f, 0.03f, -0.68f), new Vector3(0.13f, 0.04f, 0.54f), Swatch.TimberDark, Swatch.Timber);
             for (int e = -1; e <= 1; e += 2)
             {
                 float z = -0.68f + e * 0.16f;
@@ -213,15 +210,12 @@ namespace AgeOfVillages.View
             }
             body.Block(new Vector3(0.38f, 0.24f, -0.68f), new Vector3(0.09f, 0.18f, 0.56f), Swatch.Snow);
             for (int e = -1; e <= 1; e++) body.Block(new Vector3(0.375f, 0.235f, -0.68f + e * 0.2f), new Vector3(0.1f, 0.19f, 0.1f), Swatch.RanchRed);
-            Post(-0.92f, -0.93f, 0f, 0.3f, 0.08f, Swatch.Snow);
-            // The signal, a trunk and a barrow on the platform.
+            // The signal, and a trunk on the platform.
             body.Beam(new Vector3(-0.92f, 0f, -0.34f), new Vector3(-0.92f, 1.7f, -0.34f), 0.07f, Swatch.TimberDark);
             body.Push(Matrix4x4.TRS(new Vector3(-0.92f, 1.56f, -0.4f), Quaternion.Euler(0f, 0f, 28f), Vector3.one));
             body.Block(new Vector3(0.24f, -0.07f, 0f), new Vector3(0.44f, 0.14f, 0.03f), Swatch.RanchRed);
-            body.Block(new Vector3(0.38f, -0.07f, -0.005f), new Vector3(0.06f, 0.14f, 0.035f), Swatch.Snow);
             body.Pop();
             body.Block(new Vector3(0.62f, b + 0.03f, -0.1f), new Vector3(0.28f, 0.18f, 0.18f), Swatch.Leather);
-            body.Block(new Vector3(0.6f, b + 0.21f, -0.1f), new Vector3(0.2f, 0.12f, 0.15f), Swatch.Copper);
             FlagPole(s, new Vector3(0.72f, b + 0.9f, 0.86f), 0.9f);
             doorX = 0f;
         }
