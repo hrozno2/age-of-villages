@@ -136,9 +136,9 @@ namespace AgeOfVillages.Sim
                 if (!placedAsk) placedAsk = LedgerBuild(s, d, output); // peoples round: the Hag Covens' Ledger House (BotBargains.cs)
             }
             if (!placedAsk && !Gather(s, d, output)) Build(s, d, output);
-            Stream.Bot(s, d, player, output, level != null ? level.trial : 0); // the core game: trails, levels, buffs, everything onto one trail; after the building, whose step is gone when a level takes its money
+            Stream.Bot(s, d, player, output); // the core game: trails, levels, buffs, everything onto one trail; after the building, whose step is gone when a level takes its money
             SellWood(s, d, output);
-            MarketSystem.BotThink(s, d, player, output, level != null ? level.buyWoodBelow : 0); // market round: banked gold buys wood or food (Badlands)
+            MarketSystem.BotThink(s, d, player, output); // market round: banked gold buys wood or food (Badlands)
             FillBoard(s, d, output);
             if (AnswersAsks) AnswerBondAsks(s, d, output);
             Retarget(s, d, output);
@@ -281,8 +281,7 @@ namespace AgeOfVillages.Sim
             var sp = ShopSystem.Of(s, player);
             var b = ShopSystem.BuildingOf(s, player);
             if (sp == null || b == null || d.shop == null) return;
-            bool items = level == null || s.Tick >= level.itemsFromTicks;
-            if (sp.Auto != items) output.Add(new SetShopAuto { Player = player, On = items });
+            if (!sp.Auto) output.Add(new SetShopAuto { Player = player, On = true });
             ShopLoop(s, d, sp, output); // loop-shop round (BotShop.cs)
             if (b.HandSet && b.Assigned == 0 && s.Players[player].Population >= d.shop.botStaffPopulation)
                 output.Add(new AutoWorkers { Player = player, BuildingId = b.Id });
@@ -323,14 +322,12 @@ namespace AgeOfVillages.Sim
             bool fromOrder;
             int def = NextBuilding(s, d, out fromOrder);
             if (def < 0) return;
-            if (level != null && level.trial == 10 && d.buildings[def].id == "watchtower") { if (fromOrder) step++; else noSiteVersion[def] = s.Occupancy.Version; return; }
             if (Stream.On(s) && PowerFirst(s, d, def) != def) { def = PowerFirst(s, d, def); fromOrder = false; } // the core game: a Generator before the first electric building
 
             var b = d.buildings[def];
             var p = s.Players[player];
-            var save = BotGathering.Saving(s, d, player, level != null && level.hallEarly); // Badlands: the next hall tier's price stays in stock
+            var save = BotGathering.Saving(s, d, player); // Badlands: the next hall tier's price stays in stock
             if (level != null && BotLevels.IsSoldierBuilding(d, def) && s.Tick < (StreamOrders.SoldierBuildings(s, player).Count + 1) * level.soldierEvery) return; // the level's pace
-            if (level != null && (level.trial == 14 || level.trial == 13 && BotLevels.IsSoldierBuilding(d, def)) && Stream.NextLevel(s, d, player) != null) return;
             FactionSystem.BuildingCost(s, d, player, def, out int costWood, out int costGold); // what it really costs (the core game: copies dearer, the first free)
             if (p.Wood < (costWood + save.Wood) * 1000L || p.Gold < (costGold + save.Gold) * 1000L) return; // wait for it
 
@@ -542,13 +539,13 @@ namespace AgeOfVillages.Sim
                 break;
             }
 
-            if (TownTech.CheckTier(s, d, player) == TechResult.Ok && Stream.ReadyForHall(s, d, player) && (level == null || level.trial != 8)
+            if (TownTech.CheckTier(s, d, player) == TechResult.Ok && Stream.ReadyForHall(s, d, player)
                 && KeepsReserve(p, TownTech.TierPrice(d, TownTech.HallTier(s, player) + 1)))
             {
                 output.Add(new BuyHallTier { Player = player });
                 return;
             }
-            var save = BotGathering.Saving(s, d, player, level != null && level.hallEarly); // Badlands: research and levels leave the next tier's price
+            var save = BotGathering.Saving(s, d, player); // Badlands: research and levels leave the next tier's price
             if (save.Wood > 0 || save.Gold > 0) p = new PlayerState { Wood = p.Wood - save.Wood * 1000, Gold = p.Gold - save.Gold * 1000 };
 
             if (focus != null && BuyFocusTech(s, d, p, output)) return;
@@ -564,7 +561,6 @@ namespace AgeOfVillages.Sim
                     return;
                 }
 
-            if (this.level != null && this.level.trial == 6) return;
             for (int level = 1; level < d.tech.maxLevel; level++)
                 for (int i = 0; i < s.Buildings.Count; i++)
                 {

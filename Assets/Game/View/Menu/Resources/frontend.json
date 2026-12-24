@@ -84,9 +84,9 @@
     }
   ],
   "difficulty": [
-    { "id": "tenderfoot", "name": "Tenderfoot", "line": "The rival town builds slowly and forgives mistakes." },
+    { "id": "tenderfoot", "name": "Tenderfoot", "line": "The rival town builds and grows slowly, all match long. Right for a first match." },
     { "id": "regular", "name": "Regular", "line": "A fair fight against a town that knows its trade." },
-    { "id": "hardcase", "name": "Hardcase", "line": "The rival plays tight and punishes a slow start." }
+    { "id": "hardcase", "name": "Hardcase", "line": "For now the rival plays just like Regular." }
   ],
   "graphics": [
     { "id": "low", "name": "Low", "line": "For laptops and integrated graphics: the 3D world drawn at three quarters of 1080 lines, short hard shadows, no HDR glow, less dust and smoke. The interface stays sharp." },

@@ -2725,9 +2725,9 @@
   },
   "qa": {
     "levels": [
-      { "id": "easy", "soldierEvery": 1800 },
+      { "id": "easy", "soldierEvery": 2200 },
       { "id": "normal" },
-      { "id": "hard", "buyWoodBelow": 500 },
+      { "id": "hard" },
       { "id": "newplayer", "soldierEvery": 1100 }
     ]
   },

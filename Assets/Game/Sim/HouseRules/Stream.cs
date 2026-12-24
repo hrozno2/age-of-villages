@@ -623,62 +623,41 @@ namespace AgeOfVillages.Sim
         /// <summary>How many living soldiers the building keeps going.</summary>
         public static int Room(GameDefs d, Building b) { var r = d.houseRules.stream; return Math.Max(1, r.perBuilding * r.everyTicks / Every(d, r, b)); }
 
-        /// <summary>What a bot that grows before it builds raises next: a workshop, which makes a whole school of soldiers stronger, then its lowest soldier building; null with nothing the Town Hall lets grow.</summary>
-        internal static Building NextLevel(MatchState s, GameDefs d, int player)
-        {
-            Building best = null;
-            int rank = int.MaxValue;
-            foreach (var b in s.Buildings)
-            {
-                bool shop = d.houseRules.stream.workshops.Exists(w => w.id == d.buildings[b.Def].id);
-                if (b.Owner != player || !shop && !Trains(d, b.Def)) continue;
-                var can = TownTech.CheckLevel(s, d, player, b.Id);
-                int at = TownTech.Level(s, b) * 2 - (shop ? 1 : 0);
-                if (at < rank && (can == TechResult.Ok || can == TechResult.CannotAfford)) { best = b; rank = at; }
-            }
-            return best;
-        }
-
         /// <summary>The bot, now and then: everything onto the trail where the enemy has the fewest buildings left standing.</summary>
-        internal static void Bot(MatchState s, GameDefs d, int player, List<Command> output, int trial = 0)
+        internal static void Bot(MatchState s, GameDefs d, int player, List<Command> output)
         {
             if (!On(s)) return;
             BuildBoard.Bot(s, d, player, output); // the build board: a build at once, the rest as it opens
             StreamRaces.Bot(s, d, player, output);
             StreamSpoils.Bot(s, d, player, output);
-            if (trial != 7) StreamUpgrades.Bot(s, d, player, output);
+            StreamUpgrades.Bot(s, d, player, output);
             StreamSquadPath.Bot(s, d, player, output);
             // One main trail gets every other building: where the most enemy towers are down, else one that changes every
             // three minutes and is not the other town's.
-            if (trial != 1)
             {
                 int lanes = Lanes.Count(s.Map), main = (s.Tick / 1800 + player) % lanes, n = 0;
                 for (int lane = 0; lane < lanes; lane++) if (FallenTowers(s, d, player, lane) > FallenTowers(s, d, player, main)) main = lane;
-                if (trial == 4 || trial == 5) main = Math.Max(0, WeakTrail(s, d, player));
-                int pushed = trial == 11 ? -1 : Pushed(s, d, player); // a trail where the enemy pushes against its own tower comes first
+                int pushed = Pushed(s, d, player); // a trail where the enemy pushes against its own tower comes first
                 if (pushed >= 0) main = pushed;
                 foreach (var post in s.HouseRules.Posts)
                 {
                     var b = TownTech.Find(s, post.Building);
                     if (b == null || b.Owner != player) continue;
                     int want = n % 4 == 3 ? lanes : Lanes.Nth(s, player, n % 2 == 0 ? main : (main + 1 + n / 2) % lanes); // every fourth one splits
-                    if (trial == 3 || trial == 5) want = main;
                     n++;
                     if (post.Lane == want) continue;
                     output.Add(new SetBuildingLane { Player = player, BuildingId = b.Id, Lane = want });
                 }
             }
             // Spare gold and wood become stronger soldiers.
-            var grow = trial == 13 || trial == 14 ? NextLevel(s, d, player) : null;
-            if (grow != null) { if (TownTech.CheckLevel(s, d, player, grow.Id) == TechResult.Ok) output.Add(new BuyLevel { Player = player, BuildingId = grow.Id }); }
-            else if (trial != 6) foreach (var post in s.HouseRules.Posts)
+            foreach (var post in s.HouseRules.Posts)
                 {
                     var b = TownTech.Find(s, post.Building);
                     if (b == null || b.Owner != player || TownTech.CheckLevel(s, d, player, b.Id) != TechResult.Ok) continue;
                     output.Add(new BuyLevel { Player = player, BuildingId = b.Id });
                     break;
                 }
-            if (trial == 2 || s.Tick < d.houseRules.stream.botAllFromTick || s.HouseRules.AllWait[player] > 0) return;
+            if (s.Tick < d.houseRules.stream.botAllFromTick || s.HouseRules.AllWait[player] > 0) return;
             int best = WeakTrail(s, d, player);
             if (best >= 0) output.Add(new SendAll { Player = player, Lane = best });
         }

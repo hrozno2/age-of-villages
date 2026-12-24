@@ -75,12 +75,12 @@ namespace AgeOfVillages.Sim
         /// What the bot keeps in stock for its next hall tier, in whole units: that tier's price from
         /// gather.botSaveTierTicks on (on a map with resource points only), else nothing.
         /// </summary>
-        public static TechPrice Saving(MatchState s, GameDefs d, int player, bool early = false)
+        public static TechPrice Saving(MatchState s, GameDefs d, int player)
         {
             if (!Gathering.Active(s, d) || d.gather.botSaveTierTicks == null || !Stream.ReadyForHall(s, d, player)) return new TechPrice();
             int next = TownTech.HallTier(s, player) + 1;
             var from = d.gather.botSaveTierTicks;
-            if (next > TownTech.MaxTier(d) || next - 1 >= from.Count || from[next - 1] <= 0 || (s.Tick < from[next - 1] && !early)) return new TechPrice();
+            if (next > TownTech.MaxTier(d) || next - 1 >= from.Count || from[next - 1] <= 0 || s.Tick < from[next - 1]) return new TechPrice();
             return TownTech.TierPrice(d, next);
         }
 
