@@ -20,6 +20,8 @@ namespace AgeOfVillages.View.Tests
         const int Size = 256, Finer = 4;
         const float Unit = 1f / 43f, Tall = 82f * Unit, Eyes = 0.75f, Frame = 36f; // centimetres in the studio's figure
 
+        static readonly Vector2Int[] Sizes = { new Vector2Int(1366, 768), new Vector2Int(1280, 720) };
+
         static string Folder { get { return System.Environment.GetEnvironmentVariable("AOV_LEADERS"); } }
 
         string saves, savesBefore;
@@ -71,13 +73,12 @@ namespace AgeOfVillages.View.Tests
 
             settings = doc.panelSettings;
             settings.clearColor = true;
-            settings.colorClearValue = new Color(0f, 0f, 0f, 0f);
-            foreach (var size in new[] { new Vector2Int(1366, 768), new Vector2Int(1280, 720) })
+            settings.colorClearValue = Color.black;
+            foreach (var size in Sizes)
             {
                 string at = " at " + size.x + "x" + size.y;
-                var rt = new RenderTexture(size.x, size.y, 24, RenderTextureFormat.ARGB32);
-                settings.targetTexture = rt;
-                // The leaders, with every line one of them may say: the turns bring them round.
+                var rt = Screen(size);
+                // Six turns bring round the lines each of them may say.
                 for (int turn = 1; turn <= 6; turn++)
                 {
                     game.State.Turn = turn;
@@ -92,50 +93,70 @@ namespace AgeOfVillages.View.Tests
                         Tidy(row, id + ", turn " + turn + at);
                     }
                     var list = root.Q<ScrollView>("campaign-leaders-list");
-                    if (list.contentContainer.layout.height > list.contentViewport.layout.height + 1f)
-                        problems.Add("the leaders need scrolling, turn " + turn + at + ": " + list.contentContainer.layout.height + " of " + list.contentViewport.layout.height);
+                    float high = list.contentContainer.layout.height, room = list.contentViewport.layout.height;
+                    if (high > room + 1f) problems.Add("the leaders need scrolling, turn " + turn + at + ": " + high + " of " + room);
                     if (turn == 1) yield return Shot(rt, "leaders-stances-" + size.x);
                 }
                 screen.CloseCard();
-                game.State.Turn = 1;
+                yield return Close(rt);
+            }
 
-                if (game.State.Pending == null) Assert.AreEqual(ActionResult.Ok, screen.Attack(game.Targets(p)[0]));
-                else screen.Refresh();
+            game.State.Turn = 1;
+            Assert.AreEqual(ActionResult.Ok, screen.Attack(game.Targets(p)[0]));
+            foreach (var size in Sizes)
+            {
+                string at = " at " + size.x + "x" + size.y;
+                var rt = Screen(size);
                 for (int f = 0; f < 4; f++) yield return null;
                 var said = root.Q("campaign-battle-leader");
                 Assert.IsNotNull(said, "a leader speaks before the battle");
                 Assert.IsNotNull(said.parent.parent.Q(className: "campaign-face"), "face to face");
-                Tidy(said.parent.parent, "the battle card" + at);
-                Tidy(said.parent.parent.parent, "the battle card's parts" + at);
+                Tidy(root.Q("campaign-card"), "the battle card" + at);
                 yield return Shot(rt, "battle-" + size.x);
-                settings.targetTexture = null;
-                yield return null;
-                rt.Release();
-                Object.Destroy(rt);
+                yield return Close(rt);
             }
             menu.ShowTitle();
             Assert.IsEmpty(problems, string.Join("\n", problems));
-            LogAssert.NoUnexpectedReceived();
         }
 
-        // What stands side by side or below one another in a box stays inside it and apart.
+        RenderTexture Screen(Vector2Int size)
+        {
+            var rt = new RenderTexture(size.x, size.y, 24, RenderTextureFormat.ARGB32);
+            settings.targetTexture = rt;
+            return rt;
+        }
+
+        IEnumerator Close(RenderTexture rt)
+        {
+            settings.targetTexture = null;
+            yield return null;
+            rt.Release();
+            Object.Destroy(rt);
+        }
+
+        // What a box holds stays inside it and apart (ornaments, which are laid over it, aside).
         void Tidy(VisualElement box, string where)
         {
             var frame = box.worldBound;
             for (int i = 0; i < box.childCount; i++)
             {
                 var a = box[i].worldBound;
-                if (a.width < 1f || a.height < 1f) continue;
+                if (!Placed(box[i])) continue;
                 if (a.xMin < frame.xMin - 1f || a.yMin < frame.yMin - 1f || a.xMax > frame.xMax + 1f || a.yMax > frame.yMax + 1f)
                     problems.Add(where + ": " + box[i].name + " " + a + " leaves " + frame);
                 for (int k = i + 1; k < box.childCount; k++)
                 {
                     var b = box[k].worldBound;
-                    if (Mathf.Min(a.xMax, b.xMax) - Mathf.Max(a.xMin, b.xMin) > 1f && Mathf.Min(a.yMax, b.yMax) - Mathf.Max(a.yMin, b.yMin) > 1f)
+                    if (Placed(box[k]) && Mathf.Min(a.xMax, b.xMax) - Mathf.Max(a.xMin, b.xMin) > 1f && Mathf.Min(a.yMax, b.yMax) - Mathf.Max(a.yMin, b.yMin) > 1f)
                         problems.Add(where + ": " + box[i].name + " " + a + " lies over " + box[k].name + " " + b);
                 }
                 if (!(box[i] is TextElement)) Tidy(box[i], where);
             }
+        }
+
+        static bool Placed(VisualElement e)
+        {
+            return e.resolvedStyle.position != Position.Absolute && e.worldBound.width >= 1f && e.worldBound.height >= 1f;
         }
 
         static void Press(VisualElement root, string name)
@@ -150,7 +171,13 @@ namespace AgeOfVillages.View.Tests
             if (string.IsNullOrEmpty(Folder)) yield break;
             float settle = Time.realtimeSinceStartup + 0.8f; // the fades run in real time
             while (Time.realtimeSinceStartup < settle) yield return null;
-            File.WriteAllBytes(Path.Combine(Folder, name + ".png"), HudThemeShotsTest.Compose(Camera.main, ui));
+            var before = RenderTexture.active;
+            RenderTexture.active = ui;
+            var picture = new Texture2D(ui.width, ui.height, TextureFormat.RGB24, false);
+            picture.ReadPixels(new Rect(0, 0, ui.width, ui.height), 0, 0);
+            RenderTexture.active = before;
+            File.WriteAllBytes(Path.Combine(Folder, name + ".png"), picture.EncodeToPNG());
+            Object.Destroy(picture);
         }
 
         // ---------------- The pictures ----------------

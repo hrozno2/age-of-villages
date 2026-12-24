@@ -91,5 +91,6 @@ Shader "Hidden/AgeOfVillages/LeaderClay"
         }
 
         UsePass "AgeOfVillages/Weathered/SHADOWCASTER"
+        UsePass "AgeOfVillages/Weathered/DEPTHONLY"
     }
 }
