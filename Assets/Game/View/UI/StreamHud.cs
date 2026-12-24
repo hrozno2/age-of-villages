@@ -76,10 +76,10 @@ namespace AgeOfVillages.View
             var r = m.Defs.houseRules.stream;
             for (int i = 0; i < stock.Length; i++)
             {
-                if (side.Stock[i] > stock[i]) EventFeed.Post(NewsKind.Brass, "brew:" + i, "Won: " + r.brews[i].ingredient + ". Make a " + r.brews[i].name + " from it, a strong drink for one hero", "Shop", OpenShop);
+                if (side.Stock[i] > stock[i]) EventFeed.Post(NewsKind.Brass, "0:brew:" + i, "Won: " + r.brews[i].ingredient + ". Make a " + r.brews[i].name + " from it, a strong drink for one hero", "Shop", OpenShop);
                 stock[i] = side.Stock[i];
             }
-            if (side.LegendWon && !won) EventFeed.Post(NewsKind.Brass, "legend", r.legend.name + " is yours to make. Choose the hero who wears it", "Shop", OpenShop);
+            if (side.LegendWon && !won) EventFeed.Post(NewsKind.Brass, "0:legend", r.legend.name + " is yours to make. Choose the hero who wears it", "Shop", OpenShop);
             won = side.LegendWon;
         }
 

@@ -6,13 +6,13 @@ namespace AgeOfVillages.View
     /// <summary>
     /// The core game's deep races on the ground: the Ancient Elves' links between buildings (one mesh, made again only when
     /// a building comes or goes) and those the building in hand would have, the jumps of their sparks, the shields; frost
-    /// under whoever walks slowly from the cold; and a ring round a
+    /// under whoever walks slowly from the cold; a mark under soldiers a covens' bargain makes stronger; and a ring round a
     /// Glacian mouth that closes in while the warning runs. Nothing is drawn in a match without them.
     /// </summary>
     public sealed class DeepRacesView : MonoBehaviour
     {
         static readonly Color32 Wire = new Color32(140, 205, 255, 200), Bolt = new Color32(215, 240, 255, 255), Shield = new Color32(150, 205, 255, 190);
-        static readonly Color32 Frost = new Color32(190, 230, 255, 150), Warn = new Color32(255, 214, 120, 235);
+        static readonly Color32 Frost = new Color32(190, 230, 255, 150), Warn = new Color32(255, 214, 120, 235), Hex = new Color32(190, 90, 220, 210);
 
         const float WireHeight = 3.5f; // over the roofs, or the houses hide them
 
@@ -96,6 +96,9 @@ namespace AgeOfVillages.View
             }
             for (int p = 0; p < s.Players.Length; p++)
             {
+                var bargain = StreamHags.Good(s, d, p);
+                if (units != null && bargain != null && bargain.damagePercent > 0)
+                    foreach (var u in s.Units) if (u.Owner == p && !u.IsHero && Where(u.Id, out var at)) Diamond(at, 0.5f, 0.07f, Hex);
                 int left = StreamGlacians.WarnLeft(s, d, p);
                 if (left == 0) continue;
                 int mouth = s.HouseRules.Deep.Sides[p].Mouth;
