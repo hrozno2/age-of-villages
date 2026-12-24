@@ -54,6 +54,22 @@ namespace AgeOfVillages.Sim.Tests
         }
 
         [Test]
+        public void ItBuildsNoHouseWhilePeopleStandIdle()
+        {
+            var m = Town(1, "homestead", "lumbercamp", "mine");
+            var p = m.State.Players[0];
+            bool House(int people)
+            {
+                p.Population = people;
+                StreamPeoplesKit.Run(m, 20);
+                p.Wood = 45000; // enough for a House and nothing else
+                return Orders(m).Exists(c => c is PlaceBuilding b && m.Defs.buildings[b.Def].id == "house");
+            }
+            Assert.IsTrue(House(12), "twelve people, twelve places in the camps");
+            Assert.IsFalse(House(20), "eight people have no work");
+        }
+
+        [Test]
         public void WhenItsTownIsStormedEverySoldierBuildingDefends()
         {
             var m = Town(1, "sheriff", "range", "stable", "saloon");

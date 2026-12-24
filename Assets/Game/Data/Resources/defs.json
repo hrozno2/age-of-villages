@@ -3043,7 +3043,7 @@
       "carrier": {"costWood": 0, "costGold": 0, "cooldownTicks": 150, "hp": 140, "speed": 150, "reach": 1500, "maxTicks": 2400, "seekRange": 10000, "raidSeekRange": 20000, "seekHpPercent": 50, "escortPercent": 100},
       "brokenWallTicks": 900, "botWallTicks": 3000, "towerCap": 10, "structurePercent": 585, "kindCap": 3, "copyPercent": 50,
       "townRadius": [16, 19, 22],
-      "botOrder": ["sheriff", "house", "range", "house", "saloon", "church", "market", "house", "sheriff", "smithy", "house", "stable", "brawlpit", "riflelodge", "generator", "teslaworkshop", "house", "powderhouse", "range", "hawkhouse", "house", "wagonworks", "watchtower", "skydock", "gunworks", "bathhouse", "foundry", "depot", "monastery", "house", "conjurer", "cartridgeworks", "house", "tonicshop", "university", "jail", "farm", "windmill", "sheriff", "range", "watchtower", "stable", "house", "teslaworkshop", "church", "railstation", "clocktower", "apothecary", "livery"],
+      "botOrder": ["sheriff", "house", "range", "house", "saloon", "church", "market", "house", "sheriff", "smithy", "house", "stable", "brawlpit", "riflelodge", "generator", "teslaworkshop", "house", "powderhouse", "range", "hawkhouse", "house", "wagonworks", "watchtower", "skydock", "gunworks", "bathhouse", "foundry", "depot", "monastery", "house", "conjurer", "cartridgeworks", "house", "tonicshop", "university", "jail", "clocktower", "apothecary", "livery", "farm", "windmill", "sheriff", "range", "watchtower", "stable", "house", "teslaworkshop", "church", "railstation"],
       "heroSplash": 1600,
       "heroSplashPercent": 40, "heroSplashPerLevel": 8, "heroSplashPerItem": 6,
       "stats": {

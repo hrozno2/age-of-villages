@@ -21,13 +21,16 @@ namespace AgeOfVillages.Sim.Tests
             public int WallAt = -1, Wall2At = -1, Wall3At = -1, Wall, Repairs, Broken, MasonryAt = -1, TurnedAt = -1, Turned, Watch, ShopAt = -1, ShopLevels, Shops, Houses, HousesAt = -1, NoMine, NoMineEnd, Late;
             public readonly int[] People = new int[Minutes.Length], Idle = new int[Minutes.Length], Camps = new int[Minutes.Length], Soldiers = new int[Minutes.Length], Gold = new int[Minutes.Length], Wood = new int[Minutes.Length], Food = new int[Minutes.Length], Hall = new int[Minutes.Length], Buildings = new int[Minutes.Length];
             // While the Town Hall is losing health, and while the last tower of a trail is: seconds, own soldiers there, all own, enemies there, seconds with nobody there.
-            public int HallHp, HallHit = -9999, Storm, StormHome, StormAll, StormFoes, StormNobody, StormFar, StormFull;
+            public int HallHp, HallHit = -9999, Storm, StormHome, StormAll, StormFoes, StormNobody, StormFull;
             public int Tower, TowerHome, TowerAll, TowerFoes, TowerNobody;
             public readonly Dictionary<int, int> Hp = new Dictionary<int, int>(), Hit = new Dictionary<int, int>();
             // From High noon on, with nothing of the last line attacked: soldiers in the own town of all, and how far all have come, in percent of the way.
             public int Quiet, QuietHome, QuietAll; public long Way;
             // From minute 5: seconds, and those in which every soldier building (three or more) sends down one trail.
             public int Seconds, One;
+            // From minute 5: seconds the builder has a job, and those in which it is a camp or Depot; buildings that went up and that fell.
+            public int Work, WorkCamp, Up, Down;
+            public HashSet<int> Stand = new HashSet<int>();
         }
 
         static string Id(GameDefs d, Building b) { return d.buildings[b.Def].id; }
@@ -69,6 +72,11 @@ namespace AgeOfVillages.Sim.Tests
                 if (s.Tick >= 3000)
                 {
                     var to = s.HouseRules.Posts.Where(q => own.Exists(b => b.Id == q.Building)).Select(q => q.Lane).ToList();
+                    var job = s.Builders[p].Queue.Count > 0 ? own.Find(b => b.Id == s.Builders[p].Queue[0].BuildingId) : null;
+                    if (job != null) { x.Work++; if (Gathering.IsGatherBuilding(d, job.Def)) x.WorkCamp++; }
+                    var stand = new HashSet<int>(own.Where(b => b.Complete && !Walls.IsPieceDef(s, b.Def)).Select(b => b.Id));
+                    if (x.Stand.Count > 0) { x.Up += stand.Count(i => !x.Stand.Contains(i)); x.Down += x.Stand.Count(i => !stand.Contains(i)); }
+                    x.Stand = stand;
                     x.Seconds++; if (to.Count > 2 && to[0] < Lanes.Count(s.Map) && to.Distinct().Count() == 1) x.One++;
                 }
                 var hall = own.Find(b => Id(d, b) == Placement.TownHallId);
@@ -79,9 +87,7 @@ namespace AgeOfVillages.Sim.Tests
                 int home = men.Count(u => Defence.InZone(s, d, p, u.Pos));
                 bool storm = s.Tick - x.HallHit <= 100, last = false;
                 if (storm) { x.Storm++; x.StormHome += home; x.StormAll += men.Count; x.StormFoes += s.Units.Count(u => u.Owner == 1 - p && u.Hp > 0 && Defence.InZone(s, d, p, u.Pos)); if (home == 0) x.StormNobody++;
-                    // Far: the trail most of its soldier buildings send down has a won spot, so they start out there; full: no room for another soldier.
-                    var posts = s.HouseRules.Posts.Where(q => own.Exists(b => b.Id == q.Building)).ToList();
-                    if (posts.Count > 0 && posts.GroupBy(q => q.Lane).OrderByDescending(g => g.Count()).First().Key is int most && most < Lanes.Count(s.Map) && Stream.WonSpot(s, d, p, most, out _)) x.StormFar++;
+                    // Full: no room for another soldier.
                     if (men.Count >= own.Where(b => s.HouseRules.Posts.Exists(q => q.Building == b.Id) && Stream.Works(d, b)).Sum(b => Stream.Room(d, b))) x.StormFull++; }
                 for (int lane = 0; lane < Lanes.Count(s.Map); lane++)
                 {
@@ -108,14 +114,14 @@ namespace AgeOfVillages.Sim.Tests
 
         static string Heads()
         {
-            return string.Join("\t", new[] { "map", "seed", "p", "level", "won", "ticks", "sundown", "ahead8", "changes", "firstTower", "towersLeft", "hallLeft", "wallAt", "wall2At", "wall3At", "wall", "repairs", "broken", "masonryAt", "turnedAt", "turned", "watch", "shopAt", "shopLevels", "shops", "houses", "housesAt", "noMine", "noMineEnd", "late", "storm", "stormHome", "stormAll", "stormFoes", "stormNobody", "stormFar", "stormFull", "seconds", "one", "tower", "towerHome", "towerAll", "towerFoes", "towerNobody", "quiet", "quietHome", "quietAll", "way" }
+            return string.Join("\t", new[] { "map", "seed", "p", "level", "won", "ticks", "sundown", "ahead8", "changes", "firstTower", "towersLeft", "hallLeft", "wallAt", "wall2At", "wall3At", "wall", "repairs", "broken", "masonryAt", "turnedAt", "turned", "watch", "shopAt", "shopLevels", "shops", "houses", "housesAt", "noMine", "noMineEnd", "late", "storm", "stormHome", "stormAll", "stormFoes", "stormNobody", "stormFull", "seconds", "one", "work", "workCamp", "up", "down", "tower", "towerHome", "towerAll", "towerFoes", "towerNobody", "quiet", "quietHome", "quietAll", "way" }
                 .Concat(new[] { "people", "idle", "camps", "soldiers", "gold", "wood", "food", "hall", "buildings" }.SelectMany(n => Minutes.Select(k => n + k))));
         }
 
         static string Line(string map, BalanceHarness.Match1 r, int p, Side x)
         {
             return string.Join("\t", new object[] { map, r.Seed, p, r.Levels[p], r.WinnerSide == p ? 1 : 0, r.Tick, r.Sundown ? 1 : 0, BalanceHarness.Ahead(r, BalanceHarness.EarlyMinute) == p ? 1 : 0, BalanceHarness.LeadChanges(r), r.FirstTower, r.TowersLeft[p], r.HallLeft[p],
-                x.WallAt, x.Wall2At, x.Wall3At, x.Wall, x.Repairs, x.Broken, x.MasonryAt, x.TurnedAt, x.Turned, x.Watch, x.ShopAt, x.ShopLevels, x.Shops, x.Houses, x.HousesAt, x.NoMine, x.NoMineEnd, x.Late, x.Storm, x.StormHome, x.StormAll, x.StormFoes, x.StormNobody, x.StormFar, x.StormFull, x.Seconds, x.One, x.Tower, x.TowerHome, x.TowerAll, x.TowerFoes, x.TowerNobody, x.Quiet, x.QuietHome, x.QuietAll, x.Way }
+                x.WallAt, x.Wall2At, x.Wall3At, x.Wall, x.Repairs, x.Broken, x.MasonryAt, x.TurnedAt, x.Turned, x.Watch, x.ShopAt, x.ShopLevels, x.Shops, x.Houses, x.HousesAt, x.NoMine, x.NoMineEnd, x.Late, x.Storm, x.StormHome, x.StormAll, x.StormFoes, x.StormNobody, x.StormFull, x.Seconds, x.One, x.Work, x.WorkCamp, x.Up, x.Down, x.Tower, x.TowerHome, x.TowerAll, x.TowerFoes, x.TowerNobody, x.Quiet, x.QuietHome, x.QuietAll, x.Way }
                 .Concat(new[] { x.People, x.Idle, x.Camps, x.Soldiers, x.Gold, x.Wood, x.Food, x.Hall, x.Buildings }.SelectMany(a => a.Cast<object>())));
         }
 
