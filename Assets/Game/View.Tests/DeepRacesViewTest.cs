@@ -54,8 +54,8 @@ namespace AgeOfVillages.View.Tests
         IEnumerator Shot(string name)
         {
             const int w = 1366, h = 768;
+            runner.Paused = true; // a spark's jump lasts three ticks
             for (int f = 0; f < 10; f++) yield return null;
-            runner.Paused = true;
             var settings = Object.FindAnyObjectByType<HudController>().GetComponent<UIDocument>().panelSettings;
             var ui = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32);
             settings.targetTexture = ui; settings.clearColor = true; settings.colorClearValue = new Color(0f, 0f, 0f, 0f);
@@ -136,6 +136,7 @@ namespace AgeOfVillages.View.Tests
             var zap = s.HouseRules.Deep.Zaps.Last();
             LookAt(zap.From, 13f);
             yield return Shot("ancient-spark");
+            Assert.Greater(view.JumpsDrawn, 0);
         }
 
         [UnityTest, Timeout(600000)]

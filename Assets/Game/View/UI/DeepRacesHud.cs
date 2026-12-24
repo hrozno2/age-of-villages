@@ -131,7 +131,7 @@ namespace AgeOfVillages.View
         {
             int warn = StreamGlacians.WarnLeft(s, d, me);
             Say(galleryText, side.Mouth == 0 ? side.Wait > 0 ? "Ready in " + HudArt.Clock(HudArt.Seconds(side.Wait)) : "Pick a trail"
-                : warn > 0 ? side.Under.Count + " coming up" : side.OpenLeft > 0 ? "Open " + HudArt.Clock(HudArt.Seconds(side.OpenLeft)) + ", " + side.Under.Count + " under" : "Closing");
+                : warn > 0 ? side.Under.Count + " coming up" : side.OpenLeft > 0 ? "Open " + HudArt.Clock(HudArt.Seconds(side.OpenLeft)) : "Closing");
             int lanes = Lanes.Count(s.Map);
             for (int i = 0; i < trails.Length; i++)
             {
@@ -139,8 +139,10 @@ namespace AgeOfVillages.View
                 if (i >= lanes) continue;
                 Say(trails[i].Q<Label>(), StreamControls.TrailWord(i, lanes).Substring(0, 1));
                 trails[i].tooltip = "Open a gallery on the " + StreamActions.LaneName(i) + ": its soldiers go under the ice and come up near the enemy";
-                trails[i].EnableInClassList("current", side.Mouth != 0 && side.Lane == i);
+                bool open = side.Mouth != 0 && side.Lane == i;
+                trails[i].EnableInClassList("current", open);
                 StreamControls.SetOn(trails[i], StreamGlacians.CanOpen(s, d, me, i));
+                if (open) trails[i].style.backgroundColor = HudArt.Brass;
             }
         }
 

@@ -37,3 +37,17 @@ Names are the owner's own world (Vitroseau) or plain words. No names, units or c
 ## Balance
 Pass mark: every race wins 40 to 60% against Humans, every build 40 to 60%, on 60 or more seeds with seats swapped, and at most one match
 in five goes to Sundown.
+
+## As built: Glacians, Ancient Elves, Hag Covens (24 Dec)
+
+Rules in `StreamGlacians.cs`, `StreamAncients.cs`, `StreamHags.cs`, shared parts in `StreamDeep.cs`; numbers and words in
+`houseRules.stream.deep`; the builds' powers are fields of `BoardOption`. The view is `DeepRacesHud.cs` and `DeepRacesView.cs`.
+The old Galleries, Lattice and Ledger House stay shut in the core game; only the Gallery Mouth building is reused.
+
+- **Galleries:** open a mouth on one trail; for 90 seconds its soldiers go under the ice and come up there together, dazed for
+  2 seconds after a 4 second warning. Everybody sees the mouth (fog too). Razed, it ends and the next wait doubles.
+- **The Grid:** buildings with at most 2 tiles between them link; a soldier carries a spark for each link of its building
+  (3 at most), and a spark makes one hit jump to a second enemy.
+- **Bargains:** from minute 2, every 4 minutes, two bargains wait behind the Bargain button; one may be taken, one runs at a time.
+- No new soldier kinds: the builds use the ones there are.
+- `BoardBuild.shopOf`: these builds share a Human build's shop, so a change to the items needs no second list.

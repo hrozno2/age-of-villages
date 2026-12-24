@@ -33,7 +33,7 @@ namespace AgeOfVillages.Sim
         internal static int Wait(MatchState s, GameDefs d, int player, int unit, int ticks) { return StreamHags.Wait(s, d, player, StreamOrcs.Wait(s, d, player, unit, ticks)); }
 
         /// <summary>A soldier just left its building.</summary>
-        internal static void Sent(MatchState s, GameDefs d, Building from, Unit soldier) 
+        internal static void Sent(MatchState s, GameDefs d, Building from, Unit soldier)
         {
             StreamAncients.Sent(s, d, from, soldier);
             StreamGlacians.Sent(s, d, from, soldier);

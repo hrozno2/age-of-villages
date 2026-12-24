@@ -13,6 +13,8 @@ namespace AgeOfVillages.View
         static readonly Color32 Wire = new Color32(140, 205, 255, 200), Bolt = new Color32(215, 240, 255, 255), Shield = new Color32(150, 205, 255, 190);
         static readonly Color32 Frost = new Color32(190, 230, 255, 150), Warn = new Color32(255, 214, 120, 235);
 
+        const float WireHeight = 2.7f; // over the roofs, or the houses hide them
+
         MatchRunner runner;
         UnitViews units;
         QuadBatch links, marks;
@@ -58,7 +60,7 @@ namespace AgeOfVillages.View
                     if (!StreamAncients.Linked(s, m.Defs, s.Buildings[i], s.Buildings[k])) continue;
                     Vector3 a = Middle(m.Defs, s.Buildings[i]), b = Middle(m.Defs, s.Buildings[k]);
                     if (FogOfWar.Hides(s.Buildings[i].Owner, a) || FogOfWar.Hides(s.Buildings[i].Owner, b)) continue;
-                    links.GroundLine(On(a), On(b), 0.09f, Wire);
+                    links.GroundLine(On(a, WireHeight), On(b, WireHeight), 0.11f, Wire);
                     LinksDrawn++;
                 }
             links.End();
