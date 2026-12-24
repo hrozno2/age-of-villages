@@ -106,7 +106,7 @@ namespace AgeOfVillages.View.Tests
             old.Version = 1;
             old.Checksum ^= 1;
             SaveSlots.Write(SaveSlots.Quick, old);
-            StringAssert.Contains("old format", SaveSlots.Describe(SaveSlots.Quick, out _));
+            StringAssert.Contains("old format", MatchLaunch.Describe(SaveSlots.Quick).Text);
             runner.Load(SaveSlots.Quick);
             Assert.IsTrue(runner.IsReplaying);
             float giveUp = Time.realtimeSinceStartup + 30f;

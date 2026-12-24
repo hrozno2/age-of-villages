@@ -8,8 +8,8 @@ namespace AgeOfVillages.View
 {
     /// <summary>
     /// Owns the running match: creates it, ticks it at 10 Hz from an accumulator, lets the bot play player 1, and
-    /// forwards the view's commands (recorded by the <see cref="MatchSession"/>). Saves and loads it: F5 quick save, F9
-    /// quick load, an autosave every two minutes of match time and on quit. Views read <see cref="Match"/>; nothing here writes to its state directly.
+    /// forwards the view's commands (recorded by the <see cref="MatchSession"/>). Saves and loads it: F5 saves, F9 loads
+    /// the last save made, an autosave every two minutes of match time and on quit. Views read <see cref="Match"/>; nothing here writes to its state directly.
     /// </summary>
     [DefaultExecutionOrder(-100)]
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
@@ -19,6 +19,8 @@ namespace AgeOfVillages.View
         const int MaxTicksPerFrame = 5;
         /// <summary>Autosave every two minutes of match time.</summary>
         public const int AutosaveTicks = 1200;
+        /// <summary>A match played for less than this (a minute) takes no other match's autosave.</summary>
+        public const int AutosaveFrom = 600;
         // How long one frame may spend replaying a save before it shows progress and goes on next frame.
         const float ReplaySecondsPerFrame = 0.05f;
 
@@ -247,6 +249,7 @@ namespace AgeOfVillages.View
             Seed = session.Seed; Layout = session.Layout; HumanPlayer = session.HumanPlayer;
             accumulator = 0f;
             autosaveDue = false;
+            autosave = null; playedFrom = session.Match.State.Tick;
             TickAlpha = 0f;
             Paused = false;
             Held = false;
@@ -256,15 +259,16 @@ namespace AgeOfVillages.View
         {
             if (Match == null) return;
             if (logFile != null && Time.realtimeSinceStartup >= nextFlush) { long t0 = PerfProbe.Begin(); logFile.FlushSoon(); nextFlush = Time.realtimeSinceStartup + FlushSeconds; PerfProbe.EndNamed("log flush", t0); }
+            if (SaveSlots.LostOne()) Notice?.Invoke(SaveSlots.FailedNote);
             if (restoring != null) { if (restoreWait-- <= 0) FinishRestore(); return; }
             if (replay != null) { ContinueLoad(); return; }
             var keyboard = Keyboard.current;
             bool f5 = keyboard != null && keyboard.f5Key.wasPressedThisFrame, f9 = keyboard != null && keyboard.f9Key.wasPressedThisFrame;
-            // Under the load card ("This save no longer loads") the match behind is an empty stand-in: a quick save
-            // would overwrite the player's quick save with it, so the keys wait for the card's buttons.
+            // Under the load card ("This save no longer loads") the match behind is an empty stand-in, not worth a save: the
+            // keys wait for the card's buttons.
             if ((f5 || f9) && CardUp()) f5 = f9 = false;
-            if (f5) Save(SaveSlots.Quick);
-            if (f9) { Load(SaveSlots.Quick); return; }
+            if (f5) Save(SaveSlots.New());
+            if (f9) { Load(SaveSlots.Newest().Find(s => !SaveSlots.IsAuto(s)) ?? SaveSlots.Quick); return; }
             if (Match.State.Winner != Winner.None)
             {
                 TickAlpha = 1f;
@@ -308,8 +312,21 @@ namespace AgeOfVillages.View
             if (!autosaveDue || (ticked && ++autosaveWait < 5)) return;
             autosaveDue = false; autosaveWait = 0;
             long t0 = PerfProbe.Begin();
-            Save(SaveSlots.Auto, false, true);
+            Autosave(true);
             PerfProbe.EndNamed("autosave", t0);
+        }
+
+        // The slot this match autosaves in (null: none yet), and the tick it was started or loaded at.
+        string autosave;
+        int playedFrom;
+
+        /// <summary>Autosaves the match. The last three matches keep theirs: one takes over the oldest once it has been
+        /// played for a minute, and one loaded from an autosave goes on in that.</summary>
+        public void Autosave(bool soon = false)
+        {
+            if (autosave == null && Match.State.Tick - playedFrom < AutosaveFrom) return;
+            if (autosave == null) autosave = SaveSlots.NextAuto();
+            Save(autosave, false, soon);
         }
 
         bool StepOnce(bool running = false)
@@ -331,7 +348,7 @@ namespace AgeOfVillages.View
             if (wasOn && Match.State.Winner != Winner.None)
             {
                 autosaveDue = false;
-                Save(SaveSlots.Auto, false);
+                Autosave();
                 CampaignBattle.Record(Match.State.Winner, HumanPlayer, Session.Seed); // campaign: the result is safe whatever the player presses next
             }
             t0 = PerfProbe.Begin();
@@ -346,14 +363,14 @@ namespace AgeOfVillages.View
         {
             // Also runs when Play mode stops in the editor.
             if (Session != null && !IsLoading && Match.State.Tick > 0 && Match.State.Winner == Winner.None)
-                Save(SaveSlots.Auto, false);
+                Autosave();
             if (logFile != null) logFile.Flush();
         }
 
         // ---------------- Save and load ----------------
 
         /// <summary>Writes the match to a slot (with the camera and speed as extras). False, with a notice, if it could not.
-        /// Soon: the file is written on another thread, so a running match does not stop for the disk.</summary>
+        /// Soon: the file is written on another thread, so a running match does not stop for the disk (Update says if it could not).</summary>
         public bool Save(string slot, bool announce = true, bool soon = false)
         {
             if (Session == null || IsLoading) return false;
@@ -361,12 +378,7 @@ namespace AgeOfVillages.View
             if (Lan) { if (announce) Notice?.Invoke("A LAN match is not saved."); return false; }
             SaveFile save;
             try { save = SaveFile.From(Session); }
-            catch (Exception e)
-            {
-                Debug.LogWarning("Save failed: " + e.Message);
-                if (announce) Notice?.Invoke("Could not save: " + e.Message);
-                return false;
-            }
+            catch (Exception e) { return CouldNot(e); }
             save.Extras["savedAt"] = DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture);
             save.Extras["game"] = Application.version;
             save.Extras["speed"] = DebugSpeed.ToString(CultureInfo.InvariantCulture);
@@ -375,18 +387,22 @@ namespace AgeOfVillages.View
                 save.Extras["camera"] = string.Join(",", F(cam.Focus.x), F(cam.Focus.z), F(cam.Height));
             if (CampaignBattle.Fighting != null && CampaignBattle.Fighting.Seed == Session.Seed) save.Extras[CampaignBattle.SaveKey] = Session.Seed.ToString(CultureInfo.InvariantCulture);
             SkirmishSetup.Write(save);
+            FogOfWar.Write(save);
+            GuideHud.Write(save);
             if (logFile != null && logFile.Path != null) save.Extras["log"] = System.IO.Path.GetFileName(logFile.Path);
             try { if (soon) SaveSlots.WriteSoon(slot, save); else SaveSlots.Write(slot, save); }
-            catch (Exception e)
-            {
-                Debug.LogWarning("Save failed: " + e.Message);
-                if (announce) Notice?.Invoke("Could not save: " + e.Message);
-                return false;
-            }
+            catch (Exception e) { return CouldNot(e); }
             if (log != null) log.Note("save", "slot", slot);
             if (logFile != null) { if (soon) logFile.FlushSoon(); else logFile.Flush(); }
             if (announce) Notice?.Invoke("Saved");
             return true;
+        }
+
+        bool CouldNot(Exception e)
+        {
+            Debug.LogWarning("Save failed: " + e.Message);
+            Notice?.Invoke(SaveSlots.FailedNote);
+            return false;
         }
 
         /// <summary>
@@ -564,9 +580,12 @@ namespace AgeOfVillages.View
         void Loaded(SaveFile save, string recovered)
         {
             if (int.TryParse(save.Extra("speed"), NumberStyles.Integer, CultureInfo.InvariantCulture, out var speed)) DebugSpeed = Mathf.Clamp(speed, 1, 64);
+            if (SaveSlots.IsAuto(replaySlot)) autosave = replaySlot;
             CampaignBattle.Resume(save); // campaign: a battle's save is that battle again
             if (CampaignBattle.Fighting == null) SkirmishSetup.Read(save, Session); // its fog and flags, and what Play again starts
             else SkirmishSetup.Last = null;
+            FogOfWar.Read(save);
+            GuideHud.Read(save);
             MatchStarted?.Invoke();
             var cam = FindAnyObjectByType<RtsCamera>();
             var parts = save.Extra("camera")?.Split(',');
