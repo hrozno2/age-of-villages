@@ -23,6 +23,7 @@ namespace AgeOfVillages.View
         readonly List<Button> buttons = new List<Button>();
         readonly List<int> buttonDefs = new List<int>(), buttonTab = new List<int>(), buttonSlot = new List<int>();
         readonly List<Label> woodCosts = new List<Label>(), goldCosts = new List<Label>();
+        readonly List<(int, int)> shownCosts = new List<(int, int)>();
         int tab = -1, shownPlacingDef = -2;
         // Hidden until the town hall reaches the building's tier.
         readonly List<bool> buttonLocked = new List<bool>();
@@ -359,7 +360,7 @@ namespace AgeOfVillages.View
             buttonRow.Add(button);
             buttonLocked.Add(false);
             buttons.Add(button); buttonDefs.Add(defIndex); buttonTab.Add(tabIndex); buttonSlot.Add(slot);
-            woodCosts.Add(wood); goldCosts.Add(gold);
+            woodCosts.Add(wood); goldCosts.Add(gold); shownCosts.Add((-1, -1));
         }
 
         // A coin of the resource's colour and the amount; added to row unless row is null.
@@ -443,11 +444,14 @@ namespace AgeOfVillages.View
                 if (match != null && Stream.On(match.State)) // the core game: the first soldier building is free
                 {
                     FactionSystem.BuildingCost(match.State, d, placement.Runner.HumanPlayer, buttonDefs[i], out needWood, out needGold);
-                    bool free = needWood == 0 && needGold == 0;
-                    string w = free ? "Free" : needWood.ToString(), g = free ? "" : needGold.ToString();
-                    if (woodCosts[i].text != w) woodCosts[i].text = w;
-                    if (goldCosts[i].text != g) goldCosts[i].text = g;
-                    goldCosts[i].parent.style.display = free ? DisplayStyle.None : StyleKeyword.Null;
+                    if (shownCosts[i] != (needWood, needGold)) // words are made only for a new price
+                    {
+                        shownCosts[i] = (needWood, needGold);
+                        bool free = needWood == 0 && needGold == 0;
+                        woodCosts[i].text = free ? "Free" : needWood.ToString();
+                        goldCosts[i].text = free ? "" : needGold.ToString();
+                        goldCosts[i].parent.style.display = free ? DisplayStyle.None : StyleKeyword.Null;
+                    }
                 }
                 bool woodShort = p.Wood < needWood * 1000, goldShort = p.Gold < needGold * 1000;
                 bool affordable = !woodShort && !goldShort;

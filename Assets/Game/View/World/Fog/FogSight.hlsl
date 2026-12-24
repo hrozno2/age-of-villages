@@ -43,7 +43,8 @@ half3 FogFactor(half3 c, half2 sight)
     half3 grey = lerp(lerp(_FogNeutralLow.rgb, _FogNeutralMid.rgb, smoothstep(0.015h, 0.12h, e)), _FogNeutralHigh.rgb, smoothstep(0.12h, 0.5h, e));
     half3 never = grey * v / c;
     half3 before = FogBeforeTint * lift * lerp(g.xxx, c, FogBeforeColour) / c;
-    return lerp(lerp(never, before, sight.y), half3(1, 1, 1), sight.x);
+    // Never much more of a colour than was there: autumn leaves hold hardly any blue, and what they got back was violet.
+    return lerp(min(lerp(never, before, sight.y), 1.2h), half3(1, 1, 1), sight.x);
 }
 
 // For the land's own shaders (ground, rock, flora, weathered wood): land never seen gives up its colour as it is lit,

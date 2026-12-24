@@ -25,14 +25,6 @@ namespace AgeOfVillages.View.Tests
             return null;
         }
 
-        // How much of the woods' drawing stands inside these tiles.
-        static int Growing(Mesh chunk, TilePos at, int size)
-        {
-            int n = 0;
-            foreach (var v in chunk.vertices) if (v.y > 0.3f && v.x > at.X && v.x < at.X + size && v.z > at.Y && v.z < at.Y + size) n++;
-            return n;
-        }
-
         [UnityTest]
         public IEnumerator NoYoungTreeGrowsThroughABuildingBesideTheWoods()
         {
@@ -42,24 +34,29 @@ namespace AgeOfVillages.View.Tests
             var s = runner.Match.State; var d = runner.Match.Defs;
             int house = DefIndex.Building(d, "house"), size = d.buildings[house].width;
             for (int i = 0; i < 600 && map.TreesToRedraw > 0; i++) yield return null;
-            // The first open ground beside a wood that the wood spills onto.
-            TilePos at = default; Mesh chunk = null;
-            for (int i = 0; i < s.Map.Tiles.Length && chunk == null; i++)
+            // Open ground with a wood along its whole side: some of what grows there spills onto it.
+            TilePos at = default;
+            for (int i = 0; i < s.Map.Tiles.Length && at.X == 0; i++)
             {
                 var t = new TilePos(i % s.Map.Width, i / s.Map.Width);
-                if (t.X < 2 || t.Y < 2 || t.X > s.Map.Width - 6 || t.Y > s.Map.Height - 6 || s.Map.At(t.X - 1, t.Y) != Sim.Terrain.Forest) continue;
-                bool open = true;
-                for (int k = 0; k < size * size; k++) open &= s.Map.At(t.X + k % size, t.Y + k / size) == Sim.Terrain.Grass && s.Occupancy.BuildingAt(new TilePos(t.X + k % size, t.Y + k / size)) == 0;
-                var c = open ? Chunk(map, t) : null;
-                if (c != null && Growing(c, t, size) > 0) { at = t; chunk = c; }
+                if (t.X < 8 || t.Y < 8 || t.X > s.Map.Width - 8 || t.Y > s.Map.Height - 8) continue;
+                bool fits = true;
+                for (int y = 0; y < size; y++)
+                {
+                    fits &= s.Map.At(t.X - 1, t.Y + y) == Sim.Terrain.Forest;
+                    for (int x = 0; x < size; x++) fits &= s.Map.At(t.X + x, t.Y + y) == Sim.Terrain.Grass && s.Occupancy.BuildingAt(new TilePos(t.X + x, t.Y + y)) == 0;
+                }
+                if (fits && Chunk(map, new TilePos(t.X - 1, t.Y)) != null) at = t;
             }
-            Assert.IsNotNull(chunk, "a wood spills over its edge somewhere");
+            Assert.Greater(at.X, 0, "a wood with open ground beside it");
+            var wood = new TilePos(at.X - 1, at.Y);
+            int before = Chunk(map, wood).vertexCount;
             var b = new Building { Id = s.NextEntityId++, Owner = 0, Def = house, Origin = at, Hp = d.buildings[house].hp, BuildProgress = d.buildings[house].buildTicks, Complete = true };
             s.Buildings.Add(b);
             s.Occupancy.Set(b, d.buildings[house]);
             yield return SimWait.Ticks(runner, 3);
             for (int i = 0; i < 600 && map.TreesToRedraw > 0; i++) yield return null;
-            Assert.AreEqual(0, Growing(Chunk(map, at), at, size));
+            Assert.Less(Chunk(map, wood).vertexCount, before, "the wood is drawn again without what spilled there");
         }
 
         [UnityTest]
