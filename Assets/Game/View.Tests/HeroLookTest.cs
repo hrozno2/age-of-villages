@@ -205,20 +205,23 @@ namespace AgeOfVillages.View.Tests
         [UnityTest]
         public IEnumerator HeroesCostNoMoreDrawCallsOrMaterialsThanBefore()
         {
+            FigureStyle.LevelOverride = GraphicsQuality.Level.Medium;
             yield return Scene();
             var art = ViewArt.Require();
             var spot = Spot();
             var mats = new HashSet<Material>();
+            var limbs = new[] { PlaceholderModels.Limb.Upper, PlaceholderModels.Limb.Head, PlaceholderModels.Limb.ArmL, PlaceholderModels.Limb.ArmR, PlaceholderModels.Limb.LegL, PlaceholderModels.Limb.LegR };
             for (int i = 0; i < Heroes.Length; i++)
             {
-                // Jointed (Medium and High): the limbs, and a glow piece on each limb with a light.
+                // Jointed (Medium and High): one skin that the limbs bend, and a glow piece on each limb with a light.
                 var v = Spawn(Heroes[i], i % 2, spot, 95000 + i, true);
                 Assert.IsTrue(v.Rigged, Heroes[i] + " has a jointed figure");
                 mats.Clear();
                 int n = Renderers(v, mats);
                 Assert.LessOrEqual(n, RenderersBefore[i], Heroes[i] + ": no renderer (draw call) added to the jointed figure");
-                Assert.GreaterOrEqual(n, 6, Heroes[i] + ": torso, head, two arms and two legs");
-                foreach (var m in mats) Assert.IsTrue(m == art.FigureMaterial || m == art.Glow, Heroes[i] + ": only the shared model and glow materials (" + m.name + ")");
+                var bones = v.GetComponentInChildren<SkinnedMeshRenderer>().bones;
+                foreach (var l in limbs) CollectionAssert.Contains(bones, v.Limbs[(int)l], Heroes[i] + ": its " + l + " moves the skin");
+                foreach (var m in mats) Assert.IsTrue(m == art.TravelMaterial || m == art.Glow, Heroes[i] + ": only the shared model and glow materials (" + m.name + ")");
                 Object.Destroy(v.gameObject);
 
                 // One mesh (Low): the body, and one glow mesh at most.
