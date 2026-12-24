@@ -29,5 +29,15 @@ namespace AgeOfVillages.Sim
         {
             return new Vec2i(p.X * Tile + Tile / 2, p.Y * Tile + Tile / 2);
         }
+
+        /// <summary>The integer square root: the largest r with r * r not above v; 0 for v of 0 or less.</summary>
+        internal static long Sqrt(long v)
+        {
+            if (v <= 0) return 0;
+            long r = (long)System.Math.Sqrt(v);
+            while (r * r > v) r--;
+            while ((r + 1) * (r + 1) <= v) r++;
+            return r;
+        }
     }
 }

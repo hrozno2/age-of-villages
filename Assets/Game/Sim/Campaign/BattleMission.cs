@@ -246,8 +246,32 @@ namespace AgeOfVillages.Sim
             int made = 0, lanes = Lanes.Count(s.Map);
             for (int lane = 0; lane < lanes; lane++)
                 if (t.Lane < 0 || t.Lane == lane || (t.Lane >= lanes && lane == 0))
-                    made += ObjectiveRewards.SpawnUnits(s, d, t.Player, lane, Geo.TileCenter(tile), t.Unit, t.Count, t.Percent, t.Percent, -1);
+                    made += Spawn(s, d, t, lane, Geo.TileCenter(tile));
             return made;
+        }
+
+        static readonly int[] OffX = { 0, 700, -700, 0, 0, 700, -700, 700, -700 };
+        static readonly int[] OffY = { 0, 0, 0, 700, -700, 700, -700, -700, 700 };
+
+        // The troops of one trail, round the spot; returns how many.
+        static int Spawn(MatchState s, GameDefs d, MissionTroops t, int lane, Vec2i at)
+        {
+            int def = DefIndex.Unit(d, t.Unit);
+            if (def < 0) return 0;
+            var ud = d.units[def];
+            int percent = t.Percent > 0 ? t.Percent : 100;
+            int hp = Math.Max(1, (int)((long)ud.hp * percent / 100)), damage = Math.Max(1, (int)((long)ud.damage * percent / 100));
+            for (int k = 0; k < t.Count; k++)
+            {
+                var pos = new Vec2i(at.X + OffX[k % OffX.Length], at.Y + OffY[k % OffY.Length]);
+                if (pos.X < 0 || pos.Y < 0 || !Placement.Walkable(s, pos.X / Geo.Tile, pos.Y / Geo.Tile)) pos = at;
+                s.Units.Add(new Unit
+                {
+                    Id = s.NextEntityId++, Owner = t.Player, Def = def, Slot = -1, Lane = lane, Pos = pos,
+                    Hp = hp, MaxHp = hp, PlainMaxHp = hp, Damage = damage, PlainDamage = damage, CooldownTicks = Math.Max(1, ud.cooldownTicks),
+                });
+            }
+            return t.Count;
         }
 
         internal static void Checksum(MatchState s, ref Match.Fnv h)

@@ -504,7 +504,7 @@ namespace AgeOfVillages.Sim
                 long dx = b.X - a.X, dy = b.Y - a.Y, px = u.Pos.X - a.X, py = u.Pos.Y - a.Y, l2 = dx * dx + dy * dy;
                 long t = px * dx + py * dy;
                 if (l2 == 0 || t <= 0 || t >= l2) continue;
-                long len = ObjectiveSystem.ISqrt(l2), off = (dx * py - dy * px) / len;
+                long len = Geo.Sqrt(l2), off = (dx * py - dy * px) / len;
                 if ((off < 0 ? -off : off) >= (best < 0 ? -best : best)) continue;
                 best = off; bx = -dy * 1000 / len; by = dx * 1000 / len; found = true;
             }
