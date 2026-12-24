@@ -37,8 +37,9 @@ namespace AgeOfVillages.View.Tests
         [TearDown]
         public void PutBack() { GameSettings.SetTextSize(0); prefs.Dispose(); core.PutThingsBack(); }
 
-        /// <summary>The looks a screen is seen in, the first one the measure for the others.</summary>
-        public static readonly (int text, int w, int h)[] Looks = { (0, 1366, 768), (2, 1366, 768), (1, 1366, 768), (2, 1920, 1080), (1, 1920, 1080) };
+        /// <summary>The looks a screen is seen in, the first one the measure for the others. Both screens have the same room
+        /// in the panel's own units, so the larger one is seen once.</summary>
+        public static readonly (int text, int w, int h)[] Looks = { (0, 1366, 768), (2, 1366, 768), (1, 1366, 768), (2, 1920, 1080) };
 
         // The same moment in every look.
         IEnumerator See(string name)
@@ -145,6 +146,10 @@ namespace AgeOfVillages.View.Tests
             HoverCard.Show(hud.BuildBar.Buttons[first], () => GameCards.ForBuilding(s, d, me, hud.BuildBar.ButtonDefs[first]));
             yield return See("card");
             HoverCard.Hide();
+            s.Tech.Players[me].HallTier = TownTech.MaxTier(d); // every soldier building of the first play style
+            hud.BuildBar.SelectTab(2);
+            yield return SimWait.Ticks(runner, 2);
+            yield return See("bar-full");
 
             end.OpenMenu();
             yield return See("pause");
@@ -164,6 +169,36 @@ namespace AgeOfVillages.View.Tests
             yield return SimWait.Ticks(runner, 2);
             for (int f = 0; f < 10; f++) yield return null;
             yield return See("end");
+            Assert.IsEmpty(problems, string.Join("\n", problems));
+        }
+
+        // What the other peoples bring to the screen: their play styles, the Orcs' Ruckus, the Glacians' galleries, the Hags' bargains.
+        [UnityTest, Timeout(900000)]
+        public IEnumerator EveryPeopleFitsAtEveryTextSize()
+        {
+            foreach (var race in new[] { "elf", "orc", "glacian", "ancient_elf", "hag" })
+            {
+                MatchLaunch.StartSkirmish(new SkirmishSetup { Layout = MapLayout.Badlands, Seed = 3, PlayerRace = race, RivalRace = "human", HouseRules = "stream" });
+                yield return null;
+                yield return SimWait.SceneStarted();
+                var runner = Object.FindAnyObjectByType<MatchRunner>();
+                var d = runner.Match.Defs;
+                var hud = Object.FindAnyObjectByType<HudController>();
+                doc = hud.GetComponent<UIDocument>();
+                runner.DebugFastForward(d.houseRules.stream.deep.covens.firstTick); // the first bargain is offered
+                yield return SimWait.Ticks(runner, 10);
+                hud.BuildBar.SelectTab(1); // the fullest page
+                yield return null;
+                yield return See(race);
+                BuildBoardHud.SetOpen(true);
+                yield return null; yield return null;
+                yield return See(race + "-play-style");
+                BuildBoardHud.SetOpen(false);
+                if (race != "hag") continue;
+                DeepRacesHud.Toggle();
+                yield return null; yield return null;
+                yield return See("hag-bargain");
+            }
             Assert.IsEmpty(problems, string.Join("\n", problems));
         }
 

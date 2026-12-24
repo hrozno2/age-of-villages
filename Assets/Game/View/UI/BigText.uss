@@ -23,17 +23,20 @@
 .big-text #resource-bar .stat { margin: 0 6px 0 0; }
 .big-text #resource-bar .stat__icon { width: 18px; height: 18px; margin-right: 4px; }
 
-/* The windows end over the bottom bar and scroll inside; the wide ones begin right of the small map. */
-.big-text .hud--core .region.selection-slot { max-height: 504px; }
-.big-text #hero-how { display: none; } /* the help page says it too */
-.big-text .region.stats-board, .big-text .region.scoreboard { left: 272px; margin-left: 0; max-height: 496px; }
-.big-text .build-board { width: 1000px; max-height: 496px; }
-
-/* The bar's pages take the whole width (the room at the right was the old game's); a smaller picture leaves the
-   buildings' names two lines. */
+/* The bottom bar is a little taller and its pages take the whole width (the room at the right was the old game's): a
+   building's name and its two prices may each take two lines, and the picture gives way first. */
+.big-text .hud--core .region.build-dock { height: 132px; }
 .big-text .hud--core #build-bar .build-tabs { margin-right: 0; }
-.big-text .hud--core #build-bar .build-buttons .build-button > .drawn-icon { width: 20px; height: 20px; margin: 1px 0 0 0; }
-.big-text .hud--core #build-bar .build-buttons .build-button .build-button__name { height: 28px; white-space: normal; }
+.big-text .hud--core #build-bar .build-buttons .build-button > .drawn-icon { width: 28px; height: 28px; margin: 1px 0 0 0; flex-shrink: 1; }
+.big-text .hud--core #build-bar .build-buttons .build-button .build-button__name { height: 28px; white-space: normal; flex-shrink: 0; }
+.big-text .hud--core #build-bar .build-buttons .build-button .build-button__cost { height: auto; max-width: 100%; flex-wrap: wrap; }
+
+/* The windows end over that bar and scroll inside; the wide ones begin right of the small map. */
+.big-text .hud--core .region.shop-slot { bottom: 138px; }
+.big-text .hud--core .region.selection-slot { bottom: 138px; max-height: 492px; }
+.big-text #hero-how { display: none; } /* the help page says it too */
+.big-text .region.stats-board, .big-text .region.scoreboard { left: 272px; margin-left: 0; max-height: 490px; }
+.big-text .build-board { width: 1000px; max-height: 490px; }
 
 /* A building's card has no room for three columns: its name and state at the left, beside them what it can do, and
    under that its workers and numbers. */
