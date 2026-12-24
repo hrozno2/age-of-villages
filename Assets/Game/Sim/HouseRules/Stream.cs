@@ -65,6 +65,8 @@ namespace AgeOfVillages.Sim
         public StreamPlaceRules places;
         /// <summary>The squad's one hero path pick (see StreamSquadPath).</summary>
         public SquadPathRules squad;
+        /// <summary>The build board (see BuildBoard).</summary>
+        public BoardRules board;
     }
 
     /// <summary>A soldier building's place in the stream: the trail it sends to and the ticks until its next soldier.</summary>
@@ -120,6 +122,7 @@ namespace AgeOfVillages.Sim
             st.Squad = new int[n]; st.SquadAsked = new int[n];
             for (int p = 0; p < n; p++) st.Squad[p] = st.SquadAsked[p] = -1;
             st.AllLane = new int[n]; st.AllTicks = new int[n]; st.AllWait = new int[n]; st.FreeBuilding = new int[n];
+            BuildBoard.Init(s);
         }
 
         /// <summary>The trail the building sends to when nothing overrides it, or -1 for a building outside the stream.</summary>
@@ -135,11 +138,13 @@ namespace AgeOfVillages.Sim
             return null;
         }
 
-        /// <summary>Whether the match offers this building: everything outside the core game, its own few within.</summary>
-        public static bool Offered(MatchState s, GameDefs d, int def)
+        /// <summary>Whether the match offers this building: everything outside the core game, its own few within; for a
+        /// player (not -1), only those its picks on the build board open of the ones the board holds back.</summary>
+        public static bool Offered(MatchState s, GameDefs d, int def, int player = -1)
         {
             string id = d.buildings[def].id;
-            return On(s) ? d.houseRules.stream.buildings.Contains(id) || StreamKinds.Own(d, id) : !StreamKinds.Own(d, id);
+            if (!On(s)) return !StreamKinds.Own(d, id);
+            return (d.houseRules.stream.buildings.Contains(id) || StreamKinds.Own(d, id)) && (player < 0 || BuildBoard.Opens(s, d, player, id));
         }
 
         /// <summary>
@@ -221,7 +226,7 @@ namespace AgeOfVillages.Sim
                 if (b != null && b.Owner == lane.Player && Post(s, b.Id) != null) Post(s, b.Id).Lane = lane.Lane;
                 return true;
             }
-            if (StreamSpoils.Apply(s, d, c) || StreamUpgrades.Apply(s, d, c) || StreamPlaces.Apply(s, d, c) || StreamSquadPath.Apply(s, d, c)) return true;
+            if (StreamSpoils.Apply(s, d, c) || StreamUpgrades.Apply(s, d, c) || StreamPlaces.Apply(s, d, c) || StreamSquadPath.Apply(s, d, c) || BuildBoard.Apply(s, d, c)) return true;
             if (!(c is SendAll all)) return false;
             if (!On(s) || all.Lane < 0 || all.Lane >= Lanes.Count(s.Map) || s.HouseRules.AllWait[all.Player] > 0) return true;
             s.HouseRules.AllLane[all.Player] = all.Lane;
@@ -259,15 +264,19 @@ namespace AgeOfVillages.Sim
             StreamPlaces.Step(s, d);
             StreamSquadPath.Step(s, d);
             StreamItems.Step(s, d);
+            BuildBoard.Step(s, d);
             foreach (var post in st.Posts)
             {
                 var b = s.Buildings.Find(x => x.Id == post.Building);
                 if (SeatSystem.IsOut(s, b.Owner) || !Works(d, b)) continue;
                 if (post.Wait > 0) { post.Wait--; continue; }
-                if (alive[b.Owner] >= most[b.Owner] || !Send(s, d, b, st.AllTicks[b.Owner] > 0 ? st.AllLane[b.Owner] : post.Lane < Lanes.Count(s.Map) ? post.Lane : post.Turn % post.Lane)) continue;
+                int lane = st.AllTicks[b.Owner] > 0 ? st.AllLane[b.Owner] : post.Lane < Lanes.Count(s.Map) ? post.Lane : post.Turn % post.Lane;
+                int unit = DefIndex.Unit(d, d.buildings[b.Def].unlocksUnit);
+                if (alive[b.Owner] >= most[b.Owner] || Field(s, d, b, lane, unit) == null) continue;
                 post.Turn++;
                 alive[b.Owner]++;
-                post.Wait = Every(d, r, b) - 1;
+                post.Wait = BuildBoard.Wait(s, d, b.Owner, unit, Every(d, r, b)) - 1;
+                BuildBoard.Sent(s, d, b, lane, unit); // the board's escorts go along with every squad
             }
         }
 
@@ -298,12 +307,12 @@ namespace AgeOfVillages.Sim
             return k != null && k.everyTicks > 0 ? k.everyTicks : r.everyTicks;
         }
 
-        static bool Send(MatchState s, GameDefs d, Building b, int lane)
+        /// <summary>A soldier of this kind out of the building's door down this trail, as strong as the building makes it; null with no room.</summary>
+        internal static Unit Field(MatchState s, GameDefs d, Building b, int lane, int unit)
         {
             var def = d.buildings[b.Def];
-            int unit = DefIndex.Unit(d, def.unlocksUnit);
             var door = new TilePos(b.Origin.X + def.width / 2, b.Origin.Y + def.height / 2);
-            if (!WaveSystem.FreeTileNear(s, d, b.Owner, lane, door, new List<TilePos>(), out var tile)) return false;
+            if (!WaveSystem.FreeTileNear(s, d, b.Owner, lane, door, new List<TilePos>(), out var tile)) return null;
             // A place in the old board's shape, so heroes' bonds and the lanes' formations know the soldier's row and trail.
             string row = d.units[unit].preferredRow;
             int line = row == "Back" ? d.rules.boardRows - 1 : row == "Middle" ? d.rules.boardRows / 2 : 0;
@@ -313,8 +322,7 @@ namespace AgeOfVillages.Sim
             var kind = StreamKinds.Of(d, unit);
             if (kind != null) better += StreamKinds.SchoolPercent(s, d, b.Owner, kind.school);
             int hpBetter = better + StreamUpgrades.Percent(s, d, b.Owner, kind, "hp"), dmgBetter = better + StreamUpgrades.Percent(s, d, b.Owner, kind, "damage");
-            WaveSystem.Field(s, d, b.Owner, line * d.rules.boardCols + lane * wide + s.NextEntityId % wide, unit, lane, elite ? 2 : 1, tile, hpBetter, dmgBetter, 0);
-            return true;
+            return WaveSystem.Field(s, d, b.Owner, line * d.rules.boardCols + lane * wide + s.NextEntityId % wide, unit, lane, elite ? 2 : 1, tile, hpBetter, dmgBetter, 0);
         }
 
         /// <summary>
@@ -419,7 +427,7 @@ namespace AgeOfVillages.Sim
             {
                 for (int def = 0; def < d.buildings.Count; def++)
                 {
-                    if (!Counted(d, def) || !Offered(s, d, def) || AtCap(s, d, player, def) || d.buildings[def].hallTier > TownTech.HallTier(s, player)) continue;
+                    if (!Counted(d, def) || !Offered(s, d, def, player) || AtCap(s, d, player, def) || d.buildings[def].hallTier > TownTech.HallTier(s, player)) continue;
                     if (pass == 0 && Copies(s, player, def) > 0) continue; // first the kinds it lacks
                     FactionSystem.BuildingCost(s, d, player, def, out int wood, out int gold);
                     if (wood + gold < bestCost) { best = def; bestCost = wood + gold; }
@@ -436,6 +444,7 @@ namespace AgeOfVillages.Sim
         internal static void Bot(MatchState s, GameDefs d, int player, List<Command> output)
         {
             if (!On(s)) return;
+            BuildBoard.Bot(s, d, player, output); // the build board: a build at once, the rest as it opens
             StreamSpoils.Bot(s, d, player, output);
             StreamUpgrades.Bot(s, d, player, output);
             StreamSquadPath.Bot(s, d, player, output);
@@ -478,6 +487,7 @@ namespace AgeOfVillages.Sim
             StreamHeroes.Checksum(s, ref h);
             StreamPlaces.Checksum(s, ref h);
             StreamSquadPath.Checksum(s, ref h);
+            BuildBoard.Checksum(s, ref h);
             foreach (int w in st.WallWait) h.Add(w);
             h.Add(st.Posts.Count);
             foreach (var p in st.Posts) { h.Add(p.Building); h.Add(p.Lane); h.Add(p.Wait); h.Add(p.Turn); }

@@ -57,7 +57,7 @@ namespace AgeOfVillages.Sim
                 foreach (var k in r.kinds)
                 {
                     int def = SoldierBuilding(d, k.unit);
-                    if (def < 0 || kinds.Contains(def) || d.buildings[def].hallTier > TownTech.HallTier(s, player)) continue;
+                    if (def < 0 || kinds.Contains(def) || d.buildings[def].hallTier > TownTech.HallTier(s, player) || !Stream.Offered(s, d, def, player)) continue;
                     next = d.buildings[def].id;
                     break;
                 }

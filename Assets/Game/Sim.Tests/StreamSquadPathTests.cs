@@ -7,9 +7,12 @@ namespace AgeOfVillages.Sim.Tests
     /// <summary>The core game's hero paths: one card for the whole squad, each hero riding its own path of that theme.</summary>
     public class StreamSquadPathTests
     {
+        // The squad's own pick, as it was before the build board took it over (the board sets the card; see StreamBoardTests).
         static Match New(bool stream = true, int seed = 1)
         {
-            return new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.Badlands, seed), Seed = seed, TeamSize = 5, HouseRules = stream ? "stream" : null }, TestWorld.LoadDefs());
+            var d = TestWorld.LoadDefs();
+            d.houseRules.stream.board = null;
+            return new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.Badlands, seed), Seed = seed, TeamSize = 5, HouseRules = stream ? "stream" : null }, d);
         }
 
         static void Run(Match m, int ticks) { for (int i = 0; i < ticks; i++) m.Tick(); }

@@ -373,7 +373,7 @@ namespace AgeOfVillages.Sim
                 int def = DefIndex.Building(d, order[step]);
                 if (def >= 0 && PaceSystem.On(s) && d.buildings[def].hallTier > TownTech.HallTier(s, player)) return -1; // pace: waits for the next act
                 if (def >= 0 && def < d.buildings.Count && d.buildings[def].id != Placement.TownHallId && MaySite(s, def)
-                    && !(def == house && shortOfFood))
+                    && !(def == house && shortOfFood) && (!Stream.On(s) || Stream.Offered(s, d, def, player))) // the core game: what its build opens
                     return def;
                 step++;
             }

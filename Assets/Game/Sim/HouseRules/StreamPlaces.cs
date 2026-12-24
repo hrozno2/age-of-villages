@@ -312,9 +312,10 @@ namespace AgeOfVillages.Sim
             {
                 var station = Own(s, d, p, r.station);
                 if (station == null || SeatSystem.IsOut(s, p)) continue;
-                if (st.TrainWait[p] == 0) st.TrainWait[p] = r.trainEveryTicks; // a new station: the first train after a full wait
+                int every = BuildBoard.TrainTicks(s, d, p, r.trainEveryTicks); // Rail Raiders: sooner
+                if (st.TrainWait[p] == 0) st.TrainWait[p] = every; // a new station: the first train after a full wait
                 if (--st.TrainWait[p] > 0) continue;
-                st.TrainWait[p] = r.trainEveryTicks;
+                st.TrainWait[p] = every;
                 int lane = TrainLane(s, d, p);
                 Arrive(s, d, p, lane);
             }
@@ -490,7 +491,7 @@ namespace AgeOfVillages.Sim
             foreach (var p in Rules(d).list)
             {
                 int def = DefIndex.Building(d, p.id);
-                if (def < 0 || d.buildings[def].hallTier > TownTech.HallTier(s, player)) continue;
+                if (def < 0 || BuildBoard.HallTierFor(s, d, player, def) > TownTech.HallTier(s, player) || !Stream.Offered(s, d, def, player)) continue;
                 bool has = false;
                 foreach (var b in s.Buildings) if (b.Owner == player && b.Def == def) { has = true; break; }
                 if (!has) return def;

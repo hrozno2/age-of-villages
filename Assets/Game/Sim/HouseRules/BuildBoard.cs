@@ -1,0 +1,573 @@
+using System;
+using System.Collections.Generic;
+
+namespace AgeOfVillages.Sim
+{
+    // ============================================================================================================
+    // The build board (owner, 24 Dec; docs/superpowers/specs/2026-12-24-build-board-design.md). The core game only.
+    //
+    // For the view:
+    //   BuildBoard.On(s, d)                     the board plays in this match (the core game with a board in its data)
+    //   BuildBoard.Rules(d)                     the data: .builds (each a BoardBuild with .town and .boomtown pairs), .perks
+    //   BuildBoard.Open(s, d, player)           the choice waiting now (BoardChoice.None: nothing; the button glows otherwise)
+    //   BuildBoard.BuildOf(s, player)           index into Rules(d).builds, or -1 before the pick
+    //   BuildBoard.BranchOf(s, player, step)    step 0 at Town, 1 at Boomtown: 0 or 1 (A or B), or -1 while open
+    //   BuildBoard.HasPerk(s, player, perk)     index into Rules(d).perks; PerkCount(s, player) of PerkMost(d)
+    //   BuildBoard.Points(s, d, player)         points to spend now; Earned(s, player) all ever earned
+    //   BuildBoard.NextPointAt(s, d, player)    finished buildings counted, and how many the next point needs
+    //   BuildBoard.Look(s, d, player)           the build's look id ("ironroofs", "redbarns", "stripedcanvas"), or null
+    //   BuildBoard.CanPickBuild / CanPickBranch / CanPickPerk   whether that pick is taken now
+    //   BuildBoard.SeesEnemyHeroes(s, d, p)     Wanted Posters: show the enemy heroes on the map
+    //   Each option has .id, .name and .text for its card; a build also .look and .card (the hero path card's id).
+    //   Commands: PickBuild { Build }, PickBranch { Step, Option }, PickPerk { Perk }.
+    //   Events: HouseRuleEventKind.BoardPicked (Hero: 0 build, 1 Town, 2 Boomtown, 3 perk; Gold: the option's index),
+    //   HouseRuleEventKind.Stampede (Hero: the trail; Gold: riders), HouseRuleEventKind.Revived (At: where).
+    // ============================================================================================================
+
+    /// <summary>One pick on the board: its card's words and what it does. Fields left out do nothing.</summary>
+    [Serializable]
+    public class BoardOption
+    {
+        public string id, name, text;
+        /// <summary>The buildings it opens (soldier buildings and others the board holds back from everyone else).</summary>
+        public List<string> buildings;
+        /// <summary>This kind's building waits fasterPercent of its usual ticks between two soldiers.</summary>
+        public string faster;
+        public int fasterPercent;
+        /// <summary>A soldier of this kind goes along with every escortEvery-th squad; extraSoldier: one more of the last one.</summary>
+        public string escort;
+        public int escortEvery;
+        public bool extraSoldier;
+        /// <summary>The Railroad Station: free, from this hall tier on (0: its own), its trains every trainPercent of the wait.</summary>
+        public bool stationFree;
+        public int stationTier, trainPercent;
+        /// <summary>Every stampedeTicks, stampedeCount of this kind charge down the trail with the most enemy soldiers.</summary>
+        public int stampedeTicks, stampedeCount;
+        public string stampedeUnit;
+        /// <summary>Soldiers of this kind go for enemy heroes first; gold for every enemy hero that falls.</summary>
+        public string hunter;
+        public int heroGold;
+        /// <summary>A soldier that falls comes back once, at home.</summary>
+        public bool revive;
+        /// <summary>Enemy heroes show on the map.</summary>
+        public bool seeHeroes;
+        /// <summary>Every mendTicks each building gets mendPercent of its health back; towers see towerSightPercent further.</summary>
+        public int mendTicks, mendPercent, towerSightPercent;
+    }
+
+    /// <summary>One of the three builds: what it does, its shop, its hero path card, its look and its two pairs.</summary>
+    [Serializable]
+    public class BoardBuild : BoardOption
+    {
+        /// <summary>The look id the view dresses the town in; the squad path card's id.</summary>
+        public string look, card;
+        /// <summary>The items the shop sells (and heroes build from).</summary>
+        public List<string> items;
+        /// <summary>The pair at Town and the pair at Boomtown.</summary>
+        public List<BoardOption> town, boomtown;
+    }
+
+    /// <summary>houseRules.stream.board.</summary>
+    [Serializable]
+    public class BoardRules
+    {
+        public List<BoardBuild> builds;
+        public List<BoardOption> perks;
+        /// <summary>A point for every pointEvery finished buildings (not these, nor walls); a perk costs perkCost, at most perkMost.</summary>
+        public int pointEvery, perkCost, perkMost;
+        public List<string> pointSkip;
+        /// <summary>Soldiers in a squad (what escorts go along with), and the hall tiers that open the two pairs.</summary>
+        public int squadSize, townTier, boomtownTier;
+    }
+
+    /// <summary>Picks one of the three builds (an index into board.builds). Once a match.</summary>
+    public sealed class PickBuild : Command
+    {
+        public int Build;
+    }
+
+    /// <summary>Picks A or B (Option 0 or 1) of the build's pair: Step 0 at Town, Step 1 at Boomtown. Once each.</summary>
+    public sealed class PickBranch : Command
+    {
+        public int Step, Option;
+    }
+
+    /// <summary>Buys a minor perk (an index into board.perks) for board.perkCost points.</summary>
+    public sealed class PickPerk : Command
+    {
+        public int Perk;
+    }
+
+    /// <summary>The choice the board waits for.</summary>
+    public enum BoardChoice : byte { None, Build, Town, Boomtown, Perk }
+
+    /// <summary>A fallen soldier that comes back at home (Revival Tent).</summary>
+    public sealed class Revival
+    {
+        public int Owner, Unit;
+    }
+
+    /// <summary>The core game's build board: one big pick, two medium picks at the hall upgrades, two minor ones for points.</summary>
+    public static class BuildBoard
+    {
+        public static BoardRules Rules(GameDefs d)
+        {
+            return d.houseRules != null && d.houseRules.stream != null ? d.houseRules.stream.board : null;
+        }
+
+        public static bool On(MatchState s, GameDefs d)
+        {
+            if (!Stream.On(s)) return false;
+            var r = Rules(d);
+            return r != null && r.builds != null && r.builds.Count > 0;
+        }
+
+        static int At(int[] a, int player) { return a != null && player >= 0 && player < a.Length ? a[player] : -1; }
+
+        public static int BuildOf(MatchState s, int player) { return At(s.HouseRules.BoardPick, player); }
+
+        public static int BranchOf(MatchState s, int player, int step) { return At(step == 0 ? s.HouseRules.BoardTown : s.HouseRules.BoardBoom, player); }
+
+        public static bool HasPerk(MatchState s, int player, int perk) { return s.HouseRules.BoardPerks.Contains(player * 1000 + perk); }
+
+        public static int PerkCount(MatchState s, int player)
+        {
+            int n = 0;
+            foreach (int x in s.HouseRules.BoardPerks) if (x / 1000 == player) n++;
+            return n;
+        }
+
+        public static int PerkMost(GameDefs d) { return Rules(d).perkMost; }
+
+        public static int Earned(MatchState s, int player) { return Math.Max(0, At(s.HouseRules.BoardEarned, player)); }
+
+        public static int Points(MatchState s, GameDefs d, int player) { return Earned(s, player) - Rules(d).perkCost * PerkCount(s, player); }
+
+        /// <summary>The build's look id for the view, or null before the pick.</summary>
+        public static string Look(MatchState s, GameDefs d, int player)
+        {
+            if (!On(s, d)) return null;
+            int b = BuildOf(s, player);
+            return b >= 0 ? Rules(d).builds[b].look : null;
+        }
+
+        /// <summary>The choice waiting now: the build, then a pair once the hall is high enough, then a perk when the points pay.</summary>
+        public static BoardChoice Open(MatchState s, GameDefs d, int player)
+        {
+            if (!On(s, d) || player < 0 || player >= s.Players.Length) return BoardChoice.None;
+            if (BuildOf(s, player) < 0) return BoardChoice.Build;
+            if (CanPickBranch(s, d, player, 0)) return BoardChoice.Town;
+            if (CanPickBranch(s, d, player, 1)) return BoardChoice.Boomtown;
+            return PerkCount(s, player) < PerkMost(d) && Points(s, d, player) >= Rules(d).perkCost ? BoardChoice.Perk : BoardChoice.None;
+        }
+
+        public static bool CanPickBuild(MatchState s, GameDefs d, int player)
+        {
+            return On(s, d) && player >= 0 && player < s.Players.Length && BuildOf(s, player) < 0;
+        }
+
+        public static bool CanPickBranch(MatchState s, GameDefs d, int player, int step)
+        {
+            if (!On(s, d) || player < 0 || player >= s.Players.Length || step < 0 || step > 1 || BuildOf(s, player) < 0 || BranchOf(s, player, step) >= 0) return false;
+            var r = Rules(d);
+            return TownTech.HallTier(s, player) >= (step == 0 ? r.townTier : r.boomtownTier);
+        }
+
+        public static bool CanPickPerk(MatchState s, GameDefs d, int player, int perk)
+        {
+            if (!On(s, d) || player < 0 || player >= s.Players.Length || perk < 0 || perk >= Rules(d).perks.Count) return false;
+            return !HasPerk(s, player, perk) && PerkCount(s, player) < PerkMost(d) && Points(s, d, player) >= Rules(d).perkCost;
+        }
+
+        /// <summary>The finished buildings that count toward points, and how many the next point needs in all.</summary>
+        public static void NextPointAt(MatchState s, GameDefs d, int player, out int counted, out int needed)
+        {
+            counted = Counted(s, d, player);
+            int every = Math.Max(1, Rules(d).pointEvery);
+            needed = (Math.Max(Earned(s, player), counted / every) + 1) * every;
+        }
+
+        // The pair's option, or null.
+        static BoardOption Branch(GameDefs d, int build, int step, int option)
+        {
+            var b = Rules(d).builds[build];
+            var pair = step == 0 ? b.town : b.boomtown;
+            return pair != null && option >= 0 && option < pair.Count ? pair[option] : null;
+        }
+
+        /// <summary>The player's k-th pick (0 the build, 1 and 2 the pairs, then its perks in the order bought), or null; past the last, null too.</summary>
+        static BoardOption Pick(MatchState s, GameDefs d, int player, int k)
+        {
+            int build = BuildOf(s, player);
+            if (build < 0) return null;
+            if (k == 0) return Rules(d).builds[build];
+            if (k <= 2) return Branch(d, build, k - 1, BranchOf(s, player, k - 1));
+            int n = k - 3;
+            foreach (int x in s.HouseRules.BoardPerks)
+                if (x / 1000 == player && n-- == 0) return Rules(d).perks[x % 1000];
+            return null;
+        }
+
+        // How many picks a player can hold: the build, two pairs and the perks.
+        static int Slots(GameDefs d) { return 3 + Math.Max(0, Rules(d).perkMost); }
+
+        // ---------------- What the picks do ----------------
+
+        /// <summary>Whether the board holds this building back from those who have not picked it.</summary>
+        static bool Gated(GameDefs d, string id)
+        {
+            foreach (var b in Rules(d).builds)
+            {
+                if (b.buildings != null && b.buildings.Contains(id)) return true;
+                foreach (var o in Pair(b)) if (o.buildings != null && o.buildings.Contains(id)) return true;
+            }
+            return false;
+        }
+
+        static IEnumerable<BoardOption> Pair(BoardBuild b)
+        {
+            if (b.town != null) foreach (var o in b.town) yield return o;
+            if (b.boomtown != null) foreach (var o in b.boomtown) yield return o;
+        }
+
+        /// <summary>Whether the player may have this building: always, unless the board holds it back and no pick opens it.</summary>
+        public static bool Opens(MatchState s, GameDefs d, int player, string id)
+        {
+            if (!On(s, d) || !Gated(d, id)) return true;
+            for (int k = 0; k < Slots(d); k++)
+            {
+                var o = Pick(s, d, player, k);
+                if (o != null && o.buildings != null && o.buildings.Contains(id)) return true;
+            }
+            return false;
+        }
+
+        /// <summary>Whether the shop does not sell this item to the player: off the build's list, or above tier 1 before a pick.</summary>
+        public static bool OffSale(MatchState s, GameDefs d, int player, int item)
+        {
+            if (!On(s, d) || player < 0 || player >= s.Players.Length) return false;
+            int build = BuildOf(s, player);
+            var it = d.shop.items[item];
+            if (build < 0) return it.tier > 1;
+            var list = Rules(d).builds[build].items;
+            return list != null && !list.Contains(it.id);
+        }
+
+        /// <summary>Ticks this kind's building waits between two soldiers for the player.</summary>
+        internal static int Wait(MatchState s, GameDefs d, int player, int unit, int ticks)
+        {
+            if (!On(s, d) || unit < 0) return ticks;
+            string id = d.units[unit].id;
+            for (int k = 0; k < Slots(d); k++)
+            {
+                var o = Pick(s, d, player, k);
+                if (o != null && o.faster == id && o.fasterPercent > 0) ticks = ticks * o.fasterPercent / 100;
+            }
+            return Math.Max(1, ticks);
+        }
+
+        /// <summary>A soldier left one of the player's buildings: every squadSize of them make a squad, and escorts go along.</summary>
+        internal static void Sent(MatchState s, GameDefs d, Building b, int lane, int unit)
+        {
+            if (!On(s, d)) return;
+            var st = s.HouseRules;
+            int p = b.Owner, size = Math.Max(1, Rules(d).squadSize);
+            if (p < 0 || p >= st.BoardSent.Length || ++st.BoardSent[p] % size != 0) return;
+            int squad = st.BoardSent[p] / size;
+            for (int k = 0; k < Slots(d); k++)
+            {
+                var o = Pick(s, d, p, k);
+                if (o == null || squad % Math.Max(1, o.escortEvery) != 0) continue;
+                int escort = string.IsNullOrEmpty(o.escort) ? -1 : DefIndex.Unit(d, o.escort);
+                if (escort >= 0) Stream.Field(s, d, b, lane, escort);
+                if (o.extraSoldier) Stream.Field(s, d, b, lane, unit);
+            }
+        }
+
+        static BoardOption First(MatchState s, GameDefs d, int player, Func<BoardOption, bool> has)
+        {
+            if (!On(s, d) || player < 0 || player >= s.Players.Length) return null;
+            for (int k = 0; k < Slots(d); k++)
+            {
+                var o = Pick(s, d, player, k);
+                if (o != null && has(o)) return o;
+            }
+            return null;
+        }
+
+        static bool IsStation(GameDefs d, int def) { var p = d.houseRules.stream.places; return p != null && d.buildings[def].id == p.station; }
+
+        /// <summary>Rail Raiders: the Railroad Station costs nothing.</summary>
+        internal static bool Free(MatchState s, GameDefs d, int player, int def)
+        {
+            return IsStation(d, def) && First(s, d, player, o => o.stationFree) != null;
+        }
+
+        /// <summary>The hall tier this building needs for the player (Rail Raiders opens the station sooner).</summary>
+        public static int HallTierFor(MatchState s, GameDefs d, int player, int def)
+        {
+            int tier = d.buildings[def].hallTier;
+            if (!IsStation(d, def)) return tier;
+            var o = First(s, d, player, x => x.stationTier > 0);
+            return o != null ? Math.Min(tier, o.stationTier) : tier;
+        }
+
+        /// <summary>Ticks between two of the player's trains.</summary>
+        internal static int TrainTicks(MatchState s, GameDefs d, int player, int ticks)
+        {
+            var o = First(s, d, player, x => x.trainPercent > 0);
+            return o != null ? Math.Max(1, ticks * o.trainPercent / 100) : ticks;
+        }
+
+        /// <summary>Posse: this soldier goes for enemy heroes first.</summary>
+        internal static bool HuntsHeroes(MatchState s, GameDefs d, Unit u)
+        {
+            if (!Stream.On(s) || u.IsHero || u.Owner < 0 || u.Owner >= s.Players.Length || u.Def < 0) return false;
+            if (!On(s, d)) return false;
+            string id = d.units[u.Def].id;
+            for (int k = 0; k < Slots(d); k++) // no lambda: this runs for every soldier every tick
+            {
+                var o = Pick(s, d, u.Owner, k);
+                if (o != null && o.hunter == id) return true;
+            }
+            return false;
+        }
+
+        /// <summary>Wanted Posters: the player's map shows the enemy heroes.</summary>
+        public static bool SeesEnemyHeroes(MatchState s, GameDefs d, int player) { return First(s, d, player, o => o.seeHeroes) != null; }
+
+        /// <summary>Lookout: percent further the player's towers see.</summary>
+        public static int TowerSightPercent(MatchState s, GameDefs d, int player)
+        {
+            var o = First(s, d, player, x => x.towerSightPercent > 0);
+            return o != null ? o.towerSightPercent : 0;
+        }
+
+        /// <summary>An enemy hero fell: Posse and Bounty Board pay their towns.</summary>
+        internal static void HeroDown(MatchState s, GameDefs d, HeroState h)
+        {
+            if (!On(s, d)) return;
+            for (int p = 0; p < s.Players.Length; p++)
+            {
+                if (!Sides.Hostile(s, p, h.Owner)) continue;
+                for (int k = 0; k < Slots(d); k++)
+                {
+                    var o = Pick(s, d, p, k);
+                    if (o != null && o.heroGold > 0) s.Players[p].Gold += o.heroGold * 1000;
+                }
+            }
+        }
+
+        /// <summary>A unit died: with Revival Tent a soldier of the stream comes back at home, once.</summary>
+        internal static void UnitDied(MatchState s, GameDefs d, Unit dead)
+        {
+            if (dead.IsHero || dead.Owner < 0 || dead.Owner >= s.Players.Length || StreamKinds.Of(d, dead) == null) return;
+            var st = s.HouseRules;
+            if (st.BoardRevived.Remove(dead.Id)) return; // it came back once already
+            if (First(s, d, dead.Owner, o => o.revive) == null) return;
+            st.BoardRevivals.Add(new Revival { Owner = dead.Owner, Unit = dead.Def });
+        }
+
+        // ---------------- Every tick ----------------
+
+        internal static void Step(MatchState s, GameDefs d)
+        {
+            if (!On(s, d)) return;
+            var st = s.HouseRules;
+            var r = Rules(d);
+            for (int p = 0; p < s.Players.Length && p < st.BoardPick.Length; p++)
+            {
+                if (s.Tick % 10 == 0) st.BoardEarned[p] = Math.Max(st.BoardEarned[p], Counted(s, d, p) / Math.Max(1, r.pointEvery));
+                int build = st.BoardPick[p];
+                if (build < 0 || SeatSystem.IsOut(s, p)) continue;
+                int card = StreamSquadPath.Active(s, d) ? StreamSquadPath.Cards(d).FindIndex(c => c.id == r.builds[build].card) : -1;
+                if (card >= 0 && StreamSquadPath.CardOf(s, p) != card) StreamSquadPath.Set(s, d, p, card); // the build's hero path card
+                var herd = First(s, d, p, o => o.stampedeTicks > 0);
+                if (herd != null && ++st.BoardStampede[p] >= herd.stampedeTicks) { st.BoardStampede[p] = 0; Stampede(s, d, p, herd); }
+                var mend = First(s, d, p, o => o.mendTicks > 0);
+                if (mend != null && s.Tick % mend.mendTicks == 0) Mend(s, d, p, mend.mendPercent);
+            }
+            Revive(s, d);
+        }
+
+        // The player's finished buildings that count toward points: not houses, walls, the hall or the trails' own towers.
+        static int Counted(MatchState s, GameDefs d, int player)
+        {
+            var skip = Rules(d).pointSkip;
+            int n = 0;
+            foreach (var b in s.Buildings)
+            {
+                if (b.Owner != player || !b.Complete || b.Hp <= 0) continue;
+                var def = d.buildings[b.Def];
+                if (def.laneTier > 0 || def.prebuilt || def.id == Placement.TownHallId || (skip != null && skip.Contains(def.id)) || Walls.IsPieceDef(s, b.Def)) continue;
+                n++;
+            }
+            return n;
+        }
+
+        static void Mend(MatchState s, GameDefs d, int player, int percent)
+        {
+            foreach (var b in s.Buildings)
+            {
+                if (b.Owner != player || !b.Complete || b.Hp <= 0) continue;
+                int max = TownTech.MaxHp(s, d, b);
+                if (b.Hp < max) b.Hp = Math.Min(max, b.Hp + Math.Max(1, max * percent / 100));
+            }
+        }
+
+        // Revival Tent: each fallen soldier waiting comes out of a working building of the town, one of its own kind if it has one.
+        static void Revive(MatchState s, GameDefs d)
+        {
+            var list = s.HouseRules.BoardRevivals;
+            for (int i = list.Count - 1; i >= 0; i--)
+            {
+                var r = list[i];
+                Building home = null;
+                int lane = 0, lanes = Lanes.Count(s.Map);
+                foreach (var post in s.HouseRules.Posts)
+                {
+                    var b = s.Buildings.Find(x => x.Id == post.Building);
+                    if (b == null || b.Owner != r.Owner || !Stream.Works(d, b)) continue;
+                    bool own = DefIndex.Unit(d, d.buildings[b.Def].unlocksUnit) == r.Unit;
+                    if (home != null && !own) continue;
+                    home = b; lane = post.Lane < lanes ? post.Lane : lanes / 2;
+                    if (own) break;
+                }
+                if (home == null || SeatSystem.IsOut(s, r.Owner)) { list.RemoveAt(i); continue; }
+                var u = Stream.Field(s, d, home, lane, r.Unit);
+                if (u == null) continue; // no room at the door: next tick
+                s.HouseRules.BoardRevived.Add(u.Id);
+                s.HouseRules.Add(new HouseRuleEvent { Tick = s.Tick, Kind = HouseRuleEventKind.Revived, Player = r.Owner, Hero = -1, At = u.Pos });
+                list.RemoveAt(i);
+            }
+        }
+
+        // Stampede: riders out of the town's end of the trail with the most enemy soldiers on it.
+        static void Stampede(MatchState s, GameDefs d, int p, BoardOption o)
+        {
+            int unit = DefIndex.Unit(d, o.stampedeUnit);
+            if (unit < 0) return;
+            int lanes = Lanes.Count(s.Map), lane = lanes / 2, most = -1;
+            for (int l = 0; l < lanes; l++)
+            {
+                int n = 0;
+                foreach (var u in s.Units) if (!u.IsHero && u.Hp > 0 && u.Lane == l && u.Owner >= 0 && u.Owner < s.Players.Length && Sides.Hostile(s, u.Owner, p)) n++;
+                if (n > most) { most = n; lane = l; }
+            }
+            var w = s.Map.Lanes[lane].Waypoints;
+            var trail = s.Map.Lanes[lane];
+            var at = w[p == trail.B && p != trail.A ? w.Length - 1 : 0];
+            var claimed = new List<TilePos>();
+            var kind = StreamKinds.Of(d, unit);
+            int better = (kind != null ? StreamKinds.SchoolPercent(s, d, p, kind.school) : 0) + d.houseRules.stream.towerPercent * Stream.FallenTowers(s, d, p, lane);
+            int wide = Math.Max(1, d.rules.boardCols / lanes), sent = 0;
+            for (int i = 0; i < o.stampedeCount; i++)
+            {
+                if (!WaveSystem.FreeTileNear(s, d, p, lane, at, claimed, out var tile)) break;
+                claimed.Add(tile);
+                WaveSystem.Field(s, d, p, lane * wide + s.NextEntityId % wide, unit, lane, 1, tile, better, better, 0);
+                sent++;
+            }
+            s.HouseRules.Add(new HouseRuleEvent { Tick = s.Tick, Kind = HouseRuleEventKind.Stampede, Player = p, Hero = lane, Gold = sent, At = Geo.TileCenter(at) });
+        }
+
+        // ---------------- Commands ----------------
+
+        internal static bool Apply(MatchState s, GameDefs d, Command c)
+        {
+            var st = s.HouseRules;
+            if (c is PickBuild pb)
+            {
+                if (!CanPickBuild(s, d, pb.Player) || pb.Build < 0 || pb.Build >= Rules(d).builds.Count) return true;
+                st.BoardPick[pb.Player] = pb.Build;
+                Picked(s, pb.Player, 0, pb.Build);
+                return true;
+            }
+            if (c is PickBranch pr)
+            {
+                if (!CanPickBranch(s, d, pr.Player, pr.Step) || Branch(d, BuildOf(s, pr.Player), pr.Step, pr.Option) == null) return true;
+                (pr.Step == 0 ? st.BoardTown : st.BoardBoom)[pr.Player] = pr.Option;
+                Picked(s, pr.Player, 1 + pr.Step, pr.Option);
+                return true;
+            }
+            if (!(c is PickPerk pk)) return false;
+            if (!CanPickPerk(s, d, pk.Player, pk.Perk)) return true;
+            st.BoardPerks.Add(pk.Player * 1000 + pk.Perk);
+            Picked(s, pk.Player, 3, pk.Perk);
+            return true;
+        }
+
+        static void Picked(MatchState s, int player, int step, int option)
+        {
+            s.HouseRules.Add(new HouseRuleEvent { Tick = s.Tick, Kind = HouseRuleEventKind.BoardPicked, Player = player, Hero = step, Gold = option });
+        }
+
+        /// <summary>The bot: a build at once (spread by the match and the seat), a pair's side when it opens, perks when the points pay.</summary>
+        internal static void Bot(MatchState s, GameDefs d, int player, List<Command> output)
+        {
+            if (!On(s, d)) return;
+            uint mix = s.Rng.State ^ (uint)(player + 1) * 0x9E3779B9u;
+            mix ^= mix >> 16; mix = unchecked(mix * 0x7FEB352Du); mix ^= mix >> 15;
+            var r = Rules(d);
+            switch (Open(s, d, player))
+            {
+                case BoardChoice.Build: output.Add(new PickBuild { Player = player, Build = (int)(mix % (uint)r.builds.Count) }); break;
+                case BoardChoice.Town: output.Add(new PickBranch { Player = player, Step = 0, Option = (int)(mix >> 3 & 1) }); break;
+                case BoardChoice.Boomtown: output.Add(new PickBranch { Player = player, Step = 1, Option = (int)(mix >> 5 & 1) }); break;
+                case BoardChoice.Perk:
+                    for (int k = 0, n = r.perks.Count, from = (int)(mix % (uint)n); k < n; k++)
+                    {
+                        int perk = (from + k) % n;
+                        if (!CanPickPerk(s, d, player, perk)) continue;
+                        output.Add(new PickPerk { Player = player, Perk = perk });
+                        break;
+                    }
+                    break;
+            }
+        }
+
+        internal static void Init(MatchState s)
+        {
+            int n = s.Players.Length;
+            var st = s.HouseRules;
+            st.BoardPick = Filled(n); st.BoardTown = Filled(n); st.BoardBoom = Filled(n);
+            st.BoardEarned = new int[n]; st.BoardSent = new int[n]; st.BoardStampede = new int[n];
+        }
+
+        static int[] Filled(int n) { var a = new int[n]; for (int i = 0; i < n; i++) a[i] = -1; return a; }
+
+        internal static void Checksum(MatchState s, ref Match.Fnv h)
+        {
+            var st = s.HouseRules;
+            for (int p = 0; p < st.BoardPick.Length; p++) { h.Add(st.BoardPick[p]); h.Add(st.BoardTown[p]); h.Add(st.BoardBoom[p]); h.Add(st.BoardEarned[p]); h.Add(st.BoardSent[p]); h.Add(st.BoardStampede[p]); }
+            h.Add(st.BoardPerks.Count);
+            foreach (int x in st.BoardPerks) h.Add(x);
+            h.Add(st.BoardRevived.Count);
+            foreach (int x in st.BoardRevived) h.Add(x);
+            h.Add(st.BoardRevivals.Count);
+            foreach (var r in st.BoardRevivals) { h.Add(r.Owner); h.Add(r.Unit); }
+        }
+
+        /// <summary>Faults in houseRules.stream.board; none when the core game has no board.</summary>
+        public static void Validate(GameDefs d, List<string> errors)
+        {
+            var r = Rules(d);
+            if (r == null || r.builds == null || r.builds.Count == 0) return;
+            if (r.pointEvery < 1 || r.perkCost < 1 || r.perkMost < 0 || r.squadSize < 1 || r.townTier < 1 || r.boomtownTier < r.townTier) errors.Add("houseRules.stream.board: pointEvery, perkCost and squadSize must be at least 1, perkMost not negative, boomtownTier no lower than townTier");
+            var cards = d.houseRules.stream.squad != null ? d.houseRules.stream.squad.cards : null;
+            foreach (var b in r.builds)
+            {
+                string at = "houseRules.stream.board '" + b.id + "'";
+                if (b.town == null || b.town.Count != 2 || b.boomtown == null || b.boomtown.Count != 2) errors.Add(at + ": two options at Town and two at Boomtown");
+                if (cards != null && cards.Count > 0 && !cards.Exists(c => c.id == b.card)) errors.Add(at + ": card '" + b.card + "' is no squad card");
+                if (b.items == null || d.shop == null || d.shop.items == null) continue;
+                foreach (var id in b.items)
+                {
+                    var it = d.shop.items.Find(x => x.id == id);
+                    if (it == null) { errors.Add(at + ": item '" + id + "' is not in the shop"); continue; }
+                    if (it.parts != null) foreach (var part in it.parts) if (!b.items.Contains(part)) errors.Add(at + ": '" + id + "' needs '" + part + "', which is not on sale");
+                }
+            }
+        }
+    }
+}

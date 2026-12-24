@@ -122,10 +122,13 @@ namespace AgeOfVillages.Sim
             }
         }
 
+        /// <summary>The build board's hero path card: put on the squad as if picked (see BuildBoard).</summary>
+        internal static void Set(MatchState s, GameDefs d, int player, int card) { Pick(s, d, player, card, 1); }
+
         internal static bool Apply(MatchState s, GameDefs d, Command c)
         {
             if (!(c is SetSquadPath q)) return false;
-            if (!Active(s, d) || q.Player < 0 || q.Player >= s.Players.Length || q.Card < 0 || q.Card >= Cards(d).Count) return true;
+            if (!Active(s, d) || BuildBoard.On(s, d) || q.Player < 0 || q.Player >= s.Players.Length || q.Card < 0 || q.Card >= Cards(d).Count) return true;
             if (CardOf(s, q.Player) == q.Card || Locked(s, d, q.Player)) return true;
             Pick(s, d, q.Player, q.Card, 1);
             return true;
@@ -147,6 +150,7 @@ namespace AgeOfVillages.Sim
             int n = s.Players.Length;
             if (st.Squad == null || st.Squad.Length != n) st.Squad = Filled(n);
             if (st.SquadAsked == null || st.SquadAsked.Length != n) st.SquadAsked = Filled(n);
+            if (BuildBoard.On(s, d)) return; // the build's card replaces the squad's own pick: no ask, no wait
             var r = Signatures.Rules(d);
             for (int p = 0; p < n && p < s.Shop.Players.Length; p++)
             {
@@ -168,7 +172,7 @@ namespace AgeOfVillages.Sim
         /// <summary>The bot: its card at shopLoop.pick.botPickTicks.</summary>
         internal static void Bot(MatchState s, GameDefs d, int player, List<Command> output)
         {
-            if (!Active(s, d) || CardOf(s, player) >= 0 || s.Tick < Signatures.Rules(d).botPickTicks) return;
+            if (!Active(s, d) || BuildBoard.On(s, d) || CardOf(s, player) >= 0 || s.Tick < Signatures.Rules(d).botPickTicks) return;
             output.Add(new SetSquadPath { Player = player, Card = Choice(s, d, player) });
         }
 

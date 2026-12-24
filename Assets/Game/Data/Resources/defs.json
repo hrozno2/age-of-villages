@@ -2926,29 +2926,6 @@
       "botAllFromTick": 3000,
       "noonTicks": 4800,
       "upgrades": [
-        {"id": "sharperlead1", "name": "Sharper Lead I", "building": "smithy", "school": "body", "unit": "", "stat": "damage", "percent": 12, "costWood": 60, "costGold": 60, "ticks": 300, "needsLevel": 1, "after": "", "text": "Fighters hit harder: +12%"},
-        {"id": "sharperlead2", "name": "Sharper Lead II", "building": "smithy", "school": "body", "unit": "", "stat": "damage", "percent": 12, "costWood": 100, "costGold": 110, "ticks": 450, "needsLevel": 2, "after": "sharperlead1", "text": "Fighters hit harder: +12%"},
-        {"id": "sharperlead3", "name": "Sharper Lead III", "building": "smithy", "school": "body", "unit": "", "stat": "damage", "percent": 12, "costWood": 150, "costGold": 170, "ticks": 600, "needsLevel": 3, "after": "sharperlead2", "text": "Fighters hit harder: +12%"},
-        {"id": "thickerleather1", "name": "Thicker Leather I", "building": "smithy", "school": "body", "unit": "", "stat": "hp", "percent": 12, "costWood": 60, "costGold": 60, "ticks": 300, "needsLevel": 1, "after": "", "text": "Fighters take more: +12%"},
-        {"id": "thickerleather2", "name": "Thicker Leather II", "building": "smithy", "school": "body", "unit": "", "stat": "hp", "percent": 12, "costWood": 100, "costGold": 110, "ticks": 450, "needsLevel": 2, "after": "thickerleather1", "text": "Fighters take more: +12%"},
-        {"id": "thickerleather3", "name": "Thicker Leather III", "building": "smithy", "school": "body", "unit": "", "stat": "hp", "percent": 12, "costWood": 150, "costGold": 170, "ticks": 600, "needsLevel": 3, "after": "thickerleather2", "text": "Fighters take more: +12%"},
-        {"id": "sparks1", "name": "Hotter Sparks I", "building": "conjurer", "school": "magic", "unit": "", "stat": "damage", "percent": 12, "costWood": 60, "costGold": 60, "ticks": 300, "needsLevel": 1, "after": "", "text": "Magic soldiers hit harder: +12%"},
-        {"id": "sparks2", "name": "Hotter Sparks II", "building": "conjurer", "school": "magic", "unit": "", "stat": "damage", "percent": 12, "costWood": 100, "costGold": 110, "ticks": 450, "needsLevel": 2, "after": "sparks1", "text": "Magic soldiers hit harder: +12%"},
-        {"id": "sparks3", "name": "Hotter Sparks III", "building": "conjurer", "school": "magic", "unit": "", "stat": "damage", "percent": 12, "costWood": 150, "costGold": 170, "ticks": 600, "needsLevel": 3, "after": "sparks2", "text": "Magic soldiers hit harder: +12%"},
-        {"id": "charms1", "name": "Warding Charms I", "building": "conjurer", "school": "magic", "unit": "", "stat": "hp", "percent": 15, "costWood": 60, "costGold": 60, "ticks": 300, "needsLevel": 1, "after": "", "text": "Magic soldiers take more: +15%"},
-        {"id": "charms2", "name": "Warding Charms II", "building": "conjurer", "school": "magic", "unit": "", "stat": "hp", "percent": 15, "costWood": 100, "costGold": 110, "ticks": 450, "needsLevel": 2, "after": "charms1", "text": "Magic soldiers take more: +15%"},
-        {"id": "blessed1", "name": "Blessed Water I", "building": "church", "school": "help", "unit": "", "stat": "hp", "percent": 15, "costWood": 60, "costGold": 60, "ticks": 300, "needsLevel": 1, "after": "", "text": "Helpers take more: +15%"},
-        {"id": "blessed2", "name": "Blessed Water II", "building": "church", "school": "help", "unit": "", "stat": "hp", "percent": 15, "costWood": 100, "costGold": 110, "ticks": 450, "needsLevel": 2, "after": "blessed1", "text": "Helpers take more: +15%"},
-        {"id": "fieldmedicine", "name": "Field Medicine", "building": "church", "school": "", "unit": "medic", "stat": "damage", "percent": 35, "costWood": 100, "costGold": 110, "ticks": 450, "needsLevel": 2, "after": "", "text": "Medics heal 35% more"},
-        {"id": "tinstars", "name": "Tin Stars", "building": "sheriff", "school": "", "unit": "deputy", "stat": "hp", "percent": 25, "costWood": 100, "costGold": 110, "ticks": 450, "needsLevel": 2, "after": "", "text": "Deputies take 25% more"},
-        {"id": "rifling", "name": "Rifled Barrels", "building": "range", "school": "", "unit": "gunslinger", "stat": "damage", "percent": 25, "costWood": 100, "costGold": 110, "ticks": 450, "needsLevel": 2, "after": "", "text": "Gunslingers hit 25% harder"},
-        {"id": "mustangs", "name": "Mustangs", "building": "stable", "school": "", "unit": "rider", "stat": "hp", "percent": 25, "costWood": 100, "costGold": 110, "ticks": 450, "needsLevel": 2, "after": "", "text": "Riders take 25% more"},
-        {"id": "overcharge", "name": "Overcharge", "building": "teslaworkshop", "school": "", "unit": "sparker", "stat": "damage", "percent": 25, "costWood": 100, "costGold": 110, "ticks": 450, "needsLevel": 2, "after": "", "text": "Sparkers hit 25% harder"},
-        {"id": "keeneyes", "name": "Hardy Hawkers", "building": "hawkhouse", "school": "", "unit": "hawker", "stat": "hp", "percent": 40, "costWood": 100, "costGold": 110, "ticks": 450, "needsLevel": 2, "after": "", "text": "Hawkers take 40% more"},
-        {"id": "rivets", "name": "Riveted Plates", "building": "wagonworks", "school": "", "unit": "ironwagon", "stat": "hp", "percent": 30, "costWood": 100, "costGold": 110, "ticks": 450, "needsLevel": 2, "after": "", "text": "Iron Wagons take 30% more"},
-        {"id": "bombracks", "name": "Bomb Racks", "building": "skydock", "school": "", "unit": "airship", "stat": "damage", "percent": 30, "costWood": 100, "costGold": 110, "ticks": 450, "needsLevel": 2, "after": "", "text": "Airships hit 30% harder"},
-        {"id": "cranks", "name": "Faster Cranks", "building": "gunworks", "school": "", "unit": "gatlingwagon", "stat": "damage", "percent": 25, "costWood": 100, "costGold": 110, "ticks": 450, "needsLevel": 2, "after": "", "text": "Gatling Wagons hit 25% harder"},
-        {"id": "charges", "name": "Powder Charges", "building": "foundry", "school": "", "unit": "fieldcannon", "stat": "damage", "percent": 30, "costWood": 100, "costGold": 110, "ticks": 450, "needsLevel": 2, "after": "", "text": "Field Cannons hit 30% harder"},
         {"id": "gunnery1", "name": "Gunnery I", "building": "university", "school": "", "unit": "", "stat": "towerDamage", "percent": 20, "costWood": 100, "costGold": 120, "ticks": 450, "needsLevel": 1, "after": "", "text": "Your towers hit harder: +20%"},
         {"id": "gunnery2", "name": "Gunnery II", "building": "university", "school": "", "unit": "", "stat": "towerDamage", "percent": 20, "costWood": 160, "costGold": 200, "ticks": 600, "needsLevel": 1, "after": "gunnery1", "text": "Your towers hit harder: +20% more"},
         {"id": "spyglasses", "name": "Spyglasses", "building": "university", "school": "", "unit": "", "stat": "towerRange", "percent": 15, "costWood": 120, "costGold": 140, "ticks": 450, "needsLevel": 1, "after": "", "text": "Your towers shoot farther: +15% range"},
@@ -3051,13 +3028,58 @@
           {"id": "fasthorses", "kind": "Mobility", "name": "Fast Horses", "text": "Move first: every hero takes its quickest path", "paths": ["quickdraw", "circuitrider", "livewire", "muletrain", "getaway", "stampede", "shortfuse", "riderdoc"]}
         ]
       },
+      "board": {
+        "pointEvery": 4, "pointSkip": ["house", "townhall"], "perkCost": 2, "perkMost": 2, "squadSize": 6, "townTier": 2, "boomtownTier": 3,
+        "builds": [
+          {"id": "ironhorse", "name": "Iron Horse", "text": "Steel and steam: iron wagons, Gatling wagons and field cannons. The shop sells powder and heavy guns; your heroes ride Gunpowder.", "look": "ironroofs", "card": "gunpowder",
+            "buildings": ["wagonworks", "gunworks", "foundry"],
+            "items": ["trailknife", "dustercoat", "spurs", "spyglass", "horseshoe", "blastingcaps", "dynamite", "nitrocrate", "buffalocoat", "scope", "pearlgrips", "hangmanrifle", "ironclad"],
+            "town": [
+              {"id": "gatlingline", "name": "Gatling Line", "text": "Gatling wagons come twice as often.", "faster": "gatlingwagon", "fasterPercent": 50},
+              {"id": "railraiders", "name": "Rail Raiders", "text": "The Railroad Station opens at Town and is free; its trains bring soldiers to your trail more often.", "stationFree": true, "stationTier": 2, "trainPercent": 60}
+            ],
+            "boomtown": [
+              {"id": "siegeworks", "name": "Siege Works", "text": "A field cannon joins every other squad.", "escort": "fieldcannon", "escortEvery": 2},
+              {"id": "armoredcolumn", "name": "Armored Column", "text": "An iron wagon rides with every squad.", "escort": "ironwagon", "escortEvery": 1}
+            ]},
+          {"id": "openrange", "name": "Open Range", "text": "Riders: riders come more often, with hawkers and ammo mules. The shop sells saddles and spurs; your heroes ride Fast Horses.", "look": "redbarns", "card": "fasthorses",
+            "buildings": ["hawkhouse", "cartridgeworks"], "faster": "rider", "fasterPercent": 70,
+            "items": ["trailknife", "dustercoat", "spurs", "spyglass", "horseshoe", "blastingcaps", "saddle", "ponyexpress", "buffalocoat"],
+            "town": [
+              {"id": "stampede", "name": "Stampede", "text": "Every 2 minutes a pack of riders charges down the busiest trail.", "stampedeTicks": 1200, "stampedeCount": 8, "stampedeUnit": "rider"},
+              {"id": "posse", "name": "Posse", "text": "Riders go for enemy heroes first, and every enemy hero that falls pays the town.", "hunter": "rider", "heroGold": 60}
+            ],
+            "boomtown": [
+              {"id": "hawkeyes", "name": "Hawk Eyes", "text": "A hawker walks with every squad.", "escort": "hawker", "escortEvery": 1},
+              {"id": "supplytrain", "name": "Supply Train", "text": "An ammo mule walks with every squad.", "escort": "ammomule", "escortEvery": 1}
+            ]},
+          {"id": "medicineshow", "name": "Medicine Show", "text": "Healing and sparks: medics and tonic sellers, preachers at Boomtown. The shop sells grips, keys and coils; your heroes ride Grit.", "look": "stripedcanvas", "card": "grit",
+            "buildings": ["church", "tonicshop"],
+            "items": ["trailknife", "dustercoat", "spurs", "spyglass", "horseshoe", "blastingcaps", "pearlgrips", "telegraphkey", "lightningcoil"],
+            "town": [
+              {"id": "revivaltent", "name": "Revival Tent", "text": "A soldier that falls comes back once, at home.", "revive": true},
+              {"id": "stormcallers", "name": "Storm Callers", "text": "Sparkers come twice as often.", "faster": "sparker", "fasterPercent": 50}
+            ],
+            "boomtown": [
+              {"id": "sermon", "name": "Sermon", "text": "A preacher walks with every squad.", "escort": "preacher", "escortEvery": 1},
+              {"id": "skydock", "name": "Sky Dock", "text": "The Sky Dock opens: airships come out.", "buildings": ["skydock"]}
+            ]}
+        ],
+        "perks": [
+          {"id": "belltower", "name": "Bell Tower", "text": "One more soldier in every squad.", "extraSoldier": true},
+          {"id": "bountyboard", "name": "Bounty Board", "text": "Every enemy hero that falls pays the town 100 gold.", "heroGold": 100},
+          {"id": "wantedposters", "name": "Wanted Posters", "text": "Enemy heroes show on your map.", "seeHeroes": true},
+          {"id": "watertower", "name": "Water Tower", "text": "Your buildings mend by themselves, slowly.", "mendTicks": 50, "mendPercent": 1},
+          {"id": "lookout", "name": "Lookout", "text": "Your towers see half as far again.", "towerSightPercent": 50}
+        ]
+      },
       "guide": [
-        {"id": "welcome", "amount": 20, "title": "A real match", "text": "This is a real match against an easy town, and you can win it. Your heroes ride by themselves; your town sends them soldiers. The message log over your heroes names the next useful step, and its button does it. Start there: your first soldier building is free."},
+        {"id": "welcome", "amount": 20, "title": "A real match", "text": "This is a real match against an easy town, and you can win it. Your heroes ride by themselves; your town sends them soldiers. First pick a build on the Build board: it sets your soldiers, your shop and your heroes' path, and its button glows whenever a choice waits. The message log over your heroes names the next useful step, and its button does it. Your first soldier building is free."},
         {"id": "economy", "amount": 0, "title": "Food, wood and gold", "text": "Soldier buildings need workers, and workers need food. A Homestead, a Lumber Camp and a Mine keep the town fed, building and paid. The line at the top offers each in turn."},
         {"id": "trails", "amount": 0, "title": "Pick a trail", "text": "Your {building} is sending soldiers. They keep to one trail until you say otherwise: the trail buttons at the right of the bottom bar send all your soldiers North, Main, South or Split, and the town board (B) sets each building on its own. The number on each trail button says how many walk that trail."},
-        {"id": "heroes", "amount": 1500, "title": "Your heroes", "text": "Your five heroes choose their own trails and fights; nobody gives them orders. Help them from town: soldiers on their trail, a Smithy for their fighters, gear from the Hero Shop. At 2:00 they ask you for one path for the whole posse."},
+        {"id": "heroes", "amount": 1500, "title": "Your heroes", "text": "Your five heroes choose their own trails and fights; nobody gives them orders. Help them from town: soldiers on their trail and gear from the Hero Shop. Your build gave the whole posse its path; at Town and at Boomtown the Build board offers your next big choice."},
         {"id": "raid", "amount": 6, "title": "Riders coming", "text": "{count} enemy soldiers are at your tower on the {trail}. Walls and towers from the Defence tab hold them at the gate; a soldier building sending down that trail helps too."},
-        {"id": "upgrades", "amount": 250, "title": "Spend that gold", "text": "Gold is piling up. Press B for the town board: level up all with one click (its soldiers get {percent}% stronger), and buy upgrades on its Upgrades page. Double-click a building to pick all of its kind, or drag a box over several."},
+        {"id": "upgrades", "amount": 250, "title": "Spend that gold", "text": "Gold is piling up. Press B for the town board: level up all with one click (its soldiers get {percent}% stronger). Every four buildings you finish earn a point; two points buy a perk on the Build board. Double-click a building to pick all of its kind, or drag a box over several."},
         {"id": "shop", "amount": 250, "title": "Gear for a hero", "text": "{hero} needs gear, and your town pays for it. The Hero Shop makes gear by itself; open it and pick an item to have it made next. A carrier walks it to the front."},
         {"id": "brew", "amount": 0, "title": "A brew", "text": "A camp is cleared and its ingredient is yours. Open the Hero Shop and brew it for one hero: a strong buff that runs out after a while."},
         {"id": "bugle", "amount": 8, "title": "All here", "text": "Your soldiers have the upper hand on the {trail}. Click a soldier building and blow the bugle, All here: for {seconds} seconds every new soldier goes down that one trail."},

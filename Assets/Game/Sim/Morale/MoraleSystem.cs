@@ -485,7 +485,7 @@ namespace AgeOfVillages.Sim
                 {
                     if ((long)h.Purse >= ShopSystem.Price(d, sp, next) && Fresh(d, m, AskKind.Tier, blocker, next)) { Set(m, AskKind.Tier, blocker, next, -1); return true; }
                 }
-                else if ((long)h.Purse >= ShopSystem.Price(d, sp, next) && !sp.Shelf.Contains(next) && !sp.Queue.Contains(next) && Fresh(d, m, AskKind.Item, next, -1))
+                else if (blocker < 0 && (long)h.Purse >= ShopSystem.Price(d, sp, next) && !sp.Shelf.Contains(next) && !sp.Queue.Contains(next) && Fresh(d, m, AskKind.Item, next, -1))
                 {
                     Set(m, AskKind.Item, next, -1, -1); return true;
                 }

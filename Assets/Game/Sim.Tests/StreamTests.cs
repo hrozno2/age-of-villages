@@ -175,6 +175,7 @@ namespace AgeOfVillages.Sim.Tests
         public void EveryKindMarchesFromItsOwnBuilding()
         {
             var m = New();
+            m.Defs.houseRules.stream.board = null; // every kind at once: no build board (see StreamBoardTests for what it holds back)
             Rich(m);
             m.State.Tech.Players[0].HallTier = 3;
             foreach (var k in m.Defs.houseRules.stream.kinds)
@@ -256,27 +257,6 @@ namespace AgeOfVillages.Sim.Tests
             var far = new Unit { Id = 900001, Owner = 0, Def = 0, Pos = new Vec2i(hero.Pos.X + 40000, hero.Pos.Y), Hp = 10, MaxHp = 10 };
             Assert.IsTrue(StreamSpoils.Captained(m.State, m.Defs, near));
             Assert.IsFalse(StreamSpoils.Captained(m.State, m.Defs, far));
-        }
-
-        [Test]
-        public void AnUpgradeMakesItsSoldiersStronger()
-        {
-            var m = New();
-            Rich(m);
-            var b = Put(m, 0, "range");
-            Run(m, 300);
-            var plain = m.State.Units.Last(u => u.Owner == 0 && !u.IsHero);
-            int rifling = m.Defs.houseRules.stream.upgrades.FindIndex(u => u.id == "rifling");
-            Assert.AreEqual(UpgradeResult.NeedsLevel, StreamUpgrades.Check(m.State, m.Defs, 0, b.Id, rifling));
-            m.State.Tech.Buildings.Add(new BuildingTech { BuildingId = b.Id, Level = 2 });
-            m.Enqueue(new BuyUpgrade { Player = 0, BuildingId = b.Id, Upgrade = rifling });
-            Run(m, m.Defs.houseRules.stream.upgrades[rifling].ticks + 2);
-            Assert.IsTrue(StreamUpgrades.Done(m.State, 0, rifling));
-            m.State.Units.RemoveAll(u => u.Owner == 0 && !u.IsHero); // room for new ones
-            Run(m, 80);
-            var better = m.State.Units.Last(u => u.Owner == 0 && !u.IsHero);
-            Assert.Greater(better.Damage, plain.Damage * 150 / 100, "level 2 and the upgrade");
-            Assert.AreEqual(plain.MaxHp * 140 / 100, better.MaxHp, 2, "only the level adds health");
         }
 
         [Test]

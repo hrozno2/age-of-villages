@@ -18,10 +18,10 @@ namespace AgeOfVillages.Sim
             if (def < 0 || def >= d.buildings.Count) return PlacementResult.UnknownBuilding;
             var b = d.buildings[def];
             if (b.id == TownHallId || b.laneTier > 0 || !string.IsNullOrEmpty(b.upgradeOf) || b.prebuilt) return PlacementResult.UnknownBuilding;
-            if (!Stream.Offered(s, d, def)) return PlacementResult.UnknownBuilding; // the core game keeps to its own few buildings
+            if (!Stream.Offered(s, d, def, player)) return PlacementResult.UnknownBuilding; // the core game keeps to its own few buildings, and its build board to its picks
             if (Stream.AtCap(s, d, player, def)) return PlacementResult.KindCap; // the core game: at most a few of a kind
             if (!FactionSystem.Offered(s, d, player, def)) return PlacementResult.UnknownBuilding; // factions round: another faction's own building
-            if (b.hallTier > TownTech.HallTier(s, player)) return PlacementResult.NeedsTier;
+            if (BuildBoard.HallTierFor(s, d, player, def) > TownTech.HallTier(s, player)) return PlacementResult.NeedsTier; // the build board may open one sooner
 
             var map = s.Map;
             // Compared this way round so a huge origin cannot overflow.

@@ -7,7 +7,7 @@ namespace AgeOfVillages.Sim
     [System.Flags]
     public enum HouseRule : byte { None = 0, GoldRush = 1, BountyBoard = 2, Eclipse = 4, Stream = 8 }
 
-    public enum HouseRuleEventKind : byte { SackDropped, SackPicked, SackBanked, SackLost, Posted, TornDown, Claimed, FreeStepUsed, HeroArea, TrapBlast, RelicTaken, RelicHome, Converted, TrainIn, InJail, PrisonBreak }
+    public enum HouseRuleEventKind : byte { SackDropped, SackPicked, SackBanked, SackLost, Posted, TornDown, Claimed, FreeStepUsed, HeroArea, TrapBlast, RelicTaken, RelicHome, Converted, TrainIn, InJail, PrisonBreak, BoardPicked, Stampede, Revived }
 
     /// <summary>Something a house rule did, for the log and the view. In the checksum by count only.</summary>
     public struct HouseRuleEvent
@@ -81,6 +81,12 @@ namespace AgeOfVillages.Sim
         public int[] TrainLane = new int[2], TrainWait = new int[2];
         /// <summary>Per player: the squad path card (-1 none yet) and the tick the squad asked for it (see StreamSquadPath).</summary>
         public int[] Squad = { -1, -1 }, SquadAsked = { -1, -1 };
+        /// <summary>The build board (see BuildBoard), per player: the build, the Town and Boomtown sides (-1 none yet), the
+        /// points earned, the soldiers sent (for squads) and the ticks toward the next stampede.</summary>
+        public int[] BoardPick = { -1, -1 }, BoardTown = { -1, -1 }, BoardBoom = { -1, -1 }, BoardEarned = new int[2], BoardSent = new int[2], BoardStampede = new int[2];
+        /// <summary>Perks bought (player * 1000 + perk); soldiers that came back once (unit ids) and those waiting to.</summary>
+        public List<int> BoardPerks = new List<int>(), BoardRevived = new List<int>();
+        public List<Revival> BoardRevivals = new List<Revival>();
 
         // Eclipse: which tiles are lit, derived from the buildings at the start of each tick (see Eclipse.Step).
         [NotSaved] internal byte[] Lit;
@@ -194,7 +200,7 @@ namespace AgeOfVillages.Sim
             if (s.HouseRules.On == 0) return;
             if (On(s, HouseRule.GoldRush)) GoldRush.HeroDown(s, d, h, at);
             if (On(s, HouseRule.BountyBoard)) BountyBoard.HeroDown(s, d, h, at);
-            if (On(s, HouseRule.Stream)) StreamPlaces.HeroDown(s, d, h, at); // the core game: the Jail
+            if (On(s, HouseRule.Stream)) { StreamPlaces.HeroDown(s, d, h, at); BuildBoard.HeroDown(s, d, h); } // the core game: the Jail, the board's bounties
         }
 
         /// <summary>Adds the house rules' state to the checksum; nothing in a match that plays none.</summary>
@@ -315,6 +321,7 @@ namespace AgeOfVillages.Sim
                 if (t == null) errors.Add("houseRules.stream is missing");
                 else if (t.buildings == null || t.buildings.Count == 0) errors.Add("houseRules.stream.buildings must not be empty"); // some are added only when a match starts (wells, camps)
                 else if (t.everyTicks < 1 || t.perBuilding < 1 || t.rewardPercent < 0 || t.allTicks < 1 || t.allWaitTicks < t.allTicks || t.noonTicks < 1 || (d.lane != null && d.lane.sundownTicks > 0 && t.noonTicks >= d.lane.sundownTicks)) errors.Add("houseRules.stream: everyTicks, perBuilding and allTicks must be at least 1, allWaitTicks no less than allTicks, rewardPercent not negative, noonTicks before sundown");
+                if (t != null) BuildBoard.Validate(d, errors); // the build board
             }
             var c = r.eclipse;
             if ((seen & (int)HouseRule.Eclipse) != 0)

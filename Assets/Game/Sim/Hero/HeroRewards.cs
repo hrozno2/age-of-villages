@@ -17,6 +17,7 @@ namespace AgeOfVillages.Sim
         {
             FactionSystem.UnitDied(s, d, dead); // factions round: scrap, bounties, Salvage Blessing
             Bargains.UnitDied(s, d, dead); // peoples round, Hag Covens: bound debtors
+            if (Stream.On(s)) BuildBoard.UnitDied(s, d, dead); // the build board: Revival Tent
             if (dead.Owner == Camps.Neutral) { Camps.MonsterDied(s, d, dead); return; }
             if (dead.Owner < 0 || dead.Owner >= s.Players.Length || d.heroes == null || d.heroes.Count == 0) return;
             var r = d.rules;

@@ -85,25 +85,25 @@ namespace AgeOfVillages.Sim.Tests
         }
 
         [Test]
-        public void AnUpgradeIsBoughtAtWhicheverBuildingIsFree()
+        public void AnUpgradeIsBoughtAtTheUniversityOneAtATime()
         {
             var m = New();
             Rich(m);
-            var one = Put(m, 0, "smithy"); var two = Put(m, 0, "smithy");
-            Run(m, 30);
+            m.State.Tech.Players[0].HallTier = 2;
             var ups = m.Defs.houseRules.stream.upgrades;
-            int lead = ups.FindIndex(u => u.id == "sharperlead1"), leather = ups.FindIndex(u => u.id == "thickerleather1"), tin = ups.FindIndex(u => u.id == "tinstars");
-            var first = (BuyUpgrade)StreamOrders.BuyUpgrade(m.State, m.Defs, 0, lead);
-            Assert.AreEqual(one.Id, first.BuildingId);
+            int gunnery = ups.FindIndex(u => u.id == "gunnery1"), braces = ups.FindIndex(u => u.id == "braces");
+            StreamOrders.UpgradeAt(m.State, m.Defs, 0, gunnery, out var r);
+            Assert.AreEqual(UpgradeResult.Unknown, r, "no University yet");
+            var uni = Put(m, 0, "university");
+            var first = (BuyUpgrade)StreamOrders.BuyUpgrade(m.State, m.Defs, 0, gunnery);
+            Assert.AreEqual(uni.Id, first.BuildingId);
             Send(m, new Command[] { first });
-            var second = (BuyUpgrade)StreamOrders.BuyUpgrade(m.State, m.Defs, 0, leather);
-            Assert.AreEqual(two.Id, second.BuildingId, "the first smithy is busy");
-            Send(m, new Command[] { second });
-            Assert.IsNull(StreamOrders.BuyUpgrade(m.State, m.Defs, 0, lead), "under way");
-            StreamOrders.UpgradeAt(m.State, m.Defs, 0, tin, out var r);
-            Assert.AreEqual(UpgradeResult.Unknown, r, "no Sheriff's Office");
-            Run(m, ups[lead].ticks + 2);
-            Assert.IsTrue(StreamUpgrades.Done(m.State, 0, lead) && StreamUpgrades.Done(m.State, 0, leather));
+            Assert.IsNull(StreamOrders.BuyUpgrade(m.State, m.Defs, 0, braces), "the University is busy");
+            StreamOrders.UpgradeAt(m.State, m.Defs, 0, braces, out r);
+            Assert.AreEqual(UpgradeResult.Busy, r);
+            Run(m, ups[gunnery].ticks + 2);
+            Assert.IsTrue(StreamUpgrades.Done(m.State, 0, gunnery));
+            Assert.IsNotNull(StreamOrders.BuyUpgrade(m.State, m.Defs, 0, braces), "free again");
         }
     }
 }

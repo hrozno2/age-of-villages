@@ -149,7 +149,7 @@ namespace AgeOfVillages.Sim
         }
 
         /// <summary>Whether the town's act lets this building be raised (always, where the pace is off).</summary>
-        internal static bool IsOpen(MatchState s, GameDefs d, int player, int def) { return Stream.Offered(s, d, def) && (!On(s) || d.buildings[def].hallTier <= TownTech.HallTier(s, player)); }
+        internal static bool IsOpen(MatchState s, GameDefs d, int player, int def) { return Stream.Offered(s, d, def, player) && (!On(s) || d.buildings[def].hallTier <= TownTech.HallTier(s, player)); }
 
         /// <summary>An order the town's act has not opened yet. It is dropped; the screen asks this to say why.</summary>
         public static bool Held(MatchState s, GameDefs d, Command c)

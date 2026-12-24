@@ -60,3 +60,38 @@ Upgrading to Town and to Boomtown gets dearer, so it takes gathering. Target, me
 1. **A board with fixed moments tied to progress (chosen):** a big pick at the start, two medium picks at the town hall upgrades, and two minor picks for points. Few choices, and each is easy to see.
 2. A tree you spend points on all match: more freedom, but back to many small choices.
 3. Picks on the clock: simpler, but the owner wants progress, not time.
+
+## As built (rules, 24 Dec)
+
+Rules in `Assets/Game/Sim/HouseRules/BuildBoard.cs` (its head lists the API for the view); numbers and words in `houseRules.stream.board`.
+
+- **Squad:** every 6 soldiers a town sends make a squad; escorts ("walks with every squad") come out of the same door with the sixth.
+- **Points:** finished buildings, not houses, walls, the hall or the trails' towers; earned points never go down.
+- **Before a build is picked:** none of the build-only buildings, and the shop sells tier 1 items only. No pick is made for the player.
+- **Shop:** each build sells its spec items, every part they are made from, and all tier 1 items (so every recipe can be finished). Heroes skip path items their build does not sell.
+- **Hero card:** the build sets the squad path card at once; the squad no longer asks, and `SetSquadPath` does nothing while the board plays.
+- **Buildings held back:** Iron Horse: Wagon Works, Gun Works, Foundry. Open Range: Hawk House, Cartridge Works. Medicine Show: Church, Tonic Shop. **Changed:** the Monastery stays open to every build, because it also takes the relics home; Medicine Show's preachers come with Sermon. Sky Dock (the Boomtown pick) opens the Sky Dock. Sparkers stay with everyone (the Tesla Workshop is a plain building).
+
+| Option | As built |
+|---|---|
+| Iron Horse | opens Wagon Works, Gun Works, Foundry |
+| Gatling Line | Gatling wagons wait 50% of their ticks |
+| Rail Raiders | **changed:** the Railroad Station opens at Town, costs nothing, and its trains come every 60% of the wait (they already land on the trail you pick) |
+| Siege Works | a field cannon with every other squad |
+| Armored Column | an iron wagon with every squad |
+| Open Range | opens Hawk House, Cartridge Works; riders wait 70% |
+| Stampede | every 2 minutes 8 riders charge from your end of the trail with the most enemy soldiers |
+| Posse | riders pick enemy heroes first (within the hero hunt reach); every enemy hero that falls pays 60 gold |
+| Hawk Eyes / Supply Train | a hawker / an ammo mule with every squad |
+| Medicine Show | opens Church, Tonic Shop (the Monastery stays everyone's, for its relics) |
+| Revival Tent | a fallen soldier of the stream comes back once, out of a working soldier building of its kind (else any) |
+| Storm Callers | sparkers wait 50% |
+| Sermon | a preacher with every squad |
+| Sky Dock | opens the Sky Dock |
+| Bell Tower | one more of the squad's last soldier with every squad |
+| Bounty Board | every enemy hero that falls pays 100 gold |
+| Wanted Posters | the rules say so (`BuildBoard.SeesEnemyHeroes`); the view shows them |
+| Water Tower | every 5 seconds each finished building mends 1% of its health |
+| Lookout | towers see 50% further (Sight, the view's fog) |
+
+Soldier research is gone from the core game's data; the University's six upgrades stay.

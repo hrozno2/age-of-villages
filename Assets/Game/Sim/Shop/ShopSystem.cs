@@ -121,7 +121,7 @@ namespace AgeOfVillages.Sim
     }
 
     /// <summary>Why a craft was refused; the check reports the first failure.</summary>
-    public enum ShopResult : byte { Ok, Unknown, NoShop, NeedsTier, NeedsBuilding, NeedsParts, QueueFull, CannotAfford }
+    public enum ShopResult : byte { Ok, Unknown, NoShop, NeedsTier, NeedsBuilding, NeedsParts, QueueFull, CannotAfford, NotOnSale }
 
     [Serializable]
     public class ShopFamilyDef
@@ -364,6 +364,7 @@ namespace AgeOfVillages.Sim
         public static ShopResult Locked(MatchState s, GameDefs d, int player, int item)
         {
             var it = d.shop.items[item];
+            if (BuildBoard.OffSale(s, d, player, item)) return ShopResult.NotOnSale; // the core game: the build's shop
             if (TownTech.HallTier(s, player) < it.tier) return ShopResult.NeedsTier;
             string building = FamilyBuilding(d, it.family);
             if (!string.IsNullOrEmpty(building) && !HasComplete(s, d, player, building)) return ShopResult.NeedsBuilding;

@@ -29,7 +29,7 @@ namespace AgeOfVillages.Sim
         static bool Ready(MatchState s, GameDefs d, int player, string id, int spareGold)
         {
             int def = DefIndex.Building(d, id);
-            if (def < 0 || d.buildings[def].hallTier > TownTech.HallTier(s, player) || Has(s, d, player, id)) return false;
+            if (def < 0 || BuildBoard.HallTierFor(s, d, player, def) > TownTech.HallTier(s, player) || Has(s, d, player, id) || !Stream.Offered(s, d, def, player)) return false;
             FactionSystem.BuildingCost(s, d, player, def, out int wood, out int gold);
             var p = s.Players[player];
             return p.Wood / 1000 >= wood && p.Gold / 1000 >= gold + spareGold;
