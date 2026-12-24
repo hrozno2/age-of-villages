@@ -9,6 +9,8 @@ namespace AgeOfVillages.Sim
     {
         /// <summary>Ticks between two soldiers of one building, and how many soldiers a town may have alive for each of its soldier buildings.</summary>
         public int everyTicks, perBuilding;
+        /// <summary>A Generator stops burning when the town is down to this much wood, so it can always build its way out.</summary>
+        public int generatorKeepsWood;
         /// <summary>The fighting stats: Armor, Magic Resist, mana and the rest (see StreamStats).</summary>
         public StatRules stats;
         /// <summary>The core game's own item list; empty: the shop's.</summary>
@@ -152,28 +154,40 @@ namespace AgeOfVillages.Sim
         }
 
         /// <summary>
-        /// Every finished soldier building nobody has set by hand gets its first worker before anything else, from the free
-        /// people or, with none left, from the workplace that has the most.
+        /// The first worker of every place nobody has set by hand, before anything else is staffed: first the food, so a town
+        /// full of soldier buildings never starves; then the Generators, so an electric building does not wait for one; then
+        /// the soldier buildings. From the free people or, with none left, from the workplace that has the most.
         /// </summary>
         internal static void Staff(MatchState s, GameDefs d, int[] assigned, int[] available)
         {
+            foreach (var b in s.Buildings) if (MakesFood(d, b.Def)) FirstWorker(s, d, b, assigned, available);
+            foreach (var b in s.Buildings) if (d.buildings[b.Def].powerRadius > 0) FirstWorker(s, d, b, assigned, available);
             foreach (var post in s.HouseRules.Posts)
             {
                 var b = s.Buildings.Find(x => x.Id == post.Building);
-                if (b == null || !b.Complete || b.HandSet || b.Assigned > 0 || d.buildings[b.Def].workers < 1 || (d.buildings[b.Def].requiresPower && !b.Powered)) continue;
-                if (available[b.Owner] <= assigned[b.Owner])
-                {
-                    Building from = null;
-                    foreach (var o in s.Buildings)
-                        if (o.Owner == b.Owner && !o.HandSet && o.Assigned > 1 && (from == null || o.Assigned > from.Assigned)) from = o;
-                    if (from == null) continue;
-                    from.Assigned--;
-                    assigned[b.Owner]--;
-                }
-                b.Assigned = 1;
-                b.Opened = true;
-                assigned[b.Owner]++;
+                if (b != null) FirstWorker(s, d, b, assigned, available);
             }
+        }
+
+        static bool MakesFood(GameDefs d, int def) { return d.buildings[def].produces == "Food" || Gathering.CampResource(d, def) == Resource.Food; }
+
+        static void FirstWorker(MatchState s, GameDefs d, Building b, int[] assigned, int[] available)
+        {
+            var def = d.buildings[b.Def];
+            if (!b.Complete || b.HandSet || b.Assigned > 0 || def.workers < 1 || b.Owner < 0 || b.Owner >= s.Players.Length || (def.requiresPower && !b.Powered)) return;
+            if (available[b.Owner] <= assigned[b.Owner])
+            {
+                int least = MakesFood(d, b.Def) ? 0 : 1; // food may take the only worker of another place
+                Building from = null;
+                foreach (var o in s.Buildings)
+                    if (o.Owner == b.Owner && !o.HandSet && o.Assigned > least && !(least == 0 && MakesFood(d, o.Def)) && (from == null || o.Assigned > from.Assigned)) from = o;
+                if (from == null) return;
+                from.Assigned--;
+                assigned[b.Owner]--;
+            }
+            b.Assigned = 1;
+            b.Opened = true;
+            assigned[b.Owner]++;
         }
 
         // A soldier building or a workshop: the kinds a town should mix rather than copy.
