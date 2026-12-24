@@ -323,7 +323,7 @@ namespace AgeOfVillages.Sim
 
         void Build(MatchState s, GameDefs d, List<Command> output)
         {
-            if (s.Builders[player].Queue.Count > (Stream.On(s) ? 2 : 0)) return; // the core game: up to three in hand, so a rich town keeps building
+            if (BotGathering.Busy(s, player)) return;
             bool fromOrder;
             int def = NextBuilding(s, d, out fromOrder);
             if (def < 0) return;

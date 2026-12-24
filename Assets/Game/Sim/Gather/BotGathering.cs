@@ -5,6 +5,9 @@ namespace AgeOfVillages.Sim
     /// <summary>The bot builder's gathering on a map with resource points (gathering round). Reads the state only.</summary>
     public static class BotGathering
     {
+        /// <summary>Whether the bot's builder has enough in hand: one job, in the core game three, so a rich town keeps building.</summary>
+        internal static bool Busy(MatchState s, int player) { return s.Builders[player].Queue.Count > (Stream.On(s) ? 2 : 0); }
+
         // On a map with resource points, before the build order: a camp for any resource it has none of; then a
         // Depot by a camp whose nearest drop-off is further than gather.botDepotTiles; then another camp once
         // gather.botFreeWorkers people stand idle with no camp place for them. The resource is food while food is
@@ -12,7 +15,7 @@ namespace AgeOfVillages.Sim
         // base, from the hall. True when it placed something, or is saving up for a first camp (the build order waits).
         public static bool Think(MatchState s, GameDefs d, int player, int foodMarginPercent, List<Command> output)
         {
-            if (!Gathering.Active(s, d) || s.Builders[player].Queue.Count > 0) return false;
+            if (!Gathering.Active(s, d) || Busy(s, player)) return false;
             var r = d.gather;
             var p = s.Players[player];
             var count = new int[4];
