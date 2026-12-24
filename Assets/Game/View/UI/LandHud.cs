@@ -7,8 +7,8 @@ namespace AgeOfVillages.View
 {
     /// <summary>
     /// Land round: what is left in the ground, in words and a bar. Pointing at a tree, a vein, a herd or a camp (or at
-    /// the place of a camp about to be built) shows a small card by the pointer with the amount left, a bar and about how
-    /// many minutes a camp finds work there; <see cref="LandView"/> lights up the trees or the vein it means. A line in
+    /// the place of a camp about to be built) shows a small card by the pointer with what is left and a bar (in the old game
+    /// also the amount and about how many minutes); <see cref="LandView"/> lights up the trees or the vein it means. A line in
     /// the event feed warns once when a site the player works has a quarter left, and a click on it goes to a free one.
     /// Part of <see cref="GatherHud"/>.
     /// </summary>
@@ -95,6 +95,7 @@ namespace AgeOfVillages.View
                 int point = Gathering.PointAt(s, d, def, placement.Origin);
                 if (kind != Resource.Wood && point < 0) { Hide(); return; }
                 Show(there <= 0 ? Spent(kind, point >= 0 && s.Map.ResourcePoints[point].Tier == 0)
+                    : Stream.On(s) ? CoreLeft(kind, Land.WoodPercent(s, d, Land.Centre(d.buildings[def], placement.Origin)))
                     : "About " + minutes + " minutes of " + Word(kind) + " here (" + (there / 1000) + ")", -1f, kind, placement.Pointer);
                 view.Highlight(placement.Origin, def, point);
                 return;
@@ -116,8 +117,10 @@ namespace AgeOfVillages.View
             }
             if (Land.WoodAt(s, t.X, t.Y) > 0)
             {
-                Land.WoodInReach(s, d, Geo.TileCenter(t), out long wood, out long full);
-                Show("This tree: " + Land.WoodAt(s, t.X, t.Y) / 1000 + " wood. Round it: " + wood / 1000 + "\nRight-click: your builder cuts here", full > 0 ? (float)wood / full : 0f, Resource.Wood, placement.Pointer);
+                Land.WoodInReach(s, d, Geo.TileCenter(t), out long wood, out _);
+                int percent = Land.WoodPercent(s, d, Geo.TileCenter(t));
+                Show((Stream.On(s) ? percent + "% of the wood here is left" : "This tree: " + Land.WoodAt(s, t.X, t.Y) / 1000 + " wood. Round it: " + wood / 1000)
+                    + "\nRight-click: your builder cuts here", percent / 100f, Resource.Wood, placement.Pointer);
                 view.Highlight(t, -1, -1);
                 return;
             }
@@ -125,6 +128,7 @@ namespace AgeOfVillages.View
             if (at2 < 0 || at2 >= HandGather.TreeBase || s.Map.ResourcePoints[at2].Kind == Resource.Wood) { Hide(); return; }
             var p = s.Map.ResourcePoints[at2];
             Show(s.Land.PointLeft[at2] <= 0 ? Spent(p.Kind, p.Tier == 0)
+                : Stream.On(s) ? (p.Kind == Resource.Gold ? "Gold vein: never runs out" : "Herds and berries: never run out")
                 : (p.Kind == Resource.Gold ? "Gold vein: " : "Herds and berries: ") + s.Land.PointLeft[at2] / 1000 + " of " + s.Land.PointFull[at2] / 1000 + " left",
                 Land.PointPercent(s, d, at2) / 100f, p.Kind, placement.Pointer);
             view.Highlight(p.Pos, -1, at2);
@@ -162,15 +166,18 @@ namespace AgeOfVillages.View
             return kind == Resource.Gold ? "The vein is spent" : "No trees left in reach";
         }
 
+        // The core game: no amount and no minutes. Veins and herds never run out, and a tree gives a camp four times its wood.
+        static string CoreLeft(Resource kind, int percent) { return kind == Resource.Wood ? percent + "% of its wood is left" : "Never runs out"; }
+
         /// <summary>The camp's line: what it still has to work and for how long.</summary>
         public static string CampLeft(MatchState s, GameDefs d, Building b)
         {
             var kind = Gathering.CampResource(d, b.Def);
-            if (Stream.On(s) && kind != Resource.Wood) return "Never runs out";
+            if (Stream.On(s) && kind != Resource.Wood) return CoreLeft(kind, 100);
             long there = Land.LeftFor(s, d, b, out int percent);
             int point = Gathering.PointOf(s, d, b);
             if (there <= 0) return Spent(kind, point >= 0 && s.Map.ResourcePoints[point].Tier == 0);
-            if (Stream.On(s)) return percent + "% of its wood is left"; // no amount and no minutes: a tree gives four times its wood there
+            if (Stream.On(s)) return CoreLeft(kind, percent);
             int minutes = Land.MinutesLeft(s, d, b.Owner, b.Def, b.Origin, out _);
             return there / 1000 + " " + Word(kind) + " left (" + percent + "%), about " + minutes + (minutes == 1 ? " minute" : " minutes");
         }

@@ -104,7 +104,7 @@ namespace AgeOfVillages.View
             if (desert && inside && t == Terrain.Dirt && map.Arroyo != null && map.Arroyo.Length >= 2 && Mathf.Abs(PlaceholderTextures.ArroyoAcross(pos.x, pos.z)) < 4.6f) return false;
             // Low graphics: half the scatter.
             if (GraphicsQuality.Low && Noise.Hash(id, 3, 8201) < 0.5f) return true;
-            pos.y = WorldGround.Height(pos.x, pos.z);
+            pos.y = WorldGround.Earth(pos.x, pos.z);
             int tx = Mathf.FloorToInt(pos.x), tz = Mathf.FloorToInt(pos.z);
             int ground = !inside ? 0 : t == Terrain.Dirt ? 1 : 2;
             bool wet = inside && (look.Biome == MapBiome.River || look.Biome == MapBiome.Shore || look.Biome == MapBiome.Bog) && NearWater(map, tx, tz, 2);
@@ -355,7 +355,7 @@ namespace AgeOfVillages.View
             return false;
         }
 
-        static Vector3 At(float x, float z) { return new Vector3(x, WorldGround.Height(x, z), z); }
+        static Vector3 At(float x, float z) { return new Vector3(x, WorldGround.Earth(x, z), z); }
 
         static bool NearWater(MapDef map, int tx, int tz, int ring)
         {
