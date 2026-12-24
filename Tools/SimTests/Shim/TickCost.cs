@@ -5,6 +5,7 @@
 //   BAL_TICK=trace  part PART's match of Cost(), sampled a thousand times a second from tick BAL_FROM on (.NET's own event pipe)
 //   BAL_TICK=compare  the match BAL_GAMES[PART] of Cost() on this one machine with the rules of each commit in BAL_COMMITS (a,b,c);
 //                   a game written w2 instead of 2: only the last commit, in a copy with a clock round each function of Inside too
+//   BAL_TICK=mixed  the first BAL_SUMS parts as sums, the others as compare
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -260,6 +261,11 @@ namespace AgeOfVillages.Sim.Tests
             if (mode == "trace") { TraceOf(Cost()[int.Parse(Env("BAL_GAMES", "2,3,11,12").Split(',')[EnvInt("PART", 0)])]); return; }
             if (mode == "compare") { Compare(Env("BAL_GAMES", "0,2,3,4,10,11,12,13").Split(',')[EnvInt("PART", 0)]); return; }
             int part = EnvInt("BAL_PART", EnvInt("PART", 0)), parts = EnvInt("PARTS", 1);
+            if (mode == "mixed")
+            {
+                parts = EnvInt("BAL_SUMS", 6);
+                if (part >= parts) { Compare(Env("BAL_GAMES", "").Split(',')[part - parts]); return; }
+            }
             var games = mode == "cost" ? Cost() : Same();
             var log = new StringBuilder("machine: " + Machine() + "\n");
             for (int i = 0; i < games.Count; i++)
@@ -268,7 +274,7 @@ namespace AgeOfVillages.Sim.Tests
                 games[i].MaxTicks = Math.Min(games[i].MaxTicks, EnvInt("BAL_TICKS", games[i].MaxTicks));
                 if (mode == "cost") CostOf(games[i], log); else SumsOf(games[i], log);
             }
-            File.WriteAllText(OutFile("tick-" + mode + "-" + part + ".txt"), log.ToString());
+            File.WriteAllText(OutFile("tick-" + (mode == "cost" ? "cost" : "sums") + "-" + part + ".txt"), log.ToString());
             Console.WriteLine(log);
         }
 
