@@ -306,6 +306,8 @@ namespace AgeOfVillages.Sim.Tests
             for (int i = 0; i < 20; i++) { m.Tick(); Assert.AreEqual(HeroMode.Fight, h.Mode); }
         }
 
+        // ---------------- One path for every hit ----------------
+
         [Test]
         public void ASalveHelpsAgainstTowersAbilitiesAndTheWorldAndNeverMakesAHeroImmune()
         {
