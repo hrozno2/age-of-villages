@@ -57,13 +57,6 @@ namespace AgeOfVillages.Sim
         /// <summary>Whether this match fights with these stats: the core game, with the block in the defs.</summary>
         public static bool On(MatchState s, GameDefs d) { return Stream.On(s) && Rules(d) != null && Rules(d).heroes != null && Rules(d).heroes.Count > 0; }
 
-        /// <summary>What this unit fights with now. Plain stand-in for the screens: its base only (the fight's own version adds levels and items).</summary>
-        public static StatLine Of(MatchState s, GameDefs d, Unit u)
-        {
-            var def = UnitStats.Of(s, d, u);
-            return new StatLine { Health = u.MaxHp, AttackDamage = u.Damage, MoveSpeed = def.speed, Range = def.range };
-        }
-
         public static DamageKind Kind(string kind) { return kind == "magic" ? DamageKind.Magic : kind == "true" ? DamageKind.True : DamageKind.Physical; }
 
         /// <summary>Damage after a resist: damage x 100 / (100 + resist - penetration). A resist at or below 0 lets all of it through; a hit always does 1.</summary>
@@ -193,6 +186,7 @@ namespace AgeOfVillages.Sim
             if (from == HitFrom.Ability && StreamItemEffects.Blocks(s, d, by, target)) return 0;
             if (from == HitFrom.Attack && by != null) damage = StreamItemEffects.OnAttack(s, d, by, target, damage);
             var kind = KindOf(s, d, by, from);
+            target.LastHit = kind;
             damage = After(damage, Resist(s, d, target, kind), Penetration(s, d, by, kind));
             damage = StreamItemEffects.OnDamaged(s, d, by, target, damage, kind);
             if (from == HitFrom.Attack && by != null && by.IsHero)
