@@ -46,7 +46,7 @@ namespace AgeOfVillages.View
             if (at.Kind == LookKind.House || at.Kind == LookKind.Plain) { HouseTree(at, at.Back(0.22f), at.Roofline + 0.25f, 0.46f, 2); return; }
             float tall = at.Roofline + 0.6f + 0.12f * at.Level;
             HouseTree(at, at.Back(0.24f), tall, 0.62f + 0.04f * at.Level, 4);
-            if (at.Grand) HouseTree(at, at.Back(0.24f, -1f), tall - 0.4f, 0.6f, 3);
+            if (at.Grand) HouseTree(at, at.Back(0.24f, -1f), tall - 0.4f, 0.6f, 2);
             BannerPole(at, new Vector3(at.Hx - 0.1f, 0f, -at.Hz + 0.04f), 1.3f, Swatch.Birch);
         }
 
@@ -77,7 +77,7 @@ namespace AgeOfVillages.View
                 return c + new Vector3(Mathf.Cos(a) * Mathf.Cos(p) * r, Mathf.Sin(p) * r * 0.74f, Mathf.Sin(a) * Mathf.Cos(p) * r) * swell;
             }
             body.Drape(P, 9, 6, g => Swatch.Pine, Vector3.back);
-            body.Leaves(P, body.Fine ? 14 : 7, body.Fine ? 8 : 3, Green, Vector3.back);
+            body.Leaves(P, body.Fine ? 14 : 6, body.Fine ? 8 : 3, Green, Vector3.back);
         }
 
         // ---------------------------------------------------------------- Long Shot

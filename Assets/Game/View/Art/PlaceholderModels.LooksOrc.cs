@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace AgeOfVillages.View
 {
-    // The Orcs' looks: Brawl Pit (hides stretched under tusks and spikes), Scrap Yard (odd plates, cogs, crooked pipes)
+    // The Orcs' looks: Brawl Pit (black hides and war paint under tusks and spikes), Scrap Yard (odd plates, cogs, crooked pipes)
     // and Wild Hunt (tall hide tents, antlers, drying racks).
     public static partial class PlaceholderModels
     {
@@ -10,7 +10,7 @@ namespace AgeOfVillages.View
 
         // ---------------------------------------------------------------- Brawl Pit
 
-        static Swatch DarkHide(int c) { return (c * 7 % 5) switch { 0 => Swatch.Mesa, 1 => Swatch.HorseDark, 2 => Swatch.Leather, 3 => Swatch.Horse, _ => Swatch.HorseDark }; }
+        static Swatch DarkHide(int c) { return (c * 7 % 5) switch { 0 => Swatch.RanchRed, 1 => Swatch.FeltBlack, 2 => Swatch.HorseDark, 3 => Swatch.Horse, _ => Swatch.FeltBlack }; }
 
         // Hides stretched over a ridge that climbs at both ends to crossed poles, a row of bone spikes along it.
         static void SpikedRoof(in LookRoof r)

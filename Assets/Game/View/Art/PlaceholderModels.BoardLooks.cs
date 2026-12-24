@@ -27,7 +27,7 @@ namespace AgeOfVillages.View
             new TownLook { Id = "redbarns", Paint = LookPaint(walls: Swatch.RanchRed, roofs: Swatch.RanchRed, trim: Swatch.Whitewash, paint: Swatch.Whitewash, timber: Swatch.RanchRed), Roof = BarnRoof, Dress = BarnDress },
             new TownLook { Id = "stripedcanvas", Paint = LookPaint(walls: Swatch.Whitewash, roofs: Swatch.PlumCanvas, trim: Swatch.PlumCanvas, paint: Swatch.Hay, timber: Swatch.Ochre), Roof = TentRoof, Dress = TentDress },
             // Orcs
-            new TownLook { Id = "spikedhides", Paint = LookPaint(walls: Swatch.Timber, roofs: Swatch.Leather, trim: Swatch.TimberDark, paint: Swatch.Mesa, boards: Swatch.Timber), Roof = SpikedRoof, Dress = SpikedDress },
+            new TownLook { Id = "spikedhides", Paint = LookPaint(walls: Swatch.Timber, roofs: Swatch.HorseDark, trim: Swatch.TimberDark, paint: Swatch.RanchRed, boards: Swatch.Timber), Roof = SpikedRoof, Dress = SpikedDress },
             new TownLook { Id = "scrapplate", Paint = LookPaint(walls: Swatch.Tin, roofs: Swatch.Tin, trim: Swatch.BlackIron, paint: Swatch.Copper, boards: Swatch.Weathered, timber: Swatch.Mesa), Roof = ScrapRoof, Dress = ScrapDress },
             new TownLook { Id = "hidetents", Paint = LookPaint(walls: Swatch.Duster, roofs: Swatch.Leather, trim: Swatch.Timber, paint: Swatch.Brick, boards: Swatch.Plank, timber: Swatch.Duster, cloth: Swatch.Shirt), Roof = HideRoof, Dress = HideDress },
             // Elves
@@ -57,11 +57,10 @@ namespace AgeOfVillages.View
         enum LookKind { Hall, Soldier, House, Plain, Tower, Field }
 
         /// <summary>The finished building a DressMaker dresses, in its last proportions, standing on the ground at the origin
-        /// with its front towards -z. Nothing may reach further than 0.15 past the plot (0.3 at the front).</summary>
+        /// with its front towards -z. Nothing may reach further than 0.3 past the plot.</summary>
         sealed class LookSite
         {
             public Spec S;
-            public string Id;
             public LookKind Kind;
             /// <summary>1 village, 2 Town, 3 Boomtown (halls by their own model, soldier buildings by the town's; else 1).</summary>
             public int Level;
@@ -249,7 +248,7 @@ namespace AgeOfVillages.View
             if (look == null) return;
             var at = new LookSite
             {
-                S = s, Id = id, Kind = KindOf(id), Level = BoardLevelOf(owner, id), Team = Swatches.Team(owner),
+                S = s, Kind = KindOf(id), Level = BoardLevelOf(owner, id), Team = Swatches.Team(owner),
                 Hx = fp.x * 0.5f, Hz = fp.y * 0.5f, Top = h, Roofed = lookX > 0f, AlongX = lookAlongX,
                 Eave = lookEave, RoofX = lookX, RoofZ = lookZ, Ridge = lookRidge,
             };

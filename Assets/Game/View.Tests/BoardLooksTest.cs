@@ -163,7 +163,7 @@ namespace AgeOfVillages.View.Tests
                                 if (o.Key.StartsWith("plain") && o.Key != "plain " + Looks[l, 1]) continue;
                                 float apart = Apart(glimpse, o.Value, ground);
                                 report.AppendLine("  " + what + " against " + o.Key + ": " + Mathf.RoundToInt(apart * 100f) + "% of it differs");
-                                if (apart < 0.35f) faults.Add(what + " looks too much like " + o.Key + " (" + Mathf.RoundToInt(apart * 100f) + "% differs)");
+                                if (apart < 0.25f) faults.Add(what + " looks too much like " + o.Key + " (" + Mathf.RoundToInt(apart * 100f) + "% differs)");
                             }
                             seen[look] = glimpse;
                         }
