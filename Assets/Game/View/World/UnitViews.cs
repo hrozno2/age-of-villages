@@ -298,6 +298,7 @@ namespace AgeOfVillages.View
 
         UnitView Create(Unit u, string defId, Vector3 at)
         {
+            if (!u.IsHero) defId = PlaceholderModels.SoldierFigure(defId);
             var go = PlaceholderModels.Unit(defId, u.Owner);
             go.name = defId + " #" + u.Id;
             go.transform.SetParent(transform, false);
