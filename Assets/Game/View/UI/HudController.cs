@@ -229,7 +229,6 @@ namespace AgeOfVillages.View
                 new TownPlanPanel(), // loop-town: the Town plan checklist
                 new SupplyMoment(), // loop-shop round: the batch hand-out banner, flash and glow
                 new PathPicker(), // hero paths round: the three-card pick
-                new ObjectiveHud(), new FightCard(), // objectives lane: the fight's line and map markers; ride for it or hold the lanes
                 new SiegeHud(), // the final battle: the five towns and the city's ward
                 new WeatherHud(), // weather round: the weather's line, in a match that has weather
                 new RuckusHud(), // the core game: the Orcs' meter, and each people's one tip (before the next steps, so it gets its turn)

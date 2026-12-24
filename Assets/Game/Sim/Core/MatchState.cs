@@ -46,8 +46,6 @@ namespace AgeOfVillages.Sim
         public BoostState Boost = new BoostState();
         /// <summary>Campaign: the battle's goal as it stands; untouched unless the setup names a mission (see <see cref="BattleMissions"/>).</summary>
         public BattleMissionState Mission = new BattleMissionState();
-        /// <summary>Objectives lane: the map objective's rounds and the random events; off unless the setup names one.</summary>
-        public ObjectiveState Objective = new ObjectiveState();
         /// <summary>Factions round: who plays which faction, and what the factions keep track of (see <see cref="FactionSystem"/>).</summary>
         public FactionState Faction = new FactionState();
         /// <summary>Races round: per player, the index of its race in the race rules, or -1; empty when no player's race has a trait (see <see cref="RaceSystem"/>).</summary>

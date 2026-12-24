@@ -149,15 +149,12 @@ namespace AgeOfVillages.View.Tests
         void CheckOwnHeads(string when)
         {
             var s = runner.Match.State;
-            var glyphs = hud.Root.Q("minimap-glyphs");
             var at = new List<Vector2>();
             for (int i = 0; i < s.Heroes.Length; i++)
             {
                 if (s.Heroes[i].Owner != Me || HeroSystem.HeroUnit(s, s.Heroes[i]) == null) continue;
                 var head = hud.Root.Q("minimap-head-" + i);
                 Assert.IsFalse(head.ClassListContains("hidden"), when + ": my hero " + i + " is on the minimap");
-                foreach (var mark in hud.Root.Query<VisualElement>(className: "objective-mark").ToList())
-                    if (mark.parent == glyphs.parent) Assert.Less(mark.parent.IndexOf(mark), mark.parent.IndexOf(glyphs), when + ": " + mark.name + " lies under the heads");
                 var c = new Vector2(head.style.left.value.value, head.style.top.value.value);
                 foreach (var other in at) Assert.GreaterOrEqual((other - c).magnitude, 9.9f, when + ": my heroes do not cover each other");
                 at.Add(c);

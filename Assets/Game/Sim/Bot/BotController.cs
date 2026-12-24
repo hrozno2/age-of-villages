@@ -147,7 +147,6 @@ namespace AgeOfVillages.Sim
             SetHero(s, d, output);
             BuyTech(s, d, output);
             Support(s, d, output); // support round (BotSupport.cs)
-            RideOrHold(s, d, output); // big fights (BotFights.cs)
             UseShop(s, d, output);
             BotEcon.Think(s, d, player, output); // economy catch-up round
             Peoples(s, d, output); // peoples round: the freight and the sling (BotPeoples.cs)

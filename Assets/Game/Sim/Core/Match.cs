@@ -60,7 +60,6 @@ namespace AgeOfVillages.Sim
             SeatSystem.Step(s, Defs); // nothing with two seats
             VictorySystem.Step(s, Defs);
             MatchStats.Step(s, Defs); // loss-feedback round: watches only
-            ObjectiveSystem.Step(s, Defs); // objectives lane: off unless the setup names an objective
             FactionSystem.Step(s, Defs); // factions round
             PeoplesSystem.Step(s, Defs); // peoples round: the Ruckus and the Supply Line; nothing without an orc town or a Depot
             GrovesAndGalleries.Step(s, Defs); // peoples round, Elves and Glacians: nothing unless the race plays
@@ -140,7 +139,6 @@ namespace AgeOfVillages.Sim
                     if (GrovesAndGalleries.Apply(s, Defs, c)) break; // peoples round, Elves and Glacians
                     if (Lattice.Apply(s, Defs, c)) break; // Ancient Elves
                     if (Bargains.Apply(s, Defs, c)) break; // peoples round, Hag Covens
-                    if (ObjectiveSystem.Apply(s, Defs, c)) break; // objectives lane
                     if (SupportSystem.Apply(s, Defs, c)) break;
                     if (FortSystem.Apply(s, Defs, c)) break;
                     if (!TechSystem.Apply(s, Defs, c) && !TeamSystem.Apply(s, Defs, c) && !ShopSystem.Apply(s, Defs, c) && !MoraleSystem.Apply(s, Defs, c)) LaneSystem.Apply(s, Defs, c);
@@ -353,7 +351,6 @@ namespace AgeOfVillages.Sim
             MatchStats.Init(s, defs); // loss-feedback round
             bool core = Stream.On(setup);
             if (!core) CampaignMatchHook.Init(s, defs, setup); // campaign-sim
-            ObjectiveSystem.Init(s, defs, setup); // objectives lane
             FactionSystem.Init(s, defs, setup); // factions round
             RaceSystem.Init(s, defs, setup); // races round
             GrovesAndGalleries.Init(s, defs); // peoples round, Elves and Glacians (after the races are known)
@@ -506,7 +503,6 @@ namespace AgeOfVillages.Sim
             TownPlan.Checksum(s, ref h); // loop-town
             EconSystem.Checksum(s, ref h); // economy catch-up round
             CampaignMatchHook.Checksum(s, ref h); // campaign-sim
-            ObjectiveSystem.Checksum(s, ref h); // objectives lane: adds nothing while off
             Demolition.Checksum(s, ref h); // demolish: adds nothing while no teardown runs
             FactionSystem.Checksum(s, ref h); // factions round: nothing without factions
             RaceSystem.Checksum(s, ref h); // races round: nothing when nobody's race has a trait
