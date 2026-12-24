@@ -161,14 +161,27 @@ namespace AgeOfVillages.View.Tests
                 Assert.AreEqual(wood.ToString(), Price(def), d.buildings[def].id);
             }
 
-            // The shop waits for people: Houses only while there is no room for them.
+            // The shop waits for people: Houses only while there is no room for them. The later warning says the same, with its button.
+            string Warning()
+            {
+                int tick = s.Tick, wood = p.Wood, gold = p.Gold;
+                var theirs = Teams.At(s, Sides.Rival(s, me), 0).Items;
+                s.Tick = 36000; p.Wood = p.Gold = 0; theirs.Add(0); // direct test writes, taken back before the next tick
+                HeroPrompt.Current.Refresh();
+                string words = HeroPrompt.Text + "|" + HeroPrompt.FixText;
+                s.Tick = tick; p.Wood = wood; p.Gold = gold; theirs.RemoveAt(theirs.Count - 1);
+                HeroPrompt.Current.Refresh();
+                return words;
+            }
             place.Select(ShopSystem.BuildingOf(s, me).Id);
             yield return Frames(8);
             StringAssert.EndsWith(" Build Houses.", root.Q<Label>("shop-status").text);
+            Assert.AreEqual("Your heroes have no items yet; theirs have 1. The Hero Shop opens when your town has 12 people (now " + p.Population + "). Build Houses.|House", Warning());
             HudOverlapTest.Put(m, "house"); // direct test write
             yield return SimWait.Ticks(runner, 12);
             StringAssert.StartsWith("Opens when your town has 12 people (now ", root.Q<Label>("shop-status").text);
             StringAssert.DoesNotContain("Houses", root.Q<Label>("shop-status").text);
+            StringAssert.EndsWith(" people (now " + p.Population + ").|", Warning());
             place.Select(0);
 
             // The play style's name fits its button, whichever it is; the small bonuses say what does not count.
@@ -221,6 +234,7 @@ namespace AgeOfVillages.View.Tests
             Assert.AreEqual("Town Hall level 1", root.Q<Label>("board-hall-name").text);
             StringAssert.StartsWith("Needs ", root.Q<Label>("board-hall-why").text);
             Assert.AreEqual("Town Hall level 2 (Town) first", root.Q<Label>("board-level-why").text);
+            Assert.AreEqual("Needs Town Hall level 2 (Town)", GameCards.ForBuilding(s, d, me, DefIndex.Building(d, "university")).Blocked, "the level is said before the price");
             Reads(root.Q("town-board"));
             yield return Shot(doc, "board");
             CoreHudTest.Click(root.Q<Button>("board-tab-upgrades"));

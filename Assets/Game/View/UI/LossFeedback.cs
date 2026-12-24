@@ -398,7 +398,7 @@ namespace AgeOfVillages.View
                         + (b.FirstSoldiersTick >= 0 ? "; theirs marched from " + Time(b.FirstSoldiersTick) : "") + ". Build a " + soldierName + " early."));
                 int opens = core ? ShopSystem.OpensAt(s, d, me) : 0;
                 if (itemsB - itemsA >= itemsGap)
-                    found.Add(Pair((itemsB - itemsA) * 600, "Your heroes had " + Count(itemsA, "item") + " " + itemsWhen + "; theirs had " + itemsB + (opens > 0 ? ". Your town had " + s.Players[me].Population + " people and the Hero Shop opens at " + opens + (opens > s.Players[me].PopulationCap ? ": build Houses early." : ".") : core ? ". Keep some gold for the Hero Shop." : ". Build the Hero Shop and the buildings your heroes ask for early.")));
+                    found.Add(Pair((itemsB - itemsA) * 600, "Your heroes had " + Count(itemsA, "item") + " " + itemsWhen + "; theirs had " + itemsB + (opens > 0 ? ". Your town had " + s.Players[me].Population + " people and the Hero Shop opens at " + opens + ": build Houses early." : core ? ". Keep some gold for the Hero Shop." : ". Build the Hero Shop and the buildings your heroes ask for early.")));
                 if (a.HeroDeaths - b.HeroDeaths >= deathsGap)
                     found.Add(Pair((a.HeroDeaths - b.HeroDeaths) * 300, "Your heroes died " + Count(a.HeroDeaths, "time") + "; theirs " + b.HeroDeaths + (core ? ". Gear them, and send soldiers down their trails." : ". Gear them first, and feast before big fights.")));
                 if (a.IdleAskTicks >= idle && a.IdleAskTicks > b.IdleAskTicks)

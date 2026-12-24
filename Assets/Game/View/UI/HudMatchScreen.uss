@@ -181,7 +181,7 @@
     border-color: var(--brass-dark);
     border-radius: 0 0 3px 3px;
 }
-#resource-bar .bar-trade__button { height: 26px; margin: 0 3px; padding: 0 8px; }
+#resource-bar .bar-trade__button { height: 26px; margin: 0 3px; padding: 0 8px; justify-content: center; }
 /* Under the food the Feast says what it gives: beside Buy and Sell it would leave the screen. */
 #resource-bar #bar-trade-food { flex-direction: column; align-items: stretch; }
 #resource-bar #bar-trade-food > .bar-trade__button { margin: 1px 3px; }
