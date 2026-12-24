@@ -109,7 +109,7 @@ namespace AgeOfVillages.View
             return need;
         }
 
-        /// <summary>The card's short label: "needs Smithy", "wants Buffalo Coat - 240", "wants Hall level 2 (Town)",
+        /// <summary>The card's short label: "needs Smithy", "wants Buffalo Coat - 240", "wants Town Hall level 2 (Town)",
         /// "wants Deputies on south trail".</summary>
         public static string Label(MatchState s, GameDefs d, HeroNeed n)
         {

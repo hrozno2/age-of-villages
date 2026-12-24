@@ -418,6 +418,7 @@ namespace AgeOfVillages.View
         string NoteFor(MatchState s, GameDefs d, PlacementResult result, TilePos origin)
         {
             if (result != PlacementResult.Ok) return "";
+            if (d.buildings[def].requiresPower && !PowerSystem.InReach(s, d, runner.HumanPlayer, d.buildings[def], origin)) return "<b>No power here</b>: " + PowerText.Need(d);
             int point = Gathering.PointAt(s, d, def, origin);
             if (point >= 0 && !(Land.On(s) && s.Map.ResourcePoints[point].Kind == Resource.Wood))
             {

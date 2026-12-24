@@ -80,8 +80,7 @@ namespace AgeOfVillages.Sim
             var can = TownTech.CheckTier(s, d, player);
             if (posts < 3 * tier || (can != TechResult.Ok && can != TechResult.CannotAfford)) return default(NextStep);
             var price = BountyBoard.Price(s, player, TownTech.TierPrice(d, tier + 1));
-            string text = "Your Town Hall can grow to " + TownTech.TierName(d, tier + 1) + ": more ground, higher levels and one more choice.";
-            return Save(s, d, player, new NextStep { Kind = StepKind.Hall, Subject = tier + 1, Button = "Grow", Text = text }, price.Wood, price.Gold);
+            return Save(s, d, player, new NextStep { Kind = StepKind.Hall, Subject = tier + 1, Button = "Grow", Text = "Your Town Hall can grow: more ground, higher levels, one more choice." }, price.Wood, price.Gold, TownTech.TierName(d, tier + 1) + ": ");
         }
 
         // A soldier building that sends nothing. None when nothing has to be pressed: the town staffs itself.
@@ -94,7 +93,7 @@ namespace AgeOfVillages.Sim
                 int gen = DefIndex.Building(d, "generator");
                 if (Building(s, player, d, "generator")) return default(NextStep); // one is going up
                 if (PowerSystem.Why(s, d, b) != PowerSystem.Lack.GeneratorIdle)
-                    return Place(s, d, player, "generator", name + " has no power, so it sends nothing: a Generator within " + d.buildings[gen].powerRadius + " tiles runs it.");
+                    return Place(s, d, player, "generator", name + " has no power and sends nobody: put a Generator within " + d.buildings[gen].powerRadius + " tiles.");
                 int keep = d.houseRules.stream.generatorKeepsWood;
                 if (s.Players[player].Wood <= keep * 1000 && !Building(s, player, d, "lumbercamp"))
                     return Place(s, d, player, "lumbercamp", "Your Generator stopped: it leaves you your last " + keep + " wood. Another Lumber Camp feeds it.");
@@ -133,18 +132,21 @@ namespace AgeOfVillages.Sim
             return Save(s, d, player, new NextStep { Kind = StepKind.Build, Subject = def, Text = text, Button = name }, wood, gold, name + ": ");
         }
 
-        // The step as it is when the town can pay; else what is still to go. Only wood short under a full store of gold: buy it.
+        // The step as it is when the town can pay; else what is still to go. Only wood short: the gold left over buys it, at a Marketplace the town may have to build first.
         static NextStep Save(MatchState s, GameDefs d, int player, NextStep step, int wood, int gold, string what = "")
         {
             var p = s.Players[player];
             wood -= p.Wood / 1000; gold -= p.Gold / 1000;
             if (wood <= 0 && gold <= 0) return step;
+            string missing = what + (wood > 0 ? wood + " wood" : "") + (wood > 0 && gold > 0 ? " and " : "") + (gold > 0 ? gold + " gold" : "") + " to go.";
             step.Saving = true;
-            step.Text += " " + what + (wood > 0 ? wood + " wood" : "") + (wood > 0 && gold > 0 ? " and " : "") + (gold > 0 ? gold + " gold" : "") + " to go.";
+            step.Text += " " + missing;
+            int lot = MarketSystem.Lot(s, d), lots = (wood + lot - 1) / lot;
+            if (gold > 0 || -gold < MarketSystem.BuyPrice(s, d, player, Resource.Wood, lots)) return step;
+            if (Ready(s, d, player, MarketSystem.MarketId, 0)) return Place(s, d, player, MarketSystem.MarketId, missing + " A Marketplace sells it for gold.");
             var market = MarketSystem.FirstMarket(s, d, player);
-            if (gold > 0 || !EconSystem.Full(s, d, player, Resource.Gold) || market == null || MarketSystem.Check(s, d, player, market.Id, Resource.Gold, Resource.Wood) != TradeResult.Ok) return step;
-            int lot = MarketSystem.Lot(s, d);
-            return new NextStep { Kind = StepKind.Buy, Subject = (wood + lot - 1) / lot, Button = "Buy wood", Text = step.Text + " Your gold is full: buy wood." };
+            if (market == null || MarketSystem.Check(s, d, player, market.Id, Resource.Gold, Resource.Wood) != TradeResult.Ok) return step;
+            return new NextStep { Kind = StepKind.Buy, Subject = lots, Button = "Buy wood", Text = missing + " Your gold buys it." };
         }
     }
 }
