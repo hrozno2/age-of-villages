@@ -40,7 +40,8 @@ namespace AgeOfVillages.Sim
             var own = Lanes.Front(s, d, player, lane);
             var aim = own != null ? MovementSystem.NearestPoint(d, own, hall) : hall;
             var radius = d.houseRules.stream.townRadius;
-            long edge = (radius[radius.Count - 1] + 4L) * Geo.Tile, bestSq = long.MaxValue;
+            int edge = (radius[radius.Count - 1] + 4) * Geo.Tile; // the town is a square
+            long bestSq = long.MaxValue;
             var best = aim;
             var w = s.Map.Lanes[lane].Waypoints;
             for (int i = 0; i + 1 < w.Length; i++)
@@ -51,7 +52,7 @@ namespace AgeOfVillages.Sim
                 {
                     var at = new Vec2i((int)(a.X + (b.X - a.X) * k / len), (int)(a.Y + (b.Y - a.Y) * k / len));
                     long sq = Geo.DistSq(at, aim);
-                    if (sq < bestSq && Geo.DistSq(at, hall) > edge * edge) { best = at; bestSq = sq; }
+                    if (sq < bestSq && System.Math.Max(System.Math.Abs(at.X - hall.X), System.Math.Abs(at.Y - hall.Y)) > edge) { best = at; bestSq = sq; }
                 }
             }
             return best;

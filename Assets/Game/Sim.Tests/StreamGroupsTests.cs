@@ -106,12 +106,12 @@ namespace AgeOfVillages.Sim.Tests
                     Tower(m, player, lane, 1).Hp = 0; m.Tick();
                     long inner = At();
                     Assert.Less(inner, outer, "a fallen tower moves it back");
-                    Assert.Less(Geo.DistSq(StreamGroups.Front(m.State, m.Defs, player, lane), Geo.TileCenter(Tower(m, player, lane, 2).Origin)), 13L * 13 * Geo.Tile * Geo.Tile, "in front of the inner tower");
+                    Assert.Less(Geo.DistSq(StreamGroups.Front(m.State, m.Defs, player, lane), Geo.TileCenter(Tower(m, player, lane, 2).Origin)), 22L * 22 * Geo.Tile * Geo.Tile, "in front of the inner tower");
                     Tower(m, player, lane, 2).Hp = 0; m.Tick();
                     var last = StreamGroups.Front(m.State, m.Defs, player, lane);
                     m.State.Tech.Players[player].HallTier = 3; m.Tick(); // its widest
                     Assert.IsFalse(Placement.Reserved(m.State, m.Defs, player, new TilePos(last.X / Geo.Tile, last.Y / Geo.Tile)), "outside the town");
-                    Assert.Less(At(), 32L * 32 * Geo.Tile * Geo.Tile, "but just outside");
+                    Assert.Less(At(), 40L * 40 * Geo.Tile * Geo.Tile, "but just outside");
                     var theirs = Tower(m, 1 - player, lane, 1);
                     var spot = theirs.Origin;
                     theirs.Hp = 0; m.Tick();
@@ -164,7 +164,7 @@ namespace AgeOfVillages.Sim.Tests
             for (int i = 0; i < 250; i++)
             {
                 // Always a step ahead of it, toward the enemy.
-                long dx = hall.X - u.Pos.X, dy = hall.Y - u.Pos.Y, len = MovementSystem.CeilSqrt(dx * dx + dy * dy);
+                long dx = hall.X - u.Pos.X, dy = hall.Y - u.Pos.Y, len = (long)System.Math.Sqrt(dx * dx + dy * dy);
                 bait.Pos = new Vec2i(u.Pos.X + (int)(dx * 2000 / len), u.Pos.Y + (int)(dy * 2000 / len));
                 bait.Hp = bait.MaxHp = 100000;
                 m.Tick();
@@ -245,6 +245,7 @@ namespace AgeOfVillages.Sim.Tests
             for (int p = 0; p < 2; p++) s.Enqueue(new SetGroups { Player = p, On = true });
             var from = new Dictionary<int, Vec2i>();
             int left = 0, stood = 0;
+            string where = "";
             for (int i = 0; i < 4000 && st.Winner == Winner.None; i++)
             {
                 s.Step();
@@ -255,12 +256,12 @@ namespace AgeOfVillages.Sim.Tests
                     if (StreamGroups.Waits(st, d, u) && u.TargetEntityId == 0)
                         Assert.IsFalse(Walls.IsGateAt(st, u.Pos.X / Geo.Tile, u.Pos.Y / Geo.Tile), "a waiting soldier in a gate at tick " + st.Tick);
                     if (u.Waits || u.TargetEntityId != 0 || u.Blocker != 0 || u.StunTicks > 0) { from.Remove(u.Id); continue; }
-                    if (from.TryGetValue(u.Id, out var was)) { left++; if (Geo.DistSq(was, u.Pos) < 1000L * 1000) stood++; }
+                    if (from.TryGetValue(u.Id, out var was)) { left++; if (Geo.DistSq(was, u.Pos) < 1000L * 1000) { stood++; where += " | " + st.Tick + " player " + u.Owner + " trail " + u.Lane + " " + d.units[u.Def].id + " " + u.Id + " at " + u.Pos.X / 1000 + "," + u.Pos.Y / 1000 + " home " + Placement.Reserved(st, d, u.Owner, new TilePos(u.Pos.X / Geo.Tile, u.Pos.Y / Geo.Tile)); } }
                     from[u.Id] = u.Pos;
                 }
             }
             Assert.Greater(left, 100);
-            Assert.Less(stood * 100, left, stood + " of " + left + " looks at a marching soldier found it standing");
+            Assert.Less(stood * 100, left, stood + " of " + left + " looks at a marching soldier found it standing" + where);
         }
 
         [Test]
