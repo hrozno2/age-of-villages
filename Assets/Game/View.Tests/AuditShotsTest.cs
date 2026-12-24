@@ -56,20 +56,7 @@ namespace AgeOfVillages.View.Tests
             var ticks = Env("AOV_AUDIT_TICKS", "6000,15000").Split(',');
             foreach (var name in Env("AOV_AUDIT_MAPS", string.Join(",", defs.maps.offered)).Split(','))
             {
-                var layout = (MapLayout)System.Enum.Parse(typeof(MapLayout), name);
-                SetLast(new SkirmishSetup { Layout = layout, Seed = 7, Weather = MapCatalog.Weather(defs, layout), HouseRules = "stream", BigFights = false });
-                FogOfWar.Force = true;
-                Time.captureDeltaTime = 1f / 30f;
-                MatchRunner.StartSeed = 7;
-                GraphicsQuality.Apply(GraphicsQuality.Level.Medium); // before the land is made
-                yield return MatchScene.Load(layout);
-                yield return SimWait.SceneStarted();
-                runner = Object.FindAnyObjectByType<MatchRunner>();
-                rts = Object.FindAnyObjectByType<RtsCamera>();
-                hud = Object.FindAnyObjectByType<HudController>().GetComponent<UIDocument>();
-                cam = Camera.main;
-                if (CineDirector.Current != null) CineDirector.Current.Skip();
-                runner.DebugBotPlaysHuman = true;
+                yield return Open(name);
                 var s = runner.Match.State;
                 var own = s.Weather;
                 s.Weather = null; // a fair sky until the weather is asked for
@@ -124,6 +111,57 @@ namespace AgeOfVillages.View.Tests
                     yield return Count(when);
                 }
                 File.WriteAllText(Path.Combine(folder, "notes.txt"), notes.ToString());
+            }
+        }
+
+        // A core game on this map, at Medium, bots on both sides.
+        IEnumerator Open(string name)
+        {
+            var defs = DefsLoader.Load();
+            var layout = (MapLayout)System.Enum.Parse(typeof(MapLayout), name);
+            SetLast(new SkirmishSetup { Layout = layout, Seed = 7, Weather = MapCatalog.Weather(defs, layout), HouseRules = "stream", BigFights = false });
+            FogOfWar.Force = true;
+            Time.captureDeltaTime = 1f / 30f;
+            MatchRunner.StartSeed = 7;
+            GraphicsQuality.Apply(GraphicsQuality.Level.Medium); // before the land is made
+            yield return MatchScene.Load(layout);
+            yield return SimWait.SceneStarted();
+            runner = Object.FindAnyObjectByType<MatchRunner>();
+            rts = Object.FindAnyObjectByType<RtsCamera>();
+            hud = Object.FindAnyObjectByType<HudController>().GetComponent<UIDocument>();
+            cam = Camera.main;
+            if (CineDirector.Current != null) CineDirector.Current.Skip();
+            runner.DebugBotPlaysHuman = true;
+        }
+
+        /// <summary>The cliffs round every offered map, and Badlands' town at noon, at dusk and by night.</summary>
+        [UnityTest, Timeout(900000)]
+        public IEnumerator CliffsAndTheHoursOfTheDay()
+        {
+            folder = Env("AOV_CLIFF_SHOTS", null);
+            if (folder == null) Assert.Ignore("set AOV_CLIFF_SHOTS to a folder");
+            Directory.CreateDirectory(folder);
+            LogAssert.ignoreFailingMessages = true;
+            foreach (var name in DefsLoader.Load().maps.offered)
+            {
+                yield return Open(name);
+                FogOfWar.Force = false;
+                var map = runner.Match.State.Map;
+                var hall = TownLookViewTest.HallCentre(runner.Match, 0);
+                yield return Look(name + "-cliff-west", new Vector3(5f, 0f, hall.z), 20f);
+                yield return Look(name + "-cliff-north", new Vector3(map.Width * 0.3f, 0f, map.Height - 5f), 24f);
+                if (name != "Badlands") continue;
+                TownLookViewTest.FillTown(runner.Match, 0);
+                yield return Live(60);
+                var light = Object.FindAnyObjectByType<Atmosphere>();
+                light.enabled = false; // the hour stands still
+                light.Apply(1f, 0f);
+                yield return Look("hour-noon", hall, 24f);
+                light.Apply(0f, 1f);
+                yield return Look("hour-dusk", hall, 24f);
+                light.SetSky(MapSky.Night);
+                light.Apply(0f, 0f);
+                yield return Look("hour-night", hall, 24f);
             }
         }
 

@@ -163,6 +163,8 @@ namespace AgeOfVillages.View.Cine
 
         // What is given back at the end.
         Vector3 savedPos, savedFocus; Quaternion savedRot; float savedFov, savedHeight, savedTimeScale = 1f;
+        int savedMask;
+        Atmosphere atmosphere;
         bool savedRtsEnabled, savedWatching, savedPaused, pausedByMe, menuWasOpen, ducked, hudHidden, timeTaken;
 
         // Triggers.
@@ -733,6 +735,8 @@ namespace AgeOfVillages.View.Cine
             if (cam != null)
             {
                 savedPos = cam.transform.position; savedRot = cam.transform.rotation; savedFov = cam.fieldOfView;
+                savedMask = cam.cullingMask;
+                cam.cullingMask &= ~(1 << MarkNeeds.Layer); // no bars, plates or rings in a scene
                 if (grade == null) grade = new CineGrade(transform, CineData.File.look);
             }
             if (rts != null)
@@ -763,6 +767,8 @@ namespace AgeOfVillages.View.Cine
                 sepNow = Separation();
                 yawFrom = BaseYaw(sh.from.yawMode) + sh.from.yaw;
                 yawTo = BaseYaw(sh.to.yawMode) + sh.to.yaw;
+                if (atmosphere == null) atmosphere = FindAnyObjectByType<Atmosphere>();
+                if (atmosphere != null) atmosphere.TurnSun(sh.sun != 0f ? yawTo + sh.sun : float.NaN);
                 fromFrozen = !sh.cut && i > 0 && haveLast;
                 if (fromFrozen) frozen = last;
                 if (sh.cut || i == 0) SetScale(sh.slow, true);
@@ -1238,7 +1244,9 @@ namespace AgeOfVillages.View.Cine
             {
                 cam.transform.SetPositionAndRotation(savedPos, savedRot);
                 cam.fieldOfView = savedFov;
+                cam.cullingMask = savedMask;
             }
+            if (!overlayOnly && atmosphere != null) atmosphere.TurnSun(float.NaN);
             if (!overlayOnly && rts != null)
             {
                 rts.enabled = savedRtsEnabled;

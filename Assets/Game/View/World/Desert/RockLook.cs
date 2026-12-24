@@ -40,13 +40,13 @@ namespace AgeOfVillages.View
             var st = new Stone { Foot = look.Recolour ? Color.Lerp(look.Earth, rock, 0.35f) : rock };
             if (red)
             {
-                // Sandstone: rust in the creases, brick red beds, rose and cream where the sun has bleached it.
+                // Sandstone: rust in the creases, red-orange beds, tan and cream where the sun has bleached it.
                 float dim = Mathf.Clamp(v / 0.66f, 0.82f, 1.08f);
-                st.Mid = Hsv(0.016f, 0.68f, 0.56f * dim);
-                st.Dark = Hsv(0.006f, 0.74f, 0.37f * dim);
+                st.Mid = Hsv(0.032f, 0.62f, 0.53f * dim);
+                st.Dark = Hsv(0.02f, 0.68f, 0.35f * dim);
                 st.Deep = Hsv(0.005f, 0.72f, 0.15f * dim);
-                st.Light = Hsv(0.042f, 0.42f, 0.78f * dim);
-                st.Cap = Hsv(0.045f, 0.42f, 0.71f * dim);
+                st.Light = Hsv(0.055f, 0.4f, 0.76f * dim);
+                st.Cap = Hsv(0.055f, 0.4f, 0.69f * dim);
                 st.CapRange = new Vector4(0.5f, 1f, 0.6f, 0.7f);
                 st.Beds = new Vector4(0.24f, 0.13f, 0.6f, 1.2f);
                 return st;
