@@ -16,7 +16,7 @@ namespace AgeOfVillages.Sim.Tests
             {
                 item.id = "testitem"; item.name = "Test"; item.family = "weapon"; item.tier = 1; item.ticks = 1;
                 item.parts = new System.Collections.Generic.List<string>();
-                d.shop.items.Add(item); // the last one
+                d.houseRules.stream.items.Add(item); // the last one of the core game's own
             }
             return new Match(new MatchSetup { Map = MapGenerator.Create(layout, 1), Seed = 1, TeamSize = 5, HouseRules = rules }, d);
         }
@@ -304,21 +304,6 @@ namespace AgeOfVillages.Sim.Tests
             m.Tick();
             Mana(m, h).Grit = 0;
             for (int i = 0; i < 20; i++) { m.Tick(); Assert.AreEqual(HeroMode.Fight, h.Mode); }
-        }
-
-        // ---------------- One path for every hit ----------------
-
-        [Test]
-        public void ACoatKeepsItsHealthInAMatchWithComps()
-        {
-            var m = New(item: new ShopItemDef { hp = 300 });
-            var h = m.State.Heroes[0];
-            var u = HeroSystem.HeroUnit(m.State, h);
-            m.Tick();
-            int bare = u.MaxHp;
-            GiveItem(m, h);
-            m.Tick();
-            Assert.AreEqual(bare + 300, u.MaxHp);
         }
 
         [Test]

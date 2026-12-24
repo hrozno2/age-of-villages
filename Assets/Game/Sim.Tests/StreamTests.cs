@@ -182,7 +182,8 @@ namespace AgeOfVillages.Sim.Tests
             {
                 Rich(m);
                 m.State.Players[0].Population = 60;
-                var b = m.Defs.buildings.First(x => x.unlocksUnit == k.unit);
+                var b = m.Defs.buildings.Find(x => x.unlocksUnit == k.unit);
+                if (b == null) continue; // a people's own: it comes another way
                 if (b.requiresPower) Put(m, 0, "generator"); // the electric ones need a Generator beside them (owner, 23 December)
                 Put(m, 0, b.id);
                 int unit = DefIndex.Unit(m.Defs, k.unit);
