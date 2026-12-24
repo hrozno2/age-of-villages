@@ -262,7 +262,10 @@ namespace AgeOfVillages.View
             var def = d.buildings[b.Def];
             var e = TownTech.Entry(s, b.Id);
             bool running = e != null && e.Job != TechJob.None;
-            job.EnableInClassList("hidden", !running);
+            string line = !running && def.id == Sim.Placement.TownHallId ? InLine(s, d, player) : ""; // the hall's next tier, waiting for its price
+            job.EnableInClassList("hidden", !running && line.Length == 0);
+            jobFill.parent.EnableInClassList("hidden", !running);
+            if (line.Length > 0) Set(jobText, line);
             if (running)
             {
                 int pct = e.JobTotal > 0 ? e.JobTicks * 100 / e.JobTotal : 100;
@@ -330,12 +333,8 @@ namespace AgeOfVillages.View
                 }
                 case TechResult.CannotAfford:
                 {
-                    var p = s.Players[player];
-                    int wood = price.Wood - p.Wood / 1000, gold = price.Gold - p.Gold / 1000;
-                    if (wood > 0 && gold > 0) return "Needs " + wood + " more wood and " + gold + " more gold";
-                    if (gold > 0) return "Needs " + gold + " more gold";
-                    if (wood > 0) return "Needs " + wood + " more wood";
-                    return "Not enough wood or gold";
+                    string lacks = Lacks(s, player, price);
+                    return lacks.Length > 0 ? "Needs " + lacks : "Not enough wood or gold";
                 }
                 case TechResult.AlreadyDone: return "Done";
                 case TechResult.InProgressElsewhere: return "Under way at another building";
@@ -351,6 +350,39 @@ namespace AgeOfVillages.View
                 case TechResult.NoToken: return "Empty slot";
                 default: return "Can't buy that";
             }
+        }
+
+        // What is still missing for a price: "40 more wood and 60 more gold"; empty when it can be paid.
+        static string Lacks(MatchState s, int player, TechPrice price)
+        {
+            var p = s.Players[player];
+            int wood = price.Wood - p.Wood / 1000, gold = price.Gold - p.Gold / 1000;
+            return (wood > 0 ? wood + " more wood" : "") + (wood > 0 && gold > 0 ? " and " : "") + (gold > 0 ? gold + " more gold" : "");
+        }
+
+        static TechPrice HallPrice(MatchState s, GameDefs d, int player) { return BountyBoard.Price(s, player, TownTech.TierPrice(d, TownTech.HallTier(s, player) + 1)); }
+
+        /// <summary>Why the Town Hall cannot grow. In the core game a price not covered yet is no reason: the press puts it in line.</summary>
+        public static string HallBlocked(MatchState s, GameDefs d, int player)
+        {
+            var r = TownTech.CheckTier(s, d, player);
+            return r == TechResult.CannotAfford && Stream.On(s) ? "" : Reason(r, s, d, player, 0, HallPrice(s, d, player));
+        }
+
+        /// <summary>A Town Hall in line, as its button says it: "In line: 60 more gold". Empty when it is not in line.</summary>
+        public static string InLine(MatchState s, GameDefs d, int player)
+        {
+            if (!TownTech.HallWaits(s, player)) return "";
+            string lacks = Lacks(s, player, HallPrice(s, d, player));
+            return lacks.Length > 0 ? "In line: " + lacks : "In line";
+        }
+
+        /// <summary>What a press does while the Town Hall cannot be paid yet; empty otherwise.</summary>
+        public static string HallHint(MatchState s, GameDefs d, int player)
+        {
+            if (!Stream.On(s) || TownTech.CheckTier(s, d, player) != TechResult.CannotAfford) return "";
+            return TownTech.HallWaits(s, player) ? "It is bought the moment you can pay. Until then the Hero Shop starts nothing by itself. Press again to take it out."
+                : "Press to put it in line: it is bought the moment you can pay, and until then the Hero Shop starts nothing by itself.";
         }
 
         static string JobName(GameDefs d, BuildingTech e)
