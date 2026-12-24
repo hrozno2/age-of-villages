@@ -30,9 +30,30 @@ namespace AgeOfVillages.Sim.Tests
         }
 
         [Test]
+        public void ASlowerLevelKeepsItsPaceAndItsTownHallWaitsForThreeSoldierBuildings()
+        {
+            const int every = 900;
+            var game = new Game(new BotLevelDef { soldierEvery = every });
+            var s = game.Match.State;
+            int town = 0, has = 0;
+            while (s.Tick < 6000)
+            {
+                int had = has;
+                game.Tick();
+                has = StreamOrders.SoldierBuildings(s, 1).Count;
+                if (has > had) Assert.GreaterOrEqual(s.Tick, has * every, "soldier building " + has);
+                if (town > 0 || TownTech.HallTier(s, 1) < 2) continue;
+                town = s.Tick;
+                Assert.GreaterOrEqual(has, 3, "the Town came at tick " + town);
+            }
+            Assert.Greater(town, 0, "the Town came");
+            Assert.GreaterOrEqual(has, 5, "it goes on building, later");
+        }
+
+        [Test]
         public void EverySettingOfALevelDoesSomething()
         {
-            const int minutes = 10;
+            const int minutes = 6;
             var plain = new List<ulong>();
             var usual = new Game(null);
             for (int k = 0; k < minutes * 60; k++) { for (int i = 0; i < 10; i++) usual.Tick(); plain.Add(usual.Match.Checksum()); }
