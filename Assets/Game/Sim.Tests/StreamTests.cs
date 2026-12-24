@@ -189,6 +189,27 @@ namespace AgeOfVillages.Sim.Tests
         }
 
         [Test]
+        public void GunWagonsGoRoundAHouseThatStandsOnTheirTrail()
+        {
+            // A new player's town, 24 Dec: her house at 21,13 beside the mine held up to seven gun wagons for two minutes.
+            var m = New();
+            Rich(m);
+            m.Enqueue(new PickBuild { Player = 0, Build = 0 }); // Big Guns
+            foreach (var (id, x, y) in new[] { ("gunworks", 3, 13), ("mine", 19, 15), ("house", 21, 13) })
+            {
+                m.Enqueue(new PlaceBuilding { Player = 0, Def = DefIndex.Building(m.Defs, id), Origin = new TilePos(x, y) });
+                m.Tick();
+                Assert.IsTrue(m.State.Buildings.Exists(b => b.Origin.X == x && b.Origin.Y == y), id + " may stand there");
+            }
+            m.Enqueue(new SetBuildingLane { Player = 0, BuildingId = m.State.HouseRules.Posts[0].Building, Lane = 2 });
+            Run(m, 1200);
+            var wagons = m.State.Units.Where(u => u.Owner == 0 && !u.IsHero).ToList();
+            Assert.GreaterOrEqual(wagons.Count, 4, "all her Gun Works sends");
+            Run(m, 400); // the walk from the door to behind the house is 23 tiles, 250 ticks for a wagon
+            Assert.IsEmpty(wagons.Where(u => u.Hp > 0 && u.Pos.X < 23000).Select(u => u.Id + " at " + u.Pos.X + "," + u.Pos.Y), "still before the house");
+        }
+
+        [Test]
         public void ASaveOfACoreGamePlaysOnTheSame()
         {
             var s = new MatchSession(MapLayout.Badlands, 5, 5, 0, TestWorld.LoadDefs(), houseRules: "stream") { BotPlaysHuman = true };
