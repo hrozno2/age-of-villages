@@ -423,6 +423,41 @@ namespace AgeOfVillages.View.Tests
             yield return Shot(hudDoc, "core-ghost-hawk", 1920, 1080, true);
         }
 
+        // The core game's camp: with both towers of a trail down it stands where the inner one stood, and the log says so.
+        [UnityTest, Timeout(300000)]
+        public IEnumerator TheCoreGameShowsAWonTrailsCamp()
+        {
+            PlayerPrefs.SetInt(GameSettings.TutorialOfferedKey, 1);
+            yield return UnityEngine.SceneManagement.SceneManager.LoadSceneAsync(MatchLaunch.MenuScene);
+            yield return null; yield return null;
+            var menu = Object.FindAnyObjectByType<MainMenu>();
+            menu.NewGame();
+            yield return null;
+            menu.PickMap(MapLayout.Badlands);
+            menu.ToggleHouseRule("stream");
+            yield return null; yield return null;
+            menu.StartMatch();
+            MatchRunner runner = null;
+            float giveUp = Time.realtimeSinceStartup + 60f;
+            while (Time.realtimeSinceStartup < giveUp && (runner == null || runner.Match == null)) { yield return null; runner = Object.FindAnyObjectByType<MatchRunner>(); }
+            var s = runner.Match.State; var d = runner.Match.Defs; int me = runner.HumanPlayer;
+            var hudDoc = Object.FindAnyObjectByType<HudController>().GetComponent<UIDocument>();
+            yield return SimWait.Ticks(runner, 30);
+            var towers = s.Buildings.Where(b => b.Owner == 1 - me && b.Lane == 1 && (d.buildings[b.Def].laneTier == 1 || d.buildings[b.Def].laneTier == 2)).ToList();
+            var inner = towers.First(b => d.buildings[b.Def].laneTier == 2);
+            Object.FindAnyObjectByType<RtsCamera>().LookAt(WorldSpace.FromMilli(Geo.TileCenter(inner.Origin)), 18f);
+            for (int f = 0; f < 60; f++) yield return null;
+            yield return Shot(hudDoc, "core-camp-before", 1366, 768, true);
+            foreach (var b in towers) b.Hp = 0;
+            yield return SimWait.Ticks(runner, 40);
+            var camp = AgeOfVillages.Sim.Stream.Camp(s, d, me, 1);
+            Assert.IsNotNull(camp);
+            Assert.IsNotNull(GameObject.Find("camp #" + camp.Id), "it has a view");
+            Assert.IsTrue(Enumerable.Range(0, EventFeed.Current.Count).Any(i => EventFeed.Current.TextOf(i).Contains("camp is up")), "the log says so");
+            for (int f = 0; f < 120; f++) yield return null;
+            yield return Shot(hudDoc, "core-camp-after", 1366, 768, true);
+        }
+
         // The core game's heroes: the second ability bursts over a crowd of enemy soldiers, the hero's card names it, and
         // a charge of our own lies marked on the ground until an enemy steps on it.
         [UnityTest, Timeout(300000)]
