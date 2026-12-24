@@ -16,12 +16,26 @@ namespace AgeOfVillages.Sim
         const int SpotSearch = 6;
 
         /// <summary>True when the point is within the build zone's radius of the centre of the player's town hall.</summary>
-        public static bool InZone(MatchState s, GameDefs d, int player, Vec2i p)
+        public static bool InZone(MatchState s, GameDefs d, int player, Vec2i p) { return Home.Of(s, d, player).Holds(p); }
+
+        /// <summary>The player's home land, looked up once to ask about many points.</summary>
+        internal struct Home
         {
-            if (player < 0 || player >= s.Map.TownHalls.Length) return false;
-            if (Stream.On(s)) return Placement.InZone(s, d, player, new TilePos(p.X / Geo.Tile, p.Y / Geo.Tile)); // the core game: home is the land the town may build on
-            long r = (long)TownGrowth.Radius(s, d, player) * Geo.Tile;
-            return Geo.DistSq(p, HallCentre(s, d, player)) <= r * r;
+            bool tiles;
+            Placement.Zone zone;
+            Vec2i hall;
+            long reachSq;
+
+            public static Home Of(MatchState s, GameDefs d, int player)
+            {
+                bool stream = Stream.On(s);
+                if (player < 0 || player >= s.Map.TownHalls.Length || (stream && player >= s.Players.Length)) return new Home { reachSq = -1 };
+                if (stream) return new Home { tiles = true, zone = Placement.Zone.Of(s, d, player) }; // the core game: home is the land the town may build on
+                long r = (long)TownGrowth.Radius(s, d, player) * Geo.Tile;
+                return new Home { hall = HallCentre(s, d, player), reachSq = r * r };
+            }
+
+            public bool Holds(Vec2i p) { return tiles ? zone.Contains(p.X / Geo.Tile, p.Y / Geo.Tile) : Geo.DistSq(p, hall) <= reachSq; }
         }
 
         /// <summary>The centre of the player's town hall, in milli-tiles.</summary>
@@ -41,12 +55,13 @@ namespace AgeOfVillages.Sim
             at = default(Vec2i);
             if (player < 0 || player >= s.Map.TownHalls.Length) return false;
             var centre = HallCentre(s, d, player);
+            var home = Home.Of(s, d, player);
             long best = long.MaxValue;
             int bestId = 0;
             for (int i = 0; i < s.Units.Count; i++)
             {
                 var u = s.Units[i];
-                if (!Sides.Hostile(s, u.Owner, player) || u.Owner == Camps.Neutral || u.Hp <= 0 || !InZone(s, d, player, u.Pos)) continue;
+                if (!Sides.Hostile(s, u.Owner, player) || u.Owner == Camps.Neutral || u.Hp <= 0 || !home.Holds(u.Pos)) continue;
                 long dist = Geo.DistSq(u.Pos, centre);
                 if (dist > best || (dist == best && bestId != 0 && u.Id > bestId)) continue;
                 best = dist; bestId = u.Id; at = u.Pos;
