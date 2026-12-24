@@ -38,6 +38,7 @@ jobs:
         run: |
           dotnet build Tools/LanProc -c Release -o "$RUNNER_TEMP/game" --nologo -v quiet
           if [ "$RUNNER_OS" = Windows ]; then sed -i 's/nice -n 10 //; /Cyd -STOP/d; /Cyd is back/d' Tools/lan-trial.sh; fi # no way to put a program to sleep there
+          if [ "$RUNNER_OS" = macOS ]; then export DOTNET_ROOT="$(dirname "$(realpath "$(command -v dotnet)")")"; fi
           bash Tools/lan-trial.sh "$RUNNER_TEMP/game/lanproc" "$RUNNER_TEMP/out"
       - if: always()
         shell: bash
