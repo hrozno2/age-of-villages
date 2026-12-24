@@ -143,8 +143,7 @@ namespace AgeOfVillages.View
         // A button that buys: open, or closed with a lock and a dim face (its reason is the tooltip); closed without a lock when there is nothing left to buy.
         static void SetBuy(Button bt, bool on, bool locked)
         {
-            StreamControls.SetOn(bt, on);
-            if (!on) bt.style.opacity = 0.5f;
+            StreamControls.SetOn(bt, on, 0.5f);
             bt.Q(className: "board-lock").EnableInClassList("hidden", on || !locked);
         }
 
