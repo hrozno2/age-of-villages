@@ -39,76 +39,85 @@ namespace AgeOfVillages.View.Tests
             Directory.Delete(folder, true);
         }
 
-        // A match of the core game this many ticks old; the player's town is played by a bot or by nobody.
-        IEnumerator Play(MapLayout map, int ticks, bool bot)
+        // A match of the core game up to this tick; the player's town is played by a bot or by nobody.
+        IEnumerator Play(MapLayout map, int tick, bool bot)
         {
             yield return MatchScene.Load(map);
             yield return SimWait.SceneStarted();
             runner = Object.FindAnyObjectByType<MatchRunner>();
             runner.DebugBotPlaysHuman = bot;
             yield return null;
-            runner.DebugFastForward(ticks);
+            runner.DebugFastForward(tick - runner.Match.State.Tick);
         }
 
         [UnityTest, Timeout(600000)]
         public IEnumerator SomebodyNewWhoGivesUpIsToldWhy()
         {
-            yield return Play(MapLayout.Badlands, 3047, false);
+            yield return Play(MapLayout.Badlands, 3050, false);
             runner.Enqueue(new Resign { Player = 0 });
-            yield return Page("You gave up at 5:0", "1-gave-up");
-            StringAssert.Contains("You never picked a play style.", Tips()[0]);
+            yield return Page("You gave up at 5:05.", "1-gave-up");
+            StringAssert.StartsWith("You never picked a play style.", Tips()[0]);
         }
 
+        // One match that ends in every way there is, one after the other (direct test writes set it going again).
         [UnityTest, Timeout(600000)]
-        public IEnumerator AWholeMatchReadsWellForBothSides()
-        {
-            yield return Play(MapLayout.Badlands, 60000, true);
-            var s = runner.Match.State;
-            var winner = s.Winner;
-            Assert.AreNotEqual(Winner.None, winner);
-            for (int side = 0; side < 2; side++)
-            {
-                // The other side's screen, as a second person on the network sees it: the page is made anew.
-                s.Winner = Winner.None; runner.Paused = true; runner.HumanPlayer = side; // direct test writes
-                yield return null;
-                s.Winner = winner;
-                bool won = Sides.Won(s, side);
-                yield return Page(s.Lane.Sundown ? "Sundown: at 40:00 your Town Hall and towers had " : won ? "Their Town Hall fell at " : "Your Town Hall fell at ", won ? "3-won" : "2-lost");
-                Assert.AreEqual(won ? "Victory" : "Defeat", Root.Q<Label>("end-title").text);
-                Assert.That(Root.Query(className: "end-line__point").ToList().Count, Is.InRange(1, MatchRecap.MostPoints));
-                Assert.AreEqual(9, Root.Q("end-summary-table").childCount, "a head and eight numbers");
-                Assert.AreEqual(10, Root.Q("end-page").Query(className: "portrait").ToList().Count, "ten heroes");
-            }
-        }
-
-        [UnityTest, Timeout(600000)]
-        public IEnumerator SundownADrawAndAMissionSaySo()
+        public IEnumerator EveryEndHasItsPage()
         {
             yield return Play(MapLayout.Badlands, 7200, true);
             var s = runner.Match.State; var d = runner.Match.Defs;
-            d.lane.sundownTicks = s.Tick + 2;
-            runner.DebugFastForward(5);
-            yield return Page("Sundown: at 12:00 your Town Hall and towers had ", "4-sundown");
-            StringAssert.EndsWith(".", EndPage.Headline(s, d, 1));
-            s.Lane.Sundown = false;
+            int sundown = d.lane.sundownTicks;
+            d.lane.sundownTicks = s.Tick + 1;
+            runner.DebugFastForward(1);
+            yield return Page("Sundown: at 12:00 your Town Hall and towers had ", "2-sundown");
+
+            d.lane.sundownTicks = sundown; s.Lane.Sundown = false; s.Winner = Winner.None;
+            yield return null;
+            foreach (var b in s.Buildings) if (b.Owner == 1 && d.buildings[b.Def].id == Placement.TownHallId) b.Hp = 0;
+            runner.DebugFastForward(1);
+            yield return Page("Their Town Hall fell at 12:00.", "3-won");
+            Assert.AreEqual("Victory", Root.Q<Label>("end-title").text);
+            Assert.That(Root.Query(className: "end-line__point").ToList().Count, Is.InRange(1, MatchRecap.MostPoints));
+            Assert.AreEqual(9, Root.Q("end-summary-table").childCount, "a head and eight numbers");
+            Assert.AreEqual(10, Root.Q("end-page").Query(className: "portrait").ToList().Count, "ten heroes");
+
+            // On the other side's screen, as two people on a network see it.
+            yield return Again(1);
+            yield return Page("Your Town Hall fell at 12:00.", "4-lost");
+            Assert.AreEqual("Defeat", Root.Q<Label>("end-title").text);
+
+            // From a save older than the counts: a dash for what nobody counted, no line of time.
+            s.Stats.Watched = 0; s.Stats.Moments.Clear();
+            yield return Again(0);
+            yield return Page("Their Town Hall fell at 12:00.", "5-older-save");
+            Assert.IsNull(Root.Q("end-line"));
+            Assert.AreEqual(20, Root.Q("end-page").Query<Label>().Where(l => l.text == "–").ToList().Count, "the damage of ten heroes");
+            Assert.AreEqual(6, Root.Q("end-summary-table").childCount, "gold and soldiers are left out");
+
             s.Winner = Winner.Draw;
             Assert.AreEqual("Both towns fell at the same moment, at 12:00.", EndPage.Headline(s, d, 0));
-            s.Winner = Winner.Player0;
-            s.Players[1].Resigned = true;
+            s.Winner = Winner.Player0; s.Players[1].Resigned = true;
             Assert.AreEqual("They gave up at 12:00.", EndPage.Headline(s, d, 0));
             Assert.AreEqual("You gave up at 12:00.", EndPage.Headline(s, d, 1));
-            s.Mission.Spec = new Sim.Campaign.BattleMission { Goal = Sim.Campaign.MissionGoal.Towers };
-            s.Mission.End = Sim.Campaign.MissionEnd.GoalMet;
+            s.Mission.Spec = new BattleMission { Goal = MissionGoal.Towers }; s.Mission.End = MissionEnd.GoalMet;
             Assert.AreEqual("You reached the goal. The battle took 12:00.", EndPage.Headline(s, d, 0));
         }
 
         [UnityTest, Timeout(600000)]
         public IEnumerator TheFinalBattleShowsFiveTowns()
         {
-            yield return Play(MapLayout.BlackSpire, 3000, true);
+            yield return Play(MapLayout.BlackSpire, 1800, true);
             runner.Enqueue(new Resign { Player = BlackSpire.City });
-            yield return Page("The city has fallen.", "5-final-battle");
+            yield return Page("The city has fallen.", "6-final-battle");
             Assert.AreEqual(6, Root.Q("end-summary-table").childCount, "a head and five towns");
+        }
+
+        // The end screen of the match as it is now, made anew for this side.
+        IEnumerator Again(int me)
+        {
+            var winner = runner.Match.State.Winner;
+            runner.Match.State.Winner = Winner.None; runner.HumanPlayer = me;
+            yield return null;
+            runner.Match.State.Winner = winner;
         }
 
         VisualElement Root { get { return Object.FindAnyObjectByType<HudController>().Root; } }
@@ -147,7 +156,7 @@ namespace AgeOfVillages.View.Tests
             var found = new List<string>();
             if (!Holds(screen, card.worldBound)) found.Add("the card " + card.worldBound + " leaves the screen " + screen);
             var parts = card.Query<VisualElement>().Where(e => HudOverlapTest.Shown(e) && (e is Button || e.ClassListContains("item-slot") || e.ClassListContains("portrait") || e.ClassListContains("end-line__mark")
-                || (e is Label l && !string.IsNullOrEmpty(l.text) && !InPortrait(e)))).ToList();
+                || (e is Label l && !string.IsNullOrEmpty(l.text)))).ToList();
             foreach (var e in parts)
             {
                 if (!Holds(card.worldBound, e.worldBound)) found.Add(Name(e) + " " + e.worldBound + " leaves the card " + card.worldBound);
@@ -160,12 +169,6 @@ namespace AgeOfVillages.View.Tests
                 for (int k = i + 1; k < parts.Count; k++)
                     if (Shrink(parts[i].worldBound).Overlaps(Shrink(parts[k].worldBound))) found.Add(Name(parts[i]) + " covers " + Name(parts[k]));
             return found;
-        }
-
-        static bool InPortrait(VisualElement e)
-        {
-            for (var p = e; p != null; p = p.parent) if (p.ClassListContains("portrait")) return true;
-            return false;
         }
 
         static bool Holds(Rect outer, Rect r) { return r.xMin >= outer.xMin - 0.5f && r.yMin >= outer.yMin - 0.5f && r.xMax <= outer.xMax + 0.5f && r.yMax <= outer.yMax + 0.5f; }

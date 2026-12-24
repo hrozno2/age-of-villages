@@ -36,8 +36,9 @@
 
 .end-hero { flex-direction: row; align-items: center; flex-grow: 1; }
 .end-page .end-hero__name { font-size: 16px; margin-left: 8px; }
-.end-page .end-num { width: 72px; -unity-text-align: middle-center; }
-.end-items { flex-direction: row; width: 168px; }
+.end-page .end-num { width: 80px; -unity-text-align: middle-center; white-space: normal; }
+.end-items { flex-direction: row; width: 186px; margin-left: 8px; }
+.end-items .item-slot { width: 28px; height: 28px; }
 .end-page .end-name { flex-grow: 1; color: var(--w-dim); }
 .end-page .end-value { width: 144px; -unity-text-align: middle-center; white-space: normal; }
 .end-page .end-tip { white-space: normal; margin-top: 8px; }
