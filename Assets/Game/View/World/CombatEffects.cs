@@ -541,7 +541,7 @@ namespace AgeOfVillages.View
                         float grow = 1f - (1f - age) * (1f - age);
                         // A wave running out over the ground: a broad faint band with a brighter front, gone as it arrives.
                         float edge = Mathf.Lerp(0.2f, f.Size, grow), broad = Mathf.Min(0.5f, f.Size * 0.3f);
-                        var pale = col; pale.a = (byte)(col.a * 0.3f * fade);
+                        var pale = col; pale.a = (byte)(col.a * 0.12f * fade);
                         var front = col; front.a = (byte)(col.a * 0.7f);
                         GroundRing(f.From, Mathf.Max(0.05f, edge - broad * 0.5f), broad, pale);
                         GroundRing(f.From, edge, 0.06f * fade + 0.015f, front);
