@@ -95,6 +95,9 @@ namespace AgeOfVillages.Sim
         // Damage buffers CombatSystem reuses each tick; empty between ticks, so left out of the checksum.
         [NotSaved] internal CombatSystem.CombatScratch Combat;
 
+        // What BuilderSystem's search for a way writes into, a number for each tile; rewritten before use, so left out of the checksum.
+        [NotSaved] internal int[] WayFrom, WayQueue;
+
         // Per-player buffers EconomySystem reuses each tick; rewritten before use, so left out of the checksum.
         [NotSaved] internal EconomyScratch Economy;
 

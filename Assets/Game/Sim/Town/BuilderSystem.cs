@@ -22,19 +22,8 @@ namespace AgeOfVillages.Sim
                 return;
             }
             var def = d.buildings[site.Def];
-
-            if (b.PathBuildingId != site.Id || b.PathVersion != s.Occupancy.Version)
-            {
-                b.Path = FindPath(s, b, (x, y) => Placement.Beside(site.Origin, def, x, y));
-                b.PathIndex = 0;
-                b.PathBuildingId = site.Id;
-                b.PathVersion = s.Occupancy.Version;
-            }
-            // No route: wait. Placement refuses anything that would strand a queued site, and occupancy changes retry.
-            if (b.Path == null) return;
-
-            while (b.PathIndex < b.Path.Count && At(b.Pos, b.Path[b.PathIndex])) b.PathIndex++;
-            if (b.PathIndex < b.Path.Count) { Walk(b, WeatherSystem.WorkSpeed(s, d, b.Pos, d.rules.builderSpeed)); return; } // weather mechanics round: heat and snow
+            if (Lost(s, b, site.Id)) SetOut(s, b, site.Id, Beside(site.Origin, def));
+            if (!Arrived(s, d, b)) return;
 
             // Weather mechanics round: a tick counts for 0, 1 or 2 ticks of work in heat or snow; always 1 otherwise.
             for (int n = WeatherSystem.WorkSteps(s, d, b.Pos) + RuckusSystem.ExtraWork(s, d, b.Owner); n > 0; n--) // peoples round: the Ruckus speeds the builder
@@ -136,22 +125,31 @@ namespace AgeOfVillages.Sim
         }
 
         /// <summary>
-        /// One tick of the builder's way to a tile that fits; true once they stand there. Key names the goal in the path
-        /// cache: building ids are positive, so gathering by hand uses negative ones.
+        /// Whether the builder has no way to this goal yet, or the town changed since. Key names the goal: building ids are
+        /// positive, so gathering by hand uses negative ones. Asked first, so that what fits is put together only for SetOut
+        /// and not every tick.
         /// </summary>
-        internal static bool GoTo(MatchState s, GameDefs d, Builder b, int key, System.Func<int, int, bool> fits)
+        internal static bool Lost(MatchState s, Builder b, int key) { return b.PathBuildingId != key || b.PathVersion != s.Occupancy.Version; }
+
+        /// <summary>Finds the way to the nearest tile that fits.</summary>
+        internal static void SetOut(MatchState s, Builder b, int key, System.Func<int, int, bool> fits)
         {
-            if (b.PathBuildingId != key || b.PathVersion != s.Occupancy.Version)
-            {
-                b.Path = FindPath(s, b, fits);
-                b.PathIndex = 0;
-                b.PathBuildingId = key;
-                b.PathVersion = s.Occupancy.Version;
-            }
+            b.Path = FindPath(s, b, fits);
+            b.PathIndex = 0;
+            b.PathBuildingId = key;
+            b.PathVersion = s.Occupancy.Version;
+        }
+
+        /// <summary>The tiles beside a building.</summary>
+        internal static System.Func<int, int, bool> Beside(TilePos at, BuildingDef def) { return (x, y) => Placement.Beside(at, def, x, y); }
+
+        /// <summary>One tick of the builder's way; true once they stand at its end. No route: wait. Placement refuses anything that would strand a queued site, and occupancy changes retry.</summary>
+        internal static bool Arrived(MatchState s, GameDefs d, Builder b)
+        {
             if (b.Path == null) return false;
             while (b.PathIndex < b.Path.Count && At(b.Pos, b.Path[b.PathIndex])) b.PathIndex++;
             if (b.PathIndex >= b.Path.Count) return true;
-            Walk(b, WeatherSystem.WorkSpeed(s, d, b.Pos, d.rules.builderSpeed));
+            Walk(b, WeatherSystem.WorkSpeed(s, d, b.Pos, d.rules.builderSpeed)); // weather mechanics round: heat and snow
             return false;
         }
 
@@ -164,9 +162,9 @@ namespace AgeOfVillages.Sim
             int sx = b.Pos.X / Geo.Tile, sy = b.Pos.Y / Geo.Tile;
             if (!map.InBounds(sx, sy)) return null;
 
-            var parent = new int[w * map.Height];
+            if (s.WayFrom == null) { s.WayFrom = new int[w * map.Height]; s.WayQueue = new int[w * map.Height]; }
+            int[] parent = s.WayFrom, queue = s.WayQueue;
             for (int i = 0; i < parent.Length; i++) parent[i] = -1;
-            var queue = new int[parent.Length];
             int head = 0, tail = 0, start = sy * w + sx, goal = -1;
             parent[start] = start;
             queue[tail++] = start;
