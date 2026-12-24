@@ -43,10 +43,10 @@ namespace AgeOfVillages.View
                     k.Blob(new Vector3(0f, 0.42f, 0f), new Vector3(0.19f, 0.16f, 0.17f), 8, 5, Swatch.Whitewash);
                     break;
                 case "anvil":
-                    k.Block(Vector3.zero, new Vector3(0.6f, 0.16f, 0.4f), Swatch.BlackIron);
-                    k.Block(new Vector3(0f, 0.16f, 0f), new Vector3(0.26f, 0.3f, 0.24f), Swatch.BlackIron);
-                    k.Block(new Vector3(-0.1f, 0.46f, 0f), new Vector3(0.78f, 0.24f, 0.36f), Swatch.BlackIron);
-                    k.Cylinder(new Vector3(0.42f, 0.48f, 0f), 0.17f, 0.03f, 0.22f, 8, Swatch.BlackIron, Swatch.BlackIron); // its horn
+                    k.Block(Vector3.zero, new Vector3(0.6f, 0.16f, 0.4f), Swatch.Stone);
+                    k.Block(new Vector3(0f, 0.16f, 0f), new Vector3(0.26f, 0.3f, 0.24f), Swatch.Stone);
+                    k.Block(new Vector3(-0.1f, 0.46f, 0f), new Vector3(0.78f, 0.24f, 0.36f), Swatch.Stone);
+                    k.Cylinder(new Vector3(0.42f, 0.48f, 0f), 0.17f, 0.03f, 0.22f, 8, Swatch.Stone, Swatch.Stone); // its horn
                     k.Block(new Vector3(-0.1f, 0.7f, 0f), new Vector3(0.62f, 0.09f, 0.15f), Swatch.GoldFleck); // the bar on it, hot
                     break;
                 case "coil":

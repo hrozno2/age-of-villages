@@ -183,12 +183,13 @@ namespace AgeOfVillages.View.Tests
             // The fullest spot: four friends round one Office, four short sentences by the pointer.
             o = Field(8, 8);
             Stand("smithy", o.X + 1, o.Y + 3); Stand("saloon", o.X + 5, o.Y + 3); Stand("house", o.X + 3, o.Y + 1);
-            Stand("jail", o.X + 3, o.Y + 5);
+            Stand("jail", o.X + 4, o.Y + 5); // half a wall over: walled in on every side, no builder could reach the spot
             yield return SimWait.Ticks(runner, 3);
             rig.LookAt(new Vector3(o.X + 4f, 0f, o.Y + 4f), 17f);
             for (int f = 0; f < 40; f++) yield return null;
             placement.Begin(DefIndex.Building(d, "sheriff"));
             yield return PointAt(new TilePos(o.X + 3, o.Y + 3), "sheriff");
+            Assert.AreEqual(PlacementResult.Ok, placement.Result);
             Assert.AreEqual(4, placement.Links.Count, placement.Note);
             Assert.AreEqual(4, placement.Note.Split('\n').Length, placement.Note);
             yield return CoreHudTest.Shot(doc, "neighbours-9-four", 1366, 768);
