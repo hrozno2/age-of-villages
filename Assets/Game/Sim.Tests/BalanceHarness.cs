@@ -60,7 +60,7 @@ namespace AgeOfVillages.Sim.Tests
             public int[] Home12 = new int[6], Away12 = new int[6], HomeEnd = new int[6], AwayEnd = new int[6];
             public int Felled;
             public int[] PurseEnd = new int[2], GoldEnd = new int[2];
-            public int FirstTower = -1;
+            public int FirstTower = -1, FirstDeath = -1;
             /// <summary>The tick the first hero carried a completed (tier 3) item.</summary>
             public int FirstItem = -1;
             /// <summary>Heroes at the end by their completed (tier 3) items: 0 to 5.</summary>
@@ -292,7 +292,7 @@ namespace AgeOfVillages.Sim.Tests
                     for (int i = 0; i < s.Heroes.Length; i++)
                     {
                         bool dead = s.Heroes[i].Mode == HeroMode.Dead;
-                        if (dead && !wasDead[i]) r.Deaths[s.Heroes[i].Owner]++;
+                        if (dead && !wasDead[i]) { r.Deaths[s.Heroes[i].Owner]++; if (r.FirstDeath < 0) r.FirstDeath = s.Tick; }
                         wasDead[i] = dead;
                     }
                     if (s.Tick % 600 == 0)
@@ -518,6 +518,8 @@ namespace AgeOfVillages.Sim.Tests
             sb.Append("| comeback (behind at minute ").Append(EarlyMinute).Append(" and won) | ").Append(comebacks).Append(" of ").Append(led).Append(" (").Append(Pct(comebacks, led).Trim()).Append(") |\n");
             sb.Append("| snowball (minute-").Append(EarlyMinute).Append(" leader's share grew by minute ").Append(LateMinute).Append(") | ").Append(sum.SnowballPercent).Append("% |\n");
             sb.Append("| first tower down, median minute | ").Append(towers.Count == 0 ? "never" : (sum.FirstTowerMedian / 600.0).ToString("0.0")).Append(" |\n");
+            sb.Append("| matches with a tower down before 2:00 / 3:00 / 4:00 | ").Append(string.Join(" / ", new[] { 1200, 1800, 2400 }.Select(t => towers.Count(x => x < t)))).Append(" |\n");
+            sb.Append("| first hero down, median minute | ").Append((Median(ok.Where(r => r.FirstDeath >= 0).Select(r => r.FirstDeath).ToList()) / 600.0).ToString("0.0")).Append(" |\n");
             if (ok.Any(r => r.Picks[0] != ""))
             {
                 sb.Append("| first fight, median minute | ").Append((Median(ok.Where(r => r.FirstFight >= 0).Select(r => r.FirstFight).ToList()) / 600.0).ToString("0.0")).Append(" |\n");
