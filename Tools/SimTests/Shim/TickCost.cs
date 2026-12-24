@@ -381,21 +381,23 @@ namespace AgeOfVillages.Sim.Tests
 
         // ---------------- several commits on one machine ----------------
 
-        const string Inside = "CombatSystem.Scratch,CombatSystem.UnitTurn,CombatSystem.TowerTurn,CombatSystem.PickUnit,CombatSystem.BuildingNear,CombatSystem.PickBuilding,CombatSystem.HeroTargets,CombatSystem.Splash,CombatSystem.MonsterTurn,CombatSystem.StructureTakes,"
-            + "CombatSystem.RemoveDeadUnits,Gathering.RaidTarget,Lattice.SpireTarget,StreamElves.GroveTarget,UnitStats.Of,StreamStats.Hit,BuildBoard.HuntsHeroes,TerrainRules.Burn,HeroAi.UnguardedTowers,MovementSystem.ClearApproach,"
-            + "TeamComps.Step,TeamSystem.TrackHits,LanePressure.Measure,HeroAi.DecideAll,HeroAi.Evaluate,HeroAi.UpdateBlocked,HeroAi.UpdateWait,HeroAi.Defend,HeroAi.Finish,TeamCalls.Steer,HeroAi.WagonNear,StreamPlaces.Steer,WellSystem.Steer,ObjectiveAi.Steer,"
-            + "Abilities.Fire,Abilities.Prepare,HeroAi.UnderSiege,HeroAi.Behind,HeroAi.SiegeLane,HeroAi.RotateLane,Lanes.NextEnemyStructure,Lanes.Front,TeamSystem.PlazaHeal,Defence.EnemyInZone,Camps.JungleCamp,HeroAi.WaitsForWave,HeroAi.EscortFor,HeroRoute.LanePoint,"
-            + "MovementSystem.Move,MovementSystem.Separate,MovementSystem.Detour,MovementSystem.StepOffSite,Formations.Prepare,FlowField.Build,FlowField.Repair,FlowGround.Refresh,FlowField.Get,FlowField.GetPoint,FlowField.GetHaulPoint,FlowField.GetHaul,FlowField.GetGuard,FlowField.GetLane,"
-            + "GatherSystem.Raids,GatherSystem.SyncHaulers,GatherSystem.Act,GatherSystem.WalkTo,StreamNeighbours.Refresh,StreamKinds.Step,StreamUpgrades.Step,StreamSpoils.Step,StreamLate.Step,StreamHeroes.Step,StreamPlaces.Step,StreamSquadPath.Step,StreamItems.Step,StreamRaces.Step,StreamDeep.Step,"
+        const string Inside = "CombatSystem.Scratch,CombatSystem.UnitTurn,CombatSystem.TowerTurn,CombatSystem.PickUnit,CombatSystem.BuildingsNear,CombatSystem.TowerTarget,CombatSystem.PickBuilding,CombatSystem.HeroTargets,CombatSystem.Splash,CombatSystem.MonsterTurn,CombatSystem.StructureTakes,"
+            + "CombatSystem.RemoveDeadUnits,Gathering.RaidTarget,Lattice.SpireTarget,StreamElves.GroveTarget,UnitStats.Of,StreamStats.Hit,BuildBoard.HuntsHeroes,TerrainRules.Burn,HeroAi.UnderTower,HeroAi.Guarded,MovementSystem.ClearApproach,"
+            + "TeamComps.Step,TeamSystem.TrackHits,LanePressure.Measure,HeroAi.Decide,HeroSystem.HeroUnit,HeroAi.Evaluate,HeroAi.UpdateBlocked,HeroAi.UpdateWait,HeroAi.Defend,HeroAi.Finish,TeamCalls.Steer,HeroAi.WagonNear,StreamPlaces.Steer,WellSystem.Steer,ObjectiveAi.Steer,"
+            + "Abilities.Fire,Abilities.Prepare,HeroAi.UnderSiege,HeroAi.Behind,HeroAi.SiegeLane,HeroAi.RotateLane,Lanes.NextEnemyStructure,Lanes.FindNext,Lanes.Front,LaneRoutes.Field,TeamSystem.PlazaHeal,Defence.EnemyInZone,Camps.JungleCamp,HeroAi.WaitsForWave,HeroAi.EscortFor,HeroRoute.LanePoint,"
+            + "MovementSystem.Move,MovementSystem.Separate,MovementSystem.Detour,MovementSystem.StepOffSite,Formations.Prepare,FlowField.Build,FlowField.Fill,FlowField.Reach,FlowField.Repair,FlowGround.Refresh,FlowField.Get,FlowField.GetPoint,FlowField.GetHaulPoint,FlowField.GetHaul,FlowField.GetGuard,FlowField.GetLane,"
+            + "GatherSystem.Raids,GatherSystem.SyncHaulers,GatherSystem.Act,GatherSystem.WalkTo,StreamNeighbours.Refresh,StreamNeighbours.Links,StreamKinds.Step,StreamUpgrades.Step,StreamSpoils.Step,StreamLate.Step,StreamHeroes.Step,StreamPlaces.Step,StreamSquadPath.Step,StreamItems.Step,StreamRaces.Step,StreamDeep.Step,"
             + "BuildBoard.Step,Camps.Step,Walls.InsideMask,Defence.GuardSpots,Placement.Validate,BotController.Think";
 
         static void Compare(string which)
         {
             bool inside = which[0] == 'w';
-            int game = int.Parse(which.TrimStart('w'));
+            var asked = which.TrimStart('w').Split(':'); // 2:1 is game 2 with the second set of commits; sets are parted by a slash
+            int game = int.Parse(asked[0]);
             string here = Directory.GetCurrentDirectory();
             int n = 0;
-            var commits = Env("BAL_COMMITS", "").Split(',');
+            var commits = Env("BAL_COMMITS", "").Split('/')[asked.Length > 1 ? int.Parse(asked[1]) : 0].Split(',');
+            which = which.Replace(':', '-');
             foreach (string sha in inside ? new[] { commits[commits.Length - 1] } : commits)
             {
                 string at = "/tmp/compare-" + n;
