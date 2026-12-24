@@ -7,8 +7,8 @@ namespace AgeOfVillages.View
 {
     /// <summary>
     /// The core game's page of the Hero Shop: every item as a picture with its price, on five shelves by what it is for,
-    /// and beside them the picked item in full: its stats, its effect, what it is made of and builds into, who wants it, and
-    /// the one button that orders it. What the build board keeps off sale is dim, with the reason on its page.
+    /// and beside them the picked item in full: its stats, its effect, what it is made of and builds into, and the one button
+    /// that orders it, with the hero it is for beside it. What the build board keeps off sale is dim, with the reason on its page.
     /// </summary>
     public sealed class CoreShop
     {
@@ -42,6 +42,7 @@ namespace AgeOfVillages.View
         readonly System.Action<int> craft;
         readonly List<Cell> cells = new List<Cell>();
         readonly VisualElement page;
+        readonly Label how;
         int picked = -1;
         string shown;
 
@@ -50,7 +51,7 @@ namespace AgeOfVillages.View
             this.runner = runner;
             this.craft = craft;
             var d = runner.Match.Defs;
-            HudArt.Text("Click an item to read it or have it made. Green: a hero needs it next. Dim: your play style does not sell it.", "core-shop__how", into);
+            how = HudArt.Text("", "core-shop__how", into);
             var row = HudArt.Box("core-shop", into);
             var list = HudArt.Box("core-shop__shelves", row);
             page = HudArt.Box("core-shop__page", row, "shop-page");
@@ -97,6 +98,8 @@ namespace AgeOfVillages.View
         {
             if (sp == null || cells.Count == 0) return;
             if (picked < 0) picked = sp.Queue.Count > 0 ? sp.Queue[0] : cells[0].Item;
+            PanelKit.Set(how, "Click an item to read it or have it made. Green: a hero needs it next. Dim: "
+                + (BuildBoard.BuildOf(s, player) < 0 ? "pick your play style first, it decides what the shop sells." : "your play style does not sell it."));
             foreach (var c in cells)
             {
                 c.Price.Set(0, StreamItems.Price(s, d, player, c.Item, out _));
@@ -105,8 +108,7 @@ namespace AgeOfVillages.View
                 c.Box.EnableInClassList("core-item--wanted", HeroNeeds.WantItem(s, d, player, c.Item).Count > 0);
             }
             var item = d.shop.items[picked];
-            var wants = HeroNeeds.WantItem(s, d, player, picked);
-            string who = wants.Count == 0 ? "No hero needs it next" : "Next for " + string.Join(", ", wants.ConvertAll(h => HudArt.ShortName(d.heroes[h.Def].name)));
+            string who = HeroNeeds.WhoGets(s, d, player, picked);
             string why = ShopPanel.Reason(ShopSystem.CheckCraft(s, d, player, picked), s, d, player, item);
             int cost = StreamItems.Price(s, d, player, picked, out _), total = StreamItems.Total(d, picked);
             string key = picked + who + why + cost;
@@ -123,12 +125,13 @@ namespace AgeOfVillages.View
             price.Set(0, cost);
             if (cost != total) HudArt.Text(total + " with all its parts", "shop-page__who", words);
             HudArt.Text(string.Join("\n", ShopPanel.EffectLines(item)), "shop-page__stats", page, "shop-page-stats");
-            HudArt.Text(who, "shop-page__who", page, "shop-page-who");
-            var make = new Button(() => craft(picked)) { name = "shop-make", focusable = false, text = "Make one" };
+            var order = HudArt.Box("shop-page__order", page);
+            var make = new Button(() => craft(picked)) { name = "shop-make", focusable = false, text = "Make" };
             make.ClearClassList();
             make.AddToClassList("shop-page__make");
             make.SetEnabled(why.Length == 0);
-            page.Add(make);
+            order.Add(make);
+            HudArt.Text(who, "shop-page__for", order, "shop-page-who");
             HudArt.Text(why, "shop-page__why", page, "shop-page-why").EnableInClassList("hidden", why.Length == 0);
             if (item.parts != null && item.parts.Count > 0)
             {

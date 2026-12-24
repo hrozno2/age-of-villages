@@ -88,7 +88,7 @@
     { "id": "flashFlood", "kicker": "Up the river", "title": "Flash flood", "line": "The fords go under and whoever wades them is carried off. The bridges stand.", "chip": "Flash flood coming" },
     { "id": "rockslide", "kicker": "In the gorge", "title": "Rockslide", "line": "The road shuts at the middle until the rocks are cleared. The side passes stay open.", "chip": "Rockslide coming" },
     { "id": "payrollCoach", "kicker": "Through the slot canyon", "title": "The payroll stage", "line": "Ride with it: the posse that keeps it company longest is paid in gold.", "chip": "Payroll stage rolling",
-      "wonLine": "Your posse rode with it: {gold} gold in every hero's purse.", "lostLine": "Their posse rode with it and took the pay.", "nobodyLine": "Nobody rode with it. The pay went on east." },
+      "wonLine": "Your posse rode with it: each hero brings home {gold} gold.", "lostLine": "Their posse rode with it and took the pay.", "nobodyLine": "Nobody rode with it. The pay went on east." },
     { "id": "avalanche", "kicker": "Off the mountain wall", "title": "Avalanche", "line": "Snow comes down across the road to the tarn. Stand clear of the marked slope.", "chip": "Avalanche coming" },
     { "id": "stormTide", "kicker": "On both beaches", "title": "Storm tide", "line": "The sea comes up over the shore roads and throws back whoever stands there.", "chip": "Storm tide rising" },
     { "id": "stampede", "kicker": "Across the roads", "title": "Buffalo stampede", "line": "The herd runs the middle line through the gaps. Do not be standing in it.", "chip": "Stampede coming" },
