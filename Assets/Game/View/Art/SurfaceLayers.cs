@@ -5,7 +5,7 @@ using UnityEngine;
 namespace AgeOfVillages.View
 {
     /// <summary>The surfaces in the shared texture array, in its order. New ones go at the end.</summary>
-    public enum SurfaceLayer : byte { Smooth, Planks, Shingles, Tin, Stone, Brick, Plaster, Cloth, Leather, Iron, Bark, Thatch, Earth }
+    public enum SurfaceLayer : byte { Smooth, Planks, Shingles, Tin, Stone, Brick, Plaster, Cloth, Leather, Iron, Bark, Thatch, Earth, Fur, Scales }
 
     /// <summary>
     /// Cinematic round: what every <see cref="Swatch"/> is made of. A swatch still gives a part its colour (one cell of the
@@ -15,14 +15,14 @@ namespace AgeOfVillages.View
     /// {Layer}_bump takes a layer's place: "Age of Villages / Pack Surface Photos" makes them from a folder of images named
     /// by layer (see SurfacePacker). Eight layers come from CC0 photographs of Poly Haven (see the credits): Planks wood_planks_grey,
     /// Shingles roof_09, Tin worn_corrugated_iron, Iron rusty_metal_02, Stone rustic_stone_wall_02, Brick red_brick_03, Plaster
-    /// plaster_grey_04, Cloth hessian_230; the colour is taken out, the swatch gives it. Leather, bark, thatch and earth are made here. The array is <see cref="Size"/> texels on every level; pictures may be larger (<see cref="PhotoSize"/>).</para>
+    /// plaster_grey_04, Cloth hessian_230; the colour is taken out, the swatch gives it. Leather, bark, thatch, earth, fur and scales are made here. The array is <see cref="Size"/> texels on every level; pictures may be larger (<see cref="PhotoSize"/>).</para>
     /// <para>tone: rgb light and dark round a middle grey (0.5 linear leaves the swatch as it is), alpha gloss.
     /// bump: alpha and green the normal's x and y, red the open sky a crack sees.</para>
     /// </summary>
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static class SurfaceLayers
     {
-        public const int Count = (int)SurfaceLayer.Earth + 1;
+        public const int Count = (int)SurfaceLayer.Scales + 1;
         public const int Size = 512, PhotoSize = 1024;
         /// <summary>Boards on one repeat of <see cref="SurfaceLayer.Planks"/>, and the units one repeat of any layer covers.</summary>
         public const int Boards = 12;
@@ -48,7 +48,10 @@ namespace AgeOfVillages.View
                 case Swatch.Leather: case Swatch.Felt: case Swatch.FeltBlack: case Swatch.LizardHide: case Swatch.WingSkin: return SurfaceLayer.Leather;
                 case Swatch.Iron: case Swatch.Copper: case Swatch.BlackIron: return SurfaceLayer.Iron;
                 case Swatch.Bark: return SurfaceLayer.Bark;
-                case Swatch.Hay: case Swatch.Crop: case Swatch.CamelHide: case Swatch.CamelHair: case Swatch.CoyoteCoat: case Swatch.BearCoat: return SurfaceLayer.Thatch;
+                case Swatch.Hay: case Swatch.Crop: case Swatch.CamelHide: case Swatch.CamelHair: return SurfaceLayer.Thatch;
+                case Swatch.CoyoteCoat: case Swatch.BearCoat: case Swatch.CatCoat: return SurfaceLayer.Fur;
+                case Swatch.GatorHide: return SurfaceLayer.Scales;
+                case Swatch.StumpHide: return SurfaceLayer.Bark;
                 case Swatch.Rock: case Swatch.RockDark: case Swatch.Mesa: case Swatch.MesaLight: case Swatch.Dirt: case Swatch.Soil: case Swatch.Furrow: return SurfaceLayer.Earth;
                 default: return SurfaceLayer.Smooth;
             }
@@ -62,7 +65,10 @@ namespace AgeOfVillages.View
                 case Swatch.Shirt: case Swatch.Denim: case Swatch.Duster: case Swatch.Leather: case Swatch.Felt: case Swatch.FeltBlack: return 0.4f;
                 case Swatch.Rock: case Swatch.RockDark: return 1.5f;
                 case Swatch.LizardHide: case Swatch.WingSkin: return 2f; // a beast as big as a house has big creases
-                case Swatch.CamelHide: case Swatch.CoyoteCoat: case Swatch.BearCoat: return 0.5f; // short fur, finer than the locks
+                case Swatch.CamelHide: case Swatch.StumpHide: return 0.5f; // short fur, finer than the locks
+                case Swatch.CoyoteCoat: case Swatch.GatorHide: return 0.35f;
+                case Swatch.CatCoat: return 0.25f;
+                case Swatch.BearCoat: return 0.6f;
                 case Swatch.Mesa: case Swatch.MesaLight: return 2.5f;
                 default: return 1f;
             }
@@ -83,7 +89,7 @@ namespace AgeOfVillages.View
             {
                 case Swatch.TeamRed: case Swatch.TeamRedDark: case Swatch.TeamBlue: case Swatch.TeamBlueDark: case Swatch.Neutral:
                 case Swatch.Electric: case Swatch.GoldFleck: case Swatch.Window: case Swatch.Skin: case Swatch.SkinOrc: case Swatch.SkinElf:
-                case Swatch.SkinGlacian: case Swatch.Snow: case Swatch.Lapis: case Swatch.CoyoteCoat: case Swatch.BearCoat: return true;
+                case Swatch.SkinGlacian: case Swatch.Snow: case Swatch.Lapis: case Swatch.CoyoteCoat: case Swatch.BearCoat: case Swatch.CatCoat: case Swatch.GatorHide: case Swatch.StumpHide: return true;
                 default: return false;
             }
         }
@@ -400,6 +406,35 @@ namespace AgeOfVillages.View
                     p.Tone = Warm((0.68f + 0.36f * big + 0.28f * mid) * (0.9f + 0.2f * grit) * (1f + 0.16f * stone), 0.04f * (big - 0.5f));
                     p.H = 0.03f * big + 0.016f * mid + 0.002f * grit + 0.006f * stone;
                     p.Gloss = 0.12f + 0.1f * stone;
+                    return p;
+                }
+                case SurfaceLayer.Fur:
+                {
+                    // Hair in small pointed tufts, each lying over the root of the next: dark at the root, light at the tip.
+                    const int along = 22, across = 64;
+                    float best = -1f, tuft = 0f, tip = 0f;
+                    for (int k = 0; k < 6; k++)
+                    {
+                        float fv = v * across + 0.9f * (N(u, v, 9, 9, 151) - 0.5f); int row = Mathf.FloorToInt(fv) - 1 + k % 3;
+                        float fu = u * along + Noise.Hash(Mod(row, across), 1, 152); int cell = Mathf.FloorToInt(fu) - k / 3;
+                        id = Mod(cell, along) * 97 + Mod(row, across);
+                        x = (fu - cell) / 1.75f; y = Mathf.Abs(fv - row - 0.5f - 0.5f * (Noise.Hash(id, 2, 153) - 0.5f)) / (1.05f * Mathf.Sqrt(Mathf.Max(0.001f, 1f - x)));
+                        if (y >= 1f || x >= 1f || x + 0.3f * Noise.Hash(id, 3, 154) <= best) continue;
+                        best = x + 0.3f * Noise.Hash(id, 3, 154); tuft = Noise.Hash(id, 4, 155); tip = x * (1f - 0.5f * y * y);
+                    }
+                    float hair = N(u, v, 40, 420, 156) * 0.6f + N(u, v, 90, 640, 157) * 0.4f;
+                    p.Tone = Warm((0.5f + 0.55f * tip + 0.22f * tuft) * (0.72f + 0.5f * hair), 0.05f * tip);
+                    p.H = 0.012f * tip + 0.004f * hair;
+                    p.Gloss = 0.16f + 0.16f * tip;
+                    return p;
+                }
+                case SurfaceLayer.Scales:
+                {
+                    d = Block(u + 0.004f * (N(u, v, 40, 40, 161) - 0.5f), v + 0.004f * (N(u, v, 40, 40, 162) - 0.5f), 22, 30, 0.35f, 163, out id, out x, out y);
+                    float plate = Step(0.002f, 0.02f, d), wear = Cloud(u, v, 9, 164);
+                    p.Tone = Warm((0.42f + 0.5f * plate) * (0.8f + 0.36f * Noise.Hash(id, 1, 165)) * (0.8f + 0.4f * wear), 0.06f * (wear - 0.5f));
+                    p.H = 0.016f * plate + 0.004f * wear;
+                    p.Gloss = 0.24f + 0.22f * plate * wear;
                     return p;
                 }
                 default:

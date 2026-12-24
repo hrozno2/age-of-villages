@@ -13,8 +13,8 @@ namespace AgeOfVillages.View
         sealed class FourLegs
         {
             public Swatch Coat;
-            /// <summary>From the rump to the chest, from the shoulders to the nose, from the cheeks to the chin, from the root to
-            /// the tip; the right legs from the body to the ground.</summary>
+            /// <summary>From the rump to the chest, from the shoulders to the nose, from the cheeks to the chin, from the
+            /// tip of the tail to its root; the right legs from the body to the ground.</summary>
             public Girth[] Trunk, Head, Jaw, Tail, Fore, Hind;
             /// <summary>The leg ring its lower half swings at, and how long the bend is.</summary>
             public int Knee = 3;
@@ -42,7 +42,7 @@ namespace AgeOfVillages.View
                 f.Bends(beastShin[i], leg[b.Knee].At, b.Soft);
                 Body(leg, 12, 2, true, b.Coat);
             }
-            f.To(Limb.LegL, b.Tail[0].At);
+            f.To(Limb.LegL, b.Tail[b.Tail.Length - 1].At);
             Body(b.Tail, 10, 2, true, b.Coat);
             f.To(Limb.Upper, b.Head[1].At);
             Body(b.Head, 18, 2, true, b.Coat);

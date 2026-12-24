@@ -29,6 +29,9 @@ namespace AgeOfVillages.View
             switch (id)
             {
                 case "grizzly": return new Manner { Beat = amble, Swing = 24f, Fold = 34f, Roll = 5f, Wind = 5f, Carry = 6f, Sniff = 26f, Rear = 24f, Lunge = 0.16f, Gape = 26f, Swipe = 70f, Over = 78f, Lie = 0.16f };
+                case "lanterneye": return new Manner { Beat = new Vector4(0f, 0.5f, 0.25f, 0.75f), Swing = 27f, Fold = 52f, Roll = 2f, Wind = 4f, Carry = 12f, Sniff = 24f, Rear = 7f, Lunge = 0.4f, Gape = 34f, Swipe = 50f, Over = 84f, Lie = 0.07f };
+                case "mudjaw": return new Manner { Beat = trot, Swing = 20f, Fold = 22f, Roll = 3f, Wind = 9f, Rear = 5f, Lunge = 0.34f, Gape = 32f, Over = 172f, Lie = 0.36f };
+                case "hollowback": return new Manner { Beat = amble, Swing = 19f, Fold = 24f, Roll = 4f, Wind = 3f, Carry = 5f, Sniff = 14f, Rear = 13f, Lunge = 0.14f, Gape = 20f, Over = 76f, Lie = 0.17f };
                 default: return new Manner { Beat = trot, Swing = 30f, Fold = 55f, Roll = 1.5f, Wind = 2f, Carry = 14f, Sniff = 42f, Rear = 9f, Lunge = 0.34f, Gape = 30f, Over = 84f, Lie = 0.07f };
             }
         }
