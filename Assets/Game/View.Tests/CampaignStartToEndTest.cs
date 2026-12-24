@@ -52,7 +52,7 @@ namespace AgeOfVillages.View.Tests
             Assert.IsNotNull(doc.rootVisualElement.Q<Button>("campaign-faction-compact"), "the nations to choose from");
             yield return CoreHudTest.Shot(doc, "campaign-1-nations", 1366, 768);
             var screen = (CampaignScreen)menu.Campaign;
-            screen.StartNew("compact", 9); // as a press on the nation, but not with a seed drawn from the clock
+            screen.StartNew("compact", 1); // as a press on the nation, but not with a seed drawn from the clock
             yield return null;
             CampaignScreenTest.Clear(screen);
             int target = screen.Game.Targets(screen.Game.Player)[0];
