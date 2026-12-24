@@ -78,7 +78,7 @@ namespace AgeOfVillages.View
         readonly List<int> queueShown = new List<int>();
         Label queueHead, crafters;
         Button priority; // the core game: the shop's Priority mark
-        VisualElement queueBar, queuePicture, queueRest, staff;
+        VisualElement queueBar, queuePicture, queueRest, staff, work;
         int queuePictureOf = -2;
         int shownTick = int.MinValue;
         bool shown;
@@ -125,7 +125,7 @@ namespace AgeOfVillages.View
             panel.Add(status);
 
             // What is being made, big, with what waits behind it; under it the switch for crafting by itself.
-            var work = HudArt.Box("pn-well shop-work", panel);
+            work = HudArt.Box("pn-well shop-work", panel);
             var now = HudArt.Box("shop-now", work);
             queuePicture = HudArt.Box("pn-slot shop-now__picture", now);
             queueRows = HudArt.Box("shop-now__words", now, "shop-queue");
@@ -501,10 +501,10 @@ namespace AgeOfVillages.View
             int speed = ShopSystem.SpeedPercent(d, b.Workers);
             PanelKit.Set(crafters, b.Workers + " / " + bd.workers);
             crafters.EnableInClassList("shop-staff__count--none", b.Workers <= 0);
-            // The core game's shop waits for a bigger town: until then only that line, and no switch that does nothing yet.
+            // The core game's shop waits for a bigger town: until then only that line, with nothing in the making and no switch that does nothing yet.
             int opens = priority != null ? ShopSystem.OpensAt(s, d, player) : 0;
             staff.EnableInClassList("hidden", opens > 0);
-            auto.parent.EnableInClassList("hidden", opens > 0);
+            work.EnableInClassList("hidden", opens > 0);
             PanelKit.Set(status, b.Workers > 0 ? b.Workers + " of " + bd.workers + " crafters, working at " + speed + "% speed"
                 : opens > 0 ? "Opens when your town has " + opens + " people (now " + s.Players[player].Population + "). Build Houses."
                 : priority != null ? "Nobody works here yet: press Priority to fill it first" : "No crafters: press + to put someone to work");
@@ -579,7 +579,7 @@ namespace AgeOfVillages.View
             {
                 var it = d.shop.items[first];
                 int pct = sp.Progress * 100 / (System.Math.Max(1, it.ticks) * 100);
-                string note = pct >= 100 ? ", shelf full" : b.Workers <= 0 ? ", no crafters" : "";
+                string note = pct >= 100 ? ", shelf full" : b.Workers <= 0 ? ", nobody works here" : "";
                 var who = priority != null && sp.QueueFor[0] >= 0 ? Teams.At(s, player, sp.QueueFor[0]) : null;
                 PanelKit.Set(queueHead, (priority != null ? "Making now: " + it.Label + (who != null ? " for " + d.heroes[who.Def].name : "") + ", " : it.name + " ") + System.Math.Min(100, pct) + "%" + note);
                 queueBar.style.width = Length.Percent(Mathf.Min(100, pct));

@@ -461,12 +461,11 @@ namespace AgeOfVillages.View
                 shownNextItem = item;
                 nextPicture.Clear();
                 if (item >= 0) nextPicture.Add(CoreShop.Icon(d.shop.items[item], "pn-slot__image"));
-                nextName.text = item < 0 ? "Wants nothing more" : CoreScreen.On(runner) ? "Next: " + d.shop.items[item].Label : d.shop.items[item].name;
+                nextName.text = item >= 0 ? d.shop.items[item].name : "Wants nothing more";
                 nextRow.EnableInClassList("hero-next--none", item < 0);
             }
             if (gold == shownNextGold && price == shownNextPrice) return;
             shownNextGold = gold; shownNextPrice = price;
-            nextRow.EnableInClassList("hero-next--free", CoreScreen.On(runner)); // the core game: heroes carry no gold
             nextGold.text = price > 0 ? gold + " / " + price : gold.ToString();
             nextGold.EnableInClassList("hero-next__gold--ok", price > 0 && gold >= price);
             nextFill.style.width = Length.Percent(price > 0 ? Mathf.Min(100f, 100f * gold / price) : 0f);

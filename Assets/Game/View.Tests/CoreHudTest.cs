@@ -518,7 +518,8 @@ namespace AgeOfVillages.View.Tests
             Assert.LessOrEqual(team.yMax, map.yMin + 1f, "the heroes stand over the minimap");
             Assert.Less(map.yMin - team.yMax, 24f, "just over it");
             Assert.LessOrEqual(feed.yMax, team.yMin + 1f, "the list stands over the heroes");
-            Assert.LessOrEqual(root.Q("event-feed").layout.height, 110f, "the list is five lines tall");
+            Assert.LessOrEqual(root.Q(EventFeed.LogName).layout.height, 110f, "the list is five lines tall");
+            Assert.LessOrEqual(root.Q("event-feed").layout.height, 180f, "and the next step under it at most four");
             Assert.LessOrEqual(feed.width, map.width + 8f, "no wider than the minimap");
             Assert.LessOrEqual(feed.xMax, map.xMax + 1f, "and over it");
             var log = root.Q<ScrollView>(EventFeed.LogName);
@@ -533,7 +534,8 @@ namespace AgeOfVillages.View.Tests
             Assert.AreEqual(face.width, face.height, 3f, "a square face");
             Assert.Less(t0.width * 4f, team.width, "five small squares in the row");
             Assert.IsTrue(HudOverlapTest.Shown(root.Q("roster-hp")), "each with its health");
-            foreach (var gone in new[] { "announce", "wave-section", StreamHud.RowName, GuideHud.PanelName })
+            Assert.AreEqual("event-feed", root.Q(StreamHud.RowName).parent.name, "the next step stands under the list");
+            foreach (var gone in new[] { "announce", "wave-section", GuideHud.PanelName })
             {
                 var e = root.Q(gone);
                 Assert.IsTrue(e == null || !HudOverlapTest.Shown(e), gone + " is not on the core screen");

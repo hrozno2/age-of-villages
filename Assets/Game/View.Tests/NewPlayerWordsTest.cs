@@ -14,7 +14,19 @@ namespace AgeOfVillages.View.Tests
     /// </summary>
     public class NewPlayerWordsTest
     {
+        readonly CoreHudTest core = new CoreHudTest();
+        [SetUp] public void ForgetSetupPicks() { core.ForgetSetupPicks(); }
+        [TearDown] public void PutThingsBack() { core.PutThingsBack(); }
+
         static string Said(string part) { return Enumerable.Range(0, EventFeed.Current.Count).Select(i => EventFeed.Current.TextOf(i)).FirstOrDefault(t => t.Contains(part)); }
+
+        static void NewestShows(VisualElement root)
+        {
+            var list = root.Q<ScrollView>(EventFeed.LogName);
+            var newest = list.contentContainer.Children().Last().worldBound;
+            Assert.LessOrEqual(newest.yMax, list.contentViewport.worldBound.yMax + 1f);
+            Assert.GreaterOrEqual(newest.yMin, list.contentViewport.worldBound.yMin - 1f);
+        }
 
         [UnityTest, Timeout(500000)]
         public IEnumerator AFirstMatchSaysWhatToDoAndWhatThingsAre()
@@ -32,16 +44,17 @@ namespace AgeOfVillages.View.Tests
             rig.LookAt(hall, 26f);
             yield return SimWait.Ticks(runner, 10);
             yield return Shot("start");
-            StringAssert.Contains("Destroy their Town Hall to win", EventFeed.Current.TextOf(0));
+            Assert.IsNotNull(Said("Destroy their Town Hall to win"));
 
             // The next step stays under the list, with its button, however much news there is.
-            for (int i = 0; i < 40; i++) EventFeed.Post(NewsKind.Grey, "test:" + i, "News number " + i + " that pushes the older lines up");
+            for (int i = 0; i < 40; i++) EventFeed.Post(NewsKind.Grey, i + ":test", "News number " + i + " that pushes the older lines up");
             for (int f = 0; f < 10; f++) yield return null;
             var row = root.Q("event-feed").Q(StreamHud.RowName);
             Assert.IsTrue(HudOverlapTest.Shown(row));
             StringAssert.Contains("Sheriff's Office", root.Q<Label>("next-step-text").text);
             Assert.LessOrEqual(row.worldBound.yMax, root.Q("event-feed").worldBound.yMax + 1f, "inside the box");
             Assert.GreaterOrEqual(row.worldBound.yMin, root.Q(EventFeed.LogName).worldBound.yMax - 1f, "under the news, not over it");
+            NewestShows(root);
             yield return Shot("news");
             CoreHudTest.Click(root.Q<Button>("next-step-do"));
             Assert.IsTrue(place.Active, "its button starts the building");
@@ -83,6 +96,10 @@ namespace AgeOfVillages.View.Tests
             if (!camp.Up) camp.RespawnTicks = 5;
             yield return SimWait.Ticks(runner, 10);
             Assert.IsNotNull(Said("A big monster is awake: the "));
+            NewestShows(root);
+            var list = root.Q<ScrollView>(EventFeed.LogName);
+            var awake = list.contentContainer.Children().First(x => x.Query<Label>().ToList().Any(l => l.text.Contains("A big monster is awake")));
+            Assert.IsTrue(HudOverlapTest.Shown(awake.Query<Button>().ToList().First(b => b.text == "Look")), "with the way there");
             yield return Shot("monster");
 
             // The Town Hall is the board's first row, with its price; the shop open, and the hero's card, both with a play style.

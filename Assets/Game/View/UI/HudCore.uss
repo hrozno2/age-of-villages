@@ -63,9 +63,11 @@
 .stat-cell__value { margin: 0; padding: 0; font-size: 16px; -unity-font-style: bold; color: #F7ECD2; }
 .hero-ability__cost { margin: 2px 0 0 0; padding: 0; font-size: 13px; }
 .hero-panel__how { margin: 0 0 6px 0; padding: 0; font-size: 13px; color: #D9C49A; white-space: normal; }
-.hud--core #hero-panel.pn .hero-next__name { white-space: normal; }
+.hud--core .hero-next { display: none; } /* the row over the items says what the hero wants, with its button */
+.hud--core .hero-wants, .hud--core .hero-wants .roster-card, .hud--core .hero-wants .roster-need { flex-shrink: 0; }
+.hud--core .hero-wants .roster-need { height: auto; min-height: 26px; }
+.hud--core .hero-wants .roster-need__text { white-space: normal; }
 #resource-bar #population-value.stat__value--crowded { color: #FF8A6E; }
-.hero-next--free .pn-bar, .hero-next--free .pn-price__coin, .hero-next--free .hero-next__gold { display: none; }
 
 /* ---------- The shop: five shelves of pictures, and the picked item's page ---------- */
 .hud--core .region.shop-slot { width: 860px; top: 78px; bottom: 126px; }
@@ -117,7 +119,7 @@
     top: auto;
     bottom: 338px;
     width: 260px;
-    height: 140px;
+    height: auto;
     padding: 2px 0 0 2px;
     background-color: rgba(18, 11, 6, 0.8);
     border-width: 1px;
@@ -125,7 +127,7 @@
     border-top-color: #6B4726;
     border-radius: 3px;
 }
-.hud--core .news-log { flex-grow: 1; flex-shrink: 1; flex-basis: 0; }
+.hud--core .news-log { height: 100px; flex-shrink: 0; }
 .next-step { flex-direction: row; flex-wrap: wrap; justify-content: flex-end; align-items: center; flex-shrink: 0; margin: 0 0 0 -2px; padding: 3px 5px 4px 6px; border-top-width: 1px; border-color: var(--brass); background-color: #4A2E16; }
 .next-step__text { flex-grow: 1; flex-shrink: 1; flex-basis: 140px; margin: 0; padding: 0; font-size: 13px; white-space: normal; color: var(--text-bright); }
 .next-step .news__do { height: 18px; margin: 2px 0 0 6px; padding: 0 6px; font-size: 13px; }

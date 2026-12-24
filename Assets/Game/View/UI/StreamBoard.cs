@@ -95,7 +95,7 @@ namespace AgeOfVillages.View
             allWhy.style.flexShrink = 0;
             var cols = StreamControls.Row(buildingsPage);
             cols.style.flexShrink = 0;
-            Head(cols, "Building", 150); Head(cols, "Trail", 188); Head(cols, "Next level", 134); upgradeHead = Head(cols, "Next upgrade", 120);
+            Head(cols, "Building", 150); Head(cols, "Trail", 188); Head(cols, "Next level", 154); upgradeHead = Head(cols, "Next upgrade", 120);
             var scroll = new ScrollView(ScrollViewMode.Vertical) { name = "board-rows", horizontalScrollerVisibility = ScrollerVisibility.Hidden };
             scroll.style.flexGrow = 1; scroll.style.flexShrink = 1;
             buildingsPage.Add(scroll);
@@ -255,7 +255,7 @@ namespace AgeOfVillages.View
                     }
                 int bid = ids[i];
                 line.Level = Priced(row, "board-level-" + bid, out line.LevelText, out line.LevelPrice, () => Level(bid));
-                line.Level.style.width = 130; line.Level.style.flexShrink = 0;
+                line.Level.style.width = 150; line.Level.style.flexShrink = 0;
                 line.Up = Priced(row, "board-upgrade-" + bid, out line.UpText, out line.UpPrice, () => Upgrade(line));
                 line.Up.style.flexShrink = 1; line.Up.style.flexGrow = 1; line.Up.style.overflow = Overflow.Hidden;
                 line.UpText.style.flexShrink = 1; line.UpText.style.overflow = Overflow.Hidden; line.UpText.style.textOverflow = TextOverflow.Ellipsis;

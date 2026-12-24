@@ -33,11 +33,11 @@ namespace AgeOfVillages.View
         public void Update(Match m, int player, Camera cam, IPanel panel)
         {
             var s = m.State;
-            int used = 0;
+            int used = 0, waits = ShopSystem.OpensAt(s, m.Defs, player) > 0 ? ShopSystem.BuildingOf(s, player).Id : 0; // the shop waits for more people: no sign for what is not a fault
             for (int i = 0; i < s.Buildings.Count; i++)
             {
                 var b = s.Buildings[i];
-                if (b.Owner != player || !b.Complete || b.Hp <= 0) continue;
+                if (b.Owner != player || !b.Complete || b.Hp <= 0 || b.Id == waits) continue;
                 var def = m.Defs.buildings[b.Def];
                 int max = def.workers;
                 if (max <= 0 || b.Workers >= max) continue;

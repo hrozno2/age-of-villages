@@ -59,9 +59,9 @@
 /* Top centre: the score, and one line under it. */
 .region.score-header {
     left: 50%;
-    margin-left: -125px;
+    margin-left: -147px;
     top: 4px;
-    width: 250px;
+    width: 294px;
     height: 44px;
 }
 
