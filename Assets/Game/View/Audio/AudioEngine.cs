@@ -120,7 +120,7 @@ namespace AgeOfVillages.View
         readonly List<VisualElement> hooked = new List<VisualElement>(8);
         UIDocument[] docs;
         int rescanUiAt = -1;
-        int frame;
+        int frame, movedAt; // the frame the pointer last moved in
 
         // Stats.
         readonly Stopwatch work = new Stopwatch();
@@ -693,6 +693,7 @@ namespace AgeOfVillages.View
                 if (root == null || hooked.Contains(root)) continue;
                 root.RegisterCallback<ClickEvent>(OnUiClick, TrickleDown.TrickleDown);
                 root.RegisterCallback<NavigationSubmitEvent>(OnUiClick, TrickleDown.TrickleDown);
+                root.RegisterCallback<PointerMoveEvent>(OnUiMove, TrickleDown.TrickleDown);
                 root.RegisterCallback<PointerEnterEvent>(OnUiHover, TrickleDown.TrickleDown);
                 hooked.Add(root);
             }
@@ -706,6 +707,7 @@ namespace AgeOfVillages.View
                 if (root == null) continue;
                 root.UnregisterCallback<ClickEvent>(OnUiClick, TrickleDown.TrickleDown);
                 root.UnregisterCallback<NavigationSubmitEvent>(OnUiClick, TrickleDown.TrickleDown);
+                root.UnregisterCallback<PointerMoveEvent>(OnUiMove, TrickleDown.TrickleDown);
                 root.UnregisterCallback<PointerEnterEvent>(OnUiHover, TrickleDown.TrickleDown);
             }
             hooked.Clear();
@@ -720,10 +722,12 @@ namespace AgeOfVillages.View
                 if (el is Button) { Play(Sound.UiClick, true, Vector3.zero); return; }
         }
 
+        void OnUiMove(PointerMoveEvent e) { movedAt = frame; }
+
         // The pointer moved onto a button. (One that appears under a resting pointer, as when a click opens a screen, makes no sound.)
         void OnUiHover(PointerEnterEvent e)
         {
-            if (e.target is Button b && b.enabledInHierarchy && e.deltaPosition != Vector3.zero) Play(Sound.UiHover, true, Vector3.zero);
+            if (movedAt == frame && e.target is Button b && b.enabledInHierarchy) Play(Sound.UiHover, true, Vector3.zero);
         }
 
         // Panels that open and close by a class: the drawer sound when one appears or goes. Watched from here, so the

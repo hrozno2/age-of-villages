@@ -261,7 +261,7 @@ namespace AgeOfVillages.View.Tests
             settings.RegisterCallback<ClickEvent>(_ => clicks++);
 
             int before = engine.Started;
-            var move = new Event { type = EventType.MouseMove, mousePosition = settings.worldBound.center, delta = new Vector2(9f, 0f) };
+            var move = new Event { type = EventType.MouseMove, mousePosition = settings.worldBound.center };
             using (var e = PointerMoveEvent.GetPooled(move)) { e.target = settings; settings.SendEvent(e); }
             yield return Wait(0.3f);
             Note(wrong, "the pointer over a button", engine.Started - before);
