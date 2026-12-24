@@ -46,7 +46,7 @@ namespace AgeOfVillages.View
         // that grows has its own outline moved, and nothing else is painted again.
         Color32[] ground;
         List<int>[] zoneEdge = new List<int>[0];
-        int[] zoneStep = new int[0];
+        int[] zoneShape = new int[0];
         bool[] zoneTiles;
         float marksAt = -1f;
         Camera cam;
@@ -520,11 +520,11 @@ namespace AgeOfVillages.View
             // Zone outlines: a pixel inside a zone with a neighbour outside it.
             ground = (Color32[])pixels.Clone();
             int players = m.State.Players.Length;
-            zoneEdge = new List<int>[players]; zoneStep = new int[players]; zoneTiles = new bool[mw * mh];
+            zoneEdge = new List<int>[players]; zoneShape = new int[players]; zoneTiles = new bool[mw * mh];
             for (int player = 0; player < players; player++)
             {
                 zoneEdge[player] = new List<int>();
-                zoneStep[player] = TownGrowth.Step(m.State, m.Defs, player);
+                zoneShape[player] = TownGrowth.Shape(m.State, m.Defs, player);
                 FindEdge(m, player);
                 DrawEdge(player, pixels);
             }
@@ -578,9 +578,9 @@ namespace AgeOfVillages.View
             bool moved = false;
             for (int player = 0; player < zoneEdge.Length; player++)
             {
-                int step = TownGrowth.Step(m.State, m.Defs, player);
-                if (step == zoneStep[player]) continue;
-                zoneStep[player] = step;
+                int shape = TownGrowth.Shape(m.State, m.Defs, player);
+                if (shape == zoneShape[player]) continue;
+                zoneShape[player] = shape;
                 moved = true;
                 foreach (int i in zoneEdge[player]) { terrainPixels[i] = ground[i]; Grey(i); }
                 FindEdge(m, player);

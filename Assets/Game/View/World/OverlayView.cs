@@ -98,7 +98,7 @@ namespace AgeOfVillages.View
             BuildPoints(m);
         }
 
-        int zoneStep; // land round: the size of the town the rope was laid for
+        int zoneShape; // land round: the shape of the town the rope was laid for
 
         void BuildZone(Match m, int player)
         {
@@ -106,7 +106,7 @@ namespace AgeOfVillages.View
             // with a survey stake at every few corners.
             var s = m.State;
             var map = s.Map;
-            zoneStep = TownGrowth.Step(s, m.Defs, player);
+            zoneShape = TownGrowth.Shape(s, m.Defs, player);
             var rope = (Color32)WithAlpha(Palette.ZoneRope, 0.55f);
             zone.Begin();
             const float y = 0.035f, w = 0.075f;
@@ -165,7 +165,7 @@ namespace AgeOfVillages.View
             if (cam == null) return;
             var s = m.State;
             var d = m.Defs;
-            if (zoneStep != TownGrowth.Step(s, d, runner.HumanPlayer)) BuildZone(m, runner.HumanPlayer);
+            if (zoneShape != TownGrowth.Shape(s, d, runner.HumanPlayer)) BuildZone(m, runner.HumanPlayer);
             var right = cam.transform.right;
             var up = cam.transform.up;
             zone.Fade(needs.Zone);

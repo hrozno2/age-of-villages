@@ -93,11 +93,22 @@ namespace AgeOfVillages.Sim
             return Gathering.ReplacedHere(s, d, def) || SupportSystem.RetiredHere(s, d, def);
         }
 
-        /// <summary>True when the tile's centre is within the build zone's radius (<see cref="TownGrowth"/>) of the centre of the player's town hall.</summary>
+        /// <summary>
+        /// Whether the tile is the player's building land: its centre is within the build zone's radius (<see cref="TownGrowth"/>)
+        /// of the hall's. In the core game the Town Wall's line is the limit: nothing beyond it, and once the wall is bought
+        /// everything inside it.
+        /// </summary>
         public static bool InZone(MatchState s, GameDefs d, int player, TilePos t)
         {
             if (player < 0 || player >= s.Players.Length) return false;
             return Zone.Of(s, d, player).Contains(t.X, t.Y);
+        }
+
+        /// <summary>Ground no one else may settle: the core game keeps all the land inside a town's wall line for that town, bought or not; else its build zone.</summary>
+        internal static bool Reserved(MatchState s, GameDefs d, int player, TilePos t)
+        {
+            var inside = s.Map.InBounds(t.X, t.Y) ? FortSystem.InsideWall(s, d, player) : null;
+            return inside != null ? inside[t.Y * s.Map.Width + t.X] : InZone(s, d, player, t);
         }
 
         /// <summary>On the map and not covered by any building.</summary>
@@ -189,6 +200,9 @@ namespace AgeOfVillages.Sim
         {
             public Rect Hall;
             long cx, cy, r2;
+            bool[] inside; // the core game: the tiles within the wall's line; null elsewhere
+            bool walled;
+            int width;
 
             public static Zone Of(MatchState s, GameDefs d, int player)
             {
@@ -201,11 +215,19 @@ namespace AgeOfVillages.Sim
                     cx = origin.X * 2L + hall.width,
                     cy = origin.Y * 2L + hall.height,
                     r2 = r * r,
+                    inside = FortSystem.InsideWall(s, d, player),
+                    walled = FortSystem.WallLevel(s, player) > 0,
+                    width = s.Map.Width,
                 };
             }
 
             public bool Contains(int x, int y)
             {
+                if (inside != null)
+                {
+                    if (x < 0 || y < 0 || x >= width || y >= inside.Length / width || !inside[y * width + x]) return false;
+                    if (walled) return true;
+                }
                 long dx = x * 2L + 1 - cx, dy = y * 2L + 1 - cy;
                 return dx * dx + dy * dy <= r2;
             }

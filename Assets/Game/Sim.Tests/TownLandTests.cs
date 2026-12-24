@@ -87,5 +87,108 @@ namespace AgeOfVillages.Sim.Tests
             Assert.AreEqual(0, outside, "the town's land outside the wall");
             Assert.AreEqual(0, refused, "open tiles of the town's land where a tower is refused");
         }
+
+        static bool[] Land(Match m, int player)
+        {
+            var map = m.State.Map;
+            return Enumerable.Range(0, map.Width * map.Height).Select(i => Placement.InZone(m.State, m.Defs, player, new TilePos(i % map.Width, i / map.Width))).ToArray();
+        }
+
+        // (Owner: "outposts near the city wall sometimes interfere in zoning and placing buildings".)
+        [TestCase(MapLayout.Badlands)]
+        [TestCase(MapLayout.Splitwater)]
+        [TestCase(MapLayout.LongwinterHollow)]
+        [TestCase(MapLayout.BitterFlats)]
+        [TestCase(MapLayout.AshfallCaldera)]
+        public void AnOutpostByTheWallTakesNoneOfTheTownsLand(MapLayout layout)
+        {
+            for (int player = 0; player < 2; player++)
+                for (int level = 0; level <= 1; level++)
+                {
+                    var m = New(layout);
+                    var s = m.State;
+                    var map = s.Map;
+                    if (level > 0) FortSystem.RaiseAll(s, m.Defs, player, level);
+                    var inside = Inside(m, player);
+                    int tower = TestWorld.Def(m, "watchtower"), outpost = FortSystem.OutpostDef(m.Defs), wood = TestWorld.Def(m, "lumbercamp"), mine = TestWorld.Def(m, "mine");
+                    // Nobody's outpost or camp goes inside the line: not the town's own outpost, nor anything of the other town's.
+                    for (int i = 0; i < inside.Length; i++)
+                    {
+                        if (!inside[i]) continue;
+                        var t = new TilePos(i % map.Width, i / map.Width);
+                        Assert.AreNotEqual(PlacementResult.Ok, Placement.Validate(s, m.Defs, player, outpost, t), "own outpost at " + t.X + "," + t.Y);
+                        foreach (int def in new[] { outpost, wood, mine })
+                            Assert.AreNotEqual(PlacementResult.Ok, Placement.Validate(s, m.Defs, 1 - player, def, t), "the other town's " + m.Defs.buildings[def].id + " at " + t.X + "," + t.Y);
+                    }
+                    // One of each town's beside the line, outside it: the town's tiles and what may stand on them stay the same.
+                    var land = Land(m, player);
+                    var before = inside.Select((x, i) => x ? Placement.Validate(s, m.Defs, player, tower, new TilePos(i % map.Width, i / map.Width)) : PlacementResult.Ok).ToArray();
+                    var line = new HashSet<TilePos>(BotWalls.TownWallOutline(s, m.Defs, player).Select(kv => kv.Key));
+                    var free = line.SelectMany(t => new[] { new TilePos(t.X + 1, t.Y), new TilePos(t.X - 1, t.Y), new TilePos(t.X, t.Y + 1), new TilePos(t.X, t.Y - 1) })
+                        .Where(t => map.InBounds(t.X, t.Y) && !line.Contains(t) && !inside[t.Y * map.Width + t.X] && Buildable(s, t)).Distinct().ToList();
+                    for (int owner = 0; owner < 2; owner++)
+                    {
+                        var b = new Building { Id = s.NextEntityId++, Owner = owner, Def = outpost, Origin = free[free.Count / 3 * (owner + 1)], Hp = 700, Complete = true };
+                        s.Buildings.Add(b);
+                        s.Occupancy.Set(b, m.Defs.buildings[outpost]);
+                    }
+                    CollectionAssert.AreEqual(land, Land(m, player), "the town's land");
+                    var after = inside.Select((x, i) => x ? Placement.Validate(s, m.Defs, player, tower, new TilePos(i % map.Width, i / map.Width)) : PlacementResult.Ok).ToArray();
+                    CollectionAssert.AreEqual(before, after, "what may be built on it");
+                }
+        }
+
+        [Test]
+        public void TheDrawnBorderIsToldOfEveryChangeOfTheLand()
+        {
+            // The view draws the border from Placement.InZone and again when TownGrowth.Shape changes.
+            var seen = new Dictionary<int, bool[]>();
+            for (int tier = 1; tier <= 3; tier++)
+                for (int level = 0; level <= 1; level++)
+                {
+                    var m = New(MapLayout.Badlands);
+                    m.State.Tech.Players[0].HallTier = tier;
+                    if (level > 0) FortSystem.RaiseAll(m.State, m.Defs, 0, level);
+                    int shape = TownGrowth.Shape(m.State, m.Defs, 0);
+                    var land = Land(m, 0);
+                    if (seen.TryGetValue(shape, out var other)) CollectionAssert.AreEqual(other, land, "the same shape number, the same land");
+                    seen[shape] = land;
+                }
+            Assert.AreEqual(4, seen.Count, "three sizes without a wall, one with it");
+        }
+
+        [Test]
+        public void ASavedTownKeepsItsLand()
+        {
+            var live = new MatchSession(MapLayout.Badlands, 5, 1, 0, TestWorld.LoadDefs(), houseRules: "stream") { BotPlaysHuman = true };
+            FortSystem.RaiseAll(live.Match.State, live.Match.Defs, 0, 1);
+            for (int i = 0; i < 50; i++) live.Step();
+            var save = SaveFile.Parse(SaveFile.From(live).Write());
+            var loaded = SaveFile.Load(save, TestWorld.LoadDefs(), out var error);
+            Assert.IsNotNull(loaded, error);
+            Assert.AreEqual(SaveFile.LoadPath.Snapshot, save.LoadedBy, save.LoadReason);
+            for (int p = 0; p < 2; p++) CollectionAssert.AreEqual(Land(live.Match, p), Land(loaded.Match, p), "side " + p);
+        }
+
+        [TestCase(MapLayout.Badlands)]
+        [TestCase(MapLayout.Splitwater)]
+        [TestCase(MapLayout.LongwinterHollow)]
+        [TestCase(MapLayout.BitterFlats)]
+        [TestCase(MapLayout.AshfallCaldera)]
+        public void TheBotsStillBuildTheirTowns(MapLayout layout)
+        {
+            var live = new MatchSession(layout, 7, MatchSession.DefaultTeamSize(layout), 0, TestWorld.LoadDefs(), houseRules: "stream") { BotPlaysHuman = true };
+            var s = live.Match.State;
+            var most = new int[2];
+            for (int i = 0; i < 6000 && s.Winner == Winner.None; i++)
+            {
+                live.Step();
+                if (i % 100 != 0) continue;
+                for (int p = 0; p < 2; p++) most[p] = System.Math.Max(most[p], s.Buildings.Count(b => b.Owner == p && b.Complete && !Walls.IsPieceDef(s, b.Def) && live.Match.Defs.buildings[b.Def].laneTier == 0));
+            }
+            TestContext.WriteLine("BOTS " + layout + ": most buildings " + most[0] + " and " + most[1] + ", walls " + FortSystem.WallLevel(s, 0) + " and " + FortSystem.WallLevel(s, 1) + ", tick " + s.Tick);
+            Assert.Greater(most[0], 12);
+            Assert.Greater(most[1], 12);
+        }
     }
 }
