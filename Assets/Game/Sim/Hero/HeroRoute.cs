@@ -46,7 +46,7 @@ namespace AgeOfVillages.Sim
         /// <summary>
         /// Where a recalled hero lands: walking the ring 2 tiles outside the hall footprint from position
         /// Slot * ringLength / TeamSize, the centre of the first in-bounds tile with no building and no other living hero
-        /// of its team on it; the builder's start tile when none is free.
+        /// of its team on it (and not <see cref="ShutIn"/>); the builder's start tile when none is free.
         /// </summary>
         public static Vec2i ArrivalPoint(MatchState s, GameDefs d, HeroState h)
         {
@@ -65,7 +65,7 @@ namespace AgeOfVillages.Sim
                 else if (i < w + ht) t = new TilePos(x1, y0 + i - w);
                 else if (i < 2 * w + ht) t = new TilePos(x1 - (i - w - ht), y1);
                 else t = new TilePos(x0, y1 - (i - 2 * w - ht));
-                if (!s.Map.InBounds(t.X, t.Y) || s.Occupancy.BuildingAt(t) != 0) continue;
+                if (!s.Map.InBounds(t.X, t.Y) || s.Occupancy.BuildingAt(t) != 0 || ShutIn(s, d, h.Owner, Geo.TileCenter(t))) continue;
                 bool taken = false;
                 for (int slot = 0; slot < s.TeamSize && !taken; slot++)
                 {
@@ -77,6 +77,16 @@ namespace AgeOfVillages.Sim
                 if (!taken) return Geo.TileCenter(t);
             }
             return Geo.TileCenter(Match.BuilderStart(s, o, hall));
+        }
+
+        /// <summary>The core game: whether the owner's own houses shut this place in, with no way out of the town.</summary>
+        public static bool ShutIn(MatchState s, GameDefs d, int owner, Vec2i p)
+        {
+            if (!Stream.On(s)) return false;
+            int x = p.X / Geo.Tile, y = p.Y / Geo.Tile;
+            var ground = OpenGround.Of(s);
+            ground.Block(s, d, owner, 0, 0, 0, 0);
+            return ground.IsOpen(x, y) && !ground.LeadsOut(owner, ground.PieceOf(x, y));
         }
 
         // The i-th waypoint's centre in the owner's walking order (see Lanes.Backwards).

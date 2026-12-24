@@ -1,0 +1,154 @@
+using System.Linq;
+using NUnit.Framework;
+
+namespace AgeOfVillages.Sim.Tests
+{
+    /// <summary>The core game's heroes as a player sees them: nobody stands about while there is something to do.</summary>
+    public class StreamHeroLifeTests
+    {
+        // A core match with no soldiers but the test's own; the enemy's heroes wait far away.
+        static Match New()
+        {
+            var m = new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.Badlands, 1), Seed = 1, TeamSize = 5, HouseRules = "stream" }, TestWorld.LoadDefs());
+            m.State.Units.RemoveAll(u => !u.IsHero || u.Owner == 1);
+            foreach (var h in m.State.Heroes) if (h.Owner == 1) { h.UnitId = 0; h.Mode = HeroMode.Dead; h.RespawnTicks = 1000000000; }
+            return m;
+        }
+
+        // An enemy soldier that stands where it is put.
+        static Unit Intruder(Match m, Vec2i at)
+        {
+            m.Defs.units[DefIndex.Unit(m.Defs, "deputy")].speed = 0;
+            return DeepTestWorld.Soldier(m, 1, at);
+        }
+
+        static int Dealt(Match m) { return m.State.Heroes.Where(h => h.Owner == 0).Sum(h => TeamSystem.Of(m.State, h).Dealt); }
+
+        // Minute 16:24 of a player's match: soldiers on the town's land, a row of houses between them and the hall, and
+        // five healthy heroes that stood at the hall for half a minute, because none of them had a straight line to a soldier.
+        [Test]
+        public void HeroesAtHomeGoRoundTheHousesToAnIntruder()
+        {
+            var m = New();
+            var hall = Defence.HallCentre(m.State, m.Defs, 0);
+            var o = m.State.Map.TownHalls[0];
+            for (int x = -8; x < 12; x += 2) TestWorld.CompleteBuilding(m, 0, "house", o.X + x, o.Y + 8);
+            var foe = Intruder(m, new Vec2i(hall.X, hall.Y + 12000));
+            Assert.IsTrue(Defence.InZone(m.State, m.Defs, 0, foe.Pos), "it stands on the town's land");
+            TestWorld.Run(m, 200);
+            Assert.Greater(Dealt(m), 0, "in twenty seconds a hero has reached it");
+        }
+
+        // Four houses round the tile, so nothing on it can leave.
+        static void Shut(Match m, Vec2i p)
+        {
+            int x = p.X / Geo.Tile, y = p.Y / Geo.Tile;
+            foreach (var at in new[] { new TilePos(x - 2, y), new TilePos(x + 1, y - 1), new TilePos(x - 1, y - 2), new TilePos(x, y + 1) })
+                TestWorld.CompleteBuilding(m, 0, "house", at.X, at.Y);
+        }
+
+        // In nine of thirty-two measured matches a hero came home into such a yard and stood there for five to twenty-three minutes.
+        [Test]
+        public void AHeroRidingHomeDoesNotLandInAYardShutInByHouses()
+        {
+            var m = New();
+            var h = Teams.At(m.State, 0, 0);
+            var yard = HeroRoute.ArrivalPoint(m.State, m.Defs, h);
+            Shut(m, yard);
+            var lands = HeroRoute.ArrivalPoint(m.State, m.Defs, h);
+            Assert.IsTrue(lands.X != yard.X || lands.Y != yard.Y, "it lands where it can walk on");
+        }
+
+        [Test]
+        public void AHeroShutInByANewHouseGetsOut()
+        {
+            var m = New();
+            var h = Teams.At(m.State, 0, 0);
+            var hero = HeroSystem.HeroUnit(m.State, h);
+            var yard = hero.Pos = HeroRoute.ArrivalPoint(m.State, m.Defs, h);
+            Shut(m, yard);
+            TestWorld.Run(m, 200);
+            Assert.Greater(Geo.DistSq(hero.Pos, yard), 10000L * 10000, "twenty seconds later it is on its way");
+        }
+
+        // A wide piece of open ground, away from both towns.
+        static TilePos Open(Match m, int w, int h)
+        {
+            var s = m.State;
+            for (int y = 24; y < s.Map.Height - 24; y++)
+                for (int x = 24; x < s.Map.Width - 24; x++)
+                {
+                    bool free = true;
+                    for (int k = 0; k < w * h && free; k++)
+                    {
+                        var at = new TilePos(x + k % w, y + k / w);
+                        free = s.Occupancy.BuildingAt(at) == 0 && !TerrainRules.Blocks(s, at);
+                    }
+                    if (free) return new TilePos(x, y);
+                }
+            throw new AssertionException("no open ground of " + w + " by " + h);
+        }
+
+        // A yard that is open only at the back, between a hero and where it wants to go. It walked in, went one step back
+        // by the way round, saw three free tiles ahead and walked in again: it stood there until something else called it.
+        [Test]
+        public void AHeroGoesRoundAYardAndDoesNotTurnBackIntoIt()
+        {
+            var m = New();
+            var o = Open(m, 24, 14);
+            for (int x = 4; x < 12; x += 2) { TestWorld.CompleteBuilding(m, 0, "house", o.X + x, o.Y + 2); TestWorld.CompleteBuilding(m, 0, "house", o.X + x, o.Y + 10); }
+            for (int y = 2; y < 12; y += 2) TestWorld.CompleteBuilding(m, 0, "house", o.X + 12, o.Y + y);
+            var h = Teams.At(m.State, 0, 0);
+            var hero = HeroSystem.HeroUnit(m.State, h);
+            var plan = TeamSystem.Of(m.State, h);
+            hero.Pos = Geo.TileCenter(new TilePos(o.X + 6, o.Y + 6));
+            h.Mode = HeroMode.Lane;
+            plan.HasWalk = true;
+            plan.WalkTo = Geo.TileCenter(new TilePos(o.X + 20, o.Y + 6));
+            for (int i = 0; i < 300; i++) MovementSystem.Step(m.State, m.Defs);
+            Assert.Less(Geo.DistSq(hero.Pos, plan.WalkTo), 1000L * 1000, "in thirty seconds it is there");
+        }
+
+        // Heroes at the hall wanted a Powder House in the middle of a block of houses, and stood fifteen seconds for it each time.
+        [Test]
+        public void AHeroTurnsAsideOnlyToAWellItCanWalkTo()
+        {
+            var m = New();
+            var s = m.State;
+            var o = s.Map.TownHalls[0];
+            var well = TestWorld.CompleteBuilding(m, 0, "powderhouse", o.X + 8, o.Y + 8);
+            well.Workers = 1;
+            well.Cooldown = 2;
+            WellSystem.Step(s, m.Defs); // the first well makes the system live
+            well.Cooldown = 0;
+            var h = Teams.At(s, 0, 0);
+            var hero = HeroSystem.HeroUnit(s, h);
+            hero.Pos = HeroRoute.ArrivalPoint(s, m.Defs, h);
+            Assert.IsTrue(WellSystem.Steer(s, m.Defs, h, hero, HeroMode.Lane, false, out _), "open ground all round it");
+            for (int k = 0; k < 9; k++) if (k != 4) TestWorld.CompleteBuilding(m, 0, "house", o.X + 6 + k % 3 * 2, o.Y + 6 + k / 3 * 2);
+            Assert.IsFalse(WellSystem.Steer(s, m.Defs, h, hero, HeroMode.Lane, false, out _), "houses all round it");
+        }
+
+        // A hero may stand still for one reason, and the rules can say which: the tower ahead is too strong without soldiers.
+        [Test]
+        public void AHeroThatStandsOutInTheFieldSaysItWaitsForSoldiers()
+        {
+            var m = New();
+            var h = Teams.At(m.State, 0, 0);
+            var at = default(Vec2i);
+            int still = 0, waits = 0;
+            for (int i = 0; i < 1500; i++)
+            {
+                m.State.Units.RemoveAll(u => !u.IsHero);
+                m.Tick();
+                var hero = HeroSystem.HeroUnit(m.State, h);
+                still = hero.Pos.X == at.X && hero.Pos.Y == at.Y ? still + 1 : 0;
+                at = hero.Pos;
+                if (still < 20 || Defence.InZone(m.State, m.Defs, 0, at)) continue;
+                Assert.AreEqual(HeroTask.WaitsForSoldiers, HeroNow.Of(m.State, m.Defs, h));
+                waits++;
+            }
+            Assert.Greater(waits, 0, "nobody comes with it, so it waits outside the first tower");
+        }
+    }
+}

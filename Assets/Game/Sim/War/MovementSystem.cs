@@ -428,6 +428,12 @@ namespace AgeOfVillages.Sim
                 t.RecallTicks = 0;
                 return true;
             }
+            // The core game: a hero in a yard that houses have shut climbs out, to where a ride home ends.
+            if (HeroRoute.ShutIn(s, d, h.Owner, u.Pos))
+            {
+                var open = HeroRoute.ArrivalPoint(s, d, h);
+                if (!HeroRoute.ShutIn(s, d, h.Owner, open)) { u.Pos = open; return true; }
+            }
             // Badlands railway: off the track before the train comes, whatever the hero was doing.
             if (TrainSystem.Dodge(s, d, u, out var away) || NightFreight.Dodge(s, d, u, out away))
             {
@@ -460,12 +466,15 @@ namespace AgeOfVillages.Sim
                     chase = false;
                     return false;
                 case HeroMode.Defend:
-                    return HoldBehindWall(s, d, u, def);
+                    if (HoldBehindWall(s, d, u, def)) return true;
+                    // The core game: with nobody in sight it goes round the houses to the intruder; it stood at the hall before.
+                    if (Stream.On(s) && u.TargetEntityId == 0 && Defence.EnemyInZone(s, d, h.Owner, out var foe)) { detour = Detour(s, d, u, foe); defending = detour == null; }
+                    return false;
                 case HeroMode.Retreat:
                     // QA 2 I1: backing off on a team call, the hero walks to the call's hold point (its front
                     // structure), not all the way home; any other retreat takes the field home.
                     if (t == null || !t.HasWalk) return false;
-                    return WalkStraight(s, d, u, def, t.WalkTo, ref chase, ref defending, ref detour);
+                    return WalkStraight(s, d, u, def, t, ref chase, ref defending, ref detour);
                 case HeroMode.Fight:
                     return false;
             }
@@ -478,9 +487,7 @@ namespace AgeOfVillages.Sim
             long dist = CeilSqrt(dx * dx + dy * dy);
             int gap = h.Mode == HeroMode.Group && d.team != null ? d.team.followGap : 0;
             if (dist <= gap) return true;
-            long ahead = d.team != null ? d.team.walkLookAhead : 0;
-            var look = dist <= ahead ? to : new Vec2i(u.Pos.X + (int)(dx * ahead / dist), u.Pos.Y + (int)(dy * ahead / dist));
-            if (!ClearApproach(s, u.Pos, look, 0, 0) || TerrainRules.Scorches(s, u.Pos, look)) // hazards round: lava ahead, the field decides
+            if (!WayClear(s, d, u, t, dist))
             {
                 chase = false;
                 defending = false;
@@ -506,15 +513,30 @@ namespace AgeOfVillages.Sim
             return f != null && f.Cost(TileOf(u.Pos)) != FlowField.Unreachable ? f : null;
         }
 
-        // Straight toward the point while the way ahead is clear (true: moved); else false for one step of the field.
-        static bool WalkStraight(MatchState s, GameDefs d, Unit u, UnitDef def, Vec2i to, ref bool chase, ref bool defending, ref FlowField detour)
+        /// <summary>Whether the hero gets to the point, straight or round what stands between.</summary>
+        internal static bool CanWalkTo(MatchState s, GameDefs d, Unit u, Vec2i to) { return Detour(s, d, u, to) != null; }
+
+        // Whether the hero walks straight toward its WalkTo, dist away: the next walkLookAhead of the line are clear. In
+        // the core game one that had to go round something keeps to the way round until the whole line is clear: it turned
+        // back into the same corner at the first free step before, and stood there.
+        static bool WayClear(MatchState s, GameDefs d, Unit u, TeamHero t, long dist)
         {
+            var to = t.WalkTo;
+            long ahead = t.Round ? dist : d.team != null ? d.team.walkLookAhead : 0;
+            var look = dist <= ahead ? to : new Vec2i(u.Pos.X + (int)((to.X - u.Pos.X) * ahead / dist), u.Pos.Y + (int)((to.Y - u.Pos.Y) * ahead / dist));
+            bool clear = ClearApproach(s, u.Pos, look, 0, 0) && !TerrainRules.Scorches(s, u.Pos, look); // hazards round: lava ahead, the field decides
+            t.Round = !clear && Stream.On(s);
+            return clear;
+        }
+
+        // Straight toward the hero's WalkTo while the way ahead is clear (true: moved); else false for one step of the field.
+        static bool WalkStraight(MatchState s, GameDefs d, Unit u, UnitDef def, TeamHero t, ref bool chase, ref bool defending, ref FlowField detour)
+        {
+            var to = t.WalkTo;
             long dx = to.X - u.Pos.X, dy = to.Y - u.Pos.Y;
             long dist = CeilSqrt(dx * dx + dy * dy);
             if (dist == 0) return true;
-            long ahead = d.team != null ? d.team.walkLookAhead : 0;
-            var look = dist <= ahead ? to : new Vec2i(u.Pos.X + (int)(dx * ahead / dist), u.Pos.Y + (int)(dy * ahead / dist));
-            if (!ClearApproach(s, u.Pos, look, 0, 0) || TerrainRules.Scorches(s, u.Pos, look)) { chase = false; defending = false; detour = Detour(s, d, u, to); return false; }
+            if (!WayClear(s, d, u, t, dist)) { chase = false; defending = false; detour = Detour(s, d, u, to); return false; }
             Chase(s, u, to, def.speed, 0);
             return true;
         }

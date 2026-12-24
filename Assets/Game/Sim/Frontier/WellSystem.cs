@@ -317,6 +317,7 @@ namespace AgeOfVillages.Sim
                 var at = MovementSystem.NearestPoint(d, b, hero.Pos);
                 long sq = Geo.DistSq(at, hero.Pos);
                 if (sq > (long)w.seek * w.seek || sq >= bestSq || !Needs(s, d, h, hero, g, w, level)) continue;
+                if (Stream.On(s) && !MovementSystem.CanWalkTo(s, d, hero, at)) continue; // houses shut it in
                 bestSq = sq; to = at;
             }
             if (bestSq == long.MaxValue) { g.SeekTicks = 0; return false; }
