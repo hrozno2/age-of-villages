@@ -1,17 +1,22 @@
-# One measurement for lane/match-log: how long an address the systems' browsers take. No secrets, read-only.
-name: Long address
-on: { push: { branches: [lane/match-log], paths: [.github/workflows/long-address.yml] } }
+# For lane/match-log only, gone before it is handed in: the form's tests with stand-ins for Unity. No secrets, read-only.
+name: Match log form
+on: { push: { branches: [lane/match-log], paths: [Tools/FormTests/**] } }
 permissions: { contents: read }
 jobs:
-  open:
-    strategy: { fail-fast: false, matrix: { os: [ubuntu-latest] } }
-    runs-on: ${{ matrix.os }}
+  form:
+    runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: { persist-credentials: false, sparse-checkout: Tools/other-machines }
-      - shell: bash
-        run: |
-          if [ "$RUNNER_OS" = Linux ]; then Xvfb :99 -screen 0 1366x768x24 & printf '#!/bin/sh\nexec google-chrome --no-sandbox --no-first-run --password-store=basic --user-data-dir=/tmp/profile "$@"\n' > /tmp/web; chmod +x /tmp/web; export DISPLAY=:99 BROWSER=/tmp/web; sleep 2; xdg-open --version; fi
-          PY=python3; [ "$RUNNER_OS" = Windows ] && PY=python
-          $PY Tools/other-machines/long-address.py
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            Assets/Game/Sim
+            Assets/Game/Sim.Tests
+            Assets/Game/Data
+            Assets/Game/View
+            Assets/Game/View.Tests
+            Tools
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with: { dotnet-version: "8.0.x" }
+      - run: dotnet test Tools/FormTests --nologo -v q --filter "FullyQualifiedName~MatchLogFormTest|FullyQualifiedName~BugReportTest|FullyQualifiedName~MatchLogTests" --logger "console;verbosity=detailed"
