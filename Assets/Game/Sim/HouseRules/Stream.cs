@@ -457,9 +457,11 @@ namespace AgeOfVillages.Sim
 
         /// <summary>
         /// The small step that takes a marching soldier to its own place across the trail, so a stream fills the trail
-        /// instead of walking in single file. False for a hero, a fighter with a target and one far off its trail.
+        /// instead of walking in single file. False for a hero, a fighter with a target, one far off its trail, and where
+        /// the way does not lead on along the trail: before a building that stands on it the way goes across, and a step
+        /// back to its place would undo that for good.
         /// </summary>
-        internal static bool Side(MatchState s, Unit u, out Vec2i step)
+        internal static bool Side(MatchState s, GameDefs d, Unit u, out Vec2i step)
         {
             step = default(Vec2i);
             if (u.IsHero || u.Owner < 0 || u.Owner >= s.Players.Length || u.TargetEntityId != 0 || u.Lane < 0 || u.Lane >= s.Map.Lanes.Length) return false;
@@ -481,7 +483,12 @@ namespace AgeOfVillages.Sim
             long go = (u.Id * 7 % 5 - 2) * 700 - best;
             go = go > 90 ? 90 : go < -90 ? -90 : go;
             step = new Vec2i((int)(bx * go / 1000), (int)(by * go / 1000));
-            return true;
+            var at = new TilePos((u.Pos.X + step.X) / Geo.Tile, (u.Pos.Y + step.Y) / Geo.Tile);
+            var next = LaneRoutes.Field(s, d, u.Owner, u.Lane, s.Players[u.Owner].TargetId)?.Next(at) ?? at;
+            long nx = next.X - at.X, ny = next.Y - at.Y;
+            long along = nx * by - ny * bx, across = nx * bx + ny * by;
+            if (Lanes.Backwards(s, u.Lane, u.Owner)) along = -along;
+            return along > 0 && along >= Math.Abs(across);
         }
 
         /// <summary>The share of a hero's hit the soldiers round its target take: grows with its level, so a grown hero holds a crowd and only a bigger one overwhelms it.</summary>
