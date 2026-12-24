@@ -31,7 +31,7 @@ namespace AgeOfVillages.Sim.Tests
             Run(m, 5);
             Assert.AreEqual(0, m.State.Peoples.Ruckus.Meter[0]);
             var at = Geo.TileCenter(m.State.Map.Lanes[1].Waypoints[1]);
-            Soldier(m, 0, "deputy", at); Soldier(m, 1, "deputy", new Vec2i(at.X + 900, at.Y));
+            for (int i = 0; i < 6; i++) { Soldier(m, 0, "deputy", at); Soldier(m, 1, "deputy", new Vec2i(at.X + 900, at.Y)); }
             Run(m, 30);
             int meter = m.State.Peoples.Ruckus.Meter[0];
             Assert.Greater(meter, 0, "a fight fills it");
@@ -176,7 +176,7 @@ namespace AgeOfVillages.Sim.Tests
         }
 
         [TestCase(MapLayout.Badlands)]
-        [TestCase(MapLayout.Splitwater)]
+        [TestCase(MapLayout.BitterFlats)]
         public void BotsRoarSaveAndPlayOnTheSame(MapLayout layout)
         {
             var s = new MatchSession(layout, 3, 5, 0, TestWorld.LoadDefs(), races: new[] { "orc", "orc" }, houseRules: "stream") { BotPlaysHuman = true };

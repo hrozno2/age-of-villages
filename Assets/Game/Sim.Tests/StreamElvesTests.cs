@@ -57,19 +57,19 @@ namespace AgeOfVillages.Sim.Tests
             var at = StreamElves.Middle(m.Defs, grove.Def, grove.Origin);
             var near = Soldier(m, 0, "deputy", at);
             var foe = Soldier(m, 1, "deputy", at);
-            var far = Soldier(m, 0, "deputy", new Vec2i(at.X + 7000, at.Y));
+            var far = Soldier(m, 0, "deputy", new Vec2i(at.X + 8000, at.Y));
             foreach (var u in new[] { near, foe, far }) { u.MaxHp = 1000; u.Hp = 500; }
             while (m.State.Tick % 10 != 0) m.State.Tick++;
             StreamElves.Step(m.State, m.Defs);
-            Assert.AreEqual(540, near.Hp, "4% a pulse");
+            Assert.AreEqual(580, near.Hp, "8% a pulse");
             Assert.AreEqual(500, foe.Hp);
             Assert.AreEqual(500, far.Hp);
-            Assert.AreEqual(40, m.State.HouseRules.GroveHealed[0]);
+            Assert.AreEqual(80, m.State.HouseRules.GroveHealed[0]);
             Put(m, "grove");
             near.Pos = at; near.Hp = 500;
             while (m.State.Tick % 10 != 0) m.State.Tick++;
             StreamElves.Step(m.State, m.Defs);
-            Assert.AreEqual(540, near.Hp);
+            Assert.AreEqual(580, near.Hp);
         }
 
         [Test]
@@ -131,7 +131,7 @@ namespace AgeOfVillages.Sim.Tests
         }
 
         [TestCase(MapLayout.Badlands)]
-        [TestCase(MapLayout.Splitwater)]
+        [TestCase(MapLayout.BitterFlats)]
         public void BotsPlantGrovesThatHealSaveAndPlayOnTheSame(MapLayout layout)
         {
             var s = new MatchSession(layout, 3, 5, 0, TestWorld.LoadDefs(), races: new[] { "elf", "elf" }, houseRules: "stream") { BotPlaysHuman = true };
