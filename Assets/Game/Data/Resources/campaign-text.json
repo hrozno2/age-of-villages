@@ -769,12 +769,12 @@
     },
     "t03": {
       "reason": "The rail yard pays the whole south, and the pay train is stopped under the enemy's guns.",
-      "goal": "Bring down two enemy towers so that the train can roll.",
+      "goal": "Bring down three enemy towers so that the train can roll.",
       "twist": "Last month's train came in empty, with that same odd knot on its door."
     },
     "t04": {
       "reason": "The river meadows feed two nations. Fill your stores before the frost comes.",
-      "goal": "Carry in 2500 food before the frost.",
+      "goal": "Carry in 3500 food before the frost.",
       "twist": "Drovers ride in to help you after four minutes.",
       "defendTwist": "Drovers ride in to help the attackers after four minutes."
     },
@@ -790,12 +790,12 @@
     },
     "t07": {
       "reason": "The wharf is the quickest way to the islands. A storm has cut it off.",
-      "goal": "Bring down three enemy towers.",
+      "goal": "Bring down four enemy towers.",
       "twist": "The powder sheds have blown: the enemy's towers are already damaged."
     },
     "t08": {
       "reason": "The harbour watches three shipping lanes, and its guns watch the harbour.",
-      "goal": "Bring down two enemy towers.",
+      "goal": "Bring down three enemy towers.",
       "twist": "You land under fire. Your own towers start damaged.",
       "defendTwist": "The attackers land under your guns. Their towers start damaged."
     },
@@ -874,7 +874,7 @@
     },
     "t23": {
       "reason": "One rifle on this ridge can watch three valleys.",
-      "goal": "Bring down an enemy tower.",
+      "goal": "Bring down the two enemy towers.",
       "twist": "Mountain guides ride in to help you every six minutes.",
       "defendTwist": "Mountain guides ride in to help the attackers every six minutes."
     },
@@ -908,13 +908,13 @@
     },
     "t29": {
       "reason": "Under the great tree, people stand in ice. The relics in the woods are the seals on their door, and the hags' keepers want them too.",
-      "goal": "Bring two relics home to your Monastery before the keepers do.",
+      "goal": "Bring four of the five relics home to your Monastery before the keepers do.",
       "twist": "The first ancient elves to wake ride with you, and more follow every six minutes. The keepers send for help as well.",
       "defendTwist": "The attackers have woken sleepers of their own. More follow every six minutes, and help comes to you as well."
     },
     "t30": {
       "reason": "The seawall was broken from outside. The hags' mark is cut into the gate.",
-      "goal": "Bring down two enemy towers.",
+      "goal": "Bring down three enemy towers.",
       "twist": "The towers on the broken wall are damaged, but the covens send fresh soldiers through the gap every three minutes."
     },
     "t31": {
