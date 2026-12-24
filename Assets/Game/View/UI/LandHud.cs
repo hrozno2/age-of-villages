@@ -166,9 +166,11 @@ namespace AgeOfVillages.View
         public static string CampLeft(MatchState s, GameDefs d, Building b)
         {
             var kind = Gathering.CampResource(d, b.Def);
+            if (Stream.On(s) && kind != Resource.Wood) return "Never runs out";
             long there = Land.LeftFor(s, d, b, out int percent);
             int point = Gathering.PointOf(s, d, b);
             if (there <= 0) return Spent(kind, point >= 0 && s.Map.ResourcePoints[point].Tier == 0);
+            if (Stream.On(s)) return percent + "% of its wood is left"; // no amount and no minutes: a tree gives four times its wood there
             int minutes = Land.MinutesLeft(s, d, b.Owner, b.Def, b.Origin, out _);
             return there / 1000 + " " + Word(kind) + " left (" + percent + "%), about " + minutes + (minutes == 1 ? " minute" : " minutes");
         }

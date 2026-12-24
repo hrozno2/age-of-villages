@@ -53,14 +53,14 @@ namespace AgeOfVillages.View
             var kind = Gathering.CampResource(d, b.Def);
             int point = Gathering.PointOf(s, d, b);
             string rich = point >= 0 ? "richness " + Gathering.Richness(d, s.Map.ResourcePoints[point]) + "%" : Land.On(s) && kind == Resource.Wood ? "free forest" : "no point";
-            if (Land.On(s)) rich += "\n" + LandHud.CampLeft(s, d, b);
-            if (!b.Complete) return kind.ToString() + " camp, " + rich + ".";
+            string left = Land.On(s) ? "\n" + LandHud.CampLeft(s, d, b) : "";
+            if (!b.Complete) return kind.ToString() + " camp, " + rich + left + ".";
             Gathering.Haulers(s, b.Id, out int count, out int down);
             int trip = Gathering.TripTicks(s, d, b);
             long perMin = Gathering.PerMinute(s, d, b) / 1000;
             string line = "Haulers " + (count - down) + " at work" + (down > 0 ? ", " + down + " out of work" : "")
                 + "\nTrip " + (trip > 0 ? (trip / 10) + " s" : "no drop-off") + "  •  " + perMin + " " + kind.ToString().ToLowerInvariant() + "/min"
-                + "\n" + rich + ", load " + Gathering.Load(s, d, b) / 1000;
+                + "\n" + rich + ", load " + Gathering.Load(s, d, b) / 1000 + left;
             return line + EconSystem.CampLine(s, d, b, kind); // economy round: the point's yield and the storage limit
         }
 

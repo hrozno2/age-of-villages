@@ -390,7 +390,8 @@ namespace AgeOfVillages.View.Tests
             for (float until = Time.realtimeSinceStartup + 2f; !HoverCard.Open && Time.realtimeSinceStartup < until;) yield return null;
             Assert.IsTrue(HoverCard.Open, "and why, on hover");
             StringAssert.Contains("Haulers", HoverCard.Shown.AllText());
-            StringAssert.Contains("wood left", HoverCard.Shown.AllText());
+            StringAssert.Contains("of its wood is left", HoverCard.Shown.AllText());
+            yield return Shot(hudDoc, "core-camp-hover-" + Tag, 1366, 768);
             HoverCard.Hide();
         }
 
