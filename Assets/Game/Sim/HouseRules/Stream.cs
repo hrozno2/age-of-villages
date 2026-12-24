@@ -29,7 +29,7 @@ namespace AgeOfVillages.Sim
         /// <summary>Percent more health and damage of a building's soldiers for each level above its first.</summary>
         public int levelPercent;
         /// <summary>How near (milli-tiles) soldiers must stand to a fallen tower to count for whose spot it is (see Stream.WonSpot).</summary>
-        public int spotReach;
+        public int spotReach, tryMain;
         /// <summary>How many of a town's first soldiers a campaign's bonus makes stronger (see CampaignMatchHook).</summary>
         public int firstSoldiers;
         /// <summary>Everything onto one trail: how long, and the wait from its start to the next.</summary>
@@ -563,6 +563,19 @@ namespace AgeOfVillages.Sim
         /// <summary>How many living soldiers the building keeps going.</summary>
         public static int Room(GameDefs d, Building b) { var r = d.houseRules.stream; return Math.Max(1, r.perBuilding * r.everyTicks / Every(d, r, b)); }
 
+        // The trail most of the player's heroes hold.
+        static int HeroTrail(MatchState s, int player, int lanes)
+        {
+            int best = 0, most = -1;
+            for (int lane = 0; lane < lanes; lane++)
+            {
+                int n = 0;
+                foreach (var h in s.Heroes) if (h.Owner == player && h.Lane == lane) n++;
+                if (n > most) { most = n; best = lane; }
+            }
+            return best;
+        }
+
         /// <summary>The bot, now and then: everything onto the trail where the enemy has the fewest buildings left standing.</summary>
         internal static void Bot(MatchState s, GameDefs d, int player, List<Command> output)
         {
@@ -575,7 +588,8 @@ namespace AgeOfVillages.Sim
             // One main trail gets every other building: where the most enemy towers are down, else one that changes every
             // three minutes and is not the other town's.
             {
-                int lanes = Lanes.Count(s.Map), main = (s.Tick / 1800 + player) % lanes, n = 0;
+                int lanes = Lanes.Count(s.Map), main = (s.Tick / 1800 + (d.houseRules.stream.tryMain == 0 ? player : 0)) % lanes, n = 0;
+                if (d.houseRules.stream.tryMain == 2) main = HeroTrail(s, player, lanes);
                 for (int lane = 0; lane < lanes; lane++) if (FallenTowers(s, d, player, lane) > FallenTowers(s, d, player, main)) main = lane;
                 int pushed = Pushed(s, d, player); // a trail where the enemy pushes against its own tower comes first
                 if (pushed >= 0) main = pushed;
