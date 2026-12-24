@@ -35,10 +35,10 @@ namespace AgeOfVillages.Sim
         public BuildingDef building;
     }
 
-    /// <summary>A hawk in the air: it sees round it until nobody feeds it any more.</summary>
+    /// <summary>A hawk in the air: it sees round it.</summary>
     public sealed class Hawk
     {
-        public int Owner, Food;
+        public int Owner;
         public Vec2i Pos;
     }
 
@@ -165,35 +165,42 @@ namespace AgeOfVillages.Sim
             if (worst != null) StreamStats.Heal(s, d, worst, medic.Damage);
         }
 
-        // A hawker flies one out wherever its town has none near by; a hawk with no hawker near goes hungry and leaves.
+        // Every working Hawk House has a hawk at every hawkApart of its trail, outside the towns.
         static void Hawks(MatchState s, GameDefs d, StreamRules r, HouseRuleState st)
         {
-            long feed = (long)r.hawkFeedReach * r.hawkFeedReach;
-            for (int i = st.Hawks.Count - 1; i >= 0; i--)
-            {
-                var hawk = st.Hawks[i];
-                if (s.Tick % 10 == 0)
-                    foreach (var u in s.Units)
-                    {
-                        if (u.Owner != hawk.Owner || u.Hp <= 0 || Geo.DistSq(u.Pos, hawk.Pos) > feed) continue;
-                        var k = Of(d, u);
-                        if (k == null || k.help != "hawk") continue;
-                        hawk.Food = r.hawkFoodTicks;
-                        break;
-                    }
-                if (--hawk.Food <= 0) st.Hawks.RemoveAt(i);
-            }
             if (s.Tick % 20 != 0) return;
-            long apart = (long)r.hawkApart * r.hawkApart;
-            foreach (var u in s.Units)
+            st.Hawks.Clear();
+            foreach (var post in st.Posts)
             {
-                if (u.Hp <= 0) continue;
-                var k = Of(d, u);
-                if (k == null || k.help != "hawk" || Defence.InZone(s, d, u.Owner, u.Pos)) continue;
-                bool has = false;
-                foreach (var h in st.Hawks) if (h.Owner == u.Owner && Geo.DistSq(h.Pos, u.Pos) < apart) { has = true; break; }
-                if (!has) st.Hawks.Add(new Hawk { Owner = u.Owner, Food = r.hawkFoodTicks, Pos = u.Pos });
+                var b = s.Buildings.Find(x => x.Id == post.Building);
+                if (!Stream.Works(d, b)) continue;
+                var k = r.kinds.Find(x => x.unit == d.buildings[b.Def].unlocksUnit);
+                if (k == null || k.help != "hawk") continue;
+                for (int lane = 0; lane < s.Map.Lanes.Length; lane++)
+                    if (post.Lane == lane || post.Lane == s.Map.Lanes.Length) HawksAlong(s, d, r, st, b.Owner, s.Map.Lanes[lane].Waypoints);
             }
+        }
+
+        static void HawksAlong(MatchState s, GameDefs d, StreamRules r, HouseRuleState st, int owner, TilePos[] way)
+        {
+            long apart = (long)r.hawkApart * r.hawkApart;
+            for (int i = 0; i + 1 < way.Length; i++)
+            {
+                Vec2i a = Geo.TileCenter(way[i]), b = Geo.TileCenter(way[i + 1]);
+                long len = ObjectiveSystem.ISqrt(Geo.DistSq(a, b));
+                for (long k = 0; k < len; k += Geo.Tile)
+                {
+                    var at = new Vec2i((int)(a.X + (b.X - a.X) * k / len), (int)(a.Y + (b.Y - a.Y) * k / len));
+                    if (st.Hawks.Exists(h => h.Owner == owner && Geo.DistSq(h.Pos, at) < apart) || InATown(s, d, at)) continue;
+                    st.Hawks.Add(new Hawk { Owner = owner, Pos = at });
+                }
+            }
+        }
+
+        static bool InATown(MatchState s, GameDefs d, Vec2i at)
+        {
+            for (int p = 0; p < s.Map.TownHalls.Length; p++) if (Defence.InZone(s, d, p, at)) return true;
+            return false;
         }
     }
 }

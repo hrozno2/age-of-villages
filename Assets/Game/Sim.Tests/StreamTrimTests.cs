@@ -227,5 +227,89 @@ namespace AgeOfVillages.Sim.Tests
             Assert.AreEqual(m.Defs.buildings[house].costWood, wood);
             Assert.AreEqual(m.Defs.buildings[house].costGold, gold);
         }
+
+        // ---- The owner's five cuts of 24 December ----
+
+        [Test]
+        public void HeroesTakeNoStanceAndNoFocusInTheCoreGame()
+        {
+            foreach (bool core in new[] { false, true })
+            {
+                var m = New(core);
+                m.Enqueue(new SetHeroStance { Player = 0, Hero = 0, Stance = HeroStance.Bold });
+                m.Enqueue(new SetHeroFocus { Player = 0, Hero = 0, Focus = HeroFocus.Guard });
+                m.Tick();
+                var h = Teams.At(m.State, 0, 0);
+                Assert.AreEqual(core ? HeroStance.Steady : HeroStance.Bold, h.Stance);
+                Assert.AreEqual(core ? HeroFocus.Push : HeroFocus.Guard, h.Focus);
+            }
+        }
+
+        [Test]
+        public void AnOlderSaveOfTheCoreGameLosesItsHeroOrders()
+        {
+            var d = TestWorld.LoadDefs();
+            var live = new MatchSession(MapLayout.Badlands, 3, 5, 0, d, houseRules: "stream");
+            for (int i = 0; i < 50; i++) live.Step();
+            live.Match.State.Heroes[0].Stance = HeroStance.Bold;
+            live.Match.State.Heroes[0].Focus = HeroFocus.Guard;
+            var today = TestWorld.LoadDefs();
+            today.rules.heroRetreatPercent[1]++; // other defs than the save's: an older version
+            var save = SaveFile.Parse(SaveFile.From(live).Write());
+            var h = Snapshot.Restore(save, today, new List<string>()).Match.State.Heroes[0];
+            Assert.AreEqual(HeroStance.Steady, h.Stance);
+            Assert.AreEqual(HeroFocus.Push, h.Focus);
+        }
+
+        [Test]
+        public void EveryWeatherDoesOneThingInTheCoreGame()
+        {
+            var d = TestWorld.LoadDefs();
+            Assert.IsEmpty(DefIndex.Validate(d));
+            var ids = d.weather.weather.Where(w => w.onTicks > 0).Select(w => w.id).ToList();
+            foreach (var id in ids)
+            {
+                var m = New(weather: id);
+                var w = m.State.Weather;
+                Assert.IsNotNull(w, id);
+                Assert.AreEqual(w.says, WeatherSystem.Effects(w, m.Defs), id);
+                Assert.IsFalse(w.says.Contains("%"), id);
+                Assert.AreEqual(0, w.fighterHpPercent | w.buildingHpPercent | w.heroXpPercent, id);
+                Assert.AreEqual(id, New(false, id).State.Weather.id);
+                StringAssert.Contains(id == "twister" ? "tiles a second" : id == "thunder" ? "lightning" : "%", WeatherSystem.Effects(New(false, id).State.Weather, m.Defs), "the old game keeps its numbers");
+            }
+            d.houseRules.stream.weather[0].moveSpeedPercent = -5;
+            Assert.IsTrue(DefIndex.Validate(d).Any(e => e.Contains("exactly one thing")), "a second effect is refused");
+        }
+
+        [Test]
+        public void OnlyFogAndAshShortenSightInTheCoreGame()
+        {
+            var sight = JsonUtility.FromJson<SightDefs>(File.ReadAllText("Assets/Game/Data/Resources/sight.json"));
+            foreach (var id in new[] { "fog", "ash", "dust", "rain" })
+            {
+                var m = New(weather: id);
+                m.State.Tick = m.State.Weather.startTick + 1;
+                Assert.AreEqual(100 + m.State.Weather.sightPercent, new Sight(sight, m.Defs).Percent(m.State), id);
+                Assert.AreEqual(id == "fog" || id == "ash", m.State.Weather.sightPercent < 0, id);
+            }
+        }
+
+        [Test]
+        public void ThereAreNoFortifiedCampsAndNoEscortsInTheCoreGame()
+        {
+            foreach (bool core in new[] { false, true })
+            {
+                var m = New(core);
+                Rich(m);
+                m.State.Players[0].Population = 60;
+                Put(m, 0, "sheriff");
+                Run(m, 300);
+                m.Enqueue(new SetHaulerEscort { Player = 0, On = true });
+                Run(m, 2);
+                Assert.AreEqual(!core, FortSystem.Side(m.State, 0).Escorts);
+                Assert.AreEqual(core ? FortResult.Unavailable : FortResult.NotACamp, FortSystem.CheckFortify(m.State, m.Defs, 0, m.State.Buildings.First(b => b.Owner == 0).Id));
+            }
+        }
     }
 }

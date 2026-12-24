@@ -224,18 +224,32 @@ namespace AgeOfVillages.Sim.Tests
         }
 
         [Test]
-        public void AHawkSeesUntilNobodyFeedsIt()
+        public void AHawkHouseKeepsTheFogOffItsTrailAndNoOther()
         {
             var m = New();
-            var at = Geo.TileCenter(new TilePos(m.State.Map.Width / 2, m.State.Map.Height / 2));
-            var u = new Unit { Id = 900000, Owner = 0, Def = DefIndex.Unit(m.Defs, "hawker"), Pos = at, Hp = 5000, MaxHp = 5000, Damage = 1, CooldownTicks = 10, Lane = 1 };
-            m.State.Units.Add(u);
+            Rich(m);
+            m.Defs.houseRules.stream.board = null; // every kind at once
+            m.State.Players[0].Population = 60;
+            var house = Put(m, 0, "hawkhouse");
+            m.Enqueue(new SetBuildingLane { Player = 0, BuildingId = house.Id, Lane = 0 });
+            for (int i = 0; i < 600 && m.State.HouseRules.Hawks.Count == 0; i++) m.Tick();
             Run(m, 40);
-            Assert.AreEqual(1, m.State.HouseRules.Hawks.Count(h => h.Owner == 0));
-            u.Hp = 0;
-            Run(m, m.Defs.houseRules.stream.hawkFoodTicks + 20);
-            Assert.AreEqual(0, m.State.HouseRules.Hawks.Count(h => h.Owner == 0), "hungry hawks leave");
+            var sight = new Sight(UnityEngine.JsonUtility.FromJson<SightDefs>(System.IO.File.ReadAllText("Assets/Game/Data/Resources/sight.json")), m.Defs);
+            var units = m.State.Units.ToList();
+            m.State.Units.Clear(); // what the hawks see, not the soldiers and heroes
+            Assert.IsTrue(sight.CanSee(m.State, 0, Middle(m, 0)), "its own trail");
+            Assert.IsFalse(sight.CanSee(m.State, 0, Middle(m, 2)), "not another");
+            Assert.IsFalse(sight.CanSee(m.State, 0, m.State.Map.TownHalls[1]), "nor the enemy's town");
+            m.State.Units.AddRange(units.Where(u => u.IsHero)); // no hawker lives
+            m.State.HouseRules.Posts.Find(p => p.Building == house.Id).Wait = 100000;
+            Run(m, 400);
+            Assert.IsNotEmpty(m.State.HouseRules.Hawks, "hawks need no food");
+            house.Hp = 0;
+            Run(m, 21);
+            Assert.IsEmpty(m.State.HouseRules.Hawks, "they go with their house");
         }
+
+        static TilePos Middle(Match m, int lane) { var w = m.State.Map.Lanes[lane].Waypoints; return w[w.Length / 2]; }
 
         [Test]
         public void TheWallGoesUpOnceAndEveryTowerCanBeMended()

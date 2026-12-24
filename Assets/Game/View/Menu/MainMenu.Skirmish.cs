@@ -87,8 +87,8 @@ namespace AgeOfVillages.View
 
         WeatherDef WeatherOf(string id)
         {
-            if (string.IsNullOrEmpty(id) || defs == null || defs.weather == null || defs.weather.weather == null) return null;
-            foreach (var w in defs.weather.weather) if (w != null && w.id == id && w.onTicks > 0) return w;
+            if (string.IsNullOrEmpty(id) || defs == null) return null;
+            foreach (var w in WeatherSystem.List(defs, houseRules)) if (w != null && w.id == id && w.onTicks > 0) return w;
             return null;
         }
 

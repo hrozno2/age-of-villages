@@ -412,8 +412,9 @@ namespace AgeOfVillages.View.Tests
             var ghost = s.Units.First(u => u.Id == s.HouseRules.GhostId);
             var near = new Vec2i(spot.X + 12000, spot.Y + 3000);
             ghost.Pos = near;
-            s.HouseRules.Hawks.Insert(0, new Hawk { Owner = me, Food = 600, Pos = near });
-            s.HouseRules.Hawks.Insert(0, new Hawk { Owner = me, Food = 600, Pos = new Vec2i(near.X - 3000, near.Y + 1500) });
+            yield return SimWait.Ticks(runner, 21 - s.Tick % 20); // just after the hawks were counted, so these two stay a while
+            s.HouseRules.Hawks.Insert(0, new Hawk { Owner = me, Pos = near });
+            s.HouseRules.Hawks.Insert(0, new Hawk { Owner = me, Pos = new Vec2i(near.X - 3000, near.Y + 1500) });
             yield return SimWait.Ticks(runner, 2);
             rig.LookAt(WorldSpace.FromMilli(near), 14f);
             for (int f = 0; f < 20; f++) yield return null;
