@@ -365,6 +365,7 @@ namespace AgeOfVillages.View
             for (int i = 0; i < helps.Length; i++) helps[i].parent.EnableInClassList("hidden", !econ || core);
             tally[2].parent.EnableInClassList("hidden", core);
             plan.parent.EnableInClassList("hidden", core);
+            compMount.EnableInClassList("hidden", core);
             if (econ)
             {
                 int cap = EconSystem.StorageCap(s, d, me);

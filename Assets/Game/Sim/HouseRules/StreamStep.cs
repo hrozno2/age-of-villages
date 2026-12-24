@@ -39,7 +39,7 @@ namespace AgeOfVillages.Sim
             if (posts == 0) return Place(s, d, player, "sheriff", "Your first soldier building is free. A Sheriff's Office sends defenders.");
             foreach (var id in new[] { "homestead", "lumbercamp", "mine" })
                 if (!Has(s, d, player, id)) return Place(s, d, player, id, id == "homestead" ? "No food yet: people only come when they can eat." : id == "lumbercamp" ? "No wood yet: everything you build needs it." : "No gold yet: soldiers' buildings and gear need it.");
-            if (p.Population >= p.PopulationCap && !Building(s, player, d, "house")) return Place(s, d, player, "house", "No room for more people: " + p.Population + " of " + p.PopulationCap + ".");
+            if (p.Population >= p.PopulationCap - 2 && !Building(s, player, d, "house")) return Place(s, d, player, "house", "Little room for more people: " + p.Population + " of " + p.PopulationCap + ".");
             var help = Unstaffed(s, d, player, unstaffed);
             if (help.Kind != StepKind.None) return help;
             var place = PlaceStep(s, d, player);

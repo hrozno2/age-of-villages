@@ -390,7 +390,10 @@ namespace AgeOfVillages.View.Tests
             Say("-> " + step.Kind + " " + step.Button + " (" + step.Text + ")");
             if (step.Kind == StepKind.Build)
             {
-                if (TownForeman.FirstSite(s, d, me, step.Subject, s.Map.TownHalls[me], 3, 30, out var at)) runner.Enqueue(new PlaceBuilding { Player = me, Def = step.Subject, Origin = at });
+                // A Generator goes beside what waits for it, as its power circle shows.
+                var cold = s.Buildings.Find(b => b.Owner == me && d.buildings[b.Def].requiresPower && !b.Powered);
+                var near = d.buildings[step.Subject].powerRadius > 0 && cold != null ? cold.Origin : s.Map.TownHalls[me];
+                if (TownForeman.FirstSite(s, d, me, step.Subject, near, 2, 30, out var at)) runner.Enqueue(new PlaceBuilding { Player = me, Def = step.Subject, Origin = at });
                 else Say("   no room for " + step.Button);
             }
             else if (step.Kind == StepKind.Staff) runner.Enqueue(new AutoWorkers { Player = me, BuildingId = step.Subject });

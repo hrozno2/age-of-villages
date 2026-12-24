@@ -27,7 +27,7 @@ namespace AgeOfVillages.View
                 {
                     Name = "send-lane-" + lane, Icon = Icons[lane % Icons.Length], Group = "Sends soldiers down", What = LaneName(lane),
                     Title = () => "Send this building's soldiers down the " + LaneName(lane),
-                    Cost = () => Stream.LaneOf(c.S, c.B.Id) == lane ? "on" : LaneName(lane).Split(' ')[0],
+                    Cost = () => LaneName(lane).Split(' ')[0],
                     Blocked = () => Stream.LaneOf(c.S, c.B.Id) == lane ? "Done" : "",
                     Run = () => c.Send(new SetBuildingLane { Player = c.Player, BuildingId = c.B.Id, Lane = lane }),
                 });
@@ -37,7 +37,7 @@ namespace AgeOfVillages.View
             {
                 Name = "send-split", Icon = "set", Group = "Sends soldiers down", What = "all trails",
                 Title = () => "Split this building's soldiers over all trails, one after the other",
-                Cost = () => Stream.LaneOf(c.S, c.B.Id) == every ? "on" : "Split",
+                Cost = () => "Split",
                 Blocked = () => Stream.LaneOf(c.S, c.B.Id) == every ? "Done" : "",
                 Run = () => c.Send(new SetBuildingLane { Player = c.Player, BuildingId = c.B.Id, Lane = every }),
             });
@@ -92,7 +92,7 @@ namespace AgeOfVillages.View
                 {
                     Name = "train-lane-" + lane, Icon = lane < 0 ? "set" : Icons[lane % Icons.Length], Group = "The train goes down", What = name,
                     Title = () => (lane < 0 ? "The train takes the weakest enemy trail" : "The train goes down the " + name) + ": " + places.trainSoldiers + " soldiers every " + HudArt.Clock(HudArt.Seconds(every)) + ", next in " + HudArt.Clock(HudArt.Seconds(c.S.HouseRules.TrainWait[c.Player])),
-                    Cost = () => c.S.HouseRules.TrainLane[c.Player] == lane ? "on" : lane < 0 ? "Weakest" : name.Split(' ')[0],
+                    Cost = () => lane < 0 ? "Weakest" : name.Split(' ')[0],
                     Blocked = () => c.S.HouseRules.TrainLane[c.Player] == lane ? "Done" : "",
                     Progress = () => lane == c.S.HouseRules.TrainLane[c.Player] && c.S.HouseRules.TrainWait[c.Player] > 0 ? 1f - c.S.HouseRules.TrainWait[c.Player] / (float)every : -1f,
                     Run = () => c.Send(new SetTrainLane { Player = c.Player, Lane = lane }),

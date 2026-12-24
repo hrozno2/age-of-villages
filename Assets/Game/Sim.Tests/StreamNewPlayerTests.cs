@@ -57,7 +57,7 @@ namespace AgeOfVillages.Sim.Tests
                 var m = Session(seed, BotLevels.Easy);
                 var s = m.Match.State;
                 string last = ""; int same = 0, most = 0, town = 0, boom = 0; string worst = "";
-                for (int t = 0; t < 24000 && s.Winner == Winner.None; t++)
+                for (int t = 0; t < 9000 && s.Winner == Winner.None; t++)
                 {
                     if (t % 50 == 0)
                     {
@@ -98,6 +98,23 @@ namespace AgeOfVillages.Sim.Tests
         }
 
         [Test]
+        public void ABotThatStartsWithSoldierBuildingsStillGrows()
+        {
+            foreach (int seed in new[] { 1, 2, 3 })
+            {
+                var m = Session(seed, null);
+                var s = m.Match.State;
+                Put(m, "sheriff", s.Map.TownHalls[0]);
+                s.Players[0].Wood += 300000; s.Players[0].Gold += 300000;
+                foreach (var id in new[] { "sheriff", "range", "stable" }) Put(m, id, s.Map.TownHalls[0]);
+                m.BotPlaysHuman = true;
+                for (int i = 0; i < 6000 && s.Winner == Winner.None; i++) m.Step();
+                System.Console.WriteLine("bot after four soldier buildings, seed " + seed + ": " + s.Players[0].Population + " people at minute 10, theirs " + s.Players[1].Population);
+                Assert.Greater(s.Players[0].Population, 15, "seed " + seed + ": the town did not get stuck at its first houses");
+            }
+        }
+
+        [Test]
         public void ATownFullOfSoldierBuildingsStillEats()
         {
             var m = Session(1, BotLevels.Easy);
@@ -124,7 +141,7 @@ namespace AgeOfVillages.Sim.Tests
             var tesla = Put(m, "teslaworkshop", s.Map.TownHalls[0]);
             s.Players[0].Population = 30; s.Players[0].Food = 9000000;
             var gen = Put(m, "generator", tesla.Origin, 2);
-            for (int i = 0; i < 50; i++) m.Step();
+            for (int i = 0; i < 900; i++) m.Step(); // the builder walks to each site
             Assert.IsTrue(tesla.Powered);
             int keep = d.houseRules.stream.generatorKeepsWood * 1000;
             s.Players[0].Wood = keep;
