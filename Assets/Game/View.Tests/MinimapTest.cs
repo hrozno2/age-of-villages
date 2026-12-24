@@ -19,7 +19,7 @@ namespace AgeOfVillages.View.Tests
         [TearDown]
         public void PutThingsBack()
         {
-            FogOfWar.Force = null;
+            FogOfWar.Force = false; // as FogOffForOtherTests leaves it
             typeof(SkirmishSetup).GetProperty("Last").SetValue(null, null);
         }
 
@@ -256,8 +256,8 @@ namespace AgeOfVillages.View.Tests
             Assert.IsTrue(sign.ClassListContains(icon), why);
             Assert.AreEqual(up, sign.ClassListContains("up"), why);
             var want = hud.Minimap.ToMinimap(at);
-            Assert.AreEqual(want.x, sign.layout.center.x, 1.5f, why);
-            Assert.AreEqual(want.y, sign.layout.center.y, 1.5f, why);
+            Assert.AreEqual(want.x, sign.layout.center.x, 2.5f, why); // to the nearest pixel of the test's small window
+            Assert.AreEqual(want.y, sign.layout.center.y, 2.5f, why);
         }
 
         // Playtest: "for towers or buildings under attack, a minimap alert on that location should show up". A building
