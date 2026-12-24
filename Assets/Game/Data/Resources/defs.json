@@ -3145,7 +3145,7 @@
       "board": {
         "pointEvery": 4, "pointSkip": ["house", "townhall", "grove"], "perkCost": 2, "perkMost": 2, "squadSize": 6, "townTier": 2, "boomtownTier": 3,
         "builds": [
-          {"id": "ironhorse", "name": "Iron Horse", "text": "Steel and steam: iron wagons, Gatling wagons and field cannons. The shop sells heavy guns that cut through armor; your heroes ride Gunpowder.", "look": "ironroofs", "card": "gunpowder",
+          {"id": "ironhorse", "name": "Big Guns", "text": "Iron wagons, Gatling wagons and field cannons: slow, tough and loud. The shop sells heavy guns that cut through armor. Your heroes hit harder.", "look": "ironroofs", "card": "gunpowder",
             "buildings": ["wagonworks", "gunworks", "foundry"], "early": ["gunworks"],
             "itemList": "power",
             "town": [
@@ -3156,7 +3156,7 @@
               {"id": "siegeworks", "name": "Siege Works", "text": "A field cannon joins every other squad.", "escort": "fieldcannon", "escortEvery": 2},
               {"id": "armoredcolumn", "name": "Armored Column", "text": "An iron wagon rides with every squad.", "escort": "ironwagon", "escortEvery": 1}
             ]},
-          {"id": "openrange", "name": "Open Range", "text": "Riders: riders come more often, with hawkers and ammo mules. The shop sells fast guns and fast horses; your heroes ride Fast Horses.", "look": "redbarns", "card": "fasthorses",
+          {"id": "openrange", "name": "Fast Riders", "text": "Riders come more often, with hawkers to spot and ammo mules to help. The shop sells fast guns and fast horses. Your heroes move and shoot faster.", "look": "redbarns", "card": "fasthorses",
             "buildings": ["hawkhouse", "cartridgeworks"], "faster": "rider", "fasterPercent": 70,
             "itemList": "speed",
             "town": [
@@ -3167,7 +3167,7 @@
               {"id": "hawkeyes", "name": "Hawk Eyes", "text": "A hawker walks with every squad.", "escort": "hawker", "escortEvery": 1},
               {"id": "supplytrain", "name": "Supply Train", "text": "An ammo mule walks with every squad.", "escort": "ammomule", "escortEvery": 1}
             ]},
-          {"id": "medicineshow", "name": "Medicine Show", "text": "Healing and sparks: medics and tonic sellers; preachers or airships at Boomtown. The shop sells magic, mana and cures; your heroes ride Tough Hides.", "look": "stripedcanvas", "card": "grit",
+          {"id": "medicineshow", "name": "Healing and Magic", "text": "Medics and tonic sellers keep your side alive; preachers or airships come at Boomtown. The shop sells magic, mana and cures. Your heroes last longer.", "look": "stripedcanvas", "card": "grit",
             "buildings": ["church", "tonicshop"],
             "itemList": "magic",
             "town": [
@@ -3178,7 +3178,7 @@
               {"id": "sermon", "name": "Sermon", "text": "A preacher walks with every squad.", "escort": "preacher", "escortEvery": 1},
               {"id": "skydock", "name": "Sky Dock", "text": "The Sky Dock opens: airships come out.", "buildings": ["skydock"]}
             ]},
-          {"id": "brawlpit", "race": "orc", "name": "Brawl Pit", "text": "Fists up front: opens the Brawl Pit, whose brawlers hit everybody in front of them, and the Tonic Shop. Your heroes ride Tough Hides.", "look": "spikedhides", "card": "grit",
+          {"id": "brawlpit", "race": "orc", "name": "Brawlers", "text": "Opens the Brawl Pit: brawlers go in front and hit everybody before them. Also opens the Tonic Shop. Your heroes last longer.", "look": "spikedhides", "card": "grit",
             "buildings": ["brawlpit", "tonicshop"], "early": ["brawlpit"],
             "itemList": "guard",
             "town": [
@@ -3189,7 +3189,7 @@
               {"id": "frontrow", "name": "Front Row", "text": "A brawler walks with every squad.", "escort": "brawler", "escortEvery": 1},
               {"id": "secondround", "name": "Second Round", "text": "A soldier that falls gets up once, at home.", "revive": true}
             ]},
-          {"id": "scrapyard", "race": "orc", "name": "Scrap Yard", "text": "Junk machines: opens the Wagon Works and the Gun Carriage Works. A wagon that falls goes off and hurts every enemy near it. Your heroes ride Gunpowder.", "look": "scrapplate", "card": "gunpowder",
+          {"id": "scrapyard", "race": "orc", "name": "Exploding Wagons", "text": "Opens the Wagon Works and the Gun Carriage Works. A wagon of yours that falls blows up and hurts every enemy near it. Your heroes hit harder.", "look": "scrapplate", "card": "gunpowder",
             "buildings": ["wagonworks", "gunworks"], "early": ["gunworks"], "blastDamage": 50, "blastUnits": ["ironwagon", "gatlingwagon", "fieldcannon"], "blastRadius": 2500,
             "itemList": "power",
             "town": [
@@ -3200,7 +3200,7 @@
               {"id": "junkparade", "name": "Junk Parade", "text": "An iron wagon rolls with every other squad.", "escort": "ironwagon", "escortEvery": 2},
               {"id": "bigbarrels", "name": "Big Barrels", "text": "The Cannon Foundry opens: field cannons, which go off when they fall too.", "buildings": ["foundry"]}
             ]},
-          {"id": "wildhunt", "race": "orc", "name": "Wild Hunt", "text": "Riders and tamed beasts: riders come more often, a tamed grizzly walks with every third squad, and the Hawk House opens. Your heroes ride Fast Horses.", "look": "hidetents", "card": "fasthorses",
+          {"id": "wildhunt", "race": "orc", "name": "Riders and Bears", "text": "Riders come more often, and a tamed grizzly walks with every third squad. Opens the Hawk House. Your heroes move and shoot faster.", "look": "hidetents", "card": "fasthorses",
             "buildings": ["hawkhouse"], "faster": "rider", "fasterPercent": 70, "escort": "grizzly", "escortEvery": 3,
             "itemList": "speed",
             "town": [
@@ -3211,7 +3211,7 @@
               {"id": "bearline", "name": "Bear Line", "text": "One more tamed grizzly walks with every other squad.", "escort": "grizzly", "escortEvery": 2},
               {"id": "coyotepack", "name": "Coyote Pack", "text": "Every 2 minutes 10 tamed coyotes charge down the busiest trail.", "stampedeTicks": 1200, "stampedeCount": 10, "stampedeUnit": "coyote"}
             ]},
-          {"id": "heartwood", "race": "elf", "name": "Heartwood", "text": "Groves and staying alive: you may plant one more Grove, deputies come more often, and the Tonic Shop opens. Your heroes ride Tough Hides.", "look": "livingwood", "card": "grit",
+          {"id": "heartwood", "race": "elf", "name": "Healing Groves", "text": "Plant one more Grove to heal your soldiers. Deputies come more often, and the Tonic Shop opens. Your heroes last longer.", "look": "livingwood", "card": "grit",
             "buildings": ["tonicshop"], "faster": "deputy", "fasterPercent": 80, "groveMore": 1,
             "itemList": "guard",
             "town": [
@@ -3222,7 +3222,7 @@
               {"id": "leafhealers", "name": "Leaf Healers", "text": "A medic walks with every squad.", "escort": "medic", "escortEvery": 1},
               {"id": "livingwalls", "name": "Living Walls", "text": "Your buildings, towers and Groves mend by themselves.", "mendTicks": 50, "mendPercent": 2}
             ]},
-          {"id": "longshot", "race": "elf", "name": "Long Shot", "text": "Far shooters who hold their ground: opens the Rifle Lodge, whose long rifles shoot from very far, and the Cartridge Works. Your heroes ride Gunpowder.", "look": "silverleaf", "card": "gunpowder",
+          {"id": "longshot", "race": "elf", "name": "Sharpshooters", "text": "Opens the Rifle Lodge: long rifles shoot from very far. Also opens the Cartridge Works. Your heroes hit harder.", "look": "silverleaf", "card": "gunpowder",
             "buildings": ["riflelodge", "cartridgeworks"], "early": ["riflelodge"],
             "itemList": "power",
             "town": [
@@ -3233,7 +3233,7 @@
               {"id": "firingline", "name": "Firing Line", "text": "A long rifle walks with every squad.", "escort": "longrifle", "escortEvery": 1},
               {"id": "treetopwatch", "name": "Treetop Watch", "text": "A hawker walks with every squad, and your towers see half as far again.", "escort": "hawker", "escortEvery": 1, "towerSightPercent": 50}
             ]},
-          {"id": "windriders", "race": "elf", "name": "Wind Riders", "text": "Fast raids: riders come more often and the Hawk House opens. Your heroes ride Fast Horses.", "look": "leafsails", "card": "fasthorses",
+          {"id": "windriders", "race": "elf", "name": "Quick Raids", "text": "Riders come more often, and from Town on they can ride out in raids. Opens the Hawk House. Your heroes move and shoot faster.", "look": "leafsails", "card": "fasthorses",
             "buildings": ["hawkhouse"], "faster": "rider", "fasterPercent": 70,
             "itemList": "speed",
             "town": [

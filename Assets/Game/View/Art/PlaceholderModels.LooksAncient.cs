@@ -3,9 +3,9 @@ using UnityEngine;
 namespace AgeOfVillages.View
 {
     // The Ancient Elves' looks of the build board (the table is in PlaceholderModels.BoardLooks.cs).
-    //   stormcopper  the Storm Spire: copper roofs drawn up to points, coil masts with a crystal waiting for the lightning
-    //   glassgrid    the Bright Grid: roofs of blue glass in gold frames, a crystal dome, posts tied with gold wire
-    //   lanternarch  the Walking Light: deep blue domes and white arches hung with lamps
+    //   stormcopper  the Lightning Strikes: copper roofs drawn up to points, coil masts with a crystal waiting for the lightning
+    //   glassgrid    the Shielded Soldiers: roofs of blue glass in gold frames, a crystal dome, posts tied with gold wire
+    //   lanternarch  the Jump Attack: deep blue domes and white arches hung with lamps
     public static partial class PlaceholderModels
     {
         static void StormRoof(in LookRoof r)

@@ -3,9 +3,9 @@ using UnityEngine;
 namespace AgeOfVillages.View
 {
     // The Hags' looks of the build board (the table is in PlaceholderModels.BoardLooks.cs). 
-    //   kettlesmoke    the Black Kettle: every roof an open kettle of green brew, bent stacks, cauldrons at the street
-    //   crookedthatch  the Crooked Court: tall straw roofs that lean and sag, a leaning turret in a straw hat
-    //   nightstalls    the Night Market: slack cloth in black and amber between lamp poles, a stall at the street, strings of green lamps
+    //   kettlesmoke    the Curses and Cures: every roof an open kettle of green brew, bent stacks, cauldrons at the street
+    //   crookedthatch  the Steal Soldiers: tall straw roofs that lean and sag, a leaning turret in a straw hat
+    //   nightstalls    the Gold for the Dead: slack cloth in black and amber between lamp poles, a stall at the street, strings of green lamps
     public static partial class PlaceholderModels
     {
         static void KettleRoof(in LookRoof r)

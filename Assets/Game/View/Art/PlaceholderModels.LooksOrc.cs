@@ -2,13 +2,13 @@ using UnityEngine;
 
 namespace AgeOfVillages.View
 {
-    // The Orcs' looks: Brawl Pit (black hides and war paint under tusks and spikes), Scrap Yard (odd plates, cogs, crooked pipes)
-    // and Wild Hunt (tall hide tents, antlers, drying racks).
+    // The Orcs' looks: Brawlers (black hides and war paint under tusks and spikes), Exploding Wagons (odd plates, cogs, crooked pipes)
+    // and Riders and Bears (tall hide tents, antlers, drying racks).
     public static partial class PlaceholderModels
     {
         const Swatch BoneSwatch = Swatch.Canvas;
 
-        // ---------------------------------------------------------------- Brawl Pit
+        // ---------------------------------------------------------------- Brawlers
 
         static Swatch DarkHide(int c) { return (c * 7 % 5) switch { 0 => Swatch.RanchRed, 1 => Swatch.FeltBlack, 2 => Swatch.HorseDark, 3 => Swatch.Horse, _ => Swatch.FeltBlack }; }
 
@@ -98,7 +98,7 @@ namespace AgeOfVillages.View
             for (int s = -1; s <= 1; s += 2) Row(new Vector3(s * x, 0, front), new Vector3(s * x, 0, z));
         }
 
-        // ---------------------------------------------------------------- Scrap Yard
+        // ---------------------------------------------------------------- Exploding Wagons
 
         static readonly Swatch[] scrap = { Swatch.Tin, Swatch.Copper, Swatch.BlackIron, Swatch.Tin, Swatch.Ochre, Swatch.Weathered, Swatch.BlackIron, Swatch.Mesa };
 
@@ -205,7 +205,7 @@ namespace AgeOfVillages.View
             for (int s = -1; s <= 1; s += 2) Row(new Vector3(s * x, 0, front), new Vector3(s * x, 0, z), 90f);
         }
 
-        // ---------------------------------------------------------------- Wild Hunt
+        // ---------------------------------------------------------------- Riders and Bears
 
         static Swatch PaleHide(int c) { return (c * 5 % 4) switch { 0 => Swatch.Shirt, 1 => Swatch.Canvas, 2 => Swatch.Duster, _ => Swatch.Shirt }; }
 

@@ -3,9 +3,9 @@ using UnityEngine;
 namespace AgeOfVillages.View
 {
     // The Glacians' looks of the build board (the table is in PlaceholderModels.BoardLooks.cs).
-    //   icegate    the Deep Road: every roof a vault of blue ice like a tunnel's, a gate of ice blocks over a dark way down
-    //   rimewall   the Frozen Wall: no gables but battlements, buttresses at the corners, a town built as a fort
-    //   snowdrift  the Long Winter: dark logs under snow so deep that the roofs run down to the drifts, firs between them
+    //   icegate    the Tunnel Attack: every roof a vault of blue ice like a tunnel's, a gate of ice blocks over a dark way down
+    //   rimewall   the Ice Fortress: no gables but battlements, buttresses at the corners, a town built as a fort
+    //   snowdrift  the Slow and Freeze: dark logs under snow so deep that the roofs run down to the drifts, firs between them
     public static partial class PlaceholderModels
     {
         static void IceGateRoof(in LookRoof r)

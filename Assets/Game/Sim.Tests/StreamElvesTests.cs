@@ -33,7 +33,7 @@ namespace AgeOfVillages.Sim.Tests
         }
 
         [Test]
-        public void ThreeGrovesAndMoreWithTheHeartwood()
+        public void ThreeGrovesAndMoreWithTheirOwnBuild()
         {
             var m = New("elf");
             Assert.AreEqual(3, StreamElves.Most(m.State, m.Defs, 0));
