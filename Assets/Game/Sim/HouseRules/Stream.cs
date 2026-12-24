@@ -322,7 +322,11 @@ namespace AgeOfVillages.Sim
             int before = 0;
             foreach (var other in s.Buildings) if (other != b && other.Owner == b.Owner && Post(s, other.Id) != null) before++;
             int lanes = Lanes.Count(s.Map), turn = before % lanes, middle = lanes / 2;
-            s.HouseRules.Posts.Add(new StreamPost { Building = b.Id, Lane = Lanes.Nth(s, b.Owner, turn == 0 ? middle : turn <= middle ? turn - 1 : turn) }); // with more than two towns: one of its own roads
+            int lane = Lanes.Nth(s, b.Owner, turn == 0 ? middle : turn <= middle ? turn - 1 : turn); // with more than two towns: one of its own roads
+            // The player keeps all the others on one trail: this one goes there too. (A lone one in the middle is where the game put it.)
+            int shared = StreamOrders.SharedLane(s, StreamOrders.SoldierBuildings(s, b.Owner));
+            if (shared >= 0 && (before > 1 || shared != Lanes.Nth(s, b.Owner, middle))) lane = shared;
+            s.HouseRules.Posts.Add(new StreamPost { Building = b.Id, Lane = lane });
         }
 
         internal static bool Apply(MatchState s, GameDefs d, Command c)

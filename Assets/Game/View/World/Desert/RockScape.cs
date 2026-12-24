@@ -51,7 +51,7 @@ namespace AgeOfVillages.View
             return m;
         }
 
-        static Vector3 On(Vector2 p, float sink = 0f) { return new Vector3(p.x, WorldGround.Height(p.x, p.y) - sink, p.y); }
+        static Vector3 On(Vector2 p, float sink = 0f) { return new Vector3(p.x, WorldGround.Earth(p.x, p.y) - sink, p.y); }
         static Vector2 Dir(float a) { return new Vector2(Mathf.Cos(a), Mathf.Sin(a)); }
         float H(int a, int b, int salt) { return Noise.Hash(a, b, seed + salt); }
 
@@ -178,10 +178,11 @@ namespace AgeOfVillages.View
             float f = Noise.Hash(id, 5, 8856), g = Noise.Hash(id, 6, 8856);
             bool ash = look.Biome == MapBiome.Ash;
             bool big = height > 1.5f || radius > 1.2f, tiny = radius < 0.4f, plain = low || far;
+            // The sides are what a map's rock costs: 16 and 13 keep the heaviest seeds under the budget (RockScapeTest), and from the play camera look like 22 and 17.
             return new RockShape
             {
                 Radius = radius, Depth = 0.72f + 0.26f * f, Height = height,
-                Sides = plain ? (big ? 14 : 10) : tiny ? 10 : big ? 22 : 17,
+                Sides = plain ? (big ? 14 : 10) : tiny ? 10 : big ? 16 : 13,
                 Layers = plain ? (big ? 3 : 1) : Mathf.Clamp(Mathf.RoundToInt(height / 0.75f), 1, 4),
                 Crease = (ash ? 0.28f : 0.21f) + 0.09f * g, Ledge = ash ? 0.06f : 0.045f + 0.05f * f, Square = 2.7f + 2.2f * g,
                 Lean = Dir(g * 20f) * height * 0.05f,
@@ -455,7 +456,7 @@ namespace AgeOfVillages.View
             // Never so far in that the plain cliff behind shows, never over a third of a tile out.
             if (row > 0) reach = Mathf.Clamp(reach * (0.75f + 0.6f * swell) - 0.1f * cleft * (row < 7 ? 1f : 0f), 0.03f, 0.34f);
             float y = row == RowAt.Length - 1 ? -0.1f : h * RowAt[row] + (row == 0 ? 0.015f : row < 3 ? 0.03f - 0.12f * cleft : (swell - 0.5f) * 0.14f);
-            var at = new Vector3(p.x + n.x * reach, y + WorldGround.Height(p.x, p.z), p.z + n.y * reach);
+            var at = new Vector3(p.x + n.x * reach, y + WorldGround.Earth(p.x, p.z), p.z + n.y * reach);
             var normal = new Vector3(n.x, RowUp[row], n.y).normalized;
             return m.Vertex(at, normal, RockMesh.Shade(RowOpen[row] * (1f - 0.6f * cleft), 0.5f + (swell - 0.5f) * 0.4f, Mathf.Max(0f, y)));
         }
@@ -505,7 +506,7 @@ namespace AgeOfVillages.View
                     // In the crack beside it, up on the rim.
                     var q = new Vector2(mid.x, mid.z) - n * 0.5f + new Vector2(-n.y, n.x) * r * 0.9f;
                     float t = Top(q.x, q.y);
-                    if (t > 0f) Plant(q, new Vector3(q.x, WorldGround.Height(q.x, q.y) + t - 0.02f, q.y), 0.9f, id);
+                    if (t > 0f) Plant(q, new Vector3(q.x, WorldGround.Earth(q.x, q.y) + t - 0.02f, q.y), 0.9f, id);
                 }
             }
         }
