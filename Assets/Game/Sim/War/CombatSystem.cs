@@ -27,7 +27,6 @@ namespace AgeOfVillages.Sim
             TerrainRules.Burn(s, d, world); // hazards round: lava burns whoever stands in it
             StormAnswers.Shock(s, world); // content wave: a ford conducts while it thunders
             SheriffsHand.Blast(s, d, world); // the Sheriff's Hand: dynamite whose fuse has burnt down
-            Masterworks.Storms(s, d, world); // pace
             for (int i = 0; stats && i < s.Units.Count; i++) scratch.UnitDamage[i] += StreamStats.Hit(s, d, null, s.Units[i], world[i], HitFrom.World);
             TownPlan.Soften(s, scratch.UnitDamage); // loop-town: heroes' HeroTough
             Signatures.Soften(s, scratch.UnitDamage); // hero paths round: Armor buffs
@@ -37,8 +36,6 @@ namespace AgeOfVillages.Sim
             Bargains.Bleed(s, d, scratch.UnitDamage); // peoples round, Hag Covens: a hero's price in blood
             for (int i = 0; i < s.Units.Count; i++) s.Units[i].Hp -= scratch.UnitDamage[i];
             WheelSystem.Burst(s, d); // content wave: Powder Night
-            Masterworks.SecondWinds(s, d); // pace
-            TownLandmarks.Guard(s, d, scratch.BuildingDamage); // pace
             // Shielding is read from the standing buildings before any of this tick's damage lands.
             for (int i = 0; i < s.Buildings.Count; i++)
                 scratch.Shielded[i] = scratch.BuildingDamage[i] > 0 && LaneShield.Shielded(s, d, s.Buildings[i]);
@@ -130,7 +127,6 @@ namespace AgeOfVillages.Sim
             damage = Signatures.BuffDamage(s, u, damage); // hero paths round: Damage buffs
             damage = Bargains.Damage(s, d, u, damage); // peoples round, Hag Covens
             damage = ObjectiveSystem.Damage(s, d, u, damage, targetUnit < 0); // objectives lane: rewards and thirst
-            damage = PaceSystem.Damage(s, d, u, damage, targetUnit < 0); // pace: masterworks and landmarks
             damage = WeatherSystem.RangedDamage(s, d, def, damage); // weather mechanics round: wind spoils shots
             damage = TerrainRules.Footing(s, d, u, def, damage); // hazards round: poor footing on ice
             if (targetUnit >= 0) TeamComps.NoteHit(s, u, s.Units[targetUnit]);
@@ -154,7 +150,6 @@ namespace AgeOfVillages.Sim
             if (u.IsHero && targetUnit >= 0 && s.Units[targetUnit].IsHero) MarkForTowers(s, d, u, s.Units[targetUnit]);
             if (def.splashRadius > 0) Splash(s, d, u, u.Owner, aim, def.splashRadius, targetUnit, damage, scratch);
             else if (u.IsHero && targetUnit >= 0 && Stream.On(s)) Splash(s, d, u, u.Owner, aim, d.houseRules.stream.heroSplash, targetUnit, damage * Stream.HeroSplashPercent(s, d, u) / 100, scratch); // the core game: heroes clear soldiers, more with every level
-            Masterworks.Cleave(s, d, u, targetUnit, damage, scratch.UnitDamage); // pace
         }
 
         // A neutral monster (see Camps): attacks the player unit its camp is angry with, never a building.
@@ -222,13 +217,12 @@ namespace AgeOfVillages.Sim
         // enemy under those towers; null for none) and, hunting, heroesOnly.
         static int PickUnit(MatchState s, GameDefs d, Unit u, UnitDef def, long reach, bool defending, List<int> avoid, bool heroesOnly)
         {
-            if (SiegeTrain.Is(s, u)) return -1; // pace: the engine only breaks buildings
             bool backLine = def.targeting == "BackLine";
             long reachSq = reach * reach, rangeSq = (long)def.range * def.range;
             int best = -1, bestRange = 0;
             long bestDist = 0;
             // Neutral monsters are fair game only for a hero in the jungle.
-            bool jungle = u.IsHero ? Teams.Of(s, u).Mode == HeroMode.Jungle : Posse.Rides(s, u); // pace: so does the Sheriff's posse
+            bool jungle = u.IsHero && Teams.Of(s, u).Mode == HeroMode.Jungle;
             for (int i = 0; i < s.Units.Count; i++)
             {
                 var e = s.Units[i];
@@ -273,7 +267,7 @@ namespace AgeOfVillages.Sim
             {
                 var b = s.Buildings[i];
                 if (!Sides.Hostile(s, b.Owner, u.Owner) || b.Hp <= 0) continue;
-                bool isTower = d.buildings[b.Def].towerDamage > 0 || (PaceSystem.On(s) && TownLandmarks.IndexOf(d, b.Def) >= 0) || StreamGlacians.IsMouth(s, b), isHall = b.Def == hallDef;
+                bool isTower = d.buildings[b.Def].towerDamage > 0 || StreamGlacians.IsMouth(s, b), isHall = b.Def == hallDef;
                 if (!isTower && !isHall) continue;
                 var aim = MovementSystem.NearestPoint(d, b, u.Pos);
                 long dist = Geo.DistSq(u.Pos, aim);

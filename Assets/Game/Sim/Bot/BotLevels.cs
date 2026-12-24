@@ -74,8 +74,6 @@ namespace AgeOfVillages.Sim
                 case UseHand u when u.Power == HandPower.LastRound && d.hand != null: // the Sheriff's Hand
                     var fallen = Teams.At(s, player, u.Hero);
                     return fallen != null ? SheriffsHand.LastRoundPrice(d, fallen) * 1000L : 0;
-                case SendSiegeTrain _: return d.pace != null && d.pace.siegeTrain != null ? d.pace.siegeTrain.costGold * 1000L : 0; // pace
-                case BuyFood _: return d.pace != null && d.pace.openings != null ? d.pace.openings.foodGold * 1000L : 0;
                 default: return 0;
             }
         }
