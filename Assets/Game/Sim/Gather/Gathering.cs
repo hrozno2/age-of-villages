@@ -379,7 +379,7 @@ namespace AgeOfVillages.Sim
         /// nearest within its reach (of the enemy buildings near it, see CombatSystem.BuildingsNear), that a straight chase
         /// can reach and, for a hero keeping clear of towers, not under one. A defender never goes for one.
         /// </summary>
-        internal static int RaidTarget(MatchState s, GameDefs d, Unit u, UnitDef def, long reach, bool defending, List<int> avoid, List<int> near)
+        internal static int RaidTarget(MatchState s, GameDefs d, Unit u, UnitDef def, long reach, bool defending, bool wary, List<int> near)
         {
             if (defending || !Active(s, d) || u.Owner < 0 || u.Owner >= s.Players.Length) return -1;
             reach = RaidReach(s, d, u, reach);
@@ -394,7 +394,7 @@ namespace AgeOfVillages.Sim
                 long dist = Geo.DistSq(u.Pos, aim);
                 if (dist > reachSq) continue;
                 if (best >= 0 && (dist > bestDist || (dist == bestDist && b.Id > s.Buildings[best].Id))) continue;
-                if (avoid != null && HeroAi.UnderTower(s, d, avoid, aim)) continue;
+                if (wary && HeroAi.UnderTower(s, d, u.Owner, aim)) continue;
                 if (dist > rangeSq && !MovementSystem.ClearApproach(s, u.Pos, aim, def.range, b.Id)) continue;
                 best = i; bestDist = dist;
             }

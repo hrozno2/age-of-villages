@@ -96,22 +96,22 @@ namespace AgeOfVillages.Sim
             long reach = WeatherSystem.Sees(s, (long)def.range + d.rules.aggroExtraRange);
             // A defender takes on any enemy in its build zone and, beyond it, only what it can hit where it stands.
             bool defending = s.Players[u.Owner].TargetId == Targets.Home(s);
-            List<int> avoid = null;
+            bool wary = false;
             int targetUnit = -1;
-            if (u.IsHero && !HeroTargets(s, d, u, def, scratch, ref reach, ref defending, ref avoid, ref targetUnit))
+            if (u.IsHero && !HeroTargets(s, d, u, def, scratch, ref reach, ref defending, ref wary, ref targetUnit))
             {
                 u.TargetEntityId = 0;
                 return;
             }
 
-            if (targetUnit < 0 && BuildBoard.HuntsHeroes(s, d, u)) targetUnit = PickUnit(s, d, u, def, System.Math.Max(reach, WeatherSystem.Sees(s, d.rules.heroHuntReach)), defending, avoid, true, scratch); // the build board: Posse
-            if (targetUnit < 0) targetUnit = PickUnit(s, d, u, def, reach, defending, avoid, false, scratch);
+            if (targetUnit < 0 && BuildBoard.HuntsHeroes(s, d, u)) targetUnit = PickUnit(s, d, u, def, System.Math.Max(reach, WeatherSystem.Sees(s, d.rules.heroHuntReach)), defending, wary, true, scratch); // the build board: Posse
+            if (targetUnit < 0) targetUnit = PickUnit(s, d, u, def, reach, defending, wary, false, scratch);
             var near = targetUnit < 0 ? BuildingsNear(s, u, Gathering.RaidReach(s, d, u, reach), scratch) : null;
             if (targetUnit < 0 && near.Count == 0 && u.Blocker == 0 && !u.IsHero) { u.TargetEntityId = 0; return; } // a soldier on the trail
-            int targetBuilding = targetUnit >= 0 ? -1 : PickBuilding(s, d, u, def, defending ? System.Math.Min(def.range, reach) : reach, hallDef, avoid, near);
-            if (targetUnit < 0 && targetBuilding < 0) targetBuilding = Gathering.RaidTarget(s, d, u, def, reach, defending, avoid, near);
-            if (targetUnit < 0 && targetBuilding < 0) targetBuilding = Lattice.SpireTarget(s, d, u, def, reach, defending, avoid); // Ancient Elves
-            if (targetUnit < 0 && targetBuilding < 0) targetBuilding = StreamElves.GroveTarget(s, d, u, def, reach, defending, avoid, near); // the core game's Elves
+            int targetBuilding = targetUnit >= 0 ? -1 : PickBuilding(s, d, u, def, defending ? System.Math.Min(def.range, reach) : reach, hallDef, wary, near);
+            if (targetUnit < 0 && targetBuilding < 0) targetBuilding = Gathering.RaidTarget(s, d, u, def, reach, defending, wary, near);
+            if (targetUnit < 0 && targetBuilding < 0) targetBuilding = Lattice.SpireTarget(s, d, u, def, reach, defending, wary); // Ancient Elves
+            if (targetUnit < 0 && targetBuilding < 0) targetBuilding = StreamElves.GroveTarget(s, d, u, def, reach, defending, wary, near); // the core game's Elves
             if (targetUnit < 0 && targetBuilding < 0) { u.TargetEntityId = 0; return; }
 
             Vec2i aim;
@@ -178,31 +178,31 @@ namespace AgeOfVillages.Sim
 
         // The hero's own targeting, from its HeroState; false while it retreats (no target, no attack). Defending means
         // Mode Defend. A Careful hero never chases: its reach is its range. Steady and Careful keep clear of enemy
-        // towers with none of their own creeps under them (avoid). On focus Hunt the enemy hero within heroHuntReach
+        // towers with none of their own creeps under them (wary). On focus Hunt the enemy hero within heroHuntReach
         // (a Careful hero: within range) comes before every other target, picked here into targetUnit.
         static bool HeroTargets(MatchState s, GameDefs d, Unit u, UnitDef def, CombatScratch scratch,
-            ref long reach, ref bool defending, ref List<int> avoid, ref int targetUnit)
+            ref long reach, ref bool defending, ref bool wary, ref int targetUnit)
         {
             var h = Teams.Of(s, u);
             if (h.Mode == HeroMode.Retreat || h.Mode == HeroMode.Recall) return false;
             if (h.Mode == HeroMode.Heal)
             {
-                targetUnit = PickUnit(s, d, u, def, WeatherSystem.Aims(s, d, def.range), false, null, false, scratch);
+                targetUnit = PickUnit(s, d, u, def, WeatherSystem.Aims(s, d, def.range), false, false, false, scratch);
                 return targetUnit >= 0;
             }
             defending = h.Mode == HeroMode.Defend;
             bool careful = h.Stance == HeroStance.Careful;
             if (careful) reach = def.range;
-            if (h.Stance != HeroStance.Bold) avoid = HeroAi.UnguardedTowers(s, d, u.Owner);
+            wary = h.Stance != HeroStance.Bold;
             if (h.Focus == HeroFocus.Hunt)
-                targetUnit = PickUnit(s, d, u, def, careful ? def.range : d.rules.heroHuntReach, defending, avoid, true, scratch);
+                targetUnit = PickUnit(s, d, u, def, careful ? def.range : d.rules.heroHuntReach, defending, wary, true, scratch);
             else targetUnit = HeroAi.SiegeTarget(s, d, u, reach); // hero-first: town under attack
-            if (targetUnit < 0 && !careful && !defending) targetUnit = WantedTarget(s, d, u, def, avoid); // house rules: the Bounty Board
+            if (targetUnit < 0 && !careful && !defending) targetUnit = WantedTarget(s, d, u, def, wary); // house rules: the Bounty Board
             return true;
         }
 
         // The enemy hero with the bounty on it, when it is within bounty.huntReach and can be got at; else -1.
-        static int WantedTarget(MatchState s, GameDefs d, Unit u, UnitDef def, List<int> avoid)
+        static int WantedTarget(MatchState s, GameDefs d, Unit u, UnitDef def, bool wary)
         {
             int quarry = BountyBoard.Quarry(s, u.Owner);
             if (quarry < 0) return -1;
@@ -214,7 +214,7 @@ namespace AgeOfVillages.Sim
                 var e = s.Units[i];
                 if (e.Id != id) continue;
                 long dist = Geo.DistSq(u.Pos, e.Pos);
-                if (e.Hp <= 0 || dist > reach * reach || (avoid != null && HeroAi.UnderTower(s, d, avoid, e.Pos))) return -1;
+                if (e.Hp <= 0 || dist > reach * reach || (wary && HeroAi.UnderTower(s, d, u.Owner, e.Pos))) return -1;
                 return dist > rangeSq && !MovementSystem.ClearApproach(s, u.Pos, e.Pos, def.range, 0) ? -1 : i;
             }
             return -1;
@@ -222,9 +222,9 @@ namespace AgeOfVillages.Sim
 
         // Index of the enemy unit to attack, or -1. Nearest: the closest. BackLine: the one with the longest def range,
         // then the closest. Ties go to the lowest id. A defender's candidates are the enemies inside its own build zone
-        // at any distance and those already in range, instead of those within reach. A hero passes `avoid` (skip any
-        // enemy under those towers; null for none) and, hunting, heroesOnly.
-        static int PickUnit(MatchState s, GameDefs d, Unit u, UnitDef def, long reach, bool defending, List<int> avoid, bool heroesOnly, CombatScratch scratch)
+        // at any distance and those already in range, instead of those within reach. A hero skips, when wary, any enemy
+        // under a tower (see HeroAi.UnderTower) and, hunting, everybody who is no hero (heroesOnly).
+        static int PickUnit(MatchState s, GameDefs d, Unit u, UnitDef def, long reach, bool defending, bool wary, bool heroesOnly, CombatScratch scratch)
         {
             bool backLine = def.targeting == "BackLine";
             long rangeSq = (long)def.range * def.range, near = defending ? System.Math.Min(rangeSq, reach * reach) : reach * reach;
@@ -251,7 +251,7 @@ namespace AgeOfVillages.Sim
                         : e.Id < b.Id;
                     if (!better) continue;
                 }
-                if (avoid != null && HeroAi.UnderTower(s, d, avoid, e.Pos)) continue;
+                if (wary && HeroAi.UnderTower(s, d, u.Owner, e.Pos)) continue;
                 if (dist > rangeSq && !MovementSystem.ClearApproach(s, u.Pos, e.Pos, def.range, 0)) continue;
                 best = i; bestRange = range; bestDist = dist;
             }
@@ -268,16 +268,16 @@ namespace AgeOfVillages.Sim
         }
 
         // Index of the building to attack, or -1: a standing Blocker, else the nearest reachable enemy watchtower
-        // (complete or not) within reach, else the enemy town hall if reachable and within reach. A hero skips any of
-        // them whose nearest point lies under a tower in `avoid` (null for none).
-        static int PickBuilding(MatchState s, GameDefs d, Unit u, UnitDef def, long reach, int hallDef, List<int> avoid, List<int> near)
+        // (complete or not) within reach, else the enemy town hall if reachable and within reach. A wary hero skips any of
+        // them whose nearest point lies under a tower (see HeroAi.UnderTower).
+        static int PickBuilding(MatchState s, GameDefs d, Unit u, UnitDef def, long reach, int hallDef, bool wary, List<int> near)
         {
             if (u.Blocker != 0)
                 for (int i = 0; i < s.Buildings.Count; i++)
                 {
                     var blocker = s.Buildings[i];
                     if (blocker.Id != u.Blocker || blocker.Hp <= 0) continue;
-                    if (avoid == null || !HeroAi.UnderTower(s, d, avoid, MovementSystem.NearestPoint(d, blocker, u.Pos))) return i;
+                    if (!wary || !HeroAi.UnderTower(s, d, u.Owner, MovementSystem.NearestPoint(d, blocker, u.Pos))) return i;
                 }
 
             long reachSq = reach * reach, rangeSq = (long)def.range * def.range;
@@ -294,7 +294,7 @@ namespace AgeOfVillages.Sim
                 if (dist > reachSq) continue;
                 if (isTower && tower >= 0 && (dist > towerDist || (dist == towerDist && b.Id > s.Buildings[tower].Id))) continue;
                 if (!isTower && hall >= 0) continue;
-                if (avoid != null && HeroAi.UnderTower(s, d, avoid, aim)) continue;
+                if (wary && HeroAi.UnderTower(s, d, u.Owner, aim)) continue;
                 if (dist > rangeSq && !MovementSystem.ClearApproach(s, u.Pos, aim, def.range, b.Id)) continue;
                 if (isTower) { tower = i; towerDist = dist; }
                 else hall = i;

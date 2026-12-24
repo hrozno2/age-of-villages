@@ -332,7 +332,7 @@ namespace AgeOfVillages.Sim
         /// The index in s.Buildings of the enemy Spire a unit with nothing else to fight attacks, or -1: the nearest within
         /// reach that a straight chase can reach and, for a hero keeping clear of towers, not under one.
         /// </summary>
-        public static int SpireTarget(MatchState s, GameDefs d, Unit u, UnitDef def, long reach, bool defending, List<int> avoid)
+        public static int SpireTarget(MatchState s, GameDefs d, Unit u, UnitDef def, long reach, bool defending, bool wary)
         {
             var g = s.Lattice;
             if (g.Plays.Length == 0 || defending || u.Owner < 0 || u.Owner >= g.Plays.Length) return -1;
@@ -349,7 +349,7 @@ namespace AgeOfVillages.Sim
                 var aim = MovementSystem.NearestPoint(d, b, u.Pos);
                 long dist = Geo.DistSq(u.Pos, aim);
                 if (dist > reachSq || (best >= 0 && (dist > bestDist || (dist == bestDist && b.Id > s.Buildings[best].Id)))) continue;
-                if (avoid != null && HeroAi.UnderTower(s, d, avoid, aim)) continue;
+                if (wary && HeroAi.UnderTower(s, d, u.Owner, aim)) continue;
                 if (dist > rangeSq && !MovementSystem.ClearApproach(s, u.Pos, aim, def.range, b.Id)) continue;
                 best = i; bestDist = dist;
             }
