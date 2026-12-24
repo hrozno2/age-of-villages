@@ -175,6 +175,29 @@ namespace AgeOfVillages.View.Tests
             yield return Shot(doc, "menu-setup");
         }
 
+        [UnityTest, Timeout(120000)]
+        public IEnumerator AnUnreadableCampaignIsKeptWhenANewOneStarts()
+        {
+            string path = CampaignSaveSystem.PathOf, aside = Path.Combine(folder, CampaignSaveSystem.AsideName);
+            for (int n = 1; n <= 2; n++)
+            {
+                File.WriteAllText(path, "campaign=99\nmonths of play " + n);
+                yield return UnityEngine.SceneManagement.SceneManager.LoadSceneAsync(MatchLaunch.MenuScene);
+                yield return null; yield return null;
+                var menu = Object.FindAnyObjectByType<MainMenu>();
+                menu.ShowCampaign();
+                yield return null;
+                StringAssert.Contains(CampaignSaveSystem.AsideName, menu.GetComponent<UIDocument>().rootVisualElement.Q<Label>("campaign-save-note").text);
+                if (n == 1) yield return Shot(menu.GetComponent<UIDocument>(), "campaign-unreadable");
+                ((CampaignScreen)menu.Campaign).PickFaction("compact");
+                yield return null;
+                Assert.IsNotNull(CampaignSaveSystem.Load(CampaignDefs.Parse(Resources.Load<TextAsset>("campaign").text), out _), "the new campaign is saved");
+                menu.ShowTitle();
+            }
+            Assert.AreEqual("campaign=99\nmonths of play 1", File.ReadAllText(aside));
+            Assert.AreEqual("campaign=99\nmonths of play 2", File.ReadAllText(aside.Replace(".sav", "-2.sav")), "nor does a second one write over the first");
+        }
+
         [UnityTest, Timeout(300000)]
         public IEnumerator ABattleSavedHalfwayUnderTheOldRulesStartsOver()
         {
