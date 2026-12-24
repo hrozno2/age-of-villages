@@ -271,7 +271,7 @@ namespace AgeOfVillages.Sim.Tests
                 int last = s.NextEntityId;
                 m.Tick();
                 Assert.AreEqual((s.Builders[0].Pos.X, s.Builders[0].Pos.Y), (edge - s.Builders[1].Pos.X, edge - s.Builders[1].Pos.Y), "the builders at tick " + s.Tick);
-                var ours = s.Units.Find(u => u.Id >= last && u.Owner == player && !u.IsHero);
+                var ours = s.Units.Find(u => u.Id >= last && u.Owner == 0 && !u.IsHero);
                 var theirs = s.Units.Find(u => u.Id >= last && u.Owner == 1 && !u.IsHero);
                 Assert.AreEqual(ours == null, theirs == null, "a soldier each at tick " + s.Tick);
                 if (ours == null) continue;
