@@ -53,6 +53,7 @@ namespace AgeOfVillages.View
             var view = Create(b, def, false, 0, 0, 0, TownTech.HallTier(s, player), false);
             view.Apply(b, def, 1, def.hp, true);
             ruins.Add(view);
+            shownDirty = true;
             return view;
         }
 
