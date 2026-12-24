@@ -73,6 +73,7 @@ namespace AgeOfVillages.Sim.Tests
         public void BorrowedSoldiersComeAtOnceAndTheBuildingsStandIdleLater()
         {
             var m = New();
+            m.Defs.houseRules.stream.column.everyTicks = 100000; // no wagons from the full stores
             Put(m, "sheriff");
             int before = Soldiers(m);
             var b = Strike(m, "boots");

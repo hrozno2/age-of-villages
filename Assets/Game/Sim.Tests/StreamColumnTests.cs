@@ -33,15 +33,25 @@ namespace AgeOfVillages.Sim.Tests
         {
             var m = New();
             var r = Rules(m);
-            Fill(m, player, full, -50); // a little over: people eat before the town looks into its stores
-            Run(m, r.everyTicks + 1);
+            Run(m, r.everyTicks); // the next tick is the town's first look into its stores
+            Fill(m, player, full, -500); // over: people eat and the shop buys before that look
+            m.Tick();
             var column = Columns(m).Single();
             var wagons = m.State.Units.Where(u => u.Def == DefIndex.Unit(m.Defs, r.unit)).ToList();
             Assert.AreEqual(player, column.Player);
             Assert.AreEqual(r.count, column.Gold);
             Assert.AreEqual(r.count, wagons.Count(u => u.Owner == player && u.Lane == column.Hero), "all of them on the trail the news names");
             Assert.AreEqual(r.count, wagons.Count, "and none for the other town");
-            Assert.LessOrEqual(Stock(m, player, full), r.store - r.cost + 100, "the store paid for them (and took in a little since)");
+            Assert.LessOrEqual(Stock(m, player, full), r.store + 600 - r.cost, "the store paid for them (and may have taken in a little)");
+        }
+
+        [Test]
+        public void NoColumnLeavesInTheFirstHalfMinute()
+        {
+            var m = New();
+            foreach (var x in new[] { Resource.Food, Resource.Wood, Resource.Gold }) Fill(m, 0, x, -500);
+            Run(m, Rules(m).everyTicks);
+            CollectionAssert.IsEmpty(Columns(m));
         }
 
         [Test]
@@ -72,6 +82,7 @@ namespace AgeOfVillages.Sim.Tests
             var m = New();
             var r = Rules(m);
             var all = new[] { Resource.Food, Resource.Wood, Resource.Gold };
+            m.Tick();
             for (int n = 1; n <= 3; n++)
             {
                 foreach (var x in all) Fill(m, 0, x);

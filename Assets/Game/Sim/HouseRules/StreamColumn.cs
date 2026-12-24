@@ -23,7 +23,7 @@ namespace AgeOfVillages.Sim
         internal static void Step(MatchState s, GameDefs d)
         {
             var r = Rules(d);
-            if (s.Tick % r.everyTicks != 0) return;
+            if (s.Tick == 0 || s.Tick % r.everyTicks != 0) return;
             for (int p = 0; p < s.Players.Length; p++)
             {
                 if (SeatSystem.IsOut(s, p)) continue;
