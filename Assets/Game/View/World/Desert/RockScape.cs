@@ -178,10 +178,11 @@ namespace AgeOfVillages.View
             float f = Noise.Hash(id, 5, 8856), g = Noise.Hash(id, 6, 8856);
             bool ash = look.Biome == MapBiome.Ash;
             bool big = height > 1.5f || radius > 1.2f, tiny = radius < 0.4f, plain = low || far;
+            // The sides are what a map's rock costs: 16 and 13 keep the heaviest seeds under the budget (RockScapeTest), and from the play camera look like 22 and 17.
             return new RockShape
             {
                 Radius = radius, Depth = 0.72f + 0.26f * f, Height = height,
-                Sides = plain ? (big ? 14 : 10) : tiny ? 10 : big ? 22 : 17,
+                Sides = plain ? (big ? 14 : 10) : tiny ? 10 : big ? 16 : 13,
                 Layers = plain ? (big ? 3 : 1) : Mathf.Clamp(Mathf.RoundToInt(height / 0.75f), 1, 4),
                 Crease = (ash ? 0.28f : 0.21f) + 0.09f * g, Ledge = ash ? 0.06f : 0.045f + 0.05f * f, Square = 2.7f + 2.2f * g,
                 Lean = Dir(g * 20f) * height * 0.05f,
