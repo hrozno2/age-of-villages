@@ -271,6 +271,16 @@ namespace AgeOfVillages.Sim.Tests
                     foreach (var l in map.Lanes) { l.Waypoints = l.Waypoints.Reverse().ToArray(); }
                     map.LaneTowers = map.LaneTowers.Select(x => { x.Owner = 1 - x.Owner; return x; }).OrderBy(x => x.Owner).ToArray();
                 }
+                if ((sw & 64) != 0) // the whole world turned round: a match without a favoured direction is the same match
+                {
+                    TilePos Turn(TilePos q) => new TilePos(map.Width - 1 - q.X, map.Height - 1 - q.Y);
+                    Array.Reverse(map.TownHalls);
+                    foreach (var l in map.Lanes) l.Waypoints = l.Waypoints.Select(Turn).ToArray();
+                    map.LaneTowers = map.LaneTowers.Select(x => { x.Origin = new TilePos(map.Width - 2 - x.Origin.X, map.Height - 2 - x.Origin.Y); return x; }).ToArray();
+                    map.Camps = map.Camps.Select(c => { c.Pos = Turn(c.Pos); return c; }).ToArray();
+                    map.ResourcePoints = map.ResourcePoints.Select(c => { c.Pos = Turn(c.Pos); return c; }).ToArray();
+                    map.Arroyo = map.Arroyo.Select(Turn).ToArray();
+                }
                 string[] squads = null;
                 if ((sw & 32) != 0)
                 {
