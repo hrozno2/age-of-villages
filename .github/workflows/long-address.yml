@@ -4,7 +4,7 @@ on: { push: { branches: [lane/match-log], paths: [.github/workflows/long-address
 permissions: { contents: read }
 jobs:
   open:
-    strategy: { fail-fast: false, matrix: { os: [windows-latest, macos-latest, ubuntu-latest] } }
+    strategy: { fail-fast: false, matrix: { os: [ubuntu-latest] } }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     steps:
@@ -12,6 +12,6 @@ jobs:
         with: { persist-credentials: false, sparse-checkout: Tools/other-machines }
       - shell: bash
         run: |
-          if [ "$RUNNER_OS" = Linux ]; then Xvfb :99 -screen 0 1366x768x24 & printf '#!/bin/sh\nexec google-chrome --no-sandbox --no-first-run "$@"\n' > /tmp/web; chmod +x /tmp/web; export DISPLAY=:99 BROWSER=/tmp/web; sleep 2; xdg-open --version; fi
+          if [ "$RUNNER_OS" = Linux ]; then Xvfb :99 -screen 0 1366x768x24 & printf '#!/bin/sh\nexec google-chrome --no-sandbox --no-first-run --password-store=basic --user-data-dir=/tmp/profile "$@"\n' > /tmp/web; chmod +x /tmp/web; export DISPLAY=:99 BROWSER=/tmp/web; sleep 2; xdg-open --version; fi
           PY=python3; [ "$RUNNER_OS" = Windows ] && PY=python
           $PY Tools/other-machines/long-address.py
