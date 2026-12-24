@@ -75,7 +75,7 @@ namespace AgeOfVillages.View
             var me = current;
             if (me == null || slot < 0 || slot >= me.tiles.Length || me.tiles[slot] == null) return;
             var t = me.tiles[slot];
-            t.SaidWords = words ?? "";
+            t.SaidWords = string.IsNullOrEmpty(words) ? "" : "\u201C" + words + "\u201D";
             t.SaidUntil = ViewClock.Time + seconds;
         }
 
@@ -194,7 +194,7 @@ namespace AgeOfVillages.View
                 }
                 // What the hero just said, in place of what it is doing, while it lasts.
                 bool said = !dead && ViewClock.Time < t.SaidUntil && t.SaidWords.Length > 0;
-                if (said && t.Said.text != "\u201C" + t.SaidWords + "\u201D") t.Said.text = "\u201C" + t.SaidWords + "\u201D";
+                if (said && t.Said.text != t.SaidWords) t.Said.text = t.SaidWords;
                 if (said != t.SaidOn || t.Fresh)
                 {
                     t.SaidOn = said;

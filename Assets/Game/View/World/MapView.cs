@@ -434,6 +434,9 @@ namespace AgeOfVillages.View
                         MeshObject(mesh.name, mesh, art.ModelMaterial, ShadowCastingMode.On);
                     }
                 }
+            // Kept for the trees that fall later: already as big as a chunk needs, so the first one costs no half megabyte.
+            trees.Grove = props.Grove = null; props.StonesAt = null; props.Rocks = null;
+            cutKit = trees; sideKit = props;
         }
 
         // ---------------- Land round: trees that fall ----------------
@@ -485,7 +488,6 @@ namespace AgeOfVillages.View
                 cutting = dirtyChunks[0];
                 dirtyChunks.RemoveAt(0);
                 cuttingRow = 0;
-                if (cutKit == null) { cutKit = new MeshKit(); sideKit = new MeshKit(); }
                 cutKit.Clear();
                 cutHalls = new Vector2[map.TownHalls.Length];
                 for (int i = 0; i < cutHalls.Length; i++) cutHalls[i] = new Vector2(map.TownHalls[i].X + 1.5f, map.TownHalls[i].Y + 1.5f);

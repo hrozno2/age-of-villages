@@ -61,16 +61,15 @@ namespace AgeOfVillages.View
             // Loop-shop round: an item the hero asked for in chat that is not its path's next item no longer is its need,
             // so the card and the shop row both name the chosen path's next item.
             // (A building or tier asked for to unlock some other item is stale the same way.)
-            int wanted = ShopSystem.NextWanted(s, d, h, false);
+            int next = ShopSystem.NextWanted(s, d, h, false);
             // The core game has no bonds: a bond ask names nothing to do there.
             bool staleAsk = m != null && ((m.Ask == AskKind.Bond && Stream.On(s)) || (BuildPaths.ChosenIndex(s, d, h) >= 0
-                && ((m.Ask == AskKind.Item && m.AskSubject != wanted) || ((m.Ask == AskKind.Building || m.Ask == AskKind.Tier) && m.AskItem >= 0 && m.AskItem != wanted))));
+                && ((m.Ask == AskKind.Item && m.AskSubject != next) || ((m.Ask == AskKind.Building || m.Ask == AskKind.Tier) && m.AskItem >= 0 && m.AskItem != next))));
             if (m != null && m.Ask != AskKind.None && !staleAsk)
             {
                 need.Kind = KindOf(m.Ask); need.Subject = m.AskSubject; need.Item = m.AskItem; need.Lane = m.AskLane;
                 return need;
             }
-            int next = ShopSystem.NextWanted(s, d, h, false);
             var sp = ShopSystem.Of(s, h.Owner);
             if (next >= 0 && d.shop != null)
             {

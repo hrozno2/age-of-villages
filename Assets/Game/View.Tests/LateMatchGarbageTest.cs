@@ -16,7 +16,7 @@ namespace AgeOfVillages.View.Tests
     /// The owner's rule: 60 fps is the floor, also at 2560x1440 in the lowest frames. Late in a match the game made about
     /// 10 KB of garbage a frame, which set off a garbage collection every few seconds and pushed frames over 16.7 ms. A
     /// bot-vs-bot Badlands match is run to minute 21 and its frames must allocate under 1 KB on average over 300 frames.
-    /// The test also writes who allocates (the profiler's script markers and the HUD's parts) to the log.
+    /// The test also writes who allocates (the HUD's parts, and every call stack that ends in an allocation) to the log.
     /// </summary>
     public class LateMatchGarbageTest
     {
@@ -96,13 +96,13 @@ namespace AgeOfVillages.View.Tests
             bool started = false;
             try
             {
-                Profiler.logFile = path; Profiler.enableBinaryLog = true; Profiler.enabled = true;
+                Profiler.logFile = path; Profiler.enableBinaryLog = true; Profiler.enableAllocationCallstacks = true; Profiler.enabled = true;
                 started = true;
             }
             catch (Exception e) { Debug.Log("[garbage] profiler log failed to start: " + e.Message); }
             if (!started) yield break;
             for (int f = 0; f < frames + 2; f++) yield return null;
-            Profiler.enabled = false; Profiler.enableBinaryLog = false; Profiler.logFile = "";
+            Profiler.enabled = false; Profiler.enableAllocationCallstacks = false; Profiler.enableBinaryLog = false; Profiler.logFile = "";
             yield return null;
             try { ReadProfile(path + ".raw", frames); }
             catch (Exception e) { Debug.Log("[garbage] profiler log failed to read: " + e); }
@@ -117,46 +117,37 @@ namespace AgeOfVillages.View.Tests
             bool ok = UnityEditorInternal.ProfilerDriver.LoadProfile(raw, false);
             int first = UnityEditorInternal.ProfilerDriver.firstFrameIndex, lastF = UnityEditorInternal.ProfilerDriver.lastFrameIndex;
             Debug.Log("[garbage] profile loaded " + ok + " frames " + first + ".." + lastF);
-            var self = new Dictionary<string, double>();
-            var incl = new Dictionary<string, double>();
+            // Every allocation by the game's own functions it came through, innermost first.
+            var by = new Dictionary<string, long>();
+            var stack = new List<ulong>();
             int seen = 0;
             for (int fi = Math.Max(first, 0); fi <= lastF; fi++)
-            {
-                using (var view = UnityEditorInternal.ProfilerDriver.GetHierarchyFrameDataView(fi, 0,
-                    UnityEditor.Profiling.HierarchyFrameDataView.ViewModes.MergeSamplesWithTheSameName,
-                    UnityEditor.Profiling.HierarchyFrameDataView.columnGcMemory, false))
+                using (var view = UnityEditorInternal.ProfilerDriver.GetRawFrameDataView(fi, 0))
                 {
                     if (view == null || !view.valid) continue;
                     seen++;
-                    Walk(view, view.GetRootItemID(), "", self, incl, null);
+                    for (int i = 0; i < view.sampleCount; i++)
+                    {
+                        if (view.GetSampleName(i) != "GC.Alloc") continue;
+                        view.GetSampleCallstack(i, stack);
+                        string way = "";
+                        int named = 0;
+                        for (int k = 0; k < stack.Count && named < 5; k++)
+                        {
+                            string name = view.ResolveMethodInfo(stack[k]).methodName ?? "";
+                            if (!name.Contains("AgeOfVillages")) continue;
+                            way += (named++ == 0 ? "" : " < ") + name.Substring(name.LastIndexOf("AgeOfVillages") + 14);
+                        }
+                        if (named == 0) way = "(not the game's)";
+                        by.TryGetValue(way, out long sum);
+                        by[way] = sum + view.GetSampleMetadataAsLong(i, 0);
+                    }
                 }
-            }
             if (seen == 0) { Debug.Log("[garbage] the profiler recorded no frames"); return; }
             var sb = new StringBuilder();
-            sb.Append("[garbage] profiler frames ").Append(seen).Append(" | self bytes/frame:");
-            foreach (var kv in self.Where(k => k.Value > 0).OrderByDescending(k => k.Value).Take(50))
-                sb.Append("\n  ").Append(kv.Key).Append(" = ").Append((kv.Value / seen).ToString("0"));
-            sb.Append("\n inclusive bytes/frame (scripts):");
-            foreach (var kv in incl.Where(k => k.Value > 0).OrderByDescending(k => k.Value).Take(40))
-                sb.Append("\n  ").Append(kv.Key).Append(" = ").Append((kv.Value / seen).ToString("0"));
+            sb.Append("[garbage] profiler frames ").Append(seen).Append(" | bytes/frame:");
+            foreach (var kv in by.OrderByDescending(k => k.Value).Take(60)) sb.Append("\n  ").Append(kv.Value / seen).Append("  ").Append(kv.Key);
             Debug.Log(sb.ToString());
-        }
-
-        static double Walk(UnityEditor.Profiling.HierarchyFrameDataView view, int id, string parent,
-            Dictionary<string, double> self, Dictionary<string, double> incl, List<int> scratch)
-        {
-            double total = view.GetItemColumnDataAsDouble(id, UnityEditor.Profiling.HierarchyFrameDataView.columnGcMemory);
-            if (total <= 0) return 0;
-            string name = view.GetItemName(id);
-            var kids = new List<int>();
-            view.GetItemChildren(id, kids);
-            double childSum = 0;
-            string path = parent.Length == 0 ? name : parent.Substring(Math.Max(0, parent.LastIndexOf('/') + 1)) + "/" + name;
-            foreach (int k in kids) childSum += Walk(view, k, path, self, incl, scratch);
-            double s = total - childSum;
-            if (s > 0.5) { self.TryGetValue(path, out var v); self[path] = v + s; }
-            if (name.EndsWith("]") || name.EndsWith(")")) { incl.TryGetValue(name, out var w); incl[name] = w + total; }
-            return total;
         }
 #endif
     }
