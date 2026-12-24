@@ -120,7 +120,7 @@ namespace AgeOfVillages.View.Tests
         }
 
         // The old game's files, which go with it, read keys of their own; the campaign's map moves with W A S D as well.
-        static readonly string[] OldGame = { "HandView.cs", "BoardPanel.cs", "TownPlanPanel.cs", "TargetBar.cs", "FightCard.cs" };
+        static readonly string[] OldGame = { "HandView.cs", "BoardPanel.cs", "TownPlanPanel.cs", "TargetBar.cs" };
 
         [Test]
         public void EveryKeyOfAMatchIsOnTheList()

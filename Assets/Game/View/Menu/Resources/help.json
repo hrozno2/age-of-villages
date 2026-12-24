@@ -3,12 +3,12 @@
     {
       "id": "win",
       "title": "How you win",
-      "text": "{objective} Your soldiers walk the trails and your heroes fight on their own: you build the town behind them. Where one of their towers falls, the spot is yours, and your soldiers for that trail start there."
+      "text": "{objective} Your soldiers walk the trails and your heroes fight on their own: you build the town behind them. When one of their towers falls, your soldiers for that trail start closer to the fight."
     },
     {
       "id": "town",
       "title": "Your town",
-      "text": "Click a building on the bar, then the ground: your builder puts it up. Some buildings help each other when they touch; look for the gold tiles. A bigger Town Hall means more ground, higher levels and one more Play Style choice.",
+      "text": "Click a building on the bar, then the ground: your builder puts it up. Some buildings help each other when they touch: look for the gold tiles. A bigger Town Hall means more ground and higher levels.",
       "lines": [
         { "icon": "homestead", "name": "{building:homestead}", "text": "Food for your people." },
         { "icon": "lumbercamp", "name": "{building:lumbercamp}", "text": "Wood for new buildings." },
@@ -35,7 +35,7 @@
     {
       "id": "style",
       "title": "Your play style",
-      "text": "{tip:welcome} At Town Hall level {town} and level {boomtown} you choose once more. For every {pointevery} buildings you get a point (Houses do not count); {perkcost} points buy a small bonus. The Humans have these three:",
+      "text": "{tip:welcome} You choose once more at Town Hall level {town} and {boomtown}. Every {pointevery} buildings (not Houses) give a point, and {perkcost} points buy a small bonus. The Humans have these three:",
       "lines": [
         { "icon": "gunworks", "name": "{style:ironhorse}" },
         { "icon": "stable", "name": "{style:openrange}" },

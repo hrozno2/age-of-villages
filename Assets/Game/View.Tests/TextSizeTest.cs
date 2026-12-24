@@ -133,6 +133,11 @@ namespace AgeOfVillages.View.Tests
             yield return See("pause");
             end.ShowSettings();
             yield return See("pause-settings");
+            var button = root.Q<Button>("settings-textsize-toggle");
+            CoreHudTest.Click(button);
+            Assert.AreEqual("Large", button.text);
+            Assert.AreEqual(1, PlayerPrefs.GetInt(GameSettings.TextSizeKey), "remembered");
+            Assert.AreEqual(1.12f, doc.panelSettings.scale, 0.001f, "at once");
             end.ShowHelp("heroes");
             yield return See("pause-help");
             end.ShowHelp(HelpPage.Keys);

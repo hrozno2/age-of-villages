@@ -12,5 +12,6 @@
 .big-text .region.stats-board, .big-text .region.scoreboard { max-height: 496px; }
 .big-text .build-board { max-height: 496px; }
 
-/* The buildings' names stand on two lines. */
+/* The bar's pages take the whole width (the room at the right was the old game's), the buildings' names two lines. */
+.big-text .hud--core #build-bar .build-tabs { margin-right: 0; }
 .big-text .hud--core #build-bar .build-buttons .build-button .build-button__name { height: 28px; white-space: normal; }
