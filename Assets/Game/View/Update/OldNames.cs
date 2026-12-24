@@ -34,7 +34,9 @@ namespace AgeOfVillages.View.Updates
                 string file = Path.Combine(folder, "prefs");
                 return File.Exists(file) ? File.ReadAllText(file) : "";
             }
-            using (var p = Process.Start(new ProcessStartInfo("/usr/bin/defaults", "export " + macId + " -") { UseShellExecute = false, RedirectStandardOutput = true }))
+            // It answers in UTF-8. Unsaid, an app started from Finder reads that as plain ASCII and a name loses its accents.
+            var ask = new ProcessStartInfo("/usr/bin/defaults", "export " + macId + " -") { UseShellExecute = false, RedirectStandardOutput = true, StandardOutputEncoding = Encoding.UTF8 };
+            using (var p = Process.Start(ask))
             {
                 var text = Task.Run(p.StandardOutput.ReadToEnd);
                 if (text.Wait(5000)) return text.Result;

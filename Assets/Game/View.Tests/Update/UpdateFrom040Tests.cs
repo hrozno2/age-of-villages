@@ -44,13 +44,14 @@ namespace AgeOfVillages.View.Tests
             Assert.AreEqual("", OldNames.Folder(""));
         }
 
+        // As the published 0.4.0 wrote them on a Linux machine, with a decimal point in any language, and on a Mac; the values are made up.
         const string Linux = "<unity_prefs version_major=\"1\" version_minor=\"1\">\n"
             + "\t<pref name=\"Screenmanager Fullscreen mode\" type=\"int\">3</pref>\n"
-            + "\t<pref name=\"audio.master\" type=\"float\">0.300000012</pref>\n"
+            + "\t<pref name=\"audio.master\" type=\"float\">0.3</pref>\n"
             + "\t<pref name=\"skirmish.banner\" type=\"string\">VG9tICYgSmVycnkncyA8VG93bj4gw6k=</pref>\n"
             + "\t<pref name=\"skirmish.logo\" type=\"string\"></pref>\n"
             + "\t<pref name=\"unity.player_session_count\" type=\"string\">Mw==</pref>\n"
-            + "\t<pref name=\"unlock.elf\" type=\"int\">1</pref>\n</unity_prefs>\n";
+            + "\t<pref name=\"unlock.elf\" type=\"int\">1</pref>\n</unity_prefs>";
 
         const string Mac = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
             + "<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n<plist version=\"1.0\">\n<dict>\n"
@@ -95,7 +96,9 @@ namespace AgeOfVillages.View.Tests
             if (!RuntimeInformation.IsOSPlatform(OSPlatform.OSX)) Assert.Ignore("needs a Mac");
             string file = Path.Combine(dir, "settings.plist");
             File.WriteAllText(file, Mac);
-            Assert.AreEqual(4, OldNames.Settings(OldNames.SettingsText(GameSystem.Mac, null, file)).Count);
+            var all = OldNames.Settings(OldNames.SettingsText(GameSystem.Mac, null, file));
+            Assert.AreEqual(4, all.Count);
+            Assert.AreEqual("Tom & Jerry's <Town> é", all["skirmish.banner"]); // in Unity's Mono the accent was lost
             Assert.AreEqual(0, OldNames.Settings(OldNames.SettingsText(GameSystem.Mac, null, "test.aov.nobody-has-this")).Count);
         }
     }
