@@ -11,7 +11,7 @@ namespace AgeOfVillages.View
         /// A smooth curved surface: canvas, hide, bent iron, a sail. It is seen from the side that looks along facing (from both
         /// when twoSided). paint gives each column its swatch, so stripes are columns.
         /// </summary>
-        public void Sheet(Surface p, int cols, int rows, System.Func<int, Swatch> paint, Vector3 facing, bool twoSided = false)
+        public void Drape(Surface p, int cols, int rows, System.Func<int, Swatch> paint, Vector3 facing, bool twoSided = false)
         {
             Vector3 N(float u, float v)
             {
