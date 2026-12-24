@@ -11,6 +11,8 @@ namespace AgeOfVillages.Sim
         public int everyTicks, perBuilding;
         /// <summary>A Generator stops burning when the town is down to this much wood, so it can always build its way out.</summary>
         public int generatorKeepsWood;
+        /// <summary>The fives a side may play with; the seed picks one for each side (see TeamComps.DrawSquad).</summary>
+        public List<StreamSquad> squads;
         /// <summary>The fighting stats: Armor, Magic Resist, mana and the rest (see StreamStats).</summary>
         public StatRules stats;
         /// <summary>The core game's items, in place of the shop's (see StreamItems). The leanings a build can sell, and
@@ -94,6 +96,14 @@ namespace AgeOfVillages.Sim
         public int BuildingId, Lane;
     }
 
+    /// <summary>Five heroes that play together, each with its trail.</summary>
+    [Serializable]
+    public class StreamSquad
+    {
+        public string id;
+        public List<RosterSlot> heroes;
+    }
+
     /// <summary>The core game: marks one of the player's buildings that take workers as Priority, or clears the mark.</summary>
     public sealed class SetPriority : Command
     {
@@ -119,6 +129,16 @@ namespace AgeOfVillages.Sim
         public static bool On(MatchState s) { return HouseRules.On(s, HouseRule.Stream); }
 
         static bool Trains(GameDefs d, int def) { return !string.IsNullOrEmpty(d.buildings[def].unlocksUnit); }
+
+        /// <summary>Faults in stream.squads: every squad has five different heroes of the defs.</summary>
+        internal static void ValidateSquads(GameDefs d, List<string> errors)
+        {
+            var squads = d.houseRules.stream.squads;
+            if (squads == null) return;
+            foreach (var q in squads)
+                if (q.heroes == null || q.heroes.Count != Teams.MaxSize || q.heroes.Exists(h => q.heroes.FindAll(o => o.hero == h.hero).Count > 1 || !d.heroes.Exists(o => o.id == h.hero)))
+                    errors.Add("houseRules.stream.squads '" + q.id + "': needs " + Teams.MaxSize + " different heroes from the hero list");
+        }
 
         internal static void Extend(GameDefs d, MatchSetup setup)
         {
