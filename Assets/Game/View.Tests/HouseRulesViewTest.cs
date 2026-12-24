@@ -319,7 +319,6 @@ namespace AgeOfVillages.View.Tests
             menu.NewGame();
             yield return null;
             menu.PickMap(MapLayout.Badlands);
-            menu.ToggleHouseRule("stream");
             yield return null; yield return null;
             menu.StartMatch();
             MatchRunner runner = null;
