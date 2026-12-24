@@ -573,7 +573,8 @@ namespace AgeOfVillages.Sim
                     if (u.IsHero || u.Hp <= 0 || u.Owner == Camps.Neutral || Geo.DistSq(u.Pos, at) > near) continue;
                     if (u.Owner == player) gap--; else if (u.Lane == lane && Sides.Hostile(s, u.Owner, player)) gap++;
                 }
-                if (gap <= 0 || (last == home ? gap <= bestGap : home)) continue;
+                if (last && gap > 0) gap += 1000; // comes first
+                if (gap <= bestGap) continue;
                 best = lane; bestGap = gap; home = last;
             }
             return best;
