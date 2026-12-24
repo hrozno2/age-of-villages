@@ -337,7 +337,7 @@ namespace AgeOfVillages.Sim.Tests
             }
         }
 
-        // ---- every battle to its end ------------------------------------------------------------------------------
+        // ---- every battle to its end: CAMPAIGN_SPLIT=1 and --filter "FullyQualifiedName~ABattle" --parts 8 in the cloud ----
 
         // By number, not from the file: test cases are listed before the working folder is set.
         static IEnumerable<string> Territories() { for (int i = 1; i <= 32; i++) yield return "t" + i.ToString("00"); }
@@ -382,7 +382,7 @@ namespace AgeOfVillages.Sim.Tests
             Assert.IsFalse(Fight(id, "hard", 1000, false, out line).PlayerWon, "lost by a player who does nothing: " + line);
         }
 
-        [TestCaseSource(nameof(Territories)), Category("Slow"), Parallelizable(ParallelScope.Children)]
+        [TestCaseSource(nameof(Territories)), Explicit("long, as above"), Parallelizable(ParallelScope.Children)]
         public void ABattlePlaysToItsEnd(string id)
         {
             MyShare(id);
