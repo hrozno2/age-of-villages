@@ -154,20 +154,17 @@ namespace AgeOfVillages.Sim
                 }
         }
 
-        // The free place nearest a spot five tiles behind the player's foremost tower still standing on the trail (its hall without one).
+        // The free place nearest the player's foremost tower still standing on the trail (its hall without one).
         static bool BotSite(MatchState s, GameDefs d, int player, int def, int lane, out TilePos site)
         {
-            var hall = s.Map.TownHalls[player];
-            var front = hall;
+            var front = s.Map.TownHalls[player];
             int tier = int.MaxValue;
             foreach (var b in s.Buildings)
             {
                 int t = d.buildings[b.Def].laneTier;
                 if (b.Owner == player && b.Hp > 0 && b.Lane == lane && (t == 1 || t == 2) && t < tier) { tier = t; front = b.Origin; }
             }
-            int far = Math.Max(1, Math.Max(Math.Abs(hall.X - front.X), Math.Abs(hall.Y - front.Y)));
-            front = new TilePos(front.X + (hall.X - front.X) * 5 / far, front.Y + (hall.Y - front.Y) * 5 / far);
-            for (int ring = 0; ring <= 10; ring++)
+            for (int ring = 1; ring <= 10; ring++)
                 for (int y = front.Y - ring; y <= front.Y + ring; y++)
                     for (int x = front.X - ring; x <= front.X + ring; x++)
                     {
