@@ -107,7 +107,7 @@ namespace AgeOfVillages.Sim
                 var x = Of(s, d, p);
                 if (x == null) continue;
                 if (x.Mouth == 0) { if (x.Wait > 0) x.Wait--; continue; }
-                var b = s.Buildings.Find(o => o.Id == x.Mouth);
+                var b = TownTech.Find(s, x.Mouth);
                 if (b == null || b.Hp <= 0)
                 {
                     s.Units.AddRange(x.Under); // still at the door they went in by: they walk
