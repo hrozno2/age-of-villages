@@ -55,7 +55,8 @@ namespace AgeOfVillages.View
             switch (s)
             {
                 case Sound.ThunderbirdCry: case Sound.Melee: case Sound.Claw: case Sound.Sabre: case Sound.Whip:
-                case Sound.Coyote: case Sound.Grizzly: case Sound.LanternEye: case Sound.Mudjaw: case Sound.Hollowback: return true;
+                case Sound.Coyote: case Sound.Grizzly: case Sound.LanternEye: case Sound.Mudjaw: case Sound.Hollowback:
+                case Sound.GhostStrike: case Sound.FlyerStrike: return true;
                 default: return false;
             }
         }

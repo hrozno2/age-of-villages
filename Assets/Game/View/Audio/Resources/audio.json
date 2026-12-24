@@ -1147,6 +1147,68 @@
    "spatial": false,
    "pitchSpread": 0.06,
    "jitter": 0
+  },
+  {
+   "id": "monster.ghostRise",
+   "gain": 0.5,
+   "maxVoices": 1,
+   "minInterval": 4,
+   "priority": 6,
+   "spatial": true,
+   "pitchSpread": 0.02,
+   "jitter": 0
+  },
+  {
+   "id": "monster.ghostStrike",
+   "gain": 0.28,
+   "maxVoices": 1,
+   "minInterval": 0.3,
+   "priority": 3,
+   "spatial": true,
+   "pitchSpread": 0.04,
+   "jitter": 0,
+   "group": "monster"
+  },
+  {
+   "id": "monster.ghostDie",
+   "gain": 0.5,
+   "maxVoices": 1,
+   "minInterval": 1,
+   "priority": 7,
+   "spatial": true,
+   "pitchSpread": 0.02,
+   "jitter": 0
+  },
+  {
+   "id": "monster.flyerRise",
+   "gain": 0.42,
+   "maxVoices": 1,
+   "minInterval": 4,
+   "priority": 6,
+   "spatial": true,
+   "pitchSpread": 0.02,
+   "jitter": 0
+  },
+  {
+   "id": "monster.flyerStrike",
+   "gain": 0.2,
+   "maxVoices": 1,
+   "minInterval": 0.3,
+   "priority": 3,
+   "spatial": true,
+   "pitchSpread": 0.04,
+   "jitter": 0,
+   "group": "monster"
+  },
+  {
+   "id": "monster.flyerDie",
+   "gain": 0.45,
+   "maxVoices": 1,
+   "minInterval": 1,
+   "priority": 7,
+   "spatial": true,
+   "pitchSpread": 0.02,
+   "jitter": 0
   }
  ],
  "weapons": [
@@ -1221,6 +1283,14 @@
   {
    "id": "thunderbird",
    "sound": "world.thunderbirdCry"
+  },
+  {
+   "id": "flyer",
+   "sound": "monster.flyerStrike"
+  },
+  {
+   "id": "redghost",
+   "sound": "monster.ghostStrike"
   }
  ],
  "towers": [

@@ -60,6 +60,12 @@ namespace AgeOfVillages.View
                 case Sound.SwitchLever: return Lever(rate, ref r, k);
                 case Sound.Drums: return Drums(rate, ref r, k);
                 case Sound.ThunderFar: return FarThunder(rate, ref r, k);
+                case Sound.GhostRise: return GhostRise(rate, ref r, k);
+                case Sound.GhostStrike: return GhostStrike(rate, ref r, k);
+                case Sound.GhostDie: return GhostDie(rate, ref r, k);
+                case Sound.FlyerRise: return FlyerRise(rate, ref r, k);
+                case Sound.FlyerStrike: return FlyerStrike(rate, ref r, k);
+                case Sound.FlyerDie: return FlyerDie(rate, ref r, k);
                 default: throw new ArgumentOutOfRangeException(nameof(s));
             }
         }
