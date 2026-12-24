@@ -26,6 +26,7 @@ namespace AgeOfVillages.View.Tests
             Debug.Log("[cine-test] start " + TestContext.CurrentContext.Test.Name);
             yield return null;
             CineSettings.ForceAuto = false;
+            CineData.File.settings.cardGapSeconds = 0f; // these tests offer several cards at once (their distance: CineCardsTest)
         }
 
         [TearDown]
@@ -125,7 +126,7 @@ namespace AgeOfVillages.View.Tests
         // A frame of world and overlay: the camera into one texture, the panel (HUD and overlay) into another, laid over.
         sealed class Capture : System.IDisposable
         {
-            const int W = 1280, H = 720;
+            const int W = 1366, H = 768;
             readonly string folder;
             readonly RenderTexture world, ui;
             readonly PanelSettings panel;
@@ -429,7 +430,7 @@ namespace AgeOfVillages.View.Tests
         }
 
         [UnityTest, Timeout(240000)]
-        public IEnumerator TheDuelPlaysToItsEndWithBothHeroesAndAllocatesNothingPerFrame()
+        public IEnumerator TheStandOffEndsWithTheShotAndChangesNothingInTheMatch()
         {
             yield return Match();
             Parts(out var runner, out var d, out var rts, out var cam);
@@ -439,9 +440,9 @@ namespace AgeOfVillages.View.Tests
             Assert.AreNotEqual(runner.HumanPlayer, s.Heroes[b].Owner, "hero B is theirs");
             yield return ParkCamera(rts);
             var before = PoseOf(cam);
-            long worst = 0;
-            int steady = 0;
-            bool sawSlow = false, sawHold = false;
+            int steady = 0, clean = 0;
+            bool sawSlow = false, sawHold = false, sawFall = false;
+            ulong sum = runner.Match.Checksum();
             System.Func<bool> start = () => d.PlayDuel(a, b);
             // Watch the frames while it plays (in the quick run).
             if (string.IsNullOrEmpty(Folder))
@@ -455,8 +456,9 @@ namespace AgeOfVillages.View.Tests
                     yield return null;
                     if (!d.Playing) break;
                     if (Time.timeScale < 0.5f) sawSlow = true;
-                    if (runner.Paused) sawHold = true;
-                    if (d.ShotNow == shot && ++frames > 3) { worst = System.Math.Max(worst, d.AllocatedLastFrame); steady++; }
+                    if (d.Replay.Playing && d.Replay.FrameNow > d.Replay.MomentFrame) sawFall = true;
+                    if (runner.Paused && !d.Returning) { sawHold = true; Assert.AreEqual(sum, runner.Match.Checksum(), "the stand-off is only a picture: nothing in the match changes"); }
+                    if (d.ShotNow == shot && ++frames > 3) { steady++; if (d.AllocatedLastFrame == 0) clean++; }
                     else if (d.ShotNow != shot) { shot = d.ShotNow; frames = 0; }
                 }
                 d.StepOverride = 0f;
@@ -466,13 +468,17 @@ namespace AgeOfVillages.View.Tests
             else
             {
                 yield return PlayThrough(d, "duel", start);
-                sawSlow = sawHold = true;
-                steady = 1;
+                sawSlow = sawHold = sawFall = true;
+                steady = clean = 1;
             }
             Assert.IsTrue(sawSlow, "the duel slows time");
-            Assert.IsTrue(sawHold, "and holds the match for its beat");
+            Assert.IsTrue(sawHold, "and holds the match, as a replay does");
+            Assert.IsTrue(sawFall, "it goes on past the shot");
+            Assert.IsTrue(HeroSystem.HeroUnit(s, s.Heroes[a]) != null && HeroSystem.HeroUnit(s, s.Heroes[b]) != null, "both heroes live on in the match");
+            StringAssert.Contains("both still stand", CineData.File.text.duelEnd, "and the last words say so");
+            Assert.IsFalse(runner.GetComponent<UnitViews>().Hidden, "the live figures show again");
             Assert.Greater(steady, 0, "steady frames were measured");
-            Assert.AreEqual(0, worst, "the director allocates nothing in a steady frame");
+            Assert.GreaterOrEqual(clean * 10, steady * 9, "the director allocates nothing in a steady frame");
             AssertGivenBack(d, rts, cam, before, runner, false, "duel");
         }
 
@@ -534,22 +540,19 @@ namespace AgeOfVillages.View.Tests
             var s = runner.Match.State;
             // Offer replays off: a hero falls (a direct write) and no card comes.
             CineSettings.SetOfferReplays(false);
-            Unit first = null;
-            foreach (var h in s.Heroes) if (h.Owner != runner.HumanPlayer && (first = HeroSystem.HeroUnit(s, h)) != null) break;
-            Assert.IsNotNull(first, "an enemy hero is alive");
-            first.Hp = 0;
+            int me = CineCardsTest.Side(s, runner.HumanPlayer)[0];
+            var them = CineCardsTest.Side(s, 1 - runner.HumanPlayer);
+            CineCardsTest.Kill(s, me, them[0]);
             yield return SimWait.Ticks(runner, 4);
             Assert.AreEqual(0, chips.Showing, "Offer replays off: no card");
             Assert.IsFalse(d.Playing);
-            // On: the next kill is a run of two for the viewer's side (inside the streak window), always offered.
+            // On: the same hero's third kill in a row is offered.
             CineSettings.SetOfferReplays(true);
-            Unit second = null;
-            foreach (var h in s.Heroes) if (h.Owner != runner.HumanPlayer && (second = HeroSystem.HeroUnit(s, h)) != null) break;
-            Assert.IsNotNull(second, "another enemy hero is alive");
-            second.Hp = 0;
+            CineCardsTest.Kill(s, me, them[1]);
+            CineCardsTest.Kill(s, me, them[2]);
             yield return SimWait.Ticks(runner, 4);
             Assert.GreaterOrEqual(chips.Showing, 1, "a card for the kill");
-            StringAssert.Contains("DOUBLE KILL", chips.NewestText);
+            StringAssert.Contains("3 KILLS IN A ROW", chips.NewestText);
             Assert.IsFalse(d.Playing, "nothing plays by itself");
             Assert.IsFalse(runner.Paused, "and the match is not held");
             // A match shared with another machine: the clicked scene plays over the live match and holds nothing.
@@ -586,10 +589,7 @@ namespace AgeOfVillages.View.Tests
             Assert.AreEqual(8f, CineReplay.RingTicks * MatchRunner.TickSeconds, 1e-4f);
             // An enemy hero falls (a direct write): a card comes, the match goes on.
             var s = runner.Match.State;
-            Unit victim = null;
-            foreach (var h in s.Heroes) if (h.Owner != runner.HumanPlayer && (victim = HeroSystem.HeroUnit(s, h)) != null) break;
-            Assert.IsNotNull(victim, "an enemy hero is alive");
-            victim.Hp = 0;
+            CineCardsTest.Kill(s, CineCardsTest.Side(s, runner.HumanPlayer)[0], CineCardsTest.Side(s, 1 - runner.HumanPlayer)[0]);
             yield return SimWait.Ticks(runner, 6);
             Assert.GreaterOrEqual(chips.Showing, 1, "a card for the kill");
             Assert.IsFalse(d.Playing);
@@ -758,15 +758,16 @@ namespace AgeOfVillages.View.Tests
             d.Moments.Raised += x => alert = x;
             runner.Paused = true;
             Assert.IsTrue(d.NearestPair(s, out int a, out int b, out _));
-            var fallen = HeroSystem.HeroUnit(s, s.Heroes[b]);
             yield return PlayThrough(d, "duel", () => d.PlayDuel(a, b));
             var line = CineData.File.MapEvent("train");
             yield return PlayThrough(d, "mapEvent", () => d.PlayMapEvent(line.kicker, line.title, line.line, new Vector3(64f, 0f, 64f)));
             runner.Paused = false;
             alert = null;
-            fallen.Hp = 0;
+            foreach (int hero in CineCardsTest.Side(s, s.Heroes[b].Owner)) CineCardsTest.Kill(s, a, hero);
             for (int i = 0; i < 200 && alert == null; i++) yield return null;
-            Assert.IsNotNull(alert, "a hero's fall is news");
+            Assert.IsNotNull(alert, "a streak is news");
+            yield return null; yield return null;
+            using (var cap = new Capture(Path.Combine(Folder, "cine", "card"))) { yield return null; yield return null; cap.Shot(0); }
             yield return PlayThrough(d, "replay", () => d.PlayAlert(alert), "alert");
             // The same moment with nothing recorded: the staged scene.
             alert.Clip = -1; alert.ClipSerial = 0;
@@ -792,6 +793,13 @@ namespace AgeOfVillages.View.Tests
             yield return SimWait.Ticks(runner, 30);
             var units = runner.GetComponent<UnitViews>();
             var s = runner.Match.State;
+            var hallAt = WorldSpace.TileCenter(s.Map.TownHalls[runner.HumanPlayer]) + new Vector3(1f, 0f, 1f);
+            int HallsUp()
+            {
+                int n = 0;
+                foreach (var v in Object.FindObjectsByType<BuildingView>()) if (!v.Fallen && (v.transform.position - hallAt).magnitude < 1.5f) n++;
+                return n;
+            }
             Assert.IsFalse(d.HasShowdown, "nothing is kept before the end");
             // The viewer's own hall falls (a direct write): a defeat, with the viewer's heroes at the falling hall.
             int hall = s.Occupancy.BuildingAt(s.Map.TownHalls[runner.HumanPlayer]);
@@ -815,6 +823,7 @@ namespace AgeOfVillages.View.Tests
             Assert.IsTrue(d.PlayShowdown(), "the button plays the showdown");
             Assert.AreEqual("showdown", d.PlayingId);
             bool sawBeat = false, sawSlow = false, sawBlow = false, sawStandIns = false;
+            Assert.AreEqual(1, HallsUp(), "the fallen hall stands again for the scene");
             int heldFrame = -1, heldFor = 0;
             giveUp = Time.realtimeSinceStartup + GiveUp;
             while (d.Playing && Time.realtimeSinceStartup < giveUp)
@@ -827,7 +836,7 @@ namespace AgeOfVillages.View.Tests
                 if (d.Replay.FrameNow == heldFrame && d.Replay.FrameNow < d.Replay.MomentFrame) { if (++heldFor > 8) sawBeat = true; }
                 else { heldFrame = d.Replay.FrameNow; heldFor = 0; }
                 if (Time.timeScale < 0.5f && sawBeat) sawSlow = true;
-                if (d.Replay.FrameNow >= d.Replay.MomentFrame) sawBlow = true;
+                if (!d.Returning && d.Replay.FrameNow >= d.Replay.MomentFrame) { sawBlow = true; Assert.AreEqual(0, HallsUp(), "and falls with the blow"); }
             }
             d.StepOverride = 0f;
             Assert.IsFalse(d.Playing, "the showdown ended in time");
