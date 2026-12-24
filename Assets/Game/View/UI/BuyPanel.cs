@@ -169,7 +169,7 @@ namespace AgeOfVillages.View
         {
             // Power is worth a row only when the building has it or lacks it.
             if (workersRow != null) workersRow.EnableInClassList("action-button__hidden", d.buildings[b.Def].workers == 0);
-            if (powerRow != null) powerRow.EnableInClassList("action-button__hidden", !b.Powered && !d.buildings[b.Def].requiresPower);
+            if (powerRow != null) powerRow.EnableInClassList("action-button__hidden", !d.buildings[b.Def].requiresPower && (!b.Powered || Stream.On(s)));
             headIcon.Set(BuildingIcons.Key(d, b.Def), b.Owner == runner.HumanPlayer ? HudArt.Brass : HudArt.SideLight(b.Owner, runner.HumanPlayer));
             int max = b.Complete ? TownTech.MaxHp(s, d, b) : d.buildings[b.Def].hp;
             max = Mathf.Max(1, max);
@@ -241,9 +241,19 @@ namespace AgeOfVillages.View
             var cell = HudArt.Box("action-cell", into, "cell-" + a.Name);
             cell.pickingMode = PickingMode.Position;
             cell.Add(it.Button);
-            HoverCard.Attach(cell, () => a.Card != null ? a.Card() : null);
+            HoverCard.Attach(cell, () => a.Card != null ? a.Card() : PlainCard(a));
             cell.RegisterCallback<PointerDownEvent>(_ => { if (!it.Button.enabledSelf) Send(it); });
             items.Add(it);
+        }
+
+        // An action without a card of its own: its full line, and why not.
+        static CardInfo PlainCard(BuildingAction a)
+        {
+            string why = a.Blocked != null ? a.Blocked() : "";
+            var c = new CardInfo { Title = a.What ?? a.Name, Icon = a.Icon, Blocked = why == "Done" ? "It does so now" : why };
+            c.Title = char.ToUpperInvariant(c.Title[0]) + c.Title.Substring(1);
+            if (a.Title != null) c.Effects.Add(a.Title());
+            return c;
         }
 
         void Fill(MatchState s, GameDefs d, int player, Building b)
@@ -301,7 +311,7 @@ namespace AgeOfVillages.View
             switch (r)
             {
                 case TechResult.Ok: return "";
-                case TechResult.NeedsTier: return "Needs " + TierName(d, needTier < 1 ? TownTech.HallTier(s, player) + 1 : needTier);
+                case TechResult.NeedsTier: return "Needs your hall to be a " + TierName(d, needTier < 1 ? TownTech.HallTier(s, player) + 1 : needTier);
                 case TechResult.NeedsResearch: return "Needs " + (needResearch ?? "earlier research");
                 case TechResult.NeedsStaff: return "Needs workers";
                 case TechResult.Busy:
@@ -398,11 +408,13 @@ namespace AgeOfVillages.View
                 int next = (int)((long)def.housing * (100 + t.levelHousingPercent * level) / 100);
                 parts.Add("+" + (next - TownTech.Housing(s, d, b)) + " housing");
             }
-            if (!string.IsNullOrEmpty(def.unlocksUnit) && t.levelTokens > 0)
+            if (!string.IsNullOrEmpty(def.unlocksUnit) && Stream.On(s)) parts.Add("Its soldiers get " + d.houseRules.stream.levelPercent + "% stronger");
+            else if (!string.IsNullOrEmpty(def.unlocksUnit) && t.levelTokens > 0)
             {
                 int u = DefIndex.Unit(d, def.unlocksUnit);
                 parts.Add("+" + t.levelTokens + " " + (u >= 0 ? d.units[u].name : def.unlocksUnit) + " token");
             }
+            if (Stream.On(s)) foreach (var w in d.houseRules.stream.workshops) if (w.id == def.id) parts.Add(StreamBoard.School(w.school) + " get " + w.percent + "% stronger");
             if (!string.IsNullOrEmpty(def.produces) && def.outputPerMinute > 0) parts.Add("+" + t.levelOutputPercent + "% output");
             if (def.towerDamage > 0) parts.Add("+" + t.levelTowerDamagePercent + "% damage");
             if (b.Def == SupportSystem.HouseDef(d)) parts.Add("one more boon pick; every boon works at level " + (level + 1));

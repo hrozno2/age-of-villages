@@ -114,7 +114,7 @@ namespace AgeOfVillages.View.Tests
         }
 
         // The spot where most units of both towns stand together: twice the smaller side's count, three more for each hero.
-        static int Biggest(MatchState s, out Vector3 at)
+        internal static int Biggest(MatchState s, out Vector3 at)
         {
             int best = 0;
             at = Vector3.zero;
@@ -139,7 +139,7 @@ namespace AgeOfVillages.View.Tests
             return best;
         }
 
-        static bool Nearest(MapDef map, Resource kind, Vector3 from, out Vector3 at)
+        internal static bool Nearest(MapDef map, Resource kind, Vector3 from, out Vector3 at)
         {
             at = from;
             float best = float.MaxValue;

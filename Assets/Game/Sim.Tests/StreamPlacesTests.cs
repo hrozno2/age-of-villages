@@ -108,6 +108,7 @@ namespace AgeOfVillages.Sim.Tests
             Run(m, 2);
             Assert.AreEqual(1, StreamPlaces.AtHome(m.State, 0));
             Assert.AreEqual(-1, StreamPlaces.Carries(m.State, hero.HeroIndex));
+            m.State.Shop.Players[0].Auto = false; // the shop spends nothing, so the gold can be counted
             long gold = m.State.Players[0].Gold;
             Run(m, m.Defs.houseRules.stream.places.relicEveryTicks + 1);
             Assert.GreaterOrEqual(m.State.Players[0].Gold - gold, m.Defs.houseRules.stream.places.relicGold * 1000L, "a minute's pay");

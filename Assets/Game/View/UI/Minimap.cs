@@ -46,7 +46,7 @@ namespace AgeOfVillages.View
         // that grows has its own outline moved, and nothing else is painted again.
         Color32[] ground;
         List<int>[] zoneEdge = new List<int>[0];
-        int[] zoneStep = new int[0];
+        int[] zoneShape = new int[0];
         bool[] zoneTiles;
         float marksAt = -1f;
         Camera cam;
@@ -520,11 +520,11 @@ namespace AgeOfVillages.View
             // Zone outlines: a pixel inside a zone with a neighbour outside it.
             ground = (Color32[])pixels.Clone();
             int players = m.State.Players.Length;
-            zoneEdge = new List<int>[players]; zoneStep = new int[players]; zoneTiles = new bool[mw * mh];
+            zoneEdge = new List<int>[players]; zoneShape = new int[players]; zoneTiles = new bool[mw * mh];
             for (int player = 0; player < players; player++)
             {
                 zoneEdge[player] = new List<int>();
-                zoneStep[player] = TownGrowth.Step(m.State, m.Defs, player);
+                zoneShape[player] = TownGrowth.Shape(m.State, m.Defs, player);
                 FindEdge(m, player);
                 DrawEdge(player, pixels);
             }
@@ -578,9 +578,9 @@ namespace AgeOfVillages.View
             bool moved = false;
             for (int player = 0; player < zoneEdge.Length; player++)
             {
-                int step = TownGrowth.Step(m.State, m.Defs, player);
-                if (step == zoneStep[player]) continue;
-                zoneStep[player] = step;
+                int shape = TownGrowth.Shape(m.State, m.Defs, player);
+                if (shape == zoneShape[player]) continue;
+                zoneShape[player] = shape;
                 moved = true;
                 foreach (int i in zoneEdge[player]) { terrainPixels[i] = ground[i]; Grey(i); }
                 FindEdge(m, player);
@@ -1143,7 +1143,7 @@ namespace AgeOfVillages.View
             }
             for (int i = 0; i < rules.Relics.Count; i++) // the core game: relics on the ground or carried, a white-gold diamond
             {
-                if (rules.Relics[i].Home != 0) continue;
+                if (rules.Relics[i].Home != 0 || (rules.Relics[i].Carrier >= 0 && FogOfWar.HidesHero(s, s.Heroes[rules.Relics[i].Carrier]))) continue;
                 var at = ToMinimap(WorldSpace.FromMilli(rules.Relics[i].Pos));
                 p.fillColor = new Color(0.08f, 0.05f, 0.03f, 0.95f);
                 p.BeginPath(); p.MoveTo(at + new Vector2(0f, -5.5f)); p.LineTo(at + new Vector2(5.5f, 0f)); p.LineTo(at + new Vector2(0f, 5.5f)); p.LineTo(at + new Vector2(-5.5f, 0f)); p.ClosePath(); p.Fill();

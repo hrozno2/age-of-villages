@@ -308,7 +308,7 @@ namespace AgeOfVillages.View
             foreach (var k in specs.Keys) if (k.StartsWith("u:")) drop.Add(k);
             foreach (var k in drop) specs.Remove(k);
             rigSpecs.Clear();
-            fallenHats[0] = fallenHats[1] = null;
+            System.Array.Clear(fallenHats, 0, fallenHats.Length);
             for (int i = 0; i < wagonBed.Length; i++) wagonBed[i] = null; // its driver is one of them
         }
 

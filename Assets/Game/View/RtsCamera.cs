@@ -19,6 +19,8 @@ namespace AgeOfVillages.View
         public float PanSpeed = 24f;
         public bool EdgePan = true;
         public float EdgePixels = 10f;
+        /// <summary>Tests: the edges scroll although the window is not in front (in a batch run it never is).</summary>
+        [System.NonSerialized] public bool EdgePanUnfocused;
         [Tooltip("The point on the ground the camera looks at.")]
         public Vector3 Focus = new Vector3(14f, 0f, 14f);
 
@@ -32,6 +34,7 @@ namespace AgeOfVillages.View
 
         MatchRunner runner;
         HeroPanel heroPanel;
+        PlacementController placement;
         InputAction pan, letters, zoom, point, watch;
         Vector2 panVelocity;
         float targetHeight;
@@ -56,6 +59,9 @@ namespace AgeOfVillages.View
         void OnEnable()
         {
             pan.Enable(); letters.Enable(); zoom.Enable(); point.Enable(); watch.Enable();
+            // The keys were off (a scene had the camera): a mouse at rest reports (0,0) until it moves, which is a corner.
+            // Without this the view ran off to that corner after every scene.
+            pointerRead = pointerSeen = false;
             if (runner == null) runner = FindAnyObjectByType<MatchRunner>();
             if (runner != null) runner.MatchStarted += FocusOnHome;
         }
@@ -133,7 +139,7 @@ namespace AgeOfVillages.View
             float dt = Mathf.Min(Time.unscaledDeltaTime, 0.1f);
             var move = pan.ReadValue<Vector2>();
             if (GameSettings.Wasd || !HandView.TakesLetters(runner)) move += letters.ReadValue<Vector2>();
-            if (EdgePan && Application.isFocused)
+            if (EdgePan && (Application.isFocused || EdgePanUnfocused))
             {
                 // A pointer that never moved reports (0,0), a corner: only pan once a real pointer has been seen.
                 var p = point.ReadValue<Vector2>();
@@ -157,7 +163,8 @@ namespace AgeOfVillages.View
                 Focus = Vector3.Lerp(Focus, hero, 1f - Mathf.Exp(-dt * FollowEase));
 
             float scroll = zoom.ReadValue<float>();
-            if (Mathf.Abs(scroll) > 0.01f) targetHeight *= scroll > 0f ? 0.88f : 1.14f;
+            if (placement == null) placement = FindAnyObjectByType<PlacementController>();
+            if (Mathf.Abs(scroll) > 0.01f && (placement == null || !placement.PointerOverUi)) targetHeight *= scroll > 0f ? 0.88f : 1.14f;
             targetHeight = Mathf.Clamp(targetHeight, MinHeight, MaxHeight);
             Height = Mathf.Lerp(Height, targetHeight, 1f - Mathf.Exp(-dt * 10f));
             Apply();

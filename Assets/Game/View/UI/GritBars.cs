@@ -6,7 +6,8 @@ namespace AgeOfVillages.View
 {
     /// <summary>
     /// Support round: grit (hero mana) as a thin bar under the health bar of every roster tile, and in the hero
-    /// panel's reserved "hero-grit" slot (Hud.uxml), shown only where the match uses grit.
+    /// panel's reserved "hero-grit" slot (Hud.uxml), shown only where the match uses grit. In the core game it is called
+    /// mana, is blue, and the panel's bar says its number.
     /// </summary>
     public sealed class GritBars : IHudPart
     {
@@ -15,6 +16,7 @@ namespace AgeOfVillages.View
         MatchRunner runner;
         HeroPanel heroPanel;
         VisualElement root, panelFill;
+        Label panelText;
         readonly VisualElement[] tileFills = new VisualElement[Teams.MaxSize];
         readonly int[] shown = new int[Teams.MaxSize + 1];
         readonly VisualElement[] tileBars = new VisualElement[Teams.MaxSize];
@@ -30,6 +32,7 @@ namespace AgeOfVillages.View
             for (int i = 0; i < tileFills.Length; i++) { tileFills[i] = null; tileBars[i] = null; }
             tiles.Bind(root);
             panelFill = null;
+            shownMana = -1;
             for (int i = 0; i < shown.Length; i++) shown[i] = -1;
         }
 
@@ -75,6 +78,7 @@ namespace AgeOfVillages.View
                 panelFill = new VisualElement { pickingMode = PickingMode.Ignore };
                 panelFill.AddToClassList("grit-fill");
                 slot.Add(panelFill);
+                panelText = CoreScreen.On(runner) ? HudArt.Text("", "hero-panel__hp", slot, "hero-mana") : null;
                 slot.RemoveFromClassList("hidden");
                 shown[Teams.MaxSize] = -1;
             }
@@ -82,12 +86,13 @@ namespace AgeOfVillages.View
             Show(s, m.Defs, Teams.At(s, runner.HumanPlayer, heroPanel != null ? heroPanel.Slot : 0), panelFill, Teams.MaxSize);
         }
 
+        int shownMana = -1;
+
         void Show(MatchState s, GameDefs d, HeroState h, VisualElement fill, int key)
         {
-            var g = SupportSystem.Of(s, h);
-            if (g == null) return;
-            int max = Mathf.Max(1, SupportSystem.GritMax(s, d, h));
-            int pct = g.Grit * 100 / max;
+            if (!CoreStats.Mana(s, d, h, out int now, out int max)) return;
+            if (key == Teams.MaxSize && panelText != null && now * 10000 + max != shownMana) { shownMana = now * 10000 + max; panelText.text = now + " / " + max; }
+            int pct = now * 100 / max;
             if (pct == shown[key]) return;
             shown[key] = pct;
             fill.style.width = Length.Percent(pct);

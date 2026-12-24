@@ -888,7 +888,7 @@ namespace AgeOfVillages.Sim
                 }
                 if (StreamItems.On(d)) continue; // no hero gold: a hero never goes without for want of a buyer
                 int next = NextWanted(s, d, h, false);
-                if (next < 0 || PendingItem(sp, slot, next) || (long)h.Purse < Price(d, sp, next) || sp.WentWithout[slot] == next + 1) continue;
+                if (next < 0 || PendingItem(sp, slot, next) || (long)h.Purse < Price(d, sp, next) || sp.WentWithout[slot] == next + 1 || (Stream.On(s) && Blocker(s, d, player, next) >= 0)) continue; // the core game: no complaint about what the town cannot make yet
                 sp.WentWithout[slot] = next + 1;
                 s.Shop.Add(new ShopEvent { Tick = s.Tick, Kind = ShopEventKind.WentWithout, Player = player, Hero = slot, Item = next });
             }

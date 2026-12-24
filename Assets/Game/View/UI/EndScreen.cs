@@ -194,7 +194,7 @@ namespace AgeOfVillages.View
             endScreen.AddToClassList("hidden");
             pauseMenu.AddToClassList("hidden");
             endShown = false;
-            MenuOpen = false;
+            MenuOpen = runner.MenuUp = false;
             Hud(false);
         }
 
@@ -276,7 +276,7 @@ namespace AgeOfVillages.View
             if (board != null && board.EscapeUsedFrame == frame) return;
             if (HandView.CancelOnEscape(frame)) return; // the Sheriff's Hand: Esc drops the aim first
             if (AdvancedStats.CloseOnEscape(frame)) return; // UI declutter round: Esc closes the stats board first
-            if (BuildBoardHud.CloseOnEscape(frame)) return; // the core game: the build board
+            if (BuildBoardHud.CloseOnEscape(frame) || StreamBoard.CloseOnEscape()) return; // the core game: its two boards
             if (TownPlanPanel.CloseOnEscape(frame)) return; // then the Town plan checklist
             // then a hero's card, the team calls or the town drawer; in a lesson those are the lesson's, and Esc is the way out
             if (runner.Mission == null && MatchScreen.CloseOnEscape(frame)) return;
@@ -287,7 +287,7 @@ namespace AgeOfVillages.View
         public void OpenMenu()
         {
             if (endScreen == null || runner.Match.State.Winner != Winner.None || CardUp()) return;
-            MenuOpen = true;
+            MenuOpen = runner.MenuUp = true;
             runner.Paused = true;
             if (CampaignBattle.Fighting != null) ShowMainButtons(); // campaign: the goal's numbers as they are now
             HoverCard.Hide(); // a card shown before Esc would float over the menu
@@ -300,14 +300,17 @@ namespace AgeOfVillages.View
         public void Resume()
         {
             if (!MenuOpen) return;
-            MenuOpen = false;
+            MenuOpen = runner.MenuUp = false;
             if (!CardUp()) runner.Paused = false;
             pauseMenu.AddToClassList("hidden");
             ShowMainButtons();
         }
 
+        // One click asks, the second gives the match up.
         void ResignMatch()
         {
+            var b = column.Q<Button>("pause-resign");
+            if (b != null && b.text == "Resign") { b.text = "Sure? Click again to give up"; return; }
             runner.Enqueue(new Resign { Player = runner.HumanPlayer });
             Resume(); // the next tick applies it and the end screen follows
         }
@@ -340,7 +343,7 @@ namespace AgeOfVillages.View
         void ShowEnd(MatchState s)
         {
             endShown = true;
-            if (MenuOpen) { MenuOpen = false; pauseMenu.AddToClassList("hidden"); }
+            if (MenuOpen) { MenuOpen = runner.MenuUp = false; pauseMenu.AddToClassList("hidden"); }
             runner.Paused = true;
             HoverCard.Hide();
             if (board != null) board.CancelPick();

@@ -121,7 +121,7 @@ namespace AgeOfVillages.View
                 if (item == shownItem[i] && slot == shownFor[i]) continue;
                 shownItem[i] = item; shownFor[i] = slot;
                 slots[i].Clear();
-                slots[i].Add(HudArt.Icon(HudArt.Item(d.shop.items[item]), "pn-slot__image"));
+                slots[i].Add(CoreShop.Icon(d.shop.items[item], "pn-slot__image"));
                 slots[i].EnableInClassList("shelf-item--part", slot < 0);
                 if (slot >= 0)
                 {

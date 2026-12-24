@@ -134,7 +134,7 @@ namespace AgeOfVillages.View
             switch (n.Kind)
             {
                 case NeedKind.Building: return BuildingIcons.Key(d, n.Subject);
-                case NeedKind.Item: iconClass = HudArt.Item(d.shop.items[n.Subject]); return "craft";
+                case NeedKind.Item: return CoreShop.Glyph(d.shop.items[n.Subject]);
                 case NeedKind.Tier: return "tier";
                 case NeedKind.Bond: return "board";
                 default: return "";

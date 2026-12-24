@@ -107,7 +107,7 @@ namespace AgeOfVillages.View
             {
                 Building b = null;
                 foreach (var x in s.Buildings) if (x.Id == id) { b = x; break; }
-                if (b == null || !Gathering.IsCamp(d, b.Def)) { Hide(); return; }
+                if (b == null || !Gathering.IsCamp(d, b.Def) || !FogOfWar.SeesBuilding(b, d.buildings[b.Def])) { Hide(); return; }
                 Land.LeftFor(s, d, b, out int percent);
                 var kind = Gathering.CampResource(d, b.Def);
                 Show(CampLeft(s, d, b), percent / 100f, kind, placement.Pointer);

@@ -275,11 +275,17 @@ namespace AgeOfVillages.View
         void ShowNewest()
         {
             if (scroll == null || logRows.Count == 0) return;
-            float end = scroll.contentContainer.layout.height - scroll.contentViewport.layout.height;
-            float top = logRows[logRows.Count - 1].Box.layout.y;
-            if (float.IsNaN(end) || float.IsNaN(top)) return;
+            var last = logRows[logRows.Count - 1].Box.layout;
+            float window = scroll.contentViewport.layout.height;
+            if (float.IsNaN(last.yMax) || float.IsNaN(window)) return;
+            // The first line that still lets the newest one in whole stands at the top edge, so no line is cut there;
+            // what is left over is empty space under the newest.
+            float top = 0f;
+            for (int i = 0; i < logRows.Count && last.yMax - top > window; i++) top = logRows[i].Box.layout.y;
+            scroll.contentContainer.style.minHeight = top + window;
             setting = true;
-            scroll.scrollOffset = new Vector2(0f, Mathf.Max(0f, Mathf.Min(end, top)));
+            scroll.verticalScroller.highValue = top;
+            scroll.scrollOffset = new Vector2(0f, top);
             setting = false;
         }
 
@@ -327,6 +333,7 @@ namespace AgeOfVillages.View
             r.Box.EnableInClassList("news--brass", l.Kind == NewsKind.Brass);
             r.Box.EnableInClassList("news--link", l.Go != null);
             r.Box.EnableInClassList("news--old", l.Old);
+            r.Box.EnableInClassList("news--wide", l.More != null || l.Text.Length > 45); // the buttons go under the words
             if (r.Text.text != l.Text) r.Text.text = l.Text;
             if (r.IconClass != l.Icon)
             {
@@ -356,7 +363,7 @@ namespace AgeOfVillages.View
             switch (e.Kind)
             {
                 case MatchEventKind.HeroDied: Say(e, NewsKind.Grey, "icon-i-death"); break;
-                case MatchEventKind.HeroLevel: if (mine) Say(e, NewsKind.Grey, "icon-i-sun"); break; // theirs is on the scoreboard
+                case MatchEventKind.HeroLevel: if (mine && !log) Say(e, NewsKind.Grey, "icon-i-sun"); break; // theirs is on the scoreboard
                 // These come up large in the middle (Announcer), and the list does not say them again; the core game has
                 // no middle: they are lines in its log.
                 case MatchEventKind.TowerFell: if (log) Say(e, HudArt.Friend(e.Side, me) ? NewsKind.Red : NewsKind.Brass, "icon-i-tower"); break;
@@ -375,7 +382,8 @@ namespace AgeOfVillages.View
                 case MatchEventKind.Call: Say(e, NewsKind.Grey, e.Sub); break;
                 case MatchEventKind.BossTaken: Say(e, NewsKind.Grey, "icon-i-boss"); break;
                 case MatchEventKind.Supplies: case TownPlanLines.QuestEvent: Say(e, NewsKind.Grey, "icon-i-check"); break;
-                case MatchEventKind.HighNoon: case MatchEventKind.Sundown: case WeatherHud.WeatherEvent: Say(e, NewsKind.Grey, "icon-i-sun"); break;
+                case MatchEventKind.HighNoon: case MatchEventKind.Sundown: Say(e, NewsKind.Grey, "icon-i-sun"); break;
+                case WeatherHud.WeatherEvent: Say(e, NewsKind.Grey, "icon-i-sun", log ? float.MaxValue : RepeatSeconds); break; // it comes every other minute and stands under the clock: the log tells it once
                 default: Say(e, NewsKind.Grey, "icon-i-alert"); break;
             }
         }
@@ -385,13 +393,13 @@ namespace AgeOfVillages.View
             return e.HeroDef >= 0 && runner != null && runner.Match != null ? HudArt.Portrait(runner.Match.Defs, e.HeroDef) : null;
         }
 
-        void Say(MatchEvent e, NewsKind kind, string icon)
+        void Say(MatchEvent e, NewsKind kind, string icon, float again = RepeatSeconds)
         {
             Action go = null;
             if (e.At != Vector3.zero) { var at = e.At; go = () => MatchNews.Look(at); }
             string text = Sentence(e.Text);
             if (log && !string.IsNullOrEmpty(e.Sub)) text += ": " + e.Sub; // no poster under it to say the rest
-            Post(kind, (int)e.Kind + ":" + e.Side + ":" + e.HeroDef + ":" + e.Text, text, null, go, Face(e) ?? icon);
+            Post(kind, (int)e.Kind + ":" + e.Side + ":" + e.HeroDef + ":" + (e.Kind == MatchEventKind.TowerFell ? e.Sub : e.Text), text, null, go, Face(e) ?? icon, again);
         }
 
         /// <summary>Words in capitals ("HIGH NOON") as a line of normal letters.</summary>
