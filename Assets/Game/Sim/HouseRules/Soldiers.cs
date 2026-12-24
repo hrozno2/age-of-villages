@@ -78,23 +78,23 @@ namespace AgeOfVillages.Sim
         // flow field reaches its current target (a pocket the town's own buildings seal off is skipped); on a map with
         // lanes that field is the slot lane's (see LaneRoutes). Ties go to the first in row-major order within the
         // smallest square ring. Rings widen until no farther ring can be
-        // nearer. False when no tile qualifies.
+        // nearer; in the core game the far town looks the other way round. False when no tile qualifies.
         internal static bool FreeTileNear(MatchState s, GameDefs d, int player, int lane, TilePos ideal, List<TilePos> claimed, out TilePos best)
         {
             var map = s.Map;
             var field = LaneRoutes.Field(s, d, player, lane, s.Players[player].TargetId);
-            int maxRing = map.Width > map.Height ? map.Width : map.Height;
+            int maxRing = map.Width > map.Height ? map.Width : map.Height, turn = Stream.Turn(s, d, player);
             bool found = false;
             best = ideal;
             long bestDist = long.MaxValue;
             for (int r = 0; r <= maxRing; r++)
             {
                 if (found && (long)r * r > bestDist) break;
-                for (int y = ideal.Y - r; y <= ideal.Y + r; y++)
-                    for (int x = ideal.X - r; x <= ideal.X + r; x++)
+                for (int ey = -r; ey <= r; ey++)
+                    for (int ex = -r; ex <= r; ex++)
                     {
-                        int ex = x - ideal.X, ey = y - ideal.Y;
                         if ((ex < 0 ? -ex : ex) != r && (ey < 0 ? -ey : ey) != r) continue; // only the ring
+                        int x = ideal.X + ex * turn, y = ideal.Y + ey * turn;
                         if (!Placement.Walkable(s, x, y) || Claimed(claimed, x, y)) continue;
                         if (field != null && field.Cost(new TilePos(x, y)) == FlowField.Unreachable) continue;
                         long dist = (long)ex * ex + (long)ey * ey;

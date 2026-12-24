@@ -55,7 +55,7 @@ namespace AgeOfVillages.Sim
             int x0 = o.X - 2, y0 = o.Y - 2, x1 = o.X + hall.width + 1, y1 = o.Y + hall.height + 1;
             int w = x1 - x0, ht = y1 - y0, ring = 2 * (w + ht);
             int size = s.TeamSize < 1 ? 1 : s.TeamSize;
-            int start = h.Slot * ring / size;
+            int start = h.Slot * ring / size + (Stream.Turn(s, d, h.Owner) < 0 ? ring / 2 : 0); // the same side of both halls
             int first = Teams.First(s, h.Owner);
             for (int k = 0; k < ring; k++)
             {

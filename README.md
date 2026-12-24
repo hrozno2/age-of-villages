@@ -1,83 +1,115 @@
+![Age of Villages: a frontier town under red mesas at dusk](docs/screenshots/banner.jpg)
+
 # Age of Villages
 
-A Wild West strategy game for one player, or two on the same network. You build a frontier town. Its soldiers march
-down the trails by themselves, five heroes ride and fight on their own, and what you build decides who wins.
+**Build the town, back the posse.**
 
-**[Download the latest version](https://github.com/hrozno2/age-of-villages/releases/latest)** for Mac, Windows or
-Linux, unzip it and run it. The release page says how to open it the first time, and the game keeps itself up to date.
-It is a test version: tell us what breaks from the game's Esc menu ("Report a bug" or "Send match log").
+A Wild West strategy game, half town builder, half MOBA. You run a frontier town: camps, mines, saloons, a shop that
+makes guns for heroes. Your soldiers march out of the gate and down the trails by themselves. Five heroes ride along,
+and they take orders from nobody, you included. Whether they come home depends on what you built. The first Town Hall
+to fall loses.
 
-![A town in a match](docs/screenshots/match-0.3.1.jpg)
+**[Download it for Mac, Windows or Linux](https://github.com/hrozno2/age-of-villages/releases/latest)**, unzip it and run
+it. There is no account and there are no ads. The game keeps itself up to date and sends nothing home.
 
-## How a match goes
+*This page shows version 0.5.0, which is nearly ready. Until it is out, the download is 0.4.0, an earlier and plainer cut
+of the same game.*
 
-- **Two towns, two or three trails.** Towers guard each trail. Break the enemy's Town Hall to win.
-- **You build, they fight.** Camps bring food, wood and gold. Soldier buildings send soldiers without being asked; you
-  choose the trail. You never give a hero an order.
-- **Good neighbours.** Many buildings help each other when they stand side by side. You see it while you place them.
-- **Your play style.** One big choice at the start, two smaller ones when your Town Hall grows, and two perks on the way.
-  They change what your town can build and how your side fights.
-- **The Hero Shop.** Your town makes the items your heroes carry. A carrier brings them to the front.
-- **Out on the map** wait camps, relics, great monsters, a railway and the weather.
-- **High Noon** comes at minute 8: soldiers grow stronger and walls weaker, so no match stands still. At minute 40 the
-  sun goes down and the town with more left standing wins.
+![Two armies meet at a trail tower](docs/screenshots/battle.jpg)
 
-There is a guided first match, skirmishes on five maps against three levels of computer, and a campaign.
+## One match
 
-| People | What only they have |
+| Clock | What happens |
 |---|---|
-| Humans | Nothing to look after: the best people for your first matches |
-| Elves | Groves beside the trails, which heal the soldiers near them |
-| Orcs | The Ruckus: every blow fills it, and when it is full, soldiers come twice as fast |
-| Glacians | Galleries under the ice: soldiers go in at home and come up near the enemy |
-| Ancient Elves | The Grid: linked buildings give soldiers sparks, and a spark makes a hit jump to a second enemy |
-| Hag Covens | Bargains: power now, a price later |
+| 0:00 | You pick a play style and put down the first buildings. Your heroes have already left. |
+| 5:00 | The Tombstone Flyer rises. Bring it down, and its feather makes the strongest brew in the shop. |
+| 8:00 | High Noon. From here on soldiers grow stronger and walls weaker, so nobody can sit behind a gate forever. |
+| 15:00 | The Red Ghost may ride. Whoever beats it can make the Ghost's Saddle, and there is only one in a match. |
+| about 20:00 | Most matches are decided. |
+| 40:00 | Sundown. If both halls still stand, the town with more left standing wins. |
 
-## For people who want to look inside
+![A great monster against the posse](docs/screenshots/monster.jpg)
 
-**Rights.** The code, the art and the world of Vitroseau belong to the game's creator, all rights reserved. Music and
-textures by others are listed in the credits with their own licences.
+## What you do
 
-Open the folder in Unity **6000.7.0f1** (Universal Render Pipeline), open `Assets/Scenes/MainMenu.unity` and press Play.
+- **Lay out a town that works together.** A house next to a saloon fills twice as fast. Riders from a stable next to the
+  smithy hit 40% harder. A gunslinger from the shooting range climbs the tower beside it and shoots along. There are 17
+  pairs like that, and you see them while you place a building.
+- **Point the soldiers.** There are 17 kinds, from deputies and gunslingers to Gatling wagons, airships and a tamed
+  grizzly. They walk by themselves; you choose the trail.
+- **Arm the heroes.** The Hero Shop makes 36 items, among them the Buffalo Gun, the Undertaker's Flask and a Pine Box for
+  the day a hero should have died. A carrier brings them to the front. If somebody shoots the carrier, the goods are gone.
+- **Take the land outside.** Beat a trail tower and the wood, gold and food beside it are yours, for as long as you can
+  hold them.
+- **Try a stranger plan.** Have a train drop 16 soldiers at the front. Keep a fallen enemy hero in your jail, twice as long
+  as usual, unless friends break in. Let your heroes carry relics home to the monastery, where each one pays gold.
 
-| Where | What |
+![A town with its wall up](docs/screenshots/town.jpg)
+
+## Six peoples, eighteen play styles
+
+You choose a people, then one of its three play styles when the match starts. The style decides what your town can build,
+what the shop sells and how your side fights. It branches twice, each time your Town Hall grows.
+
+| People | What only they have | Play styles |
+|---|---|---|
+| Humans | Nothing to look after, so they are the best start | Big Guns, Fast Riders, Healing and Magic |
+| Orcs | The Ruckus: every blow fills it, and when it is full, soldiers come twice as fast | Brawlers, Wagons That Blow Up, Riders and Bears |
+| Elves | Groves beside the trails that heal the soldiers near them | Healing Groves, Sharpshooters, Horse Raids |
+| Glacians | Galleries under the ice: soldiers go in at home and come up near the enemy | Tunnel Attack, Self-Healing Town, Slow the Enemy |
+| Ancient Elves | The Grid: linked buildings give soldiers a spark that jumps to a second enemy | Lightning Soldiers, Shielded Soldiers, Jumping Soldiers |
+| Hag Covens | Bargains: power now, a price later | Curses and Cures, Dead Enemies Join You, Gold for Your Dead |
+
+![Choosing a play style](docs/screenshots/choice.jpg)
+
+## Eight heroes
+
+Five of them ride for each side. They pick their own fights, and they talk while they do it.
+
+| Hero | In a fight |
 |---|---|
-| `Assets/Game/Sim` | The rules: plain C#, whole numbers only, ten steps a second, the same result every time. No Unity in it |
-| `Assets/Game/View` | Draws the match and takes input. It changes a match only through commands |
-| `Assets/Game/Data/Resources` | Every number and text that affects play |
-| `docs/superpowers/GAME-PLAN.md` | What the game is meant to be |
+| The Marshal | Stands back and works the rifle, up to three targets at once |
+| The Prospector | Goes in first and stuns a whole crowd with dynamite |
+| The Tinkerer | Throws lightning that jumps between enemies |
+| The Outlaw | Rides between the trails and jumps whoever is alone |
+| The Wrangler | Ropes an enemy hero and holds on until the posse arrives |
+| The Preacher | Sings a hymn that mends everybody nearby |
+| The Sawbones | Patches up the badly hurt behind the line |
+| The Sapper | Walks up to your tower and leaves a powder keg under it |
 
-Tests: `bash Tools/view-compile.sh` (compiles without Unity), `bash Tools/sim-test.sh` (the rules) and
-`bash Tools/unity-test.sh <name> "<Tests>" <seconds>` (the screens, in Unity).
+## Five maps
 
-## Releases and updates
+| | |
+|---|---|
+| ![Longwinter Hollow](docs/screenshots/snow.jpg) | ![Ashfall Caldera](docs/screenshots/lava.jpg) |
 
-A release build looks at this page's latest release when the main menu opens (versions up to 0.3.1 look at
-`hrozno2/age-of-villages-playtest`, where every release goes too). If a
-newer version is there it downloads it in the background, checks its size and sha256, and puts it in place on
-"Restart to update" or when the game closes; the copy before it is kept in the game's data folder under
-`updates/previous/game`, with a log in `updates/helper.log`. Settings > "Update by itself" turns that into a notice only.
-Builds without a plain X.Y.Z version (and everything in the editor) never look. `-noUpdate` starts a release build
-without looking.
+- **Badlands:** three trails through red scrubland. Start here.
+- **Splitwater:** a river with two bridges and a ford in the middle, and side fords for people with bad intentions.
+- **Longwinter Hollow:** snowed in to the eaves. The frozen creek is the fast way between the trails.
+- **Bitter Flats:** two long trails round a white salt pan, with a ghost town and a railway out in the middle.
+- **Ashfall Caldera:** both trails squeeze through a crater where the great monster sits and lava rings the gold.
 
-To publish version X.Y.Z:
+## The campaign: the race for Kade
 
-1. Write the public notes in `docs/releases/X.Y.Z.md` and commit everything.
-2. `Tools/build-release.sh X.Y.Z` (three platforms; Unity closed on this folder), then
-   `git checkout -- Assets/Settings ProjectSettings` for what Unity touched.
-3. Push `main`, then `Tools/publish-playtest.sh X.Y.Z` checks the zips and shows what would go out on both pages;
-   nothing is sent.
-4. `Tools/publish-playtest.sh X.Y.Z --yes` publishes it on both. Installed copies find it the next time they start.
+Four nations race for the relics of a lost age, into lands nobody has mapped, and what they wake on the way is worse than
+any rival. There are 32 regions, each with a battle of its own. Between the battles you trade, sign pacts and break them;
+the other leaders remember it. The last battle puts you and everybody you won over against one city that was finished long
+before you came. It has three good endings, depending on how you got your allies, and three bad ones.
 
-People who play on a LAN all need the same version; a different one is turned away with both numbers.
+![The campaign map](docs/screenshots/campaign.jpg)
 
-## Blender models
+## Good to know
 
-`.blend` files live under `Art/Blender`; `Tools/blender/unity_fbx_export.py` exports each one as an FBX into the
-matching folder under `Assets/Art/Models`. Run `Tools/blender/export-all.sh` to re-export all of them headless.
+![The match screen](docs/screenshots/match.jpg)
 
-## Credits and AI use
+- A guided first match shows you the ropes. After that there are three levels of computer to beat.
+- Two to four people on the same network can play with or against each other. Everybody needs the same version.
+- It is a test version, so things break. Press Esc and choose "Report a bug" or "Send match log": both open a filled-in
+  form on this page.
+- One person makes this game, with a lot of help from AI tools. [Here is what that means](Assets/Game/View/Menu/Resources/Credits/ai-use.md).
 
-Whose work is in the game: [credits](Assets/Game/View/Menu/Resources/Credits/credits.md). In what ways AI was used to
-make it: [how AI was used](Assets/Game/View/Menu/Resources/Credits/ai-use.md). The title screen shows the same two texts.
-Anything added to the game from outside gets a line in the credits in the same commit.
+**Rights and credits.** The code, the art and the world of Vitroseau belong to the game's creator, all rights reserved.
+Music and textures by others are listed in the [credits](Assets/Game/View/Menu/Resources/Credits/credits.md) with their own
+licences.
+
+If you want to look under the hood, start with [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
