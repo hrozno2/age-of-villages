@@ -15,12 +15,14 @@
   "maxPan": 0.6
  },
  "music": {
-  "gain": 0.16,
-  "tensionAt": 6,
-  "rise": 2.5,
-  "fall": 6,
-  "townUnderTension": 0.45,
-  "fade": 1.5,
+  "tensionAt": 14,
+  "fightOver": 0.2,
+  "rise": 3,
+  "fall": 7,
+  "fade": 2,
+  "rest": 35,
+  "fightFrom": [0, 52],
+  "endLevel": 0.5,
   "cueGain": 0.2,
   "recordedGain": 0.12
  },

@@ -244,7 +244,7 @@ namespace AgeOfVillages.View.Tests
         /// <summary>
         /// A Badlands 5v5 with bots on both sides: every sound the sim's events ask for goes through the director as if
         /// played right under the camera (the loudest case), and the samples (the chosen variants) are mixed offline with
-        /// both music layers and the wind. The voice caps hold every tick and the mixed peak stays under full scale.
+        /// a song and the wind. The voice caps hold every tick and the mixed peak stays under full scale.
         /// </summary>
         [Test]
         public void AFiveVersusFiveFightStaysWithinTheVoiceLimitsAndDoesNotClip()
@@ -281,10 +281,7 @@ namespace AgeOfVillages.View.Tests
             long done = 0;
             float mixPeak = 0f, worstUsed = 0f, worstCombat = 0f;
             int worstVoices = 0, busiestTick = 0;
-            var town = Score.Render(Cue.Town, rate);
-            var tension = Score.Render(Cue.Tension, rate);
             var wind = Beds.Make(Bed.WindDesert, rate);
-            float musicGain = t.music.gain, under = t.music.townUnderTension;
 
             const int ticks = 3600;
             for (int tick = 1; tick <= ticks && session.Match.State.Winner == Winner.None; tick++)
@@ -292,12 +289,12 @@ namespace AgeOfVillages.View.Tests
                 session.Step();
                 double now = tick * 0.1;
                 long upto = (long)(now * rate);
-                // The worst case for the beds: tension fully in, the town layer under it, the wind.
+                // The worst case for the beds: a song at the peak of its recording all the time, and the wind.
                 for (long i = done; i < upto; i++)
                 {
                     int r = (int)(i % ring);
-                    float v = mix[r] + (tension[i % tension.Length] + town[i % town.Length] * under) * musicGain + wind[i % wind.Length] * t.ambience.windGain;
-                    mixPeak = Mathf.Max(mixPeak, Mathf.Abs(v));
+                    float v = mix[r] + wind[i % wind.Length] * t.ambience.windGain;
+                    mixPeak = Mathf.Max(mixPeak, Mathf.Abs(v) + t.music.recordedGain);
                     mix[r] = 0f;
                 }
                 done = upto;
@@ -339,7 +336,7 @@ namespace AgeOfVillages.View.Tests
             Assert.AreEqual(director.Limiter.Budget, worstUsed, 0.01f, "the fight filled the budget, so the limiter was tested");
             Assert.Greater(requested[(int)Sound.HeroDeath], 0, "heroes died");
             Assert.Greater(requested[(int)Sound.Footsteps], 0, "units walked");
-            Assert.Greater(worstCombat, t.music.tensionAt, "the heroes' fight brings the tension layer fully in");
+            Assert.Greater(worstCombat, t.music.tensionAt, "the heroes' fight brings the fight music");
             Assert.LessOrEqual(worstVoices, t.maxVoices);
             Assert.LessOrEqual(worstUsed, director.Limiter.Budget + 1e-4f);
             Assert.Less(mixPeak, 0.95f, "the mix stays under full scale");

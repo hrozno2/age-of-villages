@@ -184,7 +184,9 @@ namespace AgeOfVillages.View
             engine.PlayAll(pending);
             engine.SetIntensity(events.Combat / Mathf.Max(0.1f, tuning.music.tensionAt));
             if (events.HighNoonNow) engine.CueMusic(Cue.HighNoon);
-            if (events.EndedNow != 0) engine.CueMusic(events.EndedNow > 0 ? Cue.Victory : Cue.Defeat);
+            if (events.EndedNow == 1) engine.CueMusic(Cue.Victory);
+            else if (events.EndedNow == -1) engine.CueMusic(Cue.Defeat);
+            else if (events.EndedNow != 0) engine.EndInADraw();
         }
 
         /// <summary>Plays a sound heard everywhere (UI feedback, tests).</summary>
