@@ -91,10 +91,17 @@ namespace AgeOfVillages.View
                 if (b.Owner == c.runner.HumanPlayer && m.Defs.buildings[b.Def].id == Sim.Placement.TownHallId) c.Show(m.Defs, b, words);
         }
 
+        /// <summary>A few words over a place in the player's town.</summary>
+        public static void Over(Vector3 at, string words) { if (Current != null) Current.Show(at, words); }
+
         void Show(GameDefs d, Building b, string words)
         {
             var def = d.buildings[b.Def];
-            var at = new Vector3(b.Origin.X + def.width * 0.5f, 0f, b.Origin.Y + def.height * 0.5f);
+            Show(new Vector3(b.Origin.X + def.width * 0.5f, 0f, b.Origin.Y + def.height * 0.5f), words);
+        }
+
+        void Show(Vector3 at, string words)
+        {
             at.y = WorldGround.Height(at.x, at.z) + 3.4f;
             var label = HudArt.Text(words, "world-label stronger-mark", layer);
             marks.Add(new Mark { Label = label, At = at, Born = ViewClock.Time });

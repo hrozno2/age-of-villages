@@ -14,6 +14,7 @@ namespace AgeOfVillages.Sim
 
         readonly Modifiers.PreviewSum preview = new Modifiers.PreviewSum();
         readonly SupplyLine.SiteScorer supply = new SupplyLine.SiteScorer();
+        readonly StreamNeighbours.Sites neighbours = new StreamNeighbours.Sites(); // the core game
         // In pair order, so all of a pair's partners follow each other.
         readonly List<Partner> partners = new List<Partner>();
         readonly List<Building> found = new List<Building>();
@@ -33,6 +34,7 @@ namespace AgeOfVillages.Sim
             b = d.buildings[def];
             preview.Prepare(s, d, player, def);
             supply.Prepare(s, d, player, def);
+            neighbours.Prepare(s, d, player, def);
             partners.Clear();
             if (TownPlan.Counts(s, d) && d.plan.pairs != null)
                 for (int k = 0; k < d.plan.pairs.Count; k++)
@@ -102,7 +104,7 @@ namespace AgeOfVillages.Sim
 
         public int Score(int x, int y)
         {
-            int score = preview.At(x, y) + supply.At(x, y), paired = -1;
+            int score = preview.At(x, y) + supply.At(x, y) + neighbours.At(x, y), paired = -1;
             for (int i = 0; i < partners.Count; i++)
             {
                 if (partners[i].Pair == paired || !TownPlan.Pairs(d, partners[i].Pair, def, x, y, partners[i].With)) continue;

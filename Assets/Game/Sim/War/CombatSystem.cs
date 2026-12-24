@@ -34,7 +34,7 @@ namespace AgeOfVillages.Sim
             RuckusSystem.Hurt(s, d, scratch.UnitDamage); // peoples round: the Ruckus rises when its town's units are hurt
             Lattice.Soak(s, scratch.UnitDamage); // Ancient Elves: shields, last
             Bargains.Bleed(s, d, scratch.UnitDamage); // peoples round, Hag Covens: a hero's price in blood
-            for (int i = 0; i < s.Units.Count; i++) s.Units[i].Hp -= scratch.UnitDamage[i];
+            for (int i = 0; i < s.Units.Count; i++) { s.Units[i].Hp -= scratch.UnitDamage[i]; s.Units[i].StunTicks = System.Math.Max(s.Units[i].StunTicks, scratch.Stun[i]); }
             WheelSystem.Burst(s, d); // content wave: Powder Night
             // Shielding is read from the standing buildings before any of this tick's damage lands.
             for (int i = 0; i < s.Buildings.Count; i++)
@@ -56,7 +56,7 @@ namespace AgeOfVillages.Sim
         // Damage queued this tick, by index into s.Units and s.Buildings, which do not change until it is applied.
         internal sealed class CombatScratch
         {
-            public int[] UnitDamage = new int[0], BuildingDamage = new int[0], World = new int[0];
+            public int[] UnitDamage = new int[0], BuildingDamage = new int[0], World = new int[0], Stun = new int[0];
             public bool[] Shielded = new bool[0];
         }
 
@@ -65,11 +65,12 @@ namespace AgeOfVillages.Sim
         {
             if (s.Combat == null) s.Combat = new CombatScratch();
             var c = s.Combat;
-            if (c.UnitDamage.Length < s.Units.Count) { c.UnitDamage = new int[s.Units.Count * 2]; c.World = new int[s.Units.Count * 2]; }
+            if (c.UnitDamage.Length < s.Units.Count) { c.UnitDamage = new int[s.Units.Count * 2]; c.World = new int[s.Units.Count * 2]; c.Stun = new int[s.Units.Count * 2]; }
             if (c.BuildingDamage.Length < s.Buildings.Count) c.BuildingDamage = new int[s.Buildings.Count * 2];
             if (c.Shielded.Length < s.Buildings.Count) c.Shielded = new bool[s.Buildings.Count * 2];
             System.Array.Clear(c.UnitDamage, 0, s.Units.Count);
             System.Array.Clear(c.World, 0, s.Units.Count);
+            System.Array.Clear(c.Stun, 0, s.Units.Count);
             System.Array.Clear(c.BuildingDamage, 0, s.Buildings.Count);
             return c;
         }
@@ -139,6 +140,7 @@ namespace AgeOfVillages.Sim
                 landed = TerrainRules.Cover(s, d, u, def, t, Walls.Cover(s, d, u, def, t, damage)); // maps round: ruins and held bridges
                 landed = StreamStats.Hit(s, d, u, t, landed, HitFrom.Attack);
                 scratch.UnitDamage[targetUnit] += landed;
+                if (u.Gifts != 0) StreamNeighbours.FirstHit(s, d, u, t, scratch.UnitDamage, scratch.Stun);
                 StreamDeep.Struck(s, d, u, targetUnit, damage, scratch.UnitDamage); // the core game: cold hits, sparks
             }
             else
@@ -303,7 +305,7 @@ namespace AgeOfVillages.Sim
         }
 
         // A complete tower off cooldown shoots within towerRange of its footprint (ties to the lowest id) for towerDamage
-        // scaled by its TowerDamage modifiers; powered, it also hits the enemy units within
+        // scaled by its TowerDamage modifiers; some also hit the enemy units within (see Splashes)
         // rules.poweredTowerSplashRadius of the target. A watchtower shoots the nearest enemy unit. A lane tower
         // (laneTier above 0) shoots, in order: an enemy hero in range that is marked (AggroTicks above 0, see
         // MarkForTowers), else the nearest enemy unit that is no hero, else the nearest enemy hero.
@@ -327,7 +329,15 @@ namespace AgeOfVillages.Sim
             damage = StreamStats.TowerShot(s, d, b, s.Units[target], damage); // the core game: harder at the same hero in a row
             scratch.UnitDamage[target] += StreamStats.Hit(s, d, null, s.Units[target], damage, HitFrom.Attack);
             StreamDeep.TowerStruck(s, d, b, s.Units[target]); // the core game: cold shots
-            if (b.Powered) Splash(s, d, null, b.Owner, s.Units[target].Pos, d.rules.poweredTowerSplashRadius, target, damage, scratch);
+            if (Splashes(s, d, b)) Splash(s, d, null, b.Owner, s.Units[target].Pos, d.rules.poweredTowerSplashRadius, target, damage, scratch);
+        }
+
+        /// <summary>Whether the tower's shots leap on to the enemies round the one hit: a powered one; in the core game the trails' own, and one with a Generator beside it.</summary>
+        public static bool Splashes(MatchState s, GameDefs d, Building b)
+        {
+            if (!Stream.On(s)) return b.Powered;
+            foreach (var l in StreamNeighbours.Links(s, d)) if (l.A == b.Id && l.Works && StreamNeighbours.Pairs(d)[l.Pair].effect == StreamNeighbours.TowerSplash) return true;
+            return d.buildings[b.Def].laneTier > 0;
         }
 
         /// <summary>How far the tower shoots now: walls, the Ancient Elves' lattice, the core game's University, and dust, rain and fog.</summary>

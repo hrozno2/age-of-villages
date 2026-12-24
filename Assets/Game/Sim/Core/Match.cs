@@ -69,10 +69,10 @@ namespace AgeOfVillages.Sim
             SheriffsHand.Step(s, Defs); // the Sheriff's Hand: cooldowns, the bugle, who a blast finished
             Bargains.Step(s, Defs); // peoples round, Hag Covens
             WeatherSystem.AdvanceTick(s, Defs); // weather round: rescale buildings when the weather flips
-            HouseRules.EndStep(s, Defs); // house rules: the Eclipse's lit ground
             BattleMissions.Step(s, Defs); // campaign: the battle's goal and its arriving troops
             TrainingSystem.Step(s, Defs); // tutorial: nothing in a match without a mission
             Demolition.Step(s, Defs); // demolish: nothing unless a teardown runs
+            HouseRules.EndStep(s, Defs); // house rules, after all that takes buildings away: the Eclipse's lit ground, the core game's good neighbours
             s.Tick++;
         }
 

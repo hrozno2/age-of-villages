@@ -1289,6 +1289,17 @@
     font-size: var(--size-body);
 }
 
+/* A good spot's words (the core game's neighbours, a shared field): not a refusal. */
+.reason.note {
+    color: var(--text);
+    background-color: rgba(41, 28, 18, 0.94);
+    border-color: var(--brass-light);
+    -unity-font-style: normal;
+    -unity-text-align: middle-left;
+    white-space: normal;
+    max-width: 400px;
+}
+
 .queue-number {
     width: 24px;
     height: 24px;

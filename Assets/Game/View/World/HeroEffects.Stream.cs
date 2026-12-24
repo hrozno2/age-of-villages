@@ -27,6 +27,7 @@ namespace AgeOfVillages.View
             {
                 if (streamSeen < st.Dropped) continue;
                 var e = st.Events[streamSeen - st.Dropped];
+                if (e.Kind == HouseRuleEventKind.Neighbour) { NeighbourEvent(d, e); continue; }
                 if (e.Kind != HouseRuleEventKind.HeroArea && e.Kind != HouseRuleEventKind.TrapBlast && e.Kind != HouseRuleEventKind.ScrapBlast) continue;
                 var at = WorldGround.On(WorldSpace.FromMilli(e.At));
                 if (!FogOfWar.Sees(at)) continue;
@@ -40,6 +41,28 @@ namespace AgeOfVillages.View
                 if (hu != null && units != null) units.TryGet(hu.Id, out cv);
                 Area(a.look, e.Player, cv, at, a.radius / (float)Geo.Tile);
             }
+        }
+
+        // Good neighbours: a first hit goes off, soldiers come out of the door together, the peddler leaves a chest.
+        void NeighbourEvent(GameDefs d, HouseRuleEvent e)
+        {
+            var at = WorldGround.On(WorldSpace.FromMilli(e.At));
+            if (!FogOfWar.Sees(at)) return;
+            var p = StreamNeighbours.Pairs(d)[e.Gold];
+            float reach = Mathf.Max(0.7f, p.radius / (float)Geo.Tile);
+            bool blast = p.effect == StreamNeighbours.FirstBlast;
+            if (blast || p.effect == StreamNeighbours.FirstStun)
+            {
+                var c = NeighbourView.Gift(d, 1 << e.Gold);
+                effects.Flash(at + Vector3.up * 0.5f, reach, c);
+                effects.Ring(at, reach, c);
+                if (blast) effects.Debris(at, 0.5f, 5); else effects.Dust(at, 0.5f, 4);
+                return;
+            }
+            effects.Dust(at, 0.7f, 5);
+            effects.Rays(at + Vector3.up * 0.2f, 1.4f, HudArt.Brass);
+            if (e.Player != runner.HumanPlayer || p.when == StreamNeighbours.Sent) return; // every third soldier: seen, not said
+            StrongerMarks.Over(at, p.effect == StreamNeighbours.Gold ? "+" + p.amount + " gold" : p.name);
         }
 
         // Once a second: a roaring orc town's soldier buildings beat with fire, and an elf Grove that heals somebody lights

@@ -35,12 +35,15 @@ namespace AgeOfVillages.View
                 if (stats != null) c.Effects.Add(CoreStats.Resists(stats));
                 foreach (var w in d.houseRules.stream.workshops) if (w.id == bd.id) c.Effects.Add((w.school == "body" ? "Fighters" : w.school == "magic" ? "Magic soldiers" : "Helpers") + " get " + w.percent + "% stronger with every level");
             }
-            if (bd.towerDamage > 0) c.Effects.Add(bd.towerDamage + " damage a shot, range " + (bd.towerRange / 1000f).ToString("0.#"));
+            if (bd.towerDamage > 0) c.Effects.Add(bd.towerDamage * (100 + FortSystem.TowerDamagePercent(s, d, new Building { Def = def })) / 100 + " damage a shot, range " + (bd.towerRange / 1000f).ToString("0.#"));
             if (bd.powerRadius > 0) c.Effects.Add("Powers buildings within " + bd.powerRadius + "; burns " + bd.woodBurnPerMinute + " wood a minute");
             if (bd.modifiers != null)
                 foreach (var mod in bd.modifiers)
                     if (mod.source != "Powered") // the electric bonus is said with the Generator, not as a neighbour
                     c.Effects.Add(Signed(mod.percentEach) + " " + StatWord(mod.stat) + " next to " + SourceWord(d, mod));
+            var friends = StreamNeighbours.Friends(s, d, player, def);
+            foreach (int friend in friends) c.BesideIcons.Add(BuildingIcons.Key(d, friend));
+            c.Beside = NeighbourText.Beside(s, d, player, def, friends);
             if (bd.id == MarketSystem.MarketId && MarketSystem.Live(s, d))
                 c.Effects.Add("Buy and sell wood and food from the resource bar: " + d.market.lot + " for " + d.market.buyWoodGold + " gold to start");
             if (d.shop != null && d.shop.families != null)
