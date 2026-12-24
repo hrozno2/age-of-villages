@@ -13,8 +13,8 @@ namespace AgeOfVillages.Sim
     /// </summary>
     public static class StreamGroups
     {
-        /// <summary>They stand Short tiles from the tower, which is beside the trail, in a loose square, Side by Side places Apart from each other, each within Hold of its own.</summary>
-        const int Short = 6, Side = 6, Apart = 700;
+        /// <summary>They stand in a loose square, Side by Side places Apart from each other, each within Hold of its own.</summary>
+        const int Side = 6, Apart = 700;
         internal const int Hold = 600;
 
         public static bool On(MatchState s, int player) { return Stream.On(s) && s.HouseRules.Groups[player]; }
@@ -29,18 +29,32 @@ namespace AgeOfVillages.Sim
         /// <summary>Whether the soldier has come to its place and waits there for its group.</summary>
         public static bool Waits(MatchState s, GameDefs d, Unit u) { return Place(s, u, out var at) && Near(d, u.Pos, at); }
 
-        /// <summary>Where the player's soldiers for this trail wait: the spot the town has won on it, else just short of its foremost tower there, else just outside the town.</summary>
+        /// <summary>
+        /// Where the player's soldiers for this trail wait: the spot the town has won on it, else the trail's point nearest
+        /// to its foremost tower there (to its hall, with none), but never inside the land its wall can close in.
+        /// </summary>
         public static Vec2i Front(MatchState s, GameDefs d, int player, int lane)
         {
             if (Stream.WonSpot(s, d, player, lane, out var spot)) return Geo.TileCenter(spot);
-            var r = d.houseRules.stream;
-            var l = s.Map.Lanes[lane];
-            bool back = player == l.B && player != l.A;
+            var hall = Defence.HallCentre(s, d, player);
             var own = Lanes.Front(s, d, player, lane);
-            if (own != null && d.buildings[own.Def].id != Placement.TownHallId)
-                return StreamPlaces.ShortOf(s, lane, back, new Vec2i(own.Origin.X * Geo.Tile + d.buildings[own.Def].width * Geo.Tile / 2, own.Origin.Y * Geo.Tile + d.buildings[own.Def].height * Geo.Tile / 2), Short * Geo.Tile);
-            // From the far end toward the town: the last step before the land its wall can close in.
-            return StreamPlaces.ShortOf(s, lane, !back, Defence.HallCentre(s, d, player), (r.townRadius[r.townRadius.Count - 1] + 4L) * Geo.Tile);
+            var aim = own != null ? MovementSystem.NearestPoint(d, own, hall) : hall;
+            var radius = d.houseRules.stream.townRadius;
+            long edge = (radius[radius.Count - 1] + 4L) * Geo.Tile, bestSq = long.MaxValue;
+            var best = aim;
+            var w = s.Map.Lanes[lane].Waypoints;
+            for (int i = 0; i + 1 < w.Length; i++)
+            {
+                Vec2i a = Geo.TileCenter(w[i]), b = Geo.TileCenter(w[i + 1]);
+                long len = ObjectiveSystem.ISqrt(Geo.DistSq(a, b));
+                for (long k = 0; k < len; k += Geo.Tile)
+                {
+                    var at = new Vec2i((int)(a.X + (b.X - a.X) * k / len), (int)(a.Y + (b.Y - a.Y) * k / len));
+                    long sq = Geo.DistSq(at, aim);
+                    if (sq < bestSq && Geo.DistSq(at, hall) > edge * edge) { best = at; bestSq = sq; }
+                }
+            }
+            return best;
         }
 
         internal static bool Apply(MatchState s, Command c)

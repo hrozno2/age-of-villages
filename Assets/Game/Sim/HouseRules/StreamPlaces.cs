@@ -346,16 +346,10 @@ namespace AgeOfVillages.Sim
             var w = l.Waypoints;
             bool back = player == l.B && player != l.A;
             var target = Lanes.NextEnemyStructure(s, d, player, lane);
-            var aim = target != null ? MovementSystem.NearestPoint(d, target, Geo.TileCenter(w[back ? w.Length - 1 : 0])) : Geo.TileCenter(w[w.Length / 2]);
-            return ShortOf(s, lane, back, aim, (long)stopTiles * Geo.Tile);
-        }
-
-        /// <summary>The last point of the trail, walked from its start (or its end, back), before it comes within `stop` of the aim.</summary>
-        internal static Vec2i ShortOf(MatchState s, int lane, bool back, Vec2i aim, long stop)
-        {
-            var w = s.Map.Lanes[lane].Waypoints;
-            long stopSq = stop * stop;
-            var last = Geo.TileCenter(w[back ? w.Length - 1 : 0]);
+            var start = Geo.TileCenter(w[back ? w.Length - 1 : 0]);
+            var aim = target != null ? MovementSystem.NearestPoint(d, target, start) : Geo.TileCenter(w[w.Length / 2]);
+            long stop = (long)stopTiles * Geo.Tile, stopSq = stop * stop;
+            var last = start;
             for (int i = 0; i + 1 < w.Length; i++)
             {
                 var a = Geo.TileCenter(w[back ? w.Length - 1 - i : i]);
