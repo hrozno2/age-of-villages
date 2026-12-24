@@ -2918,6 +2918,47 @@
       "everyTicks": 36,
       "perBuilding": 14,
       "generatorKeepsWood": 100,
+      "neighbours": [
+        {"id": "saloonrow", "name": "Saloon Row", "text": "People move into the House {amount}% faster.",
+         "a": ["house"], "b": ["saloon"], "effect": "growth", "amount": 100, "prop": "lanterns", "worth": 60},
+        {"id": "millfield", "name": "Mill Field", "text": "The mill grinds for this one field: much more food, and more with each mill level.",
+         "a": ["farm", "homestead"], "b": ["windmill"], "effect": "mill", "prop": "sacks", "worth": 50},
+        {"id": "smithsyard", "name": "Smith's Yard", "text": "Soldiers from this door hit {amount}% harder.",
+         "a": ["sheriff", "range", "stable", "teslaworkshop", "brawlpit", "riflelodge", "wagonworks", "gunworks", "foundry", "skydock"], "b": ["smithy"], "effect": "soldierDamage", "amount": 40, "prop": "anvil", "worth": 80},
+        {"id": "stormtower", "name": "Storm Tower", "text": "The tower's shots leap to every enemy around the one it hits.",
+         "a": ["watchtower", "gatlingtower", "sharpshootertower"], "b": ["generator"], "effect": "towerSplash", "prop": "coil", "worth": 50},
+        {"id": "secondgun", "name": "Second Gun", "text": "A gunslinger shoots along: the tower does {amount}% more damage.",
+         "a": ["watchtower", "gatlingtower", "sharpshootertower"], "b": ["range"], "effect": "towerDamage", "amount": 50, "prop": "ladder", "worth": 50},
+        {"id": "lastcall", "name": "Last Call", "text": "Every {every} Deputies bring {count} more from the bar for free.",
+         "a": ["sheriff"], "b": ["saloon"], "effect": "extraSoldiers", "when": "sent", "every": 3, "count": 1, "room": 5, "prop": "barrels", "worth": 60},
+        {"id": "powderkeg", "name": "Powder Keg", "text": "Each Gunslinger's first shot explodes among the enemies.",
+         "a": ["range"], "b": ["powderhouse"], "effect": "firstBlast", "amount": 30, "radius": 1500, "prop": "kegs", "worth": 60},
+        {"id": "stormcellar", "name": "Storm Cellar", "text": "Each Sparker's first bolt stuns the soldiers it hits.",
+         "a": ["teslaworkshop"], "b": ["conjurer"], "effect": "firstStun", "ticks": 12, "radius": 1500, "prop": "arc", "worth": 50},
+        {"id": "fullcharge", "name": "Full Charge", "text": "Each Rider knocks down the first soldier it hits.",
+         "a": ["stable"], "b": ["farm", "homestead"], "effect": "firstStun", "ticks": 20, "prop": "hay", "worth": 40},
+        {"id": "lockandkey", "name": "Lock and Key", "text": "Lock up an enemy hero, and {count} Deputies ride out at once.",
+         "a": ["jail"], "b": ["sheriff"], "effect": "extraSoldiers", "when": "jail", "count": 4, "room": 4, "prop": "poster", "worth": 40},
+        {"id": "trooptrain", "name": "Troop Train", "text": "Every train brings {count} more soldiers, from the building beside the Station.",
+         "a": ["railstation"], "b": ["@soldiers"], "effect": "extraSoldiers", "when": "train", "count": 4, "room": 4, "prop": "platform", "worth": 40},
+        {"id": "peddlersstop", "name": "Peddler's Stop", "text": "One peddler a town leaves {amount} gold every {seconds} seconds.",
+         "a": ["market"], "b": ["saloon"], "effect": "gold", "amount": 40, "every": 600, "prop": "stall", "worth": 40},
+        {"id": "calledtoarms", "name": "Called to Arms", "text": "When enemies are in town, the House sends out {count} Deputy every {seconds} seconds.",
+         "a": ["house"], "b": ["sheriff"], "effect": "extraSoldiers", "when": "raid", "every": 300, "count": 1, "room": 1, "prop": "bell", "worth": 40, "race": "human"},
+        {"id": "shouldertoshoulder", "name": "Shoulder to Shoulder", "text": "When the Ruckus roars, both buildings send {count} more soldiers at once.",
+         "a": ["@soldiers"], "b": ["@soldiers"], "effect": "extraSoldiers", "when": "roar", "count": 2, "room": 1, "prop": "drum", "worth": 20, "race": "orc"},
+        {"id": "rootedtower", "name": "Rooted Tower", "text": "The Grove mends the tower, {amount}% every {seconds} seconds.",
+         "a": ["outertower", "innertower"], "b": ["grove"], "effect": "mend", "amount": 1, "every": 20, "prop": "vines", "worth": 40, "race": "elf"},
+        {"id": "hotspring", "name": "Hot Spring", "text": "Soldiers from this door come up from the ice wide awake.",
+         "a": ["@soldiers"], "b": ["bathhouse"], "effect": "awake", "prop": "steam", "worth": 30, "race": "glacian"},
+        {"id": "slowcandle", "name": "Slow Candle", "text": "The price of a bargain comes due {seconds} seconds later.",
+         "a": ["apothecary"], "b": ["saloon"], "effect": "priceLater", "ticks": 300, "prop": "candle", "worth": 40, "race": "hag"}
+      ],
+      "numbers": [
+        {"id": "watchtower", "towerDamage": 18}, {"id": "gatlingtower", "towerDamage": 12}, {"id": "sharpshootertower", "towerDamage": 68},
+        {"id": "farm", "outputPerMinute": 90}
+      ],
+      "campPercent": 50,
       "buildings": ["house", "homestead", "lumbercamp", "mine", "sheriff", "range", "stable", "teslaworkshop", "smithy", "saloon", "market", "watchtower", "depot", "bathhouse", "apothecary", "clocktower", "livery", "powderhouse", "generator", "farm", "windmill"],
       "rewardPercent": 30,
       "levelPercent": 40,
@@ -2941,7 +2982,7 @@
         {"unit": "rider", "school": "body", "everyTicks": 0, "help": "", "flies": false, "heroes": ["roamer", "diver"], "text": "Fast: goes for shooters and healers first. Helps your rider.", "look": ""},
         {"unit": "sparker", "school": "magic", "everyTicks": 0, "help": "", "flies": false, "heroes": ["mage"], "text": "Magic that hits a whole group. Helps your mage.", "look": ""},
         {"unit": "medic", "school": "help", "everyTicks": 45, "help": "heal", "flies": false, "heroes": ["support", "healer"], "text": "Healer: mends the most hurt friend beside it. Helps your healer.", "look": "chapel", "soldier": {"id": "medic", "name": "Medic", "hp": 90, "damage": 20, "range": 3500, "cooldownTicks": 10, "speed": 115, "splashRadius": 0, "costFood": 0, "costGold": 0, "targeting": "Nearest", "preferredRow": "Back", "traits": []}, "building": {"id": "church", "name": "Church", "category": "Support", "width": 2, "height": 2, "costWood": 90, "costGold": 90, "buildTicks": 150, "hp": 600, "workers": 1, "housing": 0, "requiresTerrain": "", "produces": "", "outputPerMinute": 0, "woodBurnPerMinute": 0, "powerRadius": 0, "growthPoints": 0, "unlocksUnit": "medic", "isIndustry": false, "requiresPower": false, "hallTier": 1, "towerRange": 0, "towerDamage": 0, "towerCooldownTicks": 0, "modifiers": []}},
-        {"unit": "hawker", "school": "help", "everyTicks": 200, "help": "hawk", "flies": false, "heroes": [], "text": "Eyes: puts out hawks that see through the fog, and feeds them. Weak: protect it.", "look": "telegraph", "soldier": {"id": "hawker", "name": "Hawker", "hp": 70, "damage": 1, "range": 5000, "cooldownTicks": 10, "speed": 110, "splashRadius": 0, "costFood": 0, "costGold": 0, "targeting": "Nearest", "preferredRow": "Back", "traits": []}, "building": {"id": "hawkhouse", "name": "Hawk House", "category": "Support", "width": 2, "height": 2, "costWood": 80, "costGold": 80, "buildTicks": 150, "hp": 600, "workers": 1, "housing": 0, "requiresTerrain": "", "produces": "", "outputPerMinute": 0, "woodBurnPerMinute": 0, "powerRadius": 0, "growthPoints": 0, "unlocksUnit": "hawker", "isIndustry": false, "requiresPower": false, "hallTier": 1, "towerRange": 0, "towerDamage": 0, "towerCooldownTicks": 0, "modifiers": []}},
+        {"unit": "hawker", "school": "help", "everyTicks": 200, "help": "hawk", "flies": false, "heroes": [], "text": "Hawks keep the fog off its trail.", "look": "telegraph", "soldier": {"id": "hawker", "name": "Hawker", "hp": 70, "damage": 1, "range": 5000, "cooldownTicks": 10, "speed": 110, "splashRadius": 0, "costFood": 0, "costGold": 0, "targeting": "Nearest", "preferredRow": "Back", "traits": []}, "building": {"id": "hawkhouse", "name": "Hawk House", "category": "Support", "width": 2, "height": 2, "costWood": 80, "costGold": 80, "buildTicks": 150, "hp": 600, "workers": 1, "housing": 0, "requiresTerrain": "", "produces": "", "outputPerMinute": 0, "woodBurnPerMinute": 0, "powerRadius": 0, "growthPoints": 0, "unlocksUnit": "hawker", "isIndustry": false, "requiresPower": false, "hallTier": 1, "towerRange": 0, "towerDamage": 0, "towerCooldownTicks": 0, "modifiers": []}},
         {"unit": "ironwagon", "school": "body", "everyTicks": 100, "help": "", "flies": false, "heroes": ["tank", "siege"], "text": "Tank: very tough, slow, breaks towers.", "look": "stagecoach", "soldier": {"id": "ironwagon", "name": "Iron Wagon", "hp": 620, "damage": 34, "range": 1500, "cooldownTicks": 18, "speed": 80, "splashRadius": 0, "costFood": 0, "costGold": 0, "targeting": "Nearest", "preferredRow": "Front", "traits": []}, "building": {"id": "wagonworks", "name": "Wagon Works", "category": "Military", "width": 2, "height": 2, "costWood": 160, "costGold": 180, "buildTicks": 200, "hp": 800, "workers": 2, "housing": 0, "requiresTerrain": "", "produces": "", "outputPerMinute": 0, "woodBurnPerMinute": 0, "powerRadius": 0, "growthPoints": 0, "unlocksUnit": "ironwagon", "isIndustry": false, "requiresPower": false, "hallTier": 2, "towerRange": 0, "towerDamage": 0, "towerCooldownTicks": 0, "modifiers": []}},
         {"unit": "airship", "school": "magic", "everyTicks": 110, "help": "", "flies": true, "heroes": ["mage"], "text": "Flies: only shooters, magic and towers can hit it.", "look": "clocktower", "soldier": {"id": "airship", "name": "Airship", "hp": 240, "damage": 34, "range": 2600, "cooldownTicks": 18, "speed": 120, "splashRadius": 1500, "costFood": 0, "costGold": 0, "targeting": "Nearest", "preferredRow": "Back", "traits": []}, "building": {"id": "skydock", "name": "Sky Dock", "category": "Military", "width": 2, "height": 2, "costWood": 180, "costGold": 240, "buildTicks": 220, "hp": 700, "workers": 2, "housing": 0, "requiresTerrain": "", "produces": "", "outputPerMinute": 0, "woodBurnPerMinute": 0, "powerRadius": 0, "growthPoints": 0, "unlocksUnit": "airship", "isIndustry": false, "requiresPower": true, "hallTier": 2, "towerRange": 0, "towerDamage": 0, "towerCooldownTicks": 0, "modifiers": []}},
         {"unit": "ammomule", "school": "help", "everyTicks": 90, "help": "ammo", "flies": false, "heroes": [], "text": "Ammunition: every hero beside it hits harder.", "look": "powderhouse", "soldier": {"id": "ammomule", "name": "Ammo Mule", "hp": 130, "damage": 1, "range": 4000, "cooldownTicks": 10, "speed": 115, "splashRadius": 0, "costFood": 0, "costGold": 0, "targeting": "Nearest", "preferredRow": "Back", "traits": []}, "building": {"id": "cartridgeworks", "name": "Cartridge Works", "category": "Support", "width": 2, "height": 2, "costWood": 100, "costGold": 100, "buildTicks": 150, "hp": 600, "workers": 1, "housing": 0, "requiresTerrain": "", "produces": "", "outputPerMinute": 0, "woodBurnPerMinute": 0, "powerRadius": 0, "growthPoints": 0, "unlocksUnit": "ammomule", "isIndustry": false, "requiresPower": false, "hallTier": 2, "towerRange": 0, "towerDamage": 0, "towerCooldownTicks": 0, "modifiers": []}},
@@ -2966,9 +3007,18 @@
       "ammoPercent": 5,
       "helpMost": 40,
       "gritMilli": 4000,
-      "hawkFoodTicks": 300,
-      "hawkFeedReach": 9000,
-      "hawkApart": 9000,
+      "weather": [
+        {"id": "dust", "name": "Dust Storm", "says": "guns and towers do not reach as far", "startTick": 1200, "onTicks": 300, "offTicks": 600, "rangedRangePercent": -20},
+        {"id": "snow", "name": "Blizzard", "says": "deep snow slows every fighter and hero", "startTick": 2400, "onTicks": 400, "offTicks": 800, "moveSpeedPercent": -20},
+        {"id": "heat", "name": "Heat Wave", "says": "building and hauling take longer", "startTick": 3600, "onTicks": 350, "offTicks": 500, "workSpeedPercent": -25},
+        {"id": "rain", "name": "Heavy Rain", "says": "mud slows every fighter and hero", "startTick": 4800, "onTicks": 500, "offTicks": 400, "moveSpeedPercent": -15},
+        {"id": "ash", "name": "Ashfall", "says": "nobody sees as far", "startTick": 6000, "onTicks": 450, "offTicks": 700, "sightPercent": -40},
+        {"id": "thunder", "name": "Thunderhead", "says": "lightning strikes near the fighting", "startTick": 1500, "onTicks": 450, "offTicks": 600, "lightningEveryTicks": 50, "lightningDamage": 45, "lightningBuildingDamage": 60, "lightningRadius": 1800},
+        {"id": "twister", "name": "Twister Season", "says": "gusts push everyone in the open", "startTick": 1800, "onTicks": 350, "offTicks": 550, "windPush": 20},
+        {"id": "snowfall", "name": "High Country Snow", "says": "building and hauling take longer", "startTick": 2000, "onTicks": 500, "offTicks": 500, "workSpeedPercent": -25},
+        {"id": "fog", "name": "Gulch Fog", "says": "nobody sees as far", "startTick": 900, "onTicks": 400, "offTicks": 500, "sightPercent": -50}
+      ],
+      "hawkApart": 20000,
       "hawkSight": 12000,
       "monsterUnits": [
         {"id": "flyer", "name": "The Tombstone Flyer", "hp": 3500, "damage": 45, "range": 2500, "cooldownTicks": 12, "speed": 150, "splashRadius": 1200, "costFood": 0, "costGold": 0, "targeting": "Nearest", "preferredRow": "Front", "traits": []},
@@ -2993,7 +3043,7 @@
       "carrier": {"costWood": 0, "costGold": 0, "cooldownTicks": 150, "hp": 140, "speed": 150, "reach": 1500, "maxTicks": 2400, "seekRange": 10000, "raidSeekRange": 20000, "seekHpPercent": 50, "escortPercent": 100},
       "brokenWallTicks": 900, "towerCap": 10, "structurePercent": 585, "kindCap": 3, "copyPercent": 50,
       "townRadius": [16, 19, 22],
-      "botOrder": ["homestead", "lumbercamp", "sheriff", "mine", "house", "range", "house", "saloon", "church", "market", "house", "sheriff", "smithy", "house", "stable", "brawlpit", "riflelodge", "generator", "teslaworkshop", "house", "range", "hawkhouse", "house", "wagonworks", "watchtower", "skydock", "gunworks", "bathhouse", "foundry", "depot", "monastery", "house", "conjurer", "cartridgeworks", "house", "tonicshop", "university", "jail", "farm", "windmill", "sheriff", "range", "watchtower", "stable", "house", "teslaworkshop", "church", "railstation"],
+      "botOrder": ["homestead", "lumbercamp", "sheriff", "mine", "house", "range", "house", "saloon", "church", "market", "house", "sheriff", "smithy", "house", "stable", "brawlpit", "riflelodge", "generator", "teslaworkshop", "house", "powderhouse", "range", "hawkhouse", "house", "wagonworks", "watchtower", "skydock", "gunworks", "bathhouse", "foundry", "depot", "monastery", "house", "conjurer", "cartridgeworks", "house", "tonicshop", "university", "jail", "farm", "windmill", "sheriff", "range", "watchtower", "stable", "house", "teslaworkshop", "church", "railstation"],
       "heroSplash": 1600,
       "heroSplashPercent": 40, "heroSplashPerLevel": 8, "heroSplashPerItem": 6,
       "stats": {
@@ -3047,42 +3097,42 @@
       "captainPercent": 25,
       "markItems": 1, "fullItems": 3,
       "items": [
-        {"id": "squirrelrifle", "name": "Squirrel Rifle", "tier": 1, "family": "weapon", "costGold": 80, "ticks": 250, "parts": [], "damage": 4, "hp": 50, "text": "A cheap first gun. It goes when you need the slot."},
-        {"id": "primer", "name": "Greenhorn's Primer", "tier": 1, "family": "medicine", "costGold": 80, "ticks": 250, "parts": [], "abilityPower": 8, "mana": 60, "text": "A cheap first book of tricks. It goes when you need the slot."},
-        {"id": "horseshoe", "name": "Lucky Horseshoe", "tier": 1, "family": "trinket", "costGold": 80, "ticks": 250, "parts": [], "hp": 70, "regenPercent": 3, "text": "Keeps a fighter standing early. It goes when you need the slot."},
-        {"id": "trailknife", "name": "Trail Knife", "tier": 1, "family": "weapon", "costGold": 95, "ticks": 250, "parts": [], "damage": 5, "text": "Attacks hit harder."},
-        {"id": "hairtrigger", "name": "Hair Trigger", "tier": 1, "family": "sight", "costGold": 90, "ticks": 250, "parts": [], "attackSpeedPercent": 12, "text": "Attacks come faster."},
-        {"id": "snakeoil", "name": "Snake Oil", "tier": 1, "family": "medicine", "costGold": 95, "ticks": 250, "parts": [], "abilityPower": 10, "text": "Abilities hit and heal harder."},
-        {"id": "canteen", "name": "Full Canteen", "tier": 1, "family": "medicine", "costGold": 80, "ticks": 250, "parts": [], "mana": 120, "text": "More mana for abilities."},
-        {"id": "dustercoat", "name": "Duster Coat", "tier": 1, "family": "coat", "costGold": 95, "ticks": 250, "parts": [], "hp": 110, "text": "More health."},
-        {"id": "leathervest", "name": "Leather Vest", "tier": 1, "family": "coat", "costGold": 90, "ticks": 250, "parts": [], "armor": 15, "text": "Less damage from guns, blades and fists."},
-        {"id": "wovencharm", "name": "Woven Charm", "tier": 1, "family": "trinket", "costGold": 95, "ticks": 250, "parts": [], "magicResist": 20, "text": "Less damage from magic."},
-        {"id": "spurs", "name": "Silver Spurs", "tier": 1, "family": "horse", "costGold": 90, "ticks": 250, "parts": [], "speed": 20, "text": "Move faster. The start of every pair of boots."},
-        {"id": "ironstirrups", "name": "Iron-Toed Boots", "tier": 2, "family": "horse", "costGold": 100, "ticks": 300, "parts": ["spurs", "leathervest"], "speed": 34, "armor": 20, "twin": "charmboots", "text": "Boots against guns, blades and fists."},
-        {"id": "charmboots", "name": "Beaded Boots", "tier": 2, "family": "horse", "costGold": 100, "ticks": 300, "parts": ["spurs", "wovencharm"], "speed": 34, "magicResist": 22, "twin": "ironstirrups", "text": "Boots against magic."},
-        {"id": "rowelspurs", "name": "Rowel Spurs", "tier": 2, "family": "horse", "costGold": 100, "ticks": 300, "parts": ["spurs", "hairtrigger"], "speed": 34, "attackSpeedPercent": 25, "text": "Boots for those who attack a lot."},
-        {"id": "courierboots", "name": "Courier Boots", "tier": 2, "family": "horse", "costGold": 180, "ticks": 300, "parts": ["spurs"], "speed": 34, "abilityHaste": 15, "text": "Boots for those who use abilities a lot."},
-        {"id": "pearlgrips", "name": "Pearl-Handled Iron", "tier": 2, "family": "weapon", "costGold": 100, "ticks": 300, "parts": ["trailknife", "trailknife"], "damage": 13, "text": "Attacks hit much harder."},
-        {"id": "leechjar", "name": "Leech Jar", "tier": 2, "family": "trinket", "costGold": 140, "ticks": 300, "parts": ["trailknife"], "damage": 6, "lifeStealPercent": 6, "text": "Heals you for 6% of the physical damage you deal."},
-        {"id": "telegraphkey", "name": "Telegraph Key", "tier": 2, "family": "gadget", "costGold": 140, "ticks": 300, "parts": ["snakeoil"], "abilityPower": 13, "abilityHaste": 10, "text": "Stronger abilities, sooner."},
-        {"id": "buffalocoat", "name": "Buffalo Hide Coat", "tier": 2, "family": "coat", "costGold": 90, "ticks": 300, "parts": ["dustercoat", "dustercoat"], "hp": 270, "text": "Much more health."},
-        {"id": "hangmanrifle", "name": "Hangman's Rifle", "tier": 3, "family": "weapon", "costGold": 420, "ticks": 400, "parts": ["pearlgrips", "pearlgrips"], "damage": 38, "text": "The hardest-hitting gun in the shop."},
-        {"id": "undertakersflask", "name": "Undertaker's Flask", "tier": 3, "family": "trinket", "costGold": 380, "ticks": 400, "parts": ["pearlgrips", "leechjar"], "damage": 24, "lifeStealPercent": 16, "text": "Heals you for 16% of the physical damage you deal."},
-        {"id": "safecracker", "name": "Safecracker", "tier": 3, "family": "weapon", "costGold": 420, "ticks": 400, "parts": ["pearlgrips", "trailknife"], "damage": 22, "armorPen": 18, "abilityHaste": 10, "effect": "antiheal", "percent": 40, "effectTicks": 30, "text": "Cuts through armor. Whoever you hurt heals 40% less for 3 seconds."},
-        {"id": "buffalogun", "name": "Buffalo Gun", "tier": 3, "family": "sight", "costGold": 400, "ticks": 400, "parts": ["leechjar", "hairtrigger", "hairtrigger"], "damage": 14, "attackSpeedPercent": 28, "lifeStealPercent": 8, "effect": "maxhealth", "percent": 2, "amount": 60, "text": "Your attacks also do 2% of the target's full health, up to 60."},
-        {"id": "scattergun", "name": "Scattergun", "tier": 3, "family": "sight", "costGold": 400, "ticks": 400, "parts": ["hairtrigger", "hairtrigger", "trailknife"], "damage": 8, "attackSpeedPercent": 35, "effect": "splash", "percent": 35, "radius": 1800, "text": "Your attacks also hit everyone close to the target for 35% of the damage."},
-        {"id": "ponyexpress", "name": "Pony Express Saddle", "tier": 3, "family": "horse", "costGold": 420, "ticks": 400, "parts": ["hairtrigger", "hairtrigger", "trailknife"], "damage": 10, "attackSpeedPercent": 35, "speed": 18, "text": "Shoot fast and ride fast."},
-        {"id": "nitrocrate", "name": "Nitro Crate", "tier": 3, "family": "powder", "costGold": 400, "ticks": 400, "parts": ["pearlgrips", "dustercoat"], "damage": 16, "hp": 200, "towerDamagePercent": 80, "text": "Your attacks do 80% more damage to buildings."},
-        {"id": "galvanicpistol", "name": "Galvanic Pistol", "tier": 3, "family": "gadget", "costGold": 400, "ticks": 400, "parts": ["telegraphkey", "hairtrigger", "hairtrigger"], "abilityPower": 28, "attackSpeedPercent": 30, "effect": "onhit", "amount": 10, "percent": 20, "text": "Your attacks also do 10 magic damage, plus 20% of your Ability Power."},
-        {"id": "lightningcoil", "name": "Lightning Coil", "tier": 3, "family": "gadget", "costGold": 420, "ticks": 400, "parts": ["telegraphkey", "snakeoil", "canteen"], "abilityPower": 48, "mana": 200, "abilityHaste": 10, "effect": "burst", "amount": 40, "percent": 30, "radius": 1800, "waitTicks": 100, "text": "Every 10 seconds your ability also bursts: 40 magic damage, plus 30% of your Ability Power, to the target and everyone close to it."},
-        {"id": "assayersacid", "name": "Assayer's Acid", "tier": 3, "family": "medicine", "costGold": 420, "ticks": 400, "parts": ["snakeoil", "snakeoil", "canteen"], "abilityPower": 40, "magicPen": 15, "mana": 150, "effect": "antiheal", "percent": 40, "effectTicks": 30, "text": "Cuts through magic resist. Whoever you hurt heals 40% less for 3 seconds."},
-        {"id": "pinebox", "name": "Pine Box", "tier": 3, "family": "medicine", "costGold": 420, "ticks": 400, "parts": ["telegraphkey", "leathervest", "snakeoil"], "abilityPower": 42, "armor": 35, "abilityHaste": 10, "effect": "stasis", "below": 25, "effectTicks": 25, "waitTicks": 900, "twin": "lightningrod", "text": "When a hit would leave you below 25% health, nobody can hurt you for 2.5 seconds, but you cannot act. Every 90 seconds."},
-        {"id": "lightningrod", "name": "Lightning Rod", "tier": 3, "family": "gadget", "costGold": 420, "ticks": 400, "parts": ["telegraphkey", "wovencharm", "snakeoil"], "abilityPower": 42, "magicResist": 35, "abilityHaste": 10, "effect": "spellshield", "waitTicks": 400, "twin": "pinebox", "text": "Blocks one enemy ability every 40 seconds."},
-        {"id": "doctorsbag", "name": "Doctor's Bag", "tier": 3, "family": "medicine", "costGold": 400, "ticks": 400, "parts": ["telegraphkey", "canteen", "canteen"], "abilityPower": 22, "mana": 350, "manaRegen": 90, "abilityHaste": 25, "text": "Lots of mana, and your ability is ready much sooner."},
-        {"id": "ironclad", "name": "Ironclad Duster", "tier": 3, "family": "coat", "costGold": 420, "ticks": 400, "parts": ["buffalocoat", "dustercoat"], "hp": 520, "effect": "shield", "below": 35, "percent": 25, "effectTicks": 50, "waitTicks": 600, "text": "When a hit would leave you below 35% health, you get a shield of 25% of your health for 5 seconds. Every 60 seconds."},
-        {"id": "cactuscoat", "name": "Cactus Coat", "tier": 3, "family": "coat", "costGold": 420, "ticks": 400, "parts": ["buffalocoat", "leathervest"], "hp": 250, "armor": 50, "effect": "reflect", "amount": 8, "percent": 20, "twin": "prairiequilt", "text": "Whoever attacks you takes 8 magic damage, plus 20% of the hit."},
-        {"id": "prairiequilt", "name": "Prairie Quilt", "tier": 3, "family": "coat", "costGold": 420, "ticks": 400, "parts": ["buffalocoat", "wovencharm"], "hp": 280, "magicResist": 50, "regenPercent": 8, "twin": "cactuscoat", "text": "Keeps magic out and heals you over time."},
-        {"id": "ballandchain", "name": "Ball and Chain", "tier": 3, "family": "coat", "costGold": 400, "ticks": 400, "parts": ["buffalocoat", "trailknife"], "damage": 12, "hp": 330, "effect": "slow", "percent": 25, "effectTicks": 15, "text": "Your attacks slow the target by 25% for 1.5 seconds."}
+        {"id": "squirrelrifle", "name": "Squirrel Rifle", "job": "Cheap first weapon", "tier": 1, "family": "weapon", "costGold": 80, "ticks": 250, "parts": [], "damage": 4, "hp": 50, "text": "A cheap first gun. It goes when you need the slot."},
+        {"id": "primer", "name": "Greenhorn's Primer", "job": "Cheap first magic", "tier": 1, "family": "medicine", "costGold": 80, "ticks": 250, "parts": [], "abilityPower": 8, "mana": 60, "text": "A cheap first book of tricks. It goes when you need the slot."},
+        {"id": "horseshoe", "name": "Lucky Horseshoe", "job": "Cheap first health", "tier": 1, "family": "trinket", "costGold": 80, "ticks": 250, "parts": [], "hp": 70, "regenPercent": 3, "text": "Keeps a fighter standing early. It goes when you need the slot."},
+        {"id": "trailknife", "name": "Trail Knife", "job": "Attack Damage", "tier": 1, "family": "weapon", "costGold": 95, "ticks": 250, "parts": [], "damage": 5, "text": "Attacks hit harder."},
+        {"id": "hairtrigger", "name": "Hair Trigger", "job": "Attack Speed", "tier": 1, "family": "sight", "costGold": 90, "ticks": 250, "parts": [], "attackSpeedPercent": 12, "text": "Attacks come faster."},
+        {"id": "snakeoil", "name": "Snake Oil", "job": "Ability Power", "tier": 1, "family": "medicine", "costGold": 95, "ticks": 250, "parts": [], "abilityPower": 10, "text": "Abilities hit and heal harder."},
+        {"id": "canteen", "name": "Full Canteen", "job": "Mana", "tier": 1, "family": "medicine", "costGold": 80, "ticks": 250, "parts": [], "mana": 120, "text": "More mana for abilities."},
+        {"id": "dustercoat", "name": "Duster Coat", "job": "Health", "tier": 1, "family": "coat", "costGold": 95, "ticks": 250, "parts": [], "hp": 110, "text": "More health."},
+        {"id": "leathervest", "name": "Leather Vest", "job": "Armor", "tier": 1, "family": "coat", "costGold": 90, "ticks": 250, "parts": [], "armor": 15, "text": "Less damage from guns, blades and fists."},
+        {"id": "wovencharm", "name": "Woven Charm", "job": "Magic Resist", "tier": 1, "family": "trinket", "costGold": 95, "ticks": 250, "parts": [], "magicResist": 20, "text": "Less damage from magic."},
+        {"id": "spurs", "name": "Silver Spurs", "job": "Move Speed", "tier": 1, "family": "horse", "costGold": 90, "ticks": 250, "parts": [], "speed": 20, "text": "Move faster. The start of every pair of boots."},
+        {"id": "ironstirrups", "name": "Iron-Toed Boots", "job": "Armor boots", "tier": 2, "family": "horse", "costGold": 100, "ticks": 300, "parts": ["spurs", "leathervest"], "speed": 34, "armor": 20, "twin": "charmboots", "text": "Boots against guns, blades and fists."},
+        {"id": "charmboots", "name": "Beaded Boots", "job": "Magic Resist boots", "tier": 2, "family": "horse", "costGold": 100, "ticks": 300, "parts": ["spurs", "wovencharm"], "speed": 34, "magicResist": 22, "twin": "ironstirrups", "text": "Boots against magic."},
+        {"id": "rowelspurs", "name": "Rowel Spurs", "job": "Attack Speed boots", "tier": 2, "family": "horse", "costGold": 100, "ticks": 300, "parts": ["spurs", "hairtrigger"], "speed": 34, "attackSpeedPercent": 25, "text": "Boots for those who attack a lot."},
+        {"id": "courierboots", "name": "Courier Boots", "job": "Quicker abilities, boots", "tier": 2, "family": "horse", "costGold": 180, "ticks": 300, "parts": ["spurs"], "speed": 34, "abilityHaste": 15, "text": "Boots for those who use abilities a lot."},
+        {"id": "pearlgrips", "name": "Pearl-Handled Iron", "job": "More Attack Damage", "tier": 2, "family": "weapon", "costGold": 100, "ticks": 300, "parts": ["trailknife", "trailknife"], "damage": 13, "text": "Attacks hit much harder."},
+        {"id": "leechjar", "name": "Leech Jar", "job": "Heals when attacking", "tier": 2, "family": "trinket", "costGold": 140, "ticks": 300, "parts": ["trailknife"], "damage": 6, "lifeStealPercent": 6, "text": "Heals you for 6% of the physical damage you deal."},
+        {"id": "telegraphkey", "name": "Telegraph Key", "job": "Stronger, quicker abilities", "tier": 2, "family": "gadget", "costGold": 140, "ticks": 300, "parts": ["snakeoil"], "abilityPower": 13, "abilityHaste": 10, "text": "Stronger abilities, sooner."},
+        {"id": "buffalocoat", "name": "Buffalo Hide Coat", "job": "Much more health", "tier": 2, "family": "coat", "costGold": 90, "ticks": 300, "parts": ["dustercoat", "dustercoat"], "hp": 270, "text": "Much more health."},
+        {"id": "hangmanrifle", "name": "Hangman's Rifle", "job": "Most Attack Damage", "tier": 3, "family": "weapon", "costGold": 420, "ticks": 400, "parts": ["pearlgrips", "pearlgrips"], "damage": 38, "text": "The hardest-hitting gun in the shop."},
+        {"id": "undertakersflask", "name": "Undertaker's Flask", "job": "Heals much when attacking", "tier": 3, "family": "trinket", "costGold": 380, "ticks": 400, "parts": ["pearlgrips", "leechjar"], "damage": 24, "lifeStealPercent": 16, "text": "Heals you for 16% of the physical damage you deal."},
+        {"id": "safecracker", "name": "Safecracker", "job": "Cuts through armor", "tier": 3, "family": "weapon", "costGold": 420, "ticks": 400, "parts": ["pearlgrips", "trailknife"], "damage": 22, "armorPen": 18, "abilityHaste": 10, "effect": "antiheal", "percent": 40, "effectTicks": 30, "text": "Cuts through armor. Whoever you hurt heals 40% less for 3 seconds."},
+        {"id": "buffalogun", "name": "Buffalo Gun", "job": "Hurts big targets more", "tier": 3, "family": "sight", "costGold": 400, "ticks": 400, "parts": ["leechjar", "hairtrigger", "hairtrigger"], "damage": 14, "attackSpeedPercent": 28, "lifeStealPercent": 8, "effect": "maxhealth", "percent": 2, "amount": 60, "text": "Your attacks also do 2% of the target's full health, up to 60."},
+        {"id": "scattergun", "name": "Scattergun", "job": "Attacks hit a group", "tier": 3, "family": "sight", "costGold": 400, "ticks": 400, "parts": ["hairtrigger", "hairtrigger", "trailknife"], "damage": 8, "attackSpeedPercent": 35, "effect": "splash", "percent": 35, "radius": 1800, "text": "Your attacks also hit everyone close to the target for 35% of the damage."},
+        {"id": "ponyexpress", "name": "Pony Express Saddle", "job": "Shoot and ride faster", "tier": 3, "family": "horse", "costGold": 420, "ticks": 400, "parts": ["hairtrigger", "hairtrigger", "trailknife"], "damage": 10, "attackSpeedPercent": 35, "speed": 18, "text": "Shoot fast and ride fast."},
+        {"id": "nitrocrate", "name": "Nitro Crate", "job": "Breaks buildings", "tier": 3, "family": "powder", "costGold": 400, "ticks": 400, "parts": ["pearlgrips", "dustercoat"], "damage": 16, "hp": 200, "towerDamagePercent": 80, "text": "Your attacks do 80% more damage to buildings."},
+        {"id": "galvanicpistol", "name": "Galvanic Pistol", "job": "Attacks add magic damage", "tier": 3, "family": "gadget", "costGold": 400, "ticks": 400, "parts": ["telegraphkey", "hairtrigger", "hairtrigger"], "abilityPower": 28, "attackSpeedPercent": 30, "effect": "onhit", "amount": 10, "percent": 20, "text": "Your attacks also do 10 magic damage, plus 20% of your Ability Power."},
+        {"id": "lightningcoil", "name": "Lightning Coil", "job": "Abilities hit a group", "tier": 3, "family": "gadget", "costGold": 420, "ticks": 400, "parts": ["telegraphkey", "snakeoil", "canteen"], "abilityPower": 48, "mana": 200, "abilityHaste": 10, "effect": "burst", "amount": 40, "percent": 30, "radius": 1800, "waitTicks": 100, "text": "Every 10 seconds your ability also bursts: 40 magic damage, plus 30% of your Ability Power, to the target and everyone close to it."},
+        {"id": "assayersacid", "name": "Assayer's Acid", "job": "Cuts through Magic Resist", "tier": 3, "family": "medicine", "costGold": 420, "ticks": 400, "parts": ["snakeoil", "snakeoil", "canteen"], "abilityPower": 40, "magicPen": 15, "mana": 150, "effect": "antiheal", "percent": 40, "effectTicks": 30, "text": "Cuts through magic resist. Whoever you hurt heals 40% less for 3 seconds."},
+        {"id": "pinebox", "name": "Pine Box", "job": "Survive a deadly hit", "tier": 3, "family": "medicine", "costGold": 420, "ticks": 400, "parts": ["telegraphkey", "leathervest", "snakeoil"], "abilityPower": 42, "armor": 35, "abilityHaste": 10, "effect": "stasis", "below": 25, "effectTicks": 25, "waitTicks": 900, "twin": "lightningrod", "text": "When a hit would leave you below 25% health, nobody can hurt you for 2.5 seconds, but you cannot act. Every 90 seconds."},
+        {"id": "lightningrod", "name": "Lightning Rod", "job": "Blocks an enemy ability", "tier": 3, "family": "gadget", "costGold": 420, "ticks": 400, "parts": ["telegraphkey", "wovencharm", "snakeoil"], "abilityPower": 42, "magicResist": 35, "abilityHaste": 10, "effect": "spellshield", "waitTicks": 400, "twin": "pinebox", "text": "Blocks one enemy ability every 40 seconds."},
+        {"id": "doctorsbag", "name": "Doctor's Bag", "job": "Mana, quicker abilities", "tier": 3, "family": "medicine", "costGold": 400, "ticks": 400, "parts": ["telegraphkey", "canteen", "canteen"], "abilityPower": 22, "mana": 350, "manaRegen": 90, "abilityHaste": 25, "text": "Lots of mana, and your ability is ready much sooner."},
+        {"id": "ironclad", "name": "Ironclad Duster", "job": "Shield when badly hurt", "tier": 3, "family": "coat", "costGold": 420, "ticks": 400, "parts": ["buffalocoat", "dustercoat"], "hp": 520, "effect": "shield", "below": 35, "percent": 25, "effectTicks": 50, "waitTicks": 600, "text": "When a hit would leave you below 35% health, you get a shield of 25% of your health for 5 seconds. Every 60 seconds."},
+        {"id": "cactuscoat", "name": "Cactus Coat", "job": "Armor, hurts attackers", "tier": 3, "family": "coat", "costGold": 420, "ticks": 400, "parts": ["buffalocoat", "leathervest"], "hp": 250, "armor": 50, "effect": "reflect", "amount": 8, "percent": 20, "twin": "prairiequilt", "text": "Whoever attacks you takes 8 magic damage, plus 20% of the hit."},
+        {"id": "prairiequilt", "name": "Prairie Quilt", "job": "Magic Resist, healing", "tier": 3, "family": "coat", "costGold": 420, "ticks": 400, "parts": ["buffalocoat", "wovencharm"], "hp": 280, "magicResist": 50, "regenPercent": 8, "twin": "cactuscoat", "text": "Keeps magic out and heals you over time."},
+        {"id": "ballandchain", "name": "Ball and Chain", "job": "Attacks slow the target", "tier": 3, "family": "coat", "costGold": 400, "ticks": 400, "parts": ["buffalocoat", "trailknife"], "damage": 12, "hp": 330, "effect": "slow", "percent": 25, "effectTicks": 15, "text": "Your attacks slow the target by 25% for 1.5 seconds."}
       ],
       "itemLists": [
         {"id": "power", "items": ["hangmanrifle", "safecracker", "undertakersflask", "nitrocrate", "lightningcoil", "assayersacid", "ironclad", "cactuscoat", "prairiequilt"]},
@@ -3147,12 +3197,12 @@
       "board": {
         "pointEvery": 4, "pointSkip": ["house", "townhall", "grove"], "perkCost": 2, "perkMost": 2, "squadSize": 6, "townTier": 2, "boomtownTier": 3,
         "builds": [
-          {"id": "ironhorse", "name": "Big Guns", "text": "Iron wagons, Gatling wagons and field cannons: slow, tough and loud. The shop sells heavy guns that cut through armor. Your heroes hit harder.", "look": "ironroofs", "card": "gunpowder",
+          {"id": "ironhorse", "firstPick": true, "name": "Big Guns", "text": "Iron wagons, Gatling wagons and field cannons: slow, tough and loud. The shop sells heavy guns that cut through armor. Your heroes hit harder.", "look": "ironroofs", "card": "gunpowder",
             "buildings": ["wagonworks", "gunworks", "foundry"], "early": ["gunworks"],
             "itemList": "power",
             "town": [
               {"id": "gatlingline", "name": "Gatling Line", "text": "Gatling wagons come twice as often.", "faster": "gatlingwagon", "fasterPercent": 50},
-              {"id": "railraiders", "name": "Rail Raiders", "text": "The Railroad Station opens at Town and is free; its trains bring soldiers to your trail more often.", "stationFree": true, "stationTier": 2, "trainPercent": 60}
+              {"id": "railraiders", "name": "Rail Raiders", "text": "The Railroad Station opens at Hall level 2 (Town) and is free; its trains bring soldiers to your trail more often.", "stationFree": true, "stationTier": 2, "trainPercent": 60}
             ],
             "boomtown": [
               {"id": "siegeworks", "name": "Siege Works", "text": "A field cannon joins every other squad.", "escort": "fieldcannon", "escortEvery": 2},
@@ -3166,10 +3216,10 @@
               {"id": "posse", "name": "Posse", "text": "Riders go for enemy heroes first, and every enemy hero that falls pays the town.", "hunter": "rider", "heroGold": 60}
             ],
             "boomtown": [
-              {"id": "hawkeyes", "name": "Hawk Eyes", "text": "A hawker walks with every squad.", "escort": "hawker", "escortEvery": 1},
+              {"id": "hawkeyes", "name": "Hawk Eyes", "text": "A hawker, who sees far, walks with every squad.", "escort": "hawker", "escortEvery": 1},
               {"id": "supplytrain", "name": "Supply Train", "text": "An ammo mule walks with every squad.", "escort": "ammomule", "escortEvery": 1}
             ]},
-          {"id": "medicineshow", "name": "Healing and Magic", "text": "Medics and tonic sellers keep your side alive; preachers or airships come at Boomtown. The shop sells magic, mana and cures. Your heroes last longer.", "look": "stripedcanvas", "card": "grit",
+          {"id": "medicineshow", "name": "Healing and Magic", "text": "Medics and tonic sellers keep your side alive. Preachers or airships come at Hall level 3 (Boomtown). The shop sells magic, mana and cures. Your heroes last longer.", "look": "stripedcanvas", "card": "grit",
             "buildings": ["church", "tonicshop"],
             "itemList": "magic",
             "town": [
@@ -3180,7 +3230,7 @@
               {"id": "sermon", "name": "Sermon", "text": "A preacher walks with every squad.", "escort": "preacher", "escortEvery": 1},
               {"id": "skydock", "name": "Sky Dock", "text": "The Sky Dock opens: airships come out.", "buildings": ["skydock"]}
             ]},
-          {"id": "brawlpit", "race": "orc", "name": "Brawlers", "text": "Opens the Brawl Pit: brawlers go in front and hit everybody before them. Also opens the Tonic Shop. Your heroes last longer.", "look": "spikedhides", "card": "grit",
+          {"id": "brawlpit", "firstPick": true, "race": "orc", "name": "Brawlers", "text": "Opens the Brawl Pit: brawlers go in front and hit everybody before them. Also opens the Tonic Shop. Your heroes last longer.", "look": "spikedhides", "card": "grit",
             "buildings": ["brawlpit", "tonicshop"], "early": ["brawlpit"],
             "itemList": "guard",
             "town": [
@@ -3191,7 +3241,7 @@
               {"id": "frontrow", "name": "Front Row", "text": "A brawler walks with every squad.", "escort": "brawler", "escortEvery": 1},
               {"id": "secondround", "name": "Second Round", "text": "A soldier that falls gets up once, at home.", "revive": true}
             ]},
-          {"id": "scrapyard", "race": "orc", "name": "Exploding Wagons", "text": "Opens the Wagon Works and the Gun Carriage Works. A wagon of yours that falls blows up and hurts every enemy near it. Your heroes hit harder.", "look": "scrapplate", "card": "gunpowder",
+          {"id": "scrapyard", "race": "orc", "name": "Wagons That Blow Up", "text": "When a wagon of yours is destroyed, it blows up and hurts every enemy near it. Opens the Wagon Works and the Gun Carriage Works. Your heroes hit harder.", "look": "scrapplate", "card": "gunpowder",
             "buildings": ["wagonworks", "gunworks"], "early": ["gunworks"], "blastDamage": 50, "blastUnits": ["ironwagon", "gatlingwagon", "fieldcannon"], "blastRadius": 2500,
             "itemList": "power",
             "town": [
@@ -3213,7 +3263,7 @@
               {"id": "bearline", "name": "Bear Line", "text": "One more tamed grizzly walks with every other squad.", "escort": "grizzly", "escortEvery": 2},
               {"id": "coyotepack", "name": "Coyote Pack", "text": "Every 2 minutes 10 tamed coyotes charge down the busiest trail.", "stampedeTicks": 1200, "stampedeCount": 10, "stampedeUnit": "coyote"}
             ]},
-          {"id": "heartwood", "race": "elf", "name": "Healing Groves", "text": "Plant one more Grove to heal your soldiers. Deputies come more often, and the Tonic Shop opens. Your heroes last longer.", "look": "livingwood", "card": "grit",
+          {"id": "heartwood", "firstPick": true, "race": "elf", "name": "Healing Groves", "text": "Plant one more Grove to heal your soldiers. Deputies come more often, and the Tonic Shop opens. Your heroes last longer.", "look": "livingwood", "card": "grit",
             "buildings": ["tonicshop"], "faster": "deputy", "fasterPercent": 80, "groveMore": 1,
             "itemList": "guard",
             "town": [
@@ -3222,7 +3272,7 @@
             ],
             "boomtown": [
               {"id": "leafhealers", "name": "Leaf Healers", "text": "A medic walks with every squad.", "escort": "medic", "escortEvery": 1},
-              {"id": "livingwalls", "name": "Living Walls", "text": "Your buildings, towers and Groves mend by themselves.", "mendTicks": 50, "mendPercent": 2}
+              {"id": "livingwalls", "name": "Living Walls", "text": "Your buildings, towers and Groves slowly repair themselves.", "mendTicks": 50, "mendPercent": 2}
             ]},
           {"id": "longshot", "race": "elf", "name": "Sharpshooters", "text": "Opens the Rifle Lodge: long rifles shoot from very far. Also opens the Cartridge Works. Your heroes hit harder.", "look": "silverleaf", "card": "gunpowder",
             "buildings": ["riflelodge", "cartridgeworks"], "early": ["riflelodge"],
@@ -3233,14 +3283,14 @@
             ],
             "boomtown": [
               {"id": "firingline", "name": "Firing Line", "text": "A long rifle walks with every squad.", "escort": "longrifle", "escortEvery": 1},
-              {"id": "treetopwatch", "name": "Treetop Watch", "text": "A hawker walks with every squad, and your towers see half as far again.", "escort": "hawker", "escortEvery": 1, "towerSightPercent": 50}
+              {"id": "treetopwatch", "name": "Treetop Watch", "text": "A hawker walks with every squad, and your towers see 50% further.", "escort": "hawker", "escortEvery": 1, "towerSightPercent": 50}
             ]},
-          {"id": "windriders", "race": "elf", "name": "Quick Raids", "text": "Riders come more often, and from Town on they can ride out in raids. Opens the Hawk House. Your heroes move and shoot faster.", "look": "leafsails", "card": "fasthorses",
+          {"id": "windriders", "race": "elf", "name": "Horse Raids", "text": "Riders come more often. From Hall level 2 (Town) on they can ride out in raids. Opens the Hawk House. Your heroes move and shoot faster.", "look": "leafsails", "card": "fasthorses",
             "buildings": ["hawkhouse"], "faster": "rider", "fasterPercent": 70,
             "itemList": "speed",
             "town": [
               {"id": "dawnraid", "name": "Dawn Raid", "text": "Every 90 seconds 6 riders charge down the busiest trail.", "stampedeTicks": 900, "stampedeCount": 6, "stampedeUnit": "rider"},
-              {"id": "silverspurs", "name": "Silver Spurs", "text": "Riders go for enemy heroes first, and every enemy hero that falls pays 60 gold.", "hunter": "rider", "heroGold": 60}
+              {"id": "silverspurs", "name": "Riders Hunt Heroes", "text": "Riders go for enemy heroes first, and every enemy hero that falls pays 60 gold.", "hunter": "rider", "heroGold": 60}
             ],
             "boomtown": [
               {"id": "leafsails", "name": "Leaf Sails", "text": "The Sky Dock opens: airships come out.", "buildings": ["skydock"]},
@@ -3255,7 +3305,7 @@
               {"id": "icedrills", "name": "Ice Drills", "text": "An iron wagon rides with every other squad.", "escort": "ironwagon", "escortEvery": 2},
               {"id": "powdersleds", "name": "Powder Sleds", "text": "An ammo mule walks with every squad.", "escort": "ammomule", "escortEvery": 1}
             ]},
-          {"id": "frozenwall", "name": "Ice Fortress", "race": "glacian", "text": "Your buildings, towers and walls mend by themselves. Opens Gatling wagons and field cannons to hold the trails. Your heroes last longer.", "look": "rimewall", "card": "grit", "itemList": "guard", "buildings": ["gunworks", "foundry"], "early": ["gunworks"], "mendTicks": 100, "mendPercent": 1,
+          {"id": "frozenwall", "firstPick": true, "name": "Self-Healing Town", "race": "glacian", "text": "Your buildings, towers and walls heal by themselves. Opens Gatling wagons and field cannons to hold the trails. Your heroes last longer.", "look": "rimewall", "card": "grit", "itemList": "guard", "buildings": ["gunworks", "foundry"], "early": ["gunworks"], "mendTicks": 100, "mendPercent": 1,
             "town": [
               {"id": "iceshot", "name": "Ice Shot", "text": "Whoever your towers hit walks at half speed for 3 seconds.", "towerChill": 1},
               {"id": "hail", "name": "Hail", "text": "Gatling wagons come twice as often.", "faster": "gatlingwagon", "fasterPercent": 50}
@@ -3264,7 +3314,7 @@
               {"id": "movingwall", "name": "Moving Wall", "text": "An iron wagon rides with every squad.", "escort": "ironwagon", "escortEvery": 1},
               {"id": "coldwelcome", "name": "Cold Welcome", "text": "A field cannon joins every fourth squad.", "escort": "fieldcannon", "escortEvery": 4}
             ]},
-          {"id": "longwinter", "name": "Slow and Freeze", "race": "glacian", "text": "Every enemy your soldiers hit walks at half speed for 3 seconds. Opens medics and tonic sellers. Your heroes last longer.", "look": "snowdrift", "card": "grit", "itemList": "magic", "buildings": ["church", "tonicshop"], "early": ["church"], "chill": 1,
+          {"id": "longwinter", "name": "Slow the Enemy", "race": "glacian", "text": "Every enemy your soldiers hit walks at half speed for 3 seconds. Opens medics and tonic sellers. Your heroes last longer.", "look": "snowdrift", "card": "grit", "itemList": "magic", "buildings": ["church", "tonicshop"], "early": ["church"], "chill": 1,
             "town": [
               {"id": "deepfreeze", "name": "Deep Freeze", "text": "Every 90 seconds the enemy soldiers on the busiest trail freeze where they stand for 4 seconds.", "strikeTicks": 900, "strikeCount": 12, "strikeDaze": 40},
               {"id": "frostlanterns", "name": "Frost Lanterns", "text": "Sparkers come twice as often.", "faster": "sparker", "fasterPercent": 50}
@@ -3273,7 +3323,7 @@
               {"id": "longsleep", "name": "Long Sleep", "text": "A soldier that falls comes back once, at home.", "revive": true},
               {"id": "winterrations", "name": "Winter Rations", "text": "A medic walks with every squad.", "escort": "medic", "escortEvery": 1}
             ]},
-          {"id": "stormspire", "name": "Lightning Strikes", "race": "ancient_elf", "text": "Sparkers, whose magic hits a whole group, come more often. Opens the Sky Dock: airships. Your heroes hit harder.", "look": "stormcopper", "card": "gunpowder", "itemList": "magic", "buildings": ["skydock"], "faster": "sparker", "fasterPercent": 70,
+          {"id": "stormspire", "name": "Lightning Soldiers", "race": "ancient_elf", "text": "Sparkers come more often: their lightning hits a whole group. Opens the Sky Dock: airships. Your heroes hit harder.", "look": "stormcopper", "card": "gunpowder", "itemList": "magic", "buildings": ["skydock"], "faster": "sparker", "fasterPercent": 70,
             "town": [
               {"id": "thunderhead", "name": "Thunderhead", "text": "Every minute lightning strikes 6 enemy soldiers on the busiest trail for half their health.", "strikeTicks": 600, "strikeCount": 6, "strikePercent": 50},
               {"id": "longspark", "name": "Long Spark", "text": "Soldiers from a linked building carry 2 more sparks.", "sparkMore": 2}
@@ -3282,16 +3332,16 @@
               {"id": "stormkites", "name": "Storm Kites", "text": "An airship flies with every other squad.", "escort": "airship", "escortEvery": 2},
               {"id": "lampbearers", "name": "Lamp Bearers", "text": "A sparker walks with every squad.", "escort": "sparker", "escortEvery": 1}
             ]},
-          {"id": "brightgrid", "name": "Shielded Soldiers", "race": "ancient_elf", "text": "Soldiers from a linked building carry a shield worth a quarter of their health. Opens medics and iron wagons. Your heroes last longer.", "look": "glassgrid", "card": "grit", "itemList": "guard", "buildings": ["church", "wagonworks"], "early": ["wagonworks"], "shieldPercent": 25,
+          {"id": "brightgrid", "firstPick": true, "name": "Shielded Soldiers", "race": "ancient_elf", "text": "Soldiers from a linked building carry a shield worth a quarter of their health. Opens medics and iron wagons. Your heroes last longer.", "look": "glassgrid", "card": "grit", "itemList": "guard", "buildings": ["church", "wagonworks"], "early": ["wagonworks"], "shieldPercent": 25,
             "town": [
-              {"id": "livingcopper", "name": "Living Copper", "text": "Your buildings mend by themselves.", "mendTicks": 50, "mendPercent": 2},
+              {"id": "livingcopper", "name": "Living Copper", "text": "Your buildings slowly repair themselves.", "mendTicks": 50, "mendPercent": 2},
               {"id": "mirrorguard", "name": "Mirror Guard", "text": "Defenders come almost twice as often.", "faster": "deputy", "fasterPercent": 55}
             ],
             "boomtown": [
               {"id": "glasscarriage", "name": "Glass Carriage", "text": "An iron wagon rides with every other squad.", "escort": "ironwagon", "escortEvery": 2},
               {"id": "lightkeepers", "name": "Light Keepers", "text": "A preacher walks with every other squad and turns enemy soldiers.", "escort": "preacher", "escortEvery": 2}
             ]},
-          {"id": "walkinglight", "name": "Jump Attack", "race": "ancient_elf", "text": "A soldier with a spark jumps the last 3 tiles to its enemy, which uses the spark up. Opens hawkers and ammo mules. Your heroes move and shoot faster.", "look": "lanternarch", "card": "fasthorses", "itemList": "speed", "buildings": ["hawkhouse", "cartridgeworks"], "jumpTiles": 3,
+          {"id": "walkinglight", "name": "Jumping Soldiers", "race": "ancient_elf", "text": "A soldier with a spark jumps the last 3 tiles to its enemy, which uses the spark up. Opens hawkers and ammo mules. Your heroes move and shoot faster.", "look": "lanternarch", "card": "fasthorses", "itemList": "speed", "buildings": ["hawkhouse", "cartridgeworks"], "jumpTiles": 3,
             "town": [
               {"id": "lamplitroad", "name": "Lamplit Road", "text": "Your soldiers march a third faster.", "marchPercent": 33},
               {"id": "lightriders", "name": "Light Riders", "text": "Every 2 minutes 8 riders charge down the busiest trail.", "stampedeTicks": 1200, "stampedeCount": 8, "stampedeUnit": "rider"}
@@ -3300,7 +3350,7 @@
               {"id": "hunterslamp", "name": "Hunters' Lamp", "text": "Riders go for enemy heroes first, and every enemy hero that falls pays 60 gold.", "hunter": "rider", "heroGold": 60},
               {"id": "farlanterns", "name": "Far Lanterns", "text": "A hawker walks with every squad.", "escort": "hawker", "escortEvery": 1}
             ]},
-          {"id": "blackkettle", "name": "Curses and Cures", "race": "hag", "text": "Every 90 seconds a curse takes a third of the health of 8 enemy soldiers on the busiest trail. Opens medics and tonic sellers. Your heroes last longer.", "look": "kettlesmoke", "card": "grit", "itemList": "magic", "buildings": ["church", "tonicshop"], "early": ["church"], "strikeTicks": 900, "strikeCount": 8, "strikePercent": 33,
+          {"id": "blackkettle", "firstPick": true, "name": "Curses and Cures", "race": "hag", "text": "Every 90 seconds a curse takes a third of the health of 8 enemy soldiers on the busiest trail. Opens medics and tonic sellers. Your heroes last longer.", "look": "kettlesmoke", "card": "grit", "itemList": "magic", "buildings": ["church", "tonicshop"], "early": ["church"], "strikeTicks": 900, "strikeCount": 8, "strikePercent": 33,
             "town": [
               {"id": "stickybrew", "name": "Sticky Brew", "text": "Whoever your soldiers hit walks at half speed for 3 seconds.", "chill": 1},
               {"id": "thickbroth", "name": "Thick Broth", "text": "Medics come twice as often.", "faster": "medic", "fasterPercent": 50}
@@ -3309,7 +3359,7 @@
               {"id": "roundforall", "name": "A Round for All", "text": "A tonic seller walks with every squad.", "escort": "tonicseller", "escortEvery": 1},
               {"id": "secondpot", "name": "The Second Pot", "text": "A sparker walks with every squad.", "escort": "sparker", "escortEvery": 1}
             ]},
-          {"id": "crookedcourt", "name": "Steal Soldiers", "race": "hag", "text": "One in eight enemy soldiers that fall gets up again in your town, on your side. Opens hawkers and iron wagons. Your heroes hit harder.", "look": "crookedthatch", "card": "gunpowder", "itemList": "power", "buildings": ["hawkhouse", "wagonworks"], "early": ["wagonworks"], "turnPoints": 12,
+          {"id": "crookedcourt", "name": "Dead Enemies Join You", "race": "hag", "text": "One in eight enemy soldiers that die gets up again in your town, on your side. Opens hawkers and iron wagons. Your heroes hit harder.", "look": "crookedthatch", "card": "gunpowder", "itemList": "power", "buildings": ["hawkhouse", "wagonworks"], "early": ["wagonworks"], "turnPoints": 12,
             "town": [
               {"id": "quicksentence", "name": "Quick Sentence", "text": "One in four gets up instead.", "turnPoints": 13},
               {"id": "summons", "name": "Summons", "text": "Every 2 minutes 4 enemy soldiers on the busiest trail change sides.", "strikeTicks": 1200, "strikeCount": 4, "strikeTurns": true}
@@ -3318,7 +3368,7 @@
               {"id": "bailiffs", "name": "Bailiffs", "text": "A preacher walks with every other squad and turns enemy soldiers.", "escort": "preacher", "escortEvery": 2},
               {"id": "pardon", "name": "Grand Pardon", "text": "Your own soldier that falls comes back once, at home.", "revive": true}
             ]},
-          {"id": "nightmarket", "name": "Gold for the Dead", "race": "hag", "text": "Each of your soldiers that falls pays the town 3 gold. Opens ammo mules and Gatling wagons. Your heroes move and shoot faster.", "look": "nightstalls", "card": "fasthorses", "itemList": "speed", "buildings": ["cartridgeworks", "gunworks"], "early": ["gunworks"], "fallGold": 3,
+          {"id": "nightmarket", "name": "Gold for Your Dead", "race": "hag", "text": "Each of your soldiers that dies pays the town 3 gold. Opens ammo mules and Gatling wagons. Your heroes move and shoot faster.", "look": "nightstalls", "card": "fasthorses", "itemList": "speed", "buildings": ["cartridgeworks", "gunworks"], "early": ["gunworks"], "fallGold": 3,
             "town": [
               {"id": "headprice", "name": "Price on Heads", "text": "Every enemy hero that falls pays the town 100 gold.", "heroGold": 100},
               {"id": "openstalls", "name": "Open Stalls", "text": "A tonic seller walks with every squad.", "escort": "tonicseller", "escortEvery": 1}
@@ -3329,11 +3379,11 @@
             ]}
         ],
         "perks": [
-          {"id": "belltower", "name": "Bell Tower", "text": "One more soldier in every squad.", "extraSoldier": true},
-          {"id": "bountyboard", "name": "Bounty Board", "text": "Every enemy hero that falls pays the town 100 gold.", "heroGold": 100},
-          {"id": "wantedposters", "name": "Wanted Posters", "text": "Enemy heroes show on your map.", "seeHeroes": true},
-          {"id": "watertower", "name": "Water Tower", "text": "Your buildings mend by themselves, slowly.", "mendTicks": 50, "mendPercent": 1},
-          {"id": "lookout", "name": "Lookout", "text": "Your towers see half as far again.", "towerSightPercent": 50}
+          {"id": "belltower", "name": "Bigger Squads", "text": "One more soldier in every squad.", "extraSoldier": true},
+          {"id": "bountyboard", "name": "Gold for Hero Kills", "text": "Every enemy hero that falls pays the town 100 gold.", "heroGold": 100},
+          {"id": "wantedposters", "name": "See Enemy Heroes", "text": "Enemy heroes show on your map.", "seeHeroes": true},
+          {"id": "watertower", "name": "Self-Repair", "text": "Your buildings slowly repair themselves.", "mendTicks": 50, "mendPercent": 1},
+          {"id": "lookout", "name": "Towers See Further", "text": "Your towers see 50% further.", "towerSightPercent": 50}
         ]
       },
       "deep": {
@@ -3357,106 +3407,20 @@
           ]}
       },
       "guide": [
-        {"id": "welcome", "amount": 20, "title": "Pick your build", "text": "Click the glowing Build button and take one of the three. It decides which soldiers you send, what the Hero Shop sells and how your heroes fight."},
+        {"id": "welcome", "amount": 20, "title": "Pick your play style", "text": "Click the glowing Play Style button and take one of the three. You keep it for the whole match: it decides your soldiers, your heroes' gear and how they fight."},
         {"id": "economy", "amount": 0, "title": "Food, wood and gold", "text": "A Homestead, a Lumber Camp and a Mine keep the town going. The next step in this log always has a button that starts it."},
-        {"id": "trails", "amount": 0, "title": "Pick a trail", "text": "Your {building} sends soldiers by itself. The buttons at the bottom right say where they all go: North, Middle, South or Split."},
-        {"id": "boardtown", "amount": 0, "title": "Your Town choice", "text": "Your hall is a Town now. Click the glowing Build button and take one of the two. At Boomtown you choose once more."},
-        {"id": "boardperk", "amount": 0, "title": "A perk", "text": "Every {every} buildings earn a point, and you have {points}. Click the glowing Build button and buy a perk at the bottom."},
+        {"id": "trails", "amount": 0, "title": "Pick a trail", "text": "Your {building} sends soldiers by itself. The buttons at the bottom right say where they all go: North, Middle, South or {all}."},
+        {"id": "boardtown", "amount": 0, "title": "One more choice", "text": "Your Town Hall is level 2 (Town) now. Click the glowing Play Style button and take one of the two. At Hall level 3 (Boomtown) you choose once more."},
+        {"id": "boardperk", "amount": 0, "title": "A small bonus", "text": "You have built enough to pick one. Click the glowing Play Style button; the small bonuses are at the bottom."},
         {"id": "heroes", "amount": 1500, "title": "Your heroes", "text": "They fight on their own; you give no orders. Help them with soldiers on their trail and gear from the Hero Shop."},
+        {"id": "neighbour", "amount": 1200, "title": "Good neighbours", "text": "Some buildings help each other when they touch. Pick the Smithy, look for the gold tiles and put it against your {building}: its soldiers hit much harder."},
         {"id": "raid", "amount": 6, "title": "Riders coming", "text": "{count} enemy soldiers are at your tower on the {trail}. Send soldiers down that trail, or build a tower from the Defence tab."},
         {"id": "upgrades", "amount": 250, "title": "Spend that gold", "text": "Press B and level up all your buildings with one click. Each level makes their soldiers {percent}% stronger."},
         {"id": "shop", "amount": 250, "title": "Gear for a hero", "text": "{hero} needs gear. The Hero Shop makes it by itself; click an item there to have it made next."},
-        {"id": "brew", "amount": 0, "title": "A brew", "text": "You cleared a camp and won its ingredient. Brew it in the Hero Shop and choose the hero who drinks it."},
+        {"id": "brew", "amount": 0, "title": "A strong drink", "text": "You cleared a camp and won what a strong drink is made of. Open the Hero Shop, make it and choose the hero who drinks it."},
         {"id": "bugle", "amount": 8, "title": "All here", "text": "You are winning the {trail}. Click a soldier building and press All here: every new soldier goes there for {seconds} seconds."},
-        {"id": "ghost", "amount": 0, "title": "The Red Ghost", "text": "It comes once a match. Whoever fells it can make the one legendary item. Your heroes go for it by themselves."},
-        {"id": "tower", "amount": 0, "title": "A tower down", "text": "Their tower on the {trail} fell. The spot is yours until more of their soldiers than yours stand on it: your soldiers for that trail start there."}
-      ]
-    }
-  },
-  "pace": {
-    "on": false,
-    "firstWaveTicks": 750,
-    "pickFromTicks": 1200,
-    "pickGapTicks": 400,
-    "firstTierWood": 180,
-    "firstTierGold": 220,
-    "firstTierTicks": 600,
-    "botSaveTierTicks": [0, 2100, 5400],
-    "buildings": [
-      { "tier": 2, "ids": ["range", "stable", "saloon", "market", "watchtower", "meetinghouse", "windmill", "depot", "freightdepot"] },
-      { "tier": 3, "ids": ["generator", "teslaworkshop", "gatlingtower", "sharpshootertower"] }
-    ],
-    "research": [
-      { "tier": 2, "ids": ["weapons1", "coats1", "tinstars", "longbarrels", "freshhorses"] },
-      { "tier": 3, "ids": ["weapons2", "weapons3", "coats2", "coats3", "overcharge"] }
-    ],
-    "helpsTier": 2,
-    "wallTier": 2,
-    "escortTier": 3,
-    "starThreeTier": 3,
-    "acts": [
-      { "name": "Settle", "text": "Found the town" },
-      { "name": "Grow", "text": "New in town: range, stable, saloon, marketplace, watchtower, Meeting House, windmill" },
-      { "name": "Boomtown", "text": "New in town: power, the big turrets, a landmark and the siege train" }
-    ],
-    "openings": {
-      "list": [
-        { "building": "homestead", "name": "Homestead", "text": "People come 40% faster", "growthPercent": 40, "botWeight": 25, "botFirst": ["homestead", "lumbercamp", "house", "mine"] },
-        { "building": "lumbercamp", "name": "Lumber camp", "text": "Buildings cost 15% less and rise 30% faster", "costPercent": -15, "workPercent": 30, "botWeight": 25, "botFirst": ["lumbercamp", "homestead", "house", "mine"] },
-        { "building": "mine", "name": "Mine", "text": "Each hero starts with 60 gold for a first item; gold buys food", "heroStake": 60, "buysFood": true, "botWeight": 25, "botFirst": ["mine", "lumbercamp", "homestead", "house"] },
-        { "building": "sheriff", "name": "Sheriff's Office", "text": "A posse rides out to clear monster camps, which pay the town food and gold", "posse": true, "botWeight": 25, "botFirst": ["sheriff", "lumbercamp", "homestead", "house"] }
-      ],
-      "posseUnit": { "id": "rider", "name": "Posse rider", "hp": 300, "damage": 16, "range": 3000, "cooldownTicks": 10, "speed": 200, "splashRadius": 0, "costFood": 0, "costGold": 0, "targeting": "Nearest", "preferredRow": "Front", "traits": [] },
-      "posseLooks": "rider",
-      "posseCount": 4,
-      "posseFirstTicks": 200,
-      "posseBackTicks": 900,
-      "posseHpPercentPerAct": 50,
-      "campFood": 50,
-      "campGold": 35,
-      "foodLot": 100,
-      "foodGold": 40,
-      "foodWaitTicks": 100
-    },
-    "masterworks": {
-      "tier": 3,
-      "price": 2000,
-      "timeoutTicks": 600,
-      "list": [
-        { "id": "lastword", "name": "The Last Word", "text": "Every hit also strikes the enemies round the target for 60%; 20% more damage", "families": ["weapon"], "damagePercent": 20, "cleavePercent": 60, "cleaveRadius": 1800 },
-        { "id": "widowscoat", "name": "The Widow's Coat", "text": "When it would fall, the hero stands up again with half its health; once in 90 seconds", "families": ["coat"], "windPercent": 50, "windTicks": 900 },
-        { "id": "oldthunder", "name": "Old Thunder", "text": "Every 6 seconds lightning strikes the 5 nearest enemies", "families": ["gadget", "trinket"], "stormTicks": 60, "stormRadius": 5000, "stormTargets": 5, "stormPercent": 200 },
-        { "id": "palehorse", "name": "The Pale Horse", "text": "The hero and everyone riding with it move 25% faster; 10% more damage", "families": ["horse"], "damagePercent": 10, "auraRadius": 5000, "auraSpeed": 25 },
-        { "id": "judgement", "name": "Judgement Day", "text": "80% more damage to buildings, 15% to everything else", "families": ["sight", "powder"], "damagePercent": 15, "buildingPercent": 65 },
-        { "id": "mercybell", "name": "The Mercy Bell", "text": "Friends nearby take 15% less damage and heal 1% of their health a second", "families": ["trinket", "coat"], "auraRadius": 4000, "auraArmor": 15, "auraHeal": 1 }
-      ]
-    },
-    "siegeTrain": {
-      "tier": 3,
-      "costWood": 200,
-      "costGold": 250,
-      "purseGold": 1500,
-      "warnTicks": 200,
-      "waitTicks": 1500,
-      "unit": { "id": "siegetrain", "name": "Siege train", "hp": 14000, "damage": 160, "range": 5000, "cooldownTicks": 20, "speed": 80, "splashRadius": 0, "costFood": 0, "costGold": 0, "targeting": "Nearest", "preferredRow": "Front", "traits": [] },
-      "looks": "deputy",
-      "guardRadius": 4000,
-      "guardPercent": 20,
-      "stopGold": 200,
-      "weight": 4
-    },
-    "landmarks": {
-      "giftGold": 10,
-      "giftTicks": 3,
-      "list": [
-        { "focus": "sustain", "text": "Heroes come back 40% sooner after a fall and heal wherever they are", "respawnPercent": 40, "healPercent": 5,
-          "building": { "id": "hospital", "name": "Mercy Hospital", "category": "Support", "width": 3, "height": 3, "costWood": 300, "costGold": 500, "buildTicks": 1500, "hp": 4000, "workers": 0, "housing": 0, "requiresTerrain": "", "produces": "", "outputPerMinute": 0, "woodBurnPerMinute": 0, "powerRadius": 0, "growthPoints": 0, "unlocksUnit": "", "isIndustry": false, "requiresPower": false, "towerRange": 0, "towerDamage": 0, "towerCooldownTicks": 0, "modifiers": [], "hallTier": 3 } },
-        { "focus": "siege", "text": "Sends a siege train by itself every 4 minutes, for nothing", "trainTicks": 2400,
-          "building": { "id": "ironworks", "name": "The Ironworks", "category": "Support", "width": 3, "height": 3, "costWood": 300, "costGold": 500, "buildTicks": 1500, "hp": 4000, "workers": 0, "housing": 0, "requiresTerrain": "", "produces": "", "outputPerMinute": 0, "woodBurnPerMinute": 0, "powerRadius": 0, "growthPoints": 0, "unlocksUnit": "", "isIndustry": false, "requiresPower": false, "towerRange": 0, "towerDamage": 0, "towerCooldownTicks": 0, "modifiers": [], "hallTier": 3 } },
-        { "focus": "jungle", "text": "Heroes and soldiers deal 18% more damage", "damagePercent": 18,
-          "building": { "id": "trophylodge", "name": "Trophy Lodge", "category": "Support", "width": 3, "height": 3, "costWood": 300, "costGold": 500, "buildTicks": 1500, "hp": 4000, "workers": 0, "housing": 0, "requiresTerrain": "", "produces": "", "outputPerMinute": 0, "woodBurnPerMinute": 0, "powerRadius": 0, "growthPoints": 0, "unlocksUnit": "", "isIndustry": false, "requiresPower": false, "towerRange": 0, "towerDamage": 0, "towerCooldownTicks": 0, "modifiers": [], "hallTier": 3 } },
-        { "focus": "defensive", "text": "The town's buildings and trail towers take 35% less damage, and the towers mend themselves", "guardPercent": 35, "mendPercent": 3,
-          "building": { "id": "citadel", "name": "The Citadel", "category": "Support", "width": 3, "height": 3, "costWood": 300, "costGold": 500, "buildTicks": 1500, "hp": 4000, "workers": 0, "housing": 0, "requiresTerrain": "", "produces": "", "outputPerMinute": 0, "woodBurnPerMinute": 0, "powerRadius": 0, "growthPoints": 0, "unlocksUnit": "", "isIndustry": false, "requiresPower": false, "towerRange": 0, "towerDamage": 0, "towerCooldownTicks": 0, "modifiers": [], "hallTier": 3 } }
+        {"id": "ghost", "amount": 0, "title": "The Red Ghost", "text": "The biggest monster is awake; it comes once a match. The side that kills it can make the strongest item in the game. Your heroes go for it by themselves."},
+        {"id": "tower", "amount": 0, "title": "A tower down", "text": "Their tower on the {trail} fell. The spot is yours until more of their soldiers than yours stand on it, and your soldiers for that trail start there. Burn their Town Hall to win."}
       ]
     }
   },

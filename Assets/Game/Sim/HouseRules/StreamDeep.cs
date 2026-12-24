@@ -23,7 +23,7 @@ namespace AgeOfVillages.Sim
         /// <summary>The gallery: its trail, its mouth's building id (0: none), the ticks it stays open, the wait for the next, the tick those under the ice come up, and they themselves.</summary>
         public int Lane, Mouth, OpenLeft, Wait, UpAt;
         public List<Unit> Under = new List<Unit>();
-        /// <summary>The two bargains on offer (-1 none), the one struck and not yet paid off (-1 none) and the tick it was struck.</summary>
+        /// <summary>The two bargains on offer (-1 none), the one struck and not yet paid off (-1 none) and the tick its time counts from (later than the strike with a Slow Candle).</summary>
         public int OfferA = -1, OfferB = -1, Deal = -1, DealTick;
         /// <summary>Points toward the next enemy soldier that gets up on this side (BoardOption.turnPoints).</summary>
         public int TurnPoints;

@@ -45,7 +45,12 @@ namespace AgeOfVillages.View
         /// <summary>The synergy preview for the ghost's spot: entry 0 ids are the ghost's own totals.</summary>
         public IReadOnlyList<SynergyPreview> Preview { get { return preview; } }
 
-        /// <summary>Changes whenever Active, Def, Origin, Result or Preview changes, so the HUD rebuilds its text only then.</summary>
+        /// <summary>The core game: the good neighbours the ghost would have here, and what every spot would give.</summary>
+        public List<NeighbourLink> Links { get; private set; } = new List<NeighbourLink>();
+        public readonly StreamNeighbours.Sites Sites = new StreamNeighbours.Sites();
+        bool hasFriends;
+
+        /// <summary>Changes whenever Active, Def, Origin, Result, Preview or Links changes, so the HUD rebuilds its text only then.</summary>
         public int Version { get; private set; }
 
         /// <summary>
@@ -146,6 +151,8 @@ namespace AgeOfVillages.View
             Select(0);
             var bd = m.Defs.buildings[def];
             reachRadius = ReachRadius(m.Defs, bd);
+            Sites.Prepare(m.State, m.Defs, runner.HumanPlayer, def);
+            hasFriends = StreamNeighbours.Friends(m.State, m.Defs, runner.HumanPlayer, def).Count > 0;
             HighlightNeededGround(m, bd);
             ghost = GhostFor(bd);
             ghostParts = ghostRenderers[def];
@@ -169,6 +176,7 @@ namespace AgeOfVillages.View
             ghostModel = null;
             HasSpot = false;
             preview.Clear();
+            Links.Clear();
             ground.Begin();
             ground.End();
             overlay.HidePowerArea();
@@ -389,10 +397,15 @@ namespace AgeOfVillages.View
             bool moved = !evaluated || origin.X != Origin.X || origin.Y != Origin.Y;
             var result = Placement.Validate(s, m.Defs, runner.HumanPlayer, def, origin);
             var next = Modifiers.Preview(s, m.Defs, runner.HumanPlayer, def, origin);
+            var links = new List<NeighbourLink>();
+            Sites.Prepare(s, m.Defs, runner.HumanPlayer, def);
+            Sites.At(origin.X, origin.Y, links);
             evaluatedTick = s.Tick;
             evaluated = true;
             string note = NoteFor(s, m.Defs, result, origin);
+            if (hasFriends && result == PlacementResult.Ok) note += (note.Length > 0 ? "\n" : "") + NeighbourText.Spot(m.Defs, links);
             if (!moved && result == Result && note == Note && SamePreview(next, preview)) return;
+            Links = links;
             bool recolour = moved || result != Result;
             Note = note;
             Origin = origin;
@@ -415,7 +428,7 @@ namespace AgeOfVillages.View
                 int yield = list == null || list.Count == 0 ? 100 : list[Mathf.Min(n, list.Count) - 1];
                 return "Camp " + n + " of " + cap + " here, " + yield + "% yield";
             }
-            if (Mills.SkipsZone(s, d, def) && d.mills.boostPercent != null && d.mills.boostPercent.Count > 0)
+            if (!Stream.On(s) && Mills.SkipsZone(s, d, def) && d.mills.boostPercent != null && d.mills.boostPercent.Count > 0)
                 return "On this field: +" + d.mills.boostPercent[0] + "% food (more with levels)";
             string pair = TownPlanLines.PairNote(s, d, runner.HumanPlayer, def, origin); // loop-town: neighbour pairs
             if (pair.Length > 0) return pair;

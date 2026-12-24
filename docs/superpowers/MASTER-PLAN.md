@@ -42,9 +42,8 @@ Design: `specs/2026-12-20-land-and-buildings-design.md`, `specs/2026-12-20-openi
 3. Trees, veins and herds that run out; felled woods become building land. No rings.
 4. Outposts with three places each: Storehouse, Bunkhouse, Sawpit, Stamp mill, Ranch, Guard post, Relay station, Deep shaft.
 5. Two places at outer towers, one at inner: water wagon, ammunition, barricade, bandages, signal lamp.
-6. Four openings with a gift for the founding building. **Changed:** no camp limit, the land does that job.
-7. The calmer pace: three acts, first wave at 1:15, hero builds asked one at a time. **Changed:** this replaces the fun plan's "first
-   choice within 30 seconds".
+6. Four openings with a gift for the founding building. **Cut** on 24 December.
+7. The calmer pace: three acts, first wave at 1:15, hero builds asked one at a time. **Cut** on 24 December.
 8. The bot plays all of it. One balance pass.
 
 ### Phase 3. A screen you can read
@@ -75,7 +74,7 @@ low sun and long shadows, layered red rock, worn planks, clutter in every yard. 
 1. A showstopper per hero at level 6; a choice of two at levels 3 and 9.
 2. Heroes help each other: cover a friend in retreat, shoot one target, stop trading places. Defenders go to what is being hit.
 3. Prices on heads, streaks, the announcer; panels fold away in a fight; one line afterwards says what your town did for it.
-4. Late goals: Masterworks, the siege train, a landmark.
+4. Late goals: Masterworks, the siege train, a landmark. **Cut** on 24 December.
 5. Replays of great moments as short scenes, always optional; the opening scene's camera fixed.
 
 ### Phase 6. The campaign, whole

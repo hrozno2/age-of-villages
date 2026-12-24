@@ -142,6 +142,15 @@ namespace AgeOfVillages.View
             portraitMount.Clear();
             portrait = new HeroPortrait(true, "portrait--panel");
             portraitMount.Add(portrait.Root);
+            // The core game: nobody orders a hero, and the card says so first.
+            foreach (var n in new[] { "hero-how", "hero-items-caption" }) { var old = panel.Q(n); if (old != null) old.RemoveFromHierarchy(); }
+            if (CoreScreen.On(runner))
+            {
+                var top = panel.Q(className: "hero-panel__top");
+                top.parent.Insert(top.parent.IndexOf(top), HudArt.Text("Fights without your orders. Help with gear, and with soldiers on the same trail.", "hero-panel__how", null, "hero-how"));
+                var lowerRow = panel.Q(className: "hero-panel__lower");
+                lowerRow.parent.Insert(lowerRow.parent.IndexOf(lowerRow), HudArt.Text("Items", "hero-panel__how", null, "hero-items-caption"));
+            }
             roleLabel = doc.Q<Label>("hero-role");
             hpTicks = doc.Q("hero-hp-ticks");
             damageLabel = doc.Q<Label>("hero-damage"); rangeLabel = doc.Q<Label>("hero-range");
@@ -372,7 +381,7 @@ namespace AgeOfVillages.View
             int roleKey = (h.Def * 64 + h.Lane + 1) * 2 + (plan != null && plan.Roams ? 1 : 0);
             if (roleKey != shownRoleKey || shownRole == null)
             {
-                string role = def.role + "  ·  " + HeroNames.Lane(s.Map, h.Lane, plan != null && plan.Roams);
+                string role = (AgeOfVillages.Sim.Stream.On(s) ? HudArt.RoleWords(d, h.Def) : def.role) + "  ·  " + HeroNames.Lane(s.Map, h.Lane, plan != null && plan.Roams);
                 SetText(roleLabel, role, ref shownRole);
                 shownRoleKey = roleKey;
             }
@@ -433,7 +442,7 @@ namespace AgeOfVillages.View
             if (next != shownNextKeyItem || h.Purse / 1000 != shownNextKeyPurse || nextPrice != shownNextKeyPrice || off != shownNextKeyOff || shownNext == null)
             {
                 string nextText = next >= 0 && d.shop != null && next < d.shop.items.Count
-                    ? d.shop.items[next].name + (AgeOfVillages.Sim.Stream.On(s) ? "" : "  ·  " + (h.Purse / 1000) + " / " + nextPrice)
+                    ? d.shop.items[next].Label + (AgeOfVillages.Sim.Stream.On(s) ? "" : "  ·  " + (h.Purse / 1000) + " / " + nextPrice)
                     : "nothing wanted";
                 if (off > 0 && next >= 0) nextText += " (" + off + "% off)";
                 SetText(nextLabel, nextText, ref shownNext);
@@ -458,7 +467,6 @@ namespace AgeOfVillages.View
             }
             if (gold == shownNextGold && price == shownNextPrice) return;
             shownNextGold = gold; shownNextPrice = price;
-            nextRow.EnableInClassList("hero-next--free", CoreScreen.On(runner)); // the core game: heroes carry no gold
             nextGold.text = price > 0 ? gold + " / " + price : gold.ToString();
             nextGold.EnableInClassList("hero-next__gold--ok", price > 0 && gold >= price);
             nextFill.style.width = Length.Percent(price > 0 ? Mathf.Min(100f, 100f * gold / price) : 0f);
@@ -467,14 +475,14 @@ namespace AgeOfVillages.View
         /// <summary>
         /// Hero paths round: the line under the ability, e.g. "Lasso Hand: Lasso jumps to a second target · 2/3 items",
         /// "First mark: ... · full at 6 items", "Full: ...", with "· needs a Stable" while the capstone waits for its
-        /// home. Greyed until the first mark. "Pick a build for a signature" before the pick.
+        /// home. Greyed until the first mark. "Pick a build for a signature" before the pick; nothing then in the core game, whose card asks for the play style.
         /// </summary>
         public static string SignatureText(MatchState s, GameDefs d, HeroState h, out int stage)
         {
             stage = 0;
             if (!Signatures.Active(d) || BuildPaths.Count(d, h.Def) == 0) return "";
             var p = Signatures.PathOf(s, d, h);
-            if (p == null || p.signature == null) return "Pick a build for a signature";
+            if (p == null || p.signature == null) return BuildBoard.On(s, d) ? "" : "Pick a build for a signature";
             stage = Signatures.Stage(s, d, h);
             int owned = Signatures.OwnedOf(s, d, h, BuildPaths.ChosenIndex(s, d, h));
             int mark = Signatures.Rules(d).markItems;

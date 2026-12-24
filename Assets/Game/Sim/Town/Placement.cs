@@ -38,8 +38,6 @@ namespace AgeOfVillages.Sim
             if (frontier != PlacementResult.Ok) return frontier;
             var outwork = Outworks.CheckPlace(s, d, player, def, origin); // land round: round an Outpost
             if (outwork != PlacementResult.Ok) return outwork;
-            var landmark = TownLandmarks.CheckPlace(s, d, player, def); // pace: one landmark a town
-            if (landmark != PlacementResult.Ok) return landmark;
             var gather = Gathering.CheckSite(s, d, player, def, origin);
             if (gather != PlacementResult.Ok) return gather;
             var mill = Mills.CheckSite(s, d, player, def, origin);

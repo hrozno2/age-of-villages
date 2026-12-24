@@ -43,7 +43,7 @@ tower stands). Lane towers shoot creeps before heroes, but for three seconds aft
 Destroying an enemy tower pays your town 150 gold, and 80 gold into your hero's purse. Lane towers are placed at the
 start and cannot be rebuilt.
 
-**The hero.** Each town has one hero, The Marshal, played by the game: you never order him, you only set how he plays.
+**The hero.** Each town has one hero, The Marshal, played by the game: you never order him.
 He starts at the town hall, levels from 1 to 10 on the experience from enemy units and buildings that fall near him
 (each level adds 12% hit points and 10% damage and heals a little), and keeps a purse of his own, separate from your
 gold: it fills from kills, towers and a trickle over time (nothing to spend it on yet). When he dies he respawns at
@@ -51,11 +51,9 @@ the town hall after 14 seconds at level 1 (4 more per level), and loses nothing.
 inside your build zone, and fully at a Saloon with a worker in it (once every minute). Creeps are at 60% strength so
 the hero matters.
 
-The hero panel shows his level, health, purse and what he is doing. **Stance** sets when he turns back:
-Bold fights on down to 20% health and chases into enemy tower range, Steady retreats at 35%, Careful at 50% and does
-not chase. **Focus** sets where he goes: Push (the enemy town), Hunt (prefers the enemy hero), Take points (the
-nearest point you do not hold; ThreeLanes only) or Guard (stays home). `Space` jumps the camera to him, and he shows
-on the minimap as a larger dot with a ring in his owner's colour.
+The hero panel shows his level, health, purse and what he is doing. He decides by himself when to fight, when to turn
+back and where to go. `Space` jumps the camera to him, and he shows on the minimap as a larger dot with a ring in his
+owner's colour.
 
 ## Controls
 
@@ -69,7 +67,6 @@ on the minimap as a larger dot with a ring in his owner's colour.
 | Trade at a marketplace | Select it and click a trade on its card |
 | Formation board | `Tab` (or `Esc` to close); drag or click tokens onto slots, right-click a slot to clear it |
 | Pick the march target | Click a button in the "March on" bar (Defend and Push on the one-lane map; Defend, three points and the enemy town on ThreeLanes); `H` for Defend |
-| Hero stance and focus | Click a button in the hero panel (Bold / Steady / Careful; Push / Hunt / Take points / Guard) |
 | Jump to the hero | `Space` |
 | Pan the camera | `W` `A` `S` `D`, arrow keys, or push the mouse to the screen edge |
 | Jump the camera | Click or drag on the minimap (top left) |

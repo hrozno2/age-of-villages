@@ -234,7 +234,7 @@ namespace AgeOfVillages.View.Tests
                 for (int f = 0; f < 4; f++) yield return null;
                 Assert.IsTrue(BuildBoardHud.Open, "a click opens it");
                 Assert.IsTrue(HudOverlapTest.Shown(window));
-                Assert.AreEqual("at Town", hud.Root.Q("build-board-town-" + build + "-0").Q<Label>(className: "bb-option__tag").text, "the Town pair waits for Town");
+                Assert.IsFalse(HudOverlapTest.Shown(hud.Root.Q("build-board-town-" + build + "-0").Q<Label>(className: "bb-option__tag")), "no tag on what waits: the heading over it says when");
                 yield return Fits(hudDoc, window, 1366, 768);
                 yield return Fits(hudDoc, window, 1920, 1080);
                 runner.Paused = true;
@@ -251,7 +251,7 @@ namespace AgeOfVillages.View.Tests
                 Assert.IsTrue(hud.Root.Q("build-board-col-" + build).ClassListContains("bb-col--chosen"), "the chosen build is marked");
                 string name = BuildBoard.Rules(d).builds[build].name;
                 Assert.IsTrue(Enumerable.Range(0, EventFeed.Current.Count).Any(i => EventFeed.Current.TextOf(i).Contains(name)), "the log says the pick");
-                Assert.IsTrue(Enumerable.Range(0, EventFeed.Current.Count).Any(i => EventFeed.Current.TextOf(i).Contains("They chose " + BuildBoard.Rules(d).builds[theirs].name)), "and theirs");
+                Assert.IsTrue(Enumerable.Range(0, EventFeed.Current.Count).Any(i => EventFeed.Current.TextOf(i).Contains("The enemy plays " + BuildBoard.Rules(d).builds[theirs].name)), "and theirs");
                 Click(button);
                 for (int f = 0; f < 3; f++) yield return null;
                 Assert.IsFalse(BuildBoardHud.Open, "the button closes it again");
@@ -275,14 +275,14 @@ namespace AgeOfVillages.View.Tests
             finally { FogOfWar.Force = false; } // as FogOffForOtherTests leaves it
         }
 
-        static void Click(Button b)
+        public static void Click(Button b)
         {
             using (var e = NavigationSubmitEvent.GetPooled()) { e.target = b; b.SendEvent(e); }
         }
 
         // The panel laid out at this size: the element inside the screen and no bigger than the town board's place.
         // A core-game match on Badlands from the menu, as a player starts one.
-        static IEnumerator StartCoreGame()
+        public static IEnumerator StartCoreGame()
         {
             PlayerPrefs.SetInt(GameSettings.TutorialOfferedKey, 1);
             yield return UnityEngine.SceneManagement.SceneManager.LoadSceneAsync(MatchLaunch.MenuScene);
@@ -437,12 +437,12 @@ namespace AgeOfVillages.View.Tests
             }
             foreach (var over in new[] { "food", "wood", "food" })
             {
-                var stat = root.Q("bar-trade-" + over).parent.worldBound.center;
-                using (var e = PointerMoveEvent.GetPooled(new Event { type = EventType.MouseMove, mousePosition = stat })) { e.target = root; root.SendEvent(e); }
+                PointAt(root, root.Q("bar-trade-" + over).parent.worldBound.center);
                 yield return null;
                 foreach (var word in new[] { "food", "wood" })
                     Assert.AreEqual(word == over ? DisplayStyle.Flex : DisplayStyle.None, root.Q("bar-trade-" + word).resolvedStyle.display, word + " with the pointer on " + over);
             }
+            PointAt(root, new Vector2(screen.width * 0.62f, screen.height * 0.97f)); // off the stocks: the next test would find the pointer resting there
             yield return PointerAside();
             var panel = Object.FindAnyObjectByType<HeroPanel>();
             var down = Teams.At(s, me, 1);
@@ -456,6 +456,11 @@ namespace AgeOfVillages.View.Tests
             yield return null;
             Assert.IsTrue(BuildBoardHud.Open, "the card's build row opens the build board");
             BuildBoardHud.SetOpen(false);
+        }
+
+        static void PointAt(VisualElement root, Vector2 at)
+        {
+            using (var e = PointerMoveEvent.GetPooled(new Event { type = EventType.MouseMove, mousePosition = at })) { e.target = root; root.SendEvent(e); }
         }
 
         // A choice that worked is seen once over the buildings it changed, then it is gone (coordinator, 24 Dec).
@@ -554,7 +559,8 @@ namespace AgeOfVillages.View.Tests
             Assert.LessOrEqual(team.yMax, map.yMin + 1f, "the heroes stand over the minimap");
             Assert.Less(map.yMin - team.yMax, 24f, "just over it");
             Assert.LessOrEqual(feed.yMax, team.yMin + 1f, "the list stands over the heroes");
-            Assert.LessOrEqual(root.Q("event-feed").layout.height, 110f, "the list is five lines tall");
+            Assert.LessOrEqual(root.Q(EventFeed.LogName).layout.height, 110f, "the list is five lines tall");
+            Assert.LessOrEqual(root.Q("event-feed").layout.height, 180f, "and the next step under it at most four");
             Assert.LessOrEqual(feed.width, map.width + 8f, "no wider than the minimap");
             Assert.LessOrEqual(feed.xMax, map.xMax + 1f, "and over it");
             var log = root.Q<ScrollView>(EventFeed.LogName);
@@ -569,7 +575,8 @@ namespace AgeOfVillages.View.Tests
             Assert.AreEqual(face.width, face.height, 3f, "a square face");
             Assert.Less(t0.width * 4f, team.width, "five small squares in the row");
             Assert.IsTrue(HudOverlapTest.Shown(root.Q("roster-hp")), "each with its health");
-            foreach (var gone in new[] { "announce", "wave-section", StreamHud.RowName, GuideHud.PanelName })
+            Assert.AreEqual("event-feed", root.Q(StreamHud.RowName).parent.name, "the next step stands under the list");
+            foreach (var gone in new[] { "announce", "wave-section", GuideHud.PanelName })
             {
                 var e = root.Q(gone);
                 Assert.IsTrue(e == null || !HudOverlapTest.Shown(e), gone + " is not on the core screen");
@@ -589,6 +596,49 @@ namespace AgeOfVillages.View.Tests
             Assert.AreEqual(keys.Count, keys.Distinct().Count(), "one glyph per building: " + string.Join(", ", keys));
             for (int i = 0; i < d.buildings.Count; i++)
                 if (AgeOfVillages.Sim.Stream.Offered(s, d, i)) Assert.AreNotEqual("building", BuildingIcons.Key(d, i), d.buildings[i].id + " has a glyph");
+        }
+
+        // Owner, 24 Dec, the five cuts: the hero's card has no stance and no focus, the weather line says one thing, the town
+        // has no escort and no fortify button, and a fallen hero brings no replay while a fallen tower does. Pictures:
+        // cuts-hero and cuts-weather.
+        [UnityTest, Timeout(300000)]
+        public IEnumerator TheFiveCutsAreGoneFromTheScreen()
+        {
+            yield return StartCoreGame();
+            var runner = Object.FindAnyObjectByType<MatchRunner>();
+            var hud = Object.FindAnyObjectByType<HudController>();
+            var hudDoc = hud.GetComponent<UIDocument>();
+            var root = hudDoc.rootVisualElement;
+            var s = runner.Match.State; int me = runner.HumanPlayer;
+            Object.FindAnyObjectByType<RtsCamera>().LookAt(WorldSpace.FromMilli(Geo.TileCenter(s.Map.TownHalls[me])), 26f);
+            hud.State.SetHero(true);
+            yield return PointerAside();
+            for (int f = 0; f < 60; f++) yield return null;
+            yield return Shot(hudDoc, "cuts-hero-" + Tag, 1366, 768);
+            hud.State.SetHero(false);
+            runner.DebugFastForward(s.Weather.startTick - s.Tick + 2);
+            for (int f = 0; f < 60; f++) yield return null;
+            yield return Shot(hudDoc, "cuts-weather-" + Tag, 1366, 768);
+            if (Tag == "before") yield break;
+
+            StringAssert.StartsWith("Dust Storm: guns and towers do not reach as far", WeatherHud.LastLine);
+            Assert.IsFalse(WeatherHud.LastLine.Contains("%"), WeatherHud.LastLine);
+            hud.State.SetHero(true);
+            yield return null; yield return null;
+            Assert.IsTrue(HudOverlapTest.Shown(root.Q("hero-ability")), "the hero's card is open");
+            foreach (var name in new[] { "hero-stance-steady", "hero-focus-push" }) Assert.IsFalse(HudOverlapTest.Shown(root.Q(name)), name);
+            hud.State.SetHero(false);
+            Assert.IsNotNull(root.Q(BuildBar.WallButton), "the Town Wall stays");
+            Assert.IsNull(root.Q(BuildBar.EscortButton));
+            Assert.IsNull(root.Q(BuildBar.FortifyButton));
+
+            var chips = Cine.CineAlertChips.Current;
+            HeroSystem.HeroUnit(s, Teams.At(s, Sides.Rival(s, me), 0)).Hp = 0;
+            yield return SimWait.Ticks(runner, 8);
+            Assert.AreEqual(0, chips.Showing, "a fallen hero: no replay (" + chips.NewestText + ")");
+            s.Buildings.First(b => b.Owner != me && runner.Match.Defs.buildings[b.Def].laneTier == 1).Hp = 0;
+            yield return SimWait.Ticks(runner, 8);
+            Assert.AreEqual(1, chips.Showing, "a fallen tower: a replay");
         }
 
         // The panel over the world at this size.

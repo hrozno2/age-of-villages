@@ -14,10 +14,10 @@ namespace AgeOfVillages.View
         {
             var d = c.D;
             if (d.fort == null || !FortSystem.Active(c.S, d) || FortSystem.Side(c.S, c.Player) == null) return;
-            if (c.Def.id == Sim.Placement.TownHallId) { Wall(c, into); Repair(c, into); Escorts(c, into); }
+            if (c.Def.id == Sim.Placement.TownHallId) { Wall(c, into); Repair(c, into); if (!Stream.On(c.S)) Escorts(c, into); }
             // Wall-edge round: any part of the Town Wall stands for the whole wall: its one set of upgrades and its repair.
             else if (FortSystem.IsTownWallSection(c.S, d, c.B)) { if (c.B.Owner == c.Player) { Wall(c, into); Repair(c, into); } }
-            else if (FortSystem.CheckFortify(c.S, d, c.Player, c.B.Id) != FortResult.NotACamp) Fortify(c, into);
+            else if (!Stream.On(c.S) && FortSystem.CheckFortify(c.S, d, c.Player, c.B.Id) != FortResult.NotACamp) Fortify(c, into);
         }
 
         // The level the wall button would buy next (1-based), or 0 when the wall is at its best.
@@ -62,7 +62,7 @@ namespace AgeOfVillages.View
                     {
                         var p = FortSystem.LevelPrice(d, n);
                         card.Wood = p.Wood; card.Gold = p.Gold; card.Ticks = d.fort.wallLevels[n - 1].ticks;
-                        if (d.fort.wallLevels[n - 1].hallTier > 1) card.Needs.Add("Hall tier " + d.fort.wallLevels[n - 1].hallTier);
+                        if (d.fort.wallLevels[n - 1].hallTier > 1) card.Needs.Add("Needs " + TownTech.TierName(d, d.fort.wallLevels[n - 1].hallTier));
                     }
                     card.Blocked = Reason(c, WallCheck(c), FortSystem.LevelPrice(d, Mathf.Max(1, n)), Mathf.Max(1, n));
                     return card;
@@ -167,7 +167,7 @@ namespace AgeOfVillages.View
                     if (w > 0 && g > 0) return "Needs " + w + " more wood and " + g + " more gold";
                     return w > 0 ? "Needs " + w + " more wood" : "Needs " + g + " more gold";
                 }
-                case FortResult.NeedsTier: return "Needs hall tier " + c.D.fort.wallLevels[Mathf.Clamp(level, 1, c.D.fort.wallLevels.Count) - 1].hallTier;
+                case FortResult.NeedsTier: return "Needs " + TownTech.TierName(c.D, c.D.fort.wallLevels[Mathf.Clamp(level, 1, c.D.fort.wallLevels.Count) - 1].hallTier);
                 case FortResult.Busy: return "The wall is being built";
                 case FortResult.MaxLevel: return "The Town Wall is at its best";
                 case FortResult.HasWall: return "You already have the Town Wall";

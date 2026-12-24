@@ -8,8 +8,8 @@ namespace AgeOfVillages.View
 {
     // The skirmish setup, one step on screen at a time: the ground (a ticket per map beside the picked map and
     // its own weather), the people (a card per race), the flag (the player's own outfit name and logo, the rival and
-    // how hard it plays). A strip under the heading keeps the picks so far in sight; the foot has the seed and the one
-    // button that moves on. Owner, 23 Dec: the weather is the map's, factions are look only, no posse pick.
+    // how hard it plays). A strip under the heading keeps the picks so far in sight; the foot has the one button that
+    // moves on, and with the ground the seed. Owner, 23 Dec: the weather is the map's, factions are look only, no posse pick.
     public sealed partial class MainMenu
     {
         MapLayout layout = MapLayout.Badlands;
@@ -20,7 +20,7 @@ namespace AgeOfVillages.View
 
         readonly Dictionary<MapLayout, Texture2D> previews = new Dictionary<MapLayout, Texture2D>();
         Texture2D bigPreview;
-        VisualElement skirmish, mapInfo, logoBox, bannerPreview, rivalBox, diffBox, colMap, colRival, colRace, colFlags, raceBox, rivalRaceBox, stepStrip, weatherBox, fogBox, summaryBox;
+        VisualElement skirmish, seedBox, mapInfo, logoBox, bannerPreview, rivalBox, diffBox, colMap, colRival, colRace, colFlags, raceBox, rivalRaceBox, stepStrip, weatherBox, fogBox, summaryBox;
         TextField bannerField;
         bool fogOfWar = true;
         Label sumMap, sumWeather, sumPeople, sumFlag, sumRival;
@@ -81,8 +81,8 @@ namespace AgeOfVillages.View
 
         WeatherDef WeatherOf(string id)
         {
-            if (string.IsNullOrEmpty(id) || defs == null || defs.weather == null || defs.weather.weather == null) return null;
-            foreach (var w in defs.weather.weather) if (w != null && w.id == id && w.onTicks > 0) return w;
+            if (string.IsNullOrEmpty(id) || defs == null) return null;
+            foreach (var w in WeatherSystem.List(defs, AgeOfVillages.Sim.Stream.Id)) if (w != null && w.id == id && w.onTicks > 0) return w;
             return null;
         }
 
@@ -123,7 +123,6 @@ namespace AgeOfVillages.View
         {
             bool built = skirmish != null && skirmish.panel != null && (Showing == Screen.Maps || Showing == Screen.Team);
             Showing = Screen.Maps;
-            AudiologPlayer.Ensure().Browse();
             if (!built) BuildSkirmish();
             Step = 0;
             Front(colMap);
@@ -172,7 +171,7 @@ namespace AgeOfVillages.View
         void Front(VisualElement col)
         {
             // One step on screen at a time: the ground, then the people, then the flag with the rival beside it.
-            Show(colMap, Step == 0); Show(colRace, Step == 1); Show(colFlags, Step == 2); Show(colRival, Step == 2);
+            Show(colMap, Step == 0); Show(seedBox, Step == 0); Show(colRace, Step == 1); Show(colFlags, Step == 2); Show(colRival, Step == 2);
             if (nextButton != null) nextButton.text = Step == 2 ? "Ride out" : "Next";
             if (prevButton != null) prevButton.text = Step == 0 ? "Back" : "Back a step";
             if (stepStrip != null)
@@ -260,7 +259,8 @@ namespace AgeOfVillages.View
             diffBox = MenuUi.Box("fe-difficulty", colRival, "difficulty-row");
 
             var foot = MenuUi.Box("fe-foot", card);
-            MenuUi.Text("Seed", "fe-key-label fe-foot__key", foot);
+            seedBox = MenuUi.Box("fe-foot__seed", foot);
+            MenuUi.Text("Seed", "fe-key-label fe-foot__key", seedBox);
             seedField = new TextField { name = "map-seed", value = seed.ToString(), isDelayed = false, maxLength = SeedDigits };
             seedField.AddToClassList("menu-seed");
             seedField.AddToClassList("fe-seed");
@@ -273,13 +273,13 @@ namespace AgeOfVillages.View
                 if (digits.Length > 0 && int.TryParse(digits, out int v) && v > 0 && v != seed) { seed = v; SeedChanged(); }
             });
             seedField.RegisterCallback<FocusOutEvent>(_ => ShowSeed());
-            foot.Add(seedField);
+            seedBox.Add(seedField);
             MenuTip.On(seedField, "Seed", "The same seed draws the same map and the same heroes. Type one, or roll.");
             var die = FrontendUi.Card("map-random", "menu-button fe-button fe-die", RollSeed);
             die.Add(new DieIcon());
             MenuUi.Text("Roll", "fe-die__text", die);
-            foot.Add(die);
-            foot.Add(AudiologStrip.Slot());
+            seedBox.Add(die);
+            foot.Add(AudiologStrip.Slot(quiet: true)); // two buttons called "Next" side by side confused new players
             foot.Add(MenuTip.On(FrontendUi.Button("lan-host", "Host on LAN", HostLan, false, "fe-lanhost"), "Host on LAN", "Opens this match to up to three others on your network. They join from the title screen."));
             nextButton = FrontendUi.Button("team-continue", "Next", NextStep, true, "fe-start");
             foot.Add(nextButton);
@@ -308,8 +308,8 @@ namespace AgeOfVillages.View
 
         // A map's ticket: its picture, its name, and under it the lanes and the weather it starts on.
         // One people on one map is what gets finished first (owner, 21 Dec 2026); the rest can be played and says so.
-        const string Experimental = "Experimental";
-        // A map on the offered list (defs.json maps.offered) is one of the finished ones: no "Experimental" mark.
+        const string Experimental = "Still being tested";
+        // A map on the offered list (defs.json maps.offered) is one of the finished ones: no such mark.
         bool Offered(MapLayout l) { return defs != null && defs.maps != null && defs.maps.offered != null && defs.maps.offered.Contains(l.ToString()); }
 
         VisualElement MapTab(MapLayout l)
@@ -331,7 +331,7 @@ namespace AgeOfVillages.View
             MenuUi.Text(usual != null ? usual.name : "Clear", "sk-ticket__line", row);
             MenuTip.On(tab, () =>
             {
-                var t = new TipText(FrontendText.Title(l, text), fe.Map(l, text).description + (!Offered(l) ? "\n\nExperimental: playable, but not finished or balanced yet." : ""));
+                var t = new TipText(FrontendText.Title(l, text), fe.Map(l, text).description + (!Offered(l) ? "\n\n" + Experimental + ": playable, but not finished or balanced yet." : ""));
                 if (blurb.special != null) foreach (var c in blurb.special) t.Fact(c, SetupFacts.Hazard(c) ? -1 : 0);
                 return t;
             });
@@ -536,7 +536,7 @@ namespace AgeOfVillages.View
             head.Add(new WeatherGlyph(w));
             MenuUi.Text(w != null ? w.name : "Clear skies", "sk-weather__name", head, "weather-name");
             MenuUi.Text("This map's own weather.", "sk-weather__tag", head, "weather-line");
-            if (w != null) MenuTip.On(head, () => new TipText(w.name, w.blurb).Fact(WeatherWhen(w)));
+            if (w != null) MenuTip.On(head, () => new TipText(w.name, char.ToUpperInvariant(w.says[0]) + w.says.Substring(1) + ".").Fact(WeatherWhen(w)));
             // What it does while it is on, in the rules' own words and numbers, a chip a change.
             var chips = MenuUi.Box("fe-chips sk-weather__chips", weatherBox, "weather-effects");
             if (w != null)
@@ -604,8 +604,8 @@ namespace AgeOfVillages.View
         }
 
         // A people's card: a plate with one of their heroes photographed against their homeland and their name as its
-        // title, the numbers as chips, their own mechanic, and along the foot their eight heroes as that people. Who they
-        // are and how they play are in the hover text.
+        // title, their own mechanic, and their three play styles with a few words each. Who they are and how they play are
+        // in the hover text.
         VisualElement RacePoster(RaceDef race)
         {
             bool on = race.id == playerRace;
@@ -614,29 +614,25 @@ namespace AgeOfVillages.View
             card.Add(PeoplePortraits.Plate(race.id, race.name));
             if (race.id != "human") MenuUi.Text(Experimental, "sk-experimental", card);
             CoreFacts(card, race.id);
-            MenuUi.Box("menu-grow", card).pickingMode = PickingMode.Ignore; // the heroes stand at the foot
-            var foot = MenuUi.Box("sk-people__foot", card);
-            foot.pickingMode = PickingMode.Ignore;
-            MenuUi.Text("Their heroes", "sk-people__riders", foot);
-            foot.Add(PeoplePortraits.Riders(race.id));
             MenuTip.On(card, () => new TipText(race.name, race.blurb));
             return card;
         }
 
-        // The core game: the people's one mechanic in a line, and its three builds with their colours.
+        // The core game: the people's one mechanic in a line, and its three play styles with their colours and the first thing each does.
         void CoreFacts(VisualElement card, string race)
         {
             var own = SetupFacts.Mechanics(race);
             if (own.Count > 0) MenuUi.Text(own[0].name, "sk-people__key", card);
             MenuUi.Text(own.Count > 0 ? own[0].text : fe.Plays(race), "sk-people__line", card, "race-mechanic-" + race);
-            MenuUi.Text("Builds", "sk-people__key", card);
+            MenuUi.Text("Play styles", "sk-people__key", card);
             foreach (var b in BuildBoard.Rules(defs).builds)
             {
                 if ((string.IsNullOrEmpty(b.race) ? StreamRaces.Human : b.race) != race) continue;
                 var row = MenuUi.Box("sk-build", card, "race-build-" + b.id);
                 row.pickingMode = PickingMode.Ignore;
                 foreach (var c in PlaceholderModels.LookColours(b.look)) MenuUi.Box("sk-build__colour", row).style.backgroundColor = c;
-                MenuUi.Text(b.name, "sk-people__line", row);
+                MenuUi.Text(b.name, "sk-people__line sk-build__name", row);
+                MenuUi.Text(b.text.Split('.')[0] + ".", "sk-people__line sk-build__text", card);
             }
         }
 

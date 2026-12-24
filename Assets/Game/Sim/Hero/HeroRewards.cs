@@ -42,7 +42,6 @@ namespace AgeOfVillages.Sim
             FactionSystem.HeroDown(s, d, own); // factions round: Posse Law
             SupplyLine.HeroDown(s, d, own); // peoples round: a supplied hero building
             SheriffsHand.HeroDown(s, own); // the Sheriff's Hand: the longer wait after a Last Round
-            TownLandmarks.HeroDown(s, d, own); // pace: the hospital
             Bargains.HeroDown(s, d, own); // peoples round, Hag Covens
             MatchStats.HeroDied(s, own); // loss-feedback round
             BattleMissions.HeroDied(s, own); // campaign

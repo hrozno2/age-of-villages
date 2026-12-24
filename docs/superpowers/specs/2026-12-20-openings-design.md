@@ -1,5 +1,7 @@
 # The first buildings: a real choice (proposal)
 
+**Cut on 24 December 2026.** It was switched off in the shipped game; the code is deleted. This stays as the record of the idea.
+
 Owner, 2026-12-20: "you always have to start with houses and one resource building per resource ... you can lock yourself with
 starvation and then be unable to collect resources. i want there to be more choices in these first few buildings. every match starts
 the same ... then once resources get there you build out and just get everything once you have two of every resource gathering

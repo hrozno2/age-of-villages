@@ -29,6 +29,19 @@ namespace AgeOfVillages.Sim.Tests
         }
 
         [Test]
+        public void EveryItemSaysItsJobInAFewWordsAndEachPeopleHasOneGoodFirstPick()
+        {
+            var d = TestWorld.LoadDefs();
+            CollectionAssert.IsEmpty(DefIndex.Validate(d));
+            d.houseRules.stream.items[0].job = null;
+            d.houseRules.stream.items[1].job = "far too many words for a tile";
+            d.houseRules.stream.board.builds.First(b => b.firstPick).firstPick = false;
+            var errors = DefIndex.Validate(d);
+            Assert.AreEqual(2, errors.Count(e => e.Contains("needs a job")), string.Join(", ", errors));
+            Assert.IsTrue(errors.Any(e => e.Contains("firstPick")), string.Join(", ", errors));
+        }
+
+        [Test]
         public void HeroesCarryNoGoldInTheCoreGameAndTheTownGetsIt()
         {
             var m = New(true);

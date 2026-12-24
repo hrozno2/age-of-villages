@@ -109,17 +109,17 @@ namespace AgeOfVillages.View
             return need;
         }
 
-        /// <summary>The card's short label: "needs Smithy", "wants Buffalo Coat - 240", "wants hall tier 2",
+        /// <summary>The card's short label: "needs Smithy", "wants Buffalo Coat - 240", "wants Hall level 2 (Town)",
         /// "wants Deputies on south trail".</summary>
         public static string Label(MatchState s, GameDefs d, HeroNeed n)
         {
             switch (n.Kind)
             {
                 case NeedKind.Building: return "needs " + d.buildings[n.Subject].name;
-                case NeedKind.Item: return "wants " + d.shop.items[n.Subject].name + (Stream.On(s) ? "" : " - " + ShopSystem.PriceGold(d, ShopSystem.Of(s, n.Owner), n.Subject)); // the core game: the town pays
+                case NeedKind.Item: return "wants " + d.shop.items[n.Subject].Label + (Stream.On(s) ? "" : " - " + ShopSystem.PriceGold(d, ShopSystem.Of(s, n.Owner), n.Subject)); // the core game: the town pays
                 case NeedKind.Tier:
                     int tier = n.Subject >= 0 ? d.shop.items[n.Subject].tier : TownTech.HallTier(s, n.Owner) + 1;
-                    return "wants hall tier " + tier;
+                    return "wants " + TownTech.TierName(d, tier);
                 case NeedKind.Bond:
                     return "wants " + d.units[n.Subject].name + "s on " + ScriptedChatVoice.LaneName(d, n.Lane);
                 default: return "";
@@ -163,7 +163,7 @@ namespace AgeOfVillages.View
                 {
                     var bd = d.buildings[n.Subject];
                     if (Has(s, player, n.Subject, false)) return "Being built";
-                    if (bd.hallTier > TownTech.HallTier(s, player)) return "Needs " + BuyPanel.TierName(d, bd.hallTier);
+                    if (bd.hallTier > TownTech.HallTier(s, player)) return "Needs " + TownTech.TierName(d, bd.hallTier);
                     return Short(p, bd.costWood, bd.costGold);
                 }
                 case NeedKind.Item:

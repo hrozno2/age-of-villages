@@ -91,7 +91,7 @@ namespace AgeOfVillages.View.Cine
         public string duelKicker = "The clock strikes twelve", duelTitle = "High noon", duelDraw = "Draw.";
         public string ago = "{n} seconds ago", justNow = "Just now";
         /// <summary>The Watch card's small line, and the end screen's button.</summary>
-        public string watch = "Watch", showdownButton = "Watch the showdown";
+        public string watch = "Watch", showdownButton = "Watch the last fight";
         /// <summary>The High noon banner's line under the big words.</summary>
         public string noonLine = "Creeps hit harder by the step. Somebody ends this.";
         /// <summary>The showdown replay's first card: its small line (the hall fell; or not), and its words when a

@@ -7,7 +7,7 @@ namespace AgeOfVillages.View
 {
     /// <summary>
     /// The core game's part of the Hero Shop: the legendary item and the buffs there are ingredients for, each with a
-    /// button for every hero; what is brewing, and where ingredients come from while there are none (see StreamSpoils).
+    /// button for every hero, and what is brewing; hidden while there is nothing (see StreamSpoils).
     /// </summary>
     public sealed class SpoilsStrip
     {
@@ -43,10 +43,9 @@ namespace AgeOfVillages.View
             else if (side.LegendFor >= 0) Line(r.legend.name + " is being made for " + Name(s, d, player, side.LegendFor));
             else if (side.LegendHero >= 0) Line(Name(s, d, player, side.LegendHero) + " wears " + r.legend.name);
             if (side.Brew >= 0) Line(r.brews[side.Brew].name + " is brewing for " + Name(s, d, player, side.BrewFor));
-            bool any = false;
             for (int b = r.brews.Count - 1; b >= 0; b--)
-                if (side.Stock[b] > 0) { any = true; Row(s, d, player, r.brews[b].name + " (" + side.Stock[b] + "): " + r.brews[b].text, b); }
-            if (!any && side.Brew < 0) Line("Buffs: clear a camp or the Tombstone Flyer for ingredients");
+                if (side.Stock[b] > 0) Row(s, d, player, r.brews[b].name + " (" + side.Stock[b] + "): " + r.brews[b].text, b);
+            box.EnableInClassList("hidden", box.childCount == 0);
         }
 
         void Line(string words)

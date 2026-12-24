@@ -6,8 +6,7 @@ namespace AgeOfVillages.View
     /// <summary>
     /// The people screen's portraits, photographed from the game's own hero figures (PortraitStudio) in each people's
     /// look: a plate like a still from a film, one of the people's heroes against their homeland's sky with the name as
-    /// its title, and under the poster the eight heroes as they ride for that people, each on their own colour. Until a
-    /// photograph is taken the drawn bust (RaceBust) stands in.
+    /// its title. Until a photograph is taken the drawn bust (RaceBust) stands in.
     /// </summary>
     public static class PeoplePortraits
     {
@@ -53,23 +52,6 @@ namespace AgeOfVillages.View
             title.style.backgroundImage = new StyleBackground(PortraitStudio.Fade);
             MenuUi.Text(name.ToUpperInvariant(), "sk-plate__name", title);
             return plate;
-        }
-
-        /// <summary>The people's eight heroes in a row, each a small face on the hero's own colour.</summary>
-        public static VisualElement Riders(string race)
-        {
-            var row = MenuUi.Box("sk-riders", null);
-            row.pickingMode = PickingMode.Ignore;
-            foreach (var hero in Heroes)
-            {
-                var face = MenuUi.Box("sk-rider", row);
-                face.pickingMode = PickingMode.Ignore;
-                face.style.backgroundImage = new StyleBackground(PortraitStudio.Backdrop(HudArt.HeroColour(hero)));
-                var photo = MenuUi.Box("sk-rider__photo", face);
-                photo.pickingMode = PickingMode.Ignore;
-                Develop(photo, null, hero, race, PortraitStudio.Small, PortraitStudio.Small);
-            }
-            return row;
         }
 
         /// <summary>A people's small face for a chip: its lead hero against its homeland.</summary>

@@ -79,13 +79,14 @@ namespace AgeOfVillages.View
             var c = new CardInfo { Title = char.ToUpperInvariant(Words[i][0]) + Words[i].Substring(1) + " " + stock, Icon = "building" };
             if (cap == int.MaxValue) { c.Hint = "Your town's " + Words[i] + " in stock."; return c; }
             c.Title += " of " + cap;
-            c.Effects.Add("Your town keeps up to " + cap + " of each resource (hall tier and Depots)");
+            if (i == 0 && Stream.On(s)) c.Effects.Add("Your people eat " + PopulationSystem.FoodEatenPerMinute(p, d) / 1000 + " a minute. While there is food and room, more people come. A Homestead makes more.");
+            c.Effects.Add("Your town keeps up to " + cap + " of each resource");
             if (EconSystem.Full(s, d, player, Kinds[i])) c.Blocked = StorageFullLine;
-            else c.Hint = "Raise the hall tier or build and level Depots to keep more.";
+            else c.Hint = "Grow the Town Hall or build Depots to keep more.";
             return c;
         }
 
-        public const string StorageFullLine = "Storage full: haulers wait. Raise the hall tier or build/level Depots, or spend it.";
+        public const string StorageFullLine = "Storage full: haulers wait. Spend it, grow the Town Hall or build Depots.";
     }
 
     /// <summary>
