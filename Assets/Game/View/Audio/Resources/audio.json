@@ -47,7 +47,8 @@
   "burnEvery": 14,
   "burnBelow": 0.4,
   "attackAlertTicks": 200,
-  "coinsAt": 20000,
+  "coinsAt": 150000,
+  "tillAt": 20000,
   "ricochetOneIn": 5
  },
  "maps": [

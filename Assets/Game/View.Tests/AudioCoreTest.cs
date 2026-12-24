@@ -281,5 +281,45 @@ namespace AgeOfVillages.View.Tests
                 Assert.AreEqual(want, Moment(new HouseRuleEvent { Kind = HouseRuleEventKind.HeroArea, Player = 0, Hero = 0 }, false), hero);
             }
         }
+
+        // ---------------- The purse, choices and the weather ----------------
+
+        // Coins, the till, the finished item and the power chord rang 15 to 20 times a minute for what the town does by itself.
+        [Test]
+        public void ThePurseRingsForTheirOwnersOrdersAndForBigSums()
+        {
+            Start();
+            var me = s.Players[0];
+            var shop = s.Shop;
+            me.Gold += 100000;
+            Assert.AreEqual("", Ids(Hear()), "100 gold is a hero's purse coming home");
+            me.Gold += 200000;
+            Assert.AreEqual("econ.coins", Ids(Hear()), "200 gold is a tower down");
+
+            shop.Add(new ShopEvent { Kind = ShopEventKind.Queued, Player = 0, Item = 3, Auto = true });
+            me.Gold -= 90000;
+            Assert.AreEqual("", Ids(Hear()), "the town buys the next item by itself");
+            shop.Add(new ShopEvent { Kind = ShopEventKind.Finished, Player = 0, Item = 3 });
+            shop.Add(new ShopEvent { Kind = ShopEventKind.Bought, Player = 0, Item = 3 });
+            shop.Add(new ShopEvent { Kind = ShopEventKind.Delivered, Player = 0, Count = 1 });
+            Assert.AreEqual("", Ids(Hear()), "and hands it over by itself");
+
+            ev.Ordered = true;
+            me.Gold -= 90000;
+            Assert.AreEqual("econ.buy", Ids(Hear()), "a building the player places");
+            shop.Add(new ShopEvent { Kind = ShopEventKind.Queued, Player = 0, Item = 3, Auto = true });
+            me.Gold -= 90000;
+            Assert.AreEqual("", Ids(Hear()), "a hero is sent off while the town buys");
+            shop.Add(new ShopEvent { Kind = ShopEventKind.Queued, Player = 0, Item = 5 });
+            me.Gold -= 90000;
+            Assert.AreEqual("econ.buy", Ids(Hear()), "an item picked by hand");
+            ev.Ordered = false;
+            shop.Add(new ShopEvent { Kind = ShopEventKind.Finished, Player = 0, Item = 3 });
+            Assert.AreEqual("", Ids(Hear()));
+            shop.Add(new ShopEvent { Kind = ShopEventKind.Finished, Player = 0, Item = 5 });
+            Assert.AreEqual("econ.crafted", Ids(Hear()), "the one the player asked for is ready");
+            shop.Add(new ShopEvent { Kind = ShopEventKind.Finished, Player = 0, Item = 5 });
+            Assert.AreEqual("", Ids(Hear()), "once");
+        }
     }
 }

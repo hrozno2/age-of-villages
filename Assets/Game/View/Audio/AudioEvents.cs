@@ -45,11 +45,14 @@ namespace AgeOfVillages.View
         int frontierSeen, handSeen; // content wave
         int trainSeen, chatSeen, rumbleAt = Never;
         int shopSeen;
+        readonly List<int> asked = new List<int>(); // items the player picked himself that are not made yet
         bool sundown;
         int goldSeen, attackAlertAt = Never;
         public int HumanPlayer;
         /// <summary>The camera's focus: footsteps, hooves, hammering and fires are sampled from the nearest source to it.</summary>
         public Vector3 Focus;
+        /// <summary>The player gave an order in this tick: gold that leaves the purse now is spent by him, not by the town.</summary>
+        public bool Ordered;
 
         /// <summary>How hard the heroes are fighting: rises with every hero shot and death, decays by half every 2 s.</summary>
         public float Combat { get; private set; }
@@ -95,6 +98,7 @@ namespace AgeOfVillages.View
             frontierSeen = s.Frontier.Total;
             handSeen = s.Hand.Total;
             shopSeen = s.Shop != null ? s.Shop.Total : 0;
+            asked.Clear();
             sundown = s.Lane.Sundown;
             rumbleAt = Never;
             goldSeen = humanPlayer < s.Players.Length ? s.Players[humanPlayer].Gold : 0;
@@ -332,15 +336,6 @@ namespace AgeOfVillages.View
                 countdown[p] = now;
             }
 
-            // The human's purse: a big gain rings coins, a big spend the till.
-            if (HumanPlayer < s.Players.Length)
-            {
-                int gold = s.Players[HumanPlayer].Gold;
-                if (gold - goldSeen >= mv.coinsAt) Add(into, Sound.Coins, Vector3.zero, true, 2300 + s.Tick % 17);
-                else if (goldSeen - gold >= mv.coinsAt) Add(into, Sound.Purchase, Vector3.zero, true, 2300 + s.Tick % 17);
-                goldSeen = gold;
-            }
-
             // The Thunderbird: a cry when its camp rises, thunder when it is brought down.
             for (int c = 0; c < campUp.Length && c < s.Lane.Camps.Length; c++)
             {
@@ -427,30 +422,37 @@ namespace AgeOfVillages.View
                 if (any) Add(into, Sound.ChatBlip, Vector3.zero, true, 2000);
             }
 
-            // Loop-shop round: the human's batch hand-out (the power spike) has its own chord; the till rings for a purchase; wagons roll.
+            // The shop: an item the player asked for is made, a hero's own weapon is complete; wagons roll. What the town makes and hands out by itself is silent.
+            bool townBuys = false;
             if (s.Shop != null)
             {
                 var sh = s.Shop;
                 if (shopSeen < sh.Dropped || shopSeen > sh.Total) shopSeen = shopSeen > sh.Total ? sh.Total : sh.Dropped;
-                bool spike = false, bought = false;
                 for (; shopSeen < sh.Total; shopSeen++)
                 {
                     var e = sh.Events[shopSeen - sh.Dropped];
                     if (e.Player != HumanPlayer) continue;
-                    if (e.Kind == ShopEventKind.Delivered || e.Kind == ShopEventKind.SignatureFull) spike = true;
-                    else if (e.Kind == ShopEventKind.Finished) Add(into, Sound.Crafted, Vector3.zero, true, 2420 + shopSeen % 11);
+                    if (e.Kind == ShopEventKind.Queued) { if (e.Auto) townBuys = true; else asked.Add(e.Item); }
+                    else if (e.Kind == ShopEventKind.Finished) { if (asked.Remove(e.Item)) Add(into, Sound.Crafted, Vector3.zero, true, 2420 + shopSeen % 11); }
+                    else if (e.Kind == ShopEventKind.SignatureFull) Add(into, Sound.PowerSpike, Vector3.zero, true, 2100);
                     else if (e.Kind == ShopEventKind.PathPicked || e.Kind == ShopEventKind.SignatureMark) Add(into, Sound.PathPicked, Vector3.zero, true, 2440 + shopSeen % 11);
                     else if (e.Kind == ShopEventKind.WagonLost) Add(into, Sound.Breach, Vector3.zero, true, 2460);
-                    else if (e.Kind == ShopEventKind.Bought) bought = true;
                 }
-                if (spike) Add(into, Sound.PowerSpike, Vector3.zero, true, 2100);
-                if (bought) Add(into, Sound.Purchase, Vector3.zero, true, 2400 + s.Tick % 11);
                 if (s.Tick % mv.wagonEvery == 0)
                     for (int p = 0; p < s.Players.Length; p++)
                     {
                         var side = SupplyWagons.Of(s, p);
                         if (side != null && side.Cart != null) Add(into, Sound.WagonWheels, WorldSpace.FromMilli(side.Cart.Pos), false, side.Cart.Id + s.Tick);
                     }
+            }
+
+            // The purse: coins for a big sum gained, the till for what the player bought. The town's own earning and buying is silent.
+            if (HumanPlayer < s.Players.Length)
+            {
+                int gold = s.Players[HumanPlayer].Gold;
+                if (gold - goldSeen >= mv.coinsAt) Add(into, Sound.Coins, Vector3.zero, true, 2300 + s.Tick % 17);
+                else if (Ordered && !townBuys && goldSeen - gold >= mv.tillAt) Add(into, Sound.Purchase, Vector3.zero, true, 2300 + s.Tick % 17);
+                goldSeen = gold;
             }
 
             CollectWorld(m, into);
