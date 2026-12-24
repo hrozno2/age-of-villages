@@ -494,7 +494,7 @@ namespace AgeOfVillages.Sim
                     Set(m, AskKind.Item, next, -1, -1); return true;
                 }
             }
-            if (s.Map.Lanes.Length == 0 || BondOnBoard(s, d, h)) return false;
+            if (Stream.On(s) || s.Map.Lanes.Length == 0 || BondOnBoard(s, d, h)) return false; // the core game has no board
             int lane = Roams(s, h) ? -1 : h.Lane;
             int unit = BondUnit(s, d, h, out bool owned);
             if (unit < 0) return false;
