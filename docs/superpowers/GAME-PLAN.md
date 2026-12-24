@@ -333,12 +333,14 @@ graphics pass redraws them. **Building**
 
 ## 11. Nations
 
-| Nation | Who they are | Strength | Own building |
-|---|---|---|---|
-| **The Frontier Compact** | lawmen and homesteaders, led by Tamsin Hollis | cheap, fast-growing towns; heroes return 20% sooner | Courthouse: pays for every enemy hero brought down |
-| **The Rust Saints** | salvagers who keep the old machines holy | strip whatever breaks near town for gold | Reliquary: abilities recharge faster |
-| **The Dune Kin** | nomad riders and herders | cheap, light camps; fast riders | Waystation: speeds up heroes riding past |
-| **The Brass Dominion** | a steam and rail company state | dear but very tough; pays heroes wages | Boiler House: towers hit 30% harder |
+A nation gives a campaign town its houses and its name. It changes nothing in the rules (owner, 23 December).
+
+| Nation | Who they are | Their houses |
+|---|---|---|
+| **The Frontier Compact** | lawmen and homesteaders, led by Tamsin Hollis | grey boards and shingle |
+| **The Rust Saints** | salvagers who keep the old machines holy | riveted hull plates, lamps and scrap masts |
+| **The Dune Kin** | nomad riders and herders | hide tents, poles and bright cloth |
+| **The Brass Dominion** | a steam and rail company state | brick rows, brass pipes and steam stacks |
 
 **In**
 

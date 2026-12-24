@@ -241,6 +241,7 @@ namespace AgeOfVillages.View
             if (logFile != null) logFile.Flush();
             log = matchLog; logFile = file;
             Session = session;
+            FactionLook.Nations = session.Factions;
             Seed = session.Seed; Layout = session.Layout; HumanPlayer = session.HumanPlayer;
             accumulator = 0f;
             autosaveDue = false;

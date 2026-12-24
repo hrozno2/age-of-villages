@@ -152,7 +152,7 @@ reading; nothing below was found by playing.
 | 54 | low | `RandomEvents.cs:303` | On Splitwater the merchant usually stops in deep river water that heroes cannot path to | likely | **Gone.** Big fights do not run in the core game; deleted with group D below. |
 | 55 | low | `ObjectiveHud.cs:211` | The objective line counts enemy heroes at the fight through the fog | likely | **Gone.** Big fights do not run in the core game; deleted with group D below. |
 | 61 | low | `LanGame.cs:368` | After anyone has left, a stalled LAN match no longer says who it waits for | proved | **Fixed, not tested by itself.** The waiting line shows over an older one. |
-| 62 | low | `LanGame.cs:96` | Two different test builds pass the LAN version check and then play different matches | proved | **Fixed.** The version sent has a mark of the rules data. `factions.json` is not in the mark. |
+| 62 | low | `LanGame.cs:96` | Two different test builds pass the LAN version check and then play different matches | proved | **Fixed.** The version sent has a mark of the rules data. `factions.json` was not in the mark; it is gone (group G). |
 | 63 | low | `Lockstep.cs:89` | A bundle's tick number is trusted, so one bad line can lock the match for good | proved | **Fixed.** Bundles are taken only in turn. |
 | 64 | low | `UpdateHelper.cs:149` | The update helper checks for a running copy before the long copy, not before the swap | proved | **Fixed.** Looked for again right before the swap (checked in the script text; the race itself was not staged). |
 | 67 | low | `BuildingViews.cs:112` | Loading a save while a scene plays hides the enemy's hall and lane towers | proved | With lane 11; not looked at here. |
@@ -278,7 +278,7 @@ Counts are from the code at `1e667f15`. Savings are estimates.
 | **A match's setup copied by hand** | The same 17 values go through `SkirmishSetup`, `LanSetup`, the `MatchSession` constructor, `MatchSetup` and `SaveFile`; seven places name them one by one. "Play again" lost some of them this way | `MatchSetup` is the one object: the menu fills it, LAN and saves write it, `MatchSession` takes it | about 150 lines |
 | **Data changed in place** | `Stream.Extend` rewrites prices and abilities in the loaded data, guarded by `boosted` and `priced` | The core numbers stand in `defs.json` as they are; soldiers and buildings in the normal lists | `Extend` and both flags, about 60 lines |
 | **Hero health worked out twice** | `HeroSystem.ApplyLevel` and `TeamComps.HeroHealth`; the second undid the first | Only `ApplyLevel` | with comps, group E |
-| **Prices with the word "faction"** | `FactionSystem.BuildingCost` asks faction, copies, board, openings and the Wheel | `Stream.Cost`: base, copies, free or not | about 30 lines |
+| **Prices with the word "faction"** | **Done** with groups B and G: `Placement.Cost` asks copies, the board and the Wheel | - | - |
 | **"May this stand outside the town?"** | Seven `SkipsZone` methods, six asked again for every row of the site | One field of the building in `defs.json` | about 40 lines |
 | **Find a building or unit by its number** | About a dozen private copies of the same loop. The 17 `Buildings.Find(x => x.Id == ...)`, which made garbage every tick, now use `TownTech.Find` | One `MatchState.Building(id)` and `Unit(id)` | about 90 lines |
 | **The same small helper again** | Three `Filled`, `Math.Sqrt` in `Abilities.Pull`, five more square roots that round down like `Geo.ISqrt` (`HeroRoute`, `TrainSystem`, `MapEventSystem`, `Formations`, `SupplyLine`), two that round up (`Gathering`, `MovementSystem`) | One of each in `Geo` | about 75 lines |
@@ -312,7 +312,7 @@ The tick order in `Sim/Core/Match.cs` calls every system in every match. "Old" i
 | **Formations are part of the town plan and are live** | `Formations.Prepare` checks `TownPlan.Active`, not `Counts`. `StreamTrimTests` says "the plan's formations stay" | Keep `Formations`, `plan.styles` and the movement numbers |
 | **All building prices go through factions** | `FactionSystem.BuildingCost` holds the free first building and copy prices | **Done (step 0).** It is `Placement.Cost` |
 | **The bot still fills the old board in the core game** | `BotController.FillBoard` → `Board.Place` and `BuyTech` → `FuseTokens` have no gate | Soldiers are unaffected, but the bot's board feeds the comps' "Tokens" parts. Bots can reach focus bonuses that a human cannot |
-| **LAN matches have the Sheriff's Hand on** | `LanGame.SessionFor` passes `hand: true, openCalls: true` always; the Hand has no `Stream.On` gate | Core LAN matches should show and use the four powers. Deleting it changes LAN play |
+| **LAN matches have the Sheriff's Hand on** | `LanGame.SessionFor` passed `hand: true, openCalls: true` always | **Done.** Lane 8 took both out of LAN; the Hand is deleted (group C) |
 | **An old hint can show in the core game** | `EconSystem.HintLine`: from 3:00, an empty board gives "put tokens on the board"; a human's core board is always empty | Goes with the board |
 | **End screen row "Soldiers first marched" cannot fill** | `MatchStats.Soldiers` counts by `SlotUnitId`, which the core never sets. `EmptyWaves` also rises every tick | Rewrite both with the board. The "No soldiers are marching" prompt reads them |
 
@@ -355,6 +355,10 @@ The tick order in `Sim/Core/Match.cs` calls every system in every match. "Old" i
 - **Tests:** `PaceTests`, `PaceViewTest` go. Rewrite `TestWorld.PacedDefs`, `BalanceHarness`.
 
 #### C. Sheriff's Hand
+- **Done on 25 December.** Corrections to the list below:
+  - LAN had lost the powers before this step (lane 8), so no match changed.
+  - The snapshot reader skips the old `Hand` block, and the save reader the old `hand` line.
+  - Gone with it: the WASD setting (no screen offered it, and the letters always pan now), the icons `patch` and `lastround`, the strip in the bottom bar with its styles, `BAL_HAND`. The icon `bugle` stays for "All here", `dynamite` for the shop.
 - **Whole (1,489):** `Sim/Hand/*` 720, `View/Hand/*` 769.
 - **Data, state, commands:** `hand` block, `MatchState.Hand`, `MatchSetup.Hand`, `SaveFile.Hand`, `UseHand`.
 - **Call sites:** `HeroAi` 211, `MovementSystem` 446/483, `CombatSystem` 26, `HeroRewards` 44, `TrainSystem` 352, `BotLevels`, `MatchLog`, `AudioEvents` 401–404, `RtsCamera` 135, `EndScreen` 277, `MatchRunner` 221, `LanGame` 228. No helper is needed by the core.
@@ -406,6 +410,10 @@ The tick order in `Sim/Core/Match.cs` calls every system in every match. "Old" i
 - **Tests:** `TownPlanTests` (keep the formation cases), `LoopTownMeasureTests`, `BondTests`, `TownPlanPanelTest` go. Rewrite `StreamCutsTests`, `StreamTrimTests`, `WellTests`, `HudLayoutTest`, `ViewHuntTest`, `PanelShotsTest`.
 
 #### G. Faction deeds
+- **Done on 25 December.** Corrections to the list below:
+  - `BuildingCost` had moved already (step 0).
+  - The hazard had already happened: since the campaign plays the core game, its towns wore the Compact's boards and the final battle called every nation "Volunteers". Both are repaired: `MatchSession.Factions` is only the nation whose look a town wears, `FactionLook.Nations` hands it to the view, and `BattleSetup.ToSession` fills it for every campaign battle. It is still the save's `factions` line.
+  - Not in the list and gone too: the models of the four nations' own buildings, their four motifs (nothing played them), the faction chips of the setup, `FactionCatalog` with its text in `frontend.json`, `SkirmishSetup.PlayerFaction`/`RivalFaction`, the two faction places in the LAN line (the version sent carries a mark of the rules data, so no older build can join), `CineText.SideName`.
 - **Whole (902):** `Sim/Faction/*` 803, `View/Menu/FactionPicker.cs` 99.
 - **Move:** `FactionSystem.BuildingCost` (13 calling files, including `Match.Place`, `Placement`, `Stream`, `StreamStep`, `Demolition`, `BuildBar`, `GameCards`) to a price helper.
 - **Data and state:** `factions.json` (109), `MatchState.Faction`, `MatchSetup.Factions`.
@@ -495,7 +503,7 @@ The tick order in `Sim/Core/Match.cs` calls every system in every match. "Old" i
 | Watchtower upgrades | `TownTech`, `TechJobs` |
 | Hero paths | `Signatures` 383 and `BuildPaths` 123 call pace and comps |
 | Economy catch-up | `EconSystem` stays; only `HireHands` and the board hint go |
-| Factions as looks | `MatchWiring.Hook` via `FactionSystem.Id` |
+| Factions as looks | **Done.** `FactionLook.Nations`, from `MatchSession.Factions` |
 | Campaign troops | `BattleMission.cs` (moved out of group D) |
 | Final battle | storm answers; old buildings in `siege` |
 | Relics, hawks | `HouseRulesHud` / `HouseRulesView`; since group A they hold nothing else |
@@ -515,7 +523,7 @@ The tick order in `Sim/Core/Match.cs` calls every system in every match. "Old" i
 - **Orders carry raw list positions** (`PlaceBuilding Def=12`). Removing a building shifts them: queued orders in an old save can name another building, and old replays stop matching.
 - **`Snapshot.cs`** names doomed fields in `Repair` and `CheckAll`; edit it with each group.
 - **Campaign save:** `battleTwist` needs at least 6 parts. Keep the objective and house-rule slots, even if empty.
-- **LAN:** `LanSetup` is read by position (8–9 banners, 10 fog; house rules and big fights are out of it), and the map travels as a number. Leave empty slots or bump the version; joining checks only `Application.version`.
+- **LAN:** `LanSetup` is read by position (6–7 banners, 8 fog; house rules, big fights and factions are out of it), and the map travels as a number. Joining checks `Application.version` and a mark of the rules data.
 - **Checksums:** `Match.Checksum` adds the board fields, and `TechSystem` adds stars and research, in every match. Building list positions are also summed. Core checksums change even when play does not, so compare end tick and winner as well.
 - **Tests:** search for `OldGame = true` and `oldGame: true`. Those tests go with their group, or move to the core game when they prove something it still has. `GoldenChecksumTests` and the 9637 pin are of the old game and go with the last of it.
 
@@ -526,10 +534,10 @@ The tick order in `Sim/Core/Match.cs` calls every system in every match. "Old" i
 | 0 | **Done.** Move the helpers above, no behaviour change | Every later step becomes a plain delete; the current pins can prove it |
 | 1 | B Pace | Already off everywhere |
 | 2 | **Done.** A House rules and picker | Few links, after campaign battles drop them |
-| 3 | C Sheriff's Hand | No helper needed; only LAN changes |
+| 3 | **Done.** C Sheriff's Hand | No helper needed; only LAN changes |
 | 4 | D Objectives | Needs the 11 campaign battles rewritten |
 | 5 | E Calls, then comps | Comps read tokens and research, so before H and I. Needs the line-up rule |
-| 6 | G Factions | After `BuildingCost` has moved |
+| 6 | **Done.** G Factions | After `BuildingCost` has moved |
 | 7 | F Town plan and bonds | Reads tokens and boons; keep formations |
 | 8 | J Old lessons | Writes to the board and fusion, so before I. Needs the `harbour` battle replaced |
 | 9 | H Research | Its readers are gone |

@@ -72,6 +72,8 @@ namespace AgeOfVillages.View.Tests
             var readout = hud.Root.Q("siege-readout");
             Assert.AreEqual(DisplayStyle.Flex, readout.resolvedStyle.display, "the towns' readout shows");
             StringAssert.Contains("5%", hud.Root.Q<Label>("siege-ward").text);
+            Assert.AreEqual("Brass Dominion", hud.Root.Q("siege-town-2").Q<Label>().text, "an ally is called by its nation");
+            Assert.AreEqual("dominion", FactionLook.Of(s, 2), "and its town wears that nation's houses");
             Assert.IsNotNull(hud.Minimap, "the minimap is there");
             var rts = Object.FindAnyObjectByType<RtsCamera>();
             var map = s.Map;
@@ -79,6 +81,8 @@ namespace AgeOfVillages.View.Tests
             var city = new Vector3(map.Width * 0.5f, 0, map.Height * 0.5f);
             rts.LookAt(hall, 24f);
             yield return Shot(doc, "1-home");
+            rts.LookAt(new Vector3(map.TownHalls[2].X + 1f, 0, map.TownHalls[2].Y + 1f), 24f);
+            yield return Shot(doc, "1-ally");
             rts.LookAt(city, 30f);
             yield return Shot(doc, "2-city");
             rts.LookAt(new Vector3(46f, 0, 45f), 20f);

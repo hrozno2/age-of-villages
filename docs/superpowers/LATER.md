@@ -144,7 +144,7 @@ tags, alert chips over open panels, research icons all the same, Report a bug. S
    damaged one". Wanted: peel for a retreating ally, focus one target, do not trade one hero in as another leaves.
 3. Double-click a building to select every copy of it, and upgrade them all at once.
 4. Buildings that refuse to be built must say why in the build bar; a building with an invisible benefit must show
-   it when it pays (Courthouse: gold on an enemy hero's death, with no sign of it on screen).
+   it when it pays.
 5. Research buttons: the label under a button cuts its price off ("125w 1...").
 6. The alert chips need a home that no panel covers (they now sit under panels).
 
