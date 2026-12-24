@@ -113,7 +113,7 @@
         "sworn": { "guardPercent": 15, "gold": 300, "wood": 100, "people": 4, "buildings": [ { "id": "smithy", "count": 1 } ], "text": "A full war chest and a smithy already lit" },
         "taken": { "guardPercent": 5, "gold": 150, "text": "A war chest, half of it spent on the way" } },
       { "faction": "saints", "race": "human",
-        "sworn": { "guardPercent": 15, "gold": 100, "food": 200, "people": 4, "wavePercent": 25, "buildings": [ { "id": "monastery", "count": 1 } ], "text": "A monastery raised on the road and first soldiers with heart in them" },
+        "sworn": { "guardPercent": 15, "gold": 100, "food": 200, "people": 4, "wavePercent": 25, "buildings": [ { "id": "saloon", "count": 1 } ], "text": "A saloon with beds for the wounded, and first soldiers with heart in them" },
         "taken": { "guardPercent": 5, "gold": 50, "wavePercent": 10, "text": "First soldiers that do as they are told" } },
       { "faction": "compact", "race": "human",
         "sworn": { "guardPercent": 15, "gold": 100, "wood": 300, "people": 4, "buildings": [ { "id": "house", "count": 1 }, { "id": "watchtower", "count": 2 } ], "text": "Timber, a house and two watchtowers, built on the road" },
