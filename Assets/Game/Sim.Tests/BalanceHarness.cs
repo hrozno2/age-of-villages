@@ -63,6 +63,8 @@ namespace AgeOfVillages.Sim.Tests
             public int Felled;
             public int[] PurseEnd = new int[2], GoldEnd = new int[2];
             public int FirstTower = -1;
+            /// <summary>The side that brought down the first lane tower, and the first side with two; -1 for none or both at once.</summary>
+            public int FirstTaker = -1, TwoTaker = -1;
             /// <summary>The tick the first hero carried a completed (tier 3) item.</summary>
             public int FirstItem = -1;
             /// <summary>Heroes at the end by their completed (tier 3) items: 0 to 5.</summary>
@@ -205,7 +207,7 @@ namespace AgeOfVillages.Sim.Tests
             return false;
         }
 
-        // Every tick of a traced match: what each side's defences took and mended, soldiers lost, heroes' dead time, spots won.
+        // Every tick of a traced match: what each side's defences took and mended, soldiers lost, heroes' dead time, trails that start at a tower.
         static void Count(Match1 r, MatchState s, GameDefs d)
         {
             foreach (var b in s.Buildings)
@@ -220,7 +222,7 @@ namespace AgeOfVillages.Sim.Tests
             foreach (int id in r.Alive) if (!now.Contains(id)) r.Lost[id % 2]++;
             r.Alive = now;
             foreach (var h in s.Heroes) if (h.Mode == HeroMode.Dead) r.Dead[h.Owner]++;
-            for (int p = 0; p < 2; p++) for (int l = 0; l < Lanes.Count(s.Map); l++) if (Stream.WonSpot(s, d, p, l, out _)) r.Spots[p]++;
+            for (int p = 0; p < 2; p++) for (int l = 0; l < Lanes.Count(s.Map); l++) if (Stream.StartTower(s, d, p, l) != null) r.Spots[p]++;
         }
 
         // One trace line: per town its stock and soldiers; per trail its towers standing and how many soldiers (and heroes, h) stand in each tenth of the way to the enemy hall.
@@ -291,7 +293,9 @@ namespace AgeOfVillages.Sim.Tests
                     }
                     for (int p = 0; p < 2; p++) for (int a = 0; a < 2; a++) if (r.ActAt[p, a] == 0 && TownTech.HallTier(s, p) >= a + 2) r.ActAt[p, a] = s.Tick;
                     if (RuckusSystem.Active(s)) for (int p = 0; p < 2; p++) r.RuckusPeak[p] = Math.Max(r.RuckusPeak[p], RuckusSystem.Points(s, p));
-                    if (r.FirstTower < 0 && (Towers(s, m.Defs, 0) < towersAtStart[0] || Towers(s, m.Defs, 1) < towersAtStart[1])) r.FirstTower = s.Tick;
+                    int took0 = towersAtStart[1] - Towers(s, m.Defs, 1), took1 = towersAtStart[0] - Towers(s, m.Defs, 0);
+                    if (r.FirstTower < 0 && took0 + took1 > 0) { r.FirstTower = s.Tick; r.FirstTaker = took0 == took1 ? -1 : took0 > took1 ? 0 : 1; }
+                    if (r.TwoTaker < 0 && took0 != took1 && Math.Max(took0, took1) == 2) r.TwoTaker = took0 > took1 ? 0 : 1;
                     for (int i = 0; i < s.Heroes.Length; i++)
                     {
                         bool dead = s.Heroes[i].Mode == HeroMode.Dead;
@@ -521,6 +525,8 @@ namespace AgeOfVillages.Sim.Tests
             sb.Append("| comeback (behind at minute ").Append(EarlyMinute).Append(" and won) | ").Append(comebacks).Append(" of ").Append(led).Append(" (").Append(Pct(comebacks, led).Trim()).Append(") |\n");
             sb.Append("| snowball (minute-").Append(EarlyMinute).Append(" leader's share grew by minute ").Append(LateMinute).Append(") | ").Append(sum.SnowballPercent).Append("% |\n");
             sb.Append("| first tower down, median minute | ").Append(towers.Count == 0 ? "never" : (sum.FirstTowerMedian / 600.0).ToString("0.0")).Append(" |\n");
+            int took = ok.Count(r => r.FirstTaker >= 0), two = ok.Count(r => r.TwoTaker >= 0), tookWon = ok.Count(r => r.FirstTaker >= 0 && r.FirstTaker == r.WinnerSide), twoWon = ok.Count(r => r.TwoTaker >= 0 && r.TwoTaker == r.WinnerSide);
+            sb.Append("| won by the side with the first tower / the first two | ").Append(tookWon).Append(" of ").Append(took).Append(" (").Append(Pct(tookWon, took).Trim()).Append(") / ").Append(twoWon).Append(" of ").Append(two).Append(" (").Append(Pct(twoWon, two).Trim()).Append(") |\n");
             if (ok.Any(r => r.Picks[0] != ""))
             {
                 sb.Append("| first fight, median minute | ").Append((Median(ok.Where(r => r.FirstFight >= 0).Select(r => r.FirstFight).ToList()) / 600.0).ToString("0.0")).Append(" |\n");
@@ -625,7 +631,7 @@ namespace AgeOfVillages.Sim.Tests
             foreach (var r in ok)
                 sb.Append("  ").Append(r.Seed).Append(' ').Append(r.Levels[0]).Append('/').Append(r.Levels[1]).Append(' ').Append(r.Comps[0]).Append('/').Append(r.Comps[1])
                     .Append(" -> ").Append(r.Winner).Append(r.Sundown ? " (sundown)" : "").Append(' ').Append(r.Tick / 600).Append(" min, ").Append(LeadChanges(r))
-                    .Append(" changes, ahead@8 p").Append(Ahead(r, EarlyMinute)).Append(", first tower ").Append(r.FirstTower < 0 ? "-" : (r.FirstTower / 600).ToString())
+                    .Append(" changes, ahead@8 p").Append(Ahead(r, EarlyMinute)).Append(", first tower ").Append(r.FirstTower < 0 ? "-" : (r.FirstTower / 600) + " p" + r.FirstTaker + ", two p" + r.TwoTaker)
                     .Append(r.Picks[0] == "" ? "" : ", towers " + r.TowersLeft[0] + ":" + r.TowersLeft[1] + ", hall " + r.HallLeft[0] + ":" + r.HallLeft[1] + ", fight " + r.FirstFight + ", town " + r.ActAt[0, 0] + ":" + r.ActAt[1, 0] + ", boom " + r.ActAt[0, 1] + ":" + r.ActAt[1, 1]
                         + ", quiet " + r.Quiet[0] + "@" + r.QuietAt[0] + ":" + r.Quiet[1] + "@" + r.QuietAt[1] + ", " + r.Picks[0] + " v " + r.Picks[1]).Append('\n').Append(r.Trace);
             sum.Text = sb.ToString();
