@@ -306,10 +306,11 @@ namespace AgeOfVillages.View
         }
 
         /// <summary>
-        /// Adds the map's rock to the mesh: the mesa tiles as one smoothed mass, the same on every graphics level (the
-        /// detail is in RockScape's worn face, which stands before the rim). A tile the rim does not cross is two triangles.
+        /// Adds the map's rock to the mesh: the mesa tiles as one smoothed mass (the detail is in RockScape's worn face,
+        /// which stands before the rim). A tile the rim does not cross is two triangles; on Low, whose tops are plain paint,
+        /// the tiles beside the rim stay fine too: two triangles a tile made a narrow mesa look like crumpled paper.
         /// </summary>
-        internal void BuildRock(MapDef map, ReliefMesh mesh, ReliefMesh caps)
+        internal void BuildRock(MapDef map, bool low, ReliefMesh mesh, ReliefMesh caps)
         {
             const int S = 2; // lattice points a tile
             var f = new ReliefField(map, t => t == Sim.Terrain.Mesa, S, Margin);
@@ -333,6 +334,7 @@ namespace AgeOfVillages.View
                     bool all = true;
                     for (int j = 0; j <= S && all; j++)
                         for (int i = 0; i <= S && all; i++) all = f.V[(ty * S + j) * f.Nx + tx * S + i] >= RimLevel;
+                    for (int o = 0; low && all && o < 9; o++) all = f.On(tx + o % 3 - 1, ty + o / 3 - 1);
                     coarse[ty * f.Tw + tx] = all;
                 }
             for (int ty = 0; ty < f.Th; ty++)
