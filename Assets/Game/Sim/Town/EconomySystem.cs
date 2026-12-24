@@ -1,9 +1,10 @@
 namespace AgeOfVillages.Sim
 {
-    /// <summary>Per-player buffers EconomySystem reuses each tick; rewritten before use, so left out of the checksum.</summary>
+    /// <summary>Buffers EconomySystem reuses each tick, per player and per building; rewritten before use, so left out of the checksum.</summary>
     internal sealed class EconomyScratch
     {
         public readonly int[] Available, Assigned, Arrivals;
+        public bool[] Works = new bool[0], Lean = new bool[0]; // see CanWork and Land.Lean, asked once a tick for each building
 
         public EconomyScratch(int players)
         {
@@ -76,12 +77,15 @@ namespace AgeOfVillages.Sim
                 player.WorkersSeen = available[p];
             }
 
+            if (scratch.Works.Length < s.Buildings.Count) { scratch.Works = new bool[s.Buildings.Count * 2]; scratch.Lean = new bool[s.Buildings.Count * 2]; }
+            bool[] works = scratch.Works, lean = scratch.Lean;
             for (int i = 0; i < s.Buildings.Count; i++)
             {
                 var b = s.Buildings[i];
                 var def = d.buildings[b.Def];
+                works[i] = CanWork(s, d, def, b);
                 if (!b.Complete || def.workers <= 0 || b.Owner < 0 || b.Owner >= players) b.Assigned = 0;
-                else if ((!b.HandSet && !CanWork(s, d, def, b)) || Land.Idle(s, d, b) || Outworks.Idle(s, d, b)) b.Assigned = 0;
+                else if (!works[i] && (!b.HandSet || Land.Idle(s, d, b) || Outworks.Idle(s, d, b))) b.Assigned = 0;
                 else if (b.Assigned > def.workers) b.Assigned = def.workers;
                 else if (b.Assigned < 0) b.Assigned = 0;
                 if (b.Assigned > 0) assigned[b.Owner] += b.Assigned;
@@ -89,16 +93,16 @@ namespace AgeOfVillages.Sim
 
             // Land round: a town that staffs itself sends its people where a full load waits; a worked-out home vein or
             // wood is filled last, with whoever is left over.
-            bool lean = false;
-            if (Land.On(s))
-                for (int i = 0; i < s.Buildings.Count; i++)
-                {
-                    var b = s.Buildings[i];
-                    if (b.HandSet || b.Owner < 0 || b.Owner >= players || s.Players[b.Owner].WorkersSetByHand || !Land.Lean(s, d, b)) continue;
-                    lean = true;
-                    assigned[b.Owner] -= b.Assigned;
-                    b.Assigned = 0;
-                }
+            bool any = false;
+            for (int i = 0; i < s.Buildings.Count; i++)
+            {
+                var b = s.Buildings[i];
+                lean[i] = !b.HandSet && b.Owner >= 0 && b.Owner < players && !s.Players[b.Owner].WorkersSetByHand && Land.Lean(s, d, b);
+                if (!lean[i]) continue;
+                any = true;
+                assigned[b.Owner] -= b.Assigned;
+                b.Assigned = 0;
+            }
 
             for (int i = s.Buildings.Count - 1; i >= 0; i--)
             {
@@ -113,13 +117,13 @@ namespace AgeOfVillages.Sim
 
             if (Stream.On(s)) Stream.Prioritise(s, d, assigned, available); // the core game: the buildings marked Priority first
             if (Stream.On(s)) Stream.Staff(s, d, assigned, available); // the core game: somebody in every soldier building first
-            for (int n = 0; n < s.Buildings.Count * (lean ? 2 : 1); n++)
+            for (int n = 0; n < s.Buildings.Count * (any ? 2 : 1); n++)
             {
                 int i = n % s.Buildings.Count;
                 var b = s.Buildings[i];
                 var def = d.buildings[b.Def];
-                if (lean && n < s.Buildings.Count && !s.Players[b.Owner < 0 ? 0 : b.Owner].WorkersSetByHand && Land.Lean(s, d, b)) continue;
-                if (b.HandSet || !b.Complete || def.workers <= 0 || b.Owner < 0 || b.Owner >= players || !CanWork(s, d, def, b)) continue;
+                if (n < s.Buildings.Count && lean[i]) continue;
+                if (b.HandSet || !b.Complete || def.workers <= 0 || b.Owner < 0 || b.Owner >= players || !works[i]) continue;
                 bool opening = !b.Opened;
                 b.Opened = true;
                 int free = available[b.Owner] - assigned[b.Owner];
@@ -137,7 +141,7 @@ namespace AgeOfVillages.Sim
             for (int i = 0; i < s.Buildings.Count; i++)
             {
                 var b = s.Buildings[i];
-                b.Workers = b.Complete && CanWork(s, d, d.buildings[b.Def], b) ? b.Assigned : 0;
+                b.Workers = b.Complete && works[i] ? b.Assigned : 0;
             }
         }
 
