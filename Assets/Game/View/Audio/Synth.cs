@@ -31,6 +31,7 @@ namespace AgeOfVillages.View
         // The core game's own (recipes in Synth.Core.cs).
         Cannon, Stick, Vial, PickBlow, Paws, Wings, Airship, Wreck,
         Turns, Marches, RelicTaken, RelicHome, Jailed, JailBreak, ItemFired, BargainOffered, BargainDue,
+        Whirl, Fumes,
     }
 
     /// <summary>Which mixer bus a sound plays on; each has its own volume (see <see cref="SoundSettings"/>).</summary>
@@ -85,6 +86,7 @@ namespace AgeOfVillages.View
             new Entry("unit.paws", 4), new Entry("unit.wings", 3), new Entry("unit.airship", 3), new Entry("unit.wreck", 3),
             new Entry("unit.turns", 3), new Entry("unit.marches", 3), new Entry("relic.taken", 3), new Entry("relic.home", 3),
             new Entry("hero.jailed", 3), new Entry("hero.jailBreak", 3), new Entry("hero.item", 3), new Entry("bargain.offered", 3), new Entry("bargain.due", 3),
+            new Entry("ability.whirl", 3), new Entry("ability.fumes", 3),
         };
 
         public static int Count { get { return Table.Length; } }

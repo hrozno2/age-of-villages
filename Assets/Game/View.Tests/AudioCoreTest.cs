@@ -267,5 +267,19 @@ namespace AgeOfVillages.View.Tests
                 Assert.That(started, Is.InRange(2, most), kind + " in a minute");
             }
         }
+
+        // ---------------- Hero powers ----------------
+
+        // The Outlaw's Dust Devil and the Wrangler's Stampede shared one sound, the doctor's Bad Medicine had only the plain tone (24 Dec).
+        [Test]
+        public void TheThreeBorrowedHeroPowersHaveTheirOwnSound()
+        {
+            Start();
+            foreach (var (hero, want) in new[] { ("outlaw", "ability.whirl"), ("wrangler", "world.stampede"), ("sawbones", "ability.fumes"), ("sapper", "weapon.dynamite"), ("preacher", "ability.hymn") })
+            {
+                s.Heroes[0].Def = d.heroes.FindIndex(h => h.id == hero);
+                Assert.AreEqual(want, Moment(new HouseRuleEvent { Kind = HouseRuleEventKind.HeroArea, Player = 0, Hero = 0 }, false), hero);
+            }
+        }
     }
 }

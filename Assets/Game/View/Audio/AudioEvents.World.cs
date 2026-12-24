@@ -239,8 +239,8 @@ namespace AgeOfVillages.View
                 {
                     case HouseRuleEventKind.HeroArea:
                     {
-                        var area = e.Hero >= 0 && e.Hero < s.Heroes.Length ? StreamHeroes.AreaOf(d, s.Heroes[e.Hero].Def) : null;
-                        Add(into, tuning.AbilityOf(area?.look, ""), at, false, 3610 + e.Hero);
+                        int hero = s.Heroes[e.Hero].Def;
+                        Add(into, tuning.AbilityOf(d.heroes[hero].id, StreamHeroes.AreaOf(d, hero)?.look), at, false, 3610 + e.Hero);
                         break;
                     }
                     case HouseRuleEventKind.TrapBlast: case HouseRuleEventKind.ScrapBlast: Add(into, Sound.Dynamite, at, false, 3620); break;

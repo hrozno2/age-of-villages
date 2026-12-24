@@ -3,8 +3,8 @@ using System;
 namespace AgeOfVillages.View
 {
     /// <summary>
-    /// The core game's own effects: its machines and beasts, what the Prospector, the Sapper and Sawbones fight with, and
-    /// the big moments. Same rules as the rest of <see cref="Synth"/>; a moment is one short sign, never a tune.
+    /// The core game's own effects: its machines and beasts, what the Prospector, the Sapper and Sawbones fight with,
+    /// the big moments and two hero powers. Same rules as the rest of <see cref="Synth"/>; a moment is one short sign, never a tune.
     /// </summary>
     public static partial class Synth
     {
@@ -30,6 +30,8 @@ namespace AgeOfVillages.View
                 case Sound.ItemFired: return ItemFired(rate, ref r, k);
                 case Sound.BargainOffered: return Bargain(rate, ref r, 311.13f * (1f + 0.004f * k));
                 case Sound.BargainDue: return Bargain(rate, ref r, 155.56f * (1f + 0.004f * k));
+                case Sound.Whirl: return Whirl(rate, ref r, k);
+                case Sound.Fumes: return Fumes(rate, ref r, k);
                 default: return null;
             }
         }
@@ -231,6 +233,29 @@ namespace AgeOfVillages.View
             Bowl(x, 0.003f, rate, ref rng, hz, 1f);
             Bowl(x, 0.2f, rate, ref rng, hz * 1.414f, 0.6f);
             Sweep(x, 0.15f, 0.7f, rate, ref rng, 2600f, 1900f, 0.8f, 0.12f);
+            return x;
+        }
+
+        // ---------------- Hero powers ----------------
+
+        /// <summary>The Outlaw's Dust Devil: his coat whirls round, and both pistols go off as he turns.</summary>
+        static float[] Whirl(int rate, ref Rng rng, float k)
+        {
+            var x = Buf(rate, 1.2f);
+            for (int c = 0; c < 5; c++) Sweep(x, 0.19f * c, 0.3f, rate, ref rng, 380f + 40f * c, (1100f + 60f * c) * (1f + 0.05f * k), 1.1f, 0.9f - 0.08f * c);
+            Rustle(x, 0f, 1.2f, rate, ref rng, 0.9f);
+            for (int c = 0; c < 4; c++) Add(x, Gunshot(rate, ref rng, 0.3f, 0.005f, 150f, 0.045f, 2600f, 0.07f, 0f, 0f), (int)((0.12f + 0.2f * c) * rate), 0.45f);
+            return x;
+        }
+
+        /// <summary>The doctor's Bad Medicine: a crate of bottles comes down, and what was in them hisses and bubbles.</summary>
+        static float[] Fumes(int rate, ref Rng rng, float k)
+        {
+            var x = Buf(rate, 1.5f);
+            Hollow(x, 0.003f, rate, 240f * (1f + 0.05f * k), 0.05f, 0.6f);
+            Shatter(x, 0.01f, 14, rate, ref rng, 1f);
+            Sweep(x, 0.1f, 1.35f, rate, ref rng, 2400f, 1100f * (1f + 0.08f * k), 0.7f, 0.35f);
+            Drops(x, 0.2f, 1.3f, 16, rate, ref rng, 260f, 620f, 0.3f);
             return x;
         }
     }

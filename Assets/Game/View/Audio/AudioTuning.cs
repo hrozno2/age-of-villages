@@ -167,7 +167,7 @@ namespace AgeOfVillages.View
         public List<GroupTuning> groups = new List<GroupTuning>();
         /// <summary>The loop of each weather, per weather id; unlisted weathers are silent.</summary>
         public List<WeatherBed> weather = new List<WeatherBed>();
-        /// <summary>Ability cast per ability id or, for ids not listed, per ability kind; the rest use ability.cast.</summary>
+        /// <summary>A power's sound by the id of the ability, hero or play style, or, for ids not listed, by the ability's kind or look; the rest use ability.cast.</summary>
         public List<SoundMap> abilities = new List<SoundMap>();
 
         [NonSerialized] SoundTuning[] bySound;

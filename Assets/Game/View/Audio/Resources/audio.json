@@ -611,6 +611,28 @@
    "group": "ability"
   },
   {
+   "id": "ability.whirl",
+   "gain": 0.29,
+   "maxVoices": 2,
+   "minInterval": 0.1,
+   "priority": 4,
+   "spatial": true,
+   "pitchSpread": 0.03,
+   "jitter": 0,
+   "group": "ability"
+  },
+  {
+   "id": "ability.fumes",
+   "gain": 0.4,
+   "maxVoices": 2,
+   "minInterval": 0.1,
+   "priority": 4,
+   "spatial": true,
+   "pitchSpread": 0.03,
+   "jitter": 0,
+   "group": "ability"
+  },
+  {
    "id": "alert.wave",
    "gain": 0.22,
    "maxVoices": 1,
@@ -1604,6 +1626,18 @@
   {
    "id": "summons",
    "sound": "unit.turns"
+  },
+  {
+   "id": "outlaw",
+   "sound": "ability.whirl"
+  },
+  {
+   "id": "wrangler",
+   "sound": "world.stampede"
+  },
+  {
+   "id": "sawbones",
+   "sound": "ability.fumes"
   },
   {
    "id": "shots",

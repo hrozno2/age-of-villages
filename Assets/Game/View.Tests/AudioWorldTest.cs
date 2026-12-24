@@ -75,7 +75,8 @@ namespace AgeOfVillages.View.Tests
             var at = new Vec2i(30000, 40000);
             foreach (var a in d.houseRules.stream.heroAreas) Assert.IsTrue(t.Ability(a.look, out _), a.name + " has a sound");
             s.HouseRules.Events.Add(new HouseRuleEvent { Tick = s.Tick, Kind = HouseRuleEventKind.HeroArea, Player = 0, Hero = 0, At = at });
-            t.Ability(StreamHeroes.AreaOf(d, s.Heroes[0].Def).look, out var want);
+            int hero = s.Heroes[0].Def;
+            var want = t.AbilityOf(d.heroes[hero].id, StreamHeroes.AreaOf(d, hero).look);
             Assert.AreEqual(WorldSpace.FromMilli(at), Hear(ev, session.Match).Find(e => e.Sound == want).Pos);
             s.HouseRules.Events.Add(new HouseRuleEvent { Tick = s.Tick, Kind = HouseRuleEventKind.TrapBlast, Player = 0, Hero = 0, At = at });
             Assert.AreEqual(WorldSpace.FromMilli(at), Hear(ev, session.Match).Find(e => e.Sound == Sound.Dynamite).Pos);
