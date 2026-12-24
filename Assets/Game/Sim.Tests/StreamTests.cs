@@ -241,7 +241,7 @@ namespace AgeOfVillages.Sim.Tests
             Assert.AreEqual(0, f.NextTier, "it does not go up again when the town grows");
             var tower = Put(m, 0, "watchtower");
             Run(m, 2);
-            tower.Hp = 10;
+            tower.Complete = true; tower.Hp = 10; // finished: a site is not mended
             Assert.AreEqual(EconResult.Ok, EconSystem.CheckRepair(m.State, m.Defs, 0, tower.Id));
         }
 
