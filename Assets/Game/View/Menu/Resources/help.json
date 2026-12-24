@@ -43,16 +43,6 @@
       ]
     },
     {
-      "id": "monsters",
-      "title": "Great monsters and relics",
-      "text": "The small map shows them. Your heroes go there by themselves.",
-      "lines": [
-        { "icon": "icon-i-boss", "name": "{monster:flyer}", "text": "Comes at minute {flyer} and keeps coming back. The side that kills it can make a {brew:flyer} for one hero." },
-        { "icon": "icon-i-boss", "name": "{monster:redghost}", "text": "Comes once, at minute {ghost}. The side that kills it can make the strongest item in the game." },
-        { "icon": "monastery", "name": "Relics and the Monastery", "text": "{place:monastery}." }
-      ]
-    },
-    {
       "id": "peoples",
       "title": "The six peoples",
       "text": "You pick your people before a match. Each has one rule of its own."

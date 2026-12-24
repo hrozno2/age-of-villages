@@ -107,16 +107,11 @@ namespace AgeOfVillages.View
                 case "tip": return GuideHud.TextOf(id);
                 case "building": return d.buildings.Find(b => b.id == id)?.name;
                 case "kind": return r.kinds.Find(k => k.unit == id)?.text;
-                case "place": return r.places.list.Find(p => p.id == id)?.text;
                 case "style": return r.board.builds.Find(b => b.id == id)?.name;
-                case "monster": return r.monsterUnits.Find(u => u.id == id)?.name;
-                case "brew": return r.brews.Find(b => b.from.Contains(id))?.name;
                 case "town": return r.board.townTier.ToString();
                 case "boomtown": return r.board.boomtownTier.ToString();
                 case "pointevery": return r.board.pointEvery.ToString();
                 case "perkcost": return r.board.perkCost.ToString();
-                case "flyer": return Minute(r.monsters.Find(k => k.id == r.dragon).firstSpawnTicks);
-                case "ghost": return Minute(r.ghostTick);
                 case "noon": return Minute(r.noonTicks);
                 case "noonstep": return (d.lane.highNoonStepTicks / 10).ToString();
                 case "noondamage": return d.lane.highNoonCreepDamageStepPercent.ToString();

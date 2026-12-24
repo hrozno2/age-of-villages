@@ -33,6 +33,10 @@ namespace AgeOfVillages.View
         public static readonly GameKey Hero, Follow, Watch, Demolish, Board, Shop, Stats, Score, Bar, Speed, Save, Load, Mute, Quieter, Louder;
         static readonly InputActionMap map = new InputActionMap("Keys");
         static InputActionRebindingExtensions.RebindingOperation listening;
+        static int heard; // the frame in which the last wait ended
+
+        /// <summary>The keys page waits for a new key, or got it in this frame: Esc, Enter and the arrows do nothing else then.</summary>
+        public static bool Listening { get { return listening != null || heard == Time.frameCount; } }
 
         /// <summary>Goes up when a key changes; the HUD binds again then, so the letters on its buttons are the new ones.</summary>
         public static int Version { get; private set; }
@@ -148,6 +152,7 @@ namespace AgeOfVillages.View
             if (listening == null) return;
             listening.Dispose();
             listening = null;
+            heard = Time.frameCount;
             map.Enable();
         }
 

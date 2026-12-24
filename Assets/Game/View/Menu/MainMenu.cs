@@ -98,7 +98,7 @@ namespace AgeOfVillages.View
         {
             if (caption == null) return;
             Updates.Updater.Tick();
-            if (Showing != Screen.Leaving && nav != null && nav.Tick()) Back();
+            if (Showing != Screen.Leaving && nav != null && !GameKeys.Listening && nav.Tick()) Back();
             var shot = FindAnyObjectByType<MenuShot>();
             int at = shot != null ? shot.ShotSeed : int.MinValue;
             if (at != captionSeed && shot != null && shot.Heroes.Count > 0)
