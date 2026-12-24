@@ -89,7 +89,7 @@ namespace AgeOfVillages.View
             button = new Button(Toggle) { name = ButtonName, focusable = false };
             button.ClearClassList();
             button.AddToClassList("bb-button");
-            HudArt.Text("Play\nStyle", "bb-button__title", button);
+            HudArt.Text("Play Style", "bb-button__title", button);
             buttonSub = HudArt.Text("", "bb-button__sub", button, "build-board-button-sub");
             button.tooltip = "How your town fights: one big choice at the start for the whole match, and one of two each time your Town Hall grows";
             block.Add(button);
@@ -246,7 +246,7 @@ namespace AgeOfVillages.View
             BuildBoard.NextPointAt(s, d, me, out int counted, out int needed);
             int left = Mathf.Max(0, needed - counted) + (missing - 1) * r.pointEvery; // buildings until the points pay for one
             pointsText.text = count >= most ? "Small bonuses. You have all you can own." : "Small bonuses, " + most + " at most. "
-                + (missing <= 0 ? "Pick one now." : "After " + left + " more building" + (left == 1 ? "" : "s") + " you may pick one.");
+                + (missing <= 0 ? "Pick one now." : "After " + left + " more building" + (left == 1 ? "" : "s") + " (Houses and walls do not count) you may pick one.");
             for (int i = 0; i < perks.Length; i++)
             {
                 if (BuildBoard.HasPerk(s, me, i)) State(perks[i], Can.Chosen, "Yours");

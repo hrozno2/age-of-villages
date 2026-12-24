@@ -506,7 +506,7 @@ namespace AgeOfVillages.View
             staff.EnableInClassList("hidden", opens > 0);
             work.EnableInClassList("hidden", opens > 0);
             PanelKit.Set(status, b.Workers > 0 ? b.Workers + " of " + bd.workers + " crafters, working at " + speed + "% speed"
-                : opens > 0 ? "Opens when your town has " + opens + " people (now " + s.Players[player].Population + "). Build Houses."
+                : opens > 0 ? "Opens when your town has " + opens + " people (now " + s.Players[player].Population + ")." + (opens > s.Players[player].PopulationCap ? " Build Houses." : "")
                 : priority != null ? "Nobody works here yet: press Priority to fill it first" : "No crafters: press + to put someone to work");
             if (priority != null)
             {
