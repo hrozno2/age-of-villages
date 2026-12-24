@@ -66,7 +66,11 @@ namespace AgeOfVillages.View.Tests
             // The shop: every item is there once, inside the panel; what the build does not sell is dim and says why.
             Object.FindAnyObjectByType<PlacementController>().Select(ShopSystem.BuildingOf(s, me).Id);
             for (int f = 0; f < 10; f++) yield return null;
-            foreach (var it in d.shop.items) Assert.IsNotNull(root.Q("shop-item-" + it.id), it.id);
+            foreach (var it in d.shop.items)
+            {
+                Assert.IsNotNull(root.Q("shop-item-" + it.id), it.id);
+                Assert.IsTrue(DrawnIcon.Known(it.id), it.id + " has a picture of its own");
+            }
             yield return Shot(doc, "shop-before-a-build");
             runner.Enqueue(new PickBuild { Player = me, Build = 0 });
             yield return SimWait.Ticks(runner, 10);

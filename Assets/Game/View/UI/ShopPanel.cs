@@ -1028,7 +1028,7 @@ namespace AgeOfVillages.View
                     int build = BuildBoard.BuildOf(s, player);
                     return build < 0 ? "Pick your build first: until then the shop sells only basic items" : BuildBoard.Rules(d).builds[build].name + " does not sell this";
                 case ShopResult.NoShop: return "Your shop is gone";
-                case ShopResult.NeedsTier: return "Needs your hall to be a " + BuyPanel.TierName(d, it.tier);
+                case ShopResult.NeedsTier: return "Needs your hall to be a " + BuyPanel.TierName(d, StreamItems.HallTier(d, it));
                 case ShopResult.NeedsBuilding:
                 {
                     int def = DefIndex.Building(d, ShopSystem.FamilyBuilding(d, it.family));

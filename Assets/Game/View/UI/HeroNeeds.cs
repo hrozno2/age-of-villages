@@ -117,7 +117,7 @@ namespace AgeOfVillages.View
             switch (n.Kind)
             {
                 case NeedKind.Building: return "needs " + d.buildings[n.Subject].name;
-                case NeedKind.Item: return "wants " + d.shop.items[n.Subject].name + " - " + ShopSystem.PriceGold(d, ShopSystem.Of(s, n.Owner), n.Subject);
+                case NeedKind.Item: return "wants " + d.shop.items[n.Subject].name + (Stream.On(s) ? "" : " - " + ShopSystem.PriceGold(d, ShopSystem.Of(s, n.Owner), n.Subject)); // the core game: the town pays
                 case NeedKind.Tier:
                     int tier = n.Subject >= 0 ? d.shop.items[n.Subject].tier : TownTech.HallTier(s, n.Owner) + 1;
                     return "wants hall tier " + tier;

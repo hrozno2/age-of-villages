@@ -32,9 +32,8 @@ namespace AgeOfVillages.Sim
         }
         // Per-item counts the shop reuses each step; rewritten before use, so left out of the checksum.
         [SaveDerived] internal int[] Count, Claimed;
-        // Per hero index: a copy of the hero's unit def with its item speed, and the item count it was made for.
+        // Per hero index: a copy of the hero's unit def with its item speed.
         [NotSaved] internal UnitDef[] Moving;
-        [NotSaved] internal int[] MovingItems;
         // Loop-shop round: each build path's items as indexes, from the defs; left out of the checksum.
         [NotSaved] internal int[][] PathItems;
         // Scratch reused each step (rewritten before use, so left out of the checksum).
@@ -149,7 +148,9 @@ namespace AgeOfVillages.Sim
         public int abilityPower, armor, magicResist, mana, manaRegen, abilityHaste, armorPen, magicPen, lifeStealPercent;
         /// <summary>What it does beyond its stats (see StreamItemEffects), with its numbers, and the words the player reads.</summary>
         public string effect, text;
-        public int amount, percent, effectTicks, waitTicks;
+        public int amount, percent, effectTicks, waitTicks, radius, below;
+        /// <summary>The item that does the same job against the other kind of damage (Armor or Magic Resist).</summary>
+        public string twin;
     }
 
     [Serializable]
@@ -358,9 +359,11 @@ namespace AgeOfVillages.Sim
             var it = d.shop.items[item];
             var lockedBy = Locked(s, d, player, item);
             if (lockedBy != ShopResult.Ok) return lockedBy;
-            if (!PartsOnShelf(d, sp, it)) return ShopResult.NeedsParts;
+            bool own = StreamItems.On(d);
+            if (!own && !PartsOnShelf(d, sp, it)) return ShopResult.NeedsParts;
             if (sp.Queue.Count >= d.shop.queueSlots) return ShopResult.QueueFull;
             var p = s.Players[player];
+            if (own) return p.Gold < StreamItems.Price(s, d, player, item, out _) * 1000 ? ShopResult.CannotAfford : ShopResult.Ok;
             if (p.Wood < it.costWood * 1000 || p.Gold < it.costGold * 1000) return ShopResult.CannotAfford;
             return ShopResult.Ok;
         }
@@ -370,7 +373,7 @@ namespace AgeOfVillages.Sim
         {
             var it = d.shop.items[item];
             if (BuildBoard.OffSale(s, d, player, item)) return ShopResult.NotOnSale; // the core game: the build's shop
-            if (TownTech.HallTier(s, player) < it.tier) return ShopResult.NeedsTier;
+            if (TownTech.HallTier(s, player) < StreamItems.HallTier(d, it)) return ShopResult.NeedsTier;
             string building = FamilyBuilding(d, it.family);
             if (!string.IsNullOrEmpty(building) && !HasComplete(s, d, player, building)) return ShopResult.NeedsBuilding;
             return ShopResult.Ok;
@@ -420,8 +423,9 @@ namespace AgeOfVillages.Sim
             var it = d.shop.items[item];
             var p = s.Players[player];
             p.Wood -= it.costWood * 1000;
-            p.Gold -= it.costGold * 1000;
-            if (it.parts != null)
+            if (StreamItems.On(d)) p.Gold -= StreamItems.Price(s, d, player, item, out forSlot) * 1000; // the hero it is for brings its parts
+            else p.Gold -= it.costGold * 1000;
+            if (it.parts != null && !StreamItems.On(d))
                 for (int i = 0; i < it.parts.Count; i++) Take(sp, ItemIndex(d, it.parts[i]));
             SyncQueue(sp);
             // The core game: what the player picks by hand comes next, right after the item being made.
@@ -569,7 +573,9 @@ namespace AgeOfVillages.Sim
                 OpenToWorkers(s, d, p, sp, b);
                 Craft(s, d, p, sp, b);
                 Scrap(s, d, p, sp);
-                if (sp.Auto) AutoQueue(s, d, p, sp);
+                bool shops = !StreamItems.On(d) || s.Tick % 10 == 0; // the core game's shop looks once a second
+                if (shops && StreamItems.On(d)) HandSpares(s, d, p, sp);
+                if (shops && sp.Auto) AutoQueue(s, d, p, sp);
                 SupplyWagons.Step(s, d, p, sp);
                 Serve(s, d, p, sp);
             }
@@ -610,10 +616,18 @@ namespace AgeOfVillages.Sim
             s.Shop.Add(new ShopEvent { Tick = s.Tick, Kind = ShopEventKind.Finished, Player = player, Hero = -1, Item = item });
         }
 
+        // The core game: a shelf item made for nobody goes to a hero that needs it.
+        static void HandSpares(MatchState s, GameDefs d, int player, ShopPlayer sp)
+        {
+            for (int i = 0; i < sp.Shelf.Count; i++)
+                if (sp.ShelfFor[i] < 0) { StreamItems.Price(s, d, player, sp.Shelf[i], out int slot); sp.ShelfFor[i] = slot; }
+        }
+
         // A craft made for nobody (queued by hand) goes to the hero furthest behind in items whose path holds it and who
         // neither owns it nor has one coming; -1 when none (it stays a part).
         static int Claim(MatchState s, GameDefs d, int player, ShopPlayer sp, int item)
         {
+            if (StreamItems.On(d)) return -1; // HandSpares
             int best = -1, bestCount = int.MaxValue;
             for (int k = 0; k < sp.Serving.Length; k++)
             {
@@ -635,7 +649,7 @@ namespace AgeOfVillages.Sim
             if (d.shop.scrapTicks <= 0 || sp.Shelf.Count == 0) return;
             var want = s.Shop.Count;
             Array.Clear(want, 0, want.Length);
-            for (int k = 0; k < sp.Serving.Length; k++)
+            for (int k = 0; k < sp.Serving.Length && !StreamItems.On(d); k++)
             {
                 int next = CraftTarget(s, d, sp, Teams.At(s, player, sp.Serving[k]));
                 if (next >= 0) MarkWanted(d, want, next, 0);
@@ -656,7 +670,7 @@ namespace AgeOfVillages.Sim
             sp.Scrapped++;
             var p = s.Players[player];
             p.Wood += def.costWood * 10 * d.shop.scrapRefundPercent;
-            p.Gold += def.costGold * 10 * d.shop.scrapRefundPercent;
+            p.Gold += (StreamItems.On(d) ? StreamItems.Total(d, it) : def.costGold) * 10 * d.shop.scrapRefundPercent;
             s.Shop.Add(new ShopEvent { Tick = s.Tick, Kind = ShopEventKind.Scrapped, Player = player, Hero = -1, Item = it });
         }
 
@@ -710,6 +724,12 @@ namespace AgeOfVillages.Sim
         static int Plan(MatchState s, GameDefs d, int player, ShopPlayer sp, int[] supply, int[] done, bool commit, out int hero, out bool saving)
         {
             hero = -1; saving = false;
+            if (StreamItems.On(d))
+            {
+                int item = StreamItems.Pick(s, d, player, out hero, out saving);
+                if (item >= 0 && commit && !saving) Queue(s, d, player, item, true);
+                return item;
+            }
             Array.Clear(supply, 0, supply.Length);
             for (int i = 0; i < sp.Shelf.Count; i++) if (sp.ShelfFor[i] < 0) supply[sp.Shelf[i]]++;
             for (int i = 0; i < sp.Queue.Count; i++) if (sp.QueueFor[i] < 0) supply[sp.Queue[i]]++;
@@ -799,6 +819,7 @@ namespace AgeOfVillages.Sim
         public static int CraftTarget(MatchState s, GameDefs d, ShopPlayer sp, HeroState h)
         {
             if (h == null || sp == null) return -1;
+            if (StreamItems.On(d)) return Pending(sp, h.Slot) > 0 ? -1 : StreamItems.Next(s, d, h);
             if (h.Items.Count + Pending(sp, h.Slot) >= d.shop.heroSlots) return -1;
             var path = BuildPaths.ChosenItems(s, d, h);
             if (path == null && Signatures.Active(d))
@@ -839,7 +860,7 @@ namespace AgeOfVillages.Sim
                 var h = Teams.At(s, player, slot);
                 var hu = HeroSystem.HeroUnit(s, h);
                 // A spare copy of a hero's next item (a hand-queued craft) goes to the first hero at home that wants it.
-                if (hu != null && Defence.InZone(s, d, player, hu.Pos))
+                if (hu != null && !StreamItems.On(d) && Defence.InZone(s, d, player, hu.Pos))
                 {
                     int want = NextWanted(s, d, h, false);
                     if (Signatures.Blocks(s, d, h, want)) want = -1; // hero paths round
@@ -865,6 +886,7 @@ namespace AgeOfVillages.Sim
                     sp.Reserved[slot] = -1;
                     continue;
                 }
+                if (StreamItems.On(d)) continue; // no hero gold: a hero never goes without for want of a buyer
                 int next = NextWanted(s, d, h, false);
                 if (next < 0 || PendingItem(sp, slot, next) || (long)h.Purse < Price(d, sp, next) || sp.WentWithout[slot] == next + 1) continue;
                 sp.WentWithout[slot] = next + 1;
@@ -885,6 +907,7 @@ namespace AgeOfVillages.Sim
             sp.Sold++;
             sp.WentWithout[h.Slot] = 0;
             int before = u.MaxHp;
+            if (StreamItems.On(d)) StreamItems.MakeRoom(d, sp, h, u, item);
             h.Items.Add(item);
             HeroSystem.ApplyLevel(d, h, u);
             if (u.MaxHp > before) u.Hp += u.MaxHp - before;
@@ -950,6 +973,7 @@ namespace AgeOfVillages.Sim
         public static int NextWanted(MatchState s, GameDefs d, HeroState h, bool unlockedOnly)
         {
             if (h == null || d.shop == null || d.shop.wishLists == null || d.heroes == null || h.Def < 0 || h.Def >= d.heroes.Count) return -1;
+            if (StreamItems.On(d)) return StreamItems.Next(s, d, h);
             if (h.Items.Count >= d.shop.heroSlots) return -1;
             var sp = Of(s, h.Owner);
             // Loop-shop round: a hero on a build path wants that path's items, in order.
@@ -989,7 +1013,7 @@ namespace AgeOfVillages.Sim
         public static int NextBuy(MatchState s, GameDefs d, HeroState h)
         {
             int next = NextWanted(s, d, h, false);
-            if (next < 0) return -1;
+            if (next < 0 || StreamItems.On(d)) return next;
             var sp = Of(s, h.Owner);
             if (Available(s, d, h.Owner, sp, next)) return next;
             var path = BuildPaths.ChosenItems(s, d, h);
@@ -1163,9 +1187,9 @@ namespace AgeOfVillages.Sim
             int speed = SpeedBonus(d, h);
             if (speed == 0 || s.Shop == null) return def;
             var sh = s.Shop;
-            if (sh.Moving == null || sh.Moving.Length != s.Heroes.Length) { sh.Moving = new UnitDef[s.Heroes.Length]; sh.MovingItems = new int[s.Heroes.Length]; }
+            if (sh.Moving == null || sh.Moving.Length != s.Heroes.Length) sh.Moving = new UnitDef[s.Heroes.Length];
             var copy = sh.Moving[h.Index];
-            if (copy == null || sh.MovingItems[h.Index] != h.Items.Count || copy.id != def.id)
+            if (copy == null || copy.speed != def.speed + speed || copy.id != def.id)
             {
                 copy = sh.Moving[h.Index] = new UnitDef
                 {
@@ -1174,7 +1198,6 @@ namespace AgeOfVillages.Sim
                     costFood = def.costFood, costGold = def.costGold, targeting = def.targeting,
                     preferredRow = def.preferredRow, traits = def.traits,
                 };
-                sh.MovingItems[h.Index] = h.Items.Count;
             }
             return copy;
         }

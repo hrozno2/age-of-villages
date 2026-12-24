@@ -475,6 +475,7 @@ namespace AgeOfVillages.View
             int mark = Signatures.Rules(d).markItems;
             string head = stage == 2 ? "Full " + p.signature.name : stage == 1 ? p.signature.name + ", first mark" : p.signature.name;
             string tail = stage == 2 ? "" : stage == 1 ? " · full at 6 items" : " · " + System.Math.Min(owned, mark) + "/" + mark + " items";
+            if (stage < 2 && StreamItems.On(d)) tail = " · " + (stage == 1 ? "full at " + d.houseRules.stream.fullItems + " completed items" : "starts with the first completed item");
             int home = Signatures.MissingHome(s, d, h);
             if (stage < 2 && home >= 0) tail += " · needs a " + d.buildings[home].name;
             return head + ": " + p.signature.text + tail;

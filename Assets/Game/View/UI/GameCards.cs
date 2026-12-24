@@ -78,7 +78,7 @@ namespace AgeOfVillages.View
         public static CardInfo ForItem(MatchState s, GameDefs d, int player, int item)
         {
             var it = d.shop.items[item];
-            var c = new CardInfo { Title = it.name, Icon = CoreShop.Glyph(it), Wood = it.costWood, Gold = it.costGold, Ticks = it.ticks };
+            var c = new CardInfo { Title = it.name, Icon = CoreShop.Glyph(it), Wood = it.costWood, Gold = Stream.On(s) ? StreamItems.Total(d, item) : it.costGold, Ticks = it.ticks };
             c.Effects.AddRange(ShopPanel.EffectLines(it));
             var sp = ShopSystem.Of(s, player);
             int paid = sp != null ? ShopSystem.PriceGold(d, sp, item) : it.price;
@@ -93,7 +93,7 @@ namespace AgeOfVillages.View
             for (int k = 0; k < d.shop.items.Count; k++)
                 if (d.shop.items[k].parts != null && d.shop.items[k].parts.Contains(it.id)) into.Add(d.shop.items[k].name);
             if (into.Count > 0) c.Needs.Add("Builds into " + string.Join(", ", into));
-            if (it.tier > 1) c.Needs.Add("Needs a " + BuyPanel.TierName(d, it.tier) + " hall");
+            if (StreamItems.HallTier(d, it) > 1) c.Needs.Add("Needs a " + BuyPanel.TierName(d, StreamItems.HallTier(d, it)) + " hall");
             string fb = ShopSystem.FamilyBuilding(d, it.family);
             int b = DefIndex.Building(d, fb);
             if (b >= 0) c.Needs.Add("Needs a " + d.buildings[b].name);

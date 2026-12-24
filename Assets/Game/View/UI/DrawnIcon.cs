@@ -25,9 +25,11 @@ namespace AgeOfVillages.View
             "scrappost", "switchhouse", "croupierspost", "lightningrod", "brazier", "patch", "dynamite", "bugle", "lastround",
             "stat-damage", "stat-armor", "stat-hp", "stat-speed", "stat-range", "stat-output", "stat-growth", "stat-tower", // playtest 4: one per kind of research
             "stat-power", "stat-aspeed", "stat-haste", "stat-ward", "stat-mana", // the core game's fighting stats
-            // the Hero Shop's items by their ids ("dynamite" is above), and the picture of a role for an id without one
-            "trailknife", "pearlgrips", "hangmanrifle", "spyglass", "scope", "blastingcaps", "nitrocrate", "dustercoat", "buffalocoat", "ironclad",
-            "spurs", "saddle", "horseshoe", "ponyexpress", "telegraphkey", "lightningcoil",
+            // the Hero Shop's items by their ids ("lightningrod" is above), and the picture of a shelf for an id without one
+            "squirrelrifle", "primer", "horseshoe", "trailknife", "hairtrigger", "snakeoil", "canteen", "dustercoat", "leathervest", "wovencharm", "spurs",
+            "ironstirrups", "charmboots", "rowelspurs", "courierboots", "pearlgrips", "leechjar", "telegraphkey", "buffalocoat",
+            "hangmanrifle", "undertakersflask", "safecracker", "buffalogun", "scattergun", "ponyexpress", "nitrocrate", "galvanicpistol", "lightningcoil",
+            "assayersacid", "pinebox", "doctorsbag", "ironclad", "cactuscoat", "prairiequilt", "ballandchain",
             "item-attack", "item-magic", "item-defence", "item-support", "item-boots",
             // the core screen: its build bar is glyphs, one per building of the core game
             "church", "monastery", "hawkhouse", "wagonworks", "skydock", "cartridgeworks", "tonicshop", "gunworks", "foundry",
@@ -152,7 +154,7 @@ namespace AgeOfVillages.View
                     Line(p, P(0.5f, 0.5f), P(0.5f, 0.24f));
                     Line(p, P(0.5f, 0.5f), P(0.68f, 0.6f));
                     break;
-                case "livery": case "saddle": // a saddle with its stirrup (the Stable has the horseshoe)
+                case "livery": case "ponyexpress": // a saddle with its stirrup (the Stable has the horseshoe)
                     Poly(p, true, P(0.1f, 0.42f), P(0.28f, 0.34f), P(0.5f, 0.44f), P(0.72f, 0.26f), P(0.9f, 0.3f), P(0.84f, 0.54f), P(0.5f, 0.62f), P(0.16f, 0.58f));
                     Line(p, P(0.46f, 0.6f), P(0.46f, 0.8f));
                     Line(p, P(0.36f, 0.86f), P(0.56f, 0.86f));
@@ -309,18 +311,6 @@ namespace AgeOfVillages.View
                     Line(p, P(0.94f, 0.08f), P(0.4f, 0.62f)); Line(p, P(0.76f, 0.1f), P(0.56f, 0.3f));
                     Poly(p, true, P(0.46f, 0.44f), P(0.58f, 0.56f), P(0.36f, 0.76f), P(0.24f, 0.94f), P(0.08f, 0.8f), P(0.26f, 0.66f));
                     break;
-                case "spyglass": // three drawn tubes
-                    Poly(p, true, P(0.06f, 0.74f), P(0.32f, 0.54f), P(0.42f, 0.68f), P(0.16f, 0.88f));
-                    Poly(p, true, P(0.36f, 0.48f), P(0.6f, 0.3f), P(0.74f, 0.48f), P(0.5f, 0.66f));
-                    Poly(p, true, P(0.64f, 0.2f), P(0.8f, 0.08f), P(0.97f, 0.32f), P(0.81f, 0.44f));
-                    break;
-                case "blastingcaps": // three caps on their wires
-                    for (int i = 0; i < 3; i++)
-                    {
-                        Rect(p, 0.14f + i * 0.27f, 0.5f, 0.18f, 0.4f, P, true);
-                        Line(p, P(0.23f + i * 0.27f, 0.48f), P(0.36f + i * 0.14f, 0.12f));
-                    }
-                    break;
                 case "nitrocrate": // a crate with a warning star
                     Rect(p, 0.1f, 0.2f, 0.8f, 0.7f, P, false);
                     Star(p, P(0.5f, 0.57f), 0.27f * s);
@@ -343,9 +333,94 @@ namespace AgeOfVillages.View
                     Line(p, P(0.4f, 0.4f), P(0.62f, 0.56f));
                     Star(p, P(0.74f, 0.66f), 0.23f * s);
                     break;
-                case "item-boots": case "ponyexpress": // a riding boot; the Pony Express one leaves wind behind it
+                case "item-boots": case "ironstirrups": case "charmboots": case "courierboots": // a riding boot, each kind with its own mark beside the leg
                     Poly(p, true, P(0.38f, 0.08f), P(0.7f, 0.08f), P(0.68f, 0.5f), P(0.95f, 0.68f), P(0.95f, 0.84f), P(0.52f, 0.84f), P(0.5f, 0.94f), P(0.36f, 0.94f));
-                    if (key == "ponyexpress") for (int i = 0; i < 3; i++) Line(p, P(0.05f + i * 0.04f, 0.28f + i * 0.17f), P(0.26f, 0.28f + i * 0.17f));
+                    if (key == "ironstirrups") Poly(p, false, P(0.06f, 0.34f), P(0.28f, 0.34f), P(0.26f, 0.56f), P(0.17f, 0.66f), P(0.08f, 0.56f));
+                    else if (key == "charmboots") Star(p, P(0.17f, 0.48f), 0.17f * s);
+                    else if (key == "courierboots") for (int i = 0; i < 3; i++) Line(p, P(0.05f + i * 0.04f, 0.28f + i * 0.17f), P(0.26f, 0.28f + i * 0.17f));
+                    break;
+                case "rowelspurs": // two star wheels on their shanks
+                    Line(p, P(0.08f, 0.1f), P(0.3f, 0.32f)); Line(p, P(0.5f, 0.42f), P(0.68f, 0.6f));
+                    Star(p, P(0.34f, 0.4f), 0.24f * s); Star(p, P(0.72f, 0.7f), 0.24f * s);
+                    break;
+                case "squirrelrifle": // a slim short rifle
+                    Line(p, P(0.94f, 0.3f), P(0.36f, 0.5f));
+                    Poly(p, true, P(0.44f, 0.4f), P(0.5f, 0.54f), P(0.3f, 0.64f), P(0.1f, 0.86f), P(0.04f, 0.68f), P(0.22f, 0.5f));
+                    break;
+                case "buffalogun": // a heavy octagon barrel and a wide stock
+                    Poly(p, true, P(0.88f, 0.06f), P(0.96f, 0.16f), P(0.5f, 0.6f), P(0.4f, 0.5f));
+                    Poly(p, true, P(0.36f, 0.48f), P(0.54f, 0.66f), P(0.34f, 0.84f), P(0.22f, 0.98f), P(0.03f, 0.76f), P(0.2f, 0.64f));
+                    break;
+                case "scattergun": // two barrels and the shot fanning out
+                    Line(p, P(0.1f, 0.82f), P(0.5f, 0.42f)); Line(p, P(0.22f, 0.92f), P(0.6f, 0.52f));
+                    foreach (float a in new[] { 0.1f, 0.55f, 1f, 1.45f }) Circle(p, P(0.52f + 0.38f * Mathf.Cos(a), 0.48f - 0.38f * Mathf.Sin(a)), 0.055f * s, true);
+                    break;
+                case "galvanicpistol": // a pistol throwing a spark
+                    Poly(p, true, P(0.3f, 0.46f), P(0.8f, 0.46f), P(0.94f, 0.92f), P(0.74f, 0.94f), P(0.64f, 0.66f), P(0.3f, 0.62f));
+                    Line(p, P(0.22f, 0.54f), P(0.1f, 0.38f), P(0.26f, 0.32f), P(0.12f, 0.12f)); Circle(p, P(0.56f, 0.34f), 0.08f * s, false);
+                    break;
+                case "hairtrigger": // a trigger in its guard
+                    Circle(p, P(0.5f, 0.56f), 0.32f * s, false); Line(p, P(0.1f, 0.22f), P(0.9f, 0.22f));
+                    p.BeginPath(); p.MoveTo(P(0.54f, 0.24f)); p.BezierCurveTo(P(0.4f, 0.44f), P(0.44f, 0.6f), P(0.62f, 0.7f)); p.Stroke();
+                    break;
+                case "primer": // a closed book with a star
+                    Rect(p, 0.18f, 0.1f, 0.64f, 0.8f, P, false); Line(p, P(0.32f, 0.12f), P(0.32f, 0.88f));
+                    Star(p, P(0.58f, 0.46f), 0.17f * s);
+                    break;
+                case "snakeoil": // a tall bottle, a snake round it
+                    Poly(p, false, P(0.42f, 0.08f), P(0.58f, 0.08f), P(0.58f, 0.28f), P(0.7f, 0.4f), P(0.7f, 0.92f), P(0.3f, 0.92f), P(0.3f, 0.4f), P(0.42f, 0.28f));
+                    p.BeginPath(); p.MoveTo(P(0.14f, 0.86f)); p.BezierCurveTo(P(0.3f, 0.6f), P(0.7f, 0.86f), P(0.88f, 0.52f)); p.Stroke(); Circle(p, P(0.88f, 0.48f), 0.07f * s, true);
+                    break;
+                case "canteen": // a round canteen on its strap
+                    Circle(p, P(0.5f, 0.62f), 0.3f * s, true); Rect(p, 0.42f, 0.18f, 0.16f, 0.14f, P, true);
+                    Line(p, P(0.22f, 0.5f), P(0.14f, 0.08f)); Line(p, P(0.78f, 0.5f), P(0.86f, 0.08f));
+                    break;
+                case "leathervest": // an open vest
+                    Poly(p, true, P(0.26f, 0.1f), P(0.4f, 0.1f), P(0.47f, 0.5f), P(0.47f, 0.9f), P(0.18f, 0.9f), P(0.22f, 0.5f), P(0.14f, 0.3f));
+                    Poly(p, true, P(0.74f, 0.1f), P(0.6f, 0.1f), P(0.53f, 0.5f), P(0.53f, 0.9f), P(0.82f, 0.9f), P(0.78f, 0.5f), P(0.86f, 0.3f));
+                    break;
+                case "wovencharm": // a ring with a web in it and feathers under it
+                    Circle(p, P(0.5f, 0.36f), 0.27f * s, false);
+                    Line(p, P(0.28f, 0.24f), P(0.7f, 0.52f)); Line(p, P(0.72f, 0.24f), P(0.3f, 0.52f));
+                    for (int i = 0; i < 3; i++) Line(p, P(0.3f + i * 0.2f, 0.66f), P(0.3f + i * 0.2f, 0.92f));
+                    break;
+                case "leechjar": // a jar with something in it
+                    Rect(p, 0.26f, 0.1f, 0.48f, 0.12f, P, true); Rect(p, 0.2f, 0.26f, 0.6f, 0.64f, P, false);
+                    p.BeginPath(); p.MoveTo(P(0.36f, 0.76f)); p.BezierCurveTo(P(0.3f, 0.44f), P(0.66f, 0.76f), P(0.62f, 0.44f)); p.Stroke();
+                    break;
+                case "undertakersflask": // a hip flask marked with a cross
+                    Rect(p, 0.42f, 0.06f, 0.16f, 0.14f, P, true); Poly(p, false, P(0.3f, 0.26f), P(0.7f, 0.26f), P(0.8f, 0.4f), P(0.76f, 0.92f), P(0.24f, 0.92f), P(0.2f, 0.4f));
+                    Line(p, P(0.5f, 0.38f), P(0.5f, 0.8f)); Line(p, P(0.37f, 0.52f), P(0.63f, 0.52f));
+                    break;
+                case "safecracker": // a safe's dial with a drill through it
+                    Circle(p, P(0.42f, 0.58f), 0.32f * s, false); Circle(p, P(0.42f, 0.58f), 0.1f * s, true);
+                    Line(p, P(0.94f, 0.06f), P(0.54f, 0.46f)); Line(p, P(0.78f, 0.06f), P(0.94f, 0.22f));
+                    break;
+                case "assayersacid": // a flask that drips
+                    Poly(p, false, P(0.4f, 0.08f), P(0.6f, 0.08f), P(0.6f, 0.32f), P(0.84f, 0.72f), P(0.16f, 0.72f), P(0.4f, 0.32f));
+                    Poly(p, true, P(0.3f, 0.54f), P(0.7f, 0.54f), P(0.78f, 0.68f), P(0.22f, 0.68f));
+                    for (int i = 0; i < 3; i++) Circle(p, P(0.28f + i * 0.22f, 0.9f), 0.05f * s, true);
+                    break;
+                case "pinebox": // a coffin
+                    Poly(p, false, P(0.36f, 0.06f), P(0.64f, 0.06f), P(0.82f, 0.32f), P(0.66f, 0.94f), P(0.34f, 0.94f), P(0.18f, 0.32f));
+                    Line(p, P(0.5f, 0.22f), P(0.5f, 0.64f)); Line(p, P(0.36f, 0.36f), P(0.64f, 0.36f));
+                    break;
+                case "doctorsbag": // a bag with a cross
+                    p.BeginPath(); p.Arc(P(0.5f, 0.3f), 0.16f * s, 180f, 360f); p.Stroke();
+                    Poly(p, false, P(0.2f, 0.32f), P(0.8f, 0.32f), P(0.94f, 0.86f), P(0.06f, 0.86f));
+                    Line(p, P(0.5f, 0.44f), P(0.5f, 0.76f)); Line(p, P(0.34f, 0.6f), P(0.66f, 0.6f));
+                    break;
+                case "cactuscoat": // a cactus with its spines
+                    p.lineWidth = s * 0.2f; Line(p, P(0.5f, 0.18f), P(0.5f, 0.84f));
+                    p.lineWidth = s * 0.12f; Line(p, P(0.5f, 0.6f), P(0.22f, 0.6f), P(0.22f, 0.38f)); Line(p, P(0.5f, 0.5f), P(0.78f, 0.5f), P(0.78f, 0.28f));
+                    p.lineWidth = s * 0.05f; Line(p, P(0.04f, 0.3f), P(0.12f, 0.36f)); Line(p, P(0.96f, 0.2f), P(0.88f, 0.26f)); Line(p, P(0.3f, 0.12f), P(0.38f, 0.18f)); Line(p, P(0.7f, 0.12f), P(0.62f, 0.18f));
+                    break;
+                case "prairiequilt": // a patched blanket
+                    for (int i = 0; i < 9; i++) Rect(p, 0.12f + i % 3 * 0.26f, 0.12f + i / 3 * 0.26f, 0.24f, 0.24f, P, i % 2 == 0);
+                    break;
+                case "ballandchain":
+                    Circle(p, P(0.66f, 0.66f), 0.26f * s, true);
+                    for (int i = 0; i < 3; i++) Circle(p, P(0.13f + i * 0.13f, 0.13f + i * 0.13f), 0.08f * s, false);
                     break;
                 case "telegraphkey": // the lever over its base, sending
                     Line(p, P(0.1f, 0.86f), P(0.9f, 0.86f)); Line(p, P(0.36f, 0.84f), P(0.36f, 0.54f)); Line(p, P(0.12f, 0.46f), P(0.82f, 0.6f));
@@ -470,7 +545,7 @@ namespace AgeOfVillages.View
                     Circle(p, P(0.26f, 0.44f), 0.19f * s, true);
                     Line(p, P(0.28f, 0.6f), P(0.14f, 0.92f)); Line(p, P(0.28f, 0.6f), P(0.5f, 0.92f));
                     break;
-                case "sharpshootertower": case "scope": // a sight
+                case "sharpshootertower": // a sight
                     Circle(p, P(0.5f, 0.5f), 0.3f * s, false);
                     Line(p, P(0.5f, 0.06f), P(0.5f, 0.4f)); Line(p, P(0.5f, 0.6f), P(0.5f, 0.94f));
                     Line(p, P(0.06f, 0.5f), P(0.4f, 0.5f)); Line(p, P(0.6f, 0.5f), P(0.94f, 0.5f));

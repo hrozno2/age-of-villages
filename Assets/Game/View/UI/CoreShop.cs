@@ -19,7 +19,8 @@ namespace AgeOfVillages.View
         /// <summary>Which shelf an item stands on (an index into Attack, Magic, Defence, Support, Boots): the first that fits.</summary>
         public static int Shelf(ShopItemDef it)
         {
-            if (it.family == "boots" || it.family == "horse") return 4;
+            if (it.speed > 0 && it.damage == 0) return 4;
+            if (it.manaRegen > 0) return 3;
             if (it.abilityPower > 0 || it.magicPen > 0) return 1;
             if (it.damage > 0 || it.attackSpeedPercent > 0 || it.armorPen > 0 || it.lifeStealPercent > 0 || it.towerDamagePercent > 0) return 0;
             return it.hp > 0 || it.armor > 0 || it.magicResist > 0 ? 2 : 3;
@@ -97,8 +98,7 @@ namespace AgeOfVillages.View
             if (picked < 0) picked = sp.Queue.Count > 0 ? sp.Queue[0] : cells[0].Item;
             foreach (var c in cells)
             {
-                var it = d.shop.items[c.Item];
-                c.Price.Set(it.costWood, it.costGold);
+                c.Price.Set(0, StreamItems.Price(s, d, player, c.Item, out _));
                 c.Box.EnableInClassList("core-item--off", BuildBoard.OffSale(s, d, player, c.Item));
                 c.Box.EnableInClassList("core-item--picked", c.Item == picked);
                 c.Box.EnableInClassList("core-item--wanted", HeroNeeds.WantItem(s, d, player, c.Item).Count > 0);
@@ -107,7 +107,8 @@ namespace AgeOfVillages.View
             var wants = HeroNeeds.WantItem(s, d, player, picked);
             string who = wants.Count == 0 ? "No hero needs it next" : "Next for " + string.Join(", ", wants.ConvertAll(h => HudArt.ShortName(d.heroes[h.Def].name)));
             string why = ShopPanel.Reason(ShopSystem.CheckCraft(s, d, player, picked), s, d, player, item);
-            string key = picked + who + why;
+            int cost = StreamItems.Price(s, d, player, picked, out _), total = StreamItems.Total(d, picked);
+            string key = picked + who + why + cost;
             if (key == shown) return;
             shown = key;
             page.Clear();
@@ -117,7 +118,8 @@ namespace AgeOfVillages.View
             HudArt.Text(item.name, "shop-page__name", words, "shop-page-name");
             var price = new PriceTag();
             words.Add(price);
-            price.Set(item.costWood, item.costGold);
+            price.Set(0, cost);
+            if (cost != total) HudArt.Text(total + " with all its parts", "shop-page__who", words);
             HudArt.Text(string.Join("\n", ShopPanel.EffectLines(item)), "shop-page__stats", page, "shop-page-stats");
             HudArt.Text(who, "shop-page__who", page, "shop-page-who");
             var make = new Button(() => craft(picked)) { name = "shop-make", focusable = false, text = "Make one" };
