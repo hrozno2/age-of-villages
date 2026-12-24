@@ -496,6 +496,7 @@ namespace AgeOfVillages.Sim
             StreamSquadPath.Checksum(s, ref h);
             BuildBoard.Checksum(s, ref h);
             foreach (int w in st.WallWait) h.Add(w);
+            foreach (var b in s.Buildings) { h.Add(b.PaidWood); h.Add(b.PaidGold); }
             h.Add(st.Posts.Count);
             foreach (var p in st.Posts) { h.Add(p.Building); h.Add(p.Lane); h.Add(p.Wait); h.Add(p.Turn); }
             for (int p = 0; p < st.AllLane.Length; p++) { h.Add(st.AllLane[p]); h.Add(st.AllTicks[p]); h.Add(st.AllWait[p]); h.Add(st.FreeBuilding[p]); }

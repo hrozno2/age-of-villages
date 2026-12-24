@@ -211,6 +211,8 @@ namespace AgeOfVillages.Sim
         public int BurnRemainder;
         /// <summary>For a lane tower, the lane of its site; 0 for every other building.</summary>
         public int Lane;
+        /// <summary>Whole wood and gold its owner paid to place it: what the core game's refunds are a share of.</summary>
+        public int PaidWood, PaidGold;
     }
 
     public sealed class Unit
