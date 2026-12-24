@@ -102,8 +102,8 @@ namespace AgeOfVillages.View.Tests
             {
                 yield return Open(MapLayout.AshfallCaldera, 2, "human", "orc");
                 Light(0.4f, 0f, -50f);
-                yield return Beast("lava", 4330, 5f, Round(205f, 12f, 25f, 0f, 28f), Round(180f, 11f, 13f));
-                yield return Beast("lava-later", 4330, 4f, Round(205f, 12f, 25f, 0f, 28f), Round(180f, 11f, 13f));
+                yield return Beast("lava-first", 4330, 5f, Round(205f, 12f, 25f, 0f, 28f), Round(180f, 11f, 13f));
+                yield return Beast("lava", 4330, 4f, Round(205f, 12f, 25f, 0f, 28f), Round(180f, 11f, 13f));
             }
             if (Wanted("snow"))
             {
@@ -159,6 +159,7 @@ namespace AgeOfVillages.View.Tests
                 var near = c.Game.Targets(c.Game.Player);
                 if (near.Count > 0) c.SelectRegion(near[0]);
                 if (turn == 8) { yield return Screen("campaign", doc, 1920, 1080, 1f); yield break; }
+                yield return Live(1f); // the map glides to the land picked
                 if (near.Count > 0 && c.AttackBlock(near[0]) == null) { c.Attack(near[0]); FrontendShotsTest.CampaignFree(c); }
                 c.EndTurn();
                 FrontendShotsTest.CampaignFree(c);
