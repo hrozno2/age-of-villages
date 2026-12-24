@@ -569,7 +569,7 @@ namespace AgeOfVillages.View
                             }
                         break;
                     }
-                    case Kind.Shell: DrawShell(f, age, right, up, camPos); break;
+                    case Kind.Shell: DrawShell(f, age, right, up); break;
                     case Kind.Pillar:
                     {
                         float rise = Mathf.Clamp01(age * 3f);

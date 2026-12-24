@@ -9,7 +9,7 @@ namespace AgeOfVillages.View
     public sealed partial class CombatEffects
     {
         const float ShellFlight = 0.3f, ShellApex = 0.5f;
-        static readonly Color Flame = new Color(1f, 0.8f, 0.45f);
+        static readonly Color Flame = new Color(1f, 0.8f, 0.45f), Clods = new Color(0.34f, 0.25f, 0.17f, 0.9f), Black = new Color(0.13f, 0.12f, 0.12f, 0.95f);
 
         /// <summary>A machine's shot, from its gun's mouth. shot counts the shots it has fired.</summary>
         public void Gun(Weapon gun, Vector3 from, Vector3 to, int shot)
@@ -19,14 +19,14 @@ namespace AgeOfVillages.View
                 case Weapon.Cannon:
                 {
                     // Flame and smoke, an iron ball that can be followed, a small burst of fire and earth where it lands.
-                    Muzzle(from, to, 0.5f, Flame);
-                    Add(Kind.Shell, from, to, Color.white, ShellFlight, 0.13f);
+                    Muzzle(from, to, 0.4f, Flame);
+                    Add(Kind.Shell, from, to, Color.white, ShellFlight, 0.2f);
                     to.y = WorldGround.Height(to.x, to.z);
-                    Spark(to + Vector3.up * 0.25f, 0.55f, Fire, ShellFlight);
-                    Puff(to, 0.8f, 6, Earth, ShellFlight);
-                    Puff(to, 0.4f, 4, Palette.TimberDark, ShellFlight, true);
-                    Scorch(to, 0.7f, ShellFlight);
-                    if (!FigureStyle.Low) Fog(to + Vector3.up * 0.3f, 0.7f, 1, Soot, ShellFlight + 0.05f);
+                    Spark(to + Vector3.up * 0.3f, 0.8f, Fire, ShellFlight);
+                    Puff(to, 0.8f, 5, Clods, ShellFlight);
+                    Puff(to, 0.5f, 5, Palette.TimberDark, ShellFlight, true);
+                    Scorch(to, 0.8f, ShellFlight);
+                    if (!FigureStyle.Low) Fog(to + Vector3.up * 0.3f, 0.8f, 2, Black, ShellFlight + 0.05f);
                     break;
                 }
                 case Weapon.Gatling:
@@ -36,17 +36,18 @@ namespace AgeOfVillages.View
                     if (shot % 6 == 0) Fog(from, 0.35f, 1, GunSmoke);
                     break;
                 default:
-                    Muzzle(from, to, 0.42f, Flame);
+                    Muzzle(from, to, 0.32f, Flame);
                     Shot(from, to, Kind.Bullet, Flame);
                     break;
             }
         }
 
-        // The ball, dark against the ground, and the thread of smoke it draws.
-        void DrawShell(in Fx f, float age, Vector3 right, Vector3 up, Vector3 camPos)
+        // The ball, dark against the ground, and a little smoke it draws after it.
+        void DrawShell(in Fx f, float age, Vector3 right, Vector3 up)
         {
+            for (int i = 1; i < 4 && age > i * 0.09f; i++)
+                scorches.Billboard(Arc(f.From, f.To, age - i * 0.09f, ShellApex), right * f.Size, up * f.Size, new Color32(228, 218, 202, (byte)(120 - i * 28)));
             var ball = Arc(f.From, f.To, age, ShellApex);
-            lines.Line(Arc(f.From, f.To, Mathf.Max(0f, age - 0.3f), ShellApex), ball, 0.07f, new Color32(255, 236, 205, 110), camPos);
             for (int i = 0; i < 2; i++) scorches.Billboard(ball, right * f.Size, up * f.Size, new Color32(26, 22, 20, 255)); // twice: a firmer edge
         }
 
@@ -54,10 +55,9 @@ namespace AgeOfVillages.View
         public void Wreck(Vector3 at, float height)
         {
             Puff(at, 0.7f, 6, Palette.TimberDark, 0f, true);
-            Puff(at, 0.8f, 5, Earth, 0.3f);
-            var top = at + Vector3.up * (height * 0.4f);
-            Fog(top, 0.7f, 2, Soot);
-            for (int i = 1; i < 5; i++) Fog(top, 0.4f, 1, Soot, i * 0.8f);
+            var top = at + Vector3.up * (height * 0.5f);
+            Fog(top, 0.8f, 2, Black);
+            for (int i = 1; i < 8; i++) Fog(top, 0.45f, 1, Black, i * 0.45f);
         }
     }
 }
