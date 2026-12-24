@@ -313,7 +313,7 @@ namespace AgeOfVillages.Sim.Tests
                 var m = new MemoryStream(); var w = new BinaryWriter(m);
                 void Text(string t) { if (t.Length == 0) { w.Write(0u); return; } w.Write((uint)t.Length + 1); w.Write(Encoding.Unicode.GetBytes(t)); w.Write((ushort)0); }
                 w.Write(256u); w.Write(1u); w.Write(3u);
-                foreach (var (name, keywords, level) in new[] { ("Microsoft-DotNETCore-SampleProfiler", 0UL, 4u), ("Microsoft-Windows-DotNETRuntime", 0x18UL, 5u), ("TickCost", ulong.MaxValue, 5u) }) { w.Write(keywords); w.Write(level); Text(name); Text(""); }
+                foreach (var (name, keywords, level) in new[] { ("Microsoft-DotNETCore-SampleProfiler", 0UL, 4u), ("Microsoft-Windows-DotNETRuntime", 0x19UL, 5u), ("TickCost", ulong.MaxValue, 5u) }) { w.Write(keywords); w.Write(level); Text(name); Text(""); }
                 socket = Open(); Send(socket, 2, m.ToArray()); session = Answer(socket);
                 reader = new System.Threading.Thread(() => { using (var f = File.Create(file)) { var b = new byte[1 << 16]; for (int k; (k = socket.Receive(b)) > 0;) f.Write(b, 0, k); } });
                 reader.Start();
