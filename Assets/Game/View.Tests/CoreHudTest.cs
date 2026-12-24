@@ -275,7 +275,7 @@ namespace AgeOfVillages.View.Tests
                 yield return Shot(hudDoc, "build-board-their-town-" + Tag, 1366, 768);
                 Debug.Log("build board: ours " + name + " (" + look + "), theirs " + BuildBoard.Rules(d).builds[theirs].name + " (" + BuildBoard.Look(s, d, them) + ")");
             }
-            finally { FogOfWar.Force = null; }
+            finally { FogOfWar.Force = false; } // as FogOffForOtherTests leaves it
         }
 
         static void Click(Button b)
@@ -304,7 +304,8 @@ namespace AgeOfVillages.View.Tests
             Assert.IsTrue(AgeOfVillages.Sim.Stream.On(runner.Match.State), "the core game");
         }
 
-        // Owner, 24 Dec: "lets cut morale alltogether." No morale row, no Praise or Flame in the core game.
+        // Owner, 24 Dec: "lets cut morale alltogether." No morale row, no Praise or Flame in the core game, and none of the old
+        // game's team comp and Town plan.
         [UnityTest, Timeout(300000)]
         public IEnumerator TheCoreGameShowsNoMorale()
         {
@@ -316,7 +317,7 @@ namespace AgeOfVillages.View.Tests
             yield return null; yield return null;
             var strip = root.Q("chat-strip");
             if (strip != null) Assert.AreEqual(DisplayStyle.None, strip.resolvedStyle.display, "no morale row");
-            foreach (var name in new[] { "chat-praise", "chat-flame", "chat-morale" })
+            foreach (var name in new[] { "chat-praise", "chat-flame", "chat-morale", "comp-panel", TownPlanPanel.ToggleName })
             {
                 var e = root.Q(name);
                 Assert.IsTrue(e == null || !HudOverlapTest.Shown(e), name + " is not shown");
@@ -361,6 +362,40 @@ namespace AgeOfVillages.View.Tests
             using (var submit = NavigationSubmitEvent.GetPooled()) { submit.target = priority; priority.SendEvent(submit); }
             yield return SimWait.Ticks(runner, 3);
             Assert.IsFalse(b.Priority, "a second click clears it");
+        }
+
+        // A camp's card says what it brings in, and its hover how that comes about. Picture: core-camp-card.
+        [UnityTest, Timeout(300000)]
+        public IEnumerator ACampsCardSaysWhatItBringsIn()
+        {
+            yield return StartCoreGame();
+            var runner = Object.FindAnyObjectByType<MatchRunner>();
+            var hudDoc = Object.FindAnyObjectByType<HudController>().GetComponent<UIDocument>();
+            var root = hudDoc.rootVisualElement;
+            var s = runner.Match.State; var d = runner.Match.Defs; int me = runner.HumanPlayer;
+            runner.DebugBotPlaysHuman = true;
+            Building camp = null;
+            for (int i = 0; i < 60 && camp == null; i++)
+            {
+                runner.DebugFastForward(100);
+                yield return null;
+                camp = s.Buildings.FirstOrDefault(b => b.Owner == me && Gathering.CampResource(d, b.Def) == Resource.Wood && Gathering.PerMinute(s, d, b) > 0);
+            }
+            runner.DebugBotPlaysHuman = false;
+            Assert.IsNotNull(camp, "a Lumber camp with people at work");
+            Object.FindAnyObjectByType<PlacementController>().Select(camp.Id);
+            yield return SimWait.Ticks(runner, 6);
+            yield return PointerAside();
+            yield return Shot(hudDoc, "core-camp-card-" + Tag, 1366, 768);
+            var made = root.Q<Label>("info-output");
+            Assert.IsTrue(HudOverlapTest.Shown(made), "the card says what the camp brings in");
+            StringAssert.IsMatch("^[1-9][0-9]* wood/min$", made.text);
+            using (var enter = PointerEnterEvent.GetPooled()) { enter.target = made.parent; made.parent.SendEvent(enter); }
+            for (float until = Time.realtimeSinceStartup + 2f; !HoverCard.Open && Time.realtimeSinceStartup < until;) yield return null;
+            Assert.IsTrue(HoverCard.Open, "and why, on hover");
+            StringAssert.Contains("Haulers", HoverCard.Shown.AllText());
+            StringAssert.Contains("wood left", HoverCard.Shown.AllText());
+            HoverCard.Hide();
         }
 
         static IEnumerator Fits(UIDocument doc, VisualElement e, int w, int h)

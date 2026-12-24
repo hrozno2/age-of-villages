@@ -313,7 +313,7 @@
 #info-card.pn .info-card__caption { margin: 0 0 4px 0; font-size: 14px; letter-spacing: 0; -unity-font-style: normal; color: var(--w-dim); }
 #selection-slot #info-card.pn .info-card__section { margin: 6px 0 0 0; padding: 7px 0 0 0; border-top-width: 1px; border-color: var(--w-line); }
 #selection-slot #info-card.pn .buy-section { margin: 0 0 4px 0; padding: 0; border-top-width: 0; }
-#info-card.pn .support-perk, #info-card.pn #info-gather { font-size: 14px; color: var(--w-text); }
+#info-card.pn .support-perk { font-size: 14px; color: var(--w-text); }
 
 /* ---------- What it can do: a picture, and its price under it ---------- */
 /* 62 px with no gap: wide enough for "Demolish" under its picture. */

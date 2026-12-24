@@ -54,9 +54,8 @@ namespace AgeOfVillages.View.Tests
             Object.FindAnyObjectByType<PlacementController>().Select(mine.Id);
             yield return SimWait.Ticks(runner, 3);
             var root = Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
-            var line = root.Q<Label>("info-gather");
-            Assert.IsNotNull(line);
-            Assert.IsFalse(line.ClassListContains("hidden"));
+            Assert.IsTrue(HudOverlapTest.Shown(root.Q("info-output")), "the card says what it brings in");
+            var line = root.Q<Label>("info-output-detail"); // read on hover
             StringAssert.Contains("Haulers", line.text);
             StringAssert.Contains("gold/min", line.text);
             LogAssert.NoUnexpectedReceived();

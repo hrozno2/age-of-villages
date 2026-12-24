@@ -359,13 +359,21 @@ namespace AgeOfVillages.View
             infoWorkers.text = def.workers > 0 ? b.Workers + " / " + def.workers : "none needed";
 
             bool producer = !string.IsNullOrEmpty(def.produces) && def.outputPerMinute > 0;
-            infoOutputDetail.EnableInClassList("hidden", !producer);
+            bool gathers = Gathering.Active(s, d) && Gathering.IsGatherBuilding(d, b.Def);
+            infoOutputDetail.EnableInClassList("hidden", !producer && !gathers);
             if (producer)
             {
                 infoOutputKey.text = "Output";
                 long perMinute = EconomySystem.BuildingOutputPerMinute(s, d, b) / 1000;
                 infoOutput.text = perMinute + " " + def.produces.ToLowerInvariant() + "/min";
                 infoOutputDetail.text = OutputText.Explain(s, d, b);
+            }
+            else if (gathers)
+            {
+                var kind = Gathering.CampResource(d, b.Def);
+                infoOutputKey.text = kind == Resource.None ? "Drop-off" : "Output";
+                infoOutput.text = kind == Resource.None ? "for camps nearby" : Gathering.PerMinute(s, d, b) / 1000 + " " + kind.ToString().ToLowerInvariant() + "/min";
+                infoOutputDetail.text = GatherHud.Text(s, d, b);
             }
             else if (def.powerRadius > 0)
             {
