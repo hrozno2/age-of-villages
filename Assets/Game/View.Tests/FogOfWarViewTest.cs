@@ -386,7 +386,7 @@ namespace AgeOfVillages.View.Tests
         [UnityTest, Timeout(600000)]
         public IEnumerator TheSwitchTheTutorialACutsceneAndTheEnd()
         {
-            SetLast(new SkirmishSetup { Layout = MapLayout.Badlands });
+            SetLast(new SkirmishSetup { HouseRules = "", Layout = MapLayout.Badlands });
             yield return Start();
             Assert.IsTrue(FogOfWar.On, "on by default");
             int enemy = -1;
@@ -426,7 +426,7 @@ namespace AgeOfVillages.View.Tests
             Assert.IsTrue(figure.gameObject.activeSelf);
 
             // The switch on the match setup.
-            SetLast(new SkirmishSetup { Layout = MapLayout.Badlands, FogOfWar = false });
+            SetLast(new SkirmishSetup { HouseRules = "", Layout = MapLayout.Badlands, FogOfWar = false });
             yield return MatchScene.Load(MapLayout.Badlands);
             yield return SimWait.SceneStarted(4);
             Assert.IsFalse(FogOfWar.On, "switched off");

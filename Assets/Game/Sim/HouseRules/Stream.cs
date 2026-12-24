@@ -30,6 +30,8 @@ namespace AgeOfVillages.Sim
         public int levelPercent;
         /// <summary>Percent more health and damage on a trail for each enemy tower that has fallen there.</summary>
         public int towerPercent;
+        /// <summary>How many of a town's first soldiers a campaign's bonus makes stronger (see CampaignMatchHook).</summary>
+        public int firstSoldiers;
         /// <summary>Everything onto one trail: how long, and the wait from its start to the next.</summary>
         public int allTicks, allWaitTicks;
         /// <summary>The bot throws everything onto one trail from this tick on.</summary>
@@ -414,7 +416,7 @@ namespace AgeOfVillages.Sim
         }
 
         /// <summary>A soldier of this kind out of the building's door down this trail, as strong as the building makes it; null with no room.</summary>
-        internal static Unit Field(MatchState s, GameDefs d, Building b, int lane, int unit)
+        public static Unit Field(MatchState s, GameDefs d, Building b, int lane, int unit)
         {
             var def = d.buildings[b.Def];
             var door = new TilePos(b.Origin.X + def.width / 2, b.Origin.Y + def.height / 2);
@@ -423,8 +425,8 @@ namespace AgeOfVillages.Sim
             string row = d.units[unit].preferredRow;
             int line = row == "Back" ? d.rules.boardRows - 1 : row == "Middle" ? d.rules.boardRows / 2 : 0;
             int wide = Math.Max(1, d.rules.boardCols / Lanes.Count(s.Map));
-            int towers = d.houseRules.stream.towerPercent * FallenTowers(s, d, b.Owner, lane);
-            int hpBetter = towers + Better(s, d, b, unit, "hp"), dmgBetter = towers + Better(s, d, b, unit, "damage");
+            int extra = d.houseRules.stream.towerPercent * FallenTowers(s, d, b.Owner, lane) + CampaignMatchHook.FirstSoldiers(s, d, b.Owner);
+            int hpBetter = extra + Better(s, d, b, unit, "hp"), dmgBetter = extra + Better(s, d, b, unit, "damage");
             return WaveSystem.Field(s, d, b.Owner, line * d.rules.boardCols + lane * wide + s.NextEntityId % wide, unit, lane, 1, tile, hpBetter, dmgBetter, 0);
         }
 

@@ -13,12 +13,12 @@ namespace AgeOfVillages.View.Tests
     /// <summary>
     /// The skirmish setup goes map, people, flag; one step shows at a time. The owner's decisions (23 Dec): only the
     /// strongest maps, each with its own weather (no picker); the flag is the player's own name and logo, look only;
-    /// no posse pick; in a core build no house rules or big fights. The match starts in the core game on the map's weather.
+    /// no posse pick, no house rules or big fights. The match starts in the core game on the map's weather.
     /// With AOV_TEXT_SHOTS=folder each step is written there at 1366 x 768.
     /// </summary>
     public class SkirmishStepsTest
     {
-        static readonly string[] SetupKeys = { SkirmishSetup.RaceKey, SkirmishSetup.RivalRaceKey, SkirmishSetup.HouseRulesKey, Banners.NameKey, Banners.LogoKey };
+        static readonly string[] SetupKeys = { SkirmishSetup.RaceKey, SkirmishSetup.RivalRaceKey, Banners.NameKey, Banners.LogoKey };
         readonly System.Collections.Generic.Dictionary<string, string> kept = new System.Collections.Generic.Dictionary<string, string>();
 
         static string Folder { get { return System.Environment.GetEnvironmentVariable("AOV_TEXT_SHOTS"); } }
@@ -33,13 +33,11 @@ namespace AgeOfVillages.View.Tests
                 if (PlayerPrefs.HasKey(key)) kept[key] = PlayerPrefs.GetString(key);
                 PlayerPrefs.DeleteKey(key);
             }
-            SkirmishSetup.CoreInEditor = true; // as the core build opens
         }
 
         [TearDown]
         public void PutSetupPicksBack()
         {
-            SkirmishSetup.CoreInEditor = false;
             Banners.Clear();
             foreach (var key in SetupKeys)
             {
@@ -66,9 +64,8 @@ namespace AgeOfVillages.View.Tests
             Assert.AreEqual(5, root.Q("map-row").childCount, "a ticket for each of the five maps");
             Assert.IsNull(root.Q("map-" + MapLayout.ThunderheadStrand), "the rest are saved for later");
             Assert.IsNull(root.Q<Button>("weather-clear"), "no weather picker");
-            Assert.IsNull(root.Q<Button>("rule-none"), "no house rules in the core build");
+            Assert.IsNull(root.Q<Button>("rule-none"), "no house rules");
             Assert.IsNull(root.Q("fights-row"), "nor big fights");
-            Assert.AreEqual(Stream.Id, menu.HouseRulePick, "the core game");
             menu.PickMap(MapLayout.Badlands);
             yield return null;
             Assert.AreEqual("dust", menu.Weather, "Badlands has its dust");

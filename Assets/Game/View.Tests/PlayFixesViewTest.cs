@@ -18,12 +18,11 @@ namespace AgeOfVillages.View.Tests
         [SetUp]
         public void Ready()
         {
-            kept = new KeptPrefs(GameSettings.TutorialOfferedKey, SkirmishSetup.HouseRulesKey, SkirmishSetup.FogOfWarKey, SkirmishSetup.RaceKey, SkirmishSetup.RivalRaceKey);
+            kept = new KeptPrefs(GameSettings.TutorialOfferedKey, Banners.NameKey, Banners.LogoKey, SkirmishSetup.DifficultyKey, SkirmishSetup.FogOfWarKey, SkirmishSetup.RaceKey, SkirmishSetup.RivalRaceKey);
             PlayerPrefs.SetInt(GameSettings.TutorialOfferedKey, 1);
             rootBefore = SaveSlots.RootOverride;
             saves = Path.Combine(Application.temporaryCachePath, "play-fixes");
             SaveSlots.RootOverride = saves;
-            SkirmishSetup.CoreInEditor = true;
         }
 
         [TearDown]
@@ -32,7 +31,6 @@ namespace AgeOfVillages.View.Tests
             kept.Dispose();
             SaveSlots.RootOverride = rootBefore;
             if (Directory.Exists(saves)) Directory.Delete(saves, true);
-            SkirmishSetup.CoreInEditor = false;
             typeof(SkirmishSetup).GetProperty("Last").SetValue(null, null);
             StreamBoard.SetOpen(false);
         }

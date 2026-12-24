@@ -163,13 +163,13 @@
         {
           "id": "ride",
           "part": "idea",
-          "line": "Nobody holds Saltgrass Flats. Pick it, ride in, and fight.",
-          "hint": "Click the lit region, press Attack, then Fight it.",
-          "after": "Won by your own hand. The Flats wear your colour now.",
+          "line": "Nobody holds Saltgrass Flats. Pick it and ride in.",
+          "hint": "Click the lit region, press Attack, then Settle it.",
+          "after": "Won. The Flats wear your colour now.",
           "until": "owner flats",
           "region": "flats",
-          "point": "campaign-fight|campaign-attack",
-          "unlock": ["fight"]
+          "point": "campaign-settle|campaign-attack",
+          "unlock": ["settle"]
         },
         {
           "id": "reach",
@@ -180,8 +180,6 @@
           "until": "owner kettle",
           "region": "kettle",
           "point": "campaign-settle|campaign-attack",
-          "unlock": ["settle"],
-          "close": ["fight"],
           "start": ["fresh"]
         },
         {
@@ -374,7 +372,7 @@
           "part": "idea",
           "line": "Buy picked men under Supplies, then take Gull Rock.",
           "hint": "Open Supplies, buy Picked men, close it, and attack.",
-          "after": "Same rock, same day. A stronger first wave won it.",
+          "after": "Same rock, same day. Stronger first soldiers won it.",
           "until": "owner gull",
           "wrong": "Thrown back again. Buy the picked men first.",
           "unlock": ["supplies", "buy:FirstWave"],
@@ -584,7 +582,6 @@
         "attack",
         "settle",
         "food",
-        "fight",
         "gold",
         "income",
         "special",

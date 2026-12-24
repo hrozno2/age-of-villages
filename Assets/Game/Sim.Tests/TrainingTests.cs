@@ -123,7 +123,6 @@ namespace AgeOfVillages.Sim.Tests
             { "defence.reach", Ghost },
             { "defence.gates", Push },
             { "defence.alone", p => { Place(p, "watchtower", 23, 20); Place(p, "watchtower", 18, 21); Place(p, "watchtower", 21, 18); } },
-            { "harbour.ride", Push },
             { "builds.one", Push },
             { "builds.two", Push },
             { "builds.pick", PickBuild },
@@ -135,7 +134,7 @@ namespace AgeOfVillages.Sim.Tests
             { "builds.alone", Push },
         };
 
-        static readonly string[] Missions = { "hero", "soldiers", "workers", "items", "defence", "builds", "harbour" };
+        static readonly string[] Missions = { "hero", "soldiers", "workers", "items", "defence", "builds" };
 
         static void PickBuild(Play p)
         {

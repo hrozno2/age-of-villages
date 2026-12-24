@@ -128,7 +128,7 @@ namespace AgeOfVillages.View
         /// <summary>The menu's Tutorial: one ordinary core-game match on Badlands against the easiest town, with the deputy's tips.</summary>
         public static void StartGuided(int seed)
         {
-            StartSkirmish(new SkirmishSetup { Layout = MapLayout.Badlands, Seed = seed, HouseRules = "stream", Difficulty = Difficulty.Tenderfoot });
+            StartSkirmish(new SkirmishSetup { Layout = MapLayout.Badlands, Seed = seed, Difficulty = Difficulty.Tenderfoot });
             Guided = true; // after StartNew, which clears it; the scene loads on the next frame
         }
 
@@ -179,6 +179,11 @@ namespace AgeOfVillages.View
             if (save == null)
             {
                 info.Text = SaveSlots.Title(slot) + "  -  this file can't be read, it no longer loads";
+                return info;
+            }
+            if (SaveSlots.OldRules(save) && (save.Extra(CampaignBattle.SaveKey) == null || save.Winner != Winner.None)) // an unfinished campaign battle starts over
+            {
+                info.Text = SaveSlots.Title(slot) + "  -  saved under the old rules, it no longer loads";
                 return info;
             }
             info.Loads = true;

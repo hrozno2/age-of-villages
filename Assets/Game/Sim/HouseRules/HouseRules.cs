@@ -58,7 +58,7 @@ namespace AgeOfVillages.Sim
         public int[] AllLane = new int[2], AllTicks = new int[2], AllWait = new int[2];
         public List<Hawk> Hawks = new List<Hawk>();
         /// <summary>Soldier upgrades: done (player * 1000 + upgrade) and being researched.</summary>
-        public List<int> Upgraded = new List<int>();
+        [SaveDef(DefList.Upgrade)] public List<int> Upgraded = new List<int>();
         public List<UpgradeJob> Researching = new List<UpgradeJob>();
         /// <summary>Per hero: the percent the soldiers beside it add, its buff (-1 none) and the ticks that lasts.</summary>
         public int[] HeroHelp = new int[0], BuffOf = new int[0], BuffTicks = new int[0];
@@ -85,9 +85,11 @@ namespace AgeOfVillages.Sim
         public int[] Squad = { -1, -1 }, SquadAsked = { -1, -1 };
         /// <summary>The build board (see BuildBoard), per player: the build, the Town and Boomtown sides (-1 none yet), the
         /// points earned, the soldiers sent (for squads) and the ticks toward the next stampede.</summary>
-        public int[] BoardPick = { -1, -1 }, BoardTown = { -1, -1 }, BoardBoom = { -1, -1 }, BoardEarned = new int[2], BoardSent = new int[2], BoardStampede = new int[2];
+        [SaveDef(DefList.Build)] public int[] BoardPick = { -1, -1 };
+        public int[] BoardTown = { -1, -1 }, BoardBoom = { -1, -1 }, BoardEarned = new int[2], BoardSent = new int[2], BoardStampede = new int[2];
         /// <summary>Perks bought (player * 1000 + perk); soldiers that came back once (unit ids) and those waiting to.</summary>
-        public List<int> BoardPerks = new List<int>(), BoardRevived = new List<int>();
+        [SaveDef(DefList.Perk)] public List<int> BoardPerks = new List<int>();
+        public List<int> BoardRevived = new List<int>();
         public List<Revival> BoardRevivals = new List<Revival>();
         /// <summary>Per player, for the balance report: machines that went off (Orcs), Groves planted and lost and the health they gave back (Elves).</summary>
         public int[] Blown = new int[2], GrovesPlanted = new int[2], GrovesFelled = new int[2], GroveHealed = new int[2];

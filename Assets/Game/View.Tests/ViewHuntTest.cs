@@ -34,6 +34,7 @@ namespace AgeOfVillages.View.Tests
         [TearDown]
         public void PutThingsBack()
         {
+            typeof(SkirmishSetup).GetProperty("Last").SetValue(null, null); // the next test may open a match by itself
             if (inputChanged)
             {
                 InputSystem.settings.backgroundBehavior = keptBackground;
