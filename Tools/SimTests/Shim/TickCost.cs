@@ -4,7 +4,7 @@
 //   BAL_TICK=sums   part PART's share of the matches of Same(): a checksum every 100 ticks, a whole save every 600
 //   BAL_TICK=trace  part PART's match of Cost(), sampled a thousand times a second from tick BAL_FROM on (.NET's own event pipe)
 //   BAL_TICK=compare  the match BAL_GAMES[PART] of Cost() on this one machine with the rules of each commit in BAL_COMMITS (a,b,c);
-//                   with BAL_WRAP=default (or Class.Method,...) in a copy with a clock round each of these functions too
+//                   a game written w2 instead of 2: only the last commit, in a copy with a clock round each function of Inside too
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -258,7 +258,7 @@ namespace AgeOfVillages.Sim.Tests
             string mode = Env("BAL_TICK", "cost");
             if (mode == "profile") { Profile(); return; }
             if (mode == "trace") { TraceOf(Cost()[int.Parse(Env("BAL_GAMES", "2,3,11,12").Split(',')[EnvInt("PART", 0)])]); return; }
-            if (mode == "compare") { Compare(int.Parse(Env("BAL_GAMES", "0,2,3,4,10,11,12,13").Split(',')[EnvInt("PART", 0)])); return; }
+            if (mode == "compare") { Compare(Env("BAL_GAMES", "0,2,3,4,10,11,12,13").Split(',')[EnvInt("PART", 0)]); return; }
             int part = EnvInt("BAL_PART", EnvInt("PART", 0)), parts = EnvInt("PARTS", 1);
             var games = mode == "cost" ? Cost() : Same();
             var log = new StringBuilder("machine: " + Machine() + "\n");
@@ -380,17 +380,20 @@ namespace AgeOfVillages.Sim.Tests
             + "GatherSystem.Raids,GatherSystem.SyncHaulers,GatherSystem.Act,GatherSystem.WalkTo,StreamNeighbours.Refresh,StreamKinds.Step,StreamUpgrades.Step,StreamSpoils.Step,StreamLate.Step,StreamHeroes.Step,StreamPlaces.Step,StreamSquadPath.Step,StreamItems.Step,StreamRaces.Step,StreamDeep.Step,"
             + "BuildBoard.Step,Camps.Step,Walls.InsideMask,Defence.GuardSpots,Placement.Validate,BotController.Think";
 
-        static void Compare(int game)
+        static void Compare(string which)
         {
+            bool inside = which[0] == 'w';
+            int game = int.Parse(which.TrimStart('w'));
             string here = Directory.GetCurrentDirectory();
             int n = 0;
-            foreach (string sha in Env("BAL_COMMITS", "").Split(','))
+            var commits = Env("BAL_COMMITS", "").Split(',');
+            foreach (string sha in inside ? new[] { commits[commits.Length - 1] } : commits)
             {
                 string at = "/tmp/compare-" + n;
                 string script = "set -e; cd '" + here + "'; git fetch -q --depth 1 origin " + sha + "; rm -rf " + at + "; git worktree add -q --detach " + at + " " + sha
                     + "; cp Tools/SimTests/Shim/TickCost.cs " + at + "/Tools/SimTests/Shim/; cp Tools/SimTests/SimTests.csproj " + at + "/Tools/SimTests/; cd " + at
-                    + (Env("BAL_WRAP", "") == "" ? "" : "; python3 '" + here + "/Tools/SimTests/tickwrap.py' . " + (Env("BAL_WRAP", "") == "default" ? Inside : Env("BAL_WRAP", "")))
-                    + "; dotnet test Tools/SimTests -v q --nologo --filter FullyQualifiedName~TickCost.Measure; cp out/tick-cost-" + game + ".txt '" + here + "/out/compare-" + game + "-" + n + "-" + sha + ".txt'";
+                    + (inside ? "; python3 '" + here + "/Tools/SimTests/tickwrap.py' . " + Inside : "")
+                    + "; dotnet test Tools/SimTests -v q --nologo --filter FullyQualifiedName~TickCost.Measure; cp out/tick-cost-" + game + ".txt '" + here + "/out/compare-" + which + "-" + n + "-" + sha + ".txt'";
                 n++;
                 var start = new ProcessStartInfo("env") { RedirectStandardOutput = true, RedirectStandardError = true };
                 foreach (var x in new[] { "-i", "HOME=" + Environment.GetEnvironmentVariable("HOME"), "PATH=" + Environment.GetEnvironmentVariable("PATH"), "DOTNET_ROOT=" + Environment.GetEnvironmentVariable("DOTNET_ROOT"),
@@ -401,7 +404,7 @@ namespace AgeOfVillages.Sim.Tests
                     string text = p.StandardOutput.ReadToEnd() + p.StandardError.ReadToEnd();
                     p.WaitForExit();
                     Console.WriteLine(sha + " exit " + p.ExitCode + (p.ExitCode == 0 ? "" : "\n" + text));
-                    if (p.ExitCode != 0) File.WriteAllText(OutFile("compare-" + game + "-" + sha + "-failed.txt"), text);
+                    if (p.ExitCode != 0) File.WriteAllText(OutFile("compare-" + which + "-" + sha + "-failed.txt"), text);
                 }
             }
         }
