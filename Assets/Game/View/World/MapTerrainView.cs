@@ -229,13 +229,19 @@ namespace AgeOfVillages.View
         }
 
         // A bridge: planks laid across the way its lane runs, as long and wide as its tiles reach, a rail down each side.
-        // One not carrying a lane (a pier) lies square to the map. The river runs on under it.
+        // One that carries no lane (a pier, a cross of walks) is planked tile by tile. The river runs on under it.
         static void Deck(MeshKit kit, MapDef map, Crossing c)
         {
             var mid = WorldSpace.TileCenter(c.Centre);
+            float top = WorldGround.Height(mid.x, mid.z) + Lift;
+            if (c.Lane < 0)
+            {
+                foreach (int t in c.Tiles) kit.Block(new Vector3(t % map.Width + 0.5f, top, t / map.Width + 0.5f), new Vector3(1.02f, 0.12f, 1.02f), Swatch.TimberDark, Swatch.Plank);
+                return;
+            }
             var along = Vector3.forward;
             float best = float.MaxValue;
-            var way = c.Lane >= 0 ? map.Lanes[c.Lane].Waypoints : new TilePos[0];
+            var way = map.Lanes[c.Lane].Waypoints;
             for (int i = 0; i + 1 < way.Length; i++)
             {
                 Vector3 a = WorldSpace.TileCenter(way[i]), ab = WorldSpace.TileCenter(way[i + 1]) - a;
@@ -252,7 +258,7 @@ namespace AgeOfVillages.View
             }
             a0 -= 0.5f; a1 += 0.5f; w0 -= 0.5f; w1 += 0.5f;
             const float Plank = 0.42f;
-            float top = WorldGround.Height(mid.x, mid.z) + Lift, half = (w1 - w0) * 0.5f;
+            float half = (w1 - w0) * 0.5f;
             kit.Push(mid + across * ((w0 + w1) * 0.5f), Mathf.Atan2(along.x, along.z) * Mathf.Rad2Deg);
             int n = 0;
             for (float u = a0; u < a1; u += Plank, n++)
