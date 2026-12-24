@@ -473,6 +473,7 @@ namespace AgeOfVillages.View
 
         static Spec Finish(Spec s, string name, Vector2 footprint, float height, bool building)
         {
+            if (building && variant > 0) body.Repaint(RoofTones, variant);
             s.Body = body.ToMesh(name);
             s.Glow = glow.VertexCount > 0 ? glow.ToMesh(name + " glow") : null;
             s.Lit = lit.VertexCount > 0 ? lit.ToMesh(name + " windows") : null;
