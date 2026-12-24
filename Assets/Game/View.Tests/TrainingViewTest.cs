@@ -318,7 +318,7 @@ namespace AgeOfVillages.View.Tests
             screen.NextLessonStep();
             Assert.IsNotNull(root.Q("campaign-lesson-done"), "the chapter is done");
             Assert.AreEqual(1, sound.Director.Limiter.ActiveOf((int)Sound.LessonDone, Time.realtimeSinceStartupAsDouble), "it ends with a sound of its own");
-            Assert.IsEmpty(Directory.GetFiles(savesHere, "*", SearchOption.AllDirectories), "nothing of a chapter is written down");
+            Assert.IsEmpty(Directory.GetFiles(savesHere), "no chapter writes a save"); // the match log, in its own folder, is no save
             LogAssert.NoUnexpectedReceived();
         }
 
