@@ -68,8 +68,6 @@
       "ownChip": "{name} finished", "ownTitle": "Your {name} stands", "ownMeaning": "Your heroes can use what it gives them now." },
     { "kind": "signature", "enemyChip": "Enemy signature", "enemyTitle": "{hero} completes {name}", "enemyMeaning": "That hero now fights at full strength. Do not meet it alone.",
       "ownChip": "Signature done", "ownTitle": "{hero} completes {name}", "ownMeaning": "Your hero's build is whole. Time to take a fight." },
-    { "kind": "objective", "enemyChip": "They won {name}", "enemyTitle": "The enemy wins {name}", "enemyMeaning": "They carry its reward. Win the next one.",
-      "ownChip": "You won {name}", "ownTitle": "You win {name}", "ownMeaning": "Your side carries its reward." },
     { "kind": "breakin", "enemyChip": "They broke in", "enemyTitle": "The enemy is in your town", "enemyMeaning": "Your buildings are under the gun. Call the heroes home or wall the gap.",
       "ownChip": "We broke in", "ownTitle": "Your riders are in their town", "ownMeaning": "Their buildings are open. Hit the hall while you can." },
     { "kind": "herokill", "enemyChip": "{name} is down", "enemyTitle": "{hero} drops your {name}", "enemyMeaning": "You are a gun short until the ride back. Hold the towers.",
