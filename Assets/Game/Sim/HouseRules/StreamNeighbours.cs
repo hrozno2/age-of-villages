@@ -108,7 +108,7 @@ namespace AgeOfVillages.Sim
                     Building friend = null;
                     foreach (var b in s.Buildings)
                     {
-                        if (b.Owner != a.Owner || b.Hp <= 0 || b.Def == a.Def || !In(d, pairs[k].b, b.Def) || !Touch(d.buildings[a.Def], a.Origin.X, a.Origin.Y, d.buildings[b.Def], b.Origin)) continue;
+                        if (b.Owner != a.Owner || b.Hp <= 0 || b.Def == a.Def || !Touch(d.buildings[a.Def], a.Origin.X, a.Origin.Y, d.buildings[b.Def], b.Origin) || !In(d, pairs[k].b, b.Def)) continue;
                         if (pairs[k].effect == Mill && Mills.FieldOf(s, d, b) != a) continue; // a mill grinds for one field
                         if (friend == null || (!Ready(s, d, friend) && Ready(s, d, b))) friend = b;
                     }
@@ -267,7 +267,8 @@ namespace AgeOfVillages.Sim
             {
                 if (wait[p] > 0) { wait[p]--; continue; }
                 if (s.Tick % 10 != 0) continue;
-                var raid = Pairs(d).Find(x => x.when == Raid && ForRace(s, d, p, x));
+                NeighbourPair raid = null;
+                foreach (var x in Pairs(d)) if (raid == null && x.when == Raid && ForRace(s, d, p, x)) raid = x; // no lambda: it would be made anew every tick
                 if (raid == null || !Defence.EnemyInZone(s, d, p, out _)) continue;
                 wait[p] = raid.every;
                 Extra(s, d, p, Raid);
