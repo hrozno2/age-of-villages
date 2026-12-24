@@ -19,7 +19,7 @@ namespace AgeOfVillages.Sim
     }
 
     /// <summary>
-    /// Elves: Groves. A cheap building by a trail on the town's own side of the map; the town's soldiers beside one heal,
+    /// Elves: Groves. A cheap building by a trail on the town's own side of the map that grows by itself, without the builder; the town's soldiers beside one heal,
     /// and enemy soldiers that pass attack it.
     /// </summary>
     public static class StreamElves
@@ -82,11 +82,25 @@ namespace AgeOfVillages.Sim
             return best;
         }
 
-        /// <summary>Every pulse: each hurt soldier beside a finished Grove of its town heals; two Groves heal no more than one.</summary>
+        // Groves on their way up: buildTicks and they stand.
+        static void Grow(MatchState s, GameDefs d, int ticks)
+        {
+            foreach (var b in s.Buildings)
+            {
+                if (b.Complete || b.Hp <= 0 || !IsGrove(d, b.Def)) continue;
+                int all = Math.Max(1, d.buildings[b.Def].buildTicks), step = Math.Min(ticks, all - b.BuildProgress);
+                b.BuildProgress += step;
+                b.Hp = Math.Min(TownTech.MaxHp(s, d, b), b.Hp + TownTech.MaxHp(s, d, b) * step / all);
+                b.Complete = b.BuildProgress >= all;
+            }
+        }
+
+        /// <summary>Every pulse: Groves grow, and each hurt soldier beside a finished Grove of its town heals; two Groves heal no more than one.</summary>
         public static void Step(MatchState s, GameDefs d)
         {
             var r = Rules(d);
             if (r == null || r.everyTicks < 1 || s.Tick % r.everyTicks != 0) return;
+            Grow(s, d, r.everyTicks);
             foreach (var u in s.Units)
             {
                 if (u.IsHero || u.Hp <= 0 || u.Hp >= u.MaxHp || u.Owner < 0 || u.Owner >= s.Players.Length || !ByGrove(s, d, u)) continue;
@@ -126,7 +140,7 @@ namespace AgeOfVillages.Sim
         /// <summary>The bot plants beside its own foremost tower on the trail with the fewest Groves, and plants again what is felled.</summary>
         internal static void Bot(MatchState s, GameDefs d, int player, List<Command> output)
         {
-            if (Rules(d) == null || !StreamRaces.Is(s, d, player, StreamRaces.Elf) || s.HouseRules.FreeBuilding[player] == 0 || s.Builders[player].Queue.Count > 1) return;
+            if (Rules(d) == null || !StreamRaces.Is(s, d, player, StreamRaces.Elf) || s.HouseRules.FreeBuilding[player] == 0) return;
             int def = DefIndex.Building(d, Rules(d).building), lanes = Lanes.Count(s.Map), count = Count(s, d, player);
             if (def < 0 || count >= Most(s, d, player) || s.Players[player].Wood < d.buildings[def].costWood * 1000) return;
             var groves = new int[lanes];

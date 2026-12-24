@@ -73,7 +73,7 @@ namespace AgeOfVillages.Sim
             var p = s.Players[player];
             FactionSystem.BuildingCost(s, d, player, def, out int costWood, out int costGold); // factions round
             if (p.Wood < costWood * 1000 || p.Gold < costGold * 1000) return PlacementResult.CannotAfford;
-            if (PeoplesSystem.SkipsZone(s, d, def)) return PlacementResult.Ok; // peoples round: a slung post is thrown, so no builder has to reach it
+            if (PeoplesSystem.SkipsZone(s, d, def) || StreamElves.IsGrove(d, def)) return PlacementResult.Ok; // peoples round: a slung post is thrown and a Grove grows by itself, so no builder has to reach it
 
             // Walls round: a gate site is open to its own side, so it seals and strands nothing.
             var blocked = Walls.IsGateDef(s, def) ? new Rect { X = origin.X, Y = origin.Y } : site;
