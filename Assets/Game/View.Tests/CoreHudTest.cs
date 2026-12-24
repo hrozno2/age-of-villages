@@ -474,8 +474,8 @@ namespace AgeOfVillages.View.Tests
             var tower = s.Buildings.First(b => b.Owner == runner.HumanPlayer && d.buildings[b.Def].laneTier > 0 && d.buildings[b.Def].id != Placement.TownHallId);
             tower.Hp -= 10;
             yield return SimWait.Ticks(runner, 3);
-            int line = Enumerable.Range(0, EventFeed.Current.Count).First(i => EventFeed.Current.TextOf(i).EndsWith("tower is under attack"));
-            Assert.AreEqual("Look", Object.FindAnyObjectByType<HudController>().Root.Q("news-" + line).Q<Button>(className: "news__do").text);
+            var line = Object.FindAnyObjectByType<HudController>().Root.Query(className: "news--log").ToList().First(r => r.Q<Label>(className: "news__text").text.EndsWith("tower is under attack"));
+            Assert.AreEqual("Look", line.Q<Button>(className: "news__do").text);
         }
 
         // A choice that worked is seen once, over the town hall, then it is gone (coordinator, 24 Dec).
