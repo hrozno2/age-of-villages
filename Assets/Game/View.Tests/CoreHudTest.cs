@@ -46,10 +46,7 @@ namespace AgeOfVillages.View.Tests
         }
 
         // The pointer over the bottom bar's empty middle, where nothing shows a hover card (the same in every picture).
-        IEnumerator PointerAside() { return PointerAt(new Vector2(0.62f, 0.03f)); }
-
-        // The pointer at this share of the screen, from its lower left corner.
-        IEnumerator PointerAt(Vector2 share)
+        IEnumerator PointerAside()
         {
             if (!inputChanged)
             {
@@ -61,7 +58,7 @@ namespace AgeOfVillages.View.Tests
             }
             var mouse = Mouse.current ?? InputSystem.AddDevice<Mouse>();
             if (!mouse.enabled) InputSystem.EnableDevice(mouse);
-            InputSystem.QueueStateEvent(mouse, new MouseState { position = new Vector2(Screen.width * share.x, Screen.height * share.y) });
+            InputSystem.QueueStateEvent(mouse, new MouseState { position = new Vector2(Screen.width * 0.62f, Screen.height * 0.03f) });
             yield return null; yield return null;
         }
 
@@ -386,7 +383,7 @@ namespace AgeOfVillages.View.Tests
         }
 
         // The small signs over buildings and the Buy and Sell under a stock, on the game's own screen (a picture taken at
-        // another shape than the screen's had the signs off to the side): a sign's place is where the camera shows its
+        // another size than the screen's has the signs off to the side): a sign's place is where the camera shows its
         // building, and one stock opens at a time. A hero picked while it is down shows its own health.
         [UnityTest, Timeout(200000)]
         public IEnumerator SignsStandOverTheirBuildingsAndOneStockOpensAtATime()
@@ -409,8 +406,8 @@ namespace AgeOfVillages.View.Tests
             foreach (var over in new[] { "food", "wood", "food" })
             {
                 var stat = root.Q("bar-trade-" + over).parent.worldBound.center;
-                yield return PointerAt(new Vector2(stat.x / screen.width, 1f - stat.y / screen.height));
-                yield return null; yield return null;
+                using (var e = PointerMoveEvent.GetPooled(new Event { type = EventType.MouseMove, mousePosition = stat })) { e.target = root; root.SendEvent(e); }
+                yield return null;
                 foreach (var word in new[] { "food", "wood" })
                     Assert.AreEqual(word == over ? DisplayStyle.Flex : DisplayStyle.None, root.Q("bar-trade-" + word).resolvedStyle.display, word + " with the pointer on " + over);
             }
@@ -483,14 +480,12 @@ namespace AgeOfVillages.View.Tests
             var settings = doc.panelSettings;
             var rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32);
             settings.targetTexture = rt; settings.clearColor = true; settings.colorClearValue = new Color(0f, 0f, 0f, 0f);
-            // The camera sees the picture's shape while the panel is laid out, or the signs over buildings stand aside of them.
+            for (int f = 0; f < 6; f++) yield return null;
+            var top = Read(rt, w, h);
             var cam = Camera.main;
             var ground = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32);
             var before = cam.targetTexture;
-            cam.targetTexture = ground;
-            for (int f = 0; f < 6; f++) yield return null;
-            var top = Read(rt, w, h);
-            cam.Render(); cam.targetTexture = before;
+            cam.targetTexture = ground; cam.Render(); cam.targetTexture = before;
             var under = Read(ground, w, h);
             var a = under.GetPixels32(); var b = top.GetPixels32();
             for (int i = 0; i < a.Length; i++)

@@ -178,7 +178,7 @@
 .hud--core .info-card--group #info-body, .hud--core .info-card--group #info-side { display: none; }
 
 /* A building's card in the lower bar: smaller pictures on its buttons. */
-.hud--core #building-slot .info-side { width: 200px; }
+.hud--core #building-slot .info-side { width: 200px; padding-bottom: 14px; }
 .hud--core #info-card.pn .action-button { width: 50px; }
 .hud--core #info-card.pn .action-button__face { width: 38px; height: 38px; }
 .hud--core #info-card.pn .action-button__icon, .hud--core #info-card.pn .action-button__image { width: 24px; height: 24px; }
