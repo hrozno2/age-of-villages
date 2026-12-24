@@ -88,7 +88,7 @@ namespace AgeOfVillages.View
         // stones; the side's ribbon round the old one and its banner before it.
         static void Grove(Swatch team)
         {
-            var leaves = CottonGreen.Toward(Hue(0xA6BE52), 0.6f);
+            var leaves = CottonGreen.Toward(Hue(0x7F9A4C), 0.4f);
             Spread(body, 11, body.Fine ? 2 : 1, leaves, BarkPale, 2.45f, 0.82f, 0.75f, 0.17f, 0.1f, Leaf.LeafTwig, 5, 0.3f, 0f);
             for (int side = -1; side <= 1; side += 2)
             {

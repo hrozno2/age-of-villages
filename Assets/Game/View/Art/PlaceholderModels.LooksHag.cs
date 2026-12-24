@@ -59,6 +59,8 @@ namespace AgeOfVillages.View
             var top = RoofTop(at);
             Cauldron(top + Vector3.down * 0.5f, 0.5f);
             at.Top = Mathf.Max(at.Top, top.y + 0.5f);
+            // On the brick hall the clock tower hides it: one more boils on each wing.
+            for (int side = -1; side <= 1 && at.Level == 3; side += 2) Cauldron(new Vector3(side * 0.95f, body.HeightAt(side * 0.95f, 0.1f) - 0.1f, 0.1f), 0.52f);
         }
 
         static void ThatchRoof(in LookRoof r)
