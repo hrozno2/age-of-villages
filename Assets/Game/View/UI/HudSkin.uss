@@ -398,14 +398,9 @@
 .end-screen.victory .end-card__title { color: var(--sage-dark); }
 .end-screen.defeat .end-card__title { color: var(--blood); }
 .end-card__subtitle { font-size: var(--size-label); color: var(--paper-ink-dim); }
-.end-card__length { font-size: var(--size-body); color: var(--paper-ink-dim); letter-spacing: 1px; }
 /* Five buttons fit one row of the widest card; on a narrow screen they wrap, centred, and never leave the card. */
 .end-card__buttons { margin-top: var(--space-2); flex-wrap: wrap; justify-content: center; }
 .end-card__buttons > .menu-button { min-width: 150px; padding-left: 14px; padding-right: 14px; }
-
-/* The better side of a row is a sage chip as well as green ink, so it reads without the colour. */
-.end-summary__value.end-summary__value--good { color: var(--sage-dark); background-color: rgba(63, 90, 46, 0.2); border-radius: var(--radius-sm); }
-.end-summary__value.end-summary__value--bad { color: var(--blood); }
 
 .pause-card { min-width: 320px; padding: 22px 36px 22px 36px; }
 .pause-card__title { font-size: 40px; letter-spacing: 0; color: var(--paper-ink); }
@@ -507,4 +502,4 @@
 /* Pause: the settings rows as ledger lines on the paper. */
 .pause-card .settings__key { color: var(--paper-ink); }
 .pause-card .settings__value { color: var(--paper-ink); }
-.end-card__subtitle, .end-card__length { -unity-text-align: middle-center; }
+.end-card__subtitle { -unity-text-align: middle-center; }
