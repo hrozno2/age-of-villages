@@ -52,6 +52,7 @@ namespace AgeOfVillages.View
             fe = FrontendText.Load();
             seed = RandomSeed();
             LoadChoices();
+            LanGame.Changed += LanChanged;
             if (GetComponent<MenuAudio>() == null) gameObject.AddComponent<MenuAudio>();
         }
 
@@ -62,7 +63,7 @@ namespace AgeOfVillages.View
         void OnDestroy()
         {
             ClearPreviews();
-            UnhookLan();
+            LanGame.Changed -= LanChanged;
             if (FrontendUi.Nav == nav) FrontendUi.Nav = null;
             if (MenuTip.Current == tip) MenuTip.Current = null;
         }
@@ -89,6 +90,7 @@ namespace AgeOfVillages.View
             FrontendUi.Nav = nav;
             ShowTitle();
             if (MatchLaunch.OpenLessons) { MatchLaunch.OpenLessons = false; ShowLessons(); } // a lesson goes back to the list
+            if (MatchLaunch.OpenLan) { MatchLaunch.OpenLan = false; if (LanGame.State == LanGame.Phase.Lobby) ShowLanLobby(); else ShowLanJoin(); } // a LAN match back to its people
             if (CampaignBattle.ReturnToCampaign && CampaignScreens.Factory != null) ShowCampaign(); // the campaign screen takes the flag
             // The scene opens from black.
             fader.AddToClassList("fe-fader--on");
