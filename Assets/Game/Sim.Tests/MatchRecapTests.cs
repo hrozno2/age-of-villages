@@ -46,7 +46,7 @@ namespace AgeOfVillages.Sim.Tests
                 var own = s.Heroes.Where(h => h.Owner == p).ToList();
                 long toHeroes = own.Sum(h => (long)s.Stats.ToHeroes[h.Index]), toBuildings = own.Sum(h => (long)s.Stats.ToBuildings[h.Index]);
                 Console.WriteLine("side " + p + (Sides.Won(s, p) ? " won" : " lost") + " at " + s.Tick / 600 + ":" + s.Tick / 10 % 60 + ", sent " + st.SoldiersSent + ", lost " + MatchRecap.SoldiersLost(s, p) + ", towers taken " + MatchRecap.TowersTaken(s, d, p)
-                    + ", spots " + MatchRecap.SpotsHeld(s, d, p) + ", heroes fallen " + Count(s, MomentKind.HeroFell, p) + ", monsters " + s.Lane.BossKills[p] + ", gold " + st.GoldEarned / 1000 + ", idle gold " + st.IdleGoldTicks / 10 + " s, full stores " + st.FullStoreTicks / 10 + " s, empty trails " + string.Join("/", st.EmptyTrail.Select(x => x / 10))
+                    + ", heroes fallen " + Count(s, MomentKind.HeroFell, p) + ", monsters " + s.Lane.BossKills[p] + ", gold " + st.GoldEarned / 1000 + ", idle gold " + st.IdleGoldTicks / 10 + " s, full stores " + st.FullStoreTicks / 10 + " s, empty trails " + string.Join("/", st.EmptyTrail.Select(x => x / 10))
                     + " s, to heroes " + toHeroes + " of " + heroesLost[1 - p] + ", to buildings " + toBuildings + " of " + buildingsLost[1 - p] + ", tips " + string.Join(" ", MatchRecap.Tips(s, d, p).Select(t => t.Kind)));
                 Assert.AreEqual(sent[p], st.SoldiersSent, "soldiers");
                 Assert.That(MatchRecap.SoldiersLost(s, p), Is.InRange(1, sent[p]));

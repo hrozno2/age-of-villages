@@ -47,14 +47,6 @@ namespace AgeOfVillages.Sim
             return n;
         }
 
-        /// <summary>Trails on which this side's soldiers start at a tower they took (see <see cref="Stream.WonSpot"/>).</summary>
-        public static int SpotsHeld(MatchState s, GameDefs d, int player)
-        {
-            int n = 0;
-            for (int l = 0; l < Lanes.Count(s.Map); l++) if (Stream.WonSpot(s, d, player, l, out _)) n++;
-            return n;
-        }
-
         // ---- The line of time ----
 
         /// <summary>

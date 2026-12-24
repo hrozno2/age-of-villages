@@ -155,7 +155,6 @@ namespace AgeOfVillages.View
             Row(table, "Play style", PlayStyle(s, d, me), PlayStyle(s, d, them));
             Compare(table, "Town Hall level", TownTech.HallTier(s, me), TownTech.HallTier(s, them));
             Compare(table, "Towers taken", MatchRecap.TowersTaken(s, d, me), MatchRecap.TowersTaken(s, d, them));
-            Compare(table, "Spots held at the end", MatchRecap.SpotsHeld(s, d, me), MatchRecap.SpotsHeld(s, d, them));
             Compare(table, "Great monsters beaten", s.Lane.BossKills[me], s.Lane.BossKills[them]);
             if (!MatchRecap.Whole(s)) return; // an older save did not count these
             SideStats a = MatchStats.Of(s, me), b = MatchStats.Of(s, them);

@@ -68,13 +68,13 @@ namespace AgeOfVillages.View.Tests
             yield return Page("Their Town Hall fell at 12:00.", "3-won");
             Assert.AreEqual("Victory", Root.Q<Label>("end-title").text);
             Assert.That(Root.Query(className: "end-line__point").ToList().Count, Is.InRange(1, MatchRecap.MostPoints));
-            Assert.AreEqual(9, Root.Q("end-summary-table").childCount, "a head and eight numbers");
+            Assert.AreEqual(8, Root.Q("end-summary-table").childCount, "a head and seven numbers");
             Assert.AreEqual(10, Root.Q("end-page").Query(className: "portrait").ToList().Count, "ten heroes");
 
             // The pointer rests on an item: its card tells what it is, over the page.
             var item = Root.Q("end-page").Q(className: "item-slot__icon").parent;
             using (var enter = PointerEnterEvent.GetPooled()) { enter.target = item; item.SendEvent(enter); }
-            for (float until = Time.realtimeSinceStartup + 0.5f; Time.realtimeSinceStartup < until;) yield return null;
+            for (float until = Time.realtimeSinceStartup + 2f; !HoverCard.Open && Time.realtimeSinceStartup < until;) yield return null;
             Assert.IsTrue(HoverCard.Open);
             Assert.AreEqual(item.tooltip, HoverCard.Shown.Title);
             var hud = HoverCard.Card.parent;
@@ -92,7 +92,7 @@ namespace AgeOfVillages.View.Tests
             yield return Page("Their Town Hall fell at 12:00.", "5-older-save");
             Assert.IsNull(Root.Q("end-line"));
             Assert.AreEqual(20, Root.Q("end-page").Query<Label>().Where(l => l.text == "–").ToList().Count, "the damage of ten heroes");
-            Assert.AreEqual(6, Root.Q("end-summary-table").childCount, "gold and soldiers are left out");
+            Assert.AreEqual(5, Root.Q("end-summary-table").childCount, "gold and soldiers are left out");
 
             s.Winner = Winner.Draw;
             Assert.AreEqual("Both towns fell at the same moment, at 12:00.", EndPage.Headline(s, d, 0));
