@@ -470,7 +470,7 @@ namespace AgeOfVillages.View.Tests
             hud.BuildBar.Reveal(sheriff); placement.Begin(sheriff);
             yield return MouseTo(OnScreen(hall), 0); yield return Frames(5);
             Say("ghost over the hall: " + placement.Result);
-            Words("refused spot", root.Q("world-labels"));
+            Words("refused spot", root.Q("placement-reason"));
             yield return Shot("match-03-refused", 1366, 768);
             yield return ClickAt(OnScreen(hall));
             Listen();
@@ -524,6 +524,7 @@ namespace AgeOfVillages.View.Tests
             yield return Until(24000, me);
             Say("winner " + s.Winner + ", lines " + said);
             Time.timeScale = 1f;
+            yield return new WaitForSecondsRealtime(3.5f); // a Town Hall is seen to fall first
             yield return Frames(90);
             Words("end", root);
             yield return Shot("match-30-end");
