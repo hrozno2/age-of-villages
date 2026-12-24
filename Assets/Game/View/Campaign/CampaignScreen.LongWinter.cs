@@ -52,7 +52,7 @@ namespace AgeOfVillages.View
                 if (fought < 0 || fought == won - 1) at = end;
             }
             var foot = MenuUi.Box("menu-row menu-row--end", card);
-            foot.Add(FrontendUi.Button("winter-back", "Back", () => { MenuSounds.Back(); ShowPick(); }, false, null, true));
+            foot.Add(FrontendUi.Button("winter-back", "Back", ShowPick, false));
             FrontendArt.Skin(card);
             // The newest letter first in view, once the list knows its heights.
             EventCallback<GeometryChangedEvent> show = null;
