@@ -73,6 +73,21 @@ namespace AgeOfVillages.Sim.Tests
         }
 
         [Test]
+        public void AGroveGrowsByItselfWhileTheBuilderWorksElsewhere()
+        {
+            var m = New("elf");
+            Send(m, new PlaceBuilding { Player = 0, Def = DefIndex.Building(m.Defs, "grove"), Origin = Site(m, "grove") });
+            Assert.AreEqual(0, m.State.Builders[0].Queue.Count, "no work for the builder");
+            var b = m.State.Buildings.Last();
+            int ticks = m.Defs.buildings[b.Def].buildTicks;
+            Run(m, ticks / 2);
+            Assert.IsFalse(b.Complete);
+            Run(m, ticks / 2 + 10);
+            Assert.IsTrue(b.Complete);
+            Assert.AreEqual(TownTech.MaxHp(m.State, m.Defs, b), b.Hp);
+        }
+
+        [Test]
         public void EnemySoldiersThatPassFellAGrove()
         {
             var m = New("elf");

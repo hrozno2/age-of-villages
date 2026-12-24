@@ -19,7 +19,7 @@ namespace AgeOfVillages.Sim
     }
 
     /// <summary>
-    /// Elves: Groves. A cheap building by a trail on the town's own side of the map; the town's soldiers beside one heal,
+    /// Elves: Groves. A cheap building by a trail on the town's own side of the map that grows by itself, without the builder; the town's soldiers beside one heal,
     /// and enemy soldiers that pass attack it.
     /// </summary>
     public static class StreamElves
@@ -82,11 +82,25 @@ namespace AgeOfVillages.Sim
             return best;
         }
 
-        /// <summary>Every pulse: each hurt soldier beside a finished Grove of its town heals; two Groves heal no more than one.</summary>
+        // Groves on their way up: buildTicks and they stand.
+        static void Grow(MatchState s, GameDefs d, int ticks)
+        {
+            foreach (var b in s.Buildings)
+            {
+                if (b.Complete || b.Hp <= 0 || !IsGrove(d, b.Def)) continue;
+                int all = Math.Max(1, d.buildings[b.Def].buildTicks), step = Math.Min(ticks, all - b.BuildProgress);
+                b.BuildProgress += step;
+                b.Hp = Math.Min(TownTech.MaxHp(s, d, b), b.Hp + TownTech.MaxHp(s, d, b) * step / all);
+                b.Complete = b.BuildProgress >= all;
+            }
+        }
+
+        /// <summary>Every pulse: Groves grow, and each hurt soldier beside a finished Grove of its town heals; two Groves heal no more than one.</summary>
         public static void Step(MatchState s, GameDefs d)
         {
             var r = Rules(d);
             if (r == null || r.everyTicks < 1 || s.Tick % r.everyTicks != 0) return;
+            Grow(s, d, r.everyTicks);
             foreach (var u in s.Units)
             {
                 if (u.IsHero || u.Hp <= 0 || u.Hp >= u.MaxHp || u.Owner < 0 || u.Owner >= s.Players.Length || !ByGrove(s, d, u)) continue;
@@ -126,7 +140,7 @@ namespace AgeOfVillages.Sim
         /// <summary>The bot plants beside its own foremost tower on the trail with the fewest Groves, and plants again what is felled.</summary>
         internal static void Bot(MatchState s, GameDefs d, int player, List<Command> output)
         {
-            if (Rules(d) == null || !StreamRaces.Is(s, d, player, StreamRaces.Elf) || s.HouseRules.FreeBuilding[player] == 0 || s.Builders[player].Queue.Count > 1) return;
+            if (Rules(d) == null || !StreamRaces.Is(s, d, player, StreamRaces.Elf) || s.HouseRules.FreeBuilding[player] == 0) return;
             int def = DefIndex.Building(d, Rules(d).building), lanes = Lanes.Count(s.Map), count = Count(s, d, player);
             if (def < 0 || count >= Most(s, d, player) || s.Players[player].Wood < d.buildings[def].costWood * 1000) return;
             var groves = new int[lanes];
@@ -140,17 +154,20 @@ namespace AgeOfVillages.Sim
                 }
         }
 
-        // The free place nearest the player's foremost tower still standing on the trail (its hall without one).
+        // The free place nearest a spot five tiles behind the player's foremost tower still standing on the trail (its hall without one).
         static bool BotSite(MatchState s, GameDefs d, int player, int def, int lane, out TilePos site)
         {
-            var front = s.Map.TownHalls[player];
+            var hall = s.Map.TownHalls[player];
+            var front = hall;
             int tier = int.MaxValue;
             foreach (var b in s.Buildings)
             {
                 int t = d.buildings[b.Def].laneTier;
                 if (b.Owner == player && b.Hp > 0 && b.Lane == lane && (t == 1 || t == 2) && t < tier) { tier = t; front = b.Origin; }
             }
-            for (int ring = 1; ring <= 10; ring++)
+            int far = Math.Max(1, Math.Max(Math.Abs(hall.X - front.X), Math.Abs(hall.Y - front.Y)));
+            front = new TilePos(front.X + (hall.X - front.X) * 5 / far, front.Y + (hall.Y - front.Y) * 5 / far);
+            for (int ring = 0; ring <= 10; ring++)
                 for (int y = front.Y - ring; y <= front.Y + ring; y++)
                     for (int x = front.X - ring; x <= front.X + ring; x++)
                     {
