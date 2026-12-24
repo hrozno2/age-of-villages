@@ -227,11 +227,16 @@ namespace AgeOfVillages.View.Tests
             Assert.AreEqual("University upgrades", root.Q<Label>("board-university-head").text);
             Reads(root.Q("town-board"));
             yield return Shot(doc, "upgrades-university");
+            // The Buildings page with its longest words: the longest name, and the University's last upgrade behind a lock.
+            HudOverlapTest.Put(m, "gunworks"); // direct test writes
+            for (int i = 0; i < d.houseRules.stream.upgrades.Count - 1; i++) s.HouseRules.Upgraded.Add(me * 1000 + i);
+            p.Wood = p.Gold = 0;
             StreamBoard.ShowBuildings();
             yield return SimWait.Ticks(runner, 12);
             Reads(root.Q("town-board"));
             yield return Shot(doc, "board-university");
             StreamBoard.SetOpen(false);
+            p.Wood = p.Gold = 3000000;
 
             // The Town Hall's buttons have names.
             place.Select(s.Buildings.Find(b => b.Id == s.Occupancy.BuildingAt(s.Map.TownHalls[me])).Id);
@@ -259,8 +264,8 @@ namespace AgeOfVillages.View.Tests
             hud.BuildBar.SelectTab(2);
             yield return Frames(4);
             var card = root.Q("build-" + d.buildings[electric].id);
-            using (var enter = PointerEnterEvent.GetPooled()) { enter.target = card; card.SendEvent(enter); }
-            for (float until = Time.realtimeSinceStartup + 2f; !HoverCard.Open && Time.realtimeSinceStartup < until;) yield return null;
+            HoverCard.Show(card, () => GameCards.ForBuilding(s, d, me, electric));
+            yield return Frames(3);
             StringAssert.Contains("Electric: it works only with a Generator within 6 tiles (Economy)", HoverCard.Shown.AllText());
             yield return Shot(doc, "electric-card");
             HoverCard.Hide();

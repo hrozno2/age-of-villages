@@ -47,7 +47,7 @@ namespace AgeOfVillages.View
         Button allLevel;
         Label allLevelText, allWhy;
         PriceTag allPrice;
-        Label hallName, hallText, hallWhy, upgradeHead, universityHead;
+        Label hallName, hallText, hallWhy, trailHead, universityHead;
         Button hallUp;
         PriceTag hallPrice;
         readonly List<Line> lines = new List<Line>(), upLines = new List<Line>();
@@ -64,7 +64,7 @@ namespace AgeOfVillages.View
             if (old != null) old.RemoveFromHierarchy();
             window = StreamControls.Panel(WindowName);
             var w = window.style;
-            w.position = Position.Absolute; w.top = 106; w.right = 8; w.width = 646; w.bottom = 236;
+            w.position = Position.Absolute; w.top = 106; w.right = 8; w.width = 620; w.bottom = 236;
             w.paddingLeft = w.paddingRight = 8; w.paddingTop = 6; w.paddingBottom = 6;
 
             var head = StreamControls.Row(window);
@@ -100,7 +100,7 @@ namespace AgeOfVillages.View
             allWhy.style.flexShrink = 0;
             var cols = StreamControls.Row(buildingsPage);
             cols.style.flexShrink = 0;
-            Head(cols, "Building", 150); Head(cols, "Trail", 202); Head(cols, "Next level", 166); upgradeHead = Head(cols, "Next upgrade", 120);
+            Head(cols, "Building", 166); trailHead = Head(cols, "Trail", 230); Head(cols, "Next level", 166);
             var scroll = new ScrollView(ScrollViewMode.Vertical) { name = "board-rows", horizontalScrollerVisibility = ScrollerVisibility.Hidden };
             scroll.style.flexGrow = 1; scroll.style.flexShrink = 1;
             buildingsPage.Add(scroll);
@@ -234,7 +234,7 @@ namespace AgeOfVillages.View
             allLevel.tooltip = "Starts the next level of as many of them as your wood and gold pay for, cheapest first";
             allWhy.text = ids.Count == 0 ? "No soldier buildings or workshops yet" : ups.Count > 0 ? "" : StreamControls.WhyNoLevel(s, d, me, ids);
             foreach (var line in lines) FillLine(s, d, me, line, lanes, blocked);
-            upgradeHead.visible = lines.Exists(x => x.Upgrade >= 0); // only a University fills that column
+            trailHead.text = lines.Exists(x => x.Upgrade >= 0) ? "Trail or next upgrade" : "Trail"; // a University has no trail: its upgrade stands there
         }
 
         void LayOut(MatchState s, GameDefs d, List<int> ids)
@@ -249,14 +249,14 @@ namespace AgeOfVillages.View
                 row.style.paddingTop = row.style.paddingBottom = 2;
                 if (i % 2 == 1) row.style.backgroundColor = new Color(1f, 1f, 1f, 0.05f);
                 line.Name = StreamControls.Word("", 14, row);
-                line.Name.style.width = 150; line.Name.style.overflow = Overflow.Hidden;
+                line.Name.style.width = 166; line.Name.style.overflow = Overflow.Hidden;
                 line.Name.style.flexShrink = 0;
                 line.Name.pickingMode = PickingMode.Position;
                 line.Name.AddToClassList("board-row__name");
                 line.Name.tooltip = "Show it on the map";
                 int show = ids[i];
                 line.Name.RegisterCallback<ClickEvent>(_ => { var b = runner.Match.State.Buildings.Find(x => x.Id == show); if (b != null) MatchNews.Look(WorldSpace.TileCenter(b.Origin)); });
-                var trails = new VisualElement(); trails.style.flexDirection = FlexDirection.Row; trails.style.width = 202; trails.style.flexShrink = 0;
+                var trails = new VisualElement(); trails.style.flexDirection = FlexDirection.Row; trails.style.width = 230; trails.style.flexShrink = 0;
                 row.Add(trails);
                 if (Stream.LaneOf(s, ids[i]) >= 0)
                     for (int l = 0; l < 4; l++)
@@ -269,7 +269,7 @@ namespace AgeOfVillages.View
                 int bid = ids[i];
                 line.Level = Priced(row, "board-level-" + bid, out line.LevelText, out line.LevelPrice, () => Level(bid));
                 line.Level.style.width = 162; line.Level.style.flexShrink = 0;
-                line.Up = Priced(row, "board-upgrade-" + bid, out line.UpText, out line.UpPrice, () => Upgrade(line));
+                line.Up = Priced(line.Lanes.Count > 0 ? row : trails, "board-upgrade-" + bid, out line.UpText, out line.UpPrice, () => Upgrade(line));
                 line.Up.style.flexShrink = 1; line.Up.style.flexGrow = 1; line.Up.style.overflow = Overflow.Hidden;
                 line.UpText.style.flexShrink = 1; line.UpText.style.overflow = Overflow.Hidden; line.UpText.style.textOverflow = TextOverflow.Ellipsis;
                 line.UpPrice.style.flexShrink = 0;
