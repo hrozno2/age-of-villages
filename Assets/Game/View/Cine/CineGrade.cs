@@ -66,43 +66,4 @@ namespace AgeOfVillages.View.Cine
             if (profile != null) Object.Destroy(profile);
         }
     }
-
-    /// <summary>The clock's strike: a bell made in code once (a few inharmonic partials with a long decay), played
-    /// on the director's own audio source.</summary>
-    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
-    public static class CineBell
-    {
-        static AudioClip clip;
-
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() { clip = null; }
-
-        public static AudioClip Clip
-        {
-            get
-            {
-                if (clip != null) return clip;
-                const int rate = 22050;
-                int n = rate * 3;
-                var x = new float[n];
-                // Partials of a bell (hum, prime, tierce, quint, nominal) over a 220 Hz strike tone.
-                float[] ratio = { 0.5f, 1f, 1.19f, 1.5f, 2f, 2.74f, 3.76f };
-                float[] gain = { 0.35f, 0.5f, 0.28f, 0.18f, 0.32f, 0.12f, 0.08f };
-                float[] decay = { 0.9f, 1.4f, 1.9f, 2.4f, 2.2f, 3.6f, 5f };
-                const float f0 = 220f;
-                for (int i = 0; i < n; i++)
-                {
-                    float t = i / (float)rate;
-                    float v = 0f;
-                    for (int k = 0; k < ratio.Length; k++)
-                        v += gain[k] * Mathf.Exp(-t * decay[k]) * Mathf.Sin(2f * Mathf.PI * f0 * ratio[k] * t + k);
-                    float attack = Mathf.Clamp01(t / 0.004f);
-                    x[i] = v * attack * 0.45f;
-                }
-                clip = AudioClip.Create("Cine bell", n, 1, rate, false);
-                clip.SetData(x, 0);
-                return clip;
-            }
-        }
-    }
 }

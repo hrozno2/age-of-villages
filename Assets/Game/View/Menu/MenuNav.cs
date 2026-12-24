@@ -174,7 +174,7 @@ namespace AgeOfVillages.View
         // The ring got somewhere by key or pad: it ticks, a list scrolls to it, and its hover text opens.
         void Arrived()
         {
-            MenuSounds.Hover();
+            Sfx.Play(Sound.UiHover);
             var list = current.GetFirstAncestorOfType<ScrollView>();
             if (list != null) list.ScrollTo(current);
             if (Moved != null) Moved(current);

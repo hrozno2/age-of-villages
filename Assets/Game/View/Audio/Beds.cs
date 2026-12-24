@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace AgeOfVillages.View
 {
     /// <summary>The looping ambience beds: a wind per kind of map, the positional loops (a campfire, river water, surf, lava) and the weathers.</summary>
-    public enum Bed : byte { WindDesert, WindCanyon, WindPlains, Campfire, River, WindSnow, WindPrairie, Swamp, Shore, LavaField, Rain, Blizzard, Dust }
+    public enum Bed : byte { WindDesert, WindCanyon, WindPlains, Campfire, River, WindSnow, WindPrairie, Swamp, Shore, LavaField, Rain, Blizzard, Dust, Heat }
 
     /// <summary>
     /// Synthesises the ambience loops: each is rendered a little longer than its loop and the overlap faded into the
@@ -18,7 +18,7 @@ namespace AgeOfVillages.View
         const float TwoPi = Dsp.TwoPi;
 
         static readonly string[] Ids = { "amb.wind.desert", "amb.wind.canyon", "amb.wind.plains", "amb.campfire", "amb.river",
-            "amb.wind.snow", "amb.wind.prairie", "amb.swamp", "amb.shore", "amb.lava", "amb.rain", "amb.blizzard", "amb.dust" };
+            "amb.wind.snow", "amb.wind.prairie", "amb.swamp", "amb.shore", "amb.lava", "amb.rain", "amb.blizzard", "amb.dust", "amb.heat" };
         public static int Count { get { return Ids.Length; } }
         public static string Id(Bed b) { return Ids[(int)b]; }
 
@@ -56,6 +56,7 @@ namespace AgeOfVillages.View
                 case Bed.Rain: Rain(x, rate, ref rng); break;
                 case Bed.Blizzard: Wind(x, rate, seconds, ref rng, 380f, 900f, 1050f, 0.07f); Grass(x, rate, seconds, ref rng, 3200f, 0.07f); break;
                 case Bed.Dust: Wind(x, rate, seconds, ref rng, 330f, 620f, 2400f, 0.015f); Grass(x, rate, seconds, ref rng, 3600f, 0.12f); break;
+                case Bed.Heat: Heat(x, rate, seconds, ref rng); break;
             }
             Dsp.DcBlock(x, rate);
             var y = Dsp.CrossLoop(x, loop, cross);
@@ -162,6 +163,19 @@ namespace AgeOfVillages.View
             var wash = Svf.Of(1500f, 0.45f, rate); var soft = OnePole.Of(3200f, rate);
             for (int i = 0; i < x.Length; i++) { wash.Run(rng.Next()); x[i] = soft.Low(wash.Bp) * 0.5f + wash.Lp * 0.12f; }
             Bubbles(x, rate, ref rng, 30f, 900f, 1900f, 0.07f);
+        }
+
+        /// <summary>A heat wave: the air hums low, and far-off cicadas swell and fade over it.</summary>
+        static void Heat(float[] x, int rate, float seconds, ref Rng rng)
+        {
+            var hum = Svf.Of(190f, 2.5f, rate); var song = Svf.Of(2900f, 5f, rate);
+            for (int i = 0; i < x.Length; i++)
+            {
+                float t = i / (float)rate;
+                float swell = 0.65f + 0.35f * (float)Math.Sin(TwoPi * 2f * t / seconds), rise = 0.5f + 0.5f * (float)Math.Sin(TwoPi * 3f * t / seconds + 2f);
+                hum.Run(rng.Next()); song.Run(rng.Next());
+                x[i] = hum.Bp * 1.2f * swell + song.Bp * 0.2f * rise * rise * (0.6f + 0.4f * (float)Math.Sin(TwoPi * 38f * t));
+            }
         }
 
         /// <summary>A campfire: a soft low roar, a bed of tiny crackles, and now and then a pop or a log settling.</summary>
