@@ -175,6 +175,80 @@ namespace AgeOfVillages.Sim.Tests
         }
 
         [Test]
+        public void BothCornersBuildAndSendAlike()
+        {
+            // A minute of the same orders for both towns, the far one's turned round the middle of the map; one every 7 ticks, so
+            // that the builders look for their way again wherever they are.
+            var m = New();
+            Rich(m);
+            var s = m.State;
+            int edge = s.Map.Width * Geo.Tile, soldiers = 0;
+            var ids = new[] { "sheriff", "house", "house", "saloon", "house", "house", "house", "house" };
+            for (int i = 0; i < 600; i++)
+            {
+                if (i % 7 == 0 && i / 7 < ids.Length)
+                {
+                    int def = DefIndex.Building(m.Defs, ids[i / 7]);
+                    var b = m.Defs.buildings[def];
+                    var hall = s.Map.TownHalls[0];
+                    var at = (from y in Enumerable.Range(hall.Y - 8, 12) from x in Enumerable.Range(hall.X - 8, 12) select new TilePos(x, y)).First(t => Placement.Validate(s, m.Defs, 0, def, t) == PlacementResult.Ok);
+                    m.Enqueue(new PlaceBuilding { Player = 0, Def = def, Origin = at });
+                    m.Enqueue(new PlaceBuilding { Player = 1, Def = def, Origin = new TilePos(s.Map.Width - b.width - at.X, s.Map.Height - b.height - at.Y) });
+                }
+                int last = s.NextEntityId;
+                m.Tick();
+                Assert.AreEqual((s.Builders[0].Pos.X, s.Builders[0].Pos.Y), (edge - s.Builders[1].Pos.X, edge - s.Builders[1].Pos.Y), "the builders at tick " + s.Tick);
+                var ours = s.Units.Find(u => u.Id >= last && u.Owner == 0 && !u.IsHero);
+                var theirs = s.Units.Find(u => u.Id >= last && u.Owner == 1 && !u.IsHero);
+                Assert.AreEqual(ours == null, theirs == null, "a soldier each at tick " + s.Tick);
+                if (ours == null) continue;
+                Assert.AreEqual((ours.Pos.X, ours.Pos.Y), (edge - theirs.Pos.X, edge - theirs.Pos.Y), "where they come out");
+                soldiers++;
+            }
+            Assert.Greater(soldiers, 3);
+        }
+
+        [Test]
+        public void WhichTownsUnitsMoveFirstChangesNothing()
+        {
+            Assert.AreEqual(ThreeMinutes(false), ThreeMinutes(true));
+        }
+
+        // Where everyone stands after three minutes of two computers, with either town's units first in the list all along.
+        static string ThreeMinutes(bool theirsFirst)
+        {
+            var m = New();
+            var s = m.State;
+            var bots = new[] { new BotController(1, 1), new BotController(0, 1) };
+            var orders = new System.Collections.Generic.List<Command>();
+            while (s.Tick < 1800)
+            {
+                orders.Clear();
+                if (s.Tick % MatchSession.BotThinkInterval == 0) foreach (var bot in bots) bot.Think(m, orders);
+                foreach (var c in orders) m.Enqueue(c);
+                if (theirsFirst) s.Units.Sort((a, b) => a.Owner != b.Owner ? b.Owner.CompareTo(a.Owner) : a.Id.CompareTo(b.Id));
+                m.Tick();
+            }
+            return string.Join("\n", s.Units.OrderBy(u => u.Id).Select(u => u.Owner + " " + u.Id + " at " + u.Pos.X + "," + u.Pos.Y + " health " + u.Hp));
+        }
+
+        [Test]
+        public void OnTwoTrailsTwoHeroesHoldEachAndOneRoams()
+        {
+            var d = TestWorld.LoadDefs();
+            foreach (var squad in d.houseRules.stream.squads)
+            {
+                var m = new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.BitterFlats, 1), Seed = 1, TeamSize = 5, HouseRules = "stream", Comps = new[] { squad.id, squad.id } }, d);
+                for (int p = 0; p < 2; p++)
+                {
+                    var hold = m.State.Heroes.Where(h => h.Owner == p && !TeamSystem.Of(m.State, h).Roams).ToList();
+                    Assert.AreEqual(2, hold.Count(h => h.Lane == 0), squad.id);
+                    Assert.AreEqual(2, hold.Count(h => h.Lane == 1), squad.id);
+                }
+            }
+        }
+
+        [Test]
         public void SoldiersFillTheTrailInsteadOfWalkingInFile()
         {
             var m = New();

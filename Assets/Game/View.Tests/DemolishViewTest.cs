@@ -7,7 +7,7 @@ using UnityEngine.UIElements;
 
 namespace AgeOfVillages.View.Tests
 {
-    // Demolish: the building panel offers Cancel on a planned building of ours, Demolish (asking "Sure?" first) on a
+    // Demolish: the building panel offers Cancel on a planned building of ours, Demolish (asking to click again) on a
     // finished one, and neither on the town hall or another town's building.
     public class DemolishViewTest
     {
