@@ -13,8 +13,8 @@ namespace AgeOfVillages.Sim
     /// </summary>
     public static class StreamGroups
     {
-        /// <summary>They stand in a loose square, Side by Side places Apart from each other, each within Hold of its own.</summary>
-        const int Side = 6, Apart = 700;
+        /// <summary>They stand Short tiles from the tower, which is beside the trail, in a loose square, Side by Side places Apart from each other, each within Hold of its own.</summary>
+        const int Short = 6, Side = 6, Apart = 700;
         internal const int Hold = 600;
 
         public static bool On(MatchState s, int player) { return Stream.On(s) && s.HouseRules.Groups[player]; }
@@ -38,7 +38,7 @@ namespace AgeOfVillages.Sim
             bool back = player == l.B && player != l.A;
             var own = Lanes.Front(s, d, player, lane);
             if (own != null && d.buildings[own.Def].id != Placement.TownHallId)
-                return StreamPlaces.ShortOf(s, lane, back, new Vec2i(own.Origin.X * Geo.Tile + d.buildings[own.Def].width * Geo.Tile / 2, own.Origin.Y * Geo.Tile + d.buildings[own.Def].height * Geo.Tile / 2), 3 * Geo.Tile);
+                return StreamPlaces.ShortOf(s, lane, back, new Vec2i(own.Origin.X * Geo.Tile + d.buildings[own.Def].width * Geo.Tile / 2, own.Origin.Y * Geo.Tile + d.buildings[own.Def].height * Geo.Tile / 2), Short * Geo.Tile);
             // From the far end toward the town: the last step before the land its wall can close in.
             return StreamPlaces.ShortOf(s, lane, !back, Defence.HallCentre(s, d, player), (r.townRadius[r.townRadius.Count - 1] + 4L) * Geo.Tile);
         }

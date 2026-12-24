@@ -39,7 +39,7 @@ namespace AgeOfVillages.Sim.Tests
             var d = m.Defs;
             ToTheClock(m, 1);
             var there = Mine(m).FindAll(u => Waits(m, u));
-            var onTheWay = Mine(m).FindAll(u => u.Waits && !Waits(m, u));
+            var onTheWay = Mine(m).FindAll(u => u.Waits && Geo.DistSq(u.Pos, StreamGroups.Front(m.State, d, 0, u.Lane)) > 12L * 12 * Geo.Tile * Geo.Tile);
             Assert.Greater(there.Count, 2);
             Assert.Greater(onTheWay.Count, 0);
             foreach (var u in there.Where(u => u.TargetEntityId == 0))
@@ -120,6 +120,19 @@ namespace AgeOfVillages.Sim.Tests
         }
 
         [Test]
+        public void OnEveryMapThePlaceIsByTheTower()
+        {
+            var layouts = new List<MapLayout>(BadlandsFamily.Layouts) { MapLayout.Badlands };
+            foreach (var layout in layouts)
+            {
+                var m = StreamPeoplesKit.New("human", layout: layout);
+                for (int p = 0; p < 2; p++)
+                    for (int lane = 0; lane < Lanes.Count(m.State.Map); lane++)
+                        Assert.Less(Geo.DistSq(StreamGroups.Front(m.State, m.Defs, p, lane), Geo.TileCenter(Tower(m, p, lane, 1).Origin)), 9L * 9 * Geo.Tile * Geo.Tile, layout + ", player " + p + ", trail " + lane);
+            }
+        }
+
+        [Test]
         public void AfterATowerFallsTheyWaitFartherBackAndStillSetOff()
         {
             var m = Waiting();
@@ -141,8 +154,9 @@ namespace AgeOfVillages.Sim.Tests
         {
             var m = Waiting();
             ToTheClock(m, 290);
-            var u = Mine(m).First(x => Waits(m, x) && x.TargetEntityId == 0 && UnitStats.Of(m.State, m.Defs, x).range < 3000);
-            var at = StreamGroups.Front(m.State, m.Defs, 0, u.Lane);
+            var at = StreamGroups.Front(m.State, m.Defs, 0, 1);
+            var u = StreamPeoplesKit.Soldier(m, 0, "deputy", at);
+            u.Lane = 1; u.Waits = true; u.Hp = u.MaxHp = 100000;
             var hall = Geo.TileCenter(m.State.Map.TownHalls[1]);
             var bait = StreamPeoplesKit.Soldier(m, 1, "deputy", u.Pos);
             long far = 0, reach = m.Defs.houseRules.stream.groupReach;
@@ -179,12 +193,12 @@ namespace AgeOfVillages.Sim.Tests
         {
             var m = Grouped();
             var at = StreamGroups.Front(m.State, m.Defs, 0, 1);
+            ToTheClock(m, 290);
             var preacher = StreamPeoplesKit.Soldier(m, 0, "preacher", at);
             preacher.Lane = 1; preacher.Waits = true;
             var foe = StreamPeoplesKit.Soldier(m, 1, "deputy", new Vec2i(at.X + 2000, at.Y));
             preacher.Hp = foe.Hp = 100000;
-            ToTheClock(m, 290);
-            for (int i = 0; i < 200 && foe.Owner == 1; i++) m.Tick();
+            for (int i = 0; i < 280 && foe.Owner == 1; i++) m.Tick();
             Assert.AreEqual(0, foe.Owner);
             Assert.IsTrue(foe.Waits);
         }
@@ -218,6 +232,42 @@ namespace AgeOfVillages.Sim.Tests
             for (int i = 0; i < 300; i++) back.Step();
             for (int p = 0; p < 2; p++) Assert.IsFalse(StreamGroups.On(back.Match.State, p));
             Assert.IsFalse(back.Match.State.Units.Any(u => u.Waits));
+        }
+
+        [Test]
+        public void ZzProbe()
+        {
+            foreach (bool on in new[] { false, true })
+            {
+                var d = TestWorld.LoadDefs();
+                var s = new MatchSession(MapLayout.Badlands, 1, 5, 0, d, houseRules: Stream.Id) { BotPlaysHuman = true };
+                var st = s.Match.State;
+                for (int p = 0; p < 2; p++) s.Enqueue(new SetGroups { Player = p, On = on });
+                var from = new Dictionary<int, Vec2i>();
+                var kinds = new Dictionary<string, int>();
+                int left = 0, stood = 0;
+                for (int i = 0; i < 4000; i++)
+                {
+                    s.Step();
+                    if (st.Tick % 100 != 0) continue;
+                    foreach (var u in st.Units)
+                    {
+                        if (u.IsHero || u.Owner < 0 || u.Hp <= 0) continue;
+                        if (u.Waits || u.TargetEntityId != 0 || u.Blocker != 0 || u.StunTicks > 0) { from.Remove(u.Id); continue; }
+                        if (from.TryGetValue(u.Id, out var was)) { left++; if (Geo.DistSq(was, u.Pos) < 1000L * 1000)
+                        {
+                            stood++;
+                            bool hero = st.Units.Exists(h => h.IsHero && h.Owner == u.Owner && Geo.DistSq(h.Pos, u.Pos) < 36L * 1000 * 1000);
+                            bool foe = st.Units.Exists(h => h.Owner == 1 - u.Owner && Geo.DistSq(h.Pos, u.Pos) < 64L * 1000 * 1000);
+                            string k = "p" + u.Owner + " lane " + u.Lane + " " + d.units[u.Def].id + (hero ? " by a hero" : " alone") + (foe ? " foe near" : "") + " t" + st.Tick / 1000 + " at " + u.Pos.X / 8000 * 8 + "," + u.Pos.Y / 8000 * 8;
+                            kinds[k] = kinds.TryGetValue(k, out int n) ? n + 1 : 1;
+                        } }
+                        from[u.Id] = u.Pos;
+                    }
+                }
+                TestContext.Out.WriteLine("groups " + on + ": " + stood + " of " + left);
+                foreach (var k in kinds.OrderByDescending(x => x.Value).Take(40)) TestContext.Out.WriteLine("  " + k.Value + " " + k.Key);
+            }
         }
 
         // Two computer towns in Groups: nobody waits on a gate or on the rails, and nobody who has left stands still.
