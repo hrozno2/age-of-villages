@@ -7,9 +7,9 @@ namespace AgeOfVillages.View
     /// <summary>
     /// Buildings lane: the life of every town, in one pass a frame over all building views, without allocating. It
     /// turns tower guns toward their targets with a recoil kick; swings hanging signs and lanterns, rocks pump rods and
-    /// nods horse heads; glows forge mouths, sparks Tesla gaps, lights lamps at dusk; pulses a building when it makes
-    /// something; and draws a hurt building's smoke and a badly hurt one's fire. Glows and flames are one
-    /// <see cref="QuadBatch"/>, smoke one pooled particle system. Graphics Low keeps only the guns, pulses and fire;
+    /// nods horse heads; glows forge mouths, sparks Tesla gaps, lights lamps at dusk; and
+    /// draws a hurt building's smoke and a badly hurt one's fire. Glows and flames are one
+    /// <see cref="QuadBatch"/>, smoke one pooled particle system. Graphics Low keeps only the guns and fire;
     /// Medium thins the smoke and sparks. Added by <see cref="BuildingViews"/>.
     /// </summary>
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
@@ -39,7 +39,6 @@ namespace AgeOfVillages.View
         static readonly Color32 ForgeOuter = new Color32(255, 120, 30, 150), ForgeInner = new Color32(255, 200, 90, 200);
         static readonly Color32 SparkBlue = new Color32(120, 210, 255, 230), SparkCore = new Color32(230, 250, 255, 255);
         static readonly Color32 FlameOuter = new Color32(255, 90, 20, 190), FlameInner = new Color32(255, 210, 80, 230);
-        static readonly Color32 PulseGold = new Color32(255, 220, 120, 255);
 
         void Awake() { views = GetComponent<BuildingViews>(); }
 
@@ -154,18 +153,6 @@ namespace AgeOfVillages.View
                             }
                         }
                     }
-                }
-                // Production: a warm flash over the roof that rises and fades.
-                float since = t - v.PulseAt;
-                if (since < 0.8f && v.Complete)
-                {
-                    float k = since / 0.8f;
-                    var p = v.transform.position + Vector3.up * (v.Parts.Height + 0.2f + k * 0.6f);
-                    float size = 0.25f + 0.35f * k;
-                    var c = PulseGold;
-                    c.a = (byte)(200f * (1f - k));
-                    glow.Billboard(p, right * size, up * size, c);
-                    glows++;
                 }
                 if (v.Damage > 0 && v.Complete && L != null && L.Frame != null) Burn(v, right, up, t, dt, low, ref glows, ref flames);
             }

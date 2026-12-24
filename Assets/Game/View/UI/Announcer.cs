@@ -17,7 +17,7 @@ namespace AgeOfVillages.View
         const int MaxQueue = 4;
 
         MatchRunner runner;
-        VisualElement region, poster, hud;
+        VisualElement region, poster;
         Label title, sub;
         VisualElement icon;
         string iconClass;
@@ -31,7 +31,6 @@ namespace AgeOfVillages.View
         public void Build(VisualElement root, MatchRunner runner)
         {
             this.runner = runner;
-            hud = root.Q("hud") ?? root;
             region = root.Q("announce");
             var old = region.Q("poster");
             if (old != null) old.RemoveFromHierarchy();
@@ -69,7 +68,7 @@ namespace AgeOfVillages.View
                 events = MatchEvents.Current;
                 if (events != null) events.Raised += OnEvent;
             }
-            if (hud.ClassListContains("hud--scoreboard")) { if (shownUntil > 0f) shownUntil += ViewClock.Delta; return; }
+            if (region.ClassListContains("hud--scoreboard")) { if (shownUntil > 0f) shownUntil += ViewClock.Delta; return; }
             float now = ViewClock.Time;
             if (shownUntil > 0f && now < shownUntil) return;
             if (queue.Count == 0)

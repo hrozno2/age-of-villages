@@ -17,7 +17,7 @@ namespace AgeOfVillages.View
         // Heroes
         HeroDeath, HeroRespawn, LevelUp, AbilityBurst, AbilityHymn, AbilityChain, AbilityStun, AbilityAmbush, AbilityCast,
         // The world and alerts
-        WaveHorn, ObjectiveHorn, AttackAlert, ThunderbirdCry, Thunder, HighNoonBell, Sundown, Bird, Creak,
+        WaveHorn, AttackAlert, ThunderbirdCry, Thunder, HighNoonBell, Sundown, Bird, Creak,
         // Interface
         UiHover, UiClick, UiOpen, UiClose, UiError, ChatBlip,
         // The second batch (recipes in Synth.World.cs). New sounds go at the END: the number seeds the noise, so a moved
@@ -28,6 +28,11 @@ namespace AgeOfVillages.View
         Surgery, Coyote, Grizzly, LanternEye, Mudjaw, Hollowback, ObjectiveWon, ObjectiveLost, TeamCall,
         PointTaken, MapWarning, Flood, Rockslide, Stampede, IceCrack, LavaBurst, MarshLight, SwitchLever,
         Drums, ThunderFar,
+        // The core game's own (recipes in Synth.Core.cs).
+        Cannon, Stick, Vial, PickBlow, Paws, Wings, Airship, Wreck,
+        Turns, Marches, RelicTaken, RelicHome, Jailed, JailBreak, ItemFired, BargainOffered, BargainDue,
+        Whirl, Fumes,
+        ChoiceWaits, LessonDone,
     }
 
     /// <summary>Which mixer bus a sound plays on; each has its own volume (see <see cref="SoundSettings"/>).</summary>
@@ -61,7 +66,7 @@ namespace AgeOfVillages.View
             new Entry("hero.death", 3), new Entry("hero.respawn", 3), new Entry("hero.levelUp", 3), new Entry("ability.burst", 3),
             new Entry("ability.hymn", 3), new Entry("ability.chain", 3), new Entry("ability.stun", 3), new Entry("ability.ambush", 3),
             new Entry("ability.cast", 3),
-            new Entry("alert.wave", 3), new Entry("alert.objective", 3), new Entry("alert.attack", 3), new Entry("world.thunderbirdCry", 3),
+            new Entry("alert.wave", 3), new Entry("alert.attack", 3), new Entry("world.thunderbirdCry", 3),
             new Entry("world.thunder", 3), new Entry("world.highNoonBell", 3), new Entry("world.sundown", 3),
             new Entry("amb.bird", 5, Bus.Ambience), new Entry("amb.creak", 4, Bus.Ambience),
             new Entry("ui.hover", 3, Bus.Ui), new Entry("ui.click", 4, Bus.Ui), new Entry("ui.open", 3, Bus.Ui), new Entry("ui.close", 3, Bus.Ui),
@@ -78,6 +83,12 @@ namespace AgeOfVillages.View
             new Entry("world.point", 3), new Entry("alert.world", 3), new Entry("world.flood", 3), new Entry("world.rockslide", 3),
             new Entry("world.stampede", 3), new Entry("world.iceCrack", 3), new Entry("world.lava", 3), new Entry("world.marsh", 3),
             new Entry("world.switch", 3), new Entry("world.drums", 3), new Entry("world.thunderFar", 3),
+            new Entry("weapon.cannon", 3), new Entry("weapon.stick", 3), new Entry("weapon.vial", 3), new Entry("hit.pick", 4),
+            new Entry("unit.paws", 4), new Entry("unit.wings", 3), new Entry("unit.airship", 3), new Entry("unit.wreck", 3),
+            new Entry("unit.turns", 3), new Entry("unit.marches", 3), new Entry("relic.taken", 3), new Entry("relic.home", 3),
+            new Entry("hero.jailed", 3), new Entry("hero.jailBreak", 3), new Entry("hero.item", 3), new Entry("bargain.offered", 3), new Entry("bargain.due", 3),
+            new Entry("ability.whirl", 3), new Entry("ability.fumes", 3),
+            new Entry("ui.choice", 3, Bus.Ui), new Entry("ui.lesson", 3, Bus.Ui),
         };
 
         public static int Count { get { return Table.Length; } }
@@ -103,7 +114,8 @@ namespace AgeOfVillages.View
         public static float[] Make(Sound s, int variant, int rate)
         {
             int v = Math.Max(0, Math.Min(Variants(s) - 1, variant));
-            var r = new Rng((int)s * 7919 + v * 104729 + 17);
+            int n = s < Sound.AttackAlert ? (int)s : (int)s + 1; // a sound before AttackAlert is gone: those after it keep their noise
+            var r = new Rng(n * 7919 + v * 104729 + 17);
             float k = VaryOf(v);
             float[] x;
             switch (s)
@@ -145,7 +157,6 @@ namespace AgeOfVillages.View
                 case Sound.AbilityAmbush: x = Ambush(rate, ref r, k); break;
                 case Sound.AbilityCast: x = Cast(rate, ref r, k); break;
                 case Sound.WaveHorn: x = Horn(rate, 146.83f * (1f + 0.004f * k), 196f, 1.7f); break;
-                case Sound.ObjectiveHorn: x = Horn(rate, 110f * (1f + 0.004f * k), 164.81f, 2.2f); break;
                 case Sound.AttackAlert: x = Triangle(rate, ref r, k); break;
                 case Sound.ThunderbirdCry: x = Cry(rate, ref r, k); break;
                 case Sound.Thunder: x = Thunder(rate, ref r); break;
@@ -159,7 +170,7 @@ namespace AgeOfVillages.View
                 case Sound.UiClose: x = Drawer(rate, ref r, false, k); break;
                 case Sound.UiError: x = ShutBox(rate, ref r, k); break;
                 case Sound.ChatBlip: x = Tick(rate, ref r, k); break;
-                default: x = MakeWorld(s, v, rate, ref r, k); break;
+                default: x = MakeCore(s, rate, ref r, k) ?? MakeWorld(s, v, rate, ref r, k); break;
             }
             Dsp.DcBlock(x, rate);
             Dsp.Fade(x, rate, 0.001f, 0.015f);
