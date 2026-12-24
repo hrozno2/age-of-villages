@@ -67,9 +67,10 @@ namespace AgeOfVillages.View
         /// <summary>
         /// A shop's false front from x0 to x1, looking south: corner posts, boards round a doorway and its windows, the props
         /// that keep it up from behind, and the faded sign. One sign in five still hangs over the door; it is the only solid
-        /// band above the belt. The others have come down into the street or lean at the wall's foot, where they hide nobody.
+        /// band above the belt. The others have come down into the street, or lean at the wall's foot where something stands
+        /// in the way, and hide nobody.
         /// </summary>
-        public static void FalseFront(MeshKit k, float x0, float x1, Vector3 at, string word, Swatch paint, int seed)
+        public static void FalseFront(MeshKit k, float x0, float x1, Vector3 at, string word, bool inTheWay, Swatch paint, int seed)
         {
             const float lintel = 1.27f, high = lintel + 0.31f;
             float w = x1 - x0, door = Mathf.Lerp(x0, x1, 0.38f + 0.24f * Gh(seed, 1)), half = Mathf.Min(0.34f, w * 0.17f), mid = (x0 + x1) * 0.5f;
@@ -95,7 +96,8 @@ namespace AgeOfVillages.View
             k.Beam(P(x0 - 0.04f, high - 0.17f), P(Mathf.Lerp(x0, x1, 0.55f + 0.5f * Gh(seed, 9)), high - 0.17f), 0.06f, Swatch.Weathered);
             foreach (float x in new[] { x0 + 0.12f, x1 - 0.12f }) k.Beam(P(x, high - 0.1f, 0.04f), P(x, 0.03f, 0.95f), 0.05f, Swatch.Weathered);
             k.Pop();
-            if (fate >= 0.2f) OldSign(k, P(mid, 0.07f, fate < 0.45f ? -0.3f : -0.56f), Quaternion.Euler(fate < 0.45f ? 46f : 88f, askew, 0f), Mathf.Min(w * 0.88f, 2.1f), word);
+            bool leans = inTheWay || fate < 0.45f;
+            if (fate >= 0.2f) OldSign(k, P(mid, 0.07f, leans ? -0.3f : -0.56f), Quaternion.Euler(leans ? 46f : 88f, askew, 0f), Mathf.Min(w * 0.88f, 2.1f), word);
             OldDoor(k, P(door, 0.08f, 0.2f), P(door + (Gh(seed, 10) - 0.5f) * 0.5f, 0.12f, 1.25f), Vector3.right * half * 0.85f, seed); // fallen in
             if (GraphicsQuality.Low) return;
             // What is left of the boardwalk before it.
@@ -409,16 +411,17 @@ namespace AgeOfVillages.View
             k.Pop();
         }
 
-        /// <summary>Dust and salt blown up against something: a low heap, longer than it is deep, its edge running out in tongues.</summary>
+        /// <summary>Dust and salt blown up against something: a low ridge that runs out flat all round.</summary>
         public static void DustDrift(MeshKit k, Vector3 at, float yaw, float wide, float deep, Swatch s, int seed)
         {
-            const float high = 0.11f;
+            const float high = 0.1f;
             int n = GraphicsQuality.Low ? 8 : 12, rings = GraphicsQuality.Low ? 2 : 3;
+            float own = Gh(seed, 0) * 6f;
             // From the crest (r 0) out to the ground (r 1), where it lies flat.
             Vector3 At(int i, float r)
             {
-                float a = i * Mathf.PI * 2f / n, reach = 0.5f * (0.75f + 0.5f * Gh(seed, i % n));
-                return new Vector3(Mathf.Cos(a) * wide * reach * r, high * (1f - r) * (1f - r) * (1f + 2f * r), Mathf.Sin(a) * deep * reach * r);
+                float a = i * Mathf.PI * 2f / n, reach = 0.5f + 0.05f * (Mathf.Sin(2f * a + own) + Mathf.Sin(3f * a - own));
+                return new Vector3(Mathf.Cos(a) * wide * reach * (0.35f + 0.65f * r), high * (1f - r) * (1f - r) * (1f + 2f * r), Mathf.Sin(a) * deep * reach * r);
             }
             Vector3 Up(int i, float r) { float a = i * Mathf.PI * 2f / n, slope = 6f * r * (1f - r) * high; return new Vector3(Mathf.Cos(a) * slope / wide * 2f, 1f, Mathf.Sin(a) * slope / deep * 2f).normalized; }
             k.Push(at, yaw, 1f);

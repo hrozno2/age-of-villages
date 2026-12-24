@@ -246,7 +246,9 @@ namespace AgeOfVillages.View
             var dust = biome == MapBiome.Salt ? Swatch.AllyBone : biome == MapBiome.Snow ? Swatch.Snow : biome == MapBiome.Ash ? Swatch.RockDark : Swatch.Dirt;
             PlaceholderModels.DustDrift(k, P((from + to) * 0.5f, 0f, z0 + 0.1f), R(5) * 40f - 20f, 0.9f, 0.6f, dust, seed);
             PlaceholderModels.DustDrift(k, P(x1 + 0.05f, 0f, z1 - 0.7f), 90f, 1.3f, 0.5f, dust, seed + 1);
-            if (h.Kind == Kind.Shop) PlaceholderModels.FalseFront(k, from, to, P(0f, 0f, z0 + 0.05f), h.Word, paint, seed);
+            bool inTheWay = false;
+            for (int x = from; x < to; x++) inTheWay |= Ruin(map, x, z0 - 1);
+            if (h.Kind == Kind.Shop) PlaceholderModels.FalseFront(k, from, to, P(0f, 0f, z0 + 0.05f), h.Word, inTheWay, paint, seed);
             else Gable(k, h, from, to, front, back, paint, post, R);
             for (int x = x0; x < x1; x++)
                 if (Has(x, z0) && (x < from || x >= to)) PlaceholderModels.BoardWall(k, P(x, 0f, z0 + 0.05f), P(x + 1f, 0f, z0 + 0.05f), 0.9f, 0.6f, 0.8f, seed + x, paint, true);
