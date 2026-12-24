@@ -9,16 +9,17 @@ namespace AgeOfVillages.View.Tests
     public static partial class LeaderClay
     {
         /// <summary>
-        /// The bust as a mesh: a net drawn over the clay with a knot every step centimetres, scale units a centimetre.
+        /// The part of a bust the studio's frame shows as a mesh, open at the back: a net drawn over the clay with a knot
+        /// every step centimetres, scale units a centimetre.
         /// Colours are linear, the gloss in their alpha; uv holds how open the place lies, how much light goes under it, and
         /// whether the studio's two lamps behind the figure (they throw no shadows of their own) reach it.
         /// </summary>
         public static Mesh Cast(string id, float step, float scale)
         {
-            var low = V(-27f, -27f, -17f);
-            int nx = CeilToInt(54f / step), ny = CeilToInt(47f / step), nz = CeilToInt(37f / step), nxy = nx * ny;
+            var low = V(-23f, -23f, -10f);
+            int nx = CeilToInt(46f / step), ny = CeilToInt(43f / step), nz = CeilToInt(30f / step), nxy = nx * ny;
             var d = new float[nxy * nz];
-            const int B = 8;
+            const int B = 4;
             // Block by block; a block whose middle is far from the clay is not looked at closer.
             Parallel.For(0, (nz + B - 1) / B, bz =>
             {
@@ -29,7 +30,7 @@ namespace AgeOfVillages.View.Tests
                         for (int z = bz * B; z < Min(nz, bz * B + B); z++)
                             for (int y = by; y < Min(ny, by + B); y++)
                                 for (int x = bx; x < Min(nx, bx + B); x++)
-                                    d[z * nxy + y * nx + x] = Abs(mid) > 2.6f ? mid : Bust(id, low + V(x, y, z) * step).D;
+                                    d[z * nxy + y * nx + x] = Abs(mid) > 1.3f ? mid : Bust(id, low + V(x, y, z) * step).D;
                     }
             });
 
@@ -68,20 +69,21 @@ namespace AgeOfVillages.View.Tests
             var normals = new Vector3[places.Length];
             var colors = new Color[places.Length];
             var open = new Vector4[places.Length];
-            // The lamps as the studio hangs them, seen from the eyes of a figure 82 centimetres tall and turned by 24 degrees.
+            // The studio's lamps and camera, seen from the eyes of a figure 82 centimetres tall and turned by 24 degrees.
             var turned = Quaternion.Euler(0f, 24f, 0f);
-            Vector3 rim = turned * V(65.6f, 28.7f, -73.8f), kick = turned * V(-73.8f, -20.5f, -49.2f);
+            Vector3 rim = turned * V(65.6f, 28.7f, -73.8f), kick = turned * V(-73.8f, -20.5f, -49.2f), viewer = turned * V(0f, 0.1f, 1f);
             Parallel.For(0, places.Length, k =>
             {
                 const float e = 0.05f;
                 var p = places[k];
                 var c = Bust(id, p);
                 var n = V(Bust(id, p + V(e, 0f, 0f)).D - c.D, Bust(id, p + V(0f, e, 0f)).D - c.D, Bust(id, p + V(0f, 0f, e)).D - c.D).normalized;
-                float sky = 1f, weight = 0.375f;
-                for (float h = 0.35f; h < 5f; h *= 2.3f, weight *= 0.72f) sky -= weight * Clamp01((h - Bust(id, p + n * h).D) / h);
                 places[k] = p * scale;
                 normals[k] = n;
                 colors[k] = new Color(c.C.x, c.C.y, c.C.z, c.Gloss);
+                if (Vector3.Dot(n, viewer) < -0.3f) return; // never seen
+                float sky = 1f, weight = 0.375f;
+                for (float h = 0.35f; h < 5f; h *= 2.3f, weight *= 0.72f) sky -= weight * Clamp01((h - Bust(id, p + n * h).D) / h);
                 open[k] = new Vector4(Clamp(sky, 0.08f, 1f), c.Skin, Reach(id, p, n, rim), Reach(id, p, n, kick));
             });
             var mesh = new Mesh

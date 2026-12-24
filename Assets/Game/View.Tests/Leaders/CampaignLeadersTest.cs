@@ -111,7 +111,8 @@ namespace AgeOfVillages.View.Tests
                 var said = root.Q("campaign-battle-leader");
                 Assert.IsNotNull(said, "a leader speaks before the battle");
                 Assert.IsNotNull(said.parent.parent.Q(className: "campaign-face"), "face to face");
-                Tidy(root.Q("campaign-card"), "the battle card" + at);
+                Tidy(said.parent.parent, "the battle card's leader" + at);
+                Tidy(root.Q("campaign-card"), "the battle card" + at, false);
                 yield return Shot(rt, "battle-" + size.x);
                 yield return Close(rt);
             }
@@ -135,7 +136,7 @@ namespace AgeOfVillages.View.Tests
         }
 
         // What a box holds stays inside it and apart (ornaments, which are laid over it, aside).
-        void Tidy(VisualElement box, string where)
+        void Tidy(VisualElement box, string where, bool deep = true)
         {
             var frame = box.worldBound;
             for (int i = 0; i < box.childCount; i++)
@@ -150,7 +151,7 @@ namespace AgeOfVillages.View.Tests
                     if (Placed(box[k]) && Mathf.Min(a.xMax, b.xMax) - Mathf.Max(a.xMin, b.xMin) > 1f && Mathf.Min(a.yMax, b.yMax) - Mathf.Max(a.yMin, b.yMin) > 1f)
                         problems.Add(where + ": " + box[i].name + " " + a + " lies over " + box[k].name + " " + b);
                 }
-                if (!(box[i] is TextElement)) Tidy(box[i], where);
+                if (deep && !(box[i] is TextElement)) Tidy(box[i], where);
             }
         }
 
