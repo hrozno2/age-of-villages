@@ -115,7 +115,7 @@ namespace AgeOfVillages.Sim
             int big = 0;
             foreach (var id in wish)
             {
-                int item = Fitting(s, d, h, wish, ShopSystem.ItemIndex(d, id));
+                int item = Fitting(s, d, h, wish, goals, ShopSystem.ItemIndex(d, id));
                 if (goals.Contains(item) || BuildBoard.OffSale(s, d, h.Owner, item)) continue;
                 if (d.shop.items[item].tier == 3 && ++big >= d.shop.heroSlots) break;
                 goals.Add(item);
@@ -123,15 +123,18 @@ namespace AgeOfVillages.Sim
             return goals;
         }
 
-        // The item or its twin: the one the hero has; else the one that fits what hurts the player's heroes.
-        static int Fitting(MatchState s, GameDefs d, HeroState h, List<string> wish, int item)
+        // The item or its twin (armor or magic resist): the one that fits what hurts the player's heroes comes first. A list
+        // with only one of them wants one, and keeps the one the hero has.
+        static int Fitting(MatchState s, GameDefs d, HeroState h, List<string> wish, List<int> goals, int item)
         {
             var it = d.shop.items[item];
-            if (string.IsNullOrEmpty(it.twin) || Has(d, h, item)) return item;
+            if (string.IsNullOrEmpty(it.twin)) return item;
             int twin = ShopSystem.ItemIndex(d, it.twin);
-            if (BuildBoard.OffSale(s, d, h.Owner, twin)) return item;
-            if (Has(d, h, twin)) return wish.Contains(it.twin) ? item : twin; // a list with both wants both
-            return it.magicResist > 0 == MostlyMagic(s, h.Owner) ? item : twin;
+            bool both = wish.Contains(it.twin);
+            if (!both && Has(d, h, item)) return item;
+            if (!both && Has(d, h, twin)) return twin;
+            int fits = it.magicResist > 0 == MostlyMagic(s, h.Owner) ? item : twin;
+            return goals.Contains(fits) || BuildBoard.OffSale(s, d, h.Owner, fits) ? item + twin - fits : fits;
         }
 
         /// <summary>
