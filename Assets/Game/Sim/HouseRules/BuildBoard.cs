@@ -31,6 +31,8 @@ namespace AgeOfVillages.Sim
         public string id, name, text;
         /// <summary>The buildings it opens (soldier buildings and others the board holds back from everyone else).</summary>
         public List<string> buildings;
+        /// <summary>Of those, the ones it opens from the first hall tier, so a build has a soldier building of its own from the start.</summary>
+        public List<string> early;
         /// <summary>This kind's building waits fasterPercent of its usual ticks between two soldiers.</summary>
         public string faster;
         public int fasterPercent;
@@ -307,6 +309,8 @@ namespace AgeOfVillages.Sim
         public static int HallTierFor(MatchState s, GameDefs d, int player, int def)
         {
             int tier = d.buildings[def].hallTier;
+            string id = d.buildings[def].id;
+            if (First(s, d, player, o => o.early != null && o.early.Contains(id)) != null) return 1;
             if (!IsStation(d, def)) return tier;
             var o = First(s, d, player, x => x.stationTier > 0);
             return o != null ? Math.Min(tier, o.stationTier) : tier;

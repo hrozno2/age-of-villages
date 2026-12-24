@@ -3032,7 +3032,7 @@
         "pointEvery": 4, "pointSkip": ["house", "townhall"], "perkCost": 2, "perkMost": 2, "squadSize": 6, "townTier": 2, "boomtownTier": 3,
         "builds": [
           {"id": "ironhorse", "name": "Iron Horse", "text": "Steel and steam: iron wagons, Gatling wagons and field cannons. The shop sells powder and heavy guns; your heroes ride Gunpowder.", "look": "ironroofs", "card": "gunpowder",
-            "buildings": ["wagonworks", "gunworks", "foundry"],
+            "buildings": ["wagonworks", "gunworks", "foundry"], "early": ["gunworks"],
             "items": ["trailknife", "dustercoat", "spurs", "spyglass", "horseshoe", "blastingcaps", "dynamite", "nitrocrate", "buffalocoat", "scope", "pearlgrips", "hangmanrifle", "ironclad"],
             "town": [
               {"id": "gatlingline", "name": "Gatling Line", "text": "Gatling wagons come twice as often.", "faster": "gatlingwagon", "fasterPercent": 50},

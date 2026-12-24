@@ -331,6 +331,17 @@ namespace AgeOfVillages.Sim.Tests
         }
 
         [Test]
+        public void EveryBuildHasASoldierBuildingOfItsOwnFromTheStart()
+        {
+            var m = New();
+            int works = DefIndex.Building(m.Defs, "gunworks");
+            Assert.AreEqual(2, BuildBoard.HallTierFor(m.State, m.Defs, 0, works), "before the pick it waits for Town");
+            Send(m, new PickBuild { Player = 0, Build = IronHorse });
+            Assert.AreEqual(1, BuildBoard.HallTierFor(m.State, m.Defs, 0, works), "Iron Horse builds its Gun Carriage Works at once");
+            Assert.AreEqual(2, BuildBoard.HallTierFor(m.State, m.Defs, 1, works), "the other town is not helped");
+        }
+
+        [Test]
         public void TheOldGameKnowsNoBoard()
         {
             var m = New(false);
