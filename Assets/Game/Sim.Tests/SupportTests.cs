@@ -234,6 +234,7 @@ namespace AgeOfVillages.Sim.Tests
                 var s = m.Match.State; var d = m.Match.Defs;
                 for (int p = 0; p < 2; p++) Assert.AreEqual(CallResult.Ok, TeamCalls.Check(s, d, p, TeamCallKind.GroupUp, 0), "side " + p);
                 Assert.Greater(TeamCalls.CooldownFor(s, d, 0, TeamCallKind.GroupUp), d.support.callCooldownTicks[0], "slower than with an office");
+                Assert.IsTrue(SaveFile.Parse(SaveFile.From(m).Write()).OpenCalls, "a save keeps it");
                 while (s.Tick < 6000 && s.Winner == Winner.None && calls == 0)
                 {
                     m.Step();
