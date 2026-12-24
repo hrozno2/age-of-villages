@@ -5,7 +5,7 @@ using UnityEngine;
 namespace AgeOfVillages.View
 {
     /// <summary>
-    /// Loop-shop round: each town's supply wagon on the road, the <see cref="PlaceholderModels.SupplyWagonMesh"/> in its
+    /// Loop-shop round: each town's supply wagon on the road, the <see cref="PlaceholderModels.SupplyWagonBed"/> in its
     /// team's colour, eased toward its sim position and turned the way it drives. Added to the match runner by
     /// <see cref="SupplyMoment"/>.
     /// </summary>

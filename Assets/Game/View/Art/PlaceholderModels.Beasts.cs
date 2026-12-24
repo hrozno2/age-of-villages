@@ -7,20 +7,6 @@ namespace AgeOfVillages.View
     /// </summary>
     public static partial class PlaceholderModels
     {
-        /// <summary>Four legs with a bend at the knee or hock: thigh thick, paw wide. Base stays selected.</summary>
-        static void BeastLegs(float hip, float shoulderZ, float hipZ, float halfX, float thigh, float paw, float hock, Swatch leg, Swatch foot)
-        {
-            Limb[] legs = { Limb.LegBL, Limb.LegBR, Limb.LegFL, Limb.LegFR };
-            for (int i = 0; i < 4; i++)
-            {
-                float x = (i % 2 == 0 ? -1 : 1) * halfX, z = i < 2 ? hipZ : shoulderZ, bend = i < 2 ? -hock : hock * 0.35f;
-                f.To(legs[i], new Vector3(x, hip, z));
-                Loft(new[] { new Vector3(x, hip + thigh * 0.5f, z), new Vector3(x, hip * 0.45f, z + bend), new Vector3(x, 0f, z + paw * 0.2f) },
-                    new[] { new Vector2(thigh * 0.75f, thigh * (i < 2 ? 1.25f : 1f)), new Vector2(paw * 0.62f, paw * 0.75f), new Vector2(paw * 0.85f, paw * 1.2f) }, 4, new[] { leg, foot }, false, Mathf.PI * 0.25f);
-            }
-            f.To(Limb.Base);
-        }
-
         static void Ear(Vector3 root, Vector3 tip, float half, Swatch back, Swatch inside)
         {
             if (fine) { Tube(new[] { root, Vector3.Lerp(root, tip, 0.45f), tip }, new[] { half * 0.95f, half * 0.75f, 0.003f }, 6, One(back), 2); return; }
