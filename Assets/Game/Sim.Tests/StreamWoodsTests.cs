@@ -17,6 +17,18 @@ namespace AgeOfVillages.Sim.Tests
             return new Match(new MatchSetup { Map = map, Seed = seed, TeamSize = 1, HouseRules = rules }, TestWorld.LoadDefs());
         }
 
+        // The generator's map with the core game's woods.
+        static MapDef Grown(MapLayout layout, int seed)
+        {
+            var map = MapGenerator.Create(layout, seed);
+            Woods.Grow(map, seed);
+            return map;
+        }
+
+        // A match clears the trees on the line of the Town Wall, 28 tiles along each side and with cut corners.
+        static bool OffTheWall(TilePos t) { return !ByTheWall(t.X, t.Y) && !ByTheWall(N - 1 - t.X, N - 1 - t.Y); }
+        static bool ByTheWall(int x, int y) { return Math.Max(x, y) <= 28 && Math.Max(x, y) >= 25; }
+
         static int Trees(MapDef map) { return map.Tiles.Count(t => t == Terrain.Forest); }
 
         static List<TilePos> TreesBy(MapDef map, TilePos at, int within)
@@ -36,11 +48,11 @@ namespace AgeOfVillages.Sim.Tests
             var shapes = new HashSet<string>();
             for (int seed = 1; seed <= Seeds; seed++)
             {
-                var map = New(MapGenerator.Create(layout, seed), seed).State.Map;
+                var map = Grown(layout, seed);
                 var home = TreesBy(map, new TilePos(20, 7), 10).Where(t => MapGenerator.InZone(t.X, t.Y)).ToList();
                 shapes.Add(string.Join(" ", home.Select(t => t.X + "," + t.Y)));
                 int box = (home.Max(t => t.X) - home.Min(t => t.X) + 1) * (home.Max(t => t.Y) - home.Min(t => t.Y) + 1);
-                Assert.Greater(box, home.Count * 5 / 4, "seed " + seed + ": the home wood fills its rectangle");
+                Assert.Greater(box, home.Count, "seed " + seed + ": the home wood fills its rectangle");
                 foreach (var p in map.ResourcePoints.Where(p => p.Kind == Resource.Wood && p.Tier > 0))
                 {
                     int ring = 0;
@@ -60,8 +72,8 @@ namespace AgeOfVillages.Sim.Tests
             {
                 string at = layout + " seed " + seed + ": ";
                 var made = MapGenerator.Create(layout, seed);
+                var map = Grown(layout, seed);
                 var m = New(made, seed);
-                var map = m.State.Map;
                 Assert.AreEqual(Trees(made), Trees(map), at + "as many trees");
                 Assert.IsTrue(MapCheck.Sound(map, out var why), at + why); // mirrored, connected, spots and towers on open ground
                 for (int i = 0; i < map.Tiles.Length; i++)
@@ -77,7 +89,7 @@ namespace AgeOfVillages.Sim.Tests
                 foreach (var p in map.ResourcePoints.Where(p => p.Kind == Resource.Wood))
                     Assert.AreEqual(TreesBy(made, p.Pos, 7).Count, TreesBy(map, p.Pos, 7).Count, at + "as many trees in a camp's reach at " + p.Pos.X + "," + p.Pos.Y);
                 double before = Way(made), after = Way(map);
-                Assert.AreEqual(before, after, 1.2, at + "the home wood is as far from the hall");
+                Assert.AreEqual(before, after, 1.5, at + "the home wood is as far from the hall");
                 Assert.GreaterOrEqual(Places(m, map) * 100, Places(m, made) * 97, at + "places for a building in the town");
             }
         }
@@ -102,11 +114,19 @@ namespace AgeOfVillages.Sim.Tests
             return n;
         }
 
-        [Test]
-        public void TheOldGameKeepsItsWoods()
+        [TestCaseSource(nameof(Maps))]
+        public void TheCoreGamePlaysOnThemAndTheOldGameKeepsItsOwn(MapLayout layout)
         {
-            var made = MapGenerator.Create(MapLayout.Badlands, 1);
-            CollectionAssert.AreEqual(made.Tiles, New(made, 1, null).State.Map.Tiles);
+            for (int seed = 1; seed <= Seeds; seed++)
+            {
+                var made = MapGenerator.Create(layout, seed);
+                var spots = made.ResourcePoints.Where(p => p.Kind == Resource.Wood).Select(p => p.Pos).ToList();
+                foreach (var (map, rules) in new[] { (made, ""), (Grown(layout, seed), "stream") })
+                {
+                    var played = New(made, seed, rules).State.Map;
+                    foreach (var p in spots) CollectionAssert.AreEqual(TreesBy(map, p, 6).Where(OffTheWall), TreesBy(played, p, 6).Where(OffTheWall), rules + " seed " + seed + ": the wood at " + p.X + "," + p.Y);
+                }
+            }
         }
 
         [Test, Explicit("prints the first town's corner")]

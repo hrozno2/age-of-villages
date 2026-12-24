@@ -21,7 +21,9 @@ namespace AgeOfVillages.Sim.Tests
             hu.Hp = hu.MaxHp = 1000000;
             hu.Damage = 200;
             hu.Cooldown = ability ? 1000 : 0;
+            hu.Blocker = ability ? 0 : tower.Id; // it strikes the tower
             h.Focus = HeroFocus.Hunt;
+            h.Stance = HeroStance.Bold; // it strikes a tower with no soldiers there
             if (soldier)
             {
                 var u = TestWorld.SpawnUnit(m, owner, "deputy", new TilePos(tower.Origin.X - 3, tower.Origin.Y - 2));
@@ -29,7 +31,7 @@ namespace AgeOfVillages.Sim.Tests
                 u.Hp = u.MaxHp = 1000000;
             }
             int was = tower.Hp;
-            for (int i = 0; i < 5 && tower.Hp == was; i++) m.Tick();
+            if (ability) m.Tick(); else CombatSystem.Step(s, m.Defs);
             return was - tower.Hp;
         }
 
