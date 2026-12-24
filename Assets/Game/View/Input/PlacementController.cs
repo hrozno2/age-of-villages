@@ -70,6 +70,13 @@ namespace AgeOfVillages.View
         /// readers of Esc (the board, the pause menu) leave that press alone.</summary>
         public int EscapeUsedFrame { get; private set; } = -1;
 
+        /// <summary>Time.unscaledTime until which Esc leaves the pause menu shut: what it was meant for has just closed by itself.</summary>
+        public float EscapeRestsUntil { get; private set; }
+        public void RestEscape() { EscapeRestsUntil = Time.unscaledTime + 1f; }
+
+        /// <summary>Time.unscaledTime of the last click on ground the building may not stand on.</summary>
+        public float RefusedAt { get; private set; } = -1f;
+
         /// <summary>True while the match is paused or over, or its menu is open (a LAN match runs on behind it): no placing, selecting or world clicks.</summary>
         public bool InputBlocked
         {
@@ -322,7 +329,7 @@ namespace AgeOfVillages.View
             if (Group.Count == 1) Group.Clear();
             if (Group.Count > 0 && !Group.Contains(SelectedBuildingId)) { SelectedBuildingId = Group[0]; overlay.SelectedBuildingId = Group[0]; }
 
-            if (SelectedBuildingId != 0 && (!Exists(m.State, SelectedBuildingId) || (FogOfWar.On && !buildingViews.TryGetSeen(SelectedBuildingId, out _)))) Select(0);
+            if (SelectedBuildingId != 0 && (!Exists(m.State, SelectedBuildingId) || (FogOfWar.On && !buildingViews.TryGetSeen(SelectedBuildingId, out _)))) { Select(0); RestEscape(); }
         }
 
         // Right-click on a food, wood or gold place: the builder gathers there by hand; again on the same place: stops.
@@ -373,10 +380,10 @@ namespace AgeOfVillages.View
             // Walls round: a wall or gate is dragged out as a line and placed on release.
             if (Walls.IsPieceDef(s, def)) { UpdateLine(m, keyboard); return; }
             if (!leftPressed || !HasSpot || PointerOverUi) return;
-            if (Result != PlacementResult.Ok) return;
+            if (Result != PlacementResult.Ok) { RefusedAt = Time.unscaledTime; Sfx.Play(Sound.UiError); return; }
             runner.Enqueue(new PlaceBuilding { Player = runner.HumanPlayer, Def = def, Origin = Origin });
             bool keepPlacing = keyboard != null && keyboard.shiftKey.isPressed;
-            if (!keepPlacing) { Cancel(); return; }
+            if (!keepPlacing) { Cancel(); RestEscape(); return; }
             // The site appears on the next tick; look again then, so the ghost turns red where it now stands.
             evaluatedTick = s.Tick + 1 - ReevaluateTicks;
         }
@@ -681,7 +688,7 @@ namespace AgeOfVillages.View
             ground.Begin();
             ground.End();
             bool keepPlacing = keyboard != null && keyboard.shiftKey.isPressed;
-            if (!keepPlacing) { Cancel(); return; }
+            if (!keepPlacing) { Cancel(); RestEscape(); return; }
             evaluatedTick = s.Tick + 1 - ReevaluateTicks;
         }
 

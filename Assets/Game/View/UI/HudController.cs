@@ -143,7 +143,10 @@ namespace AgeOfVillages.View
             buildMenu = new BuildBar(buildBar, runner.Match.Defs, Placement, runner.Match.State);
             worldLabels.Clear();
             synergyLabels.Clear(); synergyAnchor.Clear(); synergyStack.Clear(); queueLabels.Clear();
+            if (reasonLabel != null) reasonLabel.RemoveFromHierarchy();
             reasonLabel = NewWorldLabel("reason");
+            reasonLabel.name = "placement-reason";
+            worldLabels.parent.Insert(worldLabels.parent.IndexOf(root.Q("build-dock")) + 1, reasonLabel); // under the bottom bar nobody can read it
             workersPanel = new WorkersPanel(root.Q("info-workers-panel"), runner, Placement);
             staffMarkers = new ShortStaffMarkers(worldLabels, buildingViews);
             marketPanel = new MarketPanel(root.Q("info-market"), runner, Placement);
@@ -525,8 +528,11 @@ namespace AgeOfVillages.View
             {
                 var p = Placement.Pointer;
                 var at = RuntimePanelUtils.ScreenToPanel(Root.panel, new Vector2(p.x, Screen.height - p.y));
-                reasonLabel.style.left = at.x;
+                // In full: its middle keeps half its width from the screen's sides, and some for the jump of a refused click.
+                float half = reasonLabel.layout.width * 0.6f;
+                reasonLabel.style.left = Mathf.Clamp(at.x, half, worldLabels.layout.width - half);
                 reasonLabel.style.top = at.y + 28f;
+                reasonLabel.EnableInClassList("refused", Time.unscaledTime - Placement.RefusedAt < 0.3f);
             }
 
             var views = buildingViews;

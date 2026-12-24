@@ -11,7 +11,7 @@ namespace AgeOfVillages.View
     /// Military, Defence, from each building's defs category; F1-F4 or a click) over the open tab's buildings, each a
     /// card with its picture, its price and its hotkey, 1-9 in order within the tab; the name too while the tab has few
     /// cards, and everything else in its hover card. What needs a higher hall tier is not shown until then. A click or the
-    /// hotkey starts placing that building, or cancels when it is already being placed; one the town cannot afford
+    /// hotkey starts placing that building, and keeps it in hand when it is there already; one the town cannot afford
     /// only flashes. Nothing while input is blocked (paused, or after the match).
     /// </summary>
     public sealed class BuildBar
@@ -384,8 +384,7 @@ namespace AgeOfVillages.View
         void OnBuildClicked(int defIndex)
         {
             if (placement == null || placement.InputBlocked) return;
-            if (placement.Active && placement.Def == defIndex) placement.Cancel();
-            else placement.Begin(defIndex);
+            placement.Begin(defIndex); // in hand already: it stays there (Esc or a right-click puts it away)
         }
 
         /// <summary>F1-F4 open a tab; 1-9 act as a click on the open tab's buttons. Not while typing into a text field.</summary>
@@ -402,8 +401,7 @@ namespace AgeOfVillages.View
             {
                 if (buttonTab[i] != tab || buttonSlot[i] >= 9 || buttonLocked[i]) continue;
                 if (!keyboard[Key.Digit1 + buttonSlot[i]].wasPressedThisFrame) continue;
-                bool placingThis = placement.Active && placement.Def == buttonDefs[i];
-                if (!buttons[i].enabledSelf && !placingThis) { Refuse(i); Flash(buttons[i]); continue; }
+                if (!buttons[i].enabledSelf) { Refuse(i); Flash(buttons[i]); continue; }
                 OnBuildClicked(buttonDefs[i]);
             }
         }

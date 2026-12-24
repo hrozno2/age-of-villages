@@ -1289,6 +1289,9 @@
     font-size: var(--size-body);
 }
 
+/* The click that was refused: the reason jumps up for a moment. */
+.reason.refused { scale: 1.2; border-color: #FFFFFF; }
+
 .queue-number {
     width: 24px;
     height: 24px;
