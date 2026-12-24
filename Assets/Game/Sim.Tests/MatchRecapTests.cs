@@ -46,7 +46,7 @@ namespace AgeOfVillages.Sim.Tests
                 var own = s.Heroes.Where(h => h.Owner == p).ToList();
                 long toHeroes = own.Sum(h => (long)s.Stats.ToHeroes[h.Index]), toBuildings = own.Sum(h => (long)s.Stats.ToBuildings[h.Index]);
                 Console.WriteLine("side " + p + (Sides.Won(s, p) ? " won" : " lost") + " at " + s.Tick / 600 + ":" + s.Tick / 10 % 60 + ", sent " + st.SoldiersSent + ", lost " + MatchRecap.SoldiersLost(s, p) + ", towers taken " + MatchRecap.TowersTaken(s, d, p)
-                    + ", spots " + MatchRecap.SpotsHeld(s, d, p) + ", monsters " + s.Lane.BossKills[p] + ", gold " + st.GoldEarned / 1000 + ", idle gold " + st.IdleGoldTicks / 10 + " s, full stores " + st.FullStoreTicks / 10 + " s, empty trails " + string.Join("/", st.EmptyTrail.Select(x => x / 10))
+                    + ", spots " + MatchRecap.SpotsHeld(s, d, p) + ", heroes fallen " + Count(s, MomentKind.HeroFell, p) + ", monsters " + s.Lane.BossKills[p] + ", gold " + st.GoldEarned / 1000 + ", idle gold " + st.IdleGoldTicks / 10 + " s, full stores " + st.FullStoreTicks / 10 + " s, empty trails " + string.Join("/", st.EmptyTrail.Select(x => x / 10))
                     + " s, to heroes " + toHeroes + " of " + heroesLost[1 - p] + ", to buildings " + toBuildings + " of " + buildingsLost[1 - p] + ", tips " + string.Join(" ", MatchRecap.Tips(s, d, p).Select(t => t.Kind)));
                 Assert.AreEqual(sent[p], st.SoldiersSent, "soldiers");
                 Assert.That(MatchRecap.SoldiersLost(s, p), Is.InRange(1, sent[p]));
@@ -80,15 +80,15 @@ namespace AgeOfVillages.Sim.Tests
             Assert.AreEqual(100000 - theirs.Hp, s.Stats.ToHeroes[h.Index], "off the enemy hero");
             Assert.AreEqual(0, s.Stats.ToHeroes[foe.Index]);
 
-            var tower = s.Buildings.First(b => b.Owner == 1 && m.Defs.buildings[b.Def].laneTier == 2); // behind its outer tower, so it is shielded
+            // The same for a building: a tower the one before it still shields.
+            var tower = s.Buildings.First(b => b.Owner == 1 && m.Defs.buildings[b.Def].laneTier == 2);
             int full = tower.Hp;
-            theirs.Pos = Geo.TileCenter(halls[1]);
+            mine.Pos = Geo.TileCenter(new TilePos(tower.Origin.X - 1, tower.Origin.Y + m.Defs.buildings[tower.Def].height / 2));
+            mine.Blocker = tower.Id;
             Assert.AreEqual(0, s.Stats.ToBuildings[h.Index]);
-            MatchStats.HitBuilding(s, m.Defs, mine, tower, 1000);
-            int counted = s.Stats.ToBuildings[h.Index];
-            tower.Hp -= CombatSystem.StructureTakes(s, m.Defs, tower, DefIndex.Building(m.Defs, Placement.TownHallId), LaneShield.ShieldedDamage(s, m.Defs, 1000));
-            Assert.AreEqual(full - tower.Hp, counted, "what the shielded tower lost");
-            Assert.That(counted, Is.InRange(1, 999));
+            for (int k = 0; k < 100 && tower.Hp == full; k++) m.Tick();
+            Assert.Less(tower.Hp, full, "it was hit");
+            Assert.AreEqual(full - tower.Hp, s.Stats.ToBuildings[h.Index], "off the tower");
         }
 
         [Test]
@@ -188,7 +188,7 @@ namespace AgeOfVillages.Sim.Tests
             Add(14, MomentKind.HallGrown, 1, 3);
             Add(15, MomentKind.TowerFell, 0, 2, 2);
             var line = MatchRecap.TurningPoints(s, m.Defs, 0);
-            Assert.AreEqual("5 HallGrown 1, 6 TowerFell 0, 7 HallGrown 0, 12 fight 3-1, 13 MonsterBeaten 1, 15 TowerFell 0",
+            Assert.AreEqual("5 HallGrown 1, 6 TowerFell 0, 9 TowerFell 1, 12 fight 3-1, 13 MonsterBeaten 1, 15 TowerFell 0",
                 string.Join(", ", line.Select(t => t.At.Tick / 600 + " " + (t.Fight ? "fight " + t.Ours + "-" + t.Theirs : t.At.Kind + " " + t.At.Side))));
             Assert.AreEqual("False,False,True,False,False,False", string.Join(",", line.Select(t => t.Good)));
             var other = MatchRecap.TurningPoints(s, m.Defs, 1);

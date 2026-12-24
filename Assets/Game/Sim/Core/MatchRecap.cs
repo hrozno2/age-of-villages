@@ -56,23 +56,24 @@ namespace AgeOfVillages.Sim
         // ---- The line of time ----
 
         /// <summary>
-        /// At most six moments that turned the match, in the order they happened: the big fight, the first tower, the last
-        /// one that opened the way to a Town Hall, the last great monster and each side's first Town Hall upgrade come
-        /// first; other monsters and towers fill the places left.
+        /// At most six moments that turned the match, in the order they happened. The big fight comes first, then the first
+        /// tower each side lost and the last one that opened the way to a Town Hall, the last great monster, and each side's
+        /// first Town Hall upgrade; other monsters and towers fill the places left.
         /// </summary>
         public static List<TurningPoint> TurningPoints(MatchState s, GameDefs d, int me)
         {
             var all = s.Stats.Moments;
             var found = new List<KeyValuePair<int, TurningPoint>>();
             if (BigFight(s, d, me, out var fight)) found.Add(new KeyValuePair<int, TurningPoint>(0, fight));
-            var firstTower = all.Find(m => m.Kind == MomentKind.TowerFell);
+            var ourTower = all.Find(m => m.Kind == MomentKind.TowerFell && !Sides.Hostile(s, m.Side, me));
+            var theirTower = all.Find(m => m.Kind == MomentKind.TowerFell && Sides.Hostile(s, m.Side, me));
             var lastTower = all.FindLast(m => m.Kind == MomentKind.TowerFell && m.What > 1);
             var lastMonster = all.FindLast(m => m.Kind == MomentKind.MonsterBeaten);
             foreach (var m in all)
             {
                 bool hall = m.Kind == MomentKind.HallGrown;
                 if (m.Kind == MomentKind.HeroFell || (hall && (m.What != 2 || (m.Side != me && m.Side != Sides.Rival(s, me))))) continue;
-                int rank = m == firstTower || m == lastTower ? 1 : m == lastMonster ? 2 : hall ? 3 : m.Kind == MomentKind.MonsterBeaten ? 4 : 5;
+                int rank = m == ourTower || m == theirTower || m == lastTower ? 1 : m == lastMonster ? 2 : hall ? 3 : m.Kind == MomentKind.MonsterBeaten ? 4 : 5;
                 found.Add(new KeyValuePair<int, TurningPoint>(rank, new TurningPoint { At = m, Good = Sides.Hostile(s, m.Side, me) == (m.Kind == MomentKind.TowerFell) }));
             }
             found.Sort((a, b) => a.Key != b.Key ? a.Key.CompareTo(b.Key) : a.Value.At.Tick.CompareTo(b.Value.At.Tick));
