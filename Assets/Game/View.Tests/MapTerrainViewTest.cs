@@ -25,9 +25,10 @@ namespace AgeOfVillages.View.Tests
                 Assert.IsNotNull(runner.Match, layout + " started");
                 Assert.AreEqual(layout, runner.Match.State.Map.Features.Shape, "the scene plays " + layout);
                 bool water = GameObject.Find("River") != null, solids = GameObject.Find("Mesas and ruins") != null;
-                // Bitter Flats has neither water nor mesas: its terrain is the ghost town (the salt itself is painted into the ground).
-                bool tints = GameObject.Find("Terrain tints") != null, town = GameObject.Find("Ghost town") != null;
-                Assert.IsTrue(water || solids || tints || town, layout + " draws its terrain");
+                // Bitter Flats has neither water nor mesas, and its ruin walls are left out on low graphics: its
+                // terrain is the ruin tints (the salt itself is painted into the ground).
+                bool tints = GameObject.Find("Terrain tints") != null;
+                Assert.IsTrue(water || solids || tints, layout + " draws its terrain");
                 Shot(layout.ToString());
             }
         }

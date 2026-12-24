@@ -72,7 +72,7 @@ namespace AgeOfVillages.View
         {
             const float lintel = 1.22f;
             float w = x1 - x0, door = Mathf.Lerp(x0, x1, 0.38f + 0.24f * Gh(seed, 1)), half = Mathf.Min(0.34f, w * 0.17f), mid = (x0 + x1) * 0.5f;
-            float wide = Mathf.Min(w * 0.84f, 2.2f), tall = wide / 5.6f, foot = 1.62f + 0.14f * Gh(seed, 5), high = foot + tall + 0.08f + 0.16f * Gh(seed, 6);
+            float wide = Mathf.Min(w * 0.84f, 2.2f), tall = wide / 4.8f, foot = 1.62f + 0.14f * Gh(seed, 5), high = foot + tall + 0.08f + 0.16f * Gh(seed, 6);
             var post = OldPost(seed);
             Vector3 P(float x, float y, float z = 0f) { return new Vector3(x, at.y + y, at.z + z); }
             k.Push(Matrix4x4.Translate(P(mid, 0f)) * Matrix4x4.Rotate(Quaternion.Euler((Gh(seed, 2) - 0.6f) * 6f, 0f, (Gh(seed, 3) - 0.5f) * 5f)) * Matrix4x4.Translate(-P(mid, 0f)));

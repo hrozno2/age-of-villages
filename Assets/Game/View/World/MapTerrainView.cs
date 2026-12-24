@@ -127,6 +127,8 @@ namespace AgeOfVillages.View
                 // The dust that climbs its walls is the ground's own: salt on the flats.
                 var worn = new Material(art.ModelMaterial) { name = "Ghost town (runtime)" };
                 worn.SetColor("_GrimeColor", LayoutOf(map) == MapLayout.BitterFlats ? look.Salt : look.Earth);
+                worn.SetFloat("_GrimeHeight", 0.4f);
+                worn.SetFloat("_Grime", 0.5f);
                 owned.Add(mesh); owned.Add(worn);
                 built.Add(Object(parent, mesh.name, mesh, worn, !low));
             }

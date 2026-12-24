@@ -194,9 +194,9 @@ namespace AgeOfVillages.View
                     PlaceholderModels.RoofStrip(k, P(x + dir * deep, Eaves(y) + deep * 0.6f, y + 0.02f), P(x + dir * deep * 0.6f, Eaves(y + cut) + deep * 0.36f, y + cut),
                         P(x - dir * over, Eaves(y) - over * 0.6f, y + 0.02f), P(x - dir * over, Eaves(y + cut) - over * 0.6f, y + cut), roof);
                 }
-            // The back is broken down to the knee, so whoever stands behind it shows.
+            // The back is broken down to the belt, so whoever stands behind it shows.
             for (int x = x0; x < x1; x++)
-                if (Has(x, z1 - 1)) PlaceholderModels.BoardWall(k, P(x, 0f, z1 - 0.05f), P(x + 1f, 0f, z1 - 0.05f), 0.3f + 0.4f * R(x + 50), 0.3f + 0.4f * R(x + 51), 0.85f, seed + x * 13, paint);
+                if (Has(x, z1 - 1)) PlaceholderModels.BoardWall(k, P(x, 0f, z1 - 0.05f), P(x + 1f, 0f, z1 - 0.05f), 0.55f + 0.4f * R(x + 50), 0.55f + 0.4f * R(x + 51), 0.92f, seed + x * 13, paint, x % 2 == 0);
             for (int c = 0; c < 4; c++)
             {
                 bool west = c % 2 == 0, south = c < 2;
@@ -248,7 +248,7 @@ namespace AgeOfVillages.View
             PlaceholderModels.BoardWall(k, P(mid + door, 0f, z), P(b, 0f, z), 1f, 0.6f, 0.7f, h.Seed + 4, paint);
             foreach (float x in new[] { mid - door, mid + door }) k.Beam(P(x, 0f, z), P(x, top, z), 0.07f, PlaceholderModels.OldPost(h.Seed));
             k.Beam(P(mid - door, 1.24f, z), P(mid + door, 1.24f, z), 0.06f, wood);
-            int pairs = Mathf.RoundToInt(h.At.height / 0.7f), stand = h.Kind == Kind.Chapel ? pairs : 1 + (int)(R(20) * pairs);
+            int pairs = h.At.height, stand = h.Kind == Kind.Chapel ? pairs : 1 + (int)(R(20) * pairs);
             float step = (h.At.height - 0.1f) / pairs;
             bool fine = k.Fine;
             k.Fine = false; // thin and high up: plain edges
