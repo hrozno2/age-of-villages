@@ -242,8 +242,8 @@ namespace AgeOfVillages.Sim.Tests
                 Assert.AreEqual(Snapshot.Write(alone), Snapshot.Write(together), "tick " + session.Match.State.Tick);
                 foreach (var m in new[] { together.Match, alone.Match })
                 {
-                    m.State.Units.RemoveAll(u => !u.IsHero); // now nobody guards the heroes any more
-                    foreach (var h in m.State.Heroes) HeroAi.Decide(m.State, m.Defs, h);
+                    m.State.Units.RemoveAll(u => !u.IsHero); // now nobody guards the heroes any more; the side asked last goes first
+                    for (int i = m.State.Heroes.Length - 1; i >= 0; i--) HeroAi.Decide(m.State, m.Defs, m.State.Heroes[i]);
                 }
                 Assert.AreEqual(Snapshot.Write(alone), Snapshot.Write(together), "alone, tick " + session.Match.State.Tick);
             }
