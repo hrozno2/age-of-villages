@@ -18,7 +18,7 @@ namespace AgeOfVillages.View.Tests
         [SetUp]
         public void Ready()
         {
-            kept = new KeptPrefs(GameSettings.TutorialOfferedKey, SkirmishSetup.FogOfWarKey, SkirmishSetup.RaceKey, SkirmishSetup.RivalRaceKey);
+            kept = new KeptPrefs(GameSettings.TutorialOfferedKey, Banners.NameKey, Banners.LogoKey, SkirmishSetup.DifficultyKey, SkirmishSetup.FogOfWarKey, SkirmishSetup.RaceKey, SkirmishSetup.RivalRaceKey);
             PlayerPrefs.SetInt(GameSettings.TutorialOfferedKey, 1);
             rootBefore = SaveSlots.RootOverride;
             saves = Path.Combine(Application.temporaryCachePath, "play-fixes");
