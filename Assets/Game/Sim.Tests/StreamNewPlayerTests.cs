@@ -148,7 +148,7 @@ namespace AgeOfVillages.Sim.Tests
             m.Step();
             Assert.IsFalse(PowerSystem.IsRunning(s, d, gen));
             Assert.GreaterOrEqual(s.Players[0].Wood, keep, "it burns nothing below what it leaves");
-            s.Players[0].Wood = keep; s.Players[0].Population = s.Players[0].PopulationCap - 1;
+            s.Players[0].Wood = keep; s.Players[0].Population = s.Players[0].PopulationCap - 5;
             var step = StreamStep.For(s, d, 0);
             Assert.AreEqual(StepKind.Build, step.Kind, step.Text);
             Assert.AreEqual("lumbercamp", d.buildings[step.Subject].id, "the line says how to get wood: " + step.Text);
