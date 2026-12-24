@@ -107,7 +107,7 @@ namespace AgeOfVillages.Sim
         }
 
         /// <summary>Ground no one else may settle: the core game keeps all the land inside a town's wall line for that town, bought or not; else its build zone.</summary>
-        internal static bool Reserved(MatchState s, GameDefs d, int player, TilePos t)
+        public static bool Reserved(MatchState s, GameDefs d, int player, TilePos t)
         {
             var inside = s.Map.InBounds(t.X, t.Y) ? FortSystem.InsideWall(s, d, player) : null;
             return inside != null ? inside[t.Y * s.Map.Width + t.X] : InZone(s, d, player, t);
