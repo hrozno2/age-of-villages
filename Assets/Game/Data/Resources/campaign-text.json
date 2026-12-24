@@ -847,9 +847,9 @@
       "twist": "The payroll is lying in the open. Both towns start with 300 more gold."
     },
     "t18": {
-      "reason": "A flying beast keeps the quiet towns away from their own wells.",
-      "goal": "Bring down the great beast before the other side does.",
-      "twist": "Snow keeps falling, and the beast sleeps deep between the trails."
+      "reason": "The quiet towns are snowed in and running out of bread. Whoever feeds them has their thanks.",
+      "goal": "Carry in 3000 food before the other side does.",
+      "twist": "Snow keeps falling, so building and hauling take longer."
     },
     "t19": {
       "reason": "In Boria, a claim is settled the old way.",
@@ -857,9 +857,9 @@
       "twist": "One road and one hero a side. There is no way round."
     },
     "t20": {
-      "reason": "The isle has one owner, and it has claws.",
-      "goal": "Bring down the great beast before the other side does.",
-      "twist": "Twisters cross the isle. Hunt between them."
+      "reason": "Every ship bound for Kade fills its barrels at the isle's pools, and two crews want them.",
+      "goal": "Bring down eight enemy heroes before they bring down eight of yours.",
+      "twist": "Twisters cross the isle. Fight between them."
     },
     "t21": {
       "reason": "Survey pegs stand in the shingle. Another expedition found them too.",
@@ -936,7 +936,6 @@
     "stock": "Fill the stores",
     "heroes": "Beat their heroes",
     "points": "Hold the flags",
-    "beast": "Hunt the beast",
     "relics": "Bring the relics home"
   },
   "battleDefend": {
@@ -967,7 +966,6 @@
         "stock": "Bring it in by the cart. Count it twice.",
         "heroes": "They have good shots. Ours are better rested.",
         "points": "Stand on the flag and do not step off it.",
-        "beast": "It has eaten two surveyors. That is enough.",
         "relics": "Bring them home whole, and sign for each one."
       },
       "foe": {
@@ -977,7 +975,6 @@
         "stock": "Our people work for themselves. Watch them outwork you.",
         "heroes": "Send your best. I will write their names down.",
         "points": "That flag is ours by law.",
-        "beast": "Leave the beast to people who live here.",
         "relics": "Those relics are on our books."
       }
     },
@@ -990,7 +987,6 @@
         "stock": "More parts, please. I have an idea.",
         "heroes": "Aim for the ones with the good coats. They are in charge.",
         "points": "Three flags, three switches. Turn them all on.",
-        "beast": "Big, angry, and probably not a machine. A pity.",
         "relics": "It still hums! Carry it gently, please."
       },
       "foe": {
@@ -1000,7 +996,6 @@
         "stock": "You carry like someone with no wheels.",
         "heroes": "My heroes have springs in their boots. Real ones.",
         "points": "Oh, that flag is wired. Did I not say?",
-        "beast": "Please do not shoot it. I am drawing it.",
         "relics": "Do not drop that. You have no idea what it does."
       }
     },
@@ -1013,7 +1008,6 @@
         "stock": "Fill the wagons. A hungry camp is a sad camp.",
         "heroes": "Stay close to your cousin and shoot what your cousin shoots.",
         "points": "Plant the flag and dance round it.",
-        "beast": "Grandfather said it was bigger. Grandfather lied a lot.",
         "relics": "Heavy old thing. Pass it down the line and sing."
       },
       "foe": {
@@ -1023,7 +1017,6 @@
         "stock": "We have more hands than you, and they all like each other.",
         "heroes": "My riders against yours? Oh, I like you.",
         "points": "That flag is holding up our washing.",
-        "beast": "Shoo. That beast is a neighbour.",
         "relics": "Finders keepers, neighbour."
       }
     },
@@ -1036,7 +1029,6 @@
         "stock": "Deliver the goods on time, in full, and quietly.",
         "heroes": "Remove their best people. It is the cheapest way.",
         "points": "Own the flags and you own the road. I like owning roads.",
-        "beast": "A dead beast has no owner. Until we own it.",
         "relics": "A relic at home is an asset. A relic on the road is a risk."
       },
       "foe": {
@@ -1046,7 +1038,6 @@
         "stock": "You gather. I hire people who gather.",
         "heroes": "Every hero has a price. Yours was low.",
         "points": "That flag is leased to me for ninety years.",
-        "beast": "I had a buyer for that animal.",
         "relics": "I had already sold those relics."
       }
     },
@@ -1061,7 +1052,6 @@
         "stock": "Fill your carts, dear. You will not be taking them home.",
         "heroes": "Such brave heroes. I shall keep their hats.",
         "points": "A flag! We had flags once. The moss took them.",
-        "beast": "My pet is hungry, and you did come all this way.",
         "relics": "Put that back, dear. It was keeping something asleep."
       }
     },
@@ -1077,7 +1067,6 @@
         "stock": "Take what you can carry. You will not carry it far.",
         "heroes": "I do not hate you. I was told what you are.",
         "points": "That is our ground. It knows our feet.",
-        "beast": "Even the beasts here fear fire.",
         "relics": "Those are seals. You do not know what you are carrying."
       }
     },

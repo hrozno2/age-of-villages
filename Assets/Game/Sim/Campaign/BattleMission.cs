@@ -8,10 +8,10 @@ namespace AgeOfVillages.Sim
     /// <summary>
     /// What a campaign battle asks for. Hall: break the enemy hall (the ordinary match). Towers: bring down Count of the
     /// enemy's lane towers. Hold: still stand at the limit. Stock: carry in Count of a resource. Heroes: fell enemy heroes
-    /// Count times. Points: hold the capture points for Count ticks, added up over the points. Beast: bring down the great
-    /// camp beast Count times. Relics: have Count relics at home in the Monastery at once.
+    /// Count times. Points: hold the capture points for Count ticks, added up over the points. Relics: have Count
+    /// relics at home in the Monastery at once.
     /// </summary>
-    public enum MissionGoal : byte { Hall, Towers, Hold, Stock, Heroes, Points, Beast, Relics }
+    public enum MissionGoal : byte { Hall, Towers, Hold, Stock, Heroes, Points, Relics }
 
     /// <summary>Why a mission ended the match; None when the hall fell (or a side resigned) as in any match.</summary>
     public enum MissionEnd : byte { None, GoalMet, RivalFirst, TimeUp }
@@ -103,7 +103,7 @@ namespace AgeOfVillages.Sim
 
         public static MissionGoal GoalOf(string id)
         {
-            if (id == "rounds") return MissionGoal.Hall; // a save from the old game, whose map objectives are gone
+            if (id == "rounds" || id == "beast") return MissionGoal.Hall; // an older save: the map objectives and the great monsters are gone
             for (int i = 0; i <= (int)MissionGoal.Relics; i++)
                 if (((MissionGoal)i).ToString().ToLowerInvariant() == id) return (MissionGoal)i;
             throw new FormatException("battle mission: unknown goal " + id);
@@ -182,7 +182,6 @@ namespace AgeOfVillages.Sim
                 }
                 case MissionGoal.Heroes: return s.Mission.HeroesFelled[player];
                 case MissionGoal.Points: return s.Mission.PointTicks[player];
-                case MissionGoal.Beast: return s.Lane != null && s.Lane.BossKills != null ? s.Lane.BossKills[player] : 0;
                 case MissionGoal.Relics:
                 {
                     int home = 0;
