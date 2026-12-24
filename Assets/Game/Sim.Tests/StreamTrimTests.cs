@@ -295,6 +295,64 @@ namespace AgeOfVillages.Sim.Tests
             }
         }
 
+        // Fog and ash: for both sides, a soldier, a hero, a hero's ability and a tower each leave alone what they pick on a clear day.
+        [Test]
+        public void InFogAndAshNobodyPicksATargetAsFarAway()
+        {
+            foreach (var id in new[] { null, "fog", "ash" })
+                for (int side = 0; side < 2; side++)
+                {
+                    bool clear = id == null;
+                    var m = New(weather: id);
+                    var s = m.State;
+                    s.Tick = clear ? 901 : s.Weather.startTick + 1;
+                    Vec2i from = Geo.TileCenter(s.Map.Lanes[1].Waypoints[0]), to = Geo.TileCenter(s.Map.Lanes[1].Waypoints[1]); // the straight middle trail
+                    long length = ObjectiveSystem.ISqrt(Geo.DistSq(from, to));
+                    System.Func<long, Vec2i> along = far => new Vec2i((int)(from.X + (to.X - from.X) * (length / 2 + far) / length), (int)(from.Y + (to.Y - from.Y) * (length / 2 + far) / length));
+                    s.Units.RemoveAll(u => !u.IsHero);
+                    var soldier = Fielded(m, side, along(0));
+                    var near = Fielded(m, 1 - side, along(2500));
+                    m.Tick();
+                    Assert.AreEqual(clear ? near.Id : 0, soldier.TargetEntityId, "a soldier, " + (id ?? "clear"));
+
+                    s.Units.RemoveAll(u => !u.IsHero);
+                    var h = s.Heroes.First(x => x.Owner == side);
+                    h.Def = m.Defs.heroes.FindIndex(x => x.id == "marshal"); // range 4 tiles, and so has his ability
+                    var hero = HeroSystem.HeroUnit(s, h);
+                    hero.Pos = along(0);
+                    var foe = Fielded(m, 1 - side, along(3800));
+                    m.Tick();
+                    Assert.AreEqual(clear ? foe.Id : 0, hero.TargetEntityId, "a hero, " + (id ?? "clear"));
+                    Assert.AreEqual(clear, TeamSystem.Of(s, h).AbilityCooldown > 0, "its ability, " + (id ?? "clear"));
+
+                    var tower = s.Buildings.First(b => b.Owner == side && m.Defs.buildings[b.Def].laneTier == 1);
+                    Fielded(m, 1 - side, new Vec2i(tower.Origin.X * Geo.Tile - 5500, tower.Origin.Y * Geo.Tile));
+                    Assert.AreEqual(clear, CombatSystem.TowerTarget(s, m.Defs, tower) >= 0, "a tower, " + (id ?? "clear"));
+                }
+        }
+
+        static Unit Fielded(Match m, int owner, Vec2i at)
+        {
+            var u = new Unit { Id = 900000 + m.State.Units.Count, Owner = owner, Def = DefIndex.Unit(m.Defs, "deputy"), Pos = at, Hp = 500, MaxHp = 500, Damage = 1, CooldownTicks = 10, Lane = 1 };
+            m.State.Units.Add(u);
+            return u;
+        }
+
+        [Test]
+        public void ASaveMadeInABlizzardLoads()
+        {
+            var live = new MatchSession(MapLayout.Badlands, 3, 5, 0, TestWorld.LoadDefs(), weather: "snow", houseRules: "stream");
+            while (!WeatherSystem.Active(live.Match.State)) live.Step();
+            Assert.IsNotNull(Snapshot.Restore(SaveFile.Parse(SaveFile.From(live).Write()), TestWorld.LoadDefs(), new List<string>()));
+
+            foreach (var b in live.Match.State.Buildings) b.Hp = b.Hp * 106 / 100; // the Blizzard before the cuts made buildings stronger
+            var today = TestWorld.LoadDefs();
+            today.rules.heroRetreatPercent[1]++; // other defs than the save's: an older version
+            var s = Snapshot.Restore(SaveFile.Parse(SaveFile.From(live).Write()), today, new List<string>()).Match.State;
+            Assert.AreEqual(live.Match.State.Tick, s.Tick);
+            foreach (var b in s.Buildings) Assert.LessOrEqual(b.Hp, TownTech.MaxHp(s, today, b));
+        }
+
         [Test]
         public void ThereAreNoFortifiedCampsAndNoEscortsInTheCoreGame()
         {

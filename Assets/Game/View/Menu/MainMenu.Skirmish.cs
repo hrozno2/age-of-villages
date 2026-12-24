@@ -536,7 +536,7 @@ namespace AgeOfVillages.View
             head.Add(new WeatherGlyph(w));
             MenuUi.Text(w != null ? w.name : "Clear skies", "sk-weather__name", head, "weather-name");
             MenuUi.Text("This map's own weather.", "sk-weather__tag", head, "weather-line");
-            if (w != null) MenuTip.On(head, () => new TipText(w.name, w.blurb).Fact(WeatherWhen(w)));
+            if (w != null) MenuTip.On(head, () => new TipText(w.name, char.ToUpperInvariant(w.says[0]) + w.says.Substring(1) + ".").Fact(WeatherWhen(w)));
             // What it does while it is on, in the rules' own words and numbers, a chip a change.
             var chips = MenuUi.Box("fe-chips sk-weather__chips", weatherBox, "weather-effects");
             if (w != null)

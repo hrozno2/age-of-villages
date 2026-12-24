@@ -53,7 +53,7 @@ namespace AgeOfVillages.Sim
         /// <summary>Percent of the clear day's reach everybody sees at now (100 unless a weather shortens it).</summary>
         public int Percent(MatchState s)
         {
-            if (Stream.On(s)) return WeatherSystem.Active(s) ? 100 + s.Weather.sightPercent : 100; // its weathers do one thing each
+            if (Stream.On(s)) return 100 + WeatherSystem.SightPercent(s); // its weathers do one thing each
             if (defs.weather == null || s.Weather == null || !WeatherSystem.Active(s)) return 100;
             for (int i = 0; i < defs.weather.Count; i++) if (defs.weather[i].id == s.Weather.id) return defs.weather[i].percent;
             return 100;

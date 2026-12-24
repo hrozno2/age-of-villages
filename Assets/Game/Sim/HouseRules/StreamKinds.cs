@@ -127,7 +127,7 @@ namespace AgeOfVillages.Sim
         {
             var r = Rules(d);
             var st = s.HouseRules;
-            Hawks(s, d, r, st);
+            Hawks(s, d);
             if (s.Tick % r.helpEveryTicks != 0) return;
             long near = (long)r.helpReach * r.helpReach;
             for (int i = 0; i < st.HeroHelp.Length; i++) st.HeroHelp[i] = 0;
@@ -165,35 +165,47 @@ namespace AgeOfVillages.Sim
             if (worst != null) StreamStats.Heal(s, d, worst, medic.Damage);
         }
 
-        // Every working Hawk House has a hawk at every hawkApart of its trail, outside the towns.
-        static void Hawks(MatchState s, GameDefs d, StreamRules r, HouseRuleState st)
+        // Hawks fly over every trail a working Hawk House of the town sends to; a second house there adds none.
+        static void Hawks(MatchState s, GameDefs d)
         {
             if (s.Tick % 20 != 0) return;
-            st.Hawks.Clear();
-            foreach (var post in st.Posts)
-            {
-                var b = s.Buildings.Find(x => x.Id == post.Building);
-                if (!Stream.Works(d, b)) continue;
-                var k = r.kinds.Find(x => x.unit == d.buildings[b.Def].unlocksUnit);
-                if (k == null || k.help != "hawk") continue;
+            s.HouseRules.Hawks.Clear();
+            for (int p = 0; p < s.Players.Length; p++)
                 for (int lane = 0; lane < s.Map.Lanes.Length; lane++)
-                    if (post.Lane == lane || post.Lane == s.Map.Lanes.Length) HawksAlong(s, d, r, st, b.Owner, s.Map.Lanes[lane].Waypoints);
-            }
+                    if (HasHawks(s, d, p, lane)) HawksAlong(s, d, p, lane);
         }
 
-        static void HawksAlong(MatchState s, GameDefs d, StreamRules r, HouseRuleState st, int owner, TilePos[] way)
+        static bool HasHawks(MatchState s, GameDefs d, int player, int lane)
         {
-            long apart = (long)r.hawkApart * r.hawkApart;
-            for (int i = 0; i + 1 < way.Length; i++)
+            foreach (var post in s.HouseRules.Posts)
             {
-                Vec2i a = Geo.TileCenter(way[i]), b = Geo.TileCenter(way[i + 1]);
+                if (post.Lane != lane && post.Lane != s.Map.Lanes.Length) continue; // the last choice: every trail in turn
+                var b = TownTech.Find(s, post.Building);
+                if (b == null || b.Owner != player || !Stream.Works(d, b)) continue;
+                var k = Of(d, DefIndex.Unit(d, d.buildings[b.Def].unlocksUnit));
+                if (k != null && k.help == "hawk") return true;
+            }
+            return false;
+        }
+
+        // From the town's own end: the first hawk where the trail leaves its land, then one every hawkApart, none over a town.
+        static void HawksAlong(MatchState s, GameDefs d, int player, int lane)
+        {
+            var way = s.Map.Lanes[lane].Waypoints;
+            bool back = Lanes.Backwards(s, lane, player);
+            long next = 0; // from this waypoint to the next hawk
+            for (int i = 1; i < way.Length; i++)
+            {
+                Vec2i a = Geo.TileCenter(way[back ? way.Length - i : i - 1]), b = Geo.TileCenter(way[back ? way.Length - 1 - i : i]);
                 long len = ObjectiveSystem.ISqrt(Geo.DistSq(a, b));
-                for (long k = 0; k < len; k += Geo.Tile)
+                while (next < len)
                 {
-                    var at = new Vec2i((int)(a.X + (b.X - a.X) * k / len), (int)(a.Y + (b.Y - a.Y) * k / len));
-                    if (st.Hawks.Exists(h => h.Owner == owner && Geo.DistSq(h.Pos, at) < apart) || InATown(s, d, at)) continue;
-                    st.Hawks.Add(new Hawk { Owner = owner, Pos = at });
+                    var at = new Vec2i((int)(a.X + (b.X - a.X) * next / len), (int)(a.Y + (b.Y - a.Y) * next / len));
+                    bool town = InATown(s, d, at);
+                    if (!town) s.HouseRules.Hawks.Add(new Hawk { Owner = player, Pos = at });
+                    next += town ? Geo.Tile : Rules(d).hawkApart;
                 }
+                next -= len;
             }
         }
 

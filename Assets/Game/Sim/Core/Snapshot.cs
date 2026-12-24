@@ -265,7 +265,7 @@ namespace AgeOfVillages.Sim
             foreach (var h in s.Heroes)
             {
                 if (h == null) continue;
-                if (Stream.On(s) && !r.SameDefs) { h.Stance = HeroStance.Steady; h.Focus = HeroFocus.Push; } // no orders any more: an older save's go
+                if (Stream.On(s)) { h.Stance = HeroStance.Steady; h.Focus = HeroFocus.Push; } // no orders any more: an older save's go
                 if (nh > 0 && (h.Def < 0 || h.Def >= nh)) { h.Def = 0; r.Note("a hero whose def no longer exists became " + d.heroes[0].id); }
                 if (h.Level > maxLevel) { h.Level = maxLevel; r.Note("clamped a hero level to today's maximum"); }
                 int gone = h.Items != null ? h.Items.RemoveAll(x => x < 0 || x >= ni) : 0;

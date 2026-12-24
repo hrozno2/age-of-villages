@@ -2971,13 +2971,13 @@
         {"id": "snow", "name": "Blizzard", "says": "deep snow slows every fighter and hero", "startTick": 2400, "onTicks": 400, "offTicks": 800, "moveSpeedPercent": -20},
         {"id": "heat", "name": "Heat Wave", "says": "building and hauling take longer", "startTick": 3600, "onTicks": 350, "offTicks": 500, "workSpeedPercent": -25},
         {"id": "rain", "name": "Heavy Rain", "says": "mud slows every fighter and hero", "startTick": 4800, "onTicks": 500, "offTicks": 400, "moveSpeedPercent": -15},
-        {"id": "ash", "name": "Ashfall", "says": "nobody sees as far", "startTick": 6000, "onTicks": 450, "offTicks": 700, "sightPercent": -30},
+        {"id": "ash", "name": "Ashfall", "says": "nobody sees as far", "startTick": 6000, "onTicks": 450, "offTicks": 700, "sightPercent": -40},
         {"id": "thunder", "name": "Thunderhead", "says": "lightning strikes near the fighting", "startTick": 1500, "onTicks": 450, "offTicks": 600, "lightningEveryTicks": 50, "lightningDamage": 45, "lightningBuildingDamage": 60, "lightningRadius": 1800},
         {"id": "twister", "name": "Twister Season", "says": "gusts push everyone in the open", "startTick": 1800, "onTicks": 350, "offTicks": 550, "windPush": 20},
         {"id": "snowfall", "name": "High Country Snow", "says": "building and hauling take longer", "startTick": 2000, "onTicks": 500, "offTicks": 500, "workSpeedPercent": -25},
-        {"id": "fog", "name": "Gulch Fog", "says": "nobody sees as far", "startTick": 900, "onTicks": 400, "offTicks": 500, "sightPercent": -40}
+        {"id": "fog", "name": "Gulch Fog", "says": "nobody sees as far", "startTick": 900, "onTicks": 400, "offTicks": 500, "sightPercent": -50}
       ],
-      "hawkApart": 9000,
+      "hawkApart": 12000,
       "hawkSight": 12000,
       "monsterUnits": [
         {"id": "flyer", "name": "The Tombstone Flyer", "hp": 3500, "damage": 45, "range": 2500, "cooldownTicks": 12, "speed": 150, "splashRadius": 1200, "costFood": 0, "costGold": 0, "targeting": "Nearest", "preferredRow": "Front", "traits": []},

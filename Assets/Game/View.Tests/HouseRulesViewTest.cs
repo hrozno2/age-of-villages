@@ -307,6 +307,10 @@ namespace AgeOfVillages.View.Tests
             Assert.IsNotNull(hawks, "hawks are drawn");
             Assert.GreaterOrEqual(hawks.Shown, 1, "a hawk circles in the sky");
             yield return Shot(hudDoc, "core-ghost-hawk", 1920, 1080, true);
+            yield return SimWait.Ticks(runner, 21 - s.Tick % 20);
+            for (int i = 0; i < 60; i++) s.HouseRules.Hawks.Add(new Hawk { Owner = me, Pos = near });
+            yield return null;
+            Assert.GreaterOrEqual(hawks.Shown, 60, "every hawk is drawn");
         }
 
         // The core game's heroes: the second ability bursts over a crowd of enemy soldiers, the hero's card names it, and

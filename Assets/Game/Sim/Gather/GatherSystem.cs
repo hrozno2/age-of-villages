@@ -64,7 +64,7 @@ namespace AgeOfVillages.Sim
                         var hs = Teams.Of(s, u);
                         if (hs == null || hs.Mode == HeroMode.Retreat || hs.Mode == HeroMode.Recall || hs.Mode == HeroMode.Heal) continue;
                     }
-                    long range = UnitStats.Of(s, d, u).range;
+                    long range = WeatherSystem.Aims(s, d, UnitStats.Of(s, d, u).range);
                     if (Geo.DistSq(u.Pos, h.Pos) > range * range) continue;
                     u.Cooldown = u.CooldownTicks;
                     h.Carry = 0;

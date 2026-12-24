@@ -249,6 +249,52 @@ namespace AgeOfVillages.Sim.Tests
             Assert.IsEmpty(m.State.HouseRules.Hawks, "they go with their house");
         }
 
+        // Both towns' Hawk Houses on every trail of the maps the skirmish offers: each trail clear from one town's land to the
+        // other's, the hawks equally far apart, and a second house on the trail adds none.
+        [Test]
+        public void HawksAreSpacedEvenlyAlongEveryTrail()
+        {
+            foreach (var layout in MapCatalog.Picker(TestWorld.LoadDefs()))
+            {
+                var m = new Match(new MatchSetup { Map = MapGenerator.Create(layout, 1), Seed = 1, TeamSize = 5, HouseRules = "stream" }, TestWorld.LoadDefs());
+                var s = m.State; var r = m.Defs.houseRules.stream;
+                Rich(m);
+                r.board = null;
+                for (int p = 0; p < 2; p++)
+                {
+                    s.Players[p].Population = 60;
+                    foreach (var house in new[] { Put(m, p, "hawkhouse"), Put(m, p, "hawkhouse") })
+                        m.Enqueue(new SetBuildingLane { Player = p, BuildingId = house.Id, Lane = s.Map.Lanes.Length });
+                }
+                Run(m, 400);
+                for (int p = 0; p < 2; p++)
+                {
+                    var hawks = s.HouseRules.Hawks.Where(h => h.Owner == p).ToList();
+                    int spots = 0;
+                    foreach (var lane in s.Map.Lanes)
+                    {
+                        int last = -1, step = 0; // steps of a tenth of a tile along the trail
+                        for (int i = 0; i + 1 < lane.Waypoints.Length; i++)
+                        {
+                            Vec2i a = Geo.TileCenter(lane.Waypoints[i]), b = Geo.TileCenter(lane.Waypoints[i + 1]);
+                            long len = ObjectiveSystem.ISqrt(Geo.DistSq(a, b));
+                            for (long k = 0; k < len; k += 100, step++)
+                            {
+                                var at = new Vec2i((int)(a.X + (b.X - a.X) * k / len), (int)(a.Y + (b.Y - a.Y) * k / len));
+                                if (Defence.InZone(s, m.Defs, 0, at) || Defence.InZone(s, m.Defs, 1, at)) continue;
+                                Assert.IsTrue(hawks.Any(h => Geo.DistSq(h.Pos, at) <= (long)r.hawkSight * r.hawkSight), layout + ": a gap in trail " + System.Array.IndexOf(s.Map.Lanes, lane));
+                                if (!hawks.Any(h => Geo.DistSq(h.Pos, at) <= 60 * 60)) continue;
+                                if (last >= 0 && step - last > 1) { Assert.AreEqual(r.hawkApart / 100, step - last, 3, layout + ": uneven"); }
+                                if (last < 0 || step - last > 1) spots++;
+                                last = step;
+                            }
+                        }
+                    }
+                    Assert.AreEqual(spots, hawks.Count, layout + ": one hawk a place");
+                }
+            }
+        }
+
         static TilePos Middle(Match m, int lane) { var w = m.State.Map.Lanes[lane].Waypoints; return w[w.Length / 2]; }
 
         [Test]

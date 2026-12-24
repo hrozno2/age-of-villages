@@ -160,7 +160,7 @@ namespace AgeOfVillages.View
             // Fortify works on a selected camp, whose own card has it: here it would only ever be refused.
             for (int i = 0; i < fortButtons.Count; i++)
             {
-                bool on = fortTab == tab && i < 3;
+                bool on = fortTab == tab && fortButtons[i].name != FortifyButton;
                 fortButtons[i].EnableInClassList("hidden", !on);
                 if (on) count++;
             }
@@ -270,7 +270,7 @@ namespace AgeOfVillages.View
             if (k1 != fortTextKey[1]) { up = rising ? "Rising: " + f.Raise + " of " + f.Ring.Count + " sections" : "Heal and rebuild every section"; fortTextKey[1] = k1; }
             SetFort(1, k1 != fortShownKey1 ? "Repair wall" : null, up, FortSystem.RepairPrice(s, d, p), FortSystem.CheckRepair(s, d, p));
             fortShownKey1 = k1;
-            if (fortButtons.Count < 4) return;
+            if (glyphs) return; // no escorts and no fortified camps in the core game
             long k2 = f.Escorts ? 1 : 0;
             string t2 = null, d2 = null;
             if (k2 != fortTextKey[2]) { t2 = f.Escorts ? "Escorts: on" : "Escorts: off"; d2 = "A deputy rides with haulers, " + d.fort.escortGoldPerMinute + " gold/min"; fortTextKey[2] = k2; }

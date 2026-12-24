@@ -48,7 +48,7 @@ namespace AgeOfVillages.Sim
         public int fordDamagePerSecond;
         /// <summary>The slowing is the cold's, so a Brazier's warmth undoes it (see <see cref="StormAnswers"/>).</summary>
         public bool cold;
-        /// <summary>The core game: percent added to how far everybody sees (fog, ash: negative).</summary>
+        /// <summary>The core game: percent added to how far everybody sees and picks a target (fog, ash: negative).</summary>
         public int sightPercent;
         /// <summary>The core game: its one effect in one short sentence, shown instead of the numbers.</summary>
         public string says;
@@ -314,6 +314,8 @@ namespace AgeOfVillages.Sim
         public static int RangedDamagePercent(MatchState s) { return Active(s) ? s.Weather.rangedDamagePercent : 0; }
         /// <summary>Percent on the builder's and the haulers' pace now (0 when off).</summary>
         public static int WorkSpeedPercent(MatchState s) { return Active(s) ? s.Weather.workSpeedPercent : 0; }
+        /// <summary>Percent on how far everybody sees now (0 when off).</summary>
+        public static int SightPercent(MatchState s) { return Active(s) ? s.Weather.sightPercent : 0; }
         /// <summary>Milli-tiles a tick the wind pushes now (0 when off).</summary>
         public static int WindPush(MatchState s) { return Active(s) ? s.Weather.windPush : 0; }
 
@@ -352,6 +354,15 @@ namespace AgeOfVillages.Sim
             cache.Add(new KeyValuePair<UnitDef, UnitDef>(def, copy));
             return copy;
         }
+
+        /// <summary>How far a target is picked now that is picked from this far on a clear day: less in fog and ash.</summary>
+        public static long Sees(MatchState s, long reach) { return reach * (100 + SightPercent(s)) / 100; }
+
+        /// <summary>
+        /// How far a gun, a tower or an ability of this range can aim now: its range, or how far its owner sees if that is
+        /// less. On a clear day everybody looks rules.aggroExtraRange past its range.
+        /// </summary>
+        public static long Aims(MatchState s, GameDefs d, long range) { return Math.Min(range, Sees(s, range + d.rules.aggroExtraRange)); }
 
         /// <summary>A tower's range with the weather in it (CombatSystem.TowerTarget, the one place that calls this).</summary>
         public static long TowerRange(MatchState s, long range)
