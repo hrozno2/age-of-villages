@@ -251,9 +251,10 @@ namespace AgeOfVillages.View
         }
 
         /// <summary>A new sound device (headphones in or out) stops every source and empties every clip made in code: make them again.
-        /// What plays starts again by itself, a match's song where it was.</summary>
+        /// What plays starts again by itself, a match's song where it was, at the player's volume.</summary>
         void OnNewDevice(bool deviceWasChanged)
         {
+            GameSettings.ApplyVolume();
             DestroyClips();
             sfxReady = 0;
             silent = false;
