@@ -72,7 +72,7 @@ namespace AgeOfVillages.Sim
                 if (dist < best) { best = dist; next = i; }
             }
             if (next < 0) return false;
-            unitDamage[next] += Math.Max(1, damage * Rules(d).sparkPercent / 100);
+            unitDamage[next] += StreamStats.Hit(s, d, by, s.Units[next], Math.Max(1, damage * Rules(d).sparkPercent / 100), HitFrom.Splash);
             s.HouseRules.Deep.Zaps.Add(new Zap { Tick = s.Tick, From = from.Pos, To = s.Units[next].Pos });
             s.HouseRules.Deep.Sides[by.Owner].Uses++;
             return true;

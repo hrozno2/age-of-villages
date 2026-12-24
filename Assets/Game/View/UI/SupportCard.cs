@@ -114,8 +114,8 @@ namespace AgeOfVillages.View
                     return "Dead heroes respawn " + Perk(r.docRespawnSpeedPercent) + "% faster; +" + Perk(r.docFieldRegenPercentPerMinute)
                         + "% hp/min in the field" + bonus;
                 case SupportSystem.Chapel:
-                    return "Heroes in town regain " + Perk(r.chapelGritPerMinute) + " grit/min, +" + Perk(r.chapelRegenPercent)
-                        + "% grit regen everywhere; pool "
+                    return "Heroes in town regain " + Perk(r.chapelGritPerMinute) + " mana/min, +" + Perk(r.chapelRegenPercent)
+                        + "% mana regen everywhere; pool "
                         + SupportSystem.GritMax(s, d, s.Heroes[s.TeamSize * b.Owner]) / 1000 + bonus;
                 case SupportSystem.TrainingYard:
                     return "Heroes behind the best gain " + Perk(r.trainingBehindXpPerMinute) + " xp/min, the rest "

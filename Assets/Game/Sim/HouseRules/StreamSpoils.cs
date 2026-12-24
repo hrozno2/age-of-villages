@@ -170,6 +170,7 @@ namespace AgeOfVillages.Sim
         internal static int Damage(MatchState s, GameDefs d, Unit u, int damage)
         {
             if (!Stream.On(s)) return damage;
+            damage = StreamHags.Damage(s, d, u, damage);
             if (!u.IsHero) return Captained(s, d, u) ? (int)((long)damage * (100 + Rules(d).captainPercent) / 100) : damage;
             var h = Teams.Of(s, u);
             int percent = 100 + s.HouseRules.HeroHelp[h.Index];
@@ -194,15 +195,14 @@ namespace AgeOfVillages.Sim
         }
 
         /// <summary>What is left of a hit on a hero after its buff and the legendary item.</summary>
-        internal static int Taken(MatchState s, GameDefs d, Unit victim, int damage, Unit attacker)
+        internal static int Taken(MatchState s, GameDefs d, Unit victim, int damage)
         {
             if (!victim.IsHero || !Stream.On(s)) return damage;
             var h = Teams.Of(s, victim);
-            int percent = 100, buff = s.HouseRules.BuffOf[h.Index];
-            if (!attacker.IsHero && attacker.Owner != Camps.Neutral) percent -= Stream.HeroToughPercent(s, d, h); // a grown, well-armed hero shrugs soldiers off
-            if (buff >= 0) percent -= Rules(d).brews[buff].armorPercent;
-            if (Wears(s, h)) percent -= Rules(d).legend.armorPercent;
-            return Math.Max(1, (int)((long)damage * percent / 100));
+            int buff = s.HouseRules.BuffOf[h.Index];
+            if (buff >= 0) damage = (int)((long)damage * (100 - Rules(d).brews[buff].armorPercent) / 100);
+            if (Wears(s, h)) damage = (int)((long)damage * (100 - Rules(d).legend.armorPercent) / 100);
+            return Math.Max(1, damage);
         }
 
         /// <summary>The bot: the best thing it has, for its strongest hero without one.</summary>

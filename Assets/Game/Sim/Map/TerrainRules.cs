@@ -172,7 +172,7 @@ namespace AgeOfVillages.Sim
         public static UnitDef Slowed(MatchState s, GameDefs d, Unit u, UnitDef def)
         {
             var f = s.Map.Features;
-            if (f == null || def == null || d.maps == null) return def;
+            if (f == null || def == null || d.maps == null || StreamLate.Flies(s, d, u)) return def;
             int tx = u.Pos.X / Geo.Tile, ty = u.Pos.Y / Geo.Tile;
             if (!s.Map.InBounds(tx, ty)) return def;
             var t = s.Map.At(tx, ty);

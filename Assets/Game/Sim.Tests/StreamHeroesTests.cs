@@ -75,7 +75,7 @@ namespace AgeOfVillages.Sim.Tests
             int heroHp = enemyHero.Hp;
             int total = s.HouseRules.Total;
             StreamHeroes.Step(s, m.Defs);
-            int hit = a.damage + a.perLevel * (h.Level - 1);
+            int hit = StreamStats.Hit(s, m.Defs, HeroSystem.HeroUnit(s, h), inside[0], a.damage + a.perLevel * (h.Level - 1), HitFrom.Ability); // less the deputy's resist
             foreach (var u in inside) Assert.AreEqual(5000 - hit, u.Hp, "every enemy soldier in the circle");
             Assert.AreEqual(5000, outside.Hp, "none outside it");
             foreach (var f in friends) Assert.AreEqual(5000, f.Hp, "no friend");
@@ -151,11 +151,11 @@ namespace AgeOfVillages.Sim.Tests
             enemyHero.Pos = new Vec2i(at.X, at.Y + t.radius / 2);
             int heroHp = enemyHero.Hp;
             StreamHeroes.Step(s, m.Defs);
-            int hit = t.damage + t.perLevel * (h.Level - 1);
+            int full = t.damage + t.perLevel * (h.Level - 1), hit = StreamStats.Hit(s, m.Defs, hu, enemy, full, HitFrom.Ability); // less the deputy's armor
             Assert.AreEqual(0, s.HouseRules.Traps.Count, "set off and gone");
             Assert.AreEqual(5000 - hit, enemy.Hp);
             Assert.AreEqual(5000 - hit, near.Hp, "everything round it");
-            Assert.AreEqual(heroHp - hit, enemyHero.Hp, "a hero too");
+            Assert.AreEqual(heroHp - StreamStats.Hit(s, m.Defs, hu, enemyHero, full, HitFrom.Ability), enemyHero.Hp, "a hero too");
             Assert.AreEqual(5000, far.Hp);
             Assert.AreEqual(5000, friend.Hp, "never a friend");
             Assert.AreEqual(HouseRuleEventKind.TrapBlast, s.HouseRules.Events.Last().Kind);

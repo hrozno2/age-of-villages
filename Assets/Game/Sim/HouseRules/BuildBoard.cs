@@ -558,7 +558,7 @@ namespace AgeOfVillages.Sim
             for (int i = 0; i < n; i++)
             {
                 var u = foes[i];
-                u.Hp = Math.Max(1, u.Hp - (int)((long)u.MaxHp * o.strikePercent / 100));
+                u.Hp = Math.Max(1, u.Hp - StreamStats.Hit(s, d, null, u, (int)((long)u.MaxHp * o.strikePercent / 100), HitFrom.World));
                 u.StunTicks = Math.Max(u.StunTicks, o.strikeDaze);
                 if (o.strikeTurns) { u.Owner = p; u.TargetEntityId = 0; u.Blocker = 0; }
             }
