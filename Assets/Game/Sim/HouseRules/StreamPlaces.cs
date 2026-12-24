@@ -113,18 +113,16 @@ namespace AgeOfVillages.Sim
             for (int p = 0; p < n; p++) st.TrainLane[p] = -1;
             if (!Has(d) || s.Map.TownHalls.Length < 2) return;
             var r = Rules(d);
-            var a = Geo.TileCenter(s.Map.TownHalls[0]);
-            var b = Geo.TileCenter(s.Map.TownHalls[1]);
+            Vec2i a = Defence.HallCentre(s, d, 0), b = Defence.HallCentre(s, d, 1);
             long cx = (a.X + b.X) / 2, cy = (a.Y + b.Y) / 2, dx = b.X - a.X, dy = b.Y - a.Y;
             for (int i = 0; i + 1 < r.relicSpots.Count; i += 2)
             {
                 long along = r.relicSpots[i], across = r.relicSpots[i + 1];
-                for (int side = 0; side < (along == 0 && across == 0 ? 1 : 2); side++)
-                {
-                    long k = side == 0 ? 1 : -1;
-                    long x = cx + k * (dx * along - dy * across) / 1000, y = cy + k * (dy * along + dx * across) / 1000;
-                    st.Relics.Add(new Relic { Pos = Geo.TileCenter(Open(s, new TilePos((int)(x / Geo.Tile), (int)(y / Geo.Tile)))) });
-                }
+                bool middle = along == 0 && across == 0;
+                long x = cx + (dx * along - dy * across) / 1000, y = cy + (dy * along + dx * across) / 1000;
+                var at = Open(s, new TilePos((int)(x / Geo.Tile) - (middle ? 1 : 0), (int)(y / Geo.Tile))); // the middle is a corner of four tiles: one as far from both halls
+                st.Relics.Add(new Relic { Pos = Geo.TileCenter(at) });
+                if (!middle) st.Relics.Add(new Relic { Pos = new Vec2i(a.X + b.X - Geo.TileCenter(at).X, a.Y + b.Y - Geo.TileCenter(at).Y) }); // its mirror, as far for the other town
             }
         }
 
@@ -196,15 +194,22 @@ namespace AgeOfVillages.Sim
                     }
                     continue;
                 }
+                var under = new TilePos(relic.Pos.X / Geo.Tile, relic.Pos.Y / Geo.Tile);
+                if (!Placement.Walkable(s, under.X, under.Y)) relic.Pos = Geo.TileCenter(Open(s, under)); // somebody built on it
+                HeroState taker = null;
+                long nearest = reach;
                 foreach (var h in s.Heroes)
                 {
                     if (Carries(s, h.Index) >= 0) continue;
                     var hu = HeroSystem.HeroUnit(s, h);
-                    if (hu == null || hu.Hp <= 0 || Geo.DistSq(hu.Pos, relic.Pos) > reach) continue;
-                    relic.Carrier = h.Index;
-                    st.Add(new HouseRuleEvent { Tick = s.Tick, Kind = HouseRuleEventKind.RelicTaken, Player = h.Owner, Hero = h.Index, At = relic.Pos });
-                    break;
+                    if (hu == null || hu.Hp <= 0) continue;
+                    long far = Geo.DistSq(hu.Pos, relic.Pos);
+                    if (far > nearest || (far == nearest && taker != null && (s.Tick + i) % 2 == 0)) continue; // the nearest; a tie is not always the first town's
+                    taker = h; nearest = far;
                 }
+                if (taker == null) continue;
+                relic.Carrier = taker.Index;
+                st.Add(new HouseRuleEvent { Tick = s.Tick, Kind = HouseRuleEventKind.RelicTaken, Player = taker.Owner, Hero = taker.Index, At = relic.Pos });
             }
             if (s.Tick == 0 || s.Tick % r.relicEveryTicks != 0) return;
             foreach (var relic in st.Relics)
