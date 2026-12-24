@@ -577,6 +577,9 @@
     color: var(--text);
 }
 
+/* A click on ground that is not allowed: the reason by the pointer jumps up for a moment. */
+.reason.refused { scale: 1.2; border-color: #FFFFFF; }
+
 .build-button.refused,
 .stack.refused {
     background-color: rgba(138, 42, 32, 0.95);
@@ -1288,9 +1291,6 @@
     border-color: var(--bad);
     font-size: var(--size-body);
 }
-
-/* The click that was refused: the reason jumps up for a moment. */
-.reason.refused { scale: 1.2; border-color: #FFFFFF; }
 
 .queue-number {
     width: 24px;
