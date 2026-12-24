@@ -231,6 +231,7 @@ namespace AgeOfVillages.Sim
             var c = State(s);
             if (c == null) return;
             for (int i = 0; i < c.PinImmune.Length; i++) if (c.PinImmune[i] > 0) c.PinImmune[i]--;
+            if (Stream.On(s)) return; // the core game: a comp only picks the heroes; their health is the level's and the items'
             for (int p = 0; p < c.Sides.Length; p++)
             {
                 var side = c.Sides[p];
