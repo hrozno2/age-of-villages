@@ -425,9 +425,10 @@ namespace AgeOfVillages.View
 
         static void Versus(Label l, string ours, string theirs, int diff, int even)
         {
-            Set(l, ours + " v " + theirs);
-            l.EnableInClassList("stats-row__value--ahead", diff >= even);
-            l.EnableInClassList("stats-row__value--behind", diff <= -even);
+            int better = diff >= even ? 1 : diff <= -even ? -1 : 0;
+            Set(l, HudArt.Sign(better) + ours + " v " + theirs);
+            l.EnableInClassList("stats-row__value--ahead", better > 0);
+            l.EnableInClassList("stats-row__value--behind", better < 0);
         }
 
         static void Set(Label l, string text) { if (l.text != text) l.text = text; }

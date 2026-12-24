@@ -58,7 +58,7 @@
 /* The stock icons are painted in their own colours (Tools/stock-icons.py): shown untinted. */
 .pn-price__coin--wood, .pn-price__coin--gold, .pn-price__coin--food { -unity-background-image-tint-color: #FFFFFF; }
 .pn-price__amount { margin: 0 8px 0 0; padding: 0; font-size: 14px; -unity-font-style: bold; color: #F7ECD2; white-space: nowrap; }
-.pn-price__amount--short { color: #FF8A70; }
+.pn-price__amount--short { color: #FF8A70; border-bottom-width: 2px; margin-bottom: -2px; border-color: #FF8A70; } /* underlined too: not told by the red alone */
 .pn-price__word { margin: 0; padding: 0; font-size: 13px; color: #CDB68F; white-space: nowrap; }
 
 /* ---------- Pictures in a frame: an item, a job ---------- */

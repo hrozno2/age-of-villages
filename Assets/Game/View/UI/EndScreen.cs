@@ -452,7 +452,7 @@ namespace AgeOfVillages.View
             row.AddToClassList("end-summary__row");
             if (header) row.AddToClassList("end-summary__row--head");
             var n = new Label(name); n.AddToClassList("end-summary__name"); row.Add(n);
-            var a = new Label(mine); a.AddToClassList("end-summary__value"); row.Add(a);
+            var a = new Label(HudArt.Sign(better) + mine); a.AddToClassList("end-summary__value"); row.Add(a);
             var b = new Label(theirs); b.AddToClassList("end-summary__value"); row.Add(b);
             a.EnableInClassList("end-summary__value--good", better > 0);
             a.EnableInClassList("end-summary__value--bad", better < 0);
