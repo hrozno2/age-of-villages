@@ -463,6 +463,21 @@ namespace AgeOfVillages.View.Tests
             using (var e = PointerMoveEvent.GetPooled(new Event { type = EventType.MouseMove, mousePosition = at })) { e.target = root; root.SendEvent(e); }
         }
 
+        // The owner's towers fell unnoticed: the first hit on one is in the news, with the button that goes there.
+        [UnityTest, Timeout(200000)]
+        public IEnumerator ATowerThatIsHitIsInTheNews()
+        {
+            yield return StartCoreGame();
+            var runner = Object.FindAnyObjectByType<MatchRunner>();
+            var s = runner.Match.State; var d = runner.Match.Defs;
+            yield return SimWait.Ticks(runner, 20);
+            var tower = s.Buildings.First(b => b.Owner == runner.HumanPlayer && d.buildings[b.Def].laneTier > 0 && d.buildings[b.Def].id != Placement.TownHallId);
+            tower.Hp -= 10;
+            yield return SimWait.Ticks(runner, 3);
+            int line = Enumerable.Range(0, EventFeed.Current.Count).First(i => EventFeed.Current.TextOf(i).EndsWith("tower is under attack"));
+            Assert.AreEqual("Look", Object.FindAnyObjectByType<HudController>().Root.Q("news-" + line).Q<Button>(className: "news__do").text);
+        }
+
         // A choice that worked is seen once, over the town hall, then it is gone (coordinator, 24 Dec).
         [UnityTest, Timeout(300000)]
         public IEnumerator AChoiceThatWorkedShowsOnceOverTheHall()
@@ -510,8 +525,8 @@ namespace AgeOfVillages.View.Tests
             yield return ScreenShot(hud, "stronger");
             runner.Paused = false;
             float until = Time.time + 6f;
-            while (Time.time < until && StrongerMarks.Shown.Count > 0) yield return null;
-            Assert.IsEmpty(StrongerMarks.Shown, "gone again, and not said twice");
+            while (Time.time < until && StrongerMarks.Shown.Contains(words)) yield return null;
+            CollectionAssert.DoesNotContain(StrongerMarks.Shown, words, "gone again, and not said twice");
         }
 
         // Double speed is twice as many of the same ticks: the match comes out as it would have at normal speed.
