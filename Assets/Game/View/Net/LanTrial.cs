@@ -32,6 +32,7 @@ namespace AgeOfVillages.View
             string path = Word("-lanTrial", null);
             if (path == null) return;
             SaveSlots.RootOverride = Path.ChangeExtension(path, null) + "-saves";
+            LanGame.Port = LanLink.Port + 10; // so it never meets a game that somebody really plays on this network
             var go = new GameObject("LAN trial");
             DontDestroyOnLoad(go);
             var t = go.AddComponent<LanTrial>();

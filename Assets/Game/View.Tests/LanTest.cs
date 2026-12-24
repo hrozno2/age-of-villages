@@ -1,7 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
-using System.IO;
 using AgeOfVillages.Sim;
 using NUnit.Framework;
 using UnityEngine;
@@ -102,19 +101,21 @@ namespace AgeOfVillages.View.Tests
         }
 
         const int TestPort = 47793;
+        // What the skirmish screen and the LAN pages remember of the person who really plays here.
+        internal static readonly string[] Picks =
+        {
+            GameSettings.TutorialOfferedKey, Banners.NameKey, Banners.LogoKey, SkirmishSetup.DifficultyKey, SkirmishSetup.FogOfWarKey, SkirmishSetup.RaceKey,
+            SkirmishSetup.RivalRaceKey, SkirmishSetup.WeatherKey, SkirmishSetup.WeatherForKey, MainMenu.LanNameKey, MainMenu.LanAddressKey,
+        };
         readonly List<Other> others = new List<Other>();
         KeptPrefs kept;
-        string rootBefore;
 
         [SetUp]
         public void Open()
         {
-            kept = new KeptPrefs(GameSettings.TutorialOfferedKey, Banners.NameKey, Banners.LogoKey, SkirmishSetup.DifficultyKey, SkirmishSetup.FogOfWarKey,
-                SkirmishSetup.RaceKey, SkirmishSetup.RivalRaceKey, SkirmishSetup.WeatherKey, SkirmishSetup.WeatherForKey, MainMenu.LanNameKey, MainMenu.LanAddressKey);
+            kept = new KeptPrefs(Picks);
             PlayerPrefs.SetInt(GameSettings.TutorialOfferedKey, 1);
             PlayerPrefs.SetString(MainMenu.LanNameKey, "Ann");
-            rootBefore = SaveSlots.RootOverride;
-            SaveSlots.RootOverride = Path.Combine(Application.temporaryCachePath, "lan-test");
             LanGame.Port = TestPort;
         }
 
@@ -128,7 +129,6 @@ namespace AgeOfVillages.View.Tests
             LanGame.DropAfterSeconds = 30f;
             foreach (var o in others) o.Link.Dispose();
             others.Clear();
-            SaveSlots.RootOverride = rootBefore;
             kept.Dispose();
         }
 
@@ -355,13 +355,26 @@ namespace AgeOfVillages.View.Tests
             Assert.AreEqual(1, runner.HumanPlayer);
             InStep(host);
 
-            // An order from this screen reaches the other machine's match: resigning ends it on both.
+            // An order from this screen reaches the other machine's match: resigning ends it on both. The host is a moment
+            // ahead and starts the next match at once: this machine ends its own first and then rides along.
             runner.Enqueue(new Resign { Player = 1 });
-            yield return Until(() => { host.Pump(40); return runner.Match.State.Winner != Winner.None && host.Session.Match.State.Winner != Winner.None; }, 30f, "the order was carried out on both machines");
-            Assert.AreEqual(runner.Match.Checksum(), host.Session.Match.Checksum(), "the same match on both");
+            var theirs = host.Session;
+            yield return Until(() => { host.Pump(40); return theirs.Match.State.Winner != Winner.None; }, 30f, "the order was carried out");
+            var mine = runner.Match;
+            setup.Seed++;
+            game = setup.Write() + "|0:0:Hosty:0;1:1:Ann:0";
+            link.SendAll("LOBBY|" + game);
+            link.SendAll("START|3|" + game);
+            host.Ride("3|" + game);
+            yield return Until(() => { host.Pump(40); runner = Object.FindAnyObjectByType<MatchRunner>(); return runner != null && runner.Match != null && runner.Match != mine && runner.Match.State.Tick >= 30; }, 40f, "the next match runs");
+            Assert.AreEqual(theirs.Match.Checksum(), mine.Checksum(), "the last one ended the same on both");
+            Assert.AreEqual(22, runner.Session.Seed);
+            InStep(host);
+
             link.SendAll("BYE");
-            yield return Until(() => LanGame.State == LanGame.Phase.None, 5f, "the host closed the game");
-            Assert.AreEqual("The host closed the game.", LanGame.Status);
+            yield return Until(() => Says("The host left. The bot rides for the others."), 5f, "the host leaves");
+            at = runner.Match.State.Tick;
+            yield return Until(() => runner.Match.State.Tick >= at + 30, 10f, "the match goes on with the bot");
         }
 
         // Weather maps round, and the owner's decisions (23 Dec): a LAN game plays its map's own weather (it is not

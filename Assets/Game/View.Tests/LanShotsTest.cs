@@ -15,6 +15,10 @@ namespace AgeOfVillages.View.Tests
         const int Port = 47798;
         static string Folder { get { return System.Environment.GetEnvironmentVariable("AOV_LAN_SHOTS"); } }
         PanelSettings settings;
+        KeptPrefs kept;
+
+        [NUnit.Framework.SetUp]
+        public void Keep() { kept = new KeptPrefs(LanTest.Picks); }
 
         [NUnit.Framework.TearDown]
         public void PutBack()
@@ -23,6 +27,7 @@ namespace AgeOfVillages.View.Tests
             settings = null;
             LanGame.Clear();
             LanGame.Port = LanLink.Port;
+            kept.Dispose();
         }
 
         [UnityTest, NUnit.Framework.Timeout(400000)]
@@ -69,6 +74,7 @@ namespace AgeOfVillages.View.Tests
         {
             if (string.IsNullOrEmpty(Folder)) yield break;
             PlayerPrefs.SetInt(GameSettings.TutorialOfferedKey, 1);
+            PlayerPrefs.SetString(MainMenu.LanNameKey, "Ann");
             LanGame.Port = Port;
             MenuShot.ForcedSeed = 1000;
             yield return SceneManager.LoadSceneAsync(MatchLaunch.MenuScene);
@@ -77,26 +83,60 @@ namespace AgeOfVillages.View.Tests
             var doc = menu.GetComponent<UIDocument>();
             menu.ShowLanJoin();
             yield return Shot(doc, "page-join");
+            using (new LanSearch(Port + 1, "9|2|" + (int)MapLayout.AshfallCaldera + "|Hosty"))
+            using (var hosty = LanLink.Host(out _, Port))
+            {
+                yield return Within(6f, () => doc.rootVisualElement.Q("lan-game-0") != null);
+                yield return Shot(doc, "page-join-found");
+                LanGame.Join("127.0.0.1", "Ann");
+                yield return Within(5f, () => hosty.TryRead(out _, out _));
+                hosty.SendAll("WELCOME|1|77");
+                hosty.SendAll("LOBBY|" + new LanSetup { Layout = MapLayout.AshfallCaldera, Weather = "ash", BotLevel = "normal", Races = new[] { "orc", "elf" }, Banners = new[] { Banners.Logos[0] + ":Coyote Gang", Banners.Logos[4] + ":Night Riders" } }.Write() + "|0:1:Hosty:0;1:1:Ann:0");
+                yield return Within(5f, () => LanGame.State == LanGame.Phase.Lobby);
+                yield return Shot(doc, "page-lobby-joined");
+                LanGame.Clear();
+            }
             menu.NewGame();
             yield return null;
             menu.HostLan();
             yield return Shot(doc, "page-lobby-alone");
-            var bob = LanLink.Join("127.0.0.1", out _, Port);
-            bob.Send(0, "HELLO|Bob|" + LanGame.Version);
-            float end = Time.realtimeSinceStartup + 5f;
-            while (LanGame.Peers.Count < 2 && Time.realtimeSinceStartup < end) yield return null;
+            var bob = Joiner("Bob", "elf", Banners.Logos[4] + ":Night Riders");
+            var cyd = Joiner("Cyd", "orc", Banners.Logos[0] + ":Late");
+            yield return Within(5f, () => LanGame.Peers.Count == 3);
+            cyd.Send(0, "SIDE|1");
+            yield return Within(5f, () => LanGame.Peers[2].Side == 1 && LanGame.Setup.Races[1] == "elf");
             yield return Shot(doc, "page-lobby-bob");
+            // Here the page lives for two frames only: it is held for its picture.
+            LanGame.LoadScene = false;
             LanGame.StartMatch();
-            for (int f = 0; f < 2; f++) yield return null;
+            LanGame.LoadScene = true;
+            menu.RideOutLan();
+            menu.StopAllCoroutines();
             yield return Shot(doc, "page-loading");
+            MatchLaunch.StartLan(LanGame.Setup);
             MatchRunner runner = null;
-            end = Time.realtimeSinceStartup + 20f;
-            while ((runner = Object.FindAnyObjectByType<MatchRunner>()) == null && Time.realtimeSinceStartup < end) yield return null;
+            yield return Within(20f, () => (runner = Object.FindAnyObjectByType<MatchRunner>()) != null && runner.Match != null);
             for (int f = 0; f < 30; f++) yield return null;
-            var hud = Object.FindAnyObjectByType<HudController>();
-            Object.FindAnyObjectByType<EndScreen>().OpenMenu();
-            yield return Shot(hud.GetComponent<UIDocument>(), "page-esc");
+            var hud = Object.FindAnyObjectByType<HudController>().GetComponent<UIDocument>();
             bob.Dispose();
+            yield return Within(10f, () => LanGame.Status != null && LanGame.Status.Contains("come back"));
+            yield return Shot(hud, "page-waiting");
+            Object.FindAnyObjectByType<EndScreen>().OpenMenu();
+            yield return Shot(hud, "page-esc");
+            cyd.Dispose();
+        }
+
+        static LanLink Joiner(string name, string race, string banner)
+        {
+            var link = LanLink.Join("127.0.0.1", out _, Port);
+            link.Send(0, "HELLO|" + name + "|" + LanGame.Version + "|0");
+            link.Send(0, "MINE|" + race + "|" + banner + "|" + name);
+            return link;
+        }
+
+        static IEnumerator Within(float seconds, System.Func<bool> done)
+        {
+            for (float end = Time.realtimeSinceStartup + seconds; !done() && Time.realtimeSinceStartup < end;) yield return null;
         }
 
         IEnumerator Shot(UIDocument doc, string name)
