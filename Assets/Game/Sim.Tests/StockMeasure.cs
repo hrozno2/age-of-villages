@@ -37,6 +37,7 @@ namespace AgeOfVillages.Sim.Tests
             {
                 if (e.Job == TechJob.None || !seen.Add(e.Job + " " + e.BuildingId + " " + e.JobWhat)) continue;
                 var b = s.Buildings.Find(x => x.Id == e.BuildingId);
+                if (b == null) continue; // it fell in the tick its level was bought
                 var price = e.Job == TechJob.Tier ? TownTech.TierPrice(d, e.JobWhat) : TownTech.LevelPrice(d, b.Def, e.JobWhat);
                 Bought(s, gone, e.Job == TechJob.Tier ? "town hall" : "levels", b.Owner, 0, price.Wood, price.Gold);
             }

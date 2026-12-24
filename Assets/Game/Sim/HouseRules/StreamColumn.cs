@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace AgeOfVillages.Sim
 {
@@ -9,6 +10,7 @@ namespace AgeOfVillages.Sim
     {
         public int store, cost, count, everyTicks;
         public string unit;
+        public bool quiet; // being tried: the trail with the fewest enemy soldiers instead of the most
     }
 
     /// <summary>
@@ -31,7 +33,8 @@ namespace AgeOfVillages.Sim
                 else if (EconSystem.Full(s, d, p, Resource.Gold)) town.Gold -= r.cost * 1000;
                 else if (EconSystem.Full(s, d, p, Resource.Food)) town.Food -= r.cost * 1000;
                 else continue;
-                BuildBoard.Charge(s, d, p, r.unit, r.count, HouseRuleEventKind.Column);
+                int quiet = Enumerable.Range(0, Lanes.Count(s.Map)).OrderBy(l => s.Units.Count(u => u.Lane == l && BuildBoard.IsFoe(s, u, p))).First();
+                BuildBoard.Charge(s, d, p, r.unit, r.count, HouseRuleEventKind.Column, r.quiet ? quiet : -1);
             }
         }
 
@@ -41,7 +44,7 @@ namespace AgeOfVillages.Sim
         /// <summary>The rule in one sentence, for the stocks' card.</summary>
         public static string Says(GameDefs d)
         {
-            return "A full store sends " + Wagons(d, Rules(d).count) + " down the trail with the most enemy soldiers, for " + Rules(d).cost + " of what it holds.";
+            return "When this store is full, " + Rules(d).cost + " of it sends " + Wagons(d, Rules(d).count) + " down the trail with the most enemy soldiers.";
         }
 
         internal static void Validate(GameDefs d, List<string> errors)
