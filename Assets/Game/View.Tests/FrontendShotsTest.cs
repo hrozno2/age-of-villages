@@ -199,7 +199,7 @@ namespace AgeOfVillages.View.Tests
         }
 
         // Settles battles and reads discoveries until the campaign map is free.
-        static void CampaignFree(CampaignScreen c)
+        internal static void CampaignFree(CampaignScreen c)
         {
             for (int guard = 0; guard < 40; guard++)
             {
