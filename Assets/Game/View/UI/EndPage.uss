@@ -5,15 +5,17 @@
 .end-card--page .end-card__subtitle { font-size: 24px; }
 .hud--ended #world-labels { visibility: hidden; }
 
-.end-page { align-self: stretch; }
+.end-page { align-self: stretch; margin: 24px 0 8px 0; }
 .end-page Label { font-size: 14px; color: var(--w-text); padding: 0; margin: 0; }
+.end-row--head Label { color: var(--w-dim); }
 .end-page .end-head { font-size: 16px; -unity-font-style: bold; }
 .end-page .end-us { color: var(--w-us); }
 .end-page .end-them { color: var(--w-them); }
 .end-page .end-best { color: var(--w-good); -unity-font-style: bold; }
+.end-page .end-zero { color: var(--w-dim); opacity: 0.6; }
 
 /* The line of time: up to six marks side by side on one rail. */
-.end-line { flex-direction: row; margin-bottom: 12px; }
+.end-line { flex-direction: row; margin-bottom: 16px; }
 .end-line__rail { position: absolute; left: 0; right: 0; top: 6px; height: 2px; background-color: var(--w-line); }
 .end-line__point { flex-grow: 1; flex-basis: 0; align-items: center; padding: 0 8px; }
 .end-line__mark { width: 14px; height: 14px; border-width: 2px; border-color: var(--w-edge); }
@@ -25,20 +27,19 @@
 .end-body { flex-direction: row; }
 .end-box { padding: 12px 16px; background-color: rgba(0, 0, 0, 0.3); border-radius: 3px; }
 .end-heroes { flex-grow: 1; }
-.end-side { width: 456px; margin-left: 16px; }
+.end-side { width: 500px; margin-left: 16px; }
 .end-next { margin-top: 16px; flex-grow: 1; }
 
-.end-row { flex-direction: row; align-items: center; min-height: 32px; border-bottom-width: 1px; border-color: rgba(107, 71, 38, 0.45); }
-.end-towns .end-row { min-height: 24px; }
-.end-page .end-row--head { min-height: 24px; }
-.end-page .end-row--head Label { color: var(--w-dim); }
-.end-heroes .end-head { margin-top: 8px; }
-
-.end-hero { flex-direction: row; align-items: center; flex-grow: 1; }
+/* The first column takes what the others leave, so every row's columns stand under their heads. */
+.end-row { flex-direction: row; align-items: center; min-height: 34px; border-bottom-width: 1px; border-color: rgba(107, 71, 38, 0.45); }
+.end-towns .end-row, .end-row.end-row--head { min-height: 26px; }
+.end-heroes .end-head { margin: 8px 0 4px 0; }
+.end-hero { flex-direction: row; align-items: center; flex-grow: 1; flex-basis: 0; }
 .end-page .end-hero__name { font-size: 16px; margin-left: 8px; }
 .end-page .end-num { width: 80px; -unity-text-align: middle-center; white-space: normal; }
-.end-items { flex-direction: row; width: 186px; margin-left: 8px; }
-.end-items .item-slot { width: 28px; height: 28px; }
-.end-page .end-name { flex-grow: 1; color: var(--w-dim); }
-.end-page .end-value { width: 144px; -unity-text-align: middle-center; white-space: normal; }
-.end-page .end-tip { white-space: normal; margin-top: 8px; }
+.end-page .end-items { flex-direction: row; width: 186px; margin-left: 16px; }
+.end-items .item-slot { width: 28px; height: 28px; opacity: 0.4; }
+.end-items .tier-1, .end-items .tier-2, .end-items .tier-3 { opacity: 1; }
+.end-page .end-name { flex-grow: 1; flex-basis: 0; color: var(--w-dim); white-space: normal; }
+.end-page .end-value { width: 152px; -unity-text-align: middle-center; white-space: normal; }
+.end-page .end-tip { font-size: 16px; white-space: normal; margin-top: 8px; }

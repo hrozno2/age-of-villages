@@ -61,20 +61,20 @@ namespace AgeOfVillages.View
             {
                 var at = HudArt.Box("end-line__point", line);
                 HudArt.Box("end-line__mark " + (p.Good ? "end-line__mark--us" : "end-line__mark--them"), at);
-                HudArt.Text(Clock(p.At.Tick), "end-line__time", at);
+                HudArt.Text(Clock(p.At.Tick), "end-line__time " + (p.Good ? "end-us" : "end-them"), at);
                 HudArt.Text(Words(s, d, me, p), "end-line__words", at);
             }
         }
 
         static string Words(MatchState s, GameDefs d, int me, TurningPoint p)
         {
-            if (p.Fight) return "Big fight: " + p.Ours + " of your heroes fell, " + p.Theirs + " of theirs";
-            var m = p.At;
             bool two = s.Players.Length == 2;
-            string who = two ? "They" : SiegeHud.Name(s, d, m.Side, me), whose = m.Side == me ? "Your" : two ? "Their" : who + "'s";
-            if (m.Kind == MomentKind.HallGrown) return whose + " Town Hall reached level " + m.What;
-            if (m.Kind == MomentKind.MonsterBeaten) return (m.Side == me ? "You" : who) + " beat " + Monster(d, m.What);
-            return whose + (m.What > 1 ? " inner tower" : " outer tower") + (two ? " on the " + StreamActions.LaneName(m.Lane) : "") + " fell";
+            if (p.Fight) return "Big fight:\n" + (two ? "you" : "the towns") + " lost " + Count(p.Ours, "hero", "heroes") + ", " + (two ? "they" : "the city") + " lost " + p.Theirs;
+            var m = p.At;
+            string who = m.Side == me ? "You" : two ? "They" : SiegeHud.Name(s, d, m.Side, me);
+            if (m.Kind == MomentKind.HallGrown) return who + " reached Town Hall level " + m.What;
+            if (m.Kind == MomentKind.MonsterBeaten) return who + " beat " + Monster(d, m.What);
+            return who + " lost an " + (m.What > 1 ? "inner" : "outer") + " tower" + (two ? "\non the " + StreamActions.LaneName(m.Lane) : "");
         }
 
         static string Monster(GameDefs d, int kind)
@@ -111,7 +111,7 @@ namespace AgeOfVillages.View
                 for (int c = 0; c < Columns.Length; c++)
                 {
                     int n = Value(s, h, c);
-                    HudArt.Text(n < 0 ? "–" : Number(n), n > 0 && n == best[c] && c != Level && c != Deaths ? "end-num end-best" : "end-num", row);
+                    HudArt.Text(n < 0 ? "–" : Number(n), "end-num" + (n <= 0 ? " end-zero" : n == best[c] && c != Level && c != Deaths ? " end-best" : ""), row);
                 }
                 Items(HudArt.Box("end-items", row), d, h);
             }
@@ -150,7 +150,8 @@ namespace AgeOfVillages.View
         static void TwoTowns(VisualElement table, MatchState s, GameDefs d, int me)
         {
             int them = Sides.Rival(s, me);
-            Row(table, "", "You", "Them", "end-row end-row--head");
+            var head = Row(table, "", "You", "Them", "end-row end-row--head");
+            head[1].AddToClassList("end-us"); head[2].AddToClassList("end-them");
             Row(table, "Play style", PlayStyle(s, d, me), PlayStyle(s, d, them));
             Compare(table, "Town Hall level", TownTech.HallTier(s, me), TownTech.HallTier(s, them));
             Compare(table, "Towers taken", MatchRecap.TowersTaken(s, d, me), MatchRecap.TowersTaken(s, d, them));
@@ -205,7 +206,7 @@ namespace AgeOfVillages.View
             switch (t.Kind)
             {
                 case TipKind.PlayStyle: return "You never picked a play style. Click the glowing Play Style button at the start and take one of the three: it decides your soldiers and your heroes' gear.";
-                case TipKind.EmptyTrail: return "For " + mine + " none of your soldiers were on the " + StreamActions.LaneName(t.Lane) + " while theirs were, and you lost " + Count(t.Theirs, "tower") + " there. The buttons at the bottom right say where your soldiers go.";
+                case TipKind.EmptyTrail: return "For " + mine + " none of your soldiers were on the " + StreamActions.LaneName(t.Lane) + " while theirs were, and you lost " + Count(t.Theirs, "tower", "towers") + " there. The buttons at the bottom right say where your soldiers go.";
                 case TipKind.NoItems:
                     return t.Theirs == 0 ? "Your heroes had no gear at the end, theirs did. Keep some gold for the Hero Shop: it makes gear by itself."
                         : "Your heroes had no gear. The Hero Shop opens when a town has " + t.Theirs + " people, and yours had " + t.Mine + "." + (t.Theirs > s.Players[me].PopulationCap ? " Build Houses early." : "");
@@ -214,7 +215,7 @@ namespace AgeOfVillages.View
                 case TipKind.SmallHall: return "Your Town Hall stayed at level 1; theirs reached level " + t.Theirs + ". Upgrade it as soon as you can: it opens new buildings and one more play style choice.";
                 case TipKind.FullStores: return "Your stores were full for " + mine + ", so your people had to wait. Spend sooner: level up, build more.";
                 case TipKind.FewSoldiers: return "They sent " + Number(t.Theirs) + " soldiers, you sent " + Number(t.Mine) + ". Build more soldier buildings, and build them sooner.";
-                case TipKind.HeroesFell: return "Your heroes fell " + Count(t.Mine, "time") + ", theirs " + t.Theirs + ". They fight on their own: send soldiers down their trails and get them gear.";
+                case TipKind.HeroesFell: return "Your heroes fell " + Count(t.Mine, "time", "times") + ", theirs " + t.Theirs + ". They fight on their own: send soldiers down their trails and get them gear.";
                 case TipKind.GaveUp: return "You gave up with every tower still standing. Nothing was lost yet: fight on a little longer.";
                 default: return "No big mistake this time. Try another of the three play styles.";
             }
@@ -226,7 +227,7 @@ namespace AgeOfVillages.View
             return def < 0 ? "soldier building" : d.buildings[def].name;
         }
 
-        static string Count(int n, string word) { return n + " " + word + (n == 1 ? "" : "s"); }
+        static string Count(int n, string one, string many) { return n + " " + (n == 1 ? one : many); }
 
         static string Number(int n) { return n.ToString("N0", CultureInfo.InvariantCulture); }
 

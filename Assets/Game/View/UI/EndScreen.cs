@@ -141,7 +141,7 @@ namespace AgeOfVillages.View
             title.AddToClassList("end-card__title");
             subtitle = new Label { name = "end-subtitle" };
             subtitle.AddToClassList("end-card__subtitle");
-            card.Add(title); card.Add(subtitle); card.Add(Rule());
+            card.Add(title); card.Add(subtitle);
             page = HudArt.Box("end-page", card, "end-page");
             var buttons = Buttons(card);
             // campaign: a battle fought from the campaign map reports its winner and goes back to the map.
