@@ -11,7 +11,9 @@ namespace AgeOfVillages.Sim.Tests
     /// Every battle of the campaign played to its end with the computer in the player's chair, one line a battle. In
     /// the cloud, each machine its share: Tools/cloud-rules.sh BRANCH --filter "FullyQualifiedName~CampaignBatch"
     /// --parts 16 --set "CAMPAIGN_SEEDS=4 CAMPAIGN_REPORT=out/battles.txt". CAMPAIGN_ONLY=t05,t19 plays only those,
-    /// CAMPAIGN_LEVELS=easy only that difficulty, CAMPAIGN_DEFEND=1 the attacks on the player's own land instead.
+    /// CAMPAIGN_LEVELS=easy only that difficulty, CAMPAIGN_DEFEND=1 the attacks on the player's own land instead,
+    /// CAMPAIGN_SEAT=1 puts the player in the far corner. To size a goal: CAMPAIGN_OPEN=1 plays on past goal and limit
+    /// to the fall of a hall, and the line ends with the minutes at which each side made each step of the goal.
     /// </summary>
     public class CampaignBatch
     {
@@ -51,10 +53,10 @@ namespace AgeOfVillages.Sim.Tests
         }
 
         /// <summary>The match as the game starts it: the final battle with its five towns (the view's FinalBattle), any other from its setup.</summary>
-        internal static MatchSession Session(BattleSetup b)
+        internal static MatchSession Session(BattleSetup b, int seat = 0)
         {
             var defs = TestWorld.LoadDefs();
-            if (!b.Final) return b.ToSession(defs);
+            if (!b.Final) return b.ToSession(defs, seat);
             var plan = SiegeTowns.Plan(defs, b.PlayerFaction, b.PlayerBonus.ToMatch(), b.Joined, b.JoinedSworn, b.EnemyFaction, b.EnemyBonus.ToMatch());
             plan.Races[BlackSpire.City] = "hag";
             return new MatchSession(MapLayout.BlackSpire, b.Seed, defs.siege.teamSize, 0, defs, null, plan.Bonuses,
@@ -69,25 +71,35 @@ namespace AgeOfVillages.Sim.Tests
             result = new BattleResult();
             string head = b.TerritoryId + "\t" + (b.PlayerAttacks ? "" : "defend ") + difficulty + "\t" + seed + "\t" + b.Mission.Goal + "\t" + (b.Mission.Limit / 600f).ToString("0.0") + "\t" + b.Layout + "\t";
             MatchSession s = null;
+            var goal = b.Mission.Goal;
+            int count = b.Mission.Count, me = b.Final ? 0 : int.Parse(Env("CAMPAIGN_SEAT", "0"));
+            if (Env("CAMPAIGN_OPEN", "0") == "1") { b.Mission.Count = int.MaxValue; b.Mission.Limit = goal == MissionGoal.Hold ? LongestTicks : 0; }
             try
             {
-                s = Session(b);
+                s = Session(b, me);
                 s.BotPlaysHuman = true;
                 var st = s.Match.State;
-                while (st.Winner == Winner.None && st.Tick < LongestTicks) s.Step();
                 var d = s.Match.Defs;
-                int foe = Sides.Rival(st, 0);
+                int foe = Sides.Rival(st, me);
+                int Done(int p) { return BattleMissions.Progress(st, d, p); }
+                var steps = new[] { new List<string>(), new List<string>() }; // per side: the minute of every step (500 for a stock, else 1)
+                while (st.Winner == Winner.None && st.Tick < LongestTicks)
+                {
+                    s.Step();
+                    for (int p = 0; p < 2; p++) while (steps[p].Count < Done(p == 0 ? me : foe) / (goal == MissionGoal.Stock ? 500 : 1)) steps[p].Add((st.Tick / 600f).ToString("0.0"));
+                }
                 string end = st.Winner == Winner.None ? "nobody" : st.Mission.End != MissionEnd.None ? st.Mission.End.ToString() : st.Lane != null && st.Lane.Sundown ? "sundown" : "hall";
                 int Towers(int p) { return st.Buildings.FindAll(x => x.Owner == p && x.Hp > 0 && d.buildings[x.Def].laneTier % 3 > 0).Count; }
                 int Hall(int p) { var h = st.Buildings.Find(x => x.Owner == p && d.buildings[x.Def].id == Placement.TownHallId); return h == null ? 0 : (int)(100L * h.Hp / TownTech.MaxHp(st, d, h)); }
                 int Deaths(int p) { int n = 0; foreach (var h in st.Heroes) if (h.Owner == p) n += KillCredit.Deaths(st, h); return n; }
-                result = BattleResult.From(st.Winner, 0, b.PlayerAttacks);
+                result = BattleResult.From(st.Winner, me, b.PlayerAttacks);
                 return head + (st.Tick / 600f).ToString("0.0") + "\t" + (result.PlayerWon ? "won" : "lost") + "\t" + end
-                    + "\tprogress " + Pair(BattleMissions.Progress(st, d, 0), BattleMissions.Progress(st, d, foe)) + " of " + b.Mission.Count
-                    + "\ttowers " + Pair(Towers(0), Towers(foe)) + "\thall " + Pair(Hall(0), Hall(foe)) + "\theroes lost " + Pair(Deaths(0), Deaths(foe))
-                    + "\tsoldiers " + Pair(st.HouseRules.BoardSent[0], st.HouseRules.BoardSent[foe])
+                    + "\tprogress " + Pair(Done(me), Done(foe)) + " of " + count
+                    + "\ttowers " + Pair(Towers(me), Towers(foe)) + "\thall " + Pair(Hall(me), Hall(foe)) + "\theroes lost " + Pair(Deaths(me), Deaths(foe))
+                    + "\tsoldiers " + Pair(st.HouseRules.BoardSent[me], st.HouseRules.BoardSent[foe])
                     + "\tgold " + Pair(b.PlayerBonus.StartGold, b.EnemyBonus.StartGold) + "\tfirst " + Pair(b.PlayerBonus.WavePercent, b.EnemyBonus.WavePercent)
-                    + "\tfree " + Pair(b.PlayerBonus.FreeBuildings.Count, b.EnemyBonus.FreeBuildings.Count) + "\t" + b.PlayerFaction + " against " + b.EnemyFaction + " " + b.EnemyRace + " " + b.BotLevel;
+                    + "\tfree " + Pair(b.PlayerBonus.FreeBuildings.Count, b.EnemyBonus.FreeBuildings.Count) + "\t" + b.PlayerFaction + " against " + b.EnemyFaction + " " + b.EnemyRace + " " + b.BotLevel
+                    + "\tsteps " + string.Join(",", steps[0]) + ":" + string.Join(",", steps[1]);
             }
             catch (Exception e)
             {

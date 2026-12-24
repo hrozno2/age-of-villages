@@ -155,6 +155,17 @@ namespace AgeOfVillages.Sim.Tests
             Assert.AreEqual(MissionEnd.GoalMet, st.Mission.End);
         }
 
+        // Both sides want the relics, and only a Monastery takes them: the computer's comes before the rest of its building order.
+        [Test] public void InABattleForRelicsTheComputerBuildsItsMonasteryFirst()
+        {
+            var s = Session("goal:relics;side:0;count:2;limit:9000;race:1");
+            var st = s.Match.State;
+            st.Tech.Players[1].HallTier = 2; // the level a Monastery needs
+            st.Players[1].Wood = st.Players[1].Gold = 2000 * 1000;
+            Run(s, 300);
+            Assert.IsTrue(st.Buildings.Exists(b => b.Owner == 1 && s.Match.Defs.buildings[b.Def].id == "monastery"));
+        }
+
         // The duel and the landing are fought on open ground: a charge sets off from the hall there, a train stops on the straight way to the enemy's.
         [Test] public void AMapWithoutTrailsTakesACharge([Values(MapLayout.OneLane, MapLayout.ThreeLanes)] MapLayout layout, [Values(0, 1)] int player)
         {

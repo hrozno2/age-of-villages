@@ -800,9 +800,9 @@
       "defendTwist": "The attackers land under your guns. Their towers start damaged."
     },
     "t09": {
-      "reason": "The stone storehouses are full. Hold the landing and they are yours.",
-      "goal": "Hold the three flags. The first side to 50 minutes of flag time wins, and every flag counts.",
-      "twist": "One hero a side, and three flags to watch."
+      "reason": "The stone storehouses were built for a crossing that stalled. Whoever fills them first sails first.",
+      "goal": "Carry in 3500 wood before the other side does.",
+      "twist": "The storehouse guards march with the defenders every five minutes."
     },
     "t10": {
       "reason": "The guild ships turn at the great wheel. Take the wheel and you take the channel.",
@@ -853,8 +853,8 @@
     },
     "t19": {
       "reason": "In Boria, a claim is settled the old way.",
-      "goal": "Win the duel: be first to bring down the enemy hero three times.",
-      "twist": "One road and one hero a side. There is no way round."
+      "goal": "Bring down five enemy heroes before they bring down five of yours.",
+      "twist": "One trail runs down the gorge, so everybody meets on it."
     },
     "t20": {
       "reason": "The isle has one owner, and it has claws.",

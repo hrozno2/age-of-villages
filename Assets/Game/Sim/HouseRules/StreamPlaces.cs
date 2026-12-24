@@ -500,12 +500,13 @@ namespace AgeOfVillages.Sim
 
         // ---------------- The bot ----------------
 
-        /// <summary>The bot's next special building: the first of these it lacks and may place now, or -1.</summary>
-        public static int BotNext(MatchState s, GameDefs d, int player, Func<int, bool> hasSite)
+        /// <summary>The bot's next special building: the first of these (or only the one named) it lacks and may place now, or -1.</summary>
+        public static int BotNext(MatchState s, GameDefs d, int player, Func<int, bool> hasSite, string only = null)
         {
             if (!Has(d)) return -1;
             foreach (var p in Rules(d).list)
             {
+                if (only != null && p.id != only) continue;
                 int def = DefIndex.Building(d, p.id);
                 if (def < 0 || !hasSite(def) || StreamElves.IsGrove(d, def) || BuildBoard.HallTierFor(s, d, player, def) > TownTech.HallTier(s, player) || !Stream.Offered(s, d, def, player)) continue;
                 bool has = false;
