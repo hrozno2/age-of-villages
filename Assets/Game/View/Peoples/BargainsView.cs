@@ -131,7 +131,7 @@ namespace AgeOfVillages.View
                 // Two slow rings of green light on the still water.
                 for (int k = 0; k < 2; k++)
                 {
-                    float t = Mathf.Repeat(Time.time * 0.16f + k * 0.5f, 1f);
+                    float t = Mathf.Repeat(ViewClock.Time * 0.16f + k * 0.5f, 1f);
                     var col = Sheen; col.a = (byte)(Sheen.a * (1f - t));
                     Ring(c, wide * (0.15f + 0.8f * t), 0.1f, col, 0.075f, i);
                 }

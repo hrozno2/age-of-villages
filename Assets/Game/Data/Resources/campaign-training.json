@@ -544,7 +544,7 @@
           "part": "details",
           "line": "That help cost the Kin {help} gold. Ask them once more.",
           "hint": "Open Leaders and press Ask for help.",
-          "after": "Their purse is empty. Friends need time between favours.",
+          "after": "Their purse is too thin. Friends need time between favours.",
           "until": "refused kin",
           "start": ["fresh", "purse kin 70 200"],
           "point": "campaign-help-2|campaign-leaders"

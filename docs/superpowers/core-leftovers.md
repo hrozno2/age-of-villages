@@ -28,7 +28,7 @@ Reading the code found them. They aren't all confirmed by play.
 - [ ] Research list in the town
 - [ ] Power and the Generator
 - [ ] Sheriff's Hand: the four powers
-- [ ] Objectives, big fights, the fight card, random events. The "Big fights" switch still shows in the setup and does nothing
+- [x] Objectives, big fights, the fight card, random events (deleted 24 December)
 - [x] Pace: acts, openings, masterworks, landmarks (deleted 24 December)
 - [ ] Night Freight and the Wheel (only on two other maps)
 - [ ] Mills (windmill and farm)
@@ -48,7 +48,7 @@ Reading the code found them. They aren't all confirmed by play.
 - [ ] Maps other than Badlands (14): Splitwater, Sawtooth Gorge, Bitter Flats, Crown Mesa, Hoarfrost, Thunderhead, Windscour, Ashfall, Longwinter, Hangmoss, Ironhorse Cut, Wheelhouse, One Lane, Three Lanes
 - [ ] Weather picker in the setup
 - [ ] House-rule picker
-- [ ] Big fights switch
+- [x] Big fights switch (gone)
 - [ ] Race picker with six peoples, three of them locked
 - [ ] Faction pick, rival faction, posse pick (the flag step)
 - Keep: Settings, Credits, Report a bug

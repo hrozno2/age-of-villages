@@ -36,11 +36,13 @@ Shader "AgeOfVillages/Flora"
 
         // Set every frame by DesertLife: xy cloud offset (world units), z darkness, w 1 / cloud size.
         float4 _AovClouds;
+        // The view clock (ViewClock.cs): like _Time.y, but it stands still while the match is paused.
+        float _ViewTime;
 
         // The wind: slow gusts that cross the map, and a quick flutter, both only as far as the corner lets go.
         float3 Sway(float3 p, half loose)
         {
-            float t = _Time.y * _Wind.w;
+            float t = _ViewTime * _Wind.w;
             float along = dot(p.xz, _Wind.xy);
             float gust = sin(along * 0.45 - t) * 0.6 + sin(along * 0.17 - t * 0.43 + p.z * 0.11) * 0.7 + 0.35;
             float flutter = sin(t * 3.7 + p.x * 5.1 + p.z * 4.3 + p.y * 3.0) * 0.28;
