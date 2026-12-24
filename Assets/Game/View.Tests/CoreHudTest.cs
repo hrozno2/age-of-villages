@@ -383,7 +383,7 @@ namespace AgeOfVillages.View.Tests
         }
 
         // The panel over the world at this size.
-        static IEnumerator Shot(UIDocument doc, string name, int w, int h)
+        public static IEnumerator Shot(UIDocument doc, string name, int w, int h)
         {
             var settings = doc.panelSettings;
             var rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32);

@@ -678,7 +678,7 @@ namespace AgeOfVillages.View
 
         // A people's card: a plate with one of their heroes photographed against their homeland and their name as its
         // title, the numbers as chips, their own mechanic, and along the foot their eight heroes as that people. Who they
-        // are, their trait and how they play are in the hover text. A locked people says how to wake it.
+        // are and how they play are in the hover text. A locked people says how to wake it.
         VisualElement RacePoster(RaceDef race, bool playable)
         {
             bool on = race.id == playerRace;
@@ -705,7 +705,6 @@ namespace AgeOfVillages.View
             MenuTip.On(card, () =>
             {
                 string body = race.blurb + (race.id != "human" ? "\n\nExperimental: playable, but not finished or balanced yet." : "");
-                if (!string.IsNullOrEmpty(race.traitName)) body += "\n\n" + race.traitName + ": " + race.traitText;
                 string plays = fe.Plays(race.id);
                 if (plays.Length > 0) body += "\n\n" + plays;
                 return new TipText(race.name, body);

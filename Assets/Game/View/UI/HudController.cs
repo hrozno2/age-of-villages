@@ -236,6 +236,7 @@ namespace AgeOfVillages.View
                 new HouseRulesHud(), // house rules: their row, the marks and sacks in the world; hidden without any
                 new FrontierHud(), // content wave: the Night Freight, the Wheel and the Bucket Brigade
                 new PaceHud(), // pace: the act, what both towns were founded on, and what is ready to buy
+                new RuckusHud(), // the core game: the Orcs' meter, and each people's one tip
                 new PeoplesHud(), // peoples round: the Ruckus meter or the Supply Line's count and freight
                 new GrovesGalleriesHud(), // peoples round, Elves and Glacians: the grove's income, the gallery's mouths, their abilities
                 new LatticeHud(), // Ancient Elves: the Spires, what the Lattice pays, Recall and the Sweep
@@ -632,7 +633,9 @@ namespace AgeOfVillages.View
                 case PlacementResult.OutOfSight: return "None of your fighters can see that spot";
                 case PlacementResult.LedgerCap: return "One " + m.Defs.bargains.ledger.name + " per town"; // Hag Covens
                 // town-wall round
-                case PlacementResult.KindCap: return "You have " + m.Defs.houseRules.stream.kindCap + " of these already: build another kind";
+                case PlacementResult.NeedsTrail: return "By a trail, on your own side of the map"; // Elves: a Grove
+                case PlacementResult.KindCap: if (StreamElves.IsGrove(m.Defs, def)) return "You have all " + StreamElves.Most(m.State, m.Defs, runner.HumanPlayer) + " Groves";
+                    return "You have " + m.Defs.houseRules.stream.kindCap + " of these already: build another kind";
                 case PlacementResult.TowerCap: return "Tower limit reached (" + FortSystem.TowerCap(m.State, m.Defs) + "): upgrade a tower instead";
                 case PlacementResult.OutpostCap: return "Outpost limit reached (" + Outworks.Cap(m.State, m.Defs, runner.HumanPlayer) + "): raise the town hall for more";
                 case PlacementResult.OutpostInTown: return "Outposts go out by the resource points";
