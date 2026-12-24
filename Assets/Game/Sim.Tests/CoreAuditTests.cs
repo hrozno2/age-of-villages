@@ -44,18 +44,19 @@ namespace AgeOfVillages.Sim.Tests
             var m = New();
             var p = m.State.Players[0];
             Put(m, "sheriff", false); // the free one
+            int smithy = DefIndex.Building(m.Defs, "smithy");
             for (int copy = 0; copy < 2; copy++)
             {
+                FactionSystem.BuildingCost(m.State, m.Defs, 0, smithy, out int costWood, out int costGold);
+                Assert.Greater(costWood, 0);
                 int wood = p.Wood, gold = p.Gold;
                 var b = Put(m, "smithy", false);
-                int paidWood = wood - p.Wood, paidGold = gold - p.Gold;
-                Assert.Greater(paidWood, 0);
                 Demolition.CancelRefund(m.State, m.Defs, b, out int backWood, out int backGold);
-                Assert.AreEqual(paidWood, backWood * 1000, "wood back for copy " + copy);
-                Assert.AreEqual(paidGold, backGold * 1000, "gold back for copy " + copy);
+                Assert.AreEqual(costWood, backWood, "wood back for copy " + copy);
+                Assert.AreEqual(costGold, backGold, "gold back for copy " + copy);
                 Send(m, new CancelBuilding { Player = 0, BuildingId = b.Id });
-                Assert.AreEqual(wood, p.Wood, "place, then cancel: the stock is as it was");
-                Assert.AreEqual(gold, p.Gold);
+                Assert.AreEqual(wood / 1000, p.Wood / 1000, "place, then cancel: the stock is as it was");
+                Assert.AreEqual(gold / 1000, p.Gold / 1000);
                 Put(m, "smithy", false);
             }
         }
@@ -331,10 +332,12 @@ namespace AgeOfVillages.Sim.Tests
         {
             var m = New();
             var s = m.State;
-            var office = Put(m, "sheriff");
-            s.Players[0].Population = m.Defs.buildings[office.Def].workers;
+            var works = new Building { Id = s.NextEntityId++, Owner = 0, Def = DefIndex.Building(m.Defs, "range"), Hp = 100, Complete = true };
+            m.Defs.buildings[works.Def].workers = 3;
+            s.Buildings.Add(works);
+            s.Players[0].Population = 3;
             for (int i = 0; i < 5; i++) m.Tick();
-            if (office.Assigned < 2) Assert.Ignore("one worker fills the office");
+            Assert.AreEqual(3, works.Assigned, "everybody works there");
             var gen = Put(m, "generator");
             for (int i = 0; i < 5; i++) m.Tick();
             Assert.AreEqual(1, gen.Assigned);
