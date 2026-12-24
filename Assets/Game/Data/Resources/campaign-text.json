@@ -630,41 +630,41 @@
   },
   "story": {
     "race": {
-      "act": "ACT I  -  THE RACE",
+      "act": "Act I: The Race",
       "title": "The Race for Kade",
       "text": "Four nations, and one blank on the map: Kade. Past its northern shore the charts run out, and every survey office in Vitroseau has bought the same rumour: relics of the Age of Advancement, lying where they were dropped. Crates are nailed shut, mules cost twice what they did last month, and somebody's expedition is always one day ahead of yours. Find the relics. Follow the trail. Try to be the one who gets there first."
     },
     "elves": {
-      "act": "ACT II  -  WHAT SLEEPS",
+      "act": "Act II: What Sleeps",
       "title": "Thawed Under the Great Tree",
       "text": "Under the roots at Goldcrown the expedition broke a seal of blue glass and found a hall of people standing in frost: the last of the ancient elves, a few dozen where there were once whole cities. Lamps and blankets did the rest. They woke slowly, asked what year it was, and did not like the answer. They say they did not freeze themselves. One house of them will march with whoever brought the lamps. The first to speak gives a name, Saelin Orrow, and asks who shut the door.",
       "unlocksRace": "ancient_elf",
       "unlocksRaceName": "Ancient Elves"
     },
     "hags": {
-      "act": "ACT II  -  WHAT SLEEPS",
+      "act": "Act II: What Sleeps",
       "title": "The Knot on the Gate",
       "text": "The seawall at Redbough was broken from the sea side, and the forges behind it were put out on purpose. Cut into the gate is a mark every child in southern Bomyardia is taught to walk past quickly: the knot of the hag covens. The far lands were never lost. They were emptied and kept empty, and whoever slept here was meant to stay asleep."
     },
     "glacians": {
-      "act": "ACT II  -  WHAT SLEEPS",
+      "act": "Act II: What Sleeps",
       "title": "The Voice in the Cold",
       "text": "At Frostvault the ice folk opened their eyes. The Glacians remember a voice in the cold. It told them the warm nations would come one day to burn their galleries, and that a black tower beyond the snow would keep them safe. The voice was the covens'. One hold has thrown in with the lamps that woke it. The rest believe what they were told, and they are already marching. Their warden is called Isholt, and has never broken a promise. This one was made to a liar.",
       "unlocksRace": "glacian",
       "unlocksRaceName": "Glacians"
     },
     "pact": {
-      "act": "ACT III  -  ONE BANNER",
+      "act": "Act III: One Banner",
       "title": "The Elder Pact",
       "text": "The hag covens of southern Bomyardia have come to collect. Their city stands finished at the Black Spire, the Glacians they lied to hold the passes for them, and every turn the cold reaches further. That reach is the Dread, and once it is full, talking is over. No nation will take the Spire alone. Bring the other three under one Banner, by their oath or by holding their capitals; the winter does not care which. When the Banner flies, the road to the Spire opens. Their eldest signs her letters Mother Wrack, and calls everybody dear."
     },
     "truth": {
-      "act": "ACT III  -  ONE BANNER",
+      "act": "Act III: One Banner",
       "title": "The Lie in the Ice",
       "text": "The first Glacian wardens taken on the field asked why the warm folk had not yet burned the galleries. Nobody had planned to. Shown the cold forges at Redbough and the knot cut into the gate, they went very quiet. Word is going back through the ice now, hold by hold: the covens lied. Not every hold believes it yet. The ones that do have stopped sharpening anything."
     },
     "banner": {
-      "act": "ACT III  -  ONE BANNER",
+      "act": "Act III: One Banner",
       "title": "The Banner Flies",
       "text": "Three nations stand with yours, on their word or because your garrison sits in their capital. Nobody had sewn a flag for this, so the quartermasters stitched four together. It will do. The Black Spire can be attacked now. The covens' city is fully built and has had centuries to get ready. Yours is whatever you can carry up the road."
     }

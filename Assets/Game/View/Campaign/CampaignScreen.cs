@@ -173,8 +173,8 @@ namespace AgeOfVillages.View
             var words = MenuUi.Box("fe-head__words", head);
             MenuUi.Text("Start a new campaign?", "fe-heading campaign-confirm__heading", words);
             string existing = text.FactionName(savedGame.Defs.Factions[savedGame.Player].Id) + ", turn " + savedGame.State.Turn;
-            MenuUi.Text("A saved campaign is already in the slot: " + existing + ". Starting as " + text.FactionName(id) +
-                " replaces it. This cannot be undone.", "fe-body campaign-confirm__text", card, "campaign-confirm-text");
+            MenuUi.Text(Sentence("A saved campaign is already in the slot: " + existing + ". Starting as " + text.FactionName(id) +
+                " replaces it. This cannot be undone."), "fe-body campaign-confirm__text", card, "campaign-confirm-text");
             var foot = MenuUi.Box("menu-row menu-row--end", card);
             foot.Add(FrontendUi.Button("campaign-confirm-cancel", "Cancel", ShowPick, false, null, true));
             foot.Add(FrontendUi.Button("campaign-confirm-new", "Start new", ConfirmNew, true));

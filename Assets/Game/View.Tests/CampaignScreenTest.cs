@@ -184,6 +184,7 @@ namespace AgeOfVillages.View.Tests
                 Assert.IsFalse(CampaignSaveSystem.HasSave, "a finished campaign leaves no save");
             }
             else Assert.IsTrue(game.State.Turn > savedTurn + 20);
+            foreach (var line in screen.News) StringAssert.DoesNotMatch("[a-z] The ", line, "a name inside a sentence is \"the Dune Kin\"");
             LogAssert.NoUnexpectedReceived();
             CampaignSaveSystem.Delete();
         }

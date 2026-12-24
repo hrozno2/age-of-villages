@@ -29,14 +29,6 @@ namespace AgeOfVillages.View
             }
         }
 
-        // "ACT III - ONE BANNER", as the story text has it, in the menus' normal letters: "Act III, One banner".
-        static string ActLine(string act)
-        {
-            int dash = string.IsNullOrEmpty(act) ? -1 : act.IndexOf(" - ", System.StringComparison.Ordinal);
-            if (dash < 0 || !act.StartsWith("ACT ", System.StringComparison.Ordinal)) return act;
-            return "Act " + act.Substring(4, dash - 4).Trim() + ", " + Wood.Plain(act.Substring(dash + 3).Trim());
-        }
-
         string ActName()
         {
             int act = game.Act;
@@ -124,7 +116,7 @@ namespace AgeOfVillages.View
         {
             int beat = storyQueue.Peek();
             var words = text.StoryBeat(BeatKey(beat));
-            Head(card, Wood.Plain(words.Title), ActLine(words.Act));
+            Head(card, Wood.Plain(words.Title), words.Act);
             if (!string.IsNullOrEmpty(words.Text)) MenuUi.Text(words.Text, "fe-body campaign-discovery__text", card, "campaign-story-text");
             if (!string.IsNullOrEmpty(words.UnlocksRace)) MenuUi.Text(WokenLine(words.UnlocksRace, words.UnlocksRaceName), "fe-faction__bonus", card, "campaign-story-unlock");
             if (beat == (int)StoryBeat.Pact)
@@ -181,7 +173,7 @@ namespace AgeOfVillages.View
                 row.Add(new CampaignIcon("dread"));
             MenuUi.Text("Dread", "campaign-row__label", row);
                 row.Add(new CampaignMeter { Value = game.Rules.DreadCap > 0 ? game.Dread / (float)game.Rules.DreadCap : 0f });
-                MenuUi.Text(game.Dread + " of " + game.Rules.DreadCap + "   +" + game.DreadRise + " a turn", "campaign-row__value", row, "campaign-banner-dread-value");
+                MenuUi.Text(game.Dread + " of " + game.Rules.DreadCap + ", +" + game.DreadRise + " a turn", "campaign-row__value", row, "campaign-banner-dread-value");
                 MenuUi.Text(game.BannerFlying ? "Under the Banner a full Dread cannot end the campaign, but the Pact fights harder the higher it stands."
                     : game.LastMarch ? "The Dread is full, and the road to the Spire lies open. March with whoever came, or keep gathering the rest."
                     : !game.Strict ? "At " + game.Rules.DreadCap + " the road to the Spire opens for a last march, with whichever nations have joined you by then. The Pact is at its strongest there."
@@ -213,13 +205,13 @@ namespace AgeOfVillages.View
             {
                 int homes = 0;
                 foreach (int h in game.Homes(f)) if (game.Owner(h) == p) homes++;
-                MenuUi.Text("Held by force: your garrison sits in " + T(game.Capital(f)) + ". Unrest there costs " + homes * game.Rules.UnrestFood + " food a turn.", "fe-sub", row);
+                MenuUi.Text(Sentence("Held by force: your garrison sits in " + T(game.Capital(f)) + ". Unrest there costs " + homes * game.Rules.UnrestFood + " food a turn."), "fe-sub", row);
                 MenuUi.Text("Brings to battles with the Pact: " + Boon(def.Taken) + ".", "fe-body fe-body--small", row, "campaign-unity-brings-" + def.Id);
                 return;
             }
             if (!game.Alive(f))
             {
-                MenuUi.Text("Driven off the map by another flag. Only holding " + T(game.Capital(f)) + " brings its people under the Banner now.", "fe-sub", row);
+                MenuUi.Text(Sentence("Driven off the map by another flag. Only holding " + T(game.Capital(f)) + " brings its people under the Banner now."), "fe-sub", row);
                 return;
             }
             if (unity == UnityState.Sworn)
@@ -317,7 +309,7 @@ namespace AgeOfVillages.View
                 case EventKind.Story:
                 {
                     var words = text.StoryBeat(BeatKey(e.Amount));
-                    return (words.Act.Length > 0 ? ActLine(words.Act) + ". " : "") + Wood.Plain(words.Title) + ". The Journal has it.";
+                    return (words.Act.Length > 0 ? words.Act + ". " : "") + Wood.Plain(words.Title) + ". The Journal has it.";
                 }
                 case EventKind.ElderRose:
                     return F(e.Faction) + " rose over " + T(e.Territory) + (e.Other >= 0 ? ", driving out " + F(e.Other) : "") + ".";
