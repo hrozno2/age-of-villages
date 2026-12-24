@@ -182,16 +182,24 @@ namespace AgeOfVillages.View.Tests
             for (int m = 0; m < 3; m++)
             {
                 Assert.IsTrue(units.TryGet(rolling[m].Id, out var v), Machines[m] + " is drawn");
+                float covered = 0f, turned = 0f;
                 for (int f = 0; f < 6; f++)
                 {
                     var p = v.transform.position;
+                    var wheel = v.Limbs != null ? v.Limbs[(int)PlaceholderModels.Limb.LegFL] : null;
+                    var was = wheel != null ? wheel.localRotation : Quaternion.identity;
                     Look(p + new Vector3(0.9f, 1.5f, -2.6f), p + Vector3.up * 0.42f, 26f);
                     yield return Frames(2);
                     float y = v.Parts.Body.position.y;
                     lo = Mathf.Min(lo, y); hi = Mathf.Max(hi, y);
                     sheet.Add();
+                    if (wheel == null || f < 2) continue; // Low draws the machine in one piece; wheels turn only while a camera sees them
+                    covered += (v.transform.position - p).magnitude;
+                    turned += Quaternion.Angle(was, wheel.localRotation) * Mathf.Deg2Rad * wheel.localPosition.y;
                 }
-                Debug.Log("[machines] " + Machines[m] + " rolling: its body goes up and down by " + (hi - lo).ToString("0.000") + " tiles");
+                Debug.Log("[machines] " + Machines[m] + " rolling: its body goes up and down by " + (hi - lo).ToString("0.000") + " tiles; ground covered " + covered.ToString("0.000") + ", its wheels rolled " + turned.ToString("0.000"));
+                Assert.Less(hi - lo, 0.005f, Machines[m] + " rides level");
+                Assert.AreEqual(covered, turned, covered * 0.05f, Machines[m] + "'s wheels turn with the ground covered");
                 lo = float.MaxValue; hi = float.MinValue;
             }
             sheet.Save("roll-close");
@@ -255,6 +263,9 @@ namespace AgeOfVillages.View.Tests
                     yield return Shot("die-play-" + Machines[m]); now += 2;
                     Look(from, from + turn * Vector3.forward, 30f);
                 }
+                Assert.IsFalse(Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None).Any(h => h.name == "Hat" && (h.transform.position - p).magnitude < 2f), "a machine leaves no hat");
+                yield return Frames(90);
+                Assert.IsTrue(v == null, "the wreck of the " + Machines[m] + " goes in the end");
             }
             sheet.Save("die-close");
         }

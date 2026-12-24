@@ -11,7 +11,7 @@ namespace AgeOfVillages.View
     /// Pure math on cached transforms each frame: nothing allocates. On the Low graphics level (or off screen) the
     /// figure is one mesh that only bobs and leans.
     /// </summary>
-    public sealed class UnitView : MonoBehaviour
+    public sealed partial class UnitView : MonoBehaviour
     {
         public int EntityId;
         public int Owner;
@@ -29,6 +29,7 @@ namespace AgeOfVillages.View
             get
             {
                 float h = Parts.Height;
+                if (style.Gait == Gait.Wheels) return transform.position + transform.rotation * Mouth;
                 if (style.Gait == Gait.Rider) return transform.position + transform.rotation * new Vector3(0.2f * h, 0.85f * h, 0.3f * h);
                 float side = style.Weapon == Weapon.TwoPistols && (shots & 1) == 1 ? -1f : 1f;
                 return transform.position + transform.rotation * new Vector3(0.17f * h * side, 0.5f * h, 0.42f * h);
@@ -147,6 +148,7 @@ namespace AgeOfVillages.View
             if (!rigged) return;
             Use(footLimbs);
             if (legL != null) { legLRest = legL.localPosition; legRRest = legR.localPosition; }
+            if (style.Gait == Gait.Wheels) FindWheels();
         }
 
         // Moves the limbs of this set from now on (the figure on foot, or the one in the saddle).
@@ -264,7 +266,7 @@ namespace AgeOfVillages.View
             if (to == null) to = Parts.Body;
             sign.SetParent(to, false);
             float seat = Riding ? onFoot.Height * 0.12f : 0f;
-            sign.localPosition = !rigged ? new Vector3(0.3f, (hip ? 0.58f : 0.72f) + seat, hip ? -0.06f : 0.2f)
+            sign.localPosition = style.Gait == Gait.Wheels ? Mouth : !rigged ? new Vector3(0.3f, (hip ? 0.58f : 0.72f) + seat, hip ? -0.06f : 0.2f)
                 : hip ? new Vector3(0.26f, 0.02f, -0.09f) : new Vector3(0.05f, -0.12f, 0.2f);
         }
 
@@ -332,6 +334,7 @@ namespace AgeOfVillages.View
             nextAttackAt = -1f;
             aim = 0f; speed = 0f; yawVel = 0f;
             Stunned = false;
+            if (style.Gait == Gait.Wheels) Mend();
             at = WorldGround.On(at);
             Previous = Current = lastPos = at;
             transform.localPosition = at;
@@ -416,6 +419,7 @@ namespace AgeOfVillages.View
             float run = Mathf.Clamp01((speed - 1.7f) / 0.8f);
             float before = phase;
             phase += moved / style.Stride * (Mathf.PI * 2f);
+            if (style.Gait == Gait.Wheels) { Roll(now, before, walk); return; }
 
             if (limbs == null || (cull != null && !cull.isVisible))
             {
@@ -683,6 +687,7 @@ namespace AgeOfVillages.View
 
         void RenderDeath(float now)
         {
+            if (style.Gait == Gait.Wheels) { RenderWreck(now); return; }
             float t = now - dyingSince;
             if (Ghost) t = Mathf.Min(t, 2.1f); // a replay's figure lies where it fell
             if (t > 3f) { Destroy(gameObject); return; }
