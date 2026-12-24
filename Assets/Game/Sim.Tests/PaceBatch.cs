@@ -19,10 +19,13 @@ namespace AgeOfVillages.Sim.Tests
         static string Env(string name, string fallback) { var v = Environment.GetEnvironmentVariable(name); return string.IsNullOrEmpty(v) ? fallback : v; }
         static int Int(string name, int fallback) { return int.Parse(Env(name, fallback.ToString())); }
 
+        // The sets being compared at the moment, when BAL_SET names none; the first is the pace of the campaign's battles.
+        const string Today = "houseRules.stream.pace.everyTicks=0|houseRules.stream.pace.noonStepTicks=1200|houseRules.stream.pace.structurePercent=150;houseRules.stream.pace.hallDamagePercent=200|houseRules.stream.pace.structurePercent=150;houseRules.stream.pace.noonStepTicks=600|houseRules.stream.pace.structurePercent=400|houseRules.stream.pace.noonTicks=18000;houseRules.stream.pace.noonStepTicks=600";
+
         [Test, Explicit("long: in the cloud")] public void PlaysTheBatch()
         {
             int from = Int("BAL_FROM", 1), errors = 0;
-            foreach (var set in Env("BAL_SET", "").Split('|'))
+            foreach (var set in Env("BAL_SET", Today).Split('|'))
             {
                 var lines = new string[Int("BAL_SEEDS", 4)];
                 Parallel.For(0, lines.Length, new ParallelOptions { MaxDegreeOfParallelism = Int("BAL_THREADS", 4) }, i =>

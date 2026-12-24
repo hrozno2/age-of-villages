@@ -14,7 +14,7 @@ for where in (a for a in args if a != "--each"):
         for line in open(name):
             if line.startswith("PACE "):
                 m = json.loads(line[5:])
-                runs.setdefault((os.path.basename(where.rstrip("/")) + (" " + m["set"] if m["set"] else ""))[:60], []).append(m)
+                runs.setdefault((os.path.basename(where.rstrip("/")) + (" " + m["set"].replace("houseRules.stream.pace.", "") if m["set"] else ""))[:60], []).append(m)
             elif line.startswith("ERROR"):
                 print(line[:300])
 
