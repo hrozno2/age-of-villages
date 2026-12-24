@@ -4,8 +4,8 @@ namespace AgeOfVillages.View
 {
     /// <summary>
     /// The player's per-bus volumes (music, effects, ambience, interface), 0..1 in PlayerPrefs, on top of the master
-    /// volume and mute that <see cref="GameSettings"/> keeps. A settings screen can bind sliders to <see cref="Get"/> and
-    /// <see cref="Set"/>; the running <see cref="AudioEngine"/> picks the change up on its next frame.
+    /// volume and mute that <see cref="GameSettings"/> keeps. The settings (<see cref="SettingsPanel"/>) set them; what plays
+    /// follows on its next frame.
     /// </summary>
     public static class SoundSettings
     {

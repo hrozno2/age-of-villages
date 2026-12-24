@@ -121,7 +121,6 @@ namespace AgeOfVillages.View
             bool on = SeatSystem.Active(s);
             panel.style.display = on ? DisplayStyle.Flex : DisplayStyle.None;
             if (!on) return;
-            panel.style.top = ObjectiveSystem.On(s) ? 340 : 250; // under the posters, and the objective's readout when there is one
             for (int p = 0; p < cells.Length; p++)
             {
                 bool there = p < s.Players.Length;

@@ -266,9 +266,13 @@ namespace AgeOfVillages.View.Tests
             runner.Session.Enqueue(new SetHeroFocus { Player = 0, Hero = 0, Focus = HeroFocus.Push });
             yield return Frames(2);
             Assert.IsFalse(runner.Held);
+            var sound = AudioEngine.Instance;
+            float giveUp = Time.realtimeSinceStartup + 60f;
+            while (!sound.Ready && Time.realtimeSinceStartup < giveUp) yield return null;
             runner.Match.State.Training.Done = true;
             yield return Frames(4);
             Assert.IsTrue(lesson.DoneShown);
+            Assert.AreEqual(1, sound.Director.Limiter.ActiveOf((int)Sound.LessonDone, Time.realtimeSinceStartupAsDouble), "it ends with a sound of its own");
             Assert.IsTrue(TrainingProgress.Done("hero"));
             Assert.IsNotNull(hud.Root.Q<Button>("training-next"));
             Assert.IsEmpty(Directory.GetFiles(savesHere), "a lesson writes no save");
