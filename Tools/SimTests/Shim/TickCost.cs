@@ -4,7 +4,8 @@
 //   BAL_TICK=sums   part PART's share of the matches of Same(): a checksum every 100 ticks, a whole save every 600
 //   BAL_TICK=trace  part PART's match of Cost(), sampled a thousand times a second from tick BAL_FROM on (.NET's own event pipe)
 //   BAL_TICK=compare  the match BAL_GAMES[PART] of Cost() on this one machine with the rules of each commit in BAL_COMMITS (a,b,c);
-//                   a game written w2 instead of 2: only the last commit, in a copy with a clock round each function of Inside too
+//                   a game written w2 instead of 2: only the last commit, in a copy with a clock round each function of Inside too;
+//                   f0/3 instead of a game: the first third of the deliberate faults in faults.py, and whether a test notices each
 //   BAL_TICK=mixed  the first BAL_SUMS parts as sums, the others as compare
 //   BAL_TICK=inside plays on from the save BAL_SAVE for BAL_TICKS ticks, BAL_RUNS times, in a copy with clocks; BAL_BYTES=1: bytes instead of time
 using System;
@@ -391,6 +392,7 @@ namespace AgeOfVillages.Sim.Tests
 
         static void Compare(string which)
         {
+            if (which[0] == 'f') { using (var p = Process.Start("python3", "Tools/SimTests/faults.py " + which.Substring(1).Replace('/', ' '))) p.WaitForExit(); Console.WriteLine(File.ReadAllText(OutFile("faults-" + which.Substring(1).Split('/')[0] + ".txt"))); return; }
             bool inside = which[0] == 'w';
             var asked = which.TrimStart('w').Split(':'); // 2:1 is game 2 with the second set of commits; sets are parted by a slash
             int game = int.Parse(asked[0]);
