@@ -26,7 +26,7 @@ namespace AgeOfVillages.Sim.Tests
             public bool Swap;
             /// <summary>defs overrides, "path=value;path=value" (see <see cref="Override"/>).</summary>
             public string Set;
-            /// <summary>Peoples round: each seat's race id (BAL_RACES=orc,human); null: no races, as before. Not swapped with the seats.</summary>
+            /// <summary>Peoples round: each seat's race id (BAL_RACES=orc,human); null: no races, as before. BAL_SWAP swaps them with the seats.</summary>
             public string[] Races;
             /// <summary>The Sheriff's Hand (BAL_HAND=1): the four powers on both seats; off: as before.</summary>
             public bool Hand;
@@ -47,6 +47,7 @@ namespace AgeOfVillages.Sim.Tests
         public sealed class Match1
         {
             public int Seed, Tick;
+            public string[] Races;
             public Winner Winner;
             public bool Sundown;
             public string[] Levels = new string[2];
@@ -116,7 +117,7 @@ namespace AgeOfVillages.Sim.Tests
             {
                 int seed = spec.From + i;
                 bool swap = spec.Swap && seed % 2 == 1;
-                list[i] = Play(spec, seed, swap ? spec.Level1 : spec.Level0, swap ? spec.Level0 : spec.Level1);
+                list[i] = Play(spec, seed, swap ? spec.Level1 : spec.Level0, swap ? spec.Level0 : spec.Level1, swap && spec.Races != null ? new[] { spec.Races[1], spec.Races[0] } : spec.Races);
             });
             return list.ToList();
         }
@@ -222,15 +223,15 @@ namespace AgeOfVillages.Sim.Tests
 
         /// <summary>One match: bots on both seats as a MatchSession would play them (seat 1 the "enemy" bot, seed; seat 0
         /// the human side's bot, seed + 7919; the enemy thinks first).</summary>
-        public static Match1 Play(Spec spec, int seed, string level0, string level1)
+        public static Match1 Play(Spec spec, int seed, string level0, string level1, string[] races = null)
         {
-            var r = new Match1 { Seed = seed };
+            var r = new Match1 { Seed = seed, Races = races };
             r.Levels[0] = level0 ?? "normal"; r.Levels[1] = level1 ?? "normal";
             try
             {
                 var defs = SoakHarness.Defs();
                 if (spec.Set != null) Override(defs, spec.Set);
-                var m = new Match(new MatchSetup { Map = MapGenerator.Create(spec.Layout, seed), Seed = seed, TeamSize = spec.TeamSize, Races = spec.Races, Hand = spec.Hand, HouseRules = spec.Rules }, defs);
+                var m = new Match(new MatchSetup { Map = MapGenerator.Create(spec.Layout, seed), Seed = seed, TeamSize = spec.TeamSize, Races = races, Hand = spec.Hand, HouseRules = spec.Rules }, defs);
                 var s = m.State;
                 var bots = new[] { new BotController(1, seed) { Level = level1 }, new BotController(0, seed + 7919) { Level = level0 } };
                 for (int p = 0; p < 2; p++) r.Comps[p] = TeamComps.CompOf(s, m.Defs, p)?.id ?? "-";
@@ -513,12 +514,10 @@ namespace AgeOfVillages.Sim.Tests
                         .Append(", healed ").Append(ok.Sum(r => r.Healed[p]) / ok.Count).Append(" |\n");
                 }
             if (spec.Races != null)
-                for (int p = 0; p < 2; p++)
-                    sb.Append("| peoples, seat ").Append(p).Append(" (").Append(p < spec.Races.Length ? spec.Races[p] : "-").Append("), a match | Ruckus peak ")
-                        .Append(ok.Sum(r => r.RuckusPeak[p]) / ok.Count).Append(", roars ").Append(ok.Sum(r => r.Roars[p]) * 10 / ok.Count / 10.0)
-                        .Append(", slings ").Append(ok.Sum(r => r.Slings[p]) * 10 / ok.Count / 10.0).Append("; Depot standing at the end ").Append(ok.Sum(r => r.Depots[p])).Append(" of ").Append(ok.Count)
-                        .Append(", freights ").Append(ok.Sum(r => r.Freights[p]) * 10 / ok.Count / 10.0)
-                        .Append("; galleries, sparks or bargains used ").Append(ok.Sum(r => r.RaceUses[p]) * 10 / ok.Count / 10.0).Append(", mouths razed ").Append(ok.Sum(r => r.Razed[p]) * 10 / ok.Count / 10.0).Append(" |\n");
+                foreach (var g in ok.SelectMany(r => new[] { (r, p: 0), (r, p: 1) }).GroupBy(x => x.r.Races[x.p]))
+                    sb.Append("| people ").Append(g.Key).Append(": sides, won; a match: Ruckus peak, roars, slings, Depots, freights; galleries, sparks or bargains; mouths razed | ").Append(g.Count()).Append(", ")
+                        .Append(Pct(g.Count(x => x.r.WinnerSide == x.p), g.Count()).Trim()).Append("; ").Append(string.Join(", ", new Func<Match1, int[]>[] { r => r.RuckusPeak, r => r.Roars, r => r.Slings, r => r.Depots, r => r.Freights }.Select(of => g.Sum(x => of(x.r)[x.p]) * 10 / g.Count() / 10.0)))
+                        .Append("; ").Append(g.Sum(x => x.r.RaceUses[x.p]) * 10 / g.Count() / 10.0).Append("; ").Append(g.Sum(x => x.r.Razed[x.p]) * 10 / g.Count() / 10.0).Append(" |\n");
             if (ok.Any(r => r.Felled > 0))
             {
                 string[] kinds = { "food", "wood", "gold" };
