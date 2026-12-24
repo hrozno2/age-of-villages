@@ -10,8 +10,9 @@ using UnityEngine.UIElements;
 namespace AgeOfVillages.View.Tests
 {
     /// <summary>
-    /// The end page (EndPage) on the smallest screen: however the match ended, its headline says so, everything on it fits,
-    /// and nothing is cut or covered. With AOV_TEXT_SHOTS=folder each page is written there at 1366 x 768.
+    /// The end page (EndPage) on the smallest screen, at normal and at the largest texts: however the match ended, its
+    /// headline says so, everything on it fits, and nothing is cut or covered. With AOV_TEXT_SHOTS=folder each page is
+    /// written there at 1366 x 768.
     /// </summary>
     public class EndPageTest
     {
@@ -25,7 +26,7 @@ namespace AgeOfVillages.View.Tests
         public void PutBack()
         {
             MatchWiring.OldGame = true;
-            if (settings != null) { settings.targetTexture = null; settings.clearColor = false; }
+            if (settings != null) { settings.targetTexture = null; settings.clearColor = false; settings.scale = 1f; }
             settings = null;
         }
 
@@ -114,7 +115,7 @@ namespace AgeOfVillages.View.Tests
 
         List<string> Tips() { return Root.Query<Label>(className: "end-tip").ToList().ConvertAll(l => l.text); }
 
-        // Waits for the end screen, checks it on 1366 x 768 and writes its picture.
+        // Waits for the end screen, checks it on 1366 x 768 and writes its pictures.
         IEnumerator Page(string headline, string shot)
         {
             float giveUp = Time.realtimeSinceStartup + 20f;
@@ -124,17 +125,25 @@ namespace AgeOfVillages.View.Tests
             settings.targetTexture = rt;
             settings.clearColor = true;
             settings.colorClearValue = new Color(0f, 0f, 0f, 0f);
-            for (float until = Time.realtimeSinceStartup + 1.5f; Time.realtimeSinceStartup < until;) yield return null; // the card fades in, the faces are photographed
-            var to = System.Environment.GetEnvironmentVariable("AOV_TEXT_SHOTS");
-            if (!string.IsNullOrEmpty(to))
-            {
-                Directory.CreateDirectory(to);
-                File.WriteAllBytes(Path.Combine(to, "end-" + shot + ".png"), HudThemeShotsTest.Compose(Camera.main, rt));
-            }
             StringAssert.StartsWith(headline, Root.Q<Label>("end-subtitle").text);
             Assert.That(Tips().Count, Is.InRange(1, MatchRecap.MostTips));
-            var problems = Problems(Root.Q("end-screen").Q(className: "end-card"), Root.panel.visualTree.layout);
-            Assert.IsEmpty(problems, shot + "\n" + string.Join("\n", problems));
+            var to = System.Environment.GetEnvironmentVariable("AOV_TEXT_SHOTS");
+            foreach (bool large in new[] { false, true })
+            {
+                settings.scale = large ? 1.25f : 1f; // the largest texts leave 1280 x 720 units
+                Root.EnableInClassList("big-text", large);
+                for (float until = Time.realtimeSinceStartup + 1.5f; Time.realtimeSinceStartup < until;) yield return null; // the card fades in, the faces are photographed
+                string name = "end-" + shot + (large ? "-large" : "");
+                if (!string.IsNullOrEmpty(to))
+                {
+                    Directory.CreateDirectory(to);
+                    File.WriteAllBytes(Path.Combine(to, name + ".png"), HudThemeShotsTest.Compose(Camera.main, rt));
+                }
+                var problems = Problems(Root.Q("end-screen").Q(className: "end-card"), Root.panel.visualTree.layout);
+                Assert.IsEmpty(problems, name + "\n" + string.Join("\n", problems));
+            }
+            Root.RemoveFromClassList("big-text");
+            settings.scale = 1f;
             settings.targetTexture = null;
             settings.clearColor = false;
             yield return null;

@@ -43,3 +43,14 @@
 .end-page .end-name { flex-grow: 1; flex-basis: 0; color: var(--w-dim); white-space: normal; }
 .end-page .end-value { width: 152px; -unity-text-align: middle-center; white-space: normal; }
 .end-page .end-tip { font-size: 16px; white-space: normal; margin-top: 8px; }
+
+/* With larger texts ("big-text" on the root) the screen is down to 1280x720 of these units. */
+.big-text .end-card--page { width: 1264px; padding: 14px 16px; }
+.big-text .end-page { margin: 12px 0 4px 0; }
+.big-text .end-line { margin-bottom: 8px; }
+.big-text .end-box { padding: 8px 12px; }
+.big-text .end-side { width: 410px; margin-left: 12px; }
+.big-text .end-row { min-height: 30px; }
+.big-text .end-towns .end-row { min-height: 22px; }
+.big-text .end-page .end-num { width: 74px; }
+.big-text .end-page .end-value { width: 120px; }
