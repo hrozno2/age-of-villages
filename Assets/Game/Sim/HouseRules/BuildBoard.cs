@@ -256,7 +256,7 @@ namespace AgeOfVillages.Sim
         }
 
         /// <summary>Ticks this kind's building waits between two soldiers for the player.</summary>
-        internal static int Wait(MatchState s, GameDefs d, int player, int unit, int ticks)
+        public static int Wait(MatchState s, GameDefs d, int player, int unit, int ticks)
         {
             if (!On(s, d) || unit < 0) return ticks;
             string id = d.units[unit].id;
@@ -317,7 +317,7 @@ namespace AgeOfVillages.Sim
         }
 
         /// <summary>Ticks between two of the player's trains.</summary>
-        internal static int TrainTicks(MatchState s, GameDefs d, int player, int ticks)
+        public static int TrainTicks(MatchState s, GameDefs d, int player, int ticks)
         {
             var o = First(s, d, player, x => x.trainPercent > 0);
             return o != null ? Math.Max(1, ticks * o.trainPercent / 100) : ticks;
