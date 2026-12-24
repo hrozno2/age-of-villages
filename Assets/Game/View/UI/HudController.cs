@@ -423,7 +423,7 @@ namespace AgeOfVillages.View
             if (u < 0) return text;
             var unit = d.units[u];
             var st = CoreStats.Soldier(d, unit.id);
-            return text + "\n\n" + unit.name + "\n" + unit.hp + " health, " + unit.damage + (st != null ? " " + StreamStats.Kind(st.attack).ToString().ToLowerInvariant() + " damage\n" + CoreStats.Resists(st) : " damage");
+            return text + "\n" + unit.name + "\n" + unit.hp + " health, " + unit.damage + (st != null ? " " + StreamStats.Kind(st.attack).ToString().ToLowerInvariant() + " damage\n" + CoreStats.Resists(st) : " damage");
         }
 
         // Wall-edge round: a click on any part of the Town Wall shows the whole wall: its level, one health for every

@@ -965,7 +965,7 @@ namespace AgeOfVillages.View
             {
                 // Only the town's reserve holds it back: say so, and that a craft by hand goes ahead now.
                 if (saving && ShopSystem.CheckCraft(s, d, player, item) == ShopResult.Ok)
-                    return "Next: " + d.shop.items[item].name + " for " + d.heroes[who.Def].name + ". Waiting: keeps " + d.shop.autoReserveWood + " wood and "
+                    return "Next: " + d.shop.items[item].name + " for " + d.heroes[who.Def].name + ". Waiting: keeps " + (d.shop.autoReserveWood > 0 ? d.shop.autoReserveWood + " wood and " : "")
                         + d.shop.autoReserveGold + " gold in reserve (craft it by hand to start now)";
                 return "Next: " + d.shop.items[item].name + " for " + d.heroes[who.Def].name + (saving ? " (town saving up)" : "");
             }

@@ -712,7 +712,7 @@ namespace AgeOfVillages.View
         void CoreFacts(VisualElement card, string race)
         {
             var own = SetupFacts.Mechanics(race);
-            MenuUi.Text(own.Count > 0 ? own[0].name : "No special rule", "sk-people__key", card);
+            if (own.Count > 0) MenuUi.Text(own[0].name, "sk-people__key", card);
             MenuUi.Text(own.Count > 0 ? own[0].text : fe.Plays(race), "sk-people__line", card, "race-mechanic-" + race);
             MenuUi.Text("Builds", "sk-people__key", card);
             foreach (var b in BuildBoard.Rules(defs).builds)

@@ -71,7 +71,7 @@
 .core-shelf { flex-direction: row; align-items: flex-start; padding: 3px 0 0 0; border-bottom-width: 1px; border-color: #3A2716; }
 .core-shelf__name { width: 66px; margin: 4px 0 0 0; padding: 0; font-size: 15px; -unity-font-style: bold; }
 .core-shelf__items { flex-direction: row; flex-wrap: wrap; flex-grow: 1; flex-shrink: 1; flex-basis: 0; }
-.core-item { width: 64px; height: 49px; margin: 0 3px 3px 0; padding: 1px 0 0 0; align-items: center; border-width: 1px; border-color: #5A4022; border-radius: 3px; background-color: #150D07; }
+.core-item { width: 58px; height: 49px; margin: 0 3px 3px 0; padding: 1px 0 0 0; align-items: center; border-width: 1px; border-color: #5A4022; border-radius: 3px; background-color: #150D07; }
 .core-item--tier2 { border-color: #A67C35; }
 .core-item--tier3 { border-color: #F3D891; background-color: #2A1A0F; }
 .core-item:hover { background-color: #3B2415; }

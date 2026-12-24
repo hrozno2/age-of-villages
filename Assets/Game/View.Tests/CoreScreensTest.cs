@@ -89,6 +89,7 @@ namespace AgeOfVillages.View.Tests
             foreach (var part in big.parts) Assert.IsNotNull(root.Q("shop-page-parts").Q("shop-step-" + part), part);
             yield return Shot(doc, "shop");
             var panel = root.Q("shop-panel").worldBound;
+            Assert.LessOrEqual(d.shop.items.Max(x => root.Q("shop-item-" + x.id).worldBound.yMax), root.Q("shop-panel").Q<ScrollView>().contentViewport.worldBound.yMax, "all of them without scrolling");
             foreach (var it in d.shop.items) Assert.LessOrEqual(root.Q("shop-item-" + it.id).worldBound.xMax, panel.xMax, it.id + " inside the panel");
             // An item the shop can make now is ordered by the page's button.
             s.Players[me].Wood = s.Players[me].Gold = 900000;
