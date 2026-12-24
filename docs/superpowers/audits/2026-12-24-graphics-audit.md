@@ -39,12 +39,15 @@ The app gets heavier on Medium and High, so the frame rate must be measured agai
 | 18 | Stutter late in a match: the core game's screen made 4.7 KB of garbage a frame, five times our own limit | test | medium | fixed: two parts of the screen made strings every frame (see below) |
 | 19 | Towns have one roof colour and no street by minute 25 | `Badlands-3late-town-1366` | medium | left: buildings are lanes 6 and 7 |
 | 20 | Red soldiers on red earth and red-lit ash are hard to find | `AshfallCaldera-2mid-close` | medium | better with 4; the figures are lane 7 |
-| 21 | Map-edge cliffs look like smooth clay, not cracked stone | `Badlands-1start-food` | medium | left: needs a rock pass of its own |
-| 22 | The opening scene looks warmer and richer than the match (the owner likes the scene's look) | `cine.json` against `terrain.json` | medium | open: scene filter (1, 0.90, 0.76), temperature 22, saturation -6; match temperature 7, saturation -18. One change in `Atmosphere`; snow, salt and night need their own share |
+| 21 | Map-edge cliffs look like smooth clay, not cracked stone | `round2/cliffs.jpg` | medium | fixed: the photographed stone now shows on the worn tops too, finer and deeper; the same number of texture reads |
+| 22 | The opening scene looks warmer than the match | | medium | fixed by another lane: play uses the scene's colours |
 | 23 | Bare trail posts, cacti and rocks can stand inside a Lumber camp put on open country | by code | low | posts fixed; scatter left, it is one merged mesh |
 | 24 | Switching to or from Low in a match forgets scouted enemy houses | by code | low | left: rare, and the first look at the town brings them back |
-| 25 | Opening scene: level plates and health bars hang over the heroes and across the title | `opening-scene.jpg` (005, 025, 029) | medium | open: hide `HeroBars` while a scene plays |
-| 26 | Opening scene: the heroes' close-ups are nearly black figures | `opening-scene.jpg` (025, 029) | medium | open: do it with 22, or the match gets this darkness too |
+| 25 | Opening scene: level plates and health bars over the heroes and the title | `round2/opening-scene.jpg` | medium | fixed: marks have a layer of their own, which no scene's camera sees |
+| 26 | Opening scene: the heroes' close-ups are nearly black | `round2/opening-scene.jpg` | medium | fixed: a low sun over the camera's shoulder in that shot (`"sun"` in cine.json); the names fit on one line |
+| 27 | Dusk is so dark and red that nobody can be found | `round2/dusk-night-title.jpg` | high | fixed |
+| 28 | Tumbleweeds are tumbling boxes | `round2/opening-scene.jpg` | low | fixed: balls of twigs |
+| 29 | Title: the version touches the credits button | `round2/dusk-night-title.jpg` | low | fixed |
 
 Good as they are: Longwinter Hollow and Bitter Flats (ground, light, snow, heat), trails, woods, rail and trestle, dust
 storm, towers, fields, minimap at both sizes.
@@ -72,10 +75,30 @@ forward lay there at once. With three seconds of real time before each picture t
 - `FogOfWar.Neutral` follows Unity's whole colour grading by hand, to undo it for grey.
 - `MarkNeeds` and `OverlayView` still carry the old game's target line and capture points.
 
+## Round three: the other cutscenes
+
+Every scene the core game can show, in one match at minute eight on the Badlands, plus the opening on Splitwater
+(`EverySceneOfTheCoreGameInPictures`, pictures in `round3/`).
+
+| Scene | Before | Now |
+|---|---|---|
+| Stand-off (High noon card) | camera low behind trees; dark faces; two extreme close-ups showed a hat and other soldiers | camera above the trees, faces lit, those two shots removed |
+| Replay of a kill | trees in front of the fight; "Preacher drops Preacher" when both sides have the hero | camera higher; "drops their" / "drops your" |
+| Showdown and end scene | "Victory" over empty land in the middle of the map; showdown camera low | stays over the fallen town |
+| Opening | said The Badlands or The Frontier on every map | the map's own name |
+| Map event (train), staged alert | "creeps" in the words | "soldiers" |
+
+Seen and left: soldiers can still walk in front of a hero's close-up, one hero looked half see-through in it, the pair stands near the picture's edges
+in the wide stand-off shot, and roofs hide part of the fallen hall.
+
+No longer reachable, for the clean-up: scenes `leader` and `territory` (`CineCampaign.LeaderCard`, `TerritoryTaken`,
+`PlayLeader`, `PlayTerritory`: only tests call them) and the alert `objective` (`CineMoments.Report`: only tests call it).
+
 ## Not looked at
 
-The title screen, the other cutscenes (duel, stand-off, replay, showdown, campaign), dusk and night by themselves, and
-every sound: nobody has listened. The opening scene ends on the player's town in the picture and in its test.
+The stand-off's two other opening shots and the other close-up variants (one of each is picked per match), a defeat, a draw, the replay of a tower or
+break-in, map events other than the train, and every sound: nobody has listened. The title
+screen looks good. Night (the Eclipse rule, which the app does not offer now) is dark but readable. The opening scene ends on the player's town in the picture and in its test.
 
 ## What must be measured
 

@@ -911,6 +911,7 @@ namespace AgeOfVillages.Sim
             h.Items.Add(item);
             HeroSystem.ApplyLevel(d, h, u);
             if (u.MaxHp > before) u.Hp += u.MaxHp - before;
+            if (StreamItems.On(d)) u.Hp = Math.Min(u.Hp, u.MaxHp); // what left its slots may have given health
             s.Shop.Add(new ShopEvent { Tick = s.Tick, Kind = ShopEventKind.Bought, Player = player, Hero = h.Slot, Item = item, Gold = price / 1000 });
         }
 

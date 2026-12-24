@@ -68,6 +68,6 @@ note "--- $older, marked as downloaded and already allowed once (macOS then runs
 game="$HOME/Downloads/AgeOfVillages.app"; put "$old"
 xattr -w com.apple.quarantine "01c1;$(printf %x "$(date +%s)");Safari;$(uuidgen)" "$game"
 begin update-quarantine; [ -n "$pid" ] && { kill "$pid"; gone "$pid"; }
-note "stays: $(stamp "$game")"
+note "stays: $(stamp "$game")"; [ "$(stamp "$game")" = "Age of Villages $older" ] || fail "changed while run from a random place"
 grep -rnIE "Exception|Crash|[Ss]hader.*(not supported|error|missing)|Failed|ERROR" "$out" --include='*.txt' --exclude=summary.txt | cut -c1-300 | head -200 >"$out/problems.txt"
 note "done, bad=$bad"; exit $bad

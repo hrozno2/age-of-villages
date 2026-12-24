@@ -87,6 +87,7 @@ namespace AgeOfVillages.Sim
             var p = s.Players[player];
             if (p.SlotUnitId == null) return 0;
             int n = 0;
+            if (Stream.On(s)) { foreach (var u in s.Units) if (u.Owner == player && !u.IsHero && u.Hp > 0) n++; return n; } // the core game has no waves
             foreach (var u in s.Units)
                 if (u.Owner == player && !u.IsHero && u.Hp > 0 && u.Slot >= 0 && u.Slot < p.SlotUnitId.Length && p.SlotUnitId[u.Slot] == u.Id) n++;
             return n;
@@ -109,8 +110,9 @@ namespace AgeOfVillages.Sim
             {
                 var st = sides[p];
                 var pl = s.Players[p];
+                if (Stream.On(s)) { if (st.FirstSoldiersTick < 0 && Soldiers(s, p) > 0) st.FirstSoldiersTick = now; }
                 // The wave fired this tick: WaveSystem set the countdown back to the full interval.
-                if (d.rules.waveIntervalTicks > 1 && pl.WaveCountdown == d.rules.waveIntervalTicks)
+                else if (d.rules.waveIntervalTicks > 1 && pl.WaveCountdown == d.rules.waveIntervalTicks)
                 {
                     if (Soldiers(s, p) > 0) { if (st.FirstSoldiersTick < 0) st.FirstSoldiersTick = now; }
                     else { st.EmptyWaves++; st.LastEmptyWaveTick = now; }

@@ -140,9 +140,8 @@ namespace AgeOfVillages.View
 
         /// <summary>The setup of a match that did not come from the setup screen (a loaded save, a LAN game), so that Play
         /// again plays the same one on a new seed. The match's banners must be set by now.</summary>
-        public static SkirmishSetup Of(MatchSession s, bool fog)
+        public static SkirmishSetup Of(MatchSession s, int me, bool fog)
         {
-            int me = s.HumanPlayer == 1 ? 1 : 0;
             string Race(int p) { return s.Races == null ? "" : s.Races[p] ?? "human"; }
             return new SkirmishSetup
             {
@@ -166,7 +165,7 @@ namespace AgeOfVillages.View
             Banners.Clear();
             Banners.Read(0, save.Extra("flag0"));
             Banners.Read(1, save.Extra("flag1"));
-            Last = Of(session, save.Extra("fog") != "off");
+            Last = Of(session, session.HumanPlayer == 1 ? 1 : 0, save.Extra("fog") != "off");
         }
 
         public SkirmishSetup Copy() { return (SkirmishSetup)MemberwiseClone(); }

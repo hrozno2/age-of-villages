@@ -3100,6 +3100,14 @@
         {"role": "diver", "items": ["horseshoe", "spurs", "ironstirrups", "ballandchain", "ironclad", "safecracker", "buffalogun", "cactuscoat", "prairiequilt", "undertakersflask", "lightningrod"]}
       ],
       "heroGoldHomePercent": 100, "itemReserveGold": 120,
+      "squads": [
+        { "id": "posse", "heroes": [{ "hero": "prospector", "lane": 0, "roams": false }, { "hero": "tinkerer", "lane": 1, "roams": false }, { "hero": "outlaw", "lane": 1, "roams": true }, { "hero": "marshal", "lane": 2, "roams": false }, { "hero": "preacher", "lane": 2, "roams": false }] },
+        { "id": "hardriders", "heroes": [{ "hero": "wrangler", "lane": 0, "roams": false }, { "hero": "outlaw", "lane": 1, "roams": true }, { "hero": "tinkerer", "lane": 1, "roams": false }, { "hero": "marshal", "lane": 2, "roams": false }, { "hero": "preacher", "lane": 2, "roams": false }] },
+        { "id": "powdergang", "heroes": [{ "hero": "prospector", "lane": 0, "roams": false }, { "hero": "sapper", "lane": 1, "roams": false }, { "hero": "tinkerer", "lane": 1, "roams": false }, { "hero": "marshal", "lane": 2, "roams": false }, { "hero": "sawbones", "lane": 2, "roams": false }] },
+        { "id": "revival", "heroes": [{ "hero": "prospector", "lane": 0, "roams": false }, { "hero": "wrangler", "lane": 1, "roams": false }, { "hero": "outlaw", "lane": 1, "roams": true }, { "hero": "preacher", "lane": 2, "roams": false }, { "hero": "sawbones", "lane": 2, "roams": false }] },
+        { "id": "siegecrew", "heroes": [{ "hero": "wrangler", "lane": 0, "roams": false }, { "hero": "sapper", "lane": 1, "roams": false }, { "hero": "outlaw", "lane": 1, "roams": true }, { "hero": "marshal", "lane": 2, "roams": false }, { "hero": "sawbones", "lane": 2, "roams": false }] },
+        { "id": "irontrail", "heroes": [{ "hero": "prospector", "lane": 0, "roams": false }, { "hero": "wrangler", "lane": 1, "roams": false }, { "hero": "tinkerer", "lane": 1, "roams": false }, { "hero": "sapper", "lane": 2, "roams": false }, { "hero": "preacher", "lane": 2, "roams": false }] }
+      ],
       "heroAreas": [
         { "hero": "marshal", "name": "Volley", "blurb": "fans a volley of lead over a crowd of soldiers", "look": "shots", "cooldownTicks": 100, "range": 5000, "radius": 2400, "damage": 70, "perLevel": 12, "least": 3 },
         { "hero": "preacher", "name": "Blinding light", "blurb": "a flash of holy light that burns enemy soldiers and mends friends a little", "look": "flash", "cooldownTicks": 120, "range": 4500, "radius": 2600, "damage": 55, "perLevel": 9, "least": 3, "heal": 40 },

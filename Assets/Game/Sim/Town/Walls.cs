@@ -337,7 +337,7 @@ namespace AgeOfVillages.Sim
             {
                 var way = new WayOut { zone = Placement.Zone.Of(s, d, player) };
                 if (s.WallGrid == null || d.walls == null) return way;
-                long r = (long)(TownGrowth.Radius(s, d, player) + d.walls.openMarginTiles) * Geo.Tile;
+                long r = (long)((Stream.On(s) ? TownGrowth.MaxRadius(s, d) : TownGrowth.Radius(s, d, player)) + d.walls.openMarginTiles) * Geo.Tile;
                 way.margin = true;
                 way.centre = Defence.HallCentre(s, d, player);
                 way.r2 = r * r;

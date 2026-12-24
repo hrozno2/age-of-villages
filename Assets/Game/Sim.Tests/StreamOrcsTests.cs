@@ -106,9 +106,9 @@ namespace AgeOfVillages.Sim.Tests
         [Test]
         public void ScrapYardMachinesGoOffAsTheyFallAndHarderWithBiggerBangs()
         {
-            Assert.AreEqual(50, Bang("scrapyard", -1, out int blown));
+            Assert.AreEqual(41, Bang("scrapyard", -1, out int blown));
             Assert.AreEqual(1, blown);
-            Assert.AreEqual(100, Bang("scrapyard", 0, out _));
+            Assert.AreEqual(83, Bang("scrapyard", 0, out _), "100, less the deputy's 20 armor");
             Assert.AreEqual(0, Bang("brawlpit", -1, out blown), "nobody else's do");
             Assert.AreEqual(0, blown);
         }

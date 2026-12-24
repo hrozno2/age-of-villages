@@ -127,7 +127,7 @@ namespace AgeOfVillages.View
             shownTick = int.MinValue; sigRush = sigBounty = sigTime = int.MinValue; sigFree = 0;
             seenEvents = s.HouseRules.Total;
             LastLine = "";
-            Show(row, HouseRules.Any(s));
+            Show(row, (s.HouseRules.On & ~(int)HouseRule.Stream) != 0); // the core game itself has no line here
             rush.text = bounty.text = guard.text = free.text = "";
             Show(rush, HouseRules.On(s, HouseRule.GoldRush));
             Show(bounty, HouseRules.On(s, HouseRule.BountyBoard));
@@ -180,6 +180,7 @@ namespace AgeOfVillages.View
                 case HouseRuleEventKind.BoardPicked: // the build board: ours in full, theirs only the build itself
                     var picked = BoardPick(m, e);
                     if (picked == null) return true;
+                    if (ours) StrongerMarks.OverHall(picked.name);
                     if (ours) Post(e.Player, (e.Hero == 3 ? "Perk: " : e.Hero == 0 ? "Your build: " : "You chose ") + picked.name, picked.text);
                     else if (e.Hero == 0) Post(e.Player, "They chose " + picked.name, "");
                     return true;

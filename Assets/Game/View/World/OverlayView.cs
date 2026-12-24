@@ -40,8 +40,8 @@ namespace AgeOfVillages.View
             buildings = GetComponent<BuildingViews>();
             needs = MarkNeeds.On(gameObject);
             var art = ViewArt.Require();
-            zone = new QuadBatch("Build zone", transform, art.Overlay);
-            overlay = new QuadBatch("Overlay", transform, art.Overlay);
+            zone = new QuadBatch("Build zone", transform, art.Overlay, MarkNeeds.Layer);
+            overlay = new QuadBatch("Overlay", transform, art.Overlay, MarkNeeds.Layer);
             zone.Fade(0f);
         }
 

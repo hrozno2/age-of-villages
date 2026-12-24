@@ -150,6 +150,8 @@ namespace AgeOfVillages.View.Cine
         public string fx = "";
         /// <summary>The two duelling heroes turn to face each other.</summary>
         public bool face;
+        /// <summary>Degrees the sun stands off the camera's own direction in this shot, so faces are lit (0: where the day has it).</summary>
+        public float sun;
     }
 
     [Serializable]

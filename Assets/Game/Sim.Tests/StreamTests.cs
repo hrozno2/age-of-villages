@@ -171,24 +171,34 @@ namespace AgeOfVillages.Sim.Tests
             Assert.AreEqual(s.Match.Checksum(), back.Match.Checksum());
         }
 
-        [Test]
-        public void EveryKindMarchesFromItsOwnBuilding()
+        // Each people sends the kinds of its own builds, and Humans the rest; a kind no building sends (a tamed beast) comes with an option.
+        [TestCase("human")]
+        [TestCase("orc")]
+        [TestCase("elf")]
+        public void EveryKindMarchesFromItsOwnBuilding(string race)
         {
-            var m = New();
-            m.Defs.houseRules.stream.board = null; // every kind at once: no build board (see StreamBoardTests for what it holds back)
-            Rich(m);
+            var d = TestWorld.LoadDefs();
+            var m = new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.Badlands, 1), Seed = 1, TeamSize = 5, HouseRules = "stream", Races = new[] { race, "human" } }, d);
+            var builds = d.houseRules.stream.board.builds;
+            d.houseRules.stream.board = null; // every kind at once: no build board (see StreamBoardTests for what it holds back)
             m.State.Tech.Players[0].HallTier = 3;
-            foreach (var k in m.Defs.houseRules.stream.kinds)
+            int seen = 0;
+            foreach (var k in d.houseRules.stream.kinds)
             {
+                var b = d.buildings.Find(x => x.unlocksUnit == k.unit);
+                if (b == null) continue;
+                var peoples = builds.Where(x => x.buildings != null && x.buildings.Contains(b.id)).Select(x => string.IsNullOrEmpty(x.race) ? "human" : x.race).ToList();
+                if (peoples.Count == 0 || peoples.Contains("human") ? race != "human" : peoples[0] != race) continue;
+                seen++;
                 Rich(m);
                 m.State.Players[0].Population = 60;
-                var b = m.Defs.buildings.First(x => x.unlocksUnit == k.unit);
                 if (b.requiresPower) Put(m, 0, "generator"); // the electric ones need a Generator beside them (owner, 23 December)
                 Put(m, 0, b.id);
-                int unit = DefIndex.Unit(m.Defs, k.unit);
+                int unit = DefIndex.Unit(d, k.unit);
                 for (int i = 0; i < 900 && !m.State.Units.Any(u => u.Owner == 0 && !u.IsHero && u.Def == unit); i++) m.Tick();
                 Assert.IsTrue(m.State.Units.Any(u => u.Owner == 0 && !u.IsHero && u.Def == unit), k.unit + " comes out of the " + b.name);
             }
+            Assert.Greater(seen, 0, race + " has kinds of its own");
         }
 
         [Test]
@@ -241,7 +251,7 @@ namespace AgeOfVillages.Sim.Tests
             Assert.AreEqual(0, f.NextTier, "it does not go up again when the town grows");
             var tower = Put(m, 0, "watchtower");
             Run(m, 2);
-            tower.Hp = 10;
+            tower.Complete = true; tower.Hp = 10; // finished: a site is not mended
             Assert.AreEqual(EconResult.Ok, EconSystem.CheckRepair(m.State, m.Defs, 0, tower.Id));
         }
 

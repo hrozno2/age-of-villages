@@ -172,23 +172,10 @@ namespace AgeOfVillages.Sim
                 var by = s.Units.Find(u => u.Id == k.By);
                 var target = s.Units.Find(u => u.Id == k.Target);
                 if (target == null || target.Hp <= 0) continue;
-                target.Hp -= OnDamaged(s, d, by, target, StreamStats.After(k.Damage, Resist(s, d, target, k.Kind), Penetration(s, d, by, k.Kind)), k.Kind);
+                target.Hp -= StreamStats.Taken(s, d, by, target, k.Damage, k.Kind);
                 if (by != null) KillCredit.NoteHit(s, by, target);
             }
             st.ItemHits.Clear();
-        }
-
-        static int Penetration(MatchState s, GameDefs d, Unit by, DamageKind kind)
-        {
-            if (by == null || !by.IsHero) return 0;
-            return kind == DamageKind.Magic ? ShopSystem.Sum(d, Teams.Of(s, by), x => x.magicPen) : ShopSystem.Sum(d, Teams.Of(s, by), x => x.armorPen);
-        }
-
-        // The resist of the hero's items. The unit's own joins it once the fight's stat line is in (StreamStats.Of).
-        static int Resist(MatchState s, GameDefs d, Unit u, DamageKind kind)
-        {
-            if (!u.IsHero) return 0;
-            return kind == DamageKind.Magic ? ShopSystem.Sum(d, Teams.Of(s, u), x => x.magicResist) : ShopSystem.Sum(d, Teams.Of(s, u), x => x.armor);
         }
 
         internal static void Checksum(MatchState s, ref Match.Fnv h)
