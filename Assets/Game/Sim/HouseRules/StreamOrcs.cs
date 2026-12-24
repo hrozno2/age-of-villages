@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+
 namespace AgeOfVillages.Sim
 {
     /// <summary>
@@ -38,6 +40,12 @@ namespace AgeOfVillages.Sim
                 if (u.Hp > 0 && u.Owner != Camps.Neutral && Sides.Hostile(s, u.Owner, dead.Owner) && Geo.DistSq(u.Pos, dead.Pos) <= reach) u.Hp = System.Math.Max(1, u.Hp - best.blastDamage);
             s.HouseRules.Blown[dead.Owner]++;
             s.HouseRules.Add(new HouseRuleEvent { Tick = s.Tick, Kind = HouseRuleEventKind.ScrapBlast, Player = dead.Owner, Hero = -1, Gold = best.blastRadius, At = dead.Pos });
+        }
+
+        internal static void Validate(GameDefs d, List<string> errors)
+        {
+            var r = d.houseRules.stream.ruckus;
+            if (r == null || r.max < 1 || r.roarAt < 1 || r.roarAt > r.max || r.roarTicks < 1 || r.roarWaitPercent < 1 || r.roarWaitPercent > 100) errors.Add("houseRules.stream.ruckus: max, roarTicks and roarWaitPercent must be at least 1, roarAt no more than max, roarWaitPercent at most 100");
         }
     }
 }
