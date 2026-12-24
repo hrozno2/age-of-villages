@@ -42,7 +42,6 @@ namespace AgeOfVillages.View
             new StatWord { Id = "manaregen", Icon = "stat-mana", Name = "Mana Regen", Now = l => l.ManaRegen, Item = i => i.manaRegen },
         };
 
-        public static readonly Color ManaBlue = new Color(0.27f, 0.55f, 0.95f);
         static readonly Color Physical = new Color(1f, 0.62f, 0.32f), Magic = new Color(0.74f, 0.6f, 1f), Pure = new Color(1f, 0.98f, 0.92f);
 
         /// <summary>Wherever a kind of damage shows: physical orange, magic violet, true white.</summary>
