@@ -26,7 +26,7 @@ namespace AgeOfVillages.View
         // The weather's line is not one of them: it stays under the clock, where the coming weather can be read at a glance.
         static readonly string[] DrawerRows =
         {
-            PeoplesHud.RowName, GrovesGalleriesHud.PanelName, LatticeHud.PanelName, BargainsHud.PanelName, FrontierHud.RowName, HouseRulesHud.RowName,
+            PeoplesHud.RowName, GrovesGalleriesHud.PanelName, LatticeHud.PanelName, BargainsHud.PanelName, FrontierHud.RowName,
         };
 
         public static MatchScreen Current { get; private set; }
@@ -86,7 +86,7 @@ namespace AgeOfVillages.View
             var dock = root.Q("resource-dock");
             if (dock != null) hudElement.Insert(hudElement.IndexOf(dock) + 1, tools); else hudElement.Add(tools);
             town = Tool(tools, TownButton, "set", "Town", null, () => hud.State.SetTown(!hud.State.TownOpen),
-                () => new CardInfo { Title = "Town rules", Icon = "set", Hint = "What this match adds: your people's own powers, the weather, the freight and the house rules." });
+                () => new CardInfo { Title = "Town rules", Icon = "set", Hint = "What this match adds: your people's own powers, the weather and the freight." });
             shop = Tool(tools, ShopButton, "craft", "Shop", "G", ToggleShop,
                 () => new CardInfo { Title = "Hero Shop", Icon = "craft", Hint = "Press G. Gear for your heroes, made in town. A wagon takes it to the front.", Blocked = ShopSystem.BuildingOf(runner.Match.State, runner.HumanPlayer) == null ? "Build a Hero Shop first" : "" });
             speed = Tool(tools, SpeedButton, "stat-speed", "Speed", "T", ToggleSpeed,

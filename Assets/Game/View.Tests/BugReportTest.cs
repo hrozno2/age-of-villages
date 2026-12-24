@@ -10,7 +10,7 @@ namespace AgeOfVillages.View.Tests
         public void TheReportCarriesTheMatchAndNoFilePath()
         {
             var defs = DefsLoader.Load();
-            var session = new MatchSession(MapLayout.Badlands, 85260, 5, 0, defs);
+            var session = new MatchSession(MapLayout.Badlands, 85260, 5, 0, defs, oldGame: true);
             string url = BugReport.Url(session, "0.2.0", "OSXPlayer");
             StringAssert.StartsWith("https://github.com/hrozno2/age-of-villages/issues/new?", url);
             StringAssert.Contains("seed%2085260", url);
@@ -22,7 +22,7 @@ namespace AgeOfVillages.View.Tests
         [Test]
         public void AMatchLogFormNamesTheFileAndSaysAnUnfinishedMatchIsUnfinished()
         {
-            var session = new MatchSession(MapLayout.Badlands, 7, 5, 0, DefsLoader.Load());
+            var session = new MatchSession(MapLayout.Badlands, 7, 5, 0, DefsLoader.Load(), oldGame: true);
             string url = BugReport.LogUrl(session, "match-x-seed7.jsonl", "0.2.0", "OSXPlayer");
             StringAssert.Contains("match-x-seed7.jsonl", url);
             StringAssert.Contains("not%20finished", url);

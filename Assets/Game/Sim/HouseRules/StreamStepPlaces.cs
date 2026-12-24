@@ -30,7 +30,7 @@ namespace AgeOfVillages.Sim
         {
             int def = DefIndex.Building(d, id);
             if (def < 0 || BuildBoard.HallTierFor(s, d, player, def) > TownTech.HallTier(s, player) || Has(s, d, player, id) || !Stream.Offered(s, d, def, player)) return false;
-            FactionSystem.BuildingCost(s, d, player, def, out int wood, out int gold);
+            Placement.Cost(s, d, player, def, out int wood, out int gold);
             var p = s.Players[player];
             return p.Wood / 1000 >= wood && p.Gold / 1000 >= gold + spareGold;
         }

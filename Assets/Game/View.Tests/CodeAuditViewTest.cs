@@ -36,7 +36,7 @@ namespace AgeOfVillages.View.Tests
 
         static MatchSession Core()
         {
-            return new MatchSession(MapLayout.Badlands, 5, 5, 0, DefsLoader.Load(), races: new[] { "human", "orc" }, botLevel: BotLevels.Hard, weather: "dust", houseRules: Stream.Id);
+            return new MatchSession(MapLayout.Badlands, 5, 5, 0, DefsLoader.Load(), races: new[] { "human", "orc" }, botLevel: BotLevels.Hard, weather: "dust");
         }
 
         [UnityTest, Timeout(120000)]
@@ -87,7 +87,7 @@ namespace AgeOfVillages.View.Tests
             input.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
             try
             {
-                MatchLaunch.StartSkirmish(new SkirmishSetup { HouseRules = Stream.Id });
+                MatchLaunch.StartSkirmish(new SkirmishSetup());
                 yield return null; yield return null;
                 yield return SimWait.SceneStarted();
                 var camera = Object.FindAnyObjectByType<RtsCamera>();

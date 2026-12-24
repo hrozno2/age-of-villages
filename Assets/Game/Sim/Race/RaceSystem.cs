@@ -33,7 +33,7 @@ namespace AgeOfVillages.Sim
     /// Races round (Vitroseau). Each player may play a race (MatchSetup.Races); a player with none, or with a race whose
     /// trait numbers are all 0 (Humans), plays exactly as before, and a match where nobody has a trait adds nothing to
     /// the checksum. A race is a look, names and one trait; the trait acts through three hooks: building max health
-    /// (TownTech.MaxHp), wave fighters' health (WaveSystem) and heroes' experience (HeroRewards.AddXp).
+    /// (TownTech.MaxHp), soldiers' health (Soldiers) and heroes' experience (HeroRewards.AddXp).
     /// </summary>
     public static class RaceSystem
     {
@@ -43,7 +43,7 @@ namespace AgeOfVillages.Sim
             s.Races = new int[0];
             if (setup == null || setup.Races == null || d.races == null || d.races.races == null) return;
             var of = new int[s.Players.Length];
-            bool any = false, core = (HouseRules.Read(d, setup.HouseRules) & HouseRule.Stream) != 0; // the core game's peoples are more than a trait (StreamRaces)
+            bool any = false, core = Stream.On(setup); // the core game's peoples are more than a trait (StreamRaces)
             for (int p = 0; p < of.Length; p++)
             {
                 of[p] = p < setup.Races.Length ? Index(d, setup.Races[p]) : -1;

@@ -230,7 +230,7 @@ namespace AgeOfVillages.Sim.Tests
             int calls = 0;
             for (int seed = 1; seed <= 3 && calls == 0; seed++)
             {
-                var m = new MatchSession(MapLayout.Badlands, seed, 5, 0, TestWorld.LoadDefs(), openCalls: true) { BotPlaysHuman = true };
+                var m = new MatchSession(MapLayout.Badlands, seed, 5, 0, TestWorld.LoadDefs(), oldGame: true, openCalls: true) { BotPlaysHuman = true };
                 var s = m.Match.State; var d = m.Match.Defs;
                 for (int p = 0; p < 2; p++) Assert.AreEqual(CallResult.Ok, TeamCalls.Check(s, d, p, TeamCallKind.GroupUp, 0), "side " + p);
                 Assert.Greater(TeamCalls.CooldownFor(s, d, 0, TeamCallKind.GroupUp), d.support.callCooldownTicks[0], "slower than with an office");
@@ -282,7 +282,7 @@ namespace AgeOfVillages.Sim.Tests
         public void SupportMatchesAreDeterministicAndReplay()
         {
             var defs = TestWorld.LoadDefs();
-            var session = new MatchSession(MapLayout.Badlands, 3, 5, 0, defs) { BotPlaysHuman = true };
+            var session = new MatchSession(MapLayout.Badlands, 3, 5, 0, defs, oldGame: true) { BotPlaysHuman = true };
             // long enough for the bots' tier II buildings (loop-town: or until a hall falls, so it cannot spin)
             while (session.Match.State.Tick < 9000 && session.Match.State.Winner == Winner.None)
             {

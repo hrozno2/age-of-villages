@@ -47,7 +47,7 @@ namespace AgeOfVillages.View.Tests
         // Loads a skirmish on the layout with its weather picked, and plays on until fighters stand in the open.
         IEnumerator Start(MapLayout layout, string weather)
         {
-            SetLast(new SkirmishSetup { HouseRules = "", Layout = layout, Weather = weather });
+            SetLast(new SkirmishSetup { OldGame = true, Layout = layout, Weather = weather });
             yield return MatchScene.Load(layout);
             yield return SimWait.SceneStarted();
             runner = Object.FindAnyObjectByType<MatchRunner>();

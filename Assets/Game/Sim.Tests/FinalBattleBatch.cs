@@ -34,7 +34,7 @@ namespace AgeOfVillages.Sim.Tests
             var plan = SiegeTowns.Plan(d, "dominion", new MatchBonus { StartGold = 700, FirstWavePercent = 15 }, kind == "alone" ? null : Rivals, sworn, "elder",
                 new MatchBonus { StartGold = 500, FirstWavePercent = 30 }); // what a late campaign brings to either side
             return new MatchSession(MapLayout.BlackSpire, seed, d.siege.teamSize, 0, d, bonuses: plan.Bonuses, factions: plan.Factions,
-                botLevel: string.IsNullOrEmpty(d.siege.cityBotLevel) ? null : d.siege.cityBotLevel, races: plan.Races, weather: string.IsNullOrEmpty(d.siege.weather) ? null : d.siege.weather, houseRules: Stream.Id) { BotPlaysHuman = true };
+                botLevel: string.IsNullOrEmpty(d.siege.cityBotLevel) ? null : d.siege.cityBotLevel, races: plan.Races, weather: string.IsNullOrEmpty(d.siege.weather) ? null : d.siege.weather) { BotPlaysHuman = true };
         }
 
         static Result Play(string kind, int seed, string set)

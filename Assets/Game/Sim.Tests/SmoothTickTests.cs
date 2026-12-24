@@ -219,7 +219,7 @@ namespace AgeOfVillages.Sim.Tests
         [Test]
         public void TheSiteScoreIsTheSumOfThePreview()
         {
-            var session = new MatchSession(MapLayout.Badlands, 4, 5, 0, TestWorld.LoadDefs()) { BotPlaysHuman = true };
+            var session = new MatchSession(MapLayout.Badlands, 4, 5, 0, TestWorld.LoadDefs(), oldGame: true) { BotPlaysHuman = true };
             for (int i = 0; i < 2500; i++) session.Step();
             var m = session.Match;
             var hall = m.State.Map.TownHalls[0];

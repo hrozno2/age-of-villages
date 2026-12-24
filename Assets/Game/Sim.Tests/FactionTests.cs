@@ -26,7 +26,7 @@ namespace AgeOfVillages.Sim.Tests
             defs = defs ?? Defs();
             return new Match(new MatchSetup
             {
-                Map = MapGenerator.Create(layout, seed), Seed = seed, TeamSize = layout == MapLayout.Badlands ? 5 : 1,
+                OldGame = true, Map = MapGenerator.Create(layout, seed), Seed = seed, TeamSize = layout == MapLayout.Badlands ? 5 : 1,
                 Comps = new[] { TeamComps.Classic, TeamComps.Classic }, Factions = new[] { f0, f1 },
             }, defs);
         }
@@ -69,7 +69,7 @@ namespace AgeOfVillages.Sim.Tests
             // all-empty pick: every checksum along the way agrees, and no building is added to the defs.
             ulong[] Run(GameDefs d, string[] factions)
             {
-                var m = new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.Badlands, 3), Seed = 3, TeamSize = 5,
+                var m = new Match(new MatchSetup { OldGame = true, Map = MapGenerator.Create(MapLayout.Badlands, 3), Seed = 3, TeamSize = 5,
                     Comps = new[] { TeamComps.Classic, TeamComps.Classic }, Factions = factions }, d);
                 var bots = new[] { new BotController(0, 3), new BotController(1, 4) };
                 var buffer = new List<Command>();
@@ -97,8 +97,8 @@ namespace AgeOfVillages.Sim.Tests
         {
             var m = NewMatch("compact", "dominion");
             int house = Building(m, "house"), watch = Building(m, "watchtower");
-            FactionSystem.BuildingCost(m.State, m.Defs, 0, house, out int w0, out _);
-            FactionSystem.BuildingCost(m.State, m.Defs, 1, watch, out int w1, out int g1);
+            Placement.Cost(m.State, m.Defs, 0, house, out int w0, out _);
+            Placement.Cost(m.State, m.Defs, 1, watch, out int w1, out int g1);
             Assert.AreEqual(m.Defs.buildings[house].costWood * 70 / 100, w0, "Compact houses 30% cheaper");
             Assert.AreEqual(m.Defs.buildings[watch].costWood * 115 / 100, w1, "Dominion builds dearer");
             Assert.AreEqual(m.Defs.buildings[watch].costGold * 115 / 100, g1);
@@ -277,7 +277,7 @@ namespace AgeOfVillages.Sim.Tests
         public void AFactionMatchSavesAndLoadsExactly()
         {
             var d = Defs();
-            var live = new MatchSession(MapLayout.Badlands, 5, 5, 0, d, new[] { TeamComps.Classic, TeamComps.Classic }, factions: new[] { "kin", "dominion" });
+            var live = new MatchSession(MapLayout.Badlands, 5, 5, 0, d, new[] { TeamComps.Classic, TeamComps.Classic }, factions: new[] { "kin", "dominion" }, oldGame: true);
             live.BotPlaysHuman = true;
             for (int i = 0; i < 2500; i++) live.Step();
             var text = SaveFile.From(live).Write();
@@ -322,7 +322,7 @@ namespace AgeOfVillages.Sim.Tests
         {
             var d = Defs();
             string comp = Comps[seed % Comps.Length];
-            var m = new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.Badlands, seed), Seed = seed, TeamSize = 5,
+            var m = new Match(new MatchSetup { OldGame = true, Map = MapGenerator.Create(MapLayout.Badlands, seed), Seed = seed, TeamSize = 5,
                 Comps = new[] { comp, comp }, Factions = new[] { f0, f1 } }, d);
             var bots = new[] { new BotController(0, seed), new BotController(1, seed + 1) };
             var buffer = new List<Command>();

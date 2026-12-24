@@ -19,7 +19,7 @@ namespace AgeOfVillages.Sim.Tests
             if (factions != null) d.factions = JsonUtility.FromJson<FactionRules>(File.ReadAllText("Assets/Game/Data/Resources/factions.json"));
             return new Match(new MatchSetup
             {
-                Map = MapGenerator.Create(MapLayout.Badlands, seed), Seed = seed, TeamSize = 5, HouseRules = core ? "stream" : null,
+                Map = MapGenerator.Create(MapLayout.Badlands, seed), Seed = seed, TeamSize = 5, OldGame = !core,
                 Weather = weather, Factions = factions, OpenCalls = openCalls,
             }, d);
         }
@@ -221,7 +221,7 @@ namespace AgeOfVillages.Sim.Tests
             foreach (var f in r.factions)
                 if (f.unique != null) Assert.AreEqual(-1, DefIndex.Building(m.Defs, f.unique.id), "no " + f.unique.id);
             int house = DefIndex.Building(m.Defs, "house");
-            FactionSystem.BuildingCost(m.State, m.Defs, 0, house, out int wood, out int gold);
+            Placement.Cost(m.State, m.Defs, 0, house, out int wood, out int gold);
             Assert.AreEqual(m.Defs.buildings[house].costWood, wood);
             Assert.AreEqual(m.Defs.buildings[house].costGold, gold);
         }
@@ -247,7 +247,7 @@ namespace AgeOfVillages.Sim.Tests
         public void AnOlderSaveOfTheCoreGameLosesItsHeroOrders()
         {
             var d = TestWorld.LoadDefs();
-            var live = new MatchSession(MapLayout.Badlands, 3, 5, 0, d, houseRules: "stream");
+            var live = new MatchSession(MapLayout.Badlands, 3, 5, 0, d);
             for (int i = 0; i < 50; i++) live.Step();
             live.Match.State.Heroes[0].Stance = HeroStance.Bold;
             live.Match.State.Heroes[0].Focus = HeroFocus.Guard;
@@ -339,7 +339,7 @@ namespace AgeOfVillages.Sim.Tests
         [Test]
         public void ASaveMadeInABlizzardLoads()
         {
-            var live = new MatchSession(MapLayout.Badlands, 3, 5, 0, TestWorld.LoadDefs(), weather: "snow", houseRules: "stream");
+            var live = new MatchSession(MapLayout.Badlands, 3, 5, 0, TestWorld.LoadDefs(), weather: "snow");
             while (!WeatherSystem.Active(live.Match.State)) live.Step();
             Assert.IsNotNull(Snapshot.Restore(SaveFile.Parse(SaveFile.From(live).Write()), TestWorld.LoadDefs(), new List<string>()));
 

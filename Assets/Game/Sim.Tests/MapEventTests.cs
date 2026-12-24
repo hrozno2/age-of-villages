@@ -288,7 +288,7 @@ namespace AgeOfVillages.Sim.Tests
         {
             foreach (var layout in WithEvent)
             {
-                var live = new MatchSession(layout, 5, 5, 0, TestWorld.LoadDefs(), new[] { TeamComps.Classic, TeamComps.Classic }) { BotPlaysHuman = true };
+                var live = new MatchSession(layout, 5, 5, 0, TestWorld.LoadDefs(), new[] { TeamComps.Classic, TeamComps.Classic }, oldGame: true) { BotPlaysHuman = true };
                 for (int i = 0; i < 300; i++) live.Step();
                 var st = live.Match.State;
                 var def = MapEventSystem.Def(live.Match.Defs, st.Map.Features.Events[0]);
@@ -318,7 +318,7 @@ namespace AgeOfVillages.Sim.Tests
                 int events = 0;
                 for (int k = 0; k < 2; k++)
                 {
-                    var one = new MatchSession(layout, 11, 5, 0, TestWorld.LoadDefs(), new[] { TeamComps.Classic, TeamComps.Classic }) { BotPlaysHuman = true };
+                    var one = new MatchSession(layout, 11, 5, 0, TestWorld.LoadDefs(), new[] { TeamComps.Classic, TeamComps.Classic }, oldGame: true) { BotPlaysHuman = true };
                     var def = MapEventSystem.Def(one.Match.Defs, one.Match.State.Map.Features.Events[0]);
                     for (int i = 0; i < def.firstTicks + 700; i++) one.Step();
                     sums[k] = one.Match.Checksum();

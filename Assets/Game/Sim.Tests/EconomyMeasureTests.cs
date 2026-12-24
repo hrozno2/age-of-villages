@@ -51,7 +51,7 @@ namespace AgeOfVillages.Sim.Tests
         public static Res Run(int seed, int swap, int silent)
         {
             var defs = Defs();
-            var setup = new MatchSetup { Map = MapGenerator.Create(MapLayout.Badlands, seed), Seed = seed, TeamSize = 5, Comps = LoopTownMeasureTests.Mirror(seed, swap, defs) };
+            var setup = new MatchSetup { OldGame = true, Map = MapGenerator.Create(MapLayout.Badlands, seed), Seed = seed, TeamSize = 5, Comps = LoopTownMeasureTests.Mirror(seed, swap, defs) };
             var m = new Match(setup, defs);
             var bots = new[] { new BotController(0, seed + (silent == 0 ? 7919 : 0)), new BotController(1, seed + (silent == 1 ? 7919 : 0)) };
             var r = new Res { Seed = seed, Swap = swap, Silent = silent };

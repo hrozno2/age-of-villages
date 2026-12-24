@@ -400,7 +400,7 @@ namespace AgeOfVillages.Sim.Tests
             // must pick properly; between them most reach a first mark and at least one reaches the full signature.
             for (int seed = 3; seed <= 6 && (full == 0 || marks <= 5); seed++)
             {
-            var live = new MatchSession(MapLayout.Badlands, seed, 5, 0, defs) { BotPlaysHuman = true };
+            var live = new MatchSession(MapLayout.Badlands, seed, 5, 0, defs, oldGame: true) { BotPlaysHuman = true };
             while (live.Match.State.Winner == Winner.None && live.Match.State.Tick < 30000) live.Step();
             var s = live.Match.State;
             for (int p = 0; p < 2; p++)
@@ -426,7 +426,7 @@ namespace AgeOfVillages.Sim.Tests
         public void ASignatureStaysTheSameAcrossASaveAndLoad()
         {
             var defs = TestWorld.LoadDefs();
-            var live = new MatchSession(MapLayout.Badlands, 3, 5, 0, defs) { BotPlaysHuman = true };
+            var live = new MatchSession(MapLayout.Badlands, 3, 5, 0, defs, oldGame: true) { BotPlaysHuman = true };
             for (int i = 0; i < 1500; i++) live.Step();
             var s = live.Match.State;
             var h = Teams.At(s, 0, 0);

@@ -9,7 +9,7 @@ namespace AgeOfVillages.Sim.Tests
     {
         static Match New()
         {
-            var m = new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.Badlands, 1), Seed = 1, TeamSize = 5, HouseRules = "stream" }, TestWorld.LoadDefs());
+            var m = new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.Badlands, 1), Seed = 1, TeamSize = 5 }, TestWorld.LoadDefs());
             foreach (var p in m.State.Players) { p.Wood = p.Gold = p.Food = 5000000; }
             return m;
         }

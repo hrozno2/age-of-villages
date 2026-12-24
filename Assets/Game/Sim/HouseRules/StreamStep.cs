@@ -68,7 +68,7 @@ namespace AgeOfVillages.Sim
             if (posts >= 3 && s.HouseRules.AllWait[player] == 0)
             {
                 int lane = Stream.WeakTrail(s, d, player);
-                if (lane >= 0) return new NextStep { Kind = StepKind.All, Subject = lane, Text = PlayHints.LaneNames[lane] + " looks weakest: send everybody there for a while.", Button = "All there" };
+                if (lane >= 0) return new NextStep { Kind = StepKind.All, Subject = lane, Text = Lanes.Names[lane] + " looks weakest: send everybody there for a while.", Button = "All there" };
             }
             return default(NextStep);
         }
@@ -79,7 +79,7 @@ namespace AgeOfVillages.Sim
             int tier = TownTech.HallTier(s, player);
             var can = TownTech.CheckTier(s, d, player);
             if (posts < 3 * tier || (can != TechResult.Ok && can != TechResult.CannotAfford)) return default(NextStep);
-            var price = BountyBoard.Price(s, player, TownTech.TierPrice(d, tier + 1));
+            var price = TownTech.TierPrice(d, tier + 1);
             string text = "Your Town Hall can grow to " + TownTech.TierName(d, tier + 1) + ": more ground, higher levels and one more choice.";
             return Save(s, d, player, new NextStep { Kind = StepKind.Hall, Subject = tier + 1, Button = "Grow", Text = text }, price.Wood, price.Gold);
         }
@@ -128,7 +128,7 @@ namespace AgeOfVillages.Sim
         static NextStep Place(MatchState s, GameDefs d, int player, string id, string text)
         {
             int def = DefIndex.Building(d, id);
-            FactionSystem.BuildingCost(s, d, player, def, out int wood, out int gold);
+            Placement.Cost(s, d, player, def, out int wood, out int gold);
             string name = d.buildings[def].name;
             return Save(s, d, player, new NextStep { Kind = StepKind.Build, Subject = def, Text = text, Button = name }, wood, gold, name + ": ");
         }

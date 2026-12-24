@@ -239,7 +239,7 @@ namespace AgeOfVillages.View
                 new DeepRacesHud(), // the core game: the Glacians' gallery, the Hag Covens' bargains
                 new PriorityMarks(), // the core game: a star over the buildings marked Priority (owner, 24 Dec)
                 new SoundSign(), // M, - and =: the sound is off, or the new volume
-                new HouseRulesHud(), // house rules: their row, the marks and sacks in the world; hidden without any
+                new HouseRulesHud(), // the core game's news in the feed, its relics and flags in the world
                 new FrontierHud(), // content wave: the Night Freight, the Wheel and the Bucket Brigade
                 new PeoplesHud(), // peoples round: the Ruckus meter or the Supply Line's count and freight
                 new GrovesGalleriesHud(), // peoples round, Elves and Glacians: the grove's income, the gallery's mouths, their abilities
@@ -665,7 +665,7 @@ namespace AgeOfVillages.View
                     return "Can't build in the forest";
                 case PlacementResult.CannotAfford:
                     var p = m.State.Players[runner.HumanPlayer];
-                    FactionSystem.BuildingCost(m.State, m.Defs, runner.HumanPlayer, def, out int needWood, out int needGold);
+                    AgeOfVillages.Sim.Placement.Cost(m.State, m.Defs, runner.HumanPlayer, def, out int needWood, out int needGold);
                     bool wood = p.Wood < needWood * 1000, gold = p.Gold < needGold * 1000;
                     return wood && gold ? "Not enough wood and gold" : gold ? "Not enough gold" : "Not enough wood";
                 case PlacementResult.BlocksTownHall: return "Would wall in your town hall";

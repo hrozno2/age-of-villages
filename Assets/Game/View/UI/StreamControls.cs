@@ -175,7 +175,7 @@ namespace AgeOfVillages.View
             ShowLanes(groupLanes, StreamOrders.SharedLane(s, soldiers), lanes, soldiers.Count > 0, "the selected soldier buildings");
             var list = StreamOrders.LevelUp(s, d, me, ids);
             int wood = 0, gold = 0;
-            foreach (var c in list) { var p = StreamOrders.LevelPrice(s, d, me, ((BuyLevel)c).BuildingId); wood += p.Wood; gold += p.Gold; }
+            foreach (var c in list) { var p = StreamOrders.LevelPrice(s, d, ((BuyLevel)c).BuildingId); wood += p.Wood; gold += p.Gold; }
             levelText.text = list.Count == 0 ? "Level up all" : "Level up " + list.Count + " of " + ids.Count;
             levelPrice.Set(wood, gold);
             levelPrice.style.display = list.Count > 0 ? DisplayStyle.Flex : DisplayStyle.None;
@@ -220,7 +220,7 @@ namespace AgeOfVillages.View
         /// <summary>"North", "Middle", "South"; past the last trail "All 3", or "Both" on a map with two.</summary>
         public static string TrailWord(int lane, int lanes) { return lane >= lanes ? lanes == 2 ? "Both" : "All " + lanes : trailWords[lane]; }
 
-        static readonly string[] trailWords = System.Array.ConvertAll(PlayHints.LaneNames, n => n.Split(' ')[0]);
+        static readonly string[] trailWords = System.Array.ConvertAll(Lanes.Names, n => n.Split(' ')[0]);
 
         // Button l: trails 0..2, 3 all of them (the number of trails).
         int LaneOfButton(int l) { int lanes = Lanes.Count(runner.Match.State.Map); return l >= 3 ? lanes : l; }

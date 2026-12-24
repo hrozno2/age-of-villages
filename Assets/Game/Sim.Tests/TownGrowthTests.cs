@@ -10,7 +10,7 @@ namespace AgeOfVillages.Sim.Tests
 
         static MatchSession Session(MapLayout layout = MapLayout.Badlands)
         {
-            var live = new MatchSession(layout, 5, 1, 0, Defs());
+            var live = new MatchSession(layout, 5, 1, 0, Defs(), oldGame: true);
             TestWorld.NoHeroes(live.Match);
             return live;
         }

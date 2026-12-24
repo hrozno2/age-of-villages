@@ -135,7 +135,7 @@ namespace AgeOfVillages.Sim
             return f;
         }
 
-        /// <summary>House rules: the hauler field to a tile (a gold sack), kept with the fields to buildings under a key of its own.</summary>
+        /// <summary>The hauler field to a tile (the tree it cuts), kept with the fields to buildings under a key of its own.</summary>
         public static FlowField GetHaulPoint(MatchState s, GameDefs d, int player, TilePos to)
         {
             if (player < 0 || player >= s.Players.Length || !s.Map.InBounds(to.X, to.Y)) return null;

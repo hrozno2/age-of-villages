@@ -201,7 +201,7 @@ namespace AgeOfVillages.Sim.Tests
         [Test]
         public void FelledTreesSurviveASave()
         {
-            var live = new MatchSession(MapLayout.Badlands, 5, 1, 0, TestWorld.LoadDefs());
+            var live = new MatchSession(MapLayout.Badlands, 5, 1, 0, TestWorld.LoadDefs(), oldGame: true);
             var m = live.Match;
             var s = m.State;
             Camp(m, "lumbercamp", s.Map.ResourcePoints[Home(m, Resource.Wood)].Pos);

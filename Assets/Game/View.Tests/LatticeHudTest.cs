@@ -54,7 +54,7 @@ namespace AgeOfVillages.View.Tests
         IEnumerator Start(string race, string rival)
         {
             LatticeView.IgnorePointer = true;
-            SetLast(new SkirmishSetup { HouseRules = "", Layout = MapLayout.Badlands, PlayerRace = race, RivalRace = rival });
+            SetLast(new SkirmishSetup { OldGame = true, Layout = MapLayout.Badlands, PlayerRace = race, RivalRace = rival });
             yield return MatchScene.Load(MapLayout.Badlands);
             yield return SimWait.SceneStarted();
             runner = Object.FindAnyObjectByType<MatchRunner>();
@@ -258,7 +258,7 @@ namespace AgeOfVillages.View.Tests
 
             // The Sweep: five enemy fighters on the lane by a Spire; the beam passes and they are ours, figures and all.
             view.Begin(LatticeView.Pick.Sweep);
-            var onLane = SupplyLine.PointAlong(s, me, 0, 14 * Geo.Tile, out _);
+            var onLane = Lanes.PointAlong(s, me, 0, 14 * Geo.Tile, out _);
             var spot = new TilePos(onLane.X / Geo.Tile, onLane.Y / Geo.Tile);
             view.Ask(m, spot);
             Assert.AreEqual("", view.Reason);

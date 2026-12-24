@@ -10,9 +10,9 @@ using UnityEngine.UIElements;
 
 namespace AgeOfVillages.View.Tests
 {
-    // House rules: picked on the skirmish setup (none to start with), carried into the match, and shown there: the row,
-    // the sack a fallen hero leaves, the Wanted bill, the free upgrade's price, the night. With
-    // AOV_HOUSERULES_SHOTS=<folder> (or by default ~/.cache/age-of-villages/houserules-shots) each is written as a PNG.
+    // The core game from the skirmish setup to the match: its cards, next step, shop, big monster, hawks, won spots, hero
+    // area attacks, places and relics. With AOV_HOUSERULES_SHOTS=<folder> (or by default
+    // ~/.cache/age-of-villages/houserules-shots) each is written as a PNG.
     public class HouseRulesViewTest
     {
         static readonly string[] SetupKeys = { SkirmishSetup.WeatherKey, SkirmishSetup.WeatherForKey, SkirmishSetup.RaceKey, SkirmishSetup.RivalRaceKey };
@@ -121,14 +121,14 @@ namespace AgeOfVillages.View.Tests
             menu.PickMap(MapLayout.Badlands);
             yield return null; yield return null;
             var menuDoc = menu.GetComponent<UIDocument>();
-            InsideParent(menuDoc.rootVisualElement.Q("rules-row"), "with the core game");
+            InsideParent(menuDoc.rootVisualElement.Q("fog-box"), "with the core game");
             yield return Shot(menuDoc, "core-setup", 1366, 768, false);
             menu.StartMatch();
             MatchRunner runner = null;
             float giveUp = Time.realtimeSinceStartup + 60f;
             while (Time.realtimeSinceStartup < giveUp && (runner == null || runner.Match == null)) { yield return null; runner = Object.FindAnyObjectByType<MatchRunner>(); }
-            Assert.AreEqual("stream", runner.Session.HouseRules);
             var s = runner.Match.State; int me = runner.HumanPlayer;
+            Assert.IsTrue(AgeOfVillages.Sim.Stream.On(s));
             var hud = Object.FindAnyObjectByType<HudController>();
             var hudDoc = hud.GetComponent<UIDocument>();
             var rig = Object.FindAnyObjectByType<RtsCamera>();

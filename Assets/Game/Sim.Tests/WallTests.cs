@@ -265,7 +265,7 @@ namespace AgeOfVillages.Sim.Tests
         {
             var defs = TestWorld.LoadDefs();
             // Loop-shop round: seed 5, as on seed 2 a hall now falls before either town walls up.
-            var live = new MatchSession(MapLayout.Badlands, 5, 5, 0, defs);
+            var live = new MatchSession(MapLayout.Badlands, 5, 5, 0, defs, oldGame: true);
             live.BotPlaysHuman = true;
             // Town-wall round: a bot buys its Town Wall (FortSystem); run until one has stood up its ring.
             int steps = 0;
@@ -276,7 +276,7 @@ namespace AgeOfVillages.Sim.Tests
             Assert.IsNull(error, error);
             Assert.AreEqual(live.Match.Checksum(), loaded.Match.Checksum());
 
-            var again = new MatchSession(MapLayout.Badlands, 5, 5, 0, TestWorld.LoadDefs());
+            var again = new MatchSession(MapLayout.Badlands, 5, 5, 0, TestWorld.LoadDefs(), oldGame: true);
             again.BotPlaysHuman = true;
             for (int i = 0; i < steps; i++) again.Step();
             Assert.AreEqual(live.Match.Checksum(), again.Match.Checksum(), "same seed, same match");

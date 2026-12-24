@@ -277,7 +277,7 @@ namespace AgeOfVillages.Sim.Tests
         public void ACampPlacedByCommandSavesAndReplays()
         {
             var defs = TestWorld.LoadDefs();
-            var live = new MatchSession(MapLayout.Badlands, 2, 5, 0, defs);
+            var live = new MatchSession(MapLayout.Badlands, 2, 5, 0, defs, oldGame: true);
             int mine = DefIndex.Building(defs, "mine");
             int depot = DefIndex.Building(defs, "depot");
             for (int i = 0; i < 2500; i++)

@@ -94,7 +94,7 @@ namespace AgeOfVillages.Sim.Tests
         public void AMatchSavedMidFeastLoadsAndGoesOnExactlyAsTheOriginal()
         {
             var defs = TestWorld.LoadDefs();
-            var live = new MatchSession(MapLayout.Badlands, 4, 5, 0, defs) { BotPlaysHuman = true };
+            var live = new MatchSession(MapLayout.Badlands, 4, 5, 0, defs, oldGame: true) { BotPlaysHuman = true };
             for (int i = 0; i < 2000; i++) live.Step();
             var s = live.Match.State;
             s.Players[0].Food = defs.econ.helps.feastFood * 1000; // direct test write
@@ -122,7 +122,7 @@ namespace AgeOfVillages.Sim.Tests
             int feasts = 0;
             for (int run = 0; run < 2; run++)
             {
-                var session = new MatchSession(MapLayout.Badlands, 2, 5, 0, TestWorld.LoadDefs()) { BotPlaysHuman = true };
+                var session = new MatchSession(MapLayout.Badlands, 2, 5, 0, TestWorld.LoadDefs(), oldGame: true) { BotPlaysHuman = true };
                 var s = session.Match.State;
                 while (s.Winner == Winner.None && s.Tick < 15000) session.Step();
                 sums[run] = session.Match.Checksum();
@@ -137,7 +137,7 @@ namespace AgeOfVillages.Sim.Tests
         public void TheStatsAgreeWithTheMatchLog()
         {
             var defs = TestWorld.LoadDefs();
-            var session = new MatchSession(MapLayout.Badlands, 3, 5, 0, defs) { BotPlaysHuman = true };
+            var session = new MatchSession(MapLayout.Badlands, 3, 5, 0, defs, oldGame: true) { BotPlaysHuman = true };
             var lines = new List<string>();
             new MatchLog(session, lines.Add);
             var s = session.Match.State;

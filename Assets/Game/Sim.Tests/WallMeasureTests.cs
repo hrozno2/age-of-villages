@@ -24,7 +24,7 @@ namespace AgeOfVillages.Sim.Tests
 
         public static Result Run(int seed, int bot0Seed, int bot1Seed, BotWallMode mode0, BotWallMode mode1)
         {
-            var setup = new MatchSetup { Map = MapGenerator.Create(MapLayout.Badlands, seed), Seed = seed, TeamSize = 5 };
+            var setup = new MatchSetup { OldGame = true, Map = MapGenerator.Create(MapLayout.Badlands, seed), Seed = seed, TeamSize = 5 };
             var m = new Match(setup, TestWorld.LoadDefs());
             var s = m.State;
             var d = m.Defs;
@@ -154,7 +154,7 @@ namespace AgeOfVillages.Sim.Tests
         [Test]
         public void ABotWithWallsClosesItsRingOnBadlands()
         {
-            var setup = new MatchSetup { Map = MapGenerator.Create(MapLayout.Badlands, 1), Seed = 1, TeamSize = 5 };
+            var setup = new MatchSetup { OldGame = true, Map = MapGenerator.Create(MapLayout.Badlands, 1), Seed = 1, TeamSize = 5 };
             var m = new Match(setup, TestWorld.LoadDefs());
             var bots = new[] { new BotController(0, 1), new BotController(1, 2) };
             bots[0].Walls.Mode = BotWallMode.Ring;

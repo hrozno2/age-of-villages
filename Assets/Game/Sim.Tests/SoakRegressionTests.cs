@@ -77,7 +77,7 @@ namespace AgeOfVillages.Sim.Tests
 
         static string BadlandsSave(int tick)
         {
-            var s = new MatchSession(MapLayout.Badlands, 1, 2, 1, TestWorld.LoadDefs()) { BotPlaysHuman = true };
+            var s = new MatchSession(MapLayout.Badlands, 1, 2, 1, TestWorld.LoadDefs(), oldGame: true) { BotPlaysHuman = true };
             while (s.Match.State.Tick < tick) s.Step();
             return SaveFile.From(s).Write();
         }
@@ -230,7 +230,7 @@ namespace AgeOfVillages.Sim.Tests
         {
             var defs = TestWorld.LoadDefs();
             Assert.Greater(defs.team.blockedWaitTicks, 0);
-            var session = new MatchSession(MapLayout.Badlands, 10, 2, 1, defs) { BotPlaysHuman = true };
+            var session = new MatchSession(MapLayout.Badlands, 10, 2, 1, defs, oldGame: true) { BotPlaysHuman = true };
             var s = session.Match.State;
             int longest = 0, since = 0;
             Vec2i at = default(Vec2i);

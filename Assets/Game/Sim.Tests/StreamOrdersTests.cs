@@ -8,7 +8,7 @@ namespace AgeOfVillages.Sim.Tests
     {
         static Match New()
         {
-            return new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.Badlands, 1), Seed = 1, TeamSize = 5, HouseRules = "stream" }, TestWorld.LoadDefs());
+            return new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.Badlands, 1), Seed = 1, TeamSize = 5 }, TestWorld.LoadDefs());
         }
 
         static void Run(Match m, int ticks) { for (int i = 0; i < ticks; i++) m.Tick(); }
@@ -67,7 +67,7 @@ namespace AgeOfVillages.Sim.Tests
             m.State.Tech.Players[0].HallTier = 3;
             Run(m, 30);
             foreach (int id in ids) Assert.AreEqual(TechResult.Ok, TownTech.CheckLevel(m.State, m.Defs, 0, id), "staffed and ready");
-            var prices = ids.ToDictionary(id => id, id => StreamOrders.LevelPrice(m.State, m.Defs, 0, id));
+            var prices = ids.ToDictionary(id => id, id => StreamOrders.LevelPrice(m.State, m.Defs, id));
             var order = ids.OrderBy(id => prices[id].Wood + prices[id].Gold).ToList();
             var p = m.State.Players[0];
             // Enough for the two cheapest, not for all three.

@@ -20,7 +20,7 @@ Reading the code found them. They aren't all confirmed by play.
 - [ ] The other peoples' own systems when picked: Elves, Orcs, Glacians, Ancient Elves, Hags
 - [ ] Supply Line: Depot roads and freight, on once a Depot is built
 - [ ] Star fusion at the Smithy (an old board-token merge; it may do nothing without the board)
-- [ ] Gold Rush, Bounty Board and Eclipse: other house rules you can add next to the core game
+- [x] Gold Rush, Bounty Board and Eclipse: other house rules you can add next to the core game (deleted 24 December)
 - [ ] Screen parts: enemy roster, scoreboard, event feed, announcer, ending clock (check which ones you still want)
 
 ## B. Switched off in core, but still in the build (code only, you don't see it)
@@ -47,7 +47,7 @@ Reading the code found them. They aren't all confirmed by play.
 - [ ] Load and Continue for saves from old modes
 - [ ] Maps other than Badlands (14): Splitwater, Sawtooth Gorge, Bitter Flats, Crown Mesa, Hoarfrost, Thunderhead, Windscour, Ashfall, Longwinter, Hangmoss, Ironhorse Cut, Wheelhouse, One Lane, Three Lanes
 - [ ] Weather picker in the setup
-- [ ] House-rule picker
+- [x] House-rule picker (gone)
 - [x] Big fights switch (gone)
 - [ ] Race picker with six peoples, three of them locked
 - [ ] Faction pick, rival faction, posse pick (the flag step)

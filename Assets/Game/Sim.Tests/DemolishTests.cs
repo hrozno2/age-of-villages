@@ -162,7 +162,7 @@ namespace AgeOfVillages.Sim.Tests
         public void ASaveMidTeardownLoadsAndReplaysToTheSameMatch()
         {
             var defs = TestWorld.LoadDefs();
-            var live = new MatchSession(MapLayout.ThreeLanes, 5, 1, 0, defs);
+            var live = new MatchSession(MapLayout.ThreeLanes, 5, 1, 0, defs, oldGame: true);
             var s = live.Match.State;
             live.Enqueue(new PlaceBuilding { Player = 0, Def = DefIndex.Building(defs, "house"), Origin = TestWorld.Spot(live.Match, 0, Terrain.Grass) });
             live.Step();

@@ -11,7 +11,7 @@ namespace AgeOfVillages.View
     {
         static readonly string[] Icons = { "up", "even", "down" };
 
-        public static string LaneName(int lane) { return lane >= 0 && lane < PlayHints.LaneNames.Length ? PlayHints.LaneNames[lane] : "Trail " + (lane + 1); }
+        public static string LaneName(int lane) { return lane >= 0 && lane < Lanes.Names.Length ? Lanes.Names[lane] : "Trail " + (lane + 1); }
 
         public static void Source(ActionContext c, List<BuildingAction> into)
         {

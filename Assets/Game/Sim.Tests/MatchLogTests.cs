@@ -9,7 +9,7 @@ namespace AgeOfVillages.Sim.Tests
         public void TheLogRegeneratedFromASaveEqualsTheLiveLog()
         {
             var defs = TestWorld.LoadDefs();
-            var live = new MatchSession(MapLayout.Badlands, 4, 5, 0, defs);
+            var live = new MatchSession(MapLayout.Badlands, 4, 5, 0, defs, oldGame: true);
             live.BotPlaysHuman = true;
             var liveLines = new List<string>();
             new MatchLog(live, liveLines.Add);

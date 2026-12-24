@@ -235,7 +235,7 @@ namespace AgeOfVillages.Sim.Tests
         public void BotBuysTechOnBadlandsByDefault()
         {
             var bot = new BotController(0, 1);
-            var badlands = new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.Badlands, 1), Seed = 1 }, TestWorld.LoadDefs());
+            var badlands = new Match(new MatchSetup { OldGame = true, Map = MapGenerator.Create(MapLayout.Badlands, 1), Seed = 1 }, TestWorld.LoadDefs());
             Assert.IsTrue(bot.BuysTechOn(badlands.State));
             Assert.IsFalse(bot.BuysTechOn(TestWorld.NewMatch(1, MapLayout.OneLane).State));
             Assert.IsFalse(bot.BuysTechOn(TestWorld.NewMatch(1, MapLayout.ThreeLanes).State));

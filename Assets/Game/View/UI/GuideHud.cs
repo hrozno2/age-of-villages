@@ -25,7 +25,7 @@ namespace AgeOfVillages.View
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class GuideHud : IHudPart
     {
-        public const string PanelName = "guide";
+        public const string PanelName = "guide", Speaker = "Deputy Ames";
         // Ticks a tip stays when its task is not done, and the quiet between two tips.
         const int StayTicks = 450, GapTicks = 450; // 45 s between two tips (owner: fewer, not spam)
         /// <summary>The tip on screen (null for none), and the tips shown so far in this match, in order (for tests).</summary>
@@ -75,7 +75,7 @@ namespace AgeOfVillages.View
             head.Add(star);
             var words = new VisualElement { pickingMode = PickingMode.Ignore };
             words.style.flexGrow = 1; words.style.flexShrink = 1;
-            var who = new Label(TrainingOverlay.Speaker) { name = "guide-speaker", pickingMode = PickingMode.Ignore };
+            var who = new Label(Speaker) { name = "guide-speaker", pickingMode = PickingMode.Ignore };
             who.style.color = HudArt.Brass; who.style.fontSize = 13;
             title = new Label { name = "guide-title", pickingMode = PickingMode.Ignore };
             title.style.color = HudArt.Cream; title.style.fontSize = 17; title.style.unityFontStyleAndWeight = FontStyle.Bold; title.style.whiteSpace = WhiteSpace.Normal;
@@ -197,7 +197,7 @@ namespace AgeOfVillages.View
             saidWords = body.text;
             var got = new NewsButton("guide-next", "Got it", Close);
             var skip = new NewsButton("guide-skip-all", "Skip all", SkipAll);
-            string words = TrainingOverlay.Speaker + ": " + t.title + ". " + body.text;
+            string words = Speaker + ": " + t.title + ". " + body.text;
             if (CanShow(t.id)) EventFeed.PostButtons(NewsKind.Brass, "guide:" + t.id, words, "icon-g-guard", 600f, new NewsButton("guide-show", "Show me", Show), got, skip);
             else EventFeed.PostButtons(NewsKind.Brass, "guide:" + t.id, words, "icon-g-guard", 600f, got, skip);
         }

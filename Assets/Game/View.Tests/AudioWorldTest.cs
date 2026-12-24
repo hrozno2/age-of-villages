@@ -19,7 +19,7 @@ namespace AgeOfVillages.View.Tests
         static MatchSession New(out AudioEvents events, out AudioTuning t, MapLayout layout = MapLayout.Badlands)
         {
             t = AudioTuning.Load();
-            var session = new MatchSession(layout, 3, 5, 0, DefsLoader.Load()) { BotPlaysHuman = true };
+            var session = new MatchSession(layout, 3, 5, 0, DefsLoader.Load(), oldGame: true) { BotPlaysHuman = true };
             for (int i = 0; i < 20; i++) session.Step();
             events = new AudioEvents(t);
             events.Reset(session.Match, 0);

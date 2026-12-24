@@ -63,13 +63,6 @@ namespace AgeOfVillages.View
         /// <summary>Tests only: a match scene opened by itself plays the old game, until that and its tests are deleted.</summary>
         public static bool OldGame;
 
-        /// <summary>The house rules of a new match: the core game, whichever way in.</summary>
-        public static string HouseRules(GameDefs defs)
-        {
-            var setup = SkirmishSetup.Last;
-            return setup == null ? (OldGame ? null : Stream.Id) : AgeOfVillages.Sim.HouseRules.Canonical(defs, setup.HouseRules);
-        }
-
         /// <summary>The bot level for a new match, or null for today's bot.</summary>
         public static string BotLevel()
         {

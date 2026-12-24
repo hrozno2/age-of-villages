@@ -7,7 +7,7 @@ namespace AgeOfVillages.View
     /// <summary>
     /// The second half of <see cref="AudioEvents"/>: hero wells and bottles, the town wall, building levels, hall tiers and
     /// research, work at the resource points and felled trees, the stores running empty, capture points, the
-    /// map's own events, lightning, the peoples' powers, team calls and the house rules. Each is a difference against the
+    /// map's own events, lightning, the peoples' powers, team calls and the core game's own events. Each is a difference against the
     /// last tick or a new entry in one of the sim's event lists; nothing is written and nothing allocated once warm.
     /// </summary>
     public sealed partial class AudioEvents
@@ -230,10 +230,6 @@ namespace AgeOfVillages.View
                         break;
                     }
                     case HouseRuleEventKind.TrapBlast: case HouseRuleEventKind.ScrapBlast: Add(into, Sound.Dynamite, at, false, 3620); break;
-                    case HouseRuleEventKind.SackDropped: case HouseRuleEventKind.SackPicked: if (ours) Add(into, Sound.Coins, Vector3.zero, true, 3600); break;
-                    case HouseRuleEventKind.SackBanked: if (ours) Add(into, Sound.Purchase, Vector3.zero, true, 3601); break;
-                    case HouseRuleEventKind.Posted: case HouseRuleEventKind.TornDown: Add(into, Sound.Research, Vector3.zero, true, 3602, 0.8f); break;
-                    case HouseRuleEventKind.Claimed: Add(into, ours ? Sound.ObjectiveWon : Sound.ObjectiveLost, Vector3.zero, true, 3603, 0.8f); break;
                     // What the news tells both sides is heard everywhere, the rival's softer; a jail with our hero in it is our business too.
                     case HouseRuleEventKind.BoardStrike: Add(into, tuning.AbilityOf(BuildBoard.Striker(s, d, e.Player)?.id, ""), at, true, 3621, far); break;
                     case HouseRuleEventKind.Stampede: Add(into, Sound.Stampede, at, true, 3622, far); break;

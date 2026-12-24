@@ -231,7 +231,7 @@ reading; nothing below was found by playing.
 | 207 | low | `MatchRunner.cs:395` | Loading a battle save on the same map after a core match runs it on the core game's changed numbers | likely | **Fixed here.** Every match and every load gets fresh data. |
 | 209 | low | `OverlayView.cs:287` | The Spyglasses upgrade lengthens tower range, but the range ring does not grow | proved | With lane 12; not looked at here. |
 | 210 | low | `StreamStep.cs:60` | Iron Horse's early Gun Carriage Works is left out of the next-step line, which can suggest a building that is at its cap | proved | **Fixed.** The hint names only a building the town may place. |
-| 211 | low | `HouseRules.cs:267` | The core-game rule text says one soldier every 3 seconds, but the interval is 3.6 seconds | proved | With lane 12; not looked at here. |
+| 211 | low | `HouseRules.cs:267` | The core-game rule text says one soldier every 3 seconds, but the interval is 3.6 seconds | proved | **Gone** with group A below. |
 
 ## 2. Found by this lane's own reading and not in the sweep
 
@@ -303,24 +303,31 @@ The tick order in `Sim/Core/Match.cs` calls every system in every match. "Old" i
 
 | Finding | Evidence | Consequence |
 |---|---|---|
-| **The core soldier stream runs from inside the wave system** | `WaveSystem.Step` line 13 calls `Stream.Step` | Deleting `WaveSystem` stops all soldiers. In `Match.Tick`, call `Stream.Step` in that same slot |
-| **Soldiers are made by `WaveSystem.Field` and `WaveSystem.FreeTileNear`** | Called by `Stream.cs` 321/331, `BuildBoard.cs` 481/483, `StreamPlaces.cs` 381/387 | Move both (with `Scale`, `Claimed`) to a stream file |
+| **The core soldier stream runs from inside the wave system** | `WaveSystem.Step` line 13 calls `Stream.Step` | **Done (step 0).** `Match.Tick` calls `Stream.Step`, and `WaveSystem.Step` only in the old game |
+| **Soldiers are made by `WaveSystem.Field` and `WaveSystem.FreeTileNear`** | Called by `Stream.cs` 321/331, `BuildBoard.cs` 481/483, `StreamPlaces.cs` 381/387 | **Done (step 0).** They are in `Soldiers.cs`; `StreamGlacians` and `Bargains` use them too |
 | **Team comps still act in the core game** | `TeamComps.Step/Init` have no `Stream.On` gate | (a) They pick which five heroes play. (b) Focus bonuses are live: 3 of 5 "Defensive" parts (3 turrets, a Generator, Town Wall 2, an upgraded turret) give towers +40% damage |
 | **Three heroes exist only through comps** | `team.badlandsRoster` has marshal, preacher, tinkerer, prospector, outlaw | Deleting comps removes **sapper, wrangler and sawbones** from matches. A new line-up rule is needed first |
 | **Wells depend on the Meeting House** | `WellSystem.On` → `SupportSystem.HouseOn`, true only while the `meetinghouse` def exists (also `FrontierSystem.Init` line 85) | Deleting the Meeting House switches off the wells, which are kept |
 | **Powder House damage goes through the town plan** | `CombatSystem` 116 → `TeamComps.AttackDamage` → `TownPlan.AttackPercent` → `WellSystem.DamagePercent` | Deleting comps or plan silently kills that well |
 | **Formations are part of the town plan and are live** | `Formations.Prepare` checks `TownPlan.Active`, not `Counts`. `StreamTrimTests` says "the plan's formations stay" | Keep `Formations`, `plan.styles` and the movement numbers |
-| **All building prices go through factions** | `FactionSystem.BuildingCost` holds the free first building and copy prices | Move it before deleting factions |
+| **All building prices go through factions** | `FactionSystem.BuildingCost` holds the free first building and copy prices | **Done (step 0).** It is `Placement.Cost` |
 | **The bot still fills the old board in the core game** | `BotController.FillBoard` → `Board.Place` and `BuyTech` → `FuseTokens` have no gate | Soldiers are unaffected, but the bot's board feeds the comps' "Tokens" parts. Bots can reach focus bonuses that a human cannot |
 | **LAN matches have the Sheriff's Hand on** | `LanGame.SessionFor` passes `hand: true, openCalls: true` always; the Hand has no `Stream.On` gate | Core LAN matches should show and use the four powers. Deleting it changes LAN play |
 | **An old hint can show in the core game** | `EconSystem.HintLine`: from 3:00, an empty board gives "put tokens on the board"; a human's core board is always empty | Goes with the board |
 | **End screen row "Soldiers first marched" cannot fill** | `MatchStats.Soldiers` counts by `SlotUnitId`, which the core never sets. `EmptyWaves` also rises every tick | Rewrite both with the board. The "No soldiers are marching" prompt reads them |
 
-**`Stream.On` always true: init order.** `CreateState` runs `CampaignMatchHook.Init` (free buildings) *before* `HouseRules.Init`. Today `Stream.On` is false at that point. Once it is constant, placement runs with un-initialised core arrays of length 2, and the final battle has 5 seats. Move the stream's init ahead of the first `Placement.Validate`.
+**`Stream.On` always true: init order.** Solved: in a core match `CampaignMatchHook.Init` (free buildings) runs after `Stream.Init`. Everything `CreateState` calls before `Stream.Init` still sees `Stream.On(s)` as false, and has to ask `Stream.On(setup)`.
 
 ### 2. Groups
 
 #### A. Other house rules and the picker
+- **Done on 24 December.** Nothing chooses rules any more. `Stream.On` is false only in the lessons (until group J) and in a test's match with `MatchSetup.OldGame`. Corrections to the list below:
+  - The menu's picker, `SkirmishSetup.CoreFirst` and `core.txt` were gone already, and no campaign battle named a rule any more.
+  - Saves have version 3. One of version 2 is the core game when its `houseRules` line names `stream`, and the old game when not.
+  - Not in the list and gone too: the WANTED bill over a hero, the sacks and marks on the minimap, the free upgrade on the buttons, the night sky, `MatchWiring.HouseRules`, `BAL_RULES` of the balance runs.
+  - `FlowField.GetHaulPoint` and `GatherSystem.WalkTo` to a spot on the ground came with the gold sacks and stay: tree felling uses them.
+  - The names `HouseRules*` stay: saves and `defs.json` have them.
+  - Tests: far more than the four below. Every match a test makes was the old game unless it named `stream`; now it is the core game unless it says `OldGame = true` (72 files of rules tests, 18 of view tests).
 - **Whole (429):** `Sim/HouseRules/GoldRush.cs` 185, `BountyBoard.cs` 125, `Eclipse.cs` 63, `BotHouseRules.cs` 56.
 - **Parts:**
   - `HouseRules.cs`: the enum, `Parse/Read/Write/Canonical/Names/Effects`, `Step/EndStep`, and most of `Validate` and `Checksum`.
@@ -491,34 +498,34 @@ The tick order in `Sim/Core/Match.cs` calls every system in every match. "Old" i
 | Factions as looks | `MatchWiring.Hook` via `FactionSystem.Id` |
 | Campaign troops | `BattleMission.cs` (moved out of group D) |
 | Final battle | storm answers; old buildings in `siege` |
-| Relics, hawks | hosted by `HouseRulesHud` / `HouseRulesView` |
+| Relics, hawks | `HouseRulesHud` / `HouseRulesView`; since group A they hold nothing else |
 
 **Morale conflicts:** the 23 December table says keep. A later code comment and commit quote the owner: "cut morale altogether". `MoraleSystem` still supplies temperaments, chat and hero requests, so do not delete the file.
 
 ### 4. For the campaign lane now
 
-1. **Free buildings send no soldiers.** `CampaignMatchHook.PlaceFree` and `SiegeTowns.Place` never call `Stream.Placed` (only `Match.Place` does). The final city's Sheriff's Offices and Ranges would stand idle.
-2. **`wavePercent` bonuses do nothing.** Only the old `SpawnWave` reads them. Terrain, treasures, fortify, difficulty and allies all grant them.
+1. **Free buildings send no soldiers.** Fixed: `CampaignMatchHook.PlaceFree` and `SiegeTowns.Place` call `Stream.Placed`.
+2. **`wavePercent` bonuses do nothing.** Fixed: the town's first soldiers get them (`stream.firstSoldiers`).
 3. **Crash risk on lane-less maps.** `BuildBoard.Stampede` line 472 reads `s.Map.Lanes[lane]`, but OneLane and ThreeLanes have none (t19, t09).
 4. **Goal names must stay readable.** `BattleMission.Parse` throws on an unknown goal, and campaign loading then fails for the **whole campaign**. No battle uses `rounds` any more, but old battle saves say it: `GoalOf` keeps the word.
 
 ### 5. Hazards for every group
 
-- **Match saves** store fields and enums by name, so removed fields are skipped with a note. These are stored as plain numbers and must not be renumbered: `HouseRuleState.On` (8 = core), `Support.Boons`, `Support.Call`, `PeoplesState.Kind`, `MoraleHero.AskKeys` (packs `AskKind`; `Bond` is last, so it can go).
+- **Match saves** store fields and enums by name, so removed fields are skipped with a note. These are stored as plain numbers and must not be renumbered: `Support.Boons`, `Support.Call`, `PeoplesState.Kind`, `MoraleHero.AskKeys` (packs `AskKind`; `Bond` is last, so it can go).
 - **Orders carry raw list positions** (`PlaceBuilding Def=12`). Removing a building shifts them: queued orders in an old save can name another building, and old replays stop matching.
 - **`Snapshot.cs`** names doomed fields in `Repair` and `CheckAll`; edit it with each group.
 - **Campaign save:** `battleTwist` needs at least 6 parts. Keep the objective and house-rule slots, even if empty.
 - **LAN:** `LanSetup` is read by position (8–9 banners, 10 fog; house rules and big fights are out of it), and the map travels as a number. Leave empty slots or bump the version; joining checks only `Application.version`.
 - **Checksums:** `Match.Checksum` adds the board fields, and `TechSystem` adds stars and research, in every match. Building list positions are also summed. Core checksums change even when play does not, so compare end tick and winner as well.
-- **Tests:** 138 of 151 `Sim.Tests` files never mention the core game. Expect wide breakage at step 2, before step 5 starts. `GoldenChecksumTests` is rewritten.
+- **Tests:** search for `OldGame = true` and `oldGame: true`. Those tests go with their group, or move to the core game when they prove something it still has. `GoldenChecksumTests` and the 9637 pin are of the old game and go with the last of it.
 
 ### 6. Safe order
 
 | # | Step | Why here |
 |---|---|---|
-| 0 | Move the helpers above, no behaviour change | Every later step becomes a plain delete; the current pins can prove it |
+| 0 | **Done.** Move the helpers above, no behaviour change | Every later step becomes a plain delete; the current pins can prove it |
 | 1 | B Pace | Already off everywhere |
-| 2 | A House rules and picker | Few links, after campaign battles drop them |
+| 2 | **Done.** A House rules and picker | Few links, after campaign battles drop them |
 | 3 | C Sheriff's Hand | No helper needed; only LAN changes |
 | 4 | D Objectives | Needs the 11 campaign battles rewritten |
 | 5 | E Calls, then comps | Comps read tokens and research, so before H and I. Needs the line-up rule |
@@ -532,6 +539,22 @@ The tick order in `Sim/Core/Match.cs` calls every system in every match. "Old" i
 | later | M | Owner decisions, and the new races |
 
 Steps 5, 10, 11 and 12 change how bots or heroes play, so re-record pins there on purpose.
+
+Where step 0 put the helpers:
+
+| Was | Is |
+|---|---|
+| `ObjectiveSystem.ISqrt` | `Geo.ISqrt` |
+| `ObjectiveRewards.SpawnUnits` | `BattleMissions.Spawn` |
+| `WaveSystem.Field`, `FreeTileNear`, `Scale`, `Claimed`, `UnlockerDamagePercent` | `Soldiers.cs` |
+| `FactionSystem.BuildingCost` | `Placement.Cost` |
+| `SupplyLine.PointAlong`, `OnLane`, `LaneLength` | `Lanes.PointAlong`, `OnLane`, `Length` |
+| `PlayHints.LaneNames` | `Lanes.Names` |
+| `TeamCalls.BossCamp` | `Camps.BossCamp`, which was there already |
+| the squads in `TeamComps` | `Stream.Squad` |
+| `TrainingOverlay.Speaker`, `TrainingTerm` | `GuideHud.Speaker`, `TrainingTerm.cs` |
+
+Left to their groups: the calls of `ObjectiveSystem.Clear` (D), `WellSystem.DamagePercent` straight from combat (F), `Fusion.StarPercent` (I), the split of `SupportSystem` (K), the ids `Farm` and `House` (L).
 
 ### 7. Size
 

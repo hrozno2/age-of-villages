@@ -38,7 +38,7 @@ namespace AgeOfVillages.Sim
         int handEvents; // the Sheriff's Hand
         int strikeEvents, gusts; // weather mechanics round: lightning strikes and gusts already written
         bool weatherOn;
-        int ruleEvents; // house rules
+        int ruleEvents; // the core game's own events
         int[] feasts = new int[0]; // loss-feedback round: feasts held per side, as last seen
         bool ended;
         readonly GatherLog gatherLog = new GatherLog();
@@ -359,7 +359,7 @@ namespace AgeOfVillages.Sim
             }
         }
 
-        // House rules: every sack dropped, picked up, banked and lost; every bounty posted, torn down and claimed; every free step used.
+        // Everything the core game tells (see HouseRuleEventKind).
         void HouseRuleLines(MatchState s)
         {
             var st = s.HouseRules;

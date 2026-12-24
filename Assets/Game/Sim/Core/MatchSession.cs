@@ -36,8 +36,8 @@ namespace AgeOfVillages.Sim
         public string[] Races { get; }
         /// <summary>Weather round: the active weather id, or null when nobody has one.</summary>
         public string Weather { get; }
-        /// <summary>House rules: the match's rules as text (see <see cref="AgeOfVillages.Sim.HouseRules"/>), or null for none.</summary>
-        public string HouseRules { get; }
+        /// <summary>Tests only: a match of the old game (see <see cref="MatchSetup.OldGame"/>).</summary>
+        public bool OldGame { get; }
         /// <summary>Campaign: the battle's goal and twist as text (see <see cref="BattleMission"/>), or null.</summary>
         public string Mission { get; }
         /// <summary>campaign-sim: what each town started with from the campaign (see <see cref="MatchSetup.Bonuses"/>), or null.</summary>
@@ -76,14 +76,14 @@ namespace AgeOfVillages.Sim
         internal BotController HumanSideBot { get { return humanBot; } }
         internal BotController[] OtherBots { get { return others; } }
 
-        public MatchSession(MapLayout layout, int seed, int teamSize, int humanPlayer, GameDefs defs, string[] comps = null, MatchBonus[] bonuses = null, string[] factions = null, string botLevel = null, string[] races = null, string weather = null, string houseRules = null, bool openCalls = false, bool hand = false, string mission = null, string training = null)
+        public MatchSession(MapLayout layout, int seed, int teamSize, int humanPlayer, GameDefs defs, string[] comps = null, MatchBonus[] bonuses = null, string[] factions = null, string botLevel = null, string[] races = null, string weather = null, bool oldGame = false, bool openCalls = false, bool hand = false, string mission = null, string training = null)
         {
             Training = string.IsNullOrEmpty(training) ? null : training;
             var lesson = Training == null ? null : TrainingDefs.Find(defs, Training);
             if (Training != null && lesson == null) throw new ArgumentException("no tutorial mission '" + Training + "'");
             if (lesson != null) EnemyBotOff = true; // a mission's other side is its script
-            Layout = layout; Seed = seed; TeamSize = teamSize; HumanPlayer = humanPlayer; Comps = comps; Factions = factions; Races = races; Weather = weather; HouseRules = AgeOfVillages.Sim.HouseRules.Canonical(defs, houseRules); BotLevel = botLevel; OpenCalls = openCalls; Hand = hand; Mission = mission; Bonuses = bonuses;
-            Match = new Match(new MatchSetup { Map = lesson != null ? TrainingSystem.Map(lesson) : MapGenerator.Create(layout, seed), Training = Training, Seed = seed, TeamSize = teamSize, Comps = comps, Bonuses = bonuses, Factions = factions, Races = races, Weather = weather, HouseRules = HouseRules, BotLevel = botLevel, OpenCalls = openCalls, Hand = hand, Mission = mission }, defs); // campaign-sim: bonuses; factions round; QA round
+            Layout = layout; Seed = seed; TeamSize = teamSize; HumanPlayer = humanPlayer; Comps = comps; Factions = factions; Races = races; Weather = weather; OldGame = oldGame; BotLevel = botLevel; OpenCalls = openCalls; Hand = hand; Mission = mission; Bonuses = bonuses;
+            Match = new Match(new MatchSetup { Map = lesson != null ? TrainingSystem.Map(lesson) : MapGenerator.Create(layout, seed), Training = Training, Seed = seed, TeamSize = teamSize, Comps = comps, Bonuses = bonuses, Factions = factions, Races = races, Weather = weather, OldGame = oldGame, BotLevel = botLevel, OpenCalls = openCalls, Hand = hand, Mission = mission }, defs); // campaign-sim: bonuses; factions round; QA round
             int seats = Match.State.Players.Length;
             bot = new BotController(seats == 2 ? 1 - humanPlayer : humanPlayer == 0 ? 1 : 0, seed) { Level = Level(humanPlayer == 0 ? 1 : 0) };
             humanBot = new BotController(humanPlayer, seed + 7919);
@@ -176,8 +176,9 @@ namespace AgeOfVillages.Sim
     /// </summary>
     public sealed class SaveFile
     {
-        /// <summary>2: the file carries a snapshot. 1: commands only (an old-format save, loaded by replaying it).</summary>
-        public const int CurrentVersion = 2;
+        /// <summary>3: a match is the core game unless the file says otherwise. 2: the core game was one of the rules on
+        /// its houseRules line; the file carries a snapshot. 1: commands only (an old-format save, loaded by replaying it).</summary>
+        public const int CurrentVersion = 3;
         public const int FirstSnapshotVersion = 2;
         /// <summary>Why an old-format save (no snapshot) cannot be continued: replaying it under today's rules went elsewhere.</summary>
         public const string OlderVersionMessage = "This is an old-format save from before saves kept the match itself, and the game has changed since, so it can't be continued. Saves made from now on keep loading after updates.";
@@ -228,8 +229,8 @@ namespace AgeOfVillages.Sim
         public string[] Races;
         /// <summary>Weather round: the active weather id, or null when none.</summary>
         public string Weather;
-        /// <summary>House rules: the match's rules as text, or null when none.</summary>
-        public string HouseRules;
+        /// <summary>A match of the old game: every save up to version 2 that does not name the core game, and those of the tests.</summary>
+        public bool OldGame;
         /// <summary>Campaign: the battle's mission line, or null.</summary>
         public string Mission;
         /// <summary>campaign-sim: each town's campaign bonus, or null; without it a replay would start from the wrong town.</summary>
@@ -257,7 +258,7 @@ namespace AgeOfVillages.Sim
             return new SaveFile
             {
                 Layout = s.Layout, Seed = s.Seed, TeamSize = s.TeamSize, HumanPlayer = s.HumanPlayer,
-                Tick = s.Match.State.Tick, Checksum = s.Match.Checksum(), Winner = s.Match.State.Winner, Comps = s.Comps, Factions = s.Factions, Races = s.Races, Weather = s.Weather, HouseRules = s.HouseRules, BotLevel = s.BotLevel, OpenCalls = s.OpenCalls, Hand = s.Hand, Mission = s.Mission, Bonuses = s.Bonuses, Training = s.Training,
+                Tick = s.Match.State.Tick, Checksum = s.Match.Checksum(), Winner = s.Match.State.Winner, Comps = s.Comps, Factions = s.Factions, Races = s.Races, Weather = s.Weather, OldGame = s.OldGame, BotLevel = s.BotLevel, OpenCalls = s.OpenCalls, Hand = s.Hand, Mission = s.Mission, Bonuses = s.Bonuses, Training = s.Training,
                 Commands = new List<RecordedCommand>(s.Recorded),
                 Snapshot = Sim.Snapshot.Write(s),
             };
@@ -281,7 +282,7 @@ namespace AgeOfVillages.Sim
             if (Factions != null) Line(sb, "factions", string.Join(",", Array.ConvertAll(Factions, c => c ?? "*"))); // factions round
             if (Races != null) Line(sb, "races", string.Join(",", Array.ConvertAll(Races, c => c ?? "*"))); // races round
             if (Weather != null) Line(sb, "weather", Weather); // weather round
-            if (HouseRules != null) Line(sb, "houseRules", HouseRules);
+            if (OldGame) Line(sb, "oldGame", "1");
             if (Bonuses != null) Line(sb, "bonuses", string.Join(",", Array.ConvertAll(Bonuses, b => b != null ? b.Write() : "*")));
             if (Mission != null) Line(sb, "mission", Mission);
             if (BotLevel != null) Line(sb, "botLevel", BotLevel);
@@ -362,6 +363,7 @@ namespace AgeOfVillages.Sim
         public static SaveFile Parse(string text)
         {
             var f = new SaveFile { Version = 0 };
+            string houseRules = "";
             var lines = Unseal(text ?? "", out f.Integrity);
             for (int n = 0; n < lines.Length; n++)
             {
@@ -382,7 +384,8 @@ namespace AgeOfVillages.Sim
                     case "factions": f.Factions = Array.ConvertAll(value.Split(','), c => c == "*" ? null : c); break; // factions round
                     case "races": f.Races = Array.ConvertAll(value.Split(','), c => c == "*" ? null : c); break; // races round
                     case "weather": f.Weather = value.Length > 0 ? value : null; break; // weather round
-                    case "houseRules": f.HouseRules = value.Length > 0 ? value : null; break;
+                    case "houseRules": houseRules = value; break;
+                    case "oldGame": f.OldGame = value == "1"; break;
                     case "bonuses": f.Bonuses = Array.ConvertAll(value.Split(','), MatchBonus.Read); break;
                     case "mission": BattleMission.Parse(value); f.Mission = value.Length > 0 ? value : null; break;
                     case "botLevel": f.BotLevel = value; break;
@@ -414,6 +417,7 @@ namespace AgeOfVillages.Sim
                 }
             }
             if (f.Version == 0) throw new FormatException("no version line");
+            if (f.Version <= 2) f.OldGame = Array.IndexOf(houseRules.Split('+'), "stream") < 0; // the core game was one of several rules then
             // Soak round two: a header no match can have is refused here, not met later as a crash or a hang.
             if (!Enum.IsDefined(typeof(MapLayout), f.Layout)) throw new FormatException("unknown layout " + f.Layout);
             if (!Enum.IsDefined(typeof(Winner), f.Winner)) throw new FormatException("unknown winner " + f.Winner);
@@ -556,7 +560,7 @@ namespace AgeOfVillages.Sim
         public Replay(SaveFile save, GameDefs defs)
         {
             Save = save;
-            Session = new MatchSession(save.Layout, save.Seed, save.TeamSize, save.HumanPlayer, defs, save.Comps, save.Bonuses, factions: save.Factions, botLevel: save.BotLevel, races: save.Races, weather: save.Weather, houseRules: save.HouseRules, openCalls: save.OpenCalls, hand: save.Hand, mission: save.Mission, training: save.Training);
+            Session = new MatchSession(save.Layout, save.Seed, save.TeamSize, save.HumanPlayer, defs, save.Comps, save.Bonuses, factions: save.Factions, botLevel: save.BotLevel, races: save.Races, weather: save.Weather, oldGame: save.OldGame, openCalls: save.OpenCalls, hand: save.Hand, mission: save.Mission, training: save.Training);
         }
 
         public bool Done { get; private set; }

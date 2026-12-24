@@ -16,7 +16,7 @@ namespace AgeOfVillages.Sim.Tests
             var defs = TestWorld.LoadDefs();
             defs.rules.creepPercent = 100; // these tests are about traits and modifiers on the def's own numbers
             if (tweak != null) tweak(defs);
-            var m = new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.ThreeLanes, 1), Seed = 1 }, defs);
+            var m = new Match(new MatchSetup { OldGame = true, Map = MapGenerator.Create(MapLayout.ThreeLanes, 1), Seed = 1 }, defs);
             TestWorld.NoHeroes(m);
             return m;
         }

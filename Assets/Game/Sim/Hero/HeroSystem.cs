@@ -17,7 +17,7 @@ namespace AgeOfVillages.Sim
             {
                 if (h.AggroTicks > 0) h.AggroTicks--;
                 CountDownAndRespawn(s, d, h);
-                PassivePurse(s, d, h);
+                PassivePurse(d, h);
                 var hero = HeroUnit(s, h);
                 if (hero == null) continue;
                 Saloon(s, d, h, hero);
@@ -112,9 +112,9 @@ namespace AgeOfVillages.Sim
         }
 
         // heroPursePerMinute whole gold a minute, in milli-gold, carried so none is lost to rounding.
-        static void PassivePurse(MatchState s, GameDefs d, HeroState h)
+        static void PassivePurse(GameDefs d, HeroState h)
         {
-            long numerator = GoldRush.HeroPay(s, d, d.rules.heroPursePerMinute * 1000) + (long)h.PurseRemainder;
+            long numerator = (long)d.rules.heroPursePerMinute * 1000 + h.PurseRemainder;
             h.Purse += (int)(numerator / TicksPerMinute);
             h.PurseRemainder = (int)(numerator % TicksPerMinute);
         }

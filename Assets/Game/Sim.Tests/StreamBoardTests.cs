@@ -11,7 +11,7 @@ namespace AgeOfVillages.Sim.Tests
 
         static Match New(bool stream = true, int seed = 1)
         {
-            return new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.Badlands, seed), Seed = seed, TeamSize = 5, HouseRules = stream ? "stream" : null }, TestWorld.LoadDefs());
+            return new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.Badlands, seed), Seed = seed, TeamSize = 5, OldGame = !stream }, TestWorld.LoadDefs());
         }
 
         static void Run(Match m, int ticks) { for (int i = 0; i < ticks; i++) m.Tick(); }
@@ -215,7 +215,7 @@ namespace AgeOfVillages.Sim.Tests
             Assert.AreEqual(3, BuildBoard.HallTierFor(m.State, m.Defs, 0, station));
             Send(m, new PickBranch { Player = 0, Step = 0, Option = 1 });
             Assert.AreEqual(2, BuildBoard.HallTierFor(m.State, m.Defs, 0, station));
-            FactionSystem.BuildingCost(m.State, m.Defs, 0, station, out int wood, out int gold);
+            Placement.Cost(m.State, m.Defs, 0, station, out int wood, out int gold);
             Assert.AreEqual(0, wood + gold);
             Put(m, 0, "railstation");
             Assert.Less(BuildBoard.TrainTicks(m.State, m.Defs, 0, 1000), 1000, "trains come sooner");
@@ -248,7 +248,7 @@ namespace AgeOfVillages.Sim.Tests
             var seen = new HashSet<int>();
             for (int seed = 1; seed <= 6; seed++)
             {
-                var s = new MatchSession(MapLayout.Badlands, seed, 5, 0, TestWorld.LoadDefs(), houseRules: "stream") { BotPlaysHuman = true };
+                var s = new MatchSession(MapLayout.Badlands, seed, 5, 0, TestWorld.LoadDefs()) { BotPlaysHuman = true };
                 for (int i = 0; i < 30; i++) s.Step();
                 var st = s.Match.State;
                 for (int p = 0; p < 2; p++)
@@ -296,7 +296,7 @@ namespace AgeOfVillages.Sim.Tests
         [Test]
         public void ASaveKeepsTheChoicesAndOneFromBeforeTheBoardLoadsWithNone()
         {
-            var s = new MatchSession(MapLayout.Badlands, 3, 5, 0, TestWorld.LoadDefs(), houseRules: "stream") { BotPlaysHuman = true };
+            var s = new MatchSession(MapLayout.Badlands, 3, 5, 0, TestWorld.LoadDefs()) { BotPlaysHuman = true };
             for (int i = 0; i < 40; i++) s.Step();
             var st = s.Match.State;
             st.Tech.Players[0].HallTier = 3;

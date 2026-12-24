@@ -149,7 +149,7 @@ namespace AgeOfVillages.Sim.Tests
         [TestCase(MapLayout.BitterFlats)]
         public void BotsPlantGrovesThatHealSaveAndPlayOnTheSame(MapLayout layout)
         {
-            var s = new MatchSession(layout, 3, 5, 0, TestWorld.LoadDefs(), races: new[] { "elf", "elf" }, houseRules: "stream") { BotPlaysHuman = true };
+            var s = new MatchSession(layout, 3, 5, 0, TestWorld.LoadDefs(), races: new[] { "elf", "elf" }) { BotPlaysHuman = true };
             var st = s.Match.State;
             for (int i = 0; i < 6000 && st.HouseRules.GroveHealed.Min() == 0; i++) s.Step();
             TestContext.Out.WriteLine(layout + ": " + Lanes.Count(st.Map) + " trails, planted " + string.Join(" and ", st.HouseRules.GrovesPlanted) + ", healing by tick " + st.Tick);

@@ -120,7 +120,7 @@ namespace AgeOfVillages.Sim
         }
 
         /// <summary>Called at the end of <c>CreateState</c>, once the rest of the match exists.</summary>
-        internal static void Init(MatchState s, GameDefs d)
+        internal static void Init(MatchState s, GameDefs d, MatchSetup setup)
         {
             var rules = d.team ?? new TeamRules();
             var roster = rules.badlandsRoster;
@@ -133,7 +133,8 @@ namespace AgeOfVillages.Sim
                 var h = s.Heroes[i];
                 var t = all[i] = new TeamHero { ModeTicks = 10000 };
                 var unit = HeroSystem.HeroUnit(s, h);
-                var slot = TeamComps.SlotFor(s, d, h.Owner, h.Slot) ?? (table ? roster[h.Slot] : null);
+                var squad = Stream.Squad(d, setup, h.Owner); // the core game
+                var slot = squad != null ? squad[h.Slot] : TeamComps.SlotFor(s, d, h.Owner, h.Slot) ?? (table ? roster[h.Slot] : null);
                 if (slot != null)
                 {
                     int def = HeroDefIndex(d, slot.hero);

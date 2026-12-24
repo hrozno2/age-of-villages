@@ -9,7 +9,7 @@ namespace AgeOfVillages.Sim.Tests
     /// </summary>
     public class StreamStatsTests
     {
-        static Match New(MapLayout layout = MapLayout.Badlands, string rules = "stream", ShopItemDef item = null)
+        static Match New(MapLayout layout = MapLayout.Badlands, bool core = true, ShopItemDef item = null)
         {
             var d = TestWorld.LoadDefs();
             if (item != null)
@@ -18,7 +18,7 @@ namespace AgeOfVillages.Sim.Tests
                 item.parts = new System.Collections.Generic.List<string>();
                 d.houseRules.stream.items.Add(item); // the core game's own list
             }
-            return new Match(new MatchSetup { Map = MapGenerator.Create(layout, 1), Seed = 1, TeamSize = 5, HouseRules = rules }, d);
+            return new Match(new MatchSetup { Map = MapGenerator.Create(layout, 1), Seed = 1, TeamSize = 5, OldGame = !core }, d);
         }
 
         static void GiveItem(Match m, HeroState h) { h.Items.Add(ShopSystem.ItemIndex(m.Defs, "testitem")); }
@@ -85,11 +85,11 @@ namespace AgeOfVillages.Sim.Tests
         {
             var d = TestWorld.LoadDefs();
             var errors = new System.Collections.Generic.List<string>();
-            HouseRules.Validate(d, errors);
+            Stream.Validate(d, errors);
             Assert.IsEmpty(errors);
             d.houseRules.stream.stats.heroes[0].mana = 0;
             d.houseRules.stream.stats.units[0].attack = "fire";
-            HouseRules.Validate(d, errors);
+            Stream.Validate(d, errors);
             Assert.AreEqual(2, errors.Count);
         }
 
@@ -435,7 +435,7 @@ namespace AgeOfVillages.Sim.Tests
         [Test]
         public void ASavedCoreGameGoesOnExactlyAsTheOriginal()
         {
-            var live = new MatchSession(MapLayout.Badlands, 3, 5, 0, TestWorld.LoadDefs(), houseRules: "stream") { BotPlaysHuman = true };
+            var live = new MatchSession(MapLayout.Badlands, 3, 5, 0, TestWorld.LoadDefs()) { BotPlaysHuman = true };
             while (live.Match.State.Tick < 12000 && (live.Match.State.Tick < 3000 || !live.Match.State.Buildings.Exists(b => b.RampShots > 0))) live.Step();
             Assert.IsTrue(live.Match.State.Buildings.Exists(b => b.RampShots > 0), "a tower shoots at a hero");
             var loaded = SaveFile.Load(SaveFile.Parse(SaveFile.From(live).Write()), TestWorld.LoadDefs(), null, out var error, null);
@@ -448,7 +448,7 @@ namespace AgeOfVillages.Sim.Tests
         [Test]
         public void TheOldGameHasNoneOfIt()
         {
-            var m = New(rules: null);
+            var m = New(core: false);
             var s = m.State;
             var u = HeroSystem.HeroUnit(s, s.Heroes[0]);
             var line = StreamStats.Of(s, m.Defs, u);

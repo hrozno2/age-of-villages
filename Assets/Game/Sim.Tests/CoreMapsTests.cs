@@ -42,7 +42,7 @@ namespace AgeOfVillages.Sim.Tests
         public void TheCoreGameSendsSoldiersToTheTowersOnEveryTrail(MapLayout layout)
         {
             var d = TestWorld.LoadDefs();
-            var s = new MatchSession(layout, 7, MatchSession.DefaultTeamSize(layout), 0, d, weather: MapCatalog.Weather(d, layout), houseRules: "stream") { BotPlaysHuman = true };
+            var s = new MatchSession(layout, 7, MatchSession.DefaultTeamSize(layout), 0, d, weather: MapCatalog.Weather(d, layout)) { BotPlaysHuman = true };
             var st = s.Match.State;
             Assert.IsTrue(Stream.On(st));
             Assert.AreEqual(MapCatalog.Weather(d, layout), st.Weather != null ? st.Weather.id : "", "the map's own weather");

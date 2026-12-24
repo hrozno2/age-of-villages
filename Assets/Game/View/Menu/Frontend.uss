@@ -168,8 +168,8 @@
 .fe .sk-weather__name { font-size: 16px; -unity-font-style: bold; color: var(--w-text); padding: 0; margin: 0; }
 .fe .sk-weather__tag { font-size: 13px; color: var(--w-dim); padding: 0; margin: 0 0 0 12px; }
 .fe .sk-weather__chips { margin-top: 4px; }
-.fe .sk-rules__row { flex-shrink: 1; margin-bottom: 0; }
-.fe .sk-rules .sk-weather__head { margin-bottom: 0; }
+.fe .sk-fog__row { flex-shrink: 1; margin-bottom: 0; }
+.fe .sk-fog .sk-weather__head { margin-bottom: 0; }
 
 /* ---------------- Skirmish 2: the people ---------------- */
 

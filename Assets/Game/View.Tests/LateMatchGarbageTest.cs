@@ -37,7 +37,7 @@ namespace AgeOfVillages.View.Tests
         [UnityTest, Timeout(1200000)]
         public IEnumerator ALateCoreGameIsQuietAndItsPanelsOpenWithoutAStutter()
         {
-            typeof(SkirmishSetup).GetProperty("Last").SetValue(null, new SkirmishSetup { HouseRules = "stream" });
+            typeof(SkirmishSetup).GetProperty("Last").SetValue(null, new SkirmishSetup());
             FogOfWar.Force = true;
             return Measure(14 * 600, 150, true);
         }

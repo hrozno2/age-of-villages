@@ -34,7 +34,7 @@ namespace AgeOfVillages.Sim.Tests
         {
             var defs = TestWorld.LoadDefs();
             // Balance3: the second seat plays the same two comps with the seats exchanged (see LoopTownMeasureTests.Mirror).
-            var setup = new MatchSetup { Map = MapGenerator.Create(MapLayout.Badlands, seed), Seed = seed, TeamSize = 5, Comps = LoopTownMeasureTests.Mirror(seed, silent, defs) };
+            var setup = new MatchSetup { OldGame = true, Map = MapGenerator.Create(MapLayout.Badlands, seed), Seed = seed, TeamSize = 5, Comps = LoopTownMeasureTests.Mirror(seed, silent, defs) };
             var m = new Match(setup, defs);
             var s = m.State;
             var bots = new[] { new BotController(0, seed + (silent == 0 ? 7919 : 0)), new BotController(1, seed + (silent == 1 ? 7919 : 0)) };

@@ -434,7 +434,7 @@ namespace AgeOfVillages.View.Tests
             var placement = Object.FindAnyObjectByType<PlacementController>();
             var rig = Object.FindAnyObjectByType<RtsCamera>();
             var end = Object.FindAnyObjectByType<EndScreen>();
-            Say("house rules: " + runner.Session.HouseRules + ", seed " + runner.Session.Seed);
+            Say("seed " + runner.Session.Seed);
             yield return Frames(60);
             Words("match start", root);
             Hovers("match start", root);

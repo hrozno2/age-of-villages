@@ -69,7 +69,7 @@ namespace AgeOfVillages.View
         {
             var s = m.State; var d = m.Defs;
             int def = placement.Def, me = runner.HumanPlayer;
-            FactionSystem.BuildingCost(s, d, me, def, out int wood, out int cost);
+            Placement.Cost(s, d, me, def, out int wood, out int cost);
             bool pays = s.Players[me].Wood >= wood * 1000 && s.Players[me].Gold >= cost * 1000;
             if (def != spotsDef || spotsTown != s.Occupancy.Version || pays != paid)
             {

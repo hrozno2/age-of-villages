@@ -435,83 +435,6 @@ namespace AgeOfVillages.Sim
             st.Freights.Add(new Freight { Owner = player, Lane = lane, StartTick = s.Tick + f.warningTicks });
         }
 
-        // Whether the owner's end of the lane is its last waypoint (so the freight runs the waypoints backwards).
-        static bool Reversed(MatchState s, int owner, int lane)
-        {
-            var wp = s.Map.Lanes[lane].Waypoints;
-            var hall = Geo.TileCenter(s.Map.TownHalls[owner]);
-            return Geo.DistSq(Geo.TileCenter(wp[wp.Length - 1]), hall) < Geo.DistSq(Geo.TileCenter(wp[0]), hall);
-        }
-
-        static Vec2i Waypoint(MatchState s, int owner, int lane, int i)
-        {
-            var wp = s.Map.Lanes[lane].Waypoints;
-            return Geo.TileCenter(wp[Reversed(s, owner, lane) ? wp.Length - 1 - i : i]);
-        }
-
-        static long Isqrt(long v)
-        {
-            if (v <= 0) return 0;
-            long x = v, y = (x + 1) / 2;
-            while (y < x) { x = y; y = (x + v / x) / 2; }
-            return x;
-        }
-
-        /// <summary>The lane's length in milli-tiles, waypoint to waypoint.</summary>
-        public static long LaneLength(MatchState s, int lane)
-        {
-            var wp = s.Map.Lanes[lane].Waypoints;
-            long total = 0;
-            for (int i = 0; i + 1 < wp.Length; i++) total += Isqrt(Geo.DistSq(Geo.TileCenter(wp[i]), Geo.TileCenter(wp[i + 1])));
-            return total;
-        }
-
-        /// <summary>The point this many milli-tiles along the lane from the owner's end (clamped to the lane), and the way the lane runs there.</summary>
-        public static Vec2i PointAlong(MatchState s, int owner, int lane, long along, out Vec2i dir)
-        {
-            int n = s.Map.Lanes[lane].Waypoints.Length;
-            var a = Waypoint(s, owner, lane, 0);
-            dir = new Vec2i(0, 0);
-            if (along < 0) along = 0;
-            for (int i = 0; i + 1 < n; i++)
-            {
-                var b = Waypoint(s, owner, lane, i + 1);
-                long len = Isqrt(Geo.DistSq(a, b));
-                dir = new Vec2i(b.X - a.X, b.Y - a.Y);
-                if (along <= len || i + 2 == n)
-                {
-                    if (len == 0) return a;
-                    if (along > len) along = len;
-                    return new Vec2i((int)(a.X + (b.X - a.X) * along / len), (int)(a.Y + (b.Y - a.Y) * along / len));
-                }
-                along -= len;
-                a = b;
-            }
-            return a;
-        }
-
-        // How far along the lane (from the owner's end) the point's nearest spot on it lies, and whether the point is within halfWidth of the lane.
-        internal static bool OnLane(MatchState s, int owner, int lane, Vec2i p, long halfWidth, out long along)
-        {
-            int n = s.Map.Lanes[lane].Waypoints.Length;
-            long bestSq = long.MaxValue, run = 0;
-            along = 0;
-            var a = Waypoint(s, owner, lane, 0);
-            for (int i = 0; i + 1 < n; i++)
-            {
-                var b = Waypoint(s, owner, lane, i + 1);
-                long dx = b.X - a.X, dy = b.Y - a.Y, lenSq = dx * dx + dy * dy, len = Isqrt(lenSq);
-                long t = lenSq == 0 ? 0 : ((p.X - a.X) * dx + (long)(p.Y - a.Y) * dy);
-                if (t < 0) t = 0; else if (t > lenSq) t = lenSq;
-                long nx = lenSq == 0 ? a.X : a.X + dx * t / lenSq, ny = lenSq == 0 ? a.Y : a.Y + dy * t / lenSq;
-                long ex = p.X - nx, ey = p.Y - ny, distSq = ex * ex + ey * ey;
-                if (distSq < bestSq) { bestSq = distSq; along = run + (lenSq == 0 ? 0 : len * t / lenSq); }
-                run += len;
-                a = b;
-            }
-            return bestSq <= halfWidth * halfWidth;
-        }
-
         static void RunFreights(MatchState s, GameDefs d)
         {
             var st = s.Peoples.Supply;
@@ -528,7 +451,7 @@ namespace AgeOfVillages.Sim
                 {
                     var u = s.Units[k];
                     if (u.Hp <= 0 || !Sides.Hostile(s, u.Owner, run.Owner) || u.Owner < 0 || u.Owner >= s.Players.Length) continue;
-                    if (!OnLane(s, run.Owner, run.Lane, u.Pos, f.halfWidth, out long along) || along < lo || along > hi) continue;
+                    if (!Lanes.OnLane(s, run.Owner, run.Lane, u.Pos, f.halfWidth, out long along) || along < lo || along > hi) continue;
                     if (run.Hit.Contains(u.Id)) continue;
                     run.Hit.Add(u.Id);
                     long damage = (train.damageFlat + (long)u.MaxHp * train.damagePercent / 100) * f.trainDamagePercent / 100;
@@ -536,7 +459,7 @@ namespace AgeOfVillages.Sim
                     u.Hp -= StreamStats.Hit(s, d, null, u, (int)Math.Min(int.MaxValue, damage), HitFrom.World);
                     if (u.Hp <= 0) { u.TargetEntityId = 0; anyDead = true; }
                 }
-                if (lo > LaneLength(s, run.Lane)) st.Freights.RemoveAt(i);
+                if (lo > Lanes.Length(s, run.Lane)) st.Freights.RemoveAt(i);
             }
             if (anyDead) TrainSystem.RemoveDead(s, d);
         }

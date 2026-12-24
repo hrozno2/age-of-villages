@@ -94,33 +94,41 @@ namespace AgeOfVillages.View.Tests
         // ---------------- Saves from before ----------------
 
         // A match as the game saves it; by the old rules unless told otherwise.
-        static SaveFile Match(string rules = null, string mission = null, MatchBonus[] bonuses = null)
+        static SaveFile Match(bool core = false, string mission = null, MatchBonus[] bonuses = null)
         {
-            var s = new MatchSession(MapLayout.OneLane, 3, 1, 0, DefsLoader.Load(), bonuses: bonuses, houseRules: rules, mission: mission);
+            var s = new MatchSession(MapLayout.OneLane, 3, 1, 0, DefsLoader.Load(), bonuses: bonuses, oldGame: !core, mission: mission);
             for (int i = 0; i < 20; i++) s.Step();
             var f = SaveFile.From(s);
             f.Extras["savedAt"] = "2026-12-20T10:00:00.0000000Z";
             return f;
         }
 
+        // The same match as a game before version 3 wrote it: its rules on a line of their own, which the old game had not.
+        static string Version2(SaveFile f, string rules = null)
+        {
+            f.Version = 2; f.OldGame = false;
+            return rules == null ? f.Write() : SaveFile.Reseal(f.Write().Replace("sealed=1\n", "sealed=1\nhouseRules=" + rules + "\n"));
+        }
+
         [Test]
         public void OnlyOldSkirmishesTheGameWroteAreRemoved()
         {
-            string old = Match().Write();
+            string old = Version2(Match());
             var battle = Match(); battle.Extras[CampaignBattle.SaveKey] = "3";
             var lesson = Match(); lesson.Training = "hero";
             var newer = Match(); newer.Version++;
             var noDate = Match(); noDate.Extras.Clear();
             var cases = new Dictionary<string, string>
             {
-                { "a core game", Match(Stream.Id).Write() },
-                { "a core game with another rule", Match("eclipse+stream").Write() },
-                { "a campaign battle", battle.Write() },
-                { "a battle told by its goal", Match(mission: "goal:hall;side:0;count:1;limit:0").Write() },
-                { "a battle told by its supplies", Match(bonuses: new[] { new MatchBonus { StartGold = 50 }, null }).Write() },
-                { "a lesson", lesson.Write() },
+                { "a core game", Match(true).Write() },
+                { "a core game of version 2", Version2(Match(true), "stream") },
+                { "a core game with another rule", Version2(Match(true), "eclipse+stream") },
+                { "a campaign battle", Version2(battle) },
+                { "a battle told by its goal", Version2(Match(mission: "goal:hall;side:0;count:1;limit:0")) },
+                { "a battle told by its supplies", Version2(Match(bonuses: new[] { new MatchBonus { StartGold = 50 }, null })) },
+                { "a lesson", Version2(lesson) },
                 { "a save of a later game", newer.Write() },
-                { "a save without its date", noDate.Write() },
+                { "a save without its date", Version2(noDate) },
                 { "a damaged save", old.Substring(0, old.Length - 40) },
                 { "a changed save", old.Replace("seed=3", "seed=4") },
                 { "a save from before seals", old.Replace("sealed=1\n", "").Substring(0, old.LastIndexOf("end=") - "sealed=1\n".Length) },
@@ -145,7 +153,7 @@ namespace AgeOfVillages.View.Tests
                 Assert.IsFalse(File.Exists(SaveSlots.PathOf(slot)), "an old skirmish goes");
                 Assert.IsTrue(SaveSlots.Removed);
                 SaveSlots.Removed = false;
-                File.WriteAllText(SaveSlots.PathOf(slot), Match("gold_rush+eclipse").Write());
+                File.WriteAllText(SaveSlots.PathOf(slot), Version2(Match(), "gold_rush+eclipse"));
                 SaveSlots.RemoveOldSkirmishes();
                 Assert.IsFalse(File.Exists(SaveSlots.PathOf(slot)), "one with the old house rules too");
                 SaveSlots.Removed = false;
@@ -156,8 +164,8 @@ namespace AgeOfVillages.View.Tests
         [UnityTest, Timeout(120000)]
         public IEnumerator TheMenuSaysWhyASkirmishIsGoneAndKeepsTheCoreGameSave()
         {
-            SaveSlots.Write(SaveSlots.Quick, Match());
-            SaveSlots.Write(SaveSlots.Auto, Match(Stream.Id));
+            File.WriteAllText(SaveSlots.PathOf(SaveSlots.Quick), Version2(Match()));
+            SaveSlots.Write(SaveSlots.Auto, Match(true));
             yield return UnityEngine.SceneManagement.SceneManager.LoadSceneAsync(MatchLaunch.MenuScene);
             yield return null; yield return null;
             var doc = Object.FindAnyObjectByType<MainMenu>().GetComponent<UIDocument>();
@@ -168,7 +176,6 @@ namespace AgeOfVillages.View.Tests
             yield return Shot(doc, "menu-title");
             Object.FindAnyObjectByType<MainMenu>().ShowMaps();
             yield return null;
-            Assert.IsNull(root.Q("summary-rules"));
             Assert.IsNotNull(root.Q("fog-row"), "the fog of war is still a choice");
             yield return Shot(doc, "menu-setup");
         }
@@ -204,10 +211,11 @@ namespace AgeOfVillages.View.Tests
             CampaignSaveSystem.Save(game);
             var b = game.State.Pending;
             b.TryLayout(out var layout);
-            var old = new MatchSession(layout, b.Seed, MatchSession.DefaultTeamSize(layout), 0, DefsLoader.Load(), bonuses: b.MatchBonuses());
+            var old = new MatchSession(layout, b.Seed, MatchSession.DefaultTeamSize(layout), 0, DefsLoader.Load(), bonuses: b.MatchBonuses(), oldGame: true);
             for (int i = 0; i < 400; i++) old.Step();
             var save = SaveFile.From(old);
             save.Extras[CampaignBattle.SaveKey] = b.Seed.ToString();
+            save.Version = 2; save.OldGame = false; // as Version2: no word of its rules
             SaveSlots.Write(SaveSlots.Auto, save);
             Assert.AreEqual(SaveSlots.Auto, MatchLaunch.Newest(out _), "Continue offers it");
 
