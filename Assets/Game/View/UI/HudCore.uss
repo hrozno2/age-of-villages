@@ -262,7 +262,7 @@
 .bb-button.bb-button--ready.bb-button--bright { background-color: #9A6420; border-color: #FFF0B8; scale: 1.05 1.05; }
 .bb-button.bb-button--open { border-color: var(--brass-light); }
 
-.build-board { position: absolute; top: 90px; right: 8px; width: 850px; max-height: 680px; padding: 6px 8px; flex-direction: column; }
+.build-board { position: absolute; top: 90px; right: 8px; width: 870px; max-height: 680px; padding: 6px 8px; flex-direction: column; }
 .build-board__head { margin-top: 0; flex-shrink: 0; }
 .build-board__title { color: var(--brass-light); -unity-font-style: bold; }
 .build-board__final { margin: 1px 0 0 0; padding: 0; font-size: 14px; color: #F7ECD2; flex-shrink: 0; }
