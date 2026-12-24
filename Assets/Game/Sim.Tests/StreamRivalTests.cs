@@ -40,6 +40,20 @@ namespace AgeOfVillages.Sim.Tests
         }
 
         [Test]
+        public void ItsBuilderHasOneCampInHandAndTheTownBesides()
+        {
+            var m = Town(1, "homestead", "lumbercamp", "mine");
+            m.State.Players[0].Population = 40;
+            for (int jobs = 0; jobs < 3; jobs++)
+            {
+                var place = Orders(m).Find(c => c is PlaceBuilding) as PlaceBuilding;
+                Assert.IsNotNull(place, "with " + jobs + " jobs in hand");
+                Assert.AreEqual(jobs == 0, Gathering.IsGatherBuilding(m.Defs, place.Def), m.Defs.buildings[place.Def].id + " with " + jobs + " jobs in hand");
+                StreamPeoplesKit.Send(m, place);
+            }
+        }
+
+        [Test]
         public void WhenItsTownIsStormedEverySoldierBuildingDefends()
         {
             var m = Town(1, "sheriff", "range", "stable", "saloon");
