@@ -58,7 +58,7 @@ namespace AgeOfVillages.View
         public const float AreaCloudSize = 0.3f;
         /// <summary>A figure that is hit flinches and flashes at most this often (seconds), this strongly.</summary>
         public const float HitEvery = 0.4f;
-        public static readonly Color HitFlash = new Color(1f, 1f, 1f, 0.45f);
+        public static readonly Color HitFlash = new Color(1f, 1f, 1f, 0.1f);
 
         const float ScorchLife = 9f;
         readonly Fx[] fx = new Fx[Capacity];
@@ -280,7 +280,7 @@ namespace AgeOfVillages.View
             hatBorn[i] = ViewClock.Time;
         }
 
-        /// <summary>A quick white flash, as strong as the colour's alpha: over a figure that was hit, a blast.</summary>
+        /// <summary>A quick white flash, as strong as the colour's alpha, over a figure that was hit.</summary>
         public void Flash(Vector3 at, float size, Color color, float delay = 0f)
         {
             Add(Kind.Flash, at, at, color, 0.13f, size, delay);
@@ -637,8 +637,8 @@ namespace AgeOfVillages.View
                     }
                     case Kind.Heal:
                     {
-                        // Five small crosses rising around the figure and fading as they go.
-                        int n = low ? 3 : 5;
+                        // Three small crosses rising around the figure and fading as they go.
+                        const int n = 3;
                         for (int k = 0; k < n; k++)
                         {
                             float a = f.Seed * 0.7f + k * (Mathf.PI * 2f / n);
@@ -648,7 +648,6 @@ namespace AgeOfVillages.View
                             flashes.Billboard(p, right * 0.12f, up * 0.04f, cc);
                             flashes.Billboard(p, right * 0.04f, up * 0.12f, cc);
                         }
-                        GroundRing(f.From, 0.55f + age * 0.25f, 0.06f * fade, col);
                         break;
                     }
                     case Kind.Cross:

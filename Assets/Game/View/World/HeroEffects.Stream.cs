@@ -10,7 +10,6 @@ namespace AgeOfVillages.View
     public sealed partial class HeroEffects
     {
         static readonly Color Smoke = new Color(0.55f, 0.85f, 0.35f);
-        static readonly Color Earth = new Color(0.72f, 0.56f, 0.38f);
         static readonly Color DustBrown = new Color(0.5f, 0.37f, 0.24f, 0.8f);
         static readonly Color DustHaze = new Color(0.46f, 0.35f, 0.24f, 0.55f);
         static readonly Color DustSlash = new Color(0.55f, 0.42f, 0.28f, 0.6f);
@@ -55,7 +54,7 @@ namespace AgeOfVillages.View
             if (blast || p.effect == StreamNeighbours.FirstStun)
             {
                 var c = NeighbourView.Gift(d, 1 << e.Gold);
-                effects.Flash(at + Vector3.up * 0.5f, reach, c);
+                effects.Spark(at + Vector3.up * 0.5f, 0.5f, c);
                 effects.Ring(at, reach, c);
                 if (blast) effects.Debris(at, 0.5f, 5); else effects.Dust(at, 0.5f, 4);
                 return;
@@ -120,13 +119,7 @@ namespace AgeOfVillages.View
             switch (look)
             {
                 case "shots":
-                    for (int k = 0; k < n; k++)
-                    {
-                        float delay = k * 0.035f;
-                        effects.Shot(from, points[k], CombatEffects.Kind.Bullet, Gold, delay);
-                        effects.Spark(points[k], 0.4f, Gold, delay + 0.08f);
-                        effects.Puff(Ground(points[k]), 0.3f, 2, Earth, delay + 0.08f);
-                    }
+                    for (int k = 0; k < n; k++) effects.Shot(from, points[k], CombatEffects.Kind.Bullet, Gold, k * 0.035f);
                     effects.Muzzle(from, at, 0.6f, Gold, 0f, CombatEffects.HeroSmoke);
                     effects.Ring(at, r, Gold, 0.6f);
                     break;
@@ -135,12 +128,8 @@ namespace AgeOfVillages.View
                     effects.Ring(at, r, Hymn, 0.8f);
                     break;
                 case "spark":
-                    effects.Spark(at + Vector3.up * 1.2f, 1.4f, Palette.Electric);
-                    for (int k = 0; k < n; k++)
-                    {
-                        effects.Shot(at + Vector3.up * 1.2f, points[k], CombatEffects.Kind.Arc, Palette.Electric, k * 0.03f);
-                        effects.Flash(points[k], 0.5f, Palette.Electric, k * 0.03f);
-                    }
+                    effects.Spark(at + Vector3.up * 1.2f, 0.7f, Palette.Electric);
+                    for (int k = 0; k < n; k++) effects.Shot(at + Vector3.up * 1.2f, points[k], CombatEffects.Kind.Arc, Palette.Electric, k * 0.03f);
                     effects.Ring(at, r, Palette.Electric, 0.6f);
                     break;
                 case "blast":
@@ -165,7 +154,7 @@ namespace AgeOfVillages.View
                     break;
                 default:
                     effects.Ring(at, r, Palette.Team(owner), 0.7f);
-                    effects.Flash(at + Vector3.up, r * 0.5f, Palette.Team(owner));
+                    effects.Spark(at + Vector3.up, 0.8f, Palette.Team(owner));
                     break;
             }
         }

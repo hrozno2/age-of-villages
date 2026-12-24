@@ -283,7 +283,6 @@ namespace AgeOfVillages.View
                             effects.Shot(muzzle, target, CombatEffects.Kind.Bullet, Gold, delay);
                         }
                         effects.Spark(target, 0.45f, Gold, k * 0.07f + 0.1f);
-                        effects.Flash(target, 0.5f, Gold, k * 0.07f + 0.1f);
                     }
                     effects.Spark(muzzle, 0.7f, Gold);
                     break;
@@ -292,14 +291,8 @@ namespace AgeOfVillages.View
                 {
                     bool surgery = heroId == PlaceholderModels.SawbonesId;
                     var tone = surgery ? Healed : Hymn;
-                    float r = Mathf.Max(1f, radius);
-                    if (surgery)
-                    {
-                        // Field surgery: a green cross over the doctor, a tight ring of stitches, crosses on the patients.
-                        effects.Cross(chest + Vector3.up * 0.9f, 0.9f, Healed);
-                        effects.Ring(at, r, Healed, 0.8f);
-                    }
-                    else effects.Ring(at, r, Hymn, 0.9f); // one slow wave out to the edge of the song's reach
+                    effects.Ring(at, Mathf.Max(1f, radius), tone, 0.9f); // one slow wave out to the edge of its reach
+                    if (surgery) effects.Cross(chest + Vector3.up * 0.9f, 0.9f, Healed); // field surgery: a green cross over the doctor
                     for (int i = 0; i < n; i++)
                     {
                         var p = points[i];
@@ -318,7 +311,6 @@ namespace AgeOfVillages.View
                         var target = points[k];
                         effects.Shot(from, target, CombatEffects.Kind.Arc, Palette.Electric, k * 0.08f);
                         effects.Spark(target, 0.7f, Palette.Electric, k * 0.08f);
-                        effects.Flash(target, 0.6f, Palette.Electric, k * 0.08f);
                         var ground = target; ground.y = WorldGround.Height(target.x, target.z);
                         effects.Scorch(ground, 0.4f, k * 0.08f);
                         from = target;
@@ -340,7 +332,6 @@ namespace AgeOfVillages.View
                     effects.Slash(target, Shadow, 0.05f);
                     effects.Slash(target + Vector3.up * 0.2f, Color.white, 0.12f);
                     effects.Spark(target, 0.9f, Shadow, 0.05f);
-                    effects.Flash(target, 0.7f, Shadow, 0.05f);
                     break;
                 }
                 case "Lasso":
