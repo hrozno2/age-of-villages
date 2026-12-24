@@ -388,7 +388,7 @@ namespace AgeOfVillages.View
             {
                 infoOutputKey.text = "Trains";
                 int u = DefIndex.Unit(d, def.unlocksUnit);
-                infoOutput.text = u >= 0 ? d.units[u].name + "s" : def.unlocksUnit;
+                infoOutput.text = u >= 0 ? Plural(d.units[u].name) : def.unlocksUnit;
             }
             else
             {
@@ -396,6 +396,7 @@ namespace AgeOfVillages.View
                 infoOutput.text = "—";
             }
 
+            infoOutput.parent.EnableInClassList("hidden", infoOutput.text == "—"); // nothing to say, no row
             infoPower.text = PowerText.Of(s, d, b);
             infoPower.EnableInClassList("powered", b.Powered);
 
@@ -409,6 +410,9 @@ namespace AgeOfVillages.View
             }
             infoModifiers.text = mods.Length > 0 ? mods : "No placement bonuses";
         }
+
+        /// <summary>"Deputies", "Riders".</summary>
+        public static string Plural(string name) { return name.EndsWith("y") ? name.Substring(0, name.Length - 1) + "ies" : name + "s"; }
 
         // Wall-edge round: a click on any part of the Town Wall shows the whole wall: its level, one health for every
         // section, its gates and breaches.
@@ -647,7 +651,7 @@ namespace AgeOfVillages.View
                 case PlacementResult.NeedsRail: return "Build it within " + m.Defs.frontier.freight.switchHouse.railReach + " tiles of the rails";
                 case PlacementResult.NeedsLaneTower: return "Build it by one of your lane towers";
                 case PlacementResult.PostCap: return "No more of these: the town has its fill";
-                case PlacementResult.StreetFull: return "Main street is full: raise the town hall for another place";
+                case PlacementResult.StreetFull: return "No place for another hero stop: a bigger Town Hall gives one more";
                 case PlacementResult.NeedsOutpost: return "Build it within " + m.Defs.land.outworks.reachTiles + " tiles of one of your Outposts"; // land round
                 case PlacementResult.OutpostFull: return "This Outpost has no place left (" + m.Defs.land.outworks.places + " of " + m.Defs.land.outworks.places + ")";
                 case PlacementResult.NeedsTrees: return "Build it within " + m.Defs.land.chopReach + " tiles of standing trees"; // land round

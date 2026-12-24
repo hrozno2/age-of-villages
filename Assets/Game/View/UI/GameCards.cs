@@ -19,7 +19,7 @@ namespace AgeOfVillages.View
             if (!string.IsNullOrEmpty(bd.unlocksUnit))
             {
                 int u = DefIndex.Unit(d, bd.unlocksUnit);
-                if (u >= 0) c.Effects.Add("Trains " + d.units[u].name + "s (" + d.units[u].hp + " health, " + d.units[u].damage + " damage)");
+                if (u >= 0) c.Effects.Add("Trains " + HudController.Plural(d.units[u].name) + " (" + d.units[u].hp + " health, " + d.units[u].damage + " damage)");
             }
             if (Stream.On(s))
             {
@@ -62,13 +62,12 @@ namespace AgeOfVillages.View
             }
             BargainsText.AddTo(c, d, bd); // Hag Covens
             if (bd.workers > 0) c.Needs.Add("Staff: " + bd.workers + (bd.workers == 1 ? " worker" : " workers"));
-            if (bd.hallTier > 1) c.Needs.Add("Needs a " + BuyPanel.TierName(d, bd.hallTier) + " hall");
             if (!string.IsNullOrEmpty(bd.requiresTerrain)) c.Needs.Add("Build on " + (bd.requiresTerrain == "GoldVein" ? "a gold vein" : bd.requiresTerrain.ToLowerInvariant() + " ground"));
             if (bd.requiresPower) c.Needs.Add("Needs power: a Generator close by (Economy)");
             Want(c, d, HeroNeeds.WantBuilding(s, d, player, def));
             var p = s.Players[player];
             if (p.Wood < c.Wood * 1000 || p.Gold < c.Gold * 1000) c.Blocked = Short(p, c.Wood, c.Gold);
-            else if (bd.hallTier > TownTech.HallTier(s, player)) c.Blocked = "Needs " + BuyPanel.TierName(d, bd.hallTier);
+            else if (bd.hallTier > TownTech.HallTier(s, player)) c.Blocked = "Needs your hall to be a " + BuyPanel.TierName(d, bd.hallTier);
             TownPlanLines.AddTo(c, s, d, player, def); // loop-town: liked by, sets
             return c;
         }
@@ -132,7 +131,6 @@ namespace AgeOfVillages.View
             {
                 c.Wood = price.Wood; c.Gold = price.Gold; c.Ticks = price.Ticks;
                 foreach (var e in BuyPanel.LevelEffect(s, d, b, level).Split(new[] { ", " }, System.StringSplitOptions.None)) if (e.Length > 0) c.Effects.Add(e);
-                c.Needs.Add("Needs a " + BuyPanel.TierName(d, level + 1) + " hall");
             }
             var r = TownTech.CheckLevel(s, d, player, b.Id);
             c.Blocked = BuyPanel.Reason(r, s, d, player, b.Id, price, level + 1);
@@ -148,13 +146,15 @@ namespace AgeOfVillages.View
             if (!top)
             {
                 c.Wood = price.Wood; c.Gold = price.Gold; c.Ticks = price.Ticks;
-                c.Effects.Add("Hall tier " + (tier + 1) + ": building levels up to " + (tier + 1));
+                c.Effects.Add("Buildings can go up to level " + (tier + 1));
+                bool core = Stream.On(s);
+                if (core) c.Effects.Add("More ground to build on, and a choice on your build board");
                 int items = 0, buildings = 0, research = 0;
                 if (d.shop != null) foreach (var it in d.shop.items) if (it.tier == tier + 1) items++;
-                foreach (var bd in d.buildings) if (bd.hallTier == tier + 1) buildings++;
-                if (d.tech != null && d.tech.research != null) foreach (var rd in d.tech.research) if (rd.hallTier == tier + 1) research++;
-                if (items > 0) c.Effects.Add(items + " Hero Shop items unlock");
-                if (buildings > 0) c.Effects.Add(buildings + " buildings unlock");
+                for (int i = 0; i < d.buildings.Count; i++) if (d.buildings[i].hallTier == tier + 1 && (!core || Stream.Offered(s, d, i, player))) buildings++;
+                if (!core && d.tech != null && d.tech.research != null) foreach (var rd in d.tech.research) if (rd.hallTier == tier + 1) research++;
+                if (items > 0) c.Effects.Add(core ? "Better gear in the Hero Shop" : items + " Hero Shop items unlock");
+                if (buildings > 0) c.Effects.Add(buildings + (buildings == 1 ? " new building" : " new buildings"));
                 if (research > 0) c.Effects.Add(research + " research unlocks");
             }
             Want(c, d, HeroNeeds.WantBuilding(s, d, player, -2));

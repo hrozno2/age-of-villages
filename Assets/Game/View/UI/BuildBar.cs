@@ -153,7 +153,9 @@ namespace AgeOfVillages.View
             {
                 bool on = buttonTab[i] == tab && !buttonLocked[i];
                 buttons[i].EnableInClassList("hidden", !on);
-                if (on) count++;
+                if (!on) continue;
+                buttonSlot[i] = count++; // the number keys follow what shows, without gaps
+                buttons[i].Q<Label>(className: "build-button__key").text = count <= 9 ? count.ToString() : "";
             }
             // Fortify works on a selected camp, whose own card has it: here it would only ever be refused.
             for (int i = 0; i < fortButtons.Count; i++)
@@ -509,7 +511,7 @@ namespace AgeOfVillages.View
                 case "relaystation": return "By an Outpost: heroes riding between town and here keep their horse";
                 case "deepshaft": return "By an Outpost: a spent vein gives half again";
                 // wells
-                case "bathhouse": return "Heroes wash up: health and grit at once";
+                case "bathhouse": return "Heroes wash up: full of life at once";
                 case "apothecary": return "Hands each hero a bottle for when they are nearly down";
                 case "clocktower": return "Heroes passing have their ability ready again";
                 case "livery": return "A fresh horse: faster until the hero is hit";
