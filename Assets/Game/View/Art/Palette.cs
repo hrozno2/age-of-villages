@@ -104,8 +104,8 @@ namespace AgeOfVillages.View
 
         // The wild animals' coats, each a run of colours from the belly to the back (the last ones for tips, stripes and noses).
         static readonly Color[] coyoteCoat = { Hex(0xE8DCC4), Hex(0xCDB694), Hex(0xA8855F), Hex(0x8C7A62), Hex(0x625850), Hex(0x2B2522) };
-        static readonly Color[] bearCoat = { Hex(0x2C2017), Hex(0x463322), Hex(0x5F462F), Hex(0x7B5E40), Hex(0x9B7D57), Hex(0xC2A57A) };
-        static readonly Color[] catCoat = { Hex(0x151416), Hex(0x201F22), Hex(0x2F2D31), Hex(0x454246), Hex(0x615C5E), Hex(0x978A7E) };
+        static readonly Color[] bearCoat = { Hex(0x3D2D20), Hex(0x503B28), Hex(0x5F462F), Hex(0x7B5E40), Hex(0x9B7D57), Hex(0xC2A57A) };
+        static readonly Color[] catCoat = { Hex(0x1E1B1B), Hex(0x2C2828), Hex(0x3F3A39), Hex(0x5B5452), Hex(0x7A716C), Hex(0xA39585) };
         static readonly Color[] gatorHide = { Hex(0xD9CFA4), Hex(0xACA673), Hex(0x767A4D), Hex(0x53583A), Hex(0x3A4030), Hex(0x23271E) };
         static readonly Color[] stumpHide = { Hex(0x7E7A4C), Hex(0x8C7C60), Hex(0x6F5842), Hex(0x54412F), Hex(0x3C2E23), Hex(0x1B1512) };
         static readonly Color[] hangMoss = { Hex(0xA8A985), Hex(0x8B8F68), Hex(0x70764F), Hex(0x575D3D), Hex(0x41462E), Hex(0x2C2F21) };
