@@ -44,7 +44,7 @@ namespace AgeOfVillages.View
             int waiting = free > 0 && handSetShort ? free : 0;
             if (waiting == shownNote) return;
             note.EnableInClassList("hidden", waiting == 0);
-            note.text = waiting + (waiting == 1 ? " free worker" : " free workers") + " - select a building and press +";
+            note.text = waiting + (waiting == 1 ? " free worker" : " free workers") + (AgeOfVillages.Sim.Stream.On(s) ? " - select a building and mark it Priority" : " - select a building and press +");
             shownNote = waiting;
         }
     }

@@ -50,8 +50,6 @@ namespace AgeOfVillages.Sim
         public int kindCap, copyPercent;
         /// <summary>Heroes: how far and how much their shots hit the soldiers round the target, the percent their abilities do more, and how near a hero leads soldiers and by how much.</summary>
         public int heroSplash, heroSplashPercent, heroSplashPerLevel, heroSplashPerItem, toughPerLevel, toughPerItem, toughMost, abilityPercent, captainReach, captainPercent;
-        /// <summary>A building at its top level sends every eliteEvery-th soldier as an elite with elitePercent more health and damage.</summary>
-        public int eliteEvery, elitePercent;
         /// <summary>No hero gold (see StreamItems): percent of an item's price added to its town cost, and percent of what a hero earns that goes to its town.</summary>
         public int itemPricePercent, heroGoldHomePercent;
         /// <summary>Gold the town keeps for its buildings: the shop starts an item only with this much left over (0: the shop's own).</summary>
@@ -84,6 +82,13 @@ namespace AgeOfVillages.Sim
     public sealed class SetBuildingLane : Command
     {
         public int BuildingId, Lane;
+    }
+
+    /// <summary>The core game: marks one of the player's buildings that take workers as Priority, or clears the mark.</summary>
+    public sealed class SetPriority : Command
+    {
+        public int BuildingId;
+        public bool On;
     }
 
     /// <summary>Sends every new soldier of the town down one trail for a while.</summary>
@@ -152,6 +157,34 @@ namespace AgeOfVillages.Sim
         }
 
         /// <summary>
+        /// Owner, 24 Dec: no workers by hand in the core game, only a Priority mark. Every marked building that can work
+        /// is filled first, from the free people or, with none left, one at a time from the unmarked workplace that has
+        /// the most.
+        /// </summary>
+        internal static void Prioritise(MatchState s, GameDefs d, int[] assigned, int[] available)
+        {
+            foreach (var b in s.Buildings)
+            {
+                if (!b.Priority || b.HandSet || !b.Complete || b.Owner < 0 || b.Owner >= available.Length || !EconomySystem.CanWork(s, d, d.buildings[b.Def], b)) continue;
+                b.Opened = true;
+                while (b.Assigned < d.buildings[b.Def].workers)
+                {
+                    if (available[b.Owner] <= assigned[b.Owner])
+                    {
+                        Building from = null;
+                        foreach (var o in s.Buildings)
+                            if (o.Owner == b.Owner && !o.Priority && !o.HandSet && o.Assigned > 0 && (from == null || o.Assigned > from.Assigned)) from = o;
+                        if (from == null) break;
+                        from.Assigned--;
+                        assigned[b.Owner]--;
+                    }
+                    b.Assigned++;
+                    assigned[b.Owner]++;
+                }
+            }
+        }
+
+        /// <summary>
         /// Every finished soldier building nobody has set by hand gets its first worker before anything else, from the free
         /// people or, with none left, from the workplace that has the most.
         /// </summary>
@@ -165,7 +198,7 @@ namespace AgeOfVillages.Sim
                 {
                     Building from = null;
                     foreach (var o in s.Buildings)
-                        if (o.Owner == b.Owner && !o.HandSet && o.Assigned > 1 && (from == null || o.Assigned > from.Assigned)) from = o;
+                        if (o.Owner == b.Owner && !o.HandSet && !o.Priority && o.Assigned > 1 && (from == null || o.Assigned > from.Assigned)) from = o;
                     if (from == null) continue;
                     from.Assigned--;
                     assigned[b.Owner]--;
@@ -228,6 +261,15 @@ namespace AgeOfVillages.Sim
             {
                 var b = On(s) && lane.Lane >= 0 && lane.Lane <= Lanes.Count(s.Map) ? s.Buildings.Find(x => x.Id == lane.BuildingId) : null;
                 if (b != null && b.Owner == lane.Player && Post(s, b.Id) != null) Post(s, b.Id).Lane = lane.Lane;
+                return true;
+            }
+            if (c is SetPriority mark)
+            {
+                var b = On(s) ? s.Buildings.Find(x => x.Id == mark.BuildingId) : null;
+                if (b == null || b.Owner != mark.Player || d.buildings[b.Def].workers <= 0) return true;
+                if (mark.On && s.Demolish != null && s.Demolish.Ids.Contains(b.Id)) return true; // coming down: nobody goes back
+                b.Priority = mark.On;
+                if (mark.On) b.HandSet = false; // an unstaffed shop marked Priority takes its people now
                 return true;
             }
             if (StreamSpoils.Apply(s, d, c) || StreamUpgrades.Apply(s, d, c) || StreamPlaces.Apply(s, d, c) || StreamSquadPath.Apply(s, d, c) || BuildBoard.Apply(s, d, c)) return true;
@@ -323,12 +365,11 @@ namespace AgeOfVillages.Sim
             string row = d.units[unit].preferredRow;
             int line = row == "Back" ? d.rules.boardRows - 1 : row == "Middle" ? d.rules.boardRows / 2 : 0;
             int wide = Math.Max(1, d.rules.boardCols / Lanes.Count(s.Map));
-            bool elite = TownTech.Level(s, b) >= d.tech.maxLevel && s.HouseRules.Posts.Exists(x => x.Building == b.Id && x.Turn % d.houseRules.stream.eliteEvery == d.houseRules.stream.eliteEvery - 1);
-            int better = (elite ? d.houseRules.stream.elitePercent : 0) + d.houseRules.stream.levelPercent * (TownTech.Level(s, b) - 1) + d.houseRules.stream.towerPercent * FallenTowers(s, d, b.Owner, lane);
+            int better = d.houseRules.stream.levelPercent * (TownTech.Level(s, b) - 1) + d.houseRules.stream.towerPercent * FallenTowers(s, d, b.Owner, lane);
             var kind = StreamKinds.Of(d, unit);
             if (kind != null) better += StreamKinds.SchoolPercent(s, d, b.Owner, kind.school);
             int hpBetter = better + StreamUpgrades.Percent(s, d, b.Owner, kind, "hp"), dmgBetter = better + StreamUpgrades.Percent(s, d, b.Owner, kind, "damage");
-            return WaveSystem.Field(s, d, b.Owner, line * d.rules.boardCols + lane * wide + s.NextEntityId % wide, unit, lane, elite ? 2 : 1, tile, hpBetter, dmgBetter, 0);
+            return WaveSystem.Field(s, d, b.Owner, line * d.rules.boardCols + lane * wide + s.NextEntityId % wide, unit, lane, 1, tile, hpBetter, dmgBetter, 0);
         }
 
         /// <summary>
