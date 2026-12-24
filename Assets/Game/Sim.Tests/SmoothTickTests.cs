@@ -315,10 +315,11 @@ namespace AgeOfVillages.Sim.Tests
             Assert.AreEqual(0, made[made.Length / 2], "bytes in the middle one of 200 ticks; the most: " + made[made.Length - 1]);
         }
 
-        // Where everybody stands is looked up once, before the first one takes aim.
+        // Where everybody stands is looked up once, before the first one takes aim; and a building is looked for by its
+        // number the short way, which needs them in the order of their numbers.
         [TestCase("orc", "elf")]
         [TestCase("glacian", "hag")]
-        public void NobodyComesOrMovesWhileTheyFight(string one, string other)
+        public void NobodyComesOrMovesWhileTheyFightAndTheBuildingsStandInOrder(string one, string other)
         {
             var session = new MatchSession(MapLayout.Badlands, 5, 5, 0, TestWorld.LoadDefs(), races: new[] { one, other }, houseRules: Stream.Id) { BotPlaysHuman = true };
             var s = session.Match.State;
@@ -331,6 +332,7 @@ namespace AgeOfVillages.Sim.Tests
                 foreach (var u in s.Units) stood.Add(u.Id, u.Pos);
                 CombatSystem.Step(s, session.Match.Defs);
                 foreach (var u in s.Units) if (!stood.TryGetValue(u.Id, out var at) || at.X != u.Pos.X || at.Y != u.Pos.Y) Assert.Fail("fighter " + u.Id + " in tick " + s.Tick);
+                for (int b = 1; b < s.Buildings.Count; b++) if (s.Buildings[b].Id <= s.Buildings[b - 1].Id) Assert.Fail("building " + s.Buildings[b].Id + " in tick " + s.Tick);
             }
         }
 
