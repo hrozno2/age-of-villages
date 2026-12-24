@@ -238,7 +238,7 @@ namespace AgeOfVillages.View
             var units = TownPlan.LikedUnits(d, h.Def);
             var names = new List<string>();
             foreach (int u in units) names.Add(d.units[u].name + "s");
-            if (names.Count > 0) c.WantedBy.Add("Fights best with " + string.Join(" and ", names) + " in its lane (its face is on their creep board stack)");
+            if (names.Count > 0) c.WantedBy.Add("Fights best with " + string.Join(" and ", names) + " in its trail (its face is on their creep board stack)");
             c.Hint = "Each gives its bonus while the town has it; boons are picked at the Meeting House.";
             return c;
         }
@@ -298,7 +298,7 @@ namespace AgeOfVillages.View
             var names = new List<string>();
             foreach (int u in units) names.Add(d.units[u].name + "s");
             var style = TownPlan.Style(d, h.Def);
-            if (names.Count > 0) c.WantedBy.Add("Fights best with " + string.Join(" and ", names) + " in its lane");
+            if (names.Count > 0) c.WantedBy.Add("Fights best with " + string.Join(" and ", names) + " in its trail");
             if (style != null) c.Hint = style.name + ": " + style.text;
             return c;
         }

@@ -667,7 +667,7 @@ namespace AgeOfVillages.View
                 case PlacementResult.TownWallOnly: return "Here the Town Wall is bought and upgraded as one piece (Defence tab)";
                 // content wave
                 case PlacementResult.NeedsRail: return "Build it within " + m.Defs.frontier.freight.switchHouse.railReach + " tiles of the rails";
-                case PlacementResult.NeedsLaneTower: return "Build it by one of your lane towers";
+                case PlacementResult.NeedsLaneTower: return "Build it by one of your trail towers";
                 case PlacementResult.PostCap: return "No more of these: the town has its fill";
                 case PlacementResult.StreetFull: return "No place for another hero stop: a bigger Town Hall gives one more";
                 case PlacementResult.NeedsOutpost: return "Build it within " + m.Defs.land.outworks.reachTiles + " tiles of one of your Outposts"; // land round

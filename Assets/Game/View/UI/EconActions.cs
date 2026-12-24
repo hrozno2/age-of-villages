@@ -93,7 +93,7 @@ namespace AgeOfVillages.View
                 Card = () =>
                 {
                     var card = new CardInfo { Title = "Hired hands", Icon = "board", Food = r.hireFood };
-                    card.Effects.Add("+" + r.hireTokens + " " + unit + " tokens for " + Minutes(r.hireTicks) + ": more creeps walk your lanes");
+                    card.Effects.Add("+" + r.hireTokens + " " + unit + " tokens for " + Minutes(r.hireTicks) + ": more creeps walk your trails");
                     card.Effects.Add("Place them on the board like any token; each creep still costs its spawn price");
                     card.Effects.Add("Then a " + Minutes(r.hireCooldownTicks) + " wait before hiring again");
                     card.Blocked = Why(c, EconSystem.CheckHire(c.S, d, c.Player), new TechPrice(), EconSystem.Side(c.S, c.Player).HireTicks, EconSystem.Side(c.S, c.Player).HireCooldown);

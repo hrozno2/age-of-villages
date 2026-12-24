@@ -239,7 +239,7 @@ namespace AgeOfVillages.View
         {
             int n = 0;
             for (int i = 0; i < s.TeamSize; i++) if ((s.Objective.Sent[me] & (1 << i)) != 0) n++;
-            return n == 0 ? "you hold the lanes" : n + (n == 1 ? " of yours rides" : " of yours ride");
+            return n == 0 ? "you hold the trails" : n + (n == 1 ? " of yours rides" : " of yours ride");
         }
 
         static string EventLine(Match m)
