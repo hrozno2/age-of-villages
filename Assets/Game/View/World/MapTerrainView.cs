@@ -17,6 +17,8 @@ namespace AgeOfVillages.View
     public static class MapTerrainView
     {
         const float Lift = 0.03f;
+        /// <summary>How high the top of a bridge's planks lies over the earth (every other one a finger higher or lower).</summary>
+        public const float DeckHigh = 0.14f;
 
         /// <summary>The layout a map was made as, so the view rebuilds when one family map follows another.</summary>
         public static MapLayout LayoutOf(MapDef map) { return map.Features != null ? map.Features.Shape : map.Layout; }
@@ -92,7 +94,7 @@ namespace AgeOfVillages.View
 
             var capShader = mesa && relief.GroundCaps && TerrainDetail.Tuning.groundShader ? Resources.Load<Shader>("DesertGround") : null;
             var caps = capShader != null && capShader.isSupported ? new ReliefMesh() : solid; // the tops, as open country
-            if (mesa) relief.BuildRock(map, solid, caps);
+            if (mesa) relief.BuildRock(map, low, solid, caps);
             if (dune) Patch(solid, map, t => t == Sim.Terrain.Dune, perTile, 0.012f, MapRelief.DuneV);
             if (water)
             {
@@ -176,7 +178,7 @@ namespace AgeOfVillages.View
                     int k = v.Count;
                     for (int i = 0; i < count; i++)
                     {
-                        v.Add(new Vector3(p[i].x, WorldGround.Height(p[i].x, p[i].z) + Lift, p[i].z));
+                        v.Add(new Vector3(p[i].x, WorldGround.Earth(p[i].x, p[i].z) + Lift, p[i].z));
                         n.Add(Vector3.up);
                         u.Add(Uv(p[i]));
                     }
@@ -201,7 +203,7 @@ namespace AgeOfVillages.View
         static Vector3 Shore(Vector3 p, Vector2 outward, float reach, float lift)
         {
             float x = p.x + outward.x * reach, z = p.z + outward.y * reach;
-            return new Vector3(x, WorldGround.Height(x, z) + lift, z);
+            return new Vector3(x, WorldGround.Earth(x, z) + lift, z);
         }
 
         // A flat patch with a rounded outline over the tiles of one kind, in one row of the relief texture.
@@ -211,7 +213,7 @@ namespace AgeOfVillages.View
             f.March(0.5f, null, null,
                 (p, count) =>
                 {
-                    for (int i = 0; i < count; i++) p[i].y = WorldGround.Height(p[i].x, p[i].z) + lift;
+                    for (int i = 0; i < count; i++) p[i].y = WorldGround.Earth(p[i].x, p[i].z) + lift;
                     for (int i = 1; i + 1 < count; i++)
                         solid.Tri(p[0], p[i], p[i + 1], PatchUV(p[0], row), PatchUV(p[i], row), PatchUV(p[i + 1], row), Vector3.up);
                 }, null);
@@ -233,7 +235,7 @@ namespace AgeOfVillages.View
         static void Deck(MeshKit kit, MapDef map, Crossing c)
         {
             var mid = WorldSpace.TileCenter(c.Centre);
-            float top = WorldGround.Height(mid.x, mid.z) + Lift;
+            float top = WorldGround.Earth(mid.x, mid.z) + Lift;
             if (c.Lane < 0)
             {
                 foreach (int t in c.Tiles) kit.Block(new Vector3(t % map.Width + 0.5f, top, t / map.Width + 0.5f), new Vector3(1.02f, 0.12f, 1.02f), Swatch.TimberDark, Swatch.Plank);

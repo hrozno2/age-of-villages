@@ -204,6 +204,46 @@ namespace AgeOfVillages.View.Tests
             StreamBoard.SetOpen(false);
         }
 
+        // Veins and herds never run out, and a tree gives a camp four times what it holds: the card by the pointer, over the
+        // place itself and with its camp about to be built there, names no amount and no minutes.
+        [UnityTest, Timeout(300000)]
+        public IEnumerator TheCardByThePointerPromisesOnlyWhatTheGroundGives()
+        {
+            MatchLaunch.StartSkirmish(new SkirmishSetup { Layout = MapLayout.Badlands, Seed = 3, HouseRules = "stream" });
+            yield return null;
+            yield return SimWait.SceneStarted();
+            var m = Object.FindAnyObjectByType<MatchRunner>().Match;
+            var s = m.State; var d = m.Defs;
+            var hud = Object.FindAnyObjectByType<HudController>();
+            var placement = Object.FindAnyObjectByType<PlacementController>();
+            var mouse = TheMouse();
+            var card = hud.Root.Q("land-hover");
+            foreach (var (kind, there, building) in new[]
+            {
+                (Resource.Gold, "^Gold vein: never runs out$", "^Never runs out$"),
+                (Resource.Food, "^Herds and berries: never run out$", "^Never runs out$"),
+                (Resource.Wood, "^[1-9][0-9]*% of the wood here is left\nRight-click: your builder cuts here$", "^[1-9][0-9]*% of its wood is left$"),
+            })
+            {
+                Assert.IsTrue(ActionShotsTest.Nearest(s.Map, kind, TownLookViewTest.HallCentre(m, 0), out var at));
+                if (kind == Resource.Wood)
+                    at = WorldSpace.TileCenter(Enumerable.Range(0, s.Map.Tiles.Length).Select(i => new TilePos(i % s.Map.Width, i / s.Map.Width))
+                        .Where(t => Land.WoodAt(s, t.X, t.Y) > 0).OrderBy(t => (WorldSpace.TileCenter(t) - at).sqrMagnitude).First());
+                Object.FindAnyObjectByType<RtsCamera>().LookAt(at, 18f);
+                yield return null; yield return null;
+                yield return MouseAt(mouse, Camera.main.WorldToScreenPoint(at), false);
+                yield return new WaitForSecondsRealtime(0.4f);
+                Assert.IsTrue(Shown(card), kind + ": the card shows");
+                StringAssert.IsMatch(there, card.Q<Label>().text);
+                yield return Shot(hud.GetComponent<UIDocument>(), "pointer-" + kind, Screen.width, Screen.height);
+                placement.Begin(Enumerable.Range(0, d.buildings.Count).First(b => Gathering.CampResource(d, b) == kind && Stream.Offered(s, d, b)));
+                yield return new WaitForSecondsRealtime(0.4f);
+                StringAssert.IsMatch(building, card.Q<Label>().text);
+                yield return Shot(hud.GetComponent<UIDocument>(), "pointer-camp-" + kind, Screen.width, Screen.height);
+                placement.Cancel();
+            }
+        }
+
         // The panel over the world at this size.
         static IEnumerator Shot(UIDocument doc, string name, int w, int h)
         {
