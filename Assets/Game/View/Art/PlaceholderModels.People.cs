@@ -137,7 +137,7 @@ namespace AgeOfVillages.View
             {
                 case Headgear.Horned: // a hide cap with a bull's horns
                     f.Blob(P(0f, 0.005f, -0.005f), new Vector3(0.108f, 0.08f, 0.112f) * k, 7, 4, hatNow);
-                    f.Cylinder(P(0f, -0.03f, -0.003f), 0.116f * k, 0.114f * k, 0.042f * k, 8, team, team, false);
+                    Hoop(Matrix4x4.Translate(P(0f, -0.01f, -0.004f)), 0.114f * k, 0.02f * k, 8, team);
                     for (int side = -1; side <= 1; side += 2) Curl(P(side * 0.085f, 0.02f, 0f), P(side * 0.23f, 0.035f, 0.01f), P(side * 0.28f, 0.2f, 0.04f), 0.04f * k, 0.007f * k, Swatch.Canvas);
                     break;
                 case Headgear.Hood: // its long point swept back
@@ -152,7 +152,7 @@ namespace AgeOfVillages.View
                     break;
                 case Headgear.Crest: // a white helm, a gold wing swept back over each ear
                     f.Blob(P(0f, 0f, -0.008f), new Vector3(0.1f, 0.088f, 0.106f) * k, 7, 4, hatNow);
-                    f.Cylinder(P(0f, -0.028f, 0f), 0.11f * k, 0.108f * k, 0.036f * k, 8, team, team, false);
+                    Hoop(Matrix4x4.Translate(P(0f, -0.012f, -0.006f)), 0.108f * k, 0.018f * k, 8, team);
                     for (int side = -1; side <= 1; side += 2)
                         Fin(P(side * 0.1f, -0.02f, 0.08f), P(side * 0.22f, 0.24f, -0.16f), P(side * 0.16f, 0.07f, -0.2f), P(side * 0.11f, -0.02f, -0.06f), 0.03f * k, Swatch.GoldFleck);
                     break;

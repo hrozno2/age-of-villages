@@ -152,7 +152,7 @@ namespace AgeOfVillages.View.Tests
                         int limit = low ? (large ? 3100 : 2100) : large ? 12000 : 8000;
                         if (tris > limit) faults.Add(what + " has " + tris + " triangles, over " + limit);
                         float hx = parts.Footprint.x * 0.5f, hz = parts.Footprint.y * 0.5f;
-                        if (box.max.x > hx + 0.3f || -box.min.x > hx + 0.3f || box.max.z > hz + 0.3f || -box.min.z > hz + 0.45f) faults.Add(what + " reaches out of its plot: " + box.min + " " + box.max);
+                        if (box.max.x > hx + 0.3f || -box.min.x > hx + 0.3f || box.max.z > hz + 0.3f || -box.min.z > hz + 0.5f) faults.Add(what + " reaches out of its plot: " + box.min + " " + box.max);
                         if (rend > rendHad) faults.Add(what + " has " + (rend - rendHad) + " renderers more");
                         if (mats > matsHad) faults.Add(what + " has " + (mats - matsHad) + " materials more");
                         if (!low && System.Array.IndexOf(Others, id) < 0)

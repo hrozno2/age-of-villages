@@ -35,15 +35,15 @@ namespace AgeOfVillages.View
             new TownLook { Id = "silverleaf", Paint = LookPaint(walls: Swatch.Birch, roofs: Swatch.IceStone, trim: Swatch.IceDark, paint: Swatch.Brass, boards: Swatch.Birch, timber: Swatch.Birch, stone: Swatch.IceStone, brick: Swatch.IceStone), Roof = SilverRoof, Dress = SilverDress },
             new TownLook { Id = "leafsails", Paint = LookPaint(walls: Swatch.Birch, roofs: Swatch.Hay, trim: Swatch.Timber, paint: Swatch.Crop, boards: Swatch.Plank, timber: Swatch.Birch), Roof = SailRoof, Dress = SailDress },
             // Glacians
-            new TownLook { Id = "icegate", Paint = LookPaint(walls: Swatch.IceDark, roofs: Swatch.SkinGlacian, trim: Swatch.IceStone, timber: Swatch.IceDark), Roof = IceGateRoof, Dress = IceGateDress },
-            new TownLook { Id = "rimewall", Paint = LookPaint(walls: Swatch.IceStone, roofs: Swatch.Snow, trim: Swatch.SkinGlacian, paint: Swatch.IceStone), Roof = RimeRoof, Dress = RimeDress },
-            new TownLook { Id = "snowdrift", Paint = LookPaint(walls: Swatch.Timber, roofs: Swatch.Snow, trim: Swatch.TimberDark, paint: Swatch.Snow, boards: Swatch.Weathered, timber: Swatch.TimberDark), Roof = DriftRoof, Dress = DriftDress },
+            new TownLook { Id = "icegate", Paint = LookPaint(walls: Swatch.IceDark, roofs: Swatch.SkinGlacian, trim: Swatch.IceStone, timber: Swatch.IceDark, stone: Swatch.IceStone, brick: Swatch.IceStone), Roof = IceGateRoof, Dress = IceGateDress },
+            new TownLook { Id = "rimewall", Paint = LookPaint(walls: Swatch.IceStone, roofs: Swatch.Snow, trim: Swatch.SkinGlacian, paint: Swatch.IceStone, stone: Swatch.IceStone, brick: Swatch.IceStone), Roof = RimeRoof, Dress = RimeDress },
+            new TownLook { Id = "snowdrift", Paint = LookPaint(walls: Swatch.Timber, roofs: Swatch.Snow, trim: Swatch.TimberDark, paint: Swatch.Snow, boards: Swatch.Weathered, timber: Swatch.TimberDark, stone: Swatch.IceStone, brick: Swatch.IceStone), Roof = DriftRoof, Dress = DriftDress },
             // Ancient Elves
             new TownLook { Id = "stormcopper", Paint = LookPaint(walls: Swatch.Birch, roofs: Swatch.Copper, trim: Swatch.Copper, paint: Swatch.Snow), Roof = StormRoof, Dress = StormDress },
             new TownLook { Id = "glassgrid", Paint = LookPaint(walls: Swatch.Snow, roofs: Swatch.SkinGlacian, trim: Swatch.GoldFleck, paint: Swatch.GoldFleck), Roof = GlassRoof, Dress = GlassDress },
             new TownLook { Id = "lanternarch", Paint = LookPaint(walls: Swatch.Snow, roofs: Swatch.Lapis, trim: Swatch.IceStone, paint: Swatch.Lapis), Roof = LanternRoof, Dress = LanternDress },
             // Hags
-            new TownLook { Id = "kettlesmoke", Paint = LookPaint(walls: Swatch.TimberDark, roofs: Swatch.Iron, trim: Swatch.FeltBlack, paint: Swatch.Juniper), Roof = KettleRoof, Dress = KettleDress },
+            new TownLook { Id = "kettlesmoke", Paint = LookPaint(walls: Swatch.Iron, roofs: Swatch.Iron, trim: Swatch.FeltBlack, paint: Swatch.Copper, brick: Swatch.Iron), Roof = KettleRoof, Dress = KettleDress },
             new TownLook { Id = "crookedthatch", Paint = LookPaint(walls: Swatch.Duster, roofs: Swatch.Hay, trim: Swatch.Bark, paint: Swatch.Bark), Roof = ThatchRoof, Dress = ThatchDress },
             new TownLook { Id = "nightstalls", Paint = LookPaint(walls: Swatch.Bark, roofs: Swatch.BogWater, trim: Swatch.TimberDark, paint: Swatch.Hay, cloth: Swatch.BogWater), Roof = StallRoof, Dress = StallDress },
         };

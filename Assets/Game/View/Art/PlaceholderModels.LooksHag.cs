@@ -50,7 +50,7 @@ namespace AgeOfVillages.View
         {
             SideBanner(at);
             if (at.Kind == LookKind.Field || at.Kind == LookKind.Tower) return;
-            if (at.Kind != LookKind.Hall) at.Top = Mathf.Max(at.Top, BentStack(at.Back(0.12f), at.Top * 1.05f, 0.07f));
+            if (at.Kind != LookKind.Hall) at.Top = Mathf.Max(at.Top, BentStack(at.Back(0.12f), at.Top * 0.85f, 0.07f));
             if (!at.Big) return;
             Cauldron(new Vector3(at.Hx - 0.3f, 0f, -at.Hz + 0.24f), 0.26f);
             if (at.Level > 1 && at.Kind == LookKind.Soldier) Cauldron(at.Back(0.26f), 0.3f);
@@ -115,7 +115,7 @@ namespace AgeOfVillages.View
             for (int side = -1; side <= 1; side += 2) body.Beam(new Vector3(x + side * w * 0.46f, 0f, z), new Vector3(x + side * w * 0.46f, y, z), 0.05f, Swatch.Bark);
             body.Drape((u, v) => new Vector3(x + (u - 0.5f) * w, y + 0.24f * (1f - v) - 0.05f * Mathf.Sin(v * Mathf.PI), z + 0.42f - 0.52f * v), 5, body.Fine ? 4 : 2, StallStripe, Vector3.up, true);
             body.Block(new Vector3(x, 0.28f, z + 0.12f), new Vector3(w * 0.9f, 0.08f, 0.24f), Swatch.Bark);
-            for (int i = 0; i < 3; i++) body.Cylinder(new Vector3(x + (i - 1) * w * 0.27f, 0.36f, z + 0.1f), 0.05f, 0.04f, 0.12f, 6, i == 1 ? Swatch.Electric : Swatch.HagGlow, Swatch.Bark);
+            for (int i = 0; i < 3 && body.Fine; i++) body.Cylinder(new Vector3(x + (i - 1) * w * 0.27f, 0.36f, z + 0.1f), 0.05f, 0.04f, 0.12f, 6, i == 1 ? Swatch.Electric : Swatch.HagGlow, Swatch.Bark);
             // A string of lamps from the ridge down to a pole at the other corner.
             var from = RoofTop(at); var to = new Vector3(-at.Hx + 0.08f, y + 0.2f, z);
             body.Beam(new Vector3(to.x, 0f, to.z), to, 0.05f, Swatch.Bark);
