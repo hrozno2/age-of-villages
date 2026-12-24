@@ -81,7 +81,8 @@ namespace AgeOfVillages.View
             c.Title += " of " + cap;
             if (i == 0 && Stream.On(s)) c.Effects.Add("Your people eat " + PopulationSystem.FoodEatenPerMinute(p, d) / 1000 + " a minute. While there is food and room, more people come. A Homestead makes more.");
             c.Effects.Add("Your town keeps up to " + cap + " of each resource");
-            if (EconSystem.Full(s, d, player, Kinds[i])) c.Blocked = StorageFullLine;
+            if (Stream.On(s)) c.Hint = StreamColumn.Says(d);
+            else if (EconSystem.Full(s, d, player, Kinds[i])) c.Blocked = StorageFullLine;
             else c.Hint = "Grow the Town Hall or build Depots to keep more.";
             return c;
         }

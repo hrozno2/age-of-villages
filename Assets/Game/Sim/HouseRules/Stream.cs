@@ -53,6 +53,8 @@ namespace AgeOfVillages.Sim
         public int ghostTick;
         /// <summary>Ticks the risen Red Ghost stands unfought before it charges; from High noon soldiers march noonSpeedPercent faster each step, at most noonSpeedMost (see StreamLate).</summary>
         public int ghostChargeTicks, noonSpeedPercent, noonSpeedMost;
+        /// <summary>The column of wagons a full store sends out (see StreamColumn).</summary>
+        public ColumnRules column;
         public List<StreamBrew> brews;
         public StreamLegend legend;
         /// <summary>The carrier that takes finished items to the front by itself; what it carries is lost with it.</summary>
@@ -378,6 +380,7 @@ namespace AgeOfVillages.Sim
             StreamUpgrades.Step(s);
             StreamSpoils.Step(s, d);
             StreamLate.Step(s, d);
+            StreamColumn.Step(s, d);
             StreamHeroes.Step(s, d);
             StreamPlaces.Step(s, d);
             StreamSquadPath.Step(s, d);

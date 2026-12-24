@@ -64,6 +64,10 @@ for where in sys.argv[1:]:
               + "; any time at all: " + ", ".join("%s %d of %d towns" % (k, sum(m["full"][p * 3 + AT[k]] > 0 for m, p in ss), len(ss)) for k in KINDS))
         what = sorted({k for m, _ in ss for k in m["bought"]})
         print("bought after minute 10, a town: " + "; ".join("%s %s" % (w, " ".join("%d %s" % (n, k) for k in KINDS for n in [round(sum(m["bought"].get(w, [0] * 6)[p * 3 + AT[k]] for m, p in ss) / len(ss))] if n)) for w in what))
+        sent = [m.get("columns", [[], []])[p] for m, p in ss]
+        if any(sent):
+            print("wagon columns: %.1f a town, %d of %d towns sent one, the first at minute %.1f (median), %d before minute 8" % (
+                  sum(map(len, sent)) / len(ss), sum(map(bool, sent)), len(ss), share([c[0] / 600 for c in sent if c], .5), sum(t < 4800 for c in sent for t in c)))
         done = [m["done"][p] / 600 for m, p in ss if m["done"][p] > 0]
         if done:
             print("nothing left to buy once: %d of %d towns, median minute %.1f (quarters %.1f to %.1f)" % (len(done), len(ss), share(done, .5), share(done, .25), share(done, .75)))

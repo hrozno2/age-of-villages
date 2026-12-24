@@ -538,7 +538,7 @@ namespace AgeOfVillages.Sim
         }
 
         // A charge: soldiers of one kind out of the town's end of the trail with the most enemy soldiers on it.
-        internal static void Charge(MatchState s, GameDefs d, int p, string kindId, int count)
+        internal static void Charge(MatchState s, GameDefs d, int p, string kindId, int count, HouseRuleEventKind news = HouseRuleEventKind.Stampede)
         {
             int unit = DefIndex.Unit(d, kindId), lane = BusiestTrail(s, p);
             if (unit < 0) return;
@@ -556,7 +556,7 @@ namespace AgeOfVillages.Sim
                 WaveSystem.Field(s, d, p, lane * wide + s.NextEntityId % wide, unit, lane, 1, tile, better, better, 0);
                 sent++;
             }
-            s.HouseRules.Add(new HouseRuleEvent { Tick = s.Tick, Kind = HouseRuleEventKind.Stampede, Player = p, Hero = lane, Gold = sent, At = Geo.TileCenter(at) });
+            s.HouseRules.Add(new HouseRuleEvent { Tick = s.Tick, Kind = news, Player = p, Hero = lane, Gold = sent, At = Geo.TileCenter(at) });
         }
 
         // Lightning, a frost, a summons: it finds the enemy soldiers of the busiest trail that came nearest the town. None there: it waits for some.

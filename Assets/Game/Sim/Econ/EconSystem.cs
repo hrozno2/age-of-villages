@@ -488,12 +488,12 @@ namespace AgeOfVillages.Sim
 
         // ---------------- Storage and point yields ----------------
 
-        /// <summary>Whole units of each resource the player can keep: by hall tier, plus each complete Depot by its level. int.MaxValue off Badlands.</summary>
+        /// <summary>Whole units of each resource the player can keep: by hall tier (the core game: always the same), plus each complete Depot by its level. int.MaxValue off Badlands.</summary>
         public static int StorageCap(MatchState s, GameDefs d, int player)
         {
             if (!Active(s, d) || d.econ.storage == null || d.econ.storage.hall == null || d.econ.storage.hall.Count == 0) return int.MaxValue;
             var st = d.econ.storage;
-            int cap = LevelAt(st.hall, TownTech.HallTier(s, player), 0);
+            int cap = Stream.On(s) ? d.houseRules.stream.column.store : LevelAt(st.hall, TownTech.HallTier(s, player), 0);
             foreach (var b in s.Buildings)
                 if (b.Owner == player && b.Complete && b.Hp > 0 && Gathering.IsDepot(d, b.Def)) cap += LevelAt(st.depot, TownTech.Level(s, b), 0);
             return cap;

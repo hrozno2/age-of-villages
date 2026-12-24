@@ -19,6 +19,8 @@ namespace AgeOfVillages.Sim.Tests
         readonly int[] full = new int[6];
         // The tick each town had everything it can have once (0: never).
         readonly int[] done = new int[2];
+        // The ticks each town's full stores sent a column of wagons.
+        readonly List<int>[] columns = { new List<int>(), new List<int>() };
         readonly SortedDictionary<string, int[]> bought = new SortedDictionary<string, int[]>(StringComparer.Ordinal);
         readonly HashSet<string> seen = new HashSet<string>();
         int[] was = new int[6];
@@ -40,6 +42,13 @@ namespace AgeOfVillages.Sim.Tests
             }
             foreach (var j in s.HouseRules.Researching)
                 if (seen.Add("u" + j.Player + " " + j.Upgrade)) Bought(s, gone, "upgrades", j.Player, 0, d.houseRules.stream.upgrades[j.Upgrade].costWood, d.houseRules.stream.upgrades[j.Upgrade].costGold);
+            foreach (var e in s.HouseRules.Events)
+            {
+                if (e.Kind != HouseRuleEventKind.Column || !seen.Add("c" + e.Player + " " + e.Tick)) continue;
+                columns[e.Player].Add(e.Tick);
+                int cost = d.houseRules.stream.column.cost, from = Enumerable.Range(0, 3).OrderByDescending(k => gone[e.Player * 3 + k]).First();
+                Bought(s, gone, "wagon columns", e.Player, from == 0 ? cost : 0, from == 1 ? cost : 0, from == 2 ? cost : 0);
+            }
             for (int p = 0; p < 2; p++)
             {
                 if (seen.Add("r" + p + " " + s.Econ.Sides[p].Repairs) && s.Econ.Sides[p].Repairs > 0) Bought(s, gone, "tower repairs", p, 0, d.econ.helps.repairWood, 0);
@@ -79,7 +88,7 @@ namespace AgeOfVillages.Sim.Tests
             string List(IEnumerable<int> xs) { return "[" + string.Join(",", xs) + "]"; }
             return "STOCK {\"seed\":" + r.Seed + ",\"levels\":[\"" + r.Levels[0] + "\",\"" + r.Levels[1] + "\"],\"races\":[\"" + r.Race[0] + "\",\"" + r.Race[1] + "\"],\"ticks\":" + r.Tick
                 + ",\"winner\":" + r.WinnerSide + ",\"sundown\":" + (r.Sundown ? 1 : 0) + ",\"ahead8\":" + BalanceHarness.Ahead(r, BalanceHarness.EarlyMinute) + ",\"changes\":" + BalanceHarness.LeadChanges(r)
-                + ",\"done\":" + List(done) + ",\"full\":" + List(full) + ",\"stock\":[" + string.Join(",", stock.Select(List)) + "],\"bought\":{"
+                + ",\"done\":" + List(done) + ",\"columns\":[" + string.Join(",", columns.Select(List)) + "],\"full\":" + List(full) + ",\"stock\":[" + string.Join(",", stock.Select(List)) + "],\"bought\":{"
                 + string.Join(",", bought.Select(b => "\"" + b.Key + "\":" + List(b.Value))) + "}}";
         }
     }
