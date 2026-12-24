@@ -142,7 +142,6 @@ namespace AgeOfVillages.View.Tests
             foreach (var t in new[] { typeof(MatchLaunch), typeof(SkirmishSetup), typeof(CampaignBattle), typeof(Banners), typeof(FactionPicker), typeof(LanGame), typeof(GuideHud), typeof(AdvancedStats), typeof(AudiologPlayer), typeof(GroundMarks), typeof(SoundSettings), typeof(BuildBoardHud) })
                 t.GetMethod("ResetStatics", BindingFlags.NonPublic | BindingFlags.Static).Invoke(null, null);
             StreamBoard.SetOpen(false);
-            SkirmishSetup.CoreInEditor = true; // as the app ships
             GraphicsQuality.Set(GraphicsQuality.Level.Medium);
             said = new List<string>(); tips = new List<string>(); heard.Clear(); sent[0].Clear(); sent[1].Clear();
             yield return SceneManager.LoadSceneAsync(MatchLaunch.MenuScene);
@@ -530,7 +529,7 @@ namespace AgeOfVillages.View.Tests
             Application.targetFrameRate = -1;
             GraphicsQuality.EndPlay();
             TerrainDetail.Force = null; FogOfWar.Force = false; Foreman.Force = false; CampaignMapView.Instant = true;
-            CineSettings.ForceAuto = null; AudiologPlayer.ForceAuto = null; SkirmishSetup.CoreInEditor = false;
+            CineSettings.ForceAuto = null; AudiologPlayer.ForceAuto = null;
             SaveSlots.RootOverride = rootBefore;
             PlayerPrefs.DeleteAll();
             PlayerSettings.productName = productBefore;

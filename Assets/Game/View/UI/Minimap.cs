@@ -1141,6 +1141,13 @@ namespace AgeOfVillages.View
                 p.fillColor = new Color(1f, 0.82f, 0.28f);
                 p.BeginPath(); p.Arc(at, 3.2f, 0f, 360f); p.Fill();
             }
+            for (int c = 0; Stream.On(s) && c < s.Players.Length * Lanes.Count(s.Map); c++) // the core game: a disc in the side's colour under a fallen tower whose spot it has won
+            {
+                int side = c / Lanes.Count(s.Map);
+                if (!Stream.WonSpot(s, d, side, c % Lanes.Count(s.Map), out var spot)) continue;
+                p.fillColor = HudArt.Side(side, runner.HumanPlayer);
+                p.BeginPath(); p.Arc(ToMinimap(WorldSpace.FromMilli(Geo.TileCenter(spot))), 9f, 0f, 360f); p.Fill();
+            }
             for (int i = 0; i < rules.Relics.Count; i++) // the core game: relics on the ground or carried, a white-gold diamond
             {
                 if (rules.Relics[i].Home != 0 || (rules.Relics[i].Carrier >= 0 && FogOfWar.HidesHero(s, s.Heroes[rules.Relics[i].Carrier]))) continue;

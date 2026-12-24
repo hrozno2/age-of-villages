@@ -91,6 +91,10 @@ namespace AgeOfVillages.Sim.Tests
             public int FirstFight = -1;
             public int[] TowersLeft = new int[2], HallLeft = new int[2], Quiet = new int[2], QuietAt = new int[2], LastChoice = new int[2];
             public StringBuilder Trace = new StringBuilder();
+            /// <summary>For the trace, per side since the last line: damage to its towers, walls and hall, their mending, its soldiers lost, its heroes' ticks dead.</summary>
+            public int[] Hurt = new int[2], Mended = new int[2], Lost = new int[2], Dead = new int[2], Spots = new int[2];
+            public Dictionary<int, int> Hp = new Dictionary<int, int>();
+            public HashSet<int> Alive = new HashSet<int>();
             public Exception Error;
             public int WinnerSide => Winner == Winner.Player0 ? 0 : Winner == Winner.Player1 ? 1 : -1;
         }
@@ -109,7 +113,7 @@ namespace AgeOfVillages.Sim.Tests
             var s = new Spec
             {
                 Seeds = Env("BAL_SEEDS", 24), From = Env("BAL_FROM", 1), Threads = Env("BAL_THREADS", 4), TeamSize = Env("BAL_TEAM", 5),
-                Level0 = EnvS("BAL_P0"), Level1 = EnvS("BAL_P1"), Swap = Env("BAL_SWAP", 0) != 0, Hand = Env("BAL_HAND", 0) != 0, Rules = EnvS("BAL_RULES"), Set = EnvS("BAL_SET"), Trace = Env("BAL_TRACE", 0) != 0,
+                Level0 = EnvS("BAL_P0"), Level1 = EnvS("BAL_P1"), Swap = Env("BAL_SWAP", 0) != 0, Hand = Env("BAL_HAND", 0) != 0, Rules = EnvS("BAL_RULES"), Set = EnvS("BAL_SET"), Trace = Env("BAL_TRACE", 0) != 0, MaxTicks = Env("BAL_TICKS", 30000),
             };
             var layout = EnvS("BAL_LAYOUT");
             if (layout != null) s.Layout = (MapLayout)Enum.Parse(typeof(MapLayout), layout);
@@ -202,6 +206,24 @@ namespace AgeOfVillages.Sim.Tests
             return false;
         }
 
+        // Every tick of a traced match: what each side's defences took and mended, soldiers lost, heroes' dead time, spots won.
+        static void Count(Match1 r, MatchState s, GameDefs d)
+        {
+            foreach (var b in s.Buildings)
+            {
+                var def = d.buildings[b.Def];
+                if (b.Owner < 0 || b.Owner > 1 || (def.laneTier == 0 && def.towerDamage == 0 && !Walls.IsPieceDef(s, b.Def))) continue;
+                if (r.Hp.TryGetValue(b.Id, out int was)) { if (b.Hp < was) r.Hurt[b.Owner] += was - b.Hp; else r.Mended[b.Owner] += b.Hp - was; }
+                r.Hp[b.Id] = b.Hp;
+            }
+            var now = new HashSet<int>();
+            foreach (var u in s.Units) if (!u.IsHero && (u.Owner == 0 || u.Owner == 1)) now.Add(u.Id * 2 + u.Owner);
+            foreach (int id in r.Alive) if (!now.Contains(id)) r.Lost[id % 2]++;
+            r.Alive = now;
+            foreach (var h in s.Heroes) if (h.Mode == HeroMode.Dead) r.Dead[h.Owner]++;
+            for (int p = 0; p < 2; p++) for (int l = 0; l < Lanes.Count(s.Map); l++) if (Stream.WonSpot(s, d, p, l, out _)) r.Spots[p]++;
+        }
+
         // One trace line: per town its stock and soldiers; per trail its towers standing and how many soldiers (and heroes, h) stand in each tenth of the way to the enemy hall.
         static void TraceLine(Match1 r, MatchState s, GameDefs d, List<string>[] did)
         {
@@ -210,7 +232,9 @@ namespace AgeOfVillages.Sim.Tests
             for (int p = 0; p < 2; p++)
             {
                 r.Trace.Append("    p").Append(p).Append(" hall ").Append(TownTech.HallTier(s, p)).Append(" (").Append(HallPercent(s, d, p)).Append("%) gold ").Append(s.Players[p].Gold / 1000).Append(" wood ").Append(s.Players[p].Wood / 1000)
-                    .Append(" people ").Append(s.Players[p].Population).Append(" hero levels ").Append(s.Heroes.Where(h => h.Owner == p).Sum(h => h.Level)).Append(" soldiers ").Append(s.Units.Count(u => u.Owner == p && !u.IsHero && u.Hp > 0));
+                    .Append(" people ").Append(s.Players[p].Population).Append(" hero levels ").Append(s.Heroes.Where(h => h.Owner == p).Sum(h => h.Level)).Append(" soldiers ").Append(s.Units.Count(u => u.Owner == p && !u.IsHero && u.Hp > 0))
+                    .Append(" lost ").Append(r.Lost[p]).Append(" hurt ").Append(r.Hurt[p]).Append(" mended ").Append(r.Mended[p]).Append(" dead ").Append(r.Dead[p] / 10).Append(" spots ").Append((r.Spots[p] + 300) / 600);
+                r.Lost[p] = r.Hurt[p] = r.Mended[p] = r.Dead[p] = r.Spots[p] = 0;
                 Vec2i home = Geo.TileCenter(s.Map.TownHalls[p]), away = Geo.TileCenter(s.Map.TownHalls[1 - p]);
                 for (int l = 0; l < lanes; l++)
                 {
@@ -256,6 +280,7 @@ namespace AgeOfVillages.Sim.Tests
                         foreach (var bot in bots) { buffer.Clear(); bot.Think(m, buffer); foreach (var c in buffer) { m.Enqueue(c); if (Stream.On(s)) Note(r, s, m.Defs, c, did); } }
                     m.Tick();
                     if (r.FirstFight < 0 && s.Tick % 10 == 0 && Met(s)) r.FirstFight = s.Tick;
+                    if (spec.Trace) Count(r, s, m.Defs);
                     if (spec.Trace && s.Tick % 600 == 0) TraceLine(r, s, m.Defs, did);
                     for (; handSeen < s.Hand.Total; handSeen++)
                     {

@@ -151,8 +151,8 @@ namespace AgeOfVillages.Sim
         }
 
         /// <summary>
-        /// A moment came for the player (for one building only, if given): its pairs of extra soldiers send theirs out of A's
-        /// door, for "sent" with every p.every-th soldier (nth).
+        /// A moment came for the player (for one building only, if given): its pairs of extra soldiers send theirs the way
+        /// A's own go, or out of A's door when it trains nobody; for "sent" with every p.every-th soldier (nth).
         /// </summary>
         internal static void Extra(MatchState s, GameDefs d, int player, string when, Building only = null, int nth = 0)
         {
@@ -167,7 +167,7 @@ namespace AgeOfVillages.Sim
                 var taken = new List<TilePos>();
                 for (int i = 0; i < p.count; i++)
                 {
-                    var u = Stream.Field(s, d, home, Stream.LaneNow(s, home), DefIndex.Unit(d, d.buildings[home.Def].unlocksUnit), Stream.Door(d, a), taken);
+                    var u = Stream.Field(s, d, home, Stream.LaneNow(s, home), DefIndex.Unit(d, d.buildings[home.Def].unlocksUnit), home == a ? (TilePos?)null : Stream.Door(d, a), taken);
                     if (u != null) StreamRaces.Sent(s, d, home, u);
                 }
                 Tell(s, d, l.Pair, a);
@@ -196,7 +196,7 @@ namespace AgeOfVillages.Sim
         }
 
         /// <summary>What a soldier from this door carries: a bit for each pair that makes it hit harder, gives it a first hit or keeps it awake under the ice.</summary>
-        internal static int Gifts(MatchState s, GameDefs d, Building b)
+        public static int Gifts(MatchState s, GameDefs d, Building b)
         {
             int gifts = 0;
             foreach (var l in Links(s, d))

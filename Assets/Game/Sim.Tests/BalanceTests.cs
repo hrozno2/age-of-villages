@@ -12,12 +12,17 @@ namespace AgeOfVillages.Sim.Tests
         public void BalanceBatch()
         {
             var spec = BalanceHarness.FromEnv();
-            var results = BalanceHarness.Run(spec);
-            var table = BalanceHarness.Table(spec, results);
-            TestContext.Progress.WriteLine(table.Text);
             var path = Environment.GetEnvironmentVariable("BAL_OUT");
-            if (!string.IsNullOrEmpty(path)) System.IO.File.AppendAllText(path, table.Text + "\n");
-            Assert.AreEqual(0, table.Errors, "matches threw");
+            int errors = 0;
+            foreach (var set in (spec.Set ?? "").Split('|')) // several variants on the same seeds: one table each
+            {
+                spec.Set = set.Length > 0 ? set : null;
+                var table = BalanceHarness.Table(spec, BalanceHarness.Run(spec));
+                TestContext.Progress.WriteLine(table.Text);
+                if (!string.IsNullOrEmpty(path)) System.IO.File.AppendAllText(path, table.Text + "\n");
+                errors += table.Errors;
+            }
+            Assert.AreEqual(0, errors, "matches threw");
         }
 
         static (BotController bot, Match m) Badlands(string level, int seed = 3)

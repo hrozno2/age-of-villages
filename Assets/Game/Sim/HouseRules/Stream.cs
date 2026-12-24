@@ -28,8 +28,8 @@ namespace AgeOfVillages.Sim
         public int rewardPercent;
         /// <summary>Percent more health and damage of a building's soldiers for each level above its first.</summary>
         public int levelPercent;
-        /// <summary>Percent more health and damage on a trail for each enemy tower that has fallen there.</summary>
-        public int towerPercent;
+        /// <summary>How near (milli-tiles) soldiers must stand to a fallen tower to count for whose spot it is (see Stream.WonSpot).</summary>
+        public int spotReach;
         /// <summary>How many of a town's first soldiers a campaign's bonus makes stronger (see CampaignMatchHook).</summary>
         public int firstSoldiers;
         /// <summary>Everything onto one trail: how long, and the wait from its start to the next.</summary>
@@ -415,6 +415,28 @@ namespace AgeOfVillages.Sim
             return n < 0 ? 0 : n;
         }
 
+        /// <summary>
+        /// Take a tower and the spot is yours, until more enemy soldiers than yours stand on it: your soldiers for that trail
+        /// start there. The spot is where the last enemy tower of the trail fell; false with none, or while it is lost.
+        /// </summary>
+        public static bool WonSpot(MatchState s, GameDefs d, int player, int lane, out TilePos spot)
+        {
+            spot = default(TilePos);
+            int down = FallenTowers(s, d, player, lane);
+            bool fell = false;
+            foreach (var t in s.Map.LaneTowers) if (t.Lane == lane && t.Tier == down && Sides.Hostile(s, t.Owner, player)) { spot = t.Origin; fell = true; }
+            if (!fell) return false;
+            var at = Geo.TileCenter(spot);
+            long reach = d.houseRules.stream.spotReach;
+            int more = 0; // enemy soldiers there beyond the player's own
+            foreach (var u in s.Units)
+            {
+                if (u.IsHero || u.Hp <= 0 || u.Owner == Camps.Neutral || Geo.DistSq(u.Pos, at) > reach * reach) continue;
+                if (u.Owner == player) more--; else if (Sides.Hostile(s, u.Owner, player)) more++;
+            }
+            return more <= 0;
+        }
+
         /// <summary>Whether the building sends soldiers now: finished, staffed, and powered if it needs that.</summary>
         public static bool Works(GameDefs d, Building b)
         {
@@ -442,18 +464,20 @@ namespace AgeOfVillages.Sim
 
         /// <summary>
         /// A soldier of this kind down this trail, as strong as the building makes it; null with no room. It comes out of the
-        /// building's door, or stands at another place: several at once keep off each other's tiles (taken).
+        /// building's door, or from the spot the town has won on this trail, or stands where at says; several at once keep off
+        /// each other's tiles (taken).
         /// </summary>
         public static Unit Field(MatchState s, GameDefs d, Building b, int lane, int unit, TilePos? at = null, List<TilePos> taken = null)
         {
             taken = taken ?? new List<TilePos>();
-            if (!WaveSystem.FreeTileNear(s, d, b.Owner, lane, at ?? Door(d, b), taken, out var tile)) return null;
+            var from = at ?? (WonSpot(s, d, b.Owner, lane, out var spot) ? spot : Door(d, b));
+            if (!WaveSystem.FreeTileNear(s, d, b.Owner, lane, from, taken, out var tile)) return null;
             taken.Add(tile);
             // A place in the old board's shape, so heroes' bonds and the lanes' formations know the soldier's row and trail.
             string row = d.units[unit].preferredRow;
             int line = row == "Back" ? d.rules.boardRows - 1 : row == "Middle" ? d.rules.boardRows / 2 : 0;
             int wide = Math.Max(1, d.rules.boardCols / Lanes.Count(s.Map));
-            int extra = d.houseRules.stream.towerPercent * FallenTowers(s, d, b.Owner, lane) + CampaignMatchHook.FirstSoldiers(s, d, b.Owner);
+            int extra = CampaignMatchHook.FirstSoldiers(s, d, b.Owner);
             int hpBetter = extra + Better(s, d, b, unit, "hp"), dmgBetter = extra + Better(s, d, b, unit, "damage");
             var u = WaveSystem.Field(s, d, b.Owner, line * d.rules.boardCols + lane * wide + s.NextEntityId % wide, unit, lane, 1, tile, hpBetter, dmgBetter, 0);
             u.Gifts = StreamNeighbours.Gifts(s, d, b);
