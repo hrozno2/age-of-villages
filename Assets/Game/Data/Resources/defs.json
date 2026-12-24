@@ -100,10 +100,10 @@
     "city": {
       "gold": 900, "wood": 900, "food": 1200, "people": 44, "wavePercent": 0, "heroLevel": 5, "hallTier": 3, "wallLevel": 2, "guardPercent": 100,
       "buildings": [
-        { "id": "house", "count": 8 }, { "id": "farm", "count": 2 }, { "id": "goldmine", "count": 2 }, { "id": "sawmill", "count": 1 },
+        { "id": "house", "count": 8 }, { "id": "farm", "count": 2 }, { "id": "mine", "count": 1 }, { "id": "lumbercamp", "count": 1 }, { "id": "homestead", "count": 2 },
         { "id": "saloon", "count": 1 }, { "id": "sheriff", "count": 2 }, { "id": "range", "count": 2 }, { "id": "stable", "count": 1 },
-        { "id": "smithy", "count": 1 }, { "id": "generator", "count": 1 }, { "id": "teslaworkshop", "count": 1 }, { "id": "docsoffice", "count": 1 },
-        { "id": "trainingyard", "count": 1 }, { "id": "bank", "count": 1 }, { "id": "market", "count": 1 }, { "id": "gatlingtower", "count": 4 }
+        { "id": "smithy", "count": 1 }, { "id": "generator", "count": 1 }, { "id": "teslaworkshop", "count": 1 }, { "id": "conjurer", "count": 1 },
+        { "id": "university", "count": 1 }, { "id": "monastery", "count": 1 }, { "id": "market", "count": 1 }, { "id": "watchtower", "count": 4 }
       ],
       "text": "A finished city behind black water: its wall stands, its streets are full and its champions are grown"
     },
@@ -113,8 +113,8 @@
         "sworn": { "guardPercent": 15, "gold": 300, "wood": 100, "people": 4, "buildings": [ { "id": "smithy", "count": 1 } ], "text": "A full war chest and a smithy already lit" },
         "taken": { "guardPercent": 5, "gold": 150, "text": "A war chest, half of it spent on the way" } },
       { "faction": "saints", "race": "human",
-        "sworn": { "guardPercent": 15, "gold": 100, "food": 200, "people": 4, "wavePercent": 25, "buildings": [ { "id": "docsoffice", "count": 1 } ], "text": "A doctor's office and a first charge with heart in it" },
-        "taken": { "guardPercent": 5, "gold": 50, "wavePercent": 10, "text": "A first charge that does as it is told" } },
+        "sworn": { "guardPercent": 15, "gold": 100, "food": 200, "people": 4, "wavePercent": 25, "buildings": [ { "id": "monastery", "count": 1 } ], "text": "A monastery raised on the road and first soldiers with heart in them" },
+        "taken": { "guardPercent": 5, "gold": 50, "wavePercent": 10, "text": "First soldiers that do as they are told" } },
       { "faction": "compact", "race": "human",
         "sworn": { "guardPercent": 15, "gold": 100, "wood": 300, "people": 4, "buildings": [ { "id": "house", "count": 1 }, { "id": "watchtower", "count": 2 } ], "text": "Timber, a house and two watchtowers, built on the road" },
         "taken": { "guardPercent": 5, "wood": 150, "buildings": [ { "id": "watchtower", "count": 1 } ], "text": "Timber and one watchtower" } },
