@@ -175,6 +175,30 @@ namespace AgeOfVillages.Sim.Tests
         }
 
         [Test]
+        public void WhichTownsUnitsMoveFirstChangesNothing()
+        {
+            Assert.AreEqual(ThreeMinutes(false), ThreeMinutes(true));
+        }
+
+        // Where everyone stands after three minutes of two computers, with either town's units first in the list all along.
+        static string ThreeMinutes(bool theirsFirst)
+        {
+            var m = New();
+            var s = m.State;
+            var bots = new[] { new BotController(1, 1), new BotController(0, 1) };
+            var orders = new System.Collections.Generic.List<Command>();
+            while (s.Tick < 1800)
+            {
+                orders.Clear();
+                if (s.Tick % MatchSession.BotThinkInterval == 0) foreach (var bot in bots) bot.Think(m, orders);
+                foreach (var c in orders) m.Enqueue(c);
+                if (theirsFirst) s.Units.Sort((a, b) => a.Owner != b.Owner ? b.Owner.CompareTo(a.Owner) : a.Id.CompareTo(b.Id));
+                m.Tick();
+            }
+            return string.Join("\n", s.Units.OrderBy(u => u.Id).Select(u => u.Owner + " " + u.Id + " at " + u.Pos.X + "," + u.Pos.Y + " health " + u.Hp));
+        }
+
+        [Test]
         public void SoldiersFillTheTrailInsteadOfWalkingInFile()
         {
             var m = New();
