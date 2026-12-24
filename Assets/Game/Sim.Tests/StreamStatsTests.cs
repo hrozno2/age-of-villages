@@ -32,7 +32,8 @@ namespace AgeOfVillages.Sim.Tests
             return u;
         }
 
-        static Vec2i Middle(Match m) { var w = m.State.Map.Lanes[1].Waypoints; return Geo.TileCenter(w[w.Length / 2]); }
+        // Half way between the halls, far from every tower.
+        static Vec2i Middle(Match m) { var h = m.State.Map.TownHalls; return Geo.TileCenter(new TilePos((h[0].X + h[1].X) / 2, (h[0].Y + h[1].Y) / 2)); }
 
         static Vec2i Right(Vec2i at, int x) { return new Vec2i(at.X + x, at.Y); }
 
@@ -251,7 +252,7 @@ namespace AgeOfVillages.Sim.Tests
             var hall = Geo.TileCenter(m.State.Map.TownHalls[0]);
             hu.Pos = new Vec2i(hall.X + 4 * Geo.Tile, hall.Y + 4 * Geo.Tile);
             Mana(m, h).Grit = max / 2;
-            hu.Hp = hu.MaxHp / 2;
+            hu.Hp = hu.MaxHp / 5; // hurt, so it stays
             int hp = hu.Hp;
             TestWorld.Run(m, 10);
             Assert.Greater(Mana(m, h).Grit - max / 2, inField * 3, "at home");
@@ -285,7 +286,7 @@ namespace AgeOfVillages.Sim.Tests
             bool Back() { m.State.Units.RemoveAll(u => !u.IsHero); m.Tick(); return h.Mode == HeroMode.Retreat || h.Mode == HeroMode.Recall || h.Mode == HeroMode.Heal; }
             Assert.IsFalse(Back(), "with mana it stays out");
             Mana(m, h).Grit = max / 10;
-            Assert.IsTrue(Back());
+            Assert.IsTrue(Back(), "dry");
             int ticks = 0;
             while (Back() && ticks < 1500) ticks++;
             Assert.Less(ticks, 1500, "it goes out again");
