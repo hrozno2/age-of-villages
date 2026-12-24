@@ -542,8 +542,7 @@
 .call-button.call-button--nudge:disabled { opacity: 0.85; }
 
 /* Loss-feedback round: the loud prompt in the warning line's slot (just over the resource strip, under the Town plan's
-   bottom at 212), the Feast button among the strip's chips and on the hint line, the hero panel's feast mark, and the
-   end screen's "How it went". */
+   bottom at 212), the Feast button among the strip's chips and on the hint line, and the hero panel's feast mark. */
 .region.hero-prompt {
     left: 264px;
     right: 400px;
