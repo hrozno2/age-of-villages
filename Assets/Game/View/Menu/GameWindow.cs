@@ -3,7 +3,8 @@ using UnityEngine;
 namespace AgeOfVillages.View
 {
     /// <summary>
-    /// The game's window among the other windows: the sizes it may have.
+    /// The game's window among the other windows: the sizes it may have, and the pointer, which stays inside while a
+    /// match fills the screen.
     /// </summary>
     public static class GameWindow
     {
@@ -40,5 +41,23 @@ namespace AgeOfVillages.View
         }
 
         static bool Above(Vector2Int a, Vector2Int b) { return a.x != b.x ? a.x > b.x : a.y > b.y; }
+
+        // ---------------- The pointer ----------------
+
+        /// <summary>Whether the pointer stays inside the window: while a match is played on the full screen. With two
+        /// displays it slipped off the edge that scrolls the map, and the next click left the game. It is free in every
+        /// menu and on the end page.</summary>
+        public static bool HoldsPointer(bool fullscreen, MatchRunner runner)
+        {
+            return fullscreen && runner != null && runner.Match != null && runner.Match.State.Winner == Sim.Winner.None
+                && !runner.IsLoading && !runner.Paused && !runner.MenuUp;
+        }
+
+        /// <summary>The match's camera asks for this every frame.</summary>
+        public static void Pointer(MatchRunner runner)
+        {
+            var want = HoldsPointer(Screen.fullScreen, runner) ? CursorLockMode.Confined : CursorLockMode.None;
+            if (Cursor.lockState != want) Cursor.lockState = want;
+        }
     }
 }
