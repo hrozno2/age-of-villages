@@ -12,7 +12,7 @@ namespace AgeOfVillages.Sim.Tests
     /// When things happen in a core match: every offered map and every pair of peoples in turn, bots on both seats, one line
     /// of JSON a match, read by Tools/pace-table.py. In the cloud: Tools/cloud-rules.sh BRANCH --filter
     /// "FullyQualifiedName~PaceBatch" --parts 8 --set "BAL_SEEDS=4". BAL_P0, BAL_P1 (the levels), BAL_SWAP, BAL_TICKS and
-    /// BAL_SET ("a=1;b=2|a=3": the same seeds with each set) as in Tools/balance.sh; BAL_LAYOUT for one map only.
+    /// BAL_SET ("a=1;b=2|a=3": the same seeds with each set; p0=easy in one is that side's level) as in Tools/balance.sh; BAL_LAYOUT for one map only.
     /// </summary>
     public class PaceBatch
     {
@@ -20,7 +20,7 @@ namespace AgeOfVillages.Sim.Tests
         static int Int(string name, int fallback) { return int.Parse(Env(name, fallback.ToString())); }
 
         // The sets being compared at the moment, when BAL_SET names none; the first is the pace of the campaign's battles.
-        const string Today = "houseRules.stream.pace.everyTicks=0|houseRules.stream.pace.noonStepTicks=1200|houseRules.stream.pace.leadPercent=25|houseRules.stream.pace.noonStepTicks=600;houseRules.stream.pace.leadPercent=20|houseRules.stream.pace.structurePercent=900;houseRules.stream.pace.leadPercent=20|houseRules.stream.pace.allTicks=1200;houseRules.stream.pace.leadPercent=20|houseRules.stream.pace.structurePercent=900;houseRules.stream.pace.noonStepTicks=600;houseRules.stream.pace.leadPercent=30";
+        const string Today = "houseRules.stream.pace.everyTicks=0|houseRules.stream.pace.noonStepTicks=1200|houseRules.stream.pace.leadPercent=25|houseRules.stream.pace.noonStepTicks=600;houseRules.stream.pace.leadPercent=20|houseRules.stream.pace.structurePercent=900;houseRules.stream.pace.leadPercent=20|houseRules.stream.pace.allTicks=1200;houseRules.stream.pace.leadPercent=20|houseRules.stream.pace.structurePercent=900;houseRules.stream.pace.noonStepTicks=600;houseRules.stream.pace.leadPercent=30|p1=easy|p0=newplayer;p1=easy";
 
         [Test, Explicit("long: in the cloud")] public void PlaysTheBatch()
         {
@@ -41,14 +41,18 @@ namespace AgeOfVillages.Sim.Tests
         static string Play(int seed, string set)
         {
             var defs = SoakHarness.Defs();
-            if (set.Length > 0) BalanceHarness.Override(defs, set);
+            var parts = set.Split(';').ToLookup(x => x.StartsWith("p0=") || x.StartsWith("p1="));
+            string only = string.Join(";", parts[false]);
+            if (only.Length > 0) BalanceHarness.Override(defs, only);
             // 150 seeds meet every map with every pair of two different peoples.
             var maps = defs.maps.offered; var ids = defs.races.races;
             int k = seed % (maps.Count * 30), pair = (k / maps.Count + k % maps.Count * 6) % 30, a = pair / 5;
             var races = new[] { ids[a].id, ids[(a + 1 + pair % 5) % 6].id };
             string map = Env("BAL_LAYOUT", maps[k % maps.Count]);
-            bool swap = Int("BAL_SWAP", 0) != 0 && seed % 2 == 1;
-            var levels = new[] { Env(swap ? "BAL_P1" : "BAL_P0", "normal"), Env(swap ? "BAL_P0" : "BAL_P1", "normal") };
+            bool swap = Int("BAL_SWAP", 1) != 0 && seed % 2 == 1;
+            var levels = new[] { Env("BAL_P0", "normal"), Env("BAL_P1", "normal") };
+            foreach (var x in parts[true]) levels[x[1] - '0'] = x.Substring(3);
+            if (swap) Array.Reverse(levels);
             var layout = (MapLayout)Enum.Parse(typeof(MapLayout), map);
             var m = new Match(new MatchSetup { Map = MapGenerator.Create(layout, seed), Weather = MapCatalog.Weather(defs, layout), Seed = seed, TeamSize = 5, Races = races, HouseRules = Stream.Id }, defs);
             var s = m.State; var d = m.Defs;
