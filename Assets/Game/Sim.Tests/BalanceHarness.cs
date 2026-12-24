@@ -263,34 +263,9 @@ namespace AgeOfVillages.Sim.Tests
             {
                 var defs = SoakHarness.Defs();
                 if (spec.Set != null) Override(defs, spec.Set);
-                int sw = defs.houseRules.stream.trySwap; // experiment: 1 map side, 2 bot seeds, 4 thinking order, 8 unit list, 16 building list, 32 squads
-                var map = MapGenerator.Create(spec.Layout, seed);
-                if ((sw & 1) != 0)
-                {
-                    Array.Reverse(map.TownHalls);
-                    foreach (var l in map.Lanes) { l.Waypoints = l.Waypoints.Reverse().ToArray(); }
-                    map.LaneTowers = map.LaneTowers.Select(x => { x.Owner = 1 - x.Owner; return x; }).OrderBy(x => x.Owner).ToArray();
-                }
-                if ((sw & 64) != 0) // the whole world turned round: a match without a favoured direction is the same match
-                {
-                    TilePos Turn(TilePos q) => new TilePos(map.Width - 1 - q.X, map.Height - 1 - q.Y);
-                    Array.Reverse(map.TownHalls);
-                    foreach (var l in map.Lanes) l.Waypoints = l.Waypoints.Select(Turn).ToArray();
-                    map.LaneTowers = map.LaneTowers.Select(x => { x.Origin = new TilePos(map.Width - 2 - x.Origin.X, map.Height - 2 - x.Origin.Y); return x; }).ToArray();
-                    map.Camps = map.Camps.Select(c => { c.Pos = Turn(c.Pos); return c; }).ToArray();
-                    map.ResourcePoints = map.ResourcePoints.Select(c => { c.Pos = Turn(c.Pos); return c; }).ToArray();
-                    map.Arroyo = map.Arroyo.Select(Turn).ToArray();
-                }
-                string[] squads = null;
-                if ((sw & 32) != 0)
-                {
-                    var drawn = new Match(new MatchSetup { Map = MapGenerator.Create(spec.Layout, seed), Seed = seed, TeamSize = spec.TeamSize, HouseRules = spec.Rules }, defs).State.Team.Comp.Sides;
-                    squads = new[] { defs.houseRules.stream.squads[drawn[1].Squad].id, defs.houseRules.stream.squads[drawn[0].Squad].id };
-                }
-                var m = new Match(new MatchSetup { Map = map, Seed = seed, TeamSize = spec.TeamSize, Races = races, Hand = spec.Hand, HouseRules = spec.Rules, Comps = squads }, defs);
+                var m = new Match(new MatchSetup { Map = MapGenerator.Create(spec.Layout, seed), Seed = seed, TeamSize = spec.TeamSize, Races = races, Hand = spec.Hand, HouseRules = spec.Rules }, defs);
                 var s = m.State;
-                var bots = new[] { new BotController(1, (sw & 2) != 0 ? seed + 7919 : seed) { Level = level1 }, new BotController(0, (sw & 2) != 0 ? seed : seed + 7919) { Level = level0 } };
-                if ((sw & 4) != 0) Array.Reverse(bots);
+                var bots = new[] { new BotController(1, seed) { Level = level1 }, new BotController(0, seed + 7919) { Level = level0 } };
                 for (int p = 0; p < 2; p++) r.Comps[p] = TeamComps.CompOf(s, m.Defs, p)?.id ?? "-";
                 int[] towersAtStart = { Towers(s, m.Defs, 0), Towers(s, m.Defs, 1) };
                 var wasDead = new bool[s.Heroes.Length];
@@ -301,8 +276,6 @@ namespace AgeOfVillages.Sim.Tests
                 {
                     if (s.Tick % MatchSession.BotThinkInterval == 0)
                         foreach (var bot in bots) { buffer.Clear(); bot.Think(m, buffer); foreach (var c in buffer) { m.Enqueue(c); if (Stream.On(s)) Note(r, s, m.Defs, c, did); } }
-                    if ((sw & 8) != 0) s.Units.Sort((a, b) => a.Owner != b.Owner ? b.Owner.CompareTo(a.Owner) : a.Id.CompareTo(b.Id));
-                    if ((sw & 16) != 0) s.Buildings.Sort((a, b) => a.Owner != b.Owner ? b.Owner.CompareTo(a.Owner) : a.Id.CompareTo(b.Id));
                     m.Tick();
                     if (r.FirstFight < 0 && s.Tick % 10 == 0 && Met(s)) r.FirstFight = s.Tick;
                     if (spec.Trace) Count(r, s, m.Defs);
