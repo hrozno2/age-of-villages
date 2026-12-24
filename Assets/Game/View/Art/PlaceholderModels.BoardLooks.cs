@@ -3,67 +3,39 @@ using UnityEngine;
 namespace AgeOfVillages.View
 {
     // The core game's build board (owner, 24 Dec): a town's build shows on its buildings, at a glance from the play camera.
-    // THE TABLE is AllLooks() below: one line per look, its own code in one file per race (PlaceholderModels.LooksHuman.cs,
-    // LooksOrc.cs, LooksElf.cs, ...). A look has three parts, each may be null:
-    //   Paint  which swatch each part of the shared shape is painted in (LookPaint), over the people's own repaint;
-    //   Roof   draws every gable and barn roof of the town in the look's own shape (the biggest thing the camera sees);
-    //   Dress  what stands on and round a finished building: stacks, tusks, masts, fences, growth. It is told what kind of
-    //          building it is and how far the town has grown (LookSite), so a hall gets most and a house least.
-    // OwnCrown leaves out the people's own crown (orc horns, elf spire, ...) where the look brings a better one.
-    // Everything is baked into the one cached body mesh of (kind, owner, skin, race, look): no objects (but smoke), no
-    // materials, no draw calls. A town without a build takes none of these steps.
+    // TownLooks below is the whole list: one row per look, its code in one file per race (LooksHuman, LooksOrc, LooksElf...).
+    // A row is what the shared shapes are painted in, what draws every gable and barn roof, and what stands on and round a
+    // finished building. A look takes the place of the people's own crown (orc horns, elf spire). It is all baked into the
+    // one cached body mesh: no objects (but smoke), materials or draw calls. No build, or a look not in the list: the plain town.
     public static partial class PlaceholderModels
     {
-        public const string IronRoofs = "ironroofs", RedBarns = "redbarns", StripedCanvas = "stripedcanvas";
-        public const string SpikedHides = "spikedhides", ScrapPlate = "scrapplate", HideTents = "hidetents";
-        public const string LivingWood = "livingwood", SilverLeaf = "silverleaf", LeafSails = "leafsails";
-
-        static TownLook[] AllLooks()
+        sealed class TownLook
         {
-            return new[]
-            {
-                // Humans (LooksHuman.cs)
-                new TownLook(IronRoofs, IronPaint, IronRoof, IronDress),
-                new TownLook(RedBarns, BarnPaint, BarnRoof, BarnDress),
-                new TownLook(StripedCanvas, TentPaint, TentRoof, TentDress),
-                // Orcs (LooksOrc.cs)
-                new TownLook(SpikedHides, SpikedPaint, SpikedRoof, SpikedDress, true),
-                new TownLook(ScrapPlate, ScrapPaint, ScrapRoof, ScrapDress, true),
-                new TownLook(HideTents, HidePaint, HideRoof, HideDress, true),
-                // Elves (LooksElf.cs)
-                new TownLook(LivingWood, LivingPaint, LivingRoof, LivingDress, true),
-                new TownLook(SilverLeaf, SilverPaint, SilverRoof, SilverDress, true),
-                new TownLook(LeafSails, SailPaint, SailRoof, SailDress, true),
-                // Glacians, Ancient Elves, Hags: add lines here
-            };
+            public string Id;
+            public Swatch?[] Paint;
+            public RoofMaker Roof;
+            public DressMaker Dress;
         }
 
         delegate void RoofMaker(in LookRoof r);
         delegate void DressMaker(LookSite at);
 
-        sealed class TownLook
+        static readonly TownLook[] TownLooks =
         {
-            public readonly string Id;
-            public readonly System.Func<Swatch?[]> Paint;
-            public readonly RoofMaker Roof;
-            public readonly DressMaker Dress;
-            public readonly bool OwnCrown;
-            Swatch?[] paint;
-
-            public TownLook(string id, System.Func<Swatch?[]> paint, RoofMaker roof, DressMaker dress, bool ownCrown = false)
-            {
-                Id = id; Paint = paint; Roof = roof; Dress = dress; OwnCrown = ownCrown;
-            }
-
-            /// <summary>The people's repaint (or none) with this look's over it.</summary>
-            public Swatch[] Over(Swatch[] race)
-            {
-                if (paint == null) paint = Paint != null ? Paint() : new Swatch?[Swatches.Count];
-                var map = new Swatch[Swatches.Count];
-                for (int i = 0; i < map.Length; i++) map[i] = paint[i] ?? (race != null ? race[i] : (Swatch)i);
-                return map;
-            }
-        }
+            // Humans
+            new TownLook { Id = "ironroofs", Paint = LookPaint(), Roof = IronRoof, Dress = IronDress },
+            new TownLook { Id = "redbarns", Paint = LookPaint(), Roof = BarnRoof, Dress = BarnDress },
+            new TownLook { Id = "stripedcanvas", Paint = LookPaint(), Roof = TentRoof, Dress = TentDress },
+            // Orcs
+            new TownLook { Id = "spikedhides", Paint = LookPaint(), Roof = SpikedRoof, Dress = SpikedDress },
+            new TownLook { Id = "scrapplate", Paint = LookPaint(), Roof = ScrapRoof, Dress = ScrapDress },
+            new TownLook { Id = "hidetents", Paint = LookPaint(), Roof = HideRoof, Dress = HideDress },
+            // Elves
+            new TownLook { Id = "livingwood", Paint = LookPaint(), Roof = LivingRoof, Dress = LivingDress },
+            new TownLook { Id = "silverleaf", Paint = LookPaint(), Roof = SilverRoof, Dress = SilverDress },
+            new TownLook { Id = "leafsails", Paint = LookPaint(), Roof = SailRoof, Dress = SailDress },
+            // Glacians, Ancient Elves, Hags: add rows here
+        };
 
         /// <summary>
         /// A gable a look is asked to roof. While a RoofMaker runs, the kit stands at the middle of the wall tops with the
@@ -116,7 +88,6 @@ namespace AgeOfVillages.View
 
         static readonly string[] boardLooks = new string[8];
         static readonly int[] boardLevels = new int[8];
-        static TownLook[] townLooks;
 
         /// <summary>The build board's look for this owner's buildings (null for none), and how far the town has grown
         /// (1 to 3). Models made from now on wear it; the views ask for new ones (BuildingViews).</summary>
@@ -139,9 +110,7 @@ namespace AgeOfVillages.View
 
         static TownLook LookNamed(string look)
         {
-            if (string.IsNullOrEmpty(look)) return null;
-            if (townLooks == null) townLooks = AllLooks();
-            foreach (var l in townLooks) if (l.Id == look) return l;
+            foreach (var l in TownLooks) if (l.Id == look) return l;
             return null;
         }
 
@@ -188,7 +157,10 @@ namespace AgeOfVillages.View
         {
             lookNow = skin != null && BoardLooks(id) ? LookNamed(BoardLookOf(owner)) : null;
             lookX = lookZ = lookRidge = 0f;
-            if (lookNow != null) body.Remap = lookNow.Over(body.Remap);
+            if (lookNow == null) return;
+            var map = new Swatch[Swatches.Count];
+            for (int i = 0; i < map.Length; i++) map[i] = lookNow.Paint[i] ?? (body.Remap != null ? body.Remap[i] : (Swatch)i);
+            body.Remap = map;
         }
 
         /// <summary>Which swatch the shape's own are painted in. Roofs covers tin, shingle and shakes; walls every body colour.</summary>
@@ -208,7 +180,7 @@ namespace AgeOfVillages.View
         // Every gable and barn roof comes by here first. False: draw the plain one.
         static bool RoofByLook(Vector3 eave, float w, float d, float rise, float over, Swatch gable, bool alongX, int seed)
         {
-            if (lookNow == null || lookNow.Roof == null) return false;
+            if (lookNow == null) return false;
             float x = w * 0.5f + over, z = d * 0.5f + over;
             if (x * z > lookX * lookZ) { lookEave = eave; lookX = x; lookZ = z; lookRidge = eave.y + rise; lookAlongX = alongX; }
             var paint = body.Remap;
@@ -226,7 +198,7 @@ namespace AgeOfVillages.View
         {
             var look = lookNow;
             lookNow = null; // what the dress builds with the shared pieces is not roofed again
-            if (look == null || look.Dress == null) return;
+            if (look == null) return;
             var at = new LookSite
             {
                 S = s, Id = id, Kind = KindOf(id), Level = BoardLevelOf(owner, id), Team = Swatches.Team(owner),

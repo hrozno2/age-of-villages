@@ -158,7 +158,7 @@ namespace AgeOfVillages.View
             if (string.IsNullOrEmpty(race)) return;
             // An elf or glacian town reads its roof from the shared shape, before the walls move: where the highest broad
             // point is, how far the roof runs from it, and how tall the building stood.
-            bool ownCrown = lookNow != null && lookNow.OwnCrown, roofed = false;
+            bool ownCrown = lookNow != null, roofed = false;
             var roof = new RoofBox();
             float plainTop = 0f, plainWide;
             if (plainTwin != null) { roofed = plainTwin.Roofed; roof = plainTwin.Roof; plainTop = plainTwin.PlainTop; }
