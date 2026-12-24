@@ -165,6 +165,7 @@ namespace AgeOfVillages.Sim.Tests
         {
             var m = New();
             Rich(m);
+            m.Defs.houseRules.stream.column.everyTicks = 100000; // no wagons from the full stores
             Put(m, 0, "sheriff");
             Put(m, 0, "range");
             Put(m, 0, "railstation");

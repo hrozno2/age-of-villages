@@ -269,6 +269,7 @@ namespace AgeOfVillages.Sim.Tests
         public void TheEndScreenKnowsWhenSoldiersFirstMarched()
         {
             var m = New();
+            m.Defs.houseRules.stream.column.everyTicks = 100000; // no wagons from the full stores
             for (int i = 0; i < 20; i++) m.Tick();
             Assert.AreEqual(-1, MatchStats.Of(m.State, 0).FirstSoldiersTick);
             Put(m, "sheriff");

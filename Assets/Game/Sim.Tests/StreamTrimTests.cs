@@ -58,6 +58,7 @@ namespace AgeOfVillages.Sim.Tests
         {
             var m = New();
             Rich(m);
+            m.Defs.houseRules.stream.column.everyTicks = 100000; // no wagons from the full stores
             var house = Put(m, 0, "house");
             var tesla = Put(m, 0, "teslaworkshop");
             Run(m, 400);

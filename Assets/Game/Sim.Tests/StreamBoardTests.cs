@@ -179,6 +179,7 @@ namespace AgeOfVillages.Sim.Tests
         {
             var m = New();
             Rich(m);
+            m.Defs.houseRules.stream.column.everyTicks = 100000; // no wagons from the full stores
             Send(m, new PickBuild { Player = 0, Build = IronHorse });
             Tier(m, 0, 3);
             Send(m, new PickBranch { Player = 0, Step = 1, Option = 1 });

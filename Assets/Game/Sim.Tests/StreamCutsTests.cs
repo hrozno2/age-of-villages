@@ -46,6 +46,7 @@ namespace AgeOfVillages.Sim.Tests
             var m = New(true);
             var s = m.State;
             foreach (var p in s.Players) p.Wood = p.Gold = p.Food = 5000000;
+            m.Defs.houseRules.stream.column.everyTicks = 100000; // no wagons from the full stores
             int def = DefIndex.Building(m.Defs, "sheriff");
             var hall = s.Map.TownHalls[0];
             Building b = null;
