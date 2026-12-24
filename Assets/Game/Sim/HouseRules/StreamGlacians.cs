@@ -12,6 +12,9 @@ namespace AgeOfVillages.Sim
     [Serializable]
     public class GalleryNumbers
     {
+        /// <summary>The people, the mechanic's name and its words on the setup's card; the buildings the people does without.</summary>
+        public string race, name, cardText;
+        public List<string> without;
         /// <summary>Ticks a mouth stays open and the wait after it shut (twice that after it was razed); the ticks under the ice, the last warnTicks of them with a warning, and how long soldiers stand dazed.</summary>
         public int openTicks, waitTicks, travelTicks, warnTicks, dazeTicks;
         /// <summary>The mouth stands this many tiles short of the enemy's next building; Break the Ice dazes this far round it (milli-tiles).</summary>
@@ -28,6 +31,13 @@ namespace AgeOfVillages.Sim
 
         /// <summary>The player's gallery, or null for another people.</summary>
         public static DeepSide Of(MatchState s, GameDefs d, int player) { return StreamDeep.Side(s, d, player, StreamRaces.Glacian); }
+
+        /// <summary>Whether the player is Glacian and its people does without this building.</summary>
+        internal static bool Without(MatchState s, GameDefs d, int player, string building)
+        {
+            var without = StreamDeep.Rules(d) == null || !StreamRaces.Is(s, d, player, StreamRaces.Glacian) ? null : Rules(d).without;
+            return without != null && without.Contains(building);
+        }
 
         /// <summary>Whether the building is a mouth now open or being dug.</summary>
         public static bool IsMouth(MatchState s, Building b)

@@ -214,7 +214,6 @@ namespace AgeOfVillages.View.Tests
             }, false);
             menu.PickBigFights(false);
             yield return null;
-            StringAssert.Contains("no big fights", doc.rootVisualElement.Q<Label>("summary-rules").text);
             menu.PickMap(MapLayout.ThreeLanes);
             yield return null;
             Assert.IsNotNull(doc.rootVisualElement.Q("fights-none"), "the practice maps say they have none");

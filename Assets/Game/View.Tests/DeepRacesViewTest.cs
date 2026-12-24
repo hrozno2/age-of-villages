@@ -144,7 +144,7 @@ namespace AgeOfVillages.View.Tests
         {
             yield return Start("hag", 0);
             var s = runner.Match.State; var d = runner.Match.Defs; int me = runner.HumanPlayer;
-            runner.DebugFastForward(d.houseRules.stream.deep.offerFirstTick - s.Tick + 2);
+            runner.DebugFastForward(d.houseRules.stream.deep.covens.firstTick - s.Tick + 2);
             yield return SimWait.Ticks(runner, 6);
             Assert.IsTrue(StreamHags.Waits(s, d, me));
             Assert.IsFalse(HudOverlapTest.Shown(root.Q(DeepRacesHud.WindowName)), "it never opens by itself");

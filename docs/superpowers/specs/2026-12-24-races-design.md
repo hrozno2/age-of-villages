@@ -50,4 +50,3 @@ The old Galleries, Lattice and Ledger House stay shut in the core game; only the
   (3 at most), and a spark makes one hit jump to a second enemy.
 - **Bargains:** from minute 2, every 4 minutes, two bargains wait behind the Bargain button; one may be taken, one runs at a time.
 - No new soldier kinds: the builds use the ones there are.
-- `BoardBuild.shopOf`: these builds share a Human build's shop, so a change to the items needs no second list.

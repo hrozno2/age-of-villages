@@ -9,7 +9,7 @@ namespace AgeOfVillages.Sim.Tests
     {
         static Match New(MapLayout map = MapLayout.Badlands) { return DeepTestWorld.New("hag", 1, map); }
 
-        static DeepRules Rules(Match m) { return m.Defs.houseRules.stream.deep; }
+        static CovenNumbers Rules(Match m) { return m.Defs.houseRules.stream.deep.covens; }
 
         static DeepSide Side(Match m) { return StreamHags.Of(m.State, m.Defs, 0); }
 
@@ -30,7 +30,7 @@ namespace AgeOfVillages.Sim.Tests
         public void TwoDifferentBargainsComeAtTheirTimeAndWaitForAnAnswer()
         {
             var m = New();
-            Run(m, Rules(m).offerFirstTick - 1);
+            Run(m, Rules(m).firstTick - 1);
             Assert.IsFalse(StreamHags.Waits(m.State, m.Defs, 0));
             Run(m, 2);
             Assert.IsTrue(StreamHags.Waits(m.State, m.Defs, 0));

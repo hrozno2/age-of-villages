@@ -366,7 +366,7 @@ namespace AgeOfVillages.View.Tests
                 var card = root.Q("race-hag");
                 string all = "";
                 card.Query<Label>().ForEach(l => all += l.text + "\n");
-                StringAssert.Contains(DefsLoader.Load().houseRules.stream.deep.races.Find(x => x.id == "hag").tip, all, "the mechanic is on the poster");
+                StringAssert.Contains(DefsLoader.Load().houseRules.stream.deep.covens.cardText, all, "the mechanic is on the poster");
                 yield return MenuShot(menu, "16-poster");
             }
             finally

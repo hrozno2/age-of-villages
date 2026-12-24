@@ -86,7 +86,7 @@ namespace AgeOfVillages.View
             town = Tool(tools, TownButton, "set", null, () => hud.State.SetTown(!hud.State.TownOpen),
                 () => new CardInfo { Title = "Town rules", Icon = "set", Hint = "What this match adds: your people's own powers, the weather, the freight and the house rules." });
             shop = Tool(tools, ShopButton, "craft", "G", ToggleShop,
-                () => new CardInfo { Title = "Hero Shop", Icon = "craft", Hint = "Press G. Items for your heroes, made in town and handed out by wagon.", Blocked = ShopSystem.BuildingOf(runner.Match.State, runner.HumanPlayer) == null ? "Build a Hero Shop first" : "" });
+                () => new CardInfo { Title = "Hero Shop", Icon = "craft", Hint = "Press G. Gear for your heroes, made in town. A wagon takes it to the front.", Blocked = ShopSystem.BuildingOf(runner.Match.State, runner.HumanPlayer) == null ? "Build a Hero Shop first" : "" });
             // The town plan's and the statistics' own buttons, which their parts made, stand in the same row.
             var plan = root.Q(TownPlanPanel.ToggleName);
             if (plan != null) tools.Add(plan);
@@ -275,10 +275,10 @@ namespace AgeOfVillages.View
                 c.Effects.Add("Towers standing: " + ev.TowersStanding(me) + " yours, " + ev.TowersStanding(1 - me) + " theirs");
             }
             var lead = root.Q<Label>("score-lead");
-            if (lead != null && lead.text.Length > 0) c.Effects.Add("Hero gold: " + (lead.text.StartsWith("even") ? "even" : lead.text + (lead.text[0] == '+' ? " ahead" : " behind")));
+            if (lead != null && lead.text.Length > 0 && !Stream.On(s)) c.Effects.Add("Hero gold: " + (lead.text.StartsWith("even") ? "even" : lead.text + (lead.text[0] == '+' ? " ahead" : " behind")));
             var boss = root.Q<Label>("score-boss-time");
             if (boss != null && boss.parent != null && !boss.parent.ClassListContains("hidden"))
-                c.Effects.Add(boss.text == "up" ? "The Thunderbird is up" : "The Thunderbird rises in " + boss.text);
+                c.Effects.Add(!Stream.On(s) ? (boss.text == "up" ? "The Thunderbird is up" : "The Thunderbird rises in " + boss.text) : boss.text == "up" ? MatchEvents.BossName(s, m.Defs) + " is up" : "The next great monster comes in " + boss.text);
             var ending = root.Q<Label>("ending-clock");
             if (ending != null && ending.text.Length > 0 && !ending.ClassListContains("hidden")) c.Effects.Add(EventFeed.Sentence(ending.text));
             var weather = root.Q<Label>("weather-readout");
@@ -329,7 +329,7 @@ namespace AgeOfVillages.View
             switch (p)
             {
                 case Panel.Hero: return hud.State.HeroOpen;
-                case Panel.Board: return board != null && board.Open;
+                case Panel.Board: return (board != null && board.Open) || StreamBoard.Open || BuildBoardHud.Open; // the core game's two boards
                 case Panel.Shop: return hud.State.ShopOpen;
                 case Panel.Plan: return TownPlanPanel.Current != null && TownPlanPanel.Current.Open;
                 case Panel.Stats: return AdvancedStats.IsOpen;
@@ -342,7 +342,7 @@ namespace AgeOfVillages.View
             switch (p)
             {
                 case Panel.Hero: hud.State.SetHero(false); break;
-                case Panel.Board: board.SetOpen(false); break;
+                case Panel.Board: if (board != null) board.SetOpen(false); StreamBoard.SetOpen(false); BuildBoardHud.SetOpen(false); break;
                 case Panel.Shop: if (placement != null) placement.Select(0); break;
                 case Panel.Plan: TownPlanPanel.Current.SetOpen(false); break;
                 case Panel.Stats: AdvancedStats.Current.SetOpen(false); break;
@@ -389,7 +389,7 @@ namespace AgeOfVillages.View
             shownTick = m.State.Tick;
             ShowWave(m);
             if (m.State.Tick % 5 != 0) return;
-            bool rule = DrawerHasRows();
+            bool rule = !Stream.On(m.State) && DrawerHasRows(); // the core game has no rules of its own to list
             town.EnableInClassList("hidden", !rule);
             if (!rule && hud.State.TownOpen) hud.State.SetTown(false);
             shop.EnableInClassList("greyed", ShopSystem.BuildingOf(m.State, runner.HumanPlayer) == null);

@@ -241,8 +241,8 @@ namespace AgeOfVillages.Sim
         // Stream B fields
         /// <summary>Ticks the unit can neither move nor attack.</summary>
         public int StunTicks;
-        /// <summary>The core game: the hits that still jump to a second enemy (StreamAncients), and the tick until which the unit walks slowly from the cold (StreamDeep).</summary>
-        public int Sparks, ChillUntil;
+        /// <summary>The core game: the hits that still jump to a second enemy (see StreamAncients).</summary>
+        public int Sparks;
         // end stream B
         // Stream C fields
         /// <summary>A creep's max hp and damage before research (checksummed by TechSystem); 0 for a hero, and for a
@@ -251,6 +251,8 @@ namespace AgeOfVillages.Sim
         /// <summary>A wave creep's star, 1..3 (checksummed by TechSystem); 0 for anything else.</summary>
         public int Star;
         // end stream C
+        /// <summary>The core game: the kind of damage that hurt it last, for the colour of the number over it. No rule reads it.</summary>
+        [NotSaved] public DamageKind LastHit;
     }
 
     public sealed class CapturePoint

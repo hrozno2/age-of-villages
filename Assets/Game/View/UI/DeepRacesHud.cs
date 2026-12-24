@@ -7,7 +7,7 @@ namespace AgeOfVillages.View
     /// <summary>
     /// The core game's Glacians and Hag Covens, in the bottom bar beside the Build button. Glacians: one button a trail
     /// opens a gallery there, with a word on how it stands. Hag Covens: a Bargain button that glows while an offer waits
-    /// and opens the two cards; it never opens by itself. Each of the deep races' one tip goes into the message list.
+    /// and opens the two cards; it never opens by itself.
     /// </summary>
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class DeepRacesHud : IHudPart
@@ -32,7 +32,6 @@ namespace AgeOfVillages.View
         readonly Label[] names = new Label[2], now = new Label[2], later = new Label[2];
         Match boundTo;
         int shownTick;
-        bool told;
 
         public void Build(VisualElement root, MatchRunner matchRunner)
         {
@@ -109,7 +108,7 @@ namespace AgeOfVillages.View
             if (m == null || window == null) return;
             var s = m.State; var d = m.Defs;
             int me = runner.HumanPlayer;
-            if (boundTo != m) { boundTo = m; shownTick = -1; told = false; Open = false; }
+            if (boundTo != m) { boundTo = m; shownTick = -1; Open = false; }
             bool hag = StreamHags.Of(s, d, me) != null && s.Winner == Winner.None;
             Show(window, hag && Open);
             bool waits = hag && StreamHags.Waits(s, d, me);
@@ -122,9 +121,6 @@ namespace AgeOfVillages.View
             Show(bargain, hag);
             if (side != null) Gallery(s, d, me, side);
             if (hag) Bargains(s, d, me, waits);
-            if (told || !Stream.On(s)) return;
-            var race = StreamDeep.Race(s, d, me);
-            told = race == null || EventFeed.Post(NewsKind.Grey, "race:" + race.id, race.tip);
         }
 
         void Gallery(MatchState s, GameDefs d, int me, DeepSide side)
@@ -148,10 +144,10 @@ namespace AgeOfVillages.View
 
         void Bargains(MatchState s, GameDefs d, int me, bool waits)
         {
-            var r = d.houseRules.stream.deep;
+            var r = d.houseRules.stream.deep.covens;
             var x = StreamHags.Of(s, d, me);
             var running = StreamHags.Running(s, d, me);
-            int since = s.Tick - r.offerFirstTick, next = since < 0 ? -since : r.offerEveryTicks - since % r.offerEveryTicks;
+            int since = s.Tick - r.firstTick, next = since < 0 ? -since : r.everyTicks - since % r.everyTicks;
             int due = running == null ? 0 : x.DealTick + running.laterTicks - s.Tick;
             Say(bargainText, waits ? "Two on offer" : running == null ? "Next in " + HudArt.Clock(HudArt.Seconds(next)) : due > 0 ? "Price in " + HudArt.Clock(HudArt.Seconds(due)) : "Paying");
             Say(runningText, waits ? "Take one, or leave them" : running == null ? "The next offer comes in " + HudArt.Clock(HudArt.Seconds(next)) : running.name + ": " + running.later);

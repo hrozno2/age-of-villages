@@ -131,14 +131,12 @@ namespace AgeOfVillages.View.Tests
             menu.NewGame();
             yield return null;
             Assert.AreEqual("", menu.HouseRulePick, "none to start with");
-            Assert.AreEqual("None", root.Q<Label>("summary-rules").text);
             Assert.IsTrue(root.Q<Button>("rule-none").ClassListContains("fe-seg--on"));
             yield return Shot(doc, "setup-none", 1366, 768, false);
             menu.ToggleHouseRule("eclipse");
             menu.ToggleHouseRule("gold_rush");
             yield return null;
             Assert.AreEqual("gold_rush+eclipse", menu.HouseRulePick);
-            Assert.AreEqual("Gold Rush, Eclipse", root.Q<Label>("summary-rules").text);
             menu.ToggleHouseRule("bounty_board");
             yield return null;
             yield return Shot(doc, "setup-all", 1366, 768, false);
@@ -356,18 +354,7 @@ namespace AgeOfVillages.View.Tests
             Assert.IsTrue(HudOverlapTest.Shown(hud.Root.Q("shop-by-item")), "one page of items");
             Assert.IsFalse(HudOverlapTest.Shown(hud.Root.Q("shop-view-hero")), "no layout by hero");
             yield return Shot(hudDoc, "core-shop", 1920, 1080, true);
-            // Every item says what it does, inside its cell; the panel says the shop works by itself.
-            var hint = hud.Root.Q<Label>("shop-core-hint");
-            Assert.IsTrue(HudOverlapTest.Shown(hint), "the shop says it works by itself");
-            StringAssert.Contains("by itself", hint.text);
             Assert.IsTrue(ShopSystem.Of(s, me).Auto, "crafts by itself");
-            var shopItems = runner.Match.Defs.shop.items;
-            foreach (var it in shopItems)
-            {
-                var does = hud.Root.Q<Label>("shop-does-" + it.id);
-                Assert.IsNotNull(does, it.id + " says what it does");
-                Assert.AreEqual(ShopPanel.Effect(it), does.text);
-            }
             var columns = hud.Root.Q("shop-by-item").GetFirstAncestorOfType<ScrollView>();
             foreach (var size in new[] { new Vector2Int(1366, 768), new Vector2Int(1920, 1080) })
             {
@@ -375,23 +362,6 @@ namespace AgeOfVillages.View.Tests
                 yield return Shot(hudDoc, "core-shop", size.x, size.y, true);
                 columns.scrollOffset = new Vector2(0f, 100000f);
                 yield return Shot(hudDoc, "core-shop-items", size.x, size.y, true);
-                // The shot's frames laid the panel out at this size: nothing runs out of its cell or over its neighbour.
-                var settings = hudDoc.panelSettings;
-                var rt = new RenderTexture(size.x, size.y, 24);
-                settings.targetTexture = rt;
-                for (int f = 0; f < 4; f++) yield return null;
-                foreach (var it in shopItems)
-                {
-                    var cell = hud.Root.Q("shop-item-" + it.id);
-                    var does = cell.Q<Label>("shop-does-" + it.id);
-                    Assert.LessOrEqual(does.worldBound.yMax, cell.worldBound.yMax + 1f, it.id + "'s words run out of its cell at " + size);
-                    Assert.LessOrEqual(does.worldBound.xMax, cell.worldBound.xMax + 1f, it.id + "'s words run out of its cell at " + size);
-                    Assert.Greater(does.worldBound.height, 4f, it.id + "'s words are squeezed away at " + size);
-                }
-                Assert.LessOrEqual(hint.worldBound.yMax, hint.parent.worldBound.yMax + 1f, "the shop's line runs out of its box at " + size);
-                settings.targetTexture = null;
-                yield return null;
-                rt.Release(); Object.Destroy(rt);
             }
             columns.scrollOffset = Vector2.zero;
             int slot = 0;

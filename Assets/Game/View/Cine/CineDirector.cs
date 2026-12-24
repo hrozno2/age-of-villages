@@ -142,7 +142,8 @@ namespace AgeOfVillages.View.Cine
         int count, cur, framesPlaying;
         float shotT, returnT, bars, flashT = -1f, shakeT = -1f, stampT = -1f;
         bool returning, overlayOnly, cardCarried;
-        // The opening scene hands the camera back at the viewer's own town, not at a pose remembered from before it.
+        // Where a scene leaves the camera, the one rule: exactly where the player had it; or on the viewer's own town
+        // (landHome) after the opening scene, and when a new or loaded match cut the scene short.
         bool landHome;
 
         struct Pose { public Vector3 Target; public float Dist, Pitch, Yaw, Fov, Lat; }
@@ -161,7 +162,7 @@ namespace AgeOfVillages.View.Cine
         readonly System.Collections.Generic.List<string> tokenValues = new System.Collections.Generic.List<string>();
 
         // What is given back at the end.
-        Vector3 savedPos, savedFocus; Quaternion savedRot; float savedFov, savedHeight, savedTimeScale = 1f, savedListener = 1f;
+        Vector3 savedPos, savedFocus; Quaternion savedRot; float savedFov, savedHeight, savedTimeScale = 1f;
         bool savedRtsEnabled, savedWatching, savedPaused, pausedByMe, menuWasOpen, ducked, hudHidden, timeTaken;
 
         // Triggers.
@@ -227,8 +228,8 @@ namespace AgeOfVillages.View.Cine
 
         void OnMatchStarted()
         {
-            bool was = Playing;
-            if (was) Finish(true);
+            // The place the player had belongs to the match before.
+            if (Playing) { landHome = true; Finish(true); }
             var m = runner.Match;
             if (replay != null && m != seenMatch)
             {
@@ -237,9 +238,6 @@ namespace AgeOfVillages.View.Cine
                 // A loaded match that is already over has no recording of its end.
                 ended = m != null && m.State.Winner != Winner.None;
             }
-            if (rts == null) rts = FindAnyObjectByType<RtsCamera>();
-            // A scene was cut short by a new match: the camera missed its own move home.
-            if (was && rts != null && m != null && m.State.Tick == 0) rts.FocusOnHome();
             // The same match again (this director attached itself before the runner's Start): only a load to come
             // can call the intro off.
             if (m == seenMatch)
@@ -793,10 +791,10 @@ namespace AgeOfVillages.View.Cine
                 case "flash": flashT = 0f; break;
                 case "shake": shakeT = 0f; break;
                 case "silence":
-                    if (!ducked) { savedListener = AudioListener.volume; AudioListener.volume = savedListener * 0.2f; ducked = true; }
+                    if (!ducked) { AudioListener.volume *= 0.2f; ducked = true; }
                     break;
             }
-            if (sh.fx != "silence" && ducked) { AudioListener.volume = savedListener; ducked = false; }
+            if (sh.fx != "silence" && ducked) { GameSettings.ApplyVolume(); ducked = false; }
             ApplyHold(sh);
         }
 
@@ -921,7 +919,7 @@ namespace AgeOfVillages.View.Cine
             EndReplay();
             HomeNow();
             if (cam != null) { retPos = cam.transform.position; retRot = cam.transform.rotation; retFov = cam.fieldOfView; }
-            if (ducked) { AudioListener.volume = savedListener; ducked = false; }
+            if (ducked) { GameSettings.ApplyVolume(); ducked = false; }
             SetScale(1f, true);
             ReleasePause();
         }
@@ -1253,7 +1251,7 @@ namespace AgeOfVillages.View.Cine
             }
             landHome = false;
             if (timeTaken) { Time.timeScale = savedTimeScale; timeTaken = false; }
-            if (ducked) { AudioListener.volume = savedListener; ducked = false; }
+            if (ducked) { GameSettings.ApplyVolume(); ducked = false; }
             // Esc both skips and, a moment earlier in the frame, opened the pause menu: close it again.
             if (skipped && endScreen != null && endScreen.MenuOpen && !menuWasOpen) endScreen.Resume();
             ReleasePause();

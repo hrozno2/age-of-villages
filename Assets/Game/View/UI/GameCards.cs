@@ -19,7 +19,7 @@ namespace AgeOfVillages.View
             if (!string.IsNullOrEmpty(bd.unlocksUnit))
             {
                 int u = DefIndex.Unit(d, bd.unlocksUnit);
-                if (u >= 0) c.Effects.Add("Trains " + d.units[u].name + "s (" + d.units[u].hp + " health, " + d.units[u].damage + " damage)");
+                if (u >= 0) c.Effects.Add("Trains " + HudController.Plural(d.units[u].name) + " (" + d.units[u].hp + " health, " + d.units[u].damage + " damage)");
             }
             if (Stream.On(s))
             {
@@ -31,12 +31,15 @@ namespace AgeOfVillages.View
                 else if (Stream.AtCap(s, d, player, def)) c.Blocked = "You have " + d.houseRules.stream.kindCap + " already: build another kind";
                 else if (Stream.CopyPercent(s, d, player, def) > 0) c.Effects.Add("Another copy: " + Stream.CopyPercent(s, d, player, def) + "% dearer than the first");
                 foreach (var k in d.houseRules.stream.kinds) if (k.unit == bd.unlocksUnit) c.Effects.Add(k.text);
+                var stats = CoreStats.Soldier(d, bd.unlocksUnit);
+                if (stats != null) c.Effects.Add(CoreStats.Resists(stats));
                 foreach (var w in d.houseRules.stream.workshops) if (w.id == bd.id) c.Effects.Add((w.school == "body" ? "Fighters" : w.school == "magic" ? "Magic soldiers" : "Helpers") + " get " + w.percent + "% stronger with every level");
             }
             if (bd.towerDamage > 0) c.Effects.Add(bd.towerDamage + " damage a shot, range " + (bd.towerRange / 1000f).ToString("0.#"));
             if (bd.powerRadius > 0) c.Effects.Add("Powers buildings within " + bd.powerRadius + "; burns " + bd.woodBurnPerMinute + " wood a minute");
             if (bd.modifiers != null)
                 foreach (var mod in bd.modifiers)
+                    if (mod.source != "Powered") // the electric bonus is said with the Generator, not as a neighbour
                     c.Effects.Add(Signed(mod.percentEach) + " " + StatWord(mod.stat) + " next to " + SourceWord(d, mod));
             if (bd.id == MarketSystem.MarketId && MarketSystem.Live(s, d))
                 c.Effects.Add("Buy and sell wood and food from the resource bar: " + d.market.lot + " for " + d.market.buyWoodGold + " gold to start");
@@ -62,13 +65,14 @@ namespace AgeOfVillages.View
             }
             BargainsText.AddTo(c, d, bd); // Hag Covens
             if (bd.workers > 0) c.Needs.Add("Staff: " + bd.workers + (bd.workers == 1 ? " worker" : " workers"));
-            if (bd.hallTier > 1) c.Needs.Add("Needs a " + BuyPanel.TierName(d, bd.hallTier) + " hall");
             if (!string.IsNullOrEmpty(bd.requiresTerrain)) c.Needs.Add("Build on " + (bd.requiresTerrain == "GoldVein" ? "a gold vein" : bd.requiresTerrain.ToLowerInvariant() + " ground"));
             if (bd.requiresPower) c.Needs.Add("Needs power: a Generator close by (Economy)");
             Want(c, d, HeroNeeds.WantBuilding(s, d, player, def));
             var p = s.Players[player];
-            if (p.Wood < c.Wood * 1000 || p.Gold < c.Gold * 1000) c.Blocked = Short(p, c.Wood, c.Gold);
-            else if (bd.hallTier > TownTech.HallTier(s, player)) c.Blocked = "Needs " + BuyPanel.TierName(d, bd.hallTier);
+            int tier = BuildBoard.HallTierFor(s, d, player, def);
+            if (c.Blocked.Length > 0) { } // at its limit: nothing to save up for
+            else if (p.Wood < c.Wood * 1000 || p.Gold < c.Gold * 1000) c.Blocked = Short(p, c.Wood, c.Gold);
+            else if (tier > TownTech.HallTier(s, player)) c.Blocked = "Needs your hall to be a " + BuyPanel.TierName(d, tier);
             TownPlanLines.AddTo(c, s, d, player, def); // loop-town: liked by, sets
             return c;
         }
@@ -76,11 +80,11 @@ namespace AgeOfVillages.View
         public static CardInfo ForItem(MatchState s, GameDefs d, int player, int item)
         {
             var it = d.shop.items[item];
-            var c = new CardInfo { Title = it.name, IconClass = HudArt.Item(it), Wood = it.costWood, Gold = it.costGold, Ticks = it.ticks };
-            foreach (var e in ShopPanel.Effect(it).Split(new[] { ", " }, System.StringSplitOptions.None)) c.Effects.Add(e);
+            var c = new CardInfo { Title = it.name, Icon = CoreShop.Glyph(it), Wood = it.costWood, Gold = Stream.On(s) ? StreamItems.Total(d, item) : it.costGold, Ticks = it.ticks };
+            c.Effects.AddRange(ShopPanel.EffectLines(it));
             var sp = ShopSystem.Of(s, player);
             int paid = sp != null ? ShopSystem.PriceGold(d, sp, item) : it.price;
-            c.Effects.Add("A hero pays " + paid + " gold for it" + (paid != it.price ? " (" + it.price + ", " + sp.Discount + "% catch-up discount)" : ""));
+            if (!Stream.On(s)) c.Effects.Add("A hero pays " + paid + " gold for it" + (paid != it.price ? " (" + it.price + ", " + sp.Discount + "% catch-up discount)" : ""));
             if (it.parts != null && it.parts.Count > 0)
             {
                 var names = new List<string>();
@@ -91,7 +95,7 @@ namespace AgeOfVillages.View
             for (int k = 0; k < d.shop.items.Count; k++)
                 if (d.shop.items[k].parts != null && d.shop.items[k].parts.Contains(it.id)) into.Add(d.shop.items[k].name);
             if (into.Count > 0) c.Needs.Add("Builds into " + string.Join(", ", into));
-            if (it.tier > 1) c.Needs.Add("Needs a " + BuyPanel.TierName(d, it.tier) + " hall");
+            if (StreamItems.HallTier(d, it) > 1) c.Needs.Add("Needs a " + BuyPanel.TierName(d, StreamItems.HallTier(d, it)) + " hall");
             string fb = ShopSystem.FamilyBuilding(d, it.family);
             int b = DefIndex.Building(d, fb);
             if (b >= 0) c.Needs.Add("Needs a " + d.buildings[b].name);
@@ -132,7 +136,6 @@ namespace AgeOfVillages.View
             {
                 c.Wood = price.Wood; c.Gold = price.Gold; c.Ticks = price.Ticks;
                 foreach (var e in BuyPanel.LevelEffect(s, d, b, level).Split(new[] { ", " }, System.StringSplitOptions.None)) if (e.Length > 0) c.Effects.Add(e);
-                c.Needs.Add("Needs a " + BuyPanel.TierName(d, level + 1) + " hall");
             }
             var r = TownTech.CheckLevel(s, d, player, b.Id);
             c.Blocked = BuyPanel.Reason(r, s, d, player, b.Id, price, level + 1);
@@ -148,13 +151,15 @@ namespace AgeOfVillages.View
             if (!top)
             {
                 c.Wood = price.Wood; c.Gold = price.Gold; c.Ticks = price.Ticks;
-                c.Effects.Add("Hall tier " + (tier + 1) + ": building levels up to " + (tier + 1));
+                c.Effects.Add("Buildings can go up to level " + (tier + 1));
+                bool core = Stream.On(s);
+                if (core) c.Effects.Add("More ground to build on, and a choice on your build board");
                 int items = 0, buildings = 0, research = 0;
                 if (d.shop != null) foreach (var it in d.shop.items) if (it.tier == tier + 1) items++;
-                foreach (var bd in d.buildings) if (bd.hallTier == tier + 1) buildings++;
-                if (d.tech != null && d.tech.research != null) foreach (var rd in d.tech.research) if (rd.hallTier == tier + 1) research++;
-                if (items > 0) c.Effects.Add(items + " Hero Shop items unlock");
-                if (buildings > 0) c.Effects.Add(buildings + " buildings unlock");
+                for (int i = 0; i < d.buildings.Count; i++) if (d.buildings[i].hallTier == tier + 1 && (!core || Stream.Offered(s, d, i, player))) buildings++;
+                if (!core && d.tech != null && d.tech.research != null) foreach (var rd in d.tech.research) if (rd.hallTier == tier + 1) research++;
+                if (items > 0) c.Effects.Add(core ? "Better gear in the Hero Shop" : items + " Hero Shop items unlock");
+                if (buildings > 0) c.Effects.Add(buildings + (buildings == 1 ? " new building" : " new buildings"));
                 if (research > 0) c.Effects.Add(research + " research unlocks");
             }
             Want(c, d, HeroNeeds.WantBuilding(s, d, player, -2));
@@ -230,7 +235,7 @@ namespace AgeOfVillages.View
         static string SourceWord(GameDefs d, ModifierDef mod)
         {
             int b = DefIndex.Building(d, mod.sourceId);
-            string name = b >= 0 ? d.buildings[b].name : mod.sourceId;
+            string name = b >= 0 ? d.buildings[b].name : mod.sourceId == "@industry" ? "noisy workplace" : mod.sourceId;
             return mod.radius > 0 ? "each " + name + " within " + mod.radius : "a " + name;
         }
     }

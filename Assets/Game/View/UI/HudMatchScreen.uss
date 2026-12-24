@@ -448,6 +448,8 @@
     color: var(--text);
 }
 .region .workers-button:hover, .region .trade-button:hover { background-color: #5E3A20; border-color: var(--brass-light); }
+.region .trade-button.current, #info-card.pn .trade-button.current { background-color: #CFA24C; border-color: #F0D48A; }
+.region .trade-button.current .trade-button__text { color: #22160D; }
 .region .trade-button:disabled { background-color: rgba(58, 35, 21, 0.4); }
 .region .trade-button__short { color: var(--bad); }
 .region .pip { border-color: var(--text-dim); }

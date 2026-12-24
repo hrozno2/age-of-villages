@@ -405,7 +405,7 @@ namespace AgeOfVillages.View
                     var slotBox = HudArt.Box("pn-slot path-card__item", icons);
                     slotBox.EnableInClassList("path-card__item--stage", i == 2 || i == 5);
                     slotBox.pickingMode = PickingMode.Position;
-                    slotBox.Add(HudArt.Icon(HudArt.Item(d.shop.items[item]), "pn-slot__image"));
+                    slotBox.Add(CoreShop.Icon(d.shop.items[item], "pn-slot__image"));
                     HoverCard.Attach(slotBox, () => runner.Match != null ? GameCards.ForItem(runner.Match.State, runner.Match.Defs, runner.HumanPlayer, item) : null);
                 }
                 c.Home = HudArt.Text("", "path-card__home", c.Box, "path-card-home-" + k);

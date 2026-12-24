@@ -18,10 +18,24 @@ namespace AgeOfVillages.Sim
 
         public static bool Is(MatchState s, GameDefs d, int player, string race) { return Of(s, d, player) == race; }
 
+        /// <summary>The Elves' old resting sawmills stay out of the core game; the counts of what the peoples did start at 0.</summary>
+        internal static void Init(MatchState s)
+        {
+            s.Groves = new GrovesState();
+            int n = s.Players.Length;
+            var st = s.HouseRules;
+            st.Blown = new int[n]; st.GrovesPlanted = new int[n]; st.GrovesFelled = new int[n]; st.GroveHealed = new int[n];
+        }
+
+        internal static void Checksum(MatchState s, ref Match.Fnv h)
+        {
+            var st = s.HouseRules;
+            for (int p = 0; p < st.Blown.Length; p++) { h.Add(st.Blown[p]); h.Add(st.GrovesPlanted[p]); h.Add(st.GrovesFelled[p]); h.Add(st.GroveHealed[p]); }
+        }
+
         /// <summary>Every tick of a core game.</summary>
         internal static void Step(MatchState s, GameDefs d)
         {
-            StreamOrcs.Step(s, d);
             StreamElves.Step(s, d);
             StreamGlacians.Step(s, d);
             StreamAncients.Step(s, d);
@@ -30,7 +44,7 @@ namespace AgeOfVillages.Sim
         }
 
         /// <summary>Ticks a soldier building of the player waits between two soldiers, after its build's change.</summary>
-        internal static int Wait(MatchState s, GameDefs d, int player, int unit, int ticks) { return StreamHags.Wait(s, d, player, StreamOrcs.Wait(s, d, player, unit, ticks)); }
+        public static int Wait(MatchState s, GameDefs d, int player, int unit, int ticks) { return StreamHags.Wait(s, d, player, StreamOrcs.Wait(s, d, player, ticks)); }
 
         /// <summary>A soldier just left its building.</summary>
         internal static void Sent(MatchState s, GameDefs d, Building from, Unit soldier)
@@ -39,21 +53,11 @@ namespace AgeOfVillages.Sim
             StreamGlacians.Sent(s, d, from, soldier);
         }
 
-        /// <summary>Buildings the player's people does without.</summary>
-        internal static bool Without(MatchState s, GameDefs d, int player, string building)
-        {
-            var race = StreamDeep.Race(s, d, player);
-            return race != null && race.without != null && race.without.Contains(building);
-        }
-
         internal static bool Apply(MatchState s, GameDefs d, Command c) { return StreamGlacians.Apply(s, d, c) || StreamHags.Apply(s, d, c); }
-
-        internal static void UnitDied(MatchState s, GameDefs d, Unit dead) { StreamDeep.UnitDied(s, d, dead); }
 
         /// <summary>The people's computer player: its own mechanic's commands.</summary>
         internal static void Bot(MatchState s, GameDefs d, int player, System.Collections.Generic.List<Command> output)
         {
-            StreamOrcs.Bot(s, d, player, output);
             StreamElves.Bot(s, d, player, output);
             StreamGlacians.Bot(s, d, player, output);
             StreamHags.Bot(s, d, player, output);

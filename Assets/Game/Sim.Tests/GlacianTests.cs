@@ -134,7 +134,7 @@ namespace AgeOfVillages.Sim.Tests
             var tower = Put(m, "watchtower");
             foe = Soldier(m, 1, Beside(Geo.TileCenter(tower.Origin), 2500));
             Run(m, 60);
-            Assert.Greater(foe.ChillUntil, m.State.Tick - 40);
+            Assert.IsNotNull(StreamItemEffects.Marked(m.State, foe, ItemMarkKind.Slow));
         }
 
         [Test]

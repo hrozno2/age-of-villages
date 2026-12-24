@@ -24,6 +24,9 @@ namespace AgeOfVillages.View
         public static void Toggle() { Open = !Open; }
         public static void SetOpen(bool on) { Open = on; }
 
+        /// <summary>Esc: closes the board and says whether it was open.</summary>
+        public static bool CloseOnEscape() { bool was = Open; Open = false; return was; }
+
         sealed class Line
         {
             public int Id, Upgrade = -1;
@@ -49,6 +52,7 @@ namespace AgeOfVillages.View
 
         public void Build(VisualElement root, MatchRunner matchRunner)
         {
+            Open = false;
             runner = matchRunner;
             placement = Object.FindAnyObjectByType<PlacementController>();
             var old = root.Q(WindowName);
@@ -82,7 +86,7 @@ namespace AgeOfVillages.View
             allWhy.style.flexShrink = 0;
             var cols = StreamControls.Row(buildingsPage);
             cols.style.flexShrink = 0;
-            Head(cols, "Building", 150); Head(cols, "Trail", 188); Head(cols, "Next level", 112); Head(cols, "Next upgrade", 120);
+            Head(cols, "Building", 150); Head(cols, "Trail", 188); Head(cols, "Next level", 134); Head(cols, "Next upgrade", 120);
             var scroll = new ScrollView(ScrollViewMode.Vertical) { name = "board-rows", horizontalScrollerVisibility = ScrollerVisibility.Hidden };
             scroll.style.flexGrow = 1; scroll.style.flexShrink = 1;
             buildingsPage.Add(scroll);
@@ -96,6 +100,7 @@ namespace AgeOfVillages.View
             upgradesPage.Add(upScroll);
             upRows = upScroll.contentContainer;
 
+            HoverCard.Tooltips(window);
             window.style.display = DisplayStyle.None;
             (root.Q("hud") ?? root).Add(window);
             lines.Clear(); upLines.Clear();
@@ -148,7 +153,6 @@ namespace AgeOfVillages.View
             var panel = window.panel;
             if (panel != null && panel.focusController.focusedElement is TextField) return;
             if (kb.bKey.wasPressedThisFrame) { Open = !Open; shownTick = int.MinValue; }
-            if (Open && kb.escapeKey.wasPressedThisFrame && (placement == null || placement.EscapeUsedFrame != Time.frameCount)) Open = false;
         }
 
         // ---- Buildings ----
@@ -217,7 +221,7 @@ namespace AgeOfVillages.View
                     }
                 int bid = ids[i];
                 line.Level = Priced(row, "board-level-" + bid, out line.LevelText, out line.LevelPrice, () => Level(bid));
-                line.Level.style.width = 108; line.Level.style.flexShrink = 0;
+                line.Level.style.width = 130; line.Level.style.flexShrink = 0;
                 line.Up = Priced(row, "board-upgrade-" + bid, out line.UpText, out line.UpPrice, () => Upgrade(line));
                 line.Up.style.flexShrink = 1; line.Up.style.flexGrow = 1; line.Up.style.overflow = Overflow.Hidden;
                 line.UpText.style.flexShrink = 1; line.UpText.style.overflow = Overflow.Hidden; line.UpText.style.textOverflow = TextOverflow.Ellipsis;
@@ -297,7 +301,7 @@ namespace AgeOfVillages.View
             }
         }
 
-        static string School(string school) { return school == "body" ? "fighters" : school == "magic" ? "magic soldiers" : school == "help" ? "helpers" : school; }
+        public static string School(string school) { return school == "body" ? "fighters" : school == "magic" ? "magic soldiers" : school == "help" ? "helpers" : school; }
 
         void LayOutUpgrades(GameDefs d)
         {

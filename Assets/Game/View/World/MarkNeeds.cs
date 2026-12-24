@@ -40,14 +40,13 @@ namespace AgeOfVillages.View
     /// Which marks on the ground the player needs now, asked once a frame and faded, so the views that draw them agree:
     /// the build zone while a building is placed, while the pointer is on the build bar or the player's town hall, and
     /// in a lesson's building step; the way to the target while the pointer is on the board or on the
-    /// target buttons, and for a few seconds after the board opens (it may then stay open all match) or another target is picked; else it is worn chalk on the road, a touch
-    /// clearer as a wave sets out. Also what the pointer
+    /// target buttons, and for a few seconds after the board opens (it may then stay open all match) or another target is picked. Also what the pointer
     /// is on. Reads only; nothing allocates. Added to the match runner by <see cref="OverlayView"/>.
     /// </summary>
     [DefaultExecutionOrder(60)]
     public sealed class MarkNeeds : MonoBehaviour
     {
-        /// <summary>How long the way to the target stays after a target is picked, and its chalk is clearer after a wave sets out, in seconds.</summary>
+        /// <summary>How long the way to the target stays after a target is picked, in seconds.</summary>
         public const float WayShownFor = 5f;
         const float FadeIn = 6f, FadeOut = 3f;
 
@@ -57,17 +56,13 @@ namespace AgeOfVillages.View
         UnitMarks picked;
         VisualElement hudRoot, buildBar, targetBar, boardPanel;
         bool boardWasOpen;
-        float lookAgain, wayUntil = -1f, waveUntil = -1f;
+        float lookAgain, wayUntil = -1f;
         object match;
-        int lastTarget, lastCountdown;
+        int lastTarget;
 
         /// <summary>How much of the build zone and of the way to the target shows, 0 to 1.</summary>
         public float Zone { get; private set; }
         public float Way { get; private set; }
-
-        /// <summary>How strong the worn chalk of the way is while the way itself does not show.</summary>
-        public float Chalk { get; private set; } = ChalkAtRest;
-        public const float ChalkAtRest = 0.12f, ChalkOfWave = 0.2f;
 
         /// <summary>The building, the resource point (index, or -1) and the ground under the pointer.</summary>
         public int HoveredBuilding { get; private set; }
@@ -115,11 +110,9 @@ namespace AgeOfVillages.View
             Point(m);
 
             var p = s.Players[me];
-            if (!ReferenceEquals(match, m)) { match = m; lastTarget = p.TargetId; lastCountdown = p.WaveCountdown; wayUntil = waveUntil = -1f; Zone = Way = 0f; }
+            if (!ReferenceEquals(match, m)) { match = m; lastTarget = p.TargetId; wayUntil = -1f; Zone = Way = 0f; }
             if (p.TargetId != lastTarget) wayUntil = Time.unscaledTime + WayShownFor;
-            if (p.WaveCountdown > lastCountdown) waveUntil = Time.unscaledTime + WayShownFor;
             lastTarget = p.TargetId;
-            lastCountdown = p.WaveCountdown;
             bool boardOpen = board != null && board.Open;
             if (boardOpen && !boardWasOpen) wayUntil = Time.unscaledTime + WayShownFor;
             boardWasOpen = boardOpen;
@@ -129,7 +122,6 @@ namespace AgeOfVillages.View
             bool building = step != null && step.world != null && step.world.Contains("ghost "), marching = step != null && step.until != null && step.until.Contains("marched");
             Zone = Fade(Zone, GroundMarks.Always || Placing >= 0 || Over(buildBar) || building || OwnHall(m, me, HoveredBuilding));
             Way = Fade(Way, GroundMarks.Always || (boardOpen && Over(boardPanel)) || Over(targetBar) || marching || Time.unscaledTime < wayUntil);
-            Chalk = Mathf.MoveTowards(Chalk, Time.unscaledTime < waveUntil ? ChalkOfWave : ChalkAtRest, Time.unscaledDeltaTime * 0.2f);
         }
 
         // The HUD's parts come and go with their screens: looked up once a second, not every frame.

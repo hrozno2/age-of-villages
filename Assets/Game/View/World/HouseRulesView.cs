@@ -28,7 +28,7 @@ namespace AgeOfVillages.View
 
         void Awake()
         {
-            runner = GetComponent<MatchRunner>(); needs = MarkNeeds.On(gameObject);
+            runner = GetComponent<MatchRunner>(); units = GetComponent<UnitViews>(); needs = MarkNeeds.On(gameObject);
             if (GetComponent<HawkView>() == null) gameObject.AddComponent<HawkView>(); // the core game's hawks
             if (GetComponent<DeepRacesView>() == null) gameObject.AddComponent<DeepRacesView>(); // the core game's Glacians, Ancient Elves and Hag Covens
         }
@@ -58,7 +58,6 @@ namespace AgeOfVillages.View
             HeroBars now = null;
             if (marked >= 0 && s.Heroes[marked].UnitId != 0)
             {
-                if (units == null) units = FindAnyObjectByType<UnitViews>();
                 if (units != null && units.TryGet(s.Heroes[marked].UnitId, out var view) && view != null) now = view.Bars;
             }
             if (ReferenceEquals(now, wanted[p])) return;
@@ -111,7 +110,8 @@ namespace AgeOfVillages.View
                 bool show = list[i].Home == 0;
                 if (t.gameObject.activeSelf != show) t.gameObject.SetActive(show);
                 if (!show) continue;
-                var at = WorldSpace.FromMilli(list[i].Pos);
+                // Carried, it goes with the drawn figure, which glides between the rules' ten steps a second.
+                var at = list[i].Carrier >= 0 && units.TryGet(s.Heroes[list[i].Carrier].UnitId, out var carrier) ? carrier.transform.position : WorldSpace.FromMilli(list[i].Pos);
                 at.y = WorldGround.Height(at.x, at.z) + (list[i].Carrier >= 0 ? 2.4f + 0.12f * Mathf.Sin(ViewClock.Time * 4f) : 0f);
                 t.localPosition = at;
                 t.localRotation = Quaternion.Euler(0f, ViewClock.Time * 40f + i * 72f, 0f);

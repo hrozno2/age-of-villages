@@ -49,6 +49,7 @@ namespace AgeOfVillages.View
 
         sealed class Column
         {
+            public int Build;
             public VisualElement Box;
             public Option Head;
             public readonly Option[] Town = new Option[2], Boom = new Option[2];
@@ -59,7 +60,7 @@ namespace AgeOfVillages.View
         VisualElement block, window, perkRow;
         Button button;
         Label buttonSub, pointsText, title;
-        Column[] columns = new Column[0];
+        readonly System.Collections.Generic.List<Column> columns = new System.Collections.Generic.List<Column>(); // this people's builds
         Option[] perks = new Option[0];
         Match boundTo;
         bool shows, ready, wasOpen;
@@ -92,6 +93,7 @@ namespace AgeOfVillages.View
             buttonSub = HudArt.Text("", "bb-button__sub", button, "build-board-button-sub");
             button.tooltip = "Your build: one big choice at the start, one at Town, one at Boomtown, and perks for points";
             block.Add(button);
+            HoverCard.Tooltips(block);
             block.style.display = DisplayStyle.None;
             var dock = root.Q("build-dock");
             var strip = dock != null ? dock.Q(StreamControls.StripName) : null;
@@ -108,11 +110,15 @@ namespace AgeOfVillages.View
             title.AddToClassList("build-board__title");
             var gap = new VisualElement(); gap.style.flexGrow = 1; head.Add(gap);
             StreamControls.Small(head, "build-board-close", "Close (Esc)", () => Open = false);
-            var cols = HudArt.Box("build-board__cols", window);
+            var scroll = new ScrollView(ScrollViewMode.Vertical) { horizontalScrollerVisibility = ScrollerVisibility.Hidden };
+            scroll.AddToClassList("build-board__scroll");
+            window.Add(scroll);
+            var cols = HudArt.Box("build-board__cols", scroll);
             var m = runner != null ? runner.Match : null;
             var r = m != null && BuildBoard.On(m.State, m.Defs) ? BuildBoard.Rules(m.Defs) : null;
-            columns = new Column[r != null ? r.builds.Count : 0];
-            for (int i = 0; i < columns.Length; i++) columns[i] = MakeColumn(cols, r.builds[i], i);
+            columns.Clear();
+            for (int i = 0; r != null && i < r.builds.Count; i++)
+                if (BuildBoard.Offers(m.State, m.Defs, runner.HumanPlayer, i)) columns.Add(MakeColumn(cols, r.builds[i], i));
             var foot = HudArt.Box("build-board__perks", window, "build-board-perks");
             var perkHead = HudArt.Box("build-board__perk-head", foot);
             HudArt.Text("Perks", "build-board__caption", perkHead);
@@ -130,14 +136,12 @@ namespace AgeOfVillages.View
 
         Column MakeColumn(VisualElement parent, BoardBuild b, int i)
         {
-            var c = new Column();
+            var c = new Column { Build = i };
             c.Box = HudArt.Box("bb-col", parent, "build-board-col-" + i);
             var swatch = HudArt.Box("bb-swatch", c.Box);
-            var colours = LookColours(b.look);
-            for (int k = 0; k < 8; k++) HudArt.Box("bb-swatch__cell", swatch).style.backgroundColor = colours[k % colours.Length];
+            var colours = PlaceholderModels.LookColours(b.look);
+            for (int k = 0; k < 9; k++) HudArt.Box("bb-swatch__cell", swatch).style.backgroundColor = colours[k % colours.Length];
             c.Head = MakeOption(c.Box, "bb-option bb-option--build", "build-board-build-" + i, b, () => Send(new PickBuild { Build = i }));
-            var look = HudArt.Text(LookWords(b.look), "bb-look", null);
-            c.Head.Box.Insert(1, look);
             HudArt.Text("At Town", "bb-step", c.Box);
             for (int k = 0; k < 2 && b.town != null && k < b.town.Count; k++) { int o = k; c.Town[k] = MakeOption(c.Box, "bb-option", "build-board-town-" + i + "-" + k, b.town[k], () => Send(new PickBranch { Step = 0, Option = o })); }
             HudArt.Text("At Boomtown", "bb-step", c.Box);
@@ -159,29 +163,6 @@ namespace AgeOfVillages.View
             return x;
         }
 
-        /// <summary>The look's two or three colours, as its buildings wear them (ModelLooks).</summary>
-        public static Color[] LookColours(string look)
-        {
-            switch (look)
-            {
-                case "ironroofs": return new[] { Palette.Iron, Palette.Iron, Palette.Iron, new Color(0.55f, 0.53f, 0.5f) };
-                case "redbarns": return new[] { Palette.BarnRed, Palette.BarnRed, Palette.BarnRed, Palette.Whitewash };
-                case "stripedcanvas": return new[] { Palette.Canvas, Palette.BarnRed };
-                default: return new[] { Palette.Tin };
-            }
-        }
-
-        static string LookWords(string look)
-        {
-            switch (look)
-            {
-                case "ironroofs": return "Dark iron roofs, smoking stacks";
-                case "redbarns": return "Red barn roofs, fences and banners";
-                case "stripedcanvas": return "Striped canvas, lanterns";
-                default: return "";
-            }
-        }
-
         void Send(Command c)
         {
             var m = runner != null ? runner.Match : null;
@@ -197,7 +178,7 @@ namespace AgeOfVillages.View
             if (window == null || m == null) return;
             if (placement == null) placement = Object.FindAnyObjectByType<PlacementController>();
             var s = m.State; var d = m.Defs;
-            bool on = BuildBoard.On(s, d) && s.Winner == Winner.None && columns.Length > 0;
+            bool on = BuildBoard.On(s, d) && s.Winner == Winner.None && columns.Count > 0;
             if (boundTo != m) { boundTo = m; Open = false; shownKey = long.MinValue; shownTick = int.MinValue; }
             block.style.display = on ? DisplayStyle.Flex : DisplayStyle.None;
             // One board at a time where the town board stands: the one opened last stays.
@@ -248,11 +229,9 @@ namespace AgeOfVillages.View
                 : choice == BoardChoice.Perk ? "Buy a perk" : build >= 0 ? r.builds[build].name : "";
             title.text = choice == BoardChoice.Build ? "Pick your build" : choice == BoardChoice.Town ? "Your town is a Town: pick one of two"
                 : choice == BoardChoice.Boomtown ? "Your town is a Boomtown: pick one of two" : choice == BoardChoice.Perk ? "A perk is yours to buy" : "Your build";
-            for (int i = 0; i < columns.Length; i++)
+            foreach (var c in columns)
             {
-                var c = columns[i];
-                bool mine = build == i, other = build >= 0 && !mine;
-                c.Box.style.display = BuildBoard.Offers(s, d, me, i) ? DisplayStyle.Flex : DisplayStyle.None; // its own people's three
+                bool mine = build == c.Build, other = build >= 0 && !mine;
                 c.Box.EnableInClassList("bb-col--chosen", mine);
                 c.Box.EnableInClassList("bb-col--other", other);
                 State(c.Head, build < 0 ? Can.Open : mine ? Can.Chosen : Can.Other, build < 0 ? "Pick" : mine ? "Yours" : "");

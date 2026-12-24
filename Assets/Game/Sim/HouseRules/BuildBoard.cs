@@ -68,6 +68,14 @@ namespace AgeOfVillages.Sim
         public int galleryWaitLess, galleryTravelLess, galleryDaze;
         /// <summary>Ancient Elves, for soldiers with a spark: more sparks, a shield of this percent of their health, and how many tiles they jump to an enemy.</summary>
         public int sparkMore, shieldPercent, jumpTiles;
+        /// <summary>Orcs: every roar sends roarCount of this kind charging down the busiest trail.</summary>
+        public string roarUnit;
+        public int roarCount;
+        /// <summary>Orcs: these kinds go off as they fall and hurt every enemy within blastRadius (the strongest pick counts).</summary>
+        public List<string> blastUnits;
+        public int blastDamage, blastRadius;
+        /// <summary>Elves: this many more Groves.</summary>
+        public int groveMore;
     }
 
     /// <summary>One of the three builds: what it does, its shop, its hero path card, its look and its two pairs.</summary>
@@ -78,10 +86,9 @@ namespace AgeOfVillages.Sim
         public string look, card;
         /// <summary>The people whose board it is on; empty: Humans, and any people without builds of its own.</summary>
         public string race;
-        /// <summary>The items the shop sells (and heroes build from).</summary>
+        /// <summary>What the shop sells: a leaning (houseRules.stream.itemLists), or every item by its id (see StreamItems.ListOf).</summary>
+        public string itemList;
         public List<string> items;
-        /// <summary>Instead of items: the build whose shop this one shares.</summary>
-        public string shopOf;
         /// <summary>The pair at Town and the pair at Boomtown.</summary>
         public List<BoardOption> town, boomtown;
     }
@@ -277,14 +284,8 @@ namespace AgeOfVillages.Sim
             int build = BuildOf(s, player);
             var it = d.shop.items[item];
             if (build < 0) return it.tier > 1;
-            var list = Items(d, Rules(d).builds[build]);
+            var list = Rules(d).builds[build].items;
             return list != null && !list.Contains(it.id);
-        }
-
-        /// <summary>The ids of the items this build's shop sells; null: all.</summary>
-        public static List<string> Items(GameDefs d, BoardBuild b)
-        {
-            return string.IsNullOrEmpty(b.shopOf) ? b.items : Rules(d).builds.Find(x => x.id == b.shopOf).items;
         }
 
         /// <summary>Ticks this kind's building waits between two soldiers for the player.</summary>
@@ -318,13 +319,24 @@ namespace AgeOfVillages.Sim
             }
         }
 
+        /// <summary>Everything the player has picked, the build first.</summary>
+        internal static IEnumerable<BoardOption> Picks(MatchState s, GameDefs d, int player)
+        {
+            if (!On(s, d) || player < 0 || player >= s.Players.Length) yield break;
+            for (int k = 0; k < Slots(d); k++)
+            {
+                var o = Pick(s, d, player, k);
+                if (o != null) yield return o;
+            }
+        }
+
         static void Along(MatchState s, GameDefs d, Building b, int lane, int unit)
         {
             var u = Stream.Field(s, d, b, lane, unit);
             if (u != null) StreamRaces.Sent(s, d, b, u);
         }
 
-        static BoardOption First(MatchState s, GameDefs d, int player, Func<BoardOption, bool> has)
+        public static BoardOption First(MatchState s, GameDefs d, int player, Func<BoardOption, bool> has)
         {
             if (!On(s, d) || player < 0 || player >= s.Players.Length) return null;
             for (int k = 0; k < Slots(d); k++)
@@ -374,7 +386,7 @@ namespace AgeOfVillages.Sim
         }
 
         /// <summary>Posse: this soldier goes for enemy heroes first.</summary>
-        internal static bool HuntsHeroes(MatchState s, GameDefs d, Unit u)
+        public static bool HuntsHeroes(MatchState s, GameDefs d, Unit u)
         {
             if (!Stream.On(s) || u.IsHero || u.Owner < 0 || u.Owner >= s.Players.Length || u.Def < 0) return false;
             if (!On(s, d)) return false;
@@ -398,7 +410,7 @@ namespace AgeOfVillages.Sim
         }
 
         /// <summary>An enemy hero fell: Posse and Bounty Board pay their towns.</summary>
-        internal static void HeroDown(MatchState s, GameDefs d, HeroState h)
+        public static void HeroDown(MatchState s, GameDefs d, HeroState h)
         {
             if (!On(s, d)) return;
             for (int p = 0; p < s.Players.Length; p++)
@@ -417,6 +429,8 @@ namespace AgeOfVillages.Sim
         {
             if (dead.IsHero || dead.Owner < 0 || dead.Owner >= s.Players.Length || StreamKinds.Of(d, dead) == null) return;
             var st = s.HouseRules;
+            StreamOrcs.UnitDied(s, d, dead);
+            StreamDeep.UnitDied(s, d, dead);
             if (st.BoardRevived.Remove(dead.Id)) return; // it came back once already
             if (First(s, d, dead.Owner, o => o.revive) == null) return;
             st.BoardRevivals.Add(new Revival { Owner = dead.Owner, Unit = dead.Def });
@@ -437,7 +451,11 @@ namespace AgeOfVillages.Sim
                 int card = StreamSquadPath.Active(s, d) ? StreamSquadPath.Cards(d).FindIndex(c => c.id == r.builds[build].card) : -1;
                 if (card >= 0 && StreamSquadPath.CardOf(s, p) != card) StreamSquadPath.Set(s, d, p, card); // the build's hero path card
                 var herd = First(s, d, p, o => o.stampedeTicks > 0);
-                if (herd != null && ++st.BoardStampede[p] >= herd.stampedeTicks) { st.BoardStampede[p] = 0; Stampede(s, d, p, herd); }
+                if (herd != null && ++st.BoardStampede[p] >= herd.stampedeTicks)
+                {
+                    st.BoardStampede[p] = 0;
+                    if (s.Players[p].Gold >= herd.stampedeGold * 1000) { s.Players[p].Gold -= herd.stampedeGold * 1000; Charge(s, d, p, herd.stampedeUnit, herd.stampedeCount); }
+                }
                 var strike = Striker(s, d, p);
                 if (strike != null && ++st.BoardStampede[p] >= strike.strikeTicks) { st.BoardStampede[p] = 0; Strike(s, d, p, strike); }
                 var mend = First(s, d, p, o => o.mendTicks > 0);
@@ -517,17 +535,10 @@ namespace AgeOfVillages.Sim
             return lane;
         }
 
-        // Stampede: a pack out of the town's end of the busiest trail, when the town can pay for it.
-        static void Stampede(MatchState s, GameDefs d, int p, BoardOption o)
+        // A charge: soldiers of one kind out of the town's end of the trail with the most enemy soldiers on it.
+        internal static void Charge(MatchState s, GameDefs d, int p, string kindId, int count)
         {
-            if (s.Players[p].Gold < o.stampedeGold * 1000) return;
-            s.Players[p].Gold -= o.stampedeGold * 1000;
-            Charge(s, d, p, DefIndex.Unit(d, o.stampedeUnit), o.stampedeCount, BusiestTrail(s, p));
-        }
-
-        /// <summary>This many soldiers of one kind out of the town's end of the trail, all at once.</summary>
-        internal static void Charge(MatchState s, GameDefs d, int p, int unit, int count, int lane)
-        {
+            int unit = DefIndex.Unit(d, kindId), lane = BusiestTrail(s, p);
             if (unit < 0) return;
             var w = s.Map.Lanes[lane].Waypoints;
             var trail = s.Map.Lanes[lane];
@@ -649,13 +660,6 @@ namespace AgeOfVillages.Sim
             foreach (var r in st.BoardRevivals) { h.Add(r.Owner); h.Add(r.Unit); }
         }
 
-        // Every soldier kind the build and its options name.
-        static IEnumerable<string> Named(BoardBuild b)
-        {
-            var all = new List<BoardOption>(Pair(b)) { b };
-            foreach (var o in all) foreach (var id in new[] { o.faster, o.escort, o.stampedeUnit, o.hunter }) if (!string.IsNullOrEmpty(id)) yield return id;
-        }
-
         /// <summary>Faults in houseRules.stream.board; none when the core game has no board.</summary>
         public static void Validate(GameDefs d, List<string> errors)
         {
@@ -667,16 +671,18 @@ namespace AgeOfVillages.Sim
             {
                 string at = "houseRules.stream.board '" + b.id + "'";
                 if (b.town == null || b.town.Count != 2 || b.boomtown == null || b.boomtown.Count != 2) errors.Add(at + ": two options at Town and two at Boomtown");
+                foreach (var o in new List<BoardOption>(Pair(b)) { b })
+                    foreach (var unit in new[] { o.faster, o.escort, o.stampedeUnit, o.hunter, o.roarUnit })
+                        if (!string.IsNullOrEmpty(unit) && DefIndex.Unit(d, unit) < 0 && !d.houseRules.stream.kinds.Exists(k => k.unit == unit)) errors.Add(at + ": '" + o.id + "' names '" + unit + "', which is no soldier");
                 if (cards != null && cards.Count > 0 && !cards.Exists(c => c.id == b.card)) errors.Add(at + ": card '" + b.card + "' is no squad card");
-                if (!string.IsNullOrEmpty(b.shopOf) && !r.builds.Exists(x => x.id == b.shopOf)) errors.Add(at + ": shopOf '" + b.shopOf + "' is no build");
-                if (!string.IsNullOrEmpty(b.race) && RaceSystem.Index(d, b.race) < 0) errors.Add(at + ": race '" + b.race + "' is not a race");
-                foreach (var id in Named(b)) if (DefIndex.Unit(d, id) < 0 && !d.houseRules.stream.kinds.Exists(k => k.unit == id)) errors.Add(at + ": no soldier '" + id + "'");
-                if (b.items == null || d.shop == null || d.shop.items == null) continue;
-                foreach (var id in b.items)
+                if (d.houseRules.stream.items == null) continue;
+                var sold = StreamItems.ListOf(d, b);
+                if (sold == null) continue;
+                foreach (var id in sold)
                 {
-                    var it = d.shop.items.Find(x => x.id == id);
+                    var it = d.houseRules.stream.items.Find(x => x.id == id);
                     if (it == null) { errors.Add(at + ": item '" + id + "' is not in the shop"); continue; }
-                    if (it.parts != null) foreach (var part in it.parts) if (!b.items.Contains(part)) errors.Add(at + ": '" + id + "' needs '" + part + "', which is not on sale");
+                    if (it.parts != null) foreach (var part in it.parts) if (!sold.Contains(part)) errors.Add(at + ": '" + id + "' needs '" + part + "', which is not on sale");
                 }
             }
         }

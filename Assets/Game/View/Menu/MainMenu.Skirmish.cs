@@ -23,7 +23,7 @@ namespace AgeOfVillages.View
         VisualElement skirmish, mapInfo, logoBox, bannerPreview, rivalBox, diffBox, colMap, colRival, colRace, colFlags, raceBox, rivalRaceBox, stepStrip, weatherBox, rulesBox, summaryBox;
         TextField bannerField;
         bool bigFights = true, fogOfWar = true;
-        Label sumMap, sumWeather, sumRules, sumPeople, sumFlag, sumRival;
+        Label sumMap, sumWeather, sumPeople, sumFlag, sumRival;
         MapDef factsMap; MapLayout factsLayout; int factsSeed = -1;
         Button nextButton, prevButton;
         string playerRace = "human", rivalRace = "", weather = "";
@@ -74,15 +74,15 @@ namespace AgeOfVillages.View
             if (bannerName.Length == 0) bannerName = Banners.DefaultName;
             bannerLogo = Banners.Logo(PlayerPrefs.GetString(Banners.LogoKey, FactionArt.Compact));
             difficulty = (Difficulty)Mathf.Clamp(PlayerPrefs.GetInt(SkirmishSetup.DifficultyKey, (int)Difficulty.Regular), 0, 2);
-            string pr = PlayerPrefs.GetString(SkirmishSetup.RaceKey, "human");
-            playerRace = RaceOf(pr) != null ? pr : "human";
-            string rr = PlayerPrefs.GetString(SkirmishSetup.RivalRaceKey, "human");
-            rivalRace = RaceOf(rr) != null ? rr : "";
             weather = MapCatalog.Weather(defs, layout);
             bigFights = ObjectiveChoice.Setting != ObjectiveChoice.Off;
             fogOfWar = PlayerPrefs.GetInt(SkirmishSetup.FogOfWarKey, 1) != 0;
             houseRules = HouseRules.Canonical(defs, PlayerPrefs.GetString(SkirmishSetup.HouseRulesKey, "")) ?? "";
             if (SkirmishSetup.CoreFirst) houseRules = Stream.Id; // the test game always opens on the core game
+            string pr = PlayerPrefs.GetString(SkirmishSetup.RaceKey, "human");
+            playerRace = RaceOf(pr) != null ? pr : "human";
+            string rr = PlayerPrefs.GetString(SkirmishSetup.RivalRaceKey, "human");
+            rivalRace = RaceOf(rr) != null ? rr : "";
         }
 
         WeatherDef WeatherOf(string id)
@@ -91,6 +91,7 @@ namespace AgeOfVillages.View
             foreach (var w in defs.weather.weather) if (w != null && w.id == id && w.onTicks > 0) return w;
             return null;
         }
+
 
         RaceDef RaceOf(string id)
         {
@@ -221,7 +222,6 @@ namespace AgeOfVillages.View
             summaryBox.pickingMode = PickingMode.Ignore;
             sumMap = SummaryCell("Map", "summary-map");
             sumWeather = SummaryCell("Weather", "summary-weather");
-            sumRules = SummaryCell("Rules", "summary-rules");
             sumPeople = SummaryCell("People", "summary-people");
             sumFlag = SummaryCell("Flag", "summary-flag");
             sumRival = SummaryCell("Against", "summary-rival");
@@ -570,6 +570,7 @@ namespace AgeOfVillages.View
             houseRules = HouseRules.Canonical(defs, HouseRules.Write(on)) ?? "";
             SaveChoices();
             RefreshRules();
+            RefreshRaces(); // what each people can do, and which are open, depends on the rules
         }
 
         // House rules: a switch per rule, any mix of them, none to start with; what each does is in its hover text.
@@ -675,7 +676,7 @@ namespace AgeOfVillages.View
         }
 
         // A people's card: a plate with one of their heroes photographed against their homeland and their name as its
-        // title, their own mechanic, and along the foot their eight heroes as that people. Who they
+        // title, the numbers as chips, their own mechanic, and along the foot their eight heroes as that people. Who they
         // are and how they play are in the hover text.
         VisualElement RacePoster(RaceDef race)
         {
@@ -683,23 +684,31 @@ namespace AgeOfVillages.View
             var card = FrontendUi.Card("race-" + race.id, "fe-race sk-people", () => PickRace(race.id));
             card.EnableInClassList("sk-people--on", on);
             card.Add(PeoplePortraits.Plate(race.id, race.name));
-            if (race.id != "human") MenuUi.Text(Experimental, "sk-experimental", card);
-            var own = defs.houseRules.stream.deep.races.Find(x => x.id == race.id); // its mechanic in the core game
-            MenuUi.Text(own != null ? own.name : race.traitName, "sk-people__key", card);
-            MenuUi.Text(own != null ? own.tip : race.traitText, "sk-people__line", card, "race-mechanic-" + race.id);
+            CoreFacts(card, race.id);
             MenuUi.Box("menu-grow", card).pickingMode = PickingMode.Ignore; // the heroes stand at the foot
             var foot = MenuUi.Box("sk-people__foot", card);
             foot.pickingMode = PickingMode.Ignore;
             MenuUi.Text("Their heroes", "sk-people__riders", foot);
             foot.Add(PeoplePortraits.Riders(race.id));
-            MenuTip.On(card, () =>
-            {
-                string body = race.blurb + (race.id != "human" ? "\n\nExperimental: playable, but not finished or balanced yet." : "");
-                string plays = fe.Plays(race.id);
-                if (plays.Length > 0) body += "\n\n" + plays;
-                return new TipText(race.name, body);
-            });
+            MenuTip.On(card, () => new TipText(race.name, race.blurb));
             return card;
+        }
+
+        // The core game: the people's one mechanic in a line, and its three builds with their colours.
+        void CoreFacts(VisualElement card, string race)
+        {
+            var own = SetupFacts.Mechanics(race);
+            if (own.Count > 0) MenuUi.Text(own[0].name, "sk-people__key", card);
+            MenuUi.Text(own.Count > 0 ? own[0].text : fe.Plays(race), "sk-people__line", card, "race-mechanic-" + race);
+            MenuUi.Text("Builds", "sk-people__key", card);
+            foreach (var b in BuildBoard.Rules(defs).builds)
+            {
+                if ((string.IsNullOrEmpty(b.race) ? StreamRaces.Human : b.race) != race) continue;
+                var row = MenuUi.Box("sk-build", card, "race-build-" + b.id);
+                row.pickingMode = PickingMode.Ignore;
+                foreach (var c in PlaceholderModels.LookColours(b.look)) MenuUi.Box("sk-build__colour", row).style.backgroundColor = c;
+                MenuUi.Text(b.name, "sk-people__line", row);
+            }
         }
 
         void UpdateSummary()
@@ -710,8 +719,6 @@ namespace AgeOfVillages.View
             var w = WeatherOf(weather);
             sumMap.text = FrontendText.Title(layout, text);
             sumWeather.text = w != null ? w.name : "Clear";
-            sumRules.text = HouseRules.Read(defs, houseRules) == (HouseRule.GoldRush | HouseRule.BountyBoard | HouseRule.Eclipse) ? "All three" : HouseRules.Names(defs, houseRules);
-            if (!bigFights && BadlandsFamily.IsFamily(layout) && !SkirmishSetup.CoreFirst) sumRules.text += ", no big fights";
             sumPeople.text = pr != null ? pr.name : "Humans";
             sumFlag.text = BannerName;
             sumRival.text = (rr != null ? rr.name + ", " : "") + RivalBanner + ", " + fe.Difficulty(difficulty).name;

@@ -77,22 +77,6 @@ namespace AgeOfVillages.View
             }
         }
 
-        /// <summary>The item's icon by family (tier is the slot frame, not the icon).</summary>
-        public static string Item(ShopItemDef it)
-        {
-            switch (it != null ? it.family : "")
-            {
-                case "weapon": return it.tier >= 3 ? "icon-t-rifle" : "icon-t-knife";
-                case "coat": return it.tier >= 3 ? "icon-t-vest" : "icon-t-coat";
-                case "horse": return "icon-t-spur";
-                case "sight": return "icon-t-canteen";
-                case "trinket": return "icon-t-bag";
-                case "powder": return "icon-t-box";
-                case "gadget": return "icon-t-coil";
-                default: return "icon-t-tonic";
-            }
-        }
-
         public static string Category(string category)
         {
             switch (category)

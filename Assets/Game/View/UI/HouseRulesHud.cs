@@ -186,6 +186,9 @@ namespace AgeOfVillages.View
                 case HouseRuleEventKind.Stampede:
                     Post(e.Player, ours ? "Stampede!" : "Enemy stampede!", e.Gold + " soldiers charge down the " + StreamActions.LaneName(e.Hero));
                     return true;
+                case HouseRuleEventKind.Roar:
+                    Post(e.Player, ours ? "The Ruckus roars!" : "The enemy roars!", (ours ? "Our" : "Their") + " buildings send soldiers faster for " + HudArt.Seconds(m.Defs.houseRules.stream.ruckus.roarTicks) + " seconds");
+                    return true;
                 case HouseRuleEventKind.Revived:
                     if (ours) Post(e.Player, "Back on its feet", "a fallen soldier marches again from your town"); // said again only after a while (the feed's repeat)
                     return true;
@@ -203,12 +206,12 @@ namespace AgeOfVillages.View
                     if (ours) EventFeed.Post(NewsKind.Brass, "bargain", "The covens offer two bargains", "Look", () => { if (!DeepRacesHud.Open) DeepRacesHud.Toggle(); });
                     return true;
                 case HouseRuleEventKind.BargainStruck: case HouseRuleEventKind.BargainDue:
-                    var deal = m.Defs.houseRules.stream.deep.bargains[e.Gold];
+                    var deal = m.Defs.houseRules.stream.deep.covens.bargains[e.Gold];
                     if (ours && e.Kind == HouseRuleEventKind.BargainStruck) Post(e.Player, deal.name, deal.now);
                     else if (ours) Post(e.Player, "The price is due", deal.name);
                     return true;
                 default:
-                    return e.Kind == HouseRuleEventKind.GalleryUp || e.Kind == HouseRuleEventKind.RelicTaken || e.Kind == HouseRuleEventKind.Converted;
+                    return e.Kind == HouseRuleEventKind.GalleryUp || e.Kind == HouseRuleEventKind.RelicTaken || e.Kind == HouseRuleEventKind.Converted || e.Kind == HouseRuleEventKind.ScrapBlast;
             }
         }
 

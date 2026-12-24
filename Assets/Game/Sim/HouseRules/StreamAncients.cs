@@ -6,6 +6,8 @@ namespace AgeOfVillages.Sim
     [Serializable]
     public class GridNumbers
     {
+        /// <summary>The people, the mechanic's name and its words on the setup's card.</summary>
+        public string race, name, cardText;
         /// <summary>Buildings with at most gapTiles between them are linked; a soldier carries a spark for each link of its building, at most sparkMost.</summary>
         public int gapTiles, sparkMost;
         /// <summary>A spark jumps this far (milli-tiles) from the one that was hit, for this percent of the hit.</summary>

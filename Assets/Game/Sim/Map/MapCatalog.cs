@@ -79,7 +79,7 @@ namespace AgeOfVillages.Sim
             new MapInfo
             {
                 Layout = MapLayout.AshfallCaldera, Name = "Ashfall Caldera",
-                Line = "Both roads squeeze through gates in a crater rim and cross the bowl, where the Thunderbird sits and lava rings the gold. Hold a gate and you hold the road.",
+                Line = "Both roads squeeze through gates in a crater rim and cross the bowl, where the great monster sits and lava rings the gold. Hold a gate and you hold the road.",
                 Chips = new[] { "2 short lanes", "Crater rim", "4 gates", "Boss in the bowl", "Lava round the gold" },
                 Weather = "ash", // the mountain is still smoking
             },

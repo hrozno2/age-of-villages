@@ -84,7 +84,7 @@ namespace AgeOfVillages.View
             if (units != null)
             {
                 foreach (var shield in s.Lattice.Shields) if (Where(shield.UnitId, out var at)) Diamond(at, 0.42f, 0.05f, Shield);
-                foreach (var u in s.Units) if (u.ChillUntil > s.Tick && Where(u.Id, out var at)) Diamond(at, 0.36f, 0.12f, Frost);
+                foreach (var mark in s.HouseRules.ItemMarks) if (mark.Kind == ItemMarkKind.Slow && Where(mark.Unit, out var at)) Diamond(at, 0.36f, 0.12f, Frost);
             }
             for (int p = 0; p < s.Players.Length; p++)
             {

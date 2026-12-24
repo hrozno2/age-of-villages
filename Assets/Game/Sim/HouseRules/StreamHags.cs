@@ -22,13 +22,23 @@ namespace AgeOfVillages.Sim
         public int goldBack, hurtPercent, idleTicks;
     }
 
+    /// <summary>The covens' bargains: the first offer comes at firstTick, then one every everyTicks.</summary>
+    [Serializable]
+    public class CovenNumbers
+    {
+        /// <summary>The people, the mechanic's name and its words on the setup's card.</summary>
+        public string race, name, cardText;
+        public int firstTick, everyTicks;
+        public List<CovenBargain> bargains;
+    }
+
     /// <summary>
     /// Hag Covens: every few minutes two bargains are offered, each power now for a price later, and the town may take one.
     /// One runs at a time; the offer waits until the next replaces it.
     /// </summary>
     public static class StreamHags
     {
-        static DeepRules Rules(GameDefs d) { return StreamDeep.Rules(d); }
+        static CovenNumbers Rules(GameDefs d) { return StreamDeep.Rules(d).covens; }
 
         /// <summary>The player's bargains, or null for another people.</summary>
         public static DeepSide Of(MatchState s, GameDefs d, int player) { return StreamDeep.Side(s, d, player, StreamRaces.Hag); }
@@ -62,7 +72,7 @@ namespace AgeOfVillages.Sim
             x.OfferA = x.OfferB = -1;
             x.Uses++;
             s.Players[k.Player].Gold += b.gold * 1000;
-            if (b.soldiers > 0) BuildBoard.Charge(s, d, k.Player, DefIndex.Unit(d, b.soldier), b.soldiers, BuildBoard.BusiestTrail(s, k.Player));
+            if (b.soldiers > 0) BuildBoard.Charge(s, d, k.Player, b.soldier, b.soldiers);
             Tell(s, HouseRuleEventKind.BargainStruck, k.Player, x.Deal);
             return true;
         }
@@ -79,7 +89,7 @@ namespace AgeOfVillages.Sim
                 var x = Of(s, d, p);
                 if (x == null) continue;
                 var r = Rules(d);
-                if (s.Tick >= r.offerFirstTick && (s.Tick - r.offerFirstTick) % r.offerEveryTicks == 0)
+                if (s.Tick >= r.firstTick && (s.Tick - r.firstTick) % r.everyTicks == 0)
                 {
                     x.OfferA = s.Rng.Next(r.bargains.Count);
                     x.OfferB = (x.OfferA + 1 + s.Rng.Next(r.bargains.Count - 1)) % r.bargains.Count;

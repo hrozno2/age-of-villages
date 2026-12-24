@@ -6,25 +6,14 @@ namespace AgeOfVillages.Sim
     // What the Glacians, Ancient Elves and Hag Covens share in the core game: their numbers and words
     // (houseRules.stream.deep), their state (HouseRuleState.Deep) and the cold.
 
-    /// <summary>A people's mechanic in the core game: its name, the one tip that explains it (on the setup card and at the start of a match), and the buildings the people does without.</summary>
-    [Serializable]
-    public class DeepRace
-    {
-        public string id, name, tip;
-        public List<string> without;
-    }
-
     /// <summary>houseRules.stream.deep.</summary>
     [Serializable]
     public class DeepRules
     {
-        public List<DeepRace> races;
         public GalleryNumbers gallery;
         public GridNumbers grid;
-        /// <summary>The covens' bargains; the first offer comes at offerFirstTick, then one every offerEveryTicks.</summary>
-        public List<CovenBargain> bargains;
-        public int offerFirstTick, offerEveryTicks;
-        /// <summary>Cold: ticks a hit slows for, and the percent of its speed the slowed one keeps.</summary>
+        public CovenNumbers covens;
+        /// <summary>Cold: ticks a hit slows for, and by how many percent.</summary>
         public int chillTicks, chillPercent;
     }
 
@@ -67,12 +56,6 @@ namespace AgeOfVillages.Sim
             return player >= 0 && player < sides.Length && StreamRaces.Is(s, d, player, race) ? sides[player] : null;
         }
 
-        public static DeepRace Race(MatchState s, GameDefs d, int player)
-        {
-            var r = Rules(d);
-            return r == null || r.races == null ? null : r.races.Find(x => x.id == StreamRaces.Of(s, d, player));
-        }
-
         /// <summary>Called at the end of CreateState: the old game's galleries, spires and ledger stay shut in the core game.</summary>
         internal static void Init(MatchState s, GameDefs d)
         {
@@ -108,21 +91,19 @@ namespace AgeOfVillages.Sim
             if (s.HouseRules.Deep.Sides.Length > 0 && BuildBoard.Sum(s, d, tower.Owner, o => o.towerChill) > 0) Chill(s, d, target);
         }
 
-        static void Chill(MatchState s, GameDefs d, Unit u) { u.ChillUntil = s.Tick + Rules(d).chillTicks; }
+        static void Chill(MatchState s, GameDefs d, Unit u) { StreamItemEffects.Mark(s, u, ItemMarkKind.Slow, Rules(d).chillPercent, Rules(d).chillTicks); }
 
-        /// <summary>The unit's def with the cold on it, or its town's quicker march, in its speed.</summary>
-        internal static UnitDef Pace(MatchState s, GameDefs d, Unit u, UnitDef def)
+        /// <summary>The soldier's def with its town's quicker march in its speed (Lamplit Road).</summary>
+        internal static UnitDef March(MatchState s, GameDefs d, Unit u, UnitDef def)
         {
-            if (def == null || s.HouseRules.Deep.Sides.Length == 0) return def;
-            int percent = u.IsHero ? 100 : 100 + BuildBoard.Sum(s, d, u.Owner, o => o.marchPercent);
-            if (u.ChillUntil > s.Tick) percent = percent * Rules(d).chillPercent / 100;
-            return GrovesAndGalleries.AtSpeed(s, def, percent);
+            if (u.IsHero || s.HouseRules.Deep.Sides.Length == 0) return def;
+            int percent = BuildBoard.Sum(s, d, u.Owner, o => o.marchPercent);
+            return percent == 0 ? def : Signatures.AtSpeed(s, def, def.speed * (100 + percent) / 100);
         }
 
         /// <summary>An enemy soldier fell: with Crooked Court some get up in the covens' town.</summary>
         internal static void UnitDied(MatchState s, GameDefs d, Unit dead)
         {
-            if (dead.IsHero || dead.Owner < 0 || StreamKinds.Of(d, dead) == null) return;
             var sides = s.HouseRules.Deep.Sides;
             for (int p = 0; p < sides.Length; p++)
             {
@@ -145,24 +126,24 @@ namespace AgeOfVillages.Sim
                 foreach (var u in x.Under) { h.Add(u.Id); h.Add(u.Hp); }
                 h.Add(x.OfferA); h.Add(x.OfferB); h.Add(x.Deal); h.Add(x.DealTick); h.Add(x.TurnPoints); h.Add(x.Uses); h.Add(x.Razed);
             }
-            foreach (var u in s.Units) { h.Add(u.Sparks); h.Add(u.ChillUntil); }
+            foreach (var u in s.Units) h.Add(u.Sparks);
             foreach (var shield in s.Lattice.Shields) { h.Add(shield.UnitId); h.Add(shield.Hp); }
         }
 
         public static void Validate(GameDefs d, List<string> errors)
         {
             var r = Rules(d);
-            if (r == null || r.races == null || r.races.Count == 0) return;
+            if (r == null || r.gallery == null || string.IsNullOrEmpty(r.gallery.race)) return;
             const string at = "houseRules.stream.deep";
-            foreach (var x in r.races) if (RaceSystem.Index(d, x.id) < 0 || string.IsNullOrEmpty(x.name) || string.IsNullOrEmpty(x.tip)) errors.Add(at + ".races '" + x.id + "' needs a known race, a name and a tip");
             var g = r.gallery;
-            if (g == null || g.openTicks < 1 || g.waitTicks < 0 || g.warnTicks < 1 || g.travelTicks < g.warnTicks || g.dazeTicks < 0 || g.stopTiles < 1 || d.galleries == null) errors.Add(at + ".gallery: openTicks, warnTicks and stopTiles at least 1, travelTicks no less than warnTicks, and the galleries block for the mouth");
+            if (g.openTicks < 1 || g.waitTicks < 0 || g.warnTicks < 1 || g.travelTicks < g.warnTicks || g.dazeTicks < 0 || g.stopTiles < 1 || d.galleries == null) errors.Add(at + ".gallery: openTicks, warnTicks and stopTiles at least 1, travelTicks no less than warnTicks, and the galleries block for the mouth");
             if (r.grid == null || r.grid.gapTiles < 0 || r.grid.sparkMost < 1 || r.grid.sparkReach < 1 || r.grid.sparkPercent < 1) errors.Add(at + ".grid: sparkMost, sparkReach and sparkPercent must be at least 1");
             if (r.chillTicks < 1 || r.chillPercent < 1 || r.chillPercent > 100) errors.Add(at + ": chillTicks at least 1, chillPercent 1 to 100");
-            if (r.bargains == null || r.bargains.Count < 2 || r.offerFirstTick < 0 || r.offerEveryTicks < 1) { errors.Add(at + ": at least 2 bargains and offerEveryTicks of 1"); return; }
-            foreach (var b in r.bargains)
+            var c = r.covens;
+            if (c == null || c.bargains == null || c.bargains.Count < 2 || c.firstTick < 0 || c.everyTicks < 1) { errors.Add(at + ".covens: at least 2 bargains and everyTicks of 1"); return; }
+            foreach (var b in c.bargains)
                 if (string.IsNullOrEmpty(b.name) || string.IsNullOrEmpty(b.now) || string.IsNullOrEmpty(b.later) || b.laterTicks < 1 || (b.soldiers > 0 && DefIndex.Unit(d, b.soldier) < 0))
-                    errors.Add(at + ".bargains '" + b.id + "' needs a name, both texts, laterTicks and a soldier the game knows");
+                    errors.Add(at + ".covens.bargains '" + b.id + "' needs a name, both texts, laterTicks and a soldier the game knows");
         }
     }
 }

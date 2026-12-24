@@ -17,7 +17,7 @@ namespace AgeOfVillages.Sim
         {
             FactionSystem.UnitDied(s, d, dead); // factions round: scrap, bounties, Salvage Blessing
             Bargains.UnitDied(s, d, dead); // peoples round, Hag Covens: bound debtors
-            if (Stream.On(s)) { BuildBoard.UnitDied(s, d, dead); StreamRaces.UnitDied(s, d, dead); } // the build board: Revival Tent; the races
+            if (Stream.On(s)) BuildBoard.UnitDied(s, d, dead); // the build board: Revival Tent
             if (dead.Owner == Camps.Neutral) { Camps.MonsterDied(s, d, dead); return; }
             if (dead.Owner < 0 || dead.Owner >= s.Players.Length || d.heroes == null || d.heroes.Count == 0) return;
             var r = d.rules;
@@ -55,6 +55,7 @@ namespace AgeOfVillages.Sim
         public static void BuildingDestroyed(MatchState s, GameDefs d, Building b)
         {
             FactionSystem.BuildingDestroyed(s, d, b); // factions round: Saints scrap
+            if (Stream.On(s) && StreamElves.IsGrove(d, b.Def)) s.HouseRules.GrovesFelled[b.Owner]++;
             if (d.heroes == null || d.heroes.Count == 0) return;
             if (Walls.IsPieceDef(s, b.Def)) return; // walls round: breaking a wall piece earns no xp
             foreach (var h in s.Heroes)
