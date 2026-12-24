@@ -318,6 +318,28 @@ namespace AgeOfVillages.View.Tests
             Assert.AreEqual(runner.Match.Checksum(), host.Session.Match.Checksum(), "the same match on both");
         }
 
+        // Code audit, 24 December: what one machine does wrong must not stop the match for the others.
+        [UnityTest, Timeout(60000)]
+        public IEnumerator AMachineThatGoesSilentOrSendsTooMuchIsDropped()
+        {
+            LanGame.Port = TestPort;
+            LanGame.LoadScene = false;
+            LanGame.DropAfterSeconds = 1f;
+            Assert.IsTrue(LanGame.Host("Hosty", new LanSetup { Seed = 3 }), LanGame.Status);
+            var bob = Joiner("Bob");
+            bob.Link.Send(0, "HELLO|Bob|" + Application.version);
+            var cyd = Joiner("Cyd");
+            yield return Until(() => { bob.Pump(0); cyd.Pump(0); return bob.Id > 0 && cyd.Id > 0; }, 5f, "both joined");
+            Assert.AreEqual(3, LanGame.Peers.Count, "saying hello twice takes one seat");
+            LanGame.StartMatch();
+            var match = LanGame.NewSession(DefsLoader.Load());
+            cyd.Link.Send(0, new string('x', LanLink.MaxLine + 10));
+            // Bob stays connected and sends nothing.
+            yield return Until(() => { LanGame.TryStep(match); return match.Match.State.Tick >= 30; }, 20f, "the host plays on: " + LanGame.Status);
+            Assert.IsTrue(LanGame.Net.IsDropped(1));
+            Assert.IsTrue(LanGame.Net.IsDropped(2));
+        }
+
         [UnityTest, Timeout(120000)]
         public IEnumerator AnotherVersionIsTurnedAwayAndBothSidesAreTold()
         {
