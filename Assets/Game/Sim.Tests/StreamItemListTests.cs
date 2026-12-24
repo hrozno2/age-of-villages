@@ -325,7 +325,7 @@ namespace AgeOfVillages.Sim.Tests
             Assert.IsTrue(st.Heroes.Any(h => h.Items.Any(x => items[x].tier == 3)), "a completed item by minute 20");
             CollectionAssert.IsEmpty(Snapshot.Check(st, s.Match.Defs));
 
-            var u = st.Units.First(x => x.IsHero && x.Hp > 0);
+            var u = st.Units.First(x => x.IsHero && x.Hp > 0 && Teams.Of(st, x).Items.Count > 0);
             Teams.Of(st, u).Items[0] = items.FindIndex(x => x.id == "ballandchain");
             StreamItemEffects.OnAttack(st, s.Match.Defs, u, u, 1); // a mark to save
             Assert.IsNotEmpty(st.HouseRules.ItemMarks);
