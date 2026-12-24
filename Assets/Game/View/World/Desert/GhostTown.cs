@@ -130,8 +130,9 @@ namespace AgeOfVillages.View
                     used.Add(east);
                     continue;
                 }
-                // One of each kind in turn, so no two neighbours are alike; the well only once.
-                switch (town && turn == 0 ? 0 : 1 + (turn + (int)(Noise.Hash(seed, 5, 7810) * 2f)) % 6)
+                // One of each kind in turn, so no two neighbours are alike; the well only once, and no chimney before a tile somebody hides on.
+                int kind = town && turn == 0 ? 0 : 1 + (turn + (int)(Noise.Hash(seed, 5, 7810) * 2f)) % 6;
+                switch (kind == 1 && Ruin(map, p.x, p.y + 1) ? 2 : kind)
                 {
                     case 0: PlaceholderModels.DryWell(k, at, seed); break;
                     case 1: PlaceholderModels.LoneChimney(k, at, 0.95f + 0.25f * Noise.Hash(seed, 6, 7810), seed); break;

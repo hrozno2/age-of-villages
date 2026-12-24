@@ -65,15 +65,15 @@ namespace AgeOfVillages.View
         }
 
         /// <summary>
-        /// A shop's false front from x0 to x1, looking south: corner posts, boards round a doorway and its windows, the faded
-        /// sign over the door, and the props that keep it up from behind. The sign is the one solid band above the belt (the
-        /// lintel and the rail run behind its edges), so nobody who stands behind it is lost.
+        /// A shop's false front from x0 to x1, looking south: corner posts, boards round a doorway and its windows, the props
+        /// that keep it up from behind, and the faded sign. One sign in five still hangs over the door; it is the only solid
+        /// band above the belt. The others have come down into the street or lean at the wall's foot, where they hide nobody.
         /// </summary>
         public static void FalseFront(MeshKit k, float x0, float x1, Vector3 at, string word, Swatch paint, int seed)
         {
             const float lintel = 1.27f;
             float w = x1 - x0, door = Mathf.Lerp(x0, x1, 0.38f + 0.24f * Gh(seed, 1)), half = Mathf.Min(0.34f, w * 0.17f), mid = (x0 + x1) * 0.5f;
-            float wide = Mathf.Min(w * 0.82f, 1.7f), tall = wide / 5f, foot = lintel - 0.03f, high = foot + tall;
+            const float high = lintel + 0.31f;
             var post = OldPost(seed);
             Vector3 P(float x, float y, float z = 0f) { return new Vector3(x, at.y + y, at.z + z); }
             k.Push(Matrix4x4.Translate(P(mid, 0f)) * Matrix4x4.Rotate(Quaternion.Euler((Gh(seed, 2) - 0.6f) * 6f, 0f, (Gh(seed, 3) - 0.5f) * 5f)) * Matrix4x4.Translate(-P(mid, 0f)));
@@ -85,24 +85,18 @@ namespace AgeOfVillages.View
                 float a = side == 0 ? x0 + 0.09f : door + half, b = side == 0 ? door - half : x1 - 0.09f, pane = Mathf.Min(0.27f, (b - a) * 0.34f), c = (a + b) * 0.5f;
                 int own = seed + side * 31;
                 if (b - a < 0.5f) { LapWall(k, P(a, 0f), P(b, 0f), 0f, 0.36f + 0.3f * Gh(own, 4), 0.85f, own, paint); continue; }
-                LapWall(k, P(a, 0f), P(b, 0f), 0f, 0.46f, 0.95f, own, paint);
-                LapWall(k, P(a, 0f), P(c - pane, 0f), 0.46f, 0.8f, 0.4f, own + 5, paint);
-                LapWall(k, P(c + pane, 0f), P(b, 0f), 0.46f, 0.8f, 0.4f, own + 9, paint);
-                OldWindow(k, P(c, 0.48f, -0.02f), pane, own);
+                LapWall(k, P(a, 0f), P(b, 0f), 0f, 0.4f, 0.95f, own, paint);
+                LapWall(k, P(a, 0f), P(c - pane, 0f), 0.4f, 0.74f, 0.4f, own + 5, paint);
+                LapWall(k, P(c + pane, 0f), P(b, 0f), 0.4f, 0.74f, 0.4f, own + 9, paint);
+                OldWindow(k, P(c, 0.42f, -0.02f), pane, own);
             }
             k.Beam(P(x0 + 0.05f, lintel), P(x1 - 0.05f, lintel), 0.06f, post);
-            // The sign, straight or hanging by one end, and what is left of the rail that held it.
-            float hang = Gh(seed, 7) < 0.35f ? (Gh(seed, 8) < 0.5f ? -6f : 6f) : 0f;
-            var pin = P(mid - Mathf.Sign(hang) * wide * 0.5f, foot + tall, -0.06f);
-            k.Push(Matrix4x4.Translate(pin) * Matrix4x4.Rotate(Quaternion.Euler(0f, 0f, hang)) * Matrix4x4.Translate(-pin));
-            var s0 = P(mid - wide * 0.5f, foot, -0.06f); var up = Vector3.up * tall; var right = Vector3.right * wide; var front = Vector3.back * 0.026f;
-            OldBoard(k, s0 + up * 0.5f, s0 + up * 0.5f + right, up * 0.5f, Swatch.TimberDark, 0.04f);
-            var letters = SignPaint.Strip(word, out float v0, out float v1);
-            k.Quad(s0 + front, s0 + up + front, s0 + up + right + front, s0 + right + front, letters, v0, v1);
-            k.Pop();
+            float fate = Gh(seed, 7), askew = (Gh(seed, 8) - 0.5f) * 16f;
+            if (fate < 0.2f) OldSign(k, P(mid, lintel - 0.03f, -0.06f), Quaternion.Euler(0f, 0f, askew * 0.6f), Mathf.Min(w * 0.82f, 1.7f), word);
             k.Beam(P(x0 - 0.04f, high - 0.17f), P(Mathf.Lerp(x0, x1, 0.55f + 0.5f * Gh(seed, 9)), high - 0.17f), 0.06f, Swatch.Weathered);
             foreach (float x in new[] { x0 + 0.12f, x1 - 0.12f }) k.Beam(P(x, high - 0.1f, 0.04f), P(x, 0.03f, 0.95f), 0.05f, Swatch.Weathered);
             k.Pop();
+            if (fate >= 0.2f) OldSign(k, P(mid, 0.07f, fate < 0.45f ? -0.3f : -0.56f), Quaternion.Euler(fate < 0.45f ? 46f : 88f, askew, 0f), Mathf.Min(w * 0.88f, 2.1f), word);
             OldDoor(k, P(door, 0.08f, 0.2f), P(door + (Gh(seed, 10) - 0.5f) * 0.5f, 0.12f, 1.25f), Vector3.right * half * 0.85f, seed); // fallen in
             if (GraphicsQuality.Low) return;
             // What is left of the boardwalk before it.
@@ -113,6 +107,17 @@ namespace AgeOfVillages.View
                 float x = x0 + (i + 0.5f) / 5f, sunk = 0.035f * Gh(seed, i + 330);
                 OldBoard(k, P(x, 0.03f - sunk, -0.6f + 0.16f * Gh(seed, i + 360)), P(x + (Gh(seed, i + 390) - 0.5f) * 0.14f, 0.045f - sunk, -0.06f), Vector3.right * 0.082f, OldWood(seed, i, Swatch.Plank));
             }
+        }
+
+        // A shop's sign, five times as wide as it is high; at is the middle of its lower edge, and it looks south before the turn.
+        static void OldSign(MeshKit k, Vector3 at, Quaternion turn, float wide, string word)
+        {
+            var a = Vector3.left * wide * 0.5f; var right = Vector3.right * wide; var up = Vector3.up * wide * 0.2f; var front = Vector3.back * 0.026f;
+            k.Push(Matrix4x4.TRS(at, turn, Vector3.one));
+            OldBoard(k, a + up * 0.5f, a + up * 0.5f + right, up * 0.5f, Swatch.TimberDark, 0.04f);
+            var letters = SignPaint.Strip(word, out float v0, out float v1);
+            k.Quad(a + front, a + up + front, a + up + right + front, a + right + front, letters, v0, v1);
+            k.Pop();
         }
 
         /// <summary>The frame of a window: its white paint has lasted, its glass and half its bars have not; in some a scrap of curtain.</summary>

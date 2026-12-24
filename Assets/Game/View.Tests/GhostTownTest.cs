@@ -82,8 +82,8 @@ namespace AgeOfVillages.View.Tests
                     if (hidden[i] > worst) { worst = hidden[i]; at = x + "," + y; }
                 }
                 Debug.Log("[ghost town] seed " + seed + ": " + (all / ruins).ToString("0.0%") + " of a soldier hidden on a ruin tile, over half at " + half + " of " + hidden.Length + " spots, worst " + worst.ToString("0%") + " at " + at);
-                Assert.Less(all / ruins, 0.2f, "seed " + seed);
-                Assert.Less(half, hidden.Length * 0.015f, "seed " + seed + ": spots where more than half of him is gone");
+                Assert.Less(all / ruins, 0.18f, "seed " + seed);
+                Assert.Less(half, hidden.Length * 0.01f, "seed " + seed + ": spots where more than half of him is gone");
                 Assert.Less(worst, 0.9f, "seed " + seed + " at " + at); // right behind the chapel's spire
             }
         }
