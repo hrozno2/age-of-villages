@@ -8,11 +8,11 @@ namespace AgeOfVillages.View
 {
     /// <summary>
     /// The light of the day, read off the match clock (view only): the warm late-morning sun of the opening turns a
-    /// hotter orange as High noon arrives and sinks low and red towards Sundown, with the ambient light, the haze and a
-    /// runtime colour-grade volume following it, and windows lighting up as dusk falls. On maps without the ending
+    /// hotter orange as High noon arrives and sinks low and red towards Sundown, with the ambient light, the haze and
+    /// the exposure following it, and windows lighting up as dusk falls. On maps without the ending
     /// clock the opening light stays.
     /// The picture's colours are the scenes' own (cine.json's look, put in by <see cref="CineGrade.AddColours"/>), so play
-    /// looks like the opening scene; the hour and the weather shift them from there.
+    /// looks like the opening scene; the hour shifts the light and the exposure, the weather tints them.
     /// Weather maps round: each weather map also has a sky of its own (<see cref="MapSky"/>) that the day and the
     /// weather are laid over: overcast on Hoarfrost Pass, a black anvil over Thunderhead Strand, yellow haze on
     /// Windscour Prairie, red-lit smoke in Ashfall Caldera, white glare on Bitter Flats. The other maps have none.
@@ -27,9 +27,6 @@ namespace AgeOfVillages.View
         static readonly Color DuskHaze = new Color(0.8f, 0.58f, 0.46f);
         static readonly Color DuskSky = new Color(0.58f, 0.55f, 0.7f);
         static readonly Color DuskEquator = new Color(0.72f, 0.55f, 0.46f);
-        // What the hour does to the look's own filter.
-        static readonly Color NoonFilter = new Color(1f, 0.985f, 0.957f);
-        static readonly Color DuskFilter = new Color(1f, 0.903f, 0.851f);
 
         // Ground and light round: the shade is lit by the sky, not by the sand. The scene's ambient is pulled this way, so
         // the shadow side of everything is cool against the warm sun and the bleached ground.
@@ -46,7 +43,6 @@ namespace AgeOfVillages.View
         Volume volume;
         VolumeProfile profile, gradeProfile;
         ColorAdjustments grade;
-        WhiteBalance balance;
         Camera cam;
 
         // Weather round: a third volume above the time of day, and the fog, sun and ambient pulled towards the
@@ -89,15 +85,11 @@ namespace AgeOfVillages.View
             baseSky = Color.Lerp(RenderSettings.ambientSkyColor, ShadeSky, 0.75f);
             baseEquator = Color.Lerp(RenderSettings.ambientEquatorColor, ShadeEquator, 0.7f);
 
-            // A second, higher-priority volume for the time of day only: it overrides the colour filter and white
-            // balance of the match's own profile, by weight.
+            // A second, higher-priority volume for the time of day only: it overrides the exposure, by weight.
             profile = ScriptableObject.CreateInstance<VolumeProfile>();
             profile.name = "Time of day (runtime)";
             grade = profile.Add<ColorAdjustments>(false);
-            grade.colorFilter.overrideState = true;
             grade.postExposure.overrideState = true;
-            balance = profile.Add<WhiteBalance>(false);
-            balance.temperature.overrideState = true;
             var go = new GameObject("Time of day volume");
             go.transform.SetParent(transform, false);
             volume = go.AddComponent<Volume>();
@@ -260,9 +252,7 @@ namespace AgeOfVillages.View
             if (cam != null) cam.backgroundColor = Color.Lerp(baseBackground, DuskHaze, dusk);
 
             volume.weight = Mathf.Clamp01(Mathf.Max(noon, dusk));
-            grade.colorFilter.value = look.filter * Color.Lerp(NoonFilter, DuskFilter, dusk);
             grade.postExposure.value = Mathf.Lerp(0.28f, 0.16f, dusk);
-            balance.temperature.value = look.temperature + Mathf.Lerp(-2f, 4f, dusk);
             WindowGlow.Level = Mathf.Max(sky.Lamps, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.45f, 0.9f, dusk)));
             ApplySky();
             ApplyWeather();
@@ -303,11 +293,9 @@ namespace AgeOfVillages.View
             RenderSettings.ambientEquatorColor = RenderSettings.ambientEquatorColor * tint * lift;
             if (cam != null) cam.backgroundColor = Color.Lerp(cam.backgroundColor, weather.Haze, haze) * lift;
 
-            // The grade: the filter under this volume (the look's, then the time of day's by its weight) times the
-            // weather's, so the weather tints the day instead of replacing it.
-            var under = Color.Lerp(look.filter, grade.colorFilter.value, volume.weight);
+            // The grade: the look's filter times the weather's, so the weather tints the day instead of replacing it.
             weatherVolume.weight = Mathf.Max(w, 0.001f);
-            var f = under * Color.Lerp(Color.white, weather.Filter, sky.WeatherShare) * lift;
+            var f = look.filter * Color.Lerp(Color.white, weather.Filter, sky.WeatherShare) * lift;
             f.a = 1f;
             weatherGrade.colorFilter.value = f;
             weatherGrade.saturation.value = look.saturation + weather.Saturation * sky.WeatherShare;

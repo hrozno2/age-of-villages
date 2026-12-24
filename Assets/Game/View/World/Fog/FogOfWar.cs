@@ -319,7 +319,7 @@ namespace AgeOfVillages.View
         }
 
         // What the grade on the picture does to grey, taken the other way round, so that never seen land comes out black
-        // and white whatever the hour, the weather or the map's own light: the pipeline's grading steps (white balance,
+        // and white whatever the hour, the weather or the map's own light: the pipeline's steps (the film curve, white balance,
         // contrast, filter, split toning, shadows and lights) are followed for a dark, a middling and a light grey.
         static void Neutral()
         {
@@ -360,6 +360,7 @@ namespace AgeOfVillages.View
 
                     Vector3 Graded(Vector3 c)
                     {
+                        c = new Vector3(Film(c.x), Film(c.y), Film(c.z));
                         // White balance in the eye's cone response (the pipeline's own matrices).
                         float l = (0.390405f * c.x + 0.549941f * c.y + 0.00892632f * c.z) * eye.x;
                         float m = (0.0708416f * c.x + 0.963172f * c.y + 0.00135775f * c.z) * eye.y;
@@ -384,6 +385,8 @@ namespace AgeOfVillages.View
             Shader.SetGlobalVector(HighId, high);
         }
 
+        // The film curve (ACES), which comes before the grade: the pipeline grades in low dynamic range.
+        static float Film(float v) { return Mathf.Max(0f, (v * (v + 0.0245786f) - 0.000090537f) / (v * (0.983729f * v + 0.432951f) + 0.238081f)); }
         static float Grey(Vector3 c) { return c.x * 0.2126f + c.y * 0.7152f + c.z * 0.0722f; }
         static float Step(float a, float b, float v) { v = Mathf.Clamp01((v - a) / Mathf.Max(1e-5f, b - a)); return v * v * (3f - 2f * v); }
         static float Soft(float c, float with)
