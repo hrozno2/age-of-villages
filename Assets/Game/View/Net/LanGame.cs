@@ -95,7 +95,9 @@ namespace AgeOfVillages.View
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics() { Clear(); Changed = null; LoadScene = true; DropAfterSeconds = 60f; Port = LanLink.Port; }
 
-        public static string Version { get { return Application.version; } }
+        static string version;
+        /// <summary>The game's version and a mark of its rules' data: two test builds of one version may still differ.</summary>
+        public static string Version { get { return version ?? (version = Application.version + "-" + Snapshot.Fingerprint(DefsLoader.Load()).Substring(0, 6)); } }
 
         public static LanPeer Local { get { return Find(LocalId); } }
         public static int LocalSide { get { var p = Local; return p != null ? p.Side : 0; } }

@@ -102,7 +102,7 @@ namespace AgeOfVillages.View.Tests
             var link = LanLink.Join("127.0.0.1", out string error, TestPort);
             Assert.IsNull(error, error);
             var o = new Other { Link = link };
-            link.Send(0, "HELLO|" + name + "|" + Application.version);
+            link.Send(0, "HELLO|" + name + "|" + LanGame.Version);
             others.Add(o);
             return o;
         }
@@ -327,7 +327,7 @@ namespace AgeOfVillages.View.Tests
             LanGame.DropAfterSeconds = 1f;
             Assert.IsTrue(LanGame.Host("Hosty", new LanSetup { Seed = 3 }), LanGame.Status);
             var bob = Joiner("Bob");
-            bob.Link.Send(0, "HELLO|Bob|" + Application.version);
+            bob.Link.Send(0, "HELLO|Bob|" + LanGame.Version);
             var cyd = Joiner("Cyd");
             yield return Until(() => { bob.Pump(0); cyd.Pump(0); return bob.Id > 0 && cyd.Id > 0; }, 5f, "both joined");
             Assert.AreEqual(3, LanGame.Peers.Count, "saying hello twice takes one seat");
@@ -353,7 +353,7 @@ namespace AgeOfVillages.View.Tests
             yield return Until(() => { old.Pump(0); return old.Seen.Count > 0; }, 5f, "the host answers");
             StringAssert.StartsWith("NO|", old.Seen[0]);
             StringAssert.Contains("version 0.0.1", old.Seen[0]);
-            StringAssert.Contains("version " + Application.version, old.Seen[0]);
+            StringAssert.Contains("version " + LanGame.Version, old.Seen[0]);
             StringAssert.Contains("has to update", old.Seen[0]);
             StringAssert.Contains("Olga could not join", LanGame.Status);
             Assert.AreEqual(1, LanGame.Peers.Count);
