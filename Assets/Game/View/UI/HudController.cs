@@ -536,7 +536,7 @@ namespace AgeOfVillages.View
                 else if (views != null && views.TryGet(id, out var v) && v != null)
                     world = v.transform.position + Vector3.up * (v.Parts.Height * v.Parts.Body.localScale.y + 0.5f);
                 else { label.EnableInClassList("hidden", true); continue; }
-                if (!Place(label, world, synergyStack[i] * -30f)) continue;
+                if (!Place(label, world, synergyStack[i] * -30f - (id == 0 ? 0f : 28f))) continue; // above the badge for missing workers
                 label.EnableInClassList("hidden", false);
             }
         }

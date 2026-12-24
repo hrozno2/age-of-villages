@@ -192,6 +192,10 @@ namespace AgeOfVillages.View.Tests
             Assert.AreEqual(PlacementResult.Ok, placement.Result);
             Assert.AreEqual(4, placement.Links.Count, placement.Note);
             Assert.AreEqual(4, placement.Note.Split('\n').Length, placement.Note);
+            var badges = hud.Root.Query(className: "staff-marker").ToList().Where(e => HudOverlapTest.Shown(e)).ToList();
+            Assert.Greater(badges.Count, 0, "nobody works in the new four");
+            foreach (var name in hud.Root.Query<Label>(className: "synergy").ToList().Where(l => !l.ClassListContains("hidden")))
+                Assert.IsFalse(badges.Exists(b => b.worldBound.Overlaps(name.worldBound)), "a badge covers " + name.text);
             yield return CoreHudTest.Shot(doc, "neighbours-9-four", 1366, 768);
         }
     }
