@@ -103,5 +103,31 @@
 "            System.Span<int> parent = stackalloc int[N * N], queue = stackalloc int[N * N];\n            parent.Fill(-1);\n",
 "            var parent = new int[N * N];\n            for (int i = 0; i < parent.Length; i++) parent[i] = -1;\n            var queue = new int[N * N];\n"
 ]
+],
+"sep": [
+[
+"Assets/Game/Sim/War/MovementSystem.cs",
+"                for (int j = i + 1; j < units.Count; j++)\n                {\n                    long dx = at[j].X - a.Pos.X;\n                    if (dx >= SeparationRange || dx <= -SeparationRange) continue; // first, because nearly every pair is too far apart\n                    long dy = at[j].Y - a.Pos.Y, distSq = dx * dx + dy * dy;\n",
+"                int west = a.Pos.X - SeparationRange;\n                for (int j = i + 1; j < units.Count; j++)\n                {\n                    // Nearly every pair is too far apart east to west: looked at first, and both ways in one comparison.\n                    if ((uint)(at[j].X - west) >= 2 * SeparationRange) continue;\n                    long dx = at[j].X - a.Pos.X, dy = at[j].Y - a.Pos.Y, distSq = dx * dx + dy * dy;\n"
+],
+[
+"Assets/Game/Sim/War/MovementSystem.cs",
+"                    at[j] = b.Pos;\n",
+"                    at[j] = b.Pos;\n                    west = a.Pos.X - SeparationRange;\n"
+]
+],
+"dist": [
+[
+"Assets/Game/Sim/Core/Geometry.cs",
+"            long dx = p.X < Left ? Left - p.X : p.X > Right ? p.X - Right : 0, dy = p.Y < top ? top - p.Y : p.Y > bottom ? p.Y - bottom : 0;\n",
+"            long dx = System.Math.Max(0, System.Math.Max(Left - p.X, p.X - Right)), dy = System.Math.Max(0, System.Math.Max(top - p.Y, p.Y - bottom));\n"
+]
+],
+"tower": [
+[
+"Assets/Game/Sim/War/CombatSystem.cs",
+"                long dist = ground.DistSq(e.Pos);\n                if (dist > rangeSq) continue;\n                if (!Sides.Hostile(s, e.Owner, b.Owner) || (e.Owner == Camps.Neutral && !StreamLate.Charging(s, e))",
+"                if ((ulong)(e.Pos.X - ground.Left + range) > (ulong)(ground.Right - ground.Left + 2 * range)) continue; // nearly everybody is too far off, east or west\n                long dist = ground.DistSq(e.Pos);\n                if (dist > rangeSq) continue;\n                if (!Sides.Hostile(s, e.Owner, b.Owner) || (e.Owner == Camps.Neutral && !StreamLate.Charging(s, e))"
+]
 ]
 }
