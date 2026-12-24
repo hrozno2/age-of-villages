@@ -17,7 +17,7 @@ namespace AgeOfVillages.Sim.Tests
         // Town * 3 + food, wood or gold: whole units each minute, and ticks from minute 10 on with that store full.
         readonly List<int>[] stock = Enumerable.Range(0, 6).Select(_ => new List<int>()).ToArray();
         readonly int[] full = new int[6];
-        // The tick each town had everything it can have once (0: never), and how many trains came in for it.
+        // The tick each town had everything it can have once (0: never).
         readonly int[] done = new int[2];
         readonly SortedDictionary<string, int[]> bought = new SortedDictionary<string, int[]>(StringComparer.Ordinal);
         readonly HashSet<string> seen = new HashSet<string>();
@@ -119,7 +119,9 @@ namespace AgeOfVillages.Sim.Tests
             if (!step.Saving)
                 switch (step.Kind)
                 {
-                    case StepKind.Build when d.buildings[step.Subject].housing > 0 || !s.Buildings.Exists(b => b.Owner == player && b.Def == step.Subject): return Place(s, d, step.Subject);
+                    case StepKind.Build when d.buildings[step.Subject].housing > 0 || !s.Buildings.Exists(b => b.Owner == player && b.Def == step.Subject):
+                        if (Place(s, d, step.Subject) is Command built) return built;
+                        break; // no room for it: something else
                     case StepKind.Staff: return new AutoWorkers { Player = player, BuildingId = step.Subject };
                     case StepKind.Level: return new BuyLevel { Player = player, BuildingId = step.Subject };
                     case StepKind.Hall: return new BuyHallTier { Player = player };
