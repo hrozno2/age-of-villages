@@ -166,7 +166,7 @@ namespace AgeOfVillages.View
 
             // 1. Empty waves and nothing that trains soldiers, built or on the way.
             int noSoldiers = (hr != null && hr.promptNoSoldiersSeconds > 0 ? hr.promptNoSoldiersSeconds : 120) * 10;
-            if (st.EmptyWaves > 0 && s.Tick >= noSoldiers && MatchStats.Soldiers(s, me) == 0 && !HasSoldierBuilding(s, d, me))
+            if ((st.EmptyWaves > 0 || Sim.Stream.On(s)) && s.Tick >= noSoldiers && MatchStats.Soldiers(s, me) == 0 && !HasSoldierBuilding(s, d, me))
             {
                 int def = DefIndex.Building(d, hr != null && !string.IsNullOrEmpty(hr.promptSoldierBuilding) ? hr.promptSoldierBuilding : "sheriff");
                 if (def >= 0)
@@ -196,7 +196,7 @@ namespace AgeOfVillages.View
                 int unit = string.IsNullOrEmpty(bd.unlocksUnit) ? -1 : DefIndex.Unit(d, bd.unlocksUnit);
                 msg = n.Item >= 0 || unit < 0
                     ? hero + " can't get items without a " + bd.name + "."
-                    : hero + " wants " + d.units[unit].name + "s on the lane. Build a " + bd.name + ".";
+                    : hero + " wants " + d.units[unit].name + "s on the trail. Build a " + bd.name + ".";
                 label = "Build";
                 build = def;
                 return PromptKind.HeroWaits;

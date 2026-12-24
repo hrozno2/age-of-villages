@@ -284,7 +284,7 @@ namespace AgeOfVillages.Sim
             return Affords(s.Players[player], RepairPrice(s, d, player)) ? FortResult.Ok : FortResult.CannotAfford;
         }
 
-        /// <summary>Health the ring is short of: damage on standing sections, plus full health per lost section a tile is free for.</summary>
+        /// <summary>Health the ring is short of: damage on standing sections, plus full health per lost section.</summary>
         public static long Missing(MatchState s, GameDefs d, int player, FortSide f)
         {
             int hp = SectionHp(d, f.Level);
@@ -292,7 +292,7 @@ namespace AgeOfVillages.Sim
             for (int i = 0; i < f.Ring.Count; i++)
             {
                 var b = BuildingOn(s, f.Ring[i]);
-                if (b == null) { missing += hp; continue; }
+                if (b == null) { if (i < f.Raise) missing += hp; continue; } // those not raised yet are paid for
                 if (b.Owner == player && Walls.IsPieceDef(s, b.Def) && b.Hp < hp) missing += hp - b.Hp;
             }
             return missing;
@@ -364,7 +364,9 @@ namespace AgeOfVillages.Sim
             if (lines == null || lines.Length != s.Players.Length * tiers) lines = s.Fort.Lines = new HashSet<int>[s.Players.Length * tiers];
             if (lines[k] != null) return lines[k];
             var set = new HashSet<int>();
-            foreach (var kv in BotWalls.TownWallOutline(s, d, player, tier)) set.Add(kv.Key.Y * s.Map.Width + kv.Key.X);
+            var f = Side(s, player);
+            if (f != null && f.RingTier == tier) foreach (var t in f.Ring) set.Add(t.Y * s.Map.Width + t.X); // the wall as it stands: an older save's keeps its line
+            else foreach (var kv in BotWalls.TownWallOutline(s, d, player, tier)) set.Add(kv.Key.Y * s.Map.Width + kv.Key.X);
             return lines[k] = set;
         }
 
@@ -376,11 +378,15 @@ namespace AgeOfVillages.Sim
             var all = s.Fort.Inside;
             if (all == null || all.Length != s.Players.Length) all = s.Fort.Inside = new bool[s.Players.Length][];
             if (all[player] != null) return all[player];
-            var map = s.Map;
-            var line = WallLine(s, d, player, TownGrowth.Tiers(s, d));
+            return all[player] = Within(s.Map, s.Map.TownHalls[player], WallLine(s, d, player, TownGrowth.Tiers(s, d)));
+        }
+
+        /// <summary>The tiles a walk from the hall reaches without crossing the line, by tile index.</summary>
+        internal static bool[] Within(MapDef map, TilePos hall, HashSet<int> line)
+        {
             var inside = new bool[map.Width * map.Height];
             var open = new Stack<TilePos>();
-            open.Push(map.TownHalls[player]);
+            open.Push(hall);
             while (open.Count > 0)
             {
                 var t = open.Pop();
@@ -389,7 +395,7 @@ namespace AgeOfVillages.Sim
                 inside[i] = true;
                 for (int k = 0; k < 4; k++) open.Push(new TilePos(t.X + Placement.Dx[k], t.Y + Placement.Dy[k]));
             }
-            return all[player] = inside;
+            return inside;
         }
 
         /// <summary>An Outpost is placed by the resource points, not inside the build zone.</summary>
@@ -616,6 +622,7 @@ namespace AgeOfVillages.Sim
             for (int j = raise; j < ring.Count && gates[j] == gate; j++)
             {
                 var t = ring[j];
+                if (Stream.On(s)) StepAside(s, d, player, t);
                 if (BuildingOn(s, t) != null || Match.UnitOn(s, t) || BuilderOn(s, t)) continue;
                 if (j != raise)
                 {
@@ -803,6 +810,27 @@ namespace AgeOfVillages.Sim
                 }
             at = new TilePos(-1, -1);
             return false;
+        }
+
+        // The core game: the town's own builder, with nothing to build, steps off the wall's line to the nearest free tile
+        // inside it. Before, it stood where its last camp left it and the wall never closed.
+        static void StepAside(MatchState s, GameDefs d, int player, TilePos t)
+        {
+            var inside = InsideWall(s, d, player);
+            if (inside == null) return;
+            foreach (var b in s.Builders)
+            {
+                if (b.Owner != player || b.Queue.Count > 0 || b.Pos.X / Geo.Tile != t.X || b.Pos.Y / Geo.Tile != t.Y) continue;
+                for (int reach = 1; reach <= 4; reach++)
+                    for (int y = t.Y - reach; y <= t.Y + reach; y++)
+                        for (int x = t.X - reach; x <= t.X + reach; x++)
+                        {
+                            if (!Placement.Walkable(s, x, y) || !inside[y * s.Map.Width + x]) continue;
+                            b.Pos = Geo.TileCenter(new TilePos(x, y));
+                            b.Path = null;
+                            return;
+                        }
+            }
         }
 
         static bool BuilderOn(MatchState s, TilePos t)

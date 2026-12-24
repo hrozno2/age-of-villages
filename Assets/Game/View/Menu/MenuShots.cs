@@ -72,12 +72,11 @@ namespace AgeOfVillages.View
             }
             menu.ShowTitle(); yield return Shoot("1-title-" + size);
 
-            menu.ShowLessons(); yield return Shoot("1-lessons-" + size);
-            menu.StartTutorial();
+            menu.StartGuided();
             float giveUp = Time.realtimeSinceStartup + 30f;
-            while ((FindAnyObjectByType<TrainingOverlay>() == null || !FindAnyObjectByType<TrainingOverlay>().Active) && Time.realtimeSinceStartup < giveUp) yield return null;
+            while (FindAnyObjectByType<EndScreen>() == null && Time.realtimeSinceStartup < giveUp) yield return null;
             for (int f = 0; f < 60; f++) yield return null;
-            yield return Shoot("lesson-" + size);
+            yield return Shoot("guided-" + size);
             var end = FindAnyObjectByType<EndScreen>();
             end.OpenMenu(); yield return Shoot("7-pause-" + size);
             end.ShowSettings();

@@ -237,6 +237,7 @@ namespace AgeOfVillages.Sim
                 prev = off;
             }
             for (int i = 0; i < ring.Count; i++) ring[i] = new TilePos(farX ? map.Width - 1 - ring[i].X : ring[i].X, farY ? map.Height - 1 - ring[i].Y : ring[i].Y);
+            var inside = straight && Stream.On(s) ? RoundSpots(s, d, player, ring) : null;
 
             int wallDef = Walls.WallDef(s), gateDef = Walls.GateDef(s), towerDef = DefIndex.Building(d, "watchtower");
             var gates = new List<int>();
@@ -259,7 +260,7 @@ namespace AgeOfVillages.Sim
                 var other = Defence.HallCentre(s, d, Sides.Rival(s, player));
                 foreach (var rp in map.ResourcePoints)
                 {
-                    if (rp.Tier < 1 || rp.Tier > roadTier) continue;
+                    if (rp.Tier < 1 || rp.Tier > roadTier || (inside != null && inside[rp.Pos.Y * map.Width + rp.Pos.X])) continue; // no road out to a spot within the wall
                     var at = Geo.TileCenter(rp.Pos);
                     if (Geo.DistSq(at, own) >= Geo.DistSq(at, other)) continue;
                     int best = -1;
@@ -299,6 +300,36 @@ namespace AgeOfVillages.Sim
             wood = 0; gold = 0;
             foreach (var p in plan) { wood += d.buildings[p.Def].costWood; gold += d.buildings[p.Def].costGold; }
             return plan;
+        }
+
+        // The core game: the wall goes round a gathering spot, never through it. A spot whose middle is inside or on the line
+        // lies wholly inside, any other wholly outside; the line then runs along the edge of what is inside. Returns the tiles inside.
+        static bool[] RoundSpots(MatchState s, GameDefs d, int player, List<TilePos> ring)
+        {
+            var map = s.Map;
+            int w = map.Width, r = d.gather.claimRadius;
+            var line = new HashSet<int>();
+            foreach (var t in ring) line.Add(t.Y * w + t.X);
+            var inside = FortSystem.Within(map, map.TownHalls[player], line);
+            var spots = map.ResourcePoints ?? new ResourcePoint[0];
+            var within = System.Array.ConvertAll(spots, p => inside[p.Pos.Y * w + p.Pos.X] || line.Contains(p.Pos.Y * w + p.Pos.X));
+            for (int i = 0; i < spots.Length; i++) if (!within[i]) Fill(map, inside, spots[i].Pos, r + 1, false); // one more: the line itself passes on the town's side
+            for (int i = 0; i < spots.Length; i++) if (within[i]) Fill(map, inside, spots[i].Pos, r, true);
+            ring.Clear();
+            bool far = Land.SideOf(s, d, player) < 0; // both towns list their line alike
+            for (int k = 0; k < inside.Length; k++)
+            {
+                int i = far ? inside.Length - 1 - k : k, x = i % w;
+                if (inside[i]) continue;
+                if ((x > 0 && inside[i - 1]) || (x + 1 < w && inside[i + 1]) || (i >= w && inside[i - w]) || (i + w < inside.Length && inside[i + w])) ring.Add(new TilePos(x, i / w));
+            }
+            return inside;
+        }
+
+        static void Fill(MapDef map, bool[] tiles, TilePos at, int r, bool value)
+        {
+            for (int y = System.Math.Max(0, at.Y - r); y <= System.Math.Min(map.Height - 1, at.Y + r); y++)
+                for (int x = System.Math.Max(0, at.X - r); x <= System.Math.Min(map.Width - 1, at.X + r); x++) tiles[y * map.Width + x] = value;
         }
 
         // The whole ring round a town away from the map's edges: a square of half-width r with its corners cut by c, walked

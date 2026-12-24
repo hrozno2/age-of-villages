@@ -9,7 +9,8 @@ namespace AgeOfVillages.Sim
 
     public enum HouseRuleEventKind : byte { SackDropped, SackPicked, SackBanked, SackLost, Posted, TornDown, Claimed, FreeStepUsed, HeroArea, TrapBlast, RelicTaken, RelicHome, Converted, TrainIn, InJail, PrisonBreak, BoardPicked, Stampede, Revived, Roar, ScrapBlast,
         /// <summary>A hero's item went off by itself (Hero; Gold: the item's index): a burst, a spell shield, stasis or a shield.</summary>
-        ItemFired }
+        ItemFired,
+        BoardStrike, GalleryOpen, GalleryUp, GalleryRazed, BargainOffered, BargainStruck, BargainDue }
 
     /// <summary>Something a house rule did, for the log and the view. In the checksum by count only.</summary>
     public struct HouseRuleEvent
@@ -58,7 +59,7 @@ namespace AgeOfVillages.Sim
         public int[] AllLane = new int[2], AllTicks = new int[2], AllWait = new int[2];
         public List<Hawk> Hawks = new List<Hawk>();
         /// <summary>Soldier upgrades: done (player * 1000 + upgrade) and being researched.</summary>
-        public List<int> Upgraded = new List<int>();
+        [SaveDef(DefList.Upgrade)] public List<int> Upgraded = new List<int>();
         public List<UpgradeJob> Researching = new List<UpgradeJob>();
         /// <summary>Per hero: the percent the soldiers beside it add, its buff (-1 none) and the ticks that lasts.</summary>
         public int[] HeroHelp = new int[0], BuffOf = new int[0], BuffTicks = new int[0];
@@ -85,10 +86,14 @@ namespace AgeOfVillages.Sim
         public int[] Squad = { -1, -1 }, SquadAsked = { -1, -1 };
         /// <summary>The build board (see BuildBoard), per player: the build, the Town and Boomtown sides (-1 none yet), the
         /// points earned, the soldiers sent (for squads) and the ticks toward the next stampede.</summary>
-        public int[] BoardPick = { -1, -1 }, BoardTown = { -1, -1 }, BoardBoom = { -1, -1 }, BoardEarned = new int[2], BoardSent = new int[2], BoardStampede = new int[2];
+        [SaveDef(DefList.Build)] public int[] BoardPick = { -1, -1 };
+        public int[] BoardTown = { -1, -1 }, BoardBoom = { -1, -1 }, BoardEarned = new int[2], BoardSent = new int[2], BoardStampede = new int[2];
         /// <summary>Perks bought (player * 1000 + perk); soldiers that came back once (unit ids) and those waiting to.</summary>
-        public List<int> BoardPerks = new List<int>(), BoardRevived = new List<int>();
+        [SaveDef(DefList.Perk)] public List<int> BoardPerks = new List<int>();
+        public List<int> BoardRevived = new List<int>();
         public List<Revival> BoardRevivals = new List<Revival>();
+        /// <summary>The Glacians' galleries and the Hag Covens' bargains (see StreamDeep).</summary>
+        public DeepState Deep = new DeepState();
         /// <summary>Per player, for the balance report: machines that went off (Orcs), Groves planted and lost and the health they gave back (Elves).</summary>
         public int[] Blown = new int[2], GrovesPlanted = new int[2], GrovesFelled = new int[2], GroveHealed = new int[2];
 
@@ -330,7 +335,7 @@ namespace AgeOfVillages.Sim
                 if (t == null) errors.Add("houseRules.stream is missing");
                 else if (t.buildings == null || t.buildings.Count == 0) errors.Add("houseRules.stream.buildings must not be empty"); // some are added only when a match starts (wells, camps)
                 else if (t.everyTicks < 1 || t.perBuilding < 1 || t.rewardPercent < 0 || t.allTicks < 1 || t.allWaitTicks < t.allTicks || t.noonTicks < 1 || (d.lane != null && d.lane.sundownTicks > 0 && t.noonTicks >= d.lane.sundownTicks)) errors.Add("houseRules.stream: everyTicks, perBuilding and allTicks must be at least 1, allWaitTicks no less than allTicks, rewardPercent not negative, noonTicks before sundown");
-                if (t != null) { BuildBoard.Validate(d, errors); StreamStats.Validate(d, errors); StreamItems.Validate(d, errors); StreamOrcs.Validate(d, errors); StreamElves.Validate(d, errors); } // the build board, the stats, the items and the peoples
+                if (t != null) { Stream.ValidateSquads(d, errors); BuildBoard.Validate(d, errors); StreamStats.Validate(d, errors); StreamItems.Validate(d, errors); StreamOrcs.Validate(d, errors); StreamElves.Validate(d, errors); StreamDeep.Validate(d, errors); } // the build board, the stats, the items and the peoples
             }
             var c = r.eclipse;
             if ((seen & (int)HouseRule.Eclipse) != 0)

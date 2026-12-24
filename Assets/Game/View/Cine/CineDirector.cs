@@ -277,7 +277,7 @@ namespace AgeOfVillages.View.Cine
             bool draw = s.Winner == Winner.Draw;
             int winner = draw ? Sides.Rival(s, me) : s.Winner == Winner.Player0 ? 0 : 1;
             int loser = 1 - winner;
-            bool sundown = s.Lane != null && s.Lane.Sundown;
+            bool sundown = (s.Lane != null && s.Lane.Sundown) || s.Mission.End != MissionEnd.None; // a campaign goal: no hall fell
             bool resigned = s.Players.Length > 1 && (s.Players[0].Resigned || s.Players[1].Resigned);
             Vector3 focus;
             showSubject = showActor = 0;
@@ -537,9 +537,9 @@ namespace AgeOfVillages.View.Cine
             bool sundown = s.Lane != null && s.Lane.Sundown;
             bool resigned = s.Players.Length > 1 && (s.Players[0].Resigned || s.Players[1].Resigned);
             Token("result", draw ? text.draw : won ? text.victory : text.defeat);
-            Token("resultLine", draw ? text.drawLine : resigned ? text.resignLine
+            Token("resultLine", CampaignGoal.EndLine(s, me) ?? (draw ? text.drawLine : resigned ? text.resignLine
                 : sundown ? (won ? text.sundownVictoryLine : text.sundownDefeatLine)
-                : won ? text.victoryLine : text.defeatLine);
+                : won ? text.victoryLine : text.defeatLine));
         }
 
         /// <summary>The campaign's leader card: the faction's leader, title and a quote of the kind (greet, war, ...).</summary>
@@ -612,8 +612,9 @@ namespace AgeOfVillages.View.Cine
             Token("enemy", SideName(m, Sides.Rival(m.State, me)));
             var info = MapCatalog.Info(MapTerrainView.LayoutOf(m.State.Map)); // Badlands and the old test maps have none
             Token("map", info != null ? info.Name : m.State.Map.Layout == MapLayout.Badlands ? text.mapName : text.mapNameOld);
-            Token("objective", text.objective);
-            Token("objectiveSub", text.objectiveSub);
+            string goal = CampaignBattle.Fighting != null ? CampaignGoal.Goal(CampaignBattle.Fighting) : "";
+            Token("objective", goal.Length > 0 ? goal : text.objective);
+            Token("objectiveSub", goal.Length > 0 ? "" : text.objectiveSub);
         }
 
         void Token(string key, string value) { tokenKeys.Add(key); tokenValues.Add(value ?? ""); }

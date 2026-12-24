@@ -14,19 +14,10 @@ namespace AgeOfVillages.View.Tests
     public class BigFightViewTest
     {
         static readonly Vector2Int[] Sizes = { new Vector2Int(1366, 768), new Vector2Int(1920, 1080) };
-        string keptFights;
-
-        [SetUp]
-        public void Forget()
-        {
-            keptFights = PlayerPrefs.HasKey(ObjectiveChoice.PrefKey) ? PlayerPrefs.GetString(ObjectiveChoice.PrefKey) : null;
-            PlayerPrefs.DeleteKey(ObjectiveChoice.PrefKey);
-        }
 
         [TearDown]
         public void PutBack()
         {
-            if (keptFights != null) PlayerPrefs.SetString(ObjectiveChoice.PrefKey, keptFights); else PlayerPrefs.DeleteKey(ObjectiveChoice.PrefKey);
             ObjectiveChoice.Override = null;
             typeof(SkirmishSetup).GetProperty("Last").SetValue(null, null);
             MatchRunner.StartLayout = null; MatchRunner.StartSeed = null; MatchRunner.PinComps = null;
@@ -192,55 +183,6 @@ namespace AgeOfVillages.View.Tests
             var parts = (IHudPart[])typeof(HudController).GetField("parts", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).GetValue(hud);
             foreach (var p in parts) if (p is FightCard c) return c;
             return null;
-        }
-
-        [UnityTest, Timeout(400000)]
-        public IEnumerator ASkirmishHasBigFightsUnlessSwitchedOff()
-        {
-            PlayerPrefs.SetInt(GameSettings.TutorialOfferedKey, 1);
-            yield return UnityEngine.SceneManagement.SceneManager.LoadSceneAsync(MatchLaunch.MenuScene);
-            yield return null; yield return null;
-            var menu = Object.FindAnyObjectByType<MainMenu>();
-            var doc = menu.GetComponent<UIDocument>();
-            menu.NewGame();
-            menu.PickMap(MapLayout.Badlands);
-            yield return null;
-            Assert.IsTrue(menu.BigFightsPick, "on to start with");
-            yield return At(doc, "0-setup", (root, where) =>
-            {
-                var box = root.Q("rules-row");
-                Assert.IsTrue(Shown(root.Q("fights-off")), "the Off switch" + where);
-                Assert.LessOrEqual(box.worldBound.yMax, box.parent.worldBound.yMax + 1f, "the rules fit their column" + where);
-            }, false);
-            menu.PickBigFights(false);
-            yield return null;
-            StringAssert.Contains("no big fights", doc.rootVisualElement.Q<Label>("summary-rules").text);
-            menu.PickMap(MapLayout.ThreeLanes);
-            yield return null;
-            Assert.IsNotNull(doc.rootVisualElement.Q("fights-none"), "the practice maps say they have none");
-            menu.PickMap(MapLayout.Badlands);
-            menu.StartMatch();
-            MatchRunner runner = null;
-            float giveUp = Time.realtimeSinceStartup + 60f;
-            while (Time.realtimeSinceStartup < giveUp && (runner == null || runner.Match == null)) { yield return null; runner = Object.FindAnyObjectByType<MatchRunner>(); }
-            Assert.IsFalse(runner.Match.State.Objective.On, "Off means off");
-            Assert.IsTrue(runner.Match.State.Support.OpenCalls, "calls are open in every skirmish");
-            yield return SimWait.SceneStarted();
-            yield return null;
-            Assert.IsFalse(Shown(Object.FindAnyObjectByType<HudController>().Root.Q("objective-readout")));
-        }
-
-        [Test]
-        public void TheLanLineCarriesBigFightsAndBothMachinesPlayTheSame()
-        {
-            var setup = new LanSetup { Layout = MapLayout.Badlands, Seed = 4, BigFights = true };
-            var heard = LanSetup.Parse(setup.Write());
-            Assert.IsTrue(heard.BigFights);
-            Assert.IsFalse(LanSetup.Parse(new LanSetup { Seed = 4 }.Write()).BigFights);
-            var a = LanGame.SessionFor(setup, DefsLoader.Load()).Match;
-            var b = LanGame.SessionFor(heard, DefsLoader.Load()).Match;
-            Assert.IsTrue(a.State.Objective.Rotates && a.State.Support.OpenCalls);
-            Assert.AreEqual(a.Checksum(), b.Checksum());
         }
     }
 }

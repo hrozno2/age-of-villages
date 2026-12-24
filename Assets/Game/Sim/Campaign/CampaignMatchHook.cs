@@ -83,6 +83,12 @@ namespace AgeOfVillages.Sim
             return w == null || player >= w.Length ? 0 : w[player];
         }
 
+        /// <summary>The core game: the percent this town's next soldier gets, one of its first few.</summary>
+        internal static int FirstSoldiers(MatchState s, GameDefs d, int player)
+        {
+            return s.HouseRules.BoardSent[player] < d.houseRules.stream.firstSoldiers ? WavePercent(s, player) : 0;
+        }
+
         /// <summary>After a wave: once one has fielded a unit, the boost is spent.</summary>
         public static void AfterWave(MatchState s, int player, bool fielded)
         {
@@ -121,6 +127,7 @@ namespace AgeOfVillages.Sim
                         b.Hp = TownTech.MaxHp(s, d, b);
                         s.Buildings.Add(b);
                         s.Occupancy.Set(b, bd);
+                        Stream.Placed(s, d, b);
                         return true;
                     }
             return false;

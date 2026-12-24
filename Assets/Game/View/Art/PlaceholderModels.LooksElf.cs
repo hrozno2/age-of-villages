@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace AgeOfVillages.View
 {
-    // The Elves' looks: Heartwood (houses grown out of living trees), Long Shot (steep silver leaves and lookouts) and Wind
+    // The Elves' looks: Healing Groves (houses grown out of living trees), Sharpshooters (steep silver leaves and lookouts) and Wind
     // Riders (birch halls under great leaf sails).
     public static partial class PlaceholderModels
     {
@@ -20,7 +20,7 @@ namespace AgeOfVillages.View
             Ends(r, t => y(Mathf.Abs(t)));
         }
 
-        // ---------------------------------------------------------------- Heartwood
+        // ---------------------------------------------------------------- Healing Groves
 
         static Swatch Green(int i) { return (i % 7) switch { 0 => Swatch.PineLight, 2 => Swatch.Leaf, 4 => Swatch.Leaf, _ => Swatch.Pine }; }
 
@@ -80,7 +80,7 @@ namespace AgeOfVillages.View
             body.Leaves(P, body.Fine ? 14 : 6, body.Fine ? 8 : 3, Green, Vector3.back);
         }
 
-        // ---------------------------------------------------------------- Long Shot
+        // ---------------------------------------------------------------- Sharpshooters
 
         static Swatch Silver(int i) { return (i % 5) switch { 0 => Swatch.Snow, 1 => Swatch.Whitewash, 3 => Swatch.IceStone, 4 => Swatch.SkinGlacian, _ => Swatch.Snow }; }
 
@@ -137,7 +137,7 @@ namespace AgeOfVillages.View
             at.Top = Mathf.Max(at.Top, deck + 0.6f);
         }
 
-        // ---------------------------------------------------------------- Wind Riders
+        // ---------------------------------------------------------------- Quick Raids
 
         static Swatch Sail(int c) { return (c % 4) switch { 0 => Swatch.Crop, 1 => Swatch.Hay, 2 => Swatch.Crop, _ => Swatch.PineLight }; }
 

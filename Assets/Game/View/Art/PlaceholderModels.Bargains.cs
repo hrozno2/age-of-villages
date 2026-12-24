@@ -32,6 +32,23 @@ namespace AgeOfVillages.View
             return new Vector3(p.x * 0.93f + lean, p.y * 1.01f + HagStilts(height), p.z * 0.93f);
         }
 
+        // What a hag building stands on; nothing under a field or a yard.
+        static void HagStand(Vector2 fp, float k, float stilts)
+        {
+            if (stilts <= 0f) return;
+            // Black water under the floor, and the stilts, none of them quite straight.
+            float w = fp.x * 0.43f, d = fp.y * 0.43f;
+            body.Cylinder(Vector3.up * 0.005f, Mathf.Min(fp.x, fp.y) * 0.5f, Mathf.Min(fp.x, fp.y) * 0.47f, 0.02f, 9, Swatch.BogWater, Swatch.BogWater);
+            for (int i = 0; i < 4; i++)
+            {
+                float sx = i == 0 || i == 3 ? -1f : 1f, sz = i < 2 ? -1f : 1f;
+                body.Beam(new Vector3(sx * (w + 0.04f), 0f, sz * (d + 0.04f)), new Vector3(sx * w * 0.86f, stilts + 0.08f, sz * d * 0.86f), 0.1f * k, Swatch.Bark);
+            }
+            // Steps up to the door.
+            for (int i = 0; i < 3; i++)
+                body.Block(new Vector3(-0.12f, stilts * (0.28f + 0.24f * i), -fp.y * 0.5f + 0.02f + 0.07f * i), new Vector3(0.42f, 0.035f, 0.1f), Swatch.HorseDark, Swatch.HorseDark);
+        }
+
         /// <summary>Dresses the building in body (already in hag proportions) as a hag one; returns the height of its tip.</summary>
         static float HagTown(Vector2 fp, float k, bool roofed, RoofBox r, float stilts)
         {
@@ -47,20 +64,7 @@ namespace AgeOfVillages.View
                 return top.y;
             }
             var p = r.P;
-            if (stilts > 0f)
-            {
-                // Black water under the floor, and the stilts, none of them quite straight.
-                float w = fp.x * 0.43f, d = fp.y * 0.43f;
-                body.Cylinder(Vector3.up * 0.005f, Mathf.Min(fp.x, fp.y) * 0.5f, Mathf.Min(fp.x, fp.y) * 0.47f, 0.02f, 9, Swatch.BogWater, Swatch.BogWater);
-                for (int i = 0; i < 4; i++)
-                {
-                    float sx = i == 0 || i == 3 ? -1f : 1f, sz = i < 2 ? -1f : 1f;
-                    body.Beam(new Vector3(sx * (w + 0.04f), 0f, sz * (d + 0.04f)), new Vector3(sx * w * 0.86f, stilts + 0.08f, sz * d * 0.86f), 0.1f * k, Swatch.Bark);
-                }
-                // Steps up to the door.
-                for (int i = 0; i < 3; i++)
-                    body.Block(new Vector3(-0.12f, stilts * (0.28f + 0.24f * i), -fp.y * 0.5f + 0.02f + 0.07f * i), new Vector3(0.42f, 0.035f, 0.1f), Swatch.HorseDark, Swatch.HorseDark);
-            }
+            HagStand(fp, k, stilts);
             // The bent hat of a chimney: wide at the brim, kinked half-way.
             float tall = 0.85f * k, foot = (r.Pointed ? 0.2f : 0.26f) * k;
             // Where the top is a flag's pole the hat goes over it, down on the roof.

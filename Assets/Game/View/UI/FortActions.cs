@@ -75,7 +75,7 @@ namespace AgeOfVillages.View
         {
             var f = FortSystem.Side(c.S, c.Player);
             int sections = f != null && f.Level > 0 ? f.Ring.Count : BotWalls.TownWallOutline(c.S, c.D, c.Player).Count;
-            return "Runs along the town's outer edge, one wall of " + sections + " sections with gates on the lanes and the roads out";
+            return "Runs along the town's outer edge, one wall of " + sections + " sections with gates on the trails and the roads out";
         }
 
         static FortResult WallCheck(ActionContext c)

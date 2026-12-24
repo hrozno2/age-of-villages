@@ -17,6 +17,19 @@ namespace AgeOfVillages.View
 
         public static bool HasSave { get { return File.Exists(PathOf); } }
 
+        /// <summary>The name an unreadable campaign is kept under when a new one takes its place.</summary>
+        public const string AsideName = "campaign-unreadable.sav";
+
+        static bool unreadable; // the file in the slot is no campaign this game can read
+
+        // Never written over: it moves to a free name beside it.
+        static void SetAside()
+        {
+            string to = Path.Combine(SaveSlots.Root, AsideName);
+            for (int n = 2; File.Exists(to); n++) to = Path.Combine(SaveSlots.Root, Path.GetFileNameWithoutExtension(AsideName) + "-" + n + ".sav");
+            File.Move(PathOf, to);
+        }
+
         public static bool Save(CampaignGame game)
         {
             if (game == null) return false;
@@ -25,6 +38,8 @@ namespace AgeOfVillages.View
                 string path = PathOf;
                 string dir = Path.GetDirectoryName(path);
                 if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+                if (unreadable && File.Exists(path)) SetAside();
+                unreadable = false;
                 string temp = path + ".tmp";
                 File.WriteAllText(temp, game.Save());
                 if (File.Exists(path)) File.Replace(temp, path, null);
@@ -45,10 +60,13 @@ namespace AgeOfVillages.View
             if (!HasSave) { error = "There is no saved campaign yet."; return null; }
             try
             {
-                return CampaignGame.Load(defs, File.ReadAllText(PathOf));
+                var game = CampaignGame.Load(defs, File.ReadAllText(PathOf));
+                unreadable = false;
+                return game;
             }
             catch (Exception e)
             {
+                unreadable = true;
                 error = "The saved campaign could not be read: " + e.Message;
                 return null;
             }

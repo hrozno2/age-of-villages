@@ -19,7 +19,8 @@ namespace AgeOfVillages.Sim
     /// <summary>An upgrade being researched.</summary>
     public sealed class UpgradeJob
     {
-        public int Player, Upgrade, BuildingId, Ticks;
+        public int Player, BuildingId, Ticks;
+        [SaveDef(DefList.Upgrade)] public int Upgrade;
     }
 
     /// <summary>Researches an upgrade at the player's building.</summary>
@@ -44,7 +45,7 @@ namespace AgeOfVillages.Sim
         {
             if (!Stream.On(s) || upgrade < 0 || upgrade >= List(d).Count) return UpgradeResult.Unknown;
             var u = List(d)[upgrade];
-            var b = s.Buildings.Find(x => x.Id == buildingId);
+            var b = TownTech.Find(s, buildingId);
             if (b == null || b.Owner != player || d.buildings[b.Def].id != u.building) return UpgradeResult.Unknown;
             if (Done(s, player, upgrade) || s.HouseRules.Researching.Exists(j => j.Player == player && j.Upgrade == upgrade)) return UpgradeResult.Done;
             if (!b.Complete) return UpgradeResult.Unfinished;
@@ -70,13 +71,24 @@ namespace AgeOfVillages.Sim
             return true;
         }
 
+        /// <summary>The building comes down: the upgrade it works on stops, paid back in full.</summary>
+        internal static void Stop(MatchState s, GameDefs d, int buildingId)
+        {
+            var j = Job(s, buildingId);
+            if (j == null) return;
+            var u = List(d)[j.Upgrade];
+            s.Players[j.Player].Wood += u.costWood * 1000;
+            s.Players[j.Player].Gold += u.costGold * 1000;
+            s.HouseRules.Researching.Remove(j);
+        }
+
         internal static void Step(MatchState s)
         {
             var jobs = s.HouseRules.Researching;
             for (int i = jobs.Count - 1; i >= 0; i--)
             {
                 var j = jobs[i];
-                if (!s.Buildings.Exists(x => x.Id == j.BuildingId)) { jobs.RemoveAt(i); continue; }
+                if (TownTech.Find(s, j.BuildingId) == null) { jobs.RemoveAt(i); continue; }
                 if (--j.Ticks > 0) continue;
                 s.HouseRules.Upgraded.Add(j.Player * 1000 + j.Upgrade);
                 jobs.RemoveAt(i);

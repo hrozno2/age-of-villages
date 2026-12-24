@@ -513,10 +513,10 @@ namespace AgeOfVillages.View
                 case "freightdepot": return "Roads supply training and hero buildings";
                 case "scrappost": return "Scrap-Sling: thrown ready-built by a camp";
                 // content wave
-                case "switchhouse": return "By the rails: send the next freight down a lane";
+                case "switchhouse": return "By the rails: send the next freight down a trail";
                 case "croupierspost": return "Strike one event from the Wheel";
-                case "lightningrod": return "By a lane tower: takes the lightning, charges a wave";
-                case "brazier": return "By a lane tower: no cold near it";
+                case "lightningrod": return "By a trail tower: takes the lightning, charges a wave";
+                case "brazier": return "By a trail tower: no cold near it";
                 // land round: round an Outpost
                 case "storehouse": return "By an Outpost: loads are handed in here, no long walk home";
                 case "bunkhouse": return "By an Outpost: four more people work at the nearest camp there";
@@ -532,9 +532,9 @@ namespace AgeOfVillages.View
                 case "clocktower": return "Heroes passing have their ability ready again";
                 case "livery": return "A fresh horse: faster until the hero is hit";
                 case "powderhouse": return "Fresh powder: heroes hit harder for a while";
-                case "waterwagon": return "By a lane tower: a drink for a hurt hero";
-                case "ammocrate": return "By a lane tower: heroes hit harder for a while";
-                case "hitchingpost": return "By a lane tower: a spare horse to ride on";
+                case "waterwagon": return "By a trail tower: a drink for a hurt hero";
+                case "ammocrate": return "By a trail tower: heroes hit harder for a while";
+                case "hitchingpost": return "By a trail tower: a spare horse to ride on";
                 // pace: the landmarks, one a town
                 case "hospital": return "Landmark: heroes are back 40% sooner and heal anywhere";
                 case "ironworks": return "Landmark: a siege train leaves by itself, free";
@@ -545,7 +545,7 @@ namespace AgeOfVillages.View
                 case "docsoffice": return "Healer: faster respawn, field healing";
                 case "chapel": return "Healer: more mana, refilled in town";
                 case "trainingyard": return "Aggressive: xp for lagging heroes";
-                case "stagecoach": return "Aggressive: heroes gallop to lane";
+                case "stagecoach": return "Aggressive: heroes gallop to the trail";
                 case "telegraph": return "Jungle: team calls, boss timer";
                 case "bank": return "Jungle: hero purses grow, camp gold";
                 default: return "";

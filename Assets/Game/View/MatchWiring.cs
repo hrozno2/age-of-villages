@@ -40,8 +40,7 @@ namespace AgeOfVillages.View
             if (setup == null || defs == null || defs.races == null || defs.races.races == null || defs.races.races.Count == 0) return null;
             if (string.IsNullOrEmpty(setup.PlayerRace) && string.IsNullOrEmpty(setup.RivalRace)) return null;
             var ids = new List<string>();
-            foreach (var r in defs.races.races) if (RaceUnlocks.Playable(r)) ids.Add(r.id); // a locked people is neither picked nor drawn
-            if (ids.Count == 0) return null;
+            foreach (var r in defs.races.races) ids.Add(r.id);
             string mine = ids.Contains(setup.PlayerRace) ? setup.PlayerRace : ids[0];
             // "Any": drawn from the seed, so the same seed gives the same rival people.
             string rival = ids.Contains(setup.RivalRace) ? setup.RivalRace : ids[(int)((uint)(seed / 7 + 3) % (uint)ids.Count)];
@@ -61,11 +60,14 @@ namespace AgeOfVillages.View
             return null;
         }
 
-        /// <summary>House rules: the rules the setup picked for a new match, or null for none.</summary>
+        /// <summary>Tests only: a match scene opened by itself plays the old game, until that and its tests are deleted.</summary>
+        public static bool OldGame;
+
+        /// <summary>The house rules of a new match: the core game, whichever way in.</summary>
         public static string HouseRules(GameDefs defs)
         {
             var setup = SkirmishSetup.Last;
-            return setup == null ? null : AgeOfVillages.Sim.HouseRules.Canonical(defs, setup.HouseRules);
+            return setup == null ? (OldGame ? null : Stream.Id) : AgeOfVillages.Sim.HouseRules.Canonical(defs, setup.HouseRules);
         }
 
         /// <summary>The bot level for a new match, or null for today's bot.</summary>

@@ -208,6 +208,15 @@ namespace AgeOfVillages.View.Tests
             }
         }
 
+        // The copy between two disks can take a minute, in which the player may open the game again.
+        [TestCase(GameSystem.Mac), TestCase(GameSystem.Windows)]
+        public void AnOpenCopyIsLookedForAgainRightBeforeTheSwap(GameSystem system)
+        {
+            string script = Helper(system, Stays, false).Script();
+            int copied = script.IndexOf("# 1: the new copy"), swap = script.IndexOf("# 2 and 3:"), look = script.LastIndexOf("another copy of the game is open");
+            Assert.IsTrue(copied < look && look < swap, copied + " " + look + " " + swap);
+        }
+
         /// <summary>Everything but GitHub itself: a release on a local server is found, downloaded, checked, unpacked by ditto and swapped in.</summary>
         [Test]
         public void FromAReleaseToTheNewAppInPlace()

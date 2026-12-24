@@ -123,7 +123,6 @@ namespace AgeOfVillages.View
 
         void Awake()
         {
-            defs = DefsLoader.Load();
             if (StartLayout.HasValue) { Layout = StartLayout.Value; StartLayout = null; }
             if (StartSeed.HasValue) { Seed = StartSeed.Value; StartSeed = null; }
             Mission = StartMission; StartMission = null;
@@ -193,6 +192,7 @@ namespace AgeOfVillages.View
 
         void CreateMatch()
         {
+            defs = DefsLoader.Load(); // each match changes its defs (the core game's prices and soldiers), so none gets another's
             Lan = LanGame.TakeStart();
             if (Lan)
             {
@@ -201,6 +201,7 @@ namespace AgeOfVillages.View
                 HumanPlayer = LanGame.LocalSide;
                 var lanSession = LanGame.NewSession(defs);
                 LanGame.SetBanners(); // look only: the outfits' names and logos from the host's line
+                SkirmishSetup.Last = SkirmishSetup.Of(lanSession, HumanPlayer, !LanGame.Setup.FogOff); // what Play again starts, from this person's side
                 MatchWiring.Hook(defs);
                 var lanFile = new MatchLogFile();
                 var lanLog = new MatchLog(lanSession, lanFile.Add);
@@ -223,10 +224,10 @@ namespace AgeOfVillages.View
             }
             var battle = CampaignBattle.Fighting; // campaign: a battle fought as a match brings its own factions, bonuses, weather, goal and twist
             var session = FinalBattle.NewSession(defs, Layout, Seed, HumanPlayer, battle); // a map with several towns: the final battle
-            bool core = battle == null && (HouseRules.Read(defs, MatchWiring.HouseRules(defs)) & HouseRule.Stream) != 0; // the core game: no big fights and no powers
+            bool core = (HouseRules.Read(defs, MatchWiring.HouseRules(defs)) & HouseRule.Stream) != 0; // the core game: no big fights, no team calls and no powers
             if (session == null) session = battle != null
                 ? battle.ToSession(defs, HumanPlayer, CampaignBattle.Factions(defs, HumanPlayer), PinComps)
-                : new MatchSession(Layout, Seed, MatchSession.DefaultTeamSize(Layout), HumanPlayer, defs, PinComps, objective: core ? null : ObjectiveChoice.ForNewMatch(), openCalls: ObjectiveChoice.OpenCalls(), hand: !core && HandView.InNewMatches, factions: MatchWiring.Factions(defs, HumanPlayer, Seed), botLevel: MatchWiring.BotLevel(), races: MatchWiring.Races(defs, HumanPlayer, Seed), weather: MatchWiring.Weather(defs), houseRules: MatchWiring.HouseRules(defs)); // objectives lane; factions round; QA round
+                : new MatchSession(Layout, Seed, MatchSession.DefaultTeamSize(Layout), HumanPlayer, defs, PinComps, objective: core ? null : ObjectiveChoice.ForNewMatch(), openCalls: !core && ObjectiveChoice.OpenCalls(), hand: !core && HandView.InNewMatches, factions: MatchWiring.Factions(defs, HumanPlayer, Seed), botLevel: MatchWiring.BotLevel(), races: MatchWiring.Races(defs, HumanPlayer, Seed), weather: MatchWiring.Weather(defs), houseRules: MatchWiring.HouseRules(defs)); // objectives lane; factions round; QA round
             Banners.ForMatch(battle == null ? SkirmishSetup.Last : null, HumanPlayer); // look only: the skirmish's own outfit names and logos
             MatchWiring.Hook(defs);
             var file = new MatchLogFile();
@@ -399,10 +400,12 @@ namespace AgeOfVillages.View
             if (error != null) { Notice?.Invoke(error); return; }
             // As the menu's load list: a save from a newer game, or with no version, is not tried.
             if (save.Version < 1 || save.Version > SaveFile.CurrentVersion) { Notice?.Invoke(NewerSaveMessage); return; }
-            // Another map's match has buildings of its own that joined these defs when it began: a save from a different map
-            // is read with clean ones, or some of its own (the echo of a guard post) would be missing.
-            // The core game changes some numbers of the defs too: always clean ones.
-            defs = DefsLoader.Load();
+            if (SaveSlots.OldRules(save))
+            {
+                if (!CampaignBattle.StartOver(save)) Refuse(save, SaveSlots.OldRulesMessage);
+                return;
+            }
+            defs = DefsLoader.Load(); // clean ones: the match on screen has added its own buildings to these, in its own order
             replaySlot = slot;
             // A sealed file that does not match its seal (cut short or changed) is not restored from: its orders are
             // replayed from tick 0 behind the loading card's bar, and checked against the saved checksum.
@@ -560,11 +563,8 @@ namespace AgeOfVillages.View
         {
             if (int.TryParse(save.Extra("speed"), NumberStyles.Integer, CultureInfo.InvariantCulture, out var speed)) DebugSpeed = Mathf.Clamp(speed, 1, 64);
             CampaignBattle.Resume(save); // campaign: a battle's save is that battle again
-            if (CampaignBattle.Fighting == null)
-            {
-                SkirmishSetup.Read(save); // its fog and flags, and what Play again starts
-                Banners.ForMatch(SkirmishSetup.Last, HumanPlayer);
-            }
+            if (CampaignBattle.Fighting == null) SkirmishSetup.Read(save, Session); // its fog and flags, and what Play again starts
+            else SkirmishSetup.Last = null;
             MatchStarted?.Invoke();
             var cam = FindAnyObjectByType<RtsCamera>();
             var parts = save.Extra("camera")?.Split(',');

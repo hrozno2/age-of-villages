@@ -72,7 +72,7 @@ namespace AgeOfVillages.Sim.Tests
             var m = New();
             Run(m, 2);
             Assert.AreEqual(BoardChoice.Build, BuildBoard.Open(m.State, m.Defs, 0), "the big pick waits from the start");
-            Assert.IsFalse(CanPlace(m, 0, "wagonworks"), "no build: no Iron Horse soldiers");
+            Assert.IsFalse(CanPlace(m, 0, "wagonworks"), "no build: no Big Guns soldiers");
             Assert.IsFalse(CanPlace(m, 0, "church"), "nor medics");
             Assert.IsTrue(CanPlace(m, 0, "sheriff"), "the plain soldiers are for everyone");
             Assert.AreEqual(ShopResult.NotOnSale, Sale(m, 0, "hangmanrifle"), "no build: tier 1 only");
@@ -87,7 +87,7 @@ namespace AgeOfVillages.Sim.Tests
             Assert.IsFalse(CanPlace(m, 0, "hawkhouse") || CanPlace(m, 0, "church") || CanPlace(m, 0, "skydock"), "other builds' soldiers stay shut");
             Assert.IsFalse(CanPlace(m, 1, "wagonworks"), "the other town has not picked");
             Assert.AreNotEqual(ShopResult.NotOnSale, Sale(m, 0, "hangmanrifle"));
-            Assert.AreEqual(ShopResult.NotOnSale, Sale(m, 0, "ponyexpress"), "Open Range's saddle is not sold");
+            Assert.AreEqual(ShopResult.NotOnSale, Sale(m, 0, "ponyexpress"), "Fast Riders's saddle is not sold");
             Assert.AreEqual("ironroofs", BuildBoard.Look(m.State, m.Defs, 0));
             int card = m.Defs.houseRules.stream.squad.cards.FindIndex(c => c.id == "gunpowder");
             Assert.AreEqual(card, StreamSquadPath.CardOf(m.State, 0), "the heroes ride Gunpowder");
@@ -337,7 +337,7 @@ namespace AgeOfVillages.Sim.Tests
             int works = DefIndex.Building(m.Defs, "gunworks");
             Assert.AreEqual(2, BuildBoard.HallTierFor(m.State, m.Defs, 0, works), "before the pick it waits for Town");
             Send(m, new PickBuild { Player = 0, Build = IronHorse });
-            Assert.AreEqual(1, BuildBoard.HallTierFor(m.State, m.Defs, 0, works), "Iron Horse builds its Gun Carriage Works at once");
+            Assert.AreEqual(1, BuildBoard.HallTierFor(m.State, m.Defs, 0, works), "Big Guns builds its Gun Carriage Works at once");
             Assert.AreEqual(2, BuildBoard.HallTierFor(m.State, m.Defs, 1, works), "the other town is not helped");
         }
 

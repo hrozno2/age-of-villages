@@ -142,6 +142,7 @@ Note "--- $Older, among other files"
 Put $old $game; Set-Content -LiteralPath "$game\letter.txt" 'mine'
 $p = Begin-Game 'update-mixed'; $p.Kill(); $p.WaitForExit()
 Note "stays: $(Stamp $game), letter: $(Get-Content -LiteralPath "$game\letter.txt")"
+if ((Stamp $game) -ne "Age of Villages $Older" -or (Get-Content -LiteralPath "$game\letter.txt") -ne 'mine') { Fail 'changed among other files' }
 
 Get-ChildItem $Out -Recurse -Filter *.txt | Where-Object Name -notin 'summary.txt', 'folders.txt', 'problems.txt' | Select-String 'Exception|Crash|shader.*(not supported|error|missing)|Failed|ERROR' |
   ForEach-Object { "$($_.Path.Substring($Out.Length)):$($_.LineNumber): $($_.Line)" } | Select-Object -First 200 | Out-File -Encoding utf8 "$Out\problems.txt"

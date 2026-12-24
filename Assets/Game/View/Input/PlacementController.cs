@@ -70,7 +70,7 @@ namespace AgeOfVillages.View
         /// readers of Esc (the board, the pause menu) leave that press alone.</summary>
         public int EscapeUsedFrame { get; private set; } = -1;
 
-        /// <summary>True while the match is paused or over: no placing, selecting or world clicks.</summary>
+        /// <summary>True while the match is paused or over, or its menu is open (a LAN match runs on behind it): no placing, selecting or world clicks.</summary>
         public bool InputBlocked
         {
             get
@@ -174,6 +174,7 @@ namespace AgeOfVillages.View
             overlay.HidePowerArea();
             overlay.HideReachArea();
             overlay.HideRangeRing();
+            overlay.ShowWallLine = false;
             Version++;
         }
 
@@ -352,6 +353,7 @@ namespace AgeOfVillages.View
             if (hasSpot != HasSpot) { HasSpot = hasSpot; Version++; }
 
             ghost.SetActive(HasSpot);
+            overlay.ShowWallLine = HasSpot && Result == PlacementResult.OnWallLine;
             if (HasSpot)
             {
                 var center = WorldSpace.FootprintCenter(Origin, bd.width, bd.height);
@@ -441,7 +443,7 @@ namespace AgeOfVillages.View
         static readonly string[] SolidPanels =
         {
             "build-dock", "minimap", "hero-panel", "army-column", "shop-panel", "town-drawer", "team-calls", "score-header", "resource-strip",
-            "stats-board", TownPlanPanel.PanelName, PathPicker.RegionName, BuildBoardHud.WindowName,
+            "stats-board", TownPlanPanel.PanelName, PathPicker.RegionName, BuildBoardHud.WindowName, DeepRacesHud.WindowName,
         };
         readonly List<VisualElement> solid = new List<VisualElement>();
         VisualElement solidRoot;

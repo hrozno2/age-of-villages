@@ -161,6 +161,9 @@ else
 fi
 if [ ""$whole"" != 0 ]; then rm -rf ""$next""; failed 'the new copy is not whole'; again; exit 1; fi
 
+# The copy can take a while: the game may have been started again meanwhile.
+if running; then to ""$next"" ""$fresh"" || rm -rf ""$next""; say 'another copy of the game is open: left for next time'; exit 0; fi
+
 # 2 and 3: two renames in one folder.
 if ! to ""$game"" ""$last""; then rm -rf ""$next""; failed 'the old copy could not be moved aside'; again; exit 1; fi
 if ! to ""$next"" ""$game""; then
@@ -209,6 +212,12 @@ function Rename-To($from, $to) {
     try { [IO.Directory]::Move($from, $to); return } catch { if ($i -ge 20) { throw }; Start-Sleep -Milliseconds 500 }
   }
 }
+function Open-Copy {
+  foreach ($p in [Diagnostics.Process]::GetProcessesByName([IO.Path]::GetFileNameWithoutExtension($program))) {
+    try { if ($p.MainModule.FileName -eq $exe) { return $true } } catch { }
+  }
+  return $false
+}
 function Start-Game {
   $info = New-Object Diagnostics.ProcessStartInfo
   $info.FileName = $exe
@@ -228,11 +237,7 @@ try {
   $running = $null
   try { $running = [Diagnostics.Process]::GetProcessById($gamePid) } catch { }
   if ($running -and -not $running.WaitForExit($wait * 1000)) { Failed 'the game did not close'; exit 1 }
-  foreach ($p in [Diagnostics.Process]::GetProcessesByName([IO.Path]::GetFileNameWithoutExtension($program))) {
-    $path = $null
-    try { $path = $p.MainModule.FileName } catch { }
-    if ($path -eq $exe) { Say 'another copy of the game is open: left for next time'; exit 0 }
-  }
+  if (Open-Copy) { Say 'another copy of the game is open: left for next time'; exit 0 }
 
   if (-not [IO.Directory]::Exists($game)) { Failed 'the game is no longer where it was'; exit 1 }
   if (-not [IO.Directory]::Exists($fresh)) { Failed 'the new copy is gone'; Again; exit 1 }
@@ -250,6 +255,9 @@ try {
     try { Gone $next } catch { }
     Again; exit 1
   }
+
+  # The copy can take a while: the game may have been started again meanwhile.
+  if (Open-Copy) { Gone $next; Say 'another copy of the game is open: left for next time'; exit 0 }
 
   # 2 and 3: two renames in one folder.
   try { Rename-To $game $last } catch {

@@ -34,3 +34,4 @@ while kill -0 "$pid" 2>/dev/null; do
 done
 echo "end others: [$(others | tr '\n' ';')]" >> "${out%.log}.ext"
 grep -E "^(#|=)" "$out" || true
+if grep -q "^timed out" "${out%.log}.ext" || ! grep -q "^=" "$out"; then echo "FAILED: the run did not finish"; exit 1; fi

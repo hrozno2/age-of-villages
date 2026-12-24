@@ -27,6 +27,7 @@ namespace AgeOfVillages.View.Tests
         [TearDown]
         public void PutPrefsBack()
         {
+            typeof(SkirmishSetup).GetProperty("Last").SetValue(null, null); // the next test may open a match by itself
             foreach (var kv in savedPrefs)
             {
                 if (kv.Value == null) PlayerPrefs.DeleteKey(kv.Key);
@@ -87,25 +88,14 @@ namespace AgeOfVillages.View.Tests
             Assert.AreEqual(MainMenu.Screen.Maps, menu.Showing);
             var root = menu.GetComponent<UIDocument>().rootVisualElement;
             Assert.IsNotNull(root.Q("map-Badlands"));
-            Assert.IsNotNull(root.Q("map-OneLane"));
-            Assert.IsNotNull(root.Q("map-ThreeLanes"));
-            menu.PickMap(MapLayout.Badlands);
+            menu.PickMap(MapLayout.Splitwater);
             menu.ShowTeam();
             Assert.AreEqual(MainMenu.Screen.Team, menu.Showing);
-            var grid = root.Q("team-grid");
-            Assert.AreEqual(5, grid.childCount, "five heroes on Badlands");
-            for (int i = 0; i < 5; i++) Assert.IsNotEmpty(root.Q<Label>("hero-tip-" + i).text, "every hero has a town tip");
-            Assert.IsNotEmpty(root.Q<Label>("team-enemy-line").text);
-
-            menu.ShowMaps();
-            menu.PickMap(MapLayout.OneLane);
-            menu.ShowTeam();
-            Assert.AreEqual(1, root.Q("team-grid").childCount, "one hero a side on One Lane");
             int seed = menu.Seed;
             menu.StartMatch();
             yield return WaitForMatch();
             var runner = Object.FindAnyObjectByType<MatchRunner>();
-            Assert.AreEqual(MapLayout.OneLane, runner.Layout);
+            Assert.AreEqual(MapLayout.Splitwater, runner.Layout);
             Assert.AreEqual(seed, runner.Seed);
             yield return SimWait.Ticks(runner, 3);
             Assert.IsFalse(Object.FindAnyObjectByType<TrainingOverlay>().Active, "no tutorial in a plain match");

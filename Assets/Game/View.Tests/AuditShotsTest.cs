@@ -119,7 +119,7 @@ namespace AgeOfVillages.View.Tests
         {
             var defs = DefsLoader.Load();
             var layout = (MapLayout)System.Enum.Parse(typeof(MapLayout), name);
-            SetLast(new SkirmishSetup { Layout = layout, Seed = 7, Weather = MapCatalog.Weather(defs, layout), HouseRules = "stream", BigFights = false });
+            SetLast(new SkirmishSetup { Layout = layout, Seed = 7, Weather = MapCatalog.Weather(defs, layout), HouseRules = "stream" });
             FogOfWar.Force = true;
             Time.captureDeltaTime = 1f / 30f;
             MatchRunner.StartSeed = 7;
