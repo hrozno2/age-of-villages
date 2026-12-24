@@ -117,7 +117,7 @@
         "from": { "at": "ownHall", "dist": 30, "pitch": 30, "yawMode": "view", "yaw": 160, "fov": 36, "oy": 1 },
         "to":   { "at": "ownHall", "dist": 20, "pitch": 26, "yawMode": "view", "yaw": 175, "fov": 36, "oy": 1 },
         "card": { "kicker": "Your side", "title": "{own}", "sub": "versus {enemy}", "style": "title", "at": 0.3 } },
-      { "dur": 3.6, "cut": true, "ease": "inout", "run": true, "sun": 35,
+      { "dur": 3.6, "cut": true, "ease": "inout", "run": true, "sun": 20,
         "from": { "at": "team", "dist": 11, "pitch": 9, "yawMode": "view", "yaw": 150, "fov": 30, "oy": 0.9 },
         "to":   { "at": "team", "dist": 9, "pitch": 12, "yawMode": "view", "yaw": 172, "fov": 30, "oy": 0.9 },
         "card": { "kicker": "The posse rides out", "title": "{heroes}", "style": "lower", "at": 0.5 } }

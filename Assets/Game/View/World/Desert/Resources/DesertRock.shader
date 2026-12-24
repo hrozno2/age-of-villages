@@ -104,7 +104,7 @@ Shader "AgeOfVillages/DesertRock"
                 half4 gz = SAMPLE_TEXTURE2D(_Grain, sampler_Grain, w.xy * 0.19 + 0.71);
                 #if defined(_ROCK_PHOTO)
                     // Photographed stone: its light and dark and its relief, from the sides and from above; the colour stays the map's.
-                    float2 ux = w.zy * 0.23, uy = w.xz * 0.21 + 0.5, uz = w.xy * 0.23 + 0.31;
+                    float2 ux = w.zy * 0.34, uy = w.xz * 0.32 + 0.5, uz = w.xy * 0.34 + 0.31;
                     half3 dx = SAMPLE_TEXTURE2D(_SideDiff, sampler_SideDiff, ux).rgb, dz = SAMPLE_TEXTURE2D(_SideDiff, sampler_SideDiff, uz).rgb;
                     half3 dy = SAMPLE_TEXTURE2D(_TopDiff, sampler_SideDiff, uy).rgb;
                     half2 nx = SAMPLE_TEXTURE2D(_SideNor, sampler_SideDiff, ux).rg - 0.5h, nz = SAMPLE_TEXTURE2D(_SideNor, sampler_SideDiff, uz).rg - 0.5h;
@@ -130,7 +130,7 @@ Shader "AgeOfVillages/DesertRock"
 
                 // The stone itself: cracks, lumps and the photographed face. The worn top gets it too: without it the tops,
                 // which the play camera sees most of, looked like smooth clay.
-                half stone = (1.0h - crack * 0.6h) * (0.72h + 0.62h * lump) * 0.88h * photo * sqrt(photo);
+                half stone = (1.0h - crack * 0.6h) * (0.72h + 0.62h * lump) * 1.12h * photo * sqrt(photo);
                 col *= stone;
 
                 // Worn tops and lips: bleached stone, snow, moss or ash.
@@ -148,7 +148,7 @@ Shader "AgeOfVillages/DesertRock"
 
                 // The lips tilt the light; lumps and pits besides.
                 float3 uphill = normalize(float3(0, 1, 0) - n * n.y + 1e-4);
-                n = normalize(n + uphill * (bed.b - 0.5h) * _Beds.w * steep - bump * 1.7 + relief * 2.8 + float3(fine.r - 0.5, 0, broad.a - 0.5) * 0.3);
+                n = normalize(n + uphill * (bed.b - 0.5h) * _Beds.w * steep - bump * 1.7 + relief * 4.0 + float3(fine.r - 0.5, 0, broad.a - 0.5) * 0.3);
 
                 Light light = GetMainLight(TransformWorldToShadowCoord(w), w, half4(1, 1, 1, 1));
                 half ndl = saturate(dot(n, light.direction));

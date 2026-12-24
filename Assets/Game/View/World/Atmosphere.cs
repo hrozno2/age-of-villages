@@ -20,13 +20,13 @@ namespace AgeOfVillages.View
     public sealed class Atmosphere : MonoBehaviour
     {
         static readonly Color NoonSun = new Color(1f, 0.87f, 0.69f);
-        static readonly Color DuskSun = new Color(1f, 0.6f, 0.4f);
+        static readonly Color DuskSun = new Color(1f, 0.74f, 0.55f);
         // The sun never climbs high: shadows stay long enough to tell the time and the roof they fall from.
         const float NoonPitch = 45f;
         static readonly Color NoonHaze = new Color(0.88f, 0.75f, 0.58f);
         static readonly Color DuskHaze = new Color(0.8f, 0.58f, 0.46f);
-        static readonly Color DuskSky = new Color(0.58f, 0.55f, 0.7f);
-        static readonly Color DuskEquator = new Color(0.72f, 0.55f, 0.46f);
+        static readonly Color DuskSky = new Color(0.72f, 0.7f, 0.88f);
+        static readonly Color DuskEquator = new Color(0.8f, 0.68f, 0.62f);
 
         // Ground and light round: the shade is lit by the sky, not by the sand. The scene's ambient is pulled this way, so
         // the shadow side of everything is cool against the warm sun and the bleached ground.
@@ -249,11 +249,16 @@ namespace AgeOfVillages.View
             if (sun != null)
             {
                 sun.color = Color.Lerp(Color.Lerp(baseSun, NoonSun, noon), DuskSun, dusk);
-                sun.intensity = Mathf.Lerp(Mathf.Lerp(baseIntensity, baseIntensity * 1.12f, noon), baseIntensity * 0.85f, dusk);
+                sun.intensity = Mathf.Lerp(Mathf.Lerp(baseIntensity, baseIntensity * 1.12f, noon), baseIntensity * 1.25f, dusk);
                 // Higher at noon, low in the west at Sundown, so shadows shorten then stretch.
                 var e = baseRotation.eulerAngles;
-                float pitch = Mathf.Lerp(Mathf.Lerp(e.x, NoonPitch, noon), 20f, dusk);
-                sun.transform.rotation = Quaternion.Euler(pitch, float.IsNaN(sceneYaw) ? Mathf.Lerp(e.y, e.y + 18f, dusk) : sceneYaw, e.z);
+                float pitch = Mathf.Lerp(Mathf.Lerp(e.x, NoonPitch, noon), 26f, dusk);
+                sun.transform.rotation = Quaternion.Euler(pitch, Mathf.Lerp(e.y, e.y + 18f, dusk), e.z);
+                if (!float.IsNaN(sceneYaw)) // low and strong, so it reaches the faces under the hats
+                {
+                    sun.transform.rotation = Quaternion.Euler(18f, sceneYaw, 0f);
+                    sun.intensity *= 1.8f;
+                }
             }
             RenderSettings.fogColor = Color.Lerp(Color.Lerp(baseHaze, NoonHaze, noon * 0.6f), DuskHaze, dusk);
             RenderSettings.ambientSkyColor = Color.Lerp(baseSky, DuskSky, dusk);
@@ -262,7 +267,7 @@ namespace AgeOfVillages.View
             if (cam != null) cam.backgroundColor = Color.Lerp(baseBackground, DuskHaze, dusk);
 
             volume.weight = Mathf.Clamp01(Mathf.Max(noon, dusk));
-            grade.postExposure.value = Mathf.Lerp(0.28f, 0.16f, dusk);
+            grade.postExposure.value = Mathf.Lerp(0.28f, 0.45f, dusk);
             WindowGlow.Level = Mathf.Max(sky.Lamps, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.45f, 0.9f, dusk)));
             ApplySky();
             ApplyWeather();
