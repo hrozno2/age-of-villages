@@ -16,6 +16,11 @@ namespace AgeOfVillages.Sim
     {
         public const int SnapshotTicks = 600;
 
+        /// <summary>How the match stood at every snapshot, for the short text of a sent log (the view's BugReport).</summary>
+        public readonly List<MatchPoint> Run = new List<MatchPoint>();
+        /// <summary>The game's last error in this match, in words fit to send; null when there was none. Set by the view.</summary>
+        public string LastError;
+
         readonly MatchSession session;
         readonly Action<string> sink;
         readonly Dictionary<int, Building> known = new Dictionary<int, Building>();
@@ -500,6 +505,7 @@ namespace AgeOfVillages.Sim
 
         void Snapshot(MatchState s, GameDefs d, int t)
         {
+            Run.Add(MatchPoint.Of(s, d));
             var line = new Line(t, "snapshot");
             var players = new StringBuilder("[");
             for (int p = 0; p < s.Players.Length; p++)
