@@ -90,7 +90,7 @@ namespace AgeOfVillages.View
             shop = Tool(tools, ShopButton, "craft", "G", ToggleShop,
                 () => new CardInfo { Title = "Hero Shop", Icon = "craft", Hint = "Press G. Gear for your heroes, made in town. A wagon takes it to the front.", Blocked = ShopSystem.BuildingOf(runner.Match.State, runner.HumanPlayer) == null ? "Build a Hero Shop first" : "" });
             speed = Tool(tools, SpeedButton, "stat-speed", "T", ToggleSpeed,
-                () => PanelKit.Words(runner.Fast ? "Fast: twice the speed" : "Normal speed", "stat-speed", "Press F to change it. Esc pauses."));
+                () => PanelKit.Words(runner.Fast ? "Fast: twice the speed" : "Normal speed", "stat-speed", "Press T to change it. Esc pauses."));
             speed.style.display = runner.MayBeFast ? DisplayStyle.Flex : DisplayStyle.None;
             shownFast = false;
             // The town plan's and the statistics' own buttons, which their parts made, stand in the same row.
