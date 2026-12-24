@@ -248,12 +248,12 @@ namespace AgeOfVillages.View
                     case HouseRuleEventKind.SackBanked: if (ours) Add(into, Sound.Purchase, Vector3.zero, true, 3601); break;
                     case HouseRuleEventKind.Posted: case HouseRuleEventKind.TornDown: Add(into, Sound.Research, Vector3.zero, true, 3602, 0.8f); break;
                     case HouseRuleEventKind.Claimed: Add(into, ours ? Sound.ObjectiveWon : Sound.ObjectiveLost, Vector3.zero, true, 3603, 0.8f); break;
-                    // The big moments of both sides are heard everywhere, the rival's softer.
+                    // What the news tells both sides is heard everywhere, the rival's softer; a jail with our hero in it is our business too.
                     case HouseRuleEventKind.BoardStrike: Add(into, tuning.AbilityOf(BuildBoard.Striker(s, d, e.Player)?.id, ""), at, true, 3621, far); break;
                     case HouseRuleEventKind.Stampede: Add(into, Sound.Stampede, at, true, 3622, far); break;
                     case HouseRuleEventKind.RelicHome: Add(into, Sound.RelicHome, at, true, 3623, far); break;
-                    case HouseRuleEventKind.InJail: Add(into, Sound.Jailed, at, true, 3624, far); break;
-                    case HouseRuleEventKind.PrisonBreak: Add(into, Sound.JailBreak, at, true, 3625, far); break;
+                    case HouseRuleEventKind.InJail: Add(into, Sound.Jailed, at, true, 3624); break;
+                    case HouseRuleEventKind.PrisonBreak: Add(into, Sound.JailBreak, at, true, 3625); break;
                     case HouseRuleEventKind.GalleryOpen: Add(into, Sound.IceCrack, at, true, 3626, far); break;
                     // Only the player's own business.
                     case HouseRuleEventKind.BargainOffered: if (ours) Add(into, Sound.BargainOffered, at, true, 3627); break;

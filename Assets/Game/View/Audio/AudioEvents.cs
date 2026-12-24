@@ -425,7 +425,7 @@ namespace AgeOfVillages.View
                 if (any) Add(into, Sound.ChatBlip, Vector3.zero, true, 2000);
             }
 
-            // The shop: an item the player asked for is made, a hero's own weapon is complete; wagons roll. What the town makes and hands out by itself is silent.
+            // The shop: an item the player asked for is made, a hero's signature is full; wagons roll. What the town makes and hands out by itself is silent.
             bool townBuys = false;
             if (s.Shop != null)
             {

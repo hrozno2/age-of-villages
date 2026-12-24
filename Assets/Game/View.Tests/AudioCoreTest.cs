@@ -185,16 +185,20 @@ namespace AgeOfVillages.View.Tests
         }
 
         // All of these passed in silence (24 Dec). What the news tells both sides is heard by both, the rival's from farther off.
-        [TestCase(HouseRuleEventKind.Stampede, "world.stampede")]
-        [TestCase(HouseRuleEventKind.RelicHome, "relic.home")]
-        [TestCase(HouseRuleEventKind.InJail, "hero.jailed")]
-        [TestCase(HouseRuleEventKind.PrisonBreak, "hero.jailBreak")]
-        [TestCase(HouseRuleEventKind.GalleryOpen, "world.iceCrack")]
-        public void WhatTheNewsTellsBothSidesIsHeardByBoth(HouseRuleEventKind kind, string want)
+        [TestCase(HouseRuleEventKind.Stampede, "world.stampede", 0.6f)]
+        [TestCase(HouseRuleEventKind.RelicHome, "relic.home", 0.6f)]
+        [TestCase(HouseRuleEventKind.GalleryOpen, "world.iceCrack", 0.6f)]
+        [TestCase(HouseRuleEventKind.InJail, "hero.jailed", 0f)] // our Jail or our hero in theirs: our business either way
+        [TestCase(HouseRuleEventKind.PrisonBreak, "hero.jailBreak", 0f)]
+        public void WhatTheNewsTellsBothSidesIsHeardByBoth(HouseRuleEventKind kind, string want, float theirs)
         {
-            Start();
-            Assert.AreEqual(want, Moment(new HouseRuleEvent { Kind = kind, Player = 0 }, true));
-            Assert.AreEqual(want, Moment(new HouseRuleEvent { Kind = kind, Player = 1 }, true));
+            Start(); // a gain of 0 is full
+            foreach (int player in new[] { 0, 1 })
+            {
+                s.HouseRules.Events.Add(new HouseRuleEvent { Kind = kind, Player = player, At = Place });
+                var heard = Hear().Single();
+                Assert.AreEqual((want, true, player == 0 ? 0f : theirs), (Synth.Id(heard.Sound), heard.Global, heard.Gain));
+            }
             Assert.AreEqual("", Ids(Hear()), "once");
         }
 
