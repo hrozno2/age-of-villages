@@ -153,7 +153,7 @@ namespace AgeOfVillages.View
                 var t = tiles[slot];
                 var unit = HeroSystem.HeroUnit(s, h);
                 bool dead = unit == null;
-                t.Portrait.Show(m.Defs, h, !dead, StreamPlaces.InJail(s, h)); // the core game: "In jail"
+                t.Portrait.Show(m.Defs, h, !dead);
                 int max = dead ? Mathf.Max(1, t.Max) : Mathf.Max(1, unit.MaxHp);
                 int hp = dead ? 0 : unit.Hp;
                 if (hp != t.Hp || max != t.Max)

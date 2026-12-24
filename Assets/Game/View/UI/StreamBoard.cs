@@ -7,9 +7,9 @@ namespace AgeOfVillages.View
 {
     /// <summary>
     /// The core game's town board (B, or the strip's Board button): one window at the right with two pages. Buildings:
-    /// the Town Hall with its next step first (every level waits for it), then a row for every soldier building and workshop the player owns, with its name (a click shows it on the map), level, trail buttons, its next
-    /// level and its next upgrade (the University's only), each with the price; over them one trail and "level up all" for the lot. Upgrades:
-    /// every workshop level and University upgrade (soldier research went to the build board), one click each, greyed with the reason when it cannot be bought.
+    /// the Town Hall with its next step first (every level waits for it), then a row for every soldier building and workshop the player owns, with its name (a click shows it on the map), level, trail buttons and its next
+    /// level with the price; over them one trail and "level up all" for the lot. Upgrades:
+    /// every workshop level, and what the player's towers and town wall can be given (soldier research went to the build board), one click each, greyed with the reason when it cannot be bought.
     /// Hidden in every other match.
     /// </summary>
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
@@ -47,7 +47,7 @@ namespace AgeOfVillages.View
         Button allLevel;
         Label allLevelText, allWhy;
         PriceTag allPrice;
-        Label hallName, hallText, upgradeHead;
+        Label hallName, hallText;
         Button hallUp;
         PriceTag hallPrice;
         readonly List<Line> lines = new List<Line>(), upLines = new List<Line>();
@@ -96,7 +96,7 @@ namespace AgeOfVillages.View
             allWhy.style.flexShrink = 0;
             var cols = StreamControls.Row(buildingsPage);
             cols.style.flexShrink = 0;
-            Head(cols, "Building", 150); Head(cols, "Trail", 188); Head(cols, "Next level", 154); upgradeHead = Head(cols, "Next upgrade", 120);
+            Head(cols, "Building", 150); Head(cols, "Trail", 188); Head(cols, "Next level", 154);
             var scroll = new ScrollView(ScrollViewMode.Vertical) { name = "board-rows", horizontalScrollerVisibility = ScrollerVisibility.Hidden };
             scroll.style.flexGrow = 1; scroll.style.flexShrink = 1;
             buildingsPage.Add(scroll);
@@ -187,11 +187,10 @@ namespace AgeOfVillages.View
             return ids;
         }
 
-        // Whether this kind of building has levels or upgrades that make soldiers stronger.
+        // Whether this kind of building has levels that make soldiers stronger.
         static bool Sells(StreamRules r, string id)
         {
             foreach (var w in r.workshops) if (w.id == id) return true;
-            foreach (var u in r.upgrades) if (u.building == id) return true;
             return false;
         }
 
@@ -224,7 +223,6 @@ namespace AgeOfVillages.View
             allLevel.tooltip = "Starts the next level of as many of them as your wood and gold pay for, cheapest first";
             allWhy.text = ids.Count == 0 ? "No soldier buildings or workshops yet" : ups.Count > 0 ? "" : StreamControls.WhyNoLevel(s, d, me, ids);
             for (int i = 0; i < ids.Count; i++) FillLine(s, d, me, lines[i], lanes, blocked);
-            upgradeHead.visible = lines.FindIndex(0, ids.Count, x => x.Upgrade >= 0) >= 0; // only a University fills that column
         }
 
         // A row, once made, is kept: it shows whichever building stands at its place in the list, or nothing.
@@ -253,10 +251,6 @@ namespace AgeOfVillages.View
             }
             line.Level = Priced(row, "", out line.LevelText, out line.LevelPrice, () => Level(line.Id));
             line.Level.style.width = 150; line.Level.style.flexShrink = 0;
-            line.Up = Priced(row, "", out line.UpText, out line.UpPrice, () => Upgrade(line));
-            line.Up.style.flexShrink = 1; line.Up.style.flexGrow = 1; line.Up.style.overflow = Overflow.Hidden;
-            line.UpText.style.flexShrink = 1; line.UpText.style.overflow = Overflow.Hidden; line.UpText.style.textOverflow = TextOverflow.Ellipsis;
-            line.UpPrice.style.flexShrink = 0;
             lines.Add(line);
         }
 
@@ -269,7 +263,6 @@ namespace AgeOfVillages.View
             line.Row.name = "board-row-" + id;
             for (int l = 0; l < line.Lanes.Count; l++) line.Lanes[l].name = "board-trail-" + id + "-" + l;
             line.Level.name = "board-level-" + id;
-            line.Up.name = "board-upgrade-" + id;
         }
 
         void FillLine(MatchState s, GameDefs d, int me, Line line, int lanes, bool blocked)
@@ -292,26 +285,6 @@ namespace AgeOfVillages.View
             SetBuy(line.Level, r == TechResult.Ok && !blocked, r != TechResult.MaxLevel && r != TechResult.Busy);
             line.Level.tooltip = r == TechResult.Ok ? "Buy level " + (level + 1) + ": " + BuyPanel.Price(price) : BuyPanel.Reason(r, s, d, me, b.Id, price, level + 1);
 
-            // The next upgrade here: one under way at this building, else the first that is not done and has its forerunner.
-            var ups = d.houseRules.stream.upgrades;
-            var job = StreamUpgrades.Job(s, b.Id);
-            int next = job != null ? job.Upgrade : -1;
-            for (int i = 0; next < 0 && i < ups.Count; i++)
-            {
-                if (ups[i].building != d.buildings[b.Def].id) continue;
-                var ur = StreamUpgrades.Check(s, d, me, b.Id, i);
-                if (ur == UpgradeResult.Done || ur == UpgradeResult.NeedsEarlier) continue;
-                next = i;
-            }
-            line.Upgrade = next;
-            line.Up.style.visibility = next >= 0 ? Visibility.Visible : Visibility.Hidden;
-            if (next < 0) return;
-            var u = ups[next];
-            var res = StreamUpgrades.Check(s, d, me, b.Id, next);
-            if (job != null) { line.UpText.text = u.name + " " + (100 - job.Ticks * 100 / Mathf.Max(1, u.ticks)) + "%"; line.UpPrice.style.display = DisplayStyle.None; }
-            else { line.UpText.text = u.name; line.UpPrice.Set(u.costWood, u.costGold); line.UpPrice.style.display = DisplayStyle.Flex; }
-            SetBuy(line.Up, res == UpgradeResult.Ok && !blocked, job == null);
-            line.Up.tooltip = u.text + (res == UpgradeResult.Ok || job != null ? "" : " (" + Why(res, u) + ")");
         }
 
         // ---- Upgrades ----
@@ -329,8 +302,8 @@ namespace AgeOfVillages.View
                 Building best = null;
                 foreach (var b in s.Buildings) if (b.Owner == me && b.Def == def && b.Hp > 0 && (best == null || TownTech.Level(s, b) > TownTech.Level(s, best))) best = b;
                 int level = best != null ? TownTech.Level(s, best) : 0;
-                line.Name.text = d.buildings[def].name + (best != null ? "  Lv " + level : "") + ": +" + w.percent + "% for " + School(w.school) + " each level"
-                    + (best != null ? " (now +" + StreamKinds.SchoolPercent(s, d, me, w.school) + "%)" : "");
+                line.Name.text = d.buildings[def].name + (best != null ? "  Lv " + level : "") + ": +" + w.percent + "% for " + Schools(w).ToLowerInvariant() + " each level"
+                    + (best != null ? " (now +" + StreamKinds.SchoolPercent(s, d, me, w.schools[0]) + "%)" : "");
                 if (best == null) { line.UpText.text = "Build one"; line.UpPrice.style.display = DisplayStyle.None; SetBuy(line.Up, false, true); line.Up.tooltip = "You have no " + d.buildings[def].name; continue; }
                 line.Upgrade = -1; line.Up.userData = best.Id;
                 var tr = TownTech.CheckLevel(s, d, me, best.Id);
@@ -343,7 +316,8 @@ namespace AgeOfVillages.View
             }
         }
 
-        public static string School(string school) { return school == "body" ? "fighters" : school == "magic" ? "magic soldiers" : school == "help" ? "helpers" : school; }
+        /// <summary>Whom a workshop makes stronger, in words.</summary>
+        public static string Schools(StreamWorkshop w) { return w.schools.Contains("help") ? "Helpers" : w.schools.Contains("magic") ? "Fighters and magic soldiers" : "Fighters"; }
 
         void LayOutUpgrades(GameDefs d)
         {
@@ -356,12 +330,15 @@ namespace AgeOfVillages.View
                 var line = new Line { Id = i, Upgrade = -1 };
                 UpgradeRow(line, "board-workshop-" + r.workshops[i].id, () => WorkshopLevel(line));
             }
-            StreamControls.Word("University upgrades", 13, upRows).style.color = HudArt.Brass;
-            for (int i = 0; i < r.upgrades.Count; i++)
+            foreach (bool towers in new[] { true, false })
             {
-                int k = i;
-                var line = new Line { Id = -1, Upgrade = i };
-                UpgradeRow(line, "board-buy-" + r.upgrades[i].id, () => BuyAnywhere(k));
+                StreamControls.Word(towers ? "Towers" : "Town wall", 13, upRows).style.color = HudArt.Brass;
+                for (int i = 0; i < r.upgrades.Count; i++)
+                {
+                    if (r.upgrades[i].stat.StartsWith("tower") != towers) continue;
+                    var line = new Line { Id = -1, Upgrade = i };
+                    UpgradeRow(line, "board-buy-" + r.upgrades[i].id, () => Upgrade(line));
+                }
             }
         }
 
@@ -380,11 +357,10 @@ namespace AgeOfVillages.View
         void FillUpgrade(MatchState s, GameDefs d, int me, Line line, bool blocked)
         {
             var u = d.houseRules.stream.upgrades[line.Upgrade];
-            int def = DefIndex.Building(d, u.building);
-            string at = def >= 0 ? d.buildings[def].name : u.building;
-            line.Name.text = u.name + ": " + u.text + "  (" + at + ")";
-            var job = s.HouseRules.Researching.Find(j => j.Player == me && j.Upgrade == line.Upgrade);
-            StreamOrders.UpgradeAt(s, d, me, line.Upgrade, out var r);
+            line.Name.text = u.name + ": " + u.text;
+            var job = StreamUpgrades.Job(s, me);
+            if (job != null && job.Upgrade != line.Upgrade) job = null;
+            var r = StreamUpgrades.Check(s, d, me, line.Upgrade);
             line.UpPrice.Set(u.costWood, u.costGold);
             line.UpPrice.style.display = DisplayStyle.Flex;
             if (StreamUpgrades.Done(s, me, line.Upgrade)) { line.UpText.text = "Done"; line.UpPrice.style.display = DisplayStyle.None; }
@@ -392,19 +368,18 @@ namespace AgeOfVillages.View
             else line.UpText.text = r == UpgradeResult.Ok ? "Buy" : "";
             line.Up.EnableInClassList("current", StreamUpgrades.Done(s, me, line.Upgrade));
             SetBuy(line.Up, r == UpgradeResult.Ok && !blocked, job == null && !StreamUpgrades.Done(s, me, line.Upgrade));
-            line.Up.tooltip = r == UpgradeResult.Ok ? "Buy it at your " + at : r == UpgradeResult.Unknown ? "Needs a " + at : Why(r, u);
+            line.Up.tooltip = Why(d, r, u);
         }
 
-        static string Why(UpgradeResult r, StreamUpgrade u)
+        static string Why(GameDefs d, UpgradeResult r, StreamUpgrade u)
         {
             switch (r)
             {
                 case UpgradeResult.Ok: return "";
-                case UpgradeResult.Busy: return "Every building that sells it is busy";
-                case UpgradeResult.Done: return "Under way";
-                case UpgradeResult.NeedsLevel: return "Needs building level " + u.needsLevel;
+                case UpgradeResult.Busy: return "One at a time: another one is under way";
+                case UpgradeResult.Done: return "Done";
+                case UpgradeResult.NeedsLevel: return "Needs Town Hall level " + u.needsLevel + " (" + TownTech.TierName(d, u.needsLevel) + ")";
                 case UpgradeResult.NeedsEarlier: return "Needs the one before it";
-                case UpgradeResult.Unfinished: return "Not finished yet";
                 case UpgradeResult.CannotAfford: return "Not enough wood or gold";
                 default: return "Not here";
             }
@@ -462,16 +437,7 @@ namespace AgeOfVillages.View
         void Upgrade(Line line)
         {
             if (Blocked() || line.Upgrade < 0) return;
-            runner.Enqueue(new BuyUpgrade { Player = runner.HumanPlayer, BuildingId = line.Id, Upgrade = line.Upgrade });
-            Again();
-        }
-
-        void BuyAnywhere(int upgrade)
-        {
-            if (Blocked()) return;
-            var m = runner.Match;
-            var c = StreamOrders.BuyUpgrade(m.State, m.Defs, runner.HumanPlayer, upgrade);
-            if (c != null) runner.Enqueue(c);
+            runner.Enqueue(new BuyUpgrade { Player = runner.HumanPlayer, Upgrade = line.Upgrade });
             Again();
         }
 

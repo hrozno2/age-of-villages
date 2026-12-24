@@ -308,7 +308,7 @@ namespace AgeOfVillages.Sim
             {
                 if (b.Id != buildingId) continue;
                 int max = TownTech.MaxHp(s, d, b);
-                b.Hp = Math.Min(max, b.Hp + (int)((long)max * r.repairPercent * (100 + StreamPlaces.RepairPercent(s, d, player)) / 10000)); // the core game's University mends more
+                b.Hp = Math.Min(max, b.Hp + (int)((long)max * r.repairPercent * (100 + StreamPlaces.RepairPercent(s, d, player)) / 10000)); // the core game: Repair Crews mend more
                 s.Players[player].Wood -= r.repairWood * 1000;
                 s.Econ.RepairIds.Add(buildingId);
                 s.Econ.RepairReady.Add(s.Tick + r.repairCooldownTicks);
@@ -455,8 +455,8 @@ namespace AgeOfVillages.Sim
             int now = TownTech.Level(s, b);
             var def = d.buildings[b.Def];
             var lv = d.econ.levels;
-            if (Gathering.IsGatherBuilding(d, b.Def) && !Gathering.IsDepot(d, b.Def) && d.tech != null && d.tech.levelOutputPercent > 0)
-                lines.Add("+" + d.tech.levelOutputPercent + "% per hauler load");
+            if (Gathering.IsGatherBuilding(d, b.Def) && !Gathering.IsDepot(d, b.Def) && d.tech != null && TownTech.PerLevelOutput(s, d, b.Def) > 0)
+                lines.Add("+" + TownTech.PerLevelOutput(s, d, b.Def) + "% per hauler load");
             if (Gathering.IsDepot(d, b.Def) && d.econ.storage != null)
             {
                 int more = LevelAt(d.econ.storage.depot, level, 0) - LevelAt(d.econ.storage.depot, now, 0);

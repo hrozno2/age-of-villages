@@ -139,7 +139,13 @@ The three acts, the four openings, Masterworks, the siege train and the landmark
 
 **Materials:** food feeds people, wood builds, gold pays for gear. Workers staff buildings; Houses bring people. **In**
 
-**Buildings** **In**
+**Buildings of the core game** (owner, 25 December 2026) **In**
+
+Sixteen kinds that every people shares: House, Saloon, Marketplace, Homestead, Lumber camp, Mine, Depot, Sheriff's Office, Shooting Range,
+Stable, Tesla Workshop, Smithy, Bathhouse, Livery, Powder House, Watchtower. A play style adds its own; the Railroad Station is Big Guns' alone.
+Glacians have no Stable, Elves have their Grove. Upgrades of the towers and the town wall are bought on the town board. Nothing needs power.
+
+**Buildings of the old game** **In**
 
 | Kind | Buildings |
 |---|---|
@@ -519,7 +525,7 @@ You have the last word on both.
 ## 18. Sound, voices and scenes
 
 - **Music and sound** made for the game, for every map, monster and attack. **In**
-- **Audiologs:** 38 short recordings while you read the menus. Two are voiced; the rest wait for your yes to the script. **In**
+- **Audiologs:** short recordings while you read the menus. **Cut** on 24 December.
 - **Scenes:** the opening, map events, the High noon showdown. **In**
 - **Replays as scenes:** a great kill shown again, always optional. The opening scene's camera still has to be fixed. **Planned**
 
@@ -605,7 +611,7 @@ Settled on 20 December, when you left them to my judgement. Say so if you want o
 | Colours | each town has its own colour; people sharing a town share it | built, being tested |
 | The hags' homeland | becomes a region of its own in southern Bomyardia | after the living map is in |
 | The Long Winter | four or five battles instead of six to eight | after the Full game is back |
-| Audiologs | no voices until you approve the script and the names in the game stop changing | waiting |
+| Audiologs | cut on 24 December | done |
 | Peoples | ten in the end: four at the start (Humans, Elves, Orcs, Undead), four from the campaign, two from skirmish (dwarves, goblins) | after your lore; until then only Humans on Badlands are finished |
 
 Settled on 21 December:

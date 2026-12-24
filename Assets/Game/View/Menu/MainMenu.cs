@@ -147,7 +147,6 @@ namespace AgeOfVillages.View
         {
             CloseCampaign();
             Showing = Screen.Title;
-            AudiologPlayer.Ensure();
             side.RemoveFromClassList("hidden");
             center.AddToClassList("hidden");
             caption.RemoveFromClassList("hidden");
@@ -230,7 +229,6 @@ namespace AgeOfVillages.View
         public void ShowCampaign()
         {
             Showing = Screen.Campaign;
-            AudiologPlayer.Ensure().Browse();
             CloseCampaign();
             side.AddToClassList("hidden");
             caption.AddToClassList("hidden");

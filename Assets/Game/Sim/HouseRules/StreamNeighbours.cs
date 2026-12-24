@@ -25,15 +25,15 @@ namespace AgeOfVillages.Sim
         public string prop;
     }
 
-    /// <summary>What a building makes in the core game, in place of its def's number; 0 leaves that one.</summary>
+    /// <summary>What a tower's shot does in the core game, in place of its def's number.</summary>
     [Serializable]
     public class StreamNumber
     {
         public string id;
-        public int towerDamage, outputPerMinute;
+        public int towerDamage;
     }
 
-    /// <summary>Two buildings that touch: A gains from B (ids; 0 is the building being placed). Works: both finished, and a Generator runs.</summary>
+    /// <summary>Two buildings that touch: A gains from B (ids; 0 is the building being placed). Works: both finished.</summary>
     public struct NeighbourLink
     {
         public int Pair, A, B;
@@ -48,27 +48,32 @@ namespace AgeOfVillages.Sim
     /// </summary>
     public static class StreamNeighbours
     {
-        public const string Growth = "growth", Mill = "mill", SoldierDamage = "soldierDamage", TowerDamage = "towerDamage", TowerSplash = "towerSplash",
+        public const string Growth = "growth", SoldierDamage = "soldierDamage", TowerDamage = "towerDamage",
             ExtraSoldiers = "extraSoldiers", FirstBlast = "firstBlast", FirstStun = "firstStun", Gold = "gold", Mend = "mend", Awake = "awake", PriceLater = "priceLater";
-        public static readonly string[] Effects = { Growth, Mill, SoldierDamage, TowerDamage, TowerSplash, ExtraSoldiers, FirstBlast, FirstStun, Gold, Mend, Awake, PriceLater };
-        public const string Sent = "sent", Train = "train", Jail = "jail", Raid = "raid", Roar = "roar";
-        public static readonly string[] Moments = { Sent, Train, Jail, Raid, Roar };
+        public static readonly string[] Effects = { Growth, SoldierDamage, TowerDamage, ExtraSoldiers, FirstBlast, FirstStun, Gold, Mend, Awake, PriceLater };
+        public const string Sent = "sent", Train = "train", Raid = "raid", Roar = "roar";
+        public static readonly string[] Moments = { Sent, Train, Raid, Roar };
         const string Soldiers = "@soldiers";
 
         static readonly List<NeighbourLink> None = new List<NeighbourLink>();
 
         public static List<NeighbourPair> Pairs(GameDefs d) { return d.houseRules.stream.neighbours; }
 
-        /// <summary>The core game's own copy of the defs: the pairs replace what buildings had from each other and from power, and the numbers hold what power always gave.</summary>
+        /// <summary>The core game's own copy of the defs: the pairs replace what buildings had from each other, nothing needs power or a Windmill, and the numbers hold what power always gave.</summary>
         internal static void Extend(GameDefs d)
         {
             var r = d.houseRules.stream;
-            foreach (var b in d.buildings) if (b.modifiers != null) b.modifiers.RemoveAll(m => m.source != "TerrainInRadius");
+            foreach (var b in d.buildings)
+            {
+                b.requiresPower = false;
+                b.powerRadius = 0; // a Generator from an older save stands cold and burns nothing
+                if (b.modifiers != null) b.modifiers.RemoveAll(m => m.source != "TerrainInRadius");
+            }
+            d.mills = null;
             foreach (var n in r.numbers)
             {
                 var b = d.buildings[DefIndex.Building(d, n.id)];
-                if (n.towerDamage > 0) b.towerDamage = n.towerDamage;
-                if (n.outputPerMinute > 0) b.outputPerMinute = n.outputPerMinute;
+                b.towerDamage = n.towerDamage;
             }
         }
 
@@ -92,11 +97,11 @@ namespace AgeOfVillages.Sim
             return s.HouseRules.Links;
         }
 
-        /// <summary>At the start and the end of every tick: looks again only when a building came, went, was finished or changed, or a Generator started or stopped.</summary>
+        /// <summary>At the start and the end of every tick: looks again only when a building came, went, was finished or changed.</summary>
         public static void Refresh(MatchState s, GameDefs d)
         {
             var key = Match.Fnv.Start();
-            foreach (var b in s.Buildings) { key.Add(b.Id); key.Add(b.Def); key.Add(b.Hp > 0); key.Add(Ready(s, d, b)); }
+            foreach (var b in s.Buildings) { key.Add(b.Id); key.Add(b.Def); key.Add(b.Hp > 0); key.Add(b.Complete); }
             if (s.HouseRules.Links != null && s.HouseRules.LinksKey == key.Value) return;
             s.HouseRules.LinksKey = key.Value;
             var links = s.HouseRules.Links = new List<NeighbourLink>();
@@ -109,10 +114,9 @@ namespace AgeOfVillages.Sim
                     foreach (var b in s.Buildings)
                     {
                         if (b.Owner != a.Owner || b.Hp <= 0 || b.Def == a.Def || !In(d, pairs[k].b, b.Def) || !Touch(d.buildings[a.Def], a.Origin.X, a.Origin.Y, d.buildings[b.Def], b.Origin)) continue;
-                        if (pairs[k].effect == Mill && Mills.FieldOf(s, d, b) != a) continue; // a mill grinds for one field
-                        if (friend == null || (!Ready(s, d, friend) && Ready(s, d, b))) friend = b;
+                        if (friend == null || (!friend.Complete && b.Complete)) friend = b;
                     }
-                    if (friend != null) links.Add(new NeighbourLink { Pair = k, A = a.Id, B = friend.Id, Works = Ready(s, d, a) && Ready(s, d, friend) });
+                    if (friend != null) links.Add(new NeighbourLink { Pair = k, A = a.Id, B = friend.Id, Works = a.Complete && friend.Complete });
                 }
         }
 
@@ -122,8 +126,6 @@ namespace AgeOfVillages.Sim
             for (int k = 0; k < i; k++) if (links[k].Pair == links[i].Pair && links[k].A == links[i].B && links[k].B == links[i].A) return true;
             return false;
         }
-
-        static bool Ready(MatchState s, GameDefs d, Building b) { return b.Complete && (d.buildings[b.Def].powerRadius <= 0 || PowerSystem.IsRunning(s, d, b)); }
 
         // ---- What it gives ----
 
@@ -318,7 +320,7 @@ namespace AgeOfVillages.Sim
                     foreach (var b in s.Buildings)
                     {
                         if (b.Owner != player || b.Hp <= 0 || b.Def == def) continue;
-                        if (In(d, p.a, def) && In(d, p.b, b.Def) && (p.effect != Mill || Mills.FieldOf(s, d, b) == null)) friends.Add(new Friend { Pair = k, With = b, Gains = true });
+                        if (In(d, p.a, def) && In(d, p.b, b.Def)) friends.Add(new Friend { Pair = k, With = b, Gains = true });
                         if (In(d, p.b, def) && In(d, p.a, b.Def) && !links.Exists(l => l.Pair == k && l.A == b.Id)) friends.Add(new Friend { Pair = k, With = b });
                     }
                 }
@@ -335,9 +337,8 @@ namespace AgeOfVillages.Sim
                 foreach (var f in friends)
                 {
                     var p = Pairs(d)[f.Pair];
-                    bool once = f.Gains || p.effect == Mill; // one friend is enough, and a mill has one field
-                    if ((had == f.Pair && (once || by == f.With)) || !Touch(d.buildings[def], x, y, d.buildings[f.With.Def], f.With.Origin)) continue; // two that help each other touch once
-                    if (once) { had = f.Pair; by = f.With; }
+                    if ((had == f.Pair && (f.Gains || by == f.With)) || !Touch(d.buildings[def], x, y, d.buildings[f.With.Def], f.With.Origin)) continue; // two that help each other touch once
+                    if (f.Gains) { had = f.Pair; by = f.With; } // one friend is enough
                     worth += p.worth;
                     if (into != null) into.Add(new NeighbourLink { Pair = f.Pair, A = f.Gains ? 0 : f.With.Id, B = f.Gains ? f.With.Id : 0, Works = f.With.Complete });
                 }
@@ -379,7 +380,7 @@ namespace AgeOfVillages.Sim
                 if (Array.IndexOf(Effects, p.effect) < 0) errors.Add(who + " has unknown effect '" + p.effect + "'");
                 bool extra = p.effect == ExtraSoldiers, timed = p.effect == Gold || p.effect == Mend || (extra && (p.when == Sent || p.when == Raid));
                 if (extra != !string.IsNullOrEmpty(p.when) || (extra && Array.IndexOf(Moments, p.when) < 0)) errors.Add(who + ": when '" + p.when + "' goes with extraSoldiers and is one of " + string.Join(", ", Moments));
-                if (extra ? p.count < 1 : p.effect == FirstStun || p.effect == PriceLater ? p.ticks < 1 : p.effect != Mill && p.effect != TowerSplash && p.effect != Awake && p.amount < 1) errors.Add(who + " does nothing: it needs an amount, a count or ticks");
+                if (extra ? p.count < 1 : p.effect == FirstStun || p.effect == PriceLater ? p.ticks < 1 : p.effect != Awake && p.amount < 1) errors.Add(who + " does nothing: it needs an amount, a count or ticks");
                 if (timed && p.every < 1) errors.Add(who + ": every must be at least 1");
                 if (p.radius < 0 || p.room < 0 || p.worth < 0) errors.Add(who + ": radius, room and worth must not be negative");
                 if (!string.IsNullOrEmpty(p.race) && (d.races == null || !d.races.races.Exists(x => x.id == p.race))) errors.Add(who + ": '" + p.race + "' is no people");

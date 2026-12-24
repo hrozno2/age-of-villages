@@ -186,10 +186,7 @@ namespace AgeOfVillages.View.Tests
 
         // All of these passed in silence (24 Dec). What the news tells both sides is heard by both, the rival's from farther off.
         [TestCase(HouseRuleEventKind.Stampede, "world.stampede", 0.6f)]
-        [TestCase(HouseRuleEventKind.RelicHome, "relic.home", 0.6f)]
         [TestCase(HouseRuleEventKind.GalleryOpen, "world.iceCrack", 0.6f)]
-        [TestCase(HouseRuleEventKind.InJail, "hero.jailed", 0f)] // our Jail or our hero in theirs: our business either way
-        [TestCase(HouseRuleEventKind.PrisonBreak, "hero.jailBreak", 0f)]
         public void WhatTheNewsTellsBothSidesIsHeardByBoth(HouseRuleEventKind kind, string want, float theirs)
         {
             Start(); // a gain of 0 is full
@@ -218,11 +215,9 @@ namespace AgeOfVillages.View.Tests
         }
 
         [Test]
-        public void ARelicIsHeardEverywhereWhenItIsOursAndABargainOnlyWhenItIs()
+        public void ABargainIsHeardOnlyWhenItIsOurs()
         {
             Start();
-            Assert.AreEqual("relic.taken", Moment(new HouseRuleEvent { Kind = HouseRuleEventKind.RelicTaken, Player = 0 }, true));
-            Assert.AreEqual("relic.taken", Moment(new HouseRuleEvent { Kind = HouseRuleEventKind.RelicTaken, Player = 1 }, false));
             Assert.AreEqual("bargain.offered", Moment(new HouseRuleEvent { Kind = HouseRuleEventKind.BargainOffered, Player = 0 }, true));
             Assert.AreEqual("bargain.due", Moment(new HouseRuleEvent { Kind = HouseRuleEventKind.BargainDue, Player = 0 }, true));
             s.HouseRules.Events.Add(new HouseRuleEvent { Kind = HouseRuleEventKind.BargainOffered, Player = 1 });

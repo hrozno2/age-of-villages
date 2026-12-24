@@ -23,10 +23,6 @@ namespace AgeOfVillages.View
                 case Sound.Wreck: return Wreck(rate, ref r, k);
                 case Sound.Turns: return Turns(rate, ref r, k);
                 case Sound.Marches: return Marches(rate, ref r, k);
-                case Sound.RelicTaken: return RelicTaken(rate, ref r, k);
-                case Sound.RelicHome: return RelicHome(rate, ref r, k);
-                case Sound.Jailed: return Jailed(rate, ref r, k);
-                case Sound.JailBreak: return JailBreak(rate, ref r, k);
                 case Sound.ItemFired: return ItemFired(rate, ref r, k);
                 case Sound.BargainOffered: return Bargain(rate, ref r, 311.13f * (1f + 0.004f * k));
                 case Sound.BargainDue: return Bargain(rate, ref r, 155.56f * (1f + 0.004f * k));
@@ -173,50 +169,6 @@ namespace AgeOfVillages.View
 
         /// <summary>A bronze bowl struck with felt: it beats slowly as it rings.</summary>
         static void Bowl(float[] x, float at, int rate, ref Rng rng, float hz, float gain) { Resonate(x, at, rate, ref rng, hz, 0.2f, gain, 0.003f, 2500f, 0.12f, 1.5f, BowlModes, null); }
-
-        /// <summary>A relic is lifted: a breath of air, and one bowl.</summary>
-        static float[] RelicTaken(int rate, ref Rng rng, float k)
-        {
-            var x = Buf(rate, 1.5f);
-            Sweep(x, 0f, 0.4f, rate, ref rng, 380f, 760f * (1f + 0.06f * k), 0.8f, 0.7f);
-            Bowl(x, 0.3f, rate, ref rng, 293.66f * (1f + 0.004f * k), 1f);
-            return x;
-        }
-
-        /// <summary>A relic is home: set down on wood, the bowl again, and a second one above it.</summary>
-        static float[] RelicHome(int rate, ref Rng rng, float k)
-        {
-            var x = Buf(rate, 1.6f);
-            Hollow(x, 0.003f, rate, 180f, 0.06f, 0.6f);
-            Bowl(x, 0.12f, rate, ref rng, 293.66f * (1f + 0.004f * k), 0.7f);
-            Bowl(x, 0.42f, rate, ref rng, 440f * (1f + 0.004f * k), 1.3f);
-            return x;
-        }
-
-        /// <summary>A hero goes to jail: the hinge, the iron door, the bolt.</summary>
-        static float[] Jailed(int rate, ref Rng rng, float k)
-        {
-            var x = Buf(rate, 0.85f);
-            Sweep(x, 0f, 0.16f, rate, ref rng, 700f, 420f, 1.5f, 0.3f);
-            Iron(x, 0.13f, rate, 330f * (1f + 0.04f * k), 0.11f, 1f);
-            Add(x, Thud(rate, ref rng, 0.4f, 1f), (int)(0.13f * rate), 0.8f);
-            for (int c = 0; c < 4; c++) Iron(x, 0.17f + 0.05f * c, rate, 900f + 130f * c, 0.03f, 0.2f - 0.04f * c); // the bars shiver
-            Iron(x, 0.55f, rate, 760f * (1f + 0.04f * k), 0.03f, 0.55f);
-            Add(x, Knock(rate, ref rng, 0.1f, 1.7f), (int)(0.55f * rate), 0.5f);
-            return x;
-        }
-
-        /// <summary>A hero breaks out: the bolt snaps, the door flies open, the chain runs off.</summary>
-        static float[] JailBreak(int rate, ref Rng rng, float k)
-        {
-            var x = Buf(rate, 1.05f);
-            Crack(x, 0.003f, rate, ref rng, 0.6f);
-            Iron(x, 0.01f, rate, 520f * (1f + 0.05f * k), 0.06f, 0.7f);
-            Iron(x, 0.24f, rate, 300f, 0.09f, 0.9f);
-            Add(x, Thud(rate, ref rng, 0.4f, 1f), (int)(0.24f * rate), 0.9f);
-            for (int c = 0; c < 9; c++) Iron(x, 0.42f + 0.06f * c + 0.02f * rng.Unit(), rate, rng.Range(1300f, 2000f), 0.025f, 0.6f - 0.05f * c);
-            return x;
-        }
 
         /// <summary>An item goes off by itself: its catch, its spring, one small bright ring.</summary>
         static float[] ItemFired(int rate, ref Rng rng, float k)

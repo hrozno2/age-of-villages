@@ -375,7 +375,7 @@ namespace AgeOfVillages.View
         void UpdateV2(MatchState s, GameDefs d, HeroState h, Unit unit, bool alive, int max)
         {
             var def = d.heroes[h.Def];
-            portrait.Show(d, h, alive, StreamPlaces.InJail(s, h)); // the core game: "In jail"
+            portrait.Show(d, h, alive);
             var plan = TeamSystem.Of(s, h);
             int roleKey = (h.Def * 64 + h.Lane + 1) * 2 + (plan != null && plan.Roams ? 1 : 0);
             if (roleKey != shownRoleKey || shownRole == null)
