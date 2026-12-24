@@ -149,7 +149,7 @@
 
 /* ---------- The bottom bar: lower, with flat glyphs ---------- */
 .hud--core .region.build-dock { height: 120px; }
-.hud--core.hud--building .region.build-dock { height: 206px; }
+.hud--core.hud--building .region.build-dock { height: auto; min-height: 120px; max-height: 206px; }
 .hud--core #build-bar .build-tabs { height: 22px; margin-bottom: 3px; }
 .hud--core #build-bar .build-tab, .hud--core #build-bar .build-tab.current { height: 22px; }
 .hud--core #build-bar .build-button {
