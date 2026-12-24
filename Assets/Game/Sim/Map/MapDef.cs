@@ -58,9 +58,9 @@ namespace AgeOfVillages.Sim
         public int[] Teams;
         public int Width, Height;
         public Terrain[] Tiles;
-        /// <summary>Goes up whenever a tile of a running match's map becomes another kind (a tree felled or grown), for caches
-        /// read within the same tick; it says nothing about any other map.</summary>
-        [NotSaved] internal int TileChanges;
+        /// <summary>Goes up whenever a tile of a running match's map becomes another kind (a tree felled or grown), for what is
+        /// kept of the ground; it says nothing about any other map.</summary>
+        [NotSaved] public int TileChanges;
         /// <summary>Origin tile of each 3x3 town hall.</summary>
         public TilePos[] TownHalls;
         public TilePos[] Points;

@@ -605,8 +605,8 @@ namespace AgeOfVillages.Sim
         public int[] Changed;
         /// <summary>The highest cost of entering a tile.</summary>
         public int Dearest;
-        int[] before;
-        int version, tick, tileChanges;
+        int[] before, bare; // bare: the ground with no buildings on it
+        int version, tick, tileChanges, bareDearest;
         bool[] shut;
 
         /// <summary>Works it out again unless nothing it is made of can have changed since the last time.</summary>
@@ -614,42 +614,49 @@ namespace AgeOfVillages.Sim
         {
             var map = s.Map;
             var shutNow = map.Features != null ? map.Features.Shut : null;
-            if (Made > 0 && version == s.Occupancy.Version && tick == s.Tick && tileChanges == map.TileChanges && ReferenceEquals(shut, shutNow)) return;
+            bool sameLand = Made > 0 && tileChanges == map.TileChanges && ReferenceEquals(shut, shutNow);
+            if (sameLand && version == s.Occupancy.Version && tick == s.Tick) return;
             version = s.Occupancy.Version; tick = s.Tick; tileChanges = map.TileChanges; shut = shutNow;
             int n = map.Width * map.Height, width = map.Width;
-            if (Tiles == null) { Tiles = new int[n]; before = new int[n]; Changed = new int[n]; }
+            if (Tiles == null) { Tiles = new int[n]; before = new int[n]; bare = new int[n]; Changed = new int[n]; }
+            if (!sameLand)
+            {
+                bool blocked = map.Features != null && map.Features.AnyBlockedNow; // maps round: no corner of water or mesa
+                bareDearest = 1;
+                for (int i = 0; i < n; i++)
+                {
+                    int enter = terrainCosts[(int)map.Tiles[i]];
+                    bare[i] = enter * 4 + (blocked && map.Features.BlockedAt(i % width, i / width) ? 0 : 2);
+                    if (enter > bareDearest) bareDearest = enter;
+                }
+            }
             var old = Tiles; Tiles = before; before = old;
+            Array.Copy(bare, Tiles, n);
+            Dearest = bareDearest;
 
-            var tiles = map.Tiles;
             var ids = s.Occupancy.Ids;
-            for (int i = 0; i < n; i++) Tiles[i] = terrainCosts[(int)tiles[i]] * 4 + (ids[i] == 0 ? 2 : 0);
-            if (map.Features != null && map.Features.AnyBlockedNow) // maps round: no corner of water or mesa
-                for (int y = 0, i = 0; y < map.Height; y++)
-                    for (int x = 0; x < width; x++, i++) if (map.Features.BlockedAt(x, y)) Tiles[i] &= ~2;
             int enemyCost = d.rules.enemyBuildingPathCost;
             for (int b = 0; b < s.Buildings.Count; b++)
             {
                 var building = s.Buildings[b];
                 var def = d.buildings[building.Def];
                 // Walls round: the player's own gate keeps its terrain cost; a wall piece costs an enemy its own rate.
-                bool ours = !Sides.Hostile(s, building.Owner, player);
-                if (ours && Walls.IsGateDef(s, building.Def)) continue;
+                bool ours = !Sides.Hostile(s, building.Owner, player), gate = ours && Walls.IsGateDef(s, building.Def);
                 int value = ours || hauler ? FlowField.Impassable : Walls.EnemyPathCost(s, d, building, enemyCost);
+                if (value > Dearest) Dearest = value;
                 for (int y = Math.Max(building.Origin.Y, 0); y < building.Origin.Y + def.height && y < map.Height; y++)
                     for (int x = Math.Max(building.Origin.X, 0); x < building.Origin.X + def.width && x < width; x++)
                     {
                         int i = y * width + x;
-                        if (ids[i] == building.Id) Tiles[i] = value * 4 + (Tiles[i] & 2) + 1;
+                        if (ids[i] == building.Id) Tiles[i] = gate ? Tiles[i] & ~2 : value * 4 + 1;
                     }
             }
 
             int changed = 0;
-            Dearest = 1;
-            for (int i = 0; i < n; i++)
+            for (int row = 0; row < n; row += width)
             {
-                int now = Tiles[i];
-                if (now >> 2 > Dearest) Dearest = now >> 2;
-                if (now != before[i]) Changed[changed++] = i;
+                if (Tiles.AsSpan(row, width).SequenceEqual(before.AsSpan(row, width))) continue;
+                for (int i = row; i < row + width; i++) if (Tiles[i] != before[i]) Changed[changed++] = i;
             }
             if (changed == 0) return; // nothing new: a field that missed only the last change still finds it in Changed
             ChangedCount = changed;

@@ -90,6 +90,7 @@ namespace AgeOfVillages.Sim.Tests
                     int tile = rng.Next(map.Tiles.Length);
                     var kind = (Terrain)rng.Next(Enum.GetValues(typeof(Terrain)).Length);
                     map.Tiles[tile] = kind; fresh.State.Map.Tiles[tile] = kind;
+                    map.TileChanges++;
                     live.State.Occupancy.Touch();
                     live.State.Tick++;
                 }
