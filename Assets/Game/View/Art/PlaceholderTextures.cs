@@ -167,6 +167,23 @@ namespace AgeOfVillages.View
         static MapLook look = MapLook.Default;
         static RoadPaint roads, streets;
 
+        // How far a point is from the edge of its salt plate, in tiles. The plates are the cells round scattered points.
+        static float PlateEdge(float x, float y)
+        {
+            const float size = 1.8f;
+            x /= size; y /= size;
+            int cx = Mathf.FloorToInt(x), cy = Mathf.FloorToInt(y);
+            float near = 9f, next = 9f;
+            for (int j = cy - 1; j <= cy + 1; j++)
+                for (int i = cx - 1; i <= cx + 1; i++)
+                {
+                    float dx = i + 0.1f + 0.8f * Noise.Hash(i, j, 41) - x, dy = j + 0.1f + 0.8f * Noise.Hash(i, j, 42) - y, d = Mathf.Sqrt(dx * dx + dy * dy);
+                    if (d < near) { next = near; near = d; }
+                    else if (d < next) next = d;
+                }
+            return (next - near) * 0.5f * size;
+        }
+
         static Color Washed(Color c, float share) { return share <= 0f ? c : Color.Lerp(c, look.Wash, share); }
 
         // Map looks round: what stands at one tile corner of the blend: the terrain (255 beyond the map) and, above
@@ -400,10 +417,12 @@ namespace AgeOfVillages.View
                 }
                 case Terrain.Salt:
                 {
-                    // A salt pan: pale and mottled, split into plates by thin cracks.
+                    // A salt pan: pale and mottled, dried into plates. A dark seam between them, its lips pushed up and
+                    // paler; here and there blown salt has covered them.
                     var c = look.Salt * (0.93f + large * 0.06f + mid * 0.05f);
-                    float crack = Mathf.Abs(Noise.Value(fx * 0.9f, fy * 0.9f, 17) - 0.5f);
-                    if (crack < 0.022f) c = Color.Lerp(look.SaltCrack, c, crack / 0.022f);
+                    float seam = PlateEdge(fx + mid * 0.35f, fy + large * 0.35f), open = DesertZones.Step(0.3f, 0.6f, Noise.Value(fx * 0.17f, fy * 0.17f, 43));
+                    c *= 1f + 0.06f * open * (1f - DesertZones.Step(0.08f, 0.24f, seam));
+                    c = Color.Lerp(c, look.SaltCrack, 0.8f * open * (1f - DesertZones.Step(0.015f, 0.06f, seam)));
                     if (fine > 0.985f) c = look.SaltCrack;
                     return c;
                 }
