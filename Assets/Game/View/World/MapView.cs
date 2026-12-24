@@ -315,8 +315,9 @@ namespace AgeOfVillages.View
             int tx = Mathf.FloorToInt(p.x), ty = Mathf.FloorToInt(p.y);
             if (!map.InBounds(tx, ty) || map.At(tx, ty) == Terrain.Forest) return false;
             if (NearRoad(p, 2.0f)) return false;
+            float town = TownGrowth.MaxRadius(m.State, m.Defs) + 1.5f; // no post where a town may build
             for (int i = 0; i < map.TownHalls.Length; i++)
-                if ((p - new Vector2(map.TownHalls[i].X + 1.5f, map.TownHalls[i].Y + 1.5f)).sqrMagnitude < 100f) return false;
+                if ((p - new Vector2(map.TownHalls[i].X + 1.5f, map.TownHalls[i].Y + 1.5f)).sqrMagnitude < town * town) return false;
             for (int i = 0; i < map.LaneTowers.Length; i++)
                 if ((p - new Vector2(map.LaneTowers[i].Origin.X + 1f, map.LaneTowers[i].Origin.Y + 1f)).sqrMagnitude < 9f) return false;
             return Mathf.Abs(PlaceholderTextures.ArroyoAcross(p.x, p.y)) > 5f || map.Arroyo == null || map.Arroyo.Length < 2;
@@ -458,6 +459,16 @@ namespace AgeOfVillages.View
             if (!dirtyChunks.Contains(chunk)) dirtyChunks.Add(chunk);
         }
 
+        /// <summary>A building stands here now: the woods beside it are drawn again, so no young tree grows through it.</summary>
+        public void BuiltOn(TilePos origin, int width, int height)
+        {
+            var map = runner != null && runner.Match != null ? runner.Match.State.Map : null;
+            if (map == null) return;
+            for (int y = origin.Y - 1; y <= origin.Y + height; y++)
+                for (int x = origin.X - 1; x <= origin.X + width; x++)
+                    if (map.InBounds(x, y) && map.At(x, y) == Terrain.Forest) TreeChanged(x, y);
+        }
+
         /// <summary>Chunks still to be drawn again (for tests).</summary>
         public int TreesToRedraw { get { return dirtyChunks.Count + (cutting >= 0 ? 1 : 0); } }
 
@@ -520,7 +531,7 @@ namespace AgeOfVillages.View
             if (inside && t == Terrain.Forest)
             {
                 // Art round: the wood's own picture of this tile, and what spills from it onto open ground.
-                TreeCount += MapFlora.Wood(look, map, tx, tz, seed, id, OpenRound(map, tx, tz, pointR), trees);
+                TreeCount += MapFlora.Wood(look, map, tx, tz, seed, id, OpenRound(s, tx, tz, pointR), trees);
                 return;
             }
             if (inside && t != Terrain.Grass && t != Terrain.Dirt) return;
@@ -578,16 +589,17 @@ namespace AgeOfVillages.View
         }
 
         // Which of the eight tiles round a forest tile are free ground its undergrowth may creep onto: not a road, a
-        // town's wall line or a capture point. Bit 0 is the one at +x, then turning towards +z.
-        int OpenRound(MapDef map, int tx, int tz, float pointR)
+        // town's wall line, a building or a capture point. Bit 0 is the one at +x, then turning towards +z.
+        int OpenRound(MatchState s, int tx, int tz, float pointR)
         {
+            var map = s.Map;
             int open = 0;
             for (int i = 0; i < 8; i++)
             {
                 float a = i * Mathf.PI * 0.25f;
                 int x = tx + Mathf.RoundToInt(Mathf.Cos(a)), z = tz + Mathf.RoundToInt(Mathf.Sin(a));
                 if (!map.InBounds(x, z) || (map.At(x, z) != Terrain.Grass && map.At(x, z) != Terrain.Dirt)) continue;
-                if (wallLine.Contains(((long)x << 32) | (uint)z)) continue;
+                if (wallLine.Contains(((long)x << 32) | (uint)z) || s.Occupancy.BuildingAt(new TilePos(x, z)) != 0) continue;
                 var c = new Vector2(x + 0.5f, z + 0.5f);
                 bool free = !NearRoad(c, 1.1f);
                 for (int p = 0; free && p < map.Points.Length; p++)
