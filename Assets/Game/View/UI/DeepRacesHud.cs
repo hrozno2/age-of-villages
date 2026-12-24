@@ -59,7 +59,7 @@ namespace AgeOfVillages.View
             button = new Button(Toggle) { name = ButtonName, focusable = false };
             button.ClearClassList();
             button.AddToClassList("bb-button");
-            HudArt.Text("Bargain", "bb-button__title", button);
+            HudArt.Text("Bargain", "bb-button__title", button).style.fontSize = 16; // or the word touches both edges
             bargainText = HudArt.Text("", "bb-button__sub", button, "bargain-text");
             bargain.Add(button);
             HoverCard.Attach(gallery, () => new CardInfo { Title = Rules.gallery.name, Icon = "boon", Hint = Rules.gallery.cardText });
