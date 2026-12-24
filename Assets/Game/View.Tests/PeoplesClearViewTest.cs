@@ -60,7 +60,7 @@ namespace AgeOfVillages.View.Tests
 
         static IEnumerator Frames(int n) { for (int i = 0; i < n; i++) yield return null; }
 
-        IEnumerator Shot(string name) { return CoreHudTest.Shot(hud.GetComponent<UIDocument>(), "peoples-" + name, 1366, 768); }
+        IEnumerator Shot(string name) { return CoreHudTest.Shot(hud.GetComponent<UIDocument>(), "clear-" + name, 1366, 768); }
 
         Building Stand(string id, int x, int y)
         {
