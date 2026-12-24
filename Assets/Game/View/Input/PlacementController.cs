@@ -182,6 +182,7 @@ namespace AgeOfVillages.View
             overlay.HidePowerArea();
             overlay.HideReachArea();
             overlay.HideRangeRing();
+            overlay.ShowWallLine = false;
             Version++;
         }
 
@@ -360,6 +361,7 @@ namespace AgeOfVillages.View
             if (hasSpot != HasSpot) { HasSpot = hasSpot; Version++; }
 
             ghost.SetActive(HasSpot);
+            overlay.ShowWallLine = HasSpot && Result == PlacementResult.OnWallLine;
             if (HasSpot)
             {
                 var center = WorldSpace.FootprintCenter(Origin, bd.width, bd.height);

@@ -29,7 +29,7 @@ namespace AgeOfVillages.Sim
             return RuckusSystem.Roaring(s, player) ? ticks * d.houseRules.stream.ruckus.roarWaitPercent / 100 : ticks;
         }
 
-        /// <summary>Scrap Yard: a machine that falls goes off and hurts every enemy round it. It leaves them 1 health at least, so nobody dies outside the fight's own step.</summary>
+        /// <summary>Exploding Wagons: a machine that falls goes off and hurts every enemy round it. It leaves them 1 health at least, so nobody dies outside the fight's own step.</summary>
         internal static void UnitDied(MatchState s, GameDefs d, Unit dead)
         {
             BoardOption best = null;

@@ -242,9 +242,9 @@ namespace AgeOfVillages.Sim.Tests
         public void AHeroFillsUpAtHomeQuicklyAndInTheFieldSlowly(MapLayout layout)
         {
             var m = New(layout);
+            foreach (var any in m.State.Heroes) Assert.AreEqual(SupportSystem.GritMax(m.State, m.Defs, any), Mana(m, any).Grit, "full at the start");
             var h = Alone(m, "marshal", Middle(m), out var hu);
             int max = SupportSystem.GritMax(m.State, m.Defs, h);
-            Assert.AreEqual(max, Mana(m, h).Grit, "full at the start");
             Mana(m, h).Grit = max / 2;
             TestWorld.Run(m, 10);
             int inField = Mana(m, h).Grit - max / 2;

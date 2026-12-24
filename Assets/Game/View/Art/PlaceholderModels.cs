@@ -139,7 +139,7 @@ namespace AgeOfVillages.View
             parts.Footprint = spec.Footprint;
             parts.Door = spec.Door;
 
-            var bodyGo = NewMeshObject("Body", root.transform, spec.Body, models, true);
+            var bodyGo = NewMeshObject("Body", root.transform, spec.Body, Flora.For(spec.Body, models), true); // a grove is drawn as the forest is
             parts.Body = bodyGo.transform;
 
             if (spec.Lit != null)

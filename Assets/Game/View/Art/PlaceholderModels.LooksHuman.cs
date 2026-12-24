@@ -2,11 +2,11 @@ using UnityEngine;
 
 namespace AgeOfVillages.View
 {
-    // The Humans' looks: Iron Horse (brick and iron vaults under tall stacks), Open Range (red barns, silos, white fences)
-    // and Medicine Show (striped tents, bunting and lanterns).
+    // The Humans' looks: Big Guns (brick and iron vaults under tall stacks), Fast Riders (red barns, silos, white fences)
+    // and Healing and Magic (striped tents, bunting and lanterns).
     public static partial class PlaceholderModels
     {
-        // ---------------------------------------------------------------- Iron Horse
+        // ---------------------------------------------------------------- Big Guns
 
         // A low vault of dark iron sheets with pale riveted ribs, and a glazed vent along the ridge.
         static void IronRoof(in LookRoof r)
@@ -64,7 +64,7 @@ namespace AgeOfVillages.View
             at.Top = Mathf.Max(at.Top, tall - 0.3f);
         }
 
-        // ---------------------------------------------------------------- Open Range
+        // ---------------------------------------------------------------- Fast Riders
 
         // A high barn roof broken in four slopes, red with white edges, a hay hood over the street and a white cupola.
         static void BarnRoof(in LookRoof r)
@@ -137,7 +137,7 @@ namespace AgeOfVillages.View
             for (int s = -1; s <= 1; s += 2) Fence(new Vector3(s * x, 0, front), new Vector3(s * x, 0, z), wood, 0.34f);
         }
 
-        // ---------------------------------------------------------------- Medicine Show
+        // ---------------------------------------------------------------- Healing and Magic
 
         static Swatch Striped(int c) { return c % 2 == 0 ? Swatch.PlumCanvas : Swatch.Canvas; }
 

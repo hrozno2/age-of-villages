@@ -250,7 +250,11 @@ namespace AgeOfVillages.View
             t.PathRow.EnableInClassList("roster-path--ask", asks);
             int k = BuildPaths.ChosenIndex(s, d, h);
             int owned = 0;
-            if (k >= 0 && sp.Path[h.Slot] >= 0)
+            if (AgeOfVillages.Sim.Stream.On(s))
+            {
+                foreach (int item in h.Items) if (d.shop.items[item].tier >= 3) owned = owned << 1 | 1; // the core game: a dot for every finished item
+            }
+            else if (k >= 0 && sp.Path[h.Slot] >= 0)
             {
                 var items = BuildPaths.Items(s, d, h.Def, k);
                 for (int i = 0; i < items.Length && i < t.Pips.Length; i++) if (h.Items.Contains(items[i])) owned |= 1 << i;
