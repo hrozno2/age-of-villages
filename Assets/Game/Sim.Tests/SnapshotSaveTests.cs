@@ -173,6 +173,36 @@ namespace AgeOfVillages.Sim.Tests
             return d;
         }
 
+        // An update may make a building weaker, add a brew, or put an upgrade, a build or a perk in front of the others.
+        [Test]
+        public void ACoreGameSaveKeepsItsPicksWhenTheListsChange()
+        {
+            var defs = TestWorld.LoadDefs();
+            var live = new MatchSession(MapLayout.Badlands, 3, 5, 0, defs, houseRules: Stream.Id) { BotPlaysHuman = true };
+            for (int i = 0; i < 600; i++) live.Step();
+            var st = live.Match.State.HouseRules;
+            var r = live.Match.Defs.houseRules.stream;
+            st.Upgraded.Clear(); st.Upgraded.Add(1); st.Upgraded.Add(1002);
+            st.Researching.Clear(); st.Researching.Add(new UpgradeJob { Player = 1, Upgrade = 3, BuildingId = live.Match.State.Buildings[0].Id, Ticks = 50 });
+            st.BoardPerks.Clear(); st.BoardPerks.Add(1000);
+            int picked = st.BoardPick[1];
+            Assert.GreaterOrEqual(picked, 0, "the bot picked a build");
+
+            var changed = TestWorld.LoadDefs();
+            var c = changed.houseRules.stream;
+            c.upgrades.Insert(0, new StreamUpgrade { id = "new" });
+            c.board.perks.Insert(0, new BoardOption { id = "new" });
+            c.board.builds.Insert(0, new BoardBuild { id = "new" });
+            c.brews.Add(c.brews[0]);
+            foreach (var b in changed.buildings) b.hp = Math.Max(1, b.hp - 5);
+            var ls = LoadText(SaveText(live), changed).Match.State;
+            CollectionAssert.AreEqual(new[] { 2, 1003 }, ls.HouseRules.Upgraded);
+            Assert.AreEqual(4, ls.HouseRules.Researching[0].Upgrade);
+            CollectionAssert.AreEqual(new[] { 1001 }, ls.HouseRules.BoardPerks);
+            Assert.AreEqual(picked + 1, ls.HouseRules.BoardPick[1]);
+            Assert.AreEqual(r.brews.Count + 1, ls.HouseRules.Spoils[0].Stock.Count);
+        }
+
         static void StripId(object o, string id, int depth)
         {
             if (o == null || depth > 12 || o is string || o.GetType().IsPrimitive || o.GetType().IsEnum) return;

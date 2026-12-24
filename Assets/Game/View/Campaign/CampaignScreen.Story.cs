@@ -194,8 +194,7 @@ namespace AgeOfVillages.View
                 row.Add(new CampaignIcon("dread"));
             MenuUi.Text("Dread", "campaign-row__label", row);
                 row.Add(new CampaignMeter { Value = game.Rules.DreadCap > 0 ? game.Dread / (float)game.Rules.DreadCap : 0f });
-                int taken = game.UnityCount(UnityState.Taken);
-                MenuUi.Text(game.Dread + " of " + game.Rules.DreadCap + "   +" + (game.Rules.DreadPerTurn + game.Rules.DreadPerTaken * taken) + " a turn", "campaign-row__value", row, "campaign-banner-dread-value");
+                MenuUi.Text(game.Dread + " of " + game.Rules.DreadCap + "   +" + game.DreadRise + " a turn", "campaign-row__value", row, "campaign-banner-dread-value");
                 MenuUi.Text(game.BannerFlying ? "Under the Banner a full Dread no longer ends the campaign, but the Pact fights harder the higher it stands."
                     : game.LastMarch ? "The Dread is full, and the road to the Spire lies open. March with whoever came, or keep gathering the rest."
                     : !game.Strict ? "At " + game.Rules.DreadCap + " the road to the Spire opens for a last march, with whichever nations have joined you by then. The Pact is at its strongest there."

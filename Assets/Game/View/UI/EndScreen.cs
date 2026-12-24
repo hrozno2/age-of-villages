@@ -250,7 +250,7 @@ namespace AgeOfVillages.View
                 return;
             }
             if (endShown) HideEnd(); // a new match was started
-            if (CampaignBattle.Fighting != null && Time.unscaledTime > noteUntil) { string news = CampaignGoal.News(runner); if (news != null) ShowNotice(news); }
+            if (CampaignBattle.Fighting != null && Time.unscaledTime > noteUntil && (Cine.CineDirector.Current == null || !Cine.CineDirector.Current.Playing)) { string news = CampaignGoal.News(runner); if (news != null) ShowNotice(news); }
 
             var keyboard = Keyboard.current;
             if (keyboard == null || !keyboard.escapeKey.wasPressedThisFrame) return;

@@ -57,7 +57,12 @@ namespace AgeOfVillages.Sim.Tests
                 seen[same] = id;
                 foreach (var tr in def.Troops) Assert.IsTrue(defs.units.Exists(u => u.id == tr.Unit), id + " sends " + tr.Unit);
                 Assert.AreNotEqual(MissionGoal.Rounds, def.Goal, id + ": the core game has no map objectives");
-                Assert.IsTrue(Stream.On(new Match(b.ToMatchSetup(), TestWorld.LoadDefs()).State), id + " plays the core game");
+                var m = new Match(b.ToMatchSetup(), TestWorld.LoadDefs());
+                Assert.IsTrue(Stream.On(m.State), id + " plays the core game");
+                if (def.Goal == MissionGoal.Towers) Assert.LessOrEqual(def.Count, m.State.Mission.StartTowers[1], id + " asks for more towers than the map has");
+                if (def.Goal == MissionGoal.Relics) Assert.LessOrEqual(def.Count, m.State.HouseRules.Relics.Count, id + " asks for more relics than the map has");
+                if (def.Goal == MissionGoal.Points) Assert.Greater(m.State.Points.Length, 0, id + " has flags");
+                if (def.Goal == MissionGoal.Camps || def.Goal == MissionGoal.Beast) Assert.Greater(m.State.Lane.Camps.Length, 0, id + " has camps");
                 StringAssert.Contains("\"" + id + "\": {\n", words, id + " has words");
             }
             foreach (var dif in d.Difficulties)
@@ -146,6 +151,35 @@ namespace AgeOfVillages.Sim.Tests
             var replayed = SaveFile.Load(cut, defs, out error);
             Assert.IsNull(error, "rebuilt from its orders");
             Assert.AreEqual(500, replayed.Match.State.Tick);
+        }
+
+        [Test] public void RelicsAtHomeAndClearedCampsAreCounted()
+        {
+            foreach (string goal in new[] { "relics", "camps" })
+            {
+                var s = new MatchSession(MapLayout.Badlands, 5, 5, 0, TestWorld.LoadDefs(), houseRules: Stream.Id, mission: "goal:" + goal + ";side:0;count:2;limit:9000;race:1");
+                Run(s, 5);
+                Assert.AreEqual(Winner.None, s.Match.State.Winner);
+                var st = s.Match.State;
+                if (goal == "camps") st.Lane.CampsCleared[0] = 2;
+                else for (int i = 0; i < 2; i++) { st.HouseRules.Relics[i].Home = st.Buildings.Find(b => b.Owner == 0).Id; st.HouseRules.Relics[i].Owner = 0; }
+                Assert.AreEqual(Winner.Player0, Run(s, 5), goal);
+                Assert.AreEqual(MissionEnd.GoalMet, st.Mission.End, goal);
+            }
+        }
+
+        // A battle saved with a goal the old game had: the same ground and supplies, today's goal.
+        [Test] public void AnOldCampaignSaveGetsTodaysGoalForItsWaitingBattle()
+        {
+            var d = Defs();
+            var g = CampaignGame.New(d, 3, "compact", "normal");
+            g.State.Pending = g.MakeBattle(d.Faction("kin"), d.Territory("t03"), 7, -1, -1); g.State.Phase = CampaignPhase.Battle;
+            string now = g.Save(), was = now.Replace("||||", "|payroll_train|gold_rush||") + "battleMission=goal:rounds;side:0;count:2;limit:16000;race:1\n";
+            Assert.AreNotEqual(now, was);
+            StringAssert.Contains("payroll_train", was);
+            var back = CampaignGame.Load(d, was);
+            Assert.AreEqual(g.State.Pending.Mission.ToString(), back.State.Pending.Mission.ToString());
+            Assert.AreEqual(now, back.Save(), "nothing else changed");
         }
 
         // ---- difficulty and lost battles -------------------------------------------------------------------------

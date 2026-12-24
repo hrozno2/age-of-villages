@@ -138,6 +138,20 @@ namespace AgeOfVillages.View
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics() { Last = null; }
 
+        /// <summary>The setup of a match that did not come from the setup screen (a loaded save, a LAN game), so that Play
+        /// again plays the same one on a new seed. The match's banners must be set by now.</summary>
+        public static SkirmishSetup Of(MatchSession s, bool fog)
+        {
+            int me = s.HumanPlayer == 1 ? 1 : 0;
+            string Race(int p) { return s.Races == null ? "" : s.Races[p] ?? "human"; }
+            return new SkirmishSetup
+            {
+                Layout = s.Layout, Seed = s.Seed, Weather = s.Weather ?? "", HouseRules = s.HouseRules ?? "", FogOfWar = fog, PlayerRace = Race(me), RivalRace = Race(1 - me),
+                Difficulty = s.BotLevel == BotLevels.Easy ? Difficulty.Tenderfoot : s.BotLevel == BotLevels.Hard ? Difficulty.Hardcase : Difficulty.Regular,
+                PlayerBanner = Banners.NameOf(me) ?? "", PlayerLogo = Banners.LogoOf(me) ?? "", RivalBanner = Banners.NameOf(1 - me) ?? "", RivalLogo = Banners.LogoOf(1 - me) ?? "",
+            };
+        }
+
         public SkirmishSetup Copy() { return (SkirmishSetup)MemberwiseClone(); }
     }
 }

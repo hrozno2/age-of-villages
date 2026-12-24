@@ -800,7 +800,7 @@
     },
     "t09": {
       "reason": "The stone storehouses are full. Hold the landing and they are yours.",
-      "goal": "Hold the three flags. The first side to 20 minutes of flag time wins.",
+      "goal": "Hold the three flags. The first side to 50 minutes of flag time wins, and every flag counts.",
       "twist": "One hero a side, and three flags to watch."
     },
     "t10": {
@@ -871,7 +871,7 @@
     },
     "t23": {
       "reason": "One rifle on this ridge can watch three valleys.",
-      "goal": "Bring down four enemy towers.",
+      "goal": "Bring down both enemy towers.",
       "twist": "Mountain guides ride in to help you every six minutes.",
       "defendTwist": "Mountain guides ride in to help the attackers every six minutes."
     },

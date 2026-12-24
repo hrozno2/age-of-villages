@@ -193,6 +193,7 @@ namespace AgeOfVillages.View
                 HumanPlayer = LanGame.LocalSide;
                 var lanSession = LanGame.NewSession(defs);
                 LanGame.SetBanners(); // look only: the outfits' names and logos from the host's line
+                SkirmishSetup.Last = SkirmishSetup.Of(lanSession, true);
                 MatchWiring.Hook(defs);
                 var lanFile = new MatchLogFile();
                 var lanLog = new MatchLog(lanSession, lanFile.Add);
@@ -359,6 +360,8 @@ namespace AgeOfVillages.View
             save.Extras["savedAt"] = DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture);
             save.Extras["game"] = Application.version;
             save.Extras["speed"] = DebugSpeed.ToString(CultureInfo.InvariantCulture);
+            save.Extras["banner0"] = Banners.Write(0); save.Extras["banner1"] = Banners.Write(1);
+            if (SkirmishSetup.Last != null && !SkirmishSetup.Last.FogOfWar) save.Extras["fog"] = "off";
             var cam = FindAnyObjectByType<RtsCamera>();
             if (cam != null)
                 save.Extras["camera"] = string.Join(",", F(cam.Focus.x), F(cam.Focus.z), F(cam.Height));
@@ -395,9 +398,7 @@ namespace AgeOfVillages.View
                 if (!CampaignBattle.StartOver(save)) Refuse(save, SaveSlots.OldRulesMessage);
                 return;
             }
-            // Another map's match has buildings of its own that joined these defs when it began: a save from a different map
-            // is read with clean ones, or some of its own (the echo of a guard post) would be missing.
-            if (save.Layout != Layout) defs = DefsLoader.Load();
+            defs = DefsLoader.Load(); // clean ones: the match on screen has added its own buildings to these, in its own order
             replaySlot = slot;
             // A sealed file that does not match its seal (cut short or changed) is not restored from: its orders are
             // replayed from tick 0 behind the loading card's bar, and checked against the saved checksum.
@@ -555,6 +556,9 @@ namespace AgeOfVillages.View
         {
             if (int.TryParse(save.Extra("speed"), NumberStyles.Integer, CultureInfo.InvariantCulture, out var speed)) DebugSpeed = Mathf.Clamp(speed, 1, 64);
             CampaignBattle.Resume(save); // campaign: a battle's save is that battle again
+            Banners.Clear();
+            Banners.Read(0, save.Extra("banner0")); Banners.Read(1, save.Extra("banner1"));
+            SkirmishSetup.Last = CampaignBattle.Fighting != null ? null : SkirmishSetup.Of(Session, save.Extra("fog") != "off");
             MatchStarted?.Invoke();
             var cam = FindAnyObjectByType<RtsCamera>();
             var parts = save.Extra("camera")?.Split(',');

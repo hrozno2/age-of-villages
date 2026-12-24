@@ -161,7 +161,7 @@ namespace AgeOfVillages.View.Cine
         readonly System.Collections.Generic.List<string> tokenValues = new System.Collections.Generic.List<string>();
 
         // What is given back at the end.
-        Vector3 savedPos, savedFocus; Quaternion savedRot; float savedFov, savedHeight, savedTimeScale = 1f, savedListener = 1f;
+        Vector3 savedPos, savedFocus; Quaternion savedRot; float savedFov, savedHeight, savedTimeScale = 1f;
         bool savedRtsEnabled, savedWatching, savedPaused, pausedByMe, menuWasOpen, ducked, hudHidden, timeTaken;
 
         // Triggers.
@@ -277,7 +277,7 @@ namespace AgeOfVillages.View.Cine
             bool draw = s.Winner == Winner.Draw;
             int winner = draw ? Sides.Rival(s, me) : s.Winner == Winner.Player0 ? 0 : 1;
             int loser = 1 - winner;
-            bool sundown = s.Lane != null && s.Lane.Sundown;
+            bool sundown = (s.Lane != null && s.Lane.Sundown) || s.Mission.End != MissionEnd.None; // a campaign goal: no hall fell
             bool resigned = s.Players.Length > 1 && (s.Players[0].Resigned || s.Players[1].Resigned);
             Vector3 focus;
             showSubject = showActor = 0;
@@ -537,9 +537,9 @@ namespace AgeOfVillages.View.Cine
             bool sundown = s.Lane != null && s.Lane.Sundown;
             bool resigned = s.Players.Length > 1 && (s.Players[0].Resigned || s.Players[1].Resigned);
             Token("result", draw ? text.draw : won ? text.victory : text.defeat);
-            Token("resultLine", draw ? text.drawLine : resigned ? text.resignLine
+            Token("resultLine", CampaignGoal.EndLine(s, me) ?? (draw ? text.drawLine : resigned ? text.resignLine
                 : sundown ? (won ? text.sundownVictoryLine : text.sundownDefeatLine)
-                : won ? text.victoryLine : text.defeatLine);
+                : won ? text.victoryLine : text.defeatLine));
         }
 
         /// <summary>The campaign's leader card: the faction's leader, title and a quote of the kind (greet, war, ...).</summary>
@@ -611,8 +611,9 @@ namespace AgeOfVillages.View.Cine
             Token("own", SideName(m, me));
             Token("enemy", SideName(m, Sides.Rival(m.State, me)));
             Token("map", m.State.Map.Layout == MapLayout.Badlands ? text.mapName : text.mapNameOld);
-            Token("objective", text.objective);
-            Token("objectiveSub", text.objectiveSub);
+            string goal = CampaignBattle.Fighting != null ? CampaignGoal.Goal(CampaignBattle.Fighting) : "";
+            Token("objective", goal.Length > 0 ? goal : text.objective);
+            Token("objectiveSub", goal.Length > 0 ? "" : text.objectiveSub);
         }
 
         void Token(string key, string value) { tokenKeys.Add(key); tokenValues.Add(value ?? ""); }
@@ -793,10 +794,10 @@ namespace AgeOfVillages.View.Cine
                 case "flash": flashT = 0f; break;
                 case "shake": shakeT = 0f; break;
                 case "silence":
-                    if (!ducked) { savedListener = AudioListener.volume; AudioListener.volume = savedListener * 0.2f; ducked = true; }
+                    if (!ducked) { AudioListener.volume *= 0.2f; ducked = true; }
                     break;
             }
-            if (sh.fx != "silence" && ducked) { AudioListener.volume = savedListener; ducked = false; }
+            if (sh.fx != "silence" && ducked) { AudioListener.volume = GameSettings.Muted ? 0f : GameSettings.Master; ducked = false; }
             ApplyHold(sh);
         }
 
@@ -921,7 +922,7 @@ namespace AgeOfVillages.View.Cine
             EndReplay();
             HomeNow();
             if (cam != null) { retPos = cam.transform.position; retRot = cam.transform.rotation; retFov = cam.fieldOfView; }
-            if (ducked) { AudioListener.volume = savedListener; ducked = false; }
+            if (ducked) { AudioListener.volume = GameSettings.Muted ? 0f : GameSettings.Master; ducked = false; }
             SetScale(1f, true);
             ReleasePause();
         }
@@ -1253,7 +1254,7 @@ namespace AgeOfVillages.View.Cine
             }
             landHome = false;
             if (timeTaken) { Time.timeScale = savedTimeScale; timeTaken = false; }
-            if (ducked) { AudioListener.volume = savedListener; ducked = false; }
+            if (ducked) { AudioListener.volume = GameSettings.Muted ? 0f : GameSettings.Master; ducked = false; }
             // Esc both skips and, a moment earlier in the frame, opened the pause menu: close it again.
             if (skipped && endScreen != null && endScreen.MenuOpen && !menuWasOpen) endScreen.Resume();
             ReleasePause();
