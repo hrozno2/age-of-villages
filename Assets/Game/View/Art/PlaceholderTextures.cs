@@ -122,6 +122,7 @@ namespace AgeOfVillages.View
             var px = new Color32[size * size];
             float span = map.Width + 2f * border;
             roads = new RoadPaint(marks.Trails, map.Width, border, look);
+            streets = new RoadPaint(GhostTown.Streets(map), map.Width, border, look);
             Parallel.For(0, size, row =>
             {
                 for (int col = 0; col < size; col++)
@@ -164,7 +165,7 @@ namespace AgeOfVillages.View
 
         // The look the ground being drawn uses; set by Ground before its rows are drawn.
         static MapLook look = MapLook.Default;
-        static RoadPaint roads;
+        static RoadPaint roads, streets;
 
         static Color Washed(Color c, float share) { return share <= 0f ? c : Color.Lerp(c, look.Wash, share); }
 
@@ -258,6 +259,9 @@ namespace AgeOfVillages.View
             // A town shows by its packed ground alone; its exact border is OverlayView's rope, drawn while building.
             // The lanes: worn roads (their own file), on every graphics level alike.
             c = roads.Paint(c, fx, fy, px, py, openW);
+            // A ghost town's streets: the same wheels long ago, blown over in patches.
+            var street = streets.Paint(c, fx, fy, px, py, 1f);
+            if (street != c) c = Color.Lerp(c, street, 0.25f + 0.6f * DesertZones.Step(0.35f, 0.62f, Noise.Value(fx * 0.42f, fy * 0.42f, 523)));
 
             // The arroyo: a darker, cooler wash with wet sand along the trickle and red-rock banks.
             if (marks.Arroyo)
@@ -402,6 +406,13 @@ namespace AgeOfVillages.View
                     if (crack < 0.022f) c = Color.Lerp(look.SaltCrack, c, crack / 0.022f);
                     if (fine > 0.985f) c = look.SaltCrack;
                     return c;
+                }
+                case Terrain.Ruins:
+                {
+                    // Yards and floors nobody has swept for years: dark trodden earth, the pale ground drifting back over it.
+                    var c = Color.Lerp(look.EarthDark, look.Earth, large * 0.4f + mid * 0.3f);
+                    c = Color.Lerp(c, look.Salt, DesertZones.Step(0.45f, 0.7f, Noise.Value(fx * 1.3f, fy * 1.3f, 23)) * 0.6f);
+                    return Litter(c, fx, fy, 0.9f, look.VergeStone, look.EarthDark * 0.8f, look.GrassDark) * (0.97f + fine * 0.06f);
                 }
                 case Terrain.Dune:
                 {
