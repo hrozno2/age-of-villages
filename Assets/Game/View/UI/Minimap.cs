@@ -178,10 +178,6 @@ namespace AgeOfVillages.View
             terrainFor = null;
         }
 
-        /// <summary>Puts another part's mark on the map: over the land and the painted marks, under the towers, the
-        /// heads and the alerts, so nothing covers a hero.</summary>
-        public void AddMark(VisualElement mark) { map.Insert(map.IndexOf(glyphs), mark); }
-
         /// <summary>The element that takes clicks and shows the map.</summary>
         public VisualElement Map { get { return map; } }
 

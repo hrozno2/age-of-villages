@@ -5,7 +5,7 @@ using NUnit.Framework;
 namespace AgeOfVillages.Sim.Tests
 {
     /// <summary>
-    /// The newer systems (house rules, the frontier's posts, wells, hand gathering, morale, objectives) with five towns on
+    /// The newer systems (house rules, the frontier's posts, wells, hand gathering, morale) with five towns on
     /// two teams: an ally is never treated as the enemy, the city's enemies are all four, and nothing counts only to two.
     /// </summary>
     public class TeamSidesTests
@@ -13,11 +13,11 @@ namespace AgeOfVillages.Sim.Tests
         const int City = BlackSpire.City;
         const string Rules = "gold_rush+bounty_board+eclipse";
 
-        static Match Quiet(string rules = null, string weather = null, string objective = null)
+        static Match Quiet(string rules = null, string weather = null)
         {
             var d = TestWorld.LoadDefs();
             d.rules.waveIntervalTicks = 1000000;
-            return new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.BlackSpire, 1), Seed = 1, TeamSize = 5, HouseRules = rules, Weather = weather, Objective = objective }, d);
+            return new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.BlackSpire, 1), Seed = 1, TeamSize = 5, HouseRules = rules, Weather = weather }, d);
         }
 
         static Unit UnitOf(Match m, HeroState h) { return HeroSystem.HeroUnit(m.State, h); }
@@ -175,14 +175,6 @@ namespace AgeOfVillages.Sim.Tests
             Kill(m, Teams.At(s, City, 1), Teams.At(s, 3, 0));
             for (int i = 0; i < 3 && Teams.At(s, 0, 0).UnitId != 0; i++) m.Tick();
             foreach (int p in new[] { 0, 2, 3, 4 }) Assert.Greater(s.Morale.Heroes[Teams.At(s, p, 0).Index].Morale, 0, "town " + p);
-        }
-
-        [Test]
-        public void TheTwoTownObjectivesStayOffWithFive()
-        {
-            var m = Quiet(null, null, "random");
-            Assert.IsFalse(m.State.Objective.On);
-            TestWorld.Run(m, 50);
         }
 
         // Four, three and two towns left of the five: the fight goes on until one team is left, and it is the team that wins.

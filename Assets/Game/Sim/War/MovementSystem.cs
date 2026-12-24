@@ -34,7 +34,6 @@ namespace AgeOfVillages.Sim
                 TrainSystem.Hold(s, d, u, was);
                 NightFreight.Hold(s, d, u, was); // content wave: Ironhorse Cut
                 MapEventSystem.Hold(s, d, u, was); // map events round
-                ObjectiveSystem.Drag(s, u, was); // objectives lane: a sandstorm slows everyone
             }
             Separate(s);
         }

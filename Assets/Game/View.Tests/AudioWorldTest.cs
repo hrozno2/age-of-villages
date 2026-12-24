@@ -200,7 +200,7 @@ namespace AgeOfVillages.View.Tests
             var t = AudioTuning.Load();
             Measure(t, out var peaks, out var secs);
             var here = new ListenerPose { Everywhere = true };
-            foreach (var alarm in new[] { Sound.AttackAlert, Sound.TowerAlert, Sound.Shortage, Sound.MapWarning, Sound.ObjectiveHorn })
+            foreach (var alarm in new[] { Sound.AttackAlert, Sound.TowerAlert, Sound.Shortage, Sound.MapWarning })
             {
                 var dir = new SoundDirector(t, peaks, secs, SoundDirector.BedsPeak(t));
                 int salt = 1;
