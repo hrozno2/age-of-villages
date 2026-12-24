@@ -132,6 +132,8 @@ namespace AgeOfVillages.View.Tests
             Assert.AreEqual(before, fx.ParticlesAlive, "out of sight");
             fx.Fog(near, 1f, 4, Color.white);
             Assert.AreEqual(before + 4, fx.ParticlesAlive, "in sight");
+            fx.Muzzle(near, near + Vector3.right * 3f, 0.4f, Color.white);
+            Assert.AreEqual(before + 4 + CombatEffects.SoldierSmoke, fx.ParticlesAlive, "a soldier's shot leaves one cloud, or a big fight vanishes in smoke");
         }
 
         static bool NearSight(Vector3 at, int tiles)

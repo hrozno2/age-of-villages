@@ -463,9 +463,9 @@ namespace AgeOfVillages.View.Tests
             using (var e = PointerMoveEvent.GetPooled(new Event { type = EventType.MouseMove, mousePosition = at })) { e.target = root; root.SendEvent(e); }
         }
 
-        // A choice that worked is seen once over the buildings it changed, then it is gone (coordinator, 24 Dec).
+        // A choice that worked is seen once, over the town hall, then it is gone (coordinator, 24 Dec).
         [UnityTest, Timeout(300000)]
-        public IEnumerator AChoiceThatWorkedShowsOnceOverItsBuildings()
+        public IEnumerator AChoiceThatWorkedShowsOnceOverTheHall()
         {
             yield return StartCoreGame();
             var runner = Object.FindAnyObjectByType<MatchRunner>();
@@ -495,11 +495,11 @@ namespace AgeOfVillages.View.Tests
             Assert.AreEqual(level + 1, TownTech.Level(s, home), "the building went up a level");
             Assert.Greater(AgeOfVillages.Sim.Stream.Better(s, d, home, unit, "hp"), before);
             s.HouseRules.Upgraded.Add(me * 1000);
-            Object.FindAnyObjectByType<RtsCamera>().LookAt(WorldSpace.FromMilli(Geo.TileCenter(home.Origin)), 20f);
+            Object.FindAnyObjectByType<RtsCamera>().LookAt(WorldSpace.TileCenter(s.Map.TownHalls[me]), 20f);
             yield return SimWait.Ticks(runner, 12);
             string words = HudController.Plural(d.units[unit].name) + " stronger";
             CollectionAssert.Contains(StrongerMarks.Shown, words);
-            CollectionAssert.Contains(StrongerMarks.Shown, d.houseRules.stream.upgrades[0].name, "and the towers' upgrade over the towers");
+            Assert.AreEqual(1, StrongerMarks.Shown.Count(w => w == d.houseRules.stream.upgrades[0].name), "and the towers' upgrade, once however many towers");
             runner.Paused = true;
             yield return ScreenShot(hud, "stronger");
             runner.Paused = false;

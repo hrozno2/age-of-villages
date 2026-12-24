@@ -6,7 +6,7 @@ namespace AgeOfVillages.View
 {
     /// <summary>
     /// What used to be said in six places, said in the one list (<see cref="EventFeed"/>): the short-of-something line and
-    /// its fix, the hero prompt, the hint line, people without work, a building under attack, a hero waiting for its path,
+    /// its fix, the hero prompt, the hint line, people without work, a building lost, a hero waiting for its path,
     /// a trail without soldiers, a wave the stock cannot pay, a moment to watch and the save notes. Those parts still
     /// decide what is worth saying; their own lines stay hidden. Looks once a tick, and the list drops what it said lately.
     /// </summary>
@@ -66,20 +66,11 @@ namespace AgeOfVillages.View
             for (int i = 0; i < n; i++)
             {
                 var a = attacks[i];
-                if (a.Def < 0 || a.Def >= d.buildings.Count) continue;
+                if (!a.Fell || a.Def < 0 || a.Def >= d.buildings.Count) continue; // under attack: the minimap's dot says it
                 var bd = d.buildings[a.Def];
+                if (bd.laneTier > 0) continue; // a tower that falls comes up large
                 var at = WorldSpace.FootprintCenter(a.Origin, bd.width, bd.height);
-                if (bd.laneTier > 0)
-                {
-                    if (a.Fell) continue; // that comes up large
-                    Building tower = null;
-                    foreach (var b in s.Buildings) if (b.Id == a.BuildingId) tower = b;
-                    string which = tower != null && bd.id != Sim.Placement.TownHallId && s.Map.Lanes.Length > 1 ? LaneColours.Name(s.Map, tower.Lane).ToLowerInvariant() + " tower" : bd.id == Sim.Placement.TownHallId ? "town hall" : "tower";
-                    EventFeed.Post(NewsKind.Red, "hit:" + which, "Your " + which + " is under attack", "Look", () => Look(at), "icon-i-tower", 30f);
-                }
-                else if (a.Fell) EventFeed.Post(NewsKind.Red, "fell:" + a.BuildingId, "Your " + bd.name + " is gone", "Look", () => Look(at), "icon-i-alert");
-                else if (Sim.Placement.InZone(s, d, me, a.Origin)) EventFeed.Post(NewsKind.Red, "hit:town", "Your town is under attack", "Look", () => Look(at), "icon-i-alert", 30f);
-                else EventFeed.Post(NewsKind.Red, "hit:" + bd.id, "Your " + bd.name + " is under attack", "Look", () => Look(at), "icon-i-alert");
+                EventFeed.Post(NewsKind.Red, "fell:" + a.BuildingId, "Your " + bd.name + " is gone", "Look", () => Look(at), "icon-i-alert");
             }
         }
 
