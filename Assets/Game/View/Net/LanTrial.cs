@@ -19,7 +19,7 @@ namespace AgeOfVillages.View
     {
         StreamWriter file;
         string rider, race, said;
-        int people, resign, split, played = -1;
+        int people, resign, split;
         bool picked;
         MatchRunner runner;
         MatchSession match;
@@ -68,14 +68,15 @@ namespace AgeOfVillages.View
                     if (!picked) { picked = true; LanGame.SetMine(race, Banners.Logos[1] + ":" + rider + "s own", rider); }
                     if (LanGame.IsHost && LanGame.Peers.Count >= people) { people = 1; LanGame.StartMatch(); }
                     break;
-                case LanGame.Phase.Playing: picked = false; Play(); break;
+                case LanGame.Phase.Playing:
+                    picked = false;
+                    if (runner == null && (runner = FindAnyObjectByType<MatchRunner>()) != null) runner.Ticked += Tick;
+                    break;
             }
         }
 
-        void Play()
+        void Tick()
         {
-            if (runner == null) runner = FindAnyObjectByType<MatchRunner>();
-            if (runner == null || !runner.Lan || runner.Session == null || LanGame.Resumed) return;
             if (match != runner.Session)
             {
                 match = runner.Session;
@@ -83,8 +84,6 @@ namespace AgeOfVillages.View
                 file.WriteLine("rides " + LanGame.Setup.Write() + " town " + LanGame.LocalSide);
             }
             int tick = match.Match.State.Tick;
-            if (tick == played) return;
-            played = tick;
             if (tick % 50 == 0) file.WriteLine("tick " + match.Seed + " " + tick + " " + match.Match.Checksum());
             if (tick % MatchSession.BotThinkInterval == 5)
             {
