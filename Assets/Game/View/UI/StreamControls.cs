@@ -303,10 +303,10 @@ namespace AgeOfVillages.View
         /// Enables or greys a button of these panels. The paper buttons' own grey (dim ink, no paper) cannot be read on
         /// the dark wood, so a greyed one keeps a dark face and pale words.
         /// </summary>
-        public static void SetOn(Button bt, bool on)
+        public static void SetOn(Button bt, bool on, float off = 0.85f)
         {
             bool current = bt.ClassListContains("current");
-            float opacity = on || current ? 1f : 0.85f;
+            float opacity = on || current ? 1f : off;
             if (bt.enabledSelf == on && bt.style.opacity.value == opacity) return; // it looks so already
             bt.SetEnabled(on);
             bt.style.opacity = opacity;
