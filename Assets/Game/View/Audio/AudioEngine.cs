@@ -720,9 +720,10 @@ namespace AgeOfVillages.View
                 if (el is Button) { Play(Sound.UiClick, true, Vector3.zero); return; }
         }
 
+        // The pointer moved onto a button. (One that appears under a resting pointer, as when a click opens a screen, makes no sound.)
         void OnUiHover(PointerEnterEvent e)
         {
-            if (e.target is Button b && b.enabledInHierarchy) Play(Sound.UiHover, true, Vector3.zero);
+            if (e.target is Button b && b.enabledInHierarchy && e.deltaPosition != Vector3.zero) Play(Sound.UiHover, true, Vector3.zero);
         }
 
         // Panels that open and close by a class: the drawer sound when one appears or goes. Watched from here, so the

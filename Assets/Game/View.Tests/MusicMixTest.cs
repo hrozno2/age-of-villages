@@ -261,23 +261,23 @@ namespace AgeOfVillages.View.Tests
             settings.RegisterCallback<ClickEvent>(_ => clicks++);
 
             int before = engine.Started;
-            using (var e = PointerEnterEvent.GetPooled()) { e.target = settings; settings.SendEvent(e); }
-            yield return null;
+            var move = new Event { type = EventType.MouseMove, mousePosition = settings.worldBound.center, delta = new Vector2(9f, 0f) };
+            using (var e = PointerMoveEvent.GetPooled(move)) { e.target = settings; settings.SendEvent(e); }
+            yield return Wait(0.3f);
             Note(wrong, "the pointer over a button", engine.Started - before);
-            yield return Wait(0.5f);
 
+            // The settings open under the resting pointer, and so does the title again.
             before = engine.Started;
             Click(settings);
-            yield return null;
+            yield return Wait(0.3f);
             Assert.AreEqual(1, clicks, "the test's click is a real one");
             Note(wrong, "a click", engine.Started - before);
-            yield return Wait(0.5f);
 
             before = engine.Started;
             var back = root.Q<Button>("settings-back");
             Assert.IsNotNull(back, "the click opened the settings");
             Submit(back);
-            yield return null;
+            yield return Wait(0.3f);
             Note(wrong, "Back with the Enter key", engine.Started - before);
             Assert.IsEmpty(wrong, string.Join("; ", wrong));
         }
@@ -285,7 +285,9 @@ namespace AgeOfVillages.View.Tests
         static void Note(List<string> wrong, string what, int fromTheMix)
         {
             int outside = OutsideTheMix().Count;
-            if (fromTheMix + outside != 1) wrong.Add(what + " makes " + fromTheMix + " sounds in the mix and " + outside + " beside it");
+            if (fromTheMix + outside == 1) return;
+            var now = AudioEngine.Instance.GetComponents<AudioSource>().Where(a => a.isPlaying && a.clip != null).Select(a => a.clip.name);
+            wrong.Add(what + " makes " + fromTheMix + " sounds in the mix and " + outside + " beside it (now: " + string.Join(", ", now) + ")");
         }
 
         [UnityTest, Timeout(180000)]
