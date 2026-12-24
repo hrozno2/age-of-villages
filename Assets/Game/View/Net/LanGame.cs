@@ -393,7 +393,7 @@ namespace AgeOfVillages.View
         public static void Pump()
         {
             if (link == null && address != null) Dial();
-            for (int guard = 0; guard < 2000 && link != null && link.TryRead(out int conn, out string line); guard++)
+            for (int guard = 0; guard < 2000 && held == null && link != null && link.TryRead(out int conn, out string line); guard++)
             {
                 try { if (IsHost) HostRead(conn, line ?? "", line == null); else ClientRead(line ?? "", line == null); }
                 catch (Exception e) { Debug.LogWarning("LAN: " + e.Message); }
@@ -513,7 +513,7 @@ namespace AgeOfVillages.View
                 return;
             }
             Cut(line, out string what, out string rest);
-            if (Playing && (what == "LOBBY" || what == "START")) { held = line; return; } // read once this machine's match is over too
+            if (Playing && (what == "LOBBY" || what == "START")) { held = line; return; } // read once this machine's match is over too, and nothing after it before that
             switch (what)
             {
                 case "WELCOME": { var f = Parts(rest, '|', 2); LocalId = Int(f[0]); key = Int(f[1]); break; }
