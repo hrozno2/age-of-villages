@@ -388,6 +388,7 @@ namespace AgeOfVillages.Sim.Tests
         public void ABuffIsForOneHeroAndRunsOut()
         {
             var m = New();
+            m.State.Players[0].Population = m.Defs.shop.botStaffPopulation; // the shop is open
             Run(m, 2);
             m.State.HouseRules.Spoils[0].Stock[0] = 2;
             m.Enqueue(new BrewBuff { Player = 0, Brew = 0, Hero = 1 });
@@ -406,6 +407,7 @@ namespace AgeOfVillages.Sim.Tests
         public void TheRedGhostComesOnceAndItsPrizeNeedsLevelSix()
         {
             var m = New();
+            m.State.Players[0].Population = m.Defs.shop.botStaffPopulation; // the shop is open
             m.State.Tick = m.Defs.houseRules.stream.ghostTick;
             foreach (var c in m.State.Lane.Camps) if (m.Defs.lane.campKinds[c.Kind].boss) c.Up = false;
             Run(m, 3);
