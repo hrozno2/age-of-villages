@@ -61,6 +61,7 @@ namespace AgeOfVillages.View
         {
             if (runner == null || runner.Match == null || slot < 0 || slot >= runner.Match.State.TeamSize || slot == Slot) return;
             Slot = slot;
+            lastMaxHp = 0;
             toastReady = false;
         }
 
@@ -304,6 +305,7 @@ namespace AgeOfVillages.View
             var unit = HeroSystem.HeroUnit(s, h);
             bool alive = unit != null;
             if (alive) lastMaxHp = unit.MaxHp;
+            else if (lastMaxHp == 0) lastMaxHp = heroes[h.Def].unit.hp; // picked while down
             int hp = alive ? unit.Hp : 0;
             int max = Mathf.Max(1, lastMaxHp);
 

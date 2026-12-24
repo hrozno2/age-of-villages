@@ -46,7 +46,10 @@ namespace AgeOfVillages.View.Tests
         }
 
         // The pointer over the bottom bar's empty middle, where nothing shows a hover card (the same in every picture).
-        IEnumerator PointerAside()
+        IEnumerator PointerAside() { return PointerAt(new Vector2(0.62f, 0.03f)); }
+
+        // The pointer at this share of the screen, from its lower left corner.
+        IEnumerator PointerAt(Vector2 share)
         {
             if (!inputChanged)
             {
@@ -58,7 +61,7 @@ namespace AgeOfVillages.View.Tests
             }
             var mouse = Mouse.current ?? InputSystem.AddDevice<Mouse>();
             if (!mouse.enabled) InputSystem.EnableDevice(mouse);
-            InputSystem.QueueStateEvent(mouse, new MouseState { position = new Vector2(Screen.width * 0.62f, Screen.height * 0.03f) });
+            InputSystem.QueueStateEvent(mouse, new MouseState { position = new Vector2(Screen.width * share.x, Screen.height * share.y) });
             yield return null; yield return null;
         }
 
@@ -382,6 +385,50 @@ namespace AgeOfVillages.View.Tests
             rt.Release(); Object.Destroy(rt);
         }
 
+        // The small signs over buildings and the Buy and Sell under a stock, on the game's own screen (a picture taken at
+        // another shape than the screen's had the signs off to the side): a sign's place is where the camera shows its
+        // building, and one stock opens at a time. A hero picked while it is down shows its own health.
+        [UnityTest, Timeout(200000)]
+        public IEnumerator SignsStandOverTheirBuildingsAndOneStockOpensAtATime()
+        {
+            yield return StartCoreGame();
+            var runner = Object.FindAnyObjectByType<MatchRunner>();
+            var s = runner.Match.State; int me = runner.HumanPlayer;
+            var root = Object.FindAnyObjectByType<HudController>().Root;
+            yield return SimWait.Ticks(runner, 20);
+            var cam = Camera.main;
+            var screen = root.panel.visualTree.layout;
+            foreach (var b in s.Buildings.Where(x => x.Owner == me))
+            {
+                var at = WorldSpace.FromMilli(Geo.TileCenter(b.Origin));
+                var sees = cam.WorldToViewportPoint(at);
+                var sign = RuntimePanelUtils.CameraTransformWorldToPanel(root.panel, at, cam);
+                Assert.AreEqual(sees.x * screen.width, sign.x, 2f, "across");
+                Assert.AreEqual((1f - sees.y) * screen.height, sign.y, 2f, "down");
+            }
+            foreach (var over in new[] { "food", "wood", "food" })
+            {
+                var stat = root.Q("bar-trade-" + over).parent.worldBound.center;
+                yield return PointerAt(new Vector2(stat.x / screen.width, 1f - stat.y / screen.height));
+                yield return null; yield return null;
+                foreach (var word in new[] { "food", "wood" })
+                    Assert.AreEqual(word == over ? DisplayStyle.Flex : DisplayStyle.None, root.Q("bar-trade-" + word).resolvedStyle.display, word + " with the pointer on " + over);
+            }
+            yield return PointerAside();
+            var panel = Object.FindAnyObjectByType<HeroPanel>();
+            var down = Teams.At(s, me, 1);
+            HeroSystem.HeroUnit(s, down).Hp = 0;
+            yield return SimWait.Ticks(runner, 3);
+            Assert.IsNull(HeroSystem.HeroUnit(s, down));
+            panel.Select(1);
+            yield return null; yield return null;
+            Assert.AreEqual("0 / " + runner.Match.Defs.heroes[down.Def].unit.hp, root.Q<Label>("hero-hp").text);
+            Click(root.Q<Button>("roster-path-1"));
+            yield return null;
+            Assert.IsTrue(BuildBoardHud.Open, "the card's build row opens the build board");
+            BuildBoardHud.SetOpen(false);
+        }
+
         static int QuietTicks() { return EventFeed.QuietSeconds * 10; }
 
         static void Layout(HudController hud, MatchState s, GameDefs d)
@@ -436,12 +483,14 @@ namespace AgeOfVillages.View.Tests
             var settings = doc.panelSettings;
             var rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32);
             settings.targetTexture = rt; settings.clearColor = true; settings.colorClearValue = new Color(0f, 0f, 0f, 0f);
-            for (int f = 0; f < 6; f++) yield return null;
-            var top = Read(rt, w, h);
+            // The camera sees the picture's shape while the panel is laid out, or the signs over buildings stand aside of them.
             var cam = Camera.main;
             var ground = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32);
             var before = cam.targetTexture;
-            cam.targetTexture = ground; cam.Render(); cam.targetTexture = before;
+            cam.targetTexture = ground;
+            for (int f = 0; f < 6; f++) yield return null;
+            var top = Read(rt, w, h);
+            cam.Render(); cam.targetTexture = before;
             var under = Read(ground, w, h);
             var a = under.GetPixels32(); var b = top.GetPixels32();
             for (int i = 0; i < a.Length; i++)
