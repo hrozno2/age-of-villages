@@ -588,8 +588,9 @@ namespace AgeOfVillages.View.Tests
             float edge = log.contentViewport.worldBound.yMin;
             foreach (var line in log.Query(className: "news--log").ToList())
                 Assert.IsFalse(line.worldBound.yMin < edge - 1f && line.worldBound.yMax > edge + 1f, "no line of the log is cut at its top edge");
-            var bar = root.Q("build-buttons"); var lastButton = bar.Children().Last(b => HudOverlapTest.Shown(b));
-            Assert.Less(bar.worldBound.xMax - lastButton.worldBound.xMax, 12f, "the open tab's buildings fill the bar");
+            var bar = root.Q("build-buttons"); var shownButtons = bar.Children().Where(b => HudOverlapTest.Shown(b)).ToList();
+            foreach (var b in shownButtons) Assert.LessOrEqual(b.worldBound.width, 117f, b.name + " is not stretched to fill the row");
+            Assert.LessOrEqual(shownButtons.Last().worldBound.xMax, bar.worldBound.xMax + 1f, "and a full tab still fits");
             var t0 = root.Q("roster-tile-0").worldBound; var t1 = root.Q("roster-tile-1").worldBound;
             Assert.AreEqual(t0.y, t1.y, 1f, "the heroes side by side");
             var face = root.Q("roster-tile-0").Q(className: "portrait").worldBound;
