@@ -37,7 +37,7 @@ namespace AgeOfVillages.View.Tests
             "compare-strip", "resource-warning",
             "hero-prompt", // loss-feedback round: the loud prompt, in the warning line's place
             "town-plan", // loop-town: the Town plan checklist, when open
-            "tools-row", "stats-board", "town-drawer", "objective-readout", // UI declutter round: the Advanced stats button and its board, when open
+            "tools-row", "stats-board", "town-drawer", // UI declutter round: the Advanced stats button and its board, when open
             "resource-dock", // HUD theme round: the resource strip, moved under the score header
         };
 

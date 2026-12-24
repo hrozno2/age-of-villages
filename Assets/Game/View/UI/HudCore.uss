@@ -116,7 +116,6 @@
 
 /* A hero's full card opens beside the message list, over the bottom bar. */
 .hud--core .region.selection-slot { left: 272px; top: auto; bottom: 126px; max-height: 560px; }
-.hud--core.hud--building .region.selection-slot { bottom: 212px; }
 
 /* ---------- The message list: five lines tall and no wider than the minimap (owner, 23 Dec), the newest at the
    bottom, scrollable back; under it the next step, always there with its button ---------- */
@@ -168,13 +167,12 @@
 .hud--core .news--log.news--wide .news__text { flex-shrink: 0; flex-basis: 212px; }
 
 /* ---------- The bottom bar: lower, with flat glyphs ---------- */
-.hud--core .region.build-dock { height: 120px; }
-.hud--core.hud--building .region.build-dock { height: auto; min-height: 120px; max-height: 206px; }
+.hud--core .region.build-dock { height: 120px; min-height: 120px; max-height: 206px; }
 .hud--core #build-bar .build-tabs { height: 22px; margin-bottom: 3px; }
 .hud--core #build-bar .build-tab, .hud--core #build-bar .build-tab.current { height: 22px; }
+/* Every building the same width, from the left; narrower only when the tab is full (owner: not stretched to fill the row). */
 .hud--core #build-bar .build-button {
-    flex-grow: 1;
-    flex-basis: 0;
+    width: 116px;
     margin: 0 4px 0 0;
     padding: 2px 1px 2px 1px;
     justify-content: flex-start;

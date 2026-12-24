@@ -192,6 +192,25 @@ namespace AgeOfVillages.Sim
             return slot < 0 ? Total(d, item) : Left(d, new List<int>(Teams.At(s, player, slot).Items), item);
         }
 
+        /// <summary>What <see cref="Price"/> says of every item, each hero asked once instead of once an item (the shop's page).</summary>
+        public static void Prices(MatchState s, GameDefs d, int player, int[] into)
+        {
+            for (int i = 0; i < into.Length; i++) into[i] = Total(d, i);
+            var heroes = Poorest(s, d, player);
+            heroes.Reverse(); // the poorest last: its price stands
+            foreach (int k in heroes)
+            {
+                var h = Teams.At(s, player, k);
+                foreach (int item in Goals(s, d, h)) if (!Has(d, h, item)) into[item] = Left(d, new List<int>(h.Items), item);
+            }
+            foreach (int k in heroes) // whoever needs it next goes before whoever needs it in the end
+            {
+                var h = Teams.At(s, player, k);
+                int next = Next(s, d, h);
+                if (next >= 0) into[next] = Left(d, new List<int>(h.Items), next);
+            }
+        }
+
         // The team slots with nothing on the way, by what their items cost, cheapest first.
         static List<int> Poorest(MatchState s, GameDefs d, int player)
         {

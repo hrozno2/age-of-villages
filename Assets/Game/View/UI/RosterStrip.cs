@@ -27,8 +27,8 @@ namespace AgeOfVillages.View
 
         sealed class Tile
         {
-            // The tick its need and can-buy mark were last read on (they are read on every fifth tick, once).
-            public int NeedTick = -1, CanBuyTick = -1;
+            // The turn of five ticks its need was last read in, and the tick its can-buy mark was (read on every fifth, once).
+            public int NeedTurn = -1, CanBuyTick = -1;
             public Button Box;
             public HeroPortrait Portrait;
             public VisualElement Fill, Ticks;
@@ -210,7 +210,7 @@ namespace AgeOfVillages.View
         /// <summary>True when the hero's purse covers the next item its build wants (and the town makes items).</summary>
         public static bool CanBuy(MatchState s, GameDefs d, HeroState h)
         {
-            if (h == null || d.shop == null || s.Shop == null) return false;
+            if (h == null || d.shop == null || s.Shop == null || h.Purse <= 0) return false; // an empty purse (always, in the core game) buys nothing
             int next = ShopSystem.NextWanted(s, d, h, false);
             if (next < 0) return false;
             return (long)h.Purse >= ShopSystem.Price(d, ShopSystem.Of(s, h.Owner), next);
@@ -279,8 +279,9 @@ namespace AgeOfVillages.View
         {
             var s = m.State; var d = m.Defs;
             t.Need.EnableInClassList("hidden", BuildBoard.On(s, d) && BuildBoard.BuildOf(s, h.Owner) < 0); // the core game: first the play style, then what it wants
-            if ((s.Tick % 5 != 0 || s.Tick == t.NeedTick) && !t.Fresh && t.NeedKey >= 0) return;
-            t.NeedTick = s.Tick;
+            int turn = (s.Tick + h.Slot) / 5; // one hero a tick, not all five in one frame
+            if (turn == t.NeedTurn && !t.Fresh && t.NeedKey >= 0) return;
+            t.NeedTurn = turn;
             var n = HeroNeeds.Of(s, d, h);
             int key = n.Key;
             var hr = d.hud;
