@@ -98,6 +98,9 @@ namespace AgeOfVillages.Sim
         // What BuilderSystem's search for a way writes into, a number for each tile; rewritten before use, so left out of the checksum.
         [NotSaved] internal int[] WayFrom, WayQueue;
 
+        // How far each unit can hit a hauler, for GatherSystem.Raids; rewritten each tick, so left out of the checksum.
+        [NotSaved] internal long[] RaidSq;
+
         // Per-player buffers EconomySystem reuses each tick; rewritten before use, so left out of the checksum.
         [NotSaved] internal EconomyScratch Economy;
 

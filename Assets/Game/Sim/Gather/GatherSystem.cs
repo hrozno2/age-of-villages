@@ -51,6 +51,9 @@ namespace AgeOfVillages.Sim
         // stunned that has it within range; a hero only while it is out fighting (not retreating, recalling or healing).
         static void Raids(MatchState s, GameDefs d, GatherState g)
         {
+            if (g.Haulers.Count == 0) return;
+            if (s.RaidSq == null || s.RaidSq.Length < s.Units.Count) s.RaidSq = new long[s.Units.Count * 2];
+            for (int k = 0; k < s.Units.Count; k++) s.RaidSq[k] = RaidSq(s, d, s.Units[k]);
             for (int i = 0; i < g.Haulers.Count; i++)
             {
                 var h = g.Haulers[i];
@@ -58,15 +61,9 @@ namespace AgeOfVillages.Sim
                 for (int k = 0; k < s.Units.Count; k++)
                 {
                     var u = s.Units[k];
-                    if (u.Owner == Camps.Neutral || !Sides.Hostile(s, u.Owner, h.Owner) || u.Hp <= 0 || u.Cooldown > 0 || u.StunTicks > 0) continue;
-                    if (u.IsHero)
-                    {
-                        var hs = Teams.Of(s, u);
-                        if (hs == null || hs.Mode == HeroMode.Retreat || hs.Mode == HeroMode.Recall || hs.Mode == HeroMode.Heal) continue;
-                    }
-                    long range = WeatherSystem.Aims(s, d, UnitStats.Of(s, d, u).range);
-                    if (Geo.DistSq(u.Pos, h.Pos) > range * range) continue;
+                    if (Geo.DistSq(u.Pos, h.Pos) > s.RaidSq[k] || !Sides.Hostile(s, u.Owner, h.Owner)) continue;
                     u.Cooldown = u.CooldownTicks;
+                    if (u.Cooldown > 0) s.RaidSq[k] = -1; // its shot is spent
                     h.Carry = 0;
                     h.DropId = 0;
                     h.Tree = 0;
@@ -76,6 +73,19 @@ namespace AgeOfVillages.Sim
                     break;
                 }
             }
+        }
+
+        // How far the unit can hit a hauler this tick, squared; -1 for one that cannot shoot now.
+        static long RaidSq(MatchState s, GameDefs d, Unit u)
+        {
+            if (u.Owner == Camps.Neutral || u.Hp <= 0 || u.Cooldown > 0 || u.StunTicks > 0) return -1;
+            if (u.IsHero)
+            {
+                var hs = Teams.Of(s, u);
+                if (hs == null || hs.Mode == HeroMode.Retreat || hs.Mode == HeroMode.Recall || hs.Mode == HeroMode.Heal) return -1;
+            }
+            long range = WeatherSystem.Aims(s, d, UnitStats.Of(s, d, u).range);
+            return range * range;
         }
 
         static void Act(MatchState s, GameDefs d, GatherState g, Hauler h)
