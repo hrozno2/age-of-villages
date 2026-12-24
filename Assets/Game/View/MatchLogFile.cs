@@ -71,7 +71,7 @@ namespace AgeOfVillages.View
                 File.AppendAllText(path, sb.ToString());
                 return true;
             }
-            catch (IOException) { return false; }
+            catch (Exception) { return false; } // the log is never worth the match
         }
     }
 }
