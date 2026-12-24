@@ -343,13 +343,6 @@ namespace AgeOfVillages.View
                     effects.Dynamite(muzzle + Vector3.up * 0.3f, target, r, 0.55f);
                     effects.Spark(target + Vector3.up * 0.4f, 1.6f, Blast, 0.55f);
                     effects.Dust(target, 1f, 4);
-                    // Stars over the stunned, once the stick lands.
-                    for (int k = 0; k < n && k < 1; k++)
-                        for (int q = 0; q < 5; q++)
-                        {
-                            float ang = q * Mathf.PI * 0.4f;
-                            effects.Spark(points[k] + new Vector3(Mathf.Cos(ang) * 0.35f, 0.75f, Mathf.Sin(ang) * 0.35f), 0.22f, new Color(1f, 0.9f, 0.35f), 0.6f + q * 0.05f);
-                        }
                     break;
                 }
                 case "Ambush":
@@ -375,12 +368,10 @@ namespace AgeOfVillages.View
                 }
                 case "Demolish":
                 {
-                    // The powder keg: rolled out on a low arc, a great blast, chunks flying, a wide scorch.
+                    // The powder keg: rolled out on a low arc, a great blast (its ring and smoke are the dynamite's), chunks flying.
                     var target = n > 0 ? Ground(points[0]) : at + (cv != null ? cv.transform.forward : Vector3.forward) * 2f;
                     float r = Mathf.Max(1.2f, radius);
                     effects.Dynamite(muzzle + Vector3.up * 0.2f, target, r, 0.6f);
-                    effects.Ring(target, r * 1.5f, Blast, 0.7f, 0.65f);
-                    effects.Fog(target + Vector3.up * 1.2f, 1.5f, 4, new Color(0.3f, 0.26f, 0.24f, 0.85f), 0.75f);
                     effects.Debris(target + Vector3.up * 0.3f, 0.8f, 14);
                     break;
                 }
@@ -577,7 +568,7 @@ namespace AgeOfVillages.View
                 for (int i = 0; i < s.Units.Count; i++)
                 {
                     var u = s.Units[i];
-                    if (u.StunTicks <= 0 || !units.TryGet(u.Id, out var v) || v.Dying) continue;
+                    if (u.StunTicks <= 0 || !units.TryGet(u.Id, out var v) || v.Dying || v.Fogged) continue;
                     var head = v.transform.position + Vector3.up * (v.Parts.Height + 0.2f);
                     for (int k = 0; k < 3; k++)
                     {

@@ -121,12 +121,9 @@ namespace AgeOfVillages.View
                     effects.GroundLight(at, r, Palette.Electric, 0.6f);
                     break;
                 case "blast":
-                    effects.Dynamite(from + Vector3.up * 0.2f, at, r, 0.5f);
-                    effects.Ring(at, r * 1.2f, Blast, 0.7f, 0.5f);
+                    effects.Dynamite(from + Vector3.up * 0.2f, at, r, 0.5f); // with its ring, smoke and scorch
                     for (int k = 0; k < n; k += 2) effects.Spark(points[k], 0.7f, Blast, 0.5f + k * 0.015f);
-                    effects.Fog(at + Vector3.up * 1f, r * 0.6f, 5, new Color(0.3f, 0.26f, 0.24f, 0.85f), 0.6f);
                     effects.Debris(at + Vector3.up * 0.3f, 0.8f, 16);
-                    effects.Scorch(at, r * 0.7f, 0.5f);
                     break;
                 case "dust":
                     // Earthy, not a white cloud: a low brown haze, brown puffs where hooves strike, dull tan slashes.
