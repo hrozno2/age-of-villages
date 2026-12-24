@@ -70,6 +70,17 @@ namespace AgeOfVillages.Sim
             return true;
         }
 
+        /// <summary>The building comes down: the upgrade it works on stops, paid back in full.</summary>
+        internal static void Stop(MatchState s, GameDefs d, int buildingId)
+        {
+            var j = Job(s, buildingId);
+            if (j == null) return;
+            var u = List(d)[j.Upgrade];
+            s.Players[j.Player].Wood += u.costWood * 1000;
+            s.Players[j.Player].Gold += u.costGold * 1000;
+            s.HouseRules.Researching.Remove(j);
+        }
+
         internal static void Step(MatchState s)
         {
             var jobs = s.HouseRules.Researching;

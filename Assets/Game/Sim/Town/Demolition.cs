@@ -163,6 +163,7 @@ namespace AgeOfVillages.Sim
                 case AutoWorkers x: id = x.BuildingId; break;
                 case BuyLevel x: id = x.BuildingId; break;
                 case StartResearch x: id = x.BuildingId; break;
+                case BuyUpgrade x: id = x.BuildingId; break;
                 case UpgradeTower x: id = x.BuildingId; break;
                 case FortifyBuilding x: id = x.BuildingId; break;
                 case PickBoon x: id = x.BuildingId; break;
@@ -211,6 +212,7 @@ namespace AgeOfVillages.Sim
                 p.Gold += price.Gold * 1000;
                 e.Job = TechJob.None; e.JobWhat = 0; e.JobTicks = 0; e.JobTotal = 0;
             }
+            StreamUpgrades.Stop(s, d, b.Id);
             var st = s.Demolish;
             st.Ids.Add(b.Id);
             st.Ends.Add(s.Tick + TeardownTicks(d));
