@@ -144,10 +144,11 @@ namespace AgeOfVillages.View
         {
             TrainSystem.Project(m.State, new Vec2i((int)(x * Geo.Tile), (int)(z * Geo.Tile)), out long along, out long across);
             float top = Height(m.State, m.Defs, along / (float)Geo.Tile) + 0.13f;
+            along -= m.State.Lane.Train.Dir * m.Defs.train.speed; // the train is drawn a tick ahead of the figures
             if (TrainSystem.Body(m.State, m.Defs, out long from, out long to) && along > from && along < to)
             {
                 float apart = (to - from) / (float)(Geo.Tile * (Cars + 1)), car = Mathf.Repeat((along - from) / (float)Geo.Tile, apart) - apart * 0.5f;
-                top += 2.1f * Mathf.SmoothStep(0f, 1f, (3.6f - Mathf.Abs(car)) / 1.8f);
+                top += 2.1f * Mathf.SmoothStep(0f, 1f, (4.2f - Mathf.Abs(car)) / 1.6f);
             }
             return Mathf.SmoothStep(top, ground, Mathf.Abs(across) / (1.6f * Geo.Tile) - 0.45f);
         }
