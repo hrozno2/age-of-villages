@@ -116,16 +116,16 @@ namespace AgeOfVillages.Sim
             return false;
         }
 
-        /// <summary>The index in s.Buildings of the nearest enemy Grove a unit with nothing else to fight attacks, or -1.</summary>
-        internal static int GroveTarget(MatchState s, GameDefs d, Unit u, UnitDef def, long reach, bool defending, List<int> avoid)
+        /// <summary>The index in s.Buildings of the nearest enemy Grove (of the enemy buildings near it) a unit with nothing else to fight attacks, or -1.</summary>
+        internal static int GroveTarget(MatchState s, GameDefs d, Unit u, UnitDef def, long reach, bool defending, List<int> avoid, List<int> near)
         {
             if (defending || !Stream.On(s)) return -1;
             long best = reach * reach, rangeSq = (long)def.range * def.range;
             int found = -1;
-            for (int i = 0; i < s.Buildings.Count; i++)
+            foreach (int i in near)
             {
                 var b = s.Buildings[i];
-                if (b.Hp <= 0 || !IsGrove(d, b.Def) || !Sides.Hostile(s, b.Owner, u.Owner)) continue;
+                if (b.Hp <= 0 || !IsGrove(d, b.Def)) continue;
                 var aim = MovementSystem.NearestPoint(d, b, u.Pos);
                 long dist = Geo.DistSq(u.Pos, aim);
                 if (dist >= best || (avoid != null && HeroAi.UnderTower(s, d, avoid, aim))) continue;

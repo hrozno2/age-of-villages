@@ -60,6 +60,7 @@ namespace AgeOfVillages.Sim
             public bool[] Shielded = new bool[0];
             public Footprint[] Ground = new Footprint[0]; // where each building stands
             public Vec2i[] At = new Vec2i[0]; // and each unit: nobody moves while they fight
+            public readonly List<int> Near = new List<int>(); // see BuildingsNear
         }
 
         // Grows the buffers only when the lists outgrow them, and zeroes the part in use.
@@ -105,11 +106,12 @@ namespace AgeOfVillages.Sim
 
             if (targetUnit < 0 && BuildBoard.HuntsHeroes(s, d, u)) targetUnit = PickUnit(s, d, u, def, System.Math.Max(reach, WeatherSystem.Sees(s, d.rules.heroHuntReach)), defending, avoid, true, scratch); // the build board: Posse
             if (targetUnit < 0) targetUnit = PickUnit(s, d, u, def, reach, defending, avoid, false, scratch);
-            if (targetUnit < 0 && !u.IsHero && u.Blocker == 0 && !BuildingNear(s, u, reach, scratch)) { u.TargetEntityId = 0; return; }
-            int targetBuilding = targetUnit >= 0 ? -1 : PickBuilding(s, d, u, def, defending ? System.Math.Min(def.range, reach) : reach, hallDef, avoid);
-            if (targetUnit < 0 && targetBuilding < 0) targetBuilding = Gathering.RaidTarget(s, d, u, def, reach, defending, avoid);
+            var near = targetUnit < 0 ? BuildingsNear(s, u, Gathering.RaidReach(s, d, u, reach), scratch) : null;
+            if (targetUnit < 0 && near.Count == 0 && u.Blocker == 0 && !u.IsHero) { u.TargetEntityId = 0; return; } // a soldier on the trail
+            int targetBuilding = targetUnit >= 0 ? -1 : PickBuilding(s, d, u, def, defending ? System.Math.Min(def.range, reach) : reach, hallDef, avoid, near);
+            if (targetUnit < 0 && targetBuilding < 0) targetBuilding = Gathering.RaidTarget(s, d, u, def, reach, defending, avoid, near);
             if (targetUnit < 0 && targetBuilding < 0) targetBuilding = Lattice.SpireTarget(s, d, u, def, reach, defending, avoid); // Ancient Elves
-            if (targetUnit < 0 && targetBuilding < 0) targetBuilding = StreamElves.GroveTarget(s, d, u, def, reach, defending, avoid); // the core game's Elves
+            if (targetUnit < 0 && targetBuilding < 0) targetBuilding = StreamElves.GroveTarget(s, d, u, def, reach, defending, avoid, near); // the core game's Elves
             if (targetUnit < 0 && targetBuilding < 0) { u.TargetEntityId = 0; return; }
 
             Vec2i aim;
@@ -256,19 +258,19 @@ namespace AgeOfVillages.Sim
             return best;
         }
 
-        // Whether any enemy building stands within reach: a soldier on the trail has none and need not look for the right one.
-        static bool BuildingNear(MatchState s, Unit u, long reach, CombatScratch scratch)
+        // The enemy buildings within reach, in list order: found once, for every kind a unit may attack is among these few.
+        static List<int> BuildingsNear(MatchState s, Unit u, long reach, CombatScratch scratch)
         {
-            long reachSq = reach * reach;
+            scratch.Near.Clear();
             for (int i = 0; i < s.Buildings.Count; i++)
-                if (scratch.Ground[i].DistSq(u.Pos) <= reachSq && Sides.Hostile(s, s.Buildings[i].Owner, u.Owner)) return true;
-            return false;
+                if (scratch.Ground[i].DistSq(u.Pos) <= reach * reach && Sides.Hostile(s, s.Buildings[i].Owner, u.Owner)) scratch.Near.Add(i);
+            return scratch.Near;
         }
 
         // Index of the building to attack, or -1: a standing Blocker, else the nearest reachable enemy watchtower
         // (complete or not) within reach, else the enemy town hall if reachable and within reach. A hero skips any of
         // them whose nearest point lies under a tower in `avoid` (null for none).
-        static int PickBuilding(MatchState s, GameDefs d, Unit u, UnitDef def, long reach, int hallDef, List<int> avoid)
+        static int PickBuilding(MatchState s, GameDefs d, Unit u, UnitDef def, long reach, int hallDef, List<int> avoid, List<int> near)
         {
             if (u.Blocker != 0)
                 for (int i = 0; i < s.Buildings.Count; i++)
@@ -281,10 +283,10 @@ namespace AgeOfVillages.Sim
             long reachSq = reach * reach, rangeSq = (long)def.range * def.range;
             int tower = -1, hall = -1;
             long towerDist = 0;
-            for (int i = 0; i < s.Buildings.Count; i++)
+            foreach (int i in near)
             {
                 var b = s.Buildings[i];
-                if (!Sides.Hostile(s, b.Owner, u.Owner) || b.Hp <= 0) continue;
+                if (b.Hp <= 0) continue;
                 bool isTower = d.buildings[b.Def].towerDamage > 0 || StreamGlacians.IsMouth(s, b), isHall = b.Def == hallDef;
                 if (!isTower && !isHall) continue;
                 var aim = MovementSystem.NearestPoint(d, b, u.Pos);
