@@ -255,11 +255,14 @@ namespace AgeOfVillages.Sim
         {
             foreach (var b in Rules(d).builds)
             {
-                if (b.buildings != null && b.buildings.Contains(id)) return true;
-                foreach (var o in Pair(b)) if (o.buildings != null && o.buildings.Contains(id)) return true;
+                if (Opens(b, id)) return true;
+                if (b.town != null) foreach (var o in b.town) if (Opens(o, id)) return true;
+                if (b.boomtown != null) foreach (var o in b.boomtown) if (Opens(o, id)) return true;
             }
             return false;
         }
+
+        static bool Opens(BoardOption o, string id) { return o != null && o.buildings != null && o.buildings.Contains(id); }
 
         static IEnumerable<BoardOption> Pair(BoardBuild b)
         {
@@ -271,11 +274,7 @@ namespace AgeOfVillages.Sim
         public static bool Opens(MatchState s, GameDefs d, int player, string id)
         {
             if (!On(s, d) || !Gated(d, id)) return true;
-            for (int k = 0; k < Slots(d); k++)
-            {
-                var o = Pick(s, d, player, k);
-                if (o != null && o.buildings != null && o.buildings.Contains(id)) return true;
-            }
+            for (int k = 0; k < Slots(d); k++) if (Opens(Pick(s, d, player, k), id)) return true;
             return false;
         }
 
@@ -374,7 +373,11 @@ namespace AgeOfVillages.Sim
         {
             int tier = d.buildings[def].hallTier;
             string id = d.buildings[def].id;
-            if (First(s, d, player, o => o.early != null && o.early.Contains(id)) != null) return 1;
+            for (int k = 0; On(s, d) && k < Slots(d); k++) // no lambda: the bots ask this for every building they could put up
+            {
+                var early = Pick(s, d, player, k)?.early;
+                if (early != null && early.Contains(id)) return 1;
+            }
             if (!IsStation(d, def)) return tier;
             var o = First(s, d, player, x => x.stationTier > 0);
             return o != null ? Math.Min(tier, o.stationTier) : tier;
@@ -450,8 +453,8 @@ namespace AgeOfVillages.Sim
                 if (s.Tick % 10 == 0) st.BoardEarned[p] = Math.Max(st.BoardEarned[p], Counted(s, d, p) / Math.Max(1, r.pointEvery));
                 int build = st.BoardPick[p];
                 if (build < 0 || SeatSystem.IsOut(s, p)) continue;
-                int card = StreamSquadPath.Active(s, d) ? StreamSquadPath.Cards(d).FindIndex(c => c.id == r.builds[build].card) : -1;
-                if (card >= 0 && StreamSquadPath.CardOf(s, p) != card) StreamSquadPath.Set(s, d, p, card); // the build's hero path card
+                int card = StreamSquadPath.CardOf(d, r.builds[build].card);
+                if (card >= 0 && StreamSquadPath.Active(s, d) && StreamSquadPath.CardOf(s, p) != card) StreamSquadPath.Set(s, d, p, card); // the build's hero path card
                 var herd = First(s, d, p, o => o.stampedeTicks > 0);
                 if (herd != null && ++st.BoardStampede[p] >= herd.stampedeTicks)
                 {

@@ -320,9 +320,16 @@ namespace AgeOfVillages.Sim
                     {
                         if (b.Owner != player || b.Hp <= 0 || b.Def == def) continue;
                         if (In(d, p.a, def) && In(d, p.b, b.Def) && (p.effect != Mill || Mills.FieldOf(s, d, b) == null)) friends.Add(new Friend { Pair = k, With = b, Gains = true });
-                        if (In(d, p.b, def) && In(d, p.a, b.Def) && !links.Exists(l => l.Pair == k && l.A == b.Id)) friends.Add(new Friend { Pair = k, With = b });
+                        if (In(d, p.b, def) && In(d, p.a, b.Def) && !Helped(links, k, b.Id)) friends.Add(new Friend { Pair = k, With = b });
                     }
                 }
+            }
+
+            // Whether the building has this pair's friend already.
+            static bool Helped(List<NeighbourLink> links, int pair, int id)
+            {
+                foreach (var l in links) if (l.Pair == pair && l.A == id) return true;
+                return false;
             }
 
             /// <summary>The standing buildings a spot could link to.</summary>

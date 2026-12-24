@@ -32,9 +32,7 @@ namespace AgeOfVillages.Sim
         /// <summary>How many Groves the player may have.</summary>
         public static int Most(MatchState s, GameDefs d, int player)
         {
-            int most = Rules(d).most;
-            foreach (var o in BuildBoard.Picks(s, d, player)) most += o.groveMore;
-            return most;
+            return Rules(d).most + BuildBoard.Sum(s, d, player, o => o.groveMore);
         }
 
         /// <summary>The player's Groves, finished or going up.</summary>

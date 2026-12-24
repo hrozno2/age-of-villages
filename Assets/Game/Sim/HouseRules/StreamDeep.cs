@@ -74,7 +74,8 @@ namespace AgeOfVillages.Sim
 
         internal static void Step(MatchState s)
         {
-            s.HouseRules.Deep.Zaps.RemoveAll(z => z.Tick < s.Tick - 10);
+            var zaps = s.HouseRules.Deep.Zaps;
+            while (zaps.Count > 0 && zaps[0].Tick < s.Tick - 10) zaps.RemoveAt(0); // the oldest is the first
         }
 
         /// <summary>A soldier's hit landed on this unit: the cold in it, and a spark that jumps on.</summary>
