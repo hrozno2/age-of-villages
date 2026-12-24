@@ -68,7 +68,7 @@ namespace AgeOfVillages.View.Tests
             Assert.AreEqual("THE RUCKUS ROARS!", row.Q<Label>("ruckus-words").text);
             yield return CoreHudTest.Shot(doc, "peoples-orc-roar", 1366, 768);
 
-            var at = Geo.TileCenter(s.Map.Lanes[1].Waypoints[1]);
+            var at = Geo.TileCenter(new TilePos(30, 30)); // on the middle trail, before our own town
             rig.LookAt(WorldSpace.FromMilli(at), 16f);
             for (int i = 0; i < 6; i++) Soldier(1 - me, "deputy", new Vec2i(at.X + 1500, at.Y + (i - 3) * 600));
             Soldier(me, "ironwagon", at).Hp = 0;

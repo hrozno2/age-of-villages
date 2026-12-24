@@ -14,7 +14,7 @@ namespace AgeOfVillages.View
         static readonly Color DustBrown = new Color(0.5f, 0.37f, 0.24f, 0.8f);
         static readonly Color DustHaze = new Color(0.46f, 0.35f, 0.24f, 0.55f);
         static readonly Color DustSlash = new Color(0.55f, 0.42f, 0.28f, 0.6f);
-        static readonly Color Rage = new Color(1f, 0.45f, 0.12f);
+        static readonly Color Rage = new Color(1f, 0.35f, 0.05f), Sap = new Color(0.1f, 0.95f, 0.2f);
         int streamSeen = -1, peoplesBeat = -1;
 
         void StreamSync(MatchState s, GameDefs d)
@@ -68,11 +68,11 @@ namespace AgeOfVillages.View
                     var feet = WorldGround.On(WorldSpace.FromMilli(u.Pos));
                     if ((feet - at).sqrMagnitude > reach * reach) continue;
                     any = true;
-                    effects.Heal(feet, 1f, Healed);
+                    effects.Heal(feet, 1f, Sap);
                 }
                 if (!any) continue;
-                effects.Ring(at, reach, Healed, 0.9f);
-                effects.GroundLight(at, reach * 0.6f, Healed, 0.9f);
+                effects.Ring(at, reach, Sap, 0.9f);
+                effects.GroundLight(at, reach, Sap, 0.9f);
             }
         }
 
