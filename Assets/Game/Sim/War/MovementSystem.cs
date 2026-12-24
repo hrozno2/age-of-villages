@@ -468,7 +468,7 @@ namespace AgeOfVillages.Sim
                 case HeroMode.Defend:
                     if (HoldBehindWall(s, d, u, def)) return true;
                     // The core game: with nobody in sight it goes round the houses to the intruder; it stood at the hall before.
-                    if (Stream.On(s) && u.TargetEntityId == 0 && Defence.EnemyInZone(s, d, h.Owner, out var foe)) detour = Detour(s, d, u, foe);
+                    if (Stream.On(s) && u.TargetEntityId == 0 && Defence.EnemyInZone(s, d, h.Owner, out var foe)) detour = Detour(s, d, u, foe, true);
                     defending = detour == null;
                     return false;
                 case HeroMode.Retreat:
@@ -476,7 +476,7 @@ namespace AgeOfVillages.Sim
                     // structure), not all the way home; any other retreat takes the field home.
                     if (t != null && t.HasWalk) return WalkStraight(s, d, u, def, t, ref chase, ref defending, ref detour);
                     // The core game: the field home ends at a guard spot, and houses push some of those out to where nobody heals.
-                    if (Stream.On(s) && Defence.InZone(s, d, h.Owner, u.Pos)) detour = Detour(s, d, u, HeroRoute.ArrivalPoint(s, d, h));
+                    if (Stream.On(s) && Defence.InZone(s, d, h.Owner, u.Pos)) detour = Detour(s, d, u, HeroRoute.ArrivalPoint(s, d, h), true);
                     return false;
                 case HeroMode.Fight:
                     return false;
@@ -511,9 +511,9 @@ namespace AgeOfVillages.Sim
         }
 
         // The field to the walk target, or null (the goal's field then) when it does not reach the hero.
-        static FlowField Detour(MatchState s, GameDefs d, Unit u, Vec2i to)
+        static FlowField Detour(MatchState s, GameDefs d, Unit u, Vec2i to, bool home = false)
         {
-            var f = FlowField.GetPoint(s, d, u.Owner, TileOf(to));
+            var f = FlowField.GetPoint(s, d, u.Owner, TileOf(to), home);
             return f != null && f.Cost(TileOf(u.Pos)) != FlowField.Unreachable ? f : null;
         }
 

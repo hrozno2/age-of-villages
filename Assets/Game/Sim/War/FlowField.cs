@@ -24,6 +24,8 @@ namespace AgeOfVillages.Sim
         readonly int haulTo;
         // Playtest 4: a field to one tile (a hero's walk target); -1 for the other kinds.
         int pointTile = -1;
+        // That tile lies in the player's own town, and the field covers no more than the town.
+        bool home;
         // The field covers the window from (windowX0, windowY0), windowW by windowH tiles: the whole map, or for a guard field
         // the build zone. Its arrays hold the window row by row with a rim one tile wide round it, stride tiles to a row, so
         // that no step in the loops below has to ask whether it leaves the window: the rim's cost is lower than any, and
@@ -156,9 +158,10 @@ namespace AgeOfVillages.Sim
         /// Playtest 4: the player's field to any tile, for a hero whose straight walk to a point is blocked (the field
         /// to its goal may lead somewhere else, and stepping along that one walked it back into the same corner). The
         /// tile is rounded to even coordinates so a target that drifts reuses its field. Rebuilt when
-        /// Occupancy.Version has changed.
+        /// Occupancy.Version has changed. Home: a tile in the player's own town, for heroes that are there too; it covers
+        /// only the town, so it costs a tenth.
         /// </summary>
-        internal static FlowField GetPoint(MatchState s, GameDefs d, int player, TilePos to)
+        internal static FlowField GetPoint(MatchState s, GameDefs d, int player, TilePos to, bool home = false)
         {
             if (player < 0 || player >= s.Players.Length) return null;
             int x = Math.Max(0, Math.Min(s.Map.Width - 1, to.X)), y = Math.Max(0, Math.Min(s.Map.Height - 1, to.Y));
@@ -167,10 +170,11 @@ namespace AgeOfVillages.Sim
             if (!Stream.On(s) || !MovementSystem.Blocks(s, even, 0) || MovementSystem.Blocks(s, new TilePos(x, y), 0)) { x = even.X; y = even.Y; }
             var cache = FlowFieldCache.Of(s, d);
             int tile = y * s.Map.Width + x, key = tile * 8 + player;
+            if (home) key = -1 - key; // kept apart from the whole map's field to the same tile
             if (!cache.PointFields.TryGetValue(key, out var f))
             {
                 if (cache.PointFields.Count >= 32) cache.PointFields.Clear();
-                f = new FlowField(player, -1, -1, -1, s.Map.Width, s.Map.Height) { pointTile = tile };
+                f = new FlowField(player, -1, -1, -1, s.Map.Width, s.Map.Height) { pointTile = tile, home = home };
                 cache.PointFields.Add(key, f);
                 f.Build(s, d, cache);
             }
@@ -210,7 +214,7 @@ namespace AgeOfVillages.Sim
         {
             builtVersion = s.Occupancy.Version;
             int x0 = 0, y0 = 0, x1 = width - 1, y1 = height - 1;
-            if (guardSpot >= 0) Defence.ZoneWindow(s, d, player, out x0, out y0, out x1, out y1);
+            if (guardSpot >= 0 || home) Defence.ZoneWindow(s, d, player, home ? TownGrowth.MaxRadius(s, d) : TownGrowth.Radius(s, d, player), out x0, out y0, out x1, out y1);
             if (cost == null || x0 != windowX0 || y0 != windowY0 || x1 - x0 + 1 != windowW || y1 - y0 + 1 != windowH) SetWindow(x0, y0, x1 - x0 + 1, y1 - y0 + 1);
             var work = cache.Work;
             var land = cache.GroundFor(s, d, player, haulTo != 0);
