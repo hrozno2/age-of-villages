@@ -92,7 +92,7 @@ namespace AgeOfVillages.View
             }
         }
 
-        static Vector3 On(Vector2 p) { return new Vector3(p.x, WorldGround.Height(p.x, p.y), p.y); }
+        static Vector3 On(Vector2 p) { return new Vector3(p.x, WorldGround.Earth(p.x, p.y), p.y); }
 
         bool Clear(Vector2 p, float r)
         {
