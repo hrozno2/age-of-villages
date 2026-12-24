@@ -1,0 +1,226 @@
+using System.Collections.Generic;
+using AgeOfVillages.Sim;
+using UnityEngine;
+
+namespace AgeOfVillages.View
+{
+    /// <summary>
+    /// What stands on a map's ruin tiles: the shells of wooden shops, cabins and barns, a chapel, and what was left behind
+    /// between them. Ruins give cover and stop nobody, so every ruin tile carries something and nothing solid stands on any
+    /// other tile; a tile that is missing under a house is a hole in its floor. The fronts face south, to the camera, and are
+    /// the only high walls; everything behind them is open or low, so whoever stands inside can be seen. All of it is one
+    /// mesh, made once per map; the map's own ruins are the seed.
+    /// </summary>
+    public static class GhostTown
+    {
+        public enum Kind : byte { Shop, Cabin, Barn, Chapel }
+
+        public struct House
+        {
+            /// <summary>The tiles it stands on, holes in its floor included.</summary>
+            public RectInt At;
+            public Kind Kind;
+            public string Word;
+            public int Seed;
+        }
+
+        // The sizes a house may have, the roomiest first.
+        static readonly Vector2Int[] sizes =
+        {
+            new Vector2Int(4, 3), new Vector2Int(3, 4), new Vector2Int(3, 3), new Vector2Int(4, 2), new Vector2Int(3, 2), new Vector2Int(2, 3), new Vector2Int(2, 2),
+        };
+        static readonly string[] words = { "SALOON", "BANK", "SHERIFF", "TRADE", "DOCTOR", "STABLE", "BATHS", "SMITHY", "FREIGHT", "STAGE", "TELEGRAPH", "MILL" };
+        // Fewer houses than this are a toll house or a farm, no town: no chapel, no well, no water tower.
+        const int Town = 6;
+
+        static bool Ruin(MapDef map, int x, int y) { return map.InBounds(x, y) && map.At(x, y) == Sim.Terrain.Ruins; }
+
+        /// <summary>The houses on a map's ruin tiles, and the ruin tiles no house stands on.</summary>
+        public static List<House> Plan(MapDef map, out List<Vector2Int> loose)
+        {
+            var houses = new List<House>();
+            loose = new List<Vector2Int>();
+            var free = new bool[map.Width * map.Height];
+            int seed = 17;
+            for (int i = 0; i < free.Length; i++)
+                if (map.Tiles[i] == Sim.Terrain.Ruins) { free[i] = true; seed = seed * 31 + i; }
+            foreach (var size in sizes)
+                for (int holes = 0; holes <= size.x * size.y / 4; holes++)
+                    for (int y = 0; y + size.y <= map.Height; y++)
+                        for (int x = 0; x + size.x <= map.Width; x++)
+                        {
+                            var at = new RectInt(x, y, size.x, size.y);
+                            if (!Fits(free, map.Width, at, holes)) continue;
+                            foreach (var p in at.allPositionsWithin) free[p.y * map.Width + p.x] = false;
+                            houses.Add(new House { At = at, Seed = seed + x * 131 + y * 7919 });
+                        }
+            for (int i = 0; i < free.Length; i++) if (free[i]) loose.Add(new Vector2Int(i % map.Width, i / map.Width));
+
+            // The chapel is the deepest house near the middle; the other fronts take the signs in turn.
+            int chapel = -1, next = (seed & 0xFFFF) % words.Length;
+            float best = float.MaxValue;
+            for (int i = 0; i < houses.Count && houses.Count >= Town; i++)
+            {
+                float off = (houses[i].At.center - new Vector2(map.Width, map.Height) * 0.5f).magnitude - houses[i].At.height * 6f - (houses[i].At.width == 3 ? 5f : 0f);
+                if (off < best) { best = off; chapel = i; }
+            }
+            for (int i = 0; i < houses.Count; i++)
+            {
+                var h = houses[i];
+                float roll = Noise.Hash(h.Seed, 1, 7810);
+                h.Kind = i == chapel ? Kind.Chapel : roll < 0.62f && h.At.height < 4 ? Kind.Shop : roll < 0.86f ? Kind.Cabin : Kind.Barn;
+                if (h.Kind == Kind.Shop) h.Word = words[next++ % words.Length];
+                houses[i] = h;
+            }
+            return houses;
+        }
+
+        // Whether a house fits here with exactly this many holes: ruin tiles nobody has built on, at least half of every side.
+        static bool Fits(bool[] free, int width, RectInt at, int holes)
+        {
+            int missing = 0;
+            foreach (var p in at.allPositionsWithin) if (!free[p.y * width + p.x] && ++missing > holes) return false;
+            if (missing != holes) return false;
+            int south = 0, north = 0, west = 0, east = 0;
+            for (int x = at.xMin; x < at.xMax; x++) { if (free[at.yMin * width + x]) south++; if (free[(at.yMax - 1) * width + x]) north++; }
+            for (int y = at.yMin; y < at.yMax; y++) { if (free[y * width + at.xMin]) west++; if (free[y * width + at.xMax - 1]) east++; }
+            return south * 2 >= at.width && north * 2 >= at.width && west * 2 >= at.height && east * 2 >= at.height;
+        }
+
+        /// <summary>Everything on the map's ruin tiles, written into one kit.</summary>
+        public static void Build(MeshKit k, MapDef map)
+        {
+            var houses = Plan(map, out var loose);
+            foreach (var h in houses) Shell(k, map, h);
+            bool town = houses.Count >= Town;
+            var used = new HashSet<Vector2Int>();
+            int turn = 0;
+            foreach (var p in loose)
+            {
+                if (used.Contains(p)) continue;
+                int seed = p.x * 131 + p.y * 7919;
+                var at = new Vector3(p.x + 0.5f, WorldGround.Height(p.x + 0.5f, p.y + 0.5f), p.y + 0.5f);
+                float yaw = Noise.Hash(seed, 2, 7810) * 360f;
+                var east = new Vector2Int(p.x + 1, p.y);
+                if (loose.Contains(east) && !used.Contains(east) && Noise.Hash(seed, 3, 7810) < 0.5f)
+                {
+                    PlaceholderModels.WheellessWagon(k, at + Vector3.right * 0.5f, (Noise.Hash(seed, 4, 7810) - 0.5f) * 24f, seed);
+                    used.Add(east);
+                    continue;
+                }
+                // One of each kind in turn, so no two neighbours are alike; the well and the tower only once.
+                switch (town && turn < 2 ? turn : 2 + (turn + (int)(Noise.Hash(seed, 5, 7810) * 2f)) % 6)
+                {
+                    case 0: PlaceholderModels.DryWell(k, at, seed); break;
+                    case 1: PlaceholderModels.ThreeLegTower(k, at, yaw, seed); break;
+                    case 2: PlaceholderModels.LoneChimney(k, at, 1.05f + 0.35f * Noise.Hash(seed, 6, 7810), seed); break;
+                    case 3: PlaceholderModels.SunkBarrels(k, at, yaw, seed); break;
+                    case 4: PlaceholderModels.PlankHeap(k, at, seed); break;
+                    case 5: PlaceholderModels.DryTrough(k, at, (Noise.Hash(seed, 7, 7810) - 0.5f) * 40f, seed); break;
+                    case 6: PlaceholderModels.ColdHearth(k, at, (Noise.Hash(seed, 7, 7810) - 0.5f) * 60f, seed); break;
+                    default:
+                        PlaceholderModels.BoardWall(k, at + new Vector3(-0.46f, 0f, 0.1f), at + new Vector3(0.46f, 0f, 0.16f), 0.9f, 0.5f, 0.85f, seed);
+                        PlaceholderModels.PlankHeap(k, at + Vector3.back * 0.22f, seed);
+                        break;
+                }
+                turn++;
+            }
+        }
+
+        // One house: its floor, whatever is left of its walls and roof, and its front.
+        static void Shell(MeshKit k, MapDef map, House h)
+        {
+            int x0 = h.At.xMin, x1 = h.At.xMax, z0 = h.At.yMin, z1 = h.At.yMax, seed = h.Seed;
+            float ground = WorldGround.Height(h.At.center.x, h.At.center.y);
+            bool Has(int x, int y) { return h.At.Contains(new Vector2Int(x, y)) && Ruin(map, x, y); }
+            float R(int i) { return Noise.Hash(seed, i, 7820); }
+            Vector3 P(float x, float y, float z) { return new Vector3(x, ground + y, z); }
+
+            float front = h.Kind == Kind.Chapel ? 1.25f : h.Kind == Kind.Barn ? 1.2f : 0.95f + 0.25f * R(1), back = 0.5f + 0.25f * R(2);
+            float Eaves(float z) { return Mathf.Lerp(front, back, (z - z0) / h.At.height); }
+
+            // The floor lies where the cover is, broken off at the holes; a barn has none.
+            for (int y = z0; y < z1; y++)
+                for (int x = x0; x < x1; x++)
+                {
+                    if (!Has(x, y)) continue;
+                    int end = x + 1;
+                    while (Has(end, y)) end++;
+                    int rows = GraphicsQuality.Low ? 3 : 5;
+                    for (int r = 0; r < rows; r++)
+                    {
+                        int own = (x * 7 + y * 31) * 11 + r;
+                        if (R(own) > (h.Kind == Kind.Barn ? 0.3f : 0.9f)) continue;
+                        float a = x + (x == x0 ? 0.04f : (R(own + 1000) - 0.4f) * 0.4f), b = end - (end == x1 ? 0.04f : (R(own + 2000) - 0.4f) * 0.4f), z = y + (r + 0.5f) / rows;
+                        float lift = R(own + 3000) > 0.9f ? 0.1f : 0f;
+                        PlaceholderModels.OldBoard(k, P(a, 0.04f, z), P(b, 0.04f + lift, z), new Vector3(0f, 0f, 0.47f / rows), R(own + 4000) < 0.3f ? Swatch.Plank : Swatch.Weathered, 0.035f);
+                    }
+                    x = end - 1;
+                }
+
+            // The walls stand on the outer edges of its ruin tiles: high in front, broken down to the knee behind.
+            for (int y = z0; y < z1; y++)
+                for (int side = 0; side < 2; side++)
+                {
+                    if (!Has(side == 0 ? x0 : x1 - 1, y)) continue;
+                    float x = side == 0 ? x0 + 0.06f : x1 - 0.06f;
+                    int own = seed + y * 17 + side;
+                    float gap = Noise.Hash(own, 1, 7821), keep = gap < 0.25f ? 0.45f : 0.86f;
+                    PlaceholderModels.BoardWall(k, P(x, 0f, y), P(x, 0f, y + 1f), Eaves(y), Eaves(y + 1f), keep, own);
+                    k.Beam(P(x, Eaves(y) - 0.12f, y), P(x, Eaves(y + 1f) - 0.12f, y + 1f), 0.05f, Swatch.Timber);
+                    // A strip of the roof still hangs on some of them.
+                    if (h.Kind == Kind.Chapel || Noise.Hash(own, 2, 7821) > 0.62f) continue;
+                    float dir = side == 0 ? 1f : -1f, deep = 0.3f + 0.3f * Noise.Hash(own, 3, 7821), cut = 0.6f + 0.4f * Noise.Hash(own, 4, 7821);
+                    var roof = seed % 3 == 0 ? Swatch.Tin : seed % 3 == 1 ? Swatch.Shingle : Swatch.Cedar;
+                    PlaceholderModels.RoofStrip(k, P(x + dir * deep, Eaves(y) + deep * 0.6f, y + 0.02f), P(x + dir * deep * 0.7f, Eaves(y + cut) + deep * 0.45f, y + cut),
+                        P(x - dir * 0.14f, Eaves(y) - 0.08f, y + 0.02f), P(x - dir * 0.14f, Eaves(y + cut) - 0.08f, y + cut), roof);
+                }
+            for (int x = x0; x < x1; x++)
+                if (Has(x, z1 - 1)) PlaceholderModels.BoardWall(k, P(x, 0f, z1 - 0.06f), P(x + 1f, 0f, z1 - 0.06f), back * (0.6f + 0.5f * R(x + 50)), back * (0.6f + 0.5f * R(x + 51)), 0.85f, seed + x * 13);
+            for (int c = 0; c < 4; c++)
+            {
+                bool west = c % 2 == 0, south = c < 2;
+                if (Has(west ? x0 : x1 - 1, south ? z0 : z1 - 1)) k.Beam(P(west ? x0 + 0.05f : x1 - 0.05f, 0f, south ? z0 + 0.05f : z1 - 0.05f), P(west ? x0 + 0.05f : x1 - 0.05f, south ? front + 0.05f : back + 0.3f, south ? z0 + 0.05f : z1 - 0.05f), 0.09f, Swatch.TimberDark);
+            }
+
+            // The front, over the longest run of ruin tiles along the street.
+            int from = x0, to = x0;
+            for (int x = x0; x < x1; x++)
+            {
+                int end = x;
+                while (Has(end, z0)) end++;
+                if (end - x > to - from) { from = x; to = end; }
+            }
+            float mid = (from + to) * 0.5f;
+            var salt = Swatch.Paint;
+            PlaceholderModels.DustDrift(k, P(mid, 0f, z0 + 0.25f), R(5) * 40f - 20f, 0.8f, 0.5f, salt, seed);
+            PlaceholderModels.DustDrift(k, P(x1 - 0.2f, 0f, z1 - 0.6f), 90f, 0.9f, 0.4f, salt, seed + 1);
+            if (h.Kind == Kind.Shop) PlaceholderModels.FalseFront(k, from, to, P(0f, 0f, z0 + 0.05f), 1.5f + 0.2f * R(6), h.Word, seed);
+            else Gable(k, P, h, from, to, front, R);
+            for (int x = x0; x < x1; x++)
+                if (Has(x, z0) && (x < from || x >= to)) PlaceholderModels.BoardWall(k, P(x, 0f, z0 + 0.05f), P(x + 1f, 0f, z0 + 0.05f), 0.7f, 0.5f, 0.8f, seed + x);
+        }
+
+        // A gabled front with its doorway, and the bare rafters behind it as far as they still stand; the chapel's steeple before it.
+        static void Gable(MeshKit k, System.Func<float, float, float, Vector3> P, House h, float a, float b, float eaves, System.Func<int, float> R)
+        {
+            float mid = (a + b) * 0.5f, rise = Mathf.Min(0.75f, (b - a) * 0.28f), z = h.At.yMin + 0.05f, door = h.Kind == Kind.Barn ? 0.55f : 0.3f;
+            var wood = h.Kind == Kind.Chapel ? Swatch.Whitewash : Swatch.TimberDark;
+            float top = eaves + rise * (1f - door / (mid - a));
+            PlaceholderModels.BoardWall(k, P(a, 0f, z), P(mid - door, 0f, z), eaves, top, 0.85f, h.Seed + 3);
+            PlaceholderModels.BoardWall(k, P(mid + door, 0f, z), P(b, 0f, z), top, eaves, 0.75f, h.Seed + 4);
+            foreach (float x in new[] { mid - door, mid + door }) k.Beam(P(x, 0f, z), P(x, top, z), 0.07f, wood);
+            int pairs = Mathf.RoundToInt(h.At.height / 0.7f), stand = h.Kind == Kind.Chapel ? pairs : 1 + (int)(R(20) * pairs);
+            for (int i = 0; i <= stand; i++)
+            {
+                float zz = z + i * (h.At.height - 0.1f) / pairs, low = Mathf.Max(0.75f, eaves - 0.25f * i / pairs);
+                k.Beam(P(a + 0.05f, low, zz), P(mid, low + rise, zz), 0.055f, wood);
+                float left = R(30 + i) < 0.3f && i > 0 ? 0.45f : 1f; // some are broken off half way
+                k.Beam(P(b - 0.05f, low, zz), Vector3.Lerp(P(b - 0.05f, low, zz), P(mid, low + rise, zz), left), 0.055f, wood);
+            }
+            float far = z + stand * (h.At.height - 0.1f) / pairs;
+            k.Beam(P(mid, eaves + rise, z - 0.08f), P(mid, Mathf.Max(0.75f, eaves - 0.25f * stand / pairs) + rise, far), 0.06f, Swatch.Timber);
+            if (h.Kind == Kind.Chapel) PlaceholderModels.CrookedSteeple(k, P(mid, 0f, h.At.yMin + 0.5f), h.Seed);
+        }
+    }
+}
