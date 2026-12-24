@@ -308,10 +308,9 @@ namespace AgeOfVillages.Sim
                 for (int j = i + 1; j < units.Count; j++)
                 {
                     var b = units[j];
-                    if (Sides.Hostile(s, b.Owner, a.Owner) || b.Hp <= 0) continue;
                     long dx = b.Pos.X - a.Pos.X, dy = b.Pos.Y - a.Pos.Y;
                     long distSq = dx * dx + dy * dy;
-                    if (distSq >= rangeSq) continue;
+                    if (distSq >= rangeSq || b.Hp <= 0 || Sides.Hostile(s, b.Owner, a.Owner)) continue; // how far first: nearly every pair is too far apart
                     long dist = CeilSqrt(distSq);
                     long push = (SeparationRange - dist + 1) / 2;
                     if (push > MaxPush) push = MaxPush;
