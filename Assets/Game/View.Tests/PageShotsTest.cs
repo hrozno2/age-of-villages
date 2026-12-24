@@ -16,9 +16,9 @@ namespace AgeOfVillages.View.Tests
     // The pictures of the public page (docs/screenshots), all drawn by the game itself from the same seeds. To take them
     // again for a release:
     //   AOV_PAGE_SHOTS=<folder> bash Tools/unity-test.sh page "PageShotsTest" 600
-    // then open them all and copy the good ones to docs/screenshots. AOV_PAGE_ONLY=title,campaign,badlands,snow,lava makes
-    // only those parts. When the rules have moved a moment and a camera no longer fits, AOV_PAGE_FAN=1 adds small pictures
-    // from all round every moment (folder fan) to choose another place from.
+    // then open them all and copy the good ones to docs/screenshots. AOV_PAGE_ONLY=title,campaign,town,monster,snow,lava
+    // makes only those parts. When the rules have moved a moment and a camera no longer fits, AOV_PAGE_FAN=1 adds small
+    // pictures from all round every moment and in other lights (folder fan) to choose another place from.
     public class PageShotsTest
     {
         // What tells a player something and is no part of the world: no picture without the screen's parts shows it.
@@ -26,6 +26,7 @@ namespace AgeOfVillages.View.Tests
         {
             "Trail marks", "Effect rings", "Hero rings", "Status marks", "Damage numbers", "Gold sack rings", "Claim rings", "Good neighbours",
             "Map event marks", "Map event ground", "Frontier ground", "Race marks", "Supply roads", "Supplied frames", "Unsupplied frames", "Freight stripe",
+            "Site pointed at", "Gathering by hand",
         };
 
         string folder, only, rootBefore;
@@ -38,6 +39,10 @@ namespace AgeOfVillages.View.Tests
         DepthOfField blur;
         VolumeProfile lens;
         KeptPrefs prefs;
+        float dusk, warm, side;
+
+        // A camera place, worked out from the middle of the scene and the heroes in it.
+        delegate void Place(Vector3 at, List<Unit> heroes);
 
         static string Env(string name) { return System.Environment.GetEnvironmentVariable(name) ?? ""; }
 
@@ -75,38 +80,52 @@ namespace AgeOfVillages.View.Tests
             Foreman.Force = false;
             Time.captureDeltaTime = 1f / 30f;
             GraphicsQuality.Apply(GraphicsQuality.Level.High);
-            if (Wanted("badlands"))
+            if (Wanted("title")) yield return Title();
+            if (Wanted("campaign")) yield return Campaign();
+            if (Wanted("town"))
             {
                 yield return Open(MapLayout.Badlands, 1, "", "");
-                yield return Boards("choice-start");
-                yield return Fight("battle-a", 7280, 34);
-                yield return MatchScreen("match-a");
-                yield return Fight("battle-b", 7980, 36);
-                yield return MatchScreen("match-b");
-                yield return Boards("choice-late");
-                yield return Play(8980);
-                yield return Live(3f);
-                yield return Look("town", TownLookViewTest.HallCentre(runner.Match, 0), null, 0.55f);
-                yield return Fight("battle-c", 9000, 40);
-                yield return Fight("battle-d", 9310, 34);
-                yield return Beast("monster-a", 10100);
+                Light(0.25f, 0f, 55f);
+                yield return Fight("battle-a", 7280, 34, Past(3, 1.9f, 8f, 2.9f), Past(2, 1.1f, 4.5f, 1.6f));
+                yield return Fight("battle-b", 7980, 36, Past(2, 1.9f, 8f, 2.9f), Past(2, -1.9f, 8f, 2.9f), Past(2, 0.5f, 11f, 4f));
+                yield return MatchScreen("match");
+                yield return Boards("choice");
+                yield return Play(8900);
+                yield return Live(2f);
+                Light(0.4f, 0f, 55f);
+                yield return Look("town", TownLookViewTest.HallCentre(runner.Match, 0), null, Round(45f, 11f, 19f), Round(20f, 10f, 17f));
+                var gate = Gate();
+                yield return Look("gate", gate, null, Round(270f, 11f, 12f), Round(300f, 14f, 15f));
+                Light(0.25f, 0f, 55f);
+                yield return Fight("battle-c", 8960, 40);
+                yield return Fight("battle-d", 9290, 34, Round(45f, 11f, 13f), Round(45f, 20f, 19f), Round(225f, 11f, 13f));
+            }
+            if (Wanted("monster"))
+            {
+                yield return Open(MapLayout.Badlands, 2, "", "");
+                Light(0.25f, 0f, 55f);
+                yield return Beast("monster-a", 3590, 7f);
+                yield return Fight("battle-e", 7480, 38);
+                yield return Beast("monster-b", 10710, 5f);
             }
             if (Wanted("lava"))
             {
                 yield return Open(MapLayout.AshfallCaldera, 2, "human", "orc");
-                yield return Beast("lava-a", 4330);
-                yield return Fight("lava-b", 7150, 40);
-                yield return Beast("lava-c", 7790);
+                Light(0.25f, 0f, 55f);
+                yield return Beast("lava-a", 4330, 5f, Round(225f, 14f, 25f), Round(45f, 14f, 25f), Round(180f, 11f, 13f));
+                yield return Fight("lava-b", 7150, 40, Past(0, -1f, 4.5f, 1.6f), Past(1, -1.9f, 8f, 2.9f));
+                yield return Beast("lava-c", 7790, 5f, Round(225f, 14f, 25f), Round(45f, 14f, 25f), Past(2, -1f, 4.5f, 1.6f));
             }
             if (Wanted("snow"))
             {
                 yield return Open(MapLayout.LongwinterHollow, 1, "human", "glacian");
-                yield return Fight("snow-a", 6680, 30);
-                yield return Fight("snow-b", 7940, 32);
+                Light(0f, 0f, 55f);
+                yield return Fight("snow-a", 6680, 30, Past(0, -1.9f, 8f, 2.9f), Past(0, 1.9f, 8f, 2.9f), Past(0, -1f, 4.5f, 1.6f));
+                yield return Play(7920);
+                Bring("snowfall");
+                yield return Fight("snow-b", 7925, 32);
                 yield return Fight("snow-c", 8290, 38);
             }
-            if (Wanted("title")) yield return Title();
-            if (Wanted("campaign")) yield return Campaign();
         }
 
         // ---------------- The front end ----------------
@@ -114,29 +133,30 @@ namespace AgeOfVillages.View.Tests
         // The title's town with the game's name over it and nothing else of the menu.
         IEnumerator Title()
         {
-            for (int i = 0; i < 4; i++)
-            {
-                MenuShot.ForcedSeed = 1000 + i * 7919;
-                yield return SceneManager.LoadSceneAsync(MatchLaunch.MenuScene);
-                yield return null; yield return null;
-                var doc = Object.FindAnyObjectByType<MainMenu>().GetComponent<UIDocument>();
-                foreach (var e in doc.rootVisualElement.Children()) e.style.display = DisplayStyle.None;
-                // The board under the name is cut off: the letters alone.
-                var name = new VisualElement();
-                name.style.position = Position.Absolute;
-                name.style.left = Length.Percent(4.5f); name.style.top = Length.Percent(20f); name.style.width = Length.Percent(37f);
-                name.style.overflow = Overflow.Hidden;
-                var word = new Wordmark("Age of", "Villages", "");
-                word.Q("menu-tagline").style.display = DisplayStyle.None;
-                word.style.marginBottom = 0f;
-                name.Add(word);
-                doc.rootVisualElement.Add(name);
-                yield return null;
-                float wide = name.resolvedStyle.width;
-                word.style.height = wide * 0.42f; name.style.height = wide * 0.42f * 0.785f;
-                cam = Camera.main;
-                foreach (float seconds in new[] { 2.5f, 7f }) yield return Screen("banner-" + (char)('a' + i) + (seconds > 5f ? "2" : "1"), doc, 2560, 1097, seconds);
-            }
+            var tapes = Object.FindAnyObjectByType<AudiologPlayer>(); // else its box joins every screen
+            if (tapes != null) tapes.enabled = false;
+            for (int i = 0; i < 3; i++)
+                foreach (float seconds in new[] { 0.4f, 0.9f, 1.4f })
+                {
+                    MenuShot.ForcedSeed = 1000 + i * 7919;
+                    yield return SceneManager.LoadSceneAsync(MatchLaunch.MenuScene);
+                    yield return null; yield return null;
+                    var doc = Object.FindAnyObjectByType<MainMenu>().GetComponent<UIDocument>();
+                    doc.rootVisualElement.Clear();
+                    // The board under the name is cut off: the letters alone.
+                    var name = new VisualElement();
+                    name.style.position = Position.Absolute;
+                    name.style.left = 90f; name.style.top = 150f; name.style.width = 1080f; name.style.height = 324f;
+                    name.style.overflow = Overflow.Hidden;
+                    var word = new Wordmark("Age of", "Villages", "");
+                    word.Q("menu-tagline").style.display = DisplayStyle.None;
+                    word.style.height = 412f; word.style.marginBottom = 0f;
+                    name.Add(word);
+                    doc.rootVisualElement.Add(name);
+                    cam = Camera.main;
+                    yield return Screen("banner-" + i + "-" + seconds, doc, 2560, 1097, seconds, 0f);
+                }
+            if (tapes != null) tapes.enabled = true;
         }
 
         IEnumerator Campaign()
@@ -146,18 +166,23 @@ namespace AgeOfVillages.View.Tests
             var menu = Object.FindAnyObjectByType<MainMenu>();
             var doc = menu.GetComponent<UIDocument>();
             cam = Camera.main;
-            CampaignSaveSystem.Delete(); // in this test's own folder
-            menu.ShowCampaign();
-            var c = (CampaignScreen)menu.Campaign;
-            c.StartNew("compact", 5);
-            c.SelectRegion(c.Game.Targets(c.Game.Player)[0]);
-            yield return Screen("campaign-a", doc, 1920, 1080, 2f);
-            for (int n = 0; n < 6 && !c.Game.Over; n++) { c.EndTurn(); FrontendShotsTest.CampaignFree(c); }
-            c.SelectRegion(c.Game.Capital(c.Game.Player));
-            yield return Screen("campaign-b", doc, 1920, 1080, 2f);
-            for (int n = 0; n < 8 && !c.Game.Over; n++) { c.EndTurn(); FrontendShotsTest.CampaignFree(c); }
-            if (c.Game.Targets(c.Game.Player).Count > 0) c.SelectRegion(c.Game.Targets(c.Game.Player)[0]);
-            yield return Screen("campaign-c", doc, 1920, 1080, 2f);
+            foreach (int seed in new[] { 5, 8 })
+            {
+                CampaignSaveSystem.Delete(); // in this test's own folder
+                menu.ShowCampaign();
+                var c = (CampaignScreen)menu.Campaign;
+                c.StartNew("compact", seed);
+                for (int turn = 1; turn <= 9 && !c.Game.Over; turn++)
+                {
+                    var near = c.Game.Targets(c.Game.Player);
+                    if (near.Count > 0) c.SelectRegion(near[0]);
+                    if (turn == 1 || turn >= 6) yield return Screen("campaign-" + seed + "-" + turn, doc, 1920, 1080, 1f);
+                    if (turn == 8) { c.Map.ZoomBy(0.01f); yield return Screen("campaign-" + seed + "-whole", doc, 1920, 1080, 1.5f); }
+                    if (near.Count > 0 && c.AttackBlock(near[0]) == null) { c.Attack(near[0]); FrontendShotsTest.CampaignFree(c); }
+                    c.EndTurn();
+                    FrontendShotsTest.CampaignFree(c);
+                }
+            }
         }
 
         // ---------------- The match ----------------
@@ -184,7 +209,7 @@ namespace AgeOfVillages.View.Tests
             lens = ScriptableObject.CreateInstance<VolumeProfile>();
             blur = lens.Add<DepthOfField>(false);
             blur.mode.Override(DepthOfFieldMode.Bokeh);
-            blur.focalLength.Override(60f);
+            blur.focalLength.Override(50f);
             blur.aperture.Override(5.6f);
             blur.focusDistance.Override(10f);
             blur.active = false;
@@ -202,9 +227,17 @@ namespace AgeOfVillages.View.Tests
 
         static IEnumerator Live(float seconds) { for (int i = 0; i < seconds * 30f; i++) yield return null; }
 
+        // One of the game's weathers, from now on.
+        void Bring(string weather)
+        {
+            var w = JsonUtility.FromJson<WeatherDef>(JsonUtility.ToJson(runner.Match.Defs.weather.weather.Find(x => x.id == weather)));
+            w.startTick = s.Tick + 2; w.onTicks = w.offTicks = 6000;
+            s.Weather = w;
+        }
+
         // Plays to shortly before the moment, then at normal speed, so that smoke and dust are there and the fallen are gone,
         // until the fight is as big as asked; what is asked falls slowly, so a match that went another way gives one too.
-        IEnumerator Fight(string name, int from, int size)
+        IEnumerator Fight(string name, int from, int size, params Place[] places)
         {
             yield return Play(from);
             yield return Live(3f);
@@ -212,17 +245,17 @@ namespace AgeOfVillages.View.Tests
             var heroes = new List<Unit>();
             for (float ask = size; Biggest(heroes, out at) < ask && s.Winner == Winner.None; ask -= 0.05f) yield return null;
             Debug.Log("[page] " + name + " at tick " + s.Tick + ", size " + Biggest(heroes, out at) + ", " + heroes.Count + " heroes at " + at);
-            yield return Look(name, at, heroes, 0.8f);
+            yield return Look(name, at, heroes, places);
         }
 
         // A great monster with the most heroes round it.
-        IEnumerator Beast(string name, int from)
+        IEnumerator Beast(string name, int from, float most, params Place[] places)
         {
             yield return Play(from);
             yield return Live(3f);
             Unit beast = null;
             var heroes = new List<Unit>();
-            for (float ask = 5f; s.Winner == Winner.None; ask -= 0.01f)
+            for (float ask = most; s.Winner == Winner.None; ask -= 0.01f)
             {
                 beast = s.Units.Find(u => u.Owner == Camps.Neutral && u.Hp > 0 && Camps.IsBossUnit(s, runner.Match.Defs, u));
                 heroes.Clear();
@@ -232,7 +265,7 @@ namespace AgeOfVillages.View.Tests
             }
             if (beast == null) yield break;
             Debug.Log("[page] " + name + " at tick " + s.Tick + ", " + heroes.Count + " heroes round " + UnitStats.Of(s, runner.Match.Defs, beast).id + " at " + WorldSpace.FromMilli(beast.Pos));
-            yield return Look(name, WorldSpace.FromMilli(beast.Pos), heroes, 0.6f);
+            yield return Look(name, WorldSpace.FromMilli(beast.Pos), heroes, places);
         }
 
         static float Tiles(Vec2i a, Vec2i b) { return (WorldSpace.FromMilli(a) - WorldSpace.FromMilli(b)).magnitude; }
@@ -259,26 +292,60 @@ namespace AgeOfVillages.View.Tests
             return best;
         }
 
+        // The own town's gate that lies furthest to the east.
+        Vector3 Gate()
+        {
+            var at = TownLookViewTest.HallCentre(runner.Match, 0);
+            foreach (var b in s.Buildings)
+                if (b.Hp > 0 && b.Owner == 0 && runner.Match.Defs.buildings[b.Def].id == "gate" && b.Origin.X + 0.5f > at.x) at = new Vector3(b.Origin.X + 0.5f, 0f, b.Origin.Y + 0.5f);
+            Debug.Log("[page] gate at " + at);
+            return at;
+        }
+
+        // ---------------- The screen as a player has it ----------------
+
+        // The town on one side, the fight nearest to it on the other.
+        IEnumerator MatchScreen(string name)
+        {
+            Biggest(new List<Unit>(), out var at);
+            rts.LookAt(Vector3.Lerp(TownLookViewTest.HallCentre(runner.Match, 0), at, 0.55f), RtsCamera.HomeHeight);
+            yield return Screen(name, Hud(), 1920, 1080, 0.5f, 0.8f);
+        }
+
+        // The Play Style board and the Hero Shop.
+        IEnumerator Boards(string name)
+        {
+            rts.LookAt(TownLookViewTest.HallCentre(runner.Match, 0), RtsCamera.HomeHeight);
+            BuildBoardHud.SetOpen(true);
+            yield return Screen(name + "-board", Hud(), 1920, 1080, 0.5f, 0.8f);
+            BuildBoardHud.SetOpen(false);
+            var shop = ShopSystem.BuildingOf(s, runner.HumanPlayer);
+            var hand = Object.FindAnyObjectByType<PlacementController>();
+            if (shop != null) hand.Select(shop.Id);
+            yield return Screen(name + "-shop", Hud(), 1920, 1080, 0.5f, 0.8f);
+            hand.Select(0);
+        }
+
+        static UIDocument Hud() { return Object.FindAnyObjectByType<HudController>().GetComponent<UIDocument>(); }
+
         // ---------------- The camera ----------------
 
-        // The world stands still in this light (0 the day's own, 1 sundown) while the camera goes round it.
-        IEnumerator Look(string name, Vector3 at, List<Unit> heroes, float dusk)
+        // The light of the next pictures: 0 the day's own to 1 sundown, how much of the film scenes' warm grade, and where
+        // the sun stands: 0 behind the camera, 90 on its left, 180 in front of it.
+        void Light(float sundown, float film, float sun) { dusk = sundown; warm = film; side = sun; }
+
+        // The world stands still while the camera goes round it.
+        IEnumerator Look(string name, Vector3 at, List<Unit> heroes, params Place[] places)
         {
-            day.enabled = false;
-            day.Apply(0f, dusk);
-            grade.Set(0.5f);
+            day.enabled = false; // the hour stands still
             blur.active = true;
-            foreach (var n in Marks)
-            {
-                var go = GameObject.Find(n);
-                if (go != null) foreach (var t in go.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = MarkNeeds.Layer;
-            }
             int mask = cam.cullingMask;
             cam.cullingMask &= ~(1 << MarkNeeds.Layer);
             rts.enabled = false;
             float fov = cam.fieldOfView;
             Time.timeScale = 0f;
-            if (Env("AOV_PAGE_FAN") != "") yield return Fan(name, at, heroes);
+            for (int i = 0; i < places.Length; i++) yield return Take(name + (i == 0 ? "" : "-" + (i + 1)), places[i], at, heroes, 1920);
+            if (Env("AOV_PAGE_FAN") != "") yield return Fan(name, at, heroes, places);
             Time.timeScale = 1f;
             cam.fieldOfView = fov;
             rts.enabled = true;
@@ -289,88 +356,83 @@ namespace AgeOfVillages.View.Tests
             day.enabled = true;
         }
 
-        // ---------------- The screen as a player has it ----------------
-
-        // The town on one side, the fight nearest to it on the other.
-        IEnumerator MatchScreen(string name)
+        IEnumerator Take(string name, Place place, Vector3 at, List<Unit> heroes, int wide)
         {
-            Biggest(new List<Unit>(), out var at);
-            rts.LookAt(Vector3.Lerp(TownLookViewTest.HallCentre(runner.Match, 0), at, 0.55f), RtsCamera.HomeHeight);
-            yield return Screen(name, Hud(), 1920, 1080, 0.5f);
+            place(at, heroes);
+            grade.Set(warm);
+            day.Apply(0f, dusk);
+            day.TurnSun(cam.transform.eulerAngles.y + side);
+            yield return null; // what always faces the camera turns to it
+            foreach (var n in Marks)
+            {
+                var go = GameObject.Find(n);
+                if (go != null) foreach (var t in go.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = MarkNeeds.Layer;
+            }
+            yield return null;
+            Save(name, wide, wide * 9 / 16, null);
         }
 
-        // The Play Style board and the Hero Shop.
-        IEnumerator Boards(string name)
+        // Small pictures: the chosen places in other lights, from all round, and past both shoulders of every hero near. Each
+        // file is named by its numbers.
+        IEnumerator Fan(string name, Vector3 at, List<Unit> heroes, Place[] places)
         {
-            rts.LookAt(TownLookViewTest.HallCentre(runner.Match, 0), RtsCamera.HomeHeight);
-            BuildBoardHud.SetOpen(true);
-            yield return Screen(name + "-board", Hud(), 1920, 1080, 0.5f);
-            BuildBoardHud.SetOpen(false);
-            var shop = ShopSystem.BuildingOf(s, runner.HumanPlayer);
-            var hand = Object.FindAnyObjectByType<PlacementController>();
-            if (shop != null) hand.Select(shop.Id);
-            yield return Screen(name + "-shop", Hud(), 1920, 1080, 0.5f);
-            hand.Select(0);
-        }
-
-        static UIDocument Hud() { return Object.FindAnyObjectByType<HudController>().GetComponent<UIDocument>(); }
-
-        // Small pictures from all round, and over both shoulders of every hero near.
-        IEnumerator Fan(string name, Vector3 at, List<Unit> heroes)
-        {
-            bool town = heroes == null;
-            for (int yaw = 0; yaw < 360; yaw += 45)
-                foreach (float pitch in new[] { 11f, 20f })
+            name = Path.Combine("fan", name);
+            float d = dusk, w = warm, a = side;
+            for (int i = 0; i < places.Length; i++)
+                foreach (var l in new[] { new Vector3(0f, 0f, 55f), new Vector3(0.4f, 0.3f, 110f), new Vector3(0.7f, 0f, -50f), new Vector3(0.25f, 0f, 150f) })
                 {
-                    From(at, yaw, pitch, (pitch < 15f ? 13f : 19f) * (town ? 1.5f : 1f), 34f);
-                    yield return Small(name + "-round" + yaw + "-" + pitch);
+                    Light(l.x, l.y, l.z);
+                    yield return Take(name + "-light " + (i + 1) + " " + l.x + " " + l.y + " " + l.z, places[i], at, heroes, 960);
                 }
-            for (int i = 0; !town && i < heroes.Count; i++)
-                foreach (float side in new[] { -1f, 1f })
-                    foreach (float back in new[] { 4.5f, 8f })
-                    {
-                        Behind(WorldSpace.FromMilli(heroes[i].Pos), at, side * back * 0.24f, back, back * 0.36f, 32f);
-                        yield return Small(name + "-hero" + i + (side < 0f ? "left" : "right") + back);
-                    }
+            Light(d, w, a);
+            float far = heroes == null ? 1.4f : 1f;
+            for (int yaw = 0; yaw < 360; yaw += heroes == null ? 20 : 45)
+                foreach (var p in new[] { new Vector2(8f, 10f), new Vector2(13f, 15f), new Vector2(20f, 22f) })
+                    yield return Take(name + "-round " + yaw + " " + p.x + " " + p.y * far, Round(yaw, p.x, p.y * far), at, heroes, 960);
+            for (int i = 0; heroes != null && i < heroes.Count; i++)
+                foreach (float back in new[] { 4.5f, 8f })
+                    foreach (float right in new[] { -0.24f * back, 0.24f * back })
+                        yield return Take(name + "-past " + i + " " + right + " " + back + " " + 0.36f * back, Past(i, right, back, 0.36f * back), at, heroes, 960);
         }
 
-        IEnumerator Small(string name)
+        // From this side (degrees round, 0 looks north), this steeply and from this far, the middle moved this much to the right.
+        Place Round(float yaw, float pitch, float distance, float right = 0f, float fov = 34f)
         {
-            yield return null; yield return null; // what always faces the camera turns to it
-            Save(Path.Combine("fan", name), 960, 540, null);
+            return (at, heroes) =>
+            {
+                var turn = Quaternion.Euler(pitch, yaw, 0f);
+                at.y = WorldGround.Height(at.x, at.z) + 1f;
+                at -= turn * Vector3.right * right;
+                Stand(at - turn * Vector3.forward * distance, at, fov, distance);
+            };
         }
 
-        // At this spot from this side (degrees round, 0 looks north), this steeply and from this far.
-        void From(Vector3 at, float yaw, float pitch, float distance, float fov)
+        // Past a hero at the fight: so far to the right of them, so far behind them, so high above the ground.
+        Place Past(int hero, float right, float back, float up, float fov = 32f)
         {
-            at.y = WorldGround.Height(at.x, at.z) + 1f;
-            Place(at - Quaternion.Euler(pitch, yaw, 0f) * Vector3.forward * distance, at, fov, distance);
+            return (at, heroes) =>
+            {
+                var who = WorldSpace.FromMilli(heroes[Mathf.Min(hero, heroes.Count - 1)].Pos);
+                var ahead = at - who;
+                ahead.y = 0f;
+                ahead = ahead.sqrMagnitude < 0.5f ? Vector3.forward : ahead.normalized;
+                who.y = WorldGround.Height(who.x, who.z);
+                Stand(who - ahead * back + new Vector3(ahead.z, 0f, -ahead.x) * right + Vector3.up * up, who + ahead * 5f + Vector3.up * 0.7f, fov, back);
+            };
         }
 
-        // Behind a hero and beside them, looking past them at the fight.
-        void Behind(Vector3 hero, Vector3 at, float side, float back, float up, float fov)
-        {
-            var ahead = at - hero;
-            ahead.y = 0f;
-            ahead = ahead.sqrMagnitude < 0.5f ? Vector3.forward : ahead.normalized;
-            hero.y = WorldGround.Height(hero.x, hero.z);
-            var eye = hero - ahead * back + new Vector3(ahead.z, 0f, -ahead.x) * side + Vector3.up * up;
-            Place(eye, hero + ahead * 5f + Vector3.up * 0.7f, fov, back);
-        }
-
-        void Place(Vector3 eye, Vector3 at, float fov, float focus)
+        void Stand(Vector3 eye, Vector3 at, float fov, float focus)
         {
             eye.y = Mathf.Max(eye.y, WorldGround.Height(eye.x, eye.z) + 0.8f);
             cam.transform.SetPositionAndRotation(eye, Quaternion.LookRotation(at - eye));
             cam.fieldOfView = fov;
             blur.focusDistance.Override(focus);
-            day.TurnSun(cam.transform.eulerAngles.y + 55f); // low, from behind the camera's left shoulder
         }
 
         // ---------------- Writing ----------------
 
-        // The whole screen as a player has it, after some seconds of it.
-        IEnumerator Screen(string name, UIDocument doc, int w, int h, float seconds)
+        // The whole screen as a player has it, after some seconds of the game and at least so many real ones (fades).
+        IEnumerator Screen(string name, UIDocument doc, int w, int h, float seconds, float real = 0.8f)
         {
             var settings = doc.panelSettings;
             var world = new RenderTexture(w, h, 24);
@@ -379,8 +441,8 @@ namespace AgeOfVillages.View.Tests
             settings.clearColor = true;
             settings.colorClearValue = new Color(0f, 0f, 0f, 0f);
             cam.targetTexture = world; // plates and the title's scene go by the picture's own shape
-            float settle = Time.realtimeSinceStartup + 0.8f; // fades run in real time
-            for (int i = 0; i < seconds * 30f || Time.realtimeSinceStartup < settle; i++) yield return null;
+            float settled = Time.realtimeSinceStartup + real;
+            for (int i = 0; i < seconds * 30f || Time.realtimeSinceStartup < settled; i++) yield return null;
             Save(name, w, h, ui);
             cam.targetTexture = null;
             settings.targetTexture = null;
