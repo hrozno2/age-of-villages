@@ -359,16 +359,14 @@ namespace AgeOfVillages.View.Tests
                 d.StepOverride = 0.1f;
                 while (d.SceneTime < 0.6f) yield return null;
                 InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Space));
+                yield return null;
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState()); // let go here: a key left down spoils the next test
                 yield return null; yield return null;
                 Assert.IsTrue(d.LastSkipped, "Space skipped the scene");
                 Assert.AreEqual(slot, heroes.Slot, "and did not change the hero");
                 AssertGivenBack(d, rts, cam, before, runner, false, "skipped with Space");
             }
-            finally
-            {
-                InputSystem.QueueStateEvent(keyboard, new KeyboardState());
-                input.backgroundBehavior = background; input.editorInputBehaviorInPlayMode = editor;
-            }
+            finally { input.backgroundBehavior = background; input.editorInputBehaviorInPlayMode = editor; }
         }
 
         [UnityTest, Timeout(240000)]
