@@ -31,7 +31,7 @@ namespace AgeOfVillages.View
         };
         static readonly string[] words = { "SALOON", "BANK", "SHERIFF", "TRADE", "DOCTOR", "STABLE", "BATHS", "SMITHY", "FREIGHT", "STAGE", "TELEGRAPH", "MILL" };
         // Fewer houses than this are a toll house or a farm, no town: no chapel, no well, no water tower.
-        const int Town = 6;
+        const int Town = 12;
 
         static bool Ruin(MapDef map, int x, int y) { return map.InBounds(x, y) && map.At(x, y) == Sim.Terrain.Ruins; }
 
@@ -97,6 +97,13 @@ namespace AgeOfVillages.View
                 new Vector2(43f, mid), new Vector2(w - 43f, mid),
                 new Vector2(55f, 45f), new Vector2(55f, mid), new Vector2(w - 55f, h - 45f), new Vector2(w - 55f, mid),
             };
+        }
+
+        /// <summary>How much of those streets still shows at a point: blown over in patches, and lost out on the pan.</summary>
+        public static float Worn(MapDef map, float x, float y)
+        {
+            float off = (new Vector2(x, y) - new Vector2(map.Width, map.Height) * 0.5f).magnitude;
+            return (0.25f + 0.6f * DesertZones.Step(0.35f, 0.62f, Noise.Value(x * 0.42f, y * 0.42f, 523))) * (1f - DesertZones.Step(13f, 21f, off));
         }
 
         /// <summary>Everything on the map's ruin tiles, written into one kit.</summary>
@@ -226,16 +233,16 @@ namespace AgeOfVillages.View
                 while (Has(end, z0)) end++;
                 if (end - x > to - from) { from = x; to = end; }
             }
-            PlaceholderModels.DustDrift(k, P((from + to) * 0.5f, 0f, z0 + 0.1f), R(5) * 40f - 20f, 0.9f, 0.6f, Salt, seed);
-            PlaceholderModels.DustDrift(k, P(x1 + 0.05f, 0f, z1 - 0.7f), 90f, 1.3f, 0.5f, Salt, seed + 1);
+            // What the wind has blown up in the doorway and against the wall.
+            var biome = MapLook.Of(map).Biome;
+            var dust = biome == MapBiome.Salt ? Swatch.AllyBone : biome == MapBiome.Snow ? Swatch.Snow : biome == MapBiome.Ash ? Swatch.RockDark : Swatch.Dirt;
+            PlaceholderModels.DustDrift(k, P((from + to) * 0.5f, 0f, z0 + 0.1f), R(5) * 40f - 20f, 0.9f, 0.6f, dust, seed);
+            PlaceholderModels.DustDrift(k, P(x1 + 0.05f, 0f, z1 - 0.7f), 90f, 1.3f, 0.5f, dust, seed + 1);
             if (h.Kind == Kind.Shop) PlaceholderModels.FalseFront(k, from, to, P(0f, 0f, z0 + 0.05f), h.Word, paint, seed);
             else Gable(k, P, h, from, to, front, back, paint, R);
             for (int x = x0; x < x1; x++)
                 if (Has(x, z0) && (x < from || x >= to)) PlaceholderModels.BoardWall(k, P(x, 0f, z0 + 0.05f), P(x + 1f, 0f, z0 + 0.05f), 0.9f, 0.6f, 0.8f, seed + x, paint, true);
         }
-
-        // What the wind has blown up against the walls.
-        const Swatch Salt = Swatch.AllyBone;
 
         // A gabled front with its doorway, and the bare rafters behind it as far as they still stand; the chapel's steeple before it.
         static void Gable(MeshKit k, System.Func<float, float, float, Vector3> P, House h, float a, float b, float front, float back, Swatch paint, System.Func<int, float> R)
@@ -262,9 +269,10 @@ namespace AgeOfVillages.View
             }
             k.Beam(P(mid, Low(0f) + rise, z - 0.1f), P(mid, Low(stand * step) + rise, z + stand * step), 0.06f, wood);
             // Half a roof: the battens on the west side, every third one gone, none of them whole; the sky shows between them.
-            for (int i = 1; i < 6 && h.Kind != Kind.Barn; i++)
+            int battens = h.Kind == Kind.Barn ? 0 : Mathf.RoundToInt((mid - a) * 3f);
+            for (int i = 1; i < battens; i++)
             {
-                float t = (i + 0.4f) / 6f, x = Mathf.Lerp(a, mid, t), from = stand * step * 0.5f * R(50 + i) * R(56 + i), to = stand * step * (0.6f + 0.45f * R(62 + i));
+                float t = (i + 0.4f) / battens, x = Mathf.Lerp(a, mid, t), from = stand * step * 0.5f * R(50 + i) * R(56 + i), to = stand * step * (0.6f + 0.45f * R(62 + i));
                 if (R(68 + i) < (h.Kind == Kind.Chapel ? 0.6f : 0.35f)) continue;
                 PlaceholderModels.OldBoard(k, P(x, Low(from) + rise * t + 0.045f, z + from), P(x, Low(to) + rise * t + 0.045f, z + to), new Vector3(mid - a, rise, 0f).normalized * 0.05f, i % 2 == 0 ? wood : Swatch.Weathered);
             }
