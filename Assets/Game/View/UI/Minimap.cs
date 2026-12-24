@@ -543,7 +543,7 @@ namespace AgeOfVillages.View
             to.Clear();
             // No town is wider than this round its hall.
             var hall = m.State.Map.TownHalls[player];
-            int reach = TownGrowth.Radius(m.State, m.Defs, player) + 5;
+            int reach = TownGrowth.Radius(m.State, m.Defs, player) + 8;
             int x0 = Mathf.Max(0, hall.X - reach), x1 = Mathf.Min(mw - 1, hall.X + reach), y0 = Mathf.Max(0, hall.Y - reach), y1 = Mathf.Min(mh - 1, hall.Y + reach);
             System.Array.Clear(zoneTiles, 0, zoneTiles.Length);
             for (int ty = y0; ty <= y1; ty++)
