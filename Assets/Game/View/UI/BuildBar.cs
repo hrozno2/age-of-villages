@@ -9,7 +9,8 @@ namespace AgeOfVillages.View
     /// <summary>
     /// The build bar along the bottom of the HUD (Hud.uxml "build-bar"): a row of category tabs (Town, Economy,
     /// Military, Defence, from each building's defs category; F1-F4 or a click) over the open tab's buildings, each a
-    /// card with its picture, its price and its hotkey, 1-9 in order within the tab; the name too while the tab has few
+    /// card with its picture, its price and its hotkey, 1-9 in order within the tab (the core game has one Defence building, so its
+    /// watchtower and the Town Wall stand in the Town tab and there are four tabs); the name too while the tab has few
     /// cards, and everything else in its hover card. What needs a higher hall tier is not shown until then. A click or the
     /// hotkey starts placing that building, and keeps it in hand when it is there already; one the town cannot afford
     /// only flashes. Nothing while input is blocked (paused, or after the match).
@@ -73,7 +74,7 @@ namespace AgeOfVillages.View
             // card must stay.
             buttonRow.RegisterCallback<PointerLeaveEvent>(_ => { hovered = -1; if (HoverCard.IsFor(buttonRow)) HoverCard.Hide(); });
 
-            var categories = DefIndex.Categories;
+            IReadOnlyList<string> categories = glyphs ? CoreTabs : DefIndex.Categories;
             // Support round: the Support tab (the last category) only where support buildings work (Badlands).
             bool supportTab = s == null || s.Map.Layout == MapLayout.Badlands;
             int shownTabs = supportTab ? categories.Count : categories.Count - 1;
@@ -100,7 +101,7 @@ namespace AgeOfVillages.View
             for (int i = 0; i < d.buildings.Count; i++)
             {
                 var bd = d.buildings[i];
-                int t = IndexOf(categories, bd.category);
+                int t = TabOf(categories, bd.category);
                 if (bd.id == Sim.Placement.TownHallId || bd.laneTier > 0 || !string.IsNullOrEmpty(bd.upgradeOf) || bd.prebuilt || t < 0 || t >= shownTabs) continue;
                 // Gathering: camps and the Depot only on a map with resource points, the old producers only without.
                 if (s != null && (Gathering.Active(s, d) ? Gathering.Replaced(d, i) : Gathering.IsGatherBuilding(d, i))) continue;
@@ -115,11 +116,20 @@ namespace AgeOfVillages.View
                 if (s != null && !FrontierSystem.Offered(s, d, i)) continue; // content wave: only where it does something
                 AddButton(bd, i, t, perTab[t]++);
             }
-            if (s != null && FortSystem.Active(s, d)) AddFortButtons(d, IndexOf(categories, "Defence"));
+            if (s != null && FortSystem.Active(s, d)) AddFortButtons(d, TabOf(categories, "Defence"));
             SelectTab(0);
         }
 
-        /// <summary>The open tab: an index into <see cref="DefIndex.Categories"/>.</summary>
+        // The core game's tabs: a tab for its one Defence building alone is a click too many.
+        static readonly string[] CoreTabs = { "Town", "Economy", "Military", "Support" };
+
+        static int TabOf(IReadOnlyList<string> tabs, string category)
+        {
+            int t = IndexOf(tabs, category);
+            return t < 0 && category == "Defence" ? IndexOf(tabs, "Town") : t;
+        }
+
+        /// <summary>The open tab: its place in the row.</summary>
         public int Tab { get { return tab; } }
 
         /// <summary>The buttons, in defs order, whether their tab is open or not.</summary>

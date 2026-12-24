@@ -8,7 +8,7 @@ namespace AgeOfVillages.View
     /// <summary>
     /// The core game: a choice that worked shows once, over the town hall, a few words that rise and fade: "Riders
     /// stronger" or "Riders come sooner" when the rules' own number for a soldier building went up ("Soldiers" for more
-    /// than one), a finished University upgrade and a pick on the build board by name.
+    /// than one), a finished upgrade of the towers or the town wall and a pick on the build board by name.
     /// </summary>
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class StrongerMarks : IHudPart

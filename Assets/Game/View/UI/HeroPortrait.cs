@@ -36,7 +36,7 @@ namespace AgeOfVillages.View
         }
 
         /// <summary>Shows this hero; cheap when nothing changed.</summary>
-        public void Show(GameDefs d, HeroState h, bool alive, bool jailed = false)
+        public void Show(GameDefs d, HeroState h, bool alive)
         {
             if (h == null) return;
             if (h.Def != shownDef || h.Owner != shownOwner)
@@ -59,12 +59,10 @@ namespace AgeOfVillages.View
             }
             if (h.Level != shownLevel) { level.text = h.Level.ToString(); shownLevel = h.Level; }
             int secs = alive ? -1 : HudArt.Seconds(h.RespawnTicks);
-            if (secs >= 0 && jailed) secs += 100000; // the core game's Jail: its own words
             if (secs != shownRespawn)
             {
                 respawn.EnableInClassList("hidden", secs < 0);
-                if (secs >= 0) respawn.text = secs >= 100000 ? "In jail\n" + (secs - 100000) : secs.ToString();
-                respawn.EnableInClassList("portrait__respawn--jail", secs >= 100000);
+                if (secs >= 0) respawn.text = secs.ToString();
                 Root.EnableInClassList("portrait--dead", secs >= 0);
                 shownRespawn = secs;
             }
