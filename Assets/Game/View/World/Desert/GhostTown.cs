@@ -8,8 +8,8 @@ namespace AgeOfVillages.View
     /// What stands on a map's ruin tiles: the shells of wooden shops, cabins and barns, a chapel, and what was left behind
     /// between them. Ruins give cover and stop nobody, so every ruin tile carries something and nothing solid stands on any
     /// other tile; a tile that is missing under a house is a hole in its floor. The fronts face south, to the camera, and are
-    /// the only high walls; everything behind them is open or low, so whoever stands inside can be seen. All of it is one
-    /// mesh, made once per map; the map's own ruins are the seed.
+    /// open above a man's belt, the side walls stand edge-on and the backs are broken down, so whoever stands inside can be
+    /// seen. All of it is one mesh, made once per map; the map's own ruins are the seed.
     /// </summary>
     public static class GhostTown
     {
