@@ -471,3 +471,6 @@
 
 /* Maps and peoples that are not finished yet. */
 .sk-experimental { font-size: 13px; color: #F0B85A; margin: 0; padding: 0; -unity-font-style: bold; white-space: nowrap; }
+.sk-build { flex-direction: row; align-items: center; margin: 0 0 4px 0; }
+.sk-build__colour { width: 9px; height: 16px; }
+.sk-build > .sk-people__line { margin: 0 0 0 7px; }

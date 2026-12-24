@@ -81,6 +81,7 @@ namespace AgeOfVillages.View
         static void Object(string t, ref int i, List<RaceMechanic> found)
         {
             string race = null, name = null, card = null, alt = null;
+            bool build = false; // a build of the core game's board names its people too, but is no mechanic
             i++;
             while (true)
             {
@@ -99,11 +100,12 @@ namespace AgeOfVillages.View
                     if (key == "race") race = v;
                     else if (key == "name") name = v;
                     else if (key == "cardText") card = v;
+                    else if (key == "look") build = true;
                     else if (key == "text" || key == "line" || key == "blurb") alt = alt ?? v;
                 }
                 else Value(t, ref i, found);
             }
-            if (!string.IsNullOrEmpty(race) && !string.IsNullOrEmpty(name))
+            if (!build && !string.IsNullOrEmpty(race) && !string.IsNullOrEmpty(name))
                 found.Add(new RaceMechanic { race = race, name = name, text = card ?? alt ?? "" });
         }
 

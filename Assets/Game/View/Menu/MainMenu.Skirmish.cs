@@ -74,15 +74,15 @@ namespace AgeOfVillages.View
             if (bannerName.Length == 0) bannerName = Banners.DefaultName;
             bannerLogo = Banners.Logo(PlayerPrefs.GetString(Banners.LogoKey, FactionArt.Compact));
             difficulty = (Difficulty)Mathf.Clamp(PlayerPrefs.GetInt(SkirmishSetup.DifficultyKey, (int)Difficulty.Regular), 0, 2);
-            string pr = PlayerPrefs.GetString(SkirmishSetup.RaceKey, "human");
-            playerRace = RaceUnlocks.Playable(RaceOf(pr)) ? pr : "human";
-            string rr = PlayerPrefs.GetString(SkirmishSetup.RivalRaceKey, "human");
-            rivalRace = RaceUnlocks.Playable(RaceOf(rr)) ? rr : "";
             weather = MapCatalog.Weather(defs, layout);
             bigFights = ObjectiveChoice.Setting != ObjectiveChoice.Off;
             fogOfWar = PlayerPrefs.GetInt(SkirmishSetup.FogOfWarKey, 1) != 0;
             houseRules = HouseRules.Canonical(defs, PlayerPrefs.GetString(SkirmishSetup.HouseRulesKey, "")) ?? "";
             if (SkirmishSetup.CoreFirst) houseRules = Stream.Id; // the test game always opens on the core game
+            string pr = PlayerPrefs.GetString(SkirmishSetup.RaceKey, "human");
+            playerRace = Playable(RaceOf(pr)) ? pr : "human";
+            string rr = PlayerPrefs.GetString(SkirmishSetup.RivalRaceKey, "human");
+            rivalRace = Playable(RaceOf(rr)) ? rr : "";
         }
 
         WeatherDef WeatherOf(string id)
@@ -91,6 +91,9 @@ namespace AgeOfVillages.View
             foreach (var w in defs.weather.weather) if (w != null && w.id == id && w.onTicks > 0) return w;
             return null;
         }
+
+        // The core game opens every people (owner, 24 Dec); the campaign and the old rules keep their locks.
+        bool Playable(RaceDef race) { return race != null && (houseRules == Stream.Id || RaceUnlocks.Playable(race)); }
 
         RaceDef RaceOf(string id)
         {
@@ -568,8 +571,11 @@ namespace AgeOfVillages.View
         {
             var on = string.IsNullOrEmpty(id) ? HouseRule.None : HouseRules.Read(defs, houseRules) ^ HouseRules.Parse(id);
             houseRules = HouseRules.Canonical(defs, HouseRules.Write(on)) ?? "";
+            if (!Playable(RaceOf(playerRace))) playerRace = "human";
+            if (!Playable(RaceOf(rivalRace))) rivalRace = "";
             SaveChoices();
             RefreshRules();
+            RefreshRaces(); // what each people can do, and which are open, depends on the rules
         }
 
         // House rules: a switch per rule, any mix of them, none to start with; what each does is in its hover text.
@@ -644,9 +650,9 @@ namespace AgeOfVillages.View
             row.Add(no);
         }
 
-        public void PickRace(string id) { if (!RaceUnlocks.Playable(RaceOf(id))) return; playerRace = id; SaveChoices(); RefreshRaces(); }
+        public void PickRace(string id) { if (!Playable(RaceOf(id))) return; playerRace = id; SaveChoices(); RefreshRaces(); }
 
-        public void PickRivalRace(string id) { rivalRace = RaceUnlocks.Playable(RaceOf(id)) ? id : ""; SaveChoices(); RefreshRaces(); }
+        public void PickRivalRace(string id) { rivalRace = Playable(RaceOf(id)) ? id : ""; SaveChoices(); RefreshRaces(); }
 
         void RefreshRaces()
         {
@@ -663,7 +669,7 @@ namespace AgeOfVillages.View
                 foreach (var r in defs.races.races)
                 {
                     var race = r;
-                    bool playable = RaceUnlocks.Playable(race);
+                    bool playable = Playable(race);
                     raceBox.Add(RacePoster(race, playable));
                     if (!playable) continue; // a people still asleep cannot be the rival either
                     var chip = FrontendUi.Card("rival-race-" + race.id, "fe-rival", () => PickRivalRace(race.id));
@@ -688,6 +694,43 @@ namespace AgeOfVillages.View
             card.Add(PeoplePortraits.Plate(race.id, race.name));
             if (race.id != "human") MenuUi.Text(Experimental, "sk-experimental", card);
             if (!playable) MenuUi.Text(string.IsNullOrEmpty(race.lockedText) ? "Locked." : race.lockedText, "sk-people__locked", card, "race-locked-" + race.id);
+            if (houseRules == Stream.Id) CoreFacts(card, race.id); else OldFacts(card, race);
+            MenuUi.Box("menu-grow", card).pickingMode = PickingMode.Ignore; // the heroes stand at the foot
+            var foot = MenuUi.Box("sk-people__foot", card);
+            foot.pickingMode = PickingMode.Ignore;
+            MenuUi.Text("Their heroes", "sk-people__riders", foot);
+            foot.Add(PeoplePortraits.Riders(race.id));
+            MenuTip.On(card, () =>
+            {
+                string body = race.blurb + (race.id != "human" ? "\n\nExperimental: playable, but not finished or balanced yet." : "");
+                bool core = houseRules == Stream.Id; // the old rules' traits do not play there
+                if (!core && !string.IsNullOrEmpty(race.traitName)) body += "\n\n" + race.traitName + ": " + race.traitText;
+                string plays = fe.People(race.id).plays;
+                if (!core && plays.Length > 0) body += "\n\n" + plays;
+                return new TipText(race.name, body);
+            });
+            return card;
+        }
+
+        // The core game: the people's one mechanic in a line, and its three builds with their colours.
+        void CoreFacts(VisualElement card, string race)
+        {
+            var words = fe.People(race);
+            MenuUi.Text(words.mechanic, "sk-people__key", card);
+            MenuUi.Text(words.line, "sk-people__line", card, "race-mechanic-" + race);
+            MenuUi.Text("Builds", "sk-people__key", card);
+            foreach (var b in BuildBoard.Rules(defs).builds)
+            {
+                if ((string.IsNullOrEmpty(b.race) ? StreamRaces.Human : b.race) != race) continue;
+                var row = MenuUi.Box("sk-build", card, "race-build-" + b.id);
+                row.pickingMode = PickingMode.Ignore;
+                foreach (var c in BuildBoardHud.LookColours(b.look)) MenuUi.Box("sk-build__colour", row).style.backgroundColor = c;
+                MenuUi.Text(b.name, "sk-people__line", row);
+            }
+        }
+
+        static void OldFacts(VisualElement card, RaceDef race)
+        {
             var chips = MenuUi.Box("fe-chips sk-people__chips", card);
             chips.pickingMode = PickingMode.Ignore;
             var mechanics = SetupFacts.Mechanics(race.id);
@@ -697,20 +740,6 @@ namespace AgeOfVillages.View
                 MenuUi.Text(m.name, "sk-people__key", card);
                 if (!string.IsNullOrEmpty(m.text)) MenuUi.Text(m.text, "sk-people__line", card, "race-mechanic-" + race.id);
             }
-            MenuUi.Box("menu-grow", card).pickingMode = PickingMode.Ignore; // the heroes stand at the foot
-            var foot = MenuUi.Box("sk-people__foot", card);
-            foot.pickingMode = PickingMode.Ignore;
-            MenuUi.Text("Their heroes", "sk-people__riders", foot);
-            foot.Add(PeoplePortraits.Riders(race.id));
-            MenuTip.On(card, () =>
-            {
-                string body = race.blurb + (race.id != "human" ? "\n\nExperimental: playable, but not finished or balanced yet." : "");
-                if (!string.IsNullOrEmpty(race.traitName)) body += "\n\n" + race.traitName + ": " + race.traitText;
-                string plays = fe.Plays(race.id);
-                if (plays.Length > 0) body += "\n\n" + plays;
-                return new TipText(race.name, body);
-            });
-            return card;
         }
 
         void UpdateSummary()

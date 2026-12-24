@@ -223,7 +223,7 @@ namespace AgeOfVillages.View.Tests
                 for (int i = 0; i < 50 && BuildBoard.BuildOf(s, them) < 0; i++) yield return SimWait.Ticks(runner, 5);
                 int theirs = BuildBoard.BuildOf(s, them);
                 Assert.GreaterOrEqual(theirs, 0, "the bot picked its build");
-                int build = (theirs + 1) % BuildBoard.Rules(d).builds.Count;
+                int build = Enumerable.Range(0, BuildBoard.Rules(d).builds.Count).First(i => i != theirs && BuildBoard.Offers(s, d, me, i));
                 var hall = WorldSpace.FromMilli(Geo.TileCenter(s.Map.TownHalls[me]));
                 rig.LookAt(hall, 18f);
                 for (int f = 0; f < 30; f++) yield return null;
@@ -331,8 +331,8 @@ namespace AgeOfVillages.View.Tests
             var r = e.worldBound;
             Debug.Log("build board at " + w + "x" + h + ": " + r + " in " + screen);
             Assert.IsTrue(r.xMin >= -0.5f && r.yMin >= -0.5f && r.xMax <= screen.width + 0.5f && r.yMax <= screen.height + 0.5f, "the board " + r + " fits the screen " + screen);
-            Assert.LessOrEqual(r.width * r.height, 620f * (screen.height - 106f - 236f) * 1.01f, "no more of the battlefield than the town board");
-            var col = e.Q("build-board-col-0").worldBound; var perks = e.Q("build-board-perks").worldBound;
+            Assert.LessOrEqual(r.yMax, e.panel.visualTree.Q("build-dock").worldBound.yMin + 1f, "over the bottom bar, not on it");
+            var col = e.Q(className: "build-board__scroll").worldBound; var perks = e.Q("build-board-perks").worldBound;
             Assert.LessOrEqual(col.yMax, perks.yMin + 1f, "the builds stand over the perks, not under them");
             Assert.LessOrEqual(perks.yMax, r.yMax + 1f, "the perks inside the board");
             settings.targetTexture = null;
@@ -354,6 +354,12 @@ namespace AgeOfVillages.View.Tests
             Assert.LessOrEqual(root.Q("event-feed").layout.height, 110f, "the list is five lines tall");
             Assert.LessOrEqual(feed.width, map.width + 8f, "no wider than the minimap");
             Assert.LessOrEqual(feed.xMax, map.xMax + 1f, "and over it");
+            var log = root.Q<ScrollView>(EventFeed.LogName);
+            float edge = log.contentViewport.worldBound.yMin;
+            foreach (var line in log.Query(className: "news--log").ToList())
+                Assert.IsFalse(line.worldBound.yMin < edge - 1f && line.worldBound.yMax > edge + 1f, "no line of the log is cut at its top edge");
+            var bar = root.Q("build-buttons"); var lastButton = bar.Children().Last(b => HudOverlapTest.Shown(b));
+            Assert.Less(bar.worldBound.xMax - lastButton.worldBound.xMax, 12f, "the open tab's buildings fill the bar");
             var t0 = root.Q("roster-tile-0").worldBound; var t1 = root.Q("roster-tile-1").worldBound;
             Assert.AreEqual(t0.y, t1.y, 1f, "the heroes side by side");
             var face = root.Q("roster-tile-0").Q(className: "portrait").worldBound;

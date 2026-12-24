@@ -275,11 +275,17 @@ namespace AgeOfVillages.View
         void ShowNewest()
         {
             if (scroll == null || logRows.Count == 0) return;
-            float end = scroll.contentContainer.layout.height - scroll.contentViewport.layout.height;
-            float top = logRows[logRows.Count - 1].Box.layout.y;
-            if (float.IsNaN(end) || float.IsNaN(top)) return;
+            var last = logRows[logRows.Count - 1].Box.layout;
+            float window = scroll.contentViewport.layout.height;
+            if (float.IsNaN(last.yMax) || float.IsNaN(window)) return;
+            // The first line that still lets the newest one in whole stands at the top edge, so no line is cut there;
+            // what is left over is empty space under the newest.
+            float top = 0f;
+            for (int i = 0; i < logRows.Count && last.yMax - top > window; i++) top = logRows[i].Box.layout.y;
+            scroll.contentContainer.style.minHeight = top + window;
             setting = true;
-            scroll.scrollOffset = new Vector2(0f, Mathf.Max(0f, Mathf.Min(end, top)));
+            scroll.verticalScroller.highValue = top;
+            scroll.scrollOffset = new Vector2(0f, top);
             setting = false;
         }
 

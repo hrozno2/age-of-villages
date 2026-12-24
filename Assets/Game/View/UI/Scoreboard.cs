@@ -148,7 +148,7 @@ namespace AgeOfVillages.View
                 if (item < 0 || d.shop == null || item >= d.shop.items.Count) continue;
                 var it = d.shop.items[item];
                 slot.AddToClassList("tier-" + Mathf.Clamp(it.tier, 1, 3));
-                slot.Add(HudArt.Icon(HudArt.Item(it), "item-slot__icon"));
+                slot.Add(CoreShop.Icon(it, "item-slot__icon"));
                 slot.tooltip = it.name;
             }
         }

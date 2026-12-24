@@ -43,6 +43,8 @@ namespace AgeOfVillages.View
         HeroPortrait portrait;
         Label roleLabel, damageLabel, rangeLabel, deathsLabel, nextLabel, abilityName, abilityState;
         Label signatureLabel; // hero paths round
+        Label abilityCost;
+        int shownWait = -1;
         string shownSignature = "";
         VisualElement hpTicks, abilityIcon;
         RadialCooldown abilitySweep;
@@ -154,6 +156,7 @@ namespace AgeOfVillages.View
             abilityState = HudArt.Text("", "hero-ability__state", line, "hero-ability-state");
             ability.pickingMode = PickingMode.Position;
             HoverCard.Attach(ability, AbilityCard); // what it does in numbers
+            abilityCost = CoreScreen.On(runner) ? HudArt.Text("", "hero-ability__cost", words, "hero-ability-cost") : null; // the core game: mana, wait, kind of damage
             signatureLabel = HudArt.Text("", "hero-ability__signature hidden", words, "hero-signature"); // hero paths round
             shownSignature = ""; shownSignatureTick = -1;
             var items = doc.Q("hero-items"); items.Clear();
@@ -390,6 +393,7 @@ namespace AgeOfVillages.View
                 var area = AgeOfVillages.Sim.Stream.On(s) ? StreamHeroes.AreaOf(d, h.Def) : null; // the core game: both abilities by name
                 if (area != null) abilityName.text = (ab != null ? ab.name + " · " : "") + area.name;
                 shownAbilityDef = h.Def;
+                shownWait = -1;
             }
             if (s.Tick != shownSignatureTick || h.Index != shownSignatureHero)
             {
@@ -401,6 +405,14 @@ namespace AgeOfVillages.View
                 int full = Mathf.Max(1, ShopSystem.AbilityCooldown(d, h, Signatures.AbilityOf(s, d, h).cooldownTicks));
                 int left = alive ? plan.AbilityCooldown : full;
                 abilitySweep.SetRemaining(left / (float)full);
+                if (abilityCost != null && full != shownWait)
+                {
+                    var st = CoreStats.Hero(d, h.Def);
+                    var kind = StreamStats.Kind(st != null ? st.ability : null);
+                    abilityCost.text = (st != null ? st.abilityMana + " mana  ·  " : "") + HudArt.Seconds(full) + " s  ·  " + (ab.damage > 0 ? kind + " damage" : "Healing");
+                    abilityCost.style.color = CoreStats.Colour(kind);
+                    shownWait = full;
+                }
                 int stateKey = !alive ? -2 : left <= 0 ? -1 : HudArt.Seconds(left);
                 if (stateKey != shownAbilityStateKey)
                 {
@@ -435,12 +447,13 @@ namespace AgeOfVillages.View
             {
                 shownNextItem = item;
                 nextPicture.Clear();
-                if (item >= 0) nextPicture.Add(HudArt.Icon(HudArt.Item(d.shop.items[item]), "pn-slot__image"));
+                if (item >= 0) nextPicture.Add(CoreShop.Icon(d.shop.items[item], "pn-slot__image"));
                 nextName.text = item >= 0 ? d.shop.items[item].name : "Wants nothing more";
                 nextRow.EnableInClassList("hero-next--none", item < 0);
             }
             if (gold == shownNextGold && price == shownNextPrice) return;
             shownNextGold = gold; shownNextPrice = price;
+            nextRow.EnableInClassList("hero-next--free", CoreScreen.On(runner)); // the core game: heroes carry no gold
             nextGold.text = price > 0 ? gold + " / " + price : gold.ToString();
             nextGold.EnableInClassList("hero-next__gold--ok", price > 0 && gold >= price);
             nextFill.style.width = Length.Percent(price > 0 ? Mathf.Min(100f, 100f * gold / price) : 0f);
