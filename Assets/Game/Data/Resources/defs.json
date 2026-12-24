@@ -3171,7 +3171,7 @@
             ]},
           {"id": "brawlpit", "race": "orc", "name": "Brawl Pit", "text": "Fists up front: opens the Brawl Pit, whose brawlers hit everybody in front of them, and the Tonic Shop. Your heroes ride Tough Hides.", "look": "spikedhides", "card": "grit",
             "buildings": ["brawlpit", "tonicshop"], "early": ["brawlpit"],
-            "items": ["trailknife", "dustercoat", "spurs", "spyglass", "horseshoe", "blastingcaps", "pearlgrips", "telegraphkey", "lightningcoil"],
+            "itemList": "guard",
             "town": [
               {"id": "ringthebell", "name": "Ring the Bell", "text": "Every time the Ruckus roars, 6 brawlers charge down the busiest trail.", "roarUnit": "brawler", "roarCount": 6},
               {"id": "pickafight", "name": "Pick a Fight", "text": "Brawlers go for enemy heroes first, and every enemy hero that falls pays 60 gold.", "hunter": "brawler", "heroGold": 60}
@@ -3182,7 +3182,7 @@
             ]},
           {"id": "scrapyard", "race": "orc", "name": "Scrap Yard", "text": "Junk machines: opens the Wagon Works and the Gun Carriage Works. A wagon that falls goes off and hurts every enemy near it. Your heroes ride Gunpowder.", "look": "scrapplate", "card": "gunpowder",
             "buildings": ["wagonworks", "gunworks"], "early": ["gunworks"], "blastDamage": 50, "blastUnits": ["ironwagon", "gatlingwagon", "fieldcannon"], "blastRadius": 2500,
-            "items": ["trailknife", "dustercoat", "spurs", "spyglass", "horseshoe", "blastingcaps", "dynamite", "nitrocrate", "buffalocoat", "scope", "pearlgrips", "hangmanrifle", "ironclad"],
+            "itemList": "power",
             "town": [
               {"id": "biggerbangs", "name": "Bigger Bangs", "text": "Your machines go off twice as hard when they fall.", "blastDamage": 100, "blastUnits": ["ironwagon", "gatlingwagon", "fieldcannon"], "blastRadius": 2500},
               {"id": "rustrush", "name": "Rust Rush", "text": "Every time the Ruckus roars, 2 iron wagons charge down the busiest trail.", "roarUnit": "ironwagon", "roarCount": 2}
@@ -3193,7 +3193,7 @@
             ]},
           {"id": "wildhunt", "race": "orc", "name": "Wild Hunt", "text": "Riders and tamed beasts: riders come more often, a tamed grizzly walks with every third squad, and the Hawk House opens. Your heroes ride Fast Horses.", "look": "hidetents", "card": "fasthorses",
             "buildings": ["hawkhouse"], "faster": "rider", "fasterPercent": 70, "escort": "grizzly", "escortEvery": 3,
-            "items": ["trailknife", "dustercoat", "spurs", "spyglass", "horseshoe", "blastingcaps", "saddle", "ponyexpress", "buffalocoat"],
+            "itemList": "speed",
             "town": [
               {"id": "huntinghorn", "name": "Hunting Horn", "text": "Every time the Ruckus roars, 8 riders charge down the busiest trail.", "roarUnit": "rider", "roarCount": 8},
               {"id": "bloodtrail", "name": "Blood Trail", "text": "Riders go for enemy heroes first, and every enemy hero that falls pays 60 gold.", "hunter": "rider", "heroGold": 60}
@@ -3204,7 +3204,7 @@
             ]},
           {"id": "heartwood", "race": "elf", "name": "Heartwood", "text": "Groves and staying alive: you may plant one more Grove, deputies come more often, and the Tonic Shop opens. Your heroes ride Tough Hides.", "look": "livingwood", "card": "grit",
             "buildings": ["tonicshop"], "faster": "deputy", "fasterPercent": 80, "groveMore": 1,
-            "items": ["trailknife", "dustercoat", "spurs", "spyglass", "horseshoe", "blastingcaps", "pearlgrips", "telegraphkey", "lightningcoil"],
+            "itemList": "guard",
             "town": [
               {"id": "secondspring", "name": "Second Spring", "text": "A soldier that falls gets up once, at home.", "revive": true},
               {"id": "deeproots", "name": "Deep Roots", "text": "You may plant two more Groves.", "groveMore": 2}
@@ -3215,7 +3215,7 @@
             ]},
           {"id": "longshot", "race": "elf", "name": "Long Shot", "text": "Far shooters who hold their ground: opens the Rifle Lodge, whose long rifles shoot from very far, and the Cartridge Works. Your heroes ride Gunpowder.", "look": "silverleaf", "card": "gunpowder",
             "buildings": ["riflelodge", "cartridgeworks"], "early": ["riflelodge"],
-            "items": ["trailknife", "dustercoat", "spurs", "spyglass", "horseshoe", "blastingcaps", "dynamite", "nitrocrate", "buffalocoat", "scope", "pearlgrips", "hangmanrifle", "ironclad"],
+            "itemList": "power",
             "town": [
               {"id": "quickhands", "name": "Quick Hands", "text": "Long rifles come a third sooner.", "faster": "longrifle", "fasterPercent": 67},
               {"id": "namedbullets", "name": "Named Bullets", "text": "Long rifles shoot at enemy heroes first, and every enemy hero that falls pays 60 gold.", "hunter": "longrifle", "heroGold": 60}
@@ -3226,7 +3226,7 @@
             ]},
           {"id": "windriders", "race": "elf", "name": "Wind Riders", "text": "Fast raids: riders come more often and the Hawk House opens. Your heroes ride Fast Horses.", "look": "leafsails", "card": "fasthorses",
             "buildings": ["hawkhouse"], "faster": "rider", "fasterPercent": 70,
-            "items": ["trailknife", "dustercoat", "spurs", "spyglass", "horseshoe", "blastingcaps", "saddle", "ponyexpress", "buffalocoat"],
+            "itemList": "speed",
             "town": [
               {"id": "dawnraid", "name": "Dawn Raid", "text": "Every 90 seconds 6 riders charge down the busiest trail.", "stampedeTicks": 900, "stampedeCount": 6, "stampedeUnit": "rider"},
               {"id": "silverspurs", "name": "Silver Spurs", "text": "Riders go for enemy heroes first, and every enemy hero that falls pays 60 gold.", "hunter": "rider", "heroGold": 60}
