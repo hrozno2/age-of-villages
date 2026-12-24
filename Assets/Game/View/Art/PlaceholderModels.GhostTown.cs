@@ -377,8 +377,8 @@ namespace AgeOfVillages.View
         /// <summary>Dust and salt blown up against something: a low heap, longer than it is deep, its edge running out in tongues.</summary>
         public static void DustDrift(MeshKit k, Vector3 at, float yaw, float wide, float deep, Swatch s, int seed)
         {
-            const int n = 12;
             const float high = 0.11f;
+            int n = GraphicsQuality.Low ? 8 : 12, rings = GraphicsQuality.Low ? 2 : 3;
             // From the crest (r 0) out to the ground (r 1), where it lies flat.
             Vector3 At(int i, float r)
             {
@@ -388,8 +388,11 @@ namespace AgeOfVillages.View
             Vector3 Up(int i, float r) { float a = i * Mathf.PI * 2f / n, slope = 6f * r * (1f - r) * high; return new Vector3(Mathf.Cos(a) * slope / wide * 2f, 1f, Mathf.Sin(a) * slope / deep * 2f).normalized; }
             k.Push(at, yaw, 1f);
             for (int i = 0; i < n; i++)
-                for (int r = 0; r < 3; r++)
-                    k.Curved(At(i, (r + 1) / 3f), At(i, r / 3f), At(i + 1, r / 3f), At(i + 1, (r + 1) / 3f), Up(i, (r + 1) / 3f), Up(i, r / 3f), Up(i + 1, r / 3f), Up(i + 1, (r + 1) / 3f), s);
+                for (int r = 0; r < rings; r++)
+                {
+                    float near = (float)r / rings, far = (r + 1f) / rings;
+                    k.Curved(At(i, far), At(i, near), At(i + 1, near), At(i + 1, far), Up(i, far), Up(i, near), Up(i + 1, near), Up(i + 1, far), s);
+                }
             k.Pop();
         }
     }

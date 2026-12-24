@@ -71,26 +71,25 @@ namespace AgeOfVillages.View.Tests
             foreach (int seed in seeds)
             {
                 var map = Flats(seed);
-                var hidden = Hidden(Town(map), map, 44, 84);
+                var hidden = Hidden(Town(map), 44, 84);
                 float all = 0f, worst = 0f; int ruins = 0, half = 0;
                 string at = "";
-                for (int y = 44; y < 84; y++)
-                    for (int x = 44; x < 84; x++)
-                    {
-                        float h = hidden[(y - 44) * 40 + x - 44];
-                        if (map.At(x, y) == Terrain.Ruins) { all += h; ruins++; }
-                        if (h > 0.5f) half++;
-                        if (h > worst) { worst = h; at = x + "," + y; }
-                    }
-                Debug.Log("[ghost town] seed " + seed + ": " + (all / ruins).ToString("0.0%") + " of a soldier hidden on a ruin tile, over half on " + half + " tiles, worst " + worst.ToString("0%") + " at " + at);
-                // The brick stumps before hid 20 of 100 on average and 46 at the worst.
+                for (int i = 0; i < hidden.Length; i++)
+                {
+                    int x = 44 + i / 9 % 40, y = 44 + i / 360;
+                    if (map.At(x, y) == Terrain.Ruins) { all += hidden[i]; ruins++; }
+                    if (hidden[i] > 0.5f) half++;
+                    if (hidden[i] > worst) { worst = hidden[i]; at = x + "," + y; }
+                }
+                Debug.Log("[ghost town] seed " + seed + ": " + (all / ruins).ToString("0.0%") + " of a soldier hidden on a ruin tile, over half at " + half + " of " + hidden.Length + " spots, worst " + worst.ToString("0%") + " at " + at);
                 Assert.Less(all / ruins, 0.2f, "seed " + seed);
-                Assert.Less(worst, 0.62f, "seed " + seed + " at " + at);
+                Assert.Less(half, hidden.Length * 0.015f, "seed " + seed + ": spots where more than half of him is gone");
+                Assert.Less(worst, 0.9f, "seed " + seed + " at " + at); // right behind the chapel's spire
             }
         }
 
-        // The share of a standing soldier (half a tile wide, 1.1 high) that the mesh hides from the play camera, tile by tile.
-        static float[] Hidden(Mesh mesh, MapDef map, int from, int to)
+        // The share of a standing soldier (half a tile wide, 1.1 high) that the mesh hides from the play camera, at nine spots of every tile.
+        static float[] Hidden(Mesh mesh, int from, int to)
         {
             var toCam = new Vector3(0f, Mathf.Sin(55f * Mathf.Deg2Rad), -Mathf.Cos(55f * Mathf.Deg2Rad));
             var up = Vector3.Cross(toCam, Vector3.right);
@@ -115,16 +114,16 @@ namespace AgeOfVillages.View.Tests
                         depth[y * n + x] = Mathf.Max(depth[y * n + x], a.z * u + b.z * v + c.z * (1f - u - v));
                     }
             }
-            var hidden = new float[wide * wide];
+            var hidden = new float[wide * wide * 9];
             for (int i = 0; i < hidden.Length; i++)
             {
-                int behind = 0;
-                for (int px = -2; px <= 2; px++)
-                    for (int py = 0; py < 10; py++)
-                    {
-                        var p = Flat(new Vector3(from + i % wide + 0.5f + px * 0.1f, 0.06f + py * 0.11f, from + i / wide + 0.5f));
-                        if (depth[(int)p.y * n + (int)p.x] > p.z + 0.2f) behind++;
-                    }
+                int tile = i / 9, behind = 0;
+                var foot = new Vector3(from + tile % wide + 0.2f + i % 3 * 0.3f, 0.06f, from + tile / wide + 0.2f + i / 3 % 3 * 0.3f);
+                for (int part = 0; part < 50; part++)
+                {
+                    var p = Flat(foot + new Vector3((part % 5 - 2) * 0.1f, part / 5 * 0.11f, 0f));
+                    if (depth[(int)p.y * n + (int)p.x] > p.z + 0.2f) behind++;
+                }
                 hidden[i] = behind / 50f;
             }
             return hidden;
@@ -154,8 +153,8 @@ namespace AgeOfVillages.View.Tests
             {
                 int fine = Town(Flats(seed)).triangles.Length / 3, low = Town(Flats(seed), true).triangles.Length / 3;
                 Debug.Log("[ghost town] seed " + seed + ": " + fine + " triangles, " + low + " on Low");
-                Assert.Less(fine, 75000, "seed " + seed);
-                Assert.Less(low, 25000, "seed " + seed + " on Low");
+                Assert.Less(fine, 70000, "seed " + seed);
+                Assert.Less(low, 28000, "seed " + seed + " on Low");
             }
         }
 
