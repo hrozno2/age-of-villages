@@ -36,19 +36,20 @@ namespace AgeOfVillages.Sim
             }
             foreach (var u in s.Units) if (u.Owner == player && !u.IsHero && u.Hp > 0) alive++;
 
-            if (posts == 0) return Place(s, d, player, "sheriff", "Your first soldier building is free. A Sheriff's Office sends defenders.");
+            if (posts == 0) return Place(s, d, player, "sheriff", (s.HouseRules.FreeBuilding[player] == 0 ? "Your first soldier building is free. " : "") + "A Sheriff's Office sends defenders.");
             foreach (var id in new[] { "homestead", "lumbercamp", "mine" })
                 if (!Has(s, d, player, id)) return Place(s, d, player, id, id == "homestead" ? "No food yet: people only come when they can eat." : id == "lumbercamp" ? "No wood yet: everything you build needs it." : "No gold yet: soldiers' buildings and gear need it.");
             if (p.Population >= p.PopulationCap && !Building(s, player, d, "house")) return Place(s, d, player, "house", "No room for more people: " + p.Population + " of " + p.PopulationCap + ".");
             if (unstaffed != null && d.buildings[unstaffed.Def].requiresPower && !unstaffed.Powered) // the electric ones need a Generator
             {
                 string name = d.buildings[unstaffed.Def].name;
-                var cold = PowerSystem.Why(s, d, unstaffed) == PowerSystem.Lack.GeneratorIdle ? s.Buildings.Find(g => g.Owner == player && g.Hp > 0 && d.buildings[g.Def].powerRadius > 0) : null;
-                if (cold != null) return new NextStep { Kind = StepKind.Staff, Subject = cold.Id, Text = name + " has no power: your Generator needs workers and wood.", Button = "Send one" };
+                bool idle = PowerSystem.Why(s, d, unstaffed) == PowerSystem.Lack.GeneratorIdle;
+                var cold = idle ? s.Buildings.Find(g => g.Owner == player && g.Complete && g.Assigned == 0 && d.buildings[g.Def].powerRadius > 0) : null;
+                if (cold != null) return new NextStep { Kind = StepKind.Staff, Subject = cold.Id, Text = name + " has no power: nobody works at your Generator.", Button = "Send one" };
                 int gen = DefIndex.Building(d, "generator");
-                return Place(s, d, player, "generator", name + " has no power, so it sends nothing: a Generator within " + (gen >= 0 ? d.buildings[gen].powerRadius : 0) + " tiles runs it.");
+                if (!idle) return Place(s, d, player, "generator", name + " has no power, so it sends nothing: a Generator within " + (gen >= 0 ? d.buildings[gen].powerRadius : 0) + " tiles runs it.");
             }
-            if (unstaffed != null) return new NextStep { Kind = StepKind.Staff, Subject = unstaffed.Id, Text = d.buildings[unstaffed.Def].name + ": nobody works there, so it sends no soldiers.", Button = "Send one" };
+            else if (unstaffed != null) return new NextStep { Kind = StepKind.Staff, Subject = unstaffed.Id, Text = d.buildings[unstaffed.Def].name + ": nobody works there, so it sends no soldiers.", Button = "Send one" };
             var place = PlaceStep(s, d, player);
             if (place.Kind != StepKind.None) return place;
             if (alive >= room)

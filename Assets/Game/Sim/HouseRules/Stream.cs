@@ -152,28 +152,30 @@ namespace AgeOfVillages.Sim
         }
 
         /// <summary>
-        /// Every finished soldier building nobody has set by hand gets its first worker before anything else, from the free
+        /// Every finished Generator and soldier building nobody has set by hand gets its first worker before anything else, from the free
         /// people or, with none left, from the workplace that has the most.
         /// </summary>
         internal static void Staff(MatchState s, GameDefs d, int[] assigned, int[] available)
         {
-            foreach (var post in s.HouseRules.Posts)
+            foreach (var b in s.Buildings) if (d.buildings[b.Def].powerRadius > 0) First(s, d, b, assigned, available);
+            foreach (var post in s.HouseRules.Posts) First(s, d, s.Buildings.Find(x => x.Id == post.Building), assigned, available);
+        }
+
+        static void First(MatchState s, GameDefs d, Building b, int[] assigned, int[] available)
+        {
+            if (b == null || !b.Complete || b.HandSet || b.Assigned > 0 || d.buildings[b.Def].workers < 1 || (d.buildings[b.Def].requiresPower && !b.Powered)) return;
+            if (available[b.Owner] <= assigned[b.Owner])
             {
-                var b = s.Buildings.Find(x => x.Id == post.Building);
-                if (b == null || !b.Complete || b.HandSet || b.Assigned > 0 || d.buildings[b.Def].workers < 1 || (d.buildings[b.Def].requiresPower && !b.Powered)) continue;
-                if (available[b.Owner] <= assigned[b.Owner])
-                {
-                    Building from = null;
-                    foreach (var o in s.Buildings)
-                        if (o.Owner == b.Owner && !o.HandSet && o.Assigned > 1 && (from == null || o.Assigned > from.Assigned)) from = o;
-                    if (from == null) continue;
-                    from.Assigned--;
-                    assigned[b.Owner]--;
-                }
-                b.Assigned = 1;
-                b.Opened = true;
-                assigned[b.Owner]++;
+                Building from = null;
+                foreach (var o in s.Buildings)
+                    if (o.Owner == b.Owner && !o.HandSet && o.Assigned > 1 && (from == null || o.Assigned > from.Assigned)) from = o;
+                if (from == null) return;
+                from.Assigned--;
+                assigned[b.Owner]--;
             }
+            b.Assigned = 1;
+            b.Opened = true;
+            assigned[b.Owner]++;
         }
 
         // A soldier building or a workshop: the kinds a town should mix rather than copy.
