@@ -128,6 +128,23 @@ namespace AgeOfVillages.Sim.Tests
             Together(all);
         }
 
+        // A machine may be a few ticks ahead of the host: what its person ordered in those is not in the host's match yet.
+        [Test]
+        public void OrdersOfAMachineAheadOfTheHostAreKept()
+        {
+            var all = Start(TwoAgainstOne, 24, "human", "human");
+            PlayTo(all, 60);
+            all[1].Net.Add(new SetHeroStance { Player = 1, Hero = 0, Stance = HeroStance.Careful }); // for tick 63
+            PlayTo(all, 61);
+            while (all[1].Net.TryStep(all[1].Session)) { }
+            Assert.Greater(all[1].Session.Match.State.Tick, 63, "it carried the order out");
+            int before = all[Host].Session.Recorded.Count;
+            GoOnFromTheHosts(all, TwoAgainstOne);
+            for (int i = 0; i < 40; i++) foreach (var m in all) m.Net.TryStep(m.Session);
+            Assert.AreEqual(before + 1, all[Host].Session.Recorded.Count, "so does everybody, once");
+            Together(all);
+        }
+
         // An order given while the match stood still, waiting, is carried out once it goes on, and only once.
         [Test]
         public void OrdersGivenWhileWaitingAreKept()

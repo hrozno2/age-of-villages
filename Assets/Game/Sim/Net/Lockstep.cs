@@ -38,7 +38,7 @@ namespace AgeOfVillages.Sim
 
         /// <param name="sideOfPeer">The side (player index) each machine plays; an order for another side is ignored.</param>
         /// <param name="start">The tick every machine's match stands at: 0, or the host's when a match goes on from there.</param>
-        /// <param name="before">This machine's lockstep until now: its person's orders that no tick has used yet go along.</param>
+        /// <param name="before">This machine's lockstep until now: its person's orders from that tick on go along.</param>
         public Lockstep(int[] sideOfPeer, int local, int delay = DefaultDelay, int start = 0, Lockstep before = null)
         {
             Peers = sideOfPeer.Length; Local = local; Delay = Math.Max(1, delay);
@@ -148,7 +148,7 @@ namespace AgeOfVillages.Sim
                     try { c = CommandText.Parse(orders[i]); } catch (Exception) { continue; }
                     if (c.Player == sideOf[p]) s.Enqueue(c);
                 }
-                bundles.Remove(k);
+                bundles.Remove(p == Local ? Key(p, t - Delay) : k); // its own stay a little longer: this machine may be Delay ticks ahead of the host
             }
             // A side with nobody (left) on it is the bot's, from the same tick on every machine.
             bool on0 = false, on1 = false;
