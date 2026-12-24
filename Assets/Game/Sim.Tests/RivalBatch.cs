@@ -137,9 +137,16 @@ namespace AgeOfVillages.Sim.Tests
         {
             var env = BalanceHarness.FromEnv();
             var text = new System.Text.StringBuilder();
+            // The new tests with their messages, for a log that hides them.
+            foreach (var test in typeof(StreamRivalTests).GetMethods().Where(x => x.IsDefined(typeof(TestAttribute), false)))
+                try { using (new NUnit.Framework.Internal.TestExecutionContext.IsolatedContext()) test.Invoke(new StreamRivalTests(), null); text.Append("PASS ").Append(test.Name).Append('\n'); }
+                catch (System.Reflection.TargetInvocationException e) { text.Append("FAIL ").Append(test.Name).Append(": ").Append(e.InnerException.GetType().Name).Append(' ').Append(e.InnerException.Message.Replace("\n", " / ")).Append('\n').Append(string.Join("\n", e.InnerException.StackTrace.Split('\n').Where(l => l.Contains("StreamRivalTests")).Take(2))).Append('\n'); }
+            foreach (var order in (Environment.GetEnvironmentVariable("BAL_ORDERS") ?? "").Split('|'))
             for (int seed = env.From; seed < env.From + env.Seeds; seed++)
             {
                 var d = TestWorld.LoadDefs();
+                if (order == "nocamps") d.houseRules.stream.botOrder.RemoveAll(id => id == "homestead" || id == "lumbercamp" || id == "mine");
+                if (order.Length > 0) text.Append("order ").Append(order).Append(": ");
                 var m = new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.Badlands, seed), Seed = seed, TeamSize = 5, HouseRules = Stream.Id }, d);
                 var bots = new[] { new BotController(1, seed), new BotController(0, seed + 7919) };
                 var log = new[] { new System.Text.StringBuilder(), new System.Text.StringBuilder() };
