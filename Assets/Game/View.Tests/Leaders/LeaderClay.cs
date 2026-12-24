@@ -140,7 +140,7 @@ namespace AgeOfVillages.View.Tests
             d = Smin(d, Egg(q, V(0f, -2.4f, 1.4f), V(5.9f * w, 8f, 6.9f)), 2.4f);
             d = Smin(d, Rod(q, V(f.Jaw, -5.6f, 0.4f), V(f.ChinWide, f.Chin + 1.8f, 5.9f), 1.9f, 1.6f), 2f);
             d = Smin(d, Ball(q, V(0f, f.Chin + 1.8f, 6.7f), 1.7f), 1.4f);
-            d = Smin(d, Egg(q, V(4.5f * w, -2.3f, 4.4f), V(2.1f, 1.4f, 2.1f) * f.Cheek), 1.6f);
+            d = Smin(d, Egg(q, V(4.05f * w, -2.4f, 4.6f), V(2.1f, 1.6f, 2f) * f.Cheek), 2.4f);
             if (f.Fat > 0f) d = Smin(d, Egg(q, V(4.1f * w, -7.7f, 2.6f), V(2.3f, 2.7f, 3.4f) * f.Fat), 3.2f);
             if (f.Gaunt > 0f) d = Smax(d, -Egg(q, V(6.6f * w, -5.6f, 5.2f), V(2.2f, 2.8f, 2.4f) * f.Gaunt), 1.8f);
             d = Smin(d, Rod(q, V(0.9f, 1.75f, 7.1f), V(5f * w, 1.9f, 4.9f), 0.85f * f.Brow, 0.6f * f.Brow), 1.1f);

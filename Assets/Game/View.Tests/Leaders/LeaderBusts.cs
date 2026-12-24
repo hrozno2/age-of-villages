@@ -110,7 +110,7 @@ namespace AgeOfVillages.View.Tests
         static readonly Face hollis = new Face
         {
             Skin = Hex(0xCBA08A), Lips = Hex(0xA8504A), Brows = Hex(0x6A625A), Iris = Hex(0x7890A0), Wide = 0.9f, Neck = 0.72f, Jaw = 3.9f, Chin = -10.9f, ChinWide = 1f,
-            Gaunt = 0.25f, Cheek = 1.08f, Nose = 0.94f, NoseWide = 0.78f, Hook = 0.05f, Brow = 0.6f, BrowThick = 0.22f, BrowLift = 0.6f, Lash = 1f, Age = 0.6f, Open = 0.56f, Low = 0.36f, Slant = 0.12f, Mouth = 2.25f, Smile = 0.05f, Lip = 1.5f, Ear = 0.85f,
+            Gaunt = 0.25f, Cheek = 1.08f, Nose = 0.94f, NoseWide = 0.78f, Hook = 0.05f, Brow = 0.6f, BrowThick = 0.22f, BrowLift = 0.6f, Lash = 1f, Age = 0.6f, Open = 0.56f, Low = 0.36f, Slant = 0.12f, Mouth = 2.25f, Smile = 0.05f, Lip = 1.5f, Ear = 0.6f,
         };
 
         static Clay Hollis(Vector3 p)
@@ -122,13 +122,14 @@ namespace AgeOfVillages.View.Tests
             var iron = Hex(0x9A9893);
             float locks = Smax(Egg(p, V(0f, 1.6f, -2.8f), V(7.9f, 9.6f, 9.6f)), p.z - 2.8f + 0.42f * Abs(p.y + 1f), 0.8f);
             c = Join(c, Hair(locks, V(p.y + 0.35f * p.z, p.z, p.x * 0.3f), iron, 0.4f));
-            for (int i = 0; i < 9; i++)
+            // Three strands, each in turn over the other two.
+            Vector3 from = V(6.2f, -3.5f, -4.6f), way = V(2.4f, -24f, 14.2f), wide = V(0.9f, 0.1f, -0.4f), deep = V(0.35f, 0.5f, 0.78f);
+            float k = Along(p, from, from + way), thin = 1f - 0.35f * k;
+            for (int i = 0; i < 3; i++)
             {
-                // Each plait lies across the last, left over right and right over left.
-                float k = i / 8f, side = i % 2 == 0 ? 1f : -1f;
-                var at = V(6.6f + 2.6f * Sin(k * 2.4f), -6.5f - 20f * k, -4f + 13.4f * k);
-                float plait = Rod(p, at + V(-1.1f * side, 1.3f, -0.3f), at + V(1.1f * side, -1.3f, 0.5f), 1.75f - 0.6f * k, 1.55f - 0.6f * k);
-                c = Join(c, Hair(plait, V(p.x * side + p.y, p.y - p.x * side, p.z), iron, 0.3f));
+                float turn = k * 23f + i * 2.094f;
+                var e = p - from - way * k - wide * (1.35f * thin * Sin(turn) + Sin(PI * k)) - deep * (0.6f * thin * Sin(2f * turn));
+                c = Join(c, Hair(e.magnitude - 1.15f * thin, V(Vector3.Dot(e, wide), k * 28f, Vector3.Dot(e, deep)), iron, 0.25f));
             }
             c = Join(c, Hat(p, 6f, 7f, 0.94f, 0.4f, 15.5f, 16.5f, 0.7f, 0f, Hex(0x40352D), Bone));
             // Reading spectacles pushed up onto the brim.
@@ -162,6 +163,7 @@ namespace AgeOfVillages.View.Tests
             // The conductor's cap: a band, a flat top that flares, a short black peak, a brass plate.
             var h = Turn(p, V(0f, 4.4f, -1.2f), 7f, 0f, 0f);
             float t = Clamp01(h.y / 6.4f), wall = Oval(h.x, h.z, Lerp(9.1f, 10.4f, t * t), Lerp(10.2f, 11.6f, t * t));
+            c.D = Max(c.D, h.y - 5.6f); // his head ends under the lid
             c = Join(c, Cloth(Smax(Smax(wall, h.y - 6.4f, 0.5f), -h.y - 0.3f, 0.3f), p, Soot));
             float hoop = Oval(h.x, h.z, 9.3f, 10.4f);
             c = Join(c, Metal(Min(Smax(Abs(h.y - 2.3f) - 0.22f, hoop - 0.12f, 0.1f), Smax(Abs(h.y - 6.3f) - 0.2f, Oval(h.x, h.z, 10.5f, 11.7f), 0.1f)), p, Brass));
@@ -293,7 +295,7 @@ namespace AgeOfVillages.View.Tests
             c = Join(c, Hair(locks, p, Hex(0xBFC3B4), 0.4f));
             // The shawl over her head: ragged at the edge, heavy, plum gone grey.
             float over = Smin(Egg(p, V(0f, 3.2f, -3f), V(9.8f, 10.6f, 11f)), Rod(p, V(0f, -5f, -4f), V(0f, -20f, -5f), 9f, 13f), 3f);
-            float open = Egg(p, V(0f, -3.4f, 10f), V(7.7f, 11.4f, 10.4f)) + 0.6f * Noise(p * 0.9f) + 0.4f * Noise(p * 2.3f);
+            float open = Egg(p, V(0f, -3.4f, 10f), V(7.7f, 11.8f, 10.4f)) + 0.5f * Noise(p * 0.7f);
             float round = Atan2(p.x, p.z + 3f), fold = 0.55f * Sin(round * 11f + p.y * 0.14f + 1.6f * Noise(p * 0.2f)) * Clamp01((7f - p.y) * 0.09f);
             var plum = Mix(Hex(0x2E2434), Hex(0x5A4460), 0.5f + p.y * 0.04f + 0.5f * Rough(p * 0.25f));
             c = Join(c, Cloth(Smax(over + fold, -open, 0.6f), p, plum));
@@ -317,12 +319,12 @@ namespace AgeOfVillages.View.Tests
             var q = V(Abs(p.x), p.y, p.z);
             var snow = Hex(0xD8E0E4);
             float locks = Smax(Egg(p, V(0f, 3.4f, -2.2f), V(8.7f, 9.8f, 10f)), Max(-p.y - 6f, p.z - 4f + 0.62f * Max(0f, 5.5f - p.y) - 0.5f * Max(0f, p.y - 7f)), 0.7f);
-            c = Join(c, Hair(locks, Back(p), snow, 0.4f));
+            c = Join(c, Hair(locks, Back(p) * 1.5f, snow, 0.35f));
             // The beard: full from the cheekbones down, a moustache over it, two braids bound in silver.
             float beard = Smin(Smax(Egg(p, V(0f, -10.6f, 3.6f), V(6.9f, 7.4f, 6f)), -Egg(p, V(0f, -3.4f, 9.5f), V(5.4f, 4.4f, 6f)), 0.6f), Rod(q, V(7.4f, -1f, 0.6f), V(5.6f, -9f, 3f), 1.3f, 2.8f), 1.4f);
             beard = Smax(beard, -Egg(p, V(0f, -7.4f, 9.8f), V(1.9f, 0.75f, 2.4f)), 0.4f);
             beard = Smin(beard, Rod(q, V(0.5f, -5.4f, 9.4f), V(3.8f, -8.6f, 7.6f), 0.95f, 0.5f), 0.4f);
-            c = Join(c, Hair(beard, Down(p), snow, 0.55f));
+            c = Join(c, Hair(beard, Down(p) * 1.5f, snow, 0.45f));
             float braid = Rod(q, V(2.6f, -14f, 7.4f), V(3.4f, -25f, 9.6f), 1.5f, 0.9f) + 0.3f * Sin(p.y * 2.6f + q.x * 1.4f);
             c = Join(c, Hair(braid, p, snow * 0.92f, 0.3f));
             c = Join(c, Metal(Smax(Rod(q, V(2.7f, -15f, 7.6f), V(3.2f, -22f, 9f), 1.75f, 1.4f), Abs(Abs(p.y + 18.6f) - 2.6f) - 0.55f, 0.15f), p, Hex(0xA9B6BE)));
@@ -335,7 +337,7 @@ namespace AgeOfVillages.View.Tests
             // The cloak, and white fur thick round the neck.
             c = Join(c, Cloth(Shoulders(p, 25f, 0.5f), p, Hex(0x34506C)));
             float fur = Sqrt(Sq(Oval(p.x, p.z + 3.5f, 13.5f, 12.4f)) + Sq(p.y + 18.6f - 0.16f * p.z)) - 4.4f;
-            return Join(c, Hair(fur, V(Atan2(p.x, p.z + 3.5f) * 16f, 6f * Atan2(p.y + 18.6f, Oval(p.x, p.z + 3.5f, 13.5f, 12.4f)), 0f), Hex(0xBAC4CA), 1f));
+            return Join(c, Hair(fur, V(Atan2(p.x, p.z + 3.5f) * 24f, 9f * Atan2(p.y + 18.6f, Oval(p.x, p.z + 3.5f, 13.5f, 12.4f)), 0f), Hex(0xBAC4CA), 0.7f));
         }
 
         // ---------------------------------------------------------------- Saelin Orrow, first of the ancient elves to wake: gentle, tired, a little sharp
@@ -352,10 +354,10 @@ namespace AgeOfVillages.View.Tests
             var q = V(Abs(p.x), p.y, p.z);
             // Long dark hair parted in the middle, behind the ears and down over the shoulders.
             float line = Lerp(1.6f, 7.4f, Clamp01((p.y - 0.5f) / 6.5f));
-            float locks = Smax(Egg(p, V(0f, 3.8f, -2.2f), V(8.3f, 9.9f, 10.4f)) + 0.5f * Bump(p.x, 0.3f), p.z - line, 0.8f);
+            float locks = Smax(Egg(p, V(0f, 3.8f, -2.2f), V(8.3f, 9.9f, 10.4f)) + 0.3f * Bump(p.x, 0.3f), p.z - line, 0.8f);
             locks = Smin(locks, Smin(Rod(q, V(5.8f, 1f, -4.4f), V(8.2f, -15f, -2.6f), 3f, 2.4f), Rod(q, V(8.2f, -15f, -2.6f), V(9.4f, -34f, 6f), 2.4f, 2f), 1f), 1.6f);
             locks = Smax(locks, 0.5f - EarShape(saelin, p), 0.4f);
-            c = Join(c, Hair(locks, V(p.z, p.y, p.x * 0.6f), Hex(0x3E3848), 0.4f));
+            c = Join(c, Hair(locks, V(p.z, q.x - p.y, 0.8f * p.x * Clamp01((3f - p.y) * 0.2f)), Hex(0x3E3848), 0.3f));
             // The gold circlet with its blue stone.
             var h = Turn(p, V(0f, 6.9f, -1.8f), -4f, 0f, 0f);
             float dip = 1.3f * Exp(-h.x * h.x / 5f) * Clamp01(h.z);
