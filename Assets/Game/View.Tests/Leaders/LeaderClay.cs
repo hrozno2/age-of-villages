@@ -125,7 +125,7 @@ namespace AgeOfVillages.View.Tests
         {
             public Vector3 Skin, Lips, Brows, Iris = Hex(0x5A4630);
             public float Wide = 1f, Jaw = 4.6f, Chin = -11.4f, ChinWide = 1.5f, Fat, Cheek = 1f, Gaunt;
-            public float Nose = 1f, NoseWide = 1f, Hook, Brow = 1f, BrowThick = 0.34f, BrowLift, Lash = 0.5f, Age = 0.5f;
+            public float Nose = 1f, NoseWide = 1f, Hook, Brow = 1f, BrowThick = 0.34f, BrowLift, Kind, Lash = 0.5f, Age = 0.5f;
             public float Neck = 1f, Open = 0.62f, Low = 0.42f, Slant = 0.1f, Mouth = 2.5f, Smile, Skew, Lip = 1f, Grin, Stubble, Freckles, Blush = 1f, Ear = 1f, Point;
             public Vector3 Gaze = V(0.36f, 0.05f, 0.93f);
         }
@@ -224,7 +224,7 @@ namespace AgeOfVillages.View.Tests
             float t = (q.x - 1.2f) / 4.4f;
             if (p.z > 3f && t > -0.1f && t < 1.05f && d < 1f)
             {
-                float brow = Abs(p.y - 1.75f - 0.5f * f.BrowLift - t * (2f - 1.3f * t)) - f.BrowThick * (1.3f - 0.95f * t) - 0.1f * Noise(V(p.x * 3f + p.y * 2.4f, p.y * 1.5f, 0f));
+                float brow = Abs(p.y - 1.75f - 0.5f * f.BrowLift - f.Kind * (1f - t) - t * (2f - 1.3f * t)) - f.BrowThick * (1.3f - 0.95f * t) - 0.1f * Noise(V(p.x * 3f + p.y * 2.4f, p.y * 1.5f, 0f));
                 float on = Clamp01(0.5f - brow * 5f) * Clamp01((1f - t) * 5f) * Clamp01((t + 0.06f) * 9f);
                 skin.C = Mix(skin.C, f.Brows, on * 0.92f);
                 skin.D -= 0.13f * on;
@@ -266,7 +266,7 @@ namespace AgeOfVillages.View.Tests
             }
             if (f.Freckles > 0f)
             {
-                float spot = Clamp01((Noise(p * 1.9f) - 0.42f) * 6f) * Bump(p.y + 2.4f, 2f) * Clamp01((p.z - 3f) * 0.5f);
+                float spot = Clamp01((Noise(V(p.x * 2.2f + p.y * 1.3f, p.y * 2.2f - p.x * 1.3f, p.z * 1.1f + p.x)) - 0.38f) * 5f) * Bump(p.y + 2.4f, 2f) * Clamp01((p.z - 3f) * 0.5f);
                 c = Mix(c, Vector3.Scale(c, V(0.55f, 0.4f, 0.32f)), spot * f.Freckles);
             }
             if (p.z > 5f)

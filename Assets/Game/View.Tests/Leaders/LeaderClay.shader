@@ -1,6 +1,6 @@
-// The campaign's leaders in the portrait studio: painted clay (colour and gloss on the corners, how open the place lies and
-// how much light goes under it in the uv) in the studio's own lights and shadows, with a film's soft shoulder. Only the
-// picture taker (CampaignLeadersTest) uses it; the game shows the pictures.
+// The campaign's leaders in the portrait studio: painted clay (LeaderClay.Cast says what the corners carry) in the
+// studio's own lights and shadows, with a film's soft shoulder. Only the picture taker (CampaignLeadersTest) uses it;
+// the game shows the pictures.
 Shader "Hidden/AgeOfVillages/LeaderClay"
 {
     Properties
@@ -32,8 +32,8 @@ Shader "Hidden/AgeOfVillages/LeaderClay"
                 float _Fill, _Exposure;
             CBUFFER_END
 
-            struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; float4 color : COLOR; float2 uv : TEXCOORD0; };
-            struct Varyings { float4 positionCS : SV_POSITION; float3 positionWS : TEXCOORD0; float3 normalWS : TEXCOORD1; float4 color : TEXCOORD2; float2 uv : TEXCOORD3; };
+            struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; float4 color : COLOR; float4 uv : TEXCOORD0; };
+            struct Varyings { float4 positionCS : SV_POSITION; float3 positionWS : TEXCOORD0; float3 normalWS : TEXCOORD1; float4 color : TEXCOORD2; float4 uv : TEXCOORD3; };
 
             Varyings Vert(Attributes input)
             {
@@ -74,13 +74,13 @@ Shader "Hidden/AgeOfVillages/LeaderClay"
                 float3 c = input.color.rgb * SampleSH(n) * (_Fill * input.uv.x);
                 c += Lamp(input, n, v, key.direction) * key.color * (key.distanceAttenuation * key.shadowAttenuation);
 
-                // The lamps behind only edge the outline: they throw no shadows, so what lies deep must not catch them.
+                // The lamps behind, one on either side, only edge the outline.
                 float edge = saturate((1 - dot(n, v)) * 1.7 - 0.35) * input.uv.x;
                 #if defined(_ADDITIONAL_LIGHTS)
                     uint count = GetAdditionalLightsCount();
                     LIGHT_LOOP_BEGIN(count)
                         Light light = GetAdditionalLight(lightIndex, input.positionWS);
-                        c += Lamp(input, n, v, light.direction) * light.color * (light.distanceAttenuation * edge);
+                        c += Lamp(input, n, v, light.direction) * light.color * (light.distanceAttenuation * edge * (light.direction.x > 0 ? input.uv.z : input.uv.w));
                     LIGHT_LOOP_END
                 #endif
 

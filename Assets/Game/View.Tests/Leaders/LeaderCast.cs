@@ -10,7 +10,8 @@ namespace AgeOfVillages.View.Tests
     {
         /// <summary>
         /// The bust as a mesh: a net drawn over the clay with a knot every step centimetres, scale units a centimetre.
-        /// Colours are linear, the gloss in their alpha; uv holds how open the place lies and how much light goes under it.
+        /// Colours are linear, the gloss in their alpha; uv holds how open the place lies, how much light goes under it, and
+        /// whether the studio's two lamps behind the figure (they throw no shadows of their own) reach it.
         /// </summary>
         public static Mesh Cast(string id, float step, float scale)
         {
@@ -66,7 +67,10 @@ namespace AgeOfVillages.View.Tests
             var places = spots.ToArray();
             var normals = new Vector3[places.Length];
             var colors = new Color[places.Length];
-            var open = new Vector2[places.Length];
+            var open = new Vector4[places.Length];
+            // The lamps as the studio hangs them, seen from the eyes of a figure 82 centimetres tall and turned by 24 degrees.
+            var turned = Quaternion.Euler(0f, 24f, 0f);
+            Vector3 rim = turned * V(65.6f, 28.7f, -73.8f), kick = turned * V(-73.8f, -20.5f, -49.2f);
             Parallel.For(0, places.Length, k =>
             {
                 const float e = 0.05f;
@@ -78,13 +82,25 @@ namespace AgeOfVillages.View.Tests
                 places[k] = p * scale;
                 normals[k] = n;
                 colors[k] = new Color(c.C.x, c.C.y, c.C.z, c.Gloss);
-                open[k] = new Vector2(Clamp(sky, 0.08f, 1f), c.Skin);
+                open[k] = new Vector4(Clamp(sky, 0.08f, 1f), c.Skin, Reach(id, p, n, rim), Reach(id, p, n, kick));
             });
-            return new Mesh
+            var mesh = new Mesh
             {
                 name = id, indexFormat = UnityEngine.Rendering.IndexFormat.UInt32,
-                vertices = places, normals = normals, colors = colors, uv = open, triangles = tris.ToArray(),
+                vertices = places, normals = normals, colors = colors, triangles = tris.ToArray(),
             };
+            mesh.SetUVs(0, open);
+            return mesh;
+        }
+
+        // How much of a lamp's light gets from there to p.
+        static float Reach(string id, Vector3 p, Vector3 n, Vector3 lamp)
+        {
+            var way = (lamp - p).normalized;
+            if (Vector3.Dot(n, way) <= 0f) return 0f;
+            float light = 1f;
+            for (float t = 0.5f; t < 24f && light > 0f; t *= 1.5f) light = Min(light, Clamp01(0.6f + 5f * Bust(id, p + n * 0.15f + way * t).D / t));
+            return light;
         }
 
         static void Knit(List<int> tris, bool outward, int a, int b, int c, int d)

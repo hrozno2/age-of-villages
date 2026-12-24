@@ -109,8 +109,8 @@ namespace AgeOfVillages.View.Tests
 
         static readonly Face hollis = new Face
         {
-            Skin = Hex(0xC99E86), Lips = Hex(0xA2544C), Brows = Hex(0x5E5852), Iris = Hex(0x7890A0), Wide = 0.92f, Neck = 0.8f, Jaw = 4.5f, Chin = -11.6f, ChinWide = 1.2f,
-            Gaunt = 0.32f, Cheek = 1.04f, Nose = 0.98f, NoseWide = 0.8f, Hook = 0.08f, Brow = 0.72f, BrowThick = 0.24f, BrowLift = 0.4f, Lash = 1f, Age = 0.62f, Open = 0.5f, Low = 0.34f, Slant = 0.1f, Mouth = 2.3f, Smile = -0.05f, Lip = 1.25f,
+            Skin = Hex(0xCBA08A), Lips = Hex(0xA8504A), Brows = Hex(0x6A625A), Iris = Hex(0x7890A0), Wide = 0.9f, Neck = 0.72f, Jaw = 3.9f, Chin = -10.9f, ChinWide = 1f,
+            Gaunt = 0.25f, Cheek = 1.08f, Nose = 0.94f, NoseWide = 0.78f, Hook = 0.05f, Brow = 0.6f, BrowThick = 0.22f, BrowLift = 0.6f, Lash = 1f, Age = 0.6f, Open = 0.56f, Low = 0.36f, Slant = 0.12f, Mouth = 2.25f, Smile = 0.05f, Lip = 1.5f, Ear = 0.85f,
         };
 
         static Clay Hollis(Vector3 p)
@@ -118,9 +118,18 @@ namespace AgeOfVillages.View.Tests
             var c = Head(hollis, p);
             // An old scar: a white notch through her left brow.
             if (c.Skin > 0.9f) c.C = Mix(c.C, Hex(0xF0DCCB), 1.4f * Crease(p, V(-3.9f, 1f, 8f), V(-3.2f, 4.2f, 7.4f), 0.26f));
-            // Iron-grey hair cut short at the jaw, tucked behind her ears.
-            float locks = Smax(Egg(p, V(0f, 1.2f, -2.6f), V(8f, 11f, 9.6f)), Max(-p.y - 7.6f, p.z - 2.6f + 0.16f * p.y), 0.8f);
-            c = Join(c, Hair(locks, p, Hex(0x94928E), 0.4f));
+            // Iron-grey hair swept back over her ears into a braid that comes forward over her right shoulder.
+            var iron = Hex(0x9A9893);
+            float locks = Smax(Egg(p, V(0f, 1.6f, -2.8f), V(7.9f, 9.6f, 9.6f)), p.z - 2.8f + 0.42f * Abs(p.y + 1f), 0.8f);
+            c = Join(c, Hair(locks, V(p.y + 0.35f * p.z, p.z, p.x * 0.3f), iron, 0.4f));
+            for (int i = 0; i < 9; i++)
+            {
+                // Each plait lies across the last, left over right and right over left.
+                float k = i / 8f, side = i % 2 == 0 ? 1f : -1f;
+                var at = V(6.6f + 2.6f * Sin(k * 2.4f), -6.5f - 20f * k, -4f + 13.4f * k);
+                float plait = Rod(p, at + V(-1.1f * side, 1.3f, -0.3f), at + V(1.1f * side, -1.3f, 0.5f), 1.75f - 0.6f * k, 1.55f - 0.6f * k);
+                c = Join(c, Hair(plait, V(p.x * side + p.y, p.y - p.x * side, p.z), iron, 0.3f));
+            }
             c = Join(c, Hat(p, 6f, 7f, 0.94f, 0.4f, 15.5f, 16.5f, 0.7f, 0f, Hex(0x40352D), Bone));
             // Reading spectacles pushed up onto the brim.
             var s = Turn(p, V(0f, 8f, 11.6f), 25f, 0f, 0f);
@@ -185,18 +194,20 @@ namespace AgeOfVillages.View.Tests
         static readonly Face spar = new Face
         {
             Skin = Hex(0xD0A48C), Lips = Hex(0xA06A60), Brows = Hex(0xBDB4A8), Iris = Hex(0x5E8AA0), Wide = 0.93f, Jaw = 4f, Chin = -10.4f, ChinWide = 1.2f, Fat = 0.72f,
-            Cheek = 1.12f, Nose = 0.98f, NoseWide = 1.05f, Brow = 0.8f, BrowThick = 0.22f, BrowLift = 0.4f, Lash = 0.7f, Age = 1.1f, Open = 0.56f, Low = 0.42f, Mouth = 2.6f, Smile = 0.45f, Lip = 0.5f, Blush = 1.2f,
+            Cheek = 1.12f, Nose = 0.98f, NoseWide = 1.05f, Brow = 0.8f, BrowThick = 0.22f, BrowLift = 0.4f, Kind = 0.5f, Lash = 0.7f, Age = 1.1f, Open = 0.56f, Low = 0.42f, Mouth = 2.6f, Smile = 0.45f, Lip = 0.5f, Blush = 1.2f, Ear = 0.6f,
         };
 
         static Clay Spar(Vector3 p)
         {
             var c = Head(spar, p);
             // The close leather hood: sewn along the crown, piped round the face, tied at the throat.
-            var leather = Hex(0x8E4A28);
+            var leather = Mix(Hex(0x70402A), Hex(0x3E261C), 0.5f + 0.9f * Rough(p * 0.22f));
             float hood = Smin(Egg(p, V(0f, 3.4f, -1.9f), V(8.2f, 9.6f, 10.2f)), Rod(p, V(0f, -4f, -2.6f), V(0f, -16f, -4f), 7.4f, 9.4f), 2f);
             float face = Egg(p, V(0f, -1.6f, 9f), V(6.2f, 8.4f, 9.5f));
             float shell = Smax(hood, -face, 0.35f) + 0.25f * Bump(p.x, 0.22f) - 0.18f * Bump(Abs(p.x) - 0.7f, 0.3f) + 0.22f * Sin(p.y * 0.9f + Abs(p.x) * 0.5f) * Clamp01((-6f - p.y) * 0.2f);
-            c = Join(c, Cloth(shell, p, leather * (1f - 0.35f * Bump(p.x, 0.3f)), 0.38f));
+            float stitch = Bump(Abs(p.x) - 1.1f, 0.16f) * Clamp01(3f * Sin(p.y * 3.4f + p.z * 3.4f));
+            var worn = Mix(leather, Hex(0xA87850), Clamp01(0.55f * Bump(Abs(p.x) - 0.75f, 0.35f) + 0.8f * (Rough(p * 1.1f) - 0.35f)));
+            c = Join(c, Cloth(shell - 0.1f * stitch + 0.045f * Noise(p * 1.8f), p, Mix(worn * (1f - 0.5f * Bump(p.x, 0.22f)), Bone, stitch), 0.42f));
             c = Join(c, Cloth(Sqrt(Sq(Max(0f, hood + 0.1f)) + face * face) - 0.5f, p, leather * 0.62f, 0.4f));
             var q = V(Abs(p.x), p.y, p.z);
             c = Join(c, Cloth(Min(Egg(p, V(0f, -12.6f, 6.6f), V(1.3f, 1f, 1f)), Rod(q, V(0.5f, -13f, 7f), V(2f, -19.5f, 8.8f), 0.36f, 0.3f)), p, leather * 0.7f, 0.35f));
@@ -264,7 +275,7 @@ namespace AgeOfVillages.View.Tests
         static readonly Face wrack = new Face
         {
             Skin = Hex(0x93A07C), Lips = Hex(0x6E5A58), Brows = Hex(0xC8CDBE), Iris = Hex(0x9CF2A0), Wide = 0.9f, Jaw = 3.9f, Chin = -12f, ChinWide = 0.8f, Gaunt = 0.95f,
-            Cheek = 1.15f, Nose = 1.32f, NoseWide = 1.02f, Hook = 0.95f, Brow = 1.05f, BrowThick = 0.3f, BrowLift = 0.25f, Age = 1.5f, Open = 0.6f, Low = 0.44f, Slant = -0.12f, Mouth = 2.8f, Smile = 0.8f, Lip = 0.4f, Blush = 0.5f, Ear = 1.1f,
+            Cheek = 1.15f, Nose = 1.32f, NoseWide = 1.02f, Hook = 0.95f, Brow = 1.05f, BrowThick = 0.3f, BrowLift = 0.25f, Kind = 0.7f, Age = 1.5f, Open = 0.6f, Low = 0.44f, Slant = -0.12f, Mouth = 2.8f, Smile = 0.8f, Lip = 0.4f, Blush = 0.5f, Ear = 1.1f,
         };
 
         static Clay Wrack(Vector3 p)
@@ -332,7 +343,7 @@ namespace AgeOfVillages.View.Tests
         static readonly Face saelin = new Face
         {
             Skin = Hex(0xDFC4A8), Lips = Hex(0xB87468), Brows = Hex(0x3A2C28), Iris = Hex(0xC79A3A), Wide = 0.88f, Neck = 0.74f, Jaw = 3.5f, Chin = -11f, ChinWide = 0.75f, Gaunt = 0.3f,
-            Cheek = 1.05f, Nose = 0.98f, NoseWide = 0.72f, Brow = 0.62f, BrowThick = 0.2f, BrowLift = 0.55f, Lash = 1f, Age = 0.06f, Open = 0.56f, Low = 0.36f, Slant = 0.2f, Mouth = 2.1f, Smile = 0.05f, Lip = 1.4f, Blush = 0.8f, Point = 1f,
+            Cheek = 1.05f, Nose = 0.98f, NoseWide = 0.72f, Brow = 0.55f, BrowThick = 0.22f, BrowLift = 0.3f, Kind = 0.6f, Lash = 1f, Age = 0.12f, Open = 0.47f, Low = 0.38f, Slant = 0.12f, Mouth = 2.15f, Smile = 0.3f, Lip = 1.4f, Blush = 0.8f, Point = 1f,
         };
 
         static Clay Saelin(Vector3 p)
@@ -346,9 +357,9 @@ namespace AgeOfVillages.View.Tests
             locks = Smax(locks, 0.5f - EarShape(saelin, p), 0.4f);
             c = Join(c, Hair(locks, V(p.z, p.y, p.x * 0.6f), Hex(0x3E3848), 0.4f));
             // The gold circlet with its blue stone.
-            var h = Turn(p, V(0f, 5.8f, -1.8f), -4f, 0f, 0f);
+            var h = Turn(p, V(0f, 6.9f, -1.8f), -4f, 0f, 0f);
             float dip = 1.3f * Exp(-h.x * h.x / 5f) * Clamp01(h.z);
-            c = Join(c, Metal(Smax(Oval(h.x, h.z, 8.5f, 10.7f), Abs(h.y + dip) - 0.42f, 0.15f), p, Gold));
+            c = Join(c, Metal(Smax(Oval(h.x, h.z, 8.4f, 10.5f), Abs(h.y + dip) - 0.42f, 0.15f), p, Gold));
             c = Join(c, M(Egg(h, V(0f, -1.5f, 10.5f), V(0.95f, 1.35f, 0.6f)), Hex(0x2C5AC8) * 1.4f, 0.95f));
             // Robes of lapis with a high gold-edged collar.
             var lapis = Hex(0x2B4696);
