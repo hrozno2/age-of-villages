@@ -81,7 +81,6 @@ namespace AgeOfVillages.Sim
                 var b = s.Buildings[i];
                 var def = d.buildings[b.Def];
                 if (!b.Complete || def.workers <= 0 || b.Owner < 0 || b.Owner >= players) b.Assigned = 0;
-                else if (Stream.On(s) && !b.HandSet && !CanWork(s, d, def, b)) { b.Assigned = 0; b.Opened = false; } // it opens again, and fills, once it has power
                 else if ((!b.HandSet && !CanWork(s, d, def, b)) || Land.Idle(s, d, b) || Outworks.Idle(s, d, b)) b.Assigned = 0;
                 else if (b.Assigned > def.workers) b.Assigned = def.workers;
                 else if (b.Assigned < 0) b.Assigned = 0;
@@ -112,6 +111,7 @@ namespace AgeOfVillages.Sim
                 assigned[b.Owner] -= take;
             }
 
+            if (Stream.On(s)) Stream.Prioritise(s, d, assigned, available); // the core game: the buildings marked Priority first
             if (Stream.On(s)) Stream.Staff(s, d, assigned, available); // the core game: somebody in every soldier building first
             for (int n = 0; n < s.Buildings.Count * (lean ? 2 : 1); n++)
             {
@@ -147,7 +147,7 @@ namespace AgeOfVillages.Sim
             return free > 0 ? free : 0;
         }
 
-        static bool CanWork(MatchState s, GameDefs d, BuildingDef def, Building b)
+        internal static bool CanWork(MatchState s, GameDefs d, BuildingDef def, Building b)
         {
             return (!def.requiresPower || b.Powered) && !Land.Idle(s, d, b) && !Outworks.Idle(s, d, b); // land round: nobody works a spent site, nor by a lost Outpost
         }

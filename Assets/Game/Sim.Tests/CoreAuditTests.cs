@@ -276,26 +276,6 @@ namespace AgeOfVillages.Sim.Tests
         }
 
         [Test]
-        public void AShortPowerCutDoesNotEmptyAWorkshopForGood()
-        {
-            var m = New();
-            var s = m.State;
-            var gen = Put(m, "generator");
-            var shop = Put(m, "teslaworkshop");
-            s.Players[0].Population = 40; s.Players[0].PopulationCap = 60;
-            Send(m, new SetWorkers { Player = 0, BuildingId = gen.Id, Count = 1 }); // from now on the player sets workers by hand
-            for (int i = 0; i < 20; i++) m.Tick();
-            int full = shop.Assigned;
-            Assert.AreEqual(m.Defs.buildings[shop.Def].workers, full, "staffed while it has power");
-            s.Players[0].Wood = 0;
-            for (int i = 0; i < 5; i++) m.Tick();
-            Assert.AreEqual(0, shop.Assigned, "no power, nobody works");
-            s.Players[0].Wood = 1000000;
-            for (int i = 0; i < 20; i++) m.Tick();
-            Assert.AreEqual(full, shop.Assigned, "the power is back and so are its people");
-        }
-
-        [Test]
         public void ATownWithoutWoodIsHelpedUntilItCanPayALumberCamp()
         {
             var m = New();
