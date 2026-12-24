@@ -52,9 +52,9 @@ namespace AgeOfVillages.View
         Vector2 cloudOffset;
         bool built;
 
-        /// <summary>For tests: live lizards and dust devils right now.</summary>
+        /// <summary>For tests: how many lizards there are right now, and where each is.</summary>
         public int LiveLizards { get; private set; }
-        public int LiveDevils { get; private set; }
+        public Vector3 LizardAt(int i) { return lizardMatrices[i].GetPosition(); }
 
         void Awake()
         {
@@ -240,7 +240,6 @@ namespace AgeOfVillages.View
 
         void Devils(MapDef map, Vector3 focus, float now, float dt)
         {
-            int live = 0;
             for (int i = 0; i < devilCount; i++)
             {
                 ref var d = ref devils[i];
@@ -273,9 +272,7 @@ namespace AgeOfVillages.View
                 d.Pos.y = WorldGround.Height(d.Pos.x, d.Pos.z);
                 d.Ps.transform.position = d.Pos;
                 if (age > d.Life - 2f) SetRate(d.Ps, 26f * Mathf.Clamp01((d.Life - age) / 2f));
-                live++;
             }
-            LiveDevils = live;
         }
 
         static void SetEmitting(ParticleSystem ps, bool on)
