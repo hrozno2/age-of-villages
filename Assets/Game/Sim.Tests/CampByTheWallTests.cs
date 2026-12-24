@@ -56,6 +56,25 @@ namespace AgeOfVillages.Sim.Tests
             m.State.Occupancy.Set(b, m.Defs.buildings[def]);
         }
 
+        [Test]
+        public void TheWallClosesWhereTheIdleBuilderStands()
+        {
+            foreach (var layout in new[] { MapLayout.Badlands, MapLayout.AshfallCaldera })
+                for (int k = 0; k < 4; k++)
+                {
+                    var m = New(layout, 1);
+                    var s = m.State;
+                    var line = BotWalls.TownWallOutline(s, m.Defs, 0).Select(kv => kv.Key).ToList();
+                    var stood = line[k * line.Count / 4];
+                    var builder = s.Builders.First(b => b.Owner == 0);
+                    builder.Pos = Geo.TileCenter(stood); // where its last camp left it
+                    m.Enqueue(new BuyTownWall { Player = 0 });
+                    for (int t = 0; t < 2500 && line.Any(x => s.Occupancy.BuildingAt(x) == 0); t++) m.Tick();
+                    Assert.IsEmpty(line.Where(x => s.Occupancy.BuildingAt(x) == 0).Select(x => x.X + "," + x.Y), layout + ": the wall closes though the builder stood on " + stood.X + "," + stood.Y);
+                    Assert.IsTrue(Placement.InZone(s, m.Defs, 0, new TilePos(builder.Pos.X / Geo.Tile, builder.Pos.Y / Geo.Tile)), layout + ": and the builder is inside");
+                }
+        }
+
         [TestCase(MapLayout.Badlands)]
         [TestCase(MapLayout.Splitwater)]
         [TestCase(MapLayout.LongwinterHollow)]

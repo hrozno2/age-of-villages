@@ -622,6 +622,7 @@ namespace AgeOfVillages.Sim
             for (int j = raise; j < ring.Count && gates[j] == gate; j++)
             {
                 var t = ring[j];
+                if (Stream.On(s)) StepAside(s, d, player, t);
                 if (BuildingOn(s, t) != null || Match.UnitOn(s, t) || BuilderOn(s, t)) continue;
                 if (j != raise)
                 {
@@ -808,6 +809,27 @@ namespace AgeOfVillages.Sim
                 }
             at = new TilePos(-1, -1);
             return false;
+        }
+
+        // The core game: the town's own builder, with nothing to build, steps off the wall's line to the nearest free tile
+        // inside it. Before, it stood where its last camp left it and the wall never closed.
+        static void StepAside(MatchState s, GameDefs d, int player, TilePos t)
+        {
+            var inside = InsideWall(s, d, player);
+            if (inside == null) return;
+            foreach (var b in s.Builders)
+            {
+                if (b.Owner != player || b.Queue.Count > 0 || b.Pos.X / Geo.Tile != t.X || b.Pos.Y / Geo.Tile != t.Y) continue;
+                for (int reach = 1; reach <= 4; reach++)
+                    for (int y = t.Y - reach; y <= t.Y + reach; y++)
+                        for (int x = t.X - reach; x <= t.X + reach; x++)
+                        {
+                            if (!Placement.Walkable(s, x, y) || !inside[y * s.Map.Width + x]) continue;
+                            b.Pos = Geo.TileCenter(new TilePos(x, y));
+                            b.Path = null;
+                            return;
+                        }
+            }
         }
 
         static bool BuilderOn(MatchState s, TilePos t)
