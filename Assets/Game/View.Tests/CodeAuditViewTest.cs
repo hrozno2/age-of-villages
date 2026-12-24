@@ -7,6 +7,7 @@ using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.TestTools;
 using UnityEngine.UIElements;
+using Stream = AgeOfVillages.Sim.Stream;
 
 namespace AgeOfVillages.View.Tests
 {
@@ -15,7 +16,6 @@ namespace AgeOfVillages.View.Tests
     public class CodeAuditViewTest
     {
         string rootBefore, folder;
-        SkirmishSetup lastBefore;
 
         [SetUp]
         public void OwnFolder()
@@ -24,14 +24,13 @@ namespace AgeOfVillages.View.Tests
             folder = Path.Combine(Application.temporaryCachePath, "code-audit");
             if (Directory.Exists(folder)) Directory.Delete(folder, true);
             SaveSlots.RootOverride = folder;
-            lastBefore = SkirmishSetup.Last;
         }
 
         [TearDown]
         public void PutBack()
         {
             SaveSlots.RootOverride = rootBefore;
-            SkirmishSetup.Last = lastBefore;
+            MatchLaunch.PendingLoad = null;
         }
 
         static MatchSession Core()
@@ -45,11 +44,10 @@ namespace AgeOfVillages.View.Tests
             var saved = Core();
             for (int i = 0; i < 30; i++) saved.Step();
             SaveSlots.Write(SaveSlots.Quick, SaveFile.From(saved));
-            SkirmishSetup.Last = null;
-            yield return MatchScene.Load(MapLayout.Badlands);
+            MatchLaunch.StartLoad(SaveSlots.Quick); // as the menu's Continue
+            yield return null; yield return null;
             yield return SimWait.SceneStarted();
             var runner = Object.FindAnyObjectByType<MatchRunner>();
-            runner.Load(SaveSlots.Quick);
             for (int i = 0; i < 600 && runner.IsLoading; i++) yield return null;
             Assert.IsTrue(Stream.On(runner.Match.State), "the core match is loaded");
             Assert.AreEqual(Snapshot.Fingerprint(Core().Match.Defs), Snapshot.Fingerprint(runner.Match.Defs), "loaded with the data a new core match has");
@@ -88,8 +86,8 @@ namespace AgeOfVillages.View.Tests
             input.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
             try
             {
-                SkirmishSetup.Last = new SkirmishSetup { HouseRules = Stream.Id };
-                yield return MatchScene.Load(MapLayout.Badlands);
+                MatchLaunch.StartSkirmish(new SkirmishSetup { HouseRules = Stream.Id });
+                yield return null; yield return null;
                 yield return SimWait.SceneStarted();
                 var camera = Object.FindAnyObjectByType<RtsCamera>();
                 var placement = Object.FindAnyObjectByType<PlacementController>();
