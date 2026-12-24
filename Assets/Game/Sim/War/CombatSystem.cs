@@ -271,7 +271,7 @@ namespace AgeOfVillages.Sim
             {
                 var b = s.Buildings[i];
                 if (!Sides.Hostile(s, b.Owner, u.Owner) || b.Hp <= 0) continue;
-                bool isTower = d.buildings[b.Def].towerDamage > 0 || (PaceSystem.On(s) && TownLandmarks.IndexOf(d, b.Def) >= 0), isHall = b.Def == hallDef;
+                bool isTower = d.buildings[b.Def].towerDamage > 0 || (PaceSystem.On(s) && TownLandmarks.IndexOf(d, b.Def) >= 0) || d.buildings[b.Def].id == Stream.CampId, isHall = b.Def == hallDef;
                 if (!isTower && !isHall) continue;
                 var aim = MovementSystem.NearestPoint(d, b, u.Pos);
                 long dist = Geo.DistSq(u.Pos, aim);
@@ -405,6 +405,7 @@ namespace AgeOfVillages.Sim
         static void RemoveDeadBuildings(MatchState s, GameDefs d, int hallDef)
         {
             int kept = 0;
+            List<Building> fell = null;
             for (int i = 0; i < s.Buildings.Count; i++)
             {
                 var b = s.Buildings[i];
@@ -421,6 +422,7 @@ namespace AgeOfVillages.Sim
                         HeroRewards.TowerFell(s, d, p);
                     }
                 s.Occupancy.Clear(b, d.buildings[b.Def]);
+                if (Stream.On(s)) (fell ?? (fell = new List<Building>())).Add(b);
                 for (int k = 0; k < s.Builders.Length; k++)
                 {
                     var queue = s.Builders[k].Queue;
@@ -429,6 +431,7 @@ namespace AgeOfVillages.Sim
                 }
             }
             s.Buildings.RemoveRange(kept, s.Buildings.Count - kept);
+            if (fell != null) foreach (var b in fell) Stream.Fell(s, d, b); // the core game: a won trail's camp
         }
     }
 }

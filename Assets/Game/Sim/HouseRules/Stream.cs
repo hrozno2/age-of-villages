@@ -21,7 +21,8 @@ namespace AgeOfVillages.Sim
         public int rewardPercent;
         /// <summary>Percent more health and damage of a building's soldiers for each level above its first.</summary>
         public int levelPercent;
-        public int tryNoCamp, tryTowerPercent; // for one batch only
+        /// <summary>The camp a town gets where the enemy's inner tower stood, once both towers of that trail are down.</summary>
+        public BuildingDef camp;
         /// <summary>Everything onto one trail: how long, and the wait from its start to the next.</summary>
         public int allTicks, allWaitTicks;
         /// <summary>The bot throws everything onto one trail from this tick on.</summary>
@@ -105,7 +106,7 @@ namespace AgeOfVillages.Sim
     /// </summary>
     public static class Stream
     {
-        public const string Id = "stream";
+        public const string Id = "stream", CampId = "camp";
 
         public static bool On(MatchState s) { return HouseRules.On(s, HouseRule.Stream); }
 
@@ -119,6 +120,7 @@ namespace AgeOfVillages.Sim
             StreamPlaces.Extend(d);
             StreamMills.Extend(d);
             StreamItems.Extend(d);
+            if (DefIndex.Building(d, CampId) < 0) d.buildings.Add(d.houseRules.stream.camp);
         }
 
         internal static void Init(MatchState s, GameDefs d)
@@ -357,17 +359,37 @@ namespace AgeOfVillages.Sim
             return n < 0 ? 0 : n;
         }
 
-        /// <summary>
-        /// The player's camp on this trail: where the enemy's inner tower stood, once both of its towers there are down.
-        /// New soldiers for the trail start from it, so a won trail is not walked again from home. False with no camp.
-        /// </summary>
-        public static bool Camp(MatchState s, GameDefs d, int player, int lane, out TilePos at)
+        /// <summary>The player's camp on this trail, or null: its soldiers for the trail start there while it stands.</summary>
+        public static Building Camp(MatchState s, GameDefs d, int player, int lane)
         {
-            at = default(TilePos);
-            if (d.houseRules.stream.tryNoCamp > 0 || FallenTowers(s, d, player, lane) < 2) return false;
-            foreach (var t in s.Map.LaneTowers)
-                if (t.Lane == lane && t.Tier == 2 && Sides.Hostile(s, t.Owner, player)) { at = t.Origin; return true; }
-            return false;
+            foreach (var b in s.Buildings) if (b.Owner == player && b.Lane == lane && b.Hp > 0 && d.buildings[b.Def].id == CampId) return b;
+            return null;
+        }
+
+        /// <summary>
+        /// A building is gone. The last tower of a trail: the other side pitches its camp where the inner one stood. A camp
+        /// that is torn down stays down.
+        /// </summary>
+        internal static void Fell(MatchState s, GameDefs d, Building b)
+        {
+            if (d.buildings[b.Def].id == CampId) { CampNews(s, HouseRuleEventKind.CampDown, b); return; }
+            int tier = d.buildings[b.Def].laneTier, foe = Sides.Rival(s, b.Owner);
+            if ((tier != 1 && tier != 2) || FallenTowers(s, d, foe, b.Lane) < 2 || Camp(s, d, foe, b.Lane) != null) return;
+            foreach (var site in s.Map.LaneTowers)
+            {
+                if (site.Owner != b.Owner || site.Lane != b.Lane || site.Tier != 2) continue;
+                var def = d.houseRules.stream.camp;
+                var camp = new Building { Id = s.NextEntityId++, Owner = foe, Lane = site.Lane, Def = DefIndex.Building(d, CampId), Origin = site.Origin, Hp = def.hp, BuildProgress = def.buildTicks, Complete = true };
+                s.Buildings.Add(camp);
+                s.Occupancy.Set(camp, def);
+                CampNews(s, HouseRuleEventKind.CampUp, camp);
+                return;
+            }
+        }
+
+        static void CampNews(MatchState s, HouseRuleEventKind kind, Building camp)
+        {
+            s.HouseRules.Add(new HouseRuleEvent { Tick = s.Tick, Kind = kind, Player = camp.Owner, Hero = camp.Lane, At = Geo.TileCenter(camp.Origin) });
         }
 
         /// <summary>Whether the building sends soldiers now: finished, staffed, and powered if it needs that.</summary>
@@ -387,14 +409,15 @@ namespace AgeOfVillages.Sim
         /// <summary>A soldier of this kind out of the building's door, or from the town's camp on this trail, as strong as the building makes it; null with no room.</summary>
         internal static Unit Field(MatchState s, GameDefs d, Building b, int lane, int unit)
         {
-            var def = d.buildings[b.Def];
-            var door = Camp(s, d, b.Owner, lane, out var camp) ? camp : new TilePos(b.Origin.X + def.width / 2, b.Origin.Y + def.height / 2);
+            var from = Camp(s, d, b.Owner, lane) ?? b;
+            var def = d.buildings[from.Def];
+            var door = new TilePos(from.Origin.X + def.width / 2, from.Origin.Y + def.height / 2);
             if (!WaveSystem.FreeTileNear(s, d, b.Owner, lane, door, new List<TilePos>(), out var tile)) return null;
             // A place in the old board's shape, so heroes' bonds and the lanes' formations know the soldier's row and trail.
             string row = d.units[unit].preferredRow;
             int line = row == "Back" ? d.rules.boardRows - 1 : row == "Middle" ? d.rules.boardRows / 2 : 0;
             int wide = Math.Max(1, d.rules.boardCols / Lanes.Count(s.Map));
-            int better = d.houseRules.stream.levelPercent * (TownTech.Level(s, b) - 1) + d.houseRules.stream.tryTowerPercent * FallenTowers(s, d, b.Owner, lane);
+            int better = d.houseRules.stream.levelPercent * (TownTech.Level(s, b) - 1);
             var kind = StreamKinds.Of(d, unit);
             if (kind != null) better += StreamKinds.SchoolPercent(s, d, b.Owner, kind.school);
             int hpBetter = better + StreamUpgrades.Percent(s, d, b.Owner, kind, "hp"), dmgBetter = better + StreamUpgrades.Percent(s, d, b.Owner, kind, "damage");

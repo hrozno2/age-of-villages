@@ -143,29 +143,59 @@ namespace AgeOfVillages.Sim.Tests
             Assert.AreEqual(0, Stream.FallenTowers(m.State, m.Defs, 1, 1), "not for the side that lost it");
         }
 
+        // Player 0 brings down both towers of the middle trail; returns the camp it pitches there.
+        static Building Won(Match m)
+        {
+            var s = m.State;
+            foreach (int tier in new[] { 1, 2 })
+            {
+                Assert.IsNull(Stream.Camp(s, m.Defs, 0, 1), "not while a tower stands");
+                s.Buildings.First(b => b.Owner == 1 && b.Lane == 1 && m.Defs.buildings[b.Def].laneTier == tier).Hp = 0;
+                m.Tick();
+            }
+            return Stream.Camp(s, m.Defs, 0, 1);
+        }
+
         [Test]
-        public void WithBothTowersOfATrailDownSoldiersForItStartFromTheCampThere()
+        public void WithBothTowersOfATrailDownSoldiersForItStartFromACampThere()
         {
             var m = New();
-            var b = Put(m, 0, "sheriff");
-            m.Enqueue(new SetBuildingLane { Player = 0, BuildingId = b.Id, Lane = 1 });
-            var towers = m.State.Buildings.Where(x => x.Owner == 1 && x.Lane == 1 && m.Defs.buildings[x.Def].laneTier > 0).OrderBy(x => m.Defs.buildings[x.Def].laneTier).ToList();
-            Assert.AreEqual(2, towers.Count);
-            var inner = Geo.TileCenter(towers[1].Origin);
-            towers[0].Hp = 0;
-            m.Tick();
-            Assert.IsFalse(Stream.Camp(m.State, m.Defs, 0, 1, out _), "one tower still stands");
-            towers[1].Hp = 0;
-            m.Tick();
-            Assert.IsTrue(Stream.Camp(m.State, m.Defs, 0, 1, out var camp));
-            Assert.AreEqual(towers[1].Origin, camp);
-            Assert.IsFalse(Stream.Camp(m.State, m.Defs, 0, 0, out _), "not on the other trails");
-            Assert.IsFalse(Stream.Camp(m.State, m.Defs, 1, 1, out _), "not for the town that lost them");
+            var home = Put(m, 0, "sheriff");
+            m.Enqueue(new SetBuildingLane { Player = 0, BuildingId = home.Id, Lane = 1 });
+            var camp = Won(m);
+            Assert.IsNotNull(camp);
+            Assert.AreEqual(m.State.Map.LaneTowers.First(t => t.Owner == 1 && t.Lane == 1 && t.Tier == 2).Origin, camp.Origin);
+            Assert.IsNull(Stream.Camp(m.State, m.Defs, 0, 0), "not on the other trails");
+            Assert.IsNull(Stream.Camp(m.State, m.Defs, 1, 1), "not for the town that lost them");
+            Assert.AreEqual(HouseRuleEventKind.CampUp, m.State.HouseRules.Events.Last().Kind, "the view is told");
+            Assert.Less(Far(m, camp), 4, "it starts at the camp");
+        }
+
+        [Test]
+        public void ACampTheEnemyTearsDownStaysDownAndSoldiersWalkFromHomeAgain()
+        {
+            var m = New();
+            var home = Put(m, 0, "sheriff");
+            m.Enqueue(new SetBuildingLane { Player = 0, BuildingId = home.Id, Lane = 1 });
+            var camp = Won(m);
+            var raider = TestWorld.SpawnUnit(m, 1, "deputy", new TilePos(camp.Origin.X - 1, camp.Origin.Y));
+            raider.Lane = 1; raider.Hp = raider.MaxHp = 1000000;
+            for (int i = 0; i < 6000 && Stream.Camp(m.State, m.Defs, 0, 1) != null; i++) m.Tick();
+            Assert.IsNull(Stream.Camp(m.State, m.Defs, 0, 1), "an enemy soldier beside it tears it down");
+            Assert.IsTrue(m.State.HouseRules.Events.Any(e => e.Kind == HouseRuleEventKind.CampDown));
+            Run(m, 20);
+            Assert.IsNull(Stream.Camp(m.State, m.Defs, 0, 1), "and it stays down");
+            Assert.Less(Far(m, home), 4, "back out of the building's own door");
+        }
+
+        // Tiles from the place to where the next soldier of player 0 comes out.
+        static int Far(Match m, Building from)
+        {
             int last = m.State.NextEntityId;
             Unit first = null;
-            for (int i = 0; i < 600 && first == null; i++) { m.Tick(); first = m.State.Units.Find(u => u.Id >= last && u.Owner == 0 && !u.IsHero); }
+            for (int i = 0; i < 900 && first == null; i++) { m.Tick(); first = m.State.Units.Find(u => u.Id >= last && u.Owner == 0 && !u.IsHero); }
             Assert.IsNotNull(first);
-            Assert.Less(Geo.DistSq(first.Pos, inner), 16L * Geo.Tile * Geo.Tile, "it starts at the camp");
+            return (int)System.Math.Sqrt(Geo.DistSq(first.Pos, Geo.TileCenter(from.Origin))) / Geo.Tile;
         }
 
         [Test]

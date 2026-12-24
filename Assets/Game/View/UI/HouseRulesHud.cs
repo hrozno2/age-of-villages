@@ -186,6 +186,12 @@ namespace AgeOfVillages.View
                 case HouseRuleEventKind.Stampede:
                     Post(e.Player, ours ? "Stampede!" : "Enemy stampede!", e.Gold + " riders charge down the " + StreamActions.LaneName(e.Hero));
                     return true;
+                case HouseRuleEventKind.CampUp:
+                    Post(e.Player, ours ? "Our camp is up" : "Enemy camp!", (ours ? "Our" : "Their") + " soldiers for the " + StreamActions.LaneName(e.Hero) + " start there now" + (ours ? "" : ": tear it down"));
+                    return true;
+                case HouseRuleEventKind.CampDown:
+                    Post(e.Player, ours ? "Our camp is down" : "Enemy camp torn down", (ours ? "Our" : "Their") + " soldiers for the " + StreamActions.LaneName(e.Hero) + " walk from home again");
+                    return true;
                 case HouseRuleEventKind.Revived:
                     if (ours) Post(e.Player, "Revival Tent", "a fallen soldier is back on its feet at home"); // said again only after a while (the feed's repeat)
                     return true;
