@@ -56,7 +56,11 @@ namespace AgeOfVillages.Sim
         {
             switch (c)
             {
-                case PlaceBuilding pb: return pb.Def >= 0 && pb.Def < d.buildings.Count ? d.buildings[pb.Def].costGold * 1000L : 0;
+                case PlaceBuilding pb:
+                    if (pb.Def < 0 || pb.Def >= d.buildings.Count) return 0;
+                    if (!Stream.On(s)) return d.buildings[pb.Def].costGold * 1000L;
+                    FactionSystem.BuildingCost(s, d, player, pb.Def, out _, out int gold);
+                    return gold * 1000L;
                 case BuyHallTier _: return TownTech.TierPrice(d, TownTech.HallTier(s, player) + 1).Gold * 1000L;
                 case StartResearch sr: return TownTech.ResearchPrice(d, sr.Research).Gold * 1000L;
                 case BuyLevel bl:

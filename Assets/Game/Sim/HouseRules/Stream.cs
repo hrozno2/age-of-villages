@@ -415,10 +415,10 @@ namespace AgeOfVillages.Sim
         /// The bot's next building once its build order is done: a turret while it has fewer than half as many as soldier
         /// buildings, else a kind of soldier building or workshop it lacks, else another copy of the cheapest, else nothing.
         /// </summary>
-        public static int BotNextBuilding(MatchState s, GameDefs d, int player)
+        public static int BotNextBuilding(MatchState s, GameDefs d, int player, Func<int, bool> hasSite)
         {
             var r = d.houseRules.stream;
-            int place = StreamPlaces.BotNext(s, d, player); // the University, Monastery, Station and Jail, once each
+            int place = StreamPlaces.BotNext(s, d, player, hasSite); // the University, Monastery, Station and Jail, once each
             if (place >= 0) return place;
             int posts = 0, towers = 0;
             foreach (var b in s.Buildings)
@@ -429,13 +429,13 @@ namespace AgeOfVillages.Sim
                 }
             int tower = DefIndex.Building(d, "watchtower");
             bool rich = s.Players[player].Gold > 1500000 && s.Players[player].Wood > 1000000;
-            if (tower >= 0 && (towers < posts / 2 || rich) && towers < FortSystem.TowerCap(s, d)) return tower;
+            if (tower >= 0 && hasSite(tower) && (towers < posts / 2 || rich) && towers < FortSystem.TowerCap(s, d)) return tower;
             int best = -1, bestCost = int.MaxValue;
             for (int pass = 0; pass < 2; pass++)
             {
                 for (int def = 0; def < d.buildings.Count; def++)
                 {
-                    if (!Counted(d, def) || !Offered(s, d, def, player) || AtCap(s, d, player, def) || BuildBoard.HallTierFor(s, d, player, def) > TownTech.HallTier(s, player)) continue;
+                    if (!Counted(d, def) || !hasSite(def) || !Offered(s, d, def, player) || AtCap(s, d, player, def) || BuildBoard.HallTierFor(s, d, player, def) > TownTech.HallTier(s, player)) continue;
                     if (pass == 0 && Copies(s, player, def) > 0) continue; // first the kinds it lacks
                     FactionSystem.BuildingCost(s, d, player, def, out int wood, out int gold);
                     if (wood + gold < bestCost) { best = def; bestCost = wood + gold; }

@@ -490,13 +490,13 @@ namespace AgeOfVillages.Sim
         // ---------------- The bot ----------------
 
         /// <summary>The bot's next special building: the first of these it lacks and may place now, or -1.</summary>
-        public static int BotNext(MatchState s, GameDefs d, int player)
+        public static int BotNext(MatchState s, GameDefs d, int player, Func<int, bool> hasSite)
         {
             if (!Has(d)) return -1;
             foreach (var p in Rules(d).list)
             {
                 int def = DefIndex.Building(d, p.id);
-                if (def < 0 || BuildBoard.HallTierFor(s, d, player, def) > TownTech.HallTier(s, player) || !Stream.Offered(s, d, def, player)) continue;
+                if (def < 0 || !hasSite(def) || BuildBoard.HallTierFor(s, d, player, def) > TownTech.HallTier(s, player) || !Stream.Offered(s, d, def, player)) continue;
                 bool has = false;
                 foreach (var b in s.Buildings) if (b.Owner == player && b.Def == def) { has = true; break; }
                 if (!has) return def;

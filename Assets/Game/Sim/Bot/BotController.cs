@@ -128,7 +128,6 @@ namespace AgeOfVillages.Sim
             Walls.Focus = focus != null ? focus.id : null;
             Walls.Think(player, m, output);
             if (GuardsHoldings) Holdings.Think(player, m, output);
-            Stream.Bot(s, d, player, output); // the core game: trails, levels, buffs, everything onto one trail
             bool placedAsk = false;
             if (!Stream.On(s)) // the core game has only its own build order
             {
@@ -142,6 +141,7 @@ namespace AgeOfVillages.Sim
                 if (!placedAsk) placedAsk = LedgerBuild(s, d, output); // peoples round: the Hag Covens' Ledger House (BotBargains.cs)
             }
             if (!placedAsk && !Gather(s, d, output)) Build(s, d, output);
+            Stream.Bot(s, d, player, output); // the core game: trails, levels, buffs, everything onto one trail; after the building, whose step is gone when a level takes its money
             SellWood(s, d, output);
             MarketSystem.BotThink(s, d, player, output); // market round: banked gold buys wood or food (Badlands)
             FillBoard(s, d, output);
@@ -377,7 +377,7 @@ namespace AgeOfVillages.Sim
                     return def;
                 step++;
             }
-            if (Stream.On(s)) { int more = Stream.BotNextBuilding(s, d, player); if (more >= 0 && MaySite(s, more)) { fromOrder = false; return more; } } // the core game: past its order, it keeps building
+            if (Stream.On(s)) { int more = Stream.BotNextBuilding(s, d, player, def => MaySite(s, def)); if (more >= 0) { fromOrder = false; return more; } } // the core game: past its order, it keeps building
             return -1;
         }
 
