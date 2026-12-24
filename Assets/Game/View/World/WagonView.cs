@@ -81,7 +81,7 @@ namespace AgeOfVillages.View
                     if (dir.sqrMagnitude > 9f) t.position = target;
                     else t.position = Vector3.MoveTowards(t.position, target, Mathf.Max(step, dir.magnitude * 0.2f));
                     if (dir.sqrMagnitude > 1e-4f) t.rotation = Quaternion.Slerp(t.rotation, Quaternion.LookRotation(new Vector3(dir.x, 0f, dir.z)), 0.25f);
-                    if (sees && rigs.TryGetValue(cart.Id, out var r)) 
+                    if (sees && rigs.TryGetValue(cart.Id, out var r))
                     {
                         Animate(r, t, cart.Items.Count);
                         if (p == 0) { CratesShown = Mathf.Min(cart.Items.Count, r.Crates.Length); WheelTurn = r.Rolled; }

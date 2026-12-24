@@ -63,7 +63,7 @@
   },
   "alerts": [
     { "kind": "tower", "enemyChip": "They took a tower", "enemyTitle": "Your {lane} tower falls", "enemyMeaning": "Their soldiers start from that spot now. Outnumber them on it to win it back.",
-      "ownChip": "Tower taken", "ownTitle": "Their {lane} tower falls", "ownMeaning": "The spot is yours: your soldiers on this trail start from there now." },
+      "ownChip": "Tower taken", "ownTitle": "Their {lane} tower falls", "ownMeaning": "Your people set up camp on the spot: your soldiers for this trail start from it now." },
     { "kind": "building", "enemyChip": "They built a {name}", "enemyTitle": "The enemy finished a {name}", "enemyMeaning": "Their heroes grow stronger from it. Answer it or hit it.",
       "ownChip": "{name} finished", "ownTitle": "Your {name} stands", "ownMeaning": "Your heroes can use what it gives them now." },
     { "kind": "signature", "enemyChip": "Enemy signature", "enemyTitle": "{hero} completes {name}", "enemyMeaning": "That hero now fights at full strength. Do not meet it alone.",
