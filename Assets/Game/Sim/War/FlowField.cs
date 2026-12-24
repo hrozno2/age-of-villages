@@ -580,7 +580,8 @@ namespace AgeOfVillages.Sim
             var ids = s.Occupancy.Ids;
             for (int i = 0; i < n; i++) Tiles[i] = terrainCosts[(int)tiles[i]] * 4 + (ids[i] == 0 ? 2 : 0);
             if (map.Features != null && map.Features.AnyBlockedNow) // maps round: no corner of water or mesa
-                for (int i = 0; i < n; i++) if (map.Features.BlockedAt(i % width, i / width)) Tiles[i] &= ~2;
+                for (int y = 0, i = 0; y < map.Height; y++)
+                    for (int x = 0; x < width; x++, i++) if (map.Features.BlockedAt(x, y)) Tiles[i] &= ~2;
             int enemyCost = d.rules.enemyBuildingPathCost;
             for (int b = 0; b < s.Buildings.Count; b++)
             {
