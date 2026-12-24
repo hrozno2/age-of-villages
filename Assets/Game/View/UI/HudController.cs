@@ -439,6 +439,7 @@ namespace AgeOfVillages.View
         {
             var own = CoreStats.Building(d, def.id);
             string text = own != null ? "\n" + CoreStats.Resists(own) : "";
+            if (def.laneTier > 0) text += "\nHeroes barely hurt it without soldiers beside them"; // LaneSystem.LoneHeroDamage
             int u = string.IsNullOrEmpty(def.unlocksUnit) ? -1 : DefIndex.Unit(d, def.unlocksUnit);
             if (u < 0) return text;
             var unit = d.units[u];

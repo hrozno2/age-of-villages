@@ -38,7 +38,7 @@ namespace AgeOfVillages.Sim
         public int sundownTicks;
         /// <summary>Integration pass: percent of the damage a lane tower (tier 1, 2) and the hall (tier 3) take on a map with lanes; 0 means 100.</summary>
         public int structureDamagePercent, hallDamagePercent;
-        /// <summary>On a map with one road, where all five heroes meet every tower together: the percent of a hero's damage
+        /// <summary>In the core game, and on a map with one road: the percent of a hero's damage
         /// a tower or hall takes while none of the hero's soldiers stands within loneHeroRange (milli-tiles); 0 means 100.</summary>
         public int loneHeroStructurePercent, loneHeroRange;
         /// <summary>Neutral camps (see <see cref="Camps"/>): the monsters, the camp kinds (the boss is one), how far a camp
@@ -124,12 +124,12 @@ namespace AgeOfVillages.Sim
             return (int)((long)damage * p / 100);
         }
 
-        /// <summary>A hero's damage to a tower or hall with no soldiers of its own beside it, on a map with one road.</summary>
+        /// <summary>A hero's damage to a tower or hall with no soldiers of its own beside it, in the core game and on a map with one road.</summary>
         public static int LoneHeroDamage(MatchState s, GameDefs d, Unit u, Building b, int damage)
         {
             int p = d.lane == null ? 0 : d.lane.loneHeroStructurePercent;
             if (p <= 0 || damage <= 0 || !u.IsHero || d.buildings[b.Def].laneTier <= 0) return damage;
-            if (s.Map.Lanes == null || s.Map.Lanes.Length != 1 || !EndingRulesApply(s)) return damage;
+            if (s.Map.Lanes == null || (s.Map.Lanes.Length != 1 && !Stream.On(s)) || !EndingRulesApply(s)) return damage;
             long reach = (long)d.lane.loneHeroRange * d.lane.loneHeroRange;
             for (int i = 0; i < s.Units.Count; i++)
             {
