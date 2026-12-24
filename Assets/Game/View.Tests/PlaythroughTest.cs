@@ -140,7 +140,8 @@ namespace AgeOfVillages.View.Tests
                 var f = runner.Match.State;
                 end = f.Winner + " at t" + f.Tick + " (" + (f.Tick / 600) + " min), " + presses + " presses, " + (int)(Time.realtimeSinceStartup - started) + " s";
                 if (f.Winner == Winner.None && f.Tick >= GiveUpTick) problems.Add("no winner by t" + GiveUpTick);
-                // The end screen comes up and the game goes on drawing.
+                // The end screen comes up (a Town Hall is seen to fall first) and the game goes on drawing.
+                yield return new WaitForSecondsRealtime(3.5f);
                 for (int i = 0; i < 120; i++) yield return null;
                 Shot(Path.Combine(dir, name + "-end.png"));
             }
