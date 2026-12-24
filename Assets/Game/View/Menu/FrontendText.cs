@@ -17,11 +17,11 @@ namespace AgeOfVillages.View
         public string id, name, line;
     }
 
-    /// <summary>How a people plays, in a line; mechanic and line: its one mechanic in the core game.</summary>
+    /// <summary>Setup round: how a people plays, in a line (the trait and mechanics themselves come from defs.json).</summary>
     [Serializable]
     public sealed class PeopleLine
     {
-        public string id, plays, mechanic, line;
+        public string id, plays;
     }
 
     /// <summary>
@@ -96,8 +96,12 @@ namespace AgeOfVillages.View
             return new NamedLine { id = id, name = d.ToString(), line = "" };
         }
 
-        /// <summary>How this people plays; an empty line when the text file has none for it.</summary>
-        public PeopleLine People(string raceId) { return peoples.Find(p => p.id == raceId) ?? new PeopleLine { plays = "", mechanic = "", line = "" }; }
+        /// <summary>How this people plays, or "" when the text file has no line for it.</summary>
+        public string Plays(string raceId)
+        {
+            foreach (var p in peoples) if (p != null && p.id == raceId) return p.plays ?? "";
+            return "";
+        }
 
         public string Level(int level)
         {

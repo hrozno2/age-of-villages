@@ -71,6 +71,9 @@ namespace AgeOfVillages.Sim
         public SquadPathRules squad;
         /// <summary>The build board (see BuildBoard).</summary>
         public BoardRules board;
+        /// <summary>The Orcs' Ruckus and the Elves' Groves (see StreamOrcs, StreamElves).</summary>
+        public RuckusRules ruckus;
+        public StreamGroveRules groves;
     }
 
     /// <summary>A soldier building's place in the stream: the trail it sends to and the ticks until its next soldier.</summary>
@@ -84,6 +87,13 @@ namespace AgeOfVillages.Sim
     public sealed class SetBuildingLane : Command
     {
         public int BuildingId, Lane;
+    }
+
+    /// <summary>The core game: marks one of the player's buildings that take workers as Priority, or clears the mark.</summary>
+    public sealed class SetPriority : Command
+    {
+        public int BuildingId;
+        public bool On;
     }
 
     /// <summary>Sends every new soldier of the town down one trail for a while.</summary>
@@ -128,6 +138,7 @@ namespace AgeOfVillages.Sim
             st.AllLane = new int[n]; st.AllTicks = new int[n]; st.AllWait = new int[n]; st.FreeBuilding = new int[n];
             BuildBoard.Init(s);
             StreamStats.Init(s, d);
+            StreamRaces.Init(s);
         }
 
         /// <summary>The trail the building sends to when nothing overrides it, or -1 for a building outside the stream.</summary>
@@ -149,7 +160,36 @@ namespace AgeOfVillages.Sim
         {
             string id = d.buildings[def].id;
             if (!On(s)) return !StreamKinds.Own(d, id);
+            if (player >= 0 && StreamElves.IsGrove(d, def) && !StreamRaces.Is(s, d, player, StreamRaces.Elf)) return false;
             return (d.houseRules.stream.buildings.Contains(id) || StreamKinds.Own(d, id)) && (player < 0 || BuildBoard.Opens(s, d, player, id));
+        }
+
+        /// <summary>
+        /// Owner, 24 Dec: no workers by hand in the core game, only a Priority mark. Every marked building that can work
+        /// is filled first, from the free people or, with none left, one at a time from the unmarked workplace that has
+        /// the most.
+        /// </summary>
+        internal static void Prioritise(MatchState s, GameDefs d, int[] assigned, int[] available)
+        {
+            foreach (var b in s.Buildings)
+            {
+                if (!b.Priority || b.HandSet || !b.Complete || b.Owner < 0 || b.Owner >= available.Length || !EconomySystem.CanWork(s, d, d.buildings[b.Def], b)) continue;
+                b.Opened = true;
+                while (b.Assigned < d.buildings[b.Def].workers)
+                {
+                    if (available[b.Owner] <= assigned[b.Owner])
+                    {
+                        Building from = null;
+                        foreach (var o in s.Buildings)
+                            if (o.Owner == b.Owner && !o.Priority && !o.HandSet && o.Assigned > 0 && (from == null || o.Assigned > from.Assigned)) from = o;
+                        if (from == null) break;
+                        from.Assigned--;
+                        assigned[b.Owner]--;
+                    }
+                    b.Assigned++;
+                    assigned[b.Owner]++;
+                }
+            }
         }
 
         /// <summary>
@@ -166,7 +206,7 @@ namespace AgeOfVillages.Sim
                 {
                     Building from = null;
                     foreach (var o in s.Buildings)
-                        if (o.Owner == b.Owner && !o.HandSet && o.Assigned > 1 && (from == null || o.Assigned > from.Assigned)) from = o;
+                        if (o.Owner == b.Owner && !o.HandSet && !o.Priority && o.Assigned > 1 && (from == null || o.Assigned > from.Assigned)) from = o;
                     if (from == null) continue;
                     from.Assigned--;
                     assigned[b.Owner]--;
@@ -203,7 +243,7 @@ namespace AgeOfVillages.Sim
         /// <summary>Whether the town has as many of this building as it may.</summary>
         public static bool AtCap(MatchState s, GameDefs d, int player, int def)
         {
-            return On(s) && ((Counted(d, def) && Copies(s, player, def) >= d.houseRules.stream.kindCap) || StreamPlaces.AtCap(s, d, player, def));
+            return On(s) && ((Counted(d, def) && Copies(s, player, def) >= d.houseRules.stream.kindCap) || StreamPlaces.AtCap(s, d, player, def) || (StreamElves.IsGrove(d, def) && StreamElves.Count(s, d, player) >= StreamElves.Most(s, d, player)));
         }
 
         /// <summary>Whether the player's next soldier building costs nothing.</summary>
@@ -215,7 +255,9 @@ namespace AgeOfVillages.Sim
         /// <summary>A building was placed: a soldier building gets its trail, the middle one first, then the others in turn.</summary>
         internal static void Placed(MatchState s, GameDefs d, Building b)
         {
-            if (!On(s) || !Trains(d, b.Def)) return;
+            if (!On(s)) return;
+            if (StreamElves.IsGrove(d, b.Def)) s.HouseRules.GrovesPlanted[b.Owner]++;
+            if (!Trains(d, b.Def)) return;
             if (s.HouseRules.FreeBuilding[b.Owner] == 0) s.HouseRules.FreeBuilding[b.Owner] = b.Id;
             int before = 0;
             foreach (var other in s.Buildings) if (other != b && other.Owner == b.Owner && Post(s, other.Id) != null) before++;
@@ -229,6 +271,15 @@ namespace AgeOfVillages.Sim
             {
                 var b = On(s) && lane.Lane >= 0 && lane.Lane <= Lanes.Count(s.Map) ? s.Buildings.Find(x => x.Id == lane.BuildingId) : null;
                 if (b != null && b.Owner == lane.Player && Post(s, b.Id) != null) Post(s, b.Id).Lane = lane.Lane;
+                return true;
+            }
+            if (c is SetPriority mark)
+            {
+                var b = On(s) ? s.Buildings.Find(x => x.Id == mark.BuildingId) : null;
+                if (b == null || b.Owner != mark.Player || d.buildings[b.Def].workers <= 0) return true;
+                if (mark.On && s.Demolish != null && s.Demolish.Ids.Contains(b.Id)) return true; // coming down: nobody goes back
+                b.Priority = mark.On;
+                if (mark.On) b.HandSet = false; // an unstaffed shop marked Priority takes its people now
                 return true;
             }
             if (StreamSpoils.Apply(s, d, c) || StreamUpgrades.Apply(s, d, c) || StreamPlaces.Apply(s, d, c) || StreamSquadPath.Apply(s, d, c) || BuildBoard.Apply(s, d, c)) return true;
@@ -492,6 +543,7 @@ namespace AgeOfVillages.Sim
             StreamStats.Checksum(s, ref h);
             StreamSquadPath.Checksum(s, ref h);
             BuildBoard.Checksum(s, ref h);
+            StreamRaces.Checksum(s, ref h);
             foreach (int w in st.WallWait) h.Add(w);
             h.Add(st.Posts.Count);
             foreach (var p in st.Posts) { h.Add(p.Building); h.Add(p.Lane); h.Add(p.Wait); h.Add(p.Turn); }

@@ -60,8 +60,8 @@ namespace AgeOfVillages.Sim.Tests
             BuildBoard.Validate(d, errors);
             CollectionAssert.IsEmpty(errors);
             var r = BuildBoard.Rules(d);
-            Assert.AreEqual(3, r.builds.Count);
-            CollectionAssert.AreEqual(new[] { "gunpowder", "fasthorses", "grit" }, r.builds.Select(b => b.card).ToArray(), "each build's hero card");
+            foreach (var race in r.builds.GroupBy(b => b.race ?? "")) Assert.AreEqual(3, race.Count(), "builds of '" + race.Key + "'");
+            CollectionAssert.AreEqual(new[] { "gunpowder", "fasthorses", "grit" }, r.builds.Where(b => string.IsNullOrEmpty(b.race)).Select(b => b.card).ToArray(), "each build's hero card");
             Assert.AreEqual(5, r.perks.Count);
             foreach (var b in r.builds) Assert.IsFalse(string.IsNullOrEmpty(b.look) || string.IsNullOrEmpty(b.name) || string.IsNullOrEmpty(b.text), b.id);
         }

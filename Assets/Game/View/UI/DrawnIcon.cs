@@ -31,7 +31,7 @@ namespace AgeOfVillages.View
             "item-attack", "item-magic", "item-defence", "item-support", "item-boots",
             // the core screen: its build bar is glyphs, one per building of the core game
             "church", "monastery", "hawkhouse", "wagonworks", "skydock", "cartridgeworks", "tonicshop", "gunworks", "foundry",
-            "conjurer", "university", "jail", "railstation",
+            "conjurer", "university", "jail", "railstation", "brawlpit", "riflelodge", "grove",
         };
 
         string key;
@@ -584,6 +584,22 @@ namespace AgeOfVillages.View
                     Rect(p, 0.62f, 0.24f, 0.26f, 0.42f, P, true);
                     Poly(p, true, P(0.18f, 0.4f), P(0.15f, 0.16f), P(0.33f, 0.16f), P(0.3f, 0.4f));
                     for (int i = 0; i < 3; i++) Circle(p, P(0.26f + i * 0.25f, 0.8f), 0.09f * s, true);
+                    break;
+                case "brawlpit": // a fist
+                    Rect(p, 0.24f, 0.3f, 0.52f, 0.36f, P, true);
+                    for (int i = 0; i < 4; i++) Circle(p, P(0.31f + i * 0.13f, 0.28f), 0.07f * s, true);
+                    Rect(p, 0.34f, 0.7f, 0.32f, 0.2f, P, false);
+                    break;
+                case "riflelodge": // a long rifle under a roof
+                    Line(p, P(0.08f, 0.44f), P(0.5f, 0.12f), P(0.92f, 0.44f));
+                    Line(p, P(0.28f, 0.72f), P(0.94f, 0.54f));
+                    Poly(p, true, P(0.06f, 0.72f), P(0.3f, 0.64f), P(0.34f, 0.74f), P(0.1f, 0.92f));
+                    break;
+                case "grove": // three trees
+                    Poly(p, true, P(0.5f, 0.08f), P(0.7f, 0.6f), P(0.3f, 0.6f));
+                    Poly(p, true, P(0.22f, 0.34f), P(0.38f, 0.74f), P(0.06f, 0.74f));
+                    Poly(p, true, P(0.78f, 0.34f), P(0.94f, 0.74f), P(0.62f, 0.74f));
+                    Line(p, P(0.5f, 0.6f), P(0.5f, 0.92f)); Line(p, P(0.22f, 0.74f), P(0.22f, 0.92f)); Line(p, P(0.78f, 0.74f), P(0.78f, 0.92f));
                     break;
                 default:
                     Star(p, P(0.5f, 0.52f), 0.4f * s);

@@ -18,20 +18,22 @@ namespace AgeOfVillages.View
     public sealed class RaceMechanic
     {
         public string race, name, text;
+        /// <summary>The core game's (inside "stream"), which is what the setup starts.</summary>
+        public bool core;
     }
 
     /// <summary>
     /// Setup round: what the skirmish setup's cards say, read from the data so a number or a mechanic added there shows
     /// up here with no change to this file. Race mechanics are found by shape (an object anywhere in defs.json that
     /// carries "race": "&lt;race id&gt;" and "name"; its "cardText" is the sentence shown); a faction's chips come from
-    /// the numbers in factions.json; a race's chips from its trait numbers.
+    /// the numbers in factions.json.
     /// </summary>
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static class SetupFacts
     {
         static List<RaceMechanic> mechanics;
 
-        /// <summary>The mechanics defs.json gives this race, in file order.</summary>
+        /// <summary>The core game's mechanics defs.json gives this race, in file order.</summary>
         public static List<RaceMechanic> Mechanics(string raceId)
         {
             if (mechanics == null)
@@ -40,11 +42,11 @@ namespace AgeOfVillages.View
                 mechanics = asset != null ? ScanMechanics(asset.text) : new List<RaceMechanic>();
             }
             var list = new List<RaceMechanic>();
-            foreach (var m in mechanics) if (m.race == raceId) list.Add(m);
+            foreach (var m in mechanics) if (m.race == raceId && m.core) list.Add(m);
             return list;
         }
 
-        /// <summary>Every object in the JSON text with a "race" and a "name" string; empty when the text does not parse.</summary>
+        /// <summary>Every object in the JSON text with a "race" and a "name" string (not the build board's builds, which have a "look"); empty when the text does not parse.</summary>
         public static List<RaceMechanic> ScanMechanics(string json)
         {
             var found = new List<RaceMechanic>();
@@ -53,6 +55,8 @@ namespace AgeOfVillages.View
             catch (Exception e) { Debug.LogWarning("Race mechanics could not be read: " + e.Message); found.Clear(); }
             return found;
         }
+
+        static bool inStream; // reading what stands under "stream"
 
         static void Skip(string t, ref int i) { while (i < t.Length && char.IsWhiteSpace(t[i])) i++; }
 
@@ -81,7 +85,7 @@ namespace AgeOfVillages.View
         static void Object(string t, ref int i, List<RaceMechanic> found)
         {
             string race = null, name = null, card = null, alt = null;
-            bool build = false; // a build of the core game's board names its people too, but is no mechanic
+            bool build = false;
             i++;
             while (true)
             {
@@ -97,16 +101,17 @@ namespace AgeOfVillages.View
                 if (i < t.Length && t[i] == '"')
                 {
                     string v = Str(t, ref i);
-                    if (key == "race") race = v;
+                    if (key == "look") build = true;
+                    else if (key == "race") race = v;
                     else if (key == "name") name = v;
                     else if (key == "cardText") card = v;
-                    else if (key == "look") build = true;
                     else if (key == "text" || key == "line" || key == "blurb") alt = alt ?? v;
                 }
+                else if (key == "stream") { inStream = true; Value(t, ref i, found); inStream = false; }
                 else Value(t, ref i, found);
             }
             if (!build && !string.IsNullOrEmpty(race) && !string.IsNullOrEmpty(name))
-                found.Add(new RaceMechanic { race = race, name = name, text = card ?? alt ?? "" });
+                found.Add(new RaceMechanic { race = race, name = name, text = card ?? alt ?? "", core = inStream });
         }
 
         static string Str(string t, ref int i)
@@ -129,20 +134,6 @@ namespace AgeOfVillages.View
         }
 
         static string Pct(int percent) { return (percent > 0 ? "+" : "") + percent + "%"; }
-
-        /// <summary>A race's trait numbers and mechanics as chips; "No modifiers" for a race with neither.</summary>
-        public static List<SetupChip> RaceChips(RaceDef r)
-        {
-            var chips = new List<SetupChip>();
-            if (r == null) return chips;
-            if (r.heroXpPercent != 0) chips.Add(new SetupChip("Heroes " + Pct(r.heroXpPercent) + " experience", r.heroXpPercent > 0 ? 1 : -1));
-            if (r.fighterHpPercent != 0) chips.Add(new SetupChip("Wave fighters " + Pct(r.fighterHpPercent) + " health", r.fighterHpPercent > 0 ? 1 : -1));
-            if (r.buildingHpPercent != 0) chips.Add(new SetupChip("Buildings " + Pct(r.buildingHpPercent) + " health", r.buildingHpPercent > 0 ? 1 : -1));
-            if (r.fallenGold != 0) chips.Add(new SetupChip("Fallen fighters pay " + r.fallenGold + " gold", 1)); // Hag Covens
-            foreach (var m in Mechanics(r.id)) chips.Add(new SetupChip(m.name, 0));
-            if (chips.Count == 0) chips.Add(new SetupChip("No modifiers", 0));
-            return chips;
-        }
 
         static string BuildingName(GameDefs d, string id)
         {

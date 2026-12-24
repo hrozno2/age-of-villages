@@ -491,7 +491,7 @@ namespace AgeOfVillages.Sim
             foreach (var p in Rules(d).list)
             {
                 int def = DefIndex.Building(d, p.id);
-                if (def < 0 || BuildBoard.HallTierFor(s, d, player, def) > TownTech.HallTier(s, player) || !Stream.Offered(s, d, def, player)) continue;
+                if (def < 0 || StreamElves.IsGrove(d, def) || BuildBoard.HallTierFor(s, d, player, def) > TownTech.HallTier(s, player) || !Stream.Offered(s, d, def, player)) continue;
                 bool has = false;
                 foreach (var b in s.Buildings) if (b.Owner == player && b.Def == def) { has = true; break; }
                 if (!has) return def;

@@ -14,21 +14,24 @@ namespace AgeOfVillages.View
         static readonly Color DustBrown = new Color(0.5f, 0.37f, 0.24f, 0.8f);
         static readonly Color DustHaze = new Color(0.46f, 0.35f, 0.24f, 0.55f);
         static readonly Color DustSlash = new Color(0.55f, 0.42f, 0.28f, 0.6f);
-        int streamSeen = -1;
+        static readonly Color Rage = new Color(1f, 0.45f, 0.12f);
+        int streamSeen = -1, peoplesBeat = -1;
 
         void StreamSync(MatchState s, GameDefs d)
         {
             var st = s.HouseRules;
             if (st == null || !Sim.Stream.On(s)) return;
+            if (s.Tick / 10 != peoplesBeat) { peoplesBeat = s.Tick / 10; PeoplesBeat(s, d); }
             if (streamSeen < 0 || streamSeen > st.Total) streamSeen = st.Total; // a new match or a load: nothing old again
             for (; streamSeen < st.Total; streamSeen++)
             {
                 if (streamSeen < st.Dropped) continue;
                 var e = st.Events[streamSeen - st.Dropped];
-                if (e.Kind != HouseRuleEventKind.HeroArea && e.Kind != HouseRuleEventKind.TrapBlast) continue;
+                if (e.Kind != HouseRuleEventKind.HeroArea && e.Kind != HouseRuleEventKind.TrapBlast && e.Kind != HouseRuleEventKind.ScrapBlast) continue;
                 var at = WorldGround.On(WorldSpace.FromMilli(e.At));
                 if (!FogOfWar.Sees(at)) continue;
                 if (e.Kind == HouseRuleEventKind.TrapBlast) { TrapBlast(at, d.houseRules.stream.heroTrap.radius / (float)Geo.Tile); continue; }
+                if (e.Kind == HouseRuleEventKind.ScrapBlast) { TrapBlast(at, e.Gold / (float)Geo.Tile); continue; } // Orcs: a machine went off
                 var h = e.Hero >= 0 && e.Hero < s.Heroes.Length ? s.Heroes[e.Hero] : null;
                 var a = h != null ? StreamHeroes.AreaOf(d, h.Def) : null;
                 if (a == null) continue;
@@ -36,6 +39,40 @@ namespace AgeOfVillages.View
                 UnitView cv = null;
                 if (hu != null && units != null) units.TryGet(hu.Id, out cv);
                 Area(a.look, e.Player, cv, at, a.radius / (float)Geo.Tile);
+            }
+        }
+
+        // Once a second: a roaring orc town's soldier buildings beat with fire, and an elf Grove that heals somebody lights
+        // up green out to its reach, with a rising glow on each soldier it heals.
+        void PeoplesBeat(MatchState s, GameDefs d)
+        {
+            foreach (var b in s.Buildings)
+            {
+                if (!b.Complete || b.Hp <= 0) continue;
+                bool rage = RuckusSystem.Roaring(s, b.Owner) && !string.IsNullOrEmpty(d.buildings[b.Def].unlocksUnit), grove = StreamElves.IsGrove(d, b.Def);
+                if (!rage && !grove) continue;
+                var at = WorldGround.On(WorldSpace.FromMilli(StreamElves.Middle(d, b.Def, b.Origin)));
+                if (!FogOfWar.Sees(at)) continue;
+                if (rage)
+                {
+                    effects.Ring(at, 2.2f, Rage, 0.9f);
+                    effects.GroundLight(at, 2.6f, Rage, 0.9f);
+                    effects.Fog(at + Vector3.up * 1.6f, 0.6f, 3, new Color(Rage.r, Rage.g, Rage.b, 0.7f));
+                    continue;
+                }
+                float reach = StreamElves.Rules(d).healReach / (float)Geo.Tile;
+                bool any = false;
+                foreach (var u in s.Units)
+                {
+                    if (u.Owner != b.Owner || u.IsHero || u.Hp <= 0 || u.Hp >= u.MaxHp) continue;
+                    var feet = WorldGround.On(WorldSpace.FromMilli(u.Pos));
+                    if ((feet - at).sqrMagnitude > reach * reach) continue;
+                    any = true;
+                    effects.Heal(feet, 1f, Healed);
+                }
+                if (!any) continue;
+                effects.Ring(at, reach, Healed, 0.9f);
+                effects.GroundLight(at, reach * 0.6f, Healed, 0.9f);
             }
         }
 
