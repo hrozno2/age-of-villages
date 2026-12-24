@@ -194,6 +194,7 @@ namespace AgeOfVillages.View
                 if (hero != null)
                 {
                     view.Bars.Refresh(hero.Level, u.Hp, u.MaxHp);
+                    if (Sim.Stream.On(s) && CoreStats.Mana(s, d, hero, out int mana, out int most)) view.Bars.SetMana(mana / (float)most);
                     view.Bars.Stack(StackOf(s, i));
                     // What it has from the town's buildings: a fresh horse, fresh powder, a bottle for the road.
                     var well = WellSystem.Hero(s, hero);

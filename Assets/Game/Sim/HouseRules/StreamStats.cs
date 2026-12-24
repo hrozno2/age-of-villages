@@ -187,6 +187,7 @@ namespace AgeOfVillages.Sim
             if (by != null) damage = StreamSpoils.Damage(s, d, by, damage);
             if (from == HitFrom.Attack && by != null) damage = StreamItemEffects.OnAttack(s, d, by, target, damage);
             var kind = KindOf(s, d, by, from);
+            target.LastHit = kind;
             damage = After(damage, Resist(s, d, target, kind), Penetration(s, d, by, kind));
             damage = StreamSpoils.Taken(s, d, target, damage);
             damage = StreamItemEffects.OnDamaged(s, d, by, target, damage, kind);

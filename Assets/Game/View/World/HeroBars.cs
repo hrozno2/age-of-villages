@@ -15,7 +15,7 @@ namespace AgeOfVillages.View
         const float BarWidth = 1.1f, PlateWidth = 0.23f;
         const int HpPerTick = 250;
 
-        Transform bars, fill, chip, label, plate, ticks;
+        Transform bars, fill, chip, label, plate, ticks, mana;
         MeshFilter tickFilter;
         TextMesh text;
         float lastFill = -1f, height, chipFill = 1f, chipHold;
@@ -121,6 +121,13 @@ namespace AgeOfVillages.View
         }
 
         int shownLevel = -1;
+
+        /// <summary>The core game: the hero's mana, 0..1, as a thin blue bar under the health.</summary>
+        public void SetMana(float share)
+        {
+            if (mana == null) { mana = AddMesh("Mana", bars, PlaceholderModels.HeroManaBar(), ViewArt.Require().FigureMaterial); }
+            mana.localScale = new Vector3(Mathf.Max(share, 0.0001f), 1f, 1f);
+        }
 
         /// <summary>QA 2: lifts the bar and its number by rows so stacked heroes' marks do not overlap.</summary>
         public void Stack(int row)

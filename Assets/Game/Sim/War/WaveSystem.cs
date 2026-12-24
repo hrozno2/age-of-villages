@@ -118,7 +118,7 @@ namespace AgeOfVillages.Sim
         }
 
         /// <summary>Puts one soldier on the field with everything its town gives it; the percents are the board's.</summary>
-        internal static Unit Field(MatchState s, GameDefs d, int p, int slot, int defIndex, int lane, int star, TilePos tile, int hpPercent, int damagePercent, int speedPercent)
+        public static Unit Field(MatchState s, GameDefs d, int p, int slot, int defIndex, int lane, int star, TilePos tile, int hpPercent, int damagePercent, int speedPercent)
         {
             var def = d.units[defIndex];
             int starPercent = Fusion.StarPercent(d, star);

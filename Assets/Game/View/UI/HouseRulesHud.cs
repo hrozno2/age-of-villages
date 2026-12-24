@@ -184,13 +184,16 @@ namespace AgeOfVillages.View
                     else if (e.Hero == 0) Post(e.Player, "They chose " + picked.name, "");
                     return true;
                 case HouseRuleEventKind.Stampede:
-                    Post(e.Player, ours ? "Stampede!" : "Enemy stampede!", e.Gold + " riders charge down the " + StreamActions.LaneName(e.Hero));
+                    Post(e.Player, ours ? "Stampede!" : "Enemy stampede!", e.Gold + " soldiers charge down the " + StreamActions.LaneName(e.Hero));
+                    return true;
+                case HouseRuleEventKind.Roar:
+                    Post(e.Player, ours ? "The Ruckus roars!" : "The enemy roars!", (ours ? "Our" : "Their") + " buildings send soldiers faster for " + HudArt.Seconds(m.Defs.houseRules.stream.ruckus.roarTicks) + " seconds");
                     return true;
                 case HouseRuleEventKind.Revived:
                     if (ours) Post(e.Player, "Revival Tent", "a fallen soldier is back on its feet at home"); // said again only after a while (the feed's repeat)
                     return true;
                 default:
-                    return e.Kind == HouseRuleEventKind.RelicTaken || e.Kind == HouseRuleEventKind.Converted;
+                    return e.Kind == HouseRuleEventKind.RelicTaken || e.Kind == HouseRuleEventKind.Converted || e.Kind == HouseRuleEventKind.ScrapBlast;
             }
         }
 
