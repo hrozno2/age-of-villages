@@ -330,6 +330,7 @@ namespace AgeOfVillages.Sim
             var p = s.Players[player];
             var save = BotGathering.Saving(s, d, player, level != null && level.hallEarly); // Badlands: the next hall tier's price stays in stock
             if (level != null && BotLevels.IsSoldierBuilding(d, def) && s.Tick < (StreamOrders.SoldierBuildings(s, player).Count + 1) * level.soldierEvery) return; // the level's pace
+            if (level != null && (level.trial == 14 || level.trial == 13 && BotLevels.IsSoldierBuilding(d, def)) && Stream.NextLevel(s, d, player) != null) return;
             FactionSystem.BuildingCost(s, d, player, def, out int costWood, out int costGold); // what it really costs (the core game: copies dearer, the first free)
             if (p.Wood < (costWood + save.Wood) * 1000L || p.Gold < (costGold + save.Gold) * 1000L) return; // wait for it
 

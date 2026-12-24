@@ -623,6 +623,22 @@ namespace AgeOfVillages.Sim
         /// <summary>How many living soldiers the building keeps going.</summary>
         public static int Room(GameDefs d, Building b) { var r = d.houseRules.stream; return Math.Max(1, r.perBuilding * r.everyTicks / Every(d, r, b)); }
 
+        /// <summary>What a bot that grows before it builds raises next: a workshop, which makes a whole school of soldiers stronger, then its lowest soldier building; null with nothing the Town Hall lets grow.</summary>
+        internal static Building NextLevel(MatchState s, GameDefs d, int player)
+        {
+            Building best = null;
+            int rank = int.MaxValue;
+            foreach (var b in s.Buildings)
+            {
+                bool shop = d.houseRules.stream.workshops.Exists(w => w.id == d.buildings[b.Def].id);
+                if (b.Owner != player || !shop && !Trains(d, b.Def)) continue;
+                var can = TownTech.CheckLevel(s, d, player, b.Id);
+                int at = TownTech.Level(s, b) * 2 - (shop ? 1 : 0);
+                if (at < rank && (can == TechResult.Ok || can == TechResult.CannotAfford)) { best = b; rank = at; }
+            }
+            return best;
+        }
+
         /// <summary>The bot, now and then: everything onto the trail where the enemy has the fewest buildings left standing.</summary>
         internal static void Bot(MatchState s, GameDefs d, int player, List<Command> output, int trial = 0)
         {
@@ -653,7 +669,9 @@ namespace AgeOfVillages.Sim
                 }
             }
             // Spare gold and wood become stronger soldiers.
-            if (trial != 6) foreach (var post in s.HouseRules.Posts)
+            var grow = trial == 13 || trial == 14 ? NextLevel(s, d, player) : null;
+            if (grow != null) { if (TownTech.CheckLevel(s, d, player, grow.Id) == TechResult.Ok) output.Add(new BuyLevel { Player = player, BuildingId = grow.Id }); }
+            else if (trial != 6) foreach (var post in s.HouseRules.Posts)
                 {
                     var b = TownTech.Find(s, post.Building);
                     if (b == null || b.Owner != player || TownTech.CheckLevel(s, d, player, b.Id) != TechResult.Ok) continue;
