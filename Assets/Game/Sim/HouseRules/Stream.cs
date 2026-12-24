@@ -28,7 +28,7 @@ namespace AgeOfVillages.Sim
         public int rewardPercent;
         /// <summary>Percent more health and damage of a building's soldiers for each level above its first.</summary>
         public int levelPercent;
-        /// <summary>How near (milli-tiles) a town's soldiers must stand to a fallen enemy tower to hold it as their camp (see Stream.Camp).</summary>
+        /// <summary>How near (milli-tiles) soldiers must stand to a fallen tower to count for who holds the spot (see Stream.Holds).</summary>
         public int campReach;
         /// <summary>From crackTick on, buildings take crackPercent more damage with every minute (0: never; see StreamLate).</summary>
         public int crackTick, crackPercent;
@@ -403,7 +403,7 @@ namespace AgeOfVillages.Sim
             return false;
         }
 
-        /// <summary>Whether the player's soldiers hold their camp: some stand within campReach of it, and no fewer than the enemy's. New soldiers for the trail then start there.</summary>
+        /// <summary>Whether the player holds its camp: no more enemy soldiers than its own stand within campReach of it. New soldiers for the trail then start there.</summary>
         public static bool Holds(MatchState s, GameDefs d, int player, TilePos camp)
         {
             var at = Geo.TileCenter(camp);
@@ -414,7 +414,7 @@ namespace AgeOfVillages.Sim
                 if (u.IsHero || u.Hp <= 0 || u.Owner == Camps.Neutral || Geo.DistSq(u.Pos, at) > reach * reach) continue;
                 if (u.Owner == player) own++; else if (Sides.Hostile(s, u.Owner, player)) foes++;
             }
-            return own > 0 && own >= foes;
+            return own >= foes;
         }
 
         /// <summary>Whether the building sends soldiers now: finished, staffed, and powered if it needs that.</summary>

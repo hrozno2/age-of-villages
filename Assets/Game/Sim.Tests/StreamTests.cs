@@ -158,14 +158,10 @@ namespace AgeOfVillages.Sim.Tests
             Assert.AreEqual(tower.Origin, camp);
             Assert.IsFalse(Stream.Camp(s, m.Defs, 0, 0, out _), "not on the other trails");
             Assert.IsFalse(Stream.Camp(s, m.Defs, 1, 1, out _), "not for the town that lost it");
-            Assert.Less(Far(m, home.Origin), 4, "nobody holds it: out of the building's own door");
-
-            var beside = new TilePos(camp.X - 1, camp.Y);
-            TestWorld.SpawnUnit(m, 0, "deputy", beside);
-            Assert.IsTrue(Stream.Holds(s, m.Defs, 0, camp));
             Assert.Less(Far(m, camp), 4, "it starts at the camp");
-            for (int i = 0; i < 9; i++) TestWorld.SpawnUnit(m, 1, "deputy", beside);
+            for (int i = 0; i < 20; i++) TestWorld.SpawnUnit(m, 1, "deputy", new TilePos(camp.X - 1, camp.Y)).Hp = 1000000;
             Assert.IsFalse(Stream.Holds(s, m.Defs, 0, camp), "more of theirs stand there");
+            Assert.Less(Far(m, home.Origin), 4, "back out of the building's own door");
         }
 
         // Tiles from the place to where the next soldier of player 0 comes out.

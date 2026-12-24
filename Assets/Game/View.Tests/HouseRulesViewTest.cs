@@ -423,9 +423,9 @@ namespace AgeOfVillages.View.Tests
             yield return Shot(hudDoc, "core-ghost-hawk", 1920, 1080, true);
         }
 
-        // The core game's camp: a tent where the last tower fell, its flag up while soldiers of ours hold the spot; the log says what it gives.
+        // The core game: where the last tower fell our flag is up while our soldiers hold the spot; the log says it when won and when lost.
         [UnityTest, Timeout(300000)]
-        public IEnumerator TheCoreGameShowsTheCampWhereATowerFell()
+        public IEnumerator TheCoreGameShowsWhichSpotIsWon()
         {
             PlayerPrefs.SetInt(GameSettings.TutorialOfferedKey, 1);
             yield return UnityEngine.SceneManagement.SceneManager.LoadSceneAsync(MatchLaunch.MenuScene);
@@ -449,21 +449,18 @@ namespace AgeOfVillages.View.Tests
             yield return Shot(hudDoc, "core-camp-before", 1366, 768, true);
             tower.Hp = 0;
             yield return SimWait.Ticks(runner, 10);
-            var tent = Object.FindAnyObjectByType<HouseRulesView>().GetComponentsInChildren<MeshFilter>().First(x => x.name == "Camp").transform;
-            var flag = tent.GetChild(0).gameObject;
-            Assert.IsFalse(flag.activeSelf, "nobody holds it yet");
+            var flag = Object.FindAnyObjectByType<HouseRulesView>().GetComponentsInChildren<MeshFilter>(true).Where(x => x.name == "Spot flag").ElementAt(me * Lanes.Count(s.Map) + 1).gameObject;
             Assert.IsTrue(Enumerable.Range(0, EventFeed.Current.Count).Any(i => EventFeed.Current.TextOf(i).Contains("hold the spot")), "the log says what it gives");
-            var at = Geo.TileCenter(tower.Origin);
-            for (int k = 0; k < 6; k++)
-                s.Units.Add(new Unit { Id = 830000 + k, Owner = me, Def = DefIndex.Unit(d, "deputy"), Slot = 0, Lane = 1, Pos = new Vec2i(at.X - 3000 + k * 1200, at.Y - 2500), Hp = 50000, MaxHp = 50000, Damage = 1, CooldownTicks = 10, StunTicks = 1000 });
             yield return SimWait.Ticks(runner, 80);
             Assert.IsTrue(flag.activeSelf, "its flag is up");
             Assert.IsTrue(Enumerable.Range(0, EventFeed.Current.Count).Any(i => EventFeed.Current.TextOf(i).Contains("start there now")), "the log says it is won");
             for (int f = 0; f < 60; f++) yield return null;
             yield return Shot(hudDoc, "core-camp-after", 1366, 768, true);
-            s.Units.RemoveAll(u => u.Id >= 830000 && u.Id < 830006);
+            var at = Geo.TileCenter(tower.Origin);
+            for (int k = 0; k < 6; k++)
+                s.Units.Add(new Unit { Id = 830000 + k, Owner = 1 - me, Def = DefIndex.Unit(d, "deputy"), Slot = 0, Lane = 1, Pos = new Vec2i(at.X - 3000 + k * 1200, at.Y - 2500), Hp = 50000, MaxHp = 50000, Damage = 1, CooldownTicks = 10, StunTicks = 1000 });
             yield return SimWait.Ticks(runner, 80);
-            Assert.IsFalse(flag.activeSelf, "and down again");
+            Assert.IsFalse(flag.activeSelf, "more of theirs stand there: the flag is down");
             Assert.IsTrue(Enumerable.Range(0, EventFeed.Current.Count).Any(i => EventFeed.Current.TextOf(i).Contains("start at home again")), "the log says it is lost");
         }
 
