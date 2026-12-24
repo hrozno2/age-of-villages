@@ -39,7 +39,7 @@ namespace AgeOfVillages.View.Tests
         }
 
         // Answers whatever card is up until the map is free again.
-        static void Clear(CampaignScreen s)
+        internal static void Clear(CampaignScreen s)
         {
             for (int guard = 0; guard < 40; guard++)
             {
