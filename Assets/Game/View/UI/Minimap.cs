@@ -19,9 +19,9 @@ namespace AgeOfVillages.View
     /// pointer, so the click never reaches the world. Read-only over the match.
     /// Playtest ("on minimap my heroes should always be visible", "towers fall and I did not notice"): the viewing
     /// side's hero heads are the last glyphs drawn (over the enemy's heads, the towers, the camps and the pins) and a
-    /// little larger, and a hero of yours that is down stays on the map, dimmed, where it fell; over everything, heads
-    /// included, sits the alert layer: a red dot with a pulsing ring where one of your buildings is under attack
-    /// (<see cref="Alert"/>, fed by <see cref="TownAlert"/>).
+    /// little larger, and a hero of yours that is down stays on the map, dimmed, where it fell. Under the glyphs lie the
+    /// big marks of an attack (<see cref="Alert"/>, fed by <see cref="TownAlert"/>): a red disc round what is ours, a
+    /// gold diamond round what is theirs, larger for a tower that falls; its place stays broken.
     /// </summary>
     public sealed class Minimap
     {
@@ -78,21 +78,16 @@ namespace AgeOfVillages.View
         bool unseenOn;
         BuildingViews buildingViews;
 
-        /// <summary>How many under-attack markers can show at once (the oldest gives way).</summary>
-        public const int MaxAlerts = 6;
-        /// <summary>How long a marker pulses for a building under attack, and for one that fell.</summary>
+        /// <summary>How many attack marks can show at once.</summary>
+        public const int MaxAlerts = 4;
+        /// <summary>How long a mark stays after the last word of an attack, and after a fall.</summary>
         public const float AlertSeconds = 5f, FellSeconds = 8f;
-        const float AlertPulseSeconds = 0.9f, AlertSide = 20f;
-        VisualElement alertLayer;
+        const float AlertPulseSeconds = 1.2f, AlertSide = 30f, FellSide = 46f;
         readonly VisualElement[] alertMarks = new VisualElement[MaxAlerts];
-        readonly VisualElement[] alertRings = new VisualElement[MaxAlerts];
         readonly Vector3[] alertAt = new Vector3[MaxAlerts];
-        readonly float[] alertTime = new float[MaxAlerts], alertFor = new float[MaxAlerts];
-        readonly bool[] alertLive = new bool[MaxAlerts];
-        int alertsLive;
-
-        /// <summary>How many under-attack markers are showing.</summary>
-        public int LiveAlerts { get { return alertsLive; } }
+        readonly float[] alertEnd = new float[MaxAlerts];
+        // What each mark tells, the most important highest: 0 no mark, 1 theirs attacked, 2 ours attacked, 3 a tower fell.
+        readonly int[] alertRank = new int[MaxAlerts];
 
         /// <summary>Alt+click on the map: the ground point, for a team call there.</summary>
         public event System.Action<Vector3> AltClicked;
@@ -123,6 +118,25 @@ namespace AgeOfVillages.View
             view.AddToClassList("minimap__layer");
             view.generateVisualContent += DrawView;
             map.Add(view);
+            // Under the halls, towers and heads, so a mark hides none of them.
+            var alertLayer = new VisualElement { name = "minimap-alerts", pickingMode = PickingMode.Ignore };
+            alertLayer.AddToClassList("minimap__layer");
+            map.Add(alertLayer);
+            for (int i = 0; i < MaxAlerts; i++)
+            {
+                // The ring that goes out from it, the coloured shape, its dark middle.
+                var mark = new VisualElement { name = "minimap-alert-" + i, pickingMode = PickingMode.Ignore };
+                mark.AddToClassList("minimap__alert");
+                mark.AddToClassList("hidden");
+                foreach (var part in new[] { "ring", "shape", "middle" })
+                {
+                    var e = new VisualElement { pickingMode = PickingMode.Ignore };
+                    e.AddToClassList("minimap__alert-" + part);
+                    mark.Add(e);
+                }
+                alertLayer.Add(mark);
+                alertMarks[i] = mark;
+            }
             for (int i = 0; i < hallMarks.Length; i++)
             {
                 var hall = new VisualElement { name = "minimap-hall-" + i, pickingMode = PickingMode.Ignore };
@@ -144,26 +158,6 @@ namespace AgeOfVillages.View
                 glyphs.Add(pin);
                 callPins[i] = pin;
             }
-            // The alert layer: the last child, so it draws over the heads and everything else.
-            alertLayer = new VisualElement { name = "minimap-alerts", pickingMode = PickingMode.Ignore };
-            alertLayer.AddToClassList("minimap__layer");
-            map.Add(alertLayer);
-            for (int i = 0; i < MaxAlerts; i++)
-            {
-                var mark = new VisualElement { name = "minimap-alert-" + i, pickingMode = PickingMode.Ignore };
-                mark.AddToClassList("minimap__alert");
-                mark.AddToClassList("hidden");
-                var ring = new VisualElement { pickingMode = PickingMode.Ignore };
-                ring.AddToClassList("minimap__alert-ring");
-                mark.Add(ring);
-                var dot = new VisualElement { pickingMode = PickingMode.Ignore };
-                dot.AddToClassList("minimap__alert-dot");
-                mark.Add(dot);
-                alertLayer.Add(mark);
-                alertMarks[i] = mark;
-                alertRings[i] = ring;
-            }
-
             map.RegisterCallback<PointerDownEvent>(OnDown);
             map.RegisterCallback<PointerMoveEvent>(OnMove);
             map.RegisterCallback<PointerUpEvent>(OnUp);
@@ -180,7 +174,7 @@ namespace AgeOfVillages.View
         /// <summary>The element that takes clicks and shows the map.</summary>
         public VisualElement Map { get { return map; } }
 
-        /// <summary>Marks a spot on the minimap with a short expanding ring (the town-under-attack alert).</summary>
+        /// <summary>Marks a spot on the minimap with a short expanding ring (an event on the map).</summary>
         public void Ping(Vector3 world)
         {
             pingAt[pingNext] = world;
@@ -189,59 +183,50 @@ namespace AgeOfVillages.View
         }
 
         /// <summary>
-        /// One of the viewer's buildings is under attack there (fell: it has just fallen): a red dot with a pulsing
-        /// ring, over everything else on the map, for <see cref="AlertSeconds"/> (<see cref="FellSeconds"/> for a
-        /// fall). A spot already marked is marked afresh instead of twice; with every marker in use the oldest gives
-        /// way. How often a building may raise one is <see cref="Sim.AttackAlerts"/>'s business.
+        /// A building of ours or theirs is attacked there, or a tower has just fallen. One place has one mark, the most
+        /// important; with every mark in use a less important one gives way, else nothing new shows.
         /// </summary>
-        public void Alert(Vector3 world, bool fell = false)
+        public void Alert(Vector3 world, bool ours, bool fell)
         {
-            int slot = -1;
-            float oldest = float.MaxValue;
-            for (int i = 0; i < MaxAlerts; i++)
-            {
-                if (alertLive[i] && (alertAt[i] - world).sqrMagnitude < 0.25f) { slot = i; break; }
-                float t = alertLive[i] ? alertTime[i] : float.MinValue;
-                if (t < oldest) { oldest = t; slot = i; }
-            }
-            if (!alertLive[slot]) { alertLive[slot] = true; alertsLive++; }
-            alertAt[slot] = world;
-            alertTime[slot] = Time.unscaledTime;
-            alertFor[slot] = fell ? FellSeconds : AlertSeconds;
-            alertMarks[slot].EnableInClassList("fell", fell);
-            alertMarks[slot].RemoveFromClassList("hidden");
             float size = map.contentRect.width;
-            if (!float.IsNaN(size) && size > 0f && runner.Match != null) Put(alertMarks[slot], ToMinimap(world), AlertSide);
+            if (float.IsNaN(size) || size <= 0f) return;
+            int rank = fell ? 3 : ours ? 2 : 1, slot = -1;
+            var at = ToMinimap(world);
+            for (int i = 0; i < MaxAlerts && slot < 0; i++)
+                if (alertRank[i] > 0 && (ToMinimap(alertAt[i]) - at).magnitude < AlertSide) slot = i;
+            if (slot < 0)
+            {
+                slot = 0;
+                for (int i = 1; i < MaxAlerts; i++) if (alertRank[i] < alertRank[slot]) slot = i;
+                if (alertRank[slot] >= rank) return;
+            }
+            if (rank < alertRank[slot]) return;
+            alertEnd[slot] = ViewClock.Time + (fell ? FellSeconds : AlertSeconds);
+            if (rank == alertRank[slot] && !fell) return; // it goes on
+            alertRank[slot] = rank;
+            alertAt[slot] = world;
+            alertMarks[slot].EnableInClassList("theirs", !ours);
+            alertMarks[slot].RemoveFromClassList("hidden");
+            Put(alertMarks[slot], at, fell ? FellSide : AlertSide);
+            for (int r = 1; r <= 3; r++)
+                for (int i = 0; i < MaxAlerts; i++) if (alertRank[i] == r) alertMarks[i].BringToFront();
         }
 
-        /// <summary>Whether a marker is showing within a tile of this spot (for tests).</summary>
-        public bool AlertShownAt(Vector3 world)
-        {
-            for (int i = 0; i < MaxAlerts; i++)
-                if (alertLive[i] && (alertAt[i] - world).sqrMagnitude < 1f) return true;
-            return false;
-        }
-
-        // Per frame, and only while a marker shows: the ring grows and fades once every AlertPulseSeconds. Scale and
-        // opacity only (no layout, nothing allocated); a marker past its time is hidden.
+        // Per frame: the ring goes out from each mark. Scale and opacity only (no layout, nothing allocated).
         void PulseAlerts()
         {
-            float now = Time.unscaledTime;
+            float f = Mathf.Repeat(ViewClock.Time, AlertPulseSeconds) / AlertPulseSeconds, k = 1f + f * 0.9f;
             for (int i = 0; i < MaxAlerts; i++)
             {
-                if (!alertLive[i]) continue;
-                float age = now - alertTime[i];
-                if (age < 0f || age > alertFor[i])
+                if (alertRank[i] == 0) continue;
+                if (ViewClock.Time > alertEnd[i])
                 {
-                    alertLive[i] = false;
-                    alertsLive--;
+                    alertRank[i] = 0;
                     alertMarks[i].AddToClassList("hidden");
                     continue;
                 }
-                float f = Mathf.Repeat(age, AlertPulseSeconds) / AlertPulseSeconds;
-                float k = 0.5f + f * 1.5f;
-                alertRings[i].style.scale = new Scale(new Vector3(k, k, 1f));
-                alertRings[i].style.opacity = 1f - f * f;
+                alertMarks[i][0].style.scale = new Scale(new Vector3(k, k, 1f));
+                alertMarks[i][0].style.opacity = 1f - f;
             }
         }
 
@@ -272,7 +257,7 @@ namespace AgeOfVillages.View
             }
             float size = map.contentRect.width;
             if (float.IsNaN(size) || size <= 0f) return;
-            if (alertsLive > 0) PulseAlerts();
+            PulseAlerts();
             PaintUnseen(s.Map);
 
             if (Time.unscaledTime >= marksAt + MarksEverySeconds || size != shownSize)
@@ -803,7 +788,7 @@ namespace AgeOfVillages.View
             int me = runner.HumanPlayer;
             // Heroes: one head per hero, the silhouette in a ring (yours) or a square (theirs). An enemy's head hides
             // while it is dead; yours stays, dimmed, where it fell. Yours are restacked to the front of the glyphs
-            // whenever heads are made, so nothing but an alert ever covers them.
+            // whenever heads are made, so nothing ever covers them.
             bool made = heads.Count < s.Heroes.Length;
             bool posters = BuildBoard.SeesEnemyHeroes(s, d, me); // the build board's See Enemy Heroes: theirs through the fog
             while (heads.Count < s.Heroes.Length)
@@ -847,7 +832,7 @@ namespace AgeOfVillages.View
             }
             SpreadHeads(s, me, size);
 
-            // Lane towers, standing or fallen (a fallen tower stays on the map, grey with a cross).
+            // Lane towers, standing or fallen (a fallen tower's place stays: a cross in a frame of its side's colour and shape).
             var ev = MatchEvents.Current;
             int nTowers = ev != null ? ev.Towers.Count : 0;
             while (towerMarks.Count < nTowers)
@@ -871,8 +856,10 @@ namespace AgeOfVillages.View
                 if (!shown) continue;
                 var tm = ev.Towers[i];
                 towerMarks[i].EnableInClassList("fallen", !tm.Standing);
+                towerMarks[i].EnableInClassList("ally", HudArt.Friend(tm.Owner, me));
+                towerMarks[i].EnableInClassList("enemy", !HudArt.Friend(tm.Owner, me));
                 towerMarks[i].style.unityBackgroundImageTintColor = !tm.Standing ? HudArt.Fallen : HudArt.Friend(tm.Owner, me) || FogOfWar.Seen(tm.At) ? HudArt.Side(tm.Owner, me) : Unscouted; // fog of war
-                Put(towerMarks[i], ToMinimap(tm.At), 12f);
+                Put(towerMarks[i], ToMinimap(tm.At), tm.Standing ? 12f : 18f);
             }
 
             // Camps: a tent; the Thunderbird's pit a bird, grey with the time under it, brass while it is up.
@@ -927,10 +914,9 @@ namespace AgeOfVillages.View
                 if (live) Put(callPins[i], ToMinimap(callAt[i]) + new Vector2(0f, -8f), 16f);
             }
 
-            // Alert markers follow the map's size.
-            if (alertsLive > 0)
-                for (int i = 0; i < MaxAlerts; i++)
-                    if (alertLive[i]) Put(alertMarks[i], ToMinimap(alertAt[i]), AlertSide);
+            // Attack marks follow the map's size.
+            for (int i = 0; i < MaxAlerts; i++)
+                if (alertRank[i] > 0) Put(alertMarks[i], ToMinimap(alertAt[i]), alertRank[i] == 3 ? FellSide : AlertSide);
         }
 
         // ---------------- Own heads, each in view ----------------
@@ -1154,13 +1140,6 @@ namespace AgeOfVillages.View
                 p.BeginPath(); p.Arc(at, 4.6f, 0f, 360f); p.Fill();
                 p.fillColor = new Color(1f, 0.82f, 0.28f);
                 p.BeginPath(); p.Arc(at, 3.2f, 0f, 360f); p.Fill();
-            }
-            for (int c = 0; Stream.On(s) && c < s.Players.Length * Lanes.Count(s.Map); c++) // the core game: a disc in the side's colour under a fallen tower whose spot it has won
-            {
-                int side = c / Lanes.Count(s.Map);
-                if (!Stream.WonSpot(s, d, side, c % Lanes.Count(s.Map), out var spot)) continue;
-                p.fillColor = HudArt.Side(side, runner.HumanPlayer);
-                p.BeginPath(); p.Arc(ToMinimap(WorldSpace.FromMilli(Geo.TileCenter(spot))), 9f, 0f, 360f); p.Fill();
             }
             for (int i = 0; i < rules.Relics.Count; i++) // the core game: relics on the ground or carried, a white-gold diamond
             {
