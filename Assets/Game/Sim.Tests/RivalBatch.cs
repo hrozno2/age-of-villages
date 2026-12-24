@@ -124,17 +124,20 @@ namespace AgeOfVillages.Sim.Tests
         {
             string text = Heads() + "\n";
             int errors = 0;
-            foreach (var map in new[] { MapLayout.Badlands, MapLayout.Splitwater })
+            // BAL_PAIRS=easy:normal,hard:normal: levels against each other on Badlands afterwards, half as many matches each.
+            var pairs = (Environment.GetEnvironmentVariable("BAL_PAIRS") ?? "").Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries);
+            foreach (var what in new[] { "Badlands", "Splitwater" }.Concat(pairs))
             {
                 var spec = BalanceHarness.FromEnv();
-                spec.Layout = map;
-                if (map != MapLayout.Badlands) spec.Seeds = (spec.Seeds + 3) / 4;
+                spec.Layout = what == "Splitwater" ? MapLayout.Splitwater : MapLayout.Badlands;
+                if (what == "Splitwater") spec.Seeds = (spec.Seeds + 3) / 4;
+                if (what.Contains(":")) { spec.Seeds = (spec.Seeds + 1) / 2; spec.Level0 = what.Split(':')[0]; spec.Level1 = what.Split(':')[1]; }
                 var sides = Enumerable.Range(0, spec.Seeds).Select(_ => new[] { new Side(), new Side() }).ToArray();
                 spec.Watch = (m, seed) => Look(m, sides[seed - spec.From]);
                 foreach (var r in BalanceHarness.Run(spec))
                 {
-                    if (r.Error != null) { errors++; text += "ERROR\t" + map + "\t" + r.Seed + "\t" + r.Error + "\n"; continue; }
-                    for (int p = 0; p < 2; p++) text += Line(map.ToString(), r, p, sides[r.Seed - spec.From][p]) + "\n";
+                    if (r.Error != null) { errors++; text += "ERROR\t" + what + "\t" + r.Seed + "\t" + r.Error + "\n"; continue; }
+                    for (int p = 0; p < 2; p++) text += Line(what, r, p, sides[r.Seed - spec.From][p]) + "\n";
                 }
             }
             string file = Environment.GetEnvironmentVariable("BAL_OUT");
