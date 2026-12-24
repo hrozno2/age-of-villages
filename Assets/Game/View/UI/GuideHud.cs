@@ -235,11 +235,16 @@ namespace AgeOfVillages.View
                 case "boardtown": return BuildBoard.CanPickBranch(s, d, me, 0);
                 case "boardperk":
                     if (!BuildBoard.On(s, d) || BuildBoard.PerkCount(s, me) > 0) return false;
-                    for (int i = 0; i < BuildBoard.Rules(d).perks.Count; i++) if (BuildBoard.CanPickPerk(s, d, me, i)) { number = BuildBoard.Points(s, d, me); return true; }
+                    for (int i = 0; i < BuildBoard.Rules(d).perks.Count; i++) if (BuildBoard.CanPickPerk(s, d, me, i)) return true;
                     return false;
                 case "economy": return Posts(s, d, me, false) > 0;
                 case "trails": subject = FirstPost(s, d, me, true); return subject != 0;
                 case "heroes": return s.Tick >= t.amount;
+                case "neighbour":
+                    if (s.Tick < t.amount) return false;
+                    int smithy = DefIndex.Building(d, "smithy");
+                    foreach (var b in s.Buildings) if (b.Owner == me && b.Complete && Trains(d, b.Def) && StreamNeighbours.Friends(s, d, me, b.Def).Contains(smithy)) { subject = b.Id; return true; }
+                    return false;
                 case "raid": return Raid(s, d, me, t.amount);
                 case "upgrades":
                     if (s.Players[me].Gold / 1000 < t.amount) return false;
@@ -285,6 +290,7 @@ namespace AgeOfVillages.View
                 case "bugle": return s.HouseRules.AllWait[me] > 0;
                 case "groups": return !StreamGroups.On(s, me);
                 case "raid": return ordered;
+                case "neighbour": return StreamNeighbours.Links(s, d).Exists(l => StreamNeighbours.Pairs(d)[l.Pair].effect == StreamNeighbours.SoldierDamage && s.Buildings.Exists(b => b.Id == l.A && b.Owner == me));
                 case "ghost": foreach (var side in s.HouseRules.Spoils) if (side.LegendWon) return true; return false;
                 default: return false;
             }
@@ -374,15 +380,14 @@ namespace AgeOfVillages.View
                 .Replace("{count}", number.ToString())
                 .Replace("{percent}", r.levelPercent.ToString())
                 .Replace("{seconds}", (r.allTicks / 10).ToString())
-                .Replace("{points}", number.ToString())
-                .Replace("{every}", BuildBoard.Rules(d) != null ? BuildBoard.Rules(d).pointEvery.ToString() : "");
+                .Replace("{all}", StreamControls.TrailWord(Lanes.Count(s.Map), Lanes.Count(s.Map)));
         }
 
         // ---------------- Show me ----------------
 
         static bool CanShow(string id)
         {
-            return id == "trails" || id == "upgrades" || id == "shop" || id == "brew" || id == "bugle" || id == "raid";
+            return id == "trails" || id == "upgrades" || id == "shop" || id == "brew" || id == "bugle" || id == "raid" || id == "neighbour";
         }
 
         void Show()

@@ -8,7 +8,7 @@ namespace AgeOfVillages.View
 {
     /// <summary>
     /// The core game's orders for many buildings at once (see <see cref="StreamOrders"/>): an always-on block at the right
-    /// end of the bottom bar that sets the trail of every soldier building (North, Middle, South, Split), each button with
+    /// end of the bottom bar that sets the trail of every soldier building (North, Middle, South, All 3), each button with
     /// how many soldiers walk there, says whether they set off in groups or nonstop (<see cref="StreamGroups"/>, also on N), and opens the town board (<see cref="StreamBoard"/>, also on B); the box dragged over the map while it is being drawn; and, with several
     /// buildings selected (a double click, a box), a group card over the building card: how many, one trail for them
     /// all, and every next level the stock pays for, cheapest first. Hidden in every other match.
@@ -145,7 +145,7 @@ namespace AgeOfVillages.View
             if (count > 1) FillGroup(s, d, me, lanes);
         }
 
-        // How many of the town's soldiers walk each trail; the split button: all of them. Texts only when a number changes.
+        // How many of the town's soldiers walk each trail; the last button: all of them. Texts only when a number changes.
         void Count(MatchState s, int me)
         {
             int a = 0, b = 0, c = 0, all = 0;
@@ -205,7 +205,7 @@ namespace AgeOfVillages.View
                 poor |= r == TechResult.CannotAfford; tier |= r == TechResult.NeedsTier; busy |= r == TechResult.Busy; staff |= r == TechResult.NeedsStaff;
             }
             if (poor) return "Not enough wood or gold for the next level";
-            if (tier) return "The next level needs a bigger town hall";
+            if (tier) return "The next level needs " + TownTech.TierName(d, TownTech.HallTier(s, me) + 1);
             if (busy) return "All under way";
             if (staff) return "They need workers";
             return "All at their top level";
@@ -218,20 +218,20 @@ namespace AgeOfVillages.View
             {
                 var bt = buttons[l];
                 int lane = l >= 3 ? lanes : l;
-                bt.style.display = l >= 3 || l < lanes ? DisplayStyle.Flex : DisplayStyle.None;
+                bt.style.display = (l >= 3 ? lanes > 1 : l < lanes) ? DisplayStyle.Flex : DisplayStyle.None;
                 string word = TrailWord(lane, lanes);
                 var label = bt.Q<Label>();
                 if (label.text != word) label.text = word;
                 bt.EnableInClassList("current", any && shared == lane);
                 SetOn(bt, any && (placement == null || !placement.InputBlocked));
-                bt.tooltip = !any ? "Build a soldier building first" : lane >= lanes ? "Split " + whom + " over all trails, one soldier after the other" : "Send " + whom + " down the " + StreamActions.LaneName(lane);
+                bt.tooltip = !any ? "Build a soldier building first" : lane >= lanes ? "Share the soldiers of " + whom + " over all trails, one after the other" : "Send " + whom + " down the " + StreamActions.LaneName(lane);
             }
         }
 
-        /// <summary>"North", "Middle", "South" or "Split".</summary>
-        public static string TrailWord(int lane, int lanes) { return lane >= lanes ? "Split" : StreamActions.LaneName(lane).Split(' ')[0]; }
+        /// <summary>"North", "Middle", "South"; past the last trail "All 3", or "Both" on a map with two.</summary>
+        public static string TrailWord(int lane, int lanes) { return lane >= lanes ? lanes == 2 ? "Both" : "All " + lanes : StreamActions.LaneName(lane).Split(' ')[0]; }
 
-        // Button l: trails 0..2, 3 the split (the number of trails).
+        // Button l: trails 0..2, 3 all of them (the number of trails).
         int LaneOfButton(int l) { int lanes = Lanes.Count(runner.Match.State.Map); return l >= 3 ? lanes : l; }
 
         void AllTo(int l)

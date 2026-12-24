@@ -255,18 +255,79 @@ namespace AgeOfVillages.Sim.Tests
         }
 
         [Test]
-        public void AHawkSeesUntilNobodyFeedsIt()
+        public void AHawkHouseKeepsTheFogOffItsTrailAndNoOther()
         {
             var m = New();
-            var at = Geo.TileCenter(new TilePos(m.State.Map.Width / 2, m.State.Map.Height / 2));
-            var u = new Unit { Id = 900000, Owner = 0, Def = DefIndex.Unit(m.Defs, "hawker"), Pos = at, Hp = 5000, MaxHp = 5000, Damage = 1, CooldownTicks = 10, Lane = 1 };
-            m.State.Units.Add(u);
+            Rich(m);
+            m.Defs.houseRules.stream.board = null; // every kind at once
+            m.State.Players[0].Population = 60;
+            var house = Put(m, 0, "hawkhouse");
+            m.Enqueue(new SetBuildingLane { Player = 0, BuildingId = house.Id, Lane = 0 });
+            for (int i = 0; i < 600 && m.State.HouseRules.Hawks.Count == 0; i++) m.Tick();
             Run(m, 40);
-            Assert.AreEqual(1, m.State.HouseRules.Hawks.Count(h => h.Owner == 0));
-            u.Hp = 0;
-            Run(m, m.Defs.houseRules.stream.hawkFoodTicks + 20);
-            Assert.AreEqual(0, m.State.HouseRules.Hawks.Count(h => h.Owner == 0), "hungry hawks leave");
+            var sight = new Sight(UnityEngine.JsonUtility.FromJson<SightDefs>(System.IO.File.ReadAllText("Assets/Game/Data/Resources/sight.json")), m.Defs);
+            var units = m.State.Units.ToList();
+            m.State.Units.Clear(); // what the hawks see, not the soldiers and heroes
+            Assert.IsTrue(sight.CanSee(m.State, 0, Middle(m, 0)), "its own trail");
+            Assert.IsFalse(sight.CanSee(m.State, 0, Middle(m, 2)), "not another");
+            Assert.IsFalse(sight.CanSee(m.State, 0, m.State.Map.TownHalls[1]), "nor the enemy's town");
+            m.State.Units.AddRange(units.Where(u => u.IsHero)); // no hawker lives
+            m.State.HouseRules.Posts.Find(p => p.Building == house.Id).Wait = 100000;
+            Run(m, 400);
+            Assert.IsNotEmpty(m.State.HouseRules.Hawks, "hawks need no food");
+            house.Hp = 0;
+            Run(m, 21);
+            Assert.IsEmpty(m.State.HouseRules.Hawks, "they go with their house");
         }
+
+        // Both towns' Hawk Houses on every trail of the maps the skirmish offers: each trail clear from the town's own land on, but for
+        // the last tiles before the enemy's; the hawks equally far apart, and a second house on the trail adds none.
+        [Test]
+        public void HawksAreSpacedEvenlyAlongEveryTrail()
+        {
+            foreach (var layout in MapCatalog.Picker(TestWorld.LoadDefs()))
+            {
+                var m = new Match(new MatchSetup { Map = MapGenerator.Create(layout, 1), Seed = 1, TeamSize = 5, HouseRules = "stream" }, TestWorld.LoadDefs());
+                var s = m.State; var r = m.Defs.houseRules.stream;
+                Rich(m);
+                r.board = null;
+                for (int p = 0; p < 2; p++)
+                {
+                    s.Players[p].Population = 60;
+                    foreach (var house in new[] { Put(m, p, "hawkhouse"), Put(m, p, "hawkhouse") })
+                        m.Enqueue(new SetBuildingLane { Player = p, BuildingId = house.Id, Lane = s.Map.Lanes.Length });
+                }
+                Run(m, 400);
+                for (int p = 0; p < 2; p++)
+                {
+                    var hawks = s.HouseRules.Hawks.Where(h => h.Owner == p).ToList();
+                    int spots = 0;
+                    foreach (var lane in s.Map.Lanes)
+                    {
+                        int last = -1, step = 0, fog = 0; // steps of a tenth of a tile along the trail
+                        for (int i = 0; i + 1 < lane.Waypoints.Length; i++)
+                        {
+                            Vec2i a = Geo.TileCenter(lane.Waypoints[i]), b = Geo.TileCenter(lane.Waypoints[i + 1]);
+                            long len = (long)System.Math.Sqrt(Geo.DistSq(a, b));
+                            for (long k = 0; k < len; k += 100, step++)
+                            {
+                                var at = new Vec2i((int)(a.X + (b.X - a.X) * k / len), (int)(a.Y + (b.Y - a.Y) * k / len));
+                                if (Defence.InZone(s, m.Defs, 0, at) || Defence.InZone(s, m.Defs, 1, at)) continue;
+                                fog = hawks.Any(h => Geo.DistSq(h.Pos, at) <= (long)r.hawkSight * r.hawkSight) ? 0 : fog + 1;
+                                Assert.LessOrEqual(fog, (r.hawkApart - r.hawkSight) / 100, layout + ": a gap in trail " + System.Array.IndexOf(s.Map.Lanes, lane));
+                                if (!hawks.Any(h => Geo.DistSq(h.Pos, at) <= 60 * 60)) continue;
+                                if (last >= 0 && step - last > 1) { Assert.AreEqual(r.hawkApart / 100, step - last, 3, layout + ": uneven"); }
+                                if (last < 0 || step - last > 1) spots++;
+                                last = step;
+                            }
+                        }
+                    }
+                    Assert.AreEqual(spots, hawks.Count, layout + ": one hawk a place");
+                }
+            }
+        }
+
+        static TilePos Middle(Match m, int lane) { var w = m.State.Map.Lanes[lane].Waypoints; return w[w.Length / 2]; }
 
         [Test]
         public void TheWallGoesUpOnceAndEveryTowerCanBeMended()

@@ -173,7 +173,7 @@ namespace AgeOfVillages.View.Tests
             // The first tip is the build (owner, 24 Dec): the Build button glows, the board waits for a click, and a click on
             // the button opens it. Picking a build answers the tip.
             bool buildSaid = false;
-            for (int i = 0; i < EventFeed.Current.Count; i++) buildSaid |= EventFeed.Current.TextOf(i).StartsWith(TrainingOverlay.Speaker) && EventFeed.Current.TextOf(i).Contains("Pick your build");
+            for (int i = 0; i < EventFeed.Current.Count; i++) buildSaid |= EventFeed.Current.TextOf(i).StartsWith(TrainingOverlay.Speaker) && EventFeed.Current.TextOf(i).Contains("Pick your play style");
             Assert.IsTrue(buildSaid, "the first tip asks for the build");
             var buildButton = hud.Root.Q<Button>(BuildBoardHud.ButtonName);
             Assert.IsTrue(Shown(buildButton), "the Build button is there from the start");

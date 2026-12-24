@@ -62,10 +62,17 @@
 .stat-cell > .drawn-icon { width: 20px; height: 20px; margin: 0 6px 0 0; }
 .stat-cell__value { margin: 0; padding: 0; font-size: 16px; -unity-font-style: bold; color: #F7ECD2; }
 .hero-ability__cost { margin: 2px 0 0 0; padding: 0; font-size: 13px; }
-.hero-next--free .pn-bar, .hero-next--free .pn-price__coin, .hero-next--free .hero-next__gold { display: none; }
+.hud--core .hero-panel__controls { display: none; } /* no stance and no focus: heroes decide by themselves */
+.hero-panel__how { margin: 0 0 6px 0; padding: 0; font-size: 13px; color: #D9C49A; white-space: normal; }
+.hud--core .hero-next { display: none; } /* the row over the items says what the hero wants, with its button */
+.hud--core .hero-wants, .hud--core .hero-wants .roster-card, .hud--core .hero-wants .roster-need { flex-shrink: 0; }
+.hud--core .hero-wants .roster-need { height: auto; min-height: 26px; }
+.hud--core .hero-wants .roster-need__text { white-space: normal; }
+#resource-bar #population-value.stat__value--crowded { color: #FF8A6E; }
 
 /* ---------- The shop: five shelves of pictures, and the picked item's page ---------- */
 .hud--core .region.shop-slot { width: 860px; top: 78px; bottom: 126px; }
+.core-shop__how { margin: 0 0 5px 0; padding: 0; font-size: 13px; color: #D9C49A; white-space: normal; }
 .core-shop { flex-direction: row; align-items: flex-start; }
 .core-shop__shelves { flex-grow: 1; flex-shrink: 1; flex-basis: 0; }
 .core-shelf { flex-direction: row; align-items: flex-start; padding: 3px 0 0 0; border-bottom-width: 1px; border-color: #3A2716; }
@@ -86,6 +93,7 @@
 .shop-page__icon { width: 52px; height: 52px; margin: 0 10px 0 0; }
 .shop-page__words { flex-grow: 1; flex-shrink: 1; flex-basis: 0; }
 .shop-page__name { margin: 0 0 3px 0; padding: 0; font-size: 18px; -unity-font-style: bold; color: #F3D891; white-space: normal; }
+.shop-page__job { margin: 0 0 3px 0; padding: 0; font-size: 14px; color: #F7ECD2; white-space: normal; }
 .shop-page__stats { margin: 8px 0 0 0; padding: 0; font-size: 14px; color: #A6D98A; white-space: normal; }
 .shop-page__who { margin: 8px 0 0 0; padding: 0; font-size: 13px; color: #CDB68F; white-space: normal; }
 .shop-page__make { height: 30px; margin: 8px 0 0 0; padding: 0; border-width: 1px; border-color: #F3D891; border-radius: 3px; background-color: #CFA24C; color: #231405; font-size: 15px; -unity-font-style: bold; -unity-text-align: middle-center; }
@@ -106,21 +114,25 @@
 .hud--core.hud--building .region.selection-slot { bottom: 212px; }
 
 /* ---------- The message list: five lines tall and no wider than the minimap (owner, 23 Dec), the newest at the
-   bottom, scrollable back ---------- */
+   bottom, scrollable back; under it the next step, always there with its button ---------- */
 .hud--core .region.event-feed {
     left: 4px;
     top: auto;
     bottom: 338px;
     width: 260px;
-    height: 104px;
-    padding: 2px 0 2px 2px;
+    height: auto;
+    padding: 2px 0 0 2px;
     background-color: rgba(18, 11, 6, 0.8);
     border-width: 1px;
     border-color: rgba(0, 0, 0, 0.6);
     border-top-color: #6B4726;
     border-radius: 3px;
 }
-.hud--core .news-log { flex-grow: 1; }
+.hud--core .news-log { height: 100px; flex-shrink: 0; }
+.next-step { flex-direction: row; flex-wrap: wrap; justify-content: flex-end; align-items: center; flex-shrink: 0; margin: 0 0 0 -2px; padding: 3px 5px 4px 6px; border-top-width: 1px; border-color: var(--brass); background-color: #4A2E16; }
+.next-step__text { flex-grow: 1; flex-shrink: 1; flex-basis: 140px; margin: 0; padding: 0; font-size: 13px; white-space: normal; color: var(--text-bright); }
+.next-step .news__do { height: 18px; margin: 2px 0 0 6px; padding: 0 6px; font-size: 13px; }
+.next-step .news__do.hidden { display: none; }
 .hud--core .news-log .unity-scroller--vertical { width: 8px; }
 .hud--core .news-log .unity-scroller--vertical .unity-scroller__slider { width: 8px; min-width: 8px; margin: 0; }
 .hud--core .news-log .unity-scroller--vertical .unity-base-slider__dragger { width: 6px; left: 1px; background-color: #6B4726; border-width: 0; }
@@ -192,6 +204,9 @@
 
 /* The town board and the trail buttons: light words on dark plates, the one that is on in brass. */
 .hud--core #town-board .trade-button { background-color: #3A2315; border-color: #6B4726; }
+.board-lock { width: 13px; height: 13px; margin: 0 4px 0 0; flex-shrink: 0; }
+.board-lock.hidden { display: none; }
+.board-row__name:hover { color: var(--brass-light); -unity-font-style: bold; }
 .hud--core #town-board .trade-button:hover { background-color: #5E3A20; border-color: var(--brass-light); }
 .hud--core #town-board .trade-button__text { color: var(--brass-light); }
 .hud--core #town-board .trade-button.current, .hud--core .core-trails__lane.current, .hud--core #group-card .trade-button.current { background-color: #CFA24C; border-color: #F0D48A; }
@@ -219,6 +234,8 @@
 .hud--core #tools-row { position: relative; left: auto; right: auto; top: auto; height: 26px; flex-direction: row; }
 .hud--core #tools-row > .tool-button, .hud--core #tools-row .town-plan-toggle, .hud--core #tools-row .stats-toggle__button { height: 24px; }
 .hud--core #tools-row > .stats-toggle { height: 24px; }
+.hud--core #tools-row .tool-button__word, .hud--core #tools-row .stats-toggle__text { display: flex; margin: 0; padding: 0; font-size: 13px; color: var(--brass-light); }
+.hud--core #tools-row .drawn-icon { display: none; }
 
 /* ---------- The build board (BuildBoardHud.cs, owner 24 Dec): its button in the bottom bar glows while a choice waits
    and never opens the board by itself; the board stands where the town board does, no larger ---------- */
@@ -249,6 +266,7 @@
 .build-board { position: absolute; top: 90px; right: 8px; width: 720px; max-height: 680px; padding: 6px 8px; flex-direction: column; }
 .build-board__head { margin-top: 0; flex-shrink: 0; }
 .build-board__title { color: var(--brass-light); -unity-font-style: bold; }
+.build-board__final { margin: 1px 0 0 0; padding: 0; font-size: 14px; color: #F7ECD2; flex-shrink: 0; }
 .build-board__scroll { flex-shrink: 1; margin-top: 4px; }
 .build-board__cols { flex-direction: row; }
 .bb-col { flex-grow: 1; flex-basis: 0; flex-shrink: 1; margin: 0 3px; padding: 3px 4px 4px 4px; border-width: 1px; border-color: rgba(201, 160, 67, 0.25); border-radius: 3px; background-color: rgba(0, 0, 0, 0.18); }

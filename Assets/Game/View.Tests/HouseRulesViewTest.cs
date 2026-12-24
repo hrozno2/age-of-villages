@@ -139,11 +139,10 @@ namespace AgeOfVillages.View.Tests
             Assert.IsNull(runner.Session.Objective, "no big fights");
             Assert.IsFalse(runner.Session.Hand, "no powers");
             for (int f = 0; f < 6; f++) yield return null;
-            // The core screen (owner, 23 Dec): the next step is a line in the one message list, not a box under the score.
+            // The next step stands under the one message list (new-player round, 24 Dec), not in a box under the score.
             string step = hud.Root.Q<Label>("next-step-text").text;
             Assert.IsTrue(EventFeed.Current.Log, "the core game's list is a log");
-            Assert.IsTrue(Enumerable.Range(0, EventFeed.Current.Count).Any(i => EventFeed.Current.TextOf(i) == step), "the next step is said from the start: " + step);
-            Assert.IsFalse(HudOverlapTest.Shown(hud.Root.Q(StreamHud.RowName)), "not under the score");
+            Assert.IsTrue(HudOverlapTest.Shown(hud.Root.Q("event-feed").Q(StreamHud.RowName)), "the next step is there from the start: " + step);
             Assert.IsFalse(HudOverlapTest.Shown(hud.Root.Q("team-calls")), "no team calls in the core game (Push here, Fall back, Take the boss, Guard here)");
             foreach (var call in new[] { "call-push", "call-back", "call-boss", "call-guard" }) Assert.IsFalse(HudOverlapTest.Shown(hud.Root.Q(call)), call);
             StringAssert.Contains("free", hud.Root.Q<Label>("next-step-text").text);
@@ -291,14 +290,15 @@ namespace AgeOfVillages.View.Tests
             Assert.IsTrue(StreamLate.GhostCharges(s), "and charges");
             for (int f = 0; f < 6; f++) yield return null;
             MatchEvents.Current.Raised -= listen;
-            Assert.IsTrue(said.Any(x => x.Contains("has risen")), string.Join(" | ", said));
+            Assert.IsTrue(said.Any(x => x.Contains("A big monster is awake")), string.Join(" | ", said));
             Assert.IsTrue(said.Any(x => x.Contains("charges")), string.Join(" | ", said));
             yield return Shot(hudDoc, "core-ghost-charges", 1920, 1080, true);
             var ghost = s.Units.First(u => u.Id == s.HouseRules.GhostId);
             var near = new Vec2i(spot.X + 12000, spot.Y + 3000);
             ghost.Pos = near;
-            s.HouseRules.Hawks.Insert(0, new Hawk { Owner = me, Food = 600, Pos = near });
-            s.HouseRules.Hawks.Insert(0, new Hawk { Owner = me, Food = 600, Pos = new Vec2i(near.X - 3000, near.Y + 1500) });
+            yield return SimWait.Ticks(runner, 21 - s.Tick % 20); // just after the hawks were counted, so these two stay a while
+            s.HouseRules.Hawks.Insert(0, new Hawk { Owner = me, Pos = near });
+            s.HouseRules.Hawks.Insert(0, new Hawk { Owner = me, Pos = new Vec2i(near.X - 3000, near.Y + 1500) });
             yield return SimWait.Ticks(runner, 2);
             rig.LookAt(WorldSpace.FromMilli(near), 14f);
             for (int f = 0; f < 20; f++) yield return null;
@@ -306,6 +306,10 @@ namespace AgeOfVillages.View.Tests
             Assert.IsNotNull(hawks, "hawks are drawn");
             Assert.GreaterOrEqual(hawks.Shown, 1, "a hawk circles in the sky");
             yield return Shot(hudDoc, "core-ghost-hawk", 1920, 1080, true);
+            yield return SimWait.Ticks(runner, 21 - s.Tick % 20);
+            for (int i = 0; i < 60; i++) s.HouseRules.Hawks.Add(new Hawk { Owner = me, Pos = near });
+            yield return null;
+            Assert.GreaterOrEqual(hawks.Shown, 60, "every hawk is drawn");
         }
 
         // The core game: where the last tower fell our flag is up while our soldiers hold the spot; the log says it when won and when lost.

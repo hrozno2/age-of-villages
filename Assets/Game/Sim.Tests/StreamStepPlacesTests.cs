@@ -115,6 +115,54 @@ namespace AgeOfVillages.Sim.Tests
             Assert.AreEqual("mine", Next(m));
         }
 
+        // The new-player round of 24 December: a town with 8 of 8 people and free workers got no House offered, and its Hero
+        // Shop, which waits for 12 people, stayed shut for the whole match.
+        [Test]
+        public void AFullTownIsToldToBuildAHouseWhileTheHeroShopWaits()
+        {
+            var m = Town(1, basics: false);
+            Put(m, 0, "mine");
+            var p = m.State.Players[0];
+            Assert.AreEqual(m.Defs.shop.botStaffPopulation, ShopSystem.OpensAt(m.State, m.Defs, 0), "the shop waits for people");
+            Assert.Greater(ShopSystem.OpensAt(m.State, m.Defs, 0), p.PopulationCap);
+            p.Population = p.PopulationCap;
+            Assert.Greater(EconomySystem.FreeWorkers(m.State, m.Defs, 0), 0);
+            Assert.AreEqual("house", Next(m));
+            StringAssert.Contains("Hero Shop opens at 12", StreamStep.For(m.State, m.Defs, 0).Text);
+        }
+
+        [Test]
+        public void TheShopOpensWithEnoughPeopleOrByPriority()
+        {
+            var m = Town(1);
+            m.Enqueue(new SetPriority { Player = 0, BuildingId = m.State.Shop.Players[0].BuildingId, On = true });
+            m.Tick();
+            Assert.AreEqual(0, ShopSystem.OpensAt(m.State, m.Defs, 0), "Priority opens it");
+            m = Town(1);
+            m.State.Players[0].Population = m.Defs.shop.botStaffPopulation;
+            m.Tick();
+            Assert.AreEqual(0, ShopSystem.OpensAt(m.State, m.Defs, 0), "enough people open it");
+        }
+
+        [Test]
+        public void WithGoldFullAndWoodShortTheLineSellsGoldForWood()
+        {
+            var m = Town(1, basics: false);
+            Put(m, 0, "mine");
+            Put(m, 0, MarketSystem.MarketId);
+            var p = m.State.Players[0];
+            p.Population = p.PopulationCap;
+            p.Wood = 0;
+            p.Gold = EconSystem.StorageCap(m.State, m.Defs, 0) * 1000;
+            var step = StreamStep.For(m.State, m.Defs, 0);
+            Assert.AreEqual(StepKind.Buy, step.Kind, step.Text);
+            Assert.IsFalse(step.Saving, "the button works");
+            for (int i = 0; i < step.Subject; i++) m.Enqueue(new Trade { Player = 0, MarketId = MarketSystem.FirstMarket(m.State, m.Defs, 0).Id, Give = Resource.Gold, Get = Resource.Wood });
+            m.Tick();
+            Assert.AreEqual("house", Next(m));
+            Assert.IsFalse(StreamStep.For(m.State, m.Defs, 0).Saving, "what it buys pays for the House");
+        }
+
         [Test]
         public void TheShopCraftsByItselfFromTheStart()
         {

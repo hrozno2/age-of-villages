@@ -38,6 +38,8 @@ namespace AgeOfVillages.Sim
             public int Power;
             /// <summary>The core game (see StreamStats): what the caster's items add to each hit and healing, and what the cast did after resists.</summary>
             [NotSaved] public int Bonus, Landed;
+            /// <summary>How far the caster can aim it now.</summary>
+            [NotSaved] public long Range;
             /// <summary>Hero paths round: the caster's signature (null for none), its unit index, and the stun every
             /// hit of an ability without its own stun gives.</summary>
             [NotSaved] public SigMods Mods;
@@ -85,6 +87,7 @@ namespace AgeOfVillages.Sim
                 sc.Power += TownPlan.HeroPercent(s, h, TownPlan.AbilityPower); // loop-town: likes, sidequest, sets
                 sc.Bonus = StreamStats.AbilityBonus(s, d, h);
                 sc.Landed = 0;
+                sc.Range = WeatherSystem.Aims(s, d, a.range);
                 int dealt = 0;
                 switch (a.kind)
                 {
@@ -247,7 +250,7 @@ namespace AgeOfVillages.Sim
             sc.Stamp++;
             for (int k = 0; k < a.targets; k++)
             {
-                int i = NearestEnemy(s, sc, hu.Owner, hu.Pos, a.range, true);
+                int i = NearestEnemy(s, sc, hu.Owner, hu.Pos, sc.Range, true);
                 if (i < 0) break;
                 sc.Picked[i] = sc.Stamp;
                 Queue(s, d, sc, hu, i, damage);
@@ -261,7 +264,7 @@ namespace AgeOfVillages.Sim
             int total = a.targets + a.bondExtraTargets * n, dealt = 0;
             sc.Stamp++;
             var from = hu.Pos;
-            long reach = a.range;
+            long reach = sc.Range;
             for (int k = 0; k < total; k++)
             {
                 int i = NearestEnemy(s, sc, hu.Owner, from, reach, true);
@@ -317,7 +320,7 @@ namespace AgeOfVillages.Sim
 
         static int StunBlast(MatchState s, GameDefs d, Scratch sc, Unit hu, AbilityDef a, int n)
         {
-            long rangeSq = (long)a.range * a.range, radiusSq = (long)a.radius * a.radius;
+            long rangeSq = sc.Range * sc.Range, radiusSq = (long)a.radius * a.radius;
             int centre = -1, bestCount = 0;
             long bestDist = 0;
             for (int i = 0; i < s.Units.Count; i++)
@@ -339,7 +342,7 @@ namespace AgeOfVillages.Sim
             int vsBuildings = sc.Mods != null ? sc.Mods.VsBuildings : 0;
             Vec2i at;
             if (centre >= 0) at = s.Units[centre].Pos;
-            else if (vsBuildings <= 0 || !NearestStructure(s, d, hu, a.range, out at)) return 0;
+            else if (vsBuildings <= 0 || !NearestStructure(s, d, hu, sc.Range, out at)) return 0;
             int damage = Scaled(a.damage, a.bondPercent, n), stun = Powered(sc, Scaled(a.stunTicks, a.bondPercent, n)), dealt = 0;
             // Hero paths round (Rockfall): the blast also strikes enemy buildings in its radius, harder.
             if (vsBuildings > 0)
@@ -366,7 +369,7 @@ namespace AgeOfVillages.Sim
         static int Ambush(MatchState s, GameDefs d, Scratch sc, Unit hu, AbilityDef a, TeamHero t, int n)
         {
             if (t.QuietTicks < a.quietTicks) return 0;
-            long rangeSq = (long)a.range * a.range;
+            long rangeSq = sc.Range * sc.Range;
             int hero = -1, any = -1;
             for (int i = 0; i < s.Units.Count; i++)
             {
@@ -387,7 +390,7 @@ namespace AgeOfVillages.Sim
         // stands on the way.
         static int Lasso(MatchState s, GameDefs d, Scratch sc, Unit hu, AbilityDef a, int n)
         {
-            long rangeSq = (long)a.range * a.range;
+            long rangeSq = sc.Range * sc.Range;
             int pick = -1;
             for (int i = 0; i < s.Units.Count; i++)
             {
@@ -417,7 +420,7 @@ namespace AgeOfVillages.Sim
                 {
                     sc.Stamp++;
                     sc.Picked[pick] = sc.Stamp;
-                    second = NearestEnemy(s, sc, hu.Owner, hu.Pos, a.range, true);
+                    second = NearestEnemy(s, sc, hu.Owner, hu.Pos, sc.Range, true);
                 }
                 if (second >= 0)
                 {
@@ -455,7 +458,7 @@ namespace AgeOfVillages.Sim
         // point struck take splashDamage.
         static int Demolish(MatchState s, GameDefs d, Scratch sc, Unit hu, AbilityDef a, int n)
         {
-            long rangeSq = (long)a.range * a.range;
+            long rangeSq = sc.Range * sc.Range;
             int hallDef = DefIndex.Building(d, Placement.TownHallId), pick = -1;
             long best = 0;
             Vec2i at = hu.Pos;

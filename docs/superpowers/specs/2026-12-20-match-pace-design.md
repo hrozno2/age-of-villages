@@ -1,5 +1,7 @@
 # The pace of a match: a calmer start, more to do late (proposal)
 
+**Cut on 24 December 2026.** It was switched off in the shipped game; the code is deleted. This stays as the record of the idea.
+
 Owner, 2026-12-20: "the early game also moves really quickly right now, the middle is fine, and the late game has not that much you can
 do, so maybe we can slow down the early bits, allow a player to breathe, then move a few early bits toward mid game and a few mid game
 bits to late game."

@@ -49,7 +49,9 @@ namespace AgeOfVillages.View
             var t = HudArt.Box("score-count score-towers", side);
             t.Add(HudArt.Icon("icon-i-tower", "score-count__icon"));
             towers = HudArt.Text("0", "score-count__value", t, ally ? "score-towers-ally" : "score-towers-enemy");
-            kills = HudArt.Text("0", "score-kills", side, ally ? "score-kills-ally" : "score-kills-enemy");
+            var k = HudArt.Box("score-count", side);
+            k.Add(HudArt.Icon("icon-i-death", "score-count__icon"));
+            kills = HudArt.Text("0", "score-kills", k, ally ? "score-kills-ally" : "score-kills-enemy");
             return side;
         }
 

@@ -209,8 +209,11 @@ namespace AgeOfVillages.View
             {
                 var b = ShopSystem.BuildingOf(s, me);
                 int shopDef = d.shop != null && d.shop.building != null ? DefIndex.Building(d, d.shop.building.id) : -1;
-                msg = "Your heroes have no items yet; theirs have " + theirs + ". " + (b != null ? "Open the Hero Shop." : "Build a Hero Shop.");
-                if (b != null) { label = "Hero Shop"; shop = b.Id; }
+                int opens = ShopSystem.OpensAt(s, d, me); // too few people for the shop: opening it would not help
+                msg = "Your heroes have no items yet; theirs have " + theirs + ". " + (opens > 0 ? "The Hero Shop opens when your town has " + opens + " people (now " + p.Population + "). Build Houses."
+                    : b != null ? "Open the Hero Shop." : "Build a Hero Shop.");
+                if (opens > 0) { label = "House"; build = DefIndex.Building(d, "house"); }
+                else if (b != null) { label = "Hero Shop"; shop = b.Id; }
                 else if (shopDef >= 0 && !Has(s, me, shopDef)) { label = "Build"; build = shopDef; }
                 return PromptKind.NoItems;
             }
@@ -333,7 +336,7 @@ namespace AgeOfVillages.View
     /// <summary>
     /// Loss-feedback round: the end screen's "How it went": a short table of you against the enemy (when soldiers first
     /// marched, the first soldier building, hero items at minute 10, hero deaths, average hero level at the end, gold
-    /// idle while heroes asked, a full store) and up to summary.maxLines plain sentences on the biggest gaps, each a cause
+    /// not spent while heroes needed items, full storage) and up to summary.maxLines plain sentences on the biggest gaps, each a cause
     /// and its fix. After a win the sentences say what went well. Thresholds are in the "summary" block of defs.json.
     /// </summary>
     public sealed class MatchSummary
@@ -368,8 +371,8 @@ namespace AgeOfVillages.View
             sum.Rows.Add(Row("Hero items " + itemsWhen, itemsA.ToString(), itemsB.ToString(), itemsA - itemsB, 2));
             sum.Rows.Add(Row("Hero deaths", a.HeroDeaths.ToString(), b.HeroDeaths.ToString(), b.HeroDeaths - a.HeroDeaths, 3));
             sum.Rows.Add(Row("Average hero level", TeamTally.Level(levelA), TeamTally.Level(levelB), levelA - levelB, 5));
-            sum.Rows.Add(Row("Gold idle while heroes asked", Time(a.IdleAskTicks), Time(b.IdleAskTicks), b.IdleAskTicks - a.IdleAskTicks, 600));
-            sum.Rows.Add(Row("Time with a full store", Time(a.FullStoreTicks), Time(b.FullStoreTicks), b.FullStoreTicks - a.FullStoreTicks, 600));
+            sum.Rows.Add(Row("Gold not spent while heroes needed items", Time(a.IdleAskTicks), Time(b.IdleAskTicks), b.IdleAskTicks - a.IdleAskTicks, 600));
+            sum.Rows.Add(Row("Time with full storage", Time(a.FullStoreTicks), Time(b.FullStoreTicks), b.FullStoreTicks - a.FullStoreTicks, 600));
             if (!core && Signatures.Active(d) && s.Shop != null && s.Shop.Players.Length == 2) // hero paths round
             {
                 Paths(s, me, out string pa, out int fa); Paths(s, Sides.Rival(s, me), out string pb, out int fb);
@@ -387,14 +390,15 @@ namespace AgeOfVillages.View
                 if (!core && soldierA - soldierB >= soldiersGap)
                     found.Add(Pair(soldierA - soldierB, (a.FirstSoldiersTick < 0 ? "Your waves never had soldiers" : "Your waves had no soldiers until " + Time(a.FirstSoldiersTick))
                         + (b.FirstSoldiersTick >= 0 ? "; theirs marched from " + Time(b.FirstSoldiersTick) : "") + ". Build a " + soldierName + " early."));
+                int opens = core ? ShopSystem.OpensAt(s, d, me) : 0;
                 if (itemsB - itemsA >= itemsGap)
-                    found.Add(Pair((itemsB - itemsA) * 600, "Your heroes had " + Count(itemsA, "item") + " " + itemsWhen + "; theirs had " + itemsB + (core ? ". Leave the Hero Shop some gold and wood early." : ". Build the Hero Shop and the buildings your heroes ask for early.")));
+                    found.Add(Pair((itemsB - itemsA) * 600, "Your heroes had " + Count(itemsA, "item") + " " + itemsWhen + "; theirs had " + itemsB + (opens > 0 ? ". Your town had " + s.Players[me].Population + " people and the Hero Shop opens at " + opens + ": build Houses early." : core ? ". Keep some gold for the Hero Shop." : ". Build the Hero Shop and the buildings your heroes ask for early.")));
                 if (a.HeroDeaths - b.HeroDeaths >= deathsGap)
                     found.Add(Pair((a.HeroDeaths - b.HeroDeaths) * 300, "Your heroes died " + Count(a.HeroDeaths, "time") + "; theirs " + b.HeroDeaths + (core ? ". Gear them, and send soldiers down their trails." : ". Gear them first, and feast before big fights.")));
                 if (a.IdleAskTicks >= idle && a.IdleAskTicks > b.IdleAskTicks)
                     found.Add(Pair(a.IdleAskTicks / 2, "Your gold sat idle for " + Time(a.IdleAskTicks) + " while your heroes asked for things. Build what they ask for."));
                 if (a.FullStoreTicks >= full && a.FullStoreTicks > b.FullStoreTicks)
-                    found.Add(Pair(a.FullStoreTicks / 4, "Your store sat full for " + Time(a.FullStoreTicks) + (core ? ". Spend it: grow the hall, level up, build more." : ". Spend it on your heroes: a Feast, the Hero Shop, provisions.")));
+                    found.Add(Pair(a.FullStoreTicks / 4, "Your storage was full for " + Time(a.FullStoreTicks) + (core ? ". Spend it: grow the hall, level up, build more." : ". Spend it on your heroes: a Feast, the Hero Shop, provisions.")));
             }
             else
             {

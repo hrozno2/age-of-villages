@@ -20,8 +20,8 @@ namespace AgeOfVillages.View
     /// request comes here. The three rows are made once and refilled only when a line comes or goes.
     /// The core game (<see cref="CoreScreen"/>) keeps the list as a log instead: five lines tall over the hero squares, as wide as the minimap,
     /// scrollable back over the last <see cref="LogLines"/> lines, the newest at the bottom, nothing pushed out or gone
-    /// after six seconds (older lines dim). There the big moments, the hero chat, the next step and the deputy's tips are
-    /// lines too, and a line may carry up to three small buttons (<see cref="PostButtons"/>). Its rows are pooled.
+    /// after six seconds (older lines dim). There the big moments, the hero chat and the deputy's tips are lines too, the
+    /// next step stands under the list (<see cref="StreamHud"/>), and a line may carry up to three small buttons (<see cref="PostButtons"/>). Its rows are pooled.
     /// </summary>
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class EventFeed : IHudPart
@@ -30,7 +30,7 @@ namespace AgeOfVillages.View
         public const string LogName = "news-log";
         public const float LineSeconds = 6f, RepeatSeconds = 45f;
         /// <summary>The core game's log (owner, 23 Dec: "the tips should be more sparse, and not spam the player"): no
-        /// advice but the next step in a match's first QuietSeconds, then at most one advice line every AdviceGapSeconds (match time).</summary>
+        /// advice in a match's first QuietSeconds, then at most one advice line every AdviceGapSeconds (match time).</summary>
         public const int QuietSeconds = 60, AdviceGapSeconds = 45;
         int lastAdviceTick = int.MinValue / 2;
         const float AttachSeconds = 2f;
@@ -247,7 +247,7 @@ namespace AgeOfVillages.View
         /// number), not the answer to a click that was refused, not what the game says itself (a save, a battle's goal).</summary>
         static bool Advice(NewsKind kind, string key)
         {
-            return kind != NewsKind.Red && !string.IsNullOrEmpty(key) && !char.IsDigit(key[0]) && key != "refused" && !key.StartsWith("save:");
+            return kind != NewsKind.Red && !string.IsNullOrEmpty(key) && !char.IsDigit(key[0]) && key != "refused" && key != "goal" && !key.StartsWith("save:");
         }
 
         // The guided first match's own tips keep their own pace (GuideHud) and hold the rest back; other advice waits for
@@ -257,7 +257,7 @@ namespace AgeOfVillages.View
             var m = runner != null ? runner.Match : null;
             int tick = m != null ? m.State.Tick : 0;
             bool guide = key.StartsWith("guide:");
-            bool quiet = tick < QuietSeconds * 10 && !key.StartsWith("next:"); // the one next step is there from the start
+            bool quiet = tick < QuietSeconds * 10;
             if (!guide && (!GameSettings.Tips || quiet || tick - lastAdviceTick < AdviceGapSeconds * 10)) return false;
             lastAdviceTick = tick;
             return true;
@@ -367,7 +367,7 @@ namespace AgeOfVillages.View
                 // These come up large in the middle (Announcer), and the list does not say them again; the core game has
                 // no middle: they are lines in its log.
                 case MatchEventKind.TowerFell: if (log) Say(e, HudArt.Friend(e.Side, me) ? NewsKind.Red : NewsKind.Brass, "icon-i-tower"); break;
-                case MatchEventKind.BossRisen: if (log) Say(e, NewsKind.Brass, "icon-i-boss"); break;
+                case MatchEventKind.BossRisen: if (log) Say(e, NewsKind.Brass, "icon-i-boss", RepeatSeconds, "Look"); break;
                 case MatchEventKind.Signature: if (log || !Announcer.Large(e)) Say(e, NewsKind.Grey, "icon-i-lead"); break;
                 // MatchNews says which building is hit, with the way there; only a lost wagon comes as an event alone.
                 case MatchEventKind.TownAttack: if (e.Text == "Supply wagon lost") Say(e, NewsKind.Red, "icon-i-alert"); break;
@@ -393,13 +393,13 @@ namespace AgeOfVillages.View
             return e.HeroDef >= 0 && runner != null && runner.Match != null ? HudArt.Portrait(runner.Match.Defs, e.HeroDef) : null;
         }
 
-        void Say(MatchEvent e, NewsKind kind, string icon, float again = RepeatSeconds)
+        void Say(MatchEvent e, NewsKind kind, string icon, float again = RepeatSeconds, string look = null)
         {
             Action go = null;
             if (e.At != Vector3.zero) { var at = e.At; go = () => MatchNews.Look(at); }
             string text = Sentence(e.Text);
             if (log && !string.IsNullOrEmpty(e.Sub)) text += ": " + e.Sub; // no poster under it to say the rest
-            Post(kind, (int)e.Kind + ":" + e.Side + ":" + e.HeroDef + ":" + (e.Kind == MatchEventKind.TowerFell ? e.Sub : e.Text), text, null, go, Face(e) ?? icon, again);
+            Post(kind, (int)e.Kind + ":" + e.Side + ":" + e.HeroDef + ":" + (e.Kind == MatchEventKind.TowerFell ? e.Sub : e.Text), text, go != null ? look : null, go, Face(e) ?? icon, again);
         }
 
         /// <summary>Words in capitals ("HIGH NOON") as a line of normal letters.</summary>

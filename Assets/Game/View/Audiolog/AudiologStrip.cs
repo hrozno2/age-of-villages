@@ -80,14 +80,16 @@ namespace AgeOfVillages.View
         }
 
         const float SlotHeight = 62f;
+        const string QuietClass = "audiolog-slot--quiet";
 
-        /// <summary>The place a menu sheet keeps free for the machine.</summary>
-        public static VisualElement Slot(float height = SlotHeight)
+        /// <summary>The place a menu sheet keeps free for the machine; a quiet one shows it only while a recording is on, to stop it.</summary>
+        public static VisualElement Slot(float height = SlotHeight, bool quiet = false)
         {
             var e = new VisualElement { name = "audiolog-slot", pickingMode = PickingMode.Ignore };
             e.style.flexGrow = 1; e.style.flexShrink = 1; e.style.flexBasis = 0; e.style.height = height;
             e.style.flexDirection = FlexDirection.Row;
             e.style.marginLeft = 16; e.style.marginRight = 12;
+            e.EnableInClassList(QuietClass, quiet);
             return e;
         }
 
@@ -112,7 +114,8 @@ namespace AgeOfVillages.View
         public void Tick(AudiologPlayer p, Audiologs logs, float dt)
         {
             var log = p.Current ?? (match ? null : logs.Next(null));
-            bool show = log != null && !p.Held;
+            bool quiet = home.ClassListContains(QuietClass);
+            bool show = log != null && !p.Held && (p.Current != null || !quiet);
             Show(Box, show);
             if (!show) return;
             var speaker = logs.Who(log);
@@ -121,7 +124,7 @@ namespace AgeOfVillages.View
             Set(title, docked ? log.title + ", " + name : log.title);
             Set(who, match ? name : docked ? log.place : name + ", " + log.place);
             if (docked) Show(who, !loaded);
-            Show(words, loaded); Show(bar, loaded); Show(close, loaded);
+            Show(words, loaded); Show(bar, loaded); Show(close, loaded); Show(next, !quiet);
             if (loaded)
             {
                 Set(words, p.Caption);

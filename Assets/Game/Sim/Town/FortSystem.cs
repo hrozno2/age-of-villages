@@ -300,7 +300,7 @@ namespace AgeOfVillages.Sim
 
         public static FortResult CheckFortify(MatchState s, GameDefs d, int player, int buildingId)
         {
-            if (!Active(s, d)) return FortResult.Unavailable;
+            if (!Active(s, d) || Stream.On(s)) return FortResult.Unavailable; // the core game has no fortified camps
             var b = Find(s, buildingId);
             if (b == null) return FortResult.Unknown;
             if (b.Owner != player) return FortResult.NotOwned;
@@ -787,6 +787,7 @@ namespace AgeOfVillages.Sim
 
         static bool HasEscortBuilding(MatchState s, GameDefs d, int player)
         {
+            if (Stream.On(s)) return false; // the core game has no escorts (an older save's go home)
             int def = DefIndex.Building(d, d.fort.escortBuilding);
             if (def < 0) return true;
             foreach (var b in s.Buildings) if (b.Owner == player && b.Def == def && b.Complete && b.Hp > 0) return true;

@@ -8,7 +8,7 @@ namespace AgeOfVillages.View
 {
     /// <summary>
     /// The core game's town board (B, or the strip's Board button): one window at the right with two pages. Buildings:
-    /// a row for every soldier building and workshop the player owns, with its name, level, trail buttons, its next
+    /// the Town Hall with its next step first (every level waits for it), then a row for every soldier building and workshop the player owns, with its name (a click shows it on the map), level, trail buttons, its next
     /// level and its next upgrade (the University's only), each with the price; over them one trail and "level up all" for the lot. Upgrades:
     /// every workshop level and University upgrade (soldier research went to the build board), one click each, greyed with the reason when it cannot be bought.
     /// Hidden in every other match.
@@ -45,6 +45,9 @@ namespace AgeOfVillages.View
         Button allLevel;
         Label allLevelText, allWhy;
         PriceTag allPrice;
+        Label hallName, hallText, upgradeHead;
+        Button hallUp;
+        PriceTag hallPrice;
         readonly List<Line> lines = new List<Line>(), upLines = new List<Line>();
         bool upgradesShown;
         int shownTick = int.MinValue;
@@ -74,6 +77,12 @@ namespace AgeOfVillages.View
             buildingsPage = new VisualElement { name = "board-buildings" };
             buildingsPage.style.flexGrow = 1; buildingsPage.style.flexShrink = 1;
             window.Add(buildingsPage);
+            var hall = StreamControls.Row(buildingsPage);
+            hall.name = "board-hall";
+            hall.style.flexShrink = 0;
+            hallName = StreamControls.Word("", 14, hall, "board-hall-name");
+            hallName.style.width = 250;
+            hallUp = Priced(hall, "board-hall-up", out hallText, out hallPrice, () => { if (!Blocked()) { runner.Enqueue(new BuyHallTier { Player = runner.HumanPlayer }); Again(); } });
             var all = StreamControls.Row(buildingsPage);
             all.style.flexShrink = 0;
             StreamControls.Word("All:", 14, all).style.width = 40;
@@ -86,7 +95,7 @@ namespace AgeOfVillages.View
             allWhy.style.flexShrink = 0;
             var cols = StreamControls.Row(buildingsPage);
             cols.style.flexShrink = 0;
-            Head(cols, "Building", 150); Head(cols, "Trail", 188); Head(cols, "Next level", 134); Head(cols, "Next upgrade", 120);
+            Head(cols, "Building", 150); Head(cols, "Trail", 188); Head(cols, "Next level", 154); upgradeHead = Head(cols, "Next upgrade", 120);
             var scroll = new ScrollView(ScrollViewMode.Vertical) { name = "board-rows", horizontalScrollerVisibility = ScrollerVisibility.Hidden };
             scroll.style.flexGrow = 1; scroll.style.flexShrink = 1;
             buildingsPage.Add(scroll);
@@ -107,21 +116,31 @@ namespace AgeOfVillages.View
             shownKey = ""; shownTick = int.MinValue;
         }
 
-        static void Head(VisualElement row, string text, int width)
+        static Label Head(VisualElement row, string text, int width)
         {
             var l = StreamControls.Word(text, 12, row);
             l.style.width = width; l.style.color = HudArt.Brass;
+            return l;
         }
 
         static Button Priced(VisualElement parent, string name, out Label text, out PriceTag price, System.Action click)
         {
             var bt = StreamControls.Small(parent, name, "", click);
             bt.style.flexWrap = Wrap.NoWrap;
+            bt.Insert(0, HudArt.Icon("icon-i-lock", "board-lock"));
             text = bt.Q<Label>();
             price = new PriceTag();
             price.style.marginLeft = 4;
             bt.Add(price);
             return bt;
+        }
+
+        // A button that buys: open, or closed with a lock and a dim face (its reason is the tooltip); closed without a lock when there is nothing left to buy.
+        static void SetBuy(Button bt, bool on, bool locked)
+        {
+            StreamControls.SetOn(bt, on);
+            if (!on) bt.style.opacity = 0.5f;
+            bt.Q(className: "board-lock").EnableInClassList("hidden", on || !locked);
         }
 
         public void Refresh()
@@ -183,16 +202,26 @@ namespace AgeOfVillages.View
             var soldiers = StreamOrders.SoldierBuildings(s, me);
             int shared = StreamOrders.SharedLane(s, soldiers);
             for (int l = 0; l < allLanes.Count; l++) LaneButton(allLanes[l], l, lanes, soldiers.Count > 0 && shared == (l >= 3 ? lanes : l), soldiers.Count > 0 && !blocked);
+            int tier = TownTech.HallTier(s, me);
+            var grow = TownTech.CheckTier(s, d, me);
+            var cost = BountyBoard.Price(s, me, TownTech.TierPrice(d, tier + 1));
+            hallName.text = "Town Hall: " + TownTech.TierName(d, tier);
+            hallText.text = grow == TechResult.MaxTier ? "The last one" : "Grow to " + TownTech.TierName(d, tier + 1);
+            hallPrice.Set(cost.Wood, cost.Gold);
+            hallPrice.style.display = grow == TechResult.MaxTier ? DisplayStyle.None : DisplayStyle.Flex;
+            SetBuy(hallUp, grow == TechResult.Ok && !blocked, grow != TechResult.MaxTier);
+            hallUp.tooltip = grow == TechResult.Ok ? "More ground to build on, higher levels for your buildings, and one more choice" : BuyPanel.Reason(grow, s, d, me, 0, cost);
             var ups = StreamOrders.LevelUp(s, d, me, ids);
             int wood = 0, gold = 0;
             foreach (var c in ups) { var p = StreamOrders.LevelPrice(s, d, me, ((BuyLevel)c).BuildingId); wood += p.Wood; gold += p.Gold; }
             allLevelText.text = ups.Count > 0 ? "Level up " + ups.Count + " of " + ids.Count : "Level up all";
             allPrice.Set(wood, gold);
             allPrice.style.display = ups.Count > 0 ? DisplayStyle.Flex : DisplayStyle.None;
-            StreamControls.SetOn(allLevel, ups.Count > 0 && !blocked);
+            SetBuy(allLevel, ups.Count > 0 && !blocked, ids.Count > 0);
             allLevel.tooltip = "Starts the next level of as many of them as your wood and gold pay for, cheapest first";
             allWhy.text = ids.Count == 0 ? "No soldier buildings or workshops yet" : ups.Count > 0 ? "" : StreamControls.WhyNoLevel(s, d, me, ids);
             foreach (var line in lines) FillLine(s, d, me, line, lanes, blocked);
+            upgradeHead.visible = lines.Exists(x => x.Upgrade >= 0); // only a University fills that column
         }
 
         void LayOut(MatchState s, GameDefs d, List<int> ids)
@@ -209,6 +238,11 @@ namespace AgeOfVillages.View
                 line.Name = StreamControls.Word("", 14, row);
                 line.Name.style.width = 150; line.Name.style.overflow = Overflow.Hidden;
                 line.Name.style.flexShrink = 0;
+                line.Name.pickingMode = PickingMode.Position;
+                line.Name.AddToClassList("board-row__name");
+                line.Name.tooltip = "Show it on the map";
+                int show = ids[i];
+                line.Name.RegisterCallback<ClickEvent>(_ => { var b = runner.Match.State.Buildings.Find(x => x.Id == show); if (b != null) MatchNews.Look(WorldSpace.TileCenter(b.Origin)); });
                 var trails = new VisualElement(); trails.style.flexDirection = FlexDirection.Row; trails.style.width = 188; trails.style.flexShrink = 0;
                 row.Add(trails);
                 if (Stream.LaneOf(s, ids[i]) >= 0)
@@ -221,7 +255,7 @@ namespace AgeOfVillages.View
                     }
                 int bid = ids[i];
                 line.Level = Priced(row, "board-level-" + bid, out line.LevelText, out line.LevelPrice, () => Level(bid));
-                line.Level.style.width = 130; line.Level.style.flexShrink = 0;
+                line.Level.style.width = 150; line.Level.style.flexShrink = 0;
                 line.Up = Priced(row, "board-upgrade-" + bid, out line.UpText, out line.UpPrice, () => Upgrade(line));
                 line.Up.style.flexShrink = 1; line.Up.style.flexGrow = 1; line.Up.style.overflow = Overflow.Hidden;
                 line.UpText.style.flexShrink = 1; line.UpText.style.overflow = Overflow.Hidden; line.UpText.style.textOverflow = TextOverflow.Ellipsis;
@@ -246,7 +280,7 @@ namespace AgeOfVillages.View
             if (e != null && e.Job == TechJob.Level) { line.LevelText.text = "Lv " + e.JobWhat + " " + (e.JobTotal > 0 ? e.JobTicks * 100 / e.JobTotal : 0) + "%"; line.LevelPrice.style.display = DisplayStyle.None; }
             else if (r == TechResult.MaxLevel) { line.LevelText.text = "Top level"; line.LevelPrice.style.display = DisplayStyle.None; }
             else { line.LevelText.text = "Lv " + (level + 1); line.LevelPrice.Set(price.Wood, price.Gold); line.LevelPrice.style.display = DisplayStyle.Flex; }
-            StreamControls.SetOn(line.Level, r == TechResult.Ok && !blocked);
+            SetBuy(line.Level, r == TechResult.Ok && !blocked, r != TechResult.MaxLevel && r != TechResult.Busy);
             line.Level.tooltip = r == TechResult.Ok ? "Buy level " + (level + 1) + ": " + BuyPanel.Price(price) : BuyPanel.Reason(r, s, d, me, b.Id, price, level + 1);
 
             // The next upgrade here: one under way at this building, else the first that is not done and has its forerunner.
@@ -267,7 +301,7 @@ namespace AgeOfVillages.View
             var res = StreamUpgrades.Check(s, d, me, b.Id, next);
             if (job != null) { line.UpText.text = u.name + " " + (100 - job.Ticks * 100 / Mathf.Max(1, u.ticks)) + "%"; line.UpPrice.style.display = DisplayStyle.None; }
             else { line.UpText.text = u.name; line.UpPrice.Set(u.costWood, u.costGold); line.UpPrice.style.display = DisplayStyle.Flex; }
-            StreamControls.SetOn(line.Up, res == UpgradeResult.Ok && !blocked);
+            SetBuy(line.Up, res == UpgradeResult.Ok && !blocked, job == null);
             line.Up.tooltip = u.text + (res == UpgradeResult.Ok || job != null ? "" : " (" + Why(res, u) + ")");
         }
 
@@ -289,14 +323,14 @@ namespace AgeOfVillages.View
                 int level = best != null ? TownTech.Level(s, best) : 0;
                 line.Name.text = d.buildings[def].name + (best != null ? "  Lv " + level : "") + ": +" + w.percent + "% for " + School(w.school) + " each level"
                     + (best != null ? " (now +" + StreamKinds.SchoolPercent(s, d, me, w.school) + "%)" : "");
-                if (best == null) { line.UpText.text = "Build one"; line.UpPrice.style.display = DisplayStyle.None; StreamControls.SetOn(line.Up, false); line.Up.tooltip = "You have no " + d.buildings[def].name; continue; }
+                if (best == null) { line.UpText.text = "Build one"; line.UpPrice.style.display = DisplayStyle.None; SetBuy(line.Up, false, true); line.Up.tooltip = "You have no " + d.buildings[def].name; continue; }
                 line.Upgrade = -1; line.Up.userData = best.Id;
                 var tr = TownTech.CheckLevel(s, d, me, best.Id);
                 var price = StreamOrders.LevelPrice(s, d, me, best.Id);
                 line.UpText.text = tr == TechResult.MaxLevel ? "Top level" : "Lv " + (level + 1);
                 line.UpPrice.Set(price.Wood, price.Gold);
                 line.UpPrice.style.display = tr == TechResult.MaxLevel ? DisplayStyle.None : DisplayStyle.Flex;
-                StreamControls.SetOn(line.Up, tr == TechResult.Ok && !blocked);
+                SetBuy(line.Up, tr == TechResult.Ok && !blocked, tr != TechResult.MaxLevel && tr != TechResult.Busy);
                 line.Up.tooltip = tr == TechResult.Ok ? "Buy the next level" : BuyPanel.Reason(tr, s, d, me, best.Id, price, level + 1);
             }
         }
@@ -349,7 +383,7 @@ namespace AgeOfVillages.View
             else if (job != null) { line.UpText.text = (100 - job.Ticks * 100 / Mathf.Max(1, u.ticks)) + "%"; line.UpPrice.style.display = DisplayStyle.None; }
             else line.UpText.text = r == UpgradeResult.Ok ? "Buy" : "";
             line.Up.EnableInClassList("current", StreamUpgrades.Done(s, me, line.Upgrade));
-            StreamControls.SetOn(line.Up, r == UpgradeResult.Ok && !blocked);
+            SetBuy(line.Up, r == UpgradeResult.Ok && !blocked, job == null && !StreamUpgrades.Done(s, me, line.Upgrade));
             line.Up.tooltip = r == UpgradeResult.Ok ? "Buy it at your " + at : r == UpgradeResult.Unknown ? "Needs a " + at : Why(r, u);
         }
 
@@ -373,7 +407,7 @@ namespace AgeOfVillages.View
         static void LaneButton(Button bt, int l, int lanes, bool current, bool enabled)
         {
             int lane = l >= 3 ? lanes : l;
-            bt.style.display = l >= 3 || l < lanes ? DisplayStyle.Flex : DisplayStyle.None;
+            bt.style.display = (l >= 3 ? lanes > 1 : l < lanes) ? DisplayStyle.Flex : DisplayStyle.None;
             var label = bt.Q<Label>();
             string word = StreamControls.TrailWord(lane, lanes);
             if (label.text != word) label.text = word;

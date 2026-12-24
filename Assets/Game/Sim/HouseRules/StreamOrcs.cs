@@ -9,7 +9,7 @@ namespace AgeOfVillages.Sim
     public static class StreamOrcs
     {
         /// <summary>The meter is full: every building's running wait is cut at once, and the build's charge sets off.</summary>
-        internal static void RoarBegins(MatchState s, GameDefs d, int player)
+        public static void RoarBegins(MatchState s, GameDefs d, int player)
         {
             if (!Stream.On(s)) return;
             foreach (var post in s.HouseRules.Posts)
@@ -18,6 +18,7 @@ namespace AgeOfVillages.Sim
                 if (b != null && b.Owner == player) post.Wait = Wait(s, d, player, post.Wait);
             }
             s.HouseRules.Add(new HouseRuleEvent { Tick = s.Tick, Kind = HouseRuleEventKind.Roar, Player = player, Hero = -1, At = Geo.TileCenter(s.Map.TownHalls[player]) });
+            StreamNeighbours.Extra(s, d, player, StreamNeighbours.Roar);
             var o = BuildBoard.First(s, d, player, x => x.roarCount > 0);
             if (o != null) BuildBoard.Charge(s, d, player, o.roarUnit, o.roarCount);
         }

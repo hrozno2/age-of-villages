@@ -103,7 +103,8 @@ namespace AgeOfVillages.View
                 else if (r.sharedMaterial == worn) r.sharedMaterials = wornBoth;
         }
 
-        static Mesh bottleMesh, sparkMesh;
+        static Mesh bottleMesh;
+        static readonly Dictionary<Color, Mesh> sparks = new Dictionary<Color, Mesh>();
         static readonly Mesh[] pips = new Mesh[2];
 
         /// <summary>The bottle a hero carries from the Saloon, on the belt: its cork at the top, about a hand long.</summary>
@@ -120,9 +121,13 @@ namespace AgeOfVillages.View
         }
 
         /// <summary>A warm glow seen the same from every side: three soft discs through each other.</summary>
-        public static Mesh PowderSpark()
+        public static Mesh PowderSpark() { return Spark(new Color(1f, 0.42f, 0.1f)); }
+
+        /// <summary>The same glow in another colour.</summary>
+        public static Mesh Spark(Color color)
         {
-            if (sparkMesh != null) return sparkMesh;
+            if (sparks.TryGetValue(color, out var made) && made != null) return made;
+            color.a = 0.5f;
             var verts = new List<Vector3>(); var uvs = new List<Vector2>(); var cols = new List<Color>(); var tris = new List<int>();
             for (int i = 0; i < 3; i++)
             {
@@ -131,14 +136,15 @@ namespace AgeOfVillages.View
                 for (int c = 0; c < 4; c++)
                 {
                     float u = c == 0 || c == 1 ? -1f : 1f, v = c == 0 || c == 3 ? -1f : 1f;
-                    verts.Add((a * u + b * v) * 0.17f); uvs.Add(new Vector2(u * 0.5f + 0.5f, v * 0.5f + 0.5f)); cols.Add(new Color(1f, 0.42f, 0.1f, 0.5f));
+                    verts.Add((a * u + b * v) * 0.17f); uvs.Add(new Vector2(u * 0.5f + 0.5f, v * 0.5f + 0.5f)); cols.Add(color);
                 }
                 tris.Add(n); tris.Add(n + 1); tris.Add(n + 2); tris.Add(n); tris.Add(n + 2); tris.Add(n + 3);
             }
-            sparkMesh = new Mesh { name = "Powder spark" };
+            var sparkMesh = new Mesh { name = "Powder spark" };
             sparkMesh.SetVertices(verts); sparkMesh.SetUVs(0, uvs); sparkMesh.SetColors(cols); sparkMesh.SetTriangles(tris, 0);
             sparkMesh.RecalculateNormals(); sparkMesh.RecalculateBounds();
-            return sparkMesh;
+            color.a = 1f;
+            return sparks[color] = sparkMesh;
         }
 
         /// <summary>The small mark beside a hero's bar: 0 a flame (fresh powder), 1 a green bottle (carried). Flat, about a
