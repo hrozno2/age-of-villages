@@ -28,6 +28,8 @@ namespace AgeOfVillages.View
         Surgery, Coyote, Grizzly, LanternEye, Mudjaw, Hollowback, ObjectiveWon, ObjectiveLost, TeamCall,
         PointTaken, MapWarning, Flood, Rockslide, Stampede, IceCrack, LavaBurst, MarshLight, SwitchLever,
         Drums, ThunderFar,
+        // The core game's own (recipes in Synth.Core.cs).
+        Cannon, Stick, Vial, PickBlow, Paws, Wings, Airship, Wreck,
     }
 
     /// <summary>Which mixer bus a sound plays on; each has its own volume (see <see cref="SoundSettings"/>).</summary>
@@ -78,6 +80,8 @@ namespace AgeOfVillages.View
             new Entry("world.point", 3), new Entry("alert.world", 3), new Entry("world.flood", 3), new Entry("world.rockslide", 3),
             new Entry("world.stampede", 3), new Entry("world.iceCrack", 3), new Entry("world.lava", 3), new Entry("world.marsh", 3),
             new Entry("world.switch", 3), new Entry("world.drums", 3), new Entry("world.thunderFar", 3),
+            new Entry("weapon.cannon", 3), new Entry("weapon.stick", 3), new Entry("weapon.vial", 3), new Entry("hit.pick", 4),
+            new Entry("unit.paws", 4), new Entry("unit.wings", 3), new Entry("unit.airship", 3), new Entry("unit.wreck", 3),
         };
 
         public static int Count { get { return Table.Length; } }
@@ -159,7 +163,7 @@ namespace AgeOfVillages.View
                 case Sound.UiClose: x = Drawer(rate, ref r, false, k); break;
                 case Sound.UiError: x = ShutBox(rate, ref r, k); break;
                 case Sound.ChatBlip: x = Tick(rate, ref r, k); break;
-                default: x = MakeWorld(s, v, rate, ref r, k); break;
+                default: x = MakeCore(s, rate, ref r, k) ?? MakeWorld(s, v, rate, ref r, k); break;
             }
             Dsp.DcBlock(x, rate);
             Dsp.Fade(x, rate, 0.001f, 0.015f);

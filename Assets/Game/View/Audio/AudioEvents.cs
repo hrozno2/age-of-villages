@@ -27,13 +27,15 @@ namespace AgeOfVillages.View
     /// </summary>
     public sealed partial class AudioEvents
     {
-        struct UnitSeen { public int Cooldown, Stamp; public Vector3 Pos; public bool Hero; }
+        struct UnitSeen { public int Cooldown, Stamp; public Vector3 Pos; public bool Hero; public Sound Step, Fall; }
+        struct Mover { public int Id; public float D; public Vector3 At; }
         struct BuildingSeen { public bool Complete; public int Cooldown, Stamp, Def, Hp, TopHp, Progress, Owner; public Vector3 Pos; }
 
         readonly AudioTuning tuning;
         readonly Dictionary<int, UnitSeen> units = new Dictionary<int, UnitSeen>();
         readonly Dictionary<int, BuildingSeen> buildings = new Dictionary<int, BuildingSeen>();
         readonly List<int> stale = new List<int>();
+        readonly Mover[] nearest = new Mover[Synth.Count]; // of each kind of step the one nearest the camera; Id 0: nobody
         HeroMode[] mode = new HeroMode[0];
         Vector3[] heroAt = new Vector3[0]; // where each stood last: a hero that falls has no unit any more
         int[] level = new int[0], abilityCd = new int[0], countdown = new int[0];
@@ -73,7 +75,7 @@ namespace AgeOfVillages.View
             if (stale.Capacity < 128) stale.Capacity = 128;
             var s = m.State; var d = m.Defs;
             stamp = 0;
-            foreach (var u in s.Units) units[u.Id] = new UnitSeen { Cooldown = u.Cooldown, Pos = WorldSpace.FromMilli(u.Pos), Hero = u.IsHero };
+            foreach (var u in s.Units) units[u.Id] = First(s, d, u);
             foreach (var b in s.Buildings) buildings[b.Id] = Seen(d, b, Centre(d, b));
             heroAt = new Vector3[s.Heroes.Length]; mode = new HeroMode[s.Heroes.Length]; level = new int[s.Heroes.Length]; abilityCd = new int[s.Heroes.Length];
             for (int i = 0; i < s.Heroes.Length; i++)
@@ -126,13 +128,28 @@ namespace AgeOfVillages.View
             into.Add(new AudioEvent { Sound = sound, Pos = pos, Global = global || !tuning.For(sound).spatial, Seed = seed, Gain = gain });
         }
 
-        /// <summary>The weapon sound of a unit by its def id, else by its stats: splash zaps, short range hits, long range a rifle.</summary>
-        public Sound WeaponOf(UnitDef def)
+        /// <summary>What is heard when a unit fires or strikes: the weapon it is drawn with, and an Orc's pistol is the fist it throws (see UnitViews.Fire). Null: unarmed.</summary>
+        public Sound? WeaponOf(UnitDef def, bool orc = false)
         {
-            if (tuning.Weapon(def.id, out var s)) return s;
-            if (def.splashRadius > 0) return Sound.ShotZap;
-            if (def.range <= 1500) return Sound.Melee;
-            return def.range >= 4000 ? Sound.ShotRifle : Sound.ShotPistol;
+            if (!tuning.Weapon(def.id, out var s)) return null;
+            return orc && s == Sound.ShotPistol ? Sound.Melee : s;
+        }
+
+        /// <summary>A unit as it is first seen, with how it moves and falls.</summary>
+        UnitSeen First(MatchState s, GameDefs d, Unit u)
+        {
+            string id = MoverId(s, d, u);
+            return new UnitSeen { Cooldown = u.Cooldown, Pos = WorldSpace.FromMilli(u.Pos), Hero = u.IsHero, Step = tuning.StepOf(id), Fall = tuning.FallOf(id) };
+        }
+
+        /// <summary>A unit under way. Each kind of step is sampled now and then, and only the nearest of a kind to the camera is heard.</summary>
+        void Moves(int tick, Sound step, Vector3 at, int id)
+        {
+            var mv = tuning.movement;
+            int every = step == Sound.Footsteps ? mv.stepsEvery : step == Sound.Hooves || step == Sound.Paws ? mv.hoovesEvery : mv.wagonEvery;
+            float dd = Dist2(at, Focus);
+            if (tick % every != 0 || nearest[(int)step].Id != 0 && dd >= nearest[(int)step].D || !FogOfWar.Sees(at)) return;
+            nearest[(int)step] = new Mover { Id = id, D = dd, At = at };
         }
 
         /// <summary>The def id of a unit for its movement sound, without building anything.</summary>
@@ -144,7 +161,7 @@ namespace AgeOfVillages.View
                 int hd = s.Heroes[u.HeroIndex].Def;
                 return d.heroes != null && hd >= 0 && hd < d.heroes.Count && d.heroes[hd].unit != null ? d.heroes[hd].unit.id : null;
             }
-            if (u.Owner == Camps.Neutral) return null;
+            if (u.Owner == Camps.Neutral) return Camps.DefOf(d, u).id;
             return u.Def >= 0 && u.Def < d.units.Count ? d.units[u.Def].id : null;
         }
 
@@ -161,11 +178,7 @@ namespace AgeOfVillages.View
             Combat *= 0.966f;
             CollectWalls(s, into);
 
-            // Units: shots and blows from a restarted cooldown, falls from units gone, steps and hooves near the camera.
-            float bestFoot = float.MaxValue, bestHoof = float.MaxValue;
-            Vector3 footAt = default, hoofAt = default;
-            int footId = 0, hoofId = 0;
-            bool sampleFeet = s.Tick % mv.stepsEvery == 0, sampleHooves = s.Tick % mv.hoovesEvery == 0;
+            // Units: shots and blows from a restarted cooldown, falls from units gone, and what moves near the camera.
             for (int i = 0; i < s.Units.Count; i++)
             {
                 var u = s.Units[i];
@@ -174,38 +187,35 @@ namespace AgeOfVillages.View
                 {
                     if (u.Cooldown > seen.Cooldown)
                     {
-                        var def = UnitStats.Of(s, d, u);
-                        var sound = WeaponOf(def);
-                        Add(into, sound, at, false, u.Id);
+                        var weapon = WeaponOf(UnitStats.Of(s, d, u), RaceSystem.Def(s, d, u.Owner)?.id == "orc");
+                        if (weapon is Sound sound) Add(into, sound, at, false, u.Id);
                         if (u.IsHero && FogOfWar.Sees(at)) Combat += 1f;
-                        if (!IsBlow(sound) && buildings.TryGetValue(u.TargetEntityId, out var tb))
+                        if (IsBullet(weapon) && buildings.TryGetValue(u.TargetEntityId, out var tb))
                         {
                             Add(into, Sound.ImpactWood, tb.Pos, false, u.Id + 7);
                             if ((u.Id + s.Tick) % mv.ricochetOneIn == 0) Add(into, Sound.Ricochet, tb.Pos, false, u.Id + 11);
                         }
                     }
-                    else if ((sampleFeet || sampleHooves) && Dist2(at, seen.Pos) > 1e-4f && FogOfWar.Sees(at))
-                    {
-                        float dd = Dist2(at, Focus);
-                        if (dd < bestFoot || dd < bestHoof)
-                        {
-                            bool mounted = tuning.Mounted(MoverId(s, d, u));
-                            if (mounted && dd < bestHoof) { bestHoof = dd; hoofAt = at; hoofId = u.Id; }
-                            else if (!mounted && dd < bestFoot) { bestFoot = dd; footAt = at; footId = u.Id; }
-                        }
-                    }
+                    else if (Dist2(at, seen.Pos) > 1e-4f)
+                        Moves(s.Tick, u.IsHero && WellSystem.MountPercent(s, s.Heroes[u.HeroIndex]) > 0 ? Sound.Hooves : seen.Step, at, u.Id);
                 }
-                units[u.Id] = new UnitSeen { Cooldown = u.Cooldown, Stamp = stamp, Pos = at, Hero = u.IsHero };
+                else seen = First(s, d, u);
+                seen.Cooldown = u.Cooldown; seen.Stamp = stamp; seen.Pos = at;
+                units[u.Id] = seen;
             }
-            if (sampleFeet && footId != 0) Add(into, Sound.Footsteps, footAt, false, footId + s.Tick);
-            if (sampleHooves && hoofId != 0) Add(into, Sound.Hooves, hoofAt, false, hoofId + s.Tick);
+            for (int k = 0; k < nearest.Length; k++)
+            {
+                if (nearest[k].Id == 0) continue;
+                Add(into, (Sound)k, nearest[k].At, false, nearest[k].Id + s.Tick);
+                nearest[k].Id = 0;
+            }
             stale.Clear();
             foreach (var kv in units) if (kv.Value.Stamp != stamp) stale.Add(kv.Key);
             foreach (var id in stale)
             {
                 var gone = units[id];
                 units.Remove(id);
-                if (!gone.Hero) Add(into, Sound.UnitDown, gone.Pos, false, id);
+                if (!gone.Hero) Add(into, gone.Fall, gone.Pos, false, id);
             }
 
             // Buildings: placed, being built, finished, burning, gone; towers firing; the human's town hurt.

@@ -178,6 +178,17 @@
    "jitter": 0.05
   },
   {
+   "id": "weapon.cannon",
+   "gain": 0.26,
+   "maxVoices": 2,
+   "minInterval": 0.1,
+   "priority": 3,
+   "spatial": true,
+   "pitchSpread": 0.04,
+   "jitter": 0.05,
+   "group": "gunfire"
+  },
+  {
    "id": "weapon.gatling",
    "gain": 0.14,
    "maxVoices": 3,
@@ -210,6 +221,28 @@
    "group": "blast"
   },
   {
+   "id": "weapon.stick",
+   "gain": 0.26,
+   "maxVoices": 2,
+   "minInterval": 0.1,
+   "priority": 2,
+   "spatial": true,
+   "pitchSpread": 0.03,
+   "jitter": 0,
+   "group": "gunfire"
+  },
+  {
+   "id": "weapon.vial",
+   "gain": 0.28,
+   "maxVoices": 2,
+   "minInterval": 0.1,
+   "priority": 2,
+   "spatial": true,
+   "pitchSpread": 0.04,
+   "jitter": 0,
+   "group": "gunfire"
+  },
+  {
    "id": "weapon.lightning",
    "gain": 0.38,
    "maxVoices": 2,
@@ -229,6 +262,17 @@
    "spatial": true,
    "pitchSpread": 0.06,
    "jitter": 0.09,
+   "group": "melee"
+  },
+  {
+   "id": "hit.pick",
+   "gain": 0.2,
+   "maxVoices": 2,
+   "minInterval": 0.08,
+   "priority": 2,
+   "spatial": true,
+   "pitchSpread": 0.05,
+   "jitter": 0.03,
    "group": "melee"
   },
   {
@@ -276,6 +320,17 @@
    "group": "impact"
   },
   {
+   "id": "unit.wreck",
+   "gain": 0.2,
+   "maxVoices": 2,
+   "minInterval": 0.2,
+   "priority": 2,
+   "spatial": true,
+   "pitchSpread": 0.05,
+   "jitter": 0.02,
+   "group": "impact"
+  },
+  {
    "id": "unit.steps",
    "gain": 0.1,
    "maxVoices": 2,
@@ -296,6 +351,16 @@
    "jitter": 0.05
   },
   {
+   "id": "unit.paws",
+   "gain": 0.07,
+   "maxVoices": 1,
+   "minInterval": 0.3,
+   "priority": 0,
+   "spatial": true,
+   "pitchSpread": 0.06,
+   "jitter": 0
+  },
+  {
    "id": "unit.horse",
    "gain": 0.182,
    "maxVoices": 1,
@@ -314,6 +379,26 @@
    "spatial": true,
    "pitchSpread": 0.03,
    "jitter": 0.0
+  },
+  {
+   "id": "unit.airship",
+   "gain": 0.09,
+   "maxVoices": 1,
+   "minInterval": 1.0,
+   "priority": 1,
+   "spatial": true,
+   "pitchSpread": 0.02,
+   "jitter": 0
+  },
+  {
+   "id": "unit.wings",
+   "gain": 0.1,
+   "maxVoices": 1,
+   "minInterval": 1.0,
+   "priority": 1,
+   "spatial": true,
+   "pitchSpread": 0.05,
+   "jitter": 0
   },
   {
    "id": "train.whistle",
@@ -1152,7 +1237,7 @@
  "weapons": [
   {
    "id": "deputy",
-   "sound": "hit.melee"
+   "sound": "weapon.shotgun"
   },
   {
    "id": "rider",
@@ -1164,6 +1249,42 @@
   },
   {
    "id": "sparker",
+   "sound": "weapon.zap"
+  },
+  {
+   "id": "medic",
+   "sound": "weapon.pistol"
+  },
+  {
+   "id": "hawker",
+   "sound": "weapon.pistol"
+  },
+  {
+   "id": "tonicseller",
+   "sound": "weapon.pistol"
+  },
+  {
+   "id": "brawler",
+   "sound": "hit.melee"
+  },
+  {
+   "id": "longrifle",
+   "sound": "weapon.rifle"
+  },
+  {
+   "id": "ironwagon",
+   "sound": "weapon.tower"
+  },
+  {
+   "id": "gatlingwagon",
+   "sound": "weapon.gatling"
+  },
+  {
+   "id": "fieldcannon",
+   "sound": "weapon.cannon"
+  },
+  {
+   "id": "airship",
    "sound": "weapon.zap"
   },
   {
@@ -1180,11 +1301,11 @@
   },
   {
    "id": "prospector",
-   "sound": "weapon.shotgun"
+   "sound": "hit.pick"
   },
   {
    "id": "outlaw",
-   "sound": "weapon.shotgun"
+   "sound": "weapon.pistol"
   },
   {
    "id": "wrangler",
@@ -1192,11 +1313,11 @@
   },
   {
    "id": "sapper",
-   "sound": "weapon.pistol"
+   "sound": "weapon.stick"
   },
   {
    "id": "sawbones",
-   "sound": "weapon.pistol"
+   "sound": "weapon.vial"
   },
   {
    "id": "coyote",
@@ -1221,6 +1342,90 @@
   {
    "id": "thunderbird",
    "sound": "world.thunderbirdCry"
+  },
+  {
+   "id": "flyer",
+   "sound": "weapon.zap"
+  },
+  {
+   "id": "redghost",
+   "sound": "monster.hollowback"
+  }
+ ],
+ "steps": [
+  {
+   "id": "rider",
+   "sound": "unit.hooves"
+  },
+  {
+   "id": "ammomule",
+   "sound": "unit.hooves"
+  },
+  {
+   "id": "ironwagon",
+   "sound": "unit.wagon"
+  },
+  {
+   "id": "gatlingwagon",
+   "sound": "unit.wagon"
+  },
+  {
+   "id": "fieldcannon",
+   "sound": "unit.wagon"
+  },
+  {
+   "id": "airship",
+   "sound": "unit.airship"
+  },
+  {
+   "id": "coyote",
+   "sound": "unit.paws"
+  },
+  {
+   "id": "grizzly",
+   "sound": "unit.paws"
+  },
+  {
+   "id": "lanterneye",
+   "sound": "unit.paws"
+  },
+  {
+   "id": "mudjaw",
+   "sound": "unit.paws"
+  },
+  {
+   "id": "hollowback",
+   "sound": "unit.paws"
+  },
+  {
+   "id": "redghost",
+   "sound": "unit.paws"
+  },
+  {
+   "id": "thunderbird",
+   "sound": "unit.wings"
+  },
+  {
+   "id": "flyer",
+   "sound": "unit.wings"
+  }
+ ],
+ "falls": [
+  {
+   "id": "ironwagon",
+   "sound": "unit.wreck"
+  },
+  {
+   "id": "gatlingwagon",
+   "sound": "unit.wreck"
+  },
+  {
+   "id": "fieldcannon",
+   "sound": "unit.wreck"
+  },
+  {
+   "id": "airship",
+   "sound": "unit.wreck"
   }
  ],
  "towers": [
@@ -1318,10 +1523,6 @@
    "id": "smoke",
    "sound": "ability.cast"
   }
- ],
- "mounted": [
-  "rider",
-  "wrangler"
  ],
  "groups": [
   {

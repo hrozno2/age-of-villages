@@ -49,13 +49,12 @@ namespace AgeOfVillages.View
             shortageAt = towerAlertAt = Never;
         }
 
-        /// <summary>A blow or a bite, not a shot: it leaves no bullet in a wall.</summary>
-        static bool IsBlow(Sound s)
+        /// <summary>A shot that leaves a bullet in a wall; blows, bites, sparks and bottles do not.</summary>
+        static bool IsBullet(Sound? s)
         {
             switch (s)
             {
-                case Sound.ThunderbirdCry: case Sound.Melee: case Sound.Claw: case Sound.Sabre: case Sound.Whip:
-                case Sound.Coyote: case Sound.Grizzly: case Sound.LanternEye: case Sound.Mudjaw: case Sound.Hollowback: return true;
+                case Sound.ShotPistol: case Sound.ShotRifle: case Sound.ShotShotgun: case Sound.TowerShot: case Sound.TowerGatling: case Sound.Cannon: return true;
                 default: return false;
             }
         }

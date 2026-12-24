@@ -153,8 +153,10 @@ namespace AgeOfVillages.View
         public MovementTuning movement = new MovementTuning();
         public List<MapWind> maps = new List<MapWind>();
         public List<SoundTuning> sounds = new List<SoundTuning>();
-        /// <summary>Weapon sound per unit or hero id; units not listed get one from their stats (see AudioEvents).</summary>
+        /// <summary>What each unit and hero fights with, by ear, per id: the weapon it is drawn with (see FigureStyle). Unlisted: unarmed, silent.</summary>
         public List<SoundMap> weapons = new List<SoundMap>();
+        /// <summary>What a unit sounds like under way and when it falls, per id; unlisted: boots, and a body.</summary>
+        public List<SoundMap> steps = new List<SoundMap>(), falls = new List<SoundMap>();
         /// <summary>Tower fire per building id; unlisted towers use weapon.tower.</summary>
         public List<SoundMap> towers = new List<SoundMap>();
         /// <summary>What a hero hears of a well (a building with an effect on a cooldown), per building id; unlisted: well.water.</summary>
@@ -167,13 +169,10 @@ namespace AgeOfVillages.View
         public List<WeatherBed> weather = new List<WeatherBed>();
         /// <summary>Ability cast per ability id or, for ids not listed, per ability kind; the rest use ability.cast.</summary>
         public List<SoundMap> abilities = new List<SoundMap>();
-        /// <summary>Unit and hero ids that ride (hooves instead of footsteps).</summary>
-        public List<string> mounted = new List<string>();
 
         [NonSerialized] SoundTuning[] bySound;
-        [NonSerialized] Dictionary<string, Sound> weaponBy, towerBy, abilityBy, wellBy, eventBy;
+        [NonSerialized] Dictionary<string, Sound> weaponBy, stepBy, fallBy, towerBy, abilityBy, wellBy, eventBy;
         [NonSerialized] int[] groupOf, groupMax;
-        [NonSerialized] HashSet<string> mountedSet;
 
         public static AudioTuning Load()
         {
@@ -191,7 +190,7 @@ namespace AgeOfVillages.View
                 foreach (var s in sounds)
                     if (s != null && Synth.TryParse(s.id, out Sound id)) bySound[(int)id] = s;
             for (int i = 0; i < n; i++) if (bySound[i] == null) bySound[i] = new SoundTuning { id = Synth.Id((Sound)i) };
-            weaponBy = Map(weapons); towerBy = Map(towers); abilityBy = Map(abilities);
+            weaponBy = Map(weapons); stepBy = Map(steps); fallBy = Map(falls); towerBy = Map(towers); abilityBy = Map(abilities);
             wellBy = Map(wells); eventBy = Map(mapEvents);
             int kinds = groups != null ? groups.Count : 0;
             groupMax = new int[kinds];
@@ -202,7 +201,6 @@ namespace AgeOfVillages.View
                 groupOf[i] = -1;
                 for (int g = 0; g < kinds; g++) if (!string.IsNullOrEmpty(bySound[i].group) && groups[g].id == bySound[i].group) groupOf[i] = g;
             }
-            mountedSet = new HashSet<string>(mounted ?? new List<string>());
         }
 
         static Dictionary<string, Sound> Map(List<SoundMap> list)
@@ -217,6 +215,8 @@ namespace AgeOfVillages.View
         public SoundTuning For(Sound s) { return bySound[(int)s]; }
 
         public bool Weapon(string unitId, out Sound s) { return weaponBy.TryGetValue(unitId ?? "", out s); }
+        public Sound StepOf(string unitId) { return stepBy.TryGetValue(unitId ?? "", out var s) ? s : Sound.Footsteps; }
+        public Sound FallOf(string unitId) { return fallBy.TryGetValue(unitId ?? "", out var s) ? s : Sound.UnitDown; }
         public bool Tower(string buildingId, out Sound s) { return towerBy.TryGetValue(buildingId ?? "", out s); }
         /// <summary>The cast sound of an ability id or kind.</summary>
         public bool Ability(string idOrKind, out Sound s) { return abilityBy.TryGetValue(idOrKind ?? "", out s); }
@@ -226,7 +226,6 @@ namespace AgeOfVillages.View
         /// <summary>Per sound the index of its kind (-1 none), and per kind its cap.</summary>
         public int[] GroupOf { get { return groupOf; } }
         public int[] GroupMax { get { return groupMax; } }
-        public bool Mounted(string unitId) { return unitId != null && mountedSet.Contains(unitId); }
 
         MapWind MapOf(string layout)
         {

@@ -214,7 +214,6 @@ namespace AgeOfVillages.View.Tests
             foreach (var l in Enum.GetNames(typeof(MapLayout))) Assert.IsTrue(t.maps.Exists(m => m.layout == l), l + " has its own wind line");
 
             var d = DefsLoader.Load();
-            var events = new AudioEvents(t);
             foreach (var u in d.units) Assert.IsTrue(t.Weapon(u.id, out _), "unit " + u.id + " has a weapon sound");
             foreach (var h in d.heroes)
             {
@@ -223,8 +222,6 @@ namespace AgeOfVillages.View.Tests
             }
             foreach (var u in d.lane.campUnits) Assert.IsTrue(t.Weapon(u.id, out _), "monster " + u.id + " has a sound");
             foreach (var b in d.buildings) if (b.towerDamage > 0) Assert.IsTrue(t.Tower(b.id, out _), "tower " + b.id + " has a shot");
-            Assert.AreEqual(Sound.ShotRifle, events.WeaponOf(new UnitDef { id = "new", range = 5000 }));
-            Assert.AreEqual(Sound.Melee, events.WeaponOf(new UnitDef { id = "new", range = 1000 }));
         }
 
         [Test]
