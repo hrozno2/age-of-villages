@@ -105,14 +105,15 @@ namespace AgeOfVillages.View
                 Whole.Push(place); WholeGlow.Push(place);
             }
 
-            /// <summary>The limb begun last bends here (a knee, in figure space): what is below follows the shin.</summary>
-            public void Bends(Limb shin, Vector3 at, float soft)
+            /// <summary>The limb begun last bends here (a knee, in figure space): what is below follows the shin, or what lies
+            /// that way of it (a wing's outer half).</summary>
+            public void Bends(Limb shin, Vector3 at, float soft, Vector3? way = null)
             {
                 int i = (int)shin;
                 bool leg = cur == (int)Limb.LegL || cur == (int)Limb.LegR;
                 var size = new Vector3(1f, leg ? legStretch : 1f, 1f);
                 var away = Vector3.Scale(at - joint[cur], size);
-                bends[cur] = new MeshKit.Bend { Bone = i, At = Vector3.Scale(away, scale), Soft = soft * size.y * scale.y };
+                bends[cur] = new MeshKit.Bend { Bone = i, At = Vector3.Scale(away, scale), Soft = soft * size.y * scale.y, Way = way ?? Vector3.down };
                 Used[i] = true;
                 Pivot[i] = Pivot[cur] + away;
             }
@@ -152,10 +153,10 @@ namespace AgeOfVillages.View
             public void Pop() { Whole.Pop(); WholeGlow.Pop(); K.Pop(); G.Pop(); }
 
             /// <summary>A smooth surface (see <see cref="MeshKit.Sheet"/>).</summary>
-            public void Sheet(Vector3[] p, int cols, int rows, bool wrap, bool flip, Swatch[] bands, float v0 = 0f, float v1 = 1f, float[] v = null)
+            public void Sheet(Vector3[] p, int cols, int rows, bool wrap, bool flip, Swatch[] bands, float v0 = 0f, float v1 = 1f, float[] v = null, Vector2[] lay = null)
             {
                 if (Mute) return;
-                Whole.Smooth(p, cols, rows, wrap, flip, bands, v0, v1, v); K.Smooth(p, cols, rows, wrap, flip, bands, v0, v1, v);
+                Whole.Smooth(p, cols, rows, wrap, flip, bands, v0, v1, v, lay); K.Smooth(p, cols, rows, wrap, flip, bands, v0, v1, v, lay);
             }
 
             readonly Vector3[] soft = new Vector3[8];

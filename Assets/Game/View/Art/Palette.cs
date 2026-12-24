@@ -98,6 +98,9 @@ namespace AgeOfVillages.View
         public static readonly Color Horse = Hex(0x7B4A2D);
         public static readonly Color HorseDark = Hex(0x3E2A1C);
         public static readonly Color HardHat = Hex(0xD9A93A);
+        // The core game's two great monsters: the Red Ghost's hide and matted hair, old bone, the Flyer's hide and wing skin.
+        public static readonly Color CamelHide = Hex(0xA04A2C), CamelHair = Hex(0x6B2A1A), OldBone = Hex(0xD9C8A0);
+        public static readonly Color LizardHide = Hex(0x716B4E), WingSkin = Hex(0x9A6242);
 
         // Towns of the peoples: an elf town's birch-white boards and deep green trim; a glacian town's snow, its
         // blue-grey ice stone and the darker stone of its footings and slates. All kept well short of the team blue.
@@ -209,11 +212,12 @@ namespace AgeOfVillages.View
         // People's clothes in the sides' colours, dusty and faded (rings and bars keep TeamRed and TeamBlue); a ninth row.
         ClothRed, ClothRedDark, ClothBlue, ClothBlueDark,
         BlackIron, PlumCanvas, RanchRed, // the build looks; the tenth row
+        CamelHide, CamelHair, OldBone, LizardHide, WingSkin, // the two great monsters; into an eleventh row
     }
 
     public static class Swatches
     {
-        public const int Count = (int)Swatch.RanchRed + 1;
+        public const int Count = (int)Swatch.WingSkin + 1;
 
         public static Swatch Team(int owner) { return owner == 1 ? Swatch.TeamBlue : owner == 0 ? Swatch.TeamRed : owner == Sim.Camps.Neutral ? Swatch.Neutral : owner == 2 ? Swatch.AllyGreen : owner == 3 ? Swatch.AllyPlum : owner == 4 ? Swatch.AllyBone : Swatch.Canvas; }
 
@@ -282,6 +286,11 @@ namespace AgeOfVillages.View
                 case Swatch.BlackIron: return Palette.BlackIron;
                 case Swatch.PlumCanvas: return Palette.PlumCanvas;
                 case Swatch.RanchRed: return Palette.RanchRed;
+                case Swatch.CamelHide: return Palette.CamelHide;
+                case Swatch.CamelHair: return Palette.CamelHair;
+                case Swatch.OldBone: return Palette.OldBone;
+                case Swatch.LizardHide: return Palette.LizardHide;
+                case Swatch.WingSkin: return Palette.WingSkin;
                 case Swatch.Soil: return Palette.FertileSoil;
                 case Swatch.Furrow: return Palette.FertileFurrow;
                 case Swatch.GoldFleck: return Palette.GoldFleck;
