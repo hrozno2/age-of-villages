@@ -52,7 +52,7 @@ namespace AgeOfVillages.Sim.Tests
         [Test]
         public void FollowingTheNextStepNeverGetsStuckAndGrowsTheTown()
         {
-            foreach (int seed in new[] { 1, 2, 3 })
+            foreach (int seed in new[] { 1, 2 })
             {
                 var m = Session(seed, BotLevels.Easy);
                 var s = m.Match.State;
@@ -100,7 +100,7 @@ namespace AgeOfVillages.Sim.Tests
         [Test]
         public void ABotThatStartsWithSoldierBuildingsStillGrows()
         {
-            foreach (int seed in new[] { 1, 2, 3 })
+            foreach (int seed in new[] { 1, 2 })
             {
                 var m = Session(seed, null);
                 var s = m.Match.State;

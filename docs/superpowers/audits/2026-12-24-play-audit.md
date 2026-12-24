@@ -13,6 +13,7 @@ the races other than Humans.
 1. **The help led a new player into a dead end.** From 5:36 the next-step line offered "Send one" worker to a Generator, and pressing it did
    nothing. It stood in front of every other step for the rest of the match: the town never became a Town, wood stood at 0 from minute 10,
    and the player lost to the *easiest* opponent at 17:42. **Fixed:** the line never offers a press that does nothing, and it grows the hall.
+   The same guided player now reaches Town at minute 4 and Boomtown at minute 10, and wins, but only at Sundown (40:00).
 2. **A town could get stuck for good.** Every soldier building took its first worker before the Homestead and the Lumber camp did. In one
    normal match the player's side, run by the computer player, fell to 3 people at minute 5, had no food for seven minutes and lost at 17:28.
    With the food mended it stood at 8 people until it lost, with 4,000 gold: no wood, and no House because the bot waited for more food first.
@@ -21,14 +22,16 @@ the races other than Humans.
 3. **The help could not be read, and half of it was about a game that is gone.** Tips stood one word to a line beside their three buttons.
    Around them came "put tokens on the board", "take the Telegraph Desk boon (Meeting House)" and "turn on the catch-up discount".
    **Fixed:** words take the full width, tips are half as long, and advice comes from one place.
-4. **After minute 8 there is little to decide.** Soldiers sit at their limit, gold piles up (2,000 to 4,000 for the computer's side from minute 12) and the log
-   repeats warnings. Hall, build-board pick and trail choices are the only real decisions, and they are minutes apart. **Open:** see the feel below.
+4. **From minute 15 a match between two healthy towns stands still.** In the guided match after the fixes both sides stood at 210 to 240
+   soldiers from minute 21 to Sundown at 40:00. No tower fell in the last twenty minutes, and up to 8,900 gold lay unspent. Before that, from
+   minute 8, the only real decisions are hall, build-board pick and trail, minutes apart. **Open:** lane 9 works on matches that do not end; the
+   player also needs something worth buying late.
 5. **You cannot see that your choices worked.** A level, a perk or a build pick gives one grey line. Nothing on the trail or over the
    building says "these soldiers are stronger now". **Open.**
 
 ## What a match feels like, minute by minute
 
-From the logs and pictures of one guided and one normal match on Badlands; two matches say nothing about balance.
+From the logs and pictures of three guided and two normal matches on Badlands; so few say nothing about balance.
 
 | Minutes | What happens | Feel |
 |---|---|---|
@@ -38,7 +41,8 @@ From the logs and pictures of one guided and one normal match on Badlands; two m
 | 5 to 8 | The Tombstone Flyer, first gear, a first tower, the first perk | Good when the town works; this is where the dead end struck |
 | 8 to 12 | High noon, Town, the first pair on the build board | One good decision, then **waiting** |
 | 12 to 15 | Towers fall, relics, more of the same buildings | **The dullest stretch:** much gold, little to choose |
-| 15 to the end | The Red Ghost, Boomtown, the last push | A good finish if both towns are alive, a slow loss if not |
+| 15 to 20 | The Red Ghost, Boomtown, the last push | A good finish if one side is ahead |
+| 20 to 40 | Two full armies in the middle of the trails | **A standstill.** Nothing the player does shows |
 
 ## Every feature
 
@@ -69,7 +73,7 @@ decide). "Fixed" means changed in this branch.
 | Feature | One sentence | Verdict | Severity | What to do |
 |---|---|---|---|---|
 | Message log | yes | broken | high | See above. Fixed; weather is told once, level-ups are left to the hero squares |
-| Next step | yes | broken | high | Fixed, with a test that plays three matches by it |
+| Next step | yes | broken | high | Fixed, with a test that plays by it for 15 minutes on two seeds. It also kept asking for Houses with nobody left to feed: now only when everybody has work |
 | Deputy's tips | yes | unclear | high | All 13 rewritten. Nothing is hidden until its tip any more: that hid panels for good in two cases |
 | Stocks, with Buy and Sell on hover | yes | unclear | medium | Few will find trading by hovering. A second click within half a second traded five extra lots: fixed |
 | Score, clock, weather line | yes | good | | Its card named the Thunderbird and hero gold. Fixed |
