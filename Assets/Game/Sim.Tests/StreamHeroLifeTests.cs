@@ -71,15 +71,18 @@ namespace AgeOfVillages.Sim.Tests
             Assert.Greater(Geo.DistSq(hero.Pos, yard), 10000L * 10000, "twenty seconds later it is on its way");
         }
 
-        // Two rows of houses before the hall: a hurt hero stopped outside them, a step short of where it heals, and stood there.
+        // Houses round a corner of the ring the town's guards stand on push that guard's place one tile out, a step short of
+        // where heroes heal. A hurt hero walked home to it and stood there, 24 and 39 seconds in two of sixty-four matches.
         [Test]
         public void AHurtHeroGoesHomeAllTheWayToWhereItHeals()
         {
             var m = New();
             var o = m.State.Map.TownHalls[0];
-            for (int x = -6; x < 12; x += 2) { TestWorld.CompleteBuilding(m, 0, "house", o.X + x, o.Y + 5); TestWorld.CompleteBuilding(m, 0, "house", o.X + x, o.Y + 7); }
+            TestWorld.CompleteBuilding(m, 0, "house", o.X + 4, o.Y - 4);
+            TestWorld.CompleteBuilding(m, 0, "house", o.X + 4, o.Y - 2);
+            TestWorld.CompleteBuilding(m, 0, "house", o.X + 6, o.Y - 3);
             var hero = HeroSystem.HeroUnit(m.State, Teams.At(m.State, 0, 0));
-            hero.Pos = Geo.TileCenter(new TilePos(o.X + 2, o.Y + 11));
+            hero.Pos = Geo.TileCenter(new TilePos(o.X + 8, o.Y - 6));
             hero.Hp = hero.MaxHp / 5;
             TestWorld.Run(m, 100);
             Assert.IsTrue(HeroRoute.OnPlaza(m.State, m.Defs, 0, hero.Pos), "ten seconds later it is at the hall");
