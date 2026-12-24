@@ -138,8 +138,8 @@ namespace AgeOfVillages.View
             var c = new Column { Build = i };
             c.Box = HudArt.Box("bb-col", parent, "build-board-col-" + i);
             var swatch = HudArt.Box("bb-swatch", c.Box);
-            var colours = LookColours(b.look);
-            for (int k = 0; k < 8; k++) HudArt.Box("bb-swatch__cell", swatch).style.backgroundColor = colours[k % colours.Length];
+            var colours = PlaceholderModels.LookColours(b.look);
+            for (int k = 0; k < 9; k++) HudArt.Box("bb-swatch__cell", swatch).style.backgroundColor = colours[k % colours.Length];
             c.Head = MakeOption(c.Box, "bb-option bb-option--build", "build-board-build-" + i, b, () => Send(new PickBuild { Build = i }));
             HudArt.Text("At Town", "bb-step", c.Box);
             for (int k = 0; k < 2 && b.town != null && k < b.town.Count; k++) { int o = k; c.Town[k] = MakeOption(c.Box, "bb-option", "build-board-town-" + i + "-" + k, b.town[k], () => Send(new PickBranch { Step = 0, Option = o })); }
@@ -160,33 +160,6 @@ namespace AgeOfVillages.View
             x.Text = HudArt.Text(o.text, "bb-option__text", x.Box);
             parent.Add(x.Box);
             return x;
-        }
-
-        /// <summary>The colour strip over a build's card, by its look: the town's roofs, then what trims them.</summary>
-        public static Color[] LookColours(string look)
-        {
-            switch (look)
-            {
-                case "ironroofs": return new[] { Palette.Iron, Palette.Tin };
-                case "redbarns": return new[] { Palette.BarnRed, Palette.Whitewash };
-                case "stripedcanvas": return new[] { Palette.Canvas, Palette.BarnRed };
-                case "spikedhides": return new[] { Palette.Leather, Palette.Bone };
-                case "scrapplate": return new[] { Palette.Copper, Palette.Iron };
-                case "hidetents": return new[] { Palette.Hay, Palette.Leather };
-                case "livingwood": return new[] { Palette.Leaf, Palette.Bark };
-                case "silverleaf": return new[] { Palette.Birch, Palette.Sage };
-                case "leafsails": return new[] { Palette.PineLight, Palette.Whitewash };
-                case "icegate": return new[] { Palette.IceDark, Palette.Electric };
-                case "rimewall": return new[] { Palette.IceStone, Palette.Snow };
-                case "snowdrift": return new[] { Palette.Snow, Palette.IceDark };
-                case "stormcopper": return new[] { Palette.Copper, Palette.Electric };
-                case "glassgrid": return new[] { Palette.Lapis, Palette.Snow };
-                case "lanternarch": return new[] { Palette.GoldFleck, Palette.Lapis };
-                case "kettlesmoke": return new[] { Palette.FeltBlack, Palette.HagGlow };
-                case "crookedthatch": return new[] { Palette.Hay, Palette.HagShawl };
-                case "nightstalls": return new[] { Palette.HagShawl, Palette.GoldFleck };
-                default: return new[] { Palette.Tin };
-            }
         }
 
         void Send(Command c)

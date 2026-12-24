@@ -720,7 +720,7 @@ namespace AgeOfVillages.View
                 if ((string.IsNullOrEmpty(b.race) ? StreamRaces.Human : b.race) != race) continue;
                 var row = MenuUi.Box("sk-build", card, "race-build-" + b.id);
                 row.pickingMode = PickingMode.Ignore;
-                foreach (var c in BuildBoardHud.LookColours(b.look)) MenuUi.Box("sk-build__colour", row).style.backgroundColor = c;
+                foreach (var c in PlaceholderModels.LookColours(b.look)) MenuUi.Box("sk-build__colour", row).style.backgroundColor = c;
                 MenuUi.Text(b.name, "sk-people__line", row);
             }
         }
