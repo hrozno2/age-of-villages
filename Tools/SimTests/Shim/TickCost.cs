@@ -6,6 +6,7 @@
 //   BAL_TICK=compare  the match BAL_GAMES[PART] of Cost() on this one machine with the rules of each commit in BAL_COMMITS (a,b,c);
 //                   a game written w2 instead of 2: only the last commit, in a copy with a clock round each function of Inside too;
 //                   f0/3 instead of a game: the first third of the deliberate faults in faults.py, and whether a test notices each
+//                   abc123~inline~edge instead of abc123: with those variants of patches.json put in
 //   BAL_TICK=mixed  the first BAL_SUMS parts as sums, the others as compare
 //   BAL_TICK=inside plays on from the save BAL_SAVE for BAL_TICKS ticks, BAL_RUNS times, in a copy with clocks; BAL_BYTES=1: bytes instead of time
 using System;
@@ -400,13 +401,14 @@ namespace AgeOfVillages.Sim.Tests
             int n = 0;
             var commits = Env("BAL_COMMITS", "").Split('/')[asked.Length > 1 ? int.Parse(asked[1]) : 0].Split(',');
             which = which.Replace(':', '-');
-            foreach (string sha in inside ? new[] { commits[commits.Length - 1] } : commits)
+            foreach (string entry in inside ? new[] { commits[commits.Length - 1] } : commits)
             {
-                string at = "/tmp/compare-" + n;
+                string sha = entry.Split('~')[0], patches = entry.Substring(sha.Length).Replace('~', ' '), at = "/tmp/compare-" + n; // sha~name~name: with those variants of patches.json
                 string script = "set -e; cd '" + here + "'; git fetch -q --depth 1 origin " + sha + "; rm -rf " + at + "; git worktree add -q --detach " + at + " " + sha
                     + "; cp Tools/SimTests/Shim/TickCost.cs " + at + "/Tools/SimTests/Shim/; cp Tools/SimTests/SimTests.csproj " + at + "/Tools/SimTests/; cd " + at
+                    + (patches == "" ? "" : "; python3 '" + here + "/Tools/SimTests/patches.py' '" + here + "/Tools/SimTests/patches.json' ." + patches)
                     + (inside ? "; python3 '" + here + "/Tools/SimTests/tickwrap.py' . " + Inside : "")
-                    + "; dotnet test Tools/SimTests -v q --nologo --filter FullyQualifiedName~TickCost.Measure; cp out/tick-cost-" + game + ".txt '" + here + "/out/compare-" + which + "-" + n + "-" + sha + ".txt'";
+                    + "; dotnet test Tools/SimTests -v q --nologo --filter FullyQualifiedName~TickCost.Measure; cp out/tick-cost-" + game + ".txt '" + here + "/out/compare-" + which + "-" + n + "-" + sha + patches.Replace(' ', '+') + ".txt'";
                 n++;
                 var start = new ProcessStartInfo("env") { RedirectStandardOutput = true, RedirectStandardError = true };
                 foreach (var x in new[] { "-i", "HOME=" + Environment.GetEnvironmentVariable("HOME"), "PATH=" + Environment.GetEnvironmentVariable("PATH"), "DOTNET_ROOT=" + Environment.GetEnvironmentVariable("DOTNET_ROOT"),
@@ -417,7 +419,7 @@ namespace AgeOfVillages.Sim.Tests
                     string text = p.StandardOutput.ReadToEnd() + p.StandardError.ReadToEnd();
                     p.WaitForExit();
                     Console.WriteLine(sha + " exit " + p.ExitCode + (p.ExitCode == 0 ? "" : "\n" + text));
-                    if (p.ExitCode != 0) File.WriteAllText(OutFile("compare-" + which + "-" + sha + "-failed.txt"), text);
+                    if (p.ExitCode != 0) File.WriteAllText(OutFile("compare-" + which + "-" + sha + patches.Replace(' ', '+') + "-failed.txt"), text);
                 }
             }
         }
