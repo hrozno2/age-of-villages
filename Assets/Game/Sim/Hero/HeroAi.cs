@@ -13,6 +13,17 @@ namespace AgeOfVillages.Sim
     /// </summary>
     public static class HeroAi
     {
+        /// <summary>
+        /// Every hero in turn. Nobody moves, is hurt or changes sides while they decide, so UnguardedTowers keeps its answer
+        /// for a side until the next side asks; a side's heroes follow each other in the list.
+        /// </summary>
+        internal static void DecideAll(MatchState s, GameDefs d)
+        {
+            s.HeroAvoidOf = -1;
+            foreach (var h in s.Heroes) Decide(s, d, h);
+            s.HeroAvoidOf = 0;
+        }
+
         public static void Decide(MatchState s, GameDefs d, HeroState h)
         {
             var hero = HeroSystem.HeroUnit(s, h);
@@ -59,6 +70,8 @@ namespace AgeOfVillages.Sim
         {
             if (s.HeroAvoid == null) s.HeroAvoid = new List<int>();
             var into = s.HeroAvoid;
+            if (s.HeroAvoidOf == player + 1) return into;
+            if (s.HeroAvoidOf != 0) s.HeroAvoidOf = player + 1;
             into.Clear();
             // On maps with lanes, team.diveHeroes heroes together count as guarding a tower (they dive it as a group).
             int dive = s.Map.Lanes.Length > 0 && d.team != null ? d.team.diveHeroes : 0;

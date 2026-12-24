@@ -105,8 +105,10 @@ namespace AgeOfVillages.Sim
         [NotSaved] internal List<Building> Running;
 
         // Indexes into Buildings of the unguarded enemy towers a hero keeps clear of, refilled by
-        // HeroAi.UnguardedTowers before every use, so left out of the checksum.
+        // HeroAi.UnguardedTowers before every use, so left out of the checksum. Only while all heroes decide
+        // (HeroAi.DecideAll) is it kept: HeroAvoidOf is the player whose it is, plus 1; -1: nobody's yet; 0 outside that.
         [NotSaved] internal List<int> HeroAvoid;
+        [NotSaved] internal int HeroAvoidOf;
 
         // Walls round: where the wall pieces stand and each town's closed ring, derived from Buildings and Occupancy and
         // cached by its version, so left out of the checksum. Null on maps without lanes.
