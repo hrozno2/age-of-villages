@@ -30,7 +30,7 @@ namespace AgeOfVillages.View
                     () => StartLesson(id), next != null && next.id == id, "menu-button--slot fe-slot"));
             }
             var foot = MenuUi.Box("menu-row menu-row--end", card);
-            foot.Add(FrontendUi.Button("menu-lessons-back", "Back", () => { MenuSounds.Back(); ShowTitle(); }, next == null, null, true));
+            foot.Add(FrontendUi.Button("menu-lessons-back", "Back", ShowTitle, next == null));
             FrontendArt.Skin(card);
         }
 

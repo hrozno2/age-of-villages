@@ -109,7 +109,6 @@ namespace AgeOfVillages.View.Cine
         VisualElement hudRoot;
         CineOverlay overlay;
         CineGrade grade;
-        AudioSource audioSource;
         CineMoments moments;
         CineReplay replay;
         BuildingViews buildings;
@@ -196,10 +195,6 @@ namespace AgeOfVillages.View.Cine
                 buildings = runner.GetComponent<BuildingViews>();
                 effects = runner.GetComponent<CombatEffects>();
             }
-            audioSource = gameObject.AddComponent<AudioSource>();
-            audioSource.playOnAwake = false;
-            audioSource.spatialBlend = 0f;
-            audioSource.ignoreListenerPause = true;
         }
 
         void OnEnable()
@@ -795,7 +790,7 @@ namespace AgeOfVillages.View.Cine
             }
             switch (sh.fx)
             {
-                case "bell": if (audioSource != null) audioSource.PlayOneShot(CineBell.Clip, 0.9f); break;
+                case "bell": if (AudioEngine.Instance != null && !AudioEngine.Instance.InSilence) Sfx.Play(Sound.HighNoonBell); break; // not while the match's own toll
                 case "flash": flashT = 0f; break;
                 case "shake": shakeT = 0f; break;
                 case "silence":

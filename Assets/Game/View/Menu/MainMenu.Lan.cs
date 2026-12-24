@@ -66,7 +66,7 @@ namespace AgeOfVillages.View
             card.Add(lanAddress);
             MenuUi.Text(LanGame.Status ?? "", "menu-hint fe-lan__status", card, "lan-status");
             var foot = MenuUi.Box("menu-row menu-row--end", card);
-            foot.Add(FrontendUi.Button("lan-back", "Back", () => { MenuSounds.Back(); LeaveLan(); }, false, null, true));
+            foot.Add(FrontendUi.Button("lan-back", "Back", LeaveLan, false));
             foot.Add(FrontendUi.Button("lan-join", "Join", JoinLan, true));
             FrontendArt.Skin(card);
             gamesShown = null;
@@ -155,7 +155,7 @@ namespace AgeOfVillages.View
             MenuUi.Box(null, card, "lan-picks");
             MenuUi.Text("", "menu-hint fe-lan__status", card, "lan-status");
             var foot = MenuUi.Box("menu-row menu-row--end", card);
-            var leave = FrontendUi.Button("lan-leave", "Leave", () => { MenuSounds.Back(); LeaveLan(); }, false, null, true);
+            var leave = FrontendUi.Button("lan-leave", "Leave", LeaveLan, false);
             leave.AddToClassList("menu-button--danger"); // leaving drops the lobby: the danger variant
             foot.Add(leave);
             if (LanGame.IsHost) foot.Add(FrontendUi.Button("lan-start", "Ride out", LanGame.StartMatch, true, "fe-start"));

@@ -24,11 +24,9 @@
     white-space: normal;
 }
 
-/* The team-comps branch fills this; it folds away in collapsed and shop mode. */
+/* The team-comps branch fills this; it folds away in collapsed mode. */
 .hud--collapsed .comp-slot,
-.hud--shop .comp-slot { display: none; }
-.hud--collapsed .comp-readout__roles,
-.hud--shop .comp-readout__roles { display: none; }
+.hud--collapsed .comp-readout__roles { display: none; }
 
 /* ---------- Roster ---------- */
 
