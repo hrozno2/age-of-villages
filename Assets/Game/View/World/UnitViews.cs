@@ -456,7 +456,7 @@ namespace AgeOfVillages.View
 
         void Shade(UnitView v)
         {
-            if (!v.IsVisible || v.Fogged || v.Weapon == Weapon.Flyer) return;
+            if (!v.IsVisible || v.Fogged || v.Gait == Gait.Flyer) return;
             var t = v.transform;
             float h = v.Parts.Height;
             bool legs4 = v.Gait != Gait.Biped;

@@ -39,6 +39,7 @@ namespace AgeOfVillages.View
         int[] level = new int[0], abilityCd = new int[0], countdown = new int[0];
         bool[] campUp = new bool[0];
         int highNoon, bossKills, stamp;
+        string bossUp; // the great monster that was up last
         bool ended;
         int frontierSeen, handSeen; // content wave
         int trainSeen, chatSeen, rumbleAt = Never;
@@ -331,15 +332,19 @@ namespace AgeOfVillages.View
                 goldSeen = gold;
             }
 
-            // The Thunderbird: a cry when its camp rises, thunder when it is brought down.
+            // The great monsters: a cry when one rises, another when it is brought down (the old game's Thunderbird: thunder).
             for (int c = 0; c < campUp.Length && c < s.Lane.Camps.Length; c++)
             {
                 bool up = s.Lane.Camps[c].Up;
-                if (up && !campUp[c] && Camps.IsBoss(s, d, c)) Add(into, Sound.ThunderbirdCry, WorldSpace.TileCenter(s.Lane.Camps[c].Pos), true, 1400 + c);
+                if (up && Camps.IsBoss(s, d, c))
+                {
+                    bossUp = d.lane.campKinds[s.Lane.Camps[c].Kind].id; // kept: once it is dead its camp is the next one's
+                    if (!campUp[c]) Add(into, bossUp == "flyer" ? Sound.FlyerRise : bossUp == "redghost" ? Sound.GhostRise : Sound.ThunderbirdCry, WorldSpace.TileCenter(s.Lane.Camps[c].Pos), true, 1400 + c);
+                }
                 campUp[c] = up;
             }
             int kills = BossKills(s);
-            if (kills > bossKills) Add(into, Sound.Thunder, Vector3.zero, true, 1500);
+            if (kills > bossKills) Add(into, bossUp == "flyer" ? Sound.FlyerDie : bossUp == "redghost" ? Sound.GhostDie : Sound.Thunder, Vector3.zero, true, 1500);
             bossKills = kills;
 
             int noon = LaneSystem.HighNoonSteps(s, d);

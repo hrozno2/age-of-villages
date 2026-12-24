@@ -7,7 +7,7 @@ namespace AgeOfVillages.View
     /// <summary>
     /// What heroes do, made visible: a distinct effect per ability kind when one is cast, a gold pillar on a level-up,
     /// a pale one on a respawn, floating numbers for the damage and healing heroes take, the Thunderbird's buff as an electric aura on the buffed team's heroes, stars circling stunned
-    /// units, and a thunderclap when the Thunderbird falls. Reads the match each tick; draws into fixed batches.
+    /// units, and a thunderclap when the old game's Thunderbird falls. Reads the match each tick; draws into fixed batches.
     /// </summary>
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed partial class HeroEffects : MonoBehaviour
@@ -199,7 +199,7 @@ namespace AgeOfVillages.View
                 lastCooldown[i] = cd;
             }
 
-            // The Thunderbird's fall: a thunderclap where it stood.
+            // The Thunderbird's fall: a thunderclap where it stood. The core game's monsters go down in their own dust (UnitView).
             int boss = -1;
             for (int i = 0; i < s.Units.Count; i++)
                 if (s.Units[i].Owner == Camps.Neutral && Camps.IsBossUnit(s, d, s.Units[i]))
@@ -208,7 +208,7 @@ namespace AgeOfVillages.View
                     bossAt = WorldGround.On(WorldSpace.FromMilli(s.Units[i].Pos));
                     break;
                 }
-            if (bossId >= 0 && boss != bossId)
+            if (bossId >= 0 && boss != bossId && !Sim.Stream.On(s))
             {
                 effects.Spark(bossAt + Vector3.up * 1.5f, 3f, Palette.Electric);
                 effects.Ring(bossAt, 6f, Palette.Electric, 1f);

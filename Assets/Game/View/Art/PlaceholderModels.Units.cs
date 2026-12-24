@@ -105,14 +105,15 @@ namespace AgeOfVillages.View
                 Whole.Push(place); WholeGlow.Push(place);
             }
 
-            /// <summary>The limb begun last bends here (a knee, in figure space): what is below follows the shin.</summary>
-            public void Bends(Limb shin, Vector3 at, float soft)
+            /// <summary>The limb begun last bends here (a knee, in figure space): what is below follows the shin, or what lies
+            /// that way of it (a wing's outer half).</summary>
+            public void Bends(Limb shin, Vector3 at, float soft, Vector3? way = null)
             {
                 int i = (int)shin;
                 bool leg = cur == (int)Limb.LegL || cur == (int)Limb.LegR;
                 var size = new Vector3(1f, leg ? legStretch : 1f, 1f);
                 var away = Vector3.Scale(at - joint[cur], size);
-                bends[cur] = new MeshKit.Bend { Bone = i, At = Vector3.Scale(away, scale), Soft = soft * size.y * scale.y };
+                bends[cur] = new MeshKit.Bend { Bone = i, At = Vector3.Scale(away, scale), Soft = soft * size.y * scale.y, Way = way ?? Vector3.down };
                 Used[i] = true;
                 Pivot[i] = Pivot[cur] + away;
             }
@@ -152,10 +153,10 @@ namespace AgeOfVillages.View
             public void Pop() { Whole.Pop(); WholeGlow.Pop(); K.Pop(); G.Pop(); }
 
             /// <summary>A smooth surface (see <see cref="MeshKit.Sheet"/>).</summary>
-            public void Sheet(Vector3[] p, int cols, int rows, bool wrap, bool flip, Swatch[] bands, float v0 = 0f, float v1 = 1f, float[] v = null)
+            public void Sheet(Vector3[] p, int cols, int rows, bool wrap, bool flip, Swatch[] bands, float v0 = 0f, float v1 = 1f, float[] v = null, Vector2[] lay = null)
             {
                 if (Mute) return;
-                Whole.Smooth(p, cols, rows, wrap, flip, bands, v0, v1, v); K.Smooth(p, cols, rows, wrap, flip, bands, v0, v1, v);
+                Whole.Smooth(p, cols, rows, wrap, flip, bands, v0, v1, v, lay); K.Smooth(p, cols, rows, wrap, flip, bands, v0, v1, v, lay);
             }
 
             readonly Vector3[] soft = new Vector3[8];
@@ -315,7 +316,7 @@ namespace AgeOfVillages.View
             for (int i = 0; i < wagonBed.Length; i++) wagonBed[i] = null; // its driver is one of them
         }
 
-        static bool Animal(string id) { return id == "coyote" || id == "grizzly" || id == "thunderbird" || id == "redghost" || SwampCreature(id); }
+        static bool Animal(string id) { return id == "coyote" || id == "grizzly" || id == "thunderbird" || id == "redghost" || id == "flyer" || SwampCreature(id); }
 
         /// <summary>The one feature a race's head carries, drawn into the head limb.</summary>
         static void RaceHead(float y, float r)
@@ -401,7 +402,8 @@ namespace AgeOfVillages.View
                 case "coyote": Coyote(); height = 0.42f; break;
                 case "grizzly": Grizzly(); height = 0.62f; break;
                 case "thunderbird": Thunderbird(s); height = 1.9f; break;
-                case "redghost": RedGhost(); height = 1.45f * GhostK; break; // the core game's great monster
+                case "redghost": RedGhost(); height = 1.45f * GhostK; break; // the core game's two great monsters
+                case "flyer": TombstoneFlyer(s); height = 1.62f * FlyerK; break;
                 // The core game's soldiers (PlaceholderModels.CoreSoldiers.cs).
                 case "medic": Medic(team); height = 0.86f; break;
                 case "hawker": Hawker(team); height = 0.88f; break;
@@ -445,7 +447,6 @@ namespace AgeOfVillages.View
         /// </summary>
         public static Transform[] RigUnit(GameObject go, string id, int owner)
         {
-            id = Figure(id);
             // The graphics level may have changed since the figure was made; either level's pieces fit it.
             string key = id + ":" + owner;
             if (!rigSpecs.TryGetValue(key + LevelKey(id), out var rig) && !rigSpecs.TryGetValue(key, out rig) && !rigSpecs.TryGetValue(key + ":high", out rig) && !rigSpecs.TryGetValue(key + ":light", out rig)) return null;

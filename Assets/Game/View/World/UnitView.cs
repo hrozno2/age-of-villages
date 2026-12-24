@@ -11,7 +11,7 @@ namespace AgeOfVillages.View
     /// Pure math on cached transforms each frame: nothing allocates. On the Low graphics level (or off screen) the
     /// figure is one mesh that only bobs and leans.
     /// </summary>
-    public sealed class UnitView : MonoBehaviour
+    public sealed partial class UnitView : MonoBehaviour
     {
         public int EntityId;
         public int Owner;
@@ -368,7 +368,7 @@ namespace AgeOfVillages.View
         public void Render(float alpha, float dt)
         {
             float now = ViewClock.Time;
-            if (Dying) { RenderDeath(now); return; }
+            if (Dying) { if (DefId == "flyer") Crash(now); else RenderDeath(now); return; }
             StepMark();
 
             var pos = Vector3.Lerp(Previous, Current, alpha);
@@ -423,12 +423,13 @@ namespace AgeOfVillages.View
                 return;
             }
             // Dust where a foot or hoof comes down: every beat of a horse, every second step on foot.
-            if (Fx != null && walk > 0.5f && (int)(before / (style.Gait == Gait.Biped ? Mathf.PI * 2f : Mathf.PI)) != (int)(phase / (style.Gait == Gait.Biped ? Mathf.PI * 2f : Mathf.PI)))
+            if (Fx != null && walk > 0.5f && style.Gait != Gait.Flyer && (int)(before / (style.Gait == Gait.Biped ? Mathf.PI * 2f : Mathf.PI)) != (int)(phase / (style.Gait == Gait.Biped ? Mathf.PI * 2f : Mathf.PI)))
                 Fx.Step(pos - facing * new Vector3(0f, 0f, style.Gait == Gait.Biped ? 0.06f : 0.25f), style.Gait == Gait.Biped ? 0.24f : 0.2f + Parts.Height * 0.28f);
             switch (style.Gait)
             {
                 case Gait.Rider: Rider(now, walk, run); break;
                 case Gait.Quadruped: Quadruped(now, walk); break;
+                case Gait.Flyer: Flight(now, walk); break;
                 default: Biped(now, walk, run); break;
             }
         }
@@ -687,10 +688,11 @@ namespace AgeOfVillages.View
             if (Ghost) t = Mathf.Min(t, 2.1f); // a replay's figure lies where it fell
             if (t > 3f) { Destroy(gameObject); return; }
             // Over it goes, as if under its own weight, a small bounce on the ground, a while lying there, then down
-            // into the dust.
-            float fall = Mathf.Clamp01(t / 0.42f);
+            // into the dust. The Red Ghost, so much bigger, takes longer to go over and raises more of it.
+            float big = DefId == "redghost" ? 1.5f : 1f, over = 0.42f * big;
+            float fall = Mathf.Clamp01(t / over);
             float e = fall * fall;
-            float bounce = t > 0.42f && t < 0.62f ? Mathf.Sin((t - 0.42f) / 0.2f * Mathf.PI) : 0f;
+            float bounce = t > over && t < over + 0.2f ? Mathf.Sin((t - over) / 0.2f * Mathf.PI) : 0f;
             float k = e - bounce * 0.07f;
             float gone = Mathf.Clamp01((t - 2.2f) / 0.8f);
             Parts.Body.localRotation = Quaternion.Euler(fallPitch * k, 0f, fallRoll * k);
@@ -709,13 +711,13 @@ namespace AgeOfVillages.View
                 if (legFL != null) { legFL.localRotation = Quaternion.Euler(-25f * e, 0f, 0f); legBR.localRotation = Quaternion.Euler(20f * e, 0f, 0f); }
                 if (neck != null) neck.localRotation = Quaternion.Euler(25f * e, 0f, 0f);
             }
-            if (!landed && t >= 0.42f)
+            if (!landed && t >= over)
             {
                 landed = true;
                 if (Fx != null)
                 {
                     var side = transform.rotation * new Vector3(fallRoll > 0f ? -1f : fallRoll < 0f ? 1f : 0f, 0f, fallPitch < 0f ? -1f : 0f);
-                    Fx.Dust(transform.position + side * (Parts.Height * 0.55f), 0.65f, FigureStyle.Low ? 3 : 8);
+                    Fx.Dust(transform.position + side * (Parts.Height * 0.55f), 0.65f * big, FigureStyle.Low ? 3 : (int)(8 * big));
                     // The hat rolls clear of the head.
                     if (Owner >= 0 && style.Gait != Gait.Quadruped) Fx.LeaveHat(transform.position + side * (Parts.Height * 1.25f), Owner, EntityId * 47f);
                 }

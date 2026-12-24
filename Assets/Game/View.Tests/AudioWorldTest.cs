@@ -88,6 +88,31 @@ namespace AgeOfVillages.View.Tests
             Assert.AreEqual(WorldSpace.FromMilli(fell.Pos), Hear(ev, session.Match).Find(e => e.Sound == Sound.HeroDeath).Pos, "where it fell, not at the map's corner");
         }
 
+        // The core game's great monsters cried like the old Thunderbird, struck with an electric zap and died in thunder (24 Dec).
+        [Test]
+        public void EachGreatMonsterRisesStrikesAndDiesWithItsOwnCry()
+        {
+            var t = AudioTuning.Load();
+            var m = new MatchSession(MapLayout.Badlands, 3, 5, 0, DefsLoader.Load(), houseRules: "stream").Match;
+            var s = m.State; var d = m.Defs;
+            var ev = new AudioEvents(t);
+            ev.Reset(m, 0);
+            var camp = System.Array.Find(s.Lane.Camps, c => d.lane.campKinds[c.Kind].boss);
+            int first = camp.Kind;
+            foreach (var (id, rise, strike, die) in new[] { ("flyer", Sound.FlyerRise, Sound.FlyerStrike, Sound.FlyerDie), ("redghost", Sound.GhostRise, Sound.GhostStrike, Sound.GhostDie) })
+            {
+                camp.Kind = d.lane.campKinds.FindIndex(k => k.id == id); camp.Up = true;
+                var heard = Hear(ev, m);
+                Assert.AreEqual(1, Count(heard, rise), id + " rises");
+                Assert.IsTrue(heard.Find(e => e.Sound == rise).Global, "heard everywhere");
+                Assert.AreEqual(strike, ev.WeaponOf(d.lane.campUnits.Find(u => u.id == id)));
+                s.Lane.BossKills[0]++; camp.Up = false; camp.Kind = first; // as when it is killed: the camp waits for the next one
+                heard = Hear(ev, m);
+                Assert.AreEqual(1, Count(heard, die), id + " dies");
+                Assert.AreEqual(0, Count(heard, Sound.Thunder) + Count(heard, Sound.ThunderbirdCry));
+            }
+        }
+
         // The alarm's last time began at int.MinValue, so "ticks since" overflowed and the town's alarm never rang at all.
         [Test]
         public void TheTownsAlarmTheTowersBellAndTheEmptyStoresRing()

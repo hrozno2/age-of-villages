@@ -28,6 +28,8 @@ namespace AgeOfVillages.View
         Surgery, Coyote, Grizzly, LanternEye, Mudjaw, Hollowback, ObjectiveWon, ObjectiveLost, TeamCall,
         PointTaken, MapWarning, Flood, Rockslide, Stampede, IceCrack, LavaBurst, MarshLight, SwitchLever,
         Drums, ThunderFar,
+        // The great monsters (recipes in Synth.Monsters.cs).
+        GhostRise, GhostStrike, GhostDie, FlyerRise, FlyerStrike, FlyerDie,
     }
 
     /// <summary>Which mixer bus a sound plays on; each has its own volume (see <see cref="SoundSettings"/>).</summary>
@@ -78,6 +80,8 @@ namespace AgeOfVillages.View
             new Entry("world.point", 3), new Entry("alert.world", 3), new Entry("world.flood", 3), new Entry("world.rockslide", 3),
             new Entry("world.stampede", 3), new Entry("world.iceCrack", 3), new Entry("world.lava", 3), new Entry("world.marsh", 3),
             new Entry("world.switch", 3), new Entry("world.drums", 3), new Entry("world.thunderFar", 3),
+            new Entry("monster.ghostRise", 3), new Entry("monster.ghostStrike", 3), new Entry("monster.ghostDie", 3),
+            new Entry("monster.flyerRise", 3), new Entry("monster.flyerStrike", 3), new Entry("monster.flyerDie", 3),
         };
 
         public static int Count { get { return Table.Length; } }
