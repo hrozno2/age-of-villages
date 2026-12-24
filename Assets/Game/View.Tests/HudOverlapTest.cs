@@ -220,9 +220,8 @@ namespace AgeOfVillages.View.Tests
             var placement = Object.FindAnyObjectByType<PlacementController>();
             var end = Object.FindAnyObjectByType<EndScreen>();
             var doc = hud.GetComponent<UIDocument>();
-            runner.DebugBotPlaysHuman = true;
+            runner.DebugBotPlaysHuman = true; // to the end, or the town falls while it is looked at
             runner.DebugFastForward(6000);
-            runner.DebugBotPlaysHuman = false;
             yield return SimWait.Ticks(runner, 5);
             var root = hud.Root; var s = runner.Match.State; var d = runner.Match.Defs; int me = runner.HumanPlayer;
             var town = s.Buildings.Where(b => b.Owner == me && b.Hp > 0).GroupBy(b => b.Def).Select(g => g.First()).ToList();
