@@ -490,7 +490,7 @@ namespace AgeOfVillages.Sim
         }
 
         /// <summary>The final battle's city: the whole Town Wall standing at this level, paid for by nobody.</summary>
-        internal static void RaiseAll(MatchState s, GameDefs d, int player, int level)
+        public static void RaiseAll(MatchState s, GameDefs d, int player, int level)
         {
             if (!Active(s, d) || Side(s, player) == null) return;
             var p = s.Players[player];
