@@ -402,27 +402,32 @@ namespace AgeOfVillages.Sim
 
         // ---- Grit ----
 
-        /// <summary>Whether heroes use grit in this match: Badlands with a grit pool in the defs.</summary>
+        /// <summary>Whether heroes use grit in this match: Badlands with a grit pool in the defs; in the core game it is their mana, on every map.</summary>
         public static bool GritOn(MatchState s, GameDefs d)
         {
+            if (StreamStats.On(s, d)) return true;
             return s.Map.Layout == MapLayout.Badlands && Rules(d).gritMax > 0;
         }
 
         /// <summary>The hero's grit pool in milli-grit: gritMax, plus chapelPoolPercentPerLevel per Chapel level above 1.</summary>
         public static int GritMax(MatchState s, GameDefs d, HeroState h)
         {
+            if (StreamStats.On(s, d)) return StreamStats.ManaMax(d, h) * 1000;
             var r = Rules(d);
             int level = s.Support.Level.Length == s.Players.Length * Ids.Length ? CLevel(s, h.Owner, Chap) : LevelOf(s, d, h.Owner, Chapel);
             int pct = 100 + (level > 1 ? r.chapelPoolPercentPerLevel * (level - 1) : 0);
             return (int)((long)r.gritMax * 1000 * pct / 100);
         }
 
-        /// <summary>Whether the hero has the grit for its ability (always, where grit is off).</summary>
-        public static bool HasGrit(MatchState s, GameDefs d, HeroState h)
+        /// <summary>What the hero's ability costs, in milli-grit.</summary>
+        public static int GritCost(MatchState s, GameDefs d, HeroState h) { return (StreamStats.On(s, d) ? StreamStats.AbilityMana(d, h) : Rules(d).gritCost) * 1000; }
+
+        /// <summary>Whether the hero has the grit for its ability and this many milli-grit more (always, where grit is off).</summary>
+        public static bool HasGrit(MatchState s, GameDefs d, HeroState h, int more = 0)
         {
             if (!GritOn(s, d)) return true;
             var g = Of(s, h);
-            return g == null || g.Grit >= Rules(d).gritCost * 1000;
+            return g == null || g.Grit >= GritCost(s, d, h) + more;
         }
 
         /// <summary>Takes one ability's grit from the hero (nothing where grit is off).</summary>
@@ -430,7 +435,7 @@ namespace AgeOfVillages.Sim
         {
             if (!GritOn(s, d)) return;
             var g = Of(s, h);
-            if (g != null) g.Grit = Math.Max(0, g.Grit - Rules(d).gritCost * 1000);
+            if (g != null) g.Grit = Math.Max(0, g.Grit - GritCost(s, d, h));
         }
 
         // Regeneration (one cast per ability cooldown x gritRegenPercent) plus the Chapel's refill inside the own build
@@ -441,6 +446,13 @@ namespace AgeOfVillages.Sim
             int max = GritMax(s, d, h);
             if (g.Grit > max) g.Grit = max;
             if (g.Grit >= max) { g.GritRemainder = 0; return; }
+            if (StreamStats.On(s, d))
+            {
+                int sum = StreamStats.ManaRegen(d, h) * 1000 + g.GritRemainder;
+                g.Grit = Math.Min(max, g.Grit + sum / TicksPerMinute);
+                g.GritRemainder = sum % TicksPerMinute;
+                return;
+            }
             var a = h.Def >= 0 && h.Def < d.heroes.Count ? d.heroes[h.Def].ability : null;
             int cooldown = a != null && a.cooldownTicks > 0 ? a.cooldownTicks : TicksPerMinute;
             long divisor = 100L * cooldown * TicksPerMinute;
@@ -477,6 +489,7 @@ namespace AgeOfVillages.Sim
                 if (hero == null)
                 {
                     g.Gallop = 0;
+                    if (StreamStats.On(s, d)) g.Grit = GritMax(s, d, h); // it comes back with full mana
                     Respawn(s, d, h, g);
                     continue;
                 }

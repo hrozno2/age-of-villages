@@ -21,10 +21,14 @@ namespace AgeOfVillages.Sim
             for (int i = 0; i < s.Units.Count; i++) UnitTurn(s, d, i, hallDef, scratch);
             for (int i = 0; i < s.Buildings.Count; i++) TowerTurn(s, d, i, scratch);
 
-            TerrainRules.Burn(s, d, scratch.UnitDamage); // hazards round: lava burns whoever stands in it
-            StormAnswers.Shock(s, scratch.UnitDamage); // content wave: a ford conducts while it thunders
-            SheriffsHand.Blast(s, d, scratch.UnitDamage); // the Sheriff's Hand: dynamite whose fuse has burnt down
-            Masterworks.Storms(s, d, scratch.UnitDamage); // pace
+            // What nobody's gun or ability does: in the core game true damage, queued apart so that items see it as one hit.
+            bool stats = StreamStats.On(s, d);
+            var world = stats ? scratch.World : scratch.UnitDamage;
+            TerrainRules.Burn(s, d, world); // hazards round: lava burns whoever stands in it
+            StormAnswers.Shock(s, world); // content wave: a ford conducts while it thunders
+            SheriffsHand.Blast(s, d, world); // the Sheriff's Hand: dynamite whose fuse has burnt down
+            Masterworks.Storms(s, d, world); // pace
+            for (int i = 0; stats && i < s.Units.Count; i++) scratch.UnitDamage[i] += StreamStats.Hit(s, d, null, s.Units[i], world[i], HitFrom.World);
             TownPlan.Soften(s, scratch.UnitDamage); // loop-town: heroes' HeroTough
             Signatures.Soften(s, scratch.UnitDamage); // hero paths round: Armor buffs
             ObjectiveSystem.Combat(s, d, scratch.UnitDamage); // objectives lane: the outlaw's shot, hired units leaving
@@ -39,18 +43,23 @@ namespace AgeOfVillages.Sim
             for (int i = 0; i < s.Buildings.Count; i++)
                 scratch.Shielded[i] = scratch.BuildingDamage[i] > 0 && LaneShield.Shielded(s, d, s.Buildings[i]);
             for (int i = 0; i < s.Buildings.Count; i++)
-                s.Buildings[i].Hp -= StreamPlaces.Taken(s, d, s.Buildings[i], Siege.Warded(s, d, s.Buildings[i], hallDef, FortSystem.WallShield(s, d, s.Buildings[i], LaneSystem.StructureDamage(s, d, s.Buildings[i],
-                    scratch.Shielded[i] ? LaneShield.ShieldedDamage(s, d, scratch.BuildingDamage[i]) : scratch.BuildingDamage[i])))); // the core game's University; the final battle's ward over the city; balance3: the Town Wall shields the hall and inner towers
+                s.Buildings[i].Hp -= StructureTakes(s, d, s.Buildings[i], hallDef, scratch.Shielded[i] ? LaneShield.ShieldedDamage(s, d, scratch.BuildingDamage[i]) : scratch.BuildingDamage[i]);
 
             RemoveDeadUnits(s, d);
             RemoveDeadBuildings(s, d, hallDef);
             TeamComps.ApplyPins(s, d);
         }
 
+        /// <summary>What a building takes of the damage on it: its kind's share, the Town Wall's shield over the hall and inner towers, the final battle's ward over the city, the core game's University.</summary>
+        internal static int StructureTakes(MatchState s, GameDefs d, Building b, int hallDef, int damage)
+        {
+            return StreamPlaces.Taken(s, d, b, Siege.Warded(s, d, b, hallDef, FortSystem.WallShield(s, d, b, LaneSystem.StructureDamage(s, d, b, damage))));
+        }
+
         // Damage queued this tick, by index into s.Units and s.Buildings, which do not change until it is applied.
         internal sealed class CombatScratch
         {
-            public int[] UnitDamage = new int[0], BuildingDamage = new int[0];
+            public int[] UnitDamage = new int[0], BuildingDamage = new int[0], World = new int[0];
             public bool[] Shielded = new bool[0];
         }
 
@@ -59,10 +68,11 @@ namespace AgeOfVillages.Sim
         {
             if (s.Combat == null) s.Combat = new CombatScratch();
             var c = s.Combat;
-            if (c.UnitDamage.Length < s.Units.Count) c.UnitDamage = new int[s.Units.Count * 2];
+            if (c.UnitDamage.Length < s.Units.Count) { c.UnitDamage = new int[s.Units.Count * 2]; c.World = new int[s.Units.Count * 2]; }
             if (c.BuildingDamage.Length < s.Buildings.Count) c.BuildingDamage = new int[s.Buildings.Count * 2];
             if (c.Shielded.Length < s.Buildings.Count) c.Shielded = new bool[s.Buildings.Count * 2];
             System.Array.Clear(c.UnitDamage, 0, s.Units.Count);
+            System.Array.Clear(c.World, 0, s.Units.Count);
             System.Array.Clear(c.BuildingDamage, 0, s.Buildings.Count);
             return c;
         }
@@ -77,7 +87,7 @@ namespace AgeOfVillages.Sim
             var u = s.Units[index];
             if (u.Hp <= 0) return;
             if (u.Cooldown > 0) u.Cooldown--;
-            if (u.StunTicks > 0) { u.TargetEntityId = 0; return; }
+            if (u.StunTicks > 0 || StreamStats.Shut(s, d, u)) { u.TargetEntityId = 0; return; }
             if (u.Owner == Camps.Neutral) { MonsterTurn(s, d, u, scratch); return; }
             var def = UnitStats.Of(s, d, u);
             long reach = (long)def.range + d.rules.aggroExtraRange;
@@ -123,17 +133,26 @@ namespace AgeOfVillages.Sim
             damage = PaceSystem.Damage(s, d, u, damage, targetUnit < 0); // pace: masterworks and landmarks
             damage = WeatherSystem.RangedDamage(s, d, def, damage); // weather mechanics round: wind spoils shots
             damage = TerrainRules.Footing(s, d, u, def, damage); // hazards round: poor footing on ice
-            damage = StreamSpoils.Damage(s, d, u, damage); // the core game: soldiers beside a hero, buffs, the legend
-            if (targetUnit >= 0) damage = StreamSpoils.Taken(s, d, s.Units[targetUnit], damage, u);
             if (targetUnit >= 0) TeamComps.NoteHit(s, u, s.Units[targetUnit]);
             if (targetUnit < 0) damage = ShopSystem.StructureDamage(s, d, u, damage);
             if (targetUnit < 0) damage = LaneSystem.LoneHeroDamage(s, d, u, s.Buildings[targetBuilding], damage); // one road: heroes need their soldiers
-            if (targetUnit >= 0) scratch.UnitDamage[targetUnit] += TerrainRules.Cover(s, d, u, def, s.Units[targetUnit], Walls.Cover(s, d, u, def, s.Units[targetUnit], damage)); // maps round: ruins and held bridges
-            else scratch.BuildingDamage[targetBuilding] += Walls.Siege(s, d, u, def, s.Buildings[targetBuilding], damage);
-            if (u.IsHero) TeamSystem.NoteDealt(s, u, damage);
+            int landed;
+            if (targetUnit >= 0)
+            {
+                var t = s.Units[targetUnit];
+                landed = TerrainRules.Cover(s, d, u, def, t, Walls.Cover(s, d, u, def, t, damage)); // maps round: ruins and held bridges
+                landed = StreamStats.Hit(s, d, u, t, landed, HitFrom.Attack);
+                scratch.UnitDamage[targetUnit] += landed;
+            }
+            else
+            {
+                landed = StreamStats.HitBuilding(s, d, u, s.Buildings[targetBuilding], Walls.Siege(s, d, u, def, s.Buildings[targetBuilding], damage), HitFrom.Attack);
+                scratch.BuildingDamage[targetBuilding] += landed;
+            }
+            if (u.IsHero) TeamSystem.NoteDealt(s, u, StreamStats.On(s, d) ? landed : damage);
             if (u.IsHero && targetUnit >= 0 && s.Units[targetUnit].IsHero) MarkForTowers(s, d, u, s.Units[targetUnit]);
-            if (def.splashRadius > 0) Splash(s, u.Owner, aim, def.splashRadius, targetUnit, damage, scratch);
-            else if (u.IsHero && targetUnit >= 0 && Stream.On(s)) Splash(s, u.Owner, aim, d.houseRules.stream.heroSplash, targetUnit, damage * Stream.HeroSplashPercent(s, d, u) / 100, scratch); // the core game: heroes clear soldiers, more with every level
+            if (def.splashRadius > 0) Splash(s, d, u, u.Owner, aim, def.splashRadius, targetUnit, damage, scratch);
+            else if (u.IsHero && targetUnit >= 0 && Stream.On(s)) Splash(s, d, u, u.Owner, aim, d.houseRules.stream.heroSplash, targetUnit, damage * Stream.HeroSplashPercent(s, d, u) / 100, scratch); // the core game: heroes clear soldiers, more with every level
             Masterworks.Cleave(s, d, u, targetUnit, damage, scratch.UnitDamage); // pace
         }
 
@@ -148,8 +167,8 @@ namespace AgeOfVillages.Sim
             var def = UnitStats.Of(s, d, u);
             if (u.Cooldown > 0 || Geo.DistSq(u.Pos, t.Pos) > (long)def.range * def.range) return;
             u.Cooldown = u.CooldownTicks;
-            scratch.UnitDamage[target] += u.Damage;
-            if (def.splashRadius > 0) Splash(s, u.Owner, t.Pos, def.splashRadius, target, u.Damage, scratch);
+            scratch.UnitDamage[target] += StreamStats.Hit(s, d, u, t, u.Damage, HitFrom.Attack);
+            if (def.splashRadius > 0) Splash(s, d, u, u.Owner, t.Pos, def.splashRadius, target, u.Damage, scratch);
         }
 
         // The hero's own targeting, from its HeroState; false while it retreats (no target, no attack). Defending means
@@ -214,7 +233,7 @@ namespace AgeOfVillages.Sim
                 var e = s.Units[i];
                 if (!Sides.Hostile(s, e.Owner, u.Owner) || e.Hp <= 0 || (heroesOnly && !e.IsHero)) continue;
                 if (e.Owner == Camps.Neutral && !jungle && !StreamLate.Charging(s, e)) continue; // the core game: everyone fights the charging Red Ghost
-                if (StreamKinds.OutOfReach(s, d, def, e)) continue; // the core game: it flies
+                if (StreamKinds.OutOfReach(s, d, def, e) || StreamStats.Shut(s, d, e)) continue; // the core game: it flies; nobody can touch it
                 long dist = Geo.DistSq(u.Pos, e.Pos);
                 if (defending ? dist > rangeSq && !Defence.InZone(s, d, u.Owner, e.Pos) : dist > reachSq) continue;
                 int range = backLine ? UnitStats.Of(s, d, e).range : 0;
@@ -281,7 +300,7 @@ namespace AgeOfVillages.Sim
                 if (Sides.Hostile(s, b.Owner, victim.Owner) || b.Hp <= 0 || !b.Complete) continue;
                 var def = d.buildings[b.Def];
                 if (def.towerDamage <= 0 || def.laneTier <= 0) continue;
-                long rangeSq = (long)def.towerRange * def.towerRange;
+                long range = HeroAi.TowerRange(s, d, b), rangeSq = range * range;
                 if (Geo.DistSq(MovementSystem.NearestPoint(d, b, attacker.Pos), attacker.Pos) > rangeSq) continue;
                 Teams.Of(s, attacker).AggroTicks = d.rules.towerAggroTicks;
                 return;
@@ -302,7 +321,7 @@ namespace AgeOfVillages.Sim
             if (b.Cooldown > 0 || WheelSystem.Is(s, WheelEvent.SnakeEyes)) return; // content wave: Snake Eyes, no tower fires
 
             int target = TowerTarget(s, d, b);
-            if (target < 0) return;
+            if (target < 0) { b.RampUnit = 0; return; }
 
             int damage = TownTech.TowerDamage(s, d, b, s.Units[target]);
             damage = TeamComps.TowerShot(s, b, damage);
@@ -310,8 +329,15 @@ namespace AgeOfVillages.Sim
             damage = ObjectiveSystem.TowerShot(s, d, b, damage); // objectives lane: the storm blinds towers
             damage = WeatherSystem.TowerDamage(s, damage); // weather mechanics round: wind spoils shots
             b.Cooldown = def.towerCooldownTicks;
-            scratch.UnitDamage[target] += damage;
-            if (b.Powered) Splash(s, b.Owner, s.Units[target].Pos, d.rules.poweredTowerSplashRadius, target, damage, scratch);
+            damage = StreamStats.TowerShot(s, d, b, s.Units[target], damage); // the core game: harder at the same hero in a row
+            scratch.UnitDamage[target] += StreamStats.Hit(s, d, null, s.Units[target], damage, HitFrom.Attack);
+            if (b.Powered) Splash(s, d, null, b.Owner, s.Units[target].Pos, d.rules.poweredTowerSplashRadius, target, damage, scratch);
+        }
+
+        /// <summary>How far the tower shoots now: walls, the Ancient Elves' lattice, the core game's University, and dust, rain and fog.</summary>
+        public static long TowerReach(MatchState s, GameDefs d, Building b)
+        {
+            return WeatherSystem.TowerRange(s, d.buildings[b.Def].towerRange + Walls.TowerRangeBonus(s, d, b) + Lattice.RangeBonus(s, d, b) + StreamPlaces.TowerRangeBonus(s, d, b));
         }
 
         /// <summary>
@@ -321,7 +347,7 @@ namespace AgeOfVillages.Sim
         public static int TowerTarget(MatchState s, GameDefs d, Building b)
         {
             var def = d.buildings[b.Def];
-            long range = WeatherSystem.TowerRange(s, def.towerRange + Walls.TowerRangeBonus(s, d, b) + Lattice.RangeBonus(s, d, b) + StreamPlaces.TowerRangeBonus(s, d, b)); // weather mechanics round: dust, rain and fog; the core game's University
+            long range = TowerReach(s, d, b);
             long rangeSq = range * range;
             bool lane = def.laneTier > 0;
             int target = -1, tier = 0;
@@ -329,7 +355,7 @@ namespace AgeOfVillages.Sim
             for (int i = 0; i < s.Units.Count; i++)
             {
                 var e = s.Units[i];
-                if (!Sides.Hostile(s, e.Owner, b.Owner) || (e.Owner == Camps.Neutral && !StreamLate.Charging(s, e)) || e.Hp <= 0 || Bargains.Hidden(s, d, e)) continue;
+                if (!Sides.Hostile(s, e.Owner, b.Owner) || (e.Owner == Camps.Neutral && !StreamLate.Charging(s, e)) || e.Hp <= 0 || Bargains.Hidden(s, d, e) || StreamStats.Shut(s, d, e)) continue;
                 long dist = Geo.DistSq(MovementSystem.NearestPoint(d, b, e.Pos), e.Pos);
                 if (dist > rangeSq) continue;
                 // Lower tier shoots first: 0 a marked hero, 1 a creep, 2 an unmarked hero. Watchtowers: all 0, except
@@ -342,18 +368,20 @@ namespace AgeOfVillages.Sim
         }
 
         // Queues damage on every living enemy unit of `attacker` within radius of the point, except the primary target.
-        // Never buildings, never the attacker's own side.
-        static void Splash(MatchState s, int attacker, Vec2i at, int radius, int except, int damage, CombatScratch scratch)
+        // Never buildings, never the attacker's own side. By: the unit whose hit it is, null for a tower.
+        static void Splash(MatchState s, GameDefs d, Unit by, int attacker, Vec2i at, int radius, int except, int damage, CombatScratch scratch)
         {
             long radiusSq = (long)radius * radius;
             // Splash reaches neutral monsters only when it was one that was hit.
             bool neutral = except >= 0 && s.Units[except].Owner == Camps.Neutral;
+            var def = by == null || !Stream.On(s) ? null : UnitStats.Of(s, d, by);
             for (int i = 0; i < s.Units.Count; i++)
             {
                 var e = s.Units[i];
                 if (i == except || !Sides.Hostile(s, e.Owner, attacker) || e.Hp <= 0) continue;
                 if (e.Owner == Camps.Neutral && !neutral) continue;
-                if (Geo.DistSq(e.Pos, at) <= radiusSq) scratch.UnitDamage[i] += damage;
+                if (def != null && StreamKinds.OutOfReach(s, d, def, e)) continue; // the core game: it flies
+                if (Geo.DistSq(e.Pos, at) <= radiusSq) scratch.UnitDamage[i] += StreamStats.Hit(s, d, by, e, damage, HitFrom.Splash);
             }
         }
 

@@ -273,7 +273,7 @@ namespace AgeOfVillages.Sim
                 {
                     var u = s.Units[i];
                     if (u.Hp <= 0 || u.Owner == Camps.Neutral || Geo.DistSq(u.Pos, at) > reach) continue;
-                    u.Hp -= r.powderDamage;
+                    u.Hp -= StreamStats.Hit(s, d, null, u, r.powderDamage, HitFrom.World);
                     if (u.IsHero && u.Hp < 1) u.Hp = 1;
                 }
             }
