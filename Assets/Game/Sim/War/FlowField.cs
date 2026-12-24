@@ -556,7 +556,7 @@ namespace AgeOfVillages.Sim
         /// <summary>Per tile four times the cost of entering it (or Impassable), plus 2 when a diagonal may pass its corner
         /// (no building, water or mesa on it), plus 1 when the cost is a building's.</summary>
         public int[] Tiles;
-        /// <summary>How often it was worked out, and the tiles that came out different the last time.</summary>
+        /// <summary>How often it came out different, and the tiles that did the last time.</summary>
         public int Made, ChangedCount;
         public int[] Changed;
         /// <summary>The highest cost of entering a tile.</summary>
@@ -598,14 +598,16 @@ namespace AgeOfVillages.Sim
                     }
             }
 
-            ChangedCount = 0;
+            int changed = 0;
             Dearest = 1;
             for (int i = 0; i < n; i++)
             {
                 int now = Tiles[i];
                 if (now >> 2 > Dearest) Dearest = now >> 2;
-                if (now != before[i]) Changed[ChangedCount++] = i;
+                if (now != before[i]) Changed[changed++] = i;
             }
+            if (changed == 0) return; // nothing new: a field that missed only the last change still finds it in Changed
+            ChangedCount = changed;
             Made++;
         }
     }

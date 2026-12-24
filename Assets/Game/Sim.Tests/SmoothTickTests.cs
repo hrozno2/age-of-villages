@@ -47,16 +47,18 @@ namespace AgeOfVillages.Sim.Tests
             }
         }
 
-        static List<FlowField> Fields(Match m, TilePos[] spots)
+        // Every kind of field; with some, only about half of them, each in a tick of its own.
+        static List<FlowField> Fields(Match m, TilePos[] spots, Random some = null)
         {
             var s = m.State;
             var list = new List<FlowField>();
+            Func<bool> skip = () => { if (some != null) s.Tick++; return some != null && some.Next(2) == 0; };
             for (int p = 0; p < 2; p++)
             {
-                for (int t = 0; t < Targets.Count(s); t++) list.Add(FlowField.Get(s, m.Defs, p, t));
-                for (int l = 0; l < s.Map.Lanes.Length; l++) list.Add(FlowField.GetLane(s, m.Defs, p, l));
-                foreach (var at in spots) list.Add(FlowField.GetHaulPoint(s, m.Defs, p, at));
-                foreach (var b in s.Buildings) if (b.Owner == p) { list.Add(FlowField.GetHaul(s, m.Defs, p, b)); break; }
+                for (int t = 0; t < Targets.Count(s); t++) if (!skip()) list.Add(FlowField.Get(s, m.Defs, p, t));
+                for (int l = 0; l < s.Map.Lanes.Length; l++) if (!skip()) list.Add(FlowField.GetLane(s, m.Defs, p, l));
+                foreach (var at in spots) if (!skip()) list.Add(FlowField.GetHaulPoint(s, m.Defs, p, at));
+                foreach (var b in s.Buildings) if (b.Owner == p) { if (!skip()) list.Add(FlowField.GetHaul(s, m.Defs, p, b)); break; }
             }
             return list;
         }
@@ -86,6 +88,13 @@ namespace AgeOfVillages.Sim.Tests
                 }
                 if (rng.Next(3) == 0) continue; // the fields miss some changes
                 foreach (var f in Fields(live, spots)) Assert.IsTrue(f == null || f.MatchesPlain(), layout + " round " + round);
+            }
+            // Now each field misses changes of its own, and the ground is looked at again with nothing new on it.
+            var some = new Random(3);
+            for (int round = 0; round < 40; round++)
+            {
+                if (some.Next(3) > 0) Change(rng, live, fresh);
+                foreach (var f in Fields(live, spots, some)) Assert.IsTrue(f == null || f.MatchesPlain(), layout + " later round " + round);
             }
             // The other match has the same buildings and never built a field until now.
             var a = Fields(live, spots);
