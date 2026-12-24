@@ -12,7 +12,7 @@ namespace AgeOfVillages.View
     /// second and a few eyes a frame, drawn as one flat quad over the ground (black and white where nobody of ours
     /// ever was, muted where somebody was, in full colour where somebody is), and the questions every other view puts before it draws
     /// something of the enemy's: <see cref="Sees(Vector3)"/>, <see cref="Seen"/>, <see cref="Hides"/>. A picture only:
-    /// the match never hears of it. Off with the match setup's switch, in the tutorial, when the match is over and
+    /// the match never hears of it. Off with the match setup's switch, when the match is over and
     /// while a cutscene or replay plays; every question then answers "in sight". Added by <see cref="UnitViews"/> and
     /// <see cref="BuildingViews"/>, whichever wakes first, so it is ready before either makes a figure.
     /// </summary>
@@ -31,13 +31,6 @@ namespace AgeOfVillages.View
 
         /// <summary>Tests and tools: fog on or off whatever the match setup says; null follows the setup.</summary>
         public static bool? Force;
-
-        /// <summary>A training mission that wants the fog sets this true before its match starts; otherwise a mission
-        /// (<see cref="Mission"/>) plays without.</summary>
-        public static bool MissionAsks;
-
-        /// <summary>Set true by whoever starts a training mission, false again after it.</summary>
-        public static bool Mission;
 
         static FogOfWar current;
 
@@ -72,7 +65,7 @@ namespace AgeOfVillages.View
         public int Looks { get { return map != null ? map.Passes : 0; } }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() { Force = null; MissionAsks = Mission = false; current = null; Changed = null; }
+        static void ResetStatics() { Force = null; current = null; Changed = null; }
 
         /// <summary>Puts the fog on the match's object if it is not there yet.</summary>
         public static void AddTo(GameObject go) { if (go.GetComponent<FogOfWar>() == null) go.AddComponent<FogOfWar>(); }
@@ -167,7 +160,6 @@ namespace AgeOfVillages.View
         {
             if (m == null || m.State.Winner != Winner.None) return false;
             if (Force.HasValue) return Force.Value;
-            if (MatchLaunch.Tutorial || (Mission && !MissionAsks)) return false;
             if (LanGame.Playing && LanGame.Setup != null) return !LanGame.Setup.FogOff;
             var setup = SkirmishSetup.Last;
             return setup == null || setup.FogOfWar;

@@ -108,7 +108,6 @@ namespace AgeOfVillages.View.Tests
         {
             string old = Match().Write();
             var battle = Match(); battle.Extras[CampaignBattle.SaveKey] = "3";
-            var lesson = Match(); lesson.Training = "hero";
             var newer = Match(); newer.Version++;
             var noDate = Match(); noDate.Extras.Clear();
             var cases = new Dictionary<string, string>
@@ -118,7 +117,6 @@ namespace AgeOfVillages.View.Tests
                 { "a campaign battle", battle.Write() },
                 { "a battle told by its goal", Match(mission: "goal:hall;side:0;count:1;limit:0").Write() },
                 { "a battle told by its supplies", Match(bonuses: new[] { new MatchBonus { StartGold = 50 }, null }).Write() },
-                { "a lesson", lesson.Write() },
                 { "a save of a later game", newer.Write() },
                 { "a save without its date", noDate.Write() },
                 { "a damaged save", old.Substring(0, old.Length - 40) },

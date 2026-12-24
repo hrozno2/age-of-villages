@@ -15,7 +15,7 @@ namespace AgeOfVillages.View
     /// while the enemy's heroes have some. It carries the fix as a button (start placing the building, or open the Hero
     /// Shop) and goes the moment the cause is fixed. Its x hides that prompt for hud.promptAgainSeconds. While it shows,
     /// the quieter idle-gold line of <see cref="ResourceWarning"/> waits; a starving town or a refused purchase is shown
-    /// instead of it. Quiet while the tutorial runs.
+    /// instead of it.
     /// </summary>
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class HeroPrompt : IHudPart
@@ -115,7 +115,7 @@ namespace AgeOfVillages.View
             if (m == null || line == null) return;
             var s = m.State; var d = m.Defs;
             int me = runner.HumanPlayer;
-            bool quiet = !EconSystem.Active(s, d) || s.Winner != Winner.None || runner.Mission != null || ResourceWarning.Urgent;
+            bool quiet = !EconSystem.Active(s, d) || s.Winner != Winner.None || ResourceWarning.Urgent;
             // What the prompt says follows the sim: worked out again once per tick, not every frame (its words were garbage).
             if (s.Tick != pickedTick || quiet != pickedQuiet || !ReferenceEquals(m, pickedMatch))
             {

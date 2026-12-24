@@ -51,6 +51,8 @@ namespace AgeOfVillages.View
             if (CampaignBattle.ReturnToCampaign)
             {
                 CampaignBattle.ReturnToCampaign = false;
+                var chapter = CampaignBattle.TakeLesson();
+                if (chapter != null) { OpenLesson(chapter); return; }
                 if (savedGame != null) { ContinueGame(); return; }
             }
             ShowPick();

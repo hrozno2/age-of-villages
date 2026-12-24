@@ -38,8 +38,8 @@ namespace AgeOfVillages.View
 
     /// <summary>
     /// Which marks on the ground the player needs now, asked once a frame and faded, so the views that draw them agree:
-    /// the build zone while a building is placed, while the pointer is on the build bar or the player's town hall, and
-    /// in a lesson's building step; the way to the target while the pointer is on the board or on the
+    /// the build zone while a building is placed, or while the pointer is on the build bar or the player's town hall;
+    /// the way to the target while the pointer is on the board or on the
     /// target buttons, and for a few seconds after the board opens (it may then stay open all match) or another target is picked. Also what the pointer
     /// is on. Reads only; nothing allocates. Added to the match runner by <see cref="OverlayView"/>.
     /// </summary>
@@ -121,11 +121,8 @@ namespace AgeOfVillages.View
             if (boardOpen && !boardWasOpen) wayUntil = Time.unscaledTime + WayShownFor;
             boardWasOpen = boardOpen;
 
-            // A lesson's step that shows where to build ("ghost ..."), and one that waits for soldiers to march.
-            var step = TrainingSystem.StepOf(s, m.Defs);
-            bool building = step != null && step.world != null && step.world.Contains("ghost "), marching = step != null && step.until != null && step.until.Contains("marched");
-            Zone = Fade(Zone, GroundMarks.Always || Placing >= 0 || Over(buildBar) || building || OwnHall(m, me, HoveredBuilding));
-            Way = Fade(Way, GroundMarks.Always || (boardOpen && Over(boardPanel)) || Over(targetBar) || marching || Time.unscaledTime < wayUntil);
+            Zone = Fade(Zone, GroundMarks.Always || Placing >= 0 || Over(buildBar) || OwnHall(m, me, HoveredBuilding));
+            Way = Fade(Way, GroundMarks.Always || (boardOpen && Over(boardPanel)) || Over(targetBar) || Time.unscaledTime < wayUntil);
         }
 
         // The HUD's parts come and go with their screens: looked up once a second, not every frame.

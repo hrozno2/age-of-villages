@@ -811,7 +811,7 @@ namespace AgeOfVillages.View
             bool first = !shown;
             shown = true;
             if (director == null) return;
-            if (first && CineSettings.Auto && !MatchLaunch.Tutorial && !director.Playing && director.PlayMapEvent(kicker, title, line, at))
+            if (first && CineSettings.Auto && !director.Playing && director.PlayMapEvent(kicker, title, line, at))
             {
                 ScenesStarted++;
                 return;

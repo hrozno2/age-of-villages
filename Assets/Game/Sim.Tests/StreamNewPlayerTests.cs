@@ -27,7 +27,7 @@ namespace AgeOfVillages.Sim.Tests
         }
 
         // Presses the line's button, and the build board's first open choice. The step it pressed.
-        static NextStep Press(MatchSession m)
+        internal static NextStep Press(MatchSession m)
         {
             var s = m.Match.State; var d = m.Match.Defs;
             if (BuildBoard.CanPickBuild(s, d, 0)) m.Enqueue(new PickBuild { Player = 0, Build = 0 });

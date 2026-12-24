@@ -6,7 +6,7 @@ namespace AgeOfVillages.View
     /// <summary>
     /// Joins the lanes at match start: what the skirmish screen set up (<see cref="SkirmishSetup.Last"/>) becomes the
     /// match's factions and bot level, and the building skins follow the factions the match really has. With no
-    /// skirmish setup (tests, a tutorial, a loaded save) the older pickers decide, as before.
+    /// skirmish setup (tests, a loaded save) the older pickers decide, as before.
     /// </summary>
     public static class MatchWiring
     {

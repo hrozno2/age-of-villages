@@ -38,7 +38,7 @@ namespace AgeOfVillages.View
             noteLayer.pickingMode = PickingMode.Ignore;
             noteGlow = MenuUi.Box("training-glow", noteLayer, "campaign-note-glow");
             noteGlow.pickingMode = PickingMode.Ignore;
-            var card = MenuUi.Box("training-card training-card--campaign", noteLayer, "campaign-note-card");
+            var card = MenuUi.Box("training-card", noteLayer, "campaign-note-card");
             Wood.Nail(card);
             MenuUi.Text(Quill, "training-card__speaker", card);
             MenuUi.Text(line, "training-card__line", card, "campaign-note-line");

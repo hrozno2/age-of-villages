@@ -927,6 +927,11 @@
       "reason": "The hags' city. Everything they took, they took from here.",
       "goal": "Break the town hall.",
       "twist": "The covens call fresh fighters every four minutes."
+    },
+    "flats": {
+      "reason": "A few herders hold the grazing, and they are no soldiers.",
+      "goal": "Bring down one of their towers.",
+      "twist": "Their towers are old and half broken."
     }
   },
   "battleGoals": {

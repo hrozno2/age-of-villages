@@ -167,7 +167,6 @@ namespace AgeOfVillages.Sim
             bool lanes = s.Map.Lanes.Length > 0;
             if (lanes) LanePressure.Measure(s, d);
             foreach (var h in s.Heroes) HeroAi.Decide(s, d, h);
-            TrainingSystem.Steer(s, d); // tutorial: heroes stay in the scene
             if (lanes) CountDownRecalls(s);
             if (lanes) PlazaHeal(s, d);
             if (Stream.On(s)) NoteHp(s); // the core game: before the abilities, so that their hits count as hits (TrackHits)

@@ -11,28 +11,26 @@ namespace AgeOfVillages.Sim.Tests
     {
         static IEnumerable<TestCaseData> Rows()
         {
-            int n = 0;
-            foreach (int seed in new[] { 290, 1, 2 })
-                foreach (int percent in new[] { 100, 50 })
-                    foreach (var who in new[] { "computer", "beginner", "slow", "idle" }) yield return new TestCaseData(n++, MapLayout.SawtoothGorge, seed, percent, who);
-            foreach (var layout in new[] { MapLayout.HoarfrostPass, MapLayout.BitterFlats })
-                foreach (var who in new[] { "computer", "beginner", "slow" }) yield return new TestCaseData(n++, layout, 290, 50, who);
+            foreach (int percent in new[] { 100, 50, 25 })
+                foreach (var who in new[] { "computer", "beginner", "slow", "idle" }) yield return new TestCaseData(percent, who);
         }
 
         [TestCaseSource(nameof(Rows))]
-        public void Trial(int n, MapLayout layout, int seed, int percent, string who)
+        public void Trial(int percent, string who)
         {
-            string part = Environment.GetEnvironmentVariable("PART"), parts = Environment.GetEnvironmentVariable("PARTS");
-            if (int.TryParse(part, out int mine) && int.TryParse(parts, out int all) && all > 1 && n % all != mine - 1) Assert.Ignore("another part's");
             var d = TestWorld.LoadDefs();
-            var m = new MatchSession(layout, seed, MatchSession.DefaultTeamSize(layout), 0, d, null, null, null, BotLevels.NewPlayer, null, "clear", Stream.Id,
-                mission: "goal:towers;side:0;count:1;limit:0" + (percent < 100 ? ";towers1:" + percent : ""));
+            var l = new Campaign.CampaignLesson(Campaign.CampaignLessonDefs.Parse(System.IO.File.ReadAllText("Assets/Game/Data/Resources/campaign.json"), System.IO.File.ReadAllText("Assets/Game/Data/Resources/campaign-training.json")), "ground");
+            l.Game.Attack(l.Defs.Map.Territory("flats"));
+            var battle = l.Game.State.Pending;
+            battle.Mission.TowerPercent[1] = percent < 100 ? percent : 0;
+            var layout = battle.Layout; int seed = battle.Seed;
+            var m = battle.ToSession(d);
             if (who == "computer") m.BotPlaysHuman = true;
             var s = m.Match.State;
             var sb = new StringBuilder();
             sb.Append("TRIAL ").Append(layout).Append(" seed ").Append(seed).Append(" towers ").Append(percent).Append(' ').Append(who).Append(':');
             int style = -1, post = -1, every = who == "slow" ? 200 : 50;
-            while (s.Winner == Winner.None && s.Tick < 12000)
+            while (s.Winner == Winner.None && s.Tick < 4800)
             {
                 if ((who == "beginner" || who == "slow") && s.Tick > 0 && s.Tick % every == 0) Press(m);
                 if (style < 0 && BuildBoard.BuildOf(s, 0) >= 0) style = s.Tick;

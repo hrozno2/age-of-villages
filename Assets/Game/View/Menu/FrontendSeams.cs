@@ -103,7 +103,7 @@ namespace AgeOfVillages.View
     /// <summary>
     /// What the skirmish screen set up for the next match. The map, seed and comp reach the match today; the factions
     /// and the difficulty are recorded here for the lanes that make them count (factions, bot), which read
-    /// <see cref="Last"/> when a match starts. A tutorial or a loaded save sets <see cref="Last"/> to null.
+    /// <see cref="Last"/> when a match starts. A campaign battle or a loaded save sets <see cref="Last"/> to null.
     /// </summary>
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class SkirmishSetup

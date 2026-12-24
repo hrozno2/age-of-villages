@@ -190,8 +190,6 @@ namespace AgeOfVillages.View.Tests
                 yield return SimWait.Ticks(runner, 3);
                 Assert.AreEqual(1, Object.FindObjectsByType<MatchRunner>().Length, "one runner");
                 Assert.AreEqual(1, Object.FindObjectsByType<LoadingCard>().Length, "one loading card");
-                Assert.AreEqual(1, Object.FindObjectsByType<TrainingOverlay>(FindObjectsInactive.Include).Length, "one tutorial overlay");
-                Assert.IsFalse(Object.FindAnyObjectByType<TrainingOverlay>().Active, "no tutorial in a plain match");
                 var screen = Object.FindAnyObjectByType<EndScreen>();
                 screen.OpenMenu();
                 yield return null;
@@ -581,7 +579,7 @@ namespace AgeOfVillages.View.Tests
         public IEnumerator ANewPlayStartsCleanAfterAPlayThatStoppedMidTutorial()
         {
             var flags = System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic;
-            typeof(MatchLaunch).GetProperty("Tutorial", flags).SetValue(null, true); // stale: play stopped in the tutorial
+            typeof(MatchLaunch).GetProperty("Guided", flags).SetValue(null, true); // stale: play stopped in the tutorial
             MatchLaunch.PendingLoad = "quicksave";
             MatchRunner.StartLayout = MapLayout.ThreeLanes;
             var reset = new List<string>();
@@ -590,12 +588,12 @@ namespace AgeOfVillages.View.Tests
                     foreach (var a in m.GetCustomAttributes(typeof(RuntimeInitializeOnLoadMethodAttribute), false))
                         if (((RuntimeInitializeOnLoadMethodAttribute)a).loadType == RuntimeInitializeLoadType.SubsystemRegistration
                             && t != typeof(GameFont)) { m.Invoke(null, null); reset.Add(t.Name + "." + m.Name); }
-            Assert.IsFalse(MatchLaunch.Tutorial, "entering play clears a stale tutorial (resets run: " + string.Join(", ", reset) + ")");
+            Assert.IsFalse(MatchLaunch.Guided, "entering play clears a stale tutorial (resets run: " + string.Join(", ", reset) + ")");
             Assert.IsNull(MatchLaunch.PendingLoad, "and a stale load");
             Assert.IsNull(MatchRunner.StartLayout, "and a stale map");
             yield return SceneManager.LoadSceneAsync(MatchLaunch.MatchSceneName);
             yield return SimWait.SceneStarted();
-            Assert.IsFalse(Object.FindAnyObjectByType<TrainingOverlay>().Active, "a plain Match scene plays no tutorial");
+            Assert.IsNull(GuideHud.Now, "a plain Match scene plays no tutorial");
             Assert.AreEqual(MapLayout.Badlands, Object.FindAnyObjectByType<MatchRunner>().Layout);
             LogAssert.NoUnexpectedReceived();
         }

@@ -29,7 +29,8 @@
       "gold": 15,
       "food": 25,
       "special": "",
-      "layout": "OneLane",
+      "layout": "SawtoothGorge",
+      "weather": "clear",
       "links": ["quay", "kettle", "fogbell", "gull"],
       "blurb": "Wet grazing. Cattle like it better than riders do.",
       "unknown": true
@@ -150,6 +151,15 @@
       "capital": true
     }
   ],
+  "battles": [
+    {
+      "territory": "flats",
+      "tier": 1,
+      "goal": "towers",
+      "count": 1,
+      "defenderTowers": 50
+    }
+  ],
   "chapters": [
     {
       "id": "ground",
@@ -163,13 +173,13 @@
         {
           "id": "ride",
           "part": "idea",
-          "line": "Nobody holds Saltgrass Flats. Pick it and ride in.",
-          "hint": "Click the lit region, press Attack, then Settle it.",
-          "after": "Won. The Flats wear your colour now.",
+          "line": "Nobody holds Saltgrass Flats. Pick it, ride in, and fight.",
+          "hint": "Click the lit region, press Attack, then Fight it.",
+          "after": "You built, your heroes fought. The Flats wear your colour now.",
           "until": "owner flats",
           "region": "flats",
-          "point": "campaign-settle|campaign-attack",
-          "unlock": ["settle"]
+          "point": "campaign-fight|campaign-attack",
+          "unlock": ["fight"]
         },
         {
           "id": "reach",
@@ -180,6 +190,8 @@
           "until": "owner kettle",
           "region": "kettle",
           "point": "campaign-settle|campaign-attack",
+          "unlock": ["settle"],
+          "close": ["fight"],
           "start": ["fresh"]
         },
         {

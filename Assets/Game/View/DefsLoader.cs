@@ -16,7 +16,6 @@ namespace AgeOfVillages.View
             var errors = DefIndex.Validate(defs);
             if (errors.Count > 0) throw new System.InvalidOperationException("defs.json is inconsistent: " + string.Join("; ", errors));
             defs.factions = FactionsLoader.Load(defs); // factions round: its own file
-            defs.training = TrainingLoader.Load(defs); // tutorial missions: their own file
             return defs;
         }
     }

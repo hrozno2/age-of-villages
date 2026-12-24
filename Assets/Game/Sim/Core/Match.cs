@@ -69,7 +69,6 @@ namespace AgeOfVillages.Sim
             Bargains.Step(s, Defs); // peoples round, Hag Covens
             WeatherSystem.AdvanceTick(s, Defs); // weather round: rescale buildings when the weather flips
             BattleMissions.Step(s, Defs); // campaign: the battle's goal and its arriving troops
-            TrainingSystem.Step(s, Defs); // tutorial: nothing in a match without a mission
             Demolition.Step(s, Defs); // demolish: nothing unless a teardown runs
             HouseRules.EndStep(s, Defs); // house rules, after all that takes buildings away: the Eclipse's lit ground, the core game's good neighbours
             s.Tick++;
@@ -80,7 +79,6 @@ namespace AgeOfVillages.Sim
         {
             var s = State;
             if (c.Player < 0 || c.Player >= s.Players.Length) return;
-            if (!TrainingSystem.Allows(s, Defs, c)) return; // tutorial: only what the mission has shown
             var p = s.Players[c.Player];
             if (Demolition.Blocks(s, c)) return; // demolish: nothing more is ordered at a building coming down
 
@@ -242,8 +240,6 @@ namespace AgeOfVillages.Sim
                 Rng = new SimRandom((uint)setup.Seed),
             };
 
-            TrainingSystem.Enter(s, defs, setup); // tutorial: the systems below know a mission plays
-
             for (int i = 0; i < s.Points.Length; i++)
                 s.Points[i] = new CapturePoint { Id = i, Pos = map.Points[i], Owner = -1, Capturer = -1 };
 
@@ -365,7 +361,6 @@ namespace AgeOfVillages.Sim
             Bargains.Init(s, defs); // peoples round, Hag Covens: after the Outposts' buildings, so none of theirs moves
             StreamDeep.Init(s, defs); // the core game: Glacians, Ancient Elves and Hag Covens play their own way there
             BattleMissions.Init(s, defs, setup); // campaign: nothing unless the setup names a mission
-            TrainingSystem.Init(s, defs); // tutorial: the mission's town and first scene
             return s;
         }
 
@@ -516,7 +511,6 @@ namespace AgeOfVillages.Sim
             FrontierSystem.Checksum(s, ref h); // content wave: nothing until a freight map, the Wheel or a storm answer is in play
             SheriffsHand.Checksum(s, ref h); // the Sheriff's Hand: nothing in a match without it
             BattleMissions.Checksum(s, ref h); // campaign: nothing without a mission
-            TrainingSystem.Checksum(s, ref h); // tutorial: nothing without a mission
             Bargains.Checksum(s, ref h); // peoples round, Hag Covens: nothing unless the race plays
             return h.Value;
         }

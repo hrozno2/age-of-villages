@@ -12,7 +12,7 @@
     <ui:Style src="HudTownPlan.uss" />
     <!-- HUD theme round: the one visual language over every chunk sheet (colours, type, frames, states, motion). -->
     <ui:Style src="HudSkin.uss" />
-    <!-- The pause menu's settings, the loading card and the lessons (Menu/). -->
+    <!-- The pause menu's settings and the loading card (Menu/). -->
     <ui:Style src="../Menu/Menu.uss" />
     <!-- The design system: every colour, size, gap and corner by name, and the buttons, tooltip and numbers both the
          HUD and the menus share. Last, so its names are the ones every sheet above resolves. -->

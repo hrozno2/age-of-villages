@@ -6,7 +6,7 @@ namespace AgeOfVillages.View
     /// <summary>
     /// The drawn part of the wood look (Wood.uss holds the rest): a wooden board's trim, a thin lit line inside its edge
     /// and a brass nail in each corner. <see cref="Nail"/> puts it behind a panel's content, once. Painted when the
-    /// panel's size changes, never per frame. The menus use it, and the match's own cards (pause, end, loading, tutorial).
+    /// panel's size changes, never per frame. The menus use it, and the match's own cards (pause, end, loading).
     /// </summary>
     public static class Wood
     {

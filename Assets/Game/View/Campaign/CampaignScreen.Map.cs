@@ -105,7 +105,6 @@ namespace AgeOfVillages.View
                 AddNews(fought.PlayerWon ? "You won the fight." : "You lost the fight.");
                 game.Resolve(fought);
             }
-            else if (lesson != null && game.State.Phase == CampaignPhase.Battle && lesson.Unlocked("settle")) game.Resolve(game.AutoResolve(game.State.Pending)); // left half way
             AfterAction();
             watchMarches = true; // from here on a rival's march is drawn on the map as it is reported
         }

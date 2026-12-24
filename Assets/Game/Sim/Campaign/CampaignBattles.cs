@@ -119,6 +119,7 @@ namespace AgeOfVillages.Sim.Campaign
             bool playerIn = b.PlayerAttacks || (b.Defender >= 0 && b.Defender == State.Player);
             int tier = def != null ? def.Tier : 1;
             b.Tier = tier;
+            if (Lesson) b.BotLevel = BotLevels.NewPlayer; // a training chapter has no difficulty: the gentlest opponent there is
             if (dif != null && playerIn)
             {
                 b.BotLevel = dif.Levels[tier - 1];

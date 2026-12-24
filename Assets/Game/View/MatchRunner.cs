@@ -32,22 +32,13 @@ namespace AgeOfVillages.View
 
         /// <summary>If set, the next runner to wake uses this seed and clears it (the menu's map picker).</summary>
         public static int? StartSeed;
-        /// <summary>If set, the next runner to wake plays this tutorial mission and clears it (see <see cref="MatchLaunch.StartMission"/>).</summary>
-        public static string StartMission;
-        /// <summary>If set, the next match's hero who has this build path rides it from the start (the last lesson's
-        /// "play it for real"); cleared by the match that takes it.</summary>
-        public static string StartPath;
-        /// <summary>The tutorial mission this runner plays, or null.</summary>
-        public string Mission { get; private set; }
-        /// <summary>Tutorial: the clock waits for the player's order. Unlike <see cref="Paused"/> the player may act.</summary>
-        public bool Held;
         /// <summary>Holds the match. A LAN match is never held: the pause menu opens over a running game.</summary>
         public bool Paused { get { return paused && !Lan; } set { paused = value; } }
         bool paused;
 
-        /// <summary>The player's fast setting: twice as many ticks a second, each the same tick. Never in a LAN match, a lesson or a cutscene.</summary>
+        /// <summary>The player's fast setting: twice as many ticks a second, each the same tick. Never in a LAN match or a cutscene.</summary>
         public bool Fast;
-        public bool MayBeFast { get { return !Lan && Mission == null; } }
+        public bool MayBeFast { get { return !Lan; } }
         /// <summary>How fast the match and everything that moves in it run now: 1 or 2.</summary>
         public int Speed { get { return Fast && MayBeFast && (Cine.CineDirector.Current == null || !Cine.CineDirector.Current.Playing) ? 2 : 1; } }
 
@@ -125,33 +116,16 @@ namespace AgeOfVillages.View
         {
             if (StartLayout.HasValue) { Layout = StartLayout.Value; StartLayout = null; }
             if (StartSeed.HasValue) { Seed = StartSeed.Value; StartSeed = null; }
-            Mission = StartMission; StartMission = null;
-            FogOfWar.Mission = Mission != null; // a lesson plays without fog
             CreateMatch();
         }
 
         void Start()
         {
             MatchStarted?.Invoke();
-            PickStartPath();
             // The main menu's Continue and Load: the save replays behind the loading card.
             var pending = MatchLaunch.PendingLoad;
             MatchLaunch.PendingLoad = null;
             if (pending != null) Load(pending);
-        }
-
-        void PickStartPath()
-        {
-            string id = StartPath;
-            StartPath = null;
-            if (string.IsNullOrEmpty(id) || Mission != null || Lan || MatchLaunch.PendingLoad != null) return;
-            var s = Match.State;
-            for (int slot = 0; slot < s.TeamSize; slot++)
-            {
-                var h = Teams.At(s, HumanPlayer, slot);
-                for (int k = 0; h != null && k < BuildPaths.Count(defs, h.Def); k++)
-                    if (BuildPaths.Get(defs, h.Def, k).id == id) { Enqueue(new SetBuildPath { Player = HumanPlayer, Hero = slot, Path = k }); return; }
-            }
         }
 
         /// <summary>The notice when an order is given while a load is in progress (the order is dropped).</summary>
@@ -211,23 +185,12 @@ namespace AgeOfVillages.View
                 return;
             }
             if (LanGame.Playing) LanGame.Clear(); // Play again after a LAN match is an ordinary match
-            if (Mission != null)
-            {
-                var lesson = new MatchSession(MapLayout.SawtoothGorge, Seed, 1, HumanPlayer, defs, training: Mission);
-                Banners.Clear();
-                MatchWiring.Hook(defs);
-                var lessonFile = new MatchLogFile();
-                var lessonLog = new MatchLog(lesson, lessonFile.Add);
-                lessonFile.Open(MatchLogFile.NewPath(Seed));
-                UseSession(lesson, lessonLog, lessonFile);
-                return;
-            }
             var battle = CampaignBattle.Fighting; // campaign: a battle fought as a match brings its own factions, bonuses, weather, goal and twist
             var session = FinalBattle.NewSession(defs, Layout, Seed, HumanPlayer, battle); // a map with several towns: the final battle
             bool core = (HouseRules.Read(defs, MatchWiring.HouseRules(defs)) & HouseRule.Stream) != 0; // the core game: no team calls and no powers
             if (session == null) session = battle != null
                 ? battle.ToSession(defs, HumanPlayer, CampaignBattle.Factions(defs, HumanPlayer), PinComps)
-                : new MatchSession(Layout, Seed, MatchSession.DefaultTeamSize(Layout), HumanPlayer, defs, PinComps, openCalls: !core && !MatchLaunch.Tutorial && SkirmishSetup.Last != null, hand: !core && HandView.InNewMatches, factions: MatchWiring.Factions(defs, HumanPlayer, Seed), botLevel: MatchWiring.BotLevel(), races: MatchWiring.Races(defs, HumanPlayer, Seed), weather: MatchWiring.Weather(defs), houseRules: MatchWiring.HouseRules(defs)); // factions round; QA round
+                : new MatchSession(Layout, Seed, MatchSession.DefaultTeamSize(Layout), HumanPlayer, defs, PinComps, openCalls: !core && SkirmishSetup.Last != null, hand: !core && HandView.InNewMatches, factions: MatchWiring.Factions(defs, HumanPlayer, Seed), botLevel: MatchWiring.BotLevel(), races: MatchWiring.Races(defs, HumanPlayer, Seed), weather: MatchWiring.Weather(defs), houseRules: MatchWiring.HouseRules(defs)); // factions round; QA round
             Banners.ForMatch(battle == null ? SkirmishSetup.Last : null, HumanPlayer); // look only: the skirmish's own outfit names and logos
             MatchWiring.Hook(defs);
             var file = new MatchLogFile();
@@ -247,7 +210,6 @@ namespace AgeOfVillages.View
             autosaveDue = false;
             TickAlpha = 0f;
             Paused = false;
-            Held = false;
         }
 
         void Update()
@@ -269,7 +231,7 @@ namespace AgeOfVillages.View
                 return;
             }
             // Paused: hold TickAlpha where it is, so moving units freeze in place instead of snapping ahead.
-            if (Paused || Held) return;
+            if (Paused) return;
             if (Lan && LanGame.Status != lanStatus) { lanStatus = LanGame.Status; if (!string.IsNullOrEmpty(lanStatus)) Notice?.Invoke(lanStatus); }
 
             int speed = Lan ? 1 : Mathf.Max(1, DebugSpeed) * Speed;
@@ -355,8 +317,8 @@ namespace AgeOfVillages.View
         public bool Save(string slot, bool announce = true, bool soon = false)
         {
             if (Session == null || IsLoading) return false;
-            if (Mission != null) return false; // a lesson is short and never writes over the player's saves
             if (Lan) { if (announce) Notice?.Invoke("A LAN match is not saved."); return false; }
+            if (CampaignBattle.Lesson != null) { if (announce) Notice?.Invoke("A training battle is not saved."); return false; }
             SaveFile save;
             try { save = SaveFile.From(Session); }
             catch (Exception e)
@@ -394,7 +356,7 @@ namespace AgeOfVillages.View
         /// </summary>
         public void Load(string slot)
         {
-            if (IsLoading || defs == null || Mission != null) return;
+            if (IsLoading || defs == null || CampaignBattle.Lesson != null) return;
             if (Lan) { Notice?.Invoke("Leave the LAN match to load a save."); return; }
             var save = SaveSlots.Read(slot, out var error);
             if (error != null) { Notice?.Invoke(error); return; }

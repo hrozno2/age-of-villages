@@ -10,7 +10,7 @@ namespace AgeOfVillages.View
     /// <summary>
     /// DEBUG: a player started with <c>-menuShots &lt;folder&gt;</c> walks the front end on its own and writes a screenshot
     /// of every screen (several title backdrops, the skirmish screen on every map and faction, the loading screen, the
-    /// campaign seam, settings, the tutorial's cards, the pause menu)
+    /// campaign seam, settings, the tutorial's offer, the pause menu)
     /// into the folder, then quits. Saves go to that folder too and the player's tutorial flag is put back, so nothing
     /// of the player's own is touched. Without the argument it does nothing.
     /// </summary>

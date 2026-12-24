@@ -1,6 +1,6 @@
 @import url("../UI/Wood.uss");
 
-/* The menu's plain parts, shared by the main menu and by the cards a match shows (pause, settings, loading, tutorial).
+/* The menu's plain parts, shared by the main menu and by the cards a match shows (pause, settings, loading).
    The look (boards, buttons, hover cards) is UI/Wood.uss; the front end's screens are Frontend.uss. */
 
 .menu { position: absolute; left: 0; top: 0; right: 0; bottom: 0; color: var(--w-text); font-size: 14px; }
@@ -71,20 +71,14 @@
 .loading-bar { height: 14px; margin: 16px 0 4px 0; background-color: var(--w-leather); border-width: 1px; border-color: var(--w-edge); border-radius: 3px; }
 .loading-bar__fill { height: 100%; width: 0; background-color: var(--w-brass); border-radius: 2px; }
 
-/* ---------------- Lessons (the tutorial missions) ---------------- */
-
-/* What a lesson has not shown yet. */
-#hud .training-off { display: none; }
+/* ---------------- The campaign's training chapters ---------------- */
 
 .training-layer { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
 .training-glow { position: absolute; border-width: 4px; border-color: #FFD978; border-radius: 4px; background-color: rgba(255, 217, 120, 0.14); }
 
-/* The deputy's line: the top middle, where a match has its score. The left edge is the rail's: the wave clock and the Board
-   button stood under the card there. */
-.training-card { position: absolute; left: 50%; margin-left: -190px; top: 16px; width: 380px; padding: 20px 24px; }
+/* Quill's line, over the campaign's map: along the top, on the sheet's own header. */
+.training-card { position: absolute; right: 6%; top: 3%; width: 600px; padding: 20px 24px; }
 .training-card > .wood-inset, .training-done > .wood-inset { left: 12px; top: 12px; right: 12px; bottom: 12px; }
-/* Over the campaign's map it lies along the top, on the sheet's own header. */
-.training-card--campaign { left: auto; margin-left: 0; right: 6%; top: 3%; width: 600px; }
 .training-card--result { border-color: var(--w-good); }
 .training-card__top { flex-direction: row; justify-content: space-between; align-items: center; }
 .training-card__speaker, .training-card__count { font-size: 14px; color: var(--w-dim); padding: 0; margin: 0; }

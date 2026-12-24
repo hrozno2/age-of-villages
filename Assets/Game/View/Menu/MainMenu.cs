@@ -19,7 +19,7 @@ namespace AgeOfVillages.View
     public sealed partial class MainMenu : MonoBehaviour
     {
         /// <summary>Maps and Team are the skirmish screen with the ground or the posse in front.</summary>
-        public enum Screen { Title, Load, Settings, Maps, Team, Offer, Leaving, Campaign, Lan, Lessons, Credits }
+        public enum Screen { Title, Load, Settings, Maps, Team, Offer, Leaving, Campaign, Lan, Credits }
 
         UIDocument document;
         VisualElement root, side, center, fader;
@@ -88,7 +88,6 @@ namespace AgeOfVillages.View
             nav.Moved = tip.Follow;
             FrontendUi.Nav = nav;
             ShowTitle();
-            if (MatchLaunch.OpenLessons) { MatchLaunch.OpenLessons = false; ShowLessons(); } // a lesson goes back to the list
             if (CampaignBattle.ReturnToCampaign && CampaignScreens.Factory != null) ShowCampaign(); // the campaign screen takes the flag
             // The scene opens from black.
             fader.AddToClassList("fe-fader--on");
@@ -135,7 +134,7 @@ namespace AgeOfVillages.View
                 case Screen.Team: PrevStep(); break;
                 case Screen.Lan: MenuSounds.Back(); LeaveLan(); break;
                 case Screen.Campaign when Campaign is CampaignScreen marching && marching.TakesBack(): break; // Esc skips the marches on show
-                case Screen.Load: case Screen.Settings: case Screen.Maps: case Screen.Offer: case Screen.Campaign: case Screen.Lessons: case Screen.Credits:
+                case Screen.Load: case Screen.Settings: case Screen.Maps: case Screen.Offer: case Screen.Campaign: case Screen.Credits:
                     MenuSounds.Back(); ShowTitle(); break;
             }
         }
@@ -172,7 +171,7 @@ namespace AgeOfVillages.View
             list.Add(FrontendUi.Button("menu-quit", "Quit", MatchLaunch.Quit, false, "fe-item"));
             // The smaller things, two a row under the board's rule.
             var links = MenuUi.Box("fe-links", board);
-            links.Add(FrontendUi.Button("menu-tutorial", "Tutorial", StartGuided, false, "fe-link")); // the guided match; the old lessons are off the menu
+            links.Add(FrontendUi.Button("menu-tutorial", "Tutorial", StartGuided, false, "fe-link")); // the guided match
             links.Add(FrontendUi.Button("menu-load", "Load a save", ShowLoad, false, "fe-link"));
             links.Add(FrontendUi.Button("menu-lan", "Join a LAN game", ShowLanJoin, false, "fe-link"));
             links.Add(FrontendUi.Button("menu-bug", "Report a bug", () => BugReport.Open(null), false, "fe-link"));

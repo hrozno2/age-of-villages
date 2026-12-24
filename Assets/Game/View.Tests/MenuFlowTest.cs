@@ -98,7 +98,7 @@ namespace AgeOfVillages.View.Tests
             Assert.AreEqual(MapLayout.Splitwater, runner.Layout);
             Assert.AreEqual(seed, runner.Seed);
             yield return SimWait.Ticks(runner, 3);
-            Assert.IsFalse(Object.FindAnyObjectByType<TrainingOverlay>().Active, "no tutorial in a plain match");
+            Assert.IsFalse(MatchLaunch.Guided, "no tutorial in a plain match");
             yield return TextPixels.AssertDrawsOnScreen("at the end of NewGamePicksAMapShowsThePosseAndStartsTheMatch");
             LogAssert.NoUnexpectedReceived();
         }

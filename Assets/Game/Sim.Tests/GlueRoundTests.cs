@@ -171,20 +171,12 @@ namespace AgeOfVillages.Sim.Tests
         }
 
         [Test]
-        public void TheHintLineStaysQuietOffBadlandsAndWhilePaused()
+        public void TheHintLineStaysQuietOffBadlands()
         {
             var m = TestWorld.NewMatch(TestWorld.LoadDefs(), MapLayout.ThreeLanes, 1);
             m.Tick();
             var hints = new PlayHints();
             for (int i = 0; i < 50; i++) { m.Tick(); Assert.AreEqual("", hints.Update(m.State, m.Defs, 0)); }
-
-            var b = Badlands(5);
-            var paused = new PlayHints { Paused = true };
-            paused.Update(b.State, b.Defs, 0);
-            var them = SupportSystem.Side(b.State, 1);
-            them.CallsIssued++; them.Call = (int)TeamCallKind.GroupUp + 1;
-            b.Tick();
-            Assert.AreEqual("", paused.Update(b.State, b.Defs, 0), "nothing new starts while the tutorial shows a step");
         }
     }
 }

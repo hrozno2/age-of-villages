@@ -135,6 +135,7 @@ namespace AgeOfVillages.View
             var t = new CampaignText();
             foreach (var kv in all.Factions) t.Factions[kv.Key] = kv.Value;
             foreach (var kv in all.Terrains) t.Terrains[kv.Key] = kv.Value;
+            foreach (var kv in all.Battles) t.Battles[kv.Key] = kv.Value;
             foreach (var kv in d.Names) t.Territories[kv.Key] = new CampaignTerritoryText { Name = kv.Value, Blurb = d.Blurbs[kv.Key] };
             foreach (var kv in d.Finds) t.Discoveries[kv.Key] = new CampaignDiscoveryText { Title = kv.Value, Text = d.FindTexts[kv.Key] };
             return t;
@@ -230,7 +231,7 @@ namespace AgeOfVillages.View
             lessonLayer.pickingMode = PickingMode.Ignore;
             lessonGlow = MenuUi.Box("training-glow hidden", lessonLayer, "campaign-lesson-glow");
             lessonGlow.pickingMode = PickingMode.Ignore;
-            lessonCard = MenuUi.Box("training-card training-card--campaign", lessonLayer, "campaign-lesson-card");
+            lessonCard = MenuUi.Box("training-card", lessonLayer, "campaign-lesson-card");
             Wood.Nail(lessonCard);
             var top = MenuUi.Box("training-card__top", lessonCard);
             MenuUi.Text(Quill, "training-card__speaker", top, "campaign-lesson-speaker");

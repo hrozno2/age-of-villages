@@ -35,9 +35,7 @@ namespace AgeOfVillages.View.Tests
         {
             if (settings != null) { settings.targetTexture = null; settings.clearColor = false; settings = null; }
             FogOfWar.Force = false;
-            FogOfWar.Mission = FogOfWar.MissionAsks = false;
             SetLast(null);
-            typeof(MatchLaunch).GetProperty("Tutorial").SetValue(null, false);
             GraphicsQuality.EndPlay();
         }
 
@@ -402,19 +400,6 @@ namespace AgeOfVillages.View.Tests
             Assert.IsTrue(FogOfWar.On, "back after it");
             yield return SimWait.Ticks(runner, 5);
             Assert.IsFalse(units.TryGet(enemy, out _), "hidden again");
-
-            // The tutorial and a training mission: none, unless the mission asks.
-            typeof(MatchLaunch).GetProperty("Tutorial").SetValue(null, true);
-            yield return null; yield return null;
-            Assert.IsFalse(FogOfWar.On, "no fog in the tutorial");
-            typeof(MatchLaunch).GetProperty("Tutorial").SetValue(null, false);
-            FogOfWar.Mission = true;
-            yield return null; yield return null;
-            Assert.IsFalse(FogOfWar.On, "no fog in a training mission");
-            FogOfWar.MissionAsks = true;
-            yield return null; yield return null;
-            Assert.IsTrue(FogOfWar.On, "a mission that asks has it");
-            FogOfWar.Mission = FogOfWar.MissionAsks = false;
 
             // The match is over: everything shows.
             runner.Match.State.Winner = Me == 0 ? Winner.Player0 : Winner.Player1;

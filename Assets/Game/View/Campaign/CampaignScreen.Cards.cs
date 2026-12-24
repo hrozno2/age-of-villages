@@ -95,7 +95,7 @@ namespace AgeOfVillages.View
             if (Can("odds")) MenuUi.Text("Settled by the book, your odds are " + (yours + 5) / 10 + " in 100. Fought by hand, it is up to you.", "fe-sub", card, "campaign-battle-odds");
             var foot = MenuUi.Box("menu-row menu-row--end", card);
             if (Can("settle")) foot.Add(FrontendUi.Button("campaign-settle", "Settle it", SettleBattle, lesson != null));
-            if (lesson == null) foot.Add(FrontendUi.Button("campaign-fight", "Fight it", FightBattle, true));
+            if (Can("fight")) foot.Add(FrontendUi.Button("campaign-fight", "Fight it", FightBattle, true));
         }
 
         // Why this battle is fought, what wins it, what is different here, and a line from whoever leads the fight.
@@ -143,9 +143,9 @@ namespace AgeOfVillages.View
         {
             var b = game.State.Pending;
             if (b == null || game.State.Phase != CampaignPhase.Battle) return;
-            CampaignSaveSystem.Save(game);
+            if (lesson == null) CampaignSaveSystem.Save(game);
             if (FightHook != null) { FightHook(b); return; }
-            CampaignBattle.Start(b);
+            CampaignBattle.Start(b, lesson);
         }
 
         // ---------------- Discovery ----------------

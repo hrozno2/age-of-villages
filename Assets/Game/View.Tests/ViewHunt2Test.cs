@@ -878,20 +878,10 @@ namespace AgeOfVillages.View.Tests
     
         // ---------------- Hints ----------------
 
-        // The hint line under the score keeps quiet in a lesson (the deputy's line is the help there); in a match it comes
-        // up, and stays on screen and off the other regions at every size.
+        // The hint line under the score comes up in a match, and stays on screen and off the other regions at every size.
         [UnityTest]
-        public IEnumerator TheHintLineIsQuietInALessonAndStaysClearAtEverySize()
+        public IEnumerator TheHintLineStaysClearAtEverySize()
         {
-            yield return OpenMenu();
-            MatchLaunch.StartMission("hero");
-            yield return WaitForMatch();
-            var lesson = Object.FindAnyObjectByType<TrainingOverlay>();
-            yield return Frames(6);
-            Assert.IsTrue(lesson.Active);
-            Assert.AreEqual("", CompareStrip.Hint, "no hint line in a lesson");
-            Assert.IsFalse(Shown(Object.FindAnyObjectByType<HudController>().Root.Q("compare-hint")));
-
             yield return MatchScene.Load(MapLayout.Badlands);
             yield return SimWait.SceneStarted();
             var runner = Object.FindAnyObjectByType<MatchRunner>();

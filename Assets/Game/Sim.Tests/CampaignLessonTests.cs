@@ -124,6 +124,30 @@ namespace AgeOfVillages.Sim.Tests
             if (chapter != "own") Assert.AreEqual(0, l.Repeats, Story(l));
         }
 
+        // The first chapter's battle is a real match. The computer wins it, and so does a beginner who only presses what the
+        // next step offers, in the few minutes a chapter should take; the land is theirs then.
+        [Test]
+        public void TheFirstBattleIsWonByABeginnerAndByTheComputer([Values(true, false)] bool computer)
+        {
+            var l = new CampaignLesson(Defs(), "ground");
+            Assert.AreEqual(ActionResult.Ok, l.Game.Attack(R(l, "flats")));
+            l.Check();
+            Assert.IsTrue(l.Unlocked("fight") && !l.Unlocked("settle"), "the first one is fought, not settled");
+            var m = l.Game.State.Pending.ToSession(TestWorld.LoadDefs());
+            Assert.AreEqual(BotLevels.NewPlayer, m.BotLevel, "the gentlest opponent");
+            m.BotPlaysHuman = computer;
+            var s = m.Match.State;
+            for (int t = 0; t < 3600 && s.Winner == Winner.None; t++)
+            {
+                if (!computer && t % 50 == 0) StreamNewPlayerTests.Press(m);
+                m.Step();
+            }
+            TestContext.WriteLine((computer ? "computer" : "beginner") + ": " + s.Winner + " after " + s.Tick / 600 + ":" + (s.Tick % 600 / 10).ToString("00"));
+            Assert.AreEqual(Winner.Player0, s.Winner);
+            l.Game.Resolve(BattleResult.From(s.Winner, 0, true));
+            Assert.IsTrue(l.Check(), Story(l));
+        }
+
         // Only ending the turn, forever: no chapter is lost, and the right thing still works after it.
         [TestCaseSource(nameof(Chapters))]
         public void APlayerWhoOnlyEndsTurnsIsNeverStuck(string chapter)

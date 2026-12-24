@@ -89,11 +89,11 @@ namespace AgeOfVillages.View
         }
 
         /// <summary>Strict, for the one place that deletes: a whole, sealed file this game wrote, of an old-rules match that is
-        /// neither a campaign battle nor a lesson. Whatever is in doubt is not one.</summary>
+        /// not a campaign battle. Whatever is in doubt is not one.</summary>
         public static bool IsOldSkirmish(SaveFile f)
         {
             return f != null && f.Version == LastOldVersion && f.Integrity == SaveFile.Seal.Whole && f.HasSnapshot && f.Extra("savedAt") != null && OldRules(f)
-                && f.Extra(CampaignBattle.SaveKey) == null && f.Mission == null && f.Bonuses == null && f.Training == null;
+                && f.Extra(CampaignBattle.SaveKey) == null && f.Mission == null && f.Bonuses == null;
         }
 
         /// <summary>At the start of the game: deletes the old-rules skirmishes in the game's own two slots, nothing else

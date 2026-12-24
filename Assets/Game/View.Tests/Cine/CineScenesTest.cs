@@ -391,7 +391,7 @@ namespace AgeOfVillages.View.Tests
             float began = Time.realtimeSinceStartup, giveUp = began + 20f;
             int frames = 0;
             while (!d.Playing && Time.realtimeSinceStartup < giveUp) { frames++; yield return null; }
-            Assert.AreEqual("intro", d.PlayingId, "the intro plays on a new match (waited " + (Time.realtimeSinceStartup - began).ToString("0.0") + " s, " + frames + " frames; tick " + runner.Match.State.Tick + ", loading " + runner.IsLoading + ", pending load " + (MatchLaunch.PendingLoad != null) + ", tutorial " + MatchLaunch.Tutorial + ", auto " + CineSettings.Auto + ")");
+            Assert.AreEqual("intro", d.PlayingId, "the intro plays on a new match (waited " + (Time.realtimeSinceStartup - began).ToString("0.0") + " s, " + frames + " frames; tick " + runner.Match.State.Tick + ", loading " + runner.IsLoading + ", pending load " + (MatchLaunch.PendingLoad != null) + ", tutorial " + MatchLaunch.Guided + ", auto " + CineSettings.Auto + ")");
             Assert.IsTrue(runner.Paused, "and holds the match meanwhile");
             Assert.AreEqual(Visibility.Hidden, Object.FindAnyObjectByType<HudController>().Root.resolvedStyle.visibility, "with the HUD out of the picture");
             var rts = Object.FindAnyObjectByType<RtsCamera>();

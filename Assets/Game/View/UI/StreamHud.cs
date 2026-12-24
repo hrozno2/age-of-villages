@@ -70,7 +70,7 @@ namespace AgeOfVillages.View
             if (boundTo != m)
             {
                 boundTo = m; stock = side.Stock.ToArray(); won = side.LegendWon;
-                if (runner.Mission == null && CampaignBattle.Fighting == null) EventFeed.Post(NewsKind.Brass, "goal", Goal(m.State, runner.HumanPlayer), null, null, "icon-i-lead"); // a lesson and a battle say their own
+                if (CampaignBattle.Fighting == null) EventFeed.Post(NewsKind.Brass, "goal", Goal(m.State, runner.HumanPlayer), null, null, "icon-i-lead"); // a campaign battle says its own
                 return;
             }
             var r = m.Defs.houseRules.stream;

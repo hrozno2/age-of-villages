@@ -17,6 +17,9 @@ namespace AgeOfVillages.View
     {
         /// <summary>The battle the running match is, or null for any other match.</summary>
         public static BattleSetup Fighting { get; private set; }
+        /// <summary>The training chapter whose battle it is, until the campaign screen opens on it again; null in a campaign.
+        /// A chapter is never written down, so neither is its battle.</summary>
+        public static CampaignLesson Lesson { get; private set; }
         /// <summary>The result of the last fought battle, until the campaign screen takes it.</summary>
         public static BattleResult Result { get; private set; }
         /// <summary>Its battle seed, so a result is never applied to another battle.</summary>
@@ -35,13 +38,13 @@ namespace AgeOfVillages.View
         public static System.Action<BattleSetup> FinalBattleLauncher;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() { Fighting = null; Result = null; ResultSeed = 0; ReturnToCampaign = false; StartedOver = false; }
+        static void ResetStatics() { Fighting = null; Lesson = null; Result = null; ResultSeed = 0; ReturnToCampaign = false; StartedOver = false; }
 
         /// <summary>Any match that is not a campaign battle clears the hand-off.</summary>
-        public static void Clear() { Fighting = null; StartedOver = false; }
+        public static void Clear() { Fighting = null; Lesson = null; StartedOver = false; }
 
-        /// <summary>Loads the match scene for this battle.</summary>
-        public static void Start(BattleSetup b)
+        /// <summary>Loads the match scene for this battle, of the saved campaign or of a training chapter.</summary>
+        public static void Start(BattleSetup b, CampaignLesson lesson = null)
         {
             if (b == null) return;
             if (b.Final && FinalBattleLauncher != null)
@@ -54,11 +57,15 @@ namespace AgeOfVillages.View
                 return;
             }
             b.TryLayout(out var layout);
-            Forget();
-            MatchLaunch.StartNew(layout, b.Seed);
+            if (lesson == null) Forget(); else Result = null; // the campaign's own result stays on disk for it
+            MatchLaunch.StartNew(layout, b.Seed, lesson != null);
             SkirmishSetup.Last = null;
             Fighting = b;
+            Lesson = lesson;
         }
+
+        /// <summary>The chapter to go on with after its battle, once; null after a campaign's.</summary>
+        public static CampaignLesson TakeLesson() { var l = Lesson; Lesson = null; return l; }
 
         /// <summary>The save extra that marks a match as a campaign battle: the battle's seed.</summary>
         public const string SaveKey = "campaignBattle";
@@ -75,6 +82,7 @@ namespace AgeOfVillages.View
             if (Fighting == null || Fighting.Seed != matchSeed || winner == Winner.None) return;
             Result = BattleResult.From(winner, humanPlayer, Fighting.PlayerAttacks);
             ResultSeed = Fighting.Seed;
+            if (Lesson != null) return;
             try { File.WriteAllText(ResultPath, ResultSeed.ToString(CultureInfo.InvariantCulture) + (Result.PlayerWon ? " won" : " lost")); }
             catch (System.Exception e) { Debug.LogWarning("The battle's result could not be written: " + e.Message); }
         }

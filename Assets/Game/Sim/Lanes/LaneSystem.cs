@@ -93,7 +93,7 @@ namespace AgeOfVillages.Sim
         /// <summary>High noon and Sundown apply only on a map with lanes, so OneLane and ThreeLanes do not move.</summary>
         public static bool EndingRulesApply(MatchState s)
         {
-            return LaneRoutes.Active(s) && !TrainingSystem.On(s); // a tutorial mission has no sundown
+            return LaneRoutes.Active(s);
         }
 
         /// <summary>The tick High noon begins: earlier in the core game, whose even streams would hold each other for ever.</summary>

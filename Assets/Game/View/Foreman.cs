@@ -67,7 +67,7 @@ namespace AgeOfVillages.View
 
         static bool MayWork(MatchRunner runner)
         {
-            if (Force == false || runner.IsLoading || runner.Mission != null || runner.Session.Training != null) return false;
+            if (Force == false || runner.IsLoading) return false;
             var s = runner.Match.State;
             int me = runner.HumanPlayer;
             if (s.Winner != Winner.None || me < 0 || me >= s.Players.Length || SeatSystem.IsOut(s, me)) return false;

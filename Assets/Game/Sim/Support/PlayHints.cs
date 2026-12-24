@@ -31,9 +31,6 @@ namespace AgeOfVillages.Sim
         public int Kind { get; private set; } = -1;
         public int Nudge { get; private set; }
 
-        /// <summary>While true no new line starts (the tutorial's own steps are showing).</summary>
-        public bool Paused;
-
         public void Reset()
         {
             Array.Clear(ready, 0, ready.Length);
@@ -53,7 +50,7 @@ namespace AgeOfVillages.Sim
             WatchTheirCalls(s, player);
             if (Kind >= 0 && s.Tick < until) return Line;
             if (Kind >= 0) { Clear(); quietUntil = s.Tick + Seconds(d, d.hud != null ? d.hud.playHintGapSeconds : 0, 10); }
-            if (Paused || s.Tick < quietUntil) return Line;
+            if (s.Tick < quietUntil) return Line;
             for (int k = 0; k < Kinds; k++)
             {
                 if (s.Tick < ready[k]) continue;

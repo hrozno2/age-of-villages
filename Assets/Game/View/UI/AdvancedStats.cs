@@ -34,7 +34,7 @@ namespace AgeOfVillages.View
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics() { remembered = false; EscapeUsedFrame = -1; Current = null; }
 
-        /// <summary>The part built last (for the pause menu's Esc and the tutorial).</summary>
+        /// <summary>The part built last (for the pause menu's Esc).</summary>
         public static AdvancedStats Current { get; private set; }
 
         /// <summary>The frame an Esc closed the board (the pause menu then leaves that Esc alone).</summary>
@@ -66,7 +66,7 @@ namespace AgeOfVillages.View
         /// <summary>Whether the board is open.</summary>
         public bool Open { get { return open; } }
 
-        /// <summary>Whether the board is open, for scripts that have no instance (the tutorial).</summary>
+        /// <summary>Whether the board is open, for scripts that have no instance.</summary>
         public static bool IsOpen { get { return Current != null && Current.open; } }
 
         public void Build(VisualElement root, MatchRunner matchRunner)

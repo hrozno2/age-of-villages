@@ -34,15 +34,9 @@ namespace AgeOfVillages.View
         /// <summary>True once after the menu asked the match scene to load a save (the loading card watches that load).</summary>
         public static bool TakeLoadRequest() { bool b = loadAsked; loadAsked = false; return b; }
 
-        /// <summary>True from the moment the menu starts a tutorial mission until the next match or the menu.</summary>
-        public static bool Tutorial { get; private set; }
-
-        /// <summary>True from the menu's Tutorial until the next match or the menu: an ordinary core-game match with the
-        /// deputy's tips (see <see cref="GuideHud"/>). Play again keeps it.</summary>
+        /// <summary>True in the menu's Tutorial and in a training chapter's battle, until the next match or the menu: an
+        /// ordinary core-game match with the deputy's tips (see <see cref="GuideHud"/>). Play again keeps it.</summary>
         public static bool Guided { get; private set; }
-
-        /// <summary>The main menu opens on the list of missions (a lesson left or done), once.</summary>
-        public static bool OpenLessons;
 
         // Domain reload is off on entering play mode in the editor: what the last play left here (a tutorial that was
         // running when play stopped, a load the menu asked for) must not reach the next one.
@@ -51,12 +45,9 @@ namespace AgeOfVillages.View
         {
             PendingLoad = null;
             loadAsked = false;
-            Tutorial = false;
             Guided = false;
             MatchRunner.StartLayout = null;
             MatchRunner.StartSeed = null;
-            MatchRunner.StartMission = null;
-            OpenLessons = false;
             MatchRunner.PinComps = null;
             MenuShot.ForcedSeed = null;
         }
@@ -71,12 +62,11 @@ namespace AgeOfVillages.View
             MatchRunner.StartSeed = setup.Seed;
             PendingLoad = null;
             loadAsked = false;
-            Tutorial = false;
             Guided = false;
             SceneManager.LoadScene(MatchSceneName);
         }
 
-        public static void StartNew(MapLayout layout, int seed)
+        public static void StartNew(MapLayout layout, int seed, bool guided = false)
         {
             CampaignBattle.Clear(); // CampaignBattle.Start sets it again after this call
             LanGame.Clear(); // an ordinary match: any LAN game is over
@@ -84,34 +74,8 @@ namespace AgeOfVillages.View
             MatchRunner.StartSeed = seed;
             PendingLoad = null;
             loadAsked = false;
-            Tutorial = false;
-            Guided = false;
-            MatchRunner.StartMission = null;
+            Guided = guided;
             SceneManager.LoadScene(MatchSceneName);
-        }
-
-        /// <summary>Plays one tutorial mission (an id in training.json).</summary>
-        public static void StartMission(string id)
-        {
-            CampaignBattle.Clear();
-            LanGame.Clear();
-            SkirmishSetup.Last = null;
-            MatchRunner.PinComps = null;
-            MatchRunner.StartLayout = null;
-            MatchRunner.StartSeed = null;
-            MatchRunner.StartMission = id;
-            PendingLoad = null;
-            loadAsked = false;
-            Tutorial = true;
-            Guided = false;
-            SceneManager.LoadScene(MatchSceneName);
-        }
-
-        /// <summary>Leaves a lesson for the list of missions.</summary>
-        public static void ToLessons()
-        {
-            OpenLessons = true;
-            ToMenu();
         }
 
         /// <summary>
@@ -141,7 +105,6 @@ namespace AgeOfVillages.View
             MatchRunner.StartSeed = null;
             PendingLoad = slot;
             loadAsked = true;
-            Tutorial = false;
             Guided = false;
             SceneManager.LoadScene(MatchSceneName);
         }
@@ -153,7 +116,6 @@ namespace AgeOfVillages.View
             if (runner != null && !runner.Lan && runner.Match != null && !runner.IsLoading && runner.Match.State.Tick > 0 && runner.Match.State.Winner == Winner.None)
                 runner.Save(SaveSlots.Auto, false);
             LanGame.Clear();
-            Tutorial = false;
             Guided = false;
             SceneManager.LoadScene(MenuScene);
         }

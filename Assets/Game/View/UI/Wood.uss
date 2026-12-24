@@ -1,5 +1,5 @@
 /* ============================================================================================
-   The wood look: one style file for every menu, and for the match's own cards (pause, end, load, tutorial).
+   The wood look: one style file for every menu, and for the match's own cards (pause, end, load).
    Menu.uss imports it. A sheet that wants the look imports it too and calls Wood.Nail(panel) for the nails.
 
    THE RULES

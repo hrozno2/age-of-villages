@@ -79,18 +79,12 @@ namespace AgeOfVillages.View
                 column.Add(goal);
             }
             column.Add(MenuButton("pause-resume", "Resume", Resume, true));
-            bool lesson = runner != null && runner.Mission != null; // a lesson is not saved, only left or played again
+            bool lesson = CampaignBattle.Lesson != null; // a training chapter's battle is not saved, only left
             if (!lesson) column.Add(MenuButton("pause-save", "Save", SaveQuick, false));
             if (!lesson) column.Add(MenuButton("pause-load", "Load", ShowLoadList, false));
             column.Add(MenuButton("pause-settings", "Settings", ShowSettings, false));
             column.Add(MenuButton("pause-bug", "Report a bug", () => BugReport.Open(runner != null ? runner.Session : null), false));
             column.Add(MenuButton("pause-sendlog", "Send this match to the makers", SendLog, false));
-            if (lesson)
-            {
-                column.Add(MenuButton("pause-lesson-again", "Start the lesson again", () => MatchLaunch.StartMission(runner.Mission), false));
-                column.Add(MenuButton("pause-quit", "Leave the lesson", MatchLaunch.ToLessons, false));
-                return;
-            }
             // The two that give the match up are the danger variant (a red edge and their word), below the rest.
             column.Add(Danger(MenuButton("pause-resign", "Resign", ResignMatch, false)));
             if (CampaignBattle.Fighting != null) column.Add(Danger(MenuButton("pause-quit", "Leave the battle", CampaignBattle.Abandon, false)));
@@ -276,8 +270,7 @@ namespace AgeOfVillages.View
             if (AdvancedStats.CloseOnEscape(frame)) return; // UI declutter round: Esc closes the stats board first
             if (BuildBoardHud.CloseOnEscape(frame) || StreamBoard.CloseOnEscape() || DeepRacesHud.CloseOnEscape()) return; // the core game: its two boards, the bargains
             if (TownPlanPanel.CloseOnEscape(frame)) return; // then the Town plan checklist
-            // then a hero's card, the team calls or the town drawer; in a lesson those are the lesson's, and Esc is the way out
-            if (runner.Mission == null && MatchScreen.CloseOnEscape(frame)) return;
+            if (MatchScreen.CloseOnEscape(frame)) return; // then a hero's card, the team calls or the town drawer
             OpenMenu();
         }
 
