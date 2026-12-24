@@ -198,6 +198,9 @@ namespace AgeOfVillages.View.Tests
             Assert.IsTrue(Stream.On(runner.Match.State), "on the core rules");
             Assert.AreEqual(b.MatchMission(0), runner.Session.Mission, "with today's goal");
             StringAssert.StartsWith("This battle was saved under the old rules, so it starts over.", Object.FindAnyObjectByType<EndScreen>().NoticeText);
+            string said = Object.FindAnyObjectByType<EndScreen>().NoticeText;
+            for (float end = Time.realtimeSinceStartup + 5f; Time.realtimeSinceStartup < end && !EventFeed.Shows("save:" + said);) yield return null;
+            Assert.IsTrue(EventFeed.Shows("save:" + said), "the player reads it, and the goal, from the first moment");
             yield return Shot(Object.FindAnyObjectByType<HudController>().GetComponent<UIDocument>(), "battle-started-over");
 
             // Settled since: the save has nothing to go back to, and nothing on disk is lost.

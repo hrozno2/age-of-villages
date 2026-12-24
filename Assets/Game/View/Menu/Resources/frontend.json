@@ -69,7 +69,7 @@
   "maps": [
     {
       "layout": "Badlands",
-      "description": "Three trails cross the badlands between two towns. Five heroes a side, camps in the scrub, a Thunderbird in the hills and a railway down the dry arroyo.",
+      "description": "Three trails cross the badlands between two towns. Five heroes a side, camps in the scrub, a Tombstone Flyer in the hills and a railway down the dry arroyo.",
       "objective": "Push a trail through two lane towers and burn the rival Town Hall. If neither falls by sundown, the side with more standing wins."
     },
     {
