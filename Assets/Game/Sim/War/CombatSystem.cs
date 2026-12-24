@@ -59,6 +59,7 @@ namespace AgeOfVillages.Sim
             public int[] UnitDamage = new int[0], BuildingDamage = new int[0], World = new int[0], Stun = new int[0];
             public bool[] Shielded = new bool[0];
             public Footprint[] Ground = new Footprint[0]; // where each building stands
+            public Vec2i[] At = new Vec2i[0]; // and each unit: nobody moves while they fight
         }
 
         // Grows the buffers only when the lists outgrow them, and zeroes the part in use.
@@ -66,7 +67,7 @@ namespace AgeOfVillages.Sim
         {
             if (s.Combat == null) s.Combat = new CombatScratch();
             var c = s.Combat;
-            if (c.UnitDamage.Length < s.Units.Count) { c.UnitDamage = new int[s.Units.Count * 2]; c.World = new int[s.Units.Count * 2]; c.Stun = new int[s.Units.Count * 2]; }
+            if (c.UnitDamage.Length < s.Units.Count) { c.UnitDamage = new int[s.Units.Count * 2]; c.World = new int[s.Units.Count * 2]; c.Stun = new int[s.Units.Count * 2]; c.At = new Vec2i[s.Units.Count * 2]; }
             if (c.BuildingDamage.Length < s.Buildings.Count) c.BuildingDamage = new int[s.Buildings.Count * 2];
             if (c.Shielded.Length < s.Buildings.Count) { c.Shielded = new bool[s.Buildings.Count * 2]; c.Ground = new Footprint[s.Buildings.Count * 2]; }
             System.Array.Clear(c.UnitDamage, 0, s.Units.Count);
@@ -74,6 +75,7 @@ namespace AgeOfVillages.Sim
             System.Array.Clear(c.Stun, 0, s.Units.Count);
             System.Array.Clear(c.BuildingDamage, 0, s.Buildings.Count);
             for (int i = 0; i < s.Buildings.Count; i++) c.Ground[i] = new Footprint(d, s.Buildings[i]);
+            for (int i = 0; i < s.Units.Count; i++) c.At[i] = s.Units[i].Pos;
             return c;
         }
 
@@ -95,14 +97,14 @@ namespace AgeOfVillages.Sim
             bool defending = s.Players[u.Owner].TargetId == Targets.Home(s);
             List<int> avoid = null;
             int targetUnit = -1;
-            if (u.IsHero && !HeroTargets(s, d, u, def, ref reach, ref defending, ref avoid, ref targetUnit))
+            if (u.IsHero && !HeroTargets(s, d, u, def, scratch, ref reach, ref defending, ref avoid, ref targetUnit))
             {
                 u.TargetEntityId = 0;
                 return;
             }
 
-            if (targetUnit < 0 && BuildBoard.HuntsHeroes(s, d, u)) targetUnit = PickUnit(s, d, u, def, System.Math.Max(reach, WeatherSystem.Sees(s, d.rules.heroHuntReach)), defending, avoid, true); // the build board: Posse
-            if (targetUnit < 0) targetUnit = PickUnit(s, d, u, def, reach, defending, avoid, false);
+            if (targetUnit < 0 && BuildBoard.HuntsHeroes(s, d, u)) targetUnit = PickUnit(s, d, u, def, System.Math.Max(reach, WeatherSystem.Sees(s, d.rules.heroHuntReach)), defending, avoid, true, scratch); // the build board: Posse
+            if (targetUnit < 0) targetUnit = PickUnit(s, d, u, def, reach, defending, avoid, false, scratch);
             if (targetUnit < 0 && !u.IsHero && u.Blocker == 0 && !BuildingNear(s, u, reach, scratch)) { u.TargetEntityId = 0; return; }
             int targetBuilding = targetUnit >= 0 ? -1 : PickBuilding(s, d, u, def, defending ? System.Math.Min(def.range, reach) : reach, hallDef, avoid);
             if (targetUnit < 0 && targetBuilding < 0) targetBuilding = Gathering.RaidTarget(s, d, u, def, reach, defending, avoid);
@@ -176,14 +178,14 @@ namespace AgeOfVillages.Sim
         // Mode Defend. A Careful hero never chases: its reach is its range. Steady and Careful keep clear of enemy
         // towers with none of their own creeps under them (avoid). On focus Hunt the enemy hero within heroHuntReach
         // (a Careful hero: within range) comes before every other target, picked here into targetUnit.
-        static bool HeroTargets(MatchState s, GameDefs d, Unit u, UnitDef def,
+        static bool HeroTargets(MatchState s, GameDefs d, Unit u, UnitDef def, CombatScratch scratch,
             ref long reach, ref bool defending, ref List<int> avoid, ref int targetUnit)
         {
             var h = Teams.Of(s, u);
             if (h.Mode == HeroMode.Retreat || h.Mode == HeroMode.Recall) return false;
             if (h.Mode == HeroMode.Heal)
             {
-                targetUnit = PickUnit(s, d, u, def, WeatherSystem.Aims(s, d, def.range), false, null, false);
+                targetUnit = PickUnit(s, d, u, def, WeatherSystem.Aims(s, d, def.range), false, null, false, scratch);
                 return targetUnit >= 0;
             }
             defending = h.Mode == HeroMode.Defend;
@@ -191,7 +193,7 @@ namespace AgeOfVillages.Sim
             if (careful) reach = def.range;
             if (h.Stance != HeroStance.Bold) avoid = HeroAi.UnguardedTowers(s, d, u.Owner);
             if (h.Focus == HeroFocus.Hunt)
-                targetUnit = PickUnit(s, d, u, def, careful ? def.range : d.rules.heroHuntReach, defending, avoid, true);
+                targetUnit = PickUnit(s, d, u, def, careful ? def.range : d.rules.heroHuntReach, defending, avoid, true, scratch);
             else targetUnit = HeroAi.SiegeTarget(s, d, u, reach); // hero-first: town under attack
             if (targetUnit < 0 && !careful && !defending) targetUnit = WantedTarget(s, d, u, def, avoid); // house rules: the Bounty Board
             return true;
@@ -220,7 +222,7 @@ namespace AgeOfVillages.Sim
         // then the closest. Ties go to the lowest id. A defender's candidates are the enemies inside its own build zone
         // at any distance and those already in range, instead of those within reach. A hero passes `avoid` (skip any
         // enemy under those towers; null for none) and, hunting, heroesOnly.
-        static int PickUnit(MatchState s, GameDefs d, Unit u, UnitDef def, long reach, bool defending, List<int> avoid, bool heroesOnly)
+        static int PickUnit(MatchState s, GameDefs d, Unit u, UnitDef def, long reach, bool defending, List<int> avoid, bool heroesOnly, CombatScratch scratch)
         {
             bool backLine = def.targeting == "BackLine";
             long rangeSq = (long)def.range * def.range, near = defending ? System.Math.Min(rangeSq, reach * reach) : reach * reach;
@@ -231,9 +233,9 @@ namespace AgeOfVillages.Sim
             bool jungle = u.IsHero && Teams.Of(s, u).Mode == HeroMode.Jungle;
             for (int i = 0; i < s.Units.Count; i++)
             {
-                var e = s.Units[i];
-                long dist = Geo.DistSq(u.Pos, e.Pos);
+                long dist = Geo.DistSq(u.Pos, scratch.At[i]);
                 if (dist > near && !defending) continue; // first, because nearly everybody is too far off
+                var e = s.Units[i];
                 if (!Sides.Hostile(s, e.Owner, u.Owner) || e.Hp <= 0 || (heroesOnly && !e.IsHero)) continue;
                 if (e.Owner == Camps.Neutral && !jungle && !StreamLate.Charging(s, e)) continue; // the core game: everyone fights the charging Red Ghost
                 if (StreamKinds.OutOfReach(s, d, def, e) || StreamStats.Shut(s, d, e)) continue; // the core game: it flies; nobody can touch it
