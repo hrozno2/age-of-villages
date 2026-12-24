@@ -115,11 +115,13 @@ namespace AgeOfVillages.Sim
             int them = Sides.Rival(s, me), fell = Fallen(s, me), theyFell = Fallen(s, them), hall = TownTech.HallTier(s, them);
             SideStats a = MatchStats.Of(s, me), b = MatchStats.Of(s, them);
             int late = (a.FirstSoldiersTick < 0 ? s.Tick : a.FirstSoldiersTick) - b.FirstSoldiersTick;
+            int trail = 0; // the one that stood empty the longest
+            for (int l = 1; l < a.EmptyTrail.Length; l++) if (a.EmptyTrail[l] > a.EmptyTrail[trail]) trail = l;
+            int lost = Stream.FallenTowers(s, d, them, trail);
 
             Add(BuildBoard.CanPickBuild(s, d, me), TipKind.PlayStyle);
             Add(two && b.FirstSoldiersTick >= 0 && late >= r.lateSeconds * 10, TipKind.LateSoldiers, a.FirstSoldiersTick, b.FirstSoldiersTick);
-            for (int l = 0; l < a.EmptyTrail.Length && two; l++)
-                Add(a.EmptyTrail[l] >= r.emptyTrailSeconds * 10 && Stream.FallenTowers(s, d, them, l) > 0, TipKind.EmptyTrail, a.EmptyTrail[l], Stream.FallenTowers(s, d, them, l), l);
+            Add(two && lost > 0 && a.EmptyTrail[trail] >= r.emptyTrailSeconds * 10, TipKind.EmptyTrail, a.EmptyTrail[trail], lost, trail);
             Add(MatchStats.Items(s, me) == 0 && MatchStats.Items(s, them) > 0, TipKind.NoItems, s.Players[me].Population, ShopSystem.OpensAt(s, d, me));
             Add(whole && a.IdleGoldTicks >= r.idleSeconds * 10, TipKind.IdleGold, a.IdleGoldTicks);
             Add(two && TownTech.HallTier(s, me) == 1 && hall > 1, TipKind.SmallHall, 1, hall);

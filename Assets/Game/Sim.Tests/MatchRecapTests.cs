@@ -219,7 +219,7 @@ namespace AgeOfVillages.Sim.Tests
             s.Heroes.First(h => h.Owner == 1).Items.Add(0);
             CollectionAssert.AreEqual(new[] { TipKind.NoItems, TipKind.IdleGold }, Tips(m), "at most two, the most basic first");
 
-            MatchStats.Of(s, 0).EmptyTrail[2] = 5000;
+            MatchStats.Of(s, 0).EmptyTrail[2] = 5000; MatchStats.Of(s, 0).EmptyTrail[1] = 2000;
             CollectionAssert.DoesNotContain(Tips(m), TipKind.EmptyTrail, "every tower on it still stands");
             s.Buildings.RemoveAll(b => b.Owner == 0 && b.Lane == 2 && d.buildings[b.Def].laneTier == 1);
             CollectionAssert.AreEqual(new[] { TipKind.EmptyTrail, TipKind.NoItems }, Tips(m));
