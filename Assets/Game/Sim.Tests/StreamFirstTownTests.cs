@@ -46,10 +46,12 @@ namespace AgeOfVillages.Sim.Tests
         {
             var m = New();
             Put(m, "sheriff"); Put(m, "range");
+            SetAll(m, 0);
+            Assert.AreEqual(0, Lane(m, Put(m, "sheriff")), "all north: the new one goes north");
             SetAll(m, 2);
             Assert.AreEqual(2, Lane(m, Put(m, "sheriff")), "all south: the new one goes south");
             SetAll(m, 1);
-            Assert.AreEqual(1, Lane(m, Put(m, "sheriff")), "all in the middle: the new one too");
+            Assert.AreEqual(1, Lane(m, Put(m, "range")), "all in the middle: the new one too");
             int split = Lanes.Count(m.State.Map);
             SetAll(m, split);
             Assert.AreEqual(split, Lane(m, Put(m, "stable")), "all split: the new one too");
@@ -61,8 +63,8 @@ namespace AgeOfVillages.Sim.Tests
         {
             var m = New();
             Put(m, "sheriff");
-            SetAll(m, 0);
-            Assert.AreEqual(0, Lane(m, Put(m, "range")));
+            SetAll(m, 2);
+            Assert.AreEqual(2, Lane(m, Put(m, "range")));
         }
 
         [Test]
@@ -70,7 +72,7 @@ namespace AgeOfVillages.Sim.Tests
         {
             var m = New();
             var given = new List<int>();
-            for (int i = 0; i < 4; i++) given.Add(Lane(m, Put(m, "sheriff")));
+            foreach (var id in new[] { "sheriff", "sheriff", "sheriff", "range" }) given.Add(Lane(m, Put(m, id)));
             CollectionAssert.AreEqual(new[] { 1, 0, 2, 1 }, given);
         }
 
