@@ -6,6 +6,7 @@
 //   BAL_TICK=compare  the match BAL_GAMES[PART] of Cost() on this one machine with the rules of each commit in BAL_COMMITS (a,b,c);
 //                   a game written w2 instead of 2: only the last commit, in a copy with a clock round each function of Inside too
 //   BAL_TICK=mixed  the first BAL_SUMS parts as sums, the others as compare
+//   BAL_TICK=inside plays on from the save BAL_SAVE for BAL_TICKS ticks, BAL_RUNS times, in a copy with clocks; BAL_BYTES=1: bytes instead of time
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -25,8 +26,9 @@ namespace AgeOfVillages.Sim.Tests
         public static readonly string[] Names;
         public static readonly long[] Ticks = new long[200];
         public static readonly int[] Calls = new int[200];
-        public static long In() { return Stopwatch.GetTimestamp(); }
-        public static void Out(int k, long from) { Ticks[k] += Stopwatch.GetTimestamp() - from; Calls[k]++; }
+        static readonly bool bytes = Environment.GetEnvironmentVariable("BAL_BYTES") == "1";
+        public static long In() { return bytes ? GC.GetAllocatedBytesForCurrentThread() : Stopwatch.GetTimestamp(); }
+        public static void Out(int k, long from) { Ticks[k] += In() - from; Calls[k]++; }
     }
 
     public class TickCost
@@ -259,6 +261,7 @@ namespace AgeOfVillages.Sim.Tests
             string mode = Env("BAL_TICK", "cost");
             if (mode == "profile") { Profile(); return; }
             if (mode == "trace") { TraceOf(Cost()[int.Parse(Env("BAL_GAMES", "2,3,11,12").Split(',')[EnvInt("PART", 0)])]); return; }
+            if (mode == "inside") { InsideOf(); return; }
             if (mode == "compare") { Compare(Env("BAL_GAMES", "0,2,3,4,10,11,12,13").Split(',')[EnvInt("PART", 0)]); return; }
             int part = EnvInt("BAL_PART", EnvInt("PART", 0)), parts = EnvInt("PARTS", 1);
             if (mode == "mixed")
@@ -413,6 +416,35 @@ namespace AgeOfVillages.Sim.Tests
                     if (p.ExitCode != 0) File.WriteAllText(OutFile("compare-" + which + "-" + sha + "-failed.txt"), text);
                 }
             }
+        }
+
+        static void InsideOf()
+        {
+            var save = SaveFile.Parse(File.ReadAllText(Env("BAL_SAVE", "")));
+            int ticks = EnvInt("BAL_TICKS", 600), runs = EnvInt("BAL_RUNS", 5), n = TickClock.Names.Length;
+            bool bytes = Env("BAL_BYTES", "") == "1";
+            var least = new long[ticks, n + 1]; var calls = new long[n + 1];
+            for (int run = 0; run < runs; run++)
+            {
+                var a = SaveFile.Load(save, TestWorld.LoadDefs(), out _); a.BotPlaysHuman = true;
+                for (int t = 0; t < ticks; t++)
+                {
+                    Array.Clear(TickClock.Ticks, 0, 200); Array.Clear(TickClock.Calls, 0, 200);
+                    long from = TickClock.In();
+                    a.Step();
+                    long all = TickClock.In() - from;
+                    for (int k = 0; k <= n; k++) { long x = k == n ? all : TickClock.Ticks[k]; if (run == 0 || x < least[t, k]) least[t, k] = x; if (run == 0 && k < n) calls[k] += TickClock.Calls[k]; }
+                }
+            }
+            var log = new StringBuilder((bytes ? "bytes" : "microseconds") + ", " + ticks + " ticks from " + Env("BAL_SAVE", "") + ", least of " + runs + " runs\n" + "function".PadRight(38) + "    a tick     worst   calls a tick   ticks with any\n");
+            double unit = bytes ? 1 : 1000.0 * Stopwatch.Frequency / 1e9;
+            foreach (int k in Enumerable.Range(0, n + 1).OrderByDescending(i => Enumerable.Range(0, ticks).Sum(t => least[t, i])))
+            {
+                var row = Enumerable.Range(0, ticks).Select(t => least[t, k]).ToArray();
+                if (row.Sum() > 0) log.Append((k == n ? "TICK" : TickClock.Names[k]).PadRight(38) + (row.Average() / unit).ToString("0.0").PadLeft(10) + (row.Max() / unit).ToString("0").PadLeft(10) + (calls[k] / (double)ticks).ToString("0.0").PadLeft(15) + (100.0 * row.Count(x => x > 0) / ticks).ToString("0.0").PadLeft(15) + "%\n");
+            }
+            Console.WriteLine(log);
+            File.WriteAllText(OutFile("inside.txt"), log.ToString());
         }
 
         // ---------------- the checksums ----------------
