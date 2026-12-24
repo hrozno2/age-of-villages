@@ -174,5 +174,98 @@ namespace AgeOfVillages.View.Tests
                 foreach (var x in list) Assert.IsTrue(Synth.TryParse(x.sound, out _), name + ": " + x.id + " asks for " + x.sound);
             }
         }
+
+        // ---------------- The big moments ----------------
+
+        string Moment(HouseRuleEvent e, bool everywhere)
+        {
+            e.Tick = s.Tick; e.At = Place;
+            s.HouseRules.Events.Add(e);
+            return Ids(Hear().Where(x => x.Global == everywhere));
+        }
+
+        // All of these passed in silence (24 Dec). What the news tells both sides is heard by both, the rival's from farther off.
+        [TestCase(HouseRuleEventKind.Stampede, "world.stampede")]
+        [TestCase(HouseRuleEventKind.RelicHome, "relic.home")]
+        [TestCase(HouseRuleEventKind.InJail, "hero.jailed")]
+        [TestCase(HouseRuleEventKind.PrisonBreak, "hero.jailBreak")]
+        [TestCase(HouseRuleEventKind.GalleryOpen, "world.iceCrack")]
+        public void WhatTheNewsTellsBothSidesIsHeardByBoth(HouseRuleEventKind kind, string want)
+        {
+            Start();
+            Assert.AreEqual(want, Moment(new HouseRuleEvent { Kind = kind, Player = 0 }, true));
+            Assert.AreEqual(want, Moment(new HouseRuleEvent { Kind = kind, Player = 1 }, true));
+            Assert.AreEqual("", Ids(Hear()), "once");
+        }
+
+        [TestCase(HouseRuleEventKind.Revived, "unit.marches")]
+        [TestCase(HouseRuleEventKind.Converted, "unit.turns")]
+        [TestCase(HouseRuleEventKind.ItemFired, "hero.item")]
+        [TestCase(HouseRuleEventKind.ScrapBlast, "weapon.dynamite")]
+        [TestCase(HouseRuleEventKind.GalleryUp, "world.iceCrack")]
+        public void TheSmallOnesAreHeardOnlyWhereTheyHappen(HouseRuleEventKind kind, string want)
+        {
+            Start();
+            foreach (int player in new[] { 0, 1 })
+            {
+                Assert.AreEqual(want, Moment(new HouseRuleEvent { Kind = kind, Player = player }, false));
+                Assert.AreEqual("", Moment(new HouseRuleEvent { Kind = kind, Player = player }, true), "not from everywhere");
+            }
+        }
+
+        [Test]
+        public void ARelicIsHeardEverywhereWhenItIsOursAndABargainOnlyWhenItIs()
+        {
+            Start();
+            Assert.AreEqual("relic.taken", Moment(new HouseRuleEvent { Kind = HouseRuleEventKind.RelicTaken, Player = 0 }, true));
+            Assert.AreEqual("relic.taken", Moment(new HouseRuleEvent { Kind = HouseRuleEventKind.RelicTaken, Player = 1 }, false));
+            Assert.AreEqual("bargain.offered", Moment(new HouseRuleEvent { Kind = HouseRuleEventKind.BargainOffered, Player = 0 }, true));
+            Assert.AreEqual("bargain.due", Moment(new HouseRuleEvent { Kind = HouseRuleEventKind.BargainDue, Player = 0 }, true));
+            s.HouseRules.Events.Add(new HouseRuleEvent { Kind = HouseRuleEventKind.BargainOffered, Player = 1 });
+            s.HouseRules.Events.Add(new HouseRuleEvent { Kind = HouseRuleEventKind.BargainDue, Player = 1 });
+            Assert.AreEqual("", Ids(Hear()), "the rival's bargains are not told");
+        }
+
+        // Deep Freeze cracks, Thunderhead thunders, Curses and Cures hisses, Summons turns them: each strike by its own play style.
+        [Test]
+        public void EveryPlayStylesStrikeHasItsOwnSound()
+        {
+            Start();
+            var heard = new HashSet<string>();
+            int strikes = 0;
+            var builds = BuildBoard.Rules(d).builds;
+            for (int b = 0; b < builds.Count; b++)
+                for (int side = -1; side < 4; side++)
+                {
+                    s.HouseRules.BoardPick[0] = b;
+                    s.HouseRules.BoardTown[0] = side == 0 || side == 1 ? side : -1;
+                    s.HouseRules.BoardBoom[0] = side >= 2 ? side - 2 : -1;
+                    var strike = BuildBoard.Striker(s, d, 0);
+                    if (strike == null) continue;
+                    string sound = Moment(new HouseRuleEvent { Kind = HouseRuleEventKind.BoardStrike, Player = 0 }, true);
+                    Assert.AreNotEqual("ability.cast", sound, strike.name + " has only the plain tone");
+                    if (heard.Add(sound)) strikes++;
+                }
+            Assert.AreEqual(4, strikes, string.Join(" ", heard));
+        }
+
+        // 649 fallen soldiers marched again in one match: a sound each would never stop.
+        [Test]
+        public void ManyAtOnceStillSoundLikeOne()
+        {
+            Start();
+            var dir = new SoundDirector(t, Enumerable.Repeat(0.7f, Synth.Count).ToArray(), Enumerable.Repeat(0.8f, Synth.Count).ToArray(), 0f);
+            var here = new ListenerPose { Focus = WorldSpace.FromMilli(Place), Height = 24f, Right = new Vector3(1f, 0f, 0f) };
+            foreach (var (kind, most) in new[] { (HouseRuleEventKind.Revived, 6), (HouseRuleEventKind.Converted, 24), (HouseRuleEventKind.ItemFired, 24) })
+            {
+                int started = 0;
+                for (int i = 0; i < 600; i++) // a minute, one each tick
+                {
+                    s.HouseRules.Events.Add(new HouseRuleEvent { Kind = kind, Player = 0, At = Place });
+                    foreach (var e in Hear()) if (dir.Plan(e, 1000.0 * (int)kind + i * 0.1, here, i, out _)) started++;
+                }
+                Assert.That(started, Is.InRange(2, most), kind + " in a minute");
+            }
+        }
     }
 }

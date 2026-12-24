@@ -331,6 +331,26 @@
    "group": "impact"
   },
   {
+   "id": "unit.marches",
+   "gain": 0.24,
+   "maxVoices": 1,
+   "minInterval": 12,
+   "priority": 2,
+   "spatial": true,
+   "pitchSpread": 0.03,
+   "jitter": 0
+  },
+  {
+   "id": "unit.turns",
+   "gain": 0.09,
+   "maxVoices": 1,
+   "minInterval": 3,
+   "priority": 3,
+   "spatial": true,
+   "pitchSpread": 0.02,
+   "jitter": 0
+  },
+  {
    "id": "unit.steps",
    "gain": 0.1,
    "maxVoices": 2,
@@ -978,6 +998,36 @@
    "jitter": 0
   },
   {
+   "id": "hero.jailed",
+   "gain": 0.3,
+   "maxVoices": 1,
+   "minInterval": 1,
+   "priority": 5,
+   "spatial": true,
+   "pitchSpread": 0,
+   "jitter": 0
+  },
+  {
+   "id": "hero.jailBreak",
+   "gain": 0.3,
+   "maxVoices": 1,
+   "minInterval": 1,
+   "priority": 5,
+   "spatial": true,
+   "pitchSpread": 0,
+   "jitter": 0
+  },
+  {
+   "id": "hero.item",
+   "gain": 0.16,
+   "maxVoices": 1,
+   "minInterval": 3,
+   "priority": 3,
+   "spatial": true,
+   "pitchSpread": 0.03,
+   "jitter": 0
+  },
+  {
    "id": "ability.lasso",
    "gain": 0.28,
    "maxVoices": 2,
@@ -1125,6 +1175,46 @@
    "priority": 5,
    "spatial": true,
    "pitchSpread": 0.02,
+   "jitter": 0
+  },
+  {
+   "id": "relic.taken",
+   "gain": 0.19,
+   "maxVoices": 1,
+   "minInterval": 1,
+   "priority": 5,
+   "spatial": true,
+   "pitchSpread": 0,
+   "jitter": 0
+  },
+  {
+   "id": "relic.home",
+   "gain": 0.23,
+   "maxVoices": 1,
+   "minInterval": 1,
+   "priority": 5,
+   "spatial": true,
+   "pitchSpread": 0,
+   "jitter": 0
+  },
+  {
+   "id": "bargain.offered",
+   "gain": 0.17,
+   "maxVoices": 1,
+   "minInterval": 1,
+   "priority": 5,
+   "spatial": true,
+   "pitchSpread": 0,
+   "jitter": 0
+  },
+  {
+   "id": "bargain.due",
+   "gain": 0.16,
+   "maxVoices": 1,
+   "minInterval": 1,
+   "priority": 5,
+   "spatial": true,
+   "pitchSpread": 0,
    "jitter": 0
   },
   {
@@ -1498,6 +1588,22 @@
   {
    "id": "Pin",
    "sound": "ability.stun"
+  },
+  {
+   "id": "deepfreeze",
+   "sound": "world.iceCrack"
+  },
+  {
+   "id": "thunderhead",
+   "sound": "weapon.lightning"
+  },
+  {
+   "id": "blackkettle",
+   "sound": "world.marsh"
+  },
+  {
+   "id": "summons",
+   "sound": "unit.turns"
   },
   {
    "id": "shots",
