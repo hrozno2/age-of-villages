@@ -3,7 +3,8 @@
 //   BAL_TICK=cost   part PART's match, played once plainly and BAL_RUNS times with a clock round every system
 //   BAL_TICK=sums   part PART's share of the matches of Same(): a checksum every 100 ticks, a whole save every 600
 //   BAL_TICK=trace  part PART's match of Cost(), sampled a thousand times a second from tick BAL_FROM on (.NET's own event pipe)
-//   BAL_TICK=compare  the match BAL_GAMES[PART] of Cost() on this one machine with the rules of each commit in BAL_COMMITS (a,b,c)
+//   BAL_TICK=compare  the match BAL_GAMES[PART] of Cost() on this one machine with the rules of each commit in BAL_COMMITS (a,b,c);
+//                   with BAL_WRAP=default (or Class.Method,...) in a copy with a clock round each of these functions too
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -17,6 +18,16 @@ using NUnit.Framework;
 
 namespace AgeOfVillages.Sim.Tests
 {
+    /// <summary>Clocks round chosen functions: tickwrap.py puts the calls in, in a copy of the project only.</summary>
+    public static partial class TickClock
+    {
+        public static readonly string[] Names;
+        public static readonly long[] Ticks = new long[200];
+        public static readonly int[] Calls = new int[200];
+        public static long In() { return Stopwatch.GetTimestamp(); }
+        public static void Out(int k, long from) { Ticks[k] += Stopwatch.GetTimestamp() - from; Calls[k]++; }
+    }
+
     public class TickCost
     {
         static string Env(string name, string fallback) { var v = Environment.GetEnvironmentVariable(name); return string.IsNullOrEmpty(v) ? fallback : v; }
@@ -153,6 +164,7 @@ namespace AgeOfVillages.Sim.Tests
             public int Ticks;
             public List<int[]> Ns = new List<int[]>(), Bytes = new List<int[]>();
             public List<int> Units = new List<int>(), Buildings = new List<int>();
+            public List<int[]> Inside = new List<int[]>(), Calls = new List<int[]>(); // the functions of tickwrap.py
             public List<string> Fields = new List<string>(); // path fields filled, repaired, copied, and the tiles worked through
             public ulong Sum;
             public Winner Winner;
@@ -194,6 +206,11 @@ namespace AgeOfVillages.Sim.Tests
                 Mark(Commands);
                 for (int i = 0; i < Systems.Length; i++) { Systems[i].Step(s, d); Mark(i); }
                 s.Tick++;
+                if (TickClock.Names != null)
+                {
+                    r.Inside.Add(TickClock.Ticks.Take(TickClock.Names.Length).Select(x => (int)(x * toNs)).ToArray()); r.Calls.Add(TickClock.Calls.Take(TickClock.Names.Length).ToArray());
+                    Array.Clear(TickClock.Ticks, 0, 200); Array.Clear(TickClock.Calls, 0, 200);
+                }
                 r.Fields.Add(s.FlowFields == null ? "" : (s.FlowFields.Fills - f0) + " filled " + (s.FlowFields.Repairs - f1) + " repaired " + (s.FlowFields.Copies - f2) + " copied " + (s.FlowFields.Work.Settled - f3) + " tiles");
             }
             r.Ticks = s.Tick; r.Sum = m.Checksum(); r.Winner = s.Winner;
@@ -355,6 +372,14 @@ namespace AgeOfVillages.Sim.Tests
 
         // ---------------- several commits on one machine ----------------
 
+        const string Inside = "CombatSystem.Scratch,CombatSystem.UnitTurn,CombatSystem.TowerTurn,CombatSystem.PickUnit,CombatSystem.BuildingNear,CombatSystem.PickBuilding,CombatSystem.HeroTargets,CombatSystem.Splash,CombatSystem.MonsterTurn,CombatSystem.StructureTakes,"
+            + "CombatSystem.RemoveDeadUnits,Gathering.RaidTarget,Lattice.SpireTarget,StreamElves.GroveTarget,UnitStats.Of,StreamStats.Hit,BuildBoard.HuntsHeroes,TerrainRules.Burn,HeroAi.UnguardedTowers,MovementSystem.ClearApproach,"
+            + "TeamComps.Step,TeamSystem.TrackHits,LanePressure.Measure,HeroAi.DecideAll,HeroAi.Evaluate,HeroAi.UpdateBlocked,HeroAi.UpdateWait,HeroAi.Defend,HeroAi.Finish,TeamCalls.Steer,HeroAi.WagonNear,StreamPlaces.Steer,WellSystem.Steer,ObjectiveAi.Steer,"
+            + "Abilities.Fire,Abilities.Prepare,HeroAi.UnderSiege,HeroAi.Behind,HeroAi.SiegeLane,HeroAi.RotateLane,Lanes.NextEnemyStructure,Lanes.Front,TeamSystem.PlazaHeal,Defence.EnemyInZone,Camps.JungleCamp,HeroAi.WaitsForWave,HeroAi.EscortFor,HeroRoute.LanePoint,"
+            + "MovementSystem.Move,MovementSystem.Separate,MovementSystem.Detour,MovementSystem.StepOffSite,Formations.Prepare,FlowField.Build,FlowField.Repair,FlowGround.Refresh,FlowField.Get,FlowField.GetPoint,FlowField.GetHaulPoint,FlowField.GetHaul,FlowField.GetGuard,FlowField.GetLane,"
+            + "GatherSystem.Raids,GatherSystem.SyncHaulers,GatherSystem.Act,GatherSystem.WalkTo,StreamNeighbours.Refresh,StreamKinds.Step,StreamUpgrades.Step,StreamSpoils.Step,StreamLate.Step,StreamHeroes.Step,StreamPlaces.Step,StreamSquadPath.Step,StreamItems.Step,StreamRaces.Step,StreamDeep.Step,"
+            + "BuildBoard.Step,Camps.Step,Walls.InsideMask,Defence.GuardSpots,Placement.Validate,BotController.Think";
+
         static void Compare(int game)
         {
             string here = Directory.GetCurrentDirectory();
@@ -364,6 +389,7 @@ namespace AgeOfVillages.Sim.Tests
                 string at = "/tmp/compare-" + n;
                 string script = "set -e; cd '" + here + "'; git fetch -q --depth 1 origin " + sha + "; rm -rf " + at + "; git worktree add -q --detach " + at + " " + sha
                     + "; cp Tools/SimTests/Shim/TickCost.cs " + at + "/Tools/SimTests/Shim/; cp Tools/SimTests/SimTests.csproj " + at + "/Tools/SimTests/; cd " + at
+                    + (Env("BAL_WRAP", "") == "" ? "" : "; python3 '" + here + "/Tools/SimTests/tickwrap.py' . " + (Env("BAL_WRAP", "") == "default" ? Inside : Env("BAL_WRAP", "")))
                     + "; dotnet test Tools/SimTests -v q --nologo --filter FullyQualifiedName~TickCost.Measure; cp out/tick-cost-" + game + ".txt '" + here + "/out/compare-" + game + "-" + n + "-" + sha + ".txt'";
                 n++;
                 var start = new ProcessStartInfo("env") { RedirectStandardOutput = true, RedirectStandardError = true };
@@ -422,7 +448,10 @@ namespace AgeOfVillages.Sim.Tests
             var r = all[0];
             for (int t = 0; t < r.Ns.Count; t++)
                 for (int k = 1; k < runs; k++)
+                {
                     for (int i = 0; i < Rows; i++) { r.Ns[t][i] = Math.Min(r.Ns[t][i], all[k].Ns[t][i]); r.Bytes[t][i] = Math.Min(r.Bytes[t][i], all[k].Bytes[t][i]); }
+                    if (TickClock.Names != null) for (int i = 0; i < TickClock.Names.Length; i++) r.Inside[t][i] = Math.Min(r.Inside[t][i], all[k].Inside[t][i]);
+                }
             log.Append("minute: units, buildings, average and worst tick in ms (bots of other seats in), KB a tick\n");
             for (int from = 0; from < r.Ns.Count; from += 1200)
             {
@@ -459,9 +488,19 @@ namespace AgeOfVillages.Sim.Tests
                 if (ticks.Average(t => (double)r.Ns[t][row]) < 200 && ticks.Max(t => r.Ns[t][row]) < 50000 && ticks.Sum(t => (long)r.Bytes[t][row]) == 0) continue;
                 Line(NameOf(row), t => r.Ns[t][row], t => r.Bytes[t][row]);
             }
+            if (TickClock.Names != null)
+            {
+                log.Append("   " + "inside".PadRight(34) + " average   1% over     worst   calls a tick\n");
+                foreach (int k in Enumerable.Range(0, TickClock.Names.Length).OrderByDescending(i => ticks.Sum(t => (long)r.Inside[t][i])))
+                {
+                    var sorted = ticks.Select(t => (long)r.Inside[t][k]).OrderBy(x => x).ToArray();
+                    log.Append("   " + TickClock.Names[k].PadRight(34) + Ms(sorted.Average()) + "  " + Ms(sorted[(int)(sorted.Length * 0.99)]) + "  " + Ms(sorted[sorted.Length - 1]) + "  " + ticks.Average(t => (double)r.Calls[t][k]).ToString("0.0").PadLeft(12) + "\n");
+                }
+            }
             log.Append("   the worst ticks:\n");
             foreach (int t in ticks.OrderByDescending(t => Total(r, t)).Take(12))
-                log.Append("     t" + t + " " + r.Units[t] + " units" + Ms(Total(r, t)) + " ms: " + string.Join(", ", Enumerable.Range(0, Rows).Where(i => i != OwnBot).OrderByDescending(i => r.Ns[t][i]).Take(5).Select(i => NameOf(i) + " " + Ms(r.Ns[t][i]).Trim())) + "; fields " + r.Fields[t] + "\n");
+                log.Append("     t" + t + " " + r.Units[t] + " units" + Ms(Total(r, t)) + " ms: " + string.Join(", ", Enumerable.Range(0, Rows).Where(i => i != OwnBot).OrderByDescending(i => r.Ns[t][i]).Take(5).Select(i => NameOf(i) + " " + Ms(r.Ns[t][i]).Trim())) + "; fields " + r.Fields[t]
+                    + (TickClock.Names == null ? "" : "; inside " + string.Join(", ", Enumerable.Range(0, TickClock.Names.Length).OrderByDescending(i => r.Inside[t][i]).Take(14).Select(i => TickClock.Names[i] + " " + Ms(r.Inside[t][i]).Trim() + " (" + r.Calls[t][i] + ")"))) + "\n");
         }
     }
 }
