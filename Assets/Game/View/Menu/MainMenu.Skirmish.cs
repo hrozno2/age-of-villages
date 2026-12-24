@@ -75,9 +75,9 @@ namespace AgeOfVillages.View
             bannerLogo = Banners.Logo(PlayerPrefs.GetString(Banners.LogoKey, FactionArt.Compact));
             difficulty = (Difficulty)Mathf.Clamp(PlayerPrefs.GetInt(SkirmishSetup.DifficultyKey, (int)Difficulty.Regular), 0, 2);
             string pr = PlayerPrefs.GetString(SkirmishSetup.RaceKey, "human");
-            playerRace = RaceUnlocks.Playable(RaceOf(pr)) ? pr : "human";
+            playerRace = RaceOf(pr) != null ? pr : "human";
             string rr = PlayerPrefs.GetString(SkirmishSetup.RivalRaceKey, "human");
-            rivalRace = RaceUnlocks.Playable(RaceOf(rr)) ? rr : "";
+            rivalRace = RaceOf(rr) != null ? rr : "";
             weather = MapCatalog.Weather(defs, layout);
             bigFights = ObjectiveChoice.Setting != ObjectiveChoice.Off;
             fogOfWar = PlayerPrefs.GetInt(SkirmishSetup.FogOfWarKey, 1) != 0;
@@ -644,9 +644,9 @@ namespace AgeOfVillages.View
             row.Add(no);
         }
 
-        public void PickRace(string id) { if (!RaceUnlocks.Playable(RaceOf(id))) return; playerRace = id; SaveChoices(); RefreshRaces(); }
+        public void PickRace(string id) { if (RaceOf(id) == null) return; playerRace = id; SaveChoices(); RefreshRaces(); }
 
-        public void PickRivalRace(string id) { rivalRace = RaceUnlocks.Playable(RaceOf(id)) ? id : ""; SaveChoices(); RefreshRaces(); }
+        public void PickRivalRace(string id) { rivalRace = RaceOf(id) != null ? id : ""; SaveChoices(); RefreshRaces(); }
 
         void RefreshRaces()
         {
@@ -663,9 +663,7 @@ namespace AgeOfVillages.View
                 foreach (var r in defs.races.races)
                 {
                     var race = r;
-                    bool playable = RaceUnlocks.Playable(race);
-                    raceBox.Add(RacePoster(race, playable));
-                    if (!playable) continue; // a people still asleep cannot be the rival either
+                    raceBox.Add(RacePoster(race));
                     var chip = FrontendUi.Card("rival-race-" + race.id, "fe-rival", () => PickRivalRace(race.id));
                     chip.EnableInClassList("fe-rival--on", race.id == rivalRace);
                     chip.Add(PeoplePortraits.Face(race.id));
@@ -678,16 +676,14 @@ namespace AgeOfVillages.View
 
         // A people's card: a plate with one of their heroes photographed against their homeland and their name as its
         // title, their own mechanic, and along the foot their eight heroes as that people. Who they
-        // are and how they play are in the hover text. A locked people says how to wake it.
-        VisualElement RacePoster(RaceDef race, bool playable)
+        // are and how they play are in the hover text.
+        VisualElement RacePoster(RaceDef race)
         {
             bool on = race.id == playerRace;
             var card = FrontendUi.Card("race-" + race.id, "fe-race sk-people", () => PickRace(race.id));
             card.EnableInClassList("sk-people--on", on);
-            card.EnableInClassList("fe-race--locked", !playable);
             card.Add(PeoplePortraits.Plate(race.id, race.name));
             if (race.id != "human") MenuUi.Text(Experimental, "sk-experimental", card);
-            if (!playable) MenuUi.Text(string.IsNullOrEmpty(race.lockedText) ? "Locked." : race.lockedText, "sk-people__locked", card, "race-locked-" + race.id);
             var own = defs.houseRules.stream.deep.races.Find(x => x.id == race.id); // its mechanic in the core game
             MenuUi.Text(own != null ? own.name : race.traitName, "sk-people__key", card);
             MenuUi.Text(own != null ? own.tip : race.traitText, "sk-people__line", card, "race-mechanic-" + race.id);
