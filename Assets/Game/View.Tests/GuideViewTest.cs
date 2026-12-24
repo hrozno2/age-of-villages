@@ -191,18 +191,18 @@ namespace AgeOfVillages.View.Tests
             Assert.IsFalse(buildButton.ClassListContains(BuildBoardHud.ReadyClass), "the glow is off");
             BuildBoardHud.SetOpen(false);
 
-            // The free soldier building: the next tip comes.
-            int sheriff = DefIndex.Building(d, "sheriff");
-            Assert.IsTrue(TownForeman.FirstSite(s, d, me, sheriff, s.Map.TownHalls[me], 3, 30, out TilePos at), "room for the Sheriff's Office");
-            runner.Enqueue(new PlaceBuilding { Player = me, Def = sheriff, Origin = at });
-            yield return Until(runner, "economy", 1000); // 45 s at most after the welcome closes (GuideHud.GapTicks, owner: fewer tips)
+            // The first choice made, the next tip comes at once, before any soldier building stands.
+            yield return Until(runner, "economy", 10);
             yield return Shot(doc, "guide-economy", 1366, 768);
 
-            // One tip skipped; the next comes when the building stands.
+            // One tip skipped; the next comes when the free soldier building stands, 45 s later at the earliest (owner: few tips).
+            int closed = s.Tick;
             Click(hud.Root.Q<Button>("guide-next"));
             yield return null;
             Assert.IsNull(GuideHud.Now, "Got it closes the tip");
-            yield return Until(runner, "trails", 3000);
+            HudOverlapTest.Put(runner.Match, "sheriff"); // direct test write: it stands already
+            yield return Until(runner, "trails", 1000);
+            Assert.GreaterOrEqual(s.Tick - closed, GuideHud.GapTicks);
             for (int f = 0; f < 4; f++) yield return null;
             yield return Shot(doc, "guide-trails", 1366, 768);
             CollectionAssert.AreEqual(new[] { "welcome", "economy", "trails" }, GuideHud.History.GetRange(0, 3), "the first three tips in turn");

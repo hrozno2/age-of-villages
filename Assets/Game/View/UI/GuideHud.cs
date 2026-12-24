@@ -27,7 +27,8 @@ namespace AgeOfVillages.View
     {
         public const string PanelName = "guide";
         // Ticks a tip stays when its task is not done, and the quiet between two tips.
-        const int StayTicks = 450, GapTicks = 450; // 45 s between two tips (owner: fewer, not spam)
+        const int StayTicks = 450;
+        public const int GapTicks = 450; // 45 s between two tips (owner: fewer, not spam)
         /// <summary>The tip on screen (null for none), and the tips shown so far in this match, in order (for tests).</summary>
         public static string Now { get; private set; }
         public static readonly List<string> History = new List<string>();
@@ -349,7 +350,7 @@ namespace AgeOfVillages.View
         }
 
         // A trail pushed: at least `most` of the town's soldiers at the enemy's next building there, twice theirs.
-        bool Pushed(MatchState s, GameDefs d, int me, int most)
+        public bool Pushed(MatchState s, GameDefs d, int me, int most)
         {
             int post = FirstPost(s, d, me, true), all = StreamOrders.SharedLane(s, StreamOrders.SoldierBuildings(s, me));
             if (post == 0) return false;
