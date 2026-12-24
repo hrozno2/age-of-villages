@@ -385,6 +385,8 @@ namespace AgeOfVillages.View
                 save.Extras["camera"] = string.Join(",", F(cam.Focus.x), F(cam.Focus.z), F(cam.Height));
             if (CampaignBattle.Fighting != null && CampaignBattle.Fighting.Seed == Session.Seed) save.Extras[CampaignBattle.SaveKey] = Session.Seed.ToString(CultureInfo.InvariantCulture);
             SkirmishSetup.Write(save);
+            FogOfWar.Write(save);
+            GuideHud.Write(save);
             if (logFile != null && logFile.Path != null) save.Extras["log"] = System.IO.Path.GetFileName(logFile.Path);
             try { if (soon) SaveSlots.WriteSoon(slot, save); else SaveSlots.Write(slot, save); }
             catch (Exception e) { return CouldNot(e); }
@@ -580,6 +582,8 @@ namespace AgeOfVillages.View
             CampaignBattle.Resume(save); // campaign: a battle's save is that battle again
             if (CampaignBattle.Fighting == null) SkirmishSetup.Read(save, Session); // its fog and flags, and what Play again starts
             else SkirmishSetup.Last = null;
+            FogOfWar.Read(save);
+            GuideHud.Read(save);
             MatchStarted?.Invoke();
             var cam = FindAnyObjectByType<RtsCamera>();
             var parts = save.Extra("camera")?.Split(',');

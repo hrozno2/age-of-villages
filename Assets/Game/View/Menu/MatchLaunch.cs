@@ -38,8 +38,8 @@ namespace AgeOfVillages.View
         public static bool Tutorial { get; private set; }
 
         /// <summary>True from the menu's Tutorial until the next match or the menu: an ordinary core-game match with the
-        /// deputy's tips (see <see cref="GuideHud"/>). Play again keeps it.</summary>
-        public static bool Guided { get; private set; }
+        /// deputy's tips (see <see cref="GuideHud"/>). Play again keeps it, and so does a save.</summary>
+        public static bool Guided { get; internal set; }
 
         /// <summary>The main menu opens on the list of missions (a lesson left or done), once.</summary>
         public static bool OpenLessons;

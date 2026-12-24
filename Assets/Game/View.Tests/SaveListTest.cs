@@ -18,8 +18,9 @@ namespace AgeOfVillages.View.Tests
 {
     /// <summary>
     /// No save is lost without a word: each is an entry of its own, the list shows the newest ten and deletes one after
-    /// asking, the last three matches keep their autosave, and one that could not be written is said on the screen. Every save
-    /// here is made up, in a folder of its own.
+    /// asking, the last three matches keep their autosave, and one that could not be written is said on the screen. And what
+    /// a loaded match still knows: the tutorial's tips, the land explored and the buildings found. Every save here is made
+    /// up, in a folder of its own.
     /// </summary>
     public class SaveListTest
     {
@@ -199,6 +200,100 @@ namespace AgeOfVillages.View.Tests
             SaveSlots.Write(SaveSlots.New(), SaveFile.From(new MatchSession(MapLayout.Badlands, 3, 1, 0, DefsLoader.Load(), houseRules: Stream.Id)));
             menu.ShowTitle();
             Assert.IsNull(root.Q<Label>("menu-save-failed"));
+        }
+
+        // ---------------- What a loaded match still knows ----------------
+
+        // As an older game wrote it: without what this one adds.
+        static void Forget(string slot, params string[] extras)
+        {
+            var save = SaveSlots.Read(slot, out _);
+            foreach (var e in extras) Assert.IsTrue(save.Extras.Remove(e), e);
+            SaveSlots.Write(slot, save);
+        }
+
+        [UnityTest, Timeout(600000)]
+        public IEnumerator ALoadedTutorialGoesOnWithItsTips()
+        {
+            MatchLaunch.StartGuided(7);
+            yield return InMatch();
+            for (int i = 0; i < 40 && GuideHud.Now == null; i++) { runner.DebugFastForward(5); yield return null; yield return null; }
+            Assert.AreEqual("welcome", GuideHud.Now);
+            Click(Object.FindAnyObjectByType<HudController>().Root.Q<Button>("guide-next"));
+            Assert.IsNull(GuideHud.Now);
+            string slot = SaveSlots.New();
+            Assert.IsTrue(runner.Save(slot, false));
+
+            // The tip answered does not come again; the next one does, and one that was open when the match was saved.
+            string next = null;
+            for (int load = 0; load < 2; load++)
+            {
+                MatchLaunch.StartLoad(slot);
+                yield return InMatch();
+                Assert.IsTrue(MatchLaunch.Guided, "it is the tutorial again");
+                for (int i = 0; i < 600 && GuideHud.Now == null; i++) { runner.DebugFastForward(5); yield return null; yield return null; }
+                Assert.IsNotNull(GuideHud.Now, "the deputy goes on");
+                CollectionAssert.DoesNotContain(GuideHud.History, "welcome");
+                if (load == 1) Assert.AreEqual(next, GuideHud.History[0]);
+                next = GuideHud.History[0];
+                Assert.IsTrue(runner.Save(slot, false));
+            }
+
+            // Skipped stays skipped.
+            Click(Object.FindAnyObjectByType<HudController>().Root.Q<Button>("guide-skip-all"));
+            Assert.IsTrue(runner.Save(slot, false));
+            MatchLaunch.StartLoad(slot);
+            yield return InMatch();
+            Assert.IsTrue(GuideHud.Skipped);
+
+            Forget(slot, "guide");
+            MatchLaunch.StartLoad(slot);
+            yield return InMatch();
+            Assert.IsFalse(MatchLaunch.Guided || GuideHud.Skipped, "an older save is an ordinary match");
+        }
+
+        [UnityTest, Timeout(600000)]
+        public IEnumerator ALoadedMatchKeepsTheLandExploredAndTheTownFound()
+        {
+            MatchLaunch.StartSkirmish(new SkirmishSetup { Layout = MapLayout.Badlands, Seed = 7, PlayerRace = "elf", RivalRace = "orc" });
+            yield return InMatch();
+            if (CineDirector.Current != null) CineDirector.Current.Skip();
+            for (int i = 0; i < 60; i++) { runner.DebugFastForward(20); yield return null; }
+            var s = runner.Match.State;
+            int me = runner.HumanPlayer;
+            var scout = s.Units.First(u => u.Owner == me && u.IsHero);
+            var home = scout.Pos;
+            var hall = s.Map.TownHalls[1 - me];
+            var there = new Vec2i(hall.X * Geo.Tile + 1500, hall.Y * Geo.Tile - 2500);
+            foreach (var (at, ticks) in new[] { (there, 15), (home, 15) })
+                for (int i = 0; i < ticks; i++) { scout.Pos = at; scout.Hp = scout.MaxHp; yield return SimWait.Ticks(runner, 1); }
+            var spot = WorldSpace.FromMilli(there);
+            Assert.IsTrue(FogOfWar.On && FogOfWar.Seen(spot) && !FogOfWar.Sees(spot), "their town was seen and is out of sight again");
+            List<int> Town(bool found)
+            {
+                var views = runner.GetComponent<BuildingViews>();
+                return runner.Match.State.Buildings.Where(b => b.Owner != me && runner.Match.Defs.buildings[b.Def].laneTier <= 0
+                    && (views.TryGet(b.Id, out var v) && v.gameObject.activeSelf) == found).Select(b => b.Id).ToList();
+            }
+            var town = Town(true);
+            Assert.Greater(town.Count, 1, "the scout found their town");
+            var hidden = Town(false);
+            string slot = SaveSlots.New();
+            Assert.IsTrue(runner.Save(slot, false));
+
+            MatchLaunch.StartLoad(slot);
+            yield return InMatch();
+            Assert.IsTrue(FogOfWar.On && FogOfWar.Seen(spot), "still explored");
+            Assert.IsFalse(FogOfWar.Sees(spot), "but not in sight");
+            for (float end = Time.realtimeSinceStartup + 10f; Time.realtimeSinceStartup < end && town.Except(Town(true)).Any();) yield return null; // one being built gets its model a moment later
+            CollectionAssert.IsSubsetOf(town, Town(true), "the town found stands there");
+            CollectionAssert.IsSubsetOf(hidden, Town(false), "and nothing else is given away");
+
+            Forget(slot, "explored", "found", "noted");
+            MatchLaunch.StartLoad(slot);
+            yield return InMatch();
+            Assert.IsFalse(FogOfWar.Seen(spot), "an older save loads as it did");
+            CollectionAssert.IsSubsetOf(town, Town(false));
         }
     }
 }
