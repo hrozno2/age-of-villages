@@ -177,7 +177,7 @@ namespace AgeOfVillages.View
                         Pan(LandmarkKind.GreatSkeleton, P(6, 15), 4f, 20f, 1.15f);
                         Pan(LandmarkKind.SaltWagon, P(-12, -12), 2.2f, 70f, 1f);
                         Pan(LandmarkKind.SaltWagon, P(16, 4), 2.2f, 200f, 1f);
-                        Telegraph(P(-30, -11), P(30, -9));
+                        Telegraph(P(4.4f, -33), P(4.4f, 33)); // along the railway, through the town
                         break;
                     case MapLayout.CrownMesa:
                         if (!OnRock(LandmarkKind.StoneCrown, centre, 2, MesaHead) && !OnRock(LandmarkKind.StoneCrown, centre, 1, MesaHead))

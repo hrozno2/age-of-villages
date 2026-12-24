@@ -82,16 +82,14 @@ namespace AgeOfVillages.View
             {
                 float a = side == 0 ? x0 + 0.09f : door + half, b = side == 0 ? door - half : x1 - 0.09f, pane = Mathf.Min(0.27f, (b - a) * 0.28f), c = (a + b) * 0.5f;
                 int own = seed + side * 31;
-                if (b - a < 0.62f) { LapWall(k, P(a, 0f), P(b, 0f), 0f, 0.68f + 0.4f * Gh(own, 4), 0.8f, own, paint); continue; }
+                if (b - a < 0.62f) { LapWall(k, P(a, 0f), P(b, 0f), 0f, 0.52f + 0.35f * Gh(own, 4), 0.8f, own, paint); continue; }
                 LapWall(k, P(a, 0f), P(b, 0f), 0f, 0.5f, 0.95f, own, paint);
-                LapWall(k, P(a, 0f), P(c - pane, 0f), 0.5f, 1.02f, 0.75f, own + 5, paint);
-                LapWall(k, P(c + pane, 0f), P(b, 0f), 0.5f, 1.02f, 0.75f, own + 9, paint);
+                LapWall(k, P(a, 0f), P(c - pane, 0f), 0.5f, 1.02f, 0.6f, own + 5, paint);
+                LapWall(k, P(c + pane, 0f), P(b, 0f), 0.5f, 1.02f, 0.6f, own + 9, paint);
                 foreach (float y in new[] { 0.51f, 1.03f }) OldBoard(k, P(c - pane - 0.06f, y, -0.025f), P(c + pane + 0.06f, y, -0.025f), Vector3.up * 0.03f, post);
                 if (Gh(own, 6) < 0.5f) OldBoard(k, P(c - pane, 0.62f, -0.045f), P(c + pane, 0.9f, -0.045f), Vector3.up * 0.055f, Swatch.Weathered); // boarded up once
             }
-            // Little is left between the lintel and the sign.
             k.Beam(P(x0 + 0.05f, lintel), P(x1 - 0.05f, lintel), 0.06f, post);
-            LapWall(k, P(x0 + 0.09f, 0f), P(x1 - 0.09f, 0f), lintel, foot, 0.4f, seed + 77, paint);
             // The sign, straight or hanging by one end, and what is left of the cornice.
             float hang = Gh(seed, 7) < 0.35f ? (Gh(seed, 8) < 0.5f ? -6f : 6f) : 0f;
             var pin = P(mid - Mathf.Sign(hang) * wide * 0.5f, foot + tall, -0.06f);
@@ -175,12 +173,12 @@ namespace AgeOfVillages.View
                 if (i < 2) k.Beam(dir * 0.56f + Vector3.up * 0.4f, Quaternion.Euler(0f, 90f, 0f) * dir * 0.45f + Vector3.up * 1.5f, 0.045f, Swatch.Timber);
             }
             k.Push(Matrix4x4.TRS(new Vector3(0f, deck - 0.1f, 0f), Quaternion.Euler(-8f, 0f, 9f), Vector3.one));
-            for (int i = 0; i < 4; i++) k.Block(new Vector3(-0.42f + i * 0.28f, 0f, 0f), new Vector3(0.24f, 0.05f, 1.02f), Swatch.Weathered);
+            for (int i = 0; i < 3; i++) k.Block(new Vector3(-0.4f + i * 0.4f, 0f, 0f), new Vector3(0.2f, 0.05f, 1.02f), Swatch.Weathered);
             int staves = GraphicsQuality.Low ? 8 : 16;
             for (int i = 0; i < staves; i++)
             {
-                if (Gh(seed, i) > 0.5f) continue;
                 float a = i * 360f / staves;
+                if (Gh(seed, i) > 0.7f || Mathf.Cos((a + yaw) * Mathf.Deg2Rad) < -0.1f) continue; // the near side has fallen in
                 var turn = Quaternion.Euler(0f, a, 0f);
                 var foot = turn * new Vector3(0f, 0.05f, r);
                 OldBoard(k, foot, foot + Vector3.up * (0.4f + 0.18f * Gh(seed, i + 40)), turn * Vector3.right * (r * Mathf.PI / staves * 0.95f), i % 3 == 0 ? Swatch.Timber : Swatch.Weathered);
@@ -314,6 +312,63 @@ namespace AgeOfVillages.View
                 k.Beam(new Vector3(0.1f, h, z), new Vector3(0.44f, h, z), 0.032f, Swatch.Iron);
             }
             OldBoard(k, new Vector3(0.27f, 0.17f, -0.42f), new Vector3(0.27f, 0.05f, 0.4f), Vector3.right * 0.16f, Swatch.Canvas);
+            k.Pop();
+        }
+
+        /// <summary>What was too heavy to take along when they left: each trade's own, all of it below a soldier's belt.</summary>
+        public static void LeftBehind(MeshKit k, Vector3 at, string word, int seed)
+        {
+            void Box(float x, float y, float z, float w, float h, float d, Swatch s) { k.Block(new Vector3(x, y, z), new Vector3(w, h, d), s, s); }
+            k.Push(at, (Gh(seed, 1) - 0.5f) * 14f, 1f);
+            switch (word)
+            {
+                case "SALOON": // the bar, and a table on its side
+                    Box(0f, 0.05f, 0.2f, 0.86f, 0.4f, 0.2f, Swatch.Timber);
+                    OldBoard(k, new Vector3(-0.48f, 0.47f, 0.18f), new Vector3(0.48f, 0.47f, 0.18f), Vector3.forward * 0.16f, Swatch.TimberDark, 0.04f);
+                    k.Push(Matrix4x4.TRS(new Vector3(0.16f, 0.24f, -0.3f), Quaternion.Euler(74f, 30f, 0f), Vector3.one));
+                    k.Cylinder(Vector3.zero, 0.24f, 0.24f, 0.04f, 10, Swatch.Weathered, Swatch.Weathered);
+                    k.Pop();
+                    break;
+                case "BANK": // the safe, its door hanging open
+                    Box(0f, 0.05f, 0.16f, 0.44f, 0.48f, 0.36f, Swatch.BlackIron);
+                    Box(0f, 0.1f, -0.03f, 0.34f, 0.38f, 0.02f, Swatch.FeltBlack);
+                    OldBoard(k, new Vector3(-0.3f, 0.09f, -0.18f), new Vector3(-0.3f, 0.5f, -0.18f), new Vector3(0.08f, 0f, 0.15f), Swatch.BlackIron, 0.05f);
+                    break;
+                case "SHERIFF": // the front of the cell
+                    for (int i = 0; i < 7; i++) if (i != 4) k.Beam(new Vector3(-0.42f + i * 0.14f, 0.05f, 0f), new Vector3(-0.42f + i * 0.14f, 0.62f, 0f), 0.028f, Swatch.Iron);
+                    foreach (float y in new[] { 0.08f, 0.6f }) k.Beam(new Vector3(-0.44f, y, 0f), new Vector3(0.44f, y, 0f), 0.031f, Swatch.Iron);
+                    break;
+                case "BATHS": // the tub
+                    k.Cylinder(new Vector3(0f, 0.05f, 0.05f), 0.32f, 0.38f, 0.3f, 12, Swatch.Weathered, Swatch.Dirt);
+                    k.Cylinder(new Vector3(0f, 0.22f, 0.05f), 0.375f, 0.38f, 0.04f, 12, Swatch.Iron, Swatch.Iron, false);
+                    break;
+                case "SMITHY": // the anvil on its stump
+                    k.Cylinder(new Vector3(0f, 0.05f, 0f), 0.17f, 0.15f, 0.24f, 9, Swatch.Bark, Swatch.Weathered);
+                    Box(0f, 0.29f, 0f, 0.14f, 0.09f, 0.1f, Swatch.BlackIron);
+                    k.Taper(new Vector3(0f, 0.38f, 0f), new Vector2(0.24f, 0.1f), new Vector2(0.4f, 0.14f), 0.09f, Swatch.BlackIron, Swatch.Iron);
+                    break;
+                case "STABLE": case "BARN": // old hay and a manger
+                    k.Blob(new Vector3(0.05f, 0.06f, 0.1f), new Vector3(0.42f, 0.24f, 0.34f), 10, 4, Swatch.Hay, 0.2f, seed);
+                    foreach (float z in new[] { -0.34f, -0.12f }) OldBoard(k, new Vector3(-0.4f, 0.22f, z), new Vector3(0.36f, 0.22f, z), Vector3.up * 0.1f, Swatch.Weathered);
+                    break;
+                case "CHAPEL": // three benches
+                    for (int i = 0; i < 3; i++)
+                    {
+                        float z = -0.32f + i * 0.32f, tip = i == 1 ? 0.12f : 0f;
+                        OldBoard(k, new Vector3(-0.46f, 0.2f, z), new Vector3(0.46f, 0.2f - tip, z), Vector3.forward * 0.08f, Swatch.Timber);
+                        OldBoard(k, new Vector3(-0.46f, 0.36f, z - 0.1f), new Vector3(0.46f, 0.36f - tip, z - 0.1f), Vector3.up * 0.06f, Swatch.Timber);
+                        foreach (float x in new[] { -0.4f, 0.4f }) Box(x, 0.04f, z, 0.04f, 0.16f, 0.14f, Swatch.TimberDark);
+                    }
+                    break;
+                default: // goods nobody came back for
+                    Box(-0.16f, 0.05f, 0.14f, 0.36f, 0.32f, 0.32f, Swatch.Plank);
+                    Box(0.22f, 0.05f, 0.18f, 0.3f, 0.26f, 0.28f, Swatch.Weathered);
+                    k.Push(Matrix4x4.TRS(new Vector3(-0.1f, 0.37f, 0.16f), Quaternion.Euler(0f, 24f, 0f), Vector3.one));
+                    Box(0f, 0f, 0f, 0.24f, 0.2f, 0.22f, Swatch.Plank);
+                    k.Pop();
+                    k.Blob(new Vector3(0.2f, 0.1f, -0.2f), new Vector3(0.17f, 0.12f, 0.13f), 8, 4, Swatch.Canvas, 0.1f, seed);
+                    break;
+            }
             k.Pop();
         }
 

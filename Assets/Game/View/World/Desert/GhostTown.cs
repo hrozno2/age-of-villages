@@ -208,6 +208,16 @@ namespace AgeOfVillages.View
             if (h.Kind != Kind.Chapel && h.At.width > 2 && Has(x1 - 1, z1 - 1) && Has(x1 - 2, z1 - 1))
                 PlaceholderModels.RoofStrip(k, P(x1 - 0.12f, 0.5f, z1 - 0.95f + 0.2f * R(7)), P(x1 - 0.12f, 0.46f, z1 - 0.1f), P(x1 - 1.35f - 0.3f * R(8), 0.09f, z1 - 0.8f), P(x1 - 1.2f - 0.5f * R(9), 0.09f, z1 - 0.2f), roof);
 
+            // What they left behind, in the corner the roof did not come down on.
+            for (int x = x0; x < x1; x++)
+            {
+                if (!Has(x, z1 - 1)) continue;
+                var spot = P(x + 0.5f, 0f, z1 - 0.5f);
+                if (h.Kind == Kind.Cabin) PlaceholderModels.ColdHearth(k, spot, (R(6) - 0.5f) * 30f, seed);
+                else PlaceholderModels.LeftBehind(k, spot, h.Kind == Kind.Shop ? h.Word : h.Kind == Kind.Barn ? "BARN" : "CHAPEL", seed);
+                break;
+            }
+
             // The front, over the longest run of ruin tiles along the street.
             int from = x0, to = x0;
             for (int x = x0; x < x1; x++)
