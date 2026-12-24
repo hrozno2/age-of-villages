@@ -30,7 +30,7 @@ Unity project and the installed app updated.
 1. Heroes near soldier size with a ring and glow instead; gates that stand open; walls and gates that need no workers.
 2. Builder gathers by hand; hunger stops at three people.
 3. Hag Covens, ancient elves and two maps; teams, three and four bases, the five-seat final battle.
-4. Big fights on a countdown (fun stage 1) and the Sheriff's Hand powers (fun stage 2).
+4. Big fights on a countdown (fun stage 1; **cut** on 24 December) and the Sheriff's Hand powers (fun stage 2).
 5. Training missions that teach one thing at a time (8 tutorial missions, 7 campaign chapters).
 
 ### Phase 2. The town worth building

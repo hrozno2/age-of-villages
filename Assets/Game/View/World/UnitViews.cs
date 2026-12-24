@@ -407,6 +407,7 @@ namespace AgeOfVillages.View
                     if (IsSawbones(view)) effects.Vial(from + Vector3.up * 0.2f, target, 0.38f);
                     else effects.Dynamite(from + Vector3.up * 0.25f, target, 0.5f, 0.4f, 0.05f);
                     break;
+                case Weapon.None: break; // the Ammo Mule carries bullets, it fires none
                 default:
                 {
                     // Rifles and pistols: a muzzle flash and a tracer.
