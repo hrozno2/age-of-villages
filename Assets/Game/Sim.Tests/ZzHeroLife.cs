@@ -202,7 +202,7 @@ namespace AgeOfVillages.Sim.Tests
                 bool here = t.HasWalk && t.WalkTo.X == u.Pos.X && t.WalkTo.Y == u.Pos.Y;
                 bool intruder = Defence.EnemyInZone(s, d, h.Owner, out _);
                 why = h.Mode + (t.BlockedBy != 0 && h.Mode == HeroMode.Group ? "+tower" : "") + (here ? "+here" : t.HasWalk ? (Dist(t.WalkTo, u.Pos) <= 1600 ? "+arrived" : "+far") : "")
-                    + (u.TargetEntityId != 0 ? "+target" : "") + (home ? "+home" : "+out") + (near ? "+near" : "") + (intruder ? "+intruder" : "") + (HeroRoute.OnPlaza(s, d, h.Owner, u.Pos) ? "+plaza" : "");
+                    + (u.TargetEntityId != 0 ? "+target" : "") + (home ? "+home" : "+out") + (near ? "+near" : "") + (intruder ? "+intruder" : "") + (HeroRoute.OnPlaza(s, d, h.Owner, u.Pos) ? "+plaza" : "") + "+" + HeroNow.Of(s, d, h);
                 if (near && !home) return Do.StandNear;
                 if (h.Mode == HeroMode.Lane && here) return Do.Wave;
                 if (!home && t.BlockedBy != 0 && h.Mode == HeroMode.Group) return Do.Tower;
