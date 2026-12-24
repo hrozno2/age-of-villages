@@ -83,6 +83,8 @@ namespace AgeOfVillages.Sim
         /// <summary>The Orcs' Ruckus and the Elves' Groves (see StreamOrcs, StreamElves).</summary>
         public RuckusRules ruckus;
         public StreamGroveRules groves;
+        /// <summary>Glacians, Ancient Elves and Hag Covens (see StreamDeep).</summary>
+        public DeepRules deep;
     }
 
     /// <summary>A soldier building's place in the stream: the trail it sends to and the ticks until its next soldier.</summary>
@@ -188,7 +190,7 @@ namespace AgeOfVillages.Sim
         {
             string id = d.buildings[def].id;
             if (!On(s)) return !StreamKinds.Own(d, id);
-            if (player >= 0 && StreamElves.IsGrove(d, def) && !StreamRaces.Is(s, d, player, StreamRaces.Elf)) return false;
+            if (player >= 0 && ((StreamElves.IsGrove(d, def) && !StreamRaces.Is(s, d, player, StreamRaces.Elf)) || StreamGlacians.Without(s, d, player, id))) return false;
             return (d.houseRules.stream.buildings.Contains(id) || StreamKinds.Own(d, id)) && (player < 0 || BuildBoard.Opens(s, d, player, id));
         }
 
@@ -322,7 +324,7 @@ namespace AgeOfVillages.Sim
                 if (mark.On) b.HandSet = false; // an unstaffed shop marked Priority takes its people now
                 return true;
             }
-            if (StreamSpoils.Apply(s, d, c) || StreamUpgrades.Apply(s, d, c) || StreamPlaces.Apply(s, d, c) || StreamSquadPath.Apply(s, d, c) || BuildBoard.Apply(s, d, c)) return true;
+            if (StreamSpoils.Apply(s, d, c) || StreamUpgrades.Apply(s, d, c) || StreamPlaces.Apply(s, d, c) || StreamSquadPath.Apply(s, d, c) || BuildBoard.Apply(s, d, c) || StreamRaces.Apply(s, d, c)) return true;
             if (!(c is SendAll all)) return false;
             if (!On(s) || all.Lane < 0 || all.Lane >= Lanes.Count(s.Map) || s.HouseRules.AllWait[all.Player] > 0) return true;
             s.HouseRules.AllLane[all.Player] = all.Lane;
@@ -337,6 +339,7 @@ namespace AgeOfVillages.Sim
             var r = d.houseRules.stream;
             var alive = new int[s.Players.Length];
             foreach (var u in s.Units) if (!u.IsHero && u.Hp > 0 && u.Owner >= 0 && u.Owner < alive.Length) alive[u.Owner]++;
+            for (int p = 0; p < st.Deep.Sides.Length; p++) alive[p] += st.Deep.Sides[p].Under.Count; // under the ice
             for (int p = 0; p < s.Players.Length; p++)
             {
                 if (st.AllTicks[p] > 0) st.AllTicks[p]--;
@@ -367,7 +370,7 @@ namespace AgeOfVillages.Sim
             foreach (var post in st.Posts)
             {
                 var b = TownTech.Find(s, post.Building);
-                if (SeatSystem.IsOut(s, b.Owner) || !Works(d, b)) continue;
+                if (SeatSystem.IsOut(s, b.Owner) || !Works(d, b) || StreamHags.Idle(s, d, b.Owner)) continue;
                 if (post.Wait > 0) { post.Wait--; continue; }
                 int lane = st.AllTicks[b.Owner] > 0 ? st.AllLane[b.Owner] : post.Lane < Lanes.Count(s.Map) ? post.Lane : post.Turn % post.Lane;
                 int unit = DefIndex.Unit(d, d.buildings[b.Def].unlocksUnit);
@@ -590,6 +593,7 @@ namespace AgeOfVillages.Sim
             StreamSquadPath.Checksum(s, ref h);
             BuildBoard.Checksum(s, ref h);
             StreamRaces.Checksum(s, ref h);
+            StreamDeep.Checksum(s, ref h);
             foreach (int w in st.WallWait) h.Add(w);
             foreach (var b in s.Buildings) { h.Add(b.PaidWood); h.Add(b.PaidGold); }
             h.Add(st.Posts.Count);

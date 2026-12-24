@@ -343,7 +343,7 @@ namespace AgeOfVillages.View.Tests
         }
 
         [UnityTest, Timeout(300000)]
-        public IEnumerator TheCovensOpenWithTheBonusCampaign()
+        public IEnumerator TheCovensCanBePickedBeforeTheBonusCampaign()
         {
             bool race = PlayerPrefs.GetInt(RaceUnlocks.Key("hag"), 0) != 0, winter = CampaignUnlocks.LongWinter;
             string[] keys = { SkirmishSetup.WeatherKey, SkirmishSetup.WeatherForKey, SkirmishSetup.RaceKey, SkirmishSetup.RivalRaceKey };
@@ -359,20 +359,14 @@ namespace AgeOfVillages.View.Tests
                 root = menu.GetComponent<UIDocument>().rootVisualElement;
                 menu.NewGame(); menu.NextStep();
                 yield return null; yield return null;
-                Assert.IsNotNull(root.Q("race-locked-hag"), "locked, and the poster says how to open it");
-                Assert.IsNull(root.Q("rival-race-hag"));
-                menu.PickRace("hag");
-                Assert.AreNotEqual("hag", menu.PlayerRace);
-                yield return MenuShot(menu, "15-poster-locked");
-                CampaignUnlocks.UnlockLongWinter();
                 menu.PickRace("hag");
                 yield return null; yield return null;
-                Assert.AreEqual("hag", menu.PlayerRace, "the bonus campaign opens the covens");
+                Assert.AreEqual("hag", menu.PlayerRace);
                 Assert.IsNull(root.Q("race-locked-hag"));
                 var card = root.Q("race-hag");
                 string all = "";
                 card.Query<Label>().ForEach(l => all += l.text + "\n");
-                StringAssert.Contains(DefsLoader.Load().bargains.cardText, all, "the mechanic is on the poster");
+                StringAssert.Contains(DefsLoader.Load().houseRules.stream.deep.covens.cardText, all, "the mechanic is on the poster");
                 yield return MenuShot(menu, "16-poster");
             }
             finally

@@ -234,6 +234,7 @@ namespace AgeOfVillages.View
                 new GuideHud(), // the tutorial: the deputy's tips in a guided core-game match
                 new StreamControls(), new StreamBoard(), // the core game: one trail for all, a group's card, the town board
                 new BuildBoardHud(), // the core game: the build board and its glowing button (owner, 24 Dec)
+                new DeepRacesHud(), // the core game: the Glacians' gallery, the Hag Covens' bargains
                 new PriorityMarks(), // the core game: a star over the buildings marked Priority (owner, 24 Dec)
                 new HouseRulesHud(), // house rules: their row, the marks and sacks in the world; hidden without any
                 new FrontierHud(), // content wave: the Night Freight, the Wheel and the Bucket Brigade

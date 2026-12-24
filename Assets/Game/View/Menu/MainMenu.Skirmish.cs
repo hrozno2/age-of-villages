@@ -619,11 +619,7 @@ namespace AgeOfVillages.View
             foot.pickingMode = PickingMode.Ignore;
             MenuUi.Text("Their heroes", "sk-people__riders", foot);
             foot.Add(PeoplePortraits.Riders(race.id));
-            MenuTip.On(card, () =>
-            {
-                string body = race.blurb + (race.id != "human" ? "\n\nExperimental: playable, but not finished or balanced yet." : "");
-                return new TipText(race.name, body);
-            });
+            MenuTip.On(card, () => new TipText(race.name, race.blurb));
             return card;
         }
 

@@ -143,6 +143,7 @@ namespace AgeOfVillages.Sim
                 landed = TerrainRules.Cover(s, d, u, def, t, Walls.Cover(s, d, u, def, t, damage)); // maps round: ruins and held bridges
                 landed = StreamStats.Hit(s, d, u, t, landed, HitFrom.Attack);
                 scratch.UnitDamage[targetUnit] += landed;
+                StreamDeep.Struck(s, d, u, targetUnit, damage, scratch.UnitDamage); // the core game: cold hits, sparks
             }
             else
             {
@@ -272,7 +273,7 @@ namespace AgeOfVillages.Sim
             {
                 var b = s.Buildings[i];
                 if (!Sides.Hostile(s, b.Owner, u.Owner) || b.Hp <= 0) continue;
-                bool isTower = d.buildings[b.Def].towerDamage > 0 || (PaceSystem.On(s) && TownLandmarks.IndexOf(d, b.Def) >= 0), isHall = b.Def == hallDef;
+                bool isTower = d.buildings[b.Def].towerDamage > 0 || (PaceSystem.On(s) && TownLandmarks.IndexOf(d, b.Def) >= 0) || StreamGlacians.IsMouth(s, b), isHall = b.Def == hallDef;
                 if (!isTower && !isHall) continue;
                 var aim = MovementSystem.NearestPoint(d, b, u.Pos);
                 long dist = Geo.DistSq(u.Pos, aim);
@@ -331,6 +332,7 @@ namespace AgeOfVillages.Sim
             b.Cooldown = def.towerCooldownTicks;
             damage = StreamStats.TowerShot(s, d, b, s.Units[target], damage); // the core game: harder at the same hero in a row
             scratch.UnitDamage[target] += StreamStats.Hit(s, d, null, s.Units[target], damage, HitFrom.Attack);
+            StreamDeep.TowerStruck(s, d, b, s.Units[target]); // the core game: cold shots
             if (b.Powered) Splash(s, d, null, b.Owner, s.Units[target].Pos, d.rules.poweredTowerSplashRadius, target, damage, scratch);
         }
 

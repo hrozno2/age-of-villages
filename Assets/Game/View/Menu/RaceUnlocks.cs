@@ -4,7 +4,7 @@ using UnityEngine;
 namespace AgeOfVillages.View
 {
     /// <summary>
-    /// Races round: which locked races (RaceDef.locked) the player has unlocked. The campaign's story unlocks a race
+    /// Races round: which peoples the campaign's story has woken. It wakes one
     /// when the player reads the discovery that names it; the unlock is kept on this machine for good and across
     /// campaigns. Every people can be played in a skirmish from the start (owner, 24 Dec); this is the story's own record.
     /// </summary>

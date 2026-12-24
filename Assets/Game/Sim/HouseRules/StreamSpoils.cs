@@ -170,6 +170,7 @@ namespace AgeOfVillages.Sim
         internal static int Damage(MatchState s, GameDefs d, Unit u, int damage)
         {
             if (!Stream.On(s)) return damage;
+            damage = StreamHags.Damage(s, d, u, damage);
             if (!u.IsHero) return Captained(s, d, u) ? (int)((long)damage * (100 + Rules(d).captainPercent) / 100) : damage;
             var h = Teams.Of(s, u);
             int percent = 100 + s.HouseRules.HeroHelp[h.Index];
