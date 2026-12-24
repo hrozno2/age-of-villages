@@ -537,11 +537,12 @@ namespace AgeOfVillages.Sim
             return lane;
         }
 
-        // A charge: soldiers of one kind out of the town's end of the trail with the most enemy soldiers on it.
-        internal static void Charge(MatchState s, GameDefs d, int p, string kindId, int count, HouseRuleEventKind news = HouseRuleEventKind.Stampede, int on = -1)
+        // A charge: soldiers of one kind out of the town's end of this trail (none named: the one with the most enemy soldiers on it).
+        internal static void Charge(MatchState s, GameDefs d, int p, string kindId, int count, int lane = -1, HouseRuleEventKind news = HouseRuleEventKind.Stampede)
         {
-            int unit = DefIndex.Unit(d, kindId), lane = on >= 0 ? on : BusiestTrail(s, p);
+            int unit = DefIndex.Unit(d, kindId);
             if (unit < 0) return;
+            if (lane < 0) lane = BusiestTrail(s, p);
             var w = s.Map.Lanes[lane].Waypoints;
             var trail = s.Map.Lanes[lane];
             var at = w[p == trail.B && p != trail.A ? w.Length - 1 : 0];

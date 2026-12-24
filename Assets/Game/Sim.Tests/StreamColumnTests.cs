@@ -45,6 +45,18 @@ namespace AgeOfVillages.Sim.Tests
         }
 
         [Test]
+        public void TheColumnTakesTheTrailWithTheFewestEnemySoldiers([Values(0, 1, 2)] int quiet)
+        {
+            var m = New();
+            var s = m.State;
+            for (int i = 0; i < 6; i++) // two enemies on every trail, one on the quiet one
+                if (i != quiet) s.Units.Add(new Unit { Id = 900000 + i, Owner = 1, Def = DefIndex.Unit(m.Defs, "deputy"), Lane = i % 3, Pos = Geo.TileCenter(s.Map.TownHalls[1]), Hp = 5000, MaxHp = 5000, Damage = 1, CooldownTicks = 10 });
+            Fill(m, 0, Resource.Wood);
+            Run(m, Rules(m).everyTicks + 1);
+            Assert.AreEqual(quiet, Columns(m).Single().Hero);
+        }
+
+        [Test]
         public void AStoreWithRoomLeftKeepsWhatItHas()
         {
             var m = New();

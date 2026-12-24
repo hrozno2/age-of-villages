@@ -2,6 +2,7 @@
 """What towns have in stock in a balance batch of core matches, over all its parts (the STOCK lines of StockMeasure.cs).
 
     Tools/stock-table.py <folder or file> [<folder or file> ...]      one block of tables for each, to compare before and after
+                                                                      (and for each variant of a BAL_SET="a=1|a=2")
 """
 import glob, json, os, sys
 from collections import Counter, defaultdict
@@ -20,14 +21,17 @@ def percent(n, of):
     return "%d of %d (%d%%)" % (n, of, round(100 * n / of)) if of else "-"
 
 
+blocks = {}
 for where in sys.argv[1:]:
-    files = glob.glob(os.path.join(where, "**", "balance.md"), recursive=True) if os.path.isdir(where) else [where]
-    matches = {}
-    for name in files:
+    for name in glob.glob(os.path.join(where, "**", "balance.md"), recursive=True) if os.path.isdir(where) else [where]:
+        block = where
         for line in open(name):
-            if line.startswith("STOCK "):
+            if line.startswith("## Balance batch"):
+                block = where + (", " + line.split(", set ")[1].strip() if ", set " in line else "")
+            elif line.startswith("STOCK "):
                 m = json.loads(line[6:])
-                matches[m["seed"]] = m
+                blocks.setdefault(block, {})[m["seed"]] = m
+for where, matches in blocks.items():
     ms = [matches[k] for k in sorted(matches)]
     print("## %s: %d matches, seeds %s to %s" % (where, len(ms), min(matches), max(matches)))
     groups = defaultdict(list)
