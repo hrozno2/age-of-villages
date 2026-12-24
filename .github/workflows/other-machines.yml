@@ -5,8 +5,8 @@ name: Other machines
 on:
   workflow_dispatch:
     inputs:
-      version: { description: "The newest published version (X.Y.Z)", required: true, type: string }
-      older: { description: "An older published version, which should update itself to the newest one", required: true, type: string, default: "0.3.1" }
+      version: { description: "The version to try (X.Y.Z): the newest one, or one that is published as a pre-release", required: true, type: string }
+      older: { description: "An older version, which should update itself to the newest one (for a pre-release the newest one is taken: it must stay as it is)", required: true, type: string, default: "0.3.1" }
 permissions:
   contents: read
 concurrency: { group: other-machines, cancel-in-progress: true }
@@ -17,7 +17,7 @@ env:
 jobs:
   linux:
     runs-on: ubuntu-latest
-    timeout-minutes: 14
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false, sparse-checkout: Tools/other-machines }
@@ -28,7 +28,7 @@ jobs:
         with: { name: linux, path: out, retention-days: 14 }
   windows:
     runs-on: windows-latest
-    timeout-minutes: 14
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false, sparse-checkout: Tools/other-machines }
@@ -39,7 +39,7 @@ jobs:
         with: { name: windows, path: out, retention-days: 14 }
   mac:
     runs-on: macos-latest
-    timeout-minutes: 12
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false, sparse-checkout: Tools/other-machines }
