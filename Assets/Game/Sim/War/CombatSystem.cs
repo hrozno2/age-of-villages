@@ -230,13 +230,12 @@ namespace AgeOfVillages.Sim
             long rangeSq = (long)def.range * def.range, near = defending ? System.Math.Min(rangeSq, reach * reach) : reach * reach;
             var home = defending ? Defence.Home.Of(s, d, u.Owner) : default(Defence.Home);
             int best = -1, bestRange = 0;
-            long bestDist = 0;
+            long bestDist = 0, left = u.Pos.X - reach, right = u.Pos.X + reach;
             // Neutral monsters are fair game only for a hero in the jungle.
             bool jungle = u.IsHero && Teams.Of(s, u).Mode == HeroMode.Jungle;
             for (int i = 0; i < s.Units.Count; i++)
             {
-                int x = scratch.At[i].X;
-                if (!defending && (x > u.Pos.X + reach || x < u.Pos.X - reach)) continue; // first, because nearly everybody is too far off
+                if (!defending && (scratch.At[i].X < left || scratch.At[i].X > right)) continue; // first, because nearly everybody is too far off
                 long dist = Geo.DistSq(u.Pos, scratch.At[i]);
                 if (dist > near && !defending) continue;
                 var e = s.Units[i];
@@ -264,9 +263,10 @@ namespace AgeOfVillages.Sim
         static List<int> BuildingsNear(MatchState s, Unit u, long reach, CombatScratch scratch)
         {
             scratch.Near.Clear();
+            long left = u.Pos.X - reach, right = u.Pos.X + reach;
             for (int i = 0; i < s.Buildings.Count; i++)
             {
-                if (scratch.Ground[i].Left > u.Pos.X + reach || scratch.Ground[i].Right < u.Pos.X - reach) continue; // first, because nearly every one is too far off
+                if (scratch.Ground[i].Right < left || scratch.Ground[i].Left > right) continue; // first, because nearly every one is too far off
                 if (scratch.Ground[i].DistSq(u.Pos) <= reach * reach && Sides.Hostile(s, s.Buildings[i].Owner, u.Owner)) scratch.Near.Add(i);
             }
             return scratch.Near;
