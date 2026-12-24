@@ -77,7 +77,7 @@ namespace AgeOfVillages.View
             var s = m.State;
             var d = m.Defs;
             int me = runner.HumanPlayer;
-            var comp = TeamComps.CompOf(s, d, me);
+            var comp = Stream.On(s) ? null : TeamComps.CompOf(s, d, me); // the core game has no board and no research for its goals
             if (comp == null)
             {
                 if (shown != "") { shown = ""; panel.style.display = DisplayStyle.None; }

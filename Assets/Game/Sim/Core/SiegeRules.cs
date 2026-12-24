@@ -217,7 +217,7 @@ namespace AgeOfVillages.Sim
             if (t.heroLevel < 0 || t.heroLevel > max) errors.Add(at + ".heroLevel must be 0 to " + max);
             if (t.buildings != null)
                 foreach (var b in t.buildings)
-                    if (DefIndex.Building(d, b.id) < 0 || b.count < 1) errors.Add(at + ".buildings: " + b.id + " x" + b.count);
+                    if ((DefIndex.Building(d, b.id) < 0 && !StreamKinds.Own(d, b.id)) || b.count < 1) errors.Add(at + ".buildings: " + b.id + " x" + b.count);
         }
     }
 }

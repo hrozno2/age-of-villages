@@ -196,7 +196,7 @@ namespace AgeOfVillages.View
                 int unit = string.IsNullOrEmpty(bd.unlocksUnit) ? -1 : DefIndex.Unit(d, bd.unlocksUnit);
                 msg = n.Item >= 0 || unit < 0
                     ? hero + " can't get items without a " + bd.name + "."
-                    : hero + " wants " + d.units[unit].name + "s on the lane. Build a " + bd.name + ".";
+                    : hero + " wants " + d.units[unit].name + "s on the trail. Build a " + bd.name + ".";
                 label = "Build";
                 build = def;
                 return PromptKind.HeroWaits;

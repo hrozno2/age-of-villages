@@ -78,6 +78,8 @@ namespace AgeOfVillages.Sim.Tests
             public string[] Race = { "human", "human" }, Build = { "none", "none" };
             public int[] Blown = new int[2], GrovesPlanted = new int[2], GrovesFelled = new int[2], GroveHealed = new int[2];
             public int[] RuckusPeak = new int[2], Roars = new int[2], Slings = new int[2], Depots = new int[2], Freights = new int[2];
+            /// <summary>Glacians' galleries, Ancient Elves' sparks and jumps, or the Hag Covens' bargains used; mouths razed.</summary>
+            public int[] RaceUses = new int[2], Razed = new int[2];
             /// <summary>The Sheriff's Hand: per seat and power, times used; and the heroes hit and finished by dynamite, and the health healed.</summary>
             public int[,] HandUses = new int[2, HandState.Powers];
             public int[] BlastHit = new int[2], BlastKilled = new int[2], Healed = new int[2];
@@ -334,6 +336,7 @@ namespace AgeOfVillages.Sim.Tests
                 for (int p = 0; p < 2; p++)
                 {
                     if (RuckusSystem.Has(s, p)) { r.Roars[p] = s.Peoples.Ruckus.Roars[p]; r.Slings[p] = s.Peoples.Ruckus.Slings[p]; }
+                    if (s.HouseRules.Deep.Sides.Length > 0) { r.RaceUses[p] = s.HouseRules.Deep.Sides[p].Uses; r.Razed[p] = s.HouseRules.Deep.Sides[p].Razed; }
                     if (SupplyLine.Active(s)) { r.Depots[p] = SupplyLine.HasDepot(s, m.Defs, p) ? 1 : 0; r.Freights[p] = s.Peoples.Supply.FreightsCalled[p]; }
                 }
                 for (int p = 0; p < 2 && PaceSystem.On(s); p++)
@@ -560,7 +563,8 @@ namespace AgeOfVillages.Sim.Tests
                     sb.Append("| people ").Append(g.Key).Append(": sides, won; a match | ").Append(n).Append(", ").Append(Pct(g.Count(x => x.r.WinnerSide == x.p), n).Trim())
                         .Append("; Ruckus peak ").Append(Mean(r => r.RuckusPeak)).Append(", roars ").Append(Mean(r => r.Roars)).Append(", machines gone off ").Append(Mean(r => r.Blown))
                         .Append(", slings ").Append(Mean(r => r.Slings)).Append("; Groves planted ").Append(Mean(r => r.GrovesPlanted)).Append(", felled ").Append(Mean(r => r.GrovesFelled))
-                        .Append(", health given back ").Append(Mean(r => r.GroveHealed)).Append("; Depots ").Append(Mean(r => r.Depots)).Append(", freights ").Append(Mean(r => r.Freights)).Append(" |\n");
+                        .Append(", health given back ").Append(Mean(r => r.GroveHealed)).Append("; Depots ").Append(Mean(r => r.Depots)).Append(", freights ").Append(Mean(r => r.Freights))
+                        .Append("; galleries, sparks or bargains used ").Append(Mean(r => r.RaceUses)).Append(", mouths razed ").Append(Mean(r => r.Razed)).Append(" |\n");
                 }
             foreach (var g in sides.Where(x => x.r.Build[x.p] != "none").GroupBy(x => x.r.Race[x.p] + " " + x.r.Build[x.p]).OrderBy(g => g.Key, StringComparer.Ordinal))
                 sb.Append("| build ").Append(g.Key).Append(": sides, won | ").Append(g.Count()).Append(", ").Append(Pct(g.Count(x => x.r.WinnerSide == x.p), g.Count()).Trim()).Append(" |\n");

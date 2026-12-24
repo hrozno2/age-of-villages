@@ -746,7 +746,7 @@ namespace AgeOfVillages.View.Tests
         {
             if (string.IsNullOrEmpty(Folder)) Assert.Ignore("set AOV_CINE_SHOTS to a folder");
             var last = typeof(SkirmishSetup).GetProperty("Last");
-            last.SetValue(null, new SkirmishSetup { HouseRules = "stream", BigFights = false });
+            last.SetValue(null, new SkirmishSetup { HouseRules = "stream" });
             yield return Match();
             last.SetValue(null, null);
             Parts(out var runner, out var d, out var rts, out var cam);

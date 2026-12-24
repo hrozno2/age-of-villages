@@ -72,7 +72,7 @@ namespace AgeOfVillages.View
             string[] tips =
             {
                 "Average hero level, yours against theirs", "Items your heroes own, against theirs",
-                "Hero gold: purses plus what their items cost", "Lane towers standing",
+                "Hero gold: purses plus what their items cost", "Trail towers standing",
             };
             for (int i = 0; i < 4; i++)
             {

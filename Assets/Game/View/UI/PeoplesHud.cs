@@ -160,7 +160,7 @@ namespace AgeOfVillages.View
                 int space = n.IndexOf(' ');
                 return space > 0 ? n.Substring(0, space) : n;
             }
-            return "Lane " + (lane + 1);
+            return "Trail " + (lane + 1);
         }
 
         // ---- The Ruckus ----
@@ -354,10 +354,10 @@ namespace AgeOfVillages.View
             var m = runner != null ? runner.Match : null;
             if (m == null || kind != PeopleKind.Supply || m.Defs.peoples.supply.freight == null || m.Defs.train == null) return null;
             var s = m.State; var d = m.Defs; var f = d.peoples.supply.freight;
-            string where = s.Map.TownHalls.Length > 2 ? "the Spire road" : lane < s.Map.Lanes.Length && s.Map.Lanes.Length == HeroNames.LaneNames.Length ? HeroNames.LaneNames[lane] : "the lane";
+            string where = s.Map.TownHalls.Length > 2 ? "the Spire road" : lane < s.Map.Lanes.Length && s.Map.Lanes.Length == HeroNames.LaneNames.Length ? HeroNames.LaneNames[lane] : "the trail";
             var c = new CardInfo { Title = f.name + ": " + where, Icon = "boon", Gold = f.costGold };
-            c.Effects.Add("A freight runs the lane from your town, " + HudArt.Seconds(f.warningTicks) + " s after the call");
-            c.Effects.Add("Each enemy fighter or hero on the lane as it passes takes " + (d.train.damageFlat * f.trainDamagePercent / 100) + " + "
+            c.Effects.Add("A freight runs the trail from your town, " + HudArt.Seconds(f.warningTicks) + " s after the call");
+            c.Effects.Add("Each enemy fighter or hero on the trail as it passes takes " + (d.train.damageFlat * f.trainDamagePercent / 100) + " + "
                 + (d.train.damagePercent * f.trainDamagePercent / 100) + "% of its health, once");
             c.Effects.Add("Your own are waved through. One call every " + HudArt.Clock(HudArt.Seconds(f.cooldownTicks)));
             switch (SupplyLine.CheckFreight(s, d, runner.HumanPlayer, lane))

@@ -900,7 +900,7 @@ namespace AgeOfVillages.Sim.Tests
             var g = CampaignGame.New(d, 3, "compact");
             g.Attack(T(d, "t02"));
             var setup = g.State.Pending.ToMatchSetup(0);
-            var plain = new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.Splitwater, setup.Seed), Seed = setup.Seed, TeamSize = setup.TeamSize }, defs);
+            var plain = new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.Splitwater, setup.Seed), Seed = setup.Seed, TeamSize = setup.TeamSize, HouseRules = Stream.Id }, defs);
             var m = new Match(setup, defs);
             Assert.AreEqual(plain.State.Players[0].Gold + 150 * 1000, m.State.Players[0].Gold, "extra starting gold");
             int saloon = TestWorld.Def(m, "saloon");
@@ -908,7 +908,7 @@ namespace AgeOfVillages.Sim.Tests
             Assert.AreEqual(Count(plain, 0) + 1, Count(m, 0), "a free saloon, complete");
             Assert.AreEqual(5, CampaignMatchHook.WavePercent(m.State, 0), "fords gives the attacker a wave bonus");
             Assert.AreNotEqual(plain.Checksum(), m.Checksum());
-            var none = new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.Splitwater, setup.Seed), Seed = setup.Seed, TeamSize = setup.TeamSize, Bonuses = new MatchBonus[2] }, defs);
+            var none = new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.Splitwater, setup.Seed), Seed = setup.Seed, TeamSize = setup.TeamSize, HouseRules = Stream.Id, Bonuses = new MatchBonus[2] }, defs);
             Assert.AreEqual(plain.Checksum(), none.Checksum(), "no bonus changes nothing");
         }
 
@@ -955,6 +955,36 @@ namespace AgeOfVillages.Sim.Tests
             Assert.Greater(b.MaxHp * 100, a.MaxHp * 135);
             Assert.Greater(b.Damage * 100, a.Damage * 125);
             Assert.AreEqual(0, CampaignMatchHook.WavePercent(boosted.State, 0), "spent on the first wave");
+        }
+
+        [Test] public void InTheCoreGameTheFirstSoldiersAreStrongerAndOnlyThey()
+        {
+            Match Make(MatchBonus bonus) { return new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.Badlands, 1), Seed = 1, TeamSize = 5, HouseRules = Stream.Id, Bonuses = new[] { bonus, null } }, TestWorld.LoadDefs()); }
+            int Next(Match m, int sent)
+            {
+                var post = m.State.Buildings.Find(b => m.Defs.buildings[b.Def].id == "sheriff");
+                m.State.HouseRules.BoardSent[0] = sent;
+                return Stream.Field(m.State, m.Defs, post, 0, DefIndex.Unit(m.Defs, "deputy")).MaxHp;
+            }
+            var plain = Make(new MatchBonus { FreeBuildings = new[] { "sheriff" } });
+            var boosted = Make(new MatchBonus { FreeBuildings = new[] { "sheriff" }, FirstWavePercent = 50 });
+            int first = plain.Defs.houseRules.stream.firstSoldiers;
+            Assert.AreEqual(Next(plain, 0) * 3 / 2, Next(boosted, 0), 1, "the first");
+            Assert.Greater(Next(boosted, first - 1), Next(plain, first - 1), "the last of them");
+            Assert.AreEqual(Next(plain, first), Next(boosted, first), "the next is an ordinary one");
+        }
+
+        [Test] public void EveryBuildingACampaignGivesStandsInTheCoreGame()
+        {
+            var ids = new HashSet<string>();
+            foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(System.IO.File.ReadAllText("Assets/Game/Data/Resources/campaign.json"), "\"(?:freeBuilding|buyBuilding)\": \"(\\w+)\"|\"freeBuildings\": \\[([^\\]]*)\\]"))
+                foreach (var id in (m.Groups[1].Value + "," + m.Groups[2].Value.Replace("\"", "")).Split(',')) if (id.Trim().Length > 0) ids.Add(id.Trim());
+            Assert.Greater(ids.Count, 2);
+            foreach (var id in ids)
+            {
+                var m = new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.Badlands, 1), Seed = 1, TeamSize = 5, HouseRules = Stream.Id, Bonuses = new[] { new MatchBonus { FreeBuildings = new[] { id } }, null } }, TestWorld.LoadDefs());
+                Assert.IsTrue(m.State.Buildings.Exists(b => b.Owner == 0 && b.Complete && m.Defs.buildings[b.Def].id == id), id);
+            }
         }
     }
 }

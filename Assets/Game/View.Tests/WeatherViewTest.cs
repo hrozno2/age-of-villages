@@ -39,7 +39,7 @@ namespace AgeOfVillages.View.Tests
         public IEnumerator RainFadesInAndOutInOneRenderer()
         {
             // The skirmish's route: the setup the menu leaves behind is what the runner starts the match from.
-            SetLast(new SkirmishSetup { Layout = MapLayout.OneLane, Weather = "rain" });
+            SetLast(new SkirmishSetup { HouseRules = "", Layout = MapLayout.OneLane, Weather = "rain" });
             yield return MatchScene.Load();
             yield return SimWait.SceneStarted();
             var runner = Object.FindAnyObjectByType<MatchRunner>();

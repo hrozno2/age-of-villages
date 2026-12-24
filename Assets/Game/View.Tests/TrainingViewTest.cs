@@ -115,7 +115,7 @@ namespace AgeOfVillages.View.Tests
                 if (!string.IsNullOrEmpty(t.text) && Shown(t) && t.resolvedStyle.fontSize < 12.9f) problems.Add(t.name + " '" + t.text + "' is " + t.resolvedStyle.fontSize + " px" + at);
         }
 
-        static readonly string[] Missions = { "hero", "soldiers", "workers", "items", "defence", "builds", "harbour" };
+        static readonly string[] Missions = { "hero", "soldiers", "workers", "items", "defence", "builds" };
 
         // The real key. A test window is never in front, so for the press the keyboard goes to the game all the same.
         static IEnumerator PressEscape()
@@ -254,7 +254,6 @@ namespace AgeOfVillages.View.Tests
             var root = menu.GetComponent<UIDocument>().rootVisualElement;
             foreach (var m in TrainingProgress.Missions(DefsLoader.Load())) Assert.IsNotNull(root.Q<Button>("lesson-" + m.id), m.id);
             Assert.IsNull(root.Q<Button>("lesson-powers"), "a slot is not shown");
-            Assert.IsNull(root.Q<Button>("lesson-harbour"), "the campaign's own battle is not in the list");
             Click(root, "lesson-hero");
             yield return WaitForMatch();
             var runner = Object.FindAnyObjectByType<MatchRunner>();

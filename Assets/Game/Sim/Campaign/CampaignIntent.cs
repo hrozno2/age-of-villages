@@ -36,6 +36,15 @@ namespace AgeOfVillages.Sim.Campaign
             return AttackChance(b);
         }
 
+        /// <summary>The strength an attack on this territory meets: the player's own land against a rival, any other against the player.</summary>
+        public int DefenceOf(int territory)
+        {
+            int from = Player;
+            if (Owner(territory) == Player) for (int f = 0; f < FactionCount; f++) if (IsRival(f)) { from = f; break; }
+            Strength(MakeBattle(from, territory, 0, from == Player ? State.Factions[from].Helper : -1, -1), out _, out int defend);
+            return defend;
+        }
+
         bool Worth(int f, int t)
         {
             if (t < 0 || t >= TerritoryCount) return false;

@@ -40,20 +40,26 @@ namespace AgeOfVillages.Sim
             StreamGlacians.Step(s, d);
             StreamAncients.Step(s, d);
             StreamHags.Step(s, d);
+            StreamDeep.Step(s);
         }
 
         /// <summary>Ticks a soldier building of the player waits between two soldiers, after its build's change.</summary>
-        public static int Wait(MatchState s, GameDefs d, int player, int unit, int ticks) { return StreamOrcs.Wait(s, d, player, ticks); }
+        public static int Wait(MatchState s, GameDefs d, int player, int unit, int ticks) { return StreamHags.Wait(s, d, player, StreamOrcs.Wait(s, d, player, ticks)); }
 
         /// <summary>A soldier just left its building.</summary>
-        internal static void Sent(MatchState s, GameDefs d, Building from, Unit soldier) { StreamGlacians.Sent(s, d, from, soldier); }
+        internal static void Sent(MatchState s, GameDefs d, Building from, Unit soldier)
+        {
+            StreamAncients.Sent(s, d, from, soldier);
+            StreamGlacians.Sent(s, d, from, soldier);
+        }
+
+        internal static bool Apply(MatchState s, GameDefs d, Command c) { return StreamGlacians.Apply(s, d, c) || StreamHags.Apply(s, d, c); }
 
         /// <summary>The people's computer player: its own mechanic's commands.</summary>
         internal static void Bot(MatchState s, GameDefs d, int player, System.Collections.Generic.List<Command> output)
         {
             StreamElves.Bot(s, d, player, output);
             StreamGlacians.Bot(s, d, player, output);
-            StreamAncients.Bot(s, d, player, output);
             StreamHags.Bot(s, d, player, output);
         }
     }

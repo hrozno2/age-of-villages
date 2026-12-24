@@ -19,7 +19,8 @@ namespace AgeOfVillages.Sim
     /// <summary>An upgrade being researched.</summary>
     public sealed class UpgradeJob
     {
-        public int Player, Upgrade, BuildingId, Ticks;
+        public int Player, BuildingId, Ticks;
+        [SaveDef(DefList.Upgrade)] public int Upgrade;
     }
 
     /// <summary>Researches an upgrade at the player's building.</summary>

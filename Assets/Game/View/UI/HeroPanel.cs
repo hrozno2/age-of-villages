@@ -102,7 +102,7 @@ namespace AgeOfVillages.View
                 case HeroMode.Rotate: return "Joining a fight";
                 case HeroMode.Group: return "Waiting for the creeps";
                 case HeroMode.Jungle: return "Clearing a camp";
-                default: return "Pushing the lane";
+                default: return "Pushing the trail";
             }
         }
 

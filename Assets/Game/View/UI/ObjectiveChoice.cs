@@ -11,7 +11,7 @@ namespace AgeOfVillages.View
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static class ObjectiveChoice
     {
-        public const string ResourceName = "objectives", PrefKey = "objective", Off = "off";
+        public const string ResourceName = "objectives", Off = "off";
 
         /// <summary>Tests: wins over the saved setting while set.</summary>
         public static string Override;
@@ -22,13 +22,6 @@ namespace AgeOfVillages.View
         // Loaded before any scene, so a save restored before the HUD exists still finds its objective's defs.
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void LoadEarly() { Ensure(); }
-
-        /// <summary>The skirmish setup's saved choice: "fights" (the start) or "off".</summary>
-        public static string Setting
-        {
-            get { return PlayerPrefs.GetString(PrefKey, ObjectiveSystem.Fights); }
-            set { PlayerPrefs.SetString(PrefKey, value == Off ? Off : ObjectiveSystem.Fights); }
-        }
 
         /// <summary>Loads the defs once (a broken file leaves objectives off and says why in the log).</summary>
         public static ObjectiveDefs Ensure()
@@ -48,7 +41,7 @@ namespace AgeOfVillages.View
         {
             Ensure();
             if (MatchLaunch.Tutorial) return null;
-            string v = Override ?? (SkirmishSetup.Last != null ? SkirmishSetup.Last.BigFights ? ObjectiveSystem.Fights : Off : Off);
+            string v = Override ?? Off;
             return string.IsNullOrEmpty(v) || v == Off ? null : v;
         }
 

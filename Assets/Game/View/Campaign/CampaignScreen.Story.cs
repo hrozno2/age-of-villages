@@ -80,7 +80,7 @@ namespace AgeOfVillages.View
         {
             var parts = new List<string>();
             if (tr.StartGold > 0) parts.Add("+" + tr.StartGold + " gold at the start of every battle");
-            if (tr.WavePercent > 0) parts.Add("first wave " + tr.WavePercent + "% stronger");
+            if (tr.WavePercent > 0) parts.Add("first soldiers " + tr.WavePercent + "% stronger");
             if (!string.IsNullOrEmpty(tr.FreeBuilding)) parts.Add("a " + tr.FreeBuilding + " standing ready");
             string s = string.Join(", ", parts);
             return s.Length > 0 ? char.ToUpperInvariant(s[0]) + s.Substring(1) : s;
@@ -90,7 +90,7 @@ namespace AgeOfVillages.View
         {
             var parts = new List<string>();
             if (b.StartGold > 0) parts.Add("+" + b.StartGold + " gold");
-            if (b.WavePercent > 0) parts.Add("first wave +" + b.WavePercent + "%");
+            if (b.WavePercent > 0) parts.Add("first soldiers +" + b.WavePercent + "%");
             foreach (var id in b.FreeBuildings) parts.Add("a " + id);
             return parts.Count == 0 ? "nothing" : string.Join(", ", parts);
         }
@@ -194,8 +194,7 @@ namespace AgeOfVillages.View
                 row.Add(new CampaignIcon("dread"));
             MenuUi.Text("Dread", "campaign-row__label", row);
                 row.Add(new CampaignMeter { Value = game.Rules.DreadCap > 0 ? game.Dread / (float)game.Rules.DreadCap : 0f });
-                int taken = game.UnityCount(UnityState.Taken);
-                MenuUi.Text(game.Dread + " of " + game.Rules.DreadCap + "   +" + (game.Rules.DreadPerTurn + game.Rules.DreadPerTaken * taken) + " a turn", "campaign-row__value", row, "campaign-banner-dread-value");
+                MenuUi.Text(game.Dread + " of " + game.Rules.DreadCap + "   +" + game.DreadRise + " a turn", "campaign-row__value", row, "campaign-banner-dread-value");
                 MenuUi.Text(game.BannerFlying ? "Under the Banner a full Dread no longer ends the campaign, but the Pact fights harder the higher it stands."
                     : game.LastMarch ? "The Dread is full, and the road to the Spire lies open. March with whoever came, or keep gathering the rest."
                     : !game.Strict ? "At " + game.Rules.DreadCap + " the road to the Spire opens for a last march, with whichever nations have joined you by then. The Pact is at its strongest there."
