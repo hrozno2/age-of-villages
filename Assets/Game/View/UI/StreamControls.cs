@@ -46,6 +46,11 @@ namespace AgeOfVillages.View
             strip.pickingMode = PickingMode.Position;
             var head = HudArt.Box("core-trails__head", strip);
             HudArt.Text("All soldiers", "core-trails__caption", head);
+            groups = Small(head, "soldiers-groups", "", () => InGroups(true));
+            nonstop = Small(head, "soldiers-nonstop", "", () => InGroups(false));
+            foreach (var bt in new[] { groups, nonstop }) { bt.AddToClassList("core-trails__lane"); bt.AddToClassList("core-trails__pace"); bt.style.paddingLeft = bt.style.paddingRight = 2; }
+            nonstop.tooltip = "Every soldier walks straight on to the enemy, and whoever waits now sets off at once";
+            shownLeft = -1;
             var board = Small(head, "board-open", "Board (B)", StreamBoard.Toggle);
             board.AddToClassList("core-trails__board");
             board.tooltip = "Every soldier building, its trail, level and upgrades, and every upgrade, in one window";
@@ -60,12 +65,6 @@ namespace AgeOfVillages.View
                 shownCounts[l] = -1;
                 stripLanes.Add(bt);
             }
-            var pace = HudArt.Box("core-trails__lanes", strip);
-            groups = Small(pace, "soldiers-groups", "", () => InGroups(true));
-            nonstop = Small(pace, "soldiers-nonstop", "", () => InGroups(false));
-            foreach (var bt in new[] { groups, nonstop }) { bt.AddToClassList("core-trails__lane"); bt.AddToClassList("core-trails__pace"); }
-            nonstop.tooltip = "Every soldier walks straight on to the enemy, and whoever waits now sets off at once";
-            shownLeft = -1;
             HudArt.Box("core-trails__tools", strip, ToolsSlot);
             strip.style.display = DisplayStyle.None;
             HoverCard.Tooltips(strip);
@@ -257,7 +256,7 @@ namespace AgeOfVillages.View
             int left = on ? StreamGroups.SecondsLeft(s, d) : 0;
             if (left == shownLeft) return;
             shownLeft = left;
-            groups.Q<Label>().text = on ? "Groups  " + left + " s" : "Groups (N)";
+            groups.Q<Label>().text = on ? "Groups " + left + " s" : "Groups (N)";
             nonstop.Q<Label>().text = on ? "Nonstop (N)" : "Nonstop";
             groups.EnableInClassList("current", on);
             nonstop.EnableInClassList("current", !on);

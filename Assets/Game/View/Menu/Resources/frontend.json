@@ -96,8 +96,7 @@
   "keys": [
     { "id": "esc", "name": "Esc", "line": "Close what is open, or pause and save in a match" },
     { "id": "build", "name": "F1 - F4   1 - 9", "line": "Building tabs, and the buildings on them" },
-    { "id": "panels", "name": "B   G   I", "line": "Town board, Hero Shop, statistics" },
-    { "id": "groups", "name": "N", "line": "Soldiers set off in groups, or nonstop" },
+    { "id": "panels", "name": "B   G   I   N", "line": "Town board, Hero Shop, statistics, groups or nonstop" },
     { "id": "score", "name": "Tab   Space   F", "line": "Hold for the scoreboard; next hero; follow that hero" },
     { "id": "group", "name": "Double-click   drag", "line": "Pick all buildings of a kind, or those in a box" },
     { "id": "delete", "name": "Delete", "line": "Cancel or tear down the building you picked" },

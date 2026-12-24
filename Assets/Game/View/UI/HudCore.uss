@@ -198,12 +198,12 @@
 .hud--core #town-board .trade-button.current .trade-button__text, .hud--core .core-trails__lane.current .trade-button__text, .hud--core #group-card .trade-button.current .trade-button__text { color: #231405; }
 
 /* ---------- The trail block at the bar's right end: every soldier building's trail, each with its soldiers ---------- */
-.hud--core .core-trails { flex-shrink: 0; flex-direction: column; width: 252px; margin: 0 0 0 6px; padding: 3px 6px; }
+.hud--core .core-trails { flex-shrink: 0; flex-direction: column; width: 360px; margin: 0 0 0 6px; padding: 3px 6px; }
 .core-trails__head { flex-direction: row; align-items: center; justify-content: space-between; height: 22px; }
 .core-trails__caption { margin: 0; padding: 0; font-size: 13px; -unity-font-style: bold; color: var(--brass-light); }
 .core-trails__lanes { flex-direction: row; margin: 3px 0 0 0; }
 .core-trails .core-trails__lane {
-    width: 57px;
+    width: 83px;
     height: 38px;
     min-height: 38px;
     flex-direction: column;
@@ -212,7 +212,7 @@
     align-items: center;
     margin: 0 3px 0 0;
 }
-.core-trails .core-trails__pace { width: 117px; height: 25px; min-height: 25px; }
+.core-trails .core-trails__pace { width: 90px; height: 22px; margin: 0; flex-shrink: 0; }
 .core-trails__count { margin: 0; padding: 0; font-size: 15px; -unity-font-style: bold; color: var(--text-bright); -unity-text-align: middle-center; }
 .core-trails .core-trails__lane.current .core-trails__count { color: #22160D; }
 .core-trails__tools { flex-direction: row; margin: 4px 0 0 0; height: 26px; }
