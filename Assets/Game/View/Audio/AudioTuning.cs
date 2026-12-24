@@ -115,6 +115,8 @@ namespace AgeOfVillages.View
         public int shortageTicks = 400;
         /// <summary>Gold (milli) gained in a tick that rings the coins, and spent by the player's own order that rings the till.</summary>
         public int coinsAt = 150000, tillAt = 20000;
+        /// <summary>Ticks between a choice opening (a play style, a pair, a perk) and its tone.</summary>
+        public int choiceTicks = 20;
         /// <summary>One shot in this many at a building also ricochets.</summary>
         public int ricochetOneIn = 5;
     }

@@ -744,7 +744,8 @@ namespace AgeOfVillages.View
 
         // Panels that open and close by a class: the drawer sound when one appears or goes. Watched from here, so the
         // screens need no sound code of their own.
-        static readonly string[] PanelNames = { "info-card", "board-panel", "shop-panel", "path-picker", "town-plan", "stats-board", "pause-menu", "peoples-panel", "lattice-panel" };
+        static readonly string[] PanelNames = { "info-card", "board-panel", "shop-panel", "path-picker", "town-plan", "stats-board", "pause-menu", "peoples-panel", "lattice-panel",
+            "town-board", "build-board", "bargain-window", "selection-slot", "town-drawer" };
         readonly VisualElement[] panels = new VisualElement[PanelNames.Length];
         readonly bool[] panelOpen = new bool[PanelNames.Length];
         double nextPanelLook, quietUntil;

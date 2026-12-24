@@ -3,8 +3,8 @@ using System;
 namespace AgeOfVillages.View
 {
     /// <summary>
-    /// The core game's own effects: its machines and beasts, what the Prospector, the Sapper and Sawbones fight with,
-    /// the big moments and two hero powers. Same rules as the rest of <see cref="Synth"/>; a moment is one short sign, never a tune.
+    /// The core game's own effects: its machines and beasts, what the Prospector, the Sapper and Sawbones fight with, the
+    /// big moments, two hero powers, a waiting choice and a finished lesson. Same rules as the rest of <see cref="Synth"/>; a moment is one short sign, never a tune.
     /// </summary>
     public static partial class Synth
     {
@@ -32,6 +32,8 @@ namespace AgeOfVillages.View
                 case Sound.BargainDue: return Bargain(rate, ref r, 155.56f * (1f + 0.004f * k));
                 case Sound.Whirl: return Whirl(rate, ref r, k);
                 case Sound.Fumes: return Fumes(rate, ref r, k);
+                case Sound.ChoiceWaits: return ChoiceWaits(rate, ref r, k);
+                case Sound.LessonDone: return LessonDone(rate, ref r, k);
                 default: return null;
             }
         }
@@ -256,6 +258,29 @@ namespace AgeOfVillages.View
             Shatter(x, 0.01f, 14, rate, ref rng, 1f);
             Sweep(x, 0.1f, 1.35f, rate, ref rng, 2400f, 1100f * (1f + 0.08f * k), 0.7f, 0.35f);
             Drops(x, 0.2f, 1.3f, 16, rate, ref rng, 260f, 620f, 0.3f);
+            return x;
+        }
+
+        // ---------------- A choice, a lesson ----------------
+
+        /// <summary>A choice waits: two soft strings.</summary>
+        static float[] ChoiceWaits(int rate, ref Rng rng, float k)
+        {
+            var x = Buf(rate, 1.1f);
+            Dsp.Pluck(x, (int)(0.003f * rate), rate, 293.66f * (1f + 0.003f * k), 1f, 0.6f, 0.4f, 1.2f, 0.22f, ref rng);
+            Dsp.Pluck(x, (int)(0.028f * rate), rate, 440f * (1f + 0.003f * k), 1f, 0.45f, 0.4f, 1.2f, 0.22f, ref rng);
+            Dsp.Reverb(x, rate, 0.8f, 0.5f, 0.15f);
+            return x;
+        }
+
+        /// <summary>A lesson is done: two strummed chords, and the second is home.</summary>
+        static float[] LessonDone(int rate, ref Rng rng, float k)
+        {
+            var x = Buf(rate, 2.4f);
+            float[] notes = { 110f, 220f, 277.18f, 329.63f, 146.83f, 220f, 293.66f, 369.99f };
+            for (int n = 0; n < notes.Length; n++)
+                Dsp.Pluck(x, (int)((0.003f + 0.03f * (n % 4) + 0.5f * (n / 4)) * rate), rate, notes[n] * (1f + 0.002f * k), n < 4 ? 0.5f : 1.7f, n < 4 ? 0.7f : 1f, 0.55f, 1.8f, 0.18f, ref rng);
+            Dsp.Reverb(x, rate, 0.9f, 0.45f, 0.2f);
             return x;
         }
     }

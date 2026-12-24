@@ -321,5 +321,20 @@ namespace AgeOfVillages.View.Tests
             shop.Add(new ShopEvent { Kind = ShopEventKind.Finished, Player = 0, Item = 5 });
             Assert.AreEqual("", Ids(Hear()), "once");
         }
+
+        [Test]
+        public void AWaitingChoiceGivesOneToneOnce()
+        {
+            Start();
+            string Wait(int ticks) { var l = new List<AudioEvent>(); for (int i = 0; i < ticks; i++) { s.Tick++; l.AddRange(Hear()); } return Ids(l.Where(e => Synth.BusOf(e.Sound) == Bus.Ui)); }
+            Assert.AreEqual(BoardChoice.Build, BuildBoard.Open(s, d, 0));
+            Assert.AreEqual("ui.choice", Wait(600), "the play style");
+            s.HouseRules.BoardPick[0] = 0;
+            Assert.AreEqual("", Wait(600), "picked");
+            s.Tech.Players[0].HallTier = 2;
+            Assert.AreEqual(BoardChoice.Town, BuildBoard.Open(s, d, 0));
+            Assert.AreEqual("", Wait(10), "the hall's own bells ring first");
+            Assert.AreEqual("ui.choice", Wait(600), "the first pair");
+        }
     }
 }

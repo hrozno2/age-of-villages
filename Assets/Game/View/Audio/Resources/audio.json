@@ -49,6 +49,7 @@
   "attackAlertTicks": 200,
   "coinsAt": 150000,
   "tillAt": 20000,
+  "choiceTicks": 20,
   "ricochetOneIn": 5
  },
  "maps": [
@@ -782,6 +783,26 @@
    "spatial": false,
    "pitchSpread": 0.02,
    "jitter": 0.0
+  },
+  {
+   "id": "ui.choice",
+   "gain": 0.18,
+   "maxVoices": 1,
+   "minInterval": 1,
+   "priority": 6,
+   "spatial": false,
+   "pitchSpread": 0,
+   "jitter": 0
+  },
+  {
+   "id": "ui.lesson",
+   "gain": 0.21,
+   "maxVoices": 1,
+   "minInterval": 1,
+   "priority": 6,
+   "spatial": false,
+   "pitchSpread": 0,
+   "jitter": 0
   },
   {
    "id": "well.wash",

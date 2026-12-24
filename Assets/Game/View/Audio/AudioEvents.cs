@@ -48,6 +48,8 @@ namespace AgeOfVillages.View
         readonly List<int> asked = new List<int>(); // items the player picked himself that are not made yet
         bool sundown;
         int goldSeen, attackAlertAt = Never;
+        BoardChoice choice;
+        int choiceAt;
         public int HumanPlayer;
         /// <summary>The camera's focus: footsteps, hooves, hammering and fires are sampled from the nearest source to it.</summary>
         public Vector3 Focus;
@@ -99,6 +101,7 @@ namespace AgeOfVillages.View
             handSeen = s.Hand.Total;
             shopSeen = s.Shop != null ? s.Shop.Total : 0;
             asked.Clear();
+            choice = BoardChoice.None;
             sundown = s.Lane.Sundown;
             rumbleAt = Never;
             goldSeen = humanPlayer < s.Players.Length ? s.Players[humanPlayer].Gold : 0;
@@ -454,6 +457,11 @@ namespace AgeOfVillages.View
                 else if (Ordered && !townBuys && goldSeen - gold >= mv.tillAt) Add(into, Sound.Purchase, Vector3.zero, true, 2300 + s.Tick % 17);
                 goldSeen = gold;
             }
+
+            // A choice that waits gives one soft tone, once: a moment after it opens, so that the hall's own bells come first.
+            var open = BuildBoard.Open(s, d, HumanPlayer);
+            if (open != choice) { choice = open; choiceAt = s.Tick + mv.choiceTicks; }
+            if (choice != BoardChoice.None && s.Tick == choiceAt) Add(into, Sound.ChoiceWaits, Vector3.zero, true, 2500);
 
             CollectWorld(m, into);
         }
