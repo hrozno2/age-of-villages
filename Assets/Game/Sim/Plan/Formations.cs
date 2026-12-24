@@ -97,7 +97,7 @@ namespace AgeOfVillages.Sim
                 if (h.Mode == HeroMode.Lane && t.HasWalk)
                 {
                     long walk = d.plan.minWalk;
-                    var gp = Stream.At(s, d, goal);
+                    var gp = Geo.TileCenter(goal.Origin);
                     // Only a walk toward the enemy advances; a hero heading home never pulls its wave back.
                     advancing = Geo.DistSq(hu.Pos, t.WalkTo) >= walk * walk && Geo.DistSq(t.WalkTo, gp) < Geo.DistSq(hu.Pos, gp);
                 }

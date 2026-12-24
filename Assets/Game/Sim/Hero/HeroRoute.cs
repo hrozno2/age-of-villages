@@ -45,7 +45,7 @@ namespace AgeOfVillages.Sim
 
         /// <summary>
         /// Where a recalled hero lands: walking the ring 2 tiles outside the hall footprint from position
-        /// Slot * ringLength / TeamSize (in the core game half a ring on for the far town), the centre of the first in-bounds tile with no building and no other living hero
+        /// Slot * ringLength / TeamSize, the centre of the first in-bounds tile with no building and no other living hero
         /// of its team on it; the builder's start tile when none is free.
         /// </summary>
         public static Vec2i ArrivalPoint(MatchState s, GameDefs d, HeroState h)
@@ -55,7 +55,7 @@ namespace AgeOfVillages.Sim
             int x0 = o.X - 2, y0 = o.Y - 2, x1 = o.X + hall.width + 1, y1 = o.Y + hall.height + 1;
             int w = x1 - x0, ht = y1 - y0, ring = 2 * (w + ht);
             int size = s.TeamSize < 1 ? 1 : s.TeamSize;
-            int start = h.Slot * ring / size + (Stream.Turn(s, d, h.Owner) < 0 ? ring / 2 : 0); // the core game: the same side of both halls
+            int start = h.Slot * ring / size + (Stream.Turn(s, d, h.Owner) < 0 ? ring / 2 : 0); // the same side of both halls
             int first = Teams.First(s, h.Owner);
             for (int k = 0; k < ring; k++)
             {

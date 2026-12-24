@@ -157,13 +157,15 @@ namespace AgeOfVillages.Sim
 
         // Breadth-first from the builder's tile to the nearest walkable tile beside the site; ties go to search order.
         // The path starts with the builder's own tile, so a builder caught between tiles first returns to its centre.
-        // In the core game one caught between tiles walks on to the tile ahead, and the far town looks the other way round.
+        // The core game: it walks on to the tile ahead instead. (On the very edge of a tile only a builder walking towards the
+        // map's first corner stepped back, so one town's builder lost time and the other's did not.)
         static List<TilePos> FindPath(MatchState s, GameDefs d, Builder b, System.Func<int, int, bool> fits)
         {
             var map = s.Map;
             int w = map.Width;
-            int sx = b.Pos.X / Geo.Tile, sy = b.Pos.Y / Geo.Tile, turn = Stream.Turn(s, d, b.Owner);
-            if (Stream.On(s) && b.Path != null && b.PathIndex < b.Path.Count && Placement.Walkable(s, b.Path[b.PathIndex].X, b.Path[b.PathIndex].Y)) { sx = b.Path[b.PathIndex].X; sy = b.Path[b.PathIndex].Y; }
+            var from = new TilePos(b.Pos.X / Geo.Tile, b.Pos.Y / Geo.Tile);
+            if (Stream.On(s) && b.Path != null && b.PathIndex < b.Path.Count && Placement.Walkable(s, b.Path[b.PathIndex].X, b.Path[b.PathIndex].Y)) from = b.Path[b.PathIndex];
+            int sx = from.X, sy = from.Y, turn = Stream.Turn(s, d, b.Owner);
             if (!map.InBounds(sx, sy)) return null;
 
             var parent = new int[w * map.Height];

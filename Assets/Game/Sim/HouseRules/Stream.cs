@@ -140,10 +140,13 @@ namespace AgeOfVillages.Sim
 
         public static bool On(MatchState s) { return HouseRules.On(s, HouseRule.Stream); }
 
-        /// <summary>-1 in the core game for the town past the middle of the map, which looks for things the other way round, so that both towns find the same places; else 1.</summary>
-        internal static int Turn(MatchState s, GameDefs d, int player) { return On(s) ? Land.SideOf(s, d, player) : 1; }
+        /// <summary>
+        /// Fair corners: the map is the same turned half round, so of two towns the one past its middle looks for places the
+        /// other way round (-1) and both find the same ones. 1 for the other town, with more towns and in the older game.
+        /// </summary>
+        internal static int Turn(MatchState s, GameDefs d, int player) { return On(s) && s.Players.Length == 2 ? Land.SideOf(s, d, player) : 1; }
 
-        /// <summary>The middle tile of the owner's building; of two, the one nearer the middle of the map.</summary>
+        /// <summary>The middle tile of the owner's building; where two are in the middle, the one towards the enemy.</summary>
         internal static TilePos Middle(MatchState s, GameDefs d, int owner, TilePos origin, int width, int height)
         {
             int less = Turn(s, d, owner) < 0 ? 1 : 0;
@@ -472,9 +475,6 @@ namespace AgeOfVillages.Sim
             return kind == null ? better : better + StreamKinds.SchoolPercent(s, d, b.Owner, kind.school) + StreamUpgrades.Percent(s, d, b.Owner, kind, stat);
         }
 
-        /// <summary>Where a building stands: its middle in the core game, the middle of its near corner's tile in the older one.</summary>
-        internal static Vec2i At(MatchState s, GameDefs d, Building b) { return On(s) ? Gathering.Centre(d, b) : Geo.TileCenter(b.Origin); }
-
         internal static TilePos Door(MatchState s, GameDefs d, Building b) { return Middle(s, d, b.Owner, b.Origin, d.buildings[b.Def].width, d.buildings[b.Def].height); }
 
         /// <summary>
@@ -558,7 +558,7 @@ namespace AgeOfVillages.Sim
                 Building own = null;
                 foreach (var b in s.Buildings) if (b.Owner == player && b.Lane == lane && b.Hp > 0 && d.buildings[b.Def].laneTier > 0 && (own == null || d.buildings[b.Def].laneTier < d.buildings[own.Def].laneTier)) own = b;
                 if (own == null) continue;
-                var at = Gathering.Centre(d, own);
+                var at = Geo.TileCenter(own.Origin);
                 int theirs = 0, ours = 0;
                 foreach (var u in s.Units)
                 {

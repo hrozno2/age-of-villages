@@ -46,7 +46,7 @@ namespace AgeOfVillages.Sim
                         nearest = i; nearestDist = dist;
                     }
                     t.Need[k] = need;
-                    t.FightAt[k] = nearest >= 0 ? s.Units[nearest].Pos : Stream.At(s, d, front);
+                    t.FightAt[k] = nearest >= 0 ? s.Units[nearest].Pos : Geo.TileCenter(front.Origin);
                 }
         }
 

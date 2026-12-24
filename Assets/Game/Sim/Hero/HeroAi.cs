@@ -349,7 +349,7 @@ namespace AgeOfVillages.Sim
             if (r == null || r.waitReach <= 0 || !TownPlan.Active(s, d) || lane != h.Lane) return false;
             var goal = Lanes.NextEnemyStructure(s, d, h.Owner, lane);
             if (goal == null || Defence.InZone(s, d, h.Owner, hero.Pos)) return false;
-            var gp = Stream.At(s, d, goal);
+            var gp = Geo.TileCenter(goal.Origin);
             long heroToGoal = Geo.DistSq(hero.Pos, gp), leashSq = (long)r.leash * r.leash, best = long.MaxValue;
             for (int i = 0; i < s.Units.Count; i++)
             {
