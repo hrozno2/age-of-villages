@@ -58,3 +58,8 @@ the splash they always had unless they stand by a running Generator; the trails'
 - One glow in four colours instead of four different figures (steel, barrel, coil, lance).
 - Extra soldiers leave by the door of the building that gains (a Jail's four Deputies come out of the Jail).
 - A Grove mends its tower 1% every two seconds, not at the soldiers' 8% a second, which no attack could beat.
+
+## Measured
+30 bot matches (seeds 1 to 30, Badlands, Humans, seats swapped) before and after, on the same base: links working a town at the end
+14.4 and 28.6; median length 40 and 33 minutes; matches that ran to the 40-minute end 19 and 13; seats won 13:17 and 12:17 with
+a draw; builds won Iron Horse 13 and 12 of 20, Medicine Show 11 and 11 of 16, Open Range 6 and 6 of 24.
