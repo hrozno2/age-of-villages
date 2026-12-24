@@ -50,8 +50,6 @@ namespace AgeOfVillages.View
             return new Info { Heading = "Back in the saddle", Title = "The saved match", Line = line, Tip = NextTip(), Objective = "Pick up where you left off." };
         }
 
-        const float MapWide = 380f;
-
         public static VisualElement Build(VisualElement host, Info info)
         {
             var card = MenuUi.Box("menu-card fe-sheet fe-loading", host, "menu-loading");
@@ -64,17 +62,7 @@ namespace AgeOfVillages.View
             var body = MenuUi.Box("fe-loading__body", card);
             var frame = MenuUi.Box("fe-map-big fe-loading__map", body);
             var pic = MenuUi.Box("fe-map-big__pic", frame);
-            if (info.HasMap)
-            {
-                Texture2D tex = null;
-                try { tex = MapPreview.Make(info.Layout, info.Seed, 360); } catch (System.Exception e) { Debug.LogWarning(e.Message); }
-                if (tex != null)
-                {
-                    pic.style.backgroundImage = new StyleBackground(tex);
-                    frame.style.height = MapWide * tex.height / Mathf.Max(1, tex.width); // the frame fits the picture
-                    card.RegisterCallback<DetachFromPanelEvent>(_ => Object.Destroy(tex));
-                }
-            }
+            if (info.HasMap) MapPicture.Show(pic, info.Layout, info.Seed);
             else
             {
                 var seal = new FactionEmblem("any");
