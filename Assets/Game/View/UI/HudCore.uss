@@ -260,19 +260,54 @@
 .bb-button.bb-button--ready.bb-button--bright { background-color: #9A6420; border-color: #FFF0B8; scale: 1.05 1.05; }
 .bb-button.bb-button--open { border-color: var(--brass-light); }
 
-.build-board { position: absolute; top: 90px; right: 8px; width: 720px; max-height: 680px; padding: 6px 8px; flex-direction: column; }
-.build-board__head { margin-top: 0; flex-shrink: 0; }
-.build-board__title { color: var(--brass-light); -unity-font-style: bold; }
-.build-board__final { margin: 1px 0 0 0; padding: 0; font-size: 14px; color: #F7ECD2; flex-shrink: 0; }
-.build-board__scroll { flex-shrink: 1; margin-top: 4px; }
-.build-board__cols { flex-direction: row; }
-.bb-col { flex-grow: 1; flex-basis: 0; flex-shrink: 1; margin: 0 3px; padding: 3px 4px 4px 4px; border-width: 1px; border-color: rgba(201, 160, 67, 0.25); border-radius: 3px; background-color: rgba(0, 0, 0, 0.18); }
-.bb-col.bb-col--chosen { border-color: var(--brass-light); background-color: rgba(90, 58, 30, 0.45); }
-.bb-col.bb-col--other { opacity: 0.55; }
-.bb-swatch { flex-direction: row; height: 9px; margin: 0 0 3px 0; border-radius: 2px; overflow: hidden; flex-shrink: 0; }
-.bb-swatch__cell { flex-grow: 1; height: 9px; }
-.bb-step { margin: 5px 0 1px 1px; padding: 0; font-size: 13px; -unity-font-style: bold; color: var(--brass); }
+/* The board is an old desert map (StyleTrail.cs draws its ground), 960 by 520 whatever it shows: right of the heroes'
+   column and over the bottom bar at every size and text size. Ink on paper, the one brass button is what takes. */
+.build-board { position: absolute; top: 8%; left: 50%; width: 960px; height: 520px; translate: -38% 0; overflow: hidden; border-width: 3px; border-color: #7A4E2A; border-radius: 6px; background-color: #EBD3A0; }
+.build-board.build-board--bonus { width: 544px; height: 262px; }
+.build-board--bonus .style-trail { opacity: 0.45; }
+.style-trail, .build-board__page { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
+.build-board__title { position: absolute; left: 22px; top: 8px; margin: 0; padding: 0; font-size: 27px; -unity-font-style: bold; color: #3A2414; }
+.build-board__under { position: absolute; left: 23px; top: 43px; margin: 0; padding: 0; font-size: 16px; color: #4E331D; }
+.build-board__caption { margin: 0 8px 0 2px; padding: 0; font-size: 13px; -unity-font-style: bold; color: var(--brass-light); }
+.bb-close { position: absolute; right: 10px; top: 10px; width: 32px; height: 32px; margin: 0; padding: 0 0 4px 0; font-size: 20px; color: #F6E9C6; background-color: #7A4E2A; border-width: 0; border-radius: 16px; -unity-text-align: middle-center; }
+.bb-close:hover { background-color: #A8421F; }
 
+.bb-card { margin: 0; padding: 0 0 6px 0; flex-direction: column; align-items: stretch; justify-content: flex-start; background-color: #F8EDCF; border-width: 3px; border-color: #7A4E2A; border-radius: 5px; overflow: hidden; }
+.bb-card--open { transition-property: translate, border-color; transition-duration: 0.12s; }
+.bb-card--open:hover { border-color: #C8781E; background-color: #FFF8E2; translate: 0 -4px; }
+.bb-card.bb-card--picked { border-width: 5px; border-color: #C8781E; background-color: #FFF8E2; }
+.bb-card__sky { flex-shrink: 0; margin: 0 0 4px 0; background-size: 100% 100%; border-bottom-width: 2px; border-color: #7A4E2A; }
+.bb-card__figures { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-size: contain; }
+.bb-card__whom { position: absolute; right: 6px; top: 6px; margin: 0; padding: 2px 7px; font-size: 13px; -unity-font-style: bold; color: #F6E9C6; background-color: rgba(42, 25, 13, 0.85); border-radius: 3px; }
+.bb-card__whom--easy { color: #2A190D; background-color: #E9B949; }
+.bb-card__name { margin: 0 10px; padding: 0; font-size: 21px; -unity-font-style: bold; color: #3A2414; }
+.bb-card__text { margin: 1px 10px 0 10px; padding: 0; font-size: 15px; color: #3A2414; white-space: normal; }
+.bb-fact { flex-direction: row; margin: 6px 10px 0 10px; }
+.bb-fact__head { width: 52px; flex-shrink: 0; margin: 0; padding: 0; font-size: 14px; -unity-font-style: bold; }
+.bb-fact--strong .bb-fact__head { color: #3F6B24; }
+.bb-fact--weak .bb-fact__head { color: #A8321A; }
+.bb-fact__text { flex-shrink: 1; margin: 0; padding: 0; font-size: 14px; color: #3A2414; white-space: normal; }
+
+.bb-key { flex-shrink: 0; min-width: 24px; height: 24px; margin: 0; padding: 0 6px; font-size: 14px; -unity-font-style: bold; color: #3A2414; background-color: #F8EDCF; border-width: 1px; border-bottom-width: 3px; border-color: #7A4E2A; border-radius: 4px; -unity-text-align: middle-center; }
+.bb-key--corner { position: absolute; left: 6px; top: 6px; }
+.bb-stop { margin: 0; padding: 0; font-size: 16px; -unity-font-style: bold; color: #3A2414; }
+.bb-stop--under { -unity-text-align: upper-center; }
+.bb-note { padding: 7px 10px; background-color: rgba(248, 237, 207, 0.94); border-width: 1px; border-color: #B98A55; border-radius: 4px; }
+.bb-note__head { margin: 0 0 3px 0; padding: 0; font-size: 16px; -unity-font-style: bold; color: #8A3A18; }
+.bb-note__text { margin: 0; padding: 0; font-size: 14px; color: #3A2414; white-space: normal; }
+.bb-first__row { flex-direction: row; align-items: center; }
+.bb-first__number { margin: 0 6px 0 0; border-bottom-width: 1px; border-radius: 12px; }
+.bb-first__text { flex-grow: 1; flex-basis: 0; flex-shrink: 1; margin: 0 6px 0 0; padding: 0; font-size: 14px; color: #3A2414; white-space: normal; }
+.bb-fold, .bb-back, .bb-go { margin: 0; padding: 0 12px; flex-direction: row; align-items: center; border-width: 2px; border-color: #7A4E2A; border-radius: 4px; background-color: #F8EDCF; }
+.bb-fold:hover, .bb-back:hover { border-color: #C8781E; background-color: #FFF8E2; }
+.bb-fold__name { margin: 0 0 0 10px; padding: 0; font-size: 16px; -unity-font-style: bold; color: #3A2414; }
+.bb-back { justify-content: space-between; }
+.bb-back__text { margin: 0; padding: 0; font-size: 16px; color: #3A2414; }
+.bb-go { justify-content: center; border-width: 3px; border-color: #5A3410; background-color: #E3A32E; }
+.bb-go:hover { background-color: #F4BE4C; border-color: #3A2414; }
+.bb-go__text { margin: 0 12px 0 0; padding: 0; font-size: 20px; -unity-font-style: bold; color: #2A190D; }
+
+/* The cards of the bargains (DeepRacesHud.cs). */
 .bb-option {
     flex-direction: column;
     align-items: stretch;
@@ -284,27 +319,10 @@
     border-radius: 3px;
     flex-shrink: 0;
 }
-.bb-option__top { flex-direction: row; align-items: center; justify-content: space-between; }
 .bb-option__name { margin: 0; padding: 0; font-size: 15px; -unity-font-style: bold; color: #F4E7CA; flex-shrink: 1; white-space: normal; }
-.bb-option__tag { margin: 0 0 0 4px; padding: 0 4px; font-size: 11px; color: #D9C9A0; border-radius: 2px; background-color: rgba(0, 0, 0, 0.35); flex-shrink: 0; }
 .bb-option__text { margin: 1px 0 0 0; padding: 0; font-size: 13px; color: #E3D3B0; white-space: normal; }
-.bb-option--build .bb-option__name { font-size: 16px; color: var(--brass-light); }
-.bb-option--build { min-height: 112px; }
 .bb-option.bb-option--open { border-color: var(--brass); background-color: #4A2E16; }
 .bb-option.bb-option--open:hover { background-color: #6A4420; border-color: var(--brass-light); }
-.bb-option.bb-option--open .bb-option__tag { background-color: var(--brass); color: #2E1C0E; -unity-font-style: bold; }
-.bb-option.bb-option--chosen { border-color: var(--brass-light); border-width: 2px; background-color: #6A4420; }
-.bb-option.bb-option--chosen .bb-option__tag { background-color: var(--brass-light); color: #2E1C0E; -unity-font-style: bold; }
-.bb-option.bb-option--other { opacity: 0.5; }
-.bb-option.bb-option--locked { opacity: 0.6; }
-.bb-option.bb-option--locked .bb-option__tag { color: #F0D48A; }
-
-.build-board__perks { flex-shrink: 0; margin-top: 4px; padding-top: 3px; border-top-width: 1px; border-color: rgba(201, 160, 67, 0.35); }
-.build-board__perk-head { flex-direction: row; align-items: center; }
-.build-board__caption { margin: 0 8px 0 2px; padding: 0; font-size: 13px; -unity-font-style: bold; color: var(--brass-light); }
-.build-board__points { margin: 0; padding: 0; font-size: 12px; color: #E3D3B0; }
-.build-board__perk-row { flex-direction: row; margin-top: 3px; }
-.bb-option--perk { flex-grow: 1; flex-basis: 0; flex-shrink: 1; margin: 0 3px 0 0; }
 
 /* A choice that worked, once over its building (StrongerMarks.cs): it rises and fades. */
 .stronger-mark { padding: 2px 9px 3px 9px; font-size: 16px; -unity-font-style: bold; color: #A6D98A; border-color: #A6D98A; }

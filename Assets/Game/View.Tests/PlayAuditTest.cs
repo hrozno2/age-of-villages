@@ -459,7 +459,8 @@ namespace AgeOfVillages.View.Tests
             yield return Key(UnityEngine.InputSystem.Key.Escape);
             Say("Esc closes it: " + !BuildBoardHud.Open + ", pause menu stays away: " + !end.MenuOpen);
             Click(root.Q<Button>(BuildBoardHud.ButtonName)); yield return Frames(3);
-            Click(root.Q<Button>("build-board-build-0"));
+            Click(root.Q<Button>("build-board-build-0")); yield return Frames(3);
+            Click(root.Q<Button>("build-board-confirm"));
             yield return SimWait.Ticks(runner, 5);
             Say("build picked: " + BuildBoard.BuildOf(s, me));
             BuildBoardHud.SetOpen(false);
