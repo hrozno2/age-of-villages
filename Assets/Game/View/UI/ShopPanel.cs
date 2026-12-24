@@ -77,6 +77,7 @@ namespace AgeOfVillages.View
         readonly List<VisualElement> queueIcons = new List<VisualElement>(); // what waits behind the first
         readonly List<int> queueShown = new List<int>();
         Label queueHead, crafters;
+        Button priority; // the core game: the shop's Priority mark
         VisualElement queueBar, queuePicture, queueRest;
         int queuePictureOf = -2;
         int shownTick = int.MinValue;
@@ -110,9 +111,12 @@ namespace AgeOfVillages.View
             var staff = HudArt.Box("shop-staff", head, "shop-staff");
             staff.pickingMode = PickingMode.Position;
             staff.Add(HudArt.Icon("icon-i-people", "shop-staff__icon"));
-            staff.Add(SmallButton("shop-crafters-down", "−", () => Staff(-1)));
+            // The core game has no crafters by hand (owner, 24 Dec): one Priority toggle fills the shop first instead.
+            bool core = Stream.On(runner.Match.State);
+            if (!core) staff.Add(SmallButton("shop-crafters-down", "−", () => Staff(-1)));
             crafters = HudArt.Text("", "shop-staff__count num", staff, "shop-crafters");
-            staff.Add(SmallButton("shop-crafters-up", "+", () => Staff(1)));
+            if (!core) staff.Add(SmallButton("shop-crafters-up", "+", () => Staff(1)));
+            else staff.Add(priority = SmallButton("shop-priority", "☆ Priority", TogglePriority));
             HoverCard.Attach(staff, StaffCard);
             head.Add(PanelKit.Close("shop-close", () => { if (placement != null) placement.Select(0); }));
             panel.Add(head);
@@ -181,7 +185,6 @@ namespace AgeOfVillages.View
             int count = d.shop != null && d.shop.items != null ? d.shop.items.Count : 0;
             for (int i = 0; i < count; i++) AddRecipe(cols[Mathf.Clamp(d.shop.items[i].tier, 1, 3) - 1], i);
             // The core game has one queue to fill from one page of items; the heroes' faces show who wants what.
-            bool core = Stream.On(runner.Match.State);
             tabs.EnableInClassList("hidden", core);
             SetView(byItem || core);
 
@@ -198,6 +201,15 @@ namespace AgeOfVillages.View
             int count = Mathf.Clamp(b.Assigned + delta, 0, max);
             if (count == b.Assigned) return;
             runner.Enqueue(new SetWorkers { Player = runner.HumanPlayer, BuildingId = b.Id, Count = count });
+            shownTick = int.MinValue;
+        }
+
+        void TogglePriority()
+        {
+            if (Blocked) return;
+            var b = ShopSystem.BuildingOf(runner.Match.State, runner.HumanPlayer);
+            if (b == null) return;
+            runner.Enqueue(new SetPriority { Player = runner.HumanPlayer, BuildingId = b.Id, On = !b.Priority });
             shownTick = int.MinValue;
         }
 
@@ -490,7 +502,12 @@ namespace AgeOfVillages.View
             PanelKit.Set(crafters, b.Workers + " / " + bd.workers);
             crafters.EnableInClassList("shop-staff__count--none", b.Workers <= 0);
             PanelKit.Set(status, b.Workers > 0 ? b.Workers + " of " + bd.workers + " crafters, working at " + speed + "% speed"
-                : "No crafters: press + to put someone to work");
+                : priority != null ? "No crafters yet: mark it Priority to fill it first" : "No crafters: press + to put someone to work");
+            if (priority != null)
+            {
+                PanelKit.Set(priority.Q<Label>(), b.Priority ? "★ Priority" : "☆ Priority");
+                priority.EnableInClassList("current", b.Priority);
+            }
             status.EnableInClassList("hidden", b.Workers > 0);
             PanelKit.Set(auto.Q<Label>(), sp.Auto ? "Crafts by itself" : "Crafts by hand");
             if (coreHint != null) PanelKit.Set(coreHint, sp.Auto
