@@ -172,13 +172,12 @@
     padding: 2px 1px 2px 1px;
     justify-content: flex-start;
 }
-.hud--core #build-bar .build-buttons--packed .build-button { width: auto; flex-basis: auto; } /* a full tab: a longer name gets the wider button */
 .hud--core #build-bar .build-button > .drawn-icon,
-.hud--core #build-bar .build-buttons--dense .build-button > .drawn-icon { width: 30px; height: 30px; margin: 2px 0 0 0; }
+.hud--core #build-bar .build-buttons--dense .build-button > .drawn-icon { width: 30px; height: 30px; margin: 2px 0 0 0; flex-shrink: 1; } /* smaller over a name that needs two lines */
 .hud--core #build-bar .build-button__name,
-.hud--core #build-bar .build-buttons--dense .build-button__name { height: 16px; margin: 1px 0; font-size: 13px; white-space: nowrap; overflow: hidden; }
+.hud--core #build-bar .build-buttons--dense .build-button__name { height: auto; min-height: 18px; margin: 0; font-size: 13px; white-space: normal; overflow: hidden; flex-shrink: 0; }
 .hud--core #build-bar .build-button__cost,
-.hud--core #build-bar .build-buttons--dense .build-button__cost { flex-direction: row; height: 16px; }
+.hud--core #build-bar .build-buttons--dense .build-button__cost { flex-direction: row; height: 13px; }
 .hud--core #build-bar .build-button .cost,
 .hud--core #build-bar .build-buttons--dense .cost { height: 13px; margin: 0; }
 .hud--core #build-bar .build-button .cost__coin { width: 12px; height: 12px; }

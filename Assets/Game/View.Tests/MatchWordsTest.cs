@@ -245,20 +245,26 @@ namespace AgeOfVillages.View.Tests
             yield return Shot(doc, "upgrades");
             s.Tech.Players[me].HallTier = 2; // direct test write
             p.Wood = p.Gold = 3000000;
-            HudOverlapTest.Put(m, "university");
+            var university = HudOverlapTest.Put(m, "university");
             yield return SimWait.Ticks(runner, 12);
             Assert.IsTrue(HudOverlapTest.Shown(root.Q("board-university")));
             Assert.AreEqual("University upgrades", root.Q<Label>("board-university-head").text);
             Reads(root.Q("town-board"));
             yield return Shot(doc, "upgrades-university");
             // The Buildings page with its longest words: the longest name, and the University's last upgrade behind a lock.
-            HudOverlapTest.Put(m, "gunworks"); // direct test writes
+            var guns = HudOverlapTest.Put(m, "gunworks"); // direct test writes
             for (int i = 0; i < d.houseRules.stream.upgrades.Count - 1; i++) s.HouseRules.Upgraded.Add(me * 1000 + i);
             p.Wood = p.Gold = 0;
             StreamBoard.ShowBuildings();
             yield return SimWait.Ticks(runner, 12);
             Reads(root.Q("town-board"));
             yield return Shot(doc, "board-university");
+            // The University sends nobody: its upgrade stands where the others have their trail. The row it leaves has the next building's trail.
+            bool On(string part, Building b) { return HudOverlapTest.Shown(root.Q("board-" + part + "-" + b.Id + (part == "trail" ? "-0" : ""))); }
+            Assert.IsTrue(On("upgrade", university) && !On("trail", university), "the University's row");
+            university.Hp = 0; // direct test write
+            yield return SimWait.Ticks(runner, 12);
+            Assert.IsTrue(On("trail", guns) && !On("upgrade", guns), "the row after it");
             StreamBoard.SetOpen(false);
             p.Wood = p.Gold = 3000000;
 
@@ -363,7 +369,12 @@ namespace AgeOfVillages.View.Tests
                 {
                     hud.BuildBar.SelectTab(t);
                     yield return Frames(3);
-                    if (root.Q("build-buttons").Query<Button>().ToList().Any(HudOverlapTest.Shown)) Reads(root.Q("build-buttons"));
+                    var row = root.Q("build-buttons").Query<Button>().ToList().Where(HudOverlapTest.Shown).ToList();
+                    if (row.Count == 0) continue;
+                    Reads(root.Q("build-buttons"));
+                    if (row.Max(b => b.layout.width) > row.Min(b => b.layout.width) + 1.5f) Problem("tab " + t + " of " + builds[i].id + ": not every building has the same width");
+                    float drawn = row.Min(b => b.Q<DrawnIcon>().layout.height);
+                    if (drawn < 14f) Problem("tab " + t + " of " + builds[i].id + ": a drawing is only " + drawn + " high");
                 }
                 if (!mine.Contains(i)) continue;
                 yield return Shot(doc, "late-support-" + builds[i].id);
