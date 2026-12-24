@@ -165,7 +165,7 @@ namespace AgeOfVillages.View
                 if (on) count++;
             }
             buttonRow.EnableInClassList("build-buttons--dense", count > 10);
-            buttonRow.EnableInClassList("build-buttons--packed", count > 12);
+            buttonRow.EnableInClassList("build-buttons--packed", count > (glyphs ? 7 : 12));
         }
 
         // ---- Town-wall round: the Town Wall, its repair, hauler escorts and fortifying the selected camp ----

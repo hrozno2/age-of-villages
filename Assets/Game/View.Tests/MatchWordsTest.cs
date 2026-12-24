@@ -128,6 +128,16 @@ namespace AgeOfVillages.View.Tests
             settings.targetTexture = small;
             yield return Frames(6);
 
+            // The stocks stand furthest right at the start: the window under the food, with the Feast in it, still ends on the screen.
+            var window = root.Q("bar-trade-food");
+            CoreHudTest.PointAt(root, window.parent.worldBound.center);
+            yield return Frames(4);
+            Reads(window);
+            if (window.worldBound.xMax > root.panel.visualTree.layout.width) Problem("the food window leaves the screen");
+            Assert.AreEqual("Buy", root.Q("bar-buy-food").Q<Label>().text, "greyed without a Marketplace, but not without a word");
+            yield return Shot(doc, "food-start");
+            CoreHudTest.PointAt(root, Vector2.zero);
+
             // No hero's sidequest: the card that says "on the board" is left out where the town's plan is not counted.
             Assert.IsNull(TownPlanLines.QuestCard(s, d, Teams.At(s, me, 0)));
 
@@ -293,17 +303,15 @@ namespace AgeOfVillages.View.Tests
             p.Food = 1400000;
             yield return SimWait.Ticks(runner, 3);
             Assert.AreEqual("Feast — 800 food: heroes +15% damage for 90 s", FeastButton.Text);
-            var window = root.Q("bar-trade-food");
-            window.style.display = DisplayStyle.Flex; // as with the pointer on the food
+            CoreHudTest.PointAt(root, window.parent.worldBound.center);
             yield return Frames(4);
             Reads(window);
-            if (window.worldBound.xMax > root.panel.visualTree.layout.width) Problem("the food window leaves the screen");
             yield return Shot(doc, "food");
             CoreHudTest.Click(root.Q<Button>(FeastButton.ButtonName));
             yield return SimWait.Ticks(runner, 3);
             Assert.AreEqual(1, Said("The feast is on: your heroes hit 15% harder and heal for 90 s"));
             StringAssert.StartsWith("Feasting ", FeastButton.Text);
-            window.style.display = StyleKeyword.Null;
+            CoreHudTest.PointAt(root, Vector2.zero);
             runner.DebugFastForward(d.econ.helps.feastTicks);
             yield return SimWait.Ticks(runner, 2);
             Assert.AreEqual(1, Said("The feast is over"));
@@ -321,16 +329,19 @@ namespace AgeOfVillages.View.Tests
             Assert.AreEqual("Paused (2x speed)", root.Q<Label>(className: "pause-card__title").text);
             Reads(root.Q(className: "pause-card"));
             yield return Shot(doc, "paused");
+            clock.text = "23:55 2x"; // the longest it gets
+            yield return Frames(3);
+            Reads(clock.parent);
             end.Resume();
             runner.Fast = false;
             yield return SimWait.Ticks(runner, 3);
             StringAssert.DoesNotContain("x", clock.text);
 
-            // Late in a match the tabs are full, whatever the play style opened: the names still fit.
+            // Late in a match the tabs are full, whatever the play style of whatever people opened: the names still fit.
             s.Tech.Players[me].HallTier = TownTech.MaxTier(d); // direct test writes
             var builds = BuildBoard.Rules(d).builds;
             var mine = Enumerable.Range(0, builds.Count).Where(i => BuildBoard.Offers(s, d, me, i)).ToList();
-            foreach (int i in mine)
+            foreach (int i in Enumerable.Range(0, builds.Count).OrderBy(mine.Contains))
             {
                 s.HouseRules.BoardPick[me] = i;
                 yield return SimWait.Ticks(runner, 3);
@@ -340,6 +351,8 @@ namespace AgeOfVillages.View.Tests
                     yield return Frames(3);
                     if (root.Q("build-buttons").Query<Button>().ToList().Any(HudOverlapTest.Shown)) Reads(root.Q("build-buttons"));
                 }
+                if (!mine.Contains(i)) continue;
+                yield return Shot(doc, "late-support-" + builds[i].id);
                 hud.BuildBar.SelectTab(2);
                 yield return Shot(doc, "late-military-" + builds[i].id);
             }

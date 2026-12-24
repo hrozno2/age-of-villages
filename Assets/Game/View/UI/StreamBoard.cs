@@ -100,7 +100,7 @@ namespace AgeOfVillages.View
             allWhy.style.flexShrink = 0;
             var cols = StreamControls.Row(buildingsPage);
             cols.style.flexShrink = 0;
-            Head(cols, "Building", 166); trailHead = Head(cols, "Trail", 230); Head(cols, "Next level", 166);
+            Head(cols, "Building", 166); trailHead = Head(cols, "Trail", 240); Head(cols, "Next level", 166);
             var scroll = new ScrollView(ScrollViewMode.Vertical) { name = "board-rows", horizontalScrollerVisibility = ScrollerVisibility.Hidden };
             scroll.style.flexGrow = 1; scroll.style.flexShrink = 1;
             buildingsPage.Add(scroll);
@@ -256,7 +256,7 @@ namespace AgeOfVillages.View
                 line.Name.tooltip = "Show it on the map";
                 int show = ids[i];
                 line.Name.RegisterCallback<ClickEvent>(_ => { var b = runner.Match.State.Buildings.Find(x => x.Id == show); if (b != null) MatchNews.Look(WorldSpace.TileCenter(b.Origin)); });
-                var trails = new VisualElement(); trails.style.flexDirection = FlexDirection.Row; trails.style.width = 230; trails.style.flexShrink = 0;
+                var trails = new VisualElement(); trails.style.flexDirection = FlexDirection.Row; trails.style.width = 240; trails.style.flexShrink = 0;
                 row.Add(trails);
                 if (Stream.LaneOf(s, ids[i]) >= 0)
                     for (int l = 0; l < 4; l++)
