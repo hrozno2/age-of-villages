@@ -108,6 +108,7 @@ namespace AgeOfVillages.View
         static readonly Color[] catCoat = { Hex(0x151416), Hex(0x201F22), Hex(0x2F2D31), Hex(0x454246), Hex(0x615C5E), Hex(0x978A7E) };
         static readonly Color[] gatorHide = { Hex(0xD9CFA4), Hex(0xACA673), Hex(0x767A4D), Hex(0x53583A), Hex(0x3A4030), Hex(0x23271E) };
         static readonly Color[] stumpHide = { Hex(0x7E7A4C), Hex(0x8C7C60), Hex(0x6F5842), Hex(0x54412F), Hex(0x3C2E23), Hex(0x1B1512) };
+        static readonly Color[] hangMoss = { Hex(0xA8A985), Hex(0x8B8F68), Hex(0x70764F), Hex(0x575D3D), Hex(0x41462E), Hex(0x2C2F21) };
 
         /// <summary>The colours of an animal's coat, from the bottom of its cell to the top; null for a swatch of one colour.</summary>
         public static Color[] Coat(Swatch s)
@@ -119,6 +120,7 @@ namespace AgeOfVillages.View
                 case Swatch.CatCoat: return catCoat;
                 case Swatch.GatorHide: return gatorHide;
                 case Swatch.StumpHide: return stumpHide;
+                case Swatch.HangMoss: return hangMoss;
                 default: return null;
             }
         }
@@ -242,12 +244,12 @@ namespace AgeOfVillages.View
         ClothRed, ClothRedDark, ClothBlue, ClothBlueDark,
         BlackIron, PlumCanvas, RanchRed, // the build looks; the tenth row
         CamelHide, CamelHair, OldBone, LizardHide, WingSkin, // the two great monsters; into an eleventh row
-        CoyoteCoat, BearCoat, CatCoat, GatorHide, StumpHide, // the wild animals' coats, each many colours (see Palette.Coat)
+        CoyoteCoat, BearCoat, CatCoat, GatorHide, StumpHide, HangMoss, // the wild animals' coats, each many colours (see Palette.Coat)
     }
 
     public static class Swatches
     {
-        public const int Count = (int)Swatch.StumpHide + 1;
+        public const int Count = (int)Swatch.HangMoss + 1;
 
         public static Swatch Team(int owner) { return owner == 1 ? Swatch.TeamBlue : owner == 0 ? Swatch.TeamRed : owner == Sim.Camps.Neutral ? Swatch.Neutral : owner == 2 ? Swatch.AllyGreen : owner == 3 ? Swatch.AllyPlum : owner == 4 ? Swatch.AllyBone : Swatch.Canvas; }
 

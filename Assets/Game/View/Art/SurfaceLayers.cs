@@ -48,7 +48,7 @@ namespace AgeOfVillages.View
                 case Swatch.Leather: case Swatch.Felt: case Swatch.FeltBlack: case Swatch.LizardHide: case Swatch.WingSkin: return SurfaceLayer.Leather;
                 case Swatch.Iron: case Swatch.Copper: case Swatch.BlackIron: return SurfaceLayer.Iron;
                 case Swatch.Bark: return SurfaceLayer.Bark;
-                case Swatch.Hay: case Swatch.Crop: case Swatch.CamelHide: case Swatch.CamelHair: return SurfaceLayer.Thatch;
+                case Swatch.Hay: case Swatch.Crop: case Swatch.CamelHide: case Swatch.CamelHair: case Swatch.HangMoss: return SurfaceLayer.Thatch;
                 case Swatch.CoyoteCoat: case Swatch.BearCoat: case Swatch.CatCoat: case Swatch.Horse: case Swatch.HorseDark: return SurfaceLayer.Fur;
                 case Swatch.GatorHide: return SurfaceLayer.Scales;
                 case Swatch.StumpHide: return SurfaceLayer.Bark;
@@ -89,7 +89,7 @@ namespace AgeOfVillages.View
             {
                 case Swatch.TeamRed: case Swatch.TeamRedDark: case Swatch.TeamBlue: case Swatch.TeamBlueDark: case Swatch.Neutral:
                 case Swatch.Electric: case Swatch.GoldFleck: case Swatch.Window: case Swatch.Skin: case Swatch.SkinOrc: case Swatch.SkinElf:
-                case Swatch.SkinGlacian: case Swatch.Snow: case Swatch.Lapis: case Swatch.CoyoteCoat: case Swatch.BearCoat: case Swatch.CatCoat: case Swatch.GatorHide: case Swatch.StumpHide: return true;
+                case Swatch.SkinGlacian: case Swatch.Snow: case Swatch.Lapis: case Swatch.CoyoteCoat: case Swatch.BearCoat: case Swatch.CatCoat: case Swatch.GatorHide: case Swatch.StumpHide: case Swatch.HangMoss: return true;
                 default: return false;
             }
         }

@@ -1,3 +1,4 @@
+using System.Linq;
 using UnityEngine;
 
 namespace AgeOfVillages.View
@@ -6,7 +7,7 @@ namespace AgeOfVillages.View
     /// The four-legged animals: one builder for all of them, and what lies on their skin (fur, ears, eyes, teeth). A kind is
     /// nothing but its measures: rings (see <see cref="Girth"/>) for the trunk, the neck with the head on it, the lower jaw,
     /// the tail, a fore and a hind leg, each ring with its place in the kind's coat, so colours run on from part to part.
-    /// The legs start inside the trunk as shoulder and thigh. The same rings, fewer sides, draw the Low figures.
+    /// The legs start inside the trunk as shoulder and thigh. Low draws every second ring, with fewer sides and no fur.
     /// </summary>
     public static partial class PlaceholderModels
     {
@@ -40,7 +41,7 @@ namespace AgeOfVillages.View
                 var leg = Leg(b, i);
                 f.To(beastLeg[i], leg[1].At);
                 f.Bends(beastShin[i], leg[b.Knee].At, b.Soft);
-                Body(leg, 12, 2, true, b.Coat);
+                Body(Few(leg), 12, 2, true, b.Coat);
             }
             f.To(Limb.LegL, b.Tail[b.Tail.Length - 1].At);
             Body(b.Tail, 10, 2, true, b.Coat);
@@ -49,8 +50,10 @@ namespace AgeOfVillages.View
             f.To(Limb.Head, b.Jaw[0].At);
             Body(b.Jaw, 10, 1, true, b.Coat);
             f.To(Limb.Base);
-            Body(b.Trunk, 20, 2, true, b.Coat);
+            Body(Few(b.Trunk), 20, 2, true, b.Coat);
         }
+
+        static Girth[] Few(Girth[] r) { return fine ? r : r.Where((g, i) => i % 2 == 0 || i == r.Length - 1).ToArray(); }
 
         // Leg i of four: hind ones first, left before right; the left is the right one's mirror image.
         static Girth[] Leg(FourLegs b, int i)
@@ -131,7 +134,7 @@ namespace AgeOfVillages.View
         /// them in degrees), each by way; the first is fang times as long.</summary>
         static void Teeth(Girth[] r, Vector2 from, Vector2 to, int teeth, Vector3 way, float fang, Swatch s)
         {
-            int cols = teeth * 2 + 1;
+            int cols = (fine ? teeth : (teeth + 1) / 2) * 2 + 1;
             Fall(cols, 1, false, true, One(s), (i, t) =>
             {
                 var on = Vector2.Lerp(from, to, i / (cols - 1f));

@@ -152,7 +152,7 @@ namespace AgeOfVillages.View
         // Keeled plates in a row over the skin, each a low sawtooth leaning back, to be seen from both sides.
         static void Plates(Girth[] r, Vector2 from, Vector2 to, int plates, Vector3 way)
         {
-            int cols = plates * 2 + 1;
+            int cols = (fine ? plates : (plates + 1) / 2) * 2 + 1;
             Fall(cols, 1, false, true, One(Swatch.GatorHide), (i, t) =>
             {
                 var on = Vector2.Lerp(from, to, i / (cols - 1f));
@@ -205,17 +205,17 @@ namespace AgeOfVillages.View
                 {
                     float t = 1.7f + i * 0.72f, tall = 0.2f + 0.08f * Uneven(i * 2 + side) - 0.02f * Mathf.Abs(i - 3f);
                     var foot = Skin(b.Trunk, t, side * (i == 0 || i == 5 ? 26f : 40f), -0.03f);
-                    Tube(new[] { foot, foot + new Vector3(side * 0.035f, tall * 0.55f, -0.02f), foot + new Vector3(side * (0.02f - 0.05f * Uneven(i)), tall, -0.075f) }, new[] { 0.036f, 0.025f, 0.006f }, Detail(7), One(b.Coat), 2, 0f, 0.8f, 0.08f);
+                    Tube(new[] { foot, foot + new Vector3(side * 0.035f, tall * 0.55f, -0.02f), foot + new Vector3(side * (0.02f - 0.05f * Uneven(i)), tall, -0.075f) }, new[] { 0.036f, 0.025f, 0.006f }, fine ? Detail(7) : 4, One(b.Coat), 2, 0f, 0.8f, 0.08f);
                 }
-            f.Blob(Skin(b.Trunk, 3.5f, 0f, -0.012f), new Vector3(0.075f, 0.03f, 0.12f), 9, 4, Swatch.Crop);
+            f.Blob(Skin(b.Trunk, 3.5f, 0f, -0.012f), new Vector3(0.075f, 0.03f, 0.12f), 9, 4, Swatch.HangMoss);
             // Moss hanging from its flanks, its neck and its throat.
-            for (int i = 0; i < 9; i++)
+            for (int i = 0; i < 9; i += fine ? 1 : 2)
             {
                 float t = 0.9f + 0.62f * i, high = 48f + 44f * Uneven(i * 5);
-                Locks(b.Trunk, new Vector2(t, (i & 1) == 0 ? high : -high), new Vector2(t + 1.3f, (i & 1) == 0 ? high : -high), new Vector2(0f, (i & 1) == 0 ? 42f : -42f), 5, 0.014f, 0.09f + 0.06f * Uneven(i), i % 3 == 0 ? Swatch.Pine : Swatch.Juniper);
+                Locks(b.Trunk, new Vector2(t, (i & 1) == 0 ? high : -high), new Vector2(t + 1.3f, (i & 1) == 0 ? high : -high), new Vector2(0f, (i & 1) == 0 ? 42f : -42f), 7, 0.014f, 0.1f + 0.1f * Uneven(i), Swatch.HangMoss);
             }
             f.To(Limb.Upper);
-            Mat(b.Head, 0.7f, 2.9f, 70f, 104f, 7, 0.012f, 0.11f, Swatch.Juniper);
+            Mat(b.Head, 0.7f, 2.9f, 70f, 104f, 9, 0.012f, 0.14f, Swatch.HangMoss);
             for (int side = -1; side <= 1; side += 2)
             {
                 // Horns like snapped branches, tusks, small eyes far back under the brow.
