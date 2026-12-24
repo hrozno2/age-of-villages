@@ -70,7 +70,6 @@ namespace AgeOfVillages.View
         Label discountLine;
         Label townLine; // HUD theme round: the town's build list for this posse, over the heroes
         CoreShop core; // its page of items in the core game
-        Label coreHint; // the core game: the shop works by itself, a click only puts an item in line
         bool byItem;
         int hoverItem = -1;
         readonly List<Recipe> recipes = new List<Recipe>();
@@ -135,8 +134,7 @@ namespace AgeOfVillages.View
             var switches = HudArt.Box("shop-switches", work);
             auto = Switch("shop-auto", ToggleAuto, switches);
             HoverCard.Attach(auto, AutoCard);
-            coreHint = Stream.On(runner.Match.State) ? HudArt.Text("", "shop-core-hint", work, "shop-core-hint") : null;
-            panel.EnableInClassList("shop-panel--core", coreHint != null);
+            panel.EnableInClassList("shop-panel--core", Stream.On(runner.Match.State));
             // Economy catch-up round: the discount toggle and why it is open or not (Badlands).
             discount = Switch("shop-discount", ToggleDiscount, switches);
             HoverCard.Attach(discount, DiscountCard);
@@ -495,9 +493,6 @@ namespace AgeOfVillages.View
                 : "No crafters: press + to put someone to work");
             status.EnableInClassList("hidden", b.Workers > 0);
             PanelKit.Set(auto.Q<Label>(), sp.Auto ? "Crafts by itself" : "Crafts by hand");
-            if (coreHint != null) PanelKit.Set(coreHint, sp.Auto
-                ? "Works by itself: it makes what each hero needs next. Pick an item to have it made next."
-                : "By hand: it makes only what you pick. Turn on \"Crafts by itself\" to let it choose.");
             auto.EnableInClassList("current", sp.Auto);
             if (EconSystem.Active(s, d))
             {

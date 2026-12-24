@@ -8,7 +8,7 @@ namespace AgeOfVillages.View
     /// <summary>
     /// The core game's page of the Hero Shop: every item as a picture with its price, on five shelves by what it is for,
     /// and beside them the picked item in full: its stats, its effect, what it is made of and builds into, who wants it, and
-    /// the one button that makes it next. What the build board keeps off sale is dim, with the reason on its page.
+    /// the one button that orders it. What the build board keeps off sale is dim, with the reason on its page.
     /// </summary>
     public sealed class CoreShop
     {
@@ -120,7 +120,7 @@ namespace AgeOfVillages.View
             price.Set(item.costWood, item.costGold);
             HudArt.Text(string.Join("\n", ShopPanel.EffectLines(item)), "shop-page__stats", page, "shop-page-stats");
             HudArt.Text(who, "shop-page__who", page, "shop-page-who");
-            var make = new Button(() => craft(picked)) { name = "shop-make", focusable = false, text = "Make it next" };
+            var make = new Button(() => craft(picked)) { name = "shop-make", focusable = false, text = "Make one" };
             make.ClearClassList();
             make.AddToClassList("shop-page__make");
             make.SetEnabled(why.Length == 0);

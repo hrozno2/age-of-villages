@@ -356,10 +356,6 @@ namespace AgeOfVillages.View.Tests
             Assert.IsTrue(HudOverlapTest.Shown(hud.Root.Q("shop-by-item")), "one page of items");
             Assert.IsFalse(HudOverlapTest.Shown(hud.Root.Q("shop-view-hero")), "no layout by hero");
             yield return Shot(hudDoc, "core-shop", 1920, 1080, true);
-            // The panel says the shop works by itself.
-            var hint = hud.Root.Q<Label>("shop-core-hint");
-            Assert.IsTrue(HudOverlapTest.Shown(hint), "the shop says it works by itself");
-            StringAssert.Contains("by itself", hint.text);
             Assert.IsTrue(ShopSystem.Of(s, me).Auto, "crafts by itself");
             var columns = hud.Root.Q("shop-by-item").GetFirstAncestorOfType<ScrollView>();
             foreach (var size in new[] { new Vector2Int(1366, 768), new Vector2Int(1920, 1080) })
@@ -368,15 +364,6 @@ namespace AgeOfVillages.View.Tests
                 yield return Shot(hudDoc, "core-shop", size.x, size.y, true);
                 columns.scrollOffset = new Vector2(0f, 100000f);
                 yield return Shot(hudDoc, "core-shop-items", size.x, size.y, true);
-                // The shot's frames laid the panel out at this size: the line stays in its box.
-                var settings = hudDoc.panelSettings;
-                var rt = new RenderTexture(size.x, size.y, 24);
-                settings.targetTexture = rt;
-                for (int f = 0; f < 4; f++) yield return null;
-                Assert.LessOrEqual(hint.worldBound.yMax, hint.parent.worldBound.yMax + 1f, "the shop's line runs out of its box at " + size);
-                settings.targetTexture = null;
-                yield return null;
-                rt.Release(); Object.Destroy(rt);
             }
             columns.scrollOffset = Vector2.zero;
             int slot = 0;

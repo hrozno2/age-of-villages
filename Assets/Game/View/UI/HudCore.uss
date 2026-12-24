@@ -65,13 +65,13 @@
 .hero-next--free .pn-bar, .hero-next--free .pn-price__coin, .hero-next--free .hero-next__gold { display: none; }
 
 /* ---------- The shop: five shelves of pictures, and the picked item's page ---------- */
-.hud--core .region.shop-slot { width: 780px; top: 60px; bottom: 126px; }
+.hud--core .region.shop-slot { width: 860px; top: 78px; bottom: 126px; }
 .core-shop { flex-direction: row; align-items: flex-start; }
 .core-shop__shelves { flex-grow: 1; flex-shrink: 1; flex-basis: 0; }
 .core-shelf { flex-direction: row; align-items: flex-start; padding: 4px 0; border-bottom-width: 1px; border-color: #3A2716; }
 .core-shelf__name { width: 66px; margin: 4px 0 0 0; padding: 0; font-size: 15px; -unity-font-style: bold; }
 .core-shelf__items { flex-direction: row; flex-wrap: wrap; flex-grow: 1; flex-shrink: 1; flex-basis: 0; }
-.core-item { width: 74px; height: 62px; margin: 0 4px 4px 0; padding: 3px 0 0 0; align-items: center; border-width: 1px; border-color: #5A4022; border-radius: 3px; background-color: #150D07; }
+.core-item { width: 80px; height: 62px; margin: 0 4px 4px 0; padding: 3px 0 0 0; align-items: center; border-width: 1px; border-color: #5A4022; border-radius: 3px; background-color: #150D07; }
 .core-item--tier2 { border-color: #A67C35; }
 .core-item--tier3 { border-color: #F3D891; background-color: #2A1A0F; }
 .core-item:hover { background-color: #3B2415; }
@@ -88,9 +88,9 @@
 .shop-page__name { margin: 0 0 3px 0; padding: 0; font-size: 18px; -unity-font-style: bold; color: #F3D891; white-space: normal; }
 .shop-page__stats { margin: 8px 0 0 0; padding: 0; font-size: 14px; color: #A6D98A; white-space: normal; }
 .shop-page__who { margin: 8px 0 0 0; padding: 0; font-size: 13px; color: #CDB68F; white-space: normal; }
-.shop-page__make { height: 30px; margin: 8px 0 0 0; padding: 0; border-width: 1px; border-color: #F3D891; border-radius: 3px; background-color: #CFA24C; color: #231405; font-size: 15px; -unity-font-style: bold; }
+.shop-page__make { height: 30px; margin: 8px 0 0 0; padding: 0; border-width: 1px; border-color: #F3D891; border-radius: 3px; background-color: #CFA24C; color: #231405; font-size: 15px; -unity-font-style: bold; -unity-text-align: middle-center; }
 .shop-page__make:hover { background-color: #E6BF69; }
-.shop-page__make:disabled { opacity: 0.4; }
+.shop-page__make:disabled { background-color: #2A1A0F; border-color: #5A4022; color: #CDB68F; }
 .shop-page__why { margin: 5px 0 0 0; padding: 0; font-size: 13px; color: #FF8A70; white-space: normal; }
 .shop-page__caption { margin: 12px 0 4px 0; padding: 0; font-size: 14px; -unity-font-style: bold; color: #D9AD52; }
 .shop-tree-row { flex-direction: row; flex-wrap: wrap; }
@@ -102,7 +102,7 @@
 .hud--core #roster-mount .roster-tile__order { left: 1px; top: 1px; width: 14px; height: 14px; font-size: 11px; }
 
 /* A hero's full card opens beside the message list, over the bottom bar. */
-.hud--core .region.selection-slot { left: 272px; top: auto; bottom: 126px; }
+.hud--core .region.selection-slot { left: 272px; top: auto; bottom: 126px; max-height: 560px; }
 .hud--core.hud--building .region.selection-slot { bottom: 212px; }
 
 /* ---------- The message list: five lines tall and no wider than the minimap (owner, 23 Dec), the newest at the
@@ -122,6 +122,7 @@
 }
 .hud--core .news-log { flex-grow: 1; }
 .hud--core .news-log .unity-scroller--vertical { width: 8px; }
+.hud--core .news-log .unity-scroller__slider { width: 8px; min-width: 8px; margin: 0; }
 .hud--core .news-log .unity-scroller--vertical .unity-base-slider__dragger { width: 6px; left: 1px; background-color: #6B4726; border-width: 0; }
 .hud--core .news-log .unity-scroller--vertical .unity-base-slider__tracker { background-color: rgba(0, 0, 0, 0.3); border-width: 0; }
 .hud--core .news-log .unity-scroller__low-button, .hud--core .news-log .unity-scroller__high-button { display: none; }

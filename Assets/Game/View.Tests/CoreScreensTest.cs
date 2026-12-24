@@ -86,16 +86,15 @@ namespace AgeOfVillages.View.Tests
             yield return Shot(doc, "shop");
             var panel = root.Q("shop-panel").worldBound;
             foreach (var it in d.shop.items) Assert.LessOrEqual(root.Q("shop-item-" + it.id).worldBound.xMax, panel.xMax, it.id + " inside the panel");
-            // A basic item is queued by the page's button.
-            var basic = d.shop.items.First(x => x.tier == 1);
+            // An item the shop can make now is ordered by the page's button.
             s.Players[me].Wood = s.Players[me].Gold = 900000;
+            var basic = d.shop.items.First(x => ShopSystem.CheckCraft(s, d, me, d.shop.items.IndexOf(x)) == ShopResult.Ok);
             Submit(root.Q<Button>("shop-item-" + basic.id));
             yield return SimWait.Ticks(runner, 6);
-            int had = ShopSystem.Of(s, me).Queue.Count;
+            int at = d.shop.items.IndexOf(basic), had = ShopSystem.Of(s, me).Queue.Count(x => x == at);
             Submit(root.Q<Button>("shop-make"));
             yield return SimWait.Ticks(runner, 3);
-            CollectionAssert.Contains(ShopSystem.Of(s, me).Queue, d.shop.items.IndexOf(basic));
-            Assert.GreaterOrEqual(ShopSystem.Of(s, me).Queue.Count, had);
+            Assert.AreEqual(had + 1, ShopSystem.Of(s, me).Queue.Count(x => x == at));
 
             // A tower's card.
             var tower = s.Buildings.First(b => b.Owner == me && d.buildings[b.Def].towerDamage > 0);
