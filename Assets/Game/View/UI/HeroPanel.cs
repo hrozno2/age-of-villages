@@ -541,6 +541,7 @@ namespace AgeOfVillages.View
         {
             var keyboard = Keyboard.current;
             if (keyboard == null || !keyboard.spaceKey.wasPressedThisFrame) return;
+            if (Cine.CineCampaign.Playing) return; // Space skips the scene
             var focused = root.panel != null ? root.panel.focusController.focusedElement : null;
             if (focused is TextField) return;
             CycleNext();
