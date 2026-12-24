@@ -35,7 +35,7 @@ namespace AgeOfVillages.View.Tests
             float giveUp = Time.realtimeSinceStartup + 60f;
             while (Time.realtimeSinceStartup < giveUp && (runner == null || runner.Match == null)) { yield return null; runner = Object.FindAnyObjectByType<MatchRunner>(); }
             var m = runner.Match;
-            Assert.IsTrue(Stream.On(m.State), "the core game");
+            Assert.IsTrue(AgeOfVillages.Sim.Stream.On(m.State), "the core game");
             Object.FindAnyObjectByType<RtsCamera>().EdgePan = false;
             yield return SimWait.Ticks(runner, 10);
             var cam = Camera.main;

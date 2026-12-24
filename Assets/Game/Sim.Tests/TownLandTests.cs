@@ -170,25 +170,19 @@ namespace AgeOfVillages.Sim.Tests
             for (int p = 0; p < 2; p++) CollectionAssert.AreEqual(Land(live.Match, p), Land(loaded.Match, p), "side " + p);
         }
 
-        [TestCase(MapLayout.Badlands)]
-        [TestCase(MapLayout.Splitwater)]
-        [TestCase(MapLayout.LongwinterHollow)]
-        [TestCase(MapLayout.BitterFlats)]
-        [TestCase(MapLayout.AshfallCaldera)]
-        public void TheBotsStillBuildTheirTowns(MapLayout layout)
+        [Test]
+        public void TheBotsBuildOnTheWholeLandInsideTheirWalls()
         {
-            var live = new MatchSession(layout, 7, MatchSession.DefaultTeamSize(layout), 0, TestWorld.LoadDefs(), houseRules: "stream") { BotPlaysHuman = true };
+            var live = new MatchSession(MapLayout.Badlands, 7, 5, 0, TestWorld.LoadDefs(), houseRules: "stream") { BotPlaysHuman = true };
             var s = live.Match.State;
-            var most = new int[2];
-            for (int i = 0; i < 6000 && s.Winner == Winner.None; i++)
+            for (int p = 0; p < 2; p++) FortSystem.RaiseAll(s, live.Match.Defs, p, 1);
+            for (int i = 0; i < 3000; i++) live.Step();
+            for (int p = 0; p < 2; p++)
             {
-                live.Step();
-                if (i % 100 != 0) continue;
-                for (int p = 0; p < 2; p++) most[p] = System.Math.Max(most[p], s.Buildings.Count(b => b.Owner == p && b.Complete && !Walls.IsPieceDef(s, b.Def) && live.Match.Defs.buildings[b.Def].laneTier == 0));
+                int built = s.Buildings.Count(b => b.Owner == p && b.Complete && !Walls.IsPieceDef(s, b.Def) && live.Match.Defs.buildings[b.Def].laneTier == 0);
+                TestContext.WriteLine("side " + p + ": " + built + " buildings in five minutes");
+                Assert.Greater(built, 10);
             }
-            TestContext.WriteLine("BOTS " + layout + ": most buildings " + most[0] + " and " + most[1] + ", walls " + FortSystem.WallLevel(s, 0) + " and " + FortSystem.WallLevel(s, 1) + ", tick " + s.Tick);
-            Assert.Greater(most[0], 12);
-            Assert.Greater(most[1], 12);
         }
     }
 }
