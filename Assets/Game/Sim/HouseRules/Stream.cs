@@ -559,7 +559,7 @@ namespace AgeOfVillages.Sim
         static int Pushed(MatchState s, GameDefs d, int player, out bool home)
         {
             int best = -1, bestGap = 0;
-            long near = 16L * Geo.Tile * 16L * Geo.Tile;
+            long near = 12L * Geo.Tile * 12L * Geo.Tile; // as far as a tower sees (sight.json)
             home = false;
             for (int lane = 0; lane < Lanes.Count(s.Map); lane++)
             {
