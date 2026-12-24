@@ -22,7 +22,6 @@ namespace AgeOfVillages.View.Tests
         {
             yield return null;
             Keep(MatchAudio.MasterKey); Keep(MatchAudio.MutedKey); Keep(GameSettings.EdgePanKey); Keep(GameSettings.TutorialOfferedKey);
-            Keep(GameSettings.QualityKey);
         }
 
         [TearDown]

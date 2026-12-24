@@ -163,7 +163,7 @@ namespace AgeOfVillages.View
                 Track(k2, map, w, l);
                 var mesh = k2.ToMesh("Railway " + l);
                 owned.Add(mesh);
-                Put("Railway " + l, mesh, art, GameSettings.Quality > 0);
+                Put("Railway " + l, mesh, art, !GraphicsQuality.Low);
             }
             // The wrecked work train: three cars off the rails by the tie yard.
             if (map.Features.Points != null)
@@ -193,7 +193,7 @@ namespace AgeOfVillages.View
                 var sa = Side(w, i); var sb = Side(w, i + 1);
                 var lo = Vector3.up * 0.012f;
                 RailBed.Bank(k, a + lo, b + lo, sa, sb, BedTop, BedFoot, BedHigh + 0.02f, i, 8500 + lane * 10);
-                RailBed.Gravel(k, a, b, sa, BedTop, BedFoot, BedHigh + 0.02f, i, 8500 + lane * 10, GameSettings.Quality <= 0);
+                RailBed.Gravel(k, a, b, sa, BedTop, BedFoot, BedHigh + 0.02f, i, 8500 + lane * 10, GraphicsQuality.Low);
             }
             // Ties, then the rails: a ribbon with a top and two sides, joined end to end.
             float len = 0f;
@@ -535,7 +535,7 @@ namespace AgeOfVillages.View
             Card(k, map, new Vector3(93.5f, 0f, 55.5f), 0); Card(k, map, new Vector3(61.5f, 0f, 86.5f), 1); Card(k, map, new Vector3(119.5f, 0f, 27f), 2);
             var built0 = k.ToMesh("Gambling hall");
             owned.Add(built0);
-            Put("Gambling hall", built0, art, GameSettings.Quality > 0);
+            Put("Gambling hall", built0, art, !GraphicsQuality.Low);
         }
 
         static float Wedge(int i) { return Mathf.PI * 0.5f - (i + 0.5f) * Mathf.PI / 6f; }

@@ -170,7 +170,7 @@ namespace AgeOfVillages.Sim
                 var relic = st.Relics[i];
                 if (relic.Home != 0)
                 {
-                    var home = s.Buildings.Find(x => x.Id == relic.Home);
+                    var home = TownTech.Find(s, relic.Home);
                     if (home != null && home.Hp > 0) continue;
                     relic.Home = 0; relic.Owner = -1; // its Monastery fell: it lies in the ruins for anyone
                     continue;
@@ -268,7 +268,7 @@ namespace AgeOfVillages.Sim
             foreach (var j in s.HouseRules.Jailed)
             {
                 if (Sides.Hostile(s, s.Heroes[j.Hero].Owner, h.Owner)) continue;
-                var jail = s.Buildings.Find(x => x.Id == j.Jail);
+                var jail = TownTech.Find(s, j.Jail);
                 if (jail == null) continue;
                 var at = MovementSystem.NearestPoint(d, jail, hero.Pos);
                 if (Geo.DistSq(at, hero.Pos) > rescue || (towers != null && HeroAi.UnderTower(s, d, towers, at))) continue;
@@ -368,7 +368,7 @@ namespace AgeOfVillages.Sim
             var mix = new List<int>();
             foreach (var post in s.HouseRules.Posts)
             {
-                var b = s.Buildings.Find(x => x.Id == post.Building);
+                var b = TownTech.Find(s, post.Building);
                 if (b == null || b.Owner != p || !Stream.Works(d, b)) continue;
                 int unit = DefIndex.Unit(d, d.buildings[b.Def].unlocksUnit);
                 var k = StreamKinds.Of(d, unit);
@@ -432,7 +432,7 @@ namespace AgeOfVillages.Sim
                 var j = list[i];
                 var h = s.Heroes[j.Hero];
                 if (h.Mode != HeroMode.Dead || h.UnitId != 0 || h.RespawnTicks <= 0) { list.RemoveAt(i); continue; } // out, the long way
-                var jail = s.Buildings.Find(x => x.Id == j.Jail);
+                var jail = TownTech.Find(s, j.Jail);
                 bool broken = jail == null || jail.Hp <= 0;
                 if (!broken && s.Tick % 10 == 0)
                 {
@@ -497,7 +497,7 @@ namespace AgeOfVillages.Sim
             foreach (var p in Rules(d).list)
             {
                 int def = DefIndex.Building(d, p.id);
-                if (def < 0 || !hasSite(def) || BuildBoard.HallTierFor(s, d, player, def) > TownTech.HallTier(s, player) || !Stream.Offered(s, d, def, player)) continue;
+                if (def < 0 || !hasSite(def) || StreamElves.IsGrove(d, def) || BuildBoard.HallTierFor(s, d, player, def) > TownTech.HallTier(s, player) || !Stream.Offered(s, d, def, player)) continue;
                 bool has = false;
                 foreach (var b in s.Buildings) if (b.Owner == player && b.Def == def) { has = true; break; }
                 if (!has) return def;

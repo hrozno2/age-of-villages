@@ -22,7 +22,7 @@ namespace AgeOfVillages.View
         {
             k.Push(at, yaw, scale);
             float r = 0.095f, tall = 0.85f + Noise.Hash(seed, 4, 9) * 0.4f;
-            int ribs = GameSettings.Quality <= 0 ? 4 : 6;
+            int ribs = GraphicsQuality.Low ? 4 : 6;
             Ribbed(k, Vector3.zero, new Vector3(0f, tall, 0f), r, ribs);
             int arms = Noise.Hash(seed, 5, 9) > 0.75f ? 3 : Noise.Hash(seed, 5, 9) > 0.3f ? 2 : 1;
             for (int i = 0; i < arms; i++)

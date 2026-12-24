@@ -20,15 +20,11 @@ namespace AgeOfVillages.Sim.Tests
         [Test]
         public void TheTownPaysTheWholePriceAndAHeroPaysNothing()
         {
-            var plain = TestWorld.LoadDefs();
             var m = New(true);
-            int pct = m.Defs.houseRules.stream.itemPricePercent;
-            for (int i = 0; i < m.Defs.shop.items.Count; i++)
+            foreach (var it in m.Defs.shop.items)
             {
-                var was = plain.shop.items[i];
-                var now = m.Defs.shop.items[i];
-                Assert.AreEqual(was.costGold + was.price * pct / 100, now.costGold, now.id + ": the town's cost takes in the price");
-                Assert.AreEqual(0, now.price, now.id + ": a hero pays nothing");
+                Assert.Greater(it.costGold, 0, it.id);
+                Assert.AreEqual(0, it.price + it.costWood, it.id + ": gold from the town, nothing else");
             }
         }
 

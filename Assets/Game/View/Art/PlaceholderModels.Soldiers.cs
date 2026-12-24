@@ -285,12 +285,12 @@ namespace AgeOfVillages.View
             return f.Whole.ToMesh("Hauler " + owner);
         }
 
-        static readonly Mesh[] fallenHats = new Mesh[2];
+        static readonly Mesh[] fallenHats = new Mesh[Sim.Sides.MaxSeats];
 
         /// <summary>The hat somebody of this side leaves behind: its people's felt and the side's band, the brim at the origin.</summary>
         public static Mesh FallenHat(int owner)
         {
-            int k = Mathf.Clamp(owner, 0, 1);
+            int k = Mathf.Clamp(owner, 0, fallenHats.Length - 1);
             if (fallenHats[k] != null) return fallenHats[k];
             lite = false;
             SetFine(false);

@@ -236,6 +236,13 @@ namespace AgeOfVillages.View
                 bool ours = e.Player == HumanPlayer;
                 switch (e.Kind)
                 {
+                    case HouseRuleEventKind.HeroArea:
+                    {
+                        var area = e.Hero >= 0 && e.Hero < s.Heroes.Length ? StreamHeroes.AreaOf(d, s.Heroes[e.Hero].Def) : null;
+                        Add(into, tuning.AbilityOf(area?.look, ""), WorldSpace.FromMilli(e.At), false, 3610 + e.Hero);
+                        break;
+                    }
+                    case HouseRuleEventKind.TrapBlast: Add(into, Sound.Dynamite, WorldSpace.FromMilli(e.At), false, 3620); break;
                     case HouseRuleEventKind.SackDropped: case HouseRuleEventKind.SackPicked: if (ours) Add(into, Sound.Coins, Vector3.zero, true, 3600); break;
                     case HouseRuleEventKind.SackBanked: if (ours) Add(into, Sound.Purchase, Vector3.zero, true, 3601); break;
                     case HouseRuleEventKind.Posted: case HouseRuleEventKind.TornDown: Add(into, Sound.Research, Vector3.zero, true, 3602, 0.8f); break;

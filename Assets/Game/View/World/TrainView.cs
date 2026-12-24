@@ -173,7 +173,7 @@ namespace AgeOfVillages.View
                 int tile = Mathf.RoundToInt(a / BedStep);
                 float high = BedTop + 0.065f - ground;
                 RailBed.Bank(kit, from, to, side, side, 0.92f, 1.45f, high, tile, 8400);
-                RailBed.Gravel(kit, from, to, side, 0.92f, 1.45f, high, tile, 8400, GameSettings.Quality <= 0);
+                RailBed.Gravel(kit, from, to, side, 0.92f, 1.45f, high, tile, 8400, GraphicsQuality.Low);
             }
             const float seg = 0.75f;
             for (float a = -RunOn; a < len + RunOn; a += seg)

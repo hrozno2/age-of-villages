@@ -115,6 +115,25 @@ namespace AgeOfVillages.View.Tests
             Debug.Log("[fog] " + when + ": tick " + s.Tick + ", " + seen + " of theirs in sight, " + hidden + " hidden");
         }
 
+        // Gun smoke of a fight nobody sees glowed through the fog and gave the fight away (24 Dec).
+        [UnityTest]
+        public IEnumerator SmokeOfAFightOutOfSightDoesNotShow()
+        {
+            yield return Start();
+            var fx = runner.GetComponent<CombatEffects>();
+            var far = WorldSpace.TileCenter(runner.Match.State.Map.TownHalls[1 - Me]);
+            var near = WorldSpace.TileCenter(runner.Match.State.Map.TownHalls[Me]);
+            Assert.IsFalse(FogOfWar.Sees(far)); Assert.IsTrue(FogOfWar.Sees(near));
+            runner.Paused = true;
+            yield return null;
+            int before = fx.ParticlesAlive;
+            fx.Muzzle(far, far + Vector3.right * 3f, 0.4f, Color.white);
+            fx.Fog(far, 1f, 4, Color.white);
+            Assert.AreEqual(before, fx.ParticlesAlive, "out of sight");
+            fx.Fog(near, 1f, 4, Color.white);
+            Assert.AreEqual(before + 4, fx.ParticlesAlive, "in sight");
+        }
+
         static bool NearSight(Vector3 at, int tiles)
         {
             for (int y = -tiles; y <= tiles; y++) for (int x = -tiles; x <= tiles; x++) if (FogOfWar.Sees(at + new Vector3(x, 0f, y))) return true;

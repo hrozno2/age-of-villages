@@ -100,6 +100,8 @@ namespace AgeOfVillages.Sim
         public int Dropped;
         /// <summary>The wall lines no building may cover, per side and town size (FortSystem.WallLine); worked out again after a load.</summary>
         [NotSaved] internal HashSet<int>[] Lines;
+        /// <summary>The core game: per side, the tiles inside its wall's line (FortSystem.InsideWall); worked out again after a load.</summary>
+        [NotSaved] internal bool[][] Inside;
         public const int Keep = 128;
         public int Total => Dropped + Events.Count;
 
@@ -326,7 +328,7 @@ namespace AgeOfVillages.Sim
             if (IsCappedTower(s, d, def) && !TrainingSystem.On(s) && Towers(s, d, player) >= TowerCap(s, d)) return PlacementResult.TowerCap;
             if (def != OutpostDef(d)) return PlacementResult.Ok;
             if (Outposts(s, d, player) >= Outworks.Cap(s, d, player)) return PlacementResult.OutpostCap;
-            if (Placement.InZone(s, d, player, origin)) return PlacementResult.OutpostInTown;
+            if (Placement.Reserved(s, d, player, origin)) return PlacementResult.OutpostInTown;
             if (Gathering.InOthersZone(s, d, player, origin)) return PlacementResult.EnemyBase;
             int r = d.fort.outpostReachTiles;
             foreach (var p in s.Map.ResourcePoints ?? new ResourcePoint[0])
@@ -346,7 +348,7 @@ namespace AgeOfVillages.Sim
             if (!Active(s, d) || def < 0 || def >= d.buildings.Count || Walls.IsPieceDef(s, def) || player < 0 || player >= s.Players.Length) return false;
             // Land round: the line of the wall as it stands (or would be bought now), and those it moves out to later.
             var f = Side(s, player);
-            int last = TownGrowth.Tiers(s, d), first = Stream.On(s) ? last : f != null && f.RingTier > 0 ? f.RingTier : TownGrowth.Step(s, d, player); // the core game: one wall, at the last edge
+            int first = f != null && f.RingTier > 0 ? f.RingTier : TownGrowth.WallStep(s, d, player), last = TownGrowth.Tiers(s, d);
             var b = d.buildings[def];
             for (int y = origin.Y; y < origin.Y + b.height; y++)
                 for (int x = origin.X; x < origin.X + b.width; x++)
@@ -364,6 +366,30 @@ namespace AgeOfVillages.Sim
             var set = new HashSet<int>();
             foreach (var kv in BotWalls.TownWallOutline(s, d, player, tier)) set.Add(kv.Key.Y * s.Map.Width + kv.Key.X);
             return lines[k] = set;
+        }
+
+        /// <summary>The core game: which tiles lie inside the player's wall line, by tile index: what a walk from the hall
+        /// reaches without crossing it. Null outside the core game and off Badlands.</summary>
+        internal static bool[] InsideWall(MatchState s, GameDefs d, int player)
+        {
+            if (player < 0 || player >= s.Players.Length || !Stream.On(s) || !Active(s, d)) return null;
+            var all = s.Fort.Inside;
+            if (all == null || all.Length != s.Players.Length) all = s.Fort.Inside = new bool[s.Players.Length][];
+            if (all[player] != null) return all[player];
+            var map = s.Map;
+            var line = WallLine(s, d, player, TownGrowth.Tiers(s, d));
+            var inside = new bool[map.Width * map.Height];
+            var open = new Stack<TilePos>();
+            open.Push(map.TownHalls[player]);
+            while (open.Count > 0)
+            {
+                var t = open.Pop();
+                int i = t.Y * map.Width + t.X;
+                if (!map.InBounds(t.X, t.Y) || inside[i] || line.Contains(i)) continue;
+                inside[i] = true;
+                for (int k = 0; k < 4; k++) open.Push(new TilePos(t.X + Placement.Dx[k], t.Y + Placement.Dy[k]));
+            }
+            return all[player] = inside;
         }
 
         /// <summary>An Outpost is placed by the resource points, not inside the build zone.</summary>
@@ -392,7 +418,7 @@ namespace AgeOfVillages.Sim
             var f = Side(s, player);
             Pay(s.Players[player], LevelPrice(d, 1));
             f.Level = 1;
-            f.RingTier = Stream.On(s) ? TownGrowth.Tiers(s, d) : TownGrowth.Step(s, d, player); // the core game: one wall, at the town's last edge
+            f.RingTier = TownGrowth.WallStep(s, d, player);
             Plan(s, d, player, f.RingTier, f.Ring, f.Gate);
             f.Raise = 0; f.RaiseTimer = 0;
             // A wall piece already standing (an older save's hand-built one) becomes a section: never above its health.
@@ -464,7 +490,7 @@ namespace AgeOfVillages.Sim
         }
 
         /// <summary>The final battle's city: the whole Town Wall standing at this level, paid for by nobody.</summary>
-        internal static void RaiseAll(MatchState s, GameDefs d, int player, int level)
+        public static void RaiseAll(MatchState s, GameDefs d, int player, int level)
         {
             if (!Active(s, d) || Side(s, player) == null) return;
             var p = s.Players[player];

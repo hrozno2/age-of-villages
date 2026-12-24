@@ -98,7 +98,7 @@ namespace AgeOfVillages.Sim
         }
 
         // The trail with a waypoint nearest this point.
-        static int NearestTrail(MatchState s, Vec2i at)
+        internal static int NearestTrail(MatchState s, Vec2i at)
         {
             int best = 0;
             long bestDist = long.MaxValue;

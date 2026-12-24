@@ -92,7 +92,7 @@ namespace AgeOfVillages.View
         {
             Id = "rain", Shape = Shape.Streak, Wind = 3.5f, Fall = 22f, Sway = 0f, Length = 1.2f, Size = 0.05f, Floor = 0f, Ceiling = 14f, Density = 1f,
             Color = new Color32(176, 196, 222, 125),
-            Grade = G(C(0.74f, 0.8f, 0.9f), -10f, 2f, C(0.5f, 0.56f, 0.64f), 0.6f, 0.72f, 0.7f),
+            Grade = G(C(0.95f, 0.98f, 1.05f), -10f, -4f, C(0.62f, 0.68f, 0.75f), 0.5f, 0.92f, 0.75f),
         };
         static readonly Look Thunder = new Look
         {
@@ -109,7 +109,7 @@ namespace AgeOfVillages.View
         {
             Id = "ash", Shape = Shape.Flake, Wind = 0.5f, Fall = 0.7f, Sway = 0.5f, Size = 0.13f, Floor = 0f, Ceiling = 12f, Density = 0.8f,
             Color = new Color32(98, 92, 90, 205),
-            Grade = G(C(0.84f, 0.71f, 0.67f), -18f, -4f, C(0.45f, 0.36f, 0.34f), 0.6f, 0.72f, 0.65f),
+            Grade = G(C(0.98f, 0.92f, 0.9f), -18f, -6f, C(0.45f, 0.36f, 0.34f), 0.4f, 0.96f, 0.8f),
         };
         static readonly Look Gale = new Look
         {

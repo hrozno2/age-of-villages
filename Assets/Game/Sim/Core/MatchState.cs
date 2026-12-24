@@ -251,6 +251,8 @@ namespace AgeOfVillages.Sim
         /// <summary>A wave creep's star, 1..3 (checksummed by TechSystem); 0 for anything else.</summary>
         public int Star;
         // end stream C
+        /// <summary>The core game: the kind of damage that hurt it last, for the colour of the number over it. No rule reads it.</summary>
+        [NotSaved] public DamageKind LastHit;
     }
 
     public sealed class CapturePoint

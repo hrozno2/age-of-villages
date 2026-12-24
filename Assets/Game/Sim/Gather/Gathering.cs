@@ -170,11 +170,11 @@ namespace AgeOfVillages.Sim
             return InOthersZone(s, d, player, s.Map.ResourcePoints[point].Pos);
         }
 
-        /// <summary>Whether the tile lies in another seat's build zone (an ally's land is not the player's either).</summary>
+        /// <summary>Whether the tile lies in another seat's own ground (an ally's land is not the player's either).</summary>
         internal static bool InOthersZone(MatchState s, GameDefs d, int player, TilePos at)
         {
             for (int p = 0; p < s.Players.Length; p++)
-                if (p != player && Placement.InZone(s, d, p, at)) return true;
+                if (p != player && Placement.Reserved(s, d, p, at)) return true;
             return false;
         }
 

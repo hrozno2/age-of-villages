@@ -280,7 +280,7 @@ Counts are from the code at `1e667f15`. Savings are estimates.
 | **Hero health worked out twice** | `HeroSystem.ApplyLevel` and `TeamComps.HeroHealth`; the second undid the first | Only `ApplyLevel` | with comps, group E |
 | **Prices with the word "faction"** | `FactionSystem.BuildingCost` asks faction, copies, board, openings and the Wheel | `Stream.Cost`: base, copies, free or not | about 30 lines |
 | **"May this stand outside the town?"** | Seven `SkipsZone` methods, six asked again for every row of the site | One field of the building in `defs.json` | about 40 lines |
-| **Find a building or unit by its number** | About a dozen private copies of the same loop and 14 `Buildings.Find(x => x.Id == ...)` | One `MatchState.Building(id)` and `Unit(id)` | about 90 lines |
+| **Find a building or unit by its number** | About a dozen private copies of the same loop. The 17 `Buildings.Find(x => x.Id == ...)`, which made garbage every tick, now use `TownTech.Find` | One `MatchState.Building(id)` and `Unit(id)` | about 90 lines |
 | **The same small helper again** | Three `Filled`, two integer square roots, `Math.Sqrt` in `Abilities.Pull` | One of each in `Geo` | about 25 lines |
 | **Three ways to fill the Hero Shop's queue** | Hero paths, a wish list and "craft ahead" with prices that are always 0 | Paths only | several hundred lines of `ShopSystem` (1,252) |
 | **The squad asks for its path** | Ask, wait and time-out in `StreamSquadPath`; the build board always answers first | The board sets the card | about 100 lines |

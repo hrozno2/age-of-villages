@@ -44,7 +44,7 @@ namespace AgeOfVillages.Sim
         {
             if (!Stream.On(s) || upgrade < 0 || upgrade >= List(d).Count) return UpgradeResult.Unknown;
             var u = List(d)[upgrade];
-            var b = s.Buildings.Find(x => x.Id == buildingId);
+            var b = TownTech.Find(s, buildingId);
             if (b == null || b.Owner != player || d.buildings[b.Def].id != u.building) return UpgradeResult.Unknown;
             if (Done(s, player, upgrade) || s.HouseRules.Researching.Exists(j => j.Player == player && j.Upgrade == upgrade)) return UpgradeResult.Done;
             if (!b.Complete) return UpgradeResult.Unfinished;
@@ -87,7 +87,7 @@ namespace AgeOfVillages.Sim
             for (int i = jobs.Count - 1; i >= 0; i--)
             {
                 var j = jobs[i];
-                if (!s.Buildings.Exists(x => x.Id == j.BuildingId)) { jobs.RemoveAt(i); continue; }
+                if (TownTech.Find(s, j.BuildingId) == null) { jobs.RemoveAt(i); continue; }
                 if (--j.Ticks > 0) continue;
                 s.HouseRules.Upgraded.Add(j.Player * 1000 + j.Upgrade);
                 jobs.RemoveAt(i);

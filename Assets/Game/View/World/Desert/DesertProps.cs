@@ -51,8 +51,8 @@ namespace AgeOfVillages.View
             t = tuning;
             this.seed = seed;
             look = zones.Look;
-            thin = GameSettings.Quality <= 0 ? 0.6f : 1f;
-            rock = new RockScape(zones, seed, GameSettings.Quality <= 0, t.propDensity, p => Kit(p, true));
+            thin = GraphicsQuality.Low ? 0.6f : 1f;
+            rock = new RockScape(zones, seed, GraphicsQuality.Low, t.propDensity, p => Kit(p, true));
         }
 
         public void Build()
