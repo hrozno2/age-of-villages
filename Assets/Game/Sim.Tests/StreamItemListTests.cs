@@ -254,6 +254,24 @@ namespace AgeOfVillages.Sim.Tests
         }
 
         [Test]
+        public void AHeroThatGivesUpAHealthItemKeepsNoMoreHealthThanItsMost()
+        {
+            var m = New(0);
+            var h = Hero(m, 0);
+            var u = HeroSystem.HeroUnit(m.State, h);
+            var sp = m.State.Shop.Players[0];
+            foreach (var p in m.State.Shop.Players) p.Auto = false;
+            // Full slots, the starter the cheapest: the next item takes its place.
+            foreach (var id in new[] { "squirrelrifle", "leathervest", "leathervest", "leathervest", "leathervest", "leathervest" }) { h.Items.Add(Item(m, id)); sp.Sold++; }
+            u.Hp = u.MaxHp += 50; // the rifle's health
+            sp.Shelf.Add(Item(m, "trailknife")); sp.ShelfIdle.Add(0); sp.ShelfFor.Add(h.Slot); sp.ShelfAt.Add(m.State.Tick);
+            m.Tick();
+            Assert.IsTrue(h.Items.Contains(Item(m, "trailknife")) && !h.Items.Contains(Item(m, "squirrelrifle")), "handed over at home");
+            Assert.LessOrEqual(u.Hp, u.MaxHp);
+            CollectionAssert.IsEmpty(Snapshot.Check(m.State, m.Defs));
+        }
+
+        [Test]
         public void TheOldGameKeepsItsShop()
         {
             var m = New(core: false);
