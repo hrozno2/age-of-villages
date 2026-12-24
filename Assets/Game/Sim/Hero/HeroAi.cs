@@ -68,31 +68,20 @@ namespace AgeOfVillages.Sim
                 var def = d.buildings[b.Def];
                 if (!Sides.Hostile(s, b.Owner, player) || def.towerDamage <= 0 || !b.Complete || b.Hp <= 0) continue;
                 bool covered = false;
-                long range = TowerRange(s, d, b);
+                var ground = new Footprint(d, b);
+                long range = TowerRange(s, d, b), near = dive > 0 ? range + d.team.diveReach : range;
+                int divers = 0; // the player's heroes at or above team.diveHpPercent hp within the range plus team.diveReach
                 for (int k = 0; k < s.Units.Count && !covered; k++)
                 {
                     var c = s.Units[k];
-                    covered = !Sides.Hostile(s, c.Owner, player) && !c.IsHero && c.Hp > 0 && InRange(d, b, c.Pos, range);
+                    long dist = ground.DistSq(c.Pos);
+                    if (dist > near * near || c.Hp <= 0 || Sides.Hostile(s, c.Owner, player)) continue; // how far first: nearly everybody is too far off
+                    covered = !c.IsHero ? dist <= range * range
+                        : dive > 0 && (long)c.Hp * 100 >= (long)d.team.diveHpPercent * c.MaxHp && ++divers >= dive;
                 }
-                if (!covered && dive > 0) covered = HeroesNear(s, d, player, b) >= dive;
                 if (!covered) into.Add(i);
             }
             return into;
-        }
-
-        // The player's living heroes at or above team.diveHpPercent hp within the tower's range plus team.diveReach.
-        static int HeroesNear(MatchState s, GameDefs d, int player, Building tower)
-        {
-            long reach = TowerRange(s, d, tower) + d.team.diveReach;
-            int n = 0;
-            for (int k = 0; k < s.Units.Count; k++)
-            {
-                var c = s.Units[k];
-                if (Sides.Hostile(s, c.Owner, player) || !c.IsHero || c.Hp <= 0) continue;
-                if ((long)c.Hp * 100 < (long)d.team.diveHpPercent * c.MaxHp) continue;
-                if (Geo.DistSq(MovementSystem.NearestPoint(d, tower, c.Pos), c.Pos) <= reach * reach) n++;
-            }
-            return n;
         }
 
         /// <summary>Whether the point is within towerRange of one of the listed towers' footprints.</summary>
@@ -106,11 +95,10 @@ namespace AgeOfVillages.Sim
         /// <summary>How near a tower heroes think is dangerous: in the core game as far as it shoots, before that its def's range.</summary>
         internal static long TowerRange(MatchState s, GameDefs d, Building tower) { return Stream.On(s) ? CombatSystem.TowerReach(s, d, tower) : d.buildings[tower.Def].towerRange; }
 
-        static bool InTowerRange(MatchState s, GameDefs d, Building tower, Vec2i p) { return InRange(d, tower, p, TowerRange(s, d, tower)); }
-
-        static bool InRange(GameDefs d, Building tower, Vec2i p, long range)
+        static bool InTowerRange(MatchState s, GameDefs d, Building tower, Vec2i p)
         {
-            return Geo.DistSq(MovementSystem.NearestPoint(d, tower, p), p) <= range * range;
+            long range = TowerRange(s, d, tower);
+            return new Footprint(d, tower).DistSq(p) <= range * range;
         }
 
         static HeroMode ModeOf(MatchState s, GameDefs d, HeroState h, Unit hero)
