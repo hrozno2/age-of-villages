@@ -2,6 +2,8 @@
 
 Spec: `docs/superpowers/specs/2026-12-20-more-fun-plan.md` (approved by the owner 2026-12-20). Two lanes, one folder each.
 
+**Lane 1 was cut on 24 December 2026;** its code is deleted, except the team calls without a Telegraph Office (point 5).
+
 ## Rules for both lanes
 
 - The player never commands a hero directly. Everything added replaces, folds or removes something on screen.

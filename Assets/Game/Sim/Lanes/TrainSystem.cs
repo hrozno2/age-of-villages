@@ -236,7 +236,6 @@ namespace AgeOfVillages.Sim
                 case TrainPhase.Idle:
                     if (s.Tick >= t.NextRun - r.warningTicks)
                     {
-                        if (!ObjectiveSystem.Clear(s, r.warningTicks + (int)((Length(s) + r.length) / r.speed))) { t.NextRun = s.Tick + 1 + r.warningTicks; break; } // a big fight goes first
                         t.Phase = TrainPhase.Warning;
                         t.Add(new TrainEvent { Tick = s.Tick, Kind = TrainEventKind.Warning, Dir = t.Dir, HeroIndex = -1 });
                     }
