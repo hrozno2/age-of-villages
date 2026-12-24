@@ -74,7 +74,7 @@ namespace AgeOfVillages.View
             Switch(play, refresh, "settings-edgepan", "Edge scroll", () => GameSettings.EdgePan, GameSettings.SetEdgePan, "On", "Off",
                 () => "The map scrolls when the pointer touches the edge of the screen.");
             Switch(play, refresh, "settings-wasd", "Move the view with WASD", () => GameSettings.Wasd, GameSettings.SetWasd, "On", "Off",
-                () => "W, A, S and D move the view, as the arrow keys do. The dynamite is then on X.");
+                () => "W, A, S and D move the view, as the arrow keys do.");
             Switch(play, refresh, "settings-tips", "Tips", () => GameSettings.Tips, GameSettings.SetTips, "On", "Off",
                 () => "Hints, the next step and your heroes' requests in the message log. Off: only warnings and what happens in the match.");
             Switch(play, refresh, "settings-marks", GroundMarks.Title, () => GroundMarks.Always, GroundMarks.SetAlways, "Always", "When needed",
@@ -117,6 +117,7 @@ namespace AgeOfVillages.View
         // The town foreman's two jobs, in both panels.
         static void ForemanRows(VisualElement parent, List<Action> refresh)
         {
+            if (SkirmishSetup.CoreFirst) return; // the core game has no soldiers to merge and no tower helpers
             Switch(parent, refresh, "settings-foreman-merge", "Merge three alike soldiers for me", () => GameSettings.ForemanMerges, GameSettings.SetForemanMerges, "On", "Off",
                 () => "When your Smithy can do it. Merging is free.");
             Switch(parent, refresh, "settings-foreman-helpers", "Keep tower helpers built for me", () => GameSettings.ForemanHelpers, GameSettings.SetForemanHelpers, "On", "Off",

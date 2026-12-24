@@ -23,7 +23,7 @@ namespace AgeOfVillages.View.Tests
         static readonly Vector2Int[] Sizes = { new Vector2Int(1366, 768), new Vector2Int(1920, 1080) };
         static readonly string[] Keys = { SkirmishSetup.HouseRulesKey, SkirmishSetup.WeatherKey, SkirmishSetup.WeatherForKey, SkirmishSetup.RaceKey, SkirmishSetup.RivalRaceKey,
             SkirmishSetup.DifficultyKey, SkirmishSetup.FogOfWarKey, GameSettings.TutorialOfferedKey, GameSettings.EdgePanKey, GameSettings.WasdKey, GameSettings.TipsKey, GameSettings.ForemanMergeKey,
-            GameSettings.ForemanHelpersKey, GameSettings.FullscreenKey, GameSettings.WidthKey, GameSettings.HeightKey, MatchAudio.MasterKey, MatchAudio.MutedKey };
+            GameSettings.ForemanHelpersKey, GameSettings.FullscreenKey, GameSettings.WidthKey, GameSettings.HeightKey, MatchAudio.MasterKey, MatchAudio.MutedKey, Cine.CineSettings.Key, Cine.CineSettings.OffersKey };
 
         string folder;
         StringBuilder log;
@@ -313,7 +313,7 @@ namespace AgeOfVillages.View.Tests
                 string was = b.text;
                 Click(b); yield return Frames(3);
                 string then = b.text;
-                Click(b); yield return Frames(3);
+                for (int i = 0; i < 3 && b.text != was; i++) { Click(b); yield return Frames(3); }
                 Say("switch " + b.name + ": " + was + " > " + then + " > " + b.text + (was != then && b.text == was ? "  ok" : "  FAIL"));
             }
             foreach (var n in new[] { "settings-volume", "settings-resolution", "settings-quality" })

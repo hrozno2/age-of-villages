@@ -174,7 +174,7 @@ namespace AgeOfVillages.View
             {
                 Title = "Advanced stats", Icon = "plan",
                 Hint = runner != null && runner.Match != null && AgeOfVillages.Sim.Stream.On(runner.Match.State)
-                    ? "Press I. Yours against theirs, income per minute, each hero's numbers, the comp, the wall and the recent feed."
+                    ? "Press I. You against them, your income, each hero's numbers, the wall and what happened last."
                     : "Press I. Yours against theirs, income per minute, morale, each hero's numbers, the comp, the wall and the recent feed.",
             });
             toggleRegion.Add(toggle);
@@ -356,13 +356,15 @@ namespace AgeOfVillages.View
                     ability = "  ·  " + def.ability.name + (left <= 0 ? " ready" : " in " + ((left + 9) / 10) + " s");
                 }
                 Set(heroStats[i], numbers + ability);
-                Set(heroOrders[i], HeroNames.Lane(s.Map, h.Lane, plan != null && plan.Roams) + "  ·  " + h.Stance + ", " + FocusWord(s, h.Focus) + "  ·  " + Doing(h, u));
+                Set(heroOrders[i], HeroNames.Lane(s.Map, h.Lane, plan != null && plan.Roams) + (AgeOfVillages.Sim.Stream.On(s) ? "" : "  ·  " + h.Stance + ", " + FocusWord(s, h.Focus)) + "  ·  " + Doing(h, u));
             }
 
             // Economy: the storage limit and the helps (Badlands)
-            bool econ = EconSystem.Active(s, d);
+            bool econ = EconSystem.Active(s, d), core = AgeOfVillages.Sim.Stream.On(s); // the core game has no hero gold, helps, town plan or orders to show
             storage.parent.EnableInClassList("hidden", !econ);
-            for (int i = 0; i < helps.Length; i++) helps[i].parent.EnableInClassList("hidden", !econ);
+            for (int i = 0; i < helps.Length; i++) helps[i].parent.EnableInClassList("hidden", !econ || core);
+            tally[2].parent.EnableInClassList("hidden", core);
+            plan.parent.EnableInClassList("hidden", core);
             if (econ)
             {
                 int cap = EconSystem.StorageCap(s, d, me);
