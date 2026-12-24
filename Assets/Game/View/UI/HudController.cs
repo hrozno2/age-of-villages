@@ -534,7 +534,8 @@ namespace AgeOfVillages.View
             {
                 var p = Placement.Pointer;
                 var at = RuntimePanelUtils.ScreenToPanel(Root.panel, new Vector2(p.x, Screen.height - p.y));
-                reasonLabel.style.left = at.x;
+                float half = reasonLabel.layout.width * 0.5f; // whole at the screen's edges too
+                reasonLabel.style.left = Mathf.Clamp(at.x, half, Root.panel.visualTree.layout.width - half);
                 reasonLabel.style.top = at.y + 28f;
             }
 

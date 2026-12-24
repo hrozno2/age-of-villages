@@ -228,6 +228,11 @@ namespace AgeOfVillages.View.Tests
             yield return Mouse(on, 0, 0, 0);
             Assert.AreEqual(PlacementResult.Ok, place.Result, "a free spot");
             StringAssert.Contains("No power here", place.Note);
+            yield return Mouse(new Vector2(4f, Screen.height * 0.6f), 0, 0);
+            var note = root.Q<Label>(className: "reason");
+            Assert.IsTrue(place.HasSpot && HudOverlapTest.Shown(note), "a word at the screen's left edge too");
+            Assert.GreaterOrEqual(note.worldBound.xMin, -1f, note.text + " is cut off at the left edge");
+            yield return Mouse(on, 0, 0);
             HudOverlapTest.Put(m, "generator").Origin = new TilePos(spot.X + 3, spot.Y); // direct test write: one beside it
             yield return Mouse(on, 0);
             yield return SimWait.Ticks(runner, 12);
