@@ -25,7 +25,8 @@ namespace AgeOfVillages.View
 
         static int OreSides(int most) { return Flora.Detail == 0 ? most * 2 / 3 : most; } // Low graphics
 
-        // A body of rock with seams of gold: up at one of its corners, a little to and fro, over the crown and down the far side.
+        // A body of rock with seams of gold: the first goes up at a corner, a little to and fro, over the crown and down the far
+        // side; the others die out on the way up (all of them through the crown would be a painted star).
         static void Ore(RockMesh m, Vector3 at, float radius, float height, int sides, int seams, int seed)
         {
             int from = m.Verts.Count;
@@ -39,7 +40,7 @@ namespace AgeOfVillages.View
             for (int s = 0; s < seams; s++)
             {
                 int at0 = s * sides / seams + sides;
-                for (int r = 0; r < rows * 2; r++)
+                for (int r = 0; r < (s == 0 ? rows * 2 : rows - 1); r++)
                 {
                     if (r == rows) at0 += sides / 2;
                     at0 += (int)(Th(seed + s, 90 + r) * 3f) - 1;

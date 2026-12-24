@@ -7,7 +7,7 @@ namespace AgeOfVillages.View
     /// <summary>
     /// The core game's flags: one where the last enemy tower of a trail fell, while the spot is the side's own
     /// (<see cref="Stream.WonSpot"/>), with the side's colour and the logo it chose (<see cref="PlaceholderModels.SpotFlag"/>).
-    /// One mesh for all, one material and picture a side, one draw a flag; the wind is the shader's work. Added by
+    /// In the final battle the player's allies share his spots, and his flag alone flies there. One mesh for all, one material and picture a side, one draw a flag; the wind is the shader's work. Added by
     /// <see cref="HouseRulesView"/>.
     /// </summary>
     public sealed class SpotFlags : MonoBehaviour

@@ -427,8 +427,9 @@ namespace AgeOfVillages.View
                     var c = Color.Lerp(Palette.VeinRockDark, Palette.VeinRock, 0.35f + mid * 0.65f);
                     float vein = Mathf.Abs(Noise.Value(fx * 1.6f, fy * 1.6f, 14) - 0.5f);
                     if (vein < 0.045f) c = Color.Lerp(Palette.GoldFleck * 0.8f, c, vein / 0.045f);
-                    if (fine > 0.955f) c = Palette.GoldFleck * (1.05f + Noise.Hash(px, py, 15) * 0.25f);
-                    else if (fine < 0.05f) c *= 0.75f;
+                    // Dust and grains of gold washed into heaps, not an even sprinkle of single pixels.
+                    float grain = Bit(fx, fy, 0.45f, 6200, 0.5f, 0.05f, 0.13f, 1.4f, out float lit);
+                    if (grain > 0f) c = Color.Lerp(c, Palette.GoldFleck * lit, grain * 0.8f);
                     return c;
                 }
                 case Terrain.Forest:
