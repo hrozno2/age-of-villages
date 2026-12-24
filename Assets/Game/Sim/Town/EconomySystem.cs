@@ -39,7 +39,7 @@ namespace AgeOfVillages.Sim
             if (rate <= 0 || s.Tick == 0 || s.Tick % TicksPerMinute != 0) return;
             int cheapest = int.MaxValue;
             for (int i = 0; i < d.buildings.Count; i++)
-                if (GivesWood(d, i) && d.buildings[i].costWood < cheapest) cheapest = d.buildings[i].costWood;
+                if (GivesWood(d, i) && Stream.Offered(s, d, i) && d.buildings[i].costWood < cheapest) cheapest = d.buildings[i].costWood;
             if (cheapest == int.MaxValue) return;
             for (int p = 0; p < s.Players.Length; p++)
             {
@@ -81,6 +81,7 @@ namespace AgeOfVillages.Sim
                 var b = s.Buildings[i];
                 var def = d.buildings[b.Def];
                 if (!b.Complete || def.workers <= 0 || b.Owner < 0 || b.Owner >= players) b.Assigned = 0;
+                else if (Stream.On(s) && !b.HandSet && !CanWork(s, d, def, b)) { b.Assigned = 0; b.Opened = false; } // it opens again, and fills, once it has power
                 else if ((!b.HandSet && !CanWork(s, d, def, b)) || Land.Idle(s, d, b) || Outworks.Idle(s, d, b)) b.Assigned = 0;
                 else if (b.Assigned > def.workers) b.Assigned = def.workers;
                 else if (b.Assigned < 0) b.Assigned = 0;
