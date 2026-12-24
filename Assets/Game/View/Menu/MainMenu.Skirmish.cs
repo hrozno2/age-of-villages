@@ -677,8 +677,8 @@ namespace AgeOfVillages.View
         }
 
         // A people's card: a plate with one of their heroes photographed against their homeland and their name as its
-        // title, the numbers as chips, their own mechanic, and along the foot their eight heroes as that people. Who they
-        // are, their trait and how they play are in the hover text. A locked people says how to wake it.
+        // title, their own mechanic, and along the foot their eight heroes as that people. Who they
+        // are and how they play are in the hover text. A locked people says how to wake it.
         VisualElement RacePoster(RaceDef race, bool playable)
         {
             bool on = race.id == playerRace;
@@ -688,15 +688,9 @@ namespace AgeOfVillages.View
             card.Add(PeoplePortraits.Plate(race.id, race.name));
             if (race.id != "human") MenuUi.Text(Experimental, "sk-experimental", card);
             if (!playable) MenuUi.Text(string.IsNullOrEmpty(race.lockedText) ? "Locked." : race.lockedText, "sk-people__locked", card, "race-locked-" + race.id);
-            var chips = MenuUi.Box("fe-chips sk-people__chips", card);
-            chips.pickingMode = PickingMode.Ignore;
-            var mechanics = SetupFacts.Mechanics(race.id);
-            foreach (var c in SetupFacts.RaceChips(race)) if (!mechanics.Exists(m => m.name == c.Text)) SetupFacts.Chip(c, chips);
-            foreach (var m in mechanics)
-            {
-                MenuUi.Text(m.name, "sk-people__key", card);
-                if (!string.IsNullOrEmpty(m.text)) MenuUi.Text(m.text, "sk-people__line", card, "race-mechanic-" + race.id);
-            }
+            var own = defs.houseRules.stream.deep.races.Find(x => x.id == race.id); // its mechanic in the core game
+            MenuUi.Text(own != null ? own.name : race.traitName, "sk-people__key", card);
+            MenuUi.Text(own != null ? own.tip : race.traitText, "sk-people__line", card, "race-mechanic-" + race.id);
             MenuUi.Box("menu-grow", card).pickingMode = PickingMode.Ignore; // the heroes stand at the foot
             var foot = MenuUi.Box("sk-people__foot", card);
             foot.pickingMode = PickingMode.Ignore;
@@ -705,7 +699,6 @@ namespace AgeOfVillages.View
             MenuTip.On(card, () =>
             {
                 string body = race.blurb + (race.id != "human" ? "\n\nExperimental: playable, but not finished or balanced yet." : "");
-                if (!string.IsNullOrEmpty(race.traitName)) body += "\n\n" + race.traitName + ": " + race.traitText;
                 string plays = fe.Plays(race.id);
                 if (plays.Length > 0) body += "\n\n" + plays;
                 return new TipText(race.name, body);

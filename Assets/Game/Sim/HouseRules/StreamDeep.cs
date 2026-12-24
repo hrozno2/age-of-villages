@@ -6,11 +6,11 @@ namespace AgeOfVillages.Sim
     // What the Glacians, Ancient Elves and Hag Covens share in the core game: their numbers and words
     // (houseRules.stream.deep), their state (HouseRuleState.Deep) and the cold.
 
-    /// <summary>What a people does without, and the one tip its player reads at the start.</summary>
+    /// <summary>A people's mechanic in the core game: its name, the one tip that explains it (on the setup card and at the start of a match), and the buildings the people does without.</summary>
     [Serializable]
     public class DeepRace
     {
-        public string id, tip;
+        public string id, name, tip;
         public List<string> without;
     }
 
@@ -80,6 +80,7 @@ namespace AgeOfVillages.Sim
             s.Galleries = new GalleryState();
             s.Lattice = new LatticeState();
             s.Bargains = new BargainState();
+            for (int p = 0; p < s.Peoples.Kind.Length; p++) if (s.Peoples.Kind[p] == (int)PeopleKind.Supply) s.Peoples.Kind[p] = (int)PeopleKind.None; // no Freight Depot either
             int n = s.Players.Length;
             bool any = false;
             for (int p = 0; p < n; p++) any |= StreamRaces.Is(s, d, p, StreamRaces.Glacian) || StreamRaces.Is(s, d, p, StreamRaces.AncientElf) || StreamRaces.Is(s, d, p, StreamRaces.Hag);
@@ -153,7 +154,7 @@ namespace AgeOfVillages.Sim
             var r = Rules(d);
             if (r == null || r.races == null || r.races.Count == 0) return;
             const string at = "houseRules.stream.deep";
-            foreach (var x in r.races) if (RaceSystem.Index(d, x.id) < 0 || string.IsNullOrEmpty(x.tip)) errors.Add(at + ".races '" + x.id + "' needs a known race and a tip");
+            foreach (var x in r.races) if (RaceSystem.Index(d, x.id) < 0 || string.IsNullOrEmpty(x.name) || string.IsNullOrEmpty(x.tip)) errors.Add(at + ".races '" + x.id + "' needs a known race, a name and a tip");
             var g = r.gallery;
             if (g == null || g.openTicks < 1 || g.waitTicks < 0 || g.warnTicks < 1 || g.travelTicks < g.warnTicks || g.dazeTicks < 0 || g.stopTiles < 1 || d.galleries == null) errors.Add(at + ".gallery: openTicks, warnTicks and stopTiles at least 1, travelTicks no less than warnTicks, and the galleries block for the mouth");
             if (r.grid == null || r.grid.gapTiles < 0 || r.grid.sparkMost < 1 || r.grid.sparkReach < 1 || r.grid.sparkPercent < 1) errors.Add(at + ".grid: sparkMost, sparkReach and sparkPercent must be at least 1");

@@ -109,7 +109,7 @@ namespace AgeOfVillages.Sim.Tests
         {
             var m = Open("breaktheice");
             for (int i = 0; i < 200 && Side(m).Under.Count == 0; i++) m.Tick();
-            var foe = Soldier(m, 1, Beside(Geo.TileCenter(Mouth(m).Origin), 2000), "medic");
+            var foe = Soldier(m, 1, Beside(Geo.TileCenter(Mouth(m).Origin), 2000), "ammomule");
             for (int i = 0; i < 300 && Side(m).Under.Count > 0; i++) m.Tick();
             Assert.Greater(foe.StunTicks, 20);
 

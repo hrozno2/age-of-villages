@@ -35,12 +35,12 @@
   ],
   "levels": ["Easy to pick up", "Takes some care", "For old hands"],
   "peoples": [
-    { "id": "human", "plays": "The organiser. Build a Freight Depot early, keep its roads clear, and your fighters march out stronger." },
+    { "id": "human", "plays": "The all-rounder. No trick of their own, but every building and an answer to anything." },
     { "id": "elf", "plays": "The patient settler. Leave the forest standing and it pays you; regrow it in the enemy's path and move your camp out of trouble." },
     { "id": "orc", "plays": "The brawler. Pick fights and keep them going: a loud town builds faster and hits harder." },
-    { "id": "glacian", "plays": "The tunneller. Win ground with your heroes, dig a mouth there, and come and go under the ice." },
-    { "id": "ancient_elf", "plays": "The surveyor. Three Spires make the ground between them work for you." },
-    { "id": "hag", "plays": "The dealmaker. Raise the Ledger House, read all three cards, and take the price your best hero will never feel." }
+    { "id": "glacian", "plays": "The tunneller. Pick the trail, open a gallery, and guard its mouth while your soldiers come up." },
+    { "id": "ancient_elf", "plays": "The electrician. Build close together, keep the links whole, and let one hit strike two." },
+    { "id": "hag", "plays": "The dealmaker. Take power now and be ready when the price falls due." }
   ],
   "tips": [
     "Your heroes fight on their own. Your job is the town that arms, heals and backs them.",

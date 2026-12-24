@@ -187,7 +187,8 @@ namespace AgeOfVillages.View.Tests
                 {
                     var line = root.Q<Label>("race-mechanic-" + id);
                     Assert.IsNotNull(line, "the " + id + " card names its mechanic");
-                    Assert.AreEqual(id == "orc" ? d.peoples.ruckus.cardText : id == "human" ? d.peoples.supply.cardText : id == "elf" ? d.groves.cardText : d.galleries.cardText, line.text);
+                    var own = d.houseRules.stream.deep.races.Find(x => x.id == id);
+                    Assert.AreEqual(own != null ? own.tip : RaceUnlocks.Find(d, id).traitText, line.text);
                     var card = root.Q("race-" + id);
                     var r = card.worldBound; var l = line.worldBound;
                     if (r.yMax > screen.height + 0.5f || r.xMax > screen.width + 0.5f || r.yMin < -0.5f) problems.Add("the " + id + " card " + r + " leaves the screen" + at);

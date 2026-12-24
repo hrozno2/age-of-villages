@@ -40,10 +40,10 @@ namespace AgeOfVillages.Sim.Tests
             var m = New();
             var by = Soldier(m, 0, Mid(m));
             by.Sparks = 1;
-            var first = Soldier(m, 1, Beside(Mid(m), 900), "medic");
+            var first = Soldier(m, 1, Beside(Mid(m), 900), "ammomule");
             Run(m, 15);
             Assert.AreEqual(1, by.Sparks, "nobody to jump to");
-            var second = Soldier(m, 1, Beside(Mid(m), 2900), "medic");
+            var second = Soldier(m, 1, Beside(Mid(m), 2900), "ammomule");
             Run(m, 15);
             Assert.AreEqual(0, by.Sparks);
             Assert.Less(second.Hp, second.MaxHp, "it felt the jump");
@@ -91,7 +91,7 @@ namespace AgeOfVillages.Sim.Tests
             var by = Soldier(m, 0, Mid(m));
             Assert.AreEqual(m.Defs.units[by.Def].speed * 133 / 100, UnitStats.Of(m.State, m.Defs, by).speed);
             by.Sparks = 1;
-            var foe = Soldier(m, 1, Beside(Mid(m), 3000), "medic");
+            var foe = Soldier(m, 1, Beside(Mid(m), 3000), "ammomule");
             foe.StunTicks = 50;
             Run(m, 3);
             Assert.AreEqual(0, by.Sparks);

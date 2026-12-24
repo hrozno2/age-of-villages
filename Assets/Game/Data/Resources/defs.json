@@ -3156,9 +3156,9 @@
       },
       "deep": {
         "races": [
-          {"id": "glacian", "without": ["stable"], "tip": "Your soldiers can go under the ice. Open a gallery on one trail: they come up near the enemy, dazed for 2 seconds. Guard the mouth."},
-          {"id": "ancient_elf", "tip": "Build close together: linked buildings give each soldier sparks, and a spark makes a hit jump to a second enemy."},
-          {"id": "hag", "tip": "Every few minutes two bargains wait behind the Bargain button: power now, a price later. Take one, or leave them."}
+          {"id": "glacian", "name": "Galleries", "without": ["stable"], "tip": "Your soldiers can go under the ice. Open a gallery on one trail: they come up near the enemy, dazed for 2 seconds. Guard the mouth."},
+          {"id": "ancient_elf", "name": "The Grid", "tip": "Build close together: linked buildings give each soldier sparks, and a spark makes a hit jump to a second enemy."},
+          {"id": "hag", "name": "Bargains", "tip": "Every few minutes two bargains wait behind the Bargain button: power now, a price later. Take one, or leave them."}
         ],
         "gallery": {"openTicks": 900, "waitTicks": 600, "travelTicks": 150, "warnTicks": 40, "dazeTicks": 20, "stopTiles": 13, "breakReach": 5000},
         "grid": {"gapTiles": 2, "sparkMost": 3, "sparkReach": 3000, "sparkPercent": 60},
