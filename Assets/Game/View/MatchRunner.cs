@@ -157,6 +157,8 @@ namespace AgeOfVillages.View
 
         /// <summary>LAN round: this match is a LAN game's (orders go over the wire, no saves).</summary>
         public bool Lan { get; private set; }
+        /// <summary>The pause menu is up. A LAN match runs on under it, but takes no keys or clicks.</summary>
+        public bool MenuUp;
 
         public void Enqueue(Command c)
         {

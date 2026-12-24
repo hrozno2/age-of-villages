@@ -194,7 +194,7 @@ namespace AgeOfVillages.View
             endScreen.AddToClassList("hidden");
             pauseMenu.AddToClassList("hidden");
             endShown = false;
-            MenuOpen = false;
+            MenuOpen = runner.MenuUp = false;
             Hud(false);
         }
 
@@ -287,7 +287,7 @@ namespace AgeOfVillages.View
         public void OpenMenu()
         {
             if (endScreen == null || runner.Match.State.Winner != Winner.None || CardUp()) return;
-            MenuOpen = true;
+            MenuOpen = runner.MenuUp = true;
             runner.Paused = true;
             if (CampaignBattle.Fighting != null) ShowMainButtons(); // campaign: the goal's numbers as they are now
             HoverCard.Hide(); // a card shown before Esc would float over the menu
@@ -300,7 +300,7 @@ namespace AgeOfVillages.View
         public void Resume()
         {
             if (!MenuOpen) return;
-            MenuOpen = false;
+            MenuOpen = runner.MenuUp = false;
             if (!CardUp()) runner.Paused = false;
             pauseMenu.AddToClassList("hidden");
             ShowMainButtons();
@@ -343,7 +343,7 @@ namespace AgeOfVillages.View
         void ShowEnd(MatchState s)
         {
             endShown = true;
-            if (MenuOpen) { MenuOpen = false; pauseMenu.AddToClassList("hidden"); }
+            if (MenuOpen) { MenuOpen = runner.MenuUp = false; pauseMenu.AddToClassList("hidden"); }
             runner.Paused = true;
             HoverCard.Hide();
             if (board != null) board.CancelPick();

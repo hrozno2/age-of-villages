@@ -168,6 +168,7 @@ namespace AgeOfVillages.View
             if (m == null || m.State.Winner != Winner.None) return false;
             if (Force.HasValue) return Force.Value;
             if (MatchLaunch.Tutorial || (Mission && !MissionAsks)) return false;
+            if (LanGame.Playing && LanGame.Setup != null) return !LanGame.Setup.FogOff;
             var setup = SkirmishSetup.Last;
             return setup == null || setup.FogOfWar;
         }

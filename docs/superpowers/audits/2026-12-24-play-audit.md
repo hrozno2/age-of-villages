@@ -57,7 +57,7 @@ decide). "Fixed" means changed in this branch.
 | Loading screen | yes | broken | medium | Most of 18 tips were about the old game. All rewritten |
 | Settings | yes | broken | medium | Three switches did nothing (merge soldiers, tower helpers, WASD): hidden in the core game. The key list named powers that are gone and left out B, G, Tab: rewritten. The other switches change and store what they say |
 | Load a save, Continue | yes | broken | medium | Lost the flag and the fog, and Play again after a loaded match started the *old* game. Fixed |
-| LAN lobby and join | yes | unclear | low | The host's fog choice is not sent to the others. Open |
+| LAN lobby and join | yes | broken | low | The host's fog choice did not reach the others. Fixed |
 | Credits, how AI was used | yes | good | | |
 | Campaign's first screen | yes | good | | Lane 8 |
 | Audiolog player on every menu screen | yes | unclear | low | It stands on every screen, also over Settings. Keep it on the title and the campaign only |
@@ -140,7 +140,7 @@ What to add instead, both small: a **game speed** switch, and **a sign over a bu
 
 ## The 86 claims of the code audit
 
-Fixed (72): 21, 74, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 88, 89, 90, 92, 93, 94, 95, 97, 98, 101, 102, 103, 104, 107, 108, 109, 110, 111, 113, 114, 115, 116, 118, 122, 130, 131, 132, 133, 134, 135, 137, 138, 139, 140, 141, 142, 148, 150, 151, 153, 178, 179, 183, 184, 186, 187, 189, 190, 192, 193, 194, 195, 196, 197, 198, 206, 207, 209, 210.
+Fixed (74): 21, 74, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 88, 89, 90, 92, 93, 94, 95, 97, 98, 101, 102, 103, 104, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 118, 122, 130, 131, 132, 133, 134, 135, 137, 138, 139, 140, 141, 142, 148, 150, 151, 153, 178, 179, 181, 183, 184, 186, 187, 189, 190, 192, 193, 194, 195, 196, 197, 198, 206, 207, 209, 210.
 
 Gone with another fix (2):
 
@@ -149,19 +149,17 @@ Gone with another fix (2):
 | 149 | no such request is made any more |
 | 180 | the tutorial hides no panels any more |
 
-Left (12):
+Left (10):
 
 | No. | What | Who or why |
 |---|---|---|
 | 91 | A dead hero's card shows another hero's full health | lane 3 (hero card) |
 | 100 | Items not sold by the player's build give only "Can't craft that" | lane 3 (shop) |
 | 105 | The hero card's build row is a dead button in the core game | lane 3 (hero card) |
-| 112 | A LAN match ignores the host's Fog of war choice | open: needs one more field in the LAN start line |
 | 117 | Leaving fullscreen with the system shortcut makes the Window setting wrong, and the menu undoes it | open: only after the system's own fullscreen shortcut |
 | 136 | Every tower has its Generator bonus switched on for good, so the card's damage is half of what it does | lane 1 sets tower damage; the card no longer names the bonus |
 | 152 | Chat sound plays for lines the log never shows | open: a blip too many |
 | 172 | Night Freight and Wheel cards tell the player to build houses the core game refuses | lane 8 (campaign maps) |
-| 181 | The LAN pause menu does not block game keys: V replaces the menu with a replay, and number keys arm a building under it | open: LAN only |
 | 182 | The key that skips an automatic map-event scene also acts on the game under it | open: only while a map event's scene plays |
 | 185 | Watching one replay or opening the pause menu uses up the other Watch cards' time | open: replays only |
 | 211 | The core-game rule text says one soldier every 3 seconds, but the interval is 3.6 seconds | not shown to players any more |

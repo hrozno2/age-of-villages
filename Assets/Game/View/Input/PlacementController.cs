@@ -76,7 +76,7 @@ namespace AgeOfVillages.View
             get
             {
                 var m = runner != null ? runner.Match : null;
-                return m == null || runner.Paused || m.State.Winner != Winner.None;
+                return m == null || runner.Paused || runner.MenuUp || m.State.Winner != Winner.None;
             }
         }
 
