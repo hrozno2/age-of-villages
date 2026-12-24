@@ -93,6 +93,7 @@ namespace AgeOfVillages.View
             buttonSub = HudArt.Text("", "bb-button__sub", button, "build-board-button-sub");
             button.tooltip = "Your build: one big choice at the start, one at Town, one at Boomtown, and perks for points";
             block.Add(button);
+            HoverCard.Tooltips(block);
             block.style.display = DisplayStyle.None;
             var dock = root.Q("build-dock");
             var strip = dock != null ? dock.Q(StreamControls.StripName) : null;

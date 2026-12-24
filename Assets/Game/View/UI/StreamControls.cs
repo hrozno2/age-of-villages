@@ -7,7 +7,7 @@ namespace AgeOfVillages.View
 {
     /// <summary>
     /// The core game's orders for many buildings at once (see <see cref="StreamOrders"/>): an always-on block at the right
-    /// end of the bottom bar that sets the trail of every soldier building (North, Main, South, Split), each button with
+    /// end of the bottom bar that sets the trail of every soldier building (North, Middle, South, Split), each button with
     /// how many soldiers walk there, and opens the town board (<see cref="StreamBoard"/>, also on B); the box dragged over the map while it is being drawn; and, with several
     /// buildings selected (a double click, a box), a group card over the building card: how many, one trail for them
     /// all, and every next level the stock pays for, cheapest first. Hidden in every other match.
@@ -19,7 +19,7 @@ namespace AgeOfVillages.View
 
         MatchRunner runner;
         PlacementController placement;
-        VisualElement strip, group, box, buySection;
+        VisualElement strip, group, box, buySection, card;
         readonly List<Button> stripLanes = new List<Button>(), groupLanes = new List<Button>();
         readonly Label[] stripCounts = new Label[4];
         readonly int[] shownCounts = new int[4];
@@ -59,6 +59,7 @@ namespace AgeOfVillages.View
             }
             HudArt.Box("core-trails__tools", strip, ToolsSlot);
             strip.style.display = DisplayStyle.None;
+            HoverCard.Tooltips(strip);
             var dock = root.Q("build-dock");
             var hand = dock != null ? dock.Q("hand-section") : null;
             if (dock == null) hud.Add(strip);
@@ -74,11 +75,12 @@ namespace AgeOfVillages.View
             b.display = DisplayStyle.None;
             root.Add(box);
 
-            var card = root.Q("info-card");
+            card = root.Q("info-card");
             group = new VisualElement { name = GroupName };
             group.style.display = DisplayStyle.None;
             group.style.paddingLeft = group.style.paddingRight = 6; group.style.paddingTop = 2;
             group.style.width = 400; group.style.flexShrink = 0; // where the building's own buttons stand
+            HoverCard.Tooltips(group);
             groupTitle = Word("", 17, group, "group-title");
             groupTitle.style.color = HudArt.Brass; groupTitle.style.unityFontStyleAndWeight = FontStyle.Bold;
             groupKinds = Word("", 13, group, "group-kinds");
@@ -118,6 +120,7 @@ namespace AgeOfVillages.View
             ShowBox(on);
             int count = on && placement != null ? placement.Group.Count : 0;
             group.style.display = count > 1 ? DisplayStyle.Flex : DisplayStyle.None;
+            if (card != null) card.EnableInClassList("info-card--group", count > 1); // one building's own numbers go
             if ((buySection == null || buySection.panel == null) && group.parent != null) buySection = group.parent.Q("buy-section");
             if (buySection != null) buySection.style.display = count > 1 ? DisplayStyle.None : StyleKeyword.Null;
             if (!on) return;
@@ -210,11 +213,11 @@ namespace AgeOfVillages.View
                 if (label.text != word) label.text = word;
                 bt.EnableInClassList("current", any && shared == lane);
                 SetOn(bt, any && (placement == null || !placement.InputBlocked));
-                bt.tooltip = lane >= lanes ? "Split " + whom + " over all trails, one soldier after the other" : "Send " + whom + " down the " + StreamActions.LaneName(lane);
+                bt.tooltip = !any ? "Build a soldier building first" : lane >= lanes ? "Split " + whom + " over all trails, one soldier after the other" : "Send " + whom + " down the " + StreamActions.LaneName(lane);
             }
         }
 
-        /// <summary>"North", "Main", "South" or "Split".</summary>
+        /// <summary>"North", "Middle", "South" or "Split".</summary>
         public static string TrailWord(int lane, int lanes) { return lane >= lanes ? "Split" : StreamActions.LaneName(lane).Split(' ')[0]; }
 
         // Button l: trails 0..2, 3 the split (the number of trails).
