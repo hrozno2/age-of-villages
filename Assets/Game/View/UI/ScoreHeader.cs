@@ -104,14 +104,14 @@ namespace AgeOfVillages.View
             }
         }
 
-        // The Thunderbird: seconds until it rises, -1 while it is up, int.MinValue on a map without it.
+        // The great monster: seconds until one rises, -1 while it is up, int.MinValue on a map without it.
         static int BossSeconds(Match m)
         {
             var s = m.State;
             int camp = MatchEvents.BossCamp(s, m.Defs);
             if (camp < 0) return int.MinValue;
-            var c = s.Lane.Camps[camp];
-            return c.Up ? -1 : HudArt.Seconds(c.RespawnTicks);
+            StreamSpoils.NextMonster(s, m.Defs, camp, out int ticks);
+            return s.Lane.Camps[camp].Up ? -1 : HudArt.Seconds(ticks);
         }
 
         static string Kilo(int gold)
