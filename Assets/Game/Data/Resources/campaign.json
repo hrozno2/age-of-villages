@@ -23,10 +23,10 @@
   "factions": [
     {"id": "dominion", "capital": "t11", "start": ["t10"], "temperament": "calculating",
       "demand": {"gold": 300, "treasures": 1},
-      "banner": {"sworn": {"startGold": 150}, "taken": {"startGold": 100, "freeBuildings": ["smithy"]}}},
+      "banner": {"sworn": {"startGold": 150}, "taken": {"startGold": 100, "freeBuildings": ["market"]}}},
     {"id": "saints", "capital": "t16", "start": ["t15"], "temperament": "zealous",
       "demand": {"unfortified": "ruin"},
-      "banner": {"sworn": {"wavePercent": 10, "freeBuildings": ["smithy"]}, "taken": {"startGold": 150}}},
+      "banner": {"sworn": {"wavePercent": 10, "freeBuildings": ["depot"]}, "taken": {"startGold": 150}}},
     {"id": "compact", "capital": "t01", "start": ["t03"], "temperament": "steady",
       "demand": {"regions": 1, "noBrokenFaith": true},
       "banner": {"sworn": {"wavePercent": 10, "freeBuildings": ["watchtower"]}, "taken": {"startGold": 100, "freeBuildings": ["watchtower"]}}},

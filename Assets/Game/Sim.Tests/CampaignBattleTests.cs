@@ -431,6 +431,27 @@ namespace AgeOfVillages.Sim.Tests
             return BattleResult.From(st.Winner, 0, b.PlayerAttacks);
         }
 
+        // The most a campaign can give: all the land, every find, every step bought, each leader on the player's side the way that brings more buildings.
+        [Test] public void AllThePlayerGathersStandsWhenTheBattleStarts([Values("dominion", "saints", "compact", "kin")] string who, [Values("t06", "t32")] string where)
+        {
+            var g = CampaignGame.New(Defs(), 1, who, "easy");
+            var st = g.State;
+            st.ElderEntered = true;
+            st.Factions[g.Player].BuyBuilding = g.Rules.BuyMaxSteps;
+            for (int t = 0; t < st.Owner.Length; t++)
+            {
+                st.Owner[t] = st.DiscoveredBy[t] = g.Player;
+                if (g.Defs.TreasureAt(t) != null) st.Treasure[t] = g.Player;
+            }
+            for (int f = 0; f < g.FactionCount; f++)
+                if (g.IsRival(f) && g.Defs.Factions[f].Sworn.FreeBuildings.Length > 0) { st.Owner[g.Capital(f)] = f; st.Factions[f].Sworn = true; }
+            int at = g.Defs.Territory(where);
+            st.Owner[at] = g.Elder;
+            var faults = new List<string>();
+            FoughtAndWon(g.MakeBattle(g.Player, at, 5, -1, -1), faults);
+            CollectionAssert.IsEmpty(faults);
+        }
+
         // From the first battle to the ending on easy, every battle fought from the save and the campaign loaded again each turn.
         [Test] public void TheCampaignGoesFromItsFirstBattleToItsEnding([Values("dominion", "saints", "compact", "kin")] string who)
         {
