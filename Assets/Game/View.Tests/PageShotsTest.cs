@@ -42,21 +42,7 @@ namespace AgeOfVillages.View.Tests
         static string Env(string name) { return System.Environment.GetEnvironmentVariable(name) ?? ""; }
 
         [UnitySetUp]
-        public IEnumerator SetUp()
-        {
-            yield return null;
-            folder = Env("AOV_PAGE_SHOTS");
-            if (folder == "") Assert.Ignore("set AOV_PAGE_SHOTS to a folder");
-            Directory.CreateDirectory(Path.Combine(folder, "fan"));
-            LogAssert.ignoreFailingMessages = true;
-            only = Env("AOV_PAGE_ONLY");
-            prefs = new KeptPrefs(); // the campaign notes what was found
-            rootBefore = SaveSlots.RootOverride;
-            SaveSlots.RootOverride = Path.Combine(folder, "saves");
-            Foreman.Force = false;
-            Time.captureDeltaTime = 1f / 30f;
-            GraphicsQuality.Apply(GraphicsQuality.Level.High);
-        }
+        public IEnumerator WaitForStartup() { yield return null; }
 
         [TearDown]
         public void PutBack()
@@ -78,6 +64,17 @@ namespace AgeOfVillages.View.Tests
         [UnityTest, Timeout(1500000)]
         public IEnumerator ThePicturesOfThePublicPage()
         {
+            folder = Env("AOV_PAGE_SHOTS");
+            if (folder == "") Assert.Ignore("set AOV_PAGE_SHOTS to a folder");
+            Directory.CreateDirectory(Path.Combine(folder, "fan"));
+            LogAssert.ignoreFailingMessages = true;
+            only = Env("AOV_PAGE_ONLY");
+            prefs = new KeptPrefs(); // the campaign notes what was found
+            rootBefore = SaveSlots.RootOverride;
+            SaveSlots.RootOverride = Path.Combine(folder, "saves");
+            Foreman.Force = false;
+            Time.captureDeltaTime = 1f / 30f;
+            GraphicsQuality.Apply(GraphicsQuality.Level.High);
             if (Wanted("badlands"))
             {
                 yield return Open(MapLayout.Badlands, 1, "", "");
@@ -104,8 +101,9 @@ namespace AgeOfVillages.View.Tests
             if (Wanted("snow"))
             {
                 yield return Open(MapLayout.LongwinterHollow, 1, "human", "glacian");
-                yield return Fight("snow-a", 5000, 30);
-                yield return Fight("snow-b", 7000, 34);
+                yield return Fight("snow-a", 6680, 30);
+                yield return Fight("snow-b", 7940, 32);
+                yield return Fight("snow-c", 8290, 38);
             }
             if (Wanted("title")) yield return Title();
             if (Wanted("campaign")) yield return Campaign();
