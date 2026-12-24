@@ -376,10 +376,10 @@ namespace AgeOfVillages.View
         /// Soon: the file is written on another thread, so a running match does not stop for the disk.</summary>
         public bool Save(string slot, bool announce = true, bool soon = false)
         {
+            if (Broken) return false;
             if (Session == null || IsLoading) return false;
             if (Mission != null) return false; // a lesson is short and never writes over the player's saves
             if (Lan) { if (announce) Notice?.Invoke("A LAN match is not saved."); return false; }
-            if (Broken) return false;
             SaveFile save;
             try { save = SaveFile.From(Session); }
             catch (Exception e)
