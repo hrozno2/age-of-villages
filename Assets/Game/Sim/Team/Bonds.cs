@@ -48,6 +48,7 @@ namespace AgeOfVillages.Sim
             if (h == null || heroUnit == null || creep == null) return false;
             // Bonds exist only on maps with lanes; OneLane and ThreeLanes play as they always did.
             if (s.Map.Lanes == null || s.Map.Lanes.Length == 0) return false;
+            if (Stream.On(s)) return false; // the core game has no bonds (owner, 24 Dec)
             if (creep.Owner != h.Owner || creep.Hp <= 0 || creep.Lane != h.Lane) return false;
             if (d.heroes == null || h.Def < 0 || h.Def >= d.heroes.Count) return false;
             if (!IsBonded(d, d.heroes[h.Def], creep)) return false;

@@ -220,7 +220,7 @@ namespace AgeOfVillages.View
             var ab = h != null ? m.Defs.heroes[h.Def].ability : null;
             if (ab == null) return null;
             var c = new CardInfo { Title = ab.name, IconClass = HudArt.Ability(m.Defs, h.Def) };
-            foreach (var part in AbilityText(ab).Split(new[] { "  ·  " }, System.StringSplitOptions.RemoveEmptyEntries)) c.Effects.Add(char.ToUpperInvariant(part[0]) + part.Substring(1));
+            foreach (var part in AbilityText(ab, !AgeOfVillages.Sim.Stream.On(m.State)).Split(new[] { "  ·  " }, System.StringSplitOptions.RemoveEmptyEntries)) c.Effects.Add(char.ToUpperInvariant(part[0]) + part.Substring(1));
             CoreAbilities(m, h, c); // the core game: the second ability, and the Sapper's charges
             c.Hint = "The hero uses it by itself";
             return c;
@@ -489,14 +489,14 @@ namespace AgeOfVillages.View
             if (StreamHeroes.LaysTraps(m.Defs, h.Def)) c.Effects.Add(t.name + ": " + t.blurb + " (" + (t.damage + t.perLevel * (h.Level - 1)) + " damage round it; at most " + t.most + "; the enemy cannot see them)");
         }
 
-        static string AbilityText(AbilityDef a)
+        static string AbilityText(AbilityDef a, bool bonds)
         {
             string text = "";
             if (a.damage > 0) text = a.damage + " damage" + (a.targets > 1 ? " to " + a.targets : "");
             if (a.heal > 0) text += (text.Length > 0 ? ", " : "") + "heals " + a.heal;
             if (a.stunTicks > 0) text += (text.Length > 0 ? ", " : "") + "stuns " + (a.stunTicks / 10f).ToString("0.#") + " s";
             text += (text.Length > 0 ? "  ·  " : "") + "every " + (a.cooldownTicks / 10) + " s";
-            if (a.bondPercent > 0) text += "  ·  bond +" + a.bondPercent + "%";
+            if (bonds && a.bondPercent > 0) text += "  ·  bond +" + a.bondPercent + "%";
             return text;
         }
 

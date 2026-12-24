@@ -272,7 +272,7 @@ namespace AgeOfVillages.Sim
         /// </summary>
         public static int TraitPercent(MatchState s, GameDefs d, int player, string stat)
         {
-            if (d.traits == null) return 0;
+            if (d.traits == null || Stream.On(s)) return 0; // the core game has no bonds (owner, 24 Dec)
             var p = s.Players[player];
             int total = 0;
             for (int t = 0; t < d.traits.Count; t++)
