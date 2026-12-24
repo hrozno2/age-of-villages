@@ -140,7 +140,7 @@ namespace AgeOfVillages.View
             }
             rig.Legs = new Transform[4];
             for (int i = 0; i < 4; i++)
-                rig.Legs[i] = Part("Leg", rig.Body, PlaceholderModels.MuleLeg(), mat, new Vector3(i % 2 == 0 ? -0.08f : 0.08f, 0.36f, i < 2 ? 1.02f : 1.38f));
+                rig.Legs[i] = Part("Leg", rig.Body, PlaceholderModels.MuleLeg(i), mat, PlaceholderModels.MuleHip(i));
             rig.Cover = Part("Cover", rig.Body, PlaceholderModels.WagonCover(), mat, Vector3.zero).gameObject;
             rig.Crates = new Transform[4];
             for (int i = 0; i < 4; i++)

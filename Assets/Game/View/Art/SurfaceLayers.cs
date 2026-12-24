@@ -49,7 +49,7 @@ namespace AgeOfVillages.View
                 case Swatch.Iron: case Swatch.Copper: case Swatch.BlackIron: return SurfaceLayer.Iron;
                 case Swatch.Bark: return SurfaceLayer.Bark;
                 case Swatch.Hay: case Swatch.Crop: case Swatch.CamelHide: case Swatch.CamelHair: return SurfaceLayer.Thatch;
-                case Swatch.CoyoteCoat: case Swatch.BearCoat: case Swatch.CatCoat: return SurfaceLayer.Fur;
+                case Swatch.CoyoteCoat: case Swatch.BearCoat: case Swatch.CatCoat: case Swatch.Horse: case Swatch.HorseDark: return SurfaceLayer.Fur;
                 case Swatch.GatorHide: return SurfaceLayer.Scales;
                 case Swatch.StumpHide: return SurfaceLayer.Bark;
                 case Swatch.Rock: case Swatch.RockDark: case Swatch.Mesa: case Swatch.MesaLight: case Swatch.Dirt: case Swatch.Soil: case Swatch.Furrow: return SurfaceLayer.Earth;
@@ -67,7 +67,7 @@ namespace AgeOfVillages.View
                 case Swatch.LizardHide: case Swatch.WingSkin: return 2f; // a beast as big as a house has big creases
                 case Swatch.CamelHide: case Swatch.StumpHide: return 0.5f; // short fur, finer than the locks
                 case Swatch.CoyoteCoat: case Swatch.GatorHide: return 0.35f;
-                case Swatch.CatCoat: return 0.25f;
+                case Swatch.CatCoat: case Swatch.Horse: case Swatch.HorseDark: return 0.25f;
                 case Swatch.BearCoat: return 0.6f;
                 case Swatch.Mesa: case Swatch.MesaLight: return 2.5f;
                 default: return 1f;

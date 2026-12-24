@@ -53,7 +53,8 @@ namespace AgeOfVillages.View
         }
 
         static readonly Mesh[] wagonBed = new Mesh[Sim.Sides.MaxSeats * 2]; // by owner, plain (Low) then rounded
-        static Mesh wagonWheelBig, wagonWheelSmall, wagonCrate, wagonCover, wagonMuleLeg;
+        static Mesh wagonWheelBig, wagonWheelSmall, wagonCrate, wagonCover;
+        static readonly Mesh[] wagonMuleLeg = new Mesh[8]; // four plain ones (Low), four rounded
 
         /// <summary>
         /// Buildings lane: the supply wagon in parts for <see cref="WagonView"/>: the bed, seat, mule body and team
@@ -144,15 +145,26 @@ namespace AgeOfVillages.View
             return wagonCover;
         }
 
-        /// <summary>A mule's leg hanging from its hip (it swings about x).</summary>
-        public static Mesh MuleLeg()
+        // The horse's build, smaller, stands here in front of the wagon.
+        static readonly Vector3 wagonMuleAt = new Vector3(0f, 0.02f, 1.2f);
+        const float WagonMuleScale = 0.74f;
+
+        /// <summary>Where leg i of the wagon's mule swings from: hind left, hind right, fore left, fore right.</summary>
+        public static Vector3 MuleHip(int i) { return wagonMuleAt + Leg(horse, i)[1].At * WagonMuleScale; }
+
+        /// <summary>That leg, hanging from its hip (it swings about x).</summary>
+        public static Mesh MuleLeg(int i)
         {
-            if (wagonMuleLeg != null) return wagonMuleLeg;
+            int slot = i + (FigureStyle.Low ? 0 : 4);
+            if (wagonMuleLeg[slot] != null) return wagonMuleLeg[slot];
+            SetFine();
+            f.Begin(1f);
+            f.Push(wagonMuleAt - MuleHip(i), 0f, WagonMuleScale);
+            Body(Leg(horse, i), 9, 2, true, horseLegs);
+            f.Pop();
             var kit = new MeshKit();
-            kit.Taper(new Vector3(0f, -0.36f, 0.01f), new Vector2(0.055f, 0.075f), new Vector2(0.05f, 0.055f), 0.2f, Swatch.HorseDark, Swatch.HorseDark);
-            kit.Taper(new Vector3(0f, -0.16f, 0f), new Vector2(0.045f, 0.055f), new Vector2(0.075f, 0.11f), 0.2f, Swatch.Horse, Swatch.Horse);
-            wagonMuleLeg = kit.ToMesh("Mule leg");
-            return wagonMuleLeg;
+            kit.Add(f.Whole);
+            return wagonMuleLeg[slot] = kit.ToMesh("Mule leg " + i);
         }
 
         static void WagonDriver(Swatch team)
@@ -169,13 +181,12 @@ namespace AgeOfVillages.View
             f.Pop();
         }
 
-        // The horse's build, smaller, with a mule's long ears.
         static void WagonMule(Swatch blanket, Swatch dark)
         {
-            f.Push(new Vector3(0f, 0.02f, 1.2f), 0f, 0.74f);
+            f.Push(wagonMuleAt, 0f, WagonMuleScale);
             HorseTrunk(blanket, dark, false);
-            HorseNeck();
-            for (int side = -1; side <= 1; side += 2)
+            HorseNeck(true);
+            for (int side = -1; side <= 1 && !fine; side += 2)
                 Rod(new Vector3(side * 0.035f, 0.87f, 0.4f), new Vector3(side * 0.07f, 1.07f, 0.36f), 0.05f, 0.015f, Swatch.HorseDark);
             f.Pop();
         }
