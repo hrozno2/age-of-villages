@@ -80,7 +80,7 @@ namespace AgeOfVillages.Sim.Tests
             if (TownTech.HallTier(s, p) < TownTech.MaxTier(d)) return true;
             if (s.Buildings.Exists(b => b.Owner == p && b.Complete && TownTech.CheckLevel(s, d, p, b.Id) is var r && r != TechResult.MaxLevel && r != TechResult.NoLevels)) return true;
             for (int u = 0; u < d.houseRules.stream.upgrades.Count; u++) if (!StreamUpgrades.Done(s, p, u)) return true;
-            return OncePlayer.Missing(s, d, p).Any();
+            return SeatPlayer.Missing(s, d, p).Any();
         }
 
         /// <summary>The match as one line of JSON after "STOCK ".</summary>
@@ -95,14 +95,20 @@ namespace AgeOfVillages.Sim.Tests
     }
 
     /// <summary>
-    /// A person who wants one of everything and no second copy: every five seconds one press, of the next-step line while it
-    /// has something to pay for, else of what the town still lacks, the Town Hall first.
+    /// Who plays a seat: the computer at this level, or at level "once" a person who wants one of everything and no second
+    /// copy: every five seconds one press, of the next-step line while it has something to pay for, else of what the town
+    /// still lacks, the Town Hall first.
     /// </summary>
-    public sealed class OncePlayer
+    public sealed class SeatPlayer
     {
-        public const string Level = "once";
         readonly int player;
-        public OncePlayer(int player) { this.player = player; }
+        readonly BotController bot;
+
+        public SeatPlayer(int player, int botSeed, string level)
+        {
+            this.player = player;
+            if (level != "once") bot = new BotController(player, botSeed) { Level = level };
+        }
 
         /// <summary>The kinds of building the town may have now, has none of and has room for.</summary>
         public static IEnumerable<int> Missing(MatchState s, GameDefs d, int p)
@@ -114,6 +120,7 @@ namespace AgeOfVillages.Sim.Tests
 
         public void Think(Match m, List<Command> output)
         {
+            if (bot != null) { bot.Think(m, output); return; }
             var s = m.State; var d = m.Defs;
             if (s.Tick % 50 != 0) return;
             if (BuildBoard.CanPickBuild(s, d, player)) for (int i = 0; i < BuildBoard.Rules(d).builds.Count; i++) if (BuildBoard.Offers(s, d, player, i)) { output.Add(new PickBuild { Player = player, Build = i }); break; }

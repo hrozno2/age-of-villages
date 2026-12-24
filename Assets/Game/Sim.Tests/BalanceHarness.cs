@@ -21,12 +21,12 @@ namespace AgeOfVillages.Sim.Tests
         {
             public MapLayout Layout = MapLayout.Badlands;
             public int Seeds = 24, From = 1, TeamSize = 5, Threads = 4;
-            /// <summary>Bot levels per seat (null: today's bot; "normal,easy": in turn, two seeds each; "once": <see cref="OncePlayer"/>). With Swap, odd seeds play the two levels on swapped seats.</summary>
+            /// <summary>Bot levels per seat (null: today's bot; "normal,easy": in turn, two seeds each; "once": <see cref="SeatPlayer"/>). With Swap, odd seeds play the two levels on swapped seats.</summary>
             public string Level0, Level1;
             public bool Swap;
             /// <summary>defs overrides, "path=value;path=value" (see <see cref="Override"/>).</summary>
             public string Set;
-            /// <summary>Peoples round: each seat's race id (BAL_RACES=orc,human; BAL_RACES=all: two different ones in turn); null: no races, as before. BAL_SWAP swaps them on odd seeds, as the levels.</summary>
+            /// <summary>Peoples round: each seat's race id (BAL_RACES=orc,human; BAL_RACES=all,all: two different ones in turn); null: no races, as before. BAL_SWAP swaps them on odd seeds, as the levels.</summary>
             public string[] Races;
             /// <summary>The Sheriff's Hand (BAL_HAND=1): the four powers on both seats; off: as before.</summary>
             public bool Hand;
@@ -127,7 +127,7 @@ namespace AgeOfVillages.Sim.Tests
             {
                 int seed = spec.From + i;
                 bool swap = spec.Swap && seed % 2 == 1;
-                string Turn(string levels) { return levels == null ? null : levels.Split(',') is var l ? l[seed / 2 % l.Length] : null; }
+                string Turn(string levels) { var l = levels?.Split(','); return l?[seed / 2 % l.Length]; }
                 list[i] = Play(spec, seed, Turn(swap ? spec.Level1 : spec.Level0), Turn(swap ? spec.Level0 : spec.Level1));
             });
             return list.ToList();
@@ -258,22 +258,21 @@ namespace AgeOfVillages.Sim.Tests
         {
             var r = new Match1 { Seed = seed };
             r.Levels[0] = level0 ?? "normal"; r.Levels[1] = level1 ?? "normal";
-            var races = spec.Races?.Length == 2 && spec.Swap && seed % 2 == 1 ? new[] { spec.Races[1], spec.Races[0] } : spec.Races;
+            var races = spec.Races != null && spec.Swap && seed % 2 == 1 ? new[] { spec.Races[1], spec.Races[0] } : spec.Races;
+            if (races != null) r.Race = races;
             try
             {
                 var defs = SoakHarness.Defs();
-                if (races?.Length == 1) // "all"
+                if (races != null && races[0] == "all")
                 {
                     var ids = defs.races.races;
                     int n = ids.Count, pair = seed * 7 % (n * (n - 1)), a = pair / (n - 1); // out of step with the levels' turns
-                    races = new[] { ids[a].id, ids[(a + 1 + pair % (n - 1)) % n].id };
+                    r.Race = races = new[] { ids[a].id, ids[(a + 1 + pair % (n - 1)) % n].id };
                 }
-                if (races != null) r.Race = races;
                 if (spec.Set != null) Override(defs, spec.Set);
                 var m = new Match(new MatchSetup { Map = MapGenerator.Create(spec.Layout, seed), Seed = seed, TeamSize = spec.TeamSize, Races = races, Hand = spec.Hand, HouseRules = spec.Rules }, defs);
                 var s = m.State;
-                Action<Match, List<Command>> Mind(int p, int botSeed, string level) { if (level == OncePlayer.Level) return new OncePlayer(p).Think; return new BotController(p, botSeed) { Level = level }.Think; }
-                var bots = new[] { Mind(1, seed, level1), Mind(0, seed + 7919, level0) };
+                var bots = new[] { new SeatPlayer(1, seed, level1), new SeatPlayer(0, seed + 7919, level0) };
                 for (int p = 0; p < 2; p++) r.Comps[p] = TeamComps.CompOf(s, m.Defs, p)?.id ?? "-";
                 int[] towersAtStart = { Towers(s, m.Defs, 0), Towers(s, m.Defs, 1) };
                 var wasDead = new bool[s.Heroes.Length];
@@ -283,10 +282,10 @@ namespace AgeOfVillages.Sim.Tests
                 while (s.Winner == Winner.None && s.Tick < spec.MaxTicks)
                 {
                     if (s.Tick % MatchSession.BotThinkInterval == 0)
-                        foreach (var think in bots) { buffer.Clear(); think(m, buffer); foreach (var c in buffer) { m.Enqueue(c); if (Stream.On(s)) Note(r, s, m.Defs, c, did); } }
+                        foreach (var bot in bots) { buffer.Clear(); bot.Think(m, buffer); foreach (var c in buffer) { m.Enqueue(c); if (Stream.On(s)) Note(r, s, m.Defs, c, did); } }
                     m.Tick();
-                    if (Stream.On(s)) r.Stock.After(s, m.Defs);
                     if (r.FirstFight < 0 && s.Tick % 10 == 0 && Met(s)) r.FirstFight = s.Tick;
+                    if (Stream.On(s)) r.Stock.After(s, m.Defs);
                     if (spec.Trace) Count(r, s, m.Defs);
                     if (spec.Trace && s.Tick % 600 == 0) TraceLine(r, s, m.Defs, did);
                     for (; handSeen < s.Hand.Total; handSeen++)
