@@ -34,7 +34,18 @@ namespace AgeOfVillages.View
             new TownLook { Id = "livingwood", Paint = LookPaint(), Roof = LivingRoof, Dress = LivingDress },
             new TownLook { Id = "silverleaf", Paint = LookPaint(), Roof = SilverRoof, Dress = SilverDress },
             new TownLook { Id = "leafsails", Paint = LookPaint(), Roof = SailRoof, Dress = SailDress },
-            // Glacians, Ancient Elves, Hags: add rows here
+            // Glacians
+            new TownLook { Id = "icegate", Paint = LookPaint(walls: Swatch.IceDark, roofs: Swatch.SkinGlacian, trim: Swatch.IceStone, timber: Swatch.IceDark), Roof = IceGateRoof, Dress = IceGateDress },
+            new TownLook { Id = "rimewall", Paint = LookPaint(walls: Swatch.IceStone, roofs: Swatch.Snow, trim: Swatch.SkinGlacian, paint: Swatch.IceStone), Roof = RimeRoof, Dress = RimeDress },
+            new TownLook { Id = "snowdrift", Paint = LookPaint(walls: Swatch.Timber, roofs: Swatch.Snow, trim: Swatch.TimberDark, paint: Swatch.Snow, boards: Swatch.Weathered, timber: Swatch.TimberDark), Roof = DriftRoof, Dress = DriftDress },
+            // Ancient Elves
+            new TownLook { Id = "stormcopper", Paint = LookPaint(walls: Swatch.Birch, roofs: Swatch.Copper, trim: Swatch.Copper, paint: Swatch.Snow), Roof = StormRoof, Dress = StormDress },
+            new TownLook { Id = "glassgrid", Paint = LookPaint(walls: Swatch.Snow, roofs: Swatch.SkinGlacian, trim: Swatch.GoldFleck, paint: Swatch.GoldFleck), Roof = GlassRoof, Dress = GlassDress },
+            new TownLook { Id = "lanternarch", Paint = LookPaint(walls: Swatch.Snow, roofs: Swatch.Lapis, trim: Swatch.IceStone, paint: Swatch.Lapis), Roof = LanternRoof, Dress = LanternDress },
+            // Hags
+            new TownLook { Id = "kettlesmoke", Paint = LookPaint(walls: Swatch.TimberDark, roofs: Swatch.Iron, trim: Swatch.FeltBlack, paint: Swatch.Juniper), Roof = KettleRoof, Dress = KettleDress },
+            new TownLook { Id = "crookedthatch", Paint = LookPaint(walls: Swatch.Duster, roofs: Swatch.Hay, trim: Swatch.Bark, paint: Swatch.Bark), Roof = ThatchRoof, Dress = ThatchDress },
+            new TownLook { Id = "nightstalls", Paint = LookPaint(walls: Swatch.Bark, roofs: Swatch.HagShawl, trim: Swatch.TimberDark, paint: Swatch.HagShawl, cloth: Swatch.HagShawl), Roof = StallRoof, Dress = StallDress },
         };
 
         /// <summary>
@@ -126,6 +137,7 @@ namespace AgeOfVillages.View
                 case "sheriff": case "range": case "stable": case "teslaworkshop":
                 case "church": case "hawkhouse": case "wagonworks": case "skydock": case "cartridgeworks": case "tonicshop":
                 case "gunworks": case "foundry": case "meetinghouse": case "monastery":
+                case "chapel": case "telegraph": case "stagecoach": case "clocktower": case "powderhouse": case "apothecary": // the models those are drawn as (LandView.Look)
                     return LookKind.Soldier;
                 case "house": return LookKind.House;
                 case "farm": case "windmill": case "outpost": case "guardpost": case "picket": case "lightningrod": case "brazier": case "gallerymouth":
@@ -212,6 +224,7 @@ namespace AgeOfVillages.View
                 var k = WarpPoint(new Vector3(1f, lookEave.y, 1f));
                 at.Eave = WarpPoint(lookEave); at.RoofX *= k.x; at.RoofZ *= k.z;
             }
+            if (race == "hag") HagStand(fp, 1f, HagStilts(warpHeight)); // their houses are lifted off the ground whatever they wear
             look.Dress(at);
             h = Mathf.Min(Mathf.Max(h, at.Top), h * 1.35f);
         }

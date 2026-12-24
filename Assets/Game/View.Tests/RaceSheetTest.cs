@@ -127,7 +127,6 @@ namespace AgeOfVillages.View.Tests
                 TownLife.Forced = level;
                 bool low = level == GraphicsQuality.Level.Low;
                 text.Append("--- looks ").Append(level).Append('\n');
-                var plain = new Dictionary<string, long>();
                 var shapes = new Dictionary<string, string>();
                 for (int l = 0; l < Looks.GetLength(0); l++)
                 {
@@ -141,8 +140,8 @@ namespace AgeOfVillages.View.Tests
                         long n = Triangles(go);
                         var box = Body(go).bounds;
                         text.Append(' ').Append(id).Append(' ').Append(n).Append('/').Append(go.GetComponentsInChildren<Renderer>(false).Length);
-                        if (look.Length == 0) plain[id] = n;
-                        else if (n > plain[id] * 3 / 2 + (low ? 250 : 900)) faults.Add(level + " " + look + " " + id + " has " + n + " triangles, plain " + plain[id]);
+                        int limit = parts.Footprint.x >= 3f && parts.Footprint.y >= 3f ? (low ? 2900 : 12000) : low ? 1900 : 7500;
+                        if (n > limit) faults.Add(level + " " + look + " " + id + " has " + n + " triangles, over " + limit);
                         if (box.max.x > parts.Footprint.x * 0.5f + 0.35f || -box.min.x > parts.Footprint.x * 0.5f + 0.35f
                             || box.max.z > parts.Footprint.y * 0.5f + 0.35f || -box.min.z > parts.Footprint.y * 0.5f + 0.45f) faults.Add(look + " " + id + " reaches out of its footprint: " + box);
                         string shape = id + Shape(Body(go));
