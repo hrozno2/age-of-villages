@@ -3,8 +3,8 @@ using System.Collections.Generic;
 
 namespace AgeOfVillages.View
 {
-    /// <summary>The music cues: the title theme, the high-noon cue, the end stings, and one motif per faction. (A match's songs are <see cref="MatchMusic"/>'s.)</summary>
-    public enum Cue : byte { Title, HighNoon, Victory, Defeat, Compact, Saints, Kin, Dominion }
+    /// <summary>The music cues: the title theme, the high-noon cue, and the end stings. (A match's songs are <see cref="MatchMusic"/>'s.)</summary>
+    public enum Cue : byte { Title, HighNoon, Victory, Defeat }
 
     /// <summary>One instrument's line in a piece: its pattern (see <see cref="Score"/>), level, reverb send and steps per beat.</summary>
     public sealed class Part
@@ -33,7 +33,7 @@ namespace AgeOfVillages.View
 
     /// <summary>
     /// The score, composed as data: an original Western score in D minor (title, the high-noon cue with tolling bells and a
-    /// held silence, the victory and defeat stings, and a motif per faction). Pattern notation, one token per step
+    /// held silence, the victory and defeat stings). Pattern notation, one token per step
     /// (an eighth note unless the part says otherwise), bar lines "|" ignored:
     /// <list type="bullet">
     /// <item>"D4", "F#3", "Bb2": a note; "!" after it accents, "?" softens; "A3+D4" plays notes together (a pinch).</item>
@@ -96,29 +96,6 @@ namespace AgeOfVillages.View
                 new Part(Instrument.Drum, 0.55f, 0.3f, "x . . . . . . . | x . . . . . . . | X . . . . . . ."),
                 new Part(Instrument.Bell, 0.5f, 0.6f, ". . . . . . . . | . . . . . . . . | D4 . . . . . . ."),
             } },
-            // Faction motifs.
-            new Piece { Id = "compact", Bpm = 112, Bars = 2, Loop = false, Tail = 2f, Parts = new[]
-            {
-                new Part(Instrument.Guitar, 0.6f, 0.2f, "@G . @G @C . @D . . | @G . . . . . . ."),
-                new Part(Instrument.Reed, 0.7f, 0.3f, "D5 . B4 D5 G5 - - - | . . . . . . . ."),
-            } },
-            new Piece { Id = "saints", Bpm = 80, Bars = 2, Loop = false, Tail = 2.5f, Room = 1.1f, Parts = new[]
-            {
-                new Part(Instrument.Bell, 0.8f, 0.6f, "E4 . . . Bb4 . . . | E5 . . . . . . ."),
-                new Part(Instrument.Reed, 0.4f, 0.5f, "E3 - - - - - - - | - - - - . . . ."),
-            } },
-            new Piece { Id = "kin", Bpm = 120, Bars = 2, Loop = false, Tail = 2f, Parts = new[]
-            {
-                new Part(Instrument.Drum, 0.7f, 0.15f, "X . x x X . x x X . x x X . x x | X . . . . . . . . . . . . . . .", 4),
-                new Part(Instrument.Whistle, 0.75f, 0.4f, "E5 F5 E5 D5 C5 D5 E5 - | B4 - - - . . . ."),
-                new Part(Instrument.Bass, 0.5f, 0.05f, "E2 . . . E2 . . . | E2 . . . . . . ."),
-            } },
-            new Piece { Id = "dominion", Bpm = 104, Bars = 2, Loop = false, Tail = 2f, Parts = new[]
-            {
-                new Part(Instrument.Horn, 0.8f, 0.3f, "C3 . C3 G3 C4 - - - | Bb3 - G3 - C4 - - -"),
-                new Part(Instrument.Snare, 0.6f, 0.15f, "X . x . X . x x | X . . . . . . ."),
-                new Part(Instrument.Drum, 0.6f, 0.15f, "x . . . x . . . | x . . . . . . ."),
-            } },
         };
 
         public static int Count { get { return Pieces.Length; } }
@@ -126,7 +103,7 @@ namespace AgeOfVillages.View
         public static string Id(Cue c) { return Pieces[(int)c].Id; }
 
         static Dictionary<string, Cue> byId;
-        /// <summary>The cue with this id ("title", "highNoon", "victory", "defeat", "compact", "saints", "kin", "dominion").</summary>
+        /// <summary>The cue with this id ("title", "highNoon", "victory", "defeat").</summary>
         public static bool TryParse(string id, out Cue c)
         {
             if (byId == null)

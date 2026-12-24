@@ -46,8 +46,6 @@ namespace AgeOfVillages.Sim
         public BoostState Boost = new BoostState();
         /// <summary>Campaign: the battle's goal as it stands; untouched unless the setup names a mission (see <see cref="BattleMissions"/>).</summary>
         public BattleMissionState Mission = new BattleMissionState();
-        /// <summary>Factions round: who plays which faction, and what the factions keep track of (see <see cref="FactionSystem"/>).</summary>
-        public FactionState Faction = new FactionState();
         /// <summary>Races round: per player, the index of its race in the race rules, or -1; empty when no player's race has a trait (see <see cref="RaceSystem"/>).</summary>
         public int[] Races = new int[0];
         /// <summary>Peoples round: each people's signature mechanic (see <see cref="PeoplesSystem"/>): the Ruckus meter and the Supply Line's roads and freights.</summary>

@@ -192,7 +192,7 @@ namespace AgeOfVillages.View.Tests
             }
             for (int i = 0; i < Score.Count; i++) Assert.IsTrue(Music.Has(Score.Id((Cue)i)) && Score.TryParse(Score.Id((Cue)i), out var c) && c == (Cue)i);
             for (int i = 0; i < Beds.Count; i++) Assert.IsTrue(Ambience.Has(Beds.Id((Bed)i)));
-            Assert.IsTrue(Music.Has("highNoon") && Music.Has("compact") && Music.Has("saints") && Music.Has("kin") && Music.Has("dominion"));
+            Assert.IsTrue(Music.Has("highNoon"));
             Assert.IsFalse(Sfx.Has("nope") || Sfx.Has(null) || Music.Has("nope") || Ambience.Has("nope"));
             Assert.DoesNotThrow(() => { Sfx.Play("nope"); Sfx.PlayAt("nope", Vector3.zero); Sfx.Play((string)null); Music.Cue("nope"); Music.Cue((string)null); Ambience.SetWind("nope"); });
             Assert.AreEqual(-1, Ambience.AddEmitter("nope", Vector3.zero));

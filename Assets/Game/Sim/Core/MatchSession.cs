@@ -30,7 +30,7 @@ namespace AgeOfVillages.Sim
         public int HumanPlayer { get; }
         /// <summary>The comps pinned for this match (see <see cref="MatchSetup.Comps"/>); null when drawn from the seed.</summary>
         public string[] Comps { get; }
-        /// <summary>Factions round: each player's faction id (see <see cref="MatchSetup.Factions"/>); null when nobody has one.</summary>
+        /// <summary>For each town the campaign nation whose houses and name it wears, a look and nothing more; null when nobody has one.</summary>
         public string[] Factions { get; }
         /// <summary>Races round: each player's race id (see <see cref="MatchSetup.Races"/>); null when everyone is human.</summary>
         public string[] Races { get; }
@@ -81,7 +81,7 @@ namespace AgeOfVillages.Sim
             if (Training != null && lesson == null) throw new ArgumentException("no tutorial mission '" + Training + "'");
             if (lesson != null) EnemyBotOff = true; // a mission's other side is its script
             Layout = layout; Seed = seed; TeamSize = teamSize; HumanPlayer = humanPlayer; Comps = comps; Factions = factions; Races = races; Weather = weather; OldGame = oldGame; BotLevel = botLevel; OpenCalls = openCalls; Mission = mission; Bonuses = bonuses;
-            Match = new Match(new MatchSetup { Map = lesson != null ? TrainingSystem.Map(lesson) : MapGenerator.Create(layout, seed), Training = Training, Seed = seed, TeamSize = teamSize, Comps = comps, Bonuses = bonuses, Factions = factions, Races = races, Weather = weather, OldGame = oldGame, BotLevel = botLevel, OpenCalls = openCalls, Mission = mission }, defs); // campaign-sim: bonuses; factions round; QA round
+            Match = new Match(new MatchSetup { Map = lesson != null ? TrainingSystem.Map(lesson) : MapGenerator.Create(layout, seed), Training = Training, Seed = seed, TeamSize = teamSize, Comps = comps, Bonuses = bonuses, Races = races, Weather = weather, OldGame = oldGame, BotLevel = botLevel, OpenCalls = openCalls, Mission = mission }, defs); // campaign-sim: bonuses; QA round
             int seats = Match.State.Players.Length;
             bot = new BotController(seats == 2 ? 1 - humanPlayer : humanPlayer == 0 ? 1 : 0, seed) { Level = Level(humanPlayer == 0 ? 1 : 0) };
             humanBot = new BotController(humanPlayer, seed + 7919);
@@ -221,7 +221,7 @@ namespace AgeOfVillages.Sim
         public int Seed, TeamSize, HumanPlayer, Tick;
         /// <summary>The pinned comps, or null when the match drew them from the seed.</summary>
         public string[] Comps;
-        /// <summary>Factions round: each player's faction id, or null when nobody has one.</summary>
+        /// <summary>For each town the nation whose look it wears, or null when nobody has one.</summary>
         public string[] Factions;
         /// <summary>Races round: each player's race id, or null when everyone is human.</summary>
         public string[] Races;

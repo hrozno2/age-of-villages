@@ -5,34 +5,10 @@ namespace AgeOfVillages.View
 {
     /// <summary>
     /// Joins the lanes at match start: what the skirmish screen set up (<see cref="SkirmishSetup.Last"/>) becomes the
-    /// match's factions and bot level, and the building skins follow the factions the match really has. With no
-    /// skirmish setup (tests, a tutorial, a loaded save) the older pickers decide, as before.
+    /// match's races, weather and bot level.
     /// </summary>
     public static class MatchWiring
     {
-        /// <summary>The factions for a new match by player, or null for none.</summary>
-        public static string[] Factions(GameDefs defs, int humanPlayer, int seed)
-        {
-            var setup = SkirmishSetup.Last;
-            if (setup == null || string.IsNullOrEmpty(setup.PlayerFaction)) return FactionPicker.ForMatch(humanPlayer);
-            var ids = new List<string>();
-            if (defs != null && defs.factions != null && defs.factions.factions != null)
-                foreach (var f in defs.factions.factions) ids.Add(f.id);
-            if (!ids.Contains(setup.PlayerFaction)) return FactionPicker.ForMatch(humanPlayer);
-            string rival = setup.RivalFaction;
-            if (string.IsNullOrEmpty(rival) || !ids.Contains(rival))
-            {
-                // "Any": drawn from the seed among the other factions, so the same seed gives the same rival.
-                var others = ids.FindAll(i => i != setup.PlayerFaction);
-                rival = others.Count == 0 ? setup.PlayerFaction : others[(int)((uint)seed % (uint)others.Count)];
-            }
-            var result = new string[2];
-            int me = humanPlayer == 1 ? 1 : 0;
-            result[me] = setup.PlayerFaction;
-            result[1 - me] = rival;
-            return result;
-        }
-
         /// <summary>Races round: the races for a new match by player, or null when the setup picked none (everyone human).</summary>
         public static string[] Races(GameDefs defs, int humanPlayer, int seed)
         {
@@ -74,13 +50,6 @@ namespace AgeOfVillages.View
                 case Difficulty.Hardcase: return BotLevels.Hard;
                 default: return null;
             }
-        }
-
-        /// <summary>Building skins follow the match's factions.</summary>
-        public static void Hook(GameDefs defs)
-        {
-            // Look only: a side with its own outfit logo draws its town in that logo's look; else the sim's faction.
-            FactionLook.Source = (s, owner) => Banners.LogoOf(owner) != null ? Banners.Skin(Banners.LogoOf(owner)) : FactionSystem.Id(s, defs, owner);
         }
     }
 }

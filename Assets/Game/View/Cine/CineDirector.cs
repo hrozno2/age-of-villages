@@ -580,12 +580,9 @@ namespace AgeOfVillages.View.Cine
         string SideName(Match m, int player)
         {
             var text = CineData.File.text;
-            string n = CineText.SideName != null ? CineText.SideName(player) : null;
-            if (string.IsNullOrEmpty(n))
-            {
-                var comp = TeamComps.CompOf(m.State, m.Defs, player);
-                if (comp != null && !string.IsNullOrEmpty(comp.name) && comp.id != TeamComps.Classic) n = comp.name.StartsWith("The ") ? comp.name : "The " + comp.name;
-            }
+            string n = null;
+            var comp = TeamComps.CompOf(m.State, m.Defs, player);
+            if (comp != null && !string.IsNullOrEmpty(comp.name) && comp.id != TeamComps.Classic) n = comp.name.StartsWith("The ") ? comp.name : "The " + comp.name;
             if (string.IsNullOrEmpty(n)) n = player == runner.HumanPlayer ? text.ownFallback : text.enemyFallback;
             return n;
         }

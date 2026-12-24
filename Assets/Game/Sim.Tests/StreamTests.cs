@@ -583,7 +583,6 @@ public void MeasureTheStream()
         public void RetellASavedMatch()
         {
             var full = SoakHarness.Defs();
-            full.factions = UnityEngine.JsonUtility.FromJson<FactionRules>(System.IO.File.ReadAllText("Assets/Game/Data/Resources/factions.json"));
             var r = new Replay(SaveFile.Parse(System.IO.File.ReadAllText(System.Environment.GetEnvironmentVariable("CORE_SAVE"))), full);
             var st = r.Session.Match.State; var d = r.Session.Match.Defs;
             int next = 0;

@@ -136,7 +136,6 @@ namespace AgeOfVillages.Sim
             if (section > 0) return section;
             int percent = Rules(d).levelHpPercent * (Level(s, b) - 1) + FortSystem.HpPercent(s, d, b);
             if (def.laneTier == 1 || def.laneTier == 2) percent += ResearchPercent(s, d, b.Owner, LaneTowerHp, -1);
-            percent += FactionSystem.HpPercent(s, d, b); // factions round
             percent += RaceSystem.BuildingHpPercent(s, d, b); // races round
             percent += weatherPercent; // weather round
             return Scale(def.hp, percent);
@@ -174,7 +173,7 @@ namespace AgeOfVillages.Sim
         {
             var def = d.buildings[b.Def];
             int percent = 100 + Modifiers.Percent(s, d, b, Stat.TowerDamage) + Rules(d).levelTowerDamagePercent * (Level(s, b) - 1)
-                + FortSystem.TowerDamagePercent(s, d, b) + FactionSystem.TowerPercent(s, d, b) // factions round
+                + FortSystem.TowerDamagePercent(s, d, b)
                 + StreamPlaces.TowerDamagePercent(s, d, b); // the core game: the University
             if (percent <= 0) return 0;
             long shot = (long)def.towerDamage * percent / 100 * (100 + StreamNeighbours.Percent(s, d, b, StreamNeighbours.TowerDamage)) / 100; // the core game: a friend beside it

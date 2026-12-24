@@ -138,7 +138,7 @@ namespace AgeOfVillages.View.Tests
             player++;
             PlayerPrefs.DeleteAll();
             SaveSlots.RootOverride = Path.Combine(folder, "player-" + player);
-            foreach (var t in new[] { typeof(MatchLaunch), typeof(SkirmishSetup), typeof(CampaignBattle), typeof(Banners), typeof(FactionPicker), typeof(LanGame), typeof(GuideHud), typeof(AdvancedStats), typeof(GroundMarks), typeof(SoundSettings), typeof(BuildBoardHud) })
+            foreach (var t in new[] { typeof(MatchLaunch), typeof(SkirmishSetup), typeof(CampaignBattle), typeof(Banners), typeof(LanGame), typeof(GuideHud), typeof(AdvancedStats), typeof(GroundMarks), typeof(SoundSettings), typeof(BuildBoardHud) })
                 t.GetMethod("ResetStatics", BindingFlags.NonPublic | BindingFlags.Static).Invoke(null, null);
             StreamBoard.SetOpen(false);
             MatchWiring.OldGame = false; // as the app ships

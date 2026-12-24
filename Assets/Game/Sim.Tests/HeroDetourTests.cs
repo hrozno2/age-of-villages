@@ -16,7 +16,6 @@ namespace AgeOfVillages.Sim.Tests
         public void AHeroBlockedOnItsStraightWalkGoesRoundInsteadOfSwingingInPlace()
         {
             var d = TestWorld.LoadDefs();
-            d.factions = JsonUtility.FromJson<FactionRules>(File.ReadAllText("Assets/Game/Data/Resources/factions.json"));
             var save = SaveFile.Parse(File.ReadAllText(Fixture));
             var session = SaveFile.Load(save, d, out string error);
             Assert.IsNotNull(session, error + " " + save.LoadReason);

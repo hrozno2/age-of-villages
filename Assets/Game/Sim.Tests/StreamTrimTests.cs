@@ -13,14 +13,13 @@ namespace AgeOfVillages.Sim.Tests
     /// </summary>
     public class StreamTrimTests
     {
-        static Match New(bool core = true, string weather = null, string[] factions = null, bool openCalls = false, int seed = 1)
+        static Match New(bool core = true, string weather = null, bool openCalls = false, int seed = 1)
         {
             var d = TestWorld.LoadDefs();
-            if (factions != null) d.factions = JsonUtility.FromJson<FactionRules>(File.ReadAllText("Assets/Game/Data/Resources/factions.json"));
             return new Match(new MatchSetup
             {
                 Map = MapGenerator.Create(MapLayout.Badlands, seed), Seed = seed, TeamSize = 5, OldGame = !core,
-                Weather = weather, Factions = factions, OpenCalls = openCalls,
+                Weather = weather, OpenCalls = openCalls,
             }, d);
         }
 
@@ -210,20 +209,15 @@ namespace AgeOfVillages.Sim.Tests
         }
 
         [Test]
-        public void FactionsChangeNothingInTheCoreGame()
+        public void ANationIsALookAndNothingMore()
         {
-            var picks = new[] { "compact", "dominion" };
-            var normal = New(false, factions: picks);
-            Assert.IsTrue(FactionSystem.Active(normal.State), "the normal game plays its factions");
-            var m = New(true, factions: picks);
-            Assert.IsFalse(FactionSystem.Active(m.State), "the core game: a name and a logo only");
-            var r = JsonUtility.FromJson<FactionRules>(File.ReadAllText("Assets/Game/Data/Resources/factions.json"));
-            foreach (var f in r.factions)
-                if (f.unique != null) Assert.AreEqual(-1, DefIndex.Building(m.Defs, f.unique.id), "no " + f.unique.id);
-            int house = DefIndex.Building(m.Defs, "house");
-            Placement.Cost(m.State, m.Defs, 0, house, out int wood, out int gold);
-            Assert.AreEqual(m.Defs.buildings[house].costWood, wood);
-            Assert.AreEqual(m.Defs.buildings[house].costGold, gold);
+            var worn = new MatchSession(MapLayout.Badlands, 3, 5, 0, TestWorld.LoadDefs(), factions: new[] { "saints", null }) { BotPlaysHuman = true };
+            var plain = new MatchSession(MapLayout.Badlands, 3, 5, 0, TestWorld.LoadDefs()) { BotPlaysHuman = true };
+            for (int i = 0; i < 1500; i++) { worn.Step(); plain.Step(); }
+            Assert.AreEqual(plain.Match.Checksum(), worn.Match.Checksum(), "the same match");
+            var back = SaveFile.Load(SaveFile.Parse(SaveFile.From(worn).Write()), TestWorld.LoadDefs(), out string error);
+            Assert.IsNotNull(back, error);
+            CollectionAssert.AreEqual(new[] { "saints", null }, back.Factions, "a save keeps whose houses the town wears");
         }
 
         // ---- The owner's five cuts of 24 December ----

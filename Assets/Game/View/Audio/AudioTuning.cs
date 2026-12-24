@@ -75,7 +75,7 @@ namespace AgeOfVillages.View
         public float[] fightFrom = { 0f, 52f };
         /// <summary>How loud the title song is on the end screen, of its level in the menu.</summary>
         public float endLevel = 0.5f;
-        /// <summary>Level of the stings and the faction motifs.</summary>
+        /// <summary>Level of the stings.</summary>
         public float cueGain = 0.2f;
         /// <summary>Level of the recorded songs (title, calm, fight, defeat).</summary>
         public float recordedGain = 0.16f;

@@ -50,7 +50,7 @@ namespace AgeOfVillages.View.Tests
         {
             "townhall", "house", "farm", "windmill", "sawmill", "goldmine", "saloon", "generator", "smithy", "sheriff",
             "range", "stable", "teslaworkshop", "market", "watchtower", "gatlingtower", "sharpshootertower", "outertower",
-            "depot", "meetinghouse", "courthouse", "reliquary", "waystation", "boilerhouse",
+            "depot", "meetinghouse",
         };
 
         [UnityTest]

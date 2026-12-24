@@ -204,7 +204,6 @@ namespace AgeOfVillages.View
                 var lanSession = LanGame.NewSession(defs);
                 LanGame.SetBanners(); // look only: the outfits' names and logos from the host's line
                 SkirmishSetup.Last = SkirmishSetup.Of(lanSession, HumanPlayer, !LanGame.Setup.FogOff); // what Play again starts, from this person's side
-                MatchWiring.Hook(defs);
                 var lanFile = new MatchLogFile();
                 var lanLog = new MatchLog(lanSession, lanFile.Add);
                 lanFile.Open(MatchLogFile.NewPath(Seed));
@@ -217,21 +216,19 @@ namespace AgeOfVillages.View
             {
                 var lesson = new MatchSession(MapLayout.SawtoothGorge, Seed, 1, HumanPlayer, defs, training: Mission);
                 Banners.Clear();
-                MatchWiring.Hook(defs);
                 var lessonFile = new MatchLogFile();
                 var lessonLog = new MatchLog(lesson, lessonFile.Add);
                 lessonFile.Open(MatchLogFile.NewPath(Seed));
                 UseSession(lesson, lessonLog, lessonFile);
                 return;
             }
-            var battle = CampaignBattle.Fighting; // campaign: a battle fought as a match brings its own factions, bonuses, weather, goal and twist
+            var battle = CampaignBattle.Fighting; // campaign: a battle fought as a match brings its own nations, bonuses, weather, goal and twist
             var session = FinalBattle.NewSession(defs, Layout, Seed, HumanPlayer, battle); // a map with several towns: the final battle
             bool core = !(SkirmishSetup.Last == null ? MatchWiring.OldGame : SkirmishSetup.Last.OldGame); // the old game: only in tests
             if (session == null) session = battle != null
-                ? battle.ToSession(defs, HumanPlayer, CampaignBattle.Factions(defs, HumanPlayer), PinComps)
-                : new MatchSession(Layout, Seed, MatchSession.DefaultTeamSize(Layout), HumanPlayer, defs, PinComps, openCalls: !core && !MatchLaunch.Tutorial && SkirmishSetup.Last != null, factions: MatchWiring.Factions(defs, HumanPlayer, Seed), botLevel: MatchWiring.BotLevel(), races: MatchWiring.Races(defs, HumanPlayer, Seed), weather: MatchWiring.Weather(defs), oldGame: !core); // factions round; QA round
+                ? battle.ToSession(defs, HumanPlayer, PinComps)
+                : new MatchSession(Layout, Seed, MatchSession.DefaultTeamSize(Layout), HumanPlayer, defs, PinComps, openCalls: !core && !MatchLaunch.Tutorial && SkirmishSetup.Last != null, botLevel: MatchWiring.BotLevel(), races: MatchWiring.Races(defs, HumanPlayer, Seed), weather: MatchWiring.Weather(defs), oldGame: !core); // QA round
             Banners.ForMatch(battle == null ? SkirmishSetup.Last : null, HumanPlayer); // look only: the skirmish's own outfit names and logos
-            MatchWiring.Hook(defs);
             var file = new MatchLogFile();
             var matchLog = new MatchLog(session, file.Add);
             file.Open(MatchLogFile.NewPath(Seed));

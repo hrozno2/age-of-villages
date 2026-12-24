@@ -8,7 +8,7 @@ namespace AgeOfVillages.Sim
         {
             if (u.Owner == Camps.Neutral) return Camps.DefOf(d, u);
             var def = u.IsHero ? SupportSystem.HeroDef(s, d, Teams.Of(s, u), ShopSystem.MovingDef(s, d, Teams.Of(s, u))) : TownTech.UnitDefOf(s, d, u.Owner, u.Def);
-            return StreamItemEffects.Slowed(s, u, StreamDeep.March(s, d, u, StreamLate.Hasty(s, d, u, GrovesAndGalleries.Slowed(s, d, u, WeatherSystem.Stats(s, d, u, TerrainRules.Slowed(s, d, u, FactionSystem.Speed(s, d, u, Signatures.Faster(s, u, def)))))))); // the core game: High noon's quicker march; peoples round: thickets, craters, Deep Winter; weather mechanics round: move speed and range; // hero paths round: Speed buffs; factions round; maps round: dunes and fords
+            return StreamItemEffects.Slowed(s, u, StreamDeep.March(s, d, u, StreamLate.Hasty(s, d, u, GrovesAndGalleries.Slowed(s, d, u, WeatherSystem.Stats(s, d, u, TerrainRules.Slowed(s, d, u, Signatures.Faster(s, u, def))))))); // the core game: High noon's quicker march; peoples round: thickets, craters, Deep Winter; weather mechanics round: move speed and range; // hero paths round: Speed buffs; maps round: dunes and fords
         }
     }
 }

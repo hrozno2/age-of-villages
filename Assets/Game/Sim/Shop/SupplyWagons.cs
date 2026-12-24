@@ -90,8 +90,7 @@ namespace AgeOfVillages.Sim
             p.Wood -= r.costWood * 1000;
             p.Gold -= r.costGold * 1000;
             var fort = FortSystem.Side(s, player);
-            int hp = FactionSystem.WagonHp(s, d, player, r.hp); // factions round
-            var cart = new Wagon { Id = s.NextEntityId++, Pos = Defence.HallCentre(s, d, player), Hp = hp, MaxHp = hp, Escorted = fort != null && fort.Escorts };
+            var cart = new Wagon { Id = s.NextEntityId++, Pos = Defence.HallCentre(s, d, player), Hp = r.hp, MaxHp = r.hp, Escorted = fort != null && fort.Escorts };
             var take = new List<int>();
             for (int slot = 0; slot < sp.Path.Length; slot++)
             {

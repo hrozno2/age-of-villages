@@ -99,8 +99,8 @@ namespace AgeOfVillages.Sim
                 var def = d.units[defIndex];
                 int lane = Lanes.OfSlot(s, d, p, slot);
                 int star = Board.Star(s, p, slot);
-                int costFood = FactionSystem.UnitCost(s, d, p, defIndex, def.costFood * 1000 * Board.Weight(d, star)); // factions round
-                int costGold = FactionSystem.UnitCost(s, d, p, defIndex, def.costGold * 1000 * Board.Weight(d, star));
+                int costFood = def.costFood * 1000 * Board.Weight(d, star);
+                int costGold = def.costGold * 1000 * Board.Weight(d, star);
                 costFood = Bargains.FighterCost(s, d, p, costFood); costGold = Bargains.FighterCost(s, d, p, costGold); // peoples round, Hag Covens
                 if (player.Food < costFood || player.Gold < costGold) continue;
                 // A slot with nowhere to stand that leads to the target waits, unpaid, for a later wave.

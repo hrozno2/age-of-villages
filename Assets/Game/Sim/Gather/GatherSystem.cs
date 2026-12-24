@@ -189,8 +189,7 @@ namespace AgeOfVillages.Sim
         // the owner's gates aside), else one step along the hauler field round walls and buildings, through the gates.
         static bool Walk(MatchState s, GameDefs d, Hauler h, Building b, Building camp, GatherRules r)
         {
-            int reach = r.deliverReach + (b.Id == camp.Id ? 0 : FactionSystem.GatherReach(s, d, h.Owner)); // factions round: Kin hand over from further away
-            return WalkTo(s, d, h, b, MovementSystem.NearestPoint(d, b, h.Pos), reach, camp.Id);
+            return WalkTo(s, d, h, b, MovementSystem.NearestPoint(d, b, h.Pos), r.deliverReach, camp.Id);
         }
 
         // To the aim: a point of building b, or of the open ground when b is null.

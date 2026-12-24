@@ -11,8 +11,8 @@ namespace AgeOfVillages.View
     {
         public MapLayout Layout = MapLayout.Badlands;
         public int Seed = 1;
-        /// <summary>By side (0 the red town, 1 the blue): faction and race ids, empty for none.</summary>
-        public string[] Factions = { "", "" }, Races = { "", "" };
+        /// <summary>By side (0 the red town, 1 the blue): race ids, empty for none.</summary>
+        public string[] Races = { "", "" };
         public string Weather = "", BotLevel = "";
         /// <summary>The host switched the fog of war off, for everybody.</summary>
         public bool FogOff;
@@ -24,21 +24,20 @@ namespace AgeOfVillages.View
         public string Write()
         {
             return string.Join(",", ((int)Layout).ToString(CultureInfo.InvariantCulture), Seed.ToString(CultureInfo.InvariantCulture),
-                Clean(Factions[0]), Clean(Factions[1]), Clean(Races[0]), Clean(Races[1]), Clean(Weather), Clean(BotLevel), Clean(Banners[0]), Clean(Banners[1]), FogOff ? "1" : "0");
+                Clean(Races[0]), Clean(Races[1]), Clean(Weather), Clean(BotLevel), Clean(Banners[0]), Clean(Banners[1]), FogOff ? "1" : "0");
         }
 
         public static LanSetup Parse(string text)
         {
             var p = (text ?? "").Split(',');
-            if (p.Length < 8) return null;
+            if (p.Length < 6) return null;
             if (!int.TryParse(p[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out int layout)) return null;
             if (!int.TryParse(p[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out int seed)) return null;
             if (!Enum.IsDefined(typeof(MapLayout), (MapLayout)layout) || MapGenerator.Seats((MapLayout)layout) > 2) return null; // LAN is two towns; the final battle is the campaign's
-            return new LanSetup { Layout = (MapLayout)layout, Seed = seed, Factions = new[] { p[2], p[3] }, Races = new[] { p[4], p[5] }, Weather = p[6], BotLevel = p[7], Banners = new[] { p.Length > 8 ? p[8] : "", p.Length > 9 ? p[9] : "" }, FogOff = p.Length > 10 && p[10] == "1" };
+            return new LanSetup { Layout = (MapLayout)layout, Seed = seed, Races = new[] { p[2], p[3] }, Weather = p[4], BotLevel = p[5], Banners = new[] { p.Length > 6 ? p[6] : "", p.Length > 7 ? p[7] : "" }, FogOff = p.Length > 8 && p[8] == "1" };
         }
 
         static string[] OrNull(string[] two) { return string.IsNullOrEmpty(two[0]) && string.IsNullOrEmpty(two[1]) ? null : two; }
-        public string[] FactionsOrNull { get { return OrNull(Factions); } }
         public string[] RacesOrNull { get { return OrNull(Races); } }
     }
 
@@ -224,7 +223,7 @@ namespace AgeOfVillages.View
         /// <summary>The session of a setup: the same on every machine that has the same line.</summary>
         public static MatchSession SessionFor(LanSetup lan, GameDefs defs)
         {
-            return new MatchSession(lan.Layout, lan.Seed, MatchSession.DefaultTeamSize(lan.Layout), 0, defs, null, factions: lan.FactionsOrNull,
+            return new MatchSession(lan.Layout, lan.Seed, MatchSession.DefaultTeamSize(lan.Layout), 0, defs, null,
                 botLevel: string.IsNullOrEmpty(lan.BotLevel) ? null : lan.BotLevel, races: lan.RacesOrNull, weather: string.IsNullOrEmpty(lan.Weather) ? null : lan.Weather);
         }
 

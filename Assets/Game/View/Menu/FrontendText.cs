@@ -25,7 +25,7 @@ namespace AgeOfVillages.View
     }
 
     /// <summary>
-    /// The front end's words as data (Menu/Resources/frontend.json): the default factions, the loading screen's tips,
+    /// The front end's words as data (Menu/Resources/frontend.json): the loading screen's tips,
     /// town names for the title's caption, each map's description and objective, the difficulty levels and what each
     /// graphics level does. A layout with no entry (one added later) gets a plain description and the standard objective.
     /// </summary>
@@ -33,7 +33,6 @@ namespace AgeOfVillages.View
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class FrontendText
     {
-        public List<FactionInfo> factions = new List<FactionInfo>();
         public List<string> tips = new List<string>();
         public List<string> towns = new List<string>();
         public List<MapBrief> maps = new List<MapBrief>();
@@ -41,8 +40,6 @@ namespace AgeOfVillages.View
         public List<NamedLine> graphics = new List<NamedLine>();
         public List<NamedLine> keys = new List<NamedLine>();
         public List<PeopleLine> peoples = new List<PeopleLine>();
-        /// <summary>What the faction level pips mean, by level - 1.</summary>
-        public List<string> levels = new List<string>();
         public string objective = "Burn the rival Town Hall to the ground before they burn yours.";
 
         static FrontendText loaded;
@@ -101,11 +98,6 @@ namespace AgeOfVillages.View
         {
             foreach (var p in peoples) if (p != null && p.id == raceId) return p.plays ?? "";
             return "";
-        }
-
-        public string Level(int level)
-        {
-            return level >= 1 && level <= levels.Count ? levels[level - 1] : "";
         }
 
         public string Graphics(GraphicsQuality.Level level)

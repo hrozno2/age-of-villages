@@ -107,18 +107,15 @@ namespace AgeOfVillages.Sim
             return b.Complete ? DemolishResult.Ok : DemolishResult.NotFinished;
         }
 
-        /// <summary>The percent of its cost an unfinished building gives back when cancelled: 100 before any work
-        /// (a faster builder's head start is not work), falling linearly to cancelRefundMinPercent at full progress.</summary>
+        /// <summary>The percent of its cost an unfinished building gives back when cancelled: 100 before any work,
+        /// falling linearly to cancelRefundMinPercent at full progress.</summary>
         public static int CancelPercent(MatchState s, GameDefs d, Building b)
         {
             var def = d.buildings[b.Def];
-            int head = FactionSystem.HeadStart(s, d, b.Owner, b.Def);
-            int span = def.buildTicks - head;
-            int work = b.BuildProgress - head;
-            if (span <= 0 || work <= 0) return 100;
-            if (work > span) work = span;
+            if (def.buildTicks <= 0 || b.BuildProgress <= 0) return 100;
+            int work = Math.Min(b.BuildProgress, def.buildTicks);
             int min = Math.Max(0, Math.Min(100, Rules(d).cancelRefundMinPercent));
-            return 100 - (int)((long)(100 - min) * work / span);
+            return 100 - (int)((long)(100 - min) * work / def.buildTicks);
         }
 
         /// <summary>Wood and gold (whole units) cancelling the building gives back.</summary>

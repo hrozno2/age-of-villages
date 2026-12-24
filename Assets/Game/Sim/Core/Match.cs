@@ -60,7 +60,6 @@ namespace AgeOfVillages.Sim
             SeatSystem.Step(s, Defs); // nothing with two seats
             VictorySystem.Step(s, Defs);
             MatchStats.Step(s, Defs); // loss-feedback round: watches only
-            FactionSystem.Step(s, Defs); // factions round
             PeoplesSystem.Step(s, Defs); // peoples round: the Ruckus and the Supply Line; nothing without an orc town or a Depot
             GrovesAndGalleries.Step(s, Defs); // peoples round, Elves and Glacians: nothing unless the race plays
             Lattice.Step(s, Defs); // Ancient Elves
@@ -201,7 +200,6 @@ namespace AgeOfVillages.Sim
 
             var b = new Building { Id = s.NextEntityId++, Owner = player, Def = defIndex, Origin = origin, Hp = 1, PaidWood = costWood, PaidGold = costGold };
             Stream.Placed(s, Defs, b); // the soldier stream: its trail, and the free first one
-            FactionSystem.Placed(s, Defs, b); // factions round: a head start for a faster builder
             bool finished = PeoplesSystem.Placed(s, Defs, b) || StreamElves.IsGrove(Defs, defIndex); // peoples round: a Depot is counted; a slung post lands ready-built; the core game's Grove grows by itself
             s.Buildings.Add(b);
             s.Occupancy.Set(b, def);
@@ -349,7 +347,6 @@ namespace AgeOfVillages.Sim
             MatchStats.Init(s, defs); // loss-feedback round
             bool core = Stream.On(setup);
             if (!core) CampaignMatchHook.Init(s, defs, setup); // campaign-sim
-            FactionSystem.Init(s, defs, setup); // factions round
             RaceSystem.Init(s, defs, setup); // races round
             GrovesAndGalleries.Init(s, defs); // peoples round, Elves and Glacians (after the races are known)
             Lattice.Init(s, defs); // Ancient Elves
@@ -501,7 +498,6 @@ namespace AgeOfVillages.Sim
             EconSystem.Checksum(s, ref h); // economy catch-up round
             CampaignMatchHook.Checksum(s, ref h); // campaign-sim
             Demolition.Checksum(s, ref h); // demolish: adds nothing while no teardown runs
-            FactionSystem.Checksum(s, ref h); // factions round: nothing without factions
             RaceSystem.Checksum(s, ref h); // races round: nothing when nobody's race has a trait
             GrovesAndGalleries.Checksum(s, ref h); // peoples round, Elves and Glacians: nothing unless the race plays
             Lattice.Checksum(s, ref h); // Ancient Elves
