@@ -85,7 +85,7 @@ namespace AgeOfVillages.View
             var side = MenuUi.Box("fe-loading__side", body);
             MenuUi.Text(info.Title ?? "", "fe-map-title fe-loading__title", side, "loading-title");
             MenuUi.Text(info.Objective ?? "", "fe-body fe-objective__line", side, "loading-objective");
-            if (info.HasMap)
+            if (info.PlayerLogo != "" || info.PlayerFaction != "") // the tutorial rides under no flag
             {
                 var vs = MenuUi.Box("fe-versus", side, "loading-versus");
                 Side(vs, info.PlayerFaction, "You", info.PlayerLogo, info.PlayerBanner);
