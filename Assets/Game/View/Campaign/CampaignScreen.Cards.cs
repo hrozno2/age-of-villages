@@ -168,15 +168,8 @@ namespace AgeOfVillages.View
                 MenuUi.Text("Relic: " + rw.Name + ", " + Boon(relic) + ".", "fe-faction__bonus", card, "campaign-discovery-relic");
                 if (rw.Text.Length > 0) MenuUi.Text(rw.Text, "fe-body fe-body--small", card, "campaign-discovery-relic-text");
             }
-            if (!string.IsNullOrEmpty(d.UnlocksRace))
-            {
-                // Races round: the story wakes a people; from now on they can be played in a skirmish.
-                Grant(d.UnlocksRace);
-                bool first = newlyUnlocked.Contains(d.UnlocksRace);
-                MenuUi.Text(RaceUnlocks.Name(d.UnlocksRace) + (first ? " unlocked: you can now play them in a skirmish." : " are already yours to play in a skirmish."),
-                    "fe-faction__bonus", card, "campaign-discovery-unlock");
-            }
-            if (!string.IsNullOrEmpty(t.DiscoveryModifier)) MenuUi.Text("What you learned here will help in every battle to come.", "fe-sub", card, "campaign-discovery-lesson");
+            if (!string.IsNullOrEmpty(d.UnlocksRace)) MenuUi.Text(WokenLine(d.UnlocksRace, ""), "fe-faction__bonus", card, "campaign-discovery-unlock");
+            if (!string.IsNullOrEmpty(t.DiscoveryModifier)) MenuUi.Text("What you learned here will help in battles to come.", "fe-sub", card, "campaign-discovery-lesson");
             if (t.Spine > 0 && t.Spine < game.MaxSpine)
             {
                 int next = game.SpineTerritory(t.Spine + 1);
@@ -196,7 +189,7 @@ namespace AgeOfVillages.View
         /// <summary>Puts the shown discovery away and opens whatever waits next.</summary>
         public void ReadDiscovery()
         {
-            if (discoveryQueue.Count > 0) newlyUnlocked.Remove(text.Discovery(defs.Territories[discoveryQueue.Dequeue()].Id).UnlocksRace ?? "");
+            if (discoveryQueue.Count > 0) discoveryQueue.Dequeue();
             CardShown = Card.None;
             NextCard();
         }
@@ -233,12 +226,7 @@ namespace AgeOfVillages.View
                         "fe-sub", card, "campaign-end-unity");
                 }
                 MenuUi.Text("Relics carried home: " + game.Treasures(p) + " of " + defs.Treasures.Count + ".", "fe-sub", card, "campaign-end-relics");
-                if (won)
-                {
-                    bool first = winterNew;
-                    MenuUi.Text((first ? "Unlocked: The Long Winter" : "The Long Winter is unlocked") + ", the same war from the Elder Pact's side. It opens in a coming update.",
-                        "fe-faction__bonus", card, "campaign-end-unlock");
-                }
+                if (won) MenuUi.Text("You have earned The Long Winter, the same war from the Elder Pact's side. It is still being made.", "fe-faction__bonus", card, "campaign-end-unlock");
             }
             var foot = MenuUi.Box("menu-row menu-row--end", card);
             foot.Add(FrontendUi.Button("campaign-end-ok", "Back to menu", OnBack, true, null, true));
@@ -347,7 +335,7 @@ namespace AgeOfVillages.View
             Head(card, "Supplies", "Bought once, used in your next battle.  Gold: " + fs.Gold);
             Supply(card, BuyKind.StartGold, "War chest", "Start the battle with " + r.BuyGoldAmount + " more gold.", fs.BuyGold);
             Supply(card, BuyKind.FirstWave, "Picked men", "Your first " + MatchDefs().houseRules.stream.firstSoldiers + " soldiers are " + r.BuyWavePercent + "% stronger.", fs.BuyWave);
-            Supply(card, BuyKind.FreeBuilding, "A tower raised ahead", "A building stands ready beside your hall.", fs.BuyBuilding);
+            Supply(card, BuyKind.FreeBuilding, "A tower raised ahead", "A " + r.BuyBuilding + " stands ready beside your hall.", fs.BuyBuilding);
             RelicsList(card);
             var foot = MenuUi.Box("menu-row menu-row--end", card);
             foot.Add(FrontendUi.Button("campaign-card-close", "Close", CloseByButton, true, null, true));

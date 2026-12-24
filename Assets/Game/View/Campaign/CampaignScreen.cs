@@ -102,10 +102,7 @@ namespace AgeOfVillages.View
             foreach (var fd in defs.Factions) if (!fd.Elder) grid.Add(FactionCard(fd));
             DifficultyRow(card);
             if (defs.Elder >= 0)
-                MenuUi.Text(CampaignUnlocks.LongWinter
-                    ? "The Long Winter: unlocked. It opens in a coming update."
-                    : "The Long Winter: locked. Win The Race for Kade to unlock it.",
-                    "fe-sub campaign-bonus", card, "campaign-long-winter");
+                MenuUi.Text("Still to come: The Long Winter, the same war from the Elder Pact's side.", "fe-sub campaign-bonus", card, "campaign-long-winter");
 
             var foot = MenuUi.Box("menu-row menu-row--end", card);
             foot.Add(FrontendUi.Button("campaign-back", "Back", OnBack, false, null, true));

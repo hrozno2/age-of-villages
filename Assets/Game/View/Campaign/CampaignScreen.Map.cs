@@ -311,7 +311,7 @@ namespace AgeOfVillages.View
             if (game.SpireBarred(p, i)) return "No nation takes the Spire alone. Raise the Banner first: every rival sworn or taken.";
             var fs = game.State.Factions[p];
             if (fs.Attacks >= 1) return "You have attacked this turn.";
-            if (fs.Food < game.AttackFoodCost(game.Player)) return "Needs " + game.AttackFoodCost(game.Player) + " food. Supply lines cost more with every territory you hold.";
+            if (fs.Food < game.AttackFoodCost(game.Player)) return "Needs " + game.AttackFoodCost(game.Player) + " food. Supply lines cost more with every region you hold.";
             if (fs.Gold < game.Rules.AttackGold) return "Needs " + game.Rules.AttackGold + " gold.";
             return null;
         }
@@ -428,7 +428,7 @@ namespace AgeOfVillages.View
             if (at >= 0) b = beats[at];
             b.Waits = e.Kind == EventKind.Attack; b.Won = e.Kind == EventKind.Captured;
             if (b.Won) b.Before = e.Other;
-            b.Caption = who + (b.Waits ? (army == game.Elder ? " come for " : " marches on ") : b.Won ? (army == game.Player ? " wins " : " takes ") : " is thrown back at ") + where + "    (click or Esc to skip)";
+            b.Caption = who + (b.Waits ? (army == game.Elder ? " comes for " : " marches on ") : b.Won ? (army == game.Player ? " wins " : " takes ") : " is thrown back at ") + where + "    (click or Esc to skip)";
             if (at >= 0) beats[at] = b; else beats.Add(b);
         }
 
