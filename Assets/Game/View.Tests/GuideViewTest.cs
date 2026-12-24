@@ -206,6 +206,10 @@ namespace AgeOfVillages.View.Tests
             for (int f = 0; f < 4; f++) yield return null;
             yield return Shot(doc, "guide-trails", 1366, 768);
             CollectionAssert.AreEqual(new[] { "welcome", "economy", "trails" }, GuideHud.History.GetRange(0, 3), "the first three tips in turn");
+            Click(hud.Root.Q<Button>("guide-next"));
+            yield return Until(runner, "groups", 1500); // the first soldiers wait at the tower
+            for (int f = 0; f < 4; f++) yield return null;
+            yield return Shot(doc, "guide-groups", 1366, 768);
 
             // All skipped: every panel shows, no tip comes again, and the match plays on as a normal one.
             Click(hud.Root.Q<Button>("guide-skip-all"));

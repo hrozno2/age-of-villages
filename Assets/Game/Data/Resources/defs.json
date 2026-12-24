@@ -3413,6 +3413,7 @@
         {"id": "welcome", "amount": 20, "title": "Pick your play style", "text": "Click the glowing Play Style button and take one of the three. You keep it for the whole match: it decides your soldiers, your heroes' gear and how they fight."},
         {"id": "economy", "amount": 0, "title": "Food, wood and gold", "text": "A Homestead, a Lumber Camp and a Mine keep the town going. The next step in this log always has a button that starts it."},
         {"id": "trails", "amount": 0, "title": "Pick a trail", "text": "Your {building} sends soldiers by itself. The buttons at the bottom right say where they all go: North, Middle, South or {all}."},
+        {"id": "groups", "amount": 0, "title": "They set off together", "text": "New soldiers wait at your foremost tower and leave as one group every {group} seconds, unless you click Nonstop at the bottom right."},
         {"id": "boardtown", "amount": 0, "title": "One more choice", "text": "Your Town Hall is level 2 (Town) now. Click the glowing Play Style button and take one of the two. At Hall level 3 (Boomtown) you choose once more."},
         {"id": "boardperk", "amount": 0, "title": "A small bonus", "text": "You have built enough to pick one. Click the glowing Play Style button; the small bonuses are at the bottom."},
         {"id": "heroes", "amount": 1500, "title": "Your heroes", "text": "They fight on their own; you give no orders. Help them with soldiers on their trail and gear from the Hero Shop."},
@@ -3423,8 +3424,7 @@
         {"id": "brew", "amount": 0, "title": "A strong drink", "text": "You cleared a camp and won what a strong drink is made of. Open the Hero Shop, make it and choose the hero who drinks it."},
         {"id": "bugle", "amount": 8, "title": "All here", "text": "You are winning the {trail}. Click a soldier building and press All here: every new soldier goes there for {seconds} seconds."},
         {"id": "ghost", "amount": 0, "title": "The Red Ghost", "text": "The biggest monster is awake; it comes once a match. The side that kills it can make the strongest item in the game. Your heroes go for it by themselves."},
-        {"id": "tower", "amount": 0, "title": "A tower down", "text": "Their tower on the {trail} fell. The spot is yours until more of their soldiers than yours stand on it, and your soldiers for that trail start there. Burn their Town Hall to win."},
-        {"id": "groups", "amount": 0, "title": "They set off together", "text": "New soldiers wait at your foremost tower and leave as one group every {group} seconds, unless you click Nonstop at the bottom right."}
+        {"id": "tower", "amount": 0, "title": "A tower down", "text": "Their tower on the {trail} fell. The spot is yours until more of their soldiers than yours stand on it, and your soldiers for that trail start there. Burn their Town Hall to win."}
       ]
     }
   },
