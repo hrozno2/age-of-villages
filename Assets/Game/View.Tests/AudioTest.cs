@@ -145,13 +145,10 @@ namespace AgeOfVillages.View.Tests
         }
 
         [Test]
-        public void EveryMusicCueRendersWithinBoundsAndTheLayersLoopInStep()
+        public void EveryMusicCueRendersWithinBounds()
         {
             int rate = AudioTuning.Load().sampleRate;
             var table = new StringBuilder();
-            var town = Score.Of(Cue.Town); var tension = Score.Of(Cue.Tension);
-            Assert.AreEqual(town.Bpm, tension.Bpm, "the match layers share a tempo");
-            Assert.AreEqual(town.Bars, tension.Bars, "and a length, so they cross-fade bar for bar");
             for (int i = 0; i < Score.Count; i++)
             {
                 var c = (Cue)i;
@@ -368,7 +365,7 @@ namespace AgeOfVillages.View.Tests
             Assert.IsNotNull(audio, "the audio attaches itself to the match");
             var engine = audio.Engine;
             Assert.IsNotNull(engine, "the engine is up");
-            yield return WaitReady(engine, Cue.Town, Cue.Tension);
+            yield return WaitReady(engine);
             engine.ResetStats();
             for (int i = 0; i < 60 && engine.Started == 0; i++) { runner.DebugFastForward(30); yield return null; }
             Assert.Greater(engine.Started, 0, "the fight made sounds");
@@ -405,7 +402,7 @@ namespace AgeOfVillages.View.Tests
             yield return SimWait.SceneStarted();
             var runner = UnityEngine.Object.FindAnyObjectByType<MatchRunner>();
             var engine = runner.GetComponent<MatchAudio>().Engine;
-            yield return WaitReady(engine, Cue.Town, Cue.Tension, Cue.HighNoon);
+            yield return WaitReady(engine, Cue.HighNoon);
             runner.Paused = true;
             yield return null;
 
@@ -442,7 +439,7 @@ namespace AgeOfVillages.View.Tests
             var runner = UnityEngine.Object.FindAnyObjectByType<MatchRunner>();
             var audio = runner.GetComponent<MatchAudio>();
             var engine = audio.Engine;
-            yield return WaitReady(engine, Cue.Town, Cue.Tension);
+            yield return WaitReady(engine);
             // Late: about nine minutes in, then a few frames so every map and pool is warm.
             for (int i = 0; i < 18 && runner.Match.State.Winner == Winner.None; i++) { runner.DebugFastForward(300); yield return null; }
             runner.DebugFastForward(60);

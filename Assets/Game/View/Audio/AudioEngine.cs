@@ -249,7 +249,7 @@ namespace AgeOfVillages.View
         }
 
         /// <summary>A new sound device (headphones in or out) stops every source and empties every clip made in code: make them again.
-        /// What plays starts again by itself, the songs where they were.</summary>
+        /// What plays starts again by itself, a match's song where it was.</summary>
         void OnNewDevice(bool deviceWasChanged)
         {
             DestroyClips();
@@ -422,7 +422,17 @@ namespace AgeOfVillages.View
 
         // ---------------- Music ----------------
 
-        /// <summary>Starts a music cue (see <see cref="Score"/>); unknown values are ignored. Town is the beginning of a match.</summary>
+        /// <summary>A match begins: with a calm song. The fight songs come with the fight level (<see cref="SetIntensity"/>).</summary>
+        public void BeginMatch()
+        {
+            mode = Mode.Match;
+            intensity = 0f;
+            music.Begin();
+            sting.Stop();
+            pendingSting = NoSting;
+        }
+
+        /// <summary>Starts a music cue (see <see cref="Score"/>); unknown values are ignored.</summary>
         public void CueMusic(Cue c)
         {
             if ((int)c >= Score.Count) return;
@@ -430,8 +440,6 @@ namespace AgeOfVillages.View
             switch (c)
             {
                 case AgeOfVillages.View.Cue.Title: mode = Mode.Title; sting.Stop(); pendingSting = NoSting; break;
-                case AgeOfVillages.View.Cue.Town: mode = Mode.Match; intensity = 0f; music.Begin(); sting.Stop(); pendingSting = NoSting; break;
-                case AgeOfVillages.View.Cue.Tension: break; // a fight song comes with the fight level (SetIntensity)
                 case AgeOfVillages.View.Cue.HighNoon: silenceUntil = Now + Score.Of(c).Seconds + 1f; pendingSting = c; break;
                 case AgeOfVillages.View.Cue.Victory: case AgeOfVillages.View.Cue.Defeat: mode = Mode.Ended; pendingSting = c; break;
                 default: Duck(Score.Of(c).Seconds); pendingSting = c; break;
@@ -480,8 +488,6 @@ namespace AgeOfVillages.View
             // A cue with a recording is not made in code.
             cues[(int)AgeOfVillages.View.Cue.Title] = recTitle;
             cues[(int)AgeOfVillages.View.Cue.Defeat] = recDefeat;
-            if (calmSongs.Length > 0) cues[(int)AgeOfVillages.View.Cue.Town] = calmSongs[0];
-            if (fightSongs.Length > 0) cues[(int)AgeOfVillages.View.Cue.Tension] = fightSongs[0];
         }
 
         static AudioClip[] LoadAll(string[] paths)
@@ -492,7 +498,6 @@ namespace AgeOfVillages.View
         }
 
         static float[] Seconds(AudioClip[] songs) { return Array.ConvertAll(songs, s => s.length); }
-
 
         /// <summary>Plays what the deck says, and tells it where the song really is.</summary>
         static void Follow(AudioSource a, MatchMusic.Deck deck, AudioClip[] songs, float gain)
@@ -809,8 +814,8 @@ namespace AgeOfVillages.View
     }
 
     /// <summary>
-    /// The score by cue id, for any lane: <c>Music.Cue("highNoon")</c>. Ids: title, town (a match begins), highNoon, victory,
-    /// defeat, compact, saints, kin, dominion. Unknown ids are ignored.
+    /// The score by cue id, for any lane: <c>Music.Cue("highNoon")</c>. Ids: title, highNoon, victory, defeat, compact, saints,
+    /// kin, dominion. Unknown ids are ignored.
     /// </summary>
     public static class Music
     {

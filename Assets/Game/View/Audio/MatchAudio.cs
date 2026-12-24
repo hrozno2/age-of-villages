@@ -105,7 +105,7 @@ namespace AgeOfVillages.View
         {
             if (engine == null) return;
             engine.Director.Limiter.Clear();
-            engine.CueMusic(Cue.Town);
+            engine.BeginMatch();
             engine.Prepare(Cue.HighNoon); engine.Prepare(Cue.Victory); engine.Prepare(Cue.Defeat);
             engine.SetWind(tuning.WindFor(runner.Layout.ToString()));
             engine.SetBirds(tuning.BirdsOn(runner.Layout.ToString()));

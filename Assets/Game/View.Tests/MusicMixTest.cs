@@ -114,6 +114,63 @@ namespace AgeOfVillages.View.Tests
 
         // ---------------- The songs ----------------
 
+        [Test]
+        public void EverySongHasARestAfterItAndACalmSongAFightBrokeOffGoesOn()
+        {
+            var music = new MatchMusic(new MusicTuning { rise = 3f, fall = 7f, fade = 2f, rest = 35f, fightOver = 0.2f, fightFrom = new[] { 0f, 52f } }, new[] { 100f, 60f }, new[] { 70f, 107f });
+            void Run(float seconds, float fight) { for (int i = 0; i < seconds * 10f; i++) music.Step(0.1f, fight, false); }
+            music.Begin();
+            Run(20f, 0f);
+            Assert.AreEqual(1f, music.Calm.Level, 1e-3f, "a calm song opens the match");
+            Run(10f, 0.9f);
+            Assert.AreEqual(0f, music.Fight.Level, "a skirmish is no fight");
+            Run(4f, 1f);
+            Assert.AreEqual(1f, music.Fight.Level, 1e-3f, "the fight has its song");
+            Assert.AreEqual(0f, music.Calm.Level, "alone");
+            float broken = music.Calm.At;
+            Run(8f, 0.1f);
+            Assert.AreEqual(0f, music.Fight.Level, "the fight is over");
+            Run(20f, 0.1f);
+            Assert.AreEqual(0f, music.Calm.Level + music.Fight.Level, "a rest");
+            Run(12f, 0.1f);
+            Assert.AreEqual(0, music.Calm.Song, "then the calm song again");
+            Assert.AreEqual(1f, music.Calm.Level, 1e-3f);
+            Assert.Greater(music.Calm.At, broken, "from where the fight broke it off");
+            Run(100f - music.Calm.At + 20f, 0f);
+            Assert.AreEqual(0f, music.Calm.Level, "a song that is over is followed by a rest");
+            Run(20f, 0f);
+            Assert.AreEqual(1, music.Calm.Song, "and then by the next one");
+            Assert.AreEqual(1f, music.Calm.Level, 1e-3f);
+            Run(40f, 1f);
+            Assert.AreEqual(1f, music.Fight.Level, 1e-3f);
+            Assert.AreEqual(1, music.Fight.Song, "the next fight has the other song");
+            Assert.AreEqual(92f, music.Fight.At, 0.5f, "which begins where it is a fight song");
+            Run(20f, 1f);
+            Assert.AreEqual(0f, music.Calm.Level + music.Fight.Level, "and even in a long fight a rest follows");
+        }
+
+        [Test]
+        public void AMatchWithoutSongsIsJustQuiet()
+        {
+            var music = new MatchMusic(new MusicTuning(), new float[0], new float[0]);
+            music.Begin();
+            for (int i = 0; i < 2000; i++) music.Step(0.1f, i % 600 < 300 ? 1f : 0f, i % 900 > 800);
+            Assert.AreEqual(0f, music.Calm.Level + music.Fight.Level);
+        }
+
+        [Test]
+        public void TheLastStepOfTheMixLiftsItAndNothingClips()
+        {
+            var quiet = new[] { 0.01f, -0.02f, 0.03f, 0f };
+            Assert.AreEqual(1f, Loudness.Lift(quiet, 2, 5f, 1f), "nothing to hold down");
+            Assert.That(quiet, Is.EqualTo(new[] { 0.05f, -0.1f, 0.15f, 0f }).Within(1e-6f));
+            var loud = Enumerable.Range(0, 20000).Select(i => Mathf.Sin(i * 0.05f)).ToArray();
+            float held = Loudness.Lift(loud, 2, 5f, 1f);
+            Assert.LessOrEqual(loud.Max(v => Mathf.Abs(v)), 0.8901f, "a mix five times too loud stays under full scale");
+            Assert.Less(held, 0.5f);
+            Assert.AreEqual(1f, Loudness.Lift(new float[44100], 2, 5f, held), 1e-3f, "half a second later all of the lift is back");
+        }
+
         [UnityTest, Timeout(180000)]
         public IEnumerator ACalmSongIsFollowedByARestAndAFightSongIsLoudFromItsStart()
         {
@@ -132,7 +189,7 @@ namespace AgeOfVillages.View.Tests
 
             for (int i = 0; i < 2; i++)
             {
-                engine.CueMusic(Cue.Town); // as at the start of a match
+                engine.BeginMatch();
                 engine.SetIntensity(1f);
                 yield return Until(() => Song("fight") != null, 10f);
                 var song = Song("fight");
@@ -171,16 +228,23 @@ namespace AgeOfVillages.View.Tests
             var engine = AudioEngine.Instance;
             yield return Until(() => Playing("amb.wind") != null && Song("town") != null, 20f);
             Assert.IsTrue(Playing("amb.wind") != null && HasSound(Playing("amb.wind").clip), "the wind blows before");
+            yield return Wait(4f);
+            float at = Song("town").time, since = Time.realtimeSinceStartup;
             AudioSettings.Reset(AudioSettings.GetConfiguration());
             yield return Wait(1f);
             yield return Until(() => Playing("amb.wind") != null && HasSound(Playing("amb.wind").clip) && Song("town") != null, 60f);
+            Debug.Log("[music-mix] the wind blows again after " + (Time.realtimeSinceStartup - since).ToString("0.0") + " s");
             Assert.IsNotNull(Song("town"), "the song goes on");
+            Assert.Greater(Song("town").time, at, "from where it was");
             Assert.IsNotNull(Playing("amb.wind"), "the wind blows on");
             Assert.IsTrue(HasSound(Playing("amb.wind").clip), "and can be heard");
             string click = Synth.Id(Sound.UiClick);
             yield return Until(() => { engine.Play(Sound.UiClick, true, Vector3.zero); return Playing(click) != null && HasSound(Playing(click).clip); }, 30f);
             Assert.IsNotNull(Playing(click), "a click still plays");
             Assert.IsTrue(HasSound(Playing(click).clip), "and can be heard");
+            yield return Until(() => engine.Ready, 90f);
+            Debug.Log("[music-mix] every effect is back after " + (Time.realtimeSinceStartup - since).ToString("0.0") + " s");
+            Assert.IsTrue(engine.Ready, "every effect is back");
         }
 
         // ---------------- One sound for one thing ----------------
