@@ -174,6 +174,7 @@ namespace AgeOfVillages.View
             diff.Start();
             pending.Clear();
             if (engine != null) events.Focus = engine.ListenerNow().Focus;
+            events.Ordered = Ordered(runner.Session, events.HumanPlayer);
             events.Collect(runner.Match, pending);
             Requested += pending.Count;
             diff.Stop();
@@ -185,6 +186,16 @@ namespace AgeOfVillages.View
             engine.SetIntensity(events.Combat / Mathf.Max(0.1f, tuning.music.tensionAt));
             if (events.HighNoonNow) engine.CueMusic(Cue.HighNoon);
             if (events.EndedNow != 0) engine.CueMusic(events.EndedNow > 0 ? Cue.Victory : Cue.Defeat);
+        }
+
+        /// <summary>Whether the player himself (not a bot in his seat) gave an order that this tick carried out.</summary>
+        static bool Ordered(Sim.MatchSession session, int player)
+        {
+            var orders = session.Recorded;
+            int tick = session.Match.State.Tick - 1;
+            for (int i = orders.Count - 1; i >= 0 && orders[i].Tick == tick; i--)
+                if (!orders[i].AfterBots && orders[i].Command.Player == player) return true;
+            return false;
         }
 
         /// <summary>Plays a sound heard everywhere (UI feedback, tests).</summary>

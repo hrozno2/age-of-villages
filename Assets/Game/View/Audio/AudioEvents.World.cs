@@ -48,13 +48,12 @@ namespace AgeOfVillages.View
             shortageAt = towerAlertAt = Never;
         }
 
-        /// <summary>A blow or a bite, not a shot: it leaves no bullet in a wall.</summary>
-        static bool IsBlow(Sound s)
+        /// <summary>A shot that leaves a bullet in a wall; blows, bites, sparks and bottles do not.</summary>
+        static bool IsBullet(Sound? s)
         {
             switch (s)
             {
-                case Sound.ThunderbirdCry: case Sound.Melee: case Sound.Claw: case Sound.Sabre: case Sound.Whip:
-                case Sound.Coyote: case Sound.Grizzly: case Sound.LanternEye: case Sound.Mudjaw: case Sound.Hollowback: return true;
+                case Sound.ShotPistol: case Sound.ShotRifle: case Sound.ShotShotgun: case Sound.TowerShot: case Sound.TowerGatling: case Sound.Cannon: return true;
                 default: return false;
             }
         }
@@ -219,19 +218,37 @@ namespace AgeOfVillages.View
             {
                 var e = rules.Events[rulesSeen - rules.Dropped];
                 bool ours = e.Player == HumanPlayer;
+                float far = ours ? 0f : 0.6f;
+                var at = WorldSpace.FromMilli(e.At);
                 switch (e.Kind)
                 {
                     case HouseRuleEventKind.HeroArea:
                     {
-                        var area = e.Hero >= 0 && e.Hero < s.Heroes.Length ? StreamHeroes.AreaOf(d, s.Heroes[e.Hero].Def) : null;
-                        Add(into, tuning.AbilityOf(area?.look, ""), WorldSpace.FromMilli(e.At), false, 3610 + e.Hero);
+                        int hero = s.Heroes[e.Hero].Def;
+                        Add(into, tuning.AbilityOf(d.heroes[hero].id, StreamHeroes.AreaOf(d, hero)?.look), at, false, 3610 + e.Hero);
                         break;
                     }
-                    case HouseRuleEventKind.TrapBlast: Add(into, Sound.Dynamite, WorldSpace.FromMilli(e.At), false, 3620); break;
+                    case HouseRuleEventKind.TrapBlast: case HouseRuleEventKind.ScrapBlast: Add(into, Sound.Dynamite, at, false, 3620); break;
                     case HouseRuleEventKind.SackDropped: case HouseRuleEventKind.SackPicked: if (ours) Add(into, Sound.Coins, Vector3.zero, true, 3600); break;
                     case HouseRuleEventKind.SackBanked: if (ours) Add(into, Sound.Purchase, Vector3.zero, true, 3601); break;
                     case HouseRuleEventKind.Posted: case HouseRuleEventKind.TornDown: Add(into, Sound.Research, Vector3.zero, true, 3602, 0.8f); break;
                     case HouseRuleEventKind.Claimed: Add(into, ours ? Sound.ObjectiveWon : Sound.ObjectiveLost, Vector3.zero, true, 3603, 0.8f); break;
+                    // What the news tells both sides is heard everywhere, the rival's softer; a jail with our hero in it is our business too.
+                    case HouseRuleEventKind.BoardStrike: Add(into, tuning.AbilityOf(BuildBoard.Striker(s, d, e.Player)?.id, ""), at, true, 3621, far); break;
+                    case HouseRuleEventKind.Stampede: Add(into, Sound.Stampede, at, true, 3622, far); break;
+                    case HouseRuleEventKind.RelicHome: Add(into, Sound.RelicHome, at, true, 3623, far); break;
+                    case HouseRuleEventKind.InJail: Add(into, Sound.Jailed, at, true, 3624); break;
+                    case HouseRuleEventKind.PrisonBreak: Add(into, Sound.JailBreak, at, true, 3625); break;
+                    case HouseRuleEventKind.GalleryOpen: Add(into, Sound.IceCrack, at, true, 3626, far); break;
+                    // Only the player's own business.
+                    case HouseRuleEventKind.BargainOffered: if (ours) Add(into, Sound.BargainOffered, at, true, 3627); break;
+                    case HouseRuleEventKind.BargainDue: if (ours) Add(into, Sound.BargainDue, at, true, 3628); break;
+                    case HouseRuleEventKind.RelicTaken: Add(into, Sound.RelicTaken, at, ours, 3629); break;
+                    // Small and often: only where they happen.
+                    case HouseRuleEventKind.Revived: Add(into, Sound.Marches, at, false, 3630); break;
+                    case HouseRuleEventKind.Converted: Add(into, Sound.Turns, at, false, 3631); break;
+                    case HouseRuleEventKind.ItemFired: Add(into, Sound.ItemFired, at, false, 3632); break;
+                    case HouseRuleEventKind.GalleryUp: Add(into, Sound.IceCrack, at, false, 3633, 0.5f); break;
                 }
             }
         }

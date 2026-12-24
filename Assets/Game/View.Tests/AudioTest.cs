@@ -214,7 +214,6 @@ namespace AgeOfVillages.View.Tests
             foreach (var l in Enum.GetNames(typeof(MapLayout))) Assert.IsTrue(t.maps.Exists(m => m.layout == l), l + " has its own wind line");
 
             var d = DefsLoader.Load();
-            var events = new AudioEvents(t);
             foreach (var u in d.units) Assert.IsTrue(t.Weapon(u.id, out _), "unit " + u.id + " has a weapon sound");
             foreach (var h in d.heroes)
             {
@@ -223,8 +222,6 @@ namespace AgeOfVillages.View.Tests
             }
             foreach (var u in d.lane.campUnits) Assert.IsTrue(t.Weapon(u.id, out _), "monster " + u.id + " has a sound");
             foreach (var b in d.buildings) if (b.towerDamage > 0) Assert.IsTrue(t.Tower(b.id, out _), "tower " + b.id + " has a shot");
-            Assert.AreEqual(Sound.ShotRifle, events.WeaponOf(new UnitDef { id = "new", range = 5000 }));
-            Assert.AreEqual(Sound.Melee, events.WeaponOf(new UnitDef { id = "new", range = 1000 }));
         }
 
         [Test]
@@ -395,6 +392,41 @@ namespace AgeOfVillages.View.Tests
 
             if (before < 0f) PlayerPrefs.DeleteKey(MatchAudio.MasterKey); else PlayerPrefs.SetFloat(MatchAudio.MasterKey, before);
             if (mutedBefore < 0) PlayerPrefs.DeleteKey(MatchAudio.MutedKey); else PlayerPrefs.SetInt(MatchAudio.MutedKey, mutedBefore);
+        }
+
+        // The town board, the play style, the bargains, a hero's and the town's window opened in silence (24 Dec).
+        [UnityTest, Timeout(300000)]
+        public IEnumerator EveryWindowOfTheCoreGameOpensAndClosesWithTheDrawer()
+        {
+            var last = typeof(SkirmishSetup).GetProperty("Last");
+            last.SetValue(null, new SkirmishSetup { Layout = MapLayout.Badlands, PlayerRace = "hag", RivalRace = "human", HouseRules = "stream" });
+            yield return MatchScene.Load(MapLayout.Badlands);
+            yield return SimWait.SceneStarted();
+            var runner = UnityEngine.Object.FindAnyObjectByType<MatchRunner>();
+            var hud = UnityEngine.Object.FindAnyObjectByType<HudController>();
+            var engine = runner.GetComponent<MatchAudio>().Engine;
+            yield return WaitReady(engine);
+            yield return new WaitForSecondsRealtime(2.5f); // the engine looks for the windows once a second
+            var silent = new List<string>();
+            foreach (var (name, turn) in new (string, Action<bool>)[]
+            {
+                ("the town board", StreamBoard.SetOpen), ("the play style", BuildBoardHud.SetOpen), ("the bargains", on => DeepRacesHud.Toggle()),
+                ("a hero", on => hud.State.SetHero(on)), ("the town", on => hud.State.SetTown(on)),
+            })
+                foreach (bool on in new[] { true, false })
+                {
+                    turn(on);
+                    bool heard = false;
+                    for (int f = 0; f < 20 && !heard; f++)
+                    {
+                        yield return null;
+                        heard = engine.Director.Limiter.ActiveOf((int)(on ? Sound.UiOpen : Sound.UiClose), Time.realtimeSinceStartupAsDouble) > 0;
+                    }
+                    if (!heard) silent.Add(name + (on ? " opens" : " closes"));
+                    yield return new WaitForSecondsRealtime(0.5f);
+                }
+            last.SetValue(null, null);
+            Assert.IsEmpty(silent, string.Join(", ", silent));
         }
 
         /// <summary>
