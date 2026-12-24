@@ -8,7 +8,7 @@ namespace AgeOfVillages.Sim.Tests
     /// <summary>What a people's cards and the ground promise the player is what the rules do.</summary>
     public class PeoplesClearTests
     {
-        static readonly string[] Peoples = { "human", "orc", "elf", "glacian", "ancient_elf", "hag" };
+        static readonly string[] Peoples = PeoplesPlayTests.Peoples;
 
         static void Perk(Match m, string id)
         {
