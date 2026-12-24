@@ -20,6 +20,7 @@ namespace AgeOfVillages.View
         readonly List<Transform> sacks = new List<Transform>();
         readonly List<Transform> relics = new List<Transform>();
         Mesh relicMesh;
+        readonly List<GameObject> camps = new List<GameObject>(); // the core game's camps: seat * trails + trail
         readonly HeroBars[] wanted = new HeroBars[2];
         int shown;
 
@@ -37,6 +38,7 @@ namespace AgeOfVillages.View
             if (sackMesh != null) Destroy(sackMesh);
             if (relicMesh != null) Destroy(relicMesh);
             for (int i = 0; i < relics.Count; i++) if (relics[i] != null) Destroy(relics[i].gameObject);
+            foreach (var c in camps) if (c != null) { Destroy(c.GetComponent<MeshFilter>().sharedMesh); Destroy(c); }
             for (int i = 0; i < sacks.Count; i++) if (sacks[i] != null) Destroy(sacks[i].gameObject);
         }
 
@@ -48,6 +50,7 @@ namespace AgeOfVillages.View
             if (s.HouseRules.On == 0 && shown == 0) return;
             DrawSacks(s, m.Defs);
             DrawRelics(s);
+            DrawCamps(s, m.Defs);
             for (int p = 0; p < wanted.Length; p++) Mark(s, p);
         }
 
@@ -89,6 +92,41 @@ namespace AgeOfVillages.View
             rings.End();
             for (int i = list.Count; i < shown; i++) sacks[i].gameObject.SetActive(false);
             shown = list.Count;
+        }
+
+        // The core game's camps: a tent and a flag in the side's colour where its soldiers for a won trail start.
+        void DrawCamps(MatchState s, GameDefs d)
+        {
+            if (!Stream.On(s)) return;
+            int lanes = Lanes.Count(s.Map);
+            for (int i = 0; i < s.Players.Length * lanes; i++)
+            {
+                if (camps.Count <= i)
+                {
+                    var go = new GameObject("Camp");
+                    go.transform.SetParent(transform, false);
+                    go.AddComponent<MeshFilter>().sharedMesh = CampMesh(i / lanes);
+                    go.AddComponent<MeshRenderer>().sharedMaterial = ViewArt.Require().TravelMaterial;
+                    go.SetActive(false);
+                    camps.Add(go);
+                }
+                bool stands = Stream.Camp(s, d, i / lanes, i % lanes, out var tile);
+                if (camps[i].activeSelf == stands) continue;
+                camps[i].SetActive(stands);
+                var at = WorldSpace.FromMilli(Geo.TileCenter(tile));
+                at.y = WorldGround.Height(at.x, at.z);
+                camps[i].transform.localPosition = at;
+            }
+        }
+
+        // An open canvas tent with a tall flag beside it.
+        static Mesh CampMesh(int owner)
+        {
+            var k = new MeshKit();
+            k.Gable(new Vector3(0f, 0.1f, 0f), 2.2f, 2.4f, 1.7f, 0.1f, Swatch.Canvas, Swatch.Canvas);
+            k.Beam(new Vector3(1.6f, 0f, 0f), new Vector3(1.6f, 3.6f, 0f), 0.1f, Swatch.TimberDark);
+            k.Panel(new Vector3(2.3f, 2.6f, 0f), 1.3f, 0.9f, Swatches.Team(owner));
+            return k.ToMesh("Camp");
         }
 
         // The core game's relics: a brass reliquary on a stone, seen through the fog; carried, it floats over its hero's

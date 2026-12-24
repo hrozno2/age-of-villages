@@ -21,7 +21,6 @@ namespace AgeOfVillages.Sim
         public int levelPercent;
         /// <summary>Percent more health and damage on a trail for each enemy tower that has fallen there.</summary>
         public int towerPercent;
-        public int campTowers, campTier;
         /// <summary>Everything onto one trail: how long, and the wait from its start to the next.</summary>
         public int allTicks, allWaitTicks;
         /// <summary>The bot throws everything onto one trail from this tick on.</summary>
@@ -342,14 +341,16 @@ namespace AgeOfVillages.Sim
             return n < 0 ? 0 : n;
         }
 
-        /// <summary>The player's camp on this trail: where the last enemy tower there stood, once both are down. New soldiers for the trail start from it.</summary>
+        /// <summary>
+        /// The player's camp on this trail: where the enemy's inner tower stood, once both of its towers there are down.
+        /// New soldiers for the trail start from it, so a won trail is not walked again from home. False with no camp.
+        /// </summary>
         public static bool Camp(MatchState s, GameDefs d, int player, int lane, out TilePos at)
         {
             at = default(TilePos);
-            int need = d.houseRules.stream.campTowers;
-            if (need <= 0 || FallenTowers(s, d, player, lane) < need) return false;
+            if (FallenTowers(s, d, player, lane) < 2) return false;
             foreach (var t in s.Map.LaneTowers)
-                if (t.Lane == lane && t.Tier == (d.houseRules.stream.campTier > 0 ? d.houseRules.stream.campTier : FallenTowers(s, d, player, lane)) && Sides.Hostile(s, t.Owner, player)) { at = t.Origin; return true; }
+                if (t.Lane == lane && t.Tier == 2 && Sides.Hostile(s, t.Owner, player)) { at = t.Origin; return true; }
             return false;
         }
 
@@ -367,7 +368,7 @@ namespace AgeOfVillages.Sim
             return k != null && k.everyTicks > 0 ? k.everyTicks : r.everyTicks;
         }
 
-        /// <summary>A soldier of this kind out of the building's door down this trail, as strong as the building makes it; null with no room.</summary>
+        /// <summary>A soldier of this kind out of the building's door, or from the town's camp on this trail, as strong as the building makes it; null with no room.</summary>
         internal static Unit Field(MatchState s, GameDefs d, Building b, int lane, int unit)
         {
             var def = d.buildings[b.Def];

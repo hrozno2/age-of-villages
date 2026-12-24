@@ -144,6 +144,31 @@ namespace AgeOfVillages.Sim.Tests
         }
 
         [Test]
+        public void WithBothTowersOfATrailDownSoldiersForItStartFromTheCampThere()
+        {
+            var m = New();
+            var b = Put(m, 0, "sheriff");
+            m.Enqueue(new SetBuildingLane { Player = 0, BuildingId = b.Id, Lane = 1 });
+            var towers = m.State.Buildings.Where(x => x.Owner == 1 && x.Lane == 1 && m.Defs.buildings[x.Def].laneTier > 0).OrderBy(x => m.Defs.buildings[x.Def].laneTier).ToList();
+            Assert.AreEqual(2, towers.Count);
+            var inner = Geo.TileCenter(towers[1].Origin);
+            towers[0].Hp = 0;
+            m.Tick();
+            Assert.IsFalse(Stream.Camp(m.State, m.Defs, 0, 1, out _), "one tower still stands");
+            towers[1].Hp = 0;
+            m.Tick();
+            Assert.IsTrue(Stream.Camp(m.State, m.Defs, 0, 1, out var camp));
+            Assert.AreEqual(towers[1].Origin, camp);
+            Assert.IsFalse(Stream.Camp(m.State, m.Defs, 0, 0, out _), "not on the other trails");
+            Assert.IsFalse(Stream.Camp(m.State, m.Defs, 1, 1, out _), "not for the town that lost them");
+            int last = m.State.NextEntityId;
+            Unit first = null;
+            for (int i = 0; i < 600 && first == null; i++) { m.Tick(); first = m.State.Units.Find(u => u.Id >= last && u.Owner == 0 && !u.IsHero); }
+            Assert.IsNotNull(first);
+            Assert.Less(Geo.DistSq(first.Pos, inner), 16L * Geo.Tile * Geo.Tile, "it starts at the camp");
+        }
+
+        [Test]
         public void SoldiersFillTheTrailInsteadOfWalkingInFile()
         {
             var m = New();

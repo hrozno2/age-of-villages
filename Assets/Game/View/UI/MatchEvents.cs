@@ -135,7 +135,7 @@ namespace AgeOfVillages.View
                 if (SeatSystem.IsOut(s, t.Owner)) continue; // gone with its town
                 string lane = HeroNames.Lane(s.Map, t.Lane, false);
                 bool ours = t.Owner == runner.HumanPlayer, friend = HudArt.Friend(t.Owner, runner.HumanPlayer);
-                Raise(MatchEventKind.TowerFell, t.Owner, -1, ours ? "Tower lost" : friend ? "Allied tower lost" : "Tower destroyed", lane + (ours ? ": your tower fell" : friend ? ": an ally's tower fell" : ": their tower fell"), t.At);
+                Raise(MatchEventKind.TowerFell, t.Owner, -1, ours ? "Tower lost" : friend ? "Allied tower lost" : "Tower destroyed", lane + (ours ? ": your tower fell" : friend ? ": an ally's tower fell" : Stream.On(s) && Stream.Camp(s, d, runner.HumanPlayer, t.Lane, out _) ? ": your soldiers for it now start from your camp there" : ": their tower fell"), t.At);
             }
 
             if (s.Lane != null)
