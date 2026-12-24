@@ -275,6 +275,7 @@ namespace AgeOfVillages.View
             dark = new byte[map.Width * map.Height];
             if (material == null) material = new Material(Resources.Load<Shader>("FogOfWar")) { name = "Fog of war" };
             Shader.SetGlobalTexture(SightId, picture);
+            foreach (int id in new[] { LowId, MidId, HighId }) Shader.SetGlobalVector(id, Vector4.one); // until Neutral knows the grade
             var pipe = UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline as UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset;
             Shader.SetGlobalFloat(CopyId, pipe == null || pipe.supportsCameraOpaqueTexture ? 1f : 0f);
             if (sheet == null)
@@ -324,62 +325,57 @@ namespace AgeOfVillages.View
         static void Neutral()
         {
             var stack = VolumeManager.instance.stack;
-            Vector4 low = Vector4.one, mid = Vector4.one, high = Vector4.one;
-            if (stack != null)
+            // A new graphics level empties the grade until the next picture is drawn: what was worked out before still holds.
+            if (stack == null || stack.GetComponent<ColorAdjustments>() == null) return;
+            var adjust = stack.GetComponent<ColorAdjustments>();
+            var balance = stack.GetComponent<WhiteBalance>();
+            var tones = stack.GetComponent<ShadowsMidtonesHighlights>();
+            var split = stack.GetComponent<SplitToning>();
+            float exposure = Mathf.Pow(2f, adjust.postExposure.value), k = 1f + adjust.contrast.value * 0.01f;
+            var f = adjust.colorFilter.value.linear;
+            var filter = new Vector3(f.r, f.g, f.b);
+            var eye = ColorUtils.ColorBalanceToLMSCoeffs(balance.temperature.value, balance.tint.value);
+            var (dark, middle, bright) = ColorUtils.PrepareShadowsMidtonesHighlights(tones.shadows.value, tones.midtones.value, tones.highlights.value);
+            var (splitDark, splitBright) = ColorUtils.PrepareSplitToning(split.shadows.value, split.highlights.value, split.balance.value);
+            var limits = new Vector4(tones.shadowsStart.value, tones.shadowsEnd.value, tones.highlightsStart.value, tones.highlightsEnd.value);
+            Vector4 low = Undo(0.015f), mid = Undo(0.12f), high = Undo(0.5f);
+            low.w = exposure;
+
+            Vector4 Undo(float grey)
             {
-                var adjust = stack.GetComponent<ColorAdjustments>();
-                var balance = stack.GetComponent<WhiteBalance>();
-                var tones = stack.GetComponent<ShadowsMidtonesHighlights>();
-                var split = stack.GetComponent<SplitToning>();
-                if (adjust != null && balance != null && tones != null && split != null)
+                var by = Vector3.one;
+                for (int i = 0; i < 4; i++)
                 {
-                    float exposure = Mathf.Pow(2f, adjust.postExposure.value), k = 1f + adjust.contrast.value * 0.01f;
-                    var f = adjust.colorFilter.value.linear;
-                    var filter = new Vector3(f.r, f.g, f.b);
-                    var eye = ColorUtils.ColorBalanceToLMSCoeffs(balance.temperature.value, balance.tint.value);
-                    var (dark, middle, bright) = ColorUtils.PrepareShadowsMidtonesHighlights(tones.shadows.value, tones.midtones.value, tones.highlights.value);
-                    var (splitDark, splitBright) = ColorUtils.PrepareSplitToning(split.shadows.value, split.highlights.value, split.balance.value);
-                    var limits = new Vector4(tones.shadowsStart.value, tones.shadowsEnd.value, tones.highlightsStart.value, tones.highlightsEnd.value);
-                    low = Undo(0.015f); mid = Undo(0.12f); high = Undo(0.5f);
-                    low.w = exposure;
-
-                    Vector4 Undo(float grey)
-                    {
-                        var by = Vector3.one;
-                        for (int i = 0; i < 4; i++)
-                        {
-                            var c = Graded(by * grey);
-                            float g = Grey(c);
-                            by = new Vector3(Fix(by.x, g, c.x), Fix(by.y, g, c.y), Fix(by.z, g, c.z));
-                            by /= Mathf.Max(0.01f, Grey(by));
-                        }
-                        return by;
-                    }
-
-                    float Fix(float was, float g, float c) { return Mathf.Clamp(was * Mathf.Pow(g / Mathf.Max(1e-5f, c), 1f / Mathf.Max(0.2f, k)), 0.4f, 2.5f); }
-
-                    Vector3 Graded(Vector3 c)
-                    {
-                        c = new Vector3(Film(c.x), Film(c.y), Film(c.z));
-                        // White balance in the eye's cone response (the pipeline's own matrices).
-                        float l = (0.390405f * c.x + 0.549941f * c.y + 0.00892632f * c.z) * eye.x;
-                        float m = (0.0708416f * c.x + 0.963172f * c.y + 0.00135775f * c.z) * eye.y;
-                        float s = (0.0231082f * c.x + 0.128021f * c.y + 0.936245f * c.z) * eye.z;
-                        c = new Vector3(2.85847f * l - 1.62879f * m - 0.024891f * s, -0.210182f * l + 1.1582f * m + 0.000324281f * s, -0.041812f * l - 0.118169f * m + 1.06867f * s);
-                        c = new Vector3(Contrast(c.x) * filter.x, Contrast(c.y) * filter.y, Contrast(c.z) * filter.z);
-                        c = new Vector3(Mathf.Pow(c.x, 1f / 2.2f), Mathf.Pow(c.y, 1f / 2.2f), Mathf.Pow(c.z, 1f / 2.2f));
-                        float luma = Mathf.Clamp01(Grey(new Vector3(Mathf.Clamp01(c.x), Mathf.Clamp01(c.y), Mathf.Clamp01(c.z))) + splitDark.w);
-                        for (int i = 0; i < 3; i++)
-                            c[i] = Mathf.Pow(Mathf.Max(0f, Soft(Soft(c[i], Mathf.Lerp(0.5f, splitDark[i], 1f - luma)), Mathf.Lerp(0.5f, splitBright[i], luma))), 2.2f);
-                        luma = Grey(c);
-                        float d = 1f - Step(limits.x, limits.y, luma), h = Step(limits.z, limits.w, luma);
-                        for (int i = 0; i < 3; i++) c[i] *= dark[i] * d + middle[i] * (1f - d - h) + bright[i] * h;
-                        return c;
-                    }
-
-                    float Contrast(float v) { return 0.18f * Mathf.Pow(Mathf.Max(1e-6f, v) / 0.18f, k); }
+                    var c = Graded(by * grey);
+                    float g = Grey(c);
+                    by = new Vector3(Fix(by.x, g, c.x), Fix(by.y, g, c.y), Fix(by.z, g, c.z));
+                    by /= Mathf.Max(0.01f, Grey(by));
                 }
+                return by;
             }
+
+            float Fix(float was, float g, float c) { return Mathf.Clamp(was * Mathf.Pow(g / Mathf.Max(1e-5f, c), 1f / Mathf.Max(0.2f, k)), 0.4f, 2.5f); }
+
+            Vector3 Graded(Vector3 c)
+            {
+                c = new Vector3(Film(c.x), Film(c.y), Film(c.z));
+                // White balance in the eye's cone response (the pipeline's own matrices).
+                float l = (0.390405f * c.x + 0.549941f * c.y + 0.00892632f * c.z) * eye.x;
+                float m = (0.0708416f * c.x + 0.963172f * c.y + 0.00135775f * c.z) * eye.y;
+                float s = (0.0231082f * c.x + 0.128021f * c.y + 0.936245f * c.z) * eye.z;
+                c = new Vector3(2.85847f * l - 1.62879f * m - 0.024891f * s, -0.210182f * l + 1.1582f * m + 0.000324281f * s, -0.041812f * l - 0.118169f * m + 1.06867f * s);
+                c = new Vector3(Contrast(c.x) * filter.x, Contrast(c.y) * filter.y, Contrast(c.z) * filter.z);
+                c = new Vector3(Mathf.Pow(c.x, 1f / 2.2f), Mathf.Pow(c.y, 1f / 2.2f), Mathf.Pow(c.z, 1f / 2.2f));
+                float luma = Mathf.Clamp01(Grey(new Vector3(Mathf.Clamp01(c.x), Mathf.Clamp01(c.y), Mathf.Clamp01(c.z))) + splitDark.w);
+                for (int i = 0; i < 3; i++)
+                    c[i] = Mathf.Pow(Mathf.Max(0f, Soft(Soft(c[i], Mathf.Lerp(0.5f, splitDark[i], 1f - luma)), Mathf.Lerp(0.5f, splitBright[i], luma))), 2.2f);
+                luma = Grey(c);
+                float d = 1f - Step(limits.x, limits.y, luma), h = Step(limits.z, limits.w, luma);
+                for (int i = 0; i < 3; i++) c[i] *= dark[i] * d + middle[i] * (1f - d - h) + bright[i] * h;
+                return c;
+            }
+
+            float Contrast(float v) { return 0.18f * Mathf.Pow(Mathf.Max(1e-6f, v) / 0.18f, k); }
             Shader.SetGlobalVector(LowId, low);
             Shader.SetGlobalVector(MidId, mid);
             Shader.SetGlobalVector(HighId, high);
