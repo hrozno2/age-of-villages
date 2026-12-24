@@ -157,7 +157,7 @@ namespace AgeOfVillages.Sim
         }
 
         /// <summary>Faults in the core game's numbers.</summary>
-        internal static void Validate(GameDefs d, List<string> errors)
+        public static void Validate(GameDefs d, List<string> errors)
         {
             var r = d.houseRules == null ? null : d.houseRules.stream;
             if (r == null) { errors.Add("houseRules.stream is missing"); return; }
