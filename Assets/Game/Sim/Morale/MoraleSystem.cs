@@ -473,7 +473,7 @@ namespace AgeOfVillages.Sim
             int home = Signatures.Blocks(s, d, h, next) ? Signatures.MissingHome(s, d, h) : -1;
             if (home >= 0 && sp != null)
             {
-                if (!Placed(s, h.Owner, home) && PaceSystem.IsOpen(s, d, h.Owner, home) && Fresh(d, m, AskKind.Building, home, next)) { Set(m, AskKind.Building, home, next, -1); return true; }
+                if (!Placed(s, h.Owner, home) && Stream.Offered(s, d, home, h.Owner) && Fresh(d, m, AskKind.Building, home, next)) { Set(m, AskKind.Building, home, next, -1); return true; }
             }
             else if (next >= 0 && sp != null && ShopSystem.BuildingOf(s, h.Owner) != null)
             {
@@ -483,7 +483,7 @@ namespace AgeOfVillages.Sim
                 if (locked == ShopResult.NeedsBuilding)
                 {
                     int b = DefIndex.Building(d, ShopSystem.FamilyBuilding(d, d.shop.items[blocker].family));
-                    if (b >= 0 && !Placed(s, h.Owner, b) && PaceSystem.IsOpen(s, d, h.Owner, b) && Fresh(d, m, AskKind.Building, b, next)) { Set(m, AskKind.Building, b, next, -1); return true; }
+                    if (b >= 0 && !Placed(s, h.Owner, b) && Stream.Offered(s, d, b, h.Owner) && Fresh(d, m, AskKind.Building, b, next)) { Set(m, AskKind.Building, b, next, -1); return true; }
                 }
                 else if (locked == ShopResult.NeedsTier)
                 {
@@ -500,7 +500,7 @@ namespace AgeOfVillages.Sim
             if (unit < 0) return false;
             if (owned) { if (!Fresh(d, m, AskKind.Bond, unit, -1)) return false; Set(m, AskKind.Bond, unit, -1, lane); return true; }
             int maker = Unlocks(d, d.units[unit].id);
-            if (maker >= 0 && !Placed(s, h.Owner, maker) && PaceSystem.IsOpen(s, d, h.Owner, maker) && Fresh(d, m, AskKind.Building, maker, -1)) { Set(m, AskKind.Building, maker, -1, -1); return true; }
+            if (maker >= 0 && !Placed(s, h.Owner, maker) && Stream.Offered(s, d, maker, h.Owner) && Fresh(d, m, AskKind.Building, maker, -1)) { Set(m, AskKind.Building, maker, -1, -1); return true; }
             return false;
         }
 

@@ -350,7 +350,6 @@ namespace AgeOfVillages.View
 
         static Spec BuildUnit(string id, int owner)
         {
-            if (id == "siegetrain") return SiegeEngine(owner); // pace (View/Pace)
             glow.Clear();
             var s = new Spec();
             // People wear the side's colour as faded cloth; the rings, bars and buildings keep the strong paint.

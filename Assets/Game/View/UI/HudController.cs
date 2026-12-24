@@ -238,7 +238,6 @@ namespace AgeOfVillages.View
                 new PriorityMarks(), // the core game: a star over the buildings marked Priority (owner, 24 Dec)
                 new HouseRulesHud(), // house rules: their row, the marks and sacks in the world; hidden without any
                 new FrontierHud(), // content wave: the Night Freight, the Wheel and the Bucket Brigade
-                new PaceHud(), // pace: the act, what both towns were founded on, and what is ready to buy
                 new PeoplesHud(), // peoples round: the Ruckus meter or the Supply Line's count and freight
                 new GrovesGalleriesHud(), // peoples round, Elves and Glacians: the grove's income, the gallery's mouths, their abilities
                 new LatticeHud(), // Ancient Elves: the Spires, what the Lattice pays, Recall and the Sweep

@@ -250,7 +250,6 @@ namespace AgeOfVillages.Sim
             camp.Up = false;
             camp.RespawnTicks = Math.Max(1, kind.respawnTicks);
             if (!reward) return;
-            bool posse = !kind.boss && Posse.CampFell(s, d, dead.Pos); // pace: a Sheriff's town is paid
             long r = (long)d.lane.campRewardRadius * Geo.Tile, rSq = r * r;
             // The nearest living hero of each side; soak round two: when both sides' nearest stand exactly as far, the
             // tie goes to side (tick + camp slot) % 2 rather than always to player 0 (s.Heroes lists player 0 first).
@@ -270,7 +269,6 @@ namespace AgeOfVillages.Sim
             else if (near0 < near1) side = 0;
             else if (near0 == near1) side = s.Players.Length > 2 ? 0 : (int)(((long)s.Tick + dead.Slot) & 1);
             s.Lane.CampsCleared[side]++;
-            if (!posse) Posse.Pay(s, d, side);
             foreach (var h in s.Heroes)
             {
                 if (h.Owner != side) continue;

@@ -95,7 +95,6 @@ namespace AgeOfVillages.View
                 case "jailhouse": Bank(s, team, true); h = 2.1f; break; // the core game's Jail: the bank's iron doors, barred windows and no sign
                 case "ledgerhouse": LedgerHouse(s, team, Swatch.Cedar); fp = new Vector2(2, 2); h = 2.7f; break; // Hag Covens
                 default:
-                    if (Landmark(s, id, team, Swatch.Cedar, ref h)) { fp = new Vector2(3, 3); break; } // pace (View/Pace)
                     if (buildHouses.TryGetValue(id, out var house)) { house.Make(s, team); h = house.Height; break; } // PlaceholderModels.BuildHouses.cs
                     if (OutpostShape(s, id, team, ref fp, ref h)) break; // PlaceholderModels.Outposts.cs
                     // An unknown id (a building added on another branch) still gets a readable frontier building: a

@@ -67,7 +67,7 @@ namespace AgeOfVillages.Sim
                 if (!b.Complete || b.Owner != player) continue;
                 int points = d.buildings[b.Def].growthPoints;
                 if (points <= 0) continue;
-                int percent = 100 + Modifiers.Percent(s, d, b, Stat.Growth) + FactionSystem.GrowthPercent(s, d, player) + Openings.GrowthPercent(s, d, player); // factions round
+                int percent = 100 + Modifiers.Percent(s, d, b, Stat.Growth) + FactionSystem.GrowthPercent(s, d, player); // factions round
                 if (percent < 0) percent = 0;
                 p.GrowthProgress += points * percent / 100;
             }
