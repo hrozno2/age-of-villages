@@ -23,13 +23,22 @@ namespace AgeOfVillages.View.Tests
         UIDocument doc;
 
         [SetUp]
-        public void Keep() { core.ForgetSetupPicks(); prefs = new KeptPrefs(GameSettings.TextSizeKey); problems.Clear(); }
+        public void Keep()
+        {
+            core.ForgetSetupPicks();
+            prefs = new KeptPrefs(GameSettings.TextSizeKey, Recordings);
+            PlayerPrefs.SetInt(Recordings, 0);
+            problems.Clear();
+        }
+
+        /// <summary>The recordings' strip is going out of the game: it is not looked at.</summary>
+        public const string Recordings = "audiolog.on";
 
         [TearDown]
         public void PutBack() { GameSettings.SetTextSize(0); prefs.Dispose(); core.PutThingsBack(); }
 
         /// <summary>The looks a screen is seen in, the first one the measure for the others.</summary>
-        public static readonly (int text, int w, int h)[] Looks = { (0, 1366, 768), (2, 1366, 768) };
+        public static readonly (int text, int w, int h)[] Looks = { (0, 1366, 768), (2, 1366, 768), (1, 1366, 768), (2, 1920, 1080), (1, 1920, 1080) };
 
         // The same moment in every look.
         IEnumerator See(string name)
@@ -41,9 +50,7 @@ namespace AgeOfVillages.View.Tests
                 string shot = "text-" + name + "-" + text;
                 yield return CoreHudTest.Shot(doc, shot, w, h, () =>
                 {
-                    var root = doc.rootVisualElement;
-                    foreach (var over in new[] { "pause-menu", "end-screen" }) if (HudOverlapTest.Shown(root.Q(over))) { root = root.Q(over); break; }
-                    var faults = Faults(root);
+                    var faults = Faults(doc.rootVisualElement);
                     normal ??= faults;
                     foreach (var f in faults) if (!normal.ContainsKey(f.Key)) problems.Add(shot + " at " + w + ": " + f.Value);
                 });
@@ -65,7 +72,7 @@ namespace AgeOfVillages.View.Tests
             Object.FindAnyObjectByType<RtsCamera>().LookAt(WorldSpace.FromMilli(Geo.TileCenter(s.Map.TownHalls[me])), 26f);
             yield return SimWait.Ticks(runner, 10);
             yield return See("start");
-            for (int tab = 1; tab < 4; tab++)
+            for (int tab = 1; tab < 5; tab++)
             {
                 hud.BuildBar.SelectTab(tab);
                 yield return null;
@@ -95,6 +102,16 @@ namespace AgeOfVillages.View.Tests
             place.Select(mine.First(b => !string.IsNullOrEmpty(d.buildings[b.Def].unlocksUnit)).Id);
             yield return null;
             yield return See("soldiers");
+            hud.State.SetHero(true);
+            for (int f = 0; f < 6; f++) yield return null;
+            yield return See("soldiers-hero");
+            hud.State.SetHero(false);
+            place.SelectGroup(mine.Where(b => !string.IsNullOrEmpty(d.buildings[b.Def].unlocksUnit)).Select(b => b.Id).ToList());
+            yield return null;
+            yield return See("group");
+            place.Select(mine.First(b => d.buildings[b.Def].workers > 0 && string.IsNullOrEmpty(d.buildings[b.Def].unlocksUnit)).Id);
+            yield return null;
+            yield return See("workers");
             place.Select(mine.First(b => d.buildings[b.Def].towerDamage > 0).Id);
             yield return null;
             yield return See("tower");
@@ -155,19 +172,21 @@ namespace AgeOfVillages.View.Tests
         static readonly MethodInfo clips = typeof(VisualElement).GetMethod("ShouldClip", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
 
         /// <summary>
-        /// Every text that is cut or off the screen, and every two texts or buttons that lie over each other. The key is
-        /// their place in the tree, which is the same at every text size; the words may change while a match runs.
+        /// Every text that is cut or off the screen, and every two texts, buttons or windows that lie over each other. The
+        /// key is their place in the tree, which is the same at every text size; the words may change while a match runs.
         /// </summary>
         public static Dictionary<string, string> Faults(VisualElement root)
         {
             var found = new Dictionary<string, string>();
+            foreach (var over in new[] { "pause-menu", "end-screen", "campaign-card" }) if (root.Q(over) is VisualElement card && HudOverlapTest.Shown(card)) { root = card; break; } // it covers the rest
             var screen = root.panel.visualTree.layout;
             var things = new List<KeyValuePair<VisualElement, Rect>>();
             root.Query<VisualElement>().ForEach(e =>
             {
                 var t = e as TextElement;
                 bool says = t != null && !string.IsNullOrWhiteSpace(t.text);
-                if ((!says && !(e is Button) && e.name != "minimap") || !HudOverlapTest.Shown(e) || Away(e)) return;
+                bool window = e.ClassListContains("region") || e.name == BuildBoardHud.WindowName;
+                if ((!says && !window && !(e is Button)) || !HudOverlapTest.Shown(e) || Away(e)) return;
                 var r = says && !(e is Button) ? Words(t) : e.worldBound;
                 for (var p = e; p != null; p = p.hierarchy.parent)
                 {
@@ -199,15 +218,16 @@ namespace AgeOfVillages.View.Tests
         {
             var box = t.contentRect;
             bool wraps = t.resolvedStyle.whiteSpace == WhiteSpace.Normal;
-            var size = t.MeasureTextSize(t.text, box.width, wraps ? VisualElement.MeasureMode.AtMost : VisualElement.MeasureMode.Undefined, 0f, VisualElement.MeasureMode.Undefined);
+            var size = t.MeasureTextSize(t.text, box.width + 1f, wraps ? VisualElement.MeasureMode.AtMost : VisualElement.MeasureMode.Undefined, 0f, VisualElement.MeasureMode.Undefined);
             int at = (int)t.resolvedStyle.unityTextAlign; // three rows of left, centre, right
             return t.LocalToWorld(new Rect(box.x + (box.width - size.x) * (at % 3) * 0.5f, box.y + (box.height - size.y) * (at / 3) * 0.5f, size.x, size.y));
         }
 
-        // The signs over the buildings go with the camera, and what is faded out is not there.
+        // What goes with the camera, the campaign's map or the pointer lies where they are; what is faded out is not there.
+        static readonly string[] Moving = { "world-labels", "campaign-map-view", "land-hover" };
         static bool Away(VisualElement e)
         {
-            for (var p = e; p != null; p = p.hierarchy.parent) if (p.name == "world-labels" || p.resolvedStyle.opacity < 0.05f) return true;
+            for (var p = e; p != null; p = p.hierarchy.parent) if (Moving.Contains(p.name) || p.resolvedStyle.opacity < 0.05f) return true;
             return false;
         }
 
