@@ -450,7 +450,7 @@ namespace AgeOfVillages.View.Tests
             tower.Hp = 0;
             yield return SimWait.Ticks(runner, 10);
             var flag = Object.FindAnyObjectByType<HouseRulesView>().GetComponentsInChildren<MeshFilter>(true).Where(x => x.name == "Spot flag").ElementAt(me * Lanes.Count(s.Map) + 1).gameObject;
-            Assert.IsTrue(Enumerable.Range(0, EventFeed.Current.Count).Any(i => EventFeed.Current.TextOf(i).Contains("hold the spot")), "the log says what it gives");
+            Assert.IsTrue(Enumerable.Range(0, EventFeed.Current.Count).Any(i => EventFeed.Current.TextOf(i).Contains("the spot is yours")), "the log says what it gives");
             yield return SimWait.Ticks(runner, 80);
             Assert.IsTrue(flag.activeSelf, "its flag is up");
             Assert.IsTrue(Enumerable.Range(0, EventFeed.Current.Count).Any(i => EventFeed.Current.TextOf(i).Contains("start there now")), "the log says it is won");
