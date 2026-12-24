@@ -2,7 +2,6 @@ using System.Collections.Generic;
 using System.IO;
 using AgeOfVillages.Sim.Campaign;
 using NUnit.Framework;
-using UnityEngine;
 
 namespace AgeOfVillages.Sim.Tests
 {
@@ -11,16 +10,9 @@ namespace AgeOfVillages.Sim.Tests
     {
         static CampaignDefs Defs() { return CampaignDefs.Parse(File.ReadAllText("Assets/Game/Data/Resources/campaign.json")); }
 
-        [SetUp] public void LoadObjectives()
+        static MatchSession Session(string mission, MapLayout layout = MapLayout.Badlands)
         {
-            ObjectiveDefs.Shipped = JsonUtility.FromJson<ObjectiveDefs>(File.ReadAllText("Assets/Game/Data/Resources/objectives.json"));
-        }
-
-        [TearDown] public void ForgetObjectives() { ObjectiveDefs.Shipped = null; }
-
-        static MatchSession Session(string mission, MapLayout layout = MapLayout.Badlands, string objective = null)
-        {
-            return new MatchSession(layout, 5, MatchSession.DefaultTeamSize(layout), 0, TestWorld.LoadDefs(), objective: objective, mission: mission);
+            return new MatchSession(layout, 5, MatchSession.DefaultTeamSize(layout), 0, TestWorld.LoadDefs(), houseRules: Stream.Id, mission: mission);
         }
 
         static Winner Run(MatchSession s, int ticks)
@@ -136,7 +128,7 @@ namespace AgeOfVillages.Sim.Tests
         [Test] public void AMissionSurvivesSavingAndReplaying()
         {
             var defs = TestWorld.LoadDefs();
-            var s = Session("goal:heroes;side:0;count:50;limit:9000;race:1;troops:1,100,200,rider,1,80,-1", objective: "dust_storm");
+            var s = Session("goal:heroes;side:0;count:50;limit:9000;race:1;troops:1,100,200,rider,1,80,-1");
             s.BotPlaysHuman = true;
             Run(s, 500);
             string text = SaveFile.From(s).Write();
@@ -157,7 +149,7 @@ namespace AgeOfVillages.Sim.Tests
         {
             foreach (string goal in new[] { "relics", "camps" })
             {
-                var s = new MatchSession(MapLayout.Badlands, 5, 5, 0, TestWorld.LoadDefs(), houseRules: Stream.Id, mission: "goal:" + goal + ";side:0;count:2;limit:9000;race:1");
+                var s = Session("goal:" + goal + ";side:0;count:2;limit:9000;race:1");
                 Run(s, 5);
                 Assert.AreEqual(Winner.None, s.Match.State.Winner);
                 var st = s.Match.State;
@@ -355,11 +347,11 @@ namespace AgeOfVillages.Sim.Tests
                 + " progress " + BattleMissions.Progress(st, s.Match.Defs, 0) + ":" + BattleMissions.Progress(st, s.Match.Defs, 1) + " of " + b.Mission.Count;
             TestContext.Out.WriteLine(line);
             string report = System.Environment.GetEnvironmentVariable("CAMPAIGN_REPORT");
-            if (!string.IsNullOrEmpty(report)) File.AppendAllText(report, line + "\n");
+            if (!string.IsNullOrEmpty(report)) lock (typeof(CampaignBattleTests)) File.AppendAllText(report, line + "\n");
             return BattleResult.From(st.Winner, 0, true);
         }
 
-        [TestCaseSource(nameof(Territories)), Category("Slow")]
+        [TestCaseSource(nameof(Territories)), Category("Slow"), Parallelizable(ParallelScope.Children)]
         public void ABattleCanBeWonAndLost(string id)
         {
             bool won = false;
@@ -369,7 +361,7 @@ namespace AgeOfVillages.Sim.Tests
             Assert.IsFalse(Fight(id, "hard", 1000, false, out line).PlayerWon, "lost by a player who does nothing: " + line);
         }
 
-        [TestCaseSource(nameof(Territories)), Category("Slow")]
+        [TestCaseSource(nameof(Territories)), Category("Slow"), Parallelizable(ParallelScope.Children)]
         public void ABattlePlaysToItsEnd(string id)
         {
             foreach (bool attack in new[] { true, false })
@@ -396,7 +388,7 @@ namespace AgeOfVillages.Sim.Tests
                     + " progress " + BattleMissions.Progress(st, s.Match.Defs, 0) + ":" + BattleMissions.Progress(st, s.Match.Defs, 1) + " of " + b.Mission.Count;
                 TestContext.Out.WriteLine(line);
                 string report = System.Environment.GetEnvironmentVariable("CAMPAIGN_REPORT");
-                if (!string.IsNullOrEmpty(report)) File.AppendAllText(report, line + "\n");
+                if (!string.IsNullOrEmpty(report)) lock (typeof(CampaignBattleTests)) File.AppendAllText(report, line + "\n");
                 Assert.AreNotEqual(Winner.None, st.Winner, line);
                 Assert.IsNotNull(BattleResult.From(st.Winner, 0, b.PlayerAttacks));
             }
