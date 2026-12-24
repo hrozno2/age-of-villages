@@ -242,6 +242,9 @@ namespace AgeOfVillages.View.Tests
             Assert.AreEqual(before + 1, bar.Alert.BuildingPings, "the hit was noticed once");
             Assert.AreEqual(1, hud.Minimap.LiveAlerts);
             Assert.IsTrue(hud.Minimap.AlertShownAt(towerAt), "the marker is on the tower");
+            bool said = false;
+            for (int i = 0; i < EventFeed.Current.Count; i++) said |= EventFeed.Current.TextOf(i).EndsWith("tower is under attack");
+            Assert.IsTrue(said, "and the news says it, or towers fall unnoticed");
             VisualElement mark = null;
             for (int i = 0; i < Minimap.MaxAlerts; i++)
             {
