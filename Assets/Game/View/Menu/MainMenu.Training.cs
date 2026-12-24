@@ -46,13 +46,13 @@ namespace AgeOfVillages.View
             });
         }
 
-        /// <summary>The title's Tutorial: one ordinary core-game match on Badlands against the easiest town, with the deputy's tips.</summary>
+        /// <summary>The title's Learn to play: one ordinary core-game match on Badlands against the easiest town, with the deputy's tips.</summary>
         public void StartGuided()
         {
             PlayerPrefs.SetInt(GameSettings.TutorialOfferedKey, 1);
             const int seed = 1;
             var info = LoadingScreen.ForMatch(this, MapLayout.Badlands, seed, "", "", "Against an easy town.  Saddling the posse...");
-            info.Heading = "Tutorial";
+            info.Heading = "Learn to play";
             info.Objective = "Win a real match. The deputy explains one thing at a time, when it comes up; skip the tips whenever you like.";
             Leave(() => MatchLaunch.StartGuided(seed), info);
         }

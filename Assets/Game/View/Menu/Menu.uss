@@ -36,18 +36,6 @@
 .menu-body { font-size: 14px; color: var(--w-text); white-space: normal; padding: 0; margin: 8px 0; }
 .menu-hint { font-size: 13px; color: var(--w-dim); white-space: normal; padding: 0; margin: 0; }
 
-.menu-caption {
-    position: absolute;
-    right: 40px;
-    bottom: 28px;
-    font-size: 14px;
-    color: var(--w-text);
-    background-color: rgba(30, 19, 11, 0.85);
-    border-radius: 3px;
-    padding: 6px 12px;
-    margin: 0;
-}
-
 .menu-seed { width: 150px; margin: 0 8px 0 0; }
 
 /* ---------------- Settings (main menu and pause) ---------------- */

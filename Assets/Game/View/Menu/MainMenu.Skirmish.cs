@@ -192,7 +192,7 @@ namespace AgeOfVillages.View
             var card = OpenCenter("fe-sheet fe-skirmish menu-maps", "menu-maps");
             skirmish = card;
             FrontendArt.Trim(card);
-            var head = Head(card, "Skirmish", null);
+            var head = Head(card, "Play", null);
             var grow = MenuUi.Box("menu-grow", head);
             grow.pickingMode = PickingMode.Ignore;
             stepStrip = MenuUi.Box("fe-steps", head, "skirmish-steps");

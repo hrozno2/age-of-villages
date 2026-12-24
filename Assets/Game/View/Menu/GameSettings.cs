@@ -12,6 +12,8 @@ namespace AgeOfVillages.View
         public const string FullscreenKey = "video.fullscreen", WidthKey = "video.width", HeightKey = "video.height";
         public const string EdgePanKey = "camera.edgePan", WasdKey = "camera.wasd";
         public const string TutorialOfferedKey = "tutorial.offered";
+        /// <summary>Set when the tutorial's match was played to its end once.</summary>
+        public const string TutorialDoneKey = "tutorial.done";
         public const string ForemanMergeKey = "foreman.merge", ForemanHelpersKey = "foreman.helpers";
         /// <summary>Comfortable; all the way up is loud.</summary>
         const float DefaultMaster = 0.5f;

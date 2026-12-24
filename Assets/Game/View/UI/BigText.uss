@@ -4,7 +4,7 @@
 
 /* ---------- The title: a smaller name, so that the board and the version row fit under it ---------- */
 .big-text .fe .menu-side.fe-title { padding-top: 20px; }
-.big-text .fe .fe-wordmark { height: 160px; margin: 0 28px 14px 28px; }
+.big-text .fe .fe-wordmark { height: 124px; margin: 0 28px 14px 28px; }
 
 /* ---------- The people's cards scroll ---------- */
 .big-text .fe .sk-step--race .unity-scroll-view__content-container, .big-text .fe .sk-posters { flex-shrink: 0; }

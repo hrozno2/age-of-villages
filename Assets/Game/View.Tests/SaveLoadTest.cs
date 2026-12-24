@@ -19,6 +19,7 @@ namespace AgeOfVillages.View.Tests
             folder = Path.Combine(Path.GetTempPath(), "age-of-villages-tests-" + System.Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(folder);
             SaveSlots.RootOverride = folder;
+            MatchRunner.PauseLoaded = false; // a loaded match goes on at once: the tests time it (ClearScreenTest looks at the pause)
             TrainingProgress.Prefix = "test.training."; // lessons done and the story's first notes, apart from the player's
         }
 

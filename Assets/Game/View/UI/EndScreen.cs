@@ -9,7 +9,7 @@ namespace AgeOfVillages.View
     /// The end of the match and the pause menu. When the match has a winner it stops (a Town Hall that fell is seen to
     /// fall first) and the end screen shows Victory, Defeat or Draw for the human, how long the match lasted, and Play again (<see cref="MatchRunner.Restart"/>) and
     /// Quit. During a match Esc, when nothing nearer used it (placing, a selection, the board), opens a small menu that
-    /// pauses the match: Resume, Save, Load (a list of the save slots), Settings, How to play, Resign, Quit to main menu (autosaves). Both cover the screen, so the world takes no clicks behind them.
+    /// pauses the match: Resume, Save, Load (a list of the save slots), Speed x2, Settings, How to play, Resign, Save and leave (an autosave). Both cover the screen, so the world takes no clicks behind them.
     /// </summary>
     [DefaultExecutionOrder(120)]
     [RequireComponent(typeof(UIDocument))]
@@ -86,6 +86,7 @@ namespace AgeOfVillages.View
             bool lesson = runner != null && runner.Mission != null; // a lesson is not saved, only left or played again
             if (!lesson) column.Add(MenuButton("pause-save", "Save", SaveQuick, false));
             if (!lesson) column.Add(MenuButton("pause-load", "Load", ShowLoadList, false));
+            if (runner != null && runner.MayBeFast) column.Add(MenuButton("pause-speed", SpeedWords(), ToggleSpeed, false));
             column.Add(MenuButton("pause-settings", "Settings", ShowSettings, false));
             column.Add(MenuButton("pause-help", "How to play", () => ShowHelp(null), false));
             column.Add(MenuButton("pause-bug", "Report a bug", () => BugReport.Open(runner), false));
@@ -99,7 +100,7 @@ namespace AgeOfVillages.View
             // The two that give the match up are the danger variant (a red edge and their word), below the rest.
             column.Add(Danger(MenuButton("pause-resign", "Resign", ResignMatch, false)));
             if (CampaignBattle.Fighting != null) column.Add(Danger(MenuButton("pause-quit", "Leave the battle", CampaignBattle.Abandon, false)));
-            else column.Add(MenuButton("pause-quit", "Quit to main menu", MatchLaunch.ToMenu, false));
+            else column.Add(MenuButton("pause-quit", runner != null && (runner.Lan || runner.Mission != null) ? "Leave" : "Save and leave", MatchLaunch.ToMenu, false));
         }
 
         /// <summary>The pause menu's buttons give way to the settings rows and Back.</summary>
@@ -114,6 +115,14 @@ namespace AgeOfVillages.View
         {
             column.Clear();
             HelpPage.Build(column, runner.Match.Defs, chapter, ShowMainButtons);
+        }
+
+        string SpeedWords() { return runner.Fast ? "Speed x2 is on" : "Speed x2"; }
+
+        void ToggleSpeed()
+        {
+            runner.Fast = !runner.Fast;
+            column.Q<Button>("pause-speed").text = SpeedWords();
         }
 
         // The match stands still under the menu: saved once is enough, so the button says so and rests.
@@ -261,6 +270,8 @@ namespace AgeOfVillages.View
             if (endShown) HideEnd(); // a new match was started
             if (CampaignBattle.Fighting != null && Time.unscaledTime > noteUntil && (Cine.CineDirector.Current == null || !Cine.CineDirector.Current.Playing)) { string news = CampaignGoal.News(runner); if (news != null) ShowNotice(news); }
 
+            if (runner.WaitsForPlayer && !CardUp()) { runner.WaitsForPlayer = false; OpenMenu(); }
+
             var keyboard = Keyboard.current;
             if (keyboard == null || !keyboard.escapeKey.wasPressedThisFrame || GameKeys.Listening) return;
             Escape(Time.frameCount);
@@ -361,6 +372,7 @@ namespace AgeOfVillages.View
         void ShowEnd(MatchState s)
         {
             endShown = true;
+            if (MatchLaunch.Guided) PlayerPrefs.SetInt(GameSettings.TutorialDoneKey, 1);
             if (MenuOpen) { MenuOpen = runner.MenuUp = false; pauseMenu.AddToClassList("hidden"); }
             runner.Paused = true;
             HoverCard.Hide();

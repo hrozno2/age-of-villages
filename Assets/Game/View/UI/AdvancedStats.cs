@@ -10,7 +10,7 @@ namespace AgeOfVillages.View
     /// UI declutter round (owner: "advanced stats should be in an advanced stats board, and the default ui should only
     /// show whats absolutely neccesary"): the Advanced stats board over the world box, closed by default, opened and
     /// closed by its button under the score ("stats-open") or I, closed by Esc or its x; open or closed is remembered
-    /// for the session. It holds what is information rather than a decision, in four groups: Teams (yours against
+    /// for the session. In the core game it is the scoreboard's second page and has no button of its own. It holds what is information rather than a decision, in four groups: Teams (yours against
     /// theirs, kills, team morale with Praise and Flame, their five, the recent feed), Heroes (each of your five: level,
     /// health, damage, range, deaths, purse, lane, stance, focus, what it is doing), Economy (income per minute, free
     /// people, what the farms feed, enlisted) and Town and Defence (the comp read-out, hall tier, Town plan, Town Wall
@@ -97,7 +97,7 @@ namespace AgeOfVillages.View
 
             var head = HudArt.Box("stats-board__head", board, "stats-head");
             HudArt.Text("Statistics", "caption stats-board__title", head);
-            HudArt.Text(GameKeys.Stats.Name + " or Esc closes", "stats-board__hint", head);
+            HudArt.Text((CoreScreen.On(runner) ? "Heroes: hold " + GameKeys.Score.Name + ".   " : "") + GameKeys.Stats.Name + " or Esc closes", "stats-board__hint", head);
             head.Add(PanelKit.Close(CloseButton, () => SetOpen(false)));
 
             var body = new ScrollView(ScrollViewMode.Vertical) { name = "stats-body" };
@@ -168,14 +168,12 @@ namespace AgeOfVillages.View
             toggle = new Button(() => SetOpen(!open)) { name = OpenButton, focusable = false };
             toggle.ClearClassList();
             toggle.AddToClassList("stats-toggle__button");
-            HudArt.Text(CoreScreen.On(runner) ? "Stats" : "Advanced stats", "stats-toggle__text", toggle);
+            HudArt.Text("Advanced stats", "stats-toggle__text", toggle);
             HudArt.Text(GameKeys.Stats.Name, "key-badge stats-toggle__key", toggle);
             HoverCard.Attach(toggle, () => new CardInfo
             {
                 Title = "Advanced stats", Icon = "plan",
-                Hint = "Press " + GameKeys.Stats.Name + ". " + (runner != null && runner.Match != null && AgeOfVillages.Sim.Stream.On(runner.Match.State)
-                    ? "You against them, your income, each hero's numbers, the wall and what happened last."
-                    : "Yours against theirs, income per minute, morale, each hero's numbers, the comp, the wall and the recent feed."),
+                Hint = "Press " + GameKeys.Stats.Name + ". Yours against theirs, income per minute, morale, each hero's numbers, the comp, the wall and the recent feed.",
             });
             toggleRegion.Add(toggle);
             var header = hud.Q("score-header");
@@ -236,7 +234,7 @@ namespace AgeOfVillages.View
         {
             if (board == null) return;
             board.EnableInClassList("hidden", !open);
-            if (hud != null) HudState.Mark(hud, "hud--stats", open, "event-feed", "announce", "fight-card");
+            if (hud != null) HudState.Mark(hud, "hud--stats", open, "scoreboard", "event-feed", "announce", "fight-card");
             if (toggle != null) toggle.EnableInClassList("stats-toggle__button--open", open);
             if (open) Fill();
         }

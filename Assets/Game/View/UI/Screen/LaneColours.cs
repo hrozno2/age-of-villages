@@ -6,12 +6,13 @@ namespace AgeOfVillages.View
 {
     /// <summary>
     /// The three trails' names and colours, the same wherever a trail is meant: the board's columns, the wave's cards, the
-    /// lines on the minimap and on the ground. North is brass gold, the middle red clay, the south teal. The colour is
+    /// lines on the minimap and on the ground. North is yellow, the middle red, the south green
+    /// (HudCore.uss has the same three on the big control's buttons). The colour is
     /// always beside the name or the place, never alone.
     /// </summary>
     public static class LaneColours
     {
-        static readonly Color[] Colours = { new Color(0.89f, 0.69f, 0.26f), new Color(0.80f, 0.35f, 0.25f), new Color(0.29f, 0.66f, 0.62f) };
+        static readonly Color[] Colours = { new Color32(0xF2, 0xC9, 0x3C, 255), new Color32(0xC8, 0x32, 0x3A, 255), new Color32(0x5B, 0xAE, 0x4A, 255) };
         static readonly string[] Short = { "North", "Middle", "South" };
 
         public static Color Of(int lane) { return Colours[Mathf.Clamp(lane, 0, Colours.Length - 1)]; }
@@ -55,53 +56,73 @@ namespace AgeOfVillages.View
     }
 
     /// <summary>
-    /// While the board is open, each trail is drawn on the ground and on the minimap in its colour, so the board's columns
-    /// can be seen for what they are. The ground strips are one mesh, built when the board first opens on a map and only
-    /// switched on and off after that; the minimap layer is drawn once per opening.
+    /// The trails in their colours on the ground and on the minimap. While the board is open: the whole trails, strong.
+    /// In the core game also all the time, quietly: a thin line on the minimap with each name, and on the ground the
+    /// first stretch outside the own town with the name lying on it. Built once per map, then only switched on and off.
     /// </summary>
     public sealed class LaneMarks
     {
         const float Half = 0.55f, Step = 0.5f, Lift = 0.06f;
+        // The stretch near the own town, tiles from its hall, and where in it the name lies.
+        const float NearFrom = 9f, NearTo = 30f, NameAt = 17f;
 
-        GameObject holder;
+        GameObject holder, whole, near;
         VisualElement layer;
         Minimap minimap;
         MapDef builtFor;
         Match match;
         bool shown;
 
-        /// <summary>Whether the trails are marked now (for tests).</summary>
+        /// <summary>Whether the whole trails are marked now (for tests).</summary>
         public bool Shown { get { return shown; } }
 
         public void Set(bool on, MatchRunner runner, Minimap mini)
         {
-            if (on == shown && (!on || (runner.Match.State.Map == builtFor && mini == minimap))) return;
+            var map = runner.Match.State.Map;
+            bool always = CoreScreen.On(runner);
+            if (on == shown && map == builtFor && mini == minimap && (layer == null || layer.panel != null)) return;
+            if (!on && !always && builtFor == null) return; // nothing to put away yet
             shown = on;
-            if (on)
+            match = runner.Match;
+            if (builtFor != map) Ground(runner);
+            if (mini != null && (mini != minimap || layer == null || layer.panel == null)) Layer(mini, map);
+            if (holder != null) { whole.SetActive(on); near.SetActive(always && !on); }
+            if (layer == null) return;
+            layer.style.display = on || always ? DisplayStyle.Flex : DisplayStyle.None;
+            layer.style.opacity = on ? 1f : 0.6f;
+            layer.MarkDirtyRepaint();
+        }
+
+        void Layer(Minimap mini, MapDef map)
+        {
+            if (layer != null) layer.RemoveFromHierarchy();
+            minimap = mini;
+            layer = new VisualElement { name = "minimap-trails", pickingMode = PickingMode.Ignore };
+            layer.AddToClassList("minimap__layer");
+            layer.generateVisualContent += Draw;
+            // Over the land and its fog, under every mark: a dot is never covered.
+            mini.Map.Insert(1, layer);
+            for (int l = 0; l < map.Lanes.Length && map.Lanes.Length > 1; l++)
             {
-                match = runner.Match;
-                if (builtFor != match.State.Map) Ground(runner);
-                if (mini != null && (mini != minimap || layer == null || layer.parent != mini.Map))
+                var way = map.Lanes[l].Waypoints;
+                if (way == null || way.Length < 2) continue;
+                var name = HudArt.Text(LaneColours.Name(map, l), "minimap__trail", layer, "minimap-trail-" + l);
+                name.style.color = Color.Lerp(LaneColours.Of(l), Color.white, 0.45f);
+                var at = Along(way, 0.5f * Length(way), out _);
+                name.RegisterCallback<GeometryChangedEvent>(_ =>
                 {
-                    if (layer != null) layer.RemoveFromHierarchy();
-                    minimap = mini;
-                    layer = new VisualElement { name = "minimap-trails", pickingMode = PickingMode.Ignore };
-                    layer.style.position = Position.Absolute;
-                    layer.style.left = layer.style.top = layer.style.right = layer.style.bottom = 0;
-                    layer.generateVisualContent += Draw;
-                    mini.Map.Add(layer);
-                }
-                if (layer != null) layer.MarkDirtyRepaint();
+                    var p = mini.ToMinimap(at);
+                    name.style.left = p.x - name.layout.width * 0.5f;
+                    name.style.top = p.y - name.layout.height * 0.5f;
+                });
             }
-            if (holder != null) holder.SetActive(on);
-            if (layer != null) layer.style.display = on ? DisplayStyle.Flex : DisplayStyle.None;
         }
 
         void Draw(MeshGenerationContext ctx)
         {
             if (match == null || minimap == null) return;
             var p = ctx.painter2D;
-            p.lineWidth = 4f;
+            p.lineWidth = shown ? 4f : 2.5f;
             p.lineCap = LineCap.Round;
             p.lineJoin = LineJoin.Round;
             var lanes = match.State.Map.Lanes;
@@ -128,28 +149,71 @@ namespace AgeOfVillages.View
             if (map.Lanes.Length < 2) return;
             holder = new GameObject("Trail marks");
             holder.transform.SetParent(runner.transform, false);
-            var batch = new QuadBatch("Trails", holder.transform, ViewArt.Require().Overlay);
-            batch.Begin();
+            whole = new GameObject("Whole trails");
+            near = new GameObject("Trails near the town");
+            foreach (var g in new[] { whole, near }) g.transform.SetParent(holder.transform, false);
+            var all = new QuadBatch("Trails", whole.transform, ViewArt.Require().Overlay);
+            var start = new QuadBatch("Trail starts", near.transform, ViewArt.Require().Overlay);
+            all.Begin(); start.Begin();
+            var hall = WorldSpace.TileCenter(map.TownHalls[Mathf.Clamp(runner.HumanPlayer, 0, map.TownHalls.Length - 1)]);
             for (int l = 0; l < map.Lanes.Length; l++)
             {
                 var way = map.Lanes[l].Waypoints;
-                var colour = LaneColours.Of(l);
-                colour.a = 0.5f;
-                for (int i = 0; i + 1 < way.Length; i++)
+                if (way == null || way.Length < 2) continue;
+                float length = Length(way);
+                bool back = Vector3.Distance(WorldSpace.TileCenter(way[0]), hall) > Vector3.Distance(WorldSpace.TileCenter(way[way.Length - 1]), hall);
+                Color strong = LaneColours.Of(l), quiet = strong;
+                strong.a = 0.5f; quiet.a = 0.3f;
+                for (float t = 0f; t < length; t += Step)
                 {
-                    Vector3 a = WorldSpace.TileCenter(way[i]), b = WorldSpace.TileCenter(way[i + 1]);
-                    float len = Vector3.Distance(a, b);
-                    if (len < 0.01f) continue;
-                    var dir = (b - a) / len;
+                    float home = back ? length - t : t; // how far from the own end
+                    Vector3 p = Along(way, t, out var dir), q = Along(way, Mathf.Min(length, t + Step), out _);
                     var side = new Vector3(dir.z, 0f, -dir.x) * Half;
-                    for (float t = 0f; t < len; t += Step)
-                    {
-                        Vector3 p = a + dir * t, q = a + dir * Mathf.Min(len, t + Step);
-                        batch.Quad(Up(p - side), Up(q - side), Up(q + side), Up(p + side), colour);
-                    }
+                    Vector3 a = Up(p - side), b = Up(q - side), c = Up(q + side), d = Up(p + side);
+                    all.Quad(a, b, c, d, strong);
+                    if (home >= NearFrom && home <= NearTo) start.Quad(a, b, c, d, quiet);
                 }
+                Name(LaneColours.Name(map, l), Along(way, back ? length - NameAt : NameAt, out _), LaneColours.Of(l));
             }
-            batch.End();
+            all.End(); start.End();
+        }
+
+        // The trail's name, flat on the ground and upright to the player: the camera never turns.
+        void Name(string word, Vector3 at, Color colour)
+        {
+            var go = new GameObject("Trail " + word);
+            go.transform.SetParent(near.transform, false);
+            go.transform.SetPositionAndRotation(Up(at) + Vector3.up * 0.1f, Quaternion.Euler(90f, 0f, 0f));
+            var t = go.AddComponent<TextMesh>();
+            t.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            go.GetComponent<MeshRenderer>().sharedMaterial = HeroBars.LabelMaterial(t.font);
+            t.anchor = TextAnchor.MiddleCenter;
+            t.fontSize = 48; t.characterSize = 0.22f; t.fontStyle = FontStyle.Bold;
+            t.color = Color.Lerp(colour, Color.white, 0.35f);
+            t.text = word;
+        }
+
+        static float Length(TilePos[] way)
+        {
+            float sum = 0f;
+            for (int i = 0; i + 1 < way.Length; i++) sum += Vector3.Distance(WorldSpace.TileCenter(way[i]), WorldSpace.TileCenter(way[i + 1]));
+            return sum;
+        }
+
+        // The point this far along the trail, and the way it goes there.
+        static Vector3 Along(TilePos[] way, float far, out Vector3 dir)
+        {
+            dir = Vector3.forward;
+            for (int i = 0; i + 1 < way.Length; i++)
+            {
+                Vector3 a = WorldSpace.TileCenter(way[i]), b = WorldSpace.TileCenter(way[i + 1]);
+                float len = Vector3.Distance(a, b);
+                if (len < 0.01f) continue;
+                dir = (b - a) / len;
+                if (far <= len) return a + dir * far;
+                far -= len;
+            }
+            return WorldSpace.TileCenter(way[way.Length - 1]);
         }
 
         static Vector3 Up(Vector3 p)
