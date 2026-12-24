@@ -29,5 +29,15 @@ namespace AgeOfVillages.Sim
         {
             return new Vec2i(p.X * Tile + Tile / 2, p.Y * Tile + Tile / 2);
         }
+
+        /// <summary>The square root, rounded down.</summary>
+        internal static long ISqrt(long v)
+        {
+            if (v <= 0) return 0;
+            long r = (long)System.Math.Sqrt(v);
+            while (r * r > v) r--;
+            while ((r + 1) * (r + 1) <= v) r++;
+            return r;
+        }
     }
 }

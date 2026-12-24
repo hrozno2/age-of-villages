@@ -124,7 +124,7 @@ namespace AgeOfVillages.Sim.Campaign
         public MatchSession ToSession(GameDefs defs, int humanPlayer = 0, string[] factions = null, string[] comps = null)
         {
             TryLayout(out var layout);
-            return new MatchSession(layout, Seed, MatchSession.DefaultTeamSize(layout), humanPlayer, defs, comps, MatchBonuses(humanPlayer), null,
+            return new MatchSession(layout, Seed, MatchSession.DefaultTeamSize(layout), humanPlayer, defs, comps, MatchBonuses(humanPlayer),
                 factions, MatchBotLevel, MatchRaces(humanPlayer), Weather, Stream.Id, mission: MatchMission(humanPlayer));
         }
 

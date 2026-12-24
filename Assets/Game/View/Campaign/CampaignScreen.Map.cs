@@ -87,7 +87,7 @@ namespace AgeOfVillages.View
             foot.Add(FrontendUi.Button("campaign-journal", "Journal", () => OpenCard(Card.Journal), false));
             if (game.Story) foot.Add(FrontendUi.Button("campaign-banner", "Banner", () => OpenCard(Card.Banner), false));
             foot.Add(AudiologStrip.Slot(46f)); // in a chapter too: loose at the top right, the strip would sit under the lesson's line
-            foot.Add(FrontendUi.Button("campaign-back", lesson != null ? "Chapters" : "Back to menu", lesson != null ? (Action)ShowChapters : OnBack, false, null, true));
+            foot.Add(FrontendUi.Button("campaign-back", lesson != null ? "Chapters" : "Back to menu", lesson != null ? (Action)ShowChapters : OnBack, false));
             endTurn = FrontendUi.Button("campaign-end-turn", "End turn", EndTurn, true, "campaign-cta campaign-cta--end");
             foot.Add(endTurn);
 
@@ -507,7 +507,7 @@ namespace AgeOfVillages.View
                 MenuUi.Text(Coloured(news[i]), "campaign-news__line", row);
                 shown++;
             }
-            if (news.Count > shown) newsList.Add(FrontendUi.Button("campaign-more-news", "More news", () => OpenCard(Card.Journal), false, "campaign-more-news", true));
+            if (news.Count > shown) newsList.Add(FrontendUi.Button("campaign-more-news", "More news", () => OpenCard(Card.Journal), false, "campaign-more-news"));
         }
 
         // The peoples' names in a light shade of their colour, and bold, so that they are found by shape too.
