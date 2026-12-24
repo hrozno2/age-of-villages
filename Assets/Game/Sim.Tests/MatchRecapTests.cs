@@ -225,6 +225,8 @@ namespace AgeOfVillages.Sim.Tests
             CollectionAssert.AreEqual(new[] { TipKind.EmptyTrail, TipKind.NoItems }, Tips(m));
             Assert.AreEqual(2, MatchRecap.Tips(s, d, 0)[0].Lane);
             Assert.AreEqual(1, MatchRecap.Tips(s, d, 0)[0].Theirs, "one tower lost there");
+            MatchStats.Of(s, 1).FirstSoldiersTick = 900; MatchStats.Of(s, 0).FirstSoldiersTick = 3000;
+            CollectionAssert.AreEqual(new[] { TipKind.LateSoldiers, TipKind.EmptyTrail }, Tips(m), "having soldiers comes before where they go");
         }
     }
 }

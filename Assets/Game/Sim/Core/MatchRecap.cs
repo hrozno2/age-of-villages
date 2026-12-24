@@ -12,9 +12,11 @@ namespace AgeOfVillages.Sim
         public int Ours, Theirs;
         /// <summary>It went this side's way.</summary>
         public bool Good;
+        /// <summary>With more points than fit, the lowest ranks stay.</summary>
+        internal int Rank;
     }
 
-    public enum TipKind : byte { PlayStyle, EmptyTrail, NoItems, LateSoldiers, IdleGold, SmallHall, FullStores, FewSoldiers, HeroesFell, GaveUp, WellPlayed }
+    public enum TipKind : byte { PlayStyle, LateSoldiers, EmptyTrail, NoItems, IdleGold, SmallHall, FullStores, FewSoldiers, HeroesFell, GaveUp, WellPlayed }
 
     /// <summary>Something to do differently next time. Mine and Theirs are the two numbers it is about (see <see cref="MatchRecap.Tips"/>).</summary>
     public struct Tip
@@ -57,14 +59,14 @@ namespace AgeOfVillages.Sim
 
         /// <summary>
         /// At most six moments that turned the match, in the order they happened. The big fight comes first, then the first
-        /// tower each side lost and the last one that opened the way to a Town Hall, the last great monster, and each side's
-        /// first Town Hall upgrade; other monsters and towers fill the places left.
+        /// tower each side lost and the last inner one, the last great monster, and each side's first Town Hall upgrade; other
+        /// monsters and towers fill the places left.
         /// </summary>
         public static List<TurningPoint> TurningPoints(MatchState s, GameDefs d, int me)
         {
             var all = s.Stats.Moments;
-            var found = new List<KeyValuePair<int, TurningPoint>>();
-            if (BigFight(s, d, me, out var fight)) found.Add(new KeyValuePair<int, TurningPoint>(0, fight));
+            var found = new List<TurningPoint>();
+            if (BigFight(s, d, me, out var fight)) found.Add(fight);
             var ourTower = all.Find(m => m.Kind == MomentKind.TowerFell && !Sides.Hostile(s, m.Side, me));
             var theirTower = all.Find(m => m.Kind == MomentKind.TowerFell && Sides.Hostile(s, m.Side, me));
             var lastTower = all.FindLast(m => m.Kind == MomentKind.TowerFell && m.What > 1);
@@ -74,12 +76,12 @@ namespace AgeOfVillages.Sim
                 bool hall = m.Kind == MomentKind.HallGrown;
                 if (m.Kind == MomentKind.HeroFell || (hall && (m.What != 2 || (m.Side != me && m.Side != Sides.Rival(s, me))))) continue;
                 int rank = m == ourTower || m == theirTower || m == lastTower ? 1 : m == lastMonster ? 2 : hall ? 3 : m.Kind == MomentKind.MonsterBeaten ? 4 : 5;
-                found.Add(new KeyValuePair<int, TurningPoint>(rank, new TurningPoint { At = m, Good = Sides.Hostile(s, m.Side, me) == (m.Kind == MomentKind.TowerFell) }));
+                found.Add(new TurningPoint { At = m, Rank = rank, Good = Sides.Hostile(s, m.Side, me) == (m.Kind == MomentKind.TowerFell) });
             }
-            found.Sort((a, b) => a.Key != b.Key ? a.Key.CompareTo(b.Key) : a.Value.At.Tick.CompareTo(b.Value.At.Tick));
+            found.Sort((a, b) => a.Rank != b.Rank ? a.Rank.CompareTo(b.Rank) : a.At.Tick.CompareTo(b.At.Tick));
             if (found.Count > MostPoints) found.RemoveRange(MostPoints, found.Count - MostPoints);
-            found.Sort((a, b) => a.Value.At.Tick.CompareTo(b.Value.At.Tick));
-            return found.ConvertAll(x => x.Value);
+            found.Sort((a, b) => a.At.Tick.CompareTo(b.At.Tick));
+            return found;
         }
 
         // The short time in which the most heroes fell, if they were enough for a big fight.
@@ -109,20 +111,20 @@ namespace AgeOfVillages.Sim
             var tips = new List<Tip>();
             void Add(bool so, TipKind kind, int mine = 0, int theirs = 0, int lane = 0) { if (so && tips.Count < MostTips) tips.Add(new Tip { Kind = kind, Mine = mine, Theirs = theirs, Lane = lane }); }
 
-            bool two = s.Players.Length == 2;
+            bool two = s.Players.Length == 2, whole = Whole(s); // an older save knows no soldiers and called less gold idle
             int them = Sides.Rival(s, me), fell = Fallen(s, me), theyFell = Fallen(s, them), hall = TownTech.HallTier(s, them);
             SideStats a = MatchStats.Of(s, me), b = MatchStats.Of(s, them);
             int late = (a.FirstSoldiersTick < 0 ? s.Tick : a.FirstSoldiersTick) - b.FirstSoldiersTick;
 
             Add(BuildBoard.CanPickBuild(s, d, me), TipKind.PlayStyle);
+            Add(two && b.FirstSoldiersTick >= 0 && late >= r.lateSeconds * 10, TipKind.LateSoldiers, a.FirstSoldiersTick, b.FirstSoldiersTick);
             for (int l = 0; l < a.EmptyTrail.Length && two; l++)
                 Add(a.EmptyTrail[l] >= r.emptyTrailSeconds * 10 && Stream.FallenTowers(s, d, them, l) > 0, TipKind.EmptyTrail, a.EmptyTrail[l], Stream.FallenTowers(s, d, them, l), l);
             Add(MatchStats.Items(s, me) == 0 && MatchStats.Items(s, them) > 0, TipKind.NoItems, s.Players[me].Population, ShopSystem.OpensAt(s, d, me));
-            Add(two && b.FirstSoldiersTick >= 0 && late >= r.lateSeconds * 10, TipKind.LateSoldiers, a.FirstSoldiersTick, b.FirstSoldiersTick);
-            Add(a.IdleGoldTicks >= r.idleSeconds * 10, TipKind.IdleGold, a.IdleGoldTicks);
+            Add(whole && a.IdleGoldTicks >= r.idleSeconds * 10, TipKind.IdleGold, a.IdleGoldTicks);
             Add(two && TownTech.HallTier(s, me) == 1 && hall > 1, TipKind.SmallHall, 1, hall);
             Add(a.FullStoreTicks >= r.fullSeconds * 10, TipKind.FullStores, a.FullStoreTicks);
-            Add(two && Whole(s) && b.SoldiersSent * 100L > a.SoldiersSent * (100L + r.moreSoldiersPercent), TipKind.FewSoldiers, a.SoldiersSent, b.SoldiersSent);
+            Add(two && whole && b.SoldiersSent * 100L > a.SoldiersSent * (100L + r.moreSoldiersPercent), TipKind.FewSoldiers, a.SoldiersSent, b.SoldiersSent);
             Add(two && fell - theyFell >= r.moreFallen, TipKind.HeroesFell, fell, theyFell);
             Add(s.Players[me].Resigned && TowersTaken(s, d, them) == 0, TipKind.GaveUp);
             Add(tips.Count == 0, TipKind.WellPlayed);

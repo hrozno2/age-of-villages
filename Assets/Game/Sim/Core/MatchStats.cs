@@ -31,7 +31,7 @@ namespace AgeOfVillages.Sim
         public int Side;
         /// <summary>The tower's trail.</summary>
         public int Lane;
-        /// <summary>The tower's tier (2: the last one before the Town Hall), the hall's new level, the monster's kind.</summary>
+        /// <summary>The tower's tier (1 outer, 2 inner), the hall's new level, the monster's kind.</summary>
         [SaveDef(DefList.CampKind, When = nameof(Kind), Is = (int)MomentKind.MonsterBeaten)] public int What;
     }
 

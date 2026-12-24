@@ -74,7 +74,7 @@ namespace AgeOfVillages.View
             string who = two ? "They" : SiegeHud.Name(s, d, m.Side, me), whose = m.Side == me ? "Your" : two ? "Their" : who + "'s";
             if (m.Kind == MomentKind.HallGrown) return whose + " Town Hall reached level " + m.What;
             if (m.Kind == MomentKind.MonsterBeaten) return (m.Side == me ? "You" : who) + " beat " + Monster(d, m.What);
-            return whose + (m.What > 1 ? " last tower" : " tower") + (two ? " on the " + StreamActions.LaneName(m.Lane) : "") + " fell";
+            return whose + (m.What > 1 ? " inner tower" : " outer tower") + (two ? " on the " + StreamActions.LaneName(m.Lane) : "") + " fell";
         }
 
         static string Monster(GameDefs d, int kind)
