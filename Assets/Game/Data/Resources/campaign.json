@@ -121,7 +121,7 @@
     {"id": "t27", "x": 45, "y": 62, "terrain": "badlands", "layout": "ThunderheadStrand", "weather": "dust", "gold": 35, "food": 15, "special": "railhead", "unknown": true, "spine": 3, "discoveryModifier": "fords", "links": ["t09", "t12", "t13", "t26"]},
     {"id": "t28", "x": 87, "y": 76, "terrain": "cabals_woods", "layout": "HangmossBayou", "weather": "rain", "gold": 35, "food": 25, "special": "river", "unknown": true, "spine": 4, "discoveryGold": 150, "links": ["t13", "t14", "t29"]},
     {"id": "t29", "x": 90, "y": 70, "terrain": "cabals_autumn", "layout": "Badlands", "gold": 40, "food": 20, "special": "well", "unknown": true, "spine": 5, "discoveryFood": 120, "links": ["t28", "t30", "t31"]},
-    {"id": "t30", "x": 95, "y": 71, "terrain": "cabals_redwood", "layout": "BitterFlats", "gold": 40, "food": 15, "special": "ruin", "unknown": true, "spine": 6, "discoveryModifier": "scrapHeaps", "links": ["t29", "t31"]},
+    {"id": "t30", "x": 95, "y": 71, "terrain": "cabals_redwood", "layout": "BitterFlats", "gold": 40, "food": 15, "special": "ruin", "unknown": true, "spine": 6, "discoveryModifier": "glassGlare", "links": ["t29", "t31"]},
     {"id": "t31", "x": 91, "y": 62, "terrain": "cabals_snow", "layout": "LongwinterHollow", "gold": 45, "food": 15, "special": "railhead", "unknown": true, "spine": 7, "discoveryModifier": "glassGlare", "links": ["t29", "t30", "t32"]},
     {"id": "t32", "x": 93, "y": 56, "terrain": "volcano", "layout": "AshfallCaldera", "gold": 50, "food": 10, "special": "ruin", "unknown": true, "spine": 8, "discoveryGold": 250, "modifiers": ["capitalWalls"], "links": ["t31"]}
   ],
