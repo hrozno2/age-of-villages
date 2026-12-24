@@ -12,7 +12,7 @@ namespace AgeOfVillages.View
     /// <see cref="ICampaignScreen"/>), Skirmish, Settings and Quit, with Tutorial and Load under it. Skirmish is one
     /// screen (MainMenu.Skirmish.cs): the ground, the flags and the posse, a seed with a die, and Ride out, which shows
     /// the loading screen (<see cref="LoadingScreen"/>) and starts the match. Screens fade in; buttons tick and click
-    /// (<see cref="MenuSounds"/>); arrows, Tab, Enter, Esc and a gamepad move a focus ring (<see cref="MenuNav"/>).
+    /// (<see cref="AudioEngine"/>); arrows, Tab, Enter, Esc and a gamepad move a focus ring (<see cref="MenuNav"/>).
     /// The first Skirmish offers the tutorial once. The look is Frontend.uss.
     /// </summary>
     [RequireComponent(typeof(UIDocument))]
@@ -52,7 +52,6 @@ namespace AgeOfVillages.View
             fe = FrontendText.Load();
             seed = RandomSeed();
             LoadChoices();
-            if (GetComponent<MenuAudio>() == null) gameObject.AddComponent<MenuAudio>();
         }
 
         void OnEnable() { Bind(); }
@@ -132,11 +131,13 @@ namespace AgeOfVillages.View
             switch (Showing)
             {
                 case Screen.Team: PrevStep(); break;
-                case Screen.Lan: MenuSounds.Back(); LeaveLan(); break;
-                case Screen.Campaign when Campaign is CampaignScreen marching && marching.TakesBack(): break; // Esc skips the marches on show
+                case Screen.Lan: LeaveLan(); break;
+                case Screen.Campaign when Campaign is CampaignScreen marching && marching.TakesBack(): return; // Esc skips the marches on show
                 case Screen.Load: case Screen.Settings: case Screen.Maps: case Screen.Offer: case Screen.Campaign: case Screen.Credits:
-                    MenuSounds.Back(); ShowTitle(); break;
+                    ShowTitle(); break;
+                default: return;
             }
+            Sfx.Play(Sound.UiClose);
         }
 
         // ---------------- Title ----------------
@@ -269,7 +270,7 @@ namespace AgeOfVillages.View
                 list.Add(b);
             }
             var foot = MenuUi.Box("menu-row menu-row--end", card);
-            foot.Add(FrontendUi.Button("menu-load-back", "Back", () => { MenuSounds.Back(); ShowTitle(); }, true, null, true));
+            foot.Add(FrontendUi.Button("menu-load-back", "Back", ShowTitle, true));
             FrontendArt.Skin(card);
         }
 
@@ -298,7 +299,7 @@ namespace AgeOfVillages.View
             }
             var foot = MenuUi.Box("menu-row menu-row--end", card);
             foot.Add(FrontendUi.Button("menu-credits-other", ai ? "Credits" : "How AI was used", () => ShowCredits(!ai), false));
-            foot.Add(FrontendUi.Button("menu-credits-back", "Back", () => { MenuSounds.Back(); ShowTitle(); }, true, null, true));
+            foot.Add(FrontendUi.Button("menu-credits-back", "Back", ShowTitle, true));
             FrontendArt.Skin(card);
         }
 
@@ -310,7 +311,7 @@ namespace AgeOfVillages.View
             var card = OpenCenter("fe-sheet fe-settings", "menu-settings-card");
             FrontendArt.Trim(card);
             Head(card, "Settings", null);
-            SettingsPanel.BuildGrouped(card, () => { MenuSounds.Back(); ShowTitle(); });
+            SettingsPanel.BuildGrouped(card, ShowTitle);
             card.Query<Button>().ForEach(b => b.AddToClassList("fe-button"));
             FrontendArt.Skin(card);
         }
@@ -382,7 +383,6 @@ namespace AgeOfVillages.View
         {
             if (Showing == Screen.Leaving) return;
             Showing = Screen.Leaving;
-            MenuSounds.Open();
             ShowLoading(info);
             StartCoroutine(After(go));
         }

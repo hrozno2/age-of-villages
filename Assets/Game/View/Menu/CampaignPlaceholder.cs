@@ -35,7 +35,7 @@ namespace AgeOfVillages.View
             MenuUi.Text("Surveyors still out", "fe-key-label", note);
             MenuUi.Text("The campaign map is being drawn. Skirmish lets you fight on any ground with any faction meanwhile.", "fe-body fe-body--small", note, "campaign-note");
             var foot = MenuUi.Box("menu-row menu-row--end", card);
-            foot.Add(FrontendUi.Button("campaign-back", "Back", () => { MenuSounds.Back(); back(); }, false));
+            foot.Add(FrontendUi.Button("campaign-back", "Back", back, false));
             FrontendArt.Skin(card);
         }
 

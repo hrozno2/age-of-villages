@@ -107,7 +107,7 @@ namespace AgeOfVillages.View
                 MenuUi.Text("Still to come: The Long Winter, the same war from the Elder Pact's side.", "fe-sub campaign-bonus", card, "campaign-long-winter");
 
             var foot = MenuUi.Box("menu-row menu-row--end", card);
-            foot.Add(FrontendUi.Button("campaign-back", "Back", OnBack, false, null, true));
+            foot.Add(FrontendUi.Button("campaign-back", "Back", OnBack, false));
             FrontendArt.Skin(card);
         }
 
@@ -178,7 +178,7 @@ namespace AgeOfVillages.View
             MenuUi.Text(Sentence("A saved campaign is already in the slot: " + existing + ". Starting as " + text.FactionName(id) +
                 " replaces it. This cannot be undone."), "fe-body campaign-confirm__text", card, "campaign-confirm-text");
             var foot = MenuUi.Box("menu-row menu-row--end", card);
-            foot.Add(FrontendUi.Button("campaign-confirm-cancel", "Cancel", ShowPick, false, null, true));
+            foot.Add(FrontendUi.Button("campaign-confirm-cancel", "Cancel", ShowPick, false));
             foot.Add(FrontendUi.Button("campaign-confirm-new", "Start new", ConfirmNew, true));
             FrontendArt.Skin(card);
         }
@@ -237,15 +237,11 @@ namespace AgeOfVillages.View
             MenuUi.Text("The Race for Kade", "fe-heading", words);
             MenuUi.Text(message, "fe-body", card, "campaign-error-text");
             var foot = MenuUi.Box("menu-row menu-row--end", card);
-            foot.Add(FrontendUi.Button("campaign-back", "Back", OnBack, false, null, true));
+            foot.Add(FrontendUi.Button("campaign-back", "Back", OnBack, false));
             FrontendArt.Skin(card);
         }
 
-        void OnBack()
-        {
-            MenuSounds.Back();
-            back?.Invoke();
-        }
+        void OnBack() { back?.Invoke(); }
 
         public void Hide()
         {

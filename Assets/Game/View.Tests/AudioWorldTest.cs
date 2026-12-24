@@ -39,7 +39,7 @@ namespace AgeOfVillages.View.Tests
             foreach (var h in d.heroes) Assert.IsTrue(cast.Add(t.AbilityOf(h.ability.id, h.ability.kind)), h.id + "'s ability has a sound of its own");
             foreach (var w in t.weather) Assert.IsTrue(Beds.TryParse(w.bed, out _) && d.weather.weather.Exists(k => k.id == w.id), "weather " + w.id);
             foreach (var k in d.weather.weather)
-                if (k.id != "clear" && k.id != "heat" && k.id != "fog") Assert.IsTrue(t.WeatherFor(k.id, out _, out float g) && g > 0f, k.id + " is heard");
+                if (k.id != "clear" && k.id != "fog") Assert.IsTrue(t.WeatherFor(k.id, out _, out float g) && g > 0f, k.id + " is heard");
             var monsters = new HashSet<Sound>();
             foreach (var u in d.lane.campUnits) { t.Weapon(u.id, out var s); Assert.IsTrue(monsters.Add(s), u.id + " has a voice of its own"); }
             foreach (var m in t.maps) Assert.IsTrue(string.IsNullOrEmpty(m.water) || Beds.TryParse(m.water, out _), m.layout + " water");
@@ -75,7 +75,8 @@ namespace AgeOfVillages.View.Tests
             var at = new Vec2i(30000, 40000);
             foreach (var a in d.houseRules.stream.heroAreas) Assert.IsTrue(t.Ability(a.look, out _), a.name + " has a sound");
             s.HouseRules.Events.Add(new HouseRuleEvent { Tick = s.Tick, Kind = HouseRuleEventKind.HeroArea, Player = 0, Hero = 0, At = at });
-            t.Ability(StreamHeroes.AreaOf(d, s.Heroes[0].Def).look, out var want);
+            int hero = s.Heroes[0].Def;
+            var want = t.AbilityOf(d.heroes[hero].id, StreamHeroes.AreaOf(d, hero).look);
             Assert.AreEqual(WorldSpace.FromMilli(at), Hear(ev, session.Match).Find(e => e.Sound == want).Pos);
             s.HouseRules.Events.Add(new HouseRuleEvent { Tick = s.Tick, Kind = HouseRuleEventKind.TrapBlast, Player = 0, Hero = 0, At = at });
             Assert.AreEqual(WorldSpace.FromMilli(at), Hear(ev, session.Match).Find(e => e.Sound == Sound.Dynamite).Pos);

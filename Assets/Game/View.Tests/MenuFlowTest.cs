@@ -176,8 +176,7 @@ namespace AgeOfVillages.View.Tests
             yield return MatchScene.Load();
             yield return SimWait.SceneStarted();
             Assert.IsFalse(Object.FindAnyObjectByType<RtsCamera>().EdgePan, "edge scroll stays off in the match");
-            var audio = Object.FindAnyObjectByType<MatchAudio>();
-            Assert.AreEqual(0.3f, audio.Master, 1e-4f, "the match plays at the stored volume");
+            Assert.AreEqual(0.3f, AudioListener.volume, 1e-4f, "the match plays at the stored volume");
 
             // The pause menu has the same settings.
             var screen = Object.FindAnyObjectByType<EndScreen>();

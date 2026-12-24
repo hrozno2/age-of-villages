@@ -298,6 +298,26 @@ namespace AgeOfVillages.View.Tests
             Assert.AreEqual(screen.Game.Player, screen.Game.Owner(screen.Lesson.Defs.Map.Territory("flats")));
             yield return Size(menu.GetComponent<UIDocument>(), Sizes[0]);
             Picture("battle-6back");
+
+            // The rest of the chapter, settled by its buttons; its end is heard.
+            var sound = AudioEngine.Instance;
+            float giveUp = Time.realtimeSinceStartup + 60f;
+            while (!sound.Ready && Time.realtimeSinceStartup < giveUp) yield return null;
+            root = menu.GetComponent<UIDocument>().rootVisualElement;
+            foreach (var region in new[] { "kettle", "orchard", "quay" })
+            {
+                screen.NextLessonStep();
+                yield return Frames(2);
+                screen.SelectRegion(screen.Lesson.Defs.Map.Territory(region));
+                yield return Frames(2);
+                Click(root, "campaign-attack");
+                yield return Frames(2);
+                Click(root, "campaign-settle");
+                Assert.IsTrue(screen.Lesson.Shown, region + " was taken");
+            }
+            screen.NextLessonStep();
+            Assert.IsNotNull(root.Q("campaign-lesson-done"), "the chapter is done");
+            Assert.AreEqual(1, sound.Director.Limiter.ActiveOf((int)Sound.LessonDone, Time.realtimeSinceStartupAsDouble), "it ends with a sound of its own");
             Assert.IsEmpty(Directory.GetFiles(savesHere, "*", SearchOption.AllDirectories), "nothing of a chapter is written down");
             LogAssert.NoUnexpectedReceived();
         }

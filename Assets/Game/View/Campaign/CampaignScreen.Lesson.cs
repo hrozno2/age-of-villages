@@ -317,6 +317,7 @@ namespace AgeOfVillages.View
         {
             TrainingProgress.SetDone(ProgressPrefix + lesson.Chapter.Id);
             PlayerPrefs.Save();
+            Sfx.Play(Sound.LessonDone);
             CloseCard();
             RefreshMap();
             lessonGlow.AddToClassList("hidden");

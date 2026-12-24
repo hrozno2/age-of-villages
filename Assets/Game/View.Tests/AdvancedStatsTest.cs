@@ -87,7 +87,7 @@ namespace AgeOfVillages.View.Tests
             var board = root.Q(AdvancedStats.BoardName);
             Assert.IsNotNull(board);
             Assert.IsFalse(HudOverlapTest.Shown(board), "the board starts closed");
-            Assert.IsFalse(root.Q("hud").ClassListContains("hud--stats"));
+            Assert.IsFalse(root.Q("event-feed").ClassListContains("hud--stats"));
             Assert.IsTrue(HudOverlapTest.Shown(root.Q<Button>(AdvancedStats.OpenButton)), "its button shows under the score");
             foreach (var moved in new[] { "food-rate", "wood-rate", "gold-rate", "free-value", "feeds-value", "enlisted-value", "comp-readout", "chat-strip", "compare-row", "hero-stats", "hero-intent" })
             {
