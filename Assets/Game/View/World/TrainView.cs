@@ -21,7 +21,7 @@ namespace AgeOfVillages.View
         const float RailGauge = 0.7f, SleeperStep = 0.75f, TrestleHeight = 1.4f, TrestleRamp = 3f;
         // The whole line rides a raised gravel bed, so the track reads as one unbroken railway from end to end (laid
         // flat at ground level it sank into the wash and the plain and showed only on the trestle).
-        const float BedTop = 0.22f, BedStep = 1f;
+        const float BedTop = 0.22f, BedStep = 1f, BankTop = BedTop + 0.065f, BankHalf = 0.92f, BankFoot = 1.45f;
         const float ToastSeconds = 4f;
         const int Cars = 3;
 
@@ -127,6 +127,15 @@ namespace AgeOfVillages.View
         /// <summary>True where the rails ride the trestle rather than the gravel bed.</summary>
         static bool OnTrestle(float railHeight) { return railHeight > BedTop + 0.2f; }
 
+        /// <summary>The height of the gravel bank here, as BuildTrack lays it; the earth's where there is none.</summary>
+        public static float BankHeight(Match m, float x, float z, float earth)
+        {
+            TrainSystem.Project(m.State, new Vec2i((int)(x * Geo.Tile), (int)(z * Geo.Tile)), out long along, out long across);
+            float off = Mathf.Abs(across) / (float)Geo.Tile;
+            if (off >= BankFoot || OnTrestle(Height(m.State, m.Defs, (Mathf.Floor(along / (Geo.Tile * BedStep)) + 0.5f) * BedStep))) return earth;
+            return Mathf.Lerp(BankTop, earth, (off - BankHalf) / (BankFoot - BankHalf));
+        }
+
         static Vector3 At(MatchState s, float alongTiles, float acrossTiles, float y)
         {
             var p = WorldSpace.FromMilli(TrainSystem.PointAt(s, (long)(alongTiles * Geo.Tile), (long)(acrossTiles * Geo.Tile)));
@@ -163,17 +172,17 @@ namespace AgeOfVillages.View
                 float mid = Mathf.Min(len + RunOn, a + BedStep * 0.5f);
                 if (OnTrestle(Height(s, d, mid))) continue;
                 var c = At(s, mid, 0f, 0f);
-                float ground = Mathf.Min(WorldGround.Height(c.x, c.z),
-                    Mathf.Min(WorldGround.Height(At(s, mid, -1.3f, 0f).x, At(s, mid, -1.3f, 0f).z),
-                              WorldGround.Height(At(s, mid, 1.3f, 0f).x, At(s, mid, 1.3f, 0f).z))) - 0.05f;
+                float ground = Mathf.Min(WorldGround.Earth(c.x, c.z),
+                    Mathf.Min(WorldGround.Earth(At(s, mid, -1.3f, 0f).x, At(s, mid, -1.3f, 0f).z),
+                              WorldGround.Earth(At(s, mid, 1.3f, 0f).x, At(s, mid, 1.3f, 0f).z))) - 0.05f;
                 c.y = ground;
                 // The stone lies up round the ties, so they sit in it and not on it.
                 var from = At(s, a, 0f, ground); var to = At(s, Mathf.Min(len + RunOn, a + BedStep), 0f, ground);
                 var side = Vector3.Cross(Vector3.up, dir);
                 int tile = Mathf.RoundToInt(a / BedStep);
-                float high = BedTop + 0.065f - ground;
-                RailBed.Bank(kit, from, to, side, side, 0.92f, 1.45f, high, tile, 8400);
-                RailBed.Gravel(kit, from, to, side, 0.92f, 1.45f, high, tile, 8400, GraphicsQuality.Low);
+                float high = BankTop - ground;
+                RailBed.Bank(kit, from, to, side, side, BankHalf, BankFoot, high, tile, 8400);
+                RailBed.Gravel(kit, from, to, side, BankHalf, BankFoot, high, tile, 8400, GraphicsQuality.Low);
             }
             const float seg = 0.75f;
             for (float a = -RunOn; a < len + RunOn; a += seg)
