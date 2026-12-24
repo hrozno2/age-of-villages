@@ -90,7 +90,7 @@
   ],
   "graphics": [
     { "id": "low", "name": "Low", "line": "For laptops and integrated graphics: the 3D world drawn at three quarters of 1080 lines, short hard shadows, no HDR glow, less dust and smoke. The interface stays sharp." },
-    { "id": "medium", "name": "Medium", "line": "The 3D world drawn at up to 1440 lines with two shadow cascades and soft shadows. A good balance for most machines." },
+    { "id": "medium", "name": "Medium", "line": "The 3D world drawn at up to 1440 lines, with soft shadows. A good balance for most machines." },
     { "id": "high", "name": "High", "line": "Everything as designed, at your screen's full resolution: long soft shadows, HDR light and every bit of dust." }
   ],
   "keys": [
