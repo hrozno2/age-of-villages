@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-using System.Text;
 using System.Threading.Tasks;
 using AgeOfVillages.Sim;
 using UnityEngine;
@@ -80,8 +79,6 @@ namespace AgeOfVillages.View
     public static class LanGame
     {
         public enum Phase { None, Lobby, Playing }
-        public const int MaxPeople = 4;
-
         public static Phase State { get; private set; }
         public static bool Playing { get { return State == Phase.Playing; } }
         public static bool IsHost { get { return link != null && link.IsHost; } }
@@ -140,15 +137,6 @@ namespace AgeOfVillages.View
         /// <summary>The first person on a side: they pick its people and its flag. Null: the bot has it.</summary>
         public static LanPeer First(int side) { return Peers.Find(p => p.Side == side && p.Seat != LanSeat.Gone); }
 
-        /// <summary>A name from another machine as this one shows it: letters, digits, spaces and a few signs, 16 at most.</summary>
-        public static string CleanName(string n)
-        {
-            var sb = new StringBuilder();
-            foreach (char c in n ?? "") if (sb.Length < 16 && (char.IsLetterOrDigit(c) || " -_.'".IndexOf(c) >= 0)) sb.Append(c);
-            string clean = sb.ToString().Trim();
-            return clean.Length == 0 ? "Player" : clean;
-        }
-
         // A line from another machine as this one shows it: no markup, no essay.
         static string Plain(string s) { s = s.Replace("<", "").Replace(">", ""); return s.Length > 300 ? s.Substring(0, 300) : s; }
 
@@ -166,7 +154,7 @@ namespace AgeOfVillages.View
             botRace = setup.Races[1]; botBanner = setup.Banners[1];
             LocalId = 0; nextId = 1;
             gameId = Environment.TickCount & 0xffffff;
-            Peers.Add(new LanPeer { Id = 0, Name = CleanName(name), Race = setup.Races[0], Banner = setup.Banners[0] });
+            Peers.Add(new LanPeer { Id = 0, Name = LanLink.CleanName(name), Race = setup.Races[0], Banner = setup.Banners[0] });
             State = Phase.Lobby;
             search = new LanSearch(Port + 1, Offer());
             LanPump.Ensure();
@@ -190,7 +178,7 @@ namespace AgeOfVillages.View
             if (State != Phase.None) Clear();
             HangUp();
             address = to;
-            localName = CleanName(name);
+            localName = LanLink.CleanName(name);
             LocalId = -1;
             dialUntil = Time.realtimeSinceStartup + DropAfterSeconds;
             nextDial = 0f;
@@ -213,15 +201,16 @@ namespace AgeOfVillages.View
                 return;
             }
             if (!dial.IsCompleted) return;
-            link = dial.Result;
+            var done = dial;
             dial = null;
+            link = done.Result;
             if (link != null) link.Send(0, "HELLO|" + localName + "|" + Version + "|" + key);
         }
 
         static void NoAnswer()
         {
             string to = address;
-            if (Playing) { Leave(); Say("The host is gone. The bot rides for the others."); }
+            if (Playing) { Leave(); Say("The host cannot be reached any more. The bot rides for the others."); }
             else { Clear(); Say("No answer from " + to + ". Are you on the same Wi-Fi, and does the host's firewall allow the game?"); }
         }
 
@@ -235,7 +224,7 @@ namespace AgeOfVillages.View
         /// <summary>What this person rides with: their people, their outfit's "logo:name" and their own name. The host is told.</summary>
         public static void SetMine(string race, string banner, string name)
         {
-            localName = CleanName(name);
+            localName = LanLink.CleanName(name);
             if (State != Phase.Lobby || link == null) return;
             if (IsHost) { Picked(Local, race, banner, name); BroadcastLobby(); }
             else link.Send(0, "MINE|" + race + "|" + banner + "|" + localName);
@@ -252,7 +241,7 @@ namespace AgeOfVillages.View
         // Host: two people of one name are told apart by a number.
         static string Unique(string name, LanPeer self)
         {
-            name = CleanName(name);
+            name = LanLink.CleanName(name);
             string one = name;
             for (int n = 2; Peers.Exists(p => p != self && p.Name == one); n++) one = name.Substring(0, Math.Min(name.Length, 14)) + " " + n;
             return one;
@@ -280,9 +269,9 @@ namespace AgeOfVillages.View
             foreach (var one in text.Split(';'))
             {
                 var f = Parts(one, ':', 4);
-                read.Add(new LanPeer { Id = Int(f[0]), Side = f[1] == "1" ? 1 : 0, Name = CleanName(f[2]), Seat = f[3] == "2" ? LanSeat.Gone : f[3] == "1" ? LanSeat.Away : LanSeat.Here });
+                read.Add(new LanPeer { Id = Int(f[0]), Side = f[1] == "1" ? 1 : 0, Name = LanLink.CleanName(f[2]), Seat = f[3] == "2" ? LanSeat.Gone : f[3] == "1" ? LanSeat.Away : LanSeat.Here });
             }
-            if (read.Count > MaxPeople) throw new FormatException(read.Count + " people");
+            if (read.Count > LanLink.MaxPeople || !read.Exists(p => p.Id == LocalId)) throw new FormatException("a list of people that cannot be right");
             Peers.Clear();
             Peers.AddRange(read);
         }
@@ -458,7 +447,7 @@ namespace AgeOfVillages.View
         // Host: somebody is at the door: a new person for the lobby, or one for a seat of the running match.
         static void Hello(int conn, string[] f)
         {
-            string name = CleanName(f[0]), theirs = f.Length > 1 ? "version " + CleanName(f[1]) : "an unknown version", no = null;
+            string name = LanLink.CleanName(f[0]), theirs = f.Length > 1 ? "version " + LanLink.CleanName(f[1]) : "an unknown version", no = null;
             var seat = f.Length > 2 && f[2] != "0" ? Peers.Find(p => p.Key.ToString(CultureInfo.InvariantCulture) == f[2]) : null; // their own again
             if (f.Length < 2 || f[1] != Version)
             {
@@ -473,7 +462,7 @@ namespace AgeOfVillages.View
                 seat = Peers.Find(p => p.Seat != LanSeat.Here && p.Name == name) ?? Peers.Find(p => p.Seat != LanSeat.Here);
                 if (seat == null) no = "The match has already started.";
             }
-            else if (Peers.Count >= MaxPeople) no = "The game is full.";
+            else if (Peers.Count >= LanLink.MaxPeople) no = "The game is full.";
             if (no != null) { link.Send(conn, "NO|" + no); link.Close(conn); return; }
             if (seat == null)
             {

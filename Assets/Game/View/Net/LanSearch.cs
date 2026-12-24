@@ -101,13 +101,13 @@ namespace AgeOfVillages.View
         {
             var f = text.Split('|');
             if (f.Length != 5 || f[0] != Head || !Int(f[1], out int id) || !Int(f[2], out int people) || !Int(f[3], out int map)) return;
-            if (people < 0 || people > LanGame.MaxPeople || !Enum.IsDefined(typeof(MapLayout), (MapLayout)map)) return;
+            if (people < 0 || people > LanLink.MaxPeople || !Enum.IsDefined(typeof(MapLayout), (MapLayout)map)) return;
             lock (found)
             {
                 var game = found.Find(g => g.Id == id);
                 if (game == null && found.Count >= MaxGames) return;
                 if (game == null) found.Add(game = new LanFound { Id = id });
-                game.People = people; game.Map = (MapLayout)map; game.Host = LanGame.CleanName(f[4]); game.Address = address; game.HeardAt = clock.ElapsedMilliseconds;
+                game.People = people; game.Map = (MapLayout)map; game.Host = LanLink.CleanName(f[4]); game.Address = address; game.HeardAt = clock.ElapsedMilliseconds;
             }
         }
 

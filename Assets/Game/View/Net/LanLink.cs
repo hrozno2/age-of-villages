@@ -18,7 +18,7 @@ namespace AgeOfVillages.View
     /// </summary>
     public sealed class LanLink : IDisposable
     {
-        public const int Port = 47770;
+        public const int Port = 47770, MaxPeople = 4;
         /// <summary>The longest line a host takes from another machine; one that sends a longer one is cut off.</summary>
         public const int MaxLine = 64 * 1024;
         // The longest line taken from the host: a match as it stands (150,000 characters after twenty minutes).
@@ -173,6 +173,15 @@ namespace AgeOfVillages.View
             Conn[] all;
             lock (conns) { all = new Conn[conns.Count]; conns.Values.CopyTo(all, 0); conns.Clear(); }
             foreach (var c in all) try { c.Client.Close(); } catch (Exception) { }
+        }
+
+        /// <summary>A person's name from another machine as this one shows it: letters, digits, spaces and a few signs, 16 at most.</summary>
+        public static string CleanName(string typed)
+        {
+            var sb = new StringBuilder();
+            foreach (char c in typed ?? "") if (sb.Length < 16 && (char.IsLetterOrDigit(c) || " -_.'".IndexOf(c) >= 0)) sb.Append(c);
+            string clean = sb.ToString().Trim();
+            return clean.Length == 0 ? "Player" : clean;
         }
 
         /// <summary>This machine's addresses on the local network, for the host to read out.</summary>
