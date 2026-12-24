@@ -43,6 +43,8 @@ The app gets heavier on Medium and High, so the frame rate must be measured agai
 | 22 | The opening scene looks warmer and richer than the match (the owner likes the scene's look) | `cine.json` against `terrain.json` | medium | open: scene filter (1, 0.90, 0.76), temperature 22, saturation -6; match temperature 7, saturation -18. One change in `Atmosphere`; snow, salt and night need their own share |
 | 23 | Bare trail posts, cacti and rocks can stand inside a Lumber camp put on open country | by code | low | posts fixed; scatter left, it is one merged mesh |
 | 24 | Switching to or from Low in a match forgets scouted enemy houses | by code | low | left: rare, and the first look at the town brings them back |
+| 25 | Opening scene: level plates and health bars hang over the heroes and across the title | `opening-scene.jpg` (005, 025, 029) | medium | open: hide `HeroBars` while a scene plays |
+| 26 | Opening scene: the heroes' close-ups are nearly black figures | `opening-scene.jpg` (025, 029) | medium | open: do it with 22, or the match gets this darkness too |
 
 Good as they are: Longwinter Hollow and Bitter Flats (ground, light, snow, heat), trails, woods, rail and trestle, dust
 storm, towers, fields, minimap at both sizes.
@@ -69,6 +71,11 @@ forward lay there at once. With three seconds of real time before each picture t
   the rain came out three times as dark as its numbers. One table row per map and weather would do.
 - `FogOfWar.Neutral` follows Unity's whole colour grading by hand, to undo it for grey.
 - `MarkNeeds` and `OverlayView` still carry the old game's target line and capture points.
+
+## Not looked at
+
+The title screen, the other cutscenes (duel, stand-off, replay, showdown, campaign), dusk and night by themselves, and
+every sound: nobody has listened. The opening scene ends on the player's town in the picture and in its test.
 
 ## What must be measured
 
