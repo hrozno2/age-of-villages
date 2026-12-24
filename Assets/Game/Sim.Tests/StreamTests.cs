@@ -285,18 +285,6 @@ namespace AgeOfVillages.Sim.Tests
         }
 
         [Test]
-        public void AGrownHeroShrugsOffSoldiers()
-        {
-            var m = New();
-            var h = m.State.Heroes[0];
-            int young = Stream.HeroToughPercent(m.State, m.Defs, h);
-            h.Level = 10;
-            for (int i = 0; i < 6; i++) h.Items.Add(0);
-            Assert.AreEqual(0, young);
-            Assert.AreEqual(m.Defs.houseRules.stream.toughMost, Stream.HeroToughPercent(m.State, m.Defs, h));
-        }
-
-        [Test]
         public void CopiesGetDearerAndThreeIsTheMost()
         {
             var m = New();

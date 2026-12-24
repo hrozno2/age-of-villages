@@ -163,7 +163,7 @@ namespace AgeOfVillages.Sim
                 long damage = (train.damageFlat + (long)u.MaxHp * train.damagePercent / 100) * r.damagePercent / 100;
                 if (st.Thrower >= 0 && !Sides.Hostile(s, u.Owner, st.Thrower)) damage = damage * r.throwerPercent / 100;
                 if (u.IsHero && !train.killsHeroes && damage >= u.Hp) damage = Math.Max(0, u.Hp - 1);
-                u.Hp -= (int)Math.Min(int.MaxValue, damage);
+                u.Hp -= StreamStats.Hit(s, d, null, u, (int)Math.Min(int.MaxValue, damage), HitFrom.World);
                 if (u.Hp <= 0) { u.TargetEntityId = 0; anyDead = true; }
                 s.Frontier.Add(new FrontierEvent
                 {
