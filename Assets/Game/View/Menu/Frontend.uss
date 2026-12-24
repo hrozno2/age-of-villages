@@ -89,7 +89,6 @@
 .fe .fe-button.fe-update__go { width: auto; min-width: 0; font-size: 13px; padding: 2px 8px; margin: 0 0 0 8px; }
 .fe .fe-versionrow { flex-direction: row; align-items: center; flex-shrink: 0; }
 .fe .fe-version { font-size: 13px; color: var(--w-dim); text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.8); padding: 0; margin: 0; }
-.fe .fe-versionrow > .fe-version { margin-right: 10px; }
 
 /* ---------------- Load, settings, offer ---------------- */
 
@@ -457,7 +456,7 @@
 .fe .fe-credits__page { flex-shrink: 1; max-height: 620px; margin: 8px 0 14px 0; }
 .fe .fe-credits__head { font-size: 20px; -unity-font-style: bold; color: rgb(232, 190, 110); margin-top: 16px; margin-bottom: 4px; white-space: normal; }
 .fe .fe-credits__line { font-size: 17px; color: rgb(238, 226, 206); margin-bottom: 3px; white-space: normal; }
-.fe .fe-link--foot { margin-left: 14px; }
+.fe .fe-button.fe-link--foot { margin-left: 14px; }
 .fe .campaign-news__row .campaign-news__line { flex-grow: 1; flex-shrink: 1; border-bottom-width: 0; }
 
 /* The panel in framed cards, as on a ledger. */
