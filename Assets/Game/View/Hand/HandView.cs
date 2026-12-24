@@ -179,7 +179,7 @@ namespace AgeOfVillages.View
             bool leftPressed = leftDown && !leftWasDown, rightPressed = rightDown && !rightWasDown;
             leftWasDown = leftDown; rightWasDown = rightDown;
             if (!Aiming) return;
-            if (rightPressed) { Cancel(); return; }
+            if (rightPressed) { PlacementController.AimDroppedFrame = Time.frameCount; Cancel(); return; }
             if (Power == HandPower.LastRound) return;
             if (cam == null) cam = Camera.main;
             if (cam == null) return;

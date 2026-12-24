@@ -75,6 +75,9 @@ namespace AgeOfVillages.View
         /// readers of Esc (the board, the pause menu) leave that press alone.</summary>
         public int EscapeUsedFrame { get; private set; } = -1;
 
+        /// <summary>Time.frameCount of the last right-click that dropped an aim (the Sheriff's Hand, a people's picking): it asked nobody to go anywhere.</summary>
+        public static int AimDroppedFrame = -1;
+
         /// <summary>True while the match is paused or over, or its menu is open (a LAN match runs on behind it): no placing, selecting or world clicks.</summary>
         public bool InputBlocked
         {
@@ -320,7 +323,8 @@ namespace AgeOfVillages.View
             {
                 if (escape && (Active || SelectedBuildingId != 0)) EscapeUsedFrame = Time.frameCount;
                 if (Active) Cancel();
-                else if (!rightPressed || PointerOverUi || SelectedBuildingId != 0 || !GatherAt(m)) Select(0);
+                else if (!rightPressed || PointerOverUi || SelectedBuildingId != 0) Select(0);
+                else if (!GatherAt(m) && AimDroppedFrame != Time.frameCount) StreamControls.NobodyIsSteered(m.State);
             }
 
             if (Active) UpdatePlacing(m, keyboard);

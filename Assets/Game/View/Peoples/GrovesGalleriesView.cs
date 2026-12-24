@@ -98,7 +98,7 @@ namespace AgeOfVillages.View
             bool leftDown = mouse.leftButton.isPressed, rightDown = mouse.rightButton.isPressed;
             bool leftPressed = leftDown && !leftWasDown, rightPressed = rightDown && !rightWasDown;
             leftWasDown = leftDown; rightWasDown = rightDown;
-            if (rightPressed || (keyboard != null && keyboard.escapeKey.wasPressedThisFrame)) { Cancel(); return; }
+            if (rightPressed || (keyboard != null && keyboard.escapeKey.wasPressedThisFrame)) { PlacementController.AimDroppedFrame = Time.frameCount; Cancel(); return; }
 
             bool overUi = placement != null && placement.IsOverUi(Pointer);
             bool spot = false;
