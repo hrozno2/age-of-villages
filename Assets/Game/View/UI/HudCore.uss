@@ -96,6 +96,9 @@
 .hud--core .news--log .news__text { max-height: none; font-size: 13px; }
 .hud--core .news--log .news__do { height: 16px; margin: 0 0 0 4px; padding: 0 5px; font-size: 12px; }
 .hud--core .news--log .news__do.hidden { display: none; }
+/* A long line, or one with several buttons: the words take the whole width and the buttons stand under them. */
+.hud--core .news--log.news--wide { flex-wrap: wrap; justify-content: flex-end; }
+.hud--core .news--log.news--wide .news__text { flex-shrink: 0; flex-basis: 212px; }
 
 /* ---------- The bottom bar: lower, with flat glyphs ---------- */
 .hud--core .region.build-dock { height: 120px; }
@@ -120,6 +123,9 @@
 .hud--core #build-bar .build-button .cost__coin { width: 12px; height: 12px; }
 .hud--core #build-bar .build-button .cost__amount { font-size: 12px; }
 .hud--core #build-bar .build-button__key { left: 2px; top: 2px; min-width: 14px; height: 14px; font-size: 11px; }
+
+/* Several buildings chosen: the group's card, without the numbers of the first one. */
+.hud--core .info-card--group #info-body, .hud--core .info-card--group #info-side { display: none; }
 
 /* A building's card in the lower bar: smaller pictures on its buttons. */
 .hud--core #building-slot .info-side { width: 200px; }
