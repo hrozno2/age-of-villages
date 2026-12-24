@@ -53,15 +53,15 @@ namespace AgeOfVillages.View
             var rows = MenuUi.Box("help__rows", page);
             if (c.id == "win") Map(rows);
             foreach (var l in c.lines) Row(rows, Icon(l.icon), Fill(l.name, d), Fill(l.text, d));
-            if (c.id == "heroes") for (int i = 0; i < d.heroes.Count; i++) Row(rows, Face(d.heroes[i].id), d.heroes[i].name, HudArt.RoleWords(d, i), "help__row--half");
+            if (c.id == "heroes") for (int i = 0; i < d.heroes.Count; i++) Row(rows, Face(d.heroes[i].id), d.heroes[i].name, HudArt.RoleWords(d, i), "help__row help__row--half");
             if (c.id == "peoples") foreach (var r in d.races.races) Row(rows, PeoplePortraits.Face(r.id), r.name, FrontendText.Load().Plays(r.id));
         }
 
         // ---------------- Pictures: the ones the game has ----------------
 
-        static void Row(VisualElement rows, VisualElement picture, string name, string text, string cls = "")
+        static void Row(VisualElement rows, VisualElement picture, string name, string text, string cls = "help__row")
         {
-            var row = MenuUi.Box("help__row " + cls, rows);
+            var row = MenuUi.Box(cls, rows);
             row.Add(picture);
             var words = MenuUi.Box("help__words", row);
             MenuUi.Text(name, "help__name", words);

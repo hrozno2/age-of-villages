@@ -1,0 +1,16 @@
+/* What the larger text sizes (GameSettings.TextSize) need besides the scale. At Very large the whole screen is 1280 x 720
+   units instead of 1600 x 900, so what is taller or wider than that gives way here. GameFont.Apply puts "big-text" on
+   the root; the last sheet in Hud.uxml and Menu.uxml. */
+
+/* ---------- The title: a smaller name, so that the board and the version row fit under it ---------- */
+.big-text .fe .menu-side.fe-title { padding-top: 20px; }
+.big-text .fe .fe-wordmark { height: 160px; margin: 0 28px 14px 28px; }
+
+/* ---------- The match: the windows end over the bottom bar and scroll inside ---------- */
+.big-text .hud--core .region.selection-slot { max-height: 504px; }
+.big-text .hud--core.hud--building .region.selection-slot { max-height: 420px; }
+.big-text .region.stats-board, .big-text .region.scoreboard { max-height: 496px; }
+.big-text .build-board { max-height: 496px; }
+
+/* The buildings' names stand on two lines. */
+.big-text .hud--core #build-bar .build-buttons .build-button .build-button__name { height: 28px; white-space: normal; }

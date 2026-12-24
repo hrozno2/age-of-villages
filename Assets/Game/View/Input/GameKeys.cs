@@ -22,7 +22,7 @@ namespace AgeOfVillages.View
     /// Every key and mouse action of a match, in one list. The game reads its keys here, the keys page (<see cref="HelpPage"/>)
     /// shows the same lines, and a key the player changed is kept here (PlayerPrefs). The fixed ones (the mouse, Esc,
     /// Shift, the numbers, the keys that move the view) are read where they are used and hold their keys here, so that no
-    /// other action can take them. GameKeysTest finds a key that is read past this list.
+    /// other action can take them. HelpKeysTest finds a key that is read past this list.
     /// </summary>
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static class GameKeys
