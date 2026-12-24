@@ -1,0 +1,44 @@
+# Temporary: Tools/lan-trial.sh with the game's real LAN code in real processes, but without Unity (Tools/LanProc).
+name: Temporary LAN trial
+on: { push: { branches: [lane/lan] } }
+permissions: { contents: read }
+concurrency: { group: lan-trial, cancel-in-progress: true }
+jobs:
+  trial:
+    strategy:
+      fail-fast: false
+      matrix: { os: [ubuntu-latest, windows-latest, macos-latest] }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 14
+    env: { DOTNET_CLI_TELEMETRY_OPTOUT: "1", DOTNET_ROLL_FORWARD: Major }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 30
+          sparse-checkout: |
+            Tools
+            Assets/Game/Sim
+            Assets/Game/Data
+            Assets/Game/View/Net
+            Assets/Game/View/Menu
+            Assets/Game/View/Training
+      - name: The next match starts while this machine's last one still runs, without the fix and with it
+        if: runner.os == 'Linux'
+        run: |
+          cp Assets/Game/View/Net/LanGame.cs "$RUNNER_TEMP/now.cs"
+          git show 912cc631:Assets/Game/View/Net/LanGame.cs > Assets/Game/View/Net/LanGame.cs
+          dotnet build Tools/LanProc -c Release -o "$RUNNER_TEMP/before" --nologo -v quiet
+          if "$RUNNER_TEMP/before/lanproc" -nextMatch; then echo "this should have failed"; exit 1; fi
+          cp "$RUNNER_TEMP/now.cs" Assets/Game/View/Net/LanGame.cs
+          dotnet build Tools/LanProc -c Release -o "$RUNNER_TEMP/after" --nologo -v quiet
+          "$RUNNER_TEMP/after/lanproc" -nextMatch
+      - name: Three processes on this machine
+        shell: bash
+        run: |
+          dotnet build Tools/LanProc -c Release -o "$RUNNER_TEMP/game" --nologo -v quiet
+          if [ "$RUNNER_OS" = Windows ]; then sed -i 's/nice -n 10 //; /Cyd -STOP/d; /Cyd is back/d' Tools/lan-trial.sh; fi # no way to put a program to sleep there
+          bash Tools/lan-trial.sh "$RUNNER_TEMP/game/lanproc" "$RUNNER_TEMP/out"
+      - if: always()
+        shell: bash
+        run: cd "$RUNNER_TEMP/out" && for n in Ann Bob Cyd; do echo "== $n"; grep -v "^tick" $n.txt || true; cat $n.log | head -40 || true; done
