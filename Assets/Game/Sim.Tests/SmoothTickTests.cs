@@ -101,6 +101,12 @@ namespace AgeOfVillages.Sim.Tests
             var some = new Random(3);
             for (int round = 0; round < 40; round++)
             {
+                if (round == 20 && map.Features != null) // an event shuts a third of the ground
+                {
+                    map.Features.Shut = fresh.State.Map.Features.Shut = new bool[map.Tiles.Length];
+                    for (int i = 0; i < map.Tiles.Length; i += 3) map.Features.Shut[i] = true;
+                    live.State.Occupancy.Touch();
+                }
                 if (some.Next(3) > 0) Change(rng, live, fresh);
                 foreach (var f in Fields(live, spots, some)) { Ask(f, some); Assert.IsTrue(f == null || f.MatchesPlain(), layout + " later round " + round); }
             }
@@ -287,6 +293,45 @@ namespace AgeOfVillages.Sim.Tests
                 seen.Add(next());
             }
             Assert.Greater(seen.Count, 6, "the answers changed as the towns fell");
+        }
+
+        // Garbage made in every tick piles up until the game stops to clear it away. Some is made when a soldier appears or
+        // falls, or a path is asked for the first time; in most ticks nothing of that happens.
+        [TestCase("human", "orc")]
+        [TestCase("elf", "glacian")]
+        [TestCase("hag", "ancient_elf")]
+        public void MostTicksMakeNoGarbage(string one, string other)
+        {
+            var session = new MatchSession(MapLayout.Badlands, 4, 5, 0, TestWorld.LoadDefs(), races: new[] { one, other }, houseRules: Stream.Id) { BotPlaysHuman = true };
+            for (int i = 0; i < 1800; i++) session.Step();
+            var made = new long[200];
+            for (int i = 0; i < made.Length; i++)
+            {
+                long before = GC.GetAllocatedBytesForCurrentThread();
+                session.Match.Tick();
+                made[i] = GC.GetAllocatedBytesForCurrentThread() - before;
+            }
+            Array.Sort(made);
+            Assert.AreEqual(0, made[made.Length / 2], "bytes in the middle one of 200 ticks; the most: " + made[made.Length - 1]);
+        }
+
+        // Where everybody stands is looked up once, before the first one takes aim.
+        [TestCase("orc", "elf")]
+        [TestCase("glacian", "hag")]
+        public void NobodyComesOrMovesWhileTheyFight(string one, string other)
+        {
+            var session = new MatchSession(MapLayout.Badlands, 5, 5, 0, TestWorld.LoadDefs(), races: new[] { one, other }, houseRules: Stream.Id) { BotPlaysHuman = true };
+            var s = session.Match.State;
+            var stood = new Dictionary<int, Vec2i>();
+            for (int i = 0; i < 5000; i++)
+            {
+                session.Step();
+                if (i % 5 != 0) continue;
+                stood.Clear();
+                foreach (var u in s.Units) stood.Add(u.Id, u.Pos);
+                CombatSystem.Step(s, session.Match.Defs);
+                foreach (var u in s.Units) if (!stood.TryGetValue(u.Id, out var at) || at.X != u.Pos.X || at.Y != u.Pos.Y) Assert.Fail("fighter " + u.Id + " in tick " + s.Tick);
+            }
         }
 
         [Test]
