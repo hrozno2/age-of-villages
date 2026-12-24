@@ -28,14 +28,14 @@ namespace AgeOfVillages.Sim
                     int k = owner * lanes + lane;
                     var front = Lanes.Front(s, d, owner, lane);
                     if (front == null) continue;
+                    var ground = new Footprint(d, front);
                     int need = 0, nearest = -1;
                     long nearestDist = 0;
                     for (int i = 0; i < s.Units.Count; i++)
                     {
                         var u = s.Units[i];
-                        if (u.Hp <= 0 || u.Owner == Camps.Neutral) continue;
-                        long dist = Geo.DistSq(MovementSystem.NearestPoint(d, front, u.Pos), u.Pos);
-                        if (dist > rangeSq) continue;
+                        long dist = ground.DistSq(u.Pos);
+                        if (dist > rangeSq || u.Hp <= 0 || u.Owner == Camps.Neutral) continue;
                         if (!Sides.Hostile(s, u.Owner, owner)) { if (u.IsHero) need -= 3; continue; }
                         var h = Teams.Of(s, u);
                         int unitLane = h != null ? h.Lane : u.Lane;
