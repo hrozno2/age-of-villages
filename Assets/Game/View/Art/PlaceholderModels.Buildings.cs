@@ -95,6 +95,7 @@ namespace AgeOfVillages.View
                 case "ledgerhouse": LedgerHouse(s, team, Swatch.Cedar); fp = new Vector2(2, 2); h = 2.7f; break; // Hag Covens
                 default:
                     if (Landmark(s, id, team, Swatch.Cedar, ref h)) { fp = new Vector2(3, 3); break; } // pace (View/Pace)
+                    if (buildHouses.TryGetValue(id, out var house)) { house.Make(s, team); h = house.Height; break; } // PlaceholderModels.BuildHouses.cs
                     if (OutpostShape(s, id, team, ref fp, ref h)) break; // PlaceholderModels.Outposts.cs
                     // An unknown id (a building added on another branch) still gets a readable frontier building: a
                     // flat-roofed adobe with timber vigas, a team awning over the door and a pennant.
@@ -465,8 +466,9 @@ namespace AgeOfVillages.View
             else if (look == 2)
             {
                 // A shed roof falling to the back, and the front boards carried up past it with a cornice and a sign.
-                Slab(new Vector3(x0 - w * 0.5f - 0.07f, top + 0.34f, fz), new Vector3(x0 + w * 0.5f + 0.07f, top + 0.34f, fz), new Vector3(x0 + w * 0.5f + 0.07f, top - 0.02f, fz + d + 0.16f), new Vector3(x0 - w * 0.5f - 0.07f, top - 0.02f, fz + d + 0.16f), 0.06f, roof);
-                for (int e = -1; e <= 1; e += 2)
+                bool plain = !RoofByLook(new Vector3(x0, top, zc + 0.05f), w, d - 0.1f, 0.42f, 0.12f, walls, true, 4);
+                if (plain) Slab(new Vector3(x0 - w * 0.5f - 0.07f, top + 0.34f, fz), new Vector3(x0 + w * 0.5f + 0.07f, top + 0.34f, fz), new Vector3(x0 + w * 0.5f + 0.07f, top - 0.02f, fz + d + 0.16f), new Vector3(x0 - w * 0.5f - 0.07f, top - 0.02f, fz + d + 0.16f), 0.06f, roof);
+                for (int e = -1; plain && e <= 1; e += 2)
                 {
                     var q0 = new Vector3(x0 + e * w * 0.5f, top, fz); var q1 = new Vector3(q0.x, top + 0.34f, fz); var q2 = new Vector3(q0.x, top, fz + d);
                     if (e < 0) body.Tri(q2, q1, q0, walls); else body.Tri(q0, q1, q2, walls);
@@ -898,11 +900,12 @@ namespace AgeOfVillages.View
             const float b = 0.1f, fz = -0.6f;
             // A stone jail behind a boarded front: a plank roof falling to the back, a stovepipe, barred windows in the side.
             body.Block(new Vector3(0, b, 0.12f), new Vector3(1.6f, 1.05f, 1.35f), Swatch.Stone);
-            Slab(new Vector3(-0.88f, b + 1.42f, fz + 0.05f), new Vector3(0.88f, b + 1.42f, fz + 0.05f), new Vector3(0.88f, b + 1.02f, 0.9f), new Vector3(-0.88f, b + 1.02f, 0.9f), 0.07f, Swatch.Shingle);
+            bool plain = !RoofByLook(new Vector3(0, b + 1.05f, 0.15f), 1.6f, 1.3f, 0.42f, 0.1f, Swatch.Timber, true, 3);
+            if (plain) Slab(new Vector3(-0.88f, b + 1.42f, fz + 0.05f), new Vector3(0.88f, b + 1.42f, fz + 0.05f), new Vector3(0.88f, b + 1.02f, 0.9f), new Vector3(-0.88f, b + 1.02f, 0.9f), 0.07f, Swatch.Shingle);
             for (int e = -1; e <= 1; e += 2)
             {
                 var q0 = new Vector3(e * 0.8f, b + 1.05f, -0.55f); var q1 = new Vector3(q0.x, b + 1.42f, -0.55f); var q2 = new Vector3(q0.x, b + 1.05f, 0.8f);
-                if (e < 0) body.Tri(q2, q1, q0, Swatch.Timber); else body.Tri(q0, q1, q2, Swatch.Timber);
+                if (plain && e < 0) body.Tri(q2, q1, q0, Swatch.Timber); else if (plain) body.Tri(q0, q1, q2, Swatch.Timber);
                 body.Block(new Vector3(e * 0.81f, b + 0.48f, 0.25f), new Vector3(0.03f, 0.34f, 0.42f), Swatch.FeltBlack);
                 for (int i = 0; i < 3; i++) body.Block(new Vector3(e * 0.83f, b + 0.48f, 0.12f + i * 0.13f), new Vector3(0.02f, 0.34f, 0.03f), Swatch.Iron);
             }
@@ -1040,7 +1043,9 @@ namespace AgeOfVillages.View
             const float b = 0.1f;
             body.Block(new Vector3(0, b, 0.25f), new Vector3(1.55f, 0.3f, 1.1f), Swatch.Stone, Swatch.Stone);
             body.Block(new Vector3(0, b + 0.3f, 0.25f), new Vector3(1.5f, 0.6f, 1.05f), Swatch.Iron, Swatch.Iron);
-            // Sawtooth roof: three teeth with glazed faces towards the street.
+            // Sawtooth roof: three teeth with glazed faces towards the street (a build's look roofs it behind the glazed front).
+            bool teeth = !RoofByLook(new Vector3(0, b + 0.9f, 0.27f), 1.5f, 1.02f, 0.46f, 0.1f, Swatch.Iron, true, 5);
+            if (!teeth) body.Block(new Vector3(0, b + 0.9f, -0.25f), new Vector3(1.5f, 0.42f, 0.06f), Swatch.Iron);
             var p = new Vector3[8];
             for (int i = 0; i < 3; i++)
             {
@@ -1049,7 +1054,7 @@ namespace AgeOfVillages.View
                 p[2] = new Vector3(x1, b + 0.9f, 0.78f); p[3] = new Vector3(x0, b + 0.9f, 0.78f);
                 p[4] = new Vector3(x0, b + 1.32f, -0.28f); p[5] = new Vector3(x1, b + 1.32f, -0.28f);
                 p[6] = new Vector3(x1, b + 0.92f, 0.78f); p[7] = new Vector3(x0, b + 0.92f, 0.78f);
-                body.Hexa(p, Swatch.Iron, Swatch.Shingle);
+                if (teeth) body.Hexa(p, Swatch.Iron, Swatch.Shingle);
                 body.Quad(new Vector3(x0 + 0.04f, b + 0.95f, -0.29f), new Vector3(x0 + 0.04f, b + 1.28f, -0.29f),
                     new Vector3(x1 - 0.04f, b + 1.28f, -0.29f), new Vector3(x1 - 0.04f, b + 0.95f, -0.29f), Swatch.Window);
                 glow.Quad(new Vector3(x0 + 0.08f, b + 0.99f, -0.3f), new Vector3(x0 + 0.08f, b + 1.24f, -0.3f),

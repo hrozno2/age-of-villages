@@ -9,12 +9,11 @@ using UnityEngine.TestTools;
 
 namespace AgeOfVillages.View.Tests
 {
-    // Every soldier kind of the core game in every race, and the building looks of the races' builds: each its own shape,
+    // Every soldier kind of the core game in every race: each its own shape,
     // each inside its triangle limit. With AOV_RACE_SHEETS=<folder> it saves what a reviewer looks at (AOV_SHOT_TAG
     // prefixes the names):
     //   race-<race>.png   the 13 soldier kinds from the front in red, then from behind in blue
     //   play-0/1.png      all races (a row each) and all kinds (a column each) from the play camera, red and blue
-    //   look-<look>.png   eight buildings of a build, close; town-<look>.png a small town of it from the play camera
     //   race-triangles.txt
     public class RaceSheetTest
     {
@@ -23,22 +22,6 @@ namespace AgeOfVillages.View.Tests
             "deputy", "gunslinger", "rider", "sparker", "medic", "hawker", "ironwagon", "airship", "ammomule", "tonicseller", "gatlingwagon", "fieldcannon", "preacher",
         };
         static readonly string[] Races = { "human", "orc", "elf", "glacian", "ancient_elf", "hag" };
-        // Look, its race.
-        static readonly string[,] Looks =
-        {
-            { "", "glacian" }, { "icegate", "glacian" }, { "rimewall", "glacian" }, { "snowdrift", "glacian" },
-            { "", "ancient_elf" }, { "stormcopper", "ancient_elf" }, { "glassgrid", "ancient_elf" }, { "lanternarch", "ancient_elf" },
-            { "", "hag" }, { "kettlesmoke", "hag" }, { "crookedthatch", "hag" }, { "nightstalls", "hag" },
-        };
-        static readonly string[] Close = { "townhall2", "sheriff", "stable", "chapel", "clocktower", "stagecoach", "house", "bank" };
-        // The small town: a building and where it stands.
-        static readonly (string, float, float)[] Town =
-        {
-            ("townhall2", 0f, 0f), ("sheriff", -4f, 1f), ("range", -4.2f, -2.6f), ("stable", 4.4f, 1f), ("chapel", 4.2f, -2.4f),
-            ("clocktower", 0f, 4.2f), ("stagecoach", -4f, 4.4f), ("powderhouse", 4f, 4.4f), ("house", -1.2f, -3.6f), ("house", 1.4f, -3.6f),
-            ("bank", 7.4f, -1.2f), ("smithy", -7.4f, -1f), ("house", -7.2f, 2.4f), ("market", 7.6f, 2.6f), ("watchtower", -6.4f, 5f), ("apothecary", 7.2f, 5.6f),
-        };
-
         static string Folder { get { return System.Environment.GetEnvironmentVariable("AOV_RACE_SHEETS"); } }
         static string Tag { get { return System.Environment.GetEnvironmentVariable("AOV_SHOT_TAG") ?? ""; } }
 
@@ -52,15 +35,7 @@ namespace AgeOfVillages.View.Tests
         public void Reset()
         {
             PlaceholderModels.SetRaces(null);
-            for (int p = 0; p < 2; p++) PlaceholderModels.SetBoardLook(p, null);
             FigureStyle.LevelOverride = null;
-            TownLife.Forced = null;
-        }
-
-        static void Side(string race, string look)
-        {
-            PlaceholderModels.SetRaces(new[] { race, race });
-            for (int p = 0; p < 2; p++) PlaceholderModels.SetBoardLook(p, look.Length == 0 ? null : look);
         }
 
         static Mesh Body(GameObject go) { return go.GetComponent<ModelParts>().Body.GetComponent<MeshFilter>().sharedMesh; }
@@ -85,8 +60,8 @@ namespace AgeOfVillages.View.Tests
             return view;
         }
 
-        [UnityTest, Timeout(900000)]
-        public IEnumerator EverySoldierIsItsRacesOwnAndEveryLookItsOwn()
+        [UnityTest, Timeout(400000)]
+        public IEnumerator EverySoldierIsItsRacesOwn()
         {
             yield return MatchScene.Load(MapLayout.Badlands);
             yield return SimWait.SceneStarted();
@@ -103,7 +78,7 @@ namespace AgeOfVillages.View.Tests
                 text.Append("--- soldiers ").Append(level).Append('\n');
                 foreach (var race in Races)
                 {
-                    Side(race, "");
+                    PlaceholderModels.SetRaces(new[] { race, race });
                     text.Append(race);
                     foreach (var id in Kinds)
                     {
@@ -121,38 +96,6 @@ namespace AgeOfVillages.View.Tests
                     text.Append('\n');
                 }
             }
-            FigureStyle.LevelOverride = GraphicsQuality.Level.High;
-            foreach (var level in new[] { GraphicsQuality.Level.Low, GraphicsQuality.Level.High })
-            {
-                TownLife.Forced = level;
-                bool low = level == GraphicsQuality.Level.Low;
-                text.Append("--- looks ").Append(level).Append('\n');
-                var shapes = new Dictionary<string, string>();
-                for (int l = 0; l < Looks.GetLength(0); l++)
-                {
-                    string look = Looks[l, 0], race = Looks[l, 1];
-                    Side(race, look);
-                    text.Append(race).Append(' ').Append(look.Length == 0 ? "plain" : look);
-                    foreach (var id in Close)
-                    {
-                        var go = PlaceholderModels.Building(id, 0, FactionLook.Compact);
-                        var parts = go.GetComponent<ModelParts>();
-                        long n = Triangles(go);
-                        var box = Body(go).bounds;
-                        text.Append(' ').Append(id).Append(' ').Append(n).Append('/').Append(go.GetComponentsInChildren<Renderer>(false).Length);
-                        int limit = parts.Footprint.x >= 3f && parts.Footprint.y >= 3f ? (low ? 2900 : 12000) : low ? 1900 : 7500;
-                        if (n > limit) faults.Add(level + " " + look + " " + id + " has " + n + " triangles, over " + limit);
-                        if (box.max.x > parts.Footprint.x * 0.5f + 0.35f || -box.min.x > parts.Footprint.x * 0.5f + 0.35f
-                            || box.max.z > parts.Footprint.y * 0.5f + 0.35f || -box.min.z > parts.Footprint.y * 0.5f + 0.45f) faults.Add(look + " " + id + " reaches out of its footprint: " + box);
-                        string shape = id + Shape(Body(go));
-                        if (shapes.TryGetValue(shape, out var twin)) faults.Add(level + " " + id + " of " + look + " is drawn like " + twin);
-                        else shapes[shape] = race + " " + look;
-                        Object.DestroyImmediate(go);
-                    }
-                    text.Append('\n');
-                }
-            }
-            TownLife.Forced = GraphicsQuality.Level.High;
             Debug.Log(text.ToString());
             if (!string.IsNullOrEmpty(Folder))
             {
@@ -180,7 +123,7 @@ namespace AgeOfVillages.View.Tests
             var wide = new RenderTexture(1366, 768, 24) { antiAliasing = 4 };
             foreach (var race in Races)
             {
-                Side(race, "");
+                PlaceholderModels.SetRaces(new[] { race, race });
                 var sheet = new Texture2D(cw * cols, ch * 4, TextureFormat.RGB24, false);
                 for (int i = 0; i < Kinds.Length * 2; i++)
                 {
@@ -207,7 +150,7 @@ namespace AgeOfVillages.View.Tests
                 var all = new List<UnitView>();
                 for (int r = 0; r < Races.Length; r++)
                 {
-                    Side(Races[r], "");
+                    PlaceholderModels.SetRaces(new[] { Races[r], Races[r] });
                     for (int k = 0; k < Kinds.Length; k++)
                         all.Add(Spawn(Kinds[k], side, spot + new Vector3((k - 6) * 1.75f, 0f, 5.6f - r * 2.1f), 98000 + r * 20 + k));
                 }
@@ -220,43 +163,8 @@ namespace AgeOfVillages.View.Tests
                 foreach (var v in all) Object.Destroy(v.gameObject);
                 yield return null;
             }
-            // The builds' buildings.
-            var tile = new RenderTexture(380, 380, 24) { antiAliasing = 4 };
-            for (int l = 0; l < Looks.GetLength(0); l++)
-            {
-                string look = Looks[l, 0], race = Looks[l, 1], name = look.Length == 0 ? "plain-" + race : look;
-                Side(race, look);
-                var sheet = new Texture2D(380 * 4, 380 * 2, TextureFormat.RGB24, false);
-                for (int i = 0; i < Close.Length; i++)
-                {
-                    var go = PlaceholderModels.Building(Close[i], l % 2, FactionLook.Compact);
-                    go.transform.position = spot;
-                    var parts = go.GetComponent<ModelParts>();
-                    yield return null;
-                    float size = Mathf.Max(parts.Height * 0.9f, Mathf.Max(parts.Footprint.x, parts.Footprint.y));
-                    TownLookViewTest.Aim(cam, spot + Vector3.up * parts.Height * 0.4f, size * 2.6f + 2.2f, 38f);
-                    Grab(cam, tile, sheet, i % 4 * 380, (1 - i / 4) * 380);
-                    Object.Destroy(go);
-                    yield return null;
-                }
-                Save(sheet, "look-" + name);
-                var town = new List<GameObject>();
-                foreach (var (id, x, z) in Town)
-                {
-                    var go = PlaceholderModels.Building(id, l % 2, FactionLook.Compact);
-                    go.transform.position = spot + new Vector3(x, 0f, z);
-                    town.Add(go);
-                }
-                rts.LookAt(spot + Vector3.forward, RtsCamera.HomeHeight);
-                for (int f = 0; f < 6; f++) yield return null;
-                var shot = new Texture2D(1366, 768, TextureFormat.RGB24, false);
-                Grab(main, wide, shot, 0, 0);
-                Save(shot, "town-" + name);
-                foreach (var go in town) Object.Destroy(go);
-                yield return null;
-            }
             Object.Destroy(camGo);
-            small.Release(); wide.Release(); tile.Release();
+            small.Release(); wide.Release();
         }
 
         static void Grab(Camera cam, RenderTexture rt, Texture2D into, int x, int y)

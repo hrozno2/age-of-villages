@@ -48,6 +48,7 @@ namespace AgeOfVillages.View.Tests
             "bank", "courthouse", "reliquary", "waystation", "boilerhouse", "gallerymouth", "latticespire", "wall",
             "storehouse", "bunkhouse", "sawpit", "stampmill", "ranch", "picket", "relaystation", "deepshaft",
             "minespent", "lumberspent", "homesteadfield",
+            "wagonworks", "gunworks", "foundry", "hawkhouse", "cartridgeworks", "church", "tonicshop", "skydock",
         };
 
         static readonly string[] Outposts = { "storehouse", "bunkhouse", "sawpit", "stampmill", "ranch", "picket", "relaystation", "deepshaft" };

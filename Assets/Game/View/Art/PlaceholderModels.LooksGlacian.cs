@@ -96,10 +96,6 @@ namespace AgeOfVillages.View
             // A fir bowed under snow at a back corner; the hall has one each side.
             SnowFir(at.Back(0.26f), at.Big ? 1.5f : 1.05f);
             if (at.Kind == LookKind.Hall) SnowFir(at.Back(0.26f, -1f), 1.9f);
-            if (!at.Big) return;
-            var lamp = DoorStep(at) + Vector3.right * 0.62f;
-            body.Beam(lamp, lamp + Vector3.up * 0.8f, 0.055f, Swatch.TimberDark);
-            LampBox(lamp + Vector3.up * 0.8f);
         }
 
         static void SnowFir(Vector3 foot, float tall)
