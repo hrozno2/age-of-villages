@@ -259,7 +259,7 @@ namespace AgeOfVillages.Sim
             return AnyTree(s, d, Centre(b, origin)) ? PlacementResult.Ok : PlacementResult.NeedsTrees;
         }
 
-        internal static Vec2i Centre(BuildingDef b, TilePos origin)
+        public static Vec2i Centre(BuildingDef b, TilePos origin)
         {
             return new Vec2i(origin.X * Geo.Tile + b.width * Geo.Tile / 2, origin.Y * Geo.Tile + b.height * Geo.Tile / 2);
         }
@@ -304,8 +304,13 @@ namespace AgeOfVillages.Sim
         {
             if (!On(s)) return 100;
             var p = s.Map.ResourcePoints[point];
-            if (p.Kind != Resource.Wood) return Percent(s.Land.PointLeft[point], s.Land.PointFull[point]);
-            WoodInReach(s, d, Geo.TileCenter(p.Pos), out long left, out long full);
+            return p.Kind == Resource.Wood ? WoodPercent(s, d, Geo.TileCenter(p.Pos)) : Percent(s.Land.PointLeft[point], s.Land.PointFull[point]);
+        }
+
+        /// <summary>The wood within a camp's reach of the spot, in percent of the start's.</summary>
+        public static int WoodPercent(MatchState s, GameDefs d, Vec2i at)
+        {
+            WoodInReach(s, d, at, out long left, out long full);
             return Percent(left, full);
         }
 
