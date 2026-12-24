@@ -379,6 +379,51 @@ namespace AgeOfVillages.Sim.Tests
             Assert.AreEqual(airship.MaxHp, airship.Hp);
         }
 
+        // Gives the player this finished upgrade of the University.
+        static void Upgrade(Match m, int player, string stat)
+        {
+            m.State.HouseRules.Upgraded.Add(player * 1000 + m.Defs.houseRules.stream.upgrades.FindIndex(u => u.stat == stat));
+        }
+
+        [Test]
+        public void IronBracesHelpAgainstThePowderKegToo()
+        {
+            int Blast(bool braced)
+            {
+                var m = New();
+                if (braced) Upgrade(m, 1, "towerHp");
+                var tower = m.State.Buildings.First(b => b.Owner == 1 && m.Defs.buildings[b.Def].laneTier == 1);
+                Alone(m, "sapper", new Vec2i((tower.Origin.X - 2) * Geo.Tile, (tower.Origin.Y - 2) * Geo.Tile), out var hu);
+                hu.Cooldown = 1000;
+                int was = tower.Hp;
+                m.Tick();
+                return was - tower.Hp;
+            }
+            int bare = Blast(false);
+            Assert.Greater(bare, 0, "the keg went off");
+            Assert.Less(Blast(true), bare);
+        }
+
+        [Test]
+        public void HeroesKnowHowFarAnUpgradedTowerShoots()
+        {
+            var m = New();
+            var tower = m.State.Buildings.First(b => b.Owner == 1 && m.Defs.buildings[b.Def].laneTier == 1);
+            long before = CombatSystem.TowerReach(m.State, m.Defs, tower);
+            Upgrade(m, 1, "towerRange");
+            long after = CombatSystem.TowerReach(m.State, m.Defs, tower);
+            Assert.Greater(after, before);
+            // Just inside the new reach, a hero that strikes another draws the tower's fire.
+            var h = m.State.Heroes[0];
+            var hu = HeroSystem.HeroUnit(m.State, h);
+            var foe = HeroSystem.HeroUnit(m.State, m.State.Heroes.First(x => x.Owner == 1));
+            m.State.Units.RemoveAll(u => u != hu && u != foe);
+            hu.Pos = new Vec2i(tower.Origin.X * Geo.Tile - (int)(before + after) / 2, tower.Origin.Y * Geo.Tile + 500);
+            foe.Pos = Right(hu.Pos, -1000);
+            CombatSystem.Step(m.State, m.Defs);
+            Assert.Greater(h.AggroTicks, 0);
+        }
+
         [Test]
         public void AnAbilityBreaksARecall()
         {
