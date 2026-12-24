@@ -75,7 +75,7 @@ namespace AgeOfVillages.View
         /// readers of Esc (the board, the pause menu) leave that press alone.</summary>
         public int EscapeUsedFrame { get; private set; } = -1;
 
-        /// <summary>True while the match is paused or over: no placing, selecting or world clicks.</summary>
+        /// <summary>True while the match is paused or over, or its menu is open (a LAN match runs on behind it): no placing, selecting or world clicks.</summary>
         public bool InputBlocked
         {
             get

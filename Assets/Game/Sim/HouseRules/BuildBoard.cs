@@ -462,7 +462,7 @@ namespace AgeOfVillages.Sim
                 int lane = 0, lanes = Lanes.Count(s.Map);
                 foreach (var post in s.HouseRules.Posts)
                 {
-                    var b = s.Buildings.Find(x => x.Id == post.Building);
+                    var b = TownTech.Find(s, post.Building);
                     if (b == null || b.Owner != r.Owner || !Stream.Works(d, b)) continue;
                     bool own = DefIndex.Unit(d, d.buildings[b.Def].unlocksUnit) == r.Unit;
                     if (home != null && !own) continue;

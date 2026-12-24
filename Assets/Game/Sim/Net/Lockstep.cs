@@ -84,9 +84,10 @@ namespace AgeOfVillages.Sim
             var parts = line.Split(new[] { '|' }, 4);
             if (parts.Length < 4) return;
             if (!int.TryParse(parts[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out int tick)) return;
+            if (tick != last[peer] + 1) return; // bundles come in order, one a tick: anything else would hold up or split the match
             int.TryParse(parts[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out int checkTick);
             ulong.TryParse(parts[2], NumberStyles.Integer, CultureInfo.InvariantCulture, out ulong sum);
-            if (tick > last[peer]) last[peer] = tick;
+            last[peer] = tick;
             bundles[Key(peer, tick)] = parts[3].Length == 0 ? None : parts[3].Split(Sep);
             if (checkTick >= 0)
             {
