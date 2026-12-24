@@ -104,25 +104,20 @@ namespace AgeOfVillages.View
             SettingsPanel.Build(column, ShowMainButtons);
         }
 
+        // The match stands still under the menu: saved once is enough, so the button says so and rests.
         void SaveQuick()
         {
-            runner.Save(SaveSlots.Quick);
+            var b = column.Q<Button>("pause-save");
+            bool saved = runner.Save(SaveSlots.New());
+            b.text = saved ? "Saved" : "Could not save";
+            b.SetEnabled(!saved);
         }
 
-        // The pause menu's buttons give way to one per save slot (map, match time, when saved) and Back.
+        // The pause menu's buttons give way to the saves and Back.
         void ShowLoadList()
         {
             column.Clear();
-            foreach (var slot in SaveSlots.All)
-            {
-                // QA 2 M3: as on the main menu, a save from older rules shows as such and cannot be clicked.
-                var info = MatchLaunch.Describe(slot);
-                string pick = slot;
-                var b = MenuButton("load-" + slot, info.Text, () => LoadSlot(pick), false);
-                b.SetEnabled(info.Loads);
-                if (info.Exists && !info.Loads) b.AddToClassList("menu-button--broken");
-                column.Add(b);
-            }
+            column.Add(new SaveList("load-", (name, words, click) => MenuButton(name, words, click, false), save => LoadSlot(save.Slot)));
             column.Add(MenuButton("load-back", "Back", ShowMainButtons, true));
         }
 

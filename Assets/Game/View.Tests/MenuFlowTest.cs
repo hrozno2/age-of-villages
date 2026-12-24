@@ -49,7 +49,7 @@ namespace AgeOfVillages.View.Tests
 
         static void ClearSaves()
         {
-            foreach (var s in SaveSlots.All) if (File.Exists(SaveSlots.PathOf(s))) File.Delete(SaveSlots.PathOf(s));
+            foreach (var s in SaveSlots.Newest()) SaveSlots.Delete(s);
         }
 
         static IEnumerator OpenMenu()
@@ -128,7 +128,7 @@ namespace AgeOfVillages.View.Tests
             yield return MatchScene.Load();
             yield return SimWait.SceneStarted();
             var runner = Object.FindAnyObjectByType<MatchRunner>();
-            runner.DebugFastForward(200);
+            runner.DebugFastForward(MatchRunner.AutosaveFrom);
             yield return SimWait.Ticks(runner, 2);
             runner.Paused = true;
             int tick = runner.Match.State.Tick;
