@@ -134,6 +134,7 @@ namespace AgeOfVillages.Sim.Tests
         public void EscortsWalkWithTheSquads(string build, int boom, string unit, int everySquads)
         {
             var m = New("orc");
+            m.Defs.houseRules.stream.column.everyTicks = 100000; // no wagons from the full stores
             TestWorld.NoHeroes(m);
             Pick(m, build, -1, boom);
             Put(m, "sheriff");
