@@ -289,3 +289,9 @@
 .build-board__points { margin: 0; padding: 0; font-size: 12px; color: #E3D3B0; }
 .build-board__perk-row { flex-direction: row; margin-top: 3px; }
 .bb-option--perk { flex-grow: 1; flex-basis: 0; flex-shrink: 1; margin: 0 3px 0 0; }
+
+/* A choice that worked, once over its building (StrongerMarks.cs): it rises and fades. */
+.stronger-mark { padding: 2px 9px 3px 9px; font-size: 16px; -unity-font-style: bold; color: #A6D98A; border-color: #A6D98A; }
+
+/* The speed button while the match runs at double speed. */
+#tools-row > .tool-button.current { border-color: #F0D48A; background-color: #CFA24C; }

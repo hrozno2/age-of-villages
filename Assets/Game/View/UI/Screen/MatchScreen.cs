@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using AgeOfVillages.Sim;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
 
 namespace AgeOfVillages.View
@@ -15,7 +16,7 @@ namespace AgeOfVillages.View
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class MatchScreen : IHudPart
     {
-        public const string ToolsName = "tools-row", DrawerName = "town-drawer", TownButton = "tool-town", ShopButton = "tool-shop";
+        public const string ToolsName = "tools-row", DrawerName = "town-drawer", TownButton = "tool-town", ShopButton = "tool-shop", SpeedButton = "tool-speed";
 
         /// <summary>The panels that open when asked for, one at a time.</summary>
         enum Panel { Hero, Board, Shop, Plan, Stats, Town }
@@ -35,7 +36,8 @@ namespace AgeOfVillages.View
         BoardPanel board;
         PlacementController placement;
         VisualElement root, hudElement, drawer, lanesBox;
-        Button town, shop;
+        Button town, shop, speed;
+        bool shownFast;
         readonly List<VisualElement> rows = new List<VisualElement>();
         readonly bool[] was = new bool[Panels];
         readonly LaneMarks marks = new LaneMarks();
@@ -87,6 +89,10 @@ namespace AgeOfVillages.View
                 () => new CardInfo { Title = "Town rules", Icon = "set", Hint = "What this match adds: your people's own powers, the weather, the freight and the house rules." });
             shop = Tool(tools, ShopButton, "craft", "G", ToggleShop,
                 () => new CardInfo { Title = "Hero Shop", Icon = "craft", Hint = "Press G. Gear for your heroes, made in town. A wagon takes it to the front.", Blocked = ShopSystem.BuildingOf(runner.Match.State, runner.HumanPlayer) == null ? "Build a Hero Shop first" : "" });
+            speed = Tool(tools, SpeedButton, "stat-speed", "F", ToggleSpeed,
+                () => PanelKit.Words(runner.Fast ? "Fast: twice the speed" : "Normal speed", "stat-speed", "Press F to change it. Esc pauses."));
+            speed.style.display = runner.MayBeFast ? DisplayStyle.Flex : DisplayStyle.None;
+            shownFast = false;
             // The town plan's and the statistics' own buttons, which their parts made, stand in the same row.
             var plan = root.Q(TownPlanPanel.ToggleName);
             if (plan != null) tools.Add(plan);
@@ -110,6 +116,8 @@ namespace AgeOfVillages.View
             row.Add(b);
             return b;
         }
+
+        void ToggleSpeed() { if (runner.MayBeFast && !runner.Paused) runner.Fast = !runner.Fast; }
 
         void ToggleShop()
         {
@@ -370,6 +378,9 @@ namespace AgeOfVillages.View
             if (m == null || drawer == null) return;
             if (hud == null) hud = Object.FindAnyObjectByType<HudController>();
             if (board == null) board = Object.FindAnyObjectByType<BoardPanel>();
+            var kb = Keyboard.current;
+            if (kb != null && kb.fKey.wasPressedThisFrame && !(root.panel.focusController.focusedElement is TextField)) ToggleSpeed();
+            if (runner.Fast != shownFast) { shownFast = runner.Fast; speed.EnableInClassList("current", shownFast); }
             if (placement == null) placement = Object.FindAnyObjectByType<PlacementController>();
             if (hud == null) return;
             int fresh = -1;
