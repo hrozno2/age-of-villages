@@ -130,5 +130,46 @@ namespace AgeOfVillages.Sim.Tests
             if (!string.IsNullOrEmpty(file)) File.AppendAllText(file, text); else TestContext.Progress.WriteLine(text);
             Assert.AreEqual(0, errors, "matches threw");
         }
+
+        /// <summary>What each town orders in its first minutes, and what it has at every minute (BAL_FROM, BAL_SEEDS).</summary>
+        [Test, Explicit("throw-away")]
+        public void Opening()
+        {
+            var env = BalanceHarness.FromEnv();
+            var text = new System.Text.StringBuilder();
+            for (int seed = env.From; seed < env.From + env.Seeds; seed++)
+            {
+                var d = TestWorld.LoadDefs();
+                var m = new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.Badlands, seed), Seed = seed, TeamSize = 5, HouseRules = Stream.Id }, d);
+                var bots = new[] { new BotController(1, seed), new BotController(0, seed + 7919) };
+                var log = new[] { new System.Text.StringBuilder(), new System.Text.StringBuilder() };
+                var orders = new List<Command>();
+                while (m.State.Tick < 6000 && m.State.Winner == Winner.None)
+                {
+                    if (m.State.Tick % 10 == 0)
+                        foreach (var bot in bots)
+                        {
+                            orders.Clear(); bot.Think(m, orders);
+                            foreach (var c in orders)
+                            {
+                                m.Enqueue(c);
+                                string what = c is PlaceBuilding pb ? d.buildings[pb.Def].id : c is BuyHallTier ? "HALL" : c is BuyTownWall ? "WALL" : c is UpgradeTownWall ? "WALL+" : c is BuyLevel bl ? "level:" + d.buildings[TownTech.Find(m.State, bl.BuildingId).Def].id : c is BuyUpgrade bu ? "upgrade:" + d.houseRules.stream.upgrades[bu.Upgrade].id : c is UpgradeTower ut ? "turn:" + d.buildings[ut.Into].id : null;
+                                if (what != null) log[c.Player].Append(' ').Append(m.State.Tick / 600).Append(':').Append((m.State.Tick / 10 % 60).ToString("00")).Append(' ').Append(what);
+                            }
+                        }
+                    m.Tick();
+                    if (m.State.Tick % 600 != 0) continue;
+                    for (int p = 0; p < 2; p++)
+                    {
+                        var s = m.State; var x = s.Players[p];
+                        log[p].Append("\n    == minute ").Append(s.Tick / 600).Append(": people ").Append(x.Population).Append('/').Append(x.PopulationCap).Append(" idle ").Append(EconomySystem.FreeWorkers(s, d, p)).Append(" wood ").Append(x.Wood / 1000).Append(" gold ").Append(x.Gold / 1000).Append(" food ").Append(x.Food / 1000)
+                            .Append(" jobs ").Append(s.Builders[p].Queue.Count).Append(" soldiers ").Append(s.Units.Count(u => u.Owner == p && !u.IsHero && u.Hp > 0)).Append(" buildings ").Append(s.Buildings.Count(b => b.Owner == p && b.Complete && !Walls.IsPieceDef(s, b.Def))).Append(" hall ").Append(TownTech.HallTier(s, p)).Append('\n').Append("   ");
+                    }
+                }
+                for (int p = 0; p < 2; p++) text.Append("seed ").Append(seed).Append(" town ").Append(p).Append('\n').Append("   ").Append(log[p]).Append('\n');
+            }
+            string file = Environment.GetEnvironmentVariable("BAL_OUT");
+            if (!string.IsNullOrEmpty(file)) File.AppendAllText(file, text.ToString()); else TestContext.Progress.WriteLine(text.ToString());
+        }
     }
 }
