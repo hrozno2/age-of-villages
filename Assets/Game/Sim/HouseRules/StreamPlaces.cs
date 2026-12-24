@@ -363,7 +363,7 @@ namespace AgeOfVillages.Sim
             foreach (var post in s.HouseRules.Posts)
             {
                 var b = s.Buildings.Find(x => x.Id == post.Building);
-                if (b == null || b.Owner != p) continue;
+                if (b == null || b.Owner != p || !Stream.Works(d, b)) continue;
                 int unit = DefIndex.Unit(d, d.buildings[b.Def].unlocksUnit);
                 var k = StreamKinds.Of(d, unit);
                 if (k != null && string.IsNullOrEmpty(k.help) && !mix.Contains(unit)) mix.Add(unit);
