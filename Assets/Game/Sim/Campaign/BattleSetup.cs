@@ -56,8 +56,8 @@ namespace AgeOfVillages.Sim.Campaign
 
         /// <summary>The battle's goal and twist with the attacker as player 0 and the defender as player 1; null for an ordinary match.</summary>
         public BattleMission Mission;
-        /// <summary>The enemy town's race; empty for humans.</summary>
-        public string EnemyRace = "";
+        /// <summary>The enemy town's race and the player's own; empty for humans.</summary>
+        public string EnemyRace = "", PlayerRace = "";
         /// <summary>The enemy bot's level id, or empty (the plain bot).</summary>
         public string BotLevel = "";
         /// <summary>1 to 5: how far along the road the battle is (see <see cref="BattleDef.Tier"/>).</summary>
@@ -98,9 +98,10 @@ namespace AgeOfVillages.Sim.Campaign
         /// <summary>Per match player, its race; null when both are human.</summary>
         public string[] MatchRaces(int humanPlayer = 0)
         {
-            if (string.IsNullOrEmpty(EnemyRace)) return null;
+            if (string.IsNullOrEmpty(EnemyRace) && string.IsNullOrEmpty(PlayerRace)) return null;
             var r = new string[2];
-            r[1 - (humanPlayer & 1)] = EnemyRace;
+            r[1 - (humanPlayer & 1)] = None(EnemyRace);
+            r[humanPlayer & 1] = None(PlayerRace);
             return r;
         }
 

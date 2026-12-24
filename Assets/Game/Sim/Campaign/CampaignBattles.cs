@@ -121,9 +121,7 @@ namespace AgeOfVillages.Sim.Campaign
             b.Tier = tier;
             if (dif != null && playerIn)
             {
-                b.BotLevel = dif.Levels[tier - 1];
-                b.EnemyBonus.StartGold += dif.EnemyGold[tier - 1];
-                b.EnemyBonus.WavePercent += dif.EnemyWave[tier - 1];
+                ArmEnemy(b, dif);
                 if (b.PlayerAttacks)
                 {
                     int tries = Math.Min(Tries(b.Territory), dif.HelpTries);
@@ -132,6 +130,14 @@ namespace AgeOfVillages.Sim.Campaign
                 }
             }
             SetMission(b);
+        }
+
+        // The enemy's level, gold and first soldiers, by the battle's tier.
+        internal static void ArmEnemy(BattleSetup b, DifficultyDef dif)
+        {
+            b.BotLevel = dif.Levels[b.Tier - 1];
+            b.EnemyBonus.StartGold += dif.EnemyGold[b.Tier - 1];
+            b.EnemyBonus.WavePercent += dif.EnemyWave[b.Tier - 1];
         }
 
         // The territory's goal and twist, from the data; a loaded campaign asks again, so a waiting battle always has today's.
@@ -145,9 +151,15 @@ namespace AgeOfVillages.Sim.Campaign
             if (b.PlayerAttacks && b.Defender < 0) b.EnemyRace = def.Keepers;
             else if (IsElder(b.PlayerAttacks ? b.Defender : b.Attacker)) b.EnemyRace = b.Territory == Spire ? def.Keepers : HasBeat(StoryBeat.Truth) && Defs.Factions[Elder].LateRace.Length > 0 ? Defs.Factions[Elder].LateRace : Defs.Factions[Elder].Race;
 
+            b.Mission = MissionFor(def, dif, b.PlayerAttacks, b.PlayerAttacks || !playerIn ? 0 : def.Defend > 0 ? def.Defend : Rules.DefendTicks);
+        }
+
+        // The battle's goal, clock, towers and troops; defend: the ticks the player has to hold as the defender, 0 for the attacker's own goal.
+        internal static BattleMission MissionFor(BattleDef def, DifficultyDef dif, bool playerAttacks, int defend)
+        {
             int time = dif != null ? dif.TimePercent : 100;
             var m = new BattleMission { TowerPercent = new[] { def.AttackerTowers, def.DefenderTowers } };
-            if (b.PlayerAttacks || !playerIn)
+            if (defend == 0)
             {
                 m.Goal = def.Goal; m.Side = 0; m.Count = def.Count; m.Race = def.Race; m.Stock = def.Stock;
                 // More time helps the player except where the goal is to outlast it.
@@ -156,18 +168,18 @@ namespace AgeOfVillages.Sim.Campaign
             else
             {
                 m.Goal = MissionGoal.Hold; m.Side = 1;
-                m.Limit = Percent(def.Defend > 0 ? def.Defend : Rules.DefendTicks, 200 - time);
+                m.Limit = Percent(defend, 200 - time);
             }
             foreach (var t in def.Troops)
             {
-                bool enemys = t.Attacker != b.PlayerAttacks;
+                bool enemys = t.Attacker != playerAttacks;
                 m.Troops.Add(new MissionTroops
                 {
                     Player = t.Attacker ? 0 : 1, At = t.At, Every = t.Every, Unit = t.Unit, Lane = t.Lane, Count = t.Count,
                     Percent = enemys && dif != null ? Percent(t.Percent, dif.TroopsPercent) : t.Percent,
                 });
             }
-            b.Mission = m;
+            return m;
         }
 
         static int Percent(int v, int percent) { return (int)((long)v * percent / 100); }

@@ -335,7 +335,7 @@ namespace AgeOfVillages.Sim.Campaign
             }
         }
 
-        static void Add(BattleBonus to, BonusDef from)
+        internal static void Add(BattleBonus to, BonusDef from)
         {
             to.StartGold += from.StartGold;
             to.WavePercent += from.WavePercent;
