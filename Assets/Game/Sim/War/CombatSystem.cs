@@ -16,7 +16,7 @@ namespace AgeOfVillages.Sim
     {
         public static void Step(MatchState s, GameDefs d)
         {
-            var scratch = Scratch(s);
+            var scratch = Scratch(s, d);
             int hallDef = DefIndex.Building(d, Placement.TownHallId);
             for (int i = 0; i < s.Units.Count; i++) UnitTurn(s, d, i, hallDef, scratch);
             for (int i = 0; i < s.Buildings.Count; i++) TowerTurn(s, d, i, scratch);
@@ -58,20 +58,22 @@ namespace AgeOfVillages.Sim
         {
             public int[] UnitDamage = new int[0], BuildingDamage = new int[0], World = new int[0], Stun = new int[0];
             public bool[] Shielded = new bool[0];
+            public Footprint[] Ground = new Footprint[0]; // where each building stands
         }
 
         // Grows the buffers only when the lists outgrow them, and zeroes the part in use.
-        static CombatScratch Scratch(MatchState s)
+        static CombatScratch Scratch(MatchState s, GameDefs d)
         {
             if (s.Combat == null) s.Combat = new CombatScratch();
             var c = s.Combat;
             if (c.UnitDamage.Length < s.Units.Count) { c.UnitDamage = new int[s.Units.Count * 2]; c.World = new int[s.Units.Count * 2]; c.Stun = new int[s.Units.Count * 2]; }
             if (c.BuildingDamage.Length < s.Buildings.Count) c.BuildingDamage = new int[s.Buildings.Count * 2];
-            if (c.Shielded.Length < s.Buildings.Count) c.Shielded = new bool[s.Buildings.Count * 2];
+            if (c.Shielded.Length < s.Buildings.Count) { c.Shielded = new bool[s.Buildings.Count * 2]; c.Ground = new Footprint[s.Buildings.Count * 2]; }
             System.Array.Clear(c.UnitDamage, 0, s.Units.Count);
             System.Array.Clear(c.World, 0, s.Units.Count);
             System.Array.Clear(c.Stun, 0, s.Units.Count);
             System.Array.Clear(c.BuildingDamage, 0, s.Buildings.Count);
+            for (int i = 0; i < s.Buildings.Count; i++) c.Ground[i] = new Footprint(d, s.Buildings[i]);
             return c;
         }
 
@@ -101,6 +103,7 @@ namespace AgeOfVillages.Sim
 
             if (targetUnit < 0 && BuildBoard.HuntsHeroes(s, d, u)) targetUnit = PickUnit(s, d, u, def, System.Math.Max(reach, WeatherSystem.Sees(s, d.rules.heroHuntReach)), defending, avoid, true); // the build board: Posse
             if (targetUnit < 0) targetUnit = PickUnit(s, d, u, def, reach, defending, avoid, false);
+            if (targetUnit < 0 && !u.IsHero && u.Blocker == 0 && !BuildingNear(s, u, reach, scratch)) { u.TargetEntityId = 0; return; }
             int targetBuilding = targetUnit >= 0 ? -1 : PickBuilding(s, d, u, def, defending ? System.Math.Min(def.range, reach) : reach, hallDef, avoid);
             if (targetUnit < 0 && targetBuilding < 0) targetBuilding = Gathering.RaidTarget(s, d, u, def, reach, defending, avoid);
             if (targetUnit < 0 && targetBuilding < 0) targetBuilding = Lattice.SpireTarget(s, d, u, def, reach, defending, avoid); // Ancient Elves
@@ -220,7 +223,8 @@ namespace AgeOfVillages.Sim
         static int PickUnit(MatchState s, GameDefs d, Unit u, UnitDef def, long reach, bool defending, List<int> avoid, bool heroesOnly)
         {
             bool backLine = def.targeting == "BackLine";
-            long reachSq = reach * reach, rangeSq = (long)def.range * def.range;
+            long rangeSq = (long)def.range * def.range, near = defending ? System.Math.Min(rangeSq, reach * reach) : reach * reach;
+            var home = defending ? Defence.Home.Of(s, d, u.Owner) : default(Defence.Home);
             int best = -1, bestRange = 0;
             long bestDist = 0;
             // Neutral monsters are fair game only for a hero in the jungle.
@@ -228,11 +232,12 @@ namespace AgeOfVillages.Sim
             for (int i = 0; i < s.Units.Count; i++)
             {
                 var e = s.Units[i];
+                long dist = Geo.DistSq(u.Pos, e.Pos);
+                if (dist > near && !defending) continue; // first, because nearly everybody is too far off
                 if (!Sides.Hostile(s, e.Owner, u.Owner) || e.Hp <= 0 || (heroesOnly && !e.IsHero)) continue;
                 if (e.Owner == Camps.Neutral && !jungle && !StreamLate.Charging(s, e)) continue; // the core game: everyone fights the charging Red Ghost
                 if (StreamKinds.OutOfReach(s, d, def, e) || StreamStats.Shut(s, d, e)) continue; // the core game: it flies; nobody can touch it
-                long dist = Geo.DistSq(u.Pos, e.Pos);
-                if (defending ? dist > System.Math.Min(rangeSq, reachSq) && !Defence.InZone(s, d, u.Owner, e.Pos) : dist > reachSq) continue;
+                if (dist > near && !home.Holds(e.Pos)) continue;
                 int range = backLine ? UnitStats.Of(s, d, e).range : 0;
                 if (best >= 0)
                 {
@@ -247,6 +252,15 @@ namespace AgeOfVillages.Sim
                 best = i; bestRange = range; bestDist = dist;
             }
             return best;
+        }
+
+        // Whether any enemy building stands within reach: a soldier on the trail has none and need not look for the right one.
+        static bool BuildingNear(MatchState s, Unit u, long reach, CombatScratch scratch)
+        {
+            long reachSq = reach * reach;
+            for (int i = 0; i < s.Buildings.Count; i++)
+                if (scratch.Ground[i].DistSq(u.Pos) <= reachSq && Sides.Hostile(s, s.Buildings[i].Owner, u.Owner)) return true;
+            return false;
         }
 
         // Index of the building to attack, or -1: a standing Blocker, else the nearest reachable enemy watchtower
@@ -357,14 +371,15 @@ namespace AgeOfVillages.Sim
             long range = TowerReach(s, d, b);
             long rangeSq = range * range;
             bool lane = def.laneTier > 0;
+            var ground = new Footprint(d, b);
             int target = -1, tier = 0;
             long bestDist = 0;
             for (int i = 0; i < s.Units.Count; i++)
             {
                 var e = s.Units[i];
-                if (!Sides.Hostile(s, e.Owner, b.Owner) || (e.Owner == Camps.Neutral && !StreamLate.Charging(s, e)) || e.Hp <= 0 || Bargains.Hidden(s, d, e) || StreamStats.Shut(s, d, e)) continue;
-                long dist = Geo.DistSq(MovementSystem.NearestPoint(d, b, e.Pos), e.Pos);
+                long dist = ground.DistSq(e.Pos);
                 if (dist > rangeSq) continue;
+                if (!Sides.Hostile(s, e.Owner, b.Owner) || (e.Owner == Camps.Neutral && !StreamLate.Charging(s, e)) || e.Hp <= 0 || Bargains.Hidden(s, d, e) || StreamStats.Shut(s, d, e)) continue;
                 // Lower tier shoots first: 0 a marked hero, 1 a creep, 2 an unmarked hero. Watchtowers: all 0, except
                 // a tower that prefers heroes: 0 a hero, 1 a creep.
                 int t = !lane ? (def.towerPrefersHeroes && !e.IsHero ? 1 : 0) : e.IsHero ? (Teams.Of(s, e).AggroTicks > 0 && !TeamComps.Soaked(s, d, b, e) ? 0 : 2) : 1;
@@ -385,10 +400,10 @@ namespace AgeOfVillages.Sim
             for (int i = 0; i < s.Units.Count; i++)
             {
                 var e = s.Units[i];
-                if (i == except || !Sides.Hostile(s, e.Owner, attacker) || e.Hp <= 0) continue;
+                if (Geo.DistSq(e.Pos, at) > radiusSq || i == except || !Sides.Hostile(s, e.Owner, attacker) || e.Hp <= 0) continue;
                 if (e.Owner == Camps.Neutral && !neutral) continue;
                 if (def != null && StreamKinds.OutOfReach(s, d, def, e)) continue; // the core game: it flies
-                if (Geo.DistSq(e.Pos, at) <= radiusSq) scratch.UnitDamage[i] += StreamStats.Hit(s, d, by, e, damage, HitFrom.Splash);
+                scratch.UnitDamage[i] += StreamStats.Hit(s, d, by, e, damage, HitFrom.Splash);
             }
         }
 

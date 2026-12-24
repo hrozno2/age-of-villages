@@ -30,4 +30,24 @@ namespace AgeOfVillages.Sim
             return new Vec2i(p.X * Tile + Tile / 2, p.Y * Tile + Tile / 2);
         }
     }
+
+    /// <summary>The ground a building stands on, looked up once to measure many points against it.</summary>
+    internal struct Footprint
+    {
+        readonly int left, top, right, bottom;
+
+        public Footprint(GameDefs d, Building b)
+        {
+            var def = d.buildings[b.Def];
+            left = b.Origin.X * Geo.Tile; top = b.Origin.Y * Geo.Tile;
+            right = left + def.width * Geo.Tile; bottom = top + def.height * Geo.Tile;
+        }
+
+        /// <summary>From the point to its nearest point (see MovementSystem.NearestPoint), squared; 0 inside.</summary>
+        public long DistSq(Vec2i p)
+        {
+            long dx = p.X < left ? left - p.X : p.X > right ? p.X - right : 0, dy = p.Y < top ? top - p.Y : p.Y > bottom ? p.Y - bottom : 0;
+            return dx * dx + dy * dy;
+        }
+    }
 }
