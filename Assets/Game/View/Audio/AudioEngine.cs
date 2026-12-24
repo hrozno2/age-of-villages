@@ -291,7 +291,8 @@ namespace AgeOfVillages.View
         {
             if (sfx != null) foreach (var vs in sfx) if (vs != null) foreach (var c in vs) if (c != null) Destroy(c);
             if (beds != null) foreach (var c in beds) if (c != null) Destroy(c);
-            if (cues != null) foreach (var c in cues) if (c != null) Destroy(c);
+            // The recordings are assets, not clips made here.
+            if (cues != null) foreach (var c in cues) if (c != null && c != recTitle && c != recDefeat && Array.IndexOf(recTown, c) < 0 && Array.IndexOf(recFight, c) < 0) Destroy(c);
         }
 
         static float PeakOf(float[] x) { float m = 0f; for (int i = 0; i < x.Length; i++) { float a = x[i] < 0f ? -x[i] : x[i]; if (a > m) m = a; } return m; }
