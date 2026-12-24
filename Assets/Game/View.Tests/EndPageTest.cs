@@ -66,9 +66,12 @@ namespace AgeOfVillages.View.Tests
             d.lane.sundownTicks = sundown; s.Lane.Sundown = false; s.Winner = Winner.None;
             yield return null;
             foreach (var b in s.Buildings) if (b.Owner == 1 && d.buildings[b.Def].id == Placement.TownHallId) b.Hp = 0;
+            SideStats ours = MatchStats.Of(s, 0), theirs = MatchStats.Of(s, 1); // far ahead in two things, for the fullest page a winner gets
+            ours.GoldEarned = 2 * theirs.GoldEarned; ours.SoldiersSent = 2 * theirs.SoldiersSent;
             runner.DebugFastForward(1);
             yield return Page("Their Town Hall fell at 12:00.", "3-won");
             Assert.AreEqual("Victory", Root.Q<Label>("end-title").text);
+            Assert.AreEqual("2 1", Root.Query(className: "end-won").ToList().Count + " " + Tips().Count, "two things that won it, one for next time");
             Assert.That(Root.Query(className: "end-line__point").ToList().Count, Is.InRange(1, MatchRecap.MostPoints));
             Assert.AreEqual(8, Root.Q("end-summary-table").childCount, "a head and seven numbers");
             Assert.AreEqual(10, Root.Q("end-page").Query(className: "portrait").ToList().Count, "ten heroes");
@@ -87,6 +90,7 @@ namespace AgeOfVillages.View.Tests
             yield return Again(1);
             yield return Page("Your Town Hall fell at 12:00.", "4-lost");
             Assert.AreEqual("Defeat", Root.Q<Label>("end-title").text);
+            Assert.IsNull(Root.Q(className: "end-won"));
 
             // From a save older than the counts: a dash for what nobody counted, no line of time.
             s.Stats.Watched = 0; s.Stats.Moments.Clear();

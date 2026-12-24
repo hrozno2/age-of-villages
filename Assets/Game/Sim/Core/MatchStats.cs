@@ -20,19 +20,20 @@ namespace AgeOfVillages.Sim
         public int NextSoldier;
     }
 
-    public enum MomentKind : byte { TowerFell, MonsterBeaten, HallGrown, HeroFell }
+    public enum MomentKind : byte { TowerFell, HallGrown, HeroFell }
 
     /// <summary>What happened when, for the end page's line of time.</summary>
     public sealed class Moment
     {
         public int Tick;
         public MomentKind Kind;
-        /// <summary>Who lost the tower or the hero; who beat the monster; whose Town Hall grew.</summary>
+        /// <summary>Who lost the tower or the hero; whose Town Hall grew.</summary>
         public int Side;
-        /// <summary>The tower's trail.</summary>
+        /// <summary>The tower's tier (1 outer, 2 inner), the hall's new level.</summary>
+        public int What;
+        /// <summary>The tower's trail, and whether it fell with none of its side's soldiers on that trail.</summary>
         public int Lane;
-        /// <summary>The tower's tier (1 outer, 2 inner), the hall's new level, the monster's kind.</summary>
-        [SaveDef(DefList.CampKind, When = nameof(Kind), Is = (int)MomentKind.MonsterBeaten)] public int What;
+        public bool Alone;
     }
 
     public sealed class SideStats
@@ -49,37 +50,31 @@ namespace AgeOfVillages.Sim
         public int IdleGoldTicks;
         /// <summary>Ticks any of the town's food, wood or gold was at its storage limit (haulers waiting).</summary>
         public int FullStoreTicks;
-        /// <summary>For each trail, ticks the enemy had soldiers on it and this side none.</summary>
-        public int[] EmptyTrail = new int[0];
     }
 
     /// <summary>The "summary" block of defs.json: what is worth telling on the end page (see <see cref="MatchRecap"/>).</summary>
     [Serializable]
     public class SummaryRules
     {
-        /// <summary>Gold that counts as lying unspent, and for how long before it is worth telling.</summary>
-        public int idleGold, idleSeconds;
-        /// <summary>Full stores worth telling, in seconds.</summary>
-        public int fullSeconds;
+        /// <summary>Gold that counts as lying unspent.</summary>
+        public int idleGold;
+        /// <summary>Unspent gold and full stores are worth telling from so many percent of the match on.</summary>
+        public int longPercent;
         /// <summary>How much later than the enemy's the first soldiers marched, worth telling, in seconds.</summary>
         public int lateSeconds;
-        /// <summary>A trail without soldiers worth telling when a tower fell there, in seconds.</summary>
-        public int emptyTrailSeconds;
-        /// <summary>So many percent more soldiers of theirs, or so many more of our heroes fallen, are worth telling.</summary>
-        public int moreSoldiersPercent, moreFallen;
+        /// <summary>So many percent more than the other side, or so many more of our heroes fallen, are worth telling.</summary>
+        public int morePercent, moreFallen;
         /// <summary>A big fight: at least this many heroes fell within so many ticks.</summary>
         public int fightHeroes, fightTicks;
     }
 
     public static class MatchStats
     {
-        const int TrailTicks = 10;
-
         internal static void Init(MatchState s, GameDefs d)
         {
             var st = s.Stats;
             st.Sides = new SideStats[s.Players.Length];
-            for (int i = 0; i < st.Sides.Length; i++) st.Sides[i] = new SideStats { EmptyTrail = new int[Lanes.Count(s.Map)] };
+            for (int i = 0; i < st.Sides.Length; i++) st.Sides[i] = new SideStats();
             st.ToHeroes = new int[s.Heroes.Length];
             st.ToBuildings = new int[s.Heroes.Length];
         }
@@ -90,9 +85,16 @@ namespace AgeOfVillages.Sim
             return sides != null && player >= 0 && player < sides.Length ? sides[player] : null;
         }
 
-        internal static void Note(MatchState s, MomentKind kind, int side, int what, int lane = 0)
+        internal static void Note(MatchState s, MomentKind kind, int side, int what, int lane = 0, bool alone = false)
         {
-            s.Stats.Moments.Add(new Moment { Tick = s.Tick + 1, Kind = kind, Side = side, What = what, Lane = lane });
+            s.Stats.Moments.Add(new Moment { Tick = s.Tick + 1, Kind = kind, Side = side, What = what, Lane = lane, Alone = alone });
+        }
+
+        /// <summary>This building has just fallen: noted if it is a trail's tower.</summary>
+        internal static void TowerFell(MatchState s, GameDefs d, Building b)
+        {
+            int tier = d.buildings[b.Def].laneTier;
+            if (tier > 0) Note(s, MomentKind.TowerFell, b.Owner, tier, b.Lane, !s.Units.Exists(u => u.Owner == b.Owner && u.Lane == b.Lane && !u.IsHero && u.Hp > 0));
         }
 
         /// <summary>A hero of the side has just died.</summary>
@@ -167,17 +169,6 @@ namespace AgeOfVillages.Sim
             st.GoldBefore = pl.Gold;
             if (d.summary != null && pl.Gold >= d.summary.idleGold * 1000L) st.IdleGoldTicks++;
             if (EconSystem.AnyFull(s, d, p)) st.FullStoreTicks++;
-            if (s.Tick % TrailTicks != 0) return;
-            for (int l = 0; l < st.EmptyTrail.Length; l++)
-                if (OnTrail(s, p, l, true) && !OnTrail(s, p, l, false)) st.EmptyTrail[l] += TrailTicks;
-        }
-
-        // Whether soldiers of the side, or of its enemies, are on the trail.
-        static bool OnTrail(MatchState s, int player, int lane, bool enemies)
-        {
-            foreach (var u in s.Units)
-                if (u.Lane == lane && !u.IsHero && u.Hp > 0 && u.Owner != Camps.Neutral && (enemies ? Sides.Hostile(s, u.Owner, player) : u.Owner == player)) return true;
-            return false;
         }
     }
 }

@@ -43,7 +43,9 @@
 .end-items .tier-1, .end-items .tier-2, .end-items .tier-3 { opacity: 1; }
 .end-page .end-name { flex-grow: 1; flex-basis: 0; color: var(--w-dim); white-space: normal; }
 .end-page .end-value { width: 152px; -unity-text-align: middle-center; white-space: normal; }
-.end-page .end-tip { font-size: 16px; white-space: normal; margin-top: 8px; }
+.end-page .end-tip, .end-page .end-won { font-size: 16px; white-space: normal; margin-top: 8px; }
+.end-page .end-good { color: var(--w-good); }
+.end-page .end-head--next { margin-top: 16px; }
 
 /* With larger texts ("big-text" on the root) the screen is down to 1280x720 of these units. */
 .big-text .end-card--page { width: 1264px; padding: 20px 16px; }

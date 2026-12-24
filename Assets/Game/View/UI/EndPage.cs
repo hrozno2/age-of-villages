@@ -8,7 +8,7 @@ namespace AgeOfVillages.View
 {
     /// <summary>
     /// What the end screen tells between its title and its buttons: what decided the match, the moments that turned it, who
-    /// did well, the two towns side by side and what to do differently next time. The picks are the sim's
+    /// did well, the two towns side by side, what won it and what to do differently next time. The picks are the sim's
     /// (<see cref="MatchRecap"/>), the words are here, the look is EndPage.uss. Filled once, when the match ends.
     /// </summary>
     public static class EndPage
@@ -45,7 +45,10 @@ namespace AgeOfVillages.View
             var towns = HudArt.Box("end-box end-towns", side, "end-summary-table");
             if (s.Players.Length > 2) FiveTowns(towns, s, d, me); else TwoTowns(towns, s, d, me);
             var next = HudArt.Box("end-box end-next", side, "end-next");
-            HudArt.Text("Next time", "end-head", next);
+            var good = MatchRecap.WhatWonIt(s, d, me);
+            if (good.Count > 0) HudArt.Text("What won it", "end-head end-good", next);
+            foreach (var t in good) HudArt.Text(Words(s, d, me, t), "end-won", next);
+            HudArt.Text("Next time", good.Count > 0 ? "end-head end-head--next" : "end-head", next);
             foreach (var t in MatchRecap.Tips(s, d, me)) HudArt.Text(Words(s, d, me, t), "end-tip", next);
         }
 
@@ -74,18 +77,11 @@ namespace AgeOfVillages.View
             var m = p.At;
             string who = m.Side == me ? "You" : two ? "They" : SiegeHud.Name(s, d, m.Side, me);
             if (m.Kind == MomentKind.HallGrown) return who + " reached\nTown Hall level " + m.What;
-            if (m.Kind == MomentKind.MonsterBeaten) return who + " beat\n" + Monster(d, m.What);
             string tower = "an " + (m.What > 1 ? "inner" : "outer") + " tower";
             return two ? who + " lost " + tower + "\non the " + StreamActions.LaneName(m.Lane) : who + " lost\n" + tower;
         }
 
-        static string Monster(GameDefs d, int kind)
-        {
-            foreach (var u in d.lane.campUnits) if (u.id == d.lane.campKinds[kind].unit) return u.name.Replace("The ", "the ");
-            return "a great monster";
-        }
-
-        // ---- The heroes, ours on top; the best number of a column stands out ----
+        // ---- The heroes, ours on top; the best of each side stand out ----
 
         static void Heroes(VisualElement table, MatchState s, GameDefs d, int me)
         {
@@ -94,16 +90,18 @@ namespace AgeOfVillages.View
             for (int c = 0; c < Columns.Length; c++) HudArt.Text(Columns[c], Cell(c), head);
             HudArt.Text("Items", "end-items", head);
 
-            var shown = new List<HeroState>();
-            foreach (int side in new[] { me, Sides.Rival(s, me) }) foreach (var h in s.Heroes) if (h.Owner == side) shown.Add(h);
-            var best = new int[Columns.Length];
-            foreach (var h in shown) for (int c = 0; c < best.Length; c++) best[c] = Mathf.Max(best[c], Value(s, h, c));
+            Team(table, s, d, me, true);
+            Team(table, s, d, Sides.Rival(s, me), false);
+        }
 
-            for (int i = 0; i < shown.Count; i++)
+        static void Team(VisualElement table, MatchState s, GameDefs d, int side, bool ours)
+        {
+            HudArt.Text(ours ? "Your heroes" : "Their heroes", "end-head " + (ours ? "end-us" : "end-them"), table);
+            var best = new int[Columns.Length];
+            foreach (var h in s.Heroes) for (int c = 0; c < best.Length; c++) if (h.Owner == side) best[c] = Mathf.Max(best[c], Value(s, h, c));
+            foreach (var h in s.Heroes)
             {
-                var h = shown[i];
-                bool ours = h.Owner == me;
-                if (i == 0 || shown[i - 1].Owner != h.Owner) HudArt.Text(ours ? "Your heroes" : "Their heroes", "end-head " + (ours ? "end-us" : "end-them"), table);
+                if (h.Owner != side) continue;
                 var row = HudArt.Box("end-row", table, "end-hero-" + h.Index);
                 var who = HudArt.Box("end-hero", row);
                 var face = new HeroPortrait(ours, "portrait--small");
@@ -158,8 +156,8 @@ namespace AgeOfVillages.View
             head[1].AddToClassList("end-us"); head[2].AddToClassList("end-them");
             Row(table, "Play style", PlayStyle(s, d, me), PlayStyle(s, d, them));
             Compare(table, "Town Hall level", TownTech.HallTier(s, me), TownTech.HallTier(s, them));
+            Compare(table, "People in town", s.Players[me].Population, s.Players[them].Population);
             Compare(table, "Towers taken", MatchRecap.TowersTaken(s, d, me), MatchRecap.TowersTaken(s, d, them));
-            Compare(table, "Great monsters beaten", s.Lane.BossKills[me], s.Lane.BossKills[them]);
             if (!MatchRecap.Whole(s)) return; // an older save did not count these
             SideStats a = MatchStats.Of(s, me), b = MatchStats.Of(s, them);
             Compare(table, "Gold earned", a.GoldEarned / 1000, b.GoldEarned / 1000);
@@ -201,7 +199,7 @@ namespace AgeOfVillages.View
             return row;
         }
 
-        // ---- Next time ----
+        // ---- What won it, and next time ----
 
         static string Words(MatchState s, GameDefs d, int me, Tip t)
         {
@@ -209,7 +207,7 @@ namespace AgeOfVillages.View
             switch (t.Kind)
             {
                 case TipKind.PlayStyle: return "You never picked a play style. Click the glowing Play Style button at the start and take one of the three: it decides your soldiers and your heroes' gear.";
-                case TipKind.EmptyTrail: return "For " + mine + " none of your soldiers were on the " + StreamActions.LaneName(t.Lane) + " while theirs were, and you lost " + Count(t.Theirs, "tower", "towers") + " there. Send some with the trail buttons at the bottom right.";
+                case TipKind.EmptyTrail: return "At " + mine + " your tower on the " + StreamActions.LaneName(t.Lane) + " fell while none of your soldiers were there. Send some with the trail buttons at the bottom right.";
                 case TipKind.NoItems:
                     return t.Theirs == 0 ? "Your heroes had no gear at the end, theirs did. Keep some gold for the Hero Shop: it makes gear by itself."
                         : "Your heroes had no gear. The Hero Shop opens when a town has " + t.Theirs + " people, and yours had " + t.Mine + "." + (t.Theirs > s.Players[me].PopulationCap ? " Build Houses early." : "");
@@ -220,6 +218,12 @@ namespace AgeOfVillages.View
                 case TipKind.FewSoldiers: return "They sent " + Count(t.Theirs, "soldier", "soldiers") + ", you sent " + Number(t.Mine) + ". Build more soldier buildings, and build them sooner.";
                 case TipKind.HeroesFell: return "Your heroes fell " + Count(t.Mine, "time", "times") + ", theirs " + t.Theirs + ". They fight on their own: send soldiers down their trails and get them gear.";
                 case TipKind.GaveUp: return "You gave up with every tower still standing. Nothing was lost yet: fight on a little longer.";
+                case TipKind.CameBack: return "You were " + t.Theirs + " towers behind at " + mine + " and still won.";
+                case TipKind.MoreTowers: return "You took " + Count(t.Mine, "tower", "towers") + ", they took " + Number(t.Theirs) + ".";
+                case TipKind.HeroesStood: return "Their heroes fell " + Count(t.Mine, "time", "times") + ", yours " + Number(t.Theirs) + ".";
+                case TipKind.MoreGear: return "Your heroes had more gear: " + Count(t.Mine, "item", "items") + ", theirs had " + Number(t.Theirs) + ".";
+                case TipKind.MoreGold: return "You earned more gold: " + Number(t.Mine) + ", they earned " + Number(t.Theirs) + ".";
+                case TipKind.MoreSoldiers: return "You sent more soldiers: " + Number(t.Mine) + ", they sent " + Number(t.Theirs) + ".";
                 default: return "No big mistake this time. Try another of the three play styles.";
             }
         }

@@ -46,12 +46,11 @@ namespace AgeOfVillages.Sim.Tests
                 var own = s.Heroes.Where(h => h.Owner == p).ToList();
                 long toHeroes = own.Sum(h => (long)s.Stats.ToHeroes[h.Index]), toBuildings = own.Sum(h => (long)s.Stats.ToBuildings[h.Index]);
                 Console.WriteLine("side " + p + (Sides.Won(s, p) ? " won" : " lost") + " at " + s.Tick / 600 + ":" + s.Tick / 10 % 60 + ", sent " + st.SoldiersSent + ", lost " + MatchRecap.SoldiersLost(s, p) + ", towers taken " + MatchRecap.TowersTaken(s, d, p)
-                    + ", heroes fallen " + Count(s, MomentKind.HeroFell, p) + ", monsters " + s.Lane.BossKills[p] + ", gold " + st.GoldEarned / 1000 + ", idle gold " + st.IdleGoldTicks / 10 + " s, full stores " + st.FullStoreTicks / 10 + " s, empty trails " + string.Join("/", st.EmptyTrail.Select(x => x / 10))
-                    + " s, to heroes " + toHeroes + " of " + heroesLost[1 - p] + ", to buildings " + toBuildings + " of " + buildingsLost[1 - p] + ", tips " + string.Join(" ", MatchRecap.Tips(s, d, p).Select(t => t.Kind)));
+                    + ", heroes fallen " + Count(s, MomentKind.HeroFell, p) + ", gold " + st.GoldEarned / 1000 + ", idle gold " + st.IdleGoldTicks / 10 + " s, full stores " + st.FullStoreTicks / 10
+                    + " s, to heroes " + toHeroes + " of " + heroesLost[1 - p] + ", to buildings " + toBuildings + " of " + buildingsLost[1 - p] + ", tips " + Say(MatchRecap.Tips(s, d, p)) + ", what won it " + Say(MatchRecap.WhatWonIt(s, d, p)));
                 Assert.AreEqual(sent[p], st.SoldiersSent, "soldiers");
                 Assert.That(MatchRecap.SoldiersLost(s, p), Is.InRange(1, sent[p]));
                 Assert.AreEqual(MatchRecap.TowersTaken(s, d, 1 - p), Count(s, MomentKind.TowerFell, p), "towers");
-                Assert.AreEqual(s.Lane.BossKills[p], Count(s, MomentKind.MonsterBeaten, p), "great monsters");
                 Assert.AreEqual(TownTech.HallTier(s, p) - 1, Count(s, MomentKind.HallGrown, p), "Town Hall levels");
                 Assert.AreEqual(own.Sum(h => KillCredit.Deaths(s, h)), Count(s, MomentKind.HeroFell, p), "heroes fallen");
                 Assert.Greater(st.GoldEarned, Math.Max(0, s.Players[p].Gold - d.rules.startGold * 1000));
@@ -59,8 +58,10 @@ namespace AgeOfVillages.Sim.Tests
                 Assert.That(toHeroes, Is.InRange(1, heroesLost[1 - p] * 11 / 10), "damage to heroes");
                 Assert.That(toBuildings, Is.InRange(1, buildingsLost[1 - p] * 11 / 10), "damage to buildings");
             }
-            foreach (var t in MatchRecap.TurningPoints(s, d, 0)) Console.WriteLine(t.At.Tick / 600 + ":" + t.At.Tick / 10 % 60 + " " + (t.Fight ? "fight " + t.Ours + " to " + t.Theirs : t.At.Kind + " side " + t.At.Side + " trail " + t.At.Lane + " what " + t.At.What) + (t.Good ? " good" : ""));
+            foreach (var t in MatchRecap.TurningPoints(s, d, 0)) Console.WriteLine(t.At.Tick / 600 + ":" + t.At.Tick / 10 % 60 + " " + (t.Fight ? "fight " + t.Ours + " to " + t.Theirs : t.At.Kind + " side " + t.At.Side + " trail " + t.At.Lane + " what " + t.At.What + (t.At.Alone ? " alone" : "")) + (t.Good ? " good" : ""));
         }
+
+        static string Say(List<Tip> tips) { return string.Join(" ", tips.Select(t => t.Kind + ":" + t.Mine + "/" + t.Theirs)); }
 
         [Test]
         public void OneHitCountsWhatItTakes()
@@ -92,22 +93,30 @@ namespace AgeOfVillages.Sim.Tests
         }
 
         [Test]
-        public void AnEmptyTrailAndIdleGoldAreTimed()
+        public void ATowerThatFallsAloneIsRemembered()
         {
             var m = Quiet();
             var s = m.State;
             Put(m, 1, 2);
+            Put(m, 0, 1);
+            foreach (var b in s.Buildings) if (b.Owner == 0 && b.Lane > 0 && m.Defs.buildings[b.Def].laneTier == 1) b.Hp = 0;
+            TestWorld.Run(m, 1);
+            var fell = s.Stats.Moments.FindAll(x => x.Kind == MomentKind.TowerFell);
+            Assert.AreEqual("1 False, 2 True", string.Join(", ", fell.OrderBy(x => x.Lane).Select(x => x.Lane + " " + x.Alone)), "a soldier of ours stood on the Middle trail only");
+        }
+
+        [Test]
+        public void IdleGoldIsTimed()
+        {
+            var m = Quiet();
+            var s = m.State;
             s.Players[0].Gold = 2000000;
+            Put(m, 0, 2);
             TestWorld.Run(m, 200);
             var st = MatchStats.Of(s, 0);
-            Assert.AreEqual(200, st.EmptyTrail[2], "their soldier alone on the South trail");
-            Assert.AreEqual(0, st.EmptyTrail[0] + st.EmptyTrail[1]);
             Assert.AreEqual(200, st.IdleGoldTicks);
             Assert.AreEqual(0, MatchStats.Of(s, 1).IdleGoldTicks);
             Assert.Less(st.GoldEarned, 1000000, "what the town began with is not earned");
-            Put(m, 0, 2);
-            TestWorld.Run(m, 200);
-            Assert.AreEqual(200, st.EmptyTrail[2], "one of ours is there now");
             Assert.AreEqual(1, st.SoldiersSent);
         }
 
@@ -131,7 +140,7 @@ namespace AgeOfVillages.Sim.Tests
             Assert.AreEqual(Counts(live.Match.State), Counts(loaded.Match.State));
             Assert.IsTrue(MatchRecap.Whole(loaded.Match.State));
 
-            var keys = new[] { "Watched", "ToHeroes", "ToBuildings", "Moments", "NextSoldier", "SoldiersSent", "GoldEarned", "GoldBefore", "IdleGoldTicks", "EmptyTrail" };
+            var keys = new[] { "Watched", "ToHeroes", "ToBuildings", "Moments", "NextSoldier", "SoldiersSent", "GoldEarned", "GoldBefore", "IdleGoldTicks" };
             var lines = new List<string>();
             bool list = false;
             foreach (var line in text.Split('\n'))
@@ -165,8 +174,8 @@ namespace AgeOfVillages.Sim.Tests
         {
             var st = s.Stats;
             return st.Watched + " " + st.NextSoldier + " " + string.Join(",", st.ToHeroes) + " " + string.Join(",", st.ToBuildings)
-                + " " + string.Join(",", st.Moments.Select(m => m.Tick + ":" + m.Kind + m.Side + "/" + m.Lane + "/" + m.What))
-                + " " + string.Join(",", st.Sides.Select(x => x.SoldiersSent + "/" + x.GoldEarned + "/" + x.IdleGoldTicks + "/" + x.FullStoreTicks + "/" + string.Join("-", x.EmptyTrail)));
+                + " " + string.Join(",", st.Moments.Select(m => m.Tick + ":" + m.Kind + m.Side + "/" + m.Lane + "/" + m.What + m.Alone))
+                + " " + string.Join(",", st.Sides.Select(x => x.SoldiersSent + "/" + x.GoldEarned + "/" + x.IdleGoldTicks + "/" + x.FullStoreTicks));
         }
 
         [Test]
@@ -180,21 +189,41 @@ namespace AgeOfVillages.Sim.Tests
             Add(5, MomentKind.HallGrown, 1, 2);
             Add(6, MomentKind.TowerFell, 0, 1);
             Add(7, MomentKind.HallGrown, 0, 2);
-            Add(8, MomentKind.MonsterBeaten, 0, 0);
+            Add(8, MomentKind.TowerFell, 0, 1, 2);
             Add(9, MomentKind.TowerFell, 1, 1, 1);
-            Add(10, MomentKind.TowerFell, 0, 1, 2);
+            Add(10, MomentKind.TowerFell, 0, 2, 2);
             for (int i = 0; i < 3; i++) Add(12, MomentKind.HeroFell, 0, 0);
             Add(12, MomentKind.HeroFell, 1, 0);
-            Add(13, MomentKind.MonsterBeaten, 1, 0);
             Add(14, MomentKind.HallGrown, 1, 3);
-            Add(15, MomentKind.TowerFell, 0, 2, 2);
-            var line = MatchRecap.TurningPoints(s, m.Defs, 0);
-            Assert.AreEqual("5 HallGrown 1, 6 TowerFell 0, 9 TowerFell 1, 12 fight 3-1, 13 MonsterBeaten 1, 15 TowerFell 0",
-                string.Join(", ", line.Select(t => t.At.Tick / 600 + " " + (t.Fight ? "fight " + t.Ours + "-" + t.Theirs : t.At.Kind + " " + t.At.Side))));
-            Assert.AreEqual("False,False,True,False,False,False", string.Join(",", line.Select(t => t.Good)));
-            var other = MatchRecap.TurningPoints(s, m.Defs, 1);
-            Assert.AreEqual("True,True,False,True,True,True", string.Join(",", other.Select(t => t.Good)), "the other side sees it the other way round");
-            Assert.AreEqual("1-3", other[3].Ours + "-" + other[3].Theirs);
+            Add(15, MomentKind.TowerFell, 1, 2, 1);
+            string Line(int me) { return string.Join(", ", MatchRecap.TurningPoints(s, m.Defs, me).Select(t => t.At.Tick / 600 + " " + (t.Fight ? "fight " + t.Ours + "-" + t.Theirs : t.At.Kind + " " + t.At.Side) + (t.Good ? " good" : ""))); }
+            s.Winner = Winner.Player1;
+            Assert.AreEqual("5 HallGrown 1, 6 TowerFell 0, 7 HallGrown 0 good, 9 TowerFell 1 good, 10 TowerFell 0, 12 fight 3-1", Line(0), "the loser's last inner tower opened its town");
+            Assert.AreEqual("5 HallGrown 1 good, 6 TowerFell 0 good, 7 HallGrown 0, 9 TowerFell 1, 10 TowerFell 0 good, 12 fight 1-3 good", Line(1), "the other side sees it the other way round");
+            s.Winner = Winner.Player0;
+            Assert.AreEqual("5 HallGrown 1, 6 TowerFell 0, 7 HallGrown 0 good, 9 TowerFell 1 good, 12 fight 3-1, 15 TowerFell 1 good", Line(0));
+        }
+
+        [Test]
+        public void TheWinnerHearsWhatWonIt()
+        {
+            var m = Quiet();
+            var s = m.State; var d = m.Defs;
+            TestWorld.Run(m, 10);
+            MatchStats.Of(s, 0).SoldiersSent = 200; MatchStats.Of(s, 1).SoldiersSent = 100;
+            MatchStats.Of(s, 0).GoldEarned = 1300000; MatchStats.Of(s, 1).GoldEarned = 1000000;
+            Assert.IsEmpty(MatchRecap.WhatWonIt(s, d, 0), "nobody has won yet");
+            s.Winner = Winner.Player0;
+            Assert.AreEqual("MoreSoldiers:200/100 MoreGold:1300/1000", Say(MatchRecap.WhatWonIt(s, d, 0)), "the furthest ahead first");
+            Assert.AreEqual(1, MatchRecap.Tips(s, d, 0).Count, "and one thing for next time");
+            Assert.IsEmpty(MatchRecap.WhatWonIt(s, d, 1));
+            MatchStats.Of(s, 1).GoldEarned = 1100000;
+            Assert.AreEqual("MoreSoldiers:200/100", Say(MatchRecap.WhatWonIt(s, d, 0)), "a little more is not worth telling");
+
+            foreach (int side in new[] { 0, 0, 1, 0, 0, 1 }) s.Stats.Moments.Add(new Moment { Tick = 600 * (s.Stats.Moments.Count + 1), Kind = MomentKind.TowerFell, Side = side, What = 1 });
+            Assert.AreEqual("CameBack:3000/3 MoreSoldiers:200/100", Say(MatchRecap.WhatWonIt(s, d, 0)), "three towers behind after the fifth");
+            s.Stats.Watched--;
+            Assert.IsEmpty(MatchRecap.WhatWonIt(s, d, 0), "counts of half a match prove nothing");
         }
 
         [Test]
@@ -215,17 +244,19 @@ namespace AgeOfVillages.Sim.Tests
             CollectionAssert.AreEqual(new[] { TipKind.WellPlayed }, Tips(m), "counts of half a match prove nothing");
             s.Stats.Watched++;
 
-            MatchStats.Of(s, 0).IdleGoldTicks = 5000;
+            MatchStats.Of(s, 0).IdleGoldTicks = 2;
+            CollectionAssert.AreEqual(new[] { TipKind.FewSoldiers }, Tips(m), "a fifth of the match is not long");
+            MatchStats.Of(s, 0).IdleGoldTicks = 3;
             CollectionAssert.AreEqual(new[] { TipKind.IdleGold, TipKind.FewSoldiers }, Tips(m));
             s.Heroes.First(h => h.Owner == 1).Items.Add(0);
             CollectionAssert.AreEqual(new[] { TipKind.NoItems, TipKind.IdleGold }, Tips(m), "at most two, the most basic first");
 
-            MatchStats.Of(s, 0).EmptyTrail[2] = 5000; MatchStats.Of(s, 0).EmptyTrail[1] = 2000;
-            CollectionAssert.DoesNotContain(Tips(m), TipKind.EmptyTrail, "every tower on it still stands");
-            s.Buildings.RemoveAll(b => b.Owner == 0 && b.Lane == 2 && d.buildings[b.Def].laneTier == 1);
+            void Fell(int tick, int side, int lane, bool alone) { s.Stats.Moments.Add(new Moment { Tick = tick, Kind = MomentKind.TowerFell, Side = side, Lane = lane, What = 1, Alone = alone }); }
+            Fell(100, 0, 0, false); Fell(200, 1, 1, true);
+            CollectionAssert.DoesNotContain(Tips(m), TipKind.EmptyTrail, "soldiers of ours were there; the other was theirs");
+            Fell(300, 0, 2, true); Fell(400, 0, 1, true);
             CollectionAssert.AreEqual(new[] { TipKind.EmptyTrail, TipKind.NoItems }, Tips(m));
-            Assert.AreEqual(2, MatchRecap.Tips(s, d, 0)[0].Lane);
-            Assert.AreEqual(1, MatchRecap.Tips(s, d, 0)[0].Theirs, "one tower lost there");
+            Assert.AreEqual("300 on 2", MatchRecap.Tips(s, d, 0)[0].Mine + " on " + MatchRecap.Tips(s, d, 0)[0].Lane, "the first of them");
             MatchStats.Of(s, 1).FirstSoldiersTick = 900; MatchStats.Of(s, 0).FirstSoldiersTick = 3000;
             CollectionAssert.AreEqual(new[] { TipKind.LateSoldiers, TipKind.EmptyTrail }, Tips(m), "having soldiers comes before where they go");
         }

@@ -16,9 +16,13 @@ namespace AgeOfVillages.Sim
         internal int Rank;
     }
 
-    public enum TipKind : byte { PlayStyle, LateSoldiers, EmptyTrail, NoItems, IdleGold, SmallHall, FullStores, FewSoldiers, HeroesFell, GaveUp, WellPlayed }
+    public enum TipKind : byte
+    {
+        PlayStyle, LateSoldiers, EmptyTrail, NoItems, IdleGold, SmallHall, FullStores, FewSoldiers, HeroesFell, GaveUp, WellPlayed, // next time
+        CameBack, MoreTowers, HeroesStood, MoreGear, MoreGold, MoreSoldiers // what won it
+    }
 
-    /// <summary>Something to do differently next time. Mine and Theirs are the two numbers it is about (see <see cref="MatchRecap.Tips"/>).</summary>
+    /// <summary>One line of advice or praise. Mine and Theirs are the two numbers it is about (see <see cref="MatchRecap"/>).</summary>
     public struct Tip
     {
         public TipKind Kind;
@@ -26,8 +30,8 @@ namespace AgeOfVillages.Sim
     }
 
     /// <summary>
-    /// The end page's picks from a finished match: the moments that turned it, what each town did, and what to do
-    /// differently. It only reads. The words are the view's (EndPage); the limits are the "summary" block of defs.json.
+    /// The end page's picks from a finished match: the moments that turned it, what won it, and what to do differently. It
+    /// only reads. The words are the view's (EndPage); the limits are the "summary" block of defs.json.
     /// </summary>
     public static class MatchRecap
     {
@@ -51,24 +55,24 @@ namespace AgeOfVillages.Sim
 
         /// <summary>
         /// At most six moments that turned the match, in the order they happened. The big fight comes first, then the first
-        /// tower each side lost and the last inner one, the last great monster, and each side's first Town Hall upgrade; other
-        /// monsters and towers fill the places left.
+        /// tower each side lost and the last inner one the loser lost, then each side's first Town Hall upgrade; other towers
+        /// fill the places left.
         /// </summary>
         public static List<TurningPoint> TurningPoints(MatchState s, GameDefs d, int me)
         {
-            var all = s.Stats.Moments;
             var found = new List<TurningPoint>();
             if (BigFight(s, d, me, out var fight)) found.Add(fight);
-            var ourTower = all.Find(m => m.Kind == MomentKind.TowerFell && !Sides.Hostile(s, m.Side, me));
-            var theirTower = all.Find(m => m.Kind == MomentKind.TowerFell && Sides.Hostile(s, m.Side, me));
-            var lastTower = all.FindLast(m => m.Kind == MomentKind.TowerFell && m.What > 1);
-            var lastMonster = all.FindLast(m => m.Kind == MomentKind.MonsterBeaten);
-            foreach (var m in all)
+            bool won = Sides.Won(s, me);
+            var towers = s.Stats.Moments.FindAll(m => m.Kind == MomentKind.TowerFell);
+            var ourTower = towers.Find(m => !Sides.Hostile(s, m.Side, me));
+            var theirTower = towers.Find(m => Sides.Hostile(s, m.Side, me));
+            var lastTower = towers.FindLast(m => m.What > 1 && Sides.Hostile(s, m.Side, me) == won);
+            foreach (var m in s.Stats.Moments)
             {
                 bool hall = m.Kind == MomentKind.HallGrown;
                 if (m.Kind == MomentKind.HeroFell || (hall && (m.What != 2 || (m.Side != me && m.Side != Sides.Rival(s, me))))) continue;
-                int rank = m == ourTower || m == theirTower || m == lastTower ? 1 : m == lastMonster ? 2 : hall ? 3 : m.Kind == MomentKind.MonsterBeaten ? 4 : 5;
-                found.Add(new TurningPoint { At = m, Rank = rank, Good = Sides.Hostile(s, m.Side, me) == (m.Kind == MomentKind.TowerFell) });
+                int rank = m == ourTower || m == theirTower || m == lastTower ? 1 : hall ? 2 : 3;
+                found.Add(new TurningPoint { At = m, Rank = rank, Good = Sides.Hostile(s, m.Side, me) != hall });
             }
             found.Sort((a, b) => a.Rank != b.Rank ? a.Rank.CompareTo(b.Rank) : a.At.Tick.CompareTo(b.At.Tick));
             if (found.Count > MostPoints) found.RemoveRange(MostPoints, found.Count - MostPoints);
@@ -91,34 +95,67 @@ namespace AgeOfVillages.Sim
             return fight.Fight && fight.Ours + fight.Theirs >= d.summary.fightHeroes;
         }
 
+        // ---- What won it ----
+
+        /// <summary>
+        /// After a win over one town, at most two things this side did better: first that it came back from two or more towers
+        /// behind (Mine: when, Theirs: how many), then what it was the furthest ahead in.
+        /// </summary>
+        public static List<Tip> WhatWonIt(MatchState s, GameDefs d, int me)
+        {
+            var good = new List<Tip>();
+            if (s.Players.Length != 2 || !Sides.Won(s, me)) return good;
+            int them = Sides.Rival(s, me);
+            void Add(TipKind kind, int mine, int theirs) { if (mine * 100L > theirs * (100L + d.summary.morePercent)) good.Add(new Tip { Kind = kind, Mine = mine, Theirs = theirs }); }
+            Add(TipKind.MoreTowers, TowersTaken(s, d, me), TowersTaken(s, d, them));
+            Add(TipKind.HeroesStood, Fallen(s, them), Fallen(s, me));
+            Add(TipKind.MoreGear, MatchStats.Items(s, me), MatchStats.Items(s, them));
+            bool whole = Whole(s);
+            if (whole) Add(TipKind.MoreGold, MatchStats.Of(s, me).GoldEarned / 1000, MatchStats.Of(s, them).GoldEarned / 1000);
+            if (whole) Add(TipKind.MoreSoldiers, MatchStats.Of(s, me).SoldiersSent, MatchStats.Of(s, them).SoldiersSent);
+            long Ahead(Tip t) { return (t.Mine + 1) * 1000L / (t.Theirs + 1); }
+            good.Sort((x, y) => Ahead(x) != Ahead(y) ? Ahead(y).CompareTo(Ahead(x)) : x.Kind.CompareTo(y.Kind));
+
+            int behind = 0, most = 0, when = 0;
+            foreach (var m in s.Stats.Moments)
+            {
+                if (m.Kind != MomentKind.TowerFell) continue;
+                behind += m.Side == me ? 1 : -1;
+                if (behind > most) { most = behind; when = m.Tick; }
+            }
+            if (whole && most >= 2) good.Insert(0, new Tip { Kind = TipKind.CameBack, Mine = when, Theirs = most });
+            if (good.Count > MostTips) good.RemoveRange(MostTips, good.Count - MostTips);
+            return good;
+        }
+
         // ---- What to do differently ----
 
         /// <summary>
-        /// One or two things to do differently next time, the most basic first; each is true of this match. What compares
-        /// the two towns is left out of the final battle, where the city is no town like the others.
+        /// One or two things to do differently next time, the most basic first; each is true of this match. The winner gets
+        /// one. What compares the two towns is left out of the final battle, where the city is no town like the others.
         /// </summary>
         public static List<Tip> Tips(MatchState s, GameDefs d, int me)
         {
             var r = d.summary;
             var tips = new List<Tip>();
-            void Add(bool so, TipKind kind, int mine = 0, int theirs = 0, int lane = 0) { if (so && tips.Count < MostTips) tips.Add(new Tip { Kind = kind, Mine = mine, Theirs = theirs, Lane = lane }); }
+            int most = Sides.Won(s, me) ? 1 : MostTips;
+            void Add(bool so, TipKind kind, int mine = 0, int theirs = 0, int lane = 0) { if (so && tips.Count < most) tips.Add(new Tip { Kind = kind, Mine = mine, Theirs = theirs, Lane = lane }); }
 
             bool two = s.Players.Length == 2, whole = Whole(s); // an older save knows no soldiers and called less gold idle
             int them = Sides.Rival(s, me), fell = Fallen(s, me), theyFell = Fallen(s, them), hall = TownTech.HallTier(s, them);
             SideStats a = MatchStats.Of(s, me), b = MatchStats.Of(s, them);
             int late = (a.FirstSoldiersTick < 0 ? s.Tick : a.FirstSoldiersTick) - b.FirstSoldiersTick;
-            int trail = 0; // the one that stood empty the longest
-            for (int l = 1; l < a.EmptyTrail.Length; l++) if (a.EmptyTrail[l] > a.EmptyTrail[trail]) trail = l;
-            int lost = Stream.FallenTowers(s, d, them, trail);
+            bool Long(int ticks) { return ticks * 100L > s.Tick * (long)r.longPercent; }
+            var alone = s.Stats.Moments.Find(m => m.Alone && m.Side == me); // the first tower that fell with no soldier of ours on its trail
 
             Add(BuildBoard.CanPickBuild(s, d, me), TipKind.PlayStyle);
             Add(two && b.FirstSoldiersTick >= 0 && late >= r.lateSeconds * 10, TipKind.LateSoldiers, a.FirstSoldiersTick, b.FirstSoldiersTick);
-            Add(two && lost > 0 && a.EmptyTrail[trail] >= r.emptyTrailSeconds * 10, TipKind.EmptyTrail, a.EmptyTrail[trail], lost, trail);
+            if (two && alone != null) Add(true, TipKind.EmptyTrail, alone.Tick, 0, alone.Lane);
             Add(MatchStats.Items(s, me) == 0 && MatchStats.Items(s, them) > 0, TipKind.NoItems, s.Players[me].Population, ShopSystem.OpensAt(s, d, me));
-            Add(whole && a.IdleGoldTicks >= r.idleSeconds * 10, TipKind.IdleGold, a.IdleGoldTicks);
+            Add(whole && Long(a.IdleGoldTicks), TipKind.IdleGold, a.IdleGoldTicks);
             Add(two && TownTech.HallTier(s, me) == 1 && hall > 1, TipKind.SmallHall, 1, hall);
-            Add(a.FullStoreTicks >= r.fullSeconds * 10, TipKind.FullStores, a.FullStoreTicks);
-            Add(two && whole && b.SoldiersSent * 100L > a.SoldiersSent * (100L + r.moreSoldiersPercent), TipKind.FewSoldiers, a.SoldiersSent, b.SoldiersSent);
+            Add(Long(a.FullStoreTicks), TipKind.FullStores, a.FullStoreTicks);
+            Add(two && whole && b.SoldiersSent * 100L > a.SoldiersSent * (100L + r.morePercent), TipKind.FewSoldiers, a.SoldiersSent, b.SoldiersSent);
             Add(two && fell - theyFell >= r.moreFallen, TipKind.HeroesFell, fell, theyFell);
             Add(s.Players[me].Resigned && TowersTaken(s, d, them) == 0, TipKind.GaveUp);
             Add(tips.Count == 0, TipKind.WellPlayed);
