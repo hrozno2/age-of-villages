@@ -65,6 +65,10 @@ namespace AgeOfVillages.View
         /// <summary>People of the stream who exist now and who are drawn now, for tests.</summary>
         public int People { get { int n = 0; foreach (var c in camps) n += c.Walkers.Count; return n; } }
         public int Drawn { get; private set; }
+        /// <summary>What the last frame cost here, without drawing the figures (see UnitViews.LastRenderMs).</summary>
+        public double LastMs { get; private set; }
+        public long LastBytes { get; private set; }
+        readonly System.Diagnostics.Stopwatch clock = new System.Diagnostics.Stopwatch();
         /// <summary>How many of them at most are drawn at once.</summary>
         public static int Most { get { return FigureStyle.Low ? 16 : 40; } }
 
@@ -494,6 +498,8 @@ namespace AgeOfVillages.View
             if (fresh) Begin(m.State, m.Defs);
             if (cam == null) cam = Camera.main;
             if (people != null && people.gameObject.activeSelf == units.Hidden) people.gameObject.SetActive(!units.Hidden);
+            clock.Restart();
+            long bytes = System.GC.GetAllocatedBytesForCurrentThread();
             float alpha = runner.TickAlpha;
             foreach (var c in camps)
             {
@@ -507,6 +513,8 @@ namespace AgeOfVillages.View
                 }
                 DrawCamp(c, alpha);
             }
+            LastBytes = System.GC.GetAllocatedBytesForCurrentThread() - bytes;
+            LastMs = clock.Elapsed.TotalMilliseconds;
         }
 
         bool OnScreen(Vector3 at)

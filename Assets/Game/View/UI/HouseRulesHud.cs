@@ -133,8 +133,10 @@ namespace AgeOfVillages.View
                 if (held == spotSaid[i]) { spotSince[i] = s.Tick; continue; }
                 if (s.Tick - spotSince[i] < 50) continue;
                 spotSaid[i] = held;
-                string who = side == me ? "Your" : "Their", trail = StreamActions.LaneName(i % lanes);
-                Post(side, held ? (side == me ? "Spot won" : "They hold your tower's spot") : (side == me ? "Spot lost" : "Spot won back"), who + " soldiers for the " + trail + (held ? " start there now" : " start at home again"));
+                bool mine = side == me;
+                string trail = (mine ? "your" : "their") + " soldiers for the " + StreamActions.LaneName(i % lanes);
+                Post(side, held ? (mine ? "Spot won" : "They hold your tower's spot") : (mine ? "Spot lost" : "Spot won back"),
+                    held ? (mine ? "Your" : "Their") + " people set up camp there: " + trail + " now start from it" : "The camp is gone: " + trail + " start at home again");
             }
         }
 

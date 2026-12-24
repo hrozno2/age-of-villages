@@ -341,7 +341,7 @@ namespace AgeOfVillages.View.Tests
             Assert.IsTrue(Enumerable.Range(0, EventFeed.Current.Count).Any(i => EventFeed.Current.TextOf(i).Contains("the spot is yours")), "the log says what it gives");
             yield return SimWait.Ticks(runner, 80);
             Assert.IsTrue(flag.activeSelf, "its flag is up");
-            Assert.IsTrue(Enumerable.Range(0, EventFeed.Current.Count).Any(i => EventFeed.Current.TextOf(i).Contains("start there now")), "the log says it is won");
+            Assert.IsTrue(Enumerable.Range(0, EventFeed.Current.Count).Any(i => EventFeed.Current.TextOf(i).Contains("now start from it")), "the log says it is won");
             for (int f = 0; f < 60; f++) yield return null;
             yield return Shot(hudDoc, "core-spot-after", 1366, 768, true);
             var at = Geo.TileCenter(tower.Origin);
