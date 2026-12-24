@@ -81,7 +81,7 @@ namespace AgeOfVillages.View.Tests
             yield return SimWait.Ticks(runner, 10);
             var groups = root.Q<Button>("soldiers-groups"); var nonstop = root.Q<Button>("soldiers-nonstop");
             Assert.IsTrue(StreamGroups.On(s, me), "a new match starts in Groups");
-            Assert.IsFalse(StreamGroups.On(s, 1 - me), "for the person only");
+            Assert.IsTrue(StreamGroups.On(s, 1 - me), "and so does the computer");
             Assert.IsTrue(groups.ClassListContains("current") && !nonstop.ClassListContains("current"));
             StringAssert.Contains(" s", groups.Q<Label>().text, "with the seconds to the next group");
 

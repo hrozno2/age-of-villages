@@ -222,7 +222,9 @@ namespace AgeOfVillages.Sim.Tests
         [Test]
         public void ASaveFromBeforeTheSwitchGoesOnAsNonstop()
         {
-            var s = new MatchSession(MapLayout.Badlands, 3, 5, 0, TestWorld.LoadDefs(), houseRules: Stream.Id) { BotPlaysHuman = true };
+            var before = TestWorld.LoadDefs();
+            before.houseRules.stream.botGroups = false;
+            var s = new MatchSession(MapLayout.Badlands, 3, 5, 0, before, houseRules: Stream.Id) { BotPlaysHuman = true };
             for (int i = 0; i < 1200; i++) s.Step();
             string text = SaveFile.From(s).Write();
             string old = Regex.Replace(Regex.Replace(text, @"(?m)^\s*Groups=.*\n", ""), @" Waits=\S+", "");
@@ -231,6 +233,17 @@ namespace AgeOfVillages.Sim.Tests
             for (int i = 0; i < 300; i++) back.Step();
             for (int p = 0; p < 2; p++) Assert.IsFalse(StreamGroups.On(back.Match.State, p));
             Assert.IsFalse(back.Match.State.Units.Any(u => u.Waits));
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public void TheComputersTownsStartAsTheDataSays(bool groups)
+        {
+            var d = TestWorld.LoadDefs();
+            d.houseRules.stream.botGroups = groups;
+            var s = new MatchSession(MapLayout.Badlands, 1, 5, 0, d, houseRules: Stream.Id) { BotPlaysHuman = true };
+            for (int i = 0; i < 30; i++) s.Step();
+            for (int p = 0; p < 2; p++) Assert.AreEqual(groups, StreamGroups.On(s.Match.State, p));
         }
 
         // Two computer towns in Groups: nobody waits on a gate or on the rails, and nobody who has left stands still.

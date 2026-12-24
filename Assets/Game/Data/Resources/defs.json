@@ -2968,7 +2968,7 @@
       "allWaitTicks": 1200,
       "groupTicks": 300,
       "groupReach": 9000,
-      "botGroups": false,
+      "botGroups": true,
       "botAllFromTick": 3000,
       "noonTicks": 4800,
       "upgrades": [
