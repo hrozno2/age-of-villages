@@ -237,10 +237,8 @@ namespace AgeOfVillages.View.Tests
         [Test]
         public void NoSizeIsLargerThanTheDisplayAndAWindowLeavesRoom()
         {
-            var display = new Vector2Int(1920, 1080);
-            Assert.AreEqual(display, GameWindow.Largest(display, true));
-            var most = GameWindow.Largest(display, false);
-            Assert.AreEqual(new Vector2Int(1728, 972), most, "nine tenths");
+            var most = GameWindow.LargestWindow(new Vector2Int(1920, 1032)); // 1080 less the task bar
+            Assert.AreEqual(new Vector2Int(1728, 928), most, "nine tenths");
             // From a window dragged to a size of its own: up to the largest, and down to the smallest.
             var at = new Vector2Int(1500, 850);
             for (int i = 0; i < 100; i++)

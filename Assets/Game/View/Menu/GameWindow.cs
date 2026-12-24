@@ -28,17 +28,17 @@ namespace AgeOfVillages.View
 
         // ---------------- Sizes ----------------
 
-        /// <summary>The display the window is on.</summary>
-        static Vector2Int Display { get { var d = Screen.mainWindowDisplayInfo; return new Vector2Int(d.width, d.height); } }
-
-        public static Vector2Int Largest(bool fullscreen) { return Largest(Display, fullscreen); }
-
-        /// <summary>The whole display, or nine tenths of it: then a window's title and edges can be reached, and the
-        /// system's own bars cover none of it.</summary>
-        public static Vector2Int Largest(Vector2Int display, bool fullscreen)
+        /// <summary>The largest size on the display the window is on: all of it, or a window's share of what the system's
+        /// own bars leave free.</summary>
+        public static Vector2Int Largest(bool fullscreen)
         {
-            return fullscreen ? display : new Vector2Int(display.x * 9 / 10, display.y * 9 / 10);
+            var d = Screen.mainWindowDisplayInfo;
+            var display = new Vector2Int(d.width, d.height);
+            return fullscreen ? display : LargestWindow(d.workArea.width > 0 ? d.workArea.size : display);
         }
+
+        /// <summary>Nine tenths: then a window's title and edges can be reached.</summary>
+        public static Vector2Int LargestWindow(Vector2Int free) { return new Vector2Int(free.x * 9 / 10, free.y * 9 / 10); }
 
         static readonly Vector2Int[] Common = { new Vector2Int(1366, 768), new Vector2Int(1600, 900), new Vector2Int(1920, 1080) };
 

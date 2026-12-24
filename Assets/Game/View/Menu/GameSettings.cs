@@ -69,7 +69,7 @@ namespace AgeOfVillages.View
             if (cam != null) cam.EdgePan = on;
         }
 
-        /// <summary>The full screen at the display's own size, or a window of nine tenths of it.</summary>
+        /// <summary>The full screen at the display's own size, or a window that leaves room around it.</summary>
         public static void SetFullscreen(bool on) { SetWindow(GameWindow.Largest(on), on); }
 
         /// <summary>The next smaller (-1) or larger (1) size.</summary>
