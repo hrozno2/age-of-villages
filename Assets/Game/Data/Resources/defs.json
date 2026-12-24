@@ -3009,6 +3009,8 @@
         "units": [
           {"id": "deputy", "attack": "physical", "armor": 20, "magicResist": 10},
           {"id": "gunslinger", "attack": "physical", "armor": 5, "magicResist": 5},
+          {"id": "brawler", "attack": "physical", "armor": 15, "magicResist": 5},
+          {"id": "longrifle", "attack": "physical", "armor": 0, "magicResist": 10},
           {"id": "rider", "attack": "physical", "armor": 12, "magicResist": 8},
           {"id": "sparker", "attack": "magic", "armor": 0, "magicResist": 20},
           {"id": "medic", "attack": "physical", "armor": 10, "magicResist": 15},
