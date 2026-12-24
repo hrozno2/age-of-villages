@@ -55,7 +55,7 @@ reading; nothing below was found by playing.
 | 32 | medium | `MovementSystem.cs:467` | A hero healing on its plaza never goes to a ready Bathhouse, although the AI plans it | proved | **Left to lane 1:** `MovementSystem` is theirs. |
 | 33 | medium | `StreamPlaces.cs:177` | A relic under a rebuilt Monastery cannot be picked up, and calm heroes stand at the wall for good | proved | **Fixed.** The relic moves to the nearest open tile. |
 | 37 | medium | `EconomySystem.cs:42` | Wood relief stops at 40 wood, but the only wood building the core game offers costs 50 | proved | **Fixed.** Only wood buildings the match offers set the price. |
-| 38 | medium | `EconomySystem.cs:125` | A brief power cut leaves electric workshops empty for good once the player has set any worker by hand | proved | **Fixed.** It opens again when the power is back. |
+| 38 | medium | `EconomySystem.cs:125` | A brief power cut leaves electric workshops empty for good once the player has set any worker by hand | proved | **Gone.** The core game has no workers by hand any more (Priority, merged today), and only that set it off. |
 | 39 | medium | `StreamStep.cs:46` | The next-step line's 'Send one' button for an idle Generator can do nothing | proved | **Fixed.** The hint shows only when a worker helps, and a Generator gets its first worker by itself. |
 | 40 | medium | `EconSystem.cs:533` | From minute 3 the hint line tells every core-game player to use the removed token board | proved | **Fixed.** Core games get their own two lines. |
 | 41 | medium | `FortSystem.cs:293` | Repair wall charges for sections that are still going up anyway | proved | **Fixed.** Sections not raised yet are not counted. |
@@ -67,8 +67,8 @@ reading; nothing below was found by playing.
 | 57 | medium | `LanGame.cs:228` | Outside determinism: a LAN core game always has the Sheriff's Hand powers, which the core game leaves out | proved | **Gone** once lane 8 merges (`LanGame.SessionFor` there no longer turns the powers on). |
 | 59 | medium | `LanGame.cs:228` | LAN core matches run with the Sheriff's Hand powers on | proved | **Gone** once lane 8 merges (`LanGame.SessionFor` there no longer turns the powers on). |
 | 60 | medium | `LanGame.cs:367` | A player whose machine sleeps or loses Wi-Fi freezes the LAN match for everyone, with no timeout and no way to drop them | proved | **Fixed.** The host drops a machine it has waited on for 60 s; a send gives up after 3 s. A silent host still leaves the others waiting for TCP. |
-| 65 | medium | `sim-test-split.sh:7` | The split rules suite reports a pass on old code when the build fails | proved | **Fixed.** |
-| 66 | medium | `cloud-rules.sh:9` | cloud-rules.sh can report another run's result as this branch's | proved | **Fixed.** |
+| 65 | medium | `sim-test-split.sh:7` | The split rules suite reports a pass on old code when the build fails | proved | **Fixed.** A build that fails ends the run. |
+| 66 | medium | `cloud-rules.sh:9` | cloud-rules.sh can report another run's result as this branch's | proved | **Fixed** by the lead on `feature/moba-stats`. |
 | 68 | medium | `CombatEffects.cs:184` | Gun smoke, soot and ability smoke show enemy fights inside the fog of war | proved | With lane 11; not looked at here. |
 | 76 | medium | `GuideHud.cs:157` | Guided match: the whole trail block can stay invisible for the rest of the match | proved | With lane 12; not looked at here. |
 | 77 | medium | `GuideHud.cs:32` | Guided match: the Support tab stays hidden although a build's own buildings are in it | proved | With lane 12; not looked at here. |
@@ -262,8 +262,7 @@ reading; nothing below was found by playing.
 | medium | `BuildBoard.cs:472` | A stampede on a map without lanes would fail with an index error (OneLane, ThreeLanes; two campaign battles use them) | Suspected; needs lane 8's battles on those maps |
 
 **Tools:** also fixed: `unity-test.sh` passed when no test had the name given; `perf-run.sh` always ended well; the
-"must not update" checks in `other-machines` never failed. `cloud-rules.sh` now tests the commit the branch had when it was
-asked, counts a part without a full pass as failed, and never guesses the run. Open, low: `heavy.py` counts tickets of killed
+"must not update" checks in `other-machines` never failed. Open, low: `heavy.py` counts tickets of killed
 jobs; `unity-test.sh` throws away unsaved changes to `Assets/Settings`.
 
 **Old saves:** buildings placed before this change have no price written down, so cancelling or demolishing them in a loaded
@@ -291,7 +290,7 @@ Counts are from the code at `1e667f15`. Savings are estimates.
 
 ## 4. What can be deleted for the core-only game
 
-Written by a helper that read the code; the parts marked in its last section were not verified. Three points have changed since: comps no longer act in a core match (only the choice of heroes is left), the bot no longer hires hands or posts bounties there, and lane 8 takes the powers out of LAN.
+Written by a helper that read the code; the parts marked in its last section were not verified. Three points have changed since: comps no longer act in a core match (only the choice of heroes is left), the bot no longer hires hands or posts bounties there, elites were cut, and lane 8 takes the powers out of LAN.
 
 **Basis.** Read at commit `1e667f15`. Nothing was compiled, run or edited.
 - **Callers** come from a search of `Type.Member` over all Sim, View, Editor and test code, plus reading how each caller is gated. The search does not see reflection, instance members or USS class use. "No other caller" means no hit in that search.
