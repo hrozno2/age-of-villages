@@ -19,6 +19,21 @@ namespace AgeOfVillages.Sim.Tests
             }
             return new Match(new MatchSetup { Map = map, Seed = seed, TeamSize = 5, HouseRules = "stream" }, TestWorld.LoadDefs());
         }
+        [Test, Explicit] public void Walks()
+        {
+            var log = new System.Text.StringBuilder(); var m = New(1, false); var s = m.State; var bots = new[] { new BotController(1, 1), new BotController(0, 1) }; var o = new List<Command>(); var last = new string[2];
+            int hd = DefIndex.Building(m.Defs, Placement.TownHallId);
+            log.Append("start " + s.Builders[0].Pos.X + "," + s.Builders[0].Pos.Y + " / turned " + (128000 - s.Builders[1].Pos.X) + "," + (128000 - s.Builders[1].Pos.Y) + "\n");
+            foreach (var b in s.Buildings) log.Append("  has " + m.Defs.buildings[b.Def].id + " of " + b.Owner + " " + b.Origin.X + "," + b.Origin.Y + "\n");
+            while (s.Tick < 400)
+            {
+                if (s.Tick % MatchSession.BotThinkInterval == 0) foreach (var x in bots) { o.Clear(); x.Think(m, o); foreach (var c in o) m.Enqueue(c); }
+                m.Tick();
+                for (int p = 0; p < 2; p++) { var b = s.Builders[p]; string path = b.Path == null ? "none" : string.Join(" ", b.Path.Select(q => p == 0 ? q : T(q)).Select(q => q.X + "," + q.Y)); if (path != last[p]) log.Append("tick " + s.Tick + " seat " + p + " path (as from the near corner) " + path + "\n"); last[p] = path; }
+            }
+            Console.WriteLine("## Balance batch walks\n" + log);
+        }
+
         [Test, Explicit] public void Builds()
         {
             var log = new System.Text.StringBuilder(); int upto = int.Parse(Environment.GetEnvironmentVariable("BAL_TICKS") ?? "3600"), from = int.Parse(Environment.GetEnvironmentVariable("BAL_FROM") ?? "1"), many = int.Parse(Environment.GetEnvironmentVariable("BAL_SEEDS") ?? "1");
