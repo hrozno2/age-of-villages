@@ -234,17 +234,13 @@ namespace AgeOfVillages.View
                     case HouseRuleEventKind.SackBanked: if (ours) Add(into, Sound.Purchase, Vector3.zero, true, 3601); break;
                     case HouseRuleEventKind.Posted: case HouseRuleEventKind.TornDown: Add(into, Sound.Research, Vector3.zero, true, 3602, 0.8f); break;
                     case HouseRuleEventKind.Claimed: Add(into, ours ? Sound.ObjectiveWon : Sound.ObjectiveLost, Vector3.zero, true, 3603, 0.8f); break;
-                    // What the news tells both sides is heard everywhere, the rival's softer; a jail with our hero in it is our business too.
+                    // What the news tells both sides is heard everywhere, the rival's softer.
                     case HouseRuleEventKind.BoardStrike: Add(into, tuning.AbilityOf(BuildBoard.Striker(s, d, e.Player)?.id, ""), at, true, 3621, far); break;
                     case HouseRuleEventKind.Stampede: Add(into, Sound.Stampede, at, true, 3622, far); break;
-                    case HouseRuleEventKind.RelicHome: Add(into, Sound.RelicHome, at, true, 3623, far); break;
-                    case HouseRuleEventKind.InJail: Add(into, Sound.Jailed, at, true, 3624); break;
-                    case HouseRuleEventKind.PrisonBreak: Add(into, Sound.JailBreak, at, true, 3625); break;
                     case HouseRuleEventKind.GalleryOpen: Add(into, Sound.IceCrack, at, true, 3626, far); break;
                     // Only the player's own business.
                     case HouseRuleEventKind.BargainOffered: if (ours) Add(into, Sound.BargainOffered, at, true, 3627); break;
                     case HouseRuleEventKind.BargainDue: if (ours) Add(into, Sound.BargainDue, at, true, 3628); break;
-                    case HouseRuleEventKind.RelicTaken: Add(into, Sound.RelicTaken, at, ours, 3629); break;
                     // Small and often: only where they happen.
                     case HouseRuleEventKind.Revived: Add(into, Sound.Marches, at, false, 3630); break;
                     case HouseRuleEventKind.Converted: Add(into, Sound.Turns, at, false, 3631); break;

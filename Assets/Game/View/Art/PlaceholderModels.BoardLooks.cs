@@ -148,7 +148,7 @@ namespace AgeOfVillages.View
             {
                 case "sheriff": case "range": case "stable": case "teslaworkshop":
                 case "church": case "hawkhouse": case "wagonworks": case "skydock": case "cartridgeworks": case "tonicshop":
-                case "gunworks": case "foundry": case "meetinghouse": case "monastery":
+                case "gunworks": case "foundry": case "meetinghouse":
                     return LookKind.Soldier;
                 case "house": return LookKind.House;
                 case "farm": case "windmill": case "outpost": case "guardpost": case "picket": case "lightningrod": case "brazier": case "gallerymouth":

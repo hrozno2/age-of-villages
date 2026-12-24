@@ -158,7 +158,7 @@ namespace AgeOfVillages.View.Tests
             bool tipListed = false;
             for (int i = 0; i < EventFeed.Current.Count; i++) tipListed |= EventFeed.Current.TextOf(i).StartsWith(TrainingOverlay.Speaker);
             Assert.IsTrue(tipListed, "the tip is in the list");
-            Assert.IsTrue(Shown(hud.Root.Q(StreamControls.StripName)) && Shown(hud.Root.Q("build-tab-defence")) && Shown(hud.Root.Q("build-tab-support")), "every panel is there from the start");
+            Assert.IsTrue(Shown(hud.Root.Q(StreamControls.StripName)) && Shown(hud.Root.Q("build-tab-support")), "every panel is there from the start");
             Assert.Greater(hud.Root.Q("event-feed").Query<Label>(className: "news__text").ToList().Max(l => l.worldBound.width), 180f, "a tip's words take the list's width, its buttons stand under them");
             yield return Shot(doc, "guide-welcome", 1366, 768);
 

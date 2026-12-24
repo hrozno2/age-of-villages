@@ -45,7 +45,7 @@ namespace AgeOfVillages.View.Tests
         static readonly string[] Soldiers =
         {
             "sheriff", "range", "stable", "teslaworkshop", "church", "hawkhouse", "wagonworks", "gunworks",
-            "foundry", "cartridgeworks", "tonicshop", "skydock", "monastery",
+            "foundry", "cartridgeworks", "tonicshop", "skydock",
         };
 
         static readonly string[] Others = { "smithy", "saloon", "homestead", "market" };
