@@ -88,6 +88,7 @@ namespace AgeOfVillages.View
                     with.Add(text.FactionName(b.Joined[k]) + (b.JoinedSworn[k] ? " (sworn)" : " (taken)") + (brings.Length > 0 ? ": " + char.ToLowerInvariant(brings[0]) + brings.Substring(1) : ""));
                 }
                 MenuUi.Text("Under your Banner: " + string.Join(b.Final ? "; " : ", ", with) + ".", "fe-body", card, "campaign-battle-joined");
+                if (b.Final) Faces(b.Joined, card);
             }
             if (lesson == null) MenuUi.Text("They bring: " + (b.Final && FinalBattle.CityBrings(MatchDefs()).Length > 0 ? FinalBattle.CityBrings(MatchDefs()) + ". On top of it, " : "") + Bonus(b.EnemyBonus), "fe-body", card, "campaign-battle-theirs");
             int chance = game.AttackChance(b);
@@ -115,7 +116,7 @@ namespace AgeOfVillages.View
             var leader = text.Leader(who);
             bool own = who == defs.Factions[game.Player].Id;
             if ((own ? leader.Own : leader.Foe).TryGetValue(goal, out string line) && line.Length > 0)
-                MenuUi.Text(leader.Name + ": \"" + line + "\"", "fe-sub", card, "campaign-battle-leader");
+                MenuUi.Text(leader.Name + ": \"" + line + "\"", "campaign-leader__says", Beside(who, card), "campaign-battle-leader");
             if (game.Tries(b.Territory) > 0 && b.PlayerAttacks && game.Difficulty != null && game.Difficulty.HelpTries > 0)
                 MenuUi.Text("You know this ground now. Your last try here helps you this time.", "fe-sub", card, "campaign-battle-help");
         }
@@ -262,16 +263,18 @@ namespace AgeOfVillages.View
                 if (f == p || game.IsElder(f)) continue;
                 int who = f;
                 var info = text.Faction(defs.Factions[f].Id);
-                var row = MenuUi.Box("campaign-leader", list, "campaign-leader-" + defs.Factions[f].Id);
-                var top = MenuUi.Box("campaign-leader__top", row);
+                var row = MenuUi.Box("campaign-leader campaign-leader--faced", list, "campaign-leader-" + defs.Factions[f].Id);
+                var words = Beside(defs.Factions[f].Id, row);
+                var top = MenuUi.Box("campaign-leader__top", words);
                 var swatch = MenuUi.Box("campaign-leader__swatch", top);
                 swatch.style.backgroundColor = FactionArt.Of(defs.Factions[f].Id).Primary;
                 MenuUi.Text(info.Name, "campaign-leader__name", top);
-                if (!game.Alive(f)) { MenuUi.Text("Driven off the map.", "fe-sub", row); continue; }
+                if (!game.Alive(f)) { MenuUi.Text("Driven off the map.", "fe-sub", words); continue; }
                 var stance = game.StanceOf(p, f);
                 int rel = game.Relation(p, f);
                 MenuUi.Text((info.Leader.Length > 0 ? info.Leader + ", " : "") + StanceWord(stance) + ", " + (Can("liking") ? RelationWord(rel) + " (" + rel + "), " : "") + "holds " + game.Held(f) + (game.Held(f) == 1 ? " region" : " regions"),
-                    "fe-sub", row, "campaign-leader-state-" + defs.Factions[f].Id);
+                    "fe-sub", words, "campaign-leader-state-" + defs.Factions[f].Id);
+                MenuUi.Text(Says(f), "campaign-leader__says", words, "campaign-leader-says-" + defs.Factions[f].Id);
                 var buttons = MenuUi.Box("menu-row campaign-leader__buttons", row);
                 bool free = game.State.Phase == CampaignPhase.PlayerTurn && game.State.Factions[f].DealtTurn != game.State.Turn;
                 if (stance == Stance.Peace && Can("pact")) Add(buttons, "campaign-pact-" + who, "Propose a pact", () => Talk(game.ProposePact(who), who, "The pact is signed."), free);

@@ -125,8 +125,8 @@ namespace AgeOfVillages.View.Tests
         {
             public Vector3 Skin, Lips, Brows, Iris = Hex(0x5A4630);
             public float Wide = 1f, Jaw = 4.6f, Chin = -11.4f, ChinWide = 1.5f, Fat, Cheek = 1f, Gaunt;
-            public float Nose = 1f, NoseWide = 1f, Hook, Brow = 1f, BrowThick = 0.34f, BrowLift, Age = 0.5f;
-            public float Open = 0.62f, Low = 0.42f, Slant = 0.1f, Mouth = 2.5f, Smile, Skew, Lip = 1f, Grin, Stubble, Freckles, Blush = 1f, Ear = 1f, Point;
+            public float Nose = 1f, NoseWide = 1f, Hook, Brow = 1f, BrowThick = 0.34f, BrowLift, Lash = 0.5f, Age = 0.5f;
+            public float Neck = 1f, Open = 0.62f, Low = 0.42f, Slant = 0.1f, Mouth = 2.5f, Smile, Skew, Lip = 1f, Grin, Stubble, Freckles, Blush = 1f, Ear = 1f, Point;
             public Vector3 Gaze = V(0.36f, 0.05f, 0.93f);
         }
 
@@ -141,7 +141,7 @@ namespace AgeOfVillages.View.Tests
             d = Smin(d, Rod(q, V(f.Jaw, -5.6f, 0.4f), V(f.ChinWide, f.Chin + 1.8f, 5.9f), 1.9f, 1.6f), 2f);
             d = Smin(d, Ball(q, V(0f, f.Chin + 1.8f, 6.7f), 1.7f), 1.4f);
             d = Smin(d, Egg(q, V(4.5f * w, -2.3f, 4.4f), V(2.1f, 1.4f, 2.1f) * f.Cheek), 1.6f);
-            if (f.Fat > 0f) d = Smin(d, Ball(q, V(4.3f * w, -7f, 3f), 2.8f * f.Fat), 2.4f);
+            if (f.Fat > 0f) d = Smin(d, Egg(q, V(4.1f * w, -7.7f, 2.6f), V(2.3f, 2.7f, 3.4f) * f.Fat), 3.2f);
             if (f.Gaunt > 0f) d = Smax(d, -Egg(q, V(6.6f * w, -5.6f, 5.2f), V(2.2f, 2.8f, 2.4f) * f.Gaunt), 1.8f);
             d = Smin(d, Rod(q, V(0.9f, 1.75f, 7.1f), V(5f * w, 1.9f, 4.9f), 0.85f * f.Brow, 0.6f * f.Brow), 1.1f);
             d = Smax(d, -Ball(q, V(9f * w, 3.4f, 4.4f), 2.3f), 2f);
@@ -204,7 +204,7 @@ namespace AgeOfVillages.View.Tests
             var q = V(Abs(p.x), p.y, p.z);
             var e = Turn(q, V(7f * f.Wide, -0.6f, -0.9f), 8f, 22f, -8f);
             float d = Egg(e, Vector3.zero, V(0.75f, 3f, 1.9f) * f.Ear);
-            if (f.Point > 0f) d = Smin(d, Rod(e, V(0f, 1f, -0.4f), V(1.2f, 2.5f + 4.5f * f.Point, -2.5f - 3f * f.Point), 1.5f, 0.12f), 0.8f);
+            if (f.Point > 0f) d = Smin(d, Rod(e, V(0f, 1f, -0.4f), V(0.8f + 1.6f * f.Point, 1f + 6.4f * f.Point, -1f - 4.6f * f.Point), 1.7f, 0.1f), 0.8f);
             return Smax(d, -Egg(e, V(0.75f, 0.3f, 0.35f), V(0.55f, 2f, 1.05f) * f.Ear), 0.4f);
         }
 
@@ -213,25 +213,43 @@ namespace AgeOfVillages.View.Tests
             float far = Egg(p, V(0f, -0.5f, 0f), V(11f, 17f, 14f));
             if (far > 4f) return M(far, f.Skin);
             var q = V(Abs(p.x), p.y, p.z);
-            float d = FaceShape(f, p), ear = EarShape(f, p), neck = Rod(p, V(0f, -8f, -1.8f), V(0f, -22f, -4f), 5.3f * f.Wide, 6f);
+            float d = FaceShape(f, p), ear = EarShape(f, p), neck = Rod(p, V(0f, -8f, -1.8f), V(0f, -22f, -4f), 5.3f * f.Neck, 6f * f.Neck);
             // The two cords of the neck, from behind the ears to the collarbone.
-            neck = Smin(neck, Rod(q, V(6f, -6f, -1.5f), V(1.4f, -20f, 2.4f), 1f, 0.9f), 1.2f);
+            neck = Smin(neck, Rod(q, V(6f * f.Neck, -6f, -1.5f), V(1.4f, -20f, 2.4f), 1f, 0.9f), 1.2f);
             d = Smin(Smin(d, ear, 0.5f), neck, 1.6f);
             d += 0.02f * Rough(p * 1.7f);
             var skin = M(d, SkinAt(f, p, q, ear), 0.36f, 1f);
 
-            // The brows: hair laid along the ridge.
-            float brow = Min(Rod(q, V(1.35f, 1.75f + f.BrowLift * 0.4f, 8f), V(3.3f, 2.6f + f.BrowLift, 7.35f), f.BrowThick, f.BrowThick * 1.15f), Rod(q, V(3.3f, 2.6f + f.BrowLift, 7.35f), V(5.5f, 1.9f + f.BrowLift * 0.6f, 5.6f), f.BrowThick * 1.15f, f.BrowThick * 0.5f));
-            brow += 0.12f * Noise(V(p.x * 2.2f + p.y * 2f, p.y * 1.2f, p.z));
-            if (d < 1f) skin.C = Mix(skin.C, f.Brows, Clamp01(0.75f - brow * 3.2f) * 0.9f);
-            skin.D -= 0.14f * Clamp01(0.3f - brow * 2f);
+            // The brows: hair laid along the ridge, thinning outwards; and the dark line of the lashes.
+            float t = (q.x - 1.2f) / 4.4f;
+            if (p.z > 3f && t > -0.1f && t < 1.05f && d < 1f)
+            {
+                float brow = Abs(p.y - 1.75f - 0.5f * f.BrowLift - t * (2f - 1.3f * t)) - f.BrowThick * (1.3f - 0.95f * t) - 0.1f * Noise(V(p.x * 3f + p.y * 2.4f, p.y * 1.5f, 0f));
+                float on = Clamp01(0.5f - brow * 5f) * Clamp01((1f - t) * 5f) * Clamp01((t + 0.06f) * 9f);
+                skin.C = Mix(skin.C, f.Brows, on * 0.92f);
+                skin.D -= 0.13f * on;
+            }
+            var eye = p - V(p.x > 0f ? EyeX : -EyeX, 0f, EyeZ);
+            float r = eye.magnitude;
+            if (r < 2.2f) skin.C = Mix(skin.C, Hex(0x1C1210), f.Lash * Clamp01(1f - Abs(EyeOpen(f, V(Abs(p.x) - EyeX, eye.y, eye.z)) + 0.1f) * 5f) * Clamp01(eye.y * 1.4f + 0.45f));
+
+            // A grin: the lips drawn back from the upper teeth, one of them gold.
+            var teeth = M(9f, Bone);
+            if (f.Grin > 0f && p.z > 4f && d < 2f)
+            {
+                float s = p.x / f.Mouth, arch = f.Grin * (1f - s * s), line = MouthLine(f, p);
+                float gap = Max(p.y - line - 0.3f * arch, line - 0.95f * arch - p.y);
+                float at = p.x / 0.8f + 0.5f, tooth = Abs(at - Floor(at) - 0.5f);
+                skin.D = Smax(d, -Max(gap, -d - 1.1f), 0.14f);
+                if (gap < 0.1f) skin.C = Mix(skin.C, Hex(0x2A0E0C), Clamp01(-d * 2.4f));
+                teeth = M(Max(d + 0.32f, Max(gap, line - 0.62f * arch - p.y)) + 0.12f * Clamp01(tooth * 9f - 3.6f), Floor(at) == 2f ? Hex(0xD9A234) : Hex(0xDDD2B8) * (1f - 0.6f * Clamp01(tooth * 9f - 3.6f)), 0.7f, 0.3f);
+            }
 
             // The eyes look the same way, so each is painted from its own middle.
-            var eye = p - V(p.x > 0f ? EyeX : -EyeX, 0f, EyeZ);
-            float r = eye.magnitude, off = (eye / Max(0.01f, r) - f.Gaze.normalized).magnitude;
+            float off = (eye / Max(0.01f, r) - f.Gaze.normalized).magnitude;
             var white = Mix(Hex(0xE6DCCB), Hex(0xB98570), Clamp01(Abs(eye.x) - 0.85f));
             var ball = off < 0.2f ? Hex(0x070605) : off < 0.5f ? Mix(f.Iris * 1.35f, f.Iris * 0.45f, Abs(off - 0.32f) * 5f) : Mix(f.Iris * 0.2f, white, (off - 0.5f) * 14f);
-            return Join(skin, M(r - EyeR, ball * 0.9f, 0.93f, 0.3f));
+            return Join(Join(skin, teeth), M(r - EyeR, ball * 0.9f, 0.93f, 0.3f));
         }
 
         static Vector3 SkinAt(Face f, Vector3 p, Vector3 q, float ear)
