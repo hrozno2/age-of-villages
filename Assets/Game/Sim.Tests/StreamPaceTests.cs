@@ -51,6 +51,70 @@ namespace AgeOfVillages.Sim.Tests
             Assert.IsTrue(s.Units.Any(u => !u.IsHero && u.Owner == 0) && s.Units.Any(u => !u.IsHero && u.Owner == 1), "then both towns send");
         }
 
+        // Two of five heroes stood at their front towers for up to 333 seconds of the first six minutes.
+        [TestCase(MapLayout.Badlands)]
+        [TestCase(MapLayout.Splitwater)]
+        [TestCase(MapLayout.LongwinterHollow)]
+        public void InTheOpeningHeroesMakeRoundsAndStandReadyWhenTheGatesOpen(MapLayout layout)
+        {
+            var m = New(null, layout);
+            var s = m.State;
+            var at = s.Heroes.Select(h => HeroSystem.HeroUnit(s, h).Pos).ToArray();
+            var since = new int[at.Length];
+            Bots(m, StreamPace.TicksToOpen(s, m.Defs), () =>
+            {
+                foreach (var h in s.Heroes)
+                {
+                    var u = HeroSystem.HeroUnit(s, h);
+                    if (u == null || h.Mode != HeroMode.Lane || Geo.DistSq(u.Pos, at[h.Index]) > 700L * 700) { since[h.Index] = s.Tick; if (u != null) at[h.Index] = u.Pos; }
+                    Assert.Less(s.Tick - since[h.Index], 150, "hero " + h.Index + " stands about at tick " + s.Tick);
+                }
+            });
+            foreach (var h in s.Heroes)
+            {
+                var u = HeroSystem.HeroUnit(s, h);
+                if (u == null || h.Mode != HeroMode.Lane || TeamSystem.Of(s, h).Roams) continue;
+                var tower = Lanes.Front(s, m.Defs, h.Owner, h.Lane);
+                Assert.Less(Geo.DistSq(u.Pos, Geo.TileCenter(tower.Origin)), 64L * Geo.Tile * Geo.Tile, "hero " + h.Index + " is at its front tower");
+            }
+        }
+
+        // With an enemy hero in sight across the river it walked at the middle and was put back every tick, up to 320 seconds.
+        [TestCase(MapLayout.Splitwater)]
+        [TestCase(MapLayout.LongwinterHollow)]
+        public void InTheOpeningAHeroLeavesAnEnemyPastTheMiddleAlone(MapLayout layout)
+        {
+            var m = New(null, layout);
+            var s = m.State;
+            // Along the first trail, a point a tile: the last on this side of the middle, and five on.
+            var way = s.Map.Lanes[0].Waypoints.Select(w => Geo.TileCenter(w)).ToArray();
+            var points = new List<Vec2i>();
+            for (int k = 0; k + 1 < way.Length; k++)
+            {
+                int n = (int)(Geo.ISqrt(Geo.DistSq(way[k], way[k + 1])) / Geo.Tile);
+                for (int i = 0; i < n; i++) points.Add(new Vec2i(way[k].X + (way[k + 1].X - way[k].X) * i / n, way[k].Y + (way[k + 1].Y - way[k].Y) * i / n));
+            }
+            Vec2i hall = Geo.TileCenter(s.Map.TownHalls[0]), theirs = Geo.TileCenter(s.Map.TownHalls[1]);
+            int middle = points.FindLastIndex(x => Geo.DistSq(x, hall) < Geo.DistSq(x, theirs));
+            Vec2i from = points[middle], to = points[middle + 5];
+            var hero = HeroSystem.HeroUnit(s, Teams.At(s, 0, 0));
+            var foe = HeroSystem.HeroUnit(s, Teams.At(s, 1, 0));
+            hero.Pos = from;
+            for (int i = 0; i < 200; i++) { foe.Pos = to; foe.Hp = foe.MaxHp; m.Tick(); }
+            Assert.Greater(Geo.DistSq(hero.Pos, from), 25L * Geo.Tile * Geo.Tile, "it has gone on with its round");
+        }
+
+        [Test]
+        public void ASaveInTheOpeningGoesOnTheSame()
+        {
+            var live = new MatchSession(MapLayout.Badlands, 3, 5, 0, TestWorld.LoadDefs(true), houseRules: Stream.Id);
+            for (int i = 0; i < 1500; i++) live.Step();
+            var loaded = SaveFile.Load(SaveFile.Parse(SaveFile.From(live).Write()), TestWorld.LoadDefs(true), null, out var error, null);
+            Assert.IsNull(error, error);
+            for (int i = 0; i < 2300; i++) { live.Step(); loaded.Step(); }
+            Assert.AreEqual(live.Match.Checksum(), loaded.Match.Checksum());
+        }
+
         [Test]
         public void ABattleOfTheCampaignKeepsItsOwnPace()
         {

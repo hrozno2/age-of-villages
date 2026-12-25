@@ -350,7 +350,7 @@ namespace AgeOfVillages.Sim
         }
 
         // The live unit's position, or the nearest point of the live building's footprint; false when neither exists.
-        static bool LiveTargetPoint(MatchState s, GameDefs d, int id, Vec2i from, out Vec2i aim)
+        internal static bool LiveTargetPoint(MatchState s, GameDefs d, int id, Vec2i from, out Vec2i aim)
         {
             for (int i = 0; i < s.Units.Count; i++)
             {

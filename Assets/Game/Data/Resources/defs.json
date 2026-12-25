@@ -2969,7 +2969,7 @@
       "botAllFromTick": 3000,
       "noonTicks": 4800,
       "pace": {
-        "openingTicks": 3600, "everyTicks": 72, "perBuilding": 7, "kindPercent": 200, "campPercent": 0,
+        "openingTicks": 3600, "roundStopTicks": 80, "roundReadyTicks": 50, "everyTicks": 72, "perBuilding": 7, "kindPercent": 200, "campPercent": 0,
         "botAllFromTick": 7200, "allTicks": 600, "allWaitTicks": 3000,
         "structurePercent": 585, "hallDamagePercent": 800, "leadPercent": 20, "towerDamagePercent": 50, "towerFallTicks": 400, "hallFallTicks": 900,
         "noonTicks": 19200, "noonStepTicks": 900, "noonSpeedPercent": 4, "sundownTicks": 36000, "heroSplashPercent": 20, "heroSplashPerLevel": 4,

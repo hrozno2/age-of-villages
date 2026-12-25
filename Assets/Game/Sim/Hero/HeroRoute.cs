@@ -95,9 +95,22 @@ namespace AgeOfVillages.Sim
             return Geo.TileCenter(back ? wp[wp.Length - 1 - i] : wp[i]);
         }
 
-        // Distance along the polyline of the point's projection on its nearest segment (ties to the lower segment).
-        static long Along(TilePos[] wp, bool back, Vec2i p)
+        /// <summary>Where the lane begins at the owner's town.</summary>
+        internal static Vec2i TownEnd(MatchState s, int lane, int owner) { return Point(s.Map.Lanes[lane].Waypoints, Lanes.Backwards(s, lane, owner), 0); }
+
+        /// <summary>The place on the lane nearest to p.</summary>
+        internal static Vec2i OnTrail(MatchState s, int lane, int owner, Vec2i p)
         {
+            Along(s.Map.Lanes[lane].Waypoints, Lanes.Backwards(s, lane, owner), p, out var on);
+            return on;
+        }
+
+        static long Along(TilePos[] wp, bool back, Vec2i p) { return Along(wp, back, p, out _); }
+
+        // Distance along the polyline of the point's projection on its nearest segment (ties to the lower segment), and that projection.
+        static long Along(TilePos[] wp, bool back, Vec2i p, out Vec2i on)
+        {
+            on = Point(wp, back, 0);
             if (wp.Length < 2) return 0;
             long best = long.MaxValue, bestAlong = 0, cum = 0;
             for (int k = 0; k + 1 < wp.Length; k++)
@@ -110,7 +123,7 @@ namespace AgeOfVillages.Sim
                 if (dot > len2) dot = len2;
                 var near = len2 == 0 ? a : new Vec2i((int)(a.X + dx * dot / len2), (int)(a.Y + dy * dot / len2));
                 long dist = Geo.DistSq(near, p);
-                if (dist < best) { best = dist; bestAlong = cum + (len == 0 ? 0 : dot / len); }
+                if (dist < best) { best = dist; on = near; bestAlong = cum + (len == 0 ? 0 : dot / len); }
                 cum += len;
             }
             return bestAlong;

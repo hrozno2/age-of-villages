@@ -36,7 +36,7 @@ namespace AgeOfVillages.Sim
         public static int GoalFor(MatchState s, GameDefs d, HeroState h)
         {
             if (h.Mode == HeroMode.Retreat || h.Mode == HeroMode.Defend || h.Focus == HeroFocus.Guard
-                || h.Mode == HeroMode.Recall || h.Mode == HeroMode.Heal) return Targets.Home(s);
+                || h.Mode == HeroMode.Recall || h.Mode == HeroMode.Heal || StreamPace.Opening(s, d)) return Targets.Home(s);
             if (h.Mode == HeroMode.Rotate || h.Mode == HeroMode.Group || h.Mode == HeroMode.Jungle)
             {
                 var t = TeamSystem.Of(s, h);
@@ -182,6 +182,7 @@ namespace AgeOfVillages.Sim
 
         static void DecideOnLanes(MatchState s, GameDefs d, HeroState h, Unit hero, TeamHero t)
         {
+            StreamPace.LetGo(s, d, hero);
             UpdateBlocked(s, d, h, hero, t);
             UpdateWait(s, d, h, hero, t);
             var best = HeroMode.Lane;
@@ -213,8 +214,7 @@ namespace AgeOfVillages.Sim
             if (Calm(best) && !ordered && StreamPlaces.Steer(s, d, h, hero, out var relicAt)) plan = new Plan { Walk = true, To = relicAt, Lane = -1 }; // the core game: a relic, home with it, or a friend to break out
             if (WellSystem.Steer(s, d, h, hero, best, ordered, out var wellAt)) plan = new Plan { Walk = true, To = wellAt, Lane = -1 }; // a ready well it needs
             if (SheriffsHand.Steer(s, h, best, out var rideMode, out var rideTo)) { best = rideMode; plan = new Plan { Walk = true, To = rideTo, Lane = -1 }; } // the Sheriff's Hand: a bugle
-            if (plan.Walk && StreamPace.Opening(s, d) && StreamPace.Beyond(s, d, h.Owner, plan.To)) // the opening: it waits at its own front tower
-                plan = new Plan { Walk = true, To = Lanes.Front(s, d, h.Owner, h.Lane) is Building own ? MovementSystem.NearestPoint(d, own, hero.Pos) : hero.Pos, Lane = -1 };
+            if (plan.Walk && StreamPace.Opening(s, d) && StreamPace.Beyond(s, d, h.Owner, plan.To)) plan = new Plan { Walk = true, To = StreamPace.Round(s, d, h, hero, t.WalkTo), Lane = -1 }; // the opening
             if (best != h.Mode) t.ModeTicks = 0; else if (t.ModeTicks < 10000) t.ModeTicks++;
             if (best == HeroMode.Recall && t.RecallTicks <= 0)
             {
@@ -300,6 +300,7 @@ namespace AgeOfVillages.Sim
                 }
                 case HeroMode.Group:
                 {
+                    if (StreamPace.Opening(s, d)) return -1; // no soldiers yet: each goes its own round
                     if (h.Stance != HeroStance.Bold && t.BlockedBy != 0)
                     {
                         plan.Walk = true;
@@ -325,6 +326,7 @@ namespace AgeOfVillages.Sim
                     if (Camps.Buffed(s, h.Owner)) { int push = Camps.PushLane(s, d, h.Owner); if (push >= 0) lane = push; }
                     else lane = WalkLane(s, d, h, lane);
                     plan.Walk = true;
+                    if (StreamPace.Opening(s, d)) { plan.To = StreamPace.Round(s, d, h, hero, t.WalkTo); return score; }
                     plan.To = WalkTarget(s, d, h, hero, lane);
                     // Balance3: ahead of its lane's creeps, a hero waits for the wave coming up behind it and then
                     // pushes with it (see Formations) instead of walking on alone.

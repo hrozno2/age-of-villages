@@ -12,6 +12,8 @@ namespace AgeOfVillages.Sim
     {
         /// <summary>Until this tick no soldier leaves its town and no hero crosses the middle.</summary>
         public int openingTicks;
+        /// <summary>The heroes' rounds until then: the longest stop at their own front tower, and how long before the end they are back there.</summary>
+        public int roundStopTicks, roundReadyTicks;
         /// <summary>The stream's numbers of the same names; kindPercent: percent on the ticks of the kinds with a clock of their own.</summary>
         public int everyTicks, perBuilding, kindPercent, structurePercent, botAllFromTick, allTicks, allWaitTicks, campPercent;
         /// <summary>The end: High noon, its steps, Sundown, and what the hall takes.</summary>
@@ -62,7 +64,41 @@ namespace AgeOfVillages.Sim
 
         public static bool Opening(MatchState s, GameDefs d) { return TicksToOpen(s, d) > 0; }
 
-        /// <summary>In the opening a hero turns back at the middle, whatever took it there.</summary>
+        /// <summary>
+        /// Where a hero's round leads in the opening: from its own front tower, where the soldiers will wait, to the town, on to a
+        /// neighbouring trail's front tower and back to its own, in time for the gates. The place it walked to last says which is next.
+        /// </summary>
+        internal static Vec2i Round(MatchState s, GameDefs d, HeroState h, Unit hero, Vec2i last)
+        {
+            var p = d.houseRules.stream.pace;
+            int next = h.Lane + Stream.Turn(s, d, h.Owner); // the map is turned half round: the same neighbour for both towns
+            if (next < 0 || next >= s.Map.Lanes.Length) next = Math.Max(0, 2 * h.Lane - next);
+            Vec2i own = AtFront(s, d, h.Owner, h.Lane), town = HeroRoute.TownEnd(s, h.Lane, h.Owner), other = AtFront(s, d, h.Owner, next);
+            long back = Geo.ISqrt(Geo.DistSq(hero.Pos, own)) * 5 / 4 / Math.Max(1, UnitStats.Of(s, d, hero).speed);
+            if (TicksToOpen(s, d) <= p.roundReadyTicks + back) return own;
+            bool there = Geo.DistSq(hero.Pos, last) <= 4L * Geo.Tile * Geo.Tile;
+            if (Same(last, own)) return there && (s.Tick + h.Slot * p.roundStopTicks / s.TeamSize) % p.roundStopTicks == 0 ? town : own;
+            if (Same(last, town)) return there ? other : town;
+            return Same(last, other) && !there ? other : own;
+        }
+
+        static bool Same(Vec2i a, Vec2i b) { return a.X == b.X && a.Y == b.Y; }
+
+        static Vec2i AtFront(MatchState s, GameDefs d, int owner, int lane)
+        {
+            var b = Lanes.Front(s, d, owner, lane);
+            return b == null ? HeroRoute.TownEnd(s, lane, owner) : HeroRoute.OnTrail(s, lane, owner, Geo.TileCenter(b.Origin));
+        }
+
+        /// <summary>In the opening a hero does not go after what stands past the middle; what it can hit from where it is, it hits.</summary>
+        internal static void LetGo(MatchState s, GameDefs d, Unit hero)
+        {
+            if (hero.TargetEntityId == 0 || !Opening(s, d) || !MovementSystem.LiveTargetPoint(s, d, hero.TargetEntityId, hero.Pos, out var at)) return;
+            long range = UnitStats.Of(s, d, hero).range;
+            if (Beyond(s, d, hero.Owner, at) && Geo.DistSq(at, hero.Pos) > range * range) hero.TargetEntityId = 0;
+        }
+
+        /// <summary>The safety net: in the opening a hero turns back at the middle, whatever took it there.</summary>
         internal static void Hold(MatchState s, GameDefs d, Unit u, Vec2i was)
         {
             if (!u.IsHero || u.Hp <= 0 || !Opening(s, d) || !Beyond(s, d, u.Owner, u.Pos)) return;
@@ -101,7 +137,7 @@ namespace AgeOfVillages.Sim
             var p = d.houseRules.stream.pace;
             if (p == null || p.everyTicks == 0) return;
             int tiers = d.tech.hallTiers.Count;
-            if (p.openingTicks < 0 || p.everyTicks < 1 || p.perBuilding < 1 || p.kindPercent < 1 || p.structurePercent < 1 || p.noonStepTicks < 1 || p.noonTicks <= p.openingTicks || p.sundownTicks <= p.noonTicks || p.hallDamagePercent < 1 || p.startPopulation < 1 || p.hallHousing < p.startPopulation || p.towerDamagePercent < 1 || p.leadPercent < 0 || p.towerFallTicks < 10 || p.hallFallTicks < 10 || p.allTicks < 1 || p.allWaitTicks < p.allTicks || p.trainEveryTicks < 1 || p.eventEveryTicks < 1
+            if (p.openingTicks < 0 || p.roundStopTicks < 1 || p.roundReadyTicks < 0 || p.everyTicks < 1 || p.perBuilding < 1 || p.kindPercent < 1 || p.structurePercent < 1 || p.noonStepTicks < 1 || p.noonTicks <= p.openingTicks || p.sundownTicks <= p.noonTicks || p.hallDamagePercent < 1 || p.startPopulation < 1 || p.hallHousing < p.startPopulation || p.towerDamagePercent < 1 || p.leadPercent < 0 || p.towerFallTicks < 10 || p.hallFallTicks < 10 || p.allTicks < 1 || p.allWaitTicks < p.allTicks || p.trainEveryTicks < 1 || p.eventEveryTicks < 1
                 || p.heroLevelXp == null || p.heroLevelXp.Count != d.rules.heroLevelXp.Count || p.hallWood == null || p.hallWood.Count != tiers || p.hallGold == null || p.hallGold.Count != tiers || p.botSaveTierTicks == null)
                 errors.Add("houseRules.stream.pace: opening before High noon before Sundown, every number at least 1, a hero xp for every level and a price for every hall tier");
         }

@@ -323,7 +323,11 @@ namespace AgeOfVillages.Sim
                 if (!camp.Up || r.campKinds[camp.Kind].boss) continue;
                 var at = Geo.TileCenter(camp.Pos);
                 long dist = Geo.DistSq(at, hero.Pos);
-                if (Geo.DistSq(at, enemy) < Geo.DistSq(at, own)) dist *= 4;
+                if (Geo.DistSq(at, enemy) < Geo.DistSq(at, own))
+                {
+                    if (StreamPace.Opening(s, d)) continue;
+                    dist *= 4;
+                }
                 if (pick >= 0 && dist >= best) continue;
                 pick = c; best = dist;
             }
