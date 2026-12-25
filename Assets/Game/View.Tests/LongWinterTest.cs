@@ -155,9 +155,17 @@ namespace AgeOfVillages.View.Tests
 
             LongWinterProgress.Record(LongWinterProgress.Setup(1), false);
             Assert.AreEqual(1, LongWinterProgress.Won, "a lost battle changes nothing");
+            LongWinterProgress.Last = "winter2";
+            Page();
+            StringAssert.Contains("Still to be won", Words("winter2-text"));
+            yield return Shot("6b-lost");
             LongWinterProgress.Record(LongWinterProgress.Setup(1), true);
+            Page();
+            StringAssert.Contains("3000 gold", Words("winter3-goal"));
+            yield return Shot("6c-third");
             LongWinterProgress.Record(LongWinterProgress.Setup(2), true);
             Page();
+            Assert.AreEqual("Goal: Break the enemy Town Hall.", Words("winter4-goal"));
             yield return Shot("7-in-the-middle");
             LongWinterProgress.Record(LongWinterProgress.Setup(3), true);
             LongWinterProgress.Record(LongWinterProgress.Setup(4), true);

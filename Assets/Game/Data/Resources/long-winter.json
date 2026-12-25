@@ -1,6 +1,6 @@
 {
   "opening": "My dear. You have heard this war from the people who won it. Now hear it from me. Long ago the winter was everywhere. We put it to bed under the far lands. How, I will tell you when you know me better. It sleeps lightly, so we kept the place empty and quiet. And we told the ice folk a story, so that somebody would guard the door. It was not true. It kept you warm for nine hundred years. Sit down. Do not touch the soup.",
-  "ending": "In the morning somebody knocked. A large orc, and she wanted her brother. Third sledge, I said. He has not grown. Isholt carried me down all those stairs. A promise is a promise, even to a liar. Then the Spire fell, and the cold went out like a lamp. There was no winter in that bed. It was only ever us, keeping it cold. Saelin Orrow asked who shut the door. I said that I did. I am not forgiven. Nobody touched the soup.",
+  "ending": "In the morning somebody knocked. A large orc. We took her small brother in a hungry year. Third sledge, I said. He is still small. Isholt carried me down all those stairs. A promise is a promise, even to a liar. Then the Spire fell, and the cold went out like a lamp. There was no winter in that bed. It was only ever us, keeping it cold. Saelin Orrow asked who shut the door. I said that I did. I am not forgiven. Nobody touched the soup.",
   "battles": [
     {
       "territory": "winter1",
@@ -64,8 +64,9 @@
     {
       "territory": "winter3",
       "tier": 3,
-      "goal": "relics",
-      "count": 4,
+      "goal": "stock",
+      "stock": "gold",
+      "count": 3000,
       "race": true,
       "limit": 15000,
       "troops": [
@@ -88,19 +89,26 @@
       },
       "title": "For One Winter",
       "voice": "The one who stayed, an ancient elf",
-      "briefing": "Saelin went with the people who brought the lamps. I stayed with the ones who still sleep. The Rust Saints are digging up our relics. They wake old engines, and think we are the same. The relics are the seals on our door. Bring four of the five home. Somebody sent us a smithy and no name. Build close to it: buildings side by side give your soldiers sparks.",
-      "goalText": "Bring four of the five relics home to your Monastery before the other side does.",
-      "twist": "More sleepers wake every six minutes and ride with you. A Monastery needs Town Hall level 2, and when one falls its relics lie free again.",
+      "briefing": "Saelin went with the people who brought the lamps. I stayed with the ones who still sleep. The Rust Saints have cracked the seals on our door. They wake old engines, and think we are the same. A seal is mended with gold wire. The Saints want the same gold. Somebody sent us a smithy and no name. Build close to it: buildings side by side give your soldiers sparks.",
+      "goalText": "Carry 3000 gold into your town before the other side does.",
+      "twist": "What you spend still counts. More sleepers wake every six minutes and ride with you.",
       "giftText": "Your first 20 soldiers are 20% stronger in the next battle.",
-      "after": "There is writing on the seals. Sleep, dears, and the winter will sleep beside you. So that is what we were for. They told us it was for one winter. We never asked which. I am taking a seal to the ice folk, and gold wire for their spears."
+      "after": "There is writing on the seals. Sleep, dears, and the winter will sleep beside you. So that is what we were for. They told us it was for one winter. We never asked which. I am taking a broken seal to the ice folk, and spare wire for their spears."
     },
     {
       "territory": "winter4",
       "tier": 3,
-      "goal": "beast",
-      "count": 2,
-      "race": true,
-      "limit": 15000,
+      "goal": "hall",
+      "troops": [
+        {
+          "side": "defender",
+          "at": 3000,
+          "every": 3000,
+          "unit": "gunslinger",
+          "count": 1,
+          "percent": 100
+        }
+      ],
       "seed": 8104,
       "people": "glacian",
       "against": "dominion",
@@ -112,13 +120,13 @@
           "watchtower"
         ]
       },
-      "title": "A Buyer for the Beast",
+      "title": "A Hall Across the Pass",
       "voice": "Isholt, warden of the Glacians",
-      "briefing": "An elf showed me the seal. Dears, it says. I know that voice. So there was never any fire. I would go home now, but the cold has called something down to the pass, and it does not care who lied to whom. The Brass Dominion has a buyer for it. Bring the great beast down twice before they do. It does not stay down the first time.",
-      "goalText": "Bring down the great beast twice before the other side does.",
-      "twist": "Five minutes after it falls, it is back. After a quarter of an hour something worse comes in its place. Blizzards slow everybody.",
+      "briefing": "An elf showed me the seal. Dears, it says. I know that voice. So there was never any fire. I would go and tell the warm folk. But the Brass Dominion has built a hall across the pass, and it shoots at everything white. Nobody can say sorry through a boiler. Break the hall. Your galleries go under the snow, and under their guns.",
+      "goalText": "Break the enemy Town Hall.",
+      "twist": "Blizzards slow everybody. Every five minutes the Dominion hires another gun for each trail, so waiting does not help you.",
       "giftText": "Two Watchtowers that already stand in the next battle.",
-      "after": "It is dead. Nobody will sell it. Skarn came through the ice with a lamp. I threw a spear first. Then we talked. Tomorrow we tell the warm folk we are ashamed. But there are children in the black tower. Tonight two watchtowers go up on the road out."
+      "after": "Everybody walked out before the hall fell, with their blankets. I said we were lied to. They march on the black tower next. But there are children in it. The covens took them in hungry years and put them to sleep. Tonight two watchtowers go up on the road out."
     },
     {
       "territory": "winter5",

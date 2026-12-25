@@ -82,7 +82,8 @@ namespace AgeOfVillages.Sim.Tests
         [Test] public void TheDifficultyMovesTheClockTheRightWay()
         {
             int Limit(int k, string level) { return Story().Setup(k, Level(level)).Mission.Limit; }
-            for (int k = 0; k < 4; k++) Assert.Greater(Limit(k, "easy"), Limit(k, "hard"), "more time to reach a goal");
+            foreach (int k in new[] { 0, 1, 2 }) Assert.Greater(Limit(k, "easy"), Limit(k, "hard"), "more time to reach a goal");
+            Assert.AreEqual(0, Limit(3, "normal"), "a battle for the hall lasts as long as any match");
             Assert.Less(Limit(4, "easy"), Limit(4, "hard"), "less time to hold out");
         }
 
@@ -100,10 +101,8 @@ namespace AgeOfVillages.Sim.Tests
                     foreach (var b in st.Buildings) if (count > 0 && b.Owner == 1 && s.Match.Defs.buildings[b.Def].laneTier % 3 > 0) { b.Hp = 0; count--; }
                     break;
                 case MissionGoal.Heroes: st.Mission.HeroesFelled[side] = count; break;
-                case MissionGoal.Relics:
-                    for (int i = 0; i < count; i++) { st.HouseRules.Relics[i].Home = st.Buildings.Find(b => b.Owner == side).Id; st.HouseRules.Relics[i].Owner = side; }
-                    break;
-                case MissionGoal.Beast: st.Lane.BossKills[side] = count; break;
+                case MissionGoal.Stock: st.Gather.Delivered[side * 3 + (int)st.Mission.Spec.Stock - 1] = count * 1000; break;
+                case MissionGoal.Hall: st.Buildings.Find(b => b.Owner == 1 - side && s.Match.Defs.buildings[b.Def].id == Placement.TownHallId).Hp = 0; break;
                 case MissionGoal.Hold:
                     if (win) st.Tick = st.Mission.Spec.Limit - 2; else s.Enqueue(new Resign { Player = 0 });
                     break;
