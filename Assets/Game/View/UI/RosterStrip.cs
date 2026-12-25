@@ -185,7 +185,7 @@ namespace AgeOfVillages.View
                 string name = h.Def >= 0 && h.Def < m.Defs.heroes.Count ? m.Defs.heroes[h.Def].name : "";
                 if (name != t.NameShown)
                 {
-                    t.Name.text = name; t.NameShown = name;
+                    t.Name.text = Stream.On(s) ? HudArt.ShortName(name) : name; t.NameShown = name;
                     // The hero's colour down the tile's edge and on its role, so two faces never read as one.
                     t.Role.text = HudArt.RoleName(m.Defs, h.Def);
                     t.Role.style.color = t.Portrait.Colour;
@@ -513,6 +513,7 @@ namespace AgeOfVillages.View
                 bar.Add(t.Fill);
                 t.Ticks = HudArt.Box("hp-ticks", bar);
                 body.Add(bar);
+                if (Stream.On(m.State)) body.Add(t.Name); // the core screen's squares: the name under the face and its health
                 t.Doing = HudArt.Text("", "roster-doing", body, "roster-doing-" + slot);
                 t.Said = HudArt.Text("", "roster-said hidden", body, "roster-said-" + slot);
                 strip.Add(t.Box);

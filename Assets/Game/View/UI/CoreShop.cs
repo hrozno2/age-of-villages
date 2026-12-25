@@ -6,9 +6,10 @@ using UnityEngine.UIElements;
 namespace AgeOfVillages.View
 {
     /// <summary>
-    /// The core game's page of the Hero Shop: every item as a picture with its price, on five shelves by what it is for,
-    /// and beside them the picked item in full: its stats, its effect, what it is made of and builds into, and the one button
-    /// that orders it, with the hero it is for beside it. What the build board keeps off sale is dim, with the reason on its page.
+    /// The core game's Hero Shop. First the finished items and the boots the chosen play style sells, each with its name
+    /// and who takes it; one press behind, every item as a picture with its price, on five shelves by what it is for.
+    /// Beside both the picked item in full: the one button that orders it, with the hero it is for and how far the making
+    /// is, then its stats, its effect, what it is made of and builds into. Its parts keep their places whatever is picked.
     /// </summary>
     public sealed class CoreShop
     {
@@ -36,19 +37,22 @@ namespace AgeOfVillages.View
             return icon;
         }
 
-        sealed class Cell { public int Item; public VisualElement Box; public PriceTag Price; }
+        sealed class Cell { public int Item, For = -2; public VisualElement Box; public PriceTag Price; public Label Who; }
 
         readonly MatchRunner runner;
         readonly System.Action<int> craft;
-        readonly List<Cell> cells = new List<Cell>();
-        readonly VisualElement page;
+        readonly List<Cell> cells = new List<Cell>(), best = new List<Cell>(); // every item; the finished ones and the boots
+        readonly VisualElement page, shelves, first;
+        readonly Button turn, style;
         readonly Label how;
-        readonly int[] prices;
+        bool all; // the second page: every item
+        readonly int[] prices, takers; // now, and the team slot of who takes it
         readonly bool[] wanted;
         int picked = -1, shown = -1;
         // The open page's changing words.
         PriceTag cost;
-        Label whole, who, why;
+        Label whole, who, why, making;
+        VisualElement bar;
         Button make;
 
         public CoreShop(VisualElement into, MatchRunner runner, System.Action<int> craft)
@@ -56,23 +60,63 @@ namespace AgeOfVillages.View
             this.runner = runner;
             this.craft = craft;
             var d = runner.Match.Defs;
-            how = HudArt.Text("", "core-shop__how", into);
+            var top = HudArt.Box("core-shop__top", into);
+            how = HudArt.Text("", "core-shop__how", top, "shop-how");
+            turn = StreamControls.Small(top, "shop-all-items", "", () => Turn(!all));
+            turn.AddToClassList("core-shop__turn");
             prices = new int[d.shop.items.Count];
+            takers = new int[prices.Length];
             wanted = new bool[prices.Length];
             var row = HudArt.Box("core-shop", into);
-            var list = HudArt.Box("core-shop__shelves", row);
+            var list = HudArt.Box("core-shop__shelves", row, "shop-list");
             page = HudArt.Box("core-shop__page", row, "shop-page");
+            first = HudArt.Box("core-shop__best", list, "shop-best");
+            style = StreamControls.Small(first, "shop-pick-style", "Choose your play style", () => BuildBoardHud.SetOpen(true));
+            for (int tier = 3; tier >= 2; tier--)
+                for (int i = 0; i < d.shop.items.Count; i++)
+                    if (tier == 3 ? d.shop.items[i].tier == 3 : d.shop.items[i].tier < 3 && Shelf(d.shop.items[i]) == 4) AddBest(d, i);
+            shelves = HudArt.Box("", list, "shop-shelves");
             for (int k = 0; k < Shelves.Length; k++)
             {
                 var items = new List<int>();
                 for (int i = 0; i < d.shop.items.Count; i++) if (Shelf(d.shop.items[i]) == k) items.Add(i);
                 if (items.Count == 0) continue;
                 items.Sort((a, b) => d.shop.items[a].tier != d.shop.items[b].tier ? d.shop.items[a].tier - d.shop.items[b].tier : a - b);
-                var shelf = HudArt.Box("core-shelf", list, "shop-shelf-" + k);
+                var shelf = HudArt.Box("core-shelf", shelves, "shop-shelf-" + k);
                 HudArt.Text(Shelves[k], "core-shelf__name", shelf).style.color = Tints[k];
                 var row1 = HudArt.Box("core-shelf__items", shelf);
                 foreach (int i in items) AddCell(row1, d, i);
             }
+            Turn(false);
+        }
+
+        // From the play style's best items to every item and back.
+        void Turn(bool every)
+        {
+            all = every;
+            first.EnableInClassList("hidden", all);
+            shelves.EnableInClassList("hidden", !all);
+            PanelKit.Set(turn.Q<Label>(), all ? "Back" : "All parts and recipes");
+            if (picked >= 0) Pick(picked);
+        }
+
+        void AddBest(GameDefs d, int item)
+        {
+            var it = d.shop.items[item];
+            var c = new Cell { Item = item };
+            var b = new Button(() => Pick(item)) { name = "shop-best-" + it.id, focusable = false };
+            b.ClearClassList();
+            b.AddToClassList("best-item");
+            b.Add(Icon(it, "best-item__icon"));
+            var words = HudArt.Box("best-item__words", b);
+            HudArt.Text(it.name, "best-item__name", words);
+            c.Who = HudArt.Text("", "best-item__who", words);
+            c.Price = new PriceTag("core-item__price");
+            b.Add(c.Price);
+            c.Price.Set(0, StreamItems.Total(d, item));
+            c.Box = b;
+            first.Add(b);
+            best.Add(c);
         }
 
         void AddCell(VisualElement into, GameDefs d, int item)
@@ -86,6 +130,7 @@ namespace AgeOfVillages.View
             b.Add(Icon(it, "core-item__icon"));
             c.Price = new PriceTag("core-item__price");
             b.Add(c.Price);
+            HudArt.Text("not sold", "core-item__not", b);
             c.Price.Set(0, StreamItems.Total(d, item)); // the tag's parts are made here, while the match loads; Fill writes the price of now
             c.Box = b;
             into.Add(b);
@@ -104,11 +149,13 @@ namespace AgeOfVillages.View
         public void Fill(MatchState s, GameDefs d, int player, ShopPlayer sp)
         {
             if (sp == null || cells.Count == 0) return;
-            if (picked < 0) picked = sp.Queue.Count > 0 ? sp.Queue[0] : cells[0].Item;
-            PanelKit.Set(how, "Click an item to read it or have it made. Green: a hero needs it next. Dim: "
-                + (BuildBoard.BuildOf(s, player) < 0 ? "pick your play style first, it decides what the shop sells." : "your play style does not sell it."));
+            bool chosen = !BuildBoard.On(s, d) || BuildBoard.BuildOf(s, player) >= 0;
+            if (picked < 0) picked = sp.Queue.Count > 0 ? sp.Queue[0] : chosen ? best.Find(c => !BuildBoard.OffSale(s, d, player, c.Item)).Item : cells[0].Item;
+            PanelKit.Set(how, BrokenUp(s, d, player) ?? (!chosen ? "Pick your play style first: it decides what the shop sells."
+                : all ? "Every part and every item. Green: a hero needs it next." : "The best items of your play style. Green: a hero needs it next."));
+            style.style.display = chosen ? DisplayStyle.None : DisplayStyle.Flex;
             // Each hero is asked once a refresh, not once a cell; green as HeroNeeds.WantItem has it.
-            StreamItems.Prices(s, d, player, prices);
+            StreamItems.Prices(s, d, player, prices, takers);
             System.Array.Clear(wanted, 0, wanted.Length);
             for (int k = 0; k < s.TeamSize; k++)
             {
@@ -122,6 +169,18 @@ namespace AgeOfVillages.View
                 c.Box.EnableInClassList("core-item--picked", c.Item == picked);
                 c.Box.EnableInClassList("core-item--wanted", wanted[c.Item]);
             }
+            foreach (var c in best)
+            {
+                bool sold = chosen && !BuildBoard.OffSale(s, d, player, c.Item);
+                c.Box.EnableInClassList("hidden", !sold);
+                if (!sold || all) continue;
+                c.Price.Set(0, prices[c.Item]);
+                c.Box.EnableInClassList("core-item--picked", c.Item == picked);
+                c.Box.EnableInClassList("core-item--wanted", wanted[c.Item]);
+                if (takers[c.Item] == c.For) continue;
+                c.For = takers[c.Item];
+                c.Who.text = HeroNeeds.For(s, d, player, c.For);
+            }
             var item = d.shop.items[picked];
             if (picked != shown) Page(d, item);
             shown = picked;
@@ -130,7 +189,32 @@ namespace AgeOfVillages.View
             Line(whole, prices[picked] != total ? total + " with all its parts" : "");
             PanelKit.Set(who, HeroNeeds.WhoGets(s, d, player, picked));
             Line(why, ShopPanel.Reason(ShopSystem.CheckCraft(s, d, player, picked), s, d, player, item));
+            Making(s, d, player, sp);
             if (make.enabledSelf != (why.text.Length == 0)) make.SetEnabled(why.text.Length == 0);
+        }
+
+        // How far the picked item is: "Making it: 40 seconds" with its bar, or how many are made before it.
+        void Making(MatchState s, GameDefs d, int player, ShopPlayer sp)
+        {
+            int at = sp.Queue.IndexOf(picked), need = System.Math.Max(1, d.shop.items[picked].ticks) * 100, speed = ShopSystem.SpeedPercent(d, ShopSystem.BuildingOf(s, player).Workers);
+            string text = sp.Shelf.Contains(picked) ? "One is ready and waits for its hero." : "";
+            if (at == 0) text = speed <= 0 ? "Making it: nobody works here" : sp.Progress >= need ? "Done: it waits for room" : "Making it: " + HudArt.Seconds((need - sp.Progress) / speed) + " seconds";
+            else if (at > 0) text = "Waiting: " + (at == 1 ? "one item is" : at + " items are") + " made before it";
+            PanelKit.Set(making, text);
+            bar.parent.style.visibility = at == 0 ? Visibility.Visible : Visibility.Hidden;
+            if (at == 0) bar.style.width = Length.Percent(Mathf.Min(100f, 100f * sp.Progress / need));
+        }
+
+        // An item no hero needed any more, for a while after the shop broke it up; null without one.
+        const int BrokenUpTicks = 300;
+        static string BrokenUp(MatchState s, GameDefs d, int player)
+        {
+            for (int i = s.Shop.Events.Count - 1; i >= 0 && s.Shop.Events[i].Tick > s.Tick - BrokenUpTicks; i--)
+            {
+                var e = s.Shop.Events[i];
+                if (e.Player == player && e.Kind == ShopEventKind.Scrapped) return "Broken up, no hero needed it: " + d.shop.items[e.Item].name + ". " + e.Gold + " gold came back.";
+            }
+            return null;
         }
 
         static void Line(Label l, string text)
@@ -151,14 +235,17 @@ namespace AgeOfVillages.View
             cost = new PriceTag();
             words.Add(cost);
             whole = HudArt.Text("", "shop-page__who", words);
-            HudArt.Text(string.Join("\n", ShopPanel.EffectLines(item)), "shop-page__stats", page, "shop-page-stats");
             var order = HudArt.Box("shop-page__order", page);
             make = new Button(() => craft(picked)) { name = "shop-make", focusable = false, text = "Make" };
             make.ClearClassList();
             make.AddToClassList("shop-page__make");
             order.Add(make);
             who = HudArt.Text("", "shop-page__for", order, "shop-page-who");
-            why = HudArt.Text("", "shop-page__why", page, "shop-page-why");
+            var state = HudArt.Box("shop-page__state", page);
+            why = HudArt.Text("", "shop-page__why", state, "shop-page-why");
+            making = HudArt.Text("", "shop-page__making", state, "shop-page-making");
+            bar = HudArt.Box("pn-bar__fill", HudArt.Box("pn-bar", state));
+            HudArt.Text(string.Join("\n", ShopPanel.EffectLines(item)), "shop-page__stats", page, "shop-page-stats");
             if (item.parts != null && item.parts.Count > 0)
             {
                 HudArt.Text("Made from", "shop-page__caption", page);

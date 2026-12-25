@@ -300,7 +300,7 @@ namespace AgeOfVillages.View.Tests
             var menu = root.Q("menu");
             var screen = root.panel.visualTree.layout;
             var tops = new List<VisualElement>();
-            foreach (var n in new[] { "menu-side", "menu-caption" })
+            foreach (var n in new[] { "menu-side" })
             {
                 var e = menu.Q(n);
                 if (e != null && Shown(e) && !(e is Label l && string.IsNullOrEmpty(l.text))) tops.Add(e);

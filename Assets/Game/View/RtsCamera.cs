@@ -140,7 +140,9 @@ namespace AgeOfVillages.View
             float dt = Mathf.Min(Time.unscaledDeltaTime, 0.1f);
             var move = pan.ReadValue<Vector2>();
             if (GameSettings.Wasd || !HandView.TakesLetters(runner)) move += letters.ReadValue<Vector2>();
-            if (EdgePan && (Application.isFocused || EdgePanUnfocused))
+            // Under an open window the pointer is on its way to a button: the view stays where it was.
+            bool window = MatchScreen.AnyOpen || (runner != null && runner.MenuUp);
+            if (EdgePan && !window && (Application.isFocused || EdgePanUnfocused))
             {
                 // A pointer that never moved reports (0,0), a corner: only pan once a real pointer has been seen.
                 var p = point.ReadValue<Vector2>();

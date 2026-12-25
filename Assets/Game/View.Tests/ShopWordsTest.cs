@@ -131,7 +131,7 @@ namespace AgeOfVillages.View.Tests
         }
 
         // Every visible word of this part at least 13 px and drawn whole, with the screen laid out at 1366x768.
-        static IEnumerator ReadsWhole(UIDocument doc, string part)
+        public static IEnumerator ReadsWhole(UIDocument doc, string part)
         {
             var rt = new RenderTexture(1366, 768, 24);
             doc.panelSettings.targetTexture = rt;
@@ -200,20 +200,20 @@ namespace AgeOfVillages.View.Tests
             StringAssert.StartsWith("Opens when your town has 12 people (now ", Text("shop-status"));
             Assert.IsFalse(root.Q<Button>("shop-make").enabledSelf);
             Assert.AreEqual("The shop opens when your town has 12 people", Text("shop-page-why"));
-            StringAssert.Contains("pick your play style first", root.Q<Label>(null, "core-shop__how").text);
+            StringAssert.StartsWith("Pick your play style first", Text("shop-how"));
             yield return Look("shut", "shop-panel");
 
             // Open: what comes next and what it waits for. The items stay where they are when a ready item shows.
             p.Population = d.shop.botStaffPopulation; p.Gold = 40000;
             yield return SimWait.Ticks(runner, 12);
             StringAssert.IsMatch("^Next: .+ for the .+, as soon as your town has [0-9]+ gold$", Text("shop-auto-next"));
-            var first = root.Q("shop-item-" + d.shop.items[0].id);
+            var first = root.Q("shop-list");
             float top = first.worldBound.yMin;
             runner.Enqueue(new PickBuild { Player = me, Build = 0 });
             p.Gold = 3000000;
             yield return SimWait.Ticks(runner, 22);
             sp.Auto = false;
-            StringAssert.Contains("your play style does not sell it", root.Q<Label>(null, "core-shop__how").text);
+            CoreHudTest.Click(root.Q<Button>("shop-all-items"));
             Assert.AreEqual(d.shop.autoQueueLimit, sp.Queue.Count);
             Assert.IsNotNull(root.Q("shop-queue").Query<Label>().ToList().Find(l => l.text.StartsWith("Making now: ") && l.text.Contains(" for the ")));
             sp.Queue[0] = Enumerable.Range(0, d.shop.items.Count).OrderByDescending(i => d.shop.items[i].Label.Length).First();
@@ -245,6 +245,8 @@ namespace AgeOfVillages.View.Tests
             sp.Shelf.Add(next); sp.ShelfFor.Add(-1); sp.ShelfAt.Add(s.Tick); sp.ShelfIdle.Add(d.shop.scrapTicks);
             yield return SimWait.Ticks(runner, 4);
             StringAssert.IsMatch("^Thrown out, no hero needed it: .+\\. [1-9][0-9]* gold came back$", Said("Thrown out"));
+            yield return SimWait.Ticks(runner, 6);
+            StringAssert.StartsWith("Broken up, no hero needed it: ", Text("shop-how"));
             foreach (var h in had) { h.Key.Items.Clear(); h.Key.Items.AddRange(h.Value); }
 
             // The Town Hall in line: its card, the board, the next step and the shop all say so, and a second press takes it out.
@@ -302,6 +304,7 @@ namespace AgeOfVillages.View.Tests
             s.Players[me].Gold = 900000; s.Players[me].Population = Mathf.Max(s.Players[me].Population, d.shop.botStaffPopulation);
             Object.FindAnyObjectByType<RtsCamera>().LookAt(WorldSpace.FromMilli(Geo.TileCenter(s.Map.TownHalls[me])), 26f);
             hud.State.SetHero(true);
+            CoreHudTest.Click(root.Q<Button>("hero-more"));
             string longest = d.heroes.Where(h => h.ability != null).Select(h => h.ability.name).OrderByDescending(n => n.Length).First();
             string longestRole = d.heroes.Select((h, i) => HudArt.RoleWords(d, i)).OrderByDescending(r => r.Length).First() + "  ·  Middle trail";
             for (int slot = 0; slot < s.TeamSize; slot++)

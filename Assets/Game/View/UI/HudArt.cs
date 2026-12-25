@@ -11,8 +11,8 @@ namespace AgeOfVillages.View
     /// </summary>
     public static class HudArt
     {
-        public static readonly Color Ally = Hex(0xE0702E), AllyLight = Hex(0xF5A266), AllyDark = Hex(0x8C3E17);
-        public static readonly Color Enemy = Hex(0x3D86D6), EnemyLight = Hex(0x9CC4F0), EnemyDark = Hex(0x1F4E86);
+        public static readonly Color Ally = Palette.TeamRed, AllyLight = Hex(0xF5A266), AllyDark = Hex(0x8C3E17);
+        public static readonly Color Enemy = Palette.TeamBlue, EnemyLight = Hex(0x9CC4F0), EnemyDark = Hex(0x1F4E86);
         public static readonly Color Neutral = Hex(0xD9C9A0), NeutralDark = Hex(0x8A7A55);
         public static readonly Color Cream = Hex(0xF4E7CA), Brass = Hex(0xC9A043), Noon = Hex(0xE8A33A);
         public static readonly Color Fallen = new Color(0.55f, 0.52f, 0.48f, 1f);

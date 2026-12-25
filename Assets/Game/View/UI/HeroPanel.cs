@@ -143,15 +143,19 @@ namespace AgeOfVillages.View
             portraitMount.Add(portrait.Root);
             // The core game: nobody orders a hero, and the card says so first.
             doingLabel = null;
-            foreach (var n in new[] { "hero-how", "hero-doing", "hero-items-caption" }) { var old = panel.Q(n); if (old != null) old.RemoveFromHierarchy(); }
+            foreach (var n in new[] { "hero-how", "hero-doing", "hero-items-caption", "hero-more" }) { var old = panel.Q(n); if (old != null) old.RemoveFromHierarchy(); }
             if (CoreScreen.On(runner))
             {
                 var top = panel.Q(className: "hero-panel__top");
-                top.parent.Insert(top.parent.IndexOf(top), HudArt.Text("Fights without your orders. Help with gear, and with soldiers on the same trail.", "hero-panel__how", null, "hero-how"));
+                top.parent.Insert(top.parent.IndexOf(top), HudArt.Text("Fights on their own. Help with soldiers and gear.", "hero-panel__how", null, "hero-how"));
                 doingLabel = HudArt.Text("", "hero-panel__now", null, "hero-doing");
                 top.parent.Insert(top.parent.IndexOf(top) + 1, doingLabel);
                 var lowerRow = panel.Q(className: "hero-panel__lower");
                 lowerRow.parent.Insert(lowerRow.parent.IndexOf(lowerRow), HudArt.Text("Items", "hero-panel__how", null, "hero-items-caption"));
+                var more = StreamControls.Small(panel, "hero-more", "", null);
+                more.AddToClassList("hero-panel__more");
+                more.clicked += () => ShowNumbers(more, panel.ClassListContains(ShortClass));
+                ShowNumbers(more, false);
             }
             roleLabel = doc.Q<Label>("hero-role");
             hpTicks = doc.Q("hero-hp-ticks");
@@ -226,6 +230,15 @@ namespace AgeOfVillages.View
             shownLaneWord = false;
             // A new match (Play again, a load) starts on the first hero, not on the slot the last match had picked.
             Slot = 0;
+        }
+
+        // The core game's card is short until asked: then what it does now, its numbers, its ability and what it wants.
+        const string ShortClass = "hero-panel--short";
+
+        void ShowNumbers(Button more, bool on)
+        {
+            panel.EnableInClassList(ShortClass, !on);
+            more.Q<Label>().text = on ? "Hide the numbers" : "Show the numbers";
         }
 
         CardInfo AbilityCard()

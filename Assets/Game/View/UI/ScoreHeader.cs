@@ -5,17 +5,17 @@ using UnityEngine.UIElements;
 namespace AgeOfVillages.View
 {
     /// <summary>
-    /// The score header at the top centre (Hud.uxml "score-header"): your emblem, name and gold lead, towers standing
-    /// and kills; the match clock with the High noon line (<see cref="EndingClock"/>'s label, mounted in
-    /// "score-centre") and the Thunderbird timer under it; then the enemy's side mirrored. Kills are the other side's
-    /// hero deaths seen by <see cref="MatchEvents"/>; the gold lead compares the purses heroes can still spend (a hero with
-    /// full slots or nothing left to buy has gold that no longer counts).
+    /// The score at the top centre (Hud.uxml "score-header"), in words: "Towers 7 : 7", the match clock, "Heroes beaten
+    /// 1 : 0", yours first and in your colour; a hover on each explains it. The High noon line (<see cref="EndingClock"/>'s
+    /// label), the great monster's timer and the old game's gold lead are read from here by the clock's hover card
+    /// (<see cref="MatchScreen"/>). Heroes beaten are the other side's hero deaths seen by <see cref="MatchEvents"/>; the
+    /// gold lead compares the purses heroes can still spend.
     /// </summary>
     public sealed class ScoreHeader : IHudPart
     {
         MatchRunner runner;
         VisualElement header;
-        Label clock, boss, allyKills, enemyKills, allyTowers, enemyTowers, lead, enemyNote;
+        Label clock, boss, allyKills, enemyKills, allyTowers, enemyTowers, lead;
         int shownSeconds = -1, shownSpeed = 1, shownBoss = int.MinValue, shownLead = int.MinValue;
         int shownAk = -1, shownEk = -1, shownAt = -1, shownEt = -1;
         int leadTick = int.MinValue;
@@ -25,34 +25,46 @@ namespace AgeOfVillages.View
             this.runner = runner;
             header = root.Q("score-header");
             header.Clear();
-            var ally = Side(header, true, out allyKills, out allyTowers, out lead);
+            header.UnregisterCallback<ClickEvent>(Statistics);
+            header.RegisterCallback<ClickEvent>(Statistics);
+            Pair("Towers", "towers", out allyTowers, out enemyTowers, () => Card("Towers",
+                "Yours still standing: " + MatchEvents.Current.TowersStanding(runner.HumanPlayer), "Theirs still standing: " + MatchEvents.Current.TowersStanding(Them()),
+                "Towers guard the trails to the Town Hall. Break theirs, keep yours."));
             var centre = HudArt.Box("score-centre", header, "score-centre");
             clock = HudArt.Text("0:00", "score-clock num", centre, "score-clock"); // "num": Theme.uss, numbers that matter
             var timers = HudArt.Box("score-timers", centre, "score-timers");
             var bossRow = HudArt.Box("score-boss", timers, "score-boss");
-            bossRow.Add(HudArt.Icon("icon-i-boss", "score-boss__icon"));
             boss = HudArt.Text("", "score-boss__time", bossRow, "score-boss-time");
-            var enemy = Side(header, false, out enemyKills, out enemyTowers, out enemyNote);
-            enemyNote.text = "";
+            lead = HudArt.Text("", "score-note", timers, "score-lead");
+            Pair("Heroes beaten", "kills", out allyKills, out enemyKills, () => Card("Heroes beaten",
+                "Theirs you beat: " + MatchEvents.Current.Kills(runner.HumanPlayer), "Yours they beat: " + MatchEvents.Current.Kills(Them()),
+                "A beaten hero comes back at home after a while. Hold " + GameKeys.Score.Name + " for every hero, click for the statistics."));
             shownSeconds = shownBoss = shownLead = leadTick = int.MinValue;
             shownAk = shownEk = shownAt = shownEt = -1;
         }
 
-        static VisualElement Side(VisualElement header, bool ally, out Label kills, out Label towers, out Label note)
+        // The mouse's way to the scoreboard's second page.
+        static void Statistics(ClickEvent e) { if (AdvancedStats.Current != null) AdvancedStats.Current.SetOpen(!AdvancedStats.IsOpen); }
+
+        int Them() { return Sides.Rival(runner.Match.State, runner.HumanPlayer); }
+
+        // A word and two numbers, yours first.
+        void Pair(string word, string id, out Label ally, out Label enemy, System.Func<CardInfo> card)
         {
-            var side = HudArt.Box("score-side " + (ally ? "score-side--ally" : "score-side--enemy"), header);
-            var emblem = HudArt.Box("score-emblem", side);
-            emblem.Add(HudArt.Icon(ally ? "icon-g-guard" : "icon-ab-ambush", "score-emblem__icon"));
-            var names = HudArt.Box("score-names", side);
-            HudArt.Text(ally ? "POSSE" : "AMBUSH", "score-name", names);
-            note = HudArt.Text("", "score-note", names, ally ? "score-lead" : null);
-            var t = HudArt.Box("score-count score-towers", side);
-            t.Add(HudArt.Icon("icon-i-tower", "score-count__icon"));
-            towers = HudArt.Text("0", "score-count__value", t, ally ? "score-towers-ally" : "score-towers-enemy");
-            var k = HudArt.Box("score-count", side);
-            k.Add(HudArt.Icon("icon-i-death", "score-count__icon"));
-            kills = HudArt.Text("0", "score-kills", k, ally ? "score-kills-ally" : "score-kills-enemy");
-            return side;
+            var box = HudArt.Box("score-pair", header, "score-" + id);
+            box.pickingMode = PickingMode.Position;
+            HudArt.Text(word, "score-pair__word", box);
+            ally = HudArt.Text("0", "score-pair__value score-pair__value--ally", box, "score-" + id + "-ally");
+            HudArt.Text(":", "score-pair__value", box);
+            enemy = HudArt.Text("0", "score-pair__value score-pair__value--enemy", box, "score-" + id + "-enemy");
+            HoverCard.Attach(box, () => MatchEvents.Current != null && runner.Match != null ? card() : null);
+        }
+
+        static CardInfo Card(string title, string ours, string theirs, string hint)
+        {
+            var c = PanelKit.Words(title, "stat-tower", ours, theirs);
+            c.Hint = hint;
+            return c;
         }
 
         public void Refresh()
@@ -75,7 +87,6 @@ namespace AgeOfVillages.View
             }
 
             bool core = AgeOfVillages.Sim.Stream.On(s); // heroes carry no gold to compare
-            lead.style.display = core ? DisplayStyle.None : StyleKeyword.Null;
             // Loss-feedback round: only gold a hero can still spend counts (its slots are not full, its list not done).
             int mine = 0, theirs = 0;
             for (int i = 0; i < s.Heroes.Length && s.Tick != leadTick && !core; i++)
@@ -91,7 +102,6 @@ namespace AgeOfVillages.View
             if (diff != shownLead)
             {
                 lead.text = diff == 0 ? "even gold" : (diff > 0 ? "+" : "−") + Kilo(Mathf.Abs(diff)) + " gold";
-                lead.EnableInClassList("behind", diff < 0);
                 shownLead = diff;
             }
 
@@ -100,7 +110,6 @@ namespace AgeOfVillages.View
             {
                 boss.parent.EnableInClassList("hidden", bossLeft == int.MinValue);
                 boss.text = bossLeft == -1 ? "up" : HudArt.Clock(bossLeft);
-                boss.parent.EnableInClassList("score-boss--up", bossLeft == -1);
                 shownBoss = bossLeft;
             }
         }

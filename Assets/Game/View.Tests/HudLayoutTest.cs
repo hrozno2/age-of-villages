@@ -425,7 +425,7 @@ namespace AgeOfVillages.View.Tests
         {
             foreach (var child in e.Children())
             {
-                if (child.resolvedStyle.display == DisplayStyle.None) continue;
+                if (child.resolvedStyle.display == DisplayStyle.None || child.ClassListContains("stat__under")) continue; // a stock's loss hangs under the strip by design
                 var r = child.worldBound;
                 if (r.width >= 1f && r.height >= 1f)
                     Check(r.xMin >= region.xMin - 1f && r.yMin >= region.yMin - 1f && r.xMax <= region.xMax + 1f && r.yMax <= region.yMax + 1f,

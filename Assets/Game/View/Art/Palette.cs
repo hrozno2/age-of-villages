@@ -144,9 +144,10 @@ namespace AgeOfVillages.View
         // cavalry blue for the rival's differ in hue for red-green and blue-yellow deficiencies and in lightness for all;
         // neutrals are a pale sun-yellow, far lighter than either. Used on structure trim, unit accents, ground rings,
         // health bars and minimap dots alike.
-        public static readonly Color TeamRed = Hex(0xE0592A);
+        // The two sides, the same shades on the ground, on the minimap and in the panels (HudArt, Theme.uss, Wood.uss).
+        public static readonly Color TeamRed = Hex(0xE0702E);
         public static readonly Color TeamRedDark = Hex(0x9E3B1C);
-        public static readonly Color TeamBlue = Hex(0x2C7BD8);
+        public static readonly Color TeamBlue = Hex(0x3D86D6);
         public static readonly Color TeamBlueDark = Hex(0x1D528F);
         /// <summary>The allied towns of the final battle (seats 2, 3, 4): bottle green, plum and bone.</summary>
         public static readonly Color AllyGreen = Hex(0x62B04A), AllyPlum = Hex(0xB36BC4), AllyBone = Hex(0xF1E6CF);

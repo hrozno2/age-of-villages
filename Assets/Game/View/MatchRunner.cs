@@ -440,6 +440,8 @@ namespace AgeOfVillages.View
             if (cam != null)
                 save.Extras["camera"] = string.Join(",", F(cam.Focus.x), F(cam.Focus.z), F(cam.Height));
             if (CampaignBattle.Fighting != null && CampaignBattle.Fighting.Seed == Session.Seed) save.Extras[CampaignBattle.SaveKey] = Session.Seed.ToString(CultureInfo.InvariantCulture);
+            var ev = MatchEvents.Current;
+            if (ev != null) save.Extras["towers"] = ev.TowersStanding(HumanPlayer) + "," + ev.TowersStanding(Sides.Rival(Match.State, HumanPlayer));
             SkirmishSetup.Write(save);
             FogOfWar.Write(save);
             GuideHud.Write(save);
@@ -646,12 +648,18 @@ namespace AgeOfVillages.View
             var parts = save.Extra("camera")?.Split(',');
             if (cam != null && parts != null && parts.Length == 3 && TryF(parts[0], out var x) && TryF(parts[1], out var z) && TryF(parts[2], out var h))
                 cam.LookAt(new Vector3(x, 0f, z), h);
+            Paused = WaitsForPlayer = PauseLoaded && Match.State.Winner == Winner.None;
             // A save rebuilt from its orders says so: the player should know the file was not whole.
             Notice?.Invoke("Loaded: minute " + (int)(Match.State.Tick * TickSeconds / 60f) + (recovered != null ? ". " + recovered : ""));
         }
 
         static string F(float v) { return v.ToString("0.###", CultureInfo.InvariantCulture); }
         static bool TryF(string s, out float v) { return float.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out v); }
+
+        /// <summary>A loaded match stands still until the player has had a look and presses Resume (<see cref="EndScreen"/> opens
+        /// the pause menu). PauseLoaded: off for the tests that load to go on.</summary>
+        public static bool PauseLoaded = true;
+        public bool WaitsForPlayer;
 
         /// <summary>DEBUG: runs this many ticks at once (views catch up next frame). For screenshots and playtests.</summary>
         public void DebugFastForward(int tickCount)

@@ -13,6 +13,8 @@ namespace AgeOfVillages.View
         public string Slot;
         public bool Loads;
         public string Text;
+        /// <summary>Where the match stands: "Minute 23. Your towers 5, theirs 3."</summary>
+        public string Where;
     }
 
     /// <summary>
@@ -192,6 +194,9 @@ namespace AgeOfVillages.View
             // An unfinished campaign battle under the old rules starts over.
             info.Loads = !SaveSlots.OldRules(save) || (save.Extra(CampaignBattle.SaveKey) != null && save.Winner == Winner.None);
             string people = save.Races != null && save.HumanPlayer < save.Races.Length ? save.Races[save.HumanPlayer] : null;
+            var towers = save.Extra("towers")?.Split(',');
+            info.Where = "Minute " + (int)(save.Tick * MatchRunner.TickSeconds / 60f) + "." + (towers != null && towers.Length == 2 ? " Your towers " + towers[0] + ", theirs " + towers[1] + "." : "")
+                + (save.Winner != Winner.None ? " (ended)" : "");
             info.Text = FrontendText.Title(save.Layout, MenuText.Load()) + ", " + RaceUnlocks.Name(people ?? "human") + ", minute " + (int)(save.Tick * MatchRunner.TickSeconds / 60f)
                 + (save.Winner != Winner.None ? " (ended)" : "") + (save.HasSnapshot ? "" : " (old format)") + (save.Integrity == SaveFile.Seal.Damaged ? " (damaged)" : "")
                 + (info.Loads ? "" : ", saved under the old rules, it no longer loads") + when;
