@@ -21,7 +21,9 @@ namespace AgeOfVillages.Sim.Tests
             public string[] Comps;
             /// <summary>Overnight matrix: race ids per player and the weather id; null as in a plain match.</summary>
             public string[] Races;
-            public string Weather;
+            public string Weather, BotLevel;
+            /// <summary>The core game (else the old one).</summary>
+            public bool Core;
             /// <summary>Ticks to play at most (Badlands ends at sundown, 24000, by itself).</summary>
             public int MaxTicks = 24100;
             public int CheckEvery = 10;
@@ -47,7 +49,7 @@ namespace AgeOfVillages.Sim.Tests
             {
                 return Layout + " seed " + Seed + " team " + TeamSize + " human p" + Human + " comps "
                     + (Comps == null ? "drawn" : (Comps[0] ?? "*") + "/" + (Comps[1] ?? "*")) + (Races == null ? "" : " races " + Races[0] + "/" + Races[1])
-                    + (Weather == null ? "" : " weather " + Weather) + (HumanBot ? "" : " (no human bot)")
+                    + (Weather == null ? "" : " weather " + Weather) + (BotLevel == null ? "" : " level " + BotLevel) + (HumanBot ? "" : " (no human bot)")
                     + (Fuzzer == Fuzz.None ? "" : " fuzz " + Fuzzer + " " + FuzzPercent + "%");
             }
         }
@@ -124,7 +126,7 @@ namespace AgeOfVillages.Sim.Tests
 
         public static MatchSession NewSession(Spec spec)
         {
-            var session = new MatchSession(spec.Layout, spec.Seed, spec.TeamSize, spec.Human, Defs(), spec.Comps, races: spec.Races, weather: spec.Weather, oldGame: true);
+            var session = new MatchSession(spec.Layout, spec.Seed, spec.TeamSize, spec.Human, Defs(), spec.Comps, races: spec.Races, weather: spec.Weather, botLevel: spec.BotLevel, oldGame: !spec.Core);
             session.BotPlaysHuman = spec.HumanBot;
             return session;
         }
@@ -148,7 +150,7 @@ namespace AgeOfVillages.Sim.Tests
                 // Save points: their own random stream, so the match itself plays exactly as without them.
                 var saveRng = new SimRandom((uint)(spec.Seed * 13 + 777 + spec.TeamSize * 101 + (int)spec.Layout * 7 + (int)spec.Fuzzer * 3));
                 var saveAt = new List<int>();
-                int lastTick = Math.Min(spec.MaxTicks, spec.Layout == MapLayout.Badlands ? 23500 : 20000);
+                int lastTick = Math.Min(spec.MaxTicks, spec.Core ? 34000 : spec.Layout == MapLayout.Badlands ? 23500 : 20000);
                 for (int k = 0; k < spec.SaveChecks; k++) saveAt.Add(50 + saveRng.Next(Math.Max(1, lastTick - 50)));
                 var twins = new List<Twin>();
                 while (m.State.Winner == Winner.None && m.State.Tick < spec.MaxTicks)

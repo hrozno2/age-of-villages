@@ -12,13 +12,13 @@ namespace AgeOfVillages.Sim.Tests
     [Explicit("long: run with Tools/soak.sh")]
     public class SoakTests
     {
-        static int Env(string name, int fallback) { return int.TryParse(Environment.GetEnvironmentVariable(name), out var n) ? n : fallback; }
+        internal static int Env(string name, int fallback) { return int.TryParse(Environment.GetEnvironmentVariable(name), out var n) ? n : fallback; }
         static readonly int Seeds = Env("SOAK_SEEDS", 8), From = Env("SOAK_FROM", 1), Threads = Env("SOAK_THREADS", 4);
         static readonly ParallelOptions Parallelism = new ParallelOptions { MaxDegreeOfParallelism = Threads };
         static readonly string[] Comps = { null, TeamComps.Classic, "hardriders", "powdergang", "revival" };
         static readonly object outLock = new object();
 
-        static void Write(string line)
+        internal static void Write(string line)
         {
             var path = Environment.GetEnvironmentVariable("SOAK_OUT");
             lock (outLock)
@@ -29,7 +29,7 @@ namespace AgeOfVillages.Sim.Tests
         }
 
         // Plays each spec checked, then bare (no observers) to compare, then (every replayEvery-th) through a save.
-        static void Soak(string name, List<SoakHarness.Spec> specs, bool bare = true, int replayEvery = 4)
+        internal static void Soak(string name, List<SoakHarness.Spec> specs, bool bare = true, int replayEvery = 4)
         {
             var failures = new List<string>();
             int ticks = 0, stalls = 0;
@@ -71,7 +71,7 @@ namespace AgeOfVillages.Sim.Tests
         public static string ReplayCheck(SoakHarness.Spec spec, SimRandom rng)
         {
             var a = SoakHarness.NewSession(spec);
-            int stop = 300 + rng.Next(Math.Max(1, Math.Min(spec.MaxTicks, 20000) - 300));
+            int stop = 300 + rng.Next(Math.Max(1, Math.Min(spec.MaxTicks, spec.Core ? 34000 : 20000) - 300));
             var fuzzRng = new SimRandom((uint)(spec.Seed * 7 + 12345));
             var fuzz = new List<Command>();
             while (a.Match.State.Tick < stop && a.Match.State.Winner == Winner.None)
@@ -255,7 +255,7 @@ namespace AgeOfVillages.Sim.Tests
 
         // ---------------- Extreme states (soak round two) ----------------
 
-        static readonly string[] Extremes = { "no population", "only the halls stand", "no stock", "every hero dead", "boss and hall fall together", "both halls fall together" };
+        internal static readonly string[] Extremes = { "no population", "only the halls stand", "no stock", "every hero dead", "boss and hall fall together", "both halls fall together" };
 
         /// <summary>
         /// Puts a bot-vs-bot match into one extreme state by direct writes (no population; every building but the halls
@@ -263,11 +263,11 @@ namespace AgeOfVillages.Sim.Tests
         /// tick; both halls killed on the same tick), then plays on with the bots, checking the invariants every tick
         /// from the one after the write. Returns null or what broke.
         /// </summary>
-        public static string Extreme(MapLayout layout, int seed, int teamSize, int kind, int at, int ticks, out int played)
+        public static string Extreme(MapLayout layout, int seed, int teamSize, int kind, int at, int ticks, out int played, bool core = false, string[] races = null, string weather = null)
         {
             played = 0;
             var defs = TestWorld.LoadDefs();
-            var session = new MatchSession(layout, seed, teamSize, seed % 2, defs, oldGame: true) { BotPlaysHuman = true };
+            var session = new MatchSession(layout, seed, teamSize, seed % 2, defs, races: races, weather: weather, oldGame: !core) { BotPlaysHuman = true };
             var s = session.Match.State; var d = session.Match.Defs;
             try
             {
