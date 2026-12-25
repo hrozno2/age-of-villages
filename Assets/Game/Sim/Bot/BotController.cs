@@ -371,7 +371,7 @@ namespace AgeOfVillages.Sim
             {
                 int def = DefIndex.Building(d, order[step]);
                 if (def >= 0 && def < d.buildings.Count && d.buildings[def].id != Placement.TownHallId && MaySite(s, def)
-                    && !(def == house && noHouse) && (!Stream.On(s) || Stream.Offered(s, d, def, player))) // the core game: what its build opens
+                    && !(def == house && noHouse) && (!Stream.On(s) || (Stream.Offered(s, d, def, player) && !Gathering.IsCamp(d, def)))) // the core game: what its build opens; camps come from BotGathering
                     return def;
                 step++;
             }
