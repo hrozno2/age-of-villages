@@ -8,6 +8,8 @@
 //                   f0/3 instead of a game: the first third of the deliberate faults in faults.py, and whether a test notices each
 //                   abc123~inline~edge instead of abc123: with those variants of patches.json put in
 //   BAL_TICK=mixed  the first BAL_SUMS parts as sums, the others as compare
+//   BAL_TICK=fields the matches BAL_GAMES of Cost() with the variant "tell" put in: what was done to each path field, and why, in the ticks
+//                   that worked through BAL_TILES tiles or more, and over the whole match
 //   BAL_TICK=inside plays on from the save BAL_SAVE for BAL_TICKS ticks, BAL_RUNS times, in a copy with clocks; BAL_BYTES=1: bytes instead of time
 using System;
 using System.Collections.Generic;
@@ -188,7 +190,7 @@ namespace AgeOfVillages.Sim.Tests
             {
                 var ns = new int[Rows]; var by = new int[Rows];
                 r.Ns.Add(ns); r.Bytes.Add(by); r.Units.Add(s.Units.Count); r.Buildings.Add(s.Buildings.Count);
-                var ff = s.FlowFields; int f0 = ff == null ? 0 : ff.Fills, f1 = ff == null ? 0 : ff.Repairs, f2 = ff == null ? 0 : ff.Copies; long f3 = ff == null ? 0 : ff.Work.Settled;
+                var ff = s.FlowFields; int f0 = ff == null ? 0 : ff.Fills, f1 = ff == null ? 0 : ff.Repairs; long f3 = ff == null ? 0 : ff.Work.Settled;
                 if (s.Tick == 20) foreach (int p in g.Out) m.Enqueue(new Resign { Player = p });
                 long b0 = GC.GetAllocatedBytesForCurrentThread(), t0 = Now();
                 void Mark(int row) { long t1 = Now(), b1 = GC.GetAllocatedBytesForCurrentThread(); ns[row] += (int)((t1 - t0) * toNs); by[row] += (int)(b1 - b0); b0 = GC.GetAllocatedBytesForCurrentThread(); t0 = Now(); }
@@ -216,7 +218,7 @@ namespace AgeOfVillages.Sim.Tests
                     r.Inside.Add(TickClock.Ticks.Take(TickClock.Names.Length).Select(x => (int)(x * toNs)).ToArray()); r.Calls.Add(TickClock.Calls.Take(TickClock.Names.Length).ToArray());
                     Array.Clear(TickClock.Ticks, 0, 200); Array.Clear(TickClock.Calls, 0, 200);
                 }
-                r.Fields.Add(s.FlowFields == null ? "" : (s.FlowFields.Fills - f0) + " filled " + (s.FlowFields.Repairs - f1) + " repaired " + (s.FlowFields.Copies - f2) + " copied " + (s.FlowFields.Work.Settled - f3) + " tiles");
+                r.Fields.Add(s.FlowFields == null ? "" : (s.FlowFields.Fills - f0) + " filled " + (s.FlowFields.Repairs - f1) + " repaired " + (s.FlowFields.Work.Settled - f3) + " tiles");
             }
             r.Ticks = s.Tick; r.Sum = m.Checksum(); r.Winner = s.Winner;
             return r;
@@ -264,6 +266,7 @@ namespace AgeOfVillages.Sim.Tests
             if (mode == "profile") { Profile(); return; }
             if (mode == "trace") { TraceOf(Cost()[int.Parse(Env("BAL_GAMES", "2,3,11,12").Split(',')[EnvInt("PART", 0)])]); return; }
             if (mode == "inside") { InsideOf(); return; }
+            if (mode == "fields") { foreach (string g in Env("BAL_GAMES", "2").Split(',')) FieldsOf(Cost()[int.Parse(g)]); return; }
             if (mode == "compare") { Compare(Env("BAL_GAMES", "0,2,3,4,10,11,12,13").Split(',')[EnvInt("PART", 0)]); return; }
             int part = EnvInt("BAL_PART", EnvInt("PART", 0)), parts = EnvInt("PARTS", 1);
             if (mode == "mixed")
@@ -381,13 +384,43 @@ namespace AgeOfVillages.Sim.Tests
             Console.WriteLine(log);
         }
 
+        // ---------------- what is done to the path fields, and why ----------------
+
+        static void FieldsOf(Game g)
+        {
+            var told = typeof(FlowField).GetField("Told");
+            var a = g.New(); var s = a.Match.State; var log = new StringBuilder("## " + g.Name + "\n");
+            var kinds = new SortedDictionary<string, long[]>();
+            while (s.Winner == Winner.None && s.Tick < g.MaxTicks)
+            {
+                if (s.Tick == 20) foreach (int p in g.Out) a.Match.Enqueue(new Resign { Player = p });
+                long was = s.FlowFields == null ? 0 : s.FlowFields.Work.Settled; int t = s.Tick;
+                told.SetValue(null, "");
+                a.Step();
+                long tiles = (s.FlowFields == null ? 0 : s.FlowFields.Work.Settled) - was;
+                var lines = ((string)told.GetValue(null)).Split('\n').Skip(1).ToArray();
+                if (tiles >= EnvInt("BAL_TILES", 30000)) log.Append("t" + t + " " + s.Units.Count + " units, " + tiles + " tiles\n" + string.Join("\n", lines) + "\n");
+                foreach (string line in lines)
+                {
+                    string done = line.Substring(line.IndexOf(": ") + 2).Split(';')[0].Split('(')[0]; if (done.StartsWith("on from")) done = done.StartsWith("on from 0 ") ? "worked out from the goal" : "worked out further";
+                    string kind = (line.Contains(" lane ") ? "lane" : line.Contains("guard") ? "guard" : line.Contains(" haul ") ? "haul" : line.Contains(" point ") ? "point" : "target") + ", " + done;
+                    if (!kinds.TryGetValue(kind, out var sum)) kinds[kind] = sum = new long[2];
+                    sum[0]++; sum[1] += long.Parse(line.Substring(line.IndexOf("worked ") + 7).Split(',')[0]);
+                }
+            }
+            log.Append("end " + s.Tick + " " + a.Match.Checksum().ToString("x16") + "\n");
+            foreach (var k in kinds.OrderByDescending(x => x.Value[1])) log.Append(k.Key.PadRight(50) + k.Value[0].ToString().PadLeft(8) + " times " + k.Value[1].ToString().PadLeft(10) + " tiles, " + (k.Value[1] / k.Value[0]) + " each\n");
+            if (typeof(FlowField).GetField("Askers")?.GetValue(null) is Dictionary<string, int> askers) foreach (var k in askers.OrderByDescending(x => x.Value).Take(60)) log.Append(k.Value.ToString().PadLeft(8) + " " + k.Key + "\n");
+            File.WriteAllText(OutFile("fields-" + Safe(g.Name) + ".txt"), log.ToString());
+        }
+
         // ---------------- several commits on one machine ----------------
 
         const string Inside = "CombatSystem.Scratch,CombatSystem.UnitTurn,CombatSystem.TowerTurn,CombatSystem.PickUnit,CombatSystem.BuildingsNear,CombatSystem.TowerTarget,CombatSystem.PickBuilding,CombatSystem.HeroTargets,CombatSystem.Splash,CombatSystem.MonsterTurn,CombatSystem.StructureTakes,"
             + "CombatSystem.RemoveDeadUnits,Gathering.RaidTarget,Lattice.SpireTarget,StreamElves.GroveTarget,UnitStats.Of,StreamStats.Hit,BuildBoard.HuntsHeroes,TerrainRules.Burn,HeroAi.UnderTower,HeroAi.Guarded,MovementSystem.ClearApproach,"
             + "TeamComps.Step,TeamSystem.TrackHits,LanePressure.Measure,HeroAi.Decide,HeroSystem.HeroUnit,HeroAi.Evaluate,HeroAi.UpdateBlocked,HeroAi.UpdateWait,HeroAi.Defend,HeroAi.Finish,TeamCalls.Steer,HeroAi.WagonNear,StreamPlaces.Steer,WellSystem.Steer,ObjectiveAi.Steer,"
             + "Abilities.Fire,Abilities.Prepare,HeroAi.UnderSiege,HeroAi.Behind,HeroAi.SiegeLane,HeroAi.RotateLane,Lanes.NextEnemyStructure,Lanes.FindNext,Lanes.Front,LaneRoutes.Field,TeamSystem.PlazaHeal,Defence.EnemyInZone,Camps.JungleCamp,HeroAi.WaitsForWave,HeroAi.EscortFor,HeroRoute.LanePoint,"
-            + "MovementSystem.Move,MovementSystem.Separate,MovementSystem.Detour,MovementSystem.StepOffSite,Formations.Prepare,FlowField.Build,FlowField.Fill,FlowField.Reach,FlowField.Repair,FlowGround.Refresh,FlowField.Get,FlowField.GetPoint,FlowField.GetHaulPoint,FlowField.GetHaul,FlowField.GetGuard,FlowField.GetLane,"
+            + "MovementSystem.Move,MovementSystem.Separate,MovementSystem.Detour,MovementSystem.StepOffSite,Formations.Prepare,FlowField.Build,FlowField.Fill,FlowField.Reach,FlowField.Closed,FlowField.Repair,FlowGround.Refresh,FlowField.Get,FlowField.GetPoint,FlowField.GetHaulPoint,FlowField.GetHaul,FlowField.GetGuard,FlowField.GetLane,"
             + "GatherSystem.Raids,GatherSystem.SyncHaulers,GatherSystem.Act,GatherSystem.WalkTo,StreamNeighbours.Refresh,StreamNeighbours.Links,StreamKinds.Step,StreamUpgrades.Step,StreamSpoils.Step,StreamLate.Step,StreamHeroes.Step,StreamPlaces.Step,StreamSquadPath.Step,StreamItems.Step,StreamRaces.Step,StreamDeep.Step,"
             + "BuildBoard.Step,Camps.Step,Walls.InsideMask,Defence.GuardSpots,Placement.Validate,BotController.Think";
 
