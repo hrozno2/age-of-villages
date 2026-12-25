@@ -254,6 +254,7 @@ namespace AgeOfVillages.View
         void Update()
         {
             if (Match == null) return;
+            CountPresses();
             if (logFile != null && Time.realtimeSinceStartup >= nextFlush) { long t0 = PerfProbe.Begin(); logFile.FlushSoon(); nextFlush = Time.realtimeSinceStartup + FlushSeconds; PerfProbe.EndNamed("log flush", t0); }
             if (restoring != null) { if (restoreWait-- <= 0) FinishRestore(); return; }
             if (replay != null) { ContinueLoad(); return; }
@@ -284,6 +285,21 @@ namespace AgeOfVillages.View
             if (ticks == cap && accumulator > TickSeconds) accumulator = TickSeconds;
             TickAlpha = Mathf.Clamp01(accumulator / TickSeconds);
             AutosaveIfDue(ticks > 0);
+        }
+
+        // For the log's snapshot of each minute: how many clicks and keys, never which or where.
+        void CountPresses()
+        {
+            var mouse = Mouse.current; var keyboard = Keyboard.current;
+            if (mouse != null)
+            {
+                if (mouse.leftButton.wasPressedThisFrame) log.Clicks++;
+                if (mouse.rightButton.wasPressedThisFrame) log.Clicks++;
+                if (mouse.middleButton.wasPressedThisFrame) log.Clicks++;
+            }
+            if (keyboard == null || !keyboard.wasUpdatedThisFrame) return;
+            var keys = keyboard.allKeys;
+            for (int i = 0; i < keys.Count; i++) if (keys[i] != null && keys[i].wasPressedThisFrame) log.Keys++;
         }
 
         readonly Foreman foreman = new Foreman();

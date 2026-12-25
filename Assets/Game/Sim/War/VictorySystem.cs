@@ -28,18 +28,11 @@ namespace AgeOfVillages.Sim
         // towers and hall have more health left, then the richer one, then whoever the last thing's number falls to.
         static Winner Ahead(MatchState s, GameDefs d)
         {
-            long gap = Towers(s, d, 0) - Towers(s, d, 1);
+            long gap = LaneSystem.Towers(s, d, 0) - LaneSystem.Towers(s, d, 1);
             if (gap == 0) gap = LaneSystem.StructureHealth(s, 0, d) - LaneSystem.StructureHealth(s, 1, d);
             if (gap == 0) gap = (long)s.Players[0].Gold + s.Players[0].Wood - s.Players[1].Gold - s.Players[1].Wood;
             if (gap == 0) gap = s.NextEntityId % 2 == 0 ? 1 : -1;
             return gap > 0 ? Winner.Player0 : Winner.Player1;
-        }
-
-        static int Towers(MatchState s, GameDefs d, int player)
-        {
-            int n = 0;
-            foreach (var b in s.Buildings) if (b.Owner == player && b.Hp > 0 && d.buildings[b.Def].laneTier > 0 && d.buildings[b.Def].laneTier < 3) n++;
-            return n;
         }
 
         // More than two seats: the last team with a town standing wins; at Sundown the team the rules name does
