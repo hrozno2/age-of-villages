@@ -57,6 +57,8 @@ namespace AgeOfVillages.Sim
         public int wagonHealPercent;
         /// <summary>Lane tower repair: wood per use, percent of max hp restored, ticks before the same tower can be repaired again.</summary>
         public int repairWood, repairPercent, repairCooldownTicks;
+        /// <summary>The core game mends by itself: only with this much wood left after paying and no enemy within so many tiles.</summary>
+        public int repairKeepWood, repairQuietTiles;
         /// <summary>Bounty posters: gold, how long, the extra percent on hero purse from kills and towers, cooldown after it ends.</summary>
         public int bountyGold, bountyTicks, bountyPercent, bountyCooldownTicks;
         /// <summary>Hired hands: food for hireTokens extra tokens of hireUnit on the board for hireTicks; cooldown after they leave.</summary>

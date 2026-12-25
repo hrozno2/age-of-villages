@@ -4,89 +4,38 @@ using UnityEngine.UIElements;
 
 namespace AgeOfVillages.View
 {
-    /// <summary>
-    /// Glue round: the storage limit on the resource bar (Badlands). A stock at its limit turns the full colour with a
-    /// small "max" after it; each of food, wood and gold has a hover card with its amount, the limit and, when full,
-    /// what to do. Nothing changes off Badlands (the limit is int.MaxValue there).
-    /// </summary>
-    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
-    public sealed class StorageMarks : IHudPart
+    /// <summary>The hover cards of food, wood and gold on the resource bar.</summary>
+    public sealed class StockCards : IHudPart
     {
-        static readonly Resource[] Kinds = { Resource.Food, Resource.Wood, Resource.Gold };
         static readonly string[] Words = { "food", "wood", "gold" };
 
         MatchRunner runner;
-        readonly Label[] values = new Label[3], marks = new Label[3];
-        readonly int[] shown = { -1, -1, -1 };
-
-        /// <summary>Whether the resource shows full now (for tests).</summary>
-        public static bool[] ShownFull { get; } = new bool[3];
-
-        /// <summary>The part built last (for tests).</summary>
-        public static StorageMarks Current { get; private set; }
 
         public void Build(VisualElement root, MatchRunner matchRunner)
         {
             runner = matchRunner;
-            Current = this;
             for (int i = 0; i < 3; i++)
             {
-                var old = root.Q("storage-max-" + Words[i]);
-                if (old != null) old.RemoveFromHierarchy();
-                values[i] = root.Q<Label>(Words[i] + "-value");
-                marks[i] = null; shown[i] = -1; ShownFull[i] = false;
-                if (values[i] == null) continue;
-                values[i].RemoveFromClassList("stat__value--full");
-                var row = values[i].parent;
-                marks[i] = HudArt.Text("max", "stat__max hidden", null, "storage-max-" + Words[i]);
-                row.Insert(row.IndexOf(values[i]) + 1, marks[i]);
-                VisualElement stat = values[i];
+                VisualElement stat = root.Q<Label>(Words[i] + "-value");
                 while (stat != null && !stat.ClassListContains("stat")) stat = stat.parent;
                 int k = i;
-                // Parts are made once and Build may run again on the same document: attach the card once.
-                if (stat != null && !stat.ClassListContains("storage-carded")) { stat.AddToClassList("storage-carded"); HoverCard.Attach(stat, () => Card(k)); }
+                // Build may run again on the same document: attach the card once.
+                if (stat != null && !stat.ClassListContains("stock-carded")) { stat.AddToClassList("stock-carded"); HoverCard.Attach(stat, () => Card(k)); }
             }
         }
 
-        public void Refresh()
-        {
-            var m = runner != null ? runner.Match : null;
-            if (m == null) return;
-            int player = runner.HumanPlayer;
-            for (int i = 0; i < 3; i++)
-            {
-                if (marks[i] == null) continue;
-                bool full = EconSystem.Full(m.State, m.Defs, player, Kinds[i]);
-                int now = full ? 1 : 0;
-                if (now == shown[i]) continue;
-                shown[i] = now;
-                ShownFull[i] = full;
-                marks[i].EnableInClassList("hidden", !full);
-                values[i].EnableInClassList("stat__value--full", full);
-            }
-        }
+        public void Refresh() { }
 
-        /// <summary>The stock's hover card: amount, limit and what a full store means.</summary>
-        public CardInfo Card(int i)
+        CardInfo Card(int i)
         {
             var m = runner != null ? runner.Match : null;
             if (m == null) return null;
-            var s = m.State; var d = m.Defs;
-            int player = runner.HumanPlayer;
-            var p = s.Players[player];
+            var p = m.State.Players[runner.HumanPlayer];
             int stock = (i == 0 ? p.Food : i == 1 ? p.Wood : p.Gold) / 1000;
-            int cap = EconSystem.StorageCap(s, d, player);
-            var c = new CardInfo { Title = char.ToUpperInvariant(Words[i][0]) + Words[i].Substring(1) + " " + stock, Icon = "building" };
-            if (cap == int.MaxValue) { c.Hint = "Your town's " + Words[i] + " in stock."; return c; }
-            c.Title += " of " + cap;
-            if (i == 0 && Stream.On(s)) c.Effects.Add("Your people eat " + PopulationSystem.FoodEatenPerMinute(p, d) / 1000 + " a minute. While there is food and room, more people come. A Homestead makes more.");
-            c.Effects.Add("Your town keeps up to " + cap + " of each resource");
-            if (EconSystem.Full(s, d, player, Kinds[i])) c.Blocked = StorageFullLine;
-            else c.Hint = "Grow the Town Hall or build Depots to keep more.";
+            var c = new CardInfo { Title = char.ToUpperInvariant(Words[i][0]) + Words[i].Substring(1) + " " + stock, Icon = "building", Hint = "Your town's " + Words[i] + " in stock." };
+            if (i == 0 && Stream.On(m.State)) c.Effects.Add("Your people eat " + PopulationSystem.FoodEatenPerMinute(p, m.Defs) / 1000 + " a minute. While there is food and room, more people come. A Homestead makes more.");
             return c;
         }
-
-        public const string StorageFullLine = "Storage full: haulers wait. Spend it, grow the Town Hall or build Depots.";
     }
 
     /// <summary>
@@ -109,7 +58,7 @@ namespace AgeOfVillages.View
             runner = matchRunner;
             var old = root.Q(RowName);
             if (old != null) old.RemoveFromHierarchy();
-            // Among the resource strip's notice chips, ahead of the free-workers note; they shrink with the strip.
+            // Among the resource strip's notice chips; they shrink with the strip.
             var strip = root.Q("resource-strip");
             var notices = strip != null ? strip.Q(className: "notice-chips") : null;
             if (notices == null) return;

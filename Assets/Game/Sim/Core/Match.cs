@@ -193,10 +193,8 @@ namespace AgeOfVillages.Sim
             var s = State;
             if (Placement.Validate(s, Defs, player, defIndex, origin) != PlacementResult.Ok) return;
             var def = Defs.buildings[defIndex];
-            var p = s.Players[player];
             Placement.Cost(s, Defs, player, defIndex, out int costWood, out int costGold);
-            p.Wood -= costWood * 1000;
-            p.Gold -= costGold * 1000;
+            Purse.Pay(s, Defs, player, costWood, costGold);
 
             var b = new Building { Id = s.NextEntityId++, Owner = player, Def = defIndex, Origin = origin, Hp = 1, PaidWood = costWood, PaidGold = costGold };
             Stream.Placed(s, Defs, b); // the soldier stream: its trail, and the free first one

@@ -96,7 +96,7 @@ namespace AgeOfVillages.Sim
             if (hall == null) return TechResult.Unknown;
             var e = Entry(s, hall.Id);
             if (e != null && e.Job != TechJob.None) return TechResult.Busy;
-            if (!Affords(s.Players[player], TierPrice(d, tier + 1))) return TechResult.CannotAfford;
+            if (!Affords(s, d, player, TierPrice(d, tier + 1))) return TechResult.CannotAfford;
             return TechResult.Ok;
         }
 
@@ -115,7 +115,7 @@ namespace AgeOfVillages.Sim
             if (HallTier(s, player) < level + 1) return TechResult.NeedsTier;
             if (d.buildings[b.Def].workers > 0 && b.Workers <= 0) return TechResult.NeedsStaff;
             if (e != null && e.Job != TechJob.None) return TechResult.Busy;
-            if (!Affords(s.Players[player], LevelPrice(d, b.Def, level + 1))) return TechResult.CannotAfford;
+            if (!Affords(s, d, player, LevelPrice(d, b.Def, level + 1))) return TechResult.CannotAfford;
             return TechResult.Ok;
         }
 
@@ -270,7 +270,7 @@ namespace AgeOfVillages.Sim
             if (def.workers > 0 && b.Workers <= 0) return TechResult.NeedsStaff;
             var e = Entry(s, b.Id);
             if (e != null && e.Job != TechJob.None) return TechResult.Busy;
-            if (!Affords(s.Players[player], ResearchPrice(d, research))) return TechResult.CannotAfford;
+            if (!Affords(s, d, player, ResearchPrice(d, research))) return TechResult.CannotAfford;
             return TechResult.Ok;
         }
 
@@ -390,7 +390,7 @@ namespace AgeOfVillages.Sim
             if (HallTier(s, player) < d.buildings[intoDef].hallTier) return TechResult.NeedsTier;
             var e = Entry(s, b.Id);
             if (e != null && e.Job != TechJob.None) return TechResult.Busy;
-            if (!Affords(s.Players[player], UpgradePrice(d, intoDef))) return TechResult.CannotAfford;
+            if (!Affords(s, d, player, UpgradePrice(d, intoDef))) return TechResult.CannotAfford;
             return TechResult.Ok;
         }
 
@@ -413,10 +413,7 @@ namespace AgeOfVillages.Sim
             return null;
         }
 
-        static bool Affords(PlayerState p, TechPrice price)
-        {
-            return p.Wood >= price.Wood * 1000 && p.Gold >= price.Gold * 1000;
-        }
+        static bool Affords(MatchState s, GameDefs d, int player, TechPrice price) { return Purse.CanPay(s, d, player, price.Wood, price.Gold); }
 
         // value x (100 + percent) / 100, never below 0.
         static int Scale(int value, int percent)

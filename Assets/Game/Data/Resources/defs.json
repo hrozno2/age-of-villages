@@ -2680,7 +2680,7 @@
   },
   "market": {
     "badlandsOnly": true, "lot": 100, "bulkLots": 5, "buyWoodGold": 60, "buyFoodGold": 45, "sellWoodGold": 20, "sellFoodGold": 20,
-    "stepPercent": 8, "maxPercent": 200, "maxSellDropPercent": 50, "driftPercentPerMinute": 24, "needsWorker": false,
+    "stepPercent": 8, "maxPercent": 200, "maxSellDropPercent": 50, "driftPercentPerMinute": 24, "needsWorker": false, "surplusGold": 13, "surplusKeep": 300,
     "botBuyAboveGold": 600, "botBuyBelowStock": 150, "botMaxPercent": 60, "botKeepGold": 300
   },
   "econ": {
@@ -2689,7 +2689,7 @@
     "helps": {
       "provisionFood": 20, "provisionTicks": 200, "provisionRegenPercent": 60, "provisionCooldownTicks": 600,
       "wagonHealPercent": 25,
-      "repairWood": 150, "repairPercent": 25, "repairCooldownTicks": 900,
+      "repairWood": 150, "repairPercent": 25, "repairCooldownTicks": 900, "repairKeepWood": 300, "repairQuietTiles": 12,
       "bountyGold": 300, "bountyTicks": 1800, "bountyPercent": 50, "bountyCooldownTicks": 1800,
       "hireFood": 200, "hireTokens": 3, "hireTicks": 2400, "hireCooldownTicks": 1200, "hireUnit": "deputy",
       "feastFood": 800, "feastTicks": 900, "feastCooldownTicks": 1800, "feastDamagePercent": 15, "feastRegenPercentPerMinute": 60, "feastRespawnCutPercent": 30
@@ -2698,7 +2698,7 @@
     "bot": { "fromTicks": 4800, "provisionAboveFood": 1200, "repairAboveWood": 400, "repairBelowHpPercent": 60, "bountyAboveGold": 900, "hireAboveFood": 1000, "hireBelowTokens": 6, "feastAboveFood": 1500, "feastHeroes": 3 }
   },
   "hud": {
-    "idleGold": 400, "idleSeconds": 30, "shortWood": 150, "shortFood": 100, "blockedSeconds": 12, "chatGapSeconds": 40, "hintLevelsBehind": 2, "hintItemsBehind": 5,
+    "idleGold": 400, "idleSeconds": 30, "shortWood": 150, "blockedSeconds": 12, "chatGapSeconds": 40, "hintLevelsBehind": 2, "hintItemsBehind": 5,
     "levelHelpBuilding": "trainingyard", "levelHelpText": "so lagging heroes earn extra xp",
     "metFlashSeconds": 3,
     "playHintShowSeconds": 15, "playHintGapSeconds": 10, "enemyCallHintSeconds": 10, "enemyCallHintCooldownSeconds": 45, "bossHintSoonSeconds": 30,
@@ -2931,7 +2931,7 @@
       "numbers": [
         {"id": "watchtower", "towerDamage": 18}, {"id": "gatlingtower", "towerDamage": 12}, {"id": "sharpshootertower", "towerDamage": 68}
       ],
-      "campPercent": 50, "homesteadLevelPercent": 50,
+      "campPercent": 50, "homesteadLevelPercent": 50, "wildCampRespawnPercent": 200,
       "buildings": ["house", "homestead", "lumbercamp", "mine", "sheriff", "range", "stable", "teslaworkshop", "smithy", "saloon", "market", "watchtower", "depot", "bathhouse", "livery", "powderhouse"],
       "rewardPercent": 30,
       "levelPercent": 40,
@@ -3115,10 +3115,10 @@
       "squads": [
         { "id": "posse", "heroes": [{ "hero": "prospector", "lane": 0, "roams": false }, { "hero": "tinkerer", "lane": 1, "roams": false }, { "hero": "outlaw", "lane": 1, "roams": true }, { "hero": "marshal", "lane": 2, "roams": false }, { "hero": "preacher", "lane": 2, "roams": false }] },
         { "id": "hardriders", "heroes": [{ "hero": "wrangler", "lane": 0, "roams": false }, { "hero": "outlaw", "lane": 1, "roams": true }, { "hero": "tinkerer", "lane": 1, "roams": false }, { "hero": "marshal", "lane": 2, "roams": false }, { "hero": "preacher", "lane": 2, "roams": false }] },
-        { "id": "powdergang", "heroes": [{ "hero": "prospector", "lane": 0, "roams": false }, { "hero": "sapper", "lane": 1, "roams": false }, { "hero": "tinkerer", "lane": 1, "roams": false }, { "hero": "marshal", "lane": 2, "roams": false }, { "hero": "sawbones", "lane": 2, "roams": false }] },
+        { "id": "powdergang", "heroes": [{ "hero": "prospector", "lane": 0, "roams": false }, { "hero": "sapper", "lane": 1, "roams": true }, { "hero": "tinkerer", "lane": 1, "roams": false }, { "hero": "marshal", "lane": 2, "roams": false }, { "hero": "sawbones", "lane": 2, "roams": false }] },
         { "id": "revival", "heroes": [{ "hero": "prospector", "lane": 0, "roams": false }, { "hero": "wrangler", "lane": 1, "roams": false }, { "hero": "outlaw", "lane": 1, "roams": true }, { "hero": "preacher", "lane": 2, "roams": false }, { "hero": "sawbones", "lane": 2, "roams": false }] },
         { "id": "siegecrew", "heroes": [{ "hero": "wrangler", "lane": 0, "roams": false }, { "hero": "sapper", "lane": 1, "roams": false }, { "hero": "outlaw", "lane": 1, "roams": true }, { "hero": "marshal", "lane": 2, "roams": false }, { "hero": "sawbones", "lane": 2, "roams": false }] },
-        { "id": "irontrail", "heroes": [{ "hero": "prospector", "lane": 0, "roams": false }, { "hero": "wrangler", "lane": 1, "roams": false }, { "hero": "tinkerer", "lane": 1, "roams": false }, { "hero": "sapper", "lane": 2, "roams": false }, { "hero": "preacher", "lane": 2, "roams": false }] }
+        { "id": "irontrail", "heroes": [{ "hero": "prospector", "lane": 0, "roams": false }, { "hero": "wrangler", "lane": 1, "roams": true }, { "hero": "tinkerer", "lane": 1, "roams": false }, { "hero": "sapper", "lane": 2, "roams": false }, { "hero": "preacher", "lane": 2, "roams": false }] }
       ],
       "heroAreas": [
         { "hero": "marshal", "name": "Volley", "blurb": "fans a volley of lead over a crowd of soldiers", "look": "shots", "cooldownTicks": 100, "range": 5000, "radius": 2400, "damage": 70, "perLevel": 12, "least": 3 },

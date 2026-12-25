@@ -108,25 +108,6 @@ namespace AgeOfVillages.Sim.Tests
         }
 
         [Test]
-        public void WithGoldFullAndWoodShortTheLineSellsGoldForWood()
-        {
-            var m = Town(1, basics: false);
-            Put(m, 0, "mine");
-            Put(m, 0, MarketSystem.MarketId);
-            var p = m.State.Players[0];
-            p.Population = p.PopulationCap;
-            p.Wood = 0;
-            p.Gold = EconSystem.StorageCap(m.State, m.Defs, 0) * 1000;
-            var step = StreamStep.For(m.State, m.Defs, 0);
-            Assert.AreEqual(StepKind.Buy, step.Kind, step.Text);
-            Assert.IsFalse(step.Saving, "the button works");
-            for (int i = 0; i < step.Subject; i++) m.Enqueue(new Trade { Player = 0, MarketId = MarketSystem.FirstMarket(m.State, m.Defs, 0).Id, Give = Resource.Gold, Get = Resource.Wood });
-            m.Tick();
-            Assert.AreEqual("house", Next(m));
-            Assert.IsFalse(StreamStep.For(m.State, m.Defs, 0).Saving, "what it buys pays for the House");
-        }
-
-        [Test]
         public void TheShopCraftsByItselfFromTheStart()
         {
             var m = New();

@@ -82,6 +82,8 @@ namespace AgeOfVillages.Sim
         public List<StreamNumber> numbers;
         /// <summary>Percent more a camp's hauler brings home than it takes from the ground, as levels add it; and what each level of a Homestead above its first adds, in place of tech.levelOutputPercent.</summary>
         public int campPercent, homesteadLevelPercent;
+        /// <summary>The wild camps other than the great monsters' come back after this percent of their own time: one hero a town hunts them.</summary>
+        public int wildCampRespawnPercent;
         /// <summary>Glacians, Ancient Elves and Hag Covens (see StreamDeep).</summary>
         public DeepRules deep;
     }

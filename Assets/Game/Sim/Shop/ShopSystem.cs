@@ -367,7 +367,7 @@ namespace AgeOfVillages.Sim
             if (!own && !PartsOnShelf(d, sp, it)) return ShopResult.NeedsParts;
             if (sp.Queue.Count >= d.shop.queueSlots) return ShopResult.QueueFull;
             var p = s.Players[player];
-            if (own) return p.Gold < StreamItems.Price(s, d, player, item, out _) * 1000 ? ShopResult.CannotAfford : ShopResult.Ok;
+            if (own) return Purse.CanPay(s, d, player, 0, StreamItems.Price(s, d, player, item, out _)) ? ShopResult.Ok : ShopResult.CannotAfford;
             if (p.Wood < it.costWood * 1000 || p.Gold < it.costGold * 1000) return ShopResult.CannotAfford;
             return ShopResult.Ok;
         }
@@ -426,9 +426,8 @@ namespace AgeOfVillages.Sim
             var sp = s.Shop.Players[player];
             var it = d.shop.items[item];
             var p = s.Players[player];
-            p.Wood -= it.costWood * 1000;
-            if (StreamItems.On(d)) p.Gold -= StreamItems.Price(s, d, player, item, out forSlot) * 1000; // the hero it is for brings its parts
-            else p.Gold -= it.costGold * 1000;
+            if (StreamItems.On(d)) Purse.Pay(s, d, player, 0, StreamItems.Price(s, d, player, item, out forSlot)); // the hero it is for brings its parts
+            else { p.Wood -= it.costWood * 1000; p.Gold -= it.costGold * 1000; }
             if (it.parts != null && !StreamItems.On(d))
                 for (int i = 0; i < it.parts.Count; i++) Take(sp, ItemIndex(d, it.parts[i]));
             SyncQueue(sp);

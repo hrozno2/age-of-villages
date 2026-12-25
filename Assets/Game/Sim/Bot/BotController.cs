@@ -138,8 +138,7 @@ namespace AgeOfVillages.Sim
             }
             if (!placedAsk && !Gather(s, d, output)) Build(s, d, output);
             Stream.Bot(s, d, player, output); // the core game: trails, levels, buffs, everything onto one trail; after the building, whose step is gone when a level takes its money
-            SellWood(s, d, output);
-            MarketSystem.BotThink(s, d, player, output); // market round: banked gold buys wood or food (Badlands)
+            if (!Stream.On(s)) { SellWood(s, d, output); MarketSystem.BotThink(s, d, player, output); } // market round; in the core game surplus pays by itself
             FillBoard(s, d, output);
             if (AnswersAsks) AnswerBondAsks(s, d, output);
             Retarget(s, d, output);
@@ -330,7 +329,7 @@ namespace AgeOfVillages.Sim
             if (level != null && s.Tick < level.soldiersFromTicks && BotLevels.IsSoldierBuilding(d, def)) return; // QA round: late soldiers
             int idle = level != null && b.costGold > 0 ? level.idleGold : 0; // QA round: gold left idle
             Placement.Cost(s, d, player, def, out int costWood, out int costGold); // what it really costs (the core game: copies dearer, the first free)
-            if (p.Wood < (costWood + save.Wood) * 1000L || p.Gold < (costGold + save.Gold + idle) * 1000L) return; // wait for it
+            if (!Purse.CanPay(s, d, player, costWood + save.Wood, costGold + save.Gold + idle)) return; // wait for it
 
             TilePos origin;
             if (FindSite(s, d, def, out origin))
