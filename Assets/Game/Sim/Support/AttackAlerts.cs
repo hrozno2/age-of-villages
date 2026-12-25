@@ -95,11 +95,18 @@ namespace AgeOfVillages.Sim
             {
                 var was = seen[gone[i]];
                 seen.Remove(gone[i]);
-                if (was.HitAt != int.MinValue && s.Tick - was.HitAt <= FellTicks)
+                if ((was.HitAt != int.MinValue && s.Tick - was.HitAt <= FellTicks) || OnTrail(s, was.Origin))
                     raised.Add(new Alert { BuildingId = gone[i], Def = was.Def, Origin = was.Origin, Fell = true });
             }
             Total += raised.Count;
             return raised.Count;
+        }
+
+        // A trail tower goes only by falling, also to one blow long after the last.
+        static bool OnTrail(MatchState s, TilePos at)
+        {
+            foreach (var site in s.Map.LaneTowers) if (site.Origin.X == at.X && site.Origin.Y == at.Y) return true;
+            return false;
         }
     }
 }

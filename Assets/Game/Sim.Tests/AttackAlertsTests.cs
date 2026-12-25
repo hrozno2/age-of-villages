@@ -1,3 +1,4 @@
+using System.Linq;
 using NUnit.Framework;
 
 namespace AgeOfVillages.Sim.Tests
@@ -113,6 +114,25 @@ namespace AgeOfVillages.Sim.Tests
             Assert.AreEqual(0, alerts.Scan(s, 0));
             s.Tick++; s.Buildings.Remove(quiet);
             Assert.AreEqual(0, alerts.Scan(s, 0), "gone without a hit: not an attack");
+        }
+
+        // A nearly dead trail tower left alone for a while and finished by one blow fell without a mark, ours and theirs alike.
+        [Test]
+        public void ATrailTowerFinishedByOneBlowAfterALullIsFlagged([Values(0, 1)] int side)
+        {
+            var s = new MatchSession(MapLayout.Badlands, 1, 2, 0, TestWorld.LoadDefs(), houseRules: "stream").Match.State;
+            var site = s.Map.LaneTowers.First(x => x.Owner == side);
+            var tower = s.Buildings.First(b => b.Origin.X == site.Origin.X && b.Origin.Y == site.Origin.Y);
+            var alerts = new AttackAlerts();
+            alerts.Scan(s, side);
+            s.Tick++; tower.Hp = 138;
+            Assert.AreEqual(1, alerts.Scan(s, side));
+            for (int i = 0; i < 40; i++) { s.Tick++; Assert.AreEqual(0, alerts.Scan(s, side)); }
+            s.Tick++; s.Buildings.Remove(tower);
+            Assert.AreEqual(1, alerts.Scan(s, side));
+            Assert.IsTrue(alerts[0].Fell);
+            s.Tick++;
+            Assert.AreEqual(0, alerts.Scan(s, side), "once");
         }
 
         // A blizzard ending scales every building's health down in one tick (WeatherSystem.AdvanceTick): no flags.
