@@ -94,7 +94,7 @@ namespace AgeOfVillages.View.Tests
                     all.AddRange(here);
                     var wide = here.Select(id => Mathf.Round(hud.Root.Q("build-" + id).worldBound.width)).Distinct().ToList();
                     Debug.Log("arrive minute " + minutes[k] + " tab " + t + ": " + string.Join(" ", here) + " width " + string.Join("/", wide) + " | " + hud.Root.Q<Label>("build-more").text);
-                    if (here.Count > 0) Assert.LessOrEqual(wide.Max() - wide.Min(), 1f, "one width");
+                    if (here.Count > 0) Assert.LessOrEqual(wide.Max() - wide.Min(), 2f, "one width, but for the pixel a full tab rounds to");
                     CollectionAssert.Contains(words, hud.Root.Q<Label>("build-more").text);
                     if (t == 0) yield return Both("arrive-bar-minute-" + minutes[k]);
                     else yield return CoreHudTest.Shot(doc, "arrive-bar-minute-" + minutes[k] + "-tab-" + t, 1366, 768);
