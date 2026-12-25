@@ -71,8 +71,6 @@ namespace AgeOfVillages.View.Tests
                 Assert.IsTrue(DrawnIcon.Known(it.id), it.id + " has a picture of its own");
             }
             yield return Shot(doc, "shop-before-a-build");
-            runner.Enqueue(new PickBuild { Player = me, Build = 0 });
-            yield return SimWait.Ticks(runner, 10);
             int off = d.shop.items.FindIndex(x => BuildBoard.OffSale(s, d, me, d.shop.items.IndexOf(x)));
             Assert.GreaterOrEqual(off, 0, "a build keeps something off sale");
             Submit(root.Q<Button>("shop-item-" + d.shop.items[off].id));
@@ -121,7 +119,7 @@ namespace AgeOfVillages.View.Tests
             yield return null;
         }
 
-        // Another people's board: only its own builds, all of it on the screen over the bottom bar.
+        // Another people's Perks window: only its own faction's pairs, all of it on the screen over the bottom bar.
         [UnityTest, Timeout(300000)]
         public IEnumerator TheBoardShowsOnlyThePlayersPeoplesBuilds()
         {
@@ -138,8 +136,10 @@ namespace AgeOfVillages.View.Tests
             var hud = Object.FindAnyObjectByType<HudController>();
             BuildBoardHud.SetOpen(true);
             yield return null; yield return null;
+            int mine = BuildBoard.BuildOf(s, runner.HumanPlayer);
+            Assert.AreEqual("orc", BuildBoard.Rules(d).builds[mine].race);
             for (int i = 0; i < BuildBoard.Rules(d).builds.Count; i++)
-                Assert.AreEqual(BuildBoard.Offers(s, d, runner.HumanPlayer, i), hud.Root.Q("build-board-col-" + i) != null, BuildBoard.Rules(d).builds[i].name);
+                Assert.AreEqual(i == mine, hud.Root.Q("build-board-town-" + i + "-0") != null, BuildBoard.Rules(d).builds[i].name);
             yield return Shot(hud.GetComponent<UIDocument>(), "board-orc");
             Assert.LessOrEqual(hud.Root.Q(BuildBoardHud.WindowName).worldBound.yMax, hud.Root.Q("build-dock").worldBound.yMin + 1f, "over the bottom bar");
             BuildBoardHud.SetOpen(false);
@@ -159,9 +159,11 @@ namespace AgeOfVillages.View.Tests
             {
                 menu.PickRace(race.id);
                 Assert.AreEqual(race.id, menu.PlayerRace, race.name + " can be picked");
-                Assert.IsNotEmpty(doc.rootVisualElement.Q<Label>("race-mechanic-" + race.id).text);
+                StringAssert.StartsWith(race.name, doc.rootVisualElement.Q<Label>("race-mechanic").text);
+                var of = FactionCards.Of(defs, race.id);
+                Assert.AreEqual(3, of.Count, race.name + " has three factions");
+                foreach (var b in of) Assert.IsNotNull(doc.rootVisualElement.Q("faction-" + b.id), b.faction);
             }
-            foreach (var b in BuildBoard.Rules(defs).builds) Assert.IsNotNull(doc.rootVisualElement.Q("race-build-" + b.id), b.name);
             yield return Shot(doc, "people");
         }
 

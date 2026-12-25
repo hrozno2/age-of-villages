@@ -96,7 +96,6 @@ namespace AgeOfVillages.View.Tests
             Assert.AreEqual("The shop opens when your town has 12 people", HeroNeeds.Blocked(s, d, 0, open));
             s.Players[0].Population = d.shop.botStaffPopulation;
             s.Players[0].Gold = 9000000;
-            ses.Enqueue(new PickBuild { Player = 0, Build = 0 });
             ses.Step();
 
             // His next item is his; the same item is not made for him while another hero is in front.
@@ -204,7 +203,7 @@ namespace AgeOfVillages.View.Tests
             Assert.AreEqual("The shop opens when your town has 12 people", Text("shop-page-why"));
             Assert.IsFalse(root.Q<Button>("brew-0-0").enabledSelf);
             Assert.IsNotNull(root.Q("shop-spoils").Query<Label>().ToList().Find(l => l.text.EndsWith(" seconds. The shop opens when your town has 12 people.")));
-            StringAssert.Contains("pick your play style first", root.Q<Label>(null, "core-shop__how").text);
+            StringAssert.Contains("your faction does not sell it", root.Q<Label>(null, "core-shop__how").text);
             yield return Look("shut", "shop-panel");
 
             // Open: what comes next and what it waits for. The items stay where they are when a prize, a brew or a ready item shows.
@@ -214,11 +213,9 @@ namespace AgeOfVillages.View.Tests
             StringAssert.IsMatch("^Next: .+ for the .+, as soon as your town has [0-9]+ gold$", Text("shop-auto-next"));
             var first = root.Q("shop-item-" + d.shop.items[0].id);
             float top = first.worldBound.yMin;
-            runner.Enqueue(new PickBuild { Player = me, Build = 0 });
             p.Gold = 3000000;
             yield return SimWait.Ticks(runner, 22);
             sp.Auto = false;
-            StringAssert.Contains("your play style does not sell it", root.Q<Label>(null, "core-shop__how").text);
             Assert.AreEqual(d.shop.autoQueueLimit, sp.Queue.Count);
             Assert.IsNotNull(root.Q("shop-queue").Query<Label>().ToList().Find(l => l.text.StartsWith("Making now: ") && l.text.Contains(" for the ")));
             sp.Queue[0] = Enumerable.Range(0, d.shop.items.Count).OrderByDescending(i => d.shop.items[i].Label.Length).First();
@@ -307,7 +304,6 @@ namespace AgeOfVillages.View.Tests
             var doc = hud.GetComponent<UIDocument>();
             var panel = Object.FindAnyObjectByType<HeroPanel>();
             var sp = ShopSystem.Of(s, me);
-            runner.Enqueue(new PickBuild { Player = me, Build = 0 });
             runner.DebugBotPlaysHuman = true;
             runner.DebugFastForward(2980);
             runner.DebugBotPlaysHuman = false;

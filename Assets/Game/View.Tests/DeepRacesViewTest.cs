@@ -26,7 +26,9 @@ namespace AgeOfVillages.View.Tests
 
         IEnumerator Start(string race, int build)
         {
-            SetLast(new SkirmishSetup { Layout = MapLayout.Badlands, PlayerRace = race, RivalRace = "human", HouseRules = "stream" });
+            var builds = BuildBoard.Rules(DefsLoader.Load()).builds;
+            int first = builds.FindIndex(b => b.race == race);
+            SetLast(new SkirmishSetup { Layout = MapLayout.Badlands, PlayerRace = race, PlayerFaction = builds[first + build].id, RivalRace = "human", HouseRules = "stream" });
             yield return MatchScene.Load(MapLayout.Badlands);
             yield return SimWait.SceneStarted();
             runner = Object.FindAnyObjectByType<MatchRunner>();
@@ -34,8 +36,6 @@ namespace AgeOfVillages.View.Tests
             root = Object.FindAnyObjectByType<HudController>().Root;
             var s = runner.Match.State;
             Assert.AreEqual(race, StreamRaces.Of(s, runner.Match.Defs, runner.HumanPlayer));
-            int first = BuildBoard.Rules(runner.Match.Defs).builds.FindIndex(b => b.race == race);
-            runner.Enqueue(new PickBuild { Player = runner.HumanPlayer, Build = first + build });
             yield return SimWait.Ticks(runner, 2);
             Assert.AreEqual(first + build, BuildBoard.BuildOf(s, runner.HumanPlayer));
         }

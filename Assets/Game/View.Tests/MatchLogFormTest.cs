@@ -28,9 +28,9 @@ namespace AgeOfVillages.View.Tests
             string theirs = Body(BugReport.LogUrl(session, "match-x.jsonl", "0.4.0", "Mac OS X 27.2.1", log, 1));
             TestContext.WriteLine(mine + "\n==========\n" + theirs);
 
-            StringAssert.Contains("Version: 0.4.0\nSystem: Windows 11  (10.0.26100) 64bit\nMap: Badlands, seed 30765\nYou: Humans, play style ", mine);
-            StringAssert.Contains("The other side: Orcs, play style ", mine);
-            StringAssert.Contains("You: Orcs, play style ", theirs);
+            StringAssert.Contains("Version: 0.4.0\nSystem: Windows 11  (10.0.26100) 64bit\nMap: Badlands, seed 30765\nYou: Humans, The ", mine);
+            StringAssert.Contains("The other side: Orcs, The ", mine);
+            StringAssert.Contains("You: Orcs, The ", theirs);
             StringAssert.Contains("Last error: NullReferenceException at 11:40 in View.HudController.Update\n", mine);
             StringAssert.Contains("\n3:00 gold ", mine);
             StringAssert.Contains("\n6:00 gold ", mine);

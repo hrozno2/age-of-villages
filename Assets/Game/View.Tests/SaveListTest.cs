@@ -217,8 +217,12 @@ namespace AgeOfVillages.View.Tests
         {
             MatchLaunch.StartGuided(7);
             yield return InMatch();
+            var st = runner.Match.State; var d = runner.Match.Defs;
+            int sheriff = DefIndex.Building(d, "sheriff");
+            Assert.IsTrue(TownForeman.FirstSite(st, d, runner.HumanPlayer, sheriff, st.Map.TownHalls[runner.HumanPlayer], 3, 30, out TilePos site));
+            runner.Enqueue(new PlaceBuilding { Player = runner.HumanPlayer, Def = sheriff, Origin = site }); // the first tip comes with it
             for (int i = 0; i < 40 && GuideHud.Now == null; i++) { runner.DebugFastForward(5); yield return null; yield return null; }
-            Assert.AreEqual("welcome", GuideHud.Now);
+            Assert.AreEqual("economy", GuideHud.Now);
             Click(Object.FindAnyObjectByType<HudController>().Root.Q<Button>("guide-next"));
             Assert.IsNull(GuideHud.Now);
             string slot = SaveSlots.New();
@@ -233,7 +237,7 @@ namespace AgeOfVillages.View.Tests
                 Assert.IsTrue(MatchLaunch.Guided, "it is the tutorial again");
                 for (int i = 0; i < 600 && GuideHud.Now == null; i++) { runner.DebugFastForward(5); yield return null; yield return null; }
                 Assert.IsNotNull(GuideHud.Now, "the deputy goes on");
-                CollectionAssert.DoesNotContain(GuideHud.History, "welcome");
+                CollectionAssert.DoesNotContain(GuideHud.History, "economy");
                 if (load == 1) Assert.AreEqual(next, GuideHud.History[0]);
                 next = GuideHud.History[0];
                 Assert.IsTrue(runner.Save(slot, false));

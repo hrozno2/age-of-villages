@@ -69,7 +69,7 @@ namespace AgeOfVillages.View.Tests
             Assert.AreEqual(Banners.Logos.Length + 1, Banners.Logos.Append("a logo nobody drew").Select(Mark).Distinct().Count());
         }
 
-        // The thicket goes when somebody builds in it: in the fog that would tell where the enemy is building.
+        // The rock changes when somebody builds in it: in the fog that would tell where the enemy is building.
         [UnityTest]
         public IEnumerator ASiteOutOfSightStaysAsLastSeen()
         {
@@ -81,9 +81,9 @@ namespace AgeOfVillages.View.Tests
             FogOfWar.Force = true;
             yield return SimFrames(runner, 5);
             // One where the rival has not begun already: it builds at its own first thing.
-            site = m.State.Map.ResourcePoints.First(p => p.Kind == Resource.Food && m.State.Occupancy.BuildingAt(p.Pos) == 0 && !FogOfWar.SeesAny(new TilePos(p.Pos.X - 1, p.Pos.Y - 1), 3, 3)).Pos;
+            site = m.State.Map.ResourcePoints.First(p => p.Kind == Resource.Gold && m.State.Occupancy.BuildingAt(p.Pos) == 0 && !FogOfWar.SeesAny(new TilePos(p.Pos.X - 1, p.Pos.Y - 1), 3, 3)).Pos;
             var seen = Drawn();
-            BuildAt(m, foe, "homestead", site);
+            BuildAt(m, foe, "mine", site);
             yield return new WaitForSecondsRealtime(1.5f); // the sites are looked over once a second
             Assert.AreSame(seen, Drawn(), "out of sight");
             FogOfWar.Force = false;

@@ -414,8 +414,8 @@ namespace AgeOfVillages.View.Tests
             // The Railroad Station of Big Guns, with the train's trail on its card.
             var dd = runner.Match.Defs;
             s.Tech.Players[me].HallTier = 3;
-            s.Players[me].Wood = s.Players[me].Gold = 5000000;
-            runner.Enqueue(new PickBuild { Player = me, Build = BuildBoard.Rules(dd).builds.FindIndex(b => b.id == "ironhorse") });
+            s.Players[me].Wood = s.Players[me].Stone = s.Players[me].Gold = 5000000;
+            s.HouseRules.BoardPick[me] = BuildBoard.Rules(dd).builds.FindIndex(b => b.id == "ironhorse");
             yield return SimWait.Ticks(runner, 2);
             var hall = s.Map.TownHalls[me];
             foreach (var id in new[] { "railstation" })
@@ -463,8 +463,8 @@ namespace AgeOfVillages.View.Tests
             Assert.AreEqual(0, s.HouseRules.TrainLane[me]);
         }
 
-        // The core game's hero paths come from the build board (owner, 24 Dec): the squad never asks, the three-card pick
-        // stays shut, and picking a build puts all five heroes on its card.
+        // The core game's hero paths come with the faction (owner, 25 Dec): the squad never asks, the three-card pick
+        // stays shut, and all five heroes ride the faction's card from the start.
         [UnityTest, Timeout(300000)]
         public IEnumerator TheCoreGameSquadRidesItsBuildsCard()
         {
@@ -485,19 +485,13 @@ namespace AgeOfVillages.View.Tests
             Assert.IsTrue(BuildBoard.On(s, d), "the core game plays the build board");
             runner.DebugFastForward(d.shopLoop.pick.askTicks + 5 - s.Tick);
             yield return SimWait.Ticks(runner, 2);
-            Assert.AreEqual(-1, StreamSquadPath.CardOf(s, me), "no card before a build");
             Assert.IsFalse(EventFeed.Shows("path:squad"), "the squad does not ask");
             var picker = PathPicker.Current;
             picker.Open(0);
             for (int f = 0; f < 6; f++) yield return null;
             Assert.IsFalse(picker.IsOpen, "the three-card pick is gone from the core game");
-            int build = 1;
-            var b = hud.Root.Q<Button>("build-board-build-" + build);
-            BuildBoardHud.SetOpen(true);
-            for (int f = 0; f < 3; f++) yield return null;
-            using (var e = NavigationSubmitEvent.GetPooled()) { e.target = b; b.SendEvent(e); }
-            yield return SimWait.Ticks(runner, 3);
-            Assert.AreEqual(build, BuildBoard.BuildOf(s, me));
+            int build = BuildBoard.BuildOf(s, me);
+            Assert.GreaterOrEqual(build, 0, "the faction is picked before the match");
             int card = StreamSquadPath.Cards(d).FindIndex(c => c.id == BuildBoard.Rules(d).builds[build].card);
             Assert.GreaterOrEqual(card, 0, "the build names a card");
             Assert.AreEqual(card, StreamSquadPath.CardOf(s, me), "the build set the squad's card");

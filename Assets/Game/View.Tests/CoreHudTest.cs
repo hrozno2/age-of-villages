@@ -139,10 +139,10 @@ namespace AgeOfVillages.View.Tests
             yield return Shot(hudDoc, "core-hud-support-" + Tag, 1366, 768);
         }
 
-        // The 16 shared buildings (owner, 25 December): every tab of the bar for the humans with a play style picked,
+        // The shared buildings and the own faction's (owner, 25 December): every tab of the bar for the humans,
         // and the town board where the towers and the town wall are improved.
         [UnityTest, Timeout(300000)]
-        public IEnumerator TheBuildBarHoldsTheSixteenKindsInFourTabs()
+        public IEnumerator TheBuildBarHoldsTheTownsOwnKindsInFourTabs()
         {
             MatchLaunch.StartSkirmish(new SkirmishSetup { Layout = MapLayout.Badlands, Seed = 3, HouseRules = "stream" });
             MatchRunner runner = null;
@@ -151,10 +151,9 @@ namespace AgeOfVillages.View.Tests
             var s = runner.Match.State; var d = runner.Match.Defs; int me = runner.HumanPlayer;
             var hud = Object.FindAnyObjectByType<HudController>();
             var hudDoc = hud.GetComponent<UIDocument>();
-            var style = BuildBoard.Rules(d).builds.First(b => string.IsNullOrEmpty(b.race) || b.race == "human");
-            runner.Enqueue(new PickBuild { Player = me, Build = BuildBoard.Rules(d).builds.IndexOf(style) });
+            var style = BuildBoard.Rules(d).builds[BuildBoard.BuildOf(s, me)];
             s.Tech.Players[me].HallTier = 3;
-            s.Players[me].Wood = s.Players[me].Gold = 2000000;
+            s.Players[me].Wood = s.Players[me].Stone = s.Players[me].Gold = 2000000;
             yield return SimWait.Ticks(runner, 10);
             BuildBoardHud.SetOpen(false);
             yield return PointerAside();
@@ -169,7 +168,10 @@ namespace AgeOfVillages.View.Tests
                 yield return Shot(hudDoc, "sixteen-" + (t + 1) + "-" + tabs[t], 1920, 1080);
             }
             Assert.IsNull(hud.Root.Q("build-tab-defence"), "no tab for the Watchtower alone");
-            CollectionAssert.AreEquivalent(d.houseRules.stream.buildings.Concat(style.buildings), shown, "every kind stands in one tab, and nothing else");
+            var kinds = d.houseRules.stream.buildings.Concat(style.buildings).Concat(new[] { "quarry", "timbermill", "oremill", "stonecutter" }).ToList();
+            Assert.AreEqual("", string.Join(", ", kinds.Except(shown)), "every kind stands in a tab");
+            Assert.AreEqual("", string.Join(", ", shown.Except(kinds)), "and nothing else: no other faction's");
+            CollectionAssert.AllItemsAreUnique(shown, "in one tab only");
             StreamBoard.SetOpen(true);
             for (int f = 0; f < 12; f++) yield return null;
             var upgrades = hud.Root.Q<Button>("board-tab-economy");
@@ -219,12 +221,11 @@ namespace AgeOfVillages.View.Tests
             finally { GameSettings.SetTips(tipsWere); }
         }
 
-        // The build board (owner, 24 Dec: "dont open the board up yourself, just have its icon glow"): the Build button
-        // glows from the start and nothing opens by itself; a click opens the board, which fits the screen and no more of
-        // it than the town board; a pick sends its command and the glow goes off; the town wears its build. Pictures:
-        // build-board-bar, build-board-open, build-board-town-before/after (the same camera), build-board-their-town.
+        // The Perks button (owner, 24 Dec: "dont open the board up yourself, just have its icon glow"; 25 Dec: the faction is
+        // picked in the setup, only two perks in the match): quiet until the Town Hall is level 2, then it glows and nothing
+        // opens by itself; a click opens the window, which fits the screen; a pick sends its command and the glow goes off.
         [UnityTest, Timeout(400000)]
-        public IEnumerator TheBuildButtonGlowsAndOnlyAClickOpensTheBoard()
+        public IEnumerator ThePerksButtonGlowsAndOnlyAClickOpensTheWindow()
         {
             PlayerPrefs.SetInt(GameSettings.TutorialOfferedKey, 1);
             FogOfWar.Force = false; // both towns in the pictures
@@ -252,7 +253,10 @@ namespace AgeOfVillages.View.Tests
                 var window = hud.Root.Q(BuildBoardHud.WindowName);
                 Assert.IsTrue(HudOverlapTest.Shown(button), "the Build button is on the bottom bar");
                 Assert.IsNotNull(hud.Root.Q("build-dock").Q(BuildBoardHud.ButtonName), "in the bottom bar");
-                Assert.IsTrue(button.ClassListContains(BuildBoardHud.ReadyClass), "it glows: the build waits");
+                Assert.IsFalse(button.ClassListContains(BuildBoardHud.ReadyClass), "nothing to pick yet");
+                s.Tech.Players[me].HallTier = 2;
+                yield return SimWait.Ticks(runner, 3);
+                Assert.IsTrue(button.ClassListContains(BuildBoardHud.ReadyClass), "it glows: a perk waits");
                 runner.DebugFastForward(300);
                 for (int f = 0; f < 10; f++) yield return null;
                 Assert.IsFalse(BuildBoardHud.Open, "the board never opens by itself");
@@ -261,11 +265,10 @@ namespace AgeOfVillages.View.Tests
                 for (int f = 0; f < 120 && !button.ClassListContains(BuildBoardHud.BrightClass); f++) yield return null;
                 yield return Shot(hudDoc, "build-board-bar-" + Tag, 1366, 768);
 
-                // The enemy's bot picks at once; ours is another, so the two towns differ.
                 for (int i = 0; i < 50 && BuildBoard.BuildOf(s, them) < 0; i++) yield return SimWait.Ticks(runner, 5);
                 int theirs = BuildBoard.BuildOf(s, them);
-                Assert.GreaterOrEqual(theirs, 0, "the bot picked its build");
-                int build = Enumerable.Range(0, BuildBoard.Rules(d).builds.Count).First(i => i != theirs && BuildBoard.Offers(s, d, me, i));
+                Assert.GreaterOrEqual(theirs, 0, "the enemy has its faction too");
+                int build = BuildBoard.BuildOf(s, me);
                 var hall = WorldSpace.FromMilli(Geo.TileCenter(s.Map.TownHalls[me]));
                 rig.LookAt(hall, 18f);
                 for (int f = 0; f < 30; f++) yield return null;
@@ -275,7 +278,7 @@ namespace AgeOfVillages.View.Tests
                 for (int f = 0; f < 4; f++) yield return null;
                 Assert.IsTrue(BuildBoardHud.Open, "a click opens it");
                 Assert.IsTrue(HudOverlapTest.Shown(window));
-                Assert.IsFalse(HudOverlapTest.Shown(hud.Root.Q("build-board-town-" + build + "-0").Q<Label>(className: "bb-option__tag")), "no tag on what waits: the heading over it says when");
+                Assert.IsFalse(HudOverlapTest.Shown(hud.Root.Q("build-board-boom-" + build + "-0").Q<Label>(className: "bb-option__tag")), "no tag on what waits: the heading over it says when");
                 yield return Fits(hudDoc, window, 1366, 768);
                 yield return Fits(hudDoc, window, 1920, 1080);
                 runner.Paused = true;
@@ -283,21 +286,20 @@ namespace AgeOfVillages.View.Tests
                 yield return Shot(hudDoc, "build-board-open-" + Tag, 1920, 1080);
                 runner.Paused = false;
 
-                Click(hud.Root.Q<Button>("build-board-build-" + build));
+                Click(hud.Root.Q<Button>("build-board-town-" + build + "-1"));
                 yield return SimWait.Ticks(runner, 3);
                 for (int f = 0; f < 3; f++) yield return null;
-                Assert.AreEqual(build, BuildBoard.BuildOf(s, me), "the click sent the pick");
+                Assert.AreEqual(1, BuildBoard.BranchOf(s, me, 0), "the click sent the pick");
                 Assert.AreEqual(BoardChoice.None, BuildBoard.Open(s, d, me));
                 Assert.IsFalse(button.ClassListContains(BuildBoardHud.ReadyClass), "the glow is off");
-                Assert.IsTrue(hud.Root.Q("build-board-col-" + build).ClassListContains("bb-col--chosen"), "the chosen build is marked");
-                string name = BuildBoard.Rules(d).builds[build].name;
-                Assert.IsTrue(Enumerable.Range(0, EventFeed.Current.Count).Any(i => EventFeed.Current.TextOf(i).Contains(name)), "the log says the pick");
-                Assert.IsTrue(Enumerable.Range(0, EventFeed.Current.Count).Any(i => EventFeed.Current.TextOf(i).Contains("The enemy plays " + BuildBoard.Rules(d).builds[theirs].name)), "and theirs");
+                Assert.IsTrue(hud.Root.Q("build-board-town-" + build + "-1").ClassListContains("bb-option--chosen"), "the chosen perk is marked");
+                string name = BuildBoard.Rules(d).builds[build].name, perk = BuildBoard.Rules(d).builds[build].town[1].name;
+                Assert.IsTrue(Enumerable.Range(0, EventFeed.Current.Count).Any(i => EventFeed.Current.TextOf(i).Contains(perk)), "the log says the pick");
                 Click(button);
                 for (int f = 0; f < 3; f++) yield return null;
                 Assert.IsFalse(BuildBoardHud.Open, "the button closes it again");
 
-                // The town wears its build: every model made again in the build's look.
+                // The town wears its faction's look.
                 var views = Object.FindAnyObjectByType<BuildingViews>();
                 var hallB = s.Buildings.First(x => x.Owner == me && d.buildings[x.Def].id == AgeOfVillages.Sim.Placement.TownHallId);
                 string look = BuildBoard.Look(s, d, me);
@@ -530,9 +532,10 @@ namespace AgeOfVillages.View.Tests
             var hud = Object.FindAnyObjectByType<HudController>();
             yield return SimWait.Ticks(runner, 20);
             Assert.IsEmpty(StrongerMarks.Shown, "nothing at the start");
-            runner.Enqueue(new PickBuild { Player = me, Build = 0 });
+            s.Tech.Players[me].HallTier = 2;
+            runner.Enqueue(new PickBranch { Player = me, Step = 0, Option = 0 });
             yield return SimWait.Ticks(runner, 4);
-            CollectionAssert.Contains(StrongerMarks.Shown, BuildBoard.Rules(d).builds[0].name, "the pick, over the hall");
+            CollectionAssert.Contains(StrongerMarks.Shown, BuildBoard.Rules(d).builds[BuildBoard.BuildOf(s, me)].town[0].name, "the perk, over the hall");
             var beside = WorldSpace.TileCenter(s.Map.TownHalls[me]) + Vector3.right * 6f;
             StrongerMarks.Over(beside, "first"); StrongerMarks.Over(beside, "second");
             yield return null; yield return null;
@@ -543,11 +546,11 @@ namespace AgeOfVillages.View.Tests
             runner.DebugBotPlaysHuman = true;
             runner.DebugFastForward(4000);
             runner.DebugBotPlaysHuman = false;
-            s.Players[me].Wood = s.Players[me].Gold = 3000000;
+            s.Players[me].Wood = s.Players[me].Stone = s.Players[me].Gold = 3000000;
             if (TownTech.HallTier(s, me) < 2) runner.Enqueue(new BuyHallTier { Player = me });
             for (int i = 0; i < 3000 && TownTech.HallTier(s, me) < 2; i++) runner.DebugFastForward(1);
             yield return SimWait.Ticks(runner, 20);
-            s.Players[me].Wood = s.Players[me].Gold = 3000000;
+            s.Players[me].Wood = s.Players[me].Stone = s.Players[me].Gold = 3000000;
             var home = s.Buildings.First(b => StreamOrders.SoldierBuildings(s, me).Contains(b.Id) && b.Complete && TownTech.CheckLevel(s, d, me, b.Id) == TechResult.Ok);
             int level = TownTech.Level(s, home);
             int unit = DefIndex.Unit(d, d.buildings[home.Def].unlocksUnit);

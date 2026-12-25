@@ -185,10 +185,11 @@ namespace AgeOfVillages.View.Tests
                 var screen = root.panel.visualTree.layout;
                 foreach (var id in new[] { "orc", "elf" })
                 {
-                    var line = root.Q<Label>("race-mechanic-" + id);
-                    Assert.IsNotNull(line, "the " + id + " card names its mechanic");
-                    Assert.AreEqual(id == "orc" ? d.houseRules.stream.ruckus.cardText : d.houseRules.stream.groves.cardText, line.text);
-                    var card = root.Q("race-" + id);
+                    menu.PickRace(id);
+                    for (int f = 0; f < 3; f++) yield return null;
+                    var line = root.Q<Label>("race-mechanic");
+                    StringAssert.Contains(id == "orc" ? d.houseRules.stream.ruckus.cardText : d.houseRules.stream.groves.cardText, line.text);
+                    var card = line.parent; // the step with the peoples and the picked one's factions
                     var r = card.worldBound; var l = line.worldBound;
                     if (r.yMax > screen.height + 0.5f || r.xMax > screen.width + 0.5f || r.yMin < -0.5f) problems.Add("the " + id + " card " + r + " leaves the screen" + at);
                     if (l.yMax > r.yMax + 0.5f || l.xMax > r.xMax + 0.5f) problems.Add("the " + id + " mechanic line " + l + " leaves its card " + r + at);

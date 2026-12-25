@@ -203,21 +203,21 @@ namespace AgeOfVillages.View.Tests
             Assert.AreEqual(1, LanGame.Peers[1].Side, "the second person goes to the emptier town");
             Assert.IsNotNull(root.Q<Label>("lan-person-1"), "the lobby lists Bob");
             // Whoever is first on a town picks its people, its name and its flag; what the game does not have is not taken.
-            bob.Link.Send(0, "MINE|elf|" + Banners.Logos[4] + ":Night Riders|Bob");
+            bob.Link.Send(0, "MINE|elf|" + Banners.Logos[4] + ":Night Riders|Bob|");
             yield return Until(() => LanGame.Setup.Races[1] == "elf", 5f, "Bob rides with the elves");
             Assert.AreEqual("Night Riders", root.Q<Label>("lan-flag-1-name").text, "the host sees his outfit");
-            bob.Link.Send(0, "MINE|dragon|nothing:<b>x|<b>Bob</b>");
+            bob.Link.Send(0, "MINE|dragon|nothing:<b>x|<b>Bob</b>|");
             yield return Until(() => LanGame.Peers[1].Name == "bBobb", 5f, "a name is cleaned");
             Assert.AreEqual("elf", LanGame.Setup.Races[1]);
             Assert.AreEqual(Banners.Logos[4] + ":Night Riders", LanGame.Setup.Banners[1]);
-            bob.Link.Send(0, "MINE|elf|" + Banners.Logos[4] + ":Night Riders|Ann");
+            bob.Link.Send(0, "MINE|elf|" + Banners.Logos[4] + ":Night Riders|Ann|");
             yield return Until(() => LanGame.Peers[1].Name == "Ann 2", 5f, "two of one name are told apart");
-            bob.Link.Send(0, "MINE|elf|" + Banners.Logos[4] + ":Night Riders|Bob");
+            bob.Link.Send(0, "MINE|elf|" + Banners.Logos[4] + ":Night Riders|Bob|");
 
             var cyd = Joiner("Cyd");
             yield return Until(() => { cyd.Pump(0); return cyd.Id == 2 && LanGame.Peers.Count == 3; }, 5f, "Cyd joined");
             cyd.Link.Send(0, "SIDE|1"); // two on the second town against the host
-            cyd.Link.Send(0, "MINE|orc|" + Banners.Logos[0] + ":Late|Cyd");
+            cyd.Link.Send(0, "MINE|orc|" + Banners.Logos[0] + ":Late|Cyd|");
             yield return Until(() => LanGame.Peers[2].Side == 1 && LanGame.Peers[2].Race == "orc", 5f, "Cyd moved to the second town");
             Assert.AreEqual("elf", LanGame.Setup.Races[1], "Bob was there first");
             var full = Joiner("Dee");
@@ -326,7 +326,7 @@ namespace AgeOfVillages.View.Tests
             Assert.IsNotNull(root.Q<Label>("lan-person-0"), "the lobby lists the host");
             Assert.IsNull(root.Q<Button>("lan-start"), "only the host starts the match");
             menu.PickRace("glacian");
-            yield return Until(() => { host.Pump(0); return host.Seen.Exists(l => l.StartsWith("MINE|glacian|") && l.EndsWith("|Ann")); }, 5f, "her pick goes to the host");
+            yield return Until(() => { host.Pump(0); return host.Seen.Exists(l => l.StartsWith("MINE|glacian|") && l.Contains("|Ann|")); }, 5f, "her pick goes to the host");
             LanGame.SetSide(0);
             yield return Until(() => { host.Pump(0); return host.Seen.Contains("SIDE|0"); }, 5f, "a town pick too");
 

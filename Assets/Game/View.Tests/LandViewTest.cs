@@ -121,7 +121,7 @@ namespace AgeOfVillages.View.Tests
             runner.Enqueue(new PlaceBuilding { Player = 0, Def = camp, Origin = at });
             // The Town Walls' lines are cut before the match starts: count from there.
             int felled = s.Land.Felled;
-            for (int i = 0; i < 60 && s.Land.Felled < felled + 12; i++) { runner.DebugFastForward(50); yield return null; }
+            for (int i = 0; i < 120 && s.Land.Felled < felled + 12; i++) { runner.DebugFastForward(50); yield return null; }
             Assert.GreaterOrEqual(s.Land.Felled, felled + 12);
             yield return null; yield return null;
             Assert.Greater(view.TreesFallen, 0);

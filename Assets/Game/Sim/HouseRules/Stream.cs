@@ -333,7 +333,9 @@ namespace AgeOfVillages.Sim
         {
             if (!On(s)) return false;
             if (Trains(d, def)) return s.HouseRules.FreeBuilding[player] == 0;
-            return Gathering.IsCamp(d, def) && s.HouseRules.FreeCamp[player] == 0 && !s.Buildings.Exists(b => b.Owner == player && Gathering.IsCamp(d, b.Def)); // an older save may have camps already
+            if (!Gathering.IsCamp(d, def) || s.HouseRules.FreeCamp[player] != 0) return false;
+            foreach (var b in s.Buildings) if (b.Owner == player && Gathering.IsCamp(d, b.Def)) return false; // an older save may have camps already
+            return true;
         }
 
         /// <summary>A building was placed: a soldier building gets its trail, the middle one first, then the others in turn.</summary>

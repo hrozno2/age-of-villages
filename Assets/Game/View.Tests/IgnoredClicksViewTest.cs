@@ -192,9 +192,12 @@ namespace AgeOfVillages.View.Tests
             // Close over the bottom bar the words stand over the bar, not under it.
             float bar = hud.Root.Q("build-dock").worldBound.yMin, perPixel = hud.Root.worldBound.height / H;
             found = false;
-            for (float x = 300f; x < 1000f && !found; x += 40f)
+            // The hall is brought down to there: its own ground takes no house.
+            for (float north = 2f; north < 30f && !found; north += 1f)
             {
-                yield return MouseAt(new Vector2(x, H - bar / perPixel + 6f));
+                rig.LookAt(HallAt(me) + Vector3.forward * north, 18f);
+                yield return Frames(3);
+                yield return MouseAt(new Vector2(W * 0.5f, H - bar / perPixel + 6f));
                 found = placement.HasSpot && placement.Result != PlacementResult.Ok;
             }
             Assert.IsTrue(found, "refused ground just over the bar");

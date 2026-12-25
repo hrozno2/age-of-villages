@@ -167,7 +167,8 @@ namespace AgeOfVillages.View.Tests
                                 if (o.Key.StartsWith("plain") && o.Key != "plain " + Looks[l, 1]) continue;
                                 float apart = Apart(glimpse, o.Value, ground);
                                 report.AppendLine("  " + what + " against " + o.Key + ": " + Mathf.RoundToInt(apart * 100f) + "% of it differs");
-                                if (apart < 0.25f) faults.Add(what + " looks too much like " + o.Key + " (" + Mathf.RoundToInt(apart * 100f) + "% differs)");
+                                // The plain people without a faction is never on a map, so it may be a little nearer.
+                                if (apart < (o.Key.StartsWith("plain") ? 0.18f : 0.25f)) faults.Add(what + " looks too much like " + o.Key + " (" + Mathf.RoundToInt(apart * 100f) + "% differs)");
                             }
                             seen[look] = glimpse;
                         }

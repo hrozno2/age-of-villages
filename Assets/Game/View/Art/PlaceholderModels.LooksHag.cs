@@ -25,6 +25,7 @@ namespace AgeOfVillages.View
         // The brew boils: rings of froth and bubbles of every size over the dark green (a plain bright disc looked like a missing texture).
         static void Bubbles(Vector3 at, float x, float z, int count)
         {
+            if (!body.Fine) count /= 2; // far off, or on Low
             for (int i = 0; i < count; i++)
             {
                 float a = i * 2.4f, r = Mathf.Sqrt((i + 0.5f) / count), big = Mathf.Min(x, z) * (0.07f + 0.09f * Th(i, 17));

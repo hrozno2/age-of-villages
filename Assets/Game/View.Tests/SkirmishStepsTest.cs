@@ -86,6 +86,7 @@ namespace AgeOfVillages.View.Tests
             Assert.IsTrue(!Shown(root, "map-row") && Shown(root, "race-grid") && !Shown(root, "logo-row"), "step 2 shows only the people");
             Assert.IsFalse(Shown(root, "map-seed"), "the seed belongs to the ground");
             Assert.AreEqual(DefsLoader.Load().races.races.Count, root.Q("race-grid").childCount, "a poster a people");
+            Assert.AreEqual(3, root.Q("faction-grid").childCount, "and three factions of the one picked");
             menu.PickRace("human");
             menu.PickRivalRace("orc");
             yield return Shot(doc, "after-2-people");
@@ -95,7 +96,7 @@ namespace AgeOfVillages.View.Tests
             Assert.AreEqual(2, menu.Step);
             Assert.IsTrue(!Shown(root, "race-grid") && Shown(root, "logo-row") && Shown(root, "banner-name"), "step 3 shows the flag");
             Assert.IsNull(root.Q("comp-row"), "no posse pick");
-            Assert.IsNull(root.Q("faction-grid"), "no factions to pick");
+            Assert.IsFalse(Shown(root, "faction-grid"), "the faction belongs to step 2");
             Assert.AreEqual("Ride out", root.Q<Button>("team-continue").text);
             Assert.AreEqual(Banners.Logos.Length, root.Q("logo-row").childCount, "a card a logo");
             // The name keeps letters and single spaces only, twenty at most; empty shows the default.
@@ -132,8 +133,8 @@ namespace AgeOfVillages.View.Tests
             Assert.AreEqual(MapLayout.BitterFlats, runner.Layout);
             Assert.IsTrue(Stream.On(st), "the match plays the core game");
             Assert.AreEqual("heat", st.Weather.id, "on the map's own weather");
-            Assert.IsNull(runner.Session.Factions, "the flag reaches no rule");
-            Assert.IsNull(FactionSystem.Def(st, runner.Match.Defs, 0));
+            Assert.AreEqual(menu.PlayerFaction, BuildBoard.Rules(runner.Match.Defs).builds[BuildBoard.BuildOf(st, runner.HumanPlayer)].id, "the faction picked");
+            Assert.IsNull(FactionSystem.Def(st, runner.Match.Defs, 0), "the flag reaches no rule");
             CollectionAssert.AreEqual(new[] { "human", "orc" }, runner.Session.Races);
             Assert.AreEqual("Dry Gulch Boys", Banners.NameOf(runner.HumanPlayer), "the flag is the match's to show");
             Assert.AreEqual(rivalName, Banners.NameOf(1 - runner.HumanPlayer));

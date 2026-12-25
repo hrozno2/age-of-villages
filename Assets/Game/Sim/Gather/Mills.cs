@@ -44,18 +44,25 @@ namespace AgeOfVillages.Sim
         {
             if (d.mills == null || mill < 0 || field < 0) return false;
             string m = d.buildings[mill].id, f = d.buildings[field].id;
-            return (m == d.mills.millId && d.mills.fieldIds != null && d.mills.fieldIds.Contains(f)) || (d.mills.more != null && d.mills.more.Exists(p => p.mill == m && p.field == f));
+            return (m == d.mills.millId && d.mills.fieldIds != null && d.mills.fieldIds.Contains(f)) || Pair(d, m, f);
         }
 
         public static bool IsMill(GameDefs d, int def)
         {
-            return d.mills != null && def >= 0 && (d.buildings[def].id == d.mills.millId || (d.mills.more != null && d.mills.more.Exists(p => p.mill == d.buildings[def].id)));
+            return d.mills != null && def >= 0 && (d.buildings[def].id == d.mills.millId || Pair(d, d.buildings[def].id, null));
+        }
+
+        // Whether the core game's helpers have this pair (null: any). A plain loop: it is asked thousands of times a second, and a lambda here made 8 MB of garbage a second.
+        static bool Pair(GameDefs d, string mill, string field)
+        {
+            if (d.mills.more != null) foreach (var p in d.mills.more) if ((mill == null || p.mill == mill) && (field == null || p.field == field)) return true;
+            return false;
         }
 
         static bool IsField(GameDefs d, int def)
         {
             string id = d.buildings[def].id;
-            return d.mills != null && ((d.mills.fieldIds != null && d.mills.fieldIds.Contains(id)) || (d.mills.more != null && d.mills.more.Exists(p => p.field == id)));
+            return d.mills != null && ((d.mills.fieldIds != null && d.mills.fieldIds.Contains(id)) || Pair(d, null, id));
         }
 
         /// <summary>The field the mill belongs to, or null (its field is gone).</summary>
@@ -76,8 +83,11 @@ namespace AgeOfVillages.Sim
         public static Building MillOn(MatchState s, GameDefs d, Building field)
         {
             if (!Active(s, d) || !IsField(d, field.Def)) return null;
-            var taken = new List<int>();
-            foreach (var m in Sorted(s, d, field.Owner))
+            var mills = Sorted(s, d, field.Owner);
+            if (mills.Count == 0) return null;
+            var taken = Taken ?? (Taken = new List<int>());
+            taken.Clear();
+            foreach (var m in mills)
             {
                 var f = FirstFreeField(s, d, m.Owner, m.Origin, m.Def, taken);
                 if (f == null) continue;
@@ -162,12 +172,17 @@ namespace AgeOfVillages.Sim
             return false;
         }
 
-        // The player's standing mills (sites too), by id.
+        // Kept lists, one for each thread: the tests play matches side by side.
+        [ThreadStatic] static List<Building> Standing;
+        [ThreadStatic] static List<int> Taken;
+
+        // The player's standing mills (sites too), by id. The list is good until the next call.
         static List<Building> Sorted(MatchState s, GameDefs d, int player)
         {
-            var list = new List<Building>();
+            var list = Standing ?? (Standing = new List<Building>());
+            list.Clear();
             foreach (var b in s.Buildings) if (b.Owner == player && IsMill(d, b.Def) && b.Hp > 0) list.Add(b);
-            list.Sort((a, b) => a.Id.CompareTo(b.Id));
+            if (list.Count > 1) list.Sort((a, b) => a.Id.CompareTo(b.Id));
             return list;
         }
 

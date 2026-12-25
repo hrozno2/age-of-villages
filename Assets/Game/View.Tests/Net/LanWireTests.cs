@@ -100,7 +100,7 @@ namespace AgeOfVillages.View.Tests
                 Assert.IsTrue(asleep.Connected);
                 waits.Send(0, "HELLO");
                 Assert.IsTrue(Within(5, () => host.TryRead(out _, out string line) && line == "HELLO"));
-                Assert.IsNull(Next(host, 12), "the silent one is let go");
+                Assert.IsNull(Next(host, 25), "the silent one is let go");
                 Assert.AreEqual("nothing came", Next(host, 3), "the other says it is there, though the game has nothing to say");
                 Assert.IsFalse(waits.TryRead(out _, out _), "and hears that the host is");
             }

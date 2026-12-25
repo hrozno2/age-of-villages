@@ -93,7 +93,7 @@ namespace AgeOfVillages.View
             for (int i = 4; i < 6; i++) buttons[i].EnableInClassList("hidden", !stone);
             bool blocked = placement == null || placement.InputBlocked;
             TradeResult shared = TradeResult.Ok;
-            for (int i = 0; i < buttons.Length; i++)
+            for (int i = 0; i < (stone ? 6 : 4); i++) // a trade that is not there gives no reason
             {
                 var result = MarketSystem.Check(s, d, runner.HumanPlayer, b.Id, Gives[i], Gets[i]);
                 bool on = result == TradeResult.Ok && !blocked;

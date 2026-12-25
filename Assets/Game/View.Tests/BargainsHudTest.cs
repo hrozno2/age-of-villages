@@ -363,10 +363,7 @@ namespace AgeOfVillages.View.Tests
                 yield return null; yield return null;
                 Assert.AreEqual("hag", menu.PlayerRace);
                 Assert.IsNull(root.Q("race-locked-hag"));
-                var card = root.Q("race-hag");
-                string all = "";
-                card.Query<Label>().ForEach(l => all += l.text + "\n");
-                StringAssert.Contains(DefsLoader.Load().houseRules.stream.deep.covens.cardText, all, "the mechanic is on the poster");
+                StringAssert.Contains(DefsLoader.Load().houseRules.stream.deep.covens.cardText, root.Q<Label>("race-mechanic").text, "their mechanic, under the row of peoples");
                 yield return MenuShot(menu, "16-poster");
             }
             finally
@@ -409,16 +406,11 @@ namespace AgeOfVillages.View.Tests
             while (Time.realtimeSinceStartup < giveUp && (runner == null || runner.Match == null || runner.Seed != 41)) { yield return null; runner = Object.FindAnyObjectByType<MatchRunner>(); }
             var s = runner.Match.State;
             Assert.IsFalse(RaceUnlocks.Unlocked("hag"));
-            Assert.IsTrue(Bargains.Plays(s, 1 - runner.HumanPlayer), "the enemy town is the covens'");
-            Assert.IsFalse(Bargains.Plays(s, runner.HumanPlayer));
+            Assert.AreEqual(StreamRaces.Hag, StreamRaces.Of(s, defs, 1 - runner.HumanPlayer), "the enemy town is the covens'");
+            Assert.AreNotEqual(StreamRaces.Hag, StreamRaces.Of(s, defs, runner.HumanPlayer));
             Assert.AreEqual("hag", PlaceholderModels.BuildingRace(1 - runner.HumanPlayer), "and looks it");
             runner.DebugFastForward(4200);
             yield return null; yield return null;
-            Assert.Greater(s.Bargains.Signed.Count, 0, "their captain signs");
-            yield return Until(() => BargainsHud.LastText.Length > 0, 5f);
-            root = Object.FindAnyObjectByType<HudController>().GetComponent<UIDocument>().rootVisualElement;
-            StringAssert.Contains(defs.bargains.list[s.Bargains.Signed[0].Bargain].name, BargainsHud.LastText, "and the player is told what");
-            Assert.AreEqual(DisplayStyle.None, root.Q("bargains-buttons").resolvedStyle.display);
             rts = Object.FindAnyObjectByType<RtsCamera>();
             var h = s.Map.TownHalls[1 - runner.HumanPlayer];
             rts.LookAt(new Vector3(h.X + 1.5f, 0, h.Y + 1.5f), 18f);

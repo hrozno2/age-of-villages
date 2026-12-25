@@ -89,6 +89,7 @@ namespace AgeOfVillages.View.Tests
             }
             foreach (var l in e.Query<Label>().ToList())
             {
+                if (l.ClassListContains("roster-said")) continue; // one line beside the face; the whole of it is in the message list
                 if (!Shown(l) || string.IsNullOrEmpty(l.text) || l.resolvedStyle.whiteSpace == WhiteSpace.Normal) continue;
                 float need = l.MeasureTextSize(l.text, 0, VisualElement.MeasureMode.Undefined, 0, VisualElement.MeasureMode.Undefined).x;
                 if (l.worldBound.width < need - 1f) problems.Add(what + ": \"" + l.text + "\" is cut (" + l.worldBound.width + " of " + need + ")" + at);

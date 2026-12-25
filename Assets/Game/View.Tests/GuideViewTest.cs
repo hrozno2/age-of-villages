@@ -150,7 +150,11 @@ namespace AgeOfVillages.View.Tests
             var guide = hud.Root.Q(GuideHud.PanelName);
             Assert.IsNotNull(guide);
 
-            yield return Until(runner, "welcome", 200);
+            // The first tip comes with the first soldier building; until then the Next step has the word.
+            int sheriff = DefIndex.Building(d, "sheriff");
+            Assert.IsTrue(TownForeman.FirstSite(s, d, me, sheriff, s.Map.TownHalls[me], 3, 30, out TilePos at), "room for the Sheriff's Office");
+            runner.Enqueue(new PlaceBuilding { Player = me, Def = sheriff, Origin = at });
+            yield return Until(runner, "economy", 200);
             for (int f = 0; f < 4; f++) yield return null;
             // The core screen (owner, 23 Dec): the tip is a line in the one message list, with its buttons on it.
             Assert.IsFalse(Shown(guide), "no box of its own at the top right");
@@ -160,7 +164,7 @@ namespace AgeOfVillages.View.Tests
             Assert.IsTrue(tipListed, "the tip is in the list");
             Assert.IsTrue(Shown(hud.Root.Q(StreamControls.StripName)) && Shown(hud.Root.Q("build-tab-support")), "every panel is there from the start");
             Assert.Greater(hud.Root.Q("event-feed").Query<Label>(className: "news__text").ToList().Max(l => l.worldBound.width), 180f, "a tip's words take the list's width, its buttons stand under them");
-            yield return Shot(doc, "guide-welcome", 1366, 768);
+            yield return Shot(doc, "guide-economy", 1366, 768);
 
             // Esc opens the pause menu over the tutorial, and closes it again (an old bug of the lessons).
             yield return PressEscape();
@@ -170,34 +174,6 @@ namespace AgeOfVillages.View.Tests
             Assert.IsFalse(end.MenuOpen);
             Assert.IsFalse(runner.Paused);
 
-            // The first tip is the build (owner, 24 Dec): the Build button glows, the board waits for a click, and a click on
-            // the button opens it. Picking a build answers the tip.
-            bool buildSaid = false;
-            for (int i = 0; i < EventFeed.Current.Count; i++) buildSaid |= EventFeed.Current.TextOf(i).StartsWith(TrainingOverlay.Speaker) && EventFeed.Current.TextOf(i).Contains("Pick your play style");
-            Assert.IsTrue(buildSaid, "the first tip asks for the build");
-            var buildButton = hud.Root.Q<Button>(BuildBoardHud.ButtonName);
-            Assert.IsTrue(Shown(buildButton), "the Build button is there from the start");
-            Assert.IsTrue(buildButton.ClassListContains(BuildBoardHud.ReadyClass), "and glows");
-            Assert.IsFalse(BuildBoardHud.Open, "the board waits to be opened");
-            Click(buildButton);
-            for (int f = 0; f < 3; f++) yield return null;
-            Assert.IsTrue(BuildBoardHud.Open, "a click on the button opens the board");
-            Assert.IsTrue(Shown(hud.Root.Q(BuildBoardHud.WindowName)));
-            yield return Shot(doc, "guide-build", 1366, 768);
-            Click(hud.Root.Q<Button>("build-board-build-0"));
-            for (int i = 0; i < 20 && GuideHud.Now == "welcome"; i++) { runner.DebugFastForward(2); yield return null; }
-            Assert.AreEqual(0, BuildBoard.BuildOf(s, me), "the build is picked");
-            Assert.AreNotEqual("welcome", GuideHud.Now, "picking it answers the tip");
-            Assert.IsFalse(buildButton.ClassListContains(BuildBoardHud.ReadyClass), "the glow is off");
-            BuildBoardHud.SetOpen(false);
-
-            // The free soldier building: the next tip comes.
-            int sheriff = DefIndex.Building(d, "sheriff");
-            Assert.IsTrue(TownForeman.FirstSite(s, d, me, sheriff, s.Map.TownHalls[me], 3, 30, out TilePos at), "room for the Sheriff's Office");
-            runner.Enqueue(new PlaceBuilding { Player = me, Def = sheriff, Origin = at });
-            yield return Until(runner, "economy", 1000); // 45 s at most after the welcome closes (GuideHud.GapTicks, owner: fewer tips)
-            yield return Shot(doc, "guide-economy", 1366, 768);
-
             // One tip skipped; the next comes when the building stands.
             Click(hud.Root.Q<Button>("guide-next"));
             yield return null;
@@ -205,7 +181,7 @@ namespace AgeOfVillages.View.Tests
             yield return Until(runner, "trails", 3000);
             for (int f = 0; f < 4; f++) yield return null;
             yield return Shot(doc, "guide-trails", 1366, 768);
-            CollectionAssert.AreEqual(new[] { "welcome", "economy", "trails" }, GuideHud.History.GetRange(0, 3), "the first three tips in turn");
+            CollectionAssert.AreEqual(new[] { "economy", "trails" }, GuideHud.History.GetRange(0, 2), "the first two tips in turn");
 
             // All skipped: every panel shows, no tip comes again, and the match plays on as a normal one.
             Click(hud.Root.Q<Button>("guide-skip-all"));

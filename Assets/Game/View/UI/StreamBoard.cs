@@ -80,7 +80,7 @@ namespace AgeOfVillages.View
             public MarketPanel Market;
             public readonly List<BuildingAction> Actions = new List<BuildingAction>();
             public readonly List<Button> ActionButtons = new List<Button>();
-            public string ActionKey = "";
+            public string ActionKey; // null: not asked yet; asking makes garbage, so one card a refresh does
             public readonly List<Buy> Upgrades = new List<Buy>();
             public readonly List<int> UpgradeIds = new List<int>();
             public readonly List<int> Ids = new List<int>(); // the buildings it stands for, in the order they were placed
@@ -102,7 +102,8 @@ namespace AgeOfVillages.View
         readonly List<int> group = new List<int>(), into = new List<int>();
         readonly ActionContext context = new ActionContext();
         Card hovered;
-        int tab, shownTick = int.MinValue;
+        int tab, turn, shownTick = int.MinValue;
+        bool wasOpen;
         Match boundTo;
 
         public void Build(VisualElement root, MatchRunner matchRunner)
@@ -207,13 +208,16 @@ namespace AgeOfVillages.View
             if (!shows && hovered != null) Hover(null);
             PanelKit.Runner = runner;
             walk.Refresh(on);
-            if (!shows) return;
+            if (!shows) { wasOpen = false; return; }
             if (s.Tick < shownTick + RefreshTicks && s.Tick >= shownTick) return;
+            bool all = shownTick == int.MinValue || !wasOpen; // just opened, turned or clicked
+            wasOpen = true;
             shownTick = s.Tick;
             for (int t = 0; t < tabs.Count; t++) tabs[t].EnableInClassList("current", t == tab);
             Sort(s, m.Defs, runner.HumanPlayer);
             bool blocked = placement != null && placement.InputBlocked;
-            foreach (var card in shown) Fill(s, m.Defs, runner.HumanPlayer, card, blocked);
+            turn = shown.Count > 0 ? (turn + 1) % shown.Count : 0;
+            for (int i = 0; i < shown.Count; i++) Fill(s, m.Defs, runner.HumanPlayer, shown[i], blocked, all || i == turn);
             FillTools(s, m.Defs, runner.HumanPlayer, blocked);
             if (hovered != null && overlay != null) overlay.Light(hovered.Ids); // one more built, one fallen
         }
@@ -329,7 +333,7 @@ namespace AgeOfVillages.View
 
         // ---- What a card says ----
 
-        void Fill(MatchState s, GameDefs d, int me, Card card, bool blocked)
+        void Fill(MatchState s, GameDefs d, int me, Card card, bool blocked, bool own)
         {
             int n = card.Key == TownWall ? 1 : card.Ids.Count;
             PanelKit.Set(card.Count, n > 1 ? "×" + n : "");
@@ -342,7 +346,7 @@ namespace AgeOfVillages.View
             if (card.Trails != null) FillTrails(s, card, blocked);
             if (card.Priority != null) FillPriority(s, card, blocked);
             if (card.Market != null) card.Market.Show(runner.Match, s.Buildings.Find(x => x.Id == card.Ids[0]));
-            if (card.Own != null) FillOwn(s, d, me, card, blocked);
+            if (card.Own != null && (own || card.ActionKey == null)) FillOwn(s, d, me, card, blocked);
             if (card.Repair != null)
             {
                 // Only while something is damaged: a town in good shape has no repair buttons.
@@ -608,7 +612,7 @@ namespace AgeOfVillages.View
 
         bool Blocked() { return runner.Match == null || (placement != null && placement.InputBlocked); }
 
-        void Again() { shownTick = runner.Match.State.Tick - RefreshTicks + 1; } // the orders land on the next tick
+        void Again() { wasOpen = false; shownTick = runner.Match.State.Tick - RefreshTicks + 1; } // the orders land on the next tick
 
         void LevelUp(Card card)
         {
