@@ -45,7 +45,7 @@ namespace AgeOfVillages.View
         readonly Label how;
         readonly int[] prices;
         readonly bool[] wanted;
-        int picked = -1, shown = -1;
+        int picked = -1, shown = -1, shownBuild = -1;
         // The open page's changing words.
         PriceTag cost;
         Label whole, who, why;
@@ -106,7 +106,7 @@ namespace AgeOfVillages.View
             if (sp == null || cells.Count == 0) return;
             if (picked < 0) picked = sp.Queue.Count > 0 ? sp.Queue[0] : cells[0].Item;
             PanelKit.Set(how, "Click an item to read it or have it made. Green: a hero needs it next. Dim: "
-                + (BuildBoard.BuildOf(s, player) < 0 ? "pick your play style first, it decides what the shop sells." : "your play style does not sell it."));
+                + (BuildBoard.BuildOf(s, player) < 0 ? "pick your play style first, it decides what the shop sells." : "your play style does not sell it. " + StyleTag.Coloured("Violet: comes from your play style, " + StyleTag.Mine(s, d, player) + ".")));
             // Each hero is asked once a refresh, not once a cell; green as HeroNeeds.WantItem has it.
             StreamItems.Prices(s, d, player, prices);
             System.Array.Clear(wanted, 0, wanted.Length);
@@ -119,12 +119,14 @@ namespace AgeOfVillages.View
             {
                 c.Price.Set(0, prices[c.Item]);
                 c.Box.EnableInClassList("core-item--off", BuildBoard.OffSale(s, d, player, c.Item));
+                c.Box.EnableInClassList("core-item--style", StyleTag.Item(s, d, player, c.Item) != null);
                 c.Box.EnableInClassList("core-item--picked", c.Item == picked);
                 c.Box.EnableInClassList("core-item--wanted", wanted[c.Item]);
             }
             var item = d.shop.items[picked];
-            if (picked != shown) Page(d, item);
-            shown = picked;
+            int build = BuildBoard.BuildOf(s, player);
+            if (picked != shown || build != shownBuild) Page(d, item);
+            shown = picked; shownBuild = build;
             int total = StreamItems.Total(d, picked);
             cost.Set(0, prices[picked]);
             Line(whole, prices[picked] != total ? total + " with all its parts" : "");
@@ -148,6 +150,8 @@ namespace AgeOfVillages.View
             var words = HudArt.Box("shop-page__words", head);
             HudArt.Text(item.name, "shop-page__name", words, "shop-page-name");
             HudArt.Text(item.job, "shop-page__job", words, "shop-page-job");
+            string style = StyleTag.Item(runner.Match.State, d, runner.HumanPlayer, picked);
+            StyleTag.Set(StyleTag.Make(words, "shop-page__style"), style != null ? "Play style: " + style : null);
             cost = new PriceTag();
             words.Add(cost);
             whole = HudArt.Text("", "shop-page__who", words);
@@ -196,6 +200,12 @@ namespace AgeOfVillages.View
         }
 
         // An item under the pointer: its name with its job, then what it gives.
-        static CardInfo Words(ShopItemDef it) { return PanelKit.Words(it.Label, Glyph(it), ShopPanel.EffectLines(it).ToArray()); }
+        CardInfo Words(ShopItemDef it)
+        {
+            var c = PanelKit.Words(it.Label, Glyph(it), ShopPanel.EffectLines(it).ToArray());
+            var m = runner.Match;
+            if (m != null) c.From = StyleTag.Item(m.State, m.Defs, runner.HumanPlayer, m.Defs.shop.items.IndexOf(it));
+            return c;
+        }
     }
 }

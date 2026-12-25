@@ -14,7 +14,7 @@ namespace AgeOfVillages.View
         static CardInfo ForCoreBuilding(MatchState s, GameDefs d, int player, int def)
         {
             var bd = d.buildings[def];
-            var c = new CardInfo { Title = bd.name, Icon = BuildingIcons.Key(d, def), Ticks = bd.buildTicks };
+            var c = new CardInfo { Title = bd.name, Icon = BuildingIcons.Key(d, def), Ticks = bd.buildTicks, From = StyleTag.Opens(s, d, player, def) };
             FactionSystem.BuildingCost(s, d, player, def, out c.Wood, out c.Gold, out c.Stone);
             var about = d.houseRules.stream.about.Find(a => a.id == bd.id);
             if (about != null) { c.Effects.Add(about.does); c.Effects.Add(about.use); }
@@ -91,7 +91,7 @@ namespace AgeOfVillages.View
         public static CardInfo ForItem(MatchState s, GameDefs d, int player, int item)
         {
             var it = d.shop.items[item];
-            var c = new CardInfo { Title = it.name, Icon = CoreShop.Glyph(it), Wood = it.costWood, Gold = Stream.On(s) ? StreamItems.Total(d, item) : it.costGold, Ticks = it.ticks };
+            var c = new CardInfo { Title = it.name, Icon = CoreShop.Glyph(it), Wood = it.costWood, Gold = Stream.On(s) ? StreamItems.Total(d, item) : it.costGold, Ticks = it.ticks, From = StyleTag.Item(s, d, player, item) };
             if (Stream.On(s)) c.Effects.Add(it.job);
             c.Effects.AddRange(ShopPanel.EffectLines(it));
             var sp = ShopSystem.Of(s, player);

@@ -499,7 +499,8 @@ namespace AgeOfVillages.View
         void ShowSignature(MatchState s, GameDefs d, HeroState h)
         {
             if (signatureLabel == null) return;
-            string text = SignatureText(s, d, h, out int stage);
+            string text = SignatureText(s, d, h, out int stage), style = StyleTag.Mine(s, d, h.Owner);
+            if (text.Length > 0 && style != null) text = StyleTag.Coloured("Play style " + style) + "\n" + text;
             if (text == shownSignature) return;
             shownSignature = text;
             signatureLabel.text = text;

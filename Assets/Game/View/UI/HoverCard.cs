@@ -17,6 +17,8 @@ namespace AgeOfVillages.View
         public readonly List<string> BesideIcons = new List<string>();
         public readonly List<string> Needs = new List<string>();
         public readonly List<string> WantedBy = new List<string>();
+        /// <summary>The core game: the play style it comes from, on a label under the title; null for none.</summary>
+        public string From;
         /// <summary>Why it cannot be done now; empty when it can.</summary>
         public string Blocked = "";
         public string Hint;
@@ -25,6 +27,7 @@ namespace AgeOfVillages.View
         public string AllText()
         {
             var parts = new List<string> { Title };
+            if (!string.IsNullOrEmpty(From)) parts.Add("Play style: " + From);
             parts.AddRange(Effects);
             if (Beside.Length > 0) parts.Add(Beside);
             parts.Add(CostLine());
@@ -65,7 +68,7 @@ namespace AgeOfVillages.View
         const float Gap = 8f, Margin = 6f;
 
         static VisualElement card, root;
-        static Label title, cost, blocked, hint;
+        static Label title, from, cost, blocked, hint;
         static VisualElement effects, beside, needs, wanted, price;
         static PriceTag priceTag;
         static Label priceTime;
@@ -112,6 +115,7 @@ namespace AgeOfVillages.View
             iconImage = HudArt.Icon(null, "hover-card__image hidden");
             head.Add(iconImage);
             title = HudArt.Text("", "hover-card__title tip__title", head, "hover-card-title");
+            from = StyleTag.Make(card, "hover-card__from");
             effects = HudArt.Box("hover-card__effects", card, "hover-card-effects");
             beside = HudArt.Box("hover-card__beside", card, "hover-card-beside");
             cost = HudArt.Text("", "hover-card__cost tip__cost", card, "hover-card-cost");
@@ -243,6 +247,7 @@ namespace AgeOfVillages.View
         {
             lastInfo = i;
             title.text = i.Title;
+            StyleTag.Set(from, string.IsNullOrEmpty(i.From) ? null : "Play style: " + i.From);
             bool image = !string.IsNullOrEmpty(i.IconClass);
             iconImage.ClearClassList();
             iconImage.AddToClassList("icon");

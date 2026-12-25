@@ -416,6 +416,15 @@ namespace AgeOfVillages.View
             shownWood.Add(-1); shownStone.Add(-1); shownGold.Add(-1);
         }
 
+        // The play style a building comes with, on a violet band over its picture; none for what every town has.
+        void ShowStyle(int i, string style)
+        {
+            var tag = buttons[i].Q<Label>(className: "style-tag");
+            if (tag == null && style == null) return;
+            StyleTag.Set(tag ?? StyleTag.Make(buttons[i], "build-button__style"), style);
+            buttons[i].EnableInClassList("build-button--style", style != null);
+        }
+
         // A coin of the resource's colour and the amount; added to row unless row is null.
         static Label CostLabel(VisualElement row, int amount, string kind)
         {
@@ -499,6 +508,7 @@ namespace AgeOfVillages.View
                 for (int i = 0; i < buttons.Count; i++)
                     buttonLocked[i] = board ? BuildBoard.HallTierFor(match.State, d, me, buttonDefs[i]) > tier || !Stream.Offered(match.State, d, buttonDefs[i], me)
                         : d.buildings[buttonDefs[i]].hallTier > tier;
+                if (board) for (int i = 0; i < buttons.Count; i++) ShowStyle(i, StyleTag.Opens(match.State, d, me, buttonDefs[i]));
                 ShowTab();
             }
             for (int i = 0; i < buttons.Count; i++)

@@ -33,7 +33,7 @@ namespace AgeOfVillages.View
         {
             public int Id, Upgrade = -1;
             public VisualElement Row, Trails;
-            public Label Name;
+            public Label Name, Style;
             public readonly List<Button> Lanes = new List<Button>();
             public Button Level, Up;
             public Label LevelText, UpText;
@@ -254,6 +254,7 @@ namespace AgeOfVillages.View
             }
             line.Level = Priced(row, "", out line.LevelText, out line.LevelPrice, () => Level(line.Id));
             line.Level.style.width = 150; line.Level.style.flexShrink = 0;
+            line.Style = StyleTag.Make(row, "board-row__style");
             lines.Add(line);
         }
 
@@ -275,6 +276,7 @@ namespace AgeOfVillages.View
             int level = TownTech.Level(s, b);
             string name = d.buildings[b.Def].name + "  Lv " + level;
             if (line.Name.text != name) line.Name.text = name;
+            StyleTag.Set(line.Style, StyleTag.Of(s, d, me, b.Def, false));
             int lane = Stream.LaneOf(s, b.Id);
             line.Trails.style.visibility = lane >= 0 ? Visibility.Visible : Visibility.Hidden; // a workshop sends nobody
             for (int l = 0; l < line.Lanes.Count; l++) LaneButton(line.Lanes[l], l, lanes, lane == (l >= 3 ? lanes : l), !blocked);
@@ -306,7 +308,8 @@ namespace AgeOfVillages.View
                 foreach (var b in s.Buildings) if (b.Owner == me && b.Def == def && b.Hp > 0 && (best == null || TownTech.Level(s, b) > TownTech.Level(s, best))) best = b;
                 int level = best != null ? TownTech.Level(s, best) : 0;
                 line.Name.text = d.buildings[def].name + (best != null ? "  Lv " + level : "") + ": +" + w.percent + "% for " + Schools(w).ToLowerInvariant() + " each level"
-                    + (best != null ? " (now +" + StreamKinds.SchoolPercent(s, d, me, w.schools[0]) + "%)" : "");
+                    + (best != null ? " (now +" + StreamKinds.SchoolPercent(s, d, me, w.schools[0]) + "%)" : "")
+                    + (StyleTag.Opens(s, d, me, def) is string style ? "  " + StyleTag.Coloured(style) : "");
                 if (best == null) { line.UpText.text = "Build one"; line.UpPrice.style.display = DisplayStyle.None; SetBuy(line.Up, false, true); line.Up.tooltip = "You have no " + d.buildings[def].name; continue; }
                 line.Upgrade = -1; line.Up.userData = best.Id;
                 var tr = TownTech.CheckLevel(s, d, me, best.Id);

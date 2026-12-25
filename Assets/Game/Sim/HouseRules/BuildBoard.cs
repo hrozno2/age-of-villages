@@ -329,7 +329,7 @@ namespace AgeOfVillages.Sim
         }
 
         /// <summary>Everything the player has picked, the build first.</summary>
-        internal static IEnumerable<BoardOption> Picks(MatchState s, GameDefs d, int player)
+        public static IEnumerable<BoardOption> Picks(MatchState s, GameDefs d, int player)
         {
             if (!On(s, d) || player < 0 || player >= s.Players.Length) yield break;
             for (int k = 0; k < Slots(d); k++)

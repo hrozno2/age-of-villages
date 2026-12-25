@@ -195,6 +195,20 @@
 #build-bar .build-tint--gold { border-left-color: var(--gold-c); background-color: rgba(244, 198, 78, 0.18); }
 .hud--core #build-bar .build-button__key { left: 2px; top: 2px; min-width: 14px; height: 14px; font-size: 11px; }
 
+/* What a play style gave: one violet label everywhere. */
+.style-tag { margin: 0; padding: 0 4px; border-radius: 2px; background-color: #4B2E66; color: #EBD9FF; font-size: 11px; -unity-font-style: bold; -unity-text-align: middle-center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex-shrink: 0; }
+.style-tag.hidden { display: none; }
+.build-button__style { position: absolute; left: 18px; right: 1px; top: 1px; height: 14px; padding: 0 2px; }
+.hud--core #build-bar .build-button--style > .drawn-icon,
+.hud--core #build-bar .build-buttons--dense .build-button--style > .drawn-icon { width: 16px; height: 16px; margin: 13px 0 0 0; }
+.hud--core #build-bar .build-button--style .build-button__name,
+.hud--core #build-bar .build-buttons--dense .build-button--style .build-button__name { margin: 0; }
+.hover-card__from { align-self: flex-start; margin: 2px 0; padding: 1px 6px; font-size: 13px; }
+.info-card__style { align-self: flex-start; max-width: 100%; margin: 0 0 2px 0; padding: 0 5px; font-size: 12px; }
+.board-row__style { max-width: 96px; margin: 0 0 0 4px; }
+.shop-page__style { align-self: flex-start; max-width: 100%; margin: 0 0 3px 0; }
+.core-item--style { border-bottom-width: 3px; border-bottom-color: #A06BD6; }
+
 /* Several buildings chosen: the group's card, without the numbers of the first one. */
 .hud--core .info-card--group #info-body, .hud--core .info-card--group #info-side { display: none; }
 

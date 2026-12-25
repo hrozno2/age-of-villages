@@ -93,7 +93,7 @@ namespace AgeOfVillages.View
             buttonSub = HudArt.Text("", "bb-button__sub", button, "build-board-button-sub");
             button.tooltip = "How your town fights: one big choice at the start for the whole match, and one of two each time your Town Hall grows";
             block.Add(button);
-            HoverCard.Tooltips(block);
+            HoverCard.Attach(button, StyleCard);
             block.style.display = DisplayStyle.None;
             var dock = root.Q("build-dock");
             var strip = dock != null ? dock.Q(StreamControls.StripName) : null;
@@ -133,6 +133,15 @@ namespace AgeOfVillages.View
             }
             window.style.display = DisplayStyle.None;
             hud.Add(window);
+        }
+
+        // The button's hover: before the pick what a play style is, then everything the picks do for the town.
+        CardInfo StyleCard()
+        {
+            var m = runner != null ? runner.Match : null;
+            string style = m != null ? StyleTag.Mine(m.State, m.Defs, runner.HumanPlayer) : null;
+            if (style == null) return PanelKit.Words("Play Style", "board", button.tooltip);
+            return PanelKit.Words("What your play style gives you", "board", StyleTag.All(m.State, m.Defs, runner.HumanPlayer).ToArray());
         }
 
         Column MakeColumn(VisualElement parent, GameDefs d, BoardBuild b, int i)

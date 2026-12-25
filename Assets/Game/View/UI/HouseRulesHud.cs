@@ -198,17 +198,17 @@ namespace AgeOfVillages.View
                     else if (e.Hero == 0) Post(e.Player, "The enemy plays " + picked.name, "");
                     return true;
                 case HouseRuleEventKind.Stampede:
-                    Post(e.Player, ours ? "Stampede!" : "Enemy stampede!", e.Gold + " soldiers charge down the " + StreamActions.LaneName(e.Hero));
+                    Post(e.Player, ours ? "Stampede!" : "Enemy stampede!", e.Gold + " soldiers charge down the " + StreamActions.LaneName(e.Hero) + StyleTag.Because(m.State, m.Defs, e.Player, o => o.stampedeTicks > 0 || o.roarCount > 0));
                     return true;
                 case HouseRuleEventKind.Roar:
                     Post(e.Player, ours ? "The Ruckus roars!" : "The enemy roars!", (ours ? "Our" : "Their") + " buildings send soldiers faster for " + HudArt.Seconds(m.Defs.houseRules.stream.ruckus.roarTicks) + " seconds");
                     return true;
                 case HouseRuleEventKind.Revived:
-                    if (ours) Post(e.Player, "Back on its feet", "a fallen soldier marches again from your town"); // said again only after a while (the feed's repeat)
+                    if (ours) Post(e.Player, "Back on its feet", "a fallen soldier marches again from your town" + StyleTag.Because(m.State, m.Defs, e.Player, o => o.revive)); // said again only after a while (the feed's repeat)
                     return true;
                 case HouseRuleEventKind.BoardStrike:
                     var strike = BuildBoard.Striker(m.State, m.Defs, e.Player);
-                    if (strike != null) Post(e.Player, strike.name, e.Gold + (ours ? " enemy soldiers struck on the " : " of our soldiers struck on the ") + StreamActions.LaneName(e.Hero));
+                    if (strike != null) Post(e.Player, strike.name, e.Gold + (ours ? " enemy soldiers struck on the " : " of our soldiers struck on the ") + StreamActions.LaneName(e.Hero) + StyleTag.Because(m.State, m.Defs, e.Player, o => o.strikeTicks > 0));
                     return true;
                 case HouseRuleEventKind.GalleryOpen:
                     Post(e.Player, ours ? "Gallery opened" : "They dig a gallery!", ours ? "our soldiers on the " + StreamActions.LaneName(e.Hero) + " go under the ice" : "their soldiers will come up on the " + StreamActions.LaneName(e.Hero) + ". Break the mouth to end it");

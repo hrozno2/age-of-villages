@@ -36,6 +36,8 @@ namespace AgeOfVillages.View
 
         Label foodValue, woodValue, goldValue, stoneValue, foodRate, woodRate, goldRate, stoneRate, populationValue, feedsValue, enlistedValue, starving;
         VisualElement infoCard, worldLabels, buildBar;
+        Label infoStyle; // the play style a pick of the build board gave or changed the selected building with
+        int infoStyleOwner, infoStyleDef;
         Label infoName, infoStatus, infoHp, infoWorkers, infoOutputKey, infoOutput, infoPower, infoModifiers, infoOutputDetail;
         VisualElement infoWorkersRow;
 
@@ -136,6 +138,15 @@ namespace AgeOfVillages.View
             infoWorkersRow = root.Q("info-workers-row");
             infoCard = root.Q("info-card");
             infoName = root.Q<Label>("info-name"); infoStatus = root.Q<Label>("info-status");
+            infoStyle = infoStatus.parent.Q<Label>("info-style");
+            if (infoStyle == null)
+            {
+                infoStyle = StyleTag.Make(null, "info-card__style");
+                infoStyle.name = "info-style";
+                infoStyle.pickingMode = PickingMode.Position;
+                infoStatus.parent.Insert(infoStatus.parent.IndexOf(infoStatus), infoStyle);
+                HoverCard.Attach(infoStyle, () => runner.Match != null ? StyleTag.Why(runner.Match.State, runner.Match.Defs, infoStyleOwner, infoStyleDef) : null);
+            }
             infoHp = root.Q<Label>("info-hp"); infoWorkers = root.Q<Label>("info-workers");
             infoOutputKey = root.Q<Label>("info-output-key"); infoOutput = root.Q<Label>("info-output");
             infoPower = root.Q<Label>("info-power"); infoModifiers = root.Q<Label>("info-modifiers");
@@ -375,6 +386,9 @@ namespace AgeOfVillages.View
                 infoStatus.text += "  •  shielded, takes " + (100 - d.rules.shieldedDamagePercent) + "% less damage";
 
             if (Stream.On(s)) infoStatus.text += CoreCard(d, def);
+            infoStyleOwner = b.Owner; infoStyleDef = b.Def;
+            string style = StyleTag.Of(s, d, b.Owner, b.Def, true);
+            StyleTag.Set(infoStyle, style == null || style == "Perk" ? style : "Play style: " + style);
 
             infoHp.text = b.Hp + " / " + (b.Complete ? TownTech.MaxHp(s, d, b) : def.hp);
             infoWorkers.text = def.workers > 0 ? b.Workers + " / " + def.workers : "none needed";
@@ -469,6 +483,7 @@ namespace AgeOfVillages.View
             FortSystem.WallHealth(s, d, b.Owner, out long hp, out long full, out int breaches);
             int gates = 0;
             foreach (bool g in f.Gate) if (g) gates++;
+            StyleTag.Set(infoStyle, null);
             infoName.text = "Town Wall: " + d.fort.wallLevels[Mathf.Clamp(f.Level, 1, d.fort.wallLevels.Count) - 1].name;
             string owner = b.Owner == runner.HumanPlayer ? "Your town" : HudArt.Friend(b.Owner, runner.HumanPlayer) ? "Allied town" : "Enemy town";
             string state = f.NextTier != 0 ? "moving out to the new edge, " + f.NextRaise + " of " + f.NextRing.Count + " sections up" // land round
