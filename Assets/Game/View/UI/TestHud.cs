@@ -14,20 +14,24 @@ namespace AgeOfVillages.View
         public const string ButtonName = "test-button", WindowName = "test-window";
 
         MatchRunner runner;
-        VisualElement button, window, body;
+        VisualElement button, window, body, noon, march;
         bool open;
 
         public void Build(VisualElement root, MatchRunner matchRunner)
         {
             runner = matchRunner;
             foreach (var n in new[] { ButtonName, WindowName }) { var old = root.Q(n); if (old != null) old.RemoveFromHierarchy(); }
-            button = window = null;
+            button = window = noon = march = null;
             open = false;
             if (!TestMatch.On) return;
             TestMatch.Load(DefsLoader.Load());
             var hud = root.Q("hud") ?? root;
-            button = StreamControls.Small(hud, ButtonName, "Change test (F8)", Toggle);
+            button = StreamControls.Row(hud);
+            button.name = ButtonName;
             button.style.position = Position.Absolute; button.style.left = 8; button.style.top = 8;
+            StreamControls.Small(button, "test-change", "Change test (F8)", Toggle);
+            noon = StreamControls.Small(button, "test-noon", "High Noon", () => runner.JumpTo(Before(runner.Match.Defs.houseRules.stream.noonTicks)));
+            march = StreamControls.Small(button, "test-march", "Death March", () => runner.JumpTo(Before(runner.Match.Defs.houseRules.stream.deathMarchTicks)));
             window = StreamControls.Panel(WindowName);
             var w = window.style;
             w.position = Position.Absolute; w.left = 8; w.top = 40; w.width = 560; w.paddingBottom = 8; w.display = DisplayStyle.None;
@@ -41,6 +45,9 @@ namespace AgeOfVillages.View
             if (log == null) log = runner.gameObject.AddComponent<TestLog>();
             log.Watch(root, runner);
         }
+
+        // Five seconds early, so that its start is seen.
+        static int Before(int tick) { return tick - 50; }
 
         void Toggle()
         {
@@ -92,6 +99,12 @@ namespace AgeOfVillages.View
         public void Refresh()
         {
             if (window == null) return;
+            if (runner.Match != null)
+            {
+                var r = runner.Match.Defs.houseRules.stream;
+                noon.SetEnabled(runner.Match.State.Tick < Before(r.noonTicks));
+                march.SetEnabled(runner.Match.State.Tick < Before(r.deathMarchTicks));
+            }
             var keyboard = Keyboard.current;
             if (keyboard != null && keyboard.f8Key.wasPressedThisFrame) Toggle();
         }

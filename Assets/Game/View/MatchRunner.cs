@@ -273,6 +273,7 @@ namespace AgeOfVillages.View
             accumulator = 0f;
             autosaveDue = false;
             autosave = null; playedFrom = session.Match.State.Tick;
+            jumped = false;
             TickAlpha = 0f;
             Broken = false;
             Paused = false;
@@ -373,6 +374,17 @@ namespace AgeOfVillages.View
             Save(autosave, false, soon);
         }
 
+        bool jumped;
+
+        /// <summary>The testing map only: puts the clock forward to this tick. Nothing in between is played.</summary>
+        public void JumpTo(int tick)
+        {
+            if (!TestMatch.On || Match == null || Match.State.Winner != Winner.None || tick <= Match.State.Tick) return;
+            Match.State.Tick = tick;
+            jumped = true;
+            if (log != null) log.Note("jump", "tick", tick.ToString(CultureInfo.InvariantCulture));
+        }
+
         bool StepOnce(bool running = false)
         {
             if (!Lan) Session.BotPlaysHuman = DebugBotPlaysHuman;
@@ -437,6 +449,7 @@ namespace AgeOfVillages.View
             if (Session == null || IsLoading) return false;
             if (Mission != null) return false; // a lesson is short and never writes over the player's saves
             if (Lan) { if (announce) Notice?.Invoke("A LAN match is not saved."); return false; }
+            if (jumped) { if (announce) Notice?.Invoke("A test that jumped ahead is not saved."); return false; } // a save plays the match again from its start
             SaveFile save;
             try { save = SaveFile.From(Session); }
             catch (Exception e) { return CouldNot(e); }
