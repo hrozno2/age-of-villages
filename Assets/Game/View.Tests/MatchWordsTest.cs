@@ -453,15 +453,17 @@ namespace AgeOfVillages.View.Tests
             var next = Lanes.NextEnemyStructure(s, d, me, 1);
             void Push()
             {
-                foreach (var u in s.Units) // direct test write: twelve of ours at their next building, theirs gone
+                foreach (var u in s.Units) // direct test write: twelve of ours at their next building in the middle, the others at home, theirs gone
                     if (!u.IsHero && Sides.Hostile(s, u.Owner, me)) u.Hp = 0;
-                foreach (var u in s.Units.Where(u => u.Owner == me && !u.IsHero && u.Hp > 0).Take(12)) u.Pos = Geo.TileCenter(next.Origin);
+                int n = 0;
+                foreach (var u in s.Units.Where(u => u.Owner == me && !u.IsHero && u.Hp > 0)) u.Pos = Geo.TileCenter(n++ < 12 ? next.Origin : s.Map.TownHalls[me]);
             }
             Push();
             Assert.IsTrue(new GuideHud().Pushed(s, d, me, 8), "their buildings send elsewhere too");
             CoreHudTest.Click(root.Q<Button>("board-all-trail-1"));
             yield return SimWait.Ticks(runner, 2);
             Push();
+            Assert.AreEqual(1, StreamOrders.SharedLane(s, StreamOrders.SoldierBuildings(s, me)), "every building sends down the middle");
             Assert.IsFalse(new GuideHud().Pushed(s, d, me, 8), "all go down the middle already");
             StreamBoard.SetOpen(false);
 

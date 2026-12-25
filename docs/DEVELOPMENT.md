@@ -13,7 +13,7 @@ Open the folder in Unity **6000.7.0f1** (Universal Render Pipeline), open `Asset
 | `docs/superpowers/GAME-PLAN.md` | What the game is meant to be |
 
 Tests: `bash Tools/view-compile.sh` (compiles without Unity), `bash Tools/sim-test.sh` (the rules) and
-`bash Tools/unity-test.sh <name> "<Tests>" <seconds>` (the screens, in Unity).
+`bash Tools/unity-test.sh <name> "<Tests>" <seconds>` (the screens, in Unity). A test run has settings and saves of its own; if one was cut off, `git checkout -- ProjectSettings` brings your own back.
 
 ## Releases and updates
 
@@ -33,6 +33,7 @@ To publish version X.Y.Z:
 3. Push `main`, then `Tools/publish-playtest.sh X.Y.Z` checks the zips and shows what would go out on both pages;
    nothing is sent.
 4. `Tools/publish-playtest.sh X.Y.Z --yes` publishes it on both. Installed copies find it the next time they start.
+   To try it on other machines before anybody gets it, publish it as a pre-release first: [how](OTHER-MACHINES.md).
 
 People who play on a LAN all need the same version; a different one is turned away with both numbers.
 

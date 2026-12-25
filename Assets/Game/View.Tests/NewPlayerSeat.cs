@@ -34,7 +34,6 @@ namespace AgeOfVillages.View.Tests
         const int W = 1366, H = 768;
         const float Beat = 0.07f, AfterAct = 1f, AfterOrder = 3f, MostWait = 60f; // seconds of play
         const double IdleMinutes = 40, MostMinutes = 225; // the script stops Unity after four hours: be done before
-        const string SeatName = " (new player's seat)";
 
         [Serializable] class Act { public float[] click, rightclick, doubleclick, drag, hover; public float scroll, seconds, wait; public string key, hold, with; }
         [Serializable] class Order { public Act[] @do; public bool end, restart; }
@@ -56,7 +55,7 @@ namespace AgeOfVillages.View.Tests
             { "menu-quit", Closed }, { "end-quit", Closed }, { "menu-bug", Web }, { "pause-bug", Web }, { "pause-sendlog", Web }, { "end-sendlog", Web }, { "menu-update-go", Web },
         };
 
-        string folder, rootBefore, productBefore, wentOut;
+        string folder, rootBefore, wentOut;
         DateTime started, asked;
         Order next;
         int player, orderNo;
@@ -488,15 +487,6 @@ namespace AgeOfVillages.View.Tests
             folder = Environment.GetEnvironmentVariable("AOV_SEAT");
             if (string.IsNullOrEmpty(folder)) Assert.Ignore("the player's seat: Tools/new-player-seat.sh <folder>");
             started = DateTime.UtcNow;
-            // The settings of a game by another name: this Mac's own are neither read nor written, even if the run is killed.
-            productBefore = PlayerSettings.productName;
-            PlayerSettings.productName = productBefore + SeatName;
-            PlayerPrefs.SetInt(SeatName, 1);
-            PlayerSettings.productName = productBefore;
-            bool apart = !PlayerPrefs.HasKey(SeatName);
-            if (!apart) PlayerPrefs.DeleteKey(SeatName);
-            Assert.IsTrue(apart, "a new player needs settings of their own: this Mac's would be lost");
-            PlayerSettings.productName = productBefore + SeatName;
             rootBefore = SaveSlots.RootOverride;
             SetScreenSize();
             FogOfWar.Force = null; Foreman.Force = null; CampaignMapView.Instant = false; // as the app ships, not as tests want it
@@ -531,7 +521,6 @@ namespace AgeOfVillages.View.Tests
             CineSettings.ForceAuto = null; MatchWiring.OldGame = true;
             SaveSlots.RootOverride = rootBefore;
             PlayerPrefs.DeleteAll();
-            PlayerSettings.productName = productBefore;
         }
 
         // Other programs take the focus from a batch run, and UI Toolkit keeps every click for later while it is away.

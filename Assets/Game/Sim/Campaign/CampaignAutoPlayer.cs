@@ -1,16 +1,18 @@
+using System;
+
 namespace AgeOfVillages.Sim.Campaign
 {
     /// <summary>
     /// Plays the player's side headless, for tests and soak runs: answers offers, makes pacts away from its front,
     /// fortifies a threatened capital, buys a bonus when rich, asks an ally for help, attacks the best target and
-    /// fights every battle by the rule (<see cref="CampaignGame.AutoResolve"/>). Uses only the public actions.
+    /// settles every battle by the rule (<see cref="CampaignGame.AutoResolve"/>), or as "fight" says. Uses only the public actions.
     /// </summary>
     public static class CampaignAutoPlayer
     {
         /// <summary>One full player turn: actions, the attack's battle, end of turn and any defence the AI forces.</summary>
-        public static void PlayTurn(CampaignGame g)
+        public static void PlayTurn(CampaignGame g, Func<BattleSetup, BattleResult> fight = null)
         {
-            ResolvePending(g);
+            ResolvePending(g, fight);
             if (g.Over || g.State.Phase != CampaignPhase.PlayerTurn) return;
             int p = g.Player;
             int target = StoryTarget(g);
@@ -53,7 +55,7 @@ namespace AgeOfVillages.Sim.Campaign
                 if (g.Gold(p) >= g.Price(BuyKind.StartGold) + 200) g.Buy(BuyKind.StartGold);
                 for (int f = 0; f < g.FactionCount; f++)
                     if (f != p && f != enemy && g.Alive(f) && g.StanceOf(p, f) == Stance.Pact && g.AskHelp(f) == ActionResult.Ok) break;
-                if (g.Attack(target) == ActionResult.Ok) ResolvePending(g);
+                if (g.Attack(target) == ActionResult.Ok) ResolvePending(g, fight);
             }
             else if (g.Food(p) < g.AttackFoodCost(p))
             {
@@ -67,7 +69,7 @@ namespace AgeOfVillages.Sim.Campaign
             }
             if (g.Over) return;
             g.EndTurn();
-            ResolvePending(g);
+            ResolvePending(g, fight);
         }
 
         // Act III: take the oath of every rival that will give it, and clear what stands in the way where that is cheap
@@ -132,10 +134,10 @@ namespace AgeOfVillages.Sim.Campaign
             return g.State.Turn;
         }
 
-        static void ResolvePending(CampaignGame g)
+        static void ResolvePending(CampaignGame g, Func<BattleSetup, BattleResult> fight)
         {
             while (!g.Over && g.State.Phase == CampaignPhase.Battle && g.State.Pending != null)
-                g.Resolve(g.AutoResolve(g.State.Pending));
+                g.Resolve(fight == null ? g.AutoResolve(g.State.Pending) : fight(g.State.Pending));
         }
 
         static bool Fair(CampaignGame g, TradeDeal d)
