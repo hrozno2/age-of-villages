@@ -727,7 +727,7 @@ namespace AgeOfVillages.View
             body.Add(f.Whole);
             body.Pop();
             f.Begin(1f);
-            HorseNeck();
+            HorseNeck(false);
             propHorse = false;
             var k = part.Clear();
             k.Push(Matrix4x4.TRS(Vector3.zero, Quaternion.Euler(0f, yaw, 0f), Vector3.one * 0.9f));

@@ -6,8 +6,8 @@ GitHub machines with Windows, Linux and macOS it
 1. downloads the newer one, checks its size and sha256, and plays it: title, minute 2 and minute 6 of a bot match on Low;
 2. plays it once more with next to nothing to draw, to minute 14 (`processor`; Windows and Linux only; that match ends at 14:56);
 3. starts the older one, lets it find the newer one, and installs it both ways: by closing the window and by
-   "Restart to update"; then looks at the version, the save, and copies that must not be touched (a read-only place,
-   a folder with other files);
+   "Restart to update"; then looks at the version, the save, a setting made in the older one, and copies that must not
+   be touched (a read-only place, a folder with other files);
 4. runs the updater's own tests there, with the helper script of the checked-out code on the two real releases;
 5. runs the tests of the LAN wire over real sockets, and plays the pinned matches: a LAN match sends orders only, so a Mac
    and a Windows PC must calculate the same.

@@ -67,7 +67,7 @@ namespace AgeOfVillages.View
             if (player == Palette.Viewer) return;
             Palette.Viewer = player;
             specs.Clear(); rigSpecs.Clear(); flagMeshes.Clear(); markerMeshes.Clear(); heroMarkers.Clear(); rims.Clear(); teamBarFills.Clear();
-            foreach (var made in new[] { fallenHats, wagonMesh, wagonBed }) System.Array.Clear(made, 0, made.Length);
+            foreach (var made in new[] { fallenHats, wagonBed }) System.Array.Clear(made, 0, made.Length);
         }
 
         /// <summary>A finished building of this def id for this owner, its root at the footprint centre on the ground.</summary>

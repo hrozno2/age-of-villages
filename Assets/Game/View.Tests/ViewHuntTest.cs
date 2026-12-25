@@ -69,7 +69,7 @@ namespace AgeOfVillages.View.Tests
 
         static void ClearSaves()
         {
-            foreach (var s in SaveSlots.All) if (File.Exists(SaveSlots.PathOf(s))) File.Delete(SaveSlots.PathOf(s));
+            foreach (var s in SaveSlots.Newest()) SaveSlots.Delete(s);
         }
 
         static IEnumerator OpenMenu()
@@ -154,13 +154,14 @@ namespace AgeOfVillages.View.Tests
             hud.BuildBar.SelectTab(0);
             yield return null;
             yield return Press(Key.F5);
-            Assert.IsTrue(File.Exists(SaveSlots.PathOf(SaveSlots.Quick)), "F5 quick saved");
+            Assert.AreEqual(1, SaveSlots.Newest().Count, "F5 quick saved");
             Assert.AreEqual(0, hud.BuildBar.Tab, "F5 (quick save) leaves the build bar on its tab");
             hud.Root.Query<Label>(className: "build-tab__key").ForEach(l =>
                 Assert.IsFalse(Shown(l) && (l.text == "F5" || l.text == "F9"), "a build tab says it opens with " + l.text + ", the quick save key"));
             runner.Paused = true;
             yield return Press(Key.F9);
             yield return WaitLoaded(runner);
+            StringAssert.StartsWith("Loaded", Object.FindAnyObjectByType<EndScreen>().NoticeText, "F9 loads what F5 saved");
             Assert.AreEqual(0, hud.BuildBar.Tab, "F9 (quick load) does not pick a build tab");
             ClearSaves();
             LogAssert.NoUnexpectedReceived();
@@ -611,7 +612,6 @@ namespace AgeOfVillages.View.Tests
             runner.DebugFastForward(300);
             runner.Paused = true;
             Assert.IsTrue(runner.Save(SaveSlots.Quick));
-            string quick = File.ReadAllText(SaveSlots.PathOf(SaveSlots.Quick));
             File.WriteAllText(SaveSlots.PathOf(SaveSlots.Auto), "version=" + SaveFile.CurrentVersion + "\nlayout=OneLane\nseed=5\nteamSize=1\nhuman=0\ntick=50\nsnapshot\n{");
             yield return OpenMenu();
             MatchLaunch.StartLoad(SaveSlots.Auto);
@@ -622,7 +622,7 @@ namespace AgeOfVillages.View.Tests
             var card = Object.FindAnyObjectByType<LoadingCard>();
             Assert.IsTrue(card.Shown && card.Failed);
             yield return Press(Key.F5);
-            Assert.AreEqual(quick, File.ReadAllText(SaveSlots.PathOf(SaveSlots.Quick)), "F5 under the card does not overwrite the quick save with the empty match behind it");
+            Assert.AreEqual(2, SaveSlots.Newest().Count, "F5 under the card does not save the empty match behind it");
             yield return Press(Key.F9);
             for (int i = 0; i < 3; i++) yield return null;
             Assert.IsTrue(card.Shown && card.Failed, "F9 under the card does not load behind it; the card's buttons decide");
