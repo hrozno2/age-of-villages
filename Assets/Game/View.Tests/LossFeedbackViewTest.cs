@@ -196,7 +196,7 @@ namespace AgeOfVillages.View.Tests
             int me = runner.HumanPlayer;
             m.State.Players[me].Food = EconSystem.StorageCap(m.State, m.Defs, me) * 1000; // direct test write: a full store
             yield return SimWait.Ticks(runner, 6);
-            StringAssert.StartsWith("Feast " + m.Defs.econ.helps.feastFood + "f", FeastButton.Text);
+            Assert.AreEqual(EconActions.FeastLine(m.Defs), FeastButton.Text);
             var button = hud.Root.Q<Button>(FeastButton.ButtonName);
             Assert.IsTrue(button.ClassListContains("feast-button--ready"), "bright on a full store");
             // Match screen redesign: it hangs under the food with buying and selling, and the message list offers it.
