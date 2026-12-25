@@ -59,6 +59,21 @@ namespace AgeOfVillages.Sim.Tests
             Assert.IsFalse(beyond.Powered, "gap == powerRadius + 1");
         }
 
+        // The one about to place an electric building is told before paying for it.
+        [Test] public void APlaceInReachOfAGeneratorIsKnownBeforeAnythingStandsThere()
+        {
+            var m = NewMatchWithoutConsumption();
+            var gen = Generator(m);
+            var farm = m.Defs.buildings[DefIndex.Building(m.Defs, "farm")];
+            int radius = m.Defs.buildings[gen.Def].powerRadius;
+            bool At(int gap, int player = 0) { return PowerSystem.InReach(m.State, m.Defs, player, farm, new TilePos(gen.Origin.X + 2 + (gap - 1), gen.Origin.Y)); }
+            Assert.IsTrue(At(radius));
+            Assert.IsFalse(At(radius + 1));
+            Assert.IsFalse(At(radius, 1), "another town's");
+            gen.Complete = false;
+            Assert.IsTrue(At(radius), "one that is going up counts");
+        }
+
         [Test] public void IncompleteBuildingIsNotPowered()
         {
             var m = NewMatchWithoutConsumption();

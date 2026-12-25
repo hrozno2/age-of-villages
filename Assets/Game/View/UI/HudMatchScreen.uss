@@ -168,7 +168,7 @@
     border-radius: 0 0 3px 3px;
 }
 #resource-bar .stat:hover > .bar-trade.hidden { display: none; }
-#resource-bar .bar-trade__button { height: 26px; margin: 0 3px; padding: 0 8px; }
+#resource-bar .bar-trade__button { height: 26px; margin: 0 3px; padding: 0 8px; justify-content: center; }
 #resource-bar .bar-trade__text { font-size: 14px; }
 
 /* ---------- The small buttons that open the rest ---------- */

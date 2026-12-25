@@ -210,10 +210,11 @@ namespace AgeOfVillages.View
                 var b = ShopSystem.BuildingOf(s, me);
                 int shopDef = d.shop != null && d.shop.building != null ? DefIndex.Building(d, d.shop.building.id) : -1;
                 int opens = ShopSystem.OpensAt(s, d, me); // too few people for the shop: opening it would not help
-                msg = "Your heroes have no items yet; theirs have " + theirs + ". " + (opens > 0 ? "The Hero Shop opens when your town has " + opens + " people (now " + p.Population + "). Build Houses."
+                bool cramped = opens > p.PopulationCap;
+                msg = "Your heroes have no items yet; theirs have " + theirs + ". " + (opens > 0 ? "The Hero Shop opens when your town has " + opens + " people (now " + p.Population + ")." + (cramped ? " Build Houses." : "")
                     : b != null ? "Open the Hero Shop." : "Build a Hero Shop.");
-                if (opens > 0) { label = "House"; build = DefIndex.Building(d, "house"); }
-                else if (b != null) { label = "Hero Shop"; shop = b.Id; }
+                if (cramped) { label = "House"; build = DefIndex.Building(d, "house"); }
+                else if (b != null && opens <= 0) { label = "Hero Shop"; shop = b.Id; }
                 else if (shopDef >= 0 && !Has(s, me, shopDef)) { label = "Build"; build = shopDef; }
                 return PromptKind.NoItems;
             }
@@ -253,6 +254,7 @@ namespace AgeOfVillages.View
         Label label;
         string shown;
         int shownTick = int.MinValue;
+        bool feasting;
 
         /// <summary>The button's text now ("" when hidden), for tests.</summary>
         public static string Text { get; private set; } = "";
@@ -315,12 +317,16 @@ namespace AgeOfVillages.View
                 var side = EconSystem.Side(s, me);
                 text = result == EconResult.Active ? "Feasting " + HudArt.Clock(HudArt.Seconds(side.FeastTicks))
                     : result == EconResult.Cooldown ? "Feast in " + HudArt.Clock(HudArt.Seconds(side.FeastCooldown))
-                    : "Feast " + d.econ.helps.feastFood + "f";
+                    : EconActions.FeastLine(d);
             }
+            bool on = result == EconResult.Active;
+            if (on != feasting && shown != null && Sim.Stream.On(s))
+                EventFeed.Post(NewsKind.Grey, "answer:feast", on ? "The feast is on: your heroes hit " + d.econ.helps.feastDamagePercent + "% harder and heal for " + d.econ.helps.feastTicks / 10 + " s" : "The feast is over", null, null, "icon-i-lead", 1f);
+            feasting = on;
             Text = text;
             if (text != shown) { label.text = text; shown = text; button.parent.EnableInClassList("hidden", text.Length == 0); }
             button.EnableInClassList("greyed", result == EconResult.CannotAfford || result == EconResult.Cooldown);
-            button.EnableInClassList("feast-button--on", result == EconResult.Active);
+            button.EnableInClassList("feast-button--on", on);
         }
     }
 

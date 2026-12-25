@@ -263,10 +263,10 @@ namespace AgeOfVillages.View
         }
 
         /// <summary>A line of advice: not red, not something that happened in the match (those keys start with its
-        /// number), not the answer to a click that was refused, not what the game says itself (a save, a battle's goal).</summary>
+        /// number), not the answer to a click, not what the game says itself (a save, a battle's goal).</summary>
         static bool Advice(NewsKind kind, string key)
         {
-            return kind != NewsKind.Red && !string.IsNullOrEmpty(key) && !char.IsDigit(key[0]) && key != "refused" && key != "goal" && !key.StartsWith("save:");
+            return kind != NewsKind.Red && !string.IsNullOrEmpty(key) && !char.IsDigit(key[0]) && key != "refused" && key != "goal" && !key.StartsWith("save:") && !key.StartsWith("answer:");
         }
 
         // The guided first match's own tips keep their own pace (GuideHud) and hold the rest back; other advice waits for

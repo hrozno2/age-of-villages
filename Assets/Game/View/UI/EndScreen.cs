@@ -21,6 +21,7 @@ namespace AgeOfVillages.View
         LoadingCard loading;
         UIDocument document;
         VisualElement endScreen, pauseMenu, column;
+        Label pauseTitle;
         Label note;
         float noteUntil;
         Label title, subtitle, length;
@@ -183,10 +184,10 @@ namespace AgeOfVillages.View
             pauseMenu = root.Q("pause-menu");
             pauseMenu.Clear();
             var menu = Card(pauseMenu, "pause-card");
-            var heading = new Label("Paused");
-            heading.AddToClassList("end-card__title");
-            heading.AddToClassList("pause-card__title");
-            menu.Add(heading);
+            pauseTitle = new Label();
+            pauseTitle.AddToClassList("end-card__title");
+            pauseTitle.AddToClassList("pause-card__title");
+            menu.Add(pauseTitle);
             menu.Add(Rule());
             column = new VisualElement();
             column.AddToClassList("pause-card__buttons");
@@ -307,6 +308,7 @@ namespace AgeOfVillages.View
             if (endScreen == null || runner.Match.State.Winner != Winner.None || CardUp()) return;
             MenuOpen = runner.MenuUp = true;
             runner.Paused = true;
+            pauseTitle.text = runner.Speed > 1 ? "Paused (speed x" + runner.Speed + ")" : "Paused";
             if (CampaignBattle.Fighting != null) ShowMainButtons(); // campaign: the goal's numbers as they are now
             HoverCard.Hide(); // a card shown before Esc would float over the menu
             pauseMenu.RemoveFromClassList("hidden");

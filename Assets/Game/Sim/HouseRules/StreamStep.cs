@@ -80,9 +80,8 @@ namespace AgeOfVillages.Sim
             var can = TownTech.CheckTier(s, d, player);
             if ((posts < 3 * tier && !waits) || (can != TechResult.Ok && can != TechResult.CannotAfford)) return default(NextStep);
             var price = TownTech.TierPrice(d, tier + 1);
-            string text = waits ? "Your Town Hall is in line: the Hero Shop starts nothing by itself until it is paid."
-                : "Your Town Hall can grow to " + TownTech.TierName(d, tier + 1) + ": more ground, higher levels and one more choice.";
-            return Save(s, player, new NextStep { Kind = StepKind.Hall, Subject = tier + 1, Button = can == TechResult.Ok ? "Grow" : waits ? "Take out" : "Put in line", Text = text }, price.Wood, price.Gold);
+            string text = waits ? "Your Town Hall is in line: the Hero Shop starts nothing by itself until it is paid." : "Your Town Hall can grow: more ground, higher levels, one more choice.";
+            return Save(s, player, new NextStep { Kind = StepKind.Hall, Subject = tier + 1, Button = can == TechResult.Ok ? "Grow" : waits ? "Take out" : "Put in line", Text = text }, price.Wood, price.Gold, TownTech.TierName(d, tier + 1) + ": ");
         }
 
         static int SoldierBuilding(GameDefs d, string unit)

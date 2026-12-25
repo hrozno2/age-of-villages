@@ -173,7 +173,7 @@
 .hud--core .news--log.news--old { opacity: 0.62; }
 .hud--core .news--log .news__icon { width: 14px; height: 14px; margin: 1px 5px 0 0; }
 .hud--core .news--log .news__text { max-height: none; font-size: 13px; }
-.hud--core .news--log .news__do { height: 16px; margin: 0 0 0 4px; padding: 0 5px; font-size: 12px; }
+.hud--core .news--log .news__do { height: 18px; margin: 0 0 0 4px; padding: 0 5px; font-size: 13px; }
 .hud--core .news--log .news__do.hidden { display: none; }
 /* A long line, or one with several buttons: the words take the whole width and the buttons stand under them. */
 .hud--core .news--log.news--wide { flex-wrap: wrap; justify-content: flex-end; }
@@ -196,16 +196,16 @@
 .build-button--new .build-button__new { display: flex; }
 .build-more { margin: 0 0 0 8px; padding: 0; font-size: 14px; color: var(--text-dim); white-space: normal; max-width: 150px; flex-shrink: 0; align-self: center; -unity-text-align: middle-left; }
 .hud--core #build-bar .build-button > .drawn-icon,
-.hud--core #build-bar .build-buttons--dense .build-button > .drawn-icon { width: 30px; height: 30px; margin: 2px 0 0 0; }
+.hud--core #build-bar .build-buttons--dense .build-button > .drawn-icon { width: 30px; height: 30px; margin: 2px 0 0 0; flex-shrink: 1; } /* smaller over a name that needs two lines */
 .hud--core #build-bar .build-button__name,
-.hud--core #build-bar .build-buttons--dense .build-button__name { height: 16px; margin: 1px 0; font-size: 12px; white-space: nowrap; overflow: hidden; }
+.hud--core #build-bar .build-buttons--dense .build-button__name { height: auto; min-height: 18px; margin: 0; font-size: 13px; white-space: normal; overflow: hidden; flex-shrink: 0; }
 .hud--core #build-bar .build-button__cost,
-.hud--core #build-bar .build-buttons--dense .build-button__cost { flex-direction: row; height: 16px; }
+.hud--core #build-bar .build-buttons--dense .build-button__cost { flex-direction: row; height: 13px; }
 .hud--core #build-bar .build-button .cost,
 .hud--core #build-bar .build-buttons--dense .cost { height: 13px; margin: 0; }
 .hud--core #build-bar .build-button .cost__coin { width: 12px; height: 12px; }
-.hud--core #build-bar .build-button .cost__amount { font-size: 12px; }
-.hud--core #build-bar .build-button__key { left: 2px; top: 2px; min-width: 14px; height: 14px; font-size: 11px; }
+.hud--core #build-bar .build-button .cost__amount { font-size: 13px; }
+.hud--core #build-bar .build-button__key { left: 2px; top: 2px; min-width: 15px; height: 15px; font-size: 13px; }
 
 /* Several buildings chosen: the group's card, without the numbers of the first one. */
 .hud--core .info-card--group #info-body, .hud--core .info-card--group #info-side { display: none; }
@@ -216,11 +216,14 @@
 .hud--core #info-card.pn .action-button__face { width: 38px; height: 38px; }
 .hud--core #info-card.pn .action-button__icon, .hud--core #info-card.pn .action-button__image { width: 24px; height: 24px; }
 .hud--core #info-card.pn .action-button__cost { width: 50px; margin-top: 1px; }
+.action-button__word { display: none; }
+.hud--core .action-button__word { display: flex; margin: 0; padding: 0; font-size: 13px; color: var(--text); -unity-text-align: middle-center; }
 .hud--core #info-card.pn .action-group { margin: 0 6px 4px 0; padding: 2px 0 0 5px; }
 .hud--core #info-card.pn .action-group__caption { margin: 0 0 2px 0; font-size: 13px; }
 .hud--core #info-card.pn .action-group .action-cell { margin: 0 4px 3px 0; }
 .hud--core #info-card.pn .action-group .action-button, .hud--core #info-card.pn .action-group .action-button__cost { width: 46px; }
 .hud--core #info-card.pn .action-cell { margin: 0 0 3px 0; }
+.hud--core #info-card.pn #cell-demolish-building { margin-left: 6px; } /* its word is wider than the button: not into the price beside it */
 .hud--core #info-card.pn .action-button__cost .pn-price__amount { width: 28px; margin: 0; } /* a coin and its amount on one line */
 
 /* The town board and the trail buttons: light words on dark plates, the one that is on in brass. */

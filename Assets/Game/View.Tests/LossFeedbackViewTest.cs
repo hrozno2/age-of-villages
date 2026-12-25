@@ -196,7 +196,7 @@ namespace AgeOfVillages.View.Tests
             int me = runner.HumanPlayer;
             m.State.Players[me].Food = 2 * m.Defs.econ.helps.feastFood * 1000; // direct test write: food for a feast
             yield return SimWait.Ticks(runner, 6);
-            StringAssert.StartsWith("Feast " + m.Defs.econ.helps.feastFood + "f", FeastButton.Text);
+            Assert.AreEqual(EconActions.FeastLine(m.Defs), FeastButton.Text);
             var button = hud.Root.Q<Button>(FeastButton.ButtonName);
             // Match screen redesign: it hangs under the food.
             Assert.IsNotNull(button.GetFirstAncestorOfType<VisualElement>());

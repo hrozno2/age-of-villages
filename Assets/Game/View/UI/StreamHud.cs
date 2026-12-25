@@ -143,6 +143,8 @@ namespace AgeOfVillages.View
             else if (step.Kind == StepKind.Hall) runner.Enqueue(new BuyHallTier { Player = me, Wait = true });
         }
 
+        // A lesson and a campaign battle say their own goal.
+
         /// <summary>How to win, and where on the small map their Town Hall stands.</summary>
         public static string Goal(MatchState s, int me)
         {

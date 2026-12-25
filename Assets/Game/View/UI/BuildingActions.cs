@@ -23,12 +23,12 @@ namespace AgeOfVillages.View
     /// One square button in the building panel's action row. Name is the button's element name; Icon a
     /// <see cref="DrawnIcon"/> key (or IconClass an icon class from the shared set); Title the full line ("Buy level 2 —
     /// 30 wood · 10 s"); Cost the short price under the icon. Blocked returns why it cannot be done now ("" when it can);
-    /// Progress 0..1 while its job runs (below 0 otherwise); Card fills its hover card. Actions sharing a Group are a
+    /// Progress 0..1 while its job runs (below 0 otherwise); Card fills its hover card; Word names it under the icon (core game). Actions sharing a Group are a
     /// pick-one set (a boon choice) and show together under the group's caption.
     /// </summary>
     public sealed class BuildingAction
     {
-        public string Name, Icon, IconClass, Group;
+        public string Name, Icon, IconClass, Group, Word;
         public Func<string> Title, Cost, Blocked;
         public Func<float> Progress;
         public Func<CardInfo> Card;
@@ -82,7 +82,7 @@ namespace AgeOfVillages.View
             var d = c.D;
             into.Add(new BuildingAction
             {
-                Name = "buy-tier", Icon = "tier", What = "the hall upgrade",
+                Name = "buy-tier", Icon = "tier", What = "the hall upgrade", Word = "Grow",
                 Title = () =>
                 {
                     int tier = TownTech.HallTier(c.S, c.Player);

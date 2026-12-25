@@ -14,7 +14,7 @@ namespace AgeOfVillages.Sim
     public class CovenBargain
     {
         public string id, name, now, later;
-        /// <summary>Now: gold; soldiers that charge down the busiest trail; until laterTicks, percent of the usual wait for soldiers (0: as usual) and percent more damage from them.</summary>
+        /// <summary>Now: gold; soldiers that charge down the trail with the most enemy soldiers; until laterTicks, percent of the usual wait for soldiers (0: as usual) and percent more damage from them.</summary>
         public int gold, soldiers, waitPercent, damagePercent;
         public string soldier;
         public int laterTicks;

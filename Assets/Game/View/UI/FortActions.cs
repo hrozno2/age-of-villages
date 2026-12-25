@@ -33,7 +33,7 @@ namespace AgeOfVillages.View
             var d = c.D;
             into.Add(new BuildingAction
             {
-                Name = "buy-town-wall", Icon = "wall", What = "the Town Wall",
+                Name = "buy-town-wall", Icon = "wall", What = "the Town Wall", Word = "Wall",
                 Title = () =>
                 {
                     int n = Next(c);

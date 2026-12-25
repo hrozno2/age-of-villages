@@ -88,14 +88,20 @@ namespace AgeOfVillages.Sim
         /// <summary>Wood or food in one trade.</summary>
         public static int Lot(MatchState s, GameDefs d) { return Live(s, d) ? d.market.lot : d.rules.marketLot; }
 
-        /// <summary>Gold one lot of wood or food costs this player now.</summary>
-        public static int BuyPrice(MatchState s, GameDefs d, int player, Resource good)
+        /// <summary>Gold this many lots of wood or food, bought one after the other, cost this player now.</summary>
+        public static int BuyPrice(MatchState s, GameDefs d, int player, Resource good, int lots = 1)
         {
-            if (!Live(s, d)) return d.rules.marketBuyGold;
+            if (!Live(s, d)) return d.rules.marketBuyGold * lots;
             int basePrice = good == Resource.Food ? d.market.buyFoodGold : d.market.buyWoodGold;
-            int price = Scale(basePrice, Pressure(s.Players[player], good));
             int better = EconSystem.MarketPercent(s, d, player); // economy catch-up round: market levels
-            return better > 0 ? System.Math.Max(1, price * (100 - better) / 100) : price;
+            int pressure = Pressure(s.Players[player], good), sum = 0;
+            for (int i = 0; i < lots; i++)
+            {
+                int price = Scale(basePrice, pressure);
+                sum += better > 0 ? System.Math.Max(1, price * (100 - better) / 100) : price;
+                pressure = System.Math.Min(d.market.maxPercent * 100, pressure + d.market.stepPercent * 100);
+            }
+            return sum;
         }
 
         /// <summary>Gold one lot of wood or food fetches for this player now.</summary>
