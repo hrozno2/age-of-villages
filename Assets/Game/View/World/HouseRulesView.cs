@@ -20,7 +20,6 @@ namespace AgeOfVillages.View
         readonly List<Transform> sacks = new List<Transform>();
         readonly List<Transform> relics = new List<Transform>();
         Mesh relicMesh;
-        readonly List<Transform> flags = new List<Transform>(); // the core game: a flag on each won spot, by seat * trails + trail
         readonly HeroBars[] wanted = new HeroBars[2];
         int shown;
 
@@ -33,6 +32,7 @@ namespace AgeOfVillages.View
             if (GetComponent<HawkView>() == null) gameObject.AddComponent<HawkView>(); // the core game's hawks
             if (GetComponent<NeighbourView>() == null) gameObject.AddComponent<NeighbourView>(); // and its good neighbours
             if (GetComponent<DeepRacesView>() == null) gameObject.AddComponent<DeepRacesView>(); // the core game's Glacians, Ancient Elves and Hag Covens
+            if (GetComponent<SpotFlags>() == null) gameObject.AddComponent<SpotFlags>(); // and the flags on won spots
         }
 
         void OnDestroy()
@@ -40,7 +40,6 @@ namespace AgeOfVillages.View
             if (sackMesh != null) Destroy(sackMesh);
             if (relicMesh != null) Destroy(relicMesh);
             for (int i = 0; i < relics.Count; i++) if (relics[i] != null) Destroy(relics[i].gameObject);
-            foreach (var f in flags) if (f != null) Destroy(f.GetComponent<MeshFilter>().sharedMesh);
             for (int i = 0; i < sacks.Count; i++) if (sacks[i] != null) Destroy(sacks[i].gameObject);
         }
 
@@ -52,7 +51,6 @@ namespace AgeOfVillages.View
             if (s.HouseRules.On == 0 && shown == 0) return;
             DrawSacks(s, m.Defs);
             DrawRelics(s);
-            if (Stream.On(s)) DrawFlags(s, m.Defs);
             for (int p = 0; p < wanted.Length; p++) Mark(s, p);
         }
 
@@ -93,37 +91,6 @@ namespace AgeOfVillages.View
             rings.End();
             for (int i = list.Count; i < shown; i++) sacks[i].gameObject.SetActive(false);
             shown = list.Count;
-        }
-
-        // The core game: the side's flag where the last enemy tower of a trail fell, while the spot is its own.
-        void DrawFlags(MatchState s, GameDefs d)
-        {
-            int lanes = Lanes.Count(s.Map);
-            for (int i = 0; i < s.Players.Length * lanes; i++)
-            {
-                if (flags.Count <= i) flags.Add(Flag(i / lanes));
-                bool won = Stream.WonSpot(s, d, i / lanes, i % lanes, out var tile);
-                if (flags[i].gameObject.activeSelf != won) flags[i].gameObject.SetActive(won);
-                if (!won) continue;
-                var at = WorldSpace.FromMilli(Geo.TileCenter(tile));
-                at.y = WorldGround.Height(at.x, at.z);
-                flags[i].localPosition = at;
-            }
-        }
-
-        // A tall pole in a heap of stones, a wide flag on it.
-        Transform Flag(int owner)
-        {
-            var k = new MeshKit();
-            k.Cylinder(Vector3.zero, 0.7f, 0.35f, 0.4f, 7, Swatch.Stone, Swatch.Stone);
-            k.Beam(new Vector3(0f, 0.3f, 0f), new Vector3(0f, 5f, 0f), 0.14f, Swatch.TimberDark);
-            k.Panel(new Vector3(1.05f, 3.5f, 0f), 2f, 1.4f, Swatches.Team(owner));
-            var go = new GameObject("Spot flag");
-            go.transform.SetParent(transform, false);
-            go.AddComponent<MeshFilter>().sharedMesh = k.ToMesh("Spot flag");
-            go.AddComponent<MeshRenderer>().sharedMaterial = ViewArt.Require().TravelMaterial;
-            go.SetActive(false);
-            return go.transform;
         }
 
         // The core game's relics: a brass reliquary on a stone, seen through the fog; carried, it floats over its hero's

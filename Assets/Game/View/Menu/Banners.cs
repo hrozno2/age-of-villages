@@ -92,15 +92,22 @@ namespace AgeOfVillages.View
         /// <summary>Written in a LAN line: "logo:name" ("" for none).</summary>
         public static string Write(int player) { return LogoOf(player) == null ? "" : LogoOf(player) + ":" + (NameOf(player) ?? ""); }
 
+        /// <summary>Reads "logo:name" as another machine or a save wrote it; false when the game has no such logo.</summary>
+        public static bool Parse(string text, out string logo, out string name)
+        {
+            text = text ?? "";
+            int colon = text.IndexOf(':');
+            logo = colon < 0 ? text : text.Substring(0, colon);
+            name = NameOr(colon < 0 ? "" : text.Substring(colon + 1));
+            return System.Array.IndexOf(Logos, logo) >= 0;
+        }
+
         /// <summary>Reads a side's "logo:name" (a LAN line) into the match's banners.</summary>
         public static void Read(int player, string text)
         {
-            if (player < 0 || player > 1 || string.IsNullOrEmpty(text)) return;
-            int colon = text.IndexOf(':');
-            string logo = colon < 0 ? text : text.Substring(0, colon);
-            if (System.Array.IndexOf(Logos, logo) < 0) return;
+            if (player < 0 || player > 1 || !Parse(text, out string logo, out string name)) return;
             logos[player] = logo;
-            names[player] = NameOr(colon < 0 ? "" : text.Substring(colon + 1));
+            names[player] = name;
         }
     }
 }
