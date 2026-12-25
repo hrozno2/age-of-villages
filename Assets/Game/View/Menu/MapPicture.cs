@@ -8,7 +8,7 @@ namespace AgeOfVillages.View
     /// <summary>
     /// A map on the set-up page and the loading screen. Every map the setup offers has a saved picture: its own ground from
     /// straight above with the trails on it (Resources/Maps, made by MapPictureTest). On it stand, where this seed has them,
-    /// the two towns, the towers and the great monster's camp. A map without a picture is drawn by MapPreview.
+    /// the two towns and the towers. A map without a picture is drawn by MapPreview.
     /// </summary>
     public static class MapPicture
     {
@@ -29,7 +29,6 @@ namespace AgeOfVillages.View
                 }
                 on.style.backgroundImage = new StyleBackground(ground);
                 var map = MapGenerator.Create(layout, seed);
-                foreach (var c in map.Camps) if (c.Kind == "thunderbird") Mark(on, map, c.Pos, 0.5f, "icon-i-boss", "fe-mark--monster");
                 foreach (var t in map.LaneTowers) Mark(on, map, t.Origin, 1f, "icon-i-tower", Side(t.Owner));
                 for (int p = 0; p < map.TownHalls.Length; p++)
                     MenuUi.Text(Yours(p) ? "You" : "Rival", "fe-mark__name", Mark(on, map, map.TownHalls[p], 1.5f, "icon-i-hall", "fe-mark--town " + Side(p)));
