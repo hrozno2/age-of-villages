@@ -234,9 +234,9 @@ namespace AgeOfVillages.View
             string now = chips != null ? chips.NewestText : "";
             if (now == watched) return;
             watched = now;
-            if (now.Length == 0) return;
-            System.Action play = () => { if (Cine.CineAlertChips.Current != null) Cine.CineAlertChips.Current.ClickNewest(); };
             string Button = "Watch (" + Cine.CineAlertChips.KeyName + ")";
+            if (now.Length == 0) { EventFeed.Detach(Button); return; } // it is over: no dead button stays in the list
+            System.Action play = () => { if (Cine.CineAlertChips.Current != null) Cine.CineAlertChips.Current.ClickNewest(); };
             if (!EventFeed.Attach(Button, play)) EventFeed.Post(NewsKind.Grey, "watch:" + now, EventFeed.Sentence(now), Button, play, "icon-i-lead");
         }
 

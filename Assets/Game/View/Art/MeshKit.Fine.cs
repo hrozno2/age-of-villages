@@ -44,7 +44,7 @@ namespace AgeOfVillages.View
         }
 
         /// <summary>A quad whose corners have normals of their own, so it shades as part of a curve.</summary>
-        void Curved(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 na, Vector3 nb, Vector3 nc, Vector3 nd, Swatch s, float v0 = 0f, float v1 = 1f)
+        public void Curved(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 na, Vector3 nb, Vector3 nc, Vector3 nd, Swatch s, float v0 = 0f, float v1 = 1f)
         {
             int i = verts.Count;
             Quad(a, b, c, d, s, v0, v1);

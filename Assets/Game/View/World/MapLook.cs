@@ -44,7 +44,7 @@ namespace AgeOfVillages.View
         public float PropDensity = 1f;
 
         // ---- Terrain blocks and tints ----
-        public Swatch MesaSide = Swatch.Mesa, MesaTop = Swatch.MesaLight, DuneTint = Swatch.Hay, RuinsTint = Swatch.Adobe;
+        public Swatch MesaSide = Swatch.Mesa, MesaTop = Swatch.MesaLight, DuneTint = Swatch.Hay;
         public Color Water = Palette.Water;
 
         // ---- Hazards round ----
@@ -281,7 +281,7 @@ namespace AgeOfVillages.View
             Scrub = Hex(0xCFD6DD), ScrubDark = Hex(0x87928C), Wet = Hex(0x8FA3B5),
             ZoneScale = new Vector4(1f, 1f, 0.8f, 0.25f), ZoneAdd = new Vector4(0.1f, 0.2f, 0f, 0f),
             PropDensity = 0.6f,
-            MesaSide = Swatch.Stone, MesaTop = Swatch.Canvas, DuneTint = Swatch.Canvas, RuinsTint = Swatch.Stone,
+            MesaSide = Swatch.Stone, MesaTop = Swatch.Canvas, DuneTint = Swatch.Canvas,
             Water = Hex(0xBAD6E4),
             Verge = Hex(0xFAFCFF),
             VergeStone = Hex(0x7E8086),
@@ -354,7 +354,7 @@ namespace AgeOfVillages.View
             Scrub = Hex(0x605D62), ScrubDark = Hex(0x3B383C), Wet = Hex(0x363236),
             ZoneScale = new Vector4(1f, 0.5f, 1f, 0.3f), ZoneAdd = new Vector4(0f, 0f, 0.25f, 0f),
             PropDensity = 0.7f,
-            MesaSide = Swatch.Iron, MesaTop = Swatch.RockDark, DuneTint = Swatch.Weathered, RuinsTint = Swatch.RockDark,
+            MesaSide = Swatch.Iron, MesaTop = Swatch.RockDark, DuneTint = Swatch.Weathered,
             Verge = Hex(0x2C2827),
             VergeStone = Hex(0x5A5450),
             Earth = Hex(0x746D69),
@@ -380,7 +380,7 @@ namespace AgeOfVillages.View
             Scrub = Hex(0xC8D0DA), ScrubDark = Hex(0x8E988F), Wet = Hex(0x8A9EB1),
             ZoneScale = new Vector4(1f, 1f, 0.6f, 0.15f), ZoneAdd = new Vector4(0.15f, 0.2f, 0f, 0f),
             PropDensity = 0.45f,
-            MesaSide = Swatch.Stone, MesaTop = Swatch.Snow, DuneTint = Swatch.Snow, RuinsTint = Swatch.Weathered,
+            MesaSide = Swatch.Stone, MesaTop = Swatch.Snow, DuneTint = Swatch.Snow,
             Water = Hex(0xBAD6E4),
             Verge = Hex(0xFFFFFF),
             VergeStone = Hex(0x74767E),
@@ -402,7 +402,7 @@ namespace AgeOfVillages.View
             Scrub = Hex(0x6C7854), ScrubDark = Hex(0x3F4C35), Wet = Hex(0x2E312A),
             ZoneScale = new Vector4(0.3f, 0.2f, 0.4f, 1.2f), ZoneAdd = new Vector4(0f, 0f, 0f, 0.35f),
             PropDensity = 0.6f,
-            MesaSide = Swatch.RockDark, MesaTop = Swatch.Juniper, DuneTint = Swatch.Juniper, RuinsTint = Swatch.TimberDark,
+            MesaSide = Swatch.RockDark, MesaTop = Swatch.Juniper, DuneTint = Swatch.Juniper,
             Water = Hex(0x2F4644),
             Night = true, Thicket = true,
             Verge = Hex(0x343B29),
@@ -430,7 +430,7 @@ namespace AgeOfVillages.View
             Scrub = Hex(0x8C7E66), ScrubDark = Hex(0x66675A), Wet = Hex(0x4A3B34),
             ZoneScale = new Vector4(1f, 0.4f, 1.2f, 0.6f), ZoneAdd = new Vector4(0f, 0f, 0.15f, 0f),
             PropDensity = 0.85f,
-            MesaSide = Swatch.IceDark, MesaTop = Swatch.RockDark, RuinsTint = Swatch.TimberDark,
+            MesaSide = Swatch.IceDark, MesaTop = Swatch.RockDark,
             Verge = Hex(0x3E3735),
             VergeStone = Hex(0x7C7A80),
             Earth = Hex(0x9A7A66),
@@ -455,7 +455,7 @@ namespace AgeOfVillages.View
             Scrub = Hex(0x65834F), ScrubDark = Hex(0x41603A), Wet = Hex(0x3C4A38),
             ZoneScale = new Vector4(0.3f, 0.2f, 0.4f, 1.1f), ZoneAdd = new Vector4(0f, 0f, 0f, 0.3f),
             PropDensity = 0.9f,
-            MesaSide = Swatch.RockDark, MesaTop = Swatch.Juniper, RuinsTint = Swatch.Weathered,
+            MesaSide = Swatch.RockDark, MesaTop = Swatch.Juniper,
             Water = Hex(0x2F7A80),
             Verge = Hex(0x34492C),
             VergeStone = Hex(0x9C9484),
@@ -479,7 +479,7 @@ namespace AgeOfVillages.View
             Scrub = Hex(0x4C5A39), ScrubDark = Hex(0x2E3826), Wet = Hex(0x23271F),
             ZoneScale = new Vector4(0.3f, 0.2f, 0.4f, 1.2f), ZoneAdd = new Vector4(0f, 0f, 0f, 0.3f),
             PropDensity = 0.55f,
-            MesaSide = Swatch.Iron, MesaTop = Swatch.RockDark, DuneTint = Swatch.Juniper, RuinsTint = Swatch.RockDark,
+            MesaSide = Swatch.Iron, MesaTop = Swatch.RockDark, DuneTint = Swatch.Juniper,
             Water = Hex(0x10181A),
         };
 

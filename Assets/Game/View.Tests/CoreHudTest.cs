@@ -498,6 +498,8 @@ namespace AgeOfVillages.View.Tests
             var seen = hud.Root.Query<Label>(className: "stronger-mark").Where(l => l.style.opacity.value > 0f).ToList().Select(l => l.text).ToList();
             CollectionAssert.Contains(seen, "first", "a mark over another place does not wait for the hall's");
             CollectionAssert.DoesNotContain(seen, "second", "one over the same place waits its turn");
+            for (int i = 1; i <= 8; i++) StrongerMarks.Over(beside + Vector3.forward * i, "every House"); // a raid rings the bell of every pair at once
+            Assert.AreEqual(1, StrongerMarks.Shown.Count(w => w == "every House"), "the same words once, not over every building");
 
             runner.DebugBotPlaysHuman = true;
             runner.DebugFastForward(4000);

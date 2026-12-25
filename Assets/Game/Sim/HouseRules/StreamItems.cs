@@ -42,6 +42,7 @@ namespace AgeOfVillages.Sim
             if (r.ownItems || d.shop == null || r.items == null || r.items.Count == 0) return; // once for these defs
             r.ownItems = true;
             if (r.itemReserveGold > 0) d.shop.autoReserveGold = r.itemReserveGold; // the shop leaves the town this much for its buildings
+            if (d.shopLoop != null) d.shopLoop.tripWaitTicks = r.itemWaitTicks;
             d.shop.items = r.items;
             d.shop.wishLists = r.itemWishes;
             d.shop.autoReserveWood = 0; // items cost gold only

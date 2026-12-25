@@ -37,8 +37,8 @@ namespace AgeOfVillages.View.Cine
     }
 
     /// <summary>
-    /// Watches the match for the big advances of either side (a hero killed: first blood, a streak, or any kill after
-    /// a quiet spell; the Thunderbird taken; High noon declared; a lane tower taken, a key building finished, a hero's
+    /// Watches the match for the big advances of either side (the match's first hero kill, a hero's streak of three and
+    /// more; the Thunderbird taken; High noon declared; a lane tower taken, a key building finished, a hero's
     /// full signature, a town broken into) and keeps a ring buffer of every hero's recent position,
     /// sampled every few ticks, so each moment carries the route its heroes took to it. Read-only over the match;
     /// all storage is made when a match is bound. Signatures come from the HUD's events (<see cref="CineAlertChips"/>
@@ -64,16 +64,16 @@ namespace AgeOfVillages.View.Cine
         readonly List<Tower> towers = new List<Tower>();
         readonly HashSet<int> finished = new HashSet<int>();
         bool[] keyDef = new bool[0];
-        readonly bool[] inZone = new bool[Sides.MaxSeats];
-        readonly int[] zoneQuietUntil = new int[Sides.MaxSeats];
-        // Hero kills: who was alive last tick, the unit and place each hero was last seen at, and each side's run.
+        // Per town: seconds an enemy has been inside, and the tick from which the next one is news again.
+        readonly int[] inside = new int[Sides.MaxSeats], zoneQuietUntil = new int[Sides.MaxSeats];
+        // Hero kills: who was alive last tick, the unit and place each hero was last seen at, and its kills since it last fell.
         bool[] heroUp = new bool[0];
         int[] heroUnit = new int[0];
         Vector3[] heroAt = new Vector3[0];
-        readonly int[] lastKillTick = new int[2], run = new int[2], bossKills = new int[Sides.MaxSeats];
-        int killQuietUntil, kills;
+        int[] streak = new int[0];
+        readonly int[] bossKills = new int[Sides.MaxSeats];
+        int kills, lastCard, lastStaged;
         bool noon;
-        static readonly string[] RunNames = { "", "", "Double kill", "Triple kill", "Rampage" };
 
         /// <summary>The unit a hero was last seen as (its living unit, or the one it had when it fell); 0 if never.</summary>
         public int HeroUnitSeen(int hero) { return hero >= 0 && hero < heroUnit.Length ? heroUnit[hero] : 0; }
@@ -109,21 +109,14 @@ namespace AgeOfVillages.View.Cine
         public const string MapEventKind = "mapevent";
 
         /// <summary>
-        /// Map events round: a map event is warning (MapEventView calls this when it does not take the camera itself):
+        /// Map events round: a map event is warning (MapEventView calls this):
         /// a Watch card with the event's own words. Nobody's news, so it reads as the viewer's own.
         /// </summary>
         public CineAlert MapEvent(Vector3 at, string chip, string kicker, string title, string line)
         {
             if (runner == null || runner.Match == null) return null;
-            CineAlert a = null;
-            for (int i = 0; i < pool.Length; i++) if (!pool[i].Live) { a = pool[i]; break; }
-            if (a == null)
-            {
-                a = pool[0];
-                for (int i = 1; i < pool.Length; i++) if (pool[i].Serial < a.Serial) a = pool[i];
-            }
-            a.Live = true;
-            a.Serial = ++serial;
+            var a = Next(true);
+            if (a == null) return null;
             a.Kind = MapEventKind;
             a.Ours = true;
             a.Side = -1;
@@ -148,7 +141,7 @@ namespace AgeOfVillages.View.Cine
             var set = CineData.File.settings;
             if (s.Tick % Mathf.Max(1, set.trailSampleTicks) == 0) Sample(s);
             var d = m.Defs;
-            Heroes(s, d, set);
+            Heroes(s, d);
             if (s.Tick % 5 != 0) return;
             // The Thunderbird taken; High noon declared.
             if (s.Lane != null)
@@ -164,8 +157,8 @@ namespace AgeOfVillages.View.Cine
                     bossKills[side] = s.Lane.BossKills[side];
                 }
                 bool now = LaneSystem.HighNoonSteps(s, d) > 0;
-                if (now && !noon) Record("noon", -1, new Vector3(s.Map.Width * 0.5f, 0f, s.Map.Height * 0.5f), null, null, null);
-                noon = now;
+                // The stand-off is no replay: it can wait until the last card is old enough.
+                if (now && !noon) noon = Record("noon", -1, new Vector3(s.Map.Width * 0.5f, 0f, s.Map.Height * 0.5f), null, null, null) != null;
             }
             // Lane towers taken.
             for (int i = 0; i < towers.Count; i++)
@@ -189,24 +182,20 @@ namespace AgeOfVillages.View.Cine
                 finished.Add(b.Id);
                 Record("building", b.Owner, WorldSpace.FootprintCenter(b.Origin, def.width, def.height), def.name, null, null);
             }
-            // A town broken into: the first enemy in its build zone after a quiet spell.
+            // A town broken into: enemies inside for three seconds (so the replay shows them come in), after a quiet spell.
             if (s.Tick % 10 == 0)
-                for (int p = 0; p < inZone.Length && p < s.Map.TownHalls.Length; p++)
+                for (int p = 0; p < inside.Length && p < s.Map.TownHalls.Length; p++)
                 {
-                    bool now = Defence.EnemyInZone(s, d, p, out var at);
-                    if (now && !inZone[p] && s.Tick >= zoneQuietUntil[p])
-                    {
-                        Record("breakin", 1 - HudArt.Team(p), WorldSpace.FromMilli(at), null, null, null);
-                        zoneQuietUntil[p] = s.Tick + Mathf.RoundToInt(set.breakInCooldownSeconds * 10f);
-                    }
-                    inZone[p] = now;
+                    if (!Defence.EnemyInZone(s, d, p, out var at)) { inside[p] = 0; continue; }
+                    if (++inside[p] < 3) continue;
+                    if (s.Tick >= zoneQuietUntil[p]) Record("breakin", 1 - HudArt.Team(p), WorldSpace.FromMilli(at), null, null, null);
+                    zoneQuietUntil[p] = s.Tick + Mathf.RoundToInt(set.breakInCooldownSeconds * 10f);
                 }
         }
 
-        // Every tick: a hero that was up and is not any more has fallen. First blood and a run of kills (two or more
-        // by one side inside the streak window) are always offered; any other kill only after a quiet spell, so a
-        // long fight does not rain cards.
-        void Heroes(MatchState s, GameDefs d, CineSettingsData set)
+        // Every tick: a hero that was up and is not any more has fallen. The match's first kill is news, and a hero's third
+        // and later ones since it last fell; every other death passes without a card.
+        void Heroes(MatchState s, GameDefs d)
         {
             for (int i = 0; i < heroes && i < s.Heroes.Length; i++)
             {
@@ -218,27 +207,19 @@ namespace AgeOfVillages.View.Cine
                 if (SeatSystem.IsOut(s, h.Owner)) continue; // its town fell; nobody killed it
                 int by = 1 - HudArt.Team(h.Owner);
                 if (by < 0 || by > 1) continue;
+                streak[i] = 0;
                 var team = TeamSystem.Of(s, h);
                 int killer = team != null ? team.LastKiller : -1;
-                if (killer < 0 || killer >= s.Heroes.Length || HudArt.Team(s.Heroes[killer].Owner) != by) killer = -1;
-                int window = Mathf.RoundToInt(set.streakWindowSeconds * 10f);
-                run[by] = kills > 0 && s.Tick - lastKillTick[by] <= window ? run[by] + 1 : 1;
-                lastKillTick[by] = s.Tick;
-                bool first = kills == 0;
-                kills++;
-                string kind = run[by] >= 2 ? "streak" : first ? "firstblood" : "herokill";
-                if (kind == "herokill" && s.Tick < killQuietUntil) continue;
-                killQuietUntil = s.Tick + Mathf.RoundToInt(set.killCooldownSeconds * 10f);
-                string victim = MatchEvents.HeroName(d, h.Def);
-                string who = killer >= 0 ? MatchEvents.HeroName(d, s.Heroes[killer].Def) : by == runner.HumanPlayer ? "Your side" : "Their side";
-                var a = Record(kind, by, heroAt[i], HudArt.ShortName(victim), killer >= 0 ? HudArt.ShortName(who) : who, RunNames[Mathf.Min(run[by], RunNames.Length - 1)]);
+                if (killer < 0 || killer >= heroes || HudArt.Team(s.Heroes[killer].Owner) != by) continue; // a tower, a monster, the train
+                bool first = kills++ == 0;
+                if (++streak[killer] < 3 && !first) continue;
+                string who = MatchEvents.HeroName(d, s.Heroes[killer].Def);
+                var a = Record(first ? "firstblood" : "streak", by, heroAt[i], HudArt.ShortName(MatchEvents.HeroName(d, h.Def)), HudArt.ShortName(who), streak[killer].ToString());
                 if (a == null) continue;
                 a.SubjectUnit = heroUnit[i];
-                a.ActorUnit = killer >= 0 ? heroUnit[killer] : 0;
-                // The card shows the hero who did it; the one who fell when nobody is credited.
-                a.HeroDef = killer >= 0 ? s.Heroes[killer].Def : h.Def;
-                a.HeroSide = killer >= 0 ? by : h.Owner;
-                a.Hero = killer >= 0 ? who : victim;
+                a.ActorUnit = heroUnit[killer];
+                a.HeroDef = s.Heroes[killer].Def; // the card shows the hero who did it
+                a.Hero = who;
             }
         }
 
@@ -264,13 +245,11 @@ namespace AgeOfVillages.View.Cine
                     towers.Add(new Tower { Id = b.Id, Owner = b.Owner, Lane = b.Lane, At = WorldSpace.FootprintCenter(b.Origin, def.width, def.height), Standing = b.Hp > 0 });
                 if (b.Complete && b.Def < keyDef.Length && keyDef[b.Def]) finished.Add(b.Id);
             }
-            for (int p = 0; p < inZone.Length; p++)
-            {
-                inZone[p] = p < s.Map.TownHalls.Length && Defence.EnemyInZone(s, d, p, out _);
-                zoneQuietUntil[p] = 0;
-            }
+            System.Array.Clear(inside, 0, inside.Length);
+            System.Array.Clear(zoneQuietUntil, 0, zoneQuietUntil.Length);
+            lastCard = lastStaged = int.MinValue / 2;
             for (int i = 0; i < pool.Length; i++) pool[i].Live = false;
-            heroUp = new bool[heroes]; heroUnit = new int[heroes]; heroAt = new Vector3[heroes];
+            heroUp = new bool[heroes]; heroUnit = new int[heroes]; heroAt = new Vector3[heroes]; streak = new int[heroes];
             kills = 0;
             for (int i = 0; i < heroes; i++)
             {
@@ -278,17 +257,12 @@ namespace AgeOfVillages.View.Cine
                 heroUp[i] = u != null;
                 if (u != null) { heroUnit[i] = u.Id; heroAt[i] = WorldSpace.FromMilli(u.Pos); }
                 // A loaded match: first blood is long gone.
-                kills += KillCredit.Deaths(s, s.Heroes[i]);
-            }
-            for (int p = 0; p < 2; p++)
-            {
-                lastKillTick[p] = -100000; run[p] = 0;
+                kills += KillCredit.Kills(s, s.Heroes[i]);
             }
             for (int p = 0; p < bossKills.Length; p++)
             {
                 bossKills[p] = s.Lane != null && s.Lane.BossKills != null && p < s.Lane.BossKills.Length ? s.Lane.BossKills[p] : 0;
             }
-            killQuietUntil = 0;
             noon = LaneSystem.HighNoonSteps(s, d) > 0;
             Sample(s);
         }
@@ -350,24 +324,34 @@ namespace AgeOfVillages.View.Cine
             return new Vector3(h.X + 1.5f, 0f, h.Y + 1.5f);
         }
 
+        // The record for a new card, or null while the last one is too fresh: this alone keeps the cards apart. A staged
+        // scene (the train, High Noon) waits for every other card, but never holds back something that really happened.
+        // The oldest record goes when all are in use.
+        CineAlert Next(bool staged)
+        {
+            int tick = runner.Match.State.Tick;
+            float gap = CineData.File.settings.cardGapSeconds * 10f;
+            if (tick - lastCard < gap || (staged && tick - lastStaged < gap)) return null;
+            if (staged) lastStaged = tick; else lastCard = tick;
+            var a = pool[0];
+            for (int i = 1; i < pool.Length; i++) if (a.Live && (!pool[i].Live || pool[i].Serial < a.Serial)) a = pool[i];
+            a.Live = true;
+            a.Serial = ++serial;
+            return a;
+        }
+
         CineAlert Record(string kind, int side, Vector3 at, string name, string hero, string extra)
         {
             var text = CineData.File.Alert(kind);
             if (text == null || runner == null || runner.Match == null) return null;
-            // The core game offers only these: a tower, a great monster and the high noon stand-off (the hall's fall is on the end screen).
-            if (Stream.On(runner.Match.State) && kind != "tower" && kind != "boss" && kind != "noon") return null;
+            // The core game does not offer these (the hall's fall is on the end screen).
+            if (Stream.On(runner.Match.State) && (kind == "building" || kind == "signature")) return null;
             // High noon is nobody's: it reads as the viewer's own news.
             bool ours = HudArt.Friend(side, runner.HumanPlayer) || side < 0;
-            // The oldest record goes when all are in use.
-            CineAlert a = null;
-            for (int i = 0; i < pool.Length; i++) if (!pool[i].Live) { a = pool[i]; break; }
-            if (a == null)
-            {
-                a = pool[0];
-                for (int i = 1; i < pool.Length; i++) if (pool[i].Serial < a.Serial) a = pool[i];
-            }
-            a.Live = true;
-            a.Serial = ++serial;
+            // An enemy in the player's own town is a moment to act, not to watch.
+            if (kind == "breakin" && !ours) return null;
+            var a = Next(kind == "noon");
+            if (a == null) return null;
             a.Kind = kind;
             a.Ours = ours;
             a.Side = side;

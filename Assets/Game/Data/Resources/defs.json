@@ -3161,7 +3161,7 @@
         {"role": "tank", "items": ["horseshoe", "spurs", "ironstirrups", "ironclad", "cactuscoat", "prairiequilt", "ballandchain", "lightningrod", "nitrocrate", "safecracker", "buffalogun"]},
         {"role": "diver", "items": ["horseshoe", "spurs", "ironstirrups", "ballandchain", "ironclad", "safecracker", "buffalogun", "cactuscoat", "prairiequilt", "undertakersflask", "lightningrod"]}
       ],
-      "heroGoldHomePercent": 100, "itemReserveGold": 120,
+      "heroGoldHomePercent": 100, "itemReserveGold": 120, "itemWaitTicks": 300,
       "squads": [
         { "id": "posse", "heroes": [{ "hero": "prospector", "lane": 0, "roams": false }, { "hero": "tinkerer", "lane": 1, "roams": false }, { "hero": "outlaw", "lane": 1, "roams": true }, { "hero": "marshal", "lane": 2, "roams": false }, { "hero": "preacher", "lane": 2, "roams": false }] },
         { "id": "hardriders", "heroes": [{ "hero": "wrangler", "lane": 0, "roams": false }, { "hero": "outlaw", "lane": 1, "roams": true }, { "hero": "tinkerer", "lane": 1, "roams": false }, { "hero": "marshal", "lane": 2, "roams": false }, { "hero": "preacher", "lane": 2, "roams": false }] },
