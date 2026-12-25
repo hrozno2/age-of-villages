@@ -82,7 +82,7 @@ namespace AgeOfVillages.View
         public const int MaxAlerts = 4;
         /// <summary>How long a mark stays after the last word of an attack, and after a fall.</summary>
         public const float AlertSeconds = 5f, FellSeconds = 8f;
-        const float AlertPulseSeconds = 1.2f, AlertSide = 30f, FellSide = 46f;
+        const float AlertPulseSeconds = 1.2f, AlertSide = 38f, FellSide = 56f;
         readonly VisualElement[] alertMarks = new VisualElement[MaxAlerts];
         readonly Vector3[] alertAt = new Vector3[MaxAlerts];
         readonly float[] alertEnd = new float[MaxAlerts];
@@ -832,7 +832,7 @@ namespace AgeOfVillages.View
             }
             SpreadHeads(s, me, size);
 
-            // Lane towers, standing or fallen (a fallen tower's place stays: a cross in a frame of its side's colour and shape).
+            // Lane towers, standing or fallen (a fallen tower's place stays: a cross on its side's colour, round for ours, square for theirs).
             var ev = MatchEvents.Current;
             int nTowers = ev != null ? ev.Towers.Count : 0;
             while (towerMarks.Count < nTowers)

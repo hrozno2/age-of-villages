@@ -35,9 +35,9 @@
 
 .minimap__tower.fallen .minimap__cross { display: flex; }
 /* The place of a fallen tower: broken for the rest of the match, round and orange if it was yours, square and blue if theirs. */
-.minimap__tower.fallen { border-width: 2px; background-color: #140C08; }
-.minimap__tower.fallen.ally { border-color: var(--ally); border-radius: 50%; }
-.minimap__tower.fallen.enemy { border-color: var(--enemy); border-radius: 2px; }
+.minimap__tower.fallen { border-width: 1.5px; border-color: #140C08; }
+.minimap__tower.fallen.ally { background-color: var(--ally); border-radius: 50%; }
+.minimap__tower.fallen.enemy { background-color: var(--enemy); border-radius: 2px; }
 
 .minimap__camp {
     position: absolute;
