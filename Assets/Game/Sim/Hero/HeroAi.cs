@@ -71,7 +71,7 @@ namespace AgeOfVillages.Sim
         // team.diveReach.
         static bool Guarded(MatchState s, GameDefs d, Building tower, int player)
         {
-            int dive = s.Map.Lanes.Length > 0 && d.team != null ? d.team.diveHeroes : 0, divers = 0;
+            int dive = s.Map.Lanes.Length > 0 && d.team != null && !Stream.On(s) ? d.team.diveHeroes : 0, divers = 0;
             long range = TowerRange(s, d, tower), near = dive > 0 ? range + d.team.diveReach : range;
             var ground = new Footprint(d, tower);
             for (int i = 0; i < s.Units.Count; i++)

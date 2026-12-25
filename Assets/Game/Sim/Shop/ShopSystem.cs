@@ -120,7 +120,7 @@ namespace AgeOfVillages.Sim
     }
 
     /// <summary>Why a craft was refused; the check reports the first failure.</summary>
-    public enum ShopResult : byte { Ok, Unknown, NoShop, NeedsTier, NeedsBuilding, NeedsParts, QueueFull, CannotAfford, NotOnSale }
+    public enum ShopResult : byte { Ok, Unknown, NoShop, NeedsTier, NeedsBuilding, NeedsParts, QueueFull, CannotAfford, NotOnSale, Shut }
 
     [Serializable]
     public class ShopFamilyDef
@@ -360,6 +360,7 @@ namespace AgeOfVillages.Sim
             if (item < 0 || item >= ItemCount(d) || player < 0 || player >= s.Players.Length) return ShopResult.Unknown;
             var sp = Of(s, player);
             if (sp == null || BuildingOf(s, player) == null) return ShopResult.NoShop;
+            if (Shut(s, d, player)) return ShopResult.Shut;
             var it = d.shop.items[item];
             var lockedBy = Locked(s, d, player, item);
             if (lockedBy != ShopResult.Ok) return lockedBy;
@@ -579,7 +580,7 @@ namespace AgeOfVillages.Sim
                 Scrap(s, d, p, sp);
                 bool shops = !StreamItems.On(d) || s.Tick % 10 == 0; // the core game's shop looks once a second
                 if (shops && StreamItems.On(d)) HandSpares(s, d, p, sp);
-                if (shops && sp.Auto) AutoQueue(s, d, p, sp);
+                if (shops && sp.Auto && !Shut(s, d, p) && !TownTech.HallWaits(s, p)) AutoQueue(s, d, p, sp);
                 SupplyWagons.Step(s, d, p, sp);
                 Serve(s, d, p, sp);
             }
@@ -601,6 +602,9 @@ namespace AgeOfVillages.Sim
             var b = BuildingOf(s, player);
             return b != null && BuildPaths.Active(d) && !Of(s, player).AutoStaffed && b.HandSet && b.Assigned == 0 ? d.shop.botStaffPopulation : 0;
         }
+
+        /// <summary>The core game: a shop that is not open yet takes no order and no gold.</summary>
+        public static bool Shut(MatchState s, GameDefs d, int player) { return Stream.On(s) && OpensAt(s, d, player) > 0; }
 
         static void Craft(MatchState s, GameDefs d, int player, ShopPlayer sp, Building b)
         {
@@ -681,8 +685,9 @@ namespace AgeOfVillages.Sim
             sp.Scrapped++;
             var p = s.Players[player];
             p.Wood += def.costWood * 10 * d.shop.scrapRefundPercent;
-            p.Gold += (StreamItems.On(d) ? StreamItems.Total(d, it) : def.costGold) * 10 * d.shop.scrapRefundPercent;
-            s.Shop.Add(new ShopEvent { Tick = s.Tick, Kind = ShopEventKind.Scrapped, Player = player, Hero = -1, Item = it });
+            int gold = (StreamItems.On(d) ? StreamItems.Total(d, it) : def.costGold) * 10 * d.shop.scrapRefundPercent;
+            p.Gold += gold;
+            s.Shop.Add(new ShopEvent { Tick = s.Tick, Kind = ShopEventKind.Scrapped, Player = player, Hero = -1, Item = it, Gold = gold / 1000 });
         }
 
         // The item and, below it, the parts it is made of (each copy counted).
