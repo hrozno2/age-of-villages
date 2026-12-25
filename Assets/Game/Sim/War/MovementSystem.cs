@@ -466,8 +466,7 @@ namespace AgeOfVillages.Sim
                     defending = detour == null;
                     return false;
                 case HeroMode.Retreat:
-                    // QA 2 I1: backing off on a team call, the hero walks to the call's hold point (its front
-                    // structure), not all the way home; any other retreat takes the field home.
+                    // A hero that turns aside to a well walks there; any other retreat takes the field home.
                     if (t != null && t.HasWalk) return WalkStraight(s, d, u, def, t, ref chase, ref defending, ref detour);
                     // The core game: the field home ends at a guard spot, and houses push some of those out to where nobody heals.
                     detour = TownDetour(s, d, u, HeroRoute.ArrivalPoint(s, d, h));
@@ -476,9 +475,7 @@ namespace AgeOfVillages.Sim
                     return false;
             }
             if (t == null || !t.HasWalk) return false;
-            // QA 2 I1: holding at the front structure on Back off, the hero fights from there and does not chase out.
-            bool holding = h.Mode == HeroMode.Group && TeamCalls.BackingOff(s, h);
-            if (!holding && u.TargetEntityId != 0 && LiveTargetPoint(s, d, u.TargetEntityId, u.Pos, out _)) return false;
+            if (u.TargetEntityId != 0 && LiveTargetPoint(s, d, u.TargetEntityId, u.Pos, out _)) return false;
             var to = t.WalkTo;
             long dx = to.X - u.Pos.X, dy = to.Y - u.Pos.Y;
             long dist = CeilSqrt(dx * dx + dy * dy);

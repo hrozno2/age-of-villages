@@ -1589,45 +1589,6 @@
 }
 
 .roster-tile__fill.low { background-color: #C8632A; }
-/* Comp read-out: in HUD v2's comp-slot (the YOUR TEAM block, top left); the open body scrolls. */
-.comp-panel {
-    margin-top: 4px;
-}
-
-.comp-panel__body {
-    max-height: 200px;
-}
-
-.comp-panel__toggle {
-    background-color: rgba(0, 0, 0, 0);
-    border-width: 0;
-    margin: 0;
-    padding: 0;
-}
-
-.comp-panel__name {
-    font-size: var(--size-small);
-    -unity-font-style: bold;
-    color: var(--brass-light);
-    margin: 0;
-    padding: 2px 0;
-}
-
-.comp-panel__line, .comp-panel__dim, .comp-panel__focus, .comp-panel__want, .comp-panel__enemy {
-    font-size: var(--size-caption);
-    white-space: normal;
-    margin: 0;
-    padding: 1px 0;
-    color: var(--text);
-}
-
-.comp-panel__dim { color: var(--text-dim); }
-.comp-panel__focus { margin-top: 3px; }
-.comp-panel__focus--good { color: var(--good); }
-.comp-panel__focus--bad { color: var(--bad); }
-.comp-panel__want { color: var(--text-dim); }
-.comp-panel__want--met { color: var(--good); }
-.comp-panel__enemy { margin-top: 3px; color: #F0A090; }
 /* end stream B */
 /* Stream C */
 /* Buy section on the info card: the trade-button look, with the effect and reason under the title. */

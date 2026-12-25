@@ -258,10 +258,10 @@ namespace AgeOfVillages.Sim
                 sp.WentWithout = new int[team]; sp.Trip = new bool[team]; sp.TripTicks = new int[team]; sp.Trips = new int[team];
                 sp.Reserved = new int[team];
                 for (int i = 0; i < team; i++) sp.Reserved[i] = -1;
-                // Loop-shop round: every hero starts on the path that fits its comp, and the shop crafts along it.
+                // Loop-shop round: every hero starts on its first path, and the shop crafts along it.
                 sp.Path = new int[team];
                 // Hero paths round: with picks, a hero starts on no path and asks for one (see Signatures).
-                for (int i = 0; i < team; i++) sp.Path[i] = Signatures.Active(d) ? -1 : BuildPaths.DefaultFor(s, d, Teams.At(s, p, i));
+                for (int i = 0; i < team; i++) sp.Path[i] = Signatures.Active(d) ? -1 : BuildPaths.DefaultFor(d, Teams.At(s, p, i));
                 Signatures.Fit(sp, team);
                 if (BuildPaths.Active(d)) sp.Auto = true;
             }
@@ -1015,10 +1015,6 @@ namespace AgeOfVillages.Sim
             string role = d.heroes[h.Def].role;
             ShopWishList list = null;
             for (int i = 0; i < d.shop.wishLists.Count; i++) if (d.shop.wishLists[i].role == role) { list = d.shop.wishLists[i]; break; }
-            // Team comps: the comp's items come first for every hero in it, then the role's list.
-            var comp = TeamComps.CompOf(s, d, h.Owner);
-            int found = Wanted(s, d, h, sp, comp != null ? comp.items : null, unlockedOnly);
-            if (found >= 0) return found;
             return list == null ? -1 : Wanted(s, d, h, sp, list.items, unlockedOnly);
         }
 
@@ -1044,13 +1040,12 @@ namespace AgeOfVillages.Sim
             string role = d.heroes[h.Def].role;
             ShopWishList list = null;
             for (int i = 0; i < d.shop.wishLists.Count; i++) if (d.shop.wishLists[i].role == role) { list = d.shop.wishLists[i]; break; }
-            var comp = TeamComps.CompOf(s, d, h.Owner);
-            int best = Best(s, d, h, sp, comp != null ? comp.items : null, -1);
-            return Best(s, d, h, sp, list != null ? list.items : null, best);
+            return Best(s, d, h, sp, list != null ? list.items : null);
         }
 
-        static int Best(MatchState s, GameDefs d, HeroState h, ShopPlayer sp, List<string> items, int best)
+        static int Best(MatchState s, GameDefs d, HeroState h, ShopPlayer sp, List<string> items)
         {
+            int best = -1;
             if (items == null) return best;
             for (int i = 0; i < items.Count; i++)
             {

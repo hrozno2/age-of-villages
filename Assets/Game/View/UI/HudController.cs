@@ -202,19 +202,19 @@ namespace AgeOfVillages.View
             {
                 // HUD v2: the match diff first (the feed and banner listen to it), the score header before the clock
                 new MatchEvents(), new ScoreHeader(), new EventFeed(), new Announcer(), new Scoreboard(),
-                new CompReadout(), new EnemyRoster(), new TeamCalls(),
+                new EnemyRoster(),
                 // end HUD v2
                 // stream A (map and lanes) adds its parts here
                 new EndingClock(),
                 // end stream A
                 // stream B (hero team) adds its parts here
-                new RosterStrip(), new CompPanel(),
+                new RosterStrip(),
                 // end stream B
                 // stream C (town tech) adds its parts here
                 new BuyPanel(), new LevelPips(), new StarBadges(),
                 // end stream C
                 new GatherHud(), // gathering round
-                new GritBars(), new HeroStatBlock(), new StrongerMarks(), new SupportCard(), // support round (its team calls are the TeamCalls buttons)
+                new GritBars(), new HeroStatBlock(), new StrongerMarks(), new SupportCard(), // support round
                 // Hero Shop
                 new ShopPanel(),
                 // end Hero Shop

@@ -28,7 +28,7 @@
 
 /* ---------- The one frame ---------- */
 
-.region.panel-wood, #resource-dock > .resource-strip, #army-column, #team-calls, #shop-slot > .shop-panel,
+.region.panel-wood, #resource-dock > .resource-strip, #army-column, #shop-slot > .shop-panel,
 #selection-slot > .hero-panel, #town-drawer, #stats-board, #town-plan, #scoreboard, #path-picker, .hover-card {
     background-image: url("project://database/Assets/Game/View/Art/Generated/HudWood.png");
     background-repeat: repeat repeat;
@@ -324,28 +324,6 @@
     text-shadow: 0 1px 1px #000000;
 }
 
-/* ---------- The team calls, beside the minimap ---------- */
-
-#build-dock > #team-calls { width: 138px; flex-shrink: 0; margin-left: 0; padding: 4px; justify-content: flex-start; }
-#build-dock > #team-calls.hidden { display: none; }
-#team-calls > .call-button {
-    flex-direction: row;
-    align-items: center;
-    justify-content: flex-start;
-    width: auto;
-    height: 33px;
-    margin: 0 0 3px 0;
-    padding: 0 6px;
-    background-color: #3A2315;
-    border-width: 1px;
-    border-color: #120B06;
-    border-top-color: #7A4E2C;
-    border-radius: 3px;
-}
-#team-calls > .call-button:hover { background-color: #5E3A20; border-color: var(--brass-light); }
-#team-calls > .call-button.running { border-width: 1px; border-color: var(--brass-light); background-color: #6A4424; }
-.call-button__name { margin: 0 0 0 7px; padding: 0; font-size: 14px; color: var(--text); white-space: nowrap; }
-
 /* ================= A building's card, where the build pictures were ================= */
 
 #building-slot > .info-card, #building-slot .info-card.panel-paper {
@@ -461,7 +439,6 @@
 
 /* ================= The panels that open under the stocks ================= */
 
-#team-calls { padding: 10px; }
 #town-drawer { padding: 10px 10px 8px 10px; flex-direction: column; }
 #town-drawer > .town-drawer__row { padding: 6px 8px; flex-shrink: 0; }
 #stats-board, #scoreboard { padding: 10px 12px; }
@@ -485,8 +462,6 @@
    One column down the left, the minimap's width (256 + the 8 px margin = 264): the five faces in one strip, the next
    wave as a strip under them, then the messages, newest on top. Each strip is wood with a brass edge; each row in it is
    dark leather with light text. Heights are fixed so the messages start where the wave ends (HudLayout.uss). */
-
-#team-column > .comp-readout { display: none; }
 
 #team-column > .roster-mount, #team-column > #wave-section {
     background-image: url("project://database/Assets/Game/View/Art/Generated/HudWood.png"); background-repeat: repeat repeat; background-size: 420px 210px; -unity-background-image-tint-color: #8E7E72; background-color: #2A1A0F;

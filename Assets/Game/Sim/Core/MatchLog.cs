@@ -67,54 +67,8 @@ namespace AgeOfVillages.Sim
 
             Emit(new Line(s.Tick, "start").S("layout", session.Layout.ToString()).N("seed", session.Seed)
                 .N("teamSize", session.TeamSize).N("human", session.HumanPlayer));
-            StartComps(s, session.Match.Defs);
             session.CommandQueued += OnCommand;
             session.Ticked += OnTicked;
-        }
-
-        // Comps: the comp drawn per side at the start; then each focus part met or lost, and each change of town focus.
-        bool[][] compMet;
-        int[] compFocus;
-
-        void StartComps(MatchState s, GameDefs d)
-        {
-            compMet = new bool[s.Players.Length][];
-            compFocus = new int[s.Players.Length];
-            for (int p = 0; p < s.Players.Length; p++)
-            {
-                var side = TeamComps.Side(s, p);
-                compMet[p] = side == null ? new bool[0] : (bool[])side.Met.Clone();
-                compFocus[p] = side == null ? -1 : side.Focus;
-                var comp = TeamComps.CompOf(s, d, p);
-                if (comp == null) continue;
-                var heroes = new List<string>();
-                foreach (var h in comp.heroes) heroes.Add(h.hero);
-                Emit(new Line(s.Tick, "comp").N("p", p).S("id", comp.id).S("name", comp.name).S("best", comp.best).S("worst", comp.worst)
-                    .Raw("heroes", Strings(heroes)));
-            }
-        }
-
-        void CompEvents(MatchState s, GameDefs d, int t)
-        {
-            for (int p = 0; p < s.Players.Length && p < compMet.Length; p++)
-            {
-                var side = TeamComps.Side(s, p);
-                if (side == null || side.Comp < 0) continue;
-                int k = 0;
-                for (int f = 0; f < d.comps.focuses.Count; f++)
-                    for (int i = 0; i < d.comps.focuses[f].parts.Count; i++, k++)
-                    {
-                        if (k >= side.Met.Length || k >= compMet[p].Length || side.Met[k] == compMet[p][k]) continue;
-                        compMet[p][k] = side.Met[k];
-                        Emit(new Line(t, side.Met[k] ? "want_met" : "want_lost").N("p", p).S("focus", d.comps.focuses[f].id)
-                            .S("want", d.comps.focuses[f].parts[i].text));
-                    }
-                if (side.Focus != compFocus[p])
-                {
-                    compFocus[p] = side.Focus;
-                    Emit(new Line(t, "focus").N("p", p).S("focus", side.Focus < 0 ? "none" : d.comps.focuses[side.Focus].id));
-                }
-            }
         }
 
         public void Detach()
@@ -236,7 +190,6 @@ namespace AgeOfVillages.Sim
             lastUnitId = s.NextEntityId - 1;
 
             gatherLog.Step(s, d, t, Emit);
-            CompEvents(s, d, t);
             planLog.Step(s, d, t, Emit); // loop-town: likes, sidequests, sets, pairs
             // Hero Shop: crafts queued and finished, items bought (by whom, for how much), heroes who went without.
             var shopLog = s.Shop != null ? s.Shop.Events : null;
@@ -422,10 +375,9 @@ namespace AgeOfVillages.Sim
             }
         }
 
-        // Support round: a support building finished (with its focus), a team call issued (with how many heroes
-        // answered), a Chapel topping a hero's grit up to full.
+        // Support round: a support building finished (with its focus), a Chapel topping a hero's grit up to full.
         readonly HashSet<int> supportBuilt = new HashSet<int>();
-        int[] callsSeen, refillsSeen;
+        int[] refillsSeen;
 
         void SupportLines(MatchState s, GameDefs d, int t)
         {
@@ -435,15 +387,6 @@ namespace AgeOfVillages.Sim
                 var def = d.buildings[b.Def];
                 if (!b.Complete || !SupportSystem.IsSupport(d, b.Def) || !supportBuilt.Add(b.Id)) continue;
                 Emit(new Line(t, "support_built").N("p", b.Owner).S("def", def.id).S("focus", def.focus).N("id", b.Id));
-            }
-            var sides = s.Support.Sides;
-            if (callsSeen == null || callsSeen.Length != sides.Length) callsSeen = new int[sides.Length];
-            for (int p = 0; p < sides.Length; p++)
-            {
-                if (sides[p].CallsIssued == callsSeen[p]) continue;
-                callsSeen[p] = sides[p].CallsIssued;
-                var kind = sides[p].Call > 0 ? ((TeamCallKind)(sides[p].Call - 1)).ToString() : "";
-                Emit(new Line(t, "call").N("p", p).S("call", kind).N("lane", sides[p].CallLane).N("answered", sides[p].LastAnswered));
             }
             var heroes = s.Support.Heroes;
             if (refillsSeen == null || refillsSeen.Length != heroes.Length) refillsSeen = new int[heroes.Length];

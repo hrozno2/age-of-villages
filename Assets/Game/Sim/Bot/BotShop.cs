@@ -11,21 +11,19 @@ namespace AgeOfVillages.Sim
         int pickRoll;
 
         // Hero paths round: the path the bot picks for a hero, a weighted draw (deterministic: the bot's seed, the slot
-        // and the hero) so every path comes up: a base weight each, more per item shared with its comp's list, more for a
+        // and the hero) so every path comes up: a base weight each, more for a
         // home the town has or a teammate's path already needs (cheaper town). Weights in shopLoop.pick.
         int Pick(MatchState s, GameDefs d, ShopPlayer sp, HeroState h)
         {
             int n = BuildPaths.Count(d, h.Def);
             if (n == 0) return -1;
             var r = Signatures.Rules(d);
-            var comp = TeamComps.CompOf(s, d, player);
             var weight = new int[n];
             int total = 0;
             for (int k = 0; k < n; k++)
             {
                 var p = BuildPaths.Get(d, h.Def, k);
                 int score = System.Math.Max(1, r.botWeightBase);
-                if (comp != null && comp.items != null && p.items != null) foreach (var x in comp.items) if (p.items.Contains(x)) score += r.botWeightCompItem;
                 int home = Signatures.HomeDef(d, p);
                 bool shared = home >= 0 && Signatures.HasComplete(s, player, home);
                 for (int slot = 0; slot < sp.Path.Length && !shared; slot++)
@@ -44,7 +42,7 @@ namespace AgeOfVillages.Sim
             return n - 1;
         }
 
-        // Paths: each hero on the path that fits the comp (the one it starts on, so normally no command); a hero that
+        // Paths: each hero on the path it drew (the one it starts on, so normally no command); a hero that
         // keeps dying while still early on its path moves to its Survival path, once. Wagon: sent once enough items
         // (or one old enough) wait for heroes in the field and the town keeps its reserve after paying.
         void ShopLoop(MatchState s, GameDefs d, ShopPlayer sp, List<Command> output)
@@ -57,8 +55,8 @@ namespace AgeOfVillages.Sim
                 if (h == null) continue;
                 int want = sp.Path[slot];
                 bool picks = Signatures.Active(d);
-                if (!pathsPicked && !picks) want = BuildPaths.DefaultFor(s, d, h);
-                // Hero paths round: no path until botPickTicks, then the bot's pick (by comp, then a shared home).
+                if (!pathsPicked && !picks) want = BuildPaths.DefaultFor(d, h);
+                // Hero paths round: no path until botPickTicks, then the bot's pick (by a shared home).
                 if (picks && want < 0) { if (s.Tick < r.pick.botPickTicks) continue; want = Pick(s, d, sp, h); }
                 if (picks && Signatures.Locked(s, d, h)) continue;
                 if ((repathed & (1 << slot)) == 0 && r.botSurvivalDeaths > 0 && KillCredit.Deaths(s, h) >= r.botSurvivalDeaths && h.Items.Count <= 2)

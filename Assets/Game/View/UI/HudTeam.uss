@@ -1,32 +1,5 @@
-/* HUD v2, chunk B (heroes): comp read-out, roster portrait tiles, portraits, the hero panel, item slots, cooldown
+/* HUD v2, chunk B (heroes): roster portrait tiles, portraits, the hero panel, item slots, cooldown
    sweeps, the enemy five. Positions of the regions live in HudLayout.uss. */
-
-/* ---------- Comp read-out ---------- */
-
-#team-column > .comp-readout {
-    padding: 6px 10px 6px 10px;
-    margin-bottom: 8px;
-}
-
-.comp-readout__head {
-    flex-direction: column;
-}
-
-.comp-readout__caption {
-    color: var(--ally-light);
-}
-
-.comp-readout__roles {
-    font-size: 13px;
-    color: var(--text-dim);
-    padding: 0;
-    margin: 2px 0 0 0;
-    white-space: normal;
-}
-
-/* The team-comps branch fills this; it folds away in collapsed mode. */
-.hud--collapsed .comp-slot,
-.hud--collapsed .comp-readout__roles { display: none; }
 
 /* ---------- Roster ---------- */
 

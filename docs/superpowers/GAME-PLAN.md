@@ -296,9 +296,7 @@ places of its building. In the Full game the button has to say so: "3 become 1 s
 
 ## 8. Your own powers
 
-The Sheriff's Hand, the four aimed powers of the old game, went with it (25 December).
-
-**Team calls** work from the first minute: Group up, Back off, Take the Thunderbird. The Telegraph makes them faster. **Tonight**
+The Sheriff's Hand, the four aimed powers of the old game, and the team calls went with it (25 December).
 
 ---
 

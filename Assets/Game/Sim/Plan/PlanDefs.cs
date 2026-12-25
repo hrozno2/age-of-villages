@@ -30,7 +30,7 @@ namespace AgeOfVillages.Sim
 
     /// <summary>
     /// One bonus. kind: HeroDamage, HeroStructure, AbilityPower, AbilityHaste, HeroTough, HeroRegen (a hero's own) or
-    /// TowerDamage, CreepDamage, CreepStructure, CampReward (the team's, as the comps' bonuses).
+    /// TowerDamage, CreepDamage, CreepStructure, CampReward (the team's).
     /// </summary>
     [Serializable]
     public class PlanBonus

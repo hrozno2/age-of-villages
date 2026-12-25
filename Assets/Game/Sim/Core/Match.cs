@@ -332,11 +332,9 @@ namespace AgeOfVillages.Sim
                 }
 
             LaneSystem.Init(s, defs);
-            TeamComps.Init(s, defs, setup);
             TeamSystem.Init(s, defs, setup);
             TechSystem.Init(s, defs);
             SupportSystem.Init(s, defs);
-            s.Support.OpenCalls = setup.OpenCalls;
             ShopSystem.Init(s, defs);
             Walls.Init(s, defs);
             FortSystem.Init(s, defs);

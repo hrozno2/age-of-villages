@@ -3,15 +3,13 @@ using System.Collections.Generic;
 
 namespace AgeOfVillages.Sim
 {
-    /// <summary>The support round's mutable state: grit and perk timers per hero, team calls per side. All checksummed.</summary>
+    /// <summary>The support round's mutable state: grit and perk timers per hero, boons per side. All checksummed.</summary>
     public sealed class SupportState
     {
         /// <summary>Parallel to <see cref="MatchState.Heroes"/>; never null.</summary>
         public SupportHero[] Heroes = new SupportHero[0];
         /// <summary>One per player.</summary>
         public SupportSide[] Sides = new SupportSide[0];
-        /// <summary>Team calls work without a Telegraph Office (from <see cref="MatchSetup.OpenCalls"/>); in the checksum only when on.</summary>
-        public bool OpenCalls;
         // Galloping copies of the hero defs, rebuilt from GallopPercent; derived, left out of the checksum.
         [NotSaved] internal UnitDef[] GallopDefs = new UnitDef[0];
         [NotSaved] internal int[] GallopDefPercent = new int[0];
@@ -31,19 +29,10 @@ namespace AgeOfVillages.Sim
         public int Gallop, GallopPercent;
         /// <summary>Times a Chapel topped this hero's grit up to full (for the log).</summary>
         public int Refills;
-        /// <summary>True while the hero answers its side's current team call.</summary>
-        public bool Answering;
     }
 
     public sealed class SupportSide
     {
-        /// <summary>The call running now (see <see cref="TeamCallKind"/>, +1), 0 for none; its ticks left and lane.</summary>
-        public int Call, CallTicks, CallLane;
-        /// <summary>Ticks until each call kind may be used again, and until any call may.</summary>
-        public int[] Cooldown = new int[TeamCalls.Kinds];
-        public int Shared;
-        /// <summary>Calls made so far and how many heroes answered the last one (for the log).</summary>
-        public int CallsIssued, LastAnswered;
         /// <summary>The side's camps cleared count last seen (for the Bank's camp bounty).</summary>
         public int CampsSeen;
         /// <summary>Meeting House round: the boons picked, in pick order (each a <see cref="Boon"/>); permanent.</summary>
@@ -89,25 +78,8 @@ namespace AgeOfVillages.Sim
         public List<int> bankPurseInterestPercent, bankPurseInterestCapGold, bankCampPurse;
         /// <summary>Each other active support building of the same focus makes a perk this much stronger.</summary>
         public int focusDepthPercent;
-        /// <summary>Team calls, indexed by <see cref="TeamCallKind"/>: how long they last and their cooldowns.</summary>
-        public List<int> callTicks, callCooldownTicks;
-        public int callSharedTicks;
-        /// <summary>Telegraph Office: call cooldowns in percent, per level.</summary>
-        public List<int> telegraphCooldownPercent;
-        /// <summary>Open calls: the cooldowns in percent while the side has no Telegraph Office.</summary>
-        public int openCallCooldownPercent;
-        /// <summary>A hero answers Group up or Take the Thunderbird at this hp percent or more, by stance (Bold, Steady, Careful).</summary>
-        public List<int> callAnswerHpPercent;
-        /// <summary>A Bold hero at this hp percent or more ignores Back off.</summary>
-        public int backOffBoldStayPercent;
-        /// <summary>Backing off, a hero retreats until within this range of its lane's front structure, then holds there.</summary>
-        public int backOffHoldRange;
-        /// <summary>QA 2 I1: a hero holding after Back off backs off again only this far beyond backOffHoldRange.</summary>
-        public int backOffBufferRange;
         /// <summary>The bot: support buildings from this tick; levels kept above this reserve.</summary>
         public int botStartTick, botReserveWood, botReserveGold, botTradeAboveGold;
-        /// <summary>The bot calls: Thunderbird with this many fit heroes; Group up at this lane need; Back off with this many heroes under botBackOffHpPercent.</summary>
-        public int botBossHeroes, botGroupNeed, botBackOffHeroes, botBackOffHpPercent;
         /// <summary>
         /// Meeting House round (Badlands): the one support building, added to the buildings on Badlands. Each of its
         /// levels gives one boon pick; a boon works at the house's level. Levels 2 and 3 cost houseLevelWood/Gold and
@@ -121,7 +93,7 @@ namespace AgeOfVillages.Sim
     }
 
     /// <summary>
-    /// Support buildings, grit and team calls (support round). Each support building has a focus tag (healer,
+    /// Support buildings and grit (support round). Each support building has a focus tag (healer,
     /// aggressive, jungle) and works while it is the owner's, complete, standing and has a worker; its level and each
     /// other active building of its focus make the perk stronger. Grit exists on Badlands only.
     /// </summary>
@@ -502,7 +474,6 @@ namespace AgeOfVillages.Sim
                 g.GallopPercent = Math.Max(g.Gallop > 0 ? speed : 0, WellSystem.MountPercent(s, h)); // the Livery's fresh horse
             }
             for (int p = 0; p < s.Players.Length; p++) BankStep(s, d, p);
-            TeamCalls.Step(s, d);
         }
 
         // Doc's Office: the dead hero's wait runs down faster; it never reaches 0 here, so HeroSystem still respawns it.
@@ -609,16 +580,11 @@ namespace AgeOfVillages.Sim
             return st.GallopDefs[i];
         }
 
-        /// <summary>Applies a team call if the command is one; false for any other command.</summary>
+        /// <summary>Picks a boon if the command does; false for any other command.</summary>
         internal static bool Apply(MatchState s, GameDefs d, Command c)
         {
-            if (c is PickBoon pick)
-            {
-                if (CheckPick(s, d, c.Player, pick.BuildingId, pick.Boon) == BoonResult.Ok) Side(s, c.Player).Boons.Add((int)pick.Boon);
-                return true;
-            }
-            if (!(c is TeamCall call)) return false;
-            TeamCalls.Issue(s, d, c.Player, call.Call, call.Lane);
+            if (!(c is PickBoon pick)) return false;
+            if (CheckPick(s, d, c.Player, pick.BuildingId, pick.Boon) == BoonResult.Ok) Side(s, c.Player).Boons.Add((int)pick.Boon);
             return true;
         }
 
@@ -630,15 +596,12 @@ namespace AgeOfVillages.Sim
             foreach (var g in st.Heroes)
             {
                 h.Add(g.Grit); h.Add(g.GritRemainder); h.Add(g.RespawnRemainder); h.Add(g.XpRemainder);
-                h.Add(g.Gallop); h.Add(g.GallopPercent); h.Add(g.Refills); h.Add(g.Answering);
+                h.Add(g.Gallop); h.Add(g.GallopPercent); h.Add(g.Refills);
             }
-            if (st.OpenCalls) h.Add(true);
             h.Add(st.Sides.Length);
             foreach (var side in st.Sides)
             {
-                h.Add(side.Call); h.Add(side.CallTicks); h.Add(side.CallLane); h.Add(side.Shared);
-                foreach (int cd in side.Cooldown) h.Add(cd);
-                h.Add(side.CallsIssued); h.Add(side.LastAnswered); h.Add(side.CampsSeen);
+                h.Add(side.CampsSeen);
                 h.Add(side.Boons.Count);
                 foreach (int k in side.Boons) h.Add(k);
             }

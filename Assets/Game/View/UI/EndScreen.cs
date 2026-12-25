@@ -278,7 +278,7 @@ namespace AgeOfVillages.View
             if (AdvancedStats.CloseOnEscape(frame)) return; // UI declutter round: Esc closes the stats board first
             if (BuildBoardHud.CloseOnEscape(frame) || StreamBoard.CloseOnEscape() || DeepRacesHud.CloseOnEscape()) return; // the core game: its two boards, the bargains
             if (TownPlanPanel.CloseOnEscape(frame)) return; // then the Town plan checklist
-            // then a hero's card, the team calls or the town drawer; in a lesson those are the lesson's, and Esc is the way out
+            // then a hero's card or the town drawer; in a lesson those are the lesson's, and Esc is the way out
             if (runner.Mission == null && MatchScreen.CloseOnEscape(frame)) return;
             if (placement != null && placement.EscapeCameLate()) return; // meant for what has just closed by itself
             OpenMenu();

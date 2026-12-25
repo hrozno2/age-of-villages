@@ -196,9 +196,6 @@ namespace AgeOfVillages.View
             MatchStarted?.Invoke();
         }
 
-        /// <summary>Tests: the comps new matches pin (see MatchSetup.Comps); null draws them from the seed.</summary>
-        public static string[] PinComps;
-
         void CreateMatch()
         {
             defs = DefsLoader.Load(); // each match changes its defs (the core game's prices and soldiers), so none gets another's
@@ -234,8 +231,8 @@ namespace AgeOfVillages.View
             var session = FinalBattle.NewSession(defs, Layout, Seed, HumanPlayer, battle); // a map with several towns: the final battle
             bool core = !(SkirmishSetup.Last == null ? MatchWiring.OldGame : SkirmishSetup.Last.OldGame); // the old game: only in tests
             if (session == null) session = battle != null
-                ? battle.ToSession(defs, HumanPlayer, PinComps)
-                : new MatchSession(Layout, Seed, MatchSession.DefaultTeamSize(Layout), HumanPlayer, defs, PinComps, openCalls: !core && !MatchLaunch.Tutorial && SkirmishSetup.Last != null, botLevel: MatchWiring.BotLevel(), races: MatchWiring.Races(defs, HumanPlayer, Seed), weather: MatchWiring.Weather(defs), oldGame: !core); // QA round
+                ? battle.ToSession(defs, HumanPlayer)
+                : new MatchSession(Layout, Seed, MatchSession.DefaultTeamSize(Layout), HumanPlayer, defs, botLevel: MatchWiring.BotLevel(), races: MatchWiring.Races(defs, HumanPlayer, Seed), weather: MatchWiring.Weather(defs), oldGame: !core); // QA round
             Banners.ForMatch(battle == null ? SkirmishSetup.Last : null, HumanPlayer); // look only: the skirmish's own outfit names and logos
             var file = new MatchLogFile();
             var matchLog = new MatchLog(session, file.Add);

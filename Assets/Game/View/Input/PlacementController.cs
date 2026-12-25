@@ -484,7 +484,7 @@ namespace AgeOfVillages.View
         // The panels that cover the world whole, gaps and all.
         static readonly string[] SolidPanels =
         {
-            "build-dock", "minimap", "hero-panel", "army-column", "shop-panel", "town-drawer", "team-calls", "score-header", "resource-strip",
+            "build-dock", "minimap", "hero-panel", "army-column", "shop-panel", "town-drawer", "score-header", "resource-strip",
             "stats-board", TownPlanPanel.PanelName, PathPicker.RegionName, BuildBoardHud.WindowName, DeepRacesHud.WindowName,
         };
         readonly List<VisualElement> solid = new List<VisualElement>();

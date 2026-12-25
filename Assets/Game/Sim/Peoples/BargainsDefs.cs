@@ -29,9 +29,8 @@ namespace AgeOfVillages.Sim
         public int goldNow;
         /// <summary>A beast walks a lane for the town, and each time one sets out that wave stays home.</summary>
         public bool beast;
-        /// <summary>How much the bot wants it; 0 never. Plus bargains.botFocusBonus when its team's focus is one of botFocuses.</summary>
+        /// <summary>How much the bot wants it; 0 never.</summary>
         public int botRank;
-        public List<string> botFocuses;
     }
 
     /// <summary>Hag Covens: the "bargains" block of defs.json. A missing block turns the mechanic off.</summary>
@@ -63,7 +62,7 @@ namespace AgeOfVillages.Sim
         public int calledInHpPercent, calledInCostGold, calledInCooldownTicks, calledInStunTicks;
 
         // The bot.
-        public int botLedgerFromTicks, botReserveGold, botFocusBonus, botPoolUnits;
+        public int botLedgerFromTicks, botReserveGold, botPoolUnits;
         /// <summary>Hero roles, best first, that the bot lets sign a hero's Bargain. The carry never does.</summary>
         public List<string> botSigners;
     }

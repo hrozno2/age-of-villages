@@ -1109,23 +1109,10 @@
     "bankPurseInterestCapGold": [24, 32, 40],
     "bankCampPurse": [60, 90, 120],
     "focusDepthPercent": 150,
-    "callTicks": [450, 300, 600],
-    "callCooldownTicks": [1200, 900, 1800],
-    "callSharedTicks": 300,
-    "telegraphCooldownPercent": [100, 80, 60],
-    "openCallCooldownPercent": 150,
-    "callAnswerHpPercent": [30, 50, 70],
-    "backOffBoldStayPercent": 70,
-    "backOffHoldRange": 3000,
-    "backOffBufferRange": 1500,
     "botStartTick": 1800,
     "botReserveWood": 20,
     "botReserveGold": 50,
     "botTradeAboveGold": 150,
-    "botBossHeroes": 4,
-    "botGroupNeed": 5,
-    "botBackOffHeroes": 3,
-    "botBackOffHpPercent": 40,
     "house": { "id": "meetinghouse", "name": "Meeting House", "category": "Support", "width": 3, "height": 3, "costWood": 60, "costGold": 200, "buildTicks": 180, "hp": 900, "workers": 1, "housing": 0, "requiresTerrain": "", "produces": "", "outputPerMinute": 0, "woodBurnPerMinute": 0, "powerRadius": 0, "growthPoints": 0, "unlocksUnit": "", "isIndustry": false, "requiresPower": false, "towerRange": 0, "towerDamage": 0, "towerCooldownTicks": 0, "modifiers": [], "hallTier": 1 },
     "houseLevelWood": [0, 80, 120], "houseLevelGold": [0, 220, 320], "houseLevelTicks": [0, 300, 450],
     "boons": [
@@ -1133,7 +1120,7 @@
       { "id": "chapel", "name": "Chapel Bell", "text": "More mana for abilities, refilled in town" },
       { "id": "trainingyard", "name": "Drill Yard", "text": "Extra xp, most for heroes behind the team" },
       { "id": "stagecoach", "name": "Relay Horses", "text": "Heroes gallop out of town to their lanes" },
-      { "id": "telegraph", "name": "Telegraph Desk", "text": "Team calls, and the Thunderbird's timer" },
+      { "id": "telegraph", "name": "Telegraph Desk", "text": "The Thunderbird's timer on the map" },
       { "id": "bank", "name": "Strongbox", "text": "Hero purses earn interest, and camp gold" }
     ],
     "botHouseTierTick": 9000
@@ -1591,8 +1578,6 @@
     "botWalls": true,
     "botStartTicks": 4200,
     "botStartTier": 2,
-    "botFocus": "defensive",
-    "botFocusTier": 3,
     "botSafeTiles": 6,
     "botRingGap": 4,
     "botChamfer": 2,
@@ -1683,8 +1668,6 @@
     "botWallStartTicks": 7200,
     "botWallReserveWood": 40,
     "botWallReserveGold": 40,
-    "botFocus": "defensive",
-    "botFocusLevel": 2,
     "botOtherPercent": 50,
     "botOtherTier": 2,
     "botOutposts": 2,
@@ -1697,139 +1680,6 @@
     "millId": "windmill",
     "fieldIds": ["homestead"],
     "boostPercent": [50, 75, 100]
-  },
-  "comps": {
-    "focusMinPoints": 3,
-    "focusLead": 1,
-    "botReserveWood": 20,
-    "botReserveGold": 60,
-    "focuses": [
-      {
-        "id": "defensive", "name": "Defensive",
-        "line": "Turrets and lane towers hit hard; the town holds while the heroes regroup.",
-        "parts": [
-          { "kind": "Building", "ids": ["watchtower", "gatlingtower", "sharpshootertower"], "count": 3, "text": "3 turrets in town" },
-          { "kind": "Building", "ids": ["gatlingtower", "sharpshootertower"], "count": 1, "text": "An upgraded turret" },
-          { "kind": "Research", "id": "reinforcedtowers", "text": "Reinforced lane towers" },
-          { "kind": "Building", "ids": ["generator"], "count": 1, "text": "A Generator (turrets splash)" },
-          { "kind": "TownWall", "level": 2, "text": "Town Wall level 2" }
-        ],
-        "bonuses": [
-          { "kind": "TowerDamage", "percent": 40, "text": "towers +40% damage" },
-          { "kind": "HeroHp", "percent": 10, "text": "heroes +10% health" }
-        ],
-        "botOrder": ["farm", "sawmill", "goldmine", "house", "sawmill", "house", "goldmine", "farm", "sheriff", "house", "watchtower", "smithy", "watchtower", "house", "generator", "watchtower", "windmill", "range", "farm", "watchtower", "house", "sheriff", "watchtower", "market"],
-        "botResearch": ["reinforcedtowers", "coats1", "weapons1", "coats2", "weapons2"],
-        "botUpgrade": "gatlingtower",
-        "noFuse": []
-      },
-      {
-        "id": "siege", "name": "Aggressive",
-        "line": "Ranged creeps and heroes tear down towers; the push comes early and hard.",
-        "parts": [
-          { "kind": "Tokens", "id": "gunslinger", "count": 6, "text": "6 Gunslingers on the board" },
-          { "kind": "Research", "id": "longbarrels", "text": "Long barrels" },
-          { "kind": "Building", "ids": ["smithy"], "count": 1, "text": "A Smithy" },
-          { "kind": "Building", "ids": ["range"], "count": 2, "text": "2 Shooting ranges" }
-        ],
-        "bonuses": [
-          { "kind": "CreepStructure", "percent": 35, "text": "creeps +35% to structures" },
-          { "kind": "HeroStructure", "percent": 25, "text": "heroes +25% to structures" }
-        ],
-        "botOrder": ["farm", "sawmill", "goldmine", "house", "sawmill", "house", "goldmine", "farm", "range", "house", "sawmill", "smithy", "range", "house", "windmill", "farm", "sheriff", "house", "range", "watchtower", "farm", "house", "stable", "market"],
-        "botResearch": ["longbarrels", "weapons1", "weapons2", "weapons3", "coats1"],
-        "botUpgrade": "",
-        "noFuse": ["gunslinger"]
-      },
-      {
-        "id": "sustain", "name": "Healer",
-        "line": "A Saloon and a wall of cheap Deputies keep the heroes alive and fighting.",
-        "parts": [
-          { "kind": "Building", "ids": ["saloon"], "count": 1, "text": "A Saloon" },
-          { "kind": "Tokens", "id": "deputy", "count": 6, "text": "6 Deputies on the board (unfused)" },
-          { "kind": "Research", "id": "tinstars", "text": "Tin stars" },
-          { "kind": "Building", "ids": ["sheriff"], "count": 2, "text": "2 Sheriff's offices" }
-        ],
-        "bonuses": [
-          { "kind": "HeroHp", "percent": 15, "text": "heroes +15% health" },
-          { "kind": "AbilityPower", "percent": 30, "text": "heals and stuns +30%" }
-        ],
-        "botOrder": ["farm", "sawmill", "goldmine", "house", "sawmill", "house", "goldmine", "farm", "sheriff", "house", "saloon", "sheriff", "sawmill", "smithy", "house", "windmill", "farm", "range", "house", "watchtower", "farm", "house", "generator", "watchtower", "market"],
-        "botResearch": ["tinstars", "coats1", "coats2", "weapons1", "coats3"],
-        "botUpgrade": "",
-        "noFuse": ["deputy"]
-      },
-      {
-        "id": "jungle", "name": "Jungle",
-        "line": "Riders and a Market feed the heroes from the camps; levels and gold come quicker.",
-        "parts": [
-          { "kind": "Tokens", "id": "rider", "count": 3, "text": "3 Riders on the board" },
-          { "kind": "Research", "id": "freshhorses", "text": "Fresh horses" },
-          { "kind": "Building", "ids": ["market"], "count": 1, "text": "A Market" },
-          { "kind": "Building", "ids": ["stable"], "count": 1, "level": 1, "text": "A Stable" }
-        ],
-        "bonuses": [
-          { "kind": "CampReward", "percent": 75, "text": "camp xp and gold +75%" },
-          { "kind": "AbilityHaste", "percent": 20, "text": "abilities 20% faster" },
-          { "kind": "HeroDamage", "percent": 10, "text": "hero attacks +10%" }
-        ],
-        "botOrder": ["farm", "sawmill", "goldmine", "house", "sawmill", "house", "goldmine", "farm", "stable", "house", "smithy", "market", "house", "windmill", "sheriff", "farm", "house", "watchtower", "range", "farm", "house", "watchtower"],
-        "botResearch": ["freshhorses", "weapons1", "coats1", "weapons2", "coats2"],
-        "botUpgrade": "",
-        "botLevel": "stable",
-        "noFuse": []
-      }
-    ],
-    "comps": [
-      {
-        "id": "hardriders", "name": "The Hard Riders",
-        "line": "Dive: catch heroes under their own towers and snowball early.",
-        "good": "picking off heroes, minutes 5 to 15", "lacks": "tearing down towers; fades late", "peak": "early",
-        "heroes": [
-          { "hero": "wrangler", "lane": 0, "roams": false },
-          { "hero": "outlaw", "lane": 1, "roams": true },
-          { "hero": "tinkerer", "lane": 1, "roams": false },
-          { "hero": "marshal", "lane": 2, "roams": false },
-          { "hero": "preacher", "lane": 2, "roams": false }
-        ],
-        "best": "jungle", "worst": "defensive",
-        "fit": [ { "focus": "jungle", "percent": 350 }, { "focus": "siege", "percent": 25 }, { "focus": "sustain", "percent": 25 }, { "focus": "defensive", "percent": -200 } ],
-        "signature": [ { "kind": "TowerSoak", "unit": "rider", "text": "Riders draw tower fire off diving heroes" } ],
-        "items": ["spurs", "trailknife", "saddle"]
-      },
-      {
-        "id": "powdergang", "name": "The Powder Gang",
-        "line": "Siege: blow the lane towers down and walk into the hall.",
-        "good": "taking towers, minutes 10 to 20", "lacks": "a jungler and hero kills", "peak": "mid",
-        "heroes": [
-          { "hero": "prospector", "lane": 0, "roams": false },
-          { "hero": "sapper", "lane": 1, "roams": false },
-          { "hero": "tinkerer", "lane": 1, "roams": false },
-          { "hero": "marshal", "lane": 2, "roams": false },
-          { "hero": "sawbones", "lane": 2, "roams": false }
-        ],
-        "best": "siege", "worst": "jungle",
-        "fit": [ { "focus": "siege", "percent": 100 }, { "focus": "defensive", "percent": 75 }, { "focus": "sustain", "percent": 75 }, { "focus": "jungle", "percent": -150 } ],
-        "signature": [ { "kind": "CreepStructure", "unit": "gunslinger", "percent": 20, "text": "Gunslingers +20% more to structures" } ],
-        "items": ["blastingcaps", "dynamite"]
-      },
-      {
-        "id": "revival", "name": "The Revival",
-        "line": "Sustain and teamfight: outlast every brawl, win the late game.",
-        "good": "long fights and holding, minute 20 on", "lacks": "early pressure and burst", "peak": "late",
-        "heroes": [
-          { "hero": "prospector", "lane": 0, "roams": false },
-          { "hero": "wrangler", "lane": 1, "roams": false },
-          { "hero": "outlaw", "lane": 1, "roams": true },
-          { "hero": "preacher", "lane": 2, "roams": false },
-          { "hero": "sawbones", "lane": 2, "roams": false }
-        ],
-        "best": "sustain", "worst": "siege",
-        "fit": [ { "focus": "sustain", "percent": 325 }, { "focus": "defensive", "percent": 75 }, { "focus": "jungle", "percent": 25 }, { "focus": "siege", "percent": -150 } ],
-        "signature": [ { "kind": "Pin", "unit": "deputy", "ticks": 8, "immuneTicks": 60, "text": "Deputies pin enemy heroes in place for the stun" } ],
-        "items": ["horseshoe", "dustercoat", "buffalocoat"]
-      }
-    ]
   },
   "plan": {
     "heroes": [
@@ -2496,7 +2346,7 @@
     "wagon": { "costWood": 0, "costGold": 40, "cooldownTicks": 1200, "hp": 250, "speed": 300, "reach": 1500, "maxTicks": 1500,
       "seekRange": 10000, "raidSeekRange": 20000, "seekHpPercent": 50, "escortPercent": 35 },
     "botWagonMinItems": 3, "botWagonWaitTicks": 450, "botWagonReserveGold": 60, "botSurvivalDeaths": 4,
-    "pick": { "askTicks": 1200, "timeoutTicks": 900, "lockItems": 3, "markItems": 3, "botPickTicks": 1200, "askStaggerTicks": 100, "botWeightBase": 4, "botWeightCompItem": 2, "botWeightHome": 4 },
+    "pick": { "askTicks": 1200, "timeoutTicks": 900, "lockItems": 3, "markItems": 3, "botPickTicks": 1200, "askStaggerTicks": 100, "botWeightBase": 4, "botWeightHome": 4 },
     "paths": [
       { "hero": "marshal", "id": "deadeye", "name": "Deadeye", "kind": "Damage", "home": "range", "items": ["trailknife", "spyglass", "horseshoe", "scope", "pearlgrips", "hangmanrifle"],
         "signature": { "name": "Deadeye", "text": "Fan the hammer hits 5 targets instead of 3", "effects": [{ "kind": "Targets", "mark": 1, "full": 2 }] } },
@@ -2702,8 +2552,6 @@
     "idleGold": 400, "idleSeconds": 30, "shortWood": 150, "shortFood": 100, "blockedSeconds": 12, "chatGapSeconds": 40, "hintLevelsBehind": 2, "hintItemsBehind": 5,
     "levelHelpBuilding": "trainingyard", "levelHelpText": "so lagging heroes earn extra xp",
     "metFlashSeconds": 3,
-    "playHintShowSeconds": 15, "playHintGapSeconds": 10, "enemyCallHintSeconds": 10, "enemyCallHintCooldownSeconds": 45, "bossHintSoonSeconds": 30,
-    "bossHintCooldownSeconds": 120, "callReminderMinute": 8, "callReminderDeathsBehind": 3, "focusHintMinute": 6, "focusHintCooldownSeconds": 180,
     "promptNoSoldiersSeconds": 120, "promptSoldierBuilding": "sheriff", "promptAskSeconds": 45, "promptNoItemsMinute": 6, "promptAgainSeconds": 90
   },
   "summary": {
@@ -3455,15 +3303,15 @@
     "signWaitTicks": 1200,
     "pageTicks": 1800,
     "list": [
-      {"id": "blood", "name": "A Little Blood", "boon": "One hero hits 30% harder.", "price": "That hero loses 1% of its health each second in a fight.", "needsHero": true, "heroDamagePercent": 30, "heroBleedPercent": 1, "botRank": 55, "botFocuses": ["jungle"]},
-      {"id": "procession", "name": "The Long Procession", "boon": "Your waves are 25% larger, at no cost.", "price": "Your towers hit 25% weaker.", "wavePercent": 25, "towerDamagePercent": -25, "botRank": 65, "botFocuses": ["siege"]},
-      {"id": "beast", "name": "A Beast on a String", "boon": "A great beast walks your lane. When it falls, another comes.", "price": "Each time a beast sets out, that wave stays home.", "beast": true, "botRank": 60, "botFocuses": ["siege", "jungle"]},
+      {"id": "blood", "name": "A Little Blood", "boon": "One hero hits 30% harder.", "price": "That hero loses 1% of its health each second in a fight.", "needsHero": true, "heroDamagePercent": 30, "heroBleedPercent": 1, "botRank": 55},
+      {"id": "procession", "name": "The Long Procession", "boon": "Your waves are 25% larger, at no cost.", "price": "Your towers hit 25% weaker.", "wavePercent": 25, "towerDamagePercent": -25, "botRank": 65},
+      {"id": "beast", "name": "A Beast on a String", "boon": "A great beast walks your lane. When it falls, another comes.", "price": "Each time a beast sets out, that wave stays home.", "beast": true, "botRank": 60},
       {"id": "years", "name": "Borrowed Years", "boon": "Your heroes come back 25% sooner.", "price": "Your heroes earn 12% less experience.", "heroRespawnPercent": -25, "heroXpPercent": -12, "botRank": 0},
       {"id": "purse", "name": "The Heavy Purse", "boon": "400 gold, in your hand, now.", "price": "Your fighters cost 20% more.", "goldNow": 400, "fighterCostPercent": 20, "botRank": 30},
-      {"id": "thorns", "name": "The Thorn Fence", "boon": "Your towers hit 30% harder.", "price": "Your fighters have 12% less health.", "towerDamagePercent": 30, "fighterHpPercent": -12, "botRank": 35, "botFocuses": ["defensive"]},
-      {"id": "teeth", "name": "Sharper Teeth", "boon": "Your fighters hit 20% harder.", "price": "Your haulers walk 25% slower.", "fighterDamagePercent": 20, "haulerSpeedPercent": -25, "botRank": 50, "botFocuses": ["siege"]},
-      {"id": "roll", "name": "The Debtors' Roll", "boon": "Each fallen fighter pays 4 more gold.", "price": "Your fighters hit 10% weaker.", "fallenGold": 4, "fighterDamagePercent": -10, "botRank": 40, "botFocuses": ["defensive", "sustain"]},
-      {"id": "study", "name": "Quick Study", "boon": "One hero earns 25% more experience.", "price": "That hero stays down 30% longer when it falls.", "needsHero": true, "heroXpPercent": 25, "heroRespawnPercent": 30, "botRank": 45, "botFocuses": ["sustain"]}
+      {"id": "thorns", "name": "The Thorn Fence", "boon": "Your towers hit 30% harder.", "price": "Your fighters have 12% less health.", "towerDamagePercent": 30, "fighterHpPercent": -12, "botRank": 35},
+      {"id": "teeth", "name": "Sharper Teeth", "boon": "Your fighters hit 20% harder.", "price": "Your haulers walk 25% slower.", "fighterDamagePercent": 20, "haulerSpeedPercent": -25, "botRank": 50},
+      {"id": "roll", "name": "The Debtors' Roll", "boon": "Each fallen fighter pays 4 more gold.", "price": "Your fighters hit 10% weaker.", "fallenGold": 4, "fighterDamagePercent": -10, "botRank": 40},
+      {"id": "study", "name": "Quick Study", "boon": "One hero earns 25% more experience.", "price": "That hero stays down 30% longer when it falls.", "needsHero": true, "heroXpPercent": 25, "heroRespawnPercent": 30, "botRank": 45}
     ],
     "beastUnit": "deputy",
     "beastHp": 1100,
@@ -3485,7 +3333,6 @@
     "calledInStunTicks": 15,
     "botLedgerFromTicks": 1200,
     "botReserveGold": 100,
-    "botFocusBonus": 30,
     "botPoolUnits": 4,
     "botSigners": ["roamer", "diver", "siege", "mage", "healer", "support", "tank"]
   },

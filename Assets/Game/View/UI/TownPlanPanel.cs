@@ -9,7 +9,7 @@ namespace AgeOfVillages.View
 {
     /// <summary>
     /// Loop-town round: the one Town plan checklist. A button at the end of the build bar's tabs ("Town plan 5 of
-    /// 24", hotkey P) opens it over the world above the build dock: the comp's town focus, each hero's likes and sidequest, the sets and the
+    /// 24", hotkey P) opens it over the world above the build dock: each hero's likes and sidequest, the sets and the
     /// neighbour pairs, each line ticked when the town has it. Balance3: each group is one summary line ("Heroes 3 of
     /// 10") until clicked open; inside, the lines still to do come first, cheapest first. A line's hover card gives the
     /// numbers; a click selects the own building or opens its build-menu entry. Closed by default; hidden off the plan (Badlands only). It also
@@ -79,7 +79,7 @@ namespace AgeOfVillages.View
             toggle.Add(icon);
             toggleText = HudArt.Text("Town plan", "town-plan-toggle__text", toggle, "town-plan-summary");
             HudArt.Text("P", "key-badge town-plan-toggle__key", toggle);
-            HoverCard.Attach(toggle, () => new CardInfo { Title = "Town plan", Icon = "plan", Hint = "Press P. Ticks what the town has: the town focus, the heroes' likes and sidequests, sets and neighbours." });
+            HoverCard.Attach(toggle, () => new CardInfo { Title = "Town plan", Icon = "plan", Hint = "Press P. Ticks what the town has: the heroes' likes and sidequests, sets and neighbours." });
             // On the build bar, level with the right end of its tab row (the resource strip has no room at 1366); not in
             // the tab row itself, which holds only the tabs.
             var bar = root.Q("build-bar");

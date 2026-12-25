@@ -25,7 +25,7 @@ namespace AgeOfVillages.View
         WellWash, WellBottle, WellDrink, WellBell, WellHorse, WellPowder, WellWater, GateBuilt, WallPiece,
         Breach, Raised, HallTier, Research, Chop, TreeFall, Pick, Harvest, Shortage,
         TowerAlert, PowerSpike, Purchase, Crafted, PathPicked, Lasso, Whip, Sabre, Keg,
-        Surgery, Coyote, Grizzly, LanternEye, Mudjaw, Hollowback, ObjectiveWon, ObjectiveLost, TeamCall,
+        Surgery, Coyote, Grizzly, LanternEye, Mudjaw, Hollowback, ObjectiveWon, ObjectiveLost,
         PointTaken, MapWarning, Flood, Rockslide, Stampede, IceCrack, LavaBurst, MarshLight, SwitchLever,
         Drums, ThunderFar,
         // The core game's own (recipes in Synth.Core.cs).

@@ -34,7 +34,7 @@ namespace AgeOfVillages.Sim
             public bool Jungle;
             public int[] Hit = new int[8];
             public int HitCount;
-            /// <summary>The caster's AbilityPower comp bonus, in percent (0 without a comp).</summary>
+            /// <summary>The caster's AbilityPower from the town plan, in percent.</summary>
             public int Power;
             /// <summary>The core game (see StreamStats): what the caster's items add to each hit and healing, and what the cast did after resists.</summary>
             [NotSaved] public int Bonus, Landed;
@@ -83,8 +83,7 @@ namespace AgeOfVillages.Sim
                 sc.HitCount = 0;
                 sc.HealCast = false;
                 sc.Jungle = h.Mode == HeroMode.Jungle;
-                sc.Power = TeamComps.Percent(s, h.Owner, TeamComps.AbilityPower);
-                sc.Power += TownPlan.HeroPercent(s, h, TownPlan.AbilityPower); // loop-town: likes, sidequest, sets
+                sc.Power = TownPlan.HeroPercent(s, h, TownPlan.AbilityPower); // loop-town: likes, sidequest, sets
                 sc.Bonus = StreamStats.AbilityBonus(s, d, h);
                 sc.Landed = 0;
                 sc.Range = WeatherSystem.Aims(s, d, a.range);
@@ -101,7 +100,7 @@ namespace AgeOfVillages.Sim
                 }
                 if (sc.HitCount == 0 && dealt == 0 && !HealedAny(sc, a)) continue;
                 any = true;
-                t.AbilityCooldown = TeamComps.Cooldown(s, h.Owner, stats ? StreamStats.Hasted(a.cooldownTicks, StreamStats.Haste(d, h)) : ShopSystem.AbilityCooldown(d, h, a.cooldownTicks));
+                t.AbilityCooldown = stats ? StreamStats.Hasted(a.cooldownTicks, StreamStats.Haste(d, h)) : ShopSystem.AbilityCooldown(d, h, a.cooldownTicks);
                 t.AbilityCooldown = TownPlan.Haste(s, h, t.AbilityCooldown); // loop-town: likes, sidequest
                 SupportSystem.SpendGrit(s, d, h);
                 TeamSystem.NoteDealt(s, hu, stats ? sc.Landed : dealt);

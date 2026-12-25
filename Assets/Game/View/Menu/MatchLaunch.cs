@@ -60,7 +60,6 @@ namespace AgeOfVillages.View
             MatchRunner.StartMission = null;
             OpenLessons = false;
             OpenLan = false;
-            MatchRunner.PinComps = null;
             MenuShot.ForcedSeed = null;
         }
 
@@ -69,7 +68,6 @@ namespace AgeOfVillages.View
         {
             CampaignBattle.Clear();
             SkirmishSetup.Last = null;
-            MatchRunner.PinComps = null;
             MatchRunner.StartLayout = setup.Layout;
             MatchRunner.StartSeed = setup.Seed;
             PendingLoad = null;
@@ -106,7 +104,6 @@ namespace AgeOfVillages.View
             CampaignBattle.Clear();
             LanGame.Clear();
             SkirmishSetup.Last = null;
-            MatchRunner.PinComps = null;
             MatchRunner.StartLayout = null;
             MatchRunner.StartSeed = null;
             MatchRunner.StartMission = id;
@@ -125,13 +122,11 @@ namespace AgeOfVillages.View
         }
 
         /// <summary>
-        /// A match from the skirmish screen: its map and seed, and the posse's comp pinned when one was picked (the
-        /// rival's is drawn). The whole setup, factions and difficulty included, is left in <see cref="SkirmishSetup.Last"/>.
+        /// A match from the skirmish screen: its map and seed. The whole setup, factions and difficulty included, is left in <see cref="SkirmishSetup.Last"/>.
         /// </summary>
         public static void StartSkirmish(SkirmishSetup setup)
         {
             SkirmishSetup.Last = setup.Copy();
-            MatchRunner.PinComps = setup.Comp != null ? new[] { setup.Comp, null } : null;
             StartNew(setup.Layout, setup.Seed);
         }
 

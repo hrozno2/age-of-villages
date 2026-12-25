@@ -125,7 +125,6 @@ namespace AgeOfVillages.Sim
             Siege.Validate(defs, errors); // the final battle
             if (defs.team != null) TeamSystem.Validate(defs, errors);
             if (defs.tech != null) TechSystem.Validate(defs, errors);
-            if (defs.comps != null) TeamComps.Validate(defs, errors);
             if (defs.shop != null) ShopSystem.Validate(defs, errors);
             EconSystem.Validate(defs, errors); // economy catch-up round
             WeatherSystem.Validate(defs, errors); // weather mechanics round

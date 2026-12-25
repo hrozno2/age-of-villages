@@ -79,7 +79,7 @@ namespace AgeOfVillages.View
         public static int PathOrDefault(MatchState s, GameDefs d, HeroState h)
         {
             int k = BuildPaths.ChosenIndex(s, d, h);
-            return k >= 0 ? k : BuildPaths.DefaultFor(s, d, h);
+            return k >= 0 ? k : BuildPaths.DefaultFor(d, h);
         }
 
         /// <summary>

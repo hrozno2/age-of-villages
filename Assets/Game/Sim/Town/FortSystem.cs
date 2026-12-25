@@ -35,8 +35,7 @@ namespace AgeOfVillages.Sim
         public int escortGoldPerMinute, escortDamage, escortDownPercent;
         // The bot (BotWalls, BotHoldings).
         public int botWallStartTicks, botWallReserveWood, botWallReserveGold;
-        public string botFocus;
-        public int botFocusLevel, botOtherPercent, botOtherTier, botOutposts, botOutpostFromTicks, botEscortDrops, botReserveWood, botReserveGold;
+        public int botOtherPercent, botOtherTier, botOutposts, botOutpostFromTicks, botEscortDrops, botReserveWood, botReserveGold;
     }
 
     [Serializable]

@@ -295,7 +295,7 @@ namespace AgeOfVillages.Sim
 
         /// <summary>
         /// A hero with time for it turns aside to a ready well it needs. One that is pulling back does so only for a
-        /// well that heals; one on its way to a siege or a team call (ordered) does not turn aside.
+        /// well that heals; one on its way to a siege (ordered) does not turn aside.
         /// </summary>
         public static bool Steer(MatchState s, GameDefs d, HeroState h, Unit hero, HeroMode best, bool ordered, out Vec2i to)
         {

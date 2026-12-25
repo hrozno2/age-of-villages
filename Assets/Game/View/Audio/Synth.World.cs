@@ -48,7 +48,6 @@ namespace AgeOfVillages.View
                 case Sound.Hollowback: return Stomp(rate, ref r, k);
                 case Sound.ObjectiveWon: return Call(rate, new[] { 196f, 246.94f, 293.66f, 392f }, 0.22f, 2f, k);
                 case Sound.ObjectiveLost: return Call(rate, new[] { 220f, 174.61f, 146.83f }, 0.38f, 2f, k);
-                case Sound.TeamCall: return Call(rate, new[] { 293.66f, 392f }, 0.16f, 0.95f, k);
                 case Sound.PointTaken: return Flag(rate, ref r, k);
                 case Sound.MapWarning: return DrumRoll(rate, ref r, k);
                 case Sound.Flood: return Flood(rate, ref r, k);

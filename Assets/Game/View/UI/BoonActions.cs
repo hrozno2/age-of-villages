@@ -132,11 +132,7 @@ namespace AgeOfVillages.View
                 case SupportSystem.Stagecoach:
                     return "Heroes leaving town ride " + P(r.stagecoachSpeedPercent) + "% faster for " + r.stagecoachGallopTicks / 10 + " s";
                 case SupportSystem.Telegraph:
-                {
-                    var list = r.telegraphCooldownPercent;
-                    int pct = list != null && list.Count > 0 ? list[System.Math.Min(level, list.Count) - 1] : 100;
-                    return "Team calls (Group up, Back off, Thunderbird) at " + pct + "% cooldown; the Thunderbird's timer on the map";
-                }
+                    return "The Thunderbird's timer on the map";
                 case SupportSystem.Bank:
                 {
                     var caps = r.bankPurseInterestCapGold;

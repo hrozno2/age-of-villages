@@ -89,7 +89,7 @@ namespace AgeOfVillages.View
             boundTo = null;
         }
 
-        /// <summary>Raises an event from the view (a team call).</summary>
+        /// <summary>Raises an event from the view (a hero's request, spent land).</summary>
         public void Post(MatchEvent e)
         {
             if (Raised != null) Raised(e);

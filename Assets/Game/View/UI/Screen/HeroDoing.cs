@@ -31,7 +31,7 @@ namespace AgeOfVillages.View
                 case HeroMode.Recall: return RosterStrip.CanBuy(s, d, h) ? "Going shopping" : "Riding home";
                 case HeroMode.Heal: return RosterStrip.CanBuy(s, d, h) ? "Shopping" : "Healing up";
                 case HeroMode.Rotate: return "Joining a fight";
-                case HeroMode.Group: return TeamCalls(s, h) ? "Grouping up" : Sim.Stream.On(s) ? Grouped(HeroNow.Of(s, d, h)) : "Awaiting wave";
+                case HeroMode.Group: return Sim.Stream.On(s) ? Grouped(HeroNow.Of(s, d, h)) : "Awaiting wave";
                 case HeroMode.Jungle: return "Clearing camp";
                 default: return At(s, u.TargetEntityId != 0 ? "Pushing" : "Riding", h.Lane);
             }
@@ -111,8 +111,6 @@ namespace AgeOfVillages.View
             return Geo.DistSq(p, Defence.HallCentre(s, d, owner)) <= r * r;
         }
 
-        static bool TeamCalls(MatchState s, HeroState h) { return Sim.TeamCalls.Running(s, h.Owner, out var call) && call == TeamCallKind.GroupUp; }
-
         // "Fighting North"; on a map with one lane there is no place to name.
         static string At(MatchState s, string verb, int lane)
         {
@@ -121,8 +119,15 @@ namespace AgeOfVillages.View
 
         static int WhereOn(MatchState s, Vec2i p)
         {
-            return s.Map == null || s.Map.Lanes == null || s.Map.Lanes.Length == 0 ? -1
-                : AgeOfVillages.View.TeamCalls.NearestLane(s.Map, new TilePos(p.X / 1000, p.Y / 1000));
+            int best = -1;
+            long bestD = long.MaxValue;
+            for (int l = 0; s.Map != null && s.Map.Lanes != null && l < s.Map.Lanes.Length; l++)
+                foreach (var w in s.Map.Lanes[l].Waypoints)
+                {
+                    long dx = w.X - p.X / 1000, dy = w.Y - p.Y / 1000, dd = dx * dx + dy * dy;
+                    if (dd < bestD) { bestD = dd; best = l; }
+                }
+            return best;
         }
 
         // The ready well a hero is turning aside to: the rules count the ticks it seeks one, and it takes the nearest.

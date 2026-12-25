@@ -12,8 +12,6 @@ namespace AgeOfVillages.Sim
         [SaveDerived] internal Abilities.Scratch Abilities;
         /// <summary>Lane needs, measured each tick before the scorer; derived, left out of the checksum.</summary>
         [SaveDerived] internal LanePressure.Table Pressure;
-        /// <summary>Team comps and town focuses (see <see cref="TeamComps"/>); never null.</summary>
-        public CompState Comp = new CompState();
     }
 
     /// <summary>
@@ -136,7 +134,7 @@ namespace AgeOfVillages.Sim
                 var t = all[i] = new TeamHero { ModeTicks = 10000 };
                 var unit = HeroSystem.HeroUnit(s, h);
                 var squad = Stream.Squad(d, setup, h.Owner); // the core game
-                var slot = squad != null ? squad[h.Slot] : TeamComps.SlotFor(s, d, h.Owner, h.Slot) ?? (table ? roster[h.Slot] : null);
+                var slot = squad != null ? squad[h.Slot] : table ? roster[h.Slot] : null;
                 if (slot != null)
                 {
                     int def = HeroDefIndex(d, slot.hero);
@@ -164,7 +162,6 @@ namespace AgeOfVillages.Sim
         /// <summary>Runs once per tick at this system's place in the tick order (see Match.Tick).</summary>
         internal static void Step(MatchState s, GameDefs d)
         {
-            TeamComps.Step(s, d);
             Abilities.CountDown(s);
             TrackHits(s, d);
             bool lanes = s.Map.Lanes.Length > 0;
@@ -296,7 +293,6 @@ namespace AgeOfVillages.Sim
                 if (Stream.On(s)) h.Add(t.Round);
             }
             foreach (var u in s.Units) h.Add(u.StunTicks);
-            TeamComps.Checksum(s, ref h);
         }
 
         static readonly string[] AbilityKinds = { "Burst", "Hymn", "Chain", "Stun", "Ambush", "Lasso", "Demolish" };

@@ -24,14 +24,13 @@ namespace AgeOfVillages.Sim
     /// <summary>
     /// Hero paths round: the pick's numbers (ticks; items owned of the path). A hero asks when its starter arrives, or at
     /// askTicks + its slot × askStaggerTicks. The bot picks at botPickTicks by a weighted draw over the hero's paths:
-    /// botWeightBase each, botWeightCompItem per item shared with the comp's list, botWeightHome when the town has the
-    /// path's home building or a teammate's path needs it.
+    /// botWeightBase each, botWeightHome when the town has the path's home building or a teammate's path needs it.
     /// </summary>
     [Serializable]
     public class PathPickRules
     {
         public int askTicks, timeoutTicks, lockItems, markItems, botPickTicks, askStaggerTicks;
-        public int botWeightBase, botWeightCompItem, botWeightHome;
+        public int botWeightBase, botWeightHome;
     }
 
     /// <summary>A path's signature: its name, the one line a card shows, and what it changes.</summary>
@@ -393,7 +392,7 @@ namespace AgeOfVillages.Sim
                         }
                         if (sp.AskedAt[slot] >= 0 && s.Tick - sp.AskedAt[slot] >= r.timeoutTicks)
                         {
-                            int k = BuildPaths.DefaultFor(s, d, h);
+                            int k = BuildPaths.DefaultFor(d, h);
                             if (k >= 0) Choose(s, d, sp, h, k, 2);
                             MoraleSystem.PathSaid(s, d, h, true, k);
                         }

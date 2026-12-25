@@ -31,10 +31,6 @@ namespace AgeOfVillages.Sim
         public bool botWalls;
         /// <summary>Balance 2: the bot walls only from this hall tier on (0 or 1: from botStartTicks alone).</summary>
         public int botStartTier;
-        /// <summary>Balance 2: a bot building this focus walls from botFocusTier instead (the Defensive town walls once its
-        /// turrets are up).</summary>
-        public string botFocus;
-        public int botFocusTier;
         public int botStartTicks, botSafeTiles, botRingGap, botChamfer, botTowersPerGate, botReserveWood, botReserveGold, botPiecesPerThink;
     }
 

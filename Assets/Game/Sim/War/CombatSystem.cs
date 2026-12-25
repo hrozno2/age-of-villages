@@ -42,7 +42,6 @@ namespace AgeOfVillages.Sim
 
             RemoveDeadUnits(s, d);
             RemoveDeadBuildings(s, d, hallDef);
-            TeamComps.ApplyPins(s, d);
         }
 
         /// <summary>What a building takes of the damage on it: its kind's share, the Town Wall's shield over the hall and inner towers, the final battle's ward over the city, the core game's University.</summary>
@@ -120,14 +119,13 @@ namespace AgeOfVillages.Sim
             damage = (int)((long)damage * (100 + TeamSystem.AttackBonusPercent(s, d, u)) / 100);
             damage = Camps.BuffDamage(s, d, u, damage, targetUnit < 0);
             damage = MoraleSystem.Damage(s, d, u, damage);
-            damage = TeamComps.AttackDamage(s, u, damage, targetUnit < 0);
+            damage = TownPlan.AttackDamage(s, u, damage, targetUnit < 0);
             int feast = EconSystem.FeastDamagePercent(s, d, u); // loss-feedback round: the feast
             if (feast != 0) damage = (int)((long)damage * (100 + feast) / 100);
             damage = Signatures.BuffDamage(s, u, damage); // hero paths round: Damage buffs
             damage = Bargains.Damage(s, d, u, damage); // peoples round, Hag Covens
             damage = WeatherSystem.RangedDamage(s, d, def, damage); // weather mechanics round: wind spoils shots
             damage = TerrainRules.Footing(s, d, u, def, damage); // hazards round: poor footing on ice
-            if (targetUnit >= 0) TeamComps.NoteHit(s, u, s.Units[targetUnit]);
             if (targetUnit < 0) damage = ShopSystem.StructureDamage(s, d, u, damage);
             if (targetUnit < 0) damage = LaneSystem.LoneHeroDamage(s, d, u, s.Buildings[targetBuilding], damage); // one road: heroes need their soldiers
             int landed;
@@ -298,7 +296,7 @@ namespace AgeOfVillages.Sim
             if (target < 0) { b.RampUnit = 0; return; }
 
             int damage = TownTech.TowerDamage(s, d, b, s.Units[target]);
-            damage = TeamComps.TowerShot(s, b, damage);
+            damage = TownPlan.Scaled(s, b.Owner, TownPlan.TowerDamage, damage);
             damage = Bargains.TowerShot(s, d, b, damage); // peoples round, Hag Covens
             damage = WeatherSystem.TowerDamage(s, damage); // weather mechanics round: wind spoils shots
             b.Cooldown = def.towerCooldownTicks;
@@ -343,7 +341,7 @@ namespace AgeOfVillages.Sim
                 if (dist > rangeSq) continue;
                 // Lower tier shoots first: 0 a marked hero, 1 a creep, 2 an unmarked hero. Watchtowers: all 0, except
                 // a tower that prefers heroes: 0 a hero, 1 a creep.
-                int t = !lane ? (def.towerPrefersHeroes && !e.IsHero ? 1 : 0) : e.IsHero ? (Teams.Of(s, e).AggroTicks > 0 && !TeamComps.Soaked(s, d, b, e) ? 0 : 2) : 1;
+                int t = !lane ? (def.towerPrefersHeroes && !e.IsHero ? 1 : 0) : e.IsHero ? (Teams.Of(s, e).AggroTicks > 0 ? 0 : 2) : 1;
                 if (target >= 0 && (t > tier || (t == tier && (dist > bestDist || (dist == bestDist && e.Id > s.Units[target].Id))))) continue;
                 target = i; bestDist = dist; tier = t;
             }

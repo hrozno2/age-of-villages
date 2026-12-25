@@ -29,7 +29,7 @@ namespace AgeOfVillages.Sim
         public TechState Tech;
         /// <summary>The gathering round's haulers and tallies; empty on maps without resource points.</summary>
         public GatherState Gather = new GatherState();
-        /// <summary>Support round: support buildings, grit and team calls; never null.</summary>
+        /// <summary>Support round: support buildings and grit; never null.</summary>
         public SupportState Support;
         public ShopState Shop;
         /// <summary>Personalities, morale and chat; empty off Badlands.</summary>

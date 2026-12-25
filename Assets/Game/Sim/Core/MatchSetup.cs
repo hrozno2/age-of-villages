@@ -7,13 +7,8 @@ namespace AgeOfVillages.Sim
         public int Seed;
         /// <summary>Heroes per player; below 1 is treated as 1, above <see cref="Teams.MaxSize"/> as that.</summary>
         public int TeamSize = 1;
-        /// <summary>Per player, the comp id to field on Badlands with a team of five (<see cref="TeamComps.Classic"/>: today's
-        /// roster, no comp); null, or a null entry, draws it from the seed.</summary>
-        public string[] Comps;
         /// <summary>campaign-sim: per player, the campaign battle's bonus (see <see cref="MatchBonus"/>); null changes nothing.</summary>
         public MatchBonus[] Bonuses;
-        /// <summary>Team calls work from the first minute, without a Telegraph Office (every skirmish); off: as before.</summary>
-        public bool OpenCalls;
         /// <summary>Races round: per player, the race id it plays (see <see cref="RaceSystem"/>); null, or a null entry, is human.</summary>
         public string[] Races;
         /// <summary>Weather round: the weather id ("clear", "dust", "snow", "heat", "rain", "ash"); null or "clear" leaves the match untouched.</summary>

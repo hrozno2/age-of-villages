@@ -3,9 +3,8 @@ using System.Collections.Generic;
 namespace AgeOfVillages.Sim
 {
     /// <summary>
-    /// Support round: the bot's support buildings and team calls. It builds the buildings of its plan (one focus
-    /// group deep, or one of each group), then raises their levels, and makes team calls once it has a Telegraph
-    /// Office (from the start in a match with open calls). On Badlands only unless forced; <see cref="BuildsSupport"/> turns it off for the harness.
+    /// Support round: the bot's support buildings. It builds the buildings of its plan (one focus group
+    /// deep, or one of each group), then raises their levels. On Badlands only unless forced; <see cref="BuildsSupport"/> turns it off for the harness.
     /// </summary>
     public sealed partial class BotController
     {
@@ -20,8 +19,6 @@ namespace AgeOfVillages.Sim
 
         /// <summary>Whether this bot builds support buildings: true or false forces it; null (default) on Badlands only.</summary>
         public bool? BuildsSupport;
-        /// <summary>Whether it makes team calls (when it has a Telegraph Office). Default true.</summary>
-        public bool MakesCalls = true;
         /// <summary>Its plan, a key of <see cref="SupportPlans"/>; null picks by its build order.</summary>
         public string SupportPlan;
 
@@ -39,11 +36,11 @@ namespace AgeOfVillages.Sim
             return s.Map != null && s.Map.Layout == MapLayout.Badlands;
         }
 
-        // The one entry from Think: build, level, call.
+        // The one entry from Think: build, then level.
         void Support(MatchState s, GameDefs d, List<Command> output)
         {
             if (!SupportOn(s) || d.support == null) return;
-            if (SupportSystem.HouseOn(s, d)) { HouseSupport(s, d, output); if (MakesCalls) Call(s, d, output); return; }
+            if (SupportSystem.HouseOn(s, d)) { HouseSupport(s, d, output); return; }
             var r = d.support;
             var p = s.Players[player];
             var plan = SupportPlans[SupportPlanName];
@@ -101,11 +98,9 @@ namespace AgeOfVillages.Sim
                         placing = true;
                         break;
                     }
-
-            if (MakesCalls) Call(s, d, output);
         }
 
-        // Meeting House round: build the house, pick boons that fit the drawn comp, raise its levels (buying the hall
+        // Meeting House round: build the house, pick boons, raise its levels (buying the hall
         // tier a level needs from botHouseTierTick), keep it staffed.
         void HouseSupport(MatchState s, GameDefs d, List<Command> output)
         {
@@ -157,22 +152,18 @@ namespace AgeOfVillages.Sim
         }
 
         /// <summary>
-        /// The boon this bot picks next: the free boon whose focus its drawn comp fits best (TeamComps.Fit on the old
-        /// building's focus tag), ties by its support plan's order, then by the boons' order. -1 when all are taken.
+        /// The boon this bot picks next: the free boon its heroes like best, ties by its support plan's order, then by the
+        /// boons' order. -1 when all are taken.
         /// </summary>
         public int BestBoon(MatchState s, GameDefs d)
         {
-            var comp = TeamComps.CompOf(s, d, player);
             var plan = SupportPlans[SupportPlanName];
             var picks = SupportSystem.Picks(s, player);
             int best = -1, bestFit = int.MinValue, bestRank = int.MaxValue;
             for (int k = 0; k < SupportSystem.Ids.Length; k++)
             {
                 if (picks.Contains(k)) continue;
-                int def = DefIndex.Building(d, SupportSystem.Ids[k]);
-                int f = def >= 0 ? TeamComps.TagFocus(d, def) : -1;
-                int fit = comp != null && f >= 0 ? TeamComps.Fit(comp, d.comps.focuses[f].id) : 100;
-                fit += BoonLikeScore(s, d, SupportSystem.Ids[k]); // loop-town: boons the heroes like
+                int fit = BoonLikeScore(s, d, SupportSystem.Ids[k]); // loop-town: boons the heroes like
                 int rank = System.Array.IndexOf(plan, SupportSystem.Ids[k]);
                 if (rank < 0) rank = plan.Length + k;
                 if (fit > bestFit || (fit == bestFit && rank < bestRank)) { best = k; bestFit = fit; bestRank = rank; }
@@ -232,41 +223,6 @@ namespace AgeOfVillages.Sim
             for (int i = 0; i < s.Buildings.Count; i++)
                 if (s.Buildings[i].Owner == player && s.Buildings[i].Def == def && s.Buildings[i].Hp > 0) return true;
             return false;
-        }
-
-        // Back off when many heroes are hurt; the Thunderbird when enough would answer; Group up on the lane in most need.
-        void Call(MatchState s, GameDefs d, List<Command> output)
-        {
-            var r = d.support;
-            if (!TeamCalls.Allowed(s, d, player)) return;
-            if (TeamCalls.Running(s, player, out _)) return;
-            int hurt = 0, fit = 0, first = Teams.First(s, player);
-            for (int slot = 0; slot < s.TeamSize; slot++)
-            {
-                var hu = HeroSystem.HeroUnit(s, s.Heroes[first + slot]);
-                if (hu == null) continue;
-                long pct = (long)hu.Hp * 100 / System.Math.Max(1, hu.MaxHp);
-                if (pct < r.botBackOffHpPercent) hurt++;
-                if (pct >= 60) fit++;
-            }
-            if (hurt >= r.botBackOffHeroes && TeamCalls.Check(s, d, player, TeamCallKind.BackOff, 0) == CallResult.Ok)
-            {
-                output.Add(new TeamCall { Player = player, Call = TeamCallKind.BackOff });
-                return;
-            }
-            if (fit >= r.botBossHeroes && TeamCalls.Check(s, d, player, TeamCallKind.Thunderbird, 0) == CallResult.Ok)
-            {
-                output.Add(new TeamCall { Player = player, Call = TeamCallKind.Thunderbird });
-                return;
-            }
-            int best = -1, bestNeed = r.botGroupNeed - 1;
-            for (int lane = 0; lane < s.Map.Lanes.Length; lane++)
-            {
-                int need = TeamSystem.LaneNeed(s, player, lane);
-                if (need > bestNeed) { best = lane; bestNeed = need; }
-            }
-            if (best >= 0 && TeamCalls.Check(s, d, player, TeamCallKind.GroupUp, best) == CallResult.Ok)
-                output.Add(new TeamCall { Player = player, Call = TeamCallKind.GroupUp, Lane = best });
         }
     }
 }

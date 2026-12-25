@@ -252,12 +252,6 @@ namespace AgeOfVillages.Sim
         public string levelHelpBuilding, levelHelpText;
         /// <summary>A met hero need flashes on its card this long.</summary>
         public int metFlashSeconds;
-        /// <summary>Glue round (PlayHints): a moment's hint line shows this long, then the line stays quiet playHintGapSeconds;
-        /// an enemy call is news for enemyCallHintSeconds; the Thunderbird hint comes bossHintSoonSeconds before it rises;
-        /// the once-a-match call reminder from callReminderMinute when the side has callReminderDeathsBehind more hero
-        /// deaths (or the enemy took the Thunderbird); the off-focus hint from focusHintMinute. Each kind's cooldown.</summary>
-        public int playHintShowSeconds, playHintGapSeconds, enemyCallHintSeconds, enemyCallHintCooldownSeconds, bossHintSoonSeconds,
-            bossHintCooldownSeconds, callReminderMinute, callReminderDeathsBehind, focusHintMinute, focusHintCooldownSeconds;
         /// <summary>Loss-feedback round (HeroPrompt, Badlands): an empty wave marched and no soldier building stands
         /// promptNoSoldiersSeconds into the match (its fix builds promptSoldierBuilding); a hero has waited on a building
         /// promptAskSeconds; no hero item by minute promptNoItemsMinute while the enemy's have some. A dismissed prompt

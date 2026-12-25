@@ -36,7 +36,7 @@ namespace AgeOfVillages.View
             }
             var r = defs.siege;
             string level = r == null || string.IsNullOrEmpty(r.cityBotLevel) ? null : r.cityBotLevel;
-            return new MatchSession(layout, seed, r == null ? MatchSession.DefaultTeamSize(layout) : r.teamSize, humanPlayer, defs, MatchRunner.PinComps,
+            return new MatchSession(layout, seed, r == null ? MatchSession.DefaultTeamSize(layout) : r.teamSize, humanPlayer, defs,
                 plan.Bonuses, factions: plan.Factions, botLevel: level, races: plan.Races, weather: campaign ? Weather(defs, battle) : null,
                 mission: campaign ? battle.MatchMission(0) : null); // the towns under the Banner are side 0, the city side 1
         }

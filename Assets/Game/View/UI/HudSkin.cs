@@ -23,7 +23,7 @@ namespace AgeOfVillages.View
         static readonly string[] Planks =
         {
             "score-header", "minimap", "resource-strip", "build-dock", "army-column", "shop-panel", "hero-panel",
-            "town-drawer", "team-calls", "stats-board", "town-plan", "scoreboard", "hover-card", PathPicker.RegionName,
+            "town-drawer", "stats-board", "town-plan", "scoreboard", "hover-card", PathPicker.RegionName,
         };
 
         static bool still;

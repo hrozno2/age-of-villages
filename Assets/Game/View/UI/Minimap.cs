@@ -8,9 +8,8 @@ namespace AgeOfVillages.View
     /// <summary>
     /// HUD v2: the map sits bottom left; heroes are 14 px heads (a ring for your side, a square for theirs, hidden while
     /// dead), lane towers 12 px glyphs that grey out with a cross when they fall, camps a tent with a bone ring filling
-    /// while they respawn, the Thunderbird pit a bird (brass while up) with its timer; team calls are pins with the
-    /// call's glyph and one expanding ring; Alt+click raises <see cref="AltClicked"/> (a call there); the camera frame
-    /// is cream. Colours follow <see cref="HudArt"/> (yours orange, theirs sky blue, neutral bone).
+    /// while they respawn, the Thunderbird pit a bird (brass while up) with its timer; the camera frame is
+    /// cream. Colours follow <see cref="HudArt"/> (yours orange, theirs sky blue, neutral bone).
     /// The minimap in the HUD's top-left corner (Hud.uxml "minimap"). A terrain layer (ground, forest, fertile soil,
     /// gold veins, the roads, both build zones outlined) is a texture made once per map; over it, redrawn a few times
     /// a second from the match state, buildings as team-coloured squares (town halls larger), units as dots, capture
@@ -59,12 +58,6 @@ namespace AgeOfVillages.View
         readonly Vector3[] pingAt = new Vector3[MaxPings];
         readonly float[] pingTime = new float[MaxPings];
         int pingNext;
-        const float CallSeconds = 4f;
-        readonly Vector3[] callAt = new Vector3[MaxPings];
-        readonly float[] callTime = new float[MaxPings];
-        readonly VisualElement[] callPins = new VisualElement[MaxPings];
-        readonly string[] callGlyph = new string[MaxPings];
-        int callNext;
         readonly List<VisualElement> heads = new List<VisualElement>();
         readonly List<string> headFace = new List<string>();
         readonly List<VisualElement> towerMarks = new List<VisualElement>();
@@ -93,9 +86,6 @@ namespace AgeOfVillages.View
 
         /// <summary>How many under-attack markers are showing.</summary>
         public int LiveAlerts { get { return alertsLive; } }
-
-        /// <summary>Alt+click on the map: the ground point, for a team call there.</summary>
-        public event System.Action<Vector3> AltClicked;
 
         // The core game's minimap: a touch more colour (Unlit, DrawEdge).
         readonly bool tinted;
@@ -136,14 +126,6 @@ namespace AgeOfVillages.View
             glyphs = new VisualElement { name = "minimap-glyphs", pickingMode = PickingMode.Ignore };
             glyphs.AddToClassList("minimap__layer");
             map.Add(glyphs);
-            for (int i = 0; i < MaxPings; i++)
-            {
-                var pin = new VisualElement { pickingMode = PickingMode.Ignore };
-                pin.AddToClassList("minimap__pin");
-                pin.AddToClassList("hidden");
-                glyphs.Add(pin);
-                callPins[i] = pin;
-            }
             // The alert layer: the last child, so it draws over the heads and everything else.
             alertLayer = new VisualElement { name = "minimap-alerts", pickingMode = PickingMode.Ignore };
             alertLayer.AddToClassList("minimap__layer");
@@ -245,20 +227,6 @@ namespace AgeOfVillages.View
             }
         }
 
-        /// <summary>A team call: a pin with the call's glyph and one expanding ring, for 4 s.</summary>
-        public void PingCall(Vector3 world, string glyphClass)
-        {
-            int i = callNext;
-            callNext = (callNext + 1) % MaxPings;
-            callAt[i] = world;
-            callTime[i] = ViewClock.Time;
-            if (callGlyph[i] != null) callPins[i].RemoveFromClassList(callGlyph[i]);
-            callGlyph[i] = glyphClass;
-            callPins[i].AddToClassList(glyphClass);
-            callPins[i].RemoveFromClassList("hidden");
-            marksAt = -1f;
-        }
-
         public void Update(Match m, Camera camera)
         {
             var s = m.State;
@@ -322,12 +290,6 @@ namespace AgeOfVillages.View
         {
             if (e.button == 1 && runner.Match != null) StreamControls.NobodyIsSteered(runner.Match.State);
             if (e.button != 0) return;
-            if (e.altKey)
-            {
-                if (AltClicked != null && runner.Match != null) AltClicked(ToWorld(e.localPosition));
-                e.StopPropagation();
-                return;
-            }
             dragPointer = e.pointerId;
             map.CapturePointer(e.pointerId);
             LookAt(e.localPosition);
@@ -905,7 +867,7 @@ namespace AgeOfVillages.View
                 {
                     bossTime = new Label { name = "minimap-boss-time", pickingMode = PickingMode.Ignore };
                     bossTime.AddToClassList("minimap__boss-time");
-                    glyphs.Insert(glyphs.IndexOf(callPins[0]), bossTime); // under the pins and the heads
+                    glyphs.Insert(0, bossTime); // under the heads
                 }
                 // wiring: the timer needs a working Telegraph Office (where the match has support buildings).
                 bool wired = SupportSystem.Side(s, me) == null || SupportSystem.Has(s, d, me, SupportSystem.Telegraph);
@@ -918,15 +880,6 @@ namespace AgeOfVillages.View
                 }
             }
             if (bossTime != null && nCamps == 0) bossTime.AddToClassList("hidden");
-
-            // Call pins: up for 4 s.
-            float now = ViewClock.Time;
-            for (int i = 0; i < MaxPings; i++)
-            {
-                bool live = callTime[i] > 0f && now - callTime[i] <= CallSeconds;
-                callPins[i].EnableInClassList("hidden", !live);
-                if (live) Put(callPins[i], ToMinimap(callAt[i]) + new Vector2(0f, -8f), 16f);
-            }
 
             // Alert markers follow the map's size.
             if (alertsLive > 0)
@@ -1206,17 +1159,6 @@ namespace AgeOfVillages.View
                 p.lineWidth = 2.5f;
                 p.BeginPath();
                 p.Arc(ToMinimap(pingAt[i]), (2f + f * 7f) * px, 0f, 360f);
-                p.Stroke();
-            }
-            for (int i = 0; i < MaxPings; i++)
-            {
-                float age = now - callTime[i];
-                if (callTime[i] <= 0f || age < 0f || age > CallSeconds) continue;
-                float f = Mathf.Repeat(age, 1.3f) / 1.3f;
-                p.strokeColor = new Color(HudArt.Ally.r, HudArt.Ally.g, HudArt.Ally.b, 1f - f);
-                p.lineWidth = 2f;
-                p.BeginPath();
-                p.Arc(ToMinimap(callAt[i]), 5f + f * 12f, 0f, 360f);
                 p.Stroke();
             }
         }

@@ -9,11 +9,9 @@ namespace AgeOfVillages.Sim
     public enum BotWallMode : byte { Default, Off, Ring, Spend }
 
     /// <summary>
-    /// The bot's Town Wall (town-wall round). Ring: it buys the Town Wall (FortSystem) from fort.botWallStartTicks, a town
-    /// building the fort.botFocus focus at any hall tier and any other once its hall reaches fort.botOtherTier, and
-    /// upgrades it to fort.botFocusLevel (that focus) or keeps level 1; it repairs once a fifth of the ring's health is
-    /// gone. It keeps fort.botWallReserveWood / Gold in stock. Default: the botFocus town always walls, any other only
-    /// when its roll (from the bot's seed) is under fort.botOtherPercent. Spend: from the same tick it banks the price
+    /// The bot's Town Wall (town-wall round). Ring: it buys the Town Wall (FortSystem) from fort.botWallStartTicks, once its
+    /// hall reaches fort.botOtherTier, and keeps it at level 1; it repairs once a fifth of the ring's health is gone. It
+    /// keeps fort.botWallReserveWood / Gold in stock. Default: a town walls only when its roll (from the bot's seed) is under fort.botOtherPercent. Spend: from the same tick it banks the price
     /// and spends it on watchtower upgrades and military levels instead (see <see cref="SpendThink"/>). Commands only.
     /// The standard ring (<see cref="StandardPlan"/>) is the one the Town Wall raises.
     /// </summary>
@@ -22,10 +20,7 @@ namespace AgeOfVillages.Sim
         /// <summary>Set by the harness to force a mode; Default follows the defs.</summary>
         public BotWallMode Mode;
 
-        /// <summary>Balance 2: the focus the bot builds (set by BotController each think), null for the generic way.</summary>
-        public string Focus;
-
-        /// <summary>0..99 from the bot's seed: under fort.botOtherPercent, a town without the wall focus walls too.</summary>
+        /// <summary>0..99 from the bot's seed: under fort.botOtherPercent the town walls.</summary>
         public int Roll;
 
         struct Piece { [SaveDef(DefList.Building)] public int Def; public TilePos At; }
@@ -48,22 +43,17 @@ namespace AgeOfVillages.Sim
             if (!FortSystem.Active(s, d) || d.walls == null) return BotWallMode.Off;
             if (Mode != BotWallMode.Default) return Mode;
             if (!d.walls.botWalls) return BotWallMode.Off;
-            return WallFocus(d) || Roll < d.fort.botOtherPercent ? BotWallMode.Ring : BotWallMode.Off;
+            return Roll < d.fort.botOtherPercent ? BotWallMode.Ring : BotWallMode.Off;
         }
 
         /// <summary>What a bot that will wall its town keeps in stock for the first wall while it has none.</summary>
         internal TechPrice Saving(MatchState s, GameDefs d, int player)
         {
             if (ModeIn(s, d) != BotWallMode.Ring || s.Tick < d.fort.botWallStartTicks || FortSystem.Side(s, player).Level > 0) return default;
-            if (!WallFocus(d) && TownTech.HallTier(s, player) < d.fort.botOtherTier) return default;
+            if (TownTech.HallTier(s, player) < d.fort.botOtherTier) return default;
             var price = FortSystem.LevelPrice(d, 1);
             return new TechPrice { Wood = price.Wood + d.fort.botWallReserveWood, Gold = price.Gold + d.fort.botWallReserveGold };
         }
-
-        bool WallFocus(GameDefs d) { return !string.IsNullOrEmpty(Focus) && Focus == d.fort.botFocus; }
-
-        /// <summary>The Town Wall level this bot builds up to.</summary>
-        public int TargetLevel(GameDefs d) { return WallFocus(d) ? d.fort.botFocusLevel : 1; }
 
         public void Think(int player, Match m, List<Command> output)
         {
@@ -71,13 +61,14 @@ namespace AgeOfVillages.Sim
             var d = m.Defs;
             var mode = ModeIn(s, d);
             if (mode == BotWallMode.Off || s.Tick < d.fort.botWallStartTicks) return;
-            if (!WallFocus(d) && TownTech.HallTier(s, player) < d.fort.botOtherTier) return;
+            if (TownTech.HallTier(s, player) < d.fort.botOtherTier) return;
             if (mode == BotWallMode.Spend)
             {
                 if (!budgeted)
                 {
                     budgeted = true;
-                    for (int l = 1; l <= TargetLevel(d); l++) { var lp = FortSystem.LevelPrice(d, l); planWood += lp.Wood; planGold += lp.Gold; }
+                    var first = FortSystem.LevelPrice(d, 1);
+                    planWood = first.Wood; planGold = first.Gold;
                 }
                 SpendThink(s, d, player, output);
                 return;
@@ -91,11 +82,6 @@ namespace AgeOfVillages.Sim
                 if (FortSystem.CheckBuy(s, d, player) == FortResult.Ok && wood >= price.Wood * 1000L && gold >= price.Gold * 1000L)
                     output.Add(new BuyTownWall { Player = player });
                 return;
-            }
-            if (f.Level < TargetLevel(d) && FortSystem.CheckUpgrade(s, d, player) == FortResult.Ok)
-            {
-                var price = FortSystem.LevelPrice(d, f.Level + 1);
-                if (wood >= price.Wood * 1000L && gold >= price.Gold * 1000L) { output.Add(new UpgradeTownWall { Player = player }); return; }
             }
             if (f.Raise >= f.Ring.Count && f.Ring.Count > 0)
             {

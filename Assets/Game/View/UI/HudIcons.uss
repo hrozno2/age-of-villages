@@ -24,10 +24,7 @@
 .icon-f-def { background-image: url("project://database/Assets/Game/View/Art/Icons/f-def.png"); -unity-background-scale-mode: scale-to-fit; }
 .icon-f-heal { background-image: url("project://database/Assets/Game/View/Art/Icons/f-heal.png"); -unity-background-scale-mode: scale-to-fit; }
 .icon-f-jungle { background-image: url("project://database/Assets/Game/View/Art/Icons/f-jungle.png"); -unity-background-scale-mode: scale-to-fit; }
-.icon-g-back { background-image: url("project://database/Assets/Game/View/Art/Icons/g-back.png"); -unity-background-scale-mode: scale-to-fit; }
-.icon-g-boss { background-image: url("project://database/Assets/Game/View/Art/Icons/g-boss.png"); -unity-background-scale-mode: scale-to-fit; }
 .icon-g-guard { background-image: url("project://database/Assets/Game/View/Art/Icons/g-guard.png"); -unity-background-scale-mode: scale-to-fit; }
-.icon-g-push { background-image: url("project://database/Assets/Game/View/Art/Icons/g-push.png"); -unity-background-scale-mode: scale-to-fit; }
 .icon-i-alert { background-image: url("project://database/Assets/Game/View/Art/Icons/i-alert.png"); -unity-background-scale-mode: scale-to-fit; }
 .icon-i-assist { background-image: url("project://database/Assets/Game/View/Art/Icons/i-assist.png"); -unity-background-scale-mode: scale-to-fit; }
 .icon-i-boss { background-image: url("project://database/Assets/Game/View/Art/Icons/i-boss.png"); -unity-background-scale-mode: scale-to-fit; }

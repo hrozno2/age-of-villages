@@ -102,25 +102,6 @@ static class Program
         }
 
         Console.WriteLine();
-        Console.WriteLine("== Comps (team drawn per side; town wants met and lost; town focus changes)");
-        bool anyComp = false;
-        foreach (var e in ev)
-        {
-            string k = S(e, "e"), line = null;
-            switch (k)
-            {
-                case "comp": line = "p" + I(e, "p") + " fields " + S(e, "name") + " (" + S(e, "heroes") + "); best town " + S(e, "best") + ", worst " + S(e, "worst"); break;
-                case "want_met": line = "p" + I(e, "p") + " has " + S(e, "want") + " [" + S(e, "focus") + "]"; break;
-                case "want_lost": line = "p" + I(e, "p") + " lost " + S(e, "want") + " [" + S(e, "focus") + "]"; break;
-                case "focus": line = "p" + I(e, "p") + " town focus is now " + S(e, "focus"); break;
-            }
-            if (line == null) continue;
-            anyComp = true;
-            Console.WriteLine("  " + Clock(I(e, "t")).PadLeft(6) + "  " + line);
-        }
-        if (!anyComp) Console.WriteLine("  (no comps in this match)");
-
-        Console.WriteLine();
         Console.WriteLine("== What you did (human-side commands; buildings finished)");
         var skip = new HashSet<string> { "SetBoardSlot", "SetTarget", "Trade", "SetHeroFocus", "SetHeroStance", "AutoWorkers", "SetWorkers", "MoveBoardToken" };
         var counts = new SortedDictionary<string, int>();
@@ -246,14 +227,12 @@ static class Program
             ", p1 " + ev.Count(e => S(e, "e") == "wave" && I(e, "p") == 1) + ". Abilities fired: " + ev.Count(e => S(e, "e") == "ability") + ".");
 
         Console.WriteLine();
-        Console.WriteLine("== Support (buildings by focus, team calls and who answered, grit refills)");
+        Console.WriteLine("== Support (buildings by focus, grit refills)");
         for (int p = 0; p < 2; p++)
         {
             int pp = p;
             var built = ev.Where(e => S(e, "e") == "support_built" && I(e, "p") == pp).Select(e => S(e, "def") + " (" + S(e, "focus") + ") " + Clock(I(e, "t"))).ToList();
-            var calls = ev.Where(e => S(e, "e") == "call" && I(e, "p") == pp).ToList();
             Console.WriteLine("  p" + p + " built: " + (built.Count > 0 ? string.Join(", ", built) : "none"));
-            Console.WriteLine("  p" + p + " calls: " + calls.Count + (calls.Count > 0 ? " — " + string.Join(", ", calls.Select(e => Clock(I(e, "t")) + " " + S(e, "call") + (S(e, "call") == "GroupUp" ? " lane " + I(e, "lane") : "") + " (" + I(e, "answered") + " answered)")) : ""));
             Console.WriteLine("  p" + p + " grit refills: " + ev.Count(e => S(e, "e") == "grit_refill" && I(e, "p") == pp) + ", abilities fired: " + ev.Count(e => S(e, "e") == "ability" && I(e, "p") == pp));
         }
     }

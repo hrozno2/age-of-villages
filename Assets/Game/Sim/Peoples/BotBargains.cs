@@ -44,8 +44,7 @@ namespace AgeOfVillages.Sim
         {
             var b = d.bargains.list[bargain];
             if (b.botRank <= 0 || PricesTheTeam(b)) return 0;
-            var focus = TeamComps.FocusOf(s, d, player);
-            return b.botRank + (focus != null && b.botFocuses != null && b.botFocuses.Contains(focus.id) ? d.bargains.botFocusBonus : 0);
+            return b.botRank;
         }
 
         /// <summary>Whether every hero of the team, its carry too, would pay for it.</summary>

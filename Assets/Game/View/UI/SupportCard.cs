@@ -122,7 +122,7 @@ namespace AgeOfVillages.View
                         + Perk(r.trainingAllXpPerMinute) + bonus;
                 case SupportSystem.Stagecoach:
                     return "Heroes leave town " + Perk(r.stagecoachSpeedPercent) + "% faster for " + r.stagecoachGallopTicks / 10 + " s" + bonus;
-                case SupportSystem.Telegraph: return (s.Support.OpenCalls ? "Quicker team calls" : "Unlocks team calls") + "; shows the Thunderbird's timer";
+                case SupportSystem.Telegraph: return "Shows the Thunderbird's timer on the map";
                 case SupportSystem.Bank:
                     return "Heroes' purses earn " + Perk(r.bankPurseInterestPercent) + "% a minute for the Hero Shop; "
                         + Perk(r.bankCampPurse) + " gold per camp to heroes in the jungle" + bonus;

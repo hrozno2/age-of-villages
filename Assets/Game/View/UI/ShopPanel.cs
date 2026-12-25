@@ -417,13 +417,11 @@ namespace AgeOfVillages.View
             Craft(step);
         }
 
-        /// <summary>A hero's build as the path shows it: its comp's items, then its role's list, each once.</summary>
+        /// <summary>A hero's build as the path shows it: its role's list, each once.</summary>
         public static List<int> BuildPath(MatchState s, GameDefs d, HeroState h)
         {
             var path = new List<int>();
             if (h == null || d.shop == null || d.heroes == null || h.Def < 0 || h.Def >= d.heroes.Count) return path;
-            var comp = TeamComps.CompOf(s, d, h.Owner);
-            if (comp != null && comp.items != null) foreach (var id in comp.items) Push(d, path, id);
             string role = d.heroes[h.Def].role;
             if (d.shop.wishLists != null)
                 foreach (var wl in d.shop.wishLists)

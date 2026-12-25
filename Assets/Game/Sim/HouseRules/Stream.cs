@@ -160,21 +160,16 @@ namespace AgeOfVillages.Sim
         static bool Trains(GameDefs d, int def) { return !string.IsNullOrEmpty(d.buildings[def].unlocksUnit); }
 
         /// <summary>
-        /// The five heroes a side plays with: the squad the setup names, else one of stream.squads by the seed; null without any.
+        /// The five heroes a side plays with: one of stream.squads by the seed; null without any.
         /// On two trails two heroes hold each and the fifth roams: three on one took the enemy's tower before the first soldiers came.
         /// </summary>
         internal static List<RosterSlot> Squad(GameDefs d, MatchSetup setup, int side)
         {
             var squads = On(setup) ? d.houseRules.stream.squads : null;
             if (squads == null || squads.Count == 0 || Teams.Clamp(setup.TeamSize) != Teams.MaxSize) return null;
-            var squad = setup.Comps != null && side < setup.Comps.Length ? squads.Find(q => q.id == setup.Comps[side]) : null;
-            if (squad == null)
-            {
-                var rng = new SimRandom(unchecked((uint)setup.Seed * 2654435761u ^ (uint)(side + 1) * 0x9E3779B9u));
-                rng.Next(7);
-                squad = squads[rng.Next(squads.Count)];
-            }
-            var five = squad.heroes;
+            var rng = new SimRandom(unchecked((uint)setup.Seed * 2654435761u ^ (uint)(side + 1) * 0x9E3779B9u));
+            rng.Next(7);
+            var five = squads[rng.Next(squads.Count)].heroes;
             if (setup.Map.Lanes.Length != 2) return five;
             var split = new List<RosterSlot>();
             foreach (var h in five) split.Add(new RosterSlot { hero = h.hero, lane = h.lane / 2 * 2, roams = split.Count == (five[1].roams ? 1 : 2) });

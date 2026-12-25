@@ -53,7 +53,7 @@
 /* ================= States: every button-like thing ================= */
 
 .trade-button, .bar-trade__button, .build-button, .build-tab, .menu-button, .path-card, .path-tab, .roster-tile,
-.roster-path, .shop-path-row, .target-button, .hero-button, .action-button, .call-button, .town-plan-toggle,
+.roster-path, .shop-path-row, .target-button, .hero-button, .action-button, .town-plan-toggle,
 .shop-item__button, .workers-button, .builder-toggle, .roster-need__button, .hero-prompt__close, .tape--link {
     transition-property: background-color, border-color, scale, translate, opacity, color;
     transition-duration: 0.12s, 0.12s, 0.09s, 0.09s, 0.15s, 0.12s;
@@ -68,7 +68,7 @@
 
 .trade-button:active, .bar-trade__button:active, .build-button:active, .build-tab:active, .menu-button:active,
 .path-card:active, .path-tab:active, .roster-tile:active, .shop-path-row:active, .target-button:active,
-.hero-button:active, .action-button:active, .call-button:active, .shop-item__button:active, .workers-button:active,
+.hero-button:active, .action-button:active, .shop-item__button:active, .workers-button:active,
 .roster-need__button:active, .town-plan-toggle:active {
     scale: 0.96 0.96;
 }
@@ -90,7 +90,7 @@
 .hud--still .trade-button, .hud--still .bar-trade__button, .hud--still .build-button, .hud--still .build-tab,
 .hud--still .menu-button, .hud--still .path-card, .hud--still .path-tab, .hud--still .roster-tile,
 .hud--still .roster-path, .hud--still .shop-path-row, .hud--still .target-button, .hud--still .hero-button,
-.hud--still .action-button, .hud--still .call-button, .hud--still .path-picker, .hud--still .end-card,
+.hud--still .action-button, .hud--still .path-picker, .hud--still .end-card,
 .hud--still .pause-card, .hud--still .stat__value {
     transition-duration: 0s;
 }
@@ -466,9 +466,7 @@
 .poster__title { color: var(--ink); }
 .poster__sub { color: var(--ink-dim); -unity-font-style: bold; }
 
-/* Team calls and the army's target buttons: the same plate, hover and press as every other HUD button. */
-.call-button { background-color: var(--plate); border-color: var(--brass-dark); border-top-color: var(--hairline); border-radius: var(--radius); }
-.call-button:hover { background-color: var(--plate-hover); border-color: var(--brass-light); }
+/* The army's target buttons: the same plate, hover and press as every other HUD button. */
 .target-button { border-radius: var(--radius); }
 .board-open { border-radius: var(--radius); }
 .board-open:hover { background-color: var(--plate-hover); }
@@ -482,8 +480,6 @@
 #board-mount .board__caption, #board-mount .caption { margin-top: 1px; margin-bottom: 1px; }
 .stats-section__title { margin-bottom: 0; }
 .stats-sub { margin-top: 2px; }
-#stats-board .comp-readout { margin: 0 0 1px 0; }
-#team-column > .comp-readout { padding-top: 5px; padding-bottom: 5px; }
 .info-card__caption { margin: 0 0 2px 0; }
 .town-plan__group { margin: 4px 0 2px 0; }
 .hero-panel__stats { margin: 4px 0 4px 0; }
@@ -494,8 +490,6 @@
 .hero-button { padding: 1px 6px; }
 .target-button__key { padding: 0 3px; margin-top: -1px; margin-bottom: -1px; }
 #build-bar .build-tab__key { margin-top: -1px; margin-bottom: -1px; }
-/* The old comp panel's wrapped lines stay at their measured size (under the floor) until the board is re-measured. */
-.comp-panel__line, .comp-panel__dim, .comp-panel__focus, .comp-panel__want, .comp-panel__enemy { font-size: 11px; }
 
 /* The path pick: its kind tags and notes grew to 13 px; the cards give the height back. */
 .path-card { padding: 6px 9px 7px 9px; }

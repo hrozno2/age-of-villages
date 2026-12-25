@@ -120,11 +120,11 @@ namespace AgeOfVillages.Sim.Campaign
         }
 
         /// <summary>The match to fight with its bots, as the game starts it.</summary>
-        public MatchSession ToSession(GameDefs defs, int humanPlayer = 0, string[] comps = null)
+        public MatchSession ToSession(GameDefs defs, int humanPlayer = 0)
         {
             TryLayout(out var layout);
             var nations = (humanPlayer & 1) == 0 ? new[] { PlayerFaction, EnemyFaction } : new[] { EnemyFaction, PlayerFaction }; // for their towns' look
-            return new MatchSession(layout, Seed, MatchSession.DefaultTeamSize(layout), humanPlayer, defs, comps, MatchBonuses(humanPlayer),
+            return new MatchSession(layout, Seed, MatchSession.DefaultTeamSize(layout), humanPlayer, defs, MatchBonuses(humanPlayer),
                 nations, MatchBotLevel, MatchRaces(humanPlayer), Weather, mission: MatchMission(humanPlayer));
         }
 

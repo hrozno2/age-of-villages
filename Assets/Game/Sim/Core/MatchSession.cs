@@ -28,8 +28,6 @@ namespace AgeOfVillages.Sim
         public int Seed { get; }
         public int TeamSize { get; }
         public int HumanPlayer { get; }
-        /// <summary>The comps pinned for this match (see <see cref="MatchSetup.Comps"/>); null when drawn from the seed.</summary>
-        public string[] Comps { get; }
         /// <summary>For each town the campaign nation whose houses and name it wears, a look and nothing more; null when nobody has one.</summary>
         public string[] Factions { get; }
         /// <summary>Races round: each player's race id (see <see cref="MatchSetup.Races"/>); null when everyone is human.</summary>
@@ -44,8 +42,6 @@ namespace AgeOfVillages.Sim
         public MatchBonus[] Bonuses { get; }
         /// <summary>QA round: the enemy bot's level (see <see cref="MatchSetup.BotLevel"/>); null plays as today.</summary>
         public string BotLevel { get; }
-        /// <summary>Whether team calls work without a Telegraph Office (see <see cref="MatchSetup.OpenCalls"/>); kept for the save.</summary>
-        public bool OpenCalls { get; }
         /// <summary>The tutorial mission's id, or null (see <see cref="MatchSetup.Training"/>).</summary>
         public string Training { get; }
         public Match Match { get; }
@@ -74,14 +70,14 @@ namespace AgeOfVillages.Sim
         internal BotController HumanSideBot { get { return humanBot; } }
         internal BotController[] OtherBots { get { return others; } }
 
-        public MatchSession(MapLayout layout, int seed, int teamSize, int humanPlayer, GameDefs defs, string[] comps = null, MatchBonus[] bonuses = null, string[] factions = null, string botLevel = null, string[] races = null, string weather = null, bool oldGame = false, bool openCalls = false, string mission = null, string training = null)
+        public MatchSession(MapLayout layout, int seed, int teamSize, int humanPlayer, GameDefs defs, MatchBonus[] bonuses = null, string[] factions = null, string botLevel = null, string[] races = null, string weather = null, bool oldGame = false, string mission = null, string training = null)
         {
             Training = string.IsNullOrEmpty(training) ? null : training;
             var lesson = Training == null ? null : TrainingDefs.Find(defs, Training);
             if (Training != null && lesson == null) throw new ArgumentException("no tutorial mission '" + Training + "'");
             if (lesson != null) EnemyBotOff = true; // a mission's other side is its script
-            Layout = layout; Seed = seed; TeamSize = teamSize; HumanPlayer = humanPlayer; Comps = comps; Factions = factions; Races = races; Weather = weather; OldGame = oldGame; BotLevel = botLevel; OpenCalls = openCalls; Mission = mission; Bonuses = bonuses;
-            Match = new Match(new MatchSetup { Map = lesson != null ? TrainingSystem.Map(lesson) : MapGenerator.Create(layout, seed), Training = Training, Seed = seed, TeamSize = teamSize, Comps = comps, Bonuses = bonuses, Races = races, Weather = weather, OldGame = oldGame, BotLevel = botLevel, OpenCalls = openCalls, Mission = mission }, defs); // campaign-sim: bonuses; QA round
+            Layout = layout; Seed = seed; TeamSize = teamSize; HumanPlayer = humanPlayer; Factions = factions; Races = races; Weather = weather; OldGame = oldGame; BotLevel = botLevel; Mission = mission; Bonuses = bonuses;
+            Match = new Match(new MatchSetup { Map = lesson != null ? TrainingSystem.Map(lesson) : MapGenerator.Create(layout, seed), Training = Training, Seed = seed, TeamSize = teamSize, Bonuses = bonuses, Races = races, Weather = weather, OldGame = oldGame, BotLevel = botLevel, Mission = mission }, defs); // campaign-sim: bonuses; QA round
             int seats = Match.State.Players.Length;
             bot = new BotController(seats == 2 ? 1 - humanPlayer : humanPlayer == 0 ? 1 : 0, seed) { Level = Level(humanPlayer == 0 ? 1 : 0) };
             humanBot = new BotController(humanPlayer, seed + 7919);
@@ -219,8 +215,6 @@ namespace AgeOfVillages.Sim
         public int Version = CurrentVersion;
         public MapLayout Layout;
         public int Seed, TeamSize, HumanPlayer, Tick;
-        /// <summary>The pinned comps, or null when the match drew them from the seed.</summary>
-        public string[] Comps;
         /// <summary>For each town the nation whose look it wears, or null when nobody has one.</summary>
         public string[] Factions;
         /// <summary>Races round: each player's race id, or null when everyone is human.</summary>
@@ -235,8 +229,6 @@ namespace AgeOfVillages.Sim
         public MatchBonus[] Bonuses;
         /// <summary>QA round: the enemy bot's level, or null (today's bot).</summary>
         public string BotLevel;
-        /// <summary>Team calls without a Telegraph Office.</summary>
-        public bool OpenCalls;
         /// <summary>The tutorial mission's id, or null for an ordinary match.</summary>
         public string Training;
         public ulong Checksum;
@@ -254,7 +246,7 @@ namespace AgeOfVillages.Sim
             return new SaveFile
             {
                 Layout = s.Layout, Seed = s.Seed, TeamSize = s.TeamSize, HumanPlayer = s.HumanPlayer,
-                Tick = s.Match.State.Tick, Checksum = s.Match.Checksum(), Winner = s.Match.State.Winner, Comps = s.Comps, Factions = s.Factions, Races = s.Races, Weather = s.Weather, OldGame = s.OldGame, BotLevel = s.BotLevel, OpenCalls = s.OpenCalls, Mission = s.Mission, Bonuses = s.Bonuses, Training = s.Training,
+                Tick = s.Match.State.Tick, Checksum = s.Match.Checksum(), Winner = s.Match.State.Winner, Factions = s.Factions, Races = s.Races, Weather = s.Weather, OldGame = s.OldGame, BotLevel = s.BotLevel, Mission = s.Mission, Bonuses = s.Bonuses, Training = s.Training,
                 Commands = new List<RecordedCommand>(s.Recorded),
                 Snapshot = Sim.Snapshot.Write(s),
             };
@@ -274,7 +266,6 @@ namespace AgeOfVillages.Sim
             Line(sb, "seed", Num(Seed));
             Line(sb, "teamSize", Num(TeamSize));
             Line(sb, "human", Num(HumanPlayer));
-            if (Comps != null) Line(sb, "comps", string.Join(",", Array.ConvertAll(Comps, c => c ?? "*")));
             if (Factions != null) Line(sb, "factions", string.Join(",", Array.ConvertAll(Factions, c => c ?? "*")));
             if (Races != null) Line(sb, "races", string.Join(",", Array.ConvertAll(Races, c => c ?? "*"))); // races round
             if (Weather != null) Line(sb, "weather", Weather); // weather round
@@ -282,7 +273,6 @@ namespace AgeOfVillages.Sim
             if (Bonuses != null) Line(sb, "bonuses", string.Join(",", Array.ConvertAll(Bonuses, b => b != null ? b.Write() : "*")));
             if (Mission != null) Line(sb, "mission", Mission);
             if (BotLevel != null) Line(sb, "botLevel", BotLevel);
-            if (OpenCalls) Line(sb, "openCalls", "1");
             if (Training != null) Line(sb, "training", Training);
             Line(sb, "tick", Num(Tick));
             Line(sb, "checksum", Checksum.ToString(CultureInfo.InvariantCulture));
@@ -375,7 +365,6 @@ namespace AgeOfVillages.Sim
                     case "seed": f.Seed = Int(value); break;
                     case "teamSize": f.TeamSize = Int(value); break;
                     case "human": f.HumanPlayer = Int(value); break;
-                    case "comps": f.Comps = Array.ConvertAll(value.Split(','), c => c == "*" ? null : c); break;
                     case "factions": f.Factions = Array.ConvertAll(value.Split(','), c => c == "*" ? null : c); break;
                     case "races": f.Races = Array.ConvertAll(value.Split(','), c => c == "*" ? null : c); break; // races round
                     case "weather": f.Weather = value.Length > 0 ? value : null; break; // weather round
@@ -384,7 +373,6 @@ namespace AgeOfVillages.Sim
                     case "bonuses": f.Bonuses = Array.ConvertAll(value.Split(','), MatchBonus.Read); break;
                     case "mission": BattleMission.Parse(value); f.Mission = value.Length > 0 ? value : null; break;
                     case "botLevel": f.BotLevel = value; break;
-                    case "openCalls": f.OpenCalls = value == "1"; break;
                     case "training": f.Training = value.Length > 0 ? value : null; break;
                     case "tick": f.Tick = Int(value); break;
                     case "checksum": f.Checksum = ulong.Parse(value, CultureInfo.InvariantCulture); break;
@@ -554,7 +542,7 @@ namespace AgeOfVillages.Sim
         public Replay(SaveFile save, GameDefs defs)
         {
             Save = save;
-            Session = new MatchSession(save.Layout, save.Seed, save.TeamSize, save.HumanPlayer, defs, save.Comps, save.Bonuses, factions: save.Factions, botLevel: save.BotLevel, races: save.Races, weather: save.Weather, oldGame: save.OldGame, openCalls: save.OpenCalls, mission: save.Mission, training: save.Training);
+            Session = new MatchSession(save.Layout, save.Seed, save.TeamSize, save.HumanPlayer, defs, save.Bonuses, factions: save.Factions, botLevel: save.BotLevel, races: save.Races, weather: save.Weather, oldGame: save.OldGame, mission: save.Mission, training: save.Training);
         }
 
         public bool Done { get; private set; }

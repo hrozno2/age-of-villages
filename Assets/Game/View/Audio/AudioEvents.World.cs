@@ -7,14 +7,14 @@ namespace AgeOfVillages.View
     /// <summary>
     /// The second half of <see cref="AudioEvents"/>: hero wells and bottles, the town wall, building levels, hall tiers and
     /// research, work at the resource points and felled trees, the stores running empty, capture points, the
-    /// map's own events, lightning, the peoples' powers, team calls and the core game's own events. Each is a difference against the
+    /// map's own events, lightning, the peoples' powers and the core game's own events. Each is a difference against the
     /// last tick or a new entry in one of the sim's event lists; nothing is written and nothing allocated once warm.
     /// </summary>
     public sealed partial class AudioEvents
     {
         readonly Dictionary<int, int> levels = new Dictionary<int, int>();
         readonly Dictionary<int, byte> haulers = new Dictionary<int, byte>();
-        int[] tiers = new int[0], calls = new int[0], carried = new int[0], points = new int[0], powers = new int[0];
+        int[] tiers = new int[0], carried = new int[0], points = new int[0], powers = new int[0];
         bool[] roaring = new bool[0];
         int[] siteSoundAt = new int[0];
         int researchSeen, fortSeen, mapSeen, rulesSeen, strikesSeen;
@@ -28,11 +28,10 @@ namespace AgeOfVillages.View
             if (s.Tech != null) foreach (var b in s.Tech.Buildings) levels[b.BuildingId] = b.Level;
             foreach (var h in s.Gather.Haulers) haulers[h.Id] = (byte)h.State;
             int n = s.Players.Length;
-            tiers = new int[n]; calls = new int[n]; roaring = new bool[n]; powers = new int[n * Powers];
+            tiers = new int[n]; roaring = new bool[n]; powers = new int[n * Powers];
             for (int p = 0; p < n; p++)
             {
                 tiers[p] = TownTech.HallTier(s, p);
-                calls[p] = CallsOf(s, p);
                 roaring[p] = Roars(s, p);
                 for (int k = 0; k < Powers; k++) powers[p * Powers + k] = PowerCooldown(s, p, k);
             }
@@ -65,7 +64,6 @@ namespace AgeOfVillages.View
             return part >= 90 ? 4 : part >= 75 ? 3 : part >= 50 ? 2 : part >= 25 ? 1 : 0;
         }
 
-        static int CallsOf(MatchState s, int p) { return s.Support != null && p < s.Support.Sides.Length && s.Support.Sides[p] != null ? s.Support.Sides[p].CallsIssued : 0; }
         static bool Roars(MatchState s, int p) { var r = s.Peoples.Ruckus.Roar; return r != null && p < r.Length && r[p]; }
 
         // The peoples' powers: a cooldown that jumps up was just used.
@@ -147,7 +145,7 @@ namespace AgeOfVillages.View
             var s = m.State; var d = m.Defs;
             var mv = tuning.movement;
 
-            // Levels, hall tiers, research, team calls, the peoples' powers.
+            // Levels, hall tiers, research, the peoples' powers.
             if (s.Tech != null)
                 for (int i = 0; i < s.Tech.Buildings.Count; i++)
                 {
@@ -165,9 +163,6 @@ namespace AgeOfVillages.View
                 int tier = TownTech.HallTier(s, p);
                 if (tier > tiers[p]) Add(into, Sound.HallTier, HallOf(s, p), ours, 3210 + p);
                 tiers[p] = tier;
-                int made = CallsOf(s, p);
-                if (made > calls[p] && ours) Add(into, Sound.TeamCall, Vector3.zero, true, 3220);
-                calls[p] = made;
                 bool roar = Roars(s, p);
                 if (roar && !roaring[p]) Add(into, Sound.Drums, HallOf(s, p), ours, 3230 + p);
                 roaring[p] = roar;

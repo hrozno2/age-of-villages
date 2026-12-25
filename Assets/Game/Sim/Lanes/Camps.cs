@@ -274,8 +274,8 @@ namespace AgeOfVillages.Sim
                 if (h.Owner != side) continue;
                 var hu = HeroSystem.HeroUnit(s, h);
                 if (hu == null || hu.Hp <= 0 || (!kind.boss && Geo.DistSq(hu.Pos, dead.Pos) > rSq)) continue;
-                h.Purse += WheelSystem.Purse(s, d, TeamComps.CampAmount(s, side, kind.purse)) * 1000;
-                HeroRewards.AddXp(s, d, h, TeamComps.CampAmount(s, side, kind.xp));
+                h.Purse += WheelSystem.Purse(s, d, TownPlan.Scaled(s, side, TownPlan.CampReward, kind.purse)) * 1000;
+                HeroRewards.AddXp(s, d, h, TownPlan.Scaled(s, side, TownPlan.CampReward, kind.xp));
             }
             if (Stream.On(s)) StreamSpoils.Cleared(s, d, side, camp); // the core game: ingredients and the legend
             if (!kind.boss) return;

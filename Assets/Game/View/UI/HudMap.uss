@@ -1,4 +1,4 @@
-/* HUD v2, chunk C (map): minimap heads, tower and camp glyphs, the boss pit, call pins; the team-call buttons. */
+/* HUD v2, chunk C (map): minimap heads, tower and camp glyphs, the boss pit. */
 
 .minimap__head {
     position: absolute;
@@ -57,16 +57,6 @@
     text-shadow: 0 1px 0 #000;
 }
 
-.minimap__pin {
-    position: absolute;
-    background-color: var(--ally-ink);
-    border-width: 1px;
-    border-color: #FFF1DC;
-    border-radius: 50%;
-    -unity-background-image-tint-color: #FFF1DC;
-    -unity-background-scale-mode: scale-to-fit;
-}
-
 /* Under attack: a red dot and a ring the code scales and fades, in the layer over everything else. */
 .minimap__alert {
     position: absolute;
@@ -100,38 +90,3 @@
     height: 9px;
     background-color: #7A1410;
 }
-
-/* ---------- Team calls ---------- */
-
-#team-calls {
-    flex-direction: column;
-    justify-content: flex-start;
-}
-
-.call-button {
-    width: 28px;
-    height: 28px;
-    margin: 0 0 6px 0;
-    padding: 0;
-    background-color: rgba(42, 27, 16, 0.94);
-    border-width: 1px;
-    border-color: var(--brass-dark);
-    border-top-color: var(--brass);
-    border-radius: 4px;
-    align-items: center;
-    justify-content: center;
-}
-
-.call-button:hover { border-color: var(--brass-light); background-color: rgba(78, 50, 26, 0.96); }
-.call-button:active { translate: 0 1px; }
-/* Support round: greyed while the sim call cannot be made (reason in the tooltip); ringed while it runs. */
-.call-button:disabled { opacity: 0.4; }
-.call-button.running { border-width: 2px; border-color: var(--star); }
-
-.call-button__icon {
-    width: 18px;
-    height: 18px;
-    -unity-background-image-tint-color: var(--ally-light);
-}
-
-.team-call-slot { flex-direction: column; }

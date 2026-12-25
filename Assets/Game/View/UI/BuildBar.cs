@@ -69,7 +69,7 @@ namespace AgeOfVillages.View
                 }
                 if (hovered >= 0) { hovered = -1; HoverCard.Hide(); }
             }, TrickleDown.TrickleDown);
-            // Only its own card: the leave comes after the pointer is already over the next thing (the team calls), whose
+            // Only its own card: the leave comes after the pointer is already over the next thing, whose
             // card must stay.
             buttonRow.RegisterCallback<PointerLeaveEvent>(_ => { hovered = -1; if (HoverCard.IsFor(buttonRow)) HoverCard.Hide(); });
 
@@ -539,7 +539,7 @@ namespace AgeOfVillages.View
                 case "chapel": return "Healer: more mana, refilled in town";
                 case "trainingyard": return "Aggressive: xp for lagging heroes";
                 case "stagecoach": return "Aggressive: heroes gallop to the trail";
-                case "telegraph": return "Jungle: team calls, boss timer";
+                case "telegraph": return "Jungle: boss timer";
                 case "bank": return "Jungle: hero purses grow, camp gold";
                 default: return "";
             }

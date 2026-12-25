@@ -29,14 +29,14 @@ namespace AgeOfVillages.View
     }
 
     /// <summary>
-    /// Loop-town round, read-only: the Town plan as lines in four groups (the comp's town focus, each hero's likes and
-    /// sidequest, the sets, the neighbour pairs), and the plan's words on the other cards (buildings, the hero tiles,
+    /// Loop-town round, read-only: the Town plan as lines in three groups (each hero's likes and sidequest,
+    /// the sets, the neighbour pairs), and the plan's words on the other cards (buildings, the hero tiles,
     /// the creep board, the placement ghost). Every number is the defs' own.
     /// </summary>
     public static class TownPlanLines
     {
-        public const int Focus = 0, Heroes = 1, Sets = 2, Pairs = 3;
-        public static readonly string[] GroupNames = { "Town focus", "Heroes", "Sets", "Neighbours" };
+        public const int Heroes = 0, Sets = 1, Pairs = 2;
+        public static readonly string[] GroupNames = { "Heroes", "Sets", "Neighbours" };
         /// <summary>The banner of a sidequest done (a MatchEvents kind of its own, after the shared ones).</summary>
         public const MatchEventKind QuestEvent = (MatchEventKind)100;
 
@@ -44,7 +44,6 @@ namespace AgeOfVillages.View
         {
             var lines = new List<PlanLine>();
             if (!TownPlan.Counts(s, d)) return lines;
-            FocusLines(s, d, player, lines);
             for (int slot = 0; slot < s.TeamSize; slot++)
             {
                 var h = Teams.At(s, player, slot);
@@ -144,31 +143,6 @@ namespace AgeOfVillages.View
             done = total = 0;
             foreach (var l in lines) if (l.Group == group) { total++; if (l.Done) done++; }
             return GroupNames[group] + " " + done + " of " + total;
-        }
-
-        // The comp's best town focus, part by part (none for a match without comps).
-        static void FocusLines(MatchState s, GameDefs d, int player, List<PlanLine> lines)
-        {
-            var comp = TeamComps.CompOf(s, d, player);
-            if (comp == null || d.comps == null) return;
-            int best = TeamComps.FocusIndex(d, comp.best);
-            if (best < 0) return;
-            var focus = d.comps.focuses[best];
-            for (int i = 0; i < focus.parts.Count; i++)
-            {
-                var part = focus.parts[i];
-                var line = new PlanLine { Group = Focus, Done = TeamComps.PartMet(s, d, player, best, i), Text = part.text };
-                if (part.kind == "Building" && part.ids != null && part.ids.Count > 0) Target(s, d, player, part.ids[0], line);
-                line.Make = () =>
-                {
-                    var c = new CardInfo { Title = focus.name + " town", Icon = "plan" };
-                    foreach (var b in focus.bonuses) c.Effects.Add(b.text);
-                    c.Needs.Add(part.text);
-                    c.Hint = comp.name + "'s best town focus";
-                    return c;
-                };
-                lines.Add(line);
-            }
         }
 
         /// <summary>"3 of 14": lines done of all.</summary>

@@ -57,9 +57,6 @@ namespace AgeOfVillages.View
         /// <summary>The hint line now, for tests.</summary>
         public static string Hint { get; private set; }
 
-        /// <summary>Glue round: the moments' hints (enemy calls, the Thunderbird, no calls, off-focus town), ahead of the rest.</summary>
-        public static readonly PlayHints Moments = new PlayHints();
-
         public void Build(VisualElement root, MatchRunner runner)
         {
             this.runner = runner;
@@ -104,7 +101,6 @@ namespace AgeOfVillages.View
             var header = hud.Q("score-header");
             if (header != null) hud.Insert(hud.IndexOf(header) + 1, region); else hud.Add(region);
             shownHint = ""; shownTick = int.MinValue; Hint = "";
-            Moments.Reset();
             foreach (var c in cells) { c.Shown = ""; c.Sign = 2; }
         }
 
@@ -126,11 +122,7 @@ namespace AgeOfVillages.View
             Show(cells[2], Thousands(a.Gold) + " v " + Thousands(b.Gold), a.Gold - b.Gold, 150);
             Show(cells[3], a.Towers + " v " + b.Towers, a.Towers - b.Towers, 1);
 
-            bool teaching = runner.Mission != null;
-            Moments.Paused = teaching; // never over the tutorial's own steps
-            string h = Moments.Update(s, d, me);
-            if (h.Length == 0) h = HintText(s, d, me, a, b);
-            if (teaching) h = ""; // the deputy's line is the help while it runs: no line of advice beside them
+            string h = runner.Mission != null ? "" : HintText(s, d, me, a, b); // in a lesson the deputy's line is the help: no line of advice beside it
             Hint = h;
             if (h != shownHint)
             {

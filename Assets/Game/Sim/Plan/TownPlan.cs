@@ -51,13 +51,12 @@ namespace AgeOfVillages.Sim
     /// passive per one owned; its one sidequest, once every part holds (for its hold time), gives it a strong passive
     /// for good; a named set of buildings all owned, or a neighbour pair placed, switches a team bonus on while it
     /// stands. Read every step from the town; the bonuses reach the game through the hooks below (attack damage,
-    /// ability power and haste, damage taken, regeneration, and the comps' team percents).
+    /// ability power and haste, damage taken, regeneration, and the team's percents).
     /// </summary>
     public static class TownPlan
     {
         public const int TowerDamage = 0, HeroDamage = 2, HeroStructure = 3, CreepDamage = 4, CreepStructure = 5,
             AbilityPower = 6, AbilityHaste = 7, CampReward = 8, HeroTough = 11, HeroRegen = 12, KindCount = 13;
-        // The comps' kinds keep their numbers (TeamComps), so a team percent adds straight onto theirs.
         static readonly string[] Kinds = { "TowerDamage", "HeroHp", "HeroDamage", "HeroStructure", "CreepDamage", "CreepStructure",
             "AbilityPower", "AbilityHaste", "CampReward", "TowerSoak", "Pin", "HeroTough", "HeroRegen" };
 
@@ -179,7 +178,7 @@ namespace AgeOfVillages.Sim
                     int wantIndex = want == null ? -1 : r.heroes.IndexOf(want);
                     if (wantIndex != ph.Entry)
                     {
-                        // The hero's def changed (a comp swap): its likes start over; a sidequest done stays done.
+                        // The hero's def changed: its likes start over; a sidequest done stays done.
                         ph.Entry = wantIndex;
                         ph.Likes = new bool[want == null || want.likes == null ? 0 : want.likes.Count];
                     }
@@ -379,7 +378,7 @@ namespace AgeOfVillages.Sim
         }
 
         /// <summary>The team's percent of a team kind from its sets and pairs (a hero kind answers 0; see HeroPercent).</summary>
-        public static int TeamPercent(MatchState s, int owner, int kind, int unit)
+        public static int TeamPercent(MatchState s, int owner, int kind)
         {
             var side = Side(s, owner);
             return side == null || kind < 0 || kind >= KindCount || HeroKind(kind) ? 0 : side.Team[kind];
@@ -391,6 +390,21 @@ namespace AgeOfVillages.Sim
             if (!u.IsHero) return 0;
             var h = Teams.Of(s, u);
             return HeroPercent(s, h, HeroDamage) + WellSystem.DamagePercent(s, h) + (building ? HeroPercent(s, h, HeroStructure) : 0);
+        }
+
+        /// <summary>The value with the team's percent of this kind on it.</summary>
+        public static int Scaled(MatchState s, int owner, int kind, int value)
+        {
+            int percent = TeamPercent(s, owner, kind);
+            return percent == 0 ? value : (int)Math.Max(0, (long)value * (100 + percent) / 100);
+        }
+
+        /// <summary>An attack's damage: a hero's with its own percent, a soldier's with its team's.</summary>
+        public static int AttackDamage(MatchState s, Unit u, int damage, bool building)
+        {
+            if (!u.IsHero) return Scaled(s, u.Owner, building ? CreepStructure : CreepDamage, damage);
+            int percent = AttackPercent(s, u, building);
+            return percent == 0 ? damage : (int)Math.Max(0, (long)damage * (100 + percent) / 100);
         }
 
         /// <summary>Damage queued for each unit this tick, lowered for heroes by their HeroTough percent (at most 60).</summary>

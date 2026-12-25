@@ -13,8 +13,8 @@ namespace AgeOfVillages.View
     /// for the session. It holds what is information rather than a decision, in four groups: Teams (yours against
     /// theirs, kills, team morale with Praise and Flame, their five, the recent feed), Heroes (each of your five: level,
     /// health, damage, range, deaths, purse, lane, stance, focus, what it is doing), Economy (income per minute, free
-    /// people, what the farms feed, enlisted) and Town and Defence (the comp read-out, hall tier, Town plan, Town Wall
-    /// and fort numbers). The comp read-out, the morale row, the rates and the free, feeds and enlisted labels are the
+    /// people, what the farms feed, enlisted) and Town and Defence (hall tier, Town plan, Town Wall
+    /// and fort numbers). The morale row, the rates and the free, feeds and enlisted labels are the
     /// HUD's own elements moved in here, so the parts that fill them keep doing so. Regions "stats-toggle" and
     /// "stats-board"; it never reaches the warning line or the build bar.
     /// </summary>
@@ -25,7 +25,7 @@ namespace AgeOfVillages.View
         const int RecentLines = 8;
 
         /// <summary>The HUD elements moved into the board, by name.</summary>
-        public static readonly string[] Moved = { "food-rate", "wood-rate", "gold-rate", "free-value", "feeds-value", "enlisted-value", "comp-readout", "chat-strip" };
+        public static readonly string[] Moved = { "food-rate", "wood-rate", "gold-rate", "free-value", "feeds-value", "enlisted-value", "chat-strip" };
 
         /// <summary>The board's state for the session: closed until the player opens it.</summary>
         static bool remembered;
@@ -57,7 +57,7 @@ namespace AgeOfVillages.View
         // Heroes
         readonly Label[] heroHead = new Label[5], heroStats = new Label[5], heroOrders = new Label[5];
         // Town and Defence
-        VisualElement compMount, enlisted;
+        VisualElement enlisted;
         Label hall, plan, wall, sections, escorts, fortified;
         // Glue round: the storage limit and the town's helps.
         Label storage;
@@ -149,8 +149,6 @@ namespace AgeOfVillages.View
             helps[2] = Row(e, "Provisions", "stats-help-provisions");
 
             var tw = Section(town, "Town", "stats-town");
-            compMount = HudArt.Box("stats-comp", tw, "stats-comp");
-            Move(keep["comp-readout"], compMount);
             hall = Row(tw, "Hall", "stats-hall");
             plan = Row(tw, "Town plan", "stats-plan");
             var df = Section(town, "Defence", "stats-defence");
@@ -174,7 +172,7 @@ namespace AgeOfVillages.View
                 Title = "Advanced stats", Icon = "plan",
                 Hint = runner != null && runner.Match != null && AgeOfVillages.Sim.Stream.On(runner.Match.State)
                     ? "Press I. You against them, your income, each hero's numbers, the wall and what happened last."
-                    : "Press I. Yours against theirs, income per minute, morale, each hero's numbers, the comp, the wall and the recent feed.",
+                    : "Press I. Yours against theirs, income per minute, morale, each hero's numbers, the wall and the recent feed.",
             });
             toggleRegion.Add(toggle);
             var header = hud.Q("score-header");
@@ -365,7 +363,6 @@ namespace AgeOfVillages.View
             tally[2].parent.EnableInClassList("hidden", core);
             plan.parent.EnableInClassList("hidden", core);
             enlisted.parent.EnableInClassList("hidden", core); // nobody enlists there
-            compMount.EnableInClassList("hidden", core);
             if (econ)
             {
                 int cap = EconSystem.StorageCap(s, d, me);

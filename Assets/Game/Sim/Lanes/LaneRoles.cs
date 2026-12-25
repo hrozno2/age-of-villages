@@ -1,7 +1,7 @@
 namespace AgeOfVillages.Sim
 {
     /// <summary>
-    /// Maps round: the comps and the Badlands roster name lanes 0..2 (north trail, main street, south trail). On a
+    /// Maps round: the Badlands roster names lanes 0..2 (north trail, main street, south trail). On a
     /// Badlands-family layout with fewer lanes a hero's lane is mapped onto the map's: with two, 0 stays 0, 2 becomes 1
     /// and a main-street hero takes lane slot % 2; with one, every hero walks lane 0. Three or more lanes keep it as is,
     /// so Badlands is unchanged. Both sides map the same way.

@@ -28,7 +28,6 @@
 
         <!-- Top left: the faces with what each is doing, then the next wave by trail. -->
         <ui:VisualElement name="team-column" class="region team-column" picking-mode="Ignore">
-            <ui:VisualElement name="comp-readout" class="comp-readout panel-wood" picking-mode="Ignore" />
             <ui:VisualElement name="roster-mount" class="roster-mount panel-wood" picking-mode="Ignore" />
             <!-- The next wave by trail: WaveTimer fills the timer, MatchScreen the three trails. -->
             <ui:VisualElement name="wave-section" class="wave-section" picking-mode="Ignore">
@@ -208,11 +207,8 @@
         <!-- Right, spectating: the enemy five, only while the builder panels are collapsed. -->
         <ui:VisualElement name="enemy-column" class="region enemy-column" picking-mode="Ignore" />
 
-        <!-- Bottom: the console. The team calls, what can be built (or the selected building's card in its place), your hand. -->
+        <!-- Bottom: the console. What can be built (or the selected building's card in its place), your hand. -->
         <ui:VisualElement name="build-dock" class="region build-dock panel-wood" picking-mode="Position">
-            <ui:VisualElement name="team-calls" class="team-calls console-section" picking-mode="Ignore">
-                <ui:VisualElement name="team-call-slot" class="team-call-slot" picking-mode="Ignore" />
-            </ui:VisualElement>
             <ui:VisualElement name="build-bar" class="build-bar console-section" />
             <ui:VisualElement name="building-slot" class="building-slot console-section" picking-mode="Ignore">
                 <ui:VisualElement name="info-card" class="info-card hidden">

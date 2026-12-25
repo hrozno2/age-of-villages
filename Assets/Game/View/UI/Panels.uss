@@ -427,14 +427,6 @@
 #stats-board.pn .stats-line--dim { color: var(--w-dim); }
 #stats-board.pn .stats-hero { margin: 0 0 3px 0; }
 #stats-board.pn .stats-hero__head { font-size: 14px; color: var(--w-text); }
-#stats-board.pn .comp-panel__toggle { height: auto; min-height: 20px; margin: 0 0 2px 0; padding: 0 8px; border-width: 1px; border-color: var(--w-line); border-radius: 3px; background-color: var(--w-leather-2); }
-#stats-board.pn .comp-panel__toggle:hover { border-color: var(--w-brass-light); background-color: var(--w-leather-3); }
-#stats-board.pn .comp-panel__name { font-size: 14px; letter-spacing: 0; color: var(--w-brass-light); }
-#stats-board.pn .comp-panel__line, #stats-board.pn .comp-panel__dim, #stats-board.pn .comp-panel__focus, #stats-board.pn .comp-panel__want, #stats-board.pn .comp-panel__enemy { font-size: 13px; }
-#stats-board.pn .comp-panel__line, #stats-board.pn .comp-panel__focus { color: var(--w-text); }
-#stats-board.pn .comp-panel__dim, #stats-board.pn .comp-panel__want { color: var(--w-dim); }
-#stats-board.pn .comp-panel__want--met, #stats-board.pn .comp-panel__focus--good { color: var(--w-good); }
-#stats-board.pn .comp-panel__focus--bad { color: var(--w-bad); }
 
 /* ================= The scoreboard (Tab held) ================= */
 

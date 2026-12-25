@@ -43,7 +43,7 @@ namespace AgeOfVillages.Sim
     /// <summary>The defs lists a save refers to by id, by short name.</summary>
     public static class DefList
     {
-        public const string Building = "b", Unit = "u", Hero = "h", Item = "i", Research = "r", Focus = "f", Comp = "c",
+        public const string Building = "b", Unit = "u", Hero = "h", Item = "i", Research = "r",
             CampKind = "k", CampUnit = "m", Personality = "p", Upgrade = "g", Build = "d", Perk = "e";
 
         internal static string Path(string alias)
@@ -55,8 +55,6 @@ namespace AgeOfVillages.Sim
                 case Hero: return "heroes";
                 case Item: return "shop.items";
                 case Research: return "tech.research";
-                case Focus: return "comps.focuses";
-                case Comp: return "comps.comps";
                 case CampKind: return "lane.campKinds";
                 case CampUnit: return "lane.campUnits";
                 case Personality: return "morale.personalities";
@@ -107,7 +105,7 @@ namespace AgeOfVillages.Sim
         /// </summary>
         public static MatchSession Restore(SaveFile save, GameDefs defs, List<string> notes)
         {
-            var session = new MatchSession(save.Layout, save.Seed, save.TeamSize, save.HumanPlayer, defs, save.Comps, save.Bonuses, factions: save.Factions, botLevel: save.BotLevel, races: save.Races, weather: save.Weather, oldGame: save.OldGame, openCalls: save.OpenCalls, mission: save.Mission, training: save.Training);
+            var session = new MatchSession(save.Layout, save.Seed, save.TeamSize, save.HumanPlayer, defs, save.Bonuses, factions: save.Factions, botLevel: save.BotLevel, races: save.Races, weather: save.Weather, oldGame: save.OldGame, mission: save.Mission, training: save.Training);
             var d = session.Match.Defs;
             var root = Tree.Parse(save.Snapshot);
             var r = new Reader(new DefTables(d), root.Text("defs") == Fingerprint(d));
@@ -375,17 +373,6 @@ namespace AgeOfVillages.Sim
                 }
             }
 
-            if (s.Team != null && s.Team.Comp != null && d.comps != null)
-            {
-                int nc = d.comps.comps != null ? d.comps.comps.Count : 0, nf = d.comps.focuses != null ? d.comps.focuses.Count : 0;
-                foreach (var side in s.Team.Comp.Sides)
-                {
-                    if (side == null) continue;
-                    if (side.Comp >= nc) side.Comp = -1;
-                    if (side.Focus >= nf) side.Focus = -1;
-                }
-            }
-
             if (Stream.On(s)) RepairCore(s, d, r);
             if (s.Fort != null && d.fort != null && d.fort.wallLevels != null)
                 foreach (var side in s.Fort.Sides)
@@ -629,9 +616,7 @@ namespace AgeOfVillages.Sim
             for (int p = 0; p < s.Support.Sides.Length; p++)
             {
                 var side = s.Support.Sides[p];
-                if (side == null || side.Boons == null || side.Cooldown == null) { Bad("support p" + p + " is missing"); continue; }
-                if (side.Call < 0 || side.Call > TeamCalls.Kinds) Bad("support p" + p + " call " + side.Call);
-                if (side.Call == 1 + (int)TeamCallKind.GroupUp && (side.CallLane < 0 || side.CallLane >= Math.Max(1, map.Lanes.Length))) Bad("support p" + p + " lane");
+                if (side == null || side.Boons == null) { Bad("support p" + p + " is missing"); continue; }
                 foreach (int b in side.Boons) if (b < 0 || b > (int)Boon.Bank) Bad("support p" + p + " boon " + b);
             }
 

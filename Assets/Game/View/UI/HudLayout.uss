@@ -2,8 +2,8 @@
    nowhere else; the chunk sheets and HudMatchScreen.uss only style what is inside a region.
    Reference pixels (1600 x 900; a wider or taller screen only adds world).
 
-   Always on screen: the minimap in the bottom left corner; beside it, to the right edge, the console (team calls,
-   build, your hand); the stocks top right; the score and the next fight top centre; the five faces top left, each with
+   Always on screen: the minimap in the bottom left corner; beside it, to the right edge, the console (build,
+   your hand); the stocks top right; the score and the next fight top centre; the five faces top left, each with
    what it is doing, and the next wave by trail under them; one list of
    messages under them, over the minimap. Everything else opens when asked for, one at a time, in the space between. */
 

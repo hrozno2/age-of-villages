@@ -379,7 +379,7 @@ namespace AgeOfVillages.View
                     var ask = e;
                     Post(NewsKind.Brass, "ask:" + e.HeroDef, e.Text, "Show", () => AskJump.Go(runner, ask), Face(e));
                     break;
-                case MatchEventKind.Call: Say(e, NewsKind.Grey, e.Sub); break;
+                case MatchEventKind.Call: Say(e, NewsKind.Grey, null); break;
                 case MatchEventKind.BossTaken: Say(e, NewsKind.Grey, "icon-i-boss"); break;
                 case MatchEventKind.Supplies: case TownPlanLines.QuestEvent: Say(e, NewsKind.Grey, "icon-i-check"); break;
                 case MatchEventKind.HighNoon: case MatchEventKind.Sundown: Say(e, NewsKind.Grey, "icon-i-sun"); break;

@@ -112,26 +112,8 @@ namespace AgeOfVillages.Sim
             return k < 0 ? null : Items(s, d, h.Def, k);
         }
 
-        /// <summary>
-        /// The path a hero starts on: the one sharing the most items with its comp's list (the comp's town wants
-        /// them), ties to the first (each hero's first path is its role's old wish list).
-        /// </summary>
-        public static int DefaultFor(MatchState s, GameDefs d, HeroState h)
-        {
-            int n = Count(d, h.Def);
-            if (n == 0) return -1;
-            var comp = TeamComps.CompOf(s, d, h.Owner);
-            int best = 0, bestScore = -1;
-            for (int k = 0; k < n; k++)
-            {
-                int score = 0;
-                var items = Get(d, h.Def, k).items;
-                if (comp != null && comp.items != null && items != null)
-                    foreach (var x in comp.items) if (items.Contains(x)) score++;
-                if (score > bestScore) { best = k; bestScore = score; }
-            }
-            return best;
-        }
+        /// <summary>The path a hero starts on: its first (its role's old wish list); -1 when it has none.</summary>
+        public static int DefaultFor(GameDefs d, HeroState h) { return Count(d, h.Def) > 0 ? 0 : -1; }
 
         /// <summary>Faults in d.shopLoop that would crash the shop; each starts with "shopLoop.".</summary>
         internal static void Validate(GameDefs d, List<string> errors)
