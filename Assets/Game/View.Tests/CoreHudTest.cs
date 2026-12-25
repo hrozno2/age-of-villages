@@ -413,6 +413,7 @@ namespace AgeOfVillages.View.Tests
                 foreach (var word in new[] { "food", "wood" })
                     Assert.AreEqual(word == over ? DisplayStyle.Flex : DisplayStyle.None, root.Q("bar-trade-" + word).resolvedStyle.display, word + " with the pointer on " + over);
             }
+            Assert.AreEqual("Buy", root.Q("bar-buy-food").Q<Label>().text, "greyed before the first Marketplace, but not without its word");
             PointAt(root, new Vector2(screen.width * 0.62f, screen.height * 0.97f)); // off the stocks: the next test would find the pointer resting there
             yield return PointerAside();
             var panel = Object.FindAnyObjectByType<HeroPanel>();

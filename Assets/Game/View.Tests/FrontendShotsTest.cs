@@ -89,6 +89,7 @@ namespace AgeOfVillages.View.Tests
                 new KeyValuePair<string, System.Action>("7-ashfall", () => { menu.ShowMaps(); menu.PickMap(MapLayout.AshfallCaldera); }),
                 new KeyValuePair<string, System.Action>("8-cactus", () => { menu.PickMap(MapLayout.Badlands); menu.PickLogo(FactionArt.Cactus); }),
                 new KeyValuePair<string, System.Action>("9-loading", () => { menu.ShowLoadingPreview(); }),
+                new KeyValuePair<string, System.Action>("9b-loading-tutorial", () => { menu.ShowTitle(); menu.StartGuided(); menu.StopAllCoroutines(); }), // stays on its loading screen
                 new KeyValuePair<string, System.Action>("2-campaign", () => { CampaignSaveSystem.Delete(); menu.ShowCampaign(); }),
                 new KeyValuePair<string, System.Action>("2b-campaign-map", () => { var c = (CampaignScreen)menu.Campaign; c.StartNew("compact", 5); c.SelectRegion(c.Game.Targets(c.Game.Player)[0]); c.Map.ShowTip(c.Game.Capital(c.Game.Player)); }),
                 new KeyValuePair<string, System.Action>("2c-campaign-battle", () => { var c = (CampaignScreen)menu.Campaign; c.Attack(c.SelectedTerritory); }),
