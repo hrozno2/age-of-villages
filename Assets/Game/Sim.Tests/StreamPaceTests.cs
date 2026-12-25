@@ -34,6 +34,7 @@ namespace AgeOfVillages.Sim.Tests
 
         [TestCase(MapLayout.Badlands)]
         [TestCase(MapLayout.Splitwater)]
+        [TestCase(MapLayout.BitterFlats)]
         public void InTheOpeningNoSoldierLeavesAndNoHeroCrossesTheMiddle(MapLayout layout)
         {
             var m = New(null, layout);
@@ -49,6 +50,32 @@ namespace AgeOfVillages.Sim.Tests
             Assert.AreEqual(0, StreamPace.TicksToOpen(s, m.Defs));
             Bots(m, open + 200, () => { });
             Assert.IsTrue(s.Units.Any(u => !u.IsHero && u.Owner == 0) && s.Units.Any(u => !u.IsHero && u.Owner == 1), "then both towns send");
+        }
+
+        [Test]
+        public void AHeroDoesNotSlipSidewaysAcrossTheMiddle()
+        {
+            var m = New();
+            var s = m.State;
+            var a = Geo.TileCenter(s.Map.TownHalls[0]); var b = Geo.TileCenter(s.Map.TownHalls[1]);
+            int ax = (b.X - a.X) / 2, ay = (b.Y - a.Y) / 2; // home to the middle
+            var was = new Vec2i(a.X + ax * 9 / 10 - ay, a.Y + ay * 9 / 10 + ax); // short of it, far out to the side
+            var over = new Vec2i(a.X + ax * 11 / 10, a.Y + ay * 11 / 10);          // past it, and yet nearer home
+            var hero = s.Units.First(u => u.IsHero && u.Owner == 0);
+            hero.Pos = over;
+            StreamPace.Hold(s, m.Defs, hero, was);
+            Assert.AreEqual(was, hero.Pos);
+            hero.Pos = was;
+            StreamPace.Hold(s, m.Defs, hero, over);
+            Assert.AreEqual(was, hero.Pos, "back home it may go");
+        }
+
+        [Test]
+        public void TheEasyComputerStartsItsSoldiersAndItsTownAfterTheOpening()
+        {
+            var d = New().Defs;
+            Assert.Greater(BotLevels.Get(d, BotLevels.Easy).soldierEvery, d.houseRules.stream.pace.openingTicks);
+            Assert.Less(BotLevels.Get(TestWorld.LoadDefs(), BotLevels.Easy).soldierEvery, d.houseRules.stream.pace.openingTicks, "a battle's easy computer stays as it was");
         }
 
         [Test]
@@ -131,9 +158,13 @@ namespace AgeOfVillages.Sim.Tests
         public void TheEasyComputerNeverThrowsEverythingDownOneTrail()
         {
             var m = New();
-            var easy = new BotController(1, 2) { Level = BotLevels.Easy };
-            var output = new List<Command>();
-            Bots(m, 9000, () => { if (m.State.Tick % MatchSession.BotThinkInterval == 0) { output.Clear(); easy.Think(m, output); Assert.IsFalse(output.Any(c => c is SendAll), "tick " + m.State.Tick); } });
+            m.State.Tick = m.Defs.houseRules.stream.botAllFromTick;
+            foreach (var id in new[] { BotLevels.Easy, BotLevels.NewPlayer, BotLevels.Hard })
+            {
+                var output = new List<Command>();
+                new BotController(1, 1) { Level = id }.Think(m, output);
+                Assert.AreEqual(id == BotLevels.Hard, output.Any(c => c is SendAll), id);
+            }
         }
 
         [Test]

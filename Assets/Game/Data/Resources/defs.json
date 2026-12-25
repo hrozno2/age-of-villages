@@ -2724,10 +2724,10 @@
   },
   "qa": {
     "levels": [
-      { "id": "easy", "soldierEvery": 2200 },
+      { "id": "easy", "neverAll": true, "soldierEvery": 2200 },
       { "id": "normal" },
       { "id": "hard" },
-      { "id": "newplayer", "soldierEvery": 1100 }
+      { "id": "newplayer", "neverAll": true, "soldierEvery": 1100 }
     ]
   },
   "peoples": {
@@ -3006,12 +3006,12 @@
       "pace": {
         "openingTicks": 3600, "everyTicks": 72, "perBuilding": 7, "kindPercent": 200, "campPercent": 0,
         "botAllFromTick": 7200, "allTicks": 600, "allWaitTicks": 3000,
-        "structurePercent": 585, "hallDamagePercent": 800, "leadPercent": 20, "towerDamagePercent": 50, "towerFallTicks": 400, "hallFallTicks": 900, "repairUntilTick": 19200,
+        "structurePercent": 585, "hallDamagePercent": 800, "leadPercent": 20, "towerDamagePercent": 25, "towerFallTicks": 400, "hallFallTicks": 900, "repairUntilTick": 19200,
         "noonTicks": 19200, "noonStepTicks": 900, "noonSpeedPercent": 4, "sundownTicks": 36000, "heroSplashPercent": 20, "heroSplashPerLevel": 4,
         "startPopulation": 10, "startWood": 300, "hallHousing": 12,
         "trainFirstTicks": 9000, "trainEveryTicks": 6000, "eventFirstTicks": 9000, "eventEveryTicks": 6000,
         "heroLevelXp": [0, 200, 500, 950, 1550, 2300, 3200, 4300, 5550, 7000],
-        "hallWood": [0, 300, 800], "hallGold": [0, 375, 1000], "botStyleTicks": 1200, "botSaveTierTicks": [0, 4200, 9600]
+        "hallWood": [0, 300, 800], "hallGold": [0, 375, 1000], "botStyleTicks": 1200, "easyFromTicks": 4800, "botSaveTierTicks": [0, 4200, 9600]
       },
       "upgrades": [
         {"id": "gunnery1", "name": "Gunnery I", "school": "", "unit": "", "stat": "towerDamage", "percent": 20, "costWood": 100, "costGold": 120, "ticks": 450, "needsLevel": 2, "after": "", "text": "Your towers hit harder: +20%"},
@@ -3378,7 +3378,7 @@
             "forWhom": "Medium", "strong": "big crowds", "weak": "sparkers fall fast when somebody reaches them", "firstBuild": ["Tesla Workshop", "Smithy beside it", "Saloon beside your Houses"],
             "town": [
               {"id": "thunderhead", "name": "Thunderhead", "text": "Every minute lightning takes half the health of 6 enemies on the trail with the most enemy soldiers.", "strikeTicks": 600, "strikeCount": 6, "strikePercent": 50},
-              {"id": "longspark", "name": "Long Spark", "text": "Soldiers from a linked building carry 2 more sparks.", "sparkMore": 2}
+              {"id": "longspark", "name": "Long Spark", "text": "Soldiers from buildings that stand close together carry 2 more sparks.", "sparkMore": 2}
             ],
             "boomtown": [
               {"id": "stormkites", "name": "Storm Kites", "text": "An airship flies with every other squad.", "escort": "airship", "escortEvery": 2},
@@ -3417,7 +3417,7 @@
           {"id": "crookedcourt", "name": "Dead Enemies Join You", "race": "hag", "text": "One in eight enemy soldiers that die gets up again in your town, on your side. Opens hawkers and iron wagons. Your heroes hit harder.", "look": "crookedthatch", "card": "gunpowder", "itemList": "power", "buildings": ["hawkhouse", "wagonworks"], "early": ["wagonworks"], "turnPoints": 12,
             "forWhom": "Medium", "strong": "long, hard fights", "weak": "quiet matches: where nobody falls, nobody joins you", "firstBuild": ["Wagon Works", "Smithy beside it", "Saloon beside your Houses"],
             "town": [
-              {"id": "quicksentence", "name": "Quick Sentence", "text": "One in four gets up instead.", "turnPoints": 13},
+              {"id": "quicksentence", "name": "Quick Sentence", "text": "One in four enemy soldiers that die joins you, instead of one in eight.", "turnPoints": 13},
               {"id": "summons", "name": "Summons", "text": "Every 2 minutes 4 enemies on the trail with the most enemy soldiers change sides.", "strikeTicks": 1200, "strikeCount": 4, "strikeTurns": true}
             ],
             "boomtown": [

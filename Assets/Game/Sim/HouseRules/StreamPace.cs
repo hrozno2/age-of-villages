@@ -31,6 +31,8 @@ namespace AgeOfVillages.Sim
         public int trainFirstTicks, trainEveryTicks, eventFirstTicks, eventEveryTicks;
         /// <summary>The computer picks its play style no sooner.</summary>
         public int botStyleTicks;
+        /// <summary>The easy computer builds its n-th soldier building no sooner than n times this many ticks.</summary>
+        public int easyFromTicks;
         /// <summary>Hero levels, and by hall tier its price and the tick from which the computer saves for it.</summary>
         public List<int> heroLevelXp, hallWood, hallGold, botSaveTierTicks;
 
@@ -50,6 +52,8 @@ namespace AgeOfVillages.Sim
             foreach (var b in d.buildings) b.towerDamage = b.towerDamage * p.towerDamagePercent / 100;
             foreach (var e in d.mapEvents.events) { e.firstTicks = p.eventFirstTicks; e.intervalTicks = p.eventEveryTicks; }
             d.gather.botSaveTierTicks = p.botSaveTierTicks;
+            var easy = BotLevels.Get(d, BotLevels.Easy);
+            if (easy != null) easy.soldierEvery = p.easyFromTicks; // and its Town Hall waits for three of them
             for (int i = 0; i < d.tech.hallTiers.Count; i++) { d.tech.hallTiers[i].costWood = p.hallWood[i]; d.tech.hallTiers[i].costGold = p.hallGold[i]; }
         }
 
@@ -65,11 +69,10 @@ namespace AgeOfVillages.Sim
         public static bool Opening(MatchState s, GameDefs d) { return TicksToOpen(s, d) > 0; }
 
         /// <summary>In the opening a hero turns back at the middle, whatever took it there.</summary>
-        internal static void Hold(MatchState s, GameDefs d, Unit u, Vec2i was)
+        public static void Hold(MatchState s, GameDefs d, Unit u, Vec2i was)
         {
             if (!u.IsHero || u.Hp <= 0 || !Opening(s, d) || !Beyond(s, d, u.Owner, u.Pos)) return;
-            var home = Defence.HallCentre(s, d, u.Owner);
-            if (Geo.DistSq(u.Pos, home) > Geo.DistSq(was, home)) u.Pos = was;
+            if (Past(s, d, u.Owner, u.Pos) > Past(s, d, u.Owner, was)) u.Pos = was;
         }
 
         internal static int Lead(MatchState s, GameDefs d, int player, int damage)
@@ -100,18 +103,23 @@ namespace AgeOfVillages.Sim
         /// <summary>Whether this point is past the middle, seen from the player's town.</summary>
         internal static bool Beyond(MatchState s, GameDefs d, int player, Vec2i at)
         {
-            return Geo.DistSq(at, Defence.HallCentre(s, d, player)) > Geo.DistSq(at, Defence.HallCentre(s, d, Sides.Rival(s, player)));
+            return Past(s, d, player, at) > 0;
+        }
+
+        // How far past the middle, as the two squared distances apart: it grows straight across, also for one who walks sideways.
+        static long Past(MatchState s, GameDefs d, int player, Vec2i at)
+        {
+            return Geo.DistSq(at, Defence.HallCentre(s, d, player)) - Geo.DistSq(at, Defence.HallCentre(s, d, Sides.Rival(s, player)));
         }
 
         internal static void Validate(GameDefs d, List<string> errors)
         {
             var p = d.houseRules.stream.pace;
-            if (p == null || p.everyTicks == 0) return;
+            if (p == null || p.everyTicks == 0 || d.tech.hallTiers.Count == 0) return;
             int tiers = d.tech.hallTiers.Count;
-            if (p.hallWood == null || p.hallWood.Count != tiers || p.hallGold == null || p.hallGold.Count != tiers) errors.Add("tech.hallTiers: houseRules.stream.pace needs a price for every hall tier");
             if (p.openingTicks < 0 || p.everyTicks < 1 || p.perBuilding < 1 || p.kindPercent < 1 || p.structurePercent < 1 || p.noonStepTicks < 1 || p.noonTicks <= p.openingTicks || p.sundownTicks <= p.noonTicks || p.hallDamagePercent < 1 || p.startPopulation < 1 || p.hallHousing < p.startPopulation || p.towerDamagePercent < 1 || p.leadPercent < 0 || p.towerFallTicks < 10 || p.hallFallTicks < 10 || p.allTicks < 1 || p.allWaitTicks < p.allTicks || p.trainEveryTicks < 1 || p.eventEveryTicks < 1
-                || p.heroLevelXp == null || p.heroLevelXp.Count != d.rules.heroLevelXp.Count || p.botSaveTierTicks == null)
-                errors.Add("houseRules.stream.pace: opening before High noon before Sundown, every number at least 1 and a hero xp for every level");
+                || p.heroLevelXp == null || p.heroLevelXp.Count != d.rules.heroLevelXp.Count || p.hallWood == null || p.hallWood.Count != tiers || p.hallGold == null || p.hallGold.Count != tiers || p.botSaveTierTicks == null)
+                errors.Add("houseRules.stream.pace: opening before High noon before Sundown, every number at least 1, a hero xp for every level and a price for every hall tier");
         }
     }
 }

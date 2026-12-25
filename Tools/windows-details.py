@@ -41,6 +41,8 @@ def main(path, name, version):
     b = bytearray(open(path, "rb").read())
     number = lambda at: struct.unpack_from("<I", b, at)[0]
     pe = number(0x3C)
+    if struct.unpack_from("<H", b, pe + 4)[0] != 0x8664:
+        sys.exit(path + ": not for the processors of ordinary PCs (x64)")
     count, optional = struct.unpack_from("<H", b, pe + 6)[0], struct.unpack_from("<H", b, pe + 20)[0]
     table = pe + 24 + optional
     sections = [struct.unpack_from("<8s4I", b, table + 40 * i) for i in range(count)]  # name, size, address, size and place in the file

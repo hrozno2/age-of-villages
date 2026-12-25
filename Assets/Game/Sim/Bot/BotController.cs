@@ -135,7 +135,7 @@ namespace AgeOfVillages.Sim
             }
             if (!placedAsk && !Gather(s, d, output)) Build(s, d, output);
             Stream.Bot(s, d, player, output); // the core game: trails, levels, buffs, everything onto one trail; after the building, whose step is gone when a level takes its money
-            if (level != null && level.soldierEvery > 0) output.RemoveAll(c => c is SendAll); // a slower level never throws everything down one trail
+            if (level != null && level.neverAll) output.RemoveAll(c => c is SendAll);
             if (!Stream.On(s)) { SellWood(s, d, output); MarketSystem.BotThink(s, d, player, output); } // market round; in the core game surplus pays by itself
             FillBoard(s, d, output);
             if (AnswersAsks) AnswerBondAsks(s, d, output);
@@ -320,8 +320,6 @@ namespace AgeOfVillages.Sim
             int def = NextBuilding(s, d, out fromOrder);
             if (def < 0) return;
 
-            var b = d.buildings[def];
-            var p = s.Players[player];
             var save = BotGathering.Saving(s, d, player); // Badlands: the next hall tier's price stays in stock
             if (level != null && BotLevels.IsSoldierBuilding(d, def) && s.Tick < (StreamOrders.SoldierBuildings(s, player).Count + 1) * level.soldierEvery) return; // the level's pace
             Placement.Cost(s, d, player, def, out int costWood, out int costGold); // what it really costs (the core game: copies dearer, the first free)

@@ -109,7 +109,7 @@ namespace AgeOfVillages.View
 
         static string Key(string hero, int owner, string race, int width, int height)
         {
-            return hero + ":" + Mathf.Clamp(owner, 0, 1) + ":" + (race ?? PlaceholderModels.RaceOf(owner)) + ":" + width + "x" + height + (WholeFigure ? ":whole" : "");
+            return hero + ":" + Palette.Seen(Mathf.Clamp(owner, 0, 1)) + ":" + (race ?? PlaceholderModels.RaceOf(owner)) + ":" + width + "x" + height + (WholeFigure ? ":whole" : "");
         }
 
         /// <summary>Takes the next portrait asked for; called once a frame by the studio's runner.</summary>

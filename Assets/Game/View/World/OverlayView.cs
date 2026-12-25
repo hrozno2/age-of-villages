@@ -139,7 +139,7 @@ namespace AgeOfVillages.View
         // The core game: the ground outside the town goes dark while placing, in strips along the rows.
         void DarkenOutside(Match m, int player, int x0, int x1, int y0, int y1)
         {
-            const int Rim = 20; // the ground beyond the map's edge too
+            const int Rim = 60; // the ground beyond the map's edge too
             int w = m.State.Map.Width + Rim, h = m.State.Map.Height + Rim;
             Dark(-Rim, -Rim, w, y0); Dark(-Rim, y1, w, h); Dark(-Rim, y0, x0, y1); Dark(x1, y0, w, y1);
             for (int ty = y0; ty < y1; ty++)

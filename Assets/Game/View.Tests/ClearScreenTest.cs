@@ -72,8 +72,9 @@ namespace AgeOfVillages.View.Tests
             foreach (var n in new[] { "minimap", "build-dock", "team-column", "event-feed" }) Assert.IsFalse(root.Q(n).worldBound.Overlaps(free), n + " " + root.Q(n).worldBound);
             // No numbers over the ground unless asked for.
             Assert.IsFalse(HeroEffects.ShowNumbers);
-            // The stocks without their gain.
-            Assert.IsFalse(root.Q("food-income").ClassListContains("stat__income--falling"));
+            // What a stock gains stands under it only while it falls.
+            foreach (var stock in new[] { "Food", "Wood", "Gold" })
+                Assert.AreEqual(hud.Rates.Shown(stock) < 0, Shown(stock.ToLowerInvariant() + "-income"), stock);
 
             // Five changes: everything keeps its place.
             var before = Places();

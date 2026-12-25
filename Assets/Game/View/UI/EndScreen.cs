@@ -85,8 +85,9 @@ namespace AgeOfVillages.View
             }
             column.Add(MenuButton("pause-resume", "Resume", Resume, true));
             bool lesson = runner != null && runner.Mission != null; // a lesson is not saved, only left or played again
-            if (!lesson) column.Add(MenuButton("pause-save", "Save", SaveQuick, false));
-            if (!lesson) column.Add(MenuButton("pause-load", "Load", ShowLoadList, false));
+            bool saves = !lesson && (runner == null || !runner.Lan); // nor is a LAN match
+            if (saves) column.Add(MenuButton("pause-save", "Save", SaveQuick, false));
+            if (saves) column.Add(MenuButton("pause-load", "Load", ShowLoadList, false));
             if (runner != null && runner.MayBeFast) column.Add(MenuButton("pause-speed", SpeedWords(), ToggleSpeed, false));
             column.Add(MenuButton("pause-settings", "Settings", ShowSettings, false));
             column.Add(MenuButton("pause-help", "How to play", () => ShowHelp(null), false));
@@ -308,7 +309,7 @@ namespace AgeOfVillages.View
             if (endScreen == null || runner.Match.State.Winner != Winner.None || CardUp()) return;
             MenuOpen = runner.MenuUp = true;
             runner.Paused = true;
-            pauseTitle.text = runner.Speed > 1 ? "Paused (speed x" + runner.Speed + ")" : "Paused";
+            pauseTitle.text = runner.Lan ? "The match goes on" : runner.Speed > 1 ? "Paused (speed x" + runner.Speed + ")" : "Paused";
             if (CampaignBattle.Fighting != null) ShowMainButtons(); // campaign: the goal's numbers as they are now
             HoverCard.Hide(); // a card shown before Esc would float over the menu
             pauseMenu.RemoveFromClassList("hidden");
@@ -348,7 +349,8 @@ namespace AgeOfVillages.View
 
         void PlayAgain()
         {
-            runner.Restart();
+            if (runner.Lan) MatchLaunch.ToLan(); // with the same people
+            else runner.Restart();
         }
 
         static void Quit()

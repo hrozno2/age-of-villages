@@ -54,7 +54,7 @@ namespace AgeOfVillages.View
                 case MatchEventKind.HallGrown: return Say(Place.Banner, NewsKind.Brass, Good, "{0} stands. New buildings are open.");
                 case MatchEventKind.HighNoon: return Say(Place.Banner, NewsKind.Brass, Sun, "High Noon. From now on every soldier hits harder and marches faster, and towers get weaker.");
                 case MatchEventKind.Sundown: return Say(Place.Banner, NewsKind.Brass, Sun, "Sundown. The towns are open.");
-                case MatchEventKind.Goal: return Say(Place.Banner, NewsKind.Brass, "icon-i-lead", "{0}");
+                case MatchEventKind.Goal: return Say(Place.BannerAtOnce, NewsKind.Brass, "icon-i-lead", "{0}");
                 case MatchEventKind.Charge:
                     return friend ? Say(Place.Log, NewsKind.Grey, "icon-i-enlisted", "{0}") : Say(Place.Log, NewsKind.Red, "icon-i-enlisted", "{0}", "All to {2}", Act.AllTo);
                 case MatchEventKind.WagonLost: return Say(Place.Log, NewsKind.Red, Alert, "Robbed on the road: {0}. The shop makes it again.");
