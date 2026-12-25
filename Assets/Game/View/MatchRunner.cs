@@ -372,6 +372,11 @@ namespace AgeOfVillages.View
         bool StepOnce(bool running = false)
         {
             if (!Lan) Session.BotPlaysHuman = DebugBotPlaysHuman;
+            if (!Lan && SkirmishSetup.Last != null && SkirmishSetup.Last.Testing)
+            {
+                var mine = Match.State.Players[HumanPlayer];
+                mine.Food = mine.Wood = mine.Gold = 99999 * 1000; // the testing map: never short of anything
+            }
             long t0 = PerfProbe.Begin();
             bool wasOn = Match.State.Winner == Winner.None;
             try
