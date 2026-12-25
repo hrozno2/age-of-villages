@@ -137,10 +137,13 @@ namespace AgeOfVillages.View.Tests
         {
             yield return Start("human");
             s.Players[me].Wood = s.Players[me].Gold = 5000000;
+            yield return PointAt(new Vector2(700f, 400f));
+            yield return Frames(40);
             yield return CoreHudTest.Shot(doc, "arrive-placing-0-before", 1366, 768);
             int house = DefIndex.Building(d, "house");
             placement.Begin(house);
-            yield return PointAt(new Vector2(500f, 40f));
+            var over = hud.Root.Q("build-house").worldBound.center * (768f / hud.Root.worldBound.height);
+            yield return PointAt(new Vector2(over.x, 768f - over.y));
             var words = hud.Root.Q<Label>("placement-reason");
             Assert.IsTrue(HudOverlapTest.Shown(words), "at once, still over the bar");
             Assert.AreEqual(PlacingText.Hint, words.text);
