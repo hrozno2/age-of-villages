@@ -170,12 +170,13 @@ namespace AgeOfVillages.View.Tests
             yield return new WaitForSecondsRealtime(1f);
             if (State.Tick != tick) problem("the match went on behind the pause menu");
             if (!end.NoticeText.StartsWith("Saved")) problem("the save said: " + end.NoticeText);
+            string saved = SaveSlots.Newest().FirstOrDefault(); // before the next autosave
             yield return Press("pause-resume");
             yield return Until(() => State.Tick > tick + 20, "the match did not go on after the pause");
             yield return Menu();
             if (!end.MenuOpen) yield break; // the match ended first
             yield return Press("pause-load");
-            yield return Press("load-" + SaveSlots.Quick);
+            yield return Press("load-" + saved);
             yield return Until(() => !runner.IsLoading, "the save did not load");
             Loads++;
             if (State.Tick != tick || runner.Match.Checksum() != sum) problem("the save from t" + tick + " came back different, at t" + State.Tick);
