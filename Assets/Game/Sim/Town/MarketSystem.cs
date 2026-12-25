@@ -221,6 +221,8 @@ namespace AgeOfVillages.Sim
         /// <summary>Each purchase makes the next stepPercent dearer (a sale that much cheaper), up to maxPercent dearer
         /// or maxSellDropPercent cheaper; the change drifts back by driftPercentPerMinute.</summary>
         public int stepPercent, maxPercent, maxSellDropPercent, driftPercentPerMinute;
+        /// <summary>The core game (see <see cref="Purse"/>): the gold a lot of surplus food or wood stands for when gold is short, and what always stays of that stock.</summary>
+        public int surplusGold, surplusKeep;
         /// <summary>Whether the market must be staffed to trade.</summary>
         public bool needsWorker;
         /// <summary>Bot: buys with more than botBuyAboveGold banked, for a stock under botBuyBelowStock, while the price is
@@ -234,8 +236,8 @@ namespace AgeOfVillages.Sim
     {
         /// <summary>Gold over idleGold for idleSeconds while wood or food is the limit: the bar warns.</summary>
         public int idleGold, idleSeconds;
-        /// <summary>Wood or food under this counts as short (for the idle-gold warning).</summary>
-        public int shortWood, shortFood;
+        /// <summary>Wood under this counts as short (for the idle-gold warning).</summary>
+        public int shortWood;
         /// <summary>A blocked purchase stays named on the bar this long.</summary>
         public int blockedSeconds;
         /// <summary>At most one chat line per side per chatGapSeconds in the feed (deaths, kills, towers always show).</summary>

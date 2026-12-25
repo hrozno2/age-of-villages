@@ -20,7 +20,7 @@ namespace AgeOfVillages.Sim.Tests
         static int Int(string name, int fallback) { return int.Parse(Env(name, fallback.ToString())); }
 
         // The sets being compared at the moment, when BAL_SET names none; the first is the pace of the campaign's battles.
-        const string Today = "houseRules.stream.pace.everyTicks=0|houseRules.stream.pace.noonStepTicks=1200|houseRules.stream.pace.towerDamagePercent=25|houseRules.stream.pace.towerDamagePercent=100|houseRules.stream.pace.noonStepTicks=600|houseRules.stream.pace.structurePercent=900|houseRules.stream.pace.allTicks=1200|houseRules.stream.pace.campPercent=-20|p1=easy|p0=newplayer;p1=easy";
+        const string Today = "houseRules.stream.pace.everyTicks=0|houseRules.stream.pace.noonStepTicks=900|houseRules.stream.pace.repairUntilTick=99999|houseRules.stream.pace.towerDamagePercent=25|houseRules.stream.pace.noonStepTicks=600|houseRules.stream.pace.leadPercent=40|lane.highNoonCreepDamageStepPercent=40|p1=easy|p0=newplayer;p1=easy";
 
         [Test, Explicit("long: in the cloud")] public void PlaysTheBatch()
         {

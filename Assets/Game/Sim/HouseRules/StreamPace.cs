@@ -18,10 +18,14 @@ namespace AgeOfVillages.Sim
         public int noonTicks, noonStepTicks, sundownTicks, hallDamagePercent;
         /// <summary>From High noon: percent more damage the soldiers do for each trail tower their town has more than the enemy.</summary>
         public int leadPercent;
+        /// <summary>Heroes' splash over soldiers, and how much faster soldiers march each High noon step, in this pace.</summary>
+        public int heroSplashPercent, heroSplashPerLevel, noonSpeedPercent;
         /// <summary>Percent of their damage that all towers keep: half the soldiers come at them.</summary>
         public int towerDamagePercent;
         /// <summary>However many attack, a trail tower stands at least this many ticks from full health, a Town Hall this many.</summary>
         public int towerFallTicks, hallFallTicks;
+        /// <summary>From this tick nobody repairs a trail tower, so what an attack takes stays taken and the match ends.</summary>
+        public int repairUntilTick;
         public int startPopulation, startWood, hallHousing;
         /// <summary>The first and every next train, and the same for the map's own big event.</summary>
         public int trainFirstTicks, trainEveryTicks, eventFirstTicks, eventEveryTicks;
@@ -36,7 +40,7 @@ namespace AgeOfVillages.Sim
             var p = r.pace;
             if (p == null || p.everyTicks < 1 || r.paced) return;
             r.paced = true;
-            r.everyTicks = p.everyTicks; r.perBuilding = p.perBuilding; r.structurePercent = p.structurePercent; r.noonTicks = p.noonTicks; r.noonSpeedPercent = 0;
+            r.everyTicks = p.everyTicks; r.perBuilding = p.perBuilding; r.structurePercent = p.structurePercent; r.noonTicks = p.noonTicks; r.noonSpeedPercent = p.noonSpeedPercent; r.heroSplashPercent = p.heroSplashPercent; r.heroSplashPerLevel = p.heroSplashPerLevel;
             r.botAllFromTick = p.botAllFromTick; r.allTicks = p.allTicks; r.allWaitTicks = p.allWaitTicks; r.campPercent = p.campPercent;
             foreach (var k in r.kinds) k.everyTicks = k.everyTicks * p.kindPercent / 100;
             r.deep.covens.firstTick = Math.Max(r.deep.covens.firstTick, p.openingTicks);
@@ -73,6 +77,11 @@ namespace AgeOfVillages.Sim
             if (LaneSystem.HighNoonSteps(s, d) == 0) return damage;
             int more = LaneSystem.Towers(s, d, player) - LaneSystem.Towers(s, d, Sides.Rival(s, player));
             return more <= 0 ? damage : (int)((long)damage * (100 + more * d.houseRules.stream.pace.leadPercent) / 100);
+        }
+
+        internal static bool PastRepair(MatchState s, GameDefs d, Building b)
+        {
+            return On(s, d) && s.Tick >= d.houseRules.stream.pace.repairUntilTick && EconSystem.IsLaneTower(d, b);
         }
 
         /// <summary>What a trail tower or hall may take now of this damage: in one second no more than its share of the shortest fall.</summary>

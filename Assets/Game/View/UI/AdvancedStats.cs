@@ -361,17 +361,17 @@ namespace AgeOfVillages.View
 
             // Economy: the storage limit and the helps (Badlands)
             bool econ = EconSystem.Active(s, d), core = AgeOfVillages.Sim.Stream.On(s); // the core game has no hero gold, helps, town plan or orders to show
-            storage.parent.EnableInClassList("hidden", !econ);
+            storage.parent.EnableInClassList("hidden", !econ || core);
             for (int i = 0; i < helps.Length; i++) helps[i].parent.EnableInClassList("hidden", !econ || core);
             tally[2].parent.EnableInClassList("hidden", core);
             plan.parent.EnableInClassList("hidden", core);
             compMount.EnableInClassList("hidden", core);
-            if (econ)
+            if (econ && !core)
             {
                 int cap = EconSystem.StorageCap(s, d, me);
                 string full = EconSystem.AnyFull(s, d, me) ? ", full: " + FullList(s, d, me) : "";
                 Set(storage, cap + " of each" + full);
-                for (int i = 0; !core && i < helps.Length; i++) Set(helps[i], HelpChips.StatsLine(s, d, me, i));
+                for (int i = 0; i < helps.Length; i++) Set(helps[i], HelpChips.StatsLine(s, d, me, i));
             }
 
             // Town and Defence

@@ -29,6 +29,23 @@ namespace AgeOfVillages.View
             }
         }
 
+        /// <summary>How surplus covers a price the stock is short of: "90 gold short: pays 700 food" ("" when it need not or cannot).</summary>
+        public static string Surplus(int wood, int gold)
+        {
+            var p = Stock;
+            if (p == null || (p.Wood >= wood * 1000 && p.Gold >= gold * 1000)) return "";
+            var due = Purse.For(Runner.Match.State, Runner.Match.Defs, Runner.HumanPlayer, wood, gold);
+            return due.Ok ? Amounts(wood - p.Wood / 1000, gold - p.Gold / 1000, 0) + " short: pays " + Amounts(due.Wood - wood, due.Gold - gold, due.Food) : "";
+        }
+
+        static string Amounts(int wood, int gold, int food)
+        {
+            string text = food > 0 ? food + " food" : "";
+            if (wood > 0) text += (text.Length > 0 ? " and " : "") + wood + " wood";
+            if (gold > 0) text += (text.Length > 0 ? " and " : "") + gold + " gold";
+            return text;
+        }
+
         /// <summary>Frames a panel in wood, once; whatever paper it had is taken off.</summary>
         public static void Frame(VisualElement panel)
         {
@@ -110,17 +127,12 @@ namespace AgeOfVillages.View
             if (!string.IsNullOrEmpty(cls)) foreach (var c in cls.Split(' ')) AddToClassList(c);
         }
 
-        /// <summary>An amount of one stock, with whether it can be paid.</summary>
-        public void SetOne(Resource what, int amount, bool ok)
-        {
-            Set(what == Resource.Wood ? amount : 0, what == Resource.Gold ? amount : 0, what == Resource.Food ? amount : 0, ok, ok, ok);
-        }
-
         /// <summary>What it costs, against the human's own stock.</summary>
         public void Set(int wood, int gold, int food = 0)
         {
             var p = PanelKit.Stock;
-            Set(wood, gold, food, p == null || p.Wood >= wood * 1000, p == null || p.Gold >= gold * 1000, p == null || p.Food >= food * 1000);
+            bool pays = p == null || Purse.CanPay(PanelKit.Runner.Match.State, PanelKit.Runner.Match.Defs, PanelKit.Runner.HumanPlayer, wood, gold);
+            Set(wood, gold, food, pays || p.Wood >= wood * 1000, pays || p.Gold >= gold * 1000, p == null || p.Food >= food * 1000);
         }
 
         /// <summary>What it costs, with each stock's enough or not given (a hero's own gold).</summary>

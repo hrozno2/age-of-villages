@@ -8,8 +8,8 @@ namespace AgeOfVillages.View
     /// Hero-first round: one plain line over the resource bar ("resource-warning") when the town is held up by a
     /// resource, most important first: food run out; then the last thing the player tried that the stock could not pay
     /// ("Out of wood: the hall upgrade needs 120.") until it is paid for or hud.blockedSeconds pass; then gold piling up
-    /// over hud.idleGold for hud.idleSeconds while wood or food is short. The line carries the fix as a button: buy
-    /// what is missing at the Marketplace (enough lots to cover it), or place a Marketplace when the town has none.
+    /// over hud.idleGold for hud.idleSeconds while wood is short. While the town has no Marketplace, where surplus pays
+    /// for what is missing, a line about wood carries a button that places one.
     /// Any panel reports a refused purchase with <see cref="Report"/>.
     /// </summary>
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
@@ -26,9 +26,6 @@ namespace AgeOfVillages.View
         Button fix;
         Label fixText;
         string shownText = "", shownFix = "";
-        Resource fixGood = Resource.None;
-        int fixLots;
-        bool fixBuilds;
 
         // The last refused purchase.
         string blockedWhat;
@@ -85,13 +82,8 @@ namespace AgeOfVillages.View
 
         void OnFix()
         {
-            if (fixBuilds)
-            {
-                int market = DefIndex.Building(runner.Match.Defs, MarketSystem.MarketId);
-                if (placement != null && market >= 0 && !placement.InputBlocked) placement.Begin(market);
-                return;
-            }
-            if (fixGood != Resource.None) MarketBar.Trade(runner, placement, fixGood, true, fixLots);
+            int market = DefIndex.Building(runner.Match.Defs, MarketSystem.MarketId);
+            if (placement != null && market >= 0 && !placement.InputBlocked) placement.Begin(market);
         }
 
         public void Refresh()
@@ -102,62 +94,36 @@ namespace AgeOfVillages.View
             int player = runner.HumanPlayer;
             var p = s.Players[player];
             var hr = d.hud;
-            int lot = Mathf.Max(1, MarketSystem.Lot(s, d));
+            bool market = MarketSystem.HasMarket(s, d, player), wantsWood = false;
             string msg = "";
-            Resource good = Resource.None;
-            int shortBy = 0;
 
             // 1. Food run out.
-            if (p.Food < 1000 && p.Population > 0)
-            {
-                msg = "Out of food: your people are starving.";
-                good = Resource.Food; shortBy = lot;
-            }
+            if (p.Food < 1000 && p.Population > 0) msg = "Out of food: your people are starving.";
             // 2. The last refused purchase, while it is still short.
             int blockedFor = (hr != null && hr.blockedSeconds > 0 ? hr.blockedSeconds : 12) * 10;
             if (msg.Length == 0 && blockedWhat != null && s.Tick - blockedTick <= blockedFor && s.Tick >= blockedTick)
             {
                 int w = blockedWood - p.Wood / 1000, f = blockedFood - p.Food / 1000, g = blockedGold - p.Gold / 1000;
-                if (w > 0) { msg = "Out of wood: " + blockedWhat + " needs " + blockedWood + "."; good = Resource.Wood; shortBy = w; }
-                else if (f > 0) { msg = "Out of food: " + blockedWhat + " needs " + blockedFood + "."; good = Resource.Food; shortBy = f; }
+                if (Purse.CanPay(s, d, player, blockedWood, blockedGold)) w = g = 0;
+                if (w > 0) { msg = "Out of wood: " + blockedWhat + " needs " + blockedWood + "."; wantsWood = true; }
+                else if (f > 0) msg = "Out of food: " + blockedWhat + " needs " + blockedFood + ".";
                 else if (g > 0) msg = "Out of gold: " + blockedWhat + " needs " + blockedGold + ".";
                 else blockedWhat = null;
             }
-            // 3. Gold idle while wood or food is short.
+            // 3. Gold idle while wood is short, and no Marketplace where it could pay for wood.
             int idleGold = hr != null && hr.idleGold > 0 ? hr.idleGold : 400;
             int idleTicks = (hr != null && hr.idleSeconds > 0 ? hr.idleSeconds : 30) * 10;
-            bool woodShort = p.Wood < (hr != null && hr.shortWood > 0 ? hr.shortWood : 150) * 1000;
-            bool foodShort = p.Food < (hr != null && hr.shortFood > 0 ? hr.shortFood : 100) * 1000;
-            bool idle = p.Gold >= idleGold * 1000 && (woodShort || foodShort);
+            bool idle = !market && p.Gold >= idleGold * 1000 && p.Wood < (hr != null && hr.shortWood > 0 ? hr.shortWood : 150) * 1000;
             if (!idle) idleSince = -1;
             else if (idleSince < 0 || idleSince > s.Tick) idleSince = s.Tick;
             Urgent = msg.Length > 0;
             if (msg.Length == 0 && idle && s.Tick - idleSince >= idleTicks && !HeroPrompt.Showing) // the louder prompt first
             {
-                good = woodShort ? Resource.Wood : Resource.Food;
-                msg = (p.Gold / 1000) + " gold sits idle while " + (good == Resource.Wood ? "wood" : "food") + " is short.";
-                shortBy = lot * Mathf.Max(1, d.market != null && d.market.bulkLots > 0 ? d.market.bulkLots : 1);
+                wantsWood = true;
+                msg = (p.Gold / 1000) + " gold sits idle while wood is short.";
             }
 
-            // The fix.
-            string fixLabel = "";
-            fixBuilds = false; fixGood = Resource.None; fixLots = 0;
-            if (good != Resource.None)
-            {
-                if (MarketSystem.FirstMarket(s, d, player) != null)
-                {
-                    fixGood = good;
-                    int cap = d.market != null && d.market.bulkLots > 0 ? d.market.bulkLots * 2 : 2;
-                    fixLots = Mathf.Clamp((shortBy + lot - 1) / lot, 1, cap);
-                    fixLabel = "Buy " + (good == Resource.Wood ? "wood" : "food") + (fixLots > 1 ? " x" + fixLots : "");
-                }
-                else if (!MarketSystem.HasMarket(s, d, player))
-                {
-                    fixBuilds = true;
-                    fixLabel = "Build a Marketplace";
-                }
-                else fixLabel = "";
-            }
+            string fixLabel = wantsWood && !market ? "Build a Marketplace" : "";
             line.EnableInClassList("hidden", msg.Length == 0);
             if (msg != shownText) { text.text = msg; shownText = msg; }
             if (fixLabel != shownFix) { fixText.text = fixLabel; shownFix = fixLabel; }

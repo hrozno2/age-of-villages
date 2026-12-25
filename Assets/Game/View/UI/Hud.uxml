@@ -49,7 +49,7 @@
         <ui:VisualElement name="score-header" class="region score-header panel-wood" picking-mode="Ignore" />
 
         <!-- HUD theme round: under the score header, the resource strip: stocks with their income, the market's Buy,
-             the storage marks, the helps and the notice chips. -->
+             the helps and the notice chips. -->
         <ui:VisualElement name="resource-dock" class="region resource-dock" picking-mode="Ignore">
             <ui:VisualElement name="resource-strip" class="resource-strip panel-wood" picking-mode="Ignore">
                 <ui:VisualElement name="resource-bar" class="resource-bar">
@@ -108,8 +108,6 @@
                 <!-- Economy notices as chips beside the numbers they are about (EndScreen adds the save note here). -->
                 <ui:VisualElement name="top" class="notice-chips" picking-mode="Ignore">
                     <ui:Label name="starving" text="No food: your people are starving" class="starving chip hidden" picking-mode="Ignore" />
-                    <!-- Free people while a hand-set building is short: they wait for the player to place them. -->
-                    <ui:Label name="free-note" text="" class="free-note chip hidden" picking-mode="Ignore" />
                 </ui:VisualElement>
                 <ui:Button name="builder-toggle" class="builder-toggle" focusable="false" />
             </ui:VisualElement>
@@ -248,8 +246,6 @@
                         <ui:Label name="info-modifiers" text="" class="info-card__modifiers" />
                         <!-- WorkersPanel fills this. -->
                         <ui:VisualElement name="info-workers-panel" class="info-card__section hidden" />
-                        <!-- MarketPanel fills this. -->
-                        <ui:VisualElement name="info-market" class="info-card__section hidden" />
                     </ui:ScrollView>
                 </ui:VisualElement>
             </ui:VisualElement>

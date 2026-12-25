@@ -340,11 +340,11 @@ namespace AgeOfVillages.Sim
         {
             int def = DefIndex.Building(d, id);
             if (def < 0) return;
-            if (def >= s.HouseRules.OpenTo.Length) Array.Resize(ref s.HouseRules.OpenTo, d.buildings.Count);
+            if (s.HouseRules.OpenTo == null || def >= s.HouseRules.OpenTo.Length) Array.Resize(ref s.HouseRules.OpenTo, d.buildings.Count);
             s.HouseRules.OpenTo[def] |= 1 << player;
         }
 
-        static bool OpenedTo(MatchState s, int player, int def) { return def < s.HouseRules.OpenTo.Length && (s.HouseRules.OpenTo[def] >> player & 1) != 0; }
+        static bool OpenedTo(MatchState s, int player, int def) { return s.HouseRules.OpenTo != null && def < s.HouseRules.OpenTo.Length && (s.HouseRules.OpenTo[def] >> player & 1) != 0; }
 
         // The first town stands: its next buildings open, and stay open when one of the first burns.
         static void OpenBasics(MatchState s, GameDefs d, int player)
@@ -774,7 +774,7 @@ namespace AgeOfVillages.Sim
         {
             var st = s.HouseRules;
             for (int p = 0; p < st.BoardPick.Length; p++) { h.Add(st.BoardPick[p]); h.Add(st.BoardTown[p]); h.Add(st.BoardBoom[p]); h.Add(st.BoardEarned[p]); h.Add(st.BoardSent[p]); h.Add(st.BoardStampede[p]); }
-            foreach (int x in st.OpenTo) h.Add(x);
+            for (int i = 0; st.OpenTo != null && i < st.OpenTo.Length; i++) if (st.OpenTo[i] != 0) { h.Add(i); h.Add(st.OpenTo[i]); } // a load makes the list longer
             h.Add(st.BoardPerks.Count);
             foreach (int x in st.BoardPerks) h.Add(x);
             h.Add(st.BoardRevived.Count);

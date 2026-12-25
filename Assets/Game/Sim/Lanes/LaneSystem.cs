@@ -139,12 +139,11 @@ namespace AgeOfVillages.Sim
             return (int)System.Math.Max(1L, (long)damage * p / 100);
         }
 
-        /// <summary>A creep's damage after High noon, in an open core match only against buildings; heroes are not scaled. At least 1 when the damage was.</summary>
-        public static int CreepDamage(MatchState s, GameDefs d, Unit u, int damage, bool building = true)
+        /// <summary>A creep's damage after High noon; heroes are not scaled. At least 1 when the damage was.</summary>
+        public static int CreepDamage(MatchState s, GameDefs d, Unit u, int damage)
         {
             if (u.IsHero) return damage;
             if (StreamPace.On(s, d)) damage = StreamPace.Lead(s, d, u.Owner, damage);
-            if (!building && StreamPace.On(s, d)) return damage;
             int steps = HighNoonSteps(s, d);
             if (steps == 0) return damage;
             int scaled = (int)((long)damage * (100 + (long)steps * d.lane.highNoonCreepDamageStepPercent) / 100);

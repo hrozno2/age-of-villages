@@ -5,18 +5,15 @@ namespace AgeOfVillages.View
 {
     /// <summary>
     /// The economy catch-up round's actions in the building panel (Badlands): at the town hall the three ways a rich
-    /// town helps its heroes (provisions in food, bounty posters in gold, hired hands in food); on a lane tower its
-    /// repair in wood. Each card says what it costs, what it does and for how long.
+    /// town helps its heroes (provisions in food, bounty posters in gold, hired hands in food). Each card says what it costs, what it does and for how long.
     /// </summary>
     public static class EconActions
     {
         public static void Source(ActionContext c, List<BuildingAction> into)
         {
             var d = c.D;
-            if (!EconSystem.Active(c.S, d) || d.econ.helps == null) return;
-            if (Stream.On(c.S)) { if (c.B.Owner == c.Player && c.Def.towerDamage > 0) Repair(c, into); return; } // the core game: only repairs, on every tower
-            if (c.Def.id == Sim.Placement.TownHallId) { Provisions(c, into); Bounty(c, into); Hire(c, into); FeastAction(c, into); }
-            else if (c.B.Owner == c.Player && EconSystem.IsLaneTower(d, c.B)) Repair(c, into);
+            if (!EconSystem.Active(c.S, d) || d.econ.helps == null || Stream.On(c.S) || c.Def.id != Sim.Placement.TownHallId) return;
+            Provisions(c, into); Bounty(c, into); Hire(c, into); FeastAction(c, into);
         }
 
         static string Seconds(int ticks) { return (ticks / 10) + " s"; }
@@ -153,29 +150,6 @@ namespace AgeOfVillages.View
             return card;
         }
 
-        static void Repair(ActionContext c, List<BuildingAction> into)
-        {
-            var r = c.D.econ.helps;
-            var price = new TechPrice { Wood = r.repairWood };
-            into.Add(new BuildingAction
-            {
-                Name = "econ-repair-tower", Icon = "repair", What = "the tower repair",
-                Title = () => "Repair tower — " + r.repairWood + " wood: +" + r.repairPercent + "% health",
-                Cost = () => r.repairWood + "w",
-                Price = () => price,
-                Blocked = () => Why(c, EconSystem.CheckRepair(c.S, c.D, c.Player, c.B.Id), price, 0, EconSystem.RepairWait(c.S, c.B.Id)),
-                Run = () => c.Send(new RepairLaneTower { Player = c.Player, BuildingId = c.B.Id }),
-                Card = () =>
-                {
-                    var card = new CardInfo { Title = "Repair tower", Icon = "repair", Wood = r.repairWood };
-                    card.Effects.Add("Heals the tower " + r.repairPercent * (100 + (Stream.On(c.S) ? StreamPlaces.RepairPercent(c.S, c.D, c.Player) : 0)) / 100 + "% of its health at once");
-                    card.Effects.Add("Once every " + Minutes(r.repairCooldownTicks) + " a tower");
-                    card.Blocked = Why(c, EconSystem.CheckRepair(c.S, c.D, c.Player, c.B.Id), price, 0, EconSystem.RepairWait(c.S, c.B.Id));
-                    return card;
-                },
-            });
-        }
-
         static string Why(ActionContext c, EconResult result, TechPrice price, int activeTicks, int waitTicks)
         {
             switch (result)
@@ -183,11 +157,9 @@ namespace AgeOfVillages.View
                 case EconResult.Ok: return "";
                 case EconResult.Active: return "Running, " + Seconds(activeTicks) + " left";
                 case EconResult.Cooldown: return "Ready again in " + Seconds(waitTicks);
-                case EconResult.Healthy: return "The tower is at full health";
                 case EconResult.CannotAfford:
                 {
                     var p = c.S.Players[c.Player];
-                    if (price.Wood > 0) return "Needs " + (price.Wood - p.Wood / 1000) + " more wood";
                     if (price.Gold > 0) return "Needs " + (price.Gold - p.Gold / 1000) + " more gold";
                     return "Needs " + (c.D.econ.helps.hireFood - p.Food / 1000) + " more food";
                 }

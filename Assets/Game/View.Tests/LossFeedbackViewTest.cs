@@ -183,8 +183,8 @@ namespace AgeOfVillages.View.Tests
             return null;
         }
 
-        // A full food store: the Feast button lights up among the strip's chips, a click holds the feast, the button
-        // counts it down and the hero panel marks it; the hint line offers it too. Clear of the bar at both sizes.
+        // With food for it, a click on the Feast button holds the feast, the button counts it down and the hero panel marks
+        // it. Clear of the bar at both sizes.
         [UnityTest]
         public IEnumerator TheFeastButtonHoldsAFeastAndShowsIt()
         {
@@ -194,12 +194,11 @@ namespace AgeOfVillages.View.Tests
             var hud = Object.FindAnyObjectByType<HudController>();
             var m = runner.Match;
             int me = runner.HumanPlayer;
-            m.State.Players[me].Food = EconSystem.StorageCap(m.State, m.Defs, me) * 1000; // direct test write: a full store
+            m.State.Players[me].Food = 2 * m.Defs.econ.helps.feastFood * 1000; // direct test write: food for a feast
             yield return SimWait.Ticks(runner, 6);
             StringAssert.StartsWith("Feast " + m.Defs.econ.helps.feastFood + "f", FeastButton.Text);
             var button = hud.Root.Q<Button>(FeastButton.ButtonName);
-            Assert.IsTrue(button.ClassListContains("feast-button--ready"), "bright on a full store");
-            // Match screen redesign: it hangs under the food with buying and selling, and the message list offers it.
+            // Match screen redesign: it hangs under the food.
             Assert.IsNotNull(button.GetFirstAncestorOfType<VisualElement>());
             VisualElement under = button;
             while (under != null && under.name != "bar-trade-food") under = under.parent;

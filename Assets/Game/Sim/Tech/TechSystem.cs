@@ -97,7 +97,6 @@ namespace AgeOfVillages.Sim
                 t.Players[p] = new TechPlayer { Done = new bool[research], Stars = stars };
             }
             if (t.Buildings == null) t.Buildings = new List<BuildingTech>();
-            if (Stream.On(s)) TownLines.Init(s, d);
         }
 
         /// <summary>Runs once per tick at this system's place in the tick order (see Match.Tick).</summary>

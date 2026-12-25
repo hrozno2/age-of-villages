@@ -101,17 +101,30 @@ namespace AgeOfVillages.Sim.Tests
         }
 
         [Test]
-        public void HighNoonMakesSoldiersStrongerAgainstBuildingsOnly()
+        public void FromHighNoonTheTownWithMoreTowersHitsHarderStill()
         {
             var m = New();
             var soldier = new Unit { Owner = 0 };
             Fell(m, 1, 2);
-            Assert.AreEqual(100, LaneSystem.CreepDamage(m.State, m.Defs, soldier, 100, true), "nothing before it");
+            Assert.AreEqual(100, LaneSystem.CreepDamage(m.State, m.Defs, soldier, 100), "nothing before it");
             m.State.Tick = m.Defs.houseRules.stream.noonTicks + m.Defs.lane.highNoonStepTicks;
-            Assert.AreEqual(100 + 2 * m.Defs.houseRules.stream.pace.leadPercent, LaneSystem.CreepDamage(m.State, m.Defs, soldier, 100, false), "two towers ahead");
+            int noon = 100 + 2 * m.Defs.lane.highNoonCreepDamageStepPercent;
+            Assert.AreEqual((100 + 2 * m.Defs.houseRules.stream.pace.leadPercent) * noon / 100, LaneSystem.CreepDamage(m.State, m.Defs, soldier, 100), "two towers ahead");
             Fell(m, 0, 2);
-            Assert.AreEqual(100, LaneSystem.CreepDamage(m.State, m.Defs, soldier, 100, false));
-            Assert.AreEqual(100 + 2 * m.Defs.lane.highNoonCreepDamageStepPercent, LaneSystem.CreepDamage(m.State, m.Defs, soldier, 100, true));
+            Assert.AreEqual(100 + 2 * m.Defs.lane.highNoonCreepDamageStepPercent, LaneSystem.CreepDamage(m.State, m.Defs, soldier, 100));
+        }
+
+        [Test]
+        public void NobodyRepairsATrailTowerAfterHighNoon()
+        {
+            var m = New();
+            var s = m.State;
+            var tower = s.Buildings.First(b => b.Owner == 0 && EconSystem.IsLaneTower(m.Defs, b));
+            tower.Hp /= 2; s.Players[0].Wood = 1000000;
+            s.Tick = m.Defs.houseRules.stream.noonTicks - 1;
+            Assert.AreEqual(EconResult.Ok, EconSystem.CheckRepair(s, m.Defs, 0, tower.Id));
+            s.Tick++;
+            Assert.AreEqual(EconResult.HighNoon, EconSystem.CheckRepair(s, m.Defs, 0, tower.Id));
         }
 
         [Test]

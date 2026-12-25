@@ -69,7 +69,7 @@ namespace AgeOfVillages.View
         static Label title, cost, blocked, hint;
         static VisualElement effects, beside, needs, wanted, price;
         static PriceTag priceTag;
-        static Label priceTime;
+        static Label priceTime, surplus;
         static DrawnIcon icon;
         static VisualElement iconImage;
         static VisualElement anchor;
@@ -122,6 +122,7 @@ namespace AgeOfVillages.View
             priceTag = new PriceTag();
             price.Add(priceTag);
             priceTime = HudArt.Text("", "hover-card__time", price);
+            surplus = HudArt.Text("", "hover-card__need tip__body hidden", card, "hover-card-surplus");
             needs = HudArt.Box("hover-card__needs", card, "hover-card-needs");
             wanted = HudArt.Box("hover-card__wanted", card, "hover-card-wanted");
             blocked = HudArt.Text("", "hover-card__blocked tip__note", card, "hover-card-blocked");
@@ -275,6 +276,8 @@ namespace AgeOfVillages.View
         {
             bool any = i.Wood + i.Gold + i.Food > 0;
             if (any) priceTag.Set(i.Wood, i.Gold, i.Food); else priceTag.SetShort(i.CostNote ?? "");
+            string pays = string.IsNullOrEmpty(i.Blocked) ? PanelKit.Surplus(i.Wood, i.Gold) : "";
+            if (surplus.text != pays) { surplus.text = pays; surplus.EnableInClassList("hidden", pays.Length == 0); }
             string time = i.Ticks > 0 ? CardInfo.Time(i.Ticks) : "";
             if (priceTime.text != time) priceTime.text = time;
             price.EnableInClassList("hidden", !any && string.IsNullOrEmpty(i.CostNote) && time.Length == 0);

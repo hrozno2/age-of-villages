@@ -173,7 +173,7 @@ namespace AgeOfVillages.View
             var m = runner.Match;
             string id = tips[current].id;
             if (id == "trails" && c is SetBuildingLane) ordered = true;
-            else if (id == "upgrades" && (c is BuyLevel || c is BuyUpgrade)) ordered = true;
+            else if (id == "upgrades" && c is BuyLevel) ordered = true;
             else if (id == "brew" && c is BrewBuff) ordered = true;
             else if (id == "raid" && c is PlaceBuilding pb && m != null && pb.Def >= 0 && pb.Def < m.Defs.buildings.Count && m.Defs.buildings[pb.Def].category == "Defence") ordered = true;
         }

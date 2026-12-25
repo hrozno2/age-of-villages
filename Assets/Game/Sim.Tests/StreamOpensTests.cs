@@ -186,8 +186,9 @@ namespace AgeOfVillages.Sim.Tests
                 b.BuildProgress = m.Defs.buildings[def].buildTicks;
                 b.Workers = b.Assigned = m.Defs.buildings[def].workers;
                 Run(m, 2);
-                var hero = HeroSystem.HeroUnit(m.State, m.State.Heroes.First(h => h.Owner == 0));
-                hero.Hp = m.Defs.units[hero.Def].hp / 4;
+                m.State.Heroes[0].Mode = HeroMode.Lane;
+                var hero = HeroSystem.HeroUnit(m.State, m.State.Heroes[0]);
+                hero.Hp = id == "bathhouse" ? hero.MaxHp / 4 : hero.MaxHp; // a badly hurt hero looks for healing only
                 hero.Pos = Geo.TileCenter(at);
                 int used = m.State.Frontier.Wells.Heroes[0].Used;
                 Run(m, 30);
@@ -195,7 +196,7 @@ namespace AgeOfVillages.Sim.Tests
             }
         }
 
-        // The computer follows the same list: it places nothing before its moment, and still builds every kind it builds without the list.
+        // The computer follows the same list: it places nothing before its moment, and still builds every kind it builds without the list (a Livery it never did).
         [Test]
         public void TheComputerBuildsEveryKindInItsMoment([Values(1, 2)] int seed)
         {
@@ -215,7 +216,7 @@ namespace AgeOfVillages.Sim.Tests
                 CollectionAssert.IsSubsetOf(Start.Concat(new[] { "saloon", "smithy", "range", "market", "stable" }), when[p].Keys);
             }
             var both = when[0].Keys.Union(when[1].Keys).ToList();
-            CollectionAssert.IsSubsetOf(Start.Concat(Basics).Concat(Gates).Concat(Town).Concat(Boomtown), both, "every shared kind stands in one of the two towns");
+            CollectionAssert.IsSubsetOf(Start.Concat(Basics).Concat(Gates).Concat(Town).Concat(Boomtown).Except(new[] { "livery" }), both, "every shared kind stands in one of the two towns");
         }
 
         [Test]
@@ -223,7 +224,7 @@ namespace AgeOfVillages.Sim.Tests
         {
             var m = New("elf");
             var d = m.Defs; var r = d.houseRules.stream;
-            var all = r.buildings.Concat(r.board.builds.SelectMany(b => b.buildings)).Append("grove").Distinct().ToList();
+            var all = r.buildings.Concat(r.board.builds.SelectMany(b => b.buildings)).Concat(new[] { "grove", "gatlingtower", "sharpshootertower" }).Distinct().ToList();
             CollectionAssert.AreEquivalent(all, r.about.Select(a => a.id), "one entry for each");
             foreach (var a in r.about)
             {

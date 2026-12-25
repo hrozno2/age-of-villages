@@ -166,7 +166,7 @@ namespace AgeOfVillages.View.Tests
             {
                 hud.BuildBar.SelectTab(t);
                 for (int f = 0; f < 20; f++) yield return null;
-                shown.AddRange(d.buildings.Select(b => b.id).Where(id => HudOverlapTest.Shown(hud.Root.Q("build-" + id))));
+                shown.AddRange(d.buildings.Select(b => b.id).Where(id => hud.Root.Q("build-" + id) != null && HudOverlapTest.Shown(hud.Root.Q("build-" + id))));
                 yield return Shot(hudDoc, "sixteen-" + (t + 1) + "-" + tabs[t], 1366, 768);
                 yield return Shot(hudDoc, "sixteen-" + (t + 1) + "-" + tabs[t], 1920, 1080);
             }
@@ -419,11 +419,11 @@ namespace AgeOfVillages.View.Tests
             HoverCard.Hide();
         }
 
-        // The small signs over buildings and the Buy and Sell under a stock, on the game's own screen (a picture taken at
+        // The small signs over buildings and the feast under the food, on the game's own screen (a picture taken at
         // another size than the screen's has the signs off to the side): a sign's place is where the camera shows its
-        // building, and one stock opens at a time. A hero picked while it is down shows its own health.
+        // building. A hero picked while it is down shows its own health.
         [UnityTest, Timeout(200000)]
-        public IEnumerator SignsStandOverTheirBuildingsAndOneStockOpensAtATime()
+        public IEnumerator SignsStandOverTheirBuildingsAndTheFeastUnderTheFood()
         {
             yield return StartCoreGame();
             var runner = Object.FindAnyObjectByType<MatchRunner>();
@@ -440,13 +440,9 @@ namespace AgeOfVillages.View.Tests
                 Assert.AreEqual(sees.x * screen.width, sign.x, 2f, "across");
                 Assert.AreEqual((1f - sees.y) * screen.height, sign.y, 2f, "down");
             }
-            foreach (var over in new[] { "food", "wood", "food" })
-            {
-                PointAt(root, root.Q("bar-trade-" + over).parent.worldBound.center);
-                yield return null;
-                foreach (var word in new[] { "food", "wood" })
-                    Assert.AreEqual(word == over ? DisplayStyle.Flex : DisplayStyle.None, root.Q("bar-trade-" + word).resolvedStyle.display, word + " with the pointer on " + over);
-            }
+            PointAt(root, root.Q("bar-trade-food").parent.worldBound.center);
+            yield return null;
+            Assert.AreEqual(DisplayStyle.Flex, root.Q("bar-trade-food").resolvedStyle.display, "the feast opens under the food");
             PointAt(root, new Vector2(screen.width * 0.62f, screen.height * 0.97f)); // off the stocks: the next test would find the pointer resting there
             yield return PointerAside();
             var panel = Object.FindAnyObjectByType<HeroPanel>();
@@ -461,6 +457,45 @@ namespace AgeOfVillages.View.Tests
             yield return null;
             Assert.IsTrue(BuildBoardHud.Open, "the card's build row opens the build board");
             BuildBoardHud.SetOpen(false);
+        }
+
+        // Surplus pays by itself (owner's playtest, 24 Dec): no buttons to trade, repair or move people by hand, and a price
+        // the gold does not cover says what pays the rest.
+        [UnityTest, Timeout(300000)]
+        public IEnumerator APriceTheGoldDoesNotCoverIsPaidInFood()
+        {
+            yield return StartCoreGame();
+            var runner = Object.FindAnyObjectByType<MatchRunner>();
+            var hud = Object.FindAnyObjectByType<HudController>();
+            var doc = hud.GetComponent<UIDocument>();
+            var s = runner.Match.State; var d = runner.Match.Defs; int me = runner.HumanPlayer;
+            var p = s.Players[me];
+            int marketDef = DefIndex.Building(d, MarketSystem.MarketId);
+            p.Wood = p.Gold = 2000 * 1000; // direct test write: the town can pay
+            Building market = null;
+            yield return BuySectionTest.Build(runner, MarketSystem.MarketId, b => market = b, b => b.Complete && b.Workers > 0);
+            Object.FindAnyObjectByType<PlacementController>().Select(market.Id);
+            runner.Paused = true;
+            int def = d.buildings.FindIndex(b => b.costGold >= 100 && b.hallTier <= 1 && AgeOfVillages.Sim.Stream.Offered(s, d, d.buildings.IndexOf(b), me));
+            FactionSystem.BuildingCost(s, d, me, def, out int wood, out int gold);
+            p.Wood = 1200 * 1000; p.Food = 1500 * 1000; p.Gold = (gold - 90) * 1000; // direct test write: 90 gold short
+            for (int f = 0; f < 10; f++) yield return null;
+            PointAt(hud.Root, hud.Root.Q<Label>("food-value").worldBound.center);
+            yield return Shot(doc, "chores-market-" + Tag, 1366, 768);
+            PointAt(hud.Root, new Vector2(1f, 1f));
+            HoverCard.Show(hud.Root.Q("build-buttons"), () => GameCards.ForBuilding(s, d, me, marketDef));
+            yield return Shot(doc, "chores-market-card-" + Tag, 1366, 768);
+            HoverCard.Show(hud.Root.Q("build-buttons"), () => GameCards.ForBuilding(s, d, me, def));
+            yield return Shot(doc, "chores-price-" + Tag, 1366, 768);
+            if (Tag != "before")
+            {
+                foreach (var gone in new[] { "bar-buy-wood", "bar-sell-wood", "info-market", "workers-minus", "workers-plus", "workers-fill", "storage-max-gold" }) Assert.IsNull(hud.Root.Q(gone), gone);
+                Assert.AreEqual("90 gold short: pays 693 food", HoverCard.Card.Q<Label>("hover-card-surplus").text);
+                Assert.IsNull(HoverCard.Card.Q(className: "pn-price__amount--short"), "nothing in red: it can be paid");
+                Assert.AreEqual("", HoverCard.Card.Q<Label>("hover-card-blocked").text);
+            }
+            HoverCard.Hide();
+            runner.Paused = false;
         }
 
         static void PointAt(VisualElement root, Vector2 at)

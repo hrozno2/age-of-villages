@@ -77,7 +77,9 @@ namespace AgeOfVillages.View
 
             var head = HudArt.Box("tb-head", window);
             HudArt.Text("Town", "tb-title", head, "town-board-title");
-            Press(head, "board-close", "Close (" + GameKeys.Board.Name + ")", () => Open = false);
+            var close = Press(head, "board-close", "Close", () => Open = false);
+            close.AddToClassList("tb-close");
+            HudArt.Text(GameKeys.Board.Name, "key-badge tb-close__key", close);
 
             notice = HudArt.Box("tb-notice", window, "board-notice");
             foreach (var icon in new[] { "gatlingtower", "sharpshootertower" })

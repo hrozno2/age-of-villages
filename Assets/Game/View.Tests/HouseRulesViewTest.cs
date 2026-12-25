@@ -510,7 +510,6 @@ namespace AgeOfVillages.View.Tests
             StreamBoard.SetOpen(false);
             yield return SimWait.Ticks(runner, 3);
             Assert.AreEqual(0, s.HouseRules.TrainLane[me]);
-            yield return Shot(hudDoc, "core-relic", 1366, 768, true);
         }
 
         // The core game's hero paths come from the build board (owner, 24 Dec): the squad never asks, the three-card pick

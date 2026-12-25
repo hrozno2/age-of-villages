@@ -239,6 +239,7 @@ namespace AgeOfVillages.Sim.Tests
             Put(m, "sheriff");
             var site = Put(m, "range", false);
             int gunslinger = DefIndex.Unit(m.Defs, m.Defs.buildings[site.Def].unlocksUnit);
+            s.HouseRules.BoardPick[0] = m.Defs.houseRules.stream.board.builds.FindIndex(b => b.id == "ironhorse"); // the Station is Big Guns' alone
             Put(m, "railstation");
             s.HouseRules.TrainWait[0] = 1;
             for (int i = 0; i < 3; i++) { site.BuildProgress = 0; site.Complete = false; m.Tick(); }

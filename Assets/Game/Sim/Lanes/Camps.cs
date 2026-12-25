@@ -248,7 +248,7 @@ namespace AgeOfVillages.Sim
             }
             var kind = d.lane.campKinds[camp.Kind];
             camp.Up = false;
-            camp.RespawnTicks = Math.Max(1, kind.respawnTicks);
+            camp.RespawnTicks = Math.Max(1, Stream.On(s) && !kind.boss ? kind.respawnTicks * d.houseRules.stream.wildCampRespawnPercent / 100 : kind.respawnTicks);
             if (!reward) return;
             long r = (long)d.lane.campRewardRadius * Geo.Tile, rSq = r * r;
             // The nearest living hero of each side; soak round two: when both sides' nearest stand exactly as far, the

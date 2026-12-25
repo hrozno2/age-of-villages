@@ -21,35 +21,6 @@ namespace AgeOfVillages.View.Tests
         public void Unpin() { MatchRunner.PinComps = null; HoverCard.Hide(); }
 
         [UnityTest]
-        public IEnumerator BuyOnTheResourceBarTradesALotAtTheMarketplace()
-        {
-            yield return MatchScene.Load(MapLayout.Badlands);
-            yield return SimWait.SceneStarted();
-            var runner = Object.FindAnyObjectByType<MatchRunner>();
-            var root = Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
-            var m = runner.Match;
-            var buy = root.Q<Button>("bar-buy-wood");
-            Assert.IsNotNull(buy, "the wood stat has a Buy button");
-            Assert.IsTrue(buy.ClassListContains("greyed"), "greyed with no Marketplace");
-
-            Building market = null;
-            yield return BuySectionTest.Build(runner, MarketSystem.MarketId, b => market = b, b => b.Complete);
-            yield return SimWait.Ticks(runner, 6);
-            Assert.IsFalse(buy.ClassListContains("greyed"), "live once the Marketplace stands");
-            StringAssert.StartsWith("Buy " + MarketSystem.BuyPrice(m.State, m.Defs, 0, Resource.Wood), buy.Q<Label>().text);
-
-            var p = m.State.Players[0];
-            p.Gold = 1000 * 1000; // direct test write: gold to trade with
-            int wood = p.Wood, gold = p.Gold, price = MarketSystem.BuyPrice(m.State, m.Defs, 0, Resource.Wood);
-            InfoCardControlsTest.Submit(buy);
-            yield return SimWait.Ticks(runner, 3);
-            Assert.AreEqual(wood + m.Defs.market.lot * 1000, p.Wood, "one lot of wood came in");
-            Assert.AreEqual(gold - price * 1000, p.Gold, "at the going price");
-            Assert.Greater(MarketSystem.BuyPrice(m.State, m.Defs, 0, Resource.Wood), price, "the next lot costs more");
-            LogAssert.NoUnexpectedReceived();
-        }
-
-        [UnityTest]
         public IEnumerator AHeroCardsNeedButtonDoesWhatItSays()
         {
             MatchRunner.PinComps = new[] { TeamComps.Classic, TeamComps.Classic };

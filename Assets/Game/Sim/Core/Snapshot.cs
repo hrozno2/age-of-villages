@@ -280,6 +280,11 @@ namespace AgeOfVillages.Sim
                 }
             }
 
+            if (Stream.On(s) && !TrainingSystem.On(s)) // no workers by hand any more: an older save's workplaces fill themselves; the shop opens as it always does
+            {
+                foreach (var p in s.Players) p.WorkersSetByHand = false;
+                foreach (var b in s.Buildings) if (b.HandSet && b.Id != ShopSystem.BuildingOf(s, b.Owner)?.Id && !s.Demolish.Ids.Contains(b.Id)) b.HandSet = false;
+            }
             foreach (var p in s.Players)
                 for (int i = 0; p.BoardSlots != null && i < p.BoardSlots.Length; i++)
                     if (p.BoardSlots[i] < -1 || p.BoardSlots[i] >= nu) { p.BoardSlots[i] = -1; r.Note("cleared a board slot whose unit no longer exists"); }

@@ -28,42 +28,6 @@ namespace AgeOfVillages.View.Tests
         }
 
         [UnityTest]
-        public IEnumerator TheResourceBarShowsAStockFullAtItsStorageLimit()
-        {
-            yield return MatchScene.Load(MapLayout.Badlands);
-            yield return SimWait.SceneStarted();
-            var runner = Object.FindAnyObjectByType<MatchRunner>();
-            var root = Object.FindAnyObjectByType<HudController>().Root;
-            var m = runner.Match;
-            var s = m.State;
-            int cap = EconSystem.StorageCap(s, m.Defs, 0);
-            Assert.Less(cap, int.MaxValue, "Badlands has a storage limit");
-            var gold = root.Q<Label>("gold-value");
-            var max = root.Q<Label>("storage-max-gold");
-            Assert.IsNotNull(max, "the gold stat has its max mark");
-
-            s.Players[0].Gold = (cap - 50) * 1000; // direct test write: under the limit
-            yield return SimWait.Ticks(runner, 2);
-            Assert.IsFalse(Shown(max), "no mark under the limit");
-            Assert.IsFalse(gold.ClassListContains("stat__value--full"));
-
-            s.Players[0].Gold = (cap + 200) * 1000; // direct test write: over the limit, so spending a little leaves it full
-            s.Players[0].Wood = 0;
-            yield return SimWait.Ticks(runner, 2);
-            Assert.IsTrue(Shown(max), "the max mark shows at the limit");
-            Assert.IsTrue(gold.ClassListContains("stat__value--full"), "the amount turns the full colour");
-            Assert.IsFalse(Shown(root.Q<Label>("storage-max-wood")), "only the full stock is marked");
-
-            VisualElement stat = gold;
-            while (stat != null && !stat.ClassListContains("stat")) stat = stat.parent;
-            HoverCard.Show(stat, () => StorageMarks.Current.Card(2));
-            yield return null;
-            Assert.IsTrue(HoverCard.Open, "the gold stat has a hover card");
-            StringAssert.Contains(StorageMarks.StorageFullLine, HoverCard.Card.Q<Label>("hover-card-blocked").text);
-            LogAssert.NoUnexpectedReceived();
-        }
-
-        [UnityTest]
         public IEnumerator HelpsShowAsChipsAndTheDiscountMarksThePosse()
         {
             yield return MatchScene.Load(MapLayout.Badlands);

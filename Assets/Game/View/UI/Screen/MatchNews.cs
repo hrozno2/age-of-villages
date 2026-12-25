@@ -131,26 +131,8 @@ namespace AgeOfVillages.View
                 bool feast = hint == EconSystem.FeastHint;
                 EventFeed.Post(feast ? NewsKind.Brass : NewsKind.Grey, "hint:" + Wordless(hint), hint, feast ? "Feast" : null, feast ? FeastButton.Press : (System.Action)null, "icon-i-lead", Nag);
             }
-            Idle(m, p, me);
             Paths(m, me);
             Trails(m, p, me);
-        }
-
-        // People with nothing to do while a building the player set by hand has room: one press puts them to work.
-        void Idle(Match m, PlayerState p, int me)
-        {
-            int free = EconomySystem.FreeWorkers(m.State, m.Defs, me);
-            if (free <= 0) return;
-            Building room = null;
-            foreach (var b in m.State.Buildings)
-            {
-                int max = m.Defs.buildings[b.Def].workers;
-                if (b.Owner == me && b.Complete && b.HandSet && max > 0 && b.Workers < max) { room = b; break; }
-            }
-            if (room == null) return;
-            int id = room.Id;
-            EventFeed.Post(NewsKind.Brass, "free", free == 1 ? "1 worker has nothing to do" : free + " workers have nothing to do", "Put to work",
-                () => { if (!Blocked()) runner.Enqueue(new AutoWorkers { Player = me, BuildingId = id }); }, "icon-i-people", Nag);
         }
 
         // A hero asks which path to ride: the pick opens from here or from its face, never by itself.
