@@ -33,15 +33,25 @@ namespace AgeOfVillages.Sim
                 for (int g = 0; g < running.Count && !b.Powered; g++)
                 {
                     var gen = running[g];
-                    if (gen.Owner != b.Owner) continue;
-                    var genDef = d.buildings[gen.Def];
-                    // Tiles between the two footprints along each axis; at most powerRadius on both means in range.
-                    int gapX = Modifiers.Gap(b.Origin.X, def.width, gen.Origin.X, genDef.width);
-                    int gapY = Modifiers.Gap(b.Origin.Y, def.height, gen.Origin.Y, genDef.height);
-                    int radius = genDef.powerRadius + EconSystem.GeneratorRadiusPlus(s, d, gen); // economy catch-up round: generator levels
-                    b.Powered = gapX <= radius && gapY <= radius;
+                    b.Powered = gen.Owner == b.Owner && Reaches(s, d, gen, def, b.Origin);
                 }
             }
+        }
+
+        // Tiles between the two footprints along each axis; at most the generator's radius on both means in range.
+        static bool Reaches(MatchState s, GameDefs d, Building gen, BuildingDef def, TilePos origin)
+        {
+            var genDef = d.buildings[gen.Def];
+            int radius = genDef.powerRadius + EconSystem.GeneratorRadiusPlus(s, d, gen); // economy catch-up round: generator levels
+            return Modifiers.Gap(origin.X, def.width, gen.Origin.X, genDef.width) <= radius && Modifiers.Gap(origin.Y, def.height, gen.Origin.Y, genDef.height) <= radius;
+        }
+
+        /// <summary>Whether a generator of the player, running or not, reaches a building of this def at this spot: for the one who is about to place it.</summary>
+        public static bool InReach(MatchState s, GameDefs d, int player, BuildingDef def, TilePos origin)
+        {
+            foreach (var g in s.Buildings)
+                if (g.Owner == player && g.Hp > 0 && d.buildings[g.Def].powerRadius > 0 && Reaches(s, d, g, def, origin)) return true;
+            return false;
         }
 
         /// <summary>

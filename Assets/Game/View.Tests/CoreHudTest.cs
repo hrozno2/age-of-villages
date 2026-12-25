@@ -538,7 +538,7 @@ namespace AgeOfVillages.View.Tests
             runner.Paused = false;
         }
 
-        static void PointAt(VisualElement root, Vector2 at)
+        public static void PointAt(VisualElement root, Vector2 at)
         {
             using (var e = PointerMoveEvent.GetPooled(new Event { type = EventType.MouseMove, mousePosition = at })) { e.target = root; root.SendEvent(e); }
         }

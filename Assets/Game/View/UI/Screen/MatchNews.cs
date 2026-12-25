@@ -18,7 +18,6 @@ namespace AgeOfVillages.View
         VisualElement root;
         Label saveNote, waveUnits;
         BoardPanel board;
-        PlacementController placement;
         Match boundTo;
         int shownTick = -1;
         string watched = "", saved = "";
@@ -186,12 +185,6 @@ namespace AgeOfVillages.View
             if (board != null) board.SetOpen(true);
         }
 
-        bool Blocked()
-        {
-            if (placement == null) placement = Object.FindAnyObjectByType<PlacementController>();
-            return placement != null && placement.InputBlocked;
-        }
-
         // ---- Good to know ----
 
         // A moment worth seeing again: its button goes on the line that told it, or it gets a line of its own.
@@ -213,7 +206,8 @@ namespace AgeOfVillages.View
             string now = saveNote != null && !saveNote.ClassListContains("hidden") ? saveNote.text : "";
             if (now == saved) return;
             saved = now;
-            if (now.Length > 0) EventFeed.Post(NewsKind.Grey, "save:" + now, now, null, null, "icon-i-check", 1f);
+            bool lost = now == SaveSlots.FailedNote;
+            if (now.Length > 0) EventFeed.Post(lost ? NewsKind.Red : NewsKind.Grey, "save:" + now, now, null, null, lost ? "icon-i-alert" : "icon-i-check", 1f);
         }
 
         /// <summary>The sentence without its digits.</summary>

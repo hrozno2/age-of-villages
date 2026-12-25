@@ -100,6 +100,7 @@ namespace AgeOfVillages.View
             PlayerPrefs.SetString(SkirmishSetup.RaceKey, playerRace ?? "");
             PlayerPrefs.SetString(SkirmishSetup.RivalRaceKey, rivalRace ?? "");
             PlayerPrefs.SetInt(SkirmishSetup.FogOfWarKey, fogOfWar ? 1 : 0);
+            TellLan();
         }
 
         /// <summary>The maps the setup offers (defs.json maps.offered: the strongest; the rest are saved for later).</summary>
@@ -239,13 +240,7 @@ namespace AgeOfVillages.View
 
             // Step 3, the flag: the outfit's own name and logo (look only: no effect on play); the rival and how hard it plays beside.
             colFlags = Column(body, "Your flag", "fe-col--flags");
-            MenuUi.Text("Your outfit's name", "fe-key-label", colFlags);
-            bannerField = new TextField { name = "banner-name", value = bannerName, isDelayed = false, maxLength = Banners.MaxName };
-            bannerField.AddToClassList("fe-lan__field");
-            bannerField.AddToClassList("sk-banner__field");
-            // Only letters and single spaces stay, typed or pasted; left empty, the default name shows.
-            bannerField.RegisterValueChangedCallback(e => PickBannerName(e.newValue));
-            colFlags.Add(bannerField);
+            BannerField(colFlags);
             MenuUi.Text("Its logo", "fe-key-label sk-banner__key", colFlags);
             logoBox = MenuUi.Box("sk-flags sk-logos", colFlags, "logo-row");
             bannerPreview = MenuUi.Box("sk-deed sk-banner", colFlags, "banner-preview");
@@ -288,6 +283,18 @@ namespace AgeOfVillages.View
             RefreshMap();
             RefreshFlags();
             FrontendArt.Skin(card);
+        }
+
+        // The outfit's name, here and in a LAN lobby.
+        void BannerField(VisualElement parent)
+        {
+            MenuUi.Text("Your outfit's name", "fe-key-label", parent);
+            bannerField = new TextField { name = "banner-name", value = bannerName, isDelayed = false, maxLength = Banners.MaxName };
+            bannerField.AddToClassList("fe-lan__field");
+            bannerField.AddToClassList("sk-banner__field");
+            // Only letters and single spaces stay, typed or pasted; left empty, the default name shows.
+            bannerField.RegisterValueChangedCallback(e => PickBannerName(e.newValue));
+            parent.Add(bannerField);
         }
 
         Label SummaryCell(string key, string name)
@@ -587,14 +594,20 @@ namespace AgeOfVillages.View
                 {
                     var race = r;
                     raceBox.Add(RacePoster(race));
-                    var chip = FrontendUi.Card("rival-race-" + race.id, "fe-rival", () => PickRivalRace(race.id));
-                    chip.EnableInClassList("fe-rival--on", race.id == rivalRace);
-                    chip.Add(PeoplePortraits.Face(race.id));
-                    MenuUi.Text(race.name, "fe-rival__name", chip);
-                    rivalRaceBox.Add(chip);
+                    rivalRaceBox.Add(PeopleChip("rival-race-" + race.id, race, race.id == rivalRace, () => PickRivalRace(race.id)));
                 }
             FrontendArt.Skin(raceBox);
             UpdateSummary();
+        }
+
+        // A people to pick, small: a face and the name.
+        static VisualElement PeopleChip(string name, RaceDef race, bool on, Action pick)
+        {
+            var chip = FrontendUi.Card(name, "fe-rival", pick);
+            chip.EnableInClassList("fe-rival--on", on);
+            chip.Add(PeoplePortraits.Face(race.id));
+            MenuUi.Text(race.name, "fe-rival__name", chip);
+            return chip;
         }
 
         // A people's card: a plate with one of their heroes photographed against their homeland and their name as its
@@ -608,7 +621,7 @@ namespace AgeOfVillages.View
             card.Add(PeoplePortraits.Plate(race.id, race.name));
             if (race.id != "human") MenuUi.Text(Experimental, "sk-experimental", card);
             CoreFacts(card, race.id);
-            MenuTip.On(card, () => new TipText(race.name, race.blurb));
+            MenuTip.On(card, () => new TipText(race.name, race.blurb).Fact("Cannot build: " + string.Join(", ", BuildBoard.Never(defs, race.id).ConvertAll(id => StreamKinds.BuildingName(defs, id)))));
             return card;
         }
 
@@ -621,7 +634,7 @@ namespace AgeOfVillages.View
             MenuUi.Text("Play styles", "sk-people__key", card);
             foreach (var b in BuildBoard.Rules(defs).builds)
             {
-                if ((string.IsNullOrEmpty(b.race) ? StreamRaces.Human : b.race) != race) continue;
+                if (!BuildBoard.IsOf(defs, b, race)) continue;
                 var row = MenuUi.Box("sk-build", card, "race-build-" + b.id);
                 row.pickingMode = PickingMode.Ignore;
                 foreach (var c in PlaceholderModels.LookColours(b.look)) MenuUi.Box("sk-build__colour", row).style.backgroundColor = c;
@@ -659,5 +672,7 @@ namespace AgeOfVillages.View
         internal string ObjectiveOf(MapLayout l) { return fe.Map(l, text).objective; }
 
         internal string TitleOf(MapLayout l) { return FrontendText.Title(l, text); }
+
+        internal GameDefs Defs { get { return defs; } }
     }
 }
