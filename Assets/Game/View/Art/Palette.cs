@@ -99,6 +99,39 @@ namespace AgeOfVillages.View
         public static readonly Color HorseDark = Hex(0x3E2A1C);
         public static readonly Color HardHat = Hex(0xD9A93A);
 
+        public static readonly Color OldBone = Hex(0xD9C8A0);
+
+        // The wild animals' coats, each a run of colours from the belly to the back (the last ones for tips, stripes and noses).
+        static readonly Color[] coyoteCoat = { Hex(0xE8DCC4), Hex(0xCDB694), Hex(0xA8855F), Hex(0x8C7A62), Hex(0x625850), Hex(0x2B2522) };
+        static readonly Color[] bearCoat = { Hex(0x3D2D20), Hex(0x503B28), Hex(0x5F462F), Hex(0x7B5E40), Hex(0x9B7D57), Hex(0xC2A57A) };
+        static readonly Color[] catCoat = { Hex(0x1E1B1B), Hex(0x2C2828), Hex(0x3F3A39), Hex(0x5B5452), Hex(0x7A716C), Hex(0xA39585) };
+        static readonly Color[] gatorHide = { Hex(0xD9CFA4), Hex(0xACA673), Hex(0x767A4D), Hex(0x53583A), Hex(0x3A4030), Hex(0x23271E) };
+        static readonly Color[] stumpHide = { Hex(0x7E7A4C), Hex(0x8C7C60), Hex(0x6F5842), Hex(0x54412F), Hex(0x3C2E23), Hex(0x1B1512) };
+        static readonly Color[] hangMoss = { Hex(0xA8A985), Hex(0x8B8F68), Hex(0x70764F), Hex(0x575D3D), Hex(0x41462E), Hex(0x2C2F21) };
+
+        /// <summary>The colours of an animal's coat, from the bottom of its cell to the top; null for a swatch of one colour.</summary>
+        public static Color[] Coat(Swatch s)
+        {
+            switch (s)
+            {
+                case Swatch.CoyoteCoat: return coyoteCoat;
+                case Swatch.BearCoat: return bearCoat;
+                case Swatch.CatCoat: return catCoat;
+                case Swatch.GatorHide: return gatorHide;
+                case Swatch.StumpHide: return stumpHide;
+                case Swatch.HangMoss: return hangMoss;
+                default: return null;
+            }
+        }
+
+        /// <summary>The colour at t (0 to 1) of a coat.</summary>
+        public static Color Along(Color[] coat, float t)
+        {
+            t = Mathf.Clamp01(t) * (coat.Length - 1);
+            int i = Mathf.Min((int)t, coat.Length - 2);
+            return Color.Lerp(coat[i], coat[i + 1], t - i);
+        }
+
         // Towns of the peoples: an elf town's birch-white boards and deep green trim; a glacian town's snow, its
         // blue-grey ice stone and the darker stone of its footings and slates. All kept well short of the team blue.
         public static readonly Color Birch = Hex(0xEFE9DA), Leaf = Hex(0x2E6B45);
@@ -221,11 +254,14 @@ namespace AgeOfVillages.View
         ClothRed, ClothRedDark, ClothBlue, ClothBlueDark,
         BlackIron, PlumCanvas, RanchRed, // the build looks; the tenth row
         SignD, // more sign boards; in the same row
+        OldBone, // teeth and tusks; into an eleventh row
+        CoyoteCoat, BearCoat, CatCoat, GatorHide, StumpHide, HangMoss, // the wild animals' coats, each many colours (see Palette.Coat)
+        HorseCoat, HorseMane, // a horse's hair: Horse and HorseDark are only their colours, on people's hats, hair and roofs too
     }
 
     public static class Swatches
     {
-        public const int Count = (int)Swatch.SignD + 1;
+        public const int Count = (int)Swatch.HorseMane + 1;
 
         public static Swatch Team(int owner) { owner = Palette.Seen(owner); return owner == 1 ? Swatch.TeamBlue : owner == 0 ? Swatch.TeamRed : owner == Sim.Camps.Neutral ? Swatch.Neutral : owner == 2 ? Swatch.AllyGreen : owner == 3 ? Swatch.AllyPlum : owner == 4 ? Swatch.AllyBone : Swatch.Canvas; }
 
@@ -280,8 +316,8 @@ namespace AgeOfVillages.View
                 case Swatch.Felt: return Palette.Felt;
                 case Swatch.FeltBlack: return Palette.FeltBlack;
                 case Swatch.Duster: return Palette.Duster;
-                case Swatch.Horse: return Palette.Horse;
-                case Swatch.HorseDark: return Palette.HorseDark;
+                case Swatch.Horse: case Swatch.HorseCoat: return Palette.Horse;
+                case Swatch.HorseDark: case Swatch.HorseMane: return Palette.HorseDark;
                 case Swatch.HardHat: return Palette.HardHat;
                 case Swatch.TeamRed: return Palette.TeamRed;
                 case Swatch.TeamRedDark: return Palette.TeamRedDark;
@@ -294,6 +330,7 @@ namespace AgeOfVillages.View
                 case Swatch.BlackIron: return Palette.BlackIron;
                 case Swatch.PlumCanvas: return Palette.PlumCanvas;
                 case Swatch.RanchRed: return Palette.RanchRed;
+                case Swatch.OldBone: return Palette.OldBone;
                 case Swatch.Soil: return Palette.FertileSoil;
                 case Swatch.Furrow: return Palette.FertileFurrow;
                 case Swatch.GoldFleck: return Palette.GoldFleck;
@@ -326,7 +363,7 @@ namespace AgeOfVillages.View
                 case Swatch.BogWater: return Palette.BogWater;
                 case Swatch.HagShawl: return Palette.HagShawl;
                 case Swatch.Neutral: return Palette.Wild;
-                default: return Palette.Canvas;
+                default: return Palette.Coat(s)?[2] ?? Palette.Canvas;
             }
         }
 
