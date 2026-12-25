@@ -1,7 +1,6 @@
 using System;
 using AgeOfVillages.Sim;
 using UnityEngine;
-using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
 
 namespace AgeOfVillages.View
@@ -53,6 +52,7 @@ namespace AgeOfVillages.View
             var toggle = root.Q<Button>("builder-toggle");
             if (toggle != null)
             {
+                toggle.text = "Show the bar (" + GameKeys.Bar.Name + ")";
                 toggle.clicked -= ToggleCollapsed;
                 toggle.clicked += ToggleCollapsed;
             }
@@ -73,15 +73,14 @@ namespace AgeOfVillages.View
         {
             if (hud == null || runner == null || runner.Match == null) return;
             var s = runner.Match.State;
-            var keyboard = Keyboard.current;
             bool typing = hud.panel != null && hud.panel.focusController.focusedElement is TextField;
             bool blocked = placement != null && placement.InputBlocked;
-            if (keyboard != null && !typing && !blocked)
+            if (!typing && !blocked)
             {
-                if (keyboard.backquoteKey.wasPressedThisFrame) collapsed = !collapsed;
-                if (keyboard.gKey.wasPressedThisFrame) ToggleShop(s, runner.HumanPlayer, placement);
+                if (GameKeys.Bar.Pressed) collapsed = !collapsed;
+                if (GameKeys.Shop.Pressed) ToggleShop(s, runner.HumanPlayer, placement);
             }
-            bool held = ForceScoreboard || (keyboard != null && !typing && keyboard.tabKey.isPressed);
+            bool held = ForceScoreboard || (!typing && GameKeys.Score.Held);
 
             int selected = placement != null ? placement.SelectedBuildingId : 0;
             var shopBuilding = ShopSystem.BuildingOf(s, runner.HumanPlayer);

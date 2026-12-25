@@ -71,15 +71,18 @@ namespace AgeOfVillages.Sim
             return default(NextStep);
         }
 
-        // The Town Hall grows after three soldier buildings, and again after six; saved for when the town is short.
+        // The Town Hall grows after three soldier buildings, and again after six; not payable yet, the button puts it in
+        // line, and one in line is always shown.
         static NextStep HallStep(MatchState s, GameDefs d, int player, int posts)
         {
             int tier = TownTech.HallTier(s, player);
+            bool waits = TownTech.HallWaits(s, player);
             var can = TownTech.CheckTier(s, d, player);
-            if (posts < 3 * tier || (can != TechResult.Ok && can != TechResult.CannotAfford)) return default(NextStep);
+            if ((posts < 3 * tier && !waits) || (can != TechResult.Ok && can != TechResult.CannotAfford)) return default(NextStep);
             var price = TownTech.TierPrice(d, tier + 1);
-            string text = "Your Town Hall can grow to " + TownTech.TierName(d, tier + 1) + ": more ground, higher levels and one more choice.";
-            return Save(s, player, new NextStep { Kind = StepKind.Hall, Subject = tier + 1, Button = "Grow", Text = text }, price.Wood, price.Gold);
+            string text = waits ? "Your Town Hall is in line: the Hero Shop starts nothing by itself until it is paid."
+                : "Your Town Hall can grow to " + TownTech.TierName(d, tier + 1) + ": more ground, higher levels and one more choice.";
+            return Save(s, player, new NextStep { Kind = StepKind.Hall, Subject = tier + 1, Button = can == TechResult.Ok ? "Grow" : waits ? "Take out" : "Put in line", Text = text }, price.Wood, price.Gold);
         }
 
         static int SoldierBuilding(GameDefs d, string unit)

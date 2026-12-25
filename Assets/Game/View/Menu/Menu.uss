@@ -1,7 +1,17 @@
 @import url("../UI/Wood.uss");
+@import url("Help.uss");
 
 /* The menu's plain parts, shared by the main menu and by the cards a match shows (pause, settings, loading, tutorial).
    The look (boards, buttons, hover cards) is UI/Wood.uss; the front end's screens are Frontend.uss. */
+
+/* ---------- Every scroll bar: a thin leather groove with a wooden thumb ---------- */
+.unity-scroller--vertical { width: 10px; border-width: 0; background-color: rgba(0, 0, 0, 0); }
+.unity-scroller--vertical .unity-scroller__low-button, .unity-scroller--vertical .unity-scroller__high-button { display: none; }
+.unity-scroller--vertical .unity-scroller__slider { width: 10px; min-width: 10px; margin: 0; }
+.unity-scroller--vertical .unity-base-slider__tracker { left: 0; width: 10px; border-width: 0; border-radius: 3px; background-color: #0C0703; }
+.unity-scroller--vertical .unity-base-slider__dragger { left: 1px; width: 8px; border-width: 0; border-radius: 3px; background-color: #8A6236; }
+.unity-scroller--vertical .unity-base-slider__dragger:hover { background-color: var(--w-brass); }
+.unity-scroller--vertical .unity-base-slider__dragger-border { display: none; }
 
 .menu { position: absolute; left: 0; top: 0; right: 0; bottom: 0; color: var(--w-text); font-size: 14px; }
 
@@ -26,23 +36,15 @@
 .menu-body { font-size: 14px; color: var(--w-text); white-space: normal; padding: 0; margin: 8px 0; }
 .menu-hint { font-size: 13px; color: var(--w-dim); white-space: normal; padding: 0; margin: 0; }
 
-.menu-caption {
-    position: absolute;
-    right: 40px;
-    bottom: 28px;
-    font-size: 14px;
-    color: var(--w-text);
-    background-color: rgba(30, 19, 11, 0.85);
-    border-radius: 3px;
-    padding: 6px 12px;
-    margin: 0;
-}
-
 .menu-seed { width: 150px; margin: 0 8px 0 0; }
 
 /* ---------------- Settings (main menu and pause) ---------------- */
 
 .settings { align-self: stretch; }
+.settings__cols { flex-direction: row; align-items: flex-start; margin-right: -24px; }
+.settings__col { flex-basis: 0; flex-grow: 1; margin-right: 24px; }
+.settings__group { margin-bottom: 14px; }
+.settings__title { font-size: 16px; -unity-font-style: bold; color: var(--w-text); padding: 0 0 4px 0; margin: 0 0 6px 0; border-bottom-width: 1px; border-color: var(--w-line); }
 .settings__row { flex-direction: row; align-items: center; margin: 3px 0; }
 .settings__key { font-size: 14px; -unity-font-style: bold; color: var(--w-text); padding: 0; margin: 0; }
 .settings__gap { flex-grow: 1; min-width: 12px; }
@@ -50,9 +52,16 @@
 .wood-panel .settings .settings__switch { min-width: 128px; font-size: 14px; padding: 4px 10px; margin: 2px 3px; }
 .wood-panel .settings .menu-button--small { min-width: 34px; }
 
-.pause-card .settings { min-width: 430px; }
+.pause-card .settings { width: 880px; }
 .pause-card .settings .settings__key,
 .pause-card .settings .settings__value { color: var(--w-text); }
+
+/* ---------------- The saves (main menu and pause) ---------------- */
+
+.pause-card .save-list { width: 640px; }
+.save-row { flex-direction: row; }
+.save-list .save-row .menu-button.save-row__line { flex-grow: 1; flex-shrink: 1; flex-basis: 0; font-size: 14px; -unity-text-align: middle-left; white-space: normal; padding: 10px 16px; margin: 3px 0; }
+.save-list .save-row .menu-button.save-row__side { min-width: 84px; flex-shrink: 0; font-size: 14px; padding: 4px 6px; margin: 3px 0 3px 6px; }
 
 /* ---------------- Loading a save ---------------- */
 

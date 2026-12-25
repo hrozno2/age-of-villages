@@ -19,6 +19,7 @@ namespace AgeOfVillages.View.Tests
             folder = Path.Combine(Path.GetTempPath(), "age-of-villages-tests-" + System.Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(folder);
             SaveSlots.RootOverride = folder;
+            MatchRunner.PauseLoaded = false; // a loaded match goes on at once: the tests time it (ClearScreenTest looks at the pause)
             TrainingProgress.Prefix = "test.training."; // lessons done and the story's first notes, apart from the player's
         }
 
@@ -106,7 +107,7 @@ namespace AgeOfVillages.View.Tests
             old.Version = 1;
             old.Checksum ^= 1;
             SaveSlots.Write(SaveSlots.Quick, old);
-            StringAssert.Contains("old format", SaveSlots.Describe(SaveSlots.Quick, out _));
+            StringAssert.Contains("old format", MatchLaunch.Describe(SaveSlots.Quick).Text);
             runner.Load(SaveSlots.Quick);
             Assert.IsTrue(runner.IsReplaying);
             float giveUp = Time.realtimeSinceStartup + 30f;

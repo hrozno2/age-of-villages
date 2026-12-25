@@ -35,7 +35,7 @@ namespace AgeOfVillages.View
         MatchRunner runner;
         HeroPanel heroPanel;
         PlacementController placement;
-        InputAction pan, zoom, point, watch;
+        InputAction pan, zoom, point;
         Vector2 panVelocity;
         float targetHeight;
         Vector2 firstPointer;
@@ -51,12 +51,11 @@ namespace AgeOfVillages.View
             pan.AddCompositeBinding("2DVector").With("Up", "<Keyboard>/upArrow").With("Down", "<Keyboard>/downArrow").With("Left", "<Keyboard>/leftArrow").With("Right", "<Keyboard>/rightArrow");
             zoom = new InputAction("Zoom", InputActionType.PassThrough, "<Mouse>/scroll/y");
             point = new InputAction("Point", InputActionType.PassThrough, "<Pointer>/position");
-            watch = new InputAction("Watch", InputActionType.Button, "<Keyboard>/f");
         }
 
         void OnEnable()
         {
-            pan.Enable(); zoom.Enable(); point.Enable(); watch.Enable();
+            pan.Enable(); zoom.Enable(); point.Enable();
             // The keys were off (a scene had the camera): a mouse at rest reports (0,0) until it moves, which is a corner.
             // Without this the view ran off to that corner after every scene.
             pointerRead = pointerSeen = false;
@@ -66,13 +65,13 @@ namespace AgeOfVillages.View
 
         void OnDisable()
         {
-            pan.Disable(); zoom.Disable(); point.Disable(); watch.Disable();
+            pan.Disable(); zoom.Disable(); point.Disable();
             if (runner != null) runner.MatchStarted -= FocusOnHome;
         }
 
         void OnDestroy()
         {
-            pan.Dispose(); zoom.Dispose(); point.Dispose(); watch.Dispose();
+            pan.Dispose(); zoom.Dispose(); point.Dispose();
         }
 
         void Start()
@@ -136,7 +135,9 @@ namespace AgeOfVillages.View
             // held from the menu, the pointer resting on a screen edge) threw the view tens of tiles from the town.
             float dt = Mathf.Min(Time.unscaledDeltaTime, 0.1f);
             var move = pan.ReadValue<Vector2>();
-            if (EdgePan && (Application.isFocused || EdgePanUnfocused))
+            // Under an open window the pointer is on its way to a button: the view stays where it was.
+            bool window = MatchScreen.AnyOpen || (runner != null && runner.MenuUp);
+            if (EdgePan && !window && (Application.isFocused || EdgePanUnfocused))
             {
                 // A pointer that never moved reports (0,0), a corner: only pan once a real pointer has been seen.
                 var p = point.ReadValue<Vector2>();
@@ -149,7 +150,7 @@ namespace AgeOfVillages.View
                 }
             }
             if (move.sqrMagnitude > 1f) move.Normalize();
-            if (watch.WasPressedThisFrame()) Watching = !Watching;
+            if (GameKeys.Follow.Pressed) Watching = !Watching;
             if (move.sqrMagnitude > 0.01f) Watching = false;
             float speed = PanSpeed * (Height / 24f);
             // Eased: the view gathers speed and glides to a stop instead of starting and stopping dead.

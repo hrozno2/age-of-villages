@@ -78,7 +78,7 @@ namespace AgeOfVillages.View
 
         // wiring: the font's own material draws through hills, trees and buildings, so a hero out of sight left a stray
         // number floating over the scene; this copy tests depth like the rest of the world.
-        static Material LabelMaterial(Font font)
+        internal static Material LabelMaterial(Font font)
         {
             if (labelMaterial != null) return labelMaterial;
             labelMaterial = new Material(font.material) { name = "Hero level label" };

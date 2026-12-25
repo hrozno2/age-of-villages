@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using AgeOfVillages.Sim;
 using UnityEngine;
-using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
 
 namespace AgeOfVillages.View
@@ -74,7 +73,7 @@ namespace AgeOfVillages.View
             tabBuildings = StreamControls.Small(head, "board-tab-buildings", "Buildings", () => { upgradesShown = false; shownTick = int.MinValue; });
             tabUpgrades = StreamControls.Small(head, "board-tab-upgrades", "Upgrades", () => { upgradesShown = true; shownTick = int.MinValue; });
             var gap = new VisualElement(); gap.style.flexGrow = 1; head.Add(gap);
-            StreamControls.Small(head, "board-close", "Close (B)", () => Open = false);
+            StreamControls.Small(head, "board-close", "Close (" + GameKeys.Board.Name + ")", () => Open = false);
 
             buildingsPage = new VisualElement { name = "board-buildings" };
             buildingsPage.style.flexGrow = 1; buildingsPage.style.flexShrink = 1;
@@ -84,7 +83,7 @@ namespace AgeOfVillages.View
             hall.style.flexShrink = 0;
             hallName = StreamControls.Word("", 14, hall, "board-hall-name");
             hallName.style.width = 250;
-            hallUp = Priced(hall, "board-hall-up", out hallText, out hallPrice, () => { if (!Blocked()) { runner.Enqueue(new BuyHallTier { Player = runner.HumanPlayer }); Again(); } });
+            hallUp = Priced(hall, "board-hall-up", out hallText, out hallPrice, () => { if (!Blocked()) { runner.Enqueue(new BuyHallTier { Player = runner.HumanPlayer, Wait = true }); Again(); } });
             var all = StreamControls.Row(buildingsPage);
             all.style.flexShrink = 0;
             StreamControls.Word("All:", 14, all).style.width = 40;
@@ -171,11 +170,10 @@ namespace AgeOfVillages.View
 
         void Keys()
         {
-            var kb = Keyboard.current;
-            if (kb == null || (placement != null && placement.InputBlocked)) return;
+            if (placement != null && placement.InputBlocked) return;
             var panel = window.panel;
             if (panel != null && panel.focusController.focusedElement is TextField) return;
-            if (kb.bKey.wasPressedThisFrame) { Open = !Open; shownTick = int.MinValue; }
+            if (GameKeys.Board.Pressed) { Open = !Open; shownTick = int.MinValue; }
         }
 
         // ---- Buildings ----
@@ -210,11 +208,12 @@ namespace AgeOfVillages.View
             var grow = TownTech.CheckTier(s, d, me);
             var cost = TownTech.TierPrice(d, tier + 1);
             hallName.text = "Town Hall: " + TownTech.TierName(d, tier);
-            hallText.text = grow == TechResult.MaxTier ? "The last one" : "Grow to " + TownTech.TierName(d, tier + 1);
+            hallText.text = grow == TechResult.MaxTier ? "The last one" : TownTech.HallWaits(s, me) ? BuyPanel.InLine(s, d, me) : "Grow to " + TownTech.TierName(d, tier + 1);
             hallPrice.Set(cost.Wood, cost.Gold);
             hallPrice.style.display = grow == TechResult.MaxTier ? DisplayStyle.None : DisplayStyle.Flex;
-            SetBuy(hallUp, grow == TechResult.Ok && !blocked, grow != TechResult.MaxTier);
-            hallUp.tooltip = grow == TechResult.Ok ? "More ground to build on, higher levels for your buildings, and one more choice" : BuyPanel.Reason(grow, s, d, me, 0, cost);
+            string hallWhy = BuyPanel.HallBlocked(s, d, me), hint = BuyPanel.HallHint(s, d, me);
+            SetBuy(hallUp, hallWhy.Length == 0 && !blocked, grow != TechResult.MaxTier);
+            hallUp.tooltip = hallWhy.Length > 0 ? hallWhy : hint.Length > 0 ? hint : "More ground to build on, higher levels for your buildings, and one more choice";
             var ups = StreamOrders.LevelUp(s, d, me, ids);
             int wood = 0, gold = 0;
             foreach (var c in ups) { var p = StreamOrders.LevelPrice(s, d, ((BuyLevel)c).BuildingId); wood += p.Wood; gold += p.Gold; }

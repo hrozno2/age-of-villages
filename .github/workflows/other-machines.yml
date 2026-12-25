@@ -9,7 +9,7 @@ on:
       older: { description: "An older published version, which should update itself to the newest one", required: true, type: string, default: "0.3.1" }
 permissions:
   contents: read
-concurrency: { group: other-machines, cancel-in-progress: true }
+concurrency: { group: "other-machines-${{ github.ref }}", cancel-in-progress: true }
 env:
   # Read from the environment only, never pasted into a script; fetch.sh refuses anything but X.Y.Z.
   VERSION: ${{ inputs.version }}

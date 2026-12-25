@@ -1,14 +1,14 @@
 /* The core game's screen (owner, 23 Dec: "we in general have too much ui"), on #hud.hud--core (CoreScreen.cs).
    Only three places: the top middle row (the score, as everywhere), the stocks in the top right corner, and one bottom
    bar with everything else. Over the minimap, on the left: the five heroes as small squares, and over them the one
-   message list, three lines tall. Reference pixels 1600 x 900, as HudLayout.uss. Nothing here touches the normal game. */
+   message list, five lines tall. Reference pixels 1600 x 900, as HudLayout.uss. Nothing here touches the normal game. */
 
 /* ---------- Gone from the core screen: their words are lines in the message list ---------- */
 .hud--core #team-column > #wave-section,
 .hud--core #roster-mount > .roster-header__discount { display: none; }
 
 /* ---------- The heroes: five squares over the minimap ---------- */
-.hud--core .region.team-column { left: 4px; top: auto; bottom: 268px; width: 260px; height: 64px; }
+.hud--core .region.team-column { left: 4px; top: auto; bottom: 268px; width: 330px; height: 78px; }
 .hud--core #team-column > .roster-mount {
     height: auto;
     padding: 0;
@@ -21,12 +21,12 @@
 .hud--core #roster-mount .roster-tile,
 .hud--core #roster-mount .roster-tile.selected,
 .hud--core #roster-mount .roster-tile.roster-tile--can-buy {
-    width: 48px;
-    height: 62px;
+    width: 63px; /* as wide as the longest name under it */
+    height: 78px;
     flex-direction: column;
     align-items: stretch;
     justify-content: flex-start;
-    margin: 0 4px 0 0;
+    margin: 0 3px 0 0;
     padding: 0;
     border-width: 2px;
     border-left-width: 2px;
@@ -35,14 +35,14 @@
 }
 .hud--core #roster-mount .roster-tile:hover { background-color: #3B2415; }
 .hud--core #roster-mount .roster-tile.selected { background-color: #5A3A1E; }
-.hud--core #roster-mount .roster-tile .portrait { width: 44px; height: 44px; margin: 0; border-width: 0; border-radius: 1px; }
+.hud--core #roster-mount .roster-tile .portrait { width: 45px; height: 45px; margin: 0; align-self: center; border-width: 0; border-radius: 1px; }
 .hud--core #roster-mount .roster-tile.selected .portrait { border-width: 2px; border-color: #F3D891; }
 .hud--core #roster-mount .portrait__well { border-radius: 1px; }
 .hud--core #roster-mount .portrait__role { display: none; }
 .hud--core #roster-mount .portrait__level { right: 1px; bottom: 1px; min-width: 14px; height: 14px; padding: 0 2px; font-size: 11px; }
 .hud--core #roster-mount .roster-tile__body { flex-grow: 0; padding: 2px 1px 0 1px; }
 .hud--core #roster-mount .roster-tile__top { position: absolute; right: 1px; top: -44px; height: 14px; margin: 0; }
-.hud--core #roster-mount .roster-tile__hero,
+.hud--core #roster-mount .roster-tile__hero { margin: 1px -2px 0 -2px; padding: 0; font-size: 13px; -unity-font-style: normal; -unity-text-align: middle-center; white-space: nowrap; overflow: visible; color: var(--text-bright); }
 .hud--core #roster-mount .roster-tile__role,
 .hud--core #roster-mount .roster-doing,
 .hud--core #roster-mount .roster-said { display: none; }
@@ -52,26 +52,44 @@
 .hud--core .grit-fill { background-color: #3F86F0; }
 .hud--core .grit-fill.short { background-color: #2E4E86; }
 
-/* ---------- A hero's card: mana with its number, eight stats, the ability's cost ---------- */
+/* ---------- A hero's card: mana with its number, what it does now, eight stats by name, the ability's cost ---------- */
 .hud--core #hero-grit { height: 18px; margin: 3px 0 0 0; justify-content: center; border-width: 1px; border-color: #000000; border-radius: 2px; background-color: #0C0703; }
 .hud--core #hero-grit > .grit-fill { position: absolute; left: 0; top: 0; }
 .stat-block { flex-direction: row; flex-wrap: wrap; margin: 0 0 8px 0; }
-.stat-cell { width: 25%; height: 30px; flex-direction: row; align-items: center; padding: 0 2px; border-radius: 3px; }
+.stat-cell { width: 50%; height: 24px; flex-direction: row; align-items: center; padding: 0 8px 0 2px; border-radius: 3px; }
 .stat-cell:hover { background-color: #3B2415; }
-.stat-cell > .drawn-icon { width: 20px; height: 20px; margin: 0 6px 0 0; }
+.stat-cell > .drawn-icon { width: 16px; height: 16px; margin: 0 5px 0 0; }
+.stat-cell__name { flex-grow: 1; margin: 0; padding: 0; font-size: 13px; color: #D9C49A; }
 .stat-cell__value { margin: 0; padding: 0; font-size: 16px; -unity-font-style: bold; color: #F7ECD2; }
-.hero-ability__cost { margin: 2px 0 0 0; padding: 0; font-size: 13px; }
+.hero-ability__cost { margin: 2px 0 0 0; padding: 0; font-size: 13px; white-space: normal; }
 .hud--core .hero-panel__controls { display: none; } /* no stance and no focus: heroes decide by themselves */
 .hero-panel__how { margin: 0 0 6px 0; padding: 0; font-size: 13px; color: #D9C49A; white-space: normal; }
+.hero-panel__now { min-height: 36px; margin: 0 0 6px 0; padding: 0; font-size: 14px; color: #F7ECD2; white-space: normal; } /* room for two lines, so the card keeps its height */
 .hud--core .hero-next { display: none; } /* the row over the items says what the hero wants, with its button */
 .hud--core .hero-wants, .hud--core .hero-wants .roster-card, .hud--core .hero-wants .roster-need { flex-shrink: 0; }
-.hud--core .hero-wants .roster-need { height: auto; min-height: 26px; }
-.hud--core .hero-wants .roster-need__text { white-space: normal; }
+.hud--core .hero-wants .roster-need { height: auto; min-height: 26px; flex-wrap: wrap; } /* the reason under the row, over its whole width */
+.hud--core .hero-wants .roster-need__text { white-space: normal; flex-basis: 120px; }
+.hud--core .hero-wants .roster-need__why { width: 100%; max-width: 100%; margin: 0 0 3px 0; white-space: normal; }
+/* First only who it is and how it stands; the numbers one press behind (HeroPanel.cs). */
+.hero-panel--short #hero-doing, .hero-panel--short #hero-statblock, .hero-panel--short #hero-ability, .hero-panel--short #hero-wants, .hero-panel--short #hero-grit { display: none; }
+.hero-panel__more { align-self: stretch; height: 28px; margin: 6px 0 0 0; justify-content: center; flex-shrink: 0; }
 #resource-bar #population-value.stat__value--crowded { color: #FF8A6E; }
 
 /* ---------- The shop: five shelves of pictures, and the picked item's page ---------- */
 .hud--core .region.shop-slot { width: 860px; top: 78px; bottom: 126px; }
-.core-shop__how { margin: 0 0 5px 0; padding: 0; font-size: 13px; color: #D9C49A; white-space: normal; }
+.core-shop__top { flex-direction: row; align-items: center; height: 38px; margin: 0 0 4px 0; } /* room for two lines: what is under it stays put */
+.core-shop__turn { width: 170px; height: 30px; margin: 0; flex-shrink: 0; justify-content: center; }
+.core-shop__best { flex-direction: row; flex-wrap: wrap; }
+.core-shop__best.hidden, .best-item.hidden { display: none; }
+.best-item { width: 49%; height: 58px; flex-direction: row; align-items: center; margin: 0 1% 5px 0; padding: 0 8px 0 6px; border-width: 1px; border-color: #A67C35; border-radius: 3px; background-color: #2A1A0F; }
+.best-item:hover { background-color: #3B2415; }
+.best-item.core-item--wanted { background-color: #24361A; }
+.best-item.core-item--picked { border-width: 1px; border-color: #FFFFFF; background-color: #4A2D1A; }
+.best-item__icon { width: 40px; height: 40px; margin: 0 8px 0 0; flex-shrink: 0; }
+.best-item__words { flex-grow: 1; flex-shrink: 1; flex-basis: 0; }
+.best-item__name { margin: 0; padding: 0; font-size: 15px; -unity-font-style: bold; color: #F7ECD2; white-space: normal; }
+.best-item__who { margin: 0; padding: 0; font-size: 13px; color: #CDB68F; }
+.core-shop__how { flex-grow: 1; flex-shrink: 1; flex-basis: 0; margin: 0 8px 0 0; padding: 0; font-size: 13px; color: #D9C49A; white-space: normal; }
 .core-shop { flex-direction: row; align-items: flex-start; }
 .core-shop__shelves { flex-grow: 1; flex-shrink: 1; flex-basis: 0; }
 .core-shelf { flex-direction: row; align-items: flex-start; padding: 3px 0 0 0; border-bottom-width: 1px; border-color: #3A2716; }
@@ -83,22 +101,28 @@
 .core-item:hover { background-color: #3B2415; }
 .core-item--picked { border-width: 2px; border-color: #FFFFFF; background-color: #4A2D1A; }
 .core-item--wanted { background-color: #24361A; }
-.core-item--off { opacity: 0.35; }
+.core-item__not { display: none; margin: 0; padding: 0; font-size: 13px; color: #CDB68F; }
+.core-item--off .core-item__not { display: flex; }
+.core-item--off .core-item__price { display: none; }
 .core-item__icon { width: 30px; height: 30px; }
 .core-item__price .pn-price__coin { width: 11px; height: 11px; margin: 0 1px 0 0; }
-.core-item__price .pn-price__amount { font-size: 12px; margin: 0 3px 0 0; }
+.core-item__price .pn-price__amount { font-size: 13px; margin: 0 2px 0 0; }
 .core-shop__page { width: 236px; flex-shrink: 0; margin: 0 0 0 10px; padding: 10px; border-radius: 3px; background-color: #150D07; }
-.shop-page__head { flex-direction: row; align-items: center; }
+.shop-page__head { flex-direction: row; align-items: flex-start; height: 112px; overflow: hidden; } /* a fixed height, as the next two: Make stays under the pointer */
 .shop-page__icon { width: 52px; height: 52px; margin: 0 10px 0 0; }
 .shop-page__words { flex-grow: 1; flex-shrink: 1; flex-basis: 0; }
 .shop-page__name { margin: 0 0 3px 0; padding: 0; font-size: 18px; -unity-font-style: bold; color: #F3D891; white-space: normal; }
 .shop-page__job { margin: 0 0 3px 0; padding: 0; font-size: 14px; color: #F7ECD2; white-space: normal; }
 .shop-page__stats { margin: 8px 0 0 0; padding: 0; font-size: 14px; color: #A6D98A; white-space: normal; }
 .shop-page__who { margin: 8px 0 0 0; padding: 0; font-size: 13px; color: #CDB68F; white-space: normal; }
-.shop-page__make { height: 30px; margin: 8px 0 0 0; padding: 0; border-width: 1px; border-color: #F3D891; border-radius: 3px; background-color: #CFA24C; color: #231405; font-size: 15px; -unity-font-style: bold; -unity-text-align: middle-center; }
+.shop-page__order { flex-direction: row; align-items: center; height: 36px; margin: 4px 0 0 0; }
+.shop-page__state { height: 58px; margin: 4px 0 0 0; }
+.shop-page__making { margin: 0 0 4px 0; padding: 0; font-size: 14px; color: #F7ECD2; white-space: normal; }
+.shop-page__for { flex-grow: 1; flex-shrink: 1; flex-basis: 0; margin: 0 0 0 8px; padding: 0; font-size: 14px; color: #F7ECD2; white-space: normal; }
+.shop-page__make { width: 82px; height: 30px; flex-shrink: 0; margin: 0; padding: 0; border-width: 1px; border-color: #F3D891; border-radius: 3px; background-color: #CFA24C; color: #231405; font-size: 15px; -unity-font-style: bold; -unity-text-align: middle-center; }
 .shop-page__make:hover { background-color: #E6BF69; }
 .shop-page__make:disabled { background-color: #2A1A0F; border-color: #5A4022; color: #CDB68F; }
-.shop-page__why { margin: 5px 0 0 0; padding: 0; font-size: 13px; color: #FF8A70; white-space: normal; }
+.shop-page__why { margin: 0 0 3px 0; padding: 0; font-size: 13px; color: #FF8A70; white-space: normal; }
 .shop-page__caption { margin: 12px 0 4px 0; padding: 0; font-size: 14px; -unity-font-style: bold; color: #D9AD52; }
 .shop-tree-row { flex-direction: row; flex-wrap: wrap; }
 .shop-tree-row--under { flex-wrap: nowrap; margin-top: 4px; border-top-width: 2px; border-color: #6B4726; padding-top: 4px; }
@@ -116,7 +140,7 @@
 .hud--core .region.event-feed {
     left: 4px;
     top: auto;
-    bottom: 338px;
+    bottom: 352px;
     width: 260px;
     height: auto;
     padding: 2px 0 0 2px;
@@ -226,33 +250,49 @@
 }
 .core-trails__count { margin: 0; padding: 0; font-size: 15px; -unity-font-style: bold; color: var(--text-bright); -unity-text-align: middle-center; }
 .core-trails .core-trails__lane.current .core-trails__count { color: #22160D; }
-.core-trails__tools { flex-direction: row; margin: 4px 0 0 0; height: 26px; }
-.hud--core #tools-row { position: relative; left: auto; right: auto; top: auto; height: 26px; flex-direction: row; }
-.hud--core #tools-row > .tool-button, .hud--core #tools-row .town-plan-toggle, .hud--core #tools-row .stats-toggle__button { height: 24px; }
-.hud--core #tools-row > .stats-toggle { height: 24px; }
-.hud--core #tools-row .tool-button__word, .hud--core #tools-row .stats-toggle__text { display: flex; margin: 0; padding: 0; font-size: 13px; color: var(--brass-light); }
-.hud--core #tools-row .drawn-icon { display: none; }
+.core-trails__line { margin: 4px 0 0 0; padding: 0; height: 36px; font-size: 13px; color: var(--text-bright); white-space: normal; }
+/* Each trail's colour (LaneColours.cs): an edge always, the whole button while all new soldiers go there. */
+.core-trails .core-trails__lane { border-bottom-width: 4px; }
+.core-trails .core-trails__lane--0 { border-bottom-color: #F2C93C; }
+.core-trails .core-trails__lane--1 { border-bottom-color: #9F5FD6; }
+.core-trails .core-trails__lane--2 { border-bottom-color: #5BAE4A; }
+.core-trails .core-trails__lane--used { border-color: var(--text-bright); }
+.hud--core .core-trails .core-trails__lane--0.current { background-color: #F2C93C; border-color: #FFFFFF; }
+.hud--core .core-trails .core-trails__lane--1.current { background-color: #9F5FD6; border-color: #FFFFFF; }
+.hud--core .core-trails .core-trails__lane--2.current { background-color: #5BAE4A; border-color: #FFFFFF; }
+.hud--core .core-trails .core-trails__lane--1.current .trade-button__text, .hud--core .core-trails .core-trails__lane--1.current .core-trails__count { color: #FFFFFF; }
+.minimap__trail { position: absolute; margin: 0; padding: 0 2px; font-size: 11px; -unity-font-style: bold; background-color: rgba(18, 11, 6, 0.55); border-radius: 2px; }
 
-/* ---------- The build board (BuildBoardHud.cs, owner 24 Dec): its button in the bottom bar glows while a choice waits
-   and never opens the board by itself; the board stands where the town board does, no larger ---------- */
-.bb-block { flex-shrink: 0; margin: 0 0 0 6px; padding: 4px 4px; justify-content: center; }
-.bb-button {
-    width: 78px;
-    height: 74px;
-    margin: 0;
-    padding: 4px 2px;
+/* ---------- The round buttons with a word: Play Style, Town, Shop (and Bargain); what they say more stands under them ---------- */
+.hud--core #tools-row { flex-shrink: 0; flex-direction: row; margin: 0 0 0 6px; padding: 4px; }
+.hud--core #stats-toggle, .hud--core #town-plan-toggle { display: none; } /* the scoreboard's second page */
+#tools-row > .tool-button .tool-button__word { display: flex; margin: 0; padding: 0; font-size: 16px; -unity-font-style: bold; color: var(--brass-light); }
+.hud--core #tools-row > .tool-button > .drawn-icon { display: none; }
+.hud--core #tools-row > .tool-button { margin: 0 4px; padding: 0; }
+.hud--core #tools-row > .tool-button > .key-badge { position: absolute; top: -3px; right: -3px; margin: 0; }
+.hud--core #tools-row .tool-button__sub { position: absolute; left: -10px; right: -10px; top: 69px; margin: 0; padding: 0; font-size: 13px; color: #D9C9A0; -unity-text-align: middle-center; white-space: nowrap; }
+/* The round i button of the wiki (lane/wiki) has its place right of the minimap, on the bar: left 272, bottom 128, 44 wide. Nothing else stands there. */
+.bb-button, .hud--core #tools-row > .tool-button {
+    width: 68px;
+    height: 68px;
     flex-direction: column;
     justify-content: center;
     align-items: center;
     background-color: #3A2414;
     border-width: 2px;
-    border-color: #6B4726;
-    border-radius: 4px;
-    transition-property: background-color, border-color, scale;
-    transition-duration: 0.45s;
+    border-color: #8A6230;
+    border-radius: 34px;
 }
+.hud--core #tools-row > .tool-button:hover { background-color: #5A3A1E; border-color: var(--brass-light); }
+.hud--core #tools-row > .tool-button--open { border-color: #F0D48A; background-color: #6A4420; }
+
+/* ---------- The build board (BuildBoardHud.cs, owner 24 Dec): its button in the bottom bar glows while a choice waits
+   and never opens the board by itself; the board stands where the town board does, no larger ---------- */
+.bb-block { flex-shrink: 0; margin: 0 0 0 6px; padding: 4px 8px; }
+.bb-button { margin: 0; padding: 0; transition-property: background-color, border-color, scale; transition-duration: 0.45s; }
 .bb-button:hover { background-color: #5A3A1E; border-color: var(--brass); }
-.bb-button__title { margin: 0; padding: 0; font-size: 19px; -unity-font-style: bold; color: var(--brass-light); -unity-text-align: middle-center; }
+.bb-button__title { margin: 0; padding: 0; font-size: 16px; -unity-font-style: bold; color: var(--brass-light); -unity-text-align: middle-center; }
+.bb-button > .bb-button__sub { position: absolute; left: -8px; right: -8px; top: 67px; }
 .bb-button__sub { margin: 2px 0 0 0; padding: 0; font-size: 11px; color: #D9C9A0; -unity-text-align: middle-center; white-space: normal; }
 .bb-button.bb-button--ready { background-color: #7A4E1C; border-color: #F0D48A; }
 .bb-button.bb-button--ready .bb-button__sub { color: var(--text-bright); -unity-font-style: bold; }
@@ -308,5 +348,3 @@
 /* A choice that worked, once over its building (StrongerMarks.cs): it rises and fades. */
 .stronger-mark { padding: 2px 9px 3px 9px; font-size: 16px; -unity-font-style: bold; color: #A6D98A; border-color: #A6D98A; }
 
-/* The speed button while the match runs at double speed. */
-#tools-row > .tool-button.current { border-color: #F0D48A; background-color: #CFA24C; }

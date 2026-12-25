@@ -9,7 +9,7 @@ namespace AgeOfVillages.View
     /// The end of the match and the pause menu. When the match has a winner it stops (a Town Hall that fell is seen to
     /// fall first) and the end screen shows Victory, Defeat or Draw for the human, how long the match lasted, and Play again (<see cref="MatchRunner.Restart"/>) and
     /// Quit. During a match Esc, when nothing nearer used it (placing, a selection, the board), opens a small menu that
-    /// pauses the match: Resume, Save, Load (a list of the save slots), Settings, Resign, Quit to main menu (autosaves). Both cover the screen, so the world takes no clicks behind them.
+    /// pauses the match: Resume, Save, Load (a list of the save slots), Speed x2, Settings, How to play, Resign, Save and leave (an autosave). Both cover the screen, so the world takes no clicks behind them.
     /// </summary>
     [DefaultExecutionOrder(120)]
     [RequireComponent(typeof(UIDocument))]
@@ -86,7 +86,9 @@ namespace AgeOfVillages.View
             bool lesson = runner != null && runner.Mission != null; // a lesson is not saved, only left or played again
             if (!lesson) column.Add(MenuButton("pause-save", "Save", SaveQuick, false));
             if (!lesson) column.Add(MenuButton("pause-load", "Load", ShowLoadList, false));
+            if (runner != null && runner.MayBeFast) column.Add(MenuButton("pause-speed", SpeedWords(), ToggleSpeed, false));
             column.Add(MenuButton("pause-settings", "Settings", ShowSettings, false));
+            column.Add(MenuButton("pause-help", "How to play", () => ShowHelp(null), false));
             column.Add(MenuButton("pause-bug", "Report a bug", () => BugReport.Open(runner), false));
             column.Add(MenuButton("pause-sendlog", "Send this match to the makers", SendLog, false));
             if (lesson)
@@ -98,35 +100,45 @@ namespace AgeOfVillages.View
             // The two that give the match up are the danger variant (a red edge and their word), below the rest.
             column.Add(Danger(MenuButton("pause-resign", "Resign", ResignMatch, false)));
             if (CampaignBattle.Fighting != null) column.Add(Danger(MenuButton("pause-quit", "Leave the battle", CampaignBattle.Abandon, false)));
-            else column.Add(MenuButton("pause-quit", "Quit to main menu", MatchLaunch.ToMenu, false));
+            else column.Add(MenuButton("pause-quit", runner != null && (runner.Lan || runner.Mission != null) ? "Leave" : "Save and leave", MatchLaunch.ToMenu, false));
         }
 
         /// <summary>The pause menu's buttons give way to the settings rows and Back.</summary>
         public void ShowSettings()
         {
             column.Clear();
-            SettingsPanel.Build(column, ShowMainButtons);
+            SettingsPanel.Build(column, ShowMainButtons, () => ShowHelp(HelpPage.Keys));
         }
 
+        /// <summary>The help page in their place, open at a chapter (null: the first).</summary>
+        public void ShowHelp(string chapter)
+        {
+            column.Clear();
+            HelpPage.Build(column, runner.Match.Defs, chapter, ShowMainButtons);
+        }
+
+        string SpeedWords() { return runner.Fast ? "Speed x2 is on" : "Speed x2"; }
+
+        void ToggleSpeed()
+        {
+            runner.Fast = !runner.Fast;
+            column.Q<Button>("pause-speed").text = SpeedWords();
+        }
+
+        // The match stands still under the menu: saved once is enough, so the button says so and rests.
         void SaveQuick()
         {
-            runner.Save(SaveSlots.Quick);
+            var b = column.Q<Button>("pause-save");
+            bool saved = runner.Save(SaveSlots.New());
+            b.text = saved ? "Saved" : "Could not save";
+            b.SetEnabled(!saved);
         }
 
-        // The pause menu's buttons give way to one per save slot (map, match time, when saved) and Back.
+        // The pause menu's buttons give way to the saves and Back.
         void ShowLoadList()
         {
             column.Clear();
-            foreach (var slot in SaveSlots.All)
-            {
-                // QA 2 M3: as on the main menu, a save from older rules shows as such and cannot be clicked.
-                var info = MatchLaunch.Describe(slot);
-                string pick = slot;
-                var b = MenuButton("load-" + slot, info.Text, () => LoadSlot(pick), false);
-                b.SetEnabled(info.Loads);
-                if (info.Exists && !info.Loads) b.AddToClassList("menu-button--broken");
-                column.Add(b);
-            }
+            column.Add(new SaveList("load-", (name, words, click) => MenuButton(name, words, click, false), save => LoadSlot(save.Slot)));
             column.Add(MenuButton("load-back", "Back", ShowMainButtons, true));
         }
 
@@ -258,8 +270,10 @@ namespace AgeOfVillages.View
             if (endShown) HideEnd(); // a new match was started
             if (CampaignBattle.Fighting != null && Time.unscaledTime > noteUntil && (Cine.CineDirector.Current == null || !Cine.CineDirector.Current.Playing)) { string news = CampaignGoal.News(runner); if (news != null) ShowNotice(news); }
 
+            if (runner.WaitsForPlayer && !CardUp()) { runner.WaitsForPlayer = false; OpenMenu(); }
+
             var keyboard = Keyboard.current;
-            if (keyboard == null || !keyboard.escapeKey.wasPressedThisFrame) return;
+            if (keyboard == null || !keyboard.escapeKey.wasPressedThisFrame || GameKeys.Listening) return;
             Escape(Time.frameCount);
         }
 
@@ -357,6 +371,7 @@ namespace AgeOfVillages.View
         void ShowEnd(MatchState s)
         {
             endShown = true;
+            if (MatchLaunch.Guided) PlayerPrefs.SetInt(GameSettings.TutorialDoneKey, 1);
             if (MenuOpen) { MenuOpen = runner.MenuUp = false; pauseMenu.AddToClassList("hidden"); }
             runner.Paused = true;
             HoverCard.Hide();
@@ -443,7 +458,7 @@ namespace AgeOfVillages.View
             row.AddToClassList("end-summary__row");
             if (header) row.AddToClassList("end-summary__row--head");
             var n = new Label(name); n.AddToClassList("end-summary__name"); row.Add(n);
-            var a = new Label(mine); a.AddToClassList("end-summary__value"); row.Add(a);
+            var a = new Label(HudArt.Sign(better) + mine); a.AddToClassList("end-summary__value"); row.Add(a);
             var b = new Label(theirs); b.AddToClassList("end-summary__value"); row.Add(b);
             a.EnableInClassList("end-summary__value--good", better > 0);
             a.EnableInClassList("end-summary__value--bad", better < 0);

@@ -52,7 +52,9 @@ namespace AgeOfVillages.View
             PanelKit.Frame(board);
             var title = HudArt.Box("scoreboard__title", board);
             HudArt.Text("Scoreboard", "scoreboard__heading", title);
-            HudArt.Text("hold Tab", "scoreboard__hint", title);
+            HudArt.Text("hold " + GameKeys.Score.Name, "scoreboard__hint", title);
+            var next = StreamControls.Small(title, "scoreboard-next", "Statistics (" + GameKeys.Stats.Name + ")", () => AdvancedStats.Current.SetOpen(true));
+            next.style.marginLeft = StyleKeyword.Auto;
             for (int k = 0; k < 2; k++)
             {
                 int side = k == 0 ? me : Sides.Rival(s, me);
@@ -101,6 +103,7 @@ namespace AgeOfVillages.View
             if (boundTo != m) Make(m);
             var s = m.State;
             if (!board.ClassListContains("hud--scoreboard")) { shownTick = -1; return; }
+            if (shownTick < 0 && AdvancedStats.IsOpen) AdvancedStats.Current.SetOpen(false); // Tab pressed anew: the first page
             if (s.Tick == shownTick) return;
             shownTick = s.Tick;
             var d = m.Defs;

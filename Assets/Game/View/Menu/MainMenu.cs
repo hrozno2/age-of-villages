@@ -19,11 +19,10 @@ namespace AgeOfVillages.View
     public sealed partial class MainMenu : MonoBehaviour
     {
         /// <summary>Maps and Team are the skirmish screen with the ground or the posse in front.</summary>
-        public enum Screen { Title, Load, Settings, Maps, Team, Offer, Leaving, Campaign, Lan, Lessons, Credits }
+        public enum Screen { Title, Load, Settings, Maps, Team, Offer, Leaving, Campaign, Lan, Lessons, Credits, Help }
 
         UIDocument document;
         VisualElement root, side, center, fader;
-        Label caption;
         GameDefs defs;
         MenuText text;
         FrontendText fe;
@@ -32,7 +31,6 @@ namespace AgeOfVillages.View
         ICampaignScreen campaign;
         /// <summary>The campaign screen while it is open (tests read it).</summary>
         public ICampaignScreen Campaign { get { return campaign; } }
-        int captionSeed = int.MinValue;
 
         public Screen Showing { get; private set; }
 
@@ -77,7 +75,6 @@ namespace AgeOfVillages.View
             vignette.pickingMode = PickingMode.Ignore;
             side = MenuUi.Box("menu-side fe-title fe-shade", root, "menu-side");
             center = MenuUi.Box("menu-center hidden", root, "menu-center");
-            caption = MenuUi.Text("", "menu-caption", root, "menu-caption");
             tip = new MenuTip(root);
             MenuTip.Current = tip;
             fader = MenuUi.Box("fe-fader", root, "fe-fader");
@@ -96,34 +93,9 @@ namespace AgeOfVillages.View
 
         void Update()
         {
-            if (caption == null) return;
+            if (root == null) return;
             Updates.Updater.Tick();
-            if (Showing != Screen.Leaving && nav != null && nav.Tick()) Back();
-            var shot = FindAnyObjectByType<MenuShot>();
-            int at = shot != null ? shot.ShotSeed : int.MinValue;
-            if (at != captionSeed && shot != null && shot.Heroes.Count > 0)
-            {
-                captionSeed = at;
-                caption.text = Caption(shot);
-            }
-        }
-
-        string Caption(MenuShot shot)
-        {
-            var names = new List<string>();
-            foreach (var id in shot.Heroes) names.Add(HeroName(id));
-            string when = shot.Time.ToString().ToLowerInvariant();
-            string who = shot.Stance == MenuShot.Pose.Standoff && names.Count > 1 ? names[0] + " faces " + names[1] : string.Join(" and ", names);
-            if (shot.Scene == MenuShot.Backdrop.Town) return who + ", " + when + " in " + shot.TownName;
-            string where = shot.Scene == MenuShot.Backdrop.Street ? "on Main Street" : shot.Scene == MenuShot.Backdrop.WaterTower ? "by the water tower"
-                : shot.Scene == MenuShot.Backdrop.Railway ? "at the railway" : "in the canyon";
-            return who + ", " + when + " " + where;
-        }
-
-        string HeroName(string id)
-        {
-            if (defs != null && defs.heroes != null) foreach (var h in defs.heroes) if (h.id == id) return h.name;
-            return id;
+            if (Showing != Screen.Leaving && nav != null && !GameKeys.Listening && nav.Tick()) Back();
         }
 
         /// <summary>Esc (or the pad's east button) goes back one screen: the posse to the ground, any other screen to the title.</summary>
@@ -134,7 +106,7 @@ namespace AgeOfVillages.View
                 case Screen.Team: PrevStep(); break;
                 case Screen.Lan: LeaveLan(); break;
                 case Screen.Campaign when Campaign is CampaignScreen marching && marching.TakesBack(): return; // Esc skips the marches on show
-                case Screen.Load: case Screen.Settings: case Screen.Maps: case Screen.Offer: case Screen.Campaign: case Screen.Lessons: case Screen.Credits:
+                case Screen.Load: case Screen.Settings: case Screen.Maps: case Screen.Offer: case Screen.Campaign: case Screen.Lessons: case Screen.Credits: case Screen.Help:
                     ShowTitle(); break;
                 default: return;
             }
@@ -149,33 +121,37 @@ namespace AgeOfVillages.View
             Showing = Screen.Title;
             side.RemoveFromClassList("hidden");
             center.AddToClassList("hidden");
-            caption.RemoveFromClassList("hidden");
             side.Clear();
-            side.Add(new Wordmark("Age of", "Villages", "Build the town, back the posse"));
+            side.Add(new Wordmark("Age of", "Villages"));
 
             var board = MenuUi.Box("fe-board", side, "menu-board");
             Wood.Nail(board, false); // planks only: the buttons are the content
             var list = MenuUi.Box("fe-items", board, "fe-items");
             string newest = MatchLaunch.Newest(out string reason);
-            var cont = FrontendUi.Button("menu-continue", "Continue", ContinueSave, newest != null, "fe-item");
+            // The one big button: the tutorial until it was played to its end once, then the last match, then a new one.
+            bool learn = PlayerPrefs.GetInt(GameSettings.TutorialDoneKey, 0) == 0;
+            if (learn) list.Add(FrontendUi.Button("menu-tutorial", "Learn to play", StartGuided, true, "fe-item"));
+            var cont = FrontendUi.Button("menu-continue", "Continue", ContinueSave, !learn && newest != null, "fe-item");
             cont.SetEnabled(newest != null);
             list.Add(cont);
-            MenuUi.Text(newest != null ? MatchLaunch.Describe(newest).Text : reason, "menu-hint fe-item__hint", list, "menu-continue-reason");
+            MenuUi.Text(newest != null ? MatchLaunch.Describe(newest).Where : reason, "menu-hint fe-item__hint", list, "menu-continue-reason");
+            if (SaveSlots.Failed) MenuUi.Text(SaveSlots.FailedNote, "menu-hint fe-item__hint", list, "menu-save-failed");
             if (SaveSlots.Removed) MenuUi.Text(SaveSlots.RemovedNote, "menu-hint fe-item__hint", list, "menu-saves-removed");
             // Grey until a real campaign screen is plugged in (CampaignScreens.Factory); the placeholder is not a mode to play.
             var camp = FrontendUi.Button("menu-campaign", "Campaign", ShowCampaign, false, "fe-item");
             camp.SetEnabled(CampaignScreens.Factory != null);
             list.Add(camp);
             if (CampaignScreens.Factory == null) MenuUi.Text("Not built yet", "menu-hint fe-item__hint", list, "menu-campaign-reason");
-            list.Add(FrontendUi.Button("menu-new", "Skirmish", NewGame, newest == null, "fe-item"));
+            list.Add(FrontendUi.Button("menu-new", "Play", NewGame, !learn && newest == null, "fe-item"));
             list.Add(FrontendUi.Button("menu-settings", "Settings", ShowSettings, false, "fe-item"));
             list.Add(FrontendUi.Button("menu-quit", "Quit", MatchLaunch.Quit, false, "fe-item"));
             // The smaller things, two a row under the board's rule.
             var links = MenuUi.Box("fe-links", board);
-            links.Add(FrontendUi.Button("menu-tutorial", "Tutorial", StartGuided, false, "fe-link")); // the guided match; the old lessons are off the menu
+            if (!learn) links.Add(FrontendUi.Button("menu-tutorial", "Learn to play", StartGuided, false, "fe-link"));
+            links.Add(FrontendUi.Button("menu-help", "How to play", () => ShowHelp(null), false, "fe-link"));
             links.Add(FrontendUi.Button("menu-load", "Load a save", ShowLoad, false, "fe-link"));
             links.Add(FrontendUi.Button("menu-lan", "Join a LAN game", ShowLanJoin, false, "fe-link"));
-            links.Add(FrontendUi.Button("menu-bug", "Report a bug", () => BugReport.Open(null), false, "fe-link"));
+            links.Add(FrontendUi.Button("menu-bug", "Report a bug", () => BugReport.Open(null), false, "fe-link fe-link--wide"));
             var gap = MenuUi.Box("menu-grow", side);
             gap.pickingMode = PickingMode.Ignore;
             // The foot: the version, with room beside it for one small line about updates.
@@ -211,7 +187,6 @@ namespace AgeOfVillages.View
         {
             CloseCampaign();
             side.AddToClassList("hidden");
-            caption.AddToClassList("hidden");
             center.RemoveFromClassList("hidden");
             center.RemoveFromClassList("fe-center--solid");
             center.Clear();
@@ -230,7 +205,6 @@ namespace AgeOfVillages.View
             Showing = Screen.Campaign;
             CloseCampaign();
             side.AddToClassList("hidden");
-            caption.AddToClassList("hidden");
             center.RemoveFromClassList("hidden");
             center.RemoveFromClassList("fe-center--solid");
             center.Clear();
@@ -257,17 +231,8 @@ namespace AgeOfVillages.View
             var card = OpenCenter("fe-sheet fe-load", "menu-load-card");
             FrontendArt.Trim(card);
             Head(card, "Load a save", null);
-            var list = MenuUi.Box("fe-load__list", card);
-            foreach (var slot in SaveSlots.All)
-            {
-                var info = MatchLaunch.Describe(slot);
-                string pick = slot;
-                var b = FrontendUi.Button("menu-load-" + slot, info.Text, () => Leave(() => MatchLaunch.StartLoad(pick), LoadingScreen.ForSave(info.Text)),
-                    false, "menu-button--slot fe-slot");
-                b.SetEnabled(info.Loads);
-                if (info.Exists && !info.Loads) b.AddToClassList("menu-button--broken");
-                list.Add(b);
-            }
+            card.Add(new SaveList("menu-load-", (name, words, click) => FrontendUi.Button(name, words, click, false),
+                save => Leave(() => MatchLaunch.StartLoad(save.Slot), LoadingScreen.ForSave(this, save.Text))));
             var foot = MenuUi.Box("menu-row menu-row--end", card);
             foot.Add(FrontendUi.Button("menu-load-back", "Back", ShowTitle, true));
             FrontendArt.Skin(card);
@@ -310,9 +275,19 @@ namespace AgeOfVillages.View
             var card = OpenCenter("fe-sheet fe-settings", "menu-settings-card");
             FrontendArt.Trim(card);
             Head(card, "Settings", null);
-            SettingsPanel.BuildGrouped(card, ShowTitle);
+            SettingsPanel.Build(card, ShowTitle, () => ShowHelp(HelpPage.Keys));
             card.Query<Button>().ForEach(b => b.AddToClassList("fe-button"));
             FrontendArt.Skin(card);
+        }
+
+        /// <summary>How to play, open at a chapter (null: the first).</summary>
+        public void ShowHelp(string chapter)
+        {
+            Showing = Screen.Help;
+            var card = OpenCenter("fe-sheet", "menu-help-card");
+            FrontendArt.Trim(card);
+            Head(card, "How to play", null);
+            HelpPage.Build(card, defs, chapter, ShowTitle);
         }
 
         static VisualElement Head(VisualElement card, string title, string sub)
@@ -326,7 +301,7 @@ namespace AgeOfVillages.View
 
         // ---------------- Tutorial offer ----------------
 
-        /// <summary>The title's Skirmish: the tutorial offer the first time, then the skirmish screen.</summary>
+        /// <summary>The title's Play: the tutorial offer the first time, then the skirmish screen.</summary>
         public void NewGame()
         {
             if (PlayerPrefs.GetInt(GameSettings.TutorialOfferedKey, 0) == 0) { ShowOffer(); return; }
@@ -343,7 +318,7 @@ namespace AgeOfVillages.View
             MenuUi.Text("Play a real match against an easy town. The deputy tells you one thing at a time, when it comes up; skip the tips whenever you like.", "fe-body", card);
             var row = MenuUi.Box("menu-row menu-row--end", card);
             row.Add(FrontendUi.Button("offer-no", "No thanks", ShowMaps, false));
-            row.Add(FrontendUi.Button("offer-yes", "Take the tutorial", StartGuided, true));
+            row.Add(FrontendUi.Button("offer-yes", "Learn to play", StartGuided, true));
             FrontendArt.Skin(card);
         }
 
@@ -351,7 +326,7 @@ namespace AgeOfVillages.View
         public void ContinueSave()
         {
             string newest = MatchLaunch.Newest(out _);
-            if (newest != null) Leave(() => MatchLaunch.StartLoad(newest), LoadingScreen.ForSave(MatchLaunch.Describe(newest).Text));
+            if (newest != null) Leave(() => MatchLaunch.StartLoad(newest), LoadingScreen.ForSave(this, MatchLaunch.Describe(newest).Text));
         }
 
         // ---------------- Leaving ----------------
@@ -367,7 +342,6 @@ namespace AgeOfVillages.View
         {
             CloseCampaign();
             side.AddToClassList("hidden");
-            caption.AddToClassList("hidden");
             center.RemoveFromClassList("hidden");
             center.Clear();
             center.AddToClassList("fe-center--solid");

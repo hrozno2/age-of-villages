@@ -66,11 +66,12 @@ namespace AgeOfVillages.View
             var mapCol = MenuUi.Box("campaign-map-col", body, "campaign-map-col");
             marches.Clear(); beats.Clear();
             watchMarches = false;
-            mapView = new CampaignMapView(defs, game, SelectRegion, i => text.TerritoryName(defs.Territories[i].Id), lesson != null ? (Func<int, string>)LessonTip : RegionTip, AttackBlock) { Covered = 440f };
+            mapView = new CampaignMapView(defs, game, SelectRegion, i => text.TerritoryName(defs.Territories[i].Id), lesson != null ? (Func<int, string>)LessonTip : RegionTip, AttackBlock);
             mapView.FactionName = F;
             mapCol.Add(mapView);
 
             var column = MenuUi.Box("campaign-side", body, "campaign-side");
+            column.RegisterCallback<GeometryChangedEvent>(_ => { if (mapView != null) mapView.Covered = column.layout.width + 28f; }); // wider at the larger texts
             FrontendArt.Trim(column);
             var side = MenuUi.Box("campaign-side__top", column, "campaign-side-top");
             stats = MenuUi.Box("campaign-stats", side, "campaign-stats");

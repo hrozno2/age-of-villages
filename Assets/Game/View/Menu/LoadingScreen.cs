@@ -22,14 +22,22 @@ namespace AgeOfVillages.View
 
         static int tipCounter = System.Environment.TickCount & 0xffff;
 
-        static string NextTip() { return FrontendText.Load().Tip(tipCounter++); }
+        // One of the tips, or how one of the peoples plays.
+        static string NextTip(MainMenu menu)
+        {
+            var fe = FrontendText.Load();
+            int i = tipCounter++ % (fe.tips.Count + fe.peoples.Count);
+            if (i < fe.tips.Count) return fe.Tip(i);
+            var people = fe.peoples[i - fe.tips.Count];
+            return menu.RaceOf(people.id)?.name + ": " + people.plays;
+        }
 
         public static Info ForMatch(MainMenu menu, MapLayout layout, int seed, string line)
         {
             return new Info
             {
                 HasMap = true, Layout = layout, Seed = seed,
-                Title = menu.TitleOf(layout), Objective = menu.ObjectiveOf(layout), Tip = NextTip(),
+                Title = menu.TitleOf(layout), Objective = menu.ObjectiveOf(layout), Tip = NextTip(menu),
                 Line = line ?? "Seed " + seed + ".  Saddling the posse...",
             };
         }
@@ -43,9 +51,9 @@ namespace AgeOfVillages.View
             return info;
         }
 
-        public static Info ForSave(string line)
+        public static Info ForSave(MainMenu menu, string line)
         {
-            return new Info { Heading = "Back in the saddle", Title = "The saved match", Line = line, Tip = NextTip(), Objective = "Pick up where you left off." };
+            return new Info { Heading = "Back in the saddle", Title = "The saved match", Line = line, Tip = NextTip(menu), Objective = "Pick up where you left off." };
         }
 
         const float MapWide = 380f;

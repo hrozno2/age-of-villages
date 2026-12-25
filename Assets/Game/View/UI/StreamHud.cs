@@ -101,7 +101,7 @@ namespace AgeOfVillages.View
                 step = StreamStep.For(s, d, me);
                 bool open = step.Kind != StepKind.Build || (Stream.Offered(s, d, step.Subject, me) && BuildBoard.HallTierFor(s, d, me, step.Subject) <= TownTech.HallTier(s, me));
                 if (step.Kind == StepKind.None || step.Kind == StepKind.All || !open) Fill("All is well.", null, null, NewsKind.Grey);
-                else Fill(step.Text, step.Saving ? null : step.Button, Do, NewsKind.Brass); // nothing to press before it can be paid
+                else Fill(step.Text, step.Saving && step.Kind != StepKind.Hall ? null : step.Button, Do, NewsKind.Brass); // nothing to press before it can be paid; the hall is put in line
             }
         }
 
@@ -140,7 +140,7 @@ namespace AgeOfVillages.View
             int me = runner.HumanPlayer;
             if (step.Kind == StepKind.Build) Place(step.Subject);
             else if (step.Kind == StepKind.Level) runner.Enqueue(new BuyLevel { Player = me, BuildingId = step.Subject });
-            else if (step.Kind == StepKind.Hall) runner.Enqueue(new BuyHallTier { Player = me });
+            else if (step.Kind == StepKind.Hall) runner.Enqueue(new BuyHallTier { Player = me, Wait = true });
         }
 
         /// <summary>How to win, and where on the small map their Town Hall stands.</summary>

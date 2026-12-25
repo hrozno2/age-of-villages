@@ -31,7 +31,7 @@ namespace AgeOfVillages.View
             if (bd.id == MarketSystem.MarketId) c.Effects.Add("Turns surplus food and wood into gold whenever you are short.");
             if (d.shop != null && d.shop.families != null)
                 foreach (var f in d.shop.families)
-                    if (f.building == bd.id) c.Effects.Add("Lets the Hero Shop craft " + f.id + " items");
+                    if (f.building == bd.id) c.Effects.Add("Lets the Hero Shop make " + f.id + " items");
             // Peoples round: what the Depot's roads give, and the thrown post's terms.
             if (d.peoples != null && d.peoples.supply != null && d.peoples.supply.building != null && bd.id == d.peoples.supply.building.id)
             {
@@ -164,8 +164,8 @@ namespace AgeOfVillages.View
                 if (research > 0) c.Effects.Add(research + " research unlocks");
             }
             Want(c, d, HeroNeeds.WantBuilding(s, d, player, -2));
-            var r = TownTech.CheckTier(s, d, player);
-            c.Blocked = BuyPanel.Reason(r, s, d, player, 0, price);
+            c.Blocked = BuyPanel.HallBlocked(s, d, player);
+            c.Hint = BuyPanel.HallHint(s, d, player);
             return c;
         }
 
@@ -198,7 +198,7 @@ namespace AgeOfVillages.View
                     c.Effects.Add("Bonded creeps beside the hero: it fights harder");
                     c.Effects.Add(u.name + ": " + u.hp + " health, " + u.damage + " damage");
                     c.CostNote = "Cost a wave: " + u.costFood + " food" + (u.costGold > 0 ? ", " + u.costGold + " gold" : "");
-                    c.Hint = "Opens the board (B): put them in that trail's columns";
+                    c.Hint = "Opens the board (" + GameKeys.Board.Name + "): put them in that trail's columns";
                     return c;
                 }
                 default: return null;

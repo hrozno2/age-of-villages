@@ -86,7 +86,7 @@ namespace AgeOfVillages.View
             return null;
         }
 
-        RaceDef RaceOf(string id)
+        internal RaceDef RaceOf(string id)
         {
             if (string.IsNullOrEmpty(id) || defs == null || defs.races == null || defs.races.races == null) return null;
             foreach (var r in defs.races.races) if (r != null && r.id == id) return r;
@@ -192,7 +192,7 @@ namespace AgeOfVillages.View
             var card = OpenCenter("fe-sheet fe-skirmish menu-maps", "menu-maps");
             skirmish = card;
             FrontendArt.Trim(card);
-            var head = Head(card, "Skirmish", null);
+            var head = Head(card, "Play", null);
             var grow = MenuUi.Box("menu-grow", head);
             grow.pickingMode = PickingMode.Ignore;
             stepStrip = MenuUi.Box("fe-steps", head, "skirmish-steps");
@@ -233,7 +233,10 @@ namespace AgeOfVillages.View
 
             // Step 2, the people: a card per race, and who the rival is.
             colRace = MenuUi.Box("sk-step sk-step--race", body);
-            raceBox = MenuUi.Box("sk-posters", colRace, "race-grid");
+            var people = new ScrollView(ScrollViewMode.Vertical) { name = "race-scroll", horizontalScrollerVisibility = ScrollerVisibility.Hidden }; // at the larger texts
+            people.AddToClassList("sk-scroll");
+            colRace.Add(people);
+            raceBox = MenuUi.Box("sk-posters", people, "race-grid");
             var rivalPeople = MenuUi.Box("sk-rivalpeople", colRace);
             MenuUi.Text("The rival's people", "fe-key-label", rivalPeople);
             rivalRaceBox = MenuUi.Box("fe-rivals sk-rivals", rivalPeople, "rival-race-row");

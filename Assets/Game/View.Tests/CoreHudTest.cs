@@ -599,14 +599,13 @@ namespace AgeOfVillages.View.Tests
             var runner = Object.FindAnyObjectByType<MatchRunner>();
             yield return SimWait.Ticks(runner, 20);
             var root = Object.FindAnyObjectByType<HudController>().Root;
-            var button = root.Q<Button>(MatchScreen.SpeedButton);
-            Assert.IsTrue(HudOverlapTest.Shown(button));
+            var button = root.Q<Button>("pause-speed"); // in the pause menu; the T key does the same
             Assert.AreEqual(1, runner.Speed);
             Assert.IsTrue(runner.Save(SaveSlots.Quick));
             Click(button);
             yield return null;
             Assert.AreEqual(2, runner.Speed, "the button doubles it");
-            Assert.IsTrue(button.ClassListContains("current"));
+            Assert.IsTrue(root.Q<Label>("score-clock").text.EndsWith("x2"), "the clock says so");
             int from = runner.Match.State.Tick; float at = Time.time;
             while (Time.time < at + 4f) yield return null;
             Assert.AreEqual(20f, (runner.Match.State.Tick - from) / (Time.time - at), 2f, "twenty ticks a second");
@@ -664,7 +663,7 @@ namespace AgeOfVillages.View.Tests
             var strip = root.Q(StreamControls.StripName);
             Assert.IsTrue(HudOverlapTest.Shown(strip), "the trail block");
             Assert.AreEqual("build-dock", strip.parent.name, "in the bottom bar");
-            Assert.IsNotNull(strip.Q(MatchScreen.ToolsName), "with the small buttons that stood under the stocks");
+            Assert.IsTrue(HudOverlapTest.Shown(root.Q("build-dock").Q(MatchScreen.ToolsName)), "with the round buttons beside it");
             for (int l = 0; l < 4; l++) Assert.IsTrue(int.TryParse(root.Q<Label>("trail-count-" + l).text, out _), "trail button " + l + " shows its count");
             Assert.AreEqual(0, root.Q("build-bar").Query(className: BuildingPictures.PictureClass).ToList().Count, "no photographs on the build buttons");
             foreach (int def in hud.BuildBar.ButtonDefs)
@@ -704,6 +703,7 @@ namespace AgeOfVillages.View.Tests
             StringAssert.StartsWith("Dust Storm: guns and towers do not reach as far", WeatherHud.LastLine);
             Assert.IsFalse(WeatherHud.LastLine.Contains("%"), WeatherHud.LastLine);
             hud.State.SetHero(true);
+            Click(root.Q<Button>("hero-more"));
             yield return null; yield return null;
             Assert.IsTrue(HudOverlapTest.Shown(root.Q("hero-ability")), "the hero's card is open");
             foreach (var name in new[] { "hero-stance-steady", "hero-focus-push" }) Assert.IsFalse(HudOverlapTest.Shown(root.Q(name)), name);
@@ -721,13 +721,15 @@ namespace AgeOfVillages.View.Tests
             Assert.AreEqual(1, chips.Showing, "a fallen tower: a replay");
         }
 
-        // The panel over the world at this size.
-        public static IEnumerator Shot(UIDocument doc, string name, int w, int h)
+        // The panel over the world at this size. "look" sees it settled, before the picture is taken.
+        public static IEnumerator Shot(UIDocument doc, string name, int w, int h, System.Action look = null)
         {
             var settings = doc.panelSettings;
             var rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32);
             settings.targetTexture = rt; settings.clearColor = true; settings.colorClearValue = new Color(0f, 0f, 0f, 0f);
-            for (int f = 0; f < 6; f++) yield return null;
+            float settle = Time.realtimeSinceStartup + (look != null ? 0.35f : 0f);
+            for (int f = 0; f < 6 || Time.realtimeSinceStartup < settle; f++) yield return null;
+            look?.Invoke();
             var top = Read(rt, w, h);
             var cam = Camera.main;
             var ground = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32);

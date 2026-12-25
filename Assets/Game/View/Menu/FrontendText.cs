@@ -38,7 +38,6 @@ namespace AgeOfVillages.View
         public List<MapBrief> maps = new List<MapBrief>();
         public List<NamedLine> difficulty = new List<NamedLine>();
         public List<NamedLine> graphics = new List<NamedLine>();
-        public List<NamedLine> keys = new List<NamedLine>();
         public List<PeopleLine> peoples = new List<PeopleLine>();
         public string objective = "Burn the rival Town Hall to the ground before they burn yours.";
 
@@ -82,7 +81,7 @@ namespace AgeOfVillages.View
             return sb.ToString();
         }
 
-        public string Tip(int index) { return tips[((index % tips.Count) + tips.Count) % tips.Count]; }
+        public string Tip(int index) { return GameKeys.Fill(tips[((index % tips.Count) + tips.Count) % tips.Count]); }
 
         public string Town(int index) { return towns[((index % towns.Count) + towns.Count) % towns.Count]; }
 

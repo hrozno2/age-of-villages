@@ -81,7 +81,7 @@ namespace AgeOfVillages.View
             Showing = Screen.Lan;
             var card = OpenCenter("fe-sheet fe-lan", "lan-card");
             FrontendArt.Trim(card);
-            Head(card, "Join a LAN game", "One of you hosts from the Skirmish screen; the rest join here.");
+            Head(card, "Join a LAN game", "One of you hosts from the Play screen; the rest join here.");
             var form = MenuUi.Box("fe-lan__form", card);
             MenuUi.Text("Your name", "fe-lan__label", form);
             lanName = new TextField { name = "lan-name", value = LanName(), maxLength = 16 };

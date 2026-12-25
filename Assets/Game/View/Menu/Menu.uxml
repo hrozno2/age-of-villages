@@ -9,5 +9,6 @@
     <!-- The design system (colours, sizes, gaps, corners, buttons, tooltip), shared with the HUD. -->
     <ui:Style src="../UI/Theme.uss" />
     <ui:Style src="Frontend.uss" />
+    <ui:Style src="../UI/BigText.uss" />
     <ui:VisualElement name="menu" class="menu" />
 </ui:UXML>

@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using AgeOfVillages.Sim;
 using UnityEngine;
-using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
 
 namespace AgeOfVillages.View
@@ -16,7 +15,7 @@ namespace AgeOfVillages.View
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class MatchScreen : IHudPart
     {
-        public const string ToolsName = "tools-row", DrawerName = "town-drawer", TownButton = "tool-town", ShopButton = "tool-shop", SpeedButton = "tool-speed";
+        public const string ToolsName = "tools-row", DrawerName = "town-drawer", TownButton = "tool-town", ShopButton = "tool-shop", SpeedButton = "tool-speed", TownBoardButton = "board-open";
 
         /// <summary>The panels that open when asked for, one at a time.</summary>
         enum Panel { Hero, Board, Shop, Plan, Stats, Town }
@@ -37,6 +36,7 @@ namespace AgeOfVillages.View
         PlacementController placement;
         VisualElement root, hudElement, drawer, lanesBox;
         Button town, shop, speed;
+        Label townSub, shopSub; // the core game's
         bool shownFast;
         readonly List<VisualElement> rows = new List<VisualElement>();
         readonly bool[] was = new bool[Panels];
@@ -69,7 +69,7 @@ namespace AgeOfVillages.View
                 // What other parts own inside it was rebuilt outside it by now; a stale copy goes with the old box.
                 if (old != null) old.RemoveFromHierarchy();
             }
-            BuildTools();
+            if (CoreScreen.On(runner)) BuildRound(); else BuildTools();
             BuildDrawer();
             BuildWave();
             BuildHovers();
@@ -87,10 +87,10 @@ namespace AgeOfVillages.View
             if (dock != null) hudElement.Insert(hudElement.IndexOf(dock) + 1, tools); else hudElement.Add(tools);
             town = Tool(tools, TownButton, "set", "Town", null, () => hud.State.SetTown(!hud.State.TownOpen),
                 () => new CardInfo { Title = "Town rules", Icon = "set", Hint = "What this match adds: your people's own powers, the weather and the freight." });
-            shop = Tool(tools, ShopButton, "craft", "Shop", "G", ToggleShop,
-                () => new CardInfo { Title = "Hero Shop", Icon = "craft", Hint = "Press G. Gear for your heroes, made in town. A wagon takes it to the front.", Blocked = ShopSystem.BuildingOf(runner.Match.State, runner.HumanPlayer) == null ? "Build a Hero Shop first" : "" });
-            speed = Tool(tools, SpeedButton, "stat-speed", "Speed", "T", ToggleSpeed,
-                () => PanelKit.Words(runner.Fast ? "Fast: twice the speed" : "Normal speed", "stat-speed", "Press T to change it. Esc pauses."));
+            shop = Tool(tools, ShopButton, "craft", "Shop", GameKeys.Shop.Name, ToggleShop,
+                () => new CardInfo { Title = "Hero Shop", Icon = "craft", Hint = "Press " + GameKeys.Shop.Name + ". Gear for your heroes, made in town. A wagon takes it to the front.", Blocked = ShopSystem.BuildingOf(runner.Match.State, runner.HumanPlayer) == null ? "Build a Hero Shop first" : "" });
+            speed = Tool(tools, SpeedButton, "stat-speed", "Speed", GameKeys.Speed.Name, ToggleSpeed,
+                () => PanelKit.Words(runner.Fast ? "Fast: twice the speed" : "Normal speed", "stat-speed", "Press " + GameKeys.Speed.Name + " to change it. Esc pauses."));
             speed.style.display = runner.MayBeFast ? DisplayStyle.Flex : DisplayStyle.None;
             shownFast = false;
             // The town plan's and the statistics' own buttons, which their parts made, stand in the same row.
@@ -105,6 +105,26 @@ namespace AgeOfVillages.View
             }
         }
 
+        // The core game: the two round buttons beside Play Style's (BuildBoardHud), in the bottom bar. The Shop's place
+        // is kept free until the shop opens, so nothing beside it moves.
+        void BuildRound()
+        {
+            var tools = HudArt.Box("console-section", null, ToolsName);
+            tools.pickingMode = PickingMode.Position;
+            speed = null;
+            town = Tool(tools, TownBoardButton, "board", "Town", GameKeys.Board.Name, StreamBoard.Toggle,
+                () => new CardInfo { Title = "Your town", Icon = "board", Hint = "Press " + GameKeys.Board.Name + ". Every soldier building with its trail, level and upgrades, in one window." });
+            shop = Tool(tools, ShopButton, "craft", "Shop", GameKeys.Shop.Name, ToggleShop,
+                () => new CardInfo { Title = "Hero Shop", Icon = "craft", Hint = "Press " + GameKeys.Shop.Name + ". Gear for your heroes, made in town. A wagon takes it to the front.",
+                    Effects = { ShopSystem.Of(runner.Match.State, runner.HumanPlayer).Auto ? ShopPanel.PathsNextLine(runner.Match.State, runner.Match.Defs, runner.HumanPlayer, ShopSystem.Of(runner.Match.State, runner.HumanPlayer)) : "Makes only what you order" } });
+            shop.style.visibility = Visibility.Hidden;
+            townSub = HudArt.Text("", "tool-button__sub", town, "board-open-sub");
+            shopSub = HudArt.Text("", "tool-button__sub", shop, "tool-shop-sub");
+            var dock = root.Q("build-dock");
+            var strip = dock.Q(StreamControls.StripName);
+            dock.Insert(strip != null ? dock.IndexOf(strip) : dock.childCount, tools);
+        }
+
         Button Tool(VisualElement row, string name, string icon, string word, string key, System.Action click, System.Func<CardInfo> card)
         {
             var b = new Button(() => { if (hud != null && runner.Match != null) click(); }) { name = name, focusable = false };
@@ -116,6 +136,23 @@ namespace AgeOfVillages.View
             HoverCard.Attach(b, () => runner.Match != null ? card() : null);
             row.Add(b);
             return b;
+        }
+
+        // Under Town its level; under Shop what it does with the town's gold: how long the item takes, or how much of the next one's price is there.
+        void FillRound(MatchState s, GameDefs d, int me)
+        {
+            PanelKit.Set(townSub, "Level " + TownTech.HallTier(s, me));
+            var sp = ShopSystem.Of(s, me);
+            if (sp == null || shop.style.visibility == Visibility.Hidden) return;
+            string text = "";
+            int speed = ShopSystem.SpeedPercent(d, ShopSystem.BuildingOf(s, me)?.Workers ?? 0);
+            if (sp.Queue.Count > 0) text = speed <= 0 ? "No workers" : "Ready in " + HudArt.Clock(HudArt.Seconds(Mathf.Max(0, d.shop.items[sp.Queue[0]].ticks * 100 - sp.Progress) / speed));
+            else if (sp.Auto && !TownTech.HallWaits(s, me))
+            {
+                int item = ShopSystem.AutoNext(s, d, me, out _, out bool saving);
+                if (item >= 0 && saving) text = s.Players[me].Gold / 1000 + " of " + (StreamItems.Price(s, d, me, item, out _) + d.shop.autoReserveGold);
+            }
+            PanelKit.Set(shopSub, text);
         }
 
         void ToggleSpeed() { if (runner.MayBeFast && !runner.Paused) runner.Fast = !runner.Fast; }
@@ -217,7 +254,7 @@ namespace AgeOfVillages.View
             }
             if (any == 0) c.Blocked = "No soldiers march here";
             else if (none > 0) c.Blocked = none + (none == 1 ? " place has" : " places have") + " no recruit: the town has too few people";
-            c.Hint = "Click to set who marches where (B).";
+            c.Hint = "Click to set who marches where (" + GameKeys.Board.Name + ").";
             return c;
         }
 
@@ -249,12 +286,11 @@ namespace AgeOfVillages.View
 
         void BuildHovers()
         {
-            var header = root.Q("score-header");
-            if (header != null && !header.ClassListContains("carded"))
+            var centre = root.Q("score-centre");
+            if (centre != null)
             {
-                header.AddToClassList("carded");
-                header.pickingMode = PickingMode.Position;
-                HoverCard.Attach(header, () => Current != null ? Current.ScoreCard() : null);
+                centre.pickingMode = PickingMode.Position;
+                HoverCard.Attach(centre, () => Current != null ? Current.ScoreCard() : null);
             }
             var people = root.Q("population-value");
             while (people != null && !people.ClassListContains("stat")) people = people.parent;
@@ -275,14 +311,8 @@ namespace AgeOfVillages.View
         {
             var m = runner.Match;
             if (m == null) return null;
-            var s = m.State; int me = runner.HumanPlayer;
-            var ev = MatchEvents.Current;
-            var c = new CardInfo { Title = "You and them", Icon = "stat-tower" };
-            if (ev != null)
-            {
-                c.Effects.Add("Heroes beaten: " + ev.Kills(me) + " yours, " + ev.Kills(1 - me) + " theirs");
-                c.Effects.Add("Towers standing: " + ev.TowersStanding(me) + " yours, " + ev.TowersStanding(1 - me) + " theirs");
-            }
+            var s = m.State;
+            var c = new CardInfo { Title = "How long the match has run" + (runner.Speed > 1 ? ", now at double speed" : ""), Icon = "stat-speed" };
             var lead = root.Q<Label>("score-lead");
             if (lead != null && lead.text.Length > 0 && !Stream.On(s)) c.Effects.Add("Hero gold: " + (lead.text.StartsWith("even") ? "even" : lead.text + (lead.text[0] == '+' ? " ahead" : " behind")));
             var boss = root.Q<Label>("score-boss-time");
@@ -292,7 +322,7 @@ namespace AgeOfVillages.View
             if (ending != null && ending.text.Length > 0 && !ending.ClassListContains("hidden")) c.Effects.Add(EventFeed.Sentence(ending.text));
             var weather = root.Q<Label>("weather-readout");
             if (weather != null && weather.style.display.value != DisplayStyle.None && weather.text.Length > 0) c.Effects.Add(EventFeed.Sentence(weather.text));
-            c.Hint = "Hold Tab for every hero.";
+            c.Hint = "Hold " + GameKeys.Score.Name + " for every hero.";
             return c;
         }
 
@@ -327,11 +357,14 @@ namespace AgeOfVillages.View
                 c.Effects.Add(f.Spawning + " of " + f.Wanted + " recruits ride, for " + f.WantedFood + " food and " + f.WantedGold + " gold");
                 if (f.Spawning < f.Wanted) c.Blocked = "Not enough " + (f.ShortOfFood && f.ShortOfGold ? "food and gold" : f.ShortOfFood ? "food" : "gold");
             }
-            c.Hint = "Press B to set who marches where.";
+            c.Hint = "Press " + GameKeys.Board.Name + " to set who marches where.";
             return c;
         }
 
         // ---------------- One at a time ----------------
+
+        /// <summary>Whether one of the big windows is open.</summary>
+        public static bool AnyOpen { get { var c = Current; if (c != null) foreach (bool on in c.was) if (on) return true; return false; } }
 
         bool IsOpen(Panel p)
         {
@@ -379,9 +412,8 @@ namespace AgeOfVillages.View
             if (m == null || drawer == null) return;
             if (hud == null) hud = Object.FindAnyObjectByType<HudController>();
             if (board == null) board = Object.FindAnyObjectByType<BoardPanel>();
-            var kb = Keyboard.current;
-            if (kb != null && kb.tKey.wasPressedThisFrame && !(root.panel.focusController.focusedElement is TextField)) ToggleSpeed();
-            if (runner.Fast != shownFast) { shownFast = runner.Fast; speed.EnableInClassList("current", shownFast); }
+            if (GameKeys.Speed.Pressed && !(root.panel.focusController.focusedElement is TextField)) ToggleSpeed();
+            if (speed != null && runner.Fast != shownFast) { shownFast = runner.Fast; speed.EnableInClassList("current", shownFast); }
             if (placement == null) placement = Object.FindAnyObjectByType<PlacementController>();
             if (hud == null) return;
             int fresh = -1;
@@ -401,7 +433,15 @@ namespace AgeOfVillages.View
             shownTick = m.State.Tick;
             ShowWave(m);
             if (m.State.Tick % 5 != 0) return;
-            bool rule = !Stream.On(m.State) && DrawerHasRows(); // the core game has no rules of its own to list
+            if (speed == null) // the core game: its town board, and the shop once it sells something
+            {
+                town.EnableInClassList("tool-button--open", StreamBoard.Open);
+                shop.EnableInClassList("tool-button--open", hud.State.ShopOpen);
+                if (ShopSystem.BuildingOf(m.State, runner.HumanPlayer) != null && ShopSystem.OpensAt(m.State, m.Defs, runner.HumanPlayer) == 0) shop.style.visibility = Visibility.Visible;
+                if (m.State.Tick % 20 == 0) FillRound(m.State, m.Defs, runner.HumanPlayer);
+                return;
+            }
+            bool rule = DrawerHasRows();
             town.EnableInClassList("hidden", !rule);
             if (!rule && hud.State.TownOpen) hud.State.SetTown(false);
             shop.EnableInClassList("greyed", ShopSystem.BuildingOf(m.State, runner.HumanPlayer) == null);

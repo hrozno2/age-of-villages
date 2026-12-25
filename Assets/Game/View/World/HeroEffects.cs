@@ -63,9 +63,9 @@ namespace AgeOfVillages.View
         public const string NumbersKey = "video.damageNumbers";
 
         static int numbersRead = -1000;
-        static bool numbersShown = true;
+        static bool numbersShown;
 
-        /// <summary>Whether floating damage and healing numbers are shown over heroes (a player setting, on by default).</summary>
+        /// <summary>Whether floating damage and healing numbers are shown over heroes (a player setting, off by default).</summary>
         public static bool ShowNumbers
         {
             get
@@ -73,7 +73,7 @@ namespace AgeOfVillages.View
                 if (Time.frameCount - numbersRead > 60 || Time.frameCount < numbersRead)
                 {
                     numbersRead = Time.frameCount;
-                    numbersShown = PlayerPrefs.GetInt(NumbersKey, 1) != 0;
+                    numbersShown = PlayerPrefs.GetInt(NumbersKey, 0) != 0;
                 }
                 return numbersShown;
             }

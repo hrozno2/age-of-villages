@@ -24,12 +24,15 @@ namespace AgeOfVillages.View.Tests
 
         PanelSettings settings;
         readonly Dictionary<string, int> savedInts = new Dictionary<string, int>();
+        KeptPrefs textSize;
 
         [UnitySetUp]
         public IEnumerator WaitForStartup()
         {
             yield return null;
             savedInts.Clear();
+            textSize = new KeptPrefs(GameSettings.TextSizeKey, TextSizeTest.Recordings);
+            PlayerPrefs.SetInt(TextSizeTest.Recordings, 0);
             if (PlayerPrefs.HasKey(GameSettings.TutorialOfferedKey)) savedInts[GameSettings.TutorialOfferedKey] = PlayerPrefs.GetInt(GameSettings.TutorialOfferedKey);
             if (PlayerPrefs.HasKey(GraphicsQuality.Key)) savedInts[GraphicsQuality.Key] = PlayerPrefs.GetInt(GraphicsQuality.Key);
             // A picture round shows the menu as a player on High sees it (the fine figures and textures), whatever level
@@ -44,6 +47,8 @@ namespace AgeOfVillages.View.Tests
         [TearDown]
         public void PutBack()
         {
+            GameSettings.SetTextSize(0);
+            textSize.Dispose();
             if (settings != null) { settings.targetTexture = null; settings.clearColor = false; }
             settings = null;
             if (savedInts.TryGetValue(GameSettings.TutorialOfferedKey, out int v)) PlayerPrefs.SetInt(GameSettings.TutorialOfferedKey, v);
@@ -106,7 +111,9 @@ namespace AgeOfVillages.View.Tests
                 new KeyValuePair<string, System.Action>("2o-campaign-ending", () => { var c = (CampaignScreen)menu.Campaign; c.Game.Resolve(new AgeOfVillages.Sim.Campaign.BattleResult { PlayerWon = true }); c.Refresh(); if (c.CardShown == CampaignScreen.Card.Discovery) c.ReadDiscovery(); }),
                 new KeyValuePair<string, System.Action>("3a-lan-join", () => { LanGame.Clear(); menu.ShowLanJoin(); }),
                 new KeyValuePair<string, System.Action>("3b-lan-lobby", () => { LanGame.Port = 47796; menu.ShowMaps(); menu.HostLan(); }),
+                new KeyValuePair<string, System.Action>("3c-credits", () => { LanGame.Clear(); menu.ShowCredits(); }),
             };
+            foreach (var c in HelpPage.Chapters()) screens.Add(new KeyValuePair<string, System.Action>("3d-help-" + c.id, () => menu.ShowHelp(c.id)));
             // AOV_SHOTS_ONLY=5,6,7,8 keeps only the screens whose name starts with one of these (a quick look at a few
             // screens; the campaign's build on each other, so name them all or none).
             string only = System.Environment.GetEnvironmentVariable("AOV_SHOTS_ONLY");
@@ -114,9 +121,15 @@ namespace AgeOfVillages.View.Tests
                 screens.RemoveAll(sc => !System.Array.Exists(only.Split(','), o => o.Length > 0 && sc.Key.StartsWith(o)));
             // AOV_SHOTS_SIZES=1366x768,1920x1080 keeps only those sizes (a picture round; the full list is the check).
             string sizesOnly = System.Environment.GetEnvironmentVariable("AOV_SHOTS_SIZES");
-            foreach (var size in Sizes)
+            // Then the larger texts: nothing cut or covered that is not so at Normal.
+            var looks = new List<(Vector2Int size, int text)>();
+            foreach (var size in Sizes) looks.Add((size, 0));
+            foreach (var (text, w, h) in TextSizeTest.Looks) if (text > 0) looks.Add((new Vector2Int(w, h), text));
+            var normal = new Dictionary<string, Dictionary<string, string>>();
+            foreach (var (size, text) in looks)
             {
                 if (!string.IsNullOrEmpty(sizesOnly) && System.Array.IndexOf(sizesOnly.Split(','), size.x + "x" + size.y) < 0) continue;
+                GameSettings.SetTextSize(text);
                 var rt = new RenderTexture(size.x, size.y, 24, RenderTextureFormat.ARGB32);
                 settings.targetTexture = rt;
                 settings.clearColor = true;
@@ -126,9 +139,13 @@ namespace AgeOfVillages.View.Tests
                     s.Value();
                     float settle = Time.realtimeSinceStartup + 0.8f; // fades and transitions settle (they run in real time)
                     for (int f = 0; f < 10 || Time.realtimeSinceStartup < settle; f++) yield return null;
-                    Fits(root, s.Key + " at " + size.x + "x" + size.y, problems);
-                    Centred(root, s.Key + " at " + size.x + "x" + size.y, problems);
-                    if (!string.IsNullOrEmpty(Folder)) Write(Shoot(rt), s.Key + "-" + size.x + "x" + size.y);
+                    string where = s.Key + "-" + size.x + "x" + size.y + (text > 0 ? "-text" + text : "");
+                    Fits(root, where, problems);
+                    Centred(root, where, problems);
+                    var faults = TextSizeTest.Faults(root);
+                    if (!normal.ContainsKey(s.Key)) normal[s.Key] = faults;
+                    if (text > 0) foreach (var f in faults) if (!normal[s.Key].ContainsKey(f.Key)) problems.Add(where + ": " + f.Value);
+                    if (!string.IsNullOrEmpty(Folder)) Write(Shoot(rt), where);
                     // AOV_SHOTS_STRIP=<n>,<seconds>: more pictures of the title that far apart, to see what moves in it.
                     string strip = System.Environment.GetEnvironmentVariable("AOV_SHOTS_STRIP");
                     if (!string.IsNullOrEmpty(Folder) && !string.IsNullOrEmpty(strip) && s.Key == "1-title")
@@ -230,7 +247,7 @@ namespace AgeOfVillages.View.Tests
         static void Centred(VisualElement root, string where, List<string> problems)
         {
             var screen = root.panel.visualTree.layout;
-            if (screen.width < 1599f || screen.height < 899f) problems.Add(where + ": the panel " + screen.size + " is smaller than 1600 x 900");
+            if (screen.width * GameSettings.TextScale < 1599f || screen.height * GameSettings.TextScale < 899f) problems.Add(where + ": the panel " + screen.size + " is smaller than 1600 x 900 at Normal text");
             var menu = root.Q("menu") ?? root;
             menu.Query<VisualElement>(className: "menu-center").ForEach(center =>
             {

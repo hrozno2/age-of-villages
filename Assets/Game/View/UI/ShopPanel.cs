@@ -157,9 +157,12 @@ namespace AgeOfVillages.View
             columns.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
             columns.AddToClassList("shop-panel__columns");
             panel.Add(columns);
-            var send = panel.Q("shop-send-wagon");
-            if (core && send != null) send.style.display = DisplayStyle.None; // the carrier leaves by itself
-            if (core) discount.EnableInClassList("hidden", true);
+            if (core)
+            {
+                panel.Q("shelf-strip").BringToFront(); // what is ready stands at the panel's foot: the items stay put when it comes and goes
+                panel.Q("shop-send-wagon").style.display = DisplayStyle.None; // the carrier leaves by itself
+                discount.EnableInClassList("hidden", true);
+            }
 
             // BY HERO: one row per hero in serving order, its build as a path of item icons. The core game never shows it.
             heroView = HudArt.Box("shop-by-hero", columns, "shop-by-hero");
@@ -228,19 +231,20 @@ namespace AgeOfVillages.View
             var m = runner.Match;
             var b = m != null ? ShopSystem.BuildingOf(m.State, runner.HumanPlayer) : null;
             if (b == null) return null;
-            return PanelKit.Words("Crafters", "workers",
+            return PanelKit.Words("Workers", "workers",
                 b.Workers + " of " + m.Defs.buildings[b.Def].workers + " places filled",
                 "Working at " + ShopSystem.SpeedPercent(m.Defs, b.Workers) + "% speed",
-                "More crafters make each item sooner");
+                "More workers make each item sooner");
         }
 
         CardInfo AutoCard()
         {
             var m = runner.Match;
             if (m == null) return null;
-            var c = PanelKit.Words("Craft by itself", "craft",
-                ShopSystemPaths(m.Defs) ? "Makes the next item on each hero's build, in serving order" : "Makes what the heroes want next, in serving order",
-                "Off: the shop makes only what you queue");
+            var c = PanelKit.Words("Works by itself", "craft",
+                StreamItems.On(m.Defs) ? "Makes each hero's next item, the hero with the cheapest items first. It never takes your last " + m.Defs.shop.autoReserveGold + " gold"
+                : ShopSystemPaths(m.Defs) ? "Makes the next item on each hero's build, in serving order" : "Makes what the heroes want next, in serving order",
+                "Off: the shop makes only what you order");
             if (autoNext.text.Length > 0) c.Hint = autoNext.text;
             return c;
         }
@@ -378,7 +382,7 @@ namespace AgeOfVillages.View
             row.Path = HudArt.Box("shop-paths", build, "shop-path-" + position);
             row.Price = new PriceTag("shop-hero__price");
             build.Add(row.Price);
-            row.Craft = SmallButton("shop-hero-craft-" + position, "Craft", () => CraftFor(row));
+            row.Craft = SmallButton("shop-hero-craft-" + position, "Make", () => CraftFor(row));
             row.Craft.AddToClassList("shop-hero__craft");
             build.Add(row.Craft);
             row.Next = HudArt.Text("", "shop-hero__next", box, "shop-next-" + position);
@@ -501,16 +505,16 @@ namespace AgeOfVillages.View
             int opens = priority != null ? ShopSystem.OpensAt(s, d, player) : 0;
             staff.EnableInClassList("hidden", opens > 0);
             work.EnableInClassList("hidden", opens > 0);
-            PanelKit.Set(status, b.Workers > 0 ? b.Workers + " of " + bd.workers + " crafters, working at " + speed + "% speed"
+            PanelKit.Set(status, b.Workers > 0 ? b.Workers + " of " + bd.workers + " workers, working at " + speed + "% speed"
                 : opens > 0 ? "Opens when your town has " + opens + " people (now " + s.Players[player].Population + "). Build Houses."
-                : priority != null ? "Nobody works here yet: press Priority to fill it first" : "No crafters: press + to put someone to work");
+                : priority != null ? "Nobody works here yet: press Priority to fill it first" : "Nobody works here: press + to put someone to work");
             if (priority != null)
             {
                 PanelKit.Set(priority.Q<Label>(), b.Priority ? "★ Priority" : "☆ Priority");
                 priority.EnableInClassList("current", b.Priority);
             }
             status.EnableInClassList("hidden", b.Workers > 0);
-            PanelKit.Set(auto.Q<Label>(), sp.Auto ? "Crafts by itself" : "Crafts by hand");
+            PanelKit.Set(auto.Q<Label>(), sp.Auto ? "Works by itself" : "Only your orders");
             auto.EnableInClassList("current", sp.Auto);
             if (coreShop == null && EconSystem.Active(s, d)) // the core game hides the switch
             {
@@ -575,9 +579,9 @@ namespace AgeOfVillages.View
             {
                 var it = d.shop.items[first];
                 int pct = sp.Progress * 100 / (System.Math.Max(1, it.ticks) * 100);
-                string note = pct >= 100 ? ", shelf full" : b.Workers <= 0 ? ", nobody works here" : "";
+                string note = pct >= 100 ? ", no room: too many items lie ready" : b.Workers <= 0 ? ", nobody works here" : "";
                 var who = priority != null && sp.QueueFor[0] >= 0 ? Teams.At(s, player, sp.QueueFor[0]) : null;
-                PanelKit.Set(queueHead, (priority != null ? "Making now: " + it.Label + (who != null ? " for " + d.heroes[who.Def].name : "") + ", " : it.name + " ") + System.Math.Min(100, pct) + "%" + note);
+                PanelKit.Set(queueHead, (priority != null ? "Making now: " + it.Label + (who != null ? " for the " + HeroNeeds.Name(s, d, player, who.Slot) : "") + ", " : it.name + " ") + System.Math.Min(100, pct) + "%" + note);
                 queueBar.style.width = Length.Percent(Mathf.Min(100, pct));
             }
             while (queueIcons.Count < sp.Queue.Count - 1)
@@ -633,7 +637,7 @@ namespace AgeOfVillages.View
                     row.Price.Set(0, ShopSystem.PriceGold(d, sp, next), 0, true, afford, true);
                     row.Price.EnableInClassList("shop-hero__price--ok", afford);
                     row.Gold.EnableInClassList("shop-hero__gold--ok", afford);
-                    var need = new HeroNeed { Kind = NeedKind.Item, Subject = next };
+                    var need = new HeroNeed { Kind = NeedKind.Item, Subject = next, Slot = h.Slot };
                     string why = sp.Shelf.Contains(next) ? "" : HeroNeeds.Blocked(s, d, player, need);
                     bool queued = sp.Queue.Contains(HeroNeeds.CraftStep(s, d, player, next));
                     string pathLine = BuildPaths.Count(d, h.Def) > 0 ? PathLine(s, d, player, sp, h, next) : null;
@@ -647,7 +651,7 @@ namespace AgeOfVillages.View
                     else
                     row.Next.text = sp.Shelf.Contains(next)
                         ? it.name + " on the shelf" + (afford ? ", buying" : ", saving up (" + PriceText(d, sp, next) + ")")
-                        : queued ? it.name + ": crafting" : why.Length > 0 ? it.name + ": " + char.ToLowerInvariant(why[0]) + why.Substring(1) : "Next: " + it.name + " — " + PriceText(d, sp, next) + " gold";
+                        : queued ? it.name + ": being made" : why.Length > 0 ? it.name + ": " + char.ToLowerInvariant(why[0]) + why.Substring(1) : "Next: " + it.name + " — " + PriceText(d, sp, next) + " gold";
                     bool craftable = !sp.Shelf.Contains(next) && !queued && why.Length == 0;
                     if (pathLine == null)
                     {
@@ -835,7 +839,7 @@ namespace AgeOfVillages.View
                 return (long)h.Purse >= ShopSystem.Price(d, sp, next) ? it.name + " on the shelf: home or wagon hands it over"
                     : it.name + " on the shelf, needs hero gold (" + h.Purse / 1000 + " of " + ShopSystem.PriceGold(d, sp, next) + ")";
             if (sp.Wagon.Cart != null && ShopSystem.PendingItem(sp, h.Slot, next)) return it.name + " is on the supply wagon";
-            if (QueuedFor(sp, h.Slot, next)) return "Crafting " + it.name + (sp.Queue.Count > 0 && sp.Queue[0] == next && sp.QueueFor[0] == h.Slot ? " now" : ", in the queue");
+            if (QueuedFor(sp, h.Slot, next)) return "Making " + it.name + (sp.Queue.Count > 0 && sp.Queue[0] == next && sp.QueueFor[0] == h.Slot ? " now" : ", in the queue");
             string why = PathWhy(s, d, player, sp, h, next);
             return why.Length > 0 ? "Next " + it.name + ": " + why : "Next " + it.name + ": starts soon";
         }
@@ -860,8 +864,8 @@ namespace AgeOfVillages.View
             }
             var shop = ShopSystem.BuildingOf(s, player);
             if (shop == null) return "your shop is gone";
-            if (shop.Workers <= 0) return "no crafters at the shop";
-            if (!sp.Auto) return "auto-craft is off";
+            if (shop.Workers <= 0) return "nobody works at the shop";
+            if (!sp.Auto) return "the shop makes only what you order";
             // Shop-stuck fix: the gold the craft starts at, from the purse not yet promised to its waiting items.
             long need = ShopSystem.CraftAheadGold(d, sp, next), spare = ShopSystem.SpareGold(d, sp, h);
             if (spare < need) return "saving hero gold (" + System.Math.Max(0, spare / 1000) + " of " + need / 1000 + " to start)";
@@ -875,7 +879,7 @@ namespace AgeOfVillages.View
                 int w = st.costWood + d.shop.autoReserveWood - p.Wood / 1000, g = st.costGold + d.shop.autoReserveGold - p.Gold / 1000;
                 return "town needs " + (w > 0 && g > 0 ? w + " wood, " + g + " gold" : w > 0 ? w + " more wood" : g + " more gold");
             }
-            if (r == ShopResult.QueueFull) return "the craft queue is full";
+            if (r == ShopResult.QueueFull) return "the shop has all the orders it takes";
             if (r == ShopResult.NeedsParts || step != next) return "making its parts first";
             return "";
         }
@@ -934,7 +938,7 @@ namespace AgeOfVillages.View
         void NextLine(MatchState s, GameDefs d, int player, ShopPlayer sp)
         {
             string text = "";
-            if (!sp.Auto) text = "Off: the shop crafts only what you queue";
+            if (!sp.Auto) text = "Off: the shop makes only what you order";
             else if (BuildPaths.Active(d)) text = PathsNextLine(s, d, player, sp);
             else
             {
@@ -959,6 +963,7 @@ namespace AgeOfVillages.View
         /// </summary>
         public static string PathsNextLine(MatchState s, GameDefs d, int player, ShopPlayer sp)
         {
+            if (StreamItems.On(d)) return TownNextLine(s, d, player, sp);
             int item = ShopSystem.AutoNext(s, d, player, out int slot, out bool saving);
             var who = slot >= 0 ? Teams.At(s, player, slot) : null;
             if (item >= 0 && who != null)
@@ -966,7 +971,7 @@ namespace AgeOfVillages.View
                 // Only the town's reserve holds it back: say so, and that a craft by hand goes ahead now.
                 if (saving && ShopSystem.CheckCraft(s, d, player, item) == ShopResult.Ok)
                     return "Next: " + d.shop.items[item].Label + " for " + d.heroes[who.Def].name + ". Waiting: keeps " + (d.shop.autoReserveWood > 0 ? d.shop.autoReserveWood + " wood and " : "")
-                        + d.shop.autoReserveGold + " gold in reserve (craft it by hand to start now)";
+                        + d.shop.autoReserveGold + " gold in reserve (press Make to start it now)";
                 return "Next: " + d.shop.items[item].Label + " for " + d.heroes[who.Def].name + (saving ? " (town saving up)" : "");
             }
             int poor = 0;
@@ -987,10 +992,24 @@ namespace AgeOfVillages.View
                 {
                     if (h.Items.Contains(x) || ShopSystem.PendingItem(sp, h.Slot, x)) continue;
                     if (ShopSystem.Blocker(s, d, player, x) >= 0) { locked = true; continue; }
-                    return "Waiting on hero gold: crafts start at " + d.shopLoop.craftAheadPercent + "% of the price";
+                    return "Waiting on hero gold: an item starts at " + d.shopLoop.craftAheadPercent + "% of its price";
                 }
             }
             return locked ? "The next items need a workshop or hall" : "Every hero has what we can make";
+        }
+
+        // The core game, where the town pays for every item: what the shop starts next by itself and for whom, or why nothing.
+        static string TownNextLine(MatchState s, GameDefs d, int player, ShopPlayer sp)
+        {
+            if (TownTech.HallWaits(s, player)) return "Starts nothing by itself: your Town Hall is in line";
+            int item = ShopSystem.AutoNext(s, d, player, out int slot, out bool saving);
+            if (item >= 0)
+                return "Next: " + d.shop.items[item].Label + " for the " + HeroNeeds.Name(s, d, player, slot)
+                    + (saving ? ", as soon as your town has " + (StreamItems.Price(s, d, player, item, out _) + d.shop.autoReserveGold) + " gold" : "")
+                    + (saving && ShopSystem.CheckCraft(s, d, player, item) == ShopResult.Ok ? ". Press Make to start it now" : "");
+            int coming = 0;
+            for (int k = 0; k < s.TeamSize; k++) if (ShopSystem.Pending(sp, k) > 0) coming++;
+            return coming == s.TeamSize ? "Every hero has an item on its way" : coming > 0 ? "Every hero has an item on its way or needs none" : "Every hero has what we can make";
         }
 
         static string Cost(ShopItemDef it)
@@ -1028,6 +1047,7 @@ namespace AgeOfVillages.View
                     int build = BuildBoard.BuildOf(s, player);
                     return build < 0 ? "Pick your play style first: until then the shop sells only basic items" : BuildBoard.Rules(d).builds[build].name + " does not sell this";
                 case ShopResult.NoShop: return "Your shop is gone";
+                case ShopResult.Shut: return "The shop opens when your town has " + ShopSystem.OpensAt(s, d, player) + " people";
                 case ShopResult.NeedsTier: return "Needs " + TownTech.TierName(d, StreamItems.HallTier(d, it));
                 case ShopResult.NeedsBuilding:
                 {
@@ -1045,14 +1065,15 @@ namespace AgeOfVillages.View
                         }
                     return "Needs " + string.Join(" and ", names) + " on the shelf";
                 }
-                case ShopResult.QueueFull: return "The craft queue is full";
+                case ShopResult.QueueFull: return "The shop has all the orders it takes";
                 case ShopResult.CannotAfford:
                 {
                     var p = s.Players[player];
+                    if (StreamItems.On(d)) return "Needs " + (StreamItems.Price(s, d, player, d.shop.items.IndexOf(it), out _) - p.Gold / 1000) + " more gold";
                     bool wood = p.Wood < it.costWood * 1000, gold = p.Gold < it.costGold * 1000;
                     return wood && gold ? "Not enough wood and gold" : gold ? "Not enough gold" : "Not enough wood";
                 }
-                default: return "Can't craft that";
+                default: return "The shop cannot make that";
             }
         }
     }
