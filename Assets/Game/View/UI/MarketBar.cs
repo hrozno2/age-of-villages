@@ -43,7 +43,7 @@ namespace AgeOfVillages.View
                 buy[g] = Make(box, "bar-buy-" + word, true, k, out buyText[g]);
                 sell[g] = Make(box, "bar-sell-" + word, false, k, out sellText[g]);
             }
-            for (int i = 0; i < shown.Length; i++) shown[i] = "";
+            for (int i = 0; i < shown.Length; i++) shown[i] = null;
             shownLive = -1;
         }
 

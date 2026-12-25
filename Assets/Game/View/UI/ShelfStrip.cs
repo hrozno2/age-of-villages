@@ -91,10 +91,10 @@ namespace AgeOfVillages.View
         public void Fill(MatchState s, GameDefs d, int player, ShopPlayer sp)
         {
             var w = d.shopLoop != null ? d.shopLoop.wagon : null;
-            bool on = w != null;
+            bool on = w != null, core = Stream.On(s);
             sendCell.EnableInClassList("hidden", !on);
-            count.parent.EnableInClassList("hidden", Stream.On(s) && sp.Shelf.Count == 0); // the core game: nothing to say about an empty shelf
-            PanelKit.Set(count, "Shelf " + sp.Shelf.Count + " / " + d.shop.shelfSlots);
+            count.parent.EnableInClassList("hidden", core && sp.Shelf.Count == 0); // the core game: nothing to say about an empty shelf
+            PanelKit.Set(count, core ? "Ready" : "Shelf " + sp.Shelf.Count + " / " + d.shop.shelfSlots);
             // Icons: one per shelf entry, with the hero it waits for.
             while (slots.Count < sp.Shelf.Count)
             {
@@ -108,7 +108,7 @@ namespace AgeOfVillages.View
                     if (shop == null || at >= shop.Shelf.Count) return null;
                     var card = GameCards.ForItem(m.State, m.Defs, runner.HumanPlayer, shop.Shelf[at]);
                     int slot = ShopSystem.For(shop, at);
-                    card.Hint = slot >= 0 ? "Waiting for " + m.Defs.heroes[Teams.At(m.State, runner.HumanPlayer, slot).Def].name : "A part for a bigger item";
+                    card.Hint = slot >= 0 ? "Waiting for " + m.Defs.heroes[Teams.At(m.State, runner.HumanPlayer, slot).Def].name : Stream.On(m.State) ? "Nobody needs it now" : "A part for a bigger item";
                     return card;
                 });
                 slots.Add(cell); shownItem.Add(-2); shownFor.Add(-2);
@@ -133,7 +133,10 @@ namespace AgeOfVillages.View
                 }
             }
             var cart = sp.Wagon.Cart;
-            string text = cart != null ? "Wagon out with " + cart.Items.Count : sp.Shelf.Count == 0 ? "Empty" : "";
+            string text = !core ? cart != null ? "Wagon out with " + cart.Items.Count : sp.Shelf.Count == 0 ? "Empty" : ""
+                : sp.ShelfFor.TrueForAll(slot => slot < 0) ? "Nobody needs it now"
+                : cart == null ? "Waiting for a hero to come home, or for the wagon"
+                : cart.Items.Count == 0 ? "The wagon is on its way back" : "The wagon is out with " + cart.Items.Count + (cart.Items.Count == 1 ? " item" : " items");
             if (line.text != text) line.text = text;
             if (!on) return;
             string why = Why(s, d, player);

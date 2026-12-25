@@ -86,18 +86,15 @@ namespace AgeOfVillages.View
                 Title = () =>
                 {
                     int tier = TownTech.HallTier(c.S, c.Player);
+                    if (TownTech.HallWaits(c.S, c.Player)) return BuyPanel.InLine(c.S, d, c.Player);
                     return tier >= TownTech.MaxTier(d) ? TownTech.TierName(d, tier) + ", the last one"
                         : "Grow to " + TownTech.TierName(d, tier + 1) + " — " + BuyPanel.Price(TownTech.TierPrice(d, tier + 1));
                 },
-                Cost = () => Short(TownTech.TierPrice(d, TownTech.HallTier(c.S, c.Player) + 1), TownTech.HallTier(c.S, c.Player) >= TownTech.MaxTier(d)),
+                Cost = () => TownTech.HallWaits(c.S, c.Player) ? "In line" : Short(TownTech.TierPrice(d, TownTech.HallTier(c.S, c.Player) + 1), TownTech.HallTier(c.S, c.Player) >= TownTech.MaxTier(d)),
                 Price = () => TownTech.TierPrice(d, TownTech.HallTier(c.S, c.Player) + 1),
-                Blocked = () =>
-                {
-                    var r = TownTech.CheckTier(c.S, d, c.Player);
-                    return BuyPanel.Reason(r, c.S, d, c.Player, c.B.Id, TownTech.TierPrice(d, TownTech.HallTier(c.S, c.Player) + 1));
-                },
+                Blocked = () => BuyPanel.HallBlocked(c.S, d, c.Player),
                 Progress = () => Job(c, TechJob.Tier, -1),
-                Run = () => c.Send(new BuyHallTier { Player = c.Player }),
+                Run = () => c.Send(new BuyHallTier { Player = c.Player, Wait = true }),
                 Card = () => GameCards.ForTier(c.S, d, c.Player),
             });
         }

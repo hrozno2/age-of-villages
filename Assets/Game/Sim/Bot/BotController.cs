@@ -90,7 +90,6 @@ namespace AgeOfVillages.Sim
         public string Level;
         [NotSaved] BotLevelDef level;
         [NotSaved] bool levelResolved;
-        int thinks; // QA round: thinks asked for, for the level's thinkEvery
 
         public BotController(int player, int seed)
         {
@@ -121,8 +120,6 @@ namespace AgeOfVillages.Sim
             }
 
             if (!levelResolved) { level = BotLevels.Get(d, Level); levelResolved = true; }
-            if (level != null && level.thinkEvery > 1 && thinks++ % level.thinkEvery != 0) return;
-            int firstOut = output.Count;
             if (!focusResolved) ResolveFocus(s, d);
             Walls.Focus = focus != null ? focus.id : null;
             Walls.Think(player, m, output);
@@ -130,7 +127,7 @@ namespace AgeOfVillages.Sim
             bool placedAsk = false;
             if (!Stream.On(s)) // the core game has only its own build order
             {
-                placedAsk = AnswersAsks && (level == null || !level.ignoresAsks) && AnswerAsks(s, d, output); // wiring: the heroes' chat requests first
+                placedAsk = AnswersAsks && AnswerAsks(s, d, output); // wiring: the heroes' chat requests first
                 if (!placedAsk) placedAsk = PlanBuild(s, d, output); // loop-town: the heroes' likes, sidequests and sets (BotTownPlan.cs)
                 if (!placedAsk) placedAsk = PeoplesBuild(s, d, output); // peoples round: the Humans' Depot (BotPeoples.cs)
                 if (!placedAsk) placedAsk = FrontierBuild(s, d, output); // content wave (BotFrontier.cs)
@@ -153,7 +150,6 @@ namespace AgeOfVillages.Sim
             BotGrovesGalleries.Think(s, d, player, output); // peoples round, Elves and Glacians
             BotLattice.Think(s, d, player, output); // Ancient Elves
             if (UsesPeoples) BotBargains.Think(s, d, player, output); // peoples round, Hag Covens
-            BotLevels.Filter(s, d, player, level, output, firstOut); // QA round
         }
 
         /// <summary>wiring: whether the bot answers its heroes' chat requests (Badlands with morale only). On by default.</summary>
@@ -328,10 +324,9 @@ namespace AgeOfVillages.Sim
             var b = d.buildings[def];
             var p = s.Players[player];
             var save = BotGathering.Saving(s, d, player); // Badlands: the next hall tier's price stays in stock
-            if (level != null && s.Tick < level.soldiersFromTicks && BotLevels.IsSoldierBuilding(d, def)) return; // QA round: late soldiers
-            int idle = level != null && b.costGold > 0 ? level.idleGold : 0; // QA round: gold left idle
+            if (level != null && BotLevels.IsSoldierBuilding(d, def) && s.Tick < (StreamOrders.SoldierBuildings(s, player).Count + 1) * level.soldierEvery) return; // the level's pace
             Placement.Cost(s, d, player, def, out int costWood, out int costGold); // what it really costs (the core game: copies dearer, the first free)
-            if (p.Wood < (costWood + save.Wood) * 1000L || p.Gold < (costGold + save.Gold + idle) * 1000L) return; // wait for it
+            if (p.Wood < (costWood + save.Wood) * 1000L || p.Gold < (costGold + save.Gold) * 1000L) return; // wait for it
 
             TilePos origin;
             if (FindSite(s, d, def, out origin))
@@ -530,8 +525,6 @@ namespace AgeOfVillages.Sim
         {
             if (!BuysTechOn(s) || s.Tech == null || d.tech == null) return;
             var p = s.Players[player];
-            if (level != null && level.techReserve != 0) // QA round: the level keeps more (or less) back from tech
-                p = new PlayerState { Wood = p.Wood - level.techReserve * 1000, Gold = p.Gold - level.techReserve * 1000, BoardSlots = p.BoardSlots };
 
             // Fusing costs nothing, so it is not the purchase.
             for (int slot = 0; slot < p.BoardSlots.Length; slot++)
@@ -543,7 +536,7 @@ namespace AgeOfVillages.Sim
                 break;
             }
 
-            if (TownTech.CheckTier(s, d, player) == TechResult.Ok
+            if (TownTech.CheckTier(s, d, player) == TechResult.Ok && Stream.ReadyForHall(s, d, player)
                 && KeepsReserve(p, TownTech.TierPrice(d, TownTech.HallTier(s, player) + 1)))
             {
                 output.Add(new BuyHallTier { Player = player });

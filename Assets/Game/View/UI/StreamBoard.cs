@@ -84,7 +84,7 @@ namespace AgeOfVillages.View
             hall.style.flexShrink = 0;
             hallName = StreamControls.Word("", 14, hall, "board-hall-name");
             hallName.style.width = 250;
-            hallUp = Priced(hall, "board-hall-up", out hallText, out hallPrice, () => { if (!Blocked()) { runner.Enqueue(new BuyHallTier { Player = runner.HumanPlayer }); Again(); } });
+            hallUp = Priced(hall, "board-hall-up", out hallText, out hallPrice, () => { if (!Blocked()) { runner.Enqueue(new BuyHallTier { Player = runner.HumanPlayer, Wait = true }); Again(); } });
             var all = StreamControls.Row(buildingsPage);
             all.style.flexShrink = 0;
             StreamControls.Word("All:", 14, all).style.width = 40;
@@ -211,11 +211,12 @@ namespace AgeOfVillages.View
             var grow = TownTech.CheckTier(s, d, me);
             var cost = TownTech.TierPrice(d, tier + 1);
             hallName.text = "Town Hall: " + TownTech.TierName(d, tier);
-            hallText.text = grow == TechResult.MaxTier ? "The last one" : "Grow to " + TownTech.TierName(d, tier + 1);
+            hallText.text = grow == TechResult.MaxTier ? "The last one" : TownTech.HallWaits(s, me) ? BuyPanel.InLine(s, d, me) : "Grow to " + TownTech.TierName(d, tier + 1);
             hallPrice.Set(cost.Wood, cost.Gold);
             hallPrice.style.display = grow == TechResult.MaxTier ? DisplayStyle.None : DisplayStyle.Flex;
-            SetBuy(hallUp, grow == TechResult.Ok && !blocked, grow != TechResult.MaxTier);
-            hallUp.tooltip = grow == TechResult.Ok ? "More ground to build on, higher levels for your buildings, and one more choice" : BuyPanel.Reason(grow, s, d, me, 0, cost);
+            string hallWhy = BuyPanel.HallBlocked(s, d, me), hint = BuyPanel.HallHint(s, d, me);
+            SetBuy(hallUp, hallWhy.Length == 0 && !blocked, grow != TechResult.MaxTier);
+            hallUp.tooltip = hallWhy.Length > 0 ? hallWhy : hint.Length > 0 ? hint : "More ground to build on, higher levels for your buildings, and one more choice";
             var ups = StreamOrders.LevelUp(s, d, me, ids);
             int wood = 0, gold = 0;
             foreach (var c in ups) { var p = StreamOrders.LevelPrice(s, d, ((BuyLevel)c).BuildingId); wood += p.Wood; gold += p.Gold; }
