@@ -97,7 +97,7 @@ namespace AgeOfVillages.View
 
             var head = HudArt.Box("stats-board__head", board, "stats-head");
             HudArt.Text("Statistics", "caption stats-board__title", head);
-            HudArt.Text("I or Esc closes", "stats-board__hint", head);
+            HudArt.Text(GameKeys.Stats.Name + " or Esc closes", "stats-board__hint", head);
             head.Add(PanelKit.Close(CloseButton, () => SetOpen(false)));
 
             var body = new ScrollView(ScrollViewMode.Vertical) { name = "stats-body" };
@@ -168,13 +168,13 @@ namespace AgeOfVillages.View
             toggle.ClearClassList();
             toggle.AddToClassList("stats-toggle__button");
             HudArt.Text(CoreScreen.On(runner) ? "Stats" : "Advanced stats", "stats-toggle__text", toggle);
-            HudArt.Text("I", "key-badge stats-toggle__key", toggle);
+            HudArt.Text(GameKeys.Stats.Name, "key-badge stats-toggle__key", toggle);
             HoverCard.Attach(toggle, () => new CardInfo
             {
                 Title = "Advanced stats", Icon = "plan",
-                Hint = runner != null && runner.Match != null && AgeOfVillages.Sim.Stream.On(runner.Match.State)
-                    ? "Press I. You against them, your income, each hero's numbers, the wall and what happened last."
-                    : "Press I. Yours against theirs, income per minute, morale, each hero's numbers, the comp, the wall and the recent feed.",
+                Hint = "Press " + GameKeys.Stats.Name + ". " + (runner != null && runner.Match != null && AgeOfVillages.Sim.Stream.On(runner.Match.State)
+                    ? "You against them, your income, each hero's numbers, the wall and what happened last."
+                    : "Yours against theirs, income per minute, morale, each hero's numbers, the comp, the wall and the recent feed."),
             });
             toggleRegion.Add(toggle);
             var header = hud.Q("score-header");
@@ -280,7 +280,7 @@ namespace AgeOfVillages.View
             keyFrame = Time.frameCount;
             bool typing = board.panel != null && board.panel.focusController.focusedElement is TextField;
             bool blocked = placement != null && placement.InputBlocked;
-            if (!typing && !blocked && kb.iKey.wasPressedThisFrame) SetOpen(!open);
+            if (!typing && !blocked && GameKeys.Stats.Pressed) SetOpen(!open);
             if (kb.escapeKey.wasPressedThisFrame) CloseOnEscape(Time.frameCount);
         }
 
@@ -425,9 +425,10 @@ namespace AgeOfVillages.View
 
         static void Versus(Label l, string ours, string theirs, int diff, int even)
         {
-            Set(l, ours + " v " + theirs);
-            l.EnableInClassList("stats-row__value--ahead", diff >= even);
-            l.EnableInClassList("stats-row__value--behind", diff <= -even);
+            int better = diff >= even ? 1 : diff <= -even ? -1 : 0;
+            Set(l, HudArt.Sign(better) + ours + " v " + theirs);
+            l.EnableInClassList("stats-row__value--ahead", better > 0);
+            l.EnableInClassList("stats-row__value--behind", better < 0);
         }
 
         static void Set(Label l, string text) { if (l.text != text) l.text = text; }

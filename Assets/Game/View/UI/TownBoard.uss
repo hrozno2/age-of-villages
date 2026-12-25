@@ -80,3 +80,6 @@
 .tower-choice__words .pn-price__amount { margin: 0 12px 0 0; }
 .tower-choice__caption { margin: 5px 0 0 4px; padding: 0; font-size: 14px; color: #CDB68F; }
 .tower-choice__same { margin: 4px; padding: 6px 14px; }
+
+/* Very large text: right of the small map and over the taller bottom bar; the rows scroll. */
+.big-text .town-board { left: 272px; right: 8px; max-height: 490px; }

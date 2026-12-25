@@ -41,7 +41,7 @@ namespace AgeOfVillages.View
             strip.pickingMode = PickingMode.Position;
             var head = HudArt.Box("core-trails__head", strip);
             HudArt.Text("All soldiers", "core-trails__caption", head);
-            var board = Small(head, "board-open", "Town (B)", StreamBoard.Toggle);
+            var board = Small(head, "board-open", "Town (" + GameKeys.Board.Name + ")", StreamBoard.Toggle);
             board.AddToClassList("core-trails__board");
             board.tooltip = "Raise every building in town, and say where each kind of soldier goes, on one board";
             townMark = HudArt.Text("", "tb-mark", board, "town-mark"); // towers that wait for a choice
@@ -195,7 +195,7 @@ namespace AgeOfVillages.View
         {
             var m = runner.Match;
             if (m == null || (placement != null && placement.InputBlocked)) return;
-            Send(runner, StreamOrders.SetLane(m.State, runner.HumanPlayer, StreamOrders.SoldierBuildings(m.State, runner.HumanPlayer), LaneOfButton(l)));
+            SetTrail(runner, StreamOrders.SoldierBuildings(m.State, runner.HumanPlayer), LaneOfButton(l));
             Soon();
         }
 
@@ -203,12 +203,30 @@ namespace AgeOfVillages.View
         {
             var m = runner.Match;
             if (m == null || placement == null || placement.InputBlocked) return;
-            Send(runner, StreamOrders.SetLane(m.State, runner.HumanPlayer, placement.Group, LaneOfButton(l)));
+            SetTrail(runner, placement.Group, LaneOfButton(l));
             Soon();
         }
 
         // The orders land on the next tick: look again then, not a whole refresh later.
         void Soon() { shownTick = runner.Match.State.Tick - RefreshTicks + 1; }
+
+        /// <summary>Sets the trail of these buildings and says what that does: their new soldiers go there, whoever is on the road walks on.</summary>
+        public static void SetTrail(MatchRunner r, List<int> ids, int lane)
+        {
+            var s = r.Match.State;
+            int me = r.HumanPlayer, lanes = Lanes.Count(s.Map), road = 0;
+            Send(r, StreamOrders.SetLane(s, me, ids, lane));
+            foreach (var u in s.Units) if (u.Owner == me && !u.IsHero && u.Hp > 0) road++;
+            string who = StreamOrders.SoldierBuildings(s, me).TrueForAll(ids.Contains) ? "New soldiers" : ids.Count == 1 ? "This building's new soldiers" : "These buildings' new soldiers";
+            string way = TrailWord(lane, lanes), where = lane >= lanes ? "share " + (lanes == 2 ? "both" : "all " + lanes) + " trails" : way == "Middle" ? "go down the middle" : "go " + way;
+            EventFeed.Post(NewsKind.Grey, "answer:trail", who + " " + where + "." + (road == 0 ? "" : road == 1 ? " The one on the road walks on." : " The " + road + " on the road walk on."), null, null, "icon-i-enlisted", EventFeed.LineSeconds);
+        }
+
+        /// <summary>The answer to a right-click that wants to send somebody somewhere, once a match: in the core game nobody is steered.</summary>
+        public static void NobodyIsSteered(MatchState s)
+        {
+            if (Stream.On(s)) EventFeed.Post(NewsKind.Grey, "answer:steer", "You do not steer soldiers or heroes: pick the soldiers' trail at the bottom right.", null, null, "icon-i-enlisted", float.MaxValue);
+        }
 
         /// <summary>Sends these commands, in order, for the human.</summary>
         public static void Send(MatchRunner r, List<Command> list) { foreach (var c in list) r.Enqueue(c); }

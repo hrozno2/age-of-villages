@@ -31,9 +31,22 @@ namespace AgeOfVillages.View
                 case HeroMode.Recall: return RosterStrip.CanBuy(s, d, h) ? "Going shopping" : "Riding home";
                 case HeroMode.Heal: return RosterStrip.CanBuy(s, d, h) ? "Shopping" : "Healing up";
                 case HeroMode.Rotate: return "Joining a fight";
-                case HeroMode.Group: return TeamCalls(s, h) ? "Grouping up" : Sim.Stream.On(s) ? "Waiting for soldiers" : "Awaiting wave";
+                case HeroMode.Group: return TeamCalls(s, h) ? "Grouping up" : Sim.Stream.On(s) ? Grouped(HeroNow.Of(s, d, h)) : "Awaiting wave";
                 case HeroMode.Jungle: return "Clearing camp";
                 default: return At(s, u.TargetEntityId != 0 ? "Pushing" : "Riding", h.Lane);
+            }
+        }
+
+        // A hero on its way with others, or held up outside a tower: only the last of these stands still.
+        static string Grouped(HeroTask task)
+        {
+            switch (task)
+            {
+                case HeroTask.WaitsForSoldiers: return "Waiting for soldiers";
+                case HeroTask.WithSoldiers: return "Joining soldiers";
+                case HeroTask.WithFriend: return "Joining a friend";
+                case HeroTask.Guards: return "Guarding town";
+                default: return "Riding out";
             }
         }
 

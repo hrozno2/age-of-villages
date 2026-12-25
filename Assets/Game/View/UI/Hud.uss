@@ -1171,13 +1171,6 @@
     margin: var(--space-4) 0;
 }
 
-.end-card__length {
-    font-size: var(--size-label);
-    color: var(--paper-ink);
-    padding: 0;
-    margin: 0 0 var(--space-4) 0;
-}
-
 .end-card__buttons {
     flex-direction: row;
 }

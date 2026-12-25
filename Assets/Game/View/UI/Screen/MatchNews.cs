@@ -18,7 +18,6 @@ namespace AgeOfVillages.View
         VisualElement root;
         Label saveNote, waveUnits;
         BoardPanel board;
-        PlacementController placement;
         Match boundTo;
         int shownTick = -1;
         string watched = "", saved = "";
@@ -186,12 +185,6 @@ namespace AgeOfVillages.View
             if (board != null) board.SetOpen(true);
         }
 
-        bool Blocked()
-        {
-            if (placement == null) placement = Object.FindAnyObjectByType<PlacementController>();
-            return placement != null && placement.InputBlocked;
-        }
-
         // ---- Good to know ----
 
         // A moment worth seeing again: its button goes on the line that told it, or it gets a line of its own.
@@ -203,7 +196,7 @@ namespace AgeOfVillages.View
             watched = now;
             if (now.Length == 0) return;
             System.Action play = () => { if (Cine.CineAlertChips.Current != null) Cine.CineAlertChips.Current.ClickNewest(); };
-            const string Button = "Watch (" + Cine.CineAlertChips.KeyName + ")";
+            string Button = "Watch (" + Cine.CineAlertChips.KeyName + ")";
             if (!EventFeed.Attach(Button, play)) EventFeed.Post(NewsKind.Grey, "watch:" + now, EventFeed.Sentence(now), Button, play, "icon-i-lead");
         }
 

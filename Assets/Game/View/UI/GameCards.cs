@@ -24,6 +24,7 @@ namespace AgeOfVillages.View
                 int u = DefIndex.Unit(d, bd.unlocksUnit);
                 if (u >= 0) c.Effects.Add("Trains " + HudController.Plural(d.units[u].name) + " (" + d.units[u].hp + " health, " + d.units[u].damage + " damage)");
             }
+            if (bd.requiresPower) c.Effects.Add("Electric: " + PowerText.Need(d) + " (Economy)");
             if (bd.towerDamage > 0) c.Effects.Add(bd.towerDamage * (100 + FortSystem.TowerDamagePercent(s, d, new Building { Def = def })) / 100 + " damage a shot, range " + (bd.towerRange / 1000f).ToString("0.#"));
             if (bd.powerRadius > 0) c.Effects.Add("Powers buildings within " + bd.powerRadius + "; burns " + bd.woodBurnPerMinute + " wood a minute");
             if (bd.modifiers != null)
@@ -54,13 +55,12 @@ namespace AgeOfVillages.View
             BargainsText.AddTo(c, d, bd); // Hag Covens
             if (bd.workers > 0) c.Needs.Add("Staff: " + bd.workers + (bd.workers == 1 ? " worker" : " workers"));
             if (!string.IsNullOrEmpty(bd.requiresTerrain)) c.Needs.Add("Build on " + (bd.requiresTerrain == "GoldVein" ? "a gold vein" : bd.requiresTerrain.ToLowerInvariant() + " ground"));
-            if (bd.requiresPower) c.Needs.Add("Needs power: a Generator close by (Economy)");
             Want(c, d, HeroNeeds.WantBuilding(s, d, player, def));
             var p = s.Players[player];
             int tier = BuildBoard.HallTierFor(s, d, player, def);
             if (c.Blocked.Length > 0) { } // at its limit: nothing to save up for
-            else if (!Purse.CanPay(s, d, player, c.Wood, c.Gold)) c.Blocked = Short(p, c.Wood, c.Gold);
             else if (tier > TownTech.HallTier(s, player)) c.Blocked = "Needs " + TownTech.TierName(d, tier);
+            else if (!Purse.CanPay(s, d, player, c.Wood, c.Gold)) c.Blocked = Short(p, c.Wood, c.Gold);
             TownPlanLines.AddTo(c, s, d, player, def); // loop-town: liked by, sets
             return c;
         }
@@ -203,7 +203,7 @@ namespace AgeOfVillages.View
                     c.Effects.Add("Bonded creeps beside the hero: it fights harder");
                     c.Effects.Add(u.name + ": " + u.hp + " health, " + u.damage + " damage");
                     c.CostNote = "Cost a wave: " + u.costFood + " food" + (u.costGold > 0 ? ", " + u.costGold + " gold" : "");
-                    c.Hint = "Opens the board (B): put them in that trail's columns";
+                    c.Hint = "Opens the board (" + GameKeys.Board.Name + "): put them in that trail's columns";
                     return c;
                 }
                 default: return null;

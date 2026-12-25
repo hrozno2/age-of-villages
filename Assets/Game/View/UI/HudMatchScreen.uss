@@ -136,7 +136,7 @@
 /* ================= Top centre: the score ================= */
 
 #score-header { padding: 2px 10px; align-items: center; }
-#score-header .score-side { width: 94px; }
+#score-header .score-side { width: 80px; } /* room for "13:55 2x" between them */
 #score-header .score-emblem, #score-header .score-names { display: none; }
 #score-header .score-side--ally { flex-direction: row-reverse; justify-content: space-between; }
 #score-header .score-side--enemy { flex-direction: row; justify-content: space-between; }
@@ -174,7 +174,7 @@
     border-radius: 0 0 3px 3px;
 }
 #resource-bar .stat:hover > .bar-trade.hidden { display: none; }
-#resource-bar .bar-trade__button { height: 26px; margin: 0 3px; padding: 0 8px; }
+#resource-bar .bar-trade__button { height: 26px; margin: 0 3px; padding: 0 8px; justify-content: center; }
 #resource-bar .bar-trade__text { font-size: 14px; }
 
 /* ---------- The small buttons that open the rest ---------- */
@@ -286,6 +286,7 @@
 #build-bar .cost--wood .cost__amount { color: var(--wood-c); }
 #build-bar .cost--gold .cost__amount { color: var(--gold-c); }
 #build-bar .cost--food .cost__amount { color: var(--food-c); }
+#build-bar .build-button .cost__amount.short { color: var(--bad); border-bottom-width: 2px; margin-bottom: -2px; border-color: var(--bad); } /* what is missing: underlined too, not told by the red alone */
 #build-bar .build-button__key { position: absolute; left: 3px; right: auto; top: 3px; min-width: 18px; height: 18px; }
 
 /* ---------- The wells ---------- */

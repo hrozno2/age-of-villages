@@ -72,14 +72,15 @@ namespace AgeOfVillages.View
         public void HideReachArea() { previewReach = false; }
 
         // Town-wall round: the range ring of a tower being placed.
-        bool previewRange;
+        bool previewRange, rangeHeals;
         TilePos rangeOrigin;
         int rangeW, rangeH, rangeMilli;
 
-        /// <summary>Shows the reach of a tower of this footprint and range (milli-tiles) placed at origin (while placing).</summary>
-        public void ShowRangeRing(TilePos origin, int width, int height, int range)
+        /// <summary>Shows the reach of a tower of this footprint and range (milli-tiles) placed at origin (while placing), or how far a building there heals.</summary>
+        public void ShowRangeRing(TilePos origin, int width, int height, int range, bool heals = false)
         {
             previewRange = true;
+            rangeHeals = heals;
             rangeOrigin = origin; rangeW = width; rangeH = height; rangeMilli = range;
         }
 
@@ -269,7 +270,7 @@ namespace AgeOfVillages.View
             }
             if (previewPower) PowerArea(previewOrigin, previewW, previewH, previewRadius);
             if (previewReach) Square(reachOrigin, reachW, reachH, reachRadius, Palette.Reach, 0.06f);
-            if (previewRange) RangeRing(rangeOrigin, rangeW, rangeH, rangeMilli / (float)Geo.Tile, WithAlpha(Palette.Team(runner.HumanPlayer), 0.7f), false);
+            if (previewRange) RangeRing(rangeOrigin, rangeW, rangeH, rangeMilli / (float)Geo.Tile, WithAlpha(rangeHeals ? Palette.NeededGround : Palette.Team(runner.HumanPlayer), 0.7f), false);
             QueuedSites(m, runner.HumanPlayer);
             Target(m, runner.HumanPlayer);
 

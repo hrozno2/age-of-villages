@@ -46,7 +46,7 @@ namespace AgeOfVillages.Sim.Tests
             if (s.Econ.Sides.Any(e => e.BountyTicks > 0 || e.HireTicks > 0) || s.Econ.Heroes.Any(h => h.ProvisionTicks > 0)) yield return "help running";
             if (s.Support.Sides.Any(x => x.Call != 0)) yield return "team call in flight";
             if (s.Econ.Sides.Any(e => e.FeastTicks > 0)) yield return "feast"; // loss-feedback round
-            if (s.Stats.Sides.Any(x => x.FirstSoldiersTick >= 0 && x.HeroDeaths > 0 && x.EmptyWaves > 0)) yield return "stats";
+            if (s.Stats.Moments.Count > 0 && s.Stats.Sides.Any(x => x.FirstSoldiersTick >= 0 && x.EmptyWaves > 0)) yield return "stats";
             if (s.Shop.Players.Any(p => p.Stage.Any(x => x >= 1))) yield return "signature"; // hero paths round
             if (s.Shop.Buffs.Count > 0) yield return "path buff";
         }

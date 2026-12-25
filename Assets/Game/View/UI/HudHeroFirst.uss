@@ -538,8 +538,7 @@
 .call-button.call-button--nudge:disabled { opacity: 0.85; }
 
 /* Loss-feedback round: the loud prompt in the warning line's slot (just over the resource strip, under the Town plan's
-   bottom at 212), the Feast button among the strip's chips and on the hint line, the hero panel's feast mark, and the
-   end screen's "How it went". */
+   bottom at 212), the Feast button among the strip's chips and on the hint line, and the hero panel's feast mark. */
 .region.hero-prompt {
     left: 264px;
     right: 400px;
@@ -606,17 +605,6 @@
 .compare-strip__feast { position: absolute; right: 2px; top: 0; height: 16px; background-color: #E8A33A; border-color: #8A5A1C; }
 .compare-strip__feast .bar-trade__text { color: #2E2015; font-size: 13px; }
 .hero-panel__level.hero-panel__level--feast { color: #F5C25A; }
-
-.end-summary { width: 600px; margin: 0 0 12px 0; }
-.end-summary__head { font-size: 18px; -unity-font-style: bold; color: var(--paper-ink); padding: 0; margin: 0 0 4px 0; -unity-text-align: middle-center; }
-.end-summary__line { font-size: 15px; color: var(--paper-ink); white-space: normal; padding: 0; margin: 0 0 4px 0; -unity-text-align: middle-left; }
-.end-summary__table { margin-top: 6px; border-top-width: 1px; border-color: rgba(46, 32, 21, 0.35); }
-.end-summary__row { flex-direction: row; height: 21px; align-items: center; border-bottom-width: 1px; border-color: rgba(46, 32, 21, 0.18); }
-.end-summary__row--head .end-summary__value { -unity-font-style: bold; color: var(--paper-ink-dim); }
-.end-summary__name { flex-grow: 1; font-size: 14px; color: var(--paper-ink); padding: 0 0 0 4px; margin: 0; }
-.end-summary__value { width: 110px; font-size: 14px; -unity-font-style: bold; color: var(--paper-ink); padding: 0; margin: 0; -unity-text-align: middle-center; }
-.end-summary__value.end-summary__value--good { color: #2F6E1F; }
-.end-summary__value.end-summary__value--bad { color: #8A2A20; }
 
 /* ---------- Hero paths round: the three-card pick and the posse path row ---------- */
 

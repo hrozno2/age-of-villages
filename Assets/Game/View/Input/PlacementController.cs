@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using AgeOfVillages.Sim;
 using UnityEngine;
@@ -49,6 +50,8 @@ namespace AgeOfVillages.View
         /// <summary>The core game: the good neighbours the ghost would have here, and what every spot would give.</summary>
         public List<NeighbourLink> Links { get; private set; } = new List<NeighbourLink>();
         public readonly StreamNeighbours.Sites Sites = new StreamNeighbours.Sites();
+        /// <summary>Ancient Elves: the buildings the ghost would link with here.</summary>
+        public List<Building> GridLinks { get; private set; } = new List<Building>();
         bool hasFriends;
 
         /// <summary>Changes whenever Active, Def, Origin, Result, Preview or Links changes, so the HUD rebuilds its text only then.</summary>
@@ -64,7 +67,12 @@ namespace AgeOfVillages.View
         public bool Kept { get; private set; }
         public bool JustPlaced { get { return Kept && Origin.X == placed.X && Origin.Y == placed.Y; } }
         TilePos placed;
-        float placedTime, pressedTime = -10f;
+        // When it was taken in hand or one was placed last (Time.unscaledTime): forgotten in the hand, it goes by itself.
+        float handTime;
+        const float IdleSeconds = 8f;
+        // When the view moved last, and to where: who still looks for a place has not forgotten the building.
+        float movedTime;
+        Vector3 seenFrom;
         int keptTick;
 
         /// <summary>Why the building left the hand by itself, which one, and when (Time.unscaledTime).</summary>
@@ -167,8 +175,8 @@ namespace AgeOfVillages.View
         /// <summary>Its button or key on the build bar: takes the building in hand, or puts it away again (the second press of a double click does not).</summary>
         public void Press(int buildingDef)
         {
-            if (buildingDef != def) { Begin(buildingDef); pressedTime = Time.unscaledTime; }
-            else if (Time.unscaledTime - pressedTime >= DoubleClickSeconds) Cancel();
+            if (buildingDef != def) Begin(buildingDef);
+            else if (Time.unscaledTime - handTime >= DoubleClickSeconds) Cancel();
         }
 
         /// <summary>Starts placing this building def (the town hall and unknown defs are ignored).</summary>
@@ -183,6 +191,7 @@ namespace AgeOfVillages.View
             if (buildingDef == def) return;
             Cancel();
             def = buildingDef;
+            handTime = Time.unscaledTime;
             EndedTime = -10f;
             Select(0);
             var bd = m.Defs.buildings[def];
@@ -214,6 +223,7 @@ namespace AgeOfVillages.View
             HasSpot = false;
             preview.Clear();
             Links.Clear();
+            GridLinks.Clear();
             ground.Begin();
             ground.End();
             overlay.HidePowerArea();
@@ -351,16 +361,17 @@ namespace AgeOfVillages.View
             bool escape = keyboard != null && keyboard.escapeKey.wasPressedThisFrame;
             // Demolish: a right-click on a planned building of ours cancels it; Delete cancels or demolishes the selected one.
             if (rightPressed && !Active && !PointerOverUi && DemolishActions.RightClick(runner, m.State, m.Defs, runner.HumanPlayer, PickBuilding(m))) rightPressed = false;
-            if (!Active && SelectedBuildingId != 0 && keyboard != null && keyboard.deleteKey.wasPressedThisFrame)
+            if (!Active && SelectedBuildingId != 0 && GameKeys.Demolish.Pressed)
                 DemolishActions.DeleteKey(runner, m.State, m.Defs, runner.HumanPlayer, SelectedBuildingId);
             if (escape || rightPressed)
             {
                 if (escape && (Active || SelectedBuildingId != 0)) EscapeUsedFrame = Time.frameCount;
                 if (Active) Cancel();
-                else if (!rightPressed || PointerOverUi || SelectedBuildingId != 0 || !GatherAt(m)) Select(0);
+                else if (!rightPressed || PointerOverUi || SelectedBuildingId != 0) Select(0);
+                else if (!GatherAt(m)) StreamControls.NobodyIsSteered(m.State);
             }
 
-            if (Kept && leftPressed && MeansSomethingElse(m)) Cancel(); // the click does what it does with empty hands
+            if (Active && leftPressed && MeansSomethingElse(m)) Cancel(); // the click does what it does with empty hands
             if (Active) UpdatePlacing(m, keyboard);
             else if (leftPressed && !PointerOverUi) Select(PickBuilding(m));
             if (!Active) UpdateGroup(m, mouse); else Boxing = boxArmed = false;
@@ -383,15 +394,18 @@ namespace AgeOfVillages.View
             return true;
         }
 
-        // With the next building still in hand: a press on the HUD (but for the build bar), on a figure or on a building that stands.
+        // With a building in hand: a press on the HUD, but for the building buttons (Press answers them) and the minimap
+        // (the place may be elsewhere). Once one was placed also a press on a figure or on a building that stands.
         bool MeansSomethingElse(Match m)
         {
             if (PointerOverUi)
             {
-                var bar = Ui.rootVisualElement.Q("build-bar");
-                return bar == null || !bar.worldBound.Contains(RuntimePanelUtils.ScreenToPanel(bar.panel, new Vector2(Pointer.x, Screen.height - Pointer.y)));
+                var panel = Ui.rootVisualElement.panel;
+                for (var e = panel.Pick(RuntimePanelUtils.ScreenToPanel(panel, new Vector2(Pointer.x, Screen.height - Pointer.y))); e != null; e = e.hierarchy.parent)
+                    if (e.name == "minimap" || e.ClassListContains(BuildBar.KindClass)) return false;
+                return true;
             }
-            if (Time.unscaledTime - placedTime < DoubleClickSeconds) return false;
+            if (!Kept || Time.unscaledTime - handTime < DoubleClickSeconds) return false;
             return MarkNeeds.On(gameObject).HoveredUnit != 0 || (Result != PlacementResult.Ok && PickBuilding(m) != 0);
         }
 
@@ -410,6 +424,8 @@ namespace AgeOfVillages.View
         {
             var s = m.State;
             var bd = m.Defs.buildings[def];
+            if ((cam.transform.position - seenFrom).sqrMagnitude > 0.01f) { seenFrom = cam.transform.position; movedTime = Time.unscaledTime; }
+            if (!dragging && Time.unscaledTime - Mathf.Max(handTime, movedTime) >= IdleSeconds) { Cancel(); RestEscape(); return; }
             if (Kept && s.Tick != keptTick)
             {
                 keptTick = s.Tick;
@@ -441,7 +457,9 @@ namespace AgeOfVillages.View
                 GhostTop = center + Vector3.up * (ghostModel.Height + 0.6f);
                 if (bd.powerRadius > 0) overlay.ShowPowerArea(Origin, bd.width, bd.height, bd.powerRadius);
                 if (reachRadius > 0) overlay.ShowReachArea(Origin, bd.width, bd.height, reachRadius);
-                if (bd.towerRange > 0 && bd.towerDamage > 0) overlay.ShowRangeRing(Origin, bd.width, bd.height, bd.towerRange); else overlay.HideRangeRing();
+                if (bd.towerRange > 0 && bd.towerDamage > 0) overlay.ShowRangeRing(Origin, bd.width, bd.height, bd.towerRange);
+                else if (StreamElves.IsGrove(m.Defs, def)) overlay.ShowRangeRing(new TilePos(Origin.X + bd.width / 2, Origin.Y + bd.height / 2), 0, 0, StreamElves.Rules(m.Defs).healReach, true); // as far as it heals, from its middle
+                else overlay.HideRangeRing();
             }
             else
             {
@@ -453,7 +471,7 @@ namespace AgeOfVillages.View
             // Walls round: a wall or gate is dragged out as a line and placed on release.
             if (Walls.IsPieceDef(s, def)) { UpdateLine(m, keyboard); return; }
             if (!leftPressed || !HasSpot || PointerOverUi) return;
-            if (JustPlaced && Time.unscaledTime - placedTime < DoubleClickSeconds) return; // a double click is one click
+            if (JustPlaced && Time.unscaledTime - handTime < DoubleClickSeconds) return; // a double click is one click
             if (Result != PlacementResult.Ok) { RefusedAt = Time.unscaledTime; Sfx.Play(Sound.UiError); return; }
             runner.Enqueue(new PlaceBuilding { Player = runner.HumanPlayer, Def = def, Origin = Origin });
             // The first soldier building is free: the next one, which is not, is never in hand by itself.
@@ -461,7 +479,7 @@ namespace AgeOfVillages.View
             bool one = !string.IsNullOrEmpty(bd.unlocksUnit) || (place != null && place.single);
             if (one && !(keyboard != null && keyboard.shiftKey.isPressed)) { Cancel(); RestEscape(); return; }
             Kept = true;
-            placed = Origin; placedTime = Time.unscaledTime; keptTick = s.Tick;
+            placed = Origin; handTime = Time.unscaledTime; keptTick = s.Tick;
             Version++;
             // The site appears on the next tick; look again then, so the ghost turns red where it now stands.
             evaluatedTick = s.Tick + 1 - ReevaluateTicks;
@@ -478,12 +496,18 @@ namespace AgeOfVillages.View
             var links = new List<NeighbourLink>();
             Sites.Prepare(s, m.Defs, runner.HumanPlayer, def);
             Sites.At(origin.X, origin.Y, links);
+            var grid = result == PlacementResult.Ok ? StreamAncients.LinksAt(s, m.Defs, runner.HumanPlayer, def, origin) : new List<Building>();
             evaluatedTick = s.Tick;
             evaluated = true;
             string note = NoteFor(s, m.Defs, result, origin);
-            if (hasFriends && result == PlacementResult.Ok) note += (note.Length > 0 ? "\n" : "") + NeighbourText.Spot(m.Defs, links);
+            if (result == PlacementResult.Ok)
+            {
+                string own = StreamElves.IsGrove(m.Defs, def) ? "Your soldiers heal inside the ring" : NeighbourText.Grid(s, m.Defs, runner.HumanPlayer, def, grid.Count); // the people's own mechanic
+                note = NeighbourText.Join(note, links.Count > 0 || (hasFriends && own.Length == 0) ? NeighbourText.Spot(m.Defs, links) : "", own);
+            }
             if (!moved && result == Result && note == Note && SamePreview(next, preview)) return;
             Links = links;
+            GridLinks = grid;
             bool recolour = moved || result != Result;
             Note = note;
             Origin = origin;
@@ -496,6 +520,7 @@ namespace AgeOfVillages.View
         string NoteFor(MatchState s, GameDefs d, PlacementResult result, TilePos origin)
         {
             if (result != PlacementResult.Ok) return "";
+            if (d.buildings[def].requiresPower && !PowerSystem.InReach(s, d, runner.HumanPlayer, d.buildings[def], origin)) return "<b>No power here</b>: " + PowerText.Need(d);
             int point = Gathering.PointAt(s, d, def, origin);
             if (point >= 0 && !(Land.On(s) && s.Map.ResourcePoints[point].Kind == Resource.Wood))
             {
@@ -636,6 +661,35 @@ namespace AgeOfVillages.View
             return r;
         }
 
+        // The strips by the trails where a Grove may stand: every tile it would cover on a spot the rules allow. The whole
+        // map takes too long for one frame, so it is asked for 3 ms a frame and shown when it is done.
+        IEnumerator GroveGround(Match m, BuildingDef bd)
+        {
+            const double Slice = 0.003;
+            int grove = def;
+            var tiles = new HashSet<TilePos>();
+            double until = Time.realtimeSinceStartupAsDouble + Slice;
+            for (int y = 0; y < m.State.Map.Height; y++)
+            {
+                for (int x = 0; x < m.State.Map.Width; x++)
+                {
+                    var at = new TilePos(x, y);
+                    if (StreamElves.CheckPlace(m.State, m.Defs, runner.HumanPlayer, grove, at) != PlacementResult.Ok) continue; // the quick look first
+                    var r = Placement.Validate(m.State, m.Defs, runner.HumanPlayer, grove, at);
+                    if (r != PlacementResult.Ok && r != PlacementResult.CannotAfford) continue;
+                    for (int j = 0; j < bd.height; j++) for (int i = 0; i < bd.width; i++) tiles.Add(new TilePos(x + i, y + j));
+                }
+                if (Time.realtimeSinceStartupAsDouble < until) continue;
+                yield return null;
+                if (def != grove) yield break; // put away meanwhile
+                until = Time.realtimeSinceStartupAsDouble + Slice;
+            }
+            var fill = (Color32)new Color(Palette.NeededGround.r, Palette.NeededGround.g, Palette.NeededGround.b, 0.3f);
+            ground.Begin();
+            foreach (var t in tiles) ground.Quad(new Vector3(t.X, 0.045f, t.Y), new Vector3(t.X, 0.045f, t.Y + 1), new Vector3(t.X + 1, 0.045f, t.Y + 1), new Vector3(t.X + 1, 0.045f, t.Y), fill);
+            ground.End();
+        }
+
         // Tints every tile of the needed terrain inside the human's build zone.
         void HighlightNeededGround(Match m, BuildingDef bd)
         {
@@ -661,6 +715,7 @@ namespace AgeOfVillages.View
                     }
             }
             ground.End();
+            if (StreamElves.IsGrove(m.Defs, def)) StartCoroutine(GroveGround(m, bd));
         }
 
         GameObject suggestion;
@@ -773,6 +828,7 @@ namespace AgeOfVillages.View
             ground.End();
             bool keepPlacing = keyboard != null && keyboard.shiftKey.isPressed;
             if (!keepPlacing) { Cancel(); RestEscape(); return; }
+            handTime = Time.unscaledTime;
             evaluatedTick = s.Tick + 1 - ReevaluateTicks;
         }
 

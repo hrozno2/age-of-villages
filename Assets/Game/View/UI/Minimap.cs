@@ -320,6 +320,7 @@ namespace AgeOfVillages.View
 
         void OnDown(PointerDownEvent e)
         {
+            if (e.button == 1 && runner.Match != null) StreamControls.NobodyIsSteered(runner.Match.State);
             if (e.button != 0) return;
             if (e.altKey)
             {

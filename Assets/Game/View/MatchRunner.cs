@@ -265,19 +265,18 @@ namespace AgeOfVillages.View
         void Update()
         {
             if (Match == null) return;
-            CountPresses();
             if (Lan && LanGame.Resumed) TakeOver();
+            CountPresses();
             if (logFile != null && Time.realtimeSinceStartup >= nextFlush) { long t0 = PerfProbe.Begin(); logFile.FlushSoon(); nextFlush = Time.realtimeSinceStartup + FlushSeconds; PerfProbe.EndNamed("log flush", t0); }
             if (SaveSlots.LostOne()) Notice?.Invoke(SaveSlots.FailedNote);
             if (restoring != null) { if (restoreWait-- <= 0) FinishRestore(); return; }
             if (replay != null) { ContinueLoad(); return; }
-            var keyboard = Keyboard.current;
-            bool f5 = keyboard != null && keyboard.f5Key.wasPressedThisFrame, f9 = keyboard != null && keyboard.f9Key.wasPressedThisFrame;
+            bool save = GameKeys.Save.Pressed, load = GameKeys.Load.Pressed;
             // Under the load card ("This save no longer loads") the match behind is an empty stand-in, not worth a save: the
             // keys wait for the card's buttons.
-            if ((f5 || f9) && CardUp()) f5 = f9 = false;
-            if (f5) Save(SaveSlots.New());
-            if (f9) { Load(SaveSlots.Newest().Find(s => !SaveSlots.IsAuto(s)) ?? SaveSlots.Quick); return; }
+            if ((save || load) && CardUp()) save = load = false;
+            if (save) Save(SaveSlots.New());
+            if (load) { Load(SaveSlots.Newest().Find(s => !SaveSlots.IsAuto(s)) ?? SaveSlots.Quick); return; }
             if (Match.State.Winner != Winner.None)
             {
                 TickAlpha = 1f;
@@ -302,6 +301,17 @@ namespace AgeOfVillages.View
             AutosaveIfDue(ticks > 0);
         }
 
+        // LAN: somebody came back, or two machines differed: the match goes on from the host's, with the view where it was.
+        void TakeOver()
+        {
+            var cam = FindAnyObjectByType<RtsCamera>();
+            Vector3 at = cam != null ? cam.Focus : Vector3.zero;
+            float height = cam != null ? cam.Height : 0f;
+            CreateMatch();
+            MatchStarted?.Invoke();
+            if (cam != null) cam.LookAt(at, height);
+        }
+
         // For the log's snapshot of each minute: how many clicks and keys, never which or where.
         void CountPresses()
         {
@@ -315,17 +325,6 @@ namespace AgeOfVillages.View
             if (keyboard == null || !keyboard.wasUpdatedThisFrame) return;
             var keys = keyboard.allKeys;
             for (int i = 0; i < keys.Count; i++) if (keys[i] != null && keys[i].wasPressedThisFrame) log.Keys++;
-        }
-
-        // LAN: somebody came back, or two machines differed: the match goes on from the host's, with the view where it was.
-        void TakeOver()
-        {
-            var cam = FindAnyObjectByType<RtsCamera>();
-            Vector3 at = cam != null ? cam.Focus : Vector3.zero;
-            float height = cam != null ? cam.Height : 0f;
-            CreateMatch();
-            MatchStarted?.Invoke();
-            if (cam != null) cam.LookAt(at, height);
         }
 
         readonly Foreman foreman = new Foreman();

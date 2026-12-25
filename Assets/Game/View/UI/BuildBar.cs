@@ -206,11 +206,11 @@ namespace AgeOfVillages.View
             var m = placement != null && placement.Runner != null ? placement.Runner.Match : null;
             if (m == null) return "";
             int me = placement.Runner.HumanPlayer;
-            var next = tab == fortTab && FortClosed(0) ? Moment.Town : Moment.Boomtown + 1;
+            var next = tab == fortTab && FortClosed(0) ? OpenMoment.Town : OpenMoment.Boomtown + 1;
             for (int i = 0; i < buttons.Count; i++)
                 if (buttonTab[i] == tab && buttonLocked[i] && Stream.PeopleHas(m.State, m.Defs, buttonDefs[i], me) && BuildBoard.Chosen(m.State, m.Defs, me, m.Defs.buildings[buttonDefs[i]].id) && !Stream.AtCap(m.State, m.Defs, me, buttonDefs[i]))
-                    next = (Moment)Mathf.Min((int)next, (int)BuildBoard.MomentFor(m.State, m.Defs, me, buttonDefs[i]));
-            return next > Moment.Boomtown ? "" : MoreWords[(int)next];
+                    next = (OpenMoment)Mathf.Min((int)next, (int)BuildBoard.MomentFor(m.State, m.Defs, me, buttonDefs[i]));
+            return next > OpenMoment.Boomtown ? "" : MoreWords[(int)next];
         }
 
         // The core game: no wall before its hall tier, and nothing to repair before there is one.
@@ -392,11 +392,15 @@ namespace AgeOfVillages.View
             return m != null ? GameCards.ForBuilding(m.State, m.Defs, cardRunner.HumanPlayer, buttonDefs[i]) : null;
         }
 
+        /// <summary>On every button that takes a building in hand, and on nothing else.</summary>
+        public const string KindClass = "build-button--kind";
+
         void AddButton(BuildingDef bd, int defIndex, int tabIndex, int slot)
         {
             var button = new Button(() => OnBuildClicked(defIndex)) { name = "build-" + bd.id, focusable = false };
             button.ClearClassList();
             button.AddToClassList("build-button");
+            button.AddToClassList(KindClass);
             button.Add(new DrawnIcon(BuildingIcons.Key(defs, defIndex)));
             if (!glyphs) BuildingPictures.Ask(LandView.Look(defs, bd.id), button);
 
@@ -529,7 +533,7 @@ namespace AgeOfVillages.View
                     {
                         shownWood[i] = needWood; shownGold[i] = needGold;
                         bool free = needWood == 0 && needGold == 0;
-                        woodCosts[i].text = free ? "Free" : needWood.ToString();
+                        woodCosts[i].text = !free ? needWood.ToString() : Stream.NextIsFree(match.State, d, me, buttonDefs[i]) ? "First one free" : "Free";
                         goldCosts[i].text = needGold.ToString();
                         goldCosts[i].parent.style.display = free ? DisplayStyle.None : StyleKeyword.Null;
                     }

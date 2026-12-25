@@ -85,7 +85,7 @@ namespace AgeOfVillages.View
             return null;
         }
 
-        RaceDef RaceOf(string id)
+        internal RaceDef RaceOf(string id)
         {
             if (string.IsNullOrEmpty(id) || defs == null || defs.races == null || defs.races.races == null) return null;
             foreach (var r in defs.races.races) if (r != null && r.id == id) return r;
@@ -233,7 +233,10 @@ namespace AgeOfVillages.View
 
             // Step 2, the people: a card per race, and who the rival is.
             colRace = MenuUi.Box("sk-step sk-step--race", body);
-            raceBox = MenuUi.Box("sk-posters", colRace, "race-grid");
+            var people = new ScrollView(ScrollViewMode.Vertical) { name = "race-scroll", horizontalScrollerVisibility = ScrollerVisibility.Hidden }; // at the larger texts
+            people.AddToClassList("sk-scroll");
+            colRace.Add(people);
+            raceBox = MenuUi.Box("sk-posters", people, "race-grid");
             var rivalPeople = MenuUi.Box("sk-rivalpeople", colRace);
             MenuUi.Text("The rival's people", "fe-key-label", rivalPeople);
             rivalRaceBox = MenuUi.Box("fe-rivals sk-rivals", rivalPeople, "rival-race-row");
@@ -621,7 +624,7 @@ namespace AgeOfVillages.View
             card.Add(PeoplePortraits.Plate(race.id, race.name));
             if (race.id != "human") MenuUi.Text(Experimental, "sk-experimental", card);
             CoreFacts(card, race.id);
-            MenuTip.On(card, () => new TipText(race.name, race.blurb));
+            MenuTip.On(card, () => new TipText(race.name, race.blurb).Fact("Cannot build: " + string.Join(", ", BuildBoard.Never(defs, race.id).ConvertAll(id => StreamKinds.BuildingName(defs, id)))));
             return card;
         }
 
@@ -634,7 +637,7 @@ namespace AgeOfVillages.View
             MenuUi.Text("Play styles", "sk-people__key", card);
             foreach (var b in BuildBoard.Rules(defs).builds)
             {
-                if ((string.IsNullOrEmpty(b.race) ? StreamRaces.Human : b.race) != race) continue;
+                if (!BuildBoard.IsOf(defs, b, race)) continue;
                 var row = MenuUi.Box("sk-build", card, "race-build-" + b.id);
                 row.pickingMode = PickingMode.Ignore;
                 foreach (var c in PlaceholderModels.LookColours(b.look)) MenuUi.Box("sk-build__colour", row).style.backgroundColor = c;
@@ -672,5 +675,7 @@ namespace AgeOfVillages.View
         internal string ObjectiveOf(MapLayout l) { return fe.Map(l, text).objective; }
 
         internal string TitleOf(MapLayout l) { return FrontendText.Title(l, text); }
+
+        internal GameDefs Defs { get { return defs; } }
     }
 }

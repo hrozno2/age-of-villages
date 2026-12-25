@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using AgeOfVillages.Sim;
 using UnityEngine;
-using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
 
 namespace AgeOfVillages.View
@@ -81,7 +80,7 @@ namespace AgeOfVillages.View
             var close = Press(head, "board-close", "", () => Open = false);
             close.AddToClassList("tb-close");
             HudArt.Text("Close", "tb-word", close); // a button with children is as wide as they are, not as its own text
-            HudArt.Text("B", "key-badge tb-close__key", close);
+            HudArt.Text(GameKeys.Board.Name, "key-badge tb-close__key", close);
 
             notice = HudArt.Box("tb-notice", window, "board-notice");
             foreach (var icon in new[] { "gatlingtower", "sharpshootertower" })
@@ -224,11 +223,10 @@ namespace AgeOfVillages.View
 
         void Keys()
         {
-            var kb = Keyboard.current;
-            if (kb == null || (placement != null && placement.InputBlocked)) return;
+            if (placement != null && placement.InputBlocked) return;
             var panel = window.panel;
             if (panel != null && panel.focusController.focusedElement is TextField) return;
-            if (kb.bKey.wasPressedThisFrame) { Open = !Open; shownTick = int.MinValue; }
+            if (GameKeys.Board.Pressed) { Open = !Open; shownTick = int.MinValue; }
         }
 
         // ---- The notice ----
@@ -398,7 +396,7 @@ namespace AgeOfVillages.View
             var ids = new List<int>();
             if (one.Id != 0) ids.Add(one.Id);
             else foreach (int id in StreamOrders.SoldierBuildings(s, me)) if (TownLines.LineOf(s, TownTech.Find(s, id).Def) == r.Line) ids.Add(id);
-            StreamControls.Send(runner, StreamOrders.SetLane(s, me, ids, lane));
+            StreamControls.SetTrail(runner, ids, lane);
             Again();
         }
 

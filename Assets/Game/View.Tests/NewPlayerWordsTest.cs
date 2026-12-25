@@ -97,7 +97,7 @@ namespace AgeOfVillages.View.Tests
             var camp = s.Lane.Camps.First(c => d.lane.campKinds[c.Kind].boss);
             if (!camp.Up) camp.RespawnTicks = 5;
             yield return SimWait.Ticks(runner, 10);
-            Assert.IsNotNull(Said("A big monster is awake: the "));
+            Assert.AreEqual(1, Said("A big monster is awake: the ").Count(c => c == ':'), Said("A big monster is awake: the "));
             NewestShows(root);
             var list = root.Q<ScrollView>(EventFeed.LogName);
             var awake = list.contentContainer.Children().First(x => x.Query<Label>().ToList().Any(l => l.text.Contains("A big monster is awake")));

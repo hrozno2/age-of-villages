@@ -266,7 +266,7 @@ namespace AgeOfVillages.View.Tests
             yield return SimWait.Ticks(runner, 6);
             Assert.IsTrue(TownTech.HallWaits(s, me));
             StringAssert.IsMatch("^In line: [0-9]+ more gold$", Text("buy-job"));
-            StringAssert.StartsWith("Your Town Hall is in line: ", Text("next-step-text"));
+            StringAssert.StartsWith("In line, the shop waits. Town Hall level 2 (Town): ", Text("next-step-text"));
             Assert.AreEqual("Take out", root.Q<Button>("next-step-do").text);
             yield return Look("hall-in-line", "info-card");
             yield return Hover(doc, "cell-buy-tier", "hall-hint");
@@ -279,9 +279,9 @@ namespace AgeOfVillages.View.Tests
             place.Select(0);
             StreamBoard.SetOpen(true);
             for (int f = 0; f < 12; f++) yield return null;
-            Assert.IsNotNull(root.Q("board-hall-up").Query<Label>().ToList().Find(l => l.text.StartsWith("In line: ")));
+            Assert.IsNotNull(root.Q("board-line-hall").Query<Label>().ToList().Find(l => l.text.StartsWith("In line: ")));
             yield return CoreHudTest.Shot(doc, "shopwords-board-in-line", 1366, 768);
-            CoreHudTest.Click(root.Q<Button>("board-hall-up"));
+            CoreHudTest.Click(root.Q<Button>("board-buy-hall"));
             yield return SimWait.Ticks(runner, 3);
             Assert.IsFalse(TownTech.HallWaits(s, me), "a second press takes it out");
             StreamBoard.SetOpen(false);
@@ -291,7 +291,6 @@ namespace AgeOfVillages.View.Tests
             yield return SimWait.Ticks(runner, 2);
             for (int f = 0; f < 10; f++) yield return null;
             var rows = root.Query<Label>().ToList();
-            Assert.IsNotNull(rows.Find(l => l.text == "Time with full storage"), "the end screen's rows");
             Assert.IsNull(rows.Find(l => l.text.StartsWith("Gold not spent")));
         }
 

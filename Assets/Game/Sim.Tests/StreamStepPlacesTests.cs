@@ -51,6 +51,7 @@ namespace AgeOfVillages.Sim.Tests
         static string Next(Match m)
         {
             var step = StreamStep.For(m.State, m.Defs, 0);
+            Assert.LessOrEqual((step.Text ?? "").Length, step.Saving && step.Kind != StepKind.Hall ? 140 : 83, "four lines at most, beside its button: " + step.Text);
             return step.Kind == StepKind.Build ? m.Defs.buildings[step.Subject].id : step.Kind.ToString();
         }
 
@@ -105,6 +106,36 @@ namespace AgeOfVillages.Sim.Tests
             m.State.Players[0].Population = m.Defs.shop.botStaffPopulation;
             m.Tick();
             Assert.AreEqual(0, ShopSystem.OpensAt(m.State, m.Defs, 0), "enough people open it");
+        }
+
+        // A town whose next step is the Hall's next level: 200 wood and 250 gold.
+        static Match HallNext()
+        {
+            var m = Town(1);
+            foreach (var id in new[] { "range", "stable" }) Put(m, 0, id);
+            Assert.AreEqual("Hall", Next(m));
+            return m;
+        }
+
+        [Test]
+        public void WithoutAMarketplaceTheLineBuildsOneWhenTheGoldWouldPay()
+        {
+            var m = HallNext();
+            var p = m.State.Players[0];
+            p.Wood = 150000; p.Gold = 1000000;
+            Assert.AreEqual(MarketSystem.MarketId, Next(m));
+            p.Gold = TownTech.TierPrice(m.Defs, 2).Gold * 1000;
+            Assert.AreEqual("Hall", Next(m), "no gold to spare for wood");
+            p.Gold = 1000000; p.Wood = 100000;
+            Assert.AreEqual("Hall", Next(m), "too little wood for a Marketplace");
+            // 20 wood short, and the Marketplace takes 120 of the 180: its wood has to be bought back too.
+            FactionSystem.BuildingCost(m.State, m.Defs, 0, DefIndex.Building(m.Defs, MarketSystem.MarketId), out int wood, out int gold);
+            int lot = MarketSystem.Lot(m.State, m.Defs), lots = (20 + wood + lot - 1) / lot;
+            p.Wood = 180000;
+            p.Gold = (TownTech.TierPrice(m.Defs, 2).Gold + gold + MarketSystem.BuyPrice(m.State, m.Defs, 0, Resource.Wood, lots)) * 1000 - 1;
+            Assert.AreEqual("Hall", Next(m), "a Marketplace would set the town back");
+            p.Gold += 1;
+            Assert.AreEqual(MarketSystem.MarketId, Next(m));
         }
 
         [Test]

@@ -39,7 +39,7 @@ namespace AgeOfVillages.Sim
             // The first town in the owner's order: food, wood, gold, room for people, then the free soldier building.
             foreach (var id in new[] { "homestead", "lumbercamp", "mine", "house" })
                 if (!Has(s, d, player, id)) return Place(s, d, player, id, id == "homestead" ? "No food comes in yet: people only come when they can eat." : id == "lumbercamp" ? "No wood comes in yet: everything you build needs it." : id == "mine" ? "No gold comes in yet: soldiers' buildings and gear need it." : "People need a place to live: a House brings more of them.");
-            if (posts == 0) return Place(s, d, player, "sheriff", (s.HouseRules.FreeBuilding[player] == 0 ? "Your first soldier building is free. " : "") + "A Sheriff's Office sends defenders.");
+            if (posts == 0) return Place(s, d, player, "sheriff", (s.HouseRules.FreeBuilding[player] == 0 ? "Your first soldier building is free. " : "") + "A Sheriff's Office sends Deputies.");
             int opens = ShopSystem.OpensAt(s, d, player);
             if (p.Population >= p.PopulationCap - 2 && (EconomySystem.FreeWorkers(s, d, player) == 0 || opens > p.PopulationCap) && !Building(s, player, d, "house"))
                 return Place(s, d, player, "house", (p.Population < p.PopulationCap ? "Little" : "No") + " room for more people: " + p.Population + " of " + p.PopulationCap + "." + (opens > 0 ? " The Hero Shop opens at " + opens + "." : ""));
@@ -80,9 +80,8 @@ namespace AgeOfVillages.Sim
             var can = TownTech.CheckTier(s, d, player);
             if ((posts < 3 * tier && !waits) || (can != TechResult.Ok && can != TechResult.CannotAfford)) return default(NextStep);
             var price = BountyBoard.Price(s, player, TownTech.TierPrice(d, tier + 1));
-            string text = waits ? "Your Town Hall is in line: the Hero Shop starts nothing by itself until it is paid."
-                : "Your Town Hall can grow to " + TownTech.TierName(d, tier + 1) + ": more ground, higher levels and one more choice.";
-            return Save(s, player, new NextStep { Kind = StepKind.Hall, Subject = tier + 1, Button = can == TechResult.Ok ? "Grow" : waits ? "Take out" : "Put in line", Text = text }, price.Wood, price.Gold);
+            string text = waits ? "In line, the shop waits." : can == TechResult.Ok ? "Your Town Hall can grow: more ground, higher levels, one more choice." : "Your Town Hall can grow.";
+            return Save(s, player, new NextStep { Kind = StepKind.Hall, Subject = tier + 1, Button = can == TechResult.Ok ? "Grow" : waits ? "Take out" : "Put in line", Text = text }, price.Wood, price.Gold, TownTech.TierName(d, tier + 1) + ": ");
         }
 
         static int SoldierBuilding(GameDefs d, string unit)

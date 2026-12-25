@@ -70,8 +70,21 @@ namespace AgeOfVillages.Sim
         internal static bool Own(GameDefs d, string id)
         {
             if (d.houseRules == null || d.houseRules.stream == null) return false;
-            foreach (var k in Rules(d).kinds) if (New(k.building) && k.building.id == id) return true;
-            return StreamPlaces.Own(d, id);
+            return Special(d, id) != null || StreamPlaces.Own(d, id);
+        }
+
+        static BuildingDef Special(GameDefs d, string id)
+        {
+            foreach (var k in Rules(d).kinds) if (New(k.building) && k.building.id == id) return k.building;
+            return null;
+        }
+
+        /// <summary>A building's name, also in the menu, where no match has added the core game's own ones to the defs yet.</summary>
+        public static string BuildingName(GameDefs d, string id)
+        {
+            int def = DefIndex.Building(d, id);
+            var b = def >= 0 ? d.buildings[def] : Special(d, id);
+            return b != null ? b.name : id;
         }
 
         /// <summary>The kind of this unit def, or null.</summary>

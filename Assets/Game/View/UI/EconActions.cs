@@ -108,7 +108,7 @@ namespace AgeOfVillages.View
             into.Add(new BuildingAction
             {
                 Name = "econ-feast", Icon = "chapel", What = "the feast",
-                Title = () => "Feast — " + r.feastFood + " food: heroes +" + r.feastDamagePercent + "% damage for " + Seconds(r.feastTicks),
+                Title = () => FeastLine(d),
                 Cost = () => r.feastFood + "f",
                 Blocked = () => FeastWhy(c),
                 Progress = () =>
@@ -119,6 +119,13 @@ namespace AgeOfVillages.View
                 Run = () => c.Send(new Feast { Player = c.Player }),
                 Card = () => FeastCard(c.S, d, c.Player),
             });
+        }
+
+        /// <summary>The feast in one line: its price, what it gives and for how long.</summary>
+        public static string FeastLine(GameDefs d)
+        {
+            var r = d.econ.helps;
+            return "Feast — " + r.feastFood + " food: heroes +" + r.feastDamagePercent + "% damage for " + Seconds(r.feastTicks);
         }
 
         /// <summary>Why the feast cannot start now ("" when it can).</summary>

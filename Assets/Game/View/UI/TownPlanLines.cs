@@ -253,7 +253,7 @@ namespace AgeOfVillages.View
         public static CardInfo QuestCard(MatchState s, GameDefs d, HeroState h)
         {
             var e = h == null ? null : TownPlan.Entry(d, h.Def);
-            if (e == null || e.quest == null) return null;
+            if (e == null || e.quest == null || !TownPlan.Counts(s, d)) return null; // the core game has no sidequests
             var q = e.quest;
             var ph = TownPlan.Of(s, h);
             var c = new CardInfo { Title = d.heroes[h.Def].name + ": " + q.name, Icon = "quest" };

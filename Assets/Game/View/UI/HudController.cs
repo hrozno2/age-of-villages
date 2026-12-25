@@ -78,6 +78,7 @@ namespace AgeOfVillages.View
         readonly List<Label> queueLabels = new List<Label>();
         Label reasonLabel;
         int shownPlacementVersion = -1, shownQueueCount = -1;
+        int boundKeys;
 
         void Awake()
         {
@@ -121,6 +122,7 @@ namespace AgeOfVillages.View
             var root = document != null ? document.rootVisualElement : null;
             if (root == null || runner == null || runner.Match == null) return;
             Root = root;
+            boundKeys = GameKeys.Version;
 
             foodValue = root.Q<Label>("food-value"); foodRate = root.Q<Label>("food-rate");
             woodValue = root.Q<Label>("wood-value"); woodRate = root.Q<Label>("wood-rate");
@@ -309,7 +311,7 @@ namespace AgeOfVillages.View
             bool bad = feeds >= 0 && p.PopulationCap > feeds;
             if (feeds == shownFeeds && bad == shownFeedsBad) return;
             feedsValue.EnableInClassList("hidden", feeds < 0);
-            if (feeds >= 0) feedsValue.text = feeds.ToString();
+            if (feeds >= 0) feedsValue.text = HudArt.Sign(bad ? -1 : 0) + feeds;
             feedsValue.EnableInClassList("bad", bad);
             shownFeeds = feeds; shownFeedsBad = bad;
         }
@@ -476,7 +478,7 @@ namespace AgeOfVillages.View
 
         void LateUpdate()
         {
-            if (Root == null) Bind();
+            if (Root == null || (boundKeys != GameKeys.Version && !runner.MenuUp)) Bind(); // a key changed: its letter stands on buttons
             if (Root == null) return;
             var m = runner.Match;
             if (m == null) return;
@@ -592,6 +594,11 @@ namespace AgeOfVillages.View
             }
             if (Placement.Result != PlacementResult.Ok) return;
             foreach (var l in Placement.Links) ShowSynergy(used++, l.A != 0 ? l.A : l.B, StreamNeighbours.Pairs(m.Defs)[l.Pair].name, true); // over each friend, the pair's name
+            foreach (var b in Placement.GridLinks) // Ancient Elves: over each soldier building that links here, the sparks it gains
+            {
+                int more = StreamAncients.Gain(m.State, m.Defs, b);
+                if (more > 0) ShowSynergy(used++, b.Id, "+" + NeighbourText.Sparks(more), true);
+            }
         }
 
         void ShowSynergy(int index, int building, string words, bool good)
