@@ -212,9 +212,26 @@ namespace AgeOfVillages.Sim
         {
             int i = IndexOf(t.X, t.Y);
             if (i < 0) return i;
-            if (cost[i] > reach) Reach(i);
-            if (cost[i] > asked) asked = cost[i];
+            if (cost[i] > reach && !Closed(i)) Reach(i);
+            if (cost[i] > asked && cost[i] != Unreachable) asked = cost[i];
             return i;
+        }
+
+        // Whether tile i lies in a small pocket (fewer than 100 tiles) with no way out: in the middle of a building, or shut
+        // in between some. Then it is Unreachable, and there is no need to work out the whole map in search of it.
+        bool Closed(int i)
+        {
+            work.Begin();
+            work.AddEdge(i);
+            for (int head = 0; head < work.EdgeCount; head++)
+                for (int k = 0; k < step.Length; k++)
+                {
+                    int u = work.Edge[head], v = u + step[k];
+                    if (cost[v] < 0 || StepCost(u, v, k) < 0) continue;
+                    if (cost[v] <= reach || work.EdgeCount == 100) return false;
+                    work.AddEdge(v);
+                }
+            return true;
         }
 
         // Where the arrays hold the tile, or -1 outside the window.
@@ -341,7 +358,7 @@ namespace AgeOfVillages.Sim
             reach = top = 0;
         }
 
-        static int Beyond(int cost) { return cost > Unreachable / 2 ? Unreachable : cost + cost / 4 + 10 * Straight; }
+        static int Beyond(int cost) { return cost + cost / 4 + 10 * Straight; }
 
         // Somebody asks for tile i, which is not worked out yet: on from the edge of what is.
         void Reach(int i)
@@ -533,8 +550,8 @@ namespace AgeOfVillages.Sim
         /// <summary>For tests and measuring: how many tiles this match's fields have worked through so far, over all builds.</summary>
         public static long Worked(MatchState s) { return s.FlowFields == null ? 0 : s.FlowFields.Work.Settled; }
 
-        /// <summary>For tests: whether the field, as far as it is worked out, is tile for tile the one the plainest Dijkstra over the same ground gives.</summary>
-        public bool MatchesPlain()
+        /// <summary>For tests: whether the field is tile for tile the one the plainest Dijkstra over the same ground gives, as far as it is worked out or, once every tile was asked for, everywhere.</summary>
+        public bool MatchesPlain(bool everywhere = false)
         {
             var plainCost = new int[cost.Length];
             var plainNext = new int[cost.Length];
@@ -558,7 +575,7 @@ namespace AgeOfVillages.Sim
             }
             for (int i = 0; i < cost.Length; i++)
             {
-                bool done = plainCost[i] <= reach;
+                bool done = everywhere || plainCost[i] <= reach;
                 if (cost[i] != (done ? plainCost[i] : Unreachable) || next[i] != (done ? plainNext[i] : -1)) return false;
             }
             return true;

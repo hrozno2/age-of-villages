@@ -122,6 +122,7 @@ namespace AgeOfVillages.Sim.Tests
                         TilePos p = a[i].Next(t), q = b[i].Next(t);
                         if (a[i].Cost(t) != b[i].Cost(t) || p.X != q.X || p.Y != q.Y) Assert.Fail(layout + " field " + i + " differs at " + x + "," + y);
                     }
+            foreach (var f in a) Assert.IsTrue(f == null || f.MatchesPlain(true), layout + ": every place was asked for, so what has no way now has none");
         }
 
         [Test]
@@ -154,6 +155,14 @@ namespace AgeOfVillages.Sim.Tests
             long before = FlowField.Worked(m.State);
             FlowField.GetHaulPoint(m.State, m.Defs, 0, new TilePos(40, 40)).Next(new TilePos(46, 40));
             Assert.Less(FlowField.Worked(m.State) - before, 128 * 128 / 10, "six tiles' way is not the whole map's work");
+            // Nobody gets out of the middle of a building, or out of a yard with houses all round it.
+            for (int i = 0; i < 9; i++) if (i != 4) TestWorld.CompleteBuilding(m, 0, "house", 60 + i % 3 * 2, 20 + i / 3 * 2);
+            var field = FlowField.GetHaulPoint(m.State, m.Defs, 0, new TilePos(40, 40));
+            var hall = m.State.Map.TownHalls[0];
+            before = FlowField.Worked(m.State);
+            Assert.AreEqual(FlowField.Unreachable, field.Cost(new TilePos(62, 22)), "the yard");
+            Assert.AreEqual(FlowField.Unreachable, field.Cost(new TilePos(hall.X + 1, hall.Y + 1)), "the middle of the hall");
+            Assert.Less(FlowField.Worked(m.State) - before, 128 * 128 / 10, "nor is a place without a way");
         }
 
         // Placement's last two checks the plain way: fill the open ground from the hall's sides and from the builder with
