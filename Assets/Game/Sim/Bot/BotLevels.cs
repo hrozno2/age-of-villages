@@ -36,6 +36,8 @@ namespace AgeOfVillages.Sim
         public bool lateTech;
         /// <summary>Wood and gold, whole units, kept back from tech on top of the plain reserve (negative: less kept back).</summary>
         public int techReserve;
+        /// <summary>True: it never throws everything down one trail.</summary>
+        public bool neverAll;
     }
 
     /// <summary>QA round: the level ids the game knows, and lookups.</summary>
@@ -85,7 +87,7 @@ namespace AgeOfVillages.Sim
 
         /// <summary>
         /// Drops from the bot's commands of this think what the level would not do: soldier buildings too early, gold
-        /// spent below the idle reserve, a feast it forgets, a wagon, tech too early. Order of the rest is kept.
+        /// spent below the idle reserve, a feast it forgets, everything down one trail, a wagon, tech too early. Order of the rest is kept.
         /// </summary>
         public static void Filter(MatchState s, GameDefs d, int player, BotLevelDef l, List<Command> output, int from)
         {
@@ -97,6 +99,7 @@ namespace AgeOfVillages.Sim
                 var c = output[i];
                 bool drop = false;
                 if (l.forgetsFeast && c is Feast) drop = true;
+                if (l.neverAll && c is SendAll) drop = true;
                 if (l.noWagon && c is SendSupplyWagon) drop = true;
                 if (c is PlaceBuilding pb && s.Tick < l.soldiersFromTicks && IsSoldierBuilding(d, pb.Def)) drop = true;
                 if (l.lateTech && s.Tick < l.soldiersFromTicks && IsTech(c)) drop = true;
