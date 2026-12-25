@@ -212,7 +212,7 @@ namespace AgeOfVillages.View.Tests
         public IEnumerator NothingOverlapsOnTheCoreScreenAtFiveSizes([ValueSource(nameof(CorePeoples))] string people)
         {
             problems.Clear();
-            MatchLaunch.StartSkirmish(new SkirmishSetup { PlayerRace = people, RivalRace = "human" });
+            MatchLaunch.StartSkirmish(new SkirmishSetup { PlayerRace = people, RivalRace = "human", Difficulty = Difficulty.Tenderfoot });
             yield return null;
             yield return SimWait.SceneStarted();
             var runner = Object.FindAnyObjectByType<MatchRunner>();
@@ -221,8 +221,9 @@ namespace AgeOfVillages.View.Tests
             var end = Object.FindAnyObjectByType<EndScreen>();
             var doc = hud.GetComponent<UIDocument>();
             runner.DebugBotPlaysHuman = true; // to the end, or the town falls while it is looked at
-            runner.DebugFastForward(6000);
+            runner.DebugFastForward(4500);
             yield return SimWait.Ticks(runner, 5);
+            Assert.AreEqual(Winner.None, runner.Match.State.Winner, "the match still runs; else the end page covers what is looked at");
             var root = hud.Root; var s = runner.Match.State; var d = runner.Match.Defs; int me = runner.HumanPlayer;
             var town = s.Buildings.Where(b => b.Owner == me && b.Hp > 0).GroupBy(b => b.Def).Select(g => g.First()).ToList();
             var shop = ShopSystem.BuildingOf(s, me);
