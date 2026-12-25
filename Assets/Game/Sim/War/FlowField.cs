@@ -358,7 +358,7 @@ namespace AgeOfVillages.Sim
             reach = top = 0;
         }
 
-        static int Beyond(int cost) { return cost + cost / 4 + 10 * Straight; }
+        static int Beyond(int cost) { return cost + 5 * Straight; }
 
         // Somebody asks for tile i, which is not worked out yet: on from the edge of what is.
         void Reach(int i)
