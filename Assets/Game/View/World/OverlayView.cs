@@ -24,7 +24,7 @@ namespace AgeOfVillages.View
         MatchRunner runner;
         UnitViews units;
         BuildingViews buildings;
-        QuadBatch zone, overlay;
+        QuadBatch zone, shade, overlay;
         MarkNeeds needs;
         Transform pointRoot;
         MeshFilter[] pointFlags = new MeshFilter[0];
@@ -41,9 +41,10 @@ namespace AgeOfVillages.View
             buildings = GetComponent<BuildingViews>();
             needs = MarkNeeds.On(gameObject);
             var art = ViewArt.Require();
+            shade = new QuadBatch("Outside the town", transform, art.Overlay, MarkNeeds.Layer);
             zone = new QuadBatch("Build zone", transform, art.Overlay, MarkNeeds.Layer);
             overlay = new QuadBatch("Overlay", transform, art.Overlay, MarkNeeds.Layer);
-            zone.Fade(0f);
+            zone.Fade(0f); shade.Fade(0f);
         }
 
         void OnEnable() { runner.MatchStarted += Rebuild; }
@@ -121,6 +122,7 @@ namespace AgeOfVillages.View
             var hall = map.TownHalls[player];
             int reach = TownGrowth.Radius(s, m.Defs, player) + 8;
             int x0 = Mathf.Max(0, hall.X - reach), x1 = Mathf.Min(map.Width, hall.X + reach + 1), y0 = Mathf.Max(0, hall.Y - reach), y1 = Mathf.Min(map.Height, hall.Y + reach + 1);
+            shade.Begin();
             if (Stream.On(s)) DarkenOutside(m, player, x0, x1, y0, y1);
             for (int ty = y0; ty < y1; ty++)
                 for (int tx = x0; tx < x1; tx++)
@@ -131,7 +133,7 @@ namespace AgeOfVillages.View
                     if (!Inside(m, player, tx, ty - 1)) Dash(new Vector3(tx, y, ty), new Vector3(tx + 1, y, ty), w, rope);
                     if (!Inside(m, player, tx, ty + 1)) Dash(new Vector3(tx, y, ty + 1), new Vector3(tx + 1, y, ty + 1), w, rope);
                 }
-            zone.End();
+            zone.End(); shade.End();
         }
 
         // The core game: the ground outside the town goes dark while placing, in strips along the rows.
@@ -151,7 +153,7 @@ namespace AgeOfVillages.View
         void Dark(int x0, int y0, int x1, int y1)
         {
             const float y = 0.03f;
-            if (x1 > x0 && y1 > y0) zone.Quad(new Vector3(x0, y, y0), new Vector3(x0, y, y1), new Vector3(x1, y, y1), new Vector3(x1, y, y0), new Color32(0, 0, 0, 110));
+            if (x1 > x0 && y1 > y0) shade.Quad(new Vector3(x0, y, y0), new Vector3(x0, y, y1), new Vector3(x1, y, y1), new Vector3(x1, y, y0), new Color32(0, 0, 0, 110));
         }
 
         // One dash per tile edge, so the boundary reads as a surveyor's dashed line.
@@ -197,7 +199,7 @@ namespace AgeOfVillages.View
             if (zoneShape != TownGrowth.Shape(s, d, runner.HumanPlayer)) BuildZone(m, runner.HumanPlayer);
             var right = cam.transform.right;
             var up = cam.transform.up;
-            zone.Fade(needs.Zone);
+            zone.Fade(needs.Zone); shade.Fade(needs.Zone);
             overlay.Begin();
 
             for (int i = 0; i < s.Points.Length && i < pointFlags.Length; i++)

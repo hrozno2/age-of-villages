@@ -343,6 +343,7 @@ namespace AgeOfVillages.View.Tests
 
             // The last one the town may have.
             s.Players[me].Wood = 5000000;
+            BuildBoard.OpenNow(s, d, me, "smithy");
             int smithy = DefIndex.Building(d, "smithy");
             var smithies = Row(smithy, 3);
             rig.LookAt(smithies[1], 24f);

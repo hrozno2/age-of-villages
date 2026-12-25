@@ -90,6 +90,7 @@ namespace AgeOfVillages.View.Tests
             s = runner.Match.State; d = runner.Match.Defs; me = runner.HumanPlayer;
             s.HouseRules.BoardPick[me] = 0;
             s.Tech.Players[me].HallTier = 3;
+            foreach (var id in d.houseRules.stream.buildings) BuildBoard.OpenNow(s, d, me, id);
             s.Players[me].Wood = s.Players[me].Gold = s.Players[me].Food = 5000000;
 #if UNITY_EDITOR
             UnityEditor.PlayModeWindow.SetCustomRenderingResolution(1366, 768, "neighbours"); // the labels stand where the screen has them
