@@ -287,11 +287,33 @@ namespace AgeOfVillages.Sim
             if (!Active(s, d)) return EconResult.Off;
             Building b = null;
             foreach (var x in s.Buildings) if (x.Id == buildingId) { b = x; break; }
-            if (b == null || b.Owner != player || b.Hp <= 0 || !(IsLaneTower(d, b) || (Stream.On(s) && d.buildings[b.Def].towerDamage > 0))) return EconResult.NotATower; // the core game: every tower
+            if (b == null || b.Owner != player || b.Hp <= 0 || !(IsLaneTower(d, b) || (Stream.On(s) && Mends(s, d, b)))) return EconResult.NotATower;
             if (!b.Complete || b.Hp >= TownTech.MaxHp(s, d, b)) return EconResult.Healthy; // a site gets its health as it goes up
             if (s.Econ.RepairIds.Contains(buildingId)) return EconResult.Cooldown;
-            if (s.Players[player].Wood < d.econ.helps.repairWood * 1000) return EconResult.CannotAfford;
-            return EconResult.Ok;
+            var price = RepairPrice(s, d, player, b);
+            var p = s.Players[player];
+            return p.Wood < price.Wood * 1000 || p.Stone < price.Stone * 1000 || p.Gold < price.Gold * 1000 ? EconResult.CannotAfford : EconResult.Ok;
+        }
+
+        // The core game mends every building but the hall, whose fall ends the match, and the Town Wall, which is mended whole.
+        static bool Mends(MatchState s, GameDefs d, Building b)
+        {
+            return d.buildings[b.Def].id != Placement.TownHallId && !Walls.IsPieceDef(s, b.Def) && !Demolition.TearingDown(s, b.Id);
+        }
+
+        static bool IsTower(GameDefs d, Building b) { return IsLaneTower(d, b) || d.buildings[b.Def].towerDamage > 0; }
+
+        /// <summary>
+        /// What one repair of this building costs: a tower's fixed wood for part of its health; any other building is made
+        /// whole for the wall's share (fort.repairPercent) of its price times what it lacks, less with Repair Crews.
+        /// </summary>
+        public static TechPrice RepairPrice(MatchState s, GameDefs d, int player, Building b)
+        {
+            if (IsTower(d, b)) return new TechPrice { Wood = d.econ.helps.repairWood };
+            var def = d.buildings[b.Def];
+            long max = Math.Max(1, TownTech.MaxHp(s, d, b)), missing = Math.Max(0, max - b.Hp);
+            long part = missing * (d.fort != null ? d.fort.repairPercent : 50) * (100 - StreamPlaces.RepairPercent(s, d, player)), all = max * 10000;
+            return new TechPrice { Wood = (int)((def.costWood * part + all - 1) / all), Stone = (int)((def.costStone * part + all - 1) / all), Gold = (int)((def.costGold * part + all - 1) / all) };
         }
 
         /// <summary>Ticks before the tower can be repaired again (0: now).</summary>
@@ -308,8 +330,10 @@ namespace AgeOfVillages.Sim
             {
                 if (b.Id != buildingId) continue;
                 int max = TownTech.MaxHp(s, d, b);
-                b.Hp = Math.Min(max, b.Hp + (int)((long)max * r.repairPercent * (100 + StreamPlaces.RepairPercent(s, d, player)) / 10000)); // the core game: Repair Crews mend more
-                s.Players[player].Wood -= r.repairWood * 1000;
+                var price = RepairPrice(s, d, player, b);
+                b.Hp = !IsTower(d, b) ? max : Math.Min(max, b.Hp + (int)((long)max * r.repairPercent * (100 + StreamPlaces.RepairPercent(s, d, player)) / 10000)); // the core game: Repair Crews mend more
+                var p = s.Players[player];
+                p.Wood -= price.Wood * 1000; p.Stone -= price.Stone * 1000; p.Gold -= price.Gold * 1000;
                 s.Econ.RepairIds.Add(buildingId);
                 s.Econ.RepairReady.Add(s.Tick + r.repairCooldownTicks);
                 Side(s, player).Repairs++;

@@ -85,6 +85,38 @@ namespace AgeOfVillages.Sim.Tests
         }
 
         [Test]
+        public void RepairsMendAnyBuildingTheWorstFirstAsFarAsTheStockGoes()
+        {
+            var m = New();
+            Rich(m);
+            foreach (var pl in m.State.Players) pl.Stone = 5000000;
+            var a = Put(m, 0, "sheriff"); var b = Put(m, 0, "range"); var house = Put(m, 0, "house");
+            var hall = m.State.Buildings.First(x => x.Owner == 0 && m.Defs.buildings[x.Def].id == Placement.TownHallId);
+            var ids = new[] { a.Id, b.Id, house.Id, hall.Id }.ToList();
+            foreach (int id in ids) { var x = m.State.Buildings.First(y => y.Id == id); x.Hp = TownTech.MaxHp(m.State, m.Defs, x); } // direct test write: Put hurries the work on
+            Assert.IsEmpty(StreamOrders.Repair(m.State, m.Defs, 0, ids, false, out _, out bool hurt));
+            Assert.IsFalse(hurt, "nothing is damaged");
+            int fullA = a.Hp, fullB = b.Hp;
+            a.Hp /= 2; b.Hp /= 4; hall.Hp /= 2;
+            var p = m.State.Players[0];
+            var dear = EconSystem.RepairPrice(m.State, m.Defs, 0, b);
+            Assert.Greater(dear.Wood, 0);
+            Assert.LessOrEqual(dear.Wood, m.Defs.buildings[b.Def].costWood / 2, "never more than half its price");
+            p.Wood = dear.Wood * 1000; p.Stone = dear.Stone * 1000; p.Gold = dear.Gold * 1000;
+            var list = StreamOrders.Repair(m.State, m.Defs, 0, ids, false, out var price, out hurt);
+            Assert.IsTrue(hurt);
+            Assert.AreEqual(new[] { b.Id }, list.Cast<RepairLaneTower>().Select(x => x.BuildingId).ToArray(), "the stock pays for one: the worst hurt");
+            Assert.AreEqual(dear.Wood, price.Wood);
+            Rich(m); p.Stone = 5000000;
+            list = StreamOrders.Repair(m.State, m.Defs, 0, ids, false, out _, out _);
+            Assert.AreEqual(2, list.Count, "both, but never the hall");
+            Send(m, list);
+            Assert.AreEqual(fullA, a.Hp); Assert.AreEqual(fullB, b.Hp);
+            a.Hp /= 2;
+            Assert.AreEqual(EconResult.Cooldown, EconSystem.CheckRepair(m.State, m.Defs, 0, a.Id), "not again at once");
+        }
+
+        [Test]
         public void AnUpgradeNeedsTheTownHallsSecondLevelAndGoesOneAtATime()
         {
             var m = New();

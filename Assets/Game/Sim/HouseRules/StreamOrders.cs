@@ -77,6 +77,41 @@ namespace AgeOfVillages.Sim
             return list;
         }
 
+        /// <summary>
+        /// Repairs for as many of these buildings as the stock pays for, the worst hurt first, and for the Town Wall when
+        /// asked. `price` is what those sent cost together; `hurt` says whether anything among them is damaged at all.
+        /// </summary>
+        public static List<Command> Repair(MatchState s, GameDefs d, int player, List<int> ids, bool wall, out TechPrice price, out bool hurt)
+        {
+            var list = new List<Command>();
+            price = new TechPrice();
+            hurt = false;
+            var pl = s.Players[player];
+            if (wall)
+            {
+                var r = FortSystem.CheckRepair(s, d, player);
+                hurt = r == FortResult.Ok || r == FortResult.CannotAfford;
+                if (r == FortResult.Ok) { price = FortSystem.RepairPrice(s, d, player); list.Add(new RepairTownWall { Player = player }); }
+            }
+            var ready = new List<KeyValuePair<long, Building>>();
+            foreach (int id in ids)
+            {
+                var r = EconSystem.CheckRepair(s, d, player, id);
+                hurt |= r == EconResult.Ok || r == EconResult.CannotAfford || r == EconResult.Cooldown;
+                var b = TownTech.Find(s, id);
+                if (r == EconResult.Ok) ready.Add(new KeyValuePair<long, Building>(b.Hp * 1000L / TownTech.MaxHp(s, d, b) * 100000 + ready.Count, b));
+            }
+            ready.Sort((a, b) => a.Key.CompareTo(b.Key));
+            foreach (var kv in ready)
+            {
+                var p = EconSystem.RepairPrice(s, d, player, kv.Value);
+                if (pl.Wood < (price.Wood + p.Wood) * 1000L || pl.Stone < (price.Stone + p.Stone) * 1000L || pl.Gold < (price.Gold + p.Gold) * 1000L) continue;
+                price.Wood += p.Wood; price.Stone += p.Stone; price.Gold += p.Gold;
+                list.Add(new RepairLaneTower { Player = player, BuildingId = kv.Value.Id });
+            }
+            return list;
+        }
+
         /// <summary>What the next level of this building costs the player now.</summary>
         public static TechPrice LevelPrice(MatchState s, GameDefs d, int player, int buildingId)
         {

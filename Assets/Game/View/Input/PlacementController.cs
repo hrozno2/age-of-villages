@@ -157,6 +157,28 @@ namespace AgeOfVillages.View
             Select(0);
         }
 
+        /// <summary>The bottom bar's Demolish button is on: the next click tears down what it hits (<see cref="DemolishTool"/>).</summary>
+        public bool Demolishing { get; private set; }
+
+        /// <summary>The building under the pointer while demolishing (0: none).</summary>
+        public int DemolishUnder { get; private set; }
+
+        public void SetDemolishing(bool on)
+        {
+            if (on) { Cancel(); Select(0); }
+            DemolishUnder = 0;
+            Demolishing = on;
+        }
+
+        // The click that tears down; Shift keeps the tool for the next one.
+        void UpdateDemolishing(Match m, Keyboard keyboard, bool stop, bool escape)
+        {
+            DemolishUnder = PointerOverUi ? 0 : PickBuilding(m);
+            if (stop) { if (escape) EscapeUsedFrame = Time.frameCount; SetDemolishing(false); return; }
+            if (!leftPressed || PointerOverUi || !DemolishActions.TearDown(runner, m.State, m.Defs, runner.HumanPlayer, DemolishUnder)) return;
+            if (keyboard == null || !keyboard.shiftKey.isPressed) SetDemolishing(false);
+        }
+
         /// <summary>Starts placing this building def (the town hall and unknown defs are ignored).</summary>
         public void Begin(int buildingDef)
         {
@@ -168,6 +190,7 @@ namespace AgeOfVillages.View
             if (!TrainingSystem.Unlocked(m.State, m.Defs, "build:" + m.Defs.buildings[buildingDef].id)) return; // not shown in this lesson yet
             if (buildingDef == def) return;
             Cancel();
+            SetDemolishing(false);
             def = buildingDef;
             Select(0);
             var bd = m.Defs.buildings[def];
@@ -327,6 +350,7 @@ namespace AgeOfVillages.View
             if (InputBlocked)
             {
                 // A paused or finished match takes no building orders; the menu or end screen covers the world.
+                Demolishing = false;
                 Cancel();
                 Boxing = boxArmed = false;
                 if (m.State.Winner != Winner.None) Select(0);
@@ -334,6 +358,7 @@ namespace AgeOfVillages.View
             }
 
             bool escape = keyboard != null && keyboard.escapeKey.wasPressedThisFrame;
+            if (Demolishing) { Boxing = boxArmed = false; UpdateDemolishing(m, keyboard, escape || rightPressed, escape); return; }
             // Demolish: a right-click on a planned building of ours cancels it; Delete cancels or demolishes the selected one.
             if (rightPressed && !Active && !PointerOverUi && DemolishActions.RightClick(runner, m.State, m.Defs, runner.HumanPlayer, PickBuilding(m))) rightPressed = false;
             if (!Active && SelectedBuildingId != 0 && keyboard != null && keyboard.deleteKey.wasPressedThisFrame)

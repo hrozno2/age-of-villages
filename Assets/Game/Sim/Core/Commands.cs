@@ -221,6 +221,7 @@ namespace AgeOfVillages.Sim
     }
 
     /// <summary>Patches up one of the player's lane towers with wood.</summary>
+    /// <remarks>In the core game any building of the player's but the hall and the Town Wall.</remarks>
     public sealed class RepairLaneTower : Command
     {
         public int BuildingId;

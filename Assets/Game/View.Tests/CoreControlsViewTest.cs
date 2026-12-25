@@ -184,24 +184,130 @@ namespace AgeOfVillages.View.Tests
             if (kind > 1) Assert.AreEqual(kind, placement.Group.Count, "every one of its kind");
             placement.Select(0);
 
-            // The town board: every soldier building in one window.
+            // The town board: a card for every kind of building, in the bar's four tabs.
             StreamBoard.SetOpen(true);
             for (int f = 0; f < 12; f++) yield return null;
             var board = hud.Root.Q(StreamBoard.WindowName);
             Assert.IsTrue(Shown(board));
-            foreach (int id in soldiers) Assert.IsNotNull(hud.Root.Q("board-row-" + id), "a row for building " + id);
-            var rowTrail = hud.Root.Q<Button>("board-trail-" + soldiers[0] + "-1");
-            Press(rowTrail);
-            yield return SimWait.Ticks(runner, 3);
-            Assert.AreEqual(1, Stream.LaneOf(s, soldiers[0]), "the board's trail button sets that one");
-            for (int f = 0; f < 10; f++) yield return null;
-            yield return Shot(hudDoc, "core-board", 1366, 768);
-            yield return Shot(hudDoc, "core-board", 1920, 1080);
-            Press(hud.Root.Q<Button>("board-tab-upgrades"));
+            var seen = new List<string>();
+            foreach (var tab in new[] { "town", "economy", "military", "support" })
+            {
+                Press(hud.Root.Q<Button>("board-tab-" + tab));
+                for (int f = 0; f < 12; f++) yield return null;
+                seen.AddRange(board.Query(className: "tb-card").ToList().Where(Shown).Select(e => e.name));
+                yield return Shot(hudDoc, "core-board-" + tab, 1366, 768);
+                yield return Shot(hudDoc, "core-board-" + tab, 1920, 1080);
+            }
+            foreach (var b in s.Buildings)
+                if (b.Owner == me && b.Hp > 0 && b.Complete && d.buildings[b.Def].laneTier == 0 && !Walls.IsPieceDef(s, b.Def))
+                    CollectionAssert.Contains(seen, "board-card-" + d.buildings[b.Def].id, "every kind that stands has its card");
+            CollectionAssert.AllItemsAreUnique(seen);
+
+            Press(hud.Root.Q<Button>("board-tab-military"));
             for (int f = 0; f < 12; f++) yield return null;
-            Assert.IsTrue(Shown(hud.Root.Q("board-upgrades")));
-            yield return Shot(hudDoc, "core-board-upgrades", 1366, 768);
+            var one = s.Buildings.Find(b => b.Id == soldiers[0]);
+            string kindId = d.buildings[one.Def].id;
+            Press(hud.Root.Q<Button>("board-trail-" + kindId + "-1"));
+            yield return SimWait.Ticks(runner, 3);
+            foreach (var b in s.Buildings) if (b.Owner == me && b.Hp > 0 && b.Def == one.Def && Stream.LaneOf(s, b.Id) >= 0) Assert.AreEqual(1, Stream.LaneOf(s, b.Id), "the card's trail button sets every one of the kind");
+
+            // Repairs: nothing on a sound building's card, a button on a damaged one's.
+            foreach (var b in s.Buildings) if (b.Owner == me && b.Complete) b.Hp = TownTech.MaxHp(s, d, b); // direct test write
+            yield return SimWait.Ticks(runner, 7);
+            Assert.IsFalse(Shown(hud.Root.Q("board-repair-" + kindId)), "nothing to repair");
+            one.Hp /= 2;
+            yield return SimWait.Ticks(runner, 7);
+            Assert.IsTrue(Shown(hud.Root.Q("board-repair-" + kindId)));
+            yield return Shot(hudDoc, "core-board-repair", 1366, 768);
+            Press(hud.Root.Q<Button>("board-repair-all"));
+            yield return SimWait.Ticks(runner, 3);
+            Assert.AreEqual(TownTech.MaxHp(s, d, one), one.Hp, "made whole");
+
+            // The pointer on a card lights its buildings up on the map.
+            StreamBoardHover(hud.Root.Q("board-card-" + kindId), true);
+            for (int f = 0; f < 4; f++) yield return null;
+            Assert.AreEqual(s.Buildings.Count(b => b.Owner == me && b.Hp > 0 && b.Complete && b.Def == one.Def), runner.GetComponent<OverlayView>().Lit.Count);
+            yield return Shot(hudDoc, "core-board-lit", 1366, 768);
+            StreamBoardHover(hud.Root.Q("board-card-" + kindId), false);
+            Assert.AreEqual(0, runner.GetComponent<OverlayView>().Lit.Count);
             StreamBoard.SetOpen(false);
+
+            // Demolish: the button, then the building.
+            Press(hud.Root.Q<Button>(DemolishTool.ButtonName));
+            for (int f = 0; f < 3; f++) yield return null;
+            Assert.IsTrue(placement.Demolishing);
+            Assert.IsTrue(Shown(hud.Root.Q(DemolishTool.HintName)));
+            yield return Shot(hudDoc, "core-demolish", 1366, 768);
+            Assert.IsFalse(DemolishActions.TearDown(runner, s, d, me, s.Buildings.Find(b => b.Owner == me && d.buildings[b.Def].id == Placement.TownHallId).Id), "the hall stays");
+            Assert.IsTrue(DemolishActions.TearDown(runner, s, d, me, one.Id));
+            yield return SimWait.Ticks(runner, 3);
+            Assert.IsTrue(Demolition.TearingDown(s, one.Id));
+            Press(hud.Root.Q<Button>(DemolishTool.ButtonName));
+            Assert.IsFalse(placement.Demolishing);
+        }
+
+        static void StreamBoardHover(VisualElement card, bool on)
+        {
+            if (on) using (var e = PointerEnterEvent.GetPooled()) { e.target = card; card.SendEvent(e); }
+            else using (var e = PointerLeaveEvent.GetPooled()) { e.target = card; card.SendEvent(e); }
+        }
+
+        // Watchtowers are chosen for one after the other; leaving keeps the rest for later.
+        [UnityTest, Timeout(300000)]
+        public IEnumerator ChoosingUpgradesGoesFromTowerToTowerAndGoesOnLater()
+        {
+            MatchLaunch.StartSkirmish(new SkirmishSetup { Layout = MapLayout.Badlands, Seed = 3, HouseRules = "stream" });
+            yield return UnityEngine.SceneManagement.SceneManager.LoadSceneAsync("Match");
+            for (int f = 0; f < 5; f++) yield return null;
+            var runner = Object.FindAnyObjectByType<MatchRunner>();
+            var hud = Object.FindAnyObjectByType<HudController>();
+            var hudDoc = hud.GetComponent<UIDocument>();
+            var s = runner.Match.State; var d = runner.Match.Defs; int me = runner.HumanPlayer;
+            s.Players[me].Wood = s.Players[me].Gold = s.Players[me].Stone = 5000000; // direct test writes: rich, a grown hall
+            s.Tech.Players[me].HallTier = 2;
+            int tower = DefIndex.Building(d, "watchtower");
+            var hall = s.Map.TownHalls[me];
+            var ids = new List<int>();
+            for (int r = 5; r < 24 && ids.Count < 3; r++)
+                for (int x = -r; x <= r && ids.Count < 3; x += r)
+                    for (int y = -r; y <= r && ids.Count < 3; y += r)
+                    {
+                        var at = new TilePos(hall.X + x, hall.Y + y);
+                        if (Placement.Validate(s, d, me, tower, at) != PlacementResult.Ok) continue;
+                        runner.Enqueue(new PlaceBuilding { Player = me, Def = tower, Origin = at });
+                        yield return SimWait.Ticks(runner, 2);
+                        var b = s.Buildings.Last(z => z.Owner == me && z.Def == tower);
+                        b.BuildProgress = d.buildings[tower].buildTicks - 1;
+                        for (int i = 0; i < 40 && !b.Complete; i++) yield return SimWait.Ticks(runner, 5);
+                        Assert.IsTrue(b.Complete);
+                        ids.Add(b.Id);
+                    }
+            Assert.AreEqual(3, ids.Count, "three towers");
+            StreamBoard.SetOpen(true);
+            yield return SimWait.Ticks(runner, 7);
+            Press(hud.Root.Q<Button>("board-choose-watchtower"));
+            yield return SimWait.Ticks(runner, 7);
+            var panel = hud.Root.Q(UpgradeWalk.PanelName);
+            Assert.IsTrue(Shown(panel)); Assert.IsFalse(StreamBoard.Open, "the board makes room for the tower");
+            StringAssert.Contains("3 left", hud.Root.Q<Label>("upgrade-walk-title").text);
+            var light = runner.GetComponent<OverlayView>().Lit;
+            int first = light.Single();
+            for (int f = 0; f < 40; f++) yield return null;
+            yield return Shot(hudDoc, "core-choose", 1366, 768);
+            Press(hud.Root.Q<Button>("upgrade-walk-gatlingtower"));
+            yield return SimWait.Ticks(runner, 7);
+            Assert.AreEqual(TechJob.Upgrade, TownTech.Entry(s, first).Job);
+            Assert.AreNotEqual(first, light.Single(), "on to the next one");
+            StringAssert.Contains("2 left", hud.Root.Q<Label>("upgrade-walk-title").text);
+            Assert.IsTrue(StreamBoard.CloseOnEscape(), "Esc leaves it");
+            Assert.IsFalse(Shown(panel));
+            Assert.AreEqual(0, light.Count);
+            StreamBoard.SetOpen(true);
+            yield return SimWait.Ticks(runner, 7);
+            Press(hud.Root.Q<Button>("board-choose-watchtower"));
+            yield return SimWait.Ticks(runner, 7);
+            StringAssert.Contains("2 left", hud.Root.Q<Label>("upgrade-walk-title").text, "it goes on with those still left");
+            StreamBoard.CloseOnEscape();
         }
 
         // Veins and herds never run out, and a tree gives a camp four times what it holds: the card by the pointer, over the

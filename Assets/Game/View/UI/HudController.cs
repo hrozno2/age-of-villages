@@ -268,6 +268,7 @@ namespace AgeOfVillages.View
                 // one list, and last the part that arranges what all the others built.
                 new WellsBar(), new HeroSpeech(), new MatchNews(), new MatchScreen(),
                 new CoreScreen(), // the core game: its screen in three places (owner, 23 Dec), after what it moves
+                new DemolishTool(), // the core game: Demolish in the bottom bar
             };
         }
 

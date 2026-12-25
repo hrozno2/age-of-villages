@@ -62,22 +62,20 @@ namespace AgeOfVillages.View.Tests
             yield return SimWait.Ticks(runner, 3);
             Assert.AreEqual(0, Stream.LaneOf(s, two[1]), "a kept button orders the selected building");
 
-            // The town board's rows: a building that is gone leaves its row to the next one.
+            // The town board's card of the kind: a building that fell no longer counts, and its orders reach those that stand.
             placement.Select(0);
             StreamBoard.SetOpen(true);
             yield return null; yield return null;
             s.Buildings.Find(b => b.Id == two[0]).Hp = 0; // direct test write: the first one falls
             yield return SimWait.Ticks(runner, 7);
-            Assert.IsNull(root.Q("board-row-" + two[0]), "no row for a building that fell");
-            foreach (int id in StreamOrders.SoldierBuildings(s, me))
-            {
-                var b = s.Buildings.Find(x => x.Id == id);
-                Assert.AreEqual(d.buildings[b.Def].name + "  Lv " + TownTech.Level(s, b), root.Q("board-row-" + id).Q<Label>().text);
-                Assert.IsTrue(root.Q<Button>("board-trail-" + id + "-" + System.Math.Min(3, Stream.LaneOf(s, id))).ClassListContains("current"), "its own trail is lit");
-            }
-            Press(root.Q<Button>("board-trail-" + two[1] + "-2"));
+            string kind = d.buildings[s.Buildings.Find(b => b.Id == two[1]).Def].id;
+            Press(root.Q<Button>("board-tab-military"));
+            yield return SimWait.Ticks(runner, 7);
+            int stand = s.Buildings.Count(b => b.Owner == me && b.Hp > 0 && b.Complete && d.buildings[b.Def].id == kind);
+            Assert.AreEqual(stand > 1 ? "×" + stand : "", root.Q("board-card-" + kind).Q<Label>(className: "tb-card__count").text, "only those that stand are counted");
+            Press(root.Q<Button>("board-trail-" + kind + "-2"));
             yield return SimWait.Ticks(runner, 3);
-            Assert.AreEqual(2, Stream.LaneOf(s, two[1]), "a kept row orders its own building");
+            Assert.AreEqual(2, Stream.LaneOf(s, two[1]), "the card orders its buildings");
             StreamBoard.SetOpen(false);
 
             // The shop's open page: the price falls when the hero gets a part, and rises again when it has the item.

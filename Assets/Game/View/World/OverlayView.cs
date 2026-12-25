@@ -27,10 +27,17 @@ namespace AgeOfVillages.View
         readonly List<int> lit = new List<int>();
         readonly List<MeshFilter> litPieces = new List<MeshFilter>();
         Material litMaterial;
+        Color litColour;
+
+        /// <summary>The buildings lit up now.</summary>
+        public IReadOnlyList<int> Lit { get { return lit; } }
 
         /// <summary>Lights up these buildings, each washed in gold with its ground marked; null or none puts it out.</summary>
-        public void Light(List<int> ids)
+        public void Light(List<int> ids) { Light(ids, new Color(1f, 0.78f, 0.25f)); }
+
+        public void Light(List<int> ids, Color colour)
         {
+            litColour = colour;
             bool same = lit.Count == (ids != null ? ids.Count : 0);
             for (int i = 0; same && i < lit.Count; i++) same = lit[i] == ids[i];
             if (same) return;
@@ -52,7 +59,7 @@ namespace AgeOfVillages.View
                 litMaterial.SetFloat("_Cull", (float)CullMode.Back);
             }
             float beat = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 4f);
-            litMaterial.SetColor("_Color", new Color(1f, 0.78f, 0.25f, 0.26f + 0.22f * beat));
+            litMaterial.SetColor("_Color", new Color(litColour.r, litColour.g, litColour.b, 0.26f + 0.22f * beat));
             var how = new RenderParams(litMaterial) { shadowCastingMode = ShadowCastingMode.Off, receiveShadows = false };
             var nearer = Matrix4x4.Translate(-cam.transform.forward * 0.03f); // before the building itself, not in it
             foreach (var piece in litPieces)
@@ -60,7 +67,7 @@ namespace AgeOfVillages.View
                 if (piece == null || piece.sharedMesh == null || !piece.gameObject.activeInHierarchy) continue;
                 for (int k = 0; k < piece.sharedMesh.subMeshCount; k++) Graphics.RenderMesh(how, piece.sharedMesh, k, nearer * piece.transform.localToWorldMatrix);
             }
-            var edge = (Color32)new Color(1f, 0.86f, 0.42f, 0.95f);
+            var edge = (Color32)Color.Lerp(litColour, Color.white, 0.15f);
             foreach (var b in s.Buildings)
             {
                 if (!lit.Contains(b.Id)) continue;

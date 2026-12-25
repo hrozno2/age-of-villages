@@ -172,7 +172,7 @@ namespace AgeOfVillages.View.Tests
             CollectionAssert.AreEquivalent(d.houseRules.stream.buildings.Concat(style.buildings), shown, "every kind stands in one tab, and nothing else");
             StreamBoard.SetOpen(true);
             for (int f = 0; f < 12; f++) yield return null;
-            var upgrades = hud.Root.Q<Button>("board-tab-upgrades");
+            var upgrades = hud.Root.Q<Button>("board-tab-economy");
             using (var e = NavigationSubmitEvent.GetPooled()) { e.target = upgrades; upgrades.SendEvent(e); }
             for (int f = 0; f < 12; f++) yield return null;
             yield return Shot(hudDoc, "sixteen-5-upgrades", 1366, 768);

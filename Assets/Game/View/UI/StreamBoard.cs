@@ -73,7 +73,14 @@ namespace AgeOfVillages.View
             public int Key, Tab, Order, Looked;
             public VisualElement Box;
             public Label Count, Level;
-            public Buy LevelUp, Walk;
+            public Buy LevelUp, Walk, Repair;
+            public VisualElement Trails, Own;             // the soldiers' trail; what only this building can do
+            public readonly List<Button> TrailButtons = new List<Button>();
+            public Button Priority;
+            public MarketPanel Market;
+            public readonly List<BuildingAction> Actions = new List<BuildingAction>();
+            public readonly List<Button> ActionButtons = new List<Button>();
+            public string ActionKey = "";
             public readonly List<Buy> Upgrades = new List<Buy>();
             public readonly List<int> UpgradeIds = new List<int>();
             public readonly List<int> Ids = new List<int>(); // the buildings it stands for, in the order they were placed
@@ -85,6 +92,10 @@ namespace AgeOfVillages.View
         UpgradeWalk walk;
         VisualElement window, grid;
         Label empty;
+        Buy repairAll, repairTab;
+        VisualElement allHere;
+        readonly List<Button> allHereButtons = new List<Button>();
+        readonly List<int> every = new List<int>();
         readonly List<Button> tabs = new List<Button>();
         readonly Dictionary<int, Card> cards = new Dictionary<int, Card>();
         readonly List<Card> now = new List<Card>(), shown = new List<Card>();
@@ -130,6 +141,18 @@ namespace AgeOfVillages.View
                 row.Add(b);
                 tabs.Add(b);
             }
+            // What is for the whole town: repairs, and every new soldier onto one trail.
+            var tools = HudArt.Box("tb-tools", window);
+            repairAll = new Buy(tools, "board-repair-all", () => Repair(-1));
+            repairTab = new Buy(tools, "board-repair-tab", () => Repair(tab));
+            allHere = HudArt.Box("tb-allhere", window, "board-all-here");
+            HudArt.Text("Every new soldier to one trail:", "tb-allhere__word", allHere);
+            allHereButtons.Clear();
+            for (int l = 0; l < 3; l++)
+            {
+                int lane = l;
+                allHereButtons.Add(Small(allHere, "board-all-here-" + l, StreamControls.TrailWord(l, 3), () => { if (Blocked()) return; runner.Enqueue(new SendAll { Player = runner.HumanPlayer, Lane = lane }); Again(); }));
+            }
             var scroll = new ScrollView(ScrollViewMode.Vertical) { name = "board-cards", horizontalScrollerVisibility = ScrollerVisibility.Hidden };
             scroll.AddToClassList("tb-scroll");
             window.Add(scroll);
@@ -142,6 +165,16 @@ namespace AgeOfVillages.View
             hud.Add(window);
             walk = new UpgradeWalk(hud, runner);
             Forget();
+        }
+
+        static Button Small(VisualElement parent, string name, string word, System.Action click)
+        {
+            var b = new Button(click) { name = name, focusable = false };
+            b.ClearClassList();
+            b.AddToClassList("tb-small");
+            HudArt.Text(word, "tb-small__text", b);
+            parent.Add(b);
+            return b;
         }
 
         // Another match: other buildings, and maybe other numbers for them.
@@ -181,6 +214,7 @@ namespace AgeOfVillages.View
             Sort(s, m.Defs, runner.HumanPlayer);
             bool blocked = placement != null && placement.InputBlocked;
             foreach (var card in shown) Fill(s, m.Defs, runner.HumanPlayer, card, blocked);
+            FillTools(s, m.Defs, runner.HumanPlayer, blocked);
             if (hovered != null && overlay != null) overlay.Light(hovered.Ids); // one more built, one fallen
         }
 
@@ -248,6 +282,8 @@ namespace AgeOfVillages.View
             bool shop = d.shop != null && d.shop.building != null && d.shop.building.id == id;
             if (key != TrailTowers && !shop) card.LevelUp = new Buy(side, id == Placement.TownHallId ? "board-hall-up" : "board-level-" + (key == TownWall ? "townwall" : id), () => LevelUp(card));
             TownTech.UpgradesOf(d, def, into);
+            if (shop) card.Walk = null;
+            if (shop) Small(HudArt.Box("tb-row", side), "board-open-shop", "Open the shop (G)", () => { if (Blocked() || card.Ids.Count == 0) return; Open = false; placement.Select(card.Ids[0]); });
             if (key >= 0 && into.Count > 0) card.Walk = new Buy(side, "board-choose-" + id, () => { if (!Blocked()) { Open = false; Hover(null); walk.Start(def); } });
             var list = d.houseRules.stream.upgrades;
             for (int i = 0; i < list.Count && key < 0; i++)
@@ -257,6 +293,20 @@ namespace AgeOfVillages.View
                 card.Upgrades.Add(new Buy(side, "board-buy-" + list[i].id, () => { if (Blocked()) return; runner.Enqueue(new BuyUpgrade { Player = runner.HumanPlayer, Upgrade = upgrade }); Again(); }));
                 card.UpgradeIds.Add(i);
             }
+            // Its soldiers' trail, its Priority, its trades and what else its own card offers.
+            if (!string.IsNullOrEmpty(d.buildings[def].unlocksUnit) && key >= 0)
+            {
+                card.Trails = HudArt.Box("tb-row", side);
+                for (int l = 0; l < 4; l++)
+                {
+                    int button = l;
+                    card.TrailButtons.Add(Small(card.Trails, "board-trail-" + id + "-" + l, "", () => Trail(card, button)));
+                }
+            }
+            if (key >= 0 && d.buildings[def].workers > 0) card.Priority = Small(HudArt.Box("tb-row", side), "board-priority-" + id, "☆ Priority", () => Mark(card));
+            if (id == MarketSystem.MarketId) card.Market = new MarketPanel(HudArt.Box("tb-market", side), runner, placement);
+            if (key >= 0) card.Own = HudArt.Box("tb-row", side);
+            if (id != Placement.TownHallId) card.Repair = new Buy(side, "board-repair-" + (key == TownWall ? "townwall" : key == TrailTowers ? "trailtowers" : id), () => Repair(card));
             return card;
         }
 
@@ -289,6 +339,160 @@ namespace AgeOfVillages.View
             else if (card.LevelUp != null) FillLevel(s, d, me, card, blocked);
             for (int i = 0; i < card.Upgrades.Count; i++) FillUpgrade(s, d, me, card.Upgrades[i], card.UpgradeIds[i], blocked);
             if (card.Walk != null) walk.FillButton(s, d, me, card.Walk, card.Key, blocked);
+            if (card.Trails != null) FillTrails(s, card, blocked);
+            if (card.Priority != null) FillPriority(s, card, blocked);
+            if (card.Market != null) card.Market.Show(runner.Match, s.Buildings.Find(x => x.Id == card.Ids[0]));
+            if (card.Own != null) FillOwn(s, d, me, card, blocked);
+            if (card.Repair != null)
+            {
+                // Only while something is damaged: a town in good shape has no repair buttons.
+                bool hurt = FillRepair(s, d, me, card.Repair, "Repair", card.Key == TownWall ? none : card.Ids, card.Key == TownWall, blocked);
+                card.Repair.Button.style.display = hurt ? DisplayStyle.Flex : DisplayStyle.None;
+            }
+        }
+
+        static readonly List<int> none = new List<int>();
+
+        // The two repair buttons for many buildings, and on the Military tab every new soldier onto one trail.
+        void FillTools(MatchState s, GameDefs d, int me, bool blocked)
+        {
+            Gather(-1, out bool wall);
+            FillRepair(s, d, me, repairAll, "Repair everything", every, wall, blocked);
+            Gather(tab, out wall);
+            FillRepair(s, d, me, repairTab, "Repair " + BuildBar.CoreTabs[tab], every, wall, blocked);
+            bool soldiers = BuildBar.CoreTabs[tab] == "Military" && StreamOrders.SoldierBuildings(s, me).Count > 0;
+            allHere.style.display = soldiers ? DisplayStyle.Flex : DisplayStyle.None;
+            if (!soldiers) return;
+            int wait = s.HouseRules.AllWait[me], lanes = Lanes.Count(s.Map);
+            for (int l = 0; l < allHereButtons.Count; l++)
+            {
+                var b = allHereButtons[l];
+                b.style.display = l < lanes ? DisplayStyle.Flex : DisplayStyle.None;
+                if (b.enabledSelf != (wait <= 0 && !blocked)) b.SetEnabled(wait <= 0 && !blocked);
+                b.tooltip = wait > 0 ? "Again in " + (wait + 9) / 10 + " s" : "For " + d.houseRules.stream.allTicks / 10 + " s every new soldier takes this trail, none the others";
+            }
+        }
+
+        // The buildings of a tab's cards (-1: of all), into `every`; the wall apart, since it is mended whole.
+        void Gather(int ofTab, out bool wall)
+        {
+            every.Clear();
+            wall = false;
+            foreach (var card in cards.Values)
+            {
+                if ((ofTab >= 0 && card.Tab != ofTab) || card.Ids.Count == 0) continue;
+                if (card.Key == TownWall) wall = true; else every.AddRange(card.Ids);
+            }
+        }
+
+        // True when anything among them is damaged.
+        static bool FillRepair(MatchState s, GameDefs d, int me, Buy buy, string word, List<int> ids, bool wall, bool blocked)
+        {
+            var list = StreamOrders.Repair(s, d, me, ids, wall, out var price, out bool hurt);
+            buy.Show(word, price, list.Count > 0, list.Count > 0 && !blocked, false);
+            buy.Button.tooltip = list.Count > 0 ? "The worst damaged first, as many as you can pay for" : hurt ? "Not enough wood, stone or gold, or repaired a moment ago" : "Nothing is damaged";
+            return hurt;
+        }
+
+        void Repair(int ofTab)
+        {
+            if (Blocked()) return;
+            Gather(ofTab, out bool wall);
+            Send(every, wall);
+        }
+
+        void Repair(Card card) { if (!Blocked()) Send(card.Key == TownWall ? none : card.Ids, card.Key == TownWall); }
+
+        void Send(List<int> ids, bool wall)
+        {
+            StreamControls.Send(runner, StreamOrders.Repair(runner.Match.State, runner.Match.Defs, runner.HumanPlayer, ids, wall, out _, out _));
+            Again();
+        }
+
+        static int LaneOf(int button, int lanes) { return button >= 3 ? lanes : button; }
+
+        void FillTrails(MatchState s, Card card, bool blocked)
+        {
+            int lanes = Lanes.Count(s.Map), shared = StreamOrders.SharedLane(s, card.Ids);
+            for (int l = 0; l < card.TrailButtons.Count; l++)
+            {
+                var b = card.TrailButtons[l];
+                int lane = LaneOf(l, lanes);
+                b.style.display = (l >= 3 ? lanes > 1 : l < lanes) ? DisplayStyle.Flex : DisplayStyle.None;
+                PanelKit.Set(b.Q<Label>(), StreamControls.TrailWord(lane, lanes));
+                b.EnableInClassList("current", shared == lane);
+                if (b.enabledSelf == blocked) b.SetEnabled(!blocked);
+                b.tooltip = lane >= lanes ? "Its soldiers share all trails" : "Its soldiers go down the " + StreamActions.LaneName(lane);
+            }
+        }
+
+        void Trail(Card card, int button)
+        {
+            if (Blocked()) return;
+            var s = runner.Match.State;
+            StreamControls.Send(runner, StreamOrders.SetLane(s, runner.HumanPlayer, card.Ids, LaneOf(button, Lanes.Count(s.Map))));
+            Again();
+        }
+
+        bool AllMarked(MatchState s, Card card) { foreach (var b in s.Buildings) if (!b.Priority && card.Ids.Contains(b.Id)) return false; return true; }
+
+        void FillPriority(MatchState s, Card card, bool blocked)
+        {
+            bool marked = AllMarked(s, card);
+            PanelKit.Set(card.Priority.Q<Label>(), marked ? "★ Priority" : "☆ Priority");
+            card.Priority.EnableInClassList("current", marked);
+            if (card.Priority.enabledSelf == blocked) card.Priority.SetEnabled(!blocked);
+            card.Priority.tooltip = "Gets its workers before your other buildings";
+        }
+
+        void Mark(Card card)
+        {
+            if (Blocked()) return;
+            bool on = !AllMarked(runner.Match.State, card);
+            foreach (int id in card.Ids) runner.Enqueue(new SetPriority { Player = runner.HumanPlayer, BuildingId = id, On = on });
+            Again();
+        }
+
+        // Whatever else the building's own card offers (the train's trail, a Meeting House's boons, the Hags' book, striking
+        // camp), for the building the card showed last, so nothing is to be had only by a click on the map.
+        void FillOwn(MatchState s, GameDefs d, int me, Card card, bool blocked)
+        {
+            int at = card.Looked > 0 ? (card.Looked - 1) % card.Ids.Count : 0;
+            var b = s.Buildings.Find(x => x.Id == card.Ids[at]);
+            if (b == null) return;
+            var c = new ActionContext { S = s, D = d, B = b, Player = me, Runner = runner, Placement = placement };
+            card.Actions.Clear();
+            string key = "";
+            foreach (var a in BuildingActions.For(c))
+                if (!OnTheCard(a.Name)) { card.Actions.Add(a); key += a.Name + "|"; }
+            if (key != card.ActionKey)
+            {
+                card.ActionKey = key;
+                card.Own.Clear();
+                card.ActionButtons.Clear();
+                for (int i = 0; i < card.Actions.Count; i++)
+                {
+                    int index = i;
+                    var a = card.Actions[i];
+                    string word = a.Name.StartsWith("train-lane-") ? a.Cost() : char.ToUpperInvariant(a.What[0]) + a.What.Substring(1);
+                    card.ActionButtons.Add(Small(card.Own, "board-" + a.Name, word, () => { if (Blocked() || card.Actions[index].Run == null) return; card.Actions[index].Run(); Again(); }));
+                }
+            }
+            for (int i = 0; i < card.Actions.Count; i++)
+            {
+                string why = card.Actions[i].Blocked();
+                bool on = why.Length == 0 && !blocked;
+                if (card.ActionButtons[i].enabledSelf != on) card.ActionButtons[i].SetEnabled(on);
+                card.ActionButtons[i].EnableInClassList("current", why == "Done");
+                card.ActionButtons[i].tooltip = why.Length > 0 && why != "Done" ? why : card.Actions[i].Title();
+            }
+        }
+
+        // What the cards have buttons of their own for; Demolish is in the bottom bar.
+        static bool OnTheCard(string action)
+        {
+            return action == "buy-level" || action == "buy-tier" || action == "buy-town-wall" || action == "repair-town-wall" || action == "econ-repair-tower"
+                || action == DemolishActions.DemolishName || action == DemolishActions.CancelName || action.StartsWith("buy-upgrade-") || action.StartsWith("send-");
         }
 
         void FillHall(MatchState s, GameDefs d, int me, Card card, bool blocked)
@@ -360,10 +564,9 @@ namespace AgeOfVillages.View
             if (f == null || d.fort == null) return;
             var levels = d.fort.wallLevels;
             PanelKit.Set(card.Level, f.Level > 0 ? levels[f.Level - 1].name : "");
-            if (f.Level == 0) { card.LevelUp.Show("Not bought yet", new TechPrice(), false, false, true); return; }
             if (f.Pending != 0) { card.LevelUp.Show(levels[f.Pending - 1].name + ": " + HudArt.Seconds(f.JobTicks) + " s", new TechPrice(), false, false, false); return; }
             if (f.Level >= FortSystem.MaxLevel(d)) { card.LevelUp.Show("Top level", new TechPrice(), false, false, false); return; }
-            var r = FortSystem.CheckUpgrade(s, d, me);
+            var r = f.Level == 0 ? FortSystem.CheckBuy(s, d, me) : FortSystem.CheckUpgrade(s, d, me);
             var price = FortSystem.LevelPrice(d, f.Level + 1);
             card.LevelUp.Show(levels[f.Level].name, price, true, r == FortResult.Ok && !blocked, r != FortResult.Busy);
             context.S = s; context.D = d; context.Player = me; context.Runner = runner; context.Placement = placement;
@@ -412,7 +615,7 @@ namespace AgeOfVillages.View
             if (Blocked() || card.Ids.Count == 0) return;
             var s = runner.Match.State; var d = runner.Match.Defs;
             int me = runner.HumanPlayer;
-            if (card.Key == TownWall) runner.Enqueue(new UpgradeTownWall { Player = me });
+            if (card.Key == TownWall) runner.Enqueue(FortSystem.WallLevel(s, me) == 0 ? (Command)new BuyTownWall { Player = me } : new UpgradeTownWall { Player = me });
             else if (d.buildings[card.Key].id == Placement.TownHallId) runner.Enqueue(new BuyHallTier { Player = me, Wait = true });
             else { Lowest(s, card, out _, out _); StreamControls.Send(runner, StreamOrders.LevelUp(s, d, me, group)); }
             Again();

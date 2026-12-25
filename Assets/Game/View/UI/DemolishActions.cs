@@ -125,6 +125,29 @@ namespace AgeOfVillages.View
             return true;
         }
 
+        /// <summary>Whether the player can take this building down now, planned or finished.</summary>
+        public static bool May(MatchState s, GameDefs d, int player, int buildingId)
+        {
+            return Demolition.CheckCancel(s, d, player, buildingId) == DemolishResult.Ok || Demolition.CheckDemolish(s, d, player, buildingId) == DemolishResult.Ok;
+        }
+
+        /// <summary>"20 wood, 10 gold": what the player gets back for it.</summary>
+        public static string GivesBack(MatchState s, GameDefs d, Building b)
+        {
+            int w, g, st;
+            if (b.Complete) Demolition.DemolishRefund(s, d, b, out w, out g, out st); else Demolition.CancelRefund(s, d, b, out w, out g, out st);
+            return Refund(w, st, g);
+        }
+
+        /// <summary>The Demolish tool's click: cancels a planned building, takes a finished one down. False when it has to stay.</summary>
+        public static bool TearDown(MatchRunner runner, MatchState s, GameDefs d, int player, int buildingId)
+        {
+            if (RightClick(runner, s, d, player, buildingId)) return true;
+            if (Demolition.CheckDemolish(s, d, player, buildingId) != DemolishResult.Ok) return false;
+            runner.Enqueue(new DemolishBuilding { Player = player, BuildingId = buildingId });
+            return true;
+        }
+
         /// <summary>The Delete key on the selected building: cancels a planned one, or presses Demolish on a finished one.</summary>
         public static bool DeleteKey(MatchRunner runner, MatchState s, GameDefs d, int player, int buildingId)
         {
