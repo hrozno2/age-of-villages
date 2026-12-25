@@ -176,9 +176,11 @@ namespace AgeOfVillages.View.Tests
             yield return Pass(1); yield return Pass(1); // the row looks once a tick, before the news of this one
             StringAssert.StartsWith(d.buildings[def].name + " lost: no wood from there", Row);
             Assert.AreEqual("Rebuild", Press);
+            runner.Paused = false; // a paused match takes no building orders
             CoreHudTest.Click(RowButton);
             Assert.IsTrue(place.Active && place.Def == def, "it is in hand");
             place.Cancel();
+            runner.Paused = true;
 
             // The log is closed, counts, opens and closes; a line keeps its button.
             var log = root.Q(EventFeed.LogName); var open = root.Q<Button>("log-open");
