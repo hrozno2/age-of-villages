@@ -42,7 +42,7 @@ namespace AgeOfVillages.View.Tests
             Assert.IsFalse(string.IsNullOrEmpty(root.Q<Label>("hero-intent").text), "an intent in words");
 
             // The intent for each mode, and the respawn count in whole seconds, rounded up.
-            Assert.AreEqual("Pushing the lane", HeroPanel.Intent(new HeroState { Mode = HeroMode.Lane }));
+            Assert.AreEqual("Pushing the trail", HeroPanel.Intent(new HeroState { Mode = HeroMode.Lane }));
             Assert.AreEqual("Fighting", HeroPanel.Intent(new HeroState { Mode = HeroMode.Fight }));
             Assert.AreEqual("Heading home to heal", HeroPanel.Intent(new HeroState { Mode = HeroMode.Retreat }));
             Assert.AreEqual("Guarding the town", HeroPanel.Intent(new HeroState { Mode = HeroMode.Defend }));

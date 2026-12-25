@@ -183,6 +183,16 @@ namespace AgeOfVillages.View
             return null;
         }
 
+        /// <summary>The answer to the player's last press, while its line is bright; else null.</summary>
+        public string Answer
+        {
+            get
+            {
+                for (int i = lines.Count - 1; i >= firstBright; i--) if (lines[i].Key.StartsWith("answer:", StringComparison.Ordinal)) return lines[i].Text;
+                return null;
+            }
+        }
+
         /// <summary>Whether a line with this key is in the list.</summary>
         public static bool Shows(string key) { return Current != null && Current.Find(key) != null; }
 
@@ -263,10 +273,10 @@ namespace AgeOfVillages.View
         }
 
         /// <summary>A line of advice: not red, not something that happened in the match (those keys start with its
-        /// number), not the answer to a click that was refused, not what the game says itself (a save, a battle's goal).</summary>
+        /// number), not the answer to a click, not what the game says itself (a save, a battle's goal).</summary>
         static bool Advice(NewsKind kind, string key)
         {
-            return kind != NewsKind.Red && !string.IsNullOrEmpty(key) && !char.IsDigit(key[0]) && key != "refused" && key != "goal" && !key.StartsWith("save:");
+            return kind != NewsKind.Red && !string.IsNullOrEmpty(key) && !char.IsDigit(key[0]) && key != "refused" && key != "goal" && !key.StartsWith("save:") && !key.StartsWith("answer:");
         }
 
         // The guided first match's own tips keep their own pace (GuideHud) and hold the rest back; other advice waits for

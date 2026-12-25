@@ -21,6 +21,7 @@ namespace AgeOfVillages.View
         PlacementController placement;
         Match boundTo;
         int shownTick = -1, pushed = -1, pushedAt, helpAt;
+        int asked; // the building "Put to work" was pressed for, until the line has said who works there now
         string watched = "", saved = "";
         readonly AttackAlerts attacks = new AttackAlerts(), theirs = new AttackAlerts();
         bool hallSaid, helpSaid;
@@ -33,6 +34,7 @@ namespace AgeOfVillages.View
             saveNote = waveUnits = null;
             boundTo = null;
             watched = saved = "";
+            asked = 0;
         }
 
         /// <summary>Moves the camera over a place.</summary>
@@ -149,7 +151,8 @@ namespace AgeOfVillages.View
                 bool feast = hint == EconSystem.FeastHint;
                 EventFeed.Post(feast ? NewsKind.Brass : NewsKind.Grey, "hint:" + Wordless(hint), hint, feast ? "Feast" : null, feast ? FeastButton.Press : (System.Action)null, "icon-i-lead", Nag);
             }
-            if (!core) Idle(m, p, me);
+            AtWork(m);
+            Idle(m, p, me);
             Paths(m, me);
             Trails(m, p, me);
         }
@@ -167,8 +170,20 @@ namespace AgeOfVillages.View
             }
             if (room == null) return;
             int id = room.Id;
-            EventFeed.Post(NewsKind.Brass, "free", free == 1 ? "1 worker has nothing to do" : free + " workers have nothing to do", "Put to work",
-                () => { if (!Blocked()) runner.Enqueue(new AutoWorkers { Player = me, BuildingId = id }); }, "icon-i-people", Nag);
+            EventFeed.Post(NewsKind.Brass, "free:" + id, free == 1 ? "1 worker has nothing to do" : free + " workers have nothing to do", "Put to work",
+                () => { if (Blocked()) return; runner.Enqueue(new AutoWorkers { Player = me, BuildingId = id }); asked = id; }, "icon-i-people", Nag);
+        }
+
+        // The answer to "Put to work", in the same line, once the order has landed.
+        void AtWork(Match m)
+        {
+            if (asked == 0) return;
+            var b = m.State.Buildings.Find(x => x.Id == asked);
+            if (b == null || b.HandSet) return;
+            asked = 0;
+            string where = m.Defs.buildings[b.Def].name;
+            EventFeed.Post(NewsKind.Grey, "free:" + b.Id, b.Workers == 0 ? "The " + where + " gets the next free people" : b.Workers == 1 ? "1 person now works in the " + where
+                : b.Workers + " people now work in the " + where, null, null, "icon-i-people", float.MaxValue);
         }
 
         // A hero asks which path to ride: the pick opens from here or from its face, never by itself.

@@ -280,6 +280,11 @@ namespace AgeOfVillages.View.Tests
             }
             Assert.IsTrue(asked, "the proposal which trail to send everybody to was shown; the steps were" + seen);
 
+            // The answer to a press is in the row for a moment: the log is closed.
+            StreamControls.AllTo(runner, 0);
+            yield return Pass(1);
+            StringAssert.StartsWith("New soldiers go North.", Row);
+
             var rules = BuildBoard.Rules(d);
             foreach (var b in rules.builds) Assert.IsNotEmpty(rules.answers.Find(a => a.id == b.id)?.text ?? "", b.id + ": what helps against it");
             foreach (var id in new[] { "stable", "range", "sheriff", "watchtower" }) Assert.IsTrue(AgeOfVillages.Sim.Stream.Offered(s, d, DefIndex.Building(d, id), me), id + " is what the answers name");

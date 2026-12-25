@@ -27,7 +27,8 @@ namespace AgeOfVillages.View
     {
         public const string PanelName = "guide";
         // Ticks a tip stays when its task is not done, and the quiet between two tips.
-        const int StayTicks = 450, GapTicks = 450; // 45 s between two tips (owner: fewer, not spam)
+        const int StayTicks = 450;
+        public const int GapTicks = 450; // 45 s between two tips (owner: fewer, not spam)
         /// <summary>The tip on screen (null for none), and the tips shown so far in this match, in order (for tests).</summary>
         public static string Now { get; private set; }
         public static readonly List<string> History = new List<string>();
@@ -154,7 +155,9 @@ namespace AgeOfVillages.View
                 else Say(m);
                 return;
             }
-            if (s.Tick - closedAt < GapTicks) return;
+            // No pause after the first choice: the play style is picked, what now?
+            bool first = History.Count == 1 && History[0] == "welcome" && Done(m, "welcome");
+            if (s.Tick - closedAt < GapTicks && !first) return;
             for (int i = 0; i < tips.Count; i++)
             {
                 if (seen.Contains(tips[i].id) || !Ready(m, tips[i])) continue;
@@ -246,14 +249,13 @@ namespace AgeOfVillages.View
             var s = m.State; var d = m.Defs; int me = runner.HumanPlayer;
             switch (t.id)
             {
-                case "welcome": return s.Tick >= t.amount;
+                case "welcome": case "economy": return s.Tick >= t.amount;
                 // The build board: its Town pair open, and the first time the points buy a perk.
                 case "boardtown": return BuildBoard.CanPickBranch(s, d, me, 0);
                 case "boardperk":
                     if (!BuildBoard.On(s, d) || BuildBoard.PerkCount(s, me) > 0) return false;
                     for (int i = 0; i < BuildBoard.Rules(d).perks.Count; i++) if (BuildBoard.CanPickPerk(s, d, me, i)) return true;
                     return false;
-                case "economy": return Posts(s, d, me, false) > 0;
                 case "trails": subject = FirstPost(s, d, me, true); return subject != 0;
                 case "heroes": return s.Tick >= t.amount;
                 case "neighbour":
@@ -364,14 +366,14 @@ namespace AgeOfVillages.View
         }
 
         // A trail pushed: at least `most` of the town's soldiers at the enemy's next building there, twice theirs.
-        bool Pushed(MatchState s, GameDefs d, int me, int most)
+        public bool Pushed(MatchState s, GameDefs d, int me, int most)
         {
-            int post = FirstPost(s, d, me, true);
+            int post = FirstPost(s, d, me, true), all = StreamOrders.SharedLane(s, StreamOrders.SoldierBuildings(s, me));
             if (post == 0) return false;
             for (int l = 0; l < Lanes.Count(s.Map); l++)
             {
                 var next = Lanes.NextEnemyStructure(s, d, me, l);
-                if (next == null) continue;
+                if (next == null || l == all) continue; // they all go there already
                 var at = Geo.TileCenter(next.Origin);
                 int ours = Near(s, at, me, false);
                 if (ours >= most && ours >= 2 * Near(s, at, me, true)) { lane = l; subject = post; number = ours; return true; }
@@ -407,6 +409,7 @@ namespace AgeOfVillages.View
         {
             var m = runner.Match;
             if (m == null || current < 0) return;
+            if (tips[current].id == "upgrades") { StreamBoard.ShowBuildings(); return; } // its one button levels them all
             Building b = null;
             foreach (var x in m.State.Buildings) if (x.Id == subject) { b = x; break; }
             if (b == null) return;

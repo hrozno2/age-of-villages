@@ -297,6 +297,7 @@
 .fe .fe-versus__side { width: 220px; align-items: center; }
 .fe .fe-versus__emblem { width: 104px; height: 104px; }
 .fe .fe-versus__name { font-size: 16px; -unity-font-style: bold; -unity-text-align: middle-center; color: var(--w-text); white-space: normal; padding: 0; margin: 0; }
+.fe .fe-versus__people { font-size: 16px; -unity-text-align: middle-center; color: var(--w-brass-light); padding: 0; margin: 2px 0 0 0; }
 .fe .fe-versus__vs { font-size: 16px; color: var(--w-dim); padding: 0; margin: 0 8px 40px 8px; }
 .fe .fe-tip { flex-direction: row; align-items: center; margin-top: 20px; padding: 12px 16px; background-color: rgba(0, 0, 0, 0.3); border-radius: 3px; }
 .fe .fe-tip__key { font-size: 14px; -unity-font-style: bold; color: var(--w-dim); padding: 0; margin: 0 16px 0 0; }
@@ -473,7 +474,7 @@
 
 /* Maps and peoples that are not finished yet. */
 .sk-experimental { font-size: 13px; color: #F0B85A; margin: 0; padding: 0; -unity-font-style: bold; white-space: nowrap; }
-.sk-build { flex-direction: row; align-items: center; margin: 0 0 1px 0; }
+.sk-build { flex-direction: row; align-items: center; flex-shrink: 0; margin: 0 0 1px 0; }
 .sk-build__colour { width: 9px; height: 16px; }
 .sk-build > .sk-people__line { margin: 0 0 0 7px; }
 .fe .sk-people .sk-build__name { color: var(--w-text); -unity-font-style: bold; }

@@ -95,6 +95,7 @@ namespace AgeOfVillages.View
                 if (trouble.Call != null && !there) Fill(trouble.Words, trouble.Call, trouble.Defend, trouble.How.Kind);
                 else Fill(trouble.Words, there && !town ? null : trouble.Press, trouble.Go, trouble.How.Kind);
             }
+            else if (EventFeed.Current.Answer != null) Fill(EventFeed.Current.Answer, null, null, NewsKind.Grey);
             else if (ResourceWarning.Urgent) Short();
             else
             {
@@ -161,18 +162,21 @@ namespace AgeOfVillages.View
             if (boundTo != m)
             {
                 boundTo = m; troubles.Clear(); Voice.Reset(); stock = side.Stock.ToArray(); won = side.LegendWon;
-                if (runner.Mission == null && CampaignBattle.Fighting == null) MatchEvents.Current.Post(new MatchEvent { Kind = MatchEventKind.Goal, Side = runner.HumanPlayer, HeroDef = -1, Text = Goal(m.State, runner.HumanPlayer) }); // a lesson and a battle say their own
+                if (OwnGoal()) MatchEvents.Current.Post(new MatchEvent { Kind = MatchEventKind.Goal, Side = runner.HumanPlayer, HeroDef = -1, Text = Goal(m.State, runner.HumanPlayer) });
                 return;
             }
             var r = m.Defs.houseRules.stream;
             for (int i = 0; i < stock.Length; i++)
             {
-                if (side.Stock[i] > stock[i]) EventFeed.Post(NewsKind.Brass, "brew:" + i, "Won: " + r.brews[i].ingredient + ". Make a " + r.brews[i].name + " from it, a strong drink for one hero", "Shop", OpenShop);
+                if (side.Stock[i] > stock[i]) EventFeed.Post(NewsKind.Brass, "0:brew:" + i, "Won: " + r.brews[i].ingredient + ". Make a " + r.brews[i].name + " from it, a strong drink for one hero", "Shop", OpenShop);
                 stock[i] = side.Stock[i];
             }
-            if (side.LegendWon && !won) EventFeed.Post(NewsKind.Brass, "legend", r.legend.name + " is yours to make. Choose the hero who wears it", "Shop", OpenShop);
+            if (side.LegendWon && !won) EventFeed.Post(NewsKind.Brass, "0:legend", r.legend.name + " is yours to make. Choose the hero who wears it", "Shop", OpenShop);
             won = side.LegendWon;
         }
+
+        // A lesson and a campaign battle say their own goal.
+        bool OwnGoal() { return runner.Mission == null && CampaignBattle.Fighting == null; }
 
         /// <summary>How to win, and where on the small map their Town Hall stands.</summary>
         public static string Goal(MatchState s, int me)
