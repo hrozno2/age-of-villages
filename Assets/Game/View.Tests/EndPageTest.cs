@@ -67,7 +67,7 @@ namespace AgeOfVillages.View.Tests
             for (int i = each; i < ours.Count; i++) ours[i].Hp = 0;
             for (int i = each; i < theirs.Count; i++) theirs[i].Hp = 0;
             runner.DebugFastForward(1);
-            yield return Page("Sundown: at 12:00 both towns had " + each + " trail towers standing. Your towers and Town Hall had ", "2-sundown"); // the longest one
+            yield return Page("Sundown: at 12:00 both towns had " + each + " trail towers standing. Health left with the Town Hall: you ", "2-sundown"); // the longest one
             ours[0].Hp = 0;
             Assert.AreEqual("Sundown: at 12:00 you had " + (each - 1) + (each == 2 ? " trail tower" : " trail towers") + " standing, they had " + each + ".", EndPage.Headline(s, d, 0));
             ours[0].Hp = oneMore;

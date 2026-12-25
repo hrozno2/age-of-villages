@@ -39,8 +39,8 @@ namespace AgeOfVillages.View
         {
             int ours = LaneSystem.Towers(s, d, me), theirs = LaneSystem.Towers(s, d, them);
             if (ours != theirs) return "Sundown: at " + at + " you had " + Count(ours, "trail tower", "trail towers") + " standing, they had " + Number(theirs) + ".";
-            return "Sundown: at " + at + " both towns had " + Count(ours, "trail tower", "trail towers") + " standing. Your towers and Town Hall had "
-                + Number(LaneSystem.StructureHealth(s, me, d)) + " health left, theirs " + Number(LaneSystem.StructureHealth(s, them, d)) + ".";
+            return "Sundown: at " + at + " both towns had " + Count(ours, "trail tower", "trail towers") + " standing. Health left with the Town Hall: you "
+                + Number(LaneSystem.StructureHealth(s, me, d)) + ", they " + Number(LaneSystem.StructureHealth(s, them, d)) + ".";
         }
 
         public static void Show(VisualElement page, MatchState s, GameDefs d, int me)
