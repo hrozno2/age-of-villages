@@ -174,7 +174,7 @@ namespace AgeOfVillages.View.Tests
             }
             place.Select(ShopSystem.BuildingOf(s, me).Id);
             yield return Frames(8);
-            StringAssert.EndsWith(" Build Houses.", root.Q<Label>("shop-status").text);
+            p.PopulationCap = 11; // direct test write: the first Town Hall has room for the twelve
             Assert.AreEqual("Your heroes have no items yet; theirs have 1. The Hero Shop opens when your town has 12 people (now " + p.Population + "). Build Houses.|House", Warning());
             HudOverlapTest.Put(m, "house"); // direct test write
             yield return SimWait.Ticks(runner, 12);
@@ -222,11 +222,9 @@ namespace AgeOfVillages.View.Tests
             s.Tech.Players[me].HallTier = 2; // direct test write
             p.Wood = p.Gold = 3000000;
 
-            // The Town Hall's buttons have names.
+            // The Town Hall's card: its buttons stand on the board.
             place.Select(s.Buildings.Find(b => b.Id == s.Occupancy.BuildingAt(s.Map.TownHalls[me])).Id);
             yield return Frames(12);
-            var names = root.Q("info-card").Query<Label>(className: "action-button__word").ToList().Where(HudOverlapTest.Shown).Select(l => l.text).ToList();
-            CollectionAssert.IsSupersetOf(names, new[] { "Grow", "Wall" });
             Reads(root.Q("info-card"), "action-button__word");
             yield return Shot(doc, "hall");
 

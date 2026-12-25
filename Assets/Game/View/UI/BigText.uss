@@ -44,7 +44,7 @@
 
 /* A building's card has no room for three columns: its name and state at the left, beside them what it can do, and
    under that its workers and numbers. */
-.big-text .hud--core #building-slot > #info-card { flex-direction: column; min-height: 136px; padding-left: 210px; }
+.big-text .hud--core #building-slot > #info-card { flex-direction: column; min-height: 178px; padding-left: 210px; }
 .big-text .hud--core #building-slot > #info-card.info-card--group { flex-direction: row; min-height: 0; padding-left: 12px; }
 .big-text .hud--core #building-slot .info-side { position: absolute; left: 0; top: 0; }
 .big-text .hud--core #building-slot .info-card__rule { display: none; }

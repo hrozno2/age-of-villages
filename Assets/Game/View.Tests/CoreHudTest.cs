@@ -254,8 +254,8 @@ namespace AgeOfVillages.View.Tests
                 for (int f = 0; f < 120 && !button.ClassListContains(BuildBoardHud.BrightClass); f++) yield return null;
                 yield return Shot(hudDoc, "build-board-bar-" + Tag, 1366, 768);
 
-                // The enemy's bot picks at once; ours is another, so the two towns differ.
-                for (int i = 0; i < 50 && BuildBoard.BuildOf(s, them) < 0; i++) yield return SimWait.Ticks(runner, 5);
+                // The enemy's bot picks at minute two (pace.botStyleTicks); ours is another, so the two towns differ.
+                for (int i = 0; i < 50 && BuildBoard.BuildOf(s, them) < 0; i++) { runner.DebugFastForward(50); yield return null; }
                 int theirs = BuildBoard.BuildOf(s, them);
                 Assert.GreaterOrEqual(theirs, 0, "the bot picked its build");
                 int build = Enumerable.Range(0, BuildBoard.Rules(d).builds.Count).First(i => i != theirs && BuildBoard.Offers(s, d, me, i));
@@ -501,6 +501,8 @@ namespace AgeOfVillages.View.Tests
             var p = s.Players[me];
             int marketDef = DefIndex.Building(d, MarketSystem.MarketId);
             p.Wood = p.Gold = 2000 * 1000; // direct test write: the town can pay
+            s.Tech.Players[me].HallTier = 2; // direct test write: the Marketplace opens there
+            yield return SimWait.Ticks(runner, 12);
             Building market = null;
             yield return BuySectionTest.Build(runner, MarketSystem.MarketId, b => market = b, b => b.Complete && b.Workers > 0);
             Object.FindAnyObjectByType<PlacementController>().Select(market.Id);
@@ -662,7 +664,7 @@ namespace AgeOfVillages.View.Tests
             float edge = log.contentViewport.worldBound.yMin;
             foreach (var line in log.Query(className: "news--log").ToList())
                 Assert.IsFalse(line.worldBound.yMin < edge - 1f && line.worldBound.yMax > edge + 1f, "no line of the log is cut at its top edge");
-            var bar = root.Q("build-buttons"); var shownButtons = bar.Children().Where(b => HudOverlapTest.Shown(b)).ToList();
+            var bar = root.Q("build-buttons"); var shownButtons = bar.Children().Where(b => b is Button && HudOverlapTest.Shown(b)).ToList();
             foreach (var b in shownButtons) Assert.LessOrEqual(b.worldBound.width, 118f, b.name + " is not stretched to fill the row");
             Assert.LessOrEqual(shownButtons.Last().worldBound.xMax, bar.worldBound.xMax + 1f, "and a full tab still fits");
             var t0 = root.Q("roster-tile-0").worldBound; var t1 = root.Q("roster-tile-1").worldBound;
