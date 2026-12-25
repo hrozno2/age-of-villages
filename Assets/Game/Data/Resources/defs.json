@@ -3008,7 +3008,9 @@
         {"id": "grove", "tab": "helps", "does": "Heals your soldiers beside it. It grows by itself.",
          "use": "Works for soldiers on a trail. Enemies that pass attack it."},
         {"id": "watchtower", "tab": "defends", "does": "Shoots enemies that come into its circle.",
-         "use": "Put it where a trail comes into town."}
+         "use": "Put it where a trail comes into town."},
+        {"id": "gatlingtower", "tab": "defends", "does": "Fires without a pause: best against crowds of soldiers, weak against heroes.", "use": "Put it where the most soldiers come."},
+        {"id": "sharpshootertower", "tab": "defends", "does": "Shoots very far, and at heroes first. Slow against soldiers.", "use": "Put it where enemy heroes come."}
       ],
       "buildings": ["house", "homestead", "lumbercamp", "mine", "sheriff", "range", "stable", "teslaworkshop", "smithy", "saloon", "market", "watchtower", "depot", "bathhouse", "livery", "powderhouse"],
       "rewardPercent": 30,
@@ -3019,6 +3021,30 @@
       "allWaitTicks": 1200,
       "botAllFromTick": 3000,
       "noonTicks": 4800,
+      "lines": [
+        {"id": "hall", "name": "Town Hall", "buildings": ["townhall"], "gains": []},
+        {"id": "homes", "name": "Homes", "buildings": ["house", "saloon", "market"], "wood": [250, 450], "gold": [60, 120], "gains": ["hold and bring more", "hold and bring more"]},
+        {"id": "camps", "name": "Camps", "buildings": ["homestead", "lumbercamp", "mine", "depot", "grove"], "wood": [200, 400], "gold": [60, 120], "gains": ["+25%, Homesteads +50%", "+25%, Homesteads +50%"]},
+        {"id": "herohouses", "name": "Hero houses", "buildings": ["bathhouse", "livery", "powderhouse"], "wood": [150, 250], "gold": [150, 250], "gains": ["stronger, and ready sooner", "stronger, and ready sooner"]},
+        {"id": "deputies", "name": "Deputies", "buildings": ["sheriff"], "percent": [150, 300], "gains": ["+40% health and damage", "+40% health and damage"]},
+        {"id": "gunslingers", "name": "Gunslingers", "buildings": ["range"], "percent": [150, 300], "gains": ["+40% health and damage", "+40% health and damage"]},
+        {"id": "riders", "name": "Riders", "buildings": ["stable"], "percent": [150, 300], "gains": ["+40% health and damage", "+40% health and damage"]},
+        {"id": "sparkers", "name": "Sparkers", "buildings": ["teslaworkshop"], "percent": [150, 300], "gains": ["+40% health and damage", "+40% health and damage"]},
+        {"id": "medics", "name": "Medics", "buildings": ["church"], "percent": [150, 300], "gains": ["+40% health and damage", "+40% health and damage"]},
+        {"id": "hawkers", "name": "Hawkers", "buildings": ["hawkhouse"], "percent": [150, 300], "gains": ["+40% health and damage", "+40% health and damage"]},
+        {"id": "ironwagons", "name": "Iron Wagons", "buildings": ["wagonworks"], "percent": [150, 300], "gains": ["+40% health and damage", "+40% health and damage"]},
+        {"id": "airships", "name": "Airships", "buildings": ["skydock"], "percent": [150, 300], "gains": ["+40% health and damage", "+40% health and damage"]},
+        {"id": "ammomules", "name": "Ammo Mules", "buildings": ["cartridgeworks"], "percent": [150, 300], "gains": ["+40% health and damage", "+40% health and damage"]},
+        {"id": "tonicsellers", "name": "Tonic Sellers", "buildings": ["tonicshop"], "percent": [150, 300], "gains": ["+40% health and damage", "+40% health and damage"]},
+        {"id": "gatlingwagons", "name": "Gatling Wagons", "buildings": ["gunworks"], "percent": [150, 300], "gains": ["+40% health and damage", "+40% health and damage"]},
+        {"id": "fieldcannons", "name": "Field Cannons", "buildings": ["foundry"], "percent": [150, 300], "gains": ["+40% health and damage", "+40% health and damage"]},
+        {"id": "brawlers", "name": "Brawlers", "buildings": ["brawlpit"], "percent": [150, 300], "gains": ["+40% health and damage", "+40% health and damage"]},
+        {"id": "longrifles", "name": "Long Rifles", "buildings": ["riflelodge"], "percent": [150, 300], "gains": ["+40% health and damage", "+40% health and damage"]},
+        {"id": "train", "name": "Railroad", "buildings": ["railstation"], "gains": []},
+        {"id": "smithy", "name": "Smithy", "buildings": ["smithy"], "percent": [150, 300], "gains": ["all fighters +15% health and damage", "all fighters +15% health and damage"]},
+        {"id": "towers", "name": "Towers", "buildings": ["watchtower", "gatlingtower", "sharpshootertower"], "percent": [300, 600], "gains": ["+45% damage, +15% range, +30% health", "+45% damage, +60% health"]},
+        {"id": "wall", "name": "Town Wall", "buildings": ["wall", "gate"], "gains": ["Thicker, and it covers those inside", "Thicker, reaches further, repairs cost less"]}
+      ],
       "pace": {
         "openingTicks": 3600, "everyTicks": 72, "perBuilding": 7, "kindPercent": 200, "campPercent": 0,
         "botAllFromTick": 7200, "allTicks": 600, "allWaitTicks": 3000,
@@ -3030,12 +3056,12 @@
         "hallWood": [0, 300, 800], "hallGold": [0, 375, 1000], "botStyleTicks": 1200, "botSaveTierTicks": [0, 4200, 9600]
       },
       "upgrades": [
-        {"id": "gunnery1", "name": "Gunnery I", "school": "", "unit": "", "stat": "towerDamage", "percent": 20, "costWood": 100, "costGold": 120, "ticks": 450, "needsLevel": 2, "after": "", "text": "Your towers hit harder: +20%"},
-        {"id": "gunnery2", "name": "Gunnery II", "school": "", "unit": "", "stat": "towerDamage", "percent": 20, "costWood": 160, "costGold": 200, "ticks": 600, "needsLevel": 2, "after": "gunnery1", "text": "Your towers hit harder: +20% more"},
-        {"id": "spyglasses", "name": "Spyglasses", "school": "", "unit": "", "stat": "towerRange", "percent": 15, "costWood": 120, "costGold": 140, "ticks": 450, "needsLevel": 2, "after": "", "text": "Your towers shoot farther: +15% range"},
-        {"id": "braces", "name": "Iron Braces", "school": "", "unit": "", "stat": "towerHp", "percent": 30, "costWood": 140, "costGold": 120, "ticks": 450, "needsLevel": 2, "after": "", "text": "Your towers hold out longer: +30% health"},
-        {"id": "masonry", "name": "Masonry", "school": "", "unit": "", "stat": "wallHp", "percent": 35, "costWood": 160, "costGold": 120, "ticks": 450, "needsLevel": 2, "after": "", "text": "The town wall holds out longer: +35% health"},
-        {"id": "repaircrews", "name": "Repair Crews", "school": "", "unit": "", "stat": "repair", "percent": 40, "costWood": 120, "costGold": 100, "ticks": 450, "needsLevel": 2, "after": "", "text": "Tower repairs mend 40% more; wall repairs cost 40% less"}
+        {"id": "gunnery1", "name": "Gunnery I", "stat": "towerDamage", "percent": 20, "line": "towers", "level": 2},
+        {"id": "gunnery2", "name": "Gunnery II", "stat": "towerDamage", "percent": 20, "line": "towers", "level": 3},
+        {"id": "spyglasses", "name": "Spyglasses", "stat": "towerRange", "percent": 15, "line": "towers", "level": 2},
+        {"id": "braces", "name": "Iron Braces", "stat": "towerHp", "percent": 30, "line": "towers", "level": 3},
+        {"id": "masonry", "name": "Masonry", "stat": "wallHp", "percent": 35, "line": "wall", "level": 2},
+        {"id": "repaircrews", "name": "Repair Crews", "stat": "repair", "percent": 40, "line": "wall", "level": 3}
       ],
       "kinds": [
         {"unit": "deputy", "school": "body", "everyTicks": 0, "help": "", "flies": false, "heroes": ["tank"], "text": "Defender: tough, holds the trail. Helps your tank.", "look": ""},
@@ -3488,7 +3514,7 @@
         {"id": "heroes", "amount": 1500, "title": "Your heroes", "text": "They fight on their own; you give no orders. Help them with soldiers on their trail and gear from the Hero Shop."},
         {"id": "neighbour", "amount": 1200, "title": "Good neighbours", "text": "Some buildings help each other when they touch. Pick the Smithy, look for the gold tiles and put it against your {building}: its soldiers hit much harder."},
         {"id": "raid", "amount": 6, "title": "Riders coming", "text": "{count} enemy soldiers are at your tower on the {trail}. Send soldiers down that trail, or build a tower from the Town tab."},
-        {"id": "upgrades", "amount": 250, "title": "Spend that gold", "text": "Press {key:board} and level up all your buildings with one click. Each level makes their soldiers {percent}% stronger."},
+        {"id": "upgrades", "amount": 250, "title": "Spend that gold", "text": "Press {key:board}: the town board raises every building. One press raises all of a kind, and each level makes its soldiers {percent}% stronger."},
         {"id": "shop", "amount": 250, "title": "Gear for a hero", "text": "{hero} needs gear. The Hero Shop makes it by itself; click an item there to have it made next."},
         {"id": "brew", "amount": 0, "title": "A strong drink", "text": "You cleared a camp and won what a strong drink is made of. Open the Hero Shop, make it and choose the hero who drinks it."},
         {"id": "bugle", "amount": 8, "title": "All here", "text": "You are winning the {trail}. Click a soldier building and press All here: every new soldier goes there for {seconds} seconds."},

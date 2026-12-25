@@ -238,7 +238,7 @@ namespace AgeOfVillages.View
                 new RuckusHud(), // the core game: the Orcs' meter, and each people's one tip (before the next steps, so it gets its turn)
                 new StreamHud(), // the core game: the next step, with a button
                 new GuideHud(), // the tutorial: the deputy's tips in a guided core-game match
-                new StreamControls(), new StreamBoard(), // the core game: one trail for all, a group's card, the town board
+                new StreamControls(), new StreamBoard(), new TowerChoice(), // the core game: one trail for all, a group's card, the town board, a tower's kind
                 new BuildBoardHud(), // the core game: the build board and its glowing button (owner, 24 Dec)
                 new DeepRacesHud(), // the core game: the Glacians' gallery, the Hag Covens' bargains
                 new PriorityMarks(), // the core game: a star over the buildings marked Priority (owner, 24 Dec)
@@ -438,11 +438,12 @@ namespace AgeOfVillages.View
             infoModifiers.EnableInClassList("neighbours", Stream.On(s) && mods.Length > 0);
         }
 
-        // The core game: a tower's armor and magic resist, and those of the soldier a building sends, under its name.
+        // The core game: what the building does and whom it helps, a tower's armor and magic resist, and those of the soldier a building sends.
         static string CoreCard(GameDefs d, BuildingDef def)
         {
             var own = CoreStats.Building(d, def.id);
-            string text = own != null ? "\n" + CoreStats.Resists(own) : "";
+            var about = BuildBoard.About(d, def.id);
+            string text = (about != null ? "\n" + about.does + " " + about.use : "") + (own != null ? "\n" + CoreStats.Resists(own) : "");
             int u = string.IsNullOrEmpty(def.unlocksUnit) ? -1 : DefIndex.Unit(d, def.unlocksUnit);
             if (u < 0) return text;
             var unit = d.units[u];

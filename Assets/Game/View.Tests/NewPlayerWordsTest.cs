@@ -107,7 +107,7 @@ namespace AgeOfVillages.View.Tests
             // The Town Hall is the board's first row, with its price; the shop open, and the hero's card, both with a play style.
             StreamBoard.SetOpen(true);
             for (int f = 0; f < 12; f++) yield return null;
-            Assert.IsTrue(HudOverlapTest.Shown(root.Q("board-hall-up")));
+            Assert.IsTrue(HudOverlapTest.Shown(root.Q("board-line-hall")));
             yield return Shot("board");
             StreamBoard.SetOpen(false);
             place.Select(ShopSystem.BuildingOf(s, me).Id);

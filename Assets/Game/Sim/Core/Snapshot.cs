@@ -44,7 +44,7 @@ namespace AgeOfVillages.Sim
     public static class DefList
     {
         public const string Building = "b", Unit = "u", Hero = "h", Item = "i", Research = "r", Focus = "f", Comp = "c",
-            CampKind = "k", CampUnit = "m", Personality = "p", Upgrade = "g", Build = "d", Perk = "e";
+            CampKind = "k", CampUnit = "m", Personality = "p", Upgrade = "g", Build = "d", Perk = "e", Line = "l";
 
         internal static string Path(string alias)
         {
@@ -63,6 +63,7 @@ namespace AgeOfVillages.Sim
                 case Upgrade: return "houseRules.stream.upgrades";
                 case Build: return "houseRules.stream.board.builds";
                 case Perk: return "houseRules.stream.board.perks";
+                case Line: return "houseRules.stream.lines";
                 default: return null;
             }
         }
@@ -400,7 +401,10 @@ namespace AgeOfVillages.Sim
             var rules = d.houseRules.stream;
             int builds = rules.board != null && rules.board.builds != null ? rules.board.builds.Count : 0, perks = rules.board != null && rules.board.perks != null ? rules.board.perks.Count : 0;
             int cards = rules.squad != null && rules.squad.cards != null ? rules.squad.cards.Count : 0, brews = rules.brews.Count;
-            int gone = st.BoardPerks.RemoveAll(x => x % 1000 >= perks) + st.Upgraded.RemoveAll(x => x % 1000 >= rules.upgrades.Count) + st.Researching.RemoveAll(j => j.Upgrade >= rules.upgrades.Count);
+            int gone = st.BoardPerks.RemoveAll(x => x % 1000 >= perks) + st.Upgraded.RemoveAll(x => x % 1000 >= rules.upgrades.Count);
+            foreach (var j in st.Researching) if (j.Upgrade < rules.upgrades.Count) st.Upgraded.Add(j.Player * 1000 + j.Upgrade); // paid for: done
+            st.Researching.Clear();
+            TownLines.FromBuildings(s);
             for (int p = 0; p < s.Players.Length; p++)
             {
                 if (st.BoardPick[p] >= builds) { st.BoardPick[p] = st.BoardTown[p] = st.BoardBoom[p] = -1; gone++; }

@@ -18,6 +18,7 @@ namespace AgeOfVillages.Sim
         internal static void StartLevel(MatchState s, GameDefs d, int buildingId)
         {
             var b = TownTech.Find(s, buildingId);
+            if (s.Tech.LineOf != null) { TownLines.Start(s, d, b.Owner, TownLines.LineOf(s, b.Def)); return; }
             int level = TownTech.Level(s, b) + 1;
             Start(s, b, TechJob.Level, level, TownTech.LevelPrice(d, b.Def, level));
         }

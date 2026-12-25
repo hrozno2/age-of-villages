@@ -44,38 +44,23 @@ namespace AgeOfVillages.View.Tests
             s.Players[me].Gold = 0; // direct test write: the town's shop orders nothing by itself meanwhile
             yield return SimWait.Ticks(runner, 3);
 
-            // Two buildings with the same buttons: the second takes the first one's, and they speak of the second.
+            // Two buildings of one line.
             var two = StreamOrders.SoldierBuildings(s, me).GroupBy(id => s.Buildings.Find(b => b.Id == id).Def).First(g => g.Count() > 1).Take(2).ToArray();
             runner.Enqueue(new SetBuildingLane { Player = me, BuildingId = two[0], Lane = 0 });
             runner.Enqueue(new SetBuildingLane { Player = me, BuildingId = two[1], Lane = 1 });
             yield return SimWait.Ticks(runner, 2);
-            placement.Select(two[0]);
-            yield return null; yield return null;
-            var north = root.Q<Button>("send-lane-0"); var middle = root.Q<Button>("send-lane-1");
-            Assert.IsTrue(north.ClassListContains("done"), "the first building's own trail is marked");
-            placement.Select(two[1]);
-            yield return null; yield return null;
-            Assert.AreSame(north, root.Q<Button>("send-lane-0"), "the buttons are kept");
-            Assert.IsFalse(north.ClassListContains("done"), "the first building's trail is not the second's");
-            Assert.IsTrue(middle.ClassListContains("done"), "the second building's own trail is marked");
-            Press(north);
-            yield return SimWait.Ticks(runner, 3);
-            Assert.AreEqual(0, Stream.LaneOf(s, two[1]), "a kept button orders the selected building");
-
             // The town board's rows: a building that is gone leaves its row to the next one.
             placement.Select(0);
             StreamBoard.SetOpen(true);
             yield return null; yield return null;
+            Press(root.Q<Button>("board-trail-" + TownLines.List(d)[TownLines.LineOf(s, s.Buildings.Find(b => b.Id == two[0]).Def)].id));
+            yield return null; yield return null;
+            Assert.IsTrue(root.Q<Button>("board-trail-" + two[0] + "-0").ClassListContains("current"), "its own trail is lit");
             s.Buildings.Find(b => b.Id == two[0]).Hp = 0; // direct test write: the first one falls
             yield return SimWait.Ticks(runner, 7);
-            Assert.IsNull(root.Q("board-row-" + two[0]), "no row for a building that fell");
-            foreach (int id in StreamOrders.SoldierBuildings(s, me))
-            {
-                var b = s.Buildings.Find(x => x.Id == id);
-                Assert.AreEqual(d.buildings[b.Def].name + "  Lv " + TownTech.Level(s, b), root.Q("board-row-" + id).Q<Label>().text);
-                Assert.IsTrue(root.Q<Button>("board-trail-" + id + "-" + System.Math.Min(3, Stream.LaneOf(s, id))).ClassListContains("current"), "its own trail is lit");
-            }
-            Press(root.Q<Button>("board-trail-" + two[1] + "-2"));
+            Assert.IsFalse(root.Query<Button>("board-trail-" + two[0] + "-0").ToList().Any(HudOverlapTest.Shown), "no row for a building that fell");
+            string own = "board-trail-" + (root.Q<Button>("board-trail-" + two[1] + "-2") != null ? two[1].ToString() : TownLines.List(d)[TownLines.LineOf(s, s.Buildings.Find(b => b.Id == two[1]).Def)].id) + "-2"; // the last one left has the line's own row
+            Press(root.Q<Button>(own));
             yield return SimWait.Ticks(runner, 3);
             Assert.AreEqual(2, Stream.LaneOf(s, two[1]), "a kept row orders its own building");
             StreamBoard.SetOpen(false);

@@ -108,7 +108,7 @@ namespace AgeOfVillages.View
                 if (page.Kind == "building") Facts(e);
                 if (page.id == "helps") Pairs(e);
                 if (page.id == "townboard")
-                    foreach (var u in r.upgrades) e.Say("upgrade", u.name, u.text, u.costWood, u.costGold);
+                    foreach (var l in r.lines.Where(l => l.gains.Count > 0)) e.Say(l.buildings[0], l.name, "Level 2: " + l.gains[0] + ". Level 3: " + l.gains[1] + ".");
             }
             else { if (page.text.Length > 0) e.text = page.text; if (page.plan.good.Length > 0) e.plan = page.plan; }
             e.Lead("See also", page.links);
@@ -164,7 +164,8 @@ namespace AgeOfVillages.View
             e.Know("Opens", Opens(def));
             if (id == r.groves.building) e.Know("Only for", RaceName(r.groves.race));
             if (r.deep.gallery.without.Contains(id)) e.Know("Not for", RaceName(r.deep.gallery.race));
-            e.Know("Better", !string.IsNullOrEmpty(b.unlocksUnit) || b.towerDamage > 0 || r.workshops.Exists(w => w.id == id) ? "On the Town board" : "Click it in your town");
+            var line = r.lines.Find(l => l.buildings.Contains(id) && l.gains.Count > 0);
+            if (line != null) e.Know("Better", "On the Town board: " + line.name);
         }
 
         string Opens(int def)
@@ -362,7 +363,6 @@ namespace AgeOfVillages.View
                 case "perkcost": return r.board.perkCost.ToString();
                 case "perkmost": return r.board.perkMost.ToString();
                 case "perbuilding": return r.perBuilding.ToString();
-                case "levelpercent": return r.levelPercent.ToString();
                 case "captain": return r.captainPercent.ToString();
                 case "bounty": return d.rules.towerBountyGold.ToString();
                 case "gates": return Minute(r.pace.openingTicks);

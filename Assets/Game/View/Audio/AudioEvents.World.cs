@@ -17,7 +17,7 @@ namespace AgeOfVillages.View
         int[] tiers = new int[0], calls = new int[0], carried = new int[0], points = new int[0], powers = new int[0];
         bool[] roaring = new bool[0];
         int[] siteSoundAt = new int[0];
-        int researchSeen, fortSeen, mapSeen, rulesSeen, strikesSeen;
+        int researchSeen, raisedSeen, fortSeen, mapSeen, rulesSeen, strikesSeen;
         int shortageAt = Never, towerAlertAt = Never;
 
         void ResetWorld(Match m)
@@ -42,7 +42,7 @@ namespace AgeOfVillages.View
             for (int i = 0; i < points.Length; i++) points[i] = s.Points[i].Owner;
             siteSoundAt = new int[s.Lane.Events.Sites.Length];
             for (int i = 0; i < siteSoundAt.Length; i++) siteSoundAt[i] = Never;
-            researchSeen = ResearchDone(s);
+            researchSeen = ResearchDone(s); raisedSeen = LinesRaised(s);
             fortSeen = s.Fort.Total; mapSeen = s.Lane.Events.Total;
             rulesSeen = s.HouseRules.Total; strikesSeen = s.Storm.Total;
             shortageAt = towerAlertAt = Never;
@@ -142,6 +142,15 @@ namespace AgeOfVillages.View
             }
         }
 
+        // The core game: levels of the player's lines on the town board.
+        int LinesRaised(MatchState s)
+        {
+            var of = s.Tech != null ? s.Tech.Players[HumanPlayer].Raised : null;
+            int n = 0;
+            if (of != null) foreach (int r in of) n += r;
+            return n;
+        }
+
         void CollectWorld(Match m, List<AudioEvent> into)
         {
             var s = m.State; var d = m.Defs;
@@ -156,6 +165,9 @@ namespace AgeOfVillages.View
                     if (t.Level > was && buildings.TryGetValue(t.BuildingId, out var b)) Add(into, Sound.Raised, b.Pos, false, t.BuildingId);
                     if (t.Level != was) levels[t.BuildingId] = t.Level;
                 }
+            int raised = LinesRaised(s);
+            if (raised > raisedSeen) Add(into, Sound.Raised, Vector3.zero, true, 3199);
+            raisedSeen = raised;
             int research = ResearchDone(s);
             if (research > researchSeen) Add(into, Sound.Research, Vector3.zero, true, 3200);
             researchSeen = research;

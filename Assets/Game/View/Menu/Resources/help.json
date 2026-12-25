@@ -68,9 +68,9 @@
       "links": ["townboard", "building:townhall", "styles"]
     },
     {
-      "id": "townboard", "category": "defence", "icon": "board", "name": "Town board", "brief": "Make towers and soldiers stronger",
-      "text": "Press {key:board}. Here you pay to make your soldier buildings, your towers and the Town Wall stronger. A building can reach level {boomtown}, but never a higher level than your Town Hall.",
-      "use": "Each level of a soldier building makes its soldiers {levelpercent}% stronger. The Upgrades page is for your towers and the wall. The town works on one upgrade at a time.",
+      "id": "townboard", "category": "defence", "icon": "board", "name": "Town board", "brief": "Upgrade soldiers, towers and all else",
+      "text": "Press {key:board}. Here you make your whole town better. One click raises all buildings of a line, also those you build later. A line can reach level {boomtown}, but never a higher level than your Town Hall.",
+      "use": "Upgrade the soldiers you send most, then the Smithy. When enemies reach your towers, upgrade the towers. Buy all I can pay does it in one click, cheapest first.",
       "links": ["building:townhall", "building:smithy", "building:watchtower"]
     },
     {

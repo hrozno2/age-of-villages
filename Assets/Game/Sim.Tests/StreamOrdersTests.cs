@@ -57,51 +57,5 @@ namespace AgeOfVillages.Sim.Tests
             Send(m, StreamOrders.SetLane(m.State, 0, mine, Lanes.Count(m.State.Map)));
             Assert.AreEqual(Lanes.Count(m.State.Map), StreamOrders.SharedLane(m.State, mine), "or all split");
         }
-
-        [Test]
-        public void AGroupLevelsAsFarAsTheStockGoesCheapestFirst()
-        {
-            var m = New();
-            Rich(m);
-            var ids = new[] { Put(m, 0, "stable"), Put(m, 0, "sheriff"), Put(m, 0, "range") }.Select(x => x.Id).ToList();
-            m.State.Tech.Players[0].HallTier = 3;
-            Run(m, 30);
-            foreach (int id in ids) Assert.AreEqual(TechResult.Ok, TownTech.CheckLevel(m.State, m.Defs, 0, id), "staffed and ready");
-            var prices = ids.ToDictionary(id => id, id => StreamOrders.LevelPrice(m.State, m.Defs, 0, id));
-            var order = ids.OrderBy(id => prices[id].Wood + prices[id].Gold).ToList();
-            var p = m.State.Players[0];
-            // Enough for the two cheapest, not for all three.
-            p.Wood = (prices[order[0]].Wood + prices[order[1]].Wood) * 1000;
-            p.Gold = (prices[order[0]].Gold + prices[order[1]].Gold) * 1000;
-            Assume.That(p.Wood < (prices[order[0]].Wood + prices[order[1]].Wood + prices[order[2]].Wood) * 1000L || p.Gold < (prices[order[0]].Gold + prices[order[1]].Gold + prices[order[2]].Gold) * 1000L);
-            var list = StreamOrders.LevelUp(m.State, m.Defs, 0, ids);
-            CollectionAssert.AreEqual(new[] { order[0], order[1] }, list.Cast<BuyLevel>().Select(x => x.BuildingId));
-            Send(m, list);
-            Assert.AreEqual(TechJob.Level, TownTech.Entry(m.State, order[0]).Job);
-            Assert.AreEqual(TechJob.Level, TownTech.Entry(m.State, order[1]).Job);
-            Assert.IsTrue(TownTech.Entry(m.State, order[2]) == null || TownTech.Entry(m.State, order[2]).Job == TechJob.None, "the dearest waits");
-            Assert.AreEqual(0, p.Wood / 1000); Assert.AreEqual(0, p.Gold / 1000);
-            Assert.IsEmpty(StreamOrders.LevelUp(m.State, m.Defs, 0, ids), "busy and broke: nothing more");
-        }
-
-        [Test]
-        public void AnUpgradeNeedsTheTownHallsSecondLevelAndGoesOneAtATime()
-        {
-            var m = New();
-            Rich(m);
-            m.State.Tech.Players[0].HallTier = 1;
-            var ups = m.Defs.houseRules.stream.upgrades;
-            int gunnery = ups.FindIndex(u => u.id == "gunnery1"), braces = ups.FindIndex(u => u.id == "braces");
-            Assert.AreEqual(UpgradeResult.NeedsLevel, StreamUpgrades.Check(m.State, m.Defs, 0, gunnery));
-            m.State.Tech.Players[0].HallTier = 2;
-            int wood = m.State.Players[0].Wood;
-            Send(m, new Command[] { new BuyUpgrade { Player = 0, Upgrade = gunnery }, new BuyUpgrade { Player = 0, Upgrade = braces } });
-            Assert.AreEqual(UpgradeResult.Busy, StreamUpgrades.Check(m.State, m.Defs, 0, braces));
-            Assert.AreEqual(1, m.State.HouseRules.Researching.Count);
-            Assert.Less(wood - m.State.Players[0].Wood, (ups[gunnery].costWood + ups[braces].costWood) * 1000, "the second one was not paid for");
-            Run(m, ups[gunnery].ticks + 2);
-            Assert.IsTrue(StreamUpgrades.Done(m.State, 0, gunnery));
-            Assert.AreEqual(UpgradeResult.Ok, StreamUpgrades.Check(m.State, m.Defs, 0, braces), "free again");
-        }
     }
 }

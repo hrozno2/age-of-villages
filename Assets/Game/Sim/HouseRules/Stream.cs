@@ -37,6 +37,9 @@ namespace AgeOfVillages.Sim
         // The kinds of soldiers and their helpers (see StreamKinds).
         public List<StreamKind> kinds;
         public List<StreamUpgrade> upgrades;
+        /// <summary>The town board's lines, and the line of each building def (-1 for none).</summary>
+        public List<TownLine> lines;
+        [NonSerialized] internal int[] lineOf;
         [NonSerialized] internal StreamKind[] byUnit;
         public List<StreamWorkshop> workshops;
         /// <summary>Range from which a shot reaches what flies; how often helpers help, how far, what each gives a hero (percent damage) and the most.</summary>
@@ -375,7 +378,7 @@ namespace AgeOfVillages.Sim
                 if (mark.On) b.HandSet = false; // an unstaffed shop marked Priority takes its people now
                 return true;
             }
-            if (StreamSpoils.Apply(s, d, c) || StreamUpgrades.Apply(s, d, c) || StreamPlaces.Apply(s, d, c) || StreamSquadPath.Apply(s, d, c) || BuildBoard.Apply(s, d, c) || StreamRaces.Apply(s, d, c)) return true;
+            if (StreamSpoils.Apply(s, d, c) || StreamPlaces.Apply(s, d, c) || StreamSquadPath.Apply(s, d, c) || BuildBoard.Apply(s, d, c) || StreamRaces.Apply(s, d, c)) return true;
             if (!(c is SendAll all)) return false;
             if (!On(s) || all.Lane < 0 || all.Lane >= Lanes.Count(s.Map) || s.HouseRules.AllWait[all.Player] > 0) return true;
             s.HouseRules.AllLane[all.Player] = all.Lane;
@@ -408,7 +411,6 @@ namespace AgeOfVillages.Sim
             }
             for (int p = 0; p < most.Length; p++) most[p] += StreamNeighbours.Room(s, d, p);
             StreamKinds.Step(s, d);
-            StreamUpgrades.Step(s);
             StreamSpoils.Step(s, d);
             StreamLate.Step(s, d);
             StreamHeroes.Step(s, d);
@@ -491,7 +493,7 @@ namespace AgeOfVillages.Sim
             int better = d.houseRules.stream.levelPercent * (TownTech.Level(s, b) - 1);
             var kind = StreamKinds.Of(d, unit);
             if (stat == "damage") better += StreamNeighbours.Percent(s, d, b, StreamNeighbours.SoldierDamage);
-            return kind == null ? better : better + StreamKinds.SchoolPercent(s, d, b.Owner, kind.school) + StreamUpgrades.Percent(s, d, b.Owner, kind, stat);
+            return kind == null ? better : better + StreamKinds.SchoolPercent(s, d, b.Owner, kind.school);
         }
 
         internal static TilePos Door(MatchState s, GameDefs d, Building b) { return Middle(s, d, b.Owner, b.Origin, d.buildings[b.Def].width, d.buildings[b.Def].height); }
@@ -645,7 +647,6 @@ namespace AgeOfVillages.Sim
             BuildBoard.Bot(s, d, player, output); // the build board: a build at once, the rest as it opens
             StreamRaces.Bot(s, d, player, output);
             StreamSpoils.Bot(s, d, player, output);
-            StreamUpgrades.Bot(s, d, player, output);
             StreamSquadPath.Bot(s, d, player, output);
             // One main trail gets every other building: where the most enemy towers are down, else one that changes every
             // three minutes and is not the other town's.
@@ -665,13 +666,7 @@ namespace AgeOfVillages.Sim
                 }
             }
             // Spare gold and wood become stronger soldiers.
-            foreach (var post in s.HouseRules.Posts)
-                {
-                    var b = TownTech.Find(s, post.Building);
-                    if (b == null || b.Owner != player || TownTech.CheckLevel(s, d, player, b.Id) != TechResult.Ok) continue;
-                    output.Add(new BuyLevel { Player = player, BuildingId = b.Id });
-                    break;
-                }
+            TownLines.Bot(s, d, player, output);
             if (s.Tick < d.houseRules.stream.botAllFromTick || s.HouseRules.AllWait[player] > 0) return;
             int best = WeakTrail(s, d, player);
             if (best >= 0) output.Add(new SendAll { Player = player, Lane = best });

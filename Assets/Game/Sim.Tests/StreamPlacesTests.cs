@@ -96,10 +96,9 @@ namespace AgeOfVillages.Sim.Tests
             var home = Put(m, 0, "homestead");
             home.Workers = m.Defs.buildings[home.Def].workers;
             long one = Gathering.PerMinute(m.State, m.Defs, home);
-            var tech = new BuildingTech { BuildingId = home.Id, Level = 2 };
-            m.State.Tech.Buildings.Add(tech);
+            TownLinesTests.Raise(m, 0, "homestead", 2);
             Assert.AreEqual(one * 4 / 3, Gathering.PerMinute(m.State, m.Defs, home), one / 100, "485 a minute becomes 647, as with a first Windmill beside it");
-            tech.Level = 3;
+            TownLinesTests.Raise(m, 0, "homestead", 3);
             Assert.AreEqual(one * 5 / 3, Gathering.PerMinute(m.State, m.Defs, home), one / 100);
         }
 
@@ -126,11 +125,10 @@ namespace AgeOfVillages.Sim.Tests
             var town = s.Buildings.Where(b => b.Owner == 0).Select(b => d.buildings[b.Def].id).ToList();
             foreach (var id in new[] { "homestead", "teslaworkshop", "smithy", "watchtower", "railstation" }) CollectionAssert.Contains(town, id);
             foreach (var id in new[] { "farm", "windmill", "generator", "apothecary", "clocktower" }) CollectionAssert.Contains(town, id, "it stands on, though nobody can build another");
-            Assert.AreEqual(1, s.HouseRules.Researching.Count, "the upgrade goes on without the University");
-            Assert.AreEqual("gunnery1", d.houseRules.stream.upgrades[s.HouseRules.Researching[0].Upgrade].id);
-            int left = s.HouseRules.Researching[0].Ticks;
-            for (int i = 0; i < left + 600; i++) session.Step();
-            Assert.IsTrue(StreamUpgrades.Done(s, 0, 0));
+            Assert.IsEmpty(s.HouseRules.Researching);
+            Assert.IsTrue(StreamUpgrades.Done(s, d, 0, 0), "the upgrade it had paid for is its own: the board sells whole lines now");
+            Assert.AreEqual("gunnery1", d.houseRules.stream.upgrades[0].id);
+            for (int i = 0; i < 600; i++) session.Step();
             StreamPeoplesKit.SavesAndPlaysOn(session);
         }
 
@@ -167,13 +165,10 @@ namespace AgeOfVillages.Sim.Tests
             var foe = Hero(m, 1);
             int before = TownTech.TowerDamage(m.State, m.Defs, tower, foe);
             var list = m.Defs.houseRules.stream.upgrades;
-            foreach (var id in new[] { "gunnery1", "spyglasses", "braces" })
-            {
-                int k = list.FindIndex(u => u.id == id);
-                m.Enqueue(new BuyUpgrade { Player = 0, Upgrade = k });
-                Run(m, list[k].ticks + 2);
-                Assert.IsTrue(StreamUpgrades.Done(m.State, 0, k), id);
-            }
+            TownLinesTests.Raise(m, 0, "watchtower", 2);
+            CollectionAssert.AreEquivalent(new[] { "gunnery1", "spyglasses" }, list.Where((u, k) => StreamUpgrades.Done(m.State, m.Defs, 0, k)).Select(u => u.id));
+            TownLinesTests.Raise(m, 0, "watchtower", 3);
+            CollectionAssert.AreEquivalent(new[] { "gunnery1", "spyglasses", "gunnery2", "braces" }, list.Where((u, k) => StreamUpgrades.Done(m.State, m.Defs, 0, k)).Select(u => u.id));
             Assert.Greater(TownTech.TowerDamage(m.State, m.Defs, tower, foe), before, "towers hit harder");
             Assert.AreEqual(m.Defs.buildings[tower.Def].towerRange * 15 / 100, StreamPlaces.TowerRangeBonus(m.State, m.Defs, tower));
             Assert.AreEqual(100, StreamPlaces.Taken(m.State, m.Defs, tower, 130), "30% more health: 130 damage does what 100 did");

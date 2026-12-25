@@ -24,7 +24,8 @@ namespace AgeOfVillages.View
         MatchRunner runner;
         VisualElement root, layer;
         Match boundTo;
-        int shownTick, upgrades;
+        int shownTick;
+        int[] raised;
         readonly Dictionary<int, Vector2Int> soldiers = new Dictionary<int, Vector2Int>(); // building id: percent stronger, wait
         readonly List<Mark> marks = new List<Mark>();
 
@@ -76,10 +77,11 @@ namespace AgeOfVillages.View
 
             if (who != null) OverHall(who + (stronger ? " stronger" : " come sooner"));
 
-            var up = s.HouseRules.Upgraded;
-            for (int i = first ? up.Count : upgrades; i < up.Count; i++)
-                if (up[i] / 1000 == me) OverHall(d.houseRules.stream.upgrades[up[i] % 1000].name);
-            upgrades = up.Count;
+            // A line of the town board that sends no soldiers: "Towers level 2".
+            var up = s.Tech.Players[me].Raised;
+            for (int i = 0; i < up.Length; i++)
+                if (!first && up[i] > raised[i] && DefIndex.Unit(d, d.buildings[DefIndex.Building(d, TownLines.List(d)[i].buildings[0])].unlocksUnit) < 0) OverHall(TownLines.List(d)[i].name + " level " + (up[i] + 1));
+            raised = (int[])up.Clone();
         }
 
         /// <summary>A few words over the player's town hall.</summary>

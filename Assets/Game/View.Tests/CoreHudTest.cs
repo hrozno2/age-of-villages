@@ -171,14 +171,6 @@ namespace AgeOfVillages.View.Tests
                 yield return Shot(hudDoc, "sixteen-" + (t + 1) + "-" + tabs[t], 1920, 1080);
             }
             CollectionAssert.AreEquivalent(d.houseRules.stream.buildings.Concat(style.buildings), shown, "every kind stands in one tab, and nothing else");
-            StreamBoard.SetOpen(true);
-            for (int f = 0; f < 12; f++) yield return null;
-            var upgrades = hud.Root.Q<Button>("board-tab-upgrades");
-            using (var e = NavigationSubmitEvent.GetPooled()) { e.target = upgrades; upgrades.SendEvent(e); }
-            for (int f = 0; f < 12; f++) yield return null;
-            yield return Shot(hudDoc, "sixteen-5-upgrades", 1366, 768);
-            yield return Shot(hudDoc, "sixteen-5-upgrades", 1920, 1080);
-            StreamBoard.SetOpen(false);
         }
 
         // Three places and nothing else: the squares over the minimap, the list over them, the trails in the bottom bar.
@@ -528,12 +520,13 @@ namespace AgeOfVillages.View.Tests
             for (int i = 0; i < 1500 && TownTech.Level(s, home) == level; i++) runner.DebugFastForward(1);
             Assert.AreEqual(level + 1, TownTech.Level(s, home), "the building went up a level");
             Assert.Greater(AgeOfVillages.Sim.Stream.Better(s, d, home, unit, "hp"), before);
-            s.HouseRules.Upgraded.Add(me * 1000);
+            int homes = TownLines.Index(d, "homes");
+            s.Tech.Players[me].Raised[homes]++;
             Object.FindAnyObjectByType<RtsCamera>().LookAt(WorldSpace.TileCenter(s.Map.TownHalls[me]), 20f);
             yield return SimWait.Ticks(runner, 12);
             string words = HudController.Plural(d.units[unit].name) + " stronger";
             CollectionAssert.Contains(StrongerMarks.Shown, words);
-            Assert.AreEqual(1, StrongerMarks.Shown.Count(w => w == d.houseRules.stream.upgrades[0].name), "and the towers' upgrade, once however many towers");
+            Assert.AreEqual(1, StrongerMarks.Shown.Count(w => w == "Homes level " + (1 + s.Tech.Players[me].Raised[homes])), "and the line without soldiers, once however many houses");
             runner.Paused = true;
             yield return ScreenShot(hud, "stronger");
             runner.Paused = false;

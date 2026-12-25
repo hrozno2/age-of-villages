@@ -165,20 +165,14 @@ namespace AgeOfVillages.View.Tests
             rig.LookAt(WorldSpace.FromMilli(Geo.TileCenter(home.Origin)), 18f);
             Object.FindAnyObjectByType<PlacementController>().Select(home.Id);
             for (int f = 0; f < 12; f++) yield return null;
-            int other = (post.Lane + 1) % 3;
-            var button = hud.Root.Q<Button>("send-lane-" + other);
-            Assert.IsNotNull(button, "the trail buttons stand on the card");
-            Assert.IsTrue(HudOverlapTest.Shown(button));
-            Assert.IsNotNull(hud.Root.Q<Button>("send-all"));
-            Assert.IsTrue(HudOverlapTest.Shown(hud.Root.Q<Button>("send-split")), "or down all of them");
+            // Levels, trails and upgrades are the town board's (owner, 24 Dec): the card keeps what the building does.
+            foreach (var gone in new[] { "send-lane-0", "send-all", "buy-level", "buy-town-wall" }) Assert.IsNull(hud.Root.Q<Button>(gone), gone);
+            StringAssert.Contains(BuildBoard.About(runner.Match.Defs, runner.Match.Defs.buildings[home.Def].id).does, hud.Root.Q("info-card").Query<Label>().ToList().Select(l => l.text).Aggregate((x, y) => x + "\n" + y));
             // The build board took the soldiers' stat research (owner, 24 Dec): only the University has upgrades now.
             Assert.IsFalse(hud.Root.Query<Button>().ToList().Any(x => x.name.StartsWith("upgrade-") && HudOverlapTest.Shown(x)), "no stat research on a soldier building");
             Assert.IsFalse(hud.Root.Query(className: "action-group__caption").ToList().Any(x => x is Label l && l.text == "Upgrades" && HudOverlapTest.Shown(x)), "and no empty Upgrades row");
             yield return Shot(hudDoc, "core-card", 1366, 768, true);
             yield return Shot(hudDoc, "core-card", 1920, 1080, true);
-            using (var e = NavigationSubmitEvent.GetPooled()) { e.target = button; button.SendEvent(e); }
-            yield return SimWait.Ticks(runner, 3);
-            Assert.AreEqual(other, post.Lane, "pressing it sends the soldiers there");
 
             // Only the electric buildings need a Generator: an unpowered Tesla Workshop's card says why it sends nothing.
             {
@@ -505,14 +499,15 @@ namespace AgeOfVillages.View.Tests
                 for (int f = 0; f < 20; f++) yield return null;
                 yield return WorldShot("core-place-" + def.id);
             }
-            var station = news.First(b => dd.buildings[b.Def].id == "railstation");
-            Object.FindAnyObjectByType<PlacementController>().Select(station.Id);
+            StreamBoard.SetOpen(true);
             for (int f = 0; f < 12; f++) yield return null;
-            var train = hud.Root.Q<Button>("train-lane-0");
-            Assert.IsNotNull(train, "the train's trail is picked on the Station's card");
-            Assert.IsTrue(HudOverlapTest.Shown(train));
-            yield return Shot(hudDoc, "core-station", 1366, 768, true);
-            using (var e = NavigationSubmitEvent.GetPooled()) { e.target = train; train.SendEvent(e); }
+            Assert.IsTrue(HudOverlapTest.Shown(hud.Root.Q("board-line-train")), "the train's trail is picked on the town board");
+            foreach (var press in new[] { "board-trail-train", "board-trail-train-1" }) // the first is the weakest trail, then North
+            {
+                using (var e = NavigationSubmitEvent.GetPooled()) { e.target = hud.Root.Q<Button>(press); e.target.SendEvent(e); }
+                for (int f = 0; f < 12; f++) yield return null;
+            }
+            StreamBoard.SetOpen(false);
             yield return SimWait.Ticks(runner, 3);
             Assert.AreEqual(0, s.HouseRules.TrainLane[me]);
             yield return Shot(hudDoc, "core-relic", 1366, 768, true);

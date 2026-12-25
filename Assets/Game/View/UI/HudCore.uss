@@ -205,15 +205,9 @@
 .hud--core #info-card.pn .action-cell { margin: 0 0 3px 0; }
 .hud--core #info-card.pn .action-button__cost .pn-price__amount { width: 28px; margin: 0; } /* a coin and its amount on one line */
 
-/* The town board and the trail buttons: light words on dark plates, the one that is on in brass. */
-.hud--core #town-board .trade-button { background-color: #3A2315; border-color: #6B4726; }
-.board-lock { width: 13px; height: 13px; margin: 0 4px 0 0; flex-shrink: 0; }
-.board-lock.hidden { display: none; }
-.board-row__name:hover { color: var(--brass-light); -unity-font-style: bold; }
-.hud--core #town-board .trade-button:hover { background-color: #5E3A20; border-color: var(--brass-light); }
-.hud--core #town-board .trade-button__text { color: var(--brass-light); }
-.hud--core #town-board .trade-button.current, .hud--core .core-trails__lane.current, .hud--core #group-card .trade-button.current { background-color: #CFA24C; border-color: #F0D48A; }
-.hud--core #town-board .trade-button.current .trade-button__text, .hud--core .core-trails__lane.current .trade-button__text, .hud--core #group-card .trade-button.current .trade-button__text { color: #231405; }
+/* The trail buttons: the one that is on in brass. */
+.hud--core .core-trails__lane.current, .hud--core #group-card .trade-button.current { background-color: #CFA24C; border-color: #F0D48A; }
+.hud--core .core-trails__lane.current .trade-button__text, .hud--core #group-card .trade-button.current .trade-button__text { color: #231405; }
 
 /* ---------- The trail block at the bar's right end: every soldier building's trail, each with its soldiers ---------- */
 .hud--core .core-trails { flex-shrink: 0; flex-direction: column; width: 252px; margin: 0 0 0 6px; padding: 3px 6px; }

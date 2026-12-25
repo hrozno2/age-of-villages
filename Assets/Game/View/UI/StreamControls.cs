@@ -9,8 +9,8 @@ namespace AgeOfVillages.View
     /// The core game's orders for many buildings at once (see <see cref="StreamOrders"/>): an always-on block at the right
     /// end of the bottom bar that sets the trail of every soldier building (North, Middle, South, All 3), each button with
     /// how many soldiers walk there, and opens the town board (<see cref="StreamBoard"/>, also on B); the box dragged over the map while it is being drawn; and, with several
-    /// buildings selected (a double click, a box), a group card over the building card: how many, one trail for them
-    /// all, and every next level the stock pays for, cheapest first. Hidden in every other match.
+    /// buildings selected (a double click, a box), a group card over the building card: how many, and one trail for them
+    /// all. Hidden in every other match.
     /// </summary>
     public sealed class StreamControls : IHudPart
     {
@@ -24,9 +24,7 @@ namespace AgeOfVillages.View
         readonly Label[] stripCounts = new Label[4];
         readonly int[] shownCounts = new int[4];
         VisualElement groupLaneRow;
-        Label groupTitle, groupKinds, levelText, levelWhy;
-        Button levelAll;
-        PriceTag levelPrice;
+        Label groupTitle, groupKinds, townMark;
         int shownTick = int.MinValue, shownCount = -1;
         string shownKey = "";
 
@@ -43,9 +41,10 @@ namespace AgeOfVillages.View
             strip.pickingMode = PickingMode.Position;
             var head = HudArt.Box("core-trails__head", strip);
             HudArt.Text("All soldiers", "core-trails__caption", head);
-            var board = Small(head, "board-open", "Board (" + GameKeys.Board.Name + ")", StreamBoard.Toggle);
+            var board = Small(head, "board-open", "Town (" + GameKeys.Board.Name + ")", StreamBoard.Toggle);
             board.AddToClassList("core-trails__board");
-            board.tooltip = "Every soldier building, its trail, level and upgrades, and every upgrade, in one window";
+            board.tooltip = "Raise every building in town, and say where each kind of soldier goes, on one board";
+            townMark = HudArt.Text("", "tb-mark", board, "town-mark"); // towers that wait for a choice
             var row = HudArt.Box("core-trails__lanes", strip);
             stripLanes.Clear();
             for (int l = 0; l < 4; l++)
@@ -89,17 +88,6 @@ namespace AgeOfVillages.View
             Word("Trail:", 14, groupLaneRow).style.width = 52;
             groupLanes.Clear();
             for (int l = 0; l < 4; l++) { int lane = l; groupLanes.Add(Small(groupLaneRow, "group-trail-" + l, "", () => GroupTo(lane))); }
-            var levelRow = Row(group);
-            levelAll = new Button(LevelAll) { name = "group-level-all", focusable = false };
-            levelAll.ClearClassList(); levelAll.AddToClassList("trade-button");
-            levelAll.style.flexWrap = Wrap.NoWrap;
-            levelText = new Label { pickingMode = PickingMode.Ignore }; levelText.AddToClassList("trade-button__text");
-            levelPrice = new PriceTag();
-            levelPrice.style.marginLeft = 8;
-            levelAll.Add(levelText); levelAll.Add(levelPrice);
-            levelRow.Add(levelAll);
-            levelWhy = Word("", 13, levelRow, "group-level-why");
-            levelWhy.style.marginLeft = 8; levelWhy.style.color = new Color(1f, 0.62f, 0.5f);
             if (card != null)
             {
                 buySection = card.Q("buy-section");
@@ -118,6 +106,9 @@ namespace AgeOfVillages.View
             bool on = Stream.On(s) && s.Winner == Winner.None;
             strip.style.display = on ? DisplayStyle.Flex : DisplayStyle.None;
             ShowBox(on);
+            string mark = StreamBoard.Waiting > 0 ? StreamBoard.Waiting.ToString() : "";
+            if (townMark.text != mark) townMark.text = mark;
+            townMark.style.display = mark.Length > 0 ? DisplayStyle.Flex : DisplayStyle.None;
             int count = on && placement != null ? placement.Group.Count : 0;
             group.style.display = count > 1 ? DisplayStyle.Flex : DisplayStyle.None;
             if (card != null) card.EnableInClassList("info-card--group", count > 1); // one building's own numbers go
@@ -173,31 +164,6 @@ namespace AgeOfVillages.View
             if (key != shownKey) { groupKinds.text = key; shownKey = key; }
             groupLaneRow.style.display = soldiers.Count > 0 ? DisplayStyle.Flex : DisplayStyle.None;
             ShowLanes(groupLanes, StreamOrders.SharedLane(s, soldiers), lanes, soldiers.Count > 0, "the selected soldier buildings");
-            var list = StreamOrders.LevelUp(s, d, me, ids);
-            int wood = 0, gold = 0;
-            foreach (var c in list) { var p = StreamOrders.LevelPrice(s, d, me, ((BuyLevel)c).BuildingId); wood += p.Wood; gold += p.Gold; }
-            levelText.text = list.Count == 0 ? "Level up all" : "Level up " + list.Count + " of " + ids.Count;
-            levelPrice.Set(wood, gold);
-            levelPrice.style.display = list.Count > 0 ? DisplayStyle.Flex : DisplayStyle.None;
-            SetOn(levelAll, list.Count > 0 && !placement.InputBlocked);
-            levelAll.tooltip = "Starts the next level of as many of them as your wood and gold pay for, cheapest first";
-            levelWhy.text = list.Count > 0 ? "" : WhyNoLevel(s, d, me, ids);
-        }
-
-        /// <summary>Why none of these buildings can take a level now, in plain words.</summary>
-        public static string WhyNoLevel(MatchState s, GameDefs d, int me, List<int> ids)
-        {
-            bool poor = false, tier = false, busy = false, staff = false;
-            foreach (int id in ids)
-            {
-                var r = TownTech.CheckLevel(s, d, me, id);
-                poor |= r == TechResult.CannotAfford; tier |= r == TechResult.NeedsTier; busy |= r == TechResult.Busy; staff |= r == TechResult.NeedsStaff;
-            }
-            if (poor) return "Not enough wood or gold for the next level";
-            if (tier) return "The next level needs " + TownTech.TierName(d, TownTech.HallTier(s, me) + 1);
-            if (busy) return "All under way";
-            if (staff) return "They need workers";
-            return "All at their top level";
         }
 
         // The four trail buttons: their words, the one all are set to marked.
@@ -238,14 +204,6 @@ namespace AgeOfVillages.View
             var m = runner.Match;
             if (m == null || placement == null || placement.InputBlocked) return;
             Send(runner, StreamOrders.SetLane(m.State, runner.HumanPlayer, placement.Group, LaneOfButton(l)));
-            Soon();
-        }
-
-        void LevelAll()
-        {
-            var m = runner.Match;
-            if (m == null || placement == null || placement.InputBlocked) return;
-            Send(runner, StreamOrders.LevelUp(m.State, m.Defs, runner.HumanPlayer, placement.Group));
             Soon();
         }
 
