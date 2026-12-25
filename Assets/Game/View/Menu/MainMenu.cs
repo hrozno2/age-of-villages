@@ -340,6 +340,9 @@ namespace AgeOfVillages.View
             var card = OpenCenter("fe-sheet menu-offer", "menu-offer");
             FrontendArt.Trim(card);
             Head(card, "First time in town?", null);
+            var plays = MatchLaunch.GuidedSetup(seed);
+            var people = RaceOf(plays.PlayerRace) ?? RaceOf(StreamRaces.Human);
+            MenuUi.Text("You play " + people.name + " on " + FrontendText.Title(plays.Layout, text) + ".", "sk-map__line", card, "offer-line");
             MenuUi.Text("Play a real match against an easy town. The deputy tells you one thing at a time, when it comes up; skip the tips whenever you like.", "fe-body", card);
             var row = MenuUi.Box("menu-row menu-row--end", card);
             row.Add(FrontendUi.Button("offer-no", "No thanks", ShowMaps, false));

@@ -52,7 +52,7 @@ namespace AgeOfVillages.View
             PlayerPrefs.SetInt(GameSettings.TutorialOfferedKey, 0);
             menu.NewGame(); yield return Shoot("4-tutorial-offer-" + size);
             menu.ShowMaps(); yield return Shoot("5-maps-" + size);
-            menu.PickMap(MapLayout.Badlands); menu.ShowTeam(); yield return Shoot("6-team-" + size);
+            menu.PickMap(MapLayout.Badlands); menu.ShowPeople(); yield return Shoot("6-people-" + size);
             // The skirmish screen on every offered map, and with each logo.
             string keepLogo = menu.BannerLogo;
             var keepLevel = menu.Level;

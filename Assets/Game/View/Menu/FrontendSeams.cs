@@ -95,7 +95,7 @@ namespace AgeOfVillages.View
         public string PlayerBanner = "", PlayerLogo = "", RivalBanner = "", RivalLogo = "";
         /// <summary>Race ids; empty is human for the player, and for the rival any race, drawn from the seed.</summary>
         public string PlayerRace = "", RivalRace = "";
-        public const string RaceKey = "skirmish.race", RivalRaceKey = "skirmish.rivalrace";
+        public const string RaceKey = "skirmish.race", RivalRaceKey = "skirmish.rivalrace", MapKey = "skirmish.map";
         /// <summary>The weather id for the match; empty for none.</summary>
         public string Weather = "";
         public const string WeatherKey = "skirmish.weather";

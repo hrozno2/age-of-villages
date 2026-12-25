@@ -181,7 +181,7 @@ namespace AgeOfVillages.View.Tests
                 var menu = Object.FindAnyObjectByType<MainMenu>();
                 menu.NewGame();
                 menu.PickMap(layouts[round]);
-                menu.ShowTeam();
+                menu.ShowPeople();
                 // A double click on Continue starts one match, not two.
                 menu.StartMatch(); menu.StartMatch();
                 yield return WaitForMatch();
@@ -711,9 +711,7 @@ namespace AgeOfVillages.View.Tests
             Assert.AreEqual(MainMenu.Screen.Maps, menu.Showing, "the offer comes once");
             yield return Press(Key.Escape);
             Assert.AreEqual(MainMenu.Screen.Title, menu.Showing, "Esc on Maps");
-            menu.ShowMaps(); menu.ShowTeam();
-            yield return Press(Key.Escape);
-            Assert.AreEqual(1, menu.Step, "Esc on the posse goes back to the people");
+            menu.ShowMaps(); menu.ShowPeople();
             yield return Press(Key.Escape);
             Assert.AreEqual(MainMenu.Screen.Maps, menu.Showing, "Esc on the people");
             yield return Press(Key.Escape);

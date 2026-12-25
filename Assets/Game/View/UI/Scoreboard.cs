@@ -63,7 +63,7 @@ namespace AgeOfVillages.View
                 sideLines[k] = HudArt.Text("", "scoreboard__side-text", head);
                 var cols = HudArt.Box("scoreboard__row scoreboard__cols", board);
                 bool gold = !AgeOfVillages.Sim.Stream.On(s); // the core game: the town pays, a hero carries none
-                foreach (var c in new[] { "Hero|sb-hero", "Lane|sb-lane", "Level|sb-num", "K/D/A|sb-num", "Gold|sb-gold", "Items|sb-items", "Back in|sb-num" })
+                foreach (var c in new[] { "Hero|sb-hero", "Trail|sb-lane", "Level|sb-num", "K/D/A|sb-num", "Gold|sb-gold", "Items|sb-items", "Back in|sb-num" })
                 {
                     var parts = c.Split('|');
                     if (parts[0] == "Gold" && !gold) continue;

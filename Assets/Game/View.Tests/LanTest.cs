@@ -136,7 +136,8 @@ namespace AgeOfVillages.View.Tests
             menu.NewGame();
             yield return null;
             Assert.IsNotNull(root.Q<Button>("lan-host"), "the skirmish screen offers to host one");
-            menu.HostLan(); // Badlands: its own weather is the dust
+            menu.PickMap(MapLayout.Badlands); // its own weather is the dust
+            menu.HostLan();
             yield return null;
             Assert.AreEqual(LanGame.Phase.Lobby, LanGame.State, LanGame.Status);
             Assert.AreEqual(MainMenu.Screen.Lan, menu.Showing);

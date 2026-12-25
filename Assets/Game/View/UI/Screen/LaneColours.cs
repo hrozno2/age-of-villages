@@ -16,11 +16,11 @@ namespace AgeOfVillages.View
 
         public static Color Of(int lane) { return Colours[Mathf.Clamp(lane, 0, Colours.Length - 1)]; }
 
-        /// <summary>"North", "Middle", "South"; on a map without three trails "Lane 1" and so on, and "Lane" for the only one.</summary>
+        /// <summary>"North", "Middle", "South"; on a map without three trails "Trail 1" and so on, and "Trail" for the only one.</summary>
         public static string Name(MapDef map, int lane)
         {
             int n = Lanes.Count(map);
-            return n == Short.Length && lane >= 0 && lane < n ? Short[lane] : n == 1 ? "Lane" : "Lane " + (lane + 1);
+            return n == Short.Length && lane >= 0 && lane < n ? Short[lane] : n == 1 ? "Trail" : "Trail " + (lane + 1);
         }
 
         /// <summary>"North trail" and so on.</summary>

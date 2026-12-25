@@ -83,7 +83,7 @@ namespace AgeOfVillages.View.Cine
     [Serializable]
     public sealed class CineTextData
     {
-        public string skipHint = "CLICK OR ESC  SKIP", ownFallback = "The Posse", enemyFallback = "The Ambush";
+        public string skipHint = "CLICK OR ESC  SKIP";
         public string mapName = "The Badlands", mapNameOld = "The Frontier";
         public string objective = "Burn down their town hall", objectiveSub = "or hold the stronger town when the sun goes down";
         public string victory = "Victory", defeat = "Defeat", draw = "A Draw";

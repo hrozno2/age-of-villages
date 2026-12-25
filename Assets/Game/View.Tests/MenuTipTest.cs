@@ -23,7 +23,7 @@ namespace AgeOfVillages.View.Tests
             var tip = menu.Tip;
             Assert.IsFalse(tip.Open, "nothing explains itself before it is asked");
 
-            menu.ShowMaps();
+            menu.ShowPeople();
             yield return Wait(0.4f);
             Assert.IsFalse(tip.Open, "opening a screen opens no hover card");
             for (int i = 0; i < 40 && !tip.Open; i++) { menu.Nav.Step(1); yield return Wait(0.25f); }
@@ -32,7 +32,7 @@ namespace AgeOfVillages.View.Tests
 
             var problems = new List<string>();
             int seen = 0;
-            foreach (var show in new System.Action[] { menu.ShowMaps, menu.ShowPeople, menu.ShowTeam, menu.ShowSettings })
+            foreach (var show in new System.Action[] { menu.ShowPeople, () => Open(root, "setup-more"), menu.ShowSettings })
             {
                 show();
                 yield return Wait(0.4f);
@@ -51,10 +51,12 @@ namespace AgeOfVillages.View.Tests
                 }
                 tip.Hide();
             }
-            Assert.Greater(seen, 30, "the explanations live in hover cards");
+            Assert.Greater(seen, 3, "the fog, the network game and the settings explain themselves");
             Assert.IsEmpty(problems, string.Join("\n", problems));
             menu.ShowTitle();
         }
+
+        static void Open(VisualElement root, string button) { using (var e = NavigationSubmitEvent.GetPooled()) { var b = root.Q<Button>(button); e.target = b; b.SendEvent(e); } }
 
         // In a scroll list a thing may be scrolled out of sight: the pointer cannot reach it there.
         static bool Seen(VisualElement b)

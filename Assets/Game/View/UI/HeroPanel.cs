@@ -100,7 +100,7 @@ namespace AgeOfVillages.View
                 case HeroMode.Recall: return "Recalling to the hall";
                 case HeroMode.Heal: return "Healing at the hall";
                 case HeroMode.Rotate: return "Joining a fight";
-                case HeroMode.Group: return "Waiting for the creeps";
+                case HeroMode.Group: return "Waiting for the soldiers";
                 case HeroMode.Jungle: return "Clearing a camp";
                 default: return "Pushing the trail";
             }
@@ -365,7 +365,7 @@ namespace AgeOfVillages.View
             bool laneWord = s.Map.Lanes != null && s.Map.Lanes.Length > 0;
             if (laneWord != shownLaneWord)
             {
-                focusButtons[(int)HeroFocus.Push].text = laneWord ? "Lane" : FocusNames[(int)HeroFocus.Push];
+                focusButtons[(int)HeroFocus.Push].text = laneWord ? "Trail" : FocusNames[(int)HeroFocus.Push];
                 shownLaneWord = laneWord;
             }
 

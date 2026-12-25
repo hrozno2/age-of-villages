@@ -17,11 +17,11 @@ namespace AgeOfVillages.View
         public string id, name, line;
     }
 
-    /// <summary>Setup round: how a people plays, in a line (the trait and mechanics themselves come from defs.json).</summary>
+    /// <summary>Setup round: a people on its card (one sentence, whom it suits) and, once clicked, what is special about it.</summary>
     [Serializable]
     public sealed class PeopleLine
     {
-        public string id, plays;
+        public string id, line, kind, plays;
     }
 
     /// <summary>
@@ -60,7 +60,8 @@ namespace AgeOfVillages.View
 
         public MapBrief Map(MapLayout layout, MenuText text)
         {
-            foreach (var m in maps) if (m.layout == layout.ToString()) return m;
+            foreach (var m in maps)
+                if (m.layout == layout.ToString()) { if (string.IsNullOrEmpty(m.objective)) m.objective = objective; return m; }
             var blurb = text != null ? text.Map(layout) : null;
             return new MapBrief
             {
@@ -96,11 +97,10 @@ namespace AgeOfVillages.View
             return new NamedLine { id = id, name = d.ToString(), line = "" };
         }
 
-        /// <summary>How this people plays, or "" when the text file has no line for it.</summary>
-        public string Plays(string raceId)
+        public PeopleLine People(string raceId)
         {
-            foreach (var p in peoples) if (p != null && p.id == raceId) return p.plays ?? "";
-            return "";
+            foreach (var p in peoples) if (p.id == raceId) return p;
+            return new PeopleLine { id = raceId };
         }
 
         public string Level(int level)

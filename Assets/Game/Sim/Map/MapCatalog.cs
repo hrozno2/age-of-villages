@@ -33,7 +33,7 @@ namespace AgeOfVillages.Sim
             {
                 Layout = MapLayout.Splitwater, Name = "Splitwater",
                 Line = "A living river splits the badlands: hold the two bridges, wade the middle ford, or sneak over the side fords.",
-                Chips = new[] { "3 trails", "River", "2 bridges", "Fords", "Boss on a sandbar" },
+                Chips = new[] { "3 trails", "2 bridges", "River crossings" },
             },
             new MapInfo
             {
@@ -45,7 +45,7 @@ namespace AgeOfVillages.Sim
             {
                 Layout = MapLayout.BitterFlats, Name = "Bitter Flats",
                 Line = "Two long trails round a white salt pan. The rich camps, the ghost town and the railway are all out in the middle, inside a belt of dunes.",
-                Chips = new[] { "2 long trails", "Contested middle", "Ghost town cover", "Dune belt", "Train" },
+                Chips = new[] { "2 trails", "Ghost town", "Railway" },
                 Weather = "heat", // a salt flat under a hard sun
             },
             new MapInfo
@@ -80,7 +80,7 @@ namespace AgeOfVillages.Sim
             {
                 Layout = MapLayout.AshfallCaldera, Name = "Ashfall Caldera",
                 Line = "Both roads squeeze through gates in a crater rim and cross the bowl, where the great monster sits and lava rings the gold. Hold a gate and you hold the road.",
-                Chips = new[] { "2 short trails", "Crater rim", "4 gates", "Boss in the bowl", "Lava round the gold" },
+                Chips = new[] { "2 trails", "Volcano", "Lava" },
                 Weather = "ash", // the mountain is still smoking
             },
             // Hazards round: a snowed-in map and a night swamp.
@@ -88,7 +88,7 @@ namespace AgeOfVillages.Sim
             {
                 Layout = MapLayout.LongwinterHollow, Name = "Longwinter Hollow",
                 Line = "Snowed in to the eaves. Only the three ploughed roads and a few cleared yards are quick going; the frozen creek is the fast way between them, and firewood is a long haul.",
-                Chips = new[] { "3 ploughed trails", "Deep snow", "Frozen creek", "Scarce wood", "Boss up the creek" },
+                Chips = new[] { "3 trails", "Deep snow", "Frozen creek" },
                 Weather = "snowfall", // quiet, heavy snow: everything takes longer
             },
             new MapInfo

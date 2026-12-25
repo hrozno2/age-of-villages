@@ -51,7 +51,7 @@ namespace AgeOfVillages.View
         {
             PlayerPrefs.SetInt(GameSettings.TutorialOfferedKey, 1);
             const int seed = 1;
-            var info = LoadingScreen.ForMatch(this, MapLayout.Badlands, seed, "", "", "Against an easy town.  Saddling the posse...");
+            var info = LoadingScreen.ForMatch(this, MapLayout.Badlands, seed, "", "", "Against an easy town.  Saddling the horses...");
             info.Heading = "Tutorial";
             info.Objective = "Win a real match. The deputy explains one thing at a time, when it comes up; skip the tips whenever you like.";
             Leave(() => MatchLaunch.StartGuided(seed), info);
