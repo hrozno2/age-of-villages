@@ -56,7 +56,7 @@ namespace AgeOfVillages.View.Tests
                     string id = TownLines.List(d)[i].id;
                     if (now.At == null) Assert.IsFalse(Shown(root.Q("board-line-" + id)), id + " is not built: not listed");
                     else if (now.Next) Assert.AreNotEqual(DisplayStyle.None, root.Q("board-line-" + id).resolvedStyle.display, id);
-                    if (now.Next && now.Left == 0) Assert.AreEqual(now.Check == TechResult.Ok, root.Q<Button>("board-buy-" + id).enabledSelf, id);
+                    if (now.Next && now.Left == 0) Assert.AreEqual(now.Check == TechResult.Ok || (id == TownLines.Hall && now.Check == TechResult.CannotAfford), root.Q<Button>("board-buy-" + id).enabledSelf, id); // a Town Hall short of its price can be put in line
                 }
                 TownLines.OpenChoices(s, d, me, waiting);
                 Assert.AreEqual(waiting.Count > 0, Shown(root.Q("board-notice")), "the notice, only while a tower waits");
