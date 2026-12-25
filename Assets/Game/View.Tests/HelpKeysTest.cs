@@ -25,7 +25,7 @@ namespace AgeOfVillages.View.Tests
         public void Keep()
         {
             core.ForgetSetupPicks();
-            prefs = new KeptPrefs(GameKeys.All.Where(k => k.Action != null).Select(k => "key." + k.Id).ToArray());
+            prefs = new KeptPrefs(GameKeys.All.Where(k => k.Action != null).Select(k => "key." + k.Id).Append(GameSettings.TextSizeKey).Append(GameSettings.TutorialOfferedKey).ToArray());
             var set = InputSystem.settings; // a batch run has no focused game view
             keptBackground = set.backgroundBehavior; keptEditor = set.editorInputBehaviorInPlayMode;
             set.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
