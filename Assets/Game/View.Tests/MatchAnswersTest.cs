@@ -81,6 +81,15 @@ namespace AgeOfVillages.View.Tests
             for (int left = ticks; left > 0; left -= 10) { s.Tick += Mathf.Min(10, left); yield return null; yield return null; }
         }
 
+        // Soldiers put there by hand are drawn once the match has run a moment, and the small map looks a few times a second.
+        IEnumerator Drawn()
+        {
+            runner.Paused = false;
+            yield return SimWait.Ticks(runner, 3);
+            runner.Paused = true;
+            for (float until = Time.realtimeSinceStartup + 0.6f; Time.realtimeSinceStartup < until;) yield return null;
+        }
+
         IEnumerator Both(string name, System.Action look = null)
         {
             yield return CoreHudTest.Shot(doc, name, 1366, 768, look);
@@ -183,8 +192,9 @@ namespace AgeOfVillages.View.Tests
             var north = root.Q<Button>("trail-all-0");
             yield return CoreHudTest.Shot(doc, "answers-press-before", 1366, 768);
             float top = north.worldBound.yMin;
-            CoreHudTest.Click(north);
             runner.Paused = false;
+            yield return null;
+            CoreHudTest.Click(north);
             yield return SimWait.Ticks(runner, 8);
             runner.Paused = true;
             string to = AgeOfVillages.Sim.Stream.StartTower(s, d, me, 0) == null ? "New soldiers go North." : "New soldiers start at your North tower.";
@@ -210,8 +220,9 @@ namespace AgeOfVillages.View.Tests
             StringAssert.StartsWith(far.Value, north.tooltip);
             yield return Both("answers-way");
 
-            CoreHudTest.Click(root.Q<Button>("trail-all-3"));
             runner.Paused = false;
+            yield return null;
+            CoreHudTest.Click(root.Q<Button>("trail-all-3"));
             yield return SimWait.Ticks(runner, 8);
             runner.Paused = true;
             Assert.AreEqual("New soldiers take every trail in turn.", Line, "all three: none goes without");
@@ -244,6 +255,7 @@ namespace AgeOfVillages.View.Tests
             Assert.AreEqual("All to Middle", Press);
             rig.LookAt(WorldSpace.FromMilli(at), 24f);
             for (int f = 0; f < 60; f++) yield return null;
+            yield return Drawn();
             yield return Both("answers-stopped");
 
             // The tower loses health: they move on, and nothing is said for three minutes about this trail.
@@ -296,6 +308,7 @@ namespace AgeOfVillages.View.Tests
             var troop = Troop(6, new Vec2i(Defence.HallCentre(s, d, them).X + 5000, Defence.HallCentre(s, d, them).Y + 5000), 1);
             yield return Pass(10);
             Assert.AreEqual(hall.Id, HouseRulesHud.MarkedHall);
+            yield return Drawn();
             Assert.IsTrue(mark.ClassListContains("minimap__hall--flag"));
             Assert.IsNotNull(Flag(), "a flag over it");
             Assert.AreEqual("Burn their Town Hall to win. Tents do not count.", Row);
@@ -304,6 +317,7 @@ namespace AgeOfVillages.View.Tests
             yield return Pass(10);
             Assert.AreEqual(0, HouseRulesHud.MarkedHall, "it goes with the soldiers");
             Assert.IsNull(Flag());
+            yield return Drawn();
             Assert.IsFalse(mark.ClassListContains("minimap__hall--flag"));
         }
 

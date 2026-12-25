@@ -29,7 +29,7 @@ namespace AgeOfVillages.View
             if (old != null) old.RemoveFromHierarchy();
             row = new VisualElement { name = RowName, pickingMode = PickingMode.Position };
             var s = row.style;
-            s.position = Position.Absolute; s.left = 4; s.bottom = 518; s.width = 260; s.height = 28;
+            s.position = Position.Absolute; s.left = 4; s.bottom = 518; s.width = 260; s.height = 30;
             var trough = new VisualElement { pickingMode = PickingMode.Ignore };
             row.Add(trough);
             s = trough.style;
@@ -42,7 +42,8 @@ namespace AgeOfVillages.View
             fill.style.position = Position.Absolute; fill.style.left = 0; fill.style.top = 0; fill.style.bottom = 0;
             trough.Add(fill);
             words = new Label { name = "ruckus-words", pickingMode = PickingMode.Ignore };
-            words.style.position = Position.Absolute; words.style.left = 0; words.style.right = 0; words.style.top = 0;
+            words.style.position = Position.Absolute; words.style.left = 0; words.style.right = 0; words.style.bottom = 11;
+            words.style.marginTop = words.style.marginBottom = words.style.paddingTop = words.style.paddingBottom = 0;
             words.style.fontSize = 14; words.style.color = HudArt.Cream; words.style.unityFontStyleAndWeight = FontStyle.Bold; words.style.textShadow = new TextShadow { offset = new Vector2(1f, 1f), color = Color.black };
             row.Add(words);
             row.style.display = DisplayStyle.None;
