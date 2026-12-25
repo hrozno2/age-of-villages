@@ -77,7 +77,7 @@ namespace AgeOfVillages.View
         public static bool RunsDownSlope(Swatch s) { return s == Swatch.Cedar; }
 
         // Pictures in the atlas: read sharply, with no surface over them.
-        static bool Lettered(Swatch s) { return s == Swatch.SignA || s == Swatch.SignB || s == Swatch.SignC; }
+        static bool Lettered(Swatch s) { return s == Swatch.SignA || s == Swatch.SignB || s == Swatch.SignC || s == Swatch.SignD; }
 
         static bool Rusts(Swatch s) { return s == Swatch.Tin || s == Swatch.Iron || s == Swatch.Copper; }
 
