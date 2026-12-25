@@ -187,7 +187,8 @@ namespace AgeOfVillages.View
             waiting = target; waitingInfo = info; waitingSince = UnityEngine.Time.unscaledTime;
         }
 
-        static void Leave(VisualElement target)
+        /// <summary>The pointer left this element: its card closes, or never opens.</summary>
+        public static void Leave(VisualElement target)
         {
             if (waiting == target) { waiting = null; waitingInfo = null; }
             if (anchor == target) Hide();
@@ -314,6 +315,17 @@ namespace AgeOfVillages.View
             float w = card.layout.width, h = card.layout.height;
             if (float.IsNaN(w) || float.IsNaN(h) || w < 1f) return;
             float x, y;
+            var map = card.parent.Q("minimap");
+            if (map != null && IsFor(map))
+            {
+                // A sign of the small map: right of the map and of the five faces, over the build buttons.
+                var faces = card.parent.Q("team-column");
+                var dock = card.parent.Q("build-dock");
+                x = Mathf.Max(map.layout.xMax, faces.layout.xMax) + Gap;
+                float low = dock.resolvedStyle.display != DisplayStyle.None && dock.layout.xMin < x + w ? dock.layout.yMin - Gap : screen.height - Margin;
+                Put(x, Mathf.Clamp(a.center.y - h * 0.5f, Margin, Mathf.Max(Margin, low - h)));
+                return;
+            }
             var panel = Holder(anchor);
             if (panel != null && BesidePanel(card.parent.WorldToLocal(panel.worldBound), a, w, h, screen, out x, out y)) { Put(x, y); return; }
             x = a.center.x - w * 0.5f;

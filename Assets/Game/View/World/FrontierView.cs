@@ -426,10 +426,7 @@ namespace AgeOfVillages.View
             long hi = System.Math.Min(len, st.Front), lo = System.Math.Max(0, System.Math.Min(len, st.Front - (long)d.frontier.freight.length));
             var a = map.ToMinimap(WorldSpace.FromMilli(SupplyLine.PointAlong(s, st.From, st.Lane, lo, out _)));
             var b = map.ToMinimap(WorldSpace.FromMilli(SupplyLine.PointAlong(s, st.From, st.Lane, hi, out _)));
-            p.strokeColor = new Color(0.08f, 0.05f, 0.03f, 0.95f); p.lineWidth = 6f;
-            p.BeginPath(); p.MoveTo(a); p.LineTo(b); p.Stroke();
-            p.strokeColor = new Color(1f, 0.78f, 0.3f); p.lineWidth = 3f;
-            p.BeginPath(); p.MoveTo(a); p.LineTo(b); p.Stroke();
+            map.DrawTrain(p, a, b);
         }
 
         // ---------------- The Wheelhouse ----------------

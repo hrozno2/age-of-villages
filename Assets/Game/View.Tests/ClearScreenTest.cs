@@ -87,7 +87,7 @@ namespace AgeOfVillages.View.Tests
             yield return SimWait.Ticks(runner, 12);
             Assert.IsTrue(Shown("tool-shop"), "the shop is open");
             Same("when the shop opened");
-            p.Food = 1000; p.Wood = p.Gold = 98765;
+            p.Food = 1000; p.Wood = p.Gold = 98765000;
             yield return SimWait.Ticks(runner, 30);
             Same("with long numbers");
             var hero = Teams.At(s, me, 0);
@@ -102,7 +102,7 @@ namespace AgeOfVillages.View.Tests
             Same("when a trail was pressed");
             int sheriff = DefIndex.Building(d, "sheriff");
             runner.Enqueue(new PlaceBuilding { Player = me, Def = sheriff, Origin = MatchSceneSmokeTest.FindValidSpot(runner.Match, me, sheriff) });
-            yield return SimWait.Ticks(runner, d.buildings[sheriff].buildTicks + 60);
+            for (int built = 0; built < d.buildings[sheriff].buildTicks + 60; built += 50) yield return SimWait.Ticks(runner, 50);
             CoreHudTest.Click(root.Q<Button>("trail-all-2"));
             yield return SimWait.Ticks(runner, 4);
             StringAssert.StartsWith("New soldiers go South.", Text("trail-line"));
@@ -216,6 +216,180 @@ namespace AgeOfVillages.View.Tests
             StreamBoard.SetOpen(false);
             hud.State.ForceScoreboard = true;
             yield return CoreHudTest.Shot(doc, "clear-score", 1366, 768);
+            hud.State.ForceScoreboard = false;
+        }
+
+        static IEnumerator Frames(int n) { for (int f = 0; f < n; f++) yield return null; }
+
+        // What the card says once the pointer has rested on this stock.
+        IEnumerator Rest(string value)
+        {
+            HoverCard.Hide();
+            VisualElement stat = root.Q(value);
+            while (!stat.ClassListContains("stat")) stat = stat.parent;
+            CoreHudTest.PointAt(root, stat.worldBound.center);
+            yield return new WaitForSecondsRealtime(HoverCard.WaitSeconds + 0.3f);
+            Assert.IsTrue(HoverCard.Open, value);
+        }
+
+        // Three new players: "who took 75 gold?", "53/53 full in red", "the box covers the small map", "73 over the ground".
+        [UnityTest, Timeout(600000)]
+        public IEnumerator TheStocksSayWhoTakesAndCardsLeaveTheMapFree()
+        {
+            yield return Start(0);
+            var s = runner.Match.State; var d = runner.Match.Defs; int me = runner.HumanPlayer; var p = s.Players[me];
+
+            // Every one that takes gold by itself is named with its sum: all plays that pay for riders, all bargains, the hall in line.
+            var rules = s.HouseRules;
+            int paying = 0;
+            var builds = d.houseRules.stream.board.builds;
+            for (int b = 0; b < builds.Count; b++)
+                for (int step = 0; step < 2; step++)
+                {
+                    var pair = step == 0 ? builds[b].town : builds[b].boomtown;
+                    for (int o = 0; pair != null && o < pair.Count; o++)
+                    {
+                        if (pair[o].stampedeGold <= 0) continue;
+                        paying++;
+                        rules.BoardPick[me] = b; rules.BoardTown[me] = step == 0 ? o : -1; rules.BoardBoom[me] = step == 1 ? o : -1;
+                        Assert.IsTrue(GoldTakers.Now(s, d, me).Exists(l => l.StartsWith(pair[o].name + ": " + pair[o].stampedeGold + " every ")), pair[o].name);
+                    }
+                }
+            Assert.Greater(paying, 0);
+            rules.BoardPick[me] = rules.BoardTown[me] = rules.BoardBoom[me] = -1;
+            int race = s.Races[me];
+            var side = rules.Deep.Sides[me];
+            s.Races[me] = d.races.races.FindIndex(x => x.id == StreamRaces.Hag);
+            for (int b = 0; b < d.houseRules.stream.deep.covens.bargains.Count; b++)
+            {
+                var deal = d.houseRules.stream.deep.covens.bargains[b];
+                side.Deal = b; side.DealTick = s.Tick;
+                Assert.AreEqual(deal.goldBack > 0, GoldTakers.Now(s, d, me).Exists(l => l.StartsWith(deal.name + ": " + deal.goldBack)), deal.name);
+            }
+            side.Deal = -1; s.Races[me] = race;
+            s.Tech.Players[me].HallWaits = true;
+            StringAssert.StartsWith("Town Hall level 2: ", GoldTakers.Now(s, d, me)[0]);
+            s.Tech.Players[me].HallWaits = false;
+
+            // A single payment is no rate; the shop's buy is named within a second.
+            int rate = hud.Rates.Shown("Gold");
+            p.Gold = 100000;
+            yield return SimWait.Ticks(runner, 3);
+            p.Gold -= 90000;
+            yield return SimWait.Ticks(runner, 1);
+            Assert.AreEqual(rate, hud.Rates.Shown("Gold"));
+            Assert.IsFalse(Shown("gold-income"));
+            p.Population = d.shop.botStaffPopulation; p.Gold = 900000;
+            int seen = s.Shop.Total, item = -1;
+            for (int i = 0; i < 30 && item < 0; i++)
+            {
+                yield return SimWait.Ticks(runner, 5);
+                for (int n = Mathf.Max(seen, s.Shop.Dropped); n < s.Shop.Total; n++)
+                    if (s.Shop.Events[n - s.Shop.Dropped] is var e && e.Player == me && e.Auto && e.Kind == ShopEventKind.Queued) item = e.Item;
+            }
+            Assert.GreaterOrEqual(item, 0, "the shop bought by itself");
+            yield return Rest("gold-value");
+            StringAssert.Contains("Paid last: " + d.shop.items[item].Label + " for your ", HoverCard.Shown.AllText());
+            StringAssert.Contains("Hero Shop: ", HoverCard.Shown.AllText());
+            TestContext.WriteLine(HoverCard.Shown.AllText());
+            yield return CoreHudTest.Shot(doc, "clear-gold-hover", 1366, 768);
+
+            // A full town: the same colour, the word, and what people are for.
+            var people = root.Q<Label>("population-value");
+            var plain = people.resolvedStyle.color;
+            p.Population = p.PopulationCap;
+            yield return SimWait.Ticks(runner, 2);
+            StringAssert.EndsWith(" full", people.text);
+            Assert.AreEqual(plain, people.resolvedStyle.color);
+            yield return Rest("population-value");
+            StringAssert.Contains("People work in your camps. Soldiers come from soldier buildings.", HoverCard.Shown.AllText());
+            StringAssert.Contains("A House makes room for more.", HoverCard.Shown.AllText());
+            Assert.AreEqual("House", d.buildings[DefIndex.Building(d, "house")].name, "one house for all six peoples");
+
+            // A healed hero shows no number either.
+            var unit = HeroSystem.HeroUnit(s, Teams.At(s, me, 0));
+            var numbers = Object.FindAnyObjectByType<HeroEffects>();
+            unit.Hp = unit.MaxHp / 2;
+            yield return SimWait.Ticks(runner, 3);
+            unit.Hp = unit.MaxHp;
+            yield return SimWait.Ticks(runner, 3);
+            Assert.AreEqual(0, numbers.NumberPoolSize);
+
+            // The cards of the small map, from its four corners, at both sizes.
+            var map = hud.Minimap.Map;
+            foreach (var (w, h) in new[] { (1366, 768), (1920, 1080) })
+            {
+                var rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32);
+                doc.panelSettings.targetTexture = rt;
+                yield return Frames(6);
+                foreach (var corner in new[] { new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0f, 1f), new Vector2(1f, 1f) })
+                {
+                    var sign = new VisualElement { style = { position = Position.Absolute, width = 8, height = 8, left = corner.x * (map.layout.width - 8f), top = corner.y * (map.layout.height - 8f) } };
+                    map.Add(sign);
+                    yield return null;
+                    HoverCard.Show(sign, () => PanelKit.Words("Enemy hero: The Prospector", "board"));
+                    yield return Frames(4);
+                    var card = HoverCard.Card.worldBound;
+                    Assert.AreEqual(Visibility.Visible, HoverCard.Card.resolvedStyle.visibility);
+                    foreach (var n in new[] { "minimap", "build-dock", "roster-tile-0", "roster-tile-1", "roster-tile-2", "roster-tile-3", "roster-tile-4" })
+                        Assert.IsFalse(card.Overlaps(root.Q(n).worldBound), "the card lies on " + n + " at " + w + ", corner " + corner);
+                    Assert.IsTrue(root.panel.visualTree.worldBound.Contains(card.min) && root.panel.visualTree.worldBound.Contains(card.max), "inside the screen");
+                    HoverCard.Hide();
+                    sign.RemoveFromHierarchy();
+                }
+                doc.panelSettings.targetTexture = null;
+                rt.Release();
+            }
+        }
+
+        // "moons, dots, squares": every sign the small map draws has its name at the pointer; and in a crowd nobody could tell whose bar is whose.
+        [UnityTest, Timeout(600000)]
+        public IEnumerator EverySignOfTheSmallMapHasAName()
+        {
+            yield return Start(6000);
+            var s = runner.Match.State; int me = runner.HumanPlayer;
+
+            var men = s.Units.FindAll(u => !u.IsHero && u.Owner >= 0 && u.Owner < 2 && u.Hp > 0);
+            Assert.Greater(men.Count, UnitViews.Crowd);
+            var hall = s.Map.TownHalls[me];
+            var ground = Geo.TileCenter(new TilePos((hall.X + s.Map.Width / 2) / 2, (hall.Y + s.Map.Height / 2) / 2));
+            for (int i = 0; i <= UnitViews.Crowd; i++)
+            {
+                men[i].Pos = new Vec2i(ground.X + (i % 4 - 2) * 900, ground.Y + (i / 4 - 2) * 900);
+                men[i].Hp = men[i].MaxHp * 2 / 3;
+            }
+            yield return SimWait.Ticks(runner, 1);
+            var units = Object.FindAnyObjectByType<UnitViews>();
+            Assert.IsTrue(units.Crowded(s, ground));
+            runner.Paused = true;
+            Object.FindAnyObjectByType<RtsCamera>().LookAt(WorldSpace.FromMilli(ground), 18f);
+            yield return Frames(5);
+            yield return CoreHudTest.Shot(doc, "clear-crowd", 1366, 768);
+
+            var train = s.Lane.Train;
+            train.Phase = TrainPhase.Running; train.Dir = 1; train.Front = (int)TrainSystem.Length(s) / 2;
+            s.Shop.Players[me].Wagon.Cart = new Wagon { Id = s.NextEntityId++, Pos = ground, Hp = 10, MaxHp = 10 };
+            s.HouseRules.Sacks.Add(new GoldSack { Pos = Geo.TileCenter(hall), Ticks = 100, Gold = 5000 });
+            var middle = WorldSpace.FromMilli(ground);
+            hud.Minimap.Ping(middle);
+            hud.Minimap.PingCall(middle, "icon-i-tower");
+            hud.Minimap.Alert(middle, true, false);
+            yield return new WaitForSecondsRealtime(0.6f);
+            var said = hud.Minimap.PaintedWords.Distinct().ToList();
+            TestContext.WriteLine(string.Join(" | ", said));
+            foreach (var word in new[] { "Your building", "Your soldiers", "Your carrier, with gear for your heroes", "A sack of gold on the ground", "The train: stay off its track", "Something happens here", "Your call to the team" })
+                CollectionAssert.Contains(said, word);
+            // The signs that are elements: each that shows takes the pointer, which is how its card opens.
+            var signs = root.Query(className: "minimap__head").ToList();
+            foreach (var c in new[] { "minimap__hall", "minimap__tower", "minimap__camp", "minimap__alert" }) signs.AddRange(root.Query(className: c).ToList());
+            foreach (var e in signs.Where(HudOverlapTest.Shown)) Assert.AreEqual(PickingMode.Position, e.pickingMode, e.name + " " + string.Join(" ", e.GetClasses()));
+            // The pointer on the train.
+            var at = hud.Minimap.ToMinimap(WorldSpace.FromMilli(TrainSystem.PointAt(s, train.Front - runner.Match.Defs.train.length / 2, 0)));
+            Assert.AreEqual("The train: stay off its track", hud.Minimap.NameAt(at));
+            yield return CoreHudTest.Shot(doc, "clear-map", 1366, 768);
+            hud.State.ForceScoreboard = true;
+            yield return Frames(4);
+            Assert.AreEqual(1, root.Q("scoreboard").Query<Label>().ToList().Count(l => l.text.StartsWith("Heroes grow where enemies fall near them")));
             hud.State.ForceScoreboard = false;
         }
 

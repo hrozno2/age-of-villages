@@ -71,6 +71,9 @@ namespace AgeOfVillages.Sim
         /// <summary>What an item costs with all its parts, in gold.</summary>
         public static int Total(GameDefs d, int item) { return Left(d, null, item); }
 
+        /// <summary>What this hero's town pays for an item now: the parts the hero carries are taken off.</summary>
+        public static int LeftFor(GameDefs d, HeroState h, int item) { return Left(d, new List<int>(h.Items), item); }
+
         // What is left to pay for an item; the parts found in have (null: none) are taken out of it.
         static int Left(GameDefs d, List<int> have, int item)
         {
@@ -189,7 +192,7 @@ namespace AgeOfVillages.Sim
                 if (Next(s, d, h) == item) { slot = k; break; }
                 if (slot < 0 && !Has(d, h, item) && Goals(s, d, h).Contains(item)) slot = k;
             }
-            return slot < 0 ? Total(d, item) : Left(d, new List<int>(Teams.At(s, player, slot).Items), item);
+            return slot < 0 ? Total(d, item) : LeftFor(d, Teams.At(s, player, slot), item);
         }
 
         /// <summary>What <see cref="Price"/> says of every item, each hero asked once instead of once an item (the shop's page);
@@ -202,13 +205,13 @@ namespace AgeOfVillages.Sim
             foreach (int k in heroes)
             {
                 var h = Teams.At(s, player, k);
-                foreach (int item in Goals(s, d, h)) if (!Has(d, h, item)) { into[item] = Left(d, new List<int>(h.Items), item); who[item] = k; }
+                foreach (int item in Goals(s, d, h)) if (!Has(d, h, item)) { into[item] = LeftFor(d, h, item); who[item] = k; }
             }
             foreach (int k in heroes) // whoever needs it next goes before whoever needs it in the end
             {
                 var h = Teams.At(s, player, k);
                 int next = Next(s, d, h);
-                if (next >= 0) { into[next] = Left(d, new List<int>(h.Items), next); who[next] = k; }
+                if (next >= 0) { into[next] = LeftFor(d, h, next); who[next] = k; }
             }
         }
 
@@ -238,7 +241,7 @@ namespace AgeOfVillages.Sim
                 int next = Next(s, d, h);
                 if (next < 0) continue;
                 slot = k;
-                saving = s.Players[player].Gold < (Left(d, new List<int>(h.Items), next) + d.shop.autoReserveGold) * 1000L;
+                saving = s.Players[player].Gold < (LeftFor(d, h, next) + d.shop.autoReserveGold) * 1000L;
                 return next;
             }
             return -1;

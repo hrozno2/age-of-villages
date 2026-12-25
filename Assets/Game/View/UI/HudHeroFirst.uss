@@ -530,7 +530,7 @@
 /* Glue round: the storage limit on the resource bar, the helps' chips among the strip's notices, the catch-up discount's mark
    in the posse header, and the call buttons the hint line is about. */
 #resource-bar .stat__value.stat__value--full { color: #E8A33A; }
-.stat__max { font-size: 13px; -unity-font-style: bold; color: #E8A33A; padding: 0 0 3px 2px; margin: 0; }
+.stat__max { font-size: 13px; -unity-font-style: bold; color: #E8A33A; padding: 1px 7px 2px 7px; margin: 0; border-radius: 3px; background-color: rgba(20, 12, 6, 0.85); }
 #resource-strip .help-chips { flex-direction: row; flex-shrink: 0; align-items: center; }
 #resource-strip .help-chip { flex-shrink: 0; color: var(--text); background-color: rgba(201, 160, 67, 0.28); border-color: var(--brass-dark); }
 #resource-strip .help-chip.help-chip--cooling { color: var(--text-dim); background-color: rgba(0, 0, 0, 0.25); }

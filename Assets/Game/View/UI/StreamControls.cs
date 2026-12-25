@@ -28,7 +28,7 @@ namespace AgeOfVillages.View
         Button levelAll;
         PriceTag levelPrice;
         int shownTick = int.MinValue, shownCount = -1;
-        // The line under the big control, and after a press how many on the road go on as they were, for a while.
+        // The line under the big control.
         Label line;
         int lineKey;
         string shownKey = "";

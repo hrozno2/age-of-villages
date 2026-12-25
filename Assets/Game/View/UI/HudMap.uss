@@ -41,12 +41,10 @@
 
 .minimap__camp {
     position: absolute;
-    -unity-background-image-tint-color: var(--neutral);
-    opacity: 0.55;
+    -unity-background-image-tint-color: #A89E8C;
 }
 
-.minimap__camp.up { opacity: 1; }
-.minimap__boss { -unity-background-image-tint-color: #9C958A; opacity: 1; }
+.minimap__boss { -unity-background-image-tint-color: #9C958A; }
 .minimap__boss.up { -unity-background-image-tint-color: var(--brass-light); }
 
 .minimap__boss-time {

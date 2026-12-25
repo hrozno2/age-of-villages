@@ -201,6 +201,7 @@ namespace AgeOfVillages.View
                 if (u.IsHero || u.MaxHp <= 0) continue;
                 bool boss = Camps.IsBossUnit(s, d, u);
                 if (u.Hp >= u.MaxHp && !boss) continue;
+                if (!boss && u.Id != needs.HoveredUnit && units.Crowded(s, u.Pos)) continue; // nobody could tell whose is whose
                 if (!units.TryGet(u.Id, out var v)) continue;
                 var top = v.transform.position + Vector3.up * (v.Parts.Height + 0.25f);
                 Bar(top, boss ? 1.2f : 0.32f, boss ? 0.1f : 0.05f, u.Hp / (float)u.MaxHp, u.Owner, right, up, boss ? u.MaxHp : 0);
@@ -214,6 +215,8 @@ namespace AgeOfVillages.View
                 if (FortSystem.IsTownWallSection(s, d, b)) continue; // wall-edge round: one bar for the whole wall, below
                 int full = b.Complete ? TownTech.MaxHp(s, d, b) : BuiltHp(def, b.BuildProgress);
                 if (b.Hp >= full || b.Hp <= 0) continue;
+                if (def.towerDamage <= 0 && def.id != Sim.Placement.TownHallId && b.Id != needs.HoveredBuilding && b.Id != SelectedBuildingId
+                    && units.Crowded(s, Geo.TileCenter(b.Origin))) continue; // in a crowd only towers and halls
                 if (!buildings.TryGetSeen(b.Id, out var v)) continue;
                 var top = v.transform.position + Vector3.up * (v.Parts.Height + 0.35f);
                 Bar(top, 0.35f * def.width, 0.08f, b.Hp / (float)full, b.Owner, right, up, full);

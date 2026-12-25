@@ -339,7 +339,8 @@ namespace AgeOfVillages.View
             c.Effects.Add(workers + " at work, " + (Stream.On(s) ? "" : p.Enlisted + " enlisted, ") + free + " without work");
             var feeds = root.Q<Label>("feeds-value");
             if (feeds != null && !feeds.ClassListContains("hidden") && feeds.text.Length > 0) c.Effects.Add("Your food buildings feed " + feeds.text);
-            if (p.Population >= p.PopulationCap) c.Blocked = "No room: build a House";
+            c.Effects.Add("People work in your camps. Soldiers come from soldier buildings.");
+            if (p.Population >= p.PopulationCap) c.Hint = "A House makes room for more.";
             else c.Hint = "The town grows while there is food and room.";
             return c;
         }

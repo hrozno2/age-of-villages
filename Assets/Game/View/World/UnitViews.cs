@@ -25,6 +25,7 @@ namespace AgeOfVillages.View
         int stamp;
         MarkNeeds needs;
         byte[] near = new byte[0];
+        int[] many = new int[0];
         readonly System.Diagnostics.Stopwatch clock = new System.Diagnostics.Stopwatch();
 
         /// <summary>Milliseconds spent animating the figures last frame (for the frame-time test).</summary>
@@ -245,15 +246,32 @@ namespace AgeOfVillages.View
         // pass over the units.
         const int Square = 3 * Geo.Tile;
 
+        /// <summary>More fighters than this within about 5 tiles are a crowd: only the bars that count show there (<see cref="OverlayView"/>).</summary>
+        public const int Crowd = 12;
+
+        /// <summary>Whether a crowd stands round this place.</summary>
+        public bool Crowded(MatchState s, Vec2i at)
+        {
+            int w = s.Map.Width * Geo.Tile / Square + 3, h = s.Map.Height * Geo.Tile / Square + 3;
+            if (many.Length != w * h) return false;
+            int c = Cell(at, w, h), n = 0;
+            for (int dy = -w; dy <= w; dy += w) n += many[c + dy - 1] + many[c + dy] + many[c + dy + 1];
+            return n > Crowd;
+        }
+
         void Mark(MatchState s)
         {
             int w = s.Map.Width * Geo.Tile / Square + 3, h = s.Map.Height * Geo.Tile / Square + 3;
-            if (near.Length != w * h) near = new byte[w * h];
+            if (near.Length != w * h) { near = new byte[w * h]; many = new int[w * h]; }
             System.Array.Clear(near, 0, near.Length);
+            System.Array.Clear(many, 0, many.Length);
             for (int i = 0; i < s.Units.Count; i++)
             {
                 var u = s.Units[i];
-                if (u.Hp > 0) near[Cell(u.Pos, w, h)] |= (byte)(1 << (u.Owner & 7));
+                if (u.Hp <= 0) continue;
+                int c = Cell(u.Pos, w, h);
+                near[c] |= (byte)(1 << (u.Owner & 7));
+                many[c]++;
             }
             int hovered = 0;
             float best = 0.8f;

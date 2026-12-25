@@ -74,7 +74,6 @@
 /* First only who it is and how it stands; the numbers one press behind (HeroPanel.cs). */
 .hero-panel--short #hero-doing, .hero-panel--short #hero-statblock, .hero-panel--short #hero-ability, .hero-panel--short #hero-wants, .hero-panel--short #hero-grit { display: none; }
 .hero-panel__more { align-self: stretch; height: 28px; margin: 6px 0 0 0; justify-content: center; flex-shrink: 0; }
-#resource-bar #population-value.stat__value--crowded { color: #FF8A6E; }
 
 /* ---------- The shop: five shelves of pictures, and the picked item's page ---------- */
 .hud--core .region.shop-slot { width: 860px; top: 78px; bottom: 126px; }

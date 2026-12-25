@@ -7,13 +7,13 @@ namespace AgeOfVillages.View
 {
     /// <summary>
     /// HUD v2: the map sits bottom left; heroes are 14 px heads (a ring for your side, a square for theirs, hidden while
-    /// dead), lane towers 12 px glyphs that grey out with a cross when they fall, camps a tent with a bone ring filling
-    /// while they respawn, the Thunderbird pit a bird (brass while up) with its timer; team calls are pins with the
+    /// dead), lane towers 12 px glyphs that grey out with a cross when they fall, camps a small grey tent
+    /// while somebody is there, the Thunderbird pit a bird (brass while up) with its timer; team calls are pins with the
     /// call's glyph and one expanding ring; Alt+click raises <see cref="AltClicked"/> (a call there); the camera frame
     /// is cream. Colours follow <see cref="HudArt"/> (yours orange, theirs sky blue, neutral bone).
     /// The minimap in the HUD's top-left corner (Hud.uxml "minimap"). A terrain layer (ground, forest, fertile soil,
     /// gold veins, the roads, both build zones outlined) is a texture made once per map; over it, redrawn a few times
-    /// a second from the match state, buildings as team-coloured squares (town halls larger), units as dots, capture
+    /// a second from the match state (each sign says at the pointer what it is, see <see cref="NameAt"/>), buildings as small grey squares (town halls large, in their colour), units as dots, capture
     /// points as rings in their owner's colour, the human's march target, alert pings, and the camera's view as a
     /// white outline (redrawn when the camera moves). A press or drag on it moves the camera there; it takes the
     /// pointer, so the click never reaches the world. Read-only over the match.
@@ -136,6 +136,7 @@ namespace AgeOfVillages.View
                 }
                 alertLayer.Add(mark);
                 alertMarks[i] = mark;
+                Says(mark, () => mark.ClassListContains("theirs") ? "Their side is under attack here" : "Your side is under attack here");
             }
             for (int i = 0; i < hallMarks.Length; i++)
             {
@@ -160,6 +161,8 @@ namespace AgeOfVillages.View
             }
             map.RegisterCallback<PointerDownEvent>(OnDown);
             map.RegisterCallback<PointerMoveEvent>(OnMove);
+            map.RegisterCallback<PointerMoveEvent>(e => Rest(e.target == map ? NameAt(e.localPosition) : null));
+            map.RegisterCallback<PointerLeaveEvent>(e => Rest(null));
             map.RegisterCallback<PointerUpEvent>(OnUp);
             map.RegisterCallback<PointerCaptureOutEvent>(e => dragPointer = -1);
         }
@@ -301,6 +304,35 @@ namespace AgeOfVillages.View
         {
             sign.pickingMode = PickingMode.Position;
             HoverCard.Attach(sign, () => PanelKit.Words(word(), "board"));
+        }
+
+        // The painted signs of the last drawing: where, how far round, what each is.
+        readonly List<(Vector2 At, float Round, string Word)> painted = new List<(Vector2, float, string)>();
+        string resting;
+
+        /// <summary>What the painted signs say, for tests.</summary>
+        public IEnumerable<string> PaintedWords { get { foreach (var x in painted) yield return x.Word; } }
+
+        /// <summary>The painted sign nearest to this place on the map, or null.</summary>
+        public string NameAt(Vector2 at)
+        {
+            string word = null;
+            float best = float.MaxValue;
+            foreach (var x in painted)
+            {
+                float far = (x.At - at).magnitude;
+                if (far > x.Round || far >= best) continue;
+                best = far; word = x.Word;
+            }
+            return word;
+        }
+
+        void Rest(string word)
+        {
+            if (word == resting) return;
+            resting = word;
+            if (word == null) HoverCard.Leave(map);
+            else HoverCard.Wait(map, () => resting == null ? null : PanelKit.Words(resting, "board"));
         }
 
         void OnDown(PointerDownEvent e)
@@ -870,13 +902,13 @@ namespace AgeOfVillages.View
                 var c = HudArt.Icon(null, "minimap__camp");
                 glyphs.Insert(0, c);
                 campMarks.Add(c);
-                Says(c, () => (c.ClassListContains("minimap__boss") ? "Monster" : "Camp") + (c.ClassListContains("up") ? "" : ", not there now"));
+                Says(c, () => !c.ClassListContains("minimap__boss") ? "Wild animals" : "Monster" + (c.ClassListContains("up") ? "" : ", not there now"));
             }
             NoteCamps(s);
             for (int i = 0; i < campMarks.Count; i++)
             {
                 bool shown = i < nCamps;
-                if (shown && !Camps.IsBoss(s, d, i) && !FogOfWar.Seen(WorldSpace.TileCenter(s.Lane.Camps[i].Pos))) shown = false;
+                if (shown && !Camps.IsBoss(s, d, i) && (!CampUp(s, i) || !FogOfWar.Seen(WorldSpace.TileCenter(s.Lane.Camps[i].Pos)))) shown = false; // only while there is something there
                 campMarks[i].EnableInClassList("hidden", !shown);
                 if (!shown) continue;
                 var camp = s.Lane.Camps[i];
@@ -884,9 +916,9 @@ namespace AgeOfVillages.View
                 campMarks[i].EnableInClassList("icon-i-boss", boss);
                 campMarks[i].EnableInClassList("icon-i-camp", !boss);
                 campMarks[i].EnableInClassList("minimap__boss", boss);
-                campMarks[i].EnableInClassList("up", boss ? camp.Up : CampUp(s, i));
+                campMarks[i].EnableInClassList("up", !boss || camp.Up);
                 var at = ToMinimap(WorldSpace.TileCenter(camp.Pos));
-                Put(campMarks[i], at, boss ? 16f : 12f);
+                Put(campMarks[i], at, boss ? 16f : 9f);
                 if (!boss) continue;
                 if (bossTime == null)
                 {
@@ -1010,6 +1042,7 @@ namespace AgeOfVillages.View
             int hallDef = DefIndex.Building(d, Sim.Placement.TownHallId);
             if (buildingViews == null) buildingViews = runner.GetComponent<BuildingViews>();
             var views = buildingViews;
+            painted.Clear();
 
             // Capture points: a ring in the owner's colour (neutral grey), filled faintly.
             for (int i = 0; i < s.Points.Length; i++)
@@ -1024,44 +1057,26 @@ namespace AgeOfVillages.View
                 p.Arc(at, (d.rules.capturePointRadius + 0.5f) * px, 0f, 360f);
                 p.Fill();
                 p.Stroke();
+                painted.Add((at, 7f, "A point to hold"));
             }
 
-            // Buildings other than the halls (those are their own marks): squares the size of their footprint.
+            // Buildings other than the halls and towers (those have marks of their own): small and grey, theirs as last seen.
             for (int i = 0; i < s.Buildings.Count; i++)
             {
                 var b = s.Buildings[i];
-                if (b.Def == hallDef || b.Hp <= 0) continue;
                 var def = d.buildings[b.Def];
-                if (def.laneTier > 0) continue; // a tower glyph of its own
-                bool complete = b.Complete;
-                if (FogOfWar.On && !HudArt.Friend(b.Owner, runner.HumanPlayer))
-                {
-                    // Fog of war: theirs once seen, and as it was then.
-                    if (views == null || !views.TryGet(b.Id, out var v) || v == null) continue;
-                    complete = v.Complete;
-                }
-                var colour = HudArt.Side(b.Owner, runner.HumanPlayer);
-                if (Sim.Walls.IsPieceDef(s, b.Def)) colour = Color.Lerp(colour, Palette.Stone, 0.5f); // walls round: stone-tinted line
-                if (!complete) colour = Color.Lerp(colour, Color.white, 0.45f);
-                // A small building: a dark rim, the owner's colour, a lighter roof line along its top.
-                var at = ToMinimap(new Vector3(b.Origin.X, 0f, b.Origin.Y + def.height));
-                float bw = Mathf.Max(3f, def.width * px), bh = Mathf.Max(3f, def.height * px);
-                p.fillColor = new Color(0.08f, 0.05f, 0.03f, 0.9f);
-                Rect(p, at.x - 0.8f, at.y - 0.8f, bw + 1.6f, bh + 1.6f);
-                p.fillColor = colour;
-                Rect(p, at.x, at.y, bw, bh);
-                if (bh >= 4f) { p.fillColor = Color.Lerp(colour, Color.white, 0.4f); Rect(p, at.x, at.y, bw, Mathf.Max(1f, bh * 0.3f)); }
+                if (b.Def == hallDef || b.Hp <= 0 || def.laneTier > 0) continue;
+                bool mine = HudArt.Friend(b.Owner, runner.HumanPlayer);
+                if (FogOfWar.On && !mine && (views == null || !views.TryGet(b.Id, out var v) || v == null)) continue;
+                Plain(p, new Vector3(b.Origin.X, 0f, b.Origin.Y + def.height), def.width * px, def.height * px, mine);
             }
-
             if (FogOfWar.On && views != null)
                 for (int i = 0; i < views.Remembered.Count; i++)
                 {
                     var v = views.Remembered[i];
                     if (v == null || v.Def == hallDef) continue;
                     var foot = v.Parts.Footprint;
-                    p.fillColor = HudArt.Side(v.Owner, runner.HumanPlayer);
-                    var at = ToMinimap(v.transform.localPosition + new Vector3(-foot.x * 0.5f, 0f, foot.y * 0.5f));
-                    Rect(p, at.x, at.y, Mathf.Max(2.5f, foot.x * px), Mathf.Max(2.5f, foot.y * px));
+                    Plain(p, v.transform.localPosition + new Vector3(-foot.x * 0.5f, 0f, foot.y * 0.5f), foot.x * px, foot.y * px, false);
                 }
 
             // Units: dots with a dark rim, so red and blue both read on the ground.
@@ -1073,7 +1088,9 @@ namespace AgeOfVillages.View
                 p.fillColor = new Color(0.08f, 0.05f, 0.03f, 0.9f);
                 if (Camps.IsNeutral(u)) continue; // camps and the Thunderbird have glyphs of their own
                 var team = HudArt.Side(u.Owner, runner.HumanPlayer);
-                if (HudArt.Friend(u.Owner, runner.HumanPlayer))
+                bool ours = HudArt.Friend(u.Owner, runner.HumanPlayer);
+                painted.Add((at, 5f, ours ? "Your soldiers" : "Enemy soldiers"));
+                if (ours)
                 {
                     // Your creeps are round, theirs square (team never depends on hue alone).
                     p.BeginPath(); p.Arc(at, 2.4f, 0f, 360f); p.Fill();
@@ -1086,35 +1103,12 @@ namespace AgeOfVillages.View
                 Rect(p, at.x - 1.4f, at.y - 1.4f, 2.8f, 2.8f);
             }
 
-            // Camps respawning: a bone ring that fills as they come back.
-            if (s.Lane != null)
-                for (int i = 0; i < s.Lane.Camps.Length; i++)
-                {
-                    var camp = s.Lane.Camps[i];
-                    if (CampUp(s, i) || Camps.IsBoss(s, d, i)) continue;
-                    var kind = d.lane.campKinds[camp.Kind];
-                    float full = Mathf.Max(1, kind.respawnTicks);
-                    float done = Mathf.Clamp01(1f - camp.RespawnTicks / full);
-                    var at = ToMinimap(WorldSpace.TileCenter(camp.Pos));
-                    p.strokeColor = HudArt.Neutral;
-                    p.lineWidth = 1.6f;
-                    p.BeginPath();
-                    p.Arc(at, 7.5f, -90f, -90f + 360f * done);
-                    p.Stroke();
-                }
-            // The Badlands train while it runs: a dark bar with a hot core along the track it covers.
             if (TrainSystem.Body(s, d, out long trainLo, out long trainHi))
             {
-                long len = TrainSystem.Length(s);
                 var a = ToMinimap(WorldSpace.FromMilli(TrainSystem.PointAt(s, System.Math.Max(0, trainLo), 0)));
-                var b = ToMinimap(WorldSpace.FromMilli(TrainSystem.PointAt(s, System.Math.Min(len, trainHi), 0)));
-                p.lineCap = LineCap.Round;
-                p.strokeColor = new Color(0.08f, 0.05f, 0.03f, 0.95f);
-                p.lineWidth = 6f;
-                p.BeginPath(); p.MoveTo(a); p.LineTo(b); p.Stroke();
-                p.strokeColor = new Color(1f, 0.78f, 0.3f);
-                p.lineWidth = 3f;
-                p.BeginPath(); p.MoveTo(a); p.LineTo(b); p.Stroke();
+                var b = ToMinimap(WorldSpace.FromMilli(TrainSystem.PointAt(s, System.Math.Min(TrainSystem.Length(s), trainHi), 0)));
+                bool on = s.Lane.Train.Dir > 0;
+                DrawTrain(p, on ? a : b, on ? b : a);
             }
 
             FrontierView.DrawOnMinimap(p, s, d, this); // content wave: the Night Freight, or the bed it is whistled for
@@ -1126,10 +1120,9 @@ namespace AgeOfVillages.View
                     var cart = s.Shop.Players[w].Wagon.Cart;
                     if (cart == null || FogOfWar.Hides(w, cart.Pos)) continue;
                     var at = ToMinimap(WorldSpace.FromMilli(cart.Pos));
-                    p.fillColor = HudArt.Brass;
-                    p.BeginPath(); p.MoveTo(at + new Vector2(0f, -5f)); p.LineTo(at + new Vector2(5f, 0f)); p.LineTo(at + new Vector2(0f, 5f)); p.LineTo(at + new Vector2(-5f, 0f)); p.ClosePath(); p.Fill();
-                    p.fillColor = HudArt.Side(w, runner.HumanPlayer);
-                    p.BeginPath(); p.MoveTo(at + new Vector2(0f, -2.8f)); p.LineTo(at + new Vector2(2.8f, 0f)); p.LineTo(at + new Vector2(0f, 2.8f)); p.LineTo(at + new Vector2(-2.8f, 0f)); p.ClosePath(); p.Fill();
+                    painted.Add((at, 6f, HudArt.Friend(w, runner.HumanPlayer) ? "Your carrier, with gear for your heroes" : "Enemy carrier, with gear for their heroes"));
+                    p.fillColor = Dim;
+                    p.BeginPath(); p.Arc(at, 2.2f, 0f, 360f); p.Fill();
                 }
             // House rules: a coin for each gold sack on the ground, a brass ring and four ticks round a hero with a bounty on it.
             var rules = s.HouseRules;
@@ -1137,6 +1130,7 @@ namespace AgeOfVillages.View
             {
                 if (!FogOfWar.Sees(WorldSpace.FromMilli(rules.Sacks[i].Pos))) continue;
                 var at = ToMinimap(WorldSpace.FromMilli(rules.Sacks[i].Pos));
+                painted.Add((at, 6f, "A sack of gold on the ground"));
                 p.fillColor = new Color(0.08f, 0.05f, 0.03f, 0.95f);
                 p.BeginPath(); p.Arc(at, 4.6f, 0f, 360f); p.Fill();
                 p.fillColor = new Color(1f, 0.82f, 0.28f);
@@ -1156,16 +1150,50 @@ namespace AgeOfVillages.View
                 var hero = rules.Marked[w] >= 0 ? HeroSystem.HeroUnit(s, s.Heroes[rules.Marked[w]]) : null;
                 if (hero == null || FogOfWar.Hides(hero.Owner, hero.Pos)) continue;
                 var at = ToMinimap(WorldSpace.FromMilli(hero.Pos));
+                painted.Add((at, 13f, "There is a price on this hero"));
                 p.strokeColor = new Color(1f, 0.82f, 0.28f);
                 p.lineWidth = 2f;
                 p.BeginPath(); p.Arc(at, 12f, 0f, 360f); p.Stroke();
-                p.BeginPath(); p.MoveTo(at + new Vector2(0f, -16f)); p.LineTo(at + new Vector2(0f, -12f)); p.Stroke();
-                p.BeginPath(); p.MoveTo(at + new Vector2(0f, 16f)); p.LineTo(at + new Vector2(0f, 12f)); p.Stroke();
-                p.BeginPath(); p.MoveTo(at + new Vector2(-16f, 0f)); p.LineTo(at + new Vector2(-12f, 0f)); p.Stroke();
-                p.BeginPath(); p.MoveTo(at + new Vector2(16f, 0f)); p.LineTo(at + new Vector2(12f, 0f)); p.Stroke();
             }
-            DrawTarget(m, p, px);
+            if (!Stream.On(s)) DrawTarget(m, p, px); // the core game's soldiers go by trail
             DrawPings(p, px);
+        }
+
+        static readonly Color Dim = new Color(0.66f, 0.62f, 0.55f), Ink = new Color(0.08f, 0.05f, 0.03f, 0.95f);
+
+        void Plain(Painter2D p, Vector3 corner, float w, float h, bool mine)
+        {
+            var at = ToMinimap(corner);
+            w = Mathf.Max(2.5f, w); h = Mathf.Max(2.5f, h);
+            p.fillColor = Dim;
+            Rect(p, at.x, at.y, w, h);
+            painted.Add((at + new Vector2(w, h) * 0.5f, Mathf.Max(w, h) * 0.5f + 1f, mine ? "Your building" : "Enemy building"));
+        }
+
+        /// <summary>A small train from above, from its tail to its front: cars with gaps between them, the engine red with a smoking chimney.</summary>
+        internal void DrawTrain(Painter2D p, Vector2 tail, Vector2 front)
+        {
+            const float Car = 7f, Gap = 2f;
+            var way = (tail - front).normalized;
+            float length = (tail - front).magnitude;
+            p.lineCap = LineCap.Butt;
+            for (float along = 0f; along < length; along += Car + Gap)
+            {
+                float end = Mathf.Min(along + Car, length);
+                if (end - along < 2f) break;
+                Piece(p, front + way * (along - 0.8f), front + way * (end + 0.8f), 7f, Ink);
+                Piece(p, front + way * along, front + way * end, 5f, along == 0f ? new Color(0.78f, 0.2f, 0.13f) : new Color(0.62f, 0.42f, 0.24f));
+                if (along > 0f) continue;
+                p.fillColor = Color.white;
+                p.BeginPath(); p.Arc(front + way * 2f, 1.5f, 0f, 360f); p.Fill();
+            }
+            painted.Add(((tail + front) * 0.5f, Mathf.Max(8f, length * 0.5f), "The train: stay off its track"));
+        }
+
+        static void Piece(Painter2D p, Vector2 a, Vector2 b, float width, Color colour)
+        {
+            p.strokeColor = colour; p.lineWidth = width;
+            p.BeginPath(); p.MoveTo(a); p.LineTo(b); p.Stroke();
         }
 
         // The human's march target: a ring in the team colour round the point or hall, as on the map.
@@ -1209,6 +1237,7 @@ namespace AgeOfVillages.View
                 p.BeginPath();
                 p.Arc(ToMinimap(pingAt[i]), (2f + f * 7f) * px, 0f, 360f);
                 p.Stroke();
+                painted.Add((ToMinimap(pingAt[i]), 10f, "Something happens here"));
             }
             for (int i = 0; i < MaxPings; i++)
             {
@@ -1220,6 +1249,7 @@ namespace AgeOfVillages.View
                 p.BeginPath();
                 p.Arc(ToMinimap(callAt[i]), 5f + f * 12f, 0f, 360f);
                 p.Stroke();
+                painted.Add((ToMinimap(callAt[i]), 10f, "Your call to the team"));
             }
         }
 

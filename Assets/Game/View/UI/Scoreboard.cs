@@ -94,6 +94,7 @@ namespace AgeOfVillages.View
                     rows.Add(r);
                 }
             }
+            HudArt.Text("Heroes grow where enemies fall near them: send soldiers along.", "scoreboard__hint", board, "scoreboard-grow"); // see HeroRewards
         }
 
         public void Refresh()
