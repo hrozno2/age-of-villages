@@ -163,7 +163,8 @@ namespace AgeOfVillages.Sim
             return weak >= 0 ? weak : Lanes.Count(s.Map) / 2;
         }
 
-        /// <summary>Where the train's soldiers get off: along the trail from the player's end, just short of the enemy's next structure on it.</summary>
+        /// <summary>Where the train's soldiers get off: along the trail from the player's end, short of the enemy's next structure on it and
+        /// never past the trail's middle: nobody arrives in the enemy's half.</summary>
         public static Vec2i Stop(MatchState s, GameDefs d, int player, int lane) { return Stop(s, d, player, lane, Rules(d).trainStopTiles); }
 
         internal static Vec2i Stop(MatchState s, GameDefs d, int player, int lane, int stopTiles)
@@ -176,6 +177,9 @@ namespace AgeOfVillages.Sim
             var aim = target != null ? MovementSystem.NearestPoint(d, target, start) : Geo.TileCenter(w[w.Length / 2]);
             long stop = (long)stopTiles * Geo.Tile, stopSq = stop * stop;
             var last = start;
+            long half = 0, gone = 0;
+            for (int i = 0; i + 1 < w.Length; i++) half += Geo.ISqrt(Geo.DistSq(Geo.TileCenter(w[i]), Geo.TileCenter(w[i + 1])));
+            half /= 2;
             for (int i = 0; i + 1 < w.Length; i++)
             {
                 var a = Geo.TileCenter(w[back ? w.Length - 1 - i : i]);
@@ -184,9 +188,10 @@ namespace AgeOfVillages.Sim
                 for (long k = 0; k < len; k += Geo.Tile)
                 {
                     var at = new Vec2i((int)(a.X + (b.X - a.X) * k / len), (int)(a.Y + (b.Y - a.Y) * k / len));
-                    if (Geo.DistSq(at, aim) < stopSq) return last;
+                    if (gone + k > half || Geo.DistSq(at, aim) < stopSq) return last;
                     last = at;
                 }
+                gone += len;
             }
             return last;
         }

@@ -210,7 +210,7 @@ namespace AgeOfVillages.View.Tests
         }
 
         [UnityTest, Timeout(600000)]
-        public IEnumerator TheFlagOnAWonSpotCarriesTheChosenLogo()
+        public IEnumerator TheFlagWhereSoldiersStartCarriesTheChosenLogo()
         {
             yield return MatchScene.Load(MapLayout.Badlands); yield return SimWait.SceneStarted();
             var runner = Object.FindAnyObjectByType<MatchRunner>();
@@ -219,13 +219,13 @@ namespace AgeOfVillages.View.Tests
             for (int side = 0; side < 2; side++)
             {
                 var tower = s.Buildings.First(b => b.Owner == 1 - side && b.Lane == side && d.buildings[b.Def].laneTier == 1);
-                won[side] = WorldSpace.FromMilli(Geo.TileCenter(tower.Origin));
+                won[side] = WorldSpace.FootprintCenter(s.Buildings.First(b => b.Owner == side && b.Lane == side && d.buildings[b.Def].laneTier == 2).Origin, 2, 2);
                 tower.Hp = 0;
             }
             yield return SimWait.Ticks(runner, 95);
             runner.Paused = true;
             string[] Shown() { return runner.GetComponentsInChildren<MeshRenderer>().Where(r => r.name == "Spot flag").Select(r => r.sharedMaterial.GetTexture("_LeafMap").name).ToArray(); }
-            CollectionAssert.AreEqual(new[] { "Spot flag ", "Spot flag " }, Shown(), "a flag on each won spot, plain in a match without logos");
+            CollectionAssert.AreEqual(new[] { "Spot flag ", "Spot flag " }, Shown(), "a flag at each start, plain in a match without logos");
             Banners.Set(0, "Mine", FactionArt.Cactus, "Theirs", FactionArt.Kin);
             yield return null; yield return null;
             CollectionAssert.AreEqual(new[] { "Spot flag " + FactionArt.Cactus, "Spot flag " + FactionArt.Kin }, Shown(), "each in its own side's logo");
