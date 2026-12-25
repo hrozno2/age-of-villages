@@ -56,5 +56,15 @@ namespace AgeOfVillages.View
             info.Objective = "Win a real match. The deputy explains one thing at a time, when it comes up; skip the tips whenever you like.";
             Leave(() => MatchLaunch.StartGuided(seed), info);
         }
+
+        /// <summary>The main map with an enemy that does nothing, to try things out in peace.</summary>
+        public void StartTesting()
+        {
+            const int seed = 1;
+            var info = LoadingScreen.ForMatch(this, MapLayout.Badlands, seed, "", "", "The enemy does nothing here.");
+            info.Heading = "Testing map";
+            info.Objective = "Try things out in peace.";
+            Leave(() => MatchLaunch.StartSkirmish(new SkirmishSetup { Layout = MapLayout.Badlands, Seed = seed, RivalRace = "human", Testing = true }), info);
+        }
     }
 }

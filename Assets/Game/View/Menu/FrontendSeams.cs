@@ -106,6 +106,8 @@ namespace AgeOfVillages.View
         /// <summary>Fog of war: enemies, their town and what they do show only in sight of one's own side. The picture only.</summary>
         public bool FogOfWar = true;
         public const string FogOfWarKey = "skirmish.fogofwar";
+        /// <summary>The menu's Testing map: the enemy town stands there and does nothing, no time limit, no autosave.</summary>
+        public bool Testing;
         /// <summary>The player's comp id pinned for the match, or null to draw it from the seed.</summary>
         public string Comp;
         public Difficulty Difficulty = Difficulty.Regular;

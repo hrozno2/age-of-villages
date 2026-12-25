@@ -238,12 +238,25 @@ namespace AgeOfVillages.View
             if (session == null) session = battle != null
                 ? battle.ToSession(defs, HumanPlayer, CampaignBattle.Factions(defs, HumanPlayer), PinComps)
                 : new MatchSession(Layout, Seed, MatchSession.DefaultTeamSize(Layout), HumanPlayer, defs, PinComps, openCalls: !core && !MatchLaunch.Tutorial && SkirmishSetup.Last != null, hand: !core && HandView.InNewMatches, factions: MatchWiring.Factions(defs, HumanPlayer, Seed), botLevel: MatchWiring.BotLevel(), races: MatchWiring.Races(defs, HumanPlayer, Seed), weather: MatchWiring.Weather(defs), houseRules: MatchWiring.HouseRules(defs)); // factions round; QA round
+            if (battle == null && SkirmishSetup.Last != null && SkirmishSetup.Last.Testing) EmptyEnemy(session);
             Banners.ForMatch(battle == null ? SkirmishSetup.Last : null, HumanPlayer); // look only: the skirmish's own outfit names and logos
             MatchWiring.Hook(defs);
             var file = new MatchLogFile();
             var matchLog = new MatchLog(session, file.Add);
             file.Open(MatchLogFile.NewPath(Seed));
             UseSession(session, matchLog, file);
+        }
+
+        // The testing map: the enemy's player is silent, its heroes never come, and the match has no end by the clock.
+        static void EmptyEnemy(MatchSession session)
+        {
+            session.EnemyBotOff = true;
+            var s = session.Match.State;
+            int me = session.HumanPlayer;
+            foreach (var h in s.Heroes) if (h.Owner != me) { h.Mode = HeroMode.Dead; h.UnitId = 0; h.RespawnTicks = 0; }
+            s.Units.RemoveAll(u => u.Owner == 1 - me);
+            var d = session.Match.Defs;
+            d.lane.highNoonStartTicks = d.lane.sundownTicks = d.houseRules.stream.noonTicks = int.MaxValue / 2;
         }
 
         void UseSession(MatchSession session, MatchLog matchLog, MatchLogFile file)
@@ -350,6 +363,7 @@ namespace AgeOfVillages.View
         /// played for a minute, and one loaded from an autosave goes on in that.</summary>
         public void Autosave(bool soon = false)
         {
+            if (SkirmishSetup.Last != null && SkirmishSetup.Last.Testing) return;
             if (autosave == null && Match.State.Tick - playedFrom < AutosaveFrom) return;
             if (autosave == null) autosave = SaveSlots.NextAuto();
             Save(autosave, false, soon);
