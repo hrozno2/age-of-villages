@@ -297,6 +297,7 @@ namespace AgeOfVillages.View.Cine
                 var c = chips[i];
                 if (c.Alert == null) continue;
                 if (!c.Alert.Live || c.Alert.Serial != c.Serial) { Retire(c); continue; }
+                if (runner != null && runner.Paused) c.Alert.Born += Time.unscaledDeltaTime; // the card waits with the match
                 float left = 1f - (now - c.Alert.Born) / life;
                 if (left <= 0f) { Retire(c); continue; }
                 c.Fill.style.width = Length.Percent(left * 100f);

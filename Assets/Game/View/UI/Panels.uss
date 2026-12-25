@@ -84,6 +84,7 @@
 /* ================= The Hero Shop ================= */
 
 #shop-panel.pn .shop-panel__head { flex-direction: row; align-items: center; justify-content: flex-start; margin: 0 0 8px 0; }
+#shop-panel.pn .shop-panel__head .pn-title { flex-grow: 1; } /* the X stays at the right edge while the shop is shut */
 #shop-panel.pn .shop-staff { flex-direction: row; align-items: center; margin-left: auto; }
 #shop-panel.pn .shop-staff__icon { width: 18px; height: 18px; margin-right: 5px; -unity-background-image-tint-color: #FFFFFF; }
 #shop-panel.pn .shop-staff__count { min-width: 40px; margin: 0 2px; padding: 0; font-size: 16px; -unity-font-style: bold; color: var(--w-text); -unity-text-align: middle-center; }
@@ -188,10 +189,11 @@
 #shop-panel.pn .shop-item__name { margin: 4px 0 0 0; padding: 0; font-size: 13px; -unity-font-style: normal; color: var(--w-text); white-space: normal; overflow: hidden; -unity-text-align: upper-left; }
 /* The core game: each item says what it does under its name, so the cell grows to fit; a line says the shop works by itself. */
 #shop-panel.pn.shop-panel--core .shop-work { flex-direction: row; align-items: center; }
-#shop-panel.pn.shop-panel--core .shop-now { flex-grow: 1; flex-shrink: 1; flex-basis: 0; height: auto; min-height: 58px; }
+#shop-panel.pn.shop-panel--core .shop-now { flex-grow: 1; flex-shrink: 1; flex-basis: 0; height: auto; min-height: 80px; } /* room for two lines about what is being made and two about what comes next: the items under it stay put */
 #shop-panel.pn.shop-panel--core .shop-now__name { white-space: normal; }
 #shop-panel.pn.shop-panel--core .shop-switches { width: 170px; flex-shrink: 0; margin: 0 -6px 0 10px; }
 #shop-panel.pn.shop-panel--core .shop-auto__next { white-space: normal; }
+#shop-panel.pn.shop-panel--core .shelf-strip { margin: 8px 0 0 0; }
 
 /* ================= A hero's sheet ================= */
 
@@ -202,7 +204,7 @@
 #hero-panel.pn .hero-panel__head { flex-direction: row; align-items: center; justify-content: space-between; margin: 0; }
 #hero-panel.pn .hero-panel__name { margin: 0; padding: 0; font-size: 22px; -unity-font-style: bold; color: var(--w-brass-light); flex-shrink: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #hero-panel.pn .hero-panel__level { margin: 0; padding: 0; font-size: 16px; -unity-font-style: bold; color: var(--w-text); flex-shrink: 0; }
-#hero-panel.pn .hero-panel__role { font-size: 14px; color: var(--w-dim); }
+#hero-panel.pn .hero-panel__role { font-size: 14px; color: var(--w-dim); white-space: normal; }
 #hero-panel.pn .hero-panel__bar { height: 18px; margin: 4px 0 0 0; border-width: 1px; border-color: #000000; border-radius: 2px; background-color: #0C0703; }
 #hero-panel.pn .hero-panel__hp { font-size: 13px; -unity-font-style: bold; color: #FFFFFF; -unity-text-align: middle-center; text-shadow: 0 1px 1px #000000; }
 #hero-panel.pn .hero-panel__ability { padding: 8px; margin: 0 0 8px 0; border-width: 1px; border-color: rgba(0, 0, 0, 0.6); border-bottom-color: rgba(107, 71, 38, 0.8); border-radius: 3px; background-color: #150D07; }

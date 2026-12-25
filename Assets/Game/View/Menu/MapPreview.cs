@@ -4,7 +4,7 @@ using UnityEngine;
 namespace AgeOfVillages.View
 {
     /// <summary>
-    /// A small picture of a map for the map picker, drawn from the same generator the match uses: terrain, the lane
+    /// A small picture of a map that has no saved one (MapPicture), drawn from the same generator the match uses: terrain, the lane
     /// roads, the arroyo's railway, camps, lane towers and the two town halls in the side colours.
     /// </summary>
     public static class MapPreview
@@ -63,7 +63,7 @@ namespace AgeOfVillages.View
         static Color32 Side(int owner, bool light)
         {
             if (owner > 1) return Palette.Team(owner); // an allied town of the final battle
-            var c = owner == 0 ? (light ? HudArt.AllyLight : HudArt.Ally) : (light ? HudArt.EnemyLight : HudArt.Enemy);
+            var c = Palette.Seen(owner) == 0 ? (light ? HudArt.AllyLight : HudArt.Ally) : (light ? HudArt.EnemyLight : HudArt.Enemy);
             return c;
         }
 

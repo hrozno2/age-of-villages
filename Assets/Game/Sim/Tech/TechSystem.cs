@@ -16,6 +16,8 @@ namespace AgeOfVillages.Sim
     public sealed class TechPlayer
     {
         public int HallTier = 1;
+        /// <summary>The core game: the next hall tier is in line. The shop buys nothing by itself until it is paid.</summary>
+        public bool HallWaits;
         /// <summary>Per research def: whether it is done.</summary>
         [SaveByDef(DefList.Research)] public bool[] Done;
         /// <summary>Per board slot: the star of its token, 1..3 (1 for an empty slot).</summary>
@@ -99,6 +101,7 @@ namespace AgeOfVillages.Sim
         internal static void Step(MatchState s, GameDefs d)
         {
             TechJobs.Prune(s);
+            for (int p = 0; p < s.Tech.Players.Length; p++) if (TownTech.HallWaits(s, p) && TownTech.CheckTier(s, d, p) == TechResult.Ok) TechJobs.StartTier(s, d, p);
             TechJobs.Step(s, d);
             Fusion.Step(s, d);
         }
@@ -108,8 +111,10 @@ namespace AgeOfVillages.Sim
         {
             switch (c)
             {
-                case BuyHallTier _:
-                    if (TownTech.CheckTier(s, d, c.Player) == TechResult.Ok) TechJobs.StartTier(s, d, c.Player);
+                case BuyHallTier hall:
+                    var can = TownTech.CheckTier(s, d, c.Player);
+                    if (can == TechResult.Ok) TechJobs.StartTier(s, d, c.Player);
+                    else if (can == TechResult.CannotAfford && hall.Wait && Stream.On(s)) s.Tech.Players[c.Player].HallWaits ^= true;
                     return true;
                 case BuyLevel bl:
                     if (TownTech.CheckLevel(s, d, c.Player, bl.BuildingId) == TechResult.Ok) TechJobs.StartLevel(s, d, bl.BuildingId);
@@ -141,6 +146,7 @@ namespace AgeOfVillages.Sim
             foreach (var p in t.Players)
             {
                 h.Add(p.HallTier);
+                if (p.HallWaits) h.Add(p.HallWaits);
                 h.Add(p.Done.Length);
                 for (int i = 0; i < p.Done.Length; i++) h.Add(p.Done[i]);
                 h.Add(p.Stars.Length);
