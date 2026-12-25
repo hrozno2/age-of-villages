@@ -313,7 +313,9 @@ namespace AgeOfVillages.Sim
         public static void OpenNow(MatchState s, GameDefs d, int player, string id)
         {
             int def = DefIndex.Building(d, id);
-            if (def >= 0) s.HouseRules.OpenTo[def] |= 1 << player;
+            if (def < 0) return;
+            if (def >= s.HouseRules.OpenTo.Length) Array.Resize(ref s.HouseRules.OpenTo, d.buildings.Count);
+            s.HouseRules.OpenTo[def] |= 1 << player;
         }
 
         static bool OpenedTo(MatchState s, int player, int def) { return def < s.HouseRules.OpenTo.Length && (s.HouseRules.OpenTo[def] >> player & 1) != 0; }
@@ -731,11 +733,10 @@ namespace AgeOfVillages.Sim
             }
         }
 
-        internal static void Init(MatchState s, GameDefs d)
+        internal static void Init(MatchState s)
         {
             int n = s.Players.Length;
             var st = s.HouseRules;
-            st.OpenTo = new int[d.buildings.Count];
             st.BoardPick = Filled(n); st.BoardTown = Filled(n); st.BoardBoom = Filled(n);
             st.BoardEarned = new int[n]; st.BoardSent = new int[n]; st.BoardStampede = new int[n];
         }
@@ -746,7 +747,7 @@ namespace AgeOfVillages.Sim
         {
             var st = s.HouseRules;
             for (int p = 0; p < st.BoardPick.Length; p++) { h.Add(st.BoardPick[p]); h.Add(st.BoardTown[p]); h.Add(st.BoardBoom[p]); h.Add(st.BoardEarned[p]); h.Add(st.BoardSent[p]); h.Add(st.BoardStampede[p]); }
-            foreach (int x in st.OpenTo) h.Add(x);
+            for (int i = 0; i < st.OpenTo.Length; i++) if (st.OpenTo[i] != 0) { h.Add(i); h.Add(st.OpenTo[i]); } // a load makes the list longer
             h.Add(st.BoardPerks.Count);
             foreach (int x in st.BoardPerks) h.Add(x);
             h.Add(st.BoardRevived.Count);

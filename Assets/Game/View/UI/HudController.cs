@@ -537,7 +537,9 @@ namespace AgeOfVillages.View
                 // In full: its middle keeps half its width from the screen's sides, and some for the jump of a refused click.
                 float half = reasonLabel.layout.width * 0.6f;
                 reasonLabel.style.left = Mathf.Clamp(at.x, half, worldLabels.layout.width - half);
-                reasonLabel.style.top = placing || !Placement.Active ? at.y + 28f : buildMenu.Top - 50f; // just taken from the bar: over it
+                var land = Root.Q("land-hover"); // a camp's own card is at the pointer already: under it
+                reasonLabel.style.top = !placing && Placement.Active ? buildMenu.Top - 50f // just taken from the bar: over it
+                    : at.y + (land != null && !land.ClassListContains("hidden") ? 20f + land.layout.height : 28f);
                 reasonLabel.EnableInClassList("refused", Time.unscaledTime - Placement.RefusedAt < 0.3f);
             }
             if (!placing)
