@@ -339,7 +339,8 @@ namespace AgeOfVillages.View
             {
                 if (escape && (Active || SelectedBuildingId != 0)) EscapeUsedFrame = Time.frameCount;
                 if (Active) Cancel();
-                else if (!rightPressed || PointerOverUi || SelectedBuildingId != 0 || !GatherAt(m)) Select(0);
+                else if (!rightPressed || PointerOverUi || SelectedBuildingId != 0) Select(0);
+                else if (!GatherAt(m)) StreamControls.NobodyIsSteered(m.State);
             }
 
             if (Active) UpdatePlacing(m, keyboard);
@@ -445,6 +446,7 @@ namespace AgeOfVillages.View
         string NoteFor(MatchState s, GameDefs d, PlacementResult result, TilePos origin)
         {
             if (result != PlacementResult.Ok) return "";
+            if (d.buildings[def].requiresPower && !PowerSystem.InReach(s, d, runner.HumanPlayer, d.buildings[def], origin)) return "<b>No power here</b>: " + PowerText.Need(d);
             int point = Gathering.PointAt(s, d, def, origin);
             if (point >= 0 && !(Land.On(s) && s.Map.ResourcePoints[point].Kind == Resource.Wood))
             {
