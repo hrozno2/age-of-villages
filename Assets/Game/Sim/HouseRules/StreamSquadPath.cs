@@ -49,6 +49,14 @@ namespace AgeOfVillages.Sim
         /// <summary>The cards (null outside the core game).</summary>
         public static List<SquadPathCard> Cards(GameDefs d) { var r = Rules(d); return r != null ? r.cards : null; }
 
+        /// <summary>The index of the card with this id, or -1.</summary>
+        internal static int CardOf(GameDefs d, string id)
+        {
+            var cards = Cards(d);
+            for (int c = 0; cards != null && c < cards.Count; c++) if (cards[c].id == id) return c;
+            return -1;
+        }
+
         /// <summary>The player's card, or -1 while none is picked.</summary>
         public static int CardOf(MatchState s, int player)
         {

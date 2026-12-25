@@ -485,8 +485,8 @@ namespace AgeOfVillages.Sim
                 if (s.Tick % 10 == 0) st.BoardEarned[p] = Math.Max(st.BoardEarned[p], Counted(s, d, p) / Math.Max(1, r.pointEvery));
                 int build = st.BoardPick[p];
                 if (build < 0 || SeatSystem.IsOut(s, p)) continue;
-                int card = StreamSquadPath.Active(s, d) ? StreamSquadPath.Cards(d).FindIndex(c => c.id == r.builds[build].card) : -1;
-                if (card >= 0 && StreamSquadPath.CardOf(s, p) != card) StreamSquadPath.Set(s, d, p, card); // the build's hero path card
+                int card = StreamSquadPath.CardOf(d, r.builds[build].card);
+                if (card >= 0 && StreamSquadPath.Active(s, d) && StreamSquadPath.CardOf(s, p) != card) StreamSquadPath.Set(s, d, p, card); // the build's hero path card
                 var herd = First(s, d, p, o => o.stampedeTicks > 0);
                 if (herd != null && ++st.BoardStampede[p] >= herd.stampedeTicks)
                 {

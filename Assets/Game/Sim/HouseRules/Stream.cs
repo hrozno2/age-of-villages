@@ -374,7 +374,8 @@ namespace AgeOfVillages.Sim
         {
             var st = s.HouseRules;
             var r = d.houseRules.stream;
-            var alive = new int[s.Players.Length];
+            Span<int> alive = stackalloc int[s.Players.Length], most = stackalloc int[s.Players.Length]; // on the stack: this runs every tick
+            alive.Clear(); most.Clear();
             foreach (var u in s.Units) if (!u.IsHero && u.Hp > 0 && u.Owner >= 0 && u.Owner < alive.Length) alive[u.Owner]++;
             for (int p = 0; p < st.Deep.Sides.Length; p++) alive[p] += st.Deep.Sides[p].Under.Count; // under the ice
             for (int p = 0; p < s.Players.Length; p++)
@@ -386,7 +387,6 @@ namespace AgeOfVillages.Sim
             }
             for (int i = st.Posts.Count - 1; i >= 0; i--)
                 if (TownTech.Find(s, st.Posts[i].Building) == null) st.Posts.RemoveAt(i);
-            var most = new int[s.Players.Length];
             foreach (var post in st.Posts)
             {
                 var b = TownTech.Find(s, post.Building);

@@ -52,7 +52,7 @@ namespace AgeOfVillages.Sim
             var it = Carried(s, d, u, effect);
             if (it == null) return null;
             int item = d.shop.items.IndexOf(it);
-            if (s.HouseRules.ItemMarks.Exists(m => m.Unit == u.Id && m.Kind == ItemMarkKind.Wait && m.Value == item)) return null;
+            foreach (var m in s.HouseRules.ItemMarks) if (m.Unit == u.Id && m.Kind == ItemMarkKind.Wait && m.Value == item) return null;
             s.HouseRules.ItemMarks.Add(new ItemMark { Unit = u.Id, Kind = ItemMarkKind.Wait, Value = item, Ticks = it.waitTicks });
             s.HouseRules.Add(new HouseRuleEvent { Tick = s.Tick, Kind = HouseRuleEventKind.ItemFired, Player = u.Owner, Hero = u.HeroIndex, Gold = item, At = u.Pos });
             return it;

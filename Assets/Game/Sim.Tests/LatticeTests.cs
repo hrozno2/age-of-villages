@@ -171,10 +171,10 @@ namespace AgeOfVillages.Sim.Tests
             var foe = s.Units.First(x => x.Owner == 1);
             Near(spire, foe);
             var def = UnitStats.Of(s, d, foe);
-            int at = Lattice.SpireTarget(s, d, foe, def, def.range + 2000, false, null);
+            int at = Lattice.SpireTarget(s, d, foe, def, def.range + 2000, false, false);
             Assert.GreaterOrEqual(at, 0);
             Assert.AreEqual(spire.Id, s.Buildings[at].Id);
-            Assert.AreEqual(-1, Lattice.SpireTarget(s, d, foe, def, def.range + 2000, true, null), "a defender leaves them");
+            Assert.AreEqual(-1, Lattice.SpireTarget(s, d, foe, def, def.range + 2000, true, false), "a defender leaves them");
         }
 
         [Test]

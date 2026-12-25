@@ -93,15 +93,30 @@ namespace AgeOfVillages.Sim
         // Damage buffers CombatSystem reuses each tick; empty between ticks, so left out of the checksum.
         [NotSaved] internal CombatSystem.CombatScratch Combat;
 
+        [NotSaved] Vec2i[] places = new Vec2i[0];
+
+        /// <summary>
+        /// Where each unit stands now, by index into Units: side by side, for a loop in which nearly every unit is too far
+        /// off to be looked at any closer. One array, filled anew by every call.
+        /// </summary>
+        internal Vec2i[] Places()
+        {
+            if (places.Length < Units.Count) places = new Vec2i[Units.Count * 2];
+            for (int i = 0; i < Units.Count; i++) places[i] = Units[i].Pos;
+            return places;
+        }
+
+        // What BuilderSystem's search for a way writes into, a number for each tile; rewritten before use, so left out of the checksum.
+        [NotSaved] internal int[] WayFrom, WayQueue;
+
+        // How far each unit can hit a hauler, for GatherSystem.Raids; rewritten each tick, so left out of the checksum.
+        [NotSaved] internal long[] RaidSq;
+
         // Per-player buffers EconomySystem reuses each tick; rewritten before use, so left out of the checksum.
         [NotSaved] internal EconomyScratch Economy;
 
         // The generators PowerSystem found running this tick; refilled each tick, so left out of the checksum.
         [NotSaved] internal List<Building> Running;
-
-        // Indexes into Buildings of the unguarded enemy towers a hero keeps clear of, refilled by
-        // HeroAi.UnguardedTowers before every use, so left out of the checksum.
-        [NotSaved] internal List<int> HeroAvoid;
 
         // Walls round: where the wall pieces stand and each town's closed ring, derived from Buildings and Occupancy and
         // cached by its version, so left out of the checksum. Null on maps without lanes.

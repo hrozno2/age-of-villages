@@ -47,18 +47,27 @@ namespace AgeOfVillages.Sim.Tests
             }
         }
 
-        static List<FlowField> Fields(Match m, TilePos[] spots)
+        // Every kind of field; with some, only about half of them, each in a tick of its own.
+        static List<FlowField> Fields(Match m, TilePos[] spots, Random some = null)
         {
             var s = m.State;
             var list = new List<FlowField>();
+            Func<bool> skip = () => { if (some != null) s.Tick++; return some != null && some.Next(2) == 0; };
             for (int p = 0; p < 2; p++)
             {
-                for (int t = 0; t < Targets.Count(s); t++) list.Add(FlowField.Get(s, m.Defs, p, t));
-                for (int l = 0; l < s.Map.Lanes.Length; l++) list.Add(FlowField.GetLane(s, m.Defs, p, l));
-                foreach (var at in spots) list.Add(FlowField.GetHaulPoint(s, m.Defs, p, at));
-                foreach (var b in s.Buildings) if (b.Owner == p) { list.Add(FlowField.GetHaul(s, m.Defs, p, b)); break; }
+                for (int t = 0; t < Targets.Count(s); t++) if (!skip()) list.Add(FlowField.Get(s, m.Defs, p, t));
+                for (int l = 0; l < s.Map.Lanes.Length; l++) if (!skip()) list.Add(FlowField.GetLane(s, m.Defs, p, l));
+                foreach (var at in spots) if (!skip()) list.Add(FlowField.GetHaulPoint(s, m.Defs, p, at));
+                foreach (var b in s.Buildings) if (b.Owner == p) { if (!skip()) list.Add(FlowField.GetHaul(s, m.Defs, p, b)); break; }
             }
             return list;
+        }
+
+        // A field is worked out as far as somebody asks: here nobody does, or for places near its goal or anywhere.
+        static void Ask(FlowField f, Random rng)
+        {
+            for (int k = rng.Next(4); f != null && k > 0; k--)
+                f.Next(rng.Next(2) == 0 ? new TilePos(f.Goal.X - 12 + rng.Next(25), f.Goal.Y - 12 + rng.Next(25)) : new TilePos(rng.Next(128), rng.Next(128)));
         }
 
         [TestCase(MapLayout.ThreeLanes)]
@@ -81,11 +90,33 @@ namespace AgeOfVillages.Sim.Tests
                     int tile = rng.Next(map.Tiles.Length);
                     var kind = (Terrain)rng.Next(Enum.GetValues(typeof(Terrain)).Length);
                     map.Tiles[tile] = kind; fresh.State.Map.Tiles[tile] = kind;
+                    map.TileChanges++;
                     live.State.Occupancy.Touch();
                     live.State.Tick++;
                 }
                 if (rng.Next(3) == 0) continue; // the fields miss some changes
-                foreach (var f in Fields(live, spots)) Assert.IsTrue(f == null || f.MatchesPlain(), layout + " round " + round);
+                foreach (var f in Fields(live, spots)) { Ask(f, rng); Assert.IsTrue(f == null || f.MatchesPlain(), layout + " round " + round); }
+            }
+            // Now each field misses changes of its own, and the ground is looked at again with nothing new on it.
+            var some = new Random(3);
+            for (int round = 0; round < 40; round++)
+            {
+                if (round == 20 && map.Features != null) // an event shuts a third of the ground
+                {
+                    map.Features.Shut = fresh.State.Map.Features.Shut = new bool[map.Tiles.Length];
+                    for (int i = 0; i < map.Tiles.Length; i += 3) map.Features.Shut[i] = true;
+                    live.State.Occupancy.Touch();
+                }
+                if (some.Next(3) > 0) Change(rng, live, fresh);
+                foreach (var f in Fields(live, spots, some)) { Ask(f, some); Assert.IsTrue(f == null || f.MatchesPlain(), layout + " later round " + round); }
+            }
+            // The ground turns over again and again, more often than it is remembered, while most fields are asked nothing.
+            for (int round = 0; round < 4 && map.Features != null; round++)
+            {
+                map.Features.Shut = fresh.State.Map.Features.Shut = new bool[map.Tiles.Length];
+                for (int i = round; i < map.Tiles.Length; i += 3) map.Features.Shut[i] = true;
+                live.State.Occupancy.Touch();
+                FlowField.Get(live.State, live.Defs, 0, 0);
             }
             // The other match has the same buildings and never built a field until now.
             var a = Fields(live, spots);
@@ -99,6 +130,7 @@ namespace AgeOfVillages.Sim.Tests
                         TilePos p = a[i].Next(t), q = b[i].Next(t);
                         if (a[i].Cost(t) != b[i].Cost(t) || p.X != q.X || p.Y != q.Y) Assert.Fail(layout + " field " + i + " differs at " + x + "," + y);
                     }
+            foreach (var f in a) Assert.IsTrue(f == null || f.MatchesPlain(true), layout + ": every place was asked for, so what has no way now has none");
         }
 
         [Test]
@@ -107,15 +139,38 @@ namespace AgeOfVillages.Sim.Tests
             var m = TestWorld.NewMatch(1, MapLayout.Badlands);
             var s = m.State;
             var spots = new[] { new TilePos(40, 40) };
+            Func<int> askForEveryPlace = () =>
+            {
+                var asked = Fields(m, spots).FindAll(f => f != null);
+                foreach (var f in asked) for (int i = 0; i < s.Map.Tiles.Length; i++) f.Cost(new TilePos(i % s.Map.Width, i / s.Map.Width));
+                return asked.Count;
+            };
             long before = FlowField.Worked(s);
-            int fields = Fields(m, spots).FindAll(f => f != null).Count;
+            int fields = askForEveryPlace();
             long first = FlowField.Worked(s) - before;
             Assert.Greater(first, 10000L * fields / 2, "each kind of field covers the map once");
             // Far from every lane, at the edge of the map, nobody's route changes by much.
             TestWorld.CompleteBuilding(m, 0, "house", 120, 4);
             before = FlowField.Worked(s);
-            Fields(m, spots);
+            askForEveryPlace();
             Assert.Less(FlowField.Worked(s) - before, first / 20, "one house must not cost the fields the whole map again");
+        }
+
+        [Test]
+        public void AFlowFieldIsWorkedOutNoFurtherThanSomebodyAsks()
+        {
+            var m = TestWorld.NewMatch(1, MapLayout.Badlands);
+            long before = FlowField.Worked(m.State);
+            FlowField.GetHaulPoint(m.State, m.Defs, 0, new TilePos(40, 40)).Next(new TilePos(46, 40));
+            Assert.Less(FlowField.Worked(m.State) - before, 128 * 128 / 10, "six tiles' way is not the whole map's work");
+            // Nobody gets out of the middle of a building, or out of a yard with houses all round it.
+            for (int i = 0; i < 9; i++) if (i != 4) TestWorld.CompleteBuilding(m, 0, "house", 60 + i % 3 * 2, 20 + i / 3 * 2);
+            var field = FlowField.GetHaulPoint(m.State, m.Defs, 0, new TilePos(40, 40));
+            var hall = m.State.Map.TownHalls[0];
+            before = FlowField.Worked(m.State);
+            Assert.AreEqual(FlowField.Unreachable, field.Cost(new TilePos(62, 22)), "the yard");
+            Assert.AreEqual(FlowField.Unreachable, field.Cost(new TilePos(hall.X + 1, hall.Y + 1)), "the middle of the hall");
+            Assert.Less(FlowField.Worked(m.State) - before, 128 * 128 / 10, "nor is a place without a way");
         }
 
         // Placement's last two checks the plain way: fill the open ground from the hall's sides and from the builder with
@@ -214,6 +269,115 @@ namespace AgeOfVillages.Sim.Tests
             Assert.Greater(seen[0], 0, "some were fine");
             if (layout == MapLayout.Badlands) Assert.Greater(seen[1], 0, "some left the builder no way");
             Assert.Greater(seen[2], 0, "some shut the hall in");
+        }
+
+        // What each side attacks next on each trail is found once and kept: as towers and whole towns fall it must stay the
+        // one found anew.
+        [TestCase(MapLayout.Badlands)]
+        [TestCase(MapLayout.BlackSpire)]
+        public void TheNextEnemyBuildingKeptIsTheOneFoundAnew(MapLayout layout)
+        {
+            var session = new MatchSession(layout, 4, 5, 0, TestWorld.LoadDefs(), houseRules: Stream.Id) { BotPlaysHuman = true };
+            var m = session.Match;
+            var s = m.State;
+            var rng = new Random(5);
+            Func<string> next = () =>
+            {
+                string all = "";
+                for (int p = 0; p < s.Players.Length; p++)
+                    for (int lane = 0; lane < s.Map.Lanes.Length; lane++) all += (Lanes.NextEnemyStructure(s, m.Defs, p, lane)?.Id ?? 0) + " " + (Lanes.Front(s, m.Defs, p, lane)?.Id ?? 0) + "  ";
+                return all;
+            };
+            Action<string> check = when =>
+            {
+                string kept = next();
+                s.Occupancy.Touch(); // now everything is looked up again
+                Assert.AreEqual(next(), kept, layout + " tick " + s.Tick + " " + when);
+            };
+            int hall = TestWorld.Def(m, Placement.TownHallId);
+            var seen = new HashSet<string>();
+            for (int round = 0; s.Winner == Winner.None && round < 60; round++)
+            {
+                var towers = s.Buildings.FindAll(x => x.Hp > 0 && x.Def != hall && m.Defs.buildings[x.Def].laneTier > 0);
+                bool town = towers.Count == 0 || (s.Players.Length > 2 && round % 5 == 4); // of five towns some fall early
+                var standing = town ? s.Buildings.FindAll(x => x.Hp > 0 && x.Def == hall) : towers;
+                standing[rng.Next(standing.Count)].Hp = 0;
+                check("a building down");
+                session.Step();
+                check("a tick later");
+                for (int i = 0; i < 25; i++) session.Step();
+                check("in play");
+                seen.Add(next());
+            }
+            Assert.Greater(seen.Count, 6, "the answers changed as the towns fell");
+        }
+
+        // Allies share the fields to the enemy: each seat must get one to its own goal, as towers and whole towns fall.
+        [TestCase(null)]
+        [TestCase(new[] { 0, 1, 0, 2, 2 })]
+        public void EverySeatsFieldLeadsToItsOwnGoal(int[] teams)
+        {
+            var m = new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.BlackSpire, 1), Seed = 1, TeamSize = 5, Teams = teams, HouseRules = Stream.Id }, TestWorld.LoadDefs());
+            var s = m.State;
+            var rng = new Random(6);
+            int fallen = 0;
+            for (int round = 0; s.Winner == Winner.None && round < 80; round++)
+            {
+                var standing = s.Buildings.FindAll(x => x.Hp > 0 && (m.Defs.buildings[x.Def].laneTier > 0 || (round % 5 == 4 && m.Defs.buildings[x.Def].id == Placement.TownHallId)));
+                if (standing.Count > 0) { standing[rng.Next(standing.Count)].Hp = 0; fallen++; }
+                for (int i = 0; i < 12; i++) m.Tick(); // the seats look for their next enemy every ten
+                for (int p = 0; p < s.Players.Length; p++)
+                {
+                    Assert.AreEqual(MovementSystem.TargetTile(s, p, Targets.EnemyTown(s)), FlowField.Get(s, m.Defs, p, Targets.EnemyTown(s)).Goal, "round " + round + " seat " + p);
+                    for (int lane = 0; lane < s.Map.Lanes.Length; lane++)
+                    {
+                        var goal = Lanes.NextEnemyStructure(s, m.Defs, p, lane);
+                        var field = FlowField.GetLane(s, m.Defs, p, lane);
+                        Assert.AreEqual(goal == null ? 0 : goal.Id, field == null ? 0 : s.Occupancy.BuildingAt(field.Goal), "round " + round + " seat " + p + " trail " + lane);
+                    }
+                }
+            }
+            Assert.Greater(fallen, 10, "much fell on the way");
+        }
+
+        // Garbage made in every tick piles up until the game stops to clear it away. Some is made when a soldier appears or
+        // falls, or a path is asked for the first time; in most ticks nothing of that happens. (A few bytes are still made
+        // in every tick by the neighbours' raid bonus, StreamNeighbours.Step.)
+        [TestCase("human", "orc")]
+        [TestCase("elf", "glacian")]
+        [TestCase("hag", "ancient_elf")]
+        public void MostTicksMakeNoGarbage(string one, string other)
+        {
+            var session = new MatchSession(MapLayout.Badlands, 4, 5, 0, TestWorld.LoadDefs(), races: new[] { one, other }, houseRules: Stream.Id) { BotPlaysHuman = true };
+            for (int i = 0; i < 1800; i++) session.Step();
+            var made = new long[200];
+            for (int i = 0; i < made.Length; i++)
+            {
+                long before = GC.GetAllocatedBytesForCurrentThread();
+                session.Match.Tick();
+                made[i] = GC.GetAllocatedBytesForCurrentThread() - before;
+            }
+            Array.Sort(made);
+            Assert.LessOrEqual(made[made.Length / 2], 150, "bytes in the middle one of 200 ticks; the most: " + made[made.Length - 1]);
+        }
+
+        // Where everybody stands is looked up once, before the first one takes aim.
+        [TestCase("orc", "elf")]
+        [TestCase("glacian", "hag")]
+        public void NobodyComesOrMovesWhileTheyFight(string one, string other)
+        {
+            var session = new MatchSession(MapLayout.Badlands, 5, 5, 0, TestWorld.LoadDefs(), races: new[] { one, other }, houseRules: Stream.Id) { BotPlaysHuman = true };
+            var s = session.Match.State;
+            var stood = new Dictionary<int, Vec2i>();
+            for (int i = 0; i < 5000; i++)
+            {
+                session.Step();
+                if (i % 5 != 0) continue;
+                stood.Clear();
+                foreach (var u in s.Units) stood.Add(u.Id, u.Pos);
+                CombatSystem.Step(s, session.Match.Defs);
+                foreach (var u in s.Units) if (!stood.TryGetValue(u.Id, out var at) || at.X != u.Pos.X || at.Y != u.Pos.Y) Assert.Fail("fighter " + u.Id + " in tick " + s.Tick);
+            }
         }
 
         [Test]

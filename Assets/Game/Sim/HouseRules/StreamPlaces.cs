@@ -254,11 +254,11 @@ namespace AgeOfVillages.Sim
                 return best != long.MaxValue;
             }
             if ((long)hero.Hp * 100 < 60L * hero.MaxHp) return false;
-            var towers = h.Stance == HeroStance.Bold ? null : HeroAi.UnguardedTowers(s, d, h.Owner); // only a bold hero goes in there alone
+            bool wary = h.Stance != HeroStance.Bold; // only a bold hero goes under a tower alone
             long seek = (long)r.relicSeek * r.relicSeek, near = long.MaxValue;
             foreach (var relic in s.HouseRules.Relics)
             {
-                if (relic.Carrier >= 0 || relic.Home != 0 || (towers != null && HeroAi.UnderTower(s, d, towers, relic.Pos))) continue;
+                if (relic.Carrier >= 0 || relic.Home != 0 || (wary && HeroAi.UnderTower(s, d, h.Owner, relic.Pos))) continue;
                 long sq = Geo.DistSq(relic.Pos, hero.Pos);
                 if (sq <= seek && sq < near) { near = sq; to = relic.Pos; }
             }
@@ -271,7 +271,7 @@ namespace AgeOfVillages.Sim
                 var jail = TownTech.Find(s, j.Jail);
                 if (jail == null) continue;
                 var at = MovementSystem.NearestPoint(d, jail, hero.Pos);
-                if (Geo.DistSq(at, hero.Pos) > rescue || (towers != null && HeroAi.UnderTower(s, d, towers, at))) continue;
+                if (Geo.DistSq(at, hero.Pos) > rescue || (wary && HeroAi.UnderTower(s, d, h.Owner, at))) continue;
                 to = at;
                 return true;
             }

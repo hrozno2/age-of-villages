@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 
 namespace AgeOfVillages.Sim
 {
@@ -50,67 +49,48 @@ namespace AgeOfVillages.Sim
             return Targets.EnemyTown(s);
         }
 
-        /// <summary>
-        /// The indexes into s.Buildings of the standing, complete enemy towers (watchtowers and lane towers) that have
-        /// none of the player's own creeps (heroes do not count) within towerRange of their footprint: the towers a
-        /// Steady or Careful hero does not fight under. A list reused by every call, in building order.
-        /// </summary>
-        internal static List<int> UnguardedTowers(MatchState s, GameDefs d, int player)
+        /// <summary>Whether the point lies under an enemy tower that nobody of the player's guards: a Steady or Careful hero does not fight there.</summary>
+        internal static bool UnderTower(MatchState s, GameDefs d, int player, Vec2i p) { return TowerOver(s, d, player, p) != null; }
+
+        // The first such tower in building order, or null.
+        static Building TowerOver(MatchState s, GameDefs d, int player, Vec2i p)
         {
-            if (s.HeroAvoid == null) s.HeroAvoid = new List<int>();
-            var into = s.HeroAvoid;
-            into.Clear();
-            // On maps with lanes, team.diveHeroes heroes together count as guarding a tower (they dive it as a group).
-            int dive = s.Map.Lanes.Length > 0 && d.team != null && !Stream.On(s) ? d.team.diveHeroes : 0;
             for (int i = 0; i < s.Buildings.Count; i++)
             {
                 var b = s.Buildings[i];
-                var def = d.buildings[b.Def];
-                if (!Sides.Hostile(s, b.Owner, player) || def.towerDamage <= 0 || !b.Complete || b.Hp <= 0) continue;
-                bool covered = false;
-                long range = TowerRange(s, d, b);
-                for (int k = 0; k < s.Units.Count && !covered; k++)
-                {
-                    var c = s.Units[k];
-                    covered = !Sides.Hostile(s, c.Owner, player) && !c.IsHero && c.Hp > 0 && InRange(d, b, c.Pos, range);
-                }
-                if (!covered && dive > 0) covered = HeroesNear(s, d, player, b) >= dive;
-                if (!covered) into.Add(i);
+                if (EnemyTower(s, d, b, player) && InTowerRange(s, d, b, p) && !Guarded(s, d, b, player)) return b;
             }
-            return into;
+            return null;
         }
 
-        // The player's living heroes at or above team.diveHpPercent hp within the tower's range plus team.diveReach.
-        static int HeroesNear(MatchState s, GameDefs d, int player, Building tower)
+        // A standing, complete enemy tower: a watchtower or a lane tower.
+        static bool EnemyTower(MatchState s, GameDefs d, Building b, int player) { return d.buildings[b.Def].towerDamage > 0 && b.Complete && b.Hp > 0 && Sides.Hostile(s, b.Owner, player); }
+
+        // One of the player's own creeps within the tower's range guards it. On maps with lanes team.diveHeroes heroes
+        // together do too (they dive it as a group), each at or above team.diveHpPercent hp and within the range plus
+        // team.diveReach.
+        static bool Guarded(MatchState s, GameDefs d, Building tower, int player)
         {
-            long reach = TowerRange(s, d, tower) + d.team.diveReach;
-            int n = 0;
-            for (int k = 0; k < s.Units.Count; k++)
+            int dive = s.Map.Lanes.Length > 0 && d.team != null && !Stream.On(s) ? d.team.diveHeroes : 0, divers = 0;
+            long range = TowerRange(s, d, tower), near = dive > 0 ? range + d.team.diveReach : range;
+            var ground = new Footprint(d, tower);
+            for (int i = 0; i < s.Units.Count; i++)
             {
-                var c = s.Units[k];
-                if (Sides.Hostile(s, c.Owner, player) || !c.IsHero || c.Hp <= 0) continue;
-                if ((long)c.Hp * 100 < (long)d.team.diveHpPercent * c.MaxHp) continue;
-                if (Geo.DistSq(MovementSystem.NearestPoint(d, tower, c.Pos), c.Pos) <= reach * reach) n++;
+                var c = s.Units[i];
+                long dist = ground.DistSq(c.Pos);
+                if (dist > near * near || c.Hp <= 0 || Sides.Hostile(s, c.Owner, player)) continue; // how far first: nearly everybody is too far off
+                if (!c.IsHero ? dist <= range * range : dive > 0 && (long)c.Hp * 100 >= (long)d.team.diveHpPercent * c.MaxHp && ++divers >= dive) return true;
             }
-            return n;
-        }
-
-        /// <summary>Whether the point is within towerRange of one of the listed towers' footprints.</summary>
-        internal static bool UnderTower(MatchState s, GameDefs d, List<int> towers, Vec2i p)
-        {
-            for (int i = 0; i < towers.Count; i++)
-                if (InTowerRange(s, d, s.Buildings[towers[i]], p)) return true;
             return false;
         }
 
         /// <summary>How near a tower heroes think is dangerous: in the core game as far as it shoots, before that its def's range.</summary>
         internal static long TowerRange(MatchState s, GameDefs d, Building tower) { return Stream.On(s) ? CombatSystem.TowerReach(s, d, tower) : d.buildings[tower.Def].towerRange; }
 
-        static bool InTowerRange(MatchState s, GameDefs d, Building tower, Vec2i p) { return InRange(d, tower, p, TowerRange(s, d, tower)); }
-
-        static bool InRange(GameDefs d, Building tower, Vec2i p, long range)
+        static bool InTowerRange(MatchState s, GameDefs d, Building tower, Vec2i p)
         {
-            return Geo.DistSq(MovementSystem.NearestPoint(d, tower, p), p) <= range * range;
+            long range = TowerRange(s, d, tower);
+            return new Footprint(d, tower).DistSq(p) <= range * range;
         }
 
         static HeroMode ModeOf(MatchState s, GameDefs d, HeroState h, Unit hero)
@@ -429,7 +409,6 @@ namespace AgeOfVillages.Sim
             int floor = s.Map.Layout == MapLayout.Badlands ? team.rotateNeedFloor : 0;
             int minRoamer = Math.Max(floor, team.rotateMinNeedRoamer + eager), minLaner = Math.Max(floor, team.rotateMinNeedLaner + eager);
             long range = team.rotateRange, rangeSq = range * range;
-            List<int> unguarded = null;
             int best = -1;
             for (int lane = 0; lane < lanes; lane++)
             {
@@ -440,11 +419,7 @@ namespace AgeOfVillages.Sim
                 if (best >= 0 && n <= need) continue;
                 var at = TeamSystem.FightAt(s, h.Owner, lane);
                 if (Geo.DistSq(at, hero.Pos) > rangeSq) continue;
-                if (h.Stance != HeroStance.Bold)
-                {
-                    if (unguarded == null) unguarded = UnguardedTowers(s, d, h.Owner);
-                    if (UnderTower(s, d, unguarded, at)) continue;
-                }
+                if (h.Stance != HeroStance.Bold && UnderTower(s, d, h.Owner, at)) continue;
                 best = lane; need = n;
             }
             return best;
@@ -466,14 +441,13 @@ namespace AgeOfVillages.Sim
             {
                 long r = d.team.huntSeekRange, bestDist = r * r;
                 Unit best = null;
-                List<int> unguarded = h.Stance != HeroStance.Bold ? UnguardedTowers(s, d, h.Owner) : null;
                 for (int i = 0; i < s.Units.Count; i++)
                 {
                     var e = s.Units[i];
                     if (!e.IsHero || !Sides.Hostile(s, e.Owner, h.Owner) || e.Hp <= 0) continue;
                     long dist = Geo.DistSq(e.Pos, hero.Pos);
                     if (dist > bestDist || (best != null && dist == bestDist && e.Id > best.Id)) continue;
-                    if (unguarded != null && UnderTower(s, d, unguarded, e.Pos)) continue;
+                    if (h.Stance != HeroStance.Bold && UnderTower(s, d, h.Owner, e.Pos)) continue;
                     best = e; bestDist = dist;
                 }
                 if (best != null) return best.Pos;
@@ -487,25 +461,16 @@ namespace AgeOfVillages.Sim
         static void UpdateBlocked(MatchState s, GameDefs d, HeroState h, Unit hero, TeamHero t)
         {
             if (h.Stance == HeroStance.Bold) { t.BlockedBy = 0; return; }
-            var unguarded = UnguardedTowers(s, d, h.Owner);
-            if (t.BlockedBy != 0)
-            {
-                for (int i = 0; i < unguarded.Count; i++)
-                    if (s.Buildings[unguarded[i]].Id == t.BlockedBy) return;
-                t.BlockedBy = 0;
-            }
+            var tower = t.BlockedBy == 0 ? null : PeoplesSystem.Find(s, t.BlockedBy);
+            if (tower != null && EnemyTower(s, d, tower, h.Owner) && !Guarded(s, d, tower, h.Owner)) return;
+            t.BlockedBy = 0;
             var to = WalkTarget(s, d, h, hero, WalkLane(s, d, h, h.Lane));
-            unguarded = UnguardedTowers(s, d, h.Owner);
             long dx = to.X - hero.Pos.X, dy = to.Y - hero.Pos.Y;
             long dist = HeroRoute.Isqrt(dx * dx + dy * dy);
             if (dist == 0) return;
             long ahead = d.team.towerLookAhead;
-            var look = new Vec2i(hero.Pos.X + (int)(dx * ahead / dist), hero.Pos.Y + (int)(dy * ahead / dist));
-            for (int i = 0; i < unguarded.Count; i++)
-            {
-                var b = s.Buildings[unguarded[i]];
-                if (InTowerRange(s, d, b, look)) { t.BlockedBy = b.Id; return; }
-            }
+            tower = TowerOver(s, d, h.Owner, new Vec2i(hero.Pos.X + (int)(dx * ahead / dist), hero.Pos.Y + (int)(dy * ahead / dist)));
+            if (tower != null) t.BlockedBy = tower.Id;
         }
 
         // Soak round two (Badlands): a blocked hero holding at the tower with no creep of its lane to follow counts the

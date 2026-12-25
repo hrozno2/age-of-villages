@@ -300,18 +300,20 @@ namespace AgeOfVillages.Sim
         static void Separate(MatchState s)
         {
             var units = s.Units;
+            var at = s.Places(); // of those further on in the list, so kept in step with the pushes
             long rangeSq = (long)SeparationRange * SeparationRange;
             for (int i = 0; i < units.Count; i++)
             {
                 var a = units[i];
                 if (a.Hp <= 0) continue;
+                int west = a.Pos.X - SeparationRange;
                 for (int j = i + 1; j < units.Count; j++)
                 {
+                    // Nearly every pair is too far apart east to west: looked at first, and both ways in one comparison.
+                    if ((uint)(at[j].X - west) >= 2 * SeparationRange) continue;
+                    long dx = at[j].X - a.Pos.X, dy = at[j].Y - a.Pos.Y, distSq = dx * dx + dy * dy;
                     var b = units[j];
-                    if (Sides.Hostile(s, b.Owner, a.Owner) || b.Hp <= 0) continue;
-                    long dx = b.Pos.X - a.Pos.X, dy = b.Pos.Y - a.Pos.Y;
-                    long distSq = dx * dx + dy * dy;
-                    if (distSq >= rangeSq) continue;
+                    if (distSq >= rangeSq || Sides.Hostile(s, b.Owner, a.Owner) || b.Hp <= 0) continue;
                     long dist = CeilSqrt(distSq);
                     long push = (SeparationRange - dist + 1) / 2;
                     if (push > MaxPush) push = MaxPush;
@@ -323,6 +325,8 @@ namespace AgeOfVillages.Sim
                     int px = (int)(dx * push / dist), py = (int)(dy * push / dist);
                     TryMove(s, a, -px, -py);
                     TryMove(s, b, px, py);
+                    at[j] = b.Pos;
+                    west = a.Pos.X - SeparationRange;
                 }
             }
         }

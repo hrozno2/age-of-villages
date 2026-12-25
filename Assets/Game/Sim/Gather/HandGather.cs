@@ -72,13 +72,10 @@ namespace AgeOfVillages.Sim
             var pos = PosOf(s, point);
             // Land round: wood is cut at the nearest tree; with none left in a town's wood there is brush at the point.
             int tree = Land.On(s) && kind == Resource.Wood ? TreeFor(s, d, b.Owner, pos) : -1;
-            if (tree >= 0)
-            {
-                int tx = tree % s.Map.Width, ty = tree / s.Map.Width;
-                if (!BuilderSystem.GoTo(s, d, b, -2 - TreeBase - tree, (x, y) => System.Math.Abs(x - tx) <= 1 && System.Math.Abs(y - ty) <= 1)) return true;
-            }
-            else if (point >= TreeBase) { b.HandPoint = 0; b.HandTimer = 0; return false; }
-            else if (!BuilderSystem.GoTo(s, d, b, -2 - point, (x, y) => Gathering.InClaim(d, s.Map.ResourcePoints[point], new TilePos(x, y), 1, 1))) return true;
+            if (tree < 0 && point >= TreeBase) { b.HandPoint = 0; b.HandTimer = 0; return false; }
+            int goal = -2 - (tree >= 0 ? TreeBase + tree : point);
+            if (BuilderSystem.Lost(s, b, goal)) BuilderSystem.SetOut(s, d, b, goal, tree >= 0 ? NextTo(PosOf(s, TreeBase + tree)) : Near(d, s.Map.ResourcePoints[point]));
+            if (!BuilderSystem.Arrived(s, d, b)) return true;
             b.HandTimer += WeatherSystem.WorkSteps(s, d, b.Pos);
             if (b.HandTimer < d.gather.handLoadTicks) return true;
             b.HandTimer = 0;
@@ -87,12 +84,16 @@ namespace AgeOfVillages.Sim
             return true;
         }
 
+        static System.Func<int, int, bool> NextTo(TilePos t) { return (x, y) => System.Math.Abs(x - t.X) <= 1 && System.Math.Abs(y - t.Y) <= 1; }
+
+        static System.Func<int, int, bool> Near(GameDefs d, ResourcePoint p) { return (x, y) => Gathering.InClaim(d, p, new TilePos(x, y), 1, 1); }
+
         static void CarryHome(MatchState s, GameDefs d, Builder b)
         {
             var drop = Gathering.Dropoff(s, d, b.Owner, b.Pos);
             if (drop == null) return;
-            var def = d.buildings[drop.Def];
-            if (!BuilderSystem.GoTo(s, d, b, -1, (x, y) => Placement.Beside(drop.Origin, def, x, y))) return;
+            if (BuilderSystem.Lost(s, b, -1)) BuilderSystem.SetOut(s, d, b, -1, BuilderSystem.Beside(drop.Origin, d.buildings[drop.Def]));
+            if (!BuilderSystem.Arrived(s, d, b)) return;
             var player = s.Players[b.Owner];
             if (b.HandKind == Resource.Food) player.Food += b.HandCarry;
             else if (b.HandKind == Resource.Wood) player.Wood += b.HandCarry;

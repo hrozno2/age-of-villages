@@ -35,11 +35,16 @@ namespace AgeOfVillages.Sim
         int[] goals = new int[1];
         int goalCount;
         bool built;
-        FlowGround land;
-        int builtVersion, landMade, goalBuildingId;
+        int builtVersion, landSeen, goalBuildingId;
         int windowX0, windowY0, windowW, windowH, stride;
         // The eight steps as offsets in the arrays: the four straight ones, then the diagonals.
         readonly int[] step = new int[8];
+        // The field is worked out only as far as somebody asks. reach: every tile that costs no more than this has its cost
+        // and next, every other one counts as Unreachable until Reach gets there (top: the dearest one that is done). asked:
+        // the dearest tile asked for since the last build. far: how far to go when going, a little beyond what was asked for.
+        int reach, top, asked, far;
+        FlowFieldWork work;
+        int span; // more than the longest step costs
         TilePos goal;
 
         FlowField(int player, int targetId, int guardSpot, int lane, int width, int height, int haulTo = 0)
@@ -56,6 +61,15 @@ namespace AgeOfVillages.Sim
         /// <summary>The tile the field leads to (the first goal, for a field with several).</summary>
         public TilePos Goal { get { return goal; } }
 
+        // Allies have the same enemies, so they march on the same places over the same ground: the first of them keeps the
+        // field for all.
+        static int Keeper(MatchState s, int player)
+        {
+            int p = 0;
+            while (Sides.Hostile(s, p, player)) p++;
+            return p;
+        }
+
         /// <summary>
         /// The player's field to the target (see <see cref="Targets"/>), built on first use and rebuilt when
         /// Occupancy.Version has changed since. Null for an unknown player or target.
@@ -63,6 +77,7 @@ namespace AgeOfVillages.Sim
         public static FlowField Get(MatchState s, GameDefs d, int player, int targetId)
         {
             if (player < 0 || player >= s.Players.Length || targetId < 0 || targetId >= Targets.Count(s)) return null;
+            if (targetId != Targets.Home(s)) player = Keeper(s, player);
             var cache = FlowFieldCache.Of(s, d);
             int slot = player * cache.TargetsPerPlayer + targetId;
             var f = cache.Fields[slot];
@@ -101,6 +116,7 @@ namespace AgeOfVillages.Sim
         public static FlowField GetLane(MatchState s, GameDefs d, int player, int lane)
         {
             if (player < 0 || player >= s.Players.Length || lane < 0 || lane >= s.Map.Lanes.Length) return null;
+            player = Keeper(s, player);
             var cache = FlowFieldCache.Of(s, d);
             var goalBuilding = cache.LaneGoal(s, d, player, lane);
             if (goalBuilding == null) return null;
@@ -184,7 +200,7 @@ namespace AgeOfVillages.Sim
         /// <summary>The neighbour to step to; the tile itself at the goal, off the map, or where the goal is unreachable.</summary>
         public TilePos Next(TilePos t)
         {
-            int i = IndexOf(t.X, t.Y);
+            int i = Ask(t);
             if (i < 0) return t;
             int n = next[i];
             return n < 0 ? t : new TilePos(windowX0 + n % stride - 1, windowY0 + n / stride - 1);
@@ -193,8 +209,35 @@ namespace AgeOfVillages.Sim
         /// <summary>Route cost from the tile to the goal in tenths of a step; Unreachable off the map or with no route.</summary>
         public int Cost(TilePos t)
         {
-            int i = IndexOf(t.X, t.Y);
+            int i = Ask(t);
             return i < 0 ? Unreachable : cost[i];
+        }
+
+        // Where the arrays hold the tile, worked out by now, or -1 outside the window.
+        int Ask(TilePos t)
+        {
+            int i = IndexOf(t.X, t.Y);
+            if (i < 0) return i;
+            if (cost[i] > reach && !Closed(i)) Reach(i);
+            if (cost[i] > asked && cost[i] != Unreachable) asked = cost[i];
+            return i;
+        }
+
+        // Whether tile i lies in a small pocket (fewer than 100 tiles) with no way out: in the middle of a building, or shut
+        // in between some. Then it is Unreachable, and there is no need to work out the whole map in search of it.
+        bool Closed(int i)
+        {
+            work.Begin();
+            work.AddEdge(i);
+            for (int head = 0; head < work.EdgeCount; head++)
+                for (int k = 0; k < step.Length; k++)
+                {
+                    int u = work.Edge[head], v = u + step[k];
+                    if (cost[v] < 0 || StepCost(u, v, k) < 0) continue;
+                    if (cost[v] <= reach || work.EdgeCount == 100) return false;
+                    work.AddEdge(v);
+                }
+            return true;
         }
 
         // Where the arrays hold the tile, or -1 outside the window.
@@ -207,27 +250,26 @@ namespace AgeOfVillages.Sim
         // Brings the field up to the state as it stands now. The field is one certain function of the state: a tile's cost
         // is its cheapest route, and its next tile is, of the neighbours on such a route, the one with the lowest cost
         // and then the lowest index. So it does not matter how it is reached: when only some tiles changed since the
-        // last build, only the routes over them are worked out again (Repair); otherwise all of it is (Fill). An ally's
-        // field to the same place is simply taken over.
+        // last build, only the routes over them are worked out again (Repair); otherwise all of it is (Fill).
         void Build(MatchState s, GameDefs d, FlowFieldCache cache)
         {
             builtVersion = s.Occupancy.Version;
             int x0 = 0, y0 = 0, x1 = width - 1, y1 = height - 1;
             if (guardSpot >= 0 || townOnly) Defence.ZoneWindow(s, d, player, townOnly ? TownGrowth.MaxRadius(s, d) : TownGrowth.Radius(s, d, player), out x0, out y0, out x1, out y1);
             if (cost == null || x0 != windowX0 || y0 != windowY0 || x1 - x0 + 1 != windowW || y1 - y0 + 1 != windowH) SetWindow(x0, y0, x1 - x0 + 1, y1 - y0 + 1);
-            var work = cache.Work;
+            work = cache.Work;
             var land = cache.GroundFor(s, d, player, haulTo != 0);
             var corridor = lane >= 0 ? LaneCorridor.Mask(s, d, lane) : null;
             int factor = lane >= 0 ? d.lane.offLanePathFactor : 1;
+            span = land.Dearest * factor * Diagonal + 1;
+            far = Math.Max(Beyond(asked), far / 2);
+            asked = 0;
             work.Begin();
-            FindGoals(s, d, work);
-            var twin = Twin(cache, land);
-            if (twin != null) { cache.Copies++; CopyFrom(twin); }
-            else if (built && Repair(work, land, corridor, factor)) cache.Repairs++;
-            else { cache.Fills++; Fill(work, land, corridor, factor); }
+            FindGoals(s, d);
+            if (built && Repair(land, corridor, factor)) cache.Repairs++;
+            else { cache.Fills++; Fill(land, corridor, factor); }
             built = true;
-            landMade = land.Made;
-            this.land = land;
+            landSeen = land.Changes;
         }
 
         void SetWindow(int x0, int y0, int w, int h)
@@ -244,46 +286,17 @@ namespace AgeOfVillages.Sim
 
         void SetRim(int a, int b) { cost[a] = cost[b] = -1; next[a] = next[b] = -1; }
 
-        // Another field built on this very ground to the same tiles: a town's allies march on the same hall and down the
-        // same lanes. Null for none, and for the kinds of field that have none. Goals are compared in the order they were
-        // found, so a pair in another order is only missed.
-        FlowField Twin(FlowFieldCache cache, FlowGround land)
+        // What a tile is to this field (at i in its arrays, at tile on the map), in one number like those of FlowGround.Tiles:
+        // the side's ground, a lane field's terrain times offLanePathFactor outside its corridor, and a goal enterable
+        // whatever stands there.
+        int GroundAt(int i, int tile, FlowGround land, bool[] corridor, int factor)
         {
-            if (pointTile >= 0 || haulTo != 0 || guardSpot >= 0) return null;
-            var fields = lane >= 0 ? cache.LaneFields : cache.Fields;
-            for (int i = 0; i < fields.Length; i++)
-            {
-                var f = fields[i];
-                if (f == null || f == this || !f.built || f.lane != lane || f.land != land || f.landMade != land.Made || f.goalCount != cache.Work.GoalCount) continue;
-                bool same = true;
-                for (int g = 0; g < f.goalCount && same; g++) same = f.goals[g] == cache.Work.Goals[g];
-                if (same) return f;
-            }
-            return null;
+            int g = land.Tiles[tile];
+            if (work.IsGoal(i)) return 4 + (g & 3);
+            return corridor != null && g >= 4 && (g & 1) == 0 && !corridor[tile] ? (g >> 2) * factor * 4 + (g & 3) : g;
         }
 
-        void CopyFrom(FlowField twin)
-        {
-            Array.Copy(twin.cost, cost, cost.Length);
-            Array.Copy(twin.next, next, next.Length);
-            Array.Copy(twin.ground, ground, ground.Length);
-            goalCount = twin.goalCount;
-            if (goals == null || goals.Length < goalCount) goals = new int[goalCount];
-            Array.Copy(twin.goals, goals, goalCount);
-        }
-
-        // What a tile is to this field (at i in its arrays, at tile on the map), in one number: twice the cost of entering
-        // it (or Impassable), plus 1 when a diagonal may pass its corner. The side's ground, a lane field's terrain times
-        // offLanePathFactor outside its corridor, and a goal enterable whatever stands there.
-        static int GroundAt(int i, int tile, FlowFieldWork work, FlowGround land, bool[] corridor, int factor)
-        {
-            int g = land.Tiles[tile], free = (g >> 1) & 1, enter = g >> 2;
-            if (work.IsGoal(i)) enter = 1;
-            else if (corridor != null && enter > 0 && (g & 1) == 0 && !corridor[tile]) enter *= factor;
-            return enter * 2 + free;
-        }
-
-        void FindGoals(MatchState s, GameDefs d, FlowFieldWork work)
+        void FindGoals(MatchState s, GameDefs d)
         {
             if (pointTile >= 0) goal = new TilePos(pointTile % width, pointTile / width);
             else if (haulTo != 0)
@@ -300,7 +313,7 @@ namespace AgeOfVillages.Sim
                         {
                             if (!s.Map.InBounds(x, y)) continue;
                             if (first) { goal = new TilePos(x, y); first = false; }
-                            else AddGoal(new TilePos(x, y), work);
+                            else AddGoal(new TilePos(x, y));
                         }
                 }
             }
@@ -316,58 +329,81 @@ namespace AgeOfVillages.Sim
             else if (targetId == Targets.Home(s))
             {
                 var spots = Defence.GuardSpots(s, d, player);
-                for (int i = 1; i < spots.Length; i++) AddGoal(spots[i], work);
+                for (int i = 1; i < spots.Length; i++) AddGoal(spots[i]);
                 goal = spots[0];
             }
             else goal = MovementSystem.TargetTile(s, player, targetId);
-            AddGoal(goal, work);
+            AddGoal(goal);
         }
 
         // A goal tile on the map and in the window. Goals already added are skipped.
-        void AddGoal(TilePos t, FlowFieldWork work)
+        void AddGoal(TilePos t)
         {
             int g = IndexOf(t.X, t.Y);
             if (g >= 0 && !work.IsGoal(g)) work.AddGoal(g);
         }
 
-        // The whole window again, from the goals.
-        void Fill(FlowFieldWork work, FlowGround land, bool[] corridor, int factor)
+        // The whole window again: the ground, and so far only the goals.
+        void Fill(FlowGround land, bool[] corridor, int factor)
         {
-            KeepGoals(work);
+            KeepGoals();
             for (int y = 0; y < windowH; y++)
-                for (int x = 0, i = (y + 1) * stride + 1, tile = (windowY0 + y) * width + windowX0; x < windowW; x++, i++, tile++)
-                {
-                    ground[i] = GroundAt(i, tile, work, land, corridor, factor);
-                    cost[i] = Unreachable;
-                    next[i] = -1;
-                }
-            work.SeedCount = 0;
-            for (int i = 0; i < goalCount; i++) { cost[goals[i]] = 0; next[goals[i]] = goals[i]; work.AddSeed(0, goals[i]); }
-            Spread(work, land, factor);
+            {
+                int row = (y + 1) * stride + 1, tile = (windowY0 + y) * width + windowX0;
+                if (corridor == null) Array.Copy(land.Tiles, tile, ground, row, windowW);
+                else for (int x = 0; x < windowW; x++) ground[row + x] = GroundAt(row + x, tile + x, land, corridor, factor);
+                Array.Fill(cost, Unreachable, row, windowW);
+                Array.Fill(next, -1, row, windowW);
+            }
+            for (int i = 0; i < goalCount; i++)
+            {
+                int g = goals[i];
+                ground[g] = GroundAt(g, TileOf(g), land, corridor, factor);
+                cost[g] = 0; next[g] = g;
+            }
+            reach = top = 0;
+        }
+
+        static int Beyond(int cost) { return cost + 5 * Straight; }
+
+        // Somebody asks for tile i, which is not worked out yet: on from the edge of what is.
+        void Reach(int i)
+        {
+            work.Begin();
+            if (reach == 0) for (int g = 0; g < goalCount; g++) work.AddSeed(0, goals[g]);
+            else for (int u = 0; u < cost.Length; u++) if (cost[u] > reach) Seed(u);
+            TakeSeeds();
+            reach = Spread(i, far);
         }
 
         // Dijkstra from the seeds: tiles whose cost and next are set, in work.Seeds. Expands from each tile the units step
         // into, so a tile's cost is the cost from it, entering each tile after it. Costs are small whole numbers, so the
         // open tiles wait in a ring of buckets, one per cost, rather than in a heap; tiles of one cost come out in any
         // order, and the tie rule is kept by comparing (cost, index) of the two ways on an equal cost.
-        void Spread(FlowFieldWork work, FlowGround land, int factor)
+        // It ends when every tile that costs no more than end is done, and tile to with a little beyond it (-1 for none);
+        // what was only seen from there is Unreachable still. Returns how far all is done: Unreachable when nothing is left.
+        int Spread(int to, int end)
         {
-            work.OpenBuckets(land.Dearest * factor * Diagonal + 1);
+            work.OpenBuckets(span);
             int[] cost = this.cost, next = this.next, ground = this.ground, step = this.step;
             int settled = 0;
+            bool all = true;
             while (work.Take(out int dist, out int v))
             {
                 if (dist != cost[v]) continue; // a stale entry
-                int enter = ground[v] >> 1;
+                if (to >= 0 && cost[to] <= dist) { end = Math.Max(end, Beyond(dist)); to = -1; }
+                if (to < 0 && dist > end) { cost[v] = Unreachable; next[v] = -1; all = false; continue; }
+                int enter = ground[v] >> 2;
                 if (enter == Impassable) continue; // can be left (a unit caught on a new site) but never entered
                 settled++;
+                if (dist > top) top = dist;
                 int total = dist + enter * Straight;
                 for (int k = 0; k < step.Length; k++)
                 {
                     if (k == 4) total = dist + enter * Diagonal;
                     int u = v + step[k], old = cost[u];
                     if (total > old) continue;
-                    if (k >= 4 && (ground[v + step[k & 1]] & ground[v + step[k < 6 ? 2 : 3]] & 1) == 0) continue;
+                    if (k >= 4 && (ground[v + step[k & 1]] & ground[v + step[k < 6 ? 2 : 3]] & 2) == 0) continue;
                     if (total < old) { cost[u] = total; next[u] = v; work.Put(total, u); continue; }
                     int by = next[u];
                     // (A seed has no next while the neighbour its cost came from is itself a seed that got a better one.)
@@ -375,40 +411,33 @@ namespace AgeOfVillages.Sim
                 }
             }
             work.Settled += settled;
+            return all ? Unreachable : end;
         }
 
-        void KeepGoals(FlowFieldWork work)
+        void KeepGoals()
         {
             goalCount = work.GoalCount;
             if (goals == null || goals.Length < goalCount) goals = new int[goalCount];
             for (int i = 0; i < goalCount; i++) goals[i] = work.Goals[i];
         }
 
-        // Works out again only what the changed tiles touch; false when so much changed that Fill is cheaper (Fill then
-        // starts over, so what this left half done does not matter).
-        bool Repair(FlowFieldWork work, FlowGround land, bool[] corridor, int factor)
+        // Works out again only what the changed tiles touch, as far as the field was worked out; false when Fill is cheaper:
+        // the one goal moved, much more of it is worked out than anybody asks for, or so much changed (Fill then starts over, so
+        // what this left half done does not matter).
+        bool Repair(FlowGround land, bool[] corridor, int factor)
         {
             bool goalsMoved = goalCount != work.GoalCount;
             for (int i = 0; i < goalCount && !goalsMoved; i++) goalsMoved = !work.IsGoal(goals[i]);
-            if (goalsMoved && goalCount == 1) return false; // the one goal moved: every route changed
+            if ((goalsMoved && goalCount == 1) || land.Changes - landSeen > land.Changed.Length || reach == 0 || top / 2 > far) return false;
 
             int limit = windowW * windowH / FillShare;
-            work.EdgeCount = 0;
-            if (land.Made <= landMade + 1)
+            for (int k = landSeen; k < land.Changes; k++)
             {
-                // The ground was worked out at most once since: it knows what it changed.
-                for (int k = 0; k < land.ChangedCount && land.Made > landMade; k++)
-                {
-                    int tile = land.Changed[k], i = IndexOf(tile % width, tile / width);
-                    if (i >= 0) Update(i, tile, work, land, corridor, factor);
-                }
-                for (int k = 0; k < goalCount && goalsMoved; k++) Update(goals[k], TileOf(goals[k]), work, land, corridor, factor);
-                for (int k = 0; k < work.GoalCount && goalsMoved; k++) Update(work.Goals[k], TileOf(work.Goals[k]), work, land, corridor, factor);
+                int tile = land.Changed[k % land.Changed.Length], i = IndexOf(tile % width, tile / width);
+                if (i >= 0) Update(i, tile, land, corridor, factor);
             }
-            else
-                for (int y = 0; y < windowH; y++)
-                    for (int x = 0, i = (y + 1) * stride + 1, tile = (windowY0 + y) * width + windowX0; x < windowW; x++, i++, tile++)
-                        Update(i, tile, work, land, corridor, factor);
+            for (int k = 0; k < goalCount && goalsMoved; k++) Update(goals[k], TileOf(goals[k]), land, corridor, factor);
+            for (int k = 0; k < work.GoalCount && goalsMoved; k++) Update(work.Goals[k], TileOf(work.Goals[k]), land, corridor, factor);
             if (work.EdgeCount == 0 && !goalsMoved) return true;
             if (work.EdgeCount > limit) return false;
             int[] cost = this.cost, next = this.next, ground = this.ground, step = this.step, edge = work.Edge, lost = work.Lost;
@@ -440,20 +469,13 @@ namespace AgeOfVillages.Sim
 
             // Where the new routes start from: new goals, lost tiles beside one that kept its route, and tiles with a
             // changed step that is a better way now. All are looked for before any is set.
-            work.SeedCount = 0;
-            KeepGoals(work);
+            KeepGoals();
             for (int i = 0; i < goalCount && goalsMoved; i++) if (cost[goals[i]] != 0) work.AddSeed(0, goals[i]);
-            for (int i = 0; i < count; i++) Seed(work, lost[i]);
-            for (int i = 0; i < work.EdgeCount; i++) Seed(work, edge[i]); // one that was lost too comes in twice, which does no harm
-            for (int i = 0; i < work.SeedCount; i++)
-            {
-                long seed = work.Seeds[i];
-                int u = (int)(seed & 0xFFFFFFFFL), to = (int)(seed >> 32);
-                if (to < cost[u]) cost[u] = to;
-            }
+            for (int i = 0; i < count; i++) Seed(lost[i]);
+            for (int i = 0; i < work.EdgeCount; i++) Seed(edge[i]); // one that was lost too comes in twice, which does no harm
             for (int i = 0; i < goalCount; i++) next[goals[i]] = goals[i];
-            for (int i = 0; i < work.SeedCount; i++) ChooseNext((int)(work.Seeds[i] & 0xFFFFFFFFL));
-            Spread(work, land, factor);
+            TakeSeeds();
+            Spread(-1, reach);
             // A changed step may tie with the way a tile had, without bettering it.
             for (int i = 0; i < work.EdgeCount; i++) ChooseNext(edge[i]);
             return true;
@@ -462,9 +484,9 @@ namespace AgeOfVillages.Sim
         int TileOf(int i) { return (windowY0 + i / stride - 1) * width + windowX0 + i % stride - 1; }
 
         // Takes over what a tile is now; when that is something else, the steps to it and round it may have changed.
-        void Update(int i, int tile, FlowFieldWork work, FlowGround land, bool[] corridor, int factor)
+        void Update(int i, int tile, FlowGround land, bool[] corridor, int factor)
         {
-            int now = GroundAt(i, tile, work, land, corridor, factor);
+            int now = GroundAt(i, tile, land, corridor, factor);
             if (now == ground[i]) return;
             ground[i] = now;
             work.AddEdge(i);
@@ -481,14 +503,14 @@ namespace AgeOfVillages.Sim
 
         int StepCost(int u, int v, int k)
         {
-            int enter = ground[v] >> 1;
+            int enter = ground[v] >> 2;
             if (enter == Impassable) return -1;
             if (k < 4) return enter * Straight;
-            return (ground[u + step[k & 1]] & ground[u + step[k < 6 ? 2 : 3]] & 1) == 0 ? -1 : enter * Diagonal;
+            return (ground[u + step[k & 1]] & ground[u + step[k < 6 ? 2 : 3]] & 2) == 0 ? -1 : enter * Diagonal;
         }
 
         // The cheapest way on from u over its neighbours as they stand, noted when it betters what u has.
-        void Seed(FlowFieldWork work, int u)
+        void Seed(int u)
         {
             int best = cost[u];
             if (best == 0 || work.IsGoal(u)) return;
@@ -501,6 +523,18 @@ namespace AgeOfVillages.Sim
                 if (w >= 0 && from + w < best) best = from + w;
             }
             if (best < was) work.AddSeed(best, u);
+        }
+
+        // The seeds take their costs, and then each its next tile.
+        void TakeSeeds()
+        {
+            for (int i = 0; i < work.SeedCount; i++)
+            {
+                long seed = work.Seeds[i];
+                int u = (int)(seed & 0xFFFFFFFFL), to = (int)(seed >> 32);
+                if (to < cost[u]) cost[u] = to;
+            }
+            for (int i = 0; i < work.SeedCount; i++) ChooseNext((int)(work.Seeds[i] & 0xFFFFFFFFL));
         }
 
         // The next tile by the rule, from the costs as they stand.
@@ -522,8 +556,8 @@ namespace AgeOfVillages.Sim
         /// <summary>For tests and measuring: how many tiles this match's fields have worked through so far, over all builds.</summary>
         public static long Worked(MatchState s) { return s.FlowFields == null ? 0 : s.FlowFields.Work.Settled; }
 
-        /// <summary>For tests: whether the field is, tile for tile, the one the plainest Dijkstra over the same ground gives.</summary>
-        public bool MatchesPlain()
+        /// <summary>For tests: whether the field is tile for tile the one the plainest Dijkstra over the same ground gives, as far as it is worked out or, once every tile was asked for, everywhere.</summary>
+        public bool MatchesPlain(bool everywhere = false)
         {
             var plainCost = new int[cost.Length];
             var plainNext = new int[cost.Length];
@@ -545,7 +579,11 @@ namespace AgeOfVillages.Sim
                     open.Add(((long)plainCost[u] << 32) | (uint)u);
                 }
             }
-            for (int i = 0; i < cost.Length; i++) if (cost[i] != plainCost[i] || next[i] != plainNext[i]) return false;
+            for (int i = 0; i < cost.Length; i++)
+            {
+                bool done = everywhere || plainCost[i] <= reach;
+                if (cost[i] != (done ? plainCost[i] : Unreachable) || next[i] != (done ? plainNext[i] : -1)) return false;
+            }
             return true;
         }
 
@@ -562,13 +600,13 @@ namespace AgeOfVillages.Sim
         /// <summary>Per tile four times the cost of entering it (or Impassable), plus 2 when a diagonal may pass its corner
         /// (no building, water or mesa on it), plus 1 when the cost is a building's.</summary>
         public int[] Tiles;
-        /// <summary>How often it was worked out, and the tiles that came out different the last time.</summary>
-        public int Made, ChangedCount;
+        /// <summary>How many times a tile came out different so far, and the last of those tiles, in a list that goes round.</summary>
+        public int Changes;
         public int[] Changed;
         /// <summary>The highest cost of entering a tile.</summary>
         public int Dearest;
-        int[] before;
-        int version, tick, tileChanges;
+        int[] before, bare; // bare: the ground with no buildings on it
+        int version, tick, tileChanges, bareDearest;
         bool[] shut;
 
         /// <summary>Works it out again unless nothing it is made of can have changed since the last time.</summary>
@@ -576,43 +614,49 @@ namespace AgeOfVillages.Sim
         {
             var map = s.Map;
             var shutNow = map.Features != null ? map.Features.Shut : null;
-            if (Made > 0 && version == s.Occupancy.Version && tick == s.Tick && tileChanges == map.TileChanges && ReferenceEquals(shut, shutNow)) return;
+            bool sameLand = Tiles != null && tileChanges == map.TileChanges && ReferenceEquals(shut, shutNow);
+            if (sameLand && version == s.Occupancy.Version && tick == s.Tick) return;
             version = s.Occupancy.Version; tick = s.Tick; tileChanges = map.TileChanges; shut = shutNow;
             int n = map.Width * map.Height, width = map.Width;
-            if (Tiles == null) { Tiles = new int[n]; before = new int[n]; Changed = new int[n]; }
+            if (Tiles == null) { Tiles = new int[n]; before = new int[n]; bare = new int[n]; Changed = new int[n]; }
+            if (!sameLand)
+            {
+                bool blocked = map.Features != null && map.Features.AnyBlockedNow; // maps round: no corner of water or mesa
+                bareDearest = 1;
+                for (int i = 0; i < n; i++)
+                {
+                    int enter = terrainCosts[(int)map.Tiles[i]];
+                    bare[i] = enter * 4 + (blocked && map.Features.BlockedAt(i % width, i / width) ? 0 : 2);
+                    if (enter > bareDearest) bareDearest = enter;
+                }
+            }
             var old = Tiles; Tiles = before; before = old;
+            Array.Copy(bare, Tiles, n);
+            Dearest = bareDearest;
 
-            var tiles = map.Tiles;
             var ids = s.Occupancy.Ids;
-            for (int i = 0; i < n; i++) Tiles[i] = terrainCosts[(int)tiles[i]] * 4 + (ids[i] == 0 ? 2 : 0);
-            if (map.Features != null && map.Features.AnyBlockedNow) // maps round: no corner of water or mesa
-                for (int i = 0; i < n; i++) if (map.Features.BlockedAt(i % width, i / width)) Tiles[i] &= ~2;
             int enemyCost = d.rules.enemyBuildingPathCost;
             for (int b = 0; b < s.Buildings.Count; b++)
             {
                 var building = s.Buildings[b];
                 var def = d.buildings[building.Def];
                 // Walls round: the player's own gate keeps its terrain cost; a wall piece costs an enemy its own rate.
-                bool ours = !Sides.Hostile(s, building.Owner, player);
-                if (ours && Walls.IsGateDef(s, building.Def)) continue;
+                bool ours = !Sides.Hostile(s, building.Owner, player), gate = ours && Walls.IsGateDef(s, building.Def);
                 int value = ours || hauler ? FlowField.Impassable : Walls.EnemyPathCost(s, d, building, enemyCost);
+                if (value > Dearest) Dearest = value;
                 for (int y = Math.Max(building.Origin.Y, 0); y < building.Origin.Y + def.height && y < map.Height; y++)
                     for (int x = Math.Max(building.Origin.X, 0); x < building.Origin.X + def.width && x < width; x++)
                     {
                         int i = y * width + x;
-                        if (ids[i] == building.Id) Tiles[i] = value * 4 + (Tiles[i] & 2) + 1;
+                        if (ids[i] == building.Id) Tiles[i] = gate ? Tiles[i] & ~2 : value * 4 + 1;
                     }
             }
 
-            ChangedCount = 0;
-            Dearest = 1;
-            for (int i = 0; i < n; i++)
+            for (int row = 0; row < n; row += width)
             {
-                int now = Tiles[i];
-                if (now >> 2 > Dearest) Dearest = now >> 2;
-                if (now != before[i]) Changed[ChangedCount++] = i;
+                if (Tiles.AsSpan(row, width).SequenceEqual(before.AsSpan(row, width))) continue;
+                for (int i = row; i < row + width; i++) if (Tiles[i] != before[i]) Changed[Changes++ % n] = i;
             }
-            Made++;
         }
     }
 
@@ -745,8 +789,8 @@ namespace AgeOfVillages.Sim
         public readonly int[] SpotsVersion;
         public readonly bool[][] Corridors;
         public readonly FlowFieldWork Work;
-        /// <summary>How many builds worked a whole field out, only the part that changed, or took an ally's (for tests and measuring).</summary>
-        public int Fills, Repairs, Copies;
+        /// <summary>How many builds worked a whole field out, or only the part that changed (for tests and measuring).</summary>
+        public int Fills, Repairs;
         /// <summary>QA 2 I2: hauler fields by building id * 8 + player.</summary>
         public readonly System.Collections.Generic.Dictionary<int, FlowField> HaulFields = new System.Collections.Generic.Dictionary<int, FlowField>();
         public readonly System.Collections.Generic.Dictionary<int, FlowField> PointFields = new System.Collections.Generic.Dictionary<int, FlowField>();
@@ -805,7 +849,7 @@ namespace AgeOfVillages.Sim
             var b = laneGoals[slot];
             if (laneGoalsVersion[slot] != s.Occupancy.Version || b == null || b.Hp <= 0)
             {
-                b = Lanes.NextEnemyStructure(s, d, player, lane);
+                b = Lanes.FindNext(s, d, player, lane);
                 laneGoals[slot] = b;
                 laneGoalsVersion[slot] = s.Occupancy.Version;
             }
