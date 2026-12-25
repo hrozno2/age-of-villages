@@ -112,12 +112,13 @@ namespace AgeOfVillages.View
                 case "boomtown": return r.board.boomtownTier.ToString();
                 case "pointevery": return r.board.pointEvery.ToString();
                 case "perkcost": return r.board.perkCost.ToString();
-                case "noon": return Minute(r.noonTicks);
-                case "noonstep": return (d.lane.highNoonStepTicks / 10).ToString();
+                // The end of an open match; a battle of the campaign has its own.
+                case "noon": return Minute(r.pace.noonTicks);
+                case "noonstep": return (r.pace.noonStepTicks / 10).ToString();
                 case "noondamage": return d.lane.highNoonCreepDamageStepPercent.ToString();
-                case "noonspeed": return r.noonSpeedPercent.ToString();
+                case "noonspeed": return r.pace.noonSpeedPercent.ToString();
                 case "noonmost": return r.noonSpeedMost.ToString();
-                case "sundown": return Minute(d.lane.sundownTicks);
+                case "sundown": return Minute(r.pace.sundownTicks);
                 default: return null;
             }
         }

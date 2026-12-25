@@ -106,14 +106,20 @@ namespace AgeOfVillages.Sim.Tests
             Assert.AreEqual(Winner.Player0, m.State.Winner, "both halls in one moment");
         }
 
-        [TestCase(1, 400)]
-        [TestCase(3, 900)]
-        public void HoweverManyAttackATowerOrHallTakesItsTimeToFall(int tier, int ticks)
+        // High noon steps: none, the first, and long after the last that counts.
+        [TestCase(1, 0, 400)]
+        [TestCase(1, 1, 320)]
+        [TestCase(1, 9, 200)]
+        [TestCase(3, 0, 900)]
+        [TestCase(3, 1, 720)]
+        [TestCase(3, 9, 450)]
+        public void HoweverManyAttackATowerOrHallTakesItsTimeToFallAndLessFromHighNoonOn(int tier, int step, int ticks)
         {
             var m = New();
             var s = m.State;
+            m.Defs.lane.highNoonStepTicks = 2000; // the whole fall within one step
             var b = s.Buildings.First(x => x.Owner == 1 && m.Defs.buildings[x.Def].laneTier == tier);
-            int hall = DefIndex.Building(m.Defs, Placement.TownHallId), start = s.Tick = 6000;
+            int hall = DefIndex.Building(m.Defs, Placement.TownHallId), start = s.Tick = step == 0 ? 6000 : m.Defs.houseRules.stream.noonTicks + (step - 1) * 2000;
             while (b.Hp > 0) { b.Hp -= CombatSystem.StructureTakes(s, m.Defs, b, hall, 100000); s.Tick++; }
             Assert.GreaterOrEqual(s.Tick - start, ticks - 10);
             Assert.Less(s.Tick - start, ticks + 30);

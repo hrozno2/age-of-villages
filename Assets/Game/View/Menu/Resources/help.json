@@ -52,8 +52,8 @@
       "title": "High noon and Sundown",
       "text": "Point at the clock at the top: it says what comes next, and when.",
       "lines": [
-        { "icon": "icon-i-sun", "name": "High noon, minute {noon}", "text": "From now on, every {noonstep} seconds all soldiers hit {noondamage}% harder and march {noonspeed}% faster (at most {noonmost}%), and the shields of towers get weaker." },
-        { "icon": "icon-i-clock", "name": "Sundown, minute {sundown}", "text": "The match ends. The side whose towers and Town Hall have more health left wins." }
+        { "icon": "icon-i-sun", "name": "High noon, minute {noon}", "text": "From now on, every {noonstep} seconds all soldiers hit {noondamage}% harder and march {noonspeed}% faster (at most {noonmost}%), and towers and Town Halls fall sooner. Nobody repairs trail towers any more." },
+        { "icon": "icon-i-clock", "name": "Sundown, minute {sundown}", "text": "The match ends. The town with more trail towers standing wins. If both have the same number, the one whose towers and Town Hall have more health left wins." }
       ]
     },
     {
