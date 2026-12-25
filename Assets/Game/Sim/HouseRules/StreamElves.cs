@@ -51,11 +51,11 @@ namespace AgeOfVillages.Sim
             if (!IsGrove(d, def)) return PlacementResult.Ok;
             var r = Rules(d);
             var at = Middle(d, def, origin);
-            long own = Geo.DistSq(at, Geo.TileCenter(s.Map.TownHalls[player])), off = TrailDistSq(s, at);
-            if (off < Sq(r.clearTiles * Geo.Tile) || off > Sq(r.trailTiles * Geo.Tile)) return PlacementResult.NeedsTrail;
+            long own = Geo.DistSq(at, Geo.TileCenter(s.Map.TownHalls[player]));
             for (int p = 0; p < s.Players.Length; p++)
                 if (Sides.Hostile(s, p, player) && Geo.DistSq(at, Geo.TileCenter(s.Map.TownHalls[p])) <= own) return PlacementResult.NeedsTrail;
-            return PlacementResult.Ok;
+            long off = TrailDistSq(s, at); // last, it takes the longest: with a Grove in hand the screen asks for every tile
+            return off < Sq(r.clearTiles * Geo.Tile) || off > Sq(r.trailTiles * Geo.Tile) ? PlacementResult.NeedsTrail : PlacementResult.Ok;
         }
 
         static long Sq(long v) { return v * v; }

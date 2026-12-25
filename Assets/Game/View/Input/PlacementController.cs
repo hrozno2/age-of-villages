@@ -584,19 +584,21 @@ namespace AgeOfVillages.View
             return r;
         }
 
-        // The strips by the trails where a Grove may stand, in blocks of its own size (every single tile takes too long to ask).
+        // The strips by the trails where a Grove may stand: every tile it would cover on a spot the rules allow.
         void GroveGround(Match m, BuildingDef bd)
         {
-            var fill = (Color32)new Color(Palette.NeededGround.r, Palette.NeededGround.g, Palette.NeededGround.b, 0.3f);
-            for (int y = 0; y < m.State.Map.Height; y += bd.height)
-                for (int x = 0; x < m.State.Map.Width; x += bd.width)
+            var tiles = new HashSet<TilePos>();
+            for (int y = 0; y < m.State.Map.Height; y++)
+                for (int x = 0; x < m.State.Map.Width; x++)
                 {
                     var at = new TilePos(x, y);
                     if (StreamElves.CheckPlace(m.State, m.Defs, runner.HumanPlayer, def, at) != PlacementResult.Ok) continue; // the quick look first
                     var r = Placement.Validate(m.State, m.Defs, runner.HumanPlayer, def, at);
                     if (r != PlacementResult.Ok && r != PlacementResult.CannotAfford) continue;
-                    ground.Quad(new Vector3(x, 0.045f, y), new Vector3(x, 0.045f, y + bd.height), new Vector3(x + bd.width, 0.045f, y + bd.height), new Vector3(x + bd.width, 0.045f, y), fill);
+                    for (int j = 0; j < bd.height; j++) for (int i = 0; i < bd.width; i++) tiles.Add(new TilePos(x + i, y + j));
                 }
+            var fill = (Color32)new Color(Palette.NeededGround.r, Palette.NeededGround.g, Palette.NeededGround.b, 0.3f);
+            foreach (var t in tiles) ground.Quad(new Vector3(t.X, 0.045f, t.Y), new Vector3(t.X, 0.045f, t.Y + 1), new Vector3(t.X + 1, 0.045f, t.Y + 1), new Vector3(t.X + 1, 0.045f, t.Y), fill);
         }
 
         // Tints every tile of the needed terrain inside the human's build zone.
