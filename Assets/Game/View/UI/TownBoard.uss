@@ -33,14 +33,14 @@
 .tb-dot--full { background-color: #E6BF69; }
 .tb-row__text { margin: 0; padding: 0; font-size: 15px; color: #EBDCBC; white-space: normal; flex-shrink: 1; }
 
-.tb-pay { flex-direction: row; align-items: center; justify-content: flex-end; flex-shrink: 0; width: 276px; }
+.tb-pay { flex-direction: row; align-items: center; justify-content: flex-end; flex-shrink: 0; width: 294px; }
 .tb-pay__price { align-items: flex-end; flex-grow: 1; }
 .tb-pay__short { margin: 0; padding: 0; font-size: 13px; color: #FF8A70; -unity-text-align: middle-right; }
 .tb-price { flex-direction: row; }
 .tb-price .pn-price__coin { width: 18px; height: 18px; margin: 0 4px 0 10px; }
 .tb-price .pn-price__amount { font-size: 17px; margin: 0; }
-.wood-panel .tb-buy { width: 88px; margin: 0 0 0 14px; padding: 0; }
-.tb-bar { width: 276px; height: 24px; flex-shrink: 0; background-color: #150D07; border-width: 1px; border-color: #6B4726; border-radius: 3px; overflow: hidden; }
+.wood-panel .tb-buy { width: 106px; margin: 0 0 0 14px; padding: 0; }
+.tb-bar { width: 294px; height: 24px; flex-shrink: 0; background-color: #150D07; border-width: 1px; border-color: #6B4726; border-radius: 3px; overflow: hidden; }
 .tb-bar__fill { position: absolute; left: 0; top: 0; bottom: 0; background-color: #5E8A44; }
 .tb-bar__text { position: absolute; left: 0; right: 0; top: 0; bottom: 0; margin: 0; padding: 0; font-size: 15px; -unity-font-style: bold; color: #FFFFFF; -unity-text-align: middle-center; text-shadow: 0 1px 2px #000000; }
 
