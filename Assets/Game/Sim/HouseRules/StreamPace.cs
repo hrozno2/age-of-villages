@@ -65,7 +65,7 @@ namespace AgeOfVillages.Sim
         public static bool Opening(MatchState s, GameDefs d) { return TicksToOpen(s, d) > 0; }
 
         /// <summary>In the opening a hero turns back at the middle, whatever took it there.</summary>
-        internal static void Hold(MatchState s, GameDefs d, Unit u, Vec2i was)
+        public static void Hold(MatchState s, GameDefs d, Unit u, Vec2i was)
         {
             if (!u.IsHero || u.Hp <= 0 || !Opening(s, d) || !Beyond(s, d, u.Owner, u.Pos)) return;
             if (Past(s, d, u.Owner, u.Pos) > Past(s, d, u.Owner, was)) u.Pos = was;
