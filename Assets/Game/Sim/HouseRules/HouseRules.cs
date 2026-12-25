@@ -90,7 +90,7 @@ namespace AgeOfVillages.Sim
         [SaveDef(DefList.Build)] public int[] BoardPick = { -1, -1 };
         public int[] BoardTown = { -1, -1 }, BoardBoom = { -1, -1 }, BoardEarned = new int[2], BoardSent = new int[2], BoardStampede = new int[2];
         /// <summary>Per building, a bit for each player it is open to for good (see BuildBoard.OpenNow).</summary>
-        [SaveByDef(DefList.Building)] public int[] OpenTo = new int[0];
+        [SaveByDef(DefList.Building)] public int[] OpenTo;
         /// <summary>Perks bought (player * 1000 + perk); soldiers that came back once (unit ids) and those waiting to.</summary>
         [SaveDef(DefList.Perk)] public List<int> BoardPerks = new List<int>();
         public List<int> BoardRevived = new List<int>();

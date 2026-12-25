@@ -224,7 +224,7 @@ namespace AgeOfVillages.Sim.Tests
         {
             var m = New("elf");
             var d = m.Defs; var r = d.houseRules.stream;
-            var all = r.buildings.Concat(r.board.builds.SelectMany(b => b.buildings)).Append("grove").Distinct().ToList();
+            var all = r.buildings.Concat(r.board.builds.SelectMany(b => b.buildings)).Concat(new[] { "grove", "gatlingtower", "sharpshootertower" }).Distinct().ToList();
             CollectionAssert.AreEquivalent(all, r.about.Select(a => a.id), "one entry for each");
             foreach (var a in r.about)
             {
