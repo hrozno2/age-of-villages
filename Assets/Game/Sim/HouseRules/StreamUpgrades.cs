@@ -120,7 +120,7 @@ namespace AgeOfVillages.Sim
                 {
                     int i = (start + k) % n;
                     if (b.Owner != player || d.buildings[b.Def].id != List(d)[i].building) continue;
-                    if ((d.houseRules.stream.zz & 4) == 0 && List(d)[i].stat == "wallHp" && FortSystem.WallLevel(s, player) == 0) continue;
+                    if (List(d)[i].stat == "wallHp" && FortSystem.WallLevel(s, player) == 0) continue;
                     if (Check(s, d, player, b.Id, i) != UpgradeResult.Ok) continue;
                     output.Add(new BuyUpgrade { Player = player, BuildingId = b.Id, Upgrade = i });
                     return;

@@ -11,9 +11,7 @@ namespace AgeOfVillages.Sim
             var kinds = new List<int>();
             TownTech.UpgradesOf(d, DefIndex.Building(d, "watchtower"), kinds);
             int Has(int def) { return s.Buildings.FindAll(b => b.Owner == player && b.Def == def).Count; }
-            int into = -1, zz = d.houseRules.stream.zz, turned = 0;
-            foreach (int k in kinds) turned += Has(k);
-            if ((zz & 2) != 0 || ((zz & 32) != 0 && turned >= 4)) return;
+            int into = -1;
             foreach (int k in kinds) if (into < 0 || Has(k) < Has(into)) into = k;
             var tower = s.Buildings.Find(b => TownTech.CheckUpgrade(s, d, player, b.Id, into) == TechResult.Ok);
             TechPrice price = TownTech.UpgradePrice(d, into), save = BotGathering.Saving(s, d, player);

@@ -2962,6 +2962,7 @@
       "buildings": ["house", "homestead", "lumbercamp", "mine", "sheriff", "range", "stable", "teslaworkshop", "smithy", "saloon", "market", "watchtower", "depot", "bathhouse", "apothecary", "clocktower", "livery", "powderhouse", "generator", "farm", "windmill"],
       "rewardPercent": 30,
       "levelPercent": 40,
+      "spotReach": 6000,
       "firstSoldiers": 20,
       "allTicks": 200,
       "allWaitTicks": 1200,
@@ -3419,7 +3420,7 @@
         {"id": "brew", "amount": 0, "title": "A strong drink", "text": "You cleared a camp and won what a strong drink is made of. Open the Hero Shop, make it and choose the hero who drinks it."},
         {"id": "bugle", "amount": 8, "title": "All here", "text": "You are winning the {trail}. Click a soldier building and press All here: every new soldier goes there for {seconds} seconds."},
         {"id": "ghost", "amount": 0, "title": "The Red Ghost", "text": "The biggest monster is awake; it comes once a match. The side that kills it can make the strongest item in the game. Your heroes go for it by themselves."},
-        {"id": "tower", "amount": 0, "title": "A tower down", "text": "Their tower on the {trail} fell. Each of their towers down lets your soldiers for that trail start one tower farther forward, beside your own. Burn their Town Hall to win."}
+        {"id": "tower", "amount": 0, "title": "A tower down", "text": "Their tower on the {trail} fell. The spot is yours until more of their soldiers than yours stand on it, and your soldiers for that trail start there. Burn their Town Hall to win."}
       ]
     }
   },

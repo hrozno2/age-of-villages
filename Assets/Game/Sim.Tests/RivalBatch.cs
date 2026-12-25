@@ -151,27 +151,6 @@ namespace AgeOfVillages.Sim.Tests
             Assert.AreEqual(0, errors, "matches threw");
         }
 
-        /// <summary>The rules switched off one at a time (BAL_ZZ=0,1,2...), on BAL_LAYOUT; undecided at BAL_TICKS counts as no end.</summary>
-        [Test, Explicit("throw-away")]
-        public void Switches()
-        {
-            var sets = Environment.GetEnvironmentVariable("BAL_ZZ").Split(',');
-            var lines = new string[sets.Length]; int errors = 0;
-            System.Threading.Tasks.Parallel.For(0, sets.Length, new System.Threading.Tasks.ParallelOptions { MaxDegreeOfParallelism = 2 }, i =>
-            {
-                var spec = BalanceHarness.FromEnv(); spec.Threads = 2; spec.Set = "houseRules.stream.zz=" + sets[i];
-                var sides = Enumerable.Range(0, spec.Seeds).Select(_ => new[] { new Side(), new Side() }).ToArray();
-                spec.Watch = (m, seed) => Look(m, sides[seed - spec.From]);
-                foreach (var r in BalanceHarness.Run(spec))
-                {
-                    if (r.Error != null) { errors++; lines[i] += "ERROR\t" + r.Seed + "\t" + r.Error + "\n"; continue; }
-                    for (int p = 0; p < 2; p++) lines[i] += Line("zz" + sets[i], r, p, sides[r.Seed - spec.From][p]) + "\n";
-                }
-            });
-            File.AppendAllText(Environment.GetEnvironmentVariable("BAL_OUT"), Heads() + "\n" + string.Concat(lines));
-            Assert.AreEqual(0, errors, "matches threw");
-        }
-
         /// <summary>What each town orders in its first minutes, and what it has at every minute (BAL_FROM, BAL_SEEDS).</summary>
         [Test, Explicit("throw-away")]
         public void Opening()
