@@ -71,7 +71,7 @@ namespace AgeOfVillages.View.Tests
             }
             // Under each face, what the hero is doing now.
             for (int slot = 0; slot < 5; slot++) Assert.IsNotEmpty(root.Q<Label>("roster-doing-" + slot).text, "what hero " + slot + " is doing");
-            Assert.AreEqual("Lane", root.Q<Button>("hero-focus-push").text);
+            Assert.AreEqual("Trail", root.Q<Button>("hero-focus-push").text);
             Assert.IsTrue(root.Q<Button>("hero-focus-points").ClassListContains("hidden"));
 
             var runner = Object.FindAnyObjectByType<MatchRunner>();
