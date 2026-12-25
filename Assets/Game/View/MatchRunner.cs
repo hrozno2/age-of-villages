@@ -101,6 +101,7 @@ namespace AgeOfVillages.View
 
         /// <summary>The current match's event log file (JSON lines).</summary>
         public string LogPath { get { return logFile != null ? logFile.Path : null; } }
+        public MatchLog Log { get { return log; } }
 
         void OnEnable() { Application.logMessageReceived += OnUnityLog; ViewClock.Follow(this); }
 
@@ -119,6 +120,7 @@ namespace AgeOfVillages.View
             int nl = where.IndexOf('\n');
             if (nl >= 0) where = where.Substring(0, nl);
             log.Note("unity_" + type.ToString().ToLowerInvariant(), "message", condition + (where.Length > 0 ? " @ " + where : ""));
+            log.LastError = BugReport.ErrorLine(Session.Match.State.Tick, condition, stackTrace);
         }
 
         void Awake()

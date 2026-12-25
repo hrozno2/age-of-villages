@@ -32,7 +32,7 @@ namespace AgeOfVillages.View
             return new Vector3(p.x * 0.93f + lean, p.y * 1.01f + HagStilts(height), p.z * 0.93f);
         }
 
-        // What a hag building stands on; nothing under a field or a yard.
+        // What a hag building stands on, a field and a yard too: all but the lowest are lifted off the ground.
         static void HagStand(Vector2 fp, float k, float stilts)
         {
             if (stilts <= 0f) return;
@@ -52,6 +52,7 @@ namespace AgeOfVillages.View
         /// <summary>Dresses the building in body (already in hag proportions) as a hag one; returns the height of its tip.</summary>
         static float HagTown(Vector2 fp, float k, bool roofed, RoofBox r, float stilts)
         {
+            HagStand(fp, k, stilts);
             if (!roofed)
             {
                 // A crooked post with the lantern on it, in a back corner.
@@ -64,7 +65,6 @@ namespace AgeOfVillages.View
                 return top.y;
             }
             var p = r.P;
-            HagStand(fp, k, stilts);
             // The bent hat of a chimney: wide at the brim, kinked half-way.
             float tall = 0.85f * k, foot = (r.Pointed ? 0.2f : 0.26f) * k;
             // Where the top is a flag's pole the hat goes over it, down on the roof.
