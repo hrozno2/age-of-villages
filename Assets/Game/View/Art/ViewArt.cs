@@ -32,7 +32,7 @@ namespace AgeOfVillages.View
         Texture2D atlas;
         Material runtimeModels;
 
-        Material runtimeFigures, runtimeTravel;
+        Material runtimeFigures, runtimeTravel, runtimeWrecks;
         Texture2D table;
 
         /// <summary>The model material in use: the asset's settings with the generated atlas. It weathers: for what stands on
@@ -84,6 +84,20 @@ namespace AgeOfVillages.View
             }
         }
 
+        /// <summary>The travellers' material burnt black: what is left of a machine.</summary>
+        public Material WreckMaterial
+        {
+            get
+            {
+                if (runtimeWrecks == null)
+                {
+                    runtimeWrecks = new Material(TravelMaterial) { name = "Wrecks (runtime)" };
+                    runtimeWrecks.SetColor("_BaseColor", new Color(0.26f, 0.21f, 0.18f));
+                }
+                return runtimeWrecks;
+            }
+        }
+
         void Awake()
         {
             Current = this;
@@ -95,6 +109,7 @@ namespace AgeOfVillages.View
             if (runtimeModels != null) Destroy(runtimeModels);
             if (runtimeFigures != null) Destroy(runtimeFigures);
             if (runtimeTravel != null) Destroy(runtimeTravel);
+            if (runtimeWrecks != null) Destroy(runtimeWrecks);
             if (atlas != null) Destroy(atlas);
             if (table != null) Destroy(table);
         }

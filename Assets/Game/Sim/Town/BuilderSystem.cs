@@ -22,7 +22,7 @@ namespace AgeOfVillages.Sim
                 return;
             }
             var def = d.buildings[site.Def];
-            if (Lost(s, b, site.Id)) SetOut(s, b, site.Id, Beside(site.Origin, def));
+            if (Lost(s, b, site.Id)) SetOut(s, d, b, site.Id, Beside(site.Origin, def));
             if (!Arrived(s, d, b)) return;
 
             // Weather mechanics round: a tick counts for 0, 1 or 2 ticks of work in heat or snow; always 1 otherwise.
@@ -132,9 +132,9 @@ namespace AgeOfVillages.Sim
         internal static bool Lost(MatchState s, Builder b, int key) { return b.PathBuildingId != key || b.PathVersion != s.Occupancy.Version; }
 
         /// <summary>Finds the way to the nearest tile that fits.</summary>
-        internal static void SetOut(MatchState s, Builder b, int key, System.Func<int, int, bool> fits)
+        internal static void SetOut(MatchState s, GameDefs d, Builder b, int key, System.Func<int, int, bool> fits)
         {
-            b.Path = FindPath(s, b, fits);
+            b.Path = FindPath(s, d, b, fits);
             b.PathIndex = 0;
             b.PathBuildingId = key;
             b.PathVersion = s.Occupancy.Version;
@@ -155,11 +155,15 @@ namespace AgeOfVillages.Sim
 
         // Breadth-first from the builder's tile to the nearest walkable tile beside the site; ties go to search order.
         // The path starts with the builder's own tile, so a builder caught between tiles first returns to its centre.
-        static List<TilePos> FindPath(MatchState s, Builder b, System.Func<int, int, bool> fits)
+        // The core game: it walks on to the tile ahead instead. (On the very edge of a tile only a builder walking towards the
+        // map's first corner stepped back, so one town's builder lost time and the other's did not.)
+        static List<TilePos> FindPath(MatchState s, GameDefs d, Builder b, System.Func<int, int, bool> fits)
         {
             var map = s.Map;
             int w = map.Width;
-            int sx = b.Pos.X / Geo.Tile, sy = b.Pos.Y / Geo.Tile;
+            var from = new TilePos(b.Pos.X / Geo.Tile, b.Pos.Y / Geo.Tile);
+            if (Stream.On(s) && b.Path != null && b.PathIndex < b.Path.Count && Placement.Walkable(s, b.Path[b.PathIndex].X, b.Path[b.PathIndex].Y)) from = b.Path[b.PathIndex];
+            int sx = from.X, sy = from.Y, turn = Stream.Turn(s, d, b.Owner);
             if (!map.InBounds(sx, sy)) return null;
 
             if (s.WayFrom == null) { s.WayFrom = new int[w * map.Height]; s.WayQueue = new int[w * map.Height]; }
@@ -176,7 +180,7 @@ namespace AgeOfVillages.Sim
                 if (Placement.Walkable(s, cx, cy) && fits(cx, cy)) { goal = c; break; }
                 for (int k = 0; k < 4; k++)
                 {
-                    int nx = cx + Placement.Dx[k], ny = cy + Placement.Dy[k];
+                    int nx = cx + Placement.Dx[k] * turn, ny = cy + Placement.Dy[k] * turn;
                     if (!Placement.Walkable(s, nx, ny)) continue;
                     int n = ny * w + nx;
                     if (parent[n] >= 0) continue;

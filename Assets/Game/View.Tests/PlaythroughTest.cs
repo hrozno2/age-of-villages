@@ -140,7 +140,8 @@ namespace AgeOfVillages.View.Tests
                 var f = runner.Match.State;
                 end = f.Winner + " at t" + f.Tick + " (" + (f.Tick / 600) + " min), " + presses + " presses, " + (int)(Time.realtimeSinceStartup - started) + " s";
                 if (f.Winner == Winner.None && f.Tick >= GiveUpTick) problems.Add("no winner by t" + GiveUpTick);
-                // The end screen comes up and the game goes on drawing.
+                // The end screen comes up (a Town Hall is seen to fall first) and the game goes on drawing.
+                yield return new WaitForSecondsRealtime(3.5f);
                 for (int i = 0; i < 120; i++) yield return null;
                 Shot(Path.Combine(dir, name + "-end.png"));
             }
@@ -191,8 +192,7 @@ namespace AgeOfVillages.View.Tests
             LogAssert.ignoreFailingMessages = true;
             Application.logMessageReceived += onLog;
             string end = "unfinished";
-            int fought = 0, finals = 0, beats = 0, finds = 0, recordings = 0;
-            var heard = new HashSet<string>();
+            int fought = 0, finals = 0, beats = 0, finds = 0;
             float started = Time.realtimeSinceStartup;
             try
             {
@@ -210,7 +210,6 @@ namespace AgeOfVillages.View.Tests
                     // Read every card the story puts up; settle or fight what waits.
                     for (int guard = 0; guard < 60 && screen.CardShown != CampaignScreen.Card.None && screen.CardShown != CampaignScreen.Card.End; guard++)
                     {
-                        recordings += HearLogs(heard, problems);
                         if (screen.CardShown == CampaignScreen.Card.Discovery) { finds++; screen.ReadDiscovery(); }
                         else if (screen.CardShown == CampaignScreen.Card.Story) { beats++; screen.ReadStory(); }
                         else if (screen.CardShown == CampaignScreen.Card.Battle)
@@ -237,7 +236,6 @@ namespace AgeOfVillages.View.Tests
                         else screen.CloseCard();
                         yield return null;
                     }
-                    if (screen != null) recordings += HearLogs(heard, problems);
                     if (screen == null || g.Over) break;
                     if (screen.CardShown != CampaignScreen.Card.None) { problems.Add("cards kept opening: " + screen.CardShown + " on turn " + g.State.Turn); break; }
                     // Look at every region's box and tip once in a while.
@@ -276,10 +274,9 @@ namespace AgeOfVillages.View.Tests
                 SaveSlots.RootOverride = rootBefore;
                 if (!glacian) RaceUnlocks.Forget("glacian");
                 if (!ancient) RaceUnlocks.Forget(CampaignUnlocks.AncientElfRace);
-                if (AudiologPlayer.Instance != null) UnityEngine.Object.DestroyImmediate(AudiologPlayer.Instance.gameObject);
                 kept.Dispose();
                 File.AppendAllText(Path.Combine(dir, "play.log"), "[play] " + (problems.Count == 0 ? "ok   " : "FAIL ") + name + ": " + end + ", " + fought + " real battles, "
-                    + beats + " story cards, " + finds + " finds, " + recordings + " recordings, " + (int)(Time.realtimeSinceStartup - started) + " s\n"
+                    + beats + " story cards, " + finds + " finds, " + (int)(Time.realtimeSinceStartup - started) + " s\n"
                     + (problems.Count == 0 ? "" : "  " + string.Join("\n  ", problems) + "\n"));
             }
             if (problems.Count > 0) Assert.Fail(problems.Count + " problems in " + name + ":\n" + string.Join("\n", problems));
@@ -289,20 +286,6 @@ namespace AgeOfVillages.View.Tests
         {
             var keys = new List<string>(KeptPrefs.Campaign) { GameSettings.TutorialOfferedKey };
             return keys.ToArray();
-        }
-
-        // The recordings the last turn found: each has words and a speaker, and can be played. How many there were.
-        static int HearLogs(HashSet<string> heard, List<string> problems)
-        {
-            var p = AudiologPlayer.Ensure();
-            int n = 0;
-            for (int i = 0; i < 20 && p.Current != null && heard.Add(p.Current.id); i++)
-            {
-                if (p.Caption.Length == 0 || p.Length < 5f || Audiologs.Load().Who(p.Current) == null) problems.Add("the recording " + p.Current.id + " has no words or speaker");
-                n++;
-                p.Next();
-            }
-            return n;
         }
 
         CampaignScreen opened;

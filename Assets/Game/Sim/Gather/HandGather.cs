@@ -74,7 +74,7 @@ namespace AgeOfVillages.Sim
             int tree = Land.On(s) && kind == Resource.Wood ? TreeFor(s, d, b.Owner, pos) : -1;
             if (tree < 0 && point >= TreeBase) { b.HandPoint = 0; b.HandTimer = 0; return false; }
             int goal = -2 - (tree >= 0 ? TreeBase + tree : point);
-            if (BuilderSystem.Lost(s, b, goal)) BuilderSystem.SetOut(s, b, goal, tree >= 0 ? NextTo(PosOf(s, TreeBase + tree)) : Near(d, s.Map.ResourcePoints[point]));
+            if (BuilderSystem.Lost(s, b, goal)) BuilderSystem.SetOut(s, d, b, goal, tree >= 0 ? NextTo(PosOf(s, TreeBase + tree)) : Near(d, s.Map.ResourcePoints[point]));
             if (!BuilderSystem.Arrived(s, d, b)) return true;
             b.HandTimer += WeatherSystem.WorkSteps(s, d, b.Pos);
             if (b.HandTimer < d.gather.handLoadTicks) return true;
@@ -92,7 +92,7 @@ namespace AgeOfVillages.Sim
         {
             var drop = Gathering.Dropoff(s, d, b.Owner, b.Pos);
             if (drop == null) return;
-            if (BuilderSystem.Lost(s, b, -1)) BuilderSystem.SetOut(s, b, -1, BuilderSystem.Beside(drop.Origin, d.buildings[drop.Def]));
+            if (BuilderSystem.Lost(s, b, -1)) BuilderSystem.SetOut(s, d, b, -1, BuilderSystem.Beside(drop.Origin, d.buildings[drop.Def]));
             if (!BuilderSystem.Arrived(s, d, b)) return;
             var player = s.Players[b.Owner];
             if (b.HandKind == Resource.Food) player.Food += b.HandCarry;

@@ -159,7 +159,7 @@ namespace AgeOfVillages.Sim.Tests
             ("Support", SupportSystem.Step), ("Shop", ShopSystem.Step), ("Econ", EconSystem.Step), ("TownPlan", TownPlan.Step), ("Team", TeamSystem.Step),
             ("Movement", MovementSystem.Step), ("Land", Land.Step), ("Gather", GatherSystem.Step), ("Combat", CombatSystem.Step), ("Capture", CaptureSystem.Step),
             ("Lane", LaneSystem.Step), ("Morale", MoraleSystem.Step), ("Seat", SeatSystem.Step), ("Victory", VictorySystem.Step), ("MatchStats", MatchStats.Step),
-            ("Objective", ObjectiveSystem.Step), ("Faction", FactionSystem.Step), ("Peoples", PeoplesSystem.Step), ("GrovesGalleries", GrovesAndGalleries.Step), ("Lattice", Lattice.Step),
+            ("Faction", FactionSystem.Step), ("Peoples", PeoplesSystem.Step), ("GrovesGalleries", GrovesAndGalleries.Step), ("Lattice", Lattice.Step),
             ("Frontier", FrontierSystem.Step), ("SheriffsHand", SheriffsHand.Step), ("Bargains", Bargains.Step), ("Weather", WeatherSystem.AdvanceTick), ("Missions", BattleMissions.Step),
             ("Training", TrainingSystem.Step), ("Demolition", Demolition.Step), ("HouseRules.End", HouseRules.EndStep),
         };
@@ -418,7 +418,7 @@ namespace AgeOfVillages.Sim.Tests
 
         const string Inside = "CombatSystem.Scratch,CombatSystem.UnitTurn,CombatSystem.TowerTurn,CombatSystem.PickUnit,CombatSystem.BuildingsNear,CombatSystem.TowerTarget,CombatSystem.PickBuilding,CombatSystem.HeroTargets,CombatSystem.Splash,CombatSystem.MonsterTurn,CombatSystem.StructureTakes,"
             + "CombatSystem.RemoveDeadUnits,Gathering.RaidTarget,Lattice.SpireTarget,StreamElves.GroveTarget,UnitStats.Of,StreamStats.Hit,BuildBoard.HuntsHeroes,TerrainRules.Burn,HeroAi.UnderTower,HeroAi.Guarded,MovementSystem.ClearApproach,"
-            + "TeamComps.Step,TeamSystem.TrackHits,LanePressure.Measure,HeroAi.Decide,HeroSystem.HeroUnit,HeroAi.Evaluate,HeroAi.UpdateBlocked,HeroAi.UpdateWait,HeroAi.Defend,HeroAi.Finish,TeamCalls.Steer,HeroAi.WagonNear,StreamPlaces.Steer,WellSystem.Steer,ObjectiveAi.Steer,"
+            + "TeamComps.Step,TeamSystem.TrackHits,LanePressure.Measure,HeroAi.Decide,HeroSystem.HeroUnit,HeroAi.Evaluate,HeroAi.UpdateBlocked,HeroAi.UpdateWait,HeroAi.Defend,HeroAi.Finish,TeamCalls.Steer,HeroAi.WagonNear,StreamPlaces.Steer,WellSystem.Steer,"
             + "Abilities.Fire,Abilities.Prepare,HeroAi.UnderSiege,HeroAi.Behind,HeroAi.SiegeLane,HeroAi.RotateLane,Lanes.NextEnemyStructure,Lanes.FindNext,Lanes.Front,LaneRoutes.Field,TeamSystem.PlazaHeal,Defence.EnemyInZone,Camps.JungleCamp,HeroAi.WaitsForWave,HeroAi.EscortFor,HeroRoute.LanePoint,"
             + "MovementSystem.Move,MovementSystem.Separate,MovementSystem.Detour,MovementSystem.StepOffSite,Formations.Prepare,FlowField.Build,FlowField.Fill,FlowField.Reach,FlowField.Closed,FlowField.Repair,FlowGround.Refresh,FlowField.Get,FlowField.GetPoint,FlowField.GetHaulPoint,FlowField.GetHaul,FlowField.GetGuard,FlowField.GetLane,"
             + "GatherSystem.Raids,GatherSystem.SyncHaulers,GatherSystem.Act,GatherSystem.WalkTo,StreamNeighbours.Refresh,StreamNeighbours.Links,StreamKinds.Step,StreamUpgrades.Step,StreamSpoils.Step,StreamLate.Step,StreamHeroes.Step,StreamPlaces.Step,StreamSquadPath.Step,StreamItems.Step,StreamRaces.Step,StreamDeep.Step,"

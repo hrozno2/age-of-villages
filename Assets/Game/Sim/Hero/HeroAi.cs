@@ -192,7 +192,6 @@ namespace AgeOfVillages.Sim
             if (s.Map.Layout == MapLayout.Badlands && Calm(best) && WagonNear(s, d, h, hero, out var cartAt)) plan = new Plan { Walk = true, To = cartAt, Lane = -1 };
             if (Calm(best) && !ordered && StreamPlaces.Steer(s, d, h, hero, out var relicAt)) plan = new Plan { Walk = true, To = relicAt, Lane = -1 }; // the core game: a relic, home with it, or a friend to break out
             if (WellSystem.Steer(s, d, h, hero, best, ordered, out var wellAt)) plan = new Plan { Walk = true, To = wellAt, Lane = -1 }; // a ready well it needs
-            if (ObjectiveAi.Steer(s, d, h, hero, best, out var objMode, out var objTo)) { best = objMode; plan = new Plan { Walk = true, To = objTo, Lane = -1 }; } // objectives lane
             if (SheriffsHand.Steer(s, h, best, out var rideMode, out var rideTo)) { best = rideMode; plan = new Plan { Walk = true, To = rideTo, Lane = -1 }; } // the Sheriff's Hand: a bugle
             if (best != h.Mode) t.ModeTicks = 0; else if (t.ModeTicks < 10000) t.ModeTicks++;
             if (best == HeroMode.Recall && t.RecallTicks <= 0)

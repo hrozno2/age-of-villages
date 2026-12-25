@@ -255,14 +255,16 @@ namespace AgeOfVillages.Sim
         {
             foreach (var b in Rules(d).builds)
             {
-                if (Opens(b, id)) return true;
-                if (b.town != null) foreach (var o in b.town) if (Opens(o, id)) return true;
-                if (b.boomtown != null) foreach (var o in b.boomtown) if (Opens(o, id)) return true;
+                if ((b.buildings != null && b.buildings.Contains(id)) || Gives(b.town, id) || Gives(b.boomtown, id)) return true;
             }
             return false;
         }
 
-        static bool Opens(BoardOption o, string id) { return o != null && o.buildings != null && o.buildings.Contains(id); }
+        static bool Gives(List<BoardOption> pair, string id)
+        {
+            if (pair != null) foreach (var o in pair) if (o.buildings != null && o.buildings.Contains(id)) return true;
+            return false;
+        }
 
         static IEnumerable<BoardOption> Pair(BoardBuild b)
         {
@@ -274,7 +276,11 @@ namespace AgeOfVillages.Sim
         public static bool Opens(MatchState s, GameDefs d, int player, string id)
         {
             if (!On(s, d) || !Gated(d, id)) return true;
-            for (int k = 0; k < Slots(d); k++) if (Opens(Pick(s, d, player, k), id)) return true;
+            for (int k = 0; k < Slots(d); k++)
+            {
+                var o = Pick(s, d, player, k);
+                if (o != null && o.buildings != null && o.buildings.Contains(id)) return true;
+            }
             return false;
         }
 
@@ -368,16 +374,24 @@ namespace AgeOfVillages.Sim
             return IsStation(d, def) && First(s, d, player, o => o.stationFree) != null;
         }
 
+        // Whether a pick opens this building from the first hall on. Its own loop: the screens ask it every tick, and First takes a new lambda each time.
+        static bool Early(MatchState s, GameDefs d, int player, string id)
+        {
+            if (!On(s, d) || player < 0 || player >= s.Players.Length) return false;
+            for (int k = 0; k < Slots(d); k++)
+            {
+                var o = Pick(s, d, player, k);
+                if (o != null && o.early != null && o.early.Contains(id)) return true;
+            }
+            return false;
+        }
+
         /// <summary>The hall tier this building needs for the player (Rail Raiders opens the station sooner).</summary>
         public static int HallTierFor(MatchState s, GameDefs d, int player, int def)
         {
             int tier = d.buildings[def].hallTier;
             string id = d.buildings[def].id;
-            for (int k = 0; On(s, d) && k < Slots(d); k++) // no lambda: the bots ask this for every building they could put up
-            {
-                var early = Pick(s, d, player, k)?.early;
-                if (early != null && early.Contains(id)) return 1;
-            }
+            if (Early(s, d, player, id)) return 1;
             if (!IsStation(d, def)) return tier;
             var o = First(s, d, player, x => x.stationTier > 0);
             return o != null ? Math.Min(tier, o.stationTier) : tier;

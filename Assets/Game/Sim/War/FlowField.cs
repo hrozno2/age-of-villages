@@ -318,7 +318,7 @@ namespace AgeOfVillages.Sim
                 var b = FlowFieldCache.Of(s, d).LaneGoal(s, d, player, lane);
                 var def = d.buildings[b.Def];
                 goalBuildingId = b.Id;
-                goal = new TilePos(b.Origin.X + def.width / 2, b.Origin.Y + def.height / 2);
+                goal = Stream.Middle(s, d, b.Owner, b.Origin, def.width, def.height);
             }
             else if (targetId == Targets.Home(s))
             {

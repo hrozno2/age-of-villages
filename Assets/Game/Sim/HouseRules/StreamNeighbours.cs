@@ -181,7 +181,7 @@ namespace AgeOfVillages.Sim
                 var taken = new List<TilePos>();
                 for (int i = 0; i < p.count; i++)
                 {
-                    var u = Stream.Field(s, d, home, Stream.LaneNow(s, home), DefIndex.Unit(d, d.buildings[home.Def].unlocksUnit), home == a ? (TilePos?)null : Stream.Door(d, a), taken);
+                    var u = Stream.Field(s, d, home, Stream.LaneNow(s, home), DefIndex.Unit(d, d.buildings[home.Def].unlocksUnit), home == a ? (TilePos?)null : Stream.Door(s, d, a), taken);
                     if (u != null) StreamRaces.Sent(s, d, home, u);
                 }
                 Tell(s, d, l.Pair, a);

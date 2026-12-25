@@ -51,7 +51,7 @@ namespace AgeOfVillages.View.Tests
             Assert.Fail("cards kept opening");
         }
 
-        // The story wakes the Glacians: reading the Sleepers' Vault unlocks them for skirmishes, once.
+        // The story wakes the Glacians: the card of the Sleepers' Vault keeps the record of it and says they can be played.
         [UnityTest, Timeout(120000)]
         public IEnumerator TheSleepersVaultUnlocksTheGlacians()
         {
@@ -70,11 +70,7 @@ namespace AgeOfVillages.View.Tests
             screen.ShowDiscovery(vault);
             yield return null;
             Assert.IsTrue(RaceUnlocks.Unlocked("glacian"), "the discovery wakes them");
-            StringAssert.Contains("Glacians unlocked", root.Q<Label>("campaign-discovery-unlock").text);
-            screen.ReadDiscovery();
-            screen.ShowDiscovery(vault);
-            yield return null;
-            StringAssert.Contains("already yours", root.Q<Label>("campaign-discovery-unlock").text);
+            StringAssert.Contains("play the Glacians", root.Q<Label>("campaign-discovery-unlock").text);
             screen.ReadDiscovery();
             if (!had) RaceUnlocks.Forget("glacian");
             CampaignSaveSystem.Delete();
@@ -188,6 +184,7 @@ namespace AgeOfVillages.View.Tests
                 Assert.IsFalse(CampaignSaveSystem.HasSave, "a finished campaign leaves no save");
             }
             else Assert.IsTrue(game.State.Turn > savedTurn + 20);
+            foreach (var line in screen.News) StringAssert.DoesNotMatch("[a-z] The ", line, "a name inside a sentence is \"the Dune Kin\"");
             LogAssert.NoUnexpectedReceived();
             CampaignSaveSystem.Delete();
         }
@@ -407,7 +404,7 @@ namespace AgeOfVillages.View.Tests
             yield return OpenMenu();
             var screen = Open();
             yield return null;
-            StringAssert.Contains("locked", root.Q<Label>("campaign-long-winter").text, "the bonus campaign is listed, locked");
+            StringAssert.Contains("Still to come", root.Q<Label>("campaign-long-winter").text, "the bonus campaign is listed, and says it is not there yet");
             screen.StartNew("compact", 5);
             yield return null;
             var game = screen.Game;
@@ -443,7 +440,7 @@ namespace AgeOfVillages.View.Tests
             screen.ShowStory(StoryBeat.Elves);
             yield return null;
             Assert.AreEqual(CampaignScreen.Card.Story, screen.CardShown);
-            StringAssert.Contains("Ancient Elves unlocked", root.Q<Label>("campaign-story-unlock").text);
+            StringAssert.Contains("play the Ancient Elves", root.Q<Label>("campaign-story-unlock").text);
             Assert.IsTrue(RaceUnlocks.Unlocked(CampaignUnlocks.AncientElfRace));
             Click(root.Q<Button>("campaign-story-ok"));
             Assert.AreEqual(CampaignScreen.Card.None, screen.CardShown);
@@ -518,10 +515,6 @@ namespace AgeOfVillages.View.Tests
             StringAssert.Contains("Long Winter", root.Q<Label>("campaign-end-unlock").text);
             Assert.IsTrue(CampaignUnlocks.LongWinter);
             Assert.IsFalse(CampaignSaveSystem.HasSave);
-            menu.ShowTitle();
-            screen = Open();
-            yield return null;
-            StringAssert.Contains("unlocked", root.Q<Label>("campaign-long-winter").text);
 
             LogAssert.NoUnexpectedReceived();
             if (!hadElves) RaceUnlocks.Forget(CampaignUnlocks.AncientElfRace);

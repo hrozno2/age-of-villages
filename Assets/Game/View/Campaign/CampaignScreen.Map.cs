@@ -27,6 +27,7 @@ namespace AgeOfVillages.View
         readonly List<WarTable.Beat> beats = new List<WarTable.Beat>();
         bool watchMarches;
         int eventCursor, discoveriesSeen;
+        int oldEvents; // events already in the list when the map opened: their marches were shown before
         string leadersNote = "";
         GameDefs matchDefs;
 
@@ -86,8 +87,8 @@ namespace AgeOfVillages.View
             foot.Add(FrontendUi.Button("campaign-supplies", "Supplies", () => OpenCard(Card.Supplies), false));
             foot.Add(FrontendUi.Button("campaign-journal", "Journal", () => OpenCard(Card.Journal), false));
             if (game.Story) foot.Add(FrontendUi.Button("campaign-banner", "Banner", () => OpenCard(Card.Banner), false));
-            foot.Add(AudiologStrip.Slot(46f)); // in a chapter too: loose at the top right, the strip would sit under the lesson's line
-            foot.Add(FrontendUi.Button("campaign-back", lesson != null ? "Chapters" : "Back to menu", lesson != null ? (Action)ShowChapters : OnBack, false, null, true));
+            MenuUi.Box("menu-grow", foot).pickingMode = PickingMode.Ignore;
+            foot.Add(FrontendUi.Button("campaign-back", lesson != null ? "Chapters" : "Back to menu", lesson != null ? (Action)ShowChapters : OnBack, false));
             endTurn = FrontendUi.Button("campaign-end-turn", "End turn", EndTurn, true, "campaign-cta campaign-cta--end");
             foot.Add(endTurn);
 
@@ -96,7 +97,6 @@ namespace AgeOfVillages.View
             LessonLayer();
 
             discoveriesSeen = game.DiscoveredCount;
-            logsFound.Clear();
             oldEvents = game.Events.Count;
             // Coming back from a battle fought as a match: its winner settles the waiting battle.
             var fought = CampaignBattle.Take(game.State.Pending);
@@ -154,7 +154,7 @@ namespace AgeOfVillages.View
         void RefreshMap()
         {
             int p = game.Player;
-            mapSub.text = "Turn " + game.State.Turn + (game.Story ? "   " + ActName() : "");
+            mapSub.text = "Turn " + game.State.Turn + (game.Story ? ", " + ActName() : "");
             mapView.Refresh();
             if (marches.Count > 0) { mapView.AddMoves(marches); marches.Clear(); }
             bool mine = game.State.Phase == CampaignPhase.PlayerTurn;
@@ -242,12 +242,12 @@ namespace AgeOfVillages.View
             var names = MenuUi.Box("campaign-region__names", title);
             MenuUi.Text(words.Name, "campaign-region__name", names, "campaign-region-name");
             string holder = owner < 0 ? (t.Unknown && !game.IsDiscovered(i) ? "Unknown land" : "Unclaimed") : text.FactionName(defs.Factions[owner].Id);
-            MenuUi.Text(text.TerrainName(t.Terrain) + ", " + holder + (t.Capital ? ", capital" : ""), "fe-sub", names, "campaign-region-owner");
+            MenuUi.Text(Sentence(text.TerrainName(t.Terrain) + ", " + holder) + (t.Capital ? ", capital" : ""), "fe-sub", names, "campaign-region-owner");
             if (words.Blurb.Length > 0 && !(t.Unknown && !game.IsDiscovered(i))) MenuUi.Text(words.Blurb, "campaign-region__blurb", regionBox, "campaign-region-blurb");
-            string facts = "Gold +" + t.Gold + "   Food +" + t.Food;
-            if (game.FortLevel(i) > 0) facts += "   Fort " + game.FortLevel(i);
+            string facts = "+" + t.Gold + " gold, +" + t.Food + " food";
+            if (game.FortLevel(i) > 0) facts += ", fort " + game.FortLevel(i);
             string weather = WeatherName(t.Weather);
-            if (weather.Length > 0 && lesson == null) facts += "   Weather: " + weather.ToLowerInvariant();
+            if (weather.Length > 0 && lesson == null) facts += ", " + weather.ToLowerInvariant();
             if (Can("income")) MenuUi.Text(facts, "campaign-region__facts", regionBox, "campaign-region-facts");
             string special = SpecialWords(t.Special);
             if (special.Length > 0 && Can("special")) MenuUi.Text(special, "fe-sub", regionBox, "campaign-region-special");
@@ -257,7 +257,7 @@ namespace AgeOfVillages.View
             if (defs.TreasureAt(i) != null)
             {
                 int carrier = game.TreasureHolder(i);
-                MenuUi.Text(carrier < 0 ? "A relic lies here for the first flag to hold the region." : "Relic: " + RelicName(i) + ", carried by " + (carrier == p ? "you" : F(carrier)) + ".",
+                MenuUi.Text(carrier < 0 ? "A relic lies here for the first flag to hold the region." : Sentence("Relic: " + RelicName(i) + ", carried by " + (carrier == p ? "you" : F(carrier)) + "."),
                     "fe-sub", regionBox, "campaign-region-relic");
             }
 
@@ -311,7 +311,7 @@ namespace AgeOfVillages.View
             if (game.SpireBarred(p, i)) return "No nation takes the Spire alone. Raise the Banner first: every rival sworn or taken.";
             var fs = game.State.Factions[p];
             if (fs.Attacks >= 1) return "You have attacked this turn.";
-            if (fs.Food < game.AttackFoodCost(game.Player)) return "Needs " + game.AttackFoodCost(game.Player) + " food. Supply lines cost more with every territory you hold.";
+            if (fs.Food < game.AttackFoodCost(game.Player)) return "Needs " + game.AttackFoodCost(game.Player) + " food. Supply lines cost more with every region you hold.";
             if (fs.Gold < game.Rules.AttackGold) return "Needs " + game.Rules.AttackGold + " gold.";
             return null;
         }
@@ -407,7 +407,6 @@ namespace AgeOfVillages.View
                 var e = events[eventCursor];
                 AddNews(Line(e));
                 if (eventCursor >= oldEvents) BeatFor(e);
-                LogFor(e, eventCursor);
                 if (e.Kind == EventKind.Story && e.Amount == (int)StoryBeat.Race) AddNews("Every unknown region hides a relic. The first flag to hold the region carries it off.");
                 if (watchMarches && e.Kind == EventKind.Attack && e.Faction >= 0 && e.Faction != game.Player && e.Territory >= 0)
                     marches.Add(new CampaignMapView.Move { From = MarchFrom(e.Faction, e.Territory), To = e.Territory, Faction = e.Faction });
@@ -428,7 +427,8 @@ namespace AgeOfVillages.View
             if (at >= 0) b = beats[at];
             b.Waits = e.Kind == EventKind.Attack; b.Won = e.Kind == EventKind.Captured;
             if (b.Won) b.Before = e.Other;
-            b.Caption = who + (b.Waits ? (army == game.Elder ? " come for " : " marches on ") : b.Won ? (army == game.Player ? " wins " : " takes ") : " is thrown back at ") + where + "    (click or Esc to skip)";
+            b.Caption = Sentence(b.Waits ? who + (army == game.Elder ? " comes for " : " on the march to ") + where
+                : b.Won ? who + (army == game.Player ? " won " : " took ") + where : where + " threw back " + who) + "    (click or Esc to skip)";
             if (at >= 0) beats[at] = b; else beats.Add(b);
         }
 
@@ -473,7 +473,7 @@ namespace AgeOfVillages.View
             var t = defs.Territories[i];
             int owner = game.Owner(i), p = game.Player;
             bool hidden = owner < 0 && t.Unknown && !game.IsDiscovered(i);
-            string s = (owner == p ? "Yours" : owner < 0 ? (hidden ? "Unknown land" : "Unclaimed") : "Held by " + F(owner)) + (t.Capital ? ", capital" : "");
+            string s = (owner == p ? "Yours" : owner < 0 ? (hidden ? "Unknown land" : "Unclaimed") : Sentence("Held by " + F(owner))) + (t.Capital ? ", capital" : "");
             string weather = WeatherName(t.Weather);
             s += "\n" + text.TerrainName(t.Terrain) + (weather.Length > 0 ? ", " + weather.ToLowerInvariant() : "");
             s += "\n+" + t.Gold + " gold, +" + t.Food + " food";
@@ -502,7 +502,7 @@ namespace AgeOfVillages.View
                 MenuUi.Text(Coloured(news[i]), "campaign-news__line", row);
                 shown++;
             }
-            if (news.Count > shown) newsList.Add(FrontendUi.Button("campaign-more-news", "More news", () => OpenCard(Card.Journal), false, "campaign-more-news", true));
+            if (news.Count > shown) newsList.Add(FrontendUi.Button("campaign-more-news", "More news", () => OpenCard(Card.Journal), false, "campaign-more-news"));
         }
 
         // The peoples' names in a light shade of their colour, and bold, so that they are found by shape too.
@@ -534,6 +534,9 @@ namespace AgeOfVillages.View
 
         string F(int f) { return f < 0 || f >= defs.Factions.Count ? "no one" : text.FactionName(defs.Factions[f].Id); }
         string T(int t) { return t < 0 || t >= defs.Territories.Count ? "" : text.TerritoryName(defs.Territories[t].Id); }
+
+        // Names begin with "The"; inside a sentence it is "the": "Frostfoot threw back the Dune Kin."
+        static string Sentence(string s) { return s.Replace(" The ", " the ").Replace(". the ", ". The ").Replace(": the ", ": The "); }
 
         string Line(CampaignEvent e)
         {
@@ -571,6 +574,7 @@ namespace AgeOfVillages.View
                     break;
                 default: s = StoryLine(e); if (s == null) return ""; break;
             }
+            s = Sentence(s);
             if (!string.IsNullOrEmpty(e.Quote) && e.Speaker >= 0 && e.Kind != EventKind.Discovered)
             {
                 var who = text.Faction(defs.Factions[e.Speaker].Id);

@@ -140,6 +140,19 @@ namespace AgeOfVillages.Sim
 
         public static bool On(MatchState s) { return HouseRules.On(s, HouseRule.Stream); }
 
+        /// <summary>
+        /// Fair corners: the map is the same turned half round, so of two towns the one past its middle looks for places the
+        /// other way round (-1) and both find the same ones. 1 for the other town, with more towns and in the older game.
+        /// </summary>
+        internal static int Turn(MatchState s, GameDefs d, int player) { return On(s) && s.Players.Length == 2 ? Land.SideOf(s, d, player) : 1; }
+
+        /// <summary>The middle tile of the owner's building; where two are in the middle, the one towards the enemy.</summary>
+        internal static TilePos Middle(MatchState s, GameDefs d, int owner, TilePos origin, int width, int height)
+        {
+            int less = Turn(s, d, owner) < 0 ? 1 : 0;
+            return new TilePos(origin.X + (width - less) / 2, origin.Y + (height - less) / 2);
+        }
+
         static bool Trains(GameDefs d, int def) { return !string.IsNullOrEmpty(d.buildings[def].unlocksUnit); }
 
         /// <summary>Faults in stream.squads: every squad has five different heroes of the defs.</summary>
@@ -322,7 +335,11 @@ namespace AgeOfVillages.Sim
             int before = 0;
             foreach (var other in s.Buildings) if (other != b && other.Owner == b.Owner && Post(s, other.Id) != null) before++;
             int lanes = Lanes.Count(s.Map), turn = before % lanes, middle = lanes / 2;
-            s.HouseRules.Posts.Add(new StreamPost { Building = b.Id, Lane = Lanes.Nth(s, b.Owner, turn == 0 ? middle : turn <= middle ? turn - 1 : turn) }); // with more than two towns: one of its own roads
+            int lane = Lanes.Nth(s, b.Owner, turn == 0 ? middle : turn <= middle ? turn - 1 : turn); // with more than two towns: one of its own roads
+            // The player keeps all the others on one trail: this one goes there too. (A lone one in the middle is where the game put it.)
+            int shared = StreamOrders.SharedLane(s, StreamOrders.SoldierBuildings(s, b.Owner));
+            if (shared >= 0 && (before > 1 || shared != Lanes.Nth(s, b.Owner, middle))) lane = shared;
+            s.HouseRules.Posts.Add(new StreamPost { Building = b.Id, Lane = lane });
         }
 
         internal static bool Apply(MatchState s, GameDefs d, Command c)
@@ -426,7 +443,7 @@ namespace AgeOfVillages.Sim
             spot = default(TilePos);
             int down = FallenTowers(s, d, player, lane);
             bool fell = false;
-            foreach (var t in s.Map.LaneTowers) if (t.Lane == lane && t.Tier == down && Sides.Hostile(s, t.Owner, player)) { spot = t.Origin; fell = true; }
+            foreach (var t in s.Map.LaneTowers) if (t.Lane == lane && t.Tier == down && Sides.Hostile(s, t.Owner, player)) { spot = Middle(s, d, t.Owner, t.Origin, 2, 2); fell = true; }
             if (!fell) return false;
             var at = Geo.TileCenter(spot);
             long reach = d.houseRules.stream.spotReach;
@@ -462,7 +479,7 @@ namespace AgeOfVillages.Sim
             return kind == null ? better : better + StreamKinds.SchoolPercent(s, d, b.Owner, kind.school) + StreamUpgrades.Percent(s, d, b.Owner, kind, stat);
         }
 
-        internal static TilePos Door(GameDefs d, Building b) { return new TilePos(b.Origin.X + d.buildings[b.Def].width / 2, b.Origin.Y + d.buildings[b.Def].height / 2); }
+        internal static TilePos Door(MatchState s, GameDefs d, Building b) { return Middle(s, d, b.Owner, b.Origin, d.buildings[b.Def].width, d.buildings[b.Def].height); }
 
         /// <summary>
         /// A soldier of this kind down this trail, as strong as the building makes it; null with no room. It comes out of the
@@ -472,7 +489,7 @@ namespace AgeOfVillages.Sim
         public static Unit Field(MatchState s, GameDefs d, Building b, int lane, int unit, TilePos? at = null, List<TilePos> taken = null)
         {
             taken = taken ?? new List<TilePos>();
-            var from = at ?? (WonSpot(s, d, b.Owner, lane, out var spot) ? spot : Door(d, b));
+            var from = at ?? (WonSpot(s, d, b.Owner, lane, out var spot) ? spot : Door(s, d, b));
             if (!WaveSystem.FreeTileNear(s, d, b.Owner, lane, from, taken, out var tile)) return null;
             taken.Add(tile);
             // A place in the old board's shape, so heroes' bonds and the lanes' formations know the soldier's row and trail.
@@ -488,12 +505,15 @@ namespace AgeOfVillages.Sim
 
         /// <summary>
         /// The small step that takes a marching soldier to its own place across the trail, so a stream fills the trail
-        /// instead of walking in single file. False for a hero, a fighter with a target and one far off its trail.
+        /// instead of walking in single file. False for a hero, a fighter with a target, one far off its trail, one that
+        /// has to get off a new building's site first, and where the way does not lead on along the trail: before a
+        /// building that stands on it the way goes across, and a step back to its place would undo that for good.
         /// </summary>
-        internal static bool Side(MatchState s, Unit u, out Vec2i step)
+        internal static bool Side(MatchState s, GameDefs d, Unit u, out Vec2i step)
         {
             step = default(Vec2i);
             if (u.IsHero || u.Owner < 0 || u.Owner >= s.Players.Length || u.TargetEntityId != 0 || u.Lane < 0 || u.Lane >= s.Map.Lanes.Length) return false;
+            if (s.Occupancy.BuildingAt(new TilePos(u.Pos.X / Geo.Tile, u.Pos.Y / Geo.Tile)) != 0) return false;
             var w = s.Map.Lanes[u.Lane].Waypoints;
             long best = 6L * Geo.Tile, bx = 0, by = 0; // farther off than this it only walks back
             bool found = false;
@@ -504,7 +524,7 @@ namespace AgeOfVillages.Sim
                 long dx = b.X - a.X, dy = b.Y - a.Y, px = u.Pos.X - a.X, py = u.Pos.Y - a.Y, l2 = dx * dx + dy * dy;
                 long t = px * dx + py * dy;
                 if (l2 == 0 || t <= 0 || t >= l2) continue;
-                long len = ObjectiveSystem.ISqrt(l2), off = (dx * py - dy * px) / len;
+                long len = Geo.ISqrt(l2), off = (dx * py - dy * px) / len;
                 if ((off < 0 ? -off : off) >= (best < 0 ? -best : best)) continue;
                 best = off; bx = -dy * 1000 / len; by = dx * 1000 / len; found = true;
             }
@@ -512,7 +532,15 @@ namespace AgeOfVillages.Sim
             long go = (u.Id * 7 % 5 - 2) * 700 - best;
             go = go > 90 ? 90 : go < -90 ? -90 : go;
             step = new Vec2i((int)(bx * go / 1000), (int)(by * go / 1000));
-            return true;
+            // The way on from there, to the middle of the field's next tile, has to lead along the trail and not straight
+            // across it. On open ground even a soldier on an outer place goes one part along for three across: ask for more
+            // and it weaves.
+            var way = LaneRoutes.Field(s, d, u.Owner, u.Lane, s.Players[u.Owner].TargetId);
+            if (way == null) return false;
+            var there = new Vec2i(u.Pos.X + step.X, u.Pos.Y + step.Y);
+            var next = Geo.TileCenter(way.Next(new TilePos(there.X / Geo.Tile, there.Y / Geo.Tile)));
+            long nx = next.X - there.X, ny = next.Y - there.Y, along = nx * by - ny * bx, across = nx * bx + ny * by;
+            return 3 * (Lanes.Backwards(s, u.Lane, u.Owner) ? -along : along) >= Math.Abs(across);
         }
 
         /// <summary>The share of a hero's hit the soldiers round its target take: grows with its level, so a grown hero holds a crowd and only a bigger one overwhelms it.</summary>

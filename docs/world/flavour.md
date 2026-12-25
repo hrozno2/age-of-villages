@@ -2,8 +2,8 @@
 
 Small text in the world's voice. Every loading tip is also a true gameplay tip; numbers were checked
 against `Assets/Game/Data/Resources/defs.json` and `docs/superpowers/STATUS.md` on 2026-12-17. If a
-tunable changes, change the tip. Objectives and events are proposals for the maps lane: names and
-intent only, the rules and numbers are theirs.
+tunable changes, change the tip. Map objectives and random events were cut from the game on
+24 December 2026; their names stay here as ideas.
 
 ## Loading-screen tips (40)
 

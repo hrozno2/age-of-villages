@@ -30,7 +30,6 @@ namespace AgeOfVillages.Sim
             for (int i = 0; stats && i < s.Units.Count; i++) scratch.UnitDamage[i] += StreamStats.Hit(s, d, null, s.Units[i], world[i], HitFrom.World);
             TownPlan.Soften(s, scratch.UnitDamage); // loop-town: heroes' HeroTough
             Signatures.Soften(s, scratch.UnitDamage); // hero paths round: Armor buffs
-            ObjectiveSystem.Combat(s, d, scratch.UnitDamage); // objectives lane: the outlaw's shot, hired units leaving
             RuckusSystem.Hurt(s, d, scratch.UnitDamage); // peoples round: the Ruckus rises when its town's units are hurt
             Lattice.Soak(s, scratch.UnitDamage); // Ancient Elves: shields, last
             Bargains.Bleed(s, d, scratch.UnitDamage); // peoples round, Hag Covens: a hero's price in blood
@@ -143,7 +142,6 @@ namespace AgeOfVillages.Sim
             if (feast != 0) damage = (int)((long)damage * (100 + feast) / 100);
             damage = Signatures.BuffDamage(s, u, damage); // hero paths round: Damage buffs
             damage = Bargains.Damage(s, d, u, damage); // peoples round, Hag Covens
-            damage = ObjectiveSystem.Damage(s, d, u, damage, targetUnit < 0); // objectives lane: rewards and thirst
             damage = WeatherSystem.RangedDamage(s, d, def, damage); // weather mechanics round: wind spoils shots
             damage = TerrainRules.Footing(s, d, u, def, damage); // hazards round: poor footing on ice
             if (targetUnit >= 0) TeamComps.NoteHit(s, u, s.Units[targetUnit]);
@@ -369,7 +367,6 @@ namespace AgeOfVillages.Sim
             int damage = TownTech.TowerDamage(s, d, b, s.Units[target]);
             damage = TeamComps.TowerShot(s, b, damage);
             damage = Bargains.TowerShot(s, d, b, damage); // peoples round, Hag Covens
-            damage = ObjectiveSystem.TowerShot(s, d, b, damage); // objectives lane: the storm blinds towers
             damage = WeatherSystem.TowerDamage(s, damage); // weather mechanics round: wind spoils shots
             b.Cooldown = def.towerCooldownTicks;
             damage = StreamStats.TowerShot(s, d, b, s.Units[target], damage); // the core game: harder at the same hero in a row

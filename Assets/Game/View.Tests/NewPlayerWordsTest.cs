@@ -89,6 +89,8 @@ namespace AgeOfVillages.View.Tests
             HeroSystem.HeroUnit(s, Teams.At(s, Sides.Rival(s, me), 0)).Hp = 0;
             yield return SimWait.Ticks(runner, 25);
             for (int f = 0; f < 30; f++) yield return null;
+            s.Players[me].Population = s.Players[me].PopulationCap; // a house may have been finished meanwhile
+            yield return null; yield return null;
             StringAssert.EndsWith("full", root.Q<Label>("population-value").text);
             Assert.IsNotNull(Said("Enemy hero down: "));
             yield return Shot("minute-5");

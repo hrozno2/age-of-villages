@@ -138,8 +138,7 @@ namespace AgeOfVillages.View.Tests
             player++;
             PlayerPrefs.DeleteAll();
             SaveSlots.RootOverride = Path.Combine(folder, "player-" + player);
-            if (AudiologPlayer.Instance != null) Object.Destroy(AudiologPlayer.Instance.gameObject);
-            foreach (var t in new[] { typeof(MatchLaunch), typeof(SkirmishSetup), typeof(CampaignBattle), typeof(Banners), typeof(FactionPicker), typeof(LanGame), typeof(GuideHud), typeof(AdvancedStats), typeof(AudiologPlayer), typeof(GroundMarks), typeof(SoundSettings), typeof(BuildBoardHud) })
+            foreach (var t in new[] { typeof(MatchLaunch), typeof(SkirmishSetup), typeof(CampaignBattle), typeof(Banners), typeof(FactionPicker), typeof(LanGame), typeof(GuideHud), typeof(AdvancedStats), typeof(GroundMarks), typeof(SoundSettings), typeof(BuildBoardHud) })
                 t.GetMethod("ResetStatics", BindingFlags.NonPublic | BindingFlags.Static).Invoke(null, null);
             StreamBoard.SetOpen(false);
             MatchWiring.OldGame = false; // as the app ships
@@ -340,9 +339,8 @@ namespace AgeOfVillages.View.Tests
             }
             var rig = Object.FindAnyObjectByType<RtsCamera>();
             if (rig != null) rig.EdgePanUnfocused = true; // no window has the focus in a batch run
-            // The opening scene and the recordings start by themselves, as in the app.
+            // The opening scene starts by itself, as in the app.
             CineSettings.ForceAuto = CineSettings.Current != CineSettings.Mode.Off;
-            AudiologPlayer.ForceAuto = Audiologs.On;
             runner = Object.FindAnyObjectByType<MatchRunner>();
             if (runner == null) return;
             foreach (var u in runner.Match.State.Units) if (!u.IsHero && (u.Owner == 0 || u.Owner == 1)) sent[u.Owner].Add(u.Id);
@@ -530,7 +528,7 @@ namespace AgeOfVillages.View.Tests
             Application.targetFrameRate = -1;
             GraphicsQuality.EndPlay();
             TerrainDetail.Force = null; FogOfWar.Force = false; Foreman.Force = false; CampaignMapView.Instant = true;
-            CineSettings.ForceAuto = null; AudiologPlayer.ForceAuto = null; MatchWiring.OldGame = true;
+            CineSettings.ForceAuto = null; MatchWiring.OldGame = true;
             SaveSlots.RootOverride = rootBefore;
             PlayerPrefs.DeleteAll();
             PlayerSettings.productName = productBefore;
@@ -545,7 +543,7 @@ namespace AgeOfVillages.View.Tests
 
         // A batch run's screen is 640x480, and what a picture of another size shows is not where the game thinks it is: signs
         // stand off their buildings and clicks land elsewhere. So the game view takes its own entry of the picture's size.
-        static void SetScreenSize()
+        internal static void SetScreenSize()
         {
             var editor = typeof(EditorWindow).Assembly;
             var view = EditorWindow.GetWindow(editor.GetType("UnityEditor.GameView"));

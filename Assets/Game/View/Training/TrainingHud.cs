@@ -32,7 +32,7 @@ namespace AgeOfVillages.View
             { "ui:minimap", new[] { "minimap" } },
         };
 
-        static readonly string[] Always = { "world-labels", "pause-menu", "end-screen" };
+        static readonly string[] Always = { "world-labels", "placement-reason", "pause-menu", "end-screen" };
 
         static readonly HashSet<string> shown = new HashSet<string>();
 
