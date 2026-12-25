@@ -159,8 +159,8 @@ namespace AgeOfVillages.View
                 return;
             }
             // No pause after the first choice: the play style is picked, what now?
-            bool first = History.Count == 1 && History[0] == "welcome" && Done(m, "welcome");
-            if (s.Tick - closedAt < GapTicks && !first) return;
+            bool taken = History.Count > 0 && History[History.Count - 1] == "welcome" && Done(m, "welcome");
+            if (s.Tick - closedAt < GapTicks && !taken) return;
             for (int i = 0; i < tips.Count; i++)
             {
                 if (seen.Contains(tips[i].id) || !Ready(m, tips[i])) continue;
@@ -251,13 +251,14 @@ namespace AgeOfVillages.View
             var s = m.State; var d = m.Defs; int me = runner.HumanPlayer;
             switch (t.id)
             {
-                case "welcome": case "economy": return s.Tick >= t.amount;
+                case "welcome": return BuildBoard.Due(s, d, me) == BoardChoice.Build;
                 // The build board: its Town pair open, and the first time the points buy a perk.
                 case "boardtown": return BuildBoard.CanPickBranch(s, d, me, 0);
                 case "boardperk":
                     if (!BuildBoard.On(s, d) || BuildBoard.PerkCount(s, me) > 0) return false;
                     for (int i = 0; i < BuildBoard.Rules(d).perks.Count; i++) if (BuildBoard.CanPickPerk(s, d, me, i)) return true;
                     return false;
+                case "economy": return s.Tick >= t.amount;
                 case "trails": subject = FirstPost(s, d, me, true); return subject != 0;
                 case "heroes": return s.Tick >= t.amount;
                 case "neighbour":

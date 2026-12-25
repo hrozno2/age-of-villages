@@ -74,6 +74,7 @@ namespace AgeOfVillages.View
 
             group = "Windows";
             Fixed(group, "Esc", "Close what is open, or skip a film. With nothing open: pause.", "escape");
+            Fixed(group, "1 to 3, Enter", "On the Play Style board: look at a card, then take it.", "enter", "numpadEnter"); // the numbers are held above
             Board = Key(group, "board", "b", "Your soldier buildings, their trails and levels.");
             Shop = Key(group, "shop", "g", "The Hero Shop.");
             Stats = Key(group, "stats", "i", "Statistics.");

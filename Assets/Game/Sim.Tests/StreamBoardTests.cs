@@ -153,6 +153,76 @@ namespace AgeOfVillages.Sim.Tests
             Assert.AreEqual(0, BuildBoard.Earned(m.State, 1));
         }
 
+        // Owner, 24 Dec: "so i get my basic resources and houses, and i place my free military building. thats my basic setup.
+        // then i can start thinking maybe about my build". The board asks then; nothing stops a pick before.
+        [Test]
+        public void TheFirstChoiceIsAskedForOnceSixBuildingsStand()
+        {
+            var m = New();
+            Rich(m);
+            foreach (var id in new[] { "homestead", "lumbercamp", "mine", "house", "house" }) Put(m, 0, id);
+            Assert.AreEqual(BoardChoice.None, BuildBoard.Due(m.State, m.Defs, 0), "five stand");
+            Assert.IsTrue(BuildBoard.CanPickBuild(m.State, m.Defs, 0), "but it may be made");
+            Put(m, 0, "sheriff");
+            Assert.AreEqual(BoardChoice.Build, BuildBoard.Due(m.State, m.Defs, 0), "the sixth");
+            Send(m, new PickBuild { Player = 0, Build = IronHorse });
+            Assert.AreEqual(BoardChoice.None, BuildBoard.Due(m.State, m.Defs, 0));
+            Tier(m, 0, 2);
+            Assert.AreEqual(BoardChoice.Town, BuildBoard.Due(m.State, m.Defs, 0), "the later ones at once");
+        }
+
+        [Test]
+        public void ADuePerkIsAChoiceOfTwoAndEveryPeopleIsAskedForEachOne()
+        {
+            var m = New();
+            var perks = BuildBoard.Rules(m.Defs).perks;
+            Assert.IsEmpty(BuildBoard.PerkPair(m.State, m.Defs, 0), "no play style yet");
+            var seen = new HashSet<int>();
+            for (int b = 0; b < 3; b++)
+            {
+                m = New();
+                Send(m, new PickBuild { Player = 0, Build = b });
+                Assert.IsEmpty(BuildBoard.PerkPair(m.State, m.Defs, 0), "nothing due");
+                m.State.HouseRules.BoardEarned[0] = 9;
+                var first = BuildBoard.PerkPair(m.State, m.Defs, 0);
+                Assert.AreEqual(2, first.Distinct().Count());
+                Send(m, new PickPerk { Player = 0, Perk = first[0] });
+                var second = BuildBoard.PerkPair(m.State, m.Defs, 0);
+                Assert.AreEqual(2, second.Distinct().Count());
+                Assert.IsFalse(second.Contains(first[0]), "not one it owns");
+                seen.UnionWith(first); seen.UnionWith(second);
+                Send(m, new PickPerk { Player = 0, Perk = second[1] });
+                Assert.IsEmpty(BuildBoard.PerkPair(m.State, m.Defs, 0), "two at most");
+            }
+            Assert.AreEqual(perks.Count, seen.Count);
+        }
+
+        // What a card tells a beginner to build first must be there to build with that play style and the first Town Hall.
+        [Test]
+        public void EveryCardNamesThreeFirstBuildingsThatOpenAtOnce()
+        {
+            foreach (var race in TestWorld.LoadDefs().races.races.Select(r => r.id))
+            {
+                var m = DeepTestWorld.New(race);
+                var d = m.Defs;
+                for (int b = 0; b < BuildBoard.Rules(d).builds.Count; b++)
+                {
+                    if (!BuildBoard.Offers(m.State, d, 0, b)) continue;
+                    var build = BuildBoard.Rules(d).builds[b];
+                    m.State.HouseRules.BoardPick[0] = b;
+                    Assert.AreEqual(build.firstPick, build.forWhom == "Easiest", build.name);
+                    foreach (var fact in new[] { build.strong, build.weak }) // a verb first: "towers" alone reads as if my own were meant
+                        StringAssert.EndsWith("s", fact.Split(' ')[0].TrimEnd(','), build.name + ": '" + fact + "' says what the style does");
+                    foreach (var line in build.firstBuild)
+                    {
+                        var named = d.buildings.Where(x => line.Contains(x.name)).OrderBy(x => line.IndexOf(x.name)).FirstOrDefault();
+                        Assert.IsNotNull(named, build.name + ": '" + line + "' names a building");
+                        Assert.IsTrue(CanPlace(m, 0, named.id) && BuildBoard.HallTierFor(m.State, d, 0, d.buildings.IndexOf(named)) <= 1, build.name + ": '" + line + "' cannot be built yet");
+                    }
+                }
+            }
+        }
+
         [Test]
         public void APerkCostsTwoPointsAndATownHasAtMostTwo()
         {

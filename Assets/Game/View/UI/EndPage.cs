@@ -215,7 +215,7 @@ namespace AgeOfVillages.View
             switch (t.Kind)
             {
                 case TipKind.ArmyAway: return "Your town fell while " + Number(t.Mine) + " of your " + Number(t.Theirs) + " soldiers were on the enemy's side of the map. When enemies reach your town, use the trail buttons at the bottom right: send all new soldiers down the trail they come on.";
-                case TipKind.PlayStyle: return "You never picked a play style. Click the glowing Play Style button at the start and take one of the three: it decides your soldiers and your heroes' gear.";
+                case TipKind.PlayStyle: return "You never picked a play style. Once six buildings stand, click the glowing Play Style button and take one of the three: it decides your soldiers and your heroes' gear.";
                 case TipKind.EmptyTrail: return "At " + mine + " your tower on the " + StreamActions.LaneName(t.Lane) + " fell while none of your soldiers were there. Send some with the trail buttons at the bottom right.";
                 case TipKind.NoItems:
                     return t.Theirs == 0 ? "Your heroes had no gear at the end, theirs did. Keep some gold for the Hero Shop: it makes gear by itself."

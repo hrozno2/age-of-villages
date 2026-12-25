@@ -413,6 +413,7 @@ namespace AgeOfVillages.View
             // F1-F4 only: F5 and F9 are quick save and quick load.
             for (int t = 0; t < tabs.Count && t < 4; t++)
                 if (keyboard[Key.F1 + t].wasPressedThisFrame) SelectTab(t);
+            if (BuildBoardHud.Open) return; // the digits choose its cards
             for (int i = 0; i < buttons.Count; i++)
             {
                 if (buttonTab[i] != tab || buttonSlot[i] >= 9 || buttonLocked[i]) continue;

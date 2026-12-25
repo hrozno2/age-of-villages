@@ -23,6 +23,10 @@ namespace AgeOfVillages.View
         int shownTick = -1;
         int asked; // the building "Put to work" was pressed for, until the line has said who works there now
         string watched = "", saved = "";
+        /// <summary>Whether a trail tower or the town was hit in the last 10 seconds (a building is flagged again every 8).</summary>
+        public static bool Attacked(MatchState s) { return s.Tick >= attackedAt && s.Tick - attackedAt < 100; }
+        static int attackedAt = -100;
+
         readonly AttackAlerts attacks = new AttackAlerts(), theirs = new AttackAlerts();
         bool hallSaid;
         static RtsCamera rig;
@@ -55,7 +59,7 @@ namespace AgeOfVillages.View
             var s = m.State;
             if (s.Tick == shownTick && boundTo == m) return;
             shownTick = s.Tick;
-            if (boundTo != m) { boundTo = m; attacks.Scan(s, runner.HumanPlayer); hallSaid = false; }
+            if (boundTo != m) { boundTo = m; attacks.Scan(s, runner.HumanPlayer); hallSaid = false; attackedAt = -100; }
             if (s.Winner != Winner.None) return;
             Attacks(m);
             if (!hallSaid) TheirHall(m);
@@ -75,6 +79,7 @@ namespace AgeOfVillages.View
                 if (a.Def < 0 || a.Def >= d.buildings.Count) continue;
                 var bd = d.buildings[a.Def];
                 var at = WorldSpace.FootprintCenter(a.Origin, bd.width, bd.height);
+                if (bd.laneTier > 0 || Sim.Placement.InZone(s, d, me, a.Origin)) attackedAt = s.Tick;
                 if (bd.laneTier > 0)
                 {
                     if (a.Fell) continue; // that comes up large

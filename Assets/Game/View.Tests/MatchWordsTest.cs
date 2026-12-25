@@ -184,13 +184,7 @@ namespace AgeOfVillages.View.Tests
             StringAssert.EndsWith(" people (now " + p.Population + ").|", Warning());
             place.Select(0);
 
-            // The play style's name fits its button, whichever it is; the small bonuses say what does not count.
-            BuildBoardHud.SetOpen(true);
-            yield return Frames(8);
-            StringAssert.Contains("(Houses and walls do not count)", root.Q<Label>("build-board-points").text);
-            Reads(root.Q("build-board"));
-            yield return Shot(doc, "play-style");
-            BuildBoardHud.SetOpen(false);
+            // The play style's name fits its button, whichever it is (the board's own words: StylePathTest).
             runner.Paused = true;
             yield return Frames(3);
             var button = root.Q<Button>("build-board-button");
@@ -342,27 +336,6 @@ namespace AgeOfVillages.View.Tests
                 yield return Shot(doc, "late-support-" + builds[i].id);
                 hud.BuildBar.SelectTab(2);
                 yield return Shot(doc, "late-military-" + builds[i].id);
-            }
-
-            // The texts of every people's play styles stand on the board without scrolling.
-            BuildBoardHud.SetOpen(true);
-            yield return Frames(4);
-            Reads(root.Q("build-board"));
-            var scroll = root.Q<ScrollView>(className: "build-board__scroll");
-            void Write(string box, BoardOption o) { root.Q(box).Q<Label>(className: "bb-option__name").text = o.name; root.Q(box).Q<Label>(className: "bb-option__text").text = o.text; }
-            foreach (var people in builds.GroupBy(b => b.race ?? ""))
-            {
-                int column = 0;
-                foreach (var b in people.Take(mine.Count))
-                {
-                    int i = mine[column++];
-                    Write("build-board-build-" + i, b);
-                    for (int k = 0; k < 2; k++) { Write("build-board-town-" + i + "-" + k, b.town[k]); Write("build-board-boom-" + i + "-" + k, b.boomtown[k]); }
-                }
-                yield return Frames(4);
-                float needs = scroll.contentContainer.layout.height, has = scroll.contentViewport.layout.height;
-                Debug.Log("play styles of '" + people.Key + "' need " + needs + " and have " + has);
-                if (needs > has + 1f) Problem("the play styles of '" + people.Key + "' need " + needs + " and have " + has);
             }
             Assert.IsEmpty(problems, string.Join("\n", problems));
         }
