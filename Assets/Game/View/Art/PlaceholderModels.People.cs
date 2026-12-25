@@ -23,7 +23,7 @@ namespace AgeOfVillages.View
             /// <summary>What the human gear is made of here (pairs: from, to).</summary>
             public Swatch[] Gear = { };
             /// <summary>The beast they ride: hide, mane, shaggy shoulders if any, and one horn's three points (mirrored).</summary>
-            public Swatch Hide = Swatch.Horse, Mane = Swatch.HorseDark;
+            public Swatch Hide = Swatch.HorseCoat, Mane = Swatch.HorseMane;
             public Swatch? Shag;
             public Vector3[] Horn;
         }
@@ -37,7 +37,7 @@ namespace AgeOfVillages.View
                 Coat = Swatch.HorseDark, Vest = Swatch.Horse, Shirt = Swatch.Duster, Trousers = Swatch.TimberDark, Hat = Swatch.Horse, Boots = Swatch.FeltBlack, Scarf = Swatch.HorseDark,
                 Head = Headgear.Horned, Point = Swatch.Canvas,
                 Gear = new[] { Swatch.Plank, Swatch.Horse, Swatch.Canvas, Swatch.Leather, Swatch.Iron, Swatch.Copper, Swatch.Brass, Swatch.Iron, Swatch.Timber, Swatch.TimberDark },
-                Hide = Swatch.HorseDark, Mane = Swatch.FeltBlack, Shag = Swatch.FeltBlack, // a bison
+                Hide = Swatch.HorseMane, Mane = Swatch.FeltBlack, Shag = Swatch.FeltBlack, // a bison
                 Horn = new[] { new Vector3(0.05f, 0.87f, 0.42f), new Vector3(0.17f, 0.88f, 0.43f), new Vector3(0.18f, 1.01f, 0.47f) } } },
             { "elf", new People {
                 Scale = 1.03f, Wide = 0.93f, Legs = 1.7f, Skin = Swatch.SkinElf, Hair = Swatch.Canvas,
@@ -201,7 +201,7 @@ namespace AgeOfVillages.View
         /// <summary>The people's beast, in the horse's joints.</summary>
         static void Mount(Swatch team, Swatch dark, bool saddled)
         {
-            f.Remap(MapLook.Remap(Swatch.Horse, people.Hide, Swatch.HorseDark, people.Mane));
+            f.Remap(MapLook.Remap(Swatch.HorseCoat, people.Hide, Swatch.HorseMane, people.Mane, Swatch.Horse, people.Hide, Swatch.HorseDark, people.Mane));
             RiggedHorse(team, dark, saddled);
             Plain();
             if (people.Shag.HasValue) f.Blob(new Vector3(0f, 0.58f, 0.25f), new Vector3(0.155f, 0.19f, 0.15f), 8, 5, people.Shag.Value);

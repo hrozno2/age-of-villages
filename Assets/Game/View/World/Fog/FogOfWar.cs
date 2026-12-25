@@ -1,4 +1,6 @@
 using System.Collections.Generic;
+using System.IO;
+using System.IO.Compression;
 using AgeOfVillages.Sim;
 using AgeOfVillages.View.Cine;
 using UnityEngine;
@@ -72,7 +74,7 @@ namespace AgeOfVillages.View
         public int Looks { get { return map != null ? map.Passes : 0; } }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() { Force = null; MissionAsks = Mission = false; current = null; Changed = null; }
+        static void ResetStatics() { Force = null; MissionAsks = Mission = false; current = null; Changed = null; loaded = null; Found.Clear(); }
 
         /// <summary>Puts the fog on the match's object if it is not there yet.</summary>
         public static void AddTo(GameObject go) { if (go.GetComponent<FogOfWar>() == null) go.AddComponent<FogOfWar>(); }
@@ -161,6 +163,48 @@ namespace AgeOfVillages.View
         public static byte[] Dark { get { return current != null ? current.dark : null; } }
         public const int DarkBefore = 140;
 
+        // ---------------- in a save ----------------
+
+        /// <summary>The buildings the viewer has had in sight in this match, by id (kept by <see cref="BuildingViews"/>).</summary>
+        public static readonly HashSet<int> Found = new HashSet<int>();
+
+        // The save just loaded, until the match in it begins.
+        static SaveFile loaded;
+
+        /// <summary>Puts into a save what the viewer has seen: the land, the buildings on it, craters and new trees.</summary>
+        public static void Write(SaveFile save)
+        {
+            if (current == null || !current.wanted) return;
+            var packed = new MemoryStream();
+            using (var zip = new DeflateStream(packed, System.IO.Compression.CompressionLevel.Fastest)) zip.Write(current.map.Ever, 0, current.map.Ever.Length);
+            save.Extras["explored"] = System.Convert.ToBase64String(packed.ToArray());
+            save.Extras["found"] = string.Join(",", Found);
+            save.Extras["noted"] = string.Join(",", current.noted);
+        }
+
+        /// <summary>The match in this save is about to begin: it remembers what was seen before.</summary>
+        public static void Read(SaveFile save) { loaded = save; }
+
+        void Recall(SaveFile save)
+        {
+            string explored = save.Extra("explored");
+            if (explored == null) return; // saved without fog, or by an older game
+            try
+            {
+                var land = new MemoryStream();
+                using (var zip = new DeflateStream(new MemoryStream(System.Convert.FromBase64String(explored)), CompressionMode.Decompress)) zip.CopyTo(land);
+                if (land.Length == map.Ever.Length) land.ToArray().CopyTo(map.Ever, 0);
+            }
+            catch (System.Exception e) { Debug.LogWarning("The explored land of this save can't be read: " + e.Message); }
+            Ids(save.Extra("found"), Found);
+            Ids(save.Extra("noted"), noted);
+        }
+
+        static void Ids(string text, HashSet<int> into)
+        {
+            foreach (var id in (text ?? "").Split(',')) if (int.TryParse(id, out int n)) into.Add(n);
+        }
+
         // ---------------- the looking ----------------
 
         bool Wanted(Match m)
@@ -183,7 +227,7 @@ namespace AgeOfVillages.View
             }
         }
 
-        // A new match (or a load): nothing remembered, and a whole look at once, before the other views make their figures.
+        // A new match (or a load: with what its save remembers): a whole look at once, before the other views make their figures.
         void Begin()
         {
             match = runner.Match;
@@ -198,6 +242,9 @@ namespace AgeOfVillages.View
             }
             map.Clear();
             noted.Clear();
+            Found.Clear();
+            if (loaded != null) Recall(loaded);
+            loaded = null;
             Look();
             wanted = Wanted(match);
             Turn(wanted && !SceneOn);
