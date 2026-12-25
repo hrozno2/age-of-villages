@@ -3,10 +3,10 @@ using UnityEngine;
 namespace AgeOfVillages.View
 {
     /// <summary>What a figure fights with, which picks its attack motion and its shot effect.</summary>
-    public enum Weapon : byte { None, Rifle, Shotgun, Pistol, TwoPistols, Melee, Thrown, Zap, Bite, Flyer }
+    public enum Weapon : byte { None, Rifle, Shotgun, Pistol, TwoPistols, Melee, Thrown, Zap, Bite, Flyer, Cannon, Gatling }
 
-    /// <summary>How a figure moves: on two legs, on horseback, on four legs, or on wings.</summary>
-    public enum Gait : byte { Biped, Rider, Quadruped, Flyer }
+    /// <summary>How a figure moves: on two legs, on horseback, on four legs, on wings, or on wheels.</summary>
+    public enum Gait : byte { Biped, Rider, Quadruped, Flyer, Wheels }
 
     /// <summary>
     /// The look and motion of each figure type: weapon, gait, and the length of one full stride (world units), so
@@ -40,6 +40,9 @@ namespace AgeOfVillages.View
             /// side-on, and the head bowed. Fades out as the figure walks or takes aim.
             /// </summary>
             public float IdleLean, IdleTurn, IdleNod;
+            /// <summary>On wheels: how high and how far ahead the gun's mouth is, against the figure's height, and how far a
+            /// shot throws it back (tiles).</summary>
+            public float MouthUp, MouthAhead, Recoil;
         }
 
         public static Style Of(string id)
@@ -51,12 +54,15 @@ namespace AgeOfVillages.View
                 case "gunslinger": return new Style { Weapon = Weapon.Pistol, Gait = Gait.Biped, Stride = 1.05f };
                 case "rider": return new Style { Weapon = Weapon.Melee, Gait = Gait.Rider, Stride = 1.9f };
                 case "sparker": return new Style { Weapon = Weapon.Zap, Gait = Gait.Biped, Stride = 0.95f, AimTurn = 34f };
-                // The core game's helpers; its machines and anything unknown take the last line.
+                // The core game's helpers; anything unknown takes the last line.
                 case "medic": case "hawker": case "tonicseller": case PlaceholderModels.ParsonId:
                     return new Style { Weapon = Weapon.Pistol, Gait = Gait.Biped, Stride = 0.95f, SteadyL = true, StillL = true };
                 case "brawler": return new Style { Weapon = Weapon.Melee, Gait = Gait.Biped, Stride = 1f };
                 case "longrifle": return new Style { Weapon = Weapon.Rifle, Gait = Gait.Biped, Stride = 1.05f, AimTurn = 8f };
                 case "airship": return new Style { Weapon = Weapon.Zap, Gait = Gait.Biped, Stride = 1f }; // lightning from above
+                case "ironwagon": return new Style { Weapon = Weapon.Rifle, Gait = Gait.Wheels, Stride = 1f, MouthUp = 0.5f, MouthAhead = 0.53f, Recoil = 0.08f };
+                case "gatlingwagon": return new Style { Weapon = Weapon.Gatling, Gait = Gait.Wheels, Stride = 1f, MouthUp = 0.67f, MouthAhead = 0.82f, Recoil = 0.02f };
+                case "fieldcannon": return new Style { Weapon = Weapon.Cannon, Gait = Gait.Wheels, Stride = 1f, MouthUp = 0.65f, MouthAhead = 1.07f, Recoil = 0.22f };
                 case "ammomule": return new Style { Weapon = Weapon.None, Gait = Gait.Quadruped, Stride = 1f };
                 // Heroes round: each hero's stance and how its weapon comes up, matched to how its figure is drawn.
                 // The Marshal's rifle is held low across the body and shouldered level to fire.

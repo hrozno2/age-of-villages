@@ -30,7 +30,7 @@ namespace AgeOfVillages.Sim
                 WeatherSystem.Blow(s, d, u); // weather mechanics round: the wind pushes first, so the unit can walk back into range
                 var was = u.Pos;
                 Move(s, d, u);
-                if (Stream.On(s) && Stream.Side(s, u, out var aside)) TryMove(s, u, aside.X, aside.Y);
+                if (Stream.On(s) && Stream.Side(s, d, u, out var aside)) TryMove(s, u, aside.X, aside.Y);
                 TrainSystem.Hold(s, d, u, was);
                 NightFreight.Hold(s, d, u, was); // content wave: Ironhorse Cut
                 MapEventSystem.Hold(s, d, u, was); // map events round

@@ -8,7 +8,7 @@ namespace AgeOfVillages.View
 {
     // The campaign's training section, "Boomtown Harbour": the same map screen on a small map of its own, with Barnaby
     // Quill's one line over it, a light on what it is about, and nothing on screen that no chapter has shown yet. The
-    // rules are in CampaignLesson. Nothing here writes the campaign's save, its recordings or its prizes.
+    // rules are in CampaignLesson. Nothing here writes the campaign's save or its prizes.
     public sealed partial class CampaignScreen
     {
         /// <summary>The chronicler who talks the player through the training.</summary>

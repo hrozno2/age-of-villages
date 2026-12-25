@@ -205,7 +205,6 @@ namespace AgeOfVillages.View
             game = CampaignGame.New(defs, seed, factionId, Difficulty);
             savedGame = null;
             ShowMap();
-            FindLog(factionId);
         }
 
         /// <summary>Loads the saved campaign and opens the map.</summary>

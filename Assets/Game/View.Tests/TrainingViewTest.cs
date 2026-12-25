@@ -33,7 +33,7 @@ namespace AgeOfVillages.View.Tests
         public IEnumerator KeepThePlayersOwn()
         {
             yield return null;
-            kept = new KeptPrefs("audiolog.found", "audiolog.heard", "audiolog.on", CampaignUnlocks.LongWinterKey, GameSettings.TutorialOfferedKey);
+            kept = new KeptPrefs(CampaignUnlocks.LongWinterKey, GameSettings.TutorialOfferedKey);
             PlayerPrefs.SetInt(GameSettings.TutorialOfferedKey, 1);
             prefixBefore = TrainingProgress.Prefix;
             TrainingProgress.Prefix = "test.training.";
