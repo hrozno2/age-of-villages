@@ -10,6 +10,8 @@ namespace AgeOfVillages.View
     /// </summary>
     public static class GameCards
     {
+        public const string MarketText = "Turns surplus food and wood into gold whenever you are short.";
+
         public static CardInfo ForBuilding(MatchState s, GameDefs d, int player, int def)
         {
             var bd = d.buildings[def];
@@ -44,7 +46,7 @@ namespace AgeOfVillages.View
             var friends = StreamNeighbours.Friends(s, d, player, def);
             foreach (int friend in friends) c.BesideIcons.Add(BuildingIcons.Key(d, friend));
             c.Beside = NeighbourText.Beside(s, d, player, def, friends);
-            if (bd.id == MarketSystem.MarketId) c.Effects.Add("Turns surplus food and wood into gold whenever you are short.");
+            if (bd.id == MarketSystem.MarketId) c.Effects.Add(MarketText);
             if (d.shop != null && d.shop.families != null)
                 foreach (var f in d.shop.families)
                     if (f.building == bd.id) c.Effects.Add("Lets the Hero Shop craft " + f.id + " items");
