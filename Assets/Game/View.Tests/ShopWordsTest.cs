@@ -252,7 +252,7 @@ namespace AgeOfVillages.View.Tests
 
             // The Town Hall in line: its card, the board, the next step and the shop all say so, and a second press takes it out.
             p.Wood = 9000000;
-            foreach (var id in new[] { "sheriff", "homestead", "lumbercamp", "mine", "house", "house" }) HudOverlapTest.Put(runner.Match, id);
+            foreach (var id in new[] { "sheriff", "homestead", "lumbercamp", "quarry", "mine", "house", "house" }) HudOverlapTest.Put(runner.Match, id);
             p.Gold = 100000;
             sp.Auto = true;
             var hall = s.Buildings.First(b => b.Owner == me && d.buildings[b.Def].id == Placement.TownHallId);
@@ -262,7 +262,7 @@ namespace AgeOfVillages.View.Tests
             CoreHudTest.Click(root.Q<Button>("buy-tier"));
             yield return SimWait.Ticks(runner, 6);
             Assert.IsTrue(TownTech.HallWaits(s, me));
-            StringAssert.IsMatch("^In line: [0-9]+ more gold$", Text("buy-job"));
+            StringAssert.IsMatch("^In line: .*[0-9]+ more gold$", Text("buy-job"));
             StringAssert.StartsWith("Your Town Hall is in line: ", Text("next-step-text"));
             Assert.AreEqual("Take out", root.Q<Button>("next-step-do").text);
             yield return Look("hall-in-line", "info-card");

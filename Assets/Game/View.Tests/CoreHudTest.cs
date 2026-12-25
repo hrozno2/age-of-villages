@@ -561,12 +561,14 @@ namespace AgeOfVillages.View.Tests
             for (int i = 0; i < 1500 && TownTech.Level(s, home) == level; i++) runner.DebugFastForward(1);
             Assert.AreEqual(level + 1, TownTech.Level(s, home), "the building went up a level");
             Assert.Greater(AgeOfVillages.Sim.Stream.Better(s, d, home, unit, "hp"), before);
-            s.HouseRules.Upgraded.Add(me * 1000);
+            int late = d.houseRules.stream.upgrades.Count - 1; // one the bot has not bought
+            Assert.IsFalse(s.HouseRules.Upgraded.Contains(me * 1000 + late));
+            s.HouseRules.Upgraded.Add(me * 1000 + late);
             Object.FindAnyObjectByType<RtsCamera>().LookAt(WorldSpace.TileCenter(s.Map.TownHalls[me]), 20f);
             yield return SimWait.Ticks(runner, 12);
             string words = HudController.Plural(d.units[unit].name) + " stronger";
             CollectionAssert.Contains(StrongerMarks.Shown, words);
-            Assert.AreEqual(1, StrongerMarks.Shown.Count(w => w == d.houseRules.stream.upgrades[0].name), "and the towers' upgrade, once however many towers");
+            Assert.AreEqual(1, StrongerMarks.Shown.Count(w => w == d.houseRules.stream.upgrades[late].name), "and the towers' upgrade, once however many towers");
             runner.Paused = true;
             yield return ScreenShot(hud, "stronger");
             runner.Paused = false;

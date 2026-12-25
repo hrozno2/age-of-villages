@@ -272,9 +272,8 @@
 .tb-market { flex-direction: row; flex-wrap: wrap; justify-content: space-between; margin: 3px 0 0 0; }
 .tb-market.hidden, .tb-market > .info-card__caption, .tb-market > .trade-cooldown { display: none; }
 .tb-market > .trade-button { flex-direction: row; flex-wrap: nowrap; align-items: center; width: 100%; min-height: 24px; height: 24px; margin: 3px 0 0 0; padding: 0 3px; justify-content: center; background-color: #24170D; border-width: 1px; border-color: #6B4726; border-radius: 4px; }
-.tb-market .price-tag { flex-wrap: nowrap; flex-shrink: 0; }
+.tb-market .pn-price { flex-wrap: nowrap; flex-shrink: 0; }
 .tb-market > .trade-button:hover { background-color: #5A3A1E; border-color: var(--brass-light); }
-.tb-market .price-tag__text, .tb-market .price-tag Label { color: #F0E2BC; }
 .tb-small.current { background-color: #7A4E1C; border-color: #F0D48A; }
 .tb-small__text { margin: 0; padding: 0; font-size: 13px; -unity-font-style: bold; color: #E4D3A8; }
 .tb-small:disabled .tb-small__text { color: #A08E70; }
