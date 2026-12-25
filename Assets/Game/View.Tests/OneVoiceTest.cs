@@ -275,7 +275,7 @@ namespace AgeOfVillages.View.Tests
             foreach (int side in new[] { me, them })
             {
                 s.Units.Add(new Unit { Id = s.NextEntityId++, Owner = side, Def = DefIndex.Unit(d, "rider"), Slot = -1, Lane = 1, Pos = Defence.HallCentre(s, d, side), Hp = 100, MaxHp = 100, Damage = 1, CooldownTicks = 10 });
-                s.HouseRules.Add(new HouseRuleEvent { Tick = s.Tick, Kind = HouseRuleEventKind.Stampede, Player = side, Hero = 1, Gold = 8 });
+                s.HouseRules.Events.Add(new HouseRuleEvent { Tick = s.Tick, Kind = HouseRuleEventKind.Stampede, Player = side, Hero = 1, Gold = 8 });
                 yield return Pass(1); yield return Pass(1);
             }
             Assert.IsTrue(Logged("8 of your riders charge down Middle") && Logged("8 of their riders charge down Middle"));
