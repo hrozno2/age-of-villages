@@ -3374,7 +3374,7 @@
               {"id": "firingline", "name": "Firing Line", "text": "A long rifle walks with every squad.", "escort": "longrifle", "escortEvery": 1},
               {"id": "treetopwatch", "name": "Treetop Watch", "text": "A hawker walks with every squad, and your towers see 50% further.", "escort": "hawker", "escortEvery": 1, "towerSightPercent": 50}
             ]},
-          {"id": "windriders", "race": "elf", "name": "Horse Raids", "text": "Riders come more often. From Hall level 2 (Town) on they can ride out in raids. Opens the Hawk House. Your heroes move and shoot faster.", "look": "leafsails", "card": "fasthorses",
+          {"id": "windriders", "race": "elf", "name": "Horse Raids", "text": "Riders come more often, and from Town Hall level 2 on they can ride out in raids. Opens the Hawk House. Your heroes move and shoot faster.", "look": "leafsails", "card": "fasthorses",
             "buildings": ["hawkhouse"], "early": ["stable"], "faster": "rider", "fasterPercent": 70,
             "itemList": "speed",
             "forWhom": "Harder", "strong": "shooters and healers, and quick raids", "weak": "towers and tough defenders", "firstBuild": ["Stable", "Smithy beside it", "Hawk House"],
@@ -3426,8 +3426,8 @@
               {"id": "stormkites", "name": "Storm Kites", "text": "An airship flies with every other squad.", "escort": "airship", "escortEvery": 2},
               {"id": "lampbearers", "name": "Lamp Bearers", "text": "A sparker walks with every squad.", "escort": "sparker", "escortEvery": 1}
             ]},
-          {"id": "brightgrid", "firstPick": true, "name": "Shielded Soldiers", "race": "ancient_elf", "text": "Soldiers from a linked building carry a shield worth a quarter of their health. Opens medics and iron wagons. Your heroes last longer.", "look": "glassgrid", "card": "grit", "itemList": "guard", "buildings": ["church", "wagonworks"], "early": ["wagonworks"], "shieldPercent": 25,
-            "forWhom": "Easiest", "strong": "long fights: your soldiers last longer", "weak": "soldiers from a building that stands alone get no shield", "firstBuild": ["Wagon Works close to your Sheriff's Office", "Smithy between them", "Church close by"],
+          {"id": "brightgrid", "firstPick": true, "name": "Shielded Soldiers", "race": "ancient_elf", "text": "Soldiers from buildings that stand close together carry a shield worth a quarter of their health. Opens medics and iron wagons. Your heroes last longer.", "look": "glassgrid", "card": "grit", "itemList": "guard", "buildings": ["church", "wagonworks"], "early": ["wagonworks"], "shieldPercent": 25,
+            "forWhom": "Easiest", "strong": "long fights", "weak": "soldiers from a building that stands alone get no shield", "firstBuild": ["Wagon Works close to your Sheriff's Office", "Smithy between them", "Church close by"],
             "town": [
               {"id": "livingcopper", "name": "Living Copper", "text": "Your buildings slowly repair themselves.", "mendTicks": 50, "mendPercent": 2},
               {"id": "mirrorguard", "name": "Mirror Guard", "text": "Defenders come almost twice as often.", "faster": "deputy", "fasterPercent": 55}
@@ -3436,7 +3436,7 @@
               {"id": "glasscarriage", "name": "Glass Carriage", "text": "An iron wagon rides with every other squad.", "escort": "ironwagon", "escortEvery": 2},
               {"id": "lightkeepers", "name": "Light Keepers", "text": "A preacher walks with every other squad and turns enemy soldiers.", "escort": "preacher", "escortEvery": 2}
             ]},
-          {"id": "walkinglight", "name": "Jumping Soldiers", "race": "ancient_elf", "text": "A soldier with a spark jumps the last 3 tiles to its enemy, which uses the spark up. Opens hawkers and ammo mules. Your heroes move and shoot faster.", "look": "lanternarch", "card": "fasthorses", "itemList": "speed", "buildings": ["hawkhouse", "cartridgeworks"], "jumpTiles": 3,
+          {"id": "walkinglight", "name": "Jumping Soldiers", "race": "ancient_elf", "text": "Soldiers from buildings that stand close together jump the last 3 tiles to their enemy. Opens hawkers and ammo mules. Your heroes move and shoot faster.", "look": "lanternarch", "card": "fasthorses", "itemList": "speed", "buildings": ["hawkhouse", "cartridgeworks"], "jumpTiles": 3,
             "forWhom": "Harder", "strong": "shooters, who cannot keep you away", "weak": "soldiers from a building that stands alone cannot jump", "firstBuild": ["Stable close to your Sheriff's Office", "Smithy between them", "Hawk House close by"],
             "town": [
               {"id": "lamplitroad", "name": "Lamplit Road", "text": "Your soldiers march a third faster.", "marchPercent": 33},

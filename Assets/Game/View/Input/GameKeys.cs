@@ -30,7 +30,7 @@ namespace AgeOfVillages.View
         const string Keyboards = "<Keyboard>/", Pref = "key.";
 
         public static readonly List<GameKey> All = new List<GameKey>();
-        public static readonly GameKey Hero, Follow, Watch, Demolish, Board, Shop, Style, Stats, Score, Bar, Wiki, Speed, Save, Load, Mute, Quieter, Louder;
+        public static readonly GameKey Hero, Follow, Watch, Demolish, Board, Shop, Stats, Score, Bar, Wiki, Speed, Save, Load, Mute, Quieter, Louder;
         static readonly InputActionMap map = new InputActionMap("Keys");
         static InputActionRebindingExtensions.RebindingOperation listening;
         static int heard; // the frame in which the last wait ended
@@ -81,7 +81,6 @@ namespace AgeOfVillages.View
             Fixed(group, "Esc", "Close what is open, or skip a film. With nothing open: pause.", "escape");
             Board = Key(group, "board", "b", "The Town board: upgrades, and who goes down which trail.");
             Shop = Key(group, "shop", "g", "The Hero Shop.");
-            Style = Key(group, "style", "p", "Your play style, when there is one to choose.");
             Stats = Key(group, "stats", "i", "Statistics.");
             Score = Key(group, "score", "tab", "Hold it: the heroes of both sides.");
             Bar = Key(group, "bar", "backquote", "Hide or show the bar at the bottom.");

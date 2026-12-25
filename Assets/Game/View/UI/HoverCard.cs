@@ -20,7 +20,7 @@ namespace AgeOfVillages.View
         /// <summary>Why it cannot be done now; empty when it can.</summary>
         public string Blocked = "";
         public string Hint;
-        /// <summary>The wiki's page about it: the wiki's key opens it while the card shows.</summary>
+        /// <summary>The wiki's page about it: the i button opens it (<see cref="WikiFinger"/>).</summary>
         public string Wiki;
 
         /// <summary>Every line of the card as plain text, for tests.</summary>
@@ -267,8 +267,7 @@ namespace AgeOfVillages.View
             Lines(wanted, i.WantedBy, "hover-card__want tip__body");
             blocked.text = i.Blocked ?? "";
             blocked.EnableInClassList("hidden", string.IsNullOrEmpty(i.Blocked));
-            string more = string.IsNullOrEmpty(i.Wiki) ? "" : GameKeys.Wiki.Name + ": more in the wiki";
-            hint.text = string.IsNullOrEmpty(i.Hint) ? more : i.Hint + (more.Length > 0 ? "\n" + more : "");
+            hint.text = i.Hint ?? "";
             hint.EnableInClassList("hidden", hint.text.Length == 0);
         }
 

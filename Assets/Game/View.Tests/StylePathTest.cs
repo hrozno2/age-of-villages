@@ -187,7 +187,7 @@ namespace AgeOfVillages.View.Tests
             yield return SimWait.Ticks(runner, 3);
             yield return Frames(2);
             Assert.IsFalse(BuildBoardHud.Current.Ready, "a tower is hit: no glow");
-            yield return SimWait.Ticks(runner, 110);
+            yield return SimWait.Ticks(runner, 60); yield return SimWait.Ticks(runner, 60);
             yield return Frames(2);
             Assert.IsTrue(BuildBoardHud.Current.Ready || MatchNews.Attacked(s), "quiet again");
             yield return Press(Key.P);
