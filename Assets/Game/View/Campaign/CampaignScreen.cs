@@ -102,7 +102,7 @@ namespace AgeOfVillages.View
             foreach (var fd in defs.Factions) if (!fd.Elder) grid.Add(FactionCard(fd));
             DifficultyRow(card);
             if (defs.Elder >= 0)
-                MenuUi.Text("Still to come: The Long Winter, the same war from the Elder Pact's side.", "fe-sub campaign-bonus", card, "campaign-long-winter");
+                MenuUi.Text("The other three can come to your side by oath or by force. How they come decides how the story ends.", "fe-sub campaign-bonus", card, "campaign-pick-endings");
 
             var foot = MenuUi.Box("menu-row menu-row--end", card);
             foot.Add(FrontendUi.Button("campaign-back", "Back", OnBack, false));
