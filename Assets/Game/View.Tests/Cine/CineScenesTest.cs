@@ -18,6 +18,7 @@ namespace AgeOfVillages.View.Tests
     public class CineScenesTest
     {
         const float GiveUp = 60f;
+        KeptPrefs kept;
         static string Folder { get { return System.Environment.GetEnvironmentVariable("AOV_CINE_SHOTS"); } }
 
         [UnitySetUp]
@@ -25,6 +26,7 @@ namespace AgeOfVillages.View.Tests
         {
             Debug.Log("[cine-test] start " + TestContext.CurrentContext.Test.Name);
             yield return null;
+            kept = new KeptPrefs(CineSettings.OffersKey, CineSettings.Key);
             CineSettings.ForceAuto = false;
             CineData.File.settings.cardGapSeconds = 0f; // these tests offer several cards at once (their distance: CineCardsTest)
         }
@@ -34,7 +36,8 @@ namespace AgeOfVillages.View.Tests
         {
             CineSettings.ForceAuto = null;
             CineDirector.SharedMatch = null;
-            CineSettings.SetOfferReplays(true);
+            kept?.Dispose();
+            kept = null;
             Time.timeScale = 1f;
             Time.captureDeltaTime = 0f;
             CineData.Reload();
@@ -44,6 +47,16 @@ namespace AgeOfVillages.View.Tests
         struct CamPose { public Vector3 Pos; public Quaternion Rot; public float Fov; }
 
         static CamPose PoseOf(Camera c) { return new CamPose { Pos = c.transform.position, Rot = c.transform.rotation, Fov = c.fieldOfView }; }
+
+        // An outer tower of the side falls (a direct write): a moment worth a Watch card.
+        static IEnumerator FellTower(MatchRunner runner, int side)
+        {
+            var defs = runner.Match.Defs;
+            var tower = runner.Match.State.Buildings.Find(b => b.Owner == side && defs.buildings[b.Def].laneTier == 1 && b.Hp > 0);
+            Assert.IsNotNull(tower, "side " + side + " has an outer tower");
+            tower.Hp = 0;
+            yield return SimWait.Ticks(runner, 8);
+        }
 
         // The camera somewhere the player might leave it (not the home view), then its pose.
         static IEnumerator ParkCamera(RtsCamera rts)
@@ -278,8 +291,7 @@ namespace AgeOfVillages.View.Tests
                 if (!mouse.enabled) InputSystem.EnableDevice(mouse);
                 CineAlert alert = null;
                 d.Moments.Raised += x => alert = x;
-                CineMoments.Report(1 - runner.HumanPlayer, new Vector3(64f, 0f, 64f), "the Well");
-                yield return null;
+                yield return FellTower(runner, runner.HumanPlayer);
                 for (int side = 0; side < 2; side++)
                 {
                     runner.HumanPlayer = side;
@@ -407,9 +419,8 @@ namespace AgeOfVillages.View.Tests
             Assert.IsTrue(d.NearestPair(s, out int a, out int b, out _));
             CineAlert alert = null;
             d.Moments.Raised += x => alert = x;
-            CineMoments.Report(1 - runner.HumanPlayer, new Vector3(64f, 0f, 64f), "the Well");
-            yield return null;
-            Assert.IsNotNull(alert, "the objective was recorded");
+            yield return FellTower(runner, runner.HumanPlayer);
+            Assert.IsNotNull(alert, "the moment was recorded");
             string[] names = { "intro", "duel", "alert", "leader", "territory" };
             foreach (var name in names)
             {
@@ -641,14 +652,8 @@ namespace AgeOfVillages.View.Tests
             var chips = CineAlertChips.Current;
             Assert.IsNotNull(chips, "the HUD part is built");
             Assert.AreEqual(0, chips.Showing);
-            // An enemy lane tower falls (a direct write): the moment is seen and a chip comes up.
-            var s = runner.Match.State;
-            var d0 = runner.Match.Defs;
-            Building tower = null;
-            foreach (var bld in s.Buildings) if (bld.Owner != runner.HumanPlayer && d0.buildings[bld.Def].laneTier == 1 && bld.Hp > 0) { tower = bld; break; }
-            Assert.IsNotNull(tower, "the enemy has an outer tower");
-            tower.Hp = 0;
-            yield return SimWait.Ticks(runner, 8);
+            // An enemy lane tower falls: the moment is seen and a chip comes up.
+            yield return FellTower(runner, 1 - runner.HumanPlayer);
             Assert.AreEqual(1, chips.Showing, "one chip for the tower");
             StringAssert.Contains("TOWER", chips.NewestText);
             Assert.IsFalse(d.Playing, "the moment is offered, not played");
@@ -662,12 +667,9 @@ namespace AgeOfVillages.View.Tests
             Assert.AreEqual(0, chips.Showing, "the clicked chip is gone");
 
             // Unclicked, a chip goes by itself.
+            yield return FellTower(runner, runner.HumanPlayer);
+            Assert.AreEqual(1, chips.Showing, "a chip for the other tower");
             CineData.File.settings.alertSeconds = 1f;
-            CineMoments.Report(runner.HumanPlayer, new Vector3(60f, 0f, 60f), "the Well");
-            yield return null;
-            yield return null;
-            Assert.AreEqual(1, chips.Showing, "a chip for the objective");
-            StringAssert.Contains("WELL", chips.NewestText);
             float giveUp = Time.realtimeSinceStartup + 4f;
             while (chips.Showing > 0 && Time.realtimeSinceStartup < giveUp) yield return null;
             Assert.AreEqual(0, chips.Showing, "it expired quietly");

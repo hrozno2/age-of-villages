@@ -37,8 +37,9 @@ namespace AgeOfVillages.View
     /// Rock round: the triangle lists of the map's rock (cliffs, buttresses, boulders, rubble), drawn with the one rock
     /// material (<see cref="RockLook"/>). Shared, smooth-shaded vertices: the rounding comes from the normals, the beds
     /// and grain from the shader, so a big boulder stays under a few hundred triangles. The vertex colour carries what the
-    /// shape knows: r how open to the sky (dark in creases), g the stone's own tone, a the height over its foot (the rock
-    /// takes the ground's colour there). Plain numbers until <see cref="ToMesh"/>: nothing here runs per frame.
+    /// shape knows: r how open to the sky (dark in creases), g the stone's own tone, b gold in it (none unless painted on
+    /// afterwards), a the height over its foot (the rock takes the ground's colour there). Plain numbers until
+    /// <see cref="ToMesh"/>: nothing here runs per frame.
     /// </summary>
     public sealed class RockMesh
     {
@@ -231,6 +232,8 @@ namespace AgeOfVillages.View
             int crown = Vertex(foot + new Vector3(0f, tall * (flat ? 0.94f : 0.98f), 0f), Vector3.zero, Shade(1f, tone, tall + 0.2f));
             Grid(start, 3, sides, crown);
         }
+
+        public void Clear() { Verts.Clear(); Normals.Clear(); Colors.Clear(); Tris.Clear(); }
 
         public Mesh ToMesh(string name)
         {

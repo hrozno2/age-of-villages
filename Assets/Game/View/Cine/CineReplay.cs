@@ -544,10 +544,10 @@ namespace AgeOfVillages.View.Cine
                     v.Attacked(t.Samples[at].At, !FigureStyle.IsRanged(v.Weapon));
                     if (effects != null) UnitViews.Fire(effects, v, t.Samples[at].At, 0f, g.Owner == Camps.Neutral);
                 }
-                if ((flags & Hurt) != 0 && v.SinceHit >= 0.12f)
+                if ((flags & Hurt) != 0 && v.SinceHit >= CombatEffects.HitEvery)
                 {
                     v.Hit();
-                    if (effects != null) effects.Flash(v.Chest, v.Parts.Height * (g.IsHero ? 0.42f : 0.36f), Color.white);
+                    if (effects != null) effects.Flash(v.Chest, v.Parts.Height * (g.IsHero ? 0.42f : 0.36f), CombatEffects.HitFlash);
                 }
                 if (v.Stunned && effects != null) UnitViews.Dazed(effects, v, tick);
             }

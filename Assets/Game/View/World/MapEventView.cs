@@ -14,7 +14,7 @@ namespace AgeOfVillages.View
     /// warning of a match a Watch card: clicked, it shows the place under a title card. The railway gets the same.
     /// Everything is drawn from code; it only reads the match. Adds itself to the scene's MatchRunner.
     /// </summary>
-    public sealed class MapEventView : MonoBehaviour
+    public sealed partial class MapEventView : MonoBehaviour
     {
         /// <summary>The announcer's kind for a map event's poster (a part's own kind, like the weather's).</summary>
         public const MatchEventKind EventKind = (MatchEventKind)102;
@@ -100,6 +100,8 @@ namespace AgeOfVillages.View
             TelegraphOn = HazardOn = false;
             stillFor = (MapEventPhase)255;
             recedeFrom = -100f;
+            floods = null; floodFront = float.MaxValue;
+            floes = null; openWater = null; shore = null;
         }
 
         static bool Low { get { return TownLife.Detail == GraphicsQuality.Level.Low; } }
@@ -139,8 +141,10 @@ namespace AgeOfVillages.View
                 int w = s.Map.Width;
                 foreach (int t in MapEventSystem.Zone(s, d, 0)) zone.Add(Ground(new Vector3(t % w + 0.5f, 0f, t / w + 0.5f)));
                 still = new QuadBatch("Map event ground", root.transform, art.Overlay);
-                if (id == "rockslide") heap = BuildHeap(art, root.transform);
+                if (id == "iceBreak") BuildIce(s, art, root.transform);
+                else heap = BuildHeap(art, root.transform);
             }
+            if (id == "flashFlood") BuildFloods(s, root.transform);
             if (id == "stampede") BuildHerd(art, root.transform);
             if (id == "avalanche") BuildBlocks(art, root.transform);
             if (kind == MapEventSystem.Prize) coach = BuildCoach(art, root.transform);
@@ -317,6 +321,7 @@ namespace AgeOfVillages.View
             HazardOn = st.Phase == MapEventPhase.Active;
             if (kind == MapEventSystem.Sweep) DrawSweep(s, st, alpha);
             else if (kind == MapEventSystem.Strikes) DrawStrikes(s, st, alpha);
+            else if (floes != null) DrawIce(s, st, alpha);
             else if (kind == MapEventSystem.Closure) DrawClosure(s, st, alpha);
             else if (kind == MapEventSystem.Prize) DrawPrize(s, st, alpha);
             flat.End(); soft.End(); glow.End();
@@ -383,6 +388,7 @@ namespace AgeOfVillages.View
             float front = (st.Front + (active ? def.speed * alpha : 0f)) / Geo.Tile;
             var ink = Ink();
             bool masked = reaches[0].Count > 0;
+            if (floods != null) ShowFlood(st, alpha);
             // The tide runs back down the beach for a moment after it has passed.
             if (id == "stormTide" && active) { recedeFrom = ViewClock.Time; recedeFront = front; }
             bool receding = id == "stormTide" && !active && ViewClock.Time - recedeFrom < 2.5f;
@@ -423,19 +429,12 @@ namespace AgeOfVillages.View
                 float tail = Mathf.Max(0f, front - depth), head = Mathf.Min(len, front);
                 if (id == "flashFlood")
                 {
-                    // Brown water over the fords and the river the front has reached, white along its leading edge.
-                    var list = reaches[Mathf.Min(l, reaches.Length - 1)];
-                    for (int i = 0; i < list.Count; i++)
+                    // Spray over the crest; the water itself is MapEventView.Flood's.
+                    foreach (var r in reaches[Mathf.Min(l, reaches.Length - 1)])
                     {
-                        var r = list[i];
-                        if (r.Along > front || r.Along < front - depth) continue;
-                        float fade = Mathf.Clamp01((r.Along - (front - depth)) / 6f) * 0.85f + 0.15f;
-                        FlatQuad(flat, r.At + Vector3.up * 0.05f, dir * 1.05f, perp * r.Half, new Color32(128, 98, 62, (byte)(200f * fade)));
-                        if (front - r.Along < 4f)
-                            for (float x = -r.Half; x <= r.Half; x += 1.3f)
-                                Puff(soft, r.At + perp * x + Vector3.up * (0.5f + 0.25f * Mathf.Sin(ViewClock.Time * 9f + x)), 1.1f, new Color32(240, 232, 215, 200));
-                        else if (!Low && (i & 1) == 0)
-                            Puff(soft, r.At + perp * (Mathf.Sin(ViewClock.Time * 2f + i) * r.Half * 0.6f) + Vector3.up * 0.25f, 0.7f, new Color32(225, 210, 185, 120));
+                        if (r.Along > front || r.Along <= front - 2f) continue;
+                        for (float x = 0.5f - r.Half; x < r.Half; x += Low ? 1.6f : 0.8f)
+                            Puff(soft, r.At + dir * (front - 0.7f - r.Along) + perp * x + Vector3.up * (0.4f + 0.15f * Mathf.Sin(ViewClock.Time * 11f + x * 5f)), 0.42f, new Color32(250, 243, 228, 120));
                     }
                 }
                 else if (id == "avalanche")
@@ -608,8 +607,7 @@ namespace AgeOfVillages.View
         void DrawClosure(MatchState s, MapEventSiteState st, float alpha)
         {
             var ink = Ink();
-            bool rocks = id == "rockslide";
-            // The ground that does not move (cracks in the warning, open water or rubble dust while shut) is laid once a phase.
+            // The ground that does not move (cracks in the warning) is laid once a phase.
             if (stillFor != st.Phase)
             {
                 stillFor = st.Phase;
@@ -621,39 +619,10 @@ namespace AgeOfVillages.View
                         float h = Noise.Hash(i, 1, 51), k = Noise.Hash(i, 2, 51);
                         var c = zone[i] + Vector3.up * 0.02f;
                         var d0 = new Vector3(h - 0.5f, 0f, k - 0.5f) * 1.1f; var d1 = new Vector3(k - 0.5f, 0f, 0.5f - h) * 0.9f;
-                        var crack = rocks ? new Color32(90, 55, 35, 200) : new Color32(25, 55, 85, 220);
+                        var crack = new Color32(90, 55, 35, 200);
                         still.GroundLine(c - d0, c, 0.09f, crack);
                         still.GroundLine(c, c + d1, 0.09f, crack);
                     }
-                else if (st.Phase == MapEventPhase.Active && !rocks)
-                {
-                    // Open water in the shape of the ice as drawn (rounded banks), not in tiles.
-                    var broken = new HashSet<Vector2Int>();
-                    for (int i = 0; i < zone.Count; i++)
-                        for (int oy = -1; oy <= 1; oy++)
-                            for (int ox = -1; ox <= 1; ox++) broken.Add(new Vector2Int(Mathf.FloorToInt(zone[i].x) + ox, Mathf.FloorToInt(zone[i].z) + oy));
-                    var field = new ReliefField(s.Map, t => t == Sim.Terrain.Ice, Low ? 2 : 3, 1).Soften();
-                    field.March(0.52f, null, null, (p, n) =>
-                    {
-                        if (!broken.Contains(new Vector2Int(Mathf.FloorToInt(p[0].x), Mathf.FloorToInt(p[0].z)))) return;
-                        for (int k = 1; k + 1 < n; k += 2)
-                        {
-                            Vector3 P(int at) { var q = p[Mathf.Min(at, n - 1)]; return Ground(q) + Vector3.up * 0.05f; }
-                            still.Quad(P(0), P(k + 2), P(k + 1), P(k), new Color32(16, 38, 62, 235));
-                        }
-                    }, null);
-                    for (int i = 0; i < zone.Count; i++)
-                    {
-                        var c = zone[i] + Vector3.up * 0.03f;
-                        if (i % (Low ? 9 : 4) != 0) continue;
-                        // A floe left drifting.
-                        float h = Noise.Hash(i, 4, 51), k = Noise.Hash(i, 6, 51);
-                        var f = c + new Vector3(h - 0.5f, 0.03f, k - 0.5f) * 0.5f;
-                        var ax = Quaternion.Euler(0f, h * 180f, 0f) * Vector3.right * (0.25f + 0.2f * k);
-                        var az = Quaternion.Euler(0f, h * 180f, 0f) * Vector3.forward * (0.18f + 0.2f * h);
-                        still.Quad(f - ax + az, f + ax + az, f + ax - az, f - ax - az, new Color32(225, 240, 250, 240));
-                    }
-                }
                 still.End();
             }
             if (st.Phase == MapEventPhase.Warning)
@@ -661,7 +630,7 @@ namespace AgeOfVillages.View
                 // The strip's edge beats faster as it comes.
                 float left = (st.NextStart - s.Tick - alpha) / 10f;
                 float beat = 0.5f + 0.5f * Mathf.Sin(ViewClock.Time * (left < 3f ? 14f : 6f));
-                if (site.Lines.Length > 0 && rocks)
+                if (site.Lines.Length > 0)
                 {
                     Line(0, out var a, out var dir, out var perp, out float len);
                     float lo = float.MaxValue, hi = float.MinValue;
@@ -678,9 +647,6 @@ namespace AgeOfVillages.View
                         Puff(soft, zone[pick] + Vector3.up * (0.4f + Mathf.Repeat(ViewClock.Time * 3f, 1f)), 0.7f, new Color32(190, 160, 120, 130));
                     }
                 }
-                else
-                    for (int i = 0; i < zone.Count; i += Low ? 12 : 6)
-                        Ring(zone[i], 0.8f + 0.3f * beat, 0.12f, A(ink, 110f + 120f * beat), 8);
             }
             if (heap != null)
             {

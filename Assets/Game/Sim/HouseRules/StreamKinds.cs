@@ -71,9 +71,22 @@ namespace AgeOfVillages.Sim
         internal static bool Own(GameDefs d, string id)
         {
             if (d.houseRules == null || d.houseRules.stream == null) return false;
-            foreach (var k in Rules(d).kinds) if (New(k.building) && k.building.id == id) return true;
-            foreach (var w in Rules(d).workshops) if (New(w.building) && w.building.id == id) return true;
-            return StreamPlaces.Own(d, id);
+            return Special(d, id) != null || StreamPlaces.Own(d, id);
+        }
+
+        static BuildingDef Special(GameDefs d, string id)
+        {
+            foreach (var k in Rules(d).kinds) if (New(k.building) && k.building.id == id) return k.building;
+            foreach (var w in Rules(d).workshops) if (New(w.building) && w.building.id == id) return w.building;
+            return null;
+        }
+
+        /// <summary>A building's name, also in the menu, where no match has added the core game's own ones to the defs yet.</summary>
+        public static string BuildingName(GameDefs d, string id)
+        {
+            int def = DefIndex.Building(d, id);
+            var b = def >= 0 ? d.buildings[def] : Special(d, id);
+            return b != null ? b.name : id;
         }
 
         /// <summary>The kind of this unit def, or null.</summary>
@@ -197,7 +210,7 @@ namespace AgeOfVillages.Sim
             for (int i = 1; i < way.Length; i++)
             {
                 Vec2i a = Geo.TileCenter(way[back ? way.Length - i : i - 1]), b = Geo.TileCenter(way[back ? way.Length - 1 - i : i]);
-                long len = ObjectiveSystem.ISqrt(Geo.DistSq(a, b));
+                long len = Geo.ISqrt(Geo.DistSq(a, b));
                 while (next < len)
                 {
                     var at = new Vec2i((int)(a.X + (b.X - a.X) * next / len), (int)(a.Y + (b.Y - a.Y) * next / len));

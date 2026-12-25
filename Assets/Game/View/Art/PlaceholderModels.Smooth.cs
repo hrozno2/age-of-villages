@@ -403,28 +403,10 @@ namespace AgeOfVillages.View
         // in a building's triangles.
         static bool propHorse;
 
-        static void FineHorseLeg(Limb limb, Limb shin, float x, float z, bool hind)
-        {
-            float b = hind ? -0.05f : 0.012f;
-            if (propHorse)
-            {
-                FineLoft(new[] { new Vector3(x * 0.8f, 0.54f, z), new Vector3(x, 0.24f, z + b), new Vector3(x, 0.02f, z + 0.012f) },
-                    new[] { new Vector2(0.058f, 0.1f), new Vector2(0.026f, 0.032f), new Vector2(0.032f, 0.04f) }, 4, new[] { Swatch.Horse, Swatch.HorseDark }, true);
-                return;
-            }
-            f.Bends(shin, new Vector3(x, hind ? 0.235f : 0.215f, z + b), 0.03f);
-            var at = hind
-                ? new[] { new Vector3(x * 0.8f, 0.54f, z + 0.01f), new Vector3(x, 0.4f, z + 0.015f), new Vector3(x, 0.25f, z + b), new Vector3(x, 0.14f, z + b * 0.8f), new Vector3(x, 0.06f, z + b * 0.6f), new Vector3(x, 0.02f, z + b * 0.3f + 0.012f) }
-                : new[] { new Vector3(x * 0.8f, 0.54f, z), new Vector3(x, 0.38f, z), new Vector3(x, 0.22f, z + b), new Vector3(x, 0.13f, z), new Vector3(x, 0.055f, z), new Vector3(x, 0.02f, z + 0.018f) };
-            var r = hind
-                ? new[] { new Vector2(0.062f, 0.115f), new Vector2(0.046f, 0.075f), new Vector2(0.027f, 0.036f), new Vector2(0.02f, 0.024f), new Vector2(0.026f, 0.028f), new Vector2(0.034f, 0.042f) }
-                : new[] { new Vector2(0.056f, 0.085f), new Vector2(0.04f, 0.052f), new Vector2(0.029f, 0.032f), new Vector2(0.019f, 0.022f), new Vector2(0.025f, 0.027f), new Vector2(0.034f, 0.042f) };
-            FineLoft(at, r, 4, new[] { Swatch.Horse, Swatch.Horse, Swatch.Horse, Swatch.HorseDark, Swatch.FeltBlack }, true);
-        }
-
         static void FineHorseTrunk(Swatch blanket, Swatch dark, bool saddled)
         {
-            if (propHorse)
+            if (!propHorse) HorseBarrel();
+            else
             {
                 FineLoft(new[] { new Vector3(0f, 0.535f, -0.4f), new Vector3(0f, 0.515f, -0.2f), new Vector3(0f, 0.5f, 0.18f), new Vector3(0f, 0.54f, 0.35f) },
                     new[] { new Vector2(0.075f, 0.085f), new Vector2(0.127f, 0.135f), new Vector2(0.122f, 0.148f), new Vector2(0.06f, 0.095f) }, 8,
@@ -432,11 +414,6 @@ namespace AgeOfVillages.View
                 FineLoft(new[] { new Vector3(0f, 0.6f, -0.4f), new Vector3(0f, 0.45f, -0.51f), new Vector3(0f, 0.17f, -0.5f) },
                     new[] { new Vector2(0.024f, 0.028f), new Vector2(0.042f, 0.044f), new Vector2(0.012f, 0.016f) }, 5, new[] { Swatch.HorseDark, Swatch.HorseDark }, true);
             }
-            else FineLoft(new[] { new Vector3(0f, 0.535f, -0.4f), new Vector3(0f, 0.535f, -0.29f), new Vector3(0f, 0.505f, -0.1f), new Vector3(0f, 0.49f, 0.1f), new Vector3(0f, 0.51f, 0.26f), new Vector3(0f, 0.54f, 0.35f) },
-                new[] { new Vector2(0.075f, 0.085f), new Vector2(0.128f, 0.135f), new Vector2(0.122f, 0.132f), new Vector2(0.126f, 0.145f), new Vector2(0.112f, 0.15f), new Vector2(0.06f, 0.095f) }, 8,
-                new[] { Swatch.Horse, Swatch.Horse, Swatch.Horse, Swatch.Horse, Swatch.Horse }, true);
-            if (!propHorse) FineLoft(new[] { new Vector3(0f, 0.6f, -0.4f), new Vector3(0f, 0.55f, -0.49f), new Vector3(0f, 0.38f, -0.52f), new Vector3(0f, 0.17f, -0.5f) },
-                new[] { new Vector2(0.022f, 0.026f), new Vector2(0.034f, 0.036f), new Vector2(0.045f, 0.046f), new Vector2(0.012f, 0.016f) }, 5, new[] { Swatch.HorseDark, Swatch.HorseDark, Swatch.HorseDark }, true);
             // The blanket lies over the back and hangs down both flanks, rippling at its hems.
             int cols = Detail(9), rows = propHorse ? 7 : 11;
             var p = new Vector3[cols * rows]; var bands = new Swatch[rows - 1];
@@ -466,42 +443,18 @@ namespace AgeOfVillages.View
             f.Pop();
         }
 
-        static void FineHorseNeck()
+        // The neck and head of the one at the rail.
+        static void PropHorseNeck()
         {
-            if (propHorse)
-            {
-                FineLoft(new[] { new Vector3(0f, 0.53f, 0.25f), new Vector3(0f, 0.72f, 0.38f), new Vector3(0f, 0.87f, 0.45f) },
-                    new[] { new Vector2(0.078f, 0.14f), new Vector2(0.052f, 0.085f), new Vector2(0.04f, 0.05f) }, 6, new[] { Swatch.Horse, Swatch.Horse }, true);
-                FineLoft(new[] { new Vector3(0f, 0.865f, 0.41f), new Vector3(0f, 0.8f, 0.52f), new Vector3(0f, 0.7f, 0.62f), new Vector3(0f, 0.655f, 0.67f) },
-                    new[] { new Vector2(0.046f, 0.05f), new Vector2(0.046f, 0.064f), new Vector2(0.035f, 0.042f), new Vector2(0.028f, 0.03f) }, 5, new[] { Swatch.Horse, Swatch.Horse, Swatch.HorseDark }, true);
-                Tube(new[] { new Vector3(0.012f, 0.9f, 0.4f), new Vector3(0.03f, 0.79f, 0.31f), new Vector3(0.03f, 0.64f, 0.2f) }, new[] { 0.03f, 0.032f, 0.02f }, 6, One(Swatch.HorseDark), 2);
-                for (int side = -1; side <= 1; side += 2)
-                {
-                    var root = new Vector3(side * 0.03f, 0.885f, 0.41f); var tip = root + new Vector3(side * 0.014f, 0.075f, 0.012f); var lean = new Vector3(0.016f, 0f, 0f);
-                    f.Tri(root - lean, tip, root + lean, Swatch.HorseDark); f.Tri(root + lean, tip, root - lean, Swatch.Horse);
-                }
-                return;
-            }
-            FineLoft(new[] { new Vector3(0f, 0.53f, 0.25f), new Vector3(0f, 0.65f, 0.33f), new Vector3(0f, 0.78f, 0.41f), new Vector3(0f, 0.87f, 0.45f) },
-                new[] { new Vector2(0.078f, 0.14f), new Vector2(0.06f, 0.105f), new Vector2(0.046f, 0.075f), new Vector2(0.04f, 0.05f) }, 6, new[] { Swatch.Horse, Swatch.Horse, Swatch.Horse }, true);
-            FineLoft(new[] { new Vector3(0f, 0.865f, 0.41f), new Vector3(0f, 0.825f, 0.49f), new Vector3(0f, 0.75f, 0.575f), new Vector3(0f, 0.685f, 0.64f), new Vector3(0f, 0.655f, 0.67f) },
-                new[] { new Vector2(0.046f, 0.05f), new Vector2(0.05f, 0.07f), new Vector2(0.034f, 0.046f), new Vector2(0.035f, 0.04f), new Vector2(0.028f, 0.03f) }, 5, new[] { Swatch.Horse, Swatch.Horse, Swatch.HorseDark, Swatch.HorseDark }, true);
-            // The mane: locks falling to the near side, a forelock between the ears.
-            for (int i = 0; i < 6; i++)
-            {
-                float t = i / 5f;
-                var root = Vector3.Lerp(new Vector3(0f, 0.9f, 0.39f), new Vector3(0f, 0.665f, 0.2f), t);
-                Tube(new[] { root, root + new Vector3(0.05f, -0.035f, -0.015f), root + new Vector3(0.066f, -0.12f, 0.01f) }, new[] { 0.024f, 0.028f, 0.008f }, 6, One(Swatch.HorseDark), 2);
-            }
-            FineRod(new Vector3(0f, 0.905f, 0.42f), new Vector3(0.008f, 0.83f, 0.515f), 0.035f, 0.012f, Swatch.HorseDark);
+            FineLoft(new[] { new Vector3(0f, 0.53f, 0.25f), new Vector3(0f, 0.72f, 0.38f), new Vector3(0f, 0.87f, 0.45f) },
+                new[] { new Vector2(0.078f, 0.14f), new Vector2(0.052f, 0.085f), new Vector2(0.04f, 0.05f) }, 6, new[] { Swatch.Horse, Swatch.Horse }, true);
+            FineLoft(new[] { new Vector3(0f, 0.865f, 0.41f), new Vector3(0f, 0.8f, 0.52f), new Vector3(0f, 0.7f, 0.62f), new Vector3(0f, 0.655f, 0.67f) },
+                new[] { new Vector2(0.046f, 0.05f), new Vector2(0.046f, 0.064f), new Vector2(0.035f, 0.042f), new Vector2(0.028f, 0.03f) }, 5, new[] { Swatch.Horse, Swatch.Horse, Swatch.HorseDark }, true);
+            Tube(new[] { new Vector3(0.012f, 0.9f, 0.4f), new Vector3(0.03f, 0.79f, 0.31f), new Vector3(0.03f, 0.64f, 0.2f) }, new[] { 0.03f, 0.032f, 0.02f }, 6, One(Swatch.HorseDark), 2);
             for (int side = -1; side <= 1; side += 2)
             {
-                var root = new Vector3(side * 0.03f, 0.885f, 0.41f);
-                FineRod(root, root + new Vector3(side * 0.014f, 0.075f, 0.012f), 0.034f, 0.008f, Swatch.Horse);
-                f.Blob(new Vector3(side * 0.045f, 0.835f, 0.5f), Vector3.one * 0.011f, 6, 4, Swatch.FeltBlack);
-                // The bridle's cheek strap and the rein back to the hand.
-                FineRod(new Vector3(side * 0.05f, 0.87f, 0.445f), new Vector3(side * 0.04f, 0.71f, 0.61f), 0.012f, 0.012f, Swatch.TimberDark);
-                FineRod(new Vector3(side * 0.04f, 0.71f, 0.6f), new Vector3(side * 0.06f, 0.73f, 0.24f), 0.011f, 0.011f, Swatch.TimberDark);
+                var root = new Vector3(side * 0.03f, 0.885f, 0.41f); var tip = root + new Vector3(side * 0.014f, 0.075f, 0.012f); var lean = new Vector3(0.016f, 0f, 0f);
+                f.Tri(root - lean, tip, root + lean, Swatch.HorseDark); f.Tri(root + lean, tip, root - lean, Swatch.Horse);
             }
         }
     }

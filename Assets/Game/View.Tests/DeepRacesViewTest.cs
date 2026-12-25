@@ -132,6 +132,13 @@ namespace AgeOfVillages.View.Tests
             yield return Shot("ancient-grid");
             var view = Object.FindAnyObjectByType<DeepRacesView>();
             Assert.Greater(view.LinksDrawn, 2);
+            int most = StreamDeep.Rules(runner.Match.Defs).grid.sparkMost;
+            foreach (var a in s.Buildings)
+            {
+                int linked = s.Buildings.Count(b => StreamAncients.Linked(s, runner.Match.Defs, a, b));
+                view.Wired.TryGetValue(a.Id, out int drawn);
+                Assert.AreEqual(Mathf.Min(linked, most), Mathf.Min(drawn, most), "a building shows a link for each spark its soldiers carry");
+            }
             for (int i = 0; i < 3000 && s.HouseRules.Deep.Zaps.Count(z => z.Tick >= s.Tick - 1) == 0; i++) runner.DebugFastForward(1);
             var zap = s.HouseRules.Deep.Zaps.Last();
             LookAt(zap.From, 13f);

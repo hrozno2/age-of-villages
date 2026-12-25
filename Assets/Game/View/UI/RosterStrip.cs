@@ -27,8 +27,8 @@ namespace AgeOfVillages.View
 
         sealed class Tile
         {
-            // The tick its need and can-buy mark were last read on (they are read on every fifth tick, once).
-            public int NeedTick = -1, CanBuyTick = -1;
+            // The turn of five ticks its need was last read in, and the tick its can-buy mark was (read on every fifth, once).
+            public int NeedTurn = -1, CanBuyTick = -1;
             public Button Box;
             public HeroPortrait Portrait;
             public VisualElement Fill, Ticks;
@@ -210,7 +210,7 @@ namespace AgeOfVillages.View
         /// <summary>True when the hero's purse covers the next item its build wants (and the town makes items).</summary>
         public static bool CanBuy(MatchState s, GameDefs d, HeroState h)
         {
-            if (h == null || d.shop == null || s.Shop == null) return false;
+            if (h == null || d.shop == null || s.Shop == null || h.Purse <= 0) return false; // an empty purse (always, in the core game) buys nothing
             int next = ShopSystem.NextWanted(s, d, h, false);
             if (next < 0) return false;
             return (long)h.Purse >= ShopSystem.Price(d, ShopSystem.Of(s, h.Owner), next);
@@ -279,8 +279,9 @@ namespace AgeOfVillages.View
         {
             var s = m.State; var d = m.Defs;
             t.Need.EnableInClassList("hidden", BuildBoard.On(s, d) && BuildBoard.BuildOf(s, h.Owner) < 0); // the core game: first the play style, then what it wants
-            if ((s.Tick % 5 != 0 || s.Tick == t.NeedTick) && !t.Fresh && t.NeedKey >= 0) return;
-            t.NeedTick = s.Tick;
+            int turn = (s.Tick + h.Slot) / 5; // one hero a tick, not all five in one frame
+            if (turn == t.NeedTurn && !t.Fresh && t.NeedKey >= 0) return;
+            t.NeedTurn = turn;
             var n = HeroNeeds.Of(s, d, h);
             int key = n.Key;
             var hr = d.hud;
@@ -298,6 +299,7 @@ namespace AgeOfVillages.View
             }
             bool flashing = s.Tick < t.MetUntil;
             string text, why = "", verb = "";
+            int coming = -1; // the core game: the item on its way to the hero
             if (flashing)
             {
                 text = "Done: " + HeroNeeds.Label(s, d, t.Open);
@@ -305,8 +307,9 @@ namespace AgeOfVillages.View
             }
             else if (n.Kind == NeedKind.None)
             {
-                text = "All set";
-                SetIcon(t, "check", null);
+                text = HeroNeeds.Coming(s, d, h, out coming);
+                if (coming < 0) text = "All set";
+                SetIcon(t, coming < 0 ? "check" : CoreShop.Glyph(d.shop.items[coming]), null);
                 if (TownPlanLines.QuestRow(s, d, h, out string quest)) { text = quest; SetIcon(t, "quest", null); } // loop-town: the sidequest
             }
             else
@@ -322,7 +325,7 @@ namespace AgeOfVillages.View
             if (why != t.WhyShown) { t.NeedWhy.text = why; t.WhyShown = why; }
             t.NeedWhy.EnableInClassList("hidden", why.Length == 0);
             t.Need.EnableInClassList("roster-need--met", flashing);
-            t.Need.EnableInClassList("roster-need--none", !flashing && n.Kind == NeedKind.None);
+            t.Need.EnableInClassList("roster-need--none", !flashing && n.Kind == NeedKind.None && coming < 0);
             t.Need.EnableInClassList("roster-need--blocked", why.Length > 0);
             var label = t.NeedButton.Q<Label>();
             if (label.text != verb) label.text = verb;
@@ -378,7 +381,12 @@ namespace AgeOfVillages.View
         CardInfo NeedCard(Tile t)
         {
             var m = runner != null ? runner.Match : null;
-            if (m != null && t.Open.Kind == NeedKind.None) return TownPlanLines.QuestCard(m.State, m.Defs, Teams.At(m.State, runner.HumanPlayer, System.Array.IndexOf(tiles, t))); // loop-town
+            if (m != null && t.Open.Kind == NeedKind.None)
+            {
+                var idle = Teams.At(m.State, runner.HumanPlayer, System.Array.IndexOf(tiles, t));
+                HeroNeeds.Coming(m.State, m.Defs, idle, out int coming);
+                return coming >= 0 ? GameCards.ForItem(m.State, m.Defs, runner.HumanPlayer, coming) : TownPlanLines.QuestCard(m.State, m.Defs, idle); // loop-town
+            }
             if (m == null || t.Open.Kind == NeedKind.None) return null;
             var c = GameCards.ForNeed(m.State, m.Defs, runner.HumanPlayer, t.Open);
             var h = Teams.At(m.State, runner.HumanPlayer, System.Array.IndexOf(tiles, t));
@@ -414,6 +422,7 @@ namespace AgeOfVillages.View
                     int item = HeroNeeds.CraftStep(s, d, player, n.Subject);
                     if (item < 0) return;
                     var it = d.shop.items[item];
+                    if (why.Length > 0 && StreamItems.On(d)) return; // the row says why
                     if (why.Length > 0) { ResourceWarning.Report("the " + it.Label, it.costWood, 0, it.costGold); return; }
                     runner.Enqueue(new QueueCraft { Player = player, Item = item });
                     break;
@@ -446,13 +455,16 @@ namespace AgeOfVillages.View
             var c = new CardInfo { Title = def.name, IconClass = HudArt.Portrait(d, h.Def) };
             if (Stream.On(s)) c.Effects.Add(HudArt.RoleWords(d, h.Def)); // the core screen's squares show no role
             c.Effects.Add(HeroNames.Lane(s.Map, h.Lane, plan != null && plan.Roams) + ", level " + h.Level);
-            c.Effects.Add(HeroPanel.Intent(h) + (unit != null ? ", " + unit.Hp + " of " + unit.MaxHp + " health" : ""));
+            c.Effects.Add(Stream.On(s) ? HeroDoing.Line(s, d, h) : HeroPanel.Intent(h));
+            if (unit != null) c.Effects.Add(unit.Hp + " of " + unit.MaxHp + " health");
             if (def.ability != null && plan != null)
                 c.Effects.Add(def.ability.name + (unit == null ? "" : plan.AbilityCooldown <= 0 ? ": ready" : ": ready in " + HudArt.Seconds(plan.AbilityCooldown) + " s"));
-            c.Effects.Add("Next item: " + (Stream.On(s) ? NextName(d, ShopSystem.NextWanted(s, d, h, false)) : NextItem(s, d, h, h.Purse / 1000) + " gold"));
+            string coming = HeroNeeds.Coming(s, d, h, out _);
+            c.Effects.Add(coming.Length > 0 ? coming : "Next item: " + (Stream.On(s) ? NextName(d, ShopSystem.NextWanted(s, d, h, false)) : NextItem(s, d, h, h.Purse / 1000) + " gold"));
             var t = slot < tiles.Length ? tiles[slot] : null;
             if (t != null && t.Asks) c.Needs.Add(Stream.On(s) ? "Choose your play style first" : "Asks which build to play");
-            if (t != null && t.NeedKey > 0) c.Needs.Add("Wants: " + HeroNeeds.Label(s, d, t.Open) + (t.WhyShown.Length > 0 ? " (" + t.WhyShown + ")" : ""));
+            string wants = t != null && t.NeedKey > 0 ? HeroNeeds.Label(s, d, t.Open) : "";
+            if (wants.Length > 0) c.Needs.Add(char.ToUpperInvariant(wants[0]) + wants.Substring(1) + (t.WhyShown.Length > 0 ? " (" + t.WhyShown + ")" : ""));
             c.Hint = "Click for the full card. Space goes to the next hero.";
             return c;
         }
@@ -533,6 +545,7 @@ namespace AgeOfVillages.View
                 t.NeedButton.AddToClassList("roster-need__button");
                 HudArt.Text("", "bar-trade__text", t.NeedButton);
                 t.Need.Add(t.NeedButton);
+                if (Stream.On(m.State)) t.NeedWhy.BringToFront(); // the core game: a line of its own under the row
                 var tile = t;
                 HoverCard.Attach(t.Need, () => NeedCard(tile));
                 HoverCard.Attach(t.Box, () => FaceCard(pick));

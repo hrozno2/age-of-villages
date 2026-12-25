@@ -105,7 +105,6 @@ namespace AgeOfVillages.View.Cine
         VisualElement hudRoot;
         CineOverlay overlay;
         CineGrade grade;
-        AudioSource audioSource;
         CineMoments moments;
         CineReplay replay;
         BuildingViews buildings;
@@ -113,7 +112,7 @@ namespace AgeOfVillages.View.Cine
         // A replay plays: the scene's heroA and heroB are the replay's two framed figures, and its pace is the shots'.
         bool replayOn;
         float replayRate = 1f, clearYaw;
-        Sound duelShot;
+        Sound? duelShot;
         // The showdown: a stand-in for the fallen hall, up again until the blow; null when no hall fell.
         BuildingView hallAgain;
         bool hallFell;
@@ -196,10 +195,6 @@ namespace AgeOfVillages.View.Cine
                 buildings = runner.GetComponent<BuildingViews>();
                 effects = runner.GetComponent<CombatEffects>();
             }
-            audioSource = gameObject.AddComponent<AudioSource>();
-            audioSource.playOnAwake = false;
-            audioSource.spatialBlend = 0f;
-            audioSource.ignoreListenerPause = true;
         }
 
         void OnEnable()
@@ -412,7 +407,7 @@ namespace AgeOfVillages.View.Cine
             Token("duelTitle", text.duelTitle);
             Token("duelEnd", text.duelEnd.Replace("{heroA}", MatchEvents.HeroName(m.Defs, s.Heroes[heroA].Def)));
             var audio = runner.GetComponent<MatchAudio>();
-            duelShot = audio != null && audio.Events != null ? audio.Events.WeaponOf(UnitStats.Of(s, m.Defs, a)) : Sound.ShotPistol;
+            duelShot = audio != null && audio.Events != null ? audio.Events.WeaponOf(UnitStats.Of(s, m.Defs, a), RaceSystem.Def(s, m.Defs, a.Owner)?.id == "orc") : null;
             return StartReplay("duel");
         }
 
@@ -811,7 +806,7 @@ namespace AgeOfVillages.View.Cine
             }
             switch (sh.fx)
             {
-                case "bell": if (audioSource != null) audioSource.PlayOneShot(CineBell.Clip, 0.9f); break;
+                case "bell": if (AudioEngine.Instance != null && !AudioEngine.Instance.InSilence) Sfx.Play(Sound.HighNoonBell); break; // not while the match's own toll
                 case "flash": flashT = 0f; break;
                 case "shake": shakeT = 0f; break;
                 case "silence":
@@ -909,7 +904,7 @@ namespace AgeOfVillages.View.Cine
                 {
                     blowShown = true;
                     if (scene.id == "showdown") { flashT = 0f; shakeT = 0f; if (hallAgain != null) hallAgain.Collapse(effects); }
-                    if (scene.id == "duel") Sfx.Play(duelShot);
+                    if (scene.id == "duel" && duelShot.HasValue) Sfx.Play(duelShot.Value);
                 }
             }
             if (returning)

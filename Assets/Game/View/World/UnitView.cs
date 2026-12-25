@@ -11,7 +11,7 @@ namespace AgeOfVillages.View
     /// Pure math on cached transforms each frame: nothing allocates. On the Low graphics level (or off screen) the
     /// figure is one mesh that only bobs and leans.
     /// </summary>
-    public sealed class UnitView : MonoBehaviour
+    public sealed partial class UnitView : MonoBehaviour
     {
         public int EntityId;
         public int Owner;
@@ -29,6 +29,7 @@ namespace AgeOfVillages.View
             get
             {
                 float h = Parts.Height;
+                if (style.Gait == Gait.Wheels) return transform.position + transform.rotation * Mouth;
                 if (style.Gait == Gait.Rider) return transform.position + transform.rotation * new Vector3(0.2f * h, 0.85f * h, 0.3f * h);
                 float side = style.Weapon == Weapon.TwoPistols && (shots & 1) == 1 ? -1f : 1f;
                 return transform.position + transform.rotation * new Vector3(0.17f * h * side, 0.5f * h, 0.42f * h);
@@ -146,7 +147,8 @@ namespace AgeOfVillages.View
             rigged = footLimbs != null;
             if (!rigged) return;
             Use(footLimbs);
-            if (legL != null) { legLRest = legL.localPosition; legRRest = legR.localPosition; }
+            if (legR != null) { legLRest = legL.localPosition; legRRest = legR.localPosition; } // an animal's left one is its tail
+            if (style.Gait == Gait.Wheels) FindWheels();
         }
 
         // Moves the limbs of this set from now on (the figure on foot, or the one in the saddle).
@@ -264,7 +266,7 @@ namespace AgeOfVillages.View
             if (to == null) to = Parts.Body;
             sign.SetParent(to, false);
             float seat = Riding ? onFoot.Height * 0.12f : 0f;
-            sign.localPosition = !rigged ? new Vector3(0.3f, (hip ? 0.58f : 0.72f) + seat, hip ? -0.06f : 0.2f)
+            sign.localPosition = style.Gait == Gait.Wheels ? Mouth : !rigged ? new Vector3(0.3f, (hip ? 0.58f : 0.72f) + seat, hip ? -0.06f : 0.2f)
                 : hip ? new Vector3(0.26f, 0.02f, -0.09f) : new Vector3(0.05f, -0.12f, 0.2f);
         }
 
@@ -274,6 +276,20 @@ namespace AgeOfVillages.View
             Previous = Current;
             Current = WorldGround.On(at);
         }
+
+        Vector3 off;
+        float offLeft;
+
+        /// <summary>Drawn walking from here to where the rules already have it, after waiting this long (seconds): a soldier off a train.</summary>
+        public void ComeFrom(Vector3 at, float wait)
+        {
+            off = at - Current;
+            offLeft = off.magnitude + wait * OffPace;
+            lastPos = at;
+            yaw = Mathf.Atan2(-off.x, -off.z) * Mathf.Rad2Deg;
+        }
+
+        const float OffPace = 3f;
 
         /// <summary>Called per tick with how long until the unit's next blow (seconds), or a negative value when it has no target.</summary>
         public void WindUp(float seconds)
@@ -332,6 +348,7 @@ namespace AgeOfVillages.View
             nextAttackAt = -1f;
             aim = 0f; speed = 0f; yawVel = 0f;
             Stunned = false;
+            if (style.Gait == Gait.Wheels) Mend();
             at = WorldGround.On(at);
             Previous = Current = lastPos = at;
             transform.localPosition = at;
@@ -372,12 +389,14 @@ namespace AgeOfVillages.View
             StepMark();
 
             var pos = Vector3.Lerp(Previous, Current, alpha);
+            if (offLeft > 0f) { pos += Vector3.ClampMagnitude(off, offLeft); offLeft -= OffPace * dt; }
             float dx = pos.x - lastPos.x, dz = pos.z - lastPos.z;
             float moved = Mathf.Sqrt(dx * dx + dz * dz);
             if (moved > 2f) moved = 0f; // a teleport (respawn), not a stride
             lastPos = pos;
             if (dt > 1e-5f) speed = Mathf.Lerp(speed, Mathf.Min(moved / dt, 6f), 1f - Mathf.Exp(-dt * 10f));
             var move = Current - Previous;
+            if (offLeft > 0f) move = -off;
             move.y = 0f;
             bool moving = move.sqrMagnitude > 1e-6f;
 
@@ -416,6 +435,7 @@ namespace AgeOfVillages.View
             float run = Mathf.Clamp01((speed - 1.7f) / 0.8f);
             float before = phase;
             phase += moved / style.Stride * (Mathf.PI * 2f);
+            if (style.Gait == Gait.Wheels) { Roll(now, before, walk); return; }
 
             if (limbs == null || (cull != null && !cull.isVisible))
             {
@@ -657,6 +677,7 @@ namespace AgeOfVillages.View
 
         void Quadruped(float now, float walk)
         {
+            if (upper != null) { Beast(now, walk); return; } // see UnitView.Beast.cs
             float s = Mathf.Sin(phase);
             float h = Parts.Height;
             // A trot: diagonal pairs together.
@@ -683,6 +704,7 @@ namespace AgeOfVillages.View
 
         void RenderDeath(float now)
         {
+            if (style.Gait == Gait.Wheels) { RenderWreck(now); return; }
             float t = now - dyingSince;
             if (Ghost) t = Mathf.Min(t, 2.1f); // a replay's figure lies where it fell
             if (t > 3f) { Destroy(gameObject); return; }
@@ -696,7 +718,8 @@ namespace AgeOfVillages.View
             Parts.Body.localRotation = Quaternion.Euler(fallPitch * k, 0f, fallRoll * k);
             Parts.Body.localPosition = new Vector3(0f, -gone * Parts.Height * 0.45f, 0f);
             Parts.Body.localScale = Vector3.one * (1f - gone * 0.4f);
-            if (limbs != null)
+            if (limbs != null && upper != null && style.Gait == Gait.Quadruped) Slump(k);
+            else if (limbs != null)
             {
                 if (armL != null) armL.localRotation = Quaternion.Euler(-30f * e, 0f, -55f * e);
                 if (armR != null) armR.localRotation = Quaternion.Euler(-40f * e, 0f, 60f * e);
