@@ -84,14 +84,13 @@ namespace AgeOfVillages.View
                 if (normal) EventFeed.Post(NewsKind.Brass, "goal", Goal(m.State, runner.HumanPlayer), null, null, "icon-i-lead"); // a lesson and a battle say their own
             }
             row.EnableInClassList("hidden", m.State.Winner != Winner.None);
-            OwnWill(m.State);
+            if (ownWillDue && m.State.Tick >= OwnWillTick && !Voice.Attacked) OwnWill(m.State);
             Say(m);
             ShowLog();
         }
 
         void OwnWill(MatchState s)
         {
-            if (!ownWillDue || s.Tick < OwnWillTick || Voice.Attacked) return;
             ownWillDue = false;
             if (!Application.isBatchMode) PlayerPrefs.SetInt(OwnWillKey, 1);
             int until = s.Tick + OwnWillFor;

@@ -57,11 +57,17 @@ namespace AgeOfVillages.View
                 foreach (var u in s.Units)
                     if (u.Owner == me && !u.IsHero && u.Hp > 0 && Defence.InZone(s, d, b.Owner, u.Pos)) { MarkedHall = b.Id; break; }
                 if (MarkedHall == 0) continue;
-                int from = s.Tick;
-                if (!saidBurn) MatchEvents.Current.Post(new MatchEvent { Kind = MatchEventKind.InTheirTown, Side = me, HeroDef = -1, At = WorldSpace.FootprintCenter(b.Origin, d.buildings[hall].width, d.buildings[hall].height), Still = () => MarkedHall != 0 && s.Tick - from < 300 });
+                if (!saidBurn) SayBurn(s, WorldSpace.FootprintCenter(b.Origin, d.buildings[hall].width, d.buildings[hall].height), me);
                 saidBurn = true;
                 return;
             }
+        }
+
+        // For itself, so that what it remembers is not made anew every tick.
+        static void SayBurn(MatchState s, UnityEngine.Vector3 at, int me)
+        {
+            int from = s.Tick;
+            MatchEvents.Current.Post(new MatchEvent { Kind = MatchEventKind.InTheirTown, Side = me, HeroDef = -1, At = at, Still = () => MarkedHall != 0 && s.Tick - from < 300 });
         }
 
         // One line when the soldiers of a trail start somewhere else than before.

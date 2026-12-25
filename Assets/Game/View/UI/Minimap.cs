@@ -804,7 +804,7 @@ namespace AgeOfVillages.View
                 glyphs.Add(head);
                 int hero = heads.Count;
                 heads.Add(head);
-                Says(head, () => (heads[hero].ClassListContains("ally") ? "Your hero: " : "Enemy hero: ") + MatchEvents.HeroName(runner.Match.Defs, runner.Match.State.Heroes[hero].Def));
+                Says(head, () => MatchEvents.Whose(runner.Match.Defs, runner.Match.State.Heroes[hero].Def, runner.Match.State.Heroes[hero].Owner, runner.HumanPlayer));
                 headFace.Add(null);
                 headAt.Add(Vector3.zero);
                 headSeen.Add(false);
