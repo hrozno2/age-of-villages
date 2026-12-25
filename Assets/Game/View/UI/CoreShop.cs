@@ -67,7 +67,7 @@ namespace AgeOfVillages.View
             prices = new int[d.shop.items.Count];
             wanted = new bool[prices.Length];
             var row = HudArt.Box("core-shop", into);
-            var list = HudArt.Box("core-shop__shelves", row);
+            var list = HudArt.Box("core-shop__shelves", row, "shop-list");
             page = HudArt.Box("core-shop__page", row, "shop-page");
             first = HudArt.Box("core-shop__best", list, "shop-best");
             style = StreamControls.Small(first, "shop-pick-style", "Choose your play style", () => BuildBoardHud.SetOpen(true));

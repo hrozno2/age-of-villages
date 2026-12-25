@@ -9,7 +9,7 @@
 .hud--core #roster-mount > .roster-header__discount { display: none; }
 
 /* ---------- The heroes: five squares over the minimap ---------- */
-.hud--core .region.team-column { left: 4px; top: auto; bottom: 268px; width: 260px; height: 78px; }
+.hud--core .region.team-column { left: 4px; top: auto; bottom: 268px; width: 330px; height: 78px; }
 .hud--core #team-column > .roster-mount {
     height: auto;
     padding: 0;
@@ -22,8 +22,8 @@
 .hud--core #roster-mount .roster-tile,
 .hud--core #roster-mount .roster-tile.selected,
 .hud--core #roster-mount .roster-tile.roster-tile--can-buy {
-    width: 49px;
-    height: 76px;
+    width: 63px; /* as wide as the longest name under it */
+    height: 78px;
     flex-direction: column;
     align-items: stretch;
     justify-content: flex-start;
@@ -36,14 +36,14 @@
 }
 .hud--core #roster-mount .roster-tile:hover { background-color: #3B2415; }
 .hud--core #roster-mount .roster-tile.selected { background-color: #5A3A1E; }
-.hud--core #roster-mount .roster-tile .portrait { width: 45px; height: 45px; margin: 0; border-width: 0; border-radius: 1px; }
+.hud--core #roster-mount .roster-tile .portrait { width: 45px; height: 45px; margin: 0; align-self: center; border-width: 0; border-radius: 1px; }
 .hud--core #roster-mount .roster-tile.selected .portrait { border-width: 2px; border-color: #F3D891; }
 .hud--core #roster-mount .portrait__well { border-radius: 1px; }
 .hud--core #roster-mount .portrait__role { display: none; }
 .hud--core #roster-mount .portrait__level { right: 1px; bottom: 1px; min-width: 14px; height: 14px; padding: 0 2px; font-size: 11px; }
 .hud--core #roster-mount .roster-tile__body { flex-grow: 0; padding: 2px 1px 0 1px; }
 .hud--core #roster-mount .roster-tile__top { position: absolute; right: 1px; top: -44px; height: 14px; margin: 0; }
-.hud--core #roster-mount .roster-tile__hero { margin: 1px -1px 0 -1px; padding: 0; font-size: 10px; -unity-text-align: middle-center; white-space: nowrap; overflow: visible; color: var(--text-bright); }
+.hud--core #roster-mount .roster-tile__hero { margin: 1px -2px 0 -2px; padding: 0; font-size: 13px; -unity-font-style: normal; -unity-text-align: middle-center; white-space: nowrap; overflow: visible; color: var(--text-bright); }
 .hud--core #roster-mount .roster-tile__role,
 .hud--core #roster-mount .roster-doing,
 .hud--core #roster-mount .roster-said { display: none; }
@@ -102,7 +102,7 @@
 .core-item:hover { background-color: #3B2415; }
 .core-item--picked { border-width: 2px; border-color: #FFFFFF; background-color: #4A2D1A; }
 .core-item--wanted { background-color: #24361A; }
-.core-item__not { display: none; margin: 0; padding: 0; font-size: 11px; color: #CDB68F; }
+.core-item__not { display: none; margin: 0; padding: 0; font-size: 13px; color: #CDB68F; }
 .core-item--off .core-item__not { display: flex; }
 .core-item--off .core-item__price { display: none; }
 .core-item__icon { width: 30px; height: 30px; }
