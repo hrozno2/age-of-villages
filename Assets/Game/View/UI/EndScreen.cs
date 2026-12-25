@@ -81,8 +81,9 @@ namespace AgeOfVillages.View
             }
             column.Add(MenuButton("pause-resume", "Resume", Resume, true));
             bool lesson = runner != null && runner.Mission != null; // a lesson is not saved, only left or played again
-            if (!lesson) column.Add(MenuButton("pause-save", "Save", SaveQuick, false));
-            if (!lesson) column.Add(MenuButton("pause-load", "Load", ShowLoadList, false));
+            bool saves = !lesson && (runner == null || !runner.Lan); // nor is a LAN match
+            if (saves) column.Add(MenuButton("pause-save", "Save", SaveQuick, false));
+            if (saves) column.Add(MenuButton("pause-load", "Load", ShowLoadList, false));
             column.Add(MenuButton("pause-settings", "Settings", ShowSettings, false));
             column.Add(MenuButton("pause-bug", "Report a bug", () => BugReport.Open(runner), false));
             column.Add(MenuButton("pause-sendlog", "Send this match to the makers", SendLog, false));
@@ -164,7 +165,7 @@ namespace AgeOfVillages.View
             pauseMenu = root.Q("pause-menu");
             pauseMenu.Clear();
             var menu = Card(pauseMenu, "pause-card");
-            var heading = new Label("Paused");
+            var heading = new Label(runner.Lan ? "The match goes on" : "Paused");
             heading.AddToClassList("end-card__title");
             heading.AddToClassList("pause-card__title");
             menu.Add(heading);
@@ -326,7 +327,8 @@ namespace AgeOfVillages.View
 
         void PlayAgain()
         {
-            runner.Restart();
+            if (runner.Lan) MatchLaunch.ToLan(); // with the same people
+            else runner.Restart();
         }
 
         static void Quit()

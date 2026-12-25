@@ -8,7 +8,7 @@ namespace AgeOfVillages.Sim.Tests
     /// <summary>The end page's counts and picks (MatchStats, MatchRecap): they agree with the match, survive a save and tell only what is so.</summary>
     public class MatchRecapTests
     {
-        static MatchSession Bots(int seed) { return new MatchSession(MapLayout.Badlands, seed, 5, 0, TestWorld.LoadDefs(), houseRules: "stream") { BotPlaysHuman = true }; }
+        static MatchSession Bots(int seed, params string[] races) { return new MatchSession(MapLayout.Badlands, seed, 5, 0, TestWorld.LoadDefs(), races: races.Length == 0 ? null : races, houseRules: "stream") { BotPlaysHuman = true }; }
 
         // A core match in which nobody builds or orders anything.
         static Match Quiet() { return new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.Badlands, 1), Seed = 1, TeamSize = 5, HouseRules = "stream" }, TestWorld.LoadDefs()); }
@@ -17,10 +17,12 @@ namespace AgeOfVillages.Sim.Tests
 
         static List<TipKind> Tips(Match m) { return MatchRecap.Tips(m.State, m.Defs, 0).ConvertAll(t => t.Kind); }
 
-        [Test]
-        public void TheCountsAgreeWithTheMatch()
+        // Glacian soldiers go under the ice the moment they leave their building.
+        [TestCase]
+        [TestCase("ancient_elf", "glacian")]
+        public void TheCountsAgreeWithTheMatch(params string[] races)
         {
-            var m = Bots(3);
+            var m = Bots(3, races);
             var s = m.Match.State; var d = m.Match.Defs;
             var seen = new HashSet<int>();
             var sent = new int[2];
@@ -34,7 +36,7 @@ namespace AgeOfVillages.Sim.Tests
                 var standing = s.Buildings.ToList();
                 var heroes = s.Units.Where(u => u.IsHero).ToList();
                 m.Step();
-                foreach (var u in s.Units) if (!u.IsHero && u.Owner < 2 && seen.Add(u.Id)) sent[u.Owner]++;
+                foreach (var u in s.Units.Concat(s.HouseRules.Deep.Sides.SelectMany(x => x.Under))) if (!u.IsHero && u.Owner >= 0 && u.Owner < 2 && seen.Add(u.Id)) sent[u.Owner]++;
                 foreach (var u in heroes) heroesLost[u.Owner] += Math.Max(0, health[u.Id] - Math.Max(0, u.Hp));
                 foreach (var b in standing) buildingsLost[b.Owner] += Math.Max(0, health[b.Id] - Math.Max(0, b.Hp));
             }

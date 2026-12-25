@@ -11,6 +11,7 @@ namespace AgeOfVillages.Sim
         {
             var hall = TownTech.HallOf(s, d, player);
             int tier = TownTech.HallTier(s, player) + 1;
+            s.Tech.Players[player].HallWaits = false;
             Start(s, hall, TechJob.Tier, tier, TownTech.TierPrice(d, tier));
         }
 

@@ -11,7 +11,7 @@ One match proves nothing: which hero finishes a build depends on how that match 
 
 1. State the target as a number before running anything (for example: easy wins 25 to 35% against normal). When the request has no number ("a bit stronger"), pick one, say it is your pick, and carry on.
 2. Before: `BAL_SEEDS=60 BAL_SWAP=1 BAL_THREADS=6 bash Tools/balance.sh` with `BAL_P0`/`BAL_P1` for bot levels and `BAL_LAYOUT` for the map.
-3. Try the change without editing data: `BAL_SET="qa.levels[easy].soldiersFromTicks=1500"` (several joined with `;`).
+3. Try the change without editing data: `BAL_SET="qa.levels[easy].soldierEvery=1500"` (several joined with `;`).
 4. Change ONE thing per variant. A variant that changes three things cannot say which one mattered.
 5. Edit the data file only for a variant the table supports, rerun the pinned test and `BalanceTests`, and put both numbers in the commit message.
 

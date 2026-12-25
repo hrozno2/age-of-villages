@@ -72,8 +72,9 @@ namespace AgeOfVillages.View
             stage = new GameObject("Hero shot");
             stage.transform.SetParent(transform, false);
             var art = ViewArt.Require();
-            // Not the last match's people and build.
+            // Not the last match's people, build and seat.
             PlaceholderModels.SetRaces(null);
+            PlaceholderModels.SetViewer(0);
             for (int p = 0; p < Sim.Sides.MaxSeats; p++) PlaceholderModels.SetBoardLook(p, null);
 
             rng.Next(4); // the old backdrop draw, kept so the rest of a seed's shot stays as it was

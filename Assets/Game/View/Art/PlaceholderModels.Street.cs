@@ -17,7 +17,7 @@ namespace AgeOfVillages.View
             Frame(new Vector3(0, b, 0.32f), 1.7f, 1.04f, 1.08f, Swatch.TimberDark);
             Lean(-0.92f, 0.92f, -0.3f, b + 1.32f, 0.92f, b + 1.02f, Swatch.Shingle);
             body.Block(new Vector3(0, b + 1.04f, fz - 0.04f), new Vector3(1.78f, 0.36f, 0.08f), Swatch.Timber);
-            Sign(new Vector3(-0.3f, b + 1.07f, fz - 0.1f), 1.12f, 0.28f, "TRADE", team);
+            Sign(new Vector3(-0.35f, b + 1.07f, fz - 0.1f), 1.04f, 0.28f, "HERO SHOP", team);
             body.Block(new Vector3(0, b + 1.38f, fz - 0.06f), new Vector3(1.86f, 0.06f, 0.15f), Swatch.TimberDark);
             Opening(-0.02f, b, fz, 0.36f, 0.66f, Swatch.TimberDark, Swatch.Plank);
             Opening(-0.54f, b + 0.24f, fz, 0.44f, 0.4f);
@@ -26,7 +26,7 @@ namespace AgeOfVillages.View
             for (int i = 0; i < 3; i++) Post(-0.84f + i * 0.84f, -0.7f, b, b + 0.78f, 0.055f, Swatch.TimberDark);
             Deck(0, -0.6f, 1.82f, 0.72f, b, 8);
             // The sign: a hat as wide as a door, the band in the side's colour.
-            var hat = new Vector3(0.48f, b + 1.44f, fz - 0.02f);
+            var hat = new Vector3(0.6f, b + 1.44f, fz + 0.04f);
             body.Cylinder(hat, 0.42f, 0.44f, 0.05f, 12, Swatch.Leather, Swatch.Leather);
             body.Cylinder(hat + Vector3.up * 0.05f, 0.24f, 0.24f, 0.08f, 12, team, team, false);
             body.Cylinder(hat + Vector3.up * 0.13f, 0.24f, 0.18f, 0.22f, 12, Swatch.Leather, Swatch.Felt);
