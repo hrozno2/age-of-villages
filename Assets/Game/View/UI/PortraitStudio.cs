@@ -85,9 +85,9 @@ namespace AgeOfVillages.View
                 one.transform.SetParent(all.transform, false);
                 one.transform.localRotation = Quaternion.Euler(0f, -32f, 0f);
                 var size = Bounds(one).size;
-                x += size.x * 0.46f; // they stand close, a shoulder before the next
+                x += size.x * 0.38f; // they stand close, a shoulder before the next
                 one.transform.localPosition = new Vector3(x, 0f, i == 1 ? size.z * 0.5f : 0f);
-                x += size.x * 0.46f;
+                x += size.x * 0.38f;
             }
             return all;
         }
@@ -189,7 +189,7 @@ namespace AgeOfVillages.View
                 if (job.Group != null)
                 {
                     look = whole.center;
-                    away = whole.extents.z + 1.06f * Mathf.Max(whole.extents.y, whole.extents.x * job.Height / job.Width) / Mathf.Tan(Fov * 0.5f * Mathf.Deg2Rad);
+                    away = whole.extents.z * 0.5f + 1.04f * Mathf.Max(whole.extents.y, whole.extents.x * job.Height / job.Width) / Mathf.Tan(Fov * 0.5f * Mathf.Deg2Rad);
                 }
                 var camGo = new GameObject("Portrait camera");
                 camGo.transform.SetParent(stage.transform, false);

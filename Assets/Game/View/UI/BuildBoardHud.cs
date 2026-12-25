@@ -190,7 +190,7 @@ namespace AgeOfVillages.View
             {
                 float x = 24 + i * 312;
                 var b = all[builds[i]];
-                var card = Card(s, d, b, "build-board-build-" + builds[i], x, 84, 288, 336, 126, Sentence(b));
+                var card = Card(s, d, b, "build-board-build-" + builds[i], x, 84, 288, 336, 154, Sentence(b));
                 StrongWeak(card, b);
                 land.Way(false, town, new Vector2(480 + (i - 1) * 170, 462), new Vector2(x + 144, 410));
             }

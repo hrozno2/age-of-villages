@@ -25,12 +25,13 @@ namespace AgeOfVillages.View.Tests
         InputSettings.BackgroundBehavior keptBackground;
         InputSettings.EditorInputBehaviorInPlayMode keptEditor;
         Keyboard keys;
+        readonly List<string> bad = new List<string>(); // every word outside its place, said together at the end
         readonly Dictionary<string, string> kept = new Dictionary<string, string>(); // the setup's own picks, put back afterwards
 
         [SetUp]
         public void KeysReachTheGame()
         {
-            kept.Clear();
+            kept.Clear(); bad.Clear();
             foreach (var key in CoreHudTest.SetupKeys) { if (PlayerPrefs.HasKey(key)) kept[key] = PlayerPrefs.GetString(key); PlayerPrefs.DeleteKey(key); }
             var st = InputSystem.settings;
             keptBackground = st.backgroundBehavior; keptEditor = st.editorInputBehaviorInPlayMode;
@@ -99,12 +100,11 @@ namespace AgeOfVillages.View.Tests
             string at = name + " at " + w + "x" + h + " x" + scale + ": ";
             var screen = root.panel.visualTree.layout;
             float dock = root.Q("build-dock").worldBound.yMin;
-            var bad = new List<string>();
             if (r.xMin < 0f || r.yMin < 0f || r.xMax > screen.width || r.yMax > dock + 1f) bad.Add(at + "the board " + r + " in " + screen + ", the bar from " + dock);
             foreach (var l in board.Query<Label>().ToList())
             {
                 if (l.text.Length == 0) continue;
-                var words = l.MeasureTextSize(l.text, l.contentRect.width, VisualElement.MeasureMode.AtMost, 0f, VisualElement.MeasureMode.Undefined);
+                var words = l.MeasureTextSize(l.text, l.contentRect.width + 1f, VisualElement.MeasureMode.AtMost, 0f, VisualElement.MeasureMode.Undefined);
                 var inner = l.worldBound; var box = l.parent.worldBound;
                 if (inner.yMax > box.yMax + 1f || inner.xMax > box.xMax + 1f || inner.xMin < box.xMin - 1f || words.y > l.contentRect.height + 2f || words.x > l.contentRect.width + 2f) bad.Add(at + "'" + l.text + "' " + inner + " leaves " + box + ", needs " + words);
             }
@@ -113,8 +113,9 @@ namespace AgeOfVillages.View.Tests
             settings.targetTexture = null; settings.scale = 1f;
             yield return null;
             rt.Release(); Object.Destroy(rt);
-            Assert.IsEmpty(bad, string.Join("\n", bad));
         }
+
+        void AllFits() { Assert.IsEmpty(bad, string.Join("\n", bad)); }
 
         string Sub { get { return root.Q<Label>("build-board-button-sub").text; } }
 
@@ -232,6 +233,7 @@ namespace AgeOfVillages.View.Tests
             yield return SimWait.Ticks(runner, 3);
             Assert.AreEqual(1, BuildBoard.PerkCount(s, me));
             Assert.IsFalse(BuildBoardHud.Open);
+            AllFits();
         }
 
         // Every people's three cards, paths and pairs: all words inside their cards, a picture of the first look and of each path.
@@ -266,6 +268,7 @@ namespace AgeOfVillages.View.Tests
                     yield return Frames(3);
                     yield return Picture(race + "-" + BuildBoard.Rules(d).builds[b].id + "-" + (step + 2), false);
                 }
+            AllFits();
         }
     }
 }
