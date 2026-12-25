@@ -60,7 +60,8 @@ namespace AgeOfVillages.View.Updates
                 bool linux = e.Name == "pref";
                 var value = linux ? e : e.NextSibling;
                 string name = linux ? e.GetAttribute("name") : e.InnerText, kind = linux ? e.GetAttribute("type") : value.Name;
-                if (name.StartsWith("unity", StringComparison.OrdinalIgnoreCase) || name.StartsWith("Screenmanager", StringComparison.Ordinal)) continue;
+                if (name.StartsWith("unity", StringComparison.OrdinalIgnoreCase) || name.StartsWith("Screenmanager", StringComparison.Ordinal)
+                    || name.Contains(".unity.services.")) continue; // the last: the sign-in of 0.3.0 and before, "<project id>.default.unity.services..."
                 try
                 {
                     if (kind == "int" || kind == "integer") all[name] = int.Parse(value.InnerText, CultureInfo.InvariantCulture);
