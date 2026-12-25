@@ -31,6 +31,8 @@ namespace AgeOfVillages.Sim
         /// <summary>Ticks since the hero's mode last changed (scorer, Badlands dwell), capped at 10000.</summary>
         public int ModeTicks;
         public bool RecallArrive, HasWalk, Roams;
+        /// <summary>The core game: something stood in the straight way to WalkTo, and the hero is going round it.</summary>
+        public bool Round;
         public Vec2i WalkTo;
         /// <summary>wiring (see <see cref="KillCredit"/>): heroes killed and assisted, the hero index credited with its
         /// last death (-1 none), and per enemy hero index the last tick it hit this hero (-1 never).</summary>
@@ -291,6 +293,7 @@ namespace AgeOfVillages.Sim
                 h.Add(t.Kills); h.Add(t.Assists); h.Add(t.LastKiller);
                 h.Add(t.HitTick.Length); foreach (int k in t.HitTick) h.Add(k);
                 h.Add(t.Deaths);
+                if (Stream.On(s)) h.Add(t.Round);
             }
             foreach (var u in s.Units) h.Add(u.StunTicks);
             TeamComps.Checksum(s, ref h);
