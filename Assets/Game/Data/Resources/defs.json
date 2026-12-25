@@ -2725,10 +2725,10 @@
   },
   "qa": {
     "levels": [
-      { "id": "easy", "thinkEvery": 3, "soldiersFromTicks": 1500, "idleGold": 150, "pickDelayTicks": 600, "forgetsFeast": true, "ignoresAsks": false, "noWagon": false, "lateTech": false, "techReserve": 100 },
+      { "id": "easy", "soldierEvery": 2200 },
       { "id": "normal" },
-      { "id": "hard", "thinkEvery": 1, "soldiersFromTicks": 0, "idleGold": 0, "pickDelayTicks": -300, "forgetsFeast": false, "ignoresAsks": false, "noWagon": false, "lateTech": false, "techReserve": -50 },
-      { "id": "newplayer", "thinkEvery": 2, "soldiersFromTicks": 4800, "idleGold": 300, "pickDelayTicks": 1800, "forgetsFeast": true, "ignoresAsks": true, "noWagon": true, "lateTech": true, "techReserve": 0 }
+      { "id": "hard" },
+      { "id": "newplayer", "soldierEvery": 1100 }
     ]
   },
   "peoples": {
@@ -2967,6 +2967,7 @@
       "allTicks": 200,
       "allWaitTicks": 1200,
       "botAllFromTick": 3000,
+      "botHallPosts": [3, 6],
       "noonTicks": 4800,
       "upgrades": [
         {"id": "gunnery1", "name": "Gunnery I", "building": "university", "school": "", "unit": "", "stat": "towerDamage", "percent": 20, "costWood": 100, "costGold": 120, "ticks": 450, "needsLevel": 1, "after": "", "text": "Your towers hit harder: +20%"},

@@ -69,6 +69,7 @@ namespace AgeOfVillages.View
         {
             pan.Disable(); letters.Disable(); zoom.Disable(); point.Disable();
             if (runner != null) runner.MatchStarted -= FocusOnHome;
+            Cursor.lockState = CursorLockMode.None; // a film or a menu takes over: the pointer is free there
         }
 
         void OnDestroy()
@@ -133,6 +134,7 @@ namespace AgeOfVillages.View
 
         void LateUpdate()
         {
+            GameWindow.Pointer(runner);
             // Capped: the frame after a scene load can be seconds long, and one such frame of panning (a key still
             // held from the menu, the pointer resting on a screen edge) threw the view tens of tiles from the town.
             float dt = Mathf.Min(Time.unscaledDeltaTime, 0.1f);

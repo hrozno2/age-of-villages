@@ -63,8 +63,12 @@ namespace AgeOfVillages.View.Tests
             // At a tower he does not go under alone, with and without soldiers; and with nothing to do of his own.
             t.BlockedBy = s.Buildings.First(b => b.Owner == 1).Id; t.WalkTo = u.Pos;
             Says("Waiting for soldiers on the North trail: the tower is too strong alone.", HeroMode.Group);
-            t.FollowId = 987654;
+            var soldier = new Unit { Id = 987654, Owner = 0, Def = DefIndex.Unit(d, "deputy"), Lane = 0, Pos = u.Pos, Hp = 100, MaxHp = 100 };
+            s.Units.Add(soldier);
+            t.FollowId = soldier.Id;
             Says("With the soldiers on the North trail: the tower is too strong alone.", HeroMode.Group);
+            soldier.Pos = Half(2); // far away, on another trail
+            Says("On the way to the soldiers on the South trail.", HeroMode.Group);
             t.BlockedBy = 0; t.FollowId = Teams.At(s, 0, 1).UnitId;
             Says("Riding with the " + Short(m, 1) + ": no trail needs help now.", HeroMode.Group);
 

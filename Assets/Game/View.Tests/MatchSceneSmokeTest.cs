@@ -258,7 +258,7 @@ namespace AgeOfVillages.View.Tests
             StringAssert.StartsWith("No food", starving.text);
 
             var feeds = root.Q<Label>("feeds-value");
-            Assert.AreEqual("\u25BC feeds 0", feeds.text);
+            Assert.AreEqual("\u25BC 0", feeds.text);
             Assert.IsTrue(feeds.ClassListContains("bad"), "housing allows more people than the farms feed");
             Assert.AreEqual(DisplayStyle.Flex, feeds.resolvedStyle.display);
 

@@ -43,8 +43,11 @@ namespace AgeOfVillages.View
         /// <summary>Tutorial: the clock waits for the player's order. Unlike <see cref="Paused"/> the player may act.</summary>
         public bool Held;
         /// <summary>Holds the match. A LAN match is never held: the pause menu opens over a running game.</summary>
-        public bool Paused { get { return paused && !Lan; } set { paused = value; } }
+        public bool Paused { get { return Broken || (paused && !Lan); } set { paused = value; } }
         bool paused;
+        /// <summary>An error in the rules stopped the match in the middle of a tick: it cannot go on and is not saved any more
+        /// (<see cref="LoadingCard"/> tells the player).</summary>
+        public bool Broken { get; private set; }
 
         /// <summary>The player's fast setting: twice as many ticks a second, each the same tick. Never in a LAN match, a lesson or a cutscene.</summary>
         public bool Fast;
@@ -250,6 +253,7 @@ namespace AgeOfVillages.View
             autosaveDue = false;
             autosave = null; playedFrom = session.Match.State.Tick;
             TickAlpha = 0f;
+            Broken = false;
             Paused = false;
             Held = false;
         }
@@ -272,6 +276,7 @@ namespace AgeOfVillages.View
                 TickAlpha = 1f;
                 return;
             }
+            if (GameWindow.Away && !Lan && !Paused) OpenPauseMenu();
             // Paused: hold TickAlpha where it is, so moving units freeze in place instead of snapping ahead.
             if (Paused || Held) return;
             if (Lan && LanGame.Status != lanStatus) { lanStatus = LanGame.Status; if (!string.IsNullOrEmpty(lanStatus)) Notice?.Invoke(lanStatus); }
@@ -298,6 +303,12 @@ namespace AgeOfVillages.View
         {
             if (card == null) card = FindAnyObjectByType<LoadingCard>();
             return card != null && card.Shown;
+        }
+
+        static void OpenPauseMenu()
+        {
+            var screen = FindAnyObjectByType<EndScreen>();
+            if (screen != null) screen.OpenMenu();
         }
 
         // An autosave that fell due in a running frame waits for the next frame with no tick in it: the match stands still
@@ -332,8 +343,19 @@ namespace AgeOfVillages.View
             if (!Lan) Session.BotPlaysHuman = DebugBotPlaysHuman;
             long t0 = PerfProbe.Begin();
             bool wasOn = Match.State.Winner == Winner.None;
-            if (Lan) { if (!LanGame.TryStep(Session)) { PerfProbe.End(PerfProbe.Section.Sim, t0); return false; } }
-            else Session.Step();
+            try
+            {
+                if (Lan) { if (!LanGame.TryStep(Session)) { PerfProbe.End(PerfProbe.Section.Sim, t0); return false; } }
+                else Session.Step();
+            }
+            catch (Exception e) when (running)
+            {
+                // Tried again, the same tick would fail on every frame.
+                Broken = true;
+                Debug.LogException(e); // the match log takes it from there (OnUnityLog)
+                if (logFile != null) logFile.Flush();
+                return false;
+            }
             PerfProbe.End(PerfProbe.Section.Sim, t0);
             PerfProbe.EndNamed("sim", t0);
             if (Match.State.Tick % AutosaveTicks == 0 && Match.State.Winner == Winner.None)
@@ -371,6 +393,7 @@ namespace AgeOfVillages.View
         /// Soon: the file is written on another thread, so a running match does not stop for the disk (Update says if it could not).</summary>
         public bool Save(string slot, bool announce = true, bool soon = false)
         {
+            if (Broken) return false;
             if (Session == null || IsLoading) return false;
             if (Mission != null) return false; // a lesson is short and never writes over the player's saves
             if (Lan) { if (announce) Notice?.Invoke("A LAN match is not saved."); return false; }
@@ -380,6 +403,7 @@ namespace AgeOfVillages.View
             save.Extras["savedAt"] = DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture);
             save.Extras["game"] = Application.version;
             save.Extras["speed"] = DebugSpeed.ToString(CultureInfo.InvariantCulture);
+            if (Fast) save.Extras["fast"] = "1";
             var cam = FindAnyObjectByType<RtsCamera>();
             if (cam != null)
                 save.Extras["camera"] = string.Join(",", F(cam.Focus.x), F(cam.Focus.z), F(cam.Height));
@@ -579,6 +603,7 @@ namespace AgeOfVillages.View
         // After a load: the save's speed and camera, then "Loaded".
         void Loaded(SaveFile save, string recovered)
         {
+            Fast = save.Extra("fast") != null;
             if (int.TryParse(save.Extra("speed"), NumberStyles.Integer, CultureInfo.InvariantCulture, out var speed)) DebugSpeed = Mathf.Clamp(speed, 1, 64);
             if (SaveSlots.IsAuto(replaySlot)) autosave = replaySlot;
             CampaignBattle.Resume(save); // campaign: a battle's save is that battle again

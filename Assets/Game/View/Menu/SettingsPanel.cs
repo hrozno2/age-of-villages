@@ -29,15 +29,7 @@ namespace AgeOfVillages.View
 
             var display = Group(left, "Display");
             Switch(display, refresh, "settings-fullscreen", "Window", () => GameSettings.Fullscreen, GameSettings.SetFullscreen, "Fullscreen", "Windowed");
-            var sizes = Resolutions();
-            Stepper(display, refresh, "settings-resolution", "Resolution", () => { var r = GameSettings.Resolution; return r.x + " x " + r.y; },
-                d =>
-                {
-                    var r = GameSettings.Resolution;
-                    int i = sizes.FindIndex(v => v == r);
-                    i = i < 0 ? sizes.Count - 1 : Mathf.Clamp(i + d, 0, sizes.Count - 1);
-                    GameSettings.SetResolution(sizes[i].x, sizes[i].y);
-                });
+            Stepper(display, refresh, "settings-resolution", "Resolution", () => { var r = GameSettings.Resolution; return r.x + " x " + r.y; }, GameSettings.StepResolution);
             Stepper(display, refresh, "settings-quality", "Graphics", () => GraphicsQuality.Names[(int)GraphicsQuality.Current],
                 d => GraphicsQuality.Set((GraphicsQuality.Level)Mathf.Clamp((int)GraphicsQuality.Current + d, 0, 2)),
                 () => FrontendText.Load().Graphics(GraphicsQuality.Current));
@@ -74,6 +66,8 @@ namespace AgeOfVillages.View
             Volume(rows, refresh, "settings-effects", "Effects", () => SoundSettings.Get(Bus.Fx),
                 v => { SoundSettings.Set(Bus.Fx, v); SoundSettings.Set(Bus.Ambience, v); SoundSettings.Set(Bus.Ui, v); });
             Switch(rows, refresh, "settings-mute", "Sound", () => !GameSettings.Muted, on => GameSettings.SetMuted(!on), "On", "Muted");
+            Switch(rows, refresh, "settings-away", "Sound in background", () => GameSettings.SoundAway, GameSettings.SetSoundAway, "On", "Off",
+                () => "Whether you still hear the game while another program is in front of it.");
         }
 
         static void Volume(VisualElement rows, List<Action> refresh, string name, string title, Func<float> get, Action<float> set)
@@ -86,20 +80,6 @@ namespace AgeOfVillages.View
             var g = MenuUi.Box("settings__group", parent);
             MenuUi.Text(title, "settings__title", g);
             return g;
-        }
-
-        static List<Vector2Int> Resolutions()
-        {
-            var list = new List<Vector2Int>();
-            foreach (var r in Screen.resolutions)
-            {
-                var v = new Vector2Int(r.width, r.height);
-                if (v.x >= 1024 && !list.Contains(v)) list.Add(v);
-            }
-            foreach (var v in new[] { new Vector2Int(1366, 768), new Vector2Int(1600, 900), new Vector2Int(1920, 1080) })
-                if (!list.Contains(v)) list.Add(v);
-            list.Sort((a, b) => a.x != b.x ? a.x.CompareTo(b.x) : a.y.CompareTo(b.y));
-            return list;
         }
 
         static void Stepper(VisualElement parent, List<Action> refresh, string name, string title, Func<string> value, Action<int> step, Func<string> tip = null)
