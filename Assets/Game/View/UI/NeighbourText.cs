@@ -13,14 +13,29 @@ namespace AgeOfVillages.View
             return links.Count > 0 ? Lines(d, links, " When both are finished.", (p, g) => Times(g.Count()) + ": " + StreamNeighbours.Says(p)) : "No neighbour here";
         }
 
-        /// <summary>The links a standing building is in, one line for each pair; "" for none.</summary>
+        /// <summary>The links a standing building is in, one line for each pair, and its links in an Ancient Elf grid; "" for none.</summary>
         public static string Now(MatchState s, GameDefs d, Building b)
         {
             string Name(int id) { var x = s.Buildings.Find(o => o.Id == id); return x == null ? "" : d.buildings[x.Def].name; }
-            return Lines(d, StreamNeighbours.Links(s, d).Where(l => l.A == b.Id || l.B == b.Id), " (not working yet)", (p, g) => g.Any(l => l.A == b.Id)
+            return Join(Lines(d, StreamNeighbours.Links(s, d).Where(l => l.A == b.Id || l.B == b.Id), " (not working yet)", (p, g) => g.Any(l => l.A == b.Id)
                 ? ": " + StreamNeighbours.Says(p)
-                : " helps the " + string.Join(", ", g.GroupBy(l => Name(l.A)).Select(n => n.Key + Times(n.Count()))));
+                : " helps the " + string.Join(", ", g.GroupBy(l => Name(l.A)).Select(n => n.Key + Times(n.Count())))),
+                Grid(s, d, b.Owner, b.Def, StreamAncients.LinksAt(s, d, b.Owner, b.Def, b.Origin).Count));
         }
+
+        /// <summary>Ancient Elves: a building of this kind with this many links, and the sparks its soldiers carry for them; "" for another people.</summary>
+        public static string Grid(MatchState s, GameDefs d, int player, int def, int links)
+        {
+            if (!StreamAncients.Plays(s, d, player)) return "";
+            if (!StreamAncients.Links(s, d, def)) return "Never links";
+            string line = links == 0 ? "No link here" : "Links with " + links + (links == 1 ? " building" : " buildings");
+            return string.IsNullOrEmpty(d.buildings[def].unlocksUnit) ? line : line + ": its soldiers carry " + Sparks(StreamAncients.Sparks(s, d, player, links));
+        }
+
+        public static string Sparks(int n) { return (n == 0 ? "no" : n.ToString()) + (n == 1 ? " spark" : " sparks"); }
+
+        /// <summary>These lines under each other, without the empty ones.</summary>
+        public static string Join(params string[] lines) { return string.Join("\n", lines.Where(l => l.Length > 0)); }
 
         static string Lines(GameDefs d, IEnumerable<NeighbourLink> links, string idle, System.Func<NeighbourPair, IEnumerable<NeighbourLink>, string> says)
         {

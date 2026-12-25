@@ -84,11 +84,11 @@ namespace AgeOfVillages.Sim
             return cache.Spots[player];
         }
 
-        /// <summary>The tiles a guard field for this player may cover: the build zone's bounding box, on the map.</summary>
-        internal static void ZoneWindow(MatchState s, GameDefs d, int player, out int x0, out int y0, out int x1, out int y1)
+        /// <summary>The tiles a field within this player's town may cover: the box round a build zone of this radius, on the map.</summary>
+        internal static void ZoneWindow(MatchState s, GameDefs d, int player, int radius, out int x0, out int y0, out int x1, out int y1)
         {
             var c = HallCentre(s, d, player);
-            int r = TownGrowth.Radius(s, d, player) + 1;
+            int r = radius + 1;
             x0 = Clamp(c.X / Geo.Tile - r, 0, s.Map.Width - 1);
             x1 = Clamp(c.X / Geo.Tile + r, 0, s.Map.Width - 1);
             y0 = Clamp(c.Y / Geo.Tile - r, 0, s.Map.Height - 1);
