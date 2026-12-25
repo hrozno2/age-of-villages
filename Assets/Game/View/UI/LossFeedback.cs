@@ -189,7 +189,7 @@ namespace AgeOfVillages.View
                 if (def < 0 || s.Tick - waitSince[h.Index] < askTicks || Has(s, me, def)) continue;
                 var bd = d.buildings[def];
                 if (bd.hallTier > TownTech.HallTier(s, me)) continue;
-                bool afford = p.Wood >= bd.costWood * 1000L && p.Gold >= bd.costGold * 1000L;
+                bool afford = Purse.CanPay(s, d, me, bd.costWood, bd.costGold);
                 if (!afford && p.Gold < idleGold * 1000L) continue;
                 var n = HeroNeeds.Of(s, d, h);
                 string hero = d.heroes[h.Def].name;
@@ -239,8 +239,8 @@ namespace AgeOfVillages.View
     }
 
     /// <summary>
-    /// Loss-feedback round: the Feast button among the resource strip's chips (Badlands): "Feast 800f" when it can be
-    /// held (bright while the food store is full), "Feasting 1:12" while it runs, "Feast in 2:10" while it waits. Its
+    /// Loss-feedback round: the Feast button under the food in stock (Badlands): "Feast 800f" when it can be
+    /// held, "Feasting 1:12" while it runs, "Feast in 2:10" while it waits. Its
     /// hover card says in a line what it does. The same feast is on the town hall's action row.
     /// </summary>
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
@@ -264,16 +264,18 @@ namespace AgeOfVillages.View
             if (old != null) old.RemoveFromHierarchy();
             current = this;
             button = null; shown = null; shownTick = int.MinValue; Text = "";
-            // Match screen redesign: with the food it spends, beside Buy and Sell, under the stock while it is hovered.
-            var notices = root.Q("bar-trade-food") ?? root.Q(className: "notice-chips");
-            if (notices == null) return;
+            // Match screen redesign: with the food it spends, under the stock while it is hovered.
+            VisualElement stat = root.Q<Label>("food-value");
+            while (stat != null && !stat.ClassListContains("stat")) stat = stat.parent;
+            if (stat == null) return;
+            var box = stat.Q("bar-trade-food") ?? HudArt.Box("bar-trade hangs-below", stat, "bar-trade-food");
             button = new Button(Send) { name = ButtonName, focusable = false };
             button.ClearClassList();
             button.AddToClassList("bar-trade__button");
             button.AddToClassList("feast-button");
-            button.AddToClassList("hidden");
             label = HudArt.Text("", "bar-trade__text", button);
-            notices.Add(button);
+            box.Add(button);
+            box.AddToClassList("hidden");
             HoverCard.Attach(button, () =>
             {
                 var m = runner != null ? runner.Match : null;
@@ -316,13 +318,9 @@ namespace AgeOfVillages.View
                     : "Feast " + d.econ.helps.feastFood + "f";
             }
             Text = text;
-            if (text != shown) { label.text = text; shown = text; button.EnableInClassList("hidden", text.Length == 0); }
+            if (text != shown) { label.text = text; shown = text; button.parent.EnableInClassList("hidden", text.Length == 0); }
             button.EnableInClassList("greyed", result == EconResult.CannotAfford || result == EconResult.Cooldown);
             button.EnableInClassList("feast-button--on", result == EconResult.Active);
-            // Bright when the food store is full or nearly (nine tenths): the food is better eaten than left to pile up.
-            int cap = EconSystem.StorageCap(s, d, me);
-            bool nearlyFull = cap != int.MaxValue && s.Players[me].Food >= cap * 900L;
-            button.EnableInClassList("feast-button--ready", result == EconResult.Ok && nearlyFull);
         }
     }
 
@@ -372,7 +370,7 @@ namespace AgeOfVillages.View
             sum.Rows.Add(Row("Hero deaths", a.HeroDeaths.ToString(), b.HeroDeaths.ToString(), b.HeroDeaths - a.HeroDeaths, 3));
             sum.Rows.Add(Row("Average hero level", TeamTally.Level(levelA), TeamTally.Level(levelB), levelA - levelB, 5));
             sum.Rows.Add(Row("Gold not spent while heroes needed items", Time(a.IdleAskTicks), Time(b.IdleAskTicks), b.IdleAskTicks - a.IdleAskTicks, 600));
-            sum.Rows.Add(Row("Time with full storage", Time(a.FullStoreTicks), Time(b.FullStoreTicks), b.FullStoreTicks - a.FullStoreTicks, 600));
+            if (!core) sum.Rows.Add(Row("Time with full storage", Time(a.FullStoreTicks), Time(b.FullStoreTicks), b.FullStoreTicks - a.FullStoreTicks, 600));
             if (!core && Signatures.Active(d) && s.Shop != null && s.Shop.Players.Length == 2) // hero paths round
             {
                 Paths(s, me, out string pa, out int fa); Paths(s, Sides.Rival(s, me), out string pb, out int fb);
@@ -398,7 +396,7 @@ namespace AgeOfVillages.View
                 if (a.IdleAskTicks >= idle && a.IdleAskTicks > b.IdleAskTicks)
                     found.Add(Pair(a.IdleAskTicks / 2, "Your gold sat idle for " + Time(a.IdleAskTicks) + " while your heroes asked for things. Build what they ask for."));
                 if (a.FullStoreTicks >= full && a.FullStoreTicks > b.FullStoreTicks)
-                    found.Add(Pair(a.FullStoreTicks / 4, "Your storage was full for " + Time(a.FullStoreTicks) + (core ? ". Spend it: grow the hall, level up, build more." : ". Spend it on your heroes: a Feast, the Hero Shop, provisions.")));
+                    found.Add(Pair(a.FullStoreTicks / 4, "Your storage was full for " + Time(a.FullStoreTicks) + ". Spend it on your heroes: a Feast, the Hero Shop, provisions."));
             }
             else
             {

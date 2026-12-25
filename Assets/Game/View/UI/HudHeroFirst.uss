@@ -5,7 +5,7 @@
 
 .drawn-icon { width: 20px; height: 20px; flex-shrink: 0; }
 
-/* ---------- Market on the resource bar ---------- */
+/* ---------- The small brass buttons on the resource bar ---------- */
 
 .bar-trade { flex-direction: row; align-items: center; margin-left: 4px; flex-shrink: 0; }
 
@@ -21,9 +21,7 @@
 }
 
 .bar-trade__button:hover { background-color: rgba(201, 160, 67, 0.55); border-color: var(--brass-light); }
-.bar-trade__button--sell { background-color: rgba(30, 19, 11, 0.6); border-color: var(--brass-dark); }
 .bar-trade__button.greyed { opacity: 0.45; }
-.bar-trade--none .bar-trade__button--sell { display: none; }
 
 .bar-trade__text {
     font-size: 13px;
@@ -527,10 +525,8 @@
 
 #stats-board .chat-strip { margin: 3px 0 0 0; }
 
-/* Glue round: the storage limit on the resource bar, the helps' chips among the strip's notices, the catch-up discount's mark
+/* Glue round: the helps' chips among the strip's notices, the catch-up discount's mark
    in the posse header, and the call buttons the hint line is about. */
-#resource-bar .stat__value.stat__value--full { color: #E8A33A; }
-.stat__max { font-size: 13px; -unity-font-style: bold; color: #E8A33A; padding: 0 0 3px 2px; margin: 0; }
 #resource-strip .help-chips { flex-direction: row; flex-shrink: 0; align-items: center; }
 #resource-strip .help-chip { flex-shrink: 0; color: var(--text); background-color: rgba(201, 160, 67, 0.28); border-color: var(--brass-dark); }
 #resource-strip .help-chip.help-chip--cooling { color: var(--text-dim); background-color: rgba(0, 0, 0, 0.25); }
@@ -605,8 +601,6 @@
 .hero-prompt__close:hover { background-color: rgba(0, 0, 0, 0.45); }
 
 #resource-strip .feast-button { height: 20px; margin: 0 0 0 6px; flex-shrink: 0; }
-#resource-strip .feast-button.feast-button--ready { background-color: #E8A33A; border-color: #FFE29A; }
-#resource-strip .feast-button.feast-button--ready .bar-trade__text { color: #2E2015; }
 #resource-strip .feast-button.feast-button--on { background-color: rgba(142, 224, 107, 0.3); border-color: var(--good); }
 .compare-strip__hint.compare-strip__hint--button { padding-right: 60px; }
 .compare-strip__feast { position: absolute; right: 2px; top: 0; height: 16px; background-color: #E8A33A; border-color: #8A5A1C; }

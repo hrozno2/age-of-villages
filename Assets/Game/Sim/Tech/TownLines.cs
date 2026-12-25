@@ -93,7 +93,7 @@ namespace AgeOfVillages.Sim
             if (next > Most(List(d)[line])) return TechResult.MaxLevel;
             if (t.HallTier < next) return TechResult.NeedsTier;
             if (t.RaiseTicks[line] > 0) return TechResult.Busy;
-            return TownTech.Affords(s.Players[player], Price(d, line, next)) ? TechResult.Ok : TechResult.CannotAfford;
+            return TownTech.Affords(s, d, player, Price(d, line, next)) ? TechResult.Ok : TechResult.CannotAfford;
         }
 
         /// <summary>Pays for the line's next level and starts it. The caller has checked it.</summary>
@@ -101,8 +101,7 @@ namespace AgeOfVillages.Sim
         {
             var t = s.Tech.Players[player];
             var price = Price(d, line, t.Raised[line] + 2);
-            s.Players[player].Wood -= price.Wood * 1000;
-            s.Players[player].Gold -= price.Gold * 1000;
+            Purse.Pay(s, d, player, price.Wood, price.Gold);
             t.RaiseTicks[line] = Math.Max(1, price.Ticks);
         }
 
@@ -172,13 +171,13 @@ namespace AgeOfVillages.Sim
                 if (now.Next && now.Check == TechResult.Ok) ready.Add(now);
             }
             var list = new List<Command>();
-            long wood = s.Players[player].Wood, gold = s.Players[player].Gold;
+            long wood = 0, gold = 0;
             while (ready.Count > 0)
             {
                 int k = 0;
                 for (int i = 1; i < ready.Count; i++) if (ready[i].Price.Wood + ready[i].Price.Gold < ready[k].Price.Wood + ready[k].Price.Gold) k = i;
                 var p = ready[k].Price;
-                if (wood >= p.Wood * 1000L && gold >= p.Gold * 1000L) { wood -= p.Wood * 1000L; gold -= p.Gold * 1000L; list.Add(ready[k].Buy); }
+                if (Purse.CanPay(s, d, player, wood + p.Wood, gold + p.Gold)) { wood += p.Wood; gold += p.Gold; list.Add(ready[k].Buy); }
                 ready.RemoveAt(k);
             }
             return list;

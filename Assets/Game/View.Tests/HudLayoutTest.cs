@@ -162,7 +162,7 @@ namespace AgeOfVillages.View.Tests
                         case 14: name = "15-stats-board"; AdvancedStats.Current.SetOpen(true); break;
                         case 15: name = "16-defence-tab"; hud.BuildBar.SelectTab(3); break;
                         case 16:
-                            // Glue round: gold at the storage limit (its card open), a bounty running, provisions on, the
+                            // Glue round: the gold's card open, a bounty running, provisions on, the
                             // catch-up discount on, and the enemy's Group up call on the hint line (direct test writes).
                             name = "17-glue";
                             Glue(runner.Match);
@@ -196,14 +196,13 @@ namespace AgeOfVillages.View.Tests
                     if (state == 9) { InfoCardControlsTest.Submit(root.Q<Button>("shop-view-item")); }
                     if (state == 16)
                     {
-                        Glue(runner.Match); // again: the heroes may have spent gold under the limit meanwhile
+                        Glue(runner.Match); // again: the discount may have moved meanwhile
                         for (int f = 0; f < 3; f++) yield return null;
-                        Check(Shown(root.Q("storage-max-gold")), "the gold stat shows max at the limit at " + size.x);
                         Check(Shown(root.Q("roster-discount")), "the faces carry the discount at " + size.x);
                         Check(CompareStrip.Hint.StartsWith("They are grouping on the North trail"), "the hint line names the enemy call at " + size.x + ": " + CompareStrip.Hint);
                         VisualElement gold = root.Q("gold-value");
                         while (gold != null && !gold.ClassListContains("stat")) gold = gold.parent;
-                        HoverCard.Show(gold, () => StorageMarks.Current.Card(2));
+                        HoverCard.Show(gold, () => PanelKit.Words("Gold", "building", "Your town's gold in stock."));
                     }
                     if (state == 10)
                     {
@@ -319,12 +318,12 @@ namespace AgeOfVillages.View.Tests
             LogAssert.NoUnexpectedReceived();
         }
 
-        // Glue round: gold at the storage limit, a bounty running, provisions on, the catch-up discount open and on.
+        // Glue round: 2000 gold, a bounty running, provisions on, the catch-up discount open and on.
         static void Glue(Match m)
         {
             var s = m.State;
             if (savedGold < 0) savedGold = s.Players[0].Gold;
-            s.Players[0].Gold = EconSystem.StorageCap(s, m.Defs, 0) * 1000;
+            s.Players[0].Gold = 2000 * 1000;
             var side = EconSystem.Side(s, 0);
             side.BountyTicks = 900; side.HireCooldown = 400; side.Provisions = true;
             side.Step = 2; side.DiscountOn = true;

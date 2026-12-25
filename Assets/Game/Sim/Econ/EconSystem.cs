@@ -107,6 +107,32 @@ namespace AgeOfVillages.Sim
             Provisions(s, d);
             for (int i = e.RepairIds.Count - 1; i >= 0; i--)
                 if (e.RepairReady[i] <= s.Tick) { e.RepairIds.RemoveAt(i); e.RepairReady.RemoveAt(i); }
+            if (Stream.On(s) && s.Tick % 10 == 0) for (int p = 0; p < e.Sides.Length; p++) Mend(s, d, p);
+        }
+
+        // The core game: a town mends by itself, at the price of a repair, each tower that lacks as much as one repair
+        // gives back, then its Town Wall; only with no enemy near and enough wood left over.
+        static void Mend(MatchState s, GameDefs d, int player)
+        {
+            var r = d.econ.helps;
+            foreach (var b in s.Buildings)
+            {
+                if (b.Owner != player || d.buildings[b.Def].towerDamage <= 0 || (long)b.Hp * 100 > (long)TownTech.MaxHp(s, d, b) * (100 - r.repairPercent)) continue;
+                if (Spares(s, d, player, r.repairWood) && CheckRepair(s, d, player, b.Id) == EconResult.Ok && Quiet(s, d, player, b.Origin)) Repair(s, d, player, b.Id);
+            }
+            FortSystem.Mend(s, d, player);
+        }
+
+        /// <summary>Whether the town can put this much wood into a repair and keep enough for its buildings.</summary>
+        internal static bool Spares(MatchState s, GameDefs d, int player, int wood) { return s.Players[player].Wood >= (wood + d.econ.helps.repairKeepWood) * 1000L; }
+
+        /// <summary>Whether no enemy stands near this tile.</summary>
+        internal static bool Quiet(MatchState s, GameDefs d, int player, TilePos at)
+        {
+            long reach = (long)d.econ.helps.repairQuietTiles * Geo.Tile;
+            foreach (var u in s.Units)
+                if (u.Hp > 0 && u.Owner != Camps.Neutral && Sides.Hostile(s, u.Owner, player) && Geo.DistSq(u.Pos, Geo.TileCenter(at)) < reach * reach) return false;
+            return true;
         }
 
         /// <summary>
@@ -294,13 +320,6 @@ namespace AgeOfVillages.Sim
             return EconResult.Ok;
         }
 
-        /// <summary>Ticks before the tower can be repaired again (0: now).</summary>
-        public static int RepairWait(MatchState s, int buildingId)
-        {
-            int i = s.Econ.RepairIds.IndexOf(buildingId);
-            return i < 0 ? 0 : Math.Max(0, s.Econ.RepairReady[i] - s.Tick);
-        }
-
         static void Repair(MatchState s, GameDefs d, int player, int buildingId)
         {
             var r = d.econ.helps;
@@ -457,7 +476,7 @@ namespace AgeOfVillages.Sim
             var lv = d.econ.levels;
             if (Gathering.IsGatherBuilding(d, b.Def) && !Gathering.IsDepot(d, b.Def) && d.tech != null && TownTech.PerLevelOutput(s, d, b.Def) > 0)
                 lines.Add("+" + TownTech.PerLevelOutput(s, d, b.Def) + "% per hauler load");
-            if (Gathering.IsDepot(d, b.Def) && d.econ.storage != null)
+            if (Gathering.IsDepot(d, b.Def) && d.econ.storage != null && !Stream.On(s))
             {
                 int more = LevelAt(d.econ.storage.depot, level, 0) - LevelAt(d.econ.storage.depot, now, 0);
                 if (more > 0) lines.Add("+" + more + " storage of each resource");
@@ -488,10 +507,10 @@ namespace AgeOfVillages.Sim
 
         // ---------------- Storage and point yields ----------------
 
-        /// <summary>Whole units of each resource the player can keep: by hall tier, plus each complete Depot by its level. int.MaxValue off Badlands.</summary>
+        /// <summary>Whole units of each resource the player can keep: by hall tier, plus each complete Depot by its level. int.MaxValue off Badlands and in the core game: no limit.</summary>
         public static int StorageCap(MatchState s, GameDefs d, int player)
         {
-            if (!Active(s, d) || d.econ.storage == null || d.econ.storage.hall == null || d.econ.storage.hall.Count == 0) return int.MaxValue;
+            if (!Active(s, d) || Stream.On(s) || d.econ.storage == null || d.econ.storage.hall == null || d.econ.storage.hall.Count == 0) return int.MaxValue;
             var st = d.econ.storage;
             int cap = LevelAt(st.hall, TownTech.HallTier(s, player), 0);
             foreach (var b in s.Buildings)
@@ -514,7 +533,7 @@ namespace AgeOfVillages.Sim
         /// <summary>The Depot card's economy line: the storage it adds.</summary>
         public static string DepotLine(MatchState s, GameDefs d, Building depot)
         {
-            if (!Active(s, d) || d.econ.storage == null) return "";
+            if (!Active(s, d) || Stream.On(s) || d.econ.storage == null) return "";
             int adds = depot.Complete ? LevelAt(d.econ.storage.depot, TownTech.Level(s, depot), 0) : 0;
             return " Adds " + adds + " storage of each resource; your town keeps up to " + StorageCap(s, d, depot.Owner) + ".";
         }
@@ -525,12 +544,7 @@ namespace AgeOfVillages.Sim
         /// </summary>
         public static string HintLine(MatchState s, GameDefs d, int player)
         {
-            if (!Active(s, d)) return "";
-            if (Stream.On(s))
-            {
-                if (Full(s, d, player, Resource.Food) && CheckFeast(s, d, player) == EconResult.Ok) return FeastHint;
-                return AnyFull(s, d, player) ? "Storage full: spend it on buildings, their levels or gear at the Hero Shop" : "";
-            }
+            if (!Active(s, d) || Stream.On(s)) return "";
             var side = Side(s, player);
             int open = AllowedPercent(s, d, player);
             if (open > 0 && !side.DiscountOn) return "Your heroes are behind: turn on the catch-up discount at the Hero Shop (up to " + open + "% off)";

@@ -5,7 +5,7 @@ using UnityEngine;
 namespace AgeOfVillages.View
 {
     /// <summary>
-    /// The defence actions in the building panel: at the town hall the Town Wall (buy, then each level), its repair and
+    /// The defence actions in the building panel: at the town hall the Town Wall (buy, then each level) and
     /// the hauler escorts; on a camp or Depot, Fortify. The Defence tab of the build bar offers the same four.
     /// </summary>
     public static class FortActions
@@ -14,9 +14,9 @@ namespace AgeOfVillages.View
         {
             var d = c.D;
             if (d.fort == null || !FortSystem.Active(c.S, d) || FortSystem.Side(c.S, c.Player) == null) return;
-            if (c.Def.id == Sim.Placement.TownHallId) { if (!Stream.On(c.S)) Wall(c, into); Repair(c, into); if (!Stream.On(c.S)) Escorts(c, into); }
-            // Wall-edge round: any part of the Town Wall stands for the whole wall: its one set of upgrades and its repair.
-            else if (FortSystem.IsTownWallSection(c.S, d, c.B)) { if (c.B.Owner == c.Player) { if (!Stream.On(c.S)) Wall(c, into); Repair(c, into); } }
+            if (c.Def.id == Sim.Placement.TownHallId) { if (!Stream.On(c.S)) { Wall(c, into); Escorts(c, into); } }
+            // Wall-edge round: any part of the Town Wall stands for the whole wall: its one set of upgrades.
+            else if (FortSystem.IsTownWallSection(c.S, d, c.B)) { if (c.B.Owner == c.Player && !Stream.On(c.S)) Wall(c, into); }
             else if (!Stream.On(c.S) && FortSystem.CheckFortify(c.S, d, c.Player, c.B.Id) != FortResult.NotACamp) Fortify(c, into);
         }
 
@@ -81,30 +81,6 @@ namespace AgeOfVillages.View
         static FortResult WallCheck(ActionContext c)
         {
             return FortSystem.WallLevel(c.S, c.Player) == 0 ? FortSystem.CheckBuy(c.S, c.D, c.Player) : FortSystem.CheckUpgrade(c.S, c.D, c.Player);
-        }
-
-        static void Repair(ActionContext c, List<BuildingAction> into)
-        {
-            var d = c.D;
-            into.Add(new BuildingAction
-            {
-                Name = "repair-town-wall", Icon = "repair", What = "the wall repair",
-                Title = () => "Repair the Town Wall — " + BuyPanel.Price(FortSystem.RepairPrice(c.S, d, c.Player)),
-                Cost = () => { var r = FortSystem.CheckRepair(c.S, d, c.Player); return r == FortResult.Ok || r == FortResult.CannotAfford ? BuildingActions.Short(FortSystem.RepairPrice(c.S, d, c.Player), false) : "-"; },
-                Price = () => FortSystem.RepairPrice(c.S, d, c.Player),
-                Blocked = () => Reason(c, FortSystem.CheckRepair(c.S, d, c.Player), FortSystem.RepairPrice(c.S, d, c.Player), 1),
-                Progress = () => -1f,
-                Run = () => c.Send(new RepairTownWall { Player = c.Player }),
-                Card = () =>
-                {
-                    var p = FortSystem.RepairPrice(c.S, d, c.Player);
-                    var card = new CardInfo { Title = "Repair the Town Wall", Icon = "repair", Wood = p.Wood, Gold = p.Gold };
-                    card.Effects.Add("Heals every section and rebuilds the fallen ones");
-                    card.Effects.Add("Costs " + d.fort.repairPercent + "% of what is missing");
-                    card.Blocked = Reason(c, FortSystem.CheckRepair(c.S, d, c.Player), p, 1);
-                    return card;
-                },
-            });
         }
 
         static void Escorts(ActionContext c, List<BuildingAction> into)

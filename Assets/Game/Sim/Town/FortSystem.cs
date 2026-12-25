@@ -243,7 +243,7 @@ namespace AgeOfVillages.Sim
             if (f.Level > 0) return FortResult.HasWall;
             var price = LevelPrice(d, 1);
             if (TownTech.HallTier(s, player) < d.fort.wallLevels[0].hallTier) return FortResult.NeedsTier;
-            return Affords(s.Players[player], price) ? FortResult.Ok : FortResult.CannotAfford;
+            return Affords(s, d, player, price) ? FortResult.Ok : FortResult.CannotAfford;
         }
 
         public static FortResult CheckUpgrade(MatchState s, GameDefs d, int player)
@@ -254,7 +254,7 @@ namespace AgeOfVillages.Sim
             if (f.Level >= MaxLevel(d)) return FortResult.MaxLevel;
             if (f.Pending != 0 || f.NextTier != 0) return FortResult.Busy;
             if (TownTech.HallTier(s, player) < d.fort.wallLevels[f.Level].hallTier) return FortResult.NeedsTier;
-            return Affords(s.Players[player], LevelPrice(d, f.Level + 1)) ? FortResult.Ok : FortResult.CannotAfford;
+            return Affords(s, d, player, LevelPrice(d, f.Level + 1)) ? FortResult.Ok : FortResult.CannotAfford;
         }
 
         /// <summary>What a repair costs now: repairPercent of the levels' price, times the share of the ring's health missing.</summary>
@@ -281,7 +281,7 @@ namespace AgeOfVillages.Sim
             if (f.Level == 0) return FortResult.NoWall;
             if (Missing(s, d, player, f) <= 0) return FortResult.NothingToRepair;
             if (Stream.On(s) && s.HouseRules.WallWait[player] > 0) return FortResult.Busy; // the core game: a broken wall stays open for a while
-            return Affords(s.Players[player], RepairPrice(s, d, player)) ? FortResult.Ok : FortResult.CannotAfford;
+            return Affords(s, d, player, RepairPrice(s, d, player)) ? FortResult.Ok : FortResult.CannotAfford;
         }
 
         /// <summary>Health the ring is short of: damage on standing sections, plus full health per lost section.</summary>
@@ -422,7 +422,7 @@ namespace AgeOfVillages.Sim
         {
             if (CheckBuy(s, d, player) != FortResult.Ok) return;
             var f = Side(s, player);
-            Pay(s.Players[player], LevelPrice(d, 1));
+            Pay(s, d, player, LevelPrice(d, 1));
             f.Level = 1;
             f.RingTier = TownGrowth.WallStep(s, d, player);
             Plan(s, d, player, f.RingTier, f.Ring, f.Gate);
@@ -516,7 +516,7 @@ namespace AgeOfVillages.Sim
             if (CheckUpgrade(s, d, player) != FortResult.Ok) return;
             var f = Side(s, player);
             var price = LevelPrice(d, f.Level + 1);
-            Pay(s.Players[player], price);
+            Pay(s, d, player, price);
             f.Pending = f.Level + 1;
             f.JobTicks = Math.Max(1, price.Ticks);
         }
@@ -525,12 +525,23 @@ namespace AgeOfVillages.Sim
         {
             if (CheckRepair(s, d, player) != FortResult.Ok) return;
             var f = Side(s, player);
-            Pay(s.Players[player], RepairPrice(s, d, player));
+            Pay(s, d, player, RepairPrice(s, d, player));
             int hp = SectionHp(d, f.Level);
             foreach (var b in s.Buildings)
                 if (b.Owner == player && b.Hp > 0 && Walls.IsPieceDef(s, b.Def) && b.Hp < hp) b.Hp = hp;
             f.Raise = 0;
             Event(s, FortEventKind.WallRepaired, player, 0, new TilePos(0, 0), f.Level);
+        }
+
+        /// <summary>The core game: the wall is repaired by itself (see EconSystem.Mend) once no enemy is near any of it.</summary>
+        internal static void Mend(MatchState s, GameDefs d, int player)
+        {
+            var f = Side(s, player);
+            if (f == null || f.Raise < f.Ring.Count || CheckRepair(s, d, player) != FortResult.Ok) return;
+            var price = RepairPrice(s, d, player);
+            if (!EconSystem.Spares(s, d, player, price.Wood) || s.Players[player].Gold < price.Gold * 1000L) return;
+            foreach (var t in f.Ring) if (!EconSystem.Quiet(s, d, player, t)) return;
+            Repair(s, d, player);
         }
 
         static void Fortify(MatchState s, GameDefs d, int player, int buildingId)
@@ -851,9 +862,9 @@ namespace AgeOfVillages.Sim
             return null;
         }
 
-        static bool Affords(PlayerState p, TechPrice price) { return p.Wood >= price.Wood * 1000L && p.Gold >= price.Gold * 1000L; }
+        static bool Affords(MatchState s, GameDefs d, int player, TechPrice price) { return Purse.CanPay(s, d, player, price.Wood, price.Gold); }
 
-        static void Pay(PlayerState p, TechPrice price) { p.Wood -= price.Wood * 1000; p.Gold -= price.Gold * 1000; }
+        static void Pay(MatchState s, GameDefs d, int player, TechPrice price) { Purse.Pay(s, d, player, price.Wood, price.Gold); }
 
         static void Event(MatchState s, FortEventKind kind, int player, int building, TilePos at, int level)
         {
