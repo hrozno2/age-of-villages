@@ -142,7 +142,7 @@ namespace AgeOfVillages.Sim.Tests
             var q = new MatchSession(MapLayout.Badlands, 5, 5, 0, defs, houseRules: Stream.Id, races: new[] { race, race }) { BotPlaysHuman = true };
             q.Match.Enqueue(new PickBuild { Player = 0, Build = pick });
             var s = q.Match.State; var d = q.Match.Defs;
-            var may = Shared.Where(x => race != "glacian" || x != "stable").Concat(style.buildings).Concat(race == "elf" ? new[] { "grove" } : new string[0]).ToList();
+            var may = Shared.Where(x => race != "glacian" || x != "stable").Concat(style.buildings).Concat(style.town.Concat(style.boomtown).SelectMany(o => o.buildings ?? new System.Collections.Generic.List<string>())).Concat(race == "elf" ? new[] { "grove" } : new string[0]).ToList();
             var built = new System.Collections.Generic.HashSet<string>();
             while (s.Winner == Winner.None && s.Tick < 60 * 600)
             {
