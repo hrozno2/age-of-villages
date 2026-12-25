@@ -64,6 +64,8 @@ namespace AgeOfVillages.Sim
         public int lateSeconds;
         /// <summary>So many percent more than the other side, or so many more of our heroes fallen, are worth telling.</summary>
         public int morePercent, moreFallen;
+        /// <summary>At least this many soldiers, and more than half of the town's, on the enemy's side of the map when the Town Hall fell.</summary>
+        public int awaySoldiers;
         /// <summary>A big fight: at least this many heroes fell within so many ticks.</summary>
         public int fightHeroes, fightTicks;
     }
@@ -127,7 +129,12 @@ namespace AgeOfVillages.Sim
             var p = s.Players[player];
             if (p.SlotUnitId == null) return 0;
             int n = 0;
-            if (Stream.On(s)) { foreach (var u in s.Units) if (u.Owner == player && !u.IsHero && u.Hp > 0) n++; return n; } // the core game has no waves
+            if (Stream.On(s)) // the core game has no waves
+            {
+                foreach (var u in s.Units) if (u.Owner == player && !u.IsHero && u.Hp > 0) n++;
+                foreach (var x in s.HouseRules.Deep.Sides) foreach (var u in x.Under) if (u.Owner == player) n++; // under the ice
+                return n;
+            }
             foreach (var u in s.Units)
                 if (u.Owner == player && !u.IsHero && u.Hp > 0 && u.Slot >= 0 && u.Slot < p.SlotUnitId.Length && p.SlotUnitId[u.Slot] == u.Id) n++;
             return n;
@@ -147,10 +154,16 @@ namespace AgeOfVillages.Sim
             bool first = st.Watched++ == 0;
             if (st.NextSoldier < s.NextEntityId) // somebody or something new
             {
-                foreach (var u in s.Units) if (u.Id >= st.NextSoldier && !u.IsHero && Of(s, u.Owner) is SideStats side) side.SoldiersSent++;
+                CountNew(s, s.Units);
+                foreach (var x in s.HouseRules.Deep.Sides) CountNew(s, x.Under); // Glacians go under the ice at the door
                 st.NextSoldier = s.NextEntityId;
             }
             for (int p = 0; p < st.Sides.Length; p++) Watch(s, d, p, st.Sides[p], first);
+        }
+
+        static void CountNew(MatchState s, List<Unit> units)
+        {
+            foreach (var u in units) if (u.Id >= s.Stats.NextSoldier && !u.IsHero && Of(s, u.Owner) is SideStats side) side.SoldiersSent++;
         }
 
         static void Watch(MatchState s, GameDefs d, int p, SideStats st, bool first)

@@ -87,9 +87,12 @@ namespace AgeOfVillages.View.Tests
             HoverCard.Hide();
 
             // On the other side's screen, as two people on a network see it.
+            Vec2i there = Defence.HallCentre(s, d, 0); // its army stood before our town, as with the new players who lost
+            foreach (var u in s.Units) if (u.Owner == 1 && !u.IsHero) u.Pos = there;
             yield return Again(1);
             yield return Page("Your Town Hall fell at 12:00.", "4-lost");
             Assert.AreEqual("Defeat", Root.Q<Label>("end-title").text);
+            StringAssert.StartsWith("Your town fell while ", Tips()[0]);
             Assert.IsNull(Root.Q(className: "end-won"));
 
             // From a save older than the counts: a dash for what nobody counted, no line of time.

@@ -206,17 +206,19 @@ namespace AgeOfVillages.View
             string mine = Clock(t.Mine), theirs = Clock(t.Theirs);
             switch (t.Kind)
             {
+                case TipKind.ArmyAway: return "Your town fell while " + Number(t.Mine) + " of your " + Number(t.Theirs) + " soldiers were on the enemy's side of the map. When enemies reach your town, use the trail buttons at the bottom right: send all new soldiers down the trail they come on.";
                 case TipKind.PlayStyle: return "You never picked a play style. Click the glowing Play Style button at the start and take one of the three: it decides your soldiers and your heroes' gear.";
                 case TipKind.EmptyTrail: return "At " + mine + " your tower on the " + StreamActions.LaneName(t.Lane) + " fell while none of your soldiers were there. Send some with the trail buttons at the bottom right.";
                 case TipKind.NoItems:
                     return t.Theirs == 0 ? "Your heroes had no gear at the end, theirs did. Keep some gold for the Hero Shop: it makes gear by itself."
                         : "Your heroes had no gear. The Hero Shop opens when a town has " + t.Theirs + " people, and yours had " + t.Mine + "." + (t.Theirs > s.Players[me].PopulationCap ? " Build Houses early." : "");
                 case TipKind.LateSoldiers: return (t.Mine < 0 ? "You never had a soldier on the trails" : "Your first soldiers marched at " + mine) + "; theirs marched at " + theirs + ". Build a " + SoldierBuilding(d) + " first.";
-                case TipKind.IdleGold: return "For " + mine + " you had " + Number(d.summary.idleGold) + " gold or more lying around. Press B and level up all your buildings with one click.";
+                case TipKind.IdleGold: return "For " + mine + " you had " + Number(d.summary.idleGold) + " gold or more lying around; they did for " + theirs + ". Press B and level up all your buildings with one click.";
                 case TipKind.SmallHall: return "Your Town Hall stayed at level 1; theirs reached level " + t.Theirs + ". Upgrade it as soon as you can: it opens new buildings and one more play style choice.";
-                case TipKind.FullStores: return "Your stores were full for " + mine + ", so your people had to wait. Spend sooner: level up, build more.";
+                case TipKind.FullStores: return "Your stores were full for " + mine + ", theirs for " + theirs + ". Full stores make your people wait. Spend sooner: level up, build more.";
                 case TipKind.FewSoldiers: return "They sent " + Count(t.Theirs, "soldier", "soldiers") + ", you sent " + Number(t.Mine) + ". Build more soldier buildings, and build them sooner.";
                 case TipKind.HeroesFell: return "Your heroes fell " + Count(t.Mine, "time", "times") + ", theirs " + t.Theirs + ". They fight on their own: send soldiers down their trails and get them gear.";
+                case TipKind.TowersFell: return "They took " + Count(t.Mine, "tower", "towers") + ", you took " + Number(t.Theirs) + ". Soldiers beside a tower help it stand: send more down the trail that needs them.";
                 case TipKind.GaveUp: return "You gave up with every tower still standing. Nothing was lost yet: fight on a little longer.";
                 case TipKind.CameBack: return "You were " + t.Theirs + " towers behind at " + mine + " and still won.";
                 case TipKind.MoreTowers: return "You took " + Count(t.Mine, "tower", "towers") + ", they took " + Number(t.Theirs) + ".";

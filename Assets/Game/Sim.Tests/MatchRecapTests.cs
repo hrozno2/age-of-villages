@@ -122,6 +122,42 @@ namespace AgeOfVillages.Sim.Tests
             Assert.AreEqual(1, st.SoldiersSent);
         }
 
+        [Test]
+        public void ALoserHearsThatTheArmyWasAway()
+        {
+            var m = Quiet();
+            var s = m.State;
+            s.HouseRules.BoardPick[0] = 0;
+            for (int i = 0; i < 9; i++) Put(m, 0, 1);
+            var army = Enumerable.Range(0, 9).Select(_ => Put(m, 0, 1)).ToList();
+            void March() { foreach (var u in army) u.Pos = Geo.TileCenter(s.Map.TownHalls[1]); }
+            March();
+            var hall = s.Buildings.Find(b => b.Owner == 0 && m.Defs.buildings[b.Def].id == Placement.TownHallId);
+            hall.Hp = 0;
+            s.Winner = Winner.Player1;
+            CollectionAssert.DoesNotContain(Tips(m), TipKind.ArmyAway, "nine are no army");
+            army.Add(Put(m, 0, 1)); March();
+            Assert.AreEqual("ArmyAway:10/19", Say(MatchRecap.Tips(s, m.Defs, 0).Take(1).ToList()));
+            CollectionAssert.DoesNotContain(MatchRecap.Tips(s, m.Defs, 1).ConvertAll(t => t.Kind), TipKind.ArmyAway, "the winner's hall stands");
+            Put(m, 0, 1);
+            CollectionAssert.DoesNotContain(Tips(m), TipKind.ArmyAway, "half of them were at home");
+            army.Add(Put(m, 0, 1)); March();
+            CollectionAssert.Contains(Tips(m), TipKind.ArmyAway);
+            hall.Hp = 1;
+            CollectionAssert.DoesNotContain(Tips(m), TipKind.ArmyAway, "the hall did not fall");
+        }
+
+        [Test]
+        public void ALoserHearsThatTheTowersFell()
+        {
+            var m = Quiet();
+            m.State.HouseRules.BoardPick[0] = 0;
+            m.State.Buildings.RemoveAll(b => b.Owner == 0 && m.Defs.buildings[b.Def].laneTier == 1);
+            CollectionAssert.AreEqual(new[] { TipKind.TowersFell }, Tips(m));
+            m.State.Winner = Winner.Player0;
+            CollectionAssert.AreEqual(new[] { TipKind.WellPlayed }, Tips(m), "no lesson for who won all the same");
+        }
+
         // A soldier of this side at home, on this trail, that stands still.
         static Unit Put(Match m, int owner, int lane)
         {
@@ -250,6 +286,9 @@ namespace AgeOfVillages.Sim.Tests
             CollectionAssert.AreEqual(new[] { TipKind.FewSoldiers }, Tips(m), "a fifth of the match is not long");
             MatchStats.Of(s, 0).IdleGoldTicks = 3;
             CollectionAssert.AreEqual(new[] { TipKind.IdleGold, TipKind.FewSoldiers }, Tips(m));
+            MatchStats.Of(s, 0).FullStoreTicks = MatchStats.Of(s, 1).FullStoreTicks = MatchStats.Of(s, 1).IdleGoldTicks = 3;
+            CollectionAssert.AreEqual(new[] { TipKind.FewSoldiers }, Tips(m), "the other town did no better with its gold and stores");
+            MatchStats.Of(s, 0).FullStoreTicks = MatchStats.Of(s, 1).FullStoreTicks = MatchStats.Of(s, 1).IdleGoldTicks = 0;
             s.Heroes.First(h => h.Owner == 1).Items.Add(0);
             CollectionAssert.AreEqual(new[] { TipKind.NoItems, TipKind.IdleGold }, Tips(m), "at most two, the most basic first");
 
