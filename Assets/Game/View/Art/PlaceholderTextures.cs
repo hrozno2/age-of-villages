@@ -123,6 +123,7 @@ namespace AgeOfVillages.View
             var px = new Color32[size * size];
             float span = map.Width + 2f * border;
             roads = new RoadPaint(marks.Trails, map.Width, border, look);
+            streets = new RoadPaint(GhostTown.Streets(map), map.Width, border, look);
             Parallel.For(0, size, row =>
             {
                 for (int col = 0; col < size; col++)
@@ -165,7 +166,24 @@ namespace AgeOfVillages.View
 
         // The look the ground being drawn uses; set by Ground before its rows are drawn.
         static MapLook look = MapLook.Default;
-        static RoadPaint roads;
+        static RoadPaint roads, streets;
+
+        // How far a point is from the edge of its salt plate, in tiles. The plates are the cells round scattered points.
+        static float PlateEdge(float x, float y)
+        {
+            const float size = 1.8f;
+            x /= size; y /= size;
+            int cx = Mathf.FloorToInt(x), cy = Mathf.FloorToInt(y);
+            float near = 9f, next = 9f;
+            for (int j = cy - 1; j <= cy + 1; j++)
+                for (int i = cx - 1; i <= cx + 1; i++)
+                {
+                    float dx = i + 0.1f + 0.8f * Noise.Hash(i, j, 41) - x, dy = j + 0.1f + 0.8f * Noise.Hash(i, j, 42) - y, d = Mathf.Sqrt(dx * dx + dy * dy);
+                    if (d < near) { next = near; near = d; }
+                    else if (d < next) next = d;
+                }
+            return (next - near) * 0.5f * size;
+        }
 
         static Color Washed(Color c, float share) { return share <= 0f ? c : Color.Lerp(c, look.Wash, share); }
 
@@ -259,6 +277,9 @@ namespace AgeOfVillages.View
             // A town shows by its packed ground alone; its exact border is OverlayView's rope, drawn while building.
             // The lanes: worn roads (their own file), on every graphics level alike.
             c = roads.Paint(c, fx, fy, px, py, openW);
+            // A ghost town's streets: the same wheels long ago.
+            var street = streets.Paint(c, fx, fy, px, py, 1f);
+            if (street != c) c = Color.Lerp(c, street, GhostTown.Worn(map, fx, fy));
 
             // The arroyo: a darker, cooler wash with wet sand along the trickle and red-rock banks.
             if (marks.Arroyo)
@@ -397,12 +418,21 @@ namespace AgeOfVillages.View
                 }
                 case Terrain.Salt:
                 {
-                    // A salt pan: pale and mottled, split into plates by thin cracks.
+                    // A salt pan: pale and mottled, dried into plates. A dark seam between them, its lips pushed up and
+                    // paler; here and there blown salt has covered them.
                     var c = look.Salt * (0.93f + large * 0.06f + mid * 0.05f);
-                    float crack = Mathf.Abs(Noise.Value(fx * 0.9f, fy * 0.9f, 17) - 0.5f);
-                    if (crack < 0.022f) c = Color.Lerp(look.SaltCrack, c, crack / 0.022f);
+                    float seam = PlateEdge(fx + mid * 0.35f, fy + large * 0.35f), open = DesertZones.Step(0.3f, 0.6f, Noise.Value(fx * 0.17f, fy * 0.17f, 43));
+                    c *= 1f + 0.06f * open * (1f - DesertZones.Step(0.08f, 0.24f, seam));
+                    c = Color.Lerp(c, look.SaltCrack, 0.8f * open * (1f - DesertZones.Step(0.015f, 0.06f, seam)));
                     if (fine > 0.985f) c = look.SaltCrack;
                     return c;
+                }
+                case Terrain.Ruins:
+                {
+                    // Yards and floors nobody has swept for years: dark trodden earth, the country coming back over it.
+                    var c = Color.Lerp(look.EarthDark, look.Earth, large * 0.4f + mid * 0.3f);
+                    c = Color.Lerp(c, look.Biome == MapBiome.Salt ? look.Salt : look.Grass, DesertZones.Step(0.45f, 0.7f, Noise.Value(fx * 1.3f, fy * 1.3f, 23)) * 0.6f);
+                    return Litter(c, fx, fy, 0.9f, look.VergeStone, look.EarthDark * 0.8f, look.GrassDark) * (0.97f + fine * 0.06f);
                 }
                 case Terrain.Dune:
                 {

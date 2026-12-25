@@ -9,9 +9,9 @@ namespace AgeOfVillages.View
     /// Maps round: draws the Badlands-family terrain on top of the ground, in the layout's colours (<see cref="MapLook"/>;
     /// salt, and drifts on the newer maps, are painted into the ground texture instead). Landscape round: nothing is a
     /// tile-sized box any more. The mesas are one smoothed rock mass with cliffs (<see cref="MapRelief"/>), the water
-    /// has a rounded bank with a dark wet strip (ice on the snow map), fords are pale gravel beds with stones, dune and
-    /// ruin tints are rounded patches, and ruins are low broken walls that run on from one ruin tile into the next.
-    /// Built once per map into three merged meshes (water; rock, banks and walls; bridge planks) with three materials;
+    /// has a rounded bank with a dark wet strip (ice on the snow map), fords are pale gravel beds with stones, dune
+    /// tints are rounded patches, and ruins are what is left of a town (<see cref="GhostTown"/>).
+    /// Built once per map into four merged meshes (water; rock and banks; the ruins; bridge planks), a material each;
     /// nothing per frame. Maps without features draw nothing. Low graphics casts no shadows.
     /// </summary>
     public static class MapTerrainView
@@ -67,8 +67,8 @@ namespace AgeOfVillages.View
             var relief = MapRelief.For(LayoutOf(map));
 
             var planks = new MeshKit();      // bridge decks and ford stones, in the model atlas
-            var solid = new ReliefMesh();    // rock, banks, ford beds, tints, ruin walls, in the relief texture
-            bool water = false, ford = false, mesa = false, dune = false;
+            var solid = new ReliefMesh();    // rock, banks, ford beds and tints, in the relief texture
+            bool water = false, ford = false, mesa = false, dune = false, ruins = false;
             for (int y = 0; y < map.Height; y++)
                 for (int x = 0; x < map.Width; x++)
                 {
@@ -84,9 +84,7 @@ namespace AgeOfVillages.View
                         // Painted into the ground texture with soft edges where the look says so; else a tint patch.
                         case Sim.Terrain.Dune: dune |= !look.DriftInGround; break;
                         // Salt is painted into the ground texture (PlaceholderTextures), at every graphics level.
-                        case Sim.Terrain.Ruins:
-                            RuinWalls(solid, map, x, y, h, low);
-                            break;
+                        case Sim.Terrain.Ruins: ruins = true; break;
                     }
                 }
 
@@ -121,6 +119,19 @@ namespace AgeOfVillages.View
                 if (ford) Patch(solid, map, t => t == Sim.Terrain.Ford, perTile, Lift + (flowing != null ? -0.01f : 0.014f), MapRelief.FordV);
             }
 
+            if (ruins)
+            {
+                var town = new MeshKit { Fine = !low };
+                GhostTown.Build(town, map);
+                var mesh = town.ToMesh("Ghost town");
+                // What climbs its walls is the ground's own: salt on the flats, snow in the cold, else dust.
+                var worn = new Material(art.ModelMaterial) { name = "Ghost town (runtime)" };
+                worn.SetColor("_GrimeColor", look.Biome == MapBiome.Salt || look.Biome == MapBiome.Snow ? look.Salt : look.Earth);
+                worn.SetFloat("_GrimeHeight", 0.4f);
+                worn.SetFloat("_Grime", 0.5f);
+                owned.Add(mesh); owned.Add(worn);
+                built.Add(Object(parent, mesh.name, mesh, worn, !low));
+            }
             if (planks.VertexCount > 0)
             {
                 var mesh = planks.ToMesh("Terrain tints");
@@ -271,65 +282,6 @@ namespace AgeOfVillages.View
                 for (float u = a0 + 0.1f; u < a1; u += 1.6f) kit.Beam(new Vector3(side * half, top, u), new Vector3(side * half, top + 0.68f, u), 0.13f, Swatch.Timber);
             }
             kit.Pop();
-        }
-
-        const float WallThick = 0.2f, WallTallest = 0.85f;
-
-        static bool Ruin(MapDef map, int x, int y)
-        {
-            return x >= 0 && y >= 0 && x < map.Width && y < map.Height && map.At(x, y) == Sim.Terrain.Ruins;
-        }
-
-        // Whether a wall runs from this ruin tile into its eastern (or northern) neighbour: most do, some are gaps.
-        static bool JoinsEast(MapDef map, int x, int y) { return Ruin(map, x, y) && Ruin(map, x + 1, y) && Noise.Hash(x, y, 7131) < 0.7f; }
-        static bool JoinsNorth(MapDef map, int x, int y) { return Ruin(map, x, y) && Ruin(map, x, y + 1) && Noise.Hash(x, y, 7132) < 0.45f; }
-
-        // One ruin tile's share of the walls: a broken post in its middle and an arm toward each ruin neighbour the
-        // wall runs on into (the neighbour builds the other half, at its own height, so the top steps). A tile with no
-        // such neighbour keeps a short stub of wall.
-        static void RuinWalls(ReliefMesh solid, MapDef map, int x, int y, float h, bool low)
-        {
-            bool e = JoinsEast(map, x, y), w = JoinsEast(map, x - 1, y), n = JoinsNorth(map, x, y), s = JoinsNorth(map, x, y - 1);
-            float cx = x + 0.5f, cz = y + 0.5f;
-            float tall = 0.28f + Noise.Hash(x, y, 7133) * 0.45f;
-            if (!(e || w || n || s))
-            {
-                // Alone: a stub along one axis, off-centre, and sometimes a return at its end.
-                bool alongX = Noise.Hash(x, y, 7134) < 0.5f;
-                float len = 0.55f + Noise.Hash(x, y, 7135) * 0.35f;
-                Wall(solid, cx, cz, h, alongX, -len * 0.5f, len * 0.5f, tall, x + y, low);
-                if (Noise.Hash(x, y, 7136) < 0.4f) Wall(solid, cx + (alongX ? len * 0.5f - WallThick * 0.5f : 0f), cz + (alongX ? 0f : len * 0.5f - WallThick * 0.5f), h, !alongX, 0f, 0.4f, tall * 0.7f, x - y, low);
-                return;
-            }
-            if (e) Wall(solid, cx, cz, h, true, 0f, 0.5f, tall, x * 3 + y, low);
-            if (w) Wall(solid, cx, cz, h, true, -0.5f, 0f, tall * (0.7f + Noise.Hash(x, y, 7137) * 0.3f), x * 5 + y, low);
-            if (n) Wall(solid, cx, cz, h, false, 0f, 0.5f, tall * (0.75f + Noise.Hash(x, y, 7138) * 0.25f), x + y * 3, low);
-            if (s) Wall(solid, cx, cz, h, false, -0.5f, 0f, tall * (0.65f + Noise.Hash(x, y, 7139) * 0.35f), x + y * 5, low);
-            // The post where the arms meet stands a little proud.
-            float post = Mathf.Min(WallTallest, tall + 0.1f);
-            solid.Box(new Vector3(cx, h, cz), new Vector3(WallThick + 0.08f, post, WallThick + 0.08f),
-                MapRelief.RuinV(0f), MapRelief.RuinV(post / WallTallest), MapRelief.RuinV(1f), x * 0.41f + y * 0.13f, 0.37f);
-            if (!low && Noise.Hash(x, y, 7140) < 0.5f)
-            {
-                // Fallen stones beside it.
-                float rx = cx + (Noise.Hash(x, y, 7142) - 0.5f) * 0.7f, rz = cz + (Noise.Hash(x, y, 7143) - 0.5f) * 0.7f;
-                solid.Box(new Vector3(rx, h, rz), new Vector3(0.2f, 0.12f, 0.16f), MapRelief.RuinV(0.1f), MapRelief.RuinV(0.3f), MapRelief.RuinV(0.75f), rx, 0.37f);
-            }
-        }
-
-        // A length of wall through (cx, cz) along x or z, from offset a to b, its top broken into two steps.
-        static void Wall(ReliefMesh solid, float cx, float cz, float h, bool alongX, float a, float b, float tall, int seed, bool low)
-        {
-            int pieces = low ? 1 : 2;
-            for (int i = 0; i < pieces; i++)
-            {
-                float p0 = Mathf.Lerp(a, b, (float)i / pieces), p1 = Mathf.Lerp(a, b, (float)(i + 1) / pieces);
-                float t = Mathf.Min(WallTallest, tall * (i == 0 ? 1f : 0.55f + Noise.Hash(seed, i, 7144) * 0.5f));
-                float mid = (p0 + p1) * 0.5f, len = p1 - p0;
-                var at = alongX ? new Vector3(cx + mid, h, cz) : new Vector3(cx, h, cz + mid);
-                var size = alongX ? new Vector3(len, t, WallThick) : new Vector3(WallThick, t, len);
-                solid.Box(at, size, MapRelief.RuinV(0f), MapRelief.RuinV(t / WallTallest), MapRelief.RuinV(1f), (cx + cz) * 0.37f + i * 0.23f, 0.37f);
-            }
         }
 
         static GameObject Object(Transform parent, string name, Mesh mesh, Material mat, bool shadows)
