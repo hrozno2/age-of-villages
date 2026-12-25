@@ -326,6 +326,7 @@ namespace AgeOfVillages.View
                 if (!piece) LayWalk(view, s, d, b, def);
                 if (def.towerDamage > 0 && b.Complete)
                 {
+                    view.Chain(LaneSystem.DeathMarch(s, d));
                     // The gun follows the rule the tower shoots by, every tick, and fires from its muzzle.
                     int target = view.Life != null && view.Life.Turret != null ? CombatSystem.TowerTarget(s, d, b) : -1;
                     if (target >= 0) view.AimAt(WorldGround.On(WorldSpace.FromMilli(s.Units[target].Pos)) + Vector3.up * 0.4f);

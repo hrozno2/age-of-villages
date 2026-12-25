@@ -340,7 +340,7 @@ namespace AgeOfVillages.View
                 reaches[k].Alpha = MarkNeeds.Fade(reaches[k].Alpha, id == SelectedBuildingId || id == needs.HoveredBuilding || id == target);
                 if (reaches[k].Alpha <= 0f) reaches[k].Id = 0;
             }
-            for (int i = 0; i < s.Buildings.Count; i++)
+            for (int i = 0; i < s.Buildings.Count && !LaneSystem.DeathMarch(s, d); i++) // chained towers reach nobody
             {
                 var b = s.Buildings[i];
                 var def = d.buildings[b.Def];

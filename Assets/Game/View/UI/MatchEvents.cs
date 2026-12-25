@@ -170,7 +170,7 @@ namespace AgeOfVillages.View
                     if (s.Lane.Sundown && !sundown) Raise(MatchEventKind.Sundown, -1, -1, "Sundown", "The towns are open", Vector3.zero);
                     sundown = s.Lane.Sundown;
                     bool march = LaneSystem.DeathMarch(s, d);
-                    if (march && !deathMarch) Raise(MatchEventKind.Sundown, -1, -1, "Death March", "all protection is gone and every hit does double damage", Vector3.zero);
+                    if (march && !deathMarch) Raise(MatchEventKind.Sundown, -1, -1, "Death March", "towers are chained up, all protection is gone and every hit does double damage", Vector3.zero);
                     deathMarch = march;
                 }
             }

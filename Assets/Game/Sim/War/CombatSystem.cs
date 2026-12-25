@@ -352,6 +352,7 @@ namespace AgeOfVillages.Sim
         /// </summary>
         public static int TowerTarget(MatchState s, GameDefs d, Building b)
         {
+            if (LaneSystem.DeathMarch(s, d)) return -1; // chained up
             var def = d.buildings[b.Def];
             long range = TowerReach(s, d, b);
             long rangeSq = range * range;

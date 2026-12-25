@@ -424,7 +424,7 @@ namespace AgeOfVillages.View
             {
                 infoOutputKey.text = "Damage";
                 int creep = TownTech.TowerDamage(s, d, b, CreepProbe), hero = TownTech.TowerDamage(s, d, b, HeroProbe);
-                infoOutput.text = creep + " per shot" + (hero != creep ? ", vs heroes " + hero : "");
+                infoOutput.text = LaneSystem.DeathMarch(s, d) ? "none, chained up" : creep + " per shot" + (hero != creep ? ", vs heroes " + hero : "");
             }
             else if (def.id == MarketSystem.MarketId)
             {

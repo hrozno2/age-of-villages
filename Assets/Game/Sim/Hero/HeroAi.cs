@@ -60,6 +60,7 @@ namespace AgeOfVillages.Sim
             if (s.HeroAvoid == null) s.HeroAvoid = new List<int>();
             var into = s.HeroAvoid;
             into.Clear();
+            if (LaneSystem.DeathMarch(s, d)) return into; // the towers are chained up
             // On maps with lanes, team.diveHeroes heroes together count as guarding a tower (they dive it as a group).
             int dive = s.Map.Lanes.Length > 0 && d.team != null && !Stream.On(s) ? d.team.diveHeroes : 0;
             for (int i = 0; i < s.Buildings.Count; i++)
@@ -405,7 +406,7 @@ namespace AgeOfVillages.Sim
                 var e = s.Units[i];
                 if (Sides.Hostile(s, e.Owner, h.Owner) && e.Owner != Camps.Neutral && e.Hp > 0 && Geo.DistSq(e.Pos, hero.Pos) <= rSq) return false;
             }
-            for (int i = 0; i < s.Buildings.Count; i++)
+            for (int i = 0; i < s.Buildings.Count && !LaneSystem.DeathMarch(s, d); i++)
             {
                 var b = s.Buildings[i];
                 if (!Sides.Hostile(s, b.Owner, h.Owner) || b.Hp <= 0 || !b.Complete || d.buildings[b.Def].towerDamage <= 0) continue;

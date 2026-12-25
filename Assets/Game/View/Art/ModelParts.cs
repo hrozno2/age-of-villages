@@ -22,6 +22,8 @@ namespace AgeOfVillages.View
         public float[] FlapSides = new float[0];
         /// <summary>Height of the finished model, in world units; overlays float above it.</summary>
         public float Height = 1f;
+        /// <summary>A tower's outline, for its chains at Death March; null on anything else.</summary>
+        internal PlaceholderModels.Outline Outline;
         /// <summary>Footprint in tiles (x, z).</summary>
         public Vector2 Footprint = Vector2.one;
         /// <summary>A building's door along its front, from the middle; NaN, or far outside the footprint, without one.</summary>

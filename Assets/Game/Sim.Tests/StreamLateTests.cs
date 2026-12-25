@@ -67,6 +67,11 @@ namespace AgeOfVillages.Sim.Tests
             Assert.AreEqual(200, StreamStats.HitBuilding(s, d, by, hall, 100, HitFrom.Attack));
             Assert.IsFalse(LaneShield.Shielded(s, d, hall));
             Assert.AreEqual(0, StreamStats.Of(s, d, hero).Armor);
+            var tower = s.Buildings.Find(b => b.Owner == 1 && d.buildings[b.Def].laneTier == 1);
+            by.Pos = Geo.TileCenter(tower.Origin);
+            Assert.AreEqual(-1, CombatSystem.TowerTarget(s, d, tower), "chained up");
+            s.Tick--;
+            Assert.GreaterOrEqual(CombatSystem.TowerTarget(s, d, tower), 0, "it shot until then");
         }
 
         [Test]

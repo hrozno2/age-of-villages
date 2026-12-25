@@ -32,6 +32,7 @@ namespace AgeOfVillages.View
             public bool Roofed;
             public RoofBox Roof;
             public float PlainTop;
+            public Outline Outline;
             /// <summary>It is known by the great piece on its top (a fist, a hat): a people's crown goes to a back corner.</summary>
             public bool OwnTop;
         }
@@ -152,6 +153,7 @@ namespace AgeOfVillages.View
             parts.Height = spec.Height;
             parts.Footprint = spec.Footprint;
             parts.Door = spec.Door;
+            parts.Outline = spec.Outline;
 
             var bodyGo = NewMeshObject("Body", root.transform, spec.Body, Flora.For(spec.Body, models), true); // a grove is drawn as the forest is
             parts.Body = bodyGo.transform;
@@ -489,6 +491,7 @@ namespace AgeOfVillages.View
         static Spec Finish(Spec s, string name, Vector2 footprint, float height, bool building)
         {
             if (building && variant > 0) body.Repaint(RoofTones, variant);
+            if (building) s.Outline = OutlineOf(name);
             s.Body = body.ToMesh(name);
             s.Glow = glow.VertexCount > 0 ? glow.ToMesh(name + " glow") : null;
             s.Lit = lit.VertexCount > 0 ? lit.ToMesh(name + " windows") : null;

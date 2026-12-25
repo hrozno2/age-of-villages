@@ -216,6 +216,15 @@ namespace AgeOfVillages.View
             return fired;
         }
 
+        GameObject chains;
+
+        /// <summary>Death March: a tower stands wrapped in chains and holds its fire.</summary>
+        public void Chain(bool on)
+        {
+            if (on && chains == null) chains = PlaceholderModels.Chains(Parts);
+            if (chains != null && chains.activeSelf != on) chains.SetActive(on);
+        }
+
         /// <summary>Turns the tower's gun toward a point (from the next frames on).</summary>
         public void AimAt(Vector3 world)
         {
