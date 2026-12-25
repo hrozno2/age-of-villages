@@ -196,7 +196,7 @@ namespace AgeOfVillages.View.Tests
                         for (int f = 0; f < 3; f++) yield return null;
                         Check(Shown(root.Q("storage-max-gold")), "the gold stat shows max at the limit at " + size.x);
                         Check(Shown(root.Q("roster-discount")), "the faces carry the discount at " + size.x);
-                        Check(CompareStrip.Hint.StartsWith("They are grouping on the North trail"), "the hint line names the enemy call at " + size.x + ": " + CompareStrip.Hint);
+                        Check(CompareStrip.Hint.StartsWith("Storage full"), "the hint line names the full storage at " + size.x + ": " + CompareStrip.Hint);
                         VisualElement gold = root.Q("gold-value");
                         while (gold != null && !gold.ClassListContains("stat")) gold = gold.parent;
                         HoverCard.Show(gold, () => StorageMarks.Current.Card(2));
