@@ -32,6 +32,8 @@ namespace AgeOfVillages.View
             public bool Roofed;
             public RoofBox Roof;
             public float PlainTop;
+            /// <summary>It is known by the great piece on its top (a fist, a hat): a people's crown goes to a back corner.</summary>
+            public bool OwnTop;
         }
 
         const float NoDoor = 50f;

@@ -166,7 +166,7 @@ namespace AgeOfVillages.View.Tests
             {
                 hud.BuildBar.SelectTab(t);
                 for (int f = 0; f < 20; f++) yield return null;
-                shown.AddRange(d.buildings.Select(b => b.id).Where(id => HudOverlapTest.Shown(hud.Root.Q("build-" + id))));
+                shown.AddRange(d.buildings.Select(b => b.id).Where(id => hud.Root.Q("build-" + id) != null && HudOverlapTest.Shown(hud.Root.Q("build-" + id))));
                 yield return Shot(hudDoc, "sixteen-" + (t + 1) + "-" + tabs[t], 1366, 768);
                 yield return Shot(hudDoc, "sixteen-" + (t + 1) + "-" + tabs[t], 1920, 1080);
             }
