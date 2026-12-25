@@ -229,6 +229,10 @@ namespace AgeOfVillages.View.Tests
             yield return Until(() => LanGame.Peers.Count == 3, 5f, "someone leaving the lobby is taken off the list");
 
             Press(root, "lan-start");
+            yield return Until(() => root.Q("loading-versus") != null, 5f, "the loading screen");
+            var peoples = root.Query<Label>(className: "fe-versus__people").ToList();
+            Assert.AreEqual(2, peoples.Count);
+            Assert.AreEqual(MatchWiring.People(DefsLoader.Load(), "elf"), peoples[1].text, "the loading screen names Bob's people");
             yield return Until(() => { bob.Pump(0); cyd.Pump(0); return bob.Match != null && cyd.Match != null; }, 5f, "everyone is told to start");
             int seed = LanGame.Setup.Seed;
             Assert.AreEqual(seed, bob.Setup.Seed);
@@ -451,6 +455,31 @@ namespace AgeOfVillages.View.Tests
             yield return Until(() => { LanGame.TryStep(match); return match.Match.State.Tick >= 30; }, 20f, "the host plays on");
             Assert.IsTrue(LanGame.Net.IsDropped(1));
             Assert.IsTrue(LanGame.Net.IsDropped(2));
+        }
+
+        // Two machines with one key would throw each other out of the seat, again and again.
+        [UnityTest, Timeout(60000)]
+        public IEnumerator WhoTakesAnEmptySeatGetsAKeyOfTheirOwn()
+        {
+            LanGame.LoadScene = false;
+            Assert.IsTrue(LanGame.Host("Hosty", new LanSetup { Seed = 3 }), LanGame.Status);
+            var bob = Joiner("Bob");
+            yield return Until(() => { bob.Pump(0); return bob.Id > 0; }, 5f, "Bob joined");
+            LanGame.StartMatch();
+            bob.Link.Send(0, "BYE");
+            yield return Until(() => LanGame.Peers[1].Seat == LanSeat.Gone, 5f, "Bob left the match");
+
+            var cyd = Joiner("Cyd");
+            yield return Until(() => { cyd.Pump(0); return cyd.Id > 0; }, 5f, "Cyd takes the empty seat");
+            Assert.AreNotEqual(bob.Key, cyd.Key, "with a key of their own");
+
+            bob.Link.Dispose();
+            bob.Seen.Clear();
+            Dial(bob, "Bob");
+            yield return Until(() => { bob.Pump(0); return bob.Seen.Count > 0; }, 5f, "Bob hears back");
+            StringAssert.StartsWith("NO|", bob.Seen[0], "the seat is taken");
+            Assert.AreEqual("Cyd", LanGame.Peers[1].Name);
+            Assert.AreEqual(LanSeat.Here, LanGame.Peers[1].Seat, "and Cyd stays in it");
         }
 
         [UnityTest, Timeout(120000)]

@@ -160,7 +160,7 @@
 .hud--core .news--log.news--old { opacity: 0.62; }
 .hud--core .news--log .news__icon { width: 14px; height: 14px; margin: 1px 5px 0 0; }
 .hud--core .news--log .news__text { max-height: none; font-size: 13px; }
-.hud--core .news--log .news__do { height: 16px; margin: 0 0 0 4px; padding: 0 5px; font-size: 12px; }
+.hud--core .news--log .news__do { height: 18px; margin: 0 0 0 4px; padding: 0 5px; font-size: 13px; }
 .hud--core .news--log .news__do.hidden { display: none; }
 /* A long line, or one with several buttons: the words take the whole width and the buttons stand under them. */
 .hud--core .news--log.news--wide { flex-wrap: wrap; justify-content: flex-end; }
@@ -178,16 +178,16 @@
     justify-content: flex-start;
 }
 .hud--core #build-bar .build-button > .drawn-icon,
-.hud--core #build-bar .build-buttons--dense .build-button > .drawn-icon { width: 30px; height: 30px; margin: 2px 0 0 0; }
+.hud--core #build-bar .build-buttons--dense .build-button > .drawn-icon { width: 30px; height: 30px; margin: 2px 0 0 0; flex-shrink: 1; } /* smaller over a name that needs two lines */
 .hud--core #build-bar .build-button__name,
-.hud--core #build-bar .build-buttons--dense .build-button__name { height: 16px; margin: 1px 0; font-size: 12px; white-space: nowrap; overflow: hidden; }
+.hud--core #build-bar .build-buttons--dense .build-button__name { height: auto; min-height: 18px; margin: 0; font-size: 13px; white-space: normal; overflow: hidden; flex-shrink: 0; }
 .hud--core #build-bar .build-button__cost,
-.hud--core #build-bar .build-buttons--dense .build-button__cost { flex-direction: row; height: 16px; }
+.hud--core #build-bar .build-buttons--dense .build-button__cost { flex-direction: row; height: 13px; }
 .hud--core #build-bar .build-button .cost,
 .hud--core #build-bar .build-buttons--dense .cost { height: 13px; margin: 0; }
 .hud--core #build-bar .build-button .cost__coin { width: 12px; height: 12px; }
-.hud--core #build-bar .build-button .cost__amount { font-size: 12px; }
-.hud--core #build-bar .build-button__key { left: 2px; top: 2px; min-width: 14px; height: 14px; font-size: 11px; }
+.hud--core #build-bar .build-button .cost__amount { font-size: 13px; }
+.hud--core #build-bar .build-button__key { left: 2px; top: 2px; min-width: 15px; height: 15px; font-size: 13px; }
 
 /* Several buildings chosen: the group's card, without the numbers of the first one. */
 .hud--core .info-card--group #info-body, .hud--core .info-card--group #info-side { display: none; }
@@ -198,11 +198,14 @@
 .hud--core #info-card.pn .action-button__face { width: 38px; height: 38px; }
 .hud--core #info-card.pn .action-button__icon, .hud--core #info-card.pn .action-button__image { width: 24px; height: 24px; }
 .hud--core #info-card.pn .action-button__cost { width: 50px; margin-top: 1px; }
+.action-button__word { display: none; }
+.hud--core .action-button__word { display: flex; margin: 0; padding: 0; font-size: 13px; color: var(--text); -unity-text-align: middle-center; }
 .hud--core #info-card.pn .action-group { margin: 0 6px 4px 0; padding: 2px 0 0 5px; }
 .hud--core #info-card.pn .action-group__caption { margin: 0 0 2px 0; font-size: 13px; }
 .hud--core #info-card.pn .action-group .action-cell { margin: 0 4px 3px 0; }
 .hud--core #info-card.pn .action-group .action-button, .hud--core #info-card.pn .action-group .action-button__cost { width: 46px; }
 .hud--core #info-card.pn .action-cell { margin: 0 0 3px 0; }
+.hud--core #info-card.pn #cell-demolish-building { margin-left: 6px; } /* its word is wider than the button: not into the price beside it */
 .hud--core #info-card.pn .action-button__cost .pn-price__amount { width: 28px; margin: 0; } /* a coin and its amount on one line */
 
 /* The town board and the trail buttons: light words on dark plates, the one that is on in brass. */
@@ -243,7 +246,7 @@
    and never opens the board by itself; the board stands where the town board does, no larger ---------- */
 .bb-block { flex-shrink: 0; margin: 0 0 0 6px; padding: 4px 4px; justify-content: center; }
 .bb-button {
-    width: 78px;
+    width: 98px; /* a play style's longest name in two lines */
     height: 74px;
     margin: 0;
     padding: 4px 2px;
@@ -258,8 +261,8 @@
     transition-duration: 0.45s;
 }
 .bb-button:hover { background-color: #5A3A1E; border-color: var(--brass); }
-.bb-button__title { margin: 0; padding: 0; font-size: 19px; -unity-font-style: bold; color: var(--brass-light); -unity-text-align: middle-center; }
-.bb-button__sub { margin: 2px 0 0 0; padding: 0; font-size: 11px; color: #D9C9A0; -unity-text-align: middle-center; white-space: normal; }
+.bb-button__title { margin: 0; padding: 0; font-size: 16px; -unity-font-style: bold; color: var(--brass-light); -unity-text-align: middle-center; }
+.bb-button__sub { margin: 2px 0 0 0; padding: 0; width: 90px; font-size: 13px; color: #D9C9A0; -unity-text-align: middle-center; white-space: normal; }
 .bb-button.bb-button--ready { background-color: #7A4E1C; border-color: #F0D48A; }
 .bb-button.bb-button--ready .bb-button__sub { color: var(--text-bright); -unity-font-style: bold; }
 .bb-button.bb-button--ready.bb-button--bright { background-color: #9A6420; border-color: #FFF0B8; scale: 1.05 1.05; }
@@ -291,7 +294,7 @@
 }
 .bb-option__top { flex-direction: row; align-items: center; justify-content: space-between; }
 .bb-option__name { margin: 0; padding: 0; font-size: 15px; -unity-font-style: bold; color: #F4E7CA; flex-shrink: 1; white-space: normal; }
-.bb-option__tag { margin: 0 0 0 4px; padding: 0 4px; font-size: 11px; color: #D9C9A0; border-radius: 2px; background-color: rgba(0, 0, 0, 0.35); flex-shrink: 0; }
+.bb-option__tag { margin: 0 0 0 4px; padding: 0 4px; font-size: 13px; color: #D9C9A0; border-radius: 2px; background-color: rgba(0, 0, 0, 0.35); flex-shrink: 0; }
 .bb-option__text { margin: 1px 0 0 0; padding: 0; font-size: 13px; color: #E3D3B0; white-space: normal; }
 .bb-option--build .bb-option__name { font-size: 16px; color: var(--brass-light); }
 .bb-option--build { min-height: 112px; }
@@ -307,7 +310,7 @@
 .build-board__perks { flex-shrink: 0; margin-top: 4px; padding-top: 3px; border-top-width: 1px; border-color: rgba(201, 160, 67, 0.35); }
 .build-board__perk-head { flex-direction: row; align-items: center; }
 .build-board__caption { margin: 0 8px 0 2px; padding: 0; font-size: 13px; -unity-font-style: bold; color: var(--brass-light); }
-.build-board__points { margin: 0; padding: 0; font-size: 12px; color: #E3D3B0; }
+.build-board__points { margin: 0; padding: 0; font-size: 13px; color: #E3D3B0; }
 .build-board__perk-row { flex-direction: row; margin-top: 3px; }
 .bb-option--perk { flex-grow: 1; flex-basis: 0; flex-shrink: 1; margin: 0 3px 0 0; }
 
