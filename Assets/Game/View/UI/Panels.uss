@@ -37,14 +37,7 @@
 /* A board set into the leather. */
 .pn .pn-well { margin: 0 0 6px 0; padding: 7px 8px; border-width: 1px; border-color: rgba(0, 0, 0, 0.6); border-bottom-color: rgba(107, 71, 38, 0.8); border-radius: 3px; background-color: #150D07; }
 
-/* ---------- Scrolling: a thin leather groove with a wooden thumb ---------- */
-.pn .unity-scroller--vertical { width: 10px; min-width: 10px; margin: 0 0 0 4px; border-width: 0; background-color: rgba(0, 0, 0, 0); }
-.pn .unity-scroller--vertical .unity-scroller__low-button, .pn .unity-scroller--vertical .unity-scroller__high-button, .pn .unity-repeat-button { display: none; }
-.pn .unity-scroller--vertical .unity-scroller__slider { width: 10px; min-width: 10px; margin: 0; }
-.pn .unity-scroller--vertical .unity-base-slider__tracker { left: 0; width: 10px; border-width: 0; border-radius: 3px; background-color: #0C0703; }
-.pn .unity-scroller--vertical .unity-base-slider__dragger { left: 1px; width: 8px; border-width: 0; border-radius: 3px; background-color: #8A6236; }
-.pn .unity-scroller--vertical .unity-base-slider__dragger:hover { background-color: var(--w-brass); }
-.pn .unity-base-slider__dragger-border { display: none; }
+.pn .unity-scroller--vertical { min-width: 10px; margin: 0 0 0 4px; }
 
 /* ---------- Close ---------- */
 .pn .pn-close { width: 26px; height: 26px; margin: 0 0 0 10px; padding: 0; align-items: center; justify-content: center; flex-shrink: 0; border-width: 1px; border-color: var(--w-line); border-radius: 3px; background-color: var(--w-leather-2); }
@@ -58,7 +51,7 @@
 /* The stock icons are painted in their own colours (Tools/stock-icons.py): shown untinted. */
 .pn-price__coin--wood, .pn-price__coin--gold, .pn-price__coin--food { -unity-background-image-tint-color: #FFFFFF; }
 .pn-price__amount { margin: 0 8px 0 0; padding: 0; font-size: 14px; -unity-font-style: bold; color: #F7ECD2; white-space: nowrap; }
-.pn-price__amount--short { color: #FF8A70; }
+.pn-price__amount--short { color: #FF8A70; border-bottom-width: 2px; margin-bottom: -2px; border-color: #FF8A70; } /* underlined too: not told by the red alone */
 .pn-price__word { margin: 0; padding: 0; font-size: 13px; color: #CDB68F; white-space: nowrap; }
 
 /* ---------- Pictures in a frame: an item, a job ---------- */

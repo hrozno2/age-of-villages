@@ -85,7 +85,7 @@ namespace AgeOfVillages.View
                 c.Mark.AddToClassList("compare-cell__mark");
                 box.Add(c.Mark);
                 string tip = tips[i];
-                HoverCard.Attach(box, () => new CardInfo { Title = tip, Icon = "boon", Hint = "Yours first, then theirs. Hold Tab for each hero." });
+                HoverCard.Attach(box, () => new CardInfo { Title = tip, Icon = "boon", Hint = "Yours first, then theirs. Hold " + GameKeys.Score.Name + " for each hero." });
             }
             hint = HudArt.Text("", "compare-strip__hint hidden", region, "compare-hint");
             // Loss-feedback round: a full food store with the feast ready: the line carries the Feast button.

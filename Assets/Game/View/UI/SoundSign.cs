@@ -31,7 +31,7 @@ namespace AgeOfVillages.View
             if (want == shown) return;
             shown = want;
             sign.EnableInClassList("hidden", want == Nothing);
-            if (want != Nothing) sign.text = want == Off ? "Sound off. Press M." : "Volume " + want + "%";
+            if (want != Nothing) sign.text = want == Off ? "Sound off. Press " + GameKeys.Mute.Name + "." : "Volume " + want + "%";
         }
     }
 }

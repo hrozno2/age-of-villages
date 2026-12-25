@@ -29,7 +29,7 @@ namespace AgeOfVillages.View
         public static string Url(MatchSession session, string version, string system, MatchLog log = null, int me = 0)
         {
             return Address("playtest", "Playtest: ", "**What happened**\n\n\n**What I expected**\n\n\n"
-                + "If you can, press F5 in the match first and attach the newest file from the game's saves folder.\n", Facts(session, log, me, version, system));
+                + "If you can, press " + GameKeys.Save.Name + " in the match first and attach the newest file from the game's saves folder.\n", Facts(session, log, me, version, system));
         }
 
         /// <summary>The address of the form for sending one match (finished or not). The log file itself is an extra the player may drag in.</summary>

@@ -90,6 +90,7 @@ namespace AgeOfVillages.Sim
                     break;
                 case TechJob.Tier:
                     s.Tech.Players[b.Owner].HallTier = e.JobWhat;
+                    MatchStats.Note(s, MomentKind.HallGrown, b.Owner, e.JobWhat);
                     TownGrowth.Grown(s, d); // land round: the town's ground grows
                     break;
                 case TechJob.Research:

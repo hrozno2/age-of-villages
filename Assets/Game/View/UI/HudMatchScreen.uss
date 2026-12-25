@@ -286,6 +286,7 @@
 #build-bar .cost--wood .cost__amount { color: var(--wood-c); }
 #build-bar .cost--gold .cost__amount { color: var(--gold-c); }
 #build-bar .cost--food .cost__amount { color: var(--food-c); }
+#build-bar .build-button .cost__amount.short { color: var(--bad); border-bottom-width: 2px; margin-bottom: -2px; border-color: var(--bad); } /* what is missing: underlined too, not told by the red alone */
 #build-bar .build-button__key { position: absolute; left: 3px; right: auto; top: 3px; min-width: 18px; height: 18px; }
 
 /* ---------- The wells ---------- */

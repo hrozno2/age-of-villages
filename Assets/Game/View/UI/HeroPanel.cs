@@ -1,6 +1,5 @@
 using AgeOfVillages.Sim;
 using UnityEngine;
-using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
 
 namespace AgeOfVillages.View
@@ -568,8 +567,7 @@ namespace AgeOfVillages.View
         // Space: find the hero. Not while typing into a text field.
         void ReadHotkey()
         {
-            var keyboard = Keyboard.current;
-            if (keyboard == null || !keyboard.spaceKey.wasPressedThisFrame) return;
+            if (!GameKeys.Hero.Pressed) return;
             if (Cine.CineCampaign.Playing) return; // Space skips the scene
             var focused = root.panel != null ? root.panel.focusController.focusedElement : null;
             if (focused is TextField) return;

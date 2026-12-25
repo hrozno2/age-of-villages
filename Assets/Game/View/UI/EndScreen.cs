@@ -9,7 +9,7 @@ namespace AgeOfVillages.View
     /// The end of the match and the pause menu. When the match has a winner it stops (a Town Hall that fell is seen to
     /// fall first) and the end screen shows Victory, Defeat or Draw for the human, how long the match lasted, and Play again (<see cref="MatchRunner.Restart"/>) and
     /// Quit. During a match Esc, when nothing nearer used it (placing, a selection, the board), opens a small menu that
-    /// pauses the match: Resume, Save, Load (a list of the save slots), Settings, Resign, Quit to main menu (autosaves). Both cover the screen, so the world takes no clicks behind them.
+    /// pauses the match: Resume, Save, Load (a list of the save slots), Settings, How to play, Resign, Quit to main menu (autosaves). Both cover the screen, so the world takes no clicks behind them.
     /// </summary>
     [DefaultExecutionOrder(120)]
     [RequireComponent(typeof(UIDocument))]
@@ -24,16 +24,13 @@ namespace AgeOfVillages.View
         Label pauseTitle;
         Label note;
         float noteUntil;
-        Label title, subtitle, length;
-        VisualElement summary; // loss-feedback round: "How it went"
+        Label title, subtitle;
+        VisualElement page; // what the match was, in one look (EndPage)
         bool endShown;
 
         const float FallSeconds = 3f;
         bool wasOn; // the match was still being played a frame ago: its end happens before the player's eyes
         float endAt;
-
-        /// <summary>The summary shown on the end screen now (null before the end), for tests.</summary>
-        public MatchSummary Summary { get; private set; }
 
         /// <summary>True while the pause menu is open.</summary>
         public bool MenuOpen { get; private set; }
@@ -89,6 +86,7 @@ namespace AgeOfVillages.View
             if (saves) column.Add(MenuButton("pause-save", "Save", SaveQuick, false));
             if (saves) column.Add(MenuButton("pause-load", "Load", ShowLoadList, false));
             column.Add(MenuButton("pause-settings", "Settings", ShowSettings, false));
+            column.Add(MenuButton("pause-help", "How to play", () => ShowHelp(null), false));
             column.Add(MenuButton("pause-bug", "Report a bug", () => BugReport.Open(runner), false));
             column.Add(MenuButton("pause-sendlog", "Send this match to the makers", SendLog, false));
             if (lesson)
@@ -107,7 +105,14 @@ namespace AgeOfVillages.View
         public void ShowSettings()
         {
             column.Clear();
-            SettingsPanel.Build(column, ShowMainButtons);
+            SettingsPanel.Build(column, ShowMainButtons, () => ShowHelp(HelpPage.Keys));
+        }
+
+        /// <summary>The help page in their place, open at a chapter (null: the first).</summary>
+        public void ShowHelp(string chapter)
+        {
+            column.Clear();
+            HelpPage.Build(column, runner.Match.Defs, chapter, ShowMainButtons);
         }
 
         // The match stands still under the menu: saved once is enough, so the button says so and rests.
@@ -140,17 +145,13 @@ namespace AgeOfVillages.View
 
             endScreen = root.Q("end-screen");
             endScreen.Clear();
-            var card = Card(endScreen, "end-card");
+            var card = Card(endScreen, "end-card--page");
             title = new Label { name = "end-title" };
             title.AddToClassList("end-card__title");
             subtitle = new Label { name = "end-subtitle" };
             subtitle.AddToClassList("end-card__subtitle");
-            length = new Label { name = "end-length" };
-            length.AddToClassList("end-card__length");
-            card.Add(title); card.Add(subtitle); card.Add(Rule()); card.Add(length);
-            summary = new VisualElement { name = "end-summary" };
-            summary.AddToClassList("end-summary");
-            card.Add(summary);
+            card.Add(title); card.Add(subtitle);
+            page = HudArt.Box("end-page", card, "end-page");
             var buttons = Buttons(card);
             // campaign: a battle fought from the campaign map reports its winner and goes back to the map.
             if (CampaignBattle.Fighting != null)
@@ -256,7 +257,7 @@ namespace AgeOfVillages.View
             if (CampaignBattle.Fighting != null && Time.unscaledTime > noteUntil && (Cine.CineDirector.Current == null || !Cine.CineDirector.Current.Playing)) { string news = CampaignGoal.News(runner); if (news != null) ShowNotice(news); }
 
             var keyboard = Keyboard.current;
-            if (keyboard == null || !keyboard.escapeKey.wasPressedThisFrame) return;
+            if (keyboard == null || !keyboard.escapeKey.wasPressedThisFrame || GameKeys.Listening) return;
             Escape(Time.frameCount);
         }
 
@@ -366,21 +367,8 @@ namespace AgeOfVillages.View
             bool won = Sides.Won(s, human);
             bool draw = s.Winner == Winner.Draw;
             title.text = draw ? "Draw" : won ? "Victory" : "Defeat";
-            bool five = s.Players.Length > 2; // the final battle: four towns against the city
-            subtitle.text = five
-                ? (draw ? "Nobody is left standing at the Spire."
-                    : won ? "The city has fallen. Four towns stand in the ruins, and the lanterns are out."
-                    : s.Lane.Sundown ? "Sundown: the city has outlasted the siege." : "The last of the four towns has fallen.")
-                : CampaignGoal.EndLine(s, human) ?? (s.Lane.Sundown
-                ? (draw ? "Sundown: both towns hold the same structure health."
-                    : won ? "Sundown: your town has more structure health left."
-                    : "Sundown: the enemy town has more structure health left.")
-                : draw ? "Both town halls fell together."
-                : won ? (s.Players[Sides.Rival(s, human)].Resigned ? "The enemy gave up the fight." : "The enemy town hall has fallen.")
-                : (s.Players[human].Resigned ? "You resigned." : "Your town hall has fallen."));
-            int seconds = Mathf.RoundToInt(s.Tick * MatchRunner.TickSeconds);
-            length.text = "Match length  " + (seconds / 60) + ":" + (seconds % 60).ToString("00");
-            ShowSummary(s, human, won && !draw);
+            subtitle.text = EndPage.Headline(s, runner.Match.Defs, human);
+            EndPage.Show(page, s, runner.Match.Defs, human);
             endScreen.EnableInClassList("victory", won && !draw);
             endScreen.EnableInClassList("defeat", !won && !draw);
             endScreen.RemoveFromClassList("hidden");
@@ -388,66 +376,6 @@ namespace AgeOfVillages.View
             // HUD theme round: the docked panels step back (hidden), so the card owns the screen and covers nothing.
             Hud(true);
             HudSkin.Enter(endScreen.Q(className: "end-card"));
-        }
-
-        // Loss-feedback round: a few sentences on the biggest gaps (or what went well), then the table, you against them.
-        void ShowSummary(MatchState s, int human, bool won)
-        {
-            summary.Clear();
-            Summary = s.Players.Length == 2 ? MatchSummary.Of(s, runner.Match.Defs, human, won) : null;
-            summary.EnableInClassList("hidden", Summary == null || Summary.Rows.Count == 0);
-            if (s.Players.Length > 2) { ShowTowns(s, human); return; }
-            if (Summary == null || Summary.Rows.Count == 0) return;
-            var head = new Label(won ? "How it went: what went well" : "How it went");
-            head.name = "end-summary-head";
-            head.AddToClassList("end-summary__head");
-            summary.Add(head);
-            for (int i = 0; i < Summary.Lines.Count; i++)
-            {
-                var l = new Label(Summary.Lines[i]) { name = "end-summary-line-" + i };
-                l.AddToClassList("end-summary__line");
-                summary.Add(l);
-            }
-            var table = new VisualElement { name = "end-summary-table" };
-            table.AddToClassList("end-summary__table");
-            summary.Add(table);
-            table.Add(SummaryRowElement("", "You", "Enemy", 0, true));
-            foreach (var r in Summary.Rows) table.Add(SummaryRowElement(r.Name, r.Mine, r.Theirs, r.Better, false));
-        }
-
-        // The final battle: a row for each of the five towns, how it stood at the end and what its heroes did.
-        void ShowTowns(MatchState s, int human)
-        {
-            summary.RemoveFromClassList("hidden");
-            var head = new Label("The five towns") { name = "end-summary-head" };
-            head.AddToClassList("end-summary__head");
-            summary.Add(head);
-            var table = new VisualElement { name = "end-summary-table" };
-            table.AddToClassList("end-summary__table");
-            summary.Add(table);
-            table.Add(SummaryRowElement("", "Town hall", "Kills / deaths", 0, true));
-            for (int i = 0; i < s.Players.Length; i++)
-            {
-                int p = i == s.Players.Length - 1 ? BlackSpire.City : BlackSpire.Corner(i); // the city last
-                int kills = 0, deaths = 0;
-                foreach (var h in s.Heroes) if (h.Owner == p) { kills += KillCredit.Kills(s, h); deaths += KillCredit.Deaths(s, h); }
-                int at = s.Seats.OutAt[p] >= 0 ? Mathf.RoundToInt(s.Seats.OutAt[p] * MatchRunner.TickSeconds) : -1;
-                string hall = at >= 0 ? "fell at " + at / 60 + ":" + (at % 60).ToString("00") : SiegeHud.HallPercent(s, runner.Match.Defs, p) + "% standing";
-                table.Add(SummaryRowElement(SiegeHud.Name(s, runner.Match.Defs, p, human), hall, kills + " / " + deaths, 0, false));
-            }
-        }
-
-        static VisualElement SummaryRowElement(string name, string mine, string theirs, int better, bool header)
-        {
-            var row = new VisualElement();
-            row.AddToClassList("end-summary__row");
-            if (header) row.AddToClassList("end-summary__row--head");
-            var n = new Label(name); n.AddToClassList("end-summary__name"); row.Add(n);
-            var a = new Label(mine); a.AddToClassList("end-summary__value"); row.Add(a);
-            var b = new Label(theirs); b.AddToClassList("end-summary__value"); row.Add(b);
-            a.EnableInClassList("end-summary__value--good", better > 0);
-            a.EnableInClassList("end-summary__value--bad", better < 0);
-            return row;
         }
 
         void HideEnd()

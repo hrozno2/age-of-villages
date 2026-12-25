@@ -36,14 +36,14 @@ namespace AgeOfVillages.Sim
             return lane;
         }
 
-        /// <summary>A trail change for each of these buildings not on it yet (lane: a trail, or the number of trails for "split").</summary>
+        /// <summary>A trail change for each of these buildings not on it yet, or for all while the player has never chosen one (lane: a trail, or the number of trails for "split").</summary>
         public static List<Command> SetLane(MatchState s, int player, List<int> ids, int lane)
         {
             var list = new List<Command>();
             foreach (int id in ids)
             {
                 int now = Stream.LaneOf(s, id);
-                if (now < 0 || now == lane) continue;
+                if (now < 0 || (now == lane && s.HouseRules.TrailChosen[player])) continue;
                 list.Add(new SetBuildingLane { Player = player, BuildingId = id, Lane = lane });
             }
             return list;
