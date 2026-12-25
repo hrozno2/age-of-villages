@@ -438,7 +438,7 @@ namespace AgeOfVillages.View
                 town.EnableInClassList("tool-button--open", StreamBoard.Open);
                 shop.EnableInClassList("tool-button--open", hud.State.ShopOpen);
                 if (ShopSystem.BuildingOf(m.State, runner.HumanPlayer) != null && ShopSystem.OpensAt(m.State, m.Defs, runner.HumanPlayer) == 0) shop.style.visibility = Visibility.Visible;
-                if (m.State.Tick % 20 == 0) FillRound(m.State, m.Defs, runner.HumanPlayer);
+                if (m.State.Tick % 10 == 0) FillRound(m.State, m.Defs, runner.HumanPlayer);
                 return;
             }
             bool rule = DrawerHasRows();

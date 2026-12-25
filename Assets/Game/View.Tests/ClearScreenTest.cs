@@ -46,7 +46,7 @@ namespace AgeOfVillages.View.Tests
 
         // Everything a player presses or reads all the time.
         static readonly string[] Fixed = { "score-towers", "score-centre", "score-kills", "food-value", "wood-value", "gold-value", "minimap", "build-dock",
-            "roster-tile-0", "roster-tile-4", "board-open", "tool-shop", "trail-count-0", "trail-count-1", "trail-count-2", "trail-count-3" };
+            "roster-tile-0", "roster-tile-4", "tools-row", "tool-shop", "trail-count-0", "trail-count-1", "trail-count-2", "trail-count-3" };
 
         Dictionary<string, Vector2> Places()
         {
@@ -66,7 +66,7 @@ namespace AgeOfVillages.View.Tests
             Assert.AreEqual("Heroes beaten", root.Q("score-kills").Q<Label>().text);
             // The shop's button waits for the shop; the other two are there from the start, each with its word.
             Assert.IsFalse(Shown("tool-shop"));
-            Assert.IsNotNull(root.Q("board-open").Query<Label>().ToList().Find(l => l.text == "Town"));
+            Assert.IsNotNull(root.Q("tools-row").Query<Label>().ToList().Find(l => l.text == "Town"));
             // The wiki's round button gets its place beside the minimap: nothing else stands there.
             var free = new Rect(272, root.panel.visualTree.layout.height - 172, 44, 44);
             foreach (var n in new[] { "minimap", "build-dock", "team-column", "event-feed" }) Assert.IsFalse(root.Q(n).worldBound.Overlaps(free), n + " " + root.Q(n).worldBound);
@@ -162,6 +162,13 @@ namespace AgeOfVillages.View.Tests
             yield return CoreHudTest.Shot(doc, "clear-shop", 1366, 768);
             yield return ShopWordsTest.ReadsWhole(doc, "shop-panel");
 
+            // No help bubble over the open window, and the view stays still behind it.
+            Assert.IsTrue(MatchScreen.AnyOpen);
+            HoverCard.Show(root.Q("resource-dock"), () => new CardInfo { Title = "Food", Hint = "Feeds people." });
+            for (int f = 0; f < 5; f++) yield return null;
+            Assert.AreEqual(Visibility.Hidden, root.Q("hover-card").resolvedStyle.visibility, "a bubble lies on the shop");
+            HoverCard.Hide();
+
             // Make stays under the pointer whatever is picked, and on both pages.
             var make = root.Q<Button>("shop-make").worldBound;
             foreach (var b in best)
@@ -199,6 +206,8 @@ namespace AgeOfVillages.View.Tests
                 yield return CoreHudTest.Shot(doc, "clear-main-" + text, w, h);
             }
             GameSettings.SetTextSize(0);
+            // Six peoples share the two colours: ours orange, theirs blue, on the ground, on the bars and on the small map.
+            Assert.AreEqual(HudArt.Ally, Palette.TeamRed); Assert.AreEqual(HudArt.Enemy, Palette.TeamBlue);
             StreamBoard.SetOpen(true);
             for (int f = 0; f < 6; f++) yield return null;
             yield return CoreHudTest.Shot(doc, "clear-board", 1366, 768);

@@ -27,6 +27,11 @@
    building's name and its two prices may each take two lines, and the picture gives way first. */
 .big-text .hud--core .region.build-dock { height: 132px; }
 .big-text .hud--core #build-bar .build-tabs { margin-right: 0; }
+.big-text .hud--core #build-bar .build-tab__key { display: none; } /* room for the names; the keys still work */
+.big-text .hud--core #build-bar .build-tab { padding: 2px 4px; margin-right: 0; }
+.big-text .bb-button, .big-text .hud--core #tools-row > .tool-button { width: 60px; height: 60px; border-radius: 30px; }
+.big-text .bb-button > .bb-button__sub, .big-text .hud--core #tools-row .tool-button__sub { top: 62px; }
+.big-text .bb-button__title, .big-text #tools-row > .tool-button .tool-button__word { font-size: 14px; }
 .big-text .hud--core #build-bar .build-buttons .build-button > .drawn-icon { width: 28px; height: 28px; margin: 1px 0 0 0; flex-shrink: 1; }
 .big-text .hud--core #build-bar .build-buttons .build-button .build-button__name { height: 28px; white-space: normal; flex-shrink: 0; }
 .big-text .hud--core #build-bar .build-buttons .build-button .build-button__cost { height: auto; max-width: 100%; flex-wrap: wrap; }
@@ -35,6 +40,7 @@
 .big-text .hud--core .region.shop-slot { bottom: 138px; }
 .big-text .hud--core .region.selection-slot { bottom: 138px; max-height: 492px; }
 .big-text #hero-how { display: none; } /* the help page says it too */
+.big-text .hero-panel--short #hero-how { display: flex; }
 .big-text .region.stats-board, .big-text .region.scoreboard { left: 272px; margin-left: 0; max-height: 490px; }
 .big-text .build-board { width: 1000px; max-height: 490px; }
 
