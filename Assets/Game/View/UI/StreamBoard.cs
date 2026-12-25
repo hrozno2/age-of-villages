@@ -263,6 +263,7 @@ namespace AgeOfVillages.View
                 bt.style.paddingLeft = bt.style.paddingRight = 3; bt.style.marginRight = 2;
                 line.Lanes.Add(bt);
             }
+            line.Level = Priced(row, "", out line.LevelText, out line.LevelPrice, () => Level(line.Id));
             line.Level.style.width = 162; line.Level.style.flexShrink = 0;
             lines.Add(line);
         }
