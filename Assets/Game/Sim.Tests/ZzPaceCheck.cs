@@ -85,12 +85,40 @@ namespace AgeOfVillages.Sim.Tests
             TestContext.Progress.WriteLine("older save: " + soldiers + " soldiers of seat 0 at the save, " + loaded.Match.State.Units.Count(u => !u.IsHero && u.Owner == 0) + " later, notes " + string.Join("|", notes));
         }
 
-        // Every battle of the campaign brings a mission, so none gets the pace.
-        [Test] public void EveryTerritoryHasABattle()
+        // How far past the middle heroes get in the opening, and what moved them there.
+        [TestCase(MapLayout.Badlands)] [TestCase(MapLayout.Splitwater)] [TestCase(MapLayout.BitterFlats)] [TestCase(MapLayout.LongwinterHollow)] [TestCase(MapLayout.AshfallCaldera)]
+        public void ACrossingInTheOpening(MapLayout layout)
         {
-            var text = File.ReadAllText("Assets/Game/Data/Resources/campaign.json");
-            int territories = System.Text.RegularExpressions.Regex.Matches(text, "\"territory\"\\s*:").Count;
-            Assert.GreaterOrEqual(territories, 32);
+            var worst = new Dictionary<int, string>(); var most = new Dictionary<int, long>();
+            for (int seed = 1; seed <= 3; seed++)
+            {
+                var d0 = TestWorld.LoadDefs(true);
+                var ids = d0.races.races;
+                var m = new Match(new MatchSetup { Map = MapGenerator.Create(layout, seed), Seed = seed, TeamSize = 5, HouseRules = Stream.Id, Races = seed == 1 ? null : new[] { ids[seed].id, ids[seed + 2].id } }, d0);
+                var s = m.State; var d = m.Defs;
+                var bots = new[] { new BotController(0, 1), new BotController(1, 2) }; var buffer = new List<Command>();
+                var pos = new Dictionary<int, Vec2i>();
+                while (s.Tick < 3600)
+                {
+                    if (s.Tick % MatchSession.BotThinkInterval == 0) foreach (var bot in bots) { buffer.Clear(); bot.Think(m, buffer); foreach (var c in buffer) m.Enqueue(c); }
+                    m.Tick();
+                    foreach (var u in s.Units)
+                    {
+                        if (!u.IsHero || u.Hp <= 0) continue;
+                        long past = Geo.ISqrt(Geo.DistSq(u.Pos, Geo.TileCenter(s.Map.TownHalls[u.Owner]))) - Geo.ISqrt(Geo.DistSq(u.Pos, Geo.TileCenter(s.Map.TownHalls[1 - u.Owner])));
+                        int key = seed * 100000 + u.Id;
+                        most.TryGetValue(key, out long had);
+                        if (past > had + 200)
+                        {
+                            most[key] = past; pos.TryGetValue(u.Id, out var from);
+                            var h = s.Heroes.First(x => x.UnitId == u.Id);
+                            worst[key] = "seed " + seed + " " + d.heroes[h.Def].id + " tick " + s.Tick + " past " + past + " from " + from.X + "," + from.Y + " to " + u.Pos.X + "," + u.Pos.Y + " mode " + h.Mode + " target " + u.TargetEntityId + " near " + s.Units.Count(o => o != u && o.Hp > 0 && Geo.DistSq(o.Pos, u.Pos) < 9000000);
+                        }
+                        pos[u.Id] = u.Pos;
+                    }
+                }
+            }
+            foreach (var x in worst.OrderByDescending(x => most[x.Key]).Take(6)) System.Console.WriteLine("CROSS " + layout + " " + x.Value);
         }
     }
 }

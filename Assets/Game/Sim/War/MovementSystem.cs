@@ -34,7 +34,7 @@ namespace AgeOfVillages.Sim
                 TrainSystem.Hold(s, d, u, was);
                 NightFreight.Hold(s, d, u, was); // content wave: Ironhorse Cut
                 MapEventSystem.Hold(s, d, u, was); // map events round
-                StreamPace.Hold(s, d, u, was); // the core game's opening
+                StreamPace.Hold(s, d, u, u.Stood); // the core game's opening: nor does the wind carry it over
             }
             Separate(s);
         }
