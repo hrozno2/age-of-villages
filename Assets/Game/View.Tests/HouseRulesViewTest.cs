@@ -547,10 +547,11 @@ namespace AgeOfVillages.View.Tests
             for (int f = 0; f < 6; f++) yield return null;
             Assert.IsFalse(picker.IsOpen, "the three-card pick is gone from the core game");
             int build = 1;
-            var b = hud.Root.Q<Button>("build-board-build-" + build);
             BuildBoardHud.SetOpen(true);
             for (int f = 0; f < 3; f++) yield return null;
-            using (var e = NavigationSubmitEvent.GetPooled()) { e.target = b; b.SendEvent(e); }
+            CoreHudTest.Click(hud.Root.Q<Button>("build-board-build-" + build));
+            for (int f = 0; f < 3; f++) yield return null;
+            CoreHudTest.Click(hud.Root.Q<Button>("build-board-confirm"));
             yield return SimWait.Ticks(runner, 3);
             Assert.AreEqual(build, BuildBoard.BuildOf(s, me));
             int card = StreamSquadPath.Cards(d).FindIndex(c => c.id == BuildBoard.Rules(d).builds[build].card);

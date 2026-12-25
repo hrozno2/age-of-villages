@@ -2,6 +2,7 @@ using System;
 using System.Globalization;
 using AgeOfVillages.Sim;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 namespace AgeOfVillages.View
 {

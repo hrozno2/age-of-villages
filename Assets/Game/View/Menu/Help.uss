@@ -87,5 +87,5 @@
 /* The small "?" on a card. */
 .wiki-ask { width: 24px; height: 24px; flex-shrink: 0; margin: 0 0 0 8px; padding: 0; font-size: 15px; -unity-font-style: bold; -unity-text-align: middle-center; color: var(--w-text); background-color: var(--w-leather-2); border-width: 1px; border-color: var(--w-line); border-radius: 12px; }
 .wiki-ask:hover { color: #FFFFFF; border-color: var(--w-brass); }
-.bb-col > .wiki-ask { position: absolute; right: 8px; top: 8px; }
+.bb-card__sky > .wiki-ask { position: absolute; right: 6px; bottom: 6px; }
 .info-side > .wiki-ask { position: absolute; right: 0; top: 0; }
