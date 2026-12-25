@@ -14,7 +14,7 @@ namespace AgeOfVillages.View
     /// cards, and everything else in its hover card. The core game has three tabs by what a building is for (defs.json
     /// stream.about), in the order the buildings open. What has not opened yet is not shown: a grey line at the end of the
     /// tab says when more comes, and a card that has just come wears "New" until it is looked at. A click or the
-    /// hotkey starts placing that building, and keeps it in hand when it is there already; one the town cannot afford
+    /// hotkey starts placing that building, or puts it away when it is in hand already; one the town cannot afford
     /// only flashes. Nothing while input is blocked (paused, or after the match).
     /// </summary>
     public sealed class BuildBar
@@ -63,6 +63,7 @@ namespace AgeOfVillages.View
                 {
                     if (buttons[i].resolvedStyle.display == DisplayStyle.None || !buttons[i].worldBound.Contains(e.position)) continue;
                     buttons[i].RemoveFromClassList("build-button--new");
+                    if (glyphs && placement != null && placement.Active && placement.Def == buttonDefs[i]) { if (hovered >= 0) { hovered = -1; HoverCard.Hide(); } return; } // chosen: the words for placing it stand there
                     if (hovered != i || !HoverCard.Open) { hovered = i; int k = i; HoverCard.Show(buttons[i], () => Card(k)); }
                     return;
                 }
@@ -141,6 +142,9 @@ namespace AgeOfVillages.View
             var about = BuildBoard.About(d, id);
             return about == null ? -1 : System.Array.IndexOf(CoreTabIds, about.tab);
         }
+
+        /// <summary>The bar's upper edge on the panel.</summary>
+        public float Top { get { return bar.worldBound.yMin; } }
 
         /// <summary>The open tab: its place in the row.</summary>
         public int Tab { get { return tab; } }
@@ -436,7 +440,8 @@ namespace AgeOfVillages.View
         void OnBuildClicked(int defIndex)
         {
             if (placement == null || placement.InputBlocked) return;
-            placement.Begin(defIndex); // in hand already: it stays there (Esc or a right-click puts it away)
+            placement.Press(defIndex);
+            if (glyphs) HoverCard.Hide();
         }
 
         /// <summary>F1-F4 open a tab; 1-9 act as a click on the open tab's buttons. Not while typing into a text field.</summary>

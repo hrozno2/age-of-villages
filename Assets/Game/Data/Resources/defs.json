@@ -2954,11 +2954,11 @@
       },
       "about": [
         {"id": "homestead", "tab": "makes", "does": "Its workers grow food. People only come to town when they can eat.",
-         "use": "Build it first. Put it on green ground, close to the Town Hall."},
+         "use": "Build it first, on a marked place close to the Town Hall."},
         {"id": "lumbercamp", "tab": "makes", "does": "Its workers cut trees and carry the wood home.",
          "use": "Put it beside trees: the shorter the walk, the more wood comes in."},
         {"id": "mine", "tab": "makes", "does": "Its workers dig gold and carry it home.",
-         "use": "Put it beside a gold vein. Soldier buildings and hero gear cost gold."},
+         "use": "Soldier buildings and hero gear cost gold. Put it on a marked place."},
         {"id": "house", "tab": "makes", "does": "People move in. They work in your camps.",
          "use": "Build another one whenever the town is full."},
         {"id": "market", "tab": "makes", "does": "Swaps gold for wood or food, and wood or food for gold.",

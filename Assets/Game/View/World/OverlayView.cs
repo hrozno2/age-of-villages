@@ -120,8 +120,10 @@ namespace AgeOfVillages.View
             // No town reaches further from its hall's corner than this.
             var hall = map.TownHalls[player];
             int reach = TownGrowth.Radius(s, m.Defs, player) + 8;
-            for (int ty = Mathf.Max(0, hall.Y - reach); ty < Mathf.Min(map.Height, hall.Y + reach + 1); ty++)
-                for (int tx = Mathf.Max(0, hall.X - reach); tx < Mathf.Min(map.Width, hall.X + reach + 1); tx++)
+            int x0 = Mathf.Max(0, hall.X - reach), x1 = Mathf.Min(map.Width, hall.X + reach + 1), y0 = Mathf.Max(0, hall.Y - reach), y1 = Mathf.Min(map.Height, hall.Y + reach + 1);
+            if (Stream.On(s)) DarkenOutside(m, player, x0, x1, y0, y1);
+            for (int ty = y0; ty < y1; ty++)
+                for (int tx = x0; tx < x1; tx++)
                 {
                     if (!Placement.InZone(s, m.Defs, player, new TilePos(tx, ty))) continue;
                     if (!Inside(m, player, tx - 1, ty)) Dash(new Vector3(tx, y, ty), new Vector3(tx, y, ty + 1), w, rope);
@@ -130,6 +132,26 @@ namespace AgeOfVillages.View
                     if (!Inside(m, player, tx, ty + 1)) Dash(new Vector3(tx, y, ty + 1), new Vector3(tx + 1, y, ty + 1), w, rope);
                 }
             zone.End();
+        }
+
+        // The core game: the ground outside the town goes dark while placing, in strips along the rows.
+        void DarkenOutside(Match m, int player, int x0, int x1, int y0, int y1)
+        {
+            var map = m.State.Map;
+            Dark(0, 0, map.Width, y0); Dark(0, y1, map.Width, map.Height); Dark(0, y0, x0, y1); Dark(x1, y0, map.Width, y1);
+            for (int ty = y0; ty < y1; ty++)
+                for (int tx = x0; tx < x1; tx++)
+                {
+                    int from = tx;
+                    while (tx < x1 && !Inside(m, player, tx, ty)) tx++;
+                    Dark(from, ty, tx, ty + 1);
+                }
+        }
+
+        void Dark(int x0, int y0, int x1, int y1)
+        {
+            const float y = 0.03f;
+            if (x1 > x0 && y1 > y0) zone.Quad(new Vector3(x0, y, y0), new Vector3(x0, y, y1), new Vector3(x1, y, y1), new Vector3(x1, y, y0), new Color32(0, 0, 0, 110));
         }
 
         // One dash per tile edge, so the boundary reads as a surveyor's dashed line.

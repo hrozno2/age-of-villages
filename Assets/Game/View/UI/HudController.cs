@@ -525,23 +525,24 @@ namespace AgeOfVillages.View
                 shownPlacementVersion = Placement.Version;
             }
 
-            reasonLabel.EnableInClassList("note", placing && Placement.Result == PlacementResult.Ok);
-            reasonLabel.EnableInClassList("hidden", !placing || (Placement.Result == PlacementResult.Ok && string.IsNullOrEmpty(Placement.Note)));
-            if (!placing)
-            {
-                for (int i = 0; i < synergyLabels.Count; i++) synergyLabels[i].EnableInClassList("hidden", true);
-                return;
-            }
-
-            if (Placement.Result != PlacementResult.Ok || !string.IsNullOrEmpty(Placement.Note))
+            // After the last one the town can have, why there is no next one stays at the pointer for a moment.
+            bool words = reasonLabel.text.Length > 0 && Placement != null && (Placement.Active || Time.unscaledTime - Placement.EndedTime < EndedSeconds);
+            reasonLabel.EnableInClassList("note", !placing || Placement.Result == PlacementResult.Ok || Placement.JustPlaced);
+            reasonLabel.EnableInClassList("hidden", !words);
+            if (words)
             {
                 var p = Placement.Pointer;
                 var at = RuntimePanelUtils.ScreenToPanel(Root.panel, new Vector2(p.x, Screen.height - p.y));
                 // In full: its middle keeps half its width from the screen's sides, and some for the jump of a refused click.
                 float half = reasonLabel.layout.width * 0.6f;
                 reasonLabel.style.left = Mathf.Clamp(at.x, half, worldLabels.layout.width - half);
-                reasonLabel.style.top = at.y + 28f;
+                reasonLabel.style.top = placing || !Placement.Active ? at.y + 28f : buildMenu.Top - 50f; // just taken from the bar: over it
                 reasonLabel.EnableInClassList("refused", Time.unscaledTime - Placement.RefusedAt < 0.3f);
+            }
+            if (!placing)
+            {
+                for (int i = 0; i < synergyLabels.Count; i++) synergyLabels[i].EnableInClassList("hidden", true);
+                return;
             }
 
             var views = buildingViews;
@@ -560,12 +561,26 @@ namespace AgeOfVillages.View
             }
         }
 
+        const float EndedSeconds = 2.5f;
+
+        // The words at the pointer: what is wrong or good about the spot, and once one was placed how to put the next one away.
+        string PointerWords(Match m)
+        {
+            if (Placement == null) return "";
+            if (!Placement.Active)
+                return Placement.EndedDef < 0 ? "" : ReasonText(m, Placement.Ended, Placement.EndedDef)
+                    + (Placement.Ended == PlacementResult.CannotAfford ? " for another " + m.Defs.buildings[Placement.EndedDef].name : "");
+            if (!Placement.HasSpot) return Stream.On(m.State) ? PlacingText.Hint : "";
+            string words = Placement.JustPlaced ? "" : Placement.Result != PlacementResult.Ok ? ReasonText(m, Placement.Result, Placement.Def) : Placement.Note;
+            if (!Placement.Kept) return Stream.On(m.State) && Placement.Result == PlacementResult.Ok ? words + (words.Length > 0 ? "\n" : "") + PlacingText.Hint : words;
+            return words + (words.Length > 0 ? "\n" : "") + "Another " + m.Defs.buildings[Placement.Def].name + " in hand. Right-click puts it away";
+        }
+
         void RebuildPlacementText(Match m)
         {
             for (int i = 0; i < synergyLabels.Count; i++) { synergyLabels[i].AddToClassList("unused"); synergyLabels[i].AddToClassList("hidden"); }
-            if (Placement == null || !Placement.Active) return;
-            if (Placement.Result != PlacementResult.Ok) reasonLabel.text = ReasonText(m, Placement.Result, Placement.Def);
-            else if (!string.IsNullOrEmpty(Placement.Note)) reasonLabel.text = Placement.Note; // town-wall round D: "Camp 2 of 3"
+            reasonLabel.text = PointerWords(m);
+            if (Placement == null || !Placement.Active || Placement.JustPlaced) return;
 
             var preview = Placement.Preview;
             int used = 0;
@@ -654,6 +669,7 @@ namespace AgeOfVillages.View
         string ReasonText(Match m, PlacementResult r, int def)
         {
             var bd = m.Defs.buildings[def];
+            if (Stream.On(m.State) && PlacingText.Why(m.State, m.Defs, r, def, Placement.Origin) is string why) return why;
             switch (r)
             {
                 case PlacementResult.OutOfMap: return "Off the edge of the map";
