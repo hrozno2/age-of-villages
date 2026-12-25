@@ -32,7 +32,8 @@ sim() { local name="$1" limit="$2" filter="$3"; stage "$name" "$limit" bash Tool
 scene() {
   local name="$1" limit="$2" filter="$3"; rm -f "$out/$name.xml"
   stage "$name" "$limit" Tools/heavy.py unity "$unity" -batchmode -projectPath "$here" -runTests -testPlatform PlayMode -testFilter "$filter" -testResults "$out/$name.xml" -logFile "$out/$name-unity.log"
-  [ -f "$out/$name.xml" ] || say "      $name wrote no results: crash, hang or compile error; see $out/$name-unity.log"
+  if [ ! -f "$out/$name.xml" ]; then say "      $name wrote no results: crash, hang or compile error; see $out/$name-unity.log"
+  elif grep -qE '<test-run [^>]*total="0"' "$out/$name.xml"; then say "FAIL  $name ran no test: none is called $filter"; fi
 }
 
 say "start: $(git log --oneline -1), stages: $stages"
