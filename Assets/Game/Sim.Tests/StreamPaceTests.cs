@@ -158,9 +158,13 @@ namespace AgeOfVillages.Sim.Tests
         public void TheEasyComputerNeverThrowsEverythingDownOneTrail()
         {
             var m = New();
-            var easy = new BotController(1, 2) { Level = BotLevels.Easy };
-            var output = new List<Command>();
-            Bots(m, 9000, () => { if (m.State.Tick % MatchSession.BotThinkInterval == 0) { output.Clear(); easy.Think(m, output); Assert.IsFalse(output.Any(c => c is SendAll), "tick " + m.State.Tick); } });
+            m.State.Tick = m.Defs.houseRules.stream.botAllFromTick;
+            foreach (var id in new[] { BotLevels.Easy, BotLevels.NewPlayer, BotLevels.Hard })
+            {
+                var output = new List<Command>();
+                new BotController(1, 1) { Level = id }.Think(m, output);
+                Assert.AreEqual(id == BotLevels.Hard, output.Any(c => c is SendAll), id);
+            }
         }
 
         [Test]

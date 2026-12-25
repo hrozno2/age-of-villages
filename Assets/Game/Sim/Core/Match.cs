@@ -357,8 +357,8 @@ namespace AgeOfVillages.Sim
             Bargains.Init(s, defs); // peoples round, Hag Covens: after the Outposts' buildings, so none of theirs moves
             StreamDeep.Init(s, defs); // the core game: Glacians, Ancient Elves and Hag Covens play their own way there
             BattleMissions.Init(s, defs, setup); // campaign: nothing unless the setup names a mission
-            s.HouseRules.OpenTo = new int[defs.buildings.Count]; // as long as a load makes it
             TrainingSystem.Init(s, defs); // tutorial: the mission's town and first scene
+            s.HouseRules.OpenTo = new int[defs.buildings.Count]; // last: every system has added its buildings
             return s;
         }
 

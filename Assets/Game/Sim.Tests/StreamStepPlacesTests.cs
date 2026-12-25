@@ -92,6 +92,7 @@ namespace AgeOfVillages.Sim.Tests
             p.Population = p.PopulationCap;
             Assert.Greater(EconomySystem.FreeWorkers(m.State, m.Defs, 0), 0);
             Assert.AreEqual("house", Next(m));
+            StringAssert.Contains("a House brings more", StreamStep.For(m.State, m.Defs, 0).Text);
         }
 
         [Test]
