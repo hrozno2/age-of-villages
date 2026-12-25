@@ -62,7 +62,9 @@ namespace AgeOfVillages.View.Tests
             PlayerPrefs.SetInt(GameSettings.TutorialOfferedKey, 1);
             SaveSlots.RootOverride = Path.Combine(dir, "saves");
             FogOfWar.Force = null; Foreman.Force = null; // as the app ships, not as the other tests want it
+#if UNITY_EDITOR
             NewPlayerSeat.SetScreenSize();
+#endif
             if (Mouse.current == null) InputSystem.AddDevice<Mouse>();
             InputSystem.EnableDevice(Mouse.current);
             var input = InputSystem.settings;
