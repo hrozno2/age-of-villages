@@ -131,18 +131,18 @@ namespace AgeOfVillages.View.Tests
             Object.FindAnyObjectByType<PlacementController>().Select(0);
             for (int f = 0; f < 10; f++) yield return null;
             yield return Shot(hudDoc, "core-hud-build-" + Tag, 1366, 768);
+            hud.BuildBar.SelectTab(1);
+            for (int f = 0; f < 20; f++) yield return null;
+            yield return Shot(hudDoc, "core-hud-helps-" + Tag, 1920, 1080);
             hud.BuildBar.SelectTab(2);
             for (int f = 0; f < 20; f++) yield return null;
-            yield return Shot(hudDoc, "core-hud-military-" + Tag, 1920, 1080);
-            hud.BuildBar.SelectTab(3);
-            for (int f = 0; f < 20; f++) yield return null;
-            yield return Shot(hudDoc, "core-hud-support-" + Tag, 1366, 768);
+            yield return Shot(hudDoc, "core-hud-defends-" + Tag, 1366, 768);
         }
 
         // The 16 shared buildings (owner, 25 December): every tab of the bar for the humans with a play style picked,
         // and the town board where the towers and the town wall are improved.
         [UnityTest, Timeout(300000)]
-        public IEnumerator TheBuildBarHoldsTheSixteenKindsInFourTabs()
+        public IEnumerator TheBuildBarHoldsTheSixteenKindsInThreeTabs()
         {
             MatchLaunch.StartSkirmish(new SkirmishSetup { Layout = MapLayout.Badlands, Seed = 3 });
             MatchRunner runner = null;
@@ -153,13 +153,15 @@ namespace AgeOfVillages.View.Tests
             var hudDoc = hud.GetComponent<UIDocument>();
             var style = BuildBoard.Rules(d).builds.First(b => string.IsNullOrEmpty(b.race) || b.race == "human");
             runner.Enqueue(new PickBuild { Player = me, Build = BuildBoard.Rules(d).builds.IndexOf(style) });
+            foreach (var id in d.houseRules.stream.opens.basics) BuildBoard.OpenNow(s, d, me, id);
+            runner.DebugFastForward(StreamPace.TicksToOpen(s, d));
             s.Tech.Players[me].HallTier = 3;
             s.Players[me].Wood = s.Players[me].Gold = 2000000;
             yield return SimWait.Ticks(runner, 10);
             BuildBoardHud.SetOpen(false);
             yield return PointerAside();
             var shown = new List<string>();
-            var tabs = new[] { "town", "economy", "military", "support" };
+            var tabs = new[] { "makes", "helps", "defends" };
             for (int t = 0; t < tabs.Length; t++)
             {
                 hud.BuildBar.SelectTab(t);
@@ -168,7 +170,6 @@ namespace AgeOfVillages.View.Tests
                 yield return Shot(hudDoc, "sixteen-" + (t + 1) + "-" + tabs[t], 1366, 768);
                 yield return Shot(hudDoc, "sixteen-" + (t + 1) + "-" + tabs[t], 1920, 1080);
             }
-            Assert.IsNull(hud.Root.Q("build-tab-defence"), "no tab for the Watchtower alone");
             CollectionAssert.AreEquivalent(d.houseRules.stream.buildings.Concat(style.buildings), shown, "every kind stands in one tab, and nothing else");
             StreamBoard.SetOpen(true);
             for (int f = 0; f < 12; f++) yield return null;

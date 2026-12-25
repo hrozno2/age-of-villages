@@ -10,7 +10,8 @@ namespace AgeOfVillages.View
     /// Turns the mouse into building commands. While placing, a translucent ghost of the chosen building follows the
     /// pointer snapped to the grid, green where <see cref="Placement.Validate"/> allows it and red where not; the tiles
     /// the building needs are highlighted, and its power or synergy reach is outlined. Left click enqueues
-    /// <see cref="PlaceBuilding"/> (Shift keeps placing); right click or Esc cancels. When not placing, left click
+    /// <see cref="PlaceBuilding"/> and keeps the building in hand (a soldier building only with Shift); right click, Esc or
+    /// its own button puts it away, and so does the last one the town may have or can pay. When not placing, left click
     /// selects a building and Esc or right click clears the selection. Clicks on the HUD never reach the world.
     /// While the match is paused or over, placing stops and the world takes no clicks or keys.
     /// Reads the match only; validation and the synergy preview run when the hovered tile or the building changes,
@@ -58,6 +59,18 @@ namespace AgeOfVillages.View
         /// Windmill on a field the boost it gives. Changes bump Version.
         /// </summary>
         public string Note { get; private set; } = "";
+
+        /// <summary>One was placed and the next is in hand; JustPlaced: the pointer has not left that spot yet.</summary>
+        public bool Kept { get; private set; }
+        public bool JustPlaced { get { return Kept && Origin.X == placed.X && Origin.Y == placed.Y; } }
+        TilePos placed;
+        float placedTime, pressedTime = -10f;
+        int keptTick;
+
+        /// <summary>Why the building left the hand by itself, which one, and when (Time.unscaledTime).</summary>
+        public PlacementResult Ended { get; private set; }
+        public int EndedDef { get; private set; } = -1;
+        public float EndedTime { get; private set; } = -10f;
 
         /// <summary>World point just above the ghost's roof, for its labels.</summary>
         public Vector3 GhostTop { get; private set; }
@@ -151,6 +164,13 @@ namespace AgeOfVillages.View
             Select(0);
         }
 
+        /// <summary>Its button or key on the build bar: takes the building in hand, or puts it away again (the second press of a double click does not).</summary>
+        public void Press(int buildingDef)
+        {
+            if (buildingDef != def) { Begin(buildingDef); pressedTime = Time.unscaledTime; }
+            else if (Time.unscaledTime - pressedTime >= DoubleClickSeconds) Cancel();
+        }
+
         /// <summary>Starts placing this building def (the town hall and unknown defs are ignored).</summary>
         public void Begin(int buildingDef)
         {
@@ -163,6 +183,7 @@ namespace AgeOfVillages.View
             if (buildingDef == def) return;
             Cancel();
             def = buildingDef;
+            EndedTime = -10f;
             Select(0);
             var bd = m.Defs.buildings[def];
             reachRadius = ReachRadius(m.Defs, bd);
@@ -183,6 +204,7 @@ namespace AgeOfVillages.View
         {
             if (!Active) return;
             def = -1;
+            Kept = false;
             dragging = false;
             line.Clear();
             if (ghost != null) ghost.SetActive(false);
@@ -338,6 +360,7 @@ namespace AgeOfVillages.View
                 else if (!rightPressed || PointerOverUi || SelectedBuildingId != 0 || !GatherAt(m)) Select(0);
             }
 
+            if (Kept && leftPressed && MeansSomethingElse(m)) Cancel(); // the click does what it does with empty hands
             if (Active) UpdatePlacing(m, keyboard);
             else if (leftPressed && !PointerOverUi) Select(PickBuilding(m));
             if (!Active) UpdateGroup(m, mouse); else Boxing = boxArmed = false;
@@ -360,10 +383,44 @@ namespace AgeOfVillages.View
             return true;
         }
 
+        // With the next building still in hand: a press on the HUD (but for the build bar), on a figure or on a building that stands.
+        bool MeansSomethingElse(Match m)
+        {
+            if (PointerOverUi)
+            {
+                var dock = Ui.rootVisualElement.Q("build-dock");
+                return dock == null || !dock.worldBound.Contains(RuntimePanelUtils.ScreenToPanel(dock.panel, new Vector2(Pointer.x, Screen.height - Pointer.y)));
+            }
+            if (Time.unscaledTime - placedTime < DoubleClickSeconds) return false;
+            return MarkNeeds.On(gameObject).HoveredUnit != 0 || (Result != PlacementResult.Ok && PickBuilding(m) != 0);
+        }
+
+        // Why the town cannot have one more of the building just placed, or Ok.
+        PlacementResult NoMore(Match m)
+        {
+            var s = m.State;
+            var r = Placement.Validate(s, m.Defs, runner.HumanPlayer, def, placed);
+            if (r == PlacementResult.KindCap || r == PlacementResult.TowerCap) return r;
+            Placement.Cost(s, m.Defs, runner.HumanPlayer, def, out int wood, out int gold);
+            var p = s.Players[runner.HumanPlayer];
+            return p.Wood < wood * 1000 || p.Gold < gold * 1000 ? PlacementResult.CannotAfford : PlacementResult.Ok;
+        }
+
         void UpdatePlacing(Match m, Keyboard keyboard)
         {
             var s = m.State;
             var bd = m.Defs.buildings[def];
+            if (Kept && s.Tick != keptTick)
+            {
+                keptTick = s.Tick;
+                var why = NoMore(m);
+                if (why != PlacementResult.Ok)
+                {
+                    Ended = why; EndedDef = def; EndedTime = Time.unscaledTime;
+                    Cancel(); RestEscape();
+                    return;
+                }
+            }
             Vector3 point = default;
             bool hasSpot = !PointerOverUi && GroundPoint(Pointer, out point);
             if (hasSpot)
@@ -375,7 +432,7 @@ namespace AgeOfVillages.View
             }
             if (hasSpot != HasSpot) { HasSpot = hasSpot; Version++; }
 
-            ghost.SetActive(HasSpot);
+            ghost.SetActive(HasSpot && !JustPlaced);
             overlay.ShowWallLine = HasSpot && Result == PlacementResult.OnWallLine;
             if (HasSpot)
             {
@@ -396,10 +453,16 @@ namespace AgeOfVillages.View
             // Walls round: a wall or gate is dragged out as a line and placed on release.
             if (Walls.IsPieceDef(s, def)) { UpdateLine(m, keyboard); return; }
             if (!leftPressed || !HasSpot || PointerOverUi) return;
+            if (JustPlaced && Time.unscaledTime - placedTime < DoubleClickSeconds) return; // a double click is one click
             if (Result != PlacementResult.Ok) { RefusedAt = Time.unscaledTime; Sfx.Play(Sound.UiError); return; }
             runner.Enqueue(new PlaceBuilding { Player = runner.HumanPlayer, Def = def, Origin = Origin });
-            bool keepPlacing = keyboard != null && keyboard.shiftKey.isPressed;
-            if (!keepPlacing) { Cancel(); RestEscape(); return; }
+            // The first soldier building is free: the next one, which is not, is never in hand by itself.
+            var place = StreamPlaces.Of(m.Defs, bd.id);
+            bool one = !string.IsNullOrEmpty(bd.unlocksUnit) || (place != null && place.single);
+            if (one && !(keyboard != null && keyboard.shiftKey.isPressed)) { Cancel(); RestEscape(); return; }
+            Kept = true;
+            placed = Origin; placedTime = Time.unscaledTime; keptTick = s.Tick;
+            Version++;
             // The site appears on the next tick; look again then, so the ghost turns red where it now stands.
             evaluatedTick = s.Tick + 1 - ReevaluateTicks;
         }

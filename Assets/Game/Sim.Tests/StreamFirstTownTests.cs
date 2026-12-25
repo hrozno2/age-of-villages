@@ -67,6 +67,45 @@ namespace AgeOfVillages.Sim.Tests
             Assert.AreEqual(2, Lane(m, Put(m, "range")));
         }
 
+        // "Middle went dark by itself after I built the range": the first one stands in the middle already, but the player said so too.
+        [Test]
+        public void MiddleChosenForTheOnlySoldierBuildingIsFollowedToo()
+        {
+            var m = New();
+            Put(m, "sheriff");
+            SetAll(m, 1);
+            Assert.AreEqual(1, Lane(m, Put(m, "range")), "chosen by the big control");
+            Assert.AreEqual(1, Lane(m, Put(m, "stable")), "and the third");
+            Put(m, "sheriff", 1);
+            Assert.AreEqual(0, Lane(m, Put(m, "range", 1)), "the other town never chose: its turn order stays");
+
+            m = New();
+            var first = Put(m, "sheriff");
+            foreach (int lane in new[] { 0, 1 }) { m.Enqueue(new SetBuildingLane { Player = 0, BuildingId = first.Id, Lane = lane }); m.Tick(); }
+            Assert.AreEqual(1, Lane(m, Put(m, "range")), "chosen on the building");
+        }
+
+        [Test]
+        public void TheChoiceIsSavedAndASaveFromBeforeItStillOpens()
+        {
+            var s = new MatchSession(MapLayout.Badlands, 1, 5, 0, TestWorld.LoadDefs());
+            s.Match.State.Players[0].Wood = s.Match.State.Players[0].Gold = 5000000;
+            Put(s.Match, "sheriff");
+            SetAll(s.Match, 1);
+            var file = SaveFile.From(s);
+            var back = SaveFile.Load(SaveFile.Parse(file.Write()), TestWorld.LoadDefs(), null, out string error);
+            Assert.IsNotNull(back, error);
+            Assert.AreEqual(1, Lane(back.Match, Put(back.Match, "range")), "still chosen");
+
+            string line = file.Snapshot.Split('\n').Single(l => l.TrimStart().StartsWith("TrailChosen"));
+            file.Snapshot = file.Snapshot.Replace(line + "\n", "");
+            var old = SaveFile.Parse(file.Write());
+            back = SaveFile.Load(old, TestWorld.LoadDefs(), null, out error);
+            Assert.IsNotNull(back, error);
+            Assert.AreEqual(SaveFile.LoadPath.Snapshot, old.LoadedBy);
+            Assert.AreEqual(0, Lane(back.Match, Put(back.Match, "range")), "in turn until the player chooses again");
+        }
+
         [Test]
         public void WithNothingChosenTheTrailsAreStillGivenInTurn()
         {

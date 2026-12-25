@@ -57,8 +57,6 @@ namespace AgeOfVillages.View
             int me = runner.HumanPlayer;
             var p = Object.FindAnyObjectByType<PlacementController>();
             if (shown.Kind == StepKind.Build) { if (p != null) p.Begin(shown.Subject); }
-            else if (shown.Kind == StepKind.Buy) MarketBar.Trade(runner, p, Resource.Wood, true, shown.Subject);
-            else if (shown.Kind == StepKind.Staff) runner.Enqueue(new AutoWorkers { Player = me, BuildingId = shown.Subject });
             else if (shown.Kind == StepKind.Level) runner.Enqueue(new BuyLevel { Player = me, BuildingId = shown.Subject });
             else if (shown.Kind == StepKind.Hall) runner.Enqueue(new BuyHallTier { Player = me });
             else if (shown.Kind == StepKind.All) runner.Enqueue(new SendAll { Player = me, Lane = shown.Subject });

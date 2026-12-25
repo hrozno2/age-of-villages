@@ -47,6 +47,8 @@ namespace AgeOfVillages.Sim
         public List<StreamPost> Posts = new List<StreamPost>();
         /// <summary>Per player: the trail everything goes down, the ticks that lasts and the wait for the next time.</summary>
         public int[] AllLane = new int[2], AllTicks = new int[2], AllWait = new int[2];
+        /// <summary>Per player: it has chosen a trail for a soldier building, so new ones follow the trail all are on.</summary>
+        public bool[] TrailChosen = new bool[2];
         public List<Hawk> Hawks = new List<Hawk>();
         /// <summary>Upgrades: done (player * 1000 + upgrade) and being researched.</summary>
         [SaveDef(DefList.Upgrade)] public List<int> Upgraded = new List<int>();
@@ -71,6 +73,8 @@ namespace AgeOfVillages.Sim
         /// points earned, the soldiers sent (for squads) and the ticks toward the next stampede.</summary>
         [SaveDef(DefList.Build)] public int[] BoardPick = { -1, -1 };
         public int[] BoardTown = { -1, -1 }, BoardBoom = { -1, -1 }, BoardEarned = new int[2], BoardSent = new int[2], BoardStampede = new int[2];
+        /// <summary>Per building, a bit for each player it is open to for good (see BuildBoard.OpenNow).</summary>
+        [SaveByDef(DefList.Building)] public int[] OpenTo = new int[0];
         /// <summary>Perks bought (player * 1000 + perk); soldiers that came back once (unit ids) and those waiting to.</summary>
         [SaveDef(DefList.Perk)] public List<int> BoardPerks = new List<int>();
         public List<int> BoardRevived = new List<int>();

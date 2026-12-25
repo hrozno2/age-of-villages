@@ -1,13 +1,13 @@
 namespace AgeOfVillages.Sim
 {
-    public enum StepKind : byte { None, Build, Staff, Level, All, Buy, Hall }
+    public enum StepKind : byte { None, Build, Level, All, Hall }
 
     /// <summary>The most useful next thing a town in the core game can do, in one line with a button.</summary>
     public struct NextStep
     {
         public StepKind Kind;
         public string Text, Button;
-        /// <summary>The building def to place, the building or trail the button is about, or how many lots of wood to buy.</summary>
+        /// <summary>The building def to place, the building or trail the button is about.</summary>
         public int Subject;
         /// <summary>It cannot be paid yet: the line says what for.</summary>
         public bool Saving;
@@ -22,29 +22,27 @@ namespace AgeOfVillages.Sim
             var p = s.Players[player];
             var r = d.houseRules.stream;
             int posts = 0, alive = 0, room = 0;
-            Building unstaffed = null, cheapest = null;
+            Building cheapest = null;
             var kinds = new System.Collections.Generic.HashSet<int>();
             foreach (var b in s.Buildings)
             {
                 if (b.Owner != player || string.IsNullOrEmpty(d.buildings[b.Def].unlocksUnit)) continue;
                 posts++;
                 kinds.Add(b.Def);
-                if (!b.Complete) continue;
-                if (!Stream.Works(d, b)) { if (unstaffed == null) unstaffed = b; continue; }
+                if (!b.Complete || !Stream.Works(d, b)) continue;
                 room += Stream.Room(d, b);
                 if (TownTech.Level(s, b) < d.tech.maxLevel && (cheapest == null || TownTech.Level(s, b) < TownTech.Level(s, cheapest))) cheapest = b;
             }
             room += StreamNeighbours.Room(s, d, player);
             foreach (var u in s.Units) if (u.Owner == player && !u.IsHero && u.Hp > 0) alive++;
 
+            // The first town in the owner's order: food, wood, gold, room for people, then the free soldier building.
+            foreach (var id in new[] { "homestead", "lumbercamp", "mine", "house" })
+                if (!Has(s, d, player, id)) return Place(s, d, player, id, id == "homestead" ? "No food comes in yet: people only come when they can eat." : id == "lumbercamp" ? "No wood comes in yet: everything you build needs it." : id == "mine" ? "No gold comes in yet: soldiers' buildings and gear need it." : "People need a place to live: a House brings more of them.");
             if (posts == 0) return Place(s, d, player, "sheriff", (s.HouseRules.FreeBuilding[player] == 0 ? "Your first soldier building is free. " : "") + "A Sheriff's Office sends defenders.");
-            foreach (var id in new[] { "homestead", "lumbercamp", "mine" })
-                if (!Has(s, d, player, id)) return Place(s, d, player, id, id == "homestead" ? "No food yet: people only come when they can eat." : id == "lumbercamp" ? "No wood yet: everything you build needs it." : "No gold yet: soldiers' buildings and gear need it.");
             int opens = ShopSystem.OpensAt(s, d, player);
             if (p.Population >= p.PopulationCap - 2 && (EconomySystem.FreeWorkers(s, d, player) == 0 || opens > p.PopulationCap) && !Building(s, player, d, "house"))
                 return Place(s, d, player, "house", (p.Population < p.PopulationCap ? "Little" : "No") + " room for more people: " + p.Population + " of " + p.PopulationCap + "." + (opens > 0 ? " The Hero Shop opens at " + opens + "." : ""));
-            var help = Unstaffed(s, d, player, unstaffed);
-            if (help.Kind != StepKind.None) return help;
             var place = PlaceStep(s, d, player);
             if (place.Kind != StepKind.None) return place;
             var hall = HallStep(s, d, player, posts);
@@ -57,18 +55,18 @@ namespace AgeOfVillages.Sim
                 foreach (var k in r.kinds)
                 {
                     int def = SoldierBuilding(d, k.unit);
-                    if (def < 0 || kinds.Contains(def) || BuildBoard.HallTierFor(s, d, player, def) > TownTech.HallTier(s, player) || !Stream.Offered(s, d, def, player)) continue;
+                    if (def < 0 || kinds.Contains(def) || !Stream.MayBuild(s, d, def, player)) continue;
                     next = d.buildings[def].id;
                     break;
                 }
                 if (next == null) // every kind stands: one more of the first that is not at its limit
-                    foreach (int def in kinds) if (!Stream.AtCap(s, d, player, def) && Stream.Offered(s, d, def, player)) { next = d.buildings[def].id; break; }
+                    foreach (int def in kinds) if (!Stream.AtCap(s, d, player, def) && Stream.MayBuild(s, d, def, player)) { next = d.buildings[def].id; break; }
                 if (next != null) return Place(s, d, player, next, "Soldiers " + alive + " of " + room + ": another soldier building sends more.");
             }
             if (posts >= 3 && s.HouseRules.AllWait[player] == 0)
             {
                 int lane = Stream.WeakTrail(s, d, player);
-                if (lane >= 0) return new NextStep { Kind = StepKind.All, Subject = lane, Text = Lanes.Names[lane] + " looks weakest: send everybody there for a while.", Button = "All there" };
+                if (lane >= 0) return new NextStep { Kind = StepKind.All, Subject = lane, Text = "Their " + Lanes.Names[lane].Split(' ')[0] + " tower is the weakest: send everybody there for a while.", Button = "All there" };
             }
             return default(NextStep);
         }
@@ -81,14 +79,7 @@ namespace AgeOfVillages.Sim
             if (posts < 3 * tier || (can != TechResult.Ok && can != TechResult.CannotAfford)) return default(NextStep);
             var price = TownTech.TierPrice(d, tier + 1);
             string text = "Your Town Hall can grow to " + TownTech.TierName(d, tier + 1) + ": more ground, higher levels and one more choice.";
-            return Save(s, d, player, new NextStep { Kind = StepKind.Hall, Subject = tier + 1, Button = "Grow", Text = text }, price.Wood, price.Gold);
-        }
-
-        // A soldier building that sends nothing. None when nothing has to be pressed: the town staffs itself.
-        static NextStep Unstaffed(MatchState s, GameDefs d, int player, Building b)
-        {
-            if (b == null || !b.HandSet || EconomySystem.FreeWorkers(s, d, player) == 0) return default(NextStep);
-            return new NextStep { Kind = StepKind.Staff, Subject = b.Id, Text = d.buildings[b.Def].name + ": you sent its workers away, so it does nothing.", Button = "Send one" };
+            return Save(s, player, new NextStep { Kind = StepKind.Hall, Subject = tier + 1, Button = "Grow", Text = text }, price.Wood, price.Gold);
         }
 
         static int SoldierBuilding(GameDefs d, string unit)
@@ -115,21 +106,18 @@ namespace AgeOfVillages.Sim
             int def = DefIndex.Building(d, id);
             Placement.Cost(s, d, player, def, out int wood, out int gold);
             string name = d.buildings[def].name;
-            return Save(s, d, player, new NextStep { Kind = StepKind.Build, Subject = def, Text = text, Button = name }, wood, gold, name + ": ");
+            return Save(s, player, new NextStep { Kind = StepKind.Build, Subject = def, Text = text, Button = name }, wood, gold, name + ": ");
         }
 
-        // The step as it is when the town can pay; else what is still to go. Only wood short under a full store of gold: buy it.
-        static NextStep Save(MatchState s, GameDefs d, int player, NextStep step, int wood, int gold, string what = "")
+        // The step as it is when the town can pay; else what is still to go.
+        static NextStep Save(MatchState s, int player, NextStep step, int wood, int gold, string what = "")
         {
             var p = s.Players[player];
             wood -= p.Wood / 1000; gold -= p.Gold / 1000;
             if (wood <= 0 && gold <= 0) return step;
             step.Saving = true;
             step.Text += " " + what + (wood > 0 ? wood + " wood" : "") + (wood > 0 && gold > 0 ? " and " : "") + (gold > 0 ? gold + " gold" : "") + " to go.";
-            var market = MarketSystem.FirstMarket(s, d, player);
-            if (gold > 0 || !EconSystem.Full(s, d, player, Resource.Gold) || market == null || MarketSystem.Check(s, d, player, market.Id, Resource.Gold, Resource.Wood) != TradeResult.Ok) return step;
-            int lot = MarketSystem.Lot(s, d);
-            return new NextStep { Kind = StepKind.Buy, Subject = (wood + lot - 1) / lot, Button = "Buy wood", Text = step.Text + " Your gold is full: buy wood." };
+            return step;
         }
     }
 }

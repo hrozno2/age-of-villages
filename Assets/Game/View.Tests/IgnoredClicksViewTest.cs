@@ -66,12 +66,13 @@ namespace AgeOfVillages.View.Tests
         [TearDown]
         public void PutThingsBack()
         {
+            NewPlayerSeat.SetScreenSize();
             CineSettings.ForceAuto = null;
             typeof(SkirmishSetup).GetProperty("Last").SetValue(null, null);
             typeof(MatchLaunch).GetProperty("Guided").SetValue(null, false);
         }
 
-        IEnumerator CoreGame()
+        IEnumerator CoreGame(int w = W, int h = H)
         {
             CineSettings.ForceAuto = false; // no opening scene
             typeof(SkirmishSetup).GetProperty("Last").SetValue(null, new SkirmishSetup());
@@ -84,7 +85,7 @@ namespace AgeOfVillages.View.Tests
             end = Object.FindAnyObjectByType<EndScreen>();
             rig = Object.FindAnyObjectByType<RtsCamera>();
             Assert.IsTrue(Sim.Stream.On(s), "the core game");
-            Assert.AreEqual(new Vector2Int(W, H), new Vector2Int(Screen.width, Screen.height));
+            Assert.AreEqual(new Vector2Int(w, h), new Vector2Int(Screen.width, Screen.height));
             s.Players[me].Wood = s.Players[me].Gold = 5000000;
             yield return Frames(3);
         }
@@ -120,7 +121,8 @@ namespace AgeOfVillages.View.Tests
         IEnumerator Shot(string name)
         {
             var settings = hud.GetComponent<UIDocument>().panelSettings;
-            var top = new RenderTexture(W, H, 24, RenderTextureFormat.ARGB32); var ground = new RenderTexture(W, H, 24, RenderTextureFormat.ARGB32);
+            int w = Screen.width, h = Screen.height;
+            var top = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32); var ground = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32);
             settings.targetTexture = top; settings.clearColor = true; settings.colorClearValue = Color.clear;
             yield return Frames(3);
             var cam = Camera.main;
@@ -146,8 +148,8 @@ namespace AgeOfVillages.View.Tests
         {
             var before = RenderTexture.active;
             RenderTexture.active = from;
-            var t = new Texture2D(W, H, TextureFormat.RGBA32, false);
-            t.ReadPixels(new Rect(0, 0, W, H), 0, 0);
+            var t = new Texture2D(from.width, from.height, TextureFormat.RGBA32, false);
+            t.ReadPixels(new Rect(0, 0, from.width, from.height), 0, 0);
             RenderTexture.active = before;
             return t;
         }
@@ -161,7 +163,7 @@ namespace AgeOfVillages.View.Tests
             var button = hud.Root.Q<Button>("build-house");
             Press(button); yield return null;
             Press(button); yield return null;
-            Assert.IsTrue(placement.Active && placement.Def == house, "a second press keeps the house in hand");
+            Assert.IsTrue(placement.Active && placement.Def == house, "a double click is one press: the house stays in hand");
             yield return PressEscape();
             Assert.IsFalse(placement.Active, "Esc puts it away");
             Assert.IsFalse(end.MenuOpen, "and only that");
@@ -208,19 +210,208 @@ namespace AgeOfVillages.View.Tests
             Assert.IsFalse(placement.Active, "a right-click puts it away");
         }
 
+        int clicks;
+
+        // One click as a hand makes it, counted.
+        IEnumerator HandClick(Vector2 at, MouseButton button = MouseButton.Left) { clicks++; yield return Click(at, button); }
+
+        Vector2 On(string button)
+        {
+            var c = hud.Root.Q<Button>(button).worldBound.center; var all = hud.Root.worldBound;
+            return new Vector2(c.x / all.width * Screen.width, Screen.height - c.y / all.height * Screen.height);
+        }
+
+        int Mine(int def) { return s.Buildings.Count(b => b.Owner == me && b.Def == def); }
+
+        // Free ground for this many of the building side by side, a gap of one tile between them, nobody near.
+        Vector3[] Row(int def, int many)
+        {
+            var d = runner.Match.Defs; var bd = d.buildings[def]; var hall = s.Map.TownHalls[me];
+            for (int r = 4; r < 16; r++)
+                for (int y = hall.Y - r; y <= hall.Y + r; y++)
+                    for (int x = hall.X - r; x <= hall.X + r; x++)
+                    {
+                        var all = Enumerable.Range(0, many).Select(i => new TilePos(x + i * (bd.width + 1), y)).ToArray();
+                        if (all.Any(o => Placement.Validate(s, d, me, def, o) != PlacementResult.Ok)) continue;
+                        var at = all.Select(o => WorldSpace.FootprintCenter(o, bd.width, bd.height)).ToArray();
+                        if (s.Units.Any(u => at.Any(a => Apart(a, WorldSpace.FromMilli(u.Pos)) < 4f))) continue;
+                        return at;
+                    }
+            Assert.Fail("no row of " + many + " " + bd.id);
+            return null;
+        }
+
+        // "After placing one house I must press the button again for the next: clicking a lot." The button is pressed again
+        // only when the house is gone, so the same test counts the clicks of a build without the change too.
+        [UnityTest, Timeout(300000)]
+        public IEnumerator ARowOfFourHousesTakesOnePressAndFourClicks()
+        {
+            yield return CoreGame();
+            int house = DefIndex.Building(runner.Match.Defs, "house");
+            var row = Row(house, 4);
+            rig.LookAt((row[0] + row[3]) * 0.5f, 18f);
+            yield return Frames(5);
+            clicks = 0;
+            int had = Mine(house);
+            for (int i = 0; i < 4; i++)
+            {
+                if (!placement.Active) yield return HandClick(On("build-house"));
+                yield return MouseAt(Camera.main.WorldToScreenPoint(row[i]));
+                yield return Frames(3);
+                if (i > 0) yield return Shot("row-" + i + "-next-in-hand");
+                yield return HandClick(Camera.main.WorldToScreenPoint(row[i]));
+                yield return SimWait.Ticks(runner, 3);
+                Assert.AreEqual(had + i + 1, Mine(house), "house " + (i + 1) + " stands");
+                yield return Shot("row-" + i + "-placed");
+            }
+            Debug.Log("fewer clicks: a row of four houses took " + clicks + " clicks");
+            Assert.AreEqual(5, clicks);
+            var words = hud.Root.Q<Label>("placement-reason");
+            StringAssert.Contains("Right-click puts it away", words.text);
+
+            yield return HandClick(Camera.main.WorldToScreenPoint(row[3]), MouseButton.Right);
+            Assert.IsFalse(placement.Active, "a right-click puts it away");
+            Assert.IsTrue(words.ClassListContains("hidden"));
+            Assert.AreEqual(had + 4, Mine(house), "and takes nothing down");
+        }
+
+        [UnityTest, Timeout(300000)]
+        public IEnumerator TheHeldHouseIsPutAwayByWhateverIsNotAPlaceForIt()
+        {
+            yield return CoreGame();
+            var d = runner.Match.Defs;
+            int house = DefIndex.Building(d, "house");
+            var row = Row(house, 7);
+            rig.LookAt(row[3], 24f);
+            yield return Frames(5);
+            int next = 0, had = Mine(house);
+            IEnumerator Place()
+            {
+                if (!placement.Active) yield return Click(On("build-house"));
+                yield return Click(Camera.main.WorldToScreenPoint(row[next++]));
+                yield return SimWait.Ticks(runner, 2);
+                yield return new WaitForSecondsRealtime(0.5f);
+                Assert.AreEqual(had + next, Mine(house));
+                Assert.IsTrue(placement.Active, "the next one is in hand");
+            }
+
+            yield return Place();
+            yield return PressEscape();
+            Assert.IsFalse(placement.Active, "Esc"); Assert.IsFalse(end.MenuOpen);
+
+            yield return Place();
+            yield return Click(On("build-house"));
+            Assert.IsFalse(placement.Active, "its button again");
+
+            yield return Place();
+            yield return Click(On("trail-all-0"));
+            Assert.IsFalse(placement.Active, "another button");
+
+            yield return Place();
+            yield return Click(Camera.main.WorldToScreenPoint(row[0]));
+            Assert.IsFalse(placement.Active, "a building that stands");
+            Assert.AreEqual(house, s.Buildings.Find(b => b.Id == placement.SelectedBuildingId)?.Def, "which is picked by the same click");
+            placement.Select(0);
+
+            yield return Place();
+            var hero = s.Units.Find(u => u.Owner == me && u.IsHero && u.Hp > 0);
+            hero.Pos = new Vec2i((int)(row[6].x * 1000), (int)(row[6].z * 1000));
+            yield return SimWait.Ticks(runner, 2);
+            runner.Held = true; // they stand still for the click
+            var under = WorldSpace.FromMilli(hero.Pos);
+            yield return MouseAt(Camera.main.WorldToScreenPoint(under));
+            yield return Frames(20);
+            yield return Shot("a-hero-under-the-pointer");
+            int orders = runner.Session.Recorded.Count;
+            yield return Click(Camera.main.WorldToScreenPoint(under));
+            runner.Held = false;
+            yield return SimWait.Ticks(runner, 3);
+            Assert.IsFalse(placement.Active, "a hero"); Assert.AreEqual(orders, runner.Session.Recorded.Count, "nothing is built on it");
+
+            // Money for one, not for two.
+            Placement.Cost(s, d, me, house, out int wood, out _);
+            s.Players[me].Wood = wood * 1000 + 1000;
+            yield return Click(On("build-house"));
+            yield return Click(Camera.main.WorldToScreenPoint(row[next]));
+            yield return SimWait.Ticks(runner, 3);
+            var words = hud.Root.Q<Label>("placement-reason");
+            Assert.IsFalse(placement.Active, "nothing left for another");
+            Assert.AreEqual("Not enough wood for another House", words.text); Assert.IsFalse(words.ClassListContains("hidden"));
+            yield return Shot("purse-empty");
+            yield return new WaitForSecondsRealtime(3f);
+            Assert.IsTrue(words.ClassListContains("hidden"), "said for a moment");
+
+            // The last one the town may have.
+            s.Players[me].Wood = 5000000;
+            BuildBoard.OpenNow(s, d, me, "smithy");
+            int smithy = DefIndex.Building(d, "smithy");
+            var smithies = Row(smithy, 3);
+            rig.LookAt(smithies[1], 24f);
+            placement.Begin(smithy);
+            yield return Frames(5);
+            foreach (var at in smithies) { Assert.IsTrue(placement.Active); yield return Click(Camera.main.WorldToScreenPoint(at)); yield return SimWait.Ticks(runner, 3); }
+            Assert.AreEqual(3, Mine(smithy));
+            Assert.IsFalse(placement.Active, "three are the most");
+            StringAssert.StartsWith("You have 3 of these already", words.text);
+            yield return Shot("the-last-one");
+        }
+
+        [UnityTest, Timeout(300000)]
+        public IEnumerator TheHeldHouseFitsTheLargeScreenToo()
+        {
+            NewPlayerSeat.SetScreenSize(1920, 1080);
+            yield return Frames(5);
+            yield return CoreGame(1920, 1080);
+            int house = DefIndex.Building(runner.Match.Defs, "house");
+            var row = Row(house, 2);
+            rig.LookAt(row[0], 18f);
+            yield return Frames(5);
+            yield return Click(On("build-house"));
+            yield return Click(Camera.main.WorldToScreenPoint(row[0]));
+            yield return SimWait.Ticks(runner, 3);
+            yield return MouseAt(Camera.main.WorldToScreenPoint(row[1]));
+            yield return Frames(3);
+            yield return Shot("next-in-hand-1920");
+            var words = hud.Root.Q<Label>("placement-reason");
+            Assert.IsFalse(words.ClassListContains("hidden"));
+            Assert.LessOrEqual(words.worldBound.xMax, hud.Root.worldBound.xMax);
+        }
+
+        // The match log counts the hand's work: two numbers a minute, nothing about what or where.
+        [UnityTest, Timeout(300000)]
+        public IEnumerator TheLogCountsClicksAndKeysOfEachMinute()
+        {
+            yield return CoreGame();
+            string Last() { return File.ReadAllLines(runner.LogPath).Last(l => l.Contains("\"e\":\"snapshot\"")); }
+            void ToTheMinute() { runner.DebugFastForward(MatchLog.SnapshotTicks - s.Tick % MatchLog.SnapshotTicks); }
+            ToTheMinute();
+            var free = new Vector2(W * 0.5f, H * 0.6f);
+            yield return Click(free); yield return Click(free); yield return Click(free, MouseButton.Right);
+            yield return PressEscape(); // the pause menu, and out of it
+            yield return PressEscape();
+            ToTheMinute();
+            yield return new WaitForSecondsRealtime(3f); // the file is written every two seconds
+            string line = Last();
+            Debug.Log("fewer clicks: " + line);
+            StringAssert.Contains("\"clicks\":3,\"keys\":2", line);
+            ToTheMinute();
+            yield return new WaitForSecondsRealtime(3f);
+            StringAssert.Contains("\"clicks\":0,\"keys\":0", Last(), "since the last one only");
+        }
+
         // Finding 12: the building was placed, so it was no longer in hand, and the Esc meant for it paused the match.
         [UnityTest, Timeout(300000)]
         public IEnumerator OneEscIsLetGoWhenTheThingHasClosedByItself()
         {
             yield return CoreGame();
-            int house = DefIndex.Building(runner.Match.Defs, "house");
-            var spot = MatchSceneSmokeTest.FindValidSpot(runner.Match, me, house);
-            var middle = WorldSpace.FootprintCenter(spot, runner.Match.Defs.buildings[house].width, runner.Match.Defs.buildings[house].height);
+            int sheriff = DefIndex.Building(runner.Match.Defs, "sheriff");
+            var spot = MatchSceneSmokeTest.FindValidSpot(runner.Match, me, sheriff);
+            var middle = WorldSpace.FootprintCenter(spot, runner.Match.Defs.buildings[sheriff].width, runner.Match.Defs.buildings[sheriff].height);
             rig.LookAt(middle, 18f);
-            Press(hud.Root.Q<Button>("build-house"));
+            Press(hud.Root.Q<Button>("build-sheriff"));
             yield return Frames(2);
             yield return Click(Camera.main.WorldToScreenPoint(middle));
-            Assert.IsFalse(placement.Active, "placed, and out of the hand");
+            Assert.IsFalse(placement.Active, "a soldier building is placed, and out of the hand: only the first one is free");
             yield return new WaitForSecondsRealtime(2f); // the two players' Esc came 1.2 and 2.1 seconds after the click
             yield return PressEscape();
             Assert.IsFalse(end.MenuOpen, "the Esc meant for the building does not pause the match");

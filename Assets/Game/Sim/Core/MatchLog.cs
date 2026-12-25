@@ -21,6 +21,9 @@ namespace AgeOfVillages.Sim
         /// <summary>The game's last error in this match, in words fit to send; null when there was none. Set by the view.</summary>
         public string LastError;
 
+        /// <summary>Mouse clicks and key presses of the person at this computer since the last snapshot, for its line. Counted by the view; 0 in a log made from a save.</summary>
+        public int Clicks, Keys;
+
         readonly MatchSession session;
         readonly Action<string> sink;
         readonly Dictionary<int, Building> known = new Dictionary<int, Building>();
@@ -463,7 +466,8 @@ namespace AgeOfVillages.Sim
         void Snapshot(MatchState s, GameDefs d, int t)
         {
             Run.Add(MatchPoint.Of(s, d));
-            var line = new Line(t, "snapshot");
+            var line = new Line(t, "snapshot").N("clicks", Clicks).N("keys", Keys);
+            Clicks = Keys = 0;
             var players = new StringBuilder("[");
             for (int p = 0; p < s.Players.Length; p++)
             {

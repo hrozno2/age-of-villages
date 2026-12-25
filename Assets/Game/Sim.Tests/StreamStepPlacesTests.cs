@@ -107,6 +107,7 @@ namespace AgeOfVillages.Sim.Tests
             Assert.AreEqual(0, ShopSystem.OpensAt(m.State, m.Defs, 0), "enough people open it");
         }
 
+        // The owner, 24 December: the line told players to buy wood and to send workers. Wood short under a full store of gold only says what is to go.
         [Test]
         public void TheShopCraftsByItselfFromTheStart()
         {

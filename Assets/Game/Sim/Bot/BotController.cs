@@ -361,16 +361,27 @@ namespace AgeOfVillages.Sim
             if (!shortOfFood && p.Population >= p.PopulationCap && house >= 0 && MaySite(s, house)) return house;
 
             fromOrder = true;
-            while (step < order.Length)
+            while (step < order.Length && (!Stream.On(s) || NextOpen(s, d)))
             {
                 int def = DefIndex.Building(d, order[step]);
                 if (def >= 0 && def < d.buildings.Count && d.buildings[def].id != Placement.TownHallId && MaySite(s, def)
-                    && !(def == house && shortOfFood) && (!Stream.On(s) || Stream.Offered(s, d, def, player))) // the core game: what its build opens
+                    && !(def == house && shortOfFood))
                     return def;
                 step++;
             }
             if (Stream.On(s)) { int more = Stream.BotNextBuilding(s, d, player, def => MaySite(s, def)); if (more >= 0) { fromOrder = false; return more; } } // the core game: past its order, it keeps building
             return -1;
+        }
+
+        // The core game: a building that has not opened yet keeps its place in the order; the next open one goes before it. False when none is open.
+        bool NextOpen(MatchState s, GameDefs d)
+        {
+            int at = Array.FindIndex(order, step, id => Stream.MayBuild(s, d, DefIndex.Building(d, id), player));
+            if (at < 0) return false;
+            string next = order[at];
+            Array.Copy(order, step, order, step + 1, at - step);
+            order[step] = next;
+            return true;
         }
 
         bool MaySite(MatchState s, int def)

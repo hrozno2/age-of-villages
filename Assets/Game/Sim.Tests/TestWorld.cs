@@ -7,12 +7,11 @@ namespace AgeOfVillages.Sim.Tests
     {
         const string DefsPath = "Assets/Game/Data/Resources/defs.json";
 
-        /// <summary>Reads the shipped defs.json. Returns a fresh copy each call, so tests may mutate it.</summary>
-        /// <summary>The shipped defs. The rules' tests look at the core game's stream itself, without an open match's slower pace; StreamPaceTests look at that.</summary>
+        /// <summary>A fresh copy of the shipped defs. The rules' tests look at the core game's stream itself, without an open match's slower pace and with every building open; StreamPaceTests and StreamOpensTests look at those.</summary>
         public static GameDefs LoadDefs(bool pace = false)
         {
             var d = JsonUtility.FromJson<GameDefs>(File.ReadAllText(DefsPath));
-            if (!pace) d.houseRules.stream.pace = null;
+            if (!pace) { d.houseRules.stream.pace = null; d.houseRules.stream.opens = null; }
             return d;
         }
 
