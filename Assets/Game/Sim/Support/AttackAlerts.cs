@@ -6,7 +6,7 @@ namespace AgeOfVillages.Sim
     /// Playtest: "for towers or buildings under attack, a minimap alert on that location should show up. I've had
     /// towers fall and not noticed". Watches one player's buildings and says which of them the map should flag: a
     /// building that lost health since the last look (at most once every <see cref="QuietTicks"/> for each building,
-    /// so a long siege keeps flagging it without flickering), and a building that fell while it was being hit (always,
+    /// or as often as its owner asks, so a long siege keeps flagging it without flickering), and a building that fell while it was being hit (always,
     /// whatever was flagged before). Health lost to the weather turning is not an attack. It reads the state and never changes it; the HUD keeps one and asks it every
     /// frame (a look within the same tick does nothing). Nothing is allocated once every building has been seen.
     /// </summary>
@@ -30,6 +30,9 @@ namespace AgeOfVillages.Sim
             public int Hp, Def, Stamp, FlaggedAt, HitAt;
             public TilePos Origin;
         }
+
+        readonly int quiet;
+        public AttackAlerts(int quietTicks = QuietTicks) { quiet = quietTicks; }
 
         readonly Dictionary<int, Seen> seen = new Dictionary<int, Seen>();
         readonly List<Alert> raised = new List<Alert>();
@@ -75,7 +78,7 @@ namespace AgeOfVillages.Sim
                 if (b.Hp < was.Hp && !rescaled)
                 {
                     was.HitAt = s.Tick;
-                    if (was.FlaggedAt == int.MinValue || s.Tick - was.FlaggedAt >= QuietTicks)
+                    if (was.FlaggedAt == int.MinValue || s.Tick - was.FlaggedAt >= quiet)
                     {
                         was.FlaggedAt = s.Tick;
                         raised.Add(new Alert { BuildingId = b.Id, Def = b.Def, Origin = b.Origin });

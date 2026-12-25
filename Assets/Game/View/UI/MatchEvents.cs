@@ -212,6 +212,13 @@ namespace AgeOfVillages.View
                     At = WorldSpace.FootprintCenter(b.Origin, def.width, def.height), Standing = b.Hp > 0,
                 });
             }
+            // A loaded match: the towers that fell before.
+            foreach (var site in s.Map.LaneTowers)
+            {
+                int def = DefIndex.LaneTower(d, site.Tier);
+                if (def < 0 || towers.Exists(t => t.Owner == site.Owner && t.Lane == site.Lane && t.Tier == site.Tier)) continue;
+                towers.Add(new TowerMark { Owner = site.Owner, Lane = site.Lane, Tier = site.Tier, At = WorldSpace.FootprintCenter(site.Origin, d.buildings[def].width, d.buildings[def].height), Standing = false });
+            }
             bossUp = false; sundown = false; noonSteps = 0;
             if (s.Lane != null)
             {

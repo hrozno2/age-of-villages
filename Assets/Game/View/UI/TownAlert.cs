@@ -7,19 +7,16 @@ namespace AgeOfVillages.View
     /// <summary>
     /// The red "TOWN UNDER ATTACK" banner (Hud.uxml "town-alert"), worked out by the view alone: shown while an
     /// enemy unit stands in the human's build zone or the human's town hall lost health in the last 5 seconds of
-    /// match time. While it shows it flashes, and every few seconds it pings the minimap where the nearest attacker is
-    /// (or the hall). Whether the banner shows or not, any of the human's buildings under attack is marked on the
-    /// minimap. TargetBar makes the Defend button pulse while <see cref="Active"/> is set.
+    /// match time. While it shows it flashes. Whether the banner shows or not, attacks on buildings, ours and theirs, are
+    /// marked on the minimap. TargetBar makes the Defend button pulse while <see cref="Active"/> is set.
     /// </summary>
     public sealed class TownAlert
     {
         /// <summary>How long after the hall last lost health the alert stays up, in ticks (5 s).</summary>
         public const int HallHitTicks = 50;
-        const float PingEverySeconds = 3f;
 
         readonly Label label;
         int hallHp = -1, hallId, hitAt = int.MinValue;
-        float pingAt = -100f;
         bool shown;
 
         public TownAlert(Label label)
@@ -33,51 +30,48 @@ namespace AgeOfVillages.View
         /// <summary>Whether the alert is up.</summary>
         public bool Active { get { return shown; } }
 
-        /// <summary>Re-reads the match; pings the minimap (if any) while the alert is up.</summary>
+        /// <summary>Re-reads the match, and marks attacks on buildings on the minimap (if any).</summary>
         public void Update(Match m, int player, Minimap minimap)
         {
             var s = m.State;
-            PingHitBuildings(m, player, minimap);
+            if (minimap != null)
+            {
+                Mark(m, mine, player, true, minimap);
+                Mark(m, theirs, Sides.Rival(s, player), false, minimap);
+            }
             var hall = Hall(m, player);
             if (hall == null) { hallHp = -1; Show(false); return; }
             if (hall.Id != hallId) { hallId = hall.Id; hallHp = hall.Hp; hitAt = int.MinValue; }
             if (hall.Hp < hallHp) hitAt = s.Tick;
             hallHp = hall.Hp;
 
-            bool enemy = Defence.EnemyInZone(s, m.Defs, player, out var at);
+            bool enemy = Defence.EnemyInZone(s, m.Defs, player, out _);
             bool hit = hitAt != int.MinValue && s.Tick - hitAt <= HallHitTicks;
             Show(enemy || hit);
-            if (!shown) return;
-
-            label.EnableInClassList("flash-on", Mathf.Repeat(ViewClock.Time, 0.8f) < 0.4f);
-            if (minimap != null && ViewClock.Time >= pingAt + PingEverySeconds)
-            {
-                pingAt = ViewClock.Time;
-                var hallDef = m.Defs.buildings[hall.Def];
-                minimap.Ping(enemy ? WorldSpace.FromMilli(at) : WorldSpace.FootprintCenter(hall.Origin, hallDef.width, hallDef.height));
-            }
+            if (shown) label.EnableInClassList("flash-on", Mathf.Repeat(ViewClock.Time, 0.8f) < 0.4f);
         }
 
-        // Playtest 5, then "towers fall and I did not notice": each of the player's buildings that loses health gets
-        // the minimap's under-attack marker (Minimap.Alert, drawn over everything), towers out on the lanes
-        // included, each building at most once in 8 s, and once more when it falls. Which and how often is
-        // Sim.AttackAlerts (tested without Unity); before, one thin ring for the first hurt building, at most once in
-        // 1.5 s for the whole town, was drawn under the tower's own glyph.
-        readonly AttackAlerts attacks = new AttackAlerts();
+        // Owner, 24 Dec: "if my guys are attacking something or im being attacked in terms of towers or important moments
+        // i want bigger alerts on the minimap". Any building of ours that is hit; of theirs the towers and the town, and
+        // only in sight, but for a fallen trail tower, which everybody is told. A fall is a tower's: a house has the
+        // mark of the attack. Asked every 2 s, so a mark (Minimap.AlertSeconds) lasts as long as the attack.
+        readonly AttackAlerts mine = new AttackAlerts(20), theirs = new AttackAlerts(20);
 
-        /// <summary>How many times a damaged (or fallen) building has been marked (for tests).</summary>
-        public int BuildingPings { get; private set; }
-
-        void PingHitBuildings(Match m, int player, Minimap minimap)
+        static void Mark(Match m, AttackAlerts attacks, int owner, bool ours, Minimap minimap)
         {
-            int n = attacks.Scan(m.State, player);
+            var s = m.State;
+            int n = attacks.Scan(s, owner);
             for (int i = 0; i < n; i++)
             {
                 var a = attacks[i];
-                BuildingPings++;
-                if (minimap == null || a.Def < 0 || a.Def >= m.Defs.buildings.Count) continue;
                 var def = m.Defs.buildings[a.Def];
-                minimap.Alert(WorldSpace.FootprintCenter(a.Origin, def.width, def.height), a.Fell);
+                bool trail = def.laneTier > 0, tower = trail || def.towerDamage > 0;
+                if (a.Fell && !tower) continue;
+                if (!ours && !tower && !Sim.Placement.InZone(s, m.Defs, owner, a.Origin)) continue;
+                if (!ours && !(a.Fell && trail) && !FogOfWar.SeesAny(a.Origin, def.width, def.height)) continue;
+                var alarm = a.Fell ? Minimap.Alarm.Fell : !ours ? Minimap.Alarm.Theirs
+                    : def.id == Sim.Placement.TownHallId ? Minimap.Alarm.MyHall : trail ? Minimap.Alarm.MyTower : Minimap.Alarm.MyBuilding;
+                minimap.Alert(WorldSpace.FootprintCenter(a.Origin, def.width, def.height), ours, alarm);
             }
         }
 
@@ -86,7 +80,7 @@ namespace AgeOfVillages.View
             if (on == shown) return;
             shown = on;
             label.EnableInClassList("hidden", !on);
-            if (!on) { label.RemoveFromClassList("flash-on"); pingAt = -100f; }
+            if (!on) label.RemoveFromClassList("flash-on");
         }
 
         static Building Hall(Match m, int player)
