@@ -598,10 +598,10 @@ namespace AgeOfVillages.View
                 if (IsHost) { LetGo(Peers[late]); return; }
                 if (late == 0) { NoAnswer(); return; }
             }
-            int seconds = Mathf.Max(1, Mathf.CeilToInt(left));
-            string line = off ? "The connection is lost. Trying to get back in (" + seconds + " s)."
+            // Said once each: a ticking number would write a new row in the match's log every second.
+            string line = off ? "The connection is lost. Trying to get back in for " + DropAfterSeconds + " seconds."
                 : left > DropAfterSeconds ? "Waiting for " + Peers[late].Name + "..."
-                : "Waiting for " + Peers[late].Name + " to come back. The match goes on in " + seconds + " s.";
+                : "Waiting for " + Peers[late].Name + " to come back, " + DropAfterSeconds + " seconds at most.";
             if (Status != line) Say(line);
         }
 

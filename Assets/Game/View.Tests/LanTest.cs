@@ -255,7 +255,7 @@ namespace AgeOfVillages.View.Tests
             // Bob's connection breaks: the match waits and says for whom, and he comes back into it.
             LanGame.DropAfterSeconds = 15f;
             bob.Link.Dispose();
-            yield return Until(() => Says("Waiting for Bob to come back. The match goes on in "), 10f, "it says for whom it waits");
+            yield return Until(() => Says("Waiting for Bob to come back, "), 10f, "it says for whom it waits");
             at = runner.Match.State.Tick;
             for (int f = 0; f < 30; f++) yield return null;
             Assert.AreEqual(at, runner.Match.State.Tick, "nothing happens meanwhile");
