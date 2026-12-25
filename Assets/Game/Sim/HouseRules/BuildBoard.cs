@@ -101,6 +101,8 @@ namespace AgeOfVillages.Sim
     {
         public List<BoardBuild> builds;
         public List<BoardOption> perks;
+        /// <summary>What helps against each build (its id), in half a sentence; words only.</summary>
+        public List<BoardOption> answers;
         /// <summary>A point for every pointEvery finished buildings (not these, nor walls); a perk costs perkCost, at most perkMost.</summary>
         public int pointEvery, perkCost, perkMost;
         public List<string> pointSkip;

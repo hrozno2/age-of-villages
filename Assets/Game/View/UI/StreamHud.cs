@@ -21,7 +21,7 @@ namespace AgeOfVillages.View
         System.Action act;
         NextStep step;
         MatchEvents events;
-        sealed class Trouble { public MatchEvent Event; public Saying How; public string Words, Press; public System.Action Go; public bool Said; }
+        sealed class Trouble { public MatchEvent Event; public Saying How; public string Words, Press, Call; public System.Action Go, Defend; public bool Said; }
         readonly List<Trouble> troubles = new List<Trouble>(); // oldest first
         int[] stock;
         bool won;
@@ -44,7 +44,8 @@ namespace AgeOfVillages.View
             if (events != null) events.Raised += OnEvent;
         }
 
-        static Button Small(VisualElement parent, string name, System.Action go)
+        /// <summary>One of the core game's small buttons.</summary>
+        public static Button Small(VisualElement parent, string name, System.Action go)
         {
             var b = new Button(go) { name = name, focusable = false, text = "" };
             b.ClearClassList();
@@ -57,7 +58,7 @@ namespace AgeOfVillages.View
         {
             if (!Stream.On(runner.Match.State)) return;
             var how = Voice.Of(e, runner.HumanPlayer);
-            if (how.Place == View.Place.Row) troubles.Add(new Trouble { Event = e, How = how, Words = Voice.Words(how, e), Press = Voice.Button(how, e, runner), Go = Voice.Do(how.Act, e, runner) });
+            if (how.Place == View.Place.Row || how.Defend && e.Side == runner.HumanPlayer) troubles.Add(new Trouble { Event = e, How = how, Words = Voice.Words(how, e), Press = Voice.Button(how, e, runner), Go = Voice.Do(how.Act, e, runner), Call = Voice.Defence(how, e, runner), Defend = () => StreamControls.AllTo(runner, e.Lane) });
         }
 
         public void Refresh()
@@ -84,28 +85,36 @@ namespace AgeOfVillages.View
         {
             var s = m.State; var d = m.Defs; int me = runner.HumanPlayer;
             troubles.RemoveAll(t => !t.Event.Still());
-            Voice.Attacked = troubles.Exists(t => t.Event.Kind == MatchEventKind.TowerHit || t.Event.Kind == MatchEventKind.TownHit);
             bool hungry = s.Players[me].Food < 1000;
             var trouble = Worst(s.Tick);
-            if (ResourceWarning.Urgent && !hungry) Short();
+            bool town = trouble != null && trouble.How.Defend; // then nothing but the defence
+            if (ResourceWarning.Urgent && !hungry && !town) Short();
             else if (trouble != null)
             {
-                bool there = trouble.How.Act == Act.AllTo && StreamOrders.SharedLane(s, StreamOrders.SoldierBuildings(s, me)) == trouble.Event.Lane;
-                Fill(trouble.Words, there ? null : trouble.Press, trouble.Go, trouble.How.Kind);
+                bool there = (town || trouble.How.Act == Act.AllTo) && StreamOrders.SharedLane(s, StreamOrders.SoldierBuildings(s, me)) == trouble.Event.Lane;
+                if (trouble.Call != null && !there) Fill(trouble.Words, trouble.Call, trouble.Defend, trouble.How.Kind);
+                else Fill(trouble.Words, there && !town ? null : trouble.Press, trouble.Go, trouble.How.Kind);
             }
             else if (ResourceWarning.Urgent) Short();
             else
             {
                 step = StreamStep.For(s, d, me);
                 bool open = step.Kind != StepKind.Build || (Stream.Offered(s, d, step.Subject, me) && BuildBoard.HallTierFor(s, d, me, step.Subject) <= TownTech.HallTier(s, me));
-                if (step.Kind == StepKind.None || step.Kind == StepKind.All || !open) Fill("All is well.", null, null, NewsKind.Grey);
+                if (step.Kind == StepKind.None || !open)
+                {
+                    if (BuildBoard.Open(s, d, me) != BoardChoice.None) Fill("A choice is waiting for you.", "Play Style", ShowBoard, NewsKind.Brass);
+                    else Fill("All is well.", null, null, NewsKind.Grey);
+                }
                 else Fill(step.Text, step.Saving ? null : step.Button, Do, NewsKind.Brass); // nothing to press before it can be paid
             }
         }
 
-        // A trail tower first, else the newest. What is not a trail tower waits until something may be said again.
+        static readonly System.Action ShowBoard = () => BuildBoardHud.SetOpen(true);
+
+        // The town first, then a trail tower, else the newest. What is neither waits until something may be said again.
         Trouble Worst(int tick)
         {
+            for (int i = troubles.Count - 1; i >= 0; i--) if (troubles[i].How.Defend) return troubles[i];
             for (int i = troubles.Count - 1; i >= 0; i--)
                 if (troubles[i].Event.Kind == MatchEventKind.TowerHit || troubles[i].Event.Kind == MatchEventKind.TowerHeld) return troubles[i];
             for (int i = troubles.Count - 1; i >= 0; i--)
@@ -141,6 +150,7 @@ namespace AgeOfVillages.View
             else if (step.Kind == StepKind.Staff) runner.Enqueue(new AutoWorkers { Player = me, BuildingId = step.Subject });
             else if (step.Kind == StepKind.Level) runner.Enqueue(new BuyLevel { Player = me, BuildingId = step.Subject });
             else if (step.Kind == StepKind.Hall) runner.Enqueue(new BuyHallTier { Player = me });
+            else if (step.Kind == StepKind.All) runner.Enqueue(new SendAll { Player = me, Lane = step.Subject });
         }
 
         // The goal as the match opens; an ingredient won and the great monster's prize: each said once, with a way to the shop.
@@ -151,7 +161,7 @@ namespace AgeOfVillages.View
             if (boundTo != m)
             {
                 boundTo = m; troubles.Clear(); Voice.Reset(); stock = side.Stock.ToArray(); won = side.LegendWon;
-                if (runner.Mission == null && CampaignBattle.Fighting == null) EventFeed.Post(NewsKind.Brass, "goal", Goal(m.State, runner.HumanPlayer), null, null, "icon-i-lead"); // a lesson and a battle say their own
+                if (runner.Mission == null && CampaignBattle.Fighting == null) MatchEvents.Current.Post(new MatchEvent { Kind = MatchEventKind.Goal, Side = runner.HumanPlayer, HeroDef = -1, Text = Goal(m.State, runner.HumanPlayer) }); // a lesson and a battle say their own
                 return;
             }
             var r = m.Defs.houseRules.stream;

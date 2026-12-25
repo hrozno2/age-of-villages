@@ -32,10 +32,10 @@ namespace AgeOfVillages.View
         const int Stays = 80, Apart = 200, AtOnceApart = 30;
         readonly List<MatchEvent> waiting = new List<MatchEvent>();
         MatchEvent shown;
-        Button button;
+        Button button, defend;
         System.Action act;
         Match boundTo;
-        int shownAt, towers;
+        int shownAt, townAt, towers;
         bool oneTrail;
 
         /// <summary>The poster's title now, or "" when none shows (for tests).</summary>
@@ -53,11 +53,10 @@ namespace AgeOfVillages.View
             var words = HudArt.Box("poster__words", poster);
             title = HudArt.Text("", "poster__title", words, "poster-title");
             sub = HudArt.Text("", "poster__sub", words);
-            button = new Button(() => { if (act != null) act(); }) { name = "poster-do", focusable = false, text = "" };
-            button.ClearClassList();
-            button.AddToClassList("news__do");
+            button = StreamHud.Small(poster, "poster-do", () => { if (act != null) act(); });
+            defend = StreamHud.Small(poster, "poster-defend", () => StreamControls.AllTo(this.runner, shown.Lane));
             button.AddToClassList("hidden");
-            poster.Add(button);
+            defend.AddToClassList("hidden");
             boundTo = null;
             queue.Clear();
             shownUntil = -1f;
@@ -71,7 +70,14 @@ namespace AgeOfVillages.View
             var m = runner != null ? runner.Match : null;
             if (m != null && Stream.On(m.State))
             {
-                if (Voice.Of(e, runner.HumanPlayer).Place >= Place.Banner) waiting.Add(e);
+                Bind(m);
+                if (Voice.Of(e, runner.HumanPlayer).Place < Place.Banner) return;
+                if (e.Kind == MatchEventKind.TownHit) // riders in and out of the gate are one attack
+                {
+                    if (m.State.Tick - townAt < 600) return;
+                    townAt = m.State.Tick;
+                }
+                waiting.Add(e);
                 return;
             }
             if (Large(e) && queue.Count < MaxQueue) queue.Enqueue(e);
@@ -107,10 +113,17 @@ namespace AgeOfVillages.View
             shownUntil = now + ShowSeconds;
         }
 
+        void Bind(Match m)
+        {
+            if (boundTo == m) return;
+            boundTo = m; waiting.Clear(); shownAt = townAt = int.MinValue / 2;
+            poster.AddToClassList("hidden");
+        }
+
         void Banner(Match m)
         {
             int tick = m.State.Tick, me = runner.HumanPlayer;
-            if (boundTo != m) { boundTo = m; waiting.Clear(); shownAt = int.MinValue / 2; poster.AddToClassList("hidden"); }
+            Bind(m);
             if (tick - shownAt >= Stays) poster.AddToClassList("hidden");
             if (waiting.Count == 0) return;
             for (int i = 0; i < waiting.Count; i++)
@@ -133,6 +146,7 @@ namespace AgeOfVillages.View
             waiting.RemoveAt(next);
             shownAt = tick; towers = 1; oneTrail = true;
             var how = Voice.Of(shown, me);
+            if (how.Defend) Voice.Spoke(tick);
             Fill(how, Voice.Words(how, shown), shown);
         }
 
@@ -151,6 +165,9 @@ namespace AgeOfVillages.View
             string press = Voice.Button(how, e, runner);
             button.text = press ?? "";
             button.EnableInClassList("hidden", press == null);
+            string call = Voice.Defence(how, e, runner);
+            defend.text = call ?? "";
+            defend.EnableInClassList("hidden", call == null);
             poster.RemoveFromClassList("hidden");
         }
 

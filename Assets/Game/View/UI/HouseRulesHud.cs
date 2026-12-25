@@ -204,10 +204,16 @@ namespace AgeOfVillages.View
                     if (picked == null) return true;
                     if (ours) StrongerMarks.OverHall(picked.name);
                     if (ours) Post(e.Player, (e.Hero == 3 ? "Perk: " : e.Hero == 0 ? "Your play style: " : "You chose ") + picked.name, picked.text);
-                    else if (e.Hero == 0) Post(e.Player, "The enemy plays " + picked.name, "");
+                    else if (e.Hero == 0) Post(e.Player, "The enemy plays " + picked.name + ". " + BuildBoard.Rules(m.Defs).answers.Find(a => a.id == picked.id).text, "");
                     return true;
                 case HouseRuleEventKind.Stampede:
-                    Post(e.Player, ours ? "Stampede!" : "Enemy stampede!", e.Gold + " soldiers charge down the " + StreamActions.LaneName(e.Hero));
+                    var rider = m.State.Units.FindLast(u => u.Owner == e.Player && !u.IsHero && u.Lane == e.Hero); // they have just come
+                    if (rider == null) return true;
+                    MatchEvents.Current.Post(new MatchEvent
+                    {
+                        Kind = MatchEventKind.Charge, Side = e.Player, HeroDef = -1, Lane = e.Hero,
+                        Text = e.Gold + " of " + (ours ? "your " : HudArt.Friend(e.Player, me) ? "your ally's " : "their ") + m.Defs.units[rider.Def].name.ToLowerInvariant() + "s charge down " + LaneColours.Name(m.State.Map, e.Hero),
+                    });
                     return true;
                 case HouseRuleEventKind.Roar:
                     Post(e.Player, ours ? "The Ruckus roars!" : "The enemy roars!", (ours ? "Our" : "Their") + " buildings send soldiers faster for " + HudArt.Seconds(m.Defs.houseRules.stream.ruckus.roarTicks) + " seconds");
