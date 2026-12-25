@@ -8,7 +8,6 @@ using NUnit.Framework;
 namespace AgeOfVillages.Sim.Tests
 {
     // THROW-AWAY: rows of whole matches before and after a clean-up step. Never merged.
-    [Explicit]
     public class CleanupRecorderTests
     {
         static string Dir { get { return Environment.GetEnvironmentVariable("CLEANUP_OUT"); } }
@@ -120,7 +119,7 @@ namespace AgeOfVillages.Sim.Tests
         }
 
         // The three old saves, and how each goes on after loading.
-        [TestCase("2-splitwater", 6000), TestCase("7-campaign", 3500), TestCase("8-fivetowns", 3000)] public void Saves(string name, int at)
+        [Explicit, TestCase("2-splitwater", 6000), TestCase("7-campaign", 3500), TestCase("8-fivetowns", 3000)] public void Saves(string name, int at)
         {
             var m = Case(name);
             while (m.Match.State.Tick < at && m.Match.State.Winner == Winner.None) m.Step();
@@ -128,7 +127,7 @@ namespace AgeOfVillages.Sim.Tests
             File.WriteAllText(Path.Combine(Dir, name + ".at"), Row(m));
         }
 
-        [TestCase("2-splitwater"), TestCase("7-campaign"), TestCase("8-fivetowns")] public void Loads(string name)
+        [Explicit, TestCase("2-splitwater"), TestCase("7-campaign"), TestCase("8-fivetowns")] public void Loads(string name)
         {
             string saves = Environment.GetEnvironmentVariable("CLEANUP_SAVES") ?? Dir;
             var notes = new List<string>();
