@@ -209,6 +209,7 @@ namespace AgeOfVillages.View.Tests
             var passed = (HashSet<string>)typeof(GuideHud).GetField("seen", BindingFlags.Static | BindingFlags.NonPublic).GetValue(null);
             foreach (var t in tips) if (t.id != "upgrades") passed.Add(t.id);
             s.Tech.Players[me].HallTier = 2; s.Players[me].Wood = s.Players[me].Gold = 1000000; // direct test writes
+            s.Players[me].Population = s.Players[me].PopulationCap; // people for all six: the Sheriff's Office too must have staff to be levelled
             Click(hud.Root.Q<Button>("guide-next"));
             yield return Until(runner, "upgrades", 1000);
             for (int f = 0; f < 4; f++) yield return null;
