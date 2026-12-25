@@ -221,7 +221,7 @@ namespace AgeOfVillages.View.Tests
             var end = Object.FindAnyObjectByType<EndScreen>();
             var doc = hud.GetComponent<UIDocument>();
             runner.DebugBotPlaysHuman = true; // to the end, or the town falls while it is looked at
-            runner.DebugFastForward(4500);
+            runner.DebugFastForward(6000); // a bargain of the hags runs, with its longest line
             yield return SimWait.Ticks(runner, 5);
             Assert.AreEqual(Winner.None, runner.Match.State.Winner, "the match still runs; else the end page covers what is looked at");
             var root = hud.Root; var s = runner.Match.State; var d = runner.Match.Defs; int me = runner.HumanPlayer;

@@ -114,9 +114,10 @@ namespace AgeOfVillages.View.Tests
             var setup = Core(n);
             string name = "match-" + n, what = name + " " + setup.Layout + ", " + setup.PlayerRace + " against " + setup.RivalRace + ", " + setup.Difficulty;
             float started = Time.realtimeSinceStartup;
+            var old = UnityEngine.Object.FindAnyObjectByType<MatchRunner>(); // another test's match, which the scene takes away in a moment
             MatchLaunch.StartSkirmish(setup);
-            yield return Wait(() => { runner = UnityEngine.Object.FindAnyObjectByType<MatchRunner>(); return runner != null && runner.Match != null; }, "no match started");
-            if (runner == null || runner.Match == null) { Tell("FAIL " + what); yield break; }
+            yield return Wait(() => { runner = UnityEngine.Object.FindAnyObjectByType<MatchRunner>(); return runner != null && runner != old && runner.Match != null; }, "no match started");
+            if (problems.Count > 0) { Tell("FAIL " + what + ": no match started"); yield break; }
             if (!AgeOfVillages.Sim.Stream.On(runner.Match.State)) Problem("this is not the core game");
             yield return null;
             var doc = UnityEngine.Object.FindAnyObjectByType<HudController>().GetComponent<UIDocument>();
