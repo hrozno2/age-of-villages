@@ -180,6 +180,7 @@ namespace AgeOfVillages.View.Tests
             Click(hud.Root.Q<Button>("guide-next"));
             yield return null;
             Assert.IsNull(GuideHud.Now, "Got it closes the tip");
+            s.Players[me].Population = 13; // direct test write: 4, 4, 4 and 1 work in these, and without staff the Sheriff's Office cannot be levelled below
             foreach (var id in new[] { "homestead", "lumbercamp", "mine", "house", "house", "sheriff" }) HudOverlapTest.Put(runner.Match, id); // direct test write
             yield return Until(runner, "welcome", 1000); // 45 s at most after the tip before (GuideHud.GapTicks, owner: fewer tips)
             for (int f = 0; f < 4; f++) yield return null;
@@ -209,7 +210,6 @@ namespace AgeOfVillages.View.Tests
             var passed = (HashSet<string>)typeof(GuideHud).GetField("seen", BindingFlags.Static | BindingFlags.NonPublic).GetValue(null);
             foreach (var t in tips) if (t.id != "upgrades") passed.Add(t.id);
             s.Tech.Players[me].HallTier = 2; s.Players[me].Wood = s.Players[me].Gold = 1000000; // direct test writes
-            s.Players[me].Population = s.Players[me].PopulationCap; // people for all six: the Sheriff's Office too must have staff to be levelled
             Click(hud.Root.Q<Button>("guide-next"));
             yield return Until(runner, "upgrades", 1000);
             for (int f = 0; f < 4; f++) yield return null;
