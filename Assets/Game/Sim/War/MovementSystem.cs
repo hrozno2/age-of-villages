@@ -512,7 +512,7 @@ namespace AgeOfVillages.Sim
         static FlowField Reaching(Unit u, FlowField f) { return f != null && f.Cost(TileOf(u.Pos)) != FlowField.Unreachable ? f : null; }
 
         /// <summary>Whether the hero gets to the point, straight or round what stands between.</summary>
-        internal static bool CanWalkTo(MatchState s, GameDefs d, Unit u, Vec2i to) { return Detour(s, d, u, to) != null; }
+        public static bool CanWalkTo(MatchState s, GameDefs d, Unit u, Vec2i to) { return Detour(s, d, u, to) != null; }
 
         // Whether the hero walks straight toward its WalkTo, dist away: the next walkLookAhead of the line are clear. In
         // the core game one that had to go round something keeps to the way round until the whole line is clear: it turned
