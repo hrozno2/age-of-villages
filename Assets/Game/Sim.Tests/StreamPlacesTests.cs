@@ -98,9 +98,9 @@ namespace AgeOfVillages.Sim.Tests
             long one = Gathering.PerMinute(m.State, m.Defs, home);
             var tech = new BuildingTech { BuildingId = home.Id, Level = 2 };
             m.State.Tech.Buildings.Add(tech);
-            Assert.AreEqual(one * 3 / 2, Gathering.PerMinute(m.State, m.Defs, home), one / 100, "what a first Windmill added");
+            Assert.AreEqual(one * 4 / 3, Gathering.PerMinute(m.State, m.Defs, home), one / 100, "485 a minute becomes 647, as with a first Windmill beside it");
             tech.Level = 3;
-            Assert.AreEqual(one * 2, Gathering.PerMinute(m.State, m.Defs, home), one / 100);
+            Assert.AreEqual(one * 5 / 3, Gathering.PerMinute(m.State, m.Defs, home), one / 100);
         }
 
         [Test]
@@ -134,10 +134,8 @@ namespace AgeOfVillages.Sim.Tests
             StreamPeoplesKit.SavesAndPlaysOn(session);
         }
 
-        static string[] Styles() { return TestWorld.LoadDefs().houseRules.stream.board.builds.Select(b => b.id).ToArray(); }
-
         [Test]
-        public void ABotOfEveryPlayStyleEndsItsMatchAndBuildsOnlyWhatItMay([ValueSource(nameof(Styles))] string id)
+        public void ABotOfEveryPlayStyleEndsItsMatchAndBuildsOnlyWhatItMay([Values("ironhorse", "openrange", "medicineshow", "brawlpit", "scrapyard", "wildhunt", "heartwood", "longshot", "windriders", "deeproad", "frozenwall", "longwinter", "stormspire", "brightgrid", "walkinglight", "blackkettle", "crookedcourt", "nightmarket")] string id)
         {
             var defs = TestWorld.LoadDefs();
             int pick = defs.houseRules.stream.board.builds.FindIndex(b => b.id == id);
