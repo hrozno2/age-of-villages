@@ -74,7 +74,7 @@ namespace AgeOfVillages.Sim.Tests
                 if (bot && Array.Exists(BotGone, bare.StartsWith)) continue;
                 if (support && bare.StartsWith("Heroes [table")) { heroes = true; line = "Heroes " + bare.Replace("Answering ", ""); }
                 else if (heroes && bare == "]") heroes = false;
-                else if (heroes && Columns(m)) line = bare.Substring(bare.IndexOf(' ') + 1);
+                else if (heroes) line = Columns(m) ? bare.Substring(bare.IndexOf(' ') + 1) : bare;
                 foreach (char c in line) { h ^= c; h *= 1099511628211UL; }
             }
             return h.ToString("x16");
