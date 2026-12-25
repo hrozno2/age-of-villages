@@ -106,12 +106,14 @@ namespace AgeOfVillages.Sim.Tests
             var theirs = Sheriff(m, 1);
             s.Units.Clear();
             foreach (var h in s.Heroes) h.UnitId = 0;
-            for (int i = 0; i < 12; i++) Far(m, b, 1, 45);
+            var army = Enumerable.Range(0, 12).Select(i => Far(m, b, 1, 45)).ToList();
             var hall = Defence.HallCentre(s, m.Defs, 0);
             var raider = Stream.Field(s, m.Defs, theirs, 1, DefIndex.Unit(m.Defs, m.Defs.buildings[theirs.Def].unlocksUnit), new TilePos(hall.X / Geo.Tile + 5, hall.Y / Geo.Tile + 5));
+            raider.Hp = raider.MaxHp = 100000000;
+            raider.StunTicks = 100000; // it stands there and takes it
             Order(m, true);
-            for (int i = 0; i < 1500 && raider.Hp > 0; i++) m.Tick();
-            Assert.LessOrEqual(raider.Hp, 0, "the raider is gone");
+            for (int i = 0; i < 1500; i++) m.Tick();
+            Assert.GreaterOrEqual(army.Count(u => u.Hp > 0 && u.TargetEntityId == raider.Id), 8, "the army is back and fights the raider");
         }
 
         [Test]
