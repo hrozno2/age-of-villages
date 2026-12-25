@@ -9,7 +9,7 @@ namespace AgeOfVillages.Sim.Tests
         // A core match with no soldiers but the test's own; the enemy's heroes wait far away.
         static Match New(MapLayout map = MapLayout.Badlands)
         {
-            var m = new Match(new MatchSetup { Map = MapGenerator.Create(map, 1), Seed = 1, TeamSize = 5, HouseRules = "stream" }, TestWorld.LoadDefs());
+            var m = new Match(new MatchSetup { Map = MapGenerator.Create(map, 1), Seed = 1, TeamSize = 5 }, TestWorld.LoadDefs());
             m.State.Units.RemoveAll(u => !u.IsHero || u.Owner == 1);
             foreach (var h in m.State.Heroes) if (h.Owner == 1) { h.UnitId = 0; h.Mode = HeroMode.Dead; h.RespawnTicks = 1000000000; }
             return m;
