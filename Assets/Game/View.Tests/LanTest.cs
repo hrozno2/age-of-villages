@@ -453,6 +453,31 @@ namespace AgeOfVillages.View.Tests
             Assert.IsTrue(LanGame.Net.IsDropped(2));
         }
 
+        // Two machines with one key would throw each other out of the seat, again and again.
+        [UnityTest, Timeout(60000)]
+        public IEnumerator WhoTakesAnEmptySeatGetsAKeyOfTheirOwn()
+        {
+            LanGame.LoadScene = false;
+            Assert.IsTrue(LanGame.Host("Hosty", new LanSetup { Seed = 3 }), LanGame.Status);
+            var bob = Joiner("Bob");
+            yield return Until(() => { bob.Pump(0); return bob.Id > 0; }, 5f, "Bob joined");
+            LanGame.StartMatch();
+            bob.Link.Send(0, "BYE");
+            yield return Until(() => LanGame.Peers[1].Seat == LanSeat.Gone, 5f, "Bob left the match");
+
+            var cyd = Joiner("Cyd");
+            yield return Until(() => { cyd.Pump(0); return cyd.Id > 0; }, 5f, "Cyd takes the empty seat");
+            Assert.AreNotEqual(bob.Key, cyd.Key, "with a key of their own");
+
+            bob.Link.Dispose();
+            bob.Seen.Clear();
+            Dial(bob, "Bob");
+            yield return Until(() => { bob.Pump(0); return bob.Seen.Count > 0; }, 5f, "Bob hears back");
+            StringAssert.StartsWith("NO|", bob.Seen[0], "the seat is taken");
+            Assert.AreEqual("Cyd", LanGame.Peers[1].Name);
+            Assert.AreEqual(LanSeat.Here, LanGame.Peers[1].Seat, "and Cyd stays in it");
+        }
+
         [UnityTest, Timeout(120000)]
         public IEnumerator AnotherVersionIsTurnedAwayAndBothSidesAreTold()
         {
