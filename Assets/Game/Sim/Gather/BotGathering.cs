@@ -94,7 +94,7 @@ namespace AgeOfVillages.Sim
         /// </summary>
         public static TechPrice Saving(MatchState s, GameDefs d, int player)
         {
-            if (!Gathering.Active(s, d) || d.gather.botSaveTierTicks == null) return new TechPrice();
+            if (!Gathering.Active(s, d) || d.gather.botSaveTierTicks == null || !Stream.ReadyForHall(s, d, player)) return new TechPrice();
             int next = TownTech.HallTier(s, player) + 1;
             var from = d.gather.botSaveTierTicks;
             if (next > TownTech.MaxTier(d) || next - 1 >= from.Count || from[next - 1] <= 0 || s.Tick < from[next - 1]) return new TechPrice();

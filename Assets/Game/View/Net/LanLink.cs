@@ -12,16 +12,21 @@ namespace AgeOfVillages.View
     /// <summary>
     /// LAN round: the wire. One machine hosts (listens on <see cref="Port"/>), the others join it by address; text
     /// lines go both ways over TCP. Reading happens on background threads and lands in a queue the game empties on its
-    /// own thread (<see cref="TryRead"/>); a null line means that connection closed. Local network only: nothing here
-    /// talks to any other machine than the ones that connect.
+    /// own thread (<see cref="TryRead"/>); a null line means that connection closed. Every two seconds an empty line goes
+    /// out, so a machine that fell asleep or lost the network is noticed, also while a match loads. Local network only:
+    /// nothing here talks to any other machine than the ones that connect.
     /// </summary>
     public sealed class LanLink : IDisposable
     {
-        public const int Port = 47770;
-        /// <summary>The longest line taken from another machine; one that sends a longer one is cut off.</summary>
+        public const int Port = 47770, MaxPeople = 4;
+        /// <summary>The longest line a host takes from another machine; one that sends a longer one is cut off.</summary>
         public const int MaxLine = 64 * 1024;
+        // The longest line taken from the host: a match as it stands (150,000 characters after twenty minutes).
+        const int MaxHostLine = 4 * 1024 * 1024;
         // A machine that stops reading (asleep, unplugged) holds the game up this long at most, then it is cut off.
         const int SendMilliseconds = 3000;
+        // A machine that nothing has been heard from for this long is gone.
+        const int SilentMilliseconds = 8000, BeatMilliseconds = 2000;
 
         sealed class Conn
         {
@@ -34,9 +39,12 @@ namespace AgeOfVillages.View
         public bool IsHost { get; private set; }
         readonly ConcurrentQueue<KeyValuePair<int, string>> inbox = new ConcurrentQueue<KeyValuePair<int, string>>();
         readonly Dictionary<int, Conn> conns = new Dictionary<int, Conn>();
+        readonly Timer beat;
         TcpListener listener;
         int nextId = 1;
         volatile bool closed;
+
+        LanLink() { beat = new Timer(_ => SendAll(""), null, BeatMilliseconds, BeatMilliseconds); }
 
         /// <summary>Starts hosting; null with the reason when the port cannot be opened.</summary>
         public static LanLink Host(out string error, int port = Port)
@@ -48,27 +56,33 @@ namespace AgeOfVillages.View
                 link.listener = new TcpListener(IPAddress.Any, port);
                 link.listener.Start();
             }
-            catch (Exception e) { error = "Could not host: " + e.Message; return null; }
+            catch (Exception e) { link.Dispose(); error = "Could not host: " + e.Message; return null; }
             var t = new Thread(link.AcceptLoop) { IsBackground = true, Name = "LAN accept" };
             t.Start();
             return link;
         }
 
-        /// <summary>Joins a host (connection id 0); null with the reason when it cannot be reached in three seconds.</summary>
+        /// <summary>Joins a host (connection id 0); null with the reason when it cannot be reached in three seconds. It waits
+        /// for the answer, so the game calls it on another thread.</summary>
         public static LanLink Join(string address, out string error, int port = Port)
         {
             error = null;
-            var link = new LanLink();
+            var client = new TcpClient();
             try
             {
-                var client = new TcpClient();
                 var wait = client.BeginConnect(address.Trim(), port, null, null);
-                if (!wait.AsyncWaitHandle.WaitOne(3000)) { client.Close(); error = "No answer from " + address + "."; return null; }
-                client.EndConnect(wait);
-                link.Adopt(client, 0);
+                if (wait.AsyncWaitHandle.WaitOne(3000))
+                {
+                    client.EndConnect(wait);
+                    var link = new LanLink();
+                    link.Adopt(client, 0);
+                    return link;
+                }
+                error = "No answer from " + address + ".";
             }
-            catch (Exception e) { error = "Could not join " + address + ": " + e.Message; return null; }
-            return link;
+            catch (Exception e) { error = "Could not join " + address + ": " + e.Message; }
+            client.Close();
+            return null;
         }
 
         void AcceptLoop()
@@ -88,6 +102,7 @@ namespace AgeOfVillages.View
         {
             client.NoDelay = true;
             client.SendTimeout = SendMilliseconds;
+            client.ReceiveTimeout = SilentMilliseconds;
             var stream = client.GetStream();
             var conn = new Conn { Id = id, Client = client, Out = new StreamWriter(stream, new UTF8Encoding(false)) { AutoFlush = true, NewLine = "\n" } };
             lock (conns) conns[id] = conn;
@@ -97,20 +112,21 @@ namespace AgeOfVillages.View
                 try
                 {
                     string line;
-                    while (!closed && (line = ReadLine(reader)) != null) inbox.Enqueue(new KeyValuePair<int, string>(id, line));
+                    while (!closed && (line = ReadLine(reader, IsHost ? MaxLine : MaxHostLine)) != null) if (line.Length > 0) inbox.Enqueue(new KeyValuePair<int, string>(id, line));
                 }
                 catch (Exception) { }
                 conn.Closed = true;
+                client.Close();
                 inbox.Enqueue(new KeyValuePair<int, string>(id, null));
             }) { IsBackground = true, Name = "LAN read " + id };
             t.Start();
         }
 
-        // The next line, or null when the other end closed or sends more than any order of the game needs.
-        static string ReadLine(StreamReader reader)
+        // The next line, or null when the other end closed or sends a longer one than the game ever does.
+        static string ReadLine(StreamReader reader, int most)
         {
             var text = new StringBuilder();
-            for (int c = reader.Read(); c >= 0 && text.Length < MaxLine; c = reader.Read())
+            for (int c = reader.Read(); c >= 0 && text.Length < most; c = reader.Read())
             {
                 if (c == '\n') return text.ToString();
                 text.Append((char)c);
@@ -152,10 +168,20 @@ namespace AgeOfVillages.View
         public void Dispose()
         {
             closed = true;
+            beat.Dispose();
             try { if (listener != null) listener.Stop(); } catch (Exception) { }
             Conn[] all;
             lock (conns) { all = new Conn[conns.Count]; conns.Values.CopyTo(all, 0); conns.Clear(); }
             foreach (var c in all) try { c.Client.Close(); } catch (Exception) { }
+        }
+
+        /// <summary>A person's name from another machine as this one shows it: letters, digits, spaces and a few signs, 16 at most.</summary>
+        public static string CleanName(string typed)
+        {
+            var sb = new StringBuilder();
+            foreach (char c in typed ?? "") if (sb.Length < 16 && (char.IsLetterOrDigit(c) || " -_.'".IndexOf(c) >= 0)) sb.Append(c);
+            string clean = sb.ToString().Trim();
+            return clean.Length == 0 ? "Player" : clean;
         }
 
         /// <summary>This machine's addresses on the local network, for the host to read out.</summary>

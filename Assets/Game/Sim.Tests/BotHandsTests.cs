@@ -136,6 +136,15 @@ namespace AgeOfVillages.Sim.Tests
         }
 
         [Test]
+        public void TheTownHallWaitsForThreeSoldierBuildings()
+        {
+            var bot = Town(BotLevels.Hard, out var two, "sheriff", "range");
+            Assert.IsFalse(Think(bot, two, 600).Exists(c => c is BuyHallTier));
+            bot = Town(BotLevels.Hard, out var three, "sheriff", "range", "stable");
+            Assert.IsTrue(Think(bot, three, 600).Exists(c => c is BuyHallTier));
+        }
+
+        [Test]
         public void ItsHandAndItsAttackGoIntoASave()
         {
             var m = Session(BotLevels.Normal);
