@@ -317,6 +317,8 @@ namespace AgeOfVillages.View
             var panel = Holder(anchor);
             if (panel != null && BesidePanel(card.parent.WorldToLocal(panel.worldBound), a, w, h, screen, out x, out y)) { Put(x, y); return; }
             x = a.center.x - w * 0.5f;
+            // Over the whole build bar, not only the building: its tabs stay free.
+            for (var p = anchor.parent; p != null; p = p.parent) if (p.name == "build-bar") a.yMin = Mathf.Min(a.yMin, card.parent.WorldToLocal(p.worldBound).yMin);
             y = a.yMin - Gap - h;
             if (y < Margin) y = a.yMax + Gap;
             if (y + h > screen.height - Margin)

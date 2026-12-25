@@ -110,7 +110,7 @@ namespace AgeOfVillages.View.Tests
             var home = s.Buildings.First(b => b.Id == post.Building);
             EventFeed.Post(NewsKind.Red, "test:south", "Your south tower is under attack", "Look", () => MatchNews.Look(hall), "icon-i-tower");
             EventFeed.Post(NewsKind.Red, "test:wagon", "Supply wagon lost", null, null, "icon-i-alert");
-            EventFeed.Post(NewsKind.Brass, "test:gen", "Tesla Workshop has no power: a Generator within 6 tiles runs it", "Generator", () => { }, "icon-i-alert");
+            EventFeed.Post(NewsKind.Brass, "test:gen", "A supply wagon waits at the Depot: no trail is free for it", "Depot", () => { }, "icon-i-alert");
             Click(hud.Root.Q<Button>("trail-all-0"));
             Object.FindAnyObjectByType<PlacementController>().Select(home.Id);
             rig.LookAt(hall, 26f);
@@ -134,9 +134,50 @@ namespace AgeOfVillages.View.Tests
             hud.BuildBar.SelectTab(2);
             for (int f = 0; f < 20; f++) yield return null;
             yield return Shot(hudDoc, "core-hud-military-" + Tag, 1920, 1080);
-            hud.BuildBar.SelectTab(4);
+            hud.BuildBar.SelectTab(3);
             for (int f = 0; f < 20; f++) yield return null;
             yield return Shot(hudDoc, "core-hud-support-" + Tag, 1366, 768);
+        }
+
+        // The 16 shared buildings (owner, 25 December): every tab of the bar for the humans with a play style picked,
+        // and the town board where the towers and the town wall are improved.
+        [UnityTest, Timeout(300000)]
+        public IEnumerator TheBuildBarHoldsTheSixteenKindsInFourTabs()
+        {
+            MatchLaunch.StartSkirmish(new SkirmishSetup { Layout = MapLayout.Badlands, Seed = 3, HouseRules = "stream" });
+            MatchRunner runner = null;
+            float giveUp = Time.realtimeSinceStartup + 60f;
+            while (Time.realtimeSinceStartup < giveUp && (runner == null || runner.Match == null)) { yield return null; runner = Object.FindAnyObjectByType<MatchRunner>(); }
+            var s = runner.Match.State; var d = runner.Match.Defs; int me = runner.HumanPlayer;
+            var hud = Object.FindAnyObjectByType<HudController>();
+            var hudDoc = hud.GetComponent<UIDocument>();
+            var style = BuildBoard.Rules(d).builds.First(b => string.IsNullOrEmpty(b.race) || b.race == "human");
+            runner.Enqueue(new PickBuild { Player = me, Build = BuildBoard.Rules(d).builds.IndexOf(style) });
+            s.Tech.Players[me].HallTier = 3;
+            s.Players[me].Wood = s.Players[me].Gold = 2000000;
+            yield return SimWait.Ticks(runner, 10);
+            BuildBoardHud.SetOpen(false);
+            yield return PointerAside();
+            var shown = new List<string>();
+            var tabs = new[] { "town", "economy", "military", "support" };
+            for (int t = 0; t < tabs.Length; t++)
+            {
+                hud.BuildBar.SelectTab(t);
+                for (int f = 0; f < 20; f++) yield return null;
+                shown.AddRange(d.buildings.Select(b => b.id).Where(id => hud.Root.Q("build-" + id) != null && HudOverlapTest.Shown(hud.Root.Q("build-" + id))));
+                yield return Shot(hudDoc, "sixteen-" + (t + 1) + "-" + tabs[t], 1366, 768);
+                yield return Shot(hudDoc, "sixteen-" + (t + 1) + "-" + tabs[t], 1920, 1080);
+            }
+            Assert.IsNull(hud.Root.Q("build-tab-defence"), "no tab for the Watchtower alone");
+            CollectionAssert.AreEquivalent(d.houseRules.stream.buildings.Concat(style.buildings), shown, "every kind stands in one tab, and nothing else");
+            StreamBoard.SetOpen(true);
+            for (int f = 0; f < 12; f++) yield return null;
+            var upgrades = hud.Root.Q<Button>("board-tab-upgrades");
+            using (var e = NavigationSubmitEvent.GetPooled()) { e.target = upgrades; upgrades.SendEvent(e); }
+            for (int f = 0; f < 12; f++) yield return null;
+            yield return Shot(hudDoc, "sixteen-5-upgrades", 1366, 768);
+            yield return Shot(hudDoc, "sixteen-5-upgrades", 1920, 1080);
+            StreamBoard.SetOpen(false);
         }
 
         // Three places and nothing else: the squares over the minimap, the list over them, the trails in the bottom bar.

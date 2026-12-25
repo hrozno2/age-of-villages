@@ -10,8 +10,33 @@ namespace AgeOfVillages.View
     /// </summary>
     public static class GameCards
     {
+        // The core game: the name, what it does, when to use it, its good neighbours, the price.
+        static CardInfo ForCoreBuilding(MatchState s, GameDefs d, int player, int def)
+        {
+            var bd = d.buildings[def];
+            var c = new CardInfo { Title = bd.name, Icon = BuildingIcons.Key(d, def), Ticks = bd.buildTicks };
+            FactionSystem.BuildingCost(s, d, player, def, out c.Wood, out c.Gold);
+            var about = d.houseRules.stream.about.Find(a => a.id == bd.id);
+            if (about != null) { c.Effects.Add(about.does); c.Effects.Add(about.use); }
+            if (bd.housing > 0) c.Effects.Add("Room for " + bd.housing + " people");
+            bool free = Stream.NextIsFree(s, d, player, def);
+            if (free) c.Effects.Add("Your first soldier building is free: this one or another");
+            int dearer = Stream.CopyPercent(s, d, player, def);
+            if (dearer > 0 && !free) c.Effects.Add("Costs " + dearer + "% more than the first one");
+            var friends = StreamNeighbours.Friends(s, d, player, def);
+            foreach (int friend in friends) c.BesideIcons.Add(BuildingIcons.Key(d, friend));
+            c.Beside = NeighbourText.Beside(s, d, player, def, friends);
+            var p = s.Players[player];
+            int tier = BuildBoard.HallTierFor(s, d, player, def);
+            if (Stream.AtCap(s, d, player, def)) c.Blocked = StreamPlaces.AtCap(s, d, player, def) ? "A town has only one" : "You have as many as a town may have: build another kind";
+            else if (tier > TownTech.HallTier(s, player)) c.Blocked = "Needs " + TownTech.TierName(d, tier);
+            else if (p.Wood < c.Wood * 1000 || p.Gold < c.Gold * 1000) c.Blocked = Short(p, c.Wood, c.Gold);
+            return c;
+        }
+
         public static CardInfo ForBuilding(MatchState s, GameDefs d, int player, int def)
         {
+            if (Stream.On(s)) return ForCoreBuilding(s, d, player, def);
             var bd = d.buildings[def];
             var c = new CardInfo { Title = bd.name, Icon = BuildingIcons.Key(d, def), Wood = bd.costWood, Gold = bd.costGold, Ticks = bd.buildTicks };
             if (!string.IsNullOrEmpty(bd.produces) && bd.outputPerMinute > 0) c.Effects.Add("+" + bd.outputPerMinute + " " + bd.produces.ToLowerInvariant() + " a minute, staffed");
@@ -21,29 +46,12 @@ namespace AgeOfVillages.View
                 int u = DefIndex.Unit(d, bd.unlocksUnit);
                 if (u >= 0) c.Effects.Add("Trains " + HudController.Plural(d.units[u].name) + " (" + d.units[u].hp + " health, " + d.units[u].damage + " damage)");
             }
-            if (Stream.On(s))
-            {
-                FactionSystem.BuildingCost(s, d, player, def, out c.Wood, out c.Gold);
-                if (Stream.NextIsFree(s, d, player, def)) c.Effects.Add("Your first soldier building is free");
-                var place = StreamPlaces.Of(d, bd.id); // the University, Monastery, Station and Jail
-                if (place != null && !string.IsNullOrEmpty(place.text)) c.Effects.Add(place.text);
-                if (place != null && place.single && Stream.AtCap(s, d, player, def)) c.Blocked = "A town has only one";
-                else if (Stream.AtCap(s, d, player, def)) c.Blocked = "You have " + d.houseRules.stream.kindCap + " already: build another kind";
-                else if (Stream.CopyPercent(s, d, player, def) > 0) c.Effects.Add("Another copy: " + Stream.CopyPercent(s, d, player, def) + "% dearer than the first");
-                foreach (var k in d.houseRules.stream.kinds) if (k.unit == bd.unlocksUnit) c.Effects.Add(k.text);
-                var stats = CoreStats.Soldier(d, bd.unlocksUnit);
-                if (stats != null) c.Effects.Add(CoreStats.Resists(stats));
-                foreach (var w in d.houseRules.stream.workshops) if (w.id == bd.id) c.Effects.Add((w.school == "body" ? "Fighters" : w.school == "magic" ? "Magic soldiers" : "Helpers") + " get " + w.percent + "% stronger with every level");
-            }
             if (bd.towerDamage > 0) c.Effects.Add(bd.towerDamage * (100 + FortSystem.TowerDamagePercent(s, d, new Building { Def = def })) / 100 + " damage a shot, range " + (bd.towerRange / 1000f).ToString("0.#"));
             if (bd.powerRadius > 0) c.Effects.Add("Powers buildings within " + bd.powerRadius + "; burns " + bd.woodBurnPerMinute + " wood a minute");
             if (bd.modifiers != null)
                 foreach (var mod in bd.modifiers)
                     if (mod.source != "Powered") // the electric bonus is said with the Generator, not as a neighbour
                     c.Effects.Add(Signed(mod.percentEach) + " " + StatWord(mod.stat) + " next to " + SourceWord(d, mod));
-            var friends = StreamNeighbours.Friends(s, d, player, def);
-            foreach (int friend in friends) c.BesideIcons.Add(BuildingIcons.Key(d, friend));
-            c.Beside = NeighbourText.Beside(s, d, player, def, friends);
             if (bd.id == MarketSystem.MarketId && MarketSystem.Live(s, d))
                 c.Effects.Add("Buy and sell wood and food from the resource bar: " + d.market.lot + " for " + d.market.buyWoodGold + " gold to start");
             if (d.shop != null && d.shop.families != null)

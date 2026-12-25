@@ -36,8 +36,8 @@ namespace AgeOfVillages.View.Tests
         // Each house, the model its building borrowed before, and its people with one of their looks.
         static readonly string[,] Own =
         {
-            { "brawlpit", "sheriff", "orc", "spikedhides" }, { "riflelodge", "range", "elf", "silverleaf" }, { "conjurer", "docsoffice", "human", "ironroofs" },
-            { "railstation", "freightdepot", "human", "ironroofs" }, { "university", "ledgerhouse", "human", "redbarns" }, { "monastery", "meetinghouse", "human", "redbarns" },
+            { "brawlpit", "sheriff", "orc", "spikedhides" }, { "riflelodge", "range", "elf", "silverleaf" },
+            { "railstation", "freightdepot", "human", "ironroofs" },
         };
 
         [Test]
@@ -47,9 +47,8 @@ namespace AgeOfVillages.View.Tests
             var rules = d.houseRules.stream;
             var ids = new HashSet<string>(rules.buildings);
             foreach (var k in rules.kinds) if (k.building != null && !string.IsNullOrEmpty(k.building.id)) ids.Add(k.building.id);
-            foreach (var w in rules.workshops) if (w.building != null && !string.IsNullOrEmpty(w.building.id)) ids.Add(w.building.id);
             foreach (var p in rules.places.list) if (p.building != null && !string.IsNullOrEmpty(p.building.id)) ids.Add(p.building.id);
-            Assert.Greater(ids.Count, 30);
+            Assert.Greater(ids.Count, 25);
             var twins = ids.GroupBy(id => LandView.Look(d, id)).Where(g => g.Count() > 1).Select(g => g.Key + ": " + string.Join(", ", g));
             Assert.IsEmpty(twins, string.Join("; ", twins));
         }
@@ -121,7 +120,7 @@ namespace AgeOfVillages.View.Tests
                         PlaceholderModels.SetBoardLook(1, Own[i, 3], 3);
                         var go = House(i, now, side);
                         go.transform.SetParent(town.transform, false);
-                        go.transform.position = WorldGround.On(hall + new Vector3(i * 4.3f - 12.75f, 0f, -0.6f));
+                        go.transform.position = WorldGround.On(hall + new Vector3(i * 4.3f - 6.3f, 0f, -0.6f));
                     }
                     foreach (int height in new[] { 18, 24 })
                     {
@@ -132,16 +131,15 @@ namespace AgeOfVillages.View.Tests
                     Object.DestroyImmediate(town);
                 }
             rts.enabled = false;
-            for (int half = 0; half < 2; half++)
-                Sheet("close-" + half, 3, 2, 455, 384, i =>
-                {
-                    PlaceholderModels.SetBoardLook(0, Own[half * 3 + i % 3, 3], 2);
-                    return House(half * 3 + i % 3, i / 3 == 1, 0);
-                });
+            Sheet("close", 3, 2, 455, 384, i =>
+            {
+                PlaceholderModels.SetBoardLook(0, Own[i % 3, 3], 2);
+                return House(i % 3, i / 3 == 1, 0);
+            });
             PlaceholderModels.SetRaces(null);
             for (int side = 0; side < 2; side++) PlaceholderModels.SetBoardLook(side, null, 1);
             Sheet("signs", 2, 2, 683, 384, i => PlaceholderModels.Building(new[] { "stable", "livery", "heroshop", "market" }[i], 0, FactionLook.Compact));
-            var grown = new[] { "brawlpit", "riflelodge", "monastery" };
+            var grown = new[] { "brawlpit", "riflelodge", "railstation" };
             var looks = new[] { "spikedhides", "scrapplate", "hidetents", "livingwood", "silverleaf", "leafsails", "ironroofs", "redbarns", "stripedcanvas" };
             Sheet("levels", 9, 3, 300, 300, i =>
             {

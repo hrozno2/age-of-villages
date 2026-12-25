@@ -76,16 +76,6 @@ namespace AgeOfVillages.Sim.Tests
             CollectionAssert.AreEqual(new[] { 1, 0, 2, 1 }, given);
         }
 
-        [Test]
-        public void AFarmIsFoodToo()
-        {
-            var m = New();
-            Put(m, "sheriff");
-            Assert.AreEqual("homestead", Next(m), "no food at all");
-            Put(m, "farm");
-            Assert.AreEqual("lumbercamp", Next(m), "the Farm feeds the town: wood is next");
-        }
-
         static string Next(Match m)
         {
             var step = StreamStep.For(m.State, m.Defs, 0);

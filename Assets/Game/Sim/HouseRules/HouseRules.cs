@@ -7,7 +7,7 @@ namespace AgeOfVillages.Sim
     [System.Flags]
     public enum HouseRule : byte { None = 0, GoldRush = 1, BountyBoard = 2, Eclipse = 4, Stream = 8 }
 
-    public enum HouseRuleEventKind : byte { SackDropped, SackPicked, SackBanked, SackLost, Posted, TornDown, Claimed, FreeStepUsed, HeroArea, TrapBlast, RelicTaken, RelicHome, Converted, TrainIn, InJail, PrisonBreak, BoardPicked, Stampede, Revived, Roar, ScrapBlast,
+    public enum HouseRuleEventKind : byte { SackDropped, SackPicked, SackBanked, SackLost, Posted, TornDown, Claimed, FreeStepUsed, HeroArea, TrapBlast, Converted, TrainIn, BoardPicked, Stampede, Revived, Roar, ScrapBlast,
         /// <summary>A hero's item went off by itself (Hero; Gold: the item's index): a burst, a spell shield, stasis or a shield.</summary>
         ItemFired,
         BoardStrike, GalleryOpen, GalleryUp, GalleryRazed, BargainOffered, BargainStruck, BargainDue,
@@ -60,7 +60,7 @@ namespace AgeOfVillages.Sim
         /// <summary>Per player: the trail everything goes down, the ticks that lasts and the wait for the next time.</summary>
         public int[] AllLane = new int[2], AllTicks = new int[2], AllWait = new int[2];
         public List<Hawk> Hawks = new List<Hawk>();
-        /// <summary>Soldier upgrades: done (player * 1000 + upgrade) and being researched.</summary>
+        /// <summary>Upgrades: done (player * 1000 + upgrade) and being researched.</summary>
         [SaveDef(DefList.Upgrade)] public List<int> Upgraded = new List<int>();
         public List<UpgradeJob> Researching = new List<UpgradeJob>();
         /// <summary>Per hero: the percent the soldiers beside it add, its buff (-1 none) and the ticks that lasts.</summary>
@@ -79,9 +79,6 @@ namespace AgeOfVillages.Sim
         /// <summary>Per hero: ticks until its second ability and its next charge (see StreamHeroes); the charges down.</summary>
         public int[] AreaWait = new int[0], TrapWait = new int[0];
         public List<HeroTrap> Traps = new List<HeroTrap>();
-        // The core game's University, Monastery, Railroad Station and Jail (see StreamPlaces)
-        public List<Relic> Relics = new List<Relic>();
-        public List<Jailed> Jailed = new List<Jailed>();
         /// <summary>Per player: the trail its train goes down (-1 the weakest) and the ticks to the next train.</summary>
         public int[] TrainLane = new int[2], TrainWait = new int[2];
         /// <summary>Per player: the squad path card (-1 none yet) and the tick the squad asked for it (see StreamSquadPath).</summary>
@@ -223,7 +220,7 @@ namespace AgeOfVillages.Sim
             if (s.HouseRules.On == 0) return;
             if (On(s, HouseRule.GoldRush)) GoldRush.HeroDown(s, d, h, at);
             if (On(s, HouseRule.BountyBoard)) BountyBoard.HeroDown(s, d, h, at);
-            if (On(s, HouseRule.Stream)) { StreamPlaces.HeroDown(s, d, h, at); BuildBoard.HeroDown(s, d, h); } // the core game: the Jail, the board's bounties
+            if (On(s, HouseRule.Stream)) BuildBoard.HeroDown(s, d, h); // the core game: the board's bounties
         }
 
         /// <summary>Adds the house rules' state to the checksum; nothing in a match that plays none.</summary>

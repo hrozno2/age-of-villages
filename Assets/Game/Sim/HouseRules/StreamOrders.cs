@@ -84,47 +84,5 @@ namespace AgeOfVillages.Sim
             if (b == null) return new TechPrice();
             return BountyBoard.Price(s, player, TownTech.LevelPrice(d, b.Def, TownTech.Level(s, b) + 1));
         }
-
-        /// <summary>
-        /// Where the player could research this upgrade: the building of its kind that takes it now, else the one that
-        /// comes nearest (its answer in <paramref name="result"/>). 0 when the player has no building of that kind.
-        /// </summary>
-        public static int UpgradeAt(MatchState s, GameDefs d, int player, int upgrade, out UpgradeResult result)
-        {
-            result = UpgradeResult.Unknown;
-            int best = 0;
-            foreach (var b in s.Buildings)
-            {
-                if (b.Owner != player || b.Hp <= 0) continue;
-                var r = StreamUpgrades.Check(s, d, player, b.Id, upgrade);
-                if (r == UpgradeResult.Unknown) continue;
-                if (best == 0 || Rank(r) < Rank(result)) { best = b.Id; result = r; }
-                if (r == UpgradeResult.Ok) break;
-            }
-            return best;
-        }
-
-        // Which answer is nearest to "can be bought now".
-        static int Rank(UpgradeResult r)
-        {
-            switch (r)
-            {
-                case UpgradeResult.Ok: return 0;
-                case UpgradeResult.CannotAfford: return 1;
-                case UpgradeResult.Busy: return 2;
-                case UpgradeResult.NeedsLevel: return 3;
-                case UpgradeResult.NeedsEarlier: return 4;
-                case UpgradeResult.Unfinished: return 5;
-                case UpgradeResult.Done: return 6;
-                default: return 7;
-            }
-        }
-
-        /// <summary>The command that buys this upgrade at a building that takes it now, or null.</summary>
-        public static Command BuyUpgrade(MatchState s, GameDefs d, int player, int upgrade)
-        {
-            int at = UpgradeAt(s, d, player, upgrade, out var r);
-            return r == UpgradeResult.Ok ? new BuyUpgrade { Player = player, BuildingId = at, Upgrade = upgrade } : null;
-        }
     }
 }
