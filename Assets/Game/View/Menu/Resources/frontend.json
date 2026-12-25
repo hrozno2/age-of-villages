@@ -40,7 +40,7 @@
     { "id": "orc", "line": "Every fight makes your town send soldiers faster for a while.", "kind": "For fighters", "plays": "Fighting fills a meter. When it is full, every soldier building sends faster for a while." },
     { "id": "glacian", "line": "Your soldiers walk under the ice and come up near the enemy.", "kind": "For fighters", "plays": "Send one trail's soldiers under the ice. They come up at a Gallery Mouth near the enemy, dazed for a moment." },
     { "id": "ancient_elf", "line": "They plan the town: buildings close together help each other.", "kind": "For planners", "plays": "Buildings close together link up. Soldiers leaving a linked one carry a spark that jumps to a second enemy." },
-    { "id": "hag", "line": "Take power now, pay for it later.", "kind": "For planners", "plays": "Take power now and pay for it later. The card says both plainly." }
+    { "id": "hag", "line": "Take power now, pay for it later.", "kind": "For planners", "plays": "You are offered a gift and told its price. Take it now, and the price comes later." }
   ],
   "tips": [
     "Your heroes fight on their own. You build the town that sends them soldiers and gear.",
