@@ -237,6 +237,21 @@ namespace AgeOfVillages.Sim.Tests
             Assert.IsNull(Stream.StartTower(m.State, m.Defs, 0, 2), "the enemy never had one there: nothing was broken");
         }
 
+        [Test]
+        public void InTheFinalBattleEveryTownStartsFartherForwardOnItsOwnTrailOnly()
+        {
+            var m = new Match(new MatchSetup { Map = BlackSpire.Create(1), Seed = 1, TeamSize = 5, HouseRules = "stream" }, TestWorld.LoadDefs());
+            var lanes = m.State.Map.Lanes;
+            int ally = lanes[0].A, city = lanes[0].B;
+            Fell(m, city, 0, 2);
+            Assert.AreEqual(1, Start(m, ally, 0), "the town at the end of this trail");
+            Assert.IsNull(Stream.StartTower(m.State, m.Defs, lanes[1].A, 0), "not its ally, who has no tower here");
+            Assert.AreEqual(0, Start(m, lanes[1].A, 1));
+            Fell(m, ally, 0, 2); Fell(m, ally, 0, 1);
+            Assert.AreEqual(2, Start(m, city, 0), "the city goes by the same rule");
+            Assert.AreEqual(0, Start(m, city, 1));
+        }
+
         // Tiles from the place to where the player's next soldier comes out.
         static int Far(Match m, int player, TilePos from)
         {
