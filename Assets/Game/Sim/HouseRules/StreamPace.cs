@@ -18,6 +18,8 @@ namespace AgeOfVillages.Sim
         public int noonTicks, noonStepTicks, sundownTicks, hallDamagePercent;
         /// <summary>From High noon: percent more damage the soldiers do for each trail tower their town has more than the enemy.</summary>
         public int leadPercent;
+        /// <summary>Heroes' splash over soldiers, and how much faster soldiers march each High noon step, in this pace.</summary>
+        public int heroSplashPercent, heroSplashPerLevel, noonSpeedPercent;
         /// <summary>Percent of their damage that all towers keep: half the soldiers come at them.</summary>
         public int towerDamagePercent;
         /// <summary>However many attack, a trail tower stands at least this many ticks from full health, a Town Hall this many.</summary>
@@ -36,7 +38,7 @@ namespace AgeOfVillages.Sim
             var p = r.pace;
             if (p == null || p.everyTicks < 1 || r.paced) return;
             r.paced = true;
-            r.everyTicks = p.everyTicks; r.perBuilding = p.perBuilding; r.structurePercent = p.structurePercent; r.noonTicks = p.noonTicks; r.noonSpeedPercent = 0;
+            r.everyTicks = p.everyTicks; r.perBuilding = p.perBuilding; r.structurePercent = p.structurePercent; r.noonTicks = p.noonTicks; r.noonSpeedPercent = p.noonSpeedPercent; r.heroSplashPercent = p.heroSplashPercent; r.heroSplashPerLevel = p.heroSplashPerLevel;
             r.botAllFromTick = p.botAllFromTick; r.allTicks = p.allTicks; r.allWaitTicks = p.allWaitTicks; r.campPercent = p.campPercent;
             foreach (var k in r.kinds) k.everyTicks = k.everyTicks * p.kindPercent / 100;
             r.deep.covens.firstTick = Math.Max(r.deep.covens.firstTick, p.openingTicks);
