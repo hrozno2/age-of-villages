@@ -58,7 +58,8 @@ namespace AgeOfVillages.View
             search.RegisterValueChangedCallback(e => ShowHits(e.newValue));
             search.RegisterCallback<KeyDownEvent>(Typed, TrickleDown.TrickleDown);
             head.Add(search);
-            var shut = MenuUi.Button("wiki-close", "Close", close, false, "wiki__close");
+            var shut = MenuUi.Button("wiki-close", "", close, false, "wiki__close");
+            MenuUi.Text("Close", "wiki__cat-name", shut);
             MenuUi.Text("Esc", "wiki__cap", shut);
             head.Add(shut);
 
@@ -109,7 +110,12 @@ namespace AgeOfVillages.View
             page.scrollOffset = Vector2.zero;
             var entry = book.Find(Showing);
             string category = entry != null ? entry.category : Showing;
-            side.Query<Button>(className: "wiki__cat").ForEach(b => b.EnableInClassList("wiki__cat--on", b.name == "wiki-cat-" + category));
+            side.Query<Button>(className: "wiki__cat").ForEach(b =>
+            {
+                bool on = b.name == "wiki-cat-" + category;
+                b.EnableInClassList("wiki__cat--on", on);
+                b.Q<DrawnIcon>()?.Set(book.FindCategory(b.name.Substring("wiki-cat-".Length)).icon, on ? new Color32(0x23, 0x14, 0x05, 255) : HudArt.Cream);
+            });
             if (Showing == WikiBook.Keys) KeyList();
             else if (entry != null) ShowEntry(entry);
             else ShowCategory(Showing);
@@ -187,7 +193,7 @@ namespace AgeOfVillages.View
             page.Add(crumbs);
             var columns = MenuUi.Box("wiki__columns", page);
             var left = MenuUi.Box("wiki__left", columns);
-            left.Add(e.id == "win" ? Map() : Picture(e, "wiki__photo"));
+            left.Add(e.id == "win" || e.id == "trails-three" ? Map() : Picture(e, "wiki__photo"));
             foreach (var f in e.Facts)
             {
                 var row = MenuUi.Box("wiki__fact", left);

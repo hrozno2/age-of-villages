@@ -20,7 +20,7 @@ namespace AgeOfVillages.View
     {
         public const string ButtonName = "build-board-button", WindowName = "build-board", BlockName = "build-board-block";
         public const string ReadyClass = "bb-button--ready", BrightClass = "bb-button--bright";
-        const string Tip = "How your town fights: one path for the whole match, and one of two each time your Town Hall grows (P)";
+        static string Tip { get { return "How your town fights: one path for the whole match, and one of two each time your Town Hall grows (" + GameKeys.Style.Name + ")"; } }
         const float PulseSeconds = 0.55f;
 
         /// <summary>Whether the board shows; only a click (the button, a tip's button) or P opens it.</summary>
@@ -147,7 +147,7 @@ namespace AgeOfVillages.View
         {
             var k = Keyboard.current;
             if (k == null || (placement != null && placement.InputBlocked) || (block.panel != null && block.panel.focusController.focusedElement is TextField)) return;
-            if (k.pKey.wasPressedThisFrame) Toggle();
+            if (GameKeys.Style.Pressed) Toggle();
             if (!shows) return;
             for (int i = 0; i < cards; i++) if (k[Key.Digit1 + i].wasPressedThisFrame) Choose(s, d, i);
             if (picked >= 0 && (k.enterKey.wasPressedThisFrame || k.numpadEnterKey.wasPressedThisFrame)) Take();

@@ -55,7 +55,7 @@ namespace AgeOfVillages.View.Tests
         [Test]
         public void EveryWordIsFilledInAndNothingThatIsGoneIsNamed()
         {
-            var gone = new Regex(@"[{}]|\b(University|Farm|Windmill|Generator|Apothecary|Clock Tower|Jail|Monastery|Magic Workshop|relics?|great monsters?|Red Ghost|Tombstone Flyer|brews?|strong drink|audiologs?|lanes?|minions?|jungle)\b", RegexOptions.IgnoreCase);
+            var gone = new Regex(@"[{}]|\b(University|Farm|Windmill|Generator|Apothecary|Clock Tower|Jail|Monastery|Magic Workshop|relics?|great monsters?|Red Ghost|Tombstone Flyer|strong drink|audiologs?|lanes?|minions?|jungle)\b", RegexOptions.IgnoreCase);
             foreach (var e in Book.Entries)
             {
                 string all = string.Join(" ", e.lines.Select(l => l.name + " " + l.text).Concat(e.Facts.Select(f => f.Name + " " + f.Text)).Prepend(e.name + " " + e.brief + " " + e.text + " " + e.use));

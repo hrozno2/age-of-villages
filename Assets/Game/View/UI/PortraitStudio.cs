@@ -237,10 +237,10 @@ namespace AgeOfVillages.View
                 if (job.Place != null)
                 {
                     figure.transform.localRotation = Quaternion.Euler(0f, job.Turn, 0f);
-                    var foot = figure.GetComponent<ModelParts>().Footprint;
-                    float size = job.Wide > 0f ? job.Wide : Mathf.Max(tall * 1.35f, Mathf.Max(foot.x, foot.y) * 1.3f);
+                    whole = Bounds(figure); // as it stands now; seen from above, its depth takes room too
+                    float size = job.Wide > 0f ? job.Wide : 1.12f * Mathf.Max(whole.size.y * 0.83f + whole.size.z * 0.56f, whole.size.x * job.Height / job.Width);
                     dir = Quaternion.Euler(-34f, 0f, 0f) * Vector3.forward;
-                    look = Studio + Vector3.up * tall * (job.Wide > 0f ? 0.2f : 0.42f);
+                    look = job.Wide > 0f ? Studio + Vector3.up * tall * 0.2f : whole.center;
                     away = size * 0.5f / Mathf.Tan(Fov * 0.5f * Mathf.Deg2Rad);
                     tall = size; // the lamps and the camera's reach go by the picture
                     Ground(stage.transform, size * 4f);
@@ -254,7 +254,7 @@ namespace AgeOfVillages.View
                 cam.fieldOfView = Fov;
                 cam.aspect = job.Width / (float)job.Height;
                 cam.nearClipPlane = Mathf.Max(0.05f, away - tall * 1.5f);
-                cam.farClipPlane = away + tall * 1.5f;
+                cam.farClipPlane = away + tall * (job.Place != null ? 6f : 1.5f);
                 cam.allowHDR = false;
                 cam.allowMSAA = true;
                 cam.targetTexture = rt;
@@ -271,12 +271,15 @@ namespace AgeOfVillages.View
                 key.transform.rotation = Quaternion.LookRotation(new Vector3(0.62f, -0.55f, -0.56f));
                 key.shadows = LightShadows.Soft;
                 key.shadowStrength = 0.75f;
-                var rim = Lamp(stage.transform, "Rim", LightType.Point, new Color(0.62f, 0.78f, 1f), 14f);
-                rim.range = tall * 3f;
-                rim.transform.position = Studio + new Vector3(tall * 0.8f, tall * 1.1f, -tall * 0.9f);
-                var kick = Lamp(stage.transform, "Kick", LightType.Point, new Color(1f, 0.62f, 0.36f), 6f);
-                kick.range = tall * 2.6f;
-                kick.transform.position = Studio + new Vector3(-tall * 0.9f, tall * 0.5f, -tall * 0.6f);
+                if (job.Place == null) // on open ground these two would burn a spot into it
+                {
+                    var rim = Lamp(stage.transform, "Rim", LightType.Point, new Color(0.62f, 0.78f, 1f), 14f);
+                    rim.range = tall * 3f;
+                    rim.transform.position = Studio + new Vector3(tall * 0.8f, tall * 1.1f, -tall * 0.9f);
+                    var kick = Lamp(stage.transform, "Kick", LightType.Point, new Color(1f, 0.62f, 0.36f), 6f);
+                    kick.range = tall * 2.6f;
+                    kick.transform.position = Studio + new Vector3(-tall * 0.9f, tall * 0.5f, -tall * 0.6f);
+                }
                 var ambient = new SphericalHarmonicsL2();
                 ambient.AddAmbientLight(new Color(0.42f, 0.36f, 0.32f));
                 ambient.AddDirectionalLight(Vector3.down, new Color(0.22f, 0.15f, 0.10f), 0.6f); // dust thrown up

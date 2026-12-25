@@ -104,7 +104,7 @@ namespace AgeOfVillages.View
             var e = Find(page.id);
             if (e == null)
             {
-                Entries.Add(e = page);
+                Entries.Insert(page.id == "building:townhall" ? 0 : Entries.Count, e = page); // the hall comes first
                 if (page.Kind == "building") Facts(e);
                 if (page.id == "helps") Pairs(e);
                 if (page.id == "townboard")
@@ -193,8 +193,10 @@ namespace AgeOfVillages.View
 
         void Pair(WikiEntry e, NeighbourPair p)
         {
-            string friend = p.b[0] == "@soldiers" ? "icon-c-mil" : p.b[0];
-            e.Say(friend, Names(p.a) + " and " + Names(p.b), StreamNeighbours.Says(p) + (string.IsNullOrEmpty(p.race) ? "" : " Only for the " + RaceName(p.race) + "."));
+            // On a building's own page: only the other one is named.
+            var other = p.b.Contains(e.Of) ? p.a : p.b;
+            string icon = other.Count > 3 || other[0] == "@soldiers" ? "icon-c-mil" : other[0];
+            e.Say(icon, e.Kind == "building" ? Names(other) : Names(p.a) + " and " + Names(p.b), StreamNeighbours.Says(p) + (string.IsNullOrEmpty(p.race) ? "" : " Only for the " + RaceName(p.race) + "."));
         }
 
         // The services first: they are the ones that are useless alone.
@@ -216,7 +218,7 @@ namespace AgeOfVillages.View
             var u = d.units[DefIndex.Unit(d, k.unit)];
             var against = file.soldiers.Find(x => x.id == k.unit) ?? new Soldier();
             var from = r.about.Find(a => d.buildings[DefIndex.Building(d, a.id)].unlocksUnit == k.unit);
-            var e = new WikiEntry { id = "soldier:" + k.unit, category = "soldiers", icon = "icon-c-mil", name = u.name, text = k.text, brief = Regex.Match(k.text.StartsWith(u.name + ":") ? k.text.Substring(u.name.Length + 2) : k.text, @"^[^.:,]+").Value };
+            var e = new WikiEntry { id = "soldier:" + k.unit, category = "soldiers", icon = "icon-c-mil", name = u.name, text = k.text, brief = Regex.Match(k.text, @"(?:^[^.:]+: )?([^.:]+)").Groups[1].Value };
             e.brief = char.ToUpperInvariant(e.brief[0]) + e.brief.Substring(1);
             e.Know("Strong", against.strong);
             e.Know("Weak", against.weak);
