@@ -87,9 +87,11 @@
 /* The small "?" on a card. */
 
 /* ---------- The round i of a match (AskButton.cs): beside the small map; lit, with what it points at outlined ---------- */
-.ask-button { position: absolute; left: 272px; bottom: 128px; width: 44px; height: 44px; margin: 0; padding: 0; font-size: 26px; -unity-font-style: bold-and-italic; -unity-text-align: middle-center; color: #F0D48A; background-color: #3A2414; border-width: 2px; border-color: #CFA24C; border-radius: 22px; }
+.ask-button { position: absolute; left: 8px; bottom: 100%; width: 44px; height: 44px; margin: 0; padding: 0; font-size: 26px; -unity-font-style: bold-and-italic; -unity-text-align: middle-center; color: #F0D48A; background-color: #3A2414; border-width: 2px; border-color: #CFA24C; border-radius: 22px; }
 .ask-button:hover { color: #FFFFFF; background-color: #5A3A1E; border-color: #F0D48A; }
 .ask-button--lit { color: #231405; background-color: #F0D48A; border-color: #FFFFFF; }
+.big-text .ask-button { width: 38px; height: 38px; font-size: 22px; }
+.ask-dot { position: absolute; width: 24px; height: 24px; margin: 0; padding: 0; font-size: 16px; -unity-font-style: bold-and-italic; -unity-text-align: middle-center; color: #231405; background-color: #F0D48A; border-radius: 12px; }
 .ask-outline { position: absolute; border-width: 2px; border-color: #FFF3D2; border-radius: 6px; }
 .ask-name { position: absolute; margin: 0; padding: 2px 10px; font-size: 18px; -unity-font-style: bold; color: #231405; background-color: #F0D48A; border-radius: 4px; }
 .ask-line { position: absolute; width: 398px; margin: 0; padding: 6px 10px; font-size: 16px; white-space: normal; color: #F4E6C8; background-color: rgba(26, 15, 8, 0.94); border-width: 1px; border-color: #8A6230; border-radius: 4px; }

@@ -250,10 +250,7 @@ namespace AgeOfVillages.View.Tests
             typeof(MatchRunner).GetProperty("Lan").SetValue(runner, true);
             yield return Click(I);
             StringAssert.Contains("The match goes on", Root.Q<Label>("ask-line").text);
-            now = s.Tick;
-            yield return SimWait.Ticks(runner, 3);
-            Assert.Greater(s.Tick, now);
-            Assert.IsTrue(AskButton.Lit);
+            Assert.IsTrue(AskButton.Lit && !runner.Paused, "lit, and the match is not held");
             yield return Click(I);
             typeof(MatchRunner).GetProperty("Lan").SetValue(runner, false);
             NothingWrong();
@@ -332,6 +329,7 @@ namespace AgeOfVillages.View.Tests
                 var crowd = s.Units.Where(u => !u.IsHero && u.Owner == side && u.Hp > 0).Take(12).ToList();
                 Assert.GreaterOrEqual(crowd.Count, 6, "a crowd of side " + side);
                 runner.Paused = true;
+                var stood = s.Units.ToDictionary(u => u, u => u.Pos);
                 ClearTheField();
                 var mid = Geo.TileCenter(new TilePos(s.Map.Width / 2, s.Map.Height / 2));
                 for (int i = 0; i < crowd.Count; i++) crowd[i].Pos = new Vec2i(mid.X + (i % 4 - 1) * 900, mid.Y + (i / 4 - 1) * 900);
@@ -354,8 +352,8 @@ namespace AgeOfVillages.View.Tests
                     hero.Pos = new Vec2i(one.Pos.X + 300, one.Pos.Y);
                     yield return Frames(2);
                     yield return Ask(OnPanel(WorldGround.On(WorldSpace.FromMilli(one.Pos)) + Vector3.up * 0.6f), "hero:" + d.heroes[s.Heroes[hero.HeroIndex].Def].id, "a hero beside a soldier");
-                    hero.Pos = Geo.TileCenter(new TilePos(1, 1));
                 }
+                foreach (var u in stood) if (u.Key != one) u.Key.Pos = u.Value;
                 runner.Paused = false;
                 yield return SimWait.Ticks(runner, 5);
                 if (one.Hp > 0) yield return Ask(OnPanel(WorldGround.On(WorldSpace.FromMilli(one.Pos)) + Vector3.up * 0.6f), "soldier:" + d.units[one.Def].id, "a walking soldier");

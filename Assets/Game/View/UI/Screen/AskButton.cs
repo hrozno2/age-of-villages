@@ -40,7 +40,7 @@ namespace AgeOfVillages.View
         HudController hud;
         EndScreen end;
         VisualElement root, sheet, outline;
-        Label name, line;
+        Label name, line, dot;
         Button button;
         Vector2 pointer;
         bool wasPaused;
@@ -64,7 +64,7 @@ namespace AgeOfVillages.View
             button.ClearClassList();
             button.AddToClassList("ask-button");
             button.clickable.clickedWithEventInfo += e => { pointer = e is IPointerEvent p ? (Vector2)p.position : button.worldBound.center; Press(); };
-            (root.Q("hud") ?? root).Add(button);
+            root.Q("build-dock").Add(button); // it stands on the bar's top edge, however tall the bar is
             foreach (var part in PeoplesParts)
                 if (root.Q(part) is var own && own != null) Mark(own, () => "people:" + RaceSystem.Def(runner.Match.State, runner.Match.Defs, runner.HumanPlayer)?.id);
             Mark(root.Q("info-card"), () => { var b = TownTech.Find(runner.Match.State, placement.SelectedBuildingId); return b != null ? "building:" + runner.Match.Defs.buildings[b.Def].id : null; });
@@ -93,6 +93,7 @@ namespace AgeOfVillages.View
             outline = HudArt.Box("ask-outline hidden", sheet, "ask-outline");
             name = HudArt.Text("", "ask-name hidden", sheet, "ask-name");
             line = HudArt.Text("", "ask-line", sheet, "ask-line");
+            dot = HudArt.Text("i", "ask-dot", sheet);
             Tell(Say);
             sheet.RegisterCallback<PointerMoveEvent>(e => { pointer = e.position; Aim(); });
             sheet.RegisterCallback<PointerDownEvent>(e => { pointer = e.position; if (e.button == 1) Stop(); else if (e.button == 0) Click(); e.StopPropagation(); });
@@ -144,7 +145,9 @@ namespace AgeOfVillages.View
                 Put(name, Mathf.Clamp(on.Box.x - 4f, 4f, all.x - 220f), on.Box.y > 34f ? on.Box.y - 32f : on.Box.yMax + 6f);
             }
             // Beside the pointer, on the side where there is room.
-            Put(line, pointer.x + 440f < all.x ? pointer.x + 22f : pointer.x - 420f, pointer.y + 90f < all.y ? pointer.y + 24f : pointer.y - 74f);
+            float y = pointer.y + 90f < all.y ? pointer.y + 24f : pointer.y - 74f;
+            Put(line, pointer.x + 460f < all.x ? pointer.x + 42f : pointer.x - 420f, y);
+            Put(dot, pointer.x + 14f, y);
         }
 
         static void Put(VisualElement e, float x, float y) { e.style.left = x; e.style.top = y; }

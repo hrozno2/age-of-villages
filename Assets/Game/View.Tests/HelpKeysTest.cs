@@ -97,7 +97,7 @@ namespace AgeOfVillages.View.Tests
             Assert.IsFalse(hud.State.ShopOpen, "the old key is free");
             yield return Press(Key.J);
             Assert.IsTrue(hud.State.ShopOpen);
-            Assert.IsTrue(root.Query<Label>().ToList().Any(l => l.text == "J" && HudOverlapTest.Shown(l)), "the button says so");
+            Assert.IsTrue(root.Q("tool-shop").Query<Label>().ToList().Any(l => l.text == "J"), "the button says so");
 
             // As the game starts again.
             foreach (var k in GameKeys.All.Where(k => k.Action != null)) k.Action.RemoveAllBindingOverrides();

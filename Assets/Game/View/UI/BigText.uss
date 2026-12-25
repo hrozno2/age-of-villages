@@ -45,7 +45,7 @@
 .big-text .hud--core #roster-mount .roster-tile__hero { font-size: 11px; }
 .big-text #hero-how { display: none; } /* the help page says it too */
 .big-text .hero-panel--short #hero-how { display: flex; }
-.big-text .region.stats-board, .big-text .region.scoreboard { left: 272px; margin-left: 0; max-height: 490px; }
+.big-text .region.stats-board, .big-text .region.scoreboard { left: 322px; margin-left: 0; max-height: 490px; }
 .big-text .build-board { width: 1000px; max-height: 490px; }
 
 /* A building's card has no room for three columns: its name and state at the left, beside them what it can do, and
