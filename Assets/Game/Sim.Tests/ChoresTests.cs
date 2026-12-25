@@ -85,6 +85,7 @@ namespace AgeOfVillages.Sim.Tests
             else if (what == "item")
             {
                 s.Tech.Players[0].HallTier = 3;
+                ShopSystem.Of(s, 0).AutoStaffed = true; // the shop is open
                 int item = Enumerable.Range(0, d.shop.items.Count).First(i => ShopSystem.CheckCraft(s, d, 0, i) == ShopResult.Ok);
                 order = new QueueCraft { Player = 0, Item = item };
                 wood = 0; gold = StreamItems.Price(s, d, 0, item, out _);
