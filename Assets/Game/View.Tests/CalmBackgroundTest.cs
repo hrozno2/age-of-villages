@@ -93,6 +93,23 @@ namespace AgeOfVillages.View.Tests
             Assert.IsEmpty(wrong.ToString(), "too much:\n" + wrong + "\nall of it:\n" + report);
         }
 
+        [UnityTest, Timeout(200000)]
+        public IEnumerator NoDesertLifeInTheSnow()
+        {
+            yield return MatchScene.Load(MapLayout.HoarfrostPass);
+            yield return SimWait.SceneStarted();
+            var life = Object.FindAnyObjectByType<DesertLife>();
+            Time.captureDeltaTime = 0.25f;
+            for (int f = 0; f < 480; f++) // two minutes
+            {
+                yield return null;
+                Assert.AreEqual(0, life.LiveLizards, "a lizard in the snow");
+                foreach (Transform t in life.transform)
+                    if (t.name.StartsWith("Tumbleweed")) Assert.IsFalse(t.gameObject.activeInHierarchy, "a tumbleweed in the snow");
+                    else if (t.name.StartsWith("Dust devil")) Assert.AreEqual(0, t.GetComponent<ParticleSystem>().particleCount, "a dust devil in the snow");
+            }
+        }
+
         static bool InPicture(Camera cam, Vector3 at)
         {
             var v = cam.WorldToViewportPoint(at);

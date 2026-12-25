@@ -165,9 +165,9 @@
 .hud--core .region.build-dock { height: 120px; min-height: 120px; max-height: 206px; }
 .hud--core #build-bar .build-tabs { height: 22px; margin-bottom: 3px; }
 .hud--core #build-bar .build-tab, .hud--core #build-bar .build-tab.current { height: 22px; }
+/* Every building the same width, from the left; narrower only when the tab is full (owner: not stretched to fill the row). */
 .hud--core #build-bar .build-button {
-    flex-grow: 1;
-    flex-basis: 0;
+    width: 116px;
     margin: 0 4px 0 0;
     padding: 2px 1px 2px 1px;
     justify-content: flex-start;
