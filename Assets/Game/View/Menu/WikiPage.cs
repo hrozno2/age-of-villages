@@ -18,8 +18,15 @@ namespace AgeOfVillages.View
         /// <summary>Opens the wiki at a page (null: the start). The screen that is on sets it.</summary>
         public static Action<string> Open;
 
-        /// <summary>The player reads, or asks with the i button (<see cref="AskButton"/>): the match takes no keys and no clicks, and everything stays as it is.</summary>
-        public static bool Reading;
+        /// <summary>The player reads, or asks with the i button (<see cref="AskButton"/>): the match takes no keys and no clicks, and everything stays as it is.
+        /// Until the end of the frame that ends it: the click or Esc that did so does nothing else.</summary>
+        public static bool Reading
+        {
+            get { return reading || endedAt == Time.frameCount; }
+            set { if (reading && !value) endedAt = Time.frameCount; reading = value; }
+        }
+        static bool reading;
+        static int endedAt = -1;
 
         const int PhotoWidth = 420, PhotoHeight = 280;
         const string KeyNote = "Click a key to change it. The ones without a frame are fixed.";

@@ -226,6 +226,9 @@ namespace AgeOfVillages.View.Tests
             yield return Escape();
             Assert.IsTrue(placement.Active && placement.Def == house, "the house is still in the hand");
             Assert.AreEqual(orders, runner.Session.Recorded.Count, "and was not built");
+            yield return Click(I);
+            yield return Click(OnPanel(hallAt), MouseButton.Right);
+            Assert.IsTrue(!AskButton.Lit && placement.Active, "nor does the right click that ends it put it away");
             placement.Cancel();
             placement.Select(hall);
             yield return Frames(2);
