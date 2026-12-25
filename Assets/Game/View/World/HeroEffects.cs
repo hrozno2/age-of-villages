@@ -291,7 +291,6 @@ namespace AgeOfVillages.View
                 {
                     bool surgery = heroId == PlaceholderModels.SawbonesId;
                     var tone = surgery ? Healed : Hymn;
-                    effects.Ring(at, Mathf.Max(1f, radius), tone, 0.9f); // one slow wave out to the edge of its reach
                     if (surgery) effects.Cross(chest + Vector3.up * 0.9f, 0.9f, Healed); // field surgery: a green cross over the doctor
                     for (int i = 0; i < n; i++)
                     {
@@ -561,7 +560,6 @@ namespace AgeOfVillages.View
                 DrawNumber(p, n.Value, size, c, right, up);
             }
 
-            StreamMarks(m, now, right, up); // the core game: our own hidden charges
             glow.End();
             marks.End();
             text.End();

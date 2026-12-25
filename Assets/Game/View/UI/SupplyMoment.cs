@@ -79,7 +79,7 @@ namespace AgeOfVillages.View
         {
             if (cart == null || cart.Items.Count == 0 || MatchEvents.Current == null) return;
             var h = Teams.At(m.State, me, cart.For[0] < 0 ? -2 - cart.For[0] : cart.For[0]);
-            string load = "the " + m.Defs.shop.items[cart.Items[0]].name + " for your " + HudArt.ShortName(MatchEvents.HeroName(m.Defs, h.Def));
+            string load = "the " + m.Defs.shop.items[cart.Items[0]].name + " for " + Yours(m.Defs, h);
             if (cart.Items.Count > 1) load += " and " + (cart.Items.Count - 1) + " more";
             MatchEvents.Current.Post(new MatchEvent { Kind = MatchEventKind.WagonLost, Side = me, HeroDef = -1, Text = load });
         }
@@ -88,8 +88,8 @@ namespace AgeOfVillages.View
         public static string LastSignature { get; private set; }
 
         /// <summary>
-        /// Hero paths round: "The Wrangler: Lasso Hand" with "First mark: ..." or "Full signature: ..." under it, for
-        /// either side ("Enemy" in front for theirs), and a brass ring on the hero.
+        /// Hero paths round: "Your Wrangler: Lasso Hand" with "First mark: ..." or "Full signature: ..." under it, for
+        /// either side, and a brass ring on the hero.
         /// </summary>
         void Signature(Match m, ShopEvent e, int me)
         {
@@ -99,7 +99,7 @@ namespace AgeOfVillages.View
             var p = BuildPaths.Get(d, h.Def, e.Count);
             if (p == null || p.signature == null) return;
             bool full = e.Kind == ShopEventKind.SignatureFull;
-            string text = (e.Player == me ? "" : HudArt.Friend(e.Player, me) ? "Allied " : "Enemy ") + MatchEvents.HeroName(d, h.Def) + ": " + p.signature.name;
+            string text = MatchEvents.Whose(d, h.Def, e.Player, me) + ": " + p.signature.name;
             string sub = (full ? "Full signature: " : "First mark: ") + p.signature.text;
             LastSignature = text;
             if (effects == null) effects = Object.FindAnyObjectByType<CombatEffects>();
@@ -107,12 +107,15 @@ namespace AgeOfVillages.View
             if (u != null && effects != null)
             {
                 var at = WorldGround.On(WorldSpace.FromMilli(u.Pos));
-                effects.Ring(at, full ? 2.6f : 1.8f, HudArt.Brass, 1.0f);
+                effects.Ring(at, full ? 2.6f : 1.8f, HudArt.Brass, 0.8f);
                 if (full) effects.Pillar(at, 4f, HudArt.Brass, 1.4f);
             }
             if (MatchEvents.Current != null)
                 MatchEvents.Current.Post(new MatchEvent { Kind = MatchEventKind.Signature, Side = e.Player, HeroDef = h.Def, Text = text, Sub = sub });
         }
+
+        // Inside a sentence: "your Sapper".
+        static string Yours(GameDefs d, HeroState h) { return "your " + HudArt.ShortName(MatchEvents.HeroName(d, h.Def)); }
 
         void Spike(Match m, ShopEvent e)
         {
@@ -127,13 +130,12 @@ namespace AgeOfVillages.View
                 if ((e.HeroMask & (1 << slot)) == 0) continue;
                 glowUntil[slot] = now + FlashSeconds + 0.6f;
                 var h = Teams.At(s, e.Player, slot);
-                names.Add(HudArt.ShortName(MatchEvents.HeroName(d, h.Def)));
+                names.Add(Yours(d, h));
                 var u = HeroSystem.HeroUnit(s, h);
                 if (u != null && effects != null)
                 {
                     var at = WorldGround.On(WorldSpace.FromMilli(u.Pos));
                     effects.Pillar(at, 3f, HudArt.Brass, 1.2f);
-                    effects.Ring(at, 1.4f, HudArt.Brass, 0.8f);
                 }
             }
             string text = "Supplies delivered: " + e.Count + (e.Count == 1 ? " item" : " items");

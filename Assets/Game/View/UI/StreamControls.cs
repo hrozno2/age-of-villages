@@ -28,10 +28,12 @@ namespace AgeOfVillages.View
         Button levelAll;
         PriceTag levelPrice;
         int shownTick = int.MinValue, shownCount = -1;
-        // The line under the big control, and after a press how many on the road go on as they were, for a while.
+        // The line under the big control: where new soldiers go and which trails get none; a while after a press how far
+        // those on the pressed trail have come.
         const int TellTicks = 80;
         Label line;
-        int lineKey, onRoad, tellUntil;
+        string lineShown;
+        int pressed, pressedAt;
         string shownKey = "";
 
         public void Build(VisualElement root, MatchRunner matchRunner)
@@ -60,7 +62,7 @@ namespace AgeOfVillages.View
                 stripLanes.Add(bt);
             }
             line = HudArt.Text("", "core-trails__line", strip, "trail-line");
-            lineKey = int.MinValue; tellUntil = 0;
+            lineShown = null; pressedAt = int.MinValue / 2;
             strip.style.display = DisplayStyle.None;
             HoverCard.Tooltips(strip);
             var dock = root.Q("build-dock");
@@ -130,37 +132,58 @@ namespace AgeOfVillages.View
             int me = runner.HumanPlayer, lanes = Lanes.Count(s.Map);
             var mine = StreamOrders.SoldierBuildings(s, me);
             int shared = StreamOrders.SharedLane(s, mine);
+            Count();
             ShowLanes(stripLanes, shared, lanes, mine.Count > 0, "every soldier building");
             int used = 0; // while they go different ways: the trails that get any
             if (shared < 0) foreach (int id in mine) used |= Stream.LaneOf(s, id) >= lanes ? 7 : 1 << Stream.LaneOf(s, id);
             for (int l = 0; l < 3; l++) stripLanes[l].EnableInClassList("core-trails__lane--used", (used & 1 << l) != 0);
-            Count(s, me);
-            ShowLine(mine.Count == 0 ? -2 : shared, lanes, s.Tick < tellUntil ? onRoad : 0);
+            ShowLine(s, d, mine.Count == 0 ? -2 : shared, lanes);
             if (count > 1) FillGroup(s, d, me, lanes);
         }
 
-        // What is true now: where new soldiers go (-2: nobody trains any, -1: not all the same way), and after a press who walks on.
-        void ShowLine(int shared, int lanes, int walkOn)
+        // What is true now: where new soldiers go (-2: nobody trains any, -1: not all the same way).
+        void ShowLine(MatchState s, GameDefs d, int shared, int lanes)
         {
-            int key = (shared + 2) * 100000 + walkOn;
-            if (key == lineKey) return;
-            lineKey = key;
-            line.text = (shared == -2 ? "Build a soldier building first." : shared < 0 ? "Each building sends to its own trail."
-                : shared >= lanes ? "New soldiers take every trail in turn." : "New soldiers go " + TrailWord(shared, lanes) + ".")
-                + (walkOn == 1 ? " The one on the road walks on." : walkOn > 1 ? " The " + walkOn + " on the road walk on." : "");
+            int ago = s.Tick - pressedAt;
+            string say = shared == -2 ? "Build a soldier building first." : shared < 0 ? "Each building sends to its own trail."
+                : ago >= TellTicks && ago < 2 * TellTicks ? HowFar(pressed, lanes) + WalkOn(pressed, lanes)
+                : shared >= lanes ? "New soldiers take every trail in turn."
+                : NewGo(s, d, runner.HumanPlayer, shared, lanes);
+            if (say != lineShown) line.text = lineShown = say;
+        }
+
+        // "New soldiers go North. None for Middle and South now."; from a tower won far forward: "New soldiers start at your North tower. None ..."
+        static string NewGo(MatchState s, GameDefs d, int me, int lane, int lanes)
+        {
+            string none = "";
+            for (int l = 0; l < lanes; l++) if (l != lane) none += (none.Length == 0 ? "" : " and ") + TrailWord(l, lanes);
+            return (Stream.StartTower(s, d, me, lane) != null ? "New soldiers start at your " + TrailWord(lane, lanes) + " tower." : "New soldiers go " + TrailWord(lane, lanes) + ".")
+                + (none.Length == 0 ? "" : " None for " + none + " now.");
+        }
+
+        // "48 on the way to Middle, 9 at the front.": together the number on the trail's button.
+        static string HowFar(int lane, int lanes)
+        {
+            var f = MatchEvents.Current.Front;
+            int all = 0, front = 0;
+            for (int l = 0; l < f.All.Length; l++) if (lane >= lanes || l == lane) { all += f.All[l]; front += f.AtFront[l]; }
+            return all - front + " on the way" + (lane >= lanes ? "" : " to " + TrailWord(lane, lanes)) + ", " + front + " at the front.";
+        }
+
+        // Nobody turns round: who is on another trail stays on it.
+        static string WalkOn(int lane, int lanes)
+        {
+            var all = MatchEvents.Current.Front.All;
+            int others = lane >= lanes ? 0 : all[0] + all[1] + all[2] - all[lane];
+            return others == 0 ? "" : " The " + others + " elsewhere walk on.";
         }
 
         // How many of the town's soldiers walk each trail; the last button: all of them. Texts only when a number changes.
-        void Count(MatchState s, int me)
+        void Count()
         {
-            int a = 0, b = 0, c = 0, all = 0;
-            foreach (var u in s.Units)
-            {
-                if (u.Owner != me || u.IsHero || u.Hp <= 0) continue;
-                all++;
-                if (u.Lane == 0) a++; else if (u.Lane == 1) b++; else if (u.Lane == 2) c++;
-            }
-            SetCount(0, a); SetCount(1, b); SetCount(2, c); SetCount(3, all);
+            var f = MatchEvents.Current.Front;
+            for (int l = 0; l < f.All.Length; l++) SetCount(l, f.All[l]);
+            SetCount(3, f.All[0] + f.All[1] + f.All[2]);
         }
 
         void SetCount(int i, int n)
@@ -229,7 +252,7 @@ namespace AgeOfVillages.View
                 if (label.text != word) label.text = word;
                 bt.EnableInClassList("current", any && shared == lane);
                 SetOn(bt, any && (placement == null || !placement.InputBlocked));
-                bt.tooltip = !any ? "Build a soldier building first" : lane >= lanes ? "Share the soldiers of " + whom + " over all trails, one after the other" : "Send " + whom + " down the " + StreamActions.LaneName(lane);
+                bt.tooltip = !any ? "Build a soldier building first" : (buttons == stripLanes ? HowFar(lane, lanes) + "\n" : "") + (lane >= lanes ? "Share the soldiers of " + whom + " over all trails, one after the other" : "Send " + whom + " down the " + StreamActions.LaneName(lane));
             }
         }
 
@@ -247,9 +270,7 @@ namespace AgeOfVillages.View
             if (m == null || (placement != null && placement.InputBlocked)) return;
             int to = LaneOfButton(l);
             AllTo(runner, to);
-            onRoad = 0;
-            foreach (var u in m.State.Units) if (u.Owner == runner.HumanPlayer && !u.IsHero && u.Hp > 0 && u.Lane != to) onRoad++;
-            tellUntil = m.State.Tick + TellTicks;
+            pressed = to; pressedAt = m.State.Tick;
             Soon();
         }
 

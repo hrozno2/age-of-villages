@@ -11,7 +11,7 @@ namespace AgeOfVillages.View
     // Signature: hero paths round, a hero reached its signature's first mark or full stage (posted by SupplyMoment).
     // From TowerHit on: only in the core game (what is said of them: Voice).
     public enum MatchEventKind { HeroDied, HeroLevel, TowerFell, BossRisen, BossTaken, HighNoon, Sundown, TownAttack, Call, Chat, Supplies, Signature,
-        TowerHit, TowerHeld, HallHit, HallGrown, TownHit, CampLost, WagonLost, HelpNeeded }
+        TowerHit, TowerHeld, HallHit, HallGrown, TownHit, CampLost, WagonLost, HelpNeeded, Stopped, InTheirTown, OwnWill }
 
     /// <summary>One thing worth telling the player: who it is about (Side: a player, or -1 for neutral) and the words.</summary>
     public struct MatchEvent
@@ -73,6 +73,9 @@ namespace AgeOfVillages.View
         int noonSteps, hallTier, weatherPercent;
         readonly int[] bossKills = new int[Sides.MaxSeats];
 
+        /// <summary>The core game: your soldiers on each trail and at its front.</summary>
+        public readonly TrailFront Front = new TrailFront();
+
         public IReadOnlyList<TowerMark> Towers { get { return towers; } }
 
         public int Deaths(int heroIndex) { return heroIndex >= 0 && heroIndex < deaths.Length ? deaths[heroIndex] : 0; }
@@ -122,14 +125,13 @@ namespace AgeOfVillages.View
                     deaths[i]++;
                     int other = 1 - HudArt.Team(h.Owner);
                     if (other == 0 || other == 1) kills[other]++;
-                    string name = HeroName(d, h.Def);
-                    Raise(MatchEventKind.HeroDied, h.Owner, h.Def, Stream.On(s) ? (h.Owner == runner.HumanPlayer ? "Your hero is down: " : "Enemy hero down: ") + HudArt.ShortName(name) : name + " fell", "", Vector3.zero);
+                    Raise(MatchEventKind.HeroDied, h.Owner, h.Def, Whose(d, h.Def, h.Owner, runner.HumanPlayer) + " is down", "", Vector3.zero);
                 }
                 alive[i] = now;
                 if (h.Level > level[i])
                 {
                     if (h.Owner == runner.HumanPlayer)
-                        Raise(MatchEventKind.HeroLevel, h.Owner, h.Def, HudArt.ShortName(HeroName(d, h.Def)) + " reached level " + h.Level, "", Vector3.zero);
+                        Raise(MatchEventKind.HeroLevel, h.Owner, h.Def, Whose(d, h.Def, h.Owner, h.Owner) + " reached level " + h.Level, "", Vector3.zero);
                     level[i] = h.Level;
                 }
             }
@@ -160,6 +162,8 @@ namespace AgeOfVillages.View
                 bool ours = t.Owner == runner.HumanPlayer, friend = HudArt.Friend(t.Owner, runner.HumanPlayer);
                 Raise(MatchEventKind.TowerFell, t.Owner, -1, ours ? "Tower lost" : friend ? "Allied tower lost" : "Tower destroyed", lane + (ours ? ": your tower fell" : friend ? ": an ally's tower fell" : ": their tower fell"), t.At);
             }
+
+            if (core) Front.Look(m, runner.HumanPlayer);
 
             int tier = core ? TownTech.HallTier(s, runner.HumanPlayer) : 0;
             if (tier > hallTier) Raise(MatchEventKind.HallGrown, runner.HumanPlayer, -1, "Town Hall " + tier, "", Vector3.zero);
@@ -255,6 +259,7 @@ namespace AgeOfVillages.View
             }
             towers.Clear();
             var d = m.Defs;
+            Front.Reset(s.Tick);
             for (int i = 0; i < s.Buildings.Count; i++)
             {
                 var b = s.Buildings[i];
@@ -299,6 +304,12 @@ namespace AgeOfVillages.View
         {
             for (int i = 0; i < s.Buildings.Count; i++) if (s.Buildings[i].Id == id) return s.Buildings[i];
             return null;
+        }
+
+        /// <summary>"Your Sapper" or "Their Sapper": both sides may have one, so a line always says whose.</summary>
+        public static string Whose(GameDefs d, int def, int side, int me)
+        {
+            return (side == me ? "Your " : HudArt.Friend(side, me) ? "An ally's " : "Their ") + HudArt.ShortName(HeroName(d, def));
         }
 
         public static string HeroName(GameDefs d, int def)

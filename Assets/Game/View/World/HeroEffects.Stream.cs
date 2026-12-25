@@ -4,8 +4,8 @@ using UnityEngine;
 namespace AgeOfVillages.View
 {
     /// <summary>
-    /// The core game's heroes made visible: each hero's area attack as its own burst over the circle it struck, the
-    /// Sapper's charges going off, and the charges our own side has buried (the enemy's stay hidden).
+    /// The core game's heroes made visible: each hero's area attack as its own burst over the circle it struck, and
+    /// the Sapper's charges going off (one that lies buried asks nothing of the player and is not drawn).
     /// </summary>
     public sealed partial class HeroEffects
     {
@@ -169,23 +169,6 @@ namespace AgeOfVillages.View
             effects.Dust(at, 0.7f, 6);
             effects.EdgeFog(at + Vector3.up * 0.8f, r, new Color(0.3f, 0.26f, 0.24f, 0.8f), 0.1f);
             effects.Scorch(at, r * 0.6f);
-        }
-
-        // Our own side's charges: a faint ring on the ground and a slow spark, so we know where they lie.
-        void StreamMarks(Match m, float now, Vector3 right, Vector3 up)
-        {
-            var s = m.State;
-            if (s.HouseRules == null || s.HouseRules.Traps.Count == 0) return;
-            float reach = m.Defs.houseRules.stream.heroTrap.trigger / (float)Geo.Tile;
-            for (int i = 0; i < s.HouseRules.Traps.Count; i++)
-            {
-                var k = s.HouseRules.Traps[i];
-                if (Sides.Hostile(s, k.Owner, runner.HumanPlayer)) continue; // the enemy's are hidden
-                var at = WorldGround.On(WorldSpace.FromMilli(k.Pos));
-                float pulse = 0.5f + 0.5f * Mathf.Sin(now * 3f + i);
-                Ring(glow, at, Mathf.Max(0.5f, reach) * (0.9f + pulse * 0.1f), 0.05f, new Color(0.45f, 0.2f, 0.06f, 0.55f), 16);
-                marks.Billboard(at + Vector3.up * 0.15f, right * 0.12f, up * 0.12f, (Color32)new Color(1f, 0.45f, 0.15f, 0.4f + 0.5f * pulse));
-            }
         }
     }
 }

@@ -39,6 +39,35 @@ namespace AgeOfVillages.Sim.Tests
             Assert.Greater(Dealt(m), 0, "in twenty seconds a hero has reached it");
         }
 
+        // A new player's match: soldiers alone burned the houses while the heroes, a little way off, hunted boars. A troop of
+        // soldiers in the town calls the nearest hero; one that only comes past calls nobody.
+        [TestCase(8, true)]
+        [TestCase(1, false)]
+        public void ATroopOfSoldiersInTheTownCallsTheNearestHeroHome(int soldiers, bool called)
+        {
+            var m = New(MapLayout.LongwinterHollow);
+            var s = m.State;
+            var hall = Defence.HallCentre(s, m.Defs, 0);
+            var middle = Geo.TileCenter(new TilePos(s.Map.Width / 2, s.Map.Height / 2));
+            long whole = Gathering.Sqrt(Geo.DistSq(hall, middle));
+            for (int slot = 0; slot < 5; slot++) // 36 tiles from home and more: none is near enough to see to a single soldier
+            {
+                long off = (36 + 3 * slot) * Geo.Tile;
+                HeroSystem.HeroUnit(s, Teams.At(s, 0, slot)).Pos = new Vec2i((int)(hall.X + (middle.X - hall.X) * off / whole), (int)(hall.Y + (middle.Y - hall.Y) * off / whole));
+            }
+            for (int i = 0; i < soldiers; i++) Intruder(m, new Vec2i(hall.X + 8000, hall.Y + (i - 4) * 700));
+            var near = Teams.At(s, 0, 0);
+            near.Mode = HeroMode.Jungle;
+            bool home = false;
+            for (int t = 0; t < 50; t++)
+            {
+                m.Tick();
+                home |= Enumerable.Range(0, 5).Select(slot => Teams.At(s, 0, slot)).Any(h => h.Mode == HeroMode.Recall || h.Mode == HeroMode.Defend || h.Mode == HeroMode.Group);
+                if (called && home) { Assert.IsTrue(near.Mode == HeroMode.Recall || near.Mode == HeroMode.Defend || near.Mode == HeroMode.Group, "the nearest comes, it was " + near.Mode); break; }
+            }
+            Assert.AreEqual(called, home, "somebody turns for home within five seconds");
+        }
+
         // The intruder walks on, so in the thick of a siege the way to it is worked out anew again and again: in the town only.
         [Test]
         public void AWayWithinTheTownIsCheapOnEveryMap()

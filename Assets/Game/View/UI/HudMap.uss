@@ -126,3 +126,8 @@
 }
 
 .team-call-slot { flex-direction: column; }
+
+/* Their Town Hall while your soldiers are in their town: a pole over it with a pennant in their colour. */
+.minimap__pole { display: none; position: absolute; left: 50%; bottom: 50%; width: 3px; height: 20px; background-color: #FFF1C8; }
+.minimap__hall--flag .minimap__pole { display: flex; }
+.minimap__pennant { position: absolute; left: 3px; top: 0; width: 13px; height: 9px; border-width: 1px; border-color: #FFF1C8; }

@@ -16,8 +16,12 @@ namespace AgeOfVillages.View
         /// <summary>The last line's title, for tests.</summary>
         public static string LastAnnounced { get; private set; } = "";
 
+        /// <summary>The enemy Town Hall your soldiers have come to (its building id), 0 while none are in an enemy town. It gets its flag and its health bar.</summary>
+        public static int MarkedHall { get; private set; }
+
         MatchRunner runner;
         Match boundTo;
+        bool saidBurn;
         int shownTick, seenEvents;
         int[] starts; // where each trail's soldiers started when last looked at (see Place), by seat * trails + trail
 
@@ -39,6 +43,25 @@ namespace AgeOfVillages.View
             shownTick = s.Tick;
             Announce(m);
             StartNews(s, m.Defs, runner.HumanPlayer);
+            TheirTown(s, m.Defs, runner.HumanPlayer);
+        }
+
+        // Your soldiers in an enemy town: which Town Hall it is, and once a match what to do with it.
+        void TheirTown(MatchState s, GameDefs d, int me)
+        {
+            MarkedHall = 0;
+            int hall = DefIndex.Building(d, Sim.Placement.TownHallId);
+            foreach (var b in s.Buildings)
+            {
+                if (b.Def != hall || b.Hp <= 0 || !Sides.Hostile(s, b.Owner, me)) continue;
+                foreach (var u in s.Units)
+                    if (u.Owner == me && !u.IsHero && u.Hp > 0 && Defence.InZone(s, d, b.Owner, u.Pos)) { MarkedHall = b.Id; break; }
+                if (MarkedHall == 0) continue;
+                int from = s.Tick;
+                if (!saidBurn) MatchEvents.Current.Post(new MatchEvent { Kind = MatchEventKind.InTheirTown, Side = me, HeroDef = -1, At = WorldSpace.FootprintCenter(b.Origin, d.buildings[hall].width, d.buildings[hall].height), Still = () => MarkedHall != 0 && s.Tick - from < 300 });
+                saidBurn = true;
+                return;
+            }
         }
 
         // One line when the soldiers of a trail start somewhere else than before.
@@ -60,11 +83,9 @@ namespace AgeOfVillages.View
         // How far forward a start is: 0 the town, 1 the inner tower, 2 the outer one.
         static int Place(GameDefs d, Building tower) { return tower == null ? 0 : 3 - d.buildings[tower.Def].laneTier; }
 
-        static string Name(Match m, int hero) { return HudArt.ShortName(MatchEvents.HeroName(m.Defs, m.State.Heroes[hero].Def)); }
-
         void Bind(Match m)
         {
-            boundTo = m;
+            boundTo = m; saidBurn = false; MarkedHall = 0;
             var s = m.State;
             shownTick = int.MinValue;
             seenEvents = s.HouseRules.Total;
@@ -100,17 +121,17 @@ namespace AgeOfVillages.View
                     Post(e.Player, ours ? "Stampede!" : "Enemy stampede!", e.Gold + " soldiers charge down the " + StreamActions.LaneName(e.Hero));
                     return;
                 case HouseRuleEventKind.Roar:
-                    Post(e.Player, ours ? "The Ruckus roars!" : "The enemy roars!", (ours ? "Our" : "Their") + " buildings send soldiers faster for " + HudArt.Seconds(m.Defs.houseRules.stream.ruckus.roarTicks) + " seconds");
+                    Post(e.Player, ours ? "The Ruckus roars!" : "The enemy roars!", (ours ? "Your" : "Their") + " buildings send soldiers faster for " + HudArt.Seconds(m.Defs.houseRules.stream.ruckus.roarTicks) + " seconds");
                     return;
                 case HouseRuleEventKind.BoardStrike:
                     var strike = BuildBoard.Striker(m.State, m.Defs, e.Player);
-                    if (strike != null) Post(e.Player, strike.name, e.Gold + (ours ? " enemy soldiers struck on the " : " of our soldiers struck on the ") + StreamActions.LaneName(e.Hero));
+                    if (strike != null) Post(e.Player, strike.name, e.Gold + (ours ? " enemy soldiers struck on the " : " of your soldiers struck on the ") + StreamActions.LaneName(e.Hero));
                     return;
                 case HouseRuleEventKind.GalleryOpen:
-                    Post(e.Player, ours ? "Gallery opened" : "They dig a gallery!", ours ? "our soldiers on the " + StreamActions.LaneName(e.Hero) + " go under the ice" : "their soldiers will come up on the " + StreamActions.LaneName(e.Hero) + ". Break the mouth to end it");
+                    Post(e.Player, ours ? "Gallery opened" : "They dig a gallery!", ours ? "your soldiers on the " + StreamActions.LaneName(e.Hero) + " go under the ice" : "their soldiers will come up on the " + StreamActions.LaneName(e.Hero) + ". Break the mouth to end it");
                     return;
                 case HouseRuleEventKind.GalleryRazed:
-                    Post(e.Player, ours ? "Our gallery is broken" : "Their gallery is broken", "the next one takes twice as long");
+                    Post(e.Player, ours ? "Your gallery is broken" : "Their gallery is broken", "the next one takes twice as long");
                     return;
                 case HouseRuleEventKind.BargainOffered:
                     if (ours) EventFeed.Post(NewsKind.Brass, "bargain", "The covens offer two bargains", "Look", () => { if (!DeepRacesHud.Open) DeepRacesHud.Toggle(); });

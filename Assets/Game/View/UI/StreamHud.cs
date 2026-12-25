@@ -25,6 +25,17 @@ namespace AgeOfVillages.View
         readonly List<Trouble> troubles = new List<Trouble>(); // oldest first
         Match boundTo;
         int shownTick;
+        // Who does nothing is shown the button once: it glows after so many ticks, until it is pressed or no longer needed.
+        const int GlowTicks = 250;
+        readonly HashSet<string> glowed = new HashSet<string>();
+        string offered;
+        int offeredAt;
+        // Said in the first normal match only.
+        const string OwnWillKey = "aov.said.ownwill";
+        const int OwnWillTick = 1200, OwnWillFor = 150;
+        /// <summary>Whether a test run counts as somebody's first match; it never reads or writes what the player has on this machine.</summary>
+        public static bool FirstMatch;
+        bool ownWillDue;
 
         public void Build(VisualElement root, MatchRunner matchRunner)
         {
@@ -35,7 +46,7 @@ namespace AgeOfVillages.View
             text = HudArt.Text("", "next-step__text", row, "next-step-text");
             var foot = HudArt.Box("next-step__foot", row);
             log = Small(foot, "log-open", () => { EventFeed.Current.SetOpen(!EventFeed.Current.Open); ShowLog(); });
-            button = Small(foot, "next-step-do", () => { if (act != null) act(); });
+            button = Small(foot, "next-step-do", () => { button.RemoveFromClassList("next-step__do--glow"); if (act != null) act(); });
             boundTo = null;
             if (events != null) events.Raised -= OnEvent;
             events = MatchEvents.Current;
@@ -67,11 +78,24 @@ namespace AgeOfVillages.View
             if (boundTo != m)
             {
                 boundTo = m; troubles.Clear(); Voice.Reset();
-                if (runner.Mission == null && CampaignBattle.Fighting == null) EventFeed.Post(NewsKind.Brass, "goal", Goal(m.State, runner.HumanPlayer), null, null, "icon-i-lead"); // a lesson and a battle say their own
+                glowed.Clear(); offered = null;
+                bool normal = runner.Mission == null && CampaignBattle.Fighting == null;
+                ownWillDue = normal && !MatchLaunch.Guided && (Application.isBatchMode ? FirstMatch : PlayerPrefs.GetInt(OwnWillKey, 0) == 0);
+                if (normal) EventFeed.Post(NewsKind.Brass, "goal", Goal(m.State, runner.HumanPlayer), null, null, "icon-i-lead"); // a lesson and a battle say their own
             }
             row.EnableInClassList("hidden", m.State.Winner != Winner.None);
+            OwnWill(m.State);
             Say(m);
             ShowLog();
+        }
+
+        void OwnWill(MatchState s)
+        {
+            if (!ownWillDue || s.Tick < OwnWillTick || Voice.Attacked) return;
+            ownWillDue = false;
+            if (!Application.isBatchMode) PlayerPrefs.SetInt(OwnWillKey, 1);
+            int until = s.Tick + OwnWillFor;
+            events.Post(new MatchEvent { Kind = MatchEventKind.OwnWill, Side = runner.HumanPlayer, HeroDef = -1, Still = () => s.Tick < until });
         }
 
         void ShowLog()
@@ -124,8 +148,15 @@ namespace AgeOfVillages.View
             bool on = !string.IsNullOrEmpty(press);
             if (on && button.text != press) button.text = press;
             button.EnableInClassList("hidden", !on);
+            Glow(on ? press : null);
             row.EnableInClassList("next-step--red", kind == NewsKind.Red);
             row.EnableInClassList("next-step--calm", kind == NewsKind.Grey);
+        }
+
+        void Glow(string press)
+        {
+            if (press != offered) { offered = press; offeredAt = shownTick; button.RemoveFromClassList("next-step__do--glow"); }
+            else if (press != null && shownTick - offeredAt >= GlowTicks && glowed.Add(press)) button.AddToClassList("next-step__do--glow");
         }
 
         /// <summary>Takes a building up to place.</summary>

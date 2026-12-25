@@ -5,17 +5,21 @@ using UnityEngine;
 namespace AgeOfVillages.View
 {
     /// <summary>
-    /// The core game on the map: a flag beside each tower soldiers start from, and the views of its hawks, good neighbours and
+    /// The core game on the map: a flag beside each tower soldiers start from, and a flag on the enemy Town Hall your soldiers have reached, the views of its hawks, good neighbours and
     /// deep races beside it. Added to the match runner by <see cref="HouseRulesHud"/>.
     /// </summary>
     public sealed class HouseRulesView : MonoBehaviour
     {
         MatchRunner runner;
+        BuildingViews buildings;
+        Transform hallFlag; // over the enemy Town Hall your soldiers have come to
+        int hallOwner;
         readonly List<Transform> flags = new List<Transform>(); // a flag beside each tower soldiers start from, by seat * trails + trail
 
         void Awake()
         {
             runner = GetComponent<MatchRunner>();
+            buildings = GetComponent<BuildingViews>();
             if (GetComponent<HawkView>() == null) gameObject.AddComponent<HawkView>();
             if (GetComponent<NeighbourView>() == null) gameObject.AddComponent<NeighbourView>();
             if (GetComponent<DeepRacesView>() == null) gameObject.AddComponent<DeepRacesView>(); // Glacians, Ancient Elves and Hag Covens
@@ -23,7 +27,14 @@ namespace AgeOfVillages.View
 
         void OnDestroy()
         {
-            foreach (var f in flags) if (f != null) Destroy(f.GetComponent<MeshFilter>().sharedMesh);
+            foreach (var f in flags) if (f != null) Drop(f);
+            if (hallFlag != null) Drop(hallFlag);
+        }
+
+        static void Drop(Transform flag)
+        {
+            Destroy(flag.GetComponent<MeshFilter>().sharedMesh);
+            Destroy(flag.gameObject);
         }
 
         void LateUpdate()
@@ -31,6 +42,22 @@ namespace AgeOfVillages.View
             var m = runner != null ? runner.Match : null;
             if (m == null || !Stream.On(m.State)) return;
             DrawFlags(m.State, m.Defs);
+            DrawHallFlag();
+        }
+
+        void DrawHallFlag()
+        {
+            BuildingView hall = null;
+            bool on = HouseRulesHud.MarkedHall != 0 && buildings.TryGetSeen(HouseRulesHud.MarkedHall, out hall);
+            if (on && (hallFlag == null || hallOwner != hall.Owner))
+            {
+                hallOwner = hall.Owner;
+                if (hallFlag != null) Drop(hallFlag);
+                hallFlag = Flag(hallOwner);
+            }
+            if (hallFlag == null) return;
+            if (hallFlag.gameObject.activeSelf != on) hallFlag.gameObject.SetActive(on);
+            if (on) hallFlag.position = hall.transform.position + Vector3.up * (hall.Parts.Height - 0.6f);
         }
 
         // The side's flag beside the tower a trail's soldiers start from, on the side towards its town.

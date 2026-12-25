@@ -5,19 +5,19 @@ using UnityEngine.UIElements;
 namespace AgeOfVillages.View
 {
     /// <summary>
-    /// The core game: an orc town's Ruckus meter, a bar over the message list that fills with blows, glows while the town
-    /// roars and drains as the roar runs out. Also says each people's one tip (RaceDef.tip) once a match.
+    /// The core game: an orc town's Ruckus meter, a thin bar with its name over it that comes with the first blow, glows
+    /// while the town roars, drains as the roar runs out and goes once it has stood empty for a while. Also says each people's one tip (RaceDef.tip) once a match.
     /// </summary>
     public sealed class RuckusHud : IHudPart
     {
         public const string RowName = "ruckus-row";
         static readonly Color Ember = new Color(0.86f, 0.36f, 0.14f, 1f), Trough = new Color(0.07f, 0.045f, 0.03f, 1f);
-        const int TipUntilTick = 3000;
+        const int TipUntilTick = 3000, EmptyTicks = 100;
 
         MatchRunner runner;
         VisualElement row, fill;
         Label words;
-        int shown = -1;
+        int shown = -1, fedAt;
         Match boundTo;
         bool tipped;
 
@@ -29,21 +29,31 @@ namespace AgeOfVillages.View
             if (old != null) old.RemoveFromHierarchy();
             row = new VisualElement { name = RowName, pickingMode = PickingMode.Position };
             var s = row.style;
-            s.position = Position.Absolute; s.left = 4; s.bottom = 518; s.width = 260; s.height = 24;
+            s.position = Position.Absolute; s.left = 4; s.bottom = 518; s.width = 260; s.height = 28;
+            var trough = new VisualElement { pickingMode = PickingMode.Ignore };
+            row.Add(trough);
+            s = trough.style;
+            s.position = Position.Absolute; s.left = 0; s.right = 0; s.bottom = 0; s.height = 10;
             s.backgroundColor = Trough;
             s.borderTopWidth = s.borderBottomWidth = s.borderLeftWidth = s.borderRightWidth = 1;
             s.borderTopColor = s.borderBottomColor = s.borderLeftColor = s.borderRightColor = HudArt.Brass;
             s.borderTopLeftRadius = s.borderTopRightRadius = s.borderBottomLeftRadius = s.borderBottomRightRadius = 3;
             fill = new VisualElement { name = "ruckus-fill", pickingMode = PickingMode.Ignore };
             fill.style.position = Position.Absolute; fill.style.left = 0; fill.style.top = 0; fill.style.bottom = 0;
-            row.Add(fill);
+            trough.Add(fill);
             words = new Label { name = "ruckus-words", pickingMode = PickingMode.Ignore };
-            words.style.position = Position.Absolute; words.style.left = 0; words.style.right = 0; words.style.top = 0; words.style.bottom = 0;
-            words.style.fontSize = 14; words.style.color = HudArt.Cream; words.style.unityFontStyleAndWeight = FontStyle.Bold; words.style.unityTextAlign = TextAnchor.MiddleCenter;
+            words.style.position = Position.Absolute; words.style.left = 0; words.style.right = 0; words.style.top = 0;
+            words.style.fontSize = 14; words.style.color = HudArt.Cream; words.style.unityFontStyleAndWeight = FontStyle.Bold; words.style.textShadow = new TextShadow { offset = new Vector2(1f, 1f), color = Color.black };
             row.Add(words);
             row.style.display = DisplayStyle.None;
             (root.Q("hud") ?? root).Add(row);
-            HoverCard.Attach(row, () => new CardInfo { Title = "The Ruckus", Icon = "boon", Hint = runner.Match.Defs.houseRules.stream.ruckus.cardText });
+            HoverCard.Attach(row, () => new CardInfo { Title = "The Ruckus", Icon = "boon", Hint = Hover(runner.Match.Defs.houseRules.stream.ruckus) });
+        }
+
+        /// <summary>What fills the bar and what it does, with the numbers of the match.</summary>
+        public static string Hover(RuckusRules r)
+        {
+            return "Every blow your side gives or takes fills it. Full: your buildings send soldiers " + (r.roarWaitPercent == 50 ? "twice" : (100f / r.roarWaitPercent).ToString("0.#") + " times") + " as fast for " + HudArt.Seconds(r.roarTicks) + " seconds.";
         }
 
         public void Refresh()
@@ -55,9 +65,10 @@ namespace AgeOfVillages.View
             bool core = Stream.On(s);
             if (boundTo != m)
             {
-                boundTo = m; shown = -1; tipped = false;
-                row.style.display = core && RuckusSystem.Has(s, me) ? DisplayStyle.Flex : DisplayStyle.None;
+                boundTo = m; shown = -1; tipped = false; fedAt = int.MinValue / 2;
             }
+            if (core && RuckusSystem.Has(s, me) && s.Peoples.Ruckus.Meter[me] > 0) fedAt = s.Tick;
+            row.style.display = s.Tick - fedAt < EmptyTicks ? DisplayStyle.Flex : DisplayStyle.None;
             if (!core) return;
             if (!tipped && s.Tick < TipUntilTick) // the list takes it when tips may speak
             {
@@ -71,8 +82,8 @@ namespace AgeOfVillages.View
             shown = key;
             fill.style.width = Length.Percent(points * 100f / RuckusSystem.Rules(s, m.Defs).max);
             fill.style.backgroundColor = roar ? HudArt.Noon : Ember;
-            words.style.color = roar ? Trough : HudArt.Cream;
-            words.text = roar ? "THE RUCKUS ROARS!" : "Ruckus";
+            words.style.color = roar ? HudArt.Noon : HudArt.Cream;
+            words.text = roar ? "THE RUCKUS ROARS!" : "The Ruckus";
         }
     }
 }

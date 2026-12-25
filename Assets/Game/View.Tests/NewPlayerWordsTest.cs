@@ -93,7 +93,7 @@ namespace AgeOfVillages.View.Tests
             s.Players[me].Population = s.Players[me].PopulationCap; // a house may have been finished meanwhile
             yield return null; yield return null;
             StringAssert.EndsWith("full", root.Q<Label>("population-value").text);
-            Assert.IsNotNull(Said("Enemy hero down: "));
+            Assert.IsNotNull(Said(" is down"));
             yield return Shot("minute-5");
             var camp = s.Lane.Camps.First(c => d.lane.campKinds[c.Kind].boss);
             if (!camp.Up) camp.RespawnTicks = 5;

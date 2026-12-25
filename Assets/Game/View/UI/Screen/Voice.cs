@@ -44,6 +44,10 @@ namespace AgeOfVillages.View
                 case MatchEventKind.TownHit: return Say(Place.Row, NewsKind.Red, Alert, "Enemies at your {0} gate", "Look", Act.Look);
                 case MatchEventKind.CampLost: return Say(Place.Row, NewsKind.Red, Alert, "{0} lost: no {1} from there", "Rebuild", Act.Rebuild);
                 case MatchEventKind.HelpNeeded: return Say(Place.Row, NewsKind.Brass, "icon-i-enlisted", "{0} needs help", "All to {2}", Act.AllTo);
+                // Its second text names the building that helps; without one more soldiers do.
+                case MatchEventKind.Stopped: return Say(Place.Row, NewsKind.Brass, "icon-i-enlisted", "{0}", e.AskBuilding >= 0 ? "{1}" : "All to {2}", e.AskBuilding >= 0 ? Act.Rebuild : Act.AllTo);
+                case MatchEventKind.InTheirTown: return Say(Place.Row, NewsKind.Brass, "icon-i-hall", "Burn their Town Hall to win. Tents do not count.", "Look", Act.Look);
+                case MatchEventKind.OwnWill: return Say(Place.Row, NewsKind.Brass, "icon-i-lead", "Your heroes choose for themselves. Help with soldiers and gear.");
                 case MatchEventKind.HallGrown: return Say(Place.Banner, NewsKind.Brass, Good, "{0} stands. New buildings are open.");
                 case MatchEventKind.HighNoon: return Say(Place.Banner, NewsKind.Brass, Sun, "High Noon. From now on every soldier hits harder and marches faster, and towers get weaker.");
                 case MatchEventKind.Sundown: return Say(Place.Banner, NewsKind.Brass, Sun, "Sundown. The towns are open.");
@@ -72,7 +76,7 @@ namespace AgeOfVillages.View
 
         public static string Button(Saying how, MatchEvent e, MatchRunner runner)
         {
-            return Do(how.Act, e, runner) == null ? null : string.Format(how.Button, null, null, LaneColours.Name(runner.Match.State.Map, e.Lane));
+            return Do(how.Act, e, runner) == null ? null : string.Format(how.Button, e.Text, e.Sub, LaneColours.Name(runner.Match.State.Map, e.Lane));
         }
 
         /// <summary>What the event's button does; null when there is nothing to do.</summary>

@@ -163,9 +163,12 @@ namespace AgeOfVillages.View
             return list;
         }
 
+        /// <summary>Shows this tab. The card of a selected building stands over the bar, so it gives way.</summary>
         public void SelectTab(int index)
         {
-            if (index < 0 || index >= tabs.Count || index == tab) return;
+            if (index < 0 || index >= tabs.Count) return;
+            if (placement != null && placement.SelectedBuildingId != 0) placement.Select(0);
+            if (index == tab) return;
             tab = index;
             for (int t = 0; t < tabs.Count; t++) tabs[t].EnableInClassList("current", t == tab);
             ShowTab();
@@ -454,7 +457,7 @@ namespace AgeOfVillages.View
             // F1-F4 only: F5 and F9 are quick save and quick load.
             for (int t = 0; t < tabs.Count && t < 4; t++)
                 if (keyboard[Key.F1 + t].wasPressedThisFrame) SelectTab(t);
-            if (BuildBoardHud.Open) return; // the digits choose its cards
+            if (BuildBoardHud.Open || placement.SelectedBuildingId != 0) return; // the digits choose the board's cards; under a building's card nobody sees the bar
             for (int i = 0; i < buttons.Count; i++)
             {
                 if (buttonTab[i] != tab || buttonSlot[i] >= 9 || buttonLocked[i]) continue;

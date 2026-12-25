@@ -3,7 +3,7 @@ using UnityEngine;
 namespace AgeOfVillages.View
 {
     /// <summary>
-    /// The world-space marks over a hero: a health bar with the level as a small number on a dark plate at its left end.
+    /// The world-space marks over a hero: a health bar with the level as a small number on a plate in the side's colour at its left end.
     /// Both face the camera. The bar has a dark frame, the team-coloured fill, tick marks every 250 health so blocks of health read at a glance, and a pale chip
     /// behind the fill that shows health just lost and drains after it. The marks grow a little as the camera pulls
     /// back, so they stay readable at any zoom. Only the hero's view gets one; UnitViews feeds it the hero's level and
@@ -57,6 +57,7 @@ namespace AgeOfVillages.View
             tickFilter = ticks.GetComponent<MeshFilter>();
 
             plate = AddMesh("Level plate", transform, PlaceholderModels.HeroBarMesh(0), material);
+            AddMesh("Side", plate, PlaceholderModels.HeroBarFill(owner), material);
             var labelGo = new GameObject("Level") { layer = MarkNeeds.Layer };
             labelGo.transform.SetParent(transform, false);
             label = labelGo.transform;
@@ -69,7 +70,7 @@ namespace AgeOfVillages.View
             text.characterSize = 0.05f;
             text.fontSize = 48;
             text.fontStyle = FontStyle.Bold;
-            text.color = new Color(1f, 0.95f, 0.8f);
+            text.color = new Color(0.1f, 0.06f, 0.03f);
             text.text = "1";
             Place();
         }

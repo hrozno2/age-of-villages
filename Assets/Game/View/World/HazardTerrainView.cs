@@ -18,7 +18,7 @@ namespace AgeOfVillages.View
         const float Lift = 0.035f;
 
         static readonly Color32 IceColor = new Color32(0x9D, 0xCB, 0xE6, 255);
-        static readonly Color32 SnowLip = new Color32(0xF4, 0xF8, 0xFD, 225);
+        static readonly Color32 SnowLip = new Color32(0xF4, 0xF8, 0xFD, 90);
         static readonly Color32 Scorch = new Color32(0x1C, 0x10, 0x0E, 215);
 
         /// <summary>The map preview's colour for a hazard tile (ice pale blue, lava orange so it reads at thumbnail size).</summary>

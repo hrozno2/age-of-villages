@@ -692,6 +692,7 @@
 .next-step__text { flex-grow: 1; flex-shrink: 1; flex-basis: 0; margin: 0; padding: 0; font-size: 13px; white-space: normal; overflow: hidden; -unity-text-align: upper-left; color: var(--text-bright); }
 .next-step__foot { flex-direction: row; justify-content: space-between; height: 20px; flex-shrink: 0; }
 .next-step .news__do { height: 20px; margin: 0; padding: 0 8px; }
+.next-step .news__do.next-step__do--glow { background-color: #FFE9A0; border-width: 2px; border-color: #FFFFFF; scale: 1.08 1.08; } /* nobody pressed it for a while */
 .next-step .news__do.hidden, .poster .news__do.hidden { display: none; }
 .next-step #log-open { border-color: #6B4726; background-color: #2A1A0F; color: var(--text); }
 .next-step #log-open:hover { background-color: #4A2D1A; }

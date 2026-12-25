@@ -70,7 +70,7 @@ namespace AgeOfVillages.View
             if (free == null) { free = pool[0]; foreach (var p in pool) if (p.Until < free.Until) free = p; }
             // The hero is named by standing under its words.
             int colon = e.Text != null ? e.Text.IndexOf(": ") : -1;
-            string words = colon > 0 && colon < 24 ? e.Text.Substring(colon + 2) : e.Text;
+            string words = colon > 0 && colon < 32 ? e.Text.Substring(colon + 2) : e.Text;
             Last = words;
             if (u == null || (CoreScreen.On(runner) && e.Side != runner.HumanPlayer)) return; // the core game: only yours
             free.Hero = who;

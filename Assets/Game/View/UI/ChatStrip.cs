@@ -79,7 +79,7 @@ namespace AgeOfVillages.View
             for (; shownCount < chat.Count; shownCount++)
             {
                 var e = chat[shownCount];
-                if (e.Player != runner.HumanPlayer && TownBusiness(e.Event)) continue;
+                if (e.Player != runner.HumanPlayer && (Stream.On(s) || TownBusiness(e.Event))) continue; // the core game: only your own talk
                 // Fog of war: what they call to each other about the fight would tell where they are.
                 if (FogOfWar.On && !HudArt.Friend(e.Player, runner.HumanPlayer) && !Urgent(e.Event)) continue;
                 if (ev == null) continue;
@@ -98,7 +98,7 @@ namespace AgeOfVillages.View
                 ev.Post(new MatchEvent
                 {
                     Kind = MatchEventKind.Chat, Side = e.Player, HeroDef = h != null ? h.Def : -1,
-                    Text = ScriptedChatVoice.HeroName(m.Defs, h) + ": " + ScriptedChatVoice.Instance.Text(s, m.Defs, e),
+                    Text = MatchEvents.Whose(m.Defs, h != null ? h.Def : -1, e.Player, runner.HumanPlayer) + ": " + ScriptedChatVoice.Instance.Text(s, m.Defs, e),
                     Sub = Request(e.Event) ? "ask" : "",
                     Ask = e.Player == runner.HumanPlayer && Request(e.Event) && e.Event != ChatEvent.LaneCall,
                     AskTier = e.Event == ChatEvent.AskTier,

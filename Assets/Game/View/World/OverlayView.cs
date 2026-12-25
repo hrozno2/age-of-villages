@@ -236,7 +236,7 @@ namespace AgeOfVillages.View
                 // An unfinished site is damaged when it has less than the hp its build progress gives it.
                 if (FortSystem.IsTownWallSection(s, d, b)) continue; // wall-edge round: one bar for the whole wall, below
                 int full = b.Complete ? TownTech.MaxHp(s, d, b) : BuiltHp(def, b.BuildProgress);
-                if (b.Hp >= full || b.Hp <= 0) continue;
+                if ((b.Hp >= full && b.Id != HouseRulesHud.MarkedHall) || b.Hp <= 0) continue;
                 if (!buildings.TryGetSeen(b.Id, out var v)) continue;
                 var top = v.transform.position + Vector3.up * (v.Parts.Height + 0.35f);
                 Bar(top, 0.35f * def.width, 0.08f, b.Hp / (float)full, b.Owner, right, up, full);

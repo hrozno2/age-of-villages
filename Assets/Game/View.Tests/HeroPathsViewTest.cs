@@ -207,7 +207,7 @@ namespace AgeOfVillages.View.Tests
             hud.State.SetHero(true); // the full card has the path row and the signature line
             for (int f = 0; f < 4; f++) yield return null;
             Assert.AreEqual(1, sp.Stage[slot], "first mark");
-            Assert.AreEqual(MatchEvents.HeroName(d, h.Def) + ": " + path.signature.name, SupplyMoment.LastSignature);
+            Assert.AreEqual("Your " + HudArt.ShortName(MatchEvents.HeroName(d, h.Def)) + ": " + path.signature.name, SupplyMoment.LastSignature);
             var announcer = hud.Root.Q("poster");
             var sig = hud.Root.Q<Label>("hero-signature");
             Assert.IsNotNull(sig);

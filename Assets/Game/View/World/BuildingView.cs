@@ -85,7 +85,7 @@ namespace AgeOfVillages.View
         }
 
         /// <summary>Seconds rubble lies before it sinks away.</summary>
-        public const float RubbleSeconds = 45f;
+        public const float RubbleSeconds = 8f;
 
         float shownProgress = -1f;
         int shownLevel = -1, shownDamage = -1;
@@ -274,8 +274,8 @@ namespace AgeOfVillages.View
             {
                 // The rubble lies, then settles into the ground and is gone.
                 float left = ruinedAt + RubbleSeconds - ViewClock.Time;
-                // Thin smoke off the ashes for the first half minute.
-                if (effects != null && left > 15f && ViewClock.Time >= nextWisp && TownLife.Detail != GraphicsQuality.Level.Low)
+                // Thin smoke off the ashes.
+                if (effects != null && left > 3f && ViewClock.Time >= nextWisp && TownLife.Detail != GraphicsQuality.Level.Low)
                 {
                     nextWisp = ViewClock.Time + 0.7f;
                     effects.Puff(transform.position + new Vector3(Mathf.Sin(ViewClock.Time * 3f) * 0.3f, 0.4f, 0.1f), 0.2f, 1, Palette.Smoke);

@@ -142,6 +142,8 @@ namespace AgeOfVillages.View
                 var hall = new VisualElement { name = "minimap-hall-" + i, pickingMode = PickingMode.Ignore };
                 hall.AddToClassList("minimap__hall");
                 hall.style.backgroundColor = HudArt.Side(i, runner.HumanPlayer);
+                var cloth = HudArt.Box("minimap__pennant", HudArt.Box("minimap__pole", hall));
+                cloth.style.backgroundColor = HudArt.Side(i, runner.HumanPlayer);
                 map.Add(hall);
                 hallMarks[i] = hall;
                 int seat = i;
@@ -773,6 +775,8 @@ namespace AgeOfVillages.View
                 bool known = HudArt.Friend(i, runner.HumanPlayer) || FogOfWar.Seen(WorldSpace.TileCenter(s.Map.TownHalls[i])); // fog of war
                 hallMarks[i].style.backgroundColor = known ? HudArt.Side(i, runner.HumanPlayer) : Unscouted;
                 var at = ToMinimap(WorldSpace.FootprintCenter(s.Map.TownHalls[i], hallDef.width, hallDef.height));
+                bool marked = known && HouseRulesHud.MarkedHall != 0 && s.Occupancy.BuildingAt(s.Map.TownHalls[i]) == HouseRulesHud.MarkedHall;
+                hallMarks[i].EnableInClassList("minimap__hall--flag", marked);
                 float side = Mathf.Max(7f, hallDef.width * px + 2f);
                 hallMarks[i].style.left = at.x - side * 0.5f;
                 hallMarks[i].style.top = at.y - side * 0.5f;
