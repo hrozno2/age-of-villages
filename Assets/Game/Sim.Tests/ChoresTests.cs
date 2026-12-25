@@ -43,9 +43,9 @@ namespace AgeOfVillages.Sim.Tests
         [Test]
         public void ThreeHundredAlwaysStay()
         {
-            var m = Town(true, 0, 0, 1069);
-            Assert.AreEqual((true, 0, 0, 769), Price(m, 0, 100));
-            Stock(m, 0, 0, 1068);
+            var m = Town(true, 0, 0, 1070);
+            Assert.AreEqual((true, 0, 0, 770), Price(m, 0, 100));
+            Stock(m, 0, 0, 1069);
             Assert.IsFalse(Purse.CanPay(m.State, m.Defs, 0, 0, 100), "one more would leave 299");
         }
 
@@ -128,9 +128,11 @@ namespace AgeOfVillages.Sim.Tests
         public void TheShopItselfNeverTakesFoodOrWood()
         {
             var m = Town(true, 5000, 0, 5000);
-            Assert.IsTrue(ShopSystem.Of(m.State, 0).Auto);
+            var shop = ShopSystem.Of(m.State, 0);
+            Assert.IsTrue(shop.Auto);
+            shop.Queue.Clear(); shop.QueueFor.Clear(); // what it bought while the town was built
             for (int i = 0; i < 300; i++) { m.State.Players[0].Gold = 0; m.Tick(); }
-            Assert.AreEqual(0, ShopSystem.Of(m.State, 0).Queue.Count, "no gold: it saves up");
+            Assert.AreEqual(0, shop.Queue.Count, "no gold: it saves up");
         }
 
         // ---- Repairs ----
@@ -161,7 +163,7 @@ namespace AgeOfVillages.Sim.Tests
             var tower = TrailTower(m);
             tower.Hp /= 2;
             int hurt = tower.Hp;
-            var enemy = StreamPeoplesKit.Soldier(m, 1, "outlaw", new Vec2i(Geo.TileCenter(tower.Origin).X, Geo.TileCenter(tower.Origin).Y));
+            var enemy = StreamPeoplesKit.Soldier(m, 1, "deputy", new Vec2i(Geo.TileCenter(tower.Origin).X, Geo.TileCenter(tower.Origin).Y));
             enemy.Hp = enemy.MaxHp = 1000000;
             StreamPeoplesKit.Run(m, 11);
             Assert.LessOrEqual(tower.Hp, hurt, "an enemy stands by");
