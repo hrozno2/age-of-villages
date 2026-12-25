@@ -319,7 +319,7 @@ Before any new people, map or system, the base match gets clear. Agreed by the o
 
 Taken out because a match had too much going on. They come back only if the slower match leaves the player room to look around.
 
-- **What:** the Tombstone Flyer (from 5:00) and the Red Ghost (from 15:00), their feather and saddle, and the relics heroes carry home to the Monastery.
+- **What:** the Tombstone Flyer (from 5:00) and the Red Ghost (from 15:00), their feather and saddle, the three brews made from camp ingredients, and the relics heroes carry home to the Monastery.
 - **Where it still works, whole:** branch `archive/great-monsters` (rules, data, models, sounds, films, tests). Never delete it. Newer looks for both monsters: branch `lane/monsters`.
 - **Houses of cut buildings:** the models of the Magic Workshop, University and Monastery are in commit 1e823fa3 (`PlaceholderModels.OwnHouses.cs`).
 - **To bring back:** take the parts from there one at a time, the Flyer first; one monster, one clear reward, announced on the minimap.

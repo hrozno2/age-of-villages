@@ -186,14 +186,6 @@ namespace AgeOfVillages.Sim
         // A neutral monster closes on the unit its camp fights, straight on, and otherwise walks back to its home spot.
         static void MoveMonster(MatchState s, GameDefs d, Unit u, UnitDef def)
         {
-            if (StreamLate.Charging(s, u)) // the core game: the Red Ghost charges down its trail
-            {
-                var hit = u.Pos;
-                bool has = u.TargetEntityId != 0 && LiveTargetPoint(s, d, u.TargetEntityId, u.Pos, out hit);
-                var to = has ? hit : StreamLate.TrailPoint(s, d, u);
-                if (Geo.DistSq(u.Pos, to) > (has ? (long)def.range * def.range : 0)) Chase(s, u, to, def.speed, has ? def.range : 0);
-                return;
-            }
             if (u.TargetEntityId != 0 && LiveTargetPoint(s, d, u.TargetEntityId, u.Pos, out var aim))
             {
                 if (Geo.DistSq(u.Pos, aim) > (long)def.range * def.range) Chase(s, u, aim, def.speed, def.range);

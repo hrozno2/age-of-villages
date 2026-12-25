@@ -61,7 +61,7 @@ namespace AgeOfVillages.View
                 seen = s; mine = me; theirs = them; troops = s.Mission.LastTroopsTick; toldTime = false;
                 return (CampaignBattle.StartedOver ? "This battle was saved under the old rules, so it starts over. " : "") + "Goal: " + Goal(b);
             }
-            bool counted = m.Goal == MissionGoal.Towers || m.Goal == MissionGoal.Heroes || m.Goal == MissionGoal.Beast;
+            bool counted = m.Goal == MissionGoal.Towers || m.Goal == MissionGoal.Heroes;
             bool moved = counted && ((me != mine && (m.Race || m.Side == human)) || (them != theirs && (m.Race || m.Side != human)));
             mine = me; theirs = them;
             if (moved) return "Goal: " + Standing(runner);

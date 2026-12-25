@@ -193,7 +193,6 @@ namespace AgeOfVillages.View
             string id = tips[current].id;
             if (id == "trails" && c is SetBuildingLane) ordered = true;
             else if (id == "upgrades" && (c is BuyLevel || c is BuyUpgrade)) ordered = true;
-            else if (id == "brew" && c is BrewBuff) ordered = true;
             else if (id == "raid" && c is PlaceBuilding pb && m != null && pb.Def >= 0 && pb.Def < m.Defs.buildings.Count && m.Defs.buildings[pb.Def].category == "Defence") ordered = true;
         }
 
@@ -279,12 +278,7 @@ namespace AgeOfVillages.View
                     foreach (var h in s.Heroes)
                         if (h.Owner == me && ShopSystem.NextWanted(s, d, h, false) >= 0) { subject = shop.Id; hero = h.Index; number = s.Players[me].Gold / 1000; return true; }
                     return false;
-                case "brew":
-                    if (me >= s.HouseRules.Spoils.Length || ShopSystem.BuildingOf(s, me) == null) return false;
-                    foreach (int n in s.HouseRules.Spoils[me].Stock) if (n > 0) { subject = ShopSystem.BuildingOf(s, me).Id; return true; }
-                    return false;
                 case "bugle": return s.HouseRules.AllWait[me] == 0 && Pushed(s, d, me, t.amount);
-                case "ghost": return s.HouseRules.GhostCame;
                 case "tower":
                     for (int l = 0; l < Lanes.Count(s.Map); l++) if (Stream.FallenTowers(s, d, me, l) > 0) { lane = l; return true; }
                     return false;
@@ -306,11 +300,9 @@ namespace AgeOfVillages.View
                 case "trails": return ordered || (picked != 0 && IsPost(s, d, picked));
                 case "upgrades": return ordered;
                 case "shop": return picked != 0 && picked == subject;
-                case "brew": return ordered || (picked != 0 && picked == subject);
                 case "bugle": return s.HouseRules.AllWait[me] > 0;
                 case "raid": return ordered;
                 case "neighbour": return StreamNeighbours.Links(s, d).Exists(l => StreamNeighbours.Pairs(d)[l.Pair].effect == StreamNeighbours.SoldierDamage && s.Buildings.Exists(b => b.Id == l.A && b.Owner == me));
-                case "ghost": foreach (var side in s.HouseRules.Spoils) if (side.LegendWon) return true; return false;
                 default: return false;
             }
         }
@@ -405,7 +397,7 @@ namespace AgeOfVillages.View
 
         static bool CanShow(string id)
         {
-            return id == "trails" || id == "upgrades" || id == "shop" || id == "brew" || id == "bugle" || id == "raid" || id == "neighbour";
+            return id == "trails" || id == "upgrades" || id == "shop" || id == "bugle" || id == "raid" || id == "neighbour";
         }
 
         void Show()

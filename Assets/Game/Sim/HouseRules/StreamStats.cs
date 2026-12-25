@@ -184,7 +184,7 @@ namespace AgeOfVillages.Sim
             if (damage <= 0 || !On(s, d)) return damage;
             if (Shut(s, d, target) || (from == HitFrom.World && StreamLate.Flies(s, d, target))) return 0; // trains, floods and lava stay on the ground
             if (from == HitFrom.Ability && StreamItemEffects.Blocks(s, d, by, target)) return 0;
-            if (by != null) damage = StreamSpoils.Damage(s, d, by, damage);
+            if (by != null) damage = StreamHeroes.Damage(s, d, by, damage);
             if (from == HitFrom.Attack && by != null) damage = StreamItemEffects.OnAttack(s, d, by, target, damage);
             var kind = KindOf(s, d, by, from);
             damage = Taken(s, d, by, target, damage, kind);
@@ -193,12 +193,11 @@ namespace AgeOfVillages.Sim
             return damage;
         }
 
-        /// <summary>The second half of a hit, and all of one an item deals by itself: the resist less penetration, then the target's buffs and items.</summary>
+        /// <summary>The second half of a hit, and all of one an item deals by itself: the resist less penetration, then the target's items.</summary>
         internal static int Taken(MatchState s, GameDefs d, Unit by, Unit target, int damage, DamageKind kind)
         {
             target.LastHit = kind;
             damage = After(damage, Resist(s, d, target, kind), Penetration(s, d, by, kind));
-            damage = StreamSpoils.Taken(s, d, target, damage);
             damage = StreamItemEffects.OnDamaged(s, d, by, target, damage, kind);
             MatchStats.HitUnit(s, by, target, damage);
             return damage;
@@ -208,7 +207,7 @@ namespace AgeOfVillages.Sim
         public static int HitBuilding(MatchState s, GameDefs d, Unit by, Building b, int damage, HitFrom from)
         {
             if (damage <= 0 || !On(s, d)) return damage;
-            if (by != null) damage = StreamSpoils.Damage(s, d, by, damage);
+            if (by != null) damage = StreamHeroes.Damage(s, d, by, damage);
             var kind = KindOf(s, d, by, from);
             var def = Find(Rules(d).buildings, ref Rules(d).buildingById, d.buildings[b.Def].id);
             damage = After(damage, kind == DamageKind.Magic ? def.magicResist : def.armor, Penetration(s, d, by, kind));

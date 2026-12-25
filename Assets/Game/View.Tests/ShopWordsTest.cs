@@ -189,26 +189,21 @@ namespace AgeOfVillages.View.Tests
             var place = Object.FindAnyObjectByType<PlacementController>();
             var p = s.Players[me];
             var sp = ShopSystem.Of(s, me);
-            var prizes = s.HouseRules.Spoils[me];
             string Text(string name) { return root.Q<Label>(name).text; }
             IEnumerator Look(string name, string part) { yield return CoreHudTest.Shot(doc, "shopwords-" + name, 1366, 768); yield return ReadsWhole(doc, part); }
             Object.FindAnyObjectByType<RtsCamera>().LookAt(WorldSpace.FromMilli(Geo.TileCenter(s.Map.TownHalls[me])), 26f);
 
             // Shut: nothing started and nothing to press, and it says when it opens.
-            prizes.Stock[0] = 1;
             place.Select(ShopSystem.BuildingOf(s, me).Id);
             yield return SimWait.Ticks(runner, 12);
             Assert.AreEqual(0, sp.Queue.Count, "nothing ordered by itself");
             StringAssert.StartsWith("Opens when your town has 12 people (now ", Text("shop-status"));
             Assert.IsFalse(root.Q<Button>("shop-make").enabledSelf);
             Assert.AreEqual("The shop opens when your town has 12 people", Text("shop-page-why"));
-            Assert.IsFalse(root.Q<Button>("brew-0-0").enabledSelf);
-            Assert.IsNotNull(root.Q("shop-spoils").Query<Label>().ToList().Find(l => l.text.EndsWith(" seconds. The shop opens when your town has 12 people.")));
             StringAssert.Contains("pick your play style first", root.Q<Label>(null, "core-shop__how").text);
             yield return Look("shut", "shop-panel");
 
-            // Open: what comes next and what it waits for. The items stay where they are when a prize, a brew or a ready item shows.
-            prizes.Stock[0] = 0;
+            // Open: what comes next and what it waits for. The items stay where they are when a ready item shows.
             p.Population = d.shop.botStaffPopulation; p.Gold = 40000;
             yield return SimWait.Ticks(runner, 12);
             StringAssert.IsMatch("^Next: .+ for the .+, as soon as your town has [0-9]+ gold$", Text("shop-auto-next"));
@@ -231,7 +226,6 @@ namespace AgeOfVillages.View.Tests
             yield return SimWait.Ticks(runner, 2);
             Assert.AreEqual("Make", root.Q<Button>("shop-make").text);
             StringAssert.StartsWith("For the ", Text("shop-page-who"));
-            prizes.Stock[0] = 1; prizes.Brew = 1; prizes.BrewFor = 0; prizes.BrewTicks = 600;
             sp.Wagon.Cooldown = 9000;
             HeroSystem.HeroUnit(s, hero).Pos = Geo.TileCenter(s.Map.Lanes[1].Waypoints[s.Map.Lanes[1].Waypoints.Length / 2]);
             sp.Shelf.Add(next); sp.ShelfFor.Add(slot); sp.ShelfAt.Add(s.Tick); sp.ShelfIdle.Add(0);

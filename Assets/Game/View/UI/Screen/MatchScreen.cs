@@ -286,7 +286,7 @@ namespace AgeOfVillages.View
             if (lead != null && lead.text.Length > 0 && !Stream.On(s)) c.Effects.Add("Hero gold: " + (lead.text.StartsWith("even") ? "even" : lead.text + (lead.text[0] == '+' ? " ahead" : " behind")));
             var boss = root.Q<Label>("score-boss-time");
             if (boss != null && boss.parent != null && !boss.parent.ClassListContains("hidden"))
-                c.Effects.Add(!Stream.On(s) ? (boss.text == "up" ? "The Thunderbird is up" : "The Thunderbird rises in " + boss.text) : boss.text == "up" ? MatchEvents.BossName(s, m.Defs) + " is up" : "The next great monster comes in " + boss.text);
+                c.Effects.Add(boss.text == "up" ? "The Thunderbird is up" : "The Thunderbird rises in " + boss.text);
             var ending = root.Q<Label>("ending-clock");
             if (ending != null && ending.text.Length > 0 && !ending.ClassListContains("hidden")) c.Effects.Add(EventFeed.Sentence(ending.text));
             var weather = root.Q<Label>("weather-readout");

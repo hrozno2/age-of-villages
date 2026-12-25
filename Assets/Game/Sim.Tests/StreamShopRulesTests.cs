@@ -72,28 +72,6 @@ namespace AgeOfVillages.Sim.Tests
         }
 
         [Test]
-        public void AShutShopBrewsNothingAndForgesNoLegend()
-        {
-            var s = Session();
-            var m = s.Match;
-            Run(s, 2);
-            var side = m.State.HouseRules.Spoils[0];
-            side.Stock[0] = 1; side.LegendWon = true;
-            Teams.At(m.State, 0, 0).Level = 30;
-            Assert.AreEqual(SpoilResult.Shut, StreamSpoils.CheckBrew(m.State, m.Defs, 0, 0, 0));
-            Assert.AreEqual(SpoilResult.Shut, StreamSpoils.CheckLegend(m.State, m.Defs, 0, 0));
-            s.Enqueue(new BrewBuff { Player = 0, Brew = 0, Hero = 0 });
-            s.Enqueue(new ForgeLegend { Player = 0, Hero = 0 });
-            Run(s, 1);
-            Assert.AreEqual(1, side.Stock[0], "the ingredient is still there");
-            Assert.IsTrue(side.LegendWon);
-            m.State.Players[0].Population = m.Defs.shop.botStaffPopulation;
-            Run(s, 1);
-            Assert.AreEqual(SpoilResult.Ok, StreamSpoils.CheckBrew(m.State, m.Defs, 0, 0, 0));
-            Assert.AreEqual(SpoilResult.Ok, StreamSpoils.CheckLegend(m.State, m.Defs, 0, 0));
-        }
-
-        [Test]
         public void ASaveWithAnItemPaidForInAShutShopLoadsAndTheItemIsMadeOnceItOpens()
         {
             var s = Session();

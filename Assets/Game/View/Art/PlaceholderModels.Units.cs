@@ -315,7 +315,7 @@ namespace AgeOfVillages.View
             for (int i = 0; i < wagonBed.Length; i++) wagonBed[i] = null; // its driver is one of them
         }
 
-        static bool Animal(string id) { return id == "coyote" || id == "grizzly" || id == "thunderbird" || id == "redghost" || SwampCreature(id); }
+        static bool Animal(string id) { return id == "coyote" || id == "grizzly" || id == "thunderbird" || SwampCreature(id); }
 
         /// <summary>The one feature a race's head carries, drawn into the head limb.</summary>
         static void RaceHead(float y, float r)
@@ -401,7 +401,6 @@ namespace AgeOfVillages.View
                 case "coyote": Coyote(); height = 0.42f; break;
                 case "grizzly": Grizzly(); height = 0.62f; break;
                 case "thunderbird": Thunderbird(s); height = 1.9f; break;
-                case "redghost": RedGhost(); height = 1.45f * GhostK; break; // the core game's great monster
                 // The core game's soldiers (PlaceholderModels.CoreSoldiers.cs).
                 case "medic": Medic(team); height = 0.86f; break;
                 case "hawker": Hawker(team); height = 0.88f; break;
@@ -445,7 +444,6 @@ namespace AgeOfVillages.View
         /// </summary>
         public static Transform[] RigUnit(GameObject go, string id, int owner)
         {
-            id = Figure(id);
             // The graphics level may have changed since the figure was made; either level's pieces fit it.
             string key = id + ":" + owner;
             if (!rigSpecs.TryGetValue(key + LevelKey(id), out var rig) && !rigSpecs.TryGetValue(key, out rig) && !rigSpecs.TryGetValue(key + ":high", out rig) && !rigSpecs.TryGetValue(key + ":light", out rig)) return null;

@@ -65,8 +65,8 @@ namespace AgeOfVillages.Sim
             new MapInfo
             {
                 Layout = MapLayout.ThunderheadStrand, Name = "Thunderhead Strand",
-                Line = "Bare shore under a black sky: three wide roads far apart, no trees to hide in, and the Thunderbird out on a tidal island you wade to. Plant Lightning Rods, and keep out of the fords while it storms.",
-                Chips = new[] { "3 wide trails", "Open ground", "Two bays", "Shallows", "Boss on an island" },
+                Line = "Bare shore under a black sky: three wide roads far apart, no trees to hide in, and a camp out on a tidal island you wade to. Plant Lightning Rods, and keep out of the fords while it storms.",
+                Chips = new[] { "3 wide trails", "Open ground", "Two bays", "Shallows" },
                 Weather = "thunder", // open shore, nowhere to hide from lightning
             },
             new MapInfo
@@ -79,7 +79,7 @@ namespace AgeOfVillages.Sim
             new MapInfo
             {
                 Layout = MapLayout.AshfallCaldera, Name = "Ashfall Caldera",
-                Line = "Both roads squeeze through gates in a crater rim and cross the bowl, where the great monster sits and lava rings the gold. Hold a gate and you hold the road.",
+                Line = "Both roads squeeze through gates in a crater rim and cross the bowl, where lava rings the gold. Hold a gate and you hold the road.",
                 Chips = new[] { "2 trails", "Volcano", "Lava" },
                 Weather = "ash", // the mountain is still smoking
             },
@@ -109,8 +109,8 @@ namespace AgeOfVillages.Sim
             new MapInfo
             {
                 Layout = MapLayout.Wheelhouse, Name = "The Wheelhouse",
-                Line = "Two long roads round a gambling hall on a mill pond, with the Thunderbird in the middle of the floor. Every time it falls the great Wheel turns and one of six things happens to everyone.",
-                Chips = new[] { "2 long trails", "The Wheel", "6 events", "Mill pond", "Boss at the hub" },
+                Line = "Two long roads round a gambling hall on a mill pond.",
+                Chips = new[] { "2 long trails", "Gambling hall", "Mill pond" },
             },
             // Not in Menu: only the campaign's final battle is fought here.
             new MapInfo

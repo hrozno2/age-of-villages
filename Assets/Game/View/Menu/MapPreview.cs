@@ -11,7 +11,7 @@ namespace AgeOfVillages.View
     {
         public static Texture2D Make(MapLayout layout, int seed, int size = 192)
         {
-            var map = MapGenerator.Create(layout, seed);
+            var map = MapGenerator.Create(layout, seed).WithoutBoss();
             float scale = size / (float)Mathf.Max(map.Width, map.Height);
             int w = Mathf.Max(1, Mathf.RoundToInt(map.Width * scale)), h = Mathf.Max(1, Mathf.RoundToInt(map.Height * scale));
             float sx = map.Width / (float)w, sy = map.Height / (float)h;

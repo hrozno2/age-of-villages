@@ -56,14 +56,14 @@ Version 8, test app of 22 December 2026. Tick what to cut, or write "cut" next t
 - [ ] The Sapper's hidden traps
 - [ ] Abilities 160% stronger
 - [ ] Shop: one page, one queue, Auto mode
-- [ ] Buffs brewed from camp ingredients: Coyote Tonic, Bearskin Salve, Storm Brew (one per hero, they run out). **My guess:** another menu to look after
-- [ ] Legendary item from the Red Ghost (The Ghost's Saddle)
+- [ ] Buffs brewed from camp ingredients: Coyote Tonic, Bearskin Salve, Storm Brew (one per hero, they run out). **Cut 25 Dec:** nobody made one, another menu to look after
+- [ ] Legendary item from the Red Ghost (The Ghost's Saddle). **Cut 25 Dec** with it
 
 ## Map and match
 - [ ] Three trails, the trail picker per building, Split
 - [ ] "All here" bugle (all new soldiers down one trail for 20 s)
-- [ ] Camps and the Tombstone Flyer
-- [ ] Red Ghost (once a match, minute 15+)
+- [ ] Camps (the Tombstone Flyer **cut 25 Dec**)
+- [ ] Red Ghost (once a match, minute 15+). **Cut 25 Dec**
 - [ ] High Noon: everyone gets faster from minute 8
 - [ ] Each enemy tower down moves the start of your soldiers for that trail one own tower forward, at most to the outer one (24 Dec, evening; replaces "a fallen tower makes attackers 70% stronger")
 - [ ] Wall built once at the town edge; can't be rebuilt for 90 s after it breaks
@@ -71,6 +71,5 @@ Version 8, test app of 22 December 2026. Tick what to cut, or write "cut" next t
 - [ ] The next-step line at the top
 
 ## On the screen
-- [ ] The news line (Red Ghost, train, prison break and so on)
-- [ ] The spoils strip in the shop (buffs and legend)
+- [ ] The news line (train, prison break and so on)
 - [ ] Trail buttons on every building card. These move to the global trail and the board in the next version

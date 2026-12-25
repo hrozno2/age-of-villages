@@ -64,7 +64,6 @@ namespace AgeOfVillages.View
         PlacementController placement;
         VisualElement panel, queueRows, heroRows, heroView, itemView;
         Label status, shelf, queueEmpty, autoNext;
-        SpoilsStrip spoils; // the core game's buffs and legendary item
         ShelfStrip shelfStrip; // loop-shop round: what waits for whom, and the supply wagon
         Button auto, byHeroTab, byItemTab, discount;
         Label discountLine;
@@ -184,7 +183,6 @@ namespace AgeOfVillages.View
             }
             int count = d.shop != null && d.shop.items != null ? d.shop.items.Count : 0;
             coreShop = core ? new CoreShop(itemView, runner, Craft) : null;
-            spoils = core ? new SpoilsStrip(itemView.Q(null, "core-shop__shelves"), runner) : null; // the core game's buffs, under its items
             tiers.EnableInClassList("hidden", core);
             for (int i = 0; i < count && !core; i++) AddRecipe(cols[Mathf.Clamp(d.shop.items[i].tier, 1, 3) - 1], i);
             // The core game has one queue to fill from one page of items; the heroes' faces show who wants what.
@@ -494,7 +492,6 @@ namespace AgeOfVillages.View
             if (s.Tick < shownTick + RefreshTicks && s.Tick >= shownTick) return;
             shownTick = s.Tick;
             Fill(s, m.Defs, player, b);
-            if (spoils != null) spoils.Refresh(s, m.Defs, player);
         }
 
         void Fill(MatchState s, GameDefs d, int player, Building b)

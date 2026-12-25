@@ -216,7 +216,8 @@ namespace AgeOfVillages.Sim
             Stream.Extend(defs, setup); // the core game's own soldiers and buildings, before anything counts them
             Walls.AddPieces(defs, setup.Map);
             var r = defs.rules;
-            var map = Land.Own(setup.Map, defs); // land round: its own tiles, as trees fall
+            bool core = (HouseRules.Read(defs, setup.HouseRules) & HouseRule.Stream) != 0;
+            var map = Land.Own(core ? setup.Map.WithoutBoss() : setup.Map, defs); // land round: its own tiles, as trees fall
             int teamSize = Teams.Clamp(setup.TeamSize);
             int PlayerCount = map.TownHalls.Length; // a seat per town hall on the map
             var roster = new HeroState[PlayerCount * teamSize];
@@ -349,7 +350,6 @@ namespace AgeOfVillages.Sim
             TownPlan.Init(s, defs); // loop-town
             EconSystem.Init(s, defs); // economy catch-up round
             MatchStats.Init(s, defs); // loss-feedback round
-            bool core = (HouseRules.Read(defs, setup.HouseRules) & HouseRule.Stream) != 0;
             if (!core) CampaignMatchHook.Init(s, defs, setup); // campaign-sim
             FactionSystem.Init(s, defs, setup); // factions round
             RaceSystem.Init(s, defs, setup); // races round
