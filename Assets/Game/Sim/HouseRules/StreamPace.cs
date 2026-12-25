@@ -65,13 +65,10 @@ namespace AgeOfVillages.Sim
         public static bool Opening(MatchState s, GameDefs d) { return TicksToOpen(s, d) > 0; }
 
         /// <summary>In the opening a hero turns back at the middle, whatever took it there.</summary>
-        internal static void Hold(MatchState s, GameDefs d, Unit u, Vec2i was)
+        public static void Hold(MatchState s, GameDefs d, Unit u, Vec2i was)
         {
             if (!u.IsHero || u.Hp <= 0 || !Opening(s, d) || !Beyond(s, d, u.Owner, u.Pos)) return;
-            var home = Defence.HallCentre(s, d, u.Owner);
-            var rival = Defence.HallCentre(s, d, Sides.Rival(s, u.Owner));
-            long past(Vec2i at) { return Geo.DistSq(at, home) - Geo.DistSq(at, rival); } // grows evenly from hall to hall: nobody slips past sideways
-            if (past(u.Pos) > past(was)) u.Pos = was;
+            if (Past(s, d, u.Owner, u.Pos) > Past(s, d, u.Owner, was)) u.Pos = was;
         }
 
         internal static int Lead(MatchState s, GameDefs d, int player, int damage)
@@ -102,7 +99,13 @@ namespace AgeOfVillages.Sim
         /// <summary>Whether this point is past the middle, seen from the player's town.</summary>
         internal static bool Beyond(MatchState s, GameDefs d, int player, Vec2i at)
         {
-            return Geo.DistSq(at, Defence.HallCentre(s, d, player)) > Geo.DistSq(at, Defence.HallCentre(s, d, Sides.Rival(s, player)));
+            return Past(s, d, player, at) > 0;
+        }
+
+        // How far past the middle, as the two squared distances apart: it grows straight across, also for one who walks sideways.
+        static long Past(MatchState s, GameDefs d, int player, Vec2i at)
+        {
+            return Geo.DistSq(at, Defence.HallCentre(s, d, player)) - Geo.DistSq(at, Defence.HallCentre(s, d, Sides.Rival(s, player)));
         }
 
         internal static void Validate(GameDefs d, List<string> errors)
