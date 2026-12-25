@@ -353,6 +353,22 @@ namespace AgeOfVillages.View.Tests
             Assert.IsFalse(placement.Active, "three are the most");
             StringAssert.StartsWith("You have 3 of these already", words.text);
             yield return Shot("the-last-one");
+
+            // A camp has a card of its own at the pointer: the words stand under it.
+            int camp = DefIndex.Building(d, "lumbercamp");
+            var from = MatchSceneSmokeTest.FindValidSpot(runner.Match, me, camp);
+            Vector3 At(TilePos o) { return WorldSpace.FootprintCenter(o, d.buildings[camp].width, d.buildings[camp].height); }
+            rig.LookAt(At(from), 24f);
+            placement.Begin(camp);
+            yield return Frames(5);
+            yield return Click(Camera.main.WorldToScreenPoint(At(from)));
+            yield return SimWait.Ticks(runner, 3);
+            yield return MouseAt(Camera.main.WorldToScreenPoint(At(from) + Vector3.right * 5f));
+            yield return new WaitForSecondsRealtime(0.5f);
+            yield return Shot("another-camp-in-hand");
+            var card = hud.Root.Q("land-hover");
+            Assert.IsTrue(placement.Active);
+            if (!card.ClassListContains("hidden")) Assert.IsFalse(card.worldBound.Overlaps(words.worldBound), "the words keep clear of the camp's card");
         }
 
         [UnityTest, Timeout(300000)]
