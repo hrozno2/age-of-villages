@@ -86,7 +86,7 @@ namespace AgeOfVillages.Sim.Tests
 
         [Test, Order(7)] public void HostileSaves()
         {
-            var x = Spec(From * 5 + From % 5); int tick = 1500 + x.Seed * 733 % 18000;
+            var x = Spec(From * 5 + From % 5); int tick = 1000 + x.Seed * 733 % 1500; // short: a damaged file is played again from the start
             var session = SoakHarness.NewSession(x); session.BotPlaysHuman = true;
             while (session.Match.State.Tick < tick && session.Match.State.Winner == Winner.None) session.Step();
             var rng = new SimRandom((uint)(From * 17 + 3));

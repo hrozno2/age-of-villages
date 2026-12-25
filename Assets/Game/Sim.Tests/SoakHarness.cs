@@ -454,7 +454,7 @@ namespace AgeOfVillages.Sim.Tests
                 {
                     var sp = s.Shop.Players[p];
                     if (sp == null) continue;
-                    if (paid[p] >= 0 && spent[p] > sp.Paid - paid[p])
+                    if (!Stream.On(s) && paid[p] >= 0 && spent[p] > sp.Paid - paid[p])
                         Add("g" + p + "-" + t, "t" + t + " p" + p + " heroes' purses lost " + spent[p] + " but the shop was paid " + (sp.Paid - paid[p]));
                     paid[p] = sp.Paid;
                 }

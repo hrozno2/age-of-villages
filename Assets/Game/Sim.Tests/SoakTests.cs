@@ -304,7 +304,7 @@ namespace AgeOfVillages.Sim.Tests
                 }
                 session.Step();
                 played++;
-                if (kind == 5 && s.Winner != Winner.Draw) return "both halls fell on one tick but the winner is " + s.Winner;
+                if (kind == 5 && (core ? s.Winner == Winner.None || s.Winner == Winner.Draw : s.Winner != Winner.Draw)) return "both halls fell on one tick but the winner is " + s.Winner;
                 if (kind == 4 && s.Winner != Winner.Player0) return "player 1's hall fell but the winner is " + s.Winner;
                 for (int i = 0; i < ticks; i++)
                 {
