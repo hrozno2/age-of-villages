@@ -217,15 +217,16 @@ namespace AgeOfVillages.View.Tests
             Assert.IsTrue(copied < look && look < swap, copied + " " + look + " " + swap);
         }
 
-        /// <summary>Everything but GitHub itself: a release on a local server is found, downloaded, checked, unpacked by ditto and swapped in.</summary>
+        /// <summary>Everything but GitHub itself: a release on a local server is found, downloaded, checked, unpacked by ditto and swapped in.
+        /// The new app has another name, as after 0.4.0: it takes the old one's place, under the old one's name.</summary>
         [Test]
         public void FromAReleaseToTheNewAppInPlace()
         {
             if (!RuntimeInformation.IsOSPlatform(OSPlatform.OSX)) Assert.Ignore("needs ditto");
             string old = UpdateTestKit.FakeGame(Path.Combine(root, "place"), GameSystem.Mac, "0.3.0");
             string made = Path.Combine(dir, "made");
-            UpdateTestKit.FakeGame(made, GameSystem.Mac, "0.3.1");
-            Assert.AreEqual(0, UpdateTestKit.Run("/usr/bin/ditto", "-c -k --keepParent AgeOfVillages.app new.zip", made), "packed as Tools/build-release.sh does");
+            Directory.Move(UpdateTestKit.FakeGame(made, GameSystem.Mac, "0.3.1"), Path.Combine(made, "Age of Villages.app"));
+            Assert.AreEqual(0, UpdateTestKit.Run("/usr/bin/ditto", "-c -k --keepParent \"Age of Villages.app\" new.zip", made), "packed as Tools/build-release.sh does");
             var zip = File.ReadAllBytes(Path.Combine(made, "new.zip"));
             string sha;
             using (var hash = SHA256.Create()) sha = BitConverter.ToString(hash.ComputeHash(zip)).Replace("-", "").ToLowerInvariant();
@@ -244,7 +245,7 @@ namespace AgeOfVillages.View.Tests
                 Assert.AreEqual(UpdateStep.Ready, flow.Status.Step);
                 // The flow's helper waits for this very process; the same helper, waiting for a stand-in instead.
                 var h = new UpdateHelper { Version = Ver("0.3.1"), System = GameSystem.Mac, Game = old, Work = work, Pid = Playing(), WaitSeconds = 20,
-                    Fresh = Path.Combine(work, "fresh-" + Process.GetCurrentProcess().Id, "AgeOfVillages.app") };
+                    Fresh = Path.Combine(work, "fresh-" + Process.GetCurrentProcess().Id, "Age of Villages.app") };
                 Assert.AreEqual(0, Run(h));
                 Assert.AreEqual("0.3.1", UpdateTestKit.Version(old, GameSystem.Mac));
                 Assert.AreEqual(0, UpdateTestKit.Run("/bin/test", "-x \"Contents/MacOS/age of villages\"", old), "still a program");
@@ -324,7 +325,7 @@ namespace AgeOfVillages.View.Tests
             string folder = Environment.GetEnvironmentVariable("AOV_REAL_OLD"), zip = Environment.GetEnvironmentVariable("AOV_REAL_NEW");
             if (string.IsNullOrEmpty(folder) || string.IsNullOrEmpty(zip)) Assert.Ignore("needs two real releases");
             var system = RuntimeInformation.IsOSPlatform(OSPlatform.OSX) ? GameSystem.Mac : RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? GameSystem.Windows : GameSystem.Linux;
-            string name = Path.GetFileName(zip), old = system == GameSystem.Mac ? Path.Combine(folder, "AgeOfVillages.app") : folder;
+            string name = Path.GetFileName(zip), old = system == GameSystem.Mac ? Directory.GetDirectories(folder, "*.app")[0] : folder;
             Assert.IsTrue(GameVersion.TryParse(name.Split('-')[1], out var version), name);
             Assert.AreNotEqual(version.ToString(), UpdateTestKit.Version(old, system));
             // Beside Unity's own data folder: on Windows that is LocalLow, with its marks.

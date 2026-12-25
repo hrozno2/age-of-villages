@@ -51,6 +51,7 @@ namespace AgeOfVillages.Sim.Tests
         static string Next(Match m)
         {
             var step = StreamStep.For(m.State, m.Defs, 0);
+            Assert.LessOrEqual((step.Text ?? "").Length, step.Saving && step.Kind != StepKind.Hall ? 140 : 83, "four lines at most, beside its button: " + step.Text);
             return step.Kind == StepKind.Build ? m.Defs.buildings[step.Subject].id : step.Kind.ToString();
         }
 
@@ -107,23 +108,58 @@ namespace AgeOfVillages.Sim.Tests
             Assert.AreEqual(0, ShopSystem.OpensAt(m.State, m.Defs, 0), "enough people open it");
         }
 
-        [Test]
-        public void WithGoldFullAndWoodShortTheLineSellsGoldForWood()
+        // A town whose next step is the Hall's next level: 200 wood and 250 gold.
+        static Match HallNext(bool market)
         {
-            var m = Town(1, basics: false);
-            Put(m, 0, "mine");
-            Put(m, 0, MarketSystem.MarketId);
+            var m = Town(1);
+            foreach (var id in new[] { "range", "stable" }) Put(m, 0, id);
+            if (market) Put(m, 0, MarketSystem.MarketId);
+            Assert.AreEqual("Hall", Next(m));
+            return m;
+        }
+
+        [Test]
+        public void WithOnlyWoodShortTheLineBuysItOnceTheGoldLeftOverPaysForIt()
+        {
+            var m = HallNext(true);
             var p = m.State.Players[0];
-            p.Population = p.PopulationCap;
+            var hall = TownTech.TierPrice(m.Defs, 2);
+            int price = MarketSystem.BuyPrice(m.State, m.Defs, 0, Resource.Wood, 2);
             p.Wood = 0;
-            p.Gold = EconSystem.StorageCap(m.State, m.Defs, 0) * 1000;
+            p.Gold = (hall.Gold + price) * 1000 - 1;
             var step = StreamStep.For(m.State, m.Defs, 0);
-            Assert.AreEqual(StepKind.Buy, step.Kind, step.Text);
+            Assert.IsTrue(step.Kind == StepKind.Hall && step.Saving, "the gold for the Hall itself is not spent on wood: " + step.Text);
+            p.Gold += 1;
+            step = StreamStep.For(m.State, m.Defs, 0);
+            Assert.AreEqual("Buy", Next(m), step.Text);
+            Assert.AreEqual("Town Hall level 2 (Town): 200 wood to go. Your gold buys it.", step.Text);
+            Assert.AreEqual(2, step.Subject, "two lots");
             Assert.IsFalse(step.Saving, "the button works");
             for (int i = 0; i < step.Subject; i++) m.Enqueue(new Trade { Player = 0, MarketId = MarketSystem.FirstMarket(m.State, m.Defs, 0).Id, Give = Resource.Gold, Get = Resource.Wood });
             m.Tick();
-            Assert.AreEqual("house", Next(m));
-            Assert.IsFalse(StreamStep.For(m.State, m.Defs, 0).Saving, "what it buys pays for the House");
+            step = StreamStep.For(m.State, m.Defs, 0);
+            Assert.IsTrue(step.Kind == StepKind.Hall && !step.Saving, "what it buys pays for the Hall: " + step.Text);
+        }
+
+        [Test]
+        public void WithoutAMarketplaceTheLineBuildsOneWhenTheGoldWouldPay()
+        {
+            var m = HallNext(false);
+            var p = m.State.Players[0];
+            p.Wood = 150000; p.Gold = 1000000;
+            Assert.AreEqual(MarketSystem.MarketId, Next(m));
+            p.Gold = TownTech.TierPrice(m.Defs, 2).Gold * 1000;
+            Assert.AreEqual("Hall", Next(m), "no gold to spare for wood");
+            p.Gold = 1000000; p.Wood = 100000;
+            Assert.AreEqual("Hall", Next(m), "too little wood for a Marketplace");
+            // 20 wood short, and the Marketplace takes 120 of the 180: its wood has to be bought back too.
+            FactionSystem.BuildingCost(m.State, m.Defs, 0, DefIndex.Building(m.Defs, MarketSystem.MarketId), out int wood, out int gold);
+            int lot = MarketSystem.Lot(m.State, m.Defs), lots = (20 + wood + lot - 1) / lot;
+            p.Wood = 180000;
+            p.Gold = (TownTech.TierPrice(m.Defs, 2).Gold + gold + MarketSystem.BuyPrice(m.State, m.Defs, 0, Resource.Wood, lots)) * 1000 - 1;
+            Assert.AreEqual("Hall", Next(m), "a Marketplace would set the town back");
+            p.Gold += 1;
+            Assert.AreEqual(MarketSystem.MarketId, Next(m));
         }
 
         [Test]

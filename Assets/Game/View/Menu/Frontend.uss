@@ -297,6 +297,7 @@
 .fe .fe-versus__side { width: 220px; align-items: center; }
 .fe .fe-versus__emblem { width: 104px; height: 104px; }
 .fe .fe-versus__name { font-size: 16px; -unity-font-style: bold; -unity-text-align: middle-center; color: var(--w-text); white-space: normal; padding: 0; margin: 0; }
+.fe .fe-versus__people { font-size: 16px; -unity-text-align: middle-center; color: var(--w-brass-light); padding: 0; margin: 2px 0 0 0; }
 .fe .fe-versus__vs { font-size: 16px; color: var(--w-dim); padding: 0; margin: 0 8px 40px 8px; }
 .fe .fe-tip { flex-direction: row; align-items: center; margin-top: 20px; padding: 12px 16px; background-color: rgba(0, 0, 0, 0.3); border-radius: 3px; }
 .fe .fe-tip__key { font-size: 14px; -unity-font-style: bold; color: var(--w-dim); padding: 0; margin: 0 16px 0 0; }
@@ -307,14 +308,22 @@
 /* ---------------- LAN ---------------- */
 
 .fe .fe-lan { width: 760px; max-width: 94%; }
+.fe .fe-lan--lobby { width: 960px; }
 .fe .fe-lan__label { font-size: 14px; color: var(--w-dim); padding: 0; margin: 8px 0 4px 0; }
 .fe .fe-lan__field { width: 360px; max-width: 100%; margin: 0; }
 .fe .fe-lan__setup { font-size: 14px; color: var(--w-text); white-space: normal; padding: 0; margin: 0 0 12px 0; }
 .fe .fe-lan__towns { flex-direction: row; justify-content: space-between; }
-.fe .fe-lan__town { width: 49%; min-height: 180px; padding: 12px 16px; background-color: rgba(0, 0, 0, 0.3); border-top-width: 3px; border-color: var(--w-us); border-radius: 3px; }
-.fe .fe-lan__town--1 { border-color: var(--w-them); }
+.fe .fe-lan__games { min-height: 52px; }
+.fe .fe-lan__town { width: 49%; min-height: 180px; padding: 12px 16px; background-color: rgba(0, 0, 0, 0.3); border-top-width: 3px; border-color: var(--w-them); border-radius: 3px; }
+.fe .fe-lan__town--mine { border-color: var(--w-us); }
 .fe .fe-lan__townname { font-size: 16px; -unity-font-style: bold; color: var(--w-text); padding: 0; margin: 0 0 2px 0; }
-.fe .fe-lan__who { font-size: 13px; color: var(--w-dim); white-space: normal; padding: 0; margin: 0 0 10px 0; }
+.fe .fe-lan__fields { flex-direction: row; margin-top: 8px; }
+.fe .fe-lan__fieldbox { margin-right: 24px; }
+.fe .fe-lan .sk-logos { flex-wrap: nowrap; margin: 0; }
+.fe .fe-lan .fe-faction.sk-logo { flex-basis: 0; margin: 0 4px 0 0; }
+.fe .fe-lan .fe-faction__emblem { width: 30px; height: 30px; }
+.fe .fe-lan .fe-faction__name { margin-left: 4px; }
+.fe .fe-lan .fe-key-label { -unity-font-style: normal; }
 .fe .fe-lan__person { font-size: 16px; color: var(--w-text); padding: 0; margin: 2px 0; }
 .fe .fe-lan__person--bot { color: var(--w-dim); }
 .fe .fe-lan__town .fe-button { margin: 12px 0 0 0; align-self: flex-start; }
@@ -465,7 +474,7 @@
 
 /* Maps and peoples that are not finished yet. */
 .sk-experimental { font-size: 13px; color: #F0B85A; margin: 0; padding: 0; -unity-font-style: bold; white-space: nowrap; }
-.sk-build { flex-direction: row; align-items: center; margin: 0 0 1px 0; }
+.sk-build { flex-direction: row; align-items: center; flex-shrink: 0; margin: 0 0 1px 0; }
 .sk-build__colour { width: 9px; height: 16px; }
 .sk-build > .sk-people__line { margin: 0 0 0 7px; }
 .fe .sk-people .sk-build__name { color: var(--w-text); -unity-font-style: bold; }

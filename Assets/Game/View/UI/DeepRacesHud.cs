@@ -59,9 +59,11 @@ namespace AgeOfVillages.View
             button = new Button(Toggle) { name = ButtonName, focusable = false };
             button.ClearClassList();
             button.AddToClassList("bb-button");
-            HudArt.Text("Bargain", "bb-button__title", button);
+            HudArt.Text("Bargain", "bb-button__title", button).style.fontSize = 16; // or the word touches both edges
             bargainText = HudArt.Text("", "bb-button__sub", button, "bargain-text");
             bargain.Add(button);
+            HoverCard.Attach(gallery, () => new CardInfo { Title = Rules.gallery.name, Icon = "boon", Hint = Rules.gallery.cardText });
+            HoverCard.Attach(button, () => new CardInfo { Title = Rules.covens.name, Icon = "boon", Hint = Rules.covens.cardText });
 
             var block = root.Q(BuildBoardHud.BlockName);
             foreach (var e in new[] { bargain, gallery })
@@ -97,6 +99,8 @@ namespace AgeOfVillages.View
             }
             hud.Add(window);
         }
+
+        DeepRules Rules { get { return StreamDeep.Rules(runner.Match.Defs); } }
 
         static void Show(VisualElement e, bool on) { e.style.display = on ? DisplayStyle.Flex : DisplayStyle.None; }
 
@@ -134,7 +138,6 @@ namespace AgeOfVillages.View
                 Show(trails[i], i < lanes);
                 if (i >= lanes) continue;
                 Say(trails[i].Q<Label>(), StreamControls.TrailWord(i, lanes).Substring(0, 1));
-                trails[i].tooltip = "Open a gallery on the " + StreamActions.LaneName(i) + ": its soldiers go under the ice and come up near the enemy";
                 bool open = side.Mouth != 0 && side.Lane == i;
                 trails[i].EnableInClassList("current", open);
                 StreamControls.SetOn(trails[i], StreamGlacians.CanOpen(s, d, me, i));

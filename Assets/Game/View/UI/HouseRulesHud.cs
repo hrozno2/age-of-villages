@@ -217,12 +217,14 @@ namespace AgeOfVillages.View
                     Post(e.Player, ours ? "Our gallery is broken" : "Their gallery is broken", "the next one takes twice as long");
                     return true;
                 case HouseRuleEventKind.BargainOffered:
-                    if (ours) EventFeed.Post(NewsKind.Brass, "bargain", "The covens offer two bargains", "Look", () => { if (!DeepRacesHud.Open) DeepRacesHud.Toggle(); });
+                    if (ours) EventFeed.Post(NewsKind.Brass, "0:bargain", "The covens offer two bargains", "Look", () => { if (!DeepRacesHud.Open) DeepRacesHud.Toggle(); });
                     return true;
                 case HouseRuleEventKind.BargainStruck: case HouseRuleEventKind.BargainDue:
                     var deal = m.Defs.houseRules.stream.deep.covens.bargains[e.Gold];
-                    if (ours && e.Kind == HouseRuleEventKind.BargainStruck) Post(e.Player, deal.name, deal.now);
-                    else if (ours) Post(e.Player, "The price is due", deal.name);
+                    bool struck = e.Kind == HouseRuleEventKind.BargainStruck;
+                    if (ours && struck) EventFeed.Retire("0:bargain"); // taken: nothing to look at
+                    if (ours) Post(e.Player, struck ? deal.name : "The price is due", struck ? deal.now : deal.name);
+                    else if (struck && !string.IsNullOrEmpty(deal.foe)) Post(e.Player, "Enemy bargain, " + deal.name, deal.foe);
                     return true;
                 default:
                     return e.Kind == HouseRuleEventKind.GalleryUp || e.Kind == HouseRuleEventKind.Converted || e.Kind == HouseRuleEventKind.ScrapBlast;
