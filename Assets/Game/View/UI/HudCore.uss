@@ -200,6 +200,7 @@
 .hud--core #info-card.pn .action-group .action-cell { margin: 0 4px 3px 0; }
 .hud--core #info-card.pn .action-group .action-button, .hud--core #info-card.pn .action-group .action-button__cost { width: 46px; }
 .hud--core #info-card.pn .action-cell { margin: 0 0 3px 0; }
+.hud--core #info-card.pn #cell-demolish-building { margin-left: 6px; } /* its word is wider than the button: not into the price beside it */
 .hud--core #info-card.pn .action-button__cost .pn-price__amount { width: 28px; margin: 0; } /* a coin and its amount on one line */
 
 /* The town board and the trail buttons: light words on dark plates, the one that is on in brass. */

@@ -253,6 +253,7 @@ namespace AgeOfVillages.View.Tests
             yield return Shot(doc, "upgrades-university");
             // The Buildings page with its longest words: the longest name, and the University's last upgrade behind a lock.
             var guns = HudOverlapTest.Put(m, "gunworks"); // direct test writes
+            Stream.Placed(s, d, guns);
             for (int i = 0; i < d.houseRules.stream.upgrades.Count - 1; i++) s.HouseRules.Upgraded.Add(me * 1000 + i);
             p.Wood = p.Gold = 0;
             StreamBoard.ShowBuildings();
