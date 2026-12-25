@@ -51,6 +51,7 @@ namespace AgeOfVillages.View.Tests
             + "\t<pref name=\"skirmish.banner\" type=\"string\">VG9tICYgSmVycnkncyA8VG93bj4gw6k=</pref>\n"
             + "\t<pref name=\"skirmish.logo\" type=\"string\"></pref>\n"
             + "\t<pref name=\"unity.player_session_count\" type=\"string\">Mw==</pref>\n"
+            + "\t<pref name=\"0a1b-2c3d.default.unity.services.authentication.player_id\" type=\"string\">Mw==</pref>\n"
             + "\t<pref name=\"unlock.elf\" type=\"int\">1</pref>\n</unity_prefs>";
 
         const string Mac = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
@@ -59,7 +60,8 @@ namespace AgeOfVillages.View.Tests
             + "\t<key>audio.master</key>\n\t<real>0.30000001192092896</real>\n"
             + "\t<key>skirmish.banner</key>\n\t<string>Tom &amp; Jerry's &lt;Town&gt; é</string>\n\t<key>skirmish.logo</key>\n\t<string></string>\n"
             + "\t<key>too.big</key>\n\t<integer>9999999999</integer>\n"
-            + "\t<key>unity.services.of-another-project</key>\n\t<string>not ours</string>\n\t<key>unlock.elf</key>\n\t<integer>1</integer>\n</dict>\n</plist>\n";
+            + "\t<key>unity.services.of-another-project</key>\n\t<string>not ours</string>\n"
+            + "\t<key>0a1b-2c3d.default.unity.services.authentication.session_token</key>\n\t<string>the sign-in 0.3.0 left</string>\n\t<key>unlock.elf</key>\n\t<integer>1</integer>\n</dict>\n</plist>\n";
 
         [TestCase(GameSystem.Linux), TestCase(GameSystem.Mac)]
         public void EverySettingIsReadWithItsKindAndNothingOfUnitys(GameSystem system)

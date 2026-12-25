@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using AgeOfVillages.Sim;
 using NUnit.Framework;
 using UnityEngine;
@@ -43,6 +44,7 @@ namespace AgeOfVillages.View.Tests
             if (settings != null) settings.targetTexture = null;
             if (into != null) { into.Release(); Object.Destroy(into); }
             settings = null; into = null;
+            typeof(SkirmishSetup).GetProperty("Last").SetValue(null, null); // the other tests open the scene without one
         }
 
         // A finished, staffed building of this def for player 0 (direct test write).
@@ -197,6 +199,79 @@ namespace AgeOfVillages.View.Tests
             }
             Assert.IsEmpty(problems, string.Join("\n", problems));
             yield return TextPixels.AssertDrawsOnScreen("at the end of Run");
+            LogAssert.NoUnexpectedReceived();
+        }
+
+        // The screen players have, the core game's, late in a match, for the two peoples with a block of their own in the bottom
+        // bar: the bar on every tab and for every kind of building the town has, then each window with its buttons, clear of the
+        // minimap and the bar. With AOV_HOUSERULES_SHOTS=<folder> a picture of each window: core-overlap-<people>-<window>-<size>.png.
+        static readonly Vector2Int[] CoreSizes = { new Vector2Int(1366, 768), new Vector2Int(1920, 1080), new Vector2Int(2560, 1440), new Vector2Int(3440, 1440), new Vector2Int(1024, 768) };
+        static readonly string[] CorePeoples = { "hag", "glacian" };
+
+        [UnityTest, Timeout(600000)]
+        public IEnumerator NothingOverlapsOnTheCoreScreenAtFiveSizes([ValueSource(nameof(CorePeoples))] string people)
+        {
+            problems.Clear();
+            MatchLaunch.StartSkirmish(new SkirmishSetup { PlayerRace = people, RivalRace = "human", Difficulty = Difficulty.Tenderfoot });
+            yield return null;
+            yield return SimWait.SceneStarted();
+            var runner = Object.FindAnyObjectByType<MatchRunner>();
+            var hud = Object.FindAnyObjectByType<HudController>();
+            var placement = Object.FindAnyObjectByType<PlacementController>();
+            var end = Object.FindAnyObjectByType<EndScreen>();
+            var doc = hud.GetComponent<UIDocument>();
+            runner.DebugBotPlaysHuman = true; // to the end, or the town falls while it is looked at
+            runner.DebugFastForward(6000); // a bargain of the hags runs, with its longest line
+            yield return SimWait.Ticks(runner, 5);
+            Assert.AreEqual(Winner.None, runner.Match.State.Winner, "the match still runs; else the end page covers what is looked at");
+            var root = hud.Root; var s = runner.Match.State; var d = runner.Match.Defs; int me = runner.HumanPlayer;
+            var town = s.Buildings.Where(b => b.Owner == me && b.Hp > 0).GroupBy(b => b.Def).Select(g => g.First()).ToList();
+            var shop = ShopSystem.BuildingOf(s, me);
+            Assert.IsNotNull(shop, "the town has its Hero Shop by now");
+            var windows = new List<(string name, System.Action<bool> open)>
+            {
+                ("build-board", BuildBoardHud.SetOpen), ("town-board", StreamBoard.SetOpen), ("shop-panel", on => placement.Select(on ? shop.Id : 0)),
+                ("hero-panel", hud.State.SetHero), ("stats-board", AdvancedStats.Current.SetOpen), ("pause-menu", on => { if (on) end.OpenMenu(); else end.Resume(); }),
+            };
+            if (people == "hag") windows.Add(("bargain-window", on => { if (DeepRacesHud.Open != on) DeepRacesHud.Toggle(); }));
+            bool shots = !string.IsNullOrEmpty(System.Environment.GetEnvironmentVariable("AOV_HOUSERULES_SHOTS"));
+            settings = doc.panelSettings;
+            foreach (var size in CoreSizes)
+            {
+                into = new RenderTexture(size.x, size.y, 24, RenderTextureFormat.ARGB32);
+                settings.targetTexture = into;
+                string at = " at " + size.x + "x" + size.y;
+                string[] others = { "minimap", "team-column", "event-feed", "resource-dock" };
+                for (int f = 0; f < 4; f++) yield return null;
+                foreach (var tab in root.Query<Button>(className: "build-tab").Where(Shown).ToList())
+                {
+                    InfoCardControlsTest.Submit(tab);
+                    for (int f = 0; f < 3; f++) yield return null;
+                    CheckControls(root, "build-dock", others, tab.name + at);
+                }
+                foreach (var b in town)
+                {
+                    if (b == shop) continue;
+                    placement.Select(b.Id);
+                    for (int f = 0; f < 4; f++) yield return null;
+                    CheckControls(root, "build-dock", others, d.buildings[b.Def].id + at);
+                }
+                placement.Select(0);
+                foreach (var w in windows)
+                {
+                    w.open(true);
+                    yield return new WaitForSecondsRealtime(0.5f); // it comes in with a small move
+                    Check(Shown(root.Q(w.name)), w.name + " opens" + at);
+                    CheckControls(root, w.name, w.name == "pause-menu" ? new string[0] : new[] { "minimap", "build-dock" }, w.name + at);
+                    if (shots) { yield return CoreHudTest.Shot(doc, "core-overlap-" + people + "-" + w.name, size.x, size.y); settings.targetTexture = into; }
+                    w.open(false);
+                    for (int f = 0; f < 3; f++) yield return null;
+                }
+                settings.targetTexture = null;
+                yield return null;
+                into.Release(); Object.Destroy(into); into = null;
+            }
+            Assert.IsEmpty(problems, string.Join("\n", problems));
             LogAssert.NoUnexpectedReceived();
         }
 

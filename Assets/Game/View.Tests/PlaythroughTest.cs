@@ -3,11 +3,11 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
-using System.Text;
 using AgeOfVillages.Sim;
 using AgeOfVillages.Sim.Campaign;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.Profiling;
 using UnityEngine.TestTools;
 using UnityEngine.UIElements;
@@ -15,150 +15,161 @@ using UnityEngine.UIElements;
 namespace AgeOfVillages.View.Tests
 {
     /// <summary>
-    /// Overnight: the real match scene plays itself to the end (bots on both sides) while a "monkey" presses HUD buttons,
-    /// the camera tours the map, and the match is saved and loaded halfway. Any error or exception the game logs, a match
-    /// that stands still, a load that comes back wrong or a match that never ends fails the test. Run by Tools/overnight.sh;
-    /// skipped unless AOV_PLAY_OUT (a folder) is set. One match per process:
-    ///   AOV_PLAY_LAYOUT, AOV_PLAY_SEED, AOV_PLAY_RACES=orc,elf, AOV_PLAY_WEATHER, AOV_PLAY_SPEED (default 16),
-    ///   AOV_PLAY_MONKEY=0 to leave the buttons alone.
+    /// The night's runs in the real scenes, started by Tools/overnight.sh; skipped everywhere else, because they take hours.
+    /// AOV_PLAY_OUT is the folder: play.log says what was played and what was wrong with it, beside it are the pictures.
     /// </summary>
     public class PlaythroughTest
     {
         const int GiveUpTick = 26000;        // past Sundown on every family map
         const float StuckSeconds = 120f;
-        // Buttons that leave the match, change the player's settings, or send something out of the game.
-        static readonly string[] Leave = { "menu", "quit", "exit", "resign", "surrender", "restart", "again", "setting", "option", "save", "load",
-            "speed", "pause", "report", "bug", "send-", "feedback", "lan", "continue", "leave", "tutorial", "replay", "fullscreen", "volume", "quality" };
 
         static string Env(string name, string fallback) { var v = Environment.GetEnvironmentVariable(name); return string.IsNullOrEmpty(v) ? fallback : v; }
+        static int Number(string name, int fallback) { return int.Parse(Env(name, fallback.ToString(CultureInfo.InvariantCulture)), CultureInfo.InvariantCulture); }
 
-        [UnityTest, Timeout(3 * 60 * 60 * 1000)]
-        public IEnumerator AMatchPlaysItselfToTheEnd()
+        // ---------------- Core matches ----------------
+
+        readonly List<string> problems = new List<string>();
+        readonly HashSet<string> told = new HashSet<string>();
+        MatchRunner runner;
+        PlayerHands hands;
+        string log;
+
+        // The same trouble is told once a match, with where it was and what was pressed just before.
+        void Problem(string what)
+        {
+            if (!told.Add(what.Split('\n')[0]) || problems.Count >= 20) return;
+            problems.Add((runner != null && runner.Match != null ? "t" + runner.Match.State.Tick + " " : "") + what + (hands != null ? "\n      after: " + hands.Last : ""));
+        }
+
+        void Hear(string text, string stack, LogType type) { if (type != LogType.Log && type != LogType.Warning) Problem(type + ": " + text + "\n" + stack); }
+
+        /// <summary>
+        /// Core matches one after another in one process, as in a long evening: what the game does not give back adds up. A
+        /// match is played by <see cref="PlayerHands"/> at the game's own double speed; every minute of it is written down with
+        /// memory and frame times. AOV_PLAY_SEED: the first match (1); AOV_PLAY_MATCHES: how many (5); AOV_PLAY_SPEED: this
+        /// many times faster still (1), which leaves no sense in the frame times.
+        /// </summary>
+        [UnityTest, Timeout(12 * 60 * 60 * 1000)]
+        public IEnumerator CoreMatchesOneAfterAnother()
         {
             string dir = Env("AOV_PLAY_OUT", null);
             if (dir == null) Assert.Ignore("run by Tools/overnight.sh");
             Directory.CreateDirectory(dir);
-            var layout = (MapLayout)Enum.Parse(typeof(MapLayout), Env("AOV_PLAY_LAYOUT", "Badlands"));
-            int seed = int.Parse(Env("AOV_PLAY_SEED", "1"), CultureInfo.InvariantCulture);
-            var races = Env("AOV_PLAY_RACES", ",").Split(',');
-            string weather = Env("AOV_PLAY_WEATHER", "");
-            int speed = int.Parse(Env("AOV_PLAY_SPEED", "16"), CultureInfo.InvariantCulture);
-            bool monkey = Env("AOV_PLAY_MONKEY", "1") != "0";
-            string name = layout + "-s" + seed;
-
-            yield return null;
-
-            var problems = new List<string>();
-            var seen = new HashSet<string>();
-            var trail = new Queue<string>();
-            MatchRunner runner = null;
-            Application.LogCallback onLog = (text, stack, type) =>
-            {
-                if (type == LogType.Log || type == LogType.Warning) return;
-                if (!seen.Add(text.Split('\n')[0]) || problems.Count >= 20) return;
-                int at = runner != null && runner.Match != null ? runner.Match.State.Tick : -1;
-                problems.Add("t" + at + " " + type + ": " + text + "\n" + stack + "  after: " + string.Join(" | ", trail));
-            };
+            log = Path.Combine(dir, "play.log");
+            Environment.SetEnvironmentVariable("AOV_HOUSERULES_SHOTS", dir); // where CoreHudTest.Shot puts its pictures
             string rootBefore = SaveSlots.RootOverride;
-            var kept = new KeptPrefs();
-            var lastSetup = typeof(SkirmishSetup).GetProperty("Last");
-            SaveSlots.RootOverride = Path.Combine(dir, "saves-" + name); // never the player's own saves
+            var kept = new KeptPrefs(GameSettings.TutorialOfferedKey);
+            PlayerPrefs.SetInt(GameSettings.TutorialOfferedKey, 1);
+            SaveSlots.RootOverride = Path.Combine(dir, "saves");
+            FogOfWar.Force = null; Foreman.Force = null; // as the app ships, not as the other tests want it
+#if UNITY_EDITOR
+            NewPlayerSeat.SetScreenSize();
+#endif
+            if (Mouse.current == null) InputSystem.AddDevice<Mouse>();
+            InputSystem.EnableDevice(Mouse.current);
+            var input = InputSystem.settings;
+            var background = input.backgroundBehavior; var editor = input.editorInputBehaviorInPlayMode;
+            input.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+            input.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
             LogAssert.ignoreFailingMessages = true;
-            Application.logMessageReceived += onLog;
-            var report = new StringBuilder();
-            string end = "unfinished";
+            Application.logMessageReceived += Hear;
+            int bad = 0;
             try
             {
-                // The session is built in the scene's first frame from these.
-                lastSetup.GetSetMethod(true).Invoke(null, new object[] { new SkirmishSetup
+                int from = Number("AOV_PLAY_SEED", 1);
+                for (int n = from; n < from + Number("AOV_PLAY_MATCHES", 5); n++)
                 {
-                    Layout = layout, Seed = seed, PlayerRace = races[0], RivalRace = races.Length > 1 ? races[1] : "", Weather = weather,
-                } });
-                MatchRunner.StartSeed = seed;
-                yield return MatchScene.Load(layout);
-                yield return SimWait.SceneStarted();
-                runner = UnityEngine.Object.FindAnyObjectByType<MatchRunner>();
-                runner.DebugBotPlaysHuman = true;
-                runner.DebugSpeed = speed;
-                var cam = UnityEngine.Object.FindAnyObjectByType<RtsCamera>();
-                var rng = new System.Random(seed * 31 + (int)layout);
-                int lastTick = -1, presses = 0, nextShot = 600, nextSample = 0;
-                bool saved = false;
-                float movedAt = Time.realtimeSinceStartup, nextPress = 0f, nextLook = 0f, started = Time.realtimeSinceStartup;
-                var frames = new List<float>();
-                while (runner.Match.State.Winner == Winner.None && runner.Match.State.Tick < GiveUpTick)
-                {
-                    yield return null;
-                    float now = Time.realtimeSinceStartup;
-                    frames.Add(Time.unscaledDeltaTime * 1000f);
-                    var s = runner.Match.State;
-                    if (s.Tick != lastTick) { lastTick = s.Tick; movedAt = now; }
-                    else if (now - movedAt > StuckSeconds) { problems.Add("t" + s.Tick + " the match stood still for " + StuckSeconds + " s; after: " + string.Join(" | ", trail)); break; }
-                    if (runner.Paused) runner.Paused = false;
-                    if (cam != null && now >= nextLook)
-                    {
-                        nextLook = now + 1.5f;
-                        var h = s.Heroes[rng.Next(s.Heroes.Length)];
-                        Unit u = null;
-                        foreach (var x in s.Units) if (x.Id == h.UnitId) u = x;
-                        var at = u != null ? WorldSpace.FromMilli(u.Pos) : new Vector3(rng.Next(s.Map.Width), 0f, rng.Next(s.Map.Height));
-                        cam.LookAt(at, 14f + rng.Next(22));
-                    }
-                    if (monkey && now >= nextPress)
-                    {
-                        nextPress = now + 0.5f;
-                        string pressed = PressSomething(rng);
-                        if (pressed != null) { presses++; trail.Enqueue("t" + s.Tick + " " + pressed); while (trail.Count > 8) trail.Dequeue(); }
-                    }
-                    if (!saved && s.Tick >= 4800)
-                    {
-                        saved = true;
-                        int at = s.Tick; ulong sum = runner.Match.Checksum();
-                        if (!runner.Save("overnight", false)) problems.Add("t" + at + " the match could not be saved");
-                        else
-                        {
-                            runner.Load("overnight");
-                            float giveUp = now + 60f;
-                            while (runner.IsLoading && Time.realtimeSinceStartup < giveUp) yield return null;
-                            if (runner.IsLoading) { problems.Add("t" + at + " the save was still loading after 60 s"); break; }
-                            if (runner.Match.State.Tick < at) problems.Add("the save from t" + at + " came back at t" + runner.Match.State.Tick);
-                            if (runner.Match.State.Tick == at && runner.Match.Checksum() != sum) problems.Add("the save from t" + at + " came back different");
-                            movedAt = Time.realtimeSinceStartup;
-                        }
-                    }
-                    if (s.Tick >= nextSample)
-                    {
-                        nextSample = s.Tick + 3000;
-                        frames.Sort();
-                        report.Append("  t").Append(s.Tick).Append(" units ").Append(s.Units.Count).Append(" memory MB ").Append(Profiler.GetTotalAllocatedMemoryLong() >> 20)
-                              .Append(" gc MB ").Append(GC.GetTotalMemory(false) >> 20).Append(" frame ms median ").Append(frames[frames.Count / 2].ToString("0.0", CultureInfo.InvariantCulture))
-                              .Append(" worst ").Append(frames[frames.Count - 1].ToString("0", CultureInfo.InvariantCulture)).Append('\n');
-                        frames.Clear();
-                    }
-                    if (s.Tick >= nextShot) { nextShot = s.Tick + 4800; Shot(Path.Combine(dir, name + "-t" + s.Tick.ToString("00000") + ".png")); }
+                    yield return PlayMatch(n);
+                    if (problems.Count > 0) bad++;
                 }
-                var f = runner.Match.State;
-                end = f.Winner + " at t" + f.Tick + " (" + (f.Tick / 600) + " min), " + presses + " presses, " + (int)(Time.realtimeSinceStartup - started) + " s";
-                if (f.Winner == Winner.None && f.Tick >= GiveUpTick) problems.Add("no winner by t" + GiveUpTick);
-                // The end screen comes up (a Town Hall is seen to fall first) and the game goes on drawing.
-                yield return new WaitForSecondsRealtime(3.5f);
-                for (int i = 0; i < 120; i++) yield return null;
-                Shot(Path.Combine(dir, name + "-end.png"));
             }
             finally
             {
-                Application.logMessageReceived -= onLog;
+                Application.logMessageReceived -= Hear;
                 LogAssert.ignoreFailingMessages = false;
+                input.backgroundBehavior = background; input.editorInputBehaviorInPlayMode = editor;
+                FogOfWar.Force = false; Foreman.Force = false;
                 SaveSlots.RootOverride = rootBefore;
                 kept.Dispose();
-                MatchRunner.StartSeed = null;
-                lastSetup.GetSetMethod(true).Invoke(null, new object[] { null });
-                string line = "[play] " + (problems.Count == 0 ? "ok   " : "FAIL ") + name + " races " + string.Join("/", races) + " weather " + (weather == "" ? "none" : weather) + ": " + end + "\n"
-                    + report + (problems.Count == 0 ? "" : "  " + string.Join("\n  ", problems) + "\n");
-                File.AppendAllText(Path.Combine(dir, "play.log"), line);
             }
-            if (problems.Count > 0) Assert.Fail(problems.Count + " problems in " + name + ":\n" + string.Join("\n", problems));
+            Assert.AreEqual(0, bad, "matches with something wrong; see " + log);
         }
+
+        // Match n of the list that the rules' long tests play (SoakTests.Core): every map, people and level in turn.
+        static SkirmishSetup Core(int n)
+        {
+            var d = DefsLoader.Load();
+            var maps = MapCatalog.Picker(d); var races = d.races.races;
+            var map = maps[n % maps.Count];
+            return new SkirmishSetup
+            {
+                Layout = map, Seed = n, Weather = MapCatalog.Weather(d, map), Difficulty = (Difficulty)(n / races.Count % 3),
+                PlayerRace = races[n % races.Count].id, RivalRace = races[(n + 1 + n / races.Count) % races.Count].id,
+            };
+        }
+
+        IEnumerator PlayMatch(int n)
+        {
+            problems.Clear(); told.Clear(); runner = null; hands = null;
+            var setup = Core(n);
+            string name = "match-" + n, what = name + " " + setup.Layout + ", " + setup.PlayerRace + " against " + setup.RivalRace + ", " + setup.Difficulty;
+            float started = Time.realtimeSinceStartup;
+            var old = UnityEngine.Object.FindAnyObjectByType<MatchRunner>(); // another test's match, which the scene takes away in a moment
+            MatchLaunch.StartSkirmish(setup);
+            yield return Wait(() => { runner = UnityEngine.Object.FindAnyObjectByType<MatchRunner>(); return runner != null && runner != old && runner.Match != null; }, "no match started");
+            if (problems.Count > 0) { Tell("FAIL " + what + ": no match started"); yield break; }
+            if (!AgeOfVillages.Sim.Stream.On(runner.Match.State)) Problem("this is not the core game");
+            yield return null;
+            var doc = UnityEngine.Object.FindAnyObjectByType<HudController>().GetComponent<UIDocument>();
+            hands = new PlayerHands(runner, n, Number("AOV_PLAY_SPEED", 1), Problem);
+            runner.StartCoroutine(hands.Play());
+
+            int lastTick = -1, minute = 0;
+            float movedAt = Time.realtimeSinceStartup;
+            var frames = new List<float>();
+            while (runner.Match.State.Winner == Winner.None && runner.Match.State.Tick < GiveUpTick)
+            {
+                yield return null;
+                frames.Add(Time.unscaledDeltaTime * 1000f);
+                var s = runner.Match.State;
+                if (s.Tick != lastTick) { lastTick = s.Tick; movedAt = Time.realtimeSinceStartup; }
+                else if (Time.realtimeSinceStartup - movedAt > StuckSeconds) { Problem("the match stood still for " + StuckSeconds + " s" + (runner.Paused ? ", paused" : "")); break; }
+                if (s.Tick < (minute + 1) * 600) continue;
+                minute++;
+                frames.Sort();
+                File.AppendAllText(log, "  " + name + " minute " + minute + ": " + s.Units.Count + " units, " + s.Buildings.Count + " buildings, " + Memory() + ", frame ms "
+                    + Ms(frames, 0.5f) + ", one in a hundred " + Ms(frames, 0.99f) + ", worst " + Ms(frames, 1f) + ", " + hands.Presses + " presses\n");
+                if (minute % 4 == 0) yield return CoreHudTest.Shot(doc, name + "-minute-" + minute, 1366, 768);
+                frames.Clear();
+            }
+
+            var f = runner.Match.State;
+            if (f.Winner == Winner.None) Problem("no winner by t" + f.Tick);
+            string did = hands.Report();
+            // The end screen (a Town Hall is seen to fall first), and by its button back to the menu.
+            yield return Wait(() => f.Winner == Winner.None || HudOverlapTest.Shown(doc.rootVisualElement.Q("end-menu")), "the end screen did not come up");
+            yield return CoreHudTest.Shot(doc, name + "-end", 1366, 768);
+            if (f.Winner == Winner.None) MatchLaunch.ToMenu(); else CoreHudTest.Click(doc.rootVisualElement.Q<Button>("end-menu"));
+            yield return Wait(() => UnityEngine.Object.FindAnyObjectByType<MainMenu>() != null, "the menu did not come back");
+            yield return Resources.UnloadUnusedAssets();
+            GC.Collect();
+            Tell((problems.Count == 0 ? "ok   " : "FAIL ") + what + ": " + f.Winner + " at t" + f.Tick + ", " + (int)(Time.realtimeSinceStartup - started) + " s; " + did
+                + "; graphics " + GraphicsQuality.Applied + "; back in the menu " + Memory() + "\n" + string.Concat(problems.ConvertAll(p => "    " + p + "\n")));
+        }
+
+        void Tell(string line) { File.AppendAllText(log, "[play] " + line.TrimEnd('\n') + "\n"); }
+
+        IEnumerator Wait(Func<bool> done, string otherwise)
+        {
+            float giveUp = Time.realtimeSinceStartup + StuckSeconds;
+            while (!done()) { if (Time.realtimeSinceStartup > giveUp) { Problem(otherwise); yield break; } yield return null; }
+        }
+
+        static string Memory() { return "memory " + (Profiler.GetTotalAllocatedMemoryLong() >> 20) + " MB, " + (GC.GetTotalMemory(false) >> 20) + " of it managed"; }
+
+        static string Ms(List<float> sorted, float part) { return sorted[(int)((sorted.Count - 1) * part)].ToString("0.0", CultureInfo.InvariantCulture); }
+
+        // ---------------- A campaign ----------------
 
         /// <summary>
         /// A whole campaign on the real screen: turns by the auto-player, every few turns a battle fought for real in the
@@ -330,58 +341,6 @@ namespace AgeOfVillages.View.Tests
             for (int i = 0; i < 30; i++) yield return null;
             CampaignBattle.Finish(runner.Match.State.Winner, runner.HumanPlayer, runner.Seed);
             yield return null;
-        }
-
-        // Presses one visible, enabled button of any open document, as a keyboard submit. Null when there was none.
-        static string PressSomething(System.Random rng)
-        {
-            var all = new List<Button>();
-            foreach (var doc in UnityEngine.Object.FindObjectsByType<UIDocument>(FindObjectsSortMode.None))
-            {
-                if (doc.rootVisualElement == null) continue;
-                doc.rootVisualElement.Query<Button>().ForEach(b => { if (Shown(b) && b.enabledInHierarchy && !Leaves(b)) all.Add(b); });
-            }
-            if (all.Count == 0) return null;
-            var pick = all[rng.Next(all.Count)];
-            string what = string.IsNullOrEmpty(pick.name) ? "\"" + pick.text + "\"" : pick.name;
-            using (var e = NavigationSubmitEvent.GetPooled()) { e.target = pick; pick.SendEvent(e); }
-            return what;
-        }
-
-        static bool Shown(VisualElement e)
-        {
-            if (e.panel == null || e.worldBound.width < 1f || e.worldBound.height < 1f) return false;
-            for (var p = e; p != null; p = p.parent)
-                if (p.resolvedStyle.display == DisplayStyle.None || p.resolvedStyle.visibility == Visibility.Hidden) return false;
-            return true;
-        }
-
-        static bool Leaves(Button b)
-        {
-            for (VisualElement p = b; p != null; p = p.parent)
-            {
-                string n = (p.name ?? "").ToLowerInvariant();
-                foreach (var w in Leave) if (n.Contains(w)) return true;
-            }
-            string t = (b.text ?? "").ToLowerInvariant();
-            foreach (var w in Leave) if (t.Contains(w)) return true;
-            return false;
-        }
-
-        // The world as the game camera sees it (the HUD is checked by its own tests).
-        static void Shot(string path)
-        {
-            var cam = Camera.main;
-            if (cam == null) return;
-            var rt = new RenderTexture(1280, 720, 24, RenderTextureFormat.ARGB32);
-            var before = cam.targetTexture; var active = RenderTexture.active;
-            cam.targetTexture = rt; cam.Render(); cam.targetTexture = before;
-            RenderTexture.active = rt;
-            var t = new Texture2D(rt.width, rt.height, TextureFormat.RGB24, false);
-            t.ReadPixels(new Rect(0, 0, rt.width, rt.height), 0, 0); t.Apply();
-            RenderTexture.active = active;
-            File.WriteAllBytes(path, t.EncodeToPNG());
-            UnityEngine.Object.Destroy(t); rt.Release(); UnityEngine.Object.Destroy(rt);
         }
     }
 }

@@ -230,6 +230,7 @@ namespace AgeOfVillages.Sim.Tests
             Assert.IsTrue(MarketSystem.Live(m.State, m.Defs));
             TestWorld.Give(m, 0, 0, 0, 1000);
             int first = MarketSystem.BuyPrice(m.State, m.Defs, 0, Resource.Wood);
+            int bulk = MarketSystem.BuyPrice(m.State, m.Defs, 0, Resource.Wood, mr.bulkLots);
             Assert.AreEqual(mr.buyWoodGold, first, "the base price before any trade");
             for (int i = 0; i < mr.bulkLots; i++) Trade(m, market, Resource.Gold, Resource.Wood); // one bulk click, one tick, no cooldown
             m.Tick();
@@ -237,6 +238,7 @@ namespace AgeOfVillages.Sim.Tests
             long paid = 0, pressure = 0;
             for (int i = 0; i < mr.bulkLots; i++) { paid += (mr.buyWoodGold * (10000 + pressure) + 5000) / 10000; pressure += mr.stepPercent * 100; }
             Assert.AreEqual(1_000_000 - paid * 1000, P(m).Gold, "each lot a step dearer than the last");
+            Assert.AreEqual(paid, bulk, "the price said for five lots is what they cost");
             Assert.Greater(MarketSystem.BuyPrice(m.State, m.Defs, 0, Resource.Wood), first);
             Assert.AreEqual(mr.buyFoodGold, MarketSystem.BuyPrice(m.State, m.Defs, 0, Resource.Food), "food keeps its own price");
             Assert.AreEqual(mr.buyWoodGold, MarketSystem.BuyPrice(m.State, m.Defs, 1, Resource.Wood), "the other town's price is its own");

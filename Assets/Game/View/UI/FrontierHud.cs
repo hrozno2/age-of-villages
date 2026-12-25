@@ -179,7 +179,7 @@ namespace AgeOfVillages.View
             int slot = OpenSlot(s, d, me), struck = 0;
             for (int e = 1; e <= WheelSystem.Events; e++) if (WheelSystem.Struck(s, d, e)) struck |= 1 << e;
             if (Same(st.Event, st.Event > 0 ? HudArt.Seconds(st.EndTick - s.Tick) : -1, slot, struck)) return;
-            string t = st.Event > 0 ? WheelSystem.Words(d, st.Event).name + " " + Clock(st.EndTick - s.Tick) : "waits on the Thunderbird";
+            string t = st.Event > 0 ? WheelSystem.Words(d, st.Event).name + " " + Clock(st.EndTick - s.Tick) : "waits on the great monster";
             state.text = t;
             state.style.color = st.Event > 0 ? HudArt.Noon : HudArt.Cream;
             ask.text = slot >= 0 ? "strike one out:" : "";
@@ -268,7 +268,9 @@ namespace AgeOfVillages.View
                 c.Title = r.name;
                 c.Effects.Add("Every " + Clock(r.intervalTicks) + " a freight runs one trail from hall to hall, " + HudArt.Seconds(r.warningTicks) + " s after the whistle");
                 c.Effects.Add("Whoever stands on the rails outside the towns takes " + d.train.damageFlat + " + " + d.train.damagePercent + "% of its health, once; heroes step aside if nothing holds them");
-                c.Effects.Add("It takes the " + Lane(s, Mathf.Min(r.lane, s.Map.Lanes.Length - 1)) + " unless a " + r.switchHouse.building.name + " sends it elsewhere. The last throw before the whistle counts");
+                string takes = "It takes the " + Lane(s, Mathf.Min(r.lane, s.Map.Lanes.Length - 1));
+                if (Stream.On(s)) { c.Effects.Add(takes); return c; } // the core game has no Switch House
+                c.Effects.Add(takes + " unless a " + r.switchHouse.building.name + " sends it elsewhere. The last throw before the whistle counts");
                 c.Effects.Add("Throw: " + r.switchHouse.costGold + " gold, once every " + Clock(r.switchHouse.cooldownTicks) + ". Your own fighters, warned, take " + r.throwerPercent + "% of it");
                 if (FrontierSystem.Count(s, runner.HumanPlayer, FrontierSystem.SwitchDef(s, d), true) == 0) c.Needs.Add("Build a " + r.switchHouse.building.name + " by the rails in town (Support tab)");
             }
@@ -276,13 +278,13 @@ namespace AgeOfVillages.View
             {
                 var r = f.wheel;
                 c.Title = r.name;
-                c.Effects.Add("Each time the Thunderbird falls the Wheel lands on one of these, for both towns alike:");
+                c.Effects.Add("Each time the great monster falls the Wheel lands on one of these, for both towns alike:");
                 for (int e = 1; e <= WheelSystem.Events; e++)
                 {
                     var w = WheelSystem.Words(d, e);
                     c.Effects.Add(w.name + (WheelSystem.Struck(s, d, e) ? " (struck out)" : "") + ": " + w.text);
                 }
-                c.Hint = "A " + r.croupier.building.name + " (Support tab, " + r.croupier.cap + " at most) strikes one event out while it stands";
+                if (!Stream.On(s)) c.Hint = "A " + r.croupier.building.name + " (Support tab, " + r.croupier.cap + " at most) strikes one event out while it stands"; // the core game has none
             }
             else
             {

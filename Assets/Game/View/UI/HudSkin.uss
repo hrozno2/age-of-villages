@@ -398,14 +398,9 @@
 .end-screen.victory .end-card__title { color: var(--sage-dark); }
 .end-screen.defeat .end-card__title { color: var(--blood); }
 .end-card__subtitle { font-size: var(--size-label); color: var(--paper-ink-dim); }
-.end-card__length { font-size: var(--size-body); color: var(--paper-ink-dim); letter-spacing: 1px; }
 /* Five buttons fit one row of the widest card; on a narrow screen they wrap, centred, and never leave the card. */
 .end-card__buttons { margin-top: var(--space-2); flex-wrap: wrap; justify-content: center; }
 .end-card__buttons > .menu-button { min-width: 150px; padding-left: 14px; padding-right: 14px; }
-
-/* The better side of a row is a sage chip as well as green ink, so it reads without the colour. */
-.end-summary__value.end-summary__value--good { color: var(--sage-dark); background-color: rgba(63, 90, 46, 0.2); border-radius: var(--radius-sm); }
-.end-summary__value.end-summary__value--bad { color: var(--blood); }
 
 .pause-card { min-width: 320px; padding: 22px 36px 22px 36px; }
 .pause-card__title { font-size: 40px; letter-spacing: 0; color: var(--paper-ink); }
@@ -433,8 +428,6 @@
 /* The Town plan toggle sits on the tab row: no taller than the tabs, so it never reaches the cards below. */
 #build-bar .town-plan-toggle { top: 4px; height: 21px; padding-top: 0; padding-bottom: 0; }
 #build-bar .town-plan-toggle Label { font-size: 13px; padding: 0; margin-top: 0; margin-bottom: 0; }
-/* Narrow layouts (4:3 and below) drop the income beside each stock: the stocks and the notice chips keep their room. */
-.hud--narrow .stat__income, .hud--narrow .stat__pop { display: none; }
 
 /* ================= Visual-quality pass =================
    Depth and contrast on what is read at a glance; nothing here changes a box that the layout tests measure. */
@@ -442,7 +435,6 @@
 /* Numbers that matter: the stocks, the clock, the kills, the wave timer. The font's digits share one width, so a
    number counts without shifting; each stock keeps room for three digits so its neighbours hold still too. */
 #resource-bar .stat__value { min-width: 32px; text-shadow: 0 1px 0 rgba(0, 0, 0, 0.85); }
-.hud--narrow #resource-bar .stat__value { min-width: 0; }
 /* The clock and the wave timer carry Theme.uss's "num" (bright, bold, a hard edge). */
 .score-count__value { color: var(--text-bright); text-shadow: 0 1px 0 rgba(0, 0, 0, 0.75); }
 .sb-gold { -unity-font-style: bold; }
@@ -507,4 +499,4 @@
 /* Pause: the settings rows as ledger lines on the paper. */
 .pause-card .settings__key { color: var(--paper-ink); }
 .pause-card .settings__value { color: var(--paper-ink); }
-.end-card__subtitle, .end-card__length { -unity-text-align: middle-center; }
+.end-card__subtitle { -unity-text-align: middle-center; }

@@ -17,7 +17,7 @@
     {
       "id": "tinkerer",
       "role": "Mage - lightning",
-      "fights": "Fragile, but Chain lightning jumps between three foes; deadliest on a crowded lane.",
+      "fights": "Fragile, but Chain lightning jumps between three foes; deadliest on a crowded trail.",
       "town": "Build a Tesla Workshop early: the Telegraph Key and Lightning Coil come from there. A Range adds the spyglass.",
       "enemy": "Their Tinkerer melts packed waves: spread out and go for the thin coat."
     },
@@ -31,7 +31,7 @@
     {
       "id": "outlaw",
       "role": "Roamer - ambusher",
-      "fights": "Rides between the lanes and jumps the back line; Ambush hits a lone target very hard.",
+      "fights": "Rides between the trails and jumps the back line; Ambush hits a lone target very hard.",
       "town": "Horses make the Outlaw: a Stable unlocks spurs and saddles. Smithy weapons come next.",
       "enemy": "Their Outlaw picks off stragglers: keep your fragile heroes next to a friend."
     },
@@ -46,7 +46,7 @@
       "id": "sapper",
       "role": "Siege - powder keg",
       "fights": "Walks up to a tower and leaves a Powder keg under it; slow in a brawl, terrible for buildings.",
-      "town": "Powder needs no workshop, so Blasting Caps can go on the shelf at once; Gunslingers on its lane hit structures beside it.",
+      "town": "Powder needs no workshop, so Blasting Caps can go on the shelf at once; Gunslingers on its trail hit structures beside it.",
       "enemy": "Their Sapper is after your towers, not your heroes: meet it before the keg goes down."
     },
     {
@@ -60,7 +60,7 @@
   "fallback": {
     "id": "",
     "role": "Hero",
-    "fights": "Fights the lanes on its own judgement, like every hero in the posse.",
+    "fights": "Fights on the trails on its own judgement, like every hero in the posse.",
     "town": "Read its wish list in the hero panel and make what it asks for at the Hero Shop.",
     "enemy": "Watch what it buys: the enemy town is arming it too."
   },
@@ -70,7 +70,7 @@
       "title": "Badlands",
       "line": "Three trails across the badlands between two towns, five heroes a side.",
       "special": [
-        "3 lanes",
+        "3 trails",
         "5 heroes a side",
         "Camps in the scrub",
         "Town walls"
@@ -91,8 +91,8 @@
       "title": "One Lane",
       "line": "One road, two towns, nowhere to hide: a short duel.",
       "special": [
-        "1 lane",
-        "Lane towers",
+        "1 trail",
+        "Trail towers",
         "1 hero a side"
       ]
     }

@@ -8,6 +8,7 @@ set -euo pipefail
 repo="hrozno2/age-of-villages"; ref="${1:?branch}"; shift; filter="" parts="" set="" out=""
 while [ $# -gt 0 ]; do case "$1" in --filter) filter="$2" ;; --parts) parts="$2" ;; --set) set="$2" ;; --out) out="$2" ;; *) echo "unknown $1"; exit 2 ;; esac; shift 2; done
 [ -n "$parts" ] || case "$filter|$set" in "|"*|*_SEEDS=*) parts=4 ;; *) parts=1 ;; esac
+[ "$parts" -le 4 ] || { echo "4 machines instead of $parts: one run on 16 of the 20 made all others wait an hour"; parts=4; }
 # GitHub turns calls away when many lanes ask at once: ask again, more slowly each time.
 ask() { local wait=60 answer; for _ in 1 2 3 4 5 6 7 8; do answer="$("$@" 2>/dev/null)" && { printf '%s' "$answer"; return 0; }; sleep "$wait"; wait=$((wait < 300 ? wait * 2 : 300)); done; return 1; }
 sha="$(git ls-remote "https://github.com/$repo.git" "$ref" | head -1 | cut -c1-40)"

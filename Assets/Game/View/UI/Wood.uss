@@ -144,17 +144,6 @@
 .end-screen.victory .wood-panel .end-card__title { color: var(--w-good); }
 .end-screen.defeat .wood-panel .end-card__title { color: var(--w-bad); }
 .wood-panel .end-card__subtitle { font-size: 16px; color: var(--w-text); -unity-font-style: normal; }
-.wood-panel .end-card__length { font-size: 14px; color: var(--w-text); letter-spacing: 0; margin-bottom: 12px; }
-.wood-panel .end-summary { width: 640px; padding: 12px 16px; margin: 0 0 12px 0; background-color: rgba(0, 0, 0, 0.3); border-width: 0; border-radius: 3px; }
-.wood-panel .end-summary__head { font-size: 16px; color: var(--w-text); -unity-text-align: middle-left; }
-.wood-panel .end-summary__line { font-size: 14px; color: var(--w-dim); }
-.wood-panel .end-summary__table { border-color: var(--w-line); }
-.wood-panel .end-summary__row { border-color: rgba(107, 71, 38, 0.45); }
-.wood-panel .end-summary__name { color: var(--w-dim); }
-.wood-panel .end-summary__value { color: var(--w-text); }
-.wood-panel .end-summary__row--head .end-summary__value { color: var(--w-dim); }
-.wood-panel .end-summary__value.end-summary__value--good { color: var(--w-good); background-color: rgba(0, 0, 0, 0); }
-.wood-panel .end-summary__value.end-summary__value--bad { color: var(--w-bad); }
 .wood-panel .end-card__buttons > .menu-button { min-width: 0; padding: 8px 18px; white-space: nowrap; flex-shrink: 0; }
 
 .pause-card.wood-panel { min-width: 320px; padding: 26px 34px; }

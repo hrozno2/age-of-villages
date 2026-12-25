@@ -13,11 +13,7 @@ namespace AgeOfVillages.Sim
             for (int p = 0; p < n; p++)
             {
                 at.Gold[p] = s.Players[p].Gold / 1000;
-                for (int q = 0; q < n; q++)
-                {
-                    var foe = Sides.Hostile(s, p, q) ? MatchStats.Of(s, q) : null;
-                    if (foe != null) at.Kills[p] += foe.HeroDeaths;
-                }
+                for (int q = 0; q < n; q++) if (Sides.Hostile(s, p, q)) at.Kills[p] += MatchRecap.Fallen(s, q);
             }
             foreach (var b in s.Buildings)
                 if (b.Owner >= 0 && b.Owner < n && b.Hp > 0 && (d.buildings[b.Def].laneTier == 1 || d.buildings[b.Def].laneTier == 2)) at.Towers[b.Owner]++;
