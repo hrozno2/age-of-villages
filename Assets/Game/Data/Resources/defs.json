@@ -1082,7 +1082,7 @@
     "defendNearest": 2,
     "pressureTownTiles": 16,
     "pressureHeroWeight": 4,
-    "pressureCreepWeight": 0,
+    "pressureCreepWeight": 1,
     "pressureTownWeight": 8,
     "pressureLevelGap": 0,
     "pressureLanesDown": 0,
