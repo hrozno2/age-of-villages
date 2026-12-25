@@ -28,8 +28,6 @@ namespace AgeOfVillages.Sim
         public int rewardPercent;
         /// <summary>Percent more health and damage of a building's soldiers for each level above its first.</summary>
         public int levelPercent;
-        /// <summary>How near (milli-tiles) soldiers must stand to a fallen tower to count for whose spot it is (see Stream.WonSpot).</summary>
-        public int spotReach;
         /// <summary>How many of a town's first soldiers a campaign's bonus makes stronger (see CampaignMatchHook).</summary>
         public int firstSoldiers;
         /// <summary>Everything onto one trail: how long, and the wait from its start to the next.</summary>
@@ -63,6 +61,8 @@ namespace AgeOfVillages.Sim
         public int brokenWallTicks, towerCap, structurePercent;
         /// <summary>The bot buys its Town Wall from this tick on.</summary>
         public int botWallTicks;
+        /// <summary>Throw-away: which of the rival's new rules are off (1 home, 2 towers, 4 wall, 8 workshops, 16 camps, 32 at most four turned towers).</summary>
+        public int zz;
         /// <summary>Soldier buildings and workshops: at most kindCap of each, and each further copy copyPercent dearer than the one before.</summary>
         public int kindCap, copyPercent;
         /// <summary>Heroes: how far and how much their shots hit the soldiers round the target, the percent their abilities do more, and how near a hero leads soldiers and by how much.</summary>
@@ -439,25 +439,21 @@ namespace AgeOfVillages.Sim
         }
 
         /// <summary>
-        /// Take a tower and the spot is yours, until more enemy soldiers than yours stand on it: your soldiers for that trail
-        /// start there. The spot is where the last enemy tower of the trail fell; false with none, or while it is lost.
+        /// The own tower the player's soldiers for this trail start from; null: their building in town. Each enemy tower down
+        /// on the trail moves the start one own tower forward, at most to the outer one; where that one has fallen, the next behind it.
         /// </summary>
-        public static bool WonSpot(MatchState s, GameDefs d, int player, int lane, out TilePos spot)
+        public static Building StartTower(MatchState s, GameDefs d, int player, int lane)
         {
-            spot = default(TilePos);
-            int down = FallenTowers(s, d, player, lane);
-            bool fell = false;
-            foreach (var t in s.Map.LaneTowers) if (t.Lane == lane && t.Tier == down && Sides.Hostile(s, t.Owner, player)) { spot = Middle(s, d, t.Owner, t.Origin, 2, 2); fell = true; }
-            if (!fell) return false;
-            var at = Geo.TileCenter(spot);
-            long reach = d.houseRules.stream.spotReach;
-            int more = 0; // enemy soldiers there beyond the player's own
-            foreach (var u in s.Units)
+            int down = FallenTowers(s, d, player, lane), farthest = 0;
+            Building start = null;
+            foreach (var b in s.Buildings)
             {
-                if (u.IsHero || u.Hp <= 0 || u.Owner == Camps.Neutral || Geo.DistSq(u.Pos, at) > reach * reach) continue;
-                if (u.Owner == player) more--; else if (Sides.Hostile(s, u.Owner, player)) more++;
+                int tier = d.buildings[b.Def].laneTier, place = 0; // 1: the tower next to the town (the higher tier), 2: the one before it
+                if (b.Owner != player || b.Lane != lane || b.Hp <= 0 || (tier != 1 && tier != 2)) continue;
+                foreach (var t in s.Map.LaneTowers) if (t.Owner == player && t.Lane == lane && t.Tier >= tier) place++;
+                if (place <= down && place > farthest) { start = b; farthest = place; }
             }
-            return more <= 0;
+            return start;
         }
 
         /// <summary>Whether the building sends soldiers now: finished, staffed, and powered if it needs that.</summary>
@@ -487,13 +483,13 @@ namespace AgeOfVillages.Sim
 
         /// <summary>
         /// A soldier of this kind down this trail, as strong as the building makes it; null with no room. It comes out of the
-        /// building's door, or from the spot the town has won on this trail, or stands where at says; several at once keep off
+        /// building's door, or up beside the tower this trail starts from, or stands where at says; several at once keep off
         /// each other's tiles (taken).
         /// </summary>
         public static Unit Field(MatchState s, GameDefs d, Building b, int lane, int unit, TilePos? at = null, List<TilePos> taken = null)
         {
             taken = taken ?? new List<TilePos>();
-            var from = at ?? (WonSpot(s, d, b.Owner, lane, out var spot) ? spot : Door(s, d, b));
+            var from = at ?? Door(s, d, StartTower(s, d, b.Owner, lane) ?? b);
             if (!WaveSystem.FreeTileNear(s, d, b.Owner, lane, from, taken, out var tile)) return null;
             taken.Add(tile);
             // A place in the old board's shape, so heroes' bonds and the lanes' formations know the soldier's row and trail.
@@ -578,6 +574,28 @@ namespace AgeOfVillages.Sim
         }
 
         // The trail where the enemy has the most soldiers near the bot's own next tower, if that is more than its own there; -1 for none.
+        static int ZzPushed(MatchState s, GameDefs d, int player)
+        {
+            int best = -1, bestGap = 0;
+            long near = 16L * Geo.Tile * 16L * Geo.Tile;
+            for (int lane = 0; lane < Lanes.Count(s.Map); lane++)
+            {
+                Building own = null;
+                foreach (var b in s.Buildings) if (b.Owner == player && b.Lane == lane && b.Hp > 0 && d.buildings[b.Def].laneTier > 0 && (own == null || d.buildings[b.Def].laneTier < d.buildings[own.Def].laneTier)) own = b;
+                if (own == null) continue;
+                var at = Geo.TileCenter(own.Origin);
+                int theirs = 0, ours = 0;
+                foreach (var u in s.Units)
+                {
+                    if (u.IsHero || u.Hp <= 0 || u.Owner == Camps.Neutral || Geo.DistSq(u.Pos, at) > near) continue;
+                    if (u.Owner == player) ours++; else if (Sides.Hostile(s, u.Owner, player)) theirs++;
+                }
+                if (theirs - ours > bestGap + 4) { best = lane; bestGap = theirs - ours; }
+            }
+            return best;
+        }
+
+        // The trail where the enemy has the most soldiers near the bot's own next tower, if that is more than its own there; -1 for none.
         // At a trail's last tower, or at the hall with none left (home), one more is enough and comes first; elsewhere it takes five.
         static int Pushed(MatchState s, GameDefs d, int player, out bool home)
         {
@@ -656,7 +674,7 @@ namespace AgeOfVillages.Sim
             {
                 int lanes = Lanes.Count(s.Map), main = (s.Tick / 1800 + player) % lanes, n = 0;
                 for (int lane = 0; lane < lanes; lane++) if (FallenTowers(s, d, player, lane) > FallenTowers(s, d, player, main)) main = lane;
-                int pushed = Pushed(s, d, player, out home); // a trail where the enemy pushes comes first; at its last tower or the hall it gets everybody
+                int pushed; if ((d.houseRules.stream.zz & 1) != 0) { pushed = ZzPushed(s, d, player); home = false; } else pushed = Pushed(s, d, player, out home); // a trail where the enemy pushes comes first; at its last tower or the hall it gets everybody
                 if (pushed >= 0) main = pushed;
                 foreach (var post in s.HouseRules.Posts)
                 {
@@ -671,7 +689,17 @@ namespace AgeOfVillages.Sim
             // Spare gold and wood become stronger soldiers: a soldier building's level, with none to raise a workshop's.
             bool Can(Building b) { return TownTech.CheckLevel(s, d, player, b.Id) == TechResult.Ok; }
             var raise = s.Buildings.Find(b => Trains(d, b.Def) && Can(b)) ?? s.Buildings.Find(b => d.houseRules.stream.workshops.Exists(w => w.id == d.buildings[b.Def].id) && Can(b));
-            if (raise != null) output.Add(new BuyLevel { Player = player, BuildingId = raise.Id });
+            if ((d.houseRules.stream.zz & 8) != 0)
+            {
+                foreach (var post in s.HouseRules.Posts)
+                {
+                    var b = TownTech.Find(s, post.Building);
+                    if (b == null || b.Owner != player || TownTech.CheckLevel(s, d, player, b.Id) != TechResult.Ok) continue;
+                    output.Add(new BuyLevel { Player = player, BuildingId = b.Id });
+                    break;
+                }
+            }
+            else if (raise != null) output.Add(new BuyLevel { Player = player, BuildingId = raise.Id });
             if (home || s.Tick < d.houseRules.stream.botAllFromTick || s.HouseRules.AllWait[player] > 0) return;
             int best = WeakTrail(s, d, player);
             if (best >= 0) output.Add(new SendAll { Player = player, Lane = best });

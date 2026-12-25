@@ -301,7 +301,7 @@ namespace AgeOfVillages.Sim
         void ResolveFocus(MatchState s, GameDefs d)
         {
             focusResolved = true;
-            if (Stream.On(s)) { order = d.houseRules.stream.botOrder.FindAll(id => !Gathering.IsCamp(d, DefIndex.Building(d, id))).ToArray(); return; } // camps come from BotGathering, where people are free
+            if (Stream.On(s)) { order = d.houseRules.stream.botOrder.FindAll(id => (d.houseRules.stream.zz & 16) != 0 || !Gathering.IsCamp(d, DefIndex.Building(d, id))).ToArray(); return; } // camps come from BotGathering, where people are free
             string id = Focus;
             if (id == null)
             {
@@ -358,7 +358,7 @@ namespace AgeOfVillages.Sim
             if (Stream.On(s)) wanted = PopulationSystem.FoodEatenPerMinute(p, d);
             bool shortOfFood = EconomySystem.OutputPerMinute(s, d, player, "Food") < wanted;
             if (shortOfFood && farm >= 0 && !Stream.On(s) && FoodBuildingsStaffed(s, d) && MaySite(s, farm)) return farm; // the core game feeds itself from its Homesteads; its farm is in the order
-            bool noHouse = shortOfFood || (Stream.On(s) && BotGathering.Idle(s, d, player) >= d.gather.botFreeWorkers); // the core game: nor while people stand idle
+            bool noHouse = shortOfFood || (Stream.On(s) && (d.houseRules.stream.zz & 16) == 0 && BotGathering.Idle(s, d, player) >= d.gather.botFreeWorkers); // the core game: nor while people stand idle
             if (!noHouse && p.Population >= p.PopulationCap && house >= 0 && MaySite(s, house)) return house;
 
             fromOrder = true;

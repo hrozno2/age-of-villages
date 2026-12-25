@@ -31,8 +31,7 @@ namespace AgeOfVillages.View
         Match boundTo;
         int shownTick, seenEvents;
         int sigRush, sigBounty, sigTime, sigFree;
-        bool[] spotSaid; // the core game: which spots the log last said are won, by seat * trails + trail
-        int[] spotSince; // and since when each is otherwise
+        int[] starts; // the core game: where each trail's soldiers started when last looked at (see Place), by seat * trails + trail
 
         public void Build(VisualElement root, MatchRunner matchRunner)
         {
@@ -87,7 +86,7 @@ namespace AgeOfVillages.View
             var st = s.HouseRules;
             int me = runner.HumanPlayer;
             Announce(m);
-            SpotNews(s, m.Defs, me);
+            StartNews(s, m.Defs, me);
             bool changed = false;
             if (HouseRules.On(s, HouseRule.GoldRush))
             {
@@ -121,22 +120,24 @@ namespace AgeOfVillages.View
             if (changed) LastLine = rush.text + "|" + bounty.text + "|" + guard.text + "|" + (sigFree > 0 ? free.text : "") + "|" + eclipse.text;
         }
 
-        // The core game: one line when a side has held the spot of a fallen tower for five seconds, one when it has lost it as long.
-        void SpotNews(MatchState s, GameDefs d, int me)
+        // The core game: one line when the soldiers of a trail start somewhere else than before.
+        void StartNews(MatchState s, GameDefs d, int me)
         {
-            if (!Stream.On(s) || s.Tick % 10 != 0) return;
             int lanes = Lanes.Count(s.Map);
-            for (int i = 0; i < spotSaid.Length; i++)
+            for (int i = 0; Stream.On(s) && i < starts.Length; i++)
             {
-                int side = i / lanes;
-                bool held = Stream.WonSpot(s, d, side, i % lanes, out _);
-                if (held == spotSaid[i]) { spotSince[i] = s.Tick; continue; }
-                if (s.Tick - spotSince[i] < 50) continue;
-                spotSaid[i] = held;
-                string who = side == me ? "Your" : "Their", trail = StreamActions.LaneName(i % lanes);
-                Post(side, held ? (side == me ? "Spot won" : "They hold your tower's spot") : (side == me ? "Spot lost" : "Spot won back"), who + " soldiers for the " + trail + (held ? " start there now" : " start at home again"));
+                var tower = Stream.StartTower(s, d, i / lanes, i % lanes);
+                int now = Place(d, tower), was = starts[i];
+                if (now == was) continue;
+                starts[i] = now;
+                bool mine = i / lanes == me;
+                Post(i / lanes, (mine ? "Your" : "Their") + " soldiers start farther " + (now > was ? "forward" : "back"),
+                    StreamActions.LaneName(i % lanes) + (tower == null ? ", in town" : ", beside " + (mine ? "your " : "their ") + d.buildings[tower.Def].name.ToLowerInvariant()));
             }
         }
+
+        // How far forward a start is: 0 the town, 1 the inner tower, 2 the outer one.
+        static int Place(GameDefs d, Building tower) { return tower == null ? 0 : 3 - d.buildings[tower.Def].laneTier; }
 
         static string Name(Match m, int hero) { return HudArt.ShortName(MatchEvents.HeroName(m.Defs, m.State.Heroes[hero].Def)); }
 
@@ -146,8 +147,9 @@ namespace AgeOfVillages.View
             var s = m.State;
             shownTick = int.MinValue; sigRush = sigBounty = sigTime = int.MinValue; sigFree = 0;
             seenEvents = s.HouseRules.Total;
-            spotSaid = new bool[s.Players.Length * Lanes.Count(s.Map)];
-            spotSince = new int[spotSaid.Length];
+            int lanes = Lanes.Count(s.Map);
+            starts = new int[s.Players.Length * lanes];
+            for (int i = 0; i < starts.Length; i++) starts[i] = Place(m.Defs, Stream.StartTower(s, m.Defs, i / lanes, i % lanes)); // a loaded match brings no old news
             LastLine = "";
             Show(row, (s.HouseRules.On & ~(int)HouseRule.Stream) != 0); // the core game itself has no line here
             rush.text = bounty.text = guard.text = free.text = "";
