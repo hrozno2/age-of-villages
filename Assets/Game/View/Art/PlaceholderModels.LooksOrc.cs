@@ -241,15 +241,15 @@ namespace AgeOfVillages.View
         }
 
         // A pair of branching antlers, spread across the way yaw faces.
-        static void Antlers(Vector3 at, float size, float yaw)
+        static void Antlers(Vector3 at, float size, float yaw, Swatch horn = BoneSwatch)
         {
             body.Push(Matrix4x4.TRS(at, Quaternion.Euler(0f, yaw, 0f), Vector3.one * size));
             body.Blob(new Vector3(0f, 0f, -0.03f), new Vector3(0.14f, 0.2f, 0.13f), 8, 5, BoneSwatch);
             for (int s = -1; s <= 1; s += 2)
             {
                 Vector3 Main(float v) { return new Vector3(s * (0.08f + 0.62f * Mathf.Sin(v * 1.5f)), 0.1f + 0.72f * v * v, 0f); }
-                Tube(Main, 0.06f, 0.012f, BoneSwatch);
-                for (int i = 1; i <= 3; i++) { var root = Main(i * 0.27f); Tube(v => root + new Vector3(s * -0.06f * v, 0.36f * v, -0.06f * v), 0.035f, 0.005f, BoneSwatch); }
+                Tube(Main, 0.06f, 0.012f, horn);
+                for (int i = 1; i <= 3; i++) { var root = Main(i * 0.27f); Tube(v => root + new Vector3(s * -0.06f * v, 0.36f * v, -0.06f * v), 0.035f, 0.005f, horn); }
             }
             body.Pop();
         }

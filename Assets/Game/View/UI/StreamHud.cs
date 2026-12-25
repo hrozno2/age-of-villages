@@ -105,7 +105,7 @@ namespace AgeOfVillages.View
                     if (BuildBoard.Open(s, d, me) != BoardChoice.None) Fill("A choice is waiting for you.", "Play Style", ShowBoard, NewsKind.Brass);
                     else Fill("All is well.", null, null, NewsKind.Grey);
                 }
-                else Fill(step.Text, step.Saving ? null : step.Button, Do, NewsKind.Brass); // nothing to press before it can be paid
+                else Fill(step.Text, step.Saving && step.Kind != StepKind.Hall ? null : step.Button, Do, NewsKind.Brass); // nothing to press before it can be paid; the hall is put in line
             }
         }
 
@@ -149,7 +149,7 @@ namespace AgeOfVillages.View
             else if (step.Kind == StepKind.Buy) MarketBar.Trade(runner, Object.FindAnyObjectByType<PlacementController>(), Resource.Wood, true, step.Subject);
             else if (step.Kind == StepKind.Staff) runner.Enqueue(new AutoWorkers { Player = me, BuildingId = step.Subject });
             else if (step.Kind == StepKind.Level) runner.Enqueue(new BuyLevel { Player = me, BuildingId = step.Subject });
-            else if (step.Kind == StepKind.Hall) runner.Enqueue(new BuyHallTier { Player = me });
+            else if (step.Kind == StepKind.Hall) runner.Enqueue(new BuyHallTier { Player = me, Wait = true });
             else if (step.Kind == StepKind.All) runner.Enqueue(new SendAll { Player = me, Lane = step.Subject });
         }
 

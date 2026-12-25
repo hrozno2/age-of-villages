@@ -53,13 +53,13 @@ namespace AgeOfVillages.View.Tests
             Assert.AreEqual("1 / 2", count.text);
             int freeNow = EconomySystem.FreeWorkers(m.State, m.Defs, 0);
             Assert.GreaterOrEqual(freeNow, freeBefore + 1, "the worker taken off is free");
-            Assert.AreEqual("free " + freeNow, free.text);
+            Assert.AreEqual(freeNow.ToString(), free.text);
 
             Submit(root.Q<Button>("workers-plus"));
             yield return SimWait.Ticks(runner);
             Assert.AreEqual(2, farm.Workers);
             Assert.AreEqual("2 / 2", count.text);
-            Assert.AreEqual("free " + EconomySystem.FreeWorkers(m.State, m.Defs, 0), free.text);
+            Assert.AreEqual(EconomySystem.FreeWorkers(m.State, m.Defs, 0).ToString(), free.text);
             LogAssert.NoUnexpectedReceived();
         }
 

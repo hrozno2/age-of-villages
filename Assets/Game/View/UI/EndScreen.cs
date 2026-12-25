@@ -84,8 +84,9 @@ namespace AgeOfVillages.View
             }
             column.Add(MenuButton("pause-resume", "Resume", Resume, true));
             bool lesson = runner != null && runner.Mission != null; // a lesson is not saved, only left or played again
-            if (!lesson) column.Add(MenuButton("pause-save", "Save", SaveQuick, false));
-            if (!lesson) column.Add(MenuButton("pause-load", "Load", ShowLoadList, false));
+            bool saves = !lesson && (runner == null || !runner.Lan); // nor is a LAN match
+            if (saves) column.Add(MenuButton("pause-save", "Save", SaveQuick, false));
+            if (saves) column.Add(MenuButton("pause-load", "Load", ShowLoadList, false));
             column.Add(MenuButton("pause-settings", "Settings", ShowSettings, false));
             column.Add(MenuButton("pause-bug", "Report a bug", () => BugReport.Open(runner), false));
             column.Add(MenuButton("pause-sendlog", "Send this match to the makers", SendLog, false));
@@ -108,25 +109,20 @@ namespace AgeOfVillages.View
             SettingsPanel.Build(column, ShowMainButtons);
         }
 
+        // The match stands still under the menu: saved once is enough, so the button says so and rests.
         void SaveQuick()
         {
-            runner.Save(SaveSlots.Quick);
+            var b = column.Q<Button>("pause-save");
+            bool saved = runner.Save(SaveSlots.New());
+            b.text = saved ? "Saved" : "Could not save";
+            b.SetEnabled(!saved);
         }
 
-        // The pause menu's buttons give way to one per save slot (map, match time, when saved) and Back.
+        // The pause menu's buttons give way to the saves and Back.
         void ShowLoadList()
         {
             column.Clear();
-            foreach (var slot in SaveSlots.All)
-            {
-                // QA 2 M3: as on the main menu, a save from older rules shows as such and cannot be clicked.
-                var info = MatchLaunch.Describe(slot);
-                string pick = slot;
-                var b = MenuButton("load-" + slot, info.Text, () => LoadSlot(pick), false);
-                b.SetEnabled(info.Loads);
-                if (info.Exists && !info.Loads) b.AddToClassList("menu-button--broken");
-                column.Add(b);
-            }
+            column.Add(new SaveList("load-", (name, words, click) => MenuButton(name, words, click, false), save => LoadSlot(save.Slot)));
             column.Add(MenuButton("load-back", "Back", ShowMainButtons, true));
         }
 
@@ -171,7 +167,7 @@ namespace AgeOfVillages.View
             pauseMenu = root.Q("pause-menu");
             pauseMenu.Clear();
             var menu = Card(pauseMenu, "pause-card");
-            var heading = new Label("Paused");
+            var heading = new Label(runner.Lan ? "The match goes on" : "Paused");
             heading.AddToClassList("end-card__title");
             heading.AddToClassList("pause-card__title");
             menu.Add(heading);
@@ -333,7 +329,8 @@ namespace AgeOfVillages.View
 
         void PlayAgain()
         {
-            runner.Restart();
+            if (runner.Lan) MatchLaunch.ToLan(); // with the same people
+            else runner.Restart();
         }
 
         static void Quit()

@@ -9,7 +9,7 @@ on:
       older: { description: "An older published version, which should update itself to the newest one", required: true, type: string, default: "0.3.1" }
 permissions:
   contents: read
-concurrency: { group: other-machines, cancel-in-progress: true }
+concurrency: { group: "other-machines-${{ github.ref }}", cancel-in-progress: true }
 env:
   # Read from the environment only, never pasted into a script; fetch.sh refuses anything but X.Y.Z.
   VERSION: ${{ inputs.version }}
@@ -47,7 +47,8 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with: { name: mac, path: out, retention-days: 14 }
-  # The updater's own tests, with the real helper scripts, where those scripts run.
+  # The updater's own tests, with the real helper scripts, where those scripts run; the LAN wire's over real sockets; and the
+  # pinned matches: a LAN match sends orders only, so every system has to calculate the same.
   updater-tests:
     strategy:
       fail-fast: false
@@ -63,8 +64,11 @@ jobs:
             Tools/other-machines
             Assets/Game/Sim
             Assets/Game/Sim.Tests
+            Assets/Game/Data
             Assets/Game/View/Update
             Assets/Game/View.Tests/Update
+            Assets/Game/View/Net
+            Assets/Game/View.Tests/Net
       - if: runner.os == 'Linux'
         run: sudo apt-get update -q && sudo apt-get install -qy --no-install-recommends xvfb libgl1-mesa-dri libgl1 libglu1-mesa
       - shell: bash
@@ -77,4 +81,4 @@ jobs:
           case $system in mac) ditto -x -k "$old" "$AOV_REAL_OLD" ;; windows) /c/Windows/System32/tar.exe -xf "$old" -C "$(cygpath -w "$AOV_REAL_OLD")" ;; *) unzip -q "$old" -d "$AOV_REAL_OLD" ;; esac
           if [ $system = windows ]; then AOV_REAL_OLD="$(cygpath -w "$AOV_REAL_OLD")"; AOV_REAL_NEW="$(cygpath -w "$AOV_REAL_NEW")"; fi
           if [ $system = linux ]; then Xvfb :99 -screen 0 1366x768x24 & export DISPLAY=:99; sleep 2; fi
-          dotnet test Tools/SimTests --nologo --filter "FullyQualifiedName~.Update" --logger "console;verbosity=normal"
+          dotnet test Tools/SimTests --nologo --filter "FullyQualifiedName~.Update|FullyQualifiedName~LanWire|FullyQualifiedName~GoldenChecksum" --logger "console;verbosity=normal"

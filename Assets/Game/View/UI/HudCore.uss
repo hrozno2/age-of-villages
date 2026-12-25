@@ -52,21 +52,24 @@
 .hud--core .grit-fill { background-color: #3F86F0; }
 .hud--core .grit-fill.short { background-color: #2E4E86; }
 
-/* ---------- A hero's card: mana with its number, eight stats, the ability's cost ---------- */
+/* ---------- A hero's card: mana with its number, what it does now, eight stats by name, the ability's cost ---------- */
 .hud--core #hero-grit { height: 18px; margin: 3px 0 0 0; justify-content: center; border-width: 1px; border-color: #000000; border-radius: 2px; background-color: #0C0703; }
 .hud--core #hero-grit > .grit-fill { position: absolute; left: 0; top: 0; }
 .stat-block { flex-direction: row; flex-wrap: wrap; margin: 0 0 8px 0; }
-.stat-cell { width: 25%; height: 30px; flex-direction: row; align-items: center; padding: 0 2px; border-radius: 3px; }
+.stat-cell { width: 50%; height: 24px; flex-direction: row; align-items: center; padding: 0 8px 0 2px; border-radius: 3px; }
 .stat-cell:hover { background-color: #3B2415; }
-.stat-cell > .drawn-icon { width: 20px; height: 20px; margin: 0 6px 0 0; }
+.stat-cell > .drawn-icon { width: 16px; height: 16px; margin: 0 5px 0 0; }
+.stat-cell__name { flex-grow: 1; margin: 0; padding: 0; font-size: 13px; color: #D9C49A; }
 .stat-cell__value { margin: 0; padding: 0; font-size: 16px; -unity-font-style: bold; color: #F7ECD2; }
-.hero-ability__cost { margin: 2px 0 0 0; padding: 0; font-size: 13px; }
+.hero-ability__cost { margin: 2px 0 0 0; padding: 0; font-size: 13px; white-space: normal; }
 .hud--core .hero-panel__controls { display: none; } /* no stance and no focus: heroes decide by themselves */
 .hero-panel__how { margin: 0 0 6px 0; padding: 0; font-size: 13px; color: #D9C49A; white-space: normal; }
+.hero-panel__now { min-height: 36px; margin: 0 0 6px 0; padding: 0; font-size: 14px; color: #F7ECD2; white-space: normal; } /* room for two lines, so the card keeps its height */
 .hud--core .hero-next { display: none; } /* the row over the items says what the hero wants, with its button */
 .hud--core .hero-wants, .hud--core .hero-wants .roster-card, .hud--core .hero-wants .roster-need { flex-shrink: 0; }
-.hud--core .hero-wants .roster-need { height: auto; min-height: 26px; }
-.hud--core .hero-wants .roster-need__text { white-space: normal; }
+.hud--core .hero-wants .roster-need { height: auto; min-height: 26px; flex-wrap: wrap; } /* the reason under the row, over its whole width */
+.hud--core .hero-wants .roster-need__text { white-space: normal; flex-basis: 120px; }
+.hud--core .hero-wants .roster-need__why { width: 100%; max-width: 100%; margin: 0 0 3px 0; white-space: normal; }
 #resource-bar #population-value.stat__value--crowded { color: #FF8A6E; }
 
 /* ---------- The shop: five shelves of pictures, and the picked item's page ---------- */
@@ -86,7 +89,7 @@
 .core-item--off { opacity: 0.35; }
 .core-item__icon { width: 30px; height: 30px; }
 .core-item__price .pn-price__coin { width: 11px; height: 11px; margin: 0 1px 0 0; }
-.core-item__price .pn-price__amount { font-size: 12px; margin: 0 3px 0 0; }
+.core-item__price .pn-price__amount { font-size: 13px; margin: 0 2px 0 0; }
 .core-shop__page { width: 236px; flex-shrink: 0; margin: 0 0 0 10px; padding: 10px; border-radius: 3px; background-color: #150D07; }
 .shop-page__head { flex-direction: row; align-items: center; }
 .shop-page__icon { width: 52px; height: 52px; margin: 0 10px 0 0; }
@@ -95,7 +98,9 @@
 .shop-page__job { margin: 0 0 3px 0; padding: 0; font-size: 14px; color: #F7ECD2; white-space: normal; }
 .shop-page__stats { margin: 8px 0 0 0; padding: 0; font-size: 14px; color: #A6D98A; white-space: normal; }
 .shop-page__who { margin: 8px 0 0 0; padding: 0; font-size: 13px; color: #CDB68F; white-space: normal; }
-.shop-page__make { height: 30px; margin: 8px 0 0 0; padding: 0; border-width: 1px; border-color: #F3D891; border-radius: 3px; background-color: #CFA24C; color: #231405; font-size: 15px; -unity-font-style: bold; -unity-text-align: middle-center; }
+.shop-page__order { flex-direction: row; align-items: center; margin: 8px 0 0 0; }
+.shop-page__for { flex-grow: 1; flex-shrink: 1; flex-basis: 0; margin: 0 0 0 8px; padding: 0; font-size: 14px; color: #F7ECD2; white-space: normal; }
+.shop-page__make { width: 82px; height: 30px; flex-shrink: 0; margin: 0; padding: 0; border-width: 1px; border-color: #F3D891; border-radius: 3px; background-color: #CFA24C; color: #231405; font-size: 15px; -unity-font-style: bold; -unity-text-align: middle-center; }
 .shop-page__make:hover { background-color: #E6BF69; }
 .shop-page__make:disabled { background-color: #2A1A0F; border-color: #5A4022; color: #CDB68F; }
 .shop-page__why { margin: 5px 0 0 0; padding: 0; font-size: 13px; color: #FF8A70; white-space: normal; }

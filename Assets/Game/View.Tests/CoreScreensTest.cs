@@ -61,7 +61,8 @@ namespace AgeOfVillages.View.Tests
             yield return Shot(doc, "hero");
             hud.State.SetHero(false);
 
-            // The shop: every item is there once, inside the panel; what the build does not sell is dim and says why.
+            // The shop, open: every item is there once, inside the panel; what the build does not sell is dim and says why.
+            s.Players[me].Population = d.shop.botStaffPopulation;
             Object.FindAnyObjectByType<PlacementController>().Select(ShopSystem.BuildingOf(s, me).Id);
             for (int f = 0; f < 10; f++) yield return null;
             foreach (var it in d.shop.items)
