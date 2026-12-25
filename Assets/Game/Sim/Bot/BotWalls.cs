@@ -97,7 +97,7 @@ namespace AgeOfVillages.Sim
                 var price = FortSystem.LevelPrice(d, f.Level + 1);
                 if (wood >= price.Wood * 1000L && gold >= price.Gold * 1000L) { output.Add(new UpgradeTownWall { Player = player }); return; }
             }
-            if (f.Raise >= f.Ring.Count && f.Ring.Count > 0)
+            if (!Stream.On(s) && f.Raise >= f.Ring.Count && f.Ring.Count > 0) // the core game mends by itself
             {
                 long full = (long)f.Ring.Count * FortSystem.SectionHp(d, f.Level);
                 if (FortSystem.Missing(s, d, player, f) * 5 < full) return;
