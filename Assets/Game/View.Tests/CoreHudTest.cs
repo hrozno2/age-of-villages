@@ -484,17 +484,21 @@ namespace AgeOfVillages.View.Tests
             yield return BuySectionTest.Build(runner, MarketSystem.MarketId, b => market = b, b => b.Complete && b.Workers > 0);
             Object.FindAnyObjectByType<PlacementController>().Select(market.Id);
             runner.Paused = true;
-            int def = d.buildings.FindIndex(b => b.costGold >= 100 && b.hallTier <= 1 && AgeOfVillages.Sim.Stream.Offered(s, d, d.buildings.IndexOf(b), me));
+            int def = DefIndex.Building(d, "watchtower");
             Placement.Cost(s, d, me, def, out int wood, out int gold);
+            Assert.AreEqual(120, gold);
             p.Wood = 1200 * 1000; p.Food = 1500 * 1000; p.Gold = (gold - 90) * 1000; // direct test write: 90 gold short
             for (int f = 0; f < 10; f++) yield return null;
             PointAt(hud.Root, hud.Root.Q<Label>("food-value").worldBound.center);
             yield return Shot(doc, "chores-market-" + Tag, 1366, 768);
             PointAt(hud.Root, new Vector2(1f, 1f));
+            Object.FindAnyObjectByType<PlacementController>().Select(0);
+            for (int f = 0; f < 10; f++) yield return null;
             HoverCard.Show(hud.Root.Q("build-buttons"), () => GameCards.ForBuilding(s, d, me, marketDef));
             yield return Shot(doc, "chores-market-card-" + Tag, 1366, 768);
             HoverCard.Show(hud.Root.Q("build-buttons"), () => GameCards.ForBuilding(s, d, me, def));
             yield return Shot(doc, "chores-price-" + Tag, 1366, 768);
+            Assert.IsTrue(HoverCard.Open);
             if (Tag != "before")
             {
                 foreach (var gone in new[] { "bar-buy-wood", "bar-sell-wood", "info-market", "workers-minus", "workers-plus", "workers-fill", "storage-max-gold" }) Assert.IsNull(hud.Root.Q(gone), gone);
