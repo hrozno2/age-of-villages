@@ -115,7 +115,7 @@ namespace AgeOfVillages.Sim
             if (StreamKinds.Helps(s, d, u)) return; // the core game: helpers keep their distance and hurt nobody
             int damage = u.Damage;
             // Stream A: High noon scales damage here
-            damage = LaneSystem.CreepDamage(s, d, u, damage, targetUnit < 0);
+            damage = LaneSystem.CreepDamage(s, d, u, damage);
             //
             // Stream B: bond bonus scales damage here
             damage = (int)((long)damage * (100 + TeamSystem.AttackBonusPercent(s, d, u)) / 100);
