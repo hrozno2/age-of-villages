@@ -48,7 +48,7 @@ namespace AgeOfVillages.View.Tests
         {
             yield return Start("orc");
             var row = hud.Root.Q(RuckusHud.RowName);
-            Assert.IsTrue(HudOverlapTest.Shown(row), "the meter is there from the start");
+            Assert.IsFalse(HudOverlapTest.Shown(row), "no meter before the first blow");
             Assert.IsFalse(HudOverlapTest.Shown(hud.Root.Q(PeoplesHud.RowName)), "and only this one");
             Build("scrapyard");
             runner.DebugFastForward(2400);
