@@ -366,6 +366,7 @@ namespace AgeOfVillages.View
         /// </summary>
         public static void Fire(CombatEffects effects, UnitView view, Vector3 target, float splash, bool neutral)
         {
+            if (view.Gait == Gait.Wheels) { effects.Gun(view.Weapon, view.Muzzle, target, view.Shots); return; }
             var from = view.Muzzle;
             bool low = FigureStyle.Low;
             int smoke = view.Bars != null ? CombatEffects.HeroSmoke : CombatEffects.SoldierSmoke;

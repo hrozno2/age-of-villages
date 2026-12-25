@@ -45,10 +45,10 @@ namespace AgeOfVillages.View.Tests
         static readonly string[] Soldiers =
         {
             "sheriff", "range", "stable", "teslaworkshop", "church", "hawkhouse", "wagonworks", "gunworks",
-            "foundry", "cartridgeworks", "tonicshop", "skydock", "monastery",
+            "foundry", "cartridgeworks", "tonicshop", "skydock", "monastery", "brawlpit", "riflelodge",
         };
 
-        static readonly string[] Others = { "smithy", "saloon", "homestead", "market" };
+        static readonly string[] Others = { "smithy", "saloon", "homestead", "market", "conjurer", "university", "railstation" };
 
         static void Wear(int owner, string look, int level) { PlaceholderModels.SetBoardLook(owner, look, level); }
 
@@ -155,7 +155,8 @@ namespace AgeOfVillages.View.Tests
                         if (box.max.x > hx + 0.3f || -box.min.x > hx + 0.3f || box.max.z > hz + 0.3f || -box.min.z > hz + 0.5f) faults.Add(what + " reaches out of its plot: " + box.min + " " + box.max);
                         if (rend > rendHad) faults.Add(what + " has " + (rend - rendHad) + " renderers more");
                         if (mats > matsHad) faults.Add(what + " has " + (mats - matsHad) + " materials more");
-                        if (!low && System.Array.IndexOf(Others, id) < 0)
+                        // The Brawl Pit is the Orcs' own: no match ever shows it in another people's look.
+                        if (!low && System.Array.IndexOf(Others, id) < 0 && (id != "brawlpit" || Looks[l, 1] == "orc"))
                         {
                             go.SetActive(false);
                             seen["plain " + Looks[l, 1]] = See(cam, small, plain);
@@ -197,6 +198,7 @@ namespace AgeOfVillages.View.Tests
             { "sheriff", -4.2f, -0.4f }, { "range", -7f, -0.6f }, { "stable", 4.2f, 0.2f }, { "teslaworkshop", 7.4f, 0f },
             { "house", -2.6f, -3.8f }, { "house", 0.2f, -4f }, { "house", 3f, -3.8f }, { "smithy", 5.8f, -3.6f }, { "saloon", -5.4f, -3.8f }, { "wagonworks", -8.2f, -3.8f }, { "homestead", 8.6f, -3.6f },
             { "church", -2.8f, 3.6f }, { "gunworks", 0.2f, 3.8f }, { "hawkhouse", 3f, 3.6f }, { "foundry", 5.8f, 3.4f }, { "cartridgeworks", 8.6f, 3.4f }, { "tonicshop", -5.6f, 3.4f }, { "skydock", -8.4f, 3.2f },
+            { "brawlpit", -8.2f, 6.6f }, { "riflelodge", -5.4f, 6.8f }, { "conjurer", -2.6f, 6.8f }, { "railstation", 0.2f, 7f }, { "university", 3f, 6.8f }, { "monastery", 6.6f, 7f },
         };
 
         IEnumerator Shots(Match match)

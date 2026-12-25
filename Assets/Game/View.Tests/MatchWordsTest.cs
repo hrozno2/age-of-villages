@@ -483,7 +483,9 @@ namespace AgeOfVillages.View.Tests
             runner.Paused = true;
             foreach (var (line, label) in new[]
             {
-                ("Your Town Hall can grow: more ground, higher levels, one more choice. Town Hall level 3 (Boomtown): 400 wood and 500 gold to go.", ""),
+                ("Your Town Hall can grow: more ground, higher levels, one more choice.", "Grow"),
+                ("Your Town Hall can grow. Town Hall level 3 (Boomtown): 400 wood and 500 gold to go.", "Put in line"),
+                ("In line, the shop waits. Town Hall level 3 (Boomtown): 400 wood and 500 gold to go.", "Take out"),
                 ("No gold yet: soldiers' buildings and gear need it. Gun Carriage Works: 170 wood and 200 gold to go.", ""),
                 ("Your first soldier building is free. A Sheriff's Office sends defenders.", "Sheriff's Office"),
                 ("Your Generator stopped to leave you 100 wood. One more Lumber Camp feeds it.", "Lumber camp"),

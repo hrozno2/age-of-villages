@@ -141,7 +141,7 @@ namespace AgeOfVillages.View
             Roof(new Vector3(0f, b + 0.98f, 0.2f), 1.62f, 1.0f, 0.56f, 0.13f, Swatch.Tin, Swatch.Timber, false, Swatch.TimberDark, 29);
             body.Blob(new Vector3(-0.4f, b + 0.1f, 0.4f), new Vector3(0.22f, 0.16f, 0.16f), 7, 3, Swatch.Hay, 0.1f, 2);
             body.Blob(new Vector3(0.42f, b + 0.1f, 0.4f), new Vector3(0.2f, 0.13f, 0.16f), 7, 3, Swatch.Hay, 0.1f, 8);
-            Sign(new Vector3(0f, b + 0.9f, -0.44f), 1.2f, 0.25f, "STABLE", team);
+            Sign(new Vector3(0f, b + 0.9f, -0.44f), 1.2f, 0.25f, "LIVERY", team);
             // The sign: a horseshoe over the stalls.
             for (int i = 0; i < 7; i++)
             {

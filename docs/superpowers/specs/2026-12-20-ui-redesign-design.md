@@ -38,7 +38,7 @@ items get pictures drawn from their own models.
 - The board: three columns, each named by its trail, in its colour, with the hero who rides there. The same three colours mark the
   trails on the minimap and the ground while the board is open. Drag, or "Fill for me".
 - Shop (G), town plan (P), statistics (I), team calls: from a key or a small button, one open at a time, Escape closes.
-- Buying food and wood: hover the resource. Supply line, weather, audiologs: inside the hover of what they belong to, or the menu.
+- Buying food and wood: hover the resource. Supply line, weather: inside the hover of what they belong to, or the menu.
 
 ## One place for messages
 

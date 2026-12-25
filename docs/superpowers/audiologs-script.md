@@ -1,3 +1,5 @@
+**The audiologs were cut from the game on 24 December 2026. This is only the record of their story; nothing in the game reads it.**
+
 # Audiologs: the script
 
 38 recordings, 15 speakers. Written by `Tools/audiologs.py script` from `audiologs.json`, which is the source.

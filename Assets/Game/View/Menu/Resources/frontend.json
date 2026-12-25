@@ -46,7 +46,7 @@
     "Your heroes fight on their own. You build the town that sends them soldiers and gear.",
     "The Play Style button glows when a choice waits: one at the start, one at Town Hall level 2, one at level 3.",
     "Every soldier building sends soldiers by itself, all match long.",
-    "The trail buttons at the bottom right send all your soldiers North, Middle or South, or share them over all trails.",
+    "The trail buttons at the bottom right send all your soldiers down one trail, or share them over all trails.",
     "Click a soldier building to give it a trail of its own. Double-click it to pick all of its kind.",
     "All here sends every new soldier down one trail for a while. Use it where their line is thin.",
     "Break one of their towers and your soldiers for that trail start from its spot, until more of theirs than yours stand on it.",
@@ -60,7 +60,7 @@
     "Press B for the town board: every soldier building, its trail and its level in one window.",
     "A bigger Town Hall means more ground, higher levels and one more Play Style choice.",
     "F5 saves quickly, F9 loads. Esc pauses and saves.",
-    "Three trails lead to each town. Watch the one your soldiers are not on."
+    "More than one trail leads to your town. Watch the one your soldiers are not on."
   ],
   "towns": [
     "Dry Creek", "Bitterwell", "Salt Hollow", "Copperend", "Red Mesa", "Last Water", "Cinder Flats", "Broken Spur",
@@ -84,13 +84,13 @@
     }
   ],
   "difficulty": [
-    { "id": "tenderfoot", "name": "Tenderfoot", "line": "The rival town builds slowly and forgives mistakes." },
+    { "id": "tenderfoot", "name": "Tenderfoot", "line": "The rival town builds and grows slowly, all match long. Right for a first match." },
     { "id": "regular", "name": "Regular", "line": "A fair fight against a town that knows its trade." },
-    { "id": "hardcase", "name": "Hardcase", "line": "The rival plays tight and punishes a slow start." }
+    { "id": "hardcase", "name": "Hardcase", "line": "For now the rival plays just like Regular." }
   ],
   "graphics": [
     { "id": "low", "name": "Low", "line": "For laptops and integrated graphics: the 3D world drawn at three quarters of 1080 lines, short hard shadows, no HDR glow, less dust and smoke. The interface stays sharp." },
-    { "id": "medium", "name": "Medium", "line": "The 3D world drawn at up to 1440 lines with two shadow cascades and soft shadows. A good balance for most machines." },
+    { "id": "medium", "name": "Medium", "line": "The 3D world drawn at up to 1440 lines, with soft shadows. A good balance for most machines." },
     { "id": "high", "name": "High", "line": "Everything as designed, at your screen's full resolution: long soft shadows, HDR light and every bit of dust." }
   ],
   "keys": [

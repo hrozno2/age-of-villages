@@ -19,7 +19,6 @@ namespace AgeOfVillages.View
         Difficulty difficulty = Difficulty.Regular;
 
         readonly Dictionary<MapLayout, Texture2D> previews = new Dictionary<MapLayout, Texture2D>();
-        Texture2D bigPreview;
         VisualElement skirmish, seedBox, mapInfo, logoBox, bannerPreview, rivalBox, diffBox, colMap, colRival, colRace, colFlags, raceBox, rivalRaceBox, stepStrip, weatherBox, fogBox, summaryBox;
         TextField bannerField;
         bool fogOfWar = true;
@@ -278,7 +277,7 @@ namespace AgeOfVillages.View
             die.Add(new DieIcon());
             MenuUi.Text("Roll", "fe-die__text", die);
             seedBox.Add(die);
-            foot.Add(AudiologStrip.Slot(quiet: true)); // two buttons called "Next" side by side confused new players
+            MenuUi.Box("menu-grow", foot).pickingMode = PickingMode.Ignore;
             foot.Add(MenuTip.On(FrontendUi.Button("lan-host", "Host on LAN", HostLan, false, "fe-lanhost"), "Host on LAN", "Opens this match to up to three others on your network. They join from the title screen."));
             nextButton = FrontendUi.Button("team-continue", "Next", NextStep, true, "fe-start");
             foot.Add(nextButton);
@@ -397,6 +396,8 @@ namespace AgeOfVillages.View
 
         Texture2D Preview(MapLayout l)
         {
+            var saved = MapPicture.Saved(l);
+            if (saved != null) return saved;
             if (previews.TryGetValue(l, out var t) && t != null) return t;
             try { t = MapPreview.Make(l, seed, 160); }
             catch (Exception e) { Debug.LogWarning("No preview for " + l + ": " + e.Message); t = null; }
@@ -408,8 +409,6 @@ namespace AgeOfVillages.View
         {
             foreach (var t in previews.Values) if (t != null) Destroy(t);
             previews.Clear();
-            if (bigPreview != null) Destroy(bigPreview);
-            bigPreview = null;
         }
 
         // ---------------- The ground ----------------
@@ -423,14 +422,11 @@ namespace AgeOfVillages.View
             }
             nav.Keep();
             mapInfo.Clear();
-            if (bigPreview != null) Destroy(bigPreview);
-            bigPreview = null;
-            try { bigPreview = MapPreview.Make(layout, seed, 300); } catch (Exception e) { Debug.LogWarning(e.Message); }
             var frame = MenuUi.Box("fe-map-big sk-map__frame", mapInfo, "map-preview");
             frame.pickingMode = PickingMode.Ignore;
             var pic = MenuUi.Box("fe-map-big__pic", frame);
             pic.pickingMode = PickingMode.Ignore;
-            if (bigPreview != null) pic.style.backgroundImage = new StyleBackground(bigPreview);
+            MapPicture.Show(pic, layout, seed);
             var blurb = text.Map(layout);
             var brief = fe.Map(layout, text);
             var words = MenuUi.Box("sk-map__words", mapInfo);

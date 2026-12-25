@@ -11,8 +11,8 @@ namespace AgeOfVillages.View
     {
         public NeedKind Kind;
         public int Subject, Item, Lane;
-        /// <summary>The hero's player, for its town's prices (economy catch-up round); 0 when not set.</summary>
-        public int Owner;
+        /// <summary>The hero's player, for its town's prices (economy catch-up round), and its team slot; 0 when not set.</summary>
+        public int Owner, Slot;
         /// <summary>A key that changes when the need does (for the met flash).</summary>
         public int Key { get { return Kind == NeedKind.None ? 0 : MoraleSystem.AskKey(HeroNeeds.AskOf(Kind), Subject, Item); } }
     }
@@ -55,22 +55,24 @@ namespace AgeOfVillages.View
 
         public static HeroNeed Of(MatchState s, GameDefs d, HeroState h)
         {
-            var need = new HeroNeed { Kind = NeedKind.None, Subject = -1, Item = -1, Lane = -1, Owner = h != null ? h.Owner : 0 };
+            var need = new HeroNeed { Kind = NeedKind.None, Subject = -1, Item = -1, Lane = -1 };
             if (h == null) return need;
+            need.Owner = h.Owner; need.Slot = h.Slot;
+            var sp = ShopSystem.Of(s, h.Owner);
+            if (StreamItems.On(d) && sp != null && ShopSystem.Pending(sp, h.Slot) > 0) return need; // one item at a time: see Coming
             var m = MoraleSystem.Of(s, h);
             // Loop-shop round: an item the hero asked for in chat that is not its path's next item no longer is its need,
             // so the card and the shop row both name the chosen path's next item.
             // (A building or tier asked for to unlock some other item is stale the same way.)
             int next = ShopSystem.NextWanted(s, d, h, false);
-            // The core game has no bonds: a bond ask names nothing to do there.
-            bool staleAsk = m != null && ((m.Ask == AskKind.Bond && Stream.On(s)) || (BuildPaths.ChosenIndex(s, d, h) >= 0
+            // The core game: a hero wants nothing but his next item, so what he said in chat adds nothing.
+            bool staleAsk = m != null && (Stream.On(s) || (BuildPaths.ChosenIndex(s, d, h) >= 0
                 && ((m.Ask == AskKind.Item && m.AskSubject != next) || ((m.Ask == AskKind.Building || m.Ask == AskKind.Tier) && m.AskItem >= 0 && m.AskItem != next))));
             if (m != null && m.Ask != AskKind.None && !staleAsk)
             {
                 need.Kind = KindOf(m.Ask); need.Subject = m.AskSubject; need.Item = m.AskItem; need.Lane = m.AskLane;
                 return need;
             }
-            var sp = ShopSystem.Of(s, h.Owner);
             if (next >= 0 && d.shop != null)
             {
                 var it = d.shop.items[next];
@@ -92,7 +94,7 @@ namespace AgeOfVillages.View
                     {
                         need.Kind = NeedKind.Tier; need.Subject = blocker; need.Item = next; return need;
                     }
-                    else if (!sp.Shelf.Contains(next) && !sp.Queue.Contains(next))
+                    else if (StreamItems.On(d) || (!sp.Shelf.Contains(next) && !sp.Queue.Contains(next))) // the core game: that one is another hero's
                     {
                         need.Kind = NeedKind.Item; need.Subject = next; return need;
                     }
@@ -108,6 +110,32 @@ namespace AgeOfVillages.View
             if (maker >= 0 && !Has(s, h.Owner, maker, false)) { need.Kind = NeedKind.Building; need.Subject = maker; }
             return need;
         }
+
+        /// <summary>The core game: what the hero has coming, "Being made: Silver Spurs" or "On its way: Silver Spurs", and the item; empty and -1 when nothing.</summary>
+        public static string Coming(MatchState s, GameDefs d, HeroState h, out int item)
+        {
+            item = -1;
+            var sp = StreamItems.On(d) && h != null ? ShopSystem.Of(s, h.Owner) : null;
+            if (sp == null || ShopSystem.Pending(sp, h.Slot) == 0) return "";
+            int at = sp.QueueFor.IndexOf(h.Slot);
+            if (at >= 0) { item = sp.Queue[at]; return "Being made: " + d.shop.items[item].Label; }
+            at = sp.ShelfFor.IndexOf(h.Slot);
+            if (at >= 0) item = sp.Shelf[at];
+            else item = sp.Wagon.Cart.Items[sp.Wagon.Cart.For.FindIndex(x => x == h.Slot || x == -2 - h.Slot)];
+            return "On its way: " + d.shop.items[item].Label;
+        }
+
+        const string Nobody = "Nobody needs this now";
+
+        /// <summary>The core game: whose item an order is, "For the Outlaw", or that nobody needs it.</summary>
+        public static string WhoGets(MatchState s, GameDefs d, int player, int item)
+        {
+            StreamItems.Price(s, d, player, item, out int slot);
+            return slot < 0 ? Nobody : "For the " + Name(s, d, player, slot);
+        }
+
+        /// <summary>A hero's short name by its team slot: "Outlaw".</summary>
+        public static string Name(MatchState s, GameDefs d, int player, int slot) { return HudArt.ShortName(d.heroes[Teams.At(s, player, slot).Def].name); }
 
         /// <summary>The card's short label: "needs Smithy", "wants Buffalo Coat - 240", "wants Town Hall level 2 (Town)",
         /// "wants Deputies on south trail".</summary>
@@ -140,13 +168,13 @@ namespace AgeOfVillages.View
             }
         }
 
-        /// <summary>The button's word: Build, Craft, Buy, Board.</summary>
+        /// <summary>The button's word: Build, Make, Raise, Board.</summary>
         public static string Verb(NeedKind k)
         {
             switch (k)
             {
                 case NeedKind.Building: return "Build";
-                case NeedKind.Item: return "Craft";
+                case NeedKind.Item: return "Make";
                 case NeedKind.Tier: return "Raise";
                 case NeedKind.Bond: return "Board";
                 default: return "";
@@ -171,7 +199,10 @@ namespace AgeOfVillages.View
                     int item = CraftStep(s, d, player, n.Subject);
                     if (item < 0) return "Parts not ready";
                     var r = ShopSystem.CheckCraft(s, d, player, item);
-                    return r == ShopResult.Ok ? "" : ShopPanel.Reason(r, s, d, player, d.shop.items[item]);
+                    if (r != ShopResult.Ok) return ShopPanel.Reason(r, s, d, player, d.shop.items[item]);
+                    if (!StreamItems.On(d)) return "";
+                    StreamItems.Price(s, d, player, item, out int slot); // two want the same: the button must not make it for the other
+                    return slot == n.Slot ? "" : slot < 0 ? Nobody : "The next one is for the " + Name(s, d, player, slot);
                 }
                 case NeedKind.Tier:
                 {
@@ -185,9 +216,11 @@ namespace AgeOfVillages.View
         }
 
         /// <summary>The piece to queue toward this item: the first of its parts that is neither on the shelf nor
-        /// queued, else the item itself; -1 when every part is coming but not here yet.</summary>
+        /// queued, else the item itself; -1 when every part is coming but not here yet. In the core game the item itself:
+        /// what a hero wants next is always one piece (see <see cref="StreamItems.Next"/>).</summary>
         public static int CraftStep(MatchState s, GameDefs d, int player, int item)
         {
+            if (StreamItems.On(d)) return item;
             var sp = ShopSystem.Of(s, player);
             var it = d.shop.items[item];
             bool waiting = false;
@@ -202,17 +235,19 @@ namespace AgeOfVillages.View
             return waiting ? -1 : item;
         }
 
-        /// <summary>The heroes of the player who want this item next (their next wanted item, or what it builds from).</summary>
+        /// <summary>The heroes of the player who want this item next (their next wanted item, or what it builds from; the core
+        /// game: that item only, and nobody with one on its way).</summary>
         public static List<HeroState> WantItem(MatchState s, GameDefs d, int player, int item)
         {
             var list = new List<HeroState>();
+            var sp = StreamItems.On(d) ? ShopSystem.Of(s, player) : null;
             for (int slot = 0; slot < s.TeamSize; slot++)
             {
                 var h = Teams.At(s, player, slot);
                 if (h == null) continue;
                 int next = ShopSystem.NextWanted(s, d, h, false);
-                if (next < 0) continue;
-                if (next == item || PartOf(d, item, next, 0)) list.Add(h);
+                if (next < 0 || (sp != null && ShopSystem.Pending(sp, slot) > 0)) continue;
+                if (next == item || (sp == null && PartOf(d, item, next, 0))) list.Add(h);
             }
             return list;
         }

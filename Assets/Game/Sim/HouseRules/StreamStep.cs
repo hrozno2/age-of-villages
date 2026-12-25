@@ -73,14 +73,17 @@ namespace AgeOfVillages.Sim
             return default(NextStep);
         }
 
-        // The Town Hall grows after three soldier buildings, and again after six; saved for when the town is short.
+        // The Town Hall grows after three soldier buildings, and again after six; not payable yet, the button puts it in
+        // line, and one in line is always shown.
         static NextStep HallStep(MatchState s, GameDefs d, int player, int posts)
         {
             int tier = TownTech.HallTier(s, player);
+            bool waits = TownTech.HallWaits(s, player);
             var can = TownTech.CheckTier(s, d, player);
-            if (posts < 3 * tier || (can != TechResult.Ok && can != TechResult.CannotAfford)) return default(NextStep);
+            if ((posts < 3 * tier && !waits) || (can != TechResult.Ok && can != TechResult.CannotAfford)) return default(NextStep);
             var price = BountyBoard.Price(s, player, TownTech.TierPrice(d, tier + 1));
-            return Save(s, d, player, new NextStep { Kind = StepKind.Hall, Subject = tier + 1, Button = "Grow", Text = "Your Town Hall can grow: more ground, higher levels, one more choice." }, price.Wood, price.Gold, TownTech.TierName(d, tier + 1) + ": ");
+            string text = waits ? "In line, the shop waits." : can == TechResult.Ok ? "Your Town Hall can grow: more ground, higher levels, one more choice." : "Your Town Hall can grow.";
+            return Save(s, d, player, new NextStep { Kind = StepKind.Hall, Subject = tier + 1, Button = can == TechResult.Ok ? "Grow" : waits ? "Take out" : "Put in line", Text = text }, price.Wood, price.Gold, TownTech.TierName(d, tier + 1) + ": ");
         }
 
         // A soldier building that sends nothing. None when nothing has to be pressed: the town staffs itself.

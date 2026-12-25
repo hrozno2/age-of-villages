@@ -12,13 +12,14 @@ namespace AgeOfVillages.View
     /// pools that overwrite their oldest entry; nothing allocates per shot. On the Low graphics level particle counts are
     /// halved and the secondary sparks are left out.
     /// </summary>
-    public sealed class CombatEffects : MonoBehaviour
+    public sealed partial class CombatEffects : MonoBehaviour
     {
         public enum Kind : byte
         {
             Bullet, Melee, Arc, Ring, Lob, Pillar, Slash, Spark,
             Muzzle, Flash, Heal, Rays, Rope, Dynamite, Vial, Sink, Cross,
             Fist, // races round: an orc pistol's shot
+            Shell, // a cannon's
         }
 
         struct Fx
@@ -578,6 +579,7 @@ namespace AgeOfVillages.View
                             }
                         break;
                     }
+                    case Kind.Shell: DrawShell(f, age, right, up); break;
                     case Kind.Pillar:
                     {
                         float rise = Mathf.Clamp01(age * 3f);

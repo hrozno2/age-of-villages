@@ -10,6 +10,7 @@ namespace AgeOfVillages.View
         Broad, BroadThin, Fine, Bough, Needles, Pads, Grass, Fern,
         Moss, Bark, Petals, TallGrass, Litter, Ivy, Twigs, Blade,
         Oak, Sage, SnowPad, Whip, PineTwig, LeafTwig, OakTwig, FineTwig,
+        Berries,
     }
 
     /// <summary>
@@ -287,6 +288,15 @@ namespace AgeOfVillages.View
                         float r = p.R(0.055f, 0.085f), a = p.R() * 6f;
                         for (int j = 0; j < 5; j++) p.Blade(c, a + j * Mathf.PI * 0.4f, r, r * 0.85f, 0.6f, p.R(0.9f, 1.1f), 0.1f);
                         p.Line(c, c + new Vector2(0.001f, 0f), r * 0.5f, r * 0.5f, 0.62f);
+                    }
+                    break;
+                case Leaf.Berries:
+                    for (int i = 0; i < 10; i++)
+                    {
+                        float a = i * 2.4f, r = 0.36f * Mathf.Sqrt((i + 0.5f) / 10f), wide = p.R(0.19f, 0.24f);
+                        var c = new Vector2(0.5f + Mathf.Cos(a) * r, 0.5f + Mathf.Sin(a) * r);
+                        // Rings on one another, each lighter and nearer the shoulder the sun is on.
+                        for (int j = 0; j < 5; j++) p.Line(c + new Vector2(-0.012f, 0.014f) * j, c + new Vector2(-0.012f, 0.0141f) * j + Vector2.right * 0.0001f, wide * (1f - 0.2f * j), wide * (1f - 0.2f * j), 0.42f + 0.17f * j + (j == 4 ? 0.35f : 0f));
                     }
                     break;
                 case Leaf.Litter:

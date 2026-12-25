@@ -86,9 +86,8 @@ namespace AgeOfVillages.View
             hall.style.flexShrink = 0;
             hallName = StreamControls.Word("", 14, hall, "board-hall-name");
             hallName.style.marginRight = 10; hallName.style.flexShrink = 0;
-            hallUp = Priced(hall, "board-hall-up", out hallText, out hallPrice, () => { if (!Blocked()) { runner.Enqueue(new BuyHallTier { Player = runner.HumanPlayer }); Again(); } });
+            hallUp = Priced(hall, "board-hall-up", out hallText, out hallPrice, () => { if (!Blocked()) { runner.Enqueue(new BuyHallTier { Player = runner.HumanPlayer, Wait = true }); Again(); } });
             hallUp.style.flexShrink = 0;
-            hallUp.tooltip = "More ground to build on, higher levels for your buildings, and one more choice";
             hallWhy = Why(hall, "board-hall-why");
             hallWhy.style.flexShrink = 1; hallWhy.style.whiteSpace = WhiteSpace.Normal; hallWhy.style.marginLeft = 6;
             var all = StreamControls.Row(buildingsPage);
@@ -224,11 +223,13 @@ namespace AgeOfVillages.View
             var grow = TownTech.CheckTier(s, d, me);
             var cost = BountyBoard.Price(s, me, TownTech.TierPrice(d, tier + 1));
             hallName.text = TownTech.TierName(d, tier);
-            hallText.text = grow == TechResult.MaxTier ? "The last level" : "Grow to level " + (tier + 1);
+            hallText.text = grow == TechResult.MaxTier ? "The last level" : TownTech.HallWaits(s, me) ? BuyPanel.InLine(s, d, me) : "Grow to level " + (tier + 1);
             hallPrice.Set(cost.Wood, cost.Gold);
             hallPrice.style.display = grow == TechResult.MaxTier ? DisplayStyle.None : DisplayStyle.Flex;
-            SetBuy(hallUp, grow == TechResult.Ok && !blocked, grow != TechResult.MaxTier);
-            hallWhy.text = grow == TechResult.MaxTier ? "" : BuyPanel.Reason(grow, s, d, me, 0, cost);
+            string hint = BuyPanel.HallHint(s, d, me);
+            SetBuy(hallUp, BuyPanel.HallBlocked(s, d, me).Length == 0 && !blocked, grow != TechResult.MaxTier);
+            hallUp.tooltip = hint.Length > 0 ? hint : "More ground to build on, higher levels for your buildings, and one more choice";
+            hallWhy.text = grow == TechResult.MaxTier || TownTech.HallWaits(s, me) ? "" : BuyPanel.Reason(grow, s, d, me, 0, cost); // in line, the button itself says what is missing
             var ups = StreamOrders.LevelUp(s, d, me, ids);
             int wood = 0, gold = 0;
             foreach (var c in ups) { var p = StreamOrders.LevelPrice(s, d, me, ((BuyLevel)c).BuildingId); wood += p.Wood; gold += p.Gold; }
