@@ -172,7 +172,7 @@ namespace AgeOfVillages.View
             if (b.housing > 0) e.Know("Room for", b.housing + " people");
             if (id == "townhall")
             {
-                for (int i = 1; i < d.tech.hallTiers.Count; i++) e.Say("tier", "Level " + (i + 1), "", d.tech.hallTiers[i].costWood, d.tech.hallTiers[i].costGold);
+                for (int i = 1; i < d.tech.hallTiers.Count; i++) e.Say("tier", "Level " + (i + 1) + ": " + d.tech.hallTiers[i].name, "", d.tech.hallTiers[i].costWood, d.tech.hallTiers[i].costGold);
                 return;
             }
             if (b.laneTier > 0) { e.Know("Opens", "It stands from the start"); return; }
@@ -186,9 +186,20 @@ namespace AgeOfVillages.View
 
         string Opens(int def)
         {
-            bool held = !r.buildings.Contains(d.buildings[def].id) && r.board.builds.Exists(s => Options(s).Any(o => o.buildings != null && o.buildings.Contains(d.buildings[def].id)));
-            string with = held ? ", with a play style" : "";
-            switch (BuildBoard.MomentOf(d, def))
+            string id = d.buildings[def].id;
+            var moment = BuildBoard.MomentOf(d, def);
+            var holders = r.buildings.Contains(id) ? new List<BoardBuild>() : r.board.builds.FindAll(s => Options(s).Any(o => o.buildings != null && o.buildings.Contains(id)));
+            string with = holders.Count > 0 ? ", with a play style" : "";
+            // Some play styles have it as soon as the gates open.
+            var early = r.board.builds.FindAll(s => s.early != null && s.early.Contains(id));
+            if (moment > Moment.Gates && early.Count > 0)
+            {
+                string names = string.Join(", ", early.Take(early.Count - 1).Select(s => s.name)) + (early.Count > 1 ? " or " : "") + early[early.Count - 1].name;
+                string sooner = "Minute " + Minute(r.pace.openingTicks) + " with the play style " + names + ".";
+                if (holders.Count > 0 && holders.TrueForAll(early.Contains)) return sooner;
+                return sooner + " Otherwise Town Hall level " + (moment == Moment.Town ? r.board.townTier : r.board.boomtownTier) + with + ".";
+            }
+            switch (moment)
             {
                 case Moment.Start: return "From the start";
                 case Moment.Basics: return "When your first " + r.opens.start.Count + " buildings stand";

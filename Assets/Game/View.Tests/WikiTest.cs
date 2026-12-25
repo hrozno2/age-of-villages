@@ -82,6 +82,52 @@ namespace AgeOfVillages.View.Tests
             Assert.AreEqual("win", Book.Search("How do I win?").First());
         }
 
+        [Test]
+        public void SearchKnowsTheWordsOfTheScreen()
+        {
+            // What was typed, the first page, and words that must stand on it.
+            foreach (var (typed, page, says) in new[]
+            {
+                ("fog", "fog", "dim"), ("fog of war", "fog", "dim"),
+                ("colour", "smallmap", "Orange is you"), ("color", "smallmap", "Orange is you"), ("orange", "smallmap", "Orange is you"), ("blue", "smallmap", "blue is the enemy"), ("What colour am I?", "smallmap", "Orange is you"),
+                ("bread", "food", "Food"), ("starving", "food", "Food"), ("Why is my bread red?", "food", "red"),
+                ("perk", "bonuses", "small bonuses"), ("perks", "bonuses", "small bonuses"),
+                ("demolish", "town", "Demolish"), ("boomtown", "building:townhall", "Boomtown"),
+                ("neighbour", "helps", "Good neighbours are"), ("No neighbour here", "helps", "Good neighbours are"),
+            })
+            {
+                Assert.AreEqual(page, Book.Search(typed).FirstOrDefault(), typed);
+                var e = Book.Find(page);
+                StringAssert.Contains(says, e.text + " " + e.use + " " + string.Join(" ", e.lines.Select(l => l.name + " " + l.text)), typed);
+            }
+        }
+
+        /// <summary>The pages say what the rules do: each play style is picked in a match, and the rules are asked what it opens sooner.</summary>
+        [Test]
+        public void ABuildingPageNamesEveryPlayStyleThatOpensItEarly()
+        {
+            var m = new MatchSession(MapLayout.Badlands, 1, 5, 0, DefsLoader.Load(), houseRules: Stream.Id).Match;
+            var d = m.Defs; var builds = d.houseRules.stream.board.builds;
+            string gates = "Minute " + d.houseRules.stream.pace.openingTicks / 600 + " with the play style ";
+            int seen = 0;
+            for (int i = 0; i < builds.Count; i++)
+            {
+                m.State.HouseRules.BoardPick[0] = i;
+                foreach (var e in Book.Entries.Where(e => e.Kind == "building" && e.Of != "wall"))
+                {
+                    int def = DefIndex.Building(d, e.Of);
+                    string opens = e.Facts.Find(f => f.Name == "Opens")?.Text ?? "";
+                    bool early = BuildBoard.MomentOf(d, def) > Moment.Gates && BuildBoard.HallTierFor(m.State, d, 0, def) == 1;
+                    Assert.AreEqual(early, opens.StartsWith(gates) && opens.Split(new[] { " Otherwise " }, System.StringSplitOptions.None)[0].Contains(builds[i].name), e.id + " with " + builds[i].name + ": " + opens);
+                    if (early) seen++;
+                }
+                foreach (var id in builds[i].early ?? new List<string>())
+                    StringAssert.Contains("inute " + d.houseRules.stream.pace.openingTicks / 600, Book.Find("building:" + id).Facts.Find(f => f.Name == "Opens").Text, id);
+            }
+            Assert.Greater(seen, 0);
+            foreach (var e in Book.Entries.Where(e => e.Kind == "building")) Debug.Log("[wiki] " + e.name + " opens: " + e.Facts.Find(f => f.Name == "Opens")?.Text);
+        }
+
         // ---------------- In the game ----------------
 
         readonly HelpKeysTest keys = new HelpKeysTest();

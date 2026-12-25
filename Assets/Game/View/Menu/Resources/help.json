@@ -20,7 +20,7 @@
     },
     {
       "id": "town", "category": "start", "icon": "homestead", "name": "Your first town", "brief": "The first {start} buildings",
-      "text": "Click a building on the bar, then the ground: your builder puts it up. Build one of each of these first. More buildings open after that. You may have {most} soldier buildings of a kind, and each further one costs {copy}% more. Tear a building down and you get {refund}% of its price back.",
+      "text": "Click a building on the bar, then the ground: your builder puts it up. Build one of each of these first. More buildings open after that. You may have {most} soldier buildings of a kind, and each further one costs {copy}% more. Click a building and then Demolish: you get {refund}% of its price back.",
       "lines": [
         { "icon": "homestead", "name": "{building:homestead}", "text": "{does:homestead}" },
         { "icon": "lumbercamp", "name": "{building:lumbercamp}", "text": "{does:lumbercamp}" },
@@ -76,7 +76,7 @@
     },
     {
       "id": "helps", "category": "buildings", "group": "Helps others", "icon": "saloon", "name": "Who helps whom", "brief": "Buildings that belong together",
-      "text": "These buildings help each other when they stand side by side. Pick one of them and look for the gold tiles.",
+      "text": "Good neighbours are buildings that help each other when they stand side by side. Pick one of them and look for the gold tiles.",
       "links": ["building:saloon", "building:smithy", "building:depot"]
     },
     {
@@ -336,6 +336,9 @@
     { "word": "castle", "page": "building:townhall" }, { "word": "base", "page": "building:townhall" },
     { "word": "race", "page": "peoples" }, { "word": "faction", "page": "peoples" }, { "word": "strategy", "page": "styles" }, { "word": "controls", "page": "keys" },
     { "word": "map", "page": "smallmap" }, { "word": "minimap", "page": "smallmap" }, { "word": "attack", "page": "attackmark" }, { "word": "mana", "page": "bars" }, { "word": "pause", "page": "speed" }, { "word": "score", "page": "towersleft" }, { "word": "hidden", "page": "fog" }, { "word": "storm", "page": "weather" }, { "word": "builder", "page": "workers" },
+    { "word": "fog", "page": "fog" }, { "word": "colour", "page": "smallmap" }, { "word": "color", "page": "smallmap" }, { "word": "orange", "page": "smallmap" }, { "word": "blue", "page": "smallmap" },
+    { "word": "bread", "page": "food" }, { "word": "starving", "page": "food" }, { "word": "perk", "page": "bonuses" }, { "word": "demolish", "page": "town" },
+    { "word": "boomtown", "page": "building:townhall" }, { "word": "neighbour", "page": "helps" }, { "word": "neighbor", "page": "helps" },
     { "word": "help", "page": "round" }, { "word": "start", "page": "town" }
   ]
 }
