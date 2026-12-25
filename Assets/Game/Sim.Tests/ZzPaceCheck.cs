@@ -12,7 +12,7 @@ namespace AgeOfVillages.Sim.Tests
     {
         static int Env(string n, int f) { var v = Environment.GetEnvironmentVariable(n); return string.IsNullOrEmpty(v) ? f : int.Parse(v); }
 
-        [Test, Explicit] public void Tells()
+        public static void Tells()
         {
             int seed = Env("BAL_FROM", 1);
             var defs = SoakHarness.Defs();
