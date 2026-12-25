@@ -89,23 +89,25 @@ namespace AgeOfVillages.Sim.Tests
             CollectionAssert.IsSubsetOf(Basics, Open(m));
         }
 
-        static string[] Styles() { return TestWorld.LoadDefs().houseRules.stream.board.builds.Select(b => b.id).ToArray(); }
-
         [Test]
-        public void EveryStyleHasSomethingOfItsOwnWhenTheGatesOpen([ValueSource(nameof(Styles))] string id)
+        public void EveryStyleHasSomethingOfItsOwnWhenTheGatesOpen()
         {
-            var style = TestWorld.LoadDefs().houseRules.stream.board.builds.Find(b => b.id == id);
-            var m = New(string.IsNullOrEmpty(style.race) ? "human" : style.race);
-            First(m); Run(m, 11);
-            var before = Open(m);
-            Pick(m, id);
-            CollectionAssert.AreEquivalent(before, Open(m), "a style opens nothing in the quiet start");
-            OpenGates(m);
-            var own = Open(m).Except(before).Except(Gates).ToList();
-            TestContext.WriteLine(id + ": " + string.Join(" ", own));
-            Assert.IsNotEmpty(own);
-            m.State.Tech.Players[0].HallTier = 3;
-            CollectionAssert.IsSubsetOf(style.buildings, Open(m), "all of its own at Town Hall 3");
+            var styles = TestWorld.LoadDefs().houseRules.stream.board.builds;
+            Assert.AreEqual(18, styles.Count);
+            foreach (var style in styles)
+            {
+                var m = New(string.IsNullOrEmpty(style.race) ? "human" : style.race);
+                First(m); Run(m, 11);
+                var before = Open(m);
+                Pick(m, style.id);
+                CollectionAssert.AreEquivalent(before, Open(m), style.id + " opens nothing in the quiet start");
+                OpenGates(m);
+                var own = Open(m).Except(before).Except(Gates).ToList();
+                TestContext.WriteLine(style.id + ": " + string.Join(" ", own));
+                Assert.IsNotEmpty(own, style.id);
+                m.State.Tech.Players[0].HallTier = 3;
+                CollectionAssert.IsSubsetOf(style.buildings, Open(m), style.id + ": all of its own at Town Hall 3");
+            }
         }
 
         [Test]
@@ -123,7 +125,7 @@ namespace AgeOfVillages.Sim.Tests
         [Test]
         public void ABattleWithoutAQuietStartHasTheThirdGroupAtOnce()
         {
-            var m = New("human", "a battle");
+            var m = New("human", "goal:hall;side:0");
             Assert.IsFalse(StreamPace.Opening(m.State, m.Defs));
             CollectionAssert.AreEquivalent(Start.Concat(Gates), Open(m));
         }

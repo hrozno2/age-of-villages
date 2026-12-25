@@ -193,7 +193,7 @@ namespace AgeOfVillages.Sim
             st.Squad = new int[n]; st.SquadAsked = new int[n];
             for (int p = 0; p < n; p++) st.Squad[p] = st.SquadAsked[p] = -1;
             st.AllLane = new int[n]; st.AllTicks = new int[n]; st.AllWait = new int[n]; st.FreeBuilding = new int[n]; st.TrailChosen = new bool[n];
-            BuildBoard.Init(s, d);
+            BuildBoard.Init(s);
             StreamStats.Init(s, d);
             StreamRaces.Init(s);
         }
