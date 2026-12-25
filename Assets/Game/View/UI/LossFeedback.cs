@@ -210,10 +210,11 @@ namespace AgeOfVillages.View
                 var b = ShopSystem.BuildingOf(s, me);
                 int shopDef = d.shop != null && d.shop.building != null ? DefIndex.Building(d, d.shop.building.id) : -1;
                 int opens = ShopSystem.OpensAt(s, d, me); // too few people for the shop: opening it would not help
-                msg = "Your heroes have no items yet; theirs have " + theirs + ". " + (opens > 0 ? "The Hero Shop opens when your town has " + opens + " people (now " + p.Population + "). Build Houses."
+                bool cramped = opens > p.PopulationCap;
+                msg = "Your heroes have no items yet; theirs have " + theirs + ". " + (opens > 0 ? "The Hero Shop opens when your town has " + opens + " people (now " + p.Population + ")." + (cramped ? " Build Houses." : "")
                     : b != null ? "Open the Hero Shop." : "Build a Hero Shop.");
-                if (opens > 0) { label = "House"; build = DefIndex.Building(d, "house"); }
-                else if (b != null) { label = "Hero Shop"; shop = b.Id; }
+                if (cramped) { label = "House"; build = DefIndex.Building(d, "house"); }
+                else if (b != null && opens <= 0) { label = "Hero Shop"; shop = b.Id; }
                 else if (shopDef >= 0 && !Has(s, me, shopDef)) { label = "Build"; build = shopDef; }
                 return PromptKind.NoItems;
             }
@@ -239,9 +240,9 @@ namespace AgeOfVillages.View
     }
 
     /// <summary>
-    /// Loss-feedback round: the Feast button among the resource strip's chips (Badlands): "Feast 800f" when it can be
-    /// held (bright while the food store is full), "Feasting 1:12" while it runs, "Feast in 2:10" while it waits. Its
-    /// hover card says in a line what it does. The same feast is on the town hall's action row.
+    /// Loss-feedback round: the Feast button among the resource strip's chips (Badlands): what it costs and gives when it
+    /// can be held (bright while the food store is full), "Feasting 1:12" while it runs, "Feast in 2:10" while it waits.
+    /// The same feast is on the town hall's action row. In the core game a line says when it starts and when it is over.
     /// </summary>
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class FeastButton : IHudPart
@@ -253,6 +254,7 @@ namespace AgeOfVillages.View
         Label label;
         string shown;
         int shownTick = int.MinValue;
+        bool feasting;
 
         /// <summary>The button's text now ("" when hidden), for tests.</summary>
         public static string Text { get; private set; } = "";
@@ -313,12 +315,16 @@ namespace AgeOfVillages.View
                 var side = EconSystem.Side(s, me);
                 text = result == EconResult.Active ? "Feasting " + HudArt.Clock(HudArt.Seconds(side.FeastTicks))
                     : result == EconResult.Cooldown ? "Feast in " + HudArt.Clock(HudArt.Seconds(side.FeastCooldown))
-                    : "Feast " + d.econ.helps.feastFood + "f";
+                    : EconActions.FeastLine(d);
             }
+            bool on = result == EconResult.Active;
+            if (on != feasting && shown != null && Sim.Stream.On(s))
+                EventFeed.Post(NewsKind.Grey, "answer:feast", on ? "The feast is on: your heroes hit " + d.econ.helps.feastDamagePercent + "% harder and heal for " + d.econ.helps.feastTicks / 10 + " s" : "The feast is over", null, null, "icon-i-lead", 1f);
+            feasting = on;
             Text = text;
             if (text != shown) { label.text = text; shown = text; button.EnableInClassList("hidden", text.Length == 0); }
             button.EnableInClassList("greyed", result == EconResult.CannotAfford || result == EconResult.Cooldown);
-            button.EnableInClassList("feast-button--on", result == EconResult.Active);
+            button.EnableInClassList("feast-button--on", on);
             // Bright when the food store is full or nearly (nine tenths): the food is better eaten than left to pile up.
             int cap = EconSystem.StorageCap(s, d, me);
             bool nearlyFull = cap != int.MaxValue && s.Players[me].Food >= cap * 900L;
@@ -371,7 +377,7 @@ namespace AgeOfVillages.View
             sum.Rows.Add(Row("Hero items " + itemsWhen, itemsA.ToString(), itemsB.ToString(), itemsA - itemsB, 2));
             sum.Rows.Add(Row("Hero deaths", a.HeroDeaths.ToString(), b.HeroDeaths.ToString(), b.HeroDeaths - a.HeroDeaths, 3));
             sum.Rows.Add(Row("Average hero level", TeamTally.Level(levelA), TeamTally.Level(levelB), levelA - levelB, 5));
-            sum.Rows.Add(Row("Gold not spent while heroes needed items", Time(a.IdleAskTicks), Time(b.IdleAskTicks), b.IdleAskTicks - a.IdleAskTicks, 600));
+            if (!core) sum.Rows.Add(Row("Gold not spent while heroes needed items", Time(a.IdleAskTicks), Time(b.IdleAskTicks), b.IdleAskTicks - a.IdleAskTicks, 600));
             sum.Rows.Add(Row("Time with full storage", Time(a.FullStoreTicks), Time(b.FullStoreTicks), b.FullStoreTicks - a.FullStoreTicks, 600));
             if (!core && Signatures.Active(d) && s.Shop != null && s.Shop.Players.Length == 2) // hero paths round
             {
@@ -395,7 +401,7 @@ namespace AgeOfVillages.View
                     found.Add(Pair((itemsB - itemsA) * 600, "Your heroes had " + Count(itemsA, "item") + " " + itemsWhen + "; theirs had " + itemsB + (opens > 0 ? ". Your town had " + s.Players[me].Population + " people and the Hero Shop opens at " + opens + ": build Houses early." : core ? ". Keep some gold for the Hero Shop." : ". Build the Hero Shop and the buildings your heroes ask for early.")));
                 if (a.HeroDeaths - b.HeroDeaths >= deathsGap)
                     found.Add(Pair((a.HeroDeaths - b.HeroDeaths) * 300, "Your heroes died " + Count(a.HeroDeaths, "time") + "; theirs " + b.HeroDeaths + (core ? ". Gear them, and send soldiers down their trails." : ". Gear them first, and feast before big fights.")));
-                if (a.IdleAskTicks >= idle && a.IdleAskTicks > b.IdleAskTicks)
+                if (!core && a.IdleAskTicks >= idle && a.IdleAskTicks > b.IdleAskTicks) // the core game's shop spends by itself
                     found.Add(Pair(a.IdleAskTicks / 2, "Your gold sat idle for " + Time(a.IdleAskTicks) + " while your heroes asked for things. Build what they ask for."));
                 if (a.FullStoreTicks >= full && a.FullStoreTicks > b.FullStoreTicks)
                     found.Add(Pair(a.FullStoreTicks / 4, "Your storage was full for " + Time(a.FullStoreTicks) + (core ? ". Spend it: grow the hall, level up, build more." : ". Spend it on your heroes: a Feast, the Hero Shop, provisions.")));
@@ -408,7 +414,7 @@ namespace AgeOfVillages.View
                     found.Add(Pair((itemsA - itemsB) * 600, "Your heroes had " + Count(itemsA, "item") + " " + itemsWhen + "; theirs had " + itemsB + "."));
                 if (b.HeroDeaths - a.HeroDeaths >= deathsGap)
                     found.Add(Pair((b.HeroDeaths - a.HeroDeaths) * 300, "Your heroes died " + Count(a.HeroDeaths, "time") + "; theirs " + b.HeroDeaths + "."));
-                if (b.IdleAskTicks - a.IdleAskTicks >= idle)
+                if (!core && b.IdleAskTicks - a.IdleAskTicks >= idle)
                     found.Add(Pair((b.IdleAskTicks - a.IdleAskTicks) / 2, "Your gold went to work: idle " + Time(a.IdleAskTicks) + " while heroes asked; theirs " + Time(b.IdleAskTicks) + "."));
             }
             found.Sort((x, y) => y.Key.CompareTo(x.Key));

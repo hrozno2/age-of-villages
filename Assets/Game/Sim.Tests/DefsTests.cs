@@ -14,6 +14,13 @@ namespace AgeOfVillages.Sim.Tests
             CollectionAssert.IsEmpty(DefIndex.Validate(d));
         }
 
+        // New players, 24 December, read "the busiest trail" as their own: the texts say whose soldiers are meant.
+        [Test]
+        public void NoTextSpeaksOfTheBusiestTrail()
+        {
+            StringAssert.DoesNotContain("busiest", System.IO.File.ReadAllText("Assets/Game/Data/Resources/defs.json"));
+        }
+
         [Test]
         public void TheMarshalIsDefined()
         {

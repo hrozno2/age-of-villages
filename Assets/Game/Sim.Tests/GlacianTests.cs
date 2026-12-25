@@ -168,6 +168,49 @@ namespace AgeOfVillages.Sim.Tests
             Assert.Greater(Side(m).Uses, 0);
         }
 
+        // The railway crosses the trails of these two maps: at every stage of a trail (tower by tower, then the hall)
+        // the mouth and a big wave that comes up there stand clear of the train.
+        [Test]
+        public void NobodyComesUpInFrontOfTheTrain([Values(MapLayout.Badlands, MapLayout.BitterFlats)] MapLayout map, [Values(0, 1)] int player)
+        {
+            for (int lane = 0; lane < Lanes.Count(MapGenerator.Create(map, 1)); lane++)
+            {
+                var m = new Match(new MatchSetup { Map = MapGenerator.Create(map, 1), Seed = 1, TeamSize = 5, HouseRules = "stream", Races = new[] { "glacian", "glacian" } }, TestWorld.LoadDefs());
+                var s = m.State;
+                Assert.IsTrue(TrainSystem.Active(s, m.Defs));
+                for (int stage = 0; stage < 3; stage++)
+                {
+                    string at = map + ", seat " + player + ", trail " + lane + ", stage " + stage;
+                    var side = StreamGlacians.Of(s, m.Defs, player);
+                    side.Wait = 0;
+                    Send(m, new OpenGallery { Player = player, Lane = lane });
+                    var mouth = s.Buildings.Find(b => b.Id == side.Mouth);
+                    Assert.IsNotNull(mouth, at + ": no mouth");
+                    Assert.Greater(OffTheRails(s, Geo.TileCenter(mouth.Origin)), m.Defs.train.halfWidth, at + ": the mouth");
+                    mouth.Complete = true; mouth.Hp = 5000;
+                    var wave = Enumerable.Range(0, 16).Select(i => Soldier(m, player, Geo.TileCenter(s.Map.TownHalls[player]), "deputy", lane)).ToList();
+                    s.Units.RemoveAll(wave.Contains);
+                    side.Under.AddRange(wave);
+                    side.UpAt = s.Tick;
+                    m.Tick();
+                    Assert.AreEqual(0, side.Under.Count, at + ": they came up");
+                    foreach (var u in wave) Assert.Greater(OffTheRails(s, u.Pos), m.Defs.train.halfWidth, at + ": a soldier");
+                    s.Units.RemoveAll(wave.Contains);
+                    side.OpenLeft = 0;
+                    var next = Lanes.NextEnemyStructure(s, m.Defs, player, lane);
+                    if (m.Defs.buildings[next.Def].laneTier > 0) next.Hp = 0;
+                    m.Tick();
+                    Assert.AreEqual(0, side.Mouth, at + ": shut again");
+                }
+            }
+        }
+
+        static long OffTheRails(MatchState s, Vec2i at)
+        {
+            TrainSystem.Project(s, at, out _, out long across);
+            return System.Math.Abs(across);
+        }
+
         [Test]
         public void ASaveWithSoldiersUnderTheIceGoesOnTheSame() { SavesAndGoesOn("glacian", x => x.Under.Count > 0); }
     }

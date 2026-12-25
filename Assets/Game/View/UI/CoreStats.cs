@@ -75,7 +75,7 @@ namespace AgeOfVillages.View
         }
     }
 
-    /// <summary>The hero card's stats in the core game: eight numbers with their glyphs, each explained under the pointer.</summary>
+    /// <summary>The hero card's stats in the core game: eight numbers with their names, each explained under the pointer.</summary>
     public sealed class HeroStatBlock : IHudPart
     {
         public const string BlockName = "hero-statblock";
@@ -105,6 +105,7 @@ namespace AgeOfVillages.View
                 var cell = HudArt.Box("stat-cell", block, "stat-" + w.Id);
                 cell.pickingMode = PickingMode.Position;
                 cell.Add(new DrawnIcon(w.Icon, HudArt.Brass));
+                HudArt.Text(w.Name, "stat-cell__name", cell);
                 values[i] = HudArt.Text("", "stat-cell__value num", cell, "stat-value-" + w.Id);
                 HoverCard.Attach(cell, () => Card(w));
             }

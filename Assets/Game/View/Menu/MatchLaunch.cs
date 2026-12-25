@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using System.IO;
 using AgeOfVillages.Sim;
 using UnityEngine;
@@ -6,13 +7,12 @@ using UnityEngine.SceneManagement;
 
 namespace AgeOfVillages.View
 {
-    /// <summary>What a save slot holds, for the menu's lists: whether it exists, whether it can be read, and one line.</summary>
+    /// <summary>What a save slot holds, for the menu's lists: whether it can be loaded, and one line.</summary>
     public struct SlotInfo
     {
         public string Slot;
-        public bool Exists, Loads;
+        public bool Loads;
         public string Text;
-        public DateTime WrittenUtc;
     }
 
     /// <summary>
@@ -38,11 +38,13 @@ namespace AgeOfVillages.View
         public static bool Tutorial { get; private set; }
 
         /// <summary>True from the menu's Tutorial until the next match or the menu: an ordinary core-game match with the
-        /// deputy's tips (see <see cref="GuideHud"/>). Play again keeps it.</summary>
-        public static bool Guided { get; private set; }
+        /// deputy's tips (see <see cref="GuideHud"/>). Play again keeps it, and so does a save.</summary>
+        public static bool Guided { get; internal set; }
 
         /// <summary>The main menu opens on the list of missions (a lesson left or done), once.</summary>
         public static bool OpenLessons;
+        /// <summary>It opens on the LAN lobby, or on the join page when there is none any more (Play again after a LAN match), once.</summary>
+        public static bool OpenLan;
 
         // Domain reload is off on entering play mode in the editor: what the last play left here (a tutorial that was
         // running when play stopped, a load the menu asked for) must not reach the next one.
@@ -57,6 +59,7 @@ namespace AgeOfVillages.View
             MatchRunner.StartSeed = null;
             MatchRunner.StartMission = null;
             OpenLessons = false;
+            OpenLan = false;
             MatchRunner.PinComps = null;
             MenuShot.ForcedSeed = null;
         }
@@ -74,6 +77,13 @@ namespace AgeOfVillages.View
             Tutorial = false;
             Guided = false;
             SceneManager.LoadScene(MatchSceneName);
+        }
+
+        /// <summary>Play again after a LAN match: to the lobby, where the same people are.</summary>
+        public static void ToLan()
+        {
+            OpenLan = true;
+            SceneManager.LoadScene(MenuScene);
         }
 
         public static void StartNew(MapLayout layout, int seed)
@@ -151,7 +161,7 @@ namespace AgeOfVillages.View
         {
             var runner = UnityEngine.Object.FindAnyObjectByType<MatchRunner>();
             if (runner != null && !runner.Lan && runner.Match != null && !runner.IsLoading && runner.Match.State.Tick > 0 && runner.Match.State.Winner == Winner.None)
-                runner.Save(SaveSlots.Auto, false);
+                runner.Autosave();
             LanGame.Clear();
             Tutorial = false;
             Guided = false;
@@ -167,45 +177,31 @@ namespace AgeOfVillages.View
 #endif
         }
 
+        /// <summary>A save's line: "Badlands, Orcs, minute 12  -  24 Dec 20:15", with "autosave" behind it where it is one.</summary>
         public static SlotInfo Describe(string slot)
         {
             var info = new SlotInfo { Slot = slot };
-            var path = SaveSlots.PathOf(slot);
-            info.Exists = File.Exists(path);
-            if (!info.Exists) { info.Text = SaveSlots.Title(slot) + "  -  empty"; return info; }
-            info.WrittenUtc = File.GetLastWriteTimeUtc(path);
-            var save = SaveSlots.Read(slot, out var error);
+            var save = SaveSlots.Read(slot, out _);
             if (save != null && (save.Version < 1 || save.Version > SaveFile.CurrentVersion)) save = null;
-            if (save == null)
-            {
-                info.Text = SaveSlots.Title(slot) + "  -  this file can't be read, it no longer loads";
-                return info;
-            }
-            if (SaveSlots.OldRules(save) && (save.Extra(CampaignBattle.SaveKey) == null || save.Winner != Winner.None)) // an unfinished campaign battle starts over
-            {
-                info.Text = SaveSlots.Title(slot) + "  -  saved under the old rules, it no longer loads";
-                return info;
-            }
-            info.Loads = true;
-            info.Text = SaveSlots.Describe(slot, out _);
+            if (!DateTime.TryParse(save?.Extra("savedAt"), CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var at)) at = File.GetLastWriteTimeUtc(SaveSlots.PathOf(slot));
+            string when = "  -  " + at.ToLocalTime().ToString("d MMM HH:mm", CultureInfo.InvariantCulture) + (SaveSlots.IsAuto(slot) ? "  -  autosave" : "");
+            if (save == null) { info.Text = "This file can't be read, it no longer loads" + when; return info; }
+            // An unfinished campaign battle under the old rules starts over.
+            info.Loads = !SaveSlots.OldRules(save) || (save.Extra(CampaignBattle.SaveKey) != null && save.Winner == Winner.None);
+            string people = save.Races != null && save.HumanPlayer < save.Races.Length ? save.Races[save.HumanPlayer] : null;
+            info.Text = FrontendText.Title(save.Layout, MenuText.Load()) + ", " + RaceUnlocks.Name(people ?? "human") + ", minute " + (int)(save.Tick * MatchRunner.TickSeconds / 60f)
+                + (save.Winner != Winner.None ? " (ended)" : "") + (save.HasSnapshot ? "" : " (old format)") + (save.Integrity == SaveFile.Seal.Damaged ? " (damaged)" : "")
+                + (info.Loads ? "" : ", saved under the old rules, it no longer loads") + when;
             return info;
         }
 
         /// <summary>The newest save that still loads, or null with why there is none.</summary>
         public static string Newest(out string reason)
         {
-            string best = null;
-            DateTime bestAt = DateTime.MinValue;
-            bool anyFile = false;
-            foreach (var slot in SaveSlots.All)
-            {
-                var info = Describe(slot);
-                if (!info.Exists) continue;
-                anyFile = true;
-                if (info.Loads && info.WrittenUtc > bestAt) { best = slot; bestAt = info.WrittenUtc; }
-            }
-            reason = best != null ? null : anyFile ? "Your saves can't be read" : "No saved match yet";
-            return best;
+            var slots = SaveSlots.Newest();
+            foreach (var slot in slots) if (Describe(slot).Loads) { reason = null; return slot; }
+            reason = slots.Count > 0 ? "Your saves can't be read" : "No saved match yet";
+            return null;
         }
     }
 }

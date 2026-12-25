@@ -52,6 +52,7 @@ namespace AgeOfVillages.View
             fe = FrontendText.Load();
             seed = RandomSeed();
             LoadChoices();
+            LanGame.Changed += LanChanged;
         }
 
         void OnEnable() { Bind(); }
@@ -61,7 +62,7 @@ namespace AgeOfVillages.View
         void OnDestroy()
         {
             ClearPreviews();
-            UnhookLan();
+            LanGame.Changed -= LanChanged;
             if (FrontendUi.Nav == nav) FrontendUi.Nav = null;
             if (MenuTip.Current == tip) MenuTip.Current = null;
         }
@@ -88,6 +89,7 @@ namespace AgeOfVillages.View
             FrontendUi.Nav = nav;
             ShowTitle();
             if (MatchLaunch.OpenLessons) { MatchLaunch.OpenLessons = false; ShowLessons(); } // a lesson goes back to the list
+            if (MatchLaunch.OpenLan) { MatchLaunch.OpenLan = false; if (LanGame.State == LanGame.Phase.Lobby) ShowLanLobby(); else ShowLanJoin(); } // a LAN match back to its people
             if (CampaignBattle.ReturnToCampaign && CampaignScreens.Factory != null) ShowCampaign(); // the campaign screen takes the flag
             // The scene opens from black.
             fader.AddToClassList("fe-fader--on");
@@ -161,6 +163,7 @@ namespace AgeOfVillages.View
             cont.SetEnabled(newest != null);
             list.Add(cont);
             MenuUi.Text(newest != null ? MatchLaunch.Describe(newest).Text : reason, "menu-hint fe-item__hint", list, "menu-continue-reason");
+            if (SaveSlots.Failed) MenuUi.Text(SaveSlots.FailedNote, "menu-hint fe-item__hint", list, "menu-save-failed");
             if (SaveSlots.Removed) MenuUi.Text(SaveSlots.RemovedNote, "menu-hint fe-item__hint", list, "menu-saves-removed");
             // Grey until a real campaign screen is plugged in (CampaignScreens.Factory); the placeholder is not a mode to play.
             var camp = FrontendUi.Button("menu-campaign", "Campaign", ShowCampaign, false, "fe-item");
@@ -257,17 +260,8 @@ namespace AgeOfVillages.View
             var card = OpenCenter("fe-sheet fe-load", "menu-load-card");
             FrontendArt.Trim(card);
             Head(card, "Load a save", null);
-            var list = MenuUi.Box("fe-load__list", card);
-            foreach (var slot in SaveSlots.All)
-            {
-                var info = MatchLaunch.Describe(slot);
-                string pick = slot;
-                var b = FrontendUi.Button("menu-load-" + slot, info.Text, () => Leave(() => MatchLaunch.StartLoad(pick), LoadingScreen.ForSave(info.Text)),
-                    false, "menu-button--slot fe-slot");
-                b.SetEnabled(info.Loads);
-                if (info.Exists && !info.Loads) b.AddToClassList("menu-button--broken");
-                list.Add(b);
-            }
+            card.Add(new SaveList("menu-load-", (name, words, click) => FrontendUi.Button(name, words, click, false),
+                save => Leave(() => MatchLaunch.StartLoad(save.Slot), LoadingScreen.ForSave(save.Text))));
             var foot = MenuUi.Box("menu-row menu-row--end", card);
             foot.Add(FrontendUi.Button("menu-load-back", "Back", ShowTitle, true));
             FrontendArt.Skin(card);
@@ -360,7 +354,7 @@ namespace AgeOfVillages.View
         public void ShowLoadingPreview()
         {
             Showing = Screen.Leaving;
-            ShowLoading(LoadingScreen.ForMatch(this, layout, seed, new SkirmishSetup { PlayerBanner = BannerName, PlayerLogo = bannerLogo, RivalBanner = RivalBanner, RivalLogo = RivalLogo }, null));
+            ShowLoading(LoadingScreen.ForMatch(this, layout, seed, new SkirmishSetup { PlayerBanner = BannerName, PlayerLogo = bannerLogo, RivalBanner = RivalBanner, RivalLogo = RivalLogo, PlayerRace = playerRace, RivalRace = rivalRace }, null));
         }
 
         void ShowLoading(LoadingScreen.Info info)

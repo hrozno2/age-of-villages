@@ -299,7 +299,7 @@ namespace AgeOfVillages.View
             if (noFood) starving.EnableInClassList("flash-on", (int)(ViewClock.Time * 2.5f) % 2 == 0);
         }
 
-        // "feeds N": the people the town's food buildings feed as staffed now. Growth needs only food in stock, so the
+        // The people the town's food buildings feed as staffed now. Growth needs only food in stock, so the
         // town grows until the farms just feed it and the stock hovers at 0, too little to pay any wave; red marks
         // housing that allows more people than that. Hidden when people eat nothing.
         void ShowFeeds(Match m, PlayerState p)
@@ -311,7 +311,7 @@ namespace AgeOfVillages.View
             bool bad = feeds >= 0 && p.PopulationCap > feeds;
             if (feeds == shownFeeds && bad == shownFeedsBad) return;
             feedsValue.EnableInClassList("hidden", feeds < 0);
-            if (feeds >= 0) feedsValue.text = "feeds " + feeds;
+            if (feeds >= 0) feedsValue.text = feeds.ToString();
             feedsValue.EnableInClassList("bad", bad);
             shownFeeds = feeds; shownFeedsBad = bad;
         }
@@ -577,6 +577,11 @@ namespace AgeOfVillages.View
             }
             if (Placement.Result != PlacementResult.Ok) return;
             foreach (var l in Placement.Links) ShowSynergy(used++, l.A != 0 ? l.A : l.B, StreamNeighbours.Pairs(m.Defs)[l.Pair].name, true); // over each friend, the pair's name
+            foreach (var b in Placement.GridLinks) // Ancient Elves: over each soldier building that links here, the sparks it gains
+            {
+                int more = StreamAncients.Gain(m.State, m.Defs, b);
+                if (more > 0) ShowSynergy(used++, b.Id, "+" + NeighbourText.Sparks(more), true);
+            }
         }
 
         void ShowSynergy(int index, int building, string words, bool good)

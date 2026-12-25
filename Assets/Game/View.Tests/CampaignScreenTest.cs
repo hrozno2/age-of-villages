@@ -405,6 +405,7 @@ namespace AgeOfVillages.View.Tests
             var screen = Open();
             yield return null;
             StringAssert.Contains("to open it", root.Q<Label>("campaign-long-winter").text, "the bonus campaign is listed, and says what opens it");
+            StringAssert.Contains("how the story ends", root.Q<Label>("campaign-pick-endings").text, "what there is to win, and nothing that does not exist");
             screen.StartNew("compact", 5);
             yield return null;
             var game = screen.Game;
@@ -512,7 +513,8 @@ namespace AgeOfVillages.View.Tests
             Assert.AreEqual(CampaignScreen.Card.End, screen.CardShown);
             Assert.AreEqual(CampaignScreen.View.Victory, screen.Showing);
             Assert.AreEqual("The long table", root.Q<Label>("campaign-card-title").text);
-            StringAssert.Contains("Long Winter", root.Q<Label>("campaign-end-unlock").text);
+            StringAssert.Contains("another way", root.Q<Label>("campaign-end-again").text);
+            StringAssert.Contains("The Long Winter is open", root.Q<Label>("campaign-end-unlock").text);
             Assert.IsTrue(CampaignUnlocks.LongWinter);
             Assert.IsFalse(CampaignSaveSystem.HasSave);
 

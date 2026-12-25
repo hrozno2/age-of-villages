@@ -102,6 +102,8 @@ namespace AgeOfVillages.View
             var grid = MenuUi.Box("fe-factions campaign-factions", card, "campaign-faction-grid");
             foreach (var fd in defs.Factions) if (!fd.Elder) grid.Add(FactionCard(fd));
             DifficultyRow(card);
+            if (defs.Elder >= 0)
+                MenuUi.Text("The other three can come to your side by oath or by force. How they come decides how the story ends.", "fe-sub campaign-bonus", card, "campaign-pick-endings");
             WinterRow(card);
 
             var foot = MenuUi.Box("menu-row menu-row--end", card);

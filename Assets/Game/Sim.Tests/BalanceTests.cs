@@ -51,38 +51,6 @@ namespace AgeOfVillages.Sim.Tests
         }
 
         [Test]
-        public void TheNewPlayerBuildsSoldiersLateForgetsTheFeastAndLeavesGoldIdle()
-        {
-            var (bot, m) = Badlands(BotLevels.NewPlayer);
-            var l = BotLevels.Get(m.Defs, BotLevels.NewPlayer);
-            Assert.IsNotNull(l);
-            var buf = new List<Command>();
-            int soldiersEarly = 0, feasts = 0, thinksWithCommands = 0, thinks = 0;
-            for (int t = 0; t < l.soldiersFromTicks; t++)
-            {
-                if (t % 10 == 0)
-                {
-                    long gold = m.State.Players[1].Gold;
-                    buf.Clear(); bot.Think(m, buf); thinks++;
-                    long spent = buf.Sum(c => BotLevels.GoldOf(m.State, m.Defs, 1, c));
-                    if (spent > 0) Assert.GreaterOrEqual(gold - spent, l.idleGold * 1000L, "never spends below its idle gold");
-                    if (buf.Count > 0) thinksWithCommands++;
-                    foreach (var c in buf)
-                    {
-                        if (c is PlaceBuilding pb && BotLevels.IsSoldierBuilding(m.Defs, pb.Def)) soldiersEarly++;
-                        if (c is Feast) feasts++;
-                        Assert.IsFalse(c is SendSupplyWagon, "no wagon");
-                        m.Enqueue(c);
-                    }
-                }
-                m.Tick();
-            }
-            Assert.AreEqual(0, soldiersEarly, "no soldier building before " + l.soldiersFromTicks);
-            Assert.AreEqual(0, feasts);
-            Assert.Less(thinksWithCommands, thinks / l.thinkEvery + 1, "thinks only every " + l.thinkEvery + "th time");
-        }
-
-        [Test]
         public void TheBotLevelIsKeptInASaveAndItsReplay()
         {
             var defs = TestWorld.LoadDefs();

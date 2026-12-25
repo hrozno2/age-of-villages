@@ -61,7 +61,7 @@ namespace AgeOfVillages.Sim
             var into = s.HeroAvoid;
             into.Clear();
             // On maps with lanes, team.diveHeroes heroes together count as guarding a tower (they dive it as a group).
-            int dive = s.Map.Lanes.Length > 0 && d.team != null ? d.team.diveHeroes : 0;
+            int dive = s.Map.Lanes.Length > 0 && d.team != null && !Stream.On(s) ? d.team.diveHeroes : 0;
             for (int i = 0; i < s.Buildings.Count; i++)
             {
                 var b = s.Buildings[i];
@@ -536,7 +536,7 @@ namespace AgeOfVillages.Sim
         }
 
         // Within the distance WaitPoint holds at (the tower's range plus twice towerLookAhead) of the tower.
-        static bool NearTower(MatchState s, GameDefs d, Unit hero, int towerId)
+        internal static bool NearTower(MatchState s, GameDefs d, Unit hero, int towerId)
         {
             for (int i = 0; i < s.Buildings.Count; i++)
             {

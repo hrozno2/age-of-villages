@@ -113,9 +113,10 @@ namespace AgeOfVillages.View
             if (!at.Big) return;
             for (int s = -1; s <= 1; s += 2)
             {
-                // White standards with the side's long banner.
-                BannerPole(at, new Vector3(s * x, 0f, z), 1.45f, Swatch.Birch);
-                SilverBlade(new Vector3(s * x, 1.43f, z), 0.4f);
+                // White standards with the side's long banner, taller with the town.
+                float tall = 1.1f + 0.35f * at.Level;
+                BannerPole(at, new Vector3(s * x, 0f, z), tall, Swatch.Birch);
+                SilverBlade(new Vector3(s * x, tall - 0.02f, z), 0.4f);
             }
             Lookout(at, at.Back(0.26f), at.Roofline * 0.86f + 0.1f * at.Level);
             if (at.Kind == LookKind.Hall && at.Grand) Lookout(at, at.Back(0.26f, -1f), at.Roofline * 0.8f);

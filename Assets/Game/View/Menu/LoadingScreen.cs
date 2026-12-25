@@ -20,6 +20,8 @@ namespace AgeOfVillages.View
             public string PlayerFaction = "", RivalFaction = "";
             /// <summary>Look only: the outfits' own names and logos; empty falls back to the factions.</summary>
             public string PlayerBanner = "", PlayerLogo = "", RivalBanner = "", RivalLogo = "";
+            /// <summary>The two peoples, by name; empty: not said.</summary>
+            public string PlayerPeople = "", RivalPeople = "";
         }
 
         static int tipCounter = System.Environment.TickCount & 0xffff;
@@ -36,12 +38,15 @@ namespace AgeOfVillages.View
             };
         }
 
-        /// <summary>A skirmish: its map, and the two outfits' own names and logos.</summary>
+        /// <summary>A skirmish: its map, the two outfits' own names and logos, and their peoples ("Any" is drawn by now).</summary>
         public static Info ForMatch(MainMenu menu, MapLayout layout, int seed, SkirmishSetup setup, string line)
         {
             var info = ForMatch(menu, layout, seed, setup.PlayerFaction, setup.RivalFaction, line);
             info.PlayerBanner = setup.PlayerBanner ?? ""; info.PlayerLogo = setup.PlayerLogo ?? "";
             info.RivalBanner = setup.RivalBanner ?? ""; info.RivalLogo = setup.RivalLogo ?? "";
+            var races = MatchWiring.Races(setup, menu.Defs, 0, seed); // null: Humans both
+            info.PlayerPeople = MatchWiring.People(menu.Defs, races != null ? races[0] : StreamRaces.Human);
+            info.RivalPeople = MatchWiring.People(menu.Defs, races != null ? races[1] : StreamRaces.Human);
             return info;
         }
 
@@ -49,8 +54,6 @@ namespace AgeOfVillages.View
         {
             return new Info { Heading = "Back in the saddle", Title = "The saved match", Line = line, Tip = NextTip(), Objective = "Pick up where you left off." };
         }
-
-        const float MapWide = 380f;
 
         public static VisualElement Build(VisualElement host, Info info)
         {
@@ -64,17 +67,7 @@ namespace AgeOfVillages.View
             var body = MenuUi.Box("fe-loading__body", card);
             var frame = MenuUi.Box("fe-map-big fe-loading__map", body);
             var pic = MenuUi.Box("fe-map-big__pic", frame);
-            if (info.HasMap)
-            {
-                Texture2D tex = null;
-                try { tex = MapPreview.Make(info.Layout, info.Seed, 360); } catch (System.Exception e) { Debug.LogWarning(e.Message); }
-                if (tex != null)
-                {
-                    pic.style.backgroundImage = new StyleBackground(tex);
-                    frame.style.height = MapWide * tex.height / Mathf.Max(1, tex.width); // the frame fits the picture
-                    card.RegisterCallback<DetachFromPanelEvent>(_ => Object.Destroy(tex));
-                }
-            }
+            if (info.HasMap) MapPicture.Show(pic, info.Layout, info.Seed);
             else
             {
                 var seal = new FactionEmblem("any");
@@ -85,12 +78,12 @@ namespace AgeOfVillages.View
             var side = MenuUi.Box("fe-loading__side", body);
             MenuUi.Text(info.Title ?? "", "fe-map-title fe-loading__title", side, "loading-title");
             MenuUi.Text(info.Objective ?? "", "fe-body fe-objective__line", side, "loading-objective");
-            if (info.HasMap)
+            if (info.PlayerLogo != "" || info.PlayerFaction != "") // the tutorial rides under no flag
             {
                 var vs = MenuUi.Box("fe-versus", side, "loading-versus");
-                Side(vs, info.PlayerFaction, "You", info.PlayerLogo, info.PlayerBanner);
+                Side(vs, info.PlayerFaction, "You", info.PlayerLogo, info.PlayerBanner, info.PlayerPeople);
                 MenuUi.Text("against", "fe-versus__vs", vs);
-                Side(vs, info.RivalFaction, "The rival", info.RivalLogo, info.RivalBanner);
+                Side(vs, info.RivalFaction, "The rival", info.RivalLogo, info.RivalBanner, info.RivalPeople);
             }
 
             var tip = MenuUi.Box("fe-tip", card, "loading-tip");
@@ -109,7 +102,7 @@ namespace AgeOfVillages.View
             return card;
         }
 
-        static void Side(VisualElement row, string id, string who, string logo, string banner)
+        static void Side(VisualElement row, string id, string who, string logo, string banner, string people)
         {
             var f = FactionCatalog.Find(id);
             var box = MenuUi.Box("fe-versus__side", row);
@@ -119,6 +112,7 @@ namespace AgeOfVillages.View
             box.Add(emblem);
             MenuUi.Text(who, "fe-key-label fe-versus__who", box);
             MenuUi.Text(own ? banner : f != null ? f.name : (who == "You" ? "No faction" : "Drawn at the table"), "fe-versus__name", box);
+            if (people.Length > 0) MenuUi.Text(people, "fe-versus__people", box);
         }
     }
 }

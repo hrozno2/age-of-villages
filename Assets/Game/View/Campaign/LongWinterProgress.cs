@@ -92,15 +92,13 @@ namespace AgeOfVillages.View
         /// <summary>The newest save of this battle that can be gone on with, or null.</summary>
         public static string SaveOf(string id)
         {
-            string best = null;
-            foreach (var slot in SaveSlots.Existing())
+            foreach (var slot in SaveSlots.Newest())
             {
                 var save = SaveSlots.Read(slot, out _);
                 var b = Of(save);
-                if (b == null || b.TerritoryId != id || save.Winner != Winner.None) continue;
-                if (best == null || System.IO.File.GetLastWriteTimeUtc(SaveSlots.PathOf(slot)) > System.IO.File.GetLastWriteTimeUtc(SaveSlots.PathOf(best))) best = slot;
+                if (b != null && b.TerritoryId == id && save.Winner == Winner.None) return slot;
             }
-            return best;
+            return null;
         }
 
         /// <summary>The goals and twists beside the main campaign's, so that a battle is told in words the same way.</summary>
