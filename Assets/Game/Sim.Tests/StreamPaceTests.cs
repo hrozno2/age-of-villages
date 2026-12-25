@@ -82,12 +82,13 @@ namespace AgeOfVillages.Sim.Tests
 
         // With an enemy hero in sight past the middle it walked at him and was put back every tick, for half a minute and more.
         [TestCase(0)]
+        [TestCase(1)]
         [TestCase(2)]
         public void InTheOpeningAHeroLeavesAnEnemyPastTheMiddleAlone(int trail)
         {
             var m = New();
             var s = m.State;
-            // Along the trail, a point a tile: the last on this side of the middle, and the first out of reach past it.
+            // Along the trail, a point a tile: the enemy three past the middle, the hero on this side, just out of its reach.
             var way = s.Map.Lanes[trail].Waypoints.Select(w => Geo.TileCenter(w)).ToArray();
             var points = new List<Vec2i>();
             for (int k = 0; k + 1 < way.Length; k++)
@@ -100,9 +101,9 @@ namespace AgeOfVillages.Sim.Tests
             var hero = HeroSystem.HeroUnit(s, Teams.At(s, 0, 0));
             var foe = HeroSystem.HeroUnit(s, Teams.At(s, 1, 0));
             long reach = UnitStats.Of(s, m.Defs, hero).range + 1000;
-            Vec2i from = points[middle], to = points.Skip(middle).First(x => Geo.DistSq(x, from) > reach * reach);
+            Vec2i to = points[middle + 4], from = points.Take(middle + 1).Last(x => Geo.DistSq(x, to) > reach * reach);
             hero.Pos = from;
-            for (int i = 0; i < 200; i++) { foe.Pos = to; foe.Hp = foe.MaxHp; hero.Hp = hero.MaxHp; m.Tick(); }
+            for (int i = 0; i < 200; i++) { foe.Pos = to; foe.Hp = foe.MaxHp; foe.StunTicks = 9; m.Tick(); }
             Assert.Greater(Geo.DistSq(hero.Pos, from), 25L * Geo.Tile * Geo.Tile, "it has gone on with its round");
         }
 
