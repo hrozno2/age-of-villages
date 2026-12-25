@@ -11,12 +11,13 @@ namespace AgeOfVillages.View
     public sealed class TrailFront
     {
         const int Army = 10, StopTicks = 450, QuietTicks = 1800, Trails = 3;
-        // They bunch a little before the circle the tower reaches.
-        const long Before = 3 * Geo.Tile;
+        // The fight for a tower that heroes hold is well before the circle it reaches: in a player's match a hundred men died there
+        // for two minutes, as fast as new ones came, and with 3 or 6 tiles too few of them counted for anything to be said.
+        const long Before = 12 * Geo.Tile;
 
         static readonly string[] numbers = { "no", "one", "two", "three", "four", "five" };
 
-        /// <summary>Your soldiers on each trail, and those of them within reach of the foremost enemy tower or in a fight.</summary>
+        /// <summary>Your soldiers on each trail, and those of them before the foremost enemy tower or in a fight.</summary>
         public readonly int[] All = new int[Trails], AtFront = new int[Trails];
         readonly int[] close = new int[Trails], tower = new int[Trails], hp = new int[Trails], since = new int[Trails], quietUntil = new int[Trails];
         readonly long[] range = new long[Trails];
