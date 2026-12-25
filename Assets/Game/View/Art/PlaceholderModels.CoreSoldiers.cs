@@ -201,7 +201,7 @@ namespace AgeOfVillages.View
         {
             // Led, not ridden: a chest on each flank and a rack of great brass shells on the back.
             Mount(team, dark, false);
-            if (people == human) // long ears make the horse a mule
+            if (people == human && !fine) // long ears make the horse a mule (see HorseHead for the smooth one)
             {
                 f.To(Limb.Neck);
                 for (int side = -1; side <= 1; side += 2) Rod(new Vector3(side * 0.03f, 0.88f, 0.41f), new Vector3(side * 0.08f, 1.1f, 0.38f), 0.056f, 0.014f, Swatch.Horse);

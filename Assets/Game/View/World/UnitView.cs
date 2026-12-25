@@ -147,7 +147,7 @@ namespace AgeOfVillages.View
             rigged = footLimbs != null;
             if (!rigged) return;
             Use(footLimbs);
-            if (legL != null) { legLRest = legL.localPosition; legRRest = legR.localPosition; }
+            if (legR != null) { legLRest = legL.localPosition; legRRest = legR.localPosition; } // an animal's left one is its tail
             if (style.Gait == Gait.Wheels) FindWheels();
         }
 
@@ -677,6 +677,7 @@ namespace AgeOfVillages.View
 
         void Quadruped(float now, float walk)
         {
+            if (upper != null) { Beast(now, walk); return; } // see UnitView.Beast.cs
             float s = Mathf.Sin(phase);
             float h = Parts.Height;
             // A trot: diagonal pairs together.
@@ -717,7 +718,8 @@ namespace AgeOfVillages.View
             Parts.Body.localRotation = Quaternion.Euler(fallPitch * k, 0f, fallRoll * k);
             Parts.Body.localPosition = new Vector3(0f, -gone * Parts.Height * 0.45f, 0f);
             Parts.Body.localScale = Vector3.one * (1f - gone * 0.4f);
-            if (limbs != null)
+            if (limbs != null && upper != null && style.Gait == Gait.Quadruped) Slump(k);
+            else if (limbs != null)
             {
                 if (armL != null) armL.localRotation = Quaternion.Euler(-30f * e, 0f, -55f * e);
                 if (armR != null) armR.localRotation = Quaternion.Euler(-40f * e, 0f, 60f * e);
