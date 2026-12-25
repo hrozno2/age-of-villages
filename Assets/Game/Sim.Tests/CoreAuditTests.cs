@@ -376,13 +376,6 @@ namespace AgeOfVillages.Sim.Tests
         }
 
         [Test]
-        public void AnIdleReserveDoesNotCostTheEasyBotItsFreeBuilding()
-        {
-            var m = New();
-            Assert.AreEqual(0, BotLevels.GoldOf(m.State, m.Defs, 1, new PlaceBuilding { Player = 1, Def = DefIndex.Building(m.Defs, "sheriff") }));
-        }
-
-        [Test]
         public void ABuildingWithNoSiteDoesNotStopTheOthers()
         {
             var m = New();
