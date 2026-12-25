@@ -306,11 +306,12 @@ namespace AgeOfVillages.Sim
             {
                 var a = units[i];
                 if (a.Hp <= 0) continue;
+                int west = a.Pos.X - SeparationRange;
                 for (int j = i + 1; j < units.Count; j++)
                 {
-                    long dx = at[j].X - a.Pos.X;
-                    if (dx >= SeparationRange || dx <= -SeparationRange) continue; // first, because nearly every pair is too far apart
-                    long dy = at[j].Y - a.Pos.Y, distSq = dx * dx + dy * dy;
+                    // Nearly every pair is too far apart east to west: looked at first, and both ways in one comparison.
+                    if ((uint)(at[j].X - west) >= 2 * SeparationRange) continue;
+                    long dx = at[j].X - a.Pos.X, dy = at[j].Y - a.Pos.Y, distSq = dx * dx + dy * dy;
                     var b = units[j];
                     if (distSq >= rangeSq || Sides.Hostile(s, b.Owner, a.Owner) || b.Hp <= 0) continue;
                     long dist = CeilSqrt(distSq);
@@ -325,6 +326,7 @@ namespace AgeOfVillages.Sim
                     TryMove(s, a, -px, -py);
                     TryMove(s, b, px, py);
                     at[j] = b.Pos;
+                    west = a.Pos.X - SeparationRange;
                 }
             }
         }
