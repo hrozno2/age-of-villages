@@ -349,7 +349,6 @@
 #info-card.pn .workers-button { height: 28px; margin: 0 0 0 4px; padding: 0 9px; border-width: 1px; border-color: var(--w-line); border-radius: 3px; background-color: var(--w-leather-2); font-size: 14px; -unity-font-style: normal; color: var(--w-text); }
 #info-card.pn .workers-button:hover { border-color: var(--w-brass-light); background-color: var(--w-leather-3); }
 #info-card.pn .workers-button:disabled { opacity: 0.4; }
-#info-card.pn .workers-button--step { width: 28px; margin: 0; padding: 0; border-color: var(--w-brass); background-color: var(--w-picked); font-size: 18px; -unity-font-style: bold; color: var(--w-brass-light); }
 #info-card.pn .pip { border-color: var(--w-dim); }
 #info-card.pn .pip--filled { border-color: #E9F7DC; background-color: #8FD46A; }
 #info-card.pn .workers-count { margin: 0 8px 0 2px; font-size: 16px; color: var(--w-text); }
@@ -359,12 +358,7 @@
 #info-card.pn .trade-button { flex-direction: row; flex-wrap: nowrap; align-items: center; justify-content: flex-start; height: 30px; min-height: 30px; margin: 0 0 4px 0; padding: 0 10px; border-width: 1px; border-color: var(--w-brass); border-radius: 3px; background-color: var(--w-picked); }
 #info-card.pn .trade-button:hover { border-color: var(--w-brass-light); background-color: #5E3B22; }
 #info-card.pn .trade-button:disabled { border-color: #5A4022; background-color: var(--w-leather-2); opacity: 0.75; }
-#info-card.pn .trade-button__give, #info-card.pn .trade-button__get { flex-grow: 1; flex-basis: 0; }
-#info-card.pn .trade-button__get { justify-content: flex-end; }
-#info-card.pn .trade-button__get .pn-price__amount { margin: 0; color: var(--w-good); }
 #info-card.pn .trade-button .pn-price__amount { font-size: 16px; }
-#info-card.pn .trade-button__arrow { width: 18px; height: 18px; flex-shrink: 0; }
-#info-card.pn .trade-status { margin: 5px 0 0 0; font-size: 14px; -unity-font-style: normal; color: var(--w-dim); }
 
 /* ================= The hover card ================= */
 

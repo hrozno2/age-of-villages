@@ -320,13 +320,6 @@ namespace AgeOfVillages.Sim
             return EconResult.Ok;
         }
 
-        /// <summary>Ticks before the tower can be repaired again (0: now).</summary>
-        public static int RepairWait(MatchState s, int buildingId)
-        {
-            int i = s.Econ.RepairIds.IndexOf(buildingId);
-            return i < 0 ? 0 : Math.Max(0, s.Econ.RepairReady[i] - s.Tick);
-        }
-
         static void Repair(MatchState s, GameDefs d, int player, int buildingId)
         {
             var r = d.econ.helps;

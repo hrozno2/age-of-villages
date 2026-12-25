@@ -237,7 +237,7 @@ namespace AgeOfVillages.Sim
         /// <summary>Gold over idleGold for idleSeconds while wood or food is the limit: the bar warns.</summary>
         public int idleGold, idleSeconds;
         /// <summary>Wood under this counts as short (for the idle-gold warning).</summary>
-        public int shortWood, shortFood;
+        public int shortWood;
         /// <summary>A blocked purchase stays named on the bar this long.</summary>
         public int blockedSeconds;
         /// <summary>At most one chat line per side per chatGapSeconds in the feed (deaths, kills, towers always show).</summary>
