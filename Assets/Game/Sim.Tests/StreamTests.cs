@@ -242,7 +242,7 @@ namespace AgeOfVillages.Sim.Tests
         {
             int last = m.State.NextEntityId;
             Unit next = null;
-            for (int i = 0; i < 900 && next == null; i++) { m.Tick(); next = m.State.Units.Find(u => u.Id >= last && u.Owner == 0 && !u.IsHero); }
+            for (int i = 0; i < 900 && next == null; i++) { m.Tick(); next = m.State.Units.Find(u => u.Id >= last && u.Owner == player && !u.IsHero); }
             Assert.IsNotNull(next);
             return (int)System.Math.Sqrt(Geo.DistSq(next.Pos, Geo.TileCenter(from))) / Geo.Tile;
         }
