@@ -72,7 +72,7 @@ namespace AgeOfVillages.Sim
         readonly List<Command> buffer = new List<Command>();
 
         /// <summary>The enemy bot and the bot that may play the human's side (their memory goes into a save).</summary>
-        internal BotController EnemyBot { get { return bot; } }
+        public BotController EnemyBot { get { return bot; } }
         internal BotController HumanSideBot { get { return humanBot; } }
         internal BotController[] OtherBots { get { return others; } }
 
