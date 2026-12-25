@@ -25,7 +25,6 @@ namespace AgeOfVillages.Sim.Tests
         [Test, Explicit("long: in the cloud")] public void PlaysTheBatch()
         {
             int from = Int("BAL_FROM", 1), errors = 0;
-            ZzPaceCheck.Tells();
             foreach (var set in Env("BAL_SET", Today).Split('|'))
             {
                 var lines = new string[Int("BAL_SEEDS", 4)];
