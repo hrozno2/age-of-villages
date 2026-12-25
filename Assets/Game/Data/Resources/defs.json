@@ -2707,7 +2707,7 @@
     "promptNoSoldiersSeconds": 120, "promptSoldierBuilding": "sheriff", "promptAskSeconds": 45, "promptNoItemsMinute": 6, "promptAgainSeconds": 90
   },
   "summary": {
-    "idleGold": 400, "soldiersGapSeconds": 90, "itemsGap": 3, "deathsGap": 4, "idleSeconds": 90, "fullSeconds": 120, "maxLines": 3
+    "idleGold": 1000, "longPercent": 20, "lateSeconds": 90, "morePercent": 25, "moreFallen": 5, "awaySoldiers": 10, "fightHeroes": 3, "fightTicks": 300
   },
   "maps": {
     "duneSpeedPercent": 75, "fordSpeedPercent": 60, "dunePathCost": 2, "fordPathCost": 3, "ruinsPathCost": 1,
