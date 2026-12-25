@@ -189,6 +189,7 @@ namespace AgeOfVillages.View
             }
 
             Work(s, into, mv);
+            StationTrain(s, d, into);
 
             for (int i = 0; i < points.Length; i++)
             {
