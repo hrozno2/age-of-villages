@@ -393,7 +393,7 @@ namespace AgeOfVillages.View
                 case UpgradeResult.Ok: return "";
                 case UpgradeResult.Busy: return "One at a time: another one is under way";
                 case UpgradeResult.Done: return "Done";
-                case UpgradeResult.NeedsLevel: return "Needs Town Hall level " + u.needsLevel + " (" + TownTech.TierName(d, u.needsLevel) + ")";
+                case UpgradeResult.NeedsLevel: return "Needs " + TownTech.TierName(d, u.needsLevel);
                 case UpgradeResult.NeedsEarlier: return "Needs the one before it";
                 case UpgradeResult.CannotAfford: return "Not enough wood or gold";
                 default: return "Not here";

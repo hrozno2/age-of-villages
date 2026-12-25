@@ -129,12 +129,11 @@ namespace AgeOfVillages.Sim
             string missing = what + (wood > 0 ? wood + " wood" : "") + (wood > 0 && gold > 0 ? " and " : "") + (gold > 0 ? gold + " gold" : "") + " to go.";
             step.Saving = true;
             step.Text += " " + missing;
-            bool first = Ready(s, d, player, MarketSystem.MarketId, 0); // the town has none: it takes wood and gold of its own
-            if (first)
-            {
-                FactionSystem.BuildingCost(s, d, player, DefIndex.Building(d, MarketSystem.MarketId), out int marketWood, out int marketGold);
-                wood += marketWood; gold += marketGold;
-            }
+            int def = DefIndex.Building(d, MarketSystem.MarketId);
+            FactionSystem.BuildingCost(s, d, player, def, out int marketWood, out int marketGold);
+            // The town has none and can pay for one: it takes wood and gold of its own.
+            bool first = Stream.Offered(s, d, def, player) && !Has(s, d, player, MarketSystem.MarketId) && p.Wood / 1000 >= marketWood && p.Gold / 1000 >= marketGold;
+            if (first) { wood += marketWood; gold += marketGold; }
             int lot = MarketSystem.Lot(s, d), lots = (wood + lot - 1) / lot;
             if (gold > 0 || -gold < MarketSystem.BuyPrice(s, d, player, Resource.Wood, lots)) return step;
             if (first) return Place(s, d, player, MarketSystem.MarketId, missing + " A Marketplace sells it for gold.");
