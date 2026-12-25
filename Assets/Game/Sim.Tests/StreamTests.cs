@@ -143,33 +143,106 @@ namespace AgeOfVillages.Sim.Tests
             Assert.AreEqual(0, Stream.FallenTowers(m.State, m.Defs, 1, 1), "not for the side that lost it");
         }
 
-        [Test]
-        public void SoldiersStartWhereTheLastTowerFellUntilMoreEnemiesStandThere()
+        // The trail's tower of this side: 1 the one next to its town, 2 the outer one, told apart by the way to its own hall.
+        static Building Tower(Match m, int player, int lane, int place)
         {
-            var m = New();
-            var s = m.State;
-            var home = Put(m, 0, "sheriff");
-            m.Enqueue(new SetBuildingLane { Player = 0, BuildingId = home.Id, Lane = 1 });
-            Assert.IsFalse(Stream.WonSpot(s, m.Defs, 0, 1, out _), "every tower stands");
-            var tower = s.Buildings.First(b => b.Owner == 1 && b.Lane == 1 && m.Defs.buildings[b.Def].laneTier == 1);
-            tower.Hp = 0;
-            m.Tick();
-            Assert.IsTrue(Stream.WonSpot(s, m.Defs, 0, 1, out var spot));
-            Assert.AreEqual(tower.Origin, spot);
-            Assert.IsFalse(Stream.WonSpot(s, m.Defs, 0, 0, out _), "not on the other trails");
-            Assert.IsFalse(Stream.WonSpot(s, m.Defs, 1, 1, out _), "not for the town that lost it");
-            Assert.Less(Far(m, spot), 4, "it starts there");
-            for (int i = 0; i < 20; i++) TestWorld.SpawnUnit(m, 1, "deputy", new TilePos(spot.X - 1, spot.Y)).Hp = 1000000;
-            Assert.IsFalse(Stream.WonSpot(s, m.Defs, 0, 1, out _), "more of theirs stand there");
-            Assert.Less(Far(m, home.Origin), 4, "back out of the building's own door");
+            var home = Geo.TileCenter(m.State.Map.TownHalls[player]);
+            return m.State.Buildings.Where(b => b.Owner == player && b.Lane == lane && (m.Defs.buildings[b.Def].id == "outertower" || m.Defs.buildings[b.Def].id == "innertower"))
+                .OrderBy(b => Geo.DistSq(Geo.TileCenter(b.Origin), home)).ElementAt(place - 1);
         }
 
-        // Tiles from the place to where the next soldier of player 0 comes out.
-        static int Far(Match m, TilePos from)
+        static void Fell(Match m, int player, int lane, int place) { Tower(m, player, lane, place).Hp = 0; }
+
+        // Which own tower the trail starts from, as Tower counts them; 0 for the town.
+        static int Start(Match m, int player, int lane)
+        {
+            var at = Stream.StartTower(m.State, m.Defs, player, lane);
+            return at == null ? 0 : at == Tower(m, player, lane, 1) ? 1 : 2;
+        }
+
+        [TestCase(0), TestCase(1)]
+        public void EachEnemyTowerDownMovesTheStartOneOwnTowerForward(int me)
+        {
+            var m = New();
+            int foe = 1 - me;
+            Building first = Tower(m, me, 1, 1), second = Tower(m, me, 1, 2);
+            Assert.AreEqual(0, Start(m, me, 1), "every tower stands: the town");
+            Fell(m, foe, 1, 2);
+            Assert.AreEqual(1, Start(m, me, 1), "one down: the own first tower");
+            Assert.AreEqual(0, Start(m, me, 0), "not on the other trails");
+            Assert.AreEqual(0, Start(m, foe, 1), "not for the town that lost it");
+            first.Hp = 0;
+            Assert.AreEqual(0, Start(m, me, 1), "the first tower lies in ruins: the town, not the outer one");
+            Fell(m, foe, 1, 1);
+            Assert.AreEqual(2, Start(m, me, 1), "both down: the own outer tower");
+            first.Hp = 1000; second.Hp = 0;
+            Assert.AreEqual(1, Start(m, me, 1), "the outer one lies in ruins: the next behind it");
+            first.Hp = 0;
+            Assert.AreEqual(0, Start(m, me, 1), "none left: the town");
+        }
+
+        [TestCase(0), TestCase(1)]
+        public void SoldiersComeUpBesideTheTowerTheyStartFromAndFallBackWhenItFalls(int me)
+        {
+            var m = New();
+            var home = Put(m, me, "sheriff");
+            m.Enqueue(new SetBuildingLane { Player = me, BuildingId = home.Id, Lane = 1 });
+            Building first = Tower(m, me, 1, 1), second = Tower(m, me, 1, 2);
+            Assert.Less(Far(m, me, home.Origin), 4, "out of the building's own door");
+            Fell(m, 1 - me, 1, 2); Fell(m, 1 - me, 1, 1);
+            Assert.Less(Far(m, me, second.Origin), 4, "beside the outer tower");
+            var taken = new System.Collections.Generic.List<TilePos>();
+            for (int i = 0; i < 12; i++)
+            {
+                var u = Stream.Field(m.State, m.Defs, home, 1, DefIndex.Unit(m.Defs, "deputy"), null, taken);
+                var at = taken[i];
+                Assert.IsTrue(Placement.Walkable(m.State, at.X, at.Y), "outside the tower");
+                Assert.AreEqual(Geo.TileCenter(at), u.Pos);
+                Assert.LessOrEqual(Geo.DistSq(u.Pos, Geo.TileCenter(second.Origin)), 25L * Geo.Tile * Geo.Tile, "near it, twelve at once");
+            }
+            Assert.AreEqual(12, taken.Distinct().Count(), "each on a tile of its own");
+            second.Hp = 0;
+            Assert.Less(Far(m, me, first.Origin), 4, "the outer tower fell: beside the first");
+            first.Hp = 0;
+            Assert.Less(Far(m, me, home.Origin), 4, "both fell: out of the building's own door again");
+        }
+
+        [Test]
+        public void OnEveryMapTheTowerWithTheHigherTierStandsNearerItsTown()
+        {
+            foreach (MapLayout layout in System.Enum.GetValues(typeof(MapLayout)))
+            {
+                var map = layout == MapLayout.BlackSpire ? BlackSpire.Create(1) : MapGenerator.Create(layout, 1);
+                foreach (var inner in map.LaneTowers.Where(t => t.Tier == 2))
+                {
+                    var outer = map.LaneTowers.Single(t => t.Tier == 1 && t.Owner == inner.Owner && t.Lane == inner.Lane);
+                    var home = Geo.TileCenter(map.TownHalls[inner.Owner]);
+                    Assert.Less(Geo.DistSq(Geo.TileCenter(inner.Origin), home), Geo.DistSq(Geo.TileCenter(outer.Origin), home), layout + " trail " + inner.Lane + " seat " + inner.Owner);
+                }
+            }
+        }
+
+        [Test]
+        public void ATrailWithFewerTowersStartsAtTheOnesItHas()
+        {
+            var map = MapGenerator.Create(MapLayout.Badlands, 1);
+            map.LaneTowers = map.LaneTowers.Where(t => !(t.Lane == 0 && t.Owner == 0 && t.Tier == 2) && !(t.Lane == 1 && t.Owner == 0) && !(t.Lane == 2 && t.Owner == 1)).ToArray();
+            var m = new Match(new MatchSetup { Map = map, Seed = 1, TeamSize = 5 }, TestWorld.LoadDefs());
+            Fell(m, 1, 0, 2);
+            Assert.AreEqual(Tower(m, 0, 0, 1), Stream.StartTower(m.State, m.Defs, 0, 0), "a single own tower is the first one");
+            Fell(m, 1, 0, 1);
+            Assert.AreEqual(Tower(m, 0, 0, 1), Stream.StartTower(m.State, m.Defs, 0, 0), "and there is none farther on");
+            Fell(m, 1, 1, 1); Fell(m, 1, 1, 2);
+            Assert.IsNull(Stream.StartTower(m.State, m.Defs, 0, 1), "no own tower on the trail: the town");
+            Assert.IsNull(Stream.StartTower(m.State, m.Defs, 0, 2), "the enemy never had one there: nothing was broken");
+        }
+
+        // Tiles from the place to where the player's next soldier comes out.
+        static int Far(Match m, int player, TilePos from)
         {
             int last = m.State.NextEntityId;
             Unit next = null;
-            for (int i = 0; i < 900 && next == null; i++) { m.Tick(); next = m.State.Units.Find(u => u.Id >= last && u.Owner == 0 && !u.IsHero); }
+            for (int i = 0; i < 900 && next == null; i++) { m.Tick(); next = m.State.Units.Find(u => u.Id >= last && u.Owner == player && !u.IsHero); }
             Assert.IsNotNull(next);
             return (int)System.Math.Sqrt(Geo.DistSq(next.Pos, Geo.TileCenter(from))) / Geo.Tile;
         }
@@ -198,7 +271,7 @@ namespace AgeOfVillages.Sim.Tests
                 int last = s.NextEntityId;
                 m.Tick();
                 Assert.AreEqual((s.Builders[0].Pos.X, s.Builders[0].Pos.Y), (edge - s.Builders[1].Pos.X, edge - s.Builders[1].Pos.Y), "the builders at tick " + s.Tick);
-                var ours = s.Units.Find(u => u.Id >= last && u.Owner == 0 && !u.IsHero);
+                var ours = s.Units.Find(u => u.Id >= last && u.Owner == player && !u.IsHero);
                 var theirs = s.Units.Find(u => u.Id >= last && u.Owner == 1 && !u.IsHero);
                 Assert.AreEqual(ours == null, theirs == null, "a soldier each at tick " + s.Tick);
                 if (ours == null) continue;

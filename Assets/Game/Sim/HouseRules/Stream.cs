@@ -26,8 +26,6 @@ namespace AgeOfVillages.Sim
         public int rewardPercent;
         /// <summary>Percent more health and damage of a building's soldiers for each level above its first.</summary>
         public int levelPercent;
-        /// <summary>How near (milli-tiles) soldiers must stand to a fallen tower to count for whose spot it is (see Stream.WonSpot).</summary>
-        public int spotReach;
         /// <summary>How many of a town's first soldiers a campaign's bonus makes stronger (see CampaignMatchHook).</summary>
         public int firstSoldiers;
         /// <summary>Everything onto one trail: how long, and the wait from its start to the next.</summary>
@@ -178,7 +176,7 @@ namespace AgeOfVillages.Sim
             var r = d.houseRules == null ? null : d.houseRules.stream;
             if (r == null) { errors.Add("houseRules.stream is missing"); return; }
             if (r.buildings == null || r.buildings.Count == 0) errors.Add("houseRules.stream.buildings must not be empty"); // some are added only when a match starts (wells, camps)
-            if (r.everyTicks < 1 || r.hawkApart < 1 || r.perBuilding < 1 || r.rewardPercent < 0 || r.allTicks < 1 || r.allWaitTicks < r.allTicks || r.noonTicks < 1 || r.spotReach < 1 || (d.lane != null && d.lane.sundownTicks > 0 && r.noonTicks >= d.lane.sundownTicks)) errors.Add("houseRules.stream: everyTicks, hawkApart, perBuilding, spotReach and allTicks must be at least 1, allWaitTicks no less than allTicks, rewardPercent not negative, noonTicks before sundown");
+            if (r.everyTicks < 1 || r.hawkApart < 1 || r.perBuilding < 1 || r.rewardPercent < 0 || r.allTicks < 1 || r.allWaitTicks < r.allTicks || r.noonTicks < 1 || (d.lane != null && d.lane.sundownTicks > 0 && r.noonTicks >= d.lane.sundownTicks)) errors.Add("houseRules.stream: everyTicks, hawkApart, perBuilding and allTicks must be at least 1, allWaitTicks no less than allTicks, rewardPercent not negative, noonTicks before sundown");
             ValidateSquads(d, errors);
             BuildBoard.Validate(d, errors);
             StreamStats.Validate(d, errors);
@@ -466,25 +464,21 @@ namespace AgeOfVillages.Sim
         }
 
         /// <summary>
-        /// Take a tower and the spot is yours, until more enemy soldiers than yours stand on it: your soldiers for that trail
-        /// start there. The spot is where the last enemy tower of the trail fell; false with none, or while it is lost.
+        /// The own tower the player's soldiers for this trail start from; null: their building in town. Each enemy tower down
+        /// on the trail moves the start one own tower forward, at most to the outer one; where that one has fallen, the next behind it.
         /// </summary>
-        public static bool WonSpot(MatchState s, GameDefs d, int player, int lane, out TilePos spot)
+        public static Building StartTower(MatchState s, GameDefs d, int player, int lane)
         {
-            spot = default(TilePos);
-            int down = FallenTowers(s, d, player, lane);
-            bool fell = false;
-            foreach (var t in s.Map.LaneTowers) if (t.Lane == lane && t.Tier == down && Sides.Hostile(s, t.Owner, player)) { spot = Middle(s, d, t.Owner, t.Origin, 2, 2); fell = true; }
-            if (!fell) return false;
-            var at = Geo.TileCenter(spot);
-            long reach = d.houseRules.stream.spotReach;
-            int more = 0; // enemy soldiers there beyond the player's own
-            foreach (var u in s.Units)
+            int down = FallenTowers(s, d, player, lane), farthest = 0;
+            Building start = null;
+            foreach (var b in s.Buildings)
             {
-                if (u.IsHero || u.Hp <= 0 || u.Owner == Camps.Neutral || Geo.DistSq(u.Pos, at) > reach * reach) continue;
-                if (u.Owner == player) more--; else if (Sides.Hostile(s, u.Owner, player)) more++;
+                int tier = d.buildings[b.Def].laneTier, place = 0; // 1: the tower next to the town (the higher tier), 2: the one before it
+                if (b.Owner != player || b.Lane != lane || b.Hp <= 0 || (tier != 1 && tier != 2)) continue;
+                foreach (var t in s.Map.LaneTowers) if (t.Owner == player && t.Lane == lane && t.Tier >= tier) place++;
+                if (place <= down && place > farthest) { start = b; farthest = place; }
             }
-            return more <= 0;
+            return start;
         }
 
         /// <summary>Whether the building sends soldiers now: finished and staffed.</summary>
@@ -513,14 +507,14 @@ namespace AgeOfVillages.Sim
 
         /// <summary>
         /// A soldier of this kind down this trail, as strong as the building makes it; null with no room. It comes out of the
-        /// building's door, or from the spot the town has won on this trail, or stands where at says; several at once keep off
+        /// building's door, or up beside the tower this trail starts from, or stands where at says; several at once keep off
         /// each other's tiles (taken).
         /// </summary>
         public static Unit Field(MatchState s, GameDefs d, Building b, int lane, int unit, TilePos? at = null, List<TilePos> taken = null)
         {
             if (StreamPace.Opening(s, d)) return null;
             taken = taken ?? new List<TilePos>();
-            var from = at ?? (WonSpot(s, d, b.Owner, lane, out var spot) ? spot : Door(s, d, b));
+            var from = at ?? Door(s, d, StartTower(s, d, b.Owner, lane) ?? b);
             if (!Soldiers.FreeTileNear(s, d, b.Owner, lane, from, taken, out var tile)) return null;
             taken.Add(tile);
             // A place in the old board's shape, so heroes' bonds and the lanes' formations know the soldier's row and trail.

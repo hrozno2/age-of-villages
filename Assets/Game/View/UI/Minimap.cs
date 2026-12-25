@@ -861,6 +861,8 @@ namespace AgeOfVillages.View
                 {
                     var tm = MatchEvents.Current.Towers[towerMarks.IndexOf(t)];
                     bool ours = HudArt.Friend(tm.Owner, runner.HumanPlayer);
+                    var start = tm.Standing && Stream.On(runner.Match.State) ? Stream.StartTower(runner.Match.State, runner.Match.Defs, tm.Owner, tm.Lane) : null;
+                    if (start != null && start.Id == tm.Id) return (ours ? "Your tower" : "Enemy tower") + ": soldiers for this trail start here";
                     return tm.Standing ? ours ? "Your tower" : "Enemy tower" : ours ? "Your tower, lost" : "Enemy tower, destroyed";
                 });
             }
@@ -1144,13 +1146,14 @@ namespace AgeOfVillages.View
                     p.fillColor = HudArt.Side(w, runner.HumanPlayer);
                     p.BeginPath(); p.MoveTo(at + new Vector2(0f, -2.8f)); p.LineTo(at + new Vector2(2.8f, 0f)); p.LineTo(at + new Vector2(0f, 2.8f)); p.LineTo(at + new Vector2(-2.8f, 0f)); p.ClosePath(); p.Fill();
                 }
-            var rules = s.HouseRules;
-            for (int c = 0; Stream.On(s) && c < s.Players.Length * Lanes.Count(s.Map); c++) // the core game: a disc in the side's colour under a fallen tower whose spot it has won
+            for (int c = 0; Stream.On(s) && c < s.Players.Length * Lanes.Count(s.Map); c++) // the core game: a ring in the side's colour round the tower a trail's soldiers start from
             {
                 int side = c / Lanes.Count(s.Map);
-                if (!Stream.WonSpot(s, d, side, c % Lanes.Count(s.Map), out var spot)) continue;
-                p.fillColor = HudArt.Side(side, runner.HumanPlayer);
-                p.BeginPath(); p.Arc(ToMinimap(WorldSpace.FromMilli(Geo.TileCenter(spot))), 9f, 0f, 360f); p.Fill();
+                var tower = Stream.StartTower(s, d, side, c % Lanes.Count(s.Map));
+                if (tower == null) continue;
+                p.strokeColor = HudArt.Side(side, runner.HumanPlayer);
+                p.lineWidth = 2f;
+                p.BeginPath(); p.Arc(ToMinimap(WorldSpace.FootprintCenter(tower.Origin, 2, 2)), 9f, 0f, 360f); p.Stroke();
             }
             DrawTarget(m, p, px);
             DrawPings(p, px);
