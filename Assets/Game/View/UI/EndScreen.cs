@@ -376,8 +376,8 @@ namespace AgeOfVillages.View
                     : s.Lane.Sundown ? "Sundown: the city has outlasted the siege." : "The last of the four towns has fallen.")
                 : CampaignGoal.EndLine(s, human) ?? (s.Lane.Sundown
                 ? (draw ? "Sundown: both towns hold the same structure health."
-                    : won ? "Sundown: your town has more structure health left."
-                    : "Sundown: the enemy town has more structure health left.")
+                    : won ? "Sundown: more of your trail towers still stand, or they and your Town Hall are in better shape."
+                    : "Sundown: more of the enemy's trail towers still stand, or they and its Town Hall are in better shape.")
                 : draw ? "Both town halls fell together."
                 : won ? (s.Players[Sides.Rival(s, human)].Resigned ? "The enemy gave up the fight." : "The enemy town hall has fallen.")
                 : (s.Players[human].Resigned ? "You resigned." : "Your town hall has fallen."));
