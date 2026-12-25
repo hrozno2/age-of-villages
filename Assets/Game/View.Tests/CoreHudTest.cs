@@ -386,7 +386,7 @@ namespace AgeOfVillages.View.Tests
             yield return null; yield return null; yield return null;
             Assert.IsTrue(HudOverlapTest.Shown(root.Q("info-workers-panel")), "the workers row shows");
             foreach (var name in new[] { "workers-minus", "workers-plus", "workers-fill", "workers-empty", "workers-auto" })
-                Assert.IsFalse(HudOverlapTest.Shown(root.Q(name)), name + " is gone");
+                Assert.IsNull(root.Q(name), name + " is gone");
             var priority = root.Q<Button>("workers-priority");
             Assert.IsTrue(HudOverlapTest.Shown(priority), "the Priority toggle shows");
             Assert.IsFalse(b.Priority);
