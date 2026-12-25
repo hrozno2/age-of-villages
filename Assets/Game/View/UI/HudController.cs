@@ -535,8 +535,8 @@ namespace AgeOfVillages.View
                 float half = reasonLabel.layout.width * 0.6f;
                 reasonLabel.style.left = Mathf.Clamp(at.x, half, worldLabels.layout.width - half);
                 var land = Root.Q("land-hover"); // a camp's own card is at the pointer already: under it
-                bool under = land != null && !land.ClassListContains("hidden");
-                reasonLabel.style.top = placing || !Placement.Active ? at.y + (under ? 20f + land.layout.height : 28f) : buildMenu.Top - 50f; // just taken from the bar: over it
+                reasonLabel.style.top = !placing && Placement.Active ? buildMenu.Top - 50f // just taken from the bar: over it
+                    : at.y + (land != null && !land.ClassListContains("hidden") ? 20f + land.layout.height : 28f);
                 reasonLabel.EnableInClassList("refused", Time.unscaledTime - Placement.RefusedAt < 0.3f);
             }
             if (!placing)
