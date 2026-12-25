@@ -809,7 +809,7 @@ namespace AgeOfVillages.Sim
         // included, pushes it together instead of farming camps or other lanes (team.pressureFinish 0: off).
         static void Finish(MatchState s, GameDefs d, HeroState h, Unit hero, TeamHero t, ref HeroMode best, ref Plan plan)
         {
-            if (d.team.pressureFinish <= 0 || !Calm(best) || Camps.Buffed(s, h.Owner) || (t.Roams && best == HeroMode.Jungle && s.Tick < LaneSystem.HighNoonStart(s, d))) return;
+            if (d.team.pressureFinish <= 0 || !Calm(best) || Camps.Buffed(s, h.Owner) || (t.Roams && best == HeroMode.Jungle && s.Tick < (Stream.On(s) ? d.houseRules.stream.roamTicks : LaneSystem.HighNoonStart(s, d)))) return;
             if (best == HeroMode.Jungle && plan.Walk && IsBossAt(s, d, plan.To)) return;
             int lane = SiegeLane(s, d, h.Owner);
             if (lane < 0) return;

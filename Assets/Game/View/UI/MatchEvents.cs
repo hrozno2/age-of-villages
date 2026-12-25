@@ -165,7 +165,7 @@ namespace AgeOfVillages.View
                 {
                     int steps = LaneSystem.HighNoonSteps(s, d);
                     if (steps > 0 && noonSteps == 0)
-                        Raise(MatchEventKind.HighNoon, -1, -1, "High noon", Stream.On(s) ? "every soldier walks faster from here on" : "Creeps hit harder by the step", Vector3.zero);
+                        Raise(MatchEventKind.HighNoon, -1, -1, "High noon", Stream.On(s) ? "soldiers slowly get stronger and faster, and towers lose some protection" : "Creeps hit harder by the step", Vector3.zero);
                     noonSteps = steps;
                     if (s.Lane.Sundown && !sundown) Raise(MatchEventKind.Sundown, -1, -1, "Sundown", "The towns are open", Vector3.zero);
                     sundown = s.Lane.Sundown;

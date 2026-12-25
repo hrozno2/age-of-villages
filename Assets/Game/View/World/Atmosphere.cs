@@ -193,7 +193,7 @@ namespace AgeOfVillages.View
                 float tick = s.Tick + runner.TickAlpha;
                 float n0 = LaneSystem.HighNoonStart(s, m.Defs);
                 noon = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(n0 * 0.6f, n0, tick));
-                dusk = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(n0 + (lane.sundownTicks - n0) * 0.25f, lane.sundownTicks, tick));
+                if (LaneSystem.SundownApplies(s)) dusk = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(n0 + (lane.sundownTicks - n0) * 0.25f, lane.sundownTicks, tick));
             }
             Apply(noon, dusk);
         }

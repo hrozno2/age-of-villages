@@ -37,6 +37,19 @@ namespace AgeOfVillages.Sim.Tests
             Assert.AreEqual(normal.Defs.units[v.Def].speed, UnitStats.Of(normal.State, normal.Defs, v).speed, "the normal game is untouched");
         }
 
+        [Test]
+        public void HighNoonComesAtMinute35AndGrowsForTenMinutesOnly()
+        {
+            var m = New();
+            var u = TestWorld.SpawnUnit(m, 0, "deputy", Mid(m));
+            foreach (var x in new[] { new[] { 34, 100, 25 }, new[] { 35, 105, 28 }, new[] { 39, 125, 40 }, new[] { 44, 150, 55 }, new[] { 90, 150, 55 } })
+            {
+                m.State.Tick = x[0] * 600;
+                Assert.AreEqual(x[1], LaneSystem.CreepDamage(m.State, m.Defs, u, 100), "damage at minute " + x[0]);
+                Assert.AreEqual(x[2], LaneSystem.ShieldedDamagePercent(m.State, m.Defs), "let through at minute " + x[0]);
+            }
+        }
+
         static Unit RaiseGhost(Match m)
         {
             m.State.Tick = m.Defs.houseRules.stream.ghostTick;

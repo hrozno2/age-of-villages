@@ -73,8 +73,12 @@ namespace AgeOfVillages.Sim
         public List<int> townRadius;
         /// <summary>The bot's build order in this mode.</summary>
         public List<string> botOrder;
-        /// <summary>The tick High noon begins in this mode.</summary>
-        public int noonTicks;
+        /// <summary>The tick High noon begins in this mode, and the steps (a minute each) it takes to its full strength, where it stays.</summary>
+        public int noonTicks, noonSteps;
+        /// <summary>What each step adds: percent to a soldier's damage, and percent points to what a protected tower, hall or wall lets through.</summary>
+        public int noonDamagePercent, noonShieldPercent;
+        /// <summary>From this tick the hero who roams the wild camps joins the others at a trail that lies open.</summary>
+        public int roamTicks;
         /// <summary>Heroes' second abilities, one per hero (see StreamHeroes), and the one hero's hidden charges.</summary>
         public List<StreamArea> heroAreas;
         public StreamTrapRules heroTrap;

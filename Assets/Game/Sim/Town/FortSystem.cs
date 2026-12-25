@@ -736,8 +736,8 @@ namespace AgeOfVillages.Sim
         public static int WallShield(MatchState s, GameDefs d, Building b, int damage)
         {
             if (damage <= 0 || !Active(s, d) || d.fort.wallShieldPercent <= 0 || d.fort.wallShieldPercent >= 100) return damage;
-            // From High noon the shield fades by lane.highNoonShieldStepPercent a step, so matches still end.
-            long fade = 100L - (long)LaneSystem.HighNoonSteps(s, d) * (d.lane == null ? 100 : d.lane.highNoonShieldStepPercent);
+            // From High noon the shield fades with the towers' protection (LaneSystem.NoonShieldPercent).
+            long fade = 100L - (d.lane == null ? 0 : LaneSystem.NoonShieldPercent(s, d));
             if (fade <= 0) return damage;
             int tier = d.buildings[b.Def].laneTier;
             if (tier < 2) return damage;

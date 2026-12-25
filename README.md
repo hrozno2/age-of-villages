@@ -30,8 +30,8 @@ When 0.5.0 is out, your game fetches it by itself.*
 | 0:00 | You pick a play style. Your heroes have already left. |
 | until 5:00 | You place camps, mines and houses, raise the first building that trains soldiers, choose their trail and save up for the first gun. |
 | 5:00 | A winged monster rises, the Tombstone Flyer. Whoever brings it down gets its feather, for the strongest brew in the shop. |
-| 8:00 | High Noon. From here on soldiers grow stronger and walls weaker, so nobody can sit behind a gate forever. |
 | 15:00 | The Red Ghost rides, as soon as the Flyer is out of its way: a giant red camel with a dead rider tied to its back. Left alone, it charges the town that is ahead. Whoever beats it can make the Ghost's Saddle, the only one in the match. |
+| 35:00 | High Noon. Over the next ten minutes soldiers slowly grow stronger and faster and towers lose some of their protection. |
 | The end | There is no time limit. The match is over when a Town Hall falls. |
 
 ![The match screen](docs/screenshots/match.jpg)

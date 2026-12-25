@@ -54,7 +54,7 @@
     "justNow": "Just now",
     "watch": "Watch",
     "showdownButton": "Watch the last fight",
-    "noonLine": "Every soldier walks faster from here on. Somebody ends this.",
+    "noonLine": "Soldiers slowly get stronger and faster. Somebody ends this.",
     "showdownKicker": "The last stand",
     "showdownKickerPair": "The showdown",
     "showdownHall": "{hero} at the falling town hall",
@@ -78,8 +78,8 @@
       "ownChip": "{lane}: {hero}", "ownTitle": "{lane}: {hero} drops their {name}", "ownMeaning": "Your posse is on a run. Take a tower while they are down." },
     { "kind": "boss", "enemyChip": "They felled {name}", "enemyTitle": "{name} falls to them", "enemyMeaning": "Its prize is theirs, and it makes their heroes stronger.",
       "ownChip": "{name} is down", "ownTitle": "{name} falls to you", "ownMeaning": "Its prize is yours. Look in the Hero Shop." },
-    { "kind": "noon", "enemyChip": "High noon: the stand-off", "enemyTitle": "High noon", "enemyMeaning": "Every soldier walks faster from here on. Somebody ends this.",
-      "ownChip": "High noon: the stand-off", "ownTitle": "High noon", "ownMeaning": "Every soldier walks faster from here on. Somebody ends this." }
+    { "kind": "noon", "enemyChip": "High noon: the stand-off", "enemyTitle": "High noon", "enemyMeaning": "Soldiers slowly get stronger and faster. Somebody ends this.",
+      "ownChip": "High noon: the stand-off", "ownTitle": "High noon", "ownMeaning": "Soldiers slowly get stronger and faster. Somebody ends this." }
   ],
   "mapEvents": [
     { "id": "train", "kicker": "On the railway", "title": "Train coming", "line": "It stops for nobody. Heroes step off the track; soldiers on it do not.", "chip": "Train coming" },

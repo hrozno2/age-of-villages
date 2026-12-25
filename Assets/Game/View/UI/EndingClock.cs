@@ -60,7 +60,7 @@ namespace AgeOfVillages.View
             string time = (seconds / 60) + ":" + (seconds % 60).ToString("00");
             if (steps > 0)
             {
-                int percent = steps * m.Defs.lane.highNoonCreepDamageStepPercent;
+                int percent = LaneSystem.NoonDamagePercent(s, m.Defs);
                 label.text = "HIGH NOON +" + percent + "%" + (limit ? " · Sundown in " + time : "");
             }
             else label.text = "High noon in " + time;

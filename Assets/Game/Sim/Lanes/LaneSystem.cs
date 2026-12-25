@@ -99,22 +99,35 @@ namespace AgeOfVillages.Sim
         /// <summary>Only the old game ends by the clock; the core game has no time limit.</summary>
         public static bool SundownApplies(MatchState s) { return EndingRulesApply(s) && !Stream.On(s); }
 
-        /// <summary>The tick High noon begins: earlier in the core game, whose even streams would hold each other for ever.</summary>
+        /// <summary>The tick High noon begins.</summary>
         public static int HighNoonStart(MatchState s, GameDefs d) { return Stream.On(s) ? d.houseRules.stream.noonTicks : d.lane.highNoonStartTicks; }
 
-        /// <summary>0 before High noon (or without lanes); 1 from its first tick, one more every highNoonStepTicks.</summary>
+        /// <summary>0 before High noon (or without lanes); 1 from its first tick, one more every highNoonStepTicks; in the core game no more than noonSteps.</summary>
         public static int HighNoonSteps(MatchState s, GameDefs d)
         {
             var r = d.lane;
             int start = HighNoonStart(s, d);
             if (!EndingRulesApply(s) || s.Tick < start) return 0;
-            return (s.Tick - start) / r.highNoonStepTicks + 1;
+            int steps = (s.Tick - start) / r.highNoonStepTicks + 1;
+            return Stream.On(s) ? System.Math.Min(d.houseRules.stream.noonSteps, steps) : steps;
+        }
+
+        /// <summary>Percent High noon adds to a soldier's damage now.</summary>
+        public static int NoonDamagePercent(MatchState s, GameDefs d)
+        {
+            return HighNoonSteps(s, d) * (Stream.On(s) ? d.houseRules.stream.noonDamagePercent : d.lane.highNoonCreepDamageStepPercent);
+        }
+
+        /// <summary>Percent points High noon takes off the protection of towers, halls and walls now.</summary>
+        public static int NoonShieldPercent(MatchState s, GameDefs d)
+        {
+            return HighNoonSteps(s, d) * (Stream.On(s) ? d.houseRules.stream.noonShieldPercent : d.lane.highNoonShieldStepPercent);
         }
 
         /// <summary>The share of damage a shielded lane structure takes, weakening each High noon step, at most 100.</summary>
         public static int ShieldedDamagePercent(MatchState s, GameDefs d)
         {
-            long p = d.rules.shieldedDamagePercent + (long)HighNoonSteps(s, d) * d.lane.highNoonShieldStepPercent;
+            long p = d.rules.shieldedDamagePercent + (long)NoonShieldPercent(s, d);
             return (int)System.Math.Min(100L, p);
         }
 
@@ -146,9 +159,9 @@ namespace AgeOfVillages.Sim
         public static int CreepDamage(MatchState s, GameDefs d, Unit u, int damage)
         {
             if (u.IsHero) return damage;
-            int steps = HighNoonSteps(s, d);
-            if (steps == 0) return damage;
-            int scaled = (int)((long)damage * (100 + (long)steps * d.lane.highNoonCreepDamageStepPercent) / 100);
+            int more = NoonDamagePercent(s, d);
+            if (more == 0) return damage;
+            int scaled = (int)((long)damage * (100L + more) / 100);
             return damage >= 1 && scaled < 1 ? 1 : scaled;
         }
 

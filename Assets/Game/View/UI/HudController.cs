@@ -383,7 +383,7 @@ namespace AgeOfVillages.View
             }
             else infoStatus.text = owner;
             if (b.Complete && def.laneTier > 0 && LaneShield.Shielded(s, d, b))
-                infoStatus.text += "  •  shielded, takes " + (100 - d.rules.shieldedDamagePercent) + "% less damage";
+                infoStatus.text += "  •  shielded, takes " + (100 - LaneSystem.ShieldedDamagePercent(s, d)) + "% less damage";
 
             if (Stream.On(s)) infoStatus.text += CoreCard(d, def);
             infoStyleOwner = b.Owner; infoStyleDef = b.Def;

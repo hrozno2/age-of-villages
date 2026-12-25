@@ -3024,7 +3024,11 @@
       "allWaitTicks": 1200,
       "botAllFromTick": 3000,
       "botHallPosts": [3, 6],
-      "noonTicks": 4800,
+      "noonTicks": 21000,
+      "noonSteps": 10,
+      "noonDamagePercent": 5,
+      "noonShieldPercent": 3,
+      "roamTicks": 4800,
       "upgrades": [
         {"id": "gunnery1", "name": "Gunnery I", "school": "", "unit": "", "stat": "towerDamage", "percent": 20, "costWood": 100, "costGold": 120, "ticks": 450, "needsLevel": 2, "after": "", "text": "Your towers hit harder: +20%"},
         {"id": "gunnery2", "name": "Gunnery II", "school": "", "unit": "", "stat": "towerDamage", "percent": 20, "costWood": 160, "costGold": 200, "ticks": 600, "needsLevel": 2, "after": "gunnery1", "text": "Your towers hit harder: +20% more"},
@@ -3088,7 +3092,7 @@
       "ghost": "redghost",
       "ghostTick": 9000,
       "ghostChargeTicks": 600,
-      "noonSpeedPercent": 8,
+      "noonSpeedPercent": 4,
       "noonSpeedMost": 40,
       "brews": [
         {"name": "Coyote Tonic", "ingredient": "coyote teeth", "text": "20% more damage for 90 seconds", "from": ["small", "stalkers"], "ticks": 150, "lastTicks": 900, "damagePercent": 20, "armorPercent": 0},
