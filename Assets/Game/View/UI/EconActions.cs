@@ -184,6 +184,7 @@ namespace AgeOfVillages.View
                 case EconResult.Active: return "Running, " + Seconds(activeTicks) + " left";
                 case EconResult.Cooldown: return "Ready again in " + Seconds(waitTicks);
                 case EconResult.Healthy: return "The tower is at full health";
+                case EconResult.HighNoon: return "Nobody repairs a trail tower after High Noon";
                 case EconResult.CannotAfford:
                 {
                     var p = c.S.Players[c.Player];
