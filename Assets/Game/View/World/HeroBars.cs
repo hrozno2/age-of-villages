@@ -103,6 +103,7 @@ namespace AgeOfVillages.View
         {
             if (level != shownLevel)
             {
+                if (shownLevel > 0) levelAt = ViewClock.Time;
                 shownLevel = level;
                 text.text = level.ToString();
             }
@@ -121,6 +122,7 @@ namespace AgeOfVillages.View
         }
 
         int shownLevel = -1;
+        float levelAt = -1f;
 
         /// <summary>The core game: the hero's mana, 0..1, as a thin blue bar under the health.</summary>
         public void SetMana(float share)
@@ -247,6 +249,7 @@ namespace AgeOfVillages.View
             float grow = Mathf.Clamp(dist / 20f, 1f, 1.6f);
             float parent = transform.parent != null ? transform.parent.lossyScale.x : 1f;
             transform.localScale = Vector3.one * (grow / Mathf.Max(0.01f, parent));
+            label.localScale = Vector3.one * (1f + Mathf.Clamp01(1f - (ViewClock.Time - levelAt) / 0.8f)); // a new level's number jumps
             if (ViewClock.Time > chipHold && chipFill > Fill)
             {
                 chipFill = Mathf.MoveTowards(chipFill, Fill, ViewClock.Delta * 0.6f);

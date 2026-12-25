@@ -156,15 +156,14 @@ namespace AgeOfVillages.View
         /// <summary>The setup's main button: on to the next step, and on the last one the match starts.</summary>
         public void NextStep()
         {
-            if (Step == 0) { MenuSounds.Press(); ShowPeople(); }
-            else if (Step == 1) { MenuSounds.Press(); ShowTeam(); }
+            if (Step == 0) ShowPeople();
+            else if (Step == 1) ShowTeam();
             else StartMatch();
         }
 
         /// <summary>One step back; from the first step, back to the title.</summary>
         public void PrevStep()
         {
-            MenuSounds.Back();
             if (Step == 2) ShowPeople(); else if (Step == 1) ShowMaps(); else ShowTitle();
         }
 
@@ -204,7 +203,7 @@ namespace AgeOfVillages.View
                 MenuUi.Text((i + 1).ToString(), "fe-step__n", st);
                 MenuUi.Text(StepNames[i], "fe-step__name", st);
             }
-            prevButton = FrontendUi.Button("map-back", "Back", PrevStep, false, null, true);
+            prevButton = FrontendUi.Button("map-back", "Back", PrevStep, false);
             head.Add(prevButton);
 
             // The picks so far, in sight on every step.
@@ -279,7 +278,7 @@ namespace AgeOfVillages.View
             die.Add(new DieIcon());
             MenuUi.Text("Roll", "fe-die__text", die);
             seedBox.Add(die);
-            foot.Add(AudiologStrip.Slot(quiet: true)); // two buttons called "Next" side by side confused new players
+            MenuUi.Box("menu-grow", foot).pickingMode = PickingMode.Ignore;
             foot.Add(MenuTip.On(FrontendUi.Button("lan-host", "Host on LAN", HostLan, false, "fe-lanhost"), "Host on LAN", "Opens this match to up to three others on your network. They join from the title screen."));
             nextButton = FrontendUi.Button("team-continue", "Next", NextStep, true, "fe-start");
             foot.Add(nextButton);
