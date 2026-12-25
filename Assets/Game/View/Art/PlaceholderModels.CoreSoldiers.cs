@@ -36,22 +36,38 @@ namespace AgeOfVillages.View
             detail = was;
         }
 
-        // A spoked wheel standing on the ground, x from the middle.
-        static void FigWheel(float x, float z, float r)
+        // A spoked wheel standing on the ground, x from the middle: a piece of its own, which turns about its axle.
+        static void FigWheel(Limb wheel, float x, float z, float r)
         {
             var c = new Vector3(x, r, z);
-            Hoop(Matrix4x4.TRS(c, Quaternion.Euler(0f, 0f, 90f), Vector3.one), r - 0.026f, 0.03f, 12, Swatch.TimberDark);
+            f.To(wheel, c);
+            f.Push(Matrix4x4.TRS(c, Quaternion.identity, new Vector3(1f, 1f, f.Scale.y / f.Scale.z))); // round, however broad its people are drawn
+            float was = detail;
+            detail *= 1.5f;
+            Hoop(Matrix4x4.Rotate(Quaternion.Euler(0f, 0f, 90f)), r - 0.026f, 0.03f, 12, Swatch.TimberDark);
+            detail = was;
             for (int i = 0; i < 3; i++)
             {
                 float a = i * Mathf.PI / 3f + 0.4f;
                 var d = new Vector3(0f, Mathf.Cos(a), Mathf.Sin(a)) * (r - 0.03f);
-                f.Beam(c - d, c + d, 0.032f, Swatch.Timber);
+                f.Beam(-d, d, 0.032f, Swatch.Timber);
             }
+            f.Pop();
+            f.To(Limb.Base);
         }
 
         static void FourWheels(float x, float z, float r)
         {
-            for (int w = 0; w < 4; w++) FigWheel(w % 2 == 0 ? x : -x, w < 2 ? z : -z, r);
+            FigWheel(Limb.LegFL, -x, z, r); FigWheel(Limb.LegFR, x, z, r);
+            FigWheel(Limb.LegBL, -x, -z, r); FigWheel(Limb.LegBR, x, -z, r);
+        }
+
+        // Somebody riding a machine: a piece of its own, for a wreck has nobody aboard.
+        static void Aboard(Vector3 waist, Swatch team)
+        {
+            f.To(Limb.Upper, waist);
+            Crew(waist, 0.95f, team);
+            f.To(Limb.Base);
         }
 
         // One of the people aboard, from the waist up.
@@ -266,7 +282,7 @@ namespace AgeOfVillages.View
             f.Cylinder(new Vector3(0.14f, 0.58f, -0.32f), 0.055f, 0.05f, 0.34f, 7, Swatch.TimberDark, Swatch.TimberDark);
             f.Cylinder(new Vector3(0.14f, 0.9f, -0.32f), 0.055f, 0.085f, 0.06f, 7, Swatch.Copper, Swatch.TimberDark);
             Horns(new Vector3(0f, -0.45f, 0.1f)); // over the prow
-            Crew(new Vector3(0f, 0.72f, 0f), 0.95f, team);
+            Aboard(new Vector3(0f, 0.72f, 0f), team);
             Plain();
             for (int i = -1; i <= 1; i += 2) Tip(new Vector3(i * 0.16f, 0.34f, 0.46f), new Vector3(i * 0.3f, 0.1f, 1f), 0.34f);
         }
@@ -284,16 +300,18 @@ namespace AgeOfVillages.View
                 f.Cylinder(new Vector3(side * 0.13f, 0.36f, -0.43f), 0.075f, 0.075f, 0.15f, 7, Swatch.Brass, Swatch.Copper);
             }
             Rod(new Vector3(0f, 0.35f, 0.2f), new Vector3(0f, 0.58f, 0.2f), 0.08f, 0.07f, Swatch.TimberDark);
+            f.Block(new Vector3(0f, 0.51f, 0.02f), new Vector3(0.18f, 0.18f, 0.18f), Swatch.Brass);
+            f.To(Limb.Neck, new Vector3(0f, 0.6f, 0.12f)); // the barrels and their plate turn together
             for (int i = 0; i < 6; i++)
             {
                 float a = i * Mathf.PI / 3f;
                 var o = new Vector3(Mathf.Cos(a) * 0.055f, 0.6f + Mathf.Sin(a) * 0.055f, 0f);
                 Rod(o + Vector3.forward * 0.12f, o + Vector3.forward * 0.74f, 0.034f, 0.034f, Swatch.Iron);
             }
-            f.Block(new Vector3(0f, 0.51f, 0.02f), new Vector3(0.18f, 0.18f, 0.18f), Swatch.Brass);
             f.Block(new Vector3(0f, 0.52f, 0.62f), new Vector3(0.155f, 0.155f, 0.035f), Swatch.Brass);
+            f.To(Limb.Base);
             Horns(new Vector3(0f, -0.58f, 0.08f));
-            Crew(new Vector3(0f, 0.38f, -0.24f), 0.95f, team);
+            Aboard(new Vector3(0f, 0.38f, -0.24f), team);
             Plain();
             Tip(new Vector3(0f, 0.6f, 0.68f), Vector3.forward, 0.26f);
         }
@@ -305,7 +323,7 @@ namespace AgeOfVillages.View
             Geared();
             for (int side = -1; side <= 1; side += 2)
             {
-                FigWheel(side * 0.3f, 0.1f, 0.29f);
+                FigWheel(side < 0 ? Limb.LegFL : Limb.LegFR, side * 0.3f, 0.1f, 0.29f);
                 f.Beam(new Vector3(side * 0.05f, 0.3f, 0.1f), new Vector3(side * 0.09f, 0.05f, -0.6f), 0.08f, Swatch.Plank);
                 Fin(new Vector3(side * 0.08f, 0.28f, 0.28f), new Vector3(side * 0.08f, 0.7f, 0.2f), new Vector3(side * 0.25f, 0.64f, 0.17f), new Vector3(side * 0.25f, 0.28f, 0.24f), 0.025f, team);
             }
@@ -313,9 +331,13 @@ namespace AgeOfVillages.View
             var breech = new Vector3(0f, 0.4f, -0.17f); var mouth = new Vector3(0f, 0.52f, 0.86f);
             Rod(breech, mouth, 0.18f, 0.12f, Swatch.Iron);
             Rod(Vector3.Lerp(breech, mouth, 0.3f), Vector3.Lerp(breech, mouth, 0.37f), 0.185f, 0.185f, Swatch.Brass);
-            Rod(Vector3.Lerp(breech, mouth, 0.92f), mouth, 0.14f, 0.17f, Swatch.Brass);
+            f.Push(Matrix4x4.TRS(Vector3.Lerp(breech, mouth, 0.92f), Quaternion.FromToRotation(Vector3.up, mouth - breech), Vector3.one));
+            f.Cylinder(Vector3.zero, 0.07f, 0.088f, 0.1f, 10, Swatch.Brass, Swatch.FeltBlack); // its mouth, open
+            f.Pop();
+            var gunner = new Vector3(0f, 0.26f, -0.44f);
+            f.To(Limb.Upper, gunner);
             f.Block(new Vector3(-0.02f, 0.03f, -0.44f), new Vector3(0.18f, 0.24f, 0.14f), trousersNow);
-            Crew(new Vector3(0f, 0.26f, -0.44f), 0.95f, team);
+            Aboard(gunner, team);
             Plain();
             Tip(Vector3.Lerp(breech, mouth, 0.55f) + Vector3.up * 0.04f, Vector3.up, 0.24f);
         }
