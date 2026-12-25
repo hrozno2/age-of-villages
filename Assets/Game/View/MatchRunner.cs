@@ -2,6 +2,7 @@ using System;
 using System.Globalization;
 using AgeOfVillages.Sim;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 namespace AgeOfVillages.View
 {
@@ -265,6 +266,7 @@ namespace AgeOfVillages.View
         {
             if (Match == null) return;
             if (Lan && LanGame.Resumed) TakeOver();
+            CountPresses();
             if (logFile != null && Time.realtimeSinceStartup >= nextFlush) { long t0 = PerfProbe.Begin(); logFile.FlushSoon(); nextFlush = Time.realtimeSinceStartup + FlushSeconds; PerfProbe.EndNamed("log flush", t0); }
             if (SaveSlots.LostOne()) Notice?.Invoke(SaveSlots.FailedNote);
             if (restoring != null) { if (restoreWait-- <= 0) FinishRestore(); return; }
@@ -308,6 +310,21 @@ namespace AgeOfVillages.View
             CreateMatch();
             MatchStarted?.Invoke();
             if (cam != null) cam.LookAt(at, height);
+        }
+
+        // For the log's snapshot of each minute: how many clicks and keys, never which or where.
+        void CountPresses()
+        {
+            var mouse = Mouse.current; var keyboard = Keyboard.current;
+            if (mouse != null)
+            {
+                if (mouse.leftButton.wasPressedThisFrame) log.Clicks++;
+                if (mouse.rightButton.wasPressedThisFrame) log.Clicks++;
+                if (mouse.middleButton.wasPressedThisFrame) log.Clicks++;
+            }
+            if (keyboard == null || !keyboard.wasUpdatedThisFrame) return;
+            var keys = keyboard.allKeys;
+            for (int i = 0; i < keys.Count; i++) if (keys[i] != null && keys[i].wasPressedThisFrame) log.Keys++;
         }
 
         readonly Foreman foreman = new Foreman();
