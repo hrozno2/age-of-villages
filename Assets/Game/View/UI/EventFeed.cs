@@ -415,8 +415,12 @@ namespace AgeOfVillages.View
             }
             var how = Voice.Of(e, me);
             // A tower is told every time; the weather, which stands under the clock while it blows, once.
-            float again = e.Kind >= MatchEventKind.TowerHit && e.Kind <= MatchEventKind.HelpNeeded || e.Kind == MatchEventKind.TowerFell ? 0f : e.Kind == WeatherHud.WeatherEvent ? float.MaxValue : RepeatSeconds;
-            Post(how.Kind, (int)e.Kind + ":" + e.Side + ":" + e.HeroDef + ":" + e.Text, Voice.Words(how, e), Voice.Button(how, e, runner), Voice.Do(how.Act, e, runner), Face(e) ?? how.Icon, again);
+            float again = e.Kind >= MatchEventKind.TowerHit && e.Kind <= MatchEventKind.HelpNeeded && e.Kind != MatchEventKind.TownHit || e.Kind == MatchEventKind.TowerFell ? 0f : e.Kind == WeatherHud.WeatherEvent ? float.MaxValue : RepeatSeconds;
+            string key = (int)e.Kind + ":" + e.Side + ":" + e.HeroDef + ":" + e.Text, button = Voice.Button(how, e, runner), call = Voice.Defence(how, e, runner);
+            var go = Voice.Do(how.Act, e, runner);
+            if (!Post(how.Kind, key, Voice.Words(how, e), button, go, Face(e) ?? how.Icon, again) || call == null) return;
+            Find(key).More = new[] { new NewsButton(null, button, go), new NewsButton(null, call, () => StreamControls.AllTo(runner, e.Lane)) };
+            Fill();
         }
 
         static bool Asks(MatchEvent e) { return e.Ask && (e.AskItem >= 0 || e.AskBuilding >= 0 || e.AskUnit >= 0); }

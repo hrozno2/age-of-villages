@@ -59,7 +59,7 @@ namespace AgeOfVillages.Sim
                 bool picks = Signatures.Active(d);
                 if (!pathsPicked && !picks) want = BuildPaths.DefaultFor(s, d, h);
                 // Hero paths round: no path until botPickTicks, then the bot's pick (by comp, then a shared home).
-                if (picks && want < 0) { if (s.Tick < r.pick.botPickTicks + (level != null ? level.pickDelayTicks : 0)) continue; want = Pick(s, d, sp, h); }
+                if (picks && want < 0) { if (s.Tick < r.pick.botPickTicks) continue; want = Pick(s, d, sp, h); }
                 if (picks && Signatures.Locked(s, d, h)) continue;
                 if ((repathed & (1 << slot)) == 0 && r.botSurvivalDeaths > 0 && KillCredit.Deaths(s, h) >= r.botSurvivalDeaths && h.Items.Count <= 2)
                 {

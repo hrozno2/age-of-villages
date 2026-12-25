@@ -240,6 +240,7 @@ namespace AgeOfVillages.Sim.Tests
             At(m, "grove", tower.Origin.X, tower.Origin.Y + 2);
             Assert.IsTrue(Linked(m, "rootedtower", tower));
             tower.Hp = 1000;
+            s.Players[0].Wood = 0; // nor does the town repair it
             Run(m, 41); // ticks 0, 20 and 40
             Assert.AreEqual(1000 + 3 * (TownTech.MaxHp(s, m.Defs, tower) / 100), tower.Hp);
 
@@ -337,8 +338,9 @@ namespace AgeOfVillages.Sim.Tests
             var tower = s.Buildings.First(b => b.Owner == 1 && b.Lane == 0 && m.Defs.buildings[b.Def].laneTier == 1);
             s.Buildings.Remove(tower);
             int newest = s.NextEntityId;
+            var start = Stream.StartTower(s, m.Defs, 0, 0);
             StreamOrcs.RoarBegins(s, m.Defs, 0);
-            Assert.AreEqual(6, s.Units.Count(u => u.Id >= newest && Geo.DistSq(u.Pos, Geo.TileCenter(tower.Origin)) < 25L * Geo.Tile * Geo.Tile), "from a spot the town has won, as its other soldiers");
+            Assert.AreEqual(6, s.Units.Count(u => u.Id >= newest && Geo.DistSq(u.Pos, Geo.TileCenter(start.Origin)) < 25L * Geo.Tile * Geo.Tile), "from the tower the trail's other soldiers start at");
         }
 
         static int Shown(Match m) { var links = StreamNeighbours.Links(m.State, m.Defs); return Enumerable.Range(0, links.Count).Count(i => !StreamNeighbours.Again(links, i)); }

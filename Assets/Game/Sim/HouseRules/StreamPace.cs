@@ -24,6 +24,8 @@ namespace AgeOfVillages.Sim
         public int towerDamagePercent;
         /// <summary>However many attack, a trail tower stands at least this many ticks from full health, a Town Hall this many.</summary>
         public int towerFallTicks, hallFallTicks;
+        /// <summary>From this tick nobody repairs a trail tower, so what an attack takes stays taken and the match ends.</summary>
+        public int repairUntilTick;
         public int startPopulation, startWood, hallHousing;
         /// <summary>The first and every next train, and the same for the map's own big event.</summary>
         public int trainFirstTicks, trainEveryTicks, eventFirstTicks, eventEveryTicks;
@@ -77,6 +79,11 @@ namespace AgeOfVillages.Sim
             return more <= 0 ? damage : (int)((long)damage * (100 + more * d.houseRules.stream.pace.leadPercent) / 100);
         }
 
+        internal static bool PastRepair(MatchState s, GameDefs d, Building b)
+        {
+            return On(s, d) && s.Tick >= d.houseRules.stream.pace.repairUntilTick && EconSystem.IsLaneTower(d, b);
+        }
+
         /// <summary>What a trail tower or hall may take now of this damage: in one second no more than its share of the shortest fall.</summary>
         internal static int Slowly(MatchState s, GameDefs d, Building b, int damage)
         {
@@ -101,9 +108,10 @@ namespace AgeOfVillages.Sim
             var p = d.houseRules.stream.pace;
             if (p == null || p.everyTicks == 0) return;
             int tiers = d.tech.hallTiers.Count;
+            if (p.hallWood == null || p.hallWood.Count != tiers || p.hallGold == null || p.hallGold.Count != tiers) errors.Add("tech.hallTiers: houseRules.stream.pace needs a price for every hall tier");
             if (p.openingTicks < 0 || p.everyTicks < 1 || p.perBuilding < 1 || p.kindPercent < 1 || p.structurePercent < 1 || p.noonStepTicks < 1 || p.noonTicks <= p.openingTicks || p.sundownTicks <= p.noonTicks || p.hallDamagePercent < 1 || p.startPopulation < 1 || p.hallHousing < p.startPopulation || p.towerDamagePercent < 1 || p.leadPercent < 0 || p.towerFallTicks < 10 || p.hallFallTicks < 10 || p.allTicks < 1 || p.allWaitTicks < p.allTicks || p.trainEveryTicks < 1 || p.eventEveryTicks < 1
-                || p.heroLevelXp == null || p.heroLevelXp.Count != d.rules.heroLevelXp.Count || p.hallWood == null || p.hallWood.Count != tiers || p.hallGold == null || p.hallGold.Count != tiers || p.botSaveTierTicks == null)
-                errors.Add("houseRules.stream.pace: opening before High noon before Sundown, every number at least 1, a hero xp for every level and a price for every hall tier");
+                || p.heroLevelXp == null || p.heroLevelXp.Count != d.rules.heroLevelXp.Count || p.botSaveTierTicks == null)
+                errors.Add("houseRules.stream.pace: opening before High noon before Sundown, every number at least 1 and a hero xp for every level");
         }
     }
 }

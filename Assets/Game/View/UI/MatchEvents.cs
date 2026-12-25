@@ -11,7 +11,7 @@ namespace AgeOfVillages.View
     // Signature: hero paths round, a hero reached its signature's first mark or full stage (posted by SupplyMoment).
     // From TowerHit on: only in the core game (what is said of them: Voice).
     public enum MatchEventKind { HeroDied, HeroLevel, TowerFell, BossRisen, BossTaken, HighNoon, Sundown, TownAttack, Call, Chat, Supplies, Signature,
-        TowerHit, TowerHeld, HallHit, HallGrown, TownHit, CampLost, WagonLost, HelpNeeded, Stopped, InTheirTown, OwnWill }
+        TowerHit, TowerHeld, HallHit, HallGrown, TownHit, CampLost, WagonLost, HelpNeeded, Goal, Charge, Stopped, InTheirTown, OwnWill }
 
     /// <summary>One thing worth telling the player: who it is about (Side: a player, or -1 for neutral) and the words.</summary>
     public struct MatchEvent
@@ -69,7 +69,7 @@ namespace AgeOfVillages.View
         int[] deaths = new int[0];
         readonly int[] kills = new int[2];
         readonly List<TowerMark> towers = new List<TowerMark>();
-        bool bossUp, sundown, alertOn;
+        bool bossUp, sundown, alertOn, townHit;
         int noonSteps, hallTier, weatherPercent;
         readonly int[] bossKills = new int[Sides.MaxSeats];
 
@@ -148,6 +148,11 @@ namespace AgeOfVillages.View
                 if (b != null && b.Hp > 0)
                 {
                     if (core && t.Owner == runner.HumanPlayer) Guard(s, t, b, rescaled);
+                    else if (core && t.Tier == 3 && !t.Attacked && Sides.Hostile(s, t.Owner, runner.HumanPlayer) && b.Hp * 2 < TownTech.MaxHp(s, d, b)) // theirs, half down: the match is nearly won
+                    {
+                        t.Attacked = true;
+                        Post(new MatchEvent { Kind = MatchEventKind.HallHit, Side = t.Owner, HeroDef = -1, At = t.At });
+                    }
                     continue;
                 }
                 t.Standing = false;
@@ -197,20 +202,31 @@ namespace AgeOfVillages.View
         void CheckAlert(Match m)
         {
             bool on = townAlert != null && !townAlert.ClassListContains("hidden");
-            if (on && !alertOn && Stream.On(m.State)) TownHit(m);
+            if (Stream.On(m.State)) townHit = on && (townHit || TownHit(m));
             else if (on && !alertOn) Raise(MatchEventKind.TownAttack, runner.HumanPlayer, -1, "Town under attack", "Enemies in your build zone", Vector3.zero);
             alertOn = on;
         }
 
         // The core game: enemies near the town, by the side they come from.
-        void TownHit(Match m)
+        bool TownHit(Match m)
         {
             int me = runner.HumanPlayer;
-            if (!Defence.EnemyInZone(m.State, m.Defs, me, out var at)) return;
+            if (!Defence.EnemyInZone(m.State, m.Defs, me, out var at)) return false;
             var hall = Defence.HallCentre(m.State, m.Defs, me);
             int x = at.X - hall.X, y = at.Y - hall.Y;
             string side = Mathf.Abs(x) > Mathf.Abs(y) ? (x > 0 ? "east" : "west") : y > 0 ? "north" : "south";
-            Post(new MatchEvent { Kind = MatchEventKind.TownHit, Side = me, HeroDef = -1, Text = side, At = WorldSpace.FromMilli(at), Still = () => alertOn });
+            Post(new MatchEvent { Kind = MatchEventKind.TownHit, Side = me, HeroDef = -1, Text = side, Lane = CameOn(m, me), At = WorldSpace.FromMilli(at), Still = () => townHit });
+            return true;
+        }
+
+        // The trail most of the enemies in the town came on.
+        static int CameOn(Match m, int me)
+        {
+            var on = new int[Lanes.Count(m.State.Map)];
+            int best = 0;
+            foreach (var u in m.State.Units)
+                if (u.Hp > 0 && u.Owner != Camps.Neutral && Sides.Hostile(m.State, u.Owner, me) && Defence.InZone(m.State, m.Defs, me, u.Pos) && ++on[u.Lane] > on[best]) best = u.Lane;
+            return best;
         }
 
         // The core game: a trail tower of ours is attacked once it has lost a twentieth of its health, and held when nothing
@@ -226,7 +242,7 @@ namespace AgeOfVillages.View
                 if (!t.Attacked && t.HpBefore - b.Hp >= (hall ? 1 : TownTech.MaxHp(s, runner.Match.Defs, b) / 20))
                 {
                     t.Attacked = true;
-                    Post(new MatchEvent { Kind = hall ? MatchEventKind.HallHit : MatchEventKind.TowerHit, Side = t.Owner, HeroDef = -1, Lane = t.Lane, At = t.At, Text = TowerName(s, t), Still = () => t.Attacked && t.Standing });
+                    Post(new MatchEvent { Kind = hall ? MatchEventKind.HallHit : MatchEventKind.TowerHit, Side = t.Owner, HeroDef = -1, Lane = hall ? CameOn(runner.Match, t.Owner) : t.Lane, At = t.At, Text = TowerName(s, t), Still = () => t.Attacked && t.Standing && (!hall || s.Tick - t.HitAt < 50) });
                 }
             }
             else if (t.Attacked && tick - t.HitAt > quiet)

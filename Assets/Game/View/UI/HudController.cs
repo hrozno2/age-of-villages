@@ -298,7 +298,7 @@ namespace AgeOfVillages.View
             if (noFood) starving.EnableInClassList("flash-on", (int)(ViewClock.Time * 2.5f) % 2 == 0);
         }
 
-        // "feeds N": the people the town's food buildings feed as staffed now. Growth needs only food in stock, so the
+        // The people the town's food buildings feed as staffed now. Growth needs only food in stock, so the
         // town grows until the farms just feed it and the stock hovers at 0, too little to pay any wave; red marks
         // housing that allows more people than that. Hidden when people eat nothing.
         void ShowFeeds(Match m, PlayerState p)
@@ -310,7 +310,7 @@ namespace AgeOfVillages.View
             bool bad = feeds >= 0 && p.PopulationCap > feeds;
             if (feeds == shownFeeds && bad == shownFeedsBad) return;
             feedsValue.EnableInClassList("hidden", feeds < 0);
-            if (feeds >= 0) feedsValue.text = HudArt.Sign(bad ? -1 : 0) + "feeds " + feeds;
+            if (feeds >= 0) feedsValue.text = HudArt.Sign(bad ? -1 : 0) + feeds;
             feedsValue.EnableInClassList("bad", bad);
             shownFeeds = feeds; shownFeedsBad = bad;
         }
@@ -401,7 +401,7 @@ namespace AgeOfVillages.View
             else if (def.id == MarketSystem.MarketId)
             {
                 infoOutputKey.text = "Surplus";
-                infoOutput.text = d.market.lot + " food or wood for " + d.market.surplusGold + " gold";
+                infoOutput.text = d.market.lot + " for " + d.market.surplusGold + " gold";
             }
             else if (!string.IsNullOrEmpty(def.unlocksUnit))
             {
@@ -432,9 +432,10 @@ namespace AgeOfVillages.View
             infoModifiers.EnableInClassList("neighbours", Stream.On(s) && mods.Length > 0);
         }
 
-        // The core game: a tower's armor and magic resist, and those of the soldier a building sends, under its name.
+        // The core game: a tower's armor and magic resist, those of the soldier a building sends, or what a Marketplace does, under its name.
         static string CoreCard(GameDefs d, BuildingDef def)
         {
+            if (def.id == MarketSystem.MarketId) return "\n" + GameCards.MarketText;
             var own = CoreStats.Building(d, def.id);
             string text = own != null ? "\n" + CoreStats.Resists(own) : "";
             int u = string.IsNullOrEmpty(def.unlocksUnit) ? -1 : DefIndex.Unit(d, def.unlocksUnit);

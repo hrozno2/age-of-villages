@@ -1082,7 +1082,7 @@
     "defendNearest": 2,
     "pressureTownTiles": 16,
     "pressureHeroWeight": 4,
-    "pressureCreepWeight": 1,
+    "pressureCreepWeight": 0,
     "pressureTownWeight": 8,
     "pressureLevelGap": 0,
     "pressureLanesDown": 0,
@@ -1645,7 +1645,7 @@
   },
   "fort": {
     "wallLevels": [
-      { "name": "Palisade", "costWood": 100, "costGold": 200, "hallTier": 1, "ticks": 0, "sectionHp": 1200, "text": "One wall along the town's outer edge, gates on the lanes and the roads out; while it stands the hall and inner towers take less damage, until High noon wears it down" },
+      { "name": "Palisade", "costWood": 100, "costGold": 200, "hallTier": 1, "ticks": 0, "sectionHp": 1200, "text": "One wall along the town's outer edge, gates on the trails and the roads out; while it stands the hall and inner towers take less damage, until High noon wears it down" },
       { "name": "Timber wall", "costWood": 120, "costGold": 360, "hallTier": 2, "ticks": 450, "sectionHp": 2200, "text": "Defenders and turrets inside take less damage from outside" },
       { "name": "Stone-footed wall", "costWood": 150, "costGold": 550, "hallTier": 3, "ticks": 600, "sectionHp": 3500, "text": "A walkway: towers beside the wall reach further" }
     ],
@@ -2724,10 +2724,10 @@
   },
   "qa": {
     "levels": [
-      { "id": "easy", "neverAll": true, "thinkEvery": 3, "soldiersFromTicks": 1500, "idleGold": 150, "pickDelayTicks": 600, "forgetsFeast": true, "ignoresAsks": false, "noWagon": false, "lateTech": false, "techReserve": 100 },
+      { "id": "easy", "soldierEvery": 2200 },
       { "id": "normal" },
-      { "id": "hard", "thinkEvery": 1, "soldiersFromTicks": 0, "idleGold": 0, "pickDelayTicks": -300, "forgetsFeast": false, "ignoresAsks": false, "noWagon": false, "lateTech": false, "techReserve": -50 },
-      { "id": "newplayer", "neverAll": true, "thinkEvery": 2, "soldiersFromTicks": 4800, "idleGold": 300, "pickDelayTicks": 1800, "forgetsFeast": true, "ignoresAsks": true, "noWagon": true, "lateTech": true, "techReserve": 0 }
+      { "id": "hard" },
+      { "id": "newplayer", "soldierEvery": 1100 }
     ]
   },
   "peoples": {
@@ -3001,11 +3001,12 @@
       "allTicks": 200,
       "allWaitTicks": 1200,
       "botAllFromTick": 3000,
+      "botHallPosts": [3, 6],
       "noonTicks": 4800,
       "pace": {
         "openingTicks": 3600, "everyTicks": 72, "perBuilding": 7, "kindPercent": 200, "campPercent": 0,
         "botAllFromTick": 7200, "allTicks": 600, "allWaitTicks": 3000,
-        "structurePercent": 585, "hallDamagePercent": 800, "leadPercent": 20, "towerDamagePercent": 50, "towerFallTicks": 400, "hallFallTicks": 900,
+        "structurePercent": 585, "hallDamagePercent": 800, "leadPercent": 20, "towerDamagePercent": 50, "towerFallTicks": 400, "hallFallTicks": 900, "repairUntilTick": 19200,
         "noonTicks": 19200, "noonStepTicks": 900, "noonSpeedPercent": 4, "sundownTicks": 36000, "heroSplashPercent": 20, "heroSplashPerLevel": 4,
         "startPopulation": 10, "startWood": 300, "hallHousing": 12,
         "trainFirstTicks": 9000, "trainEveryTicks": 6000, "eventFirstTicks": 9000, "eventEveryTicks": 6000,
@@ -3213,6 +3214,26 @@
         ]
       },
       "board": {
+        "answers": [
+          {"id": "ironhorse", "text": "Its wagons are slow to arrive: a Stable's riders are there first."},
+          {"id": "openrange", "text": "Watchtowers and a Sheriff's Office hold them."},
+          {"id": "medicineshow", "text": "It has little punch, and a Stable's riders go for its healers."},
+          {"id": "brawlpit", "text": "They have to get close: a Shooting Range hits them first."},
+          {"id": "scrapyard", "text": "Do not crowd round its wagons: a Shooting Range hits them from afar."},
+          {"id": "wildhunt", "text": "Watchtowers and a Sheriff's Office hold them."},
+          {"id": "heartwood", "text": "It is weak far from its Groves."},
+          {"id": "longshot", "text": "They fall fast up close: a Stable's riders get there."},
+          {"id": "windriders", "text": "Watchtowers and a Sheriff's Office hold them."},
+          {"id": "deeproad", "text": "Break the tunnel's mouth to end an attack."},
+          {"id": "frozenwall", "text": "Its wagons are slow to arrive: a Stable's riders are there first."},
+          {"id": "longwinter", "text": "It has little punch, and a Stable's riders go for its healers."},
+          {"id": "stormspire", "text": "Sparkers fall fast up close: a Stable's riders get there."},
+          {"id": "brightgrid", "text": "Soldiers from a building that stands alone get no shield."},
+          {"id": "walkinglight", "text": "Soldiers from a building that stands alone cannot jump."},
+          {"id": "blackkettle", "text": "Its curse falls on the busiest trail: do not send everybody down one."},
+          {"id": "crookedcourt", "text": "Where none of your soldiers fall, nobody joins them."},
+          {"id": "nightmarket", "text": "It is paid for its losses, so its trails can fall."}
+        ],
         "pointEvery": 4, "pointSkip": ["house", "townhall", "grove"], "perkCost": 2, "perkMost": 2, "squadSize": 6, "townTier": 2, "boomtownTier": 3, "setupBuildings": 6,
         "builds": [
           {"id": "ironhorse", "firstPick": true, "name": "Big Guns", "text": "Iron wagons, Gatling wagons and field cannons: slow, tough and loud. The shop sells heavy guns that cut through armor. Your heroes hit harder.", "look": "ironroofs", "card": "gunpowder",
@@ -3311,7 +3332,7 @@
               {"id": "firingline", "name": "Firing Line", "text": "A long rifle walks with every squad.", "escort": "longrifle", "escortEvery": 1},
               {"id": "treetopwatch", "name": "Treetop Watch", "text": "A hawker walks with every squad, and your towers see 50% further.", "escort": "hawker", "escortEvery": 1, "towerSightPercent": 50}
             ]},
-          {"id": "windriders", "race": "elf", "name": "Horse Raids", "text": "Riders come more often. From Town Hall level 2 (Town) on they can ride out in raids. Opens the Hawk House. Your heroes move and shoot faster.", "look": "leafsails", "card": "fasthorses",
+          {"id": "windriders", "race": "elf", "name": "Horse Raids", "text": "Riders come more often, and from Town Hall level 2 on they can ride out in raids. Opens the Hawk House. Your heroes move and shoot faster.", "look": "leafsails", "card": "fasthorses",
             "buildings": ["hawkhouse"], "early": ["stable"], "faster": "rider", "fasterPercent": 70,
             "itemList": "speed",
             "forWhom": "Harder", "strong": "shooters and healers, and quick raids", "weak": "towers and tough defenders", "firstBuild": ["Stable", "Smithy beside it", "Hawk House"],
@@ -3363,8 +3384,8 @@
               {"id": "stormkites", "name": "Storm Kites", "text": "An airship flies with every other squad.", "escort": "airship", "escortEvery": 2},
               {"id": "lampbearers", "name": "Lamp Bearers", "text": "A sparker walks with every squad.", "escort": "sparker", "escortEvery": 1}
             ]},
-          {"id": "brightgrid", "firstPick": true, "name": "Shielded Soldiers", "race": "ancient_elf", "text": "Soldiers from a linked building carry a shield worth a quarter of their health. Opens medics and iron wagons. Your heroes last longer.", "look": "glassgrid", "card": "grit", "itemList": "guard", "buildings": ["church", "wagonworks"], "early": ["wagonworks"], "shieldPercent": 25,
-            "forWhom": "Easiest", "strong": "long fights: your soldiers last longer", "weak": "soldiers from a building that stands alone get no shield", "firstBuild": ["Wagon Works close to your Sheriff's Office", "Smithy between them", "Church close by"],
+          {"id": "brightgrid", "firstPick": true, "name": "Shielded Soldiers", "race": "ancient_elf", "text": "Soldiers from buildings that stand close together carry a shield worth a quarter of their health. Opens medics and iron wagons. Your heroes last longer.", "look": "glassgrid", "card": "grit", "itemList": "guard", "buildings": ["church", "wagonworks"], "early": ["wagonworks"], "shieldPercent": 25,
+            "forWhom": "Easiest", "strong": "long fights", "weak": "soldiers from a building that stands alone get no shield", "firstBuild": ["Wagon Works close to your Sheriff's Office", "Smithy between them", "Church close by"],
             "town": [
               {"id": "livingcopper", "name": "Living Copper", "text": "Your buildings slowly repair themselves.", "mendTicks": 50, "mendPercent": 2},
               {"id": "mirrorguard", "name": "Mirror Guard", "text": "Defenders come almost twice as often.", "faster": "deputy", "fasterPercent": 55}
@@ -3373,7 +3394,7 @@
               {"id": "glasscarriage", "name": "Glass Carriage", "text": "An iron wagon rides with every other squad.", "escort": "ironwagon", "escortEvery": 2},
               {"id": "lightkeepers", "name": "Light Keepers", "text": "A preacher walks with every other squad and turns enemy soldiers.", "escort": "preacher", "escortEvery": 2}
             ]},
-          {"id": "walkinglight", "name": "Jumping Soldiers", "race": "ancient_elf", "text": "A soldier with a spark jumps the last 3 tiles to its enemy, which uses the spark up. Opens hawkers and ammo mules. Your heroes move and shoot faster.", "look": "lanternarch", "card": "fasthorses", "itemList": "speed", "buildings": ["hawkhouse", "cartridgeworks"], "jumpTiles": 3,
+          {"id": "walkinglight", "name": "Jumping Soldiers", "race": "ancient_elf", "text": "Soldiers from buildings that stand close together jump the last 3 tiles to their enemy. Opens hawkers and ammo mules. Your heroes move and shoot faster.", "look": "lanternarch", "card": "fasthorses", "itemList": "speed", "buildings": ["hawkhouse", "cartridgeworks"], "early": ["stable"], "jumpTiles": 3,
             "forWhom": "Harder", "strong": "shooters, who cannot keep you away", "weak": "soldiers from a building that stands alone cannot jump", "firstBuild": ["Stable close to your Sheriff's Office", "Smithy between them", "Hawk House close by"],
             "town": [
               {"id": "lamplitroad", "name": "Lamplit Road", "text": "Your soldiers march a third faster.", "marchPercent": 33},

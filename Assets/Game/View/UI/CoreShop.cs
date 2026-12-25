@@ -46,7 +46,7 @@ namespace AgeOfVillages.View
         readonly Button turn, style;
         readonly Label how;
         bool all; // the second page: every item
-        readonly int[] prices;
+        readonly int[] prices, takers; // now, and the team slot of who takes it
         readonly bool[] wanted;
         int picked = -1, shown = -1;
         // The open page's changing words.
@@ -65,6 +65,7 @@ namespace AgeOfVillages.View
             turn = StreamControls.Small(top, "shop-all-items", "", () => Turn(!all));
             turn.AddToClassList("core-shop__turn");
             prices = new int[d.shop.items.Count];
+            takers = new int[prices.Length];
             wanted = new bool[prices.Length];
             var row = HudArt.Box("core-shop", into);
             var list = HudArt.Box("core-shop__shelves", row, "shop-list");
@@ -154,7 +155,7 @@ namespace AgeOfVillages.View
                 : all ? "Every part and every item. Green: a hero needs it next." : "The best items of your play style. Green: a hero needs it next."));
             style.style.display = chosen ? DisplayStyle.None : DisplayStyle.Flex;
             // Each hero is asked once a refresh, not once a cell; green as HeroNeeds.WantItem has it.
-            StreamItems.Prices(s, d, player, prices);
+            StreamItems.Prices(s, d, player, prices, takers);
             System.Array.Clear(wanted, 0, wanted.Length);
             for (int k = 0; k < s.TeamSize; k++)
             {
@@ -176,10 +177,9 @@ namespace AgeOfVillages.View
                 c.Price.Set(0, prices[c.Item]);
                 c.Box.EnableInClassList("core-item--picked", c.Item == picked);
                 c.Box.EnableInClassList("core-item--wanted", wanted[c.Item]);
-                StreamItems.Price(s, d, player, c.Item, out int slot);
-                if (slot == c.For) continue;
-                c.For = slot;
-                c.Who.text = HeroNeeds.WhoGets(s, d, player, c.Item);
+                if (takers[c.Item] == c.For) continue;
+                c.For = takers[c.Item];
+                c.Who.text = HeroNeeds.For(s, d, player, c.For);
             }
             var item = d.shop.items[picked];
             if (picked != shown) Page(d, item);

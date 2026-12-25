@@ -336,9 +336,9 @@ namespace AgeOfVillages.View
             foreach (var b in s.Buildings) if (b.Owner == me) workers += b.Workers;
             int free = EconomySystem.FreeWorkers(s, m.Defs, me);
             var c = new CardInfo { Title = p.Population + " people, houses for " + p.PopulationCap, Icon = "workers" };
-            c.Effects.Add(workers + " at work, " + p.Enlisted + " enlisted, " + free + " free");
+            c.Effects.Add(workers + " at work, " + (Stream.On(s) ? "" : p.Enlisted + " enlisted, ") + free + " without work");
             var feeds = root.Q<Label>("feeds-value");
-            if (feeds != null && !feeds.ClassListContains("hidden") && feeds.text.Length > 6) c.Effects.Add("Your food buildings feed " + feeds.text.Substring(6));
+            if (feeds != null && !feeds.ClassListContains("hidden") && feeds.text.Length > 0) c.Effects.Add("Your food buildings feed " + feeds.text);
             if (p.Population >= p.PopulationCap) c.Blocked = "No room: build a House";
             else c.Hint = "The town grows while there is food and room.";
             return c;
@@ -438,7 +438,7 @@ namespace AgeOfVillages.View
                 town.EnableInClassList("tool-button--open", StreamBoard.Open);
                 shop.EnableInClassList("tool-button--open", hud.State.ShopOpen);
                 if (ShopSystem.BuildingOf(m.State, runner.HumanPlayer) != null && ShopSystem.OpensAt(m.State, m.Defs, runner.HumanPlayer) == 0) shop.style.visibility = Visibility.Visible;
-                if (m.State.Tick % 20 == 0) FillRound(m.State, m.Defs, runner.HumanPlayer);
+                if (m.State.Tick % 10 == 0) FillRound(m.State, m.Defs, runner.HumanPlayer);
                 return;
             }
             bool rule = DrawerHasRows();

@@ -684,9 +684,9 @@
 }
 .news__do:hover { background-color: #F0D48A; }
 
-/* The core game's one row over the minimap (StreamHud.cs): three lines of words at most, and under them the log's button
+/* The core game's one row over the minimap (StreamHud.cs): four lines of words at most, and under them the log's button
    and the row's own, each always in its place. The log over it (EventFeed.cs) is closed until it is asked for. */
-.next-step { height: 80px; flex-shrink: 0; margin: 0 0 0 -2px; padding: 3px 5px 4px 6px; border-left-width: 4px; border-color: var(--brass); background-color: #4A2E16; }
+.next-step { height: 94px; flex-shrink: 0; margin: 0 0 0 -2px; padding: 3px 5px 4px 6px; border-left-width: 4px; border-color: var(--brass); background-color: #4A2E16; }
 .next-step--red { border-color: var(--danger); background-color: #5A1D12; }
 .next-step--calm { border-color: #6B4726; background-color: rgba(26, 16, 9, 0.94); }
 .next-step__text { flex-grow: 1; flex-shrink: 1; flex-basis: 0; margin: 0; padding: 0; font-size: 13px; white-space: normal; overflow: hidden; -unity-text-align: upper-left; color: var(--text-bright); }

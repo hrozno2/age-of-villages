@@ -57,7 +57,7 @@ namespace AgeOfVillages.View
         // Heroes
         readonly Label[] heroHead = new Label[5], heroStats = new Label[5], heroOrders = new Label[5];
         // Town and Defence
-        VisualElement compMount;
+        VisualElement compMount, enlisted;
         Label hall, plan, wall, sections, escorts, fortified;
         // Glue round: the storage limit and the town's helps.
         Label storage;
@@ -134,10 +134,9 @@ namespace AgeOfVillages.View
             Move(keep["food-rate"], Row(e, "Food per minute", null));
             Move(keep["wood-rate"], Row(e, "Wood per minute", null));
             Move(keep["gold-rate"], Row(e, "Gold per minute", null));
-            Move(keep["free-value"], Row(e, "Free people", null));
-            Move(keep["feeds-value"], Row(e, "The farms feed", null));
-            var enlisted = keep["enlisted-value"];
-            Move(enlisted, Row(e, "Enlisted", null));
+            Move(keep["free-value"], Row(e, "People without work", null));
+            Move(keep["feeds-value"], Row(e, "People the farms feed", null));
+            Move(enlisted = keep["enlisted-value"], Row(e, "Enlisted", null));
             // The bar's ENLISTED block keeps only its icon and caption once its number left: it goes too.
             var enlistedStat = root.Q("resource-bar");
             if (enlistedStat != null)
@@ -363,6 +362,7 @@ namespace AgeOfVillages.View
             for (int i = 0; i < helps.Length; i++) helps[i].parent.EnableInClassList("hidden", !econ || core);
             tally[2].parent.EnableInClassList("hidden", core);
             plan.parent.EnableInClassList("hidden", core);
+            enlisted.parent.EnableInClassList("hidden", core); // nobody enlists there
             compMount.EnableInClassList("hidden", core);
             if (econ && !core)
             {

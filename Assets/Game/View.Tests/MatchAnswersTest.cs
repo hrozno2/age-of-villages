@@ -287,7 +287,7 @@ namespace AgeOfVillages.View.Tests
             yield return Begin();
             var hall = s.Buildings.First(b => b.Owner == them && d.buildings[b.Def].id == "townhall");
             var mark = root.Q("minimap-hall-" + them);
-            GameObject Flag() { return runner.transform.Cast<Transform>().Where(t => t.name == "Start flag" && t.gameObject.activeSelf && (t.position - WorldSpace.FootprintCenter(hall.Origin, 4, 4)).magnitude < 8f && t.position.y > 2f).Select(t => t.gameObject).FirstOrDefault(); }
+            GameObject Flag() { return runner.transform.Cast<Transform>().Where(t => t.name == "Spot flag" && t.gameObject.activeSelf && (t.position - WorldSpace.FootprintCenter(hall.Origin, 4, 4)).magnitude < 8f && t.position.y > 2f).Select(t => t.gameObject).FirstOrDefault(); }
             rig.LookAt(WorldSpace.TileCenter(s.Map.TownHalls[them]), 26f);
             yield return Pass(10);
             Assert.AreEqual(0, HouseRulesHud.MarkedHall);

@@ -97,6 +97,7 @@ namespace AgeOfVillages.View.Tests
                     row = Row;
                     // Coming back to what is still true after a tower's alarm is no new message.
                     bool known = said.TryGetValue(row, out int last) && s.Tick - last < 600;
+                    if (row.StartsWith("Enemies at")) Assert.AreEqual("Defend: all to Middle", Press, "an attack on the town has its button");
                     if (!known && (row.StartsWith("Enemies at") || row.Contains("Camp lost") || row.Contains("needs help"))) { said[row] = s.Tick; others.Add(s.Tick); }
                 }
             }
@@ -111,7 +112,7 @@ namespace AgeOfVillages.View.Tests
             yield return Begin();
             var rig = Object.FindAnyObjectByType<RtsCamera>();
             var place = Object.FindAnyObjectByType<PlacementController>();
-            var press = RowButton.worldBound;
+            var press = RowButton.parent.worldBound; // the row's foot: the button stands at its right end
             Assert.IsNotEmpty(StreamOrders.SoldierBuildings(s, me), "a town with soldier buildings");
 
             // A scratch is no attack; a real one is, and it held once nothing hits it any more.
@@ -190,6 +191,97 @@ namespace AgeOfVillages.View.Tests
             Assert.AreEqual("Log", open.text);
         }
 
+        // New players: "Enemy inside my town, no way to call the soldiers home." The button is on the banner, in the row and in
+        // the log; the row speaks of nothing else; new soldiers come out at home and fight in the town.
+        [UnityTest, Timeout(400000)]
+        public IEnumerator TheTownIsDefendedByOneButton()
+        {
+            yield return Begin();
+            var hall = Defence.HallCentre(s, d, me);
+            int rider = DefIndex.Unit(d, "rider");
+            StreamControls.AllTo(runner, 0);
+            runner.Paused = false; yield return SimWait.Ticks(runner, 2); runner.Paused = true;
+            var foes = new List<Unit>();
+            for (int i = 0; i < 6; i++)
+            {
+                var foe = new Unit { Id = s.NextEntityId++, Owner = them, Def = rider, Slot = -1, Lane = 1, Pos = new Vec2i(hall.X + 5000, hall.Y + i * 400), Hp = 3000, MaxHp = 3000, Damage = 1, CooldownTicks = 10 };
+                s.Units.Add(foe); foes.Add(foe);
+            }
+            yield return Pass(1); yield return Pass(1);
+            StringAssert.StartsWith("Enemies at your ", Banner);
+            StringAssert.StartsWith("Enemies at your ", Row);
+            Assert.AreEqual("Look", root.Q<Button>("poster-do").text);
+            Assert.AreEqual("Defend: all to Middle", root.Q<Button>("poster-defend").text);
+            Assert.AreEqual("Defend: all to Middle", Press);
+            var foot = RowButton.parent.worldBound;
+            Assert.LessOrEqual(root.Q("log-open").worldBound.xMax, RowButton.worldBound.xMin, "the row's two buttons stand side by side");
+            Assert.LessOrEqual(RowButton.worldBound.xMax, foot.xMax + 1f);
+            ResourceWarning.Report("Lumber Camp", 9000, 0, 0);
+            yield return Pass(1);
+            StringAssert.StartsWith("Enemies at your ", Row, "nothing but the defence");
+
+            int last = s.NextEntityId;
+            CoreHudTest.Click(root.Q<Button>("poster-defend"));
+            var seen = new HashSet<int>(); bool fights = false;
+            runner.Paused = false;
+            for (int t = 0; t < 40 && !(seen.Count > 0 && fights); t++)
+            {
+                yield return SimWait.Ticks(runner, 5);
+                foreach (var u in s.Units)
+                {
+                    if (u.Owner != me || u.IsHero || u.Id < last) continue;
+                    if (seen.Add(u.Id)) { Assert.AreEqual(1, u.Lane, "sent to the Middle"); Assert.IsTrue(Defence.InZone(s, d, me, u.Pos), "it comes out at home"); }
+                    fights |= foes.Exists(f => f.Id == u.TargetEntityId) && Defence.InZone(s, d, me, u.Pos);
+                }
+            }
+            runner.Paused = true;
+            Assert.IsNotEmpty(seen, "new soldiers came out");
+            Assert.IsTrue(fights, "and one of them fights in the town");
+
+            foreach (var f in foes) s.Units.Remove(f);
+            yield return Pass(1); yield return Pass(1);
+            StringAssert.DoesNotContain("Enemies at", Row, "over: the row goes on");
+        }
+
+        // What the row says when nothing is wrong: never that all is well while something waits to be decided. And the words
+        // for a charge, a style, the weather and their burning Town Hall.
+        [UnityTest, Timeout(400000)]
+        public IEnumerator NothingWaitsUnsaidAndTheWordsSayForWhom()
+        {
+            yield return Begin();
+            bool asked = false;
+            for (int i = 0; i < 40 && !asked; i++)
+            {
+                runner.DebugBotPlaysHuman = true; runner.DebugFastForward(100); runner.DebugBotPlaysHuman = false;
+                s.HouseRules.AllWait[me] = 0;
+                foreach (var r in new[] { me }) { s.Players[r].Wood = 3000000; s.Players[r].Gold = 3000000; s.Players[r].Food = 3000000; }
+                yield return Pass(1);
+                var step = StreamStep.For(s, d, me);
+                bool waits = step.Kind != StepKind.None || BuildBoard.Open(s, d, me) != BoardChoice.None;
+                if (waits) Assert.AreNotEqual("All is well.", Row, "a " + step.Kind + " waits at " + s.Tick / 10 + " s");
+                asked = step.Kind == StepKind.All && Press == "All there";
+            }
+            Assert.IsTrue(asked, "the proposal which trail to send everybody to was shown");
+
+            var rules = BuildBoard.Rules(d);
+            foreach (var b in rules.builds) Assert.IsNotEmpty(rules.answers.Find(a => a.id == b.id)?.text ?? "", b.id + ": what helps against it");
+            foreach (var id in new[] { "stable", "range", "sheriff", "watchtower" }) Assert.IsTrue(AgeOfVillages.Sim.Stream.Offered(s, d, DefIndex.Building(d, id), me), id + " is what the answers name");
+
+            var hall = s.Buildings.First(b => b.Owner == them && d.buildings[b.Def].id == Placement.TownHallId);
+            hall.Hp = TownTech.MaxHp(s, d, hall) / 2 - 1;
+            yield return Pass(1); yield return Pass(40);
+            Assert.IsTrue(Logged("Their Town Hall is burning!"));
+
+            foreach (int side in new[] { me, them })
+            {
+                s.Units.Add(new Unit { Id = s.NextEntityId++, Owner = side, Def = DefIndex.Unit(d, "rider"), Slot = -1, Lane = 1, Pos = Defence.HallCentre(s, d, side), Hp = 100, MaxHp = 100, Damage = 1, CooldownTicks = 10 });
+                s.HouseRules.Events.Add(new HouseRuleEvent { Tick = s.Tick, Kind = HouseRuleEventKind.Stampede, Player = side, Hero = 1, Gold = 8 });
+                yield return Pass(1); yield return Pass(1);
+            }
+            Assert.IsTrue(Logged("8 of your riders charge down Middle") && Logged("8 of their riders charge down Middle"));
+            StringAssert.EndsWith("It hits both sides.", AgeOfVillages.View.Cine.CineData.File.MapEvent("flashFlood").line);
+        }
+
         [UnityTest, Timeout(400000)]
         public IEnumerator Pictures()
         {
@@ -209,7 +301,10 @@ namespace AgeOfVillages.View.Tests
             s.Buildings.Remove(Tower(them, 0));
             yield return Pass(1);
             yield return CoreHudTest.Shot(doc, "voice-won", 1366, 768);
+            yield return Pass(60);
             Event(MatchEventKind.TownHit, "east", 100);
+            yield return Pass(1);
+            yield return CoreHudTest.Shot(doc, "voice-town", 1366, 768);
             Event(MatchEventKind.WagonLost, "the Silver Spurs for your Outlaw", 0);
             CoreHudTest.Click(root.Q<Button>("log-open"));
             yield return Pass(100);

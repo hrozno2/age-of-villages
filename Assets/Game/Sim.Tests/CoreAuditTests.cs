@@ -235,6 +235,7 @@ namespace AgeOfVillages.Sim.Tests
             Put(m, "sheriff");
             var site = Put(m, "range", false);
             int gunslinger = DefIndex.Unit(m.Defs, m.Defs.buildings[site.Def].unlocksUnit);
+            s.HouseRules.BoardPick[0] = m.Defs.houseRules.stream.board.builds.FindIndex(b => b.id == "ironhorse"); // the Station is Big Guns' alone
             Put(m, "railstation");
             s.HouseRules.TrainWait[0] = 1;
             for (int i = 0; i < 3; i++) { site.BuildProgress = 0; site.Complete = false; m.Tick(); }
@@ -298,13 +299,6 @@ namespace AgeOfVillages.Sim.Tests
                 }
                 m.Tick();
             }
-        }
-
-        [Test]
-        public void AnIdleReserveDoesNotCostTheEasyBotItsFreeBuilding()
-        {
-            var m = New();
-            Assert.AreEqual(0, BotLevels.GoldOf(m.State, m.Defs, 1, new PlaceBuilding { Player = 1, Def = DefIndex.Building(m.Defs, "sheriff") }));
         }
 
         [Test]

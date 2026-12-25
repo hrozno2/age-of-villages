@@ -210,11 +210,12 @@ namespace AgeOfVillages.View
         // People's clothes in the sides' colours, dusty and faded (rings and bars keep TeamRed and TeamBlue); a ninth row.
         ClothRed, ClothRedDark, ClothBlue, ClothBlueDark,
         BlackIron, PlumCanvas, RanchRed, // the build looks; the tenth row
+        SignD, // more sign boards; in the same row
     }
 
     public static class Swatches
     {
-        public const int Count = (int)Swatch.RanchRed + 1;
+        public const int Count = (int)Swatch.SignD + 1;
 
         public static Swatch Team(int owner) { return owner == 1 ? Swatch.TeamBlue : owner == 0 ? Swatch.TeamRed : owner == Sim.Camps.Neutral ? Swatch.Neutral : owner == 2 ? Swatch.AllyGreen : owner == 3 ? Swatch.AllyPlum : owner == 4 ? Swatch.AllyBone : Swatch.Canvas; }
 
@@ -305,7 +306,8 @@ namespace AgeOfVillages.View
                 case Swatch.Sage: return Palette.Sage;
                 case Swatch.SignA:
                 case Swatch.SignB:
-                case Swatch.SignC: return Palette.SignBoard;
+                case Swatch.SignC:
+                case Swatch.SignD: return Palette.SignBoard;
                 case Swatch.AllyGreen: return Palette.AllyGreen;
                 case Swatch.AllyPlum: return Palette.AllyPlum;
                 case Swatch.AllyBone: return Palette.AllyBone;
@@ -343,6 +345,7 @@ namespace AgeOfVillages.View
                 case Swatch.SignA:
                 case Swatch.SignB:
                 case Swatch.SignC:
+                case Swatch.SignD:
                     return SwatchPattern.Sign;
                 case Swatch.Cedar:
                     return SwatchPattern.RoofBoards;

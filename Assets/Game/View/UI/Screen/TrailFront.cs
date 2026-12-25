@@ -48,7 +48,7 @@ namespace AgeOfVillages.View
                 var t = next[l];
                 if (t == null || close[l] < Army || t.Id != tower[l] || t.Hp < hp[l]) since[l] = s.Tick;
                 if (t != null) { tower[l] = t.Id; hp[l] = t.Hp; }
-                if (s.Tick - since[l] < StopTicks || s.Tick < quietUntil[l] || Voice.Attacked) continue;
+                if (s.Tick - since[l] < StopTicks || s.Tick < quietUntil[l]) continue;
                 quietUntil[l] = s.Tick + QuietTicks;
                 Say(s, d, me, l, t);
             }
@@ -81,7 +81,7 @@ namespace AgeOfVillages.View
             {
                 Kind = MatchEventKind.Stopped, Side = me, HeroDef = -1, Lane = lane, At = WorldSpace.FootprintCenter(t.Origin, 2, 2),
                 Text = "Your soldiers are stopped at their " + where + ": " + why, Sub = beats < 0 ? "" : d.buildings[beats].name, AskBuilding = beats,
-                Still = () => since[lane] == from && !Voice.Attacked && s.Tick - now < 600,
+                Still = () => since[lane] == from && s.Tick - now < 600,
             });
         }
 

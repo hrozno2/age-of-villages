@@ -148,7 +148,7 @@ namespace AgeOfVillages.Sim.Tests
             string lacks = TownTech.TierPrice(m.Defs, 2).Gold - 200 + " gold to go.";
             var step = Next(m, 200);
             Assert.AreEqual(StepKind.Hall, step.Kind, "in line, it is shown whatever stands: " + step.Text);
-            Assert.AreEqual("Your Town Hall is in line: the Hero Shop starts nothing by itself until it is paid. " + lacks, step.Text);
+            Assert.AreEqual("In line, the shop waits. Town Hall level 2 (Town): " + lacks, step.Text);
             Assert.AreEqual("Take out", step.Button);
 
             m.State.Tech.Players[0].HallWaits = false;

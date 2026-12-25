@@ -148,7 +148,7 @@ namespace AgeOfVillages.View
             if (on == announcedOn) return;
             announcedOn = on;
             string title, sub;
-            if (on) { title = w.name; sub = Effects(w, m.Defs); }
+            if (on) { title = w.name; sub = Effects(w, m.Defs) + (Stream.On(m.State) ? ". It hits both sides." : ""); }
             else
             {
                 int ticks = WeatherSystem.TicksToChange(m.State);

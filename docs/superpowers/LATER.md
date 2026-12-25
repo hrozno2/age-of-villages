@@ -119,7 +119,7 @@ Adopted from the outside audit, minus its first phase (the thirteen lanes are al
 - Campaign map screen behind `ICampaignScreen`, then tune the campaign AI and length.
 - Terrain round two: wood as sparse groves with open sand between, fix the blocky red ground, a real Low path.
 - Hero gold: about 14,000 unspent a side at the end; give late gold something to buy or speed up unlocks.
-- A harder Hardcase bot (needs bot code, not numbers); put newplayer below easy.
+- A harder Hardcase bot (needs bot code, not numbers): in the core game it plays exactly like Regular.
 - Faction tuning (Saints weak), Bitter Flats leaning east.
 - Cinematics: fix frame capture, then look at every scene.
 - Sound: cache generated clips on disk; listen to the score.
@@ -321,5 +321,6 @@ Taken out because a match had too much going on. They come back only if the slow
 
 - **What:** the Tombstone Flyer (from 5:00) and the Red Ghost (from 15:00), their feather and saddle, the three brews made from camp ingredients, and the relics heroes carry home to the Monastery.
 - **Where it still works, whole:** branch `archive/great-monsters` (rules, data, models, sounds, films, tests). Never delete it. Newer looks for both monsters: branch `lane/monsters`.
+- **Houses of cut buildings:** the models of the Magic Workshop, University and Monastery are in commit 1e823fa3 (`PlaceholderModels.OwnHouses.cs`).
 - **To bring back:** take the parts from there one at a time, the Flyer first; one monster, one clear reward, announced on the minimap.
 - **Before that:** a player of a full match says they had time to spare, and noticed when a tower fell.

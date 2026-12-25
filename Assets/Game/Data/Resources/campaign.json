@@ -126,8 +126,8 @@
     {"id": "t32", "x": 93, "y": 56, "terrain": "volcano", "layout": "AshfallCaldera", "gold": 50, "food": 10, "special": "ruin", "unknown": true, "spine": 8, "discoveryGold": 250, "modifiers": ["capitalWalls"], "links": ["t31"]}
   ],
   "difficulties": [
-    {"id": "easy", "levels": ["newplayer", "newplayer", "easy", "easy", "easy"], "enemyGold": [0, 0, 0, 0, 0], "enemyWave": [0, 0, 0, 0, 0], "strength": -15, "timePercent": 120, "troopsPercent": 80, "dreadPercent": 60, "helpGold": 150, "helpWave": 15, "helpTries": 3},
-    {"id": "normal", "levels": ["easy", "easy", "normal", "normal", "hard"], "enemyGold": [0, 0, 0, 50, 100], "enemyWave": [0, 0, 0, 5, 10], "strength": 0, "timePercent": 100, "troopsPercent": 100, "dreadPercent": 80, "helpGold": 100, "helpWave": 10, "helpTries": 2},
+    {"id": "easy", "levels": ["easy", "easy", "easy", "easy", "easy"], "enemyGold": [0, 0, 0, 0, 0], "enemyWave": [0, 0, 0, 0, 0], "strength": -15, "timePercent": 120, "troopsPercent": 80, "dreadPercent": 60, "helpGold": 150, "helpWave": 15, "helpTries": 3},
+    {"id": "normal", "levels": ["easy", "newplayer", "normal", "normal", "hard"], "enemyGold": [0, 0, 0, 50, 100], "enemyWave": [0, 0, 0, 5, 10], "strength": 0, "timePercent": 100, "troopsPercent": 100, "dreadPercent": 80, "helpGold": 100, "helpWave": 10, "helpTries": 2},
     {"id": "hard", "levels": ["normal", "normal", "hard", "hard", "hard"], "enemyGold": [0, 50, 100, 200, 300], "enemyWave": [0, 5, 10, 15, 20], "strength": 12, "timePercent": 90, "troopsPercent": 125, "dreadPercent": 100, "helpGold": 0, "helpWave": 0, "helpTries": 0, "strict": true}
   ],
   "battles": [
