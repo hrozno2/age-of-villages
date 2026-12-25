@@ -185,15 +185,26 @@ namespace AgeOfVillages.Sim.Tests
                 var b = m.State.Buildings.Last(x => x.Owner == 0 && x.Def == def);
                 b.BuildProgress = m.Defs.buildings[def].buildTicks;
                 b.Workers = b.Assigned = m.Defs.buildings[def].workers;
-                Run(m, 2);
-                m.State.Heroes[0].Mode = HeroMode.Lane;
-                var hero = HeroSystem.HeroUnit(m.State, m.State.Heroes[0]);
-                hero.Hp = id == "bathhouse" ? hero.MaxHp / 4 : hero.MaxHp; // a badly hurt hero looks for healing only
-                hero.Pos = Geo.TileCenter(at);
-                int used = m.State.Frontier.Wells.Heroes[0].Used;
+                foreach (var h in m.State.Heroes.Where(h => h.Owner == 0)) // whichever of them comes first
+                {
+                    h.Mode = HeroMode.Lane;
+                    var hero = HeroSystem.HeroUnit(m.State, h);
+                    hero.Hp = id == "bathhouse" ? hero.MaxHp / 4 : hero.MaxHp; // a badly hurt hero looks for healing only
+                    hero.Pos = Geo.TileCenter(at);
+                }
+                int used = Used(m);
                 Run(m, 30);
-                Assert.Greater(m.State.Frontier.Wells.Heroes[0].Used, used, id + " serves a hero on " + layout);
+                Assert.Greater(Used(m), used, id + " serves a hero on " + layout);
             }
+        }
+
+        static int Used(Match m) { return m.State.Heroes.Where(h => h.Owner == 0).Sum(h => m.State.Frontier.Wells.Heroes[h.Index].Used); }
+
+        [Test]
+        public void AnotherGameOpensItsBuildingsAsBefore()
+        {
+            var m = new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.Badlands, 1), Seed = 1, TeamSize = 5 }, TestWorld.LoadDefs(true));
+            for (int i = 0; i < m.Defs.buildings.Count; i++) Assert.AreEqual(m.Defs.buildings[i].hallTier, BuildBoard.HallTierFor(m.State, m.Defs, 0, i), m.Defs.buildings[i].id);
         }
 
         // The computer follows the same list: it places nothing before its moment, and still builds every kind it builds without the list (a Livery it never did).

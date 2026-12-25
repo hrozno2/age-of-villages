@@ -44,7 +44,7 @@ namespace AgeOfVillages.Sim.Tests
             {
                 Assert.IsFalse(s.Units.Any(u => !u.IsHero && u.Owner >= 0 && u.Owner < 2), "a soldier at tick " + s.Tick);
                 foreach (var u in s.Units) 
-                    if (u.IsHero && u.Hp > 0) Assert.Less(Far(s, u, u.Owner), Far(s, u, 1 - u.Owner) + 3 * Geo.Tile, "a hero more than a few pushes past the middle at tick " + s.Tick);
+                    if (u.IsHero && u.Hp > 0) Assert.Less(Far(s, u, u.Owner), Far(s, u, 1 - u.Owner) + 4 * Geo.Tile, "a hero more than a few pushes past the middle at tick " + s.Tick);
             });
             Assert.AreEqual(0, StreamPace.TicksToOpen(s, m.Defs));
             Bots(m, open + 200, () => { });

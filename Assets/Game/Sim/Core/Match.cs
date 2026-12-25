@@ -366,6 +366,7 @@ namespace AgeOfVillages.Sim
             StreamDeep.Init(s, defs); // the core game: Glacians, Ancient Elves and Hag Covens play their own way there
             BattleMissions.Init(s, defs, setup); // campaign: nothing unless the setup names a mission
             TrainingSystem.Init(s, defs); // tutorial: the mission's town and first scene
+            s.HouseRules.OpenTo = new int[defs.buildings.Count]; // last: every system has added its buildings
             return s;
         }
 
