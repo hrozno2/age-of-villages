@@ -17,7 +17,7 @@ finish() {
 note "macOS $(sw_vers -productVersion), $(sysctl -n machdep.cpu.brand_string), $(sysctl -n hw.ncpu) threads"
 swiftc -O "$here/mac-window.swift" -o "$work/mac-window" || note "no window tool"
 stamp() { cat "$1/Contents/Resources/Data/StreamingAssets/release.txt" 2>/dev/null || echo none; }
-put() { rm -rf "$game"; mkdir -p "$(dirname "$game")"; ditto -x -k "$1" "$(dirname "$game")"; }
+put() { local at="$(dirname "$game")"; rm -rf "$at"/Age*Villages.app; mkdir -p "$at"; ditto -x -k "$1" "$at"; game="$(echo "$at"/Age*Villages.app)"; } # "AgeOfVillages.app" up to 0.4.0
 pidof_game() { pgrep -f "$1/Contents/MacOS/" | head -1; }
 
 new=$("$here/fetch.sh" "$version" mac "$work") || { fail "no $version"; exit 1; }
@@ -32,12 +32,14 @@ newest=$("$here/fetch.sh" newest) || { fail "GitHub does not say which version i
 old=$("$here/fetch.sh" "$older" mac "$work") || { fail "no $older"; exit 1; }
 game="$HOME/Applications/Hry a jiné/AgeOfVillages.app"
 mkdir -p "$own/saves"; echo "not a real save" >"$own/saves/quicksave.sav"; before=$(shasum <"$own/saves/quicksave.sav")
+# A town's name among the settings of a player who never had the newer one; since 0.4.0 the app has another id.
+defaults delete com.ageofvillages.game 2>/dev/null; defaults write com.Unity-Technologies.URP-Blank skirmish.banner "Kept town"
 begin() {
   : >"$out/$1.txt"
   open -n "$game" --args -screen-fullscreen 0 -screen-width 960 -screen-height 600 -logFile "$out/$1.txt" || note "open refused"
   for _ in $(seq 1 90); do grep -q "Updater:" "$out/$1.txt" && break; sleep 1; done
   sleep 4; shot "$1"; grep "Updater:" "$out/$1.txt" | tee -a "$out/summary.txt"
-  pid=$(pidof_game "AgeOfVillages.app"); note "$1: pid ${pid:-none} $(ps -o command= -p "${pid:-0}" | cut -c1-160)"
+  pid=$(pidof_game "$(basename "$game")"); note "$1: pid ${pid:-none} $(ps -o command= -p "${pid:-0}" | cut -c1-160)"
 }
 gone() { for _ in $(seq 1 60); do kill -0 "$1" 2>/dev/null || return 0; sleep 1; done; return 1; }
 installed() { for _ in $(seq 1 60); do grep -q installed "$own/updates/helper.log" 2>/dev/null && break; sleep 1; done; sleep 1; cat "$own/updates/helper.log" 2>/dev/null; }
@@ -63,13 +65,14 @@ rm -f "$own/updates/helper.log"; put "$old"; begin update-press
 "$work/mac-window" "$pid" 147 573 600 | tee -a "$out/summary.txt"; sleep 3; shot update-pressed
 if gone "$pid"; then
   installed | tee "$out/update-press-helper.txt"; sleep 15; shot update-restarted
-  pid=$(pidof_game "AgeOfVillages.app"); note "after the button: $(stamp "$game"), running again as ${pid:-nothing}"
+  pid=$(pidof_game "$(basename "$game")"); note "after the button: $(stamp "$game"), running again as ${pid:-nothing}"
   [ -n "$pid" ] || fail "it did not start again"
   [ "$(stamp "$game")" = "Age of Villages $version" ] || fail "not updated by the button"
   cp "$HOME/Library/Logs/DefaultCompany/age of villages/Player.log" "$out/update-restarted.txt" 2>/dev/null
   [ -n "$pid" ] && quit
 else fail "the button did not close the game"; quit; fi
 if [ "$(shasum <"$own/saves/quicksave.sav")" = "$before" ]; then note "the save is as it was"; else fail "the save changed"; fi
+if [ "$(defaults read "$(plutil -extract CFBundleIdentifier raw "$game/Contents/Info.plist")" skirmish.banner)" = "Kept town" ]; then note "the settings came along"; else fail "the settings are lost"; fi
 
 note "--- $older, marked as downloaded and already allowed once (macOS then runs it from a random place)"
 game="$HOME/Downloads/AgeOfVillages.app"; put "$old"

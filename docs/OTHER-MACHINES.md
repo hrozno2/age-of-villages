@@ -8,9 +8,14 @@ GitHub machines with Windows, Linux and macOS it
    still played the old one here) or when the loaded match is not the saved one (`played.sh`);
 2. plays it once more with next to nothing to draw, to minute 14 (`processor`; Windows and Linux only);
 3. starts the older one, lets it find the newer one, and installs it both ways: by closing the window and by
-   "Restart to update"; then looks at the version, the save, and copies that must not be touched (a read-only place,
-   a folder with other files);
-4. runs the updater's own tests there, with the helper script of the checked-out code on the two real releases.
+   "Restart to update"; then looks at the version, the save, a setting made in the older one, and copies that must not
+   be touched (a read-only place, a folder with other files);
+4. runs the updater's own tests there, with the helper script of the checked-out code on the two real releases;
+5. runs the tests of the LAN wire over real sockets, and plays the pinned matches: a LAN match sends orders only, so a Mac
+   and a Windows PC must calculate the same.
+
+`bash Tools/lan-trial.sh <built game> <new folder>` plays a LAN match between three copies of the game on one machine (Mac or
+Linux). Two real computers, and the questions their systems ask about the network, still need two people.
 
 Each machine leaves an artifact with `summary.txt` (read this first), pictures, the game's logs, `perf.txt` and
 `problems.txt`. The scripts are in `Tools/other-machines`; they write into the game's save folder, so they refuse to run

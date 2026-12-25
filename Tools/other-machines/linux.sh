@@ -47,6 +47,9 @@ mkdir -p "$own/saves"
 found=$(find "$out" -name '*.sav' | head -1)
 if [ -n "$found" ]; then cp "$found" "$own/saves/quicksave.sav"; else echo "not a real save" >"$own/saves/quicksave.sav"; fi
 before=$(sha256sum <"$own/saves/quicksave.sav")
+# A town's name among the settings of a player who never had the newer one. After 0.4.0 Unity's own files are in "Age of Villages".
+rm -rf "$own/../Age of Villages"
+echo '<unity_prefs version_major="1" version_minor="1"><pref name="skirmish.banner" type="string">S2VwdCB0b3du</pref></unity_prefs>' >"$own/prefs"
 begin() { # name: starts the older game and waits until its updater has said something
   : >"$out/$1.txt"
   (cd "$game" && exec ./AgeOfVillages.x86_64 -screen-fullscreen 0 -screen-width 960 -screen-height 600 -logFile "$out/$1.txt") & pid=$!
@@ -81,11 +84,13 @@ if gone $pid; then
   now=$(pgrep -f AgeOfVillages.x86_64 | head -1)
   if [ -n "$now" ]; then note "running again: $(readlink "/proc/$now/exe")"; else fail "it did not start again"; fi
   [ "$(stamp "$game")" = "Age of Villages $version" ] || fail "not updated by the button"
-  cp "$own/Player.log" "$out/update-restarted.txt" 2>/dev/null
+  unitys="$own/../Age of Villages"; [ -d "$unitys" ] || unitys="$own"
+  cp "$unitys/Player.log" "$out/update-restarted.txt" 2>/dev/null; cp "$unitys/prefs" "$out/settings.txt"
   pkill -f AgeOfVillages.x86_64; sleep 2
 else fail "the button did not close the game"; kill $pid; gone $pid; fi
 ls -la "$game" "$own" "$own/updates" "$own/updates/previous" >"$out/folders.txt" 2>&1
 if [ "$(sha256sum <"$own/saves/quicksave.sav")" = "$before" ]; then note "the save is as it was"; else fail "the save changed"; fi
+if grep -q S2VwdCB0b3du "$out/settings.txt"; then note "the settings came along"; else fail "the settings are lost"; fi
 
 note "--- $older, in a folder that cannot be changed"
 put "$old" "$game"; chmod a-w "$(dirname "$game")"; begin update-readonly; kill $pid; gone $pid; chmod u+w "$(dirname "$game")"
