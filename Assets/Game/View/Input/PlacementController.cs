@@ -388,8 +388,8 @@ namespace AgeOfVillages.View
         {
             if (PointerOverUi)
             {
-                var dock = Ui.rootVisualElement.Q("build-dock");
-                return dock == null || !dock.worldBound.Contains(RuntimePanelUtils.ScreenToPanel(dock.panel, new Vector2(Pointer.x, Screen.height - Pointer.y)));
+                var bar = Ui.rootVisualElement.Q("build-bar");
+                return bar == null || !bar.worldBound.Contains(RuntimePanelUtils.ScreenToPanel(bar.panel, new Vector2(Pointer.x, Screen.height - Pointer.y)));
             }
             if (Time.unscaledTime - placedTime < DoubleClickSeconds) return false;
             return MarkNeeds.On(gameObject).HoveredUnit != 0 || (Result != PlacementResult.Ok && PickBuilding(m) != 0);
