@@ -470,7 +470,9 @@ namespace AgeOfVillages.View.Tests
             p.Population = p.PopulationCap - 5;
             s.HouseRules.AllWait[me] = 600;
             foreach (var u in s.Units.Where(u => u.Owner == me && !u.IsHero).Skip(2)) u.Hp = 0;
-            for (int i = 0; i < 3; i++) { p.Wood = 150000; p.Gold = 0; yield return SimWait.Ticks(runner, 8); }
+            for (int i = 0; i < 24; i++) { p.Wood = 150000; p.Gold = 0; yield return SimWait.Ticks(runner, 1); } // at every tick: a rich town earns a level's price in eight
+            runner.Paused = true;
+            p.Gold = 0;
             Assert.AreEqual(StepKind.None, StreamStep.For(s, d, me).Kind, StreamStep.For(s, d, me).Text);
             var step = root.Q<Label>("next-step-text");
             Assert.AreEqual("Burn their Town Hall to win.", step.text);
@@ -480,7 +482,6 @@ namespace AgeOfVillages.View.Tests
             yield return Shot(doc, "goal");
 
             // The next step's longest lines (StreamStep), each with its own button: the box keeps its height.
-            runner.Paused = true;
             foreach (var (line, label) in new[]
             {
                 ("Your Town Hall can grow: more ground, higher levels, one more choice.", "Grow"),
