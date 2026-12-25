@@ -116,7 +116,7 @@ namespace AgeOfVillages.Sim.Tests
                     h[0] = b.Hp;
                 }
                 foreach (int id in hp.Keys.ToList())
-                    if (!s.Buildings.Exists(b => b.Id == id && b.Hp > 0)) { var h = hp[id]; fell.Add(new[] { h[3], h[4], t, h[4] >= 3 ? t - h[5] : t - h[1] }); hp.Remove(id); if (h[3] < 2) asks[h[3]].Add(t); }
+                    if (!s.Buildings.Exists(b => b.Id == id && b.Hp > 0)) { var h = hp[id]; fell.Add(new[] { h[3], h[4], t, h[4] >= 3 ? t - h[5] : t - h[1], t - h[5] }); hp.Remove(id); if (h[3] < 2) asks[h[3]].Add(t); }
                 for (int p = 0; p < 2; p++)
                 {
                     if (style[p] == 0 && BuildBoard.BuildOf(s, p) >= 0) style[p] = t;
