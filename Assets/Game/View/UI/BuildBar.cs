@@ -182,7 +182,9 @@ namespace AgeOfVillages.View
                 buttons[i].EnableInClassList("hidden", !on);
                 if (!on) continue;
                 buttonSlot[i] = count++; // the number keys follow what shows, without gaps
-                buttons[i].Q<Label>(className: "build-button__key").text = count <= 9 ? count.ToString() : "";
+                var key = buttons[i].Q<Label>(className: "build-button__key");
+                key.text = count.ToString();
+                key.EnableInClassList("hidden", count > 9); // no key is left for it
             }
             // Fortify works on a selected camp, whose own card has it: here it would only ever be refused.
             for (int i = 0; i < fortButtons.Count; i++)

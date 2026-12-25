@@ -316,15 +316,13 @@ namespace AgeOfVillages.View.Tests
 
             yield return Place();
             var hero = s.Units.Find(u => u.Owner == me && u.IsHero && u.Hp > 0);
-            hero.Pos = new Vec2i((int)(row[6].x * 1000), (int)(row[6].z * 1000));
-            yield return SimWait.Ticks(runner, 2);
-            runner.Held = true; // they stand still for the click
-            var under = WorldSpace.FromMilli(hero.Pos);
-            yield return MouseAt(Camera.main.WorldToScreenPoint(under));
-            yield return Frames(20);
+            var stands = new Vec2i((int)(row[6].x * 1000), (int)(row[6].z * 1000));
+            yield return MouseAt(Camera.main.WorldToScreenPoint(row[6]));
+            for (int i = 0; i < 5; i++) { hero.Pos = stands; yield return SimWait.Ticks(runner, 1); } // kept on the spot, the match runs on
             yield return Shot("a-hero-under-the-pointer");
-            yield return Click(Camera.main.WorldToScreenPoint(under));
-            runner.Held = false;
+            hero.Pos = stands;
+            yield return SimWait.Ticks(runner, 1);
+            yield return Click(Camera.main.WorldToScreenPoint(row[6]));
             yield return SimWait.Ticks(runner, 3);
             Assert.IsFalse(placement.Active, "a hero"); Assert.AreEqual(had + next, Mine(house), "nothing is built on it");
         }

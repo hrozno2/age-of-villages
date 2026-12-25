@@ -8,6 +8,7 @@ namespace AgeOfVillages.View
     /// when the player reads the discovery that names it; the unlock is kept on this machine for good and across
     /// campaigns. Every people can be played in a skirmish from the start (owner, 24 Dec); this is the story's own record.
     /// </summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static class RaceUnlocks
     {
         public static string Key(string raceId) { return "unlock.race." + raceId; }
@@ -33,10 +34,12 @@ namespace AgeOfVillages.View
             return null;
         }
 
+        static GameDefs named; // read once: a list of saves asks for ten names
+
         /// <summary>The race's name for a line of text; the id when the data cannot be read.</summary>
         public static string Name(string raceId)
         {
-            try { var r = Find(DefsLoader.Load(), raceId); if (r != null) return r.name; } catch (System.Exception) { }
+            try { var r = Find(named ?? (named = DefsLoader.Load()), raceId); if (r != null) return r.name; } catch (System.Exception) { }
             return raceId;
         }
     }

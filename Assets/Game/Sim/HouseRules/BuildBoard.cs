@@ -316,7 +316,8 @@ namespace AgeOfVillages.Sim
             if (def >= 0) s.HouseRules.OpenTo[def] |= 1 << player;
         }
 
-        static bool OpenedTo(MatchState s, int player, int def) { return (s.HouseRules.OpenTo[def] >> player & 1) != 0; }
+        // A battle places its towns before the list is there.
+        static bool OpenedTo(MatchState s, int player, int def) { return def < s.HouseRules.OpenTo.Length && (s.HouseRules.OpenTo[def] >> player & 1) != 0; }
 
         // The first town stands: its next buildings open, and stay open when one of the first burns.
         static void OpenBasics(MatchState s, GameDefs d, int player)

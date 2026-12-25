@@ -93,7 +93,7 @@ namespace AgeOfVillages.View.Tests
 
         static void ClearSaves()
         {
-            foreach (var s in SaveSlots.All) if (File.Exists(SaveSlots.PathOf(s))) File.Delete(SaveSlots.PathOf(s));
+            foreach (var s in SaveSlots.Newest()) SaveSlots.Delete(s);
         }
 
         static IEnumerator OpenMenu()
@@ -700,10 +700,11 @@ namespace AgeOfVillages.View.Tests
                     Click(hud.Root.Q<Button>("pause-save"));
                     yield return null;
                     int saved = s.Tick;
-                    Assert.AreEqual(Winner.None, SaveSlots.Read(SaveSlots.Quick, out _).Winner);
+                    string slot = SaveSlots.Newest().Find(x => !SaveSlots.IsAuto(x));
+                    Assert.AreEqual(Winner.None, SaveSlots.Read(slot, out _).Winner);
                     Click(hud.Root.Q<Button>("pause-load"));
                     yield return null;
-                    Click(hud.Root.Q<Button>("load-" + SaveSlots.Quick));
+                    Click(hud.Root.Q<Button>("load-" + slot));
                     yield return WaitLoaded(runner);
                     // The loaded match runs on during WaitLoaded's two settling frames, so a few ticks past the save.
                     Assert.That(runner.Match.State.Tick, Is.InRange(saved, saved + 10), "the 40-minute save loads where it was made");
@@ -720,7 +721,7 @@ namespace AgeOfVillages.View.Tests
                 yield return Frames(3);
                 AdvancedStats.Current.SetOpen(false);
                 // A quick load on the end screen: the match from before the end runs again.
-                if (File.Exists(SaveSlots.PathOf(SaveSlots.Quick)))
+                if (SaveSlots.Newest().Exists(x => !SaveSlots.IsAuto(x)))
                 {
                     yield return Press(Key.F9);
                     yield return WaitLoaded(runner);

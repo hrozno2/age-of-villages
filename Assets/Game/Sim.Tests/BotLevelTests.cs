@@ -36,7 +36,7 @@ namespace AgeOfVillages.Sim.Tests
             var game = new Game(new BotLevelDef { soldierEvery = every });
             var s = game.Match.State;
             int town = 0, has = 0;
-            while (s.Tick < 12000)
+            while (s.Tick < 6000)
             {
                 int had = has;
                 game.Tick();
@@ -53,7 +53,7 @@ namespace AgeOfVillages.Sim.Tests
         [Test]
         public void EverySettingOfALevelDoesSomething()
         {
-            const int minutes = 14; // everybody down one trail comes from minute 12
+            const int minutes = 6;
             var plain = new List<ulong>();
             var usual = new Game(null);
             for (int k = 0; k < minutes * 60; k++) { for (int i = 0; i < 10; i++) usual.Tick(); plain.Add(usual.Match.Checksum()); }

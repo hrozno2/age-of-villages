@@ -213,7 +213,8 @@ namespace AgeOfVillages.View
             string now = saveNote != null && !saveNote.ClassListContains("hidden") ? saveNote.text : "";
             if (now == saved) return;
             saved = now;
-            if (now.Length > 0) EventFeed.Post(NewsKind.Grey, "save:" + now, now, null, null, "icon-i-check", 1f);
+            bool lost = now == SaveSlots.FailedNote;
+            if (now.Length > 0) EventFeed.Post(lost ? NewsKind.Red : NewsKind.Grey, "save:" + now, now, null, null, lost ? "icon-i-alert" : "icon-i-check", 1f);
         }
 
         /// <summary>The sentence without its digits.</summary>
