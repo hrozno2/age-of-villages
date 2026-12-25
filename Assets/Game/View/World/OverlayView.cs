@@ -23,6 +23,54 @@ namespace AgeOfVillages.View
         /// <summary>The core game: the buildings selected together (see PlacementController.Group), outlined.</summary>
         public System.Collections.Generic.List<int> SelectedGroup;
 
+        // The buildings lit up now (the town board's card under the pointer, the tower asked about), and their pieces.
+        readonly List<int> lit = new List<int>();
+        readonly List<MeshFilter> litPieces = new List<MeshFilter>();
+        Material litMaterial;
+
+        /// <summary>Lights up these buildings, each washed in gold with its ground marked; null or none puts it out.</summary>
+        public void Light(List<int> ids)
+        {
+            bool same = lit.Count == (ids != null ? ids.Count : 0);
+            for (int i = 0; same && i < lit.Count; i++) same = lit[i] == ids[i];
+            if (same) return;
+            lit.Clear();
+            litPieces.Clear();
+            if (ids == null) return;
+            lit.AddRange(ids);
+            foreach (int id in lit)
+                if (buildings.TryGet(id, out var view) && view != null) litPieces.AddRange(view.GetComponentsInChildren<MeshFilter>());
+        }
+
+        void DrawLit(MatchState s, GameDefs d)
+        {
+            if (lit.Count == 0) return;
+            if (litMaterial == null)
+            {
+                litMaterial = new Material(ViewArt.Require().Overlay) { name = "Lit building (runtime)", renderQueue = 3005 };
+                litMaterial.SetFloat("_UseVertexColor", 0f);
+                litMaterial.SetFloat("_Cull", (float)CullMode.Back);
+            }
+            float beat = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 4f);
+            litMaterial.SetColor("_Color", new Color(1f, 0.78f, 0.25f, 0.26f + 0.22f * beat));
+            var how = new RenderParams(litMaterial) { shadowCastingMode = ShadowCastingMode.Off, receiveShadows = false };
+            var nearer = Matrix4x4.Translate(-cam.transform.forward * 0.03f); // before the building itself, not in it
+            foreach (var piece in litPieces)
+            {
+                if (piece == null || piece.sharedMesh == null || !piece.gameObject.activeInHierarchy) continue;
+                for (int k = 0; k < piece.sharedMesh.subMeshCount; k++) Graphics.RenderMesh(how, piece.sharedMesh, k, nearer * piece.transform.localToWorldMatrix);
+            }
+            var edge = (Color32)new Color(1f, 0.86f, 0.42f, 0.95f);
+            foreach (var b in s.Buildings)
+            {
+                if (!lit.Contains(b.Id)) continue;
+                var def = d.buildings[b.Def];
+                Outline(b.Origin.X - 0.1f, b.Origin.Y - 0.1f, b.Origin.X + def.width + 0.1f, b.Origin.Y + def.height + 0.1f, 0.07f, 0.16f, edge);
+            }
+        }
+
+        void OnDestroy() { if (litMaterial != null) Destroy(litMaterial); }
+
         MatchRunner runner;
         UnitViews units;
         BuildingViews buildings;
@@ -98,6 +146,7 @@ namespace AgeOfVillages.View
             var m = runner.Match;
             if (m == null) return;
             SelectedBuildingId = 0;
+            Light(null);
             ShowGenerators = false;
             previewPower = false;
             previewReach = false;
@@ -249,6 +298,7 @@ namespace AgeOfVillages.View
                     Outline(b.Origin.X - 0.2f, b.Origin.Y - 0.2f, b.Origin.X + def.width + 0.2f, b.Origin.Y + def.height + 0.2f, 0.07f, 0.16f, edge);
                 }
             }
+            DrawLit(s, d);
             if (previewPower) PowerArea(previewOrigin, previewW, previewH, previewRadius);
             if (previewReach) Square(reachOrigin, reachW, reachH, reachRadius, Palette.Reach, 0.06f);
             if (previewRange) RangeRing(rangeOrigin, rangeW, rangeH, rangeMilli / (float)Geo.Tile, WithAlpha(Palette.Team(runner.HumanPlayer), 0.7f), false);

@@ -299,7 +299,14 @@ namespace AgeOfVillages.Sim
         /// <summary>Whether the player may have this building: always, unless the board holds it back and no pick opens it.</summary>
         public static bool Opens(MatchState s, GameDefs d, int player, string id)
         {
-            if (!On(s, d) || Rules(d).openAll || !Gated(d, id)) return true;
+            if (!On(s, d) || !Gated(d, id)) return true;
+            if (Rules(d).openAll) // a testing map: everything of the player's own faction, whatever its perks
+            {
+                int own = BuildOf(s, player);
+                if (own < 0) return false;
+                var b = Rules(d).builds[own];
+                return (b.buildings != null && b.buildings.Contains(id)) || Gives(b.town, id) || Gives(b.boomtown, id);
+            }
             for (int k = 0; k < Slots(d); k++)
             {
                 var o = Pick(s, d, player, k);

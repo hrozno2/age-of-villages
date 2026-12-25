@@ -133,7 +133,7 @@ namespace AgeOfVillages.View
         }
 
         // The core game's Economy tab: by resource in the order of the bar on top, each camp before its helper, the rest after.
-        static int Group(GameDefs d, int def)
+        internal static int Group(GameDefs d, int def)
         {
             int helper = Gathering.IsCamp(d, def) ? 0 : 1;
             switch (Brings(d, def))
@@ -147,9 +147,9 @@ namespace AgeOfVillages.View
         }
 
         // The core game's tabs: a tab for its one Defence building alone is a click too many.
-        static readonly string[] CoreTabs = { "Town", "Economy", "Military", "Support" };
+        internal static readonly string[] CoreTabs = { "Town", "Economy", "Military", "Support" };
 
-        static int TabOf(IReadOnlyList<string> tabs, string category)
+        internal static int TabOf(IReadOnlyList<string> tabs, string category)
         {
             int t = IndexOf(tabs, category);
             return t < 0 && category == "Defence" ? IndexOf(tabs, "Town") : t;

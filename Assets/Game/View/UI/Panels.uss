@@ -14,7 +14,7 @@
 .pn > .frame-trim { display: none; }
 .pn > .wood-inset { left: 9px; top: 9px; right: 9px; bottom: 9px; }
 
-#shop-panel.pn, #hero-panel.pn, #path-picker.pn, #info-card.pn, #hover-card.pn, #town-plan.pn, #stats-board.pn, #scoreboard.pn {
+#shop-panel.pn, #hero-panel.pn, #path-picker.pn, #info-card.pn, #hover-card.pn, #town-plan.pn, #stats-board.pn, #scoreboard.pn, #town-board.pn, #upgrade-walk.pn {
     background-image: url("project://database/Assets/Game/View/Art/Generated/HudWood.png");
     background-repeat: repeat repeat;
     background-size: 420px 210px;

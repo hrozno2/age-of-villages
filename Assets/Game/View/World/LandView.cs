@@ -147,7 +147,7 @@ namespace AgeOfVillages.View
                 bool bare = Bare(s, points[i].Pos), gold = points[i].Kind == Resource.Gold;
                 if (bare) key |= 1 << 29;
                 if (n == 0) key |= 1 << 28;
-                // A camp on the site stands inside it: large rocks close round its back and sides, open at the front.
+                // A camp on the site stands inside it: rocks close round its back and sides, open at the front.
                 var camp = bare ? null : Camp(m, i);
                 for (int k = 0; k < Rim && camp != null; k++)
                     if (k * Heaps < n * Rim && RimFree(s, camp, RimSpot(m.Defs, camp, k))) key |= 1 << (Heaps + k);
@@ -187,9 +187,10 @@ namespace AgeOfVillages.View
                     if ((key & (1 << (Heaps + k))) == 0) continue;
                     var at = RimSpot(m.Defs, camp, k);
                     at.y = WorldGround.Height(at.x, at.z);
-                    float big = 1.2f + 0.8f * Mathf.Sin((k + 0.5f) / Rim * Mathf.PI) + 0.25f * Noise.Hash(i, k, 9); // highest at the back
-                    if (rocky) PlaceholderModels.StoneBoulder(kit, at, big, i * 17 + k);
-                    else PlaceholderModels.OreBoulder(heapRock, at, big * 1.4f, i * 17 + k);
+                    // Highest at the back, and together no wider than the rock was before the camp stood in it.
+                    float big = 0.75f + 0.3f * Mathf.Sin((k + 0.5f) / Rim * Mathf.PI) + 0.15f * Noise.Hash(i, k, 9);
+                    if (rocky) PlaceholderModels.StoneBoulder(kit, at, big * 0.85f, i * 17 + k);
+                    else PlaceholderModels.OreBoulder(heapRock, at, big, i * 17 + k);
                 }
                 const string name = "Veins and berries";
                 var plain = ViewArt.Require().ModelMaterial;
@@ -219,7 +220,7 @@ namespace AgeOfVillages.View
         {
             var def = d.buildings[camp.Def];
             float a = Mathf.Lerp(-18f, 198f, k / (Rim - 1f)) * Mathf.Deg2Rad;
-            return new Vector3(camp.Origin.X + def.width * 0.5f + Mathf.Cos(a) * (def.width * 0.5f + 1f), 0f, camp.Origin.Y + def.height * 0.5f + Mathf.Sin(a) * (def.height * 0.5f + 1f));
+            return new Vector3(camp.Origin.X + def.width * 0.5f + Mathf.Cos(a) * (def.width * 0.5f + 0.2f), 0f, camp.Origin.Y + def.height * 0.5f + Mathf.Sin(a) * (def.height * 0.5f + 0.2f));
         }
 
         // No other building where the rock would lie.

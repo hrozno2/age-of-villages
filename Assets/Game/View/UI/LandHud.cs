@@ -105,7 +105,7 @@ namespace AgeOfVillages.View
                 if (b == null || !Gathering.IsCamp(d, b.Def) || !FogOfWar.SeesBuilding(b, d.buildings[b.Def])) { Hide(); return; }
                 Land.LeftFor(s, d, b, out int percent);
                 var kind = Gathering.CampResource(d, b.Def);
-                Show(CampLeft(s, d, b), percent / 100f, kind, placement.Pointer);
+                Show(CampLeft(s, d, b), Stream.On(s) && kind != Resource.Wood ? -1f : percent / 100f, kind, placement.Pointer);
                 view.Highlight(b.Origin, b.Def, Gathering.PointOf(s, d, b));
                 return;
             }
@@ -124,7 +124,7 @@ namespace AgeOfVillages.View
             Show(s.Land.PointLeft[at2] <= 0 ? Spent(p.Kind, p.Tier == 0)
                 : Stream.On(s) ? (p.Kind == Resource.Gold ? "Gold vein: never runs out" : p.Kind == Resource.Stone ? "Rock: put a Quarry on it. It never runs out" : "Field: never runs out")
                 : (p.Kind == Resource.Gold ? "Gold vein: " : "Field: ") + s.Land.PointLeft[at2] / 1000 + " of " + s.Land.PointFull[at2] / 1000 + " left",
-                Land.PointPercent(s, d, at2) / 100f, p.Kind, placement.Pointer);
+                Stream.On(s) ? -1f : Land.PointPercent(s, d, at2) / 100f, p.Kind, placement.Pointer);
             view.Highlight(p.Pos, -1, at2);
         }
 
@@ -138,6 +138,8 @@ namespace AgeOfVillages.View
             Place(pointer);
         }
 
+        VisualElement dock;
+
         void Place(Vector2 pointer)
         {
             if (root.panel == null) return;
@@ -146,7 +148,11 @@ namespace AgeOfVillages.View
             float x = at.x + 18f;
             if (w > 0f && x + 270f > w) x = at.x - 278f;
             box.style.left = x;
-            box.style.top = Mathf.Max(0f, at.y + 14f);
+            // Above the pointer where it would lie over the bottom bar.
+            float y = at.y + 14f, high = box.resolvedStyle.height > 0f ? box.resolvedStyle.height : 40f;
+            if (dock == null) dock = root.Q("build-dock");
+            if (dock != null && y + high > dock.worldBound.yMin) y = dock.worldBound.yMin - high - 6f;
+            box.style.top = Mathf.Max(0f, y);
         }
 
         // ---------------- Words ----------------
