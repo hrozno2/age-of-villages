@@ -185,17 +185,17 @@ namespace AgeOfVillages.View
         void ThreeCards(MatchState s, GameDefs d, List<BoardBuild> all)
         {
             Title("Choose one path for this match", "The other two close. No hurry: your town works on meanwhile.");
-            var town = new Vector2(480, 488);
+            var town = new Vector2(480, 474);
             for (int i = 0; i < builds.Count; i++)
             {
                 float x = 24 + i * 312;
                 var b = all[builds[i]];
                 var card = Card(s, d, b, "build-board-build-" + builds[i], x, 84, 288, 336, 154, Sentence(b));
                 StrongWeak(card, b);
-                land.Way(false, town, new Vector2(480 + (i - 1) * 170, 462), new Vector2(x + 144, 410));
+                land.Way(false, town, new Vector2(480 + (i - 1) * 170, 452), new Vector2(x + 144, 410));
             }
             land.Mark(town, StyleTrail.Stop.Now);
-            HudArt.Text("Your town", "bb-stop", At(page, "", 510, 478, 120, 22));
+            HudArt.Text("Your town", "bb-stop bb-stop--under", At(page, "", 420, 496, 120, 20));
             Plant(60, 452, 46); Plant(880, 446, 54);
         }
 
@@ -203,7 +203,7 @@ namespace AgeOfVillages.View
         {
             var b = all[builds[picked]];
             Title(b.name, "One path for the whole match. Here is where it leads.");
-            var card = Card(s, d, b, null, 24, 84, 240, 292, 112, null);
+            var card = Card(s, d, b, null, 24, 84, 240, 292, 134, null);
             StrongWeak(card, b);
             for (int i = 0, y = 388; i < builds.Count; i++)
             {
@@ -221,12 +221,13 @@ namespace AgeOfVillages.View
             for (int i = 0; i < 3; i++)
             {
                 land.Mark(new Vector2(390 + i * 216, i == 1 ? 142 : 122), i == 0 ? StyleTrail.Stop.Now : StyleTrail.Stop.Ahead);
-                var note = At(page, "bb-note", 288 + i * 216, 170, 204, 188);
+                var note = At(page, "bb-note", 288 + i * 216, 170, 204, i == 0 ? 186 : 96);
                 HudArt.Text(i == 0 ? "From the start" : "Town Hall level " + (i == 1 ? r.townTier : r.boomtownTier), "bb-note__head", note);
                 var pair = i == 1 ? b.town : b.boomtown;
                 HudArt.Text(i == 0 ? b.text : "You choose one of two:\n" + pair[0].name + "\nor " + pair[1].name, "bb-note__text", note);
             }
-            var first = At(page, "bb-note bb-first", 288, 366, 636, 64);
+            Plant(604, 290, 46); Plant(846, 278, 60);
+            var first = At(page, "bb-note bb-first", 288, 362, 636, 74);
             HudArt.Text("Build first with it", "bb-note__head", first);
             var row = HudArt.Box("bb-first__row", first);
             for (int i = 0; i < b.firstBuild.Count; i++)
@@ -234,9 +235,9 @@ namespace AgeOfVillages.View
                 KeyCap(row, (i + 1).ToString()).AddToClassList("bb-first__number");
                 HudArt.Text(b.firstBuild[i], "bb-first__text", row);
             }
-            Decide("Play " + b.name + " this match", 512, 440, 412);
+            Decide("Play " + b.name, 512, 444, 412);
             var back = NewButton(page, "bb-back", "build-board-back", () => picked = -1);
-            Place(back, 288, 440, 208, 52);
+            Place(back, 288, 444, 208, 52);
             HudArt.Text("Back to all three", "bb-back__text", back);
             KeyCap(back, "Esc");
         }
@@ -376,9 +377,11 @@ namespace AgeOfVillages.View
             if (o.groveMore > 0) return new[] { "deputy", "#grove", "deputy" };
             if (o.galleryWaitLess + o.galleryTravelLess + o.galleryDaze > 0) return new[] { "deputy", "#gallerymouth", "gunslinger" };
             if (!string.IsNullOrEmpty(o.hunter)) return new[] { o.hunter, "!marshal" };
-            if (o.strikeTicks + o.chill + o.turnPoints > 0) return new[] { "!gunslinger", "!deputy", "!gunslinger" };
-            if (!string.IsNullOrEmpty(o.escort)) return new[] { "deputy", o.escort, "gunslinger" };
-            if (o.shieldPercent + o.jumpTiles + o.sparkMore + o.marchPercent > 0) return new[] { "deputy", "gunslinger", "deputy" };
+            if (o.turnPoints > 0 || o.strikeTurns) return new[] { "!deputy", "deputy", "!gunslinger" };
+            if (o.strikeTicks + o.chill > 0) return new[] { "!gunslinger", "!deputy", "!gunslinger" };
+            if (!string.IsNullOrEmpty(o.escort)) return new[] { string.IsNullOrEmpty(o.faster) ? "deputy" : o.faster, o.escort, string.IsNullOrEmpty(o.faster) ? "gunslinger" : o.faster };
+            if (o.shieldPercent > 0) return new[] { "deputy", "ironwagon", "deputy" };
+            if (o.jumpTiles + o.sparkMore + o.marchPercent > 0) return new[] { "deputy", "gunslinger", "deputy" };
             if (o.seeHeroes || o.heroGold > 0) return new[] { "!marshal" };
             if (o.towerSightPercent > 0) return new[] { "#watchtower" };
 
@@ -386,7 +389,7 @@ namespace AgeOfVillages.View
             void Add(string unit) { if (!string.IsNullOrEmpty(unit) && !cast.Contains(unit) && cast.Count < 3) cast.Add(unit); }
             void Homes(List<string> ids) { if (ids != null) foreach (var id in ids) { int at = DefIndex.Building(d, id); if (at >= 0) Add(d.buildings[at].unlocksUnit); } }
             Add(o.faster); Add(o.stampedeUnit); Add(o.roarUnit);
-            Homes(o.early); Homes(o.buildings);
+            if (cast.Count == 0) { Homes(o.early); Homes(o.buildings); }
             if (cast.Count == 0) cast.Add("deputy");
             while (cast.Count < 3) cast.Add(cast[0]);
             return cast.ToArray();
