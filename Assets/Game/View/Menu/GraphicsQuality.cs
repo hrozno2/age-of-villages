@@ -171,7 +171,7 @@ namespace AgeOfVillages.View
             if (authored != null && QualitySettings.renderPipeline != authored) QualitySettings.renderPipeline = authored;
             foreach (var l in hardened) if (l != null) l.shadows = LightShadows.Soft;
             hardened.Clear();
-            reach = 0f;
+            reach = far = 0f;
             applied = Level.High;
             SetCheapWear(false);
             if (copy != null) { Object.DestroyImmediate(copy); copy = null; }

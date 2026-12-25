@@ -159,7 +159,22 @@ namespace AgeOfVillages.Sim
         // The path starts with the builder's own tile, so a builder caught between tiles first returns to its centre.
         // The core game: it walks on to the tile ahead instead. (On the very edge of a tile only a builder walking towards the
         // map's first corner stepped back, so one town's builder lost time and the other's did not.)
+        // Also the core game: shut in or shut out by the own buildings, it goes over the own sites, or else through the own houses.
         static List<TilePos> FindPath(MatchState s, GameDefs d, Builder b, System.Func<int, int, bool> fits)
+        {
+            var path = FindPath(s, d, b, fits, (x, y) => Placement.Walkable(s, x, y));
+            if (path != null || !Stream.On(s)) return path;
+            return FindPath(s, d, b, fits, (x, y) => Placement.Walkable(s, x, y) || Own(s, b, x, y, false))
+                ?? FindPath(s, d, b, fits, (x, y) => Placement.Walkable(s, x, y) || Own(s, b, x, y, true));
+        }
+
+        static bool Own(MatchState s, Builder b, int x, int y, bool finished)
+        {
+            var there = s.Map.InBounds(x, y) ? Find(s, s.Occupancy.BuildingAt(new TilePos(x, y))) : null;
+            return there != null && there.Owner == b.Owner && (finished || !there.Complete);
+        }
+
+        static List<TilePos> FindPath(MatchState s, GameDefs d, Builder b, System.Func<int, int, bool> fits, System.Func<int, int, bool> open)
         {
             var map = s.Map;
             int w = map.Width;
@@ -179,11 +194,11 @@ namespace AgeOfVillages.Sim
             {
                 int c = queue[head++];
                 int cx = c % w, cy = c / w;
-                if (Placement.Walkable(s, cx, cy) && fits(cx, cy)) { goal = c; break; }
+                if (open(cx, cy) && fits(cx, cy)) { goal = c; break; }
                 for (int k = 0; k < 4; k++)
                 {
                     int nx = cx + Placement.Dx[k] * turn, ny = cy + Placement.Dy[k] * turn;
-                    if (!Placement.Walkable(s, nx, ny)) continue;
+                    if (!open(nx, ny)) continue;
                     int n = ny * w + nx;
                     if (parent[n] >= 0) continue;
                     parent[n] = c;

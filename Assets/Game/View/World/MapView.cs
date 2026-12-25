@@ -76,7 +76,13 @@ namespace AgeOfVillages.View
 
         void Clear()
         {
-            for (int i = 0; i < built.Count; i++) if (built[i] != null) Destroy(built[i]);
+            foreach (var go in built)
+            {
+                if (go == null) continue;
+                go.transform.SetParent(null, false); // gone at the frame's end only: until then whoever looks for "Ground" must find the new one
+                go.SetActive(false);
+                Destroy(go);
+            }
             for (int i = 0; i < owned.Count; i++) if (owned[i] != null) Destroy(owned[i]);
             foreach (var f in treeChunks) if (f != null && f.sharedMesh != null) Destroy(f.sharedMesh);
             built.Clear();

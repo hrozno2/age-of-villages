@@ -8,7 +8,7 @@ namespace AgeOfVillages.Sim
     /// workers are haulers who carry loads to the nearest drop-off (the Town Hall or a Depot), and the town gets a
     /// load when it arrives. The old zone producers (gather.replaces) cannot be placed there. A camp must stand wholly
     /// inside the claim area of a free point of its resource that is not in the enemy's base; a Depot inside any
-    /// claim area that is not. On maps without points nothing here applies and the camps cannot be placed.
+    /// claim area that is not (the core game: anywhere outside another town). On maps without points nothing here applies and the camps cannot be placed.
     /// </summary>
     public static class Gathering
     {
@@ -200,6 +200,7 @@ namespace AgeOfVillages.Sim
             var b = d.buildings[def];
             var kind = CampResource(d, def);
             if (kind == Resource.Wood && Land.On(s)) return Land.CheckLumber(s, d, player, def, origin); // land round: wherever there are trees
+            if (depot && Stream.On(s)) return CheckDepot(s, d, player, b, origin);
             var points = s.Map.ResourcePoints;
             bool enemyOnly = false;
             for (int i = 0; i < points.Length; i++)
@@ -216,6 +217,22 @@ namespace AgeOfVillages.Sim
                 return PlacementResult.Ok;
             }
             return enemyOnly ? PlacementResult.EnemyBase : PlacementResult.NeedsPoint;
+        }
+
+        // The core game: a Depot goes anywhere but in another town and, away from home, on a trail (it would block it).
+        static PlacementResult CheckDepot(MatchState s, GameDefs d, int player, BuildingDef b, TilePos origin)
+        {
+            bool home = true;
+            for (int y = origin.Y; y < origin.Y + b.height; y++)
+                for (int x = origin.X; x < origin.X + b.width; x++)
+                {
+                    var t = new TilePos(x, y);
+                    if (InOthersZone(s, d, player, t)) return PlacementResult.EnemyBase;
+                    home &= Placement.InZone(s, d, player, t);
+                }
+            for (int l = 0; l < s.Map.Lanes.Length && !home; l++)
+                if (SupplyLine.OnLane(s, player, l, Land.Centre(b, origin), 4 * Geo.Tile, out _)) return PlacementResult.OnTrail;
+            return PlacementResult.Ok;
         }
 
         /// <summary>Where a camp's site is: its point's centre; land round: a Lumber camp's own ground. False when it has none.</summary>

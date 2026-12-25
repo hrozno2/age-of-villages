@@ -20,7 +20,7 @@ namespace AgeOfVillages.View
         delegate void RoofMaker(in LookRoof r);
         delegate void DressMaker(LookSite at);
 
-        static readonly TownLook[] TownLooks =
+        static TownLook[] TownLooks = // not readonly: Unity's clean-up between plays gives up on the whole view otherwise
         {
             // Humans
             new TownLook { Id = "ironroofs", Paint = LookPaint(walls: Swatch.Brick, roofs: Swatch.BlackIron, trim: Swatch.BlackIron, paint: Swatch.Brass, timber: Swatch.Brick), Roof = IronRoof, Dress = IronDress },

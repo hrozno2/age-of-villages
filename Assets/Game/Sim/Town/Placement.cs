@@ -3,7 +3,7 @@ using System;
 namespace AgeOfVillages.Sim
 {
     /// <summary>Why a placement was refused. Validate runs the checks in this order and reports the first failure.</summary>
-    public enum PlacementResult { Ok, UnknownBuilding, OutOfMap, OutOfZone, Occupied, WrongTerrain, CannotAfford, BlocksTownHall, Unreachable, NeedsTier, NeedsPoint, PointTaken, EnemyBase, ReplacedByCamps, UnitInTheWay, TowerCap, OutpostCap, OutpostInTown, PointFull, NeedsField, FieldHasMill, HouseCap, Retired, OnWallLine, TownWallOnly, SlingCooldown, NeedsCamp, OutOfSight, NeedsRail, NeedsLaneTower, PostCap, StreetFull, TowerPostsFull, NeedsTrees, NeedsOutpost, OutpostFull, LedgerCap, KindCap, NeedsTrail }
+    public enum PlacementResult { Ok, UnknownBuilding, OutOfMap, OutOfZone, Occupied, WrongTerrain, CannotAfford, BlocksTownHall, Unreachable, NeedsTier, NeedsPoint, PointTaken, EnemyBase, ReplacedByCamps, UnitInTheWay, TowerCap, OutpostCap, OutpostInTown, PointFull, NeedsField, FieldHasMill, HouseCap, Retired, OnWallLine, TownWallOnly, SlingCooldown, NeedsCamp, OutOfSight, NeedsRail, NeedsLaneTower, PostCap, StreetFull, TowerPostsFull, NeedsTrees, NeedsOutpost, OutpostFull, LedgerCap, KindCap, NeedsTrail, OnTrail }
 
     /// <summary>
     /// Where a player may put a building. Read-only queries over the state.
@@ -78,7 +78,8 @@ namespace AgeOfVillages.Sim
             var ground = OpenGround.Of(s);
             ground.Block(s, d, player, blocked.X, blocked.Y, blocked.W, blocked.H);
             if (SealsHall(ground, player, zone)) return PlacementResult.BlocksTownHall;
-            if (StrandsBuilder(s, d, ground, player, site)) return PlacementResult.Unreachable;
+            // The core game: the builder finds a way through the own town (BuilderSystem), so buildings may stand wall to wall.
+            if (!Stream.On(s) && StrandsBuilder(s, d, ground, player, site)) return PlacementResult.Unreachable;
             // Soak round two: the wall is the one Town Wall along the town's edge (bought, raised and upgraded as one);
             // a hand-built wall or gate piece is not part of it, so a piece that could otherwise go up is refused here,
             // last, so the preview still names any other reason first. Wall pieces exist only on Badlands.

@@ -54,7 +54,7 @@ namespace AgeOfVillages.View
             var list = s.Map.ResourcePoints;
             if (ringShown.Length != list.Length) ringShown = new float[list.Length];
             int placing = needs.Placing;
-            bool all = GroundMarks.Always || (placing >= 0 && Gathering.IsDepot(d, placing));
+            bool all = GroundMarks.Always || (placing >= 0 && Gathering.IsDepot(d, placing) && !Stream.On(s)) /* there it goes anywhere */;
             int ofSelected = CampPoint(s, d, needs.Selected), ofHovered = CampPoint(s, d, needs.HoveredBuilding);
             bool any = false;
             for (int i = 0; i < list.Length; i++)

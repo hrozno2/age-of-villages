@@ -247,7 +247,7 @@ namespace AgeOfVillages.View
             UseSession(session, matchLog, file);
         }
 
-        // The testing map: the enemy's player is silent, its heroes never come, and the match has no end by the clock.
+        // The testing map: the enemy's player is silent, its heroes never come, the match has no end by the clock and building takes a second.
         static void EmptyEnemy(MatchSession session)
         {
             session.EnemyBotOff = true;
@@ -257,6 +257,8 @@ namespace AgeOfVillages.View
             s.Units.RemoveAll(u => u.Owner == 1 - me);
             var d = session.Match.Defs;
             d.lane.highNoonStartTicks = d.lane.sundownTicks = d.houseRules.stream.noonTicks = int.MaxValue / 2;
+            foreach (var b in d.buildings) if (b.buildTicks > 10) b.buildTicks = Math.Max(10, b.buildTicks / 15); // a building takes a second
+            d.rules.builderSpeed *= 4;
         }
 
         void UseSession(MatchSession session, MatchLog matchLog, MatchLogFile file)

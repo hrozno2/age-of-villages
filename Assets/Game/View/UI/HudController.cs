@@ -705,6 +705,7 @@ namespace AgeOfVillages.View
                 case PlacementResult.LedgerCap: return "One " + m.Defs.bargains.ledger.name + " per town"; // Hag Covens
                 // town-wall round
                 case PlacementResult.NeedsTrail: return "By a trail, on your own side of the map"; // Elves: a Grove
+                case PlacementResult.OnTrail: return "Too close to the trail: leave it free";
                 case PlacementResult.KindCap: return StreamElves.IsGrove(m.Defs, def) ? "You have all " + StreamElves.Most(m.State, m.Defs, runner.HumanPlayer) + " Groves" : StreamPlaces.AtCap(m.State, m.Defs, runner.HumanPlayer, def) ? "A town has only one" : "You have " + m.Defs.houseRules.stream.kindCap + " of these already: build another kind";
                 case PlacementResult.TowerCap: return "Tower limit reached (" + FortSystem.TowerCap(m.State, m.Defs) + "): upgrade a tower instead";
                 case PlacementResult.OutpostCap: return "Outpost limit reached (" + Outworks.Cap(m.State, m.Defs, runner.HumanPlayer) + "): raise the town hall for more";
