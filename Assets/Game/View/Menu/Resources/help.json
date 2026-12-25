@@ -20,7 +20,7 @@
     },
     {
       "id": "town", "category": "start", "icon": "homestead", "name": "Your first town", "brief": "The first {start} buildings",
-      "text": "Click a building on the bar, then the ground: your builder puts it up. Build one of each of these first. More buildings open after that. You may have {most} soldier buildings of a kind, and each further one costs {copy}% more.",
+      "text": "Click a building on the bar, then the ground: your builder puts it up. Build one of each of these first. More buildings open after that. You may have {most} soldier buildings of a kind, and each further one costs {copy}% more. Tear a building down and you get {refund}% of its price back.",
       "lines": [
         { "icon": "homestead", "name": "{building:homestead}", "text": "{does:homestead}" },
         { "icon": "lumbercamp", "name": "{building:lumbercamp}", "text": "{does:lumbercamp}" },
@@ -134,7 +134,7 @@
       "links": ["heroes", "trails-three"]
     },
     {
-      "id": "noon", "category": "trails", "on": ["score-centre", "score-clock"], "icon": "icon-i-sun", "name": "High Noon and Sundown", "brief": "How a long match ends",
+      "id": "noon", "category": "trails", "on": ["score-centre", "score-clock", "ending-clock"], "icon": "icon-i-sun", "name": "High Noon and Sundown", "brief": "How a long match ends",
       "text": "Point at the clock at the top: it says what comes next, and when.",
       "lines": [
         { "icon": "icon-i-sun", "name": "High Noon, minute {noon}", "text": "From now on, all soldiers walk faster and hit harder: {noondamage}% more every {noonstep} seconds. Towers that stand behind another one get weaker." },
@@ -160,7 +160,7 @@
       "links": ["building:watchtower", "smallmap"]
     },
     {
-      "id": "food", "category": "screen", "group": "At the top", "on": ["stock-food"], "icon": "icon-i-food", "name": "Food", "brief": "Feeds your people",
+      "id": "food", "category": "screen", "group": "At the top", "on": ["stock-food", "starving"], "icon": "icon-i-food", "name": "Food", "brief": "Feeds your people",
       "text": "Food feeds your people. Without it nobody new comes, and people leave.",
       "use": "Each person eats {eat} a minute. The small number says how much you win or lose a minute. When it is red, build a Homestead on a field. Fields never run out.",
       "links": ["building:homestead", "people"]
@@ -201,7 +201,7 @@
       "links": ["attackmark", "camps", "fog"]
     },
     {
-      "id": "attackmark", "category": "screen", "group": "The small map", "on": ["minimap-alert-", "minimap-alerts", "town-alert"], "icon": "icon-i-alert", "name": "Under attack", "brief": "The large marks",
+      "id": "attackmark", "category": "screen", "group": "The small map", "on": ["minimap-alert-", "town-alert"], "icon": "icon-i-alert", "name": "Under attack", "brief": "The large marks",
       "text": "A red circle: something of yours is attacked. A gold diamond: your side attacks something of theirs. It is larger when a tower falls.",
       "use": "Click it to look there. Is it a trail tower of yours? Send your soldiers down that trail.",
       "links": ["allsoldiers", "building:watchtower"]
@@ -218,7 +218,7 @@
       "links": ["items", "heroes"]
     },
     {
-      "id": "allsoldiers", "category": "screen", "group": "At the bottom", "on": ["trail-strip"], "icon": "icon-c-mil", "name": "All soldiers", "brief": "One click for all buildings",
+      "id": "allsoldiers", "category": "screen", "group": "At the bottom", "on": ["trail-strip", "minimap-trails"], "icon": "icon-c-mil", "name": "All soldiers", "brief": "One click for all buildings",
       "text": "One click sends the new soldiers of all your buildings down one trail. All 3 spreads them. The number says how many of yours are on that trail now.",
       "use": "Soldiers already on the way walk on. Heroes go where they want. The two other trails then have only their towers, so look at them now and then. All here on the Town board does the same for {allsoldiers}.",
       "links": ["trails-three", "townboard"]
@@ -230,7 +230,7 @@
       "links": ["styles", "bonuses"]
     },
     {
-      "id": "tab-makes", "category": "screen", "group": "At the bottom", "on": ["build-tab-makes"], "icon": "house", "name": "Tab: Makes", "brief": "Things and soldiers",
+      "id": "tab-makes", "category": "screen", "group": "At the bottom", "on": ["build-tab-makes", "build-more"], "icon": "house", "name": "Tab: Makes", "brief": "Things and soldiers",
       "text": "Buildings that make something: food, wood, gold, room for people, or soldiers. Start here.",
       "links": ["building:homestead", "building:lumbercamp", "building:mine", "building:house", "building:sheriff"]
     },
@@ -251,24 +251,24 @@
       "links": ["round", "messages"]
     },
     {
-      "id": "messages", "category": "screen", "group": "Messages", "on": ["news-log", "event-feed", "announce", "hero-toast"], "icon": "icon-i-lead", "name": "Messages", "brief": "What has just happened",
+      "id": "messages", "category": "screen", "group": "Messages", "on": ["news-log", "event-feed", "announce", "hero-toast", "chat-strip"], "icon": "icon-i-lead", "name": "Messages", "brief": "What has just happened",
       "text": "What has just happened, the newest at the bottom. Click a message to look there.",
       "links": ["nextstep", "attackmark"]
     },
     {
-      "id": "statistics", "category": "screen", "group": "Messages", "on": ["stats-board"], "icon": "stat-growth", "name": "Statistics", "brief": "All numbers of the match",
+      "id": "statistics", "category": "screen", "group": "Messages", "on": ["stats-board", "scoreboard", "stats-open"], "icon": "stat-growth", "name": "Statistics", "brief": "All numbers of the match",
       "text": "Every hero and both towns in numbers. Press {key:stats}, or hold {key:score} for the heroes of both sides. You can win without ever looking at it.",
       "links": ["herostats", "towersleft"]
     },
     {
-      "id": "speed", "category": "screen", "group": "Messages", "icon": "stat-speed", "name": "Pause and speed", "brief": "Stop the clock, or let it run",
-      "text": "Esc opens the pause menu and stops the match. Double speed is for quiet minutes: press {key:speed}.",
+      "id": "speed", "category": "screen", "group": "Messages", "on": ["tool-speed"], "icon": "stat-speed", "name": "Pause and speed", "brief": "Stop the clock, or let it run",
+      "text": "Esc opens the pause menu and stops the match. Double speed is for quiet minutes. It is in the pause menu, or press {key:speed}.",
       "use": "The match also stands still while you read here. In a match over the network nothing stops it.",
       "links": ["keys"]
     },
     {
-      "id": "workers", "category": "screen", "group": "On the ground", "icon": "workers", "name": "Your workers", "brief": "They work by themselves",
-      "text": "They carry food, wood and gold home. They go to work by themselves. One man, your builder, puts up all your buildings, one after the other.",
+      "id": "workers", "category": "screen", "group": "On the ground", "on": ["free-value", "info-workers-panel", "builder-toggle"], "icon": "workers", "name": "Your workers", "brief": "They work by themselves",
+      "text": "They carry food, wood and gold home. They go to work by themselves. One man, your builder, puts up all your buildings, one after the other. A star on a building means it gets its workers first: Priority on its card.",
       "use": "When too few people are there for all the work, build a House.",
       "links": ["people", "building:depot"]
     },
@@ -300,7 +300,7 @@
   ],
   "soldiers": [
     { "id": "deputy", "strong": "Holding a trail in front of shooters", "weak": "Crowds of Gunslingers, Airships" },
-    { "id": "gunslinger", "strong": "Deputies and Airships", "weak": "Riders" },
+    { "id": "gunslinger", "text": "Shoots from afar. Strong behind Deputies, weak alone.", "strong": "Airships, and any crowd while Deputies stand in front", "weak": "Riders, and any fight up close" },
     { "id": "rider", "strong": "Shooters and healers", "weak": "Tough soldiers and towers" },
     { "id": "sparker", "strong": "Crowds, Airships", "weak": "Riders" },
     { "id": "medic", "strong": "Keeping others alive", "weak": "Riders; alone it wins no fight" },

@@ -49,7 +49,7 @@ namespace AgeOfVillages.View
     public sealed class WikiBook
     {
         [Serializable] public sealed class Category { public string id = "", icon = "", name = "", text = ""; }
-        [Serializable] sealed class Soldier { public string id = "", strong = "", weak = ""; }
+        [Serializable] sealed class Soldier { public string id = "", text = "", strong = "", weak = ""; }
         [Serializable] sealed class Word { public string word = "", page = ""; }
         [Serializable] sealed class File { public List<Category> categories; public List<WikiEntry> pages; public List<Soldier> soldiers; public List<Word> words; }
 
@@ -229,7 +229,8 @@ namespace AgeOfVillages.View
             var u = d.units[DefIndex.Unit(d, k.unit)];
             var against = file.soldiers.Find(x => x.id == k.unit) ?? new Soldier();
             var from = r.about.Find(a => d.buildings[DefIndex.Building(d, a.id)].unlocksUnit == k.unit);
-            var e = new WikiEntry { id = "soldier:" + k.unit, category = "soldiers", icon = "icon-c-mil", name = u.name, text = k.text, brief = Regex.Match(k.text, @"(?:^[^.:]+: )?([^.:]+)").Groups[1].Value };
+            string text = against.text != "" ? against.text : k.text;
+            var e = new WikiEntry { id = "soldier:" + k.unit, category = "soldiers", icon = "icon-c-mil", name = u.name, text = text, brief = Regex.Match(text, @"(?:^[^.:]+: )?([^.:]+)").Groups[1].Value };
             e.brief = char.ToUpperInvariant(e.brief[0]) + e.brief.Substring(1);
             e.Know("Strong", against.strong);
             e.Know("Weak", against.weak);
@@ -390,6 +391,7 @@ namespace AgeOfVillages.View
                 case "noonstep": return (d.lane.highNoonStepTicks / 10).ToString();
                 case "noondamage": return d.lane.highNoonCreepDamageStepPercent.ToString();
                 case "allsoldiers": return CardInfo.Time(r.allTicks);
+                case "refund": return d.demolish.demolishRefundPercent.ToString();
                 case "copy": return r.copyPercent.ToString();
                 case "most": return r.kindCap.ToString();
                 case "sundown": return Minute(d.lane.sundownTicks);

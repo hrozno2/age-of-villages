@@ -144,6 +144,7 @@ namespace AgeOfVillages.View
                 hall.style.backgroundColor = HudArt.Side(i, runner.HumanPlayer);
                 map.Add(hall);
                 hallMarks[i] = hall;
+                AskButton.Mark(hall, () => "building:townhall");
                 int seat = i;
                 Says(hall, () => HudArt.Friend(seat, runner.HumanPlayer) ? "Your Town Hall" : "Enemy Town Hall");
             }
@@ -843,6 +844,7 @@ namespace AgeOfVillages.View
                 t.Add(cross);
                 glyphs.Insert(0, t);
                 towerMarks.Add(t);
+                AskButton.Mark(t, () => "towers");
                 Says(t, () =>
                 {
                     var tm = MatchEvents.Current.Towers[towerMarks.IndexOf(t)];
@@ -870,6 +872,7 @@ namespace AgeOfVillages.View
                 var c = HudArt.Icon(null, "minimap__camp");
                 glyphs.Insert(0, c);
                 campMarks.Add(c);
+                AskButton.Mark(c, () => "camps");
                 Says(c, () => (c.ClassListContains("minimap__boss") ? "Monster" : "Camp") + (c.ClassListContains("up") ? "" : ", not there now"));
             }
             NoteCamps(s);

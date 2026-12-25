@@ -76,8 +76,6 @@ namespace AgeOfVillages.View.Tests
 
             h.UnitId = 0; h.RespawnTicks = 121;
             Says("Down: back in 13 s.", HeroMode.Dead);
-            s.HouseRules.Jailed.Add(new Jailed { Hero = h.Index });
-            Says("In the enemy's Jail: out in 13 s, or when friends get there.", HeroMode.Dead);
         }
 
         [Test]

@@ -128,7 +128,7 @@ namespace AgeOfVillages.View.Tests
                 int hall = s.Occupancy.BuildingAt(s.Map.TownHalls[me]);
                 place.Select(hall);
                 yield return null; yield return null;
-                CoreHudTest.Click(hud.Root.Q("info-card").Q<Button>("wiki-ask"));
+                yield return keys.Press(Key.H);
                 Assert.AreEqual("building:townhall", end.Wiki.Showing, "the selected building's page");
                 yield return keys.Press(Key.Escape);
                 Assert.AreEqual(hall, place.SelectedBuildingId, "still selected");

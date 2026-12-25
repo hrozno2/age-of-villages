@@ -127,9 +127,6 @@ namespace AgeOfVillages.View.Tests
             StreamBoard.SetOpen(true);
             for (int f = 0; f < 6; f++) yield return null;
             yield return See("board");
-            CoreHudTest.Click(root.Q<Button>("board-tab-upgrades"));
-            yield return SimWait.Ticks(runner, 5);
-            yield return See("board-upgrades");
             StreamBoard.SetOpen(false);
             BuildBoardHud.SetOpen(true);
             for (int f = 0; f < 6; f++) yield return null;

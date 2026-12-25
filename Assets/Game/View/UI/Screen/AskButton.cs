@@ -27,6 +27,8 @@ namespace AgeOfVillages.View
         public static AskButton Current { get; private set; }
         public static bool Lit { get { return Current != null && Current.sheet != null; } }
 
+        static readonly string[] PeoplesParts = { RuckusHud.RowName, DeepRacesHud.GalleryName, DeepRacesHud.BargainName, DeepRacesHud.WindowName };
+
         // The page of a part of the screen, asked for when it is pointed at.
         static readonly ConditionalWeakTable<VisualElement, Func<string>> pages = new ConditionalWeakTable<VisualElement, Func<string>>();
 
@@ -63,6 +65,8 @@ namespace AgeOfVillages.View
             button.AddToClassList("ask-button");
             button.clickable.clickedWithEventInfo += e => { pointer = e is IPointerEvent p ? (Vector2)p.position : button.worldBound.center; Press(); };
             (root.Q("hud") ?? root).Add(button);
+            foreach (var part in PeoplesParts)
+                if (root.Q(part) is var own && own != null) Mark(own, () => "people:" + RaceSystem.Def(runner.Match.State, runner.Match.Defs, runner.HumanPlayer)?.id);
             Mark(root.Q("info-card"), () => { var b = TownTech.Find(runner.Match.State, placement.SelectedBuildingId); return b != null ? "building:" + runner.Match.Defs.buildings[b.Def].id : null; });
             Mark(root.Q("hero-panel"), () => { var h = Teams.At(runner.Match.State, runner.HumanPlayer, UnityEngine.Object.FindAnyObjectByType<HeroPanel>().Slot); return h != null ? "hero:" + runner.Match.Defs.heroes[h.Def].id : null; });
         }
