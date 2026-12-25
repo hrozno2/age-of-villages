@@ -53,7 +53,7 @@ namespace AgeOfVillages.Sim
 
         internal static void Init(MatchState s, GameDefs d)
         {
-            if (Rules(d) == null || s.Map.Features == null || s.Map.Features.Shape != MapLayout.Wheelhouse) return;
+            if (Rules(d) == null || Stream.On(s) || s.Map.Features == null || s.Map.Features.Shape != MapLayout.Wheelhouse) return;
             var st = s.Frontier.Wheel;
             st.On = true;
             st.Seen = new int[s.Players.Length];

@@ -466,8 +466,8 @@ namespace AgeOfVillages.Sim.Tests
             Assert.Greater(Stream.HeroSplashPercent(m.State, m.Defs, hero), young + 60);
             var near = new Unit { Id = 900000, Owner = 0, Def = 0, Pos = hero.Pos, Hp = 10, MaxHp = 10 };
             var far = new Unit { Id = 900001, Owner = 0, Def = 0, Pos = new Vec2i(hero.Pos.X + 40000, hero.Pos.Y), Hp = 10, MaxHp = 10 };
-            Assert.IsTrue(StreamSpoils.Captained(m.State, m.Defs, near));
-            Assert.IsFalse(StreamSpoils.Captained(m.State, m.Defs, far));
+            Assert.IsTrue(StreamHeroes.Captained(m.State, m.Defs, near));
+            Assert.IsFalse(StreamHeroes.Captained(m.State, m.Defs, far));
         }
 
         [Test]
@@ -491,44 +491,6 @@ namespace AgeOfVillages.Sim.Tests
             Put(m, 0, "house"); Put(m, 0, "house");
             Placement.Cost(m.State, m.Defs, 0, house, out int houseWood, out int _);
             Assert.AreEqual(m.Defs.buildings[house].costWood, houseWood, "houses do not get dearer");
-        }
-
-        [Test]
-        public void ABuffIsForOneHeroAndRunsOut()
-        {
-            var m = New();
-            Run(m, 2);
-            m.State.HouseRules.Spoils[0].Stock[0] = 2;
-            m.Enqueue(new BrewBuff { Player = 0, Brew = 0, Hero = 1 });
-            var r = m.Defs.houseRules.stream.brews[0];
-            Run(m, r.ticks + 2);
-            var h = Teams.At(m.State, 0, 1);
-            Assert.AreEqual(0, m.State.HouseRules.BuffOf[h.Index]);
-            Assert.AreEqual(1, m.State.HouseRules.Spoils[0].Stock[0]);
-            Assert.AreEqual(SpoilResult.HasBuff, StreamSpoils.CheckBrew(m.State, m.Defs, 0, 0, 1), "one buff a hero");
-            Assert.AreEqual(SpoilResult.Ok, StreamSpoils.CheckBrew(m.State, m.Defs, 0, 0, 2));
-            Run(m, r.lastTicks + 2);
-            Assert.AreEqual(-1, m.State.HouseRules.BuffOf[h.Index]);
-        }
-
-        [Test]
-        public void TheRedGhostComesOnceAndItsPrizeNeedsLevelSix()
-        {
-            var m = New();
-            m.State.Tick = m.Defs.houseRules.stream.ghostTick;
-            foreach (var c in m.State.Lane.Camps) if (m.Defs.lane.campKinds[c.Kind].boss) c.Up = false;
-            Run(m, 3);
-            var camp = m.State.Lane.Camps.First(c => m.Defs.lane.campKinds[c.Kind].boss);
-            Assert.AreEqual("redghost", m.Defs.lane.campKinds[camp.Kind].id);
-            Assert.IsTrue(camp.Up);
-            StreamSpoils.Cleared(m.State, m.Defs, 0, camp);
-            Assert.AreEqual("flyer", m.Defs.lane.campKinds[camp.Kind].id, "after it the flyer is back");
-            Assert.AreEqual(SpoilResult.HeroTooYoung, StreamSpoils.CheckLegend(m.State, m.Defs, 0, 0));
-            Teams.At(m.State, 0, 0).Level = 6;
-            m.Enqueue(new ForgeLegend { Player = 0, Hero = 0 });
-            Run(m, m.Defs.houseRules.stream.legend.ticks + 2);
-            Assert.IsTrue(StreamSpoils.Wears(m.State, Teams.At(m.State, 0, 0)));
-            Assert.AreEqual(SpoilResult.None, StreamSpoils.CheckLegend(m.State, m.Defs, 0, 1), "one a match");
         }
 
         // A player who only gives a few orders: the same orders played again land on the same match.

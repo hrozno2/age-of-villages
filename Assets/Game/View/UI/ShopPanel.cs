@@ -64,7 +64,6 @@ namespace AgeOfVillages.View
         PlacementController placement;
         VisualElement panel, queueRows, heroRows, heroView, itemView;
         Label status, shelf, queueEmpty, autoNext;
-        SpoilsStrip spoils; // the core game's buffs and legendary item
         ShelfStrip shelfStrip; // loop-shop round: what waits for whom, and the supply wagon
         Button auto, byHeroTab, byItemTab, discount;
         Label discountLine;
@@ -158,11 +157,9 @@ namespace AgeOfVillages.View
             columns.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
             columns.AddToClassList("shop-panel__columns");
             panel.Add(columns);
-            // The core game's buffs scroll with the items, so the items keep room on a small screen.
-            spoils = Stream.On(runner.Match.State) ? new SpoilsStrip(columns, runner) : null;
             var send = panel.Q("shop-send-wagon");
-            if (spoils != null && send != null) send.style.display = DisplayStyle.None; // the carrier leaves by itself
-            if (spoils != null) discount.EnableInClassList("hidden", true);
+            if (core && send != null) send.style.display = DisplayStyle.None; // the carrier leaves by itself
+            if (core) discount.EnableInClassList("hidden", true);
 
             // BY HERO: one row per hero in serving order, its build as a path of item icons. The core game never shows it.
             heroView = HudArt.Box("shop-by-hero", columns, "shop-by-hero");
@@ -491,7 +488,6 @@ namespace AgeOfVillages.View
             if (s.Tick < shownTick + RefreshTicks && s.Tick >= shownTick) return;
             shownTick = s.Tick;
             Fill(s, m.Defs, player, b);
-            if (spoils != null) spoils.Refresh(s, m.Defs, player);
         }
 
         void Fill(MatchState s, GameDefs d, int player, Building b)

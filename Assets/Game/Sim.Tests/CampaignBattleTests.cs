@@ -52,7 +52,6 @@ namespace AgeOfVillages.Sim.Tests
                 Assert.IsTrue(Stream.On(m.State), id + " plays the core game");
                 if (def.Goal == MissionGoal.Towers) Assert.LessOrEqual(def.Count, m.State.Mission.StartTowers[1], id + " asks for more towers than the map has");
                 if (def.Goal == MissionGoal.Points) Assert.Greater(m.State.Points.Length, 0, id + " has flags");
-                if (def.Goal == MissionGoal.Beast) Assert.Greater(m.State.Lane.Camps.Length, 0, id + " has camps");
                 StringAssert.Contains("\"" + id + "\": {\n", words, id + " has words");
             }
             foreach (var dif in d.Difficulties)
@@ -70,6 +69,7 @@ namespace AgeOfVillages.Sim.Tests
             Assert.Throws<System.FormatException>(() => BattleMission.Parse("goal:hold;side:0"));
             Assert.AreEqual(MissionGoal.Hall, BattleMission.Parse("goal:rounds;side:0;count:2;limit:16000;race:1").Goal, "a battle saved with the old game's goal still opens");
             Assert.AreEqual(MissionGoal.Hall, BattleMission.Parse("goal:relics;side:0;count:2;limit:16000;race:1").Goal, "and one saved with the relics to bring home");
+            Assert.AreEqual(MissionGoal.Hall, BattleMission.Parse("goal:beast;side:0;count:1;limit:16000;race:1").Goal, "and one that hunted a great monster");
         }
 
         [Test] public void EnoughTowersWinAndTooLittleTimeLoses()

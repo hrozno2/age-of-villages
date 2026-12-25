@@ -44,15 +44,8 @@ namespace AgeOfVillages.Sim
         public int hawkApart, hawkSight;
         /// <summary>The core game's weathers: the same ids as the old game's, each doing one thing and saying it.</summary>
         public List<WeatherDef> weather;
-        // The monsters and what they leave (see StreamSpoils).
-        public List<UnitDef> monsterUnits;
-        public List<CampKind> monsters;
-        public string dragon, ghost;
-        public int ghostTick;
-        /// <summary>Ticks the risen Red Ghost stands unfought before it charges; from High noon soldiers march noonSpeedPercent faster each step, at most noonSpeedMost (see StreamLate).</summary>
-        public int ghostChargeTicks, noonSpeedPercent, noonSpeedMost;
-        public List<StreamBrew> brews;
-        public StreamLegend legend;
+        /// <summary>From High noon soldiers march noonSpeedPercent faster each step, at most noonSpeedMost (see StreamLate).</summary>
+        public int noonSpeedPercent, noonSpeedMost;
         /// <summary>The carrier that takes finished items to the front by itself; what it carries is lost with it.</summary>
         public WagonRules carrier;
         /// <summary>Ticks a broken town wall cannot be rebuilt, and the town's building ground by hall tier.</summary>
@@ -208,7 +201,6 @@ namespace AgeOfVillages.Sim
         {
             if (!On(setup)) return;
             StreamKinds.Extend(d);
-            StreamSpoils.Extend(d);
             StreamPlaces.Extend(d);
             StreamItems.Extend(d);
             StreamNeighbours.Extend(d); // last: it changes the buildings the others added
@@ -219,7 +211,6 @@ namespace AgeOfVillages.Sim
             int n = s.Players.Length;
             var st = s.HouseRules;
             st.Core = true;
-            StreamSpoils.Init(s, d);
             StreamHeroes.Init(s);
             st.HeroHurt = new int[n * 2];
             st.RaidWait = new int[n];
@@ -397,7 +388,7 @@ namespace AgeOfVillages.Sim
                 if (mark.On) b.HandSet = false; // an unstaffed shop marked Priority takes its people now
                 return true;
             }
-            if (StreamSpoils.Apply(s, d, c) || StreamUpgrades.Apply(s, d, c) || StreamPlaces.Apply(s, d, c) || StreamSquadPath.Apply(s, d, c) || BuildBoard.Apply(s, d, c) || StreamRaces.Apply(s, d, c)) return true;
+            if (StreamUpgrades.Apply(s, d, c) || StreamPlaces.Apply(s, d, c) || StreamSquadPath.Apply(s, d, c) || BuildBoard.Apply(s, d, c) || StreamRaces.Apply(s, d, c)) return true;
             if (!(c is SendAll all)) return false;
             if (!On(s) || all.Lane < 0 || all.Lane >= Lanes.Count(s.Map) || s.HouseRules.AllWait[all.Player] > 0) return true;
             s.HouseRules.AllLane[all.Player] = all.Lane;
@@ -431,8 +422,6 @@ namespace AgeOfVillages.Sim
             for (int p = 0; p < most.Length; p++) most[p] += StreamNeighbours.Room(s, d, p);
             StreamKinds.Step(s, d);
             StreamUpgrades.Step(s);
-            StreamSpoils.Step(s, d);
-            StreamLate.Step(s, d);
             StreamHeroes.Step(s, d);
             StreamPlaces.Step(s, d);
             StreamSquadPath.Step(s, d);
@@ -665,7 +654,6 @@ namespace AgeOfVillages.Sim
             if (!On(s)) return;
             BuildBoard.Bot(s, d, player, output); // the build board: a build at once, the rest as it opens
             StreamRaces.Bot(s, d, player, output);
-            StreamSpoils.Bot(s, d, player, output);
             StreamUpgrades.Bot(s, d, player, output);
             StreamSquadPath.Bot(s, d, player, output);
             // One main trail gets every other building: where the most enemy towers are down, else one that changes every
@@ -702,8 +690,8 @@ namespace AgeOfVillages.Sim
         {
             var st = s.HouseRules;
             h.Add(st.Total);
-            StreamSpoils.Checksum(s, ref h);
-            StreamLate.Checksum(s, ref h);
+            h.Add(st.Hawks.Count);
+            foreach (var k in st.Hawks) { h.Add(k.Owner); h.Add(k.Pos.X); h.Add(k.Pos.Y); }
             StreamUpgrades.Checksum(s, ref h);
             StreamHeroes.Checksum(s, ref h);
             StreamItemEffects.Checksum(s, ref h);

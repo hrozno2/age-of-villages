@@ -367,7 +367,7 @@ namespace AgeOfVillages.View
                 // These come up large in the middle (Announcer), and the list does not say them again; the core game has
                 // no middle: they are lines in its log.
                 case MatchEventKind.TowerFell: if (log) Say(e, HudArt.Friend(e.Side, me) ? NewsKind.Red : NewsKind.Brass, "icon-i-tower"); break;
-                case MatchEventKind.BossRisen: if (log) Say(e, NewsKind.Brass, "icon-i-boss", RepeatSeconds, "Look"); break;
+                case MatchEventKind.BossRisen: break;
                 case MatchEventKind.Signature: if (log || !Announcer.Large(e)) Say(e, NewsKind.Grey, "icon-i-lead"); break;
                 // MatchNews says which building is hit, with the way there; only a lost wagon comes as an event alone.
                 case MatchEventKind.TownAttack: if (e.Text == "Supply wagon lost") Say(e, NewsKind.Red, "icon-i-alert"); break;

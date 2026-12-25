@@ -265,8 +265,8 @@ namespace AgeOfVillages.Sim
                 if (h.Owner == 0) near0 = Math.Min(near0, dist);
                 else if (dist < near1) { near1 = dist; side = h.Owner; }
             }
-            if (near0 == long.MaxValue && near1 == long.MaxValue) { side = StreamLate.Killer(s, d, dead); if (side < 0) return; } // the core game: the charging Red Ghost always pays someone
-            else if (near0 < near1) side = 0;
+            if (near0 == long.MaxValue && near1 == long.MaxValue) return;
+            if (near0 < near1) side = 0;
             else if (near0 == near1) side = s.Players.Length > 2 ? 0 : (int)(((long)s.Tick + dead.Slot) & 1);
             s.Lane.CampsCleared[side]++;
             foreach (var h in s.Heroes)
@@ -277,10 +277,9 @@ namespace AgeOfVillages.Sim
                 h.Purse += WheelSystem.Purse(s, d, TeamComps.CampAmount(s, side, kind.purse)) * 1000;
                 HeroRewards.AddXp(s, d, h, TeamComps.CampAmount(s, side, kind.xp));
             }
-            if (Stream.On(s)) StreamSpoils.Cleared(s, d, side, camp); // the core game: ingredients and the legend
             if (!kind.boss) return;
             s.Lane.BossKills[side]++;
-            if (!Stream.On(s)) s.Lane.BuffTicks[side] = d.lane.bossBuffTicks;
+            s.Lane.BuffTicks[side] = d.lane.bossBuffTicks;
         }
 
         /// <summary>Whether the player's heroes and creeps carry the Thunderbird's buff now.</summary>
@@ -359,23 +358,22 @@ namespace AgeOfVillages.Sim
         internal static int BossCamp(MatchState s, GameDefs d)
         {
             for (int c = 0; c < s.Lane.Camps.Length; c++)
-                if (s.Lane.Camps[c].Up && d.lane.campKinds[s.Lane.Camps[c].Kind].boss && !StreamLate.Away(s, d, c)) return c; // the core game: not while the Red Ghost is off on its charge
+                if (s.Lane.Camps[c].Up && d.lane.campKinds[s.Lane.Camps[c].Kind].boss) return c;
             return -1;
         }
 
         // Fit for the boss: within bossCallRange of it, at bossHpPercent hp (or already on it), and, unless it roams,
-        // its own lane quiet (lane need below rotateMinNeedLaner). A battle fought for the beast: any healthy hero goes, from anywhere.
+        // its own lane quiet (lane need below rotateMinNeedLaner).
         static bool BossFit(MatchState s, GameDefs d, HeroState h, Unit hero, TeamHero t, int boss)
         {
             var r = d.lane;
             var at = Centre(s, boss);
             long dist = Geo.DistSq(hero.Pos, at), range = r.bossCallRange;
-            bool hunt = BattleMissions.On(s) && s.Mission.Spec.Goal == MissionGoal.Beast;
-            if (dist > range * range && !hunt) return false;
+            if (dist > range * range) return false;
             long leash = r.campLeash * 2L;
             bool onIt = h.Mode == HeroMode.Jungle && dist <= leash * leash;
             if (!onIt && (long)hero.Hp * 100 < (long)r.bossHpPercent * hero.MaxHp) return false;
-            if (hunt || (t != null && t.Roams)) return true;
+            if (t != null && t.Roams) return true;
             int quiet = d.team == null ? 0 : d.team.rotateMinNeedLaner;
             return onIt || TeamSystem.LaneNeed(s, h.Owner, h.Lane) < quiet;
         }
@@ -393,7 +391,7 @@ namespace AgeOfVillages.Sim
             return n >= Math.Max(1, d.lane.bossMinHeroes);
         }
 
-        static int KindIndex(GameDefs d, string id)
+        internal static int KindIndex(GameDefs d, string id)
         {
             for (int i = 0; i < d.lane.campKinds.Count; i++) if (d.lane.campKinds[i].id == id) return i;
             return -1;

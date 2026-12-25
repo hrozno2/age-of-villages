@@ -310,7 +310,7 @@ The Sheriff's Hand, the four aimed powers of the old game, went with it (25 Dece
 
 ## 9. Map events
 
-- **Camps** in the wild and **the Thunderbird**, the great boss. **In**
+- **Camps** in the wild. **In** (the great monsters are set aside, see `LATER.md`)
 - **Events of the land:** train, flash flood, rockslide, payroll stage, avalanche, storm tide, buffalo stampede, eruption, breaking ice,
   marsh lights. Each is announced by a short scene. **In**
 
@@ -356,7 +356,7 @@ A nation gives a campaign town its houses and its name. It changes nothing in th
 
 | Map | What makes it different | |
 |---|---|---|
-| Badlands | three lanes, camps, the Thunderbird: the home map | In |
+| Badlands | three trails, camps: the home map | In |
 | Splitwater | a river with two bridges and fords | In |
 | Sawtooth Gorge | one wide road through a red canyon | In, being repaired |
 | Bitter Flats | a salt pan, a ghost town and the railway in the middle | In |
