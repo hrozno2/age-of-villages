@@ -68,6 +68,16 @@ namespace AgeOfVillages.View.Tests
 
         VisualElement MarkAt(Vector3 world) { return Marks().FirstOrDefault(e => (e.layout.center - hud.Minimap.ToMinimap(world)).magnitude < 4f); } // the test's screen is small: a pixel is 2 to 3 units
 
+        IEnumerator ClickLooksAt(Vector3 world)
+        {
+            var rts = Object.FindAnyObjectByType<RtsCamera>();
+            var at = hud.Minimap.Map.worldBound.position + MarkAt(world).layout.center;
+            var ev = new Event { type = EventType.MouseDown, mousePosition = at, button = 0, clickCount = 1 };
+            using (var e = PointerDownEvent.GetPooled(ev)) hud.Root.panel.Pick(at).SendEvent(e);
+            yield return null;
+            Assert.Less((rts.Focus - world).magnitude, 2f, "the camera is there");
+        }
+
         [UnityTest]
         public IEnumerator MyTowerAndTheirsHaveBigMarksOfTheirOwnKind()
         {
@@ -102,13 +112,7 @@ namespace AgeOfVillages.View.Tests
             Assert.AreEqual(0, least, "moving the marks allocates nothing");
             Assert.AreEqual(still, red[0].resolvedStyle.scale.value, "the pause holds it");
 
-            // A click on a mark looks there.
-            var rts = Object.FindAnyObjectByType<RtsCamera>();
-            var at = hud.Minimap.Map.worldBound.position + hud.Minimap.ToMinimap(At(theirs));
-            var ev = new Event { type = EventType.MouseDown, mousePosition = at, button = 0, clickCount = 1 };
-            using (var e = PointerDownEvent.GetPooled(ev)) hud.Root.panel.Pick(at).SendEvent(e);
-            yield return null;
-            Assert.Less((rts.Focus - At(theirs)).magnitude, 2f, "the camera is there");
+            yield return ClickLooksAt(At(theirs));
         }
 
         [UnityTest]
@@ -221,6 +225,71 @@ namespace AgeOfVillages.View.Tests
             Assert.IsFalse(Marks()[0].ClassListContains("theirs"), "my own danger comes first");
         }
 
+        Building InnerTower(int owner, int lane) { return s.Buildings.First(b => b.Owner == owner && b.Lane == lane && d.buildings[b.Def].laneTier == 2); }
+
+        Building House(int x, int y)
+        {
+            var b = new Building { Id = s.NextEntityId++, Owner = me, Def = DefIndex.Building(d, "house"), Origin = new TilePos(x, y), Hp = 300, Complete = true };
+            s.Buildings.Add(b);
+            return b;
+        }
+
+        // The checker, 25 Dec: a tower hit once kept the only mark while the hall burned beside it.
+        [UnityTest]
+        public IEnumerator MyBurningHallIsMarkedNotTheTowerHitBefore()
+        {
+            yield return Begin(false);
+            var hall = Hall(me);
+            for (int lane = 0; lane < 3; lane++)
+            {
+                var t = InnerTower(me, lane);
+                Debug.Log("inner tower " + lane + ": " + (hud.Minimap.ToMinimap(At(t)) - hud.Minimap.ToMinimap(At(hall))).magnitude + " units from the hall, " + (At(t) - At(hall)).magnitude + " tiles");
+            }
+            var tower = InnerTower(me, 0);
+            yield return Hit(tower);
+            float side = MarkAt(At(tower)).layout.width;
+            runner.Paused = false;
+            for (int i = 0; i < 14; i++)
+            {
+                hall.Hp -= 10;
+                yield return SimWait.Ticks(runner, 5);
+                Assert.IsNotNull(MarkAt(At(hall)), "the hall is marked while it is hit, half second " + i);
+            }
+            Assert.Greater(MarkAt(At(hall)).layout.width, side * 1.15f, "larger than any other attack");
+            Assert.IsNull(MarkAt(At(tower)), "nobody is at the tower any more");
+            Assert.AreEqual(1, Marks().Count);
+            yield return ClickLooksAt(At(hall));
+        }
+
+        [UnityTest]
+        public IEnumerator MyHallIsMarkedWhateverElseIsAttacked()
+        {
+            yield return Begin(false);
+            var hall = Hall(me);
+            var far = House(s.Map.Width / 2, s.Map.Height / 2);
+            s.Tick++;
+            yield return Frames();
+            yield return Hit(Tower(me, 0), Tower(me, 1), Tower(me, 2), far);
+            Assert.AreEqual(4, Marks().Count, "every mark is in use");
+            yield return Hit(hall);
+            Assert.IsNotNull(MarkAt(At(hall)), "the hall takes one");
+            Assert.AreEqual(4, Marks().Count);
+        }
+
+        [UnityTest]
+        public IEnumerator HousesDoNotPushOutATrailTower()
+        {
+            yield return Begin(false);
+            var o = Hall(me).Origin;
+            var houses = new[] { House(o.X - 8, o.Y - 8), House(o.X + 8, o.Y - 8), House(o.X - 8, o.Y + 8), House(o.X + 8, o.Y + 8) };
+            s.Tick++;
+            yield return Frames();
+            yield return Hit(houses);
+            Assert.AreEqual(4, Marks().Count, "a town attacked on every side");
+            yield return Hit(Tower(me, 1));
+            Assert.IsNotNull(MarkAt(At(Tower(me, 1))), "the tower on the trail is marked");
+        }
+
         // ---------------- Pictures ----------------
 
         [UnityTest, Timeout(500000)]
@@ -249,6 +318,9 @@ namespace AgeOfVillages.View.Tests
             yield return Shots("3-theirs-fell");
             yield return new WaitForSeconds(9f);
             yield return Shots("4-afterwards");
+            InnerTower(me, 0).Hp -= 20;
+            yield return Fight(Hall(me), Tower(them, 1));
+            yield return Shots("5-my-hall");
         }
 
         // Three of their heroes stand at my tower and three of mine at theirs, for two seconds of the real match.
