@@ -81,7 +81,7 @@ namespace AgeOfVillages.Sim.Tests
             readonly Dictionary<int, int[]> hp = new Dictionary<int, int[]>();
             readonly List<int[]> fell = new List<int[]>(); // owner, tier, tick, ticks it stood under attack; the hall: ticks since it had nine tenths
             readonly List<string> minutes = new List<string>();
-            // The ticks at which a town was asked something: it paid for a building, a level, an upgrade or a hall level, picked on the board, or lost a building.
+            // The ticks at which a town was asked something: it paid for a building, a level of a line or of the hall, picked on the board, or lost a building.
             readonly List<int>[] asks = { new List<int>(), new List<int>() };
             readonly int[] paid = new int[2];
 
@@ -95,8 +95,8 @@ namespace AgeOfVillages.Sim.Tests
                 int n = BuildBoard.BuildOf(s, p) >= 0 ? 1 : 0;
                 for (int step = 0; step < 2; step++) if (BuildBoard.BranchOf(s, p, step) >= 0) n++;
                 n += BuildBoard.PerkCount(s, p) + 2 * TownTech.HallTier(s, p);
-                foreach (var b in s.Buildings) if (b.Owner == p) n += TownTech.Level(s, b);
-                for (int u = 0; u < d.houseRules.stream.upgrades.Count; u++) if (StreamUpgrades.Done(s, p, u)) n++;
+                foreach (var b in s.Buildings) if (b.Owner == p) n++;
+                n += s.Tech.Players[p].Raised.Sum();
                 return n;
             }
 
