@@ -9,7 +9,7 @@ namespace AgeOfVillages.View
     /// The end of the match and the pause menu. When the match has a winner it stops (a Town Hall that fell is seen to
     /// fall first) and the end screen shows Victory, Defeat or Draw for the human, how long the match lasted, and Play again (<see cref="MatchRunner.Restart"/>) and
     /// Quit. During a match Esc, when nothing nearer used it (placing, a selection, the board), opens a small menu that
-    /// pauses the match: Resume, Save, Load (a list of the save slots), Settings, How to play, Resign, Quit to main menu (autosaves). Both cover the screen, so the world takes no clicks behind them.
+    /// pauses the match: Resume, Save, Load (a list of the save slots), Settings, Wiki, Resign, Quit to main menu (autosaves). Both cover the screen, so the world takes no clicks behind them.
     /// </summary>
     [DefaultExecutionOrder(120)]
     [RequireComponent(typeof(UIDocument))]
@@ -33,6 +33,10 @@ namespace AgeOfVillages.View
 
         /// <summary>The summary shown on the end screen now (null before the end), for tests.</summary>
         public MatchSummary Summary { get; private set; }
+
+        /// <summary>The wiki while it is open, else null.</summary>
+        public WikiPage Wiki { get; private set; }
+        bool menuWasUp, wasPaused;
 
         /// <summary>True while the pause menu is open.</summary>
         public bool MenuOpen { get; private set; }
@@ -87,7 +91,7 @@ namespace AgeOfVillages.View
             if (!lesson) column.Add(MenuButton("pause-save", "Save", SaveQuick, false));
             if (!lesson) column.Add(MenuButton("pause-load", "Load", ShowLoadList, false));
             column.Add(MenuButton("pause-settings", "Settings", ShowSettings, false));
-            column.Add(MenuButton("pause-help", "How to play", () => ShowHelp(null), false));
+            column.Add(MenuButton("pause-help", "Wiki", () => ShowWiki(null), false));
             column.Add(MenuButton("pause-bug", "Report a bug", () => BugReport.Open(runner), false));
             column.Add(MenuButton("pause-sendlog", "Send this match to the makers", SendLog, false));
             if (lesson)
@@ -106,14 +110,34 @@ namespace AgeOfVillages.View
         public void ShowSettings()
         {
             column.Clear();
-            SettingsPanel.Build(column, ShowMainButtons, () => ShowHelp(HelpPage.Keys));
+            SettingsPanel.Build(column, ShowMainButtons, () => ShowWiki(WikiBook.Keys));
         }
 
-        /// <summary>The help page in their place, open at a chapter (null: the first).</summary>
-        public void ShowHelp(string chapter)
+        /// <summary>The wiki over everything, open at a page (null: the first). The match stands still (not over the network);
+        /// closing it leaves everything as it was.</summary>
+        public void ShowWiki(string page)
         {
-            column.Clear();
-            HelpPage.Build(column, runner.Match.Defs, chapter, ShowMainButtons);
+            if (endScreen == null || Wiki != null || endShown || CardUp()) return;
+            HoverCard.Hide();
+            menuWasUp = runner.MenuUp; wasPaused = runner.Paused;
+            runner.MenuUp = runner.Paused = true;
+            pauseMenu.parent.Add(Wiki = new WikiPage(runner.Match, page, CloseWiki));
+        }
+
+        public void CloseWiki()
+        {
+            if (Wiki == null) return;
+            Wiki.RemoveFromHierarchy();
+            Wiki = null;
+            runner.MenuUp = menuWasUp; runner.Paused = wasPaused;
+        }
+
+        // The page about what the pointer is on, else about the selected building.
+        string PointedAt()
+        {
+            if (HoverCard.Open && HoverCard.Shown.Wiki != null) return HoverCard.Shown.Wiki;
+            var b = placement != null ? TownTech.Find(runner.Match.State, placement.SelectedBuildingId) : null;
+            return b != null ? "building:" + runner.Match.Defs.buildings[b.Def].id : null;
         }
 
         void SaveQuick()
@@ -149,6 +173,8 @@ namespace AgeOfVillages.View
             var root = document != null ? document.rootVisualElement : null;
             if (root == null || runner == null || runner.Match == null) return;
 
+            CloseWiki();
+            WikiPage.Open = page => ShowWiki(page ?? PointedAt());
             endScreen = root.Q("end-screen");
             endScreen.Clear();
             var card = Card(endScreen, "end-card");
@@ -266,6 +292,7 @@ namespace AgeOfVillages.View
             if (endShown) HideEnd(); // a new match was started
             if (CampaignBattle.Fighting != null && Time.unscaledTime > noteUntil && (Cine.CineDirector.Current == null || !Cine.CineDirector.Current.Playing)) { string news = CampaignGoal.News(runner); if (news != null) ShowNotice(news); }
 
+            if (GameKeys.Wiki.Pressed && !(pauseMenu.panel.focusController.focusedElement is TextField)) WikiPage.Open(null);
             var keyboard = Keyboard.current;
             if (keyboard == null || !keyboard.escapeKey.wasPressedThisFrame || GameKeys.Listening) return;
             Escape(Time.frameCount);
@@ -283,6 +310,7 @@ namespace AgeOfVillages.View
         public void Escape(int frame)
         {
             if (CardUp()) return;
+            if (Wiki != null) { CloseWiki(); return; }
             if (MenuOpen) { Resume(); return; }
             if (placement != null && placement.EscapeUsedFrame == frame) return;
             if (board != null && board.EscapeUsedFrame == frame) return;
@@ -365,6 +393,7 @@ namespace AgeOfVillages.View
 
         void ShowEnd(MatchState s)
         {
+            CloseWiki();
             endShown = true;
             if (MenuOpen) { MenuOpen = runner.MenuUp = false; pauseMenu.AddToClassList("hidden"); }
             runner.Paused = true;

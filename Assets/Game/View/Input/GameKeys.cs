@@ -19,7 +19,7 @@ namespace AgeOfVillages.View
     }
 
     /// <summary>
-    /// Every key and mouse action of a match, in one list. The game reads its keys here, the keys page (<see cref="HelpPage"/>)
+    /// Every key and mouse action of a match, in one list. The game reads its keys here, the keys page (<see cref="WikiPage"/>)
     /// shows the same lines, and a key the player changed is kept here (PlayerPrefs). The fixed ones (the mouse, Esc,
     /// Shift, the numbers, the keys that move the view) are read where they are used and hold their keys here, so that no
     /// other action can take them. HelpKeysTest finds a key that is read past this list.
@@ -30,13 +30,18 @@ namespace AgeOfVillages.View
         const string Keyboards = "<Keyboard>/", Pref = "key.";
 
         public static readonly List<GameKey> All = new List<GameKey>();
-        public static readonly GameKey Hero, Follow, Watch, Demolish, Board, Shop, Stats, Score, Bar, Speed, Save, Load, Mute, Quieter, Louder;
+        public static readonly GameKey Hero, Follow, Watch, Demolish, Board, Shop, Stats, Score, Bar, Wiki, Speed, Save, Load, Mute, Quieter, Louder;
         static readonly InputActionMap map = new InputActionMap("Keys");
         static InputActionRebindingExtensions.RebindingOperation listening;
         static int heard; // the frame in which the last wait ended
 
         /// <summary>The keys page waits for a new key, or got it in this frame: Esc, Enter and the arrows do nothing else then.</summary>
         public static bool Listening { get { return listening != null || heard == Time.frameCount; } }
+
+        static bool quiet;
+
+        /// <summary>The wiki is open: what is typed there is a search, so no key does anything else.</summary>
+        public static bool Quiet { set { quiet = value; if (quiet) map.Disable(); else map.Enable(); } }
 
         /// <summary>Goes up when a key changes; the HUD binds again then, so the letters on its buttons are the new ones.</summary>
         public static int Version { get; private set; }
@@ -79,6 +84,7 @@ namespace AgeOfVillages.View
             Stats = Key(group, "stats", "i", "Statistics.");
             Score = Key(group, "score", "tab", "Hold it: the heroes of both sides.");
             Bar = Key(group, "bar", "backquote", "Hide or show the bar at the bottom.");
+            Wiki = Key(group, "wiki", "h", "The wiki. With the pointer on something: its page.");
 
             group = "Speed, saving, sound";
             Speed = Key(group, "speed", "t", "Double speed, or normal again. Not in a LAN game.");
@@ -108,6 +114,7 @@ namespace AgeOfVillages.View
         static void Begin()
         {
             StopListening();
+            quiet = false;
             if (!Application.isBatchMode) ReadStored();
             map.Enable();
         }
@@ -153,7 +160,7 @@ namespace AgeOfVillages.View
             listening.Dispose();
             listening = null;
             heard = Time.frameCount;
-            map.Enable();
+            if (!quiet) map.Enable();
         }
 
         /// <summary>Every key as the game comes with it.</summary>

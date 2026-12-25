@@ -143,6 +143,7 @@ namespace AgeOfVillages.View
             var colours = PlaceholderModels.LookColours(b.look);
             for (int k = 0; k < 9; k++) HudArt.Box("bb-swatch__cell", swatch).style.backgroundColor = colours[k % colours.Length];
             c.Head = MakeOption(c.Box, "bb-option bb-option--build", "build-board-build-" + i, b, () => Send(new PickBuild { Build = i }));
+            c.Box.Add(WikiPage.Ask("style:" + b.id));
             HudArt.Text(TownTech.TierName(d, BuildBoard.Rules(d).townTier) + ": pick 1", "bb-step", c.Box);
             for (int k = 0; k < 2 && b.town != null && k < b.town.Count; k++) { int o = k; c.Town[k] = MakeOption(c.Box, "bb-option", "build-board-town-" + i + "-" + k, b.town[k], () => Send(new PickBranch { Step = 0, Option = o })); }
             HudArt.Text(TownTech.TierName(d, BuildBoard.Rules(d).boomtownTier) + ": pick 1", "bb-step", c.Box);

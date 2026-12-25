@@ -515,7 +515,7 @@ namespace AgeOfVillages.View
             if (StreamHeroes.LaysTraps(m.Defs, h.Def)) c.Effects.Add(t.name + ": " + t.blurb + " (" + (t.damage + t.perLevel * (h.Level - 1)) + " damage round it; at most " + t.most + "; the enemy cannot see them)");
         }
 
-        static string AbilityText(AbilityDef a, bool bonds)
+        internal static string AbilityText(AbilityDef a, bool bonds)
         {
             string text = "";
             if (a.damage > 0) text = a.damage + " damage" + (a.targets > 1 ? " to " + a.targets : "");

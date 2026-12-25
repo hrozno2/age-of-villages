@@ -20,6 +20,8 @@ namespace AgeOfVillages.View
         /// <summary>Why it cannot be done now; empty when it can.</summary>
         public string Blocked = "";
         public string Hint;
+        /// <summary>The wiki's page about it: the wiki's key opens it while the card shows.</summary>
+        public string Wiki;
 
         /// <summary>Every line of the card as plain text, for tests.</summary>
         public string AllText()
@@ -264,8 +266,9 @@ namespace AgeOfVillages.View
             Lines(wanted, i.WantedBy, "hover-card__want tip__body");
             blocked.text = i.Blocked ?? "";
             blocked.EnableInClassList("hidden", string.IsNullOrEmpty(i.Blocked));
-            hint.text = i.Hint ?? "";
-            hint.EnableInClassList("hidden", string.IsNullOrEmpty(i.Hint));
+            string more = string.IsNullOrEmpty(i.Wiki) ? "" : GameKeys.Wiki.Name + ": more in the wiki";
+            hint.text = string.IsNullOrEmpty(i.Hint) ? more : i.Hint + (more.Length > 0 ? "\n" + more : "");
+            hint.EnableInClassList("hidden", hint.text.Length == 0);
         }
 
         static void ShowPrice(CardInfo i)

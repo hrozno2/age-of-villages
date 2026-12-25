@@ -191,7 +191,7 @@ namespace AgeOfVillages.View
 
         CardInfo FortCard(int i)
         {
-            var info = new CardInfo { Title = fortTitles[i].text, Hint = fortDescs[i].text, Icon = "boon" };
+            var info = new CardInfo { Wiki = "building:wall", Title = fortTitles[i].text, Hint = fortDescs[i].text, Icon = "boon" };
             info.Wood = fortPrices[i].Wood; info.Gold = fortPrices[i].Gold;
             info.Blocked = fortReasons[i];
             return info;

@@ -13,7 +13,7 @@ namespace AgeOfVillages.View
         public static CardInfo ForBuilding(MatchState s, GameDefs d, int player, int def)
         {
             var bd = d.buildings[def];
-            var c = new CardInfo { Title = bd.name, Icon = BuildingIcons.Key(d, def), Wood = bd.costWood, Gold = bd.costGold, Ticks = bd.buildTicks };
+            var c = new CardInfo { Wiki = "building:" + bd.id, Title = bd.name, Icon = BuildingIcons.Key(d, def), Wood = bd.costWood, Gold = bd.costGold, Ticks = bd.buildTicks };
             if (!string.IsNullOrEmpty(bd.produces) && bd.outputPerMinute > 0) c.Effects.Add("+" + bd.outputPerMinute + " " + bd.produces.ToLowerInvariant() + " a minute, staffed");
             if (bd.housing > 0) c.Effects.Add("Houses " + bd.housing + " people");
             if (!string.IsNullOrEmpty(bd.unlocksUnit))
@@ -83,7 +83,7 @@ namespace AgeOfVillages.View
         public static CardInfo ForItem(MatchState s, GameDefs d, int player, int item)
         {
             var it = d.shop.items[item];
-            var c = new CardInfo { Title = it.name, Icon = CoreShop.Glyph(it), Wood = it.costWood, Gold = Stream.On(s) ? StreamItems.Total(d, item) : it.costGold, Ticks = it.ticks };
+            var c = new CardInfo { Wiki = "item:" + it.id, Title = it.name, Icon = CoreShop.Glyph(it), Wood = it.costWood, Gold = Stream.On(s) ? StreamItems.Total(d, item) : it.costGold, Ticks = it.ticks };
             if (Stream.On(s)) c.Effects.Add(it.job);
             c.Effects.AddRange(ShopPanel.EffectLines(it));
             var sp = ShopSystem.Of(s, player);

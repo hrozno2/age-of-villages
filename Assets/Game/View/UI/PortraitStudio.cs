@@ -9,7 +9,8 @@ namespace AgeOfVillages.View
     /// Hero portraits photographed from the heroes' own figures, in their people and side colours, the way a studio
     /// would: a long lens, a warm key light from the front left, a cool rim light from behind, the fine figure whatever
     /// the graphics level. One picture a frame, far under the map where no other camera looks, each kept once taken
-    /// (on a clear background: the frame and its painted backdrop are the UI's). Where nothing can be drawn (no
+    /// (on a clear background: the frame and its painted backdrop are the UI's). The wiki's buildings and soldiers are taken
+    /// here as well, from above and on a piece of ground (<see cref="AskPlace"/>). Where nothing can be drawn (no
     /// graphics device) nothing is asked and the portraits keep their drawn icons.
     /// </summary>
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
@@ -21,7 +22,7 @@ namespace AgeOfVillages.View
         static readonly Vector3 Studio = new Vector3(-40f, -340f, -40f);
         const float Fov = 17f;
 
-        struct Job { public string Key, Hero, Race; public int Owner, Width, Height; public System.Action<Texture2D> Done; }
+        struct Job { public string Key, Hero, Race; public System.Func<GameObject> Place; public float Wide, Turn; public int Owner, Width, Height; public System.Action<Texture2D> Done; }
 
         static readonly Dictionary<string, Texture2D> taken = new Dictionary<string, Texture2D>();
         static readonly List<Job> jobs = new List<Job>();
@@ -50,12 +51,56 @@ namespace AgeOfVillages.View
             if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null) return;
             string key = Key(hero, owner, race, width, height);
             if (taken.TryGetValue(key, out var t) && t != null) { done(t); return; }
-            jobs.Add(new Job { Key = key, Hero = hero, Race = race, Owner = owner, Width = width, Height = height, Done = done });
+            Queue(new Job { Key = key, Hero = hero, Race = race, Owner = owner, Width = width, Height = height, Done = done });
+        }
+
+        static void Queue(Job job)
+        {
+            jobs.Add(job);
             if (runner == null)
             {
                 var go = new GameObject("Portrait studio") { hideFlags = HideFlags.HideInHierarchy };
                 runner = go.AddComponent<Runner>();
             }
+        }
+
+        /// <summary>
+        /// A building of ours on open ground. <paramref name="plan"/>: farther off, with these friends (or none) wall to
+        /// wall beside it: right, left, then behind. (A building's front looks the other way than a figure's.)
+        /// </summary>
+        public static void AskPlace(string building, List<string> friends, bool plan, int width, int height, System.Action<Texture2D> done)
+        {
+            string beside = friends != null ? string.Join("+", friends) : "";
+            Place(building + "+" + beside, () => Group(building, friends), 158f, plan ? 7.5f : 0f, width, height, done);
+        }
+
+        /// <summary>One of our soldiers, the same way.</summary>
+        public static void AskSoldier(string unit, int width, int height, System.Action<Texture2D> done)
+        {
+            Place("soldier " + unit, () => PlaceholderModels.Unit(PlaceholderModels.SoldierFigure(unit), 0), -28f, 0f, width, height, done);
+        }
+
+        static void Place(string what, System.Func<GameObject> make, float turn, float wide, int width, int height, System.Action<Texture2D> done)
+        {
+            if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null) return;
+            string key = what + ":" + wide + ":" + PlaceholderModels.RaceOf(0) + ":" + width + "x" + height;
+            if (taken.TryGetValue(key, out var t) && t != null) { done(t); return; }
+            Queue(new Job { Key = key, Hero = what, Place = make, Turn = turn, Wide = wide, Width = width, Height = height, Done = done });
+        }
+
+        static GameObject Group(string building, List<string> friends)
+        {
+            var main = PlaceholderModels.Building(building, 0);
+            if (friends == null) return main;
+            var size = main.GetComponent<ModelParts>().Footprint;
+            for (int i = 0; i < friends.Count; i++)
+            {
+                var f = PlaceholderModels.Building(friends[i], 0);
+                var fp = f.GetComponent<ModelParts>().Footprint;
+                f.transform.SetParent(main.transform, false);
+                f.transform.localPosition = i < 2 ? new Vector3((i == 0 ? 1f : -1f) * (size.x + fp.x) * 0.5f, 0f, 0f) : new Vector3(0f, 0f, (size.y + fp.y) * 0.5f);
+            }
+            return main;
         }
 
         /// <summary>A portrait already taken, or null.</summary>
@@ -125,7 +170,7 @@ namespace AgeOfVillages.View
             {
                 FigureStyle.LevelOverride = GraphicsQuality.Level.High;
                 if (swap) PlaceholderModels.SetRaces(new[] { job.Race, job.Race });
-                figure = PlaceholderModels.Unit(job.Hero, Mathf.Clamp(job.Owner, 0, 1));
+                figure = job.Place != null ? job.Place() : PlaceholderModels.Unit(job.Hero, Mathf.Clamp(job.Owner, 0, 1));
                 if (swap) PlaceholderModels.SetRaces(before[0] == "" && before[1] == "" ? null : before);
                 swap = false;
 
@@ -133,7 +178,8 @@ namespace AgeOfVillages.View
                 stage.transform.position = Studio;
                 figure.transform.SetParent(stage.transform, false);
                 figure.transform.localRotation = Quaternion.Euler(0f, -24f, 0f); // three quarters, facing the light
-                float tall = figure.GetComponent<ModelParts>().Height;
+                var parts = figure.GetComponent<ModelParts>();
+                float tall = parts.Height;
                 Framing(job.Hero, out float eyes, out float span);
                 // A wide plate holds the chest too, the eyes higher in it (its title runs across the foot).
                 bool wide = job.Width > job.Height;
@@ -146,6 +192,16 @@ namespace AgeOfVillages.View
                 var camGo = new GameObject("Portrait camera");
                 camGo.transform.SetParent(stage.transform, false);
                 var dir = Quaternion.Euler(-6f, 0f, 0f) * Vector3.forward;
+                if (job.Place != null)
+                {
+                    figure.transform.localRotation = Quaternion.Euler(0f, job.Turn, 0f);
+                    float size = job.Wide > 0f ? job.Wide : Mathf.Max(tall * 1.35f, Mathf.Max(parts.Footprint.x, parts.Footprint.y) * 1.3f);
+                    dir = Quaternion.Euler(-34f, 0f, 0f) * Vector3.forward;
+                    look = Studio + Vector3.up * tall * (job.Wide > 0f ? 0.2f : 0.42f);
+                    away = size * 0.5f / Mathf.Tan(Fov * 0.5f * Mathf.Deg2Rad);
+                    tall = size; // the lamps and the camera's reach go by the picture
+                    Ground(stage.transform, size * 4f);
+                }
                 camGo.transform.position = look + dir * away;
                 camGo.transform.LookAt(look);
                 var cam = camGo.AddComponent<Camera>();
@@ -212,6 +268,24 @@ namespace AgeOfVillages.View
                 if (stage != null) { stage.SetActive(false); Object.Destroy(stage); }
                 else if (figure != null) { figure.SetActive(false); Object.Destroy(figure); }
             }
+        }
+
+        static Mesh ground;
+
+        static void Ground(Transform stage, float size)
+        {
+            if (ground == null)
+            {
+                var kit = new MeshKit();
+                kit.Block(new Vector3(0f, -0.1f, 0f), new Vector3(1f, 0.1f, 1f), Swatch.Dirt, Swatch.Dirt);
+                ground = kit.ToMesh("Studio ground");
+                ground.hideFlags = HideFlags.HideAndDontSave;
+            }
+            var go = new GameObject("Ground");
+            go.transform.SetParent(stage, false);
+            go.transform.localScale = new Vector3(size, 1f, size);
+            go.AddComponent<MeshFilter>().sharedMesh = ground;
+            go.AddComponent<MeshRenderer>().sharedMaterial = ViewArt.Require().ModelMaterial;
         }
 
         static Light Lamp(Transform stage, string name, LightType type, Color c, float intensity)

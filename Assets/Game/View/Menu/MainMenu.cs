@@ -2,6 +2,7 @@ using System.Collections;
 using System.Collections.Generic;
 using AgeOfVillages.Sim;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
 
 namespace AgeOfVillages.View
@@ -19,7 +20,7 @@ namespace AgeOfVillages.View
     public sealed partial class MainMenu : MonoBehaviour
     {
         /// <summary>Maps and Team are the skirmish screen with the ground or the posse in front.</summary>
-        public enum Screen { Title, Load, Settings, Maps, Team, Offer, Leaving, Campaign, Lan, Lessons, Credits, Help }
+        public enum Screen { Title, Load, Settings, Maps, Team, Offer, Leaving, Campaign, Lan, Lessons, Credits }
 
         UIDocument document;
         VisualElement root, side, center, fader;
@@ -29,6 +30,7 @@ namespace AgeOfVillages.View
         FrontendText fe;
         MenuNav nav;
         MenuTip tip;
+        WikiPage wiki;
         ICampaignScreen campaign;
         /// <summary>The campaign screen while it is open (tests read it).</summary>
         public ICampaignScreen Campaign { get { return campaign; } }
@@ -86,6 +88,7 @@ namespace AgeOfVillages.View
             nav = new MenuNav(root);
             nav.Moved = tip.Follow;
             FrontendUi.Nav = nav;
+            WikiPage.Open = ShowWiki;
             ShowTitle();
             if (MatchLaunch.OpenLessons) { MatchLaunch.OpenLessons = false; ShowLessons(); } // a lesson goes back to the list
             if (CampaignBattle.ReturnToCampaign && CampaignScreens.Factory != null) ShowCampaign(); // the campaign screen takes the flag
@@ -98,6 +101,8 @@ namespace AgeOfVillages.View
         {
             if (caption == null) return;
             Updates.Updater.Tick();
+            if (GameKeys.Wiki.Pressed && !Typing) ShowWiki(null);
+            if (wiki != null && !GameKeys.Listening && Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) { CloseWiki(); return; } // also out of the search field
             if (Showing != Screen.Leaving && nav != null && !GameKeys.Listening && nav.Tick()) Back();
             var shot = FindAnyObjectByType<MenuShot>();
             int at = shot != null ? shot.ShotSeed : int.MinValue;
@@ -129,12 +134,13 @@ namespace AgeOfVillages.View
         /// <summary>Esc (or the pad's east button) goes back one screen: the posse to the ground, any other screen to the title.</summary>
         public void Back()
         {
+            if (wiki != null) { CloseWiki(); return; }
             switch (Showing)
             {
                 case Screen.Team: PrevStep(); break;
                 case Screen.Lan: LeaveLan(); break;
                 case Screen.Campaign when Campaign is CampaignScreen marching && marching.TakesBack(): return; // Esc skips the marches on show
-                case Screen.Load: case Screen.Settings: case Screen.Maps: case Screen.Offer: case Screen.Campaign: case Screen.Lessons: case Screen.Credits: case Screen.Help:
+                case Screen.Load: case Screen.Settings: case Screen.Maps: case Screen.Offer: case Screen.Campaign: case Screen.Lessons: case Screen.Credits:
                     ShowTitle(); break;
                 default: return;
             }
@@ -173,7 +179,7 @@ namespace AgeOfVillages.View
             // The smaller things, two a row under the board's rule.
             var links = MenuUi.Box("fe-links", board);
             links.Add(FrontendUi.Button("menu-tutorial", "Tutorial", StartGuided, false, "fe-link")); // the guided match; the old lessons are off the menu
-            links.Add(FrontendUi.Button("menu-help", "How to play", () => ShowHelp(null), false, "fe-link"));
+            links.Add(FrontendUi.Button("menu-help", "Wiki", () => ShowWiki(null), false, "fe-link"));
             links.Add(FrontendUi.Button("menu-load", "Load a save", ShowLoad, false, "fe-link"));
             links.Add(FrontendUi.Button("menu-lan", "Join a LAN game", ShowLanJoin, false, "fe-link"));
             links.Add(FrontendUi.Button("menu-bug", "Report a bug", () => BugReport.Open(null), false, "fe-link fe-link--wide"));
@@ -311,20 +317,27 @@ namespace AgeOfVillages.View
             var card = OpenCenter("fe-sheet fe-settings", "menu-settings-card");
             FrontendArt.Trim(card);
             Head(card, "Settings", null);
-            SettingsPanel.Build(card, ShowTitle, () => ShowHelp(HelpPage.Keys));
+            SettingsPanel.Build(card, ShowTitle, () => ShowWiki(WikiBook.Keys));
             card.Query<Button>().ForEach(b => b.AddToClassList("fe-button"));
             FrontendArt.Skin(card);
         }
 
-        /// <summary>How to play, open at a chapter (null: the first).</summary>
-        public void ShowHelp(string chapter)
+        /// <summary>The wiki over whatever is on, open at a page (null: the first); closing it leaves that as it was.</summary>
+        public void ShowWiki(string page)
         {
-            Showing = Screen.Help;
-            var card = OpenCenter("fe-sheet", "menu-help-card");
-            FrontendArt.Trim(card);
-            Head(card, "How to play", null);
-            HelpPage.Build(card, defs, chapter, ShowTitle);
+            if (wiki != null || Showing == Screen.Leaving) return;
+            root.Add(wiki = new WikiPage(null, page, CloseWiki));
+            nav.Reset("wiki-close");
         }
+
+        void CloseWiki()
+        {
+            wiki.RemoveFromHierarchy();
+            wiki = null;
+            nav.Reset();
+        }
+
+        bool Typing { get { return root.panel != null && root.panel.focusController.focusedElement is TextField; } }
 
         static VisualElement Head(VisualElement card, string title, string sub)
         {

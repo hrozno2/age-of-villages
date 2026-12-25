@@ -1,35 +1,91 @@
-/* How to play (HelpPage): the same page on the title screen and in the pause menu, so nothing here hangs on .fe or the
-   HUD. Menu.uss imports it. The page must fit the smallest canvas, 1280 x 720 (text size Very large), with the board
-   round it. */
+/* The wiki (WikiPage): the same page over the title screen and over a match, so nothing here hangs on .fe or the HUD.
+   Menu.uss imports it. It must fit the smallest canvas, 1280 x 720 (text size Very large). */
 
-.help { flex-direction: row; width: 920px; height: 480px; }
-.help__side { width: 212px; flex-shrink: 0; margin-right: 20px; }
-.help__page { flex-grow: 1; flex-shrink: 1; }
+.wiki { position: absolute; left: 0; top: 0; right: 0; bottom: 0; padding: 18px 30px 26px 30px; }
+.wiki__head { flex-direction: row; align-items: center; height: 54px; margin-bottom: 18px; flex-shrink: 0; }
+.wiki__title { width: 186px; font-size: 34px; -unity-font-style: bold; color: var(--w-brass-light); padding: 0; margin: 0 0 0 10px; }
+.wiki .wiki__arrow { width: 40px; height: 40px; padding: 0; margin: 0 8px 0 0; }
+.wiki__search { width: 840px; flex-shrink: 1; height: 52px; margin: 0; padding: 0; font-size: 20px; }
+.wiki__search > .unity-base-text-field__input { padding: 0 18px; border-width: 1px; border-color: var(--w-brass); border-radius: 3px; background-color: #120A05; color: var(--w-text); -unity-text-align: middle-left; }
+.wiki__search:focus > .unity-base-text-field__input { border-color: #FFF3D2; }
+.wiki .wiki__close { flex-direction: row; align-items: center; margin: 0 0 0 auto; padding: 8px 14px 8px 18px; }
+.wiki__cap { font-size: 14px; margin: 0 0 0 10px; padding: 2px 8px; border-width: 1px; border-color: var(--w-dim); border-radius: 3px; background-color: var(--w-edge); color: var(--w-text); }
 
-.wood-panel .help .help__tab { margin: 0 0 4px 0; padding: 6px 12px; font-size: 14px; -unity-text-align: middle-left; }
-.wood-panel .help .help__tab--on { background-color: var(--w-picked); border-color: var(--w-brass); color: var(--w-brass-light); }
-.wood-panel .help .help__tab--on.fe-focus { border-color: #FFF3D2; }
-.wood-panel .help #help-back { margin: 0; }
+.wiki__body { flex-direction: row; flex-grow: 1; flex-shrink: 1; flex-basis: 0; }
+.wiki__side { width: 274px; flex-shrink: 0; margin-right: 18px; padding: 12px; }
+.wiki .wiki__cat { flex-direction: row; align-items: center; height: 54px; flex-shrink: 1; margin: 0 0 8px 0; padding: 0 12px; background-color: rgba(0, 0, 0, 0); border-color: rgba(0, 0, 0, 0); }
+.wiki .wiki__cat:hover, .wiki .wiki__cat.fe-focus { background-color: var(--w-leather-3); border-color: var(--w-brass); }
+.wiki .wiki__cat--on, .wiki .wiki__cat--on:hover { background-color: var(--w-gold); }
+.wiki__cat .wiki__glyph { width: 28px; height: 28px; margin: 0 14px 0 0; }
+.wiki__cat-name { font-size: 19px; color: var(--w-text); padding: 0; margin: 0; }
+.wiki__cat--on .wiki__cat-name { color: var(--w-ink); }
+.wiki__cat--on .wiki__glyph { -unity-background-image-tint-color: var(--w-ink); }
+.wiki__page { flex-grow: 1; flex-shrink: 1; padding: 16px 12px 16px 26px; }
 
-.help__title { font-size: 24px; -unity-font-style: bold; color: var(--w-text); padding: 0; margin: 0 0 8px 0; }
-.help__text { font-size: 16px; color: var(--w-text); white-space: normal; padding: 0; margin: 0 12px 8px 0; }
+/* The kinds of text: a heading, a sentence, a name, a small line. */
+.wiki__heading { font-size: 44px; -unity-font-style: bold; color: var(--w-brass-light); white-space: normal; padding: 0; margin: 0 0 6px 0; }
+.wiki__text { font-size: 22px; color: var(--w-text); white-space: normal; padding: 0; margin: 0 12px 8px 0; }
+.wiki__group { font-size: 20px; -unity-font-style: bold; color: var(--w-brass-light); white-space: normal; padding: 0; margin: 12px 0 6px 0; }
+.wiki__name { font-size: 19px; -unity-font-style: bold; color: var(--w-text); white-space: normal; padding: 0; margin: 0; }
+.wiki__line { font-size: 16px; -unity-font-style: normal; color: var(--w-dim); white-space: normal; padding: 0; margin: 0; }
+.wiki__line--one { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-/* A picture with its name and line beside it; the eight heroes stand two a row. */
-.help__rows { flex-direction: row; flex-wrap: wrap; }
-.help__row { flex-direction: row; align-items: center; width: 100%; margin-top: 8px; padding-right: 12px; }
-.help__row--half { width: 50%; }
-.help__words { flex-grow: 1; flex-shrink: 1; flex-basis: 0; margin-left: 14px; }
-.help__name { font-size: 16px; -unity-font-style: bold; color: var(--w-text); white-space: normal; padding: 0; margin: 0; }
-.help__line { font-size: 14px; color: var(--w-dim); white-space: normal; padding: 0; margin: 0; }
-.help__icon { width: 44px; height: 44px; flex-shrink: 0; padding: 8px; background-color: var(--w-leather-2); border-radius: 3px; -unity-background-image-tint-color: var(--w-text); }
-.help__map { width: 330px; height: 330px; margin-top: 4px; border-radius: 3px; -unity-background-scale-mode: scale-to-fit; }
-.help__face, .help .help__row .sk-face { width: 52px; height: 52px; flex-shrink: 0; margin: 0; border-radius: 3px; border-width: 1px; border-color: var(--w-edge); background-color: var(--w-leather-2); overflow: hidden; -unity-background-scale-mode: scale-and-crop; }
-.help .help__row .sk-face .sk-bust { position: absolute; left: 0; top: 0; width: 100%; height: 100%; margin: 0; }
-.help .help__row .sk-face .sk-face__photo { position: absolute; left: 0; top: 0; right: 0; bottom: 0; -unity-background-scale-mode: scale-and-crop; }
+/* A picture: the photo once it is there, the drawn icon until then or for things without a model. */
+.wiki__picture { align-items: center; justify-content: center; flex-shrink: 0; overflow: hidden; background-color: #3A2412; -unity-background-scale-mode: scale-and-crop; }
+.wiki__portrait { position: absolute; left: 0; top: 0; right: 0; bottom: 0; -unity-background-scale-mode: scale-and-crop; }
+.wiki__glyph { width: 44%; height: 56%; -unity-background-image-tint-color: var(--w-text); }
+
+.wiki__cards { flex-direction: row; flex-wrap: wrap; margin-bottom: 4px; }
+.wiki .wiki__card { width: 188px; margin: 0 12px 12px 0; padding: 0 0 8px 0; align-items: stretch; justify-content: flex-start; -unity-text-align: upper-left; }
+.wiki__card-picture { height: 124px; margin-bottom: 6px; }
+.wiki__card .wiki__name, .wiki__card .wiki__line { margin: 0 10px; }
+
+.wiki .wiki__crumb { align-self: flex-start; margin: 0 0 8px 0; padding: 2px 0; font-size: 17px; -unity-font-style: normal; color: var(--w-dim); background-color: rgba(0, 0, 0, 0); border-width: 0; }
+.wiki .wiki__crumb:hover { color: var(--w-brass-light); }
+.wiki__columns { flex-direction: row; }
+.wiki__left { width: 342px; flex-shrink: 0; margin-right: 36px; }
+.wiki__right { flex-grow: 1; flex-shrink: 1; flex-basis: 0; }
+.wiki__photo { height: 228px; margin-bottom: 16px; border-radius: 3px; }
+.wiki__map { height: 342px; margin-bottom: 16px; border-radius: 3px; -unity-background-scale-mode: scale-to-fit; }
+.wiki__fact { flex-direction: row; padding: 11px 0; border-top-width: 1px; border-color: var(--w-line); }
+.wiki__fact-name { width: 110px; flex-shrink: 0; font-size: 17px; color: var(--w-dim); white-space: normal; padding: 0; margin: 0 8px 0 0; }
+.wiki__fact-text { flex-grow: 1; flex-shrink: 1; flex-basis: 0; font-size: 18px; -unity-font-style: bold; color: var(--w-text); white-space: normal; padding: 0; margin: 0; }
+.wiki .pn-price__coin { width: 24px; height: 24px; margin-right: 6px; }
+.wiki .pn-price__amount { font-size: 18px; margin-right: 14px; }
+
+.wiki__row { flex-direction: row; align-items: center; margin: 0 12px 10px 0; }
+.wiki__words { flex-grow: 1; flex-shrink: 1; flex-basis: 0; margin-left: 14px; }
+.wiki__icon { width: 48px; height: 48px; border-radius: 3px; background-color: var(--w-leather-2); }
+
+.wiki__plans { flex-direction: row; margin: 4px 0 10px 0; }
+.wiki__plan { width: 390px; flex-shrink: 1; margin-right: 16px; }
+.wiki__plan-photo { height: 240px; border-radius: 3px; background-color: #3A2412; -unity-background-scale-mode: scale-and-crop; }
+.wiki__verdict { flex-direction: row; align-items: center; margin-top: 8px; }
+.wiki__verdict .wiki__glyph { width: 22px; height: 22px; margin-right: 10px; }
+.wiki__verdict .wiki__name { flex-shrink: 1; }
+.wiki__verdict--good .wiki__glyph { -unity-background-image-tint-color: var(--w-good); }
+.wiki__verdict--bad .wiki__glyph { -unity-background-image-tint-color: #F0A848; }
+
+.wiki__links { flex-direction: row; margin-top: 8px; padding-top: 10px; border-top-width: 1px; border-color: var(--w-line); }
+.wiki__links .wiki__fact-name { margin-top: 8px; }
+.wiki__link-buttons { flex-direction: row; flex-wrap: wrap; flex-grow: 1; flex-shrink: 1; flex-basis: 0; }
+.wiki .wiki__link { margin: 0 10px 8px 0; padding: 6px 14px; font-size: 18px; }
+
+/* What a search found, over the page and under the field. */
+.wiki__hits { position: absolute; left: 324px; top: 74px; width: 840px; padding: 12px; background-color: var(--w-leather); border-width: 2px; border-color: var(--w-brass); border-radius: 4px; }
+.wiki__hits.hidden { display: none; }
+.wiki .wiki__hit { flex-direction: row; align-items: center; margin: 0 0 6px 0; padding: 8px; -unity-text-align: middle-left; background-color: rgba(0, 0, 0, 0); border-color: rgba(0, 0, 0, 0); }
+.wiki .wiki__hit:hover, .wiki .wiki__hit--on { background-color: var(--w-picked); border-color: var(--w-brass); }
+.wiki__hit-picture { width: 96px; height: 72px; border-radius: 3px; }
 
 /* Keys: a framed cap can be changed, a plain one is fixed. */
-.help__keyhead { flex-direction: row; align-items: center; justify-content: space-between; margin-right: 12px; }
-.help__group { margin: 10px 12px 4px 0; padding-bottom: 2px; border-bottom-width: 1px; border-color: var(--w-line); }
-.help__key { flex-direction: row; align-items: center; margin: 2px 12px 2px 0; }
-.help__key .help__line { flex-grow: 1; flex-shrink: 1; flex-basis: 0; }
-.help__cap, .wood-panel .help .help__cap { width: 168px; flex-shrink: 0; font-size: 14px; -unity-font-style: bold; -unity-text-align: middle-center; color: var(--w-text); padding: 3px 6px; margin: 0 14px 0 0; }
+.wiki__keyhead { flex-direction: row; align-items: center; justify-content: space-between; margin-right: 12px; }
+.wiki__key { flex-direction: row; align-items: center; margin: 2px 12px 2px 0; }
+.wiki__key .wiki__line { flex-grow: 1; flex-shrink: 1; flex-basis: 0; }
+.wiki__keycap, .wiki .wiki__keycap { width: 200px; flex-shrink: 0; font-size: 16px; -unity-font-style: bold; -unity-text-align: middle-center; color: var(--w-text); padding: 4px 6px; margin: 0 14px 0 0; }
+
+/* The small "?" on a card. */
+.wiki-ask { width: 24px; height: 24px; flex-shrink: 0; margin: 0 0 0 8px; padding: 0; font-size: 15px; -unity-font-style: bold; -unity-text-align: middle-center; color: var(--w-text); background-color: var(--w-leather-2); border-width: 1px; border-color: var(--w-line); border-radius: 12px; }
+.wiki-ask:hover { color: #FFFFFF; border-color: var(--w-brass); }
+.bb-col > .wiki-ask { position: absolute; right: 8px; top: 8px; }
+.info-side > .wiki-ask { position: absolute; right: 0; top: 0; }

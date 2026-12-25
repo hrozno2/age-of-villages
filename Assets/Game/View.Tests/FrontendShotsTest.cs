@@ -80,7 +80,7 @@ namespace AgeOfVillages.View.Tests
             bool hadWinter = CampaignUnlocks.LongWinter;
             var screens = new List<KeyValuePair<string, System.Action>>
             {
-                new KeyValuePair<string, System.Action>("1-title", menu.ShowTitle),
+                new KeyValuePair<string, System.Action>("1-title", () => { menu.Back(); menu.ShowTitle(); }),
                 new KeyValuePair<string, System.Action>("2-load", menu.ShowLoad),
                 new KeyValuePair<string, System.Action>("3-settings", menu.ShowSettings),
                 new KeyValuePair<string, System.Action>("4-offer", () => { PlayerPrefs.SetInt(GameSettings.TutorialOfferedKey, 0); menu.NewGame(); }),
@@ -113,7 +113,7 @@ namespace AgeOfVillages.View.Tests
                 new KeyValuePair<string, System.Action>("3b-lan-lobby", () => { LanGame.Port = 47796; menu.ShowMaps(); menu.HostLan(); }),
                 new KeyValuePair<string, System.Action>("3c-credits", () => { LanGame.Clear(); menu.ShowCredits(); }),
             };
-            foreach (var c in HelpPage.Chapters()) screens.Add(new KeyValuePair<string, System.Action>("3d-help-" + c.id, () => menu.ShowHelp(c.id)));
+            foreach (var id in new[] { "start", "buildings", "building:saloon", "keys" }) screens.Add(new KeyValuePair<string, System.Action>("3d-wiki-" + id.Replace(':', '-'), () => { menu.Back(); menu.ShowTitle(); menu.ShowWiki(id); }));
             // AOV_SHOTS_ONLY=5,6,7,8 keeps only the screens whose name starts with one of these (a quick look at a few
             // screens; the campaign's build on each other, so name them all or none).
             string only = System.Environment.GetEnvironmentVariable("AOV_SHOTS_ONLY");

@@ -29,9 +29,12 @@ namespace AgeOfVillages.View
         /// <summary>The item's drawn picture: its own by its id, else its shelf's.</summary>
         public static string Glyph(ShopItemDef it) { return DrawnIcon.Known(it.id) ? it.id : StandIns[Shelf(it)]; }
 
+        /// <summary>The colour of its shelf.</summary>
+        public static Color Tint(ShopItemDef it) { return Tints[Shelf(it)]; }
+
         public static DrawnIcon Icon(ShopItemDef it, string cls)
         {
-            var icon = new DrawnIcon(Glyph(it), Tints[Shelf(it)]);
+            var icon = new DrawnIcon(Glyph(it), Tint(it));
             icon.AddToClassList(cls);
             return icon;
         }
@@ -159,6 +162,7 @@ namespace AgeOfVillages.View
             cost = new PriceTag();
             words.Add(cost);
             whole = HudArt.Text("", "shop-page__who", words);
+            head.Add(WikiPage.Ask("item:" + item.id));
             HudArt.Text(string.Join("\n", ShopPanel.EffectLines(item)), "shop-page__stats", page, "shop-page-stats");
             who = HudArt.Text("", "shop-page__who", page, "shop-page-who");
             make = new Button(() => craft(picked)) { name = "shop-make", focusable = false, text = "Make one" };
@@ -203,6 +207,11 @@ namespace AgeOfVillages.View
         }
 
         // An item under the pointer: its name with its job, then what it gives.
-        static CardInfo Words(ShopItemDef it) { return PanelKit.Words(it.Label, Glyph(it), ShopPanel.EffectLines(it).ToArray()); }
+        static CardInfo Words(ShopItemDef it)
+        {
+            var c = PanelKit.Words(it.Label, Glyph(it), ShopPanel.EffectLines(it).ToArray());
+            c.Wiki = "item:" + it.id;
+            return c;
+        }
     }
 }

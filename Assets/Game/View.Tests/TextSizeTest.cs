@@ -160,10 +160,13 @@ namespace AgeOfVillages.View.Tests
             Assert.AreEqual("Large", button.text);
             Assert.AreEqual(1, PlayerPrefs.GetInt(GameSettings.TextSizeKey), "remembered");
             Assert.AreEqual(1.12f, doc.panelSettings.scale, 0.001f, "at once");
-            end.ShowHelp("heroes");
-            yield return See("pause-help");
-            end.ShowHelp(HelpPage.Keys);
-            yield return See("pause-keys");
+            foreach (var page in new[] { "buildings", "building:saloon", "style:ironhorse", WikiBook.Keys })
+            {
+                end.ShowWiki(page);
+                yield return WikiTest.Photos();
+                yield return See("wiki-" + page.Replace(':', '-'));
+                end.CloseWiki();
+            }
             end.Resume();
             runner.Enqueue(new Resign { Player = me });
             yield return SimWait.Ticks(runner, 2);

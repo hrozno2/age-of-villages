@@ -12,7 +12,7 @@ using UnityEngine.UIElements;
 
 namespace AgeOfVillages.View.Tests
 {
-    /// <summary>The help page and the keys (<see cref="HelpPage"/>, <see cref="GameKeys"/>), with the real keyboard events.</summary>
+    /// <summary>The keys and their page in the wiki (<see cref="WikiPage"/>, <see cref="GameKeys"/>), with the real keyboard events.</summary>
     public class HelpKeysTest
     {
         readonly CoreHudTest core = new CoreHudTest();
@@ -45,7 +45,7 @@ namespace AgeOfVillages.View.Tests
             core.PutThingsBack();
         }
 
-        IEnumerator Press(Key key)
+        public IEnumerator Press(Key key)
         {
             InputSystem.QueueStateEvent(keyboard, new KeyboardState(key));
             // The Input System waits a moment for a better match when it listens for a new key.
@@ -72,13 +72,13 @@ namespace AgeOfVillages.View.Tests
 
             CoreHudTest.Click(Cap("shop"));
             Assert.AreEqual("?", Cap("shop").text);
-            yield return Press(Key.H);
-            Assert.AreEqual("H", Cap("shop").text);
+            yield return Press(Key.J);
+            Assert.AreEqual("J", Cap("shop").text);
 
             CoreHudTest.Click(Cap("board"));
-            yield return Press(Key.H);
+            yield return Press(Key.J);
             Assert.AreEqual("B", Cap("board").text, "a key does one thing");
-            StringAssert.StartsWith("The key H is taken", Note());
+            StringAssert.StartsWith("The key J is taken", Note());
             CoreHudTest.Click(Cap("board"));
             yield return Press(Key.Digit1);
             Assert.AreEqual("B", Cap("board").text, "the fixed keys stay theirs");
@@ -86,37 +86,27 @@ namespace AgeOfVillages.View.Tests
             CoreHudTest.Click(Cap("board"));
             yield return Press(Key.Escape);
             Assert.AreEqual("B", Cap("board").text);
-            Assert.IsTrue(end.MenuOpen, "that Esc only stops the waiting");
+            Assert.IsNotNull(end.Wiki, "that Esc only stops the waiting");
+            yield return Press(Key.Escape);
+            Assert.IsNull(end.Wiki);
+            Assert.IsTrue(end.MenuOpen, "back in the pause menu");
             yield return Press(Key.Escape);
             Assert.IsFalse(end.MenuOpen, "the next one goes on with the match");
 
             yield return Press(Key.G);
             Assert.IsFalse(hud.State.ShopOpen, "the old key is free");
-            yield return Press(Key.H);
+            yield return Press(Key.J);
             Assert.IsTrue(hud.State.ShopOpen);
-            Assert.IsTrue(root.Query<Label>().ToList().Any(l => l.text == "H" && HudOverlapTest.Shown(l)), "the button says so");
+            Assert.IsTrue(root.Query<Label>().ToList().Any(l => l.text == "J" && HudOverlapTest.Shown(l)), "the button says so");
 
             // As the game starts again.
             foreach (var k in GameKeys.All.Where(k => k.Action != null)) k.Action.RemoveAllBindingOverrides();
             Assert.AreEqual("G", GameKeys.Shop.Name);
             GameKeys.ReadStored();
-            Assert.AreEqual("H", GameKeys.Shop.Name, "remembered");
+            Assert.AreEqual("J", GameKeys.Shop.Name, "remembered");
             GameKeys.Reset();
             GameKeys.ReadStored();
             Assert.AreEqual("G", GameKeys.Shop.Name, "forgotten");
-        }
-
-        // The words of the help page come with names and numbers from the game's data: one that is gone would show as {this}.
-        [Test]
-        public void EveryWordOfTheHelpPageIsFilledIn()
-        {
-            var d = DefsLoader.Load();
-            foreach (var c in HelpPage.Chapters())
-            {
-                string all = string.Join(" ", c.lines.Select(l => l.name + " " + l.text).Prepend(c.text).Select(t => HelpPage.Fill(t, d)));
-                Debug.Log("[help] " + c.id + ": " + Regex.Matches(all, @"\S+").Count + " words. " + all);
-                StringAssert.DoesNotMatch(@"[{}]", all, c.id);
-            }
         }
 
         // The old game's files, which go with it, read keys of their own; the campaign's map moves with W A S D as well.

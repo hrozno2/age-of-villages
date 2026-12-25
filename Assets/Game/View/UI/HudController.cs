@@ -135,7 +135,9 @@ namespace AgeOfVillages.View
             infoOutputDetail = root.Q<Label>("info-output-detail");
             infoWorkersRow = root.Q("info-workers-row");
             infoCard = root.Q("info-card");
-            infoName = root.Q<Label>("info-name"); infoStatus = root.Q<Label>("info-status");
+            infoName = root.Q<Label>("info-name");
+            if (infoName.parent.Q("wiki-ask") == null) infoName.parent.Add(WikiPage.Ask(null)); // the selected building's page
+            infoStatus = root.Q<Label>("info-status");
             infoHp = root.Q<Label>("info-hp"); infoWorkers = root.Q<Label>("info-workers");
             infoOutputKey = root.Q<Label>("info-output-key"); infoOutput = root.Q<Label>("info-output");
             infoPower = root.Q<Label>("info-power"); infoModifiers = root.Q<Label>("info-modifiers");

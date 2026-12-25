@@ -444,7 +444,7 @@ namespace AgeOfVillages.View
             var def = d.heroes[h.Def];
             var unit = HeroSystem.HeroUnit(s, h);
             var plan = TeamSystem.Of(s, h);
-            var c = new CardInfo { Title = def.name, IconClass = HudArt.Portrait(d, h.Def) };
+            var c = new CardInfo { Wiki = "hero:" + def.id, Title = def.name, IconClass = HudArt.Portrait(d, h.Def) };
             if (Stream.On(s)) c.Effects.Add(HudArt.RoleWords(d, h.Def)); // the core screen's squares show no role
             c.Effects.Add(HeroNames.Lane(s.Map, h.Lane, plan != null && plan.Roams) + ", level " + h.Level);
             c.Effects.Add(HeroPanel.Intent(h) + (unit != null ? ", " + unit.Hp + " of " + unit.MaxHp + " health" : ""));

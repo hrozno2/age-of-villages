@@ -1,64 +1,210 @@
 {
-  "chapters": [
+  "categories": [
+    { "id": "start", "icon": "star", "name": "Start here", "text": "Orange is you. Blue is the enemy." },
+    { "id": "buildings", "icon": "house", "name": "Buildings", "text": "" },
+    { "id": "soldiers", "icon": "icon-c-mil", "name": "Soldiers", "text": "Soldier buildings send them by themselves. You only pick the trail." },
+    { "id": "heroes", "icon": "icon-p-marshal", "name": "Heroes", "text": "Your heroes fight on their own. You give them no orders." },
+    { "id": "items", "icon": "spurs", "name": "Items", "text": "The Hero Shop makes them by itself. Press {key:shop} and click an item to have it made next. Your play style decides which big items the shop sells." },
+    { "id": "styles", "icon": "gunworks", "name": "Play styles", "text": "You choose one of three once {setup} buildings stand. You choose once more at Town Hall level {town}, and again at level {boomtown}." },
+    { "id": "peoples", "icon": "icon-i-people", "name": "Peoples", "text": "You pick your people before a match. Each has one rule of its own." },
+    { "id": "defence", "icon": "watchtower", "name": "Towers and defence", "text": "" },
+    { "id": "trails", "icon": "icon-i-tower", "name": "Trails and winning", "text": "" },
+    { "id": "keys", "icon": "board", "name": "Keys", "text": "" }
+  ],
+  "pages": [
     {
-      "id": "win",
-      "title": "How you win",
-      "text": "{objective} Your soldiers walk the trails and your heroes fight on their own: you build the town behind them. When one of their towers falls, your soldiers for that trail start closer to the fight."
+      "id": "win", "category": "start", "icon": "star", "name": "How you win", "brief": "Burn their Town Hall",
+      "text": "{objective} Your soldiers walk the trails and your heroes fight on their own. You build the town behind them. Orange is you, blue is the enemy.",
+      "links": ["towers", "noon", "forward", "town"]
     },
     {
-      "id": "town",
-      "title": "Your town",
-      "text": "Click a building on the bar, then the ground: your builder puts it up. Some buildings help each other when they touch: look for the gold tiles. A bigger Town Hall means more ground and higher levels.",
+      "id": "town", "category": "start", "icon": "homestead", "name": "Your first town", "brief": "The first {start} buildings",
+      "text": "Click a building on the bar, then the ground: your builder puts it up. Build one of each of these first. More buildings open after that.",
       "lines": [
-        { "icon": "homestead", "name": "{building:homestead}", "text": "Food for your people." },
-        { "icon": "lumbercamp", "name": "{building:lumbercamp}", "text": "Wood for new buildings." },
-        { "icon": "mine", "name": "{building:mine}", "text": "Gold for soldier buildings and upgrades." },
-        { "icon": "house", "name": "{building:house}", "text": "Room for more people. They work in your buildings." }
-      ]
+        { "icon": "homestead", "name": "{building:homestead}", "text": "{does:homestead}" },
+        { "icon": "lumbercamp", "name": "{building:lumbercamp}", "text": "{does:lumbercamp}" },
+        { "icon": "mine", "name": "{building:mine}", "text": "{does:mine}" },
+        { "icon": "house", "name": "{building:house}", "text": "{does:house}" },
+        { "icon": "sheriff", "name": "{building:sheriff}", "text": "{does:sheriff}" }
+      ],
+      "links": ["people", "trails-three", "building:townhall"]
     },
     {
-      "id": "trails",
-      "title": "Trails and soldiers",
-      "text": "Every soldier building sends soldiers by itself. The buttons at the bottom right say down which trail. Press {key:board} to see them all in one window.",
+      "id": "people", "category": "start", "icon": "house", "name": "People and food", "brief": "How to get more people",
+      "text": "New people come by themselves while two things are true: there is room, and there is food.",
       "lines": [
-        { "icon": "sheriff", "name": "{building:sheriff}", "text": "{kind:deputy}" },
-        { "icon": "range", "name": "{building:range}", "text": "{kind:gunslinger}" },
-        { "icon": "stable", "name": "{building:stable}", "text": "{kind:rider}" },
-        { "icon": "teslaworkshop", "name": "{building:teslaworkshop}", "text": "{kind:sparker}" }
-      ]
+        { "icon": "house", "name": "Room", "text": "Build Houses. Each has room for {housing:house} people, and every House brings them faster." },
+        { "icon": "homestead", "name": "Food", "text": "Each person eats {eat} food a minute. When the food is gone, people leave. Build another Homestead." },
+        { "icon": "workers", "name": "Work", "text": "They go to work by themselves. A building without workers does nothing." }
+      ],
+      "links": ["building:house", "building:homestead", "building:saloon"]
     },
     {
-      "id": "heroes",
-      "title": "Your heroes and the shop",
-      "text": "{tip:heroes} The shop makes gear by itself; press {key:shop} and click an item to have it made next. A fallen hero comes back after a while."
-    },
-    {
-      "id": "style",
-      "title": "Your play style",
-      "text": "{tip:welcome} You choose once more at Town Hall level {town} and {boomtown}. Every {pointevery} buildings (not Houses) give a point, and {perkcost} points buy a small bonus. The Humans have these three:",
+      "id": "trails-three", "category": "start", "icon": "sheriff", "name": "Soldiers and trails", "brief": "Where they go, why they stop",
+      "text": "Three trails lead to the enemy town. Every soldier building sends soldiers by itself. The buttons at the bottom right say down which trail.",
       "lines": [
-        { "icon": "gunworks", "name": "{style:ironhorse}" },
-        { "icon": "stable", "name": "{style:openrange}" },
-        { "icon": "tonicshop", "name": "{style:medicineshow}" }
-      ]
+        { "name": "Why did my soldiers stop?" },
+        { "icon": "icon-i-clock", "name": "Before minute {gates}", "text": "Nobody marches yet. Use the time to build your town." },
+        { "icon": "icon-i-tower", "name": "An enemy tower", "text": "They stay and fight until it falls. Send more soldiers down the same trail." },
+        { "icon": "workers", "name": "No workers", "text": "A soldier building without workers sends nobody. Build Houses." },
+        { "icon": "icon-c-mil", "name": "Enough soldiers", "text": "A town has about {perbuilding} soldiers alive for each soldier building. When some fall, new ones come. For more, build another soldier building." }
+      ],
+      "links": ["soldiers", "forward", "beside"]
     },
     {
-      "id": "peoples",
-      "title": "The six peoples",
-      "text": "You pick your people before a match. Each has one rule of its own."
+      "id": "shop", "category": "start", "icon": "spurs", "name": "Heroes and the shop", "brief": "Items for your heroes",
+      "text": "Your heroes fight on their own. You help them with soldiers on their trail and with items. The Hero Shop makes items by itself; press {key:shop} and click one to have it made next. A fallen hero comes back after a while.",
+      "links": ["heroes", "items", "camps"]
     },
     {
-      "id": "noon",
-      "title": "High noon and Sundown",
+      "id": "round", "category": "start", "icon": "plan", "name": "What do I do now?", "brief": "Four things to look at",
+      "text": "When you do not know what to do next, look at these four, one after the other.",
+      "lines": [
+        { "icon": "house", "name": "Is the town full?", "text": "Build a House. Is the food running low? Build a Homestead." },
+        { "icon": "sheriff", "name": "Is there wood and gold?", "text": "Build another soldier building, or press {key:board} and make the ones you have better." },
+        { "icon": "icon-i-alert", "name": "Is a tower in trouble?", "text": "Send soldiers down that trail." },
+        { "icon": "icon-i-hall", "name": "Is all of that done?", "text": "Make the Town Hall bigger. It opens new buildings." }
+      ],
+      "links": ["townboard", "building:townhall", "styles"]
+    },
+    {
+      "id": "townboard", "category": "defence", "icon": "board", "name": "Town board", "brief": "Make towers and soldiers stronger",
+      "text": "Press {key:board}. Here you pay to make your soldier buildings, your towers and the Town Wall stronger. A building can reach level {boomtown}, but never a higher level than your Town Hall.",
+      "use": "Each level of a soldier building makes its soldiers {levelpercent}% stronger. The Upgrades page is for your towers and the wall. The town works on one upgrade at a time.",
+      "links": ["building:townhall", "building:smithy", "building:watchtower"]
+    },
+    {
+      "id": "helps", "category": "buildings", "group": "Helps others", "icon": "saloon", "name": "Who helps whom", "brief": "Buildings that belong together",
+      "text": "These buildings help each other when they stand side by side. Pick one of them and look for the gold tiles.",
+      "links": ["building:saloon", "building:smithy", "building:depot"]
+    },
+    {
+      "id": "building:townhall", "category": "buildings", "group": "Makes food, wood, gold and room", "icon": "icon-i-hall", "name": "Town Hall", "brief": "Lose it and you lose",
+      "text": "The heart of your town. When it burns, you have lost. A bigger one gives more ground to build on, opens new buildings and lets every building reach a higher level.",
+      "use": "Click it, or press {key:board}, to make it bigger. Do it when wood and gold pile up. Every new level also gives you one more play style choice.",
+      "links": ["townboard", "styles", "win"]
+    },
+    {
+      "id": "building:saloon",
+      "plan": { "friends": ["house", "house", "house"], "good": "Houses right beside it.", "bad": "No House beside it." }
+    },
+    {
+      "id": "building:smithy",
+      "plan": { "friends": ["sheriff", "range"], "good": "Soldier buildings right beside it.", "bad": "Nobody beside it." }
+    },
+    {
+      "id": "building:depot",
+      "plan": { "friends": ["lumbercamp", "mine"], "good": "Camps beside it, far from the Town Hall.", "bad": "No camp near it." }
+    },
+    {
+      "id": "building:outertower", "category": "defence", "icon": "icon-i-tower", "name": "Outer tower", "brief": "The first tower on a trail",
+      "text": "Each trail has one on your side. It shoots every enemy that comes close. It must fall before the enemy can really hurt the tower behind it.",
+      "use": "You cannot build a new one. Keep soldiers on its trail, and make it stronger on the Town board.",
+      "links": ["townboard", "towers", "building:innertower"]
+    },
+    {
+      "id": "building:innertower", "category": "defence", "icon": "icon-i-tower", "name": "Inner tower", "brief": "The last tower before your town",
+      "text": "While your inner tower stands on every trail, your Town Hall is well protected. When one falls, the way to the Town Hall is open.",
+      "use": "You cannot build a new one. When the outer tower of a trail has fallen, send soldiers there first.",
+      "links": ["townboard", "towers", "building:outertower"]
+    },
+    {
+      "id": "building:gatlingtower", "category": "defence", "icon": "gatlingtower", "name": "Gatling tower", "brief": "Good against crowds",
+      "text": "Shoots very fast. It hits soldiers harder and heroes less.",
+      "use": "Click a Watchtower and turn it into this one. Good where many soldiers come.",
+      "links": ["building:watchtower", "building:sharpshootertower", "townboard"]
+    },
+    {
+      "id": "building:sharpshootertower", "category": "defence", "icon": "sharpshootertower", "name": "Sharpshooter tower", "brief": "Good against heroes",
+      "text": "Shoots very far and aims at heroes first. It hits heroes much harder and soldiers less.",
+      "use": "Click a Watchtower and turn it into this one. Good where enemy heroes come.",
+      "links": ["building:watchtower", "building:gatlingtower", "townboard"]
+    },
+    {
+      "id": "building:wall", "category": "buildings", "group": "Defends", "icon": "wall", "name": "Town Wall", "brief": "Keeps enemies out",
+      "text": "One wall round the whole town, with gates on the trails. While it stands, your Town Hall and your inner towers take less damage.",
+      "use": "Buy it on the build bar with one click. Make it stronger before High Noon: from then on it wears down.",
+      "links": ["noon", "townboard", "building:watchtower"]
+    },
+    {
+      "id": "towers", "category": "trails", "icon": "icon-i-tower", "name": "Towers fall in order", "brief": "Outer, inner, then the Town Hall",
+      "text": "Each trail has an outer and an inner tower on each side. The towers behind the first one take very little damage while it stands. When one inner tower is down, the Town Hall is open.",
+      "use": "Pick one trail and break through there. A tower that falls also gives you {bounty} gold.",
+      "links": ["building:outertower", "building:innertower", "forward"]
+    },
+    {
+      "id": "beside", "category": "trails", "icon": "icon-p-marshal", "name": "Soldiers beside a hero", "brief": "They hit harder",
+      "text": "Soldiers near one of your heroes hit {captain}% harder. When the hero falls, that is over until the hero is back.",
+      "use": "Look which trail your heroes are on and send your soldiers there too.",
+      "links": ["heroes", "trails-three"]
+    },
+    {
+      "id": "noon", "category": "trails", "icon": "icon-i-sun", "name": "High Noon and Sundown", "brief": "How a long match ends",
       "text": "Point at the clock at the top: it says what comes next, and when.",
       "lines": [
-        { "icon": "icon-i-sun", "name": "High noon, minute {noon}", "text": "From now on, every {noonstep} seconds all soldiers hit {noondamage}% harder and march {noonspeed}% faster (at most {noonmost}%), and the shields of towers get weaker." },
+        { "icon": "icon-i-sun", "name": "High Noon, minute {noon}", "text": "From now on, every {noonstep} seconds all soldiers hit {noondamage}% harder and march {noonspeed}% faster (at most {noonmost}%). Towers that stand behind another one get weaker." },
         { "icon": "icon-i-clock", "name": "Sundown, minute {sundown}", "text": "The match ends. The side whose towers and Town Hall have more health left wins." }
-      ]
+      ],
+      "links": ["win", "building:wall"]
     },
     {
-      "id": "keys",
-      "title": "Keys and mouse"
-    }
+      "id": "forward", "category": "trails", "icon": "icon-i-camp", "name": "Your start moves forward", "brief": "Every fallen tower helps",
+      "text": "When one of their towers falls, that spot is yours. Your soldiers for that trail start there and not at home, so they are at the front much sooner.",
+      "use": "Keep soldiers on the spot. You lose it while more of their soldiers than yours stand on it.",
+      "links": ["towers", "trails-three"]
+    },
+    {
+      "id": "camps", "category": "trails", "icon": "icon-i-camp", "name": "Wild camps", "brief": "Animals between the trails",
+      "text": "Coyotes, grizzlies and other wild animals live between the trails. Your heroes hunt them by themselves. It makes them stronger and earns them gold for items.",
+      "links": ["heroes", "items"]
+    },
+
+    { "id": "hero:marshal", "text": "Shoots fast at several enemies at once." },
+    { "id": "hero:preacher", "text": "Stays behind the others, heals them and burns enemy soldiers with light." },
+    { "id": "hero:tinkerer", "text": "His lightning jumps from one enemy to the next." },
+    { "id": "hero:prospector", "text": "Walks in front, takes the hits and stuns enemies with dynamite." },
+    { "id": "hero:outlaw", "text": "Comes from the side and strikes heroes who stand alone." },
+    { "id": "hero:wrangler", "text": "Pulls an enemy out of the crowd with a lasso." },
+    { "id": "hero:sapper", "text": "Blows up towers and buries charges on the trail." },
+    { "id": "hero:sawbones", "text": "Patches up hurt friends in the middle of a fight." }
+  ],
+  "soldiers": [
+    { "id": "deputy", "strong": "Holding a trail in front of shooters", "weak": "Crowds of Gunslingers, Airships" },
+    { "id": "gunslinger", "strong": "Deputies and Airships", "weak": "Riders" },
+    { "id": "rider", "strong": "Shooters and healers", "weak": "Tough soldiers and towers" },
+    { "id": "sparker", "strong": "Crowds, Airships", "weak": "Riders" },
+    { "id": "medic", "strong": "Keeping others alive", "weak": "Riders; alone it wins no fight" },
+    { "id": "hawker", "strong": "Seeing what comes", "weak": "Any fight" },
+    { "id": "ironwagon", "strong": "Towers and soldiers up close", "weak": "Magic, and it is slow" },
+    { "id": "airship", "strong": "Deputies, Riders and Brawlers: they cannot hit it", "weak": "Gunslingers, Sparkers and towers" },
+    { "id": "ammomule", "strong": "Heroes beside it", "weak": "Any fight" },
+    { "id": "tonicseller", "strong": "Heroes beside it", "weak": "Any fight" },
+    { "id": "gatlingwagon", "strong": "Crowds of weak soldiers", "weak": "Field Cannons and Long Rifles: they shoot farther" },
+    { "id": "fieldcannon", "strong": "Towers, walls and crowds", "weak": "Riders, and it is slow" },
+    { "id": "preacher", "strong": "Turning enemy soldiers to your side", "weak": "Any fight: keep it behind others" },
+    { "id": "brawler", "strong": "Crowds up close", "weak": "Shooters and Airships" },
+    { "id": "longrifle", "strong": "Slow and tough soldiers", "weak": "Riders" },
+    { "id": "grizzly", "strong": "Walking in front", "weak": "Shooters" },
+    { "id": "coyote", "strong": "Shooters, before they get many shots", "weak": "Tough soldiers and towers" }
+  ],
+  "words": [
+    { "word": "wood", "page": "building:lumbercamp" }, { "word": "tree", "page": "building:lumbercamp" },
+    { "word": "gold", "page": "building:mine" }, { "word": "money", "page": "building:mine" },
+    { "word": "food", "page": "building:homestead" }, { "word": "farm", "page": "building:homestead" }, { "word": "hungry", "page": "people" },
+    { "word": "people", "page": "people" }, { "word": "population", "page": "people" }, { "word": "workers", "page": "people" },
+    { "word": "home", "page": "building:house" },
+    { "word": "barracks", "page": "building:sheriff" }, { "word": "horses", "page": "building:stable" }, { "word": "archers", "page": "building:range" },
+    { "word": "cannon", "page": "building:foundry" }, { "word": "magic", "page": "building:teslaworkshop" },
+    { "word": "trade", "page": "building:market" }, { "word": "sell", "page": "building:market" }, { "word": "buy", "page": "building:market" },
+    { "word": "level", "page": "townboard" }, { "word": "upgrade", "page": "townboard" }, { "word": "stronger", "page": "townboard" }, { "word": "research", "page": "townboard" },
+    { "word": "heal", "page": "building:bathhouse" }, { "word": "blacksmith", "page": "building:smithy" }, { "word": "synergy", "page": "helps" }, { "word": "bonus", "page": "helps" },
+    { "word": "minions", "page": "soldiers" }, { "word": "troops", "page": "soldiers" }, { "word": "units", "page": "soldiers" }, { "word": "army", "page": "soldiers" },
+    { "word": "stop", "page": "trails-three" }, { "word": "stuck", "page": "trails-three" }, { "word": "lane", "page": "trails-three" }, { "word": "road", "page": "trails-three" },
+    { "word": "gear", "page": "items" }, { "word": "weapons", "page": "items" }, { "word": "shop", "page": "shop" },
+    { "word": "win", "page": "win" }, { "word": "lose", "page": "win" }, { "word": "goal", "page": "win" },
+    { "word": "jungle", "page": "camps" }, { "word": "monsters", "page": "camps" }, { "word": "animals", "page": "camps" },
+    { "word": "castle", "page": "building:townhall" }, { "word": "base", "page": "building:townhall" },
+    { "word": "race", "page": "peoples" }, { "word": "faction", "page": "peoples" }, { "word": "strategy", "page": "styles" }, { "word": "controls", "page": "keys" },
+    { "word": "help", "page": "round" }, { "word": "start", "page": "town" }
   ]
 }
