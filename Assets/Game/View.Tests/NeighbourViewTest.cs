@@ -168,6 +168,7 @@ namespace AgeOfVillages.View.Tests
             yield return CoreHudTest.Shot(doc, "neighbours-7-hover", 1366, 768);
             HoverCard.Hide();
             placement.Select(0);
+            s.Tick += StreamPace.TicksToOpen(s, d); // soldiers come once the gates are open
             var armed = Sim.Stream.Field(s, d, range, 1, DefIndex.Unit(d, "gunslinger"));
             Assert.AreNotEqual(0, armed.Gifts);
             yield return SimWait.Ticks(runner, 3);

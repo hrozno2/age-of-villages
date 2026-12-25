@@ -68,7 +68,7 @@ namespace AgeOfVillages.View.Tests
 
         IEnumerator Both(string name) { yield return CoreHudTest.Shot(doc, name, 1366, 768); yield return CoreHudTest.Shot(doc, name, 1920, 1080); }
 
-        List<string> Shown() { return d.buildings.Select(b => b.id).Where(id => HudOverlapTest.Shown(hud.Root.Q("build-" + id))).ToList(); }
+        List<string> Shown() { return d.buildings.Select(b => b.id).Where(id => hud.Root.Q("build-" + id) != null && HudOverlapTest.Shown(hud.Root.Q("build-" + id))).ToList(); }
 
         [UnityTest, Timeout(500000)]
         public IEnumerator TheBarGrowsWithTheTown()
@@ -82,7 +82,7 @@ namespace AgeOfVillages.View.Tests
                 runner.DebugFastForward(minutes[k] * 600 - s.Tick);
                 runner.DebugBotPlaysHuman = false;
                 Assert.AreEqual(Winner.None, s.Winner);
-                if (k >= 3) s.Tech.Players[me].HallTier = Mathf.Max(s.Tech.Players[me].HallTier, k - 1);
+                s.Tech.Players[me].HallTier = Mathf.Max(1, k - 1); // the plan's town, whatever the computer bought
                 BuildBoardHud.SetOpen(false);
                 yield return SimWait.Ticks(runner, 3);
                 var all = new List<string>();
@@ -137,10 +137,13 @@ namespace AgeOfVillages.View.Tests
         {
             yield return Start("human");
             s.Players[me].Wood = s.Players[me].Gold = 5000000;
+            yield return PointAt(new Vector2(700f, 400f));
+            yield return Frames(40);
             yield return CoreHudTest.Shot(doc, "arrive-placing-0-before", 1366, 768);
             int house = DefIndex.Building(d, "house");
             placement.Begin(house);
-            yield return PointAt(new Vector2(500f, 40f));
+            var over = hud.Root.Q("build-house").worldBound.center * (768f / hud.Root.worldBound.height);
+            yield return PointAt(new Vector2(over.x, 768f - over.y));
             var words = hud.Root.Q<Label>("placement-reason");
             Assert.IsTrue(HudOverlapTest.Shown(words), "at once, still over the bar");
             Assert.AreEqual(PlacingText.Hint, words.text);
