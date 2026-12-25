@@ -3394,7 +3394,7 @@
               {"id": "glasscarriage", "name": "Glass Carriage", "text": "An iron wagon rides with every other squad.", "escort": "ironwagon", "escortEvery": 2},
               {"id": "lightkeepers", "name": "Light Keepers", "text": "A preacher walks with every other squad and turns enemy soldiers.", "escort": "preacher", "escortEvery": 2}
             ]},
-          {"id": "walkinglight", "name": "Jumping Soldiers", "race": "ancient_elf", "text": "Soldiers from buildings that stand close together jump the last 3 tiles to their enemy. Opens hawkers and ammo mules. Your heroes move and shoot faster.", "look": "lanternarch", "card": "fasthorses", "itemList": "speed", "buildings": ["hawkhouse", "cartridgeworks"], "jumpTiles": 3,
+          {"id": "walkinglight", "name": "Jumping Soldiers", "race": "ancient_elf", "text": "Soldiers from buildings that stand close together jump the last 3 tiles to their enemy. Opens hawkers and ammo mules. Your heroes move and shoot faster.", "look": "lanternarch", "card": "fasthorses", "itemList": "speed", "buildings": ["hawkhouse", "cartridgeworks"], "early": ["stable"], "jumpTiles": 3,
             "forWhom": "Harder", "strong": "shooters, who cannot keep you away", "weak": "soldiers from a building that stands alone cannot jump", "firstBuild": ["Stable close to your Sheriff's Office", "Smithy between them", "Hawk House close by"],
             "town": [
               {"id": "lamplitroad", "name": "Lamplit Road", "text": "Your soldiers march a third faster.", "marchPercent": 33},
