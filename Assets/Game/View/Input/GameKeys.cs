@@ -30,7 +30,7 @@ namespace AgeOfVillages.View
         const string Keyboards = "<Keyboard>/", Pref = "key.";
 
         public static readonly List<GameKey> All = new List<GameKey>();
-        public static readonly GameKey Hero, Follow, Watch, Demolish, Board, Shop, Stats, Score, Bar, Speed, Save, Load, Mute, Quieter, Louder;
+        public static readonly GameKey Hero, Follow, Watch, Demolish, Groups, Board, Shop, Stats, Score, Bar, Speed, Save, Load, Mute, Quieter, Louder;
         static readonly InputActionMap map = new InputActionMap("Keys");
         static InputActionRebindingExtensions.RebindingOperation listening;
         static int heard; // the frame in which the last wait ended
@@ -71,6 +71,8 @@ namespace AgeOfVillages.View
             group = "Trails";
             Fixed(group, "Trail buttons", "Click one at the bottom right: all your soldiers go there.");
             Fixed(group, "A building's card", "Click a trail on it: only this building's soldiers go there.");
+
+            Groups = Key(group, "groups", "n", "Soldiers set off in groups, or nonstop.");
 
             group = "Windows";
             Fixed(group, "Esc", "Close what is open, or skip a film. With nothing open: pause.", "escape");

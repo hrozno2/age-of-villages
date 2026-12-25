@@ -28,6 +28,8 @@ namespace AgeOfVillages.Sim.Tests
             public string Set;
             /// <summary>Peoples round: each seat's race id (BAL_RACES=orc,human); null: no races, as before. BAL_SWAP swaps them on odd seeds, as the levels.</summary>
             public string[] Races;
+            /// <summary>The core game: whether each seat's soldiers go in groups (BAL_GROUPS=1,0); null: as the computer likes. BAL_SWAP swaps them on odd seeds, as the levels.</summary>
+            public string[] Groups;
             /// <summary>The Sheriff's Hand (BAL_HAND=1): the four powers on both seats; off: as before.</summary>
             public bool Hand;
             /// <summary>House rules (BAL_RULES=stream), as in <see cref="MatchSetup.HouseRules"/>.</summary>
@@ -75,6 +77,9 @@ namespace AgeOfVillages.Sim.Tests
             // Peoples round: per seat, the Ruckus meter's peak and roars, slings thrown, Depots standing at the end, freights called.
             /// <summary>Per seat: the people, the build picked on the build board, and what the core game's peoples did.</summary>
             public string[] Race = { "human", "human" }, Build = { "none", "none" };
+            /// <summary>Per seat: groups or not, soldiers sent, and those that fell with an enemy hero's gun on them.</summary>
+            public bool[] Groups = new bool[2];
+            public int[] Sent = new int[2], ToHeroes = new int[2];
             /// <summary>Good neighbours that help each other at the end (see StreamNeighbours).</summary>
             public int[] Links = new int[2];
             public int[] Blown = new int[2], GrovesPlanted = new int[2], GrovesFelled = new int[2], GroveHealed = new int[2];
@@ -118,6 +123,8 @@ namespace AgeOfVillages.Sim.Tests
             if (layout != null) s.Layout = (MapLayout)Enum.Parse(typeof(MapLayout), layout);
             var races = EnvS("BAL_RACES");
             if (races != null) s.Races = races.Split(',');
+            var groups = EnvS("BAL_GROUPS");
+            if (groups != null) s.Groups = groups.Split(',');
             return s;
         }
 
@@ -260,6 +267,7 @@ namespace AgeOfVillages.Sim.Tests
             r.Levels[0] = level0 ?? "normal"; r.Levels[1] = level1 ?? "normal";
             var races = spec.Races != null && spec.Swap && seed % 2 == 1 ? new[] { spec.Races[1], spec.Races[0] } : spec.Races;
             if (races != null) r.Race = races;
+            var groups = spec.Groups != null && spec.Swap && seed % 2 == 1 ? new[] { spec.Groups[1], spec.Groups[0] } : spec.Groups;
             try
             {
                 var defs = SoakHarness.Defs();
@@ -273,11 +281,15 @@ namespace AgeOfVillages.Sim.Tests
                 int handSeen = 0;
                 var did = new[] { new List<string>(), new List<string>() };
                 var buffer = new List<Command>();
+                var soldiers = new Dictionary<int, int>(); // living soldiers' towns by id
                 while (s.Winner == Winner.None && s.Tick < spec.MaxTicks)
                 {
                     if (s.Tick % MatchSession.BotThinkInterval == 0)
                         foreach (var bot in bots) { buffer.Clear(); bot.Think(m, buffer); foreach (var c in buffer) { m.Enqueue(c); if (Stream.On(s)) Note(r, s, m.Defs, c, did); } }
+                    for (int p = 0; p < 2 && groups != null && s.Tick == 0; p++) m.Enqueue(new SetGroups { Player = p, On = groups[p] == "1" });
                     m.Tick();
+                    foreach (var u in s.Units) if (!u.IsHero && (u.Owner == 0 || u.Owner == 1)) { if (!soldiers.ContainsKey(u.Id)) r.Sent[u.Owner]++; soldiers[u.Id] = u.Owner; }
+                    foreach (var u in s.Units) if (u.IsHero && soldiers.TryGetValue(u.TargetEntityId, out int town) && !s.Units.Exists(x => x.Id == u.TargetEntityId)) { r.ToHeroes[town]++; soldiers.Remove(u.TargetEntityId); }
                     if (r.FirstFight < 0 && s.Tick % 10 == 0 && Met(s)) r.FirstFight = s.Tick;
                     if (spec.Trace) Count(r, s, m.Defs);
                     if (spec.Trace && s.Tick % 600 == 0) TraceLine(r, s, m.Defs, did);
@@ -320,7 +332,7 @@ namespace AgeOfVillages.Sim.Tests
                 foreach (var l in StreamNeighbours.Links(s, m.Defs)) if (l.Works && s.Buildings.Find(b => b.Id == l.A) is Building a) r.Links[a.Owner]++;
                 for (int p = 0; p < 2; p++)
                 {
-                    r.Picks[p] = PicksOf(s, m.Defs, p); r.TowersLeft[p] = Towers(s, m.Defs, p); r.HallLeft[p] = HallPercent(s, m.Defs, p);
+                    r.Picks[p] = PicksOf(s, m.Defs, p); r.TowersLeft[p] = Towers(s, m.Defs, p); r.HallLeft[p] = HallPercent(s, m.Defs, p); r.Groups[p] = StreamGroups.On(s, p);
                     if (s.Tick - r.LastChoice[p] > r.Quiet[p]) { r.Quiet[p] = s.Tick - r.LastChoice[p]; r.QuietAt[p] = r.LastChoice[p]; }
                 }
                 if (spec.Trace) TraceLine(r, s, m.Defs, did);
@@ -561,6 +573,10 @@ namespace AgeOfVillages.Sim.Tests
                         .Append(", health given back ").Append(Mean(r => r.GroveHealed)).Append("; Depots ").Append(Mean(r => r.Depots)).Append(", freights ").Append(Mean(r => r.Freights))
                         .Append("; galleries, sparks or bargains used ").Append(Mean(r => r.RaceUses)).Append(", mouths razed ").Append(Mean(r => r.Razed)).Append(" |\n");
                 }
+            if (Stream.Id == spec.Rules)
+                foreach (var g in sides.GroupBy(x => x.r.Groups[x.p]).OrderBy(g => g.Key))
+                    sb.Append(g.Key ? "| in groups" : "| nonstop").Append(": sides, won; soldiers sent and lost to heroes a match | ").Append(g.Count()).Append(", ").Append(g.Count(x => x.r.WinnerSide == x.p)).Append("; ")
+                        .Append(g.Sum(x => x.r.Sent[x.p]) / g.Count()).Append(", ").Append(g.Sum(x => x.r.ToHeroes[x.p]) / g.Count()).Append(" |\n");
             foreach (var g in sides.Where(x => x.r.Build[x.p] != "none").GroupBy(x => x.r.Race[x.p] + " " + x.r.Build[x.p]).OrderBy(g => g.Key, StringComparer.Ordinal))
                 sb.Append("| build ").Append(g.Key).Append(": sides, won | ").Append(g.Count()).Append(", ").Append(Pct(g.Count(x => x.r.WinnerSide == x.p), g.Count()).Trim()).Append(" |\n");
             if (ok.Any(r => r.Felled > 0))

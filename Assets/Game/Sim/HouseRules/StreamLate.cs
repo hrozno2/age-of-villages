@@ -66,8 +66,9 @@ namespace AgeOfVillages.Sim
         /// <summary>A flying soldier's step: straight on to its target until in range, else on along its trail; nothing on the ground stops it.</summary>
         internal static void Fly(MatchState s, GameDefs d, Unit u, UnitDef def, Vec2i aim, bool hasTarget)
         {
-            int range = hasTarget ? def.range : 0;
-            var to = hasTarget ? aim : HeroRoute.LanePoint(s, d, u.Owner, u.Lane, u.Pos, null);
+            bool waits = StreamGroups.Place(s, u, out var at);
+            int range = hasTarget ? def.range : waits ? StreamGroups.Hold : 0;
+            var to = hasTarget ? aim : waits ? StreamGroups.Spot(u, at) : HeroRoute.LanePoint(s, d, u.Owner, u.Lane, u.Pos, null);
             long dx = to.X - u.Pos.X, dy = to.Y - u.Pos.Y;
             long dist = MovementSystem.CeilSqrt(dx * dx + dy * dy);
             long step = Math.Min(def.speed, dist - range);

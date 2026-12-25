@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using AgeOfVillages.Sim;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
 
 namespace AgeOfVillages.View
@@ -8,7 +9,7 @@ namespace AgeOfVillages.View
     /// <summary>
     /// The core game's orders for many buildings at once (see <see cref="StreamOrders"/>): an always-on block at the right
     /// end of the bottom bar that sets the trail of every soldier building (North, Middle, South, All 3), each button with
-    /// how many soldiers walk there, and says under them what that does; the box dragged over the map while it is being drawn; and, with several
+    /// how many soldiers walk there, and says under them what that does; whether they set off in groups or nonstop (<see cref="StreamGroups"/>); the box dragged over the map while it is being drawn; and, with several
     /// buildings selected (a double click, a box), a group card over the building card: how many, one trail for them
     /// all, and every next level the stock pays for, cheapest first. Hidden in every other match.
     /// </summary>
@@ -23,6 +24,8 @@ namespace AgeOfVillages.View
         readonly List<Button> stripLanes = new List<Button>(), groupLanes = new List<Button>();
         readonly Label[] stripCounts = new Label[4];
         readonly int[] shownCounts = new int[4];
+        Button groups, nonstop;
+        int shownLeft; // seconds to the next group; 0 while nonstop, -1 before the first look
         VisualElement groupLaneRow;
         Label groupTitle, groupKinds, levelText, levelWhy;
         Button levelAll;
@@ -46,6 +49,11 @@ namespace AgeOfVillages.View
             strip.pickingMode = PickingMode.Position;
             var head = HudArt.Box("core-trails__head", strip);
             HudArt.Text("All soldiers", "core-trails__caption", head);
+            groups = Small(head, "soldiers-groups", "", () => InGroups(true));
+            nonstop = Small(head, "soldiers-nonstop", "", () => InGroups(false));
+            foreach (var bt in new[] { groups, nonstop }) { bt.AddToClassList("core-trails__lane"); bt.AddToClassList("core-trails__pace"); bt.style.paddingLeft = bt.style.paddingRight = 2; }
+            nonstop.tooltip = "Every soldier walks straight on to the enemy, and whoever waits now sets off at once";
+            shownLeft = -1;
             var row = HudArt.Box("core-trails__lanes", strip);
             stripLanes.Clear();
             for (int l = 0; l < 4; l++)
@@ -126,6 +134,7 @@ namespace AgeOfVillages.View
             if ((buySection == null || buySection.panel == null) && group.parent != null) buySection = group.parent.Q("buy-section");
             if (buySection != null) buySection.style.display = count > 1 ? DisplayStyle.None : StyleKeyword.Null;
             if (!on) return;
+            if (GameKeys.Groups.Pressed && !(strip.panel.focusController.focusedElement is TextField)) InGroups(!StreamGroups.On(s, runner.HumanPlayer));
             if (count == shownCount && s.Tick < shownTick + RefreshTicks && s.Tick >= shownTick) return;
             shownTick = s.Tick; shownCount = count;
             var d = m.Defs;
@@ -138,6 +147,7 @@ namespace AgeOfVillages.View
             for (int l = 0; l < 3; l++) stripLanes[l].EnableInClassList("core-trails__lane--used", (used & 1 << l) != 0);
             Count(s, me);
             ShowLine(mine.Count == 0 ? -2 : shared, lanes);
+            ShowPace(s, d, me);
             if (count > 1) FillGroup(s, d, me, lanes);
         }
 
@@ -253,6 +263,27 @@ namespace AgeOfVillages.View
         public static void AllTo(MatchRunner r, int lane)
         {
             SetTrail(r, StreamOrders.SoldierBuildings(r.Match.State, r.HumanPlayer), lane);
+        }
+
+        void InGroups(bool on)
+        {
+            if (placement != null && placement.InputBlocked) return;
+            runner.Enqueue(new SetGroups { Player = runner.HumanPlayer, On = on });
+            Soon();
+        }
+
+        // Groups with the seconds to the next one, or Nonstop: the one that is on lit, the key on the other.
+        void ShowPace(MatchState s, GameDefs d, int me)
+        {
+            bool on = StreamGroups.On(s, me);
+            int left = on ? StreamGroups.SecondsLeft(s, d) : 0;
+            if (left == shownLeft) return;
+            shownLeft = left;
+            groups.Q<Label>().text = on ? "Groups " + left + " s" : "Groups (" + GameKeys.Groups.Name + ")";
+            nonstop.Q<Label>().text = on ? "Nonstop (" + GameKeys.Groups.Name + ")" : "Nonstop";
+            groups.EnableInClassList("current", on);
+            nonstop.EnableInClassList("current", !on);
+            groups.tooltip = "New soldiers wait at your foremost tower on their trail, and every " + d.houseRules.stream.groupTicks / 10 + " seconds all who wait set off together";
         }
 
         void GroupTo(int l)

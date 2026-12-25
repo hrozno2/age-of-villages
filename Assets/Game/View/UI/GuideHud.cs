@@ -280,6 +280,7 @@ namespace AgeOfVillages.View
                         if (h.Owner == me && ShopSystem.NextWanted(s, d, h, false) >= 0) { subject = shop.Id; hero = h.Index; number = s.Players[me].Gold / 1000; return true; }
                     return false;
                 case "bugle": return s.HouseRules.AllWait[me] == 0 && Pushed(s, d, me, t.amount);
+                case "groups": foreach (var u in s.Units) if (u.Owner == me && StreamGroups.Waits(s, d, u)) return true; return false;
                 case "tower":
                     for (int l = 0; l < Lanes.Count(s.Map); l++) if (Stream.FallenTowers(s, d, me, l) > 0) { lane = l; return true; }
                     return false;
@@ -302,6 +303,7 @@ namespace AgeOfVillages.View
                 case "upgrades": return ordered;
                 case "shop": return picked != 0 && picked == subject;
                 case "bugle": return s.HouseRules.AllWait[me] > 0;
+                case "groups": return !StreamGroups.On(s, me);
                 case "raid": return ordered;
                 case "neighbour": return StreamNeighbours.Links(s, d).Exists(l => StreamNeighbours.Pairs(d)[l.Pair].effect == StreamNeighbours.SoldierDamage && s.Buildings.Exists(b => b.Id == l.A && b.Owner == me));
                 default: return false;
@@ -385,6 +387,7 @@ namespace AgeOfVillages.View
             if (hero >= 0 && hero < s.Heroes.Length && s.Heroes[hero].Def >= 0 && s.Heroes[hero].Def < d.heroes.Count) heroName = d.heroes[s.Heroes[hero].Def].name;
             return GameKeys.Fill(text ?? "")
                 .Replace("{trail}", StreamActions.LaneName(lane))
+                .Replace("{group}", (r.groupTicks / 10).ToString())
                 .Replace("{building}", building)
                 .Replace("{hero}", heroName)
                 .Replace("{gold}", number.ToString())

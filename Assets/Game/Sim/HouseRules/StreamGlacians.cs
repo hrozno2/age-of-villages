@@ -157,6 +157,7 @@ namespace AgeOfVillages.Sim
             if (x == null || x.Mouth == 0 || x.OpenLeft == 0 || soldier.Lane != x.Lane || StreamLate.Flies(s, d, soldier)) return;
             if (!s.Buildings.Exists(b => b.Id == x.Mouth && b.Complete) || !s.Units.Remove(soldier)) return;
             if (x.Under.Count == 0) x.UpAt = s.Tick + Math.Max(Rules(d).warnTicks, Rules(d).travelTicks * (100 - BuildBoard.Sum(s, d, from.Owner, o => o.galleryTravelLess)) / 100);
+            soldier.Waits = false; // it comes up together with the others, and fights at once
             x.Under.Add(soldier);
         }
 

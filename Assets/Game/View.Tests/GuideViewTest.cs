@@ -202,6 +202,10 @@ namespace AgeOfVillages.View.Tests
             for (int f = 0; f < 4; f++) yield return null;
             yield return Shot(doc, "guide-trails", 1366, 768);
             CollectionAssert.AreEqual(new[] { "economy", "welcome", "trails" }, GuideHud.History.GetRange(0, 3), "the first three tips in turn");
+            Click(hud.Root.Q<Button>("guide-next"));
+            yield return Until(runner, "groups", 1500); // the first soldiers wait at the tower
+            for (int f = 0; f < 4; f++) yield return null;
+            yield return Shot(doc, "guide-groups", 1366, 768);
 
             // "Show me" on the tip about levels opens the board with its one button for all, not one building. The tips between are passed over.
             const BindingFlags inner = BindingFlags.Instance | BindingFlags.NonPublic;

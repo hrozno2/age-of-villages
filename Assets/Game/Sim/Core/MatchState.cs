@@ -243,6 +243,8 @@ namespace AgeOfVillages.Sim
         public int StunTicks;
         /// <summary>The core game: the hits that still jump to a second enemy (see StreamAncients).</summary>
         public int Sparks;
+        /// <summary>The core game: it waits for its group at the front of its trail, or is on its way there (see StreamGroups).</summary>
+        public bool Waits;
         // end stream B
         // Stream C fields
         /// <summary>A creep's max hp and damage before research (checksummed by TechSystem); 0 for a hero, and for a

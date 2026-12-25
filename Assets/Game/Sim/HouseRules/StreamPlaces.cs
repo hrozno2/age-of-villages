@@ -131,6 +131,7 @@ namespace AgeOfVillages.Sim
                 best.Owner = u.Owner;
                 best.TargetEntityId = 0;
                 best.Lane = u.Lane;
+                best.Waits = u.Waits;
                 s.HouseRules.Add(new HouseRuleEvent { Tick = s.Tick, Kind = HouseRuleEventKind.Converted, Player = u.Owner, Hero = -1, At = best.Pos });
             }
         }

@@ -30,7 +30,7 @@ namespace AgeOfVillages.Sim
                 WeatherSystem.Blow(s, d, u); // weather mechanics round: the wind pushes first, so the unit can walk back into range
                 var was = u.Pos;
                 Move(s, d, u);
-                if (Stream.On(s) && Stream.Side(s, d, u, out var aside)) TryMove(s, u, aside.X, aside.Y);
+                if (Stream.On(s) && !StreamGroups.Waits(s, d, u) && Stream.Side(s, d, u, out var aside)) TryMove(s, u, aside.X, aside.Y);
                 TrainSystem.Hold(s, d, u, was);
                 NightFreight.Hold(s, d, u, was); // content wave: Ironhorse Cut
                 MapEventSystem.Hold(s, d, u, was); // map events round
@@ -62,7 +62,7 @@ namespace AgeOfVillages.Sim
             u.Blocker = 0;
             if (u.StunTicks > 0 || StreamStats.Shut(s, d, u)) return;
             if (u.Hp <= 0) return;
-            if (StreamLate.Flies(s, d, u)) { var fa = u.Pos; bool has = u.TargetEntityId != 0 && LiveTargetPoint(s, d, u.TargetEntityId, u.Pos, out fa); StreamLate.Fly(s, d, u, UnitStats.Of(s, d, u), fa, has); return; } // the core game: airships go over walls
+            if (StreamLate.Flies(s, d, u)) { var fa = u.Pos; bool has = u.TargetEntityId != 0 && LiveTargetPoint(s, d, u.TargetEntityId, u.Pos, out fa) && !StreamGroups.Leaves(s, d, u, fa); StreamLate.Fly(s, d, u, UnitStats.Of(s, d, u), fa, has); return; } // the core game: airships go over walls
             // Soak fix: a unit caught on an enemy's building site walks off it first, whatever it was doing: one
             // standing in range of its target, or a hero holding, would otherwise stay inside for good.
             int site = s.Occupancy.BuildingAt(TileOf(u.Pos));
@@ -83,6 +83,7 @@ namespace AgeOfVillages.Sim
             var field = detour ?? (u.IsHero ? FlowField.Get(s, d, u.Owner, targetId) : LaneRoutes.Field(s, d, u.Owner, u.Lane, targetId));
             if (chase && u.TargetEntityId != 0 && LiveTargetPoint(s, d, u.TargetEntityId, u.Pos, out var aim)
                 && (!defending || Defence.InZone(s, d, u.Owner, aim) || !Defence.InZone(s, d, u.Owner, u.Pos))
+                && !StreamGroups.Leaves(s, d, u, aim) // the core game: who waits for its group stays there
                 && TerrainRules.Engage(s, u.Pos, aim, def.range)) // maps round: across water, round by the crossing
             {
                 long range = def.range;
@@ -91,6 +92,17 @@ namespace AgeOfVillages.Sim
                 return;
             }
             if (!u.IsHero && FollowHero(s, d, u, def, field)) return; // loop-town: see Formations
+            if (StreamGroups.Place(s, u, out var at))
+            {
+                // It waits for its group: near the place straight to its own spot, else on by the trail, or back when it is past it.
+                if (StreamGroups.Near(d, u.Pos, at))
+                {
+                    var spot = StreamGroups.Spot(u, at);
+                    if (Geo.DistSq(u.Pos, spot) <= (long)StreamGroups.Hold * StreamGroups.Hold) return;
+                    if (ClearApproach(s, u.Pos, spot, 0, 0)) { Chase(s, u, spot, def.speed, StreamGroups.Hold); return; }
+                }
+                if (StreamGroups.Past(field, u.Pos, at)) field = FlowField.GetPoint(s, d, u.Owner, TileOf(at));
+            }
 
             if (targetId < s.Points.Length && !Sides.Hostile(s, s.Points[targetId].Owner, u.Owner))
             {

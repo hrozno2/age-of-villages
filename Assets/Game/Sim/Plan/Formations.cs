@@ -131,7 +131,7 @@ namespace AgeOfVillages.Sim
                 for (int i = 0; i < s.Units.Count; i++)
                 {
                     var u = s.Units[i];
-                    if (u.IsHero || u.Owner != owner || u.Lane != lane || u.Hp <= 0 || u.StunTicks > 0 || u.TargetEntityId != 0) continue;
+                    if (u.IsHero || u.Owner != owner || u.Lane != lane || u.Hp <= 0 || u.StunTicks > 0 || u.TargetEntityId != 0 || u.Waits) continue;
                     if (u.Def < 0 || u.Def >= d.units.Count) continue;
                     bool melee = d.units[u.Def].range < MeleeRange;
                     if (melee != (pass == 0)) continue;

@@ -88,6 +88,9 @@ namespace AgeOfVillages.Sim
         public int campPercent, homesteadLevelPercent;
         /// <summary>Glacians, Ancient Elves and Hag Covens (see StreamDeep).</summary>
         public DeepRules deep;
+        /// <summary>Ticks between two groups, how near (milli-tiles) its place a waiting soldier fights, and whether the computer's towns send groups (see StreamGroups).</summary>
+        public int groupTicks, groupReach;
+        public bool botGroups;
     }
 
     /// <summary>A soldier building's place in the stream: the trail it sends to and the ticks until its next soldier.</summary>
@@ -181,7 +184,7 @@ namespace AgeOfVillages.Sim
             st.WallWait = new int[n];
             st.Squad = new int[n]; st.SquadAsked = new int[n];
             for (int p = 0; p < n; p++) st.Squad[p] = st.SquadAsked[p] = -1;
-            st.AllLane = new int[n]; st.AllTicks = new int[n]; st.AllWait = new int[n]; st.FreeBuilding = new int[n]; st.TrailChosen = new bool[n];
+            st.AllLane = new int[n]; st.AllTicks = new int[n]; st.AllWait = new int[n]; st.FreeBuilding = new int[n]; st.TrailChosen = new bool[n]; st.Groups = new bool[n];
             BuildBoard.Init(s);
             StreamStats.Init(s, d);
             StreamRaces.Init(s);
@@ -353,7 +356,7 @@ namespace AgeOfVillages.Sim
                 if (mark.On) b.HandSet = false; // an unstaffed shop marked Priority takes its people now
                 return true;
             }
-            if (StreamUpgrades.Apply(s, d, c) || StreamPlaces.Apply(s, d, c) || StreamSquadPath.Apply(s, d, c) || BuildBoard.Apply(s, d, c) || StreamRaces.Apply(s, d, c)) return true;
+            if (StreamUpgrades.Apply(s, d, c) || StreamPlaces.Apply(s, d, c) || StreamSquadPath.Apply(s, d, c) || BuildBoard.Apply(s, d, c) || StreamRaces.Apply(s, d, c) || StreamGroups.Apply(s, c)) return true;
             if (!(c is SendAll all)) return false;
             if (!On(s) || all.Lane < 0 || all.Lane >= Lanes.Count(s.Map) || s.HouseRules.AllWait[all.Player] > 0) return true;
             s.HouseRules.AllLane[all.Player] = all.Lane;
@@ -396,6 +399,7 @@ namespace AgeOfVillages.Sim
             StreamRaces.Step(s, d);
             BuildBoard.Step(s, d);
             StreamNeighbours.Step(s, d);
+            StreamGroups.Step(s, d);
             foreach (var post in st.Posts)
             {
                 var b = TownTech.Find(s, post.Building);
@@ -488,6 +492,7 @@ namespace AgeOfVillages.Sim
             int hpBetter = extra + Better(s, d, b, unit, "hp"), dmgBetter = extra + Better(s, d, b, unit, "damage");
             var u = WaveSystem.Field(s, d, b.Owner, line * d.rules.boardCols + lane * wide + s.NextEntityId % wide, unit, lane, 1, tile, hpBetter, dmgBetter, 0);
             u.Gifts = StreamNeighbours.Gifts(s, d, b);
+            u.Waits = StreamGroups.On(s, b.Owner) && s.HouseRules.AllTicks[b.Owner] == 0; // everything onto one trail goes at once
             return u;
         }
 
@@ -624,6 +629,7 @@ namespace AgeOfVillages.Sim
         internal static void Bot(MatchState s, GameDefs d, int player, List<Command> output, bool neverAll = false)
         {
             if (!On(s)) return;
+            if (s.Tick < MatchSession.BotThinkInterval && d.houseRules.stream.botGroups) output.Add(new SetGroups { Player = player, On = true });
             BuildBoard.Bot(s, d, player, output); // the build board: a build at once, the rest as it opens
             StreamRaces.Bot(s, d, player, output);
             StreamUpgrades.Bot(s, d, player, output);
@@ -673,6 +679,7 @@ namespace AgeOfVillages.Sim
             StreamRaces.Checksum(s, ref h);
             StreamNeighbours.Checksum(s, ref h);
             StreamDeep.Checksum(s, ref h);
+            StreamGroups.Checksum(s, ref h);
             foreach (int w in st.WallWait) h.Add(w);
             foreach (var b in s.Buildings) { h.Add(b.PaidWood); h.Add(b.PaidGold); }
             h.Add(st.Posts.Count);
