@@ -11,7 +11,7 @@ namespace AgeOfVillages.View
     /// Military, Defence, from each building's defs category; F1-F4 or a click) over the open tab's buildings, each a
     /// card with its picture, its price and its hotkey, 1-9 in order within the tab; the name too while the tab has few
     /// cards, and everything else in its hover card. What needs a higher hall tier is not shown until then. A click or the
-    /// hotkey starts placing that building, and keeps it in hand when it is there already; one the town cannot afford
+    /// hotkey starts placing that building, or puts it away when it is in hand already; one the town cannot afford
     /// only flashes. Nothing while input is blocked (paused, or after the match).
     /// </summary>
     public sealed class BuildBar
@@ -339,11 +339,15 @@ namespace AgeOfVillages.View
             return m != null ? GameCards.ForBuilding(m.State, m.Defs, cardRunner.HumanPlayer, buttonDefs[i]) : null;
         }
 
+        /// <summary>On every button that takes a building in hand, and on nothing else.</summary>
+        public const string KindClass = "build-button--kind";
+
         void AddButton(BuildingDef bd, int defIndex, int tabIndex, int slot)
         {
             var button = new Button(() => OnBuildClicked(defIndex)) { name = "build-" + bd.id, focusable = false };
             button.ClearClassList();
             button.AddToClassList("build-button");
+            button.AddToClassList(KindClass);
             button.Add(new DrawnIcon(BuildingIcons.Key(defs, defIndex)));
             if (!glyphs) BuildingPictures.Ask(LandView.Look(defs, bd.id), button);
 
@@ -386,7 +390,7 @@ namespace AgeOfVillages.View
         void OnBuildClicked(int defIndex)
         {
             if (placement == null || placement.InputBlocked) return;
-            placement.Begin(defIndex); // in hand already: it stays there (Esc or a right-click puts it away)
+            placement.Press(defIndex);
         }
 
         /// <summary>F1-F4 open a tab; 1-9 act as a click on the open tab's buttons. Not while typing into a text field.</summary>

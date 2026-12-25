@@ -29,6 +29,8 @@ namespace AgeOfVillages.EditorTools
             if (timing) PlayerSettings.enableFrameTimingStats = true;
             string release = Environment.GetEnvironmentVariable("AOV_VERSION") ?? "", hadVersion = PlayerSettings.bundleVersion;
             if (release.Length > 0 && !View.Updates.GameVersion.TryParse(release, out _)) throw new ArgumentException("AOV_VERSION is not X.Y.Z: " + release);
+            // The players' saves lie under this name; a test run that was cut off can leave its own in ProjectSettings (TestSettings).
+            if (PlayerSettings.companyName != "DefaultCompany") throw new InvalidOperationException("Release build stopped, the maker's name is not the game's: git checkout -- ProjectSettings");
             bool madeFolder = !Directory.Exists(Stamps);
             var failed = new List<string>();
             try
