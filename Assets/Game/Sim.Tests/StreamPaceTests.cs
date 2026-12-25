@@ -179,6 +179,19 @@ namespace AgeOfVillages.Sim.Tests
         }
 
         [Test]
+        public void NobodyRepairsATrailTowerAfterHighNoon()
+        {
+            var m = New();
+            var s = m.State;
+            var tower = s.Buildings.First(b => b.Owner == 0 && EconSystem.IsLaneTower(m.Defs, b));
+            tower.Hp /= 2; s.Players[0].Wood = 1000000;
+            s.Tick = m.Defs.houseRules.stream.noonTicks - 1;
+            Assert.AreEqual(EconResult.Ok, EconSystem.CheckRepair(s, m.Defs, 0, tower.Id));
+            s.Tick++;
+            Assert.AreEqual(EconResult.HighNoon, EconSystem.CheckRepair(s, m.Defs, 0, tower.Id));
+        }
+
+        [Test]
         public void TheEasyComputerNeverThrowsEverythingDownOneTrail()
         {
             var m = New();
