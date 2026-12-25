@@ -57,7 +57,7 @@ namespace AgeOfVillages.View
         // Heroes
         readonly Label[] heroHead = new Label[5], heroStats = new Label[5], heroOrders = new Label[5];
         // Town and Defence
-        VisualElement compMount;
+        VisualElement compMount, enlisted;
         Label hall, plan, wall, sections, escorts, fortified;
         // Glue round: the storage limit and the town's helps.
         Label storage;
@@ -97,7 +97,7 @@ namespace AgeOfVillages.View
 
             var head = HudArt.Box("stats-board__head", board, "stats-head");
             HudArt.Text("Statistics", "caption stats-board__title", head);
-            HudArt.Text("I or Esc closes", "stats-board__hint", head);
+            HudArt.Text(GameKeys.Stats.Name + " or Esc closes", "stats-board__hint", head);
             head.Add(PanelKit.Close(CloseButton, () => SetOpen(false)));
 
             var body = new ScrollView(ScrollViewMode.Vertical) { name = "stats-body" };
@@ -134,10 +134,9 @@ namespace AgeOfVillages.View
             Move(keep["food-rate"], Row(e, "Food per minute", null));
             Move(keep["wood-rate"], Row(e, "Wood per minute", null));
             Move(keep["gold-rate"], Row(e, "Gold per minute", null));
-            Move(keep["free-value"], Row(e, "Free people", null));
-            Move(keep["feeds-value"], Row(e, "The farms feed", null));
-            var enlisted = keep["enlisted-value"];
-            Move(enlisted, Row(e, "Enlisted", null));
+            Move(keep["free-value"], Row(e, "People without work", null));
+            Move(keep["feeds-value"], Row(e, "People the farms feed", null));
+            Move(enlisted = keep["enlisted-value"], Row(e, "Enlisted", null));
             // The bar's ENLISTED block keeps only its icon and caption once its number left: it goes too.
             var enlistedStat = root.Q("resource-bar");
             if (enlistedStat != null)
@@ -169,13 +168,13 @@ namespace AgeOfVillages.View
             toggle.ClearClassList();
             toggle.AddToClassList("stats-toggle__button");
             HudArt.Text(CoreScreen.On(runner) ? "Stats" : "Advanced stats", "stats-toggle__text", toggle);
-            HudArt.Text("I", "key-badge stats-toggle__key", toggle);
+            HudArt.Text(GameKeys.Stats.Name, "key-badge stats-toggle__key", toggle);
             HoverCard.Attach(toggle, () => new CardInfo
             {
                 Title = "Advanced stats", Icon = "plan",
-                Hint = runner != null && runner.Match != null && AgeOfVillages.Sim.Stream.On(runner.Match.State)
-                    ? "Press I. You against them, your income, each hero's numbers, the wall and what happened last."
-                    : "Press I. Yours against theirs, income per minute, morale, each hero's numbers, the comp, the wall and the recent feed.",
+                Hint = "Press " + GameKeys.Stats.Name + ". " + (runner != null && runner.Match != null && AgeOfVillages.Sim.Stream.On(runner.Match.State)
+                    ? "You against them, your income, each hero's numbers, the wall and what happened last."
+                    : "Yours against theirs, income per minute, morale, each hero's numbers, the comp, the wall and the recent feed."),
             });
             toggleRegion.Add(toggle);
             var header = hud.Q("score-header");
@@ -236,7 +235,7 @@ namespace AgeOfVillages.View
         {
             if (board == null) return;
             board.EnableInClassList("hidden", !open);
-            if (hud != null) hud.EnableInClassList("hud--stats", open);
+            if (hud != null) HudState.Mark(hud, "hud--stats", open, "event-feed", "announce", "fight-card");
             if (toggle != null) toggle.EnableInClassList("stats-toggle__button--open", open);
             if (open) Fill();
         }
@@ -281,7 +280,7 @@ namespace AgeOfVillages.View
             keyFrame = Time.frameCount;
             bool typing = board.panel != null && board.panel.focusController.focusedElement is TextField;
             bool blocked = placement != null && placement.InputBlocked;
-            if (!typing && !blocked && kb.iKey.wasPressedThisFrame) SetOpen(!open);
+            if (!typing && !blocked && GameKeys.Stats.Pressed) SetOpen(!open);
             if (kb.escapeKey.wasPressedThisFrame) CloseOnEscape(Time.frameCount);
         }
 
@@ -329,9 +328,9 @@ namespace AgeOfVillages.View
             if (recentDirty)
             {
                 recentDirty = false;
-                recentBox.Clear();
-                if (recent.Count == 0) HudArt.Text("Nothing yet", "stats-line stats-line--dim", recentBox);
-                foreach (var line in recent) HudArt.Text(line, "stats-line", recentBox);
+                while (recentBox.childCount < Mathf.Max(1, recent.Count)) HudArt.Text("Nothing yet", "stats-line", recentBox);
+                for (int i = 0; i < recent.Count; i++) Set((Label)recentBox[i], recent[i]); // the list only grows, up to its limit
+                recentBox[0].EnableInClassList("stats-line--dim", recent.Count == 0);
             }
 
             // Heroes
@@ -365,18 +364,19 @@ namespace AgeOfVillages.View
             for (int i = 0; i < helps.Length; i++) helps[i].parent.EnableInClassList("hidden", !econ || core);
             tally[2].parent.EnableInClassList("hidden", core);
             plan.parent.EnableInClassList("hidden", core);
+            enlisted.parent.EnableInClassList("hidden", core); // nobody enlists there
             compMount.EnableInClassList("hidden", core);
             if (econ)
             {
                 int cap = EconSystem.StorageCap(s, d, me);
                 string full = EconSystem.AnyFull(s, d, me) ? ", full: " + FullList(s, d, me) : "";
                 Set(storage, cap + " of each" + full);
-                for (int i = 0; i < helps.Length; i++) Set(helps[i], HelpChips.StatsLine(s, d, me, i));
+                for (int i = 0; !core && i < helps.Length; i++) Set(helps[i], HelpChips.StatsLine(s, d, me, i));
             }
 
             // Town and Defence
             Set(hall, TownTech.TierName(d, TownTech.HallTier(s, me)));
-            Set(plan, TownPlan.Counts(s, d) ? TownPlanLines.Summary(TownPlanLines.Lines(s, d, me)) : "none on this map");
+            if (!core) Set(plan, TownPlan.Counts(s, d) ? TownPlanLines.Summary(TownPlanLines.Lines(s, d, me)) : "none on this map");
             var f = d.fort != null && FortSystem.Active(s, d) ? FortSystem.Side(s, me) : null;
             wall.parent.EnableInClassList("hidden", f == null);
             sections.parent.EnableInClassList("hidden", f == null);
@@ -425,9 +425,10 @@ namespace AgeOfVillages.View
 
         static void Versus(Label l, string ours, string theirs, int diff, int even)
         {
-            Set(l, ours + " v " + theirs);
-            l.EnableInClassList("stats-row__value--ahead", diff >= even);
-            l.EnableInClassList("stats-row__value--behind", diff <= -even);
+            int better = diff >= even ? 1 : diff <= -even ? -1 : 0;
+            Set(l, HudArt.Sign(better) + ours + " v " + theirs);
+            l.EnableInClassList("stats-row__value--ahead", better > 0);
+            l.EnableInClassList("stats-row__value--behind", better < 0);
         }
 
         static void Set(Label l, string text) { if (l.text != text) l.text = text; }

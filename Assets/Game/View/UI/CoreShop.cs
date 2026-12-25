@@ -7,8 +7,8 @@ namespace AgeOfVillages.View
 {
     /// <summary>
     /// The core game's page of the Hero Shop: every item as a picture with its price, on five shelves by what it is for,
-    /// and beside them the picked item in full: its stats, its effect, what it is made of and builds into, who wants it, and
-    /// the one button that orders it. What the build board keeps off sale is dim, with the reason on its page.
+    /// and beside them the picked item in full: its stats, its effect, what it is made of and builds into, and the one button
+    /// that orders it, with the hero it is for beside it. What the build board keeps off sale is dim, with the reason on its page.
     /// </summary>
     public sealed class CoreShop
     {
@@ -42,15 +42,23 @@ namespace AgeOfVillages.View
         readonly System.Action<int> craft;
         readonly List<Cell> cells = new List<Cell>();
         readonly VisualElement page;
-        int picked = -1;
-        string shown;
+        readonly Label how;
+        readonly int[] prices;
+        readonly bool[] wanted;
+        int picked = -1, shown = -1;
+        // The open page's changing words.
+        PriceTag cost;
+        Label whole, who, why;
+        Button make;
 
         public CoreShop(VisualElement into, MatchRunner runner, System.Action<int> craft)
         {
             this.runner = runner;
             this.craft = craft;
             var d = runner.Match.Defs;
-            HudArt.Text("Click an item to read it or have it made. Green: a hero needs it next. Dim: your play style does not sell it.", "core-shop__how", into);
+            how = HudArt.Text("", "core-shop__how", into);
+            prices = new int[d.shop.items.Count];
+            wanted = new bool[prices.Length];
             var row = HudArt.Box("core-shop", into);
             var list = HudArt.Box("core-shop__shelves", row);
             page = HudArt.Box("core-shop__page", row, "shop-page");
@@ -78,6 +86,7 @@ namespace AgeOfVillages.View
             b.Add(Icon(it, "core-item__icon"));
             c.Price = new PriceTag("core-item__price");
             b.Add(c.Price);
+            c.Price.Set(0, StreamItems.Total(d, item)); // the tag's parts are made here, while the match loads; Fill writes the price of now
             c.Box = b;
             into.Add(b);
             HoverCard.Attach(b, () => Words(it));
@@ -88,7 +97,6 @@ namespace AgeOfVillages.View
         public void Pick(int item)
         {
             picked = item;
-            shown = null;
             var s = runner.Match.State;
             Fill(s, runner.Match.Defs, runner.HumanPlayer, ShopSystem.Of(s, runner.HumanPlayer));
         }
@@ -97,39 +105,60 @@ namespace AgeOfVillages.View
         {
             if (sp == null || cells.Count == 0) return;
             if (picked < 0) picked = sp.Queue.Count > 0 ? sp.Queue[0] : cells[0].Item;
+            PanelKit.Set(how, "Click an item to read it or have it made. Green: a hero needs it next. Dim: "
+                + (BuildBoard.BuildOf(s, player) < 0 ? "pick your play style first, it decides what the shop sells." : "your play style does not sell it."));
+            // Each hero is asked once a refresh, not once a cell; green as HeroNeeds.WantItem has it.
+            StreamItems.Prices(s, d, player, prices);
+            System.Array.Clear(wanted, 0, wanted.Length);
+            for (int k = 0; k < s.TeamSize; k++)
+            {
+                int next = ShopSystem.Pending(sp, k) > 0 ? -1 : ShopSystem.NextWanted(s, d, Teams.At(s, player, k), false);
+                if (next >= 0) wanted[next] = true;
+            }
             foreach (var c in cells)
             {
-                c.Price.Set(0, StreamItems.Price(s, d, player, c.Item, out _));
+                c.Price.Set(0, prices[c.Item]);
                 c.Box.EnableInClassList("core-item--off", BuildBoard.OffSale(s, d, player, c.Item));
                 c.Box.EnableInClassList("core-item--picked", c.Item == picked);
-                c.Box.EnableInClassList("core-item--wanted", HeroNeeds.WantItem(s, d, player, c.Item).Count > 0);
+                c.Box.EnableInClassList("core-item--wanted", wanted[c.Item]);
             }
             var item = d.shop.items[picked];
-            var wants = HeroNeeds.WantItem(s, d, player, picked);
-            string who = wants.Count == 0 ? "No hero needs it next" : "Next for " + string.Join(", ", wants.ConvertAll(h => HudArt.ShortName(d.heroes[h.Def].name)));
-            string why = ShopPanel.Reason(ShopSystem.CheckCraft(s, d, player, picked), s, d, player, item);
-            int cost = StreamItems.Price(s, d, player, picked, out _), total = StreamItems.Total(d, picked);
-            string key = picked + who + why + cost;
-            if (key == shown) return;
-            shown = key;
+            if (picked != shown) Page(d, item);
+            shown = picked;
+            int total = StreamItems.Total(d, picked);
+            cost.Set(0, prices[picked]);
+            Line(whole, prices[picked] != total ? total + " with all its parts" : "");
+            PanelKit.Set(who, HeroNeeds.WhoGets(s, d, player, picked));
+            Line(why, ShopPanel.Reason(ShopSystem.CheckCraft(s, d, player, picked), s, d, player, item));
+            if (make.enabledSelf != (why.text.Length == 0)) make.SetEnabled(why.text.Length == 0);
+        }
+
+        static void Line(Label l, string text)
+        {
+            PanelKit.Set(l, text);
+            l.EnableInClassList("hidden", text.Length == 0);
+        }
+
+        // The picked item's page, made once a pick; Fill writes what changes on it.
+        void Page(GameDefs d, ShopItemDef item)
+        {
             page.Clear();
             var head = HudArt.Box("shop-page__head", page);
             head.Add(Icon(item, "shop-page__icon"));
             var words = HudArt.Box("shop-page__words", head);
             HudArt.Text(item.name, "shop-page__name", words, "shop-page-name");
             HudArt.Text(item.job, "shop-page__job", words, "shop-page-job");
-            var price = new PriceTag();
-            words.Add(price);
-            price.Set(0, cost);
-            if (cost != total) HudArt.Text(total + " with all its parts", "shop-page__who", words);
+            cost = new PriceTag();
+            words.Add(cost);
+            whole = HudArt.Text("", "shop-page__who", words);
             HudArt.Text(string.Join("\n", ShopPanel.EffectLines(item)), "shop-page__stats", page, "shop-page-stats");
-            HudArt.Text(who, "shop-page__who", page, "shop-page-who");
-            var make = new Button(() => craft(picked)) { name = "shop-make", focusable = false, text = "Make one" };
+            var order = HudArt.Box("shop-page__order", page);
+            make = new Button(() => craft(picked)) { name = "shop-make", focusable = false, text = "Make" };
             make.ClearClassList();
             make.AddToClassList("shop-page__make");
-            make.SetEnabled(why.Length == 0);
-            page.Add(make);
-            HudArt.Text(why, "shop-page__why", page, "shop-page-why").EnableInClassList("hidden", why.Length == 0);
+            order.Add(make);
+            who = HudArt.Text("", "shop-page__for", order, "shop-page-who");
+            why = HudArt.Text("", "shop-page__why", page, "shop-page-why");
             if (item.parts != null && item.parts.Count > 0)
             {
                 HudArt.Text("Made from", "shop-page__caption", page);

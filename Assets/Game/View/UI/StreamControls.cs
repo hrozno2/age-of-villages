@@ -43,7 +43,7 @@ namespace AgeOfVillages.View
             strip.pickingMode = PickingMode.Position;
             var head = HudArt.Box("core-trails__head", strip);
             HudArt.Text("All soldiers", "core-trails__caption", head);
-            var board = Small(head, "board-open", "Board (B)", StreamBoard.Toggle);
+            var board = Small(head, "board-open", "Board (" + GameKeys.Board.Name + ")", StreamBoard.Toggle);
             board.AddToClassList("core-trails__board");
             board.tooltip = "Every soldier building, its trail, level and upgrades, and every upgrade, in one window";
             var row = HudArt.Box("core-trails__lanes", strip);
@@ -194,7 +194,7 @@ namespace AgeOfVillages.View
                 poor |= r == TechResult.CannotAfford; tier |= r == TechResult.NeedsTier; busy |= r == TechResult.Busy; staff |= r == TechResult.NeedsStaff;
             }
             if (poor) return "Not enough wood or gold for the next level";
-            if (tier) return "The next level needs " + TownTech.TierName(d, TownTech.HallTier(s, me) + 1);
+            if (tier) return TownTech.TierName(d, TownTech.HallTier(s, me) + 1) + " first";
             if (busy) return "All under way";
             if (staff) return "They need workers";
             return "All at their top level";
@@ -218,7 +218,9 @@ namespace AgeOfVillages.View
         }
 
         /// <summary>"North", "Middle", "South"; past the last trail "All 3", or "Both" on a map with two.</summary>
-        public static string TrailWord(int lane, int lanes) { return lane >= lanes ? lanes == 2 ? "Both" : "All " + lanes : StreamActions.LaneName(lane).Split(' ')[0]; }
+        public static string TrailWord(int lane, int lanes) { return lane >= lanes ? lanes == 2 ? "Both" : "All " + lanes : trailWords[lane]; }
+
+        static readonly string[] trailWords = System.Array.ConvertAll(PlayHints.LaneNames, n => n.Split(' ')[0]);
 
         // Button l: trails 0..2, 3 all of them (the number of trails).
         int LaneOfButton(int l) { int lanes = Lanes.Count(runner.Match.State.Map); return l >= 3 ? lanes : l; }
@@ -227,7 +229,7 @@ namespace AgeOfVillages.View
         {
             var m = runner.Match;
             if (m == null || (placement != null && placement.InputBlocked)) return;
-            Send(runner, StreamOrders.SetLane(m.State, runner.HumanPlayer, StreamOrders.SoldierBuildings(m.State, runner.HumanPlayer), LaneOfButton(l)));
+            SetTrail(runner, StreamOrders.SoldierBuildings(m.State, runner.HumanPlayer), LaneOfButton(l));
             Soon();
         }
 
@@ -235,7 +237,7 @@ namespace AgeOfVillages.View
         {
             var m = runner.Match;
             if (m == null || placement == null || placement.InputBlocked) return;
-            Send(runner, StreamOrders.SetLane(m.State, runner.HumanPlayer, placement.Group, LaneOfButton(l)));
+            SetTrail(runner, placement.Group, LaneOfButton(l));
             Soon();
         }
 
@@ -249,6 +251,24 @@ namespace AgeOfVillages.View
 
         // The orders land on the next tick: look again then, not a whole refresh later.
         void Soon() { shownTick = runner.Match.State.Tick - RefreshTicks + 1; }
+
+        /// <summary>Sets the trail of these buildings and says what that does: their new soldiers go there, whoever is on the road walks on.</summary>
+        public static void SetTrail(MatchRunner r, List<int> ids, int lane)
+        {
+            var s = r.Match.State;
+            int me = r.HumanPlayer, lanes = Lanes.Count(s.Map), road = 0;
+            Send(r, StreamOrders.SetLane(s, me, ids, lane));
+            foreach (var u in s.Units) if (u.Owner == me && !u.IsHero && u.Hp > 0) road++;
+            string who = StreamOrders.SoldierBuildings(s, me).TrueForAll(ids.Contains) ? "New soldiers" : ids.Count == 1 ? "This building's new soldiers" : "These buildings' new soldiers";
+            string way = TrailWord(lane, lanes), where = lane >= lanes ? "share " + (lanes == 2 ? "both" : "all " + lanes) + " trails" : way == "Middle" ? "go down the middle" : "go " + way;
+            EventFeed.Post(NewsKind.Grey, "answer:trail", who + " " + where + "." + (road == 0 ? "" : road == 1 ? " The one on the road walks on." : " The " + road + " on the road walk on."), null, null, "icon-i-enlisted", EventFeed.LineSeconds);
+        }
+
+        /// <summary>The answer to a right-click that wants to send somebody somewhere, once a match: in the core game nobody is steered.</summary>
+        public static void NobodyIsSteered(MatchState s)
+        {
+            if (Stream.On(s)) EventFeed.Post(NewsKind.Grey, "answer:steer", "You do not steer soldiers or heroes: pick the soldiers' trail at the bottom right.", null, null, "icon-i-enlisted", float.MaxValue);
+        }
 
         /// <summary>Sends these commands, in order, for the human.</summary>
         public static void Send(MatchRunner r, List<Command> list) { foreach (var c in list) r.Enqueue(c); }
@@ -301,12 +321,14 @@ namespace AgeOfVillages.View
         /// Enables or greys a button of these panels. The paper buttons' own grey (dim ink, no paper) cannot be read on
         /// the dark wood, so a greyed one keeps a dark face and pale words.
         /// </summary>
-        public static void SetOn(Button bt, bool on)
+        public static void SetOn(Button bt, bool on, float off = 0.85f)
         {
-            if (bt.enabledSelf != on) bt.SetEnabled(on);
             bool current = bt.ClassListContains("current");
+            float opacity = on || current ? 1f : off;
+            if (bt.enabledSelf == on && bt.style.opacity.value == opacity) return; // it looks so already
+            bt.SetEnabled(on);
+            bt.style.opacity = opacity;
             bt.style.backgroundColor = on || current ? (StyleColor)StyleKeyword.Null : new Color(0.25f, 0.18f, 0.11f, 0.9f);
-            bt.style.opacity = on || current ? 1f : 0.85f;
             foreach (var l in bt.Query<Label>().ToList()) l.style.color = on ? (StyleColor)StyleKeyword.Null : current ? new Color(0.13f, 0.09f, 0.05f) : new Color(0.86f, 0.78f, 0.63f);
         }
 

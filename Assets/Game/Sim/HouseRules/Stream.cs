@@ -36,6 +36,8 @@ namespace AgeOfVillages.Sim
         public int allTicks, allWaitTicks;
         /// <summary>The bot throws everything onto one trail from this tick on.</summary>
         public int botAllFromTick;
+        /// <summary>The soldier buildings the bot places before it raises its Town Hall, by the hall level it has.</summary>
+        public List<int> botHallPosts;
         // The kinds of soldiers and their helpers (see StreamKinds).
         public List<StreamKind> kinds;
         public List<StreamUpgrade> upgrades;
@@ -188,7 +190,7 @@ namespace AgeOfVillages.Sim
             st.WallWait = new int[n];
             st.Squad = new int[n]; st.SquadAsked = new int[n];
             for (int p = 0; p < n; p++) st.Squad[p] = st.SquadAsked[p] = -1;
-            st.AllLane = new int[n]; st.AllTicks = new int[n]; st.AllWait = new int[n]; st.FreeBuilding = new int[n];
+            st.AllLane = new int[n]; st.AllTicks = new int[n]; st.AllWait = new int[n]; st.FreeBuilding = new int[n]; st.TrailChosen = new bool[n];
             BuildBoard.Init(s);
             StreamStats.Init(s, d);
             StreamRaces.Init(s);
@@ -336,9 +338,9 @@ namespace AgeOfVillages.Sim
             foreach (var other in s.Buildings) if (other != b && other.Owner == b.Owner && Post(s, other.Id) != null) before++;
             int lanes = Lanes.Count(s.Map), turn = before % lanes, middle = lanes / 2;
             int lane = Lanes.Nth(s, b.Owner, turn == 0 ? middle : turn <= middle ? turn - 1 : turn); // with more than two towns: one of its own roads
-            // The player keeps all the others on one trail: this one goes there too. (A lone one in the middle is where the game put it.)
+            // The player chose a trail and keeps all the others on it: this one goes there too.
             int shared = StreamOrders.SharedLane(s, StreamOrders.SoldierBuildings(s, b.Owner));
-            if (shared >= 0 && (before > 1 || shared != Lanes.Nth(s, b.Owner, middle))) lane = shared;
+            if (shared >= 0 && s.HouseRules.TrailChosen[b.Owner]) lane = shared;
             s.HouseRules.Posts.Add(new StreamPost { Building = b.Id, Lane = lane });
         }
 
@@ -347,7 +349,9 @@ namespace AgeOfVillages.Sim
             if (c is SetBuildingLane lane)
             {
                 var b = On(s) && lane.Lane >= 0 && lane.Lane <= Lanes.Count(s.Map) ? TownTech.Find(s, lane.BuildingId) : null;
-                if (b != null && b.Owner == lane.Player && Post(s, b.Id) != null) Post(s, b.Id).Lane = lane.Lane;
+                if (b == null || b.Owner != lane.Player || Post(s, b.Id) == null) return true;
+                Post(s, b.Id).Lane = lane.Lane;
+                s.HouseRules.TrailChosen[lane.Player] = true;
                 return true;
             }
             if (c is SetPriority mark)
@@ -505,12 +509,15 @@ namespace AgeOfVillages.Sim
 
         /// <summary>
         /// The small step that takes a marching soldier to its own place across the trail, so a stream fills the trail
-        /// instead of walking in single file. False for a hero, a fighter with a target and one far off its trail.
+        /// instead of walking in single file. False for a hero, a fighter with a target, one far off its trail, one that
+        /// has to get off a new building's site first, and where the way does not lead on along the trail: before a
+        /// building that stands on it the way goes across, and a step back to its place would undo that for good.
         /// </summary>
-        internal static bool Side(MatchState s, Unit u, out Vec2i step)
+        internal static bool Side(MatchState s, GameDefs d, Unit u, out Vec2i step)
         {
             step = default(Vec2i);
             if (u.IsHero || u.Owner < 0 || u.Owner >= s.Players.Length || u.TargetEntityId != 0 || u.Lane < 0 || u.Lane >= s.Map.Lanes.Length) return false;
+            if (s.Occupancy.BuildingAt(new TilePos(u.Pos.X / Geo.Tile, u.Pos.Y / Geo.Tile)) != 0) return false;
             var w = s.Map.Lanes[u.Lane].Waypoints;
             long best = 6L * Geo.Tile, bx = 0, by = 0; // farther off than this it only walks back
             bool found = false;
@@ -521,7 +528,7 @@ namespace AgeOfVillages.Sim
                 long dx = b.X - a.X, dy = b.Y - a.Y, px = u.Pos.X - a.X, py = u.Pos.Y - a.Y, l2 = dx * dx + dy * dy;
                 long t = px * dx + py * dy;
                 if (l2 == 0 || t <= 0 || t >= l2) continue;
-                long len = ObjectiveSystem.ISqrt(l2), off = (dx * py - dy * px) / len;
+                long len = Geo.ISqrt(l2), off = (dx * py - dy * px) / len;
                 if ((off < 0 ? -off : off) >= (best < 0 ? -best : best)) continue;
                 best = off; bx = -dy * 1000 / len; by = dx * 1000 / len; found = true;
             }
@@ -529,7 +536,15 @@ namespace AgeOfVillages.Sim
             long go = (u.Id * 7 % 5 - 2) * 700 - best;
             go = go > 90 ? 90 : go < -90 ? -90 : go;
             step = new Vec2i((int)(bx * go / 1000), (int)(by * go / 1000));
-            return true;
+            // The way on from there, to the middle of the field's next tile, has to lead along the trail and not straight
+            // across it. On open ground even a soldier on an outer place goes one part along for three across: ask for more
+            // and it weaves.
+            var way = LaneRoutes.Field(s, d, u.Owner, u.Lane, s.Players[u.Owner].TargetId);
+            if (way == null) return false;
+            var there = new Vec2i(u.Pos.X + step.X, u.Pos.Y + step.Y);
+            var next = Geo.TileCenter(way.Next(new TilePos(there.X / Geo.Tile, there.Y / Geo.Tile)));
+            long nx = next.X - there.X, ny = next.Y - there.Y, along = nx * by - ny * bx, across = nx * bx + ny * by;
+            return 3 * (Lanes.Backwards(s, u.Lane, u.Owner) ? -along : along) >= Math.Abs(across);
         }
 
         /// <summary>The share of a hero's hit the soldiers round its target take: grows with its level, so a grown hero holds a crowd and only a bigger one overwhelms it.</summary>
@@ -550,6 +565,16 @@ namespace AgeOfVillages.Sim
                 if (next != null && next.Hp < bestHp) { best = lane; bestHp = next.Hp; }
             }
             return best;
+        }
+
+        /// <summary>The bot raises its Town Hall behind enough soldier buildings; before that a town which held them back had the gold for it after two and a half minutes.</summary>
+        internal static bool ReadyForHall(MatchState s, GameDefs d, int player)
+        {
+            if (!On(s)) return true;
+            var need = d.houseRules.stream.botHallPosts;
+            int tier = TownTech.HallTier(s, player);
+            if (need == null || tier > need.Count) return true;
+            return StreamOrders.SoldierBuildings(s, player).Count >= need[tier - 1];
         }
 
         // The trail where the enemy has the most soldiers near the bot's own next tower, if that is more than its own there; -1 for none.
@@ -669,7 +694,7 @@ namespace AgeOfVillages.Sim
             foreach (var b in s.Buildings) { h.Add(b.PaidWood); h.Add(b.PaidGold); }
             h.Add(st.Posts.Count);
             foreach (var p in st.Posts) { h.Add(p.Building); h.Add(p.Lane); h.Add(p.Wait); h.Add(p.Turn); }
-            for (int p = 0; p < st.AllLane.Length; p++) { h.Add(st.AllLane[p]); h.Add(st.AllTicks[p]); h.Add(st.AllWait[p]); h.Add(st.FreeBuilding[p]); }
+            for (int p = 0; p < st.AllLane.Length; p++) { h.Add(st.AllLane[p]); h.Add(st.AllTicks[p]); h.Add(st.AllWait[p]); h.Add(st.FreeBuilding[p]); h.Add(st.TrailChosen[p]); }
         }
     }
 }

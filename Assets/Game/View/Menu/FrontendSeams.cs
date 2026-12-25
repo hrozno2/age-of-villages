@@ -77,27 +77,6 @@ namespace AgeOfVillages.View
         }
     }
 
-    /// <summary>The menu's sounds. Set <see cref="MenuSounds.Override"/> to route them elsewhere (the sound lane).</summary>
-    public interface IMenuSounds
-    {
-        void Hover();
-        void Press();
-        void Back();
-        void Open();
-    }
-
-    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
-    public static class MenuSounds
-    {
-        public static IMenuSounds Override;
-        internal static MenuAudio Local;
-
-        public static void Hover() { if (Override != null) Override.Hover(); else if (Local != null) Local.Play(MenuAudio.Cue.Hover); }
-        public static void Press() { if (Override != null) Override.Press(); else if (Local != null) Local.Play(MenuAudio.Cue.Press); }
-        public static void Back() { if (Override != null) Override.Back(); else if (Local != null) Local.Play(MenuAudio.Cue.Back); }
-        public static void Open() { if (Override != null) Override.Open(); else if (Local != null) Local.Play(MenuAudio.Cue.Open); }
-    }
-
     public enum Difficulty { Tenderfoot = 0, Regular = 1, Hardcase = 2 }
 
     /// <summary>
@@ -146,10 +125,13 @@ namespace AgeOfVillages.View
             return new SkirmishSetup
             {
                 Layout = s.Layout, Seed = s.Seed, Weather = s.Weather ?? "", HouseRules = s.HouseRules ?? "", FogOfWar = fog, PlayerRace = Race(me), RivalRace = Race(1 - me),
-                Difficulty = s.BotLevel == BotLevels.Easy ? Difficulty.Tenderfoot : s.BotLevel == BotLevels.Hard ? Difficulty.Hardcase : Difficulty.Regular,
+                Difficulty = LevelOf(s.BotLevel),
                 PlayerBanner = Banners.NameOf(me) ?? "", PlayerLogo = Banners.LogoOf(me) ?? "", RivalBanner = Banners.NameOf(1 - me) ?? "", RivalLogo = Banners.LogoOf(1 - me) ?? "",
             };
         }
+
+        /// <summary>A match's bot level as the setup screen names it.</summary>
+        public static Difficulty LevelOf(string bot) { return bot == BotLevels.Easy ? Difficulty.Tenderfoot : bot == BotLevels.Hard ? Difficulty.Hardcase : Difficulty.Regular; }
 
         /// <summary>Puts what only the setup knows into a save: the fog of war and the two outfits' flags.</summary>
         public static void Write(SaveFile save)

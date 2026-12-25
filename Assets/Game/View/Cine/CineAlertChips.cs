@@ -5,7 +5,7 @@ namespace AgeOfVillages.View.Cine
 {
     /// <summary>
     /// The Watch cards (a HUD part): when something worth seeing happens (a hero kill, a tower, the Thunderbird, High
-    /// noon, an objective, a break-in) the match goes on and a small card comes up on the right edge, under the wave
+    /// noon, a break-in) the match goes on and a small card comes up on the right edge, under the wave
     /// panel: a swatch in the colour of the side whose news it is with the hero's initial (a play mark when no hero
     /// is in it), "WATCH" and the key, what happened in a few words, the hero's name, and a thin bar for the time it
     /// has left (cine.json's alertSeconds). A click, or R for the newest, plays the moment
@@ -28,7 +28,7 @@ namespace AgeOfVillages.View.Cine
         }
 
         /// <summary>The key that plays the newest card (R is the Sheriff's Hand's Last Round).</summary>
-        public const string KeyName = "V";
+        public static string KeyName { get { return GameKeys.Watch.Name; } }
 
         const int Slots = 6;
         MatchRunner runner;
@@ -289,7 +289,7 @@ namespace AgeOfVillages.View.Cine
             float now = Time.unscaledTime;
             // The key plays the newest card (not while a scene plays, the pause menu is up or the match is over).
             var kb = UnityEngine.InputSystem.Keyboard.current;
-            if (kb != null && kb.vKey.wasPressedThisFrame && !kb.ctrlKey.isPressed && !kb.leftCommandKey.isPressed
+            if (kb != null && GameKeys.Watch.Pressed && !kb.ctrlKey.isPressed && !kb.leftCommandKey.isPressed
                 && runner != null && runner.Match != null && runner.Match.State.Winner == AgeOfVillages.Sim.Winner.None && !runner.Paused && !runner.MenuUp)
                 ClickNewest();
             for (int i = 0; i < chips.Length; i++)
@@ -297,6 +297,7 @@ namespace AgeOfVillages.View.Cine
                 var c = chips[i];
                 if (c.Alert == null) continue;
                 if (!c.Alert.Live || c.Alert.Serial != c.Serial) { Retire(c); continue; }
+                if (runner != null && runner.Paused) c.Alert.Born += Time.unscaledDeltaTime; // the card waits with the match
                 float left = 1f - (now - c.Alert.Born) / life;
                 if (left <= 0f) { Retire(c); continue; }
                 c.Fill.style.width = Length.Percent(left * 100f);

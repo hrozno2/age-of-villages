@@ -27,6 +27,7 @@ namespace AgeOfVillages.View
         readonly List<WarTable.Beat> beats = new List<WarTable.Beat>();
         bool watchMarches;
         int eventCursor, discoveriesSeen;
+        int oldEvents; // events already in the list when the map opened: their marches were shown before
         string leadersNote = "";
         GameDefs matchDefs;
 
@@ -65,11 +66,12 @@ namespace AgeOfVillages.View
             var mapCol = MenuUi.Box("campaign-map-col", body, "campaign-map-col");
             marches.Clear(); beats.Clear();
             watchMarches = false;
-            mapView = new CampaignMapView(defs, game, SelectRegion, i => text.TerritoryName(defs.Territories[i].Id), lesson != null ? (Func<int, string>)LessonTip : RegionTip, AttackBlock) { Covered = 440f };
+            mapView = new CampaignMapView(defs, game, SelectRegion, i => text.TerritoryName(defs.Territories[i].Id), lesson != null ? (Func<int, string>)LessonTip : RegionTip, AttackBlock);
             mapView.FactionName = F;
             mapCol.Add(mapView);
 
             var column = MenuUi.Box("campaign-side", body, "campaign-side");
+            column.RegisterCallback<GeometryChangedEvent>(_ => { if (mapView != null) mapView.Covered = column.layout.width + 28f; }); // wider at the larger texts
             FrontendArt.Trim(column);
             var side = MenuUi.Box("campaign-side__top", column, "campaign-side-top");
             stats = MenuUi.Box("campaign-stats", side, "campaign-stats");
@@ -86,8 +88,8 @@ namespace AgeOfVillages.View
             foot.Add(FrontendUi.Button("campaign-supplies", "Supplies", () => OpenCard(Card.Supplies), false));
             foot.Add(FrontendUi.Button("campaign-journal", "Journal", () => OpenCard(Card.Journal), false));
             if (game.Story) foot.Add(FrontendUi.Button("campaign-banner", "Banner", () => OpenCard(Card.Banner), false));
-            foot.Add(AudiologStrip.Slot(46f)); // in a chapter too: loose at the top right, the strip would sit under the lesson's line
-            foot.Add(FrontendUi.Button("campaign-back", lesson != null ? "Chapters" : "Back to menu", lesson != null ? (Action)ShowChapters : OnBack, false, null, true));
+            MenuUi.Box("menu-grow", foot).pickingMode = PickingMode.Ignore;
+            foot.Add(FrontendUi.Button("campaign-back", lesson != null ? "Chapters" : "Back to menu", lesson != null ? (Action)ShowChapters : OnBack, false));
             endTurn = FrontendUi.Button("campaign-end-turn", "End turn", EndTurn, true, "campaign-cta campaign-cta--end");
             foot.Add(endTurn);
 
@@ -96,7 +98,6 @@ namespace AgeOfVillages.View
             LessonLayer();
 
             discoveriesSeen = game.DiscoveredCount;
-            logsFound.Clear();
             oldEvents = game.Events.Count;
             // Coming back from a battle fought as a match: its winner settles the waiting battle.
             var fought = CampaignBattle.Take(game.State.Pending);
@@ -407,7 +408,6 @@ namespace AgeOfVillages.View
                 var e = events[eventCursor];
                 AddNews(Line(e));
                 if (eventCursor >= oldEvents) BeatFor(e);
-                LogFor(e, eventCursor);
                 if (e.Kind == EventKind.Story && e.Amount == (int)StoryBeat.Race) AddNews("Every unknown region hides a relic. The first flag to hold the region carries it off.");
                 if (watchMarches && e.Kind == EventKind.Attack && e.Faction >= 0 && e.Faction != game.Player && e.Territory >= 0)
                     marches.Add(new CampaignMapView.Move { From = MarchFrom(e.Faction, e.Territory), To = e.Territory, Faction = e.Faction });
@@ -503,7 +503,7 @@ namespace AgeOfVillages.View
                 MenuUi.Text(Coloured(news[i]), "campaign-news__line", row);
                 shown++;
             }
-            if (news.Count > shown) newsList.Add(FrontendUi.Button("campaign-more-news", "More news", () => OpenCard(Card.Journal), false, "campaign-more-news", true));
+            if (news.Count > shown) newsList.Add(FrontendUi.Button("campaign-more-news", "More news", () => OpenCard(Card.Journal), false, "campaign-more-news"));
         }
 
         // The peoples' names in a light shade of their colour, and bold, so that they are found by shape too.

@@ -128,6 +128,14 @@ namespace AgeOfVillages.Sim
             return new Vec2i((int)(a.X + (dx * along - dy * across) / len), (int)(a.Y + (dy * along + dx * across) / len));
         }
 
+        /// <summary>Whether the train hits what stands here, or within this many milli-tiles of here.</summary>
+        public static bool Near(MatchState s, GameDefs d, Vec2i p, int margin)
+        {
+            if (!Active(s, d)) return false;
+            Project(s, p, out _, out long across);
+            return Math.Abs(across) <= (long)d.train.halfWidth + margin;
+        }
+
         /// <summary>The span of the track the train covers now, as distances from the first point; false unless it is running.</summary>
         public static bool Body(MatchState s, GameDefs d, out long lo, out long hi)
         {
@@ -236,7 +244,6 @@ namespace AgeOfVillages.Sim
                 case TrainPhase.Idle:
                     if (s.Tick >= t.NextRun - r.warningTicks)
                     {
-                        if (!ObjectiveSystem.Clear(s, r.warningTicks + (int)((Length(s) + r.length) / r.speed))) { t.NextRun = s.Tick + 1 + r.warningTicks; break; } // a big fight goes first
                         t.Phase = TrainPhase.Warning;
                         t.Add(new TrainEvent { Tick = s.Tick, Kind = TrainEventKind.Warning, Dir = t.Dir, HeroIndex = -1 });
                     }

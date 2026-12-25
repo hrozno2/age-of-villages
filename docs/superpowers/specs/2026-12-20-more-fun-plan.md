@@ -2,6 +2,9 @@
 
 Status: proposal, waiting for the owner. Nothing in it is built.
 
+**Stage 1 was cut on 24 December 2026:** the big fights, the map objectives and the random events. The core game never started
+one; the code is deleted. This stays as the record of the idea.
+
 ## The short version
 
 We built a deep town and gave the player almost nothing to do in a fight. The great RTS and MOBA games put a

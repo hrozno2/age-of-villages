@@ -18,18 +18,16 @@ namespace AgeOfVillages.View
         static readonly string[] Resources = { "Food", "Wood", "Gold" };
 
         MatchRunner runner;
+        HudController hudc;
         readonly Label[] values = new Label[3], incomes = new Label[3], pops = new Label[3];
         readonly int[] lastStock = new int[3], shownIncome = new int[3];
         int shownTick = int.MinValue;
         Match boundTo;
-        VisualElement hud;
-        /// <summary>Below this logical width (a 4:3 screen) the income labels hide ("hud--narrow" on #hud).</summary>
-        public const float NarrowBelow = 1450f;
 
         public void Build(VisualElement root, MatchRunner matchRunner)
         {
             runner = matchRunner;
-            hud = root.Q("hud") ?? root;
+            hudc = Object.FindAnyObjectByType<HudController>();
             for (int i = 0; i < 3; i++)
             {
                 foreach (var n in new[] { Words[i] + "-income", Words[i] + "-pop" })
@@ -56,8 +54,6 @@ namespace AgeOfVillages.View
         {
             var m = runner != null ? runner.Match : null;
             if (m == null) return;
-            float w = hud.layout.width; // every frame, cheap: a resize applies at once, paused or not
-            if (w > 0f && (w < NarrowBelow) != hud.ClassListContains("hud--narrow")) hud.EnableInClassList("hud--narrow", w < NarrowBelow);
             var s = m.State;
             if (s.Tick == shownTick) return;
             shownTick = s.Tick;
@@ -71,7 +67,7 @@ namespace AgeOfVillages.View
                 int was = lastStock[i];
                 lastStock[i] = stock;
                 if (!fresh && was != int.MinValue && Mathf.Abs(stock - was) >= PopAt && !HudSkin.Still) Pop(i, stock - was);
-                int rate = (int)(EconomySystem.RatePerMinute(s, m.Defs, runner.HumanPlayer, Resources[i]) / 1000);
+                int rate = hudc.Rates.Shown(Resources[i]); // worked out this tick already
                 if (rate == shownIncome[i]) continue;
                 shownIncome[i] = rate;
                 incomes[i].text = rate == 0 ? "±0" : HudSkin.Signed(rate);

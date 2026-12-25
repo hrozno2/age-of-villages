@@ -3,12 +3,12 @@ using System;
 namespace AgeOfVillages.View
 {
     /// <summary>The score's instruments (see <see cref="Score"/>).</summary>
-    public enum Instrument : byte { Guitar, Banjo, Chug, Bass, Reed, Whistle, Bell, Horn, Drum, Snare, Brush }
+    public enum Instrument : byte { Guitar, Banjo, Bass, Reed, Whistle, Bell, Horn, Drum, Snare }
 
     /// <summary>
     /// The band, synthesised: a fingerpicked steel guitar and a banjo (Karplus-Strong strings with a body resonance),
-    /// palm-muted chugs, a plucked bass, a harmonica-like reed (detuned band-limited saws and breath through a formant), a
-    /// whistled lead with breath and gliding pitch, a church bell, a brass horn, a low drum, a snare and a brush.
+    /// a plucked bass, a harmonica-like reed (detuned band-limited saws and breath through a formant), a
+    /// whistled lead with breath and gliding pitch, a church bell, a brass horn, a low drum and a snare.
     /// Each note is added into a part's buffer. Pure C#, deterministic.
     /// </summary>
     public static class Instruments
@@ -22,7 +22,6 @@ namespace AgeOfVillages.View
             {
                 case Instrument.Guitar: Dsp.Pluck(into, at, rate, hz, held + 1.6f, vel, 0.45f + 0.25f * vel, 2.6f, 0.13f, ref rng, 0.5f); break;
                 case Instrument.Banjo: Dsp.Pluck(into, at, rate, hz, held + 0.9f, vel, 0.85f, 0.9f, 0.08f, ref rng, 0.35f); break;
-                case Instrument.Chug: Dsp.Pluck(into, at, rate, hz, Math.Min(held, 0.25f), vel, 0.25f, 0.14f, 0.2f, ref rng, 0.6f); break;
                 case Instrument.Bass: Dsp.Pluck(into, at, rate, hz, held + 0.8f, vel, 0.2f, 1.5f, 0.25f, ref rng, 0.55f); break;
                 case Instrument.Reed: Reed(into, at, rate, hz, held, vel, ref rng); break;
                 case Instrument.Whistle: Whistle(into, at, rate, hz, held, vel, prevHz, ref rng); break;
@@ -30,7 +29,6 @@ namespace AgeOfVillages.View
                 case Instrument.Horn: Horn(into, at, rate, hz, held, vel); break;
                 case Instrument.Drum: Drum(into, at, rate, vel, ref rng); break;
                 case Instrument.Snare: Snare(into, at, rate, vel, ref rng); break;
-                case Instrument.Brush: Brush(into, at, rate, vel, ref rng); break;
             }
         }
 
@@ -141,22 +139,6 @@ namespace AgeOfVillages.View
                 bp.Run(rng.Next());
                 phase += TwoPi * 185f / rate;
                 x[j] += (bp.Bp * 0.9f * Dsp.Env(t, 0.06f) + (float)Math.Sin(phase) * 0.4f * Dsp.Env(t, 0.03f)) * vel * 0.5f;
-            }
-        }
-
-        /// <summary>A brush on a drum skin: soft, short, dark enough not to hiss.</summary>
-        static void Brush(float[] x, int at, int rate, float vel, ref Rng rng)
-        {
-            int n = (int)(0.12f * rate);
-            var bp = Svf.Of(3200f, 0.7f, rate);
-            for (int i = 0; i < n; i++)
-            {
-                int j = at + i;
-                if (j < 0) continue;
-                if (j >= x.Length) break;
-                float t = i / (float)rate;
-                bp.Run(rng.Next());
-                x[j] += bp.Bp * Dsp.Ahr(t, 0.01f, 0.01f, 0.03f) * vel * 0.25f;
             }
         }
     }

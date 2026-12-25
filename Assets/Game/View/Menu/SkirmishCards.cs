@@ -14,7 +14,7 @@ namespace AgeOfVillages.View
         public SetupChip(string text, int tone) { Text = text; Tone = tone; }
     }
 
-    /// <summary>A people's own mechanic as the data names it: any object in defs.json with a "race" and a "name".</summary>
+    /// <summary>A people's own mechanic as the data names it: any object in defs.json with a "race", a "name" and a "cardText".</summary>
     public sealed class RaceMechanic
     {
         public string race, name, text;
@@ -25,8 +25,8 @@ namespace AgeOfVillages.View
     /// <summary>
     /// Setup round: what the skirmish setup's cards say, read from the data so a number or a mechanic added there shows
     /// up here with no change to this file. Race mechanics are found by shape (an object anywhere in defs.json that
-    /// carries "race": "&lt;race id&gt;" and "name"; its "cardText" is the sentence shown); a faction's chips come from
-    /// the numbers in factions.json.
+    /// carries "race": "&lt;race id&gt;", "name" and "cardText", the sentence shown); a faction's chips come from the
+    /// numbers in factions.json.
     /// </summary>
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static class SetupFacts
@@ -46,7 +46,7 @@ namespace AgeOfVillages.View
             return list;
         }
 
-        /// <summary>Every object in the JSON text with a "race" and a "name" string (not the build board's builds, which have a "look"); empty when the text does not parse.</summary>
+        /// <summary>Every object in the JSON text with a "race", a "name" and a "cardText" (play styles and good neighbours of one people have no "cardText"); empty when the text does not parse.</summary>
         public static List<RaceMechanic> ScanMechanics(string json)
         {
             var found = new List<RaceMechanic>();
@@ -84,8 +84,7 @@ namespace AgeOfVillages.View
 
         static void Object(string t, ref int i, List<RaceMechanic> found)
         {
-            string race = null, name = null, card = null, alt = null;
-            bool build = false;
+            string race = null, name = null, card = null;
             i++;
             while (true)
             {
@@ -101,17 +100,15 @@ namespace AgeOfVillages.View
                 if (i < t.Length && t[i] == '"')
                 {
                     string v = Str(t, ref i);
-                    if (key == "look") build = true;
-                    else if (key == "race") race = v;
+                    if (key == "race") race = v;
                     else if (key == "name") name = v;
                     else if (key == "cardText") card = v;
-                    else if (key == "text" || key == "line" || key == "blurb") alt = alt ?? v;
                 }
                 else if (key == "stream") { inStream = true; Value(t, ref i, found); inStream = false; }
                 else Value(t, ref i, found);
             }
-            if (!build && !string.IsNullOrEmpty(race) && !string.IsNullOrEmpty(name))
-                found.Add(new RaceMechanic { race = race, name = name, text = card ?? alt ?? "", core = inStream });
+            if (!string.IsNullOrEmpty(race) && !string.IsNullOrEmpty(name) && !string.IsNullOrEmpty(card))
+                found.Add(new RaceMechanic { race = race, name = name, text = card, core = inStream });
         }
 
         static string Str(string t, ref int i)

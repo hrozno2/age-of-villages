@@ -318,7 +318,8 @@ namespace AgeOfVillages.Sim.Tests
         [Test]
         public void BotHeroesFinishItemsAndASaveKeepsThem()
         {
-            var s = new MatchSession(MapLayout.Badlands, 3, 5, 0, TestWorld.LoadDefs(), houseRules: "stream") { BotPlaysHuman = true };
+            // Seeds of a match that lasts: the one of 3 and 5 is won at tick 8902 since heroes stopped standing idle, before any top item.
+            var s = new MatchSession(MapLayout.Badlands, 45, 47, 0, TestWorld.LoadDefs(), houseRules: "stream") { BotPlaysHuman = true };
             var st = s.Match.State;
             var items = s.Match.Defs.shop.items;
             while (st.Winner == Winner.None && st.Tick < 12000 && !st.Heroes.Any(h => h.Items.Any(x => items[x].tier == 3))) s.Step();

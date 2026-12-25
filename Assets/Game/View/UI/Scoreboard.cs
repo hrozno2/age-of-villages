@@ -9,7 +9,8 @@ namespace AgeOfVillages.View
     /// The scoreboard shown while Tab is held (Hud.uxml "scoreboard", over the world box only): per side a header
     /// with kills and towers standing, then one row per hero with portrait, name and role, lane, level, deaths,
     /// purse, the six item slots and the respawn count. Assists and creep score wait until the Sim counts them.
-    /// Rows are made once per match and refreshed only while the board is open.
+    /// Rows are made once per match, in its first frame, so that the first Tab neither builds them nor waits for the enemy
+    /// heroes' portraits; they are refreshed once a tick while the board is open.
     /// </summary>
     public sealed class Scoreboard : IHudPart
     {
@@ -25,15 +26,15 @@ namespace AgeOfVillages.View
         }
 
         MatchRunner runner;
-        VisualElement board, hud;
+        VisualElement board;
         Match boundTo;
+        int shownTick;
         readonly List<Row> rows = new List<Row>();
         readonly Label[] sideLines = new Label[2];
 
         public void Build(VisualElement root, MatchRunner runner)
         {
             this.runner = runner;
-            hud = root.Q("hud") ?? root;
             board = root.Q("scoreboard");
             board.Clear();
             rows.Clear();
@@ -51,7 +52,7 @@ namespace AgeOfVillages.View
             PanelKit.Frame(board);
             var title = HudArt.Box("scoreboard__title", board);
             HudArt.Text("Scoreboard", "scoreboard__heading", title);
-            HudArt.Text("hold Tab", "scoreboard__hint", title);
+            HudArt.Text("hold " + GameKeys.Score.Name, "scoreboard__hint", title);
             for (int k = 0; k < 2; k++)
             {
                 int side = k == 0 ? me : Sides.Rival(s, me);
@@ -77,6 +78,7 @@ namespace AgeOfVillages.View
                     var who = HudArt.Box("sb-hero sb-who", line);
                     r.Portrait = new HeroPortrait(side == me, "portrait--small");
                     who.Add(r.Portrait.Root);
+                    r.Portrait.Show(d, h, true); // asks for the photograph
                     var names = HudArt.Box("sb-names", who);
                     HudArt.Text(MatchEvents.HeroName(d, h.Def), "sb-name", names);
                     HudArt.Text(h.Def >= 0 && h.Def < d.heroes.Count ? d.heroes[h.Def].role : "", "sb-role", names);
@@ -96,9 +98,11 @@ namespace AgeOfVillages.View
         {
             var m = runner != null ? runner.Match : null;
             if (m == null || board == null) return;
-            if (!hud.ClassListContains("hud--scoreboard")) return;
             if (boundTo != m) Make(m);
             var s = m.State;
+            if (!board.ClassListContains("hud--scoreboard")) { shownTick = -1; return; }
+            if (s.Tick == shownTick) return;
+            shownTick = s.Tick;
             var d = m.Defs;
             var ev = MatchEvents.Current;
             int me = runner.HumanPlayer;
@@ -108,7 +112,7 @@ namespace AgeOfVillages.View
                 int kills = ev != null ? ev.Kills(side) : 0, towers = ev != null ? ev.TowersStanding(side) : 0;
                 // Hero-first round: the comparison strip's numbers, per side.
                 var t = TeamTally.Of(s, d, side);
-                sideLines[k].text = (Banners.NameOf(side) ?? HudArt.SideName(side, me)) + "  ·  " + kills + " kills  ·  " + towers + " towers  ·  level "
+                sideLines[k].text = (Banners.NameOf(side) ?? HudArt.SideName(side, me)) + "  ·  " + MatchWiring.People(s, d, side) + "  ·  " + kills + " kills  ·  " + towers + " towers  ·  level "
                     + TeamTally.Level(t.LevelTenths) + "  ·  " + t.Items + " items" + (AgeOfVillages.Sim.Stream.On(s) ? "" : "  ·  " + t.Gold + " hero gold");
             }
             for (int i = 0; i < rows.Count; i++)

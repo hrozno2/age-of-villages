@@ -32,11 +32,12 @@ namespace AgeOfVillages.View
             foreach (int n in side.Stock) key.Append(n).Append(',');
             for (int h = 0; h < s.TeamSize; h++)
             {
-                key.Append((int)StreamSpoils.CheckLegend(s, d, player, h));
-                for (int b = 0; b < r.brews.Count; b++) key.Append((int)StreamSpoils.CheckBrew(s, d, player, b, h));
+                key.Append((char)StreamSpoils.CheckLegend(s, d, player, h)); // a char, as a number makes a string each
+                for (int b = 0; b < r.brews.Count; b++) key.Append((char)StreamSpoils.CheckBrew(s, d, player, b, h));
             }
-            if (key.ToString() == shown) return;
-            shown = key.ToString();
+            string now = key.ToString();
+            if (now == shown) return;
+            shown = now;
             box.Clear();
             if (side.LegendWon && NoneOldEnough(s, d, player)) Line(r.legend.name + ": " + r.legend.text + ". A hero of level " + r.legend.heroLevel + " can wear it.");
             else if (side.LegendWon) Row(s, d, player, r.legend.name + ": " + r.legend.text, -1);
@@ -58,7 +59,7 @@ namespace AgeOfVillages.View
         // One prize and a button for each hero; brew -1 is the legendary item.
         void Row(MatchState s, GameDefs d, int player, string words, int brew)
         {
-            Line(words);
+            Line(words + (ShopSystem.Shut(s, d, player) ? ". " + ShopPanel.Reason(ShopResult.Shut, s, d, player, null) + "." : ""));
             var row = new VisualElement();
             row.style.flexDirection = FlexDirection.Row; row.style.flexWrap = Wrap.Wrap; row.style.marginBottom = 4;
             for (int h = 0; h < s.TeamSize; h++)
