@@ -17,6 +17,8 @@ namespace AgeOfVillages.View
         public NewsKind Kind;
         public string Icon, Words, Button;
         public Act Act;
+        /// <summary>An attack on the town: a second button sends the soldiers to that trail, and the row says it too, as long as it is true.</summary>
+        public bool Defend;
     }
 
     /// <summary>
@@ -40,13 +42,17 @@ namespace AgeOfVillages.View
                     return ours ? Say(Place.BannerAtOnce, NewsKind.Red, Tower, "{0} lost. {1}", "All to {2}", Act.AllTo)
                         : friend ? Say(Place.Log, NewsKind.Red, Tower, "An ally's {0} fell", "Look", Act.Look)
                         : Say(Place.BannerAtOnce, NewsKind.Brass, Tower, "Their {0} fell! Your soldiers start further forward now.", "Look", Act.Look);
-                case MatchEventKind.HallHit: return Say(Place.BannerAtOnce, NewsKind.Red, Alert, "Your Town Hall is under attack!", "Look", Act.Look);
-                case MatchEventKind.TownHit: return Say(Place.Row, NewsKind.Red, Alert, "Enemies at your {0} gate", "Look", Act.Look);
+                case MatchEventKind.HallHit:
+                    return ours ? Attack("Your Town Hall is under attack!") : Say(Place.BannerAtOnce, NewsKind.Brass, "icon-i-check", "Their Town Hall is burning! Bring it down to win.", "Look", Act.Look);
+                case MatchEventKind.TownHit: return Attack("Enemies at your {0} gate");
                 case MatchEventKind.CampLost: return Say(Place.Row, NewsKind.Red, Alert, "{0} lost: no {1} from there", "Rebuild", Act.Rebuild);
                 case MatchEventKind.HelpNeeded: return Say(Place.Row, NewsKind.Brass, "icon-i-enlisted", "{0} needs help", "All to {2}", Act.AllTo);
                 case MatchEventKind.HallGrown: return Say(Place.Banner, NewsKind.Brass, Good, "{0} stands. New buildings are open.");
                 case MatchEventKind.HighNoon: return Say(Place.Banner, NewsKind.Brass, Sun, "High Noon. From now on every soldier hits harder and marches faster, and towers get weaker.");
                 case MatchEventKind.Sundown: return Say(Place.Banner, NewsKind.Brass, Sun, "Sundown. The towns are open.");
+                case MatchEventKind.Goal: return Say(Place.Banner, NewsKind.Brass, "icon-i-lead", "{0}");
+                case MatchEventKind.Charge:
+                    return friend ? Say(Place.Log, NewsKind.Grey, "icon-i-enlisted", "{0}") : Say(Place.Log, NewsKind.Red, "icon-i-enlisted", "{0}", "All to {2}", Act.AllTo);
                 case MatchEventKind.WagonLost: return Say(Place.Log, NewsKind.Red, Alert, "Robbed on the road: {0}. The shop makes it again.");
                 case MatchEventKind.Supplies: return Say(Place.Log, NewsKind.Grey, Good, "{0}. {1}");
                 case MatchEventKind.BossRisen: return Say(Place.Log, NewsKind.Brass, "icon-i-boss", "{0}. {1}", "Look", Act.Look);
@@ -62,6 +68,13 @@ namespace AgeOfVillages.View
         static Saying Say(Place place, NewsKind kind, string icon, string words, string button = null, Act act = Act.None)
         {
             return new Saying { Place = place, Kind = kind, Icon = icon, Words = words, Button = button, Act = act };
+        }
+
+        static Saying Attack(string words)
+        {
+            var how = Say(Place.BannerAtOnce, NewsKind.Red, Alert, words, "Look", Act.Look);
+            how.Defend = true;
+            return how;
         }
 
         public static string Words(Saying how, MatchEvent e)
@@ -84,18 +97,29 @@ namespace AgeOfVillages.View
             return null;
         }
 
-        // ---- How often: one unhurried message a minute, two while the town is attacked ----
+        /// <summary>
+        /// The button that calls the soldiers to defend the town: the trail the enemy came on. Null when there is none, and
+        /// when this trail's new soldiers start at a tower out on it: they would not come out at home.
+        /// </summary>
+        public static string Defence(Saying how, MatchEvent e, MatchRunner runner)
+        {
+            var m = runner.Match;
+            if (!how.Defend || Lanes.Count(m.State.Map) < 2 || Stream.StartTower(m.State, m.Defs, runner.HumanPlayer, e.Lane) != null) return null;
+            return "Defend: all to " + LaneColours.Name(m.State.Map, e.Lane);
+        }
 
-        /// <summary>Whether a trail tower or the town is being attacked now (set by the row, which knows).</summary>
-        public static bool Attacked;
+        // ---- How often: one unhurried message a minute; an attack on the town, which never waits, counts as one ----
+
         static int spokeAt;
 
-        public static void Reset() { Attacked = false; spokeAt = int.MinValue / 2; }
+        public static void Reset() { spokeAt = int.MinValue / 2; }
+
+        public static void Spoke(int tick) { spokeAt = tick; }
 
         /// <summary>Whether something that can wait may be said now; if so, it counts as said.</summary>
         public static bool MaySpeak(int tick)
         {
-            if (tick - spokeAt < (Attacked ? 300 : 600)) return false;
+            if (tick - spokeAt < 600) return false;
             spokeAt = tick;
             return true;
         }

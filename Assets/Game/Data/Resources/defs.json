@@ -3213,6 +3213,26 @@
         ]
       },
       "board": {
+        "answers": [
+          {"id": "ironhorse", "text": "Its wagons are slow to arrive: a Stable's riders are there first."},
+          {"id": "openrange", "text": "Watchtowers and a Sheriff's Office hold them."},
+          {"id": "medicineshow", "text": "It has little punch, and a Stable's riders go for its healers."},
+          {"id": "brawlpit", "text": "They have to get close: a Shooting Range hits them first."},
+          {"id": "scrapyard", "text": "Do not crowd round its wagons: a Shooting Range hits them from afar."},
+          {"id": "wildhunt", "text": "Watchtowers and a Sheriff's Office hold them."},
+          {"id": "heartwood", "text": "It is weak far from its Groves."},
+          {"id": "longshot", "text": "They fall fast up close: a Stable's riders get there."},
+          {"id": "windriders", "text": "Watchtowers and a Sheriff's Office hold them."},
+          {"id": "deeproad", "text": "Break the tunnel's mouth to end an attack."},
+          {"id": "frozenwall", "text": "Its wagons are slow to arrive: a Stable's riders are there first."},
+          {"id": "longwinter", "text": "It has little punch, and a Stable's riders go for its healers."},
+          {"id": "stormspire", "text": "Sparkers fall fast up close: a Stable's riders get there."},
+          {"id": "brightgrid", "text": "Soldiers from a building that stands alone get no shield."},
+          {"id": "walkinglight", "text": "Soldiers from a building that stands alone cannot jump."},
+          {"id": "blackkettle", "text": "Its curse falls on the busiest trail: do not send everybody down one."},
+          {"id": "crookedcourt", "text": "Where none of your soldiers fall, nobody joins them."},
+          {"id": "nightmarket", "text": "It is paid for its losses, so its trails can fall."}
+        ],
         "pointEvery": 4, "pointSkip": ["house", "townhall", "grove"], "perkCost": 2, "perkMost": 2, "squadSize": 6, "townTier": 2, "boomtownTier": 3, "setupBuildings": 6,
         "builds": [
           {"id": "ironhorse", "firstPick": true, "name": "Big Guns", "text": "Iron wagons, Gatling wagons and field cannons: slow, tough and loud. The shop sells heavy guns that cut through armor. Your heroes hit harder.", "look": "ironroofs", "card": "gunpowder",
