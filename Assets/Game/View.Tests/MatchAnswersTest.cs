@@ -193,7 +193,7 @@ namespace AgeOfVillages.View.Tests
             yield return CoreHudTest.Shot(doc, "answers-press-before", 1366, 768);
             float top = north.worldBound.yMin;
             runner.Paused = false;
-            yield return null;
+            yield return SimWait.Ticks(runner, 12); // the buttons wake with the next look at them
             CoreHudTest.Click(north);
             yield return SimWait.Ticks(runner, 8);
             runner.Paused = true;
@@ -221,7 +221,7 @@ namespace AgeOfVillages.View.Tests
             yield return Both("answers-way");
 
             runner.Paused = false;
-            yield return null;
+            yield return SimWait.Ticks(runner, 12); // the buttons wake with the next look at them
             CoreHudTest.Click(root.Q<Button>("trail-all-3"));
             yield return SimWait.Ticks(runner, 8);
             runner.Paused = true;
