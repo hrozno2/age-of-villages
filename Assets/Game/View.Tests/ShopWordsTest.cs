@@ -270,7 +270,7 @@ namespace AgeOfVillages.View.Tests
             yield return SimWait.Ticks(runner, 6);
             Assert.IsTrue(TownTech.HallWaits(s, me));
             StringAssert.IsMatch("^In line: [0-9]+ more gold$", Text("buy-job"));
-            StringAssert.StartsWith("Your Town Hall is in line: ", Text("next-step-text"));
+            StringAssert.StartsWith("In line, the shop waits. Town Hall level 2 (Town): ", Text("next-step-text"));
             Assert.AreEqual("Take out", root.Q<Button>("next-step-do").text);
             yield return Look("hall-in-line", "info-card");
             yield return Hover(doc, "cell-buy-tier", "hall-hint");

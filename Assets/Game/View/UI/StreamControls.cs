@@ -29,9 +29,8 @@ namespace AgeOfVillages.View
         PriceTag levelPrice;
         int shownTick = int.MinValue, shownCount = -1;
         // The line under the big control, and after a press how many on the road go on as they were, for a while.
-        const int TellTicks = 80;
         Label line;
-        int lineKey, onRoad, tellUntil;
+        int lineKey;
         string shownKey = "";
 
         public void Build(VisualElement root, MatchRunner matchRunner)
@@ -60,7 +59,7 @@ namespace AgeOfVillages.View
                 stripLanes.Add(bt);
             }
             line = HudArt.Text("", "core-trails__line", strip, "trail-line");
-            lineKey = int.MinValue; tellUntil = 0;
+            lineKey = int.MinValue;
             strip.style.display = DisplayStyle.None;
             HoverCard.Tooltips(strip);
             var dock = root.Q("build-dock");
@@ -138,19 +137,17 @@ namespace AgeOfVillages.View
             if (shared < 0) foreach (int id in mine) used |= Stream.LaneOf(s, id) >= lanes ? 7 : 1 << Stream.LaneOf(s, id);
             for (int l = 0; l < 3; l++) stripLanes[l].EnableInClassList("core-trails__lane--used", (used & 1 << l) != 0);
             Count(s, me);
-            ShowLine(mine.Count == 0 ? -2 : shared, lanes, s.Tick < tellUntil ? onRoad : 0);
+            ShowLine(mine.Count == 0 ? -2 : shared, lanes);
             if (count > 1) FillGroup(s, d, me, lanes);
         }
 
-        // What is true now: where new soldiers go (-2: nobody trains any, -1: not all the same way), and after a press who walks on.
-        void ShowLine(int shared, int lanes, int walkOn)
+        // What is true now: where new soldiers go (-2: nobody trains any, -1: not all the same way).
+        void ShowLine(int shared, int lanes)
         {
-            int key = (shared + 2) * 100000 + walkOn;
-            if (key == lineKey) return;
-            lineKey = key;
-            line.text = (shared == -2 ? "Build a soldier building first." : shared < 0 ? "Each building sends to its own trail."
-                : shared >= lanes ? "New soldiers take every trail in turn." : "New soldiers go " + TrailWord(shared, lanes) + ".")
-                + (walkOn == 1 ? " The one on the road walks on." : walkOn > 1 ? " The " + walkOn + " on the road walk on." : "");
+            if (shared == lineKey) return;
+            lineKey = shared;
+            line.text = shared == -2 ? "Build a soldier building first." : shared < 0 ? "Each building sends to its own trail."
+                : shared >= lanes ? "New soldiers take every trail in turn." : "New soldiers go " + TrailWord(shared, lanes) + ".";
         }
 
         // How many of the town's soldiers walk each trail; the last button: all of them. Texts only when a number changes.
@@ -213,7 +210,7 @@ namespace AgeOfVillages.View
                 poor |= r == TechResult.CannotAfford; tier |= r == TechResult.NeedsTier; busy |= r == TechResult.Busy; staff |= r == TechResult.NeedsStaff;
             }
             if (poor) return "Not enough wood or gold for the next level";
-            if (tier) return "The next level needs " + TownTech.TierName(d, TownTech.HallTier(s, me) + 1);
+            if (tier) return TownTech.TierName(d, TownTech.HallTier(s, me) + 1) + " first";
             if (busy) return "All under way";
             if (staff) return "They need workers";
             return "All at their top level";
@@ -248,11 +245,7 @@ namespace AgeOfVillages.View
         {
             var m = runner.Match;
             if (m == null || (placement != null && placement.InputBlocked)) return;
-            int to = LaneOfButton(l);
-            Send(runner, StreamOrders.SetLane(m.State, runner.HumanPlayer, StreamOrders.SoldierBuildings(m.State, runner.HumanPlayer), to));
-            onRoad = 0;
-            foreach (var u in m.State.Units) if (u.Owner == runner.HumanPlayer && !u.IsHero && u.Hp > 0 && u.Lane != to) onRoad++;
-            tellUntil = m.State.Tick + TellTicks;
+            SetTrail(runner, StreamOrders.SoldierBuildings(m.State, runner.HumanPlayer), LaneOfButton(l));
             Soon();
         }
 
@@ -260,7 +253,7 @@ namespace AgeOfVillages.View
         {
             var m = runner.Match;
             if (m == null || placement == null || placement.InputBlocked) return;
-            Send(runner, StreamOrders.SetLane(m.State, runner.HumanPlayer, placement.Group, LaneOfButton(l)));
+            SetTrail(runner, placement.Group, LaneOfButton(l));
             Soon();
         }
 
@@ -274,6 +267,24 @@ namespace AgeOfVillages.View
 
         // The orders land on the next tick: look again then, not a whole refresh later.
         void Soon() { shownTick = runner.Match.State.Tick - RefreshTicks + 1; }
+
+        /// <summary>Sets the trail of these buildings and says what that does: their new soldiers go there, whoever is on the road walks on.</summary>
+        public static void SetTrail(MatchRunner r, List<int> ids, int lane)
+        {
+            var s = r.Match.State;
+            int me = r.HumanPlayer, lanes = Lanes.Count(s.Map), road = 0;
+            Send(r, StreamOrders.SetLane(s, me, ids, lane));
+            foreach (var u in s.Units) if (u.Owner == me && !u.IsHero && u.Hp > 0) road++;
+            string who = StreamOrders.SoldierBuildings(s, me).TrueForAll(ids.Contains) ? "New soldiers" : ids.Count == 1 ? "This building's new soldiers" : "These buildings' new soldiers";
+            string way = TrailWord(lane, lanes), where = lane >= lanes ? "share " + (lanes == 2 ? "both" : "all " + lanes) + " trails" : way == "Middle" ? "go down the middle" : "go " + way;
+            EventFeed.Post(NewsKind.Grey, "answer:trail", who + " " + where + "." + (road == 0 ? "" : road == 1 ? " The one on the road walks on." : " The " + road + " on the road walk on."), null, null, "icon-i-enlisted", EventFeed.LineSeconds);
+        }
+
+        /// <summary>The answer to a right-click that wants to send somebody somewhere, once a match: in the core game nobody is steered.</summary>
+        public static void NobodyIsSteered(MatchState s)
+        {
+            if (Stream.On(s)) EventFeed.Post(NewsKind.Grey, "answer:steer", "You do not steer soldiers or heroes: pick the soldiers' trail at the bottom right.", null, null, "icon-i-enlisted", float.MaxValue);
+        }
 
         /// <summary>Sends these commands, in order, for the human.</summary>
         public static void Send(MatchRunner r, List<Command> list) { foreach (var c in list) r.Enqueue(c); }

@@ -459,7 +459,7 @@ namespace AgeOfVillages.View.Tests
             BuildBoardHud.SetOpen(false);
         }
 
-        static void PointAt(VisualElement root, Vector2 at)
+        public static void PointAt(VisualElement root, Vector2 at)
         {
             using (var e = PointerMoveEvent.GetPooled(new Event { type = EventType.MouseMove, mousePosition = at })) { e.target = root; root.SendEvent(e); }
         }
@@ -544,7 +544,7 @@ namespace AgeOfVillages.View.Tests
             Click(button);
             yield return null;
             Assert.AreEqual(2, runner.Speed, "the button doubles it");
-            Assert.IsTrue(root.Q<Label>("score-clock").text.EndsWith("x2"), "the clock says so");
+            Assert.IsTrue(root.Q<Label>("score-clock").text.EndsWith(" 2x"), "the clock says so");
             int from = runner.Match.State.Tick; float at = Time.time;
             while (Time.time < at + 4f) yield return null;
             Assert.AreEqual(20f, (runner.Match.State.Tick - from) / (Time.time - at), 2f, "twenty ticks a second");

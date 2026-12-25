@@ -143,7 +143,7 @@ namespace AgeOfVillages.View
         /// <summary>A hero's short name by its team slot: "Outlaw".</summary>
         public static string Name(MatchState s, GameDefs d, int player, int slot) { return HudArt.ShortName(d.heroes[Teams.At(s, player, slot).Def].name); }
 
-        /// <summary>The card's short label: "needs Smithy", "wants Buffalo Coat - 240", "wants Hall level 2 (Town)",
+        /// <summary>The card's short label: "needs Smithy", "wants Buffalo Coat - 240", "wants Town Hall level 2 (Town)",
         /// "wants Deputies on south trail".</summary>
         public static string Label(MatchState s, GameDefs d, HeroNeed n)
         {

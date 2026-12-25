@@ -135,7 +135,7 @@ namespace AgeOfVillages.View.Tests
             end.OpenMenu();
             for (int f = 0; f < 4; f++) yield return null;
             Assert.AreEqual("Save and leave", root.Q<Button>("pause-quit").text);
-            Assert.AreEqual("Speed x2", root.Q<Button>("pause-speed").text);
+            Assert.AreEqual("Speed 2x", root.Q<Button>("pause-speed").text);
             yield return CoreHudTest.Shot(doc, "clear-pause", 1366, 768);
             end.Resume();
         }

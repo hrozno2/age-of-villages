@@ -16,10 +16,9 @@ namespace AgeOfVillages.View
         MatchRunner runner;
         VisualElement header;
         Label clock, boss, allyKills, enemyKills, allyTowers, enemyTowers, lead;
-        int shownSeconds = -1, shownBoss = int.MinValue, shownLead = int.MinValue;
+        int shownSeconds = -1, shownSpeed = 1, shownBoss = int.MinValue, shownLead = int.MinValue;
         int shownAk = -1, shownEk = -1, shownAt = -1, shownEt = -1;
         int leadTick = int.MinValue;
-        bool shownFast;
 
         public void Build(VisualElement root, MatchRunner runner)
         {
@@ -75,8 +74,8 @@ namespace AgeOfVillages.View
             var s = m.State;
             int me = runner.HumanPlayer, them = Sides.Rival(s, me);
             int seconds = s.Tick / 10;
-            bool fast = runner.Speed > 1;
-            if (seconds != shownSeconds || fast != shownFast) { clock.text = HudArt.Clock(seconds) + (fast ? "  x2" : ""); shownSeconds = seconds; shownFast = fast; }
+            int speed = runner.Speed;
+            if (seconds != shownSeconds || speed != shownSpeed) { clock.text = HudArt.Clock(seconds) + (speed > 1 ? " " + speed + "x" : ""); shownSeconds = seconds; shownSpeed = speed; }
 
             var ev = MatchEvents.Current;
             if (ev != null)

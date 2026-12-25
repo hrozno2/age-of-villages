@@ -9,7 +9,7 @@ namespace AgeOfVillages.View
     /// The end of the match and the pause menu. When the match has a winner it stops (a Town Hall that fell is seen to
     /// fall first) and the end screen shows Victory, Defeat or Draw for the human, how long the match lasted, and Play again (<see cref="MatchRunner.Restart"/>) and
     /// Quit. During a match Esc, when nothing nearer used it (placing, a selection, the board), opens a small menu that
-    /// pauses the match: Resume, Save, Load (a list of the save slots), Speed x2, Settings, How to play, Resign, Save and leave (an autosave). Both cover the screen, so the world takes no clicks behind them.
+    /// pauses the match: Resume, Save, Load (a list of the save slots), Speed 2x, Settings, How to play, Resign, Save and leave (an autosave). Both cover the screen, so the world takes no clicks behind them.
     /// </summary>
     [DefaultExecutionOrder(120)]
     [RequireComponent(typeof(UIDocument))]
@@ -21,6 +21,7 @@ namespace AgeOfVillages.View
         LoadingCard loading;
         UIDocument document;
         VisualElement endScreen, pauseMenu, column;
+        Label pauseTitle;
         Label note;
         float noteUntil;
         Label title, subtitle, length;
@@ -118,7 +119,7 @@ namespace AgeOfVillages.View
             HelpPage.Build(column, runner.Match.Defs, chapter, ShowMainButtons);
         }
 
-        string SpeedWords() { return runner.Fast ? "Speed x2 is on" : "Speed x2"; }
+        string SpeedWords() { return runner.Fast ? "Speed 2x is on" : "Speed 2x"; }
 
         void ToggleSpeed()
         {
@@ -184,10 +185,10 @@ namespace AgeOfVillages.View
             pauseMenu = root.Q("pause-menu");
             pauseMenu.Clear();
             var menu = Card(pauseMenu, "pause-card");
-            var heading = new Label(runner.Lan ? "The match goes on" : "Paused");
-            heading.AddToClassList("end-card__title");
-            heading.AddToClassList("pause-card__title");
-            menu.Add(heading);
+            pauseTitle = new Label();
+            pauseTitle.AddToClassList("end-card__title");
+            pauseTitle.AddToClassList("pause-card__title");
+            menu.Add(pauseTitle);
             menu.Add(Rule());
             column = new VisualElement();
             column.AddToClassList("pause-card__buttons");
@@ -309,6 +310,7 @@ namespace AgeOfVillages.View
             if (endScreen == null || runner.Match.State.Winner != Winner.None || CardUp()) return;
             MenuOpen = runner.MenuUp = true;
             runner.Paused = true;
+            pauseTitle.text = runner.Lan ? "The match goes on" : runner.Speed > 1 ? "Paused (" + runner.Speed + "x speed)" : "Paused";
             if (CampaignBattle.Fighting != null) ShowMainButtons(); // campaign: the goal's numbers as they are now
             HoverCard.Hide(); // a card shown before Esc would float over the menu
             pauseMenu.RemoveFromClassList("hidden");
