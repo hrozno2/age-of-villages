@@ -5,9 +5,9 @@ using UnityEngine;
 namespace AgeOfVillages.View
 {
     /// <summary>
-    /// The core game's flags: one beside each tower a trail's soldiers start from
-    /// (<see cref="Stream.StartTower"/>), with the side's colour and the logo it chose (<see cref="PlaceholderModels.SpotFlag"/>).
-    /// In the final battle his allies' towers have none. One mesh for all, one material and picture a side, one draw a flag; the wind is the shader's work. Added by
+    /// The core game's flags: one where the last enemy tower of a trail fell, while the spot is the side's own
+    /// (<see cref="Stream.WonSpot"/>), with the side's colour and the logo it chose (<see cref="PlaceholderModels.SpotFlag"/>).
+    /// In the final battle the player's allies share his spots, and his flag alone flies there. One mesh for all, one material and picture a side, one draw a flag; the wind is the shader's work. Added by
     /// <see cref="HouseRulesView"/>.
     /// </summary>
     public sealed class SpotFlags : MonoBehaviour
@@ -36,12 +36,9 @@ namespace AgeOfVillages.View
                 int side = i / trails;
                 if (cloth[side] == null || logos[side] != Banners.LogoOf(side)) Paint(side);
                 if (flags.Count <= i) flags.Add(Flag(side));
-                var tower = Stream.StartTower(m.State, m.Defs, side, i % trails);
-                if (flags[i].activeSelf != (tower != null)) flags[i].SetActive(tower != null);
-                if (tower == null) continue;
-                var at = WorldSpace.FootprintCenter(tower.Origin, 2, 2);
-                var aside = Vector3.Cross(Vector3.up, WorldSpace.TileCenter(m.State.Map.TownHalls[side]) - at).normalized; // off the trail
-                flags[i].transform.localPosition = WorldGround.On(at + aside * 2.4f);
+                bool won = Stream.WonSpot(m.State, m.Defs, side, i % trails, out var tile);
+                if (flags[i].activeSelf != won) flags[i].SetActive(won);
+                if (won) flags[i].transform.localPosition = WorldGround.On(WorldSpace.TileCenter(tile));
             }
         }
 

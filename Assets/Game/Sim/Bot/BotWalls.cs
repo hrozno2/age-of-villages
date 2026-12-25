@@ -48,7 +48,7 @@ namespace AgeOfVillages.Sim
             if (!FortSystem.Active(s, d) || d.walls == null) return BotWallMode.Off;
             if (Mode != BotWallMode.Default) return Mode;
             if (!d.walls.botWalls) return BotWallMode.Off;
-            return (Stream.On(s) && (d.houseRules.stream.zz & 4) == 0) || WallFocus(d) || Roll < d.fort.botOtherPercent ? BotWallMode.Ring : BotWallMode.Off;
+            return Stream.On(s) || WallFocus(d) || Roll < d.fort.botOtherPercent ? BotWallMode.Ring : BotWallMode.Off;
         }
 
         /// <summary>What a bot that will wall its town keeps in stock for the first wall while it has none.</summary>
@@ -70,7 +70,7 @@ namespace AgeOfVillages.Sim
             var s = m.State;
             var d = m.Defs;
             var mode = ModeIn(s, d);
-            bool core = (Stream.On(s) && (d.houseRules.stream.zz & 4) == 0); // the core game: every town, before High noon wears a wall down, and as strong as its hall allows
+            bool core = Stream.On(s); // the core game: every town, before High noon wears a wall down, and as strong as its hall allows
             if (mode == BotWallMode.Off || s.Tick < (core ? d.houseRules.stream.botWallTicks : d.fort.botWallStartTicks)) return;
             if (!core && !WallFocus(d) && TownTech.HallTier(s, player) < d.fort.botOtherTier) return;
             if (mode == BotWallMode.Spend)

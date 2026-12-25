@@ -32,7 +32,7 @@ namespace AgeOfVillages.View
             if (GetComponent<HawkView>() == null) gameObject.AddComponent<HawkView>(); // the core game's hawks
             if (GetComponent<NeighbourView>() == null) gameObject.AddComponent<NeighbourView>(); // and its good neighbours
             if (GetComponent<DeepRacesView>() == null) gameObject.AddComponent<DeepRacesView>(); // the core game's Glacians, Ancient Elves and Hag Covens
-            if (GetComponent<SpotFlags>() == null) gameObject.AddComponent<SpotFlags>(); // and the flags where soldiers start
+            if (GetComponent<SpotFlags>() == null) gameObject.AddComponent<SpotFlags>(); // and the flags on won spots
         }
 
         void OnDestroy()

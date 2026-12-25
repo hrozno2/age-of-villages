@@ -29,7 +29,6 @@ namespace AgeOfVillages.Sim
         // base, from the hall. True when it placed something, or is saving up for a first camp (the build order waits).
         public static bool Think(MatchState s, GameDefs d, int player, int foodMarginPercent, List<Command> output)
         {
-            if (Stream.On(s) && (d.houseRules.stream.zz & 16) != 0) return ZzThink(s, d, player, foodMarginPercent, output);
             if (!Gathering.Active(s, d) || Busy(s, player)) return false;
             var r = d.gather;
             var p = s.Players[player];
@@ -57,49 +56,6 @@ namespace AgeOfVillages.Sim
             if (Depot(s, d, player, output)) return true;
 
             if (Idle(s, d, player) < r.botFreeWorkers) return false;
-            int house = DefIndex.Building(d, BotBuildOrders.House);
-            int mouths = house >= 0 ? d.buildings[house].housing : 0;
-            long wanted = (long)(p.Population + mouths) * d.rules.foodPerPersonPerMinute * 1000 * foodMarginPercent / 100;
-            var first = EconomySystem.OutputPerMinute(s, d, player, "Food") < wanted ? Resource.Food : Needed(s, d, player);
-            for (int k = 0; k < 3; k++)
-            {
-                var kind = (Resource)(((int)first - 1 + k) % 3 + 1);
-                int def = CampDef(d, kind);
-                if (def < 0 || !Affords(p, d.buildings[def])) continue;
-                if (Claim(s, d, player, def, kind, output)) return true;
-            }
-            return false;
-        }
-
-        static bool ZzThink(MatchState s, GameDefs d, int player, int foodMarginPercent, List<Command> output)
-        {
-            if (!Gathering.Active(s, d) || s.Builders[player].Queue.Count > 0) return false;
-            var r = d.gather;
-            var p = s.Players[player];
-            var count = new int[4];
-            int room = 0, spare = 0;
-            for (int i = 0; i < s.Buildings.Count; i++)
-            {
-                var b = s.Buildings[i];
-                var kind = Gathering.CampResource(d, b.Def);
-                if (b.Owner != player || kind == Resource.None) continue;
-                if (Land.Idle(s, d, b)) continue; // land round: a camp at a spent site is no camp
-                count[(int)kind]++;
-                if (Land.Lean(s, d, b)) { spare += b.Assigned; continue; } // its people would rather work elsewhere
-                room += d.buildings[b.Def].workers - (b.Complete ? b.Assigned : 0);
-            }
-            for (int k = 1; k <= 3; k++)
-                if (count[k] == 0)
-                {
-                    int def = CampDef(d, (Resource)k);
-                    if (def < 0) continue;
-                    if (!Affords(p, d.buildings[def])) return true;
-                    if (Claim(s, d, player, def, (Resource)k, output)) return true;
-                }
-
-            if (Depot(s, d, player, output)) return true;
-
-            if (EconomySystem.FreeWorkers(s, d, player) + spare - room < r.botFreeWorkers) return false;
             int house = DefIndex.Building(d, BotBuildOrders.House);
             int mouths = house >= 0 ? d.buildings[house].housing : 0;
             long wanted = (long)(p.Population + mouths) * d.rules.foodPerPersonPerMinute * 1000 * foodMarginPercent / 100;
