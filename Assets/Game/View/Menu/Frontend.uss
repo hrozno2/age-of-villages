@@ -151,7 +151,7 @@
 .fe .fe-mark__icon { width: 86%; height: 86%; -unity-background-image-tint-color: var(--w-text); }
 .fe .fe-mark__name { position: absolute; top: 24px; width: 38px; padding: 0; margin: 0; background-color: #120A05; border-radius: 3px; font-size: 13px; -unity-font-style: bold; -unity-text-align: middle-center; color: var(--w-text); }
 .fe .fe-mark--them .fe-mark__name { top: auto; bottom: 24px; width: 46px; }
-.fe .fe-mark__trail { translate: -50% 50%; width: 46px; }
+.fe .fe-mark__trail { top: auto; translate: -50% 50%; width: 46px; }
 .fe .sk-map__words { flex-basis: 0; flex-grow: 1; flex-shrink: 1; min-width: 0; }
 .fe .fe-map-title { font-size: 24px; -unity-font-style: bold; color: var(--w-text); white-space: normal; padding: 0; margin: 0 0 8px 0; }
 .fe .sk-map__line { font-size: 17px; color: var(--w-text); white-space: normal; padding: 0; margin: 0 0 14px 0; }
@@ -182,10 +182,11 @@
 /* A line of the page: what it is about, then the choices. */
 .fe .sk-line { flex-direction: row; align-items: center; flex-shrink: 0; margin-top: 10px; }
 .fe .sk-line > .fe-key-label { width: 150px; flex-shrink: 0; margin: 0; }
-.fe .fe-rival.sk-level { flex-direction: column; align-items: flex-start; }
+.fe .sk-rivals .fe-rival.sk-level { flex-direction: column; align-items: flex-start; }
 .fe .sk-level .sk-ticket__line { white-space: normal; }
 
 /* What "More" unfolds. */
+.fe .sk-more .fe-lan__field { margin-bottom: 8px; }
 .fe .sk-more { flex-direction: row; flex-shrink: 0; margin: 14px 0 0 -20px; padding-top: 12px; border-top-width: 1px; border-color: var(--w-line); }
 
 /* Five peoples or more in the row: narrower boards and a smaller bust. */
@@ -195,7 +196,7 @@
 /* The plate: a film still across the head of the board, one of the people's heroes photographed against their
    homeland (PeoplePortraits), the name as its title over a dark foot; the drawn bust stands in until the picture comes. */
 .fe .sk-plate { height: 230px; flex-shrink: 0; margin: -14px -14px 10px -14px; overflow: hidden; -unity-background-scale-mode: scale-and-crop; border-bottom-width: 2px; border-color: #3A2614; }
-.fe .sk-posters--many .sk-plate { height: 168px; margin: -10px -10px 8px -10px; }
+.fe .sk-posters--many .sk-plate { height: auto; aspect-ratio: 1.5; margin: -10px -10px 8px -10px; }
 .fe .sk-plate .sk-bust { position: absolute; left: 50%; top: 10px; width: 92px; height: 92px; margin: 0 0 0 -46px; background-color: rgba(0, 0, 0, 0); }
 .fe .sk-plate__photo, .fe .sk-plate__shade { position: absolute; left: 0; top: 0; right: 0; bottom: 0; -unity-background-scale-mode: scale-and-crop; }
 .fe .sk-plate__title { position: absolute; left: 0; right: 0; bottom: 0; height: 46px; justify-content: flex-end; padding: 0 4px 6px 4px; }

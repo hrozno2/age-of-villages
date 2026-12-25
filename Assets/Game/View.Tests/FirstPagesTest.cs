@@ -102,15 +102,16 @@ namespace AgeOfVillages.View.Tests
         {
             var problems = new List<string>();
             yield return Open();
-            foreach (var size in new[] { new Vector2Int(1366, 768), new Vector2Int(1920, 1080) })
+            foreach (var (size, big) in new[] { (new Vector2Int(1366, 768), false), (new Vector2Int(1920, 1080), false), (new Vector2Int(1366, 768), true) })
             {
-                Screen(size, false);
+                Screen(size, big);
                 Press("menu-new");
                 foreach (var l in MainMenu.Layouts())
                 {
                     Press("map-" + l);
                     yield return Wait(0.1f);
                     Read("the map page, " + l, problems);
+                    if (root.Q("map-preview").Q(className: "fe-mark__trail")?.layout.height > 40) problems.Add("the word Trail is a block on " + l);
                     var tags = MenuText.Load().Map(l).special;
                     if (tags.Count > 3) problems.Add(l + " has " + tags.Count + " tags");
                     foreach (var t in tags) if (Regex.IsMatch(t, @"tiles|jungle|boss|monster|lane|plough", RegexOptions.IgnoreCase)) problems.Add(l + " tag: " + t);
@@ -139,8 +140,11 @@ namespace AgeOfVillages.View.Tests
                 }
                 foreach (Difficulty d in new[] { Difficulty.Tenderfoot, Difficulty.Regular, Difficulty.Hardcase })
                 {
-                    if (root.Q("difficulty-" + d.ToString().ToLowerInvariant()) is Button b && Seen(b)) { Press(b.name); yield return null; Read("the people page, " + d, problems); }
-                    else problems.Add(d + " is not on the last page");
+                    if (root.Q("difficulty-" + d.ToString().ToLowerInvariant()) is Button b && Seen(b)) { Press(b.name); b = root.Q<Button>(b.name); yield return Wait(0.1f); Read("the people page, " + d, problems); }
+                    else { problems.Add(d + " is not on the last page"); continue; }
+                    if (b.worldBound.yMax > root.Q("race-scroll")?.worldBound.yMax) problems.Add(d + " has to be scrolled to at " + size + (big ? ", larger text" : ""));
+                    var words = b.Query<Label>().ToList();
+                    if (words.Count > 1 && words[1].layout.yMin < words[0].layout.yMax - 1) problems.Add(d + "'s name and sentence run into each other");
                 }
                 if (root.Query(className: "sk-build__colour").ToList().Count > 0) problems.Add("colour squares");
                 menu.ShowTitle();

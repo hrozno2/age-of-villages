@@ -26,6 +26,7 @@ namespace AgeOfVillages.View.Tests
             menu.ShowPeople();
             yield return Wait(0.4f);
             Assert.IsFalse(tip.Open, "opening a screen opens no hover card");
+            Open(root, "setup-more"); // the people page explains itself; only the fog and the network game have hover cards
             for (int i = 0; i < 40 && !tip.Open; i++) { menu.Nav.Step(1); yield return Wait(0.25f); }
             Assert.IsTrue(tip.Open, "the ring opens the hover card");
             Assert.AreSame(menu.Nav.Current, tip.Anchor, "and it belongs to the thing under the ring");
