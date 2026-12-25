@@ -106,7 +106,7 @@ namespace AgeOfVillages.View.Tests
             place.SelectGroup(mine.Where(b => !string.IsNullOrEmpty(d.buildings[b.Def].unlocksUnit)).Select(b => b.Id).ToList());
             yield return null;
             yield return See("group");
-            place.Select(mine.First(b => d.buildings[b.Def].workers > 0 && string.IsNullOrEmpty(d.buildings[b.Def].unlocksUnit)).Id);
+            place.Select(mine.First(b => d.buildings[b.Def].workers > 0 && string.IsNullOrEmpty(d.buildings[b.Def].unlocksUnit) && b.Id != ShopSystem.BuildingOf(s, me).Id).Id);
             yield return null;
             yield return See("workers");
             place.Select(mine.First(b => d.buildings[b.Def].towerDamage > 0).Id);

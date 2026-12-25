@@ -33,15 +33,19 @@
 
 /* The windows end over that bar and scroll inside; the wide ones begin right of the small map. */
 .big-text .hud--core .region.shop-slot { bottom: 138px; }
-.big-text .hud--core .region.selection-slot { bottom: 138px; max-height: 492px; }
-.big-text #hero-how { display: none; } /* the help page says it too */
 .big-text .region.stats-board, .big-text .region.scoreboard { left: 272px; margin-left: 0; max-height: 490px; }
 .big-text .build-board { width: 1000px; max-height: 490px; }
+
+/* A hero's card stands on the bar, or higher on a selected building's card, and ends under the score: it is wider and
+   without the line the help page says too and the word over the six item places. */
+.big-text .hud--core .region.selection-slot { top: 72px; bottom: 138px; width: 440px; max-height: none; justify-content: flex-end; }
+.big-text #selection-slot > .hero-panel { padding-top: 8px; padding-bottom: 8px; }
+.big-text #hero-how, .big-text #hero-items-caption { display: none; }
 
 /* A building's card has no room for three columns: its name and state at the left, beside them what it can do, and
    under that its workers and numbers. */
 .big-text .hud--core #building-slot > #info-card { flex-direction: column; min-height: 136px; padding-left: 210px; }
-.big-text .hud--core #building-slot > #info-card.info-card--group { flex-direction: row; min-height: 0; padding-left: 0; }
+.big-text .hud--core #building-slot > #info-card.info-card--group { flex-direction: row; min-height: 0; padding-left: 12px; }
 .big-text .hud--core #building-slot .info-side { position: absolute; left: 0; top: 0; }
 .big-text .hud--core #building-slot .info-card__rule { display: none; }
 .big-text .hud--core #building-slot .buy-section.info-card__section { width: auto; margin: 0; }
