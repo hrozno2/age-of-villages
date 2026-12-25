@@ -40,9 +40,9 @@ namespace AgeOfVillages.Sim.Tests
         static Match Town(int tier, bool basics = true)
         {
             var m = New();
-            foreach (var p in m.State.Players) { p.Wood = p.Gold = p.Food = 5000000; }
+            foreach (var p in m.State.Players) { p.Wood = p.Stone = p.Gold = p.Food = 5000000; }
             m.State.Tech.Players[0].HallTier = tier;
-            foreach (var id in basics ? new[] { "sheriff", "homestead", "lumbercamp", "mine", "house" } : new[] { "sheriff", "homestead", "lumbercamp" }) Put(m, 0, id);
+            foreach (var id in basics ? new[] { "sheriff", "homestead", "lumbercamp", "mine", "quarry", "house" } : new[] { "sheriff", "homestead", "lumbercamp" }) Put(m, 0, id);
             var pl = m.State.Players[0];
             if (pl.Population > pl.PopulationCap - 3) pl.Population = pl.PopulationCap - 3; // room enough: no House first
             return m;
@@ -85,6 +85,7 @@ namespace AgeOfVillages.Sim.Tests
         {
             var m = Town(1, basics: false);
             Put(m, 0, "mine");
+            Put(m, 0, "quarry");
             var p = m.State.Players[0];
             Assert.AreEqual(m.Defs.shop.botStaffPopulation, ShopSystem.OpensAt(m.State, m.Defs, 0), "the shop waits for people");
             Assert.Greater(ShopSystem.OpensAt(m.State, m.Defs, 0), p.PopulationCap);
@@ -112,6 +113,7 @@ namespace AgeOfVillages.Sim.Tests
         {
             var m = Town(1, basics: false);
             Put(m, 0, "mine");
+            Put(m, 0, "quarry");
             Put(m, 0, MarketSystem.MarketId);
             var p = m.State.Players[0];
             p.Population = p.PopulationCap;
@@ -139,7 +141,7 @@ namespace AgeOfVillages.Sim.Tests
         {
             var m = new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.Badlands, 1), Seed = 1, TeamSize = 5, HouseRules = "stream" }, TestWorld.LoadDefs());
             for (int i = 0; i < 3; i++) m.Tick();
-            foreach (var p in m.State.Players) { p.Wood = p.Gold = 5000000; p.Population = m.Defs.shop.botStaffPopulation; } // the shop is open
+            foreach (var p in m.State.Players) { p.Wood = p.Stone = p.Gold = 5000000; p.Population = m.Defs.shop.botStaffPopulation; } // the shop is open
             int knife = m.Defs.shop.items.FindIndex(x => x.id == "trailknife"), coat = m.Defs.shop.items.FindIndex(x => x.id == "dustercoat"), spurs = m.Defs.shop.items.FindIndex(x => x.id == "spurs");
             var hall = m.State.Map.TownHalls[0];
             foreach (var id in new[] { "smithy", "stable" })

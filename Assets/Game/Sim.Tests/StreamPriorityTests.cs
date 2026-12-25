@@ -17,7 +17,7 @@ namespace AgeOfVillages.Sim.Tests
         // Places the building at the first tile round the hall that takes it, and finishes it.
         static Building Put(Match m, int player, string id)
         {
-            foreach (var p in m.State.Players) { p.Wood = p.Gold = p.Food = 5000000; }
+            foreach (var p in m.State.Players) { p.Wood = p.Stone = p.Gold = p.Food = 5000000; }
             int def = DefIndex.Building(m.Defs, id);
             var hall = m.State.Map.TownHalls[player];
             for (int r = 4; r < 16; r++)

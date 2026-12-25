@@ -128,7 +128,7 @@ namespace AgeOfVillages.Sim.Tests
                     else if (t == Terrain.Fertile) fertile++;
                     else if (t == Terrain.GoldVein) gold++;
                 }
-            Assert.AreEqual(32, forest);
+            Assert.AreEqual(11, forest); // 25 December: the town's trees joined the forest east of it
             Assert.AreEqual(20, fertile);
             Assert.AreEqual(8, gold);
         }

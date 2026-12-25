@@ -13,7 +13,7 @@ namespace AgeOfVillages.Sim.Tests
 
         static void Run(Match m, int ticks) { for (int i = 0; i < ticks; i++) m.Tick(); }
 
-        static void Rich(Match m) { foreach (var p in m.State.Players) { p.Wood = p.Gold = p.Food = 5000000; } }
+        static void Rich(Match m) { foreach (var p in m.State.Players) { p.Wood = p.Stone = p.Gold = p.Food = 5000000; } }
 
         // Places the building at the first tile round the hall that takes it, and finishes and staffs it.
         static Building Put(Match m, int player, string id)
@@ -323,6 +323,7 @@ namespace AgeOfVillages.Sim.Tests
             var builds = d.houseRules.stream.board.builds;
             d.houseRules.stream.board = null; // every kind at once: no build board (see StreamBoardTests for what it holds back)
             m.State.Tech.Players[0].HallTier = 3;
+            foreach (var b in d.buildings) b.requiresPower = false; // power is tested in StreamTrimTests
             int seen = 0;
             foreach (var k in d.houseRules.stream.kinds)
             {
@@ -347,9 +348,9 @@ namespace AgeOfVillages.Sim.Tests
             var m = New(false);
             Assert.AreEqual(-1, DefIndex.Building(m.Defs, "church"));
             var core = New();
-            foreach (var id in new[] { "outpost", "storehouse", "farm", "windmill", "generator", "apothecary", "clocktower" })
+            foreach (var id in new[] { "outpost", "storehouse", "farm", "apothecary", "clocktower" })
                 Assert.IsFalse(Stream.Offered(core.State, core.Defs, DefIndex.Building(core.Defs, id)), id);
-            foreach (var id in new[] { "church", "saloon", "market", "depot", "bathhouse", "gunworks", "foundry" }) Assert.IsTrue(Stream.Offered(core.State, core.Defs, DefIndex.Building(core.Defs, id)), id);
+            foreach (var id in new[] { "church", "quarry", "windmill", "generator", "saloon", "market", "depot", "bathhouse", "gunworks", "foundry" }) Assert.IsTrue(Stream.Offered(core.State, core.Defs, DefIndex.Building(core.Defs, id)), id);
         }
 
         [Test]

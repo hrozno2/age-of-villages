@@ -12,12 +12,12 @@ namespace AgeOfVillages.Sim.Tests
     public class CampByTheWallTests
     {
         const int Seeds = 24;
-        static readonly string[] Camps = { "homestead", "lumbercamp", "mine" };
+        static readonly string[] Camps = { "homestead", "lumbercamp", "mine", "quarry" };
 
         static Match New(MapLayout layout, int seed)
         {
             var m = new Match(new MatchSetup { Map = MapGenerator.Create(layout, seed), Seed = seed, TeamSize = 1, HouseRules = "stream" }, TestWorld.LoadDefs());
-            foreach (var p in m.State.Players) p.Wood = p.Gold = p.Food = 90000000;
+            foreach (var p in m.State.Players) p.Wood = p.Stone = p.Gold = p.Food = 90000000;
             return m;
         }
 

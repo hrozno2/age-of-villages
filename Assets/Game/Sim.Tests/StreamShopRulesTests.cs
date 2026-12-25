@@ -21,13 +21,13 @@ namespace AgeOfVillages.Sim.Tests
 
         static void Gold(Match m, int whole) { m.State.Players[0].Gold = whole * 1000; }
 
-        // A town whose shop is open, with this much gold and wood enough for the hall.
+        // A town whose shop is open, with this much gold, and wood and stone enough for the hall.
         static MatchSession Open(int gold)
         {
             var s = Session();
             Run(s, 2);
             s.Match.State.Players[0].Population = s.Match.Defs.shop.botStaffPopulation;
-            s.Match.State.Players[0].Wood = 9000000;
+            s.Match.State.Players[0].Wood = s.Match.State.Players[0].Stone = 9000000;
             Gold(s.Match, gold);
             return s;
         }
@@ -163,7 +163,7 @@ namespace AgeOfVillages.Sim.Tests
         {
             var s = Open(5000);
             var m = s.Match;
-            foreach (var id in new[] { "sheriff", "homestead", "lumbercamp", "mine", "house" }) StreamStepPlacesTests.Put(m, 0, id);
+            foreach (var id in new[] { "sheriff", "homestead", "lumbercamp", "mine", "quarry", "house" }) StreamStepPlacesTests.Put(m, 0, id);
             Assert.AreNotEqual(StepKind.Hall, Next(m, 200).Kind, "one soldier building: the hall is not the next thing yet");
             s.Enqueue(new BuyHallTier { Player = 0, Wait = true });
             Run(s, 1);

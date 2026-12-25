@@ -184,6 +184,7 @@ namespace AgeOfVillages.Sim.Tests
             var r = live.Match.Defs.houseRules.stream;
             st.Upgraded.Clear(); st.Upgraded.Add(1); st.Upgraded.Add(1002);
             st.Researching.Clear(); st.Researching.Add(new UpgradeJob { Player = 1, Upgrade = 3, Ticks = 50 });
+            r.board.perks.Add(new BoardOption { id = "old" });
             st.BoardPerks.Clear(); st.BoardPerks.Add(1000);
             int picked = st.BoardPick[1];
             Assert.GreaterOrEqual(picked, 0, "the bot picked a build");
@@ -191,7 +192,7 @@ namespace AgeOfVillages.Sim.Tests
             var changed = TestWorld.LoadDefs();
             var c = changed.houseRules.stream;
             c.upgrades.Insert(0, new StreamUpgrade { id = "new" });
-            c.board.perks.Insert(0, new BoardOption { id = "new" });
+            c.board.perks.Add(new BoardOption { id = "new" }); c.board.perks.Add(new BoardOption { id = "old" });
             c.board.builds.Insert(0, new BoardBuild { id = "new" });
             c.brews.Add(c.brews[0]);
             foreach (var b in changed.buildings) b.hp = Math.Max(1, b.hp - 5);

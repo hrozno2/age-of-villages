@@ -23,7 +23,8 @@ namespace AgeOfVillages.Sim.Tests
         }
 
         // A stream fills its block with numbers that must not be zero, so a missing block may fail its own validation,
-        // but only with an error that starts with its prefix; any other error is a real fault.
+        // but only with an error that starts with its prefix; any other error is a real fault. The stone
+        // prices name the Town Hall's levels, which are in "tech".
         [Test]
         public void DefsWithoutTheNewBlocksStillLoad()
         {
@@ -41,7 +42,7 @@ namespace AgeOfVillages.Sim.Tests
             Assert.IsNotNull(d.tech);
 
             foreach (var e in DefIndex.Validate(d))
-                Assert.IsTrue(e.StartsWith("lane.") || e.StartsWith("team.") || e.StartsWith("tech."), "unexpected error: " + e);
+                Assert.IsTrue(e.StartsWith("lane.") || e.StartsWith("team.") || e.StartsWith("tech.") || e.Contains("stone.prices: 'hall"), "unexpected error: " + e);
         }
 
         // The index of the quote that opens the top-level "key" (brace depth 1), or -1. Keys of the same name nested

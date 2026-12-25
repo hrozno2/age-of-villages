@@ -295,7 +295,7 @@ namespace AgeOfVillages.Sim.Tests
         {
             foreach (var pair in new[] { new[] { "compact", "saints" }, new[] { "kin", "dominion" } })
             {
-                var m = NewMatch(pair[0], pair[1], MapLayout.Badlands, 2);
+                var m = NewMatch(pair[0], pair[1], MapLayout.Splitwater, 2); // the Badlands are laid out for the core game since 25 December
                 var bots = new[] { new BotController(0, 2), new BotController(1, 3) };
                 var buffer = new List<Command>();
                 for (int t = 0; t < 9000 && m.State.Winner == Winner.None; t++)

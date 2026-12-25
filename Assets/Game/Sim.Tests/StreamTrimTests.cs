@@ -25,7 +25,7 @@ namespace AgeOfVillages.Sim.Tests
 
         static void Run(Match m, int ticks) { for (int i = 0; i < ticks; i++) m.Tick(); }
 
-        static void Rich(Match m) { foreach (var p in m.State.Players) { p.Wood = p.Gold = p.Food = 5000000; } }
+        static void Rich(Match m) { foreach (var p in m.State.Players) { p.Wood = p.Stone = p.Gold = p.Food = 5000000; } }
 
         // Places the building at the first tile round the hall that takes it (from ring `from` outwards), and finishes it.
         static Building Put(Match m, int player, string id, int from = 4)
@@ -50,20 +50,22 @@ namespace AgeOfVillages.Sim.Tests
 
         static int Soldiers(Match m, int player) { return m.State.Units.Count(u => u.Owner == player && !u.IsHero); }
 
-        // ---- No power ----
+        // ---- Power ----
 
         [Test]
-        public void NothingNeedsPowerInTheCoreGame()
+        public void OnlyTheElectricBuildingNeedsAGeneratorInTheCoreGame()
         {
             var m = New();
             Rich(m);
-            Assert.IsTrue(m.Defs.buildings.All(b => !b.requiresPower && b.powerRadius == 0));
+            CollectionAssert.AreEqual(new[] { "teslaworkshop" }, m.Defs.buildings.Where(b => b.requiresPower).Select(b => b.id).ToArray());
             var tesla = Put(m, 0, "teslaworkshop");
             Run(m, 600);
+            Assert.IsFalse(Stream.Works(m.Defs, tesla));
+            Assert.AreEqual(0, Soldiers(m, 0), "no Generator: no soldiers");
+            Put(m, 0, "generator");
+            for (int i = 0; i < 1200 && Soldiers(m, 0) == 0; i++) m.Tick();
             Assert.IsTrue(Stream.Works(m.Defs, tesla));
-            Assert.Greater(Soldiers(m, 0), 0, "it sends its sparkers without a Generator");
-            var plain = New(core: false);
-            Assert.IsTrue(plain.Defs.buildings[DefIndex.Building(plain.Defs, "teslaworkshop")].requiresPower, "the normal game keeps its power");
+            Assert.Greater(Soldiers(m, 0), 0, "with one beside it, it sends its sparkers");
         }
 
         [Test]

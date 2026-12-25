@@ -151,7 +151,7 @@ namespace AgeOfVillages.Sim.Tests
             var d = Defs();
             var g = CampaignGame.New(d, 3, "compact", "normal");
             g.State.Pending = g.MakeBattle(d.Faction("kin"), d.Territory("t03"), 7, -1, -1); g.State.Phase = CampaignPhase.Battle;
-            string now = g.Save(), was = now.Replace("||||", "|payroll_train|gold_rush||") + "battleMission=goal:rounds;side:0;count:2;limit:16000;race:1\n";
+            string now = g.Save(), was = System.Text.RegularExpressions.Regex.Replace(now, @"(battleTwist=\d+\|[^|\n]*)\|\|\|", "$1|payroll_train|gold_rush|") + "battleMission=goal:rounds;side:0;count:2;limit:16000;race:1\n";
             Assert.AreNotEqual(now, was);
             StringAssert.Contains("payroll_train", was);
             var back = CampaignGame.Load(d, was);

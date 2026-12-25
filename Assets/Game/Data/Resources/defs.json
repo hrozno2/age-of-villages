@@ -2948,7 +2948,7 @@
          "a": ["homestead"], "b": ["windmill"], "effect": "mill", "prop": "sacks", "worth": 50},
         {"id": "sawyard", "name": "Saw Yard", "text": "The Sawmill cuts for this one camp: much more wood, and more with each Sawmill level.",
          "a": ["lumbercamp"], "b": ["timbermill"], "effect": "mill", "prop": "planks", "worth": 50},
-        {"id": "orecrusher", "name": "Ore Crusher", "text": "The Stamp Mill crushes ore for this one Mine: much more gold, and more with each Stamp Mill level.",
+        {"id": "orecrusher", "name": "Ore Crusher", "text": "The Stamp Mill works for this one Mine: much more gold, and more with each level.",
          "a": ["mine"], "b": ["oremill"], "effect": "mill", "prop": "ore", "worth": 50},
         {"id": "cutstone", "name": "Cut Stone", "text": "The Stonecutter works for this one Quarry: much more stone, and more with each Stonecutter level.",
          "a": ["quarry"], "b": ["stonecutter"], "effect": "mill", "prop": "blocks", "worth": 50},

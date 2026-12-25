@@ -104,7 +104,7 @@ namespace AgeOfVillages.Sim.Tests
                 var m = Session(seed, null);
                 var s = m.Match.State;
                 Put(m, "sheriff", s.Map.TownHalls[0]);
-                s.Players[0].Wood += 300000; s.Players[0].Gold += 300000;
+                s.Players[0].Wood += 300000; s.Players[0].Stone += 300000; s.Players[0].Gold += 300000;
                 foreach (var id in new[] { "sheriff", "range", "stable" }) Put(m, id, s.Map.TownHalls[0]);
                 m.BotPlaysHuman = true;
                 for (int i = 0; i < 6000 && s.Winner == Winner.None; i++) m.Step();
@@ -119,7 +119,7 @@ namespace AgeOfVillages.Sim.Tests
             var m = Session(1, BotLevels.Easy);
             var s = m.Match.State; var d = m.Match.Defs;
             m.EnemyBotOff = true;
-            s.Players[0].Wood = s.Players[0].Gold = 9000000;
+            s.Players[0].Wood = s.Players[0].Stone = s.Players[0].Gold = 9000000;
             foreach (var id in new[] { "sheriff", "range", "stable", "sheriff", "range", "stable", "sheriff", "range", "homestead" }) Put(m, id, s.Map.TownHalls[0]);
             s.Players[0].Food = 0;
             for (int i = 0; i < 1800; i++) m.Step();

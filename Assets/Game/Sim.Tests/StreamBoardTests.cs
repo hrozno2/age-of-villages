@@ -4,7 +4,7 @@ using NUnit.Framework;
 
 namespace AgeOfVillages.Sim.Tests
 {
-    /// <summary>The core game's build board: one build, two pairs at the hall upgrades, two perks for points.</summary>
+    /// <summary>The core game's build board: one build, and a perk of two at each of the two hall upgrades.</summary>
     public class StreamBoardTests
     {
         const int IronHorse = 0, OpenRange = 1, MedicineShow = 2;
@@ -16,7 +16,7 @@ namespace AgeOfVillages.Sim.Tests
 
         static void Run(Match m, int ticks) { for (int i = 0; i < ticks; i++) m.Tick(); }
 
-        static void Rich(Match m) { foreach (var p in m.State.Players) { p.Wood = p.Gold = p.Food = 5000000; } }
+        static void Rich(Match m) { foreach (var p in m.State.Players) { p.Wood = p.Stone = p.Gold = p.Food = 5000000; } }
 
         static void Send(Match m, Command c) { m.Enqueue(c); m.Tick(); }
 
@@ -62,7 +62,6 @@ namespace AgeOfVillages.Sim.Tests
             var r = BuildBoard.Rules(d);
             foreach (var race in r.builds.GroupBy(b => b.race ?? "")) Assert.AreEqual(3, race.Count(), "builds of '" + race.Key + "'");
             CollectionAssert.AreEqual(new[] { "gunpowder", "fasthorses", "grit" }, r.builds.Where(b => string.IsNullOrEmpty(b.race)).Select(b => b.card).ToArray(), "each build's hero card");
-            Assert.AreEqual(5, r.perks.Count);
             foreach (var b in r.builds) Assert.IsFalse(string.IsNullOrEmpty(b.look) || string.IsNullOrEmpty(b.name) || string.IsNullOrEmpty(b.text), b.id);
         }
 
@@ -154,27 +153,6 @@ namespace AgeOfVillages.Sim.Tests
         }
 
         [Test]
-        public void APerkCostsTwoPointsAndATownHasAtMostTwo()
-        {
-            var m = New();
-            Send(m, new PickBuild { Player = 0, Build = IronHorse });
-            m.State.HouseRules.BoardEarned[0] = 1;
-            Send(m, new PickPerk { Player = 0, Perk = 0 });
-            Assert.AreEqual(0, BuildBoard.PerkCount(m.State, 0), "one point is not enough");
-            m.State.HouseRules.BoardEarned[0] = 9;
-            Assert.AreEqual(BoardChoice.Perk, BuildBoard.Open(m.State, m.Defs, 0));
-            Send(m, new PickPerk { Player = 0, Perk = 0 });
-            Send(m, new PickPerk { Player = 0, Perk = 0 });
-            Assert.AreEqual(1, BuildBoard.PerkCount(m.State, 0), "once each");
-            Assert.AreEqual(7, BuildBoard.Points(m.State, m.Defs, 0));
-            Send(m, new PickPerk { Player = 0, Perk = 3 });
-            Send(m, new PickPerk { Player = 0, Perk = 4 });
-            Assert.AreEqual(2, BuildBoard.PerkCount(m.State, 0), "two at most");
-            Assert.IsTrue(BuildBoard.HasPerk(m.State, 0, 0) && BuildBoard.HasPerk(m.State, 0, 3) && !BuildBoard.HasPerk(m.State, 0, 4));
-            Assert.AreEqual(BoardChoice.None, BuildBoard.Open(m.State, m.Defs, 0));
-        }
-
-        [Test]
         public void AnIronWagonRidesWithEverySquadOfArmoredColumn()
         {
             var m = New();
@@ -243,7 +221,7 @@ namespace AgeOfVillages.Sim.Tests
         }
 
         [Test]
-        public void TheBotPicksABuildAtOnceThenItsPairsAndPerksAndNotAlwaysTheSameBuild()
+        public void TheBotPicksABuildAtOnceThenItsTwoPerksAndNotAlwaysTheSameBuild()
         {
             var seen = new HashSet<int>();
             for (int seed = 1; seed <= 6; seed++)
@@ -258,11 +236,9 @@ namespace AgeOfVillages.Sim.Tests
                 }
                 if (seed > 1) continue;
                 st.Tech.Players[1].HallTier = 3;
-                st.HouseRules.BoardEarned[1] = 4;
                 for (int i = 0; i < 60; i++) s.Step();
                 Assert.GreaterOrEqual(BuildBoard.BranchOf(st, 1, 0), 0, "the Town pair");
                 Assert.GreaterOrEqual(BuildBoard.BranchOf(st, 1, 1), 0, "the Boomtown pair");
-                Assert.AreEqual(2, BuildBoard.PerkCount(st, 1), "both perks");
             }
             Assert.GreaterOrEqual(seen.Count, 2, "the bots spread over the builds");
         }
@@ -300,9 +276,7 @@ namespace AgeOfVillages.Sim.Tests
             for (int i = 0; i < 40; i++) s.Step();
             var st = s.Match.State;
             st.Tech.Players[0].HallTier = 3;
-            st.HouseRules.BoardEarned[0] = 2;
             for (int i = 0; i < 40; i++) s.Step();
-            Assert.AreEqual(1, BuildBoard.PerkCount(st, 0));
             var file = SaveFile.Parse(SaveFile.From(s).Write());
             var notes = new List<string>();
             var back = SaveFile.Load(file, TestWorld.LoadDefs(), null, out string error, notes);

@@ -45,7 +45,7 @@ namespace AgeOfVillages.Sim.Tests
         {
             var m = New(true);
             var s = m.State;
-            foreach (var p in s.Players) p.Wood = p.Gold = p.Food = 5000000;
+            foreach (var p in s.Players) p.Wood = p.Stone = p.Gold = p.Food = 5000000;
             int def = DefIndex.Building(m.Defs, "sheriff");
             var hall = s.Map.TownHalls[0];
             Building b = null;

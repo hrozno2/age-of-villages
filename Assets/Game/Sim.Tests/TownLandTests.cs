@@ -14,7 +14,7 @@ namespace AgeOfVillages.Sim.Tests
         static Match New(MapLayout layout)
         {
             var m = new Match(new MatchSetup { Map = MapGenerator.Create(layout, 7), Seed = 7, TeamSize = 1, HouseRules = "stream" }, TestWorld.LoadDefs());
-            foreach (var p in m.State.Players) p.Wood = p.Gold = p.Food = 90000000;
+            foreach (var p in m.State.Players) p.Wood = p.Stone = p.Gold = p.Food = 90000000;
             return m;
         }
 

@@ -13,7 +13,7 @@ namespace AgeOfVillages.Sim.Tests
 
         static void Run(Match m, int ticks) { for (int i = 0; i < ticks; i++) m.Tick(); }
 
-        static void Rich(Match m) { foreach (var p in m.State.Players) { p.Wood = p.Gold = p.Food = 5000000; } m.State.Tech.Players[0].HallTier = m.State.Tech.Players[1].HallTier = 3; }
+        static void Rich(Match m) { foreach (var p in m.State.Players) { p.Wood = p.Stone = p.Gold = p.Food = 5000000; } m.State.Tech.Players[0].HallTier = m.State.Tech.Players[1].HallTier = 3; }
 
         // Places the building at the first tile round the hall that takes it, and finishes it.
         static Building Put(Match m, int player, string id)
@@ -42,11 +42,11 @@ namespace AgeOfVillages.Sim.Tests
 
         static Unit Hero(Match m, int player, int nth = 0) { return HeroSystem.HeroUnit(m.State, m.State.Heroes.Where(h => h.Owner == player).ElementAt(nth)); }
 
-        // The owner's list of 25 December 2026, for every people; the Glacians have no Stable, the Elves have their Grove.
-        static readonly string[] Shared = { "house", "saloon", "market", "homestead", "lumbercamp", "mine", "depot", "sheriff", "range", "stable", "teslaworkshop", "smithy", "bathhouse", "livery", "powderhouse", "watchtower" };
+        // What every people builds: the list of 25 December 2026, then stone with its Quarry, the four camps' helpers and the Generator; the Glacians have no Stable, the Elves have their Grove.
+        static readonly string[] Shared = { "house", "saloon", "market", "homestead", "lumbercamp", "mine", "depot", "sheriff", "range", "stable", "teslaworkshop", "smithy", "bathhouse", "livery", "powderhouse", "watchtower", "quarry", "windmill", "timbermill", "oremill", "stonecutter", "generator" };
 
         [Test]
-        public void EveryPeopleHasTheSixteenSharedBuildingsAndItsStylesOwn([Values("human", "orc", "elf", "glacian", "ancient_elf", "hag")] string race)
+        public void EveryPeopleHasTheSharedBuildingsAndItsStylesOwn([Values("human", "orc", "elf", "glacian", "ancient_elf", "hag")] string race)
         {
             var m = StreamPeoplesKit.New(race);
             var plain = new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.Badlands, 1), Seed = 1, TeamSize = 5 }, TestWorld.LoadDefs());
@@ -89,7 +89,7 @@ namespace AgeOfVillages.Sim.Tests
         static void BigGuns(Match m) { m.Enqueue(new PickBuild { Player = 0, Build = m.Defs.houseRules.stream.board.builds.FindIndex(b => b.id == "ironhorse") }); m.Tick(); }
 
         [Test]
-        public void AHomesteadFeedsATownAsTheHomesteadAndItsWindmillDid()
+        public void AHomesteadGrowsMoreFoodWithEveryLevel()
         {
             var m = New();
             Rich(m);
@@ -98,9 +98,9 @@ namespace AgeOfVillages.Sim.Tests
             long one = Gathering.PerMinute(m.State, m.Defs, home);
             var tech = new BuildingTech { BuildingId = home.Id, Level = 2 };
             m.State.Tech.Buildings.Add(tech);
-            Assert.AreEqual(one * 4 / 3, Gathering.PerMinute(m.State, m.Defs, home), one / 100, "485 a minute becomes 647, as with a first Windmill beside it");
+            Assert.AreEqual(one * 7 / 6, Gathering.PerMinute(m.State, m.Defs, home), one / 100, "a level adds as much as at any other camp; the Windmill is a building of its own again");
             tech.Level = 3;
-            Assert.AreEqual(one * 5 / 3, Gathering.PerMinute(m.State, m.Defs, home), one / 100);
+            Assert.AreEqual(one * 4 / 3, Gathering.PerMinute(m.State, m.Defs, home), one / 100);
         }
 
         [Test]

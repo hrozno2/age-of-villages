@@ -400,7 +400,7 @@ namespace AgeOfVillages.Sim.Tests
             // must pick properly; between them most reach a first mark and at least one reaches the full signature.
             for (int seed = 3; seed <= 6 && (full == 0 || marks <= 5); seed++)
             {
-            var live = new MatchSession(MapLayout.Badlands, seed, 5, 0, defs) { BotPlaysHuman = true };
+            var live = new MatchSession(MapLayout.Splitwater, seed, 5, 0, defs) { BotPlaysHuman = true }; // the Badlands are laid out for the core game since 25 December
             while (live.Match.State.Winner == Winner.None && live.Match.State.Tick < 30000) live.Step();
             var s = live.Match.State;
             for (int p = 0; p < 2; p++)

@@ -122,7 +122,7 @@ namespace AgeOfVillages.Sim.Tests
             int feasts = 0;
             for (int run = 0; run < 2; run++)
             {
-                var session = new MatchSession(MapLayout.Badlands, 2, 5, 0, TestWorld.LoadDefs()) { BotPlaysHuman = true };
+                var session = new MatchSession(MapLayout.Splitwater, 2, 5, 0, TestWorld.LoadDefs()) { BotPlaysHuman = true }; // the Badlands are laid out for the core game since 25 December
                 var s = session.Match.State;
                 while (s.Winner == Winner.None && s.Tick < 15000) session.Step();
                 sums[run] = session.Match.Checksum();

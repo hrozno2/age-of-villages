@@ -10,7 +10,7 @@ namespace AgeOfVillages.Sim.Tests
         static Match New(int seed = 1)
         {
             var m = new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.Badlands, seed), Seed = seed, TeamSize = 5, HouseRules = "stream" }, TestWorld.LoadDefs());
-            foreach (var p in m.State.Players) { p.Wood = p.Gold = p.Food = 5000000; }
+            foreach (var p in m.State.Players) { p.Wood = p.Stone = p.Gold = p.Food = 5000000; }
             foreach (var t in m.State.Tech.Players) t.HallTier = 3;
             return m;
         }
@@ -94,7 +94,7 @@ namespace AgeOfVillages.Sim.Tests
             foreach (var comp in TestWorld.LoadDefs().comps.comps)
             {
                 var m = new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.Badlands, 1), Seed = 1, TeamSize = 5, HouseRules = "stream", Comps = new[] { comp.id, comp.id } }, TestWorld.LoadDefs());
-                foreach (var p in m.State.Players) { p.Wood = p.Gold = p.Food = 5000000; }
+                foreach (var p in m.State.Players) { p.Wood = p.Stone = p.Gold = p.Food = 5000000; }
                 Put(m, "watchtower"); Put(m, "watchtower"); Put(m, "watchtower");
                 FortSystem.Side(m.State, 0).Level = 2;
                 m.Tick();
@@ -280,7 +280,7 @@ namespace AgeOfVillages.Sim.Tests
             s.Tech.Players[0].HallTier = 1;
             Send(m, new BuyTownWall { Player = 0 });
             var f = FortSystem.Side(s, 0);
-            for (int i = 0; i < 6000 && (f.Level == 0 || f.Raise < f.Ring.Count); i++) { s.Players[0].Wood = s.Players[0].Gold = 5000000; m.Tick(); }
+            for (int i = 0; i < 6000 && (f.Level == 0 || f.Raise < f.Ring.Count); i++) { s.Players[0].Wood = s.Players[0].Stone = s.Players[0].Gold = 5000000; m.Tick(); }
             Assert.AreEqual(f.Ring.Count, f.Raise, "every section stands");
             Assert.IsTrue(Walls.Enclosed(s, m.Defs, 0));
         }

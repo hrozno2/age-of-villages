@@ -37,7 +37,7 @@ namespace AgeOfVillages.Sim.Tests
             return null;
         }
 
-        static void Rich(Match m) { foreach (var p in m.State.Players) { p.Wood = p.Gold = p.Food = 5000000; } }
+        static void Rich(Match m) { foreach (var p in m.State.Players) { p.Wood = p.Stone = p.Gold = p.Food = 5000000; } }
 
         [Test]
         public void OneTrailForEverySoldierBuildingAtOnce()
