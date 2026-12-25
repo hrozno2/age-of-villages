@@ -53,6 +53,8 @@ namespace AgeOfVillages.View
             var title = HudArt.Box("scoreboard__title", board);
             HudArt.Text("Scoreboard", "scoreboard__heading", title);
             HudArt.Text("hold " + GameKeys.Score.Name, "scoreboard__hint", title);
+            var next = StreamControls.Small(title, "scoreboard-next", "Statistics (" + GameKeys.Stats.Name + ")", () => AdvancedStats.Current.SetOpen(true));
+            next.style.marginLeft = StyleKeyword.Auto;
             for (int k = 0; k < 2; k++)
             {
                 int side = k == 0 ? me : Sides.Rival(s, me);
@@ -63,7 +65,7 @@ namespace AgeOfVillages.View
                 sideLines[k] = HudArt.Text("", "scoreboard__side-text", head);
                 var cols = HudArt.Box("scoreboard__row scoreboard__cols", board);
                 bool gold = !AgeOfVillages.Sim.Stream.On(s); // the core game: the town pays, a hero carries none
-                foreach (var c in new[] { "Hero|sb-hero", "Lane|sb-lane", "Level|sb-num", "K/D/A|sb-num", "Gold|sb-gold", "Items|sb-items", "Back in|sb-num" })
+                foreach (var c in new[] { "Hero|sb-hero", "Trail|sb-lane", "Level|sb-num", "K/D/A|sb-num", "Gold|sb-gold", "Items|sb-items", "Back in|sb-num" })
                 {
                     var parts = c.Split('|');
                     if (parts[0] == "Gold" && !gold) continue;
@@ -101,6 +103,7 @@ namespace AgeOfVillages.View
             if (boundTo != m) Make(m);
             var s = m.State;
             if (!board.ClassListContains("hud--scoreboard")) { shownTick = -1; return; }
+            if (shownTick < 0 && AdvancedStats.IsOpen) AdvancedStats.Current.SetOpen(false); // Tab pressed anew: the first page
             if (s.Tick == shownTick) return;
             shownTick = s.Tick;
             var d = m.Defs;

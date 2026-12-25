@@ -49,7 +49,7 @@ namespace AgeOfVillages.View.Tests
 
         static void ClearSaves()
         {
-            foreach (var s in SaveSlots.All) if (File.Exists(SaveSlots.PathOf(s))) File.Delete(SaveSlots.PathOf(s));
+            foreach (var s in SaveSlots.Newest()) SaveSlots.Delete(s);
         }
 
         static IEnumerator OpenMenu()
@@ -128,7 +128,7 @@ namespace AgeOfVillages.View.Tests
             yield return MatchScene.Load();
             yield return SimWait.SceneStarted();
             var runner = Object.FindAnyObjectByType<MatchRunner>();
-            runner.DebugFastForward(200);
+            runner.DebugFastForward(MatchRunner.AutosaveFrom);
             yield return SimWait.Ticks(runner, 2);
             runner.Paused = true;
             int tick = runner.Match.State.Tick;
@@ -300,7 +300,7 @@ namespace AgeOfVillages.View.Tests
             var menu = root.Q("menu");
             var screen = root.panel.visualTree.layout;
             var tops = new List<VisualElement>();
-            foreach (var n in new[] { "menu-side", "menu-caption" })
+            foreach (var n in new[] { "menu-side" })
             {
                 var e = menu.Q(n);
                 if (e != null && Shown(e) && !(e is Label l && string.IsNullOrEmpty(l.text))) tops.Add(e);

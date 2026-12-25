@@ -7,8 +7,7 @@ namespace AgeOfVillages.View
     /// <summary>
     /// The game's name as a drawn wordmark: its own slab-serif letters (the only ones the name needs), with a cream
     /// inline down every stem like a woodtype poster, a brass face, a dark outline, a deep extrusion and a cast shadow.
-    /// "AGE OF" sits small between two ruled lines with diamonds; "VILLAGES" arches gently under it; a small plank
-    /// nailed under the name carries the tagline (a child label). Drawn once per size with Painter2D, nothing per frame.
+    /// "AGE OF" sits small between two ruled lines with diamonds; "VILLAGES" arches gently under it. Drawn once per size with Painter2D, nothing per frame.
     /// </summary>
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class Wordmark : VisualElement
@@ -41,16 +40,10 @@ namespace AgeOfVillages.View
         public static readonly Color Edge = new Color(0.13f, 0.08f, 0.04f);
         public static readonly Color Depth = new Color(0.3f, 0.17f, 0.08f);
         public static readonly Color Rule = new Color(0.86f, 0.68f, 0.32f, 0.9f);
-        public static readonly Color Plank = new Color(0.23f, 0.145f, 0.085f);
-        public static readonly Color PlankLight = new Color(0.62f, 0.43f, 0.23f, 0.8f);
 
         readonly string top, main;
-        readonly Label tagline;
 
-        // Where the plank is drawn (the label is placed there): fractions of the element's height.
-        const float SignTop = 0.79f, SignBottom = 0.98f;
-
-        public Wordmark(string top, string main, string tag)
+        public Wordmark(string top, string main)
         {
             this.top = top.ToUpperInvariant();
             this.main = main.ToUpperInvariant();
@@ -58,14 +51,6 @@ namespace AgeOfVillages.View
             AddToClassList("fe-wordmark");
             pickingMode = PickingMode.Ignore;
             generateVisualContent += Paint;
-            tagline = new Label(tag) { name = "menu-tagline", pickingMode = PickingMode.Ignore };
-            tagline.AddToClassList("fe-wordmark__tag");
-            tagline.style.position = Position.Absolute;
-            tagline.style.left = Length.Percent(12);
-            tagline.style.right = Length.Percent(12);
-            tagline.style.top = Length.Percent(SignTop * 100f);
-            tagline.style.bottom = Length.Percent((1f - SignBottom) * 100f);
-            Add(tagline);
         }
 
         /// <summary>The whole name as one line, for tests and the accessibility tree.</summary>
@@ -93,7 +78,7 @@ namespace AgeOfVillages.View
 
             // The big line fills the width (and its share of the height); the small line is 40% of its size.
             float mainW = Width(main), topW = Width(top);
-            float big = Mathf.Min(r.width * 0.94f / mainW, r.height * 0.46f);
+            float big = Mathf.Min(r.width * 0.94f / mainW, r.height * 0.6f);
             float small = big * 0.4f;
             float topY = r.y + r.height * 0.05f;
             float mainY = topY + small + big * 0.3f;
@@ -111,8 +96,6 @@ namespace AgeOfVillages.View
 
             // "VILLAGES" on a gentle arch: the middle letters ride a little higher, each turned to the curve.
             DrawLine(p, main, cx - mainW * big * 0.5f, mainY + big * 0.06f, big, 0.07f);
-
-            DrawSign(p, r);
         }
 
         static void RuleLine(Painter2D p, Vector2 from, Vector2 to, float size)
@@ -201,38 +184,6 @@ namespace AgeOfVillages.View
             if (i == 0) return pts[0] + (pts[1] - pts[0]).normalized * by;
             if (i == pts.Length - 1) return pts[i] + (pts[i - 1] - pts[i]).normalized * by;
             return pts[i];
-        }
-
-        // The sign under the name: a dark plank with a lit top edge and a brass nail at each end.
-        void DrawSign(Painter2D p, Rect r)
-        {
-            float y0 = r.y + r.height * SignTop, y1 = r.y + r.height * SignBottom, h = y1 - y0;
-            float l = r.x + r.width * 0.06f, rr = r.x + r.width * 0.94f;
-            p.fillColor = new Color(0f, 0f, 0f, 0.4f);
-            Poly(p, new Vector2(l + 2f, y0 + 4f), new Vector2(rr + 2f, y0 + 4f), new Vector2(rr + 2f, y1 + 4f), new Vector2(l + 2f, y1 + 4f));
-            p.fillColor = Edge;
-            Poly(p, new Vector2(l - 2f, y0 - 2f), new Vector2(rr + 2f, y0 - 1f), new Vector2(rr + 1f, y1 + 2f), new Vector2(l - 1f, y1 + 1f));
-            p.fillColor = Plank;
-            Poly(p, new Vector2(l, y0), new Vector2(rr, y0 + 1f), new Vector2(rr - 1f, y1), new Vector2(l + 1f, y1 - 1f));
-            p.strokeColor = PlankLight;
-            p.lineWidth = 1f;
-            p.BeginPath(); p.MoveTo(new Vector2(l, y0 + 1f)); p.LineTo(new Vector2(rr, y0 + 2f)); p.Stroke();
-            p.strokeColor = new Color(0f, 0f, 0f, 0.22f);
-            foreach (float k in new[] { 0.36f, 0.7f })
-            {
-                p.BeginPath(); p.MoveTo(new Vector2(l + 4f, y0 + h * k)); p.LineTo(new Vector2(rr - 4f, y0 + h * (k + 0.03f))); p.Stroke();
-            }
-            WoodTrim.Head(p, new Vector2(l + h * 0.5f, (y0 + y1) * 0.5f), 3.5f);
-            WoodTrim.Head(p, new Vector2(rr - h * 0.5f, (y0 + y1) * 0.5f), 3.5f);
-        }
-
-        static void Poly(Painter2D p, params Vector2[] pts)
-        {
-            p.BeginPath();
-            p.MoveTo(pts[0]);
-            for (int i = 1; i < pts.Length; i++) p.LineTo(pts[i]);
-            p.ClosePath();
-            p.Fill();
         }
 
         // ---------------- The letters ----------------

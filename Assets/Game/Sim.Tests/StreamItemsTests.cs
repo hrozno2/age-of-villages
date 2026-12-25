@@ -80,13 +80,17 @@ namespace AgeOfVillages.Sim.Tests
             var m = New(true);
             m.Tick();
             var s = m.State; var d = m.Defs;
-            var all = new int[d.shop.items.Count];
+            var all = new int[d.shop.items.Count]; var who = new int[all.Length];
             void Check(string when)
             {
                 for (int p = 0; p < 2; p++)
                 {
-                    StreamItems.Prices(s, d, p, all);
-                    for (int i = 0; i < all.Length; i++) Assert.AreEqual(StreamItems.Price(s, d, p, i, out _), all[i], when + ", player " + p + ": " + d.shop.items[i].id);
+                    StreamItems.Prices(s, d, p, all, who);
+                    for (int i = 0; i < all.Length; i++)
+                    {
+                        Assert.AreEqual(StreamItems.Price(s, d, p, i, out int slot), all[i], when + ", player " + p + ": " + d.shop.items[i].id);
+                        Assert.AreEqual(slot, who[i], when + ", player " + p + ", who takes " + d.shop.items[i].id);
+                    }
                 }
             }
             Check("at the start");

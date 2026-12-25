@@ -59,9 +59,9 @@
 /* Top centre: the score. */
 .region.score-header {
     left: 50%;
-    margin-left: -147px;
+    margin-left: -219px;
     top: 4px;
-    width: 294px;
+    width: 438px;
     height: 44px;
 }
 
@@ -194,8 +194,8 @@
 
 /* Scoreboard held (Tab). */
 #scoreboard.hud--scoreboard { display: flex; }
+#scoreboard.hud--stats { display: none; } /* its second page is up */
 #announce.hud--scoreboard,
-#stats-board.hud--scoreboard,
 #announce.hud--stats { display: none; }
 
 /* ---------- Ultrawide (HudController puts hud--wide on #hud from 1760 reference pixels of width) ----------

@@ -176,8 +176,9 @@ namespace AgeOfVillages.Sim
         // ---------------- The shop's side ----------------
 
         /// <summary>
-        /// What the town pays for this item now, in gold, and the team slot of the hero it is for: the poorest one with
-        /// nothing on its way whose next buy it is or who needs it in the end; -1 and the whole price when nobody does.
+        /// What the town pays for this item now, in gold, and the team slot of the hero it is for: of those with nothing on
+        /// their way the poorest whose next buy it is, else the poorest who needs it in the end; -1 and the whole price when
+        /// nobody does.
         /// </summary>
         public static int Price(MatchState s, GameDefs d, int player, int item, out int slot)
         {
@@ -185,24 +186,29 @@ namespace AgeOfVillages.Sim
             foreach (int k in Poorest(s, d, player))
             {
                 var h = Teams.At(s, player, k);
-                if (Next(s, d, h) != item && (Has(d, h, item) || !Goals(s, d, h).Contains(item))) continue;
-                slot = k;
-                return Left(d, new List<int>(h.Items), item);
+                if (Next(s, d, h) == item) { slot = k; break; }
+                if (slot < 0 && !Has(d, h, item) && Goals(s, d, h).Contains(item)) slot = k;
             }
-            return Total(d, item);
+            return slot < 0 ? Total(d, item) : Left(d, new List<int>(Teams.At(s, player, slot).Items), item);
         }
 
-        /// <summary>What <see cref="Price"/> says of every item, each hero asked once instead of once an item (the shop's page).</summary>
-        public static void Prices(MatchState s, GameDefs d, int player, int[] into)
+        /// <summary>What <see cref="Price"/> says of every item, each hero asked once instead of once an item (the shop's page);
+        /// who: the team slot each is for, -1 for nobody.</summary>
+        public static void Prices(MatchState s, GameDefs d, int player, int[] into, int[] who)
         {
-            for (int i = 0; i < into.Length; i++) into[i] = Total(d, i);
+            for (int i = 0; i < into.Length; i++) { into[i] = Total(d, i); who[i] = -1; }
             var heroes = Poorest(s, d, player);
-            for (int k = heroes.Count - 1; k >= 0; k--) // the poorest last: its price stands
+            heroes.Reverse(); // the poorest last: its price stands
+            foreach (int k in heroes)
             {
-                var h = Teams.At(s, player, heroes[k]);
-                foreach (int item in Goals(s, d, h)) if (!Has(d, h, item)) into[item] = Left(d, new List<int>(h.Items), item);
+                var h = Teams.At(s, player, k);
+                foreach (int item in Goals(s, d, h)) if (!Has(d, h, item)) { into[item] = Left(d, new List<int>(h.Items), item); who[item] = k; }
+            }
+            foreach (int k in heroes) // whoever needs it next goes before whoever needs it in the end
+            {
+                var h = Teams.At(s, player, k);
                 int next = Next(s, d, h);
-                if (next >= 0) into[next] = Left(d, new List<int>(h.Items), next);
+                if (next >= 0) { into[next] = Left(d, new List<int>(h.Items), next); who[next] = k; }
             }
         }
 

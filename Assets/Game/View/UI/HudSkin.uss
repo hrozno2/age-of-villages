@@ -116,33 +116,21 @@
 #resource-bar .stat__value.stat__value--spent { color: var(--bad); }
 #resource-bar #population-value { color: var(--text); font-size: 17px; }
 
-.stat__income {
-    font-size: var(--size-caption);
-    -unity-font-style: bold;
-    color: var(--text-dim);
-    padding: 0;
-    margin: 0 0 0 3px;
-    -unity-text-align: middle-left;
-}
-.stat__income--food { color: #8FB255; }
-.stat__income--wood { color: #B9814C; }
-.stat__income--gold { color: #CFA640; }
-.stat__income.stat__income--falling { color: var(--bad); }
-
-.stat__pop {
+/* Under a stock, over nothing: the loss a minute while it falls, and what a gift was for. */
+.stat__under { position: absolute; left: 0; top: 40px; align-items: flex-start; }
+.stat__income, .stat__gift {
     display: none;
-    padding: 0 3px;
-    margin: 0 0 0 3px;
-    font-size: 13px;
+    margin: 0 0 2px 0;
+    padding: 1px 7px 2px 7px;
+    font-size: 14px;
     -unity-font-style: bold;
-    color: #FFF0B8;
-    background-color: rgba(120, 86, 20, 0.9);
-    border-radius: 2px;
-    -unity-text-align: middle-left;
+    white-space: nowrap;
+    border-radius: 3px;
+    color: #FFE0D8;
+    background-color: rgba(126, 36, 24, 0.92);
 }
-.stat__pop.stat__pop--show { display: flex; }
-.stat__pop.stat__pop--down { color: #FFE0D8; background-color: rgba(126, 36, 24, 0.9); }
-.stat__income.stat__income--away { display: none; }
+.stat__gift { color: #FFF0B8; background-color: rgba(96, 68, 16, 0.94); }
+.stat__income.stat__income--falling, .stat__gift.stat__gift--show { display: flex; }
 
 /* The market's Buy beside a stock: a small brass plate, legible. */
 #resource-bar .bar-trade__button {
@@ -441,13 +429,11 @@
    number counts without shifting; each stock keeps room for three digits so its neighbours hold still too. */
 #resource-bar .stat__value { min-width: 32px; text-shadow: 0 1px 0 rgba(0, 0, 0, 0.85); }
 /* The clock and the wave timer carry Theme.uss's "num" (bright, bold, a hard edge). */
-.score-count__value { color: var(--text-bright); text-shadow: 0 1px 0 rgba(0, 0, 0, 0.75); }
 .sb-gold { -unity-font-style: bold; }
 .sb-num { color: var(--text-bright); }
 
 /* Score header: the clock sits on a darker inset between two brass rules. */
 .score-centre { background-color: rgba(0, 0, 0, 0.24); border-color: var(--hairline); }
-.score-name { text-shadow: 0 1px 0 rgba(0, 0, 0, 0.8); }
 
 /* Headings on wood and leather: brass, with a hard edge under them. */
 .scoreboard__heading, .roster-header__title, .path-picker__title, .path-card__name, #selection-slot .hero-panel__name {

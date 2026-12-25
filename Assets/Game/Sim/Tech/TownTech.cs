@@ -17,6 +17,9 @@ namespace AgeOfVillages.Sim
             return players[player].HallTier;
         }
 
+        /// <summary>Whether the player's next hall tier is in line: it is bought the moment the town can pay (see <see cref="BuyHallTier.Wait"/>).</summary>
+        public static bool HallWaits(MatchState s, int player) { return player >= 0 && player < s.Tech.Players.Length && s.Tech.Players[player].HallWaits; }
+
         /// <summary>The hall's step as the player reads it everywhere: "Hall level 2 (Town)".</summary>
         public static string TierName(GameDefs d, int tier)
         {

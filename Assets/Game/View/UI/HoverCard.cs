@@ -355,8 +355,22 @@ namespace AgeOfVillages.View
             return x + w <= screen.width - Margin;
         }
 
+        // The windows a card never lies on, unless its thing stands in the window.
+        static readonly string[] Windows = { "shop-slot", "selection-slot", "town-board", "build-board", "bargain-window", "stats-board", "scoreboard" };
+
+        static bool OverWindow(Rect at)
+        {
+            foreach (var n in Windows)
+            {
+                var e = card.parent.Q(n);
+                if (e != null && e.resolvedStyle.display != DisplayStyle.None && !IsFor(e) && e.layout.Overlaps(at)) return true;
+            }
+            return false;
+        }
+
         static void Put(float x, float y)
         {
+            card.style.visibility = OverWindow(new Rect(x, y, card.layout.width, card.layout.height)) ? Visibility.Hidden : Visibility.Visible;
             if (Mathf.Abs(card.resolvedStyle.left - x) > 0.5f) card.style.left = x;
             if (Mathf.Abs(card.resolvedStyle.top - y) > 0.5f) card.style.top = y;
         }

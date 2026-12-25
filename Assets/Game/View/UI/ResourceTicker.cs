@@ -5,23 +5,24 @@ using UnityEngine.UIElements;
 namespace AgeOfVillages.View
 {
     /// <summary>
-    /// HUD theme round: the resource bar's motion. Beside each stock its income a minute in the stock's own colour
-    /// ("+120", red when it falls), and on a change of at least <see cref="PopAt"/> at once (a trade, a purchase, a
-    /// bounty) a "+25" or "−100" in the income's place for a moment while the number flashes gold or red. The stock
-    /// labels themselves always show the exact amount (tests and the save check read them). Off on the Low preset
-    /// (the income stays, the pops do not).
+    /// What moves at the stocks. The number itself is always the stock and flashes on a change of at least
+    /// <see cref="JumpAt"/> at once. Its gain a minute stands on its hover card, with what the stock is for; under it,
+    /// in red, only while the stock falls. A gift of gold shows under it too, with its reason, for a few seconds.
     /// </summary>
     public sealed class ResourceTicker : IHudPart
     {
-        public const int PopAt = 10;
-        static readonly string[] Words = { "food", "wood", "gold" };
+        public const int JumpAt = 10;
+        const int GiftSeconds = 4, SameMoment = 3;
         static readonly string[] Resources = { "Food", "Wood", "Gold" };
+        static readonly string[] For = { "Feeds people. Surplus pays for things.", "Pays for buildings and their levels.", "Pays for buildings, upgrades and gear." };
 
         MatchRunner runner;
         HudController hudc;
-        readonly Label[] values = new Label[3], incomes = new Label[3], pops = new Label[3];
+        readonly Label[] values = new Label[3], incomes = new Label[3];
         readonly int[] lastStock = new int[3], shownIncome = new int[3];
-        int shownTick = int.MinValue;
+        Label gift;
+        string reason;
+        int shownTick = int.MinValue, beaten, towers, gained, gainedTick, reasonTick;
         Match boundTo;
 
         public void Build(VisualElement root, MatchRunner matchRunner)
@@ -30,21 +31,25 @@ namespace AgeOfVillages.View
             hudc = Object.FindAnyObjectByType<HudController>();
             for (int i = 0; i < 3; i++)
             {
-                foreach (var n in new[] { Words[i] + "-income", Words[i] + "-pop" })
+                string word = Resources[i].ToLowerInvariant();
+                var old = root.Q(word + "-under");
+                if (old != null) old.RemoveFromHierarchy();
+                values[i] = root.Q<Label>(word + "-value");
+                shownIncome[i] = int.MinValue;
+                VisualElement stat = values[i];
+                while (!stat.ClassListContains("stat")) stat = stat.parent;
+                var under = HudArt.Box("stat__under", stat, word + "-under");
+                incomes[i] = HudArt.Text("", "stat__income", under, word + "-income");
+                if (i == 2) gift = HudArt.Text("", "stat__gift", under, "gold-gift");
+                if (stat.ClassListContains("carded")) continue; // the stock outlives a new build of the parts
+                stat.AddToClassList("carded");
+                int k = i;
+                HoverCard.Attach(stat, () =>
                 {
-                    var old = root.Q(n);
-                    if (old != null) old.RemoveFromHierarchy();
-                }
-                values[i] = root.Q<Label>(Words[i] + "-value");
-                incomes[i] = pops[i] = null;
-                lastStock[i] = int.MinValue; shownIncome[i] = int.MinValue;
-                if (values[i] == null) continue;
-                var row = values[i].parent;
-                incomes[i] = HudArt.Text("", "stat__income stat__income--" + Words[i], null, Words[i] + "-income");
-                row.Insert(row.IndexOf(values[i]) + 1, incomes[i]);
-                // The pop takes the income's place for a moment (inside the strip, over nothing).
-                pops[i] = HudArt.Text("", "stat__pop", null, Words[i] + "-pop");
-                row.Insert(row.IndexOf(incomes[i]) + 1, pops[i]);
+                    var c = PanelKit.Words(Resources[k], null, HudSkin.Signed(hudc.Rates.Shown(Resources[k])) + " a minute", For[k]);
+                    c.IconClass = "icon-i-" + Resources[k].ToLowerInvariant();
+                    return c;
+                });
             }
             shownTick = int.MinValue;
             boundTo = null;
@@ -53,7 +58,8 @@ namespace AgeOfVillages.View
         public void Refresh()
         {
             var m = runner != null ? runner.Match : null;
-            if (m == null) return;
+            var ev = MatchEvents.Current;
+            if (m == null || ev == null) return;
             var s = m.State;
             if (s.Tick == shownTick) return;
             shownTick = s.Tick;
@@ -62,29 +68,26 @@ namespace AgeOfVillages.View
             boundTo = m;
             for (int i = 0; i < 3; i++)
             {
-                if (values[i] == null) continue;
-                int stock = (i == 0 ? p.Food : i == 1 ? p.Wood : p.Gold) / 1000;
-                int was = lastStock[i];
+                int stock = (i == 0 ? p.Food : i == 1 ? p.Wood : p.Gold) / 1000, jump = fresh ? 0 : stock - lastStock[i];
                 lastStock[i] = stock;
-                if (!fresh && was != int.MinValue && Mathf.Abs(stock - was) >= PopAt && !HudSkin.Still) Pop(i, stock - was);
+                if (Mathf.Abs(jump) >= JumpAt && !HudSkin.Still) HudSkin.Pulse(values[i], jump < 0 ? "stat__value--spent" : "stat__value--gained", 420);
+                if (i == 2 && jump >= JumpAt) { gained = jump; gainedTick = s.Tick; }
                 int rate = hudc.Rates.Shown(Resources[i]); // worked out this tick already
                 if (rate == shownIncome[i]) continue;
                 shownIncome[i] = rate;
-                incomes[i].text = rate == 0 ? "±0" : HudSkin.Signed(rate);
                 incomes[i].EnableInClassList("stat__income--falling", rate < 0);
+                if (rate < 0) incomes[i].text = HudSkin.Signed(rate) + " a minute";
             }
-        }
-
-        void Pop(int i, int delta)
-        {
-            var pop = pops[i];
-            var income = incomes[i];
-            pop.text = HudSkin.Signed(delta);
-            pop.EnableInClassList("stat__pop--down", delta < 0);
-            pop.AddToClassList("stat__pop--show");
-            income.AddToClassList("stat__income--away");
-            pop.schedule.Execute(() => { pop.RemoveFromClassList("stat__pop--show"); income.RemoveFromClassList("stat__income--away"); }).StartingIn(900);
-            HudSkin.Pulse(values[i], delta < 0 ? "stat__value--spent" : "stat__value--gained", 420);
+            // The gold and the news of what it is for may come a tick apart.
+            int kills = ev.Kills(runner.HumanPlayer), standing = ev.TowersStanding(Sides.Rival(s, runner.HumanPlayer));
+            if (!fresh && kills > beaten) { reason = "for a beaten hero"; reasonTick = s.Tick; }
+            else if (!fresh && standing < towers) { reason = "for a fallen tower"; reasonTick = s.Tick; }
+            beaten = kills; towers = standing;
+            if (reason == null || gained == 0 || Mathf.Abs(gainedTick - reasonTick) > SameMoment) return;
+            gift.text = "+" + gained + " " + reason;
+            gift.AddToClassList("stat__gift--show");
+            gift.schedule.Execute(() => gift.RemoveFromClassList("stat__gift--show")).StartingIn(GiftSeconds * 1000);
+            reason = null; gained = 0;
         }
     }
 }

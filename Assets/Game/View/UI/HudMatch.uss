@@ -9,84 +9,12 @@
     padding: 4px 10px;
 }
 
-.score-side {
-    width: 206px;
-    flex-direction: row;
-    align-items: center;
-}
-
-.score-side--enemy { flex-direction: row-reverse; }
-
-.score-emblem {
-    width: 36px;
-    height: 36px;
-    border-width: 2px;
-    align-items: center;
-    justify-content: center;
-    background-color: var(--wood-900);
-    flex-shrink: 0;
-}
-
-.score-side--ally .score-emblem { border-color: var(--ally); border-radius: 50%; }
-.score-side--enemy .score-emblem { border-color: var(--enemy); border-radius: 4px; }
-
-.score-emblem__icon { width: 22px; height: 22px; }
-.score-side--ally .score-emblem__icon { -unity-background-image-tint-color: var(--ally-light); }
-.score-side--enemy .score-emblem__icon { -unity-background-image-tint-color: var(--enemy-light); }
-
-.score-names {
-    flex-grow: 1;
-    margin: 0 6px;
-}
-
-.score-side--enemy .score-names { align-items: flex-end; }
-
-.score-name {
-    font-size: 13px;
-    letter-spacing: 1.5px;
-    -unity-font-style: bold;
-    padding: 0;
-    margin: 0;
-}
-
-.score-side--ally .score-name { color: var(--ally-light); }
-.score-side--enemy .score-name { color: var(--enemy-light); }
-
-.score-note {
-    font-size: 13px;
-    color: var(--good);
-    padding: 0;
-    margin: 0;
-}
-
-.score-note.behind { color: var(--text-dim); }
-
-.score-count {
-    flex-direction: row;
-    align-items: center;
-    margin: 0 6px;
-}
-
-.score-count__icon { width: 14px; height: 14px; -unity-background-image-tint-color: var(--text-dim); }
-
-.score-count__value {
-    font-size: 15px;
-    -unity-font-style: bold;
-    color: var(--text);
-    padding: 0 0 0 2px;
-    margin: 0;
-}
-
-.score-kills {
-    font-size: 30px;
-    -unity-font-style: bold;
-    padding: 0;
-    margin: 0 2px;
-    text-shadow: 0 2px 0 rgba(0, 0, 0, 0.6);
-}
-
-.score-side--ally .score-kills { color: var(--ally-light); }
-.score-side--enemy .score-kills { color: var(--enemy-light); }
+/* "Towers 7 : 7": both of one width, so the clock stays in the middle and nothing moves when a number grows. */
+.score-pair { width: 168px; flex-direction: row; align-items: center; justify-content: center; }
+.score-pair__word { margin: 0 6px 0 0; padding: 0; font-size: 15px; color: var(--text); }
+.score-pair__value { margin: 0 2px; padding: 0; font-size: 21px; -unity-font-style: bold; color: var(--text-dim); }
+.score-pair__value--ally { color: var(--ally-light); }
+.score-pair__value--enemy { color: var(--enemy-light); }
 
 .score-centre {
     flex-grow: 1;
@@ -119,21 +47,6 @@
     background-color: rgba(0, 0, 0, 0);
     font-size: 13px;
     letter-spacing: 0;
-}
-
-.score-boss {
-    flex-direction: row;
-    align-items: center;
-}
-
-.score-boss__icon { width: 14px; height: 14px; -unity-background-image-tint-color: var(--text-dim); }
-.score-boss--up .score-boss__icon { -unity-background-image-tint-color: var(--brass-light); }
-
-.score-boss__time {
-    font-size: 13px;
-    color: var(--text-dim);
-    padding: 0 0 0 2px;
-    margin: 0;
 }
 
 /* ---------- Event feed: telegraph tape ---------- */

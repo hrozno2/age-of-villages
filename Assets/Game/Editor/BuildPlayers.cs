@@ -42,7 +42,10 @@ namespace AgeOfVillages.EditorTools
                     File.WriteAllText(Stamp, View.Updates.GameFolder.StampHead + release + "\n");
                     AssetDatabase.Refresh();
                 }
-                if (Wanted(only, "mac") && !Build(BuildTarget.StandaloneOSX, "mac/" + Product + ".app")) failed.Add("mac");
+                // One app for the Macs with Apple's processors and those with Intel's, under the name people read in Finder and in
+                // the Dock. Program and folder keep theirs on Windows and Linux: the updater in every copy out there asks for them.
+                EditorUserBuildSettings.SetPlatformSettings("OSXUniversal", "Architecture", "x64ARM64");
+                if (Wanted(only, "mac") && !Build(BuildTarget.StandaloneOSX, "mac/" + PlayerSettings.productName + ".app")) failed.Add("mac");
                 if (Wanted(only, "windows") && !Build(BuildTarget.StandaloneWindows64, "windows/" + Product + ".exe")) failed.Add("windows");
                 if (Wanted(only, "linux") && !Build(BuildTarget.StandaloneLinux64, "linux/" + Product + ".x86_64")) failed.Add("linux");
             }

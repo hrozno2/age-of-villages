@@ -36,18 +36,6 @@
 .menu-body { font-size: 14px; color: var(--w-text); white-space: normal; padding: 0; margin: 8px 0; }
 .menu-hint { font-size: 13px; color: var(--w-dim); white-space: normal; padding: 0; margin: 0; }
 
-.menu-caption {
-    position: absolute;
-    right: 40px;
-    bottom: 28px;
-    font-size: 14px;
-    color: var(--w-text);
-    background-color: rgba(30, 19, 11, 0.85);
-    border-radius: 3px;
-    padding: 6px 12px;
-    margin: 0;
-}
-
 .menu-seed { width: 150px; margin: 0 8px 0 0; }
 
 /* ---------------- Settings (main menu and pause) ---------------- */
@@ -67,6 +55,13 @@
 .pause-card .settings { width: 880px; }
 .pause-card .settings .settings__key,
 .pause-card .settings .settings__value { color: var(--w-text); }
+
+/* ---------------- The saves (main menu and pause) ---------------- */
+
+.pause-card .save-list { width: 640px; }
+.save-row { flex-direction: row; }
+.save-list .save-row .menu-button.save-row__line { flex-grow: 1; flex-shrink: 1; flex-basis: 0; font-size: 14px; -unity-text-align: middle-left; white-space: normal; padding: 10px 16px; margin: 3px 0; }
+.save-list .save-row .menu-button.save-row__side { min-width: 84px; flex-shrink: 0; font-size: 14px; padding: 4px 6px; margin: 3px 0 3px 6px; }
 
 /* ---------------- Loading a save ---------------- */
 

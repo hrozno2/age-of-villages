@@ -8,13 +8,13 @@ namespace AgeOfVillages.View
     /// <summary>
     /// The core game's orders for many buildings at once (see <see cref="StreamOrders"/>): an always-on block at the right
     /// end of the bottom bar that sets the trail of every soldier building (North, Middle, South, All 3), each button with
-    /// how many soldiers walk there, and opens the town board (<see cref="StreamBoard"/>, also on B); the box dragged over the map while it is being drawn; and, with several
-    /// buildings selected (a double click, a box), a group card over the building card: how many, and one trail for them
-    /// all. Hidden in every other match.
+    /// how many soldiers walk there, and says under them what that does; the box dragged over the map while it is being drawn; and, with several
+    /// buildings selected (a double click, a box), a group card over the building card: how many, one trail for them
+    /// all, and every next level the stock pays for, cheapest first. Hidden in every other match.
     /// </summary>
     public sealed class StreamControls : IHudPart
     {
-        public const string StripName = "trail-strip", GroupName = "group-card", BoxName = "select-box", ToolsSlot = "core-tools";
+        public const string StripName = "trail-strip", GroupName = "group-card", BoxName = "select-box";
         const int RefreshTicks = 5;
 
         MatchRunner runner;
@@ -24,8 +24,12 @@ namespace AgeOfVillages.View
         readonly Label[] stripCounts = new Label[4];
         readonly int[] shownCounts = new int[4];
         VisualElement groupLaneRow;
-        Label groupTitle, groupKinds, townMark;
+        Label groupTitle, groupKinds;
         int shownTick = int.MinValue, shownCount = -1;
+        // The line under the big control, and after a press how many on the road go on as they were, for a while.
+        const int TellTicks = 80;
+        Label line;
+        int lineKey, onRoad, tellUntil;
         string shownKey = "";
 
         public void Build(VisualElement root, MatchRunner matchRunner)
@@ -36,15 +40,11 @@ namespace AgeOfVillages.View
             var hud = root.Q("hud") ?? root;
 
             // The core screen: one block at the bottom bar's right end, every soldier building's trail with how many of
-            // the town's soldiers are on each, the board, and the small buttons that stood under the stocks (CoreScreen).
+            // the town's soldiers are on each, and under them in one line what the choice does.
             strip = HudArt.Box("console-section core-trails", null, StripName);
             strip.pickingMode = PickingMode.Position;
             var head = HudArt.Box("core-trails__head", strip);
             HudArt.Text("All soldiers", "core-trails__caption", head);
-            var board = Small(head, "board-open", "Town (" + GameKeys.Board.Name + ")", StreamBoard.Toggle);
-            board.AddToClassList("core-trails__board");
-            board.tooltip = "Raise every building in town, and say where each kind of soldier goes, on one board";
-            townMark = HudArt.Text("", "tb-mark", board, "town-mark"); // towers that wait for a choice
             var row = HudArt.Box("core-trails__lanes", strip);
             stripLanes.Clear();
             for (int l = 0; l < 4; l++)
@@ -52,11 +52,13 @@ namespace AgeOfVillages.View
                 int lane = l;
                 var bt = Small(row, "trail-all-" + l, "", () => AllTo(lane));
                 bt.AddToClassList("core-trails__lane");
+                if (l < 3) bt.AddToClassList("core-trails__lane--" + l); // its trail's colour
                 stripCounts[l] = HudArt.Text("", "core-trails__count", bt, "trail-count-" + l);
                 shownCounts[l] = -1;
                 stripLanes.Add(bt);
             }
-            HudArt.Box("core-trails__tools", strip, ToolsSlot);
+            line = HudArt.Text("", "core-trails__line", strip, "trail-line");
+            lineKey = int.MinValue; tellUntil = 0;
             strip.style.display = DisplayStyle.None;
             HoverCard.Tooltips(strip);
             var dock = root.Q("build-dock");
@@ -106,9 +108,6 @@ namespace AgeOfVillages.View
             bool on = Stream.On(s) && s.Winner == Winner.None;
             strip.style.display = on ? DisplayStyle.Flex : DisplayStyle.None;
             ShowBox(on);
-            string mark = StreamBoard.Waiting > 0 ? StreamBoard.Waiting.ToString() : "";
-            if (townMark.text != mark) townMark.text = mark;
-            townMark.style.display = mark.Length > 0 ? DisplayStyle.Flex : DisplayStyle.None;
             int count = on && placement != null ? placement.Group.Count : 0;
             group.style.display = count > 1 ? DisplayStyle.Flex : DisplayStyle.None;
             if (card != null) card.EnableInClassList("info-card--group", count > 1); // one building's own numbers go
@@ -120,9 +119,25 @@ namespace AgeOfVillages.View
             var d = m.Defs;
             int me = runner.HumanPlayer, lanes = Lanes.Count(s.Map);
             var mine = StreamOrders.SoldierBuildings(s, me);
-            ShowLanes(stripLanes, StreamOrders.SharedLane(s, mine), lanes, mine.Count > 0, "every soldier building");
+            int shared = StreamOrders.SharedLane(s, mine);
+            ShowLanes(stripLanes, shared, lanes, mine.Count > 0, "every soldier building");
+            int used = 0; // while they go different ways: the trails that get any
+            if (shared < 0) foreach (int id in mine) used |= Stream.LaneOf(s, id) >= lanes ? 7 : 1 << Stream.LaneOf(s, id);
+            for (int l = 0; l < 3; l++) stripLanes[l].EnableInClassList("core-trails__lane--used", (used & 1 << l) != 0);
             Count(s, me);
+            ShowLine(mine.Count == 0 ? -2 : shared, lanes, s.Tick < tellUntil ? onRoad : 0);
             if (count > 1) FillGroup(s, d, me, lanes);
+        }
+
+        // What is true now: where new soldiers go (-2: nobody trains any, -1: not all the same way), and after a press who walks on.
+        void ShowLine(int shared, int lanes, int walkOn)
+        {
+            int key = (shared + 2) * 100000 + walkOn;
+            if (key == lineKey) return;
+            lineKey = key;
+            line.text = (shared == -2 ? "Build a soldier building first." : shared < 0 ? "Each building sends to its own trail."
+                : shared >= lanes ? "New soldiers take every trail in turn." : "New soldiers go " + TrailWord(shared, lanes) + ".")
+                + (walkOn == 1 ? " The one on the road walks on." : walkOn > 1 ? " The " + walkOn + " on the road walk on." : "");
         }
 
         // How many of the town's soldiers walk each trail; the last button: all of them. Texts only when a number changes.
@@ -195,7 +210,11 @@ namespace AgeOfVillages.View
         {
             var m = runner.Match;
             if (m == null || (placement != null && placement.InputBlocked)) return;
-            Send(runner, StreamOrders.SetLane(m.State, runner.HumanPlayer, StreamOrders.SoldierBuildings(m.State, runner.HumanPlayer), LaneOfButton(l)));
+            int to = LaneOfButton(l);
+            Send(runner, StreamOrders.SetLane(m.State, runner.HumanPlayer, StreamOrders.SoldierBuildings(m.State, runner.HumanPlayer), to));
+            onRoad = 0;
+            foreach (var u in m.State.Units) if (u.Owner == runner.HumanPlayer && !u.IsHero && u.Hp > 0 && u.Lane != to) onRoad++;
+            tellUntil = m.State.Tick + TellTicks;
             Soon();
         }
 

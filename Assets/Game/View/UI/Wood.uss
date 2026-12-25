@@ -36,7 +36,7 @@
     --w-bad: #FF8A70;
     --w-danger: #A8402C;
     --w-us: #E0702E;
-    --w-them: #5C9BE0;
+    --w-them: #3D86D6;
 }
 
 /* ---------------- Boards and wells ---------------- */

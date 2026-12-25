@@ -321,7 +321,6 @@ namespace AgeOfVillages.View
             if (name != null) { KeyCap(sky, (k + 1).ToString()).AddToClassList("bb-key--corner"); cards++; }
             var b = o as BoardBuild;
             if (b != null && choice == BoardChoice.Build) HudArt.Text(b.forWhom + (b.firstPick ? ": fine for a first match" : ""), "bb-card__whom" + (b.firstPick ? " bb-card__whom--easy" : ""), sky);
-            if (b != null) sky.Add(WikiPage.Ask("style:" + b.id));
             HudArt.Text(o.name, "bb-card__name", card);
             if (text != null) HudArt.Text(text, "bb-card__text", card);
             return card;

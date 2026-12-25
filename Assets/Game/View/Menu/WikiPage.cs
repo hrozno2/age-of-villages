@@ -31,15 +31,6 @@ namespace AgeOfVillages.View
 
         public string Showing { get { return visited[at]; } }
 
-        /// <summary>A small "?" that opens this page.</summary>
-        public static Button Ask(string id)
-        {
-            var b = new Button(() => Open?.Invoke(id)) { name = "wiki-ask", text = "?", focusable = false };
-            b.ClearClassList();
-            b.AddToClassList("wiki-ask");
-            return b;
-        }
-
         public WikiPage(Match match, string id, Action close)
         {
             book = WikiBook.For(match);

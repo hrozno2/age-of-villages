@@ -52,6 +52,7 @@ namespace AgeOfVillages.View.Tests
             // The hero's card: the rules' own numbers, and mana as a number under the health.
             var h = Teams.At(s, me, 0);
             hud.State.SetHero(true);
+            Submit(root.Q<Button>("hero-more"));
             yield return SimWait.Ticks(runner, 5);
             var unit = HeroSystem.HeroUnit(s, h);
             Assert.AreEqual(StreamStats.Of(s, d, unit).AttackDamage.ToString(), root.Q<Label>("stat-value-ad").text);
@@ -61,7 +62,8 @@ namespace AgeOfVillages.View.Tests
             yield return Shot(doc, "hero");
             hud.State.SetHero(false);
 
-            // The shop: every item is there once, inside the panel; what the build does not sell is dim and says why.
+            // The shop, open: every item is there once, inside the panel; what the build does not sell says so and why.
+            s.Players[me].Population = d.shop.botStaffPopulation;
             Object.FindAnyObjectByType<PlacementController>().Select(ShopSystem.BuildingOf(s, me).Id);
             for (int f = 0; f < 10; f++) yield return null;
             foreach (var it in d.shop.items)
@@ -70,6 +72,7 @@ namespace AgeOfVillages.View.Tests
                 Assert.IsTrue(DrawnIcon.Known(it.id), it.id + " has a picture of its own");
             }
             yield return Shot(doc, "shop-before-a-build");
+            Submit(root.Q<Button>("shop-all-items"));
             runner.Enqueue(new PickBuild { Player = me, Build = 0 });
             yield return SimWait.Ticks(runner, 10);
             int off = d.shop.items.FindIndex(x => BuildBoard.OffSale(s, d, me, d.shop.items.IndexOf(x)));

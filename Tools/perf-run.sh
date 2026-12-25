@@ -7,11 +7,11 @@
 set -euo pipefail
 here="$(cd "$(dirname "$0")/.." && pwd)"
 out="$1"; mode="${2:-window}"; shift || true; shift || true
-app="${AOV_APP:-$here/Builds/mac/AgeOfVillages.app}"
+app="${AOV_APP:-$here/Builds/mac/Age of Villages.app}"
 bin="$app/Contents/MacOS/$(defaults read "$app/Contents/Info" CFBundleExecutable)"
 mkdir -p "$(dirname "$out")"
 # Another copy of the game or a Unity batch process skews every number: wait until none runs.
-others() { pgrep -fl "MacOS/age of villages|MacOS/Unity -" || true; }
+others() { pgrep -ifl "MacOS/age of villages|MacOS/Unity -" || true; }
 while [ -n "$(others)" ]; do echo "waiting for: $(others | cut -c1-120 | tr '\n' ';')"; sleep 25; done
 if [ "$mode" = native ]; then
   size=(-screen-fullscreen 1 -screen-width "${AOV_NATIVE_W:-3456}" -screen-height "${AOV_NATIVE_H:-2234}")
