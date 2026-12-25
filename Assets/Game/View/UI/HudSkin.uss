@@ -147,11 +147,6 @@
 .stat__income.stat__income--away { display: none; }
 
 /* The market's Buy beside a stock: a small brass plate, legible. */
-#resource-bar .bar-trade__button {
-    background-color: var(--plate);
-    border-color: var(--brass-dark);
-}
-#resource-bar .bar-trade__text { color: var(--brass-light); }
 
 /* Notice chips: one look, the alert colour by meaning. */
 #resource-strip .chip, #resource-strip .free-note {

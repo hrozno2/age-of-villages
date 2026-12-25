@@ -234,11 +234,10 @@ namespace AgeOfVillages.View
                 // Morale
                 new ChatStrip(),
                 // end Morale
-                // Hero-first HUD: the market on the bar
-                new MarketBar(), new ResourceWarning(), new HeroPrompt(), new CompareStrip(), // loss-feedback round: the prompt
+                // Hero-first HUD
+                new ResourceWarning(), new HeroPrompt(), new CompareStrip(), // loss-feedback round: the prompt
                 // end hero-first HUD
                 new StorageMarks(), new HelpChips(), // glue round: the storage limit on the bar, the helps' timers
-                new FeastButton(), // loss-feedback round: the feast among the strip's chips
                 new TownPlanPanel(), // loop-town: the Town plan checklist
                 new SupplyMoment(), // loop-shop round: the batch hand-out banner, flash and glow
                 new PathPicker(), // hero paths round: the three-card pick

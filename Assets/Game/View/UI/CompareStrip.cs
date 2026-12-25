@@ -49,7 +49,6 @@ namespace AgeOfVillages.View
         MatchRunner runner;
         VisualElement region;
         Label hint;
-        Button feast;
         readonly Cell[] cells = new Cell[4];
         string shownHint = "";
         int shownTick = int.MinValue;
@@ -88,19 +87,6 @@ namespace AgeOfVillages.View
                 HoverCard.Attach(box, () => new CardInfo { Title = tip, Icon = "boon", Hint = "Yours first, then theirs. Hold Tab for each hero." });
             }
             hint = HudArt.Text("", "compare-strip__hint hidden", region, "compare-hint");
-            // Loss-feedback round: a full food store with the feast ready: the line carries the Feast button.
-            feast = new Button(() =>
-            {
-                var m = this.runner != null ? this.runner.Match : null;
-                if (m != null && !this.runner.Paused && EconSystem.CheckFeast(m.State, m.Defs, this.runner.HumanPlayer) == EconResult.Ok)
-                    this.runner.Enqueue(new Feast { Player = this.runner.HumanPlayer });
-            }) { name = "compare-feast", focusable = false };
-            feast.ClearClassList();
-            feast.AddToClassList("bar-trade__button");
-            feast.AddToClassList("compare-strip__feast");
-            feast.AddToClassList("hidden");
-            HudArt.Text("Feast", "bar-trade__text", feast);
-            hint.Add(feast);
             var header = hud.Q("score-header");
             if (header != null) hud.Insert(hud.IndexOf(header) + 1, region); else hud.Add(region);
             shownHint = ""; shownTick = int.MinValue; Hint = "";
@@ -135,9 +121,6 @@ namespace AgeOfVillages.View
             if (h != shownHint)
             {
                 hint.text = h; shownHint = h; hint.EnableInClassList("hidden", h.Length == 0);
-                bool withFeast = h == EconSystem.FeastHint;
-                feast.EnableInClassList("hidden", !withFeast);
-                hint.EnableInClassList("compare-strip__hint--button", withFeast);
             }
         }
 

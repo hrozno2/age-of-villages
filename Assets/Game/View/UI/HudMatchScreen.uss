@@ -158,24 +158,6 @@
 #resource-bar .divider { display: none; }
 #resource-strip > .notice-chips { display: none; }
 
-/* Buying and selling hang under the stock while the pointer is on it. */
-#resource-bar .bar-trade { display: none; }
-#resource-bar .stat:hover > .bar-trade, #resource-bar .bar-trade:hover {
-    display: flex;
-    position: absolute;
-    top: 38px;
-    left: -6px;
-    padding: 6px;
-    flex-direction: row;
-    align-items: center;
-    background-color: #2A1A10;
-    border-width: 1px;
-    border-color: var(--brass-dark);
-    border-radius: 0 0 3px 3px;
-}
-#resource-bar .bar-trade__button { height: 26px; margin: 0 3px; padding: 0 8px; }
-#resource-bar .bar-trade__text { font-size: 14px; }
-
 /* ---------- The small buttons that open the rest ---------- */
 
 #tools-row > .tool-button, #tools-row .town-plan-toggle, #tools-row .stats-toggle__button {

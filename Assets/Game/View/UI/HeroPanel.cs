@@ -30,7 +30,6 @@ namespace AgeOfVillages.View
         RtsCamera rtsCamera;
         VisualElement root, panel, hpFill;
         Label nameLabel, levelLabel, hpLabel, purseLabel, intentLabel, toast;
-        bool shownFeasting;
         readonly Button[] stanceButtons = new Button[3];
         readonly Button[] focusButtons = new Button[4];
         int shownStance = -1, shownFocus = -1, shownLevel = -1, shownHp = int.MinValue, shownMax = -1, shownPurse = -1;
@@ -322,12 +321,10 @@ namespace AgeOfVillages.View
             int max = Mathf.Max(1, lastMaxHp);
 
             SetText(nameLabel, heroes[h.Def].name, ref shownName);
-            bool feasting = EconSystem.Feasting(s, runner.Match.Defs, h.Owner); // loss-feedback round: the feast's marker
-            if (h.Level != shownLevel || feasting != shownFeasting)
+            if (h.Level != shownLevel)
             {
-                levelLabel.text = "Level " + h.Level + (feasting ? "  •  Feasting" : "");
-                levelLabel.EnableInClassList("hero-panel__level--feast", feasting);
-                shownLevel = h.Level; shownFeasting = feasting;
+                levelLabel.text = "Level " + h.Level;
+                shownLevel = h.Level;
             }
             if (hp != shownHp || max != shownMax)
             {

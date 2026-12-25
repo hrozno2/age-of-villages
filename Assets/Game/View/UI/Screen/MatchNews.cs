@@ -122,10 +122,7 @@ namespace AgeOfVillages.View
             }
             string hint = Stream.On(s) ? "" : CompareStrip.Hint; // the core game gives its advice in one place, the next step
             if (!string.IsNullOrEmpty(hint))
-            {
-                bool feast = hint == EconSystem.FeastHint;
-                EventFeed.Post(feast ? NewsKind.Brass : NewsKind.Grey, "hint:" + Wordless(hint), hint, feast ? "Feast" : null, feast ? FeastButton.Press : (System.Action)null, "icon-i-lead", Nag);
-            }
+                EventFeed.Post(NewsKind.Grey, "hint:" + Wordless(hint), hint, null, null, "icon-i-lead", Nag);
             Idle(m, p, me);
             Paths(m, me);
             Trails(m, p, me);

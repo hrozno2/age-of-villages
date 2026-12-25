@@ -454,11 +454,11 @@ namespace AgeOfVillages.View.Tests
             rt.Release(); Object.Destroy(rt);
         }
 
-        // The small signs over buildings and the Buy and Sell under a stock, on the game's own screen (a picture taken at
+        // The small signs over buildings and the numbers in the top bar, on the game's own screen (a picture taken at
         // another size than the screen's has the signs off to the side): a sign's place is where the camera shows its
-        // building, and one stock opens at a time. A hero picked while it is down shows its own health.
+        // building. A hero picked while it is down shows its own health.
         [UnityTest, Timeout(200000)]
-        public IEnumerator SignsStandOverTheirBuildingsAndOneStockOpensAtATime()
+        public IEnumerator SignsStandOverTheirBuildingsAndTheTopBarIsNumbersOnly()
         {
             yield return StartCoreGame();
             var runner = Object.FindAnyObjectByType<MatchRunner>();
@@ -475,14 +475,9 @@ namespace AgeOfVillages.View.Tests
                 Assert.AreEqual(sees.x * screen.width, sign.x, 2f, "across");
                 Assert.AreEqual((1f - sees.y) * screen.height, sign.y, 2f, "down");
             }
-            foreach (var over in new[] { "food", "wood", "food" })
-            {
-                PointAt(root, root.Q("bar-trade-" + over).parent.worldBound.center);
-                yield return null;
-                foreach (var word in new[] { "food", "wood" })
-                    Assert.AreEqual(word == over ? DisplayStyle.Flex : DisplayStyle.None, root.Q("bar-trade-" + word).resolvedStyle.display, word + " with the pointer on " + over);
-            }
-            Assert.AreEqual("Buy", root.Q("bar-buy-food").Q<Label>().text, "greyed before the first Marketplace, but not without its word");
+            // The top bar: numbers only, and clear of the score.
+            Assert.AreEqual(0, root.Q("resource-bar").Query<Button>().ToList().Count, "no buttons among the stocks");
+            Assert.GreaterOrEqual(root.Q("resource-strip").worldBound.xMin, root.Q("score-header").worldBound.xMax, "the stocks stand clear of the score");
             PointAt(root, new Vector2(screen.width * 0.62f, screen.height * 0.97f)); // off the stocks: the next test would find the pointer resting there
             yield return PointerAside();
             var panel = Object.FindAnyObjectByType<HeroPanel>();

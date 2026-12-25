@@ -361,10 +361,10 @@ namespace AgeOfVillages.Sim
             return EconResult.Ok;
         }
 
-        /// <summary>Loss-feedback round: whether the side may hold a feast now.</summary>
+        /// <summary>Loss-feedback round: whether the side may hold a feast now. Never in the core game (owner, 25 Dec: dropped).</summary>
         public static EconResult CheckFeast(MatchState s, GameDefs d, int player)
         {
-            if (!Active(s, d) || d.econ.helps == null || d.econ.helps.feastTicks <= 0) return EconResult.Off;
+            if (Stream.On(s) || !Active(s, d) || d.econ.helps == null || d.econ.helps.feastTicks <= 0) return EconResult.Off;
             var side = Side(s, player);
             if (side == null) return EconResult.Off;
             if (side.FeastTicks > 0) return EconResult.Active;
@@ -551,10 +551,7 @@ namespace AgeOfVillages.Sim
         {
             if (!Active(s, d)) return "";
             if (Stream.On(s))
-            {
-                if (Full(s, d, player, Resource.Food) && CheckFeast(s, d, player) == EconResult.Ok) return FeastHint;
                 return AnyFull(s, d, player) ? "Storage full: spend it on buildings, their levels or gear at the Hero Shop" : "";
-            }
             var side = Side(s, player);
             int open = AllowedPercent(s, d, player);
             if (open > 0 && !side.DiscountOn) return "Your heroes are behind: turn on the catch-up discount at the Hero Shop (up to " + open + "% off)";
@@ -565,14 +562,9 @@ namespace AgeOfVillages.Sim
                 foreach (var x in p.BoardSlots) if (x >= 0) placed++;
                 if (placed == 0) return "No creeps on your lanes: put tokens on the board so your heroes have creeps to farm";
             }
-            // Loss-feedback round: a full food store with the feast ready names the feast (the HUD adds its button).
-            if (Full(s, d, player, Resource.Food) && CheckFeast(s, d, player) == EconResult.Ok) return FeastHint;
             if (AnyFull(s, d, player)) return "Storage full: spend it on your heroes (Hero Shop, or provisions, bounties and hired hands at the town hall)";
             return "";
         }
-
-        /// <summary>The hint line when the food store is full and a feast is ready.</summary>
-        public const string FeastHint = "Food store full: hold a Feast for your heroes, or spend it at the Hero Shop";
 
         static int Stock(PlayerState p, Resource r)
         {

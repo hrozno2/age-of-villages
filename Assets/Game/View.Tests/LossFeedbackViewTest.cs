@@ -182,40 +182,5 @@ namespace AgeOfVillages.View.Tests
                 if (Shown(row) && row.Q<Label>(className: "news__text").text == text) return row;
             return null;
         }
-
-        // A full food store: the Feast button lights up among the strip's chips, a click holds the feast, the button
-        // counts it down and the hero panel marks it; the hint line offers it too. Clear of the bar at both sizes.
-        [UnityTest]
-        public IEnumerator TheFeastButtonHoldsAFeastAndShowsIt()
-        {
-            yield return MatchScene.Load(MapLayout.Badlands);
-            yield return SimWait.SceneStarted();
-            var runner = Object.FindAnyObjectByType<MatchRunner>();
-            var hud = Object.FindAnyObjectByType<HudController>();
-            var m = runner.Match;
-            int me = runner.HumanPlayer;
-            m.State.Players[me].Food = EconSystem.StorageCap(m.State, m.Defs, me) * 1000; // direct test write: a full store
-            yield return SimWait.Ticks(runner, 6);
-            StringAssert.StartsWith("Feast " + m.Defs.econ.helps.feastFood + "f", FeastButton.Text);
-            var button = hud.Root.Q<Button>(FeastButton.ButtonName);
-            Assert.IsTrue(button.ClassListContains("feast-button--ready"), "bright on a full store");
-            // Match screen redesign: it hangs under the food with buying and selling, and the message list offers it.
-            Assert.IsNotNull(button.GetFirstAncestorOfType<VisualElement>());
-            VisualElement under = button;
-            while (under != null && under.name != "bar-trade-food") under = under.parent;
-            Assert.IsNotNull(under, "the feast is under the food's hover");
-
-            Click(button);
-            yield return SimWait.Ticks(runner, 3);
-            Assert.AreEqual(1, EconSystem.Side(m.State, me).Feasts, "the click held a feast");
-            StringAssert.StartsWith("Feasting ", FeastButton.Text);
-            var level = hud.Root.Q<Label>("hero-level");
-            if (level != null && Shown(level)) StringAssert.Contains("Feasting", level.text);
-            runner.Paused = true;
-            foreach (var size in Sizes) yield return AtSize(hud, size, "feast-on", (root, scr, at) => { });
-            runner.Paused = false;
-            yield return TextPixels.AssertDrawsOnScreen("with the feast on");
-            LogAssert.NoUnexpectedReceived();
-        }
     }
 }

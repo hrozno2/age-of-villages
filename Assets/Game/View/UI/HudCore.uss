@@ -73,6 +73,16 @@
 .hud--core .hero-wants .roster-need__why { width: 100%; max-width: 100%; margin: 0 0 3px 0; white-space: normal; }
 #resource-bar #population-value.stat__value--crowded { color: #FF8A6E; }
 
+/* ---------- The stocks: numbers only (owner, 25 Dec), what comes in a minute under what there is. The dock begins right
+   of the score (147 from the middle) and never grows over it ---------- */
+.hud--core .region.resource-dock { left: 50%; margin-left: 155px; }
+.hud--core #resource-dock > .resource-strip { flex-shrink: 1; }
+.hud--core #resource-bar .stat { margin: 0 12px 0 0; }
+.hud--core #resource-bar .stat__row { flex-direction: column; align-items: flex-start; justify-content: center; height: 38px; }
+.hud--core #resource-bar .stat__value { height: 20px; min-width: 44px; margin: 0; padding: 0; font-size: 18px; }
+.hud--core #resource-bar .stat__income, .hud--core #resource-bar .stat__pop { height: 15px; margin: 0; padding: 0; font-size: 12px; }
+.hud--core #resource-bar .stat__max { display: none; }
+
 /* ---------- The shop: five shelves of pictures, and the picked item's page ---------- */
 .hud--core .region.shop-slot { width: 860px; top: 78px; bottom: 136px; }
 .core-shop__how { margin: 0 0 5px 0; padding: 0; font-size: 13px; color: #D9C49A; white-space: normal; }

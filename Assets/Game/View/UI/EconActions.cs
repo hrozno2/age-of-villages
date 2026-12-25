@@ -15,7 +15,7 @@ namespace AgeOfVillages.View
             var d = c.D;
             if (!EconSystem.Active(c.S, d) || d.econ.helps == null) return;
             if (Stream.On(c.S)) { if (c.B.Owner == c.Player && c.Def.towerDamage > 0) Repair(c, into); return; } // the core game: only repairs, on every tower
-            if (c.Def.id == Sim.Placement.TownHallId) { Provisions(c, into); Bounty(c, into); Hire(c, into); FeastAction(c, into); }
+            if (c.Def.id == Sim.Placement.TownHallId) { Provisions(c, into); Bounty(c, into); Hire(c, into); }
             else if (c.B.Owner == c.Player && EconSystem.IsLaneTower(d, c.B)) Repair(c, into);
         }
 
@@ -100,57 +100,6 @@ namespace AgeOfVillages.View
                     return card;
                 },
             });
-        }
-
-        // Loss-feedback round: the feast, for food.
-        static void FeastAction(ActionContext c, List<BuildingAction> into)
-        {
-            var d = c.D;
-            var r = d.econ.helps;
-            if (r.feastTicks <= 0) return;
-            into.Add(new BuildingAction
-            {
-                Name = "econ-feast", Icon = "chapel", What = "the feast",
-                Title = () => "Feast — " + r.feastFood + " food: heroes +" + r.feastDamagePercent + "% damage for " + Seconds(r.feastTicks),
-                Cost = () => r.feastFood + "f",
-                Blocked = () => FeastWhy(c),
-                Progress = () =>
-                {
-                    int left = EconSystem.Side(c.S, c.Player).FeastTicks;
-                    return left <= 0 ? -1f : 1f - left / (float)r.feastTicks;
-                },
-                Run = () => c.Send(new Feast { Player = c.Player }),
-                Card = () => FeastCard(c.S, d, c.Player),
-            });
-        }
-
-        /// <summary>Why the feast cannot start now ("" when it can).</summary>
-        public static string FeastWhy(MatchState s, GameDefs d, int player)
-        {
-            var side = EconSystem.Side(s, player);
-            switch (EconSystem.CheckFeast(s, d, player))
-            {
-                case EconResult.Ok: return "";
-                case EconResult.Active: return "Feasting, " + Seconds(side.FeastTicks) + " left";
-                case EconResult.Cooldown: return "Next feast in " + Seconds(side.FeastCooldown);
-                case EconResult.CannotAfford: return "Needs " + (d.econ.helps.feastFood - s.Players[player].Food / 1000) + " more food";
-                default: return "Not available";
-            }
-        }
-
-        static string FeastWhy(ActionContext c) { return FeastWhy(c.S, c.D, c.Player); }
-
-        /// <summary>The feast's hover card: what it costs and does, and why it cannot start now.</summary>
-        public static CardInfo FeastCard(MatchState s, GameDefs d, int player)
-        {
-            var r = d.econ.helps;
-            var card = new CardInfo { Title = "Feast", Icon = "chapel", Food = r.feastFood };
-            card.Effects.Add("Your heroes deal +" + r.feastDamagePercent + "% damage and heal " + r.feastRegenPercentPerMinute + "% of their health a minute for " + Seconds(r.feastTicks));
-            card.Effects.Add("Dead heroes come back " + r.feastRespawnCutPercent + "% sooner");
-            card.Effects.Add("One feast every " + Minutes(r.feastCooldownTicks));
-            card.Blocked = FeastWhy(s, d, player);
-            if (card.Blocked.Length == 0) card.Hint = "Best just before a big fight.";
-            return card;
         }
 
         static void Repair(ActionContext c, List<BuildingAction> into)

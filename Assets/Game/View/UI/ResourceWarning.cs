@@ -91,7 +91,7 @@ namespace AgeOfVillages.View
                 if (placement != null && market >= 0 && !placement.InputBlocked) placement.Begin(market);
                 return;
             }
-            if (fixGood != Resource.None) MarketBar.Trade(runner, placement, fixGood, true, fixLots);
+            if (fixGood != Resource.None) MarketTrades.Trade(runner, placement, fixGood, true, fixLots);
         }
 
         public void Refresh()
