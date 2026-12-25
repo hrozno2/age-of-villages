@@ -38,8 +38,7 @@
 .fe .fe-map-tab:hover, .fe .fe-map-tab.fe-focus,
 .fe .fe-faction:hover, .fe .fe-faction.fe-focus,
 .fe .fe-rival:hover, .fe .fe-rival.fe-focus,
-.fe .fe-race:hover, .fe .fe-race.fe-focus,
-.fe .fe-hero:hover, .fe .fe-hero.fe-focus,
+.fe .fe-race:hover, .fe .fe-race.fe-focus { background-color: var(--w-leather-3); border-color: var(--w-brass-light); }
 
 .fe .fe-map-tab.map-card--picked, .fe .fe-faction.fe-faction--on, .fe .fe-rival.fe-rival--on, .fe .fe-race.sk-people--on { background-color: var(--w-picked); border-color: var(--w-brass); }
 
