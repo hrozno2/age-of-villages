@@ -424,28 +424,31 @@ namespace AgeOfVillages.Sim.Tests
             + "GatherSystem.Raids,GatherSystem.SyncHaulers,GatherSystem.Act,GatherSystem.WalkTo,StreamNeighbours.Refresh,StreamNeighbours.Links,StreamKinds.Step,StreamUpgrades.Step,StreamSpoils.Step,StreamLate.Step,StreamHeroes.Step,StreamPlaces.Step,StreamSquadPath.Step,StreamItems.Step,StreamRaces.Step,StreamDeep.Step,"
             + "BuildBoard.Step,Camps.Step,Walls.InsideMask,Defence.GuardSpots,Placement.Validate,BotController.Think";
 
+        // Games joined by + one after the other; s1/4 instead of a game: the second quarter of Same(), checksums instead of clocks.
         static void Compare(string which)
         {
+            if (which.Contains('+')) { foreach (string one in which.Split('+')) Compare(one); return; }
+            string sums = which[0] == 's' ? which.Substring(1) : null;
             if (which[0] == 'f') { using (var p = Process.Start("python3", "Tools/SimTests/faults.py " + which.Substring(1).Replace('/', ' '))) p.WaitForExit(); Console.WriteLine(File.ReadAllText(OutFile("faults-" + which.Substring(1).Split('/')[0] + ".txt"))); return; }
             bool inside = which[0] == 'w';
             var asked = which.TrimStart('w').Split(':'); // 2:1 is game 2 with the second set of commits; sets are parted by a slash
-            int game = int.Parse(asked[0]);
+            int game = sums != null ? int.Parse(sums.Split('/')[0]) : int.Parse(asked[0]);
             string here = Directory.GetCurrentDirectory();
             int n = 0;
             var commits = Env("BAL_COMMITS", "").Split('/')[asked.Length > 1 ? int.Parse(asked[1]) : 0].Split(',');
-            which = which.Replace(':', '-');
+            which = which.Replace(':', '-').Replace('/', '-');
             foreach (string entry in inside ? new[] { commits[commits.Length - 1] } : commits)
             {
                 string sha = entry.Split('~')[0], patches = entry.Substring(sha.Length).Replace('~', ' '), at = "/tmp/compare-" + n; // sha~name~name: with those variants of patches.json
-                string script = "set -e; cd '" + here + "'; git fetch -q --depth 1 origin " + sha + "; rm -rf " + at + "; git worktree add -q --detach " + at + " " + sha
+                string script = "set -e; cd '" + here + "'; git fetch -q --depth 1 origin " + sha + "; rm -rf " + at + "; git worktree add -f -q --detach " + at + " " + sha
                     + "; cp Tools/SimTests/Shim/TickCost.cs " + at + "/Tools/SimTests/Shim/; cp Tools/SimTests/SimTests.csproj " + at + "/Tools/SimTests/; cd " + at
                     + (patches == "" ? "" : "; python3 '" + here + "/Tools/SimTests/patches.py' '" + here + "/Tools/SimTests/patches.json' ." + patches)
                     + (inside ? "; python3 '" + here + "/Tools/SimTests/tickwrap.py' . " + Inside : "")
-                    + "; dotnet test Tools/SimTests -v q --nologo --filter FullyQualifiedName~TickCost.Measure; cp out/tick-cost-" + game + ".txt '" + here + "/out/compare-" + which + "-" + n + "-" + sha + patches.Replace(' ', '+') + ".txt'";
+                    + "; dotnet test Tools/SimTests -v q --nologo --filter FullyQualifiedName~TickCost.Measure; cp out/tick-" + (sums != null ? "sums-" : "cost-") + game + ".txt '" + here + "/out/compare-" + which + "-" + n + "-" + sha + patches.Replace(' ', '+') + ".txt'";
                 n++;
                 var start = new ProcessStartInfo("env") { RedirectStandardOutput = true, RedirectStandardError = true };
                 foreach (var x in new[] { "-i", "HOME=" + Environment.GetEnvironmentVariable("HOME"), "PATH=" + Environment.GetEnvironmentVariable("PATH"), "DOTNET_ROOT=" + Environment.GetEnvironmentVariable("DOTNET_ROOT"),
-                    "DOTNET_CLI_TELEMETRY_OPTOUT=1", "BAL_TICK=cost", "BAL_PART=" + game, "PARTS=99", "BAL_RUNS=" + Env("BAL_RUNS", "3"), "bash", "-c", script }) start.ArgumentList.Add(x);
+                    "DOTNET_CLI_TELEMETRY_OPTOUT=1", "BAL_TICK=" + (sums != null ? "sums" : "cost"), "BAL_PART=" + game, "PARTS=" + (sums != null ? sums.Split('/')[1] : "99"), "BAL_RUNS=" + Env("BAL_RUNS", "3"), "bash", "-c", script }) start.ArgumentList.Add(x);
                 Directory.CreateDirectory("out");
                 using (var p = Process.Start(start))
                 {
