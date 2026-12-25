@@ -38,12 +38,19 @@ namespace AgeOfVillages.Sim.Tests
 
         static void Order(Match m, bool on) { m.Enqueue(new ComeHome { Player = 0, On = on }); m.Tick(); }
 
-        // A soldier well down the trail, with nobody near it.
+        // A soldier this many percent of the way from its town to the other hall, on the trail.
         static Unit Far(Match m, Building b, int lane, int percent)
         {
-            var w = m.State.Map.Lanes[lane].Waypoints;
-            int i = Lanes.Backwards(m.State, lane, b.Owner) ? w.Length - 1 - w.Length * percent / 100 : w.Length * percent / 100;
-            return Stream.Field(m.State, m.Defs, b, lane, DefIndex.Unit(m.Defs, m.Defs.buildings[b.Def].unlocksUnit), w[i]);
+            var w = m.State.Map.Lanes[lane].Waypoints.Select(Geo.TileCenter).ToList();
+            if (Lanes.Backwards(m.State, lane, b.Owner)) w.Reverse();
+            double left = 0;
+            for (int k = 0; k + 1 < w.Count; k++) left += System.Math.Sqrt(Geo.DistSq(w[k], w[k + 1]));
+            left *= percent / 100.0;
+            int i = 0;
+            for (; i + 2 < w.Count && left > System.Math.Sqrt(Geo.DistSq(w[i], w[i + 1])); i++) left -= System.Math.Sqrt(Geo.DistSq(w[i], w[i + 1]));
+            double part = left / System.Math.Sqrt(Geo.DistSq(w[i], w[i + 1]));
+            var at = new TilePos((int)(w[i].X + (w[i + 1].X - w[i].X) * part) / Geo.Tile, (int)(w[i].Y + (w[i + 1].Y - w[i].Y) * part) / Geo.Tile);
+            return Stream.Field(m.State, m.Defs, b, lane, DefIndex.Unit(m.Defs, m.Defs.buildings[b.Def].unlocksUnit), at);
         }
 
         // How far (milli-tiles) the point is from the nearest of the trail's straight parts.
@@ -99,7 +106,7 @@ namespace AgeOfVillages.Sim.Tests
             var theirs = Sheriff(m, 1);
             s.Units.Clear();
             foreach (var h in s.Heroes) h.UnitId = 0;
-            for (int i = 0; i < 12; i++) Far(m, b, 1, 30);
+            for (int i = 0; i < 12; i++) Far(m, b, 1, 45);
             var hall = Defence.HallCentre(s, m.Defs, 0);
             var raider = Stream.Field(s, m.Defs, theirs, 1, DefIndex.Unit(m.Defs, m.Defs.buildings[theirs.Def].unlocksUnit), new TilePos(hall.X / Geo.Tile + 5, hall.Y / Geo.Tile + 5));
             Order(m, true);
