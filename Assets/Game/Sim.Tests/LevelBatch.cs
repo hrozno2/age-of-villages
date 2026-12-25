@@ -44,14 +44,14 @@ namespace AgeOfVillages.Sim.Tests
                 if (s.Tick > Minutes[k] * 600) continue; // a match that ends sooner keeps its last count there
                 x.Soldiers[k] = s.Units.Count(u => u.Owner == p && !u.IsHero && u.Hp > 0);
                 x.Sent[k] = s.HouseRules.BoardSent[p];
-                x.Posts[k] = s.HouseRules.Posts.Count(o => TownTech.Find(s, o.Building)?.Owner == p);
+                x.Posts[k] = s.HouseRules.Posts.Count(o => s.Buildings.Any(b => b.Id == o.Building && b.Owner == p));
                 x.Deaths[k] = x.Falls;
                 x.Gold[k] = s.Players[p].Gold / 1000;
                 x.Wood[k] = s.Players[p].Wood / 1000;
                 x.People[k] = s.Players[p].Population;
                 x.Items[k] = s.Heroes.Where(h => h.Owner == p).Sum(h => h.Items.Sum(i => StreamItems.Total(d, i)));
                 x.HeroLevels[k] = s.Heroes.Where(h => h.Owner == p).Sum(h => h.Level);
-                x.Levels[k] = StreamOrders.SoldierBuildings(s, p).Sum(id => TownTech.Level(s, TownTech.Find(s, id)));
+                x.Levels[k] = StreamOrders.SoldierBuildings(s, p).Sum(id => TownTech.Level(s, s.Buildings.Find(b => b.Id == id)));
                 x.Towers[k] = s.Buildings.Count(b => b.Owner == p && b.Hp > 0 && LaneTower(d, b));
             }
         }
