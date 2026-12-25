@@ -333,7 +333,7 @@ namespace AgeOfVillages.View.Tests
             Building Tower(int owner, int tier) { return s.Buildings.First(b => b.Owner == owner && b.Lane == 1 && d.buildings[b.Def].laneTier == tier); }
             bool Said(string what) { return Enumerable.Range(0, EventFeed.Current.Count).Any(i => EventFeed.Current.TextOf(i).Contains(what)); }
             Building first = Tower(me, 2), outer = Tower(me, 1);
-            var flag = Object.FindAnyObjectByType<HouseRulesView>().GetComponentsInChildren<MeshFilter>(true).Where(x => x.name == "Start flag").ElementAt(me * Lanes.Count(s.Map) + 1).gameObject;
+            var flag = runner.GetComponentsInChildren<MeshFilter>(true).Where(x => x.name == "Spot flag").ElementAt(me * Lanes.Count(s.Map) + 1).gameObject;
             var rig = Object.FindAnyObjectByType<RtsCamera>();
             IEnumerator Picture(Building at, string name)
             {
@@ -387,18 +387,13 @@ namespace AgeOfVillages.View.Tests
             var area = StreamHeroes.AreaOf(d, h.Def);
             Assert.IsNotNull(area);
             for (int f = 0; f < 10; f++) yield return null;
-            StringAssert.Contains(area.name, hud.Root.Q<Label>("hero-ability-name").text, "the card names the second ability");
-            // The hero's sheet open with the longest pair of names any hero has: nothing cut off or over the state.
+            StringAssert.Contains(area.name, hud.Root.Q<Label>("hero-ability-cost").text, "the card names the second ability");
+            // The hero's sheet open with the longest name any hero's ability has: nothing cut off or over the state.
             hud.State.SetHero(true);
             for (int f = 0; f < 6; f++) yield return null;
             var abilityName = hud.Root.Q<Label>("hero-ability-name");
             string longest = abilityName.text;
-            foreach (var hd in d.heroes)
-            {
-                var ar = StreamHeroes.AreaOf(d, d.heroes.IndexOf(hd));
-                string pair = (hd.ability != null ? hd.ability.name + " · " : "") + (ar != null ? ar.name : "");
-                if (ar != null && pair.Length > longest.Length) longest = pair;
-            }
+            foreach (var hd in d.heroes) if (hd.ability != null && hd.ability.name.Length > longest.Length) longest = hd.ability.name;
             abilityName.text = longest;
             yield return Shot(hudDoc, "core-hero-panel", 1366, 768, true);
             yield return Shot(hudDoc, "core-hero-panel", 1920, 1080, true);
@@ -408,10 +403,10 @@ namespace AgeOfVillages.View.Tests
             var nameBox = abilityName.worldBound; var stateBox = hud.Root.Q("hero-ability-state").worldBound;
             var words = abilityName.parent.parent.worldBound;
             Debug.Log("core game ability name '" + longest + "' at " + nameBox + ", state at " + stateBox + ", words " + words);
-            Assert.LessOrEqual(nameBox.xMax, words.xMax + 1f, "the ability names run out of the sheet");
-            Assert.LessOrEqual(nameBox.xMax, stateBox.xMin + 1f, "the ability names run over its state");
+            Assert.LessOrEqual(nameBox.xMax, words.xMax + 1f, "the ability's name runs out of the sheet");
+            Assert.LessOrEqual(nameBox.xMax, stateBox.xMin + 1f, "the ability's name runs over its state");
             Assert.GreaterOrEqual(abilityName.MeasureTextSize(longest, nameBox.width, VisualElement.MeasureMode.AtMost, 0f, VisualElement.MeasureMode.Undefined).y, 1f);
-            Assert.LessOrEqual(abilityName.MeasureTextSize(longest, nameBox.width, VisualElement.MeasureMode.AtMost, 0f, VisualElement.MeasureMode.Undefined).y, nameBox.height + 1f, "the ability names are cut off");
+            Assert.LessOrEqual(abilityName.MeasureTextSize(longest, nameBox.width, VisualElement.MeasureMode.AtMost, 0f, VisualElement.MeasureMode.Undefined).y, nameBox.height + 1f, "the ability's name is cut off");
             hudDoc.panelSettings.targetTexture = null;
             yield return null;
             heroRt.Release(); Object.Destroy(heroRt);

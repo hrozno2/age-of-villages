@@ -1,7 +1,8 @@
 // The map's rock (cliffs, buttresses, boulders, rubble): beds of stone laid level through the whole country, bent a
 // little by noise, so one bed runs on from rock to rock. One shared sheet of beds gives lightness, seams and the slope
 // of each lip, which tilts the normal so the low sun picks the ledges out; creases (vertex colour r) go deep and red,
-// tops bleach (or take snow, moss or ash), and the foot takes the ground's colour. Five texture reads, no extra lights.
+// tops bleach (or take snow, moss or ash), and the foot takes the ground's colour. Where the corner's blue is full, gold
+// runs through it. Five texture reads, no extra lights.
 Shader "AgeOfVillages/DesertRock"
 {
     Properties
@@ -131,11 +132,13 @@ Shader "AgeOfVillages/DesertRock"
                 // The stone itself: cracks, lumps and the photographed face. The worn top gets it too: without it the tops,
                 // which the play camera sees most of, looked like smooth clay.
                 half stone = (1.0h - crack * 0.6h) * (0.72h + 0.62h * lump) * 1.12h * photo * sqrt(photo);
-                col *= stone;
+                // Rock that carries gold (a little blue all over it) is darker, and no snow lies on it.
+                half rich = saturate(input.color.b * 8.0h);
+                col *= stone * (1.0h - 0.4h * rich);
 
                 // Worn tops and lips: bleached stone, snow, moss or ash.
                 half lip = (bed.b - 0.5h) * 0.7h * steep;
-                half cap = smoothstep(_CapRange.x, _CapRange.y, n.y + lip + (broad.r * 0.6h + fine.r * 0.4h - 0.5h) * _CapRange.w) * _CapRange.z * smoothstep(0.35h, 0.8h, input.color.r);
+                half cap = smoothstep(_CapRange.x, _CapRange.y, n.y + lip + (broad.r * 0.6h + fine.r * 0.4h - 0.5h) * _CapRange.w) * _CapRange.z * smoothstep(0.35h, 0.8h, input.color.r) * (1.0h - rich);
                 col = lerp(col, _Cap.rgb * (0.88h + 0.24h * fine.r) * lerp(1.0h, stone, 0.8h), cap);
 
                 // Down in the creases.
@@ -145,6 +148,11 @@ Shader "AgeOfVillages/DesertRock"
                 // Dust and earth banked against the foot, its edge ragged.
                 half clear = smoothstep(0.05h, 0.75h, input.color.a + (fine.r - 0.5h) * 0.5h + (fine.g - 0.5h) * 0.25h);
                 col = lerp(_Foot.rgb * (0.84h + 0.3h * fine.r), col, clear);
+
+                // The gold: ragged seams, dark at the edge, bright in the middle.
+                half vein = input.color.b + (fine.g - 0.5h) * 0.5h + (lump - 0.5h) * 0.4h;
+                half gold = smoothstep(0.5h, 0.58h, vein);
+                col = lerp(col, lerp(half3(0.34h, 0.12h, 0.012h), half3(0.86h, 0.46h, 0.055h), smoothstep(0.6h, 0.95h, vein)) * lerp(1.0h, stone, 0.8h), gold);
 
                 // The lips tilt the light; lumps and pits besides.
                 float3 uphill = normalize(float3(0, 1, 0) - n * n.y + 1e-4);
@@ -156,12 +164,13 @@ Shader "AgeOfVillages/DesertRock"
                 half cloud = SAMPLE_TEXTURE2D(_NoiseMap, sampler_NoiseMap, (w.xz + _AovClouds.xy) * _AovClouds.w).a;
                 half3 direct = light.color * (ndl * shadow * (1.0h - _AovClouds.z * smoothstep(0.5h, 0.68h, cloud)));
                 half3 ambient = SampleSH(n) * (0.45h + 0.55h * open);
+                half glint = gold * shadow * pow(saturate(dot(n, normalize(light.direction + GetWorldSpaceNormalizeViewDir(w)))), 24.0h);
                 #if defined(_SCREEN_SPACE_OCCLUSION)
                     AmbientOcclusionFactor ao = GetScreenSpaceAmbientOcclusion(GetNormalizedScreenSpaceUV(input.positionCS));
                     direct *= ao.directAmbientOcclusion;
                     ambient *= ao.indirectAmbientOcclusion;
                 #endif
-                half3 lit = MixFog(FogUnseenGrey(col * 0.96h * (direct + ambient), input.positionWS), input.fog);
+                half3 lit = MixFog(FogUnseenGrey(col * 0.96h * (direct + ambient) + light.color * half3(1.0h, 0.76h, 0.3h) * glint, input.positionWS), input.fog);
                 return half4(lit, 1);
             }
             ENDHLSL
