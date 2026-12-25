@@ -78,7 +78,7 @@ namespace AgeOfVillages.View
                 far *= mid ? 0.7f + 0.3f * Uneven(seed + i) : 0.45f + 0.15f * Uneven(seed + i);
                 float a = Mathf.Lerp(a0, a1, (i + 0.6f * (Uneven(seed + i * 5) - 0.5f)) / (cols - 1f));
                 a += (Mathf.Abs(a) < 1f ? 0f : Mathf.Sign(a)) * sink * far + (Uneven(seed + i * 7) - 0.5f) * (a1 - a0) / cols * 2.4f * far * far;
-                return new Vector2(t + lie * far + (Uneven(seed + i * 3) - 0.5f) * 0.3f * lie * (1f - far), a);
+                return new Vector2(t + lie * far + (Uneven(seed + (i >> 1) * 3) - 0.5f) * lie * (1f - 0.3f * far), a);
             }
             Fall(cols, 3, lie > 0f, false, One(coat), (i, far) =>
             {
