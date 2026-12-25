@@ -174,8 +174,7 @@ namespace AgeOfVillages.Sim.Tests
             Assert.AreEqual("Take out", step.Button);
 
             m.State.Tech.Players[0].HallWaits = false;
-            m.State.Tick += StreamPace.TicksToOpen(m.State, m.Defs); // the Range comes with the gates
-            foreach (var id in new[] { "range", "range" }) { Gold(m, 5000); StreamStepPlacesTests.Put(m, 0, id); }
+            foreach (var id in new[] { "range", "stable" }) { Gold(m, 5000); StreamStepPlacesTests.Put(m, 0, id); }
             step = Next(m, 200);
             Assert.AreEqual(StepKind.Hall, step.Kind, "three soldier buildings: " + step.Text);
             Assert.AreEqual("Put in line", step.Button);
