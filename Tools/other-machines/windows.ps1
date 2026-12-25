@@ -34,6 +34,12 @@ public static class Win {
 [void][Win]::SetProcessDPIAware()
 function Note($t) { $l = (Get-Date -Format HH:mm:ss) + " $t"; Write-Host $l; [IO.File]::AppendAllText("$Out\summary.txt", "$l`r`n") }
 function Fail($t) { Note "FAILED: $t"; $script:bad = 1 }
+function Finish {
+  Get-ChildItem $Out -Recurse -Filter *.txt | Where-Object Name -notin 'summary.txt', 'folders.txt', 'problems.txt' | Select-String 'Exception|Crash|shader.*(not supported|error|missing)|Failed|ERROR' |
+    ForEach-Object { "$($_.Path.Substring($Out.Length)):$($_.LineNumber): $($_.Line)" } | Select-Object -First 200 | Out-File -Encoding utf8 "$Out\problems.txt"
+  Note "done, bad=$script:bad"
+  exit $script:bad
+}
 function Shot($name) {
   try {
     $s = [Windows.Forms.Screen]::PrimaryScreen.Bounds; $b = New-Object Drawing.Bitmap $s.Width, $s.Height
@@ -43,31 +49,35 @@ function Shot($name) {
 $cpu = Get-CimInstance Win32_Processor | Select-Object -First 1
 Note "$((Get-CimInstance Win32_OperatingSystem).Caption), $env:NUMBER_OF_PROCESSORS threads, $($cpu.Name), screen $([Windows.Forms.Screen]::PrimaryScreen.Bounds), graphics: $((Get-CimInstance Win32_VideoController).Name -join ', ')"
 
-function Fetch($v) { $z = (& 'C:\Program Files\Git\bin\bash.exe' "$($PSScriptRoot -replace '\\','/')/fetch.sh" $v windows ($work -replace '\\', '/')) | Select-Object -Last 1; if ($LASTEXITCODE) { Fail "no $v"; exit 1 }; "$z" }
+function Shared($name) { & 'C:\Program Files\Git\bin\bash.exe' "$($PSScriptRoot -replace '\\','/')/$name" @args | Select-Object -Last 1 } # what linux.sh and mac.sh call too
+function Fetch($v) { $z = Shared 'fetch.sh' $v windows ($work -replace '\\', '/'); if ($LASTEXITCODE) { Fail "no $v"; exit 1 }; "$z" }
 function Put($zip, $to) { if (Test-Path -LiteralPath $to) { Remove-Item -LiteralPath $to -Recurse -Force }; Expand-Archive -LiteralPath $zip -DestinationPath $to }
 function Stamp($at) { try { [IO.File]::ReadAllText("$at\AgeOfVillages_Data\StreamingAssets\release.txt").Trim() } catch { 'none' } }
 function Size($w, $h) { @('-screen-fullscreen', '0', '-screen-width', "$w", '-screen-height', "$h") }
 function Measure-Game($name, $most, $size, $more, $late = 6) {
   New-Item -ItemType Directory -Force "$Out\$name" | Out-Null
-  $a = $size + @('-perfLog', "`"$Out\$name\perf.txt`"", '-perfPhases', 'title,early,late', '-perfSeconds', '10', '-perfLateMinute', "$late", '-perfGraphics', 'Low', '-logFile', "`"$Out\$name\player.txt`"") + $more
+  $a = $size + @('-perfLog', "`"$Out\$name\perf.txt`"", '-perfPhases', 'title,early,late,load', '-perfSeconds', '10', '-perfLateMinute', "$late", '-perfGraphics', 'Low', '-logFile', "`"$Out\$name\player.txt`"") + $more
   $p = Start-Process "$work\new\AgeOfVillages.exe" -ArgumentList $a -WorkingDirectory "$work\new" -PassThru; $null = $p.Handle
   if (-not $p.WaitForExit($most * 1000)) { Shot "$name-stuck"; $p.Kill(); $p.WaitForExit(); $code = 'stopped' } else { $code = $p.ExitCode }
-  $log = if (Test-Path "$Out\$name\perf.txt") { Get-Content "$Out\$name\perf.txt" } else { @() }
-  if ($code -eq 0 -and ($log -match '^= late')) { Note "${name}: played title, early and late"; return $true }
-  Note "${name}: exit $code, last line: $($log | Select-Object -Last 1)"; return $false
+  $said = Shared 'played.sh' ("$Out\$name\perf.txt" -replace '\\', '/')
+  if ($LASTEXITCODE -eq 0 -and $code -eq 0) { Note "${name}: $said"; return $true }
+  Note "${name}: exit $code, $said"; return $false
 }
 
 $new = Fetch $Version; Put $new "$work\new"
-if (-not (Measure-Game 'plain' 200 (Size 1024 700) @())) { Fail "$Version did not play" }
+if (-not (Measure-Game 'plain' 300 (Size 1024 700) @())) { Fail "$Version did not play the core game" }
 # Unity itself keeps processors with four threads or fewer on Direct3D 11; this one asks for 12.
-[void](Measure-Game 'd3d12' 200 (Size 1024 700) @('-force-d3d12'))
+[void](Measure-Game 'd3d12' 300 (Size 1024 700) @('-force-d3d12'))
 # Next to nothing to draw, so that the software graphics leave the processor to the game: these are the numbers to read.
-[void](Measure-Game 'processor' 240 (Size 320 180) @('-perfRender', 'scale=0.25,shadowRes=256') 14)
+[void](Measure-Game 'processor' 300 (Size 320 180) @('-perfRender', 'scale=0.25,shadowRes=256') 14)
 New-Item -ItemType Directory -Force "$Out\batch" | Out-Null
 $p = Start-Process "$work\new\AgeOfVillages.exe" -ArgumentList '-batchmode', '-nographics', '-logFile', "`"$Out\batch\player.txt`"" -PassThru; $null = $p.Handle
 if ($p.WaitForExit(20000)) { Note "batch: ended with $($p.ExitCode)" } else { Note 'batch: still running after 20 s, as it should'; $p.Kill() }
 
 # ---------------- The older one updates itself ----------------
+$newest = Shared 'fetch.sh' newest
+if ($LASTEXITCODE) { Fail 'GitHub does not say which version is the newest, so no copy can update itself now: start this job again'; Finish }
+if ($newest -ne $Version) { $Older = $newest } # a pre-release: the copy that everybody has must leave it alone
 $old = Fetch $Older
 # Where most players would have it: their own folder, on the disk the updater works on.
 $game = "$env:USERPROFILE\Games\Age of Villages"
@@ -95,6 +105,13 @@ function Installed($name) {
   if (Test-Path "$own\updates\helper.log") { Copy-Item "$own\updates\helper.log" "$Out\$name-helper.txt"; Get-Content "$own\updates\helper.log" | ForEach-Object { Note $_ } } else { Note 'no helper log' }
 }
 
+if ($newest -ne $Version) {
+  Note "--- $Version is a pre-release: $Older, which everybody has, must leave it alone"
+  Put $old $game; $p = Begin-Game 'prerelease'; [void]$p.CloseMainWindow(); if (-not $p.WaitForExit(30000)) { $p.Kill(); $p.WaitForExit() }; Installed 'prerelease'
+  if (-not (Select-String -LiteralPath "$Out\prerelease.txt" -SimpleMatch 'no update: ' -Quiet)) { Fail "$Older did not say that there is no update for it (after a 403: start this job again)" }
+  Note "stays: $(Stamp $game)"; if ((Stamp $game) -ne "Age of Villages $Older") { Fail "$Older took the pre-release" }
+  Finish
+}
 Note "--- $Older, closed by its window"
 Put $old $game; $p = Begin-Game 'update-close'
 if (-not (Select-String -LiteralPath "$Out\update-close.txt" -SimpleMatch 'is ready' -Quiet)) { Fail "$Older found no update" }
@@ -149,7 +166,4 @@ $p = Begin-Game 'update-mixed'; $p.Kill(); $p.WaitForExit()
 Note "stays: $(Stamp $game), letter: $(Get-Content -LiteralPath "$game\letter.txt")"
 if ((Stamp $game) -ne "Age of Villages $Older" -or (Get-Content -LiteralPath "$game\letter.txt") -ne 'mine') { Fail 'changed among other files' }
 
-Get-ChildItem $Out -Recurse -Filter *.txt | Where-Object Name -notin 'summary.txt', 'folders.txt', 'problems.txt' | Select-String 'Exception|Crash|shader.*(not supported|error|missing)|Failed|ERROR' |
-  ForEach-Object { "$($_.Path.Substring($Out.Length)):$($_.LineNumber): $($_.Line)" } | Select-Object -First 200 | Out-File -Encoding utf8 "$Out\problems.txt"
-Note "done, bad=$script:bad"
-exit $script:bad
+Finish

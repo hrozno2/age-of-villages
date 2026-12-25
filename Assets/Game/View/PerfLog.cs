@@ -85,8 +85,9 @@ namespace AgeOfVillages.View
     /// <summary>
     /// DEBUG: a player started with <c>-perfLog &lt;file&gt;</c> measures itself and quits. It runs the phases in
     /// <c>-perfPhases</c> (default <c>title,early,late,paused</c>): the title screen, a Badlands bot-vs-bot core game at
-    /// minute 2, the same match fast-forwarded to <c>-perfLateMinute</c> (default 21; <c>-perfMap</c> names another map), and that match paused with the
-    /// pause menu up. <c>-perfQuality n</c> forces a Unity quality level, <c>-perfGraphics Low|Medium|High</c> a graphics level (not stored), <c>-perfRender scale=0.7,cascades=2,...</c> single render settings. Each phase warms up for 4 s and then logs one line a second for <c>-perfSeconds</c> (default 20):
+    /// minute 2, the same match fast-forwarded to <c>-perfLateMinute</c> (default 18: it ends in minute 20; <c>-perfMap</c> names another map), and that match paused with the
+    /// pause menu up. <c>load</c> saves the match on screen, plays on for a minute and loads the save, which has to be the saved match again.
+    /// <c>-perfQuality n</c> forces a Unity quality level, <c>-perfGraphics Low|Medium|High</c> a graphics level (not stored), <c>-perfRender scale=0.7,cascades=2,...</c> single render settings. Each phase warms up for 4 s and then logs one line a second for <c>-perfSeconds</c> (default 20):
     /// fps, the frame's CPU and GPU time (when frame timing stats are on), draw calls, batches, set-pass calls,
     /// triangles, GC bytes a frame, this process's CPU use, the sim tick and the HUD, and the player loop's costliest
     /// steps. A summary line per phase ends the file. Saves and logs go to a folder beside the file, so the player's own
@@ -98,7 +99,7 @@ namespace AgeOfVillages.View
         string path;
         string[] phases = { "title", "early", "late", "paused" };
         float seconds = 20f, warmup = 4f;
-        int lateMinute = 21;
+        int lateMinute = 18;
         int quality = -1;
         float volume = -1f; // -perfVolume 0: a run in the background is not heard
         string render = "";
@@ -353,7 +354,7 @@ namespace AgeOfVillages.View
                 writer.WriteLine("# phase " + phase + " screen " + Screen.width + "x" + Screen.height + " vsync " + QualitySettings.vSyncCount
                     + (rp != null ? " renderScale " + F(rp.renderScale) + " cascades " + rp.shadowCascadeCount + " shadowRes " + rp.mainLightShadowmapResolution + " hdr " + rp.supportsHDR : "") + " graphics " + (graphics >= 0 ? GraphicsQuality.Names[graphics] : GraphicsQuality.Current.ToString()) + " render '" + render + "'"
                     + " targetFrameRate " + Application.targetFrameRate + " quality " + QualitySettings.names[QualitySettings.GetQualityLevel()]
-                    + (runner != null && runner.Match != null ? " tick " + runner.Match.State.Tick + " units " + runner.Match.State.Units.Count + " buildings " + runner.Match.State.Buildings.Count : ""));
+                    + (runner != null && runner.Match != null ? " tick " + runner.Match.State.Tick + " units " + runner.Match.State.Units.Count + " buildings " + runner.Match.State.Buildings.Count + " rules " + (AgeOfVillages.Sim.Stream.On(runner.Match.State) ? "core" : "old") : ""));
                 float until = Time.realtimeSinceStartup + warmup;
                 while (Time.realtimeSinceStartup < until)
                 {
@@ -481,12 +482,23 @@ namespace AgeOfVillages.View
                         runner.DebugFastForward(Mathf.Min(300, target - runner.Match.State.Tick));
                         yield return null;
                     }
-                    if (runner.Match.State.Winner != Winner.None) writer.WriteLine("# late: the match ended at tick " + runner.Match.State.Tick);
+                    if (runner.Match.State.Winner != Winner.None) abort = "the match ended at tick " + runner.Match.State.Tick + ", before minute " + lateMinute; // its end screen is not a late match
                     break;
                 case "paused":
                     var end = FindAnyObjectByType<EndScreen>();
                     if (end == null) { abort = "no match to pause"; yield break; }
                     end.OpenMenu();
+                    break;
+                case "load":
+                    if (runner == null) { abort = "no match to save"; yield break; }
+                    var was = runner.Match;
+                    int at = was.State.Tick;
+                    ulong sum = was.Checksum();
+                    runner.Save(SaveSlots.Quick);
+                    runner.DebugFastForward(600);
+                    runner.Load(SaveSlots.Quick);
+                    while (runner.IsLoading) yield return null;
+                    writer.WriteLine("# load: " + (runner.Match != was && runner.Match.State.Tick == at && runner.Match.Checksum() == sum ? "the saved match came back" : "FAILED") + ", tick " + at);
                     break;
                 case "unfocused":
                     // Measured with the window in the background: perf-run.sh brings another app forward.

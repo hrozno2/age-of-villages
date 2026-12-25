@@ -769,12 +769,12 @@
     },
     "t03": {
       "reason": "The rail yard pays the whole south, and the pay train is stopped under the enemy's guns.",
-      "goal": "Bring down two enemy towers so that the train can roll.",
+      "goal": "Bring down four enemy towers so that the train can roll.",
       "twist": "Last month's train came in empty, with an odd knot scratched into its door."
     },
     "t04": {
       "reason": "The river meadows feed two nations. Fill your stores before the frost comes.",
-      "goal": "Carry in 2500 food before the frost.",
+      "goal": "Carry in 4000 food before the frost.",
       "twist": "Drovers ride in to help you after four minutes.",
       "defendTwist": "Drovers ride in to help the attackers after four minutes."
     },
@@ -785,24 +785,24 @@
     },
     "t06": {
       "reason": "The pits hold enough gold to pay for the whole race.",
-      "goal": "Carry in 3000 gold before the other side does.",
+      "goal": "Carry in 3500 gold before the other side does.",
       "twist": "Gold lies in the open here. Both towns start with 300 more of it."
     },
     "t07": {
       "reason": "The wharf is the quickest way to the islands. A storm has cut it off.",
-      "goal": "Bring down three enemy towers.",
+      "goal": "Bring down four enemy towers.",
       "twist": "The powder sheds have blown: the defenders' towers are already damaged."
     },
     "t08": {
       "reason": "The harbour watches three shipping lanes, and its guns watch the harbour.",
-      "goal": "Bring down two enemy towers.",
+      "goal": "Bring down three enemy towers.",
       "twist": "You land under fire. Your own towers start damaged.",
       "defendTwist": "The attackers land under your guns. Their towers start damaged."
     },
     "t09": {
-      "reason": "The stone storehouses are full. Hold the landing and they are yours.",
-      "goal": "Hold the three flags. The minutes you hold each one add up; the first side to 50 wins.",
-      "twist": "One hero a side, and three flags to watch."
+      "reason": "The stone storehouses were built for a crossing that stalled. Whoever fills them first sails first.",
+      "goal": "Carry in 3500 wood before the other side does.",
+      "twist": "The storehouse guards march with the defenders every five minutes."
     },
     "t10": {
       "reason": "The guild ships turn at the great wheel. Take the wheel and you take the channel.",
@@ -821,7 +821,7 @@
     },
     "t13": {
       "reason": "Your ship is holed, and this is the last safe beach before the long crossing.",
-      "goal": "Carry in 3200 wood to mend the ship.",
+      "goal": "Carry in 4000 wood to mend the ship.",
       "twist": "A wrecked crew joins you after five minutes.",
       "defendTwist": "A wrecked crew joins the attackers after five minutes."
     },
@@ -843,7 +843,7 @@
     },
     "t17": {
       "reason": "The spur tracks feed the eastern front. Cut them.",
-      "goal": "Bring down four enemy towers.",
+      "goal": "Bring down five enemy towers.",
       "twist": "The payroll is lying in the open. Both towns start with 300 more gold."
     },
     "t18": {
@@ -853,8 +853,8 @@
     },
     "t19": {
       "reason": "In Boria, a claim is settled the old way.",
-      "goal": "Win the duel: be first to bring down the enemy hero three times.",
-      "twist": "One road and one hero a side. There is no way round."
+      "goal": "Bring down six enemy heroes before they bring down six of yours.",
+      "twist": "One trail runs down the gorge, so everybody meets on it."
     },
     "t20": {
       "reason": "The isle has one owner, and it has claws.",
@@ -874,7 +874,7 @@
     },
     "t23": {
       "reason": "One rifle on this ridge can watch three valleys.",
-      "goal": "Bring down an enemy tower.",
+      "goal": "Bring down the two enemy towers.",
       "twist": "Mountain guides ride in to help you every six minutes.",
       "defendTwist": "Mountain guides ride in to help the attackers every six minutes."
     },
@@ -914,7 +914,7 @@
     },
     "t30": {
       "reason": "The seawall was broken from outside, and an odd knot is cut into the gate.",
-      "goal": "Bring down two enemy towers.",
+      "goal": "Bring down three enemy towers.",
       "twist": "The towers on the broken wall are damaged, but fresh soldiers come through the gap to the defenders every three minutes."
     },
     "t31": {

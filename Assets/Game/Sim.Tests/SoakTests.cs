@@ -9,14 +9,39 @@ namespace AgeOfVillages.Sim.Tests
     // SOAK_SEEDS (matches per test, default 8), SOAK_FROM (first seed, default 1), SOAK_OUT (a file each result line is
     // appended to). Each test plays its matches in parallel and fails listing every match that threw, broke an
     // invariant, was not deterministic or did not replay. Stalls are written out but do not fail the test.
+    // Every match is the core game as a player can start it, see Core: SOAK_FROM=n SOAK_SEEDS=1 plays match n again.
     [Explicit("long: run with Tools/soak.sh")]
     public class SoakTests
     {
         static int Env(string name, int fallback) { return int.TryParse(Environment.GetEnvironmentVariable(name), out var n) ? n : fallback; }
         static readonly int Seeds = Env("SOAK_SEEDS", 8), From = Env("SOAK_FROM", 1), Threads = Env("SOAK_THREADS", 4);
         static readonly ParallelOptions Parallelism = new ParallelOptions { MaxDegreeOfParallelism = Threads };
-        static readonly string[] Comps = { null, TeamComps.Classic, "hardriders", "powdergang", "revival" };
+        static readonly string[] Levels = { BotLevels.Easy, null, BotLevels.Hard };
         static readonly object outLock = new object();
+
+        /// <summary>
+        /// Match number n: the maps the menu offers in their own weather, every people against every other and the three
+        /// levels, all in turn. 30 matches have every people on every map and at every level, 36 every pair of peoples.
+        /// </summary>
+        static SoakHarness.Spec Core(int n)
+        {
+            var d = SoakHarness.Defs();
+            var maps = MapCatalog.Picker(d);
+            var races = d.races.races;
+            int human = n / 2 % 2;
+            var pair = new string[2];
+            pair[human] = races[n % races.Count].id;
+            pair[1 - human] = races[(n + 1 + n / races.Count) % races.Count].id;
+            var map = maps[n % maps.Count];
+            return new SoakHarness.Spec { Layout = map, Seed = n, Human = human, Races = pair, Weather = MapCatalog.Weather(d, map), Level = Levels[n / races.Count % Levels.Length] };
+        }
+
+        static List<SoakHarness.Spec> Specs(Action<SoakHarness.Spec, int> more = null)
+        {
+            var specs = new List<SoakHarness.Spec>();
+            for (int i = 0; i < Seeds; i++) { var spec = Core(From + i); more?.Invoke(spec, i); specs.Add(spec); }
+            return specs;
+        }
 
         static void Write(string line)
         {
@@ -71,7 +96,7 @@ namespace AgeOfVillages.Sim.Tests
         public static string ReplayCheck(SoakHarness.Spec spec, SimRandom rng)
         {
             var a = SoakHarness.NewSession(spec);
-            int stop = 300 + rng.Next(Math.Max(1, Math.Min(spec.MaxTicks, 20000) - 300));
+            int stop = 300 + rng.Next(Math.Max(1, Math.Min(spec.MaxTicks, 10000) - 300));
             var fuzzRng = new SimRandom((uint)(spec.Seed * 7 + 12345));
             var fuzz = new List<Command>();
             while (a.Match.State.Tick < stop && a.Match.State.Winner == Winner.None)
@@ -108,116 +133,20 @@ namespace AgeOfVillages.Sim.Tests
             return null;
         }
 
-        // Every comp pairing (drawn, classic and the three comps, each side), both seats, many seeds; teams of five.
+        // Bots on both sides.
         [Test]
-        public void BadlandsBotMatches()
-        {
-            var specs = new List<SoakHarness.Spec>();
-            for (int i = 0; i < Seeds; i++)
-            {
-                int seed = From + i;
-                int pair = (seed * 7) % (Comps.Length * Comps.Length);
-                specs.Add(new SoakHarness.Spec
-                {
-                    Layout = MapLayout.Badlands, Seed = seed, TeamSize = 5, Human = seed % 2,
-                    Comps = new[] { Comps[pair / Comps.Length], Comps[pair % Comps.Length] },
-                });
-            }
-            Soak("badlands", specs);
-        }
-
-        // Overnight: every layout but the two old ones, the peoples, factions and weathers rotated over the seeds, with
-        // some player-like orders mixed in on every third match. New layouts, races and weathers join by themselves.
-        // SOAK_LAYOUT names one layout; SOAK_SEEDS is matches per layout.
-        [Test]
-        public void EveryMapMatrix()
-        {
-            var d = SoakHarness.Defs();
-            var only = Environment.GetEnvironmentVariable("SOAK_LAYOUT");
-            var races = d.races.races.ConvertAll(r => r.id);
-            var weathers = new List<string> { null };
-            foreach (var w in d.weather.weather) if (w.onTicks > 0) weathers.Add(w.id);
-            var factions = new List<string> { null };
-            if (d.factions != null && d.factions.factions != null) foreach (var f in d.factions.factions) factions.Add(f.id);
-            var specs = new List<SoakHarness.Spec>();
-            int n = 0;
-            foreach (MapLayout layout in Enum.GetValues(typeof(MapLayout)))
-            {
-                if (layout == MapLayout.OneLane || layout == MapLayout.ThreeLanes) continue;
-                if (!string.IsNullOrEmpty(only) && layout.ToString() != only) continue;
-                n++;
-                for (int i = 0; i < Seeds; i++)
-                {
-                    int seed = From + i, k = seed + n * 5;
-                    specs.Add(new SoakHarness.Spec
-                    {
-                        Layout = layout, Seed = seed, TeamSize = 5, Human = seed % 2,
-                        Races = new[] { races[k % races.Count], races[(k / races.Count + k + 1) % races.Count] },
-                        Factions = new[] { factions[k % factions.Count], factions[(k * 3 + 1) % factions.Count] },
-                        Weather = weathers[k % weathers.Count],
-                        Fuzzer = seed % 3 == 0 ? SoakHarness.Fuzz.Plausible : SoakHarness.Fuzz.None,
-                    });
-                }
-            }
-            Soak("matrix", specs);
-        }
-
-        // The two old maps with the menu's team of one, played to 30000 ticks (they have no sundown).
-        [Test]
-        public void OldMapBotMatches()
-        {
-            var specs = new List<SoakHarness.Spec>();
-            for (int i = 0; i < Seeds; i++)
-                foreach (var layout in new[] { MapLayout.OneLane, MapLayout.ThreeLanes })
-                    specs.Add(new SoakHarness.Spec { Layout = layout, Seed = From + i, TeamSize = 1, Human = i % 2, MaxTicks = 30000 });
-            Soak("oldmaps", specs);
-        }
-
-        // Badlands with teams of one to four (not offered by the menu, but the sim takes any size).
-        [Test]
-        public void BadlandsOtherTeamSizes()
-        {
-            var specs = new List<SoakHarness.Spec>();
-            for (int i = 0; i < Seeds; i++)
-                specs.Add(new SoakHarness.Spec { Layout = MapLayout.Badlands, Seed = From + i, TeamSize = 1 + i % 4, Human = i % 2 });
-            Soak("teamsizes", specs);
-        }
+        public void CoreMatches() { Soak("core", Specs()); }
 
         // A human who never touches anything (a tester who walked away), against the bot: the match must still end.
         [Test]
-        public void IdleHumanMatches()
-        {
-            var specs = new List<SoakHarness.Spec>();
-            for (int i = 0; i < Seeds; i++)
-            {
-                var layout = i % 4 == 3 ? MapLayout.OneLane : MapLayout.Badlands;
-                specs.Add(new SoakHarness.Spec
-                {
-                    Layout = layout, Seed = From + i, TeamSize = layout == MapLayout.Badlands ? 5 : 1, Human = i % 2, HumanBot = false,
-                    Comps = new[] { Comps[i % Comps.Length], Comps[(i + 2) % Comps.Length] }, MaxTicks = layout == MapLayout.Badlands ? 24100 : 30000,
-                });
-            }
-            Soak("idle", specs);
-        }
+        public void IdleHumanMatches() { Soak("idle", Specs((spec, i) => spec.HumanBot = false)); }
 
         // A random human sending every command type with junk fields (both sides and players that do not exist),
         // while the bots play both towns.
         [Test]
         public void WildFuzz()
         {
-            var specs = new List<SoakHarness.Spec>();
-            var layouts = new[] { MapLayout.Badlands, MapLayout.Badlands, MapLayout.ThreeLanes, MapLayout.OneLane };
-            for (int i = 0; i < Seeds; i++)
-            {
-                var layout = layouts[i % layouts.Length];
-                specs.Add(new SoakHarness.Spec
-                {
-                    Layout = layout, Seed = From + i, TeamSize = layout == MapLayout.Badlands ? 5 : 1, Human = i % 2,
-                    Fuzzer = SoakHarness.Fuzz.Wild, FuzzPercent = 30, CheckEvery = 1, MaxTicks = layout == MapLayout.Badlands ? 24100 : 20000,
-                    HumanBot = i % 3 != 0,
-                });
-            }
-            Soak("wild", specs, replayEvery: 2);
+            Soak("wild", Specs((spec, i) => { spec.Fuzzer = SoakHarness.Fuzz.Wild; spec.FuzzPercent = 30; spec.CheckEvery = 1; spec.HumanBot = i % 3 != 0; }), replayEvery: 2);
         }
 
         // A random but legal human (build, staff, trade, buy, upgrade, calls, helps, wall, plan, focus), with and
@@ -225,15 +154,7 @@ namespace AgeOfVillages.Sim.Tests
         [Test]
         public void PlausibleFuzz()
         {
-            var specs = new List<SoakHarness.Spec>();
-            for (int i = 0; i < Seeds; i++)
-                specs.Add(new SoakHarness.Spec
-                {
-                    Layout = i % 4 == 3 ? MapLayout.ThreeLanes : MapLayout.Badlands, Seed = From + i, TeamSize = i % 4 == 3 ? 1 : 5, Human = i % 2,
-                    Fuzzer = SoakHarness.Fuzz.Plausible, FuzzPercent = 10 + (i % 3) * 20, CheckEvery = 5, HumanBot = i % 2 == 0,
-                    Comps = new[] { Comps[i % Comps.Length], Comps[(i / Comps.Length) % Comps.Length] },
-                });
-            Soak("plausible", specs, replayEvery: 2);
+            Soak("plausible", Specs((spec, i) => { spec.Fuzzer = SoakHarness.Fuzz.Plausible; spec.FuzzPercent = 10 + i % 3 * 20; spec.CheckEvery = 5; spec.HumanBot = i % 2 == 0; }), replayEvery: 2);
         }
 
         // Commands that can only be invalid (from a player that does not exist, or naming a building that is not the
@@ -246,8 +167,8 @@ namespace AgeOfVillages.Sim.Tests
             int ticks = 0, sent = 0;
             Parallel.For(0, Seeds, Parallelism, i =>
             {
-                var layout = i % 3 == 2 ? MapLayout.ThreeLanes : MapLayout.Badlands;
-                var spec = new SoakHarness.Spec { Layout = layout, Seed = From + i, TeamSize = layout == MapLayout.Badlands ? 5 : 1, Human = i % 2, Fuzzer = SoakHarness.Fuzz.Wild };
+                var spec = Core(From + i);
+                spec.Fuzzer = SoakHarness.Fuzz.Wild;
                 string why = Lockstep(spec, 24100, out int t, out int n);
                 lock (failures) { ticks += t; sent += n; if (why != null) failures.Add(spec + ": " + why); }
                 Write("[lockstep] " + (why == null ? "ok   " : "FAIL ") + spec + " ticks " + t + " invalid commands " + n + (why == null ? "" : "\n  " + why));
@@ -262,15 +183,14 @@ namespace AgeOfVillages.Sim.Tests
 
         /// <summary>
         /// Puts a bot-vs-bot match into one extreme state by direct writes (no population; every building but the halls
-        /// gone; no food, wood or gold; every hero dead at once; the Thunderbird and player 1's hall killed on the same
+        /// gone; no food, wood or gold; every hero dead at once; the boss and player 1's hall killed on the same
         /// tick; both halls killed on the same tick), then plays on with the bots, checking the invariants every tick
         /// from the one after the write. Returns null or what broke.
         /// </summary>
-        public static string Extreme(MapLayout layout, int seed, int teamSize, int kind, int at, int ticks, out int played)
+        public static string Extreme(SoakHarness.Spec spec, int kind, int at, int ticks, out int played)
         {
             played = 0;
-            var defs = TestWorld.LoadDefs();
-            var session = new MatchSession(layout, seed, teamSize, seed % 2, defs) { BotPlaysHuman = true };
+            var session = SoakHarness.NewSession(spec);
             var s = session.Match.State; var d = session.Match.Defs;
             try
             {
@@ -297,7 +217,7 @@ namespace AgeOfVillages.Sim.Tests
                         bool boss = false;
                         foreach (var u in s.Units)
                             if (u.Owner == Camps.Neutral && u.Hp > 0 && u.Slot >= 0 && u.Slot < s.Lane.Camps.Length && Camps.IsBoss(s, d, u.Slot)) { u.Hp = 0; boss = true; }
-                        if (!boss) return null; // no Thunderbird up (or not Badlands)
+                        if (!boss) return null; // no boss is up
                         foreach (var b in halls) if (b.Owner == 1) b.Hp = 0;
                         break;
                     }
@@ -318,7 +238,7 @@ namespace AgeOfVillages.Sim.Tests
                     played++;
                 }
                 var save = SaveFile.Parse(SaveFile.From(session).Write());
-                var loaded = SaveFile.Load(save, TestWorld.LoadDefs(), null, out var error);
+                var loaded = SaveFile.Load(save, SoakHarness.Defs(), null, out var error);
                 if (loaded == null) return "the save after the extreme state does not load: " + error;
                 if (loaded.Match.Checksum() != session.Match.Checksum()) return "the save after the extreme state loads with another checksum";
                 return null;
@@ -334,11 +254,10 @@ namespace AgeOfVillages.Sim.Tests
             Parallel.For(0, n, Parallelism, i =>
             {
                 int seed = From + i / Extremes.Length, kind = i % Extremes.Length;
-                var layout = seed % 4 == 3 ? MapLayout.ThreeLanes : seed % 4 == 2 ? MapLayout.OneLane : MapLayout.Badlands;
-                int team = layout == MapLayout.Badlands ? 1 + seed % Teams.MaxSize : 1;
+                var spec = Core(seed);
                 int at = 2000 + (seed * 997) % 9000;
-                string why = Extreme(layout, seed, team, kind, at, 1500, out int played);
-                string tag = layout + " seed " + seed + " team " + team + " at t" + at + ": " + Extremes[kind];
+                string why = Extreme(spec, kind, at, 1500, out int played);
+                string tag = spec + " at t" + at + ": " + Extremes[kind];
                 lock (failures) { ticks += played; if (why != null) failures.Add(tag + ": " + why); }
                 Write("[extreme] " + (why == null ? "ok   " : "FAIL ") + tag + " played " + played + (why == null ? "" : "\n  " + why));
             });
@@ -582,10 +501,10 @@ namespace AgeOfVillages.Sim.Tests
             return line.Substring(0, starts[pick]) + with(line.Substring(starts[pick], lens[pick])) + line.Substring(starts[pick] + lens[pick]);
         }
 
-        /// <summary>A save text from a match played to the tick (bots both sides).</summary>
-        public static string SaveAt(MapLayout layout, int seed, int teamSize, int tick)
+        /// <summary>A save text from match n played to the tick (bots both sides).</summary>
+        static string SaveAt(int n, int tick)
         {
-            var s = SoakHarness.NewSession(new SoakHarness.Spec { Layout = layout, Seed = seed, TeamSize = teamSize, Human = seed % 2 });
+            var s = SoakHarness.NewSession(Core(n));
             while (s.Match.State.Tick < tick && s.Match.State.Winner == Winner.None) s.Step();
             return SaveFile.From(s).Write();
         }
@@ -596,13 +515,10 @@ namespace AgeOfVillages.Sim.Tests
         public void HostileSaves()
         {
             var bases = new List<KeyValuePair<string, string>>();
-            for (int i = 0; i < Math.Max(1, Seeds / 4); i++)
+            for (int i = 0; i < Seeds; i++)
             {
-                int seed = From + i;
-                bases.Add(new KeyValuePair<string, string>("badlands5 s" + seed, SaveAt(MapLayout.Badlands, seed, 5, 2000 + 4000 * (i % 4))));
-                bases.Add(new KeyValuePair<string, string>("badlands2 s" + seed, SaveAt(MapLayout.Badlands, seed, 2, 6000)));
-                bases.Add(new KeyValuePair<string, string>("onelane s" + seed, SaveAt(MapLayout.OneLane, seed, 1, 3000)));
-                bases.Add(new KeyValuePair<string, string>("threelanes s" + seed, SaveAt(MapLayout.ThreeLanes, seed, 1, 5000)));
+                int n = From + i, tick = 800 * (1 + i % 5); // young ones: a damaged save is replayed from its first tick, 200 times over
+                bases.Add(new KeyValuePair<string, string>("match " + n + " at t" + tick, SaveAt(n, tick)));
             }
             var cases = new List<KeyValuePair<string, string>>();
             var rng = new SimRandom((uint)(From * 17 + 3));

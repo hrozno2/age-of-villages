@@ -92,8 +92,8 @@ namespace AgeOfVillages.View
                 if (b.Owner == c.runner.HumanPlayer && m.Defs.buildings[b.Def].id == Sim.Placement.TownHallId) c.Show(m.Defs, b, words);
         }
 
-        /// <summary>A few words over a place in the player's town.</summary>
-        public static void Over(Vector3 at, string words) { if (Current != null) Current.Show(at, words); }
+        /// <summary>A few words over a place in the player's town. The same words stand there once: a raid sets off every House at the same moment.</summary>
+        public static void Over(Vector3 at, string words) { if (Current != null && !Shown.Contains(words)) Current.Show(at, words); }
 
         void Show(GameDefs d, Building b, string words)
         {

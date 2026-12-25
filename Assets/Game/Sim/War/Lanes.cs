@@ -9,6 +9,9 @@ namespace AgeOfVillages.Sim
             return map.Lanes.Length == 0 ? 1 : map.Lanes.Length;
         }
 
+        /// <summary>The trail's points from player 0's town to player 1's; on a map without trails the straight way from hall to hall.</summary>
+        internal static TilePos[] Way(MapDef map, int lane) { return map.Lanes.Length == 0 ? map.TownHalls : map.Lanes[lane].Waypoints; }
+
         /// <summary>
         /// The lane a board slot's unit belongs to: its column split evenly across the lanes (with 6 columns and 3
         /// lanes, columns 0-1 are lane 0, 2-3 lane 1, 4-5 lane 2). 0 on a map without lanes.

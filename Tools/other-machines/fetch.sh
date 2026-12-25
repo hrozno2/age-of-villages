@@ -1,9 +1,20 @@
 #!/usr/bin/env bash
 # Downloads one public release zip and checks its size and sha256 against the release page.
-# Usage: fetch.sh <X.Y.Z> <mac|windows|linux> <folder>      prints the zip's path
+# Usage: fetch.sh <X.Y.Z> <mac|windows|linux> <folder>      prints the zip's path; by its tag, so a pre-release too
+#        fetch.sh newest                                    prints the version everybody gets, never a pre-release
 # AOV_PAGE names another repository (default: the playtest page, which every version so far is on).
 set -euo pipefail
-version="$1" system="$2" folder="$3" repo="${AOV_PAGE:-hrozno2/age-of-villages-playtest}"
+repo="${AOV_PAGE:-hrozno2/age-of-villages-playtest}"
+if [ "$1" = newest ]; then
+  # The question every installed copy asks. GitHub answers one address 60 an hour, and these machines share theirs with
+  # many others: this waits for an answer, so that the game, which asks next, gets one too.
+  for _ in $(seq 1 14); do
+    tag=$(curl -fsS --max-time 20 -H "User-Agent: AgeOfVillages-Check" "https://api.github.com/repos/$repo/releases/latest" | jq -r .tag_name | tr -d '\r') && { echo "${tag#v}"; exit 0; }
+    sleep "${AOV_WAIT:-20}"
+  done
+  exit 1
+fi
+version="$1" system="$2" folder="$3"
 [[ "$version" =~ ^[0-9]{1,6}\.[0-9]{1,6}\.[0-9]{1,6}$ ]] || { echo "not X.Y.Z: $version" >&2; exit 2; }
 name="AgeOfVillages-$version-$system.zip"
 mkdir -p "$folder"
