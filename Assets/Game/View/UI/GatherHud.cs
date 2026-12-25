@@ -6,8 +6,8 @@ namespace AgeOfVillages.View
 {
     /// <summary>
     /// The gathering round's screen parts, on a map with resource points: the <see cref="GatherView"/> on the match
-    /// runner (points and haulers in the world), a minimap layer with every point (a dot in its resource's colour,
-    /// bigger the richer, ringed in the claimer's colour) and every hauler (a speck), and the words the info card shows
+    /// runner (points and haulers in the world), a minimap layer with the free points (small grey dots; while a
+    /// building is in hand every point in its resource's colour, bigger the richer, ringed in the claimer's colour), and the words the info card shows
     /// on hover for a camp (its haulers at work and out of work, its trip time and income) or a Depot (what it is for).
     /// </summary>
     public sealed class GatherHud : IHudPart
@@ -74,6 +74,7 @@ namespace AgeOfVillages.View
             var p = ctx.painter2D;
             float size = hud.Minimap.Map.contentRect.width;
             if (float.IsNaN(size) || size <= 0f) return;
+            bool placing = MarkNeeds.On(runner.gameObject).Placing >= 0;
             for (int i = 0; i < list.Length; i++)
             {
                 var at = hud.Minimap.ToMinimap(WorldSpace.TileCenter(list[i].Pos));
@@ -87,6 +88,14 @@ namespace AgeOfVillages.View
                     if (buildings == null) buildings = runner.GetComponent<BuildingViews>();
                     if (camp != null && (buildings == null || !buildings.TryGet(camp.Id, out _))) camp = null;
                 }
+                if (!placing)
+                {
+                    // A free spot, small and grey; in its colour only while a building is in hand.
+                    if (camp != null || (Land.On(s) && LandHud.Left(m, i) <= 0)) continue;
+                    p.fillColor = Minimap.Dim;
+                    p.BeginPath(); p.Arc(at, 1.8f, 0f, 360f); p.Fill();
+                    continue;
+                }
                 p.fillColor = fill;
                 p.strokeColor = camp != null ? Palette.Team(camp.Owner) : new Color(0.1f, 0.07f, 0.04f, 0.9f);
                 p.lineWidth = camp != null ? 2f : 1f;
@@ -94,17 +103,6 @@ namespace AgeOfVillages.View
                 p.Arc(at, 2.2f + list[i].Tier * 0.8f, 0f, 360f);
                 p.Fill();
                 p.Stroke();
-            }
-            foreach (var h in s.Gather.Haulers)
-            {
-                if (FogOfWar.Hides(h.Owner, h.Pos)) continue;
-                var at = hud.Minimap.ToMinimap(WorldSpace.FromMilli(h.Pos));
-                p.fillColor = h.State == HaulerState.Down ? new Color(0.3f, 0.3f, 0.3f) : Palette.Team(h.Owner);
-                p.BeginPath();
-                p.MoveTo(at + new Vector2(-1f, -1f)); p.LineTo(at + new Vector2(1f, -1f));
-                p.LineTo(at + new Vector2(1f, 1f)); p.LineTo(at + new Vector2(-1f, 1f));
-                p.ClosePath();
-                p.Fill();
             }
         }
     }

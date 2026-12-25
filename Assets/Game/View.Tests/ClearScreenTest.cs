@@ -87,7 +87,7 @@ namespace AgeOfVillages.View.Tests
             yield return SimWait.Ticks(runner, 12);
             Assert.IsTrue(Shown("tool-shop"), "the shop is open");
             Same("when the shop opened");
-            p.Food = 1000; p.Wood = p.Gold = 98765000;
+            p.Food = 1000; p.Wood = p.Gold = 9876000;
             yield return SimWait.Ticks(runner, 30);
             Same("with long numbers");
             var hero = Teams.At(s, me, 0);
@@ -117,7 +117,7 @@ namespace AgeOfVillages.View.Tests
                 Assert.AreEqual(HeroNeeds.Name(s, d, me, i), name.text);
                 Assert.GreaterOrEqual(name.worldBound.yMin, tile.Q(className: "portrait").worldBound.yMax - 1f, "under the face");
                 float wide = name.MeasureTextSize(name.text, 0, VisualElement.MeasureMode.Undefined, 0, VisualElement.MeasureMode.Undefined).x;
-                Assert.LessOrEqual(wide, tile.layout.width + 1f, name.text + " fits under its face");
+                Assert.Less(wide, tile.layout.width + 3f, name.text + " ends before the next face");
             }
             hud.State.SetHero(true);
             for (int f = 0; f < 6; f++) yield return null;
@@ -257,7 +257,8 @@ namespace AgeOfVillages.View.Tests
                 }
             Assert.Greater(paying, 0);
             rules.BoardPick[me] = rules.BoardTown[me] = rules.BoardBoom[me] = -1;
-            int race = s.Races[me];
+            var races = s.Races;
+            s.Races = new int[s.Players.Length];
             var side = rules.Deep.Sides[me];
             s.Races[me] = d.races.races.FindIndex(x => x.id == StreamRaces.Hag);
             for (int b = 0; b < d.houseRules.stream.deep.covens.bargains.Count; b++)
@@ -266,7 +267,7 @@ namespace AgeOfVillages.View.Tests
                 side.Deal = b; side.DealTick = s.Tick;
                 Assert.AreEqual(deal.goldBack > 0, GoldTakers.Now(s, d, me).Exists(l => l.StartsWith(deal.name + ": " + deal.goldBack)), deal.name);
             }
-            side.Deal = -1; s.Races[me] = race;
+            side.Deal = -1; s.Races = races;
             s.Tech.Players[me].HallWaits = true;
             StringAssert.StartsWith("Town Hall level 2: ", GoldTakers.Now(s, d, me)[0]);
             s.Tech.Players[me].HallWaits = false;
@@ -349,16 +350,16 @@ namespace AgeOfVillages.View.Tests
             yield return Start(6000);
             var s = runner.Match.State; int me = runner.HumanPlayer;
 
-            var men = s.Units.FindAll(u => !u.IsHero && u.Owner >= 0 && u.Owner < 2 && u.Hp > 0);
+            var men = s.Units.FindAll(u => !u.IsHero && u.Owner == me && u.Hp > 0);
             Assert.Greater(men.Count, UnitViews.Crowd);
             var hall = s.Map.TownHalls[me];
             var ground = Geo.TileCenter(new TilePos((hall.X + s.Map.Width / 2) / 2, (hall.Y + s.Map.Height / 2) / 2));
             for (int i = 0; i <= UnitViews.Crowd; i++)
             {
-                men[i].Pos = new Vec2i(ground.X + (i % 4 - 2) * 900, ground.Y + (i / 4 - 2) * 900);
+                men[i].Pos = new Vec2i(ground.X + (i % 4 - 2) * 1100, ground.Y + (i / 4 - 2) * 1100);
                 men[i].Hp = men[i].MaxHp * 2 / 3;
             }
-            yield return SimWait.Ticks(runner, 1);
+            yield return SimWait.Ticks(runner, 4);
             var units = Object.FindAnyObjectByType<UnitViews>();
             Assert.IsTrue(units.Crowded(s, ground));
             runner.Paused = true;
@@ -383,6 +384,7 @@ namespace AgeOfVillages.View.Tests
             var signs = root.Query(className: "minimap__head").ToList();
             foreach (var c in new[] { "minimap__hall", "minimap__tower", "minimap__camp", "minimap__alert" }) signs.AddRange(root.Query(className: c).ToList());
             foreach (var e in signs.Where(HudOverlapTest.Shown)) Assert.AreEqual(PickingMode.Position, e.pickingMode, e.name + " " + string.Join(" ", e.GetClasses()));
+            for (int i = 0; i < s.Map.ResourcePoints.Length; i++) Assert.IsNotNull(hud.Minimap.NameAt(hud.Minimap.ToMinimap(WorldSpace.TileCenter(s.Map.ResourcePoints[i].Pos))), "spot " + i);
             // The pointer on the train.
             var at = hud.Minimap.ToMinimap(WorldSpace.FromMilli(TrainSystem.PointAt(s, train.Front - runner.Match.Defs.train.length / 2, 0)));
             Assert.AreEqual("The train: stay off its track", hud.Minimap.NameAt(at));

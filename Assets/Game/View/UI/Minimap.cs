@@ -324,6 +324,9 @@ namespace AgeOfVillages.View
                 if (far > x.Round || far >= best) continue;
                 best = far; word = x.Word;
             }
+            if (word == null && runner.Match != null && runner.Match.State.Map.ResourcePoints != null)
+                foreach (var spot in runner.Match.State.Map.ResourcePoints) // drawn by GatherHud
+                    if ((ToMinimap(WorldSpace.TileCenter(spot.Pos)) - at).magnitude < 5f) return spot.Kind + " spot";
             return word;
         }
 
@@ -1159,7 +1162,7 @@ namespace AgeOfVillages.View
             DrawPings(p, px);
         }
 
-        static readonly Color Dim = new Color(0.66f, 0.62f, 0.55f), Ink = new Color(0.08f, 0.05f, 0.03f, 0.95f);
+        internal static readonly Color Dim = new Color(0.66f, 0.62f, 0.55f), Ink = new Color(0.08f, 0.05f, 0.03f, 0.95f);
 
         void Plain(Painter2D p, Vector3 corner, float w, float h, bool mine)
         {
