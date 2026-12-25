@@ -128,7 +128,7 @@ namespace AgeOfVillages.View
         /// <summary>The menu's Tutorial: one ordinary core-game match on Badlands against the easiest town, with the deputy's tips.</summary>
         public static void StartGuided(int seed)
         {
-            StartSkirmish(new SkirmishSetup { Layout = MapLayout.Badlands, Seed = seed, Difficulty = Difficulty.Tenderfoot });
+            StartSkirmish(new SkirmishSetup { Layout = MapLayout.Badlands, Seed = seed, Difficulty = Difficulty.Tutorial });
             Guided = true; // after StartNew, which clears it; the scene loads on the next frame
         }
 

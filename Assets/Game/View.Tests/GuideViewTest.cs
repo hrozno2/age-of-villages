@@ -142,7 +142,7 @@ namespace AgeOfVillages.View.Tests
             Assert.IsNull(runner.Mission, "not an old lesson");
             Assert.AreEqual("stream", runner.Session.HouseRules, "the core game");
             Assert.AreEqual(MapLayout.Badlands, runner.Layout);
-            Assert.AreEqual(BotLevels.Easy, runner.Session.BotLevel, "the easiest opponent");
+            Assert.AreEqual(BotLevels.NewPlayer, runner.Session.BotLevel, "the easiest opponent");
             var s = runner.Match.State; var d = runner.Match.Defs; int me = runner.HumanPlayer;
             var hud = Object.FindAnyObjectByType<HudController>();
             var doc = hud.GetComponent<UIDocument>();

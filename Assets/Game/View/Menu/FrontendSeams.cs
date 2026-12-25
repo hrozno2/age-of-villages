@@ -77,7 +77,8 @@ namespace AgeOfVillages.View
         }
     }
 
-    public enum Difficulty { Tenderfoot = 0, Regular = 1, Hardcase = 2 }
+    /// <summary>How the computer plays. Tutorial is the guided first match's; the skirmish screen offers the other three.</summary>
+    public enum Difficulty { Tenderfoot = 0, Regular = 1, Hardcase = 2, Tutorial = 3 }
 
     /// <summary>
     /// What the skirmish screen set up for the next match. The map, seed and comp reach the match today; the factions
@@ -108,7 +109,9 @@ namespace AgeOfVillages.View
         public const string FogOfWarKey = "skirmish.fogofwar";
         /// <summary>The player's comp id pinned for the match, or null to draw it from the seed.</summary>
         public string Comp;
-        public Difficulty Difficulty = Difficulty.Regular;
+        public Difficulty Difficulty = Difficulty.Tenderfoot;
+        /// <summary>The bot level of each difficulty, in their order.</summary>
+        public static readonly string[] Levels = { BotLevels.Easy, BotLevels.Normal, BotLevels.Hard, BotLevels.NewPlayer };
 
         public static SkirmishSetup Last { get; internal set; }
 
@@ -125,7 +128,7 @@ namespace AgeOfVillages.View
             return new SkirmishSetup
             {
                 Layout = s.Layout, Seed = s.Seed, Weather = s.Weather ?? "", HouseRules = s.HouseRules ?? "", FogOfWar = fog, PlayerRace = Race(me), RivalRace = Race(1 - me),
-                Difficulty = s.BotLevel == BotLevels.Easy ? Difficulty.Tenderfoot : s.BotLevel == BotLevels.Hard ? Difficulty.Hardcase : Difficulty.Regular,
+                Difficulty = (Difficulty)System.Math.Max(System.Array.IndexOf(Levels, s.BotLevel ?? BotLevels.Normal), 0),
                 PlayerBanner = Banners.NameOf(me) ?? "", PlayerLogo = Banners.LogoOf(me) ?? "", RivalBanner = Banners.NameOf(1 - me) ?? "", RivalLogo = Banners.LogoOf(1 - me) ?? "",
             };
         }
@@ -144,6 +147,7 @@ namespace AgeOfVillages.View
             Banners.Clear();
             Banners.Read(0, save.Extra("flag0"));
             Banners.Read(1, save.Extra("flag1"));
+            if (session.BotLevel == null && Stream.On(session.Match.State)) session.EnemyBot.Level = BotLevels.Normal; // an older save: Regular had no level of its own
             Last = Of(session, session.HumanPlayer == 1 ? 1 : 0, save.Extra("fog") != "off");
         }
 

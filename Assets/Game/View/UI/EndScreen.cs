@@ -25,6 +25,7 @@ namespace AgeOfVillages.View
         float noteUntil;
         Label title, subtitle, length;
         VisualElement summary; // loss-feedback round: "How it went"
+        Button easier;
         bool endShown;
 
         const float FallSeconds = 3f;
@@ -163,6 +164,8 @@ namespace AgeOfVillages.View
                 buttons.Add(MenuButton("end-play-again", "Play again", PlayAgain, true));
                 buttons.Add(MenuButton("end-menu", "Main menu", MatchLaunch.ToMenu, false));
             }
+            easier = MenuButton("end-easier", "Play against Tenderfoot", PlayEasier, false);
+            buttons.Add(easier);
             // cine: how the match ended, to watch if the player likes (never forced).
             buttons.Add(MenuButton("end-watch", Cine.CineData.File.text.showdownButton, WatchShowdown, false));
             buttons.Add(MenuButton("end-sendlog", "Send this match to the makers", SendLog, false));
@@ -336,6 +339,22 @@ namespace AgeOfVillages.View
             runner.Restart();
         }
 
+        void PlayEasier()
+        {
+            SkirmishSetup.Last.Difficulty = Difficulty.Tenderfoot;
+            runner.Restart();
+        }
+
+        /// <summary>The first match lost on Regular offers Tenderfoot, that once.</summary>
+        public const string EasierKey = "skirmish.easierOffered";
+
+        bool OffersEasier(bool lost)
+        {
+            if (!lost || runner.Lan || SkirmishSetup.Last == null || SkirmishSetup.Last.Difficulty != Difficulty.Regular || PlayerPrefs.GetInt(EasierKey, 0) != 0) return false;
+            PlayerPrefs.SetInt(EasierKey, 1);
+            return true;
+        }
+
         static void Quit()
         {
 #if UNITY_EDITOR
@@ -382,6 +401,7 @@ namespace AgeOfVillages.View
             int seconds = Mathf.RoundToInt(s.Tick * MatchRunner.TickSeconds);
             length.text = "Match length  " + (seconds / 60) + ":" + (seconds % 60).ToString("00");
             ShowSummary(s, human, won && !draw);
+            easier.EnableInClassList("hidden", !OffersEasier(!won && !draw));
             endScreen.EnableInClassList("victory", won && !draw);
             endScreen.EnableInClassList("defeat", !won && !draw);
             endScreen.RemoveFromClassList("hidden");

@@ -5,7 +5,9 @@
 # Usage:  Tools/balance.sh                       24 Badlands matches, today's bot on both seats
 #   BAL_SEEDS=60 BAL_FROM=1 BAL_THREADS=6        matches, first seed, matches played at once
 #   BAL_LAYOUT=Badlands BAL_TEAM=5               layout (Badlands, ThreeLanes, OneLane) and heroes a side
-#   BAL_P0=newplayer BAL_P1=hard BAL_SWAP=1      each seat's bot level (defs.json "qa"; unset = today's bot);
+#   BAL_P0=newplayer BAL_P1=hard BAL_SWAP=1      each seat's bot level (defs.json "qa"; unset or hard = it does
+#                                                everything it can); person2 and person4 stand in for people with
+#                                                2 and 4 orders a minute who answer an attack after 20 seconds;
 #                                                BAL_SWAP=1 swaps the seats on odd seeds, to cancel seat bias
 #   BAL_RACES=orc,human                          each seat's race id (defs.json "races"; BAL_SWAP swaps them too);
 #                                                unset = no races, as before

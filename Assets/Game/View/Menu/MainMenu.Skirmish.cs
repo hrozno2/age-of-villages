@@ -16,7 +16,7 @@ namespace AgeOfVillages.View
         int seed;
         TextField seedField;
         string bannerName = Banners.DefaultName, bannerLogo = FactionArt.Compact;
-        Difficulty difficulty = Difficulty.Regular;
+        Difficulty difficulty = Difficulty.Tenderfoot;
 
         readonly Dictionary<MapLayout, Texture2D> previews = new Dictionary<MapLayout, Texture2D>();
         Texture2D bigPreview;
@@ -72,7 +72,7 @@ namespace AgeOfVillages.View
             bannerName = Banners.Clean(PlayerPrefs.GetString(Banners.NameKey, Banners.DefaultName));
             if (bannerName.Length == 0) bannerName = Banners.DefaultName;
             bannerLogo = Banners.Logo(PlayerPrefs.GetString(Banners.LogoKey, FactionArt.Compact));
-            difficulty = (Difficulty)Mathf.Clamp(PlayerPrefs.GetInt(SkirmishSetup.DifficultyKey, (int)Difficulty.Regular), 0, 2);
+            difficulty = (Difficulty)Mathf.Clamp(PlayerPrefs.GetInt(SkirmishSetup.DifficultyKey, (int)Difficulty.Tenderfoot), 0, 2);
             weather = MapCatalog.Weather(defs, layout);
             fogOfWar = PlayerPrefs.GetInt(SkirmishSetup.FogOfWarKey, 1) != 0;
             playerRace = RaceOf(PlayerPrefs.GetString(SkirmishSetup.RaceKey, "human")) != null ? PlayerPrefs.GetString(SkirmishSetup.RaceKey, "human") : "human";
@@ -475,12 +475,14 @@ namespace AgeOfVillages.View
             var row = MenuUi.Box("fe-segment", diffBox);
             foreach (Difficulty d in Enum.GetValues(typeof(Difficulty)))
             {
+                if (d == Difficulty.Tutorial) continue;
                 var pick = d;
                 var line = fe.Difficulty(d);
                 var b = FrontendUi.Button("difficulty-" + d.ToString().ToLowerInvariant(), line.name, () => PickDifficulty(pick), false, "fe-seg");
                 b.EnableInClassList("fe-seg--on", d == difficulty);
                 row.Add(MenuTip.On(b, line.name, line.line));
             }
+            MenuUi.Text(fe.Difficulty(difficulty).line, "fe-sub", diffBox, "difficulty-line");
             FrontendArt.Skin(colFlags);
             FrontendArt.Skin(colRival);
             UpdateSummary();
