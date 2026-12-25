@@ -5,8 +5,8 @@ namespace AgeOfVillages.View
 {
     /// <summary>
     /// What marks a hero out in a crowd without making the figure bigger: a fine ring on the ground and a thin line of
-    /// light round the outline, both in the side's colour. The ring is a circle for the first side
-    /// and a square with round corners for the second, so the sides differ by shape too, and it carries a small tick the
+    /// light round the outline, both in the side's colour. The ring is a circle for your own side
+    /// and a square with round corners for the rival, so the sides differ by shape too, and it carries a small tick the
     /// way the hero faces. One mesh and one draw for the ring.
     /// </summary>
     public static partial class PlaceholderModels
@@ -48,8 +48,9 @@ namespace AgeOfVillages.View
             var soft = Color.Lerp(team, Color.white, 0.25f); soft.a = 0.72f;
             var none = new Color(team.r, team.g, team.b, 0f);
             var k = new Flat();
-            bool round = HudArt.Team(owner) == 0; // allied towns included
-            // A circle for the first side, a square with soft corners for the second, a diamond of the same for the wild.
+            int look = Palette.Seen(owner);
+            bool round = HudArt.Team(look) == 0; // allied towns included
+            // A circle for your own side, a square with soft corners for the rival, a diamond of the same for the wild.
             const int sides = 48;
             var at = new Vector2[sides];
             for (int i = 0; i < sides; i++)
@@ -57,7 +58,7 @@ namespace AgeOfVillages.View
                 float a = i * 360f / sides * Mathf.Deg2Rad, x = Mathf.Sin(a), y = Mathf.Cos(a);
                 float reach = round ? 1f : 0.94f / Mathf.Pow(Mathf.Pow(Mathf.Abs(x), 7f) + Mathf.Pow(Mathf.Abs(y), 7f), 1f / 7f);
                 at[i] = new Vector2(x, y) * reach;
-                if (!round && owner != 1) at[i] = new Vector2(at[i].x + at[i].y, at[i].y - at[i].x) * 0.7071f;
+                if (!round && look != 1) at[i] = new Vector2(at[i].x + at[i].y, at[i].y - at[i].x) * 0.7071f;
             }
             const float r = 0.58f;
             // A breath of the side's light on the ground inside, then a hair line that melts away on both sides.

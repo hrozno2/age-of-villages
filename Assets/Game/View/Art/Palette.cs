@@ -107,8 +107,8 @@ namespace AgeOfVillages.View
         public static readonly Color Lapis = Hex(0x274088);
 
         // Accents
-        // Team colours, picked to stay apart for every common colour-vision type: a hot vermilion for player 0 and a
-        // cavalry blue for player 1 differ in hue for red-green and blue-yellow deficiencies and in lightness for all;
+        // Team colours, picked to stay apart for every common colour-vision type: a hot vermilion for your own town and a
+        // cavalry blue for the rival's differ in hue for red-green and blue-yellow deficiencies and in lightness for all;
         // neutrals are a pale sun-yellow, far lighter than either. Used on structure trim, unit accents, ground rings,
         // health bars and minimap dots alike.
         // The two sides, the same shades on the ground, on the minimap and in the panels (HudArt, Theme.uss, Wood.uss).
@@ -161,13 +161,24 @@ namespace AgeOfVillages.View
         /// <summary>Tiles a building needs (fertile ground, gold veins) while placing it.</summary>
         public static readonly Color NeededGround = Hex(0x9BE07A);
 
+        /// <summary>The town of the person at this screen, 0 or 1 (set by <see cref="PlaceholderModels.SetViewer"/>).</summary>
+        public static int Viewer;
+
+        /// <summary>
+        /// Whose look an owner wears on this screen: your own town always the first (orange, round marks, long pennants),
+        /// the rival the second (blue, square), whichever of the two you play. The one place that decides it.
+        /// </summary>
+        public static int Seen(int owner) { return Viewer == 1 && (owner == 0 || owner == 1) ? 1 - owner : owner; }
+
         public static Color Team(int owner)
         {
+            owner = Seen(owner);
             return owner == 1 ? TeamBlue : owner == 0 ? TeamRed : owner == Sim.Camps.Neutral ? Wild : owner == 2 ? AllyGreen : owner == 3 ? AllyPlum : owner == 4 ? AllyBone : Canvas;
         }
 
         public static Color TeamDark(int owner)
         {
+            owner = Seen(owner);
             return owner == 1 ? TeamBlueDark : owner == 0 ? TeamRedDark : owner >= 2 && owner <= 4 ? Color.Lerp(Team(owner), Color.black, 0.35f) : Weathered;
         }
 
@@ -217,14 +228,14 @@ namespace AgeOfVillages.View
     {
         public const int Count = (int)Swatch.SignD + 1;
 
-        public static Swatch Team(int owner) { return owner == 1 ? Swatch.TeamBlue : owner == 0 ? Swatch.TeamRed : owner == Sim.Camps.Neutral ? Swatch.Neutral : owner == 2 ? Swatch.AllyGreen : owner == 3 ? Swatch.AllyPlum : owner == 4 ? Swatch.AllyBone : Swatch.Canvas; }
+        public static Swatch Team(int owner) { owner = Palette.Seen(owner); return owner == 1 ? Swatch.TeamBlue : owner == 0 ? Swatch.TeamRed : owner == Sim.Camps.Neutral ? Swatch.Neutral : owner == 2 ? Swatch.AllyGreen : owner == 3 ? Swatch.AllyPlum : owner == 4 ? Swatch.AllyBone : Swatch.Canvas; }
 
-        public static Swatch TeamDark(int owner) { return owner == 1 ? Swatch.TeamBlueDark : owner == 0 ? Swatch.TeamRedDark : owner >= 2 && owner <= 4 ? Team(owner) : Swatch.Weathered; }
+        public static Swatch TeamDark(int owner) { int look = Palette.Seen(owner); return look == 1 ? Swatch.TeamBlueDark : look == 0 ? Swatch.TeamRedDark : owner >= 2 && owner <= 4 ? Team(owner) : Swatch.Weathered; }
 
         /// <summary>The side's colour on a person's clothes: the faded cloth, not the ring's paint.</summary>
-        public static Swatch Cloth(int owner) { return owner == 1 ? Swatch.ClothBlue : owner == 0 ? Swatch.ClothRed : Team(owner); }
+        public static Swatch Cloth(int owner) { int look = Palette.Seen(owner); return look == 1 ? Swatch.ClothBlue : look == 0 ? Swatch.ClothRed : Team(owner); }
 
-        public static Swatch ClothDark(int owner) { return owner == 1 ? Swatch.ClothBlueDark : owner == 0 ? Swatch.ClothRedDark : TeamDark(owner); }
+        public static Swatch ClothDark(int owner) { int look = Palette.Seen(owner); return look == 1 ? Swatch.ClothBlueDark : look == 0 ? Swatch.ClothRedDark : TeamDark(owner); }
 
         /// <summary>Any swatch that stands for a side: the paint, its dark, and the cloth.</summary>
         public static bool Side(Swatch s)

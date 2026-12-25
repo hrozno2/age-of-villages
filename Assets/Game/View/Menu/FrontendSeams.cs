@@ -78,10 +78,13 @@ namespace AgeOfVillages.View
             return new SkirmishSetup
             {
                 Layout = s.Layout, Seed = s.Seed, Weather = s.Weather ?? "", OldGame = s.OldGame, FogOfWar = fog, PlayerRace = Race(me), RivalRace = Race(1 - me),
-                Difficulty = s.BotLevel == BotLevels.Easy ? Difficulty.Tenderfoot : s.BotLevel == BotLevels.Hard ? Difficulty.Hardcase : Difficulty.Regular,
+                Difficulty = LevelOf(s.BotLevel),
                 PlayerBanner = Banners.NameOf(me) ?? "", PlayerLogo = Banners.LogoOf(me) ?? "", RivalBanner = Banners.NameOf(1 - me) ?? "", RivalLogo = Banners.LogoOf(1 - me) ?? "",
             };
         }
+
+        /// <summary>A match's bot level as the setup screen names it.</summary>
+        public static Difficulty LevelOf(string bot) { return bot == BotLevels.Easy ? Difficulty.Tenderfoot : bot == BotLevels.Hard ? Difficulty.Hardcase : Difficulty.Regular; }
 
         /// <summary>Puts what only the setup knows into a save: the fog of war and the two outfits' flags.</summary>
         public static void Write(SaveFile save)
