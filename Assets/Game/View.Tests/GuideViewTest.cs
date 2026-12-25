@@ -213,8 +213,8 @@ namespace AgeOfVillages.View.Tests
             const BindingFlags inner = BindingFlags.Instance | BindingFlags.NonPublic;
             var deputy = ((IHudPart[])typeof(HudController).GetField("parts", inner).GetValue(hud)).OfType<GuideHud>().Single();
             var tips = (List<GuideTip>)typeof(GuideHud).GetField("tips", inner).GetValue(deputy);
-            var passed = (bool[])typeof(GuideHud).GetField("seen", inner).GetValue(deputy);
-            for (int i = 0; i < tips.Count; i++) passed[i] |= tips[i].id != "upgrades";
+            var passed = (HashSet<string>)typeof(GuideHud).GetField("seen", BindingFlags.Static | BindingFlags.NonPublic).GetValue(null);
+            foreach (var t in tips) if (t.id != "upgrades") passed.Add(t.id);
             s.Tech.Players[me].HallTier = 2; s.Players[me].Wood = s.Players[me].Gold = 1000000; // direct test writes
             Click(hud.Root.Q<Button>("guide-next"));
             yield return Until(runner, "upgrades", 1000);
