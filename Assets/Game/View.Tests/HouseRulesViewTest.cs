@@ -309,6 +309,7 @@ namespace AgeOfVillages.View.Tests
             StringAssert.Contains(area.name, hud.Root.Q<Label>("hero-ability-cost").text, "the card names the second ability");
             // The hero's sheet open with the longest name any hero's ability has: nothing cut off or over the state.
             hud.State.SetHero(true);
+            CoreHudTest.Click(hud.Root.Q<Button>("hero-more"));
             for (int f = 0; f < 6; f++) yield return null;
             var abilityName = hud.Root.Q<Label>("hero-ability-name");
             string longest = abilityName.text;

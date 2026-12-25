@@ -3230,7 +3230,7 @@
           {"id": "stormspire", "text": "Sparkers fall fast up close: a Stable's riders get there."},
           {"id": "brightgrid", "text": "Soldiers from a building that stands alone get no shield."},
           {"id": "walkinglight", "text": "Soldiers from a building that stands alone cannot jump."},
-          {"id": "blackkettle", "text": "Its curse falls on the busiest trail: do not send everybody down one."},
+          {"id": "blackkettle", "text": "Its curse falls on the trail where most of your soldiers walk: do not send everybody down one."},
           {"id": "crookedcourt", "text": "Where none of your soldiers fall, nobody joins them."},
           {"id": "nightmarket", "text": "It is paid for its losses, so its trails can fall."}
         ],

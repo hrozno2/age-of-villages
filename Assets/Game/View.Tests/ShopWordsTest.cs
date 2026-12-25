@@ -287,7 +287,7 @@ namespace AgeOfVillages.View.Tests
             yield return SimWait.Ticks(runner, 2);
             for (int f = 0; f < 10; f++) yield return null;
             var rows = root.Query<Label>().ToList();
-            Assert.IsNotNull(rows.Find(l => l.text == "Time with full storage"), "the end screen's rows");
+            Assert.IsNotNull(rows.Find(l => l.text == "Hero deaths"), "the end screen's rows");
             Assert.IsNull(rows.Find(l => l.text.StartsWith("Gold not spent")));
         }
 
