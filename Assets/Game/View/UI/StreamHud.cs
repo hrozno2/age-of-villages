@@ -47,7 +47,7 @@ namespace AgeOfVillages.View
             if (shown.Kind == StepKind.None) return;
             if (text.text != shown.Text) text.text = shown.Text;
             if (button.text != shown.Button) button.text = shown.Button;
-            button.EnableInClassList("hidden", shown.Saving); // nothing to press before it can be paid
+            button.EnableInClassList("hidden", shown.Saving && shown.Kind != StepKind.Hall); // nothing to press before it can be paid; the hall is put in line
         }
 
         void Do()
@@ -58,7 +58,7 @@ namespace AgeOfVillages.View
             else if (shown.Kind == StepKind.Buy) MarketBar.Trade(runner, p, Resource.Wood, true, shown.Subject);
             else if (shown.Kind == StepKind.Staff) runner.Enqueue(new AutoWorkers { Player = me, BuildingId = shown.Subject });
             else if (shown.Kind == StepKind.Level) runner.Enqueue(new BuyLevel { Player = me, BuildingId = shown.Subject });
-            else if (shown.Kind == StepKind.Hall) runner.Enqueue(new BuyHallTier { Player = me });
+            else if (shown.Kind == StepKind.Hall) runner.Enqueue(new BuyHallTier { Player = me, Wait = true });
             else if (shown.Kind == StepKind.All) runner.Enqueue(new SendAll { Player = me, Lane = shown.Subject });
         }
 

@@ -89,6 +89,8 @@ namespace AgeOfVillages.Sim
     /// <summary>Starts the player's town hall on the next hall tier (see <see cref="TownTech.CheckTier"/>).</summary>
     public sealed class BuyHallTier : Command
     {
+        /// <summary>The player's button in the core game: a tier that cannot be paid yet is put in line, or taken out of it again.</summary>
+        public bool Wait;
     }
 
     /// <summary>Starts one of the player's buildings on its next level (see <see cref="TownTech.CheckLevel"/>).</summary>
