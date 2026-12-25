@@ -208,7 +208,7 @@ reading; nothing below was found by playing.
 | 165 | low | `Groves.cs:322` | Strike camp is refused for a building when the town has the full three of that kind | proved | With lane 5; not looked at here. |
 | 166 | low | `Galleries.cs:298` | A hero dragged by Called In pops back home if it was travelling through an Ice Gallery | proved | With lane 5; not looked at here. |
 | 167 | low | `Bargains.cs:448` | Called In picks the first hero in the list, not the richest, because heroes carry no gold in the core game | proved | With lane 5; not looked at here. |
-| 173 | low | `CompPanel.cs:123` | Comp panel lists town goals that cannot be met in the core game | proved | With lane 5; not looked at here. |
+| 173 | low | `CompPanel.cs:123` | Comp panel lists town goals that cannot be met in the core game | proved | **Gone** with group E. |
 | 175 | low | `GrovesGalleriesHud.cs:78` | Deep Winter and Called In send orders the rules refuse, without a word | proved | With lane 5; not looked at here. |
 | 176 | low | `BargainsText.cs:109` | Called In names a hurt enemy hero hidden by the fog, with a purse that is always 0 | proved | With lane 5; not looked at here. |
 | 177 | low | `LatticeView.cs:71` | The first press of a people's power while a building ghost is up does nothing | proved | With lane 5; not looked at here. |
@@ -277,7 +277,7 @@ Counts are from the code at `1e667f15`. Savings are estimates.
 | **Two lists of the state** | `Snapshot` walks every field by itself; 52 hand-written `Checksum` methods (785 lines) list them again, and a field left out is a fault nobody sees | One walk: the checksum hashes what the snapshot writes. Every pin is re-recorded once; measure the time first (it runs every 20 ticks in LAN) | about 700 lines, and that whole kind of fault |
 | **A match's setup copied by hand** | The same 17 values go through `SkirmishSetup`, `LanSetup`, the `MatchSession` constructor, `MatchSetup` and `SaveFile`; seven places name them one by one. "Play again" lost some of them this way | `MatchSetup` is the one object: the menu fills it, LAN and saves write it, `MatchSession` takes it | about 150 lines |
 | **Data changed in place** | `Stream.Extend` rewrites prices and abilities in the loaded data, guarded by `boosted` and `priced` | The core numbers stand in `defs.json` as they are; soldiers and buildings in the normal lists | `Extend` and both flags, about 60 lines |
-| **Hero health worked out twice** | `HeroSystem.ApplyLevel` and `TeamComps.HeroHealth`; the second undid the first | Only `ApplyLevel` | with comps, group E |
+| **Hero health worked out twice** | `HeroSystem.ApplyLevel` and `TeamComps.HeroHealth`; the second undid the first | Only `ApplyLevel` | **Done**, group E |
 | **Prices with the word "faction"** | **Done** with groups B and G: `Placement.Cost` asks copies, the board and the Wheel | - | - |
 | **"May this stand outside the town?"** | Seven `SkipsZone` methods, six asked again for every row of the site | One field of the building in `defs.json` | about 40 lines |
 | **Find a building or unit by its number** | About a dozen private copies of the same loop. The 17 `Buildings.Find(x => x.Id == ...)`, which made garbage every tick, now use `TownTech.Find` | One `MatchState.Building(id)` and `Unit(id)` | about 90 lines |
@@ -305,13 +305,13 @@ The tick order in `Sim/Core/Match.cs` calls every system in every match. "Old" i
 |---|---|---|
 | **The core soldier stream runs from inside the wave system** | `WaveSystem.Step` line 13 calls `Stream.Step` | **Done (step 0).** `Match.Tick` calls `Stream.Step`, and `WaveSystem.Step` only in the old game |
 | **Soldiers are made by `WaveSystem.Field` and `WaveSystem.FreeTileNear`** | Called by `Stream.cs` 321/331, `BuildBoard.cs` 481/483, `StreamPlaces.cs` 381/387 | **Done (step 0).** They are in `Soldiers.cs`; `StreamGlacians` and `Bargains` use them too |
-| **Team comps still act in the core game** | `TeamComps.Step/Init` have no `Stream.On` gate | (a) They pick which five heroes play. (b) Focus bonuses are live: 3 of 5 "Defensive" parts (3 turrets, a Generator, Town Wall 2, an upgraded turret) give towers +40% damage |
-| **Three heroes exist only through comps** | `team.badlandsRoster` has marshal, preacher, tinkerer, prospector, outlaw | Deleting comps removes **sapper, wrangler and sawbones** from matches. A new line-up rule is needed first |
+| **Team comps still act in the core game** | `TeamComps.Step/Init` have no `Stream.On` gate | **Done (group E).** It was: (a) They pick which five heroes play. (b) Focus bonuses are live: 3 of 5 "Defensive" parts (3 turrets, a Generator, Town Wall 2, an upgraded turret) give towers +40% damage |
+| **Three heroes exist only through comps** | `team.badlandsRoster` has marshal, preacher, tinkerer, prospector, outlaw | **Done.** `stream.squads` has all eight |
 | **Wells depend on the Meeting House** | `WellSystem.On` → `SupportSystem.HouseOn`, true only while the `meetinghouse` def exists (also `FrontierSystem.Init` line 85) | Deleting the Meeting House switches off the wells, which are kept |
-| **Powder House damage goes through the town plan** | `CombatSystem` 116 → `TeamComps.AttackDamage` → `TownPlan.AttackPercent` → `WellSystem.DamagePercent` | Deleting comps or plan silently kills that well |
+| **Powder House damage goes through the town plan** | `CombatSystem` 116 → `TownPlan.AttackDamage` → `TownPlan.AttackPercent` → `WellSystem.DamagePercent` | Deleting the plan silently kills that well |
 | **Formations are part of the town plan and are live** | `Formations.Prepare` checks `TownPlan.Active`, not `Counts`. `StreamTrimTests` says "the plan's formations stay" | Keep `Formations`, `plan.styles` and the movement numbers |
 | **All building prices go through factions** | `FactionSystem.BuildingCost` holds the free first building and copy prices | **Done (step 0).** It is `Placement.Cost` |
-| **The bot still fills the old board in the core game** | `BotController.FillBoard` → `Board.Place` and `BuyTech` → `FuseTokens` have no gate | Soldiers are unaffected, but the bot's board feeds the comps' "Tokens" parts. Bots can reach focus bonuses that a human cannot |
+| **The bot still fills the old board in the core game** | `BotController.FillBoard` → `Board.Place` and `BuyTech` → `FuseTokens` have no gate | Soldiers are unaffected, and since group E nothing else reads it |
 | **LAN matches have the Sheriff's Hand on** | `LanGame.SessionFor` passed `hand: true, openCalls: true` always | **Done.** Lane 8 took both out of LAN; the Hand is deleted (group C) |
 | **An old hint can show in the core game** | `EconSystem.HintLine`: from 3:00, an empty board gives "put tokens on the board"; a human's core board is always empty | Goes with the board |
 | **End screen row "Soldiers first marched" cannot fill** | `MatchStats.Soldiers` counts by `SlotUnitId`, which the core never sets. `EmptyWaves` also rises every tick | Rewrite both with the board. The "No soldiers are marching" prompt reads them |
@@ -386,17 +386,12 @@ The tick order in `Sim/Core/Match.cs` calls every system in every match. "Old" i
 - **Random draws:** objectives use their own generator, so `s.Rng` does not shift.
 - **Tests:** `ObjectiveTests`, `ObjectiveMeasureTests`, `BigFightTests`, `BigFightMeasureTests`, `ObjectiveViewTest`, `BigFightViewTest` go. Rewrite `CampaignBattleTests`.
 
-#### E. Team calls and team comp
-- **Calls, whole (430):** `Sim/Support/TeamCalls.cs` 193, `View/UI/TeamCalls.cs` 237.
-  - Move `TeamCalls.BossCamp` (`HeroAi.IsBossAt` 817) to `Camps`.
-  - Keep `PlayHints.LaneNames` (`StreamStep` 73, `StreamActions` 14, `CompareStrip`). Most of the rest of `PlayHints.cs` is call and comp hints.
-  - Drop `OpenCalls`, `SupportSide.Call*`, `SupportHero.Answering`, command `TeamCall`, `BotSupport.Call`.
-- **Comp, whole (733):** `Sim/Team/TeamComps.cs` 533, `View/UI/CompPanel.cs` 150, `CompReadout.cs` 50.
-  - Move `Draw`, `SlotFor` and `comps[].heroes` (used at `TeamSystem.Init` 136) to a line-up rule.
-  - Keep `LanePressure.cs`: `HeroAi.RotateLane` reads it.
-  - Other callers: `Abilities` 82/97, `CombatSystem` 47/116/127/307/336, `Camps` 279, `ShopSystem` 978/1006, `BuildPaths` 123, `BotShop` 21, `BotController.ResolveFocus`, `CineDirector` 591, `ShopPanel` 410.
-  - Data: the rest of `comps` (133 lines), `TeamState.Comp`, `MatchSetup.Comps`, `MatchRunner.PinComps`.
-- **Tests:** `CompTests`, `CompHarnessTests`, `CompPanelTest` go. Rewrite `GlueRoundTests`, `TeamRosterTests`, `HeroScorerTests`, `Invariants`, `StreamTrimTests`, `CineScenesTest`. `TestWorld.NewMatch` pins `TeamComps.Classic`, so every test using it changes.
+#### E. Team calls and team comps: DONE
+- **Gone:** the calls, the comps with their focus bonuses and hero kinds, `PlayHints`, `CompPanel`, `CompReadout`, the call buttons and their pins on the minimap, `BotSupport.Call`, the bot's town focus, `comps` and the call, focus and hint numbers in `defs.json`, `MatchSetup.Comps` and `OpenCalls`, `MatchRunner.PinComps`.
+- **Heroes:** the core game draws them from `stream.squads` (`Stream.Squad`). The old game has only `team.badlandsRoster` until its last tests go.
+- **Kept:** `LanePressure.cs` whole: `HeroAi`, `Camps` and the morale chatter read it. `MatchEventKind.Call`: the Foreman's and the landscape's notices use it. The Telegraph boon keeps its number for old saves and still shows the Thunderbird's timer.
+- **Wrong above:** comps no longer did anything in a core match, not even their readout showed; they were only in the checksum. `LaneNames`, `BossCamp` and the squads had already moved.
+- **Tests:** `CompTests`, `CompHarnessTests` and `SeatMeasureTests` are gone. The Lasso, the Powder Keg and Field Surgery are now proven in the core game (`StreamHeroesTests`).
 
 #### F. Town plan and bonds
 - **Whole (875):** `Sim/Plan/PlanLog.cs` 67, `Sim/Bot/BotTownPlan.cs` 110, `Sim/Team/Bonds.cs` 72, `View/UI/TownPlanLines.cs` 358, `TownPlanPanel.cs` 268. Also `HudTownPlan.uss` (159) and its line in `Hud.uxml`.
@@ -501,7 +496,7 @@ The tick order in `Sim/Core/Match.cs` calls every system in every match. "Old" i
 |---|---|
 | Wells | `SupportSystem.HouseOn`, `TownPlan.AttackPercent`, `SupportCard` |
 | Watchtower upgrades | `TownTech`, `TechJobs` |
-| Hero paths | `Signatures` 383 and `BuildPaths` 123 call pace and comps |
+| Hero paths | `Signatures`, `BuildPaths`: free of comps since group E |
 | Economy catch-up | `EconSystem` stays; only `HireHands` and the board hint go |
 | Factions as looks | **Done.** `FactionLook.Nations`, from `MatchSession.Factions` |
 | Campaign troops | `BattleMission.cs` (moved out of group D) |
@@ -536,7 +531,7 @@ The tick order in `Sim/Core/Match.cs` calls every system in every match. "Old" i
 | 2 | **Done.** A House rules and picker | Few links, after campaign battles drop them |
 | 3 | **Done.** C Sheriff's Hand | No helper needed; only LAN changes |
 | 4 | D Objectives | Needs the 11 campaign battles rewritten |
-| 5 | E Calls, then comps | Comps read tokens and research, so before H and I. Needs the line-up rule |
+| 5 | **Done.** E Calls, then comps | Comps read tokens and research, so before H and I. Needs the line-up rule |
 | 6 | **Done.** G Factions | After `BuildingCost` has moved |
 | 7 | F Town plan and bonds | Reads tokens and boons; keep formations |
 | 8 | J Old lessons | Writes to the board and fusion, so before I. Needs the `harbour` battle replaced |
@@ -583,7 +578,7 @@ Left to their groups: the calls of `ObjectiveSystem.Clear` (D), `WellSystem.Dama
 
 ### 9. Questions for the owner
 
-1. Which heroes make up a squad once comps go?
+1. ~~Which heroes make up a squad once comps go?~~ `stream.squads` says it.
 2. Night Freight and the Wheel: keep or cut?
 3. Morale: is "cut altogether" (24 December) the final word?
 4. Elites: cut or keep?
