@@ -16,7 +16,7 @@ namespace AgeOfVillages.View.Tests
     // The pictures of the public page (docs/screenshots), all drawn by the game itself from the same seeds. To take them
     // again for a release:
     //   AOV_PAGE_SHOTS=<folder> bash Tools/unity-test.sh page "PageShotsTest" 600
-    // then open them all and copy the good ones to docs/screenshots. AOV_PAGE_ONLY=title,campaign,choice,town,lava,snow
+    // then open them all and copy the good ones to docs/screenshots. AOV_PAGE_ONLY=title,campaign,choice,battle,town,lava,snow
     // makes only those parts. When the rules have moved a moment and a camera no longer fits, AOV_PAGE_FAN=1 adds small
     // pictures from all round every moment and in other lights (folder fan) to choose another place from.
     public class PageShotsTest
@@ -90,36 +90,35 @@ namespace AgeOfVillages.View.Tests
                 yield return Open(MapLayout.Badlands, 1, "", "", false);
                 yield return Boards("choice");
             }
+            if (Wanted("battle"))
+            {
+                Light(0.4f, 0f, -50f, 0.45f);
+                yield return Open(MapLayout.Badlands, 4, "", "");
+                yield return Clash("battle", 9195, 108, false, Round(0f, 11f, 11f, 0f, 36f), Round(90f, 11f, 11f, 0f, 36f), Round(180f, 11f, 11f, 0f, 36f), Round(270f, 11f, 11f, 0f, 36f));
+                yield return MatchScreen("match", 1f);
+                yield return MatchScreen("match-2", 0.7f);
+                yield return Boards("shop");
+                yield return Open(MapLayout.Badlands, 3, "", "");
+                yield return Clash("battle-b", 9195, 73, false, Round(20f, 11f, 11f, 0f, 36f), Round(45f, 11f, 11f, 0f, 36f), Round(70f, 11f, 11f, 0f, 36f));
+                yield return Clash("battle-c", 9505, 70, false, Round(20f, 11f, 11f, 0f, 36f), Round(45f, 11f, 11f, 0f, 36f), Round(70f, 11f, 11f, 0f, 36f));
+            }
             if (Wanted("town"))
             {
-                yield return Open(MapLayout.Badlands, 1, "", "");
-                Light(0.4f, 0f, -50f, 0.45f);
-                yield return Fight("battle", 9265, 52, Round(45f, 11f, 12f, 1.5f), Round(45f, 13f, 15f), Round(30f, 11f, 12f), Round(60f, 11f, 12f), Past(1, 1.1f, 5f, 1.7f, 36f), Past(0, 1.1f, 5f, 1.7f, 36f));
                 Light(0.3f, 0f, -50f, 0.6f);
-                yield return Leaving("town", 9760, 21f, 0f, Out(35f, 10f, 12.5f), Out(28f, 11f, 14f), Out(42f, 10f, 13f), Out(-35f, 10f, 13f), Out(-28f, 11f, 14f), Out(0f, 13f, 13.5f));
+                yield return Open(MapLayout.Badlands, 1, "", "");
+                yield return Leaving("town", 9760, 21f, 0.8f, Out(35f, 10f, 12.5f), Out(-20f, 12f, 13.5f), Out(20f, 12f, 13.5f));
             }
             if (Wanted("lava"))
             {
                 Light(0.25f, 0f, 55f, 0.6f);
                 yield return Open(MapLayout.AshfallCaldera, 2, "human", "orc");
-                yield return Shore("lava", 3635, 64, Bank(0), Bank(1), Bank(2), Bank(3));
-                yield return Shore("lava-b", 5855, 48, Bank(0), Bank(1), Bank(2), Bank(3));
-                yield return Open(MapLayout.AshfallCaldera, 3, "human", "orc");
-                yield return Shore("lava-c", 4895, 44, Bank(0), Bank(1), Bank(2), Bank(3));
-                yield return Shore("lava-d", 5555, 42, Bank(0), Bank(1), Bank(2), Bank(3));
+                yield return Clash("lava", 3635, 64, true, Bank(3), Bank(0), Bank(1));
             }
             if (Wanted("snow"))
             {
                 Light(0f, 0f, 55f, 1f);
-                yield return Open(MapLayout.LongwinterHollow, 3, "human", "glacian");
-                yield return Leaving("snow", 8085, 18f, 0.6f, Out(0f, 13f, 13.5f), Out(-10f, 13f, 14f), Out(-18f, 13f, 14f), Out(12f, 13f, 13.5f), Out(35f, 11f, 13f));
                 yield return Open(MapLayout.LongwinterHollow, 5, "human", "glacian");
-                yield return Leaving("snow-b", 8005, 24f, 0.6f, Out(0f, 13f, 13.5f), Out(-10f, 13f, 14f), Out(-18f, 13f, 14f), Out(12f, 13f, 13.5f), Out(35f, 11f, 13f));
-                yield return Open(MapLayout.LongwinterHollow, 6, "human", "glacian");
-                yield return Fight("snow-battle", 7985, 38, Past(0, 1.9f, 8f, 2.9f), Past(1, 1.5f, 6.5f, 2.3f, 36f), Past(2, 1.5f, 6.5f, 2.3f, 36f), Round(0f, 11f, 13f));
-                yield return MatchScreen("match", 0.55f);
-                yield return MatchScreen("match-2", 0.8f);
-                yield return Boards("shop");
+                yield return Leaving("snow", 8005, 24f, 1.4f, Out(0f, 14f, 15.5f), Out(8f, 14f, 15f), Out(-12f, 14f, 16f), Out(20f, 13f, 15f));
             }
         }
 
@@ -280,9 +279,9 @@ namespace AgeOfVillages.View.Tests
             }
         }
 
-        // The biggest crowd of both sides close to lava: one for everybody within five tiles, two more for each soldier of the
+        // The biggest crowd of both sides, close to lava if asked: one for everybody within five tiles, two more for each soldier of the
         // smaller side and for each hero.
-        IEnumerator Shore(string name, int from, float most, params Place[] places)
+        IEnumerator Clash(string name, int from, float most, bool lava, params Place[] places)
         {
             yield return Play(from);
             yield return Live(3f);
@@ -290,7 +289,7 @@ namespace AgeOfVillages.View.Tests
             {
                 foreach (var u in s.Units)
                 {
-                    if (u.Hp <= 0 || u.Owner > 1 || !LavaNear(u.Pos)) continue;
+                    if (u.Hp <= 0 || u.Owner > 1 || lava && !LavaNear(u.Pos)) continue;
                     var near = s.Units.FindAll(v => v.Hp > 0 && v.Owner < 2 && Tiles(v.Pos, u.Pos) < 5f);
                     var heroes = near.FindAll(v => v.IsHero);
                     int own = near.FindAll(v => v.Owner == 0).Count;
