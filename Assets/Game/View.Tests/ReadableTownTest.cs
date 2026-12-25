@@ -48,7 +48,7 @@ namespace AgeOfVillages.View.Tests
 
         IEnumerator Build()
         {
-            MatchLaunch.StartSkirmish(new SkirmishSetup { Layout = MapLayout.Badlands, Seed = 3, PlayerRace = "human", RivalRace = "human", HouseRules = "stream" });
+            MatchLaunch.StartSkirmish(new SkirmishSetup { Layout = MapLayout.Splitwater, Seed = 3, PlayerRace = "human", RivalRace = "human", HouseRules = "stream" });
             yield return null;
             yield return SimWait.SceneStarted();
             runner = Object.FindAnyObjectByType<MatchRunner>();
@@ -61,16 +61,16 @@ namespace AgeOfVillages.View.Tests
             for (int y = 0; y + High < s.Map.Height; y++)
                 for (int x = 0; x + Wide < s.Map.Width; x++)
                 {
-                    float far = (new Vector2(x + Wide * 0.5f, y + High * 0.5f) - new Vector2(hall.X, hall.Y)).magnitude;
-                    if (far >= best) continue;
-                    bool free = true;
-                    for (int j = 0; j < High && free; j++)
-                        for (int i = 0; i < Wide && free; i++)
+                    // The nearest and barest ground; trees go where a building stands.
+                    float cost = (new Vector2(x + Wide * 0.5f, y + High * 0.5f) - new Vector2(hall.X, hall.Y)).magnitude;
+                    for (int j = 0; j < High; j++)
+                        for (int i = 0; i < Wide; i++)
                         {
                             var t = s.Map.At(x + i, y + j);
-                            free = (t == Sim.Terrain.Grass || t == Sim.Terrain.Dirt) && s.Occupancy.BuildingAt(new TilePos(x + i, y + j)) == 0;
+                            if (s.Occupancy.BuildingAt(new TilePos(x + i, y + j)) != 0) cost = float.MaxValue;
+                            else if (t != Sim.Terrain.Grass && t != Sim.Terrain.Dirt) cost += t == Sim.Terrain.Forest ? 1f : 5f;
                         }
-                    if (free) { best = far; field = new TilePos(x, y); }
+                    if (cost < best) { best = cost; field = new TilePos(x, y); }
                 }
             Assert.IsTrue(field.X >= 0, "no open field on the map");
             mine.Clear();
