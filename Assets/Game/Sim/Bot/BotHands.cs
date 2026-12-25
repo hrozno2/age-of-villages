@@ -30,9 +30,9 @@ namespace AgeOfVillages.Sim
         {
             if (!Stream.On(s)) return;
             var r = d.houseRules.stream;
-            int from = level.attackFromTick > 0 ? level.attackFromTick : r.botAllFromTick, every = level.attackEveryTicks > 0 ? level.attackEveryTicks : r.botAllEveryTicks;
+            int from = level.attackFromTick > 0 ? level.attackFromTick : r.botAllFromTick, every = level.attackEveryTicks > 0 ? level.attackEveryTicks : r.allWaitTicks;
             int since = s.Tick - from, next = since < 0 ? -since : every - since % every;
-            attacking = since >= 0 && since % every < r.botAllTicks;
+            attacking = since >= 0 && since % every < r.allTicks;
             if (!attacking && next > AttackNoticeTicks) attackLane = -1;
             else if (attackLane < 0) attackLane = Stream.WeakTrail(s, d, player);
         }

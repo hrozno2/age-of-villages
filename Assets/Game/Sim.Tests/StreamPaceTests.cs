@@ -87,6 +87,33 @@ namespace AgeOfVillages.Sim.Tests
             Assert.AreEqual(Winner.Player0, m.State.Winner, "both halls in one moment");
         }
 
+        [TestCase(1, 400)]
+        [TestCase(3, 900)]
+        public void HoweverManyAttackATowerOrHallTakesItsTimeToFall(int tier, int ticks)
+        {
+            var m = New();
+            var s = m.State;
+            var b = s.Buildings.First(x => x.Owner == 1 && m.Defs.buildings[x.Def].laneTier == tier);
+            int hall = DefIndex.Building(m.Defs, Placement.TownHallId), start = s.Tick = 6000;
+            while (b.Hp > 0) { b.Hp -= CombatSystem.StructureTakes(s, m.Defs, b, hall, 100000); s.Tick++; }
+            Assert.GreaterOrEqual(s.Tick - start, ticks - 10);
+            Assert.Less(s.Tick - start, ticks + 30);
+        }
+
+        [Test]
+        public void HighNoonMakesSoldiersStrongerAgainstBuildingsOnly()
+        {
+            var m = New();
+            var soldier = new Unit { Owner = 0 };
+            Fell(m, 1, 2);
+            Assert.AreEqual(100, LaneSystem.CreepDamage(m.State, m.Defs, soldier, 100, true), "nothing before it");
+            m.State.Tick = m.Defs.houseRules.stream.noonTicks + m.Defs.lane.highNoonStepTicks;
+            Assert.AreEqual(100 + 2 * m.Defs.houseRules.stream.pace.leadPercent, LaneSystem.CreepDamage(m.State, m.Defs, soldier, 100, false), "two towers ahead");
+            Fell(m, 0, 2);
+            Assert.AreEqual(100, LaneSystem.CreepDamage(m.State, m.Defs, soldier, 100, false));
+            Assert.AreEqual(100 + 2 * m.Defs.lane.highNoonCreepDamageStepPercent, LaneSystem.CreepDamage(m.State, m.Defs, soldier, 100, true));
+        }
+
         [Test]
         public void AHeroAloneBarelyHurtsATower()
         {

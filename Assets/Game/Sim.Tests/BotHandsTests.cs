@@ -70,9 +70,9 @@ namespace AgeOfVillages.Sim.Tests
             CollectionAssert.AreEqual(spread, Trails(m), "but nobody goes yet");
             Think(bot, m, r.botAllFromTick);
             Assert.IsTrue(Trails(m).All(l => l == lane), "everybody down one trail");
-            Think(bot, m, r.botAllFromTick + r.botAllTicks);
+            Think(bot, m, r.botAllFromTick + r.allTicks);
             CollectionAssert.AreEqual(spread, Trails(m));
-            Think(bot, m, r.botAllFromTick + r.botAllEveryTicks);
+            Think(bot, m, r.botAllFromTick + r.allWaitTicks);
             Assert.AreEqual(1, Trails(m).Distinct().Count(), "and again");
         }
 
@@ -117,7 +117,8 @@ namespace AgeOfVillages.Sim.Tests
             var m = Session(BotLevels.Easy);
             var s = m.Match.State; var d = m.Match.Defs;
             var from = d.qa.levels.Find(l => l.id == BotLevels.Easy).soldierTicks;
-            int most = 0;
+            int most = 0; var orders = new List<string>();
+            m.CommandQueued += (tick, c) => { if (Order(c)) orders.Add(tick + " " + c.GetType().Name + (c is PlaceBuilding p ? " " + d.buildings[p.Def].id : "")); };
             while (s.Tick < 15000 && s.Winner == Winner.None)
             {
                 s.Players[1].Wood = s.Players[1].Gold = s.Players[1].Food = 3000000; // money is not what holds it back
@@ -126,7 +127,7 @@ namespace AgeOfVillages.Sim.Tests
                 most = System.Math.Max(most, n);
                 Assert.LessOrEqual(n, from.Count(t => t <= s.Tick), "soldier buildings at tick " + s.Tick);
             }
-            Assert.AreEqual(from.Count, most, "and it has them in the end: " + string.Join(", ", s.Buildings.Where(b => b.Owner == 1).Select(b => d.buildings[b.Def].id + " " + TownTech.Level(s, b))));
+            Assert.AreEqual(from.Count, most, "and it has them in the end, tick " + s.Tick + ": " + string.Join(", ", orders));
             Assert.AreEqual(2, TownTech.HallTier(s, 1));
             Assert.AreEqual(2, s.Buildings.Where(b => b.Owner == 1).Max(b => TownTech.Level(s, b)), "first steps only");
             Assert.IsTrue(s.Heroes.Where(h => h.Owner == 1).All(h => h.Items.All(i => d.shop.items[i].tier <= 2)), "nothing above the middle price");

@@ -74,7 +74,7 @@ namespace AgeOfVillages.Sim.Tests
         {
             var m = Town(1, "sheriff", "range", "stable", "saloon");
             var s = m.State;
-            s.Tick = 5400;
+            s.Tick = 5700; // between two big attacks
             foreach (var b in s.Buildings) if (b.Owner == 0 && b.Lane == 2 && m.Defs.buildings[b.Def].laneTier < 3 && m.Defs.buildings[b.Def].laneTier > 0) b.Hp = 0;
             m.Tick();
             Assert.IsFalse(Orders(m).Exists(c => c is SetBuildingLane), "in quiet times they spread out");

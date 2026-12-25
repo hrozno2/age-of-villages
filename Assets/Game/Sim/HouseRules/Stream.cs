@@ -34,8 +34,8 @@ namespace AgeOfVillages.Sim
         public int firstSoldiers;
         /// <summary>Everything onto one trail: how long, and the wait from its start to the next.</summary>
         public int allTicks, allWaitTicks;
-        /// <summary>The computer's big attacks, everybody down one trail: the first, the time from one to the next, and how long one lasts.</summary>
-        public int botAllFromTick, botAllEveryTicks, botAllTicks;
+        /// <summary>The computer's first big attack, everybody down one trail; it lasts allTicks and the next begins allWaitTicks later.</summary>
+        public int botAllFromTick;
         // The kinds of soldiers and their helpers (see StreamKinds).
         public List<StreamKind> kinds;
         public List<StreamUpgrade> upgrades;
