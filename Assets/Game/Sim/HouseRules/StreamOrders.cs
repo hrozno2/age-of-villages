@@ -3,9 +3,8 @@ using System.Collections.Generic;
 namespace AgeOfVillages.Sim
 {
     /// <summary>
-    /// The core game's orders for many buildings at once (see <see cref="Stream"/>): one trail for every soldier building,
-    /// the next level for a whole group as far as the stock goes, an upgrade bought wherever it can be. Nothing here
-    /// changes the match: each returns the existing commands to send, so a replay holds them as they were sent.
+    /// The core game's orders for many buildings at once (see <see cref="Stream"/>): one trail for every soldier building.
+    /// Nothing here changes the match: each returns the existing commands to send, so a replay holds them as they were sent.
     /// </summary>
     public static class StreamOrders
     {
@@ -47,42 +46,6 @@ namespace AgeOfVillages.Sim
                 list.Add(new SetBuildingLane { Player = player, BuildingId = id, Lane = lane });
             }
             return list;
-        }
-
-        /// <summary>
-        /// The next level for as many of these buildings as the wood and gold pay for, cheapest first (ties: the one
-        /// placed first). Those that cannot take a level now for another reason (top level, hall tier, busy) are left out.
-        /// </summary>
-        public static List<Command> LevelUp(MatchState s, GameDefs d, int player, List<int> ids)
-        {
-            var ready = new List<KeyValuePair<long, int>>();
-            foreach (int id in ids)
-            {
-                var r = TownTech.CheckLevel(s, d, player, id);
-                if (r != TechResult.Ok && r != TechResult.CannotAfford) continue;
-                var p = LevelPrice(s, d, player, id);
-                ready.Add(new KeyValuePair<long, int>((long)(p.Wood + p.Gold) * 100000 + ready.Count, id));
-            }
-            ready.Sort((a, b) => a.Key.CompareTo(b.Key));
-            var list = new List<Command>();
-            var pl = s.Players[player];
-            long wood = pl.Wood, gold = pl.Gold;
-            foreach (var kv in ready)
-            {
-                var p = LevelPrice(s, d, player, kv.Value);
-                if (wood < p.Wood * 1000L || gold < p.Gold * 1000L) continue;
-                wood -= p.Wood * 1000L; gold -= p.Gold * 1000L;
-                list.Add(new BuyLevel { Player = player, BuildingId = kv.Value });
-            }
-            return list;
-        }
-
-        /// <summary>What the next level of this building costs the player now.</summary>
-        public static TechPrice LevelPrice(MatchState s, GameDefs d, int player, int buildingId)
-        {
-            var b = TownTech.Find(s, buildingId);
-            if (b == null) return new TechPrice();
-            return BountyBoard.Price(s, player, TownTech.LevelPrice(d, b.Def, TownTech.Level(s, b) + 1));
         }
     }
 }

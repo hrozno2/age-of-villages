@@ -1,0 +1,77 @@
+/* The core game's town board (StreamBoard.cs), the mark on its button and the choice on a tower's card (TowerChoice.cs).
+   The wood look of Wood.uss: planks round it, the rows on plain leather, brass for what can be pressed. Reference pixels
+   1600 x 900, as HudLayout.uss. */
+
+.town-board { position: absolute; left: 340px; right: 200px; max-width: 1080px; top: 74px; max-height: 690px; padding: 12px 18px 14px 18px; }
+
+.tb-head { flex-direction: row; align-items: center; justify-content: space-between; height: 40px; flex-shrink: 0; }
+.tb-title { margin: 0; padding: 0; font-size: 24px; -unity-font-style: bold; color: #F3D891; }
+.tb-gap { flex-grow: 1; }
+.wood-panel .tb-button { margin: 0 0 0 8px; padding: 0 16px; height: 34px; font-size: 16px; white-space: nowrap; flex-shrink: 0; }
+
+/* ---------- The notice: a tower's kind is to be chosen ---------- */
+.tb-notice { flex-direction: row; align-items: center; flex-shrink: 0; margin: 4px 0 8px 0; padding: 9px 14px; background-color: #5A3A17; border-width: 1px; border-color: #F3D891; border-radius: 3px; }
+.tb-notice__round { width: 42px; height: 42px; margin: 0 8px 0 0; align-items: center; justify-content: center; background-color: #24160C; border-width: 2px; border-color: #D9AD52; border-radius: 21px; }
+.tb-notice__round > .drawn-icon { width: 26px; height: 26px; }
+.tb-notice__words { flex-grow: 1; flex-shrink: 1; margin: 0 0 0 6px; }
+.tb-notice__title { margin: 0; padding: 0; font-size: 19px; -unity-font-style: bold; color: #FFF3D2; white-space: normal; }
+.tb-notice__text { margin: 0; padding: 0; font-size: 16px; color: #EBD9B4; white-space: normal; }
+
+/* ---------- The rows, in three groups ---------- */
+.tb-rows { flex-grow: 0; flex-shrink: 1; }
+.tb-group { flex-shrink: 0; margin: 0 0 8px 0; padding: 0 12px; background-color: rgba(30, 19, 11, 0.95); border-width: 1px; border-color: #0F0804; border-bottom-color: #7A5230; border-radius: 3px; }
+.tb-line { border-top-width: 1px; border-color: #3A2716; margin-top: -1px; }
+.tb-row { flex-direction: row; align-items: center; height: 46px; }
+.tb-row__icon { width: 26px; height: 26px; margin: 0 14px 0 2px; flex-shrink: 0; }
+.tb-row__name { width: 142px; margin: 0; padding: 0; font-size: 18px; -unity-font-style: bold; color: #F7ECD2; flex-shrink: 0; }
+.tb-dots { flex-direction: row; width: 62px; flex-shrink: 0; }
+.tb-dot { width: 12px; height: 12px; margin: 0 4px 0 0; border-width: 2px; border-color: #B58C40; border-radius: 6px; }
+.tb-dot--full { background-color: #E6BF69; }
+.tb-row__text { margin: 0; padding: 0; font-size: 15px; color: #EBDCBC; white-space: normal; flex-shrink: 1; }
+
+.tb-pay { flex-direction: row; align-items: center; justify-content: flex-end; flex-shrink: 0; width: 276px; }
+.tb-pay__price { align-items: flex-end; flex-grow: 1; }
+.tb-pay__short { margin: 0; padding: 0; font-size: 13px; color: #FF8A70; -unity-text-align: middle-right; }
+.tb-price { flex-direction: row; }
+.tb-price .pn-price__coin { width: 18px; height: 18px; margin: 0 4px 0 10px; }
+.tb-price .pn-price__amount { font-size: 17px; margin: 0; }
+.wood-panel .tb-buy { width: 88px; margin: 0 0 0 14px; padding: 0; }
+.tb-bar { width: 276px; height: 24px; flex-shrink: 0; background-color: #150D07; border-width: 1px; border-color: #6B4726; border-radius: 3px; overflow: hidden; }
+.tb-bar__fill { position: absolute; left: 0; top: 0; bottom: 0; background-color: #5E8A44; }
+.tb-bar__text { position: absolute; left: 0; right: 0; top: 0; bottom: 0; margin: 0; padding: 0; font-size: 15px; -unity-font-style: bold; color: #FFFFFF; -unity-text-align: middle-center; text-shadow: 0 1px 2px #000000; }
+
+/* ---------- The trails ---------- */
+.wood-panel .tb-trail { height: 28px; margin: 0 0 0 8px; padding: 0 12px; font-size: 15px; -unity-font-style: normal; border-left-width: 5px; }
+.wood-panel .tb-trail.current { background-color: #CFA24C; color: #231405; -unity-font-style: bold; }
+.wood-panel .tb-row > .tb-trail { padding: 0 26px 0 10px; margin: 0 0 0 14px; }
+.tb-trail__arrow { position: absolute; right: 8px; top: 8px; width: 11px; height: 11px; }
+.tb-trail--open .tb-trail__arrow { rotate: 180deg; }
+.tb-singles { padding: 0 0 8px 42px; }
+.tb-single { flex-direction: row; align-items: center; height: 34px; }
+.tb-single__name { width: 200px; margin: 0; padding: 0; font-size: 15px; color: #CDB68F; }
+.wood-panel .tb-single > .tb-button { height: 28px; font-size: 15px; padding: 0 12px; }
+
+/* ---------- The foot ---------- */
+.tb-foot { flex-direction: row; align-items: center; flex-shrink: 0; height: 42px; margin: 2px 0 0 0; }
+.wood-panel .tb-foot > .tb-button { height: 38px; }
+.wood-panel .tb-foot > .tb-button:first-child { margin-left: 0; }
+.wood-panel .tb-foot > #board-feast { flex-direction: row; align-items: center; }
+.tb-feast__text { margin: 0; padding: 0; font-size: 16px; -unity-font-style: bold; }
+.tb-foot__caption { margin: 0 4px 0 0; padding: 0; font-size: 15px; color: #CDB68F; }
+
+/* ---------- How many towers wait, on the board's button ---------- */
+.tb-mark { position: absolute; right: -7px; top: -8px; min-width: 18px; height: 18px; margin: 0; padding: 0 4px; font-size: 13px; -unity-font-style: bold; -unity-text-align: middle-center; color: #231405; background-color: #E6BF69; border-width: 1px; border-color: #FFF3D2; border-radius: 9px; }
+
+/* ---------- The choice on a tower's card ---------- */
+.tower-choice { width: 400px; flex-shrink: 0; padding: 2px 6px; }
+.tower-choice__two { flex-direction: row; }
+.tower-choice__pick { flex-grow: 1; flex-shrink: 1; flex-basis: 0; margin: 0 4px; padding: 4px 6px 6px 6px; align-items: center; background-color: #2A1A0F; border-width: 1px; border-color: #D9AD52; border-radius: 3px; }
+.tower-choice__pick:hover { background-color: #4A2D1A; border-color: #F3D891; }
+.tower-choice__pick:disabled { opacity: 0.7; border-color: #6B4726; }
+.tower-choice__pick > .build-picture { height: 76px; }
+.tower-choice__pick > .drawn-icon { width: 44px; height: 44px; margin: 8px 0; }
+.build-button--pictured.tower-choice__pick > .drawn-icon { display: none; }
+.tower-choice__name { margin: 4px 0 0 0; padding: 0; font-size: 16px; -unity-font-style: bold; color: #F3D891; }
+.tower-choice__text { margin: 2px 0 4px 0; padding: 0; font-size: 14px; color: #F7ECD2; white-space: normal; -unity-text-align: upper-center; flex-grow: 1; }
+.tower-choice__caption { margin: 6px 0 0 4px; padding: 0; font-size: 14px; color: #CDB68F; }
+.tower-choice__same { margin: 4px; padding: 6px 14px; }

@@ -7,7 +7,7 @@ namespace AgeOfVillages.View
 {
     /// <summary>
     /// "◆◆◇" over every finished building of either side at level 2 or more (stream C), just below its worker
-    /// markers. Labels are pooled in the HUD's world-label layer.
+    /// markers; not in the core game. Labels are pooled in the HUD's world-label layer.
     /// </summary>
     public sealed class LevelPips : IHudPart
     {
@@ -33,6 +33,7 @@ namespace AgeOfVillages.View
             var cam = Camera.main;
             if (m == null || layer == null || cam == null || root.panel == null || views == null) return;
             var s = m.State;
+            if (AgeOfVillages.Sim.Stream.On(s)) return; // the core game's town board says the levels
             int max = m.Defs.tech != null ? m.Defs.tech.maxLevel : 1;
             int used = 0;
             for (int i = 0; i < s.Buildings.Count; i++)

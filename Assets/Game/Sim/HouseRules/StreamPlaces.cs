@@ -220,7 +220,7 @@ namespace AgeOfVillages.Sim
                 string row = d.units[unit].preferredRow;
                 int line = row == "Back" ? d.rules.boardRows - 1 : row == "Middle" ? d.rules.boardRows / 2 : 0;
                 WaveSystem.Field(s, d, p, line * d.rules.boardCols + lane * wide + s.NextEntityId % wide, unit, lane, 1, tile,
-                    better + StreamUpgrades.Percent(s, d, p, kind, "hp"), better + StreamUpgrades.Percent(s, d, p, kind, "damage"), 0);
+                    better, better, 0);
                 sent++;
             }
             var beside = StreamNeighbours.OnTrain(s, d, station, out int more); // the building beside the Station sends some along
@@ -236,13 +236,13 @@ namespace AgeOfVillages.Sim
 
         // ---------------- What the town's upgrades give ----------------
 
-        /// <summary>Percent the player's finished upgrades give this town stat (towerDamage, towerRange, towerHp, wallHp, repair).</summary>
+        /// <summary>Percent the levels of the player's Towers and Town Wall give this town stat (towerDamage, towerRange, towerHp, wallHp, repair).</summary>
         public static int TownPercent(MatchState s, GameDefs d, int player, string stat)
         {
             if (!Stream.On(s) || player < 0 || player >= s.Players.Length) return 0;
             var list = d.houseRules.stream.upgrades;
             int sum = 0;
-            for (int i = 0; i < list.Count; i++) if (list[i].stat == stat && StreamUpgrades.Done(s, player, i)) sum += list[i].percent;
+            for (int i = 0; i < list.Count; i++) if (list[i].stat == stat && StreamUpgrades.Done(s, d, player, i)) sum += list[i].percent;
             return sum;
         }
 

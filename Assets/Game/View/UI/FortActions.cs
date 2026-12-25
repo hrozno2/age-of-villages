@@ -14,9 +14,9 @@ namespace AgeOfVillages.View
         {
             var d = c.D;
             if (d.fort == null || !FortSystem.Active(c.S, d) || FortSystem.Side(c.S, c.Player) == null) return;
-            if (c.Def.id == Sim.Placement.TownHallId) { Wall(c, into); Repair(c, into); if (!Stream.On(c.S)) Escorts(c, into); }
+            if (c.Def.id == Sim.Placement.TownHallId) { if (!Stream.On(c.S)) Wall(c, into); Repair(c, into); if (!Stream.On(c.S)) Escorts(c, into); }
             // Wall-edge round: any part of the Town Wall stands for the whole wall: its one set of upgrades and its repair.
-            else if (FortSystem.IsTownWallSection(c.S, d, c.B)) { if (c.B.Owner == c.Player) { Wall(c, into); Repair(c, into); } }
+            else if (FortSystem.IsTownWallSection(c.S, d, c.B)) { if (c.B.Owner == c.Player) { if (!Stream.On(c.S)) Wall(c, into); Repair(c, into); } }
             else if (!Stream.On(c.S) && FortSystem.CheckFortify(c.S, d, c.Player, c.B.Id) != FortResult.NotACamp) Fortify(c, into);
         }
 

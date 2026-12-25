@@ -10,6 +10,8 @@ namespace AgeOfVillages.Sim
         public TechPlayer[] Players;
         /// <summary>One per building that has bought a level or run a job, in order of first purchase.</summary>
         public List<BuildingTech> Buildings = new List<BuildingTech>();
+        /// <summary>The core game: the town board's line of each building def (-1 for none); null in every other match.</summary>
+        [NotSaved] internal int[] LineOf;
     }
 
     /// <summary>A town's tech: hall tier, research done, a star per board slot and the forge.</summary>
@@ -24,6 +26,8 @@ namespace AgeOfVillages.Sim
         public int ForgeSlot = -1, ForgeTicks, ForgeTotal;
         /// <summary>Bit per board slot whose token the running forge took (so a cancelled forge can put them back).</summary>
         public int ForgeTaken;
+        /// <summary>The core game, per line of the town board: levels above the first, and ticks left of the one being raised (0 for none).</summary>
+        [SaveByDef(DefList.Line)] public int[] Raised, RaiseTicks;
         /// <summary>Unit defs with the research done applied; derived from <see cref="Done"/>, so left out of the checksum.</summary>
         [NotSaved] internal UnitDef[] Effective;
     }
@@ -93,6 +97,7 @@ namespace AgeOfVillages.Sim
                 t.Players[p] = new TechPlayer { Done = new bool[research], Stars = stars };
             }
             if (t.Buildings == null) t.Buildings = new List<BuildingTech>();
+            if (Stream.On(s)) TownLines.Init(s, d);
         }
 
         /// <summary>Runs once per tick at this system's place in the tick order (see Match.Tick).</summary>
@@ -100,6 +105,7 @@ namespace AgeOfVillages.Sim
         {
             TechJobs.Prune(s);
             TechJobs.Step(s, d);
+            TownLines.Step(s, d);
             Fusion.Step(s, d);
         }
 
@@ -153,6 +159,7 @@ namespace AgeOfVillages.Sim
                 h.Add(e.BuildingId); h.Add(e.Level); h.Add((int)e.Job);
                 h.Add(e.JobWhat); h.Add(e.JobTicks); h.Add(e.JobTotal);
             }
+            TownLines.Checksum(s, ref h);
             h.Add(s.Units.Count);
             foreach (var u in s.Units) { h.Add(u.PlainMaxHp); h.Add(u.PlainDamage); h.Add(u.Star); }
         }

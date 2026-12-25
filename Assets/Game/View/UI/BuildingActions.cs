@@ -56,7 +56,7 @@ namespace AgeOfVillages.View
     {
         public delegate void Source(ActionContext c, List<BuildingAction> into);
 
-        static readonly List<Source> sources = new List<Source> { StreamActions.Source, HallTier, Level, BoonActions.Source, Research, Upgrades, FortActions.Source, EconActions.Source };
+        static readonly List<Source> sources = new List<Source> { HallTier, Level, BoonActions.Source, Research, Upgrades, FortActions.Source, EconActions.Source };
 
         /// <summary>Adds a source of actions (once; registering the same one again does nothing).</summary>
         public static void Register(Source source)
@@ -74,11 +74,11 @@ namespace AgeOfVillages.View
             return list;
         }
 
-        // ---------------- The built-in sources ----------------
+        // ---------------- The built-in sources (in the core game the town board has these, and a tower its choice: TowerChoice) ----------------
 
         static void HallTier(ActionContext c, List<BuildingAction> into)
         {
-            if (c.Def.id != Sim.Placement.TownHallId) return;
+            if (Stream.On(c.S) || c.Def.id != Sim.Placement.TownHallId) return;
             var d = c.D;
             into.Add(new BuildingAction
             {
@@ -104,7 +104,7 @@ namespace AgeOfVillages.View
 
         static void Level(ActionContext c, List<BuildingAction> into)
         {
-            if (!TownTech.Levels(c.D, c.B)) return;
+            if (Stream.On(c.S) || !TownTech.Levels(c.D, c.B)) return;
             if (FortSystem.IsTownWallSection(c.S, c.D, c.B)) return; // wall-edge round: the wall's levels are the Town Wall's
             var d = c.D;
             int max = d.tech != null ? d.tech.maxLevel : 1;
@@ -160,6 +160,7 @@ namespace AgeOfVillages.View
 
         static void Upgrades(ActionContext c, List<BuildingAction> into)
         {
+            if (Stream.On(c.S)) return;
             var d = c.D;
             var list = new List<int>();
             TownTech.UpgradesOf(d, c.B.Def, list);

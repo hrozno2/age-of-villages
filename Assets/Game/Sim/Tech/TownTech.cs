@@ -41,9 +41,10 @@ namespace AgeOfVillages.Sim
             return null;
         }
 
-        /// <summary>The building's level; 1 when it has bought none.</summary>
+        /// <summary>The building's level; 1 when it has bought none. In the core game its line's (see <see cref="TownLines"/>).</summary>
         public static int Level(MatchState s, Building b)
         {
+            if (s.Tech != null && s.Tech.LineOf != null) return TownLines.Level(s, b); // the core game: its line's
             var e = Entry(s, b.Id);
             return e == null ? 1 : e.Level;
         }
@@ -69,6 +70,8 @@ namespace AgeOfVillages.Sim
         {
             var r = Rules(d);
             if (buildingDef < 0 || buildingDef >= d.buildings.Count) return new TechPrice();
+            var line = d.houseRules == null || d.houseRules.stream == null ? null : d.houseRules.stream.lineOf; // the core game
+            if (line != null) return buildingDef < line.Length && line[buildingDef] >= 0 ? TownLines.Price(d, line[buildingDef], level) : new TechPrice();
             var house = SupportSystem.HouseLevelPrice(d, buildingDef, level); // Meeting House round: its own level prices
             if (house.HasValue) return house.Value;
             var def = d.buildings[buildingDef];
@@ -109,6 +112,7 @@ namespace AgeOfVillages.Sim
             if (!b.Complete) return TechResult.Unfinished;
             if (!Levels(d, b)) return TechResult.NoLevels;
             if (FortSystem.IsTownWallSection(s, d, b)) return TechResult.NoLevels; // glue: one section is not levelled, the whole wall is
+            if (s.Tech.LineOf != null) return TownLines.Check(s, d, player, TownLines.LineOf(s, b.Def));
             var e = Entry(s, b.Id);
             int level = e == null ? 1 : e.Level;
             if (level >= Rules(d).maxLevel) return TechResult.MaxLevel;
@@ -414,7 +418,7 @@ namespace AgeOfVillages.Sim
             return null;
         }
 
-        static bool Affords(PlayerState p, TechPrice price)
+        internal static bool Affords(PlayerState p, TechPrice price)
         {
             return p.Wood >= price.Wood * 1000 && p.Gold >= price.Gold * 1000;
         }

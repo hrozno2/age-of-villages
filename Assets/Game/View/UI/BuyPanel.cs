@@ -395,13 +395,11 @@ namespace AgeOfVillages.View
                 int next = (int)((long)def.housing * (100 + t.levelHousingPercent * level) / 100);
                 parts.Add("+" + (next - TownTech.Housing(s, d, b)) + " housing");
             }
-            if (!string.IsNullOrEmpty(def.unlocksUnit) && Stream.On(s)) parts.Add("Its soldiers get " + d.houseRules.stream.levelPercent + "% stronger");
-            else if (!string.IsNullOrEmpty(def.unlocksUnit) && t.levelTokens > 0)
+            if (!string.IsNullOrEmpty(def.unlocksUnit) && t.levelTokens > 0)
             {
                 int u = DefIndex.Unit(d, def.unlocksUnit);
                 parts.Add("+" + t.levelTokens + " " + (u >= 0 ? d.units[u].name : def.unlocksUnit) + " token");
             }
-            if (Stream.On(s)) foreach (var w in d.houseRules.stream.workshops) if (w.id == def.id) parts.Add(StreamBoard.Schools(w) + " get " + w.percent + "% stronger");
             if (!string.IsNullOrEmpty(def.produces) && def.outputPerMinute > 0) parts.Add("+" + t.levelOutputPercent + "% output");
             if (def.towerDamage > 0) parts.Add("+" + t.levelTowerDamagePercent + "% damage");
             if (b.Def == SupportSystem.HouseDef(d)) parts.Add("one more boon pick; every boon works at level " + (level + 1));
