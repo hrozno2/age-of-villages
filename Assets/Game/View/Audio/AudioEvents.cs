@@ -448,7 +448,7 @@ namespace AgeOfVillages.View
             }
 
             // A choice that waits gives one soft tone, once: a moment after it opens, so that the hall's own bells come first.
-            var open = BuildBoard.Open(s, d, HumanPlayer);
+            var open = BuildBoard.Due(s, d, HumanPlayer);
             if (open != choice) { choice = open; choiceAt = s.Tick + mv.choiceTicks; }
             if (choice != BoardChoice.None && s.Tick == choiceAt) Add(into, Sound.ChoiceWaits, Vector3.zero, true, 2500);
 

@@ -75,8 +75,8 @@ namespace AgeOfVillages.View.Tests
 
             BuildBoardHud.SetOpen(true);
             for (int f = 0; f < 8; f++) yield return null;
-            StringAssert.Contains("whole match", root.Q<Label>("build-board-final").text);
-            Assert.AreEqual(1, root.Query<Label>().ToList().Count(l => l.text == "Good first pick" && HudOverlapTest.Shown(l)));
+            StringAssert.Contains("one path for this match", root.Q<Label>("build-board-title").text);
+            Assert.AreEqual(1, root.Query<Label>().ToList().Count(l => l.text == "Easiest: fine for a first match" && HudOverlapTest.Shown(l)));
             yield return Shot("play-style");
             BuildBoardHud.SetOpen(false);
             runner.Enqueue(new PickBuild { Player = me, Build = 0 });

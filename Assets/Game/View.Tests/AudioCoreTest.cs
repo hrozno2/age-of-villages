@@ -326,7 +326,10 @@ namespace AgeOfVillages.View.Tests
         {
             Start();
             string Wait(int ticks) { var l = new List<AudioEvent>(); for (int i = 0; i < ticks; i++) { s.Tick++; l.AddRange(Hear()); } return Ids(l.Where(e => Synth.BusOf(e.Sound) == Bus.Ui)); }
-            Assert.AreEqual(BoardChoice.Build, BuildBoard.Open(s, d, 0));
+            Assert.AreEqual("", Wait(600), "nothing asks at the start");
+            int house = DefIndex.Building(d, "house");
+            for (int i = 0; i < BuildBoard.Rules(d).setupBuildings; i++) s.Buildings.Add(new Building { Id = s.NextEntityId++, Owner = 0, Def = house, Complete = true, Hp = d.buildings[house].hp });
+            Assert.AreEqual(BoardChoice.Build, BuildBoard.Due(s, d, 0));
             Assert.AreEqual("ui.choice", Wait(600), "the play style");
             s.HouseRules.BoardPick[0] = 0;
             Assert.AreEqual("", Wait(600), "picked");

@@ -1,30 +1,32 @@
+using System.Collections.Generic;
 using AgeOfVillages.Sim;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
 
 namespace AgeOfVillages.View
 {
     /// <summary>
-    /// The core game's build board (docs/superpowers/specs/2026-12-24-build-board-design.md): a Play Style button on the bottom
-    /// bar that glows while a choice waits (<see cref="BuildBoard.Open"/>) and never opens anything by itself (owner,
-    /// 24 Dec), and the board it opens: the three builds side by side, each with its look, its words, its pairs
-    /// for hall levels 2 and 3 under it (locked ones dimmed, chosen ones marked), and the perks at the
-    /// foot with when the next one comes. A click on what can be taken sends the pick; Esc, the x or the
-    /// button closes it. It reads the match only; every change is a <see cref="PickBuild"/>, <see cref="PickBranch"/> or
-    /// <see cref="PickPerk"/>. Hidden in every match without a board.
+    /// The play style as one path (owner, 24 Dec): a Play Style button on the bottom bar that glows while a choice is due
+    /// (<see cref="BuildBoard.Due"/>) and never opens anything by itself, and the board it opens, a trail across the desert.
+    /// First three cards and nothing else; a click on one opens its trail with the other two folded, a second click takes
+    /// it. The later choices are two cards on the own trail, taken the same way; between them the board shows only the own
+    /// path. A due small bonus is a window of its own with two cards, taken with one click. It reads the match only; every
+    /// change is a <see cref="PickBuild"/>, <see cref="PickBranch"/> or <see cref="PickPerk"/>. P opens and closes it,
+    /// 1 to 3 choose a card, Enter takes it, Esc goes back. Hidden in every match without a board.
     /// </summary>
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class BuildBoardHud : IHudPart
     {
         public const string ButtonName = "build-board-button", WindowName = "build-board", BlockName = "build-board-block";
         public const string ReadyClass = "bb-button--ready", BrightClass = "bb-button--bright";
-        const int RefreshTicks = 5;
+        const string Tip = "How your town fights: one path for the whole match, and one of two each time your Town Hall grows (P)";
         const float PulseSeconds = 0.55f;
 
-        /// <summary>Whether the board shows; only a click (the button, a tip's button) opens it.</summary>
+        /// <summary>Whether the board shows; only a click (the button, a tip's button) or P opens it.</summary>
         public static bool Open { get; private set; }
-        public static void SetOpen(bool on) { Open = on; }
-        public static void Toggle() { Open = !Open; }
+        public static void SetOpen(bool on) { Open = on; if (Current != null) Current.picked = -1; }
+        public static void Toggle() { SetOpen(!Open); }
 
         /// <summary>The part built last (tests).</summary>
         public static BuildBoardHud Current { get; private set; }
@@ -32,41 +34,26 @@ namespace AgeOfVillages.View
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics() { Open = false; Current = null; }
 
-        /// <summary>Esc on this frame: closes the board and says whether it did.</summary>
+        /// <summary>Esc on this frame: back to the cards, or closes the board; says whether it did either.</summary>
         public static bool CloseOnEscape(int frame)
         {
             if (!Open || Current == null || !Current.shows) return false;
-            Open = false;
+            if (Current.picked >= 0) Current.picked = -1; else Open = false;
             return true;
-        }
-
-        sealed class Option
-        {
-            public Button Box;
-            public Label Name, Text, Tag;
-            public bool On;
-        }
-
-        sealed class Column
-        {
-            public int Build;
-            public VisualElement Box;
-            public Option Head;
-            public readonly Option[] Town = new Option[2], Boom = new Option[2];
         }
 
         MatchRunner runner;
         PlacementController placement;
-        VisualElement block, window, perkRow;
+        VisualElement block, window, page;
+        StyleTrail land;
         Button button;
-        Label buttonSub, pointsText, title;
-        readonly System.Collections.Generic.List<Column> columns = new System.Collections.Generic.List<Column>(); // this people's builds
-        Option[] perks = new Option[0];
+        Label buttonSub;
+        readonly List<int> builds = new List<int>(); // this people's three
         Match boundTo;
         bool shows, ready, wasOpen;
-        int shownTick = int.MinValue;
-        // What the board showed last: the picks, the points and the hall, so its words change only with them.
-        long shownKey = long.MinValue;
+        int picked = -1, cards; // the card clicked once, and how many there are
+        BoardChoice choice;
+        long shownKey = long.MinValue; // what the page was made from
 
         /// <summary>Whether the button glows now (tests).</summary>
         public bool Ready { get { return ready; } }
@@ -77,100 +64,44 @@ namespace AgeOfVillages.View
             runner = matchRunner;
             placement = Object.FindAnyObjectByType<PlacementController>();
             foreach (var n in new[] { BlockName, WindowName }) { var old = root.Q(n); if (old != null) old.RemoveFromHierarchy(); }
-            var hud = root.Q("hud") ?? root;
-            Open = false;
             boundTo = null;
-            shownKey = long.MinValue;
-            shownTick = int.MinValue;
 
             // The button: its own block in the bottom bar, before the trail block.
             block = HudArt.Box("console-section bb-block", null, BlockName);
             block.pickingMode = PickingMode.Position;
-            button = new Button(Toggle) { name = ButtonName, focusable = false };
-            button.ClearClassList();
-            button.AddToClassList("bb-button");
+            button = NewButton(block, "bb-button", ButtonName, Toggle);
             HudArt.Text("Play\nStyle", "bb-button__title", button);
             buttonSub = HudArt.Text("", "bb-button__sub", button, "build-board-button-sub");
-            button.tooltip = "How your town fights: one big choice at the start for the whole match, and one of two each time your Town Hall grows";
-            block.Add(button);
             HoverCard.Tooltips(block);
             block.style.display = DisplayStyle.None;
+            var hud = root.Q("hud") ?? root;
             var dock = root.Q("build-dock");
             var strip = dock != null ? dock.Q(StreamControls.StripName) : null;
             if (dock == null) hud.Add(block);
             else if (strip != null) dock.Insert(dock.IndexOf(strip), block);
             else dock.Add(block);
 
-            // The board.
-            window = StreamControls.Panel(WindowName);
-            window.AddToClassList("build-board");
-            var head = StreamControls.Row(window);
-            head.AddToClassList("build-board__head");
-            title = StreamControls.Word("Your play style", 18, head, "build-board-title");
-            title.AddToClassList("build-board__title");
-            var gap = new VisualElement(); gap.style.flexGrow = 1; head.Add(gap);
-            StreamControls.Small(head, "build-board-close", "Close (Esc)", () => Open = false);
-            HudArt.Text("Yours for the whole match. You cannot change it later.", "build-board__final", window, "build-board-final");
-            var scroll = new ScrollView(ScrollViewMode.Vertical) { horizontalScrollerVisibility = ScrollerVisibility.Hidden };
-            scroll.AddToClassList("build-board__scroll");
-            window.Add(scroll);
-            var cols = HudArt.Box("build-board__cols", scroll);
-            var m = runner != null ? runner.Match : null;
-            var r = m != null && BuildBoard.On(m.State, m.Defs) ? BuildBoard.Rules(m.Defs) : null;
-            columns.Clear();
-            for (int i = 0; r != null && i < r.builds.Count; i++)
-                if (BuildBoard.Offers(m.State, m.Defs, runner.HumanPlayer, i)) columns.Add(MakeColumn(cols, m.Defs, r.builds[i], i));
-            var foot = HudArt.Box("build-board__perks", window, "build-board-perks");
-            var perkHead = HudArt.Box("build-board__perk-head", foot);
-            HudArt.Text("Perks", "build-board__caption", perkHead);
-            pointsText = HudArt.Text("", "build-board__points", perkHead, "build-board-points");
-            perkRow = HudArt.Box("build-board__perk-row", foot);
-            perks = new Option[r != null ? r.perks.Count : 0];
-            for (int i = 0; i < perks.Length; i++)
-            {
-                int k = i;
-                perks[i] = MakeOption(perkRow, "bb-option bb-option--perk", "build-board-perk-" + i, r.perks[i], () => Send(new PickPerk { Perk = k }));
-            }
+            window = HudArt.Box("build-board", hud, WindowName);
+            window.pickingMode = PickingMode.Position;
+            land = new StyleTrail();
+            window.Add(land);
+            page = HudArt.Box("build-board__page", window);
+            var close = NewButton(window, "bb-close", "build-board-close", () => SetOpen(false));
+            close.text = "x";
             window.style.display = DisplayStyle.None;
-            hud.Add(window);
-        }
 
-        Column MakeColumn(VisualElement parent, GameDefs d, BoardBuild b, int i)
-        {
-            var c = new Column { Build = i };
-            c.Box = HudArt.Box("bb-col", parent, "build-board-col-" + i);
-            var swatch = HudArt.Box("bb-swatch", c.Box);
-            var colours = PlaceholderModels.LookColours(b.look);
-            for (int k = 0; k < 9; k++) HudArt.Box("bb-swatch__cell", swatch).style.backgroundColor = colours[k % colours.Length];
-            c.Head = MakeOption(c.Box, "bb-option bb-option--build", "build-board-build-" + i, b, () => Send(new PickBuild { Build = i }));
-            HudArt.Text(TownTech.TierName(d, BuildBoard.Rules(d).townTier) + ": pick 1", "bb-step", c.Box);
-            for (int k = 0; k < 2 && b.town != null && k < b.town.Count; k++) { int o = k; c.Town[k] = MakeOption(c.Box, "bb-option", "build-board-town-" + i + "-" + k, b.town[k], () => Send(new PickBranch { Step = 0, Option = o })); }
-            HudArt.Text(TownTech.TierName(d, BuildBoard.Rules(d).boomtownTier) + ": pick 1", "bb-step", c.Box);
-            for (int k = 0; k < 2 && b.boomtown != null && k < b.boomtown.Count; k++) { int o = k; c.Boom[k] = MakeOption(c.Box, "bb-option", "build-board-boom-" + i + "-" + k, b.boomtown[k], () => Send(new PickBranch { Step = 1, Option = o })); }
-            return c;
-        }
-
-        static Option MakeOption(VisualElement parent, string cls, string name, BoardOption o, System.Action click)
-        {
-            var x = new Option();
-            x.Box = new Button(() => { if (x.On) click(); }) { name = name, focusable = false };
-            x.Box.ClearClassList();
-            foreach (var c in cls.Split(' ')) x.Box.AddToClassList(c);
-            var top = HudArt.Box("bb-option__top", x.Box);
-            x.Name = HudArt.Text(o.name, "bb-option__name", top);
-            x.Tag = HudArt.Text("", "bb-option__tag", top);
-            x.Text = HudArt.Text(o.text, "bb-option__text", x.Box);
-            parent.Add(x.Box);
-            return x;
+            builds.Clear();
+            var m = runner != null ? runner.Match : null;
+            for (int i = 0; m != null && BuildBoard.On(m.State, m.Defs) && i < BuildBoard.Rules(m.Defs).builds.Count; i++)
+                if (BuildBoard.Offers(m.State, m.Defs, runner.HumanPlayer, i)) builds.Add(i);
         }
 
         void Send(Command c)
         {
-            var m = runner != null ? runner.Match : null;
-            if (m == null || (placement != null && placement.InputBlocked)) return;
+            if (placement != null && placement.InputBlocked) return;
             c.Player = runner.HumanPlayer;
             runner.Enqueue(c);
-            shownTick = int.MinValue; // look again on the next tick, when it has landed
+            SetOpen(false); // the button shows the name, the town its new look
         }
 
         public void Refresh()
@@ -179,104 +110,286 @@ namespace AgeOfVillages.View
             if (window == null || m == null) return;
             if (placement == null) placement = Object.FindAnyObjectByType<PlacementController>();
             var s = m.State; var d = m.Defs;
-            bool on = BuildBoard.On(s, d) && s.Winner == Winner.None && columns.Count > 0;
-            if (boundTo != m) { boundTo = m; Open = false; shownKey = long.MinValue; shownTick = int.MinValue; }
-            block.style.display = on ? DisplayStyle.Flex : DisplayStyle.None;
+            bool on = BuildBoard.On(s, d) && s.Winner == Winner.None && builds.Count > 0;
+            if (boundTo != m) { boundTo = m; SetOpen(false); shownKey = long.MinValue; }
+            if (on) ReadKeys(s, d);
             // One board at a time where the town board stands: the one opened last stays.
-            if (Open && !wasOpen) StreamBoard.SetOpen(false);
-            else if (Open && StreamBoard.Open) Open = false;
+            if (Open && !wasOpen) { StreamBoard.SetOpen(false); HoverCard.Hide(); }
+            else if (Open && StreamBoard.Open) SetOpen(false);
             wasOpen = Open;
             shows = on && Open;
+            block.style.display = on ? DisplayStyle.Flex : DisplayStyle.None;
             window.style.display = shows ? DisplayStyle.Flex : DisplayStyle.None;
+            button.tooltip = shows ? "" : Tip; // the bubble would lie over the cards
             if (!on) { ready = false; return; }
-            int me = runner.HumanPlayer;
-            if (s.Tick != shownTick || shownTick == int.MinValue)
-            {
-                var choice = BuildBoard.Open(s, d, me);
-                ready = choice != BoardChoice.None;
-                long key = Key(s, d, me);
-                if (key != shownKey) { shownKey = key; Show(s, d, me, choice); }
-                shownTick = s.Tick;
-            }
-            // The glow: a slow pulse while a choice waits; one class flip a beat, nothing made.
+
+            int me = runner.HumanPlayer, build = BuildBoard.BuildOf(s, me);
+            var due = BuildBoard.Due(s, d, me);
+            choice = BuildBoard.Open(s, d, me);
+            // Nobody is asked to read while a tower or the town is being hit; the first choice comes before any attack.
+            ready = due != BoardChoice.None && !(build >= 0 && MatchNews.Attacked(s));
+            string sub = due == BoardChoice.Build ? "Choose one" : due == BoardChoice.Perk ? "Small bonus" : due != BoardChoice.None ? "Choose 1 of 2"
+                : build >= 0 ? BuildBoard.Rules(d).builds[build].name : "No hurry";
+            if (buttonSub.text != sub) buttonSub.text = sub;
+            // The glow: a slow pulse while a choice is due; one class flip a beat, nothing made.
             button.EnableInClassList(ReadyClass, ready);
             button.EnableInClassList(BrightClass, ready && ((int)(Time.unscaledTime / PulseSeconds) & 1) == 0);
             button.EnableInClassList("bb-button--open", shows);
+            if (!shows) return;
+            long key = (((build + 1L) * 4 + BuildBoard.BranchOf(s, me, 0) + 1) * 4 + BuildBoard.BranchOf(s, me, 1) + 1) * 8 + (int)choice;
+            key = (key * 8 + BuildBoard.PerkCount(s, me)) * 8 + picked + 1;
+            if (key == shownKey) return;
+            shownKey = key;
+            Show(s, d, me, build);
         }
 
-        // Everything the board's words depend on, in one number.
-        static long Key(MatchState s, GameDefs d, int me)
+        void ReadKeys(MatchState s, GameDefs d)
         {
-            int perksMask = 0;
-            var r = BuildBoard.Rules(d);
-            for (int i = 0; i < r.perks.Count && i < 16; i++) if (BuildBoard.HasPerk(s, me, i)) perksMask |= 1 << i;
-            BuildBoard.NextPointAt(s, d, me, out int counted, out int needed);
-            long k = BuildBoard.BuildOf(s, me) + 1;
-            k = k * 4 + BuildBoard.BranchOf(s, me, 0) + 1;
-            k = k * 4 + BuildBoard.BranchOf(s, me, 1) + 1;
-            k = k * 65536 + perksMask;
-            k = k * 64 + Mathf.Clamp(BuildBoard.Points(s, d, me), 0, 63);
-            k = k * 8 + Mathf.Clamp(TownTech.HallTier(s, me), 0, 7);
-            k = k * 256 + Mathf.Clamp(needed - counted, 0, 255);
-            return k;
+            var k = Keyboard.current;
+            if (k == null || (placement != null && placement.InputBlocked) || (block.panel != null && block.panel.focusController.focusedElement is TextField)) return;
+            if (k.pKey.wasPressedThisFrame) Toggle();
+            if (!shows) return;
+            for (int i = 0; i < cards; i++) if (k[Key.Digit1 + i].wasPressedThisFrame) Choose(s, d, i);
+            if (picked >= 0 && (k.enterKey.wasPressedThisFrame || k.numpadEnterKey.wasPressedThisFrame)) Take();
         }
 
-        void Show(MatchState s, GameDefs d, int me, BoardChoice choice)
+        // A card clicked: a small bonus is taken at once, a path opens first.
+        void Choose(MatchState s, GameDefs d, int card)
         {
+            if (choice == BoardChoice.Perk) Send(new PickPerk { Perk = BuildBoard.PerkPair(s, d, runner.HumanPlayer)[card] });
+            else picked = card;
+        }
+
+        void Take()
+        {
+            if (choice == BoardChoice.Build) Send(new PickBuild { Build = builds[picked] });
+            else Send(new PickBranch { Step = choice == BoardChoice.Town ? 0 : 1, Option = picked });
+        }
+
+        // ---------------- The pages, laid out in the board's own 960 by 520 ----------------
+
+        void Show(MatchState s, GameDefs d, int me, int build)
+        {
+            page.Clear();
+            land.Wipe();
+            cards = 0;
+            window.EnableInClassList("build-board--bonus", choice == BoardChoice.Perk);
+            var all = BuildBoard.Rules(d).builds;
+            if (choice == BoardChoice.Perk) Bonus(s, d, me);
+            else if (choice == BoardChoice.Build && picked < 0) ThreeCards(s, d, all);
+            else if (choice == BoardChoice.Build) OnePath(s, d, all);
+            else if (choice != BoardChoice.None) TwoCards(s, d, me, all[build]);
+            else OwnPath(s, d, me, all[build]);
+        }
+
+        void ThreeCards(MatchState s, GameDefs d, List<BoardBuild> all)
+        {
+            Title("Choose one path for this match", "The other two close. No hurry: your town works on meanwhile.");
+            var town = new Vector2(480, 488);
+            for (int i = 0; i < builds.Count; i++)
+            {
+                float x = 24 + i * 312;
+                var b = all[builds[i]];
+                var card = Card(s, d, b, "build-board-build-" + builds[i], x, 84, 288, 336, 126, Sentence(b));
+                StrongWeak(card, b);
+                land.Way(false, town, new Vector2(480 + (i - 1) * 170, 462), new Vector2(x + 144, 410));
+            }
+            land.Mark(town, StyleTrail.Stop.Now);
+            HudArt.Text("Your town", "bb-stop", At(page, "", 510, 478, 120, 22));
+            Plant(60, 452, 46); Plant(880, 446, 54);
+        }
+
+        void OnePath(MatchState s, GameDefs d, List<BoardBuild> all)
+        {
+            var b = all[builds[picked]];
+            Title(b.name, "One path for the whole match. Here is where it leads.");
+            var card = Card(s, d, b, null, 24, 84, 240, 292, 112, null);
+            StrongWeak(card, b);
+            for (int i = 0, y = 388; i < builds.Count; i++)
+            {
+                int k = i;
+                cards++;
+                if (i == picked) continue;
+                var fold = NewButton(page, "bb-fold", "build-board-build-" + builds[i], () => picked = k);
+                Place(fold, 24, y, 240, 38);
+                y += 46;
+                KeyCap(fold, (i + 1).ToString());
+                HudArt.Text(all[builds[i]].name, "bb-fold__name", fold);
+            }
             var r = BuildBoard.Rules(d);
-            int build = BuildBoard.BuildOf(s, me);
+            land.Way(false, new Vector2(256, 140), new Vector2(390, 122), new Vector2(606, 142), new Vector2(822, 122), new Vector2(970, 136));
+            for (int i = 0; i < 3; i++)
+            {
+                land.Mark(new Vector2(390 + i * 216, i == 1 ? 142 : 122), i == 0 ? StyleTrail.Stop.Now : StyleTrail.Stop.Ahead);
+                var note = At(page, "bb-note", 288 + i * 216, 170, 204, 172);
+                HudArt.Text(i == 0 ? "From the start" : "Town Hall level " + (i == 1 ? r.townTier : r.boomtownTier), "bb-note__head", note);
+                var pair = i == 1 ? b.town : b.boomtown;
+                HudArt.Text(i == 0 ? b.text : "You choose one of two:\n" + pair[0].name + "\nor " + pair[1].name, "bb-note__text", note);
+            }
+            var first = At(page, "bb-note bb-first", 288, 354, 636, 70);
+            HudArt.Text("Build first with it", "bb-note__head", first);
+            var row = HudArt.Box("bb-first__row", first);
+            for (int i = 0; i < b.firstBuild.Count; i++)
+            {
+                KeyCap(row, (i + 1).ToString()).AddToClassList("bb-first__number");
+                HudArt.Text(b.firstBuild[i], "bb-first__text", row);
+            }
+            Decide("Play " + b.name + " this match", 512, 438, 412);
+            var back = NewButton(page, "bb-back", "build-board-back", () => picked = -1);
+            Place(back, 288, 438, 208, 52);
+            HudArt.Text("Back to all three", "bb-back__text", back);
+            KeyCap(back, "Esc");
+        }
+
+        void TwoCards(MatchState s, GameDefs d, int me, BoardBuild b)
+        {
+            int step = choice == BoardChoice.Town ? 0 : 1;
+            var r = BuildBoard.Rules(d);
+            Title("Town Hall level " + (step == 0 ? r.townTier : r.boomtownTier) + ": choose one of two", "Your path goes on. The other one closes. No hurry.");
+            Stops(s, me, b, step + 1);
+            for (int i = 0; i < 2; i++)
+            {
+                var o = (step == 0 ? b.town : b.boomtown)[i];
+                Card(s, d, o, "build-board-option-" + i, 88 + i * 412, 190, 372, 236, 132, o.text).EnableInClassList("bb-card--picked", i == picked);
+            }
+            if (picked >= 0) Decide("Take " + (step == 0 ? b.town : b.boomtown)[picked].name, 274, 440, 412);
+            Plant(30, 440, 50); Plant(892, 432, 44);
+        }
+
+        void OwnPath(MatchState s, GameDefs d, int me, BoardBuild b)
+        {
             int town = BuildBoard.BranchOf(s, me, 0), boom = BuildBoard.BranchOf(s, me, 1);
-            buttonSub.text = choice == BoardChoice.Build ? "Pick one" : choice == BoardChoice.Town || choice == BoardChoice.Boomtown ? "Pick 1 of 2"
-                : choice == BoardChoice.Perk ? "Pick a perk" : build >= 0 ? r.builds[build].name : "";
-            title.text = choice == BoardChoice.Build ? "Pick your play style" : choice == BoardChoice.Town ? TownTech.TierName(d, r.townTier) + ": pick one of two"
-                : choice == BoardChoice.Boomtown ? TownTech.TierName(d, r.boomtownTier) + ": pick one of two" : choice == BoardChoice.Perk ? "Pick a perk" : "Your play style";
-            foreach (var c in columns)
+            Title("Your path: " + b.name, "Yours for the whole match.");
+            int next = town < 0 ? 1 : boom < 0 ? 2 : 3;
+            Stops(s, me, b, next);
+            for (int i = 0; i < next; i++)
             {
-                bool mine = build == c.Build, other = build >= 0 && !mine;
-                c.Box.EnableInClassList("bb-col--chosen", mine);
-                c.Box.EnableInClassList("bb-col--other", other);
-                State(c.Head, build < 0 ? Can.Open : mine ? Can.Chosen : Can.Other, build < 0 ? r.builds[c.Build].firstPick ? "Good first pick" : "Pick" : mine ? "Yours" : "");
-                for (int k = 0; k < 2; k++)
-                {
-                    Branch(c.Town[k], mine, town, k, BuildBoard.CanPickBranch(s, d, me, 0), other);
-                    Branch(c.Boom[k], mine, boom, k, BuildBoard.CanPickBranch(s, d, me, 1), other);
-                }
+                BoardOption o = i == 0 ? b : i == 1 ? b.town[town] : b.boomtown[boom];
+                Card(s, d, o, null, 30 + i * 310, 184, 280, 300, 130, o.text);
             }
-            int count = BuildBoard.PerkCount(s, me), most = BuildBoard.PerkMost(d), missing = r.perkCost - BuildBoard.Points(s, d, me);
-            BuildBoard.NextPointAt(s, d, me, out int counted, out int needed);
-            int left = Mathf.Max(0, needed - counted) + (missing - 1) * r.pointEvery; // buildings until the points pay for one
-            pointsText.text = count >= most ? "Small bonuses. You have all you can own." : "Small bonuses, " + most + " at most. "
-                + (missing <= 0 ? "Pick one now." : "After " + left + " more building" + (left == 1 ? "" : "s") + " you may pick one.");
-            for (int i = 0; i < perks.Length; i++)
+            if (next == 3) return;
+            var r = BuildBoard.Rules(d);
+            var note = At(page, "bb-note", 30 + next * 310, 184, 280, 96);
+            HudArt.Text("Next: Town Hall level " + (next == 1 ? r.townTier : r.boomtownTier), "bb-note__head", note);
+            HudArt.Text("You choose one of two. The Play Style button glows then.", "bb-note__text", note);
+            Plant(140 + next * 310, 400, 60);
+        }
+
+        // The own trail with its three stops, the names of the passed ones over them.
+        void Stops(MatchState s, int me, BoardBuild b, int now)
+        {
+            var at = new[] { new Vector2(170, 132), new Vector2(480, 146), new Vector2(790, 132) };
+            land.Way(true, new Vector2(-10, 146), at[0]);
+            for (int i = 0; i < 2; i++) land.Way(i < now, at[i], new Vector2(325 + i * 310, i == 0 ? 130 : 150), at[i + 1]);
+            for (int i = 0; i < 3; i++) land.Mark(at[i], i < now ? StyleTrail.Stop.Passed : i == now ? StyleTrail.Stop.Now : StyleTrail.Stop.Ahead);
+            if (choice == BoardChoice.None) return; // the cards under the stops say it
+            for (int i = 0; i < now; i++)
+                HudArt.Text(i == 0 ? b.name : b.town[BuildBoard.BranchOf(s, me, 0)].name, "bb-stop bb-stop--under", At(page, "", 70 + i * 310, 158, 200, 22));
+        }
+
+        void Bonus(MatchState s, GameDefs d, int me)
+        {
+            Title("A small bonus", "Your town has grown. Take one of these two, on top of your play style.");
+            var pair = BuildBoard.PerkPair(s, d, me);
+            for (int i = 0; i < pair.Count; i++)
             {
-                if (BuildBoard.HasPerk(s, me, i)) State(perks[i], Can.Chosen, "Yours");
-                else if (BuildBoard.CanPickPerk(s, d, me, i)) State(perks[i], Can.Open, "Pick");
-                else State(perks[i], count >= most ? Can.Other : Can.Locked, ""); // when it opens is on the line above
+                var o = BuildBoard.Rules(d).perks[pair[i]];
+                Card(s, d, o, "build-board-perk-" + pair[i], 16 + i * 262, 74, 250, 172, 92, o.text);
             }
         }
 
-        enum Can { Open, Chosen, Other, Locked }
+        // ---------------- Their parts ----------------
 
-        // One option of a pair: chosen, the other one, open to take now, or locked until the hall's tier.
-        static void Branch(Option o, bool mine, int picked, int k, bool can, bool other)
+        void Title(string title, string under)
         {
-            if (o == null) return;
-            if (other) State(o, Can.Other, "");
-            else if (mine && picked >= 0) State(o, picked == k ? Can.Chosen : Can.Other, picked == k ? "Yours" : "");
-            else if (mine && can) State(o, Can.Open, "Pick");
-            else State(o, Can.Locked, ""); // the heading over the pair says when
+            HudArt.Text(title, "build-board__title", page, "build-board-title");
+            HudArt.Text(under, "build-board__under", page, "build-board-under");
         }
 
-        static void State(Option o, Can can, string tag)
+        // A poster: the picture with the key over it, the name, and the words; without a name it only shows.
+        Button Card(MatchState s, GameDefs d, BoardOption o, string name, float x, float y, float w, float h, float picture, string text)
         {
-            if (o == null) return;
-            o.Box.EnableInClassList("bb-option--open", can == Can.Open);
-            o.Box.EnableInClassList("bb-option--chosen", can == Can.Chosen);
-            o.Box.EnableInClassList("bb-option--other", can == Can.Other);
-            o.Box.EnableInClassList("bb-option--locked", can == Can.Locked);
-            o.On = can == Can.Open; // only what can be taken now takes a click
-            if (o.Tag.text != tag) o.Tag.text = tag;
-            o.Tag.EnableInClassList("hidden", tag.Length == 0);
+            int k = cards;
+            var card = NewButton(page, "bb-card", name, () => { if (name != null) Choose(s, d, k); });
+            Place(card, x, y, w, h);
+            card.EnableInClassList("bb-card--open", name != null);
+            var sky = HudArt.Box("bb-card__sky", card);
+            sky.style.height = picture;
+            sky.style.backgroundImage = new StyleBackground(PortraitStudio.Homeland(PlaceholderModels.RaceOf(runner.HumanPlayer)));
+            var figures = HudArt.Box("bb-card__figures", sky);
+            PortraitStudio.AskGroup(Cast(d, o), runner.HumanPlayer, 2 * (int)w, 2 * (int)picture, t => figures.style.backgroundImage = new StyleBackground(t));
+            if (name != null) { KeyCap(sky, (k + 1).ToString()).AddToClassList("bb-key--corner"); cards++; }
+            var b = o as BoardBuild;
+            if (b != null && choice == BoardChoice.Build) HudArt.Text(b.forWhom + (b.firstPick ? ": fine for a first match" : ""), "bb-card__whom" + (b.firstPick ? " bb-card__whom--easy" : ""), sky);
+            HudArt.Text(o.name, "bb-card__name", card);
+            if (text != null) HudArt.Text(text, "bb-card__text", card);
+            return card;
+        }
+
+        static void StrongWeak(VisualElement card, BoardBuild b)
+        {
+            foreach (var (head, text, cls) in new[] { ("Strong", b.strong, "bb-fact--strong"), ("Weak", b.weak, "bb-fact--weak") })
+            {
+                var row = HudArt.Box("bb-fact " + cls, card);
+                HudArt.Text(head, "bb-fact__head", row);
+                HudArt.Text(text, "bb-fact__text", row);
+            }
+        }
+
+        void Decide(string text, float x, float y, float w)
+        {
+            var go = NewButton(page, "bb-go", "build-board-confirm", Take);
+            Place(go, x, y, w, 52);
+            HudArt.Text(text, "bb-go__text", go);
+            KeyCap(go, "Enter");
+        }
+
+        void Plant(float x, float y, float size) { var p = StyleTrail.Plant(size); Place(p, x, y, size, size); page.Insert(0, p); }
+
+        static Label KeyCap(VisualElement parent, string key) { return HudArt.Text(key, "bb-key", parent); }
+
+        static VisualElement At(VisualElement parent, string cls, float x, float y, float w, float h) { var e = HudArt.Box(cls, parent); Place(e, x, y, w, h); return e; }
+
+        static void Place(VisualElement e, float x, float y, float w, float h)
+        {
+            e.style.position = Position.Absolute;
+            e.style.left = x; e.style.top = y; e.style.width = w; e.style.height = h;
+        }
+
+        static Button NewButton(VisualElement parent, string cls, string name, System.Action click)
+        {
+            var b = new Button(click) { name = name, focusable = false };
+            b.ClearClassList();
+            b.AddToClassList(cls);
+            parent.Add(b);
+            return b;
+        }
+
+        static string Sentence(BoardOption o) { int end = o.text.IndexOf(". "); return end < 0 ? o.text : o.text.Substring(0, end + 1); }
+
+        // Who stands in an option's picture, from what it does: see PortraitStudio.AskGroup for the signs before an id.
+        static string[] Cast(GameDefs d, BoardOption o)
+        {
+            if (o.stationFree) return new[] { "#railstation" };
+            if (o.towerChill > 0) return new[] { "#watchtower" };
+            if (o.mendTicks > 0) return new[] { "#townhall" };
+            if (o.groveMore > 0) return new[] { "deputy", "#grove", "deputy" };
+            if (o.galleryWaitLess + o.galleryTravelLess + o.galleryDaze > 0) return new[] { "deputy", "#gallerymouth", "gunslinger" };
+            if (!string.IsNullOrEmpty(o.hunter)) return new[] { o.hunter, "!marshal" };
+            if (o.strikeTicks + o.chill + o.turnPoints > 0) return new[] { "!gunslinger", "!deputy", "!gunslinger" };
+            if (!string.IsNullOrEmpty(o.escort)) return new[] { "deputy", o.escort, "gunslinger" };
+            if (o.shieldPercent + o.jumpTiles + o.sparkMore + o.marchPercent > 0) return new[] { "deputy", "gunslinger", "deputy" };
+            if (o.seeHeroes || o.heroGold > 0) return new[] { "!marshal" };
+            if (o.towerSightPercent > 0) return new[] { "#watchtower" };
+
+            var cast = new List<string>();
+            void Add(string unit) { if (!string.IsNullOrEmpty(unit) && !cast.Contains(unit) && cast.Count < 3) cast.Add(unit); }
+            void Homes(List<string> ids) { if (ids != null) foreach (var id in ids) { int at = DefIndex.Building(d, id); if (at >= 0) Add(d.buildings[at].unlocksUnit); } }
+            Add(o.faster); Add(o.stampedeUnit); Add(o.roarUnit);
+            Homes(o.early); Homes(o.buildings);
+            if (cast.Count == 0) cast.Add("deputy");
+            while (cast.Count < 3) cast.Add(cast[0]);
+            return cast.ToArray();
         }
     }
 }

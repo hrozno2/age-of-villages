@@ -141,7 +141,7 @@ namespace AgeOfVillages.View.Tests
             BuildBoardHud.SetOpen(true);
             yield return null; yield return null;
             for (int i = 0; i < BuildBoard.Rules(d).builds.Count; i++)
-                Assert.AreEqual(BuildBoard.Offers(s, d, runner.HumanPlayer, i), hud.Root.Q("build-board-col-" + i) != null, BuildBoard.Rules(d).builds[i].name);
+                Assert.AreEqual(BuildBoard.Offers(s, d, runner.HumanPlayer, i), hud.Root.Q("build-board-build-" + i) != null, BuildBoard.Rules(d).builds[i].name);
             yield return Shot(hud.GetComponent<UIDocument>(), "board-orc");
             Assert.LessOrEqual(hud.Root.Q(BuildBoardHud.WindowName).worldBound.yMax, hud.Root.Q("build-dock").worldBound.yMin + 1f, "over the bottom bar");
             BuildBoardHud.SetOpen(false);

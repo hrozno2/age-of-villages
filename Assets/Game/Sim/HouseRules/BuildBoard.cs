@@ -10,6 +10,8 @@ namespace AgeOfVillages.Sim
     //   BuildBoard.On(s, d)                     the board plays in this match (the core game with a board in its data)
     //   BuildBoard.Rules(d)                     the data: .builds (each a BoardBuild with .town and .boomtown pairs), .perks
     //   BuildBoard.Open(s, d, player)           the choice waiting now (BoardChoice.None: nothing; the button glows otherwise)
+    //   BuildBoard.Due(s, d, player)            the same, but the first choice only once the first buildings stand: what glows
+    //   BuildBoard.PerkPair(s, d, player)       the two perks to show when a perk is due
     //   BuildBoard.BuildOf(s, player)           index into Rules(d).builds, or -1 before the pick
     //   BuildBoard.BranchOf(s, player, step)    step 0 at Town, 1 at Boomtown: 0 or 1 (A or B), or -1 while open
     //   BuildBoard.HasPerk(s, player, perk)     index into Rules(d).perks; PerkCount(s, player) of PerkMost(d)
@@ -88,6 +90,9 @@ namespace AgeOfVillages.Sim
         public string race;
         /// <summary>The one build of its people the board recommends to a new player.</summary>
         public bool firstPick;
+        /// <summary>The card's words: how hard it is to play, what it is good and bad at, and three things to build first with it.</summary>
+        public string forWhom, strong, weak;
+        public List<string> firstBuild;
         /// <summary>What the shop sells: a leaning (houseRules.stream.itemLists), or every item by its id (see StreamItems.ListOf).</summary>
         public string itemList;
         public List<string> items;
@@ -104,6 +109,8 @@ namespace AgeOfVillages.Sim
         /// <summary>A point for every pointEvery finished buildings (not these, nor walls); a perk costs perkCost, at most perkMost.</summary>
         public int pointEvery, perkCost, perkMost;
         public List<string> pointSkip;
+        /// <summary>Finished buildings a town has before the board asks a player for the first choice; it may be made sooner.</summary>
+        public int setupBuildings;
         /// <summary>Soldiers in a squad (what escorts go along with), and the hall tiers that open the two pairs.</summary>
         public int squadSize, townTier, boomtownTier;
     }
@@ -219,6 +226,25 @@ namespace AgeOfVillages.Sim
             if (CanPickBranch(s, d, player, 0)) return BoardChoice.Town;
             if (CanPickBranch(s, d, player, 1)) return BoardChoice.Boomtown;
             return PerkCount(s, player) < PerkMost(d) && Points(s, d, player) >= Rules(d).perkCost ? BoardChoice.Perk : BoardChoice.None;
+        }
+
+        /// <summary>The choice to ask a player for now: as <see cref="Open"/>, but the first one only once the first buildings stand.</summary>
+        public static BoardChoice Due(MatchState s, GameDefs d, int player)
+        {
+            var open = Open(s, d, player);
+            return open == BoardChoice.Build && Standing(s, d, player, null) < Rules(d).setupBuildings ? BoardChoice.None : open;
+        }
+
+        /// <summary>The two perks a player is asked to choose from: the next two they do not own, starting at another one for each build.</summary>
+        public static List<int> PerkPair(MatchState s, GameDefs d, int player)
+        {
+            var pair = new List<int>();
+            for (int k = 0, n = Rules(d).perks.Count; k < n && pair.Count < 2; k++)
+            {
+                int perk = (BuildOf(s, player) + k) % n;
+                if (CanPickPerk(s, d, player, perk)) pair.Add(perk);
+            }
+            return pair;
         }
 
         public static bool CanPickBuild(MatchState s, GameDefs d, int player)
@@ -559,9 +585,10 @@ namespace AgeOfVillages.Sim
         }
 
         // The player's finished buildings that count toward points: not houses, walls, the hall or the trails' own towers.
-        static int Counted(MatchState s, GameDefs d, int player)
+        static int Counted(MatchState s, GameDefs d, int player) { return Standing(s, d, player, Rules(d).pointSkip); }
+
+        static int Standing(MatchState s, GameDefs d, int player, List<string> skip)
         {
-            var skip = Rules(d).pointSkip;
             int n = 0;
             foreach (var b in s.Buildings)
             {
@@ -767,6 +794,7 @@ namespace AgeOfVillages.Sim
             {
                 string at = "houseRules.stream.board '" + b.id + "'";
                 if (r.builds.FindAll(x => x.race == b.race && x.firstPick).Count != 1) errors.Add(at + ": one build of each people is its firstPick");
+                if (string.IsNullOrEmpty(b.forWhom) || string.IsNullOrEmpty(b.strong) || string.IsNullOrEmpty(b.weak) || b.firstBuild == null || b.firstBuild.Count != 3) errors.Add(at + ": its card needs forWhom, strong, weak and three firstBuild");
                 if (b.town == null || b.town.Count != 2 || b.boomtown == null || b.boomtown.Count != 2) errors.Add(at + ": two options at Town and two at Boomtown");
                 foreach (var o in new List<BoardOption>(Pair(b)) { b })
                 {
