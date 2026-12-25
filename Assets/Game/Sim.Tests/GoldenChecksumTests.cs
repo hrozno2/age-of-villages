@@ -42,17 +42,19 @@ namespace AgeOfVillages.Sim.Tests
         // stood when this was recorded), so a second Sawtooth row with seed 1 covers that map to the last checkpoint.
         // 2026-12-20: the third column recorded again at 8cbd548 (wells and hand gathering had moved it there before the
         // teams merge); the merge with the teams lane gives the same numbers.
+        // 2026-12-25: every row recorded again: the team calls and the comps left the rules and the checksum. These are
+        // matches of the old game; they now always play with team.badlandsRoster, with no focus bonus and no calls.
         static readonly Golden[] Rows =
         {
-            Row(MapLayout.OneLane, 1367037493208979361UL, 13663327235106149990UL, 18057268017654834232UL, 9000, Winner.None),
-            Row(MapLayout.ThreeLanes, 15250468892629931973UL, 13041561705259483151UL, 9170347733110945936UL, 9000, Winner.None),
-            Row(MapLayout.Badlands, 2221486510656673364UL, 6247734662927914121UL, 8242624227556939765UL, 9000, Winner.None), // feature-mix: re-recorded (hand-gather: bot hall and wall saving and the Freight Depot; gorge-fix: a lone hero barely hurts towers; land: haulers that no longer freeze, used-up sites keep 15%; cheaper capstones, outposts add 35%)
-            Row(MapLayout.Splitwater, 14113428383327139037UL, 16594853730257788546UL, 17956423192126982788UL, 9000, Winner.None), // feature-mix: re-recorded (as Badlands)
-            Row(MapLayout.SawtoothGorge, 17593920526692765771UL, 15901836587027830478UL, 13166249160276726602UL, 9000, Winner.None), // feature-mix: re-recorded (as Badlands; gorge-fix: nobody wins by 1294 any more)
-            Row(MapLayout.BitterFlats, 6599692755511450576UL, 11250648347367415937UL, 2213407729435230834UL, 9000, Winner.None), // feature-mix: re-recorded (as Badlands)
-            Row(MapLayout.CrownMesa, 14447982410535778418UL, 5091122469853225282UL, 11289863106373251774UL, 9000, Winner.None), // feature-mix: re-recorded (as Badlands)
-            Row(MapLayout.SawtoothGorge, 5130393005105436414UL, 10548669491538259793UL, 12062175855258843630UL, 9000, Winner.None, seed: 1), // feature-mix: re-recorded (as Badlands)
-            Row(MapLayout.Badlands, 2257199159910290660UL, 17624005943036947293UL, 17061992801009720367UL, 9000, Winner.None, new[] { "orc", "glacian" }, "dust"), // feature-mix: re-recorded (as Badlands)
+            Row(MapLayout.OneLane, 9800187942678730945UL, 185921137869947462UL, 12887532557596920248UL, 9000, Winner.None),
+            Row(MapLayout.ThreeLanes, 10211316373020742373UL, 10050763942164271983UL, 14936200932276124272UL, 9000, Winner.None),
+            Row(MapLayout.Badlands, 488167895591691666UL, 15714950260214239772UL, 14942899787645876109UL, 9000, Winner.None),
+            Row(MapLayout.Splitwater, 1320344797375760422UL, 16476385185492662585UL, 14844170248739652635UL, 9000, Winner.None),
+            Row(MapLayout.SawtoothGorge, 11323240129711182911UL, 10974388436199063206UL, 14404656458857689338UL, 9000, Winner.None),
+            Row(MapLayout.BitterFlats, 9019154705324215804UL, 375084226092938748UL, 7853439566206452781UL, 9000, Winner.None),
+            Row(MapLayout.CrownMesa, 1729537399276125762UL, 3612439542747796374UL, 10936815757683812203UL, 9000, Winner.None),
+            Row(MapLayout.SawtoothGorge, 11282610515609588442UL, 2935714345323997196UL, 17387777640273037713UL, 9000, Winner.None, seed: 1),
+            Row(MapLayout.Badlands, 8849667506763877089UL, 17623226203082973636UL, 12491954623175678094UL, 9000, Winner.None, new[] { "orc", "glacian" }, "dust"),
         };
 
         [Test] public void EveryTwoSideLayoutKeepsItsChecksum()
