@@ -409,7 +409,7 @@ namespace AgeOfVillages.View.Tests
         }
 
         [UnityTest, Timeout(500000)]
-        public IEnumerator ATrailButtonSaysWhoGoesAndTheLastStepIsAllIsWell()
+        public IEnumerator ATrailButtonSaysWhoGoesAndNoChoiceWaitsUnsaid()
         {
             yield return CoreHudTest.StartCoreGame();
             var runner = Object.FindAnyObjectByType<MatchRunner>();
@@ -467,7 +467,7 @@ namespace AgeOfVillages.View.Tests
             Assert.IsFalse(new GuideHud().Pushed(s, d, me, 8), "all go down the middle already");
             StreamBoard.SetOpen(false);
 
-            // Nothing left to do: the row says so.
+            // Nothing left to do but the choice this grown town has open: the row names it.
             s.Tech.Players[me].HallTier = TownTech.MaxTier(d); // direct test writes: a grown town without gold, with wood for its Generator and room for people and soldiers
             p.Population = p.PopulationCap - 5;
             s.HouseRules.AllWait[me] = 600;
@@ -477,10 +477,10 @@ namespace AgeOfVillages.View.Tests
             p.Gold = 0;
             Assert.AreEqual(StepKind.None, StreamStep.For(s, d, me).Kind, StreamStep.For(s, d, me).Text);
             var step = root.Q<Label>("next-step-text");
-            Assert.AreEqual("All is well.", step.text);
+            Assert.AreEqual("A choice is waiting for you.", step.text);
             Assert.IsTrue(HudOverlapTest.Shown(step));
             var press = root.Q<Button>("next-step-do");
-            Assert.IsFalse(HudOverlapTest.Shown(press), "nothing to press");
+            Assert.AreEqual("Play Style", press.text);
             yield return Shot(doc, "goal");
 
             // The next step's longest lines (StreamStep), each with its own button: the box keeps its height.
