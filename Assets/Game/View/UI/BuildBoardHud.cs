@@ -221,12 +221,12 @@ namespace AgeOfVillages.View
             for (int i = 0; i < 3; i++)
             {
                 land.Mark(new Vector2(390 + i * 216, i == 1 ? 142 : 122), i == 0 ? StyleTrail.Stop.Now : StyleTrail.Stop.Ahead);
-                var note = At(page, "bb-note", 288 + i * 216, 170, 204, 172);
+                var note = At(page, "bb-note", 288 + i * 216, 170, 204, 188);
                 HudArt.Text(i == 0 ? "From the start" : "Town Hall level " + (i == 1 ? r.townTier : r.boomtownTier), "bb-note__head", note);
                 var pair = i == 1 ? b.town : b.boomtown;
                 HudArt.Text(i == 0 ? b.text : "You choose one of two:\n" + pair[0].name + "\nor " + pair[1].name, "bb-note__text", note);
             }
-            var first = At(page, "bb-note bb-first", 288, 354, 636, 70);
+            var first = At(page, "bb-note bb-first", 288, 366, 636, 64);
             HudArt.Text("Build first with it", "bb-note__head", first);
             var row = HudArt.Box("bb-first__row", first);
             for (int i = 0; i < b.firstBuild.Count; i++)
@@ -234,9 +234,9 @@ namespace AgeOfVillages.View
                 KeyCap(row, (i + 1).ToString()).AddToClassList("bb-first__number");
                 HudArt.Text(b.firstBuild[i], "bb-first__text", row);
             }
-            Decide("Play " + b.name + " this match", 512, 438, 412);
+            Decide("Play " + b.name + " this match", 512, 440, 412);
             var back = NewButton(page, "bb-back", "build-board-back", () => picked = -1);
-            Place(back, 288, 438, 208, 52);
+            Place(back, 288, 440, 208, 52);
             HudArt.Text("Back to all three", "bb-back__text", back);
             KeyCap(back, "Esc");
         }
