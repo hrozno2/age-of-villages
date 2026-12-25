@@ -231,7 +231,7 @@ namespace AgeOfVillages.View.Cine
             if (replay != null && m != seenMatch)
             {
                 replay.Reset();
-                showSerial = 0; showClip = -1;
+                showSerial = 0; showClip = -1; hallFell = false;
                 // A loaded match that is already over has no recording of its end.
                 ended = m != null && m.State.Winner != Winner.None;
             }
@@ -460,6 +460,9 @@ namespace AgeOfVillages.View.Cine
             BeginTokens(runner.Seed);
             MatchTokens(m);
             ResultTokens(m);
+            var hall = Hall(m.State, ctxLoser);
+            clearYaw = CineStage.ClearYaw(m.State, m.Defs, hall, Hall(m.State, 1 - ctxLoser));
+            if (hallFell && buildings != null) buildings.StandInHall(ctxLoser).Collapse(effects); // long rubble by now: it falls once more
             return Play("outro", null);
         }
 

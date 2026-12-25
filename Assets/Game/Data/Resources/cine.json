@@ -152,14 +152,14 @@
         "card": { "kicker": "{sideB}", "title": "{heroB}", "style": "name", "at": 0.25 } },
 
       { "dur": 1.5, "cut": true, "ease": "linear", "hold": true, "fx": "silence",
-        "from": { "at": "pair", "dist": 7, "sep": 0.85, "maxDist": 28, "pitch": 34, "yawMode": "side", "yaw": 180, "fov": 24, "oy": 0.6 },
-        "to":   { "at": "pair", "dist": 7, "sep": 0.85, "maxDist": 28, "pitch": 34, "yawMode": "side", "yaw": 180, "fov": 24, "oy": 0.6 } },
+        "from": { "at": "pair", "dist": 8, "sep": 0.85, "maxDist": 28, "pitch": 34, "yawMode": "side", "yaw": 0, "fov": 24, "oy": 0.6 },
+        "to":   { "at": "pair", "dist": 8, "sep": 0.85, "maxDist": 28, "pitch": 34, "yawMode": "side", "yaw": 0, "fov": 24, "oy": 0.6 } },
       { "dur": 1.6, "cut": false, "ease": "inout", "slow": 0.35,
-        "from": { "at": "pair", "dist": 7, "sep": 0.85, "maxDist": 28, "pitch": 34, "yawMode": "side", "yaw": 180, "fov": 24, "oy": 0.6 },
-        "to":   { "at": "pair", "dist": 5, "sep": 0.85, "maxDist": 26, "pitch": 26, "yawMode": "side", "yaw": 176, "fov": 24, "oy": 0.6 } },
+        "from": { "at": "pair", "dist": 8, "sep": 0.85, "maxDist": 28, "pitch": 34, "yawMode": "side", "yaw": 0, "fov": 24, "oy": 0.6 },
+        "to":   { "at": "pair", "dist": 7, "sep": 0.85, "maxDist": 26, "pitch": 28, "yawMode": "side", "yaw": 4, "fov": 24, "oy": 0.6 } },
       { "dur": 3.6, "cut": false, "ease": "inout",
-        "from": { "at": "pair", "dist": 5, "sep": 0.85, "maxDist": 26, "pitch": 26, "yawMode": "side", "yaw": 176, "fov": 24, "oy": 0.6 },
-        "to":   { "at": "pair", "dist": 9, "sep": 0.85, "maxDist": 28, "pitch": 32, "yawMode": "side", "yaw": 160, "fov": 28, "oy": 0.6 },
+        "from": { "at": "pair", "dist": 7, "sep": 0.85, "maxDist": 26, "pitch": 28, "yawMode": "side", "yaw": 4, "fov": 24, "oy": 0.6 },
+        "to":   { "at": "pair", "dist": 9, "sep": 0.85, "maxDist": 28, "pitch": 32, "yawMode": "side", "yaw": 16, "fov": 28, "oy": 0.6 },
         "card": { "title": "{duelEnd}", "style": "line", "at": 0.5 } }
     ] },
 
@@ -207,11 +207,11 @@
 
     { "id": "outro", "pause": false, "shots": [
       { "dur": 3.2, "cut": true, "ease": "linear", "slow": 0.28, "fx": "shake",
-        "from": { "at": "loserHall", "dist": 13, "pitch": 12, "yawMode": "view", "yaw": 205, "fov": 34, "oy": 1.4 },
-        "to":   { "at": "loserHall", "dist": 12, "pitch": 14, "yawMode": "view", "yaw": 180, "fov": 34, "oy": 1.2 } },
+        "from": { "at": "loserHall", "dist": 20, "pitch": 30, "yawMode": "clear", "yaw": -8, "fov": 34, "oy": 1.4 },
+        "to":   { "at": "loserHall", "dist": 18, "pitch": 30, "yawMode": "clear", "yaw": 0, "fov": 34, "oy": 1.2 } },
       { "dur": 4.6, "cut": false, "ease": "inout", "slow": 0.6,
-        "from": { "at": "loserHall", "dist": 14, "pitch": 16, "yawMode": "view", "yaw": 178, "fov": 34, "oy": 1.2 },
-        "to":   { "at": "loserHall", "dist": 46, "pitch": 40, "yawMode": "view", "yaw": 180, "fov": 40 },
+        "from": { "at": "loserHall", "dist": 18, "pitch": 30, "yawMode": "clear", "yaw": 0, "fov": 34, "oy": 1.2 },
+        "to":   { "at": "loserHall", "dist": 46, "pitch": 40, "yawMode": "clear", "yaw": 4, "fov": 40 },
         "card": { "title": "{result}", "sub": "{resultLine}", "style": "title", "at": 1.2 } }
     ] },
 

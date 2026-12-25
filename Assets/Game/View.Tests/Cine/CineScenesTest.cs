@@ -763,6 +763,12 @@ namespace AgeOfVillages.View.Tests
             // The same moment with nothing recorded: the staged scene.
             alert.Clip = -1; alert.ClipSerial = 0;
             yield return PlayThrough(d, "alert", () => d.PlayAlert(alert));
+            // The attackers stand at the hall, on the trail's side, and fight there for three seconds (direct writes).
+            var gate = WorldSpace.TileCenter(s.Map.TownHalls[1 - runner.HumanPlayer]) + new Vector3(-2f, 0f, -2f);
+            int placed = 0;
+            foreach (var u in s.Units)
+                if (u.Owner == runner.HumanPlayer && placed < 14) { u.Pos = new Vec2i((int)((gate.x - placed % 4) * Geo.Tile), (int)((gate.z - placed / 4) * Geo.Tile)); placed++; }
+            yield return SimWait.Ticks(runner, 30);
             int hall = s.Occupancy.BuildingAt(s.Map.TownHalls[1 - runner.HumanPlayer]);
             foreach (var bld in s.Buildings) if (bld.Id == hall) bld.Hp = 0;
             for (int i = 0; i < 300 && !d.HasShowdown; i++) yield return null;
