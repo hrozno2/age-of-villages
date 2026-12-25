@@ -66,9 +66,9 @@ namespace AgeOfVillages.View
 
         /// <summary>
         /// A shop's false front from x0 to x1, looking south: corner posts, boards round a doorway and its windows, the props
-        /// that keep it up from behind, and the faded sign. One sign in five still hangs over the door; it is the only solid
-        /// band above the belt. The others have come down into the street, or lean at the wall's foot where something stands
-        /// in the way, and hide nobody.
+        /// that keep it up from behind, and the faded sign. One sign in five still hangs over the door, and every one with
+        /// goods standing before it; it is the only solid band above the belt. The others lean at the wall's foot or lie in
+        /// the street, and hide nobody.
         /// </summary>
         public static void FalseFront(MeshKit k, float x0, float x1, Vector3 at, string word, bool inTheWay, Swatch paint, int seed)
         {
@@ -92,12 +92,12 @@ namespace AgeOfVillages.View
             }
             k.Beam(P(x0 + 0.05f, lintel), P(x1 - 0.05f, lintel), 0.06f, post);
             float fate = Gh(seed, 7), askew = (Gh(seed, 8) - 0.5f) * 16f;
-            if (fate < 0.2f) OldSign(k, P(mid, lintel - 0.03f, -0.06f), Quaternion.Euler(0f, 0f, askew * 0.6f), Mathf.Min(w * 0.82f, 1.7f), word);
+            bool hangs = inTheWay || fate < 0.2f, leans = fate < 0.45f;
+            if (hangs) OldSign(k, P(mid, lintel - 0.03f, -0.06f), Quaternion.Euler(0f, 0f, askew * 0.6f), Mathf.Min(w * 0.82f, 1.7f), word);
             k.Beam(P(x0 - 0.04f, high - 0.17f), P(Mathf.Lerp(x0, x1, 0.55f + 0.5f * Gh(seed, 9)), high - 0.17f), 0.06f, Swatch.Weathered);
             foreach (float x in new[] { x0 + 0.12f, x1 - 0.12f }) k.Beam(P(x, high - 0.1f, 0.04f), P(x, 0.03f, 0.95f), 0.05f, Swatch.Weathered);
             k.Pop();
-            bool leans = inTheWay || fate < 0.45f;
-            if (fate >= 0.2f) OldSign(k, P(mid, 0.07f, leans ? -0.3f : -0.56f), Quaternion.Euler(leans ? 46f : 88f, askew, 0f), Mathf.Min(w * 0.88f, 2.1f), word);
+            if (!hangs) OldSign(k, P(mid, 0.07f, leans ? -0.3f : -0.56f), Quaternion.Euler(leans ? 46f : 88f, askew, 0f), Mathf.Min(w * 0.88f, 2.1f), word);
             OldDoor(k, P(door, 0.08f, 0.2f), P(door + (Gh(seed, 10) - 0.5f) * 0.5f, 0.12f, 1.25f), Vector3.right * half * 0.85f, seed); // fallen in
             if (GraphicsQuality.Low) return;
             // What is left of the boardwalk before it.

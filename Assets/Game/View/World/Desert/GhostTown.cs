@@ -242,11 +242,10 @@ namespace AgeOfVillages.View
                 while (Has(end, z0)) end++;
                 if (end - x > to - from) { from = x; to = end; }
             }
-            // What the wind has blown up in the doorway and against the wall.
+            // What the wind has blown up in the doorway.
             var biome = MapLook.Of(map).Biome;
-            var dust = biome == MapBiome.Salt ? Swatch.AllyBone : biome == MapBiome.Snow ? Swatch.Snow : biome == MapBiome.Ash ? Swatch.RockDark : Swatch.Dirt;
+            var dust = biome == MapBiome.Snow ? Swatch.Snow : biome == MapBiome.Ash ? Swatch.RockDark : Swatch.Dirt;
             PlaceholderModels.DustDrift(k, P((from + to) * 0.5f, 0f, z0 + 0.1f), R(5) * 40f - 20f, 0.9f, 0.6f, dust, seed);
-            PlaceholderModels.DustDrift(k, P(x1 + 0.05f, 0f, z1 - 0.7f), 90f, 1.3f, 0.5f, dust, seed + 1);
             bool inTheWay = false;
             for (int x = from; x < to; x++) inTheWay |= Ruin(map, x, z0 - 1);
             if (h.Kind == Kind.Shop) PlaceholderModels.FalseFront(k, from, to, P(0f, 0f, z0 + 0.05f), h.Word, inTheWay, paint, seed);
