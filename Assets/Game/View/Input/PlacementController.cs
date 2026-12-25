@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using AgeOfVillages.Sim;
 using UnityEngine;
@@ -48,6 +49,8 @@ namespace AgeOfVillages.View
         /// <summary>The core game: the good neighbours the ghost would have here, and what every spot would give.</summary>
         public List<NeighbourLink> Links { get; private set; } = new List<NeighbourLink>();
         public readonly StreamNeighbours.Sites Sites = new StreamNeighbours.Sites();
+        /// <summary>Ancient Elves: the buildings the ghost would link with here.</summary>
+        public List<Building> GridLinks { get; private set; } = new List<Building>();
         bool hasFriends;
 
         /// <summary>Changes whenever Active, Def, Origin, Result, Preview or Links changes, so the HUD rebuilds its text only then.</summary>
@@ -192,6 +195,7 @@ namespace AgeOfVillages.View
             HasSpot = false;
             preview.Clear();
             Links.Clear();
+            GridLinks.Clear();
             ground.Begin();
             ground.End();
             overlay.HidePowerArea();
@@ -384,7 +388,9 @@ namespace AgeOfVillages.View
                 GhostTop = center + Vector3.up * (ghostModel.Height + 0.6f);
                 if (bd.powerRadius > 0) overlay.ShowPowerArea(Origin, bd.width, bd.height, bd.powerRadius);
                 if (reachRadius > 0) overlay.ShowReachArea(Origin, bd.width, bd.height, reachRadius);
-                if (bd.towerRange > 0 && bd.towerDamage > 0) overlay.ShowRangeRing(Origin, bd.width, bd.height, bd.towerRange); else overlay.HideRangeRing();
+                if (bd.towerRange > 0 && bd.towerDamage > 0) overlay.ShowRangeRing(Origin, bd.width, bd.height, bd.towerRange);
+                else if (StreamElves.IsGrove(m.Defs, def)) overlay.ShowRangeRing(new TilePos(Origin.X + bd.width / 2, Origin.Y + bd.height / 2), 0, 0, StreamElves.Rules(m.Defs).healReach, true); // as far as it heals, from its middle
+                else overlay.HideRangeRing();
             }
             else
             {
@@ -415,12 +421,18 @@ namespace AgeOfVillages.View
             var links = new List<NeighbourLink>();
             Sites.Prepare(s, m.Defs, runner.HumanPlayer, def);
             Sites.At(origin.X, origin.Y, links);
+            var grid = result == PlacementResult.Ok ? StreamAncients.LinksAt(s, m.Defs, runner.HumanPlayer, def, origin) : new List<Building>();
             evaluatedTick = s.Tick;
             evaluated = true;
             string note = NoteFor(s, m.Defs, result, origin);
-            if (hasFriends && result == PlacementResult.Ok) note += (note.Length > 0 ? "\n" : "") + NeighbourText.Spot(m.Defs, links);
+            if (result == PlacementResult.Ok)
+            {
+                string own = StreamElves.IsGrove(m.Defs, def) ? "Your soldiers heal inside the ring" : NeighbourText.Grid(s, m.Defs, runner.HumanPlayer, def, grid.Count); // the people's own mechanic
+                note = NeighbourText.Join(note, links.Count > 0 || (hasFriends && own.Length == 0) ? NeighbourText.Spot(m.Defs, links) : "", own);
+            }
             if (!moved && result == Result && note == Note && SamePreview(next, preview)) return;
             Links = links;
+            GridLinks = grid;
             bool recolour = moved || result != Result;
             Note = note;
             Origin = origin;
@@ -573,6 +585,35 @@ namespace AgeOfVillages.View
             return r;
         }
 
+        // The strips by the trails where a Grove may stand: every tile it would cover on a spot the rules allow. The whole
+        // map takes too long for one frame, so it is asked for 3 ms a frame and shown when it is done.
+        IEnumerator GroveGround(Match m, BuildingDef bd)
+        {
+            const double Slice = 0.003;
+            int grove = def;
+            var tiles = new HashSet<TilePos>();
+            double until = Time.realtimeSinceStartupAsDouble + Slice;
+            for (int y = 0; y < m.State.Map.Height; y++)
+            {
+                for (int x = 0; x < m.State.Map.Width; x++)
+                {
+                    var at = new TilePos(x, y);
+                    if (StreamElves.CheckPlace(m.State, m.Defs, runner.HumanPlayer, grove, at) != PlacementResult.Ok) continue; // the quick look first
+                    var r = Placement.Validate(m.State, m.Defs, runner.HumanPlayer, grove, at);
+                    if (r != PlacementResult.Ok && r != PlacementResult.CannotAfford) continue;
+                    for (int j = 0; j < bd.height; j++) for (int i = 0; i < bd.width; i++) tiles.Add(new TilePos(x + i, y + j));
+                }
+                if (Time.realtimeSinceStartupAsDouble < until) continue;
+                yield return null;
+                if (def != grove) yield break; // put away meanwhile
+                until = Time.realtimeSinceStartupAsDouble + Slice;
+            }
+            var fill = (Color32)new Color(Palette.NeededGround.r, Palette.NeededGround.g, Palette.NeededGround.b, 0.3f);
+            ground.Begin();
+            foreach (var t in tiles) ground.Quad(new Vector3(t.X, 0.045f, t.Y), new Vector3(t.X, 0.045f, t.Y + 1), new Vector3(t.X + 1, 0.045f, t.Y + 1), new Vector3(t.X + 1, 0.045f, t.Y), fill);
+            ground.End();
+        }
+
         // Tints every tile of the needed terrain inside the human's build zone.
         void HighlightNeededGround(Match m, BuildingDef bd)
         {
@@ -598,6 +639,7 @@ namespace AgeOfVillages.View
                     }
             }
             ground.End();
+            if (StreamElves.IsGrove(m.Defs, def)) StartCoroutine(GroveGround(m, bd));
         }
 
         GameObject suggestion;

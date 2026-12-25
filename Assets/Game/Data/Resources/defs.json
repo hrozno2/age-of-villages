@@ -2815,7 +2815,7 @@
   },
   "races": {
     "races": [
-      { "id": "human", "name": "Humans", "blurb": "The people of the Age of Humanity. They crossed to Kade in the greatest numbers and build the way they always have.", "traitName": "Settlers", "traitText": "No change: the measure the others are set against.", "buildingHpPercent": 0, "fighterHpPercent": 0, "heroXpPercent": 0, "heroNames": [] },
+      { "id": "human", "tip": "Put a House against your Sheriff's Office: while enemies are in town, it sends out Deputies.", "name": "Humans", "blurb": "The people of the Age of Humanity. They crossed to Kade in the greatest numbers and build the way they always have.", "traitName": "Settlers", "traitText": "No change: the measure the others are set against.", "buildingHpPercent": 0, "fighterHpPercent": 0, "heroXpPercent": 0, "heroNames": [] },
       { "id": "elf", "tip": "Plant Groves by the trails (Defence tab): your soldiers heal beside them.", "name": "Elves", "blurb": "Survivors of the fallen Elvenkin. Few are left, and each remembers more than a town of humans.", "traitName": "Long Memory", "traitText": "Heroes earn 8% more experience.", "buildingHpPercent": 0, "fighterHpPercent": 0, "heroXpPercent": 8, "heroNames": [] },
       { "id": "orc", "tip": "Fight: every blow fills the Ruckus. When it is full, your buildings send soldiers twice as fast.", "name": "Orcs", "blurb": "The orcs of Bomyardia's dry south, gunhands whose pistols throw a fist instead of a bullet. The frontier suits them.", "traitName": "Thick Hide", "traitText": "The fighters the town sends out have 4% more health.", "buildingHpPercent": 0, "fighterHpPercent": 4, "heroXpPercent": 0, "heroNames": [] },
       { "id": "glacian", "tip": "Open a gallery on one trail: its soldiers go under the ice and come up near the enemy. Guard the mouth.", "name": "Glacians", "blurb": "An ancient ice folk, once called ice dwarves, who slept under the snow through the whole Age of Humanity. They do not seek war, and they have never lost one.", "traitName": "Built to Last", "traitText": "Buildings have 10% more health.", "buildingHpPercent": 10, "fighterHpPercent": 0, "heroXpPercent": 0, "heroNames": [] },
@@ -2978,8 +2978,8 @@
         {"id": "repaircrews", "name": "Repair Crews", "building": "university", "school": "", "unit": "", "stat": "repair", "percent": 40, "costWood": 120, "costGold": 100, "ticks": 450, "needsLevel": 1, "after": "", "text": "Tower repairs mend 40% more; wall repairs cost 40% less"}
       ],
       "kinds": [
-        {"unit": "deputy", "school": "body", "everyTicks": 0, "help": "", "flies": false, "heroes": ["tank"], "text": "Defender: tough, holds the trail. Helps your tank.", "look": ""},
-        {"unit": "gunslinger", "school": "body", "everyTicks": 0, "help": "", "flies": false, "heroes": ["carry", "siege"], "text": "Damage from afar: beats defenders and shoots down airships. Helps your shooter.", "look": ""},
+        {"unit": "deputy", "school": "body", "everyTicks": 0, "help": "", "flies": false, "heroes": ["tank"], "text": "Tough: holds the trail. Helps your tank.", "look": ""},
+        {"unit": "gunslinger", "school": "body", "everyTicks": 0, "help": "", "flies": false, "heroes": ["carry", "siege"], "text": "Damage from afar: beats Deputies and shoots down airships. Helps your shooter.", "look": ""},
         {"unit": "rider", "school": "body", "everyTicks": 0, "help": "", "flies": false, "heroes": ["roamer", "diver"], "text": "Fast: goes for shooters and healers first. Helps your rider.", "look": ""},
         {"unit": "sparker", "school": "magic", "everyTicks": 0, "help": "", "flies": false, "heroes": ["mage"], "text": "Magic that hits a whole group. Helps your mage.", "look": ""},
         {"unit": "medic", "school": "help", "everyTicks": 45, "help": "heal", "flies": false, "heroes": ["support", "healer"], "text": "Healer: mends the most hurt friend beside it. Helps your healer.", "look": "chapel", "soldier": {"id": "medic", "name": "Medic", "hp": 90, "damage": 20, "range": 3500, "cooldownTicks": 10, "speed": 115, "splashRadius": 0, "costFood": 0, "costGold": 0, "targeting": "Nearest", "preferredRow": "Back", "traits": []}, "building": {"id": "church", "name": "Church", "category": "Support", "width": 2, "height": 2, "costWood": 90, "costGold": 90, "buildTicks": 150, "hp": 600, "workers": 1, "housing": 0, "requiresTerrain": "", "produces": "", "outputPerMinute": 0, "woodBurnPerMinute": 0, "powerRadius": 0, "growthPoints": 0, "unlocksUnit": "medic", "isIndustry": false, "requiresPower": false, "hallTier": 1, "towerRange": 0, "towerDamage": 0, "towerCooldownTicks": 0, "modifiers": []}},
@@ -3214,7 +3214,7 @@
             "itemList": "speed",
             "town": [
               {"id": "stampede", "name": "Stampede", "text": "Every 2 minutes a pack of riders charges down the busiest trail.", "stampedeTicks": 1200, "stampedeCount": 8, "stampedeUnit": "rider"},
-              {"id": "posse", "name": "Posse", "text": "Riders go for enemy heroes first, and every enemy hero that falls pays the town.", "hunter": "rider", "heroGold": 60}
+              {"id": "posse", "name": "Posse", "text": "Riders go for enemy heroes first, and every enemy hero that falls pays the town 60 gold.", "hunter": "rider", "heroGold": 60}
             ],
             "boomtown": [
               {"id": "hawkeyes", "name": "Hawk Eyes", "text": "A hawker, who sees far, walks with every squad.", "escort": "hawker", "escortEvery": 1},
@@ -3273,7 +3273,7 @@
             ],
             "boomtown": [
               {"id": "leafhealers", "name": "Leaf Healers", "text": "A medic walks with every squad.", "escort": "medic", "escortEvery": 1},
-              {"id": "livingwalls", "name": "Living Walls", "text": "Your buildings, towers and Groves slowly repair themselves.", "mendTicks": 50, "mendPercent": 2}
+              {"id": "livingwalls", "name": "Living Walls", "text": "Your buildings, towers and Groves repair 2% of their health every 5 seconds.", "mendTicks": 50, "mendPercent": 2}
             ]},
           {"id": "longshot", "race": "elf", "name": "Sharpshooters", "text": "Opens the Rifle Lodge: long rifles shoot from very far. Also opens the Cartridge Works. Your heroes hit harder.", "look": "silverleaf", "card": "gunpowder",
             "buildings": ["riflelodge", "cartridgeworks"], "early": ["riflelodge"],
@@ -3335,8 +3335,8 @@
             ]},
           {"id": "brightgrid", "firstPick": true, "name": "Shielded Soldiers", "race": "ancient_elf", "text": "Soldiers from a linked building carry a shield worth a quarter of their health. Opens medics and iron wagons. Your heroes last longer.", "look": "glassgrid", "card": "grit", "itemList": "guard", "buildings": ["church", "wagonworks"], "early": ["wagonworks"], "shieldPercent": 25,
             "town": [
-              {"id": "livingcopper", "name": "Living Copper", "text": "Your buildings slowly repair themselves.", "mendTicks": 50, "mendPercent": 2},
-              {"id": "mirrorguard", "name": "Mirror Guard", "text": "Defenders come almost twice as often.", "faster": "deputy", "fasterPercent": 55}
+              {"id": "livingcopper", "name": "Living Copper", "text": "Your buildings repair 2% of their health every 5 seconds.", "mendTicks": 50, "mendPercent": 2},
+              {"id": "mirrorguard", "name": "Mirror Guard", "text": "Deputies come almost twice as often.", "faster": "deputy", "fasterPercent": 55}
             ],
             "boomtown": [
               {"id": "glasscarriage", "name": "Glass Carriage", "text": "An iron wagon rides with every other squad.", "escort": "ironwagon", "escortEvery": 2},
@@ -3381,9 +3381,9 @@
         ],
         "perks": [
           {"id": "belltower", "name": "Bigger Squads", "text": "One more soldier in every squad.", "extraSoldier": true},
-          {"id": "bountyboard", "name": "Gold for Hero Kills", "text": "Every enemy hero that falls pays the town 100 gold.", "heroGold": 100},
+          {"id": "bountyboard", "name": "Gold for Hero Kills", "text": "Every enemy hero that falls pays the town 100 more gold.", "heroGold": 100},
           {"id": "wantedposters", "name": "See Enemy Heroes", "text": "Enemy heroes show on your map.", "seeHeroes": true},
-          {"id": "watertower", "name": "Self-Repair", "text": "Your buildings slowly repair themselves.", "mendTicks": 50, "mendPercent": 1},
+          {"id": "watertower", "name": "Self-Repair", "text": "Your buildings repair 1% of their health every 5 seconds.", "mendTicks": 50, "mendPercent": 1},
           {"id": "lookout", "name": "Towers See Further", "text": "Your towers see 50% further.", "towerSightPercent": 50}
         ]
       },
@@ -3393,7 +3393,7 @@
           "without": ["stable"],
           "openTicks": 900, "waitTicks": 600, "travelTicks": 150, "warnTicks": 40, "dazeTicks": 20, "stopTiles": 20, "breakReach": 5000},
         "grid": {
-          "race": "ancient_elf", "name": "The Grid", "cardText": "Buildings side by side link. A soldier carries a spark for each link of its building, and a spark makes one hit jump to a second enemy.",
+          "race": "ancient_elf", "name": "The Grid", "cardText": "Buildings side by side link (not Houses, walls or trail towers). Each link gives a building's soldiers a spark, up to 3: one hit that jumps to a second enemy.",
           "gapTiles": 1, "sparkMost": 3, "sparkReach": 3000, "sparkPercent": 40},
         "chillTicks": 30, "chillPercent": 50,
         "covens": {
@@ -3402,8 +3402,8 @@
           "bargains": [
             {"id": "purse", "name": "The Heavy Purse", "now": "300 gold.", "later": "In 3 minutes the town pays back 400, or all it has.", "gold": 300, "laterTicks": 1800, "goldBack": 400},
             {"id": "boots", "name": "Borrowed Boots", "now": "12 gunslingers charge down the busiest trail.", "later": "In 1 minute your soldier buildings send nobody for 20 seconds.", "soldiers": 12, "soldier": "gunslinger", "laterTicks": 600, "idleTicks": 200},
-            {"id": "redmoon", "name": "Red Moon", "now": "For 1 minute your soldiers hit half again as hard.", "later": "Then every soldier you have loses 40% of its health.", "damagePercent": 50, "laterTicks": 600, "hurtPercent": 40},
-            {"id": "quickmarch", "name": "Quick March", "now": "For 1 minute your soldier buildings send twice as fast.", "later": "Then they send nobody for 30 seconds.", "waitPercent": 50, "laterTicks": 600, "idleTicks": 300},
+            {"id": "redmoon", "name": "Red Moon", "now": "For 1 minute your soldiers hit half again as hard.", "later": "Then every soldier you have loses 40% of its health.", "foe": "For 1 minute their soldiers hit half again as hard. Then each loses 40% of its health.", "damagePercent": 50, "laterTicks": 600, "hurtPercent": 40},
+            {"id": "quickmarch", "name": "Quick March", "now": "For 1 minute your soldier buildings send twice as fast.", "later": "Then they send nobody for 30 seconds.", "foe": "For 1 minute their soldiers come twice as fast. Then none come for 30 seconds.", "waitPercent": 50, "laterTicks": 600, "idleTicks": 300},
             {"id": "blackharvest", "name": "Black Harvest", "now": "10 riders charge down the busiest trail.", "later": "In 1 minute the town pays 150 gold, or all it has.", "soldiers": 10, "soldier": "rider", "laterTicks": 600, "goldBack": 150}
           ]}
       },
