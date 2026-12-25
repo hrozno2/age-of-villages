@@ -147,7 +147,7 @@ namespace AgeOfVillages.View.Tests
 
         static Unit Field(MatchState s, GameDefs d, string id, int owner, int lane, Vec2i at)
         {
-            var u = WaveSystem.Field(s, d, owner, 0, DefIndex.Unit(d, id), lane, 1, new TilePos(at.X / Geo.Tile, at.Y / Geo.Tile), 0, 0, 0);
+            var u = Soldiers.Field(s, d, owner, 0, DefIndex.Unit(d, id), lane, 1, new TilePos(at.X / Geo.Tile, at.Y / Geo.Tile), 0, 0, 0);
             u.Pos = at;
             u.Hp = u.MaxHp = 60000;
             return u;

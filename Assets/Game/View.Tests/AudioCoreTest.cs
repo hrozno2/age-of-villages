@@ -27,7 +27,7 @@ namespace AgeOfVillages.View.Tests
         void Start(string mine = null, string theirs = null)
         {
             t = AudioTuning.Load();
-            m = new MatchSession(MapLayout.Badlands, 3, 5, 0, DefsLoader.Load(), races: new[] { mine, theirs }, houseRules: "stream").Match;
+            m = new MatchSession(MapLayout.Badlands, 3, 5, 0, DefsLoader.Load(), races: new[] { mine, theirs }).Match;
             s = m.State; d = m.Defs;
             s.Tick = 1200; // every kind of step is listened for on this tick
             nextId = 900000;
