@@ -135,7 +135,7 @@ namespace AgeOfVillages.View.Tests
 
         // Playtest: "on minimap my heroes should always be visible". The viewer's heads are the last glyphs drawn (so
         // over the enemy's heads, the towers, the camps and the pins), larger than the enemy's, and one of its heroes
-        // that is down stays on the map, dimmed, while a dead enemy's head hides. Only the alert layer is above them.
+        // that is down stays on the map, dimmed, while a dead enemy's head hides. The marks of an attack lie under them.
         [UnityTest]
         public IEnumerator YourHeroesAreDrawnOverEveryOtherGlyphAndStayWhenDown()
         {
@@ -151,8 +151,7 @@ namespace AgeOfVillages.View.Tests
             var glyphs = root.Q("minimap-glyphs");
             var alerts = root.Q("minimap-alerts");
             Assert.IsNotNull(glyphs); Assert.IsNotNull(alerts);
-            Assert.AreEqual(map.childCount - 1, map.IndexOf(alerts), "the alert layer is the map's last child");
-            Assert.Less(map.IndexOf(glyphs), map.IndexOf(alerts));
+            Assert.Less(map.IndexOf(alerts), map.IndexOf(glyphs), "a mark hides no head");
 
             int mine = 0, lowestMine = int.MaxValue, highestOther = -1;
             for (int i = 0; i < s.Heroes.Length; i++)

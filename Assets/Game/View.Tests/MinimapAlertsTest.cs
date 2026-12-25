@@ -38,7 +38,7 @@ namespace AgeOfVillages.View.Tests
             Assert.IsEmpty(Marks(), "nothing is marked at the start");
         }
 
-        static IEnumerator Frames() { for (int i = 0; i < 4; i++) yield return null; }
+        static IEnumerator Frames() { yield return new WaitForSecondsRealtime(0.3f); yield return null; } // the marks are placed five times a second
 
         Building Tower(int owner, int lane)
         {
@@ -66,7 +66,7 @@ namespace AgeOfVillages.View.Tests
 
         List<VisualElement> Marks() { return hud.Root.Q("minimap-alerts").Children().Where(e => e.resolvedStyle.display == DisplayStyle.Flex).ToList(); }
 
-        VisualElement MarkAt(Vector3 world) { return Marks().FirstOrDefault(e => (e.layout.center - hud.Minimap.ToMinimap(world)).magnitude < 2f); }
+        VisualElement MarkAt(Vector3 world) { return Marks().FirstOrDefault(e => (e.layout.center - hud.Minimap.ToMinimap(world)).magnitude < 4f); } // the test's screen is small: a pixel is 2 to 3 units
 
         [UnityTest]
         public IEnumerator MyTowerAndTheirsHaveBigMarksOfTheirOwnKind()
@@ -153,7 +153,7 @@ namespace AgeOfVillages.View.Tests
 
         void Broken(Building b, string whose)
         {
-            var place = hud.Root.Query(className: "minimap__tower").ToList().FirstOrDefault(e => e.resolvedStyle.display == DisplayStyle.Flex && (e.layout.center - hud.Minimap.ToMinimap(At(b))).magnitude < 2f);
+            var place = hud.Root.Query(className: "minimap__tower").ToList().FirstOrDefault(e => e.resolvedStyle.display == DisplayStyle.Flex && (e.layout.center - hud.Minimap.ToMinimap(At(b))).magnitude < 4f);
             Assert.IsNotNull(place, whose + ": the place stays on the map");
             Assert.IsTrue(place.ClassListContains("fallen"), whose + ": broken");
             Assert.IsTrue(place.ClassListContains(whose), "it was the " + whose + "'s");
@@ -177,10 +177,12 @@ namespace AgeOfVillages.View.Tests
         public IEnumerator OnlyBuildingsAreMarkedAndNeverMany()
         {
             yield return Begin(false);
-            runner.DebugFastForward(300);
+            runner.DebugBotPlaysHuman = true;
+            for (int i = 0; i < 40 && !s.Units.Any(u => !u.IsHero && !Camps.IsNeutral(u)); i++) runner.DebugFastForward(100);
+            runner.DebugBotPlaysHuman = false;
             yield return Frames();
+            Assert.IsTrue(s.Units.Any(u => !u.IsHero && !Camps.IsNeutral(u)), "soldiers are out");
             Assert.IsEmpty(Marks());
-            Assert.Greater(s.Units.Count(u => !u.IsHero), 0, "soldiers are out");
             foreach (var u in s.Units) u.Hp -= 1;
             s.Tick++;
             yield return Frames();
@@ -253,7 +255,7 @@ namespace AgeOfVillages.View.Tests
         IEnumerator Fight(Building mine, Building theirs)
         {
             runner.Paused = false;
-            for (int t = 0; t < 10; t++)
+            for (int t = 0; t < 15; t++)
             {
                 int a = 0, b = 0;
                 foreach (var u in s.Units)
