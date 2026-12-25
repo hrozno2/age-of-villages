@@ -348,17 +348,17 @@ namespace AgeOfVillages.View.Tests
             yield return SimWait.Ticks(runner, 10);
             Assert.IsTrue(flag.activeSelf, "its flag is up");
             Assert.Less(Vector3.Distance(flag.transform.position, WorldSpace.FootprintCenter(first.Origin, 2, 2)), 5f, "beside our first tower");
-            Assert.IsTrue(Said("from your inner tower now"), "the log says where they start");
+            Assert.IsTrue(Said("beside your inner tower"), "the log says where they start");
             yield return Picture(first, "core-start-first-after");
             Tower(1 - me, 2).Hp = 0;
             yield return SimWait.Ticks(runner, 10);
             Assert.Less(Vector3.Distance(flag.transform.position, WorldSpace.FootprintCenter(outer.Origin, 2, 2)), 5f, "two down: beside our outer tower");
-            Assert.IsTrue(Said("from your outer tower now"), "the log says it moved on");
+            Assert.IsTrue(Said("beside your outer tower"), "the log says it moved on");
             yield return Picture(outer, "core-start-outer-after");
             first.Hp = outer.Hp = 0;
             yield return SimWait.Ticks(runner, 10);
             Assert.IsFalse(flag.activeSelf, "our own towers fell: the flag is down");
-            Assert.IsTrue(Said("from town again"), "the log says it is lost");
+            Assert.IsTrue(Said("start farther back"), "the log says it is lost");
         }
 
         // The core game's heroes: the second ability bursts over a crowd of enemy soldiers, the hero's card names it, and

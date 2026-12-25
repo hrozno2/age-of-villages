@@ -95,7 +95,7 @@ namespace AgeOfVillages.View
             shown = list.Count;
         }
 
-        // The core game: the side's flag beside the tower a trail's soldiers start from, on the side towards its town.
+        // The core game: the side's flag beside the tower a trail's soldiers start from, off the trail.
         void DrawFlags(MatchState s, GameDefs d)
         {
             int lanes = Lanes.Count(s.Map);
@@ -106,7 +106,7 @@ namespace AgeOfVillages.View
                 if (flags[i].gameObject.activeSelf != (tower != null)) flags[i].gameObject.SetActive(tower != null);
                 if (tower == null) continue;
                 var at = WorldSpace.FootprintCenter(tower.Origin, 2, 2);
-                at += (WorldSpace.TileCenter(s.Map.TownHalls[tower.Owner]) - at).normalized * 2.2f;
+                at += Vector3.Cross(Vector3.up, WorldSpace.TileCenter(s.Map.TownHalls[tower.Owner]) - at).normalized * 2.4f;
                 at.y = WorldGround.Height(at.x, at.z);
                 flags[i].localPosition = at;
             }

@@ -132,7 +132,7 @@ namespace AgeOfVillages.View
                 starts[i] = now;
                 bool mine = i / lanes == me;
                 Post(i / lanes, (mine ? "Your" : "Their") + " soldiers start farther " + (now > was ? "forward" : "back"),
-                    StreamActions.LaneName(i % lanes) + ": from " + (tower == null ? "town again" : (mine ? "your " : "their ") + d.buildings[tower.Def].name.ToLowerInvariant() + " now"));
+                    StreamActions.LaneName(i % lanes) + (tower == null ? ", in town" : ", beside " + (mine ? "your " : "their ") + d.buildings[tower.Def].name.ToLowerInvariant()));
             }
         }
 
