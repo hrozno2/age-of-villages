@@ -1646,7 +1646,7 @@
   },
   "fort": {
     "wallLevels": [
-      { "name": "Palisade", "costWood": 100, "costGold": 200, "hallTier": 1, "ticks": 0, "sectionHp": 1200, "text": "One wall along the town's outer edge, gates on the lanes and the roads out; while it stands the hall and inner towers take less damage, until High noon wears it down" },
+      { "name": "Palisade", "costWood": 100, "costGold": 200, "hallTier": 1, "ticks": 0, "sectionHp": 1200, "text": "One wall along the town's outer edge, gates on the trails and the roads out; while it stands the hall and inner towers take less damage, until High noon wears it down" },
       { "name": "Timber wall", "costWood": 120, "costGold": 360, "hallTier": 2, "ticks": 450, "sectionHp": 2200, "text": "Defenders and turrets inside take less damage from outside" },
       { "name": "Stone-footed wall", "costWood": 150, "costGold": 550, "hallTier": 3, "ticks": 600, "sectionHp": 3500, "text": "A walkway: towers beside the wall reach further" }
     ],
