@@ -153,7 +153,8 @@ namespace AgeOfVillages.Sim.Tests
             s.Tech.Buildings.Add(new BuildingTech { BuildingId = houses[0].Id, Level = 2 });
             s.Tech.Buildings.Add(new BuildingTech { BuildingId = houses[1].Id, Level = 3 });
             s.Tech.Buildings.Add(new BuildingTech { BuildingId = deputy.Id, Level = 1, Job = TechJob.Level, JobWhat = 2, JobTicks = 10, JobTotal = 200 });
-            var load = SaveFile.Load(SaveFile.Parse(SaveFile.From(q).Write()), TestWorld.LoadDefs(), out string error);
+            var today = TestWorld.LoadDefs(); today.houseRules.stream.levelPercent++; // such a save is from other data than today's
+            var load = SaveFile.Load(SaveFile.Parse(SaveFile.From(q).Write()), today, out string error);
             Assert.IsNotNull(load, error);
             var m = load.Match;
             Assert.AreEqual(3, Now(m, "homes").Level, "the highest");
