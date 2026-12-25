@@ -36,8 +36,8 @@ namespace AgeOfVillages.Sim.Tests
             return new Golden { Name = name, Layout = layout, Seed = seed, Races = races, Weather = weather, Sums = new[] { a, b, c }, EndTick = endTick, Winner = winner };
         }
 
-        // One row per MapLayout value, each with the team size a new match in the game uses and comps drawn from the
-        // seed, then one Badlands match with a race pair and a weather (the two newest systems). With the default seed
+        // One row per MapLayout value, each with the team size a new match in the game uses,
+        // then one Badlands match with a race pair and a weather (the two newest systems). With the default seed
         // the Sawtooth Gorge match ends at tick 1299 (player 1's hall falls that early on some seeds, as the code
         // stood when this was recorded), so a second Sawtooth row with seed 1 covers that map to the last checkpoint.
         // 2026-12-20: the third column recorded again at 8cbd548 (wells and hand gathering had moved it there before the

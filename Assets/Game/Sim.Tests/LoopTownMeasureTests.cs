@@ -7,7 +7,7 @@ using NUnit.Framework;
 
 namespace AgeOfVillages.Sim.Tests
 {
-    // Loop-town round: bot against bot on Badlands five-against-five, comps drawn from the seed, LOOP_SEEDS seeds
+    // Loop-town round: bot against bot on Badlands five-against-five, LOOP_SEEDS seeds
     // (default 12) x 2 seats. Reports how matches end, seat wins, and how long a wave takes to reach the enemy outer
     // tower of its lane (creeps spawned in the first ten minutes, while that tower stands).
     // Run: LOOP_OUT=/path/out.txt Tools/sim-test.sh -c Release --filter LoopTownMeasureTests

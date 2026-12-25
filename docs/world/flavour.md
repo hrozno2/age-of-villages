@@ -31,7 +31,7 @@ tunable changes, change the tip. Map objectives and random events were cut from 
 22. The Doctor's Room boon brings heroes back faster and patches them up in the field.
 23. The Drill Yard boon hands out extra experience, most of it to whichever hero is furthest behind.
 24. Relay Horses let heroes gallop out of town to their lanes. Fresh legs, shorter walks.
-25. The Telegraph Desk boon opens team calls and puts the Thunderbird's timer on the wire.
+25. The Telegraph Desk boon puts the Thunderbird's timer on the wire.
 26. The Strongbox boon pays interest on hero purses and gold from camps. Rich heroes get richer. That is what a bank is for.
 27. The Sheriff's Office trains Deputies, the Shooting Range Gunslingers, the Stable Riders and the Tesla Workshop Sparkers.
 28. The Tinkerer's chain lightning reaches more targets with Sparkers on the board. The Saints call that a congregation.

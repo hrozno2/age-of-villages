@@ -211,12 +211,6 @@
     min-height: 0;
 }
 
-.info-card__focus {
-    font-size: 13px;
-    color: var(--ink-dim);
-    padding: 0;
-    margin: 0;
-}
 
 /* ---------- Hero Shop column ---------- */
 

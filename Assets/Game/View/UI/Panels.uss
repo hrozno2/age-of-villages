@@ -305,7 +305,6 @@
 #selection-slot #info-card.pn .info-head__fill { background-color: #4E8A34; }
 #selection-slot #info-card.pn .info-head__hp { top: 0; font-size: 13px; color: #FFFFFF; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.9); }
 #info-card.pn .info-card__status { margin: 0; font-size: 13px; -unity-font-style: normal; color: var(--w-dim); white-space: normal; }
-#info-card.pn .info-card__focus { font-size: 13px; color: var(--w-dim); }
 #selection-slot #info-card.pn .info-card__rule { height: 1px; margin: 7px 0 8px 0; background-color: var(--w-line); }
 #info-card.pn .info-row__key { font-size: 14px; color: var(--w-dim); }
 #info-card.pn .info-row__value { font-size: 15px; color: var(--w-text); }

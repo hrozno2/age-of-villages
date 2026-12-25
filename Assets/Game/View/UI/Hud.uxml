@@ -216,8 +216,6 @@
                     <ui:VisualElement name="info-side" class="info-side" picking-mode="Ignore">
                         <ui:Label name="info-name" text="Building" class="info-card__name" />
                         <ui:Label name="info-status" text="" class="info-card__status" />
-                        <!-- The town focus the building feeds and what the comp wants from it; filled by the team-comps branch. -->
-                        <ui:Label name="info-focus" text="" class="info-card__focus hidden" />
                     </ui:VisualElement>
                     <ui:VisualElement class="info-card__rule" />
                     <ui:ScrollView name="info-body" class="info-card__body" mode="Vertical" horizontal-scroller-visibility="Hidden">
