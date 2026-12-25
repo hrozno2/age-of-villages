@@ -256,11 +256,11 @@
 .core-trails .core-trails__lane { border-bottom-width: 4px; }
 .core-trails .core-trails__lane--0 { border-bottom-color: #F2C93C; }
 .core-trails .core-trails__lane--1 { border-bottom-color: #9F5FD6; }
-.core-trails .core-trails__lane--2 { border-bottom-color: #5BAE4A; }
+.core-trails .core-trails__lane--2 { border-bottom-color: #3DA85C; }
 .core-trails .core-trails__lane--used { border-top-color: var(--text-bright); border-left-color: var(--text-bright); border-right-color: var(--text-bright); }
 .hud--core .core-trails .core-trails__lane--0.current { background-color: #F2C93C; border-color: #FFFFFF; }
 .hud--core .core-trails .core-trails__lane--1.current { background-color: #9F5FD6; border-color: #FFFFFF; }
-.hud--core .core-trails .core-trails__lane--2.current { background-color: #5BAE4A; border-color: #FFFFFF; }
+.hud--core .core-trails .core-trails__lane--2.current { background-color: #3DA85C; border-color: #FFFFFF; }
 .hud--core .core-trails .core-trails__lane--1.current .trade-button__text, .hud--core .core-trails .core-trails__lane--1.current .core-trails__count { color: #FFFFFF; }
 .minimap__trail { position: absolute; margin: 0; padding: 0 2px; font-size: 11px; -unity-font-style: bold; background-color: rgba(18, 11, 6, 0.55); border-radius: 2px; }
 

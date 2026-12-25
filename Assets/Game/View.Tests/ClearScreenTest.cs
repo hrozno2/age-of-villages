@@ -18,7 +18,7 @@ namespace AgeOfVillages.View.Tests
         readonly CoreHudTest core = new CoreHudTest();
         KeptPrefs prefs;
 
-        [SetUp] public void Keep() { core.ForgetSetupPicks(); prefs = new KeptPrefs(GameSettings.TextSizeKey, GameSettings.TutorialDoneKey); }
+        [SetUp] public void Keep() { core.ForgetSetupPicks(); prefs = new KeptPrefs(GameSettings.TextSizeKey, GameSettings.TutorialDoneKey, HeroEffects.NumbersKey); PlayerPrefs.DeleteKey(HeroEffects.NumbersKey); }
         [TearDown] public void PutBack() { MatchRunner.PauseLoaded = false; GameSettings.SetTextSize(0); prefs.Dispose(); core.PutThingsBack(); }
 
         MatchRunner runner; HudController hud; VisualElement root; UIDocument doc;

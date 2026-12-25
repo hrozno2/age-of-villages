@@ -13,7 +13,7 @@ namespace AgeOfVillages.View
     public static class LaneColours
     {
         // None of them a town's orange or blue, nor the red of danger.
-        static readonly Color[] Colours = { new Color32(0xF2, 0xC9, 0x3C, 255), new Color32(0x9F, 0x5F, 0xD6, 255), new Color32(0x5B, 0xAE, 0x4A, 255) };
+        static readonly Color[] Colours = { new Color32(0xF2, 0xC9, 0x3C, 255), new Color32(0x9F, 0x5F, 0xD6, 255), new Color32(0x3D, 0xA8, 0x5C, 255) };
         static readonly string[] Short = { "North", "Middle", "South" };
 
         public static Color Of(int lane) { return Colours[Mathf.Clamp(lane, 0, Colours.Length - 1)]; }
@@ -92,7 +92,7 @@ namespace AgeOfVillages.View
             if (holder != null) { whole.SetActive(on); near.SetActive(always && !on); }
             if (layer == null) return;
             layer.style.display = on || always ? DisplayStyle.Flex : DisplayStyle.None;
-            layer.style.opacity = on ? 1f : 0.6f;
+            layer.style.opacity = on ? 1f : 0.8f;
             layer.MarkDirtyRepaint();
         }
 
@@ -165,7 +165,7 @@ namespace AgeOfVillages.View
                 float length = Length(way);
                 bool back = Back(map, way);
                 Color strong = LaneColours.Of(l), quiet = strong;
-                strong.a = 0.5f; quiet.a = 0.3f;
+                strong.a = 0.55f; quiet.a = 0.42f;
                 for (float t = 0f; t < length; t += Step)
                 {
                     float home = back ? length - t : t; // how far from the own end
@@ -191,7 +191,7 @@ namespace AgeOfVillages.View
             go.GetComponent<MeshRenderer>().sharedMaterial = HeroBars.LabelMaterial(t.font);
             t.anchor = TextAnchor.MiddleCenter;
             t.fontSize = 48; t.characterSize = 0.22f; t.fontStyle = FontStyle.Bold;
-            t.color = Color.Lerp(colour, Color.white, 0.35f);
+            t.color = Color.Lerp(colour, Color.white, 0.25f);
             t.text = word;
         }
 

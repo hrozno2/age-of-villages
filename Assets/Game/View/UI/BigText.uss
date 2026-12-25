@@ -39,6 +39,10 @@
 /* The windows end over that bar and scroll inside; the wide ones begin right of the small map. */
 .big-text .hud--core .region.shop-slot { bottom: 138px; }
 .big-text .hud--core .region.selection-slot { bottom: 138px; max-height: 492px; }
+/* The five faces end with the small map, as these windows begin there. */
+.big-text .hud--core .region.team-column { width: 266px; }
+.big-text .hud--core #roster-mount .roster-tile { width: 52px; margin-right: 1px; }
+.big-text .hud--core #roster-mount .roster-tile__hero { font-size: 11px; }
 .big-text #hero-how { display: none; } /* the help page says it too */
 .big-text .hero-panel--short #hero-how { display: flex; }
 .big-text .region.stats-board, .big-text .region.scoreboard { left: 272px; margin-left: 0; max-height: 490px; }

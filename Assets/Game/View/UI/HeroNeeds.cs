@@ -131,6 +131,12 @@ namespace AgeOfVillages.View
         public static string WhoGets(MatchState s, GameDefs d, int player, int item)
         {
             StreamItems.Price(s, d, player, item, out int slot);
+            return For(s, d, player, slot);
+        }
+
+        /// <summary>The same by the hero's team slot; -1: nobody.</summary>
+        public static string For(MatchState s, GameDefs d, int player, int slot)
+        {
             return slot < 0 ? Nobody : "For the " + Name(s, d, player, slot);
         }
 
