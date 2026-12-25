@@ -142,6 +142,19 @@ namespace AgeOfVillages.Sim
             return Past(s, d, player, at) > 0;
         }
 
+        /// <summary>The map's tiles on the player's own half.</summary>
+        internal static bool[] OwnHalf(MatchState s, GameDefs d, int player)
+        {
+            var own = new bool[s.Map.Width * s.Map.Height];
+            Vec2i home = Defence.HallCentre(s, d, player), theirs = Defence.HallCentre(s, d, Sides.Rival(s, player));
+            for (int i = 0; i < own.Length; i++)
+            {
+                var at = Geo.TileCenter(new TilePos(i % s.Map.Width, i / s.Map.Width));
+                own[i] = Geo.DistSq(at, home) <= Geo.DistSq(at, theirs);
+            }
+            return own;
+        }
+
         // How far past the middle, as the two squared distances apart: it grows straight across, also for one who walks sideways.
         static long Past(MatchState s, GameDefs d, int player, Vec2i at)
         {

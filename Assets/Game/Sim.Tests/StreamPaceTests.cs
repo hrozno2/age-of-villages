@@ -80,15 +80,15 @@ namespace AgeOfVillages.Sim.Tests
             }
         }
 
-        // With an enemy hero in sight across the river it walked at the middle and was put back every tick, up to 320 seconds.
-        [TestCase(MapLayout.Splitwater)]
-        [TestCase(MapLayout.LongwinterHollow)]
-        public void InTheOpeningAHeroLeavesAnEnemyPastTheMiddleAlone(MapLayout layout)
+        // With an enemy hero in sight past the middle it walked at him and was put back every tick, for half a minute and more.
+        [TestCase(0)]
+        [TestCase(2)]
+        public void InTheOpeningAHeroLeavesAnEnemyPastTheMiddleAlone(int trail)
         {
-            var m = New(null, layout);
+            var m = New();
             var s = m.State;
-            // Along the first trail, a point a tile: the last on this side of the middle, and the first out of reach past it.
-            var way = s.Map.Lanes[0].Waypoints.Select(w => Geo.TileCenter(w)).ToArray();
+            // Along the trail, a point a tile: the last on this side of the middle, and the first out of reach past it.
+            var way = s.Map.Lanes[trail].Waypoints.Select(w => Geo.TileCenter(w)).ToArray();
             var points = new List<Vec2i>();
             for (int k = 0; k + 1 < way.Length; k++)
             {

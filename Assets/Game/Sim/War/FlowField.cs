@@ -26,6 +26,8 @@ namespace AgeOfVillages.Sim
         int pointTile = -1;
         // Such a field that covers the player's own town only.
         bool townOnly;
+        /// <summary>In the opening: true for the tiles of the player's own half, which the way keeps to; null after it.</summary>
+        bool[] ownHalf;
         // The field covers the window from (windowX0, windowY0), windowW by windowH tiles: the whole map, or for a guard field
         // the build zone. Its arrays hold the window row by row with a rim one tile wide round it, stride tiles to a row, so
         // that no step in the loops below has to ask whether it leaves the window: the rim's cost is lower than any, and
@@ -169,11 +171,13 @@ namespace AgeOfVillages.Sim
             if (!Stream.On(s) || !MovementSystem.Blocks(s, even, 0) || MovementSystem.Blocks(s, new TilePos(x, y), 0)) { x = even.X; y = even.Y; }
             var cache = FlowFieldCache.Of(s, d);
             int tile = y * s.Map.Width + x, key = tile * 8 + player;
+            bool half = !townOnly && StreamPace.Opening(s, d);
+            if (half) key |= 1 << 28; // so are the opening's, or the way after it would hang on what was asked before
             if (townOnly) key = -1 - key; // kept apart from the whole map's field to the same tile
             if (!cache.PointFields.TryGetValue(key, out var f))
             {
                 if (cache.PointFields.Count >= 32) cache.PointFields.Clear();
-                f = new FlowField(player, -1, -1, -1, s.Map.Width, s.Map.Height) { pointTile = tile, townOnly = townOnly };
+                f = new FlowField(player, -1, -1, -1, s.Map.Width, s.Map.Height) { pointTile = tile, townOnly = townOnly, ownHalf = half ? StreamPace.OwnHalf(s, d, player) : null };
                 cache.PointFields.Add(key, f);
                 f.Build(s, d, cache);
             }
@@ -217,8 +221,8 @@ namespace AgeOfVillages.Sim
             if (cost == null || x0 != windowX0 || y0 != windowY0 || x1 - x0 + 1 != windowW || y1 - y0 + 1 != windowH) SetWindow(x0, y0, x1 - x0 + 1, y1 - y0 + 1);
             var work = cache.Work;
             var land = cache.GroundFor(s, d, player, haulTo != 0);
-            var corridor = lane >= 0 ? LaneCorridor.Mask(s, d, lane) : null;
-            int factor = lane >= 0 ? d.lane.offLanePathFactor : 1;
+            var corridor = lane >= 0 ? LaneCorridor.Mask(s, d, lane) : ownHalf;
+            int factor = lane >= 0 ? d.lane.offLanePathFactor : ownHalf != null ? 20 : 1;
             work.Begin();
             FindGoals(s, d, work);
             var twin = Twin(cache, land);
