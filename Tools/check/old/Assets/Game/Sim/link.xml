@@ -1,0 +1,5 @@
+<!-- Saves read and write the simulation's state by reflection (see Snapshot.cs): keep every type and field of the sim
+     assembly when code stripping is on (IL2CPP, or Mono with a stripping level above Minimal). -->
+<linker>
+  <assembly fullname="AgeOfVillages.Sim" preserve="all" />
+</linker>

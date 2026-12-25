@@ -1,0 +1,2 @@
+<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework><LangVersion>9.0</LangVersion><Nullable>disable</Nullable><EnableDefaultCompileItems>false</EnableDefaultCompileItems><NoWarn>CS0649;CS0414</NoWarn><RunAnalyzers>false</RunAnalyzers><TieredPGO>true</TieredPGO></PropertyGroup>
+<ItemGroup><Compile Include="../../../Assets/Game/Sim/**/*.cs" /><Compile Include="../Program.cs" /><Compile Include="../../SimTests/Shim/UnityShim.cs" /><PackageReference Include="NUnit" Version="3.14.0" /></ItemGroup></Project>
