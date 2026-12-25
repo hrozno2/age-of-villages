@@ -305,8 +305,24 @@ namespace AgeOfVillages.View
                     float mx = x - 0.5f, my = y - 0.28f, nx = x - 0.57f, ny = y - 0.22f;
                     return mx * mx + my * my < 0.0361f && nx * nx + ny * ny > 0.0256f;
                 }
+                case FactionArt.Horseshoe: // open end up, with its nail holes
+                {
+                    bool nail = Mathf.Abs(r - 0.3f) < 0.022f && Mathf.Abs(Mathf.Repeat(a * Mathf.Rad2Deg + 54f, 48f) - 24f) < 4.5f;
+                    return r > 0.2f && r < 0.4f && !nail && !(dy < 0f && Mathf.Abs(dx) < -0.6f * dy);
+                }
+                case FactionArt.Cactus: // a saguaro with two arms
+                    return Stroke(x, y, 0.5f, 0.17f, 0.5f, 0.9f, 0.085f)
+                        || Stroke(x, y, 0.5f, 0.66f, 0.25f, 0.66f, 0.06f) || Stroke(x, y, 0.25f, 0.66f, 0.25f, 0.4f, 0.06f)
+                        || Stroke(x, y, 0.5f, 0.55f, 0.75f, 0.55f, 0.06f) || Stroke(x, y, 0.75f, 0.55f, 0.75f, 0.28f, 0.06f);
                 default: return r < 0.3f && r > 0.2f;
             }
+        }
+
+        // Whether a point lies on a round-ended stroke that runs level or upright.
+        static bool Stroke(float x, float y, float ax, float ay, float bx, float by, float half)
+        {
+            float dx = x - Mathf.Clamp(x, Mathf.Min(ax, bx), Mathf.Max(ax, bx)), dy = y - Mathf.Clamp(y, Mathf.Min(ay, by), Mathf.Max(ay, by));
+            return dx * dx + dy * dy < half * half;
         }
     }
 }

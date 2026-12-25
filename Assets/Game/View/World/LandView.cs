@@ -6,13 +6,13 @@ namespace AgeOfVillages.View
 {
     /// <summary>
     /// Land round, on the ground: tells <see cref="MapView"/> which trees have fallen (their chunk is drawn again over the
-    /// next frames), draws at every gold and food site a ring of ore boulders or berry bushes that thins out as the site
-    /// is used up, and lights up the trees or the site the player points at. Added to the match runner by
-    /// <see cref="LandHud"/>.
+    /// next frames), draws every gold and food site (a rich outcrop or a berry thicket in the middle until somebody builds
+    /// there, and a ring of ore boulders or berry bushes that thins out as the site is used up), and lights up the trees or
+    /// the site the player points at. Added to the match runner by <see cref="LandHud"/>.
     /// </summary>
     public sealed class LandView : MonoBehaviour
     {
-        const int Heaps = 10;
+        public const int Heaps = 10;
 
         MatchRunner runner;
         MapView map;
@@ -25,7 +25,9 @@ namespace AgeOfVillages.View
         // Each site's heaps are a mesh of their own, so a site that thins out is drawn again alone.
         MeshFilter[] heaps = new MeshFilter[0];
         int[] heapKeys = new int[0];
-        MeshKit heapKit;
+        readonly MeshKit heapKit = new MeshKit();
+        readonly RockMesh heapRock = new RockMesh();
+        Material stone; // this map's own rock: the gold sites
         const int SitesPerFrame = 2;
 
         /// <summary>Felled tiles passed on to the map (for tests).</summary>
@@ -47,6 +49,8 @@ namespace AgeOfVillages.View
                 foreach (var f in heaps) if (f != null) { Destroy(f.sharedMesh); Destroy(f.gameObject); }
                 heaps = new MeshFilter[m.State.Map.ResourcePoints != null ? m.State.Map.ResourcePoints.Length : 0]; // a map without sites has none
                 heapKeys = new int[heaps.Length];
+                if (stone != null) Destroy(stone);
+                stone = null;
                 Show(light, null);
                 if (on) Sites(m, int.MaxValue);
                 // The scenery was built from this state: what is felled already is drawn so.
@@ -62,6 +66,7 @@ namespace AgeOfVillages.View
         {
             foreach (var f in heaps) if (f != null && f.sharedMesh != null) Destroy(f.sharedMesh);
             if (light != null && light.sharedMesh != null) Destroy(light.sharedMesh);
+            if (stone != null) Destroy(stone);
         }
 
         /// <summary>The model a building wears: an Outpost's building may borrow another's (the data's look).</summary>
@@ -112,6 +117,7 @@ namespace AgeOfVillages.View
         {
             if (landVersion == s.Land.Version && occupancy == s.Occupancy.Version) return;
             landVersion = s.Land.Version; occupancy = s.Occupancy.Version;
+            heapAt = 0f; // a building on a site: what stood there goes at once
             if (map == null) map = FindAnyObjectByType<MapView>();
             foreach (int tile in s.Land.Cut)
             {
@@ -135,42 +141,43 @@ namespace AgeOfVillages.View
             {
                 if (points[i].Kind == Resource.Wood) continue;
                 int n = Standing(m, i);
-                // Which heaps stand (a bit each), and whether the spent site's own ground shows; the top bit: drawn at all.
+                // Which heaps stand (a bit each), whether the middle shows, and whether it is used up; the top bit: drawn at all.
                 int key = 1 << 30;
                 for (int k = 0; k < n; k++) if (s.Occupancy.BuildingAt(Tile(points[i].Pos, k)) == 0) key |= 1 << k;
-                bool spent = n == 0 && Bare(s, points[i].Pos);
-                if (spent) key |= 1 << 29;
+                bool bare = Bare(s, points[i].Pos), gold = points[i].Kind == Resource.Gold;
+                if (bare) key |= 1 << 29;
+                if (n == 0) key |= 1 << 28;
                 if (key == heapKeys[i]) continue;
+                // Out of sight a site stays as last seen: that somebody builds there is not given away.
+                if (heapKeys[i] != 0 && !FogOfWar.SeesAny(new TilePos(points[i].Pos.X - 1, points[i].Pos.Y - 1), 3, 3)) continue;
                 if (most-- <= 0) return false;
                 heapKeys[i] = key;
-                if (heapKit == null) heapKit = new MeshKit();
                 var kit = heapKit.Clear();
-                if (spent)
+                kit.Fine = PlaceholderModels.DrawsCloseUp;
+                heapRock.Clear();
+                if (bare)
                 {
-                    var mid = new Vector3(points[i].Pos.X + 0.5f, 0f, points[i].Pos.Y + 0.5f);
-                    mid.y = WorldGround.Height(mid.x, mid.z);
-                    PlaceholderModels.SpentSite(kit, mid, points[i].Kind == Resource.Gold, i);
+                    var mid = WorldGround.On(WorldSpace.TileCenter(points[i].Pos));
+                    if (n == 0) PlaceholderModels.SpentSite(kit, mid, gold, i);
+                    else if (gold) PlaceholderModels.OreOutcrop(heapRock, mid, i);
+                    else PlaceholderModels.BerryThicket(kit, mid, i);
                 }
                 for (int k = 0; k < n; k++)
                 {
                     if ((key & (1 << k)) == 0) continue;
                     var at = Spot(points[i].Pos, k);
                     at.y = WorldGround.Height(at.x, at.z);
-                    float big = 0.8f + 0.4f * Noise.Hash(i, k, 5);
-                    if (points[i].Kind == Resource.Gold)
-                    {
-                        kit.Blob(at + Vector3.up * 0.14f * big, new Vector3(0.34f, 0.24f, 0.3f) * big, 6, 4, Swatch.RockDark, 0.25f, i * 31 + k);
-                        for (int g = 0; g < 3; g++)
-                            kit.Blob(at + new Vector3(-0.16f + g * 0.15f, 0.25f, -0.1f + g % 2 * 0.17f) * big, Vector3.one * 0.085f * big, 5, 3, Swatch.GoldFleck, 0.2f, k * 7 + g);
-                    }
-                    else
-                    {
-                        kit.Blob(at + Vector3.up * 0.2f * big, new Vector3(0.32f, 0.26f, 0.32f) * big, 7, 4, Swatch.Juniper, 0.25f, i * 31 + k);
-                        for (int g = 0; g < 4; g++)
-                            kit.Blob(at + new Vector3(Mathf.Cos(g * 1.7f) * 0.26f, 0.2f + g * 0.06f, Mathf.Sin(g * 1.7f) * 0.26f) * big, Vector3.one * 0.05f, 4, 3, Swatch.TeamRedDark, 0f, g);
-                    }
+                    float big = 0.65f + 0.6f * Noise.Hash(i, k, 5);
+                    if (gold) PlaceholderModels.OreBoulder(heapRock, at, big, i * 31 + k);
+                    else PlaceholderModels.BerryBush(kit, at, big, i * 31 + k);
                 }
-                Show(Filter(ref heaps[i], "Veins and berries"), kit.VertexCount > 0 ? kit.ToMesh("Veins and berries") : null);
+                const string name = "Veins and berries";
+                var plain = ViewArt.Require().ModelMaterial;
+                bool rock = heapRock.Tris.Count > 0;
+                if (rock && stone == null) stone = RockLook.Material(MapLook.Of(s.Map), ViewArt.Require());
+                var mesh = rock ? heapRock.ToMesh(name) : kit.VertexCount > 0 ? kit.ToMesh(name) : null;
+                Show(Filter(ref heaps[i], name), mesh);
+                heaps[i].GetComponent<MeshRenderer>().sharedMaterial = rock ? stone : Flora.For(mesh, plain);
             }
             return true;
         }
@@ -186,11 +193,12 @@ namespace AgeOfVillages.View
             return true;
         }
 
-        // Just outside the ground camps claim, so they are seen beside them.
-        static Vector3 Spot(TilePos p, int k)
+        // Just outside the ground camps claim, so they are seen beside them, and a little out of line, as things lie and grow.
+        public static Vector3 Spot(TilePos p, int k)
         {
-            float a = (k + 0.5f) / Heaps * Mathf.PI * 2f * 3f + k * 0.21f; // round the place three steps at a time: it thins evenly
-            return new Vector3(p.X + 0.5f + Mathf.Cos(a) * 3.05f, 0f, p.Y + 0.5f + Mathf.Sin(a) * 3.05f);
+            float a = (k + 0.5f) / Heaps * Mathf.PI * 2f * 3f + 0.36f * (Noise.Hash(p.X, p.Y, k) - 0.5f); // round the place three steps at a time: it thins evenly
+            float r = 2.85f + 0.65f * Noise.Hash(p.X, p.Y, k + Heaps);
+            return new Vector3(p.X + 0.5f + Mathf.Cos(a) * r, 0f, p.Y + 0.5f + Mathf.Sin(a) * r);
         }
 
         static TilePos Tile(TilePos p, int k) { var at = Spot(p, k); return new TilePos(Mathf.FloorToInt(at.x), Mathf.FloorToInt(at.z)); }
