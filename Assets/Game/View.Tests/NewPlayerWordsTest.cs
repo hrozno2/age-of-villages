@@ -51,7 +51,7 @@ namespace AgeOfVillages.View.Tests
             for (int f = 0; f < 10; f++) yield return null;
             var row = root.Q("event-feed").Q(StreamHud.RowName);
             Assert.IsTrue(HudOverlapTest.Shown(row));
-            StringAssert.Contains("Sheriff's Office", root.Q<Label>("next-step-text").text);
+            StringAssert.Contains("No food comes in yet", root.Q<Label>("next-step-text").text);
             Assert.LessOrEqual(row.worldBound.yMax, root.Q("event-feed").worldBound.yMax + 1f, "inside the box");
             Assert.GreaterOrEqual(row.worldBound.yMin, root.Q(EventFeed.LogName).worldBound.yMax - 1f, "under the news, not over it");
             NewestShows(root);

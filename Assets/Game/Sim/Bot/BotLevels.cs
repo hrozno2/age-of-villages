@@ -17,6 +17,8 @@ namespace AgeOfVillages.Sim
         public string id;
         /// <summary>Its n-th soldier building comes no sooner than n times this many ticks.</summary>
         public int soldierEvery;
+        /// <summary>True: it never throws everything down one trail.</summary>
+        public bool neverAll;
     }
 
     /// <summary>The level ids the game knows, and lookups.</summary>

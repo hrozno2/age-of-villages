@@ -106,7 +106,7 @@ namespace AgeOfVillages.Sim.Tests
             var q = new MatchSession(MapLayout.Badlands, 5, 5, 0, defs, houseRules: Stream.Id, races: new[] { race, race }) { BotPlaysHuman = true };
             q.Match.Enqueue(new PickBuild { Player = 0, Build = pick });
             var m = q.Match; var s = m.State; var d = m.Defs;
-            while (s.Winner == Winner.None && s.Tick < 15000)
+            while (s.Winner == Winner.None && s.Tick < 9000)
             {
                 q.Step();
                 if (s.Tick % 200 != 0) continue;

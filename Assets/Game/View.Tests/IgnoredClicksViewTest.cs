@@ -312,6 +312,7 @@ namespace AgeOfVillages.View.Tests
             Assert.IsFalse(placement.Active, "a building that stands");
             Assert.AreEqual(house, s.Buildings.Find(b => b.Id == placement.SelectedBuildingId)?.Def, "which is picked by the same click");
             placement.Select(0);
+            yield return Frames(10); // the build bar is back in the place of its card
 
             yield return Place();
             var hero = s.Units.Find(u => u.Owner == me && u.IsHero && u.Hp > 0);
@@ -322,17 +323,26 @@ namespace AgeOfVillages.View.Tests
             yield return MouseAt(Camera.main.WorldToScreenPoint(under));
             yield return Frames(20);
             yield return Shot("a-hero-under-the-pointer");
-            int orders = runner.Session.Recorded.Count;
             yield return Click(Camera.main.WorldToScreenPoint(under));
             runner.Held = false;
             yield return SimWait.Ticks(runner, 3);
-            Assert.IsFalse(placement.Active, "a hero"); Assert.AreEqual(orders, runner.Session.Recorded.Count, "nothing is built on it");
+            Assert.IsFalse(placement.Active, "a hero"); Assert.AreEqual(had + next, Mine(house), "nothing is built on it");
+        }
 
+        [UnityTest, Timeout(300000)]
+        public IEnumerator TheHeldHouseGoesWhenThePurseIsEmpty()
+        {
+            yield return CoreGame();
+            var d = runner.Match.Defs;
+            int house = DefIndex.Building(d, "house");
+            var spot = Row(house, 1)[0];
+            rig.LookAt(spot, 24f);
+            yield return Frames(5);
             // Money for one, not for two.
             FactionSystem.BuildingCost(s, d, me, house, out int wood, out _);
             s.Players[me].Wood = wood * 1000 + 1000;
             yield return Click(On("build-house"));
-            yield return Click(Camera.main.WorldToScreenPoint(row[next]));
+            yield return Click(Camera.main.WorldToScreenPoint(spot));
             yield return SimWait.Ticks(runner, 3);
             var words = hud.Root.Q<Label>("placement-reason");
             Assert.IsFalse(placement.Active, "nothing left for another");
@@ -340,9 +350,14 @@ namespace AgeOfVillages.View.Tests
             yield return Shot("purse-empty");
             yield return new WaitForSecondsRealtime(3f);
             Assert.IsTrue(words.ClassListContains("hidden"), "said for a moment");
+        }
 
-            // The last one the town may have.
-            s.Players[me].Wood = 5000000;
+        [UnityTest, Timeout(300000)]
+        public IEnumerator TheHeldSmithyGoesWithTheLastOneAllowed()
+        {
+            yield return CoreGame();
+            var d = runner.Match.Defs;
+            var words = hud.Root.Q<Label>("placement-reason");
             BuildBoard.OpenNow(s, d, me, "smithy");
             int smithy = DefIndex.Building(d, "smithy");
             var smithies = Row(smithy, 3);

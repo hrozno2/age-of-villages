@@ -68,7 +68,7 @@
 /* ---------- The choice on a tower's card ---------- */
 .tower-choice { flex-shrink: 0; padding: 2px 6px; }
 .tower-choice__two { flex-direction: row; }
-.tower-choice__pick { width: 284px; margin: 0 4px; padding: 6px; flex-direction: row; background-color: #2A1A0F; border-width: 1px; border-color: #D9AD52; border-radius: 3px; }
+.tower-choice__pick { width: 292px; margin: 0 4px; padding: 6px; flex-direction: row; background-color: #2A1A0F; border-width: 1px; border-color: #D9AD52; border-radius: 3px; }
 .tower-choice__pick:hover { background-color: #4A2D1A; border-color: #F3D891; }
 .tower-choice__pick:disabled { opacity: 0.7; border-color: #6B4726; }
 .tower-choice__pick > .build-picture, .tower-choice__pick > .drawn-icon { width: 104px; height: 108px; }

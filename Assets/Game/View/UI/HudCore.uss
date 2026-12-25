@@ -182,6 +182,10 @@
 .build-button--new { border-color: #F0D48A; }
 .build-button--new .build-button__new { display: flex; }
 .build-more { margin: 0 0 0 8px; padding: 0; font-size: 14px; color: var(--text-dim); white-space: normal; max-width: 150px; flex-shrink: 0; align-self: center; -unity-text-align: middle-left; }
+/* A full tab: the prices keep their room. */
+.build-buttons--dense .build-button__new { right: 0; top: 0; padding: 0 1px; font-size: 11px; }
+.build-buttons--dense .build-more { max-width: 66px; margin: 0 0 0 2px; font-size: 13px; }
+.hud--core #build-bar .build-buttons--dense .build-button .cost__coin { width: 10px; height: 10px; margin: 0 1px 0 0; }
 .hud--core #build-bar .build-button > .drawn-icon,
 .hud--core #build-bar .build-buttons--dense .build-button > .drawn-icon { width: 30px; height: 30px; margin: 2px 0 0 0; }
 .hud--core #build-bar .build-button__name,
