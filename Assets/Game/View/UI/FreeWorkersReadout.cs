@@ -4,7 +4,7 @@ using UnityEngine.UIElements;
 namespace AgeOfVillages.View
 {
     /// <summary>
-    /// "free N" beside workers / people / housing: people neither enlisted nor assigned, in the warning colour at 0
+    /// The statistics' "People without work": people neither enlisted nor assigned, in the warning colour at 0
     /// while one of the town's finished buildings is short.
     /// </summary>
     public sealed class FreeWorkersReadout
@@ -29,7 +29,7 @@ namespace AgeOfVillages.View
             }
             bool bad = free == 0 && anyShort;
             if (free == shownFree && bad == shownBad) return;
-            value.text = "free " + free;
+            value.text = free.ToString();
             value.EnableInClassList("bad", bad);
             shownFree = free;
             shownBad = bad;

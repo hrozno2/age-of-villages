@@ -4,7 +4,7 @@ using UnityEngine;
 namespace AgeOfVillages.View
 {
     /// <summary>
-    /// A small picture of a map for the map picker, drawn from the same generator the match uses: terrain, the lane
+    /// A small picture of a map that has no saved one (MapPicture), drawn from the same generator the match uses: terrain, the lane
     /// roads, the arroyo's railway, camps, lane towers and the two town halls in the side colours.
     /// </summary>
     public static class MapPreview

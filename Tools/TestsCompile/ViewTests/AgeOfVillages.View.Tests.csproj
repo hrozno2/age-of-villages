@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <Compile Include="$(Game)View.Tests/**/*.cs" />
+    <ProjectReference Include="../View/AgeOfVillages.View.csproj" />
+  </ItemGroup>
+</Project>

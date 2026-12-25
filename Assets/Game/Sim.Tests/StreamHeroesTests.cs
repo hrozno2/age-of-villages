@@ -230,5 +230,18 @@ namespace AgeOfVillages.Sim.Tests
             Assert.Greater(areas[0], 3, "the first town's heroes use it");
             Assert.Greater(areas[1], 3, "and the computer's");
         }
+
+        [Test]
+        public void HeroesLeaveATowerAloneUntilTheirSoldiersAreThere()
+        {
+            foreach (int seed in new[] { 1, 2, 3 })
+            {
+                var m = New(seed); // two towns that build nothing, so nobody but the heroes is on the trails
+                var towers = m.State.Buildings.Where(b => m.Defs.buildings[b.Def].laneTier > 0).ToDictionary(b => b.Id, b => b.Hp);
+                TestWorld.Run(m, 2400);
+                foreach (var b in m.State.Buildings) if (towers.TryGetValue(b.Id, out int hp)) Assert.GreaterOrEqual(b.Hp, hp, "seed " + seed + ": the " + m.Defs.buildings[b.Def].name + " on trail " + b.Lane);
+                Assert.AreEqual(towers.Count, m.State.Buildings.Count(b => towers.ContainsKey(b.Id)), "seed " + seed + ": every tower stands");
+            }
+        }
     }
 }
