@@ -18,11 +18,15 @@ namespace AgeOfVillages.Sim
         public int noonTicks, noonStepTicks, sundownTicks, hallDamagePercent;
         /// <summary>From High noon: percent more damage the soldiers do for each trail tower their town has more than the enemy.</summary>
         public int leadPercent;
+        /// <summary>Percent of their damage that all towers keep: half the soldiers come at them.</summary>
+        public int towerDamagePercent;
         /// <summary>However many attack, a trail tower stands at least this many ticks from full health, a Town Hall this many.</summary>
         public int towerFallTicks, hallFallTicks;
         public int startPopulation, startWood, hallHousing;
         /// <summary>The first and every next train, and the same for the map's own big event.</summary>
         public int trainFirstTicks, trainEveryTicks, eventFirstTicks, eventEveryTicks;
+        /// <summary>The computer picks its play style no sooner.</summary>
+        public int botStyleTicks;
         /// <summary>Hero levels, and by hall tier its price and the tick from which the computer saves for it.</summary>
         public List<int> heroLevelXp, hallWood, hallGold, botSaveTierTicks;
 
@@ -39,6 +43,7 @@ namespace AgeOfVillages.Sim
             d.lane.highNoonStepTicks = p.noonStepTicks; d.lane.sundownTicks = p.sundownTicks; d.lane.hallDamagePercent = p.hallDamagePercent;
             d.rules.startPopulation = p.startPopulation; d.rules.startWood = p.startWood; d.buildings[DefIndex.Building(d, Placement.TownHallId)].housing = p.hallHousing; d.rules.heroLevelXp = p.heroLevelXp;
             d.train.firstRunTicks = p.trainFirstTicks; d.train.intervalTicks = p.trainEveryTicks;
+            foreach (var b in d.buildings) b.towerDamage = b.towerDamage * p.towerDamagePercent / 100;
             foreach (var e in d.mapEvents.events) { e.firstTicks = p.eventFirstTicks; e.intervalTicks = p.eventEveryTicks; }
             d.gather.botSaveTierTicks = p.botSaveTierTicks;
             for (int i = 0; i < d.tech.hallTiers.Count; i++) { d.tech.hallTiers[i].costWood = p.hallWood[i]; d.tech.hallTiers[i].costGold = p.hallGold[i]; }
@@ -94,7 +99,7 @@ namespace AgeOfVillages.Sim
             var p = d.houseRules.stream.pace;
             if (p == null || p.everyTicks == 0) return;
             int tiers = d.tech.hallTiers.Count;
-            if (p.openingTicks < 0 || p.everyTicks < 1 || p.perBuilding < 1 || p.kindPercent < 1 || p.structurePercent < 1 || p.noonStepTicks < 1 || p.noonTicks <= p.openingTicks || p.sundownTicks <= p.noonTicks || p.hallDamagePercent < 1 || p.startPopulation < 1 || p.hallHousing < p.startPopulation || p.towerFallTicks < 10 || p.hallFallTicks < 10 || p.allTicks < 1 || p.allWaitTicks < p.allTicks || p.trainEveryTicks < 1 || p.eventEveryTicks < 1
+            if (p.openingTicks < 0 || p.everyTicks < 1 || p.perBuilding < 1 || p.kindPercent < 1 || p.structurePercent < 1 || p.noonStepTicks < 1 || p.noonTicks <= p.openingTicks || p.sundownTicks <= p.noonTicks || p.hallDamagePercent < 1 || p.startPopulation < 1 || p.hallHousing < p.startPopulation || p.towerDamagePercent < 1 || p.leadPercent < 0 || p.towerFallTicks < 10 || p.hallFallTicks < 10 || p.allTicks < 1 || p.allWaitTicks < p.allTicks || p.trainEveryTicks < 1 || p.eventEveryTicks < 1
                 || p.heroLevelXp == null || p.heroLevelXp.Count != d.rules.heroLevelXp.Count || p.hallWood == null || p.hallWood.Count != tiers || p.hallGold == null || p.hallGold.Count != tiers || p.botSaveTierTicks == null)
                 errors.Add("houseRules.stream.pace: opening before High noon before Sundown, every number at least 1, a hero xp for every level and a price for every hall tier");
         }
