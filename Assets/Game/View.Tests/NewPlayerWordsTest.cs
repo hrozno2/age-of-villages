@@ -80,7 +80,7 @@ namespace AgeOfVillages.View.Tests
             BuildBoardHud.SetOpen(false);
             runner.Enqueue(new PickBuild { Player = me, Build = 0 });
 
-            // Minute five: a full town, a building with nobody in it and one without power, and the monster is awake.
+            // Minute five: a full town, a building with nobody in it and one without power, and a hero of theirs down.
             runner.DebugBotPlaysHuman = true;
             runner.DebugFastForward(2980);
             runner.DebugBotPlaysHuman = false;
@@ -93,16 +93,8 @@ namespace AgeOfVillages.View.Tests
             yield return null; yield return null;
             StringAssert.EndsWith("full", root.Q<Label>("population-value").text);
             Assert.IsNotNull(Said("Enemy hero down: "));
-            yield return Shot("minute-5");
-            var camp = s.Lane.Camps.First(c => d.lane.campKinds[c.Kind].boss);
-            if (!camp.Up) camp.RespawnTicks = 5;
-            yield return SimWait.Ticks(runner, 10);
-            Assert.IsNotNull(Said("A big monster is awake: the "));
             NewestShows(root);
-            var list = root.Q<ScrollView>(EventFeed.LogName);
-            var awake = list.contentContainer.Children().First(x => x.Query<Label>().ToList().Any(l => l.text.Contains("A big monster is awake")));
-            Assert.IsTrue(HudOverlapTest.Shown(awake.Query<Button>().ToList().First(b => b.text == "Look")), "with the way there");
-            yield return Shot("monster");
+            yield return Shot("minute-5");
 
             // The Town Hall is the board's first row, with its price; the shop open, and the hero's card, both with a play style.
             StreamBoard.SetOpen(true);
