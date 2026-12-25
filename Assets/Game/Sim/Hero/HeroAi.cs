@@ -536,7 +536,7 @@ namespace AgeOfVillages.Sim
         }
 
         // Within the distance WaitPoint holds at (the tower's range plus twice towerLookAhead) of the tower.
-        static bool NearTower(MatchState s, GameDefs d, Unit hero, int towerId)
+        internal static bool NearTower(MatchState s, GameDefs d, Unit hero, int towerId)
         {
             for (int i = 0; i < s.Buildings.Count; i++)
             {
