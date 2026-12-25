@@ -13,7 +13,7 @@ Open the folder in Unity **6000.7.0f1** (Universal Render Pipeline), open `Asset
 | `docs/superpowers/GAME-PLAN.md` | What the game is meant to be |
 
 Tests: `bash Tools/view-compile.sh` (compiles without Unity), `bash Tools/sim-test.sh` (the rules) and
-`bash Tools/unity-test.sh <name> "<Tests>" <seconds>` (the screens, in Unity).
+`bash Tools/unity-test.sh <name> "<Tests>" <seconds>` (the screens, in Unity). A test run has settings and saves of its own; if one was cut off, `git checkout -- ProjectSettings` brings your own back.
 
 ## Releases and updates
 

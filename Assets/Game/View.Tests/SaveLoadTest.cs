@@ -16,6 +16,7 @@ namespace AgeOfVillages.View.Tests
         [OneTimeSetUp]
         public void PointSavesAtTemp()
         {
+            Assert.AreNotEqual("DefaultCompany", Application.companyName, "these tests would write over the player's own settings: start them with Tools/unity-test.sh");
             folder = Path.Combine(Path.GetTempPath(), "age-of-villages-tests-" + System.Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(folder);
             SaveSlots.RootOverride = folder;

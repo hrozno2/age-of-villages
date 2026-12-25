@@ -888,7 +888,7 @@ namespace AgeOfVillages.View.Tests
                 d.Skip();
                 Assert.Less(shorter, full, "Short drops the long shots");
                 var rows = new VisualElement();
-                SettingsPanel.Build(rows, () => { });
+                SettingsPanel.Build(rows, () => { }, null);
                 var toggle = rows.Q<Button>("settings-cine-toggle");
                 Assert.IsNotNull(toggle, "the settings have a Cinematics row");
                 Assert.AreEqual("Short", toggle.text);
