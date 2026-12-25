@@ -176,7 +176,6 @@
       ]
     },
     {"id": "powers", "number": 6, "name": "Powers", "concept": "Powers", "slot": true},
-    {"id": "bigfight", "number": 7, "name": "The big fight", "concept": "The big fight", "slot": true},
     {
       "id": "builds",
       "number": 8,

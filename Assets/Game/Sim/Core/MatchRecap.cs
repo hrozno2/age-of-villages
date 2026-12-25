@@ -162,7 +162,8 @@ namespace AgeOfVillages.Sim
             return tips;
         }
 
-        static int Fallen(MatchState s, int player)
+        /// <summary>How often this side's heroes have fallen.</summary>
+        public static int Fallen(MatchState s, int player)
         {
             int n = 0;
             foreach (var h in s.Heroes) if (h.Owner == player) n += KillCredit.Deaths(s, h);

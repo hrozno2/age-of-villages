@@ -67,7 +67,7 @@ namespace AgeOfVillages.View
             noteUntil = text.StartsWith("Loading") ? float.MaxValue : Time.unscaledTime + 4f;
         }
 
-        void SendLog() { if (runner != null) BugReport.SendLog(runner.Session, runner.LogPath); }
+        void SendLog() { if (runner != null) BugReport.SendLog(runner); }
 
         void ShowMainButtons()
         {
@@ -84,7 +84,7 @@ namespace AgeOfVillages.View
             if (!lesson) column.Add(MenuButton("pause-save", "Save", SaveQuick, false));
             if (!lesson) column.Add(MenuButton("pause-load", "Load", ShowLoadList, false));
             column.Add(MenuButton("pause-settings", "Settings", ShowSettings, false));
-            column.Add(MenuButton("pause-bug", "Report a bug", () => BugReport.Open(runner != null ? runner.Session : null), false));
+            column.Add(MenuButton("pause-bug", "Report a bug", () => BugReport.Open(runner), false));
             column.Add(MenuButton("pause-sendlog", "Send this match to the makers", SendLog, false));
             if (lesson)
             {

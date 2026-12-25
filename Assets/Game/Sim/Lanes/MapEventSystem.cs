@@ -447,7 +447,6 @@ namespace AgeOfVillages.Sim
                 {
                     case MapEventPhase.Idle:
                         if (s.Tick < st.NextStart - def.warningTicks) break;
-                        if (!ObjectiveSystem.Clear(s, def.warningTicks + Length(def, site))) { st.NextStart = s.Tick + 1 + def.warningTicks; break; } // a big fight goes first
                         st.Phase = MapEventPhase.Warning;
                         if (st.NextStart < s.Tick + 1) st.NextStart = s.Tick + 1;
                         if (def.kind == Strikes) PickMarks(s, def, site, st);
@@ -501,17 +500,6 @@ namespace AgeOfVillages.Sim
                         else End(s, i, def);
                         break;
                 }
-            }
-        }
-
-        // About how long one run lasts, from its start to its end.
-        static int Length(MapEventDef def, MapEventSite site)
-        {
-            switch (def.kind)
-            {
-                case Closure: return def.activeTicks;
-                case Strikes: return def.volleys * def.volleyGapTicks;
-                default: return (int)((LongestLine(site) + def.length) / Math.Max(1, def.speed));
             }
         }
 

@@ -320,11 +320,11 @@ namespace AgeOfVillages.View
         // A hit: the figure flinches and flashes white for a moment.
         void Hurt(UnitView view, Unit u)
         {
-            if (view.SinceHit < 0.12f) return;
+            if (view.SinceHit < CombatEffects.HitEvery) return;
             view.Hit();
             if (effects == null || hidden) return;
             float h = view.Parts.Height;
-            effects.Flash(view.Chest, h * (u.IsHero ? 0.42f : 0.36f), Color.white);
+            effects.Flash(view.Chest, h * (u.IsHero ? 0.42f : 0.36f), CombatEffects.HitFlash);
         }
 
         void Attack(Unit u, UnitDef def, UnitView view)
@@ -366,8 +366,10 @@ namespace AgeOfVillages.View
         /// </summary>
         public static void Fire(CombatEffects effects, UnitView view, Vector3 target, float splash, bool neutral)
         {
+            if (view.Gait == Gait.Wheels) { effects.Gun(view.Weapon, view.Muzzle, target, view.Shots); return; }
             var from = view.Muzzle;
             bool low = FigureStyle.Low;
+            int smoke = view.Bars != null ? CombatEffects.HeroSmoke : CombatEffects.SoldierSmoke;
             if (splash > 0f)
             {
                 // Splash: the shot, and the area it hits marked on the ground. Only an electric weapon throws a bolt; fists,
@@ -389,13 +391,13 @@ namespace AgeOfVillages.View
                 case Weapon.Shotgun:
                 {
                     // A short spread of pellets and a big flash.
-                    effects.Muzzle(from, target, 0.4f, Pellet);
+                    effects.Muzzle(from, target, 0.4f, Pellet, 0f, smoke);
                     var side = Vector3.Cross(Vector3.up, target - from).normalized;
                     int n = low ? 2 : 3;
                     for (int k = 0; k < n; k++)
                     {
                         float off = (k - (n - 1) * 0.5f) * 0.22f;
-                        effects.Shot(from, target + side * off + Vector3.up * (off * 0.4f), CombatEffects.Kind.Bullet, Pellet, k * 0.012f);
+                        effects.Shot(from, target + side * off + Vector3.up * (off * 0.4f), CombatEffects.Kind.Bullet, Pellet, k * 0.012f, k == n / 2);
                     }
                     break;
                 }
@@ -405,13 +407,14 @@ namespace AgeOfVillages.View
                     break;
                 case Weapon.Thrown:
                     if (IsSawbones(view)) effects.Vial(from + Vector3.up * 0.2f, target, 0.38f);
-                    else effects.Dynamite(from + Vector3.up * 0.25f, target, 0.5f, 0.4f, 0.05f);
+                    else effects.Stick(from + Vector3.up * 0.25f, target, 0.4f);
                     break;
+                case Weapon.None: break; // the Ammo Mule carries bullets, it fires none
                 default:
                 {
                     // Rifles and pistols: a muzzle flash and a tracer.
                     bool rifle = view.Weapon == Weapon.Rifle;
-                    effects.Muzzle(from, target, rifle ? 0.36f : 0.28f, Tracer);
+                    effects.Muzzle(from, target, rifle ? 0.36f : 0.28f, Tracer, 0f, smoke);
                     // Races round: an orc's pistol throws a fist, not a bullet.
                     bool fist = !rifle && !neutral && PlaceholderModels.RaceOf(view.Owner) == "orc";
                     effects.Shot(from, target, fist ? CombatEffects.Kind.Fist : CombatEffects.Kind.Bullet, fist ? Palette.SkinOrc : Palette.Flash);

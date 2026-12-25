@@ -6,11 +6,11 @@ namespace AgeOfVillages.View.Tests
 {
     /// <summary>
     /// The player's own preferences, put back as they were when the test ends: a key that was not there is gone again.
-    /// With no keys named, every key the campaign's recordings and prizes write.
+    /// With no keys named, the key the campaign's prize writes.
     /// </summary>
     public sealed class KeptPrefs : IDisposable
     {
-        public static readonly string[] Campaign = { "audiolog.found", "audiolog.heard", "audiolog.on", CampaignUnlocks.LongWinterKey };
+        public static readonly string[] Campaign = { CampaignUnlocks.LongWinterKey };
 
         readonly List<Action> back = new List<Action>();
 

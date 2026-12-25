@@ -552,7 +552,6 @@
     justify-content: center;
 }
 .hud--collapsed #hero-prompt { display: none; }
-.hud--scoreboard #hero-prompt { display: none; }
 .hero-prompt__line {
     flex-direction: row;
     align-items: center;
