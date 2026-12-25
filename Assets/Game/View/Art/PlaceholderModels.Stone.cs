@@ -6,7 +6,7 @@ namespace AgeOfVillages.View
     // (the Windmill's three cousins). Each helper has one big thing that turns or stands over it and names it from afar.
     public static partial class PlaceholderModels
     {
-        /// <summary>One of the boulders round a rock; they stay when the Quarry is built.</summary>
+        /// <summary>One of the boulders round a rock; they stay when the Quarry is built, and larger ones close in on it.</summary>
         public static void StoneBoulder(MeshKit k, Vector3 at, float size, int seed)
         {
             k.Push(at, seed * 61 % 360);

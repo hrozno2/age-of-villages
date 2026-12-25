@@ -16,9 +16,20 @@ namespace AgeOfVillages.View
             body.Push(Matrix4x4.Scale(new Vector3(x, 1f, z)));
             body.Cylinder(Vector3.up * 0.05f, 0.66f, 0.98f, h, 12, Swatch.FeltBlack, Swatch.FeltBlack);
             body.Cylinder(Vector3.up * (h - 0.02f), 1.06f, 1.06f, 0.1f, 12, Swatch.Iron, Swatch.Iron);
-            body.Cylinder(Vector3.up * (h + 0.08f), 0.86f, 0.82f, 0.02f, 12, Swatch.HagGlow, Swatch.HagGlow);
+            body.Cylinder(Vector3.up * (h + 0.08f), 0.86f, 0.82f, 0.02f, 12, Swatch.Leaf, Swatch.Leaf);
             body.Pop();
+            Bubbles(Vector3.up * (h + 0.1f), x * 0.72f, z * 0.72f, 11);
             Tube(t => new Vector3(-Mathf.Cos(t * Mathf.PI) * x, h + Mathf.Sin(t * Mathf.PI) * 0.45f, 0f), 0.035f, 0.035f, Swatch.Iron);
+        }
+
+        // The brew boils: rings of froth and bubbles of every size over the dark green (a plain bright disc looked like a missing texture).
+        static void Bubbles(Vector3 at, float x, float z, int count)
+        {
+            for (int i = 0; i < count; i++)
+            {
+                float a = i * 2.4f, r = Mathf.Sqrt((i + 0.5f) / count), big = Mathf.Min(x, z) * (0.07f + 0.09f * Th(i, 17));
+                body.Blob(at + new Vector3(Mathf.Cos(a) * r * x, 0f, Mathf.Sin(a) * r * z), new Vector3(big, big * 0.6f, big), 6, 3, i % 4 == 0 ? Swatch.HagGlow : i % 2 == 0 ? Swatch.PineLight : Swatch.Juniper);
+            }
         }
 
         // A cauldron on its three legs, full to the brim.
@@ -31,8 +42,8 @@ namespace AgeOfVillages.View
                 body.Beam(foot + d, foot + d * 0.6f + Vector3.up * r * 0.6f, r * 0.18f, Swatch.FeltBlack);
             }
             body.Blob(foot + Vector3.up * r * 0.95f, new Vector3(r, r * 0.8f, r), 9, 5, Swatch.FeltBlack);
-            body.Cylinder(foot + Vector3.up * r * 1.55f, r * 0.86f, r * 0.98f, r * 0.24f, 9, Swatch.Iron, Swatch.HagGlow);
-            body.Blob(foot + new Vector3(r * 0.25f, r * 1.8f, -r * 0.2f), Vector3.one * r * 0.26f, 6, 3, Swatch.HagGlow);
+            body.Cylinder(foot + Vector3.up * r * 1.55f, r * 0.86f, r * 0.98f, r * 0.24f, 9, Swatch.Iron, Swatch.Leaf);
+            Bubbles(foot + Vector3.up * r * 1.79f, r * 0.7f, r * 0.7f, 6);
         }
 
         // A stovepipe with a kink in it and a little hat; returns the height of its tip.

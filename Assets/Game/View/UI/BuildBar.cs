@@ -391,6 +391,7 @@ namespace AgeOfVillages.View
                 var tint = new VisualElement { pickingMode = PickingMode.Ignore };
                 tint.AddToClassList("build-tint");
                 tint.AddToClassList("build-tint--" + brings.ToString().ToLowerInvariant());
+                tint.EnableInClassList("build-tint--helper", !Gathering.IsCamp(defs, defIndex));
                 button.Add(tint);
             }
             button.Add(new DrawnIcon(BuildingIcons.Key(defs, defIndex)));

@@ -74,7 +74,7 @@
 #resource-bar #population-value.stat__value--crowded { color: #FF8A6E; }
 
 /* ---------- The shop: five shelves of pictures, and the picked item's page ---------- */
-.hud--core .region.shop-slot { width: 860px; top: 78px; bottom: 126px; }
+.hud--core .region.shop-slot { width: 860px; top: 78px; bottom: 136px; }
 .core-shop__how { margin: 0 0 5px 0; padding: 0; font-size: 13px; color: #D9C49A; white-space: normal; }
 .core-shop { flex-direction: row; align-items: flex-start; }
 .core-shop__shelves { flex-grow: 1; flex-shrink: 1; flex-basis: 0; }
@@ -115,7 +115,7 @@
 .hud--core #roster-mount .roster-tile__order { left: 1px; top: 1px; width: 14px; height: 14px; font-size: 11px; }
 
 /* A hero's full card opens beside the message list, over the bottom bar. */
-.hud--core .region.selection-slot { left: 272px; top: auto; bottom: 126px; max-height: 560px; }
+.hud--core .region.selection-slot { left: 272px; top: auto; bottom: 136px; max-height: 560px; }
 
 /* ---------- The message list: five lines tall and no wider than the minimap (owner, 23 Dec), the newest at the
    bottom, scrollable back; under it the next step, always there with its button ---------- */
@@ -167,20 +167,20 @@
 .hud--core .news--log.news--wide .news__text { flex-shrink: 0; flex-basis: 212px; }
 
 /* ---------- The bottom bar: lower, with flat glyphs ---------- */
-.hud--core .region.build-dock { height: 120px; min-height: 120px; max-height: 206px; }
+.hud--core .region.build-dock { height: 130px; min-height: 130px; max-height: 206px; }
 .hud--core #build-bar .build-tabs { height: 22px; margin-bottom: 3px; }
 .hud--core #build-bar .build-tab, .hud--core #build-bar .build-tab.current { height: 22px; }
 /* Every building the same width, from the left; narrower only when the tab is full (owner: not stretched to fill the row). */
 .hud--core #build-bar .build-button {
     width: 116px;
     margin: 0 4px 0 0;
-    padding: 2px 1px 2px 1px;
+    padding: 1px 0 1px 0;
     justify-content: flex-start;
 }
 .hud--core #build-bar .build-button > .drawn-icon,
-.hud--core #build-bar .build-buttons--dense .build-button > .drawn-icon { width: 40px; height: 40px; margin: 3px 0 0 0; }
+.hud--core #build-bar .build-buttons--dense .build-button > .drawn-icon { width: 34px; height: 34px; margin: 3px 0 0 0; }
 .hud--core #build-bar .build-button__name,
-.hud--core #build-bar .build-buttons--dense .build-button__name { height: 32px; margin: 1px 0 0 0; font-size: 13px; white-space: normal; overflow: hidden; -unity-text-align: middle-center; }
+.hud--core #build-bar .build-buttons--dense .build-button__name { height: 36px; margin: 1px 0 0 0; font-size: 15px; white-space: normal; overflow: hidden; -unity-text-align: middle-center; }
 /* What it costs stands on the hover card (owner, 25 Dec). */
 .hud--core #build-bar .build-button__cost,
 .hud--core #build-bar .build-buttons--dense .build-button__cost { display: none; }
@@ -190,6 +190,8 @@
 #build-bar .build-tint--wood { border-left-color: var(--wood-c); background-color: rgba(217, 122, 60, 0.18); }
 #build-bar .build-tint--stone { border-left-color: var(--stone-c); background-color: rgba(170, 195, 220, 0.2); }
 #build-bar .build-tint--gold { border-left-color: var(--gold-c); background-color: rgba(244, 198, 78, 0.18); }
+/* A camp's helper: the same colour, faded. */
+#build-bar .build-tint--helper { opacity: 0.45; }
 .hud--core #build-bar .build-button__key { left: 2px; top: 2px; min-width: 14px; height: 14px; font-size: 11px; }
 
 /* What a play style gave: the faction's emblem and its name, on violet. */
