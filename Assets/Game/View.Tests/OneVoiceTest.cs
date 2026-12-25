@@ -40,6 +40,7 @@ namespace AgeOfVillages.View.Tests
             runner.DebugBotPlaysHuman = false;
             runner.Paused = true;
             for (int f = 0; f < 4; f++) yield return null;
+            yield return Pass(100); // the goal, said as the match opens, is gone
         }
 
         string Banner { get { var p = root.Q("poster"); return p.ClassListContains("hidden") ? "" : root.Q<Label>("poster-title").text; } }
@@ -91,7 +92,7 @@ namespace AgeOfVillages.View.Tests
                     }
                 yield return null; yield return null;
                 if (falls.TryGetValue(s.Tick, out int lane)) StringAssert.StartsWith(LaneColours.Name(s.Map, lane) + " tower lost", Banner, "at " + s.Tick / 10 + " s, within the second");
-                if (Banner != banner) { banner = Banner; if (banner.Length > 0 && !banner.Contains("tower")) others.Add(s.Tick); }
+                if (Banner != banner) { banner = Banner; if (banner.Length > 0 && !banner.Contains("tower") && !banner.StartsWith("Enemies at")) others.Add(s.Tick); }
                 if (Row != row)
                 {
                     row = Row;
@@ -249,19 +250,30 @@ namespace AgeOfVillages.View.Tests
         public IEnumerator NothingWaitsUnsaidAndTheWordsSayForWhom()
         {
             yield return Begin();
-            bool asked = false;
-            for (int i = 0; i < 40 && !asked; i++)
+            bool asked = false; string seen = "";
+            for (int i = 0; i < 150 && !asked; i++)
             {
-                runner.DebugBotPlaysHuman = true; runner.DebugFastForward(100); runner.DebugBotPlaysHuman = false;
                 s.HouseRules.AllWait[me] = 0;
-                foreach (var r in new[] { me }) { s.Players[r].Wood = 3000000; s.Players[r].Gold = 3000000; s.Players[r].Food = 3000000; }
+                var p = s.Players[me];
+                p.Wood = p.Gold = p.Food = 3000000;
                 yield return Pass(1);
                 var step = StreamStep.For(s, d, me);
+                string said = Row, press = Press;
                 bool waits = step.Kind != StepKind.None || BuildBoard.Open(s, d, me) != BoardChoice.None;
-                if (waits) Assert.AreNotEqual("All is well.", Row, "a " + step.Kind + " waits at " + s.Tick / 10 + " s");
-                asked = step.Kind == StepKind.All && Press == "All there";
+                if (waits) Assert.AreNotEqual("All is well.", said, "a " + step.Kind + " waits at " + s.Tick / 10 + " s");
+                asked = step.Kind == StepKind.All && press == "All there";
+                seen += " " + step.Kind + (step.Kind == StepKind.Build ? ":" + d.buildings[step.Subject].id : "");
+                // Do what it says: a building simply stands.
+                if (step.Kind == StepKind.Build)
+                {
+                    var def = d.buildings[step.Subject];
+                    s.Buildings.Add(new Building { Id = s.NextEntityId++, Owner = me, Def = step.Subject, Origin = s.Map.TownHalls[me], Hp = def.hp, Complete = true, Workers = def.workers, Powered = true });
+                }
+                else if (step.Kind != StepKind.None && step.Kind != StepKind.All) CoreHudTest.Click(RowButton);
+                if (BuildBoard.CanPickBuild(s, d, me)) runner.Enqueue(new PickBuild { Player = me, Build = BuildBoard.Rules(d).builds.FindIndex(b => b.firstPick) });
+                runner.Paused = false; yield return SimWait.Ticks(runner, 5); runner.Paused = true;
             }
-            Assert.IsTrue(asked, "the proposal which trail to send everybody to was shown");
+            Assert.IsTrue(asked, "the proposal which trail to send everybody to was shown; the steps were" + seen);
 
             var rules = BuildBoard.Rules(d);
             foreach (var b in rules.builds) Assert.IsNotEmpty(rules.answers.Find(a => a.id == b.id)?.text ?? "", b.id + ": what helps against it");
@@ -303,8 +315,18 @@ namespace AgeOfVillages.View.Tests
             yield return CoreHudTest.Shot(doc, "voice-won", 1366, 768);
             yield return Pass(60);
             Event(MatchEventKind.TownHit, "east", 100);
-            yield return Pass(1);
+            yield return Pass(1); yield return Pass(1);
+            for (int f = 0; f < 30; f++) yield return null;
             yield return CoreHudTest.Shot(doc, "voice-town", 1366, 768);
+            // A tip of the guided match opens the log by itself; its buttons are whole at this size (seen half cut off).
+            EventFeed.PostButtons(NewsKind.Brass, "tip", "Your first buildings stand. When you have a quiet moment, click the glowing Play Style button and choose one of the three paths. The one marked Easiest is right for a first match.", "icon-i-lead", 0f,
+                new NewsButton("tip-ok", "Got it", () => { }), new NewsButton("tip-skip", "Skip all", () => { }));
+            yield return Pass(1);
+            for (int f = 0; f < 30; f++) yield return null;
+            yield return CoreHudTest.Shot(doc, "voice-tip", 1366, 768);
+            Assert.LessOrEqual(root.Q("tip-skip").worldBound.yMax, root.Q(EventFeed.LogName).worldBound.yMax + 0.5f, "the tip's buttons are inside the log");
+            EventFeed.Retire("tip");
+            yield return Pass(1);
             Event(MatchEventKind.WagonLost, "the Silver Spurs for your Outlaw", 0);
             CoreHudTest.Click(root.Q<Button>("log-open"));
             yield return Pass(100);
