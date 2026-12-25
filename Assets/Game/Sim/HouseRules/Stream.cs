@@ -189,6 +189,7 @@ namespace AgeOfVillages.Sim
         {
             int n = s.Players.Length;
             var st = s.HouseRules;
+            TownLines.Init(s, d);
             StreamSpoils.Init(s, d);
             StreamHeroes.Init(s);
             st.HeroHurt = new int[n * 2];
