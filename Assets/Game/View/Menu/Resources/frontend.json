@@ -40,7 +40,7 @@
     { "id": "orc", "plays": "Fighting fills a meter. When it is full, every soldier building sends faster for a while." },
     { "id": "glacian", "plays": "Send one trail's soldiers under the ice. They come up at a Gallery Mouth near the enemy, dazed for a moment." },
     { "id": "ancient_elf", "plays": "Buildings close together link up. Soldiers leaving a linked one carry a spark that jumps to a second enemy." },
-    { "id": "hag", "plays": "Take power now and pay for it later. The card says both plainly." }
+    { "id": "hag", "plays": "Strike a bargain every few minutes: power now, a price later." }
   ],
   "tips": [
     "Your heroes fight on their own. You build the town that sends them soldiers and gear.",
@@ -50,16 +50,16 @@
     "Click a soldier building to give it a trail of its own. Double-click it to pick all of its kind.",
     "All here sends every new soldier down one trail for a while. Use it where their line is thin.",
     "Break one of their towers and your soldiers for that trail start from its spot, until more of theirs than yours stand on it.",
-    "The Hero Shop makes gear by itself. Press G and click an item to have it made next.",
+    "The Hero Shop makes gear by itself. Press {key:shop} and click an item to have it made next.",
     "A wagon takes gear to the front. If it is lost, so is the gear on it: keep your soldiers near its road.",
     "A cleared camp leaves what a strong drink is made of. Make it in the Hero Shop for the hero who needs it.",
     "The Red Ghost comes once a match, at minute 15. The side that kills it can make the strongest item in the game.",
     "The Tesla Workshop, the Magic Workshop and the Sky Dock need a Generator close by.",
     "A second copy of a soldier building costs more, and three is the most. Mix the kinds instead.",
     "Short on wood or food? A Marketplace buys it, but every buy raises the price a little.",
-    "Press B for the town board: every soldier building, its trail and its level in one window.",
+    "Press {key:board} for the town board: every soldier building, its trail and its level in one window.",
     "A bigger Town Hall means more ground, higher levels and one more Play Style choice.",
-    "F5 saves quickly, F9 loads. Esc pauses and saves.",
+    "{key:save} saves the match, {key:load} loads your newest save. Esc pauses.",
     "More than one trail leads to your town. Watch the one your soldiers are not on."
   ],
   "towns": [
@@ -92,16 +92,5 @@
     { "id": "low", "name": "Low", "line": "For laptops and integrated graphics: the 3D world drawn at three quarters of 1080 lines, short hard shadows, no HDR glow, less dust and smoke. The interface stays sharp." },
     { "id": "medium", "name": "Medium", "line": "The 3D world drawn at up to 1440 lines, with soft shadows. A good balance for most machines." },
     { "id": "high", "name": "High", "line": "Everything as designed, at your screen's full resolution: long soft shadows, HDR light and every bit of dust." }
-  ],
-  "keys": [
-    { "id": "esc", "name": "Esc", "line": "Close what is open, or pause and save in a match" },
-    { "id": "build", "name": "F1 - F4   1 - 9", "line": "Building tabs, and the buildings on them" },
-    { "id": "panels", "name": "B   G   I", "line": "Town board, Hero Shop, statistics" },
-    { "id": "score", "name": "Tab   Space   F", "line": "Hold for the scoreboard; next hero; follow that hero" },
-    { "id": "group", "name": "Double-click   drag", "line": "Pick all buildings of a kind, or those in a box" },
-    { "id": "delete", "name": "Delete", "line": "Cancel or tear down the building you picked" },
-    { "id": "speed", "name": "T", "line": "Normal or double speed (not in a LAN match)" },
-    { "id": "save", "name": "F5   F9", "line": "Quick save and quick load" },
-    { "id": "mute", "name": "M   -   =", "line": "Sound off and on, quieter, louder; a sign by the score says so" }
   ]
 }

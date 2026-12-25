@@ -333,7 +333,7 @@ namespace AgeOfVillages.View
             bool escape = keyboard != null && keyboard.escapeKey.wasPressedThisFrame;
             // Demolish: a right-click on a planned building of ours cancels it; Delete cancels or demolishes the selected one.
             if (rightPressed && !Active && !PointerOverUi && DemolishActions.RightClick(runner, m.State, m.Defs, runner.HumanPlayer, PickBuilding(m))) rightPressed = false;
-            if (!Active && SelectedBuildingId != 0 && keyboard != null && keyboard.deleteKey.wasPressedThisFrame)
+            if (!Active && SelectedBuildingId != 0 && GameKeys.Demolish.Pressed)
                 DemolishActions.DeleteKey(runner, m.State, m.Defs, runner.HumanPlayer, SelectedBuildingId);
             if (escape || rightPressed)
             {

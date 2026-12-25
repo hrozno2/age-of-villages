@@ -40,6 +40,7 @@ namespace AgeOfVillages.View
         sealed class Row { public VisualElement Box, Icon; public Label Text; public Button Do; public string IconClass; public Line Shown; public readonly List<Button> Buttons = new List<Button>(); }
 
         MatchRunner runner;
+        Match boundTo;
         VisualElement feed;
         MatchEvents events;
         readonly List<Line> lines = new List<Line>(); // oldest first
@@ -70,7 +71,9 @@ namespace AgeOfVillages.View
         {
             Current = this;
             this.runner = runner;
-            feed = root.Q("event-feed");
+            var place = root.Q("event-feed");
+            if (place == feed && boundTo == runner.Match) return; // the HUD only binds again (a changed key): what was said stays
+            feed = place; boundTo = runner.Match;
             feed.Clear();
             lines.Clear();
             told.Clear();

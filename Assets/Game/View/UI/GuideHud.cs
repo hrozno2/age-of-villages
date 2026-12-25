@@ -129,6 +129,9 @@ namespace AgeOfVillages.View
         [Serializable] class Rules { public Tips stream; }
         [Serializable] class Tips { public List<GuideTip> guide; }
 
+        /// <summary>A tip's words as the data has them (the help page shows two), or null.</summary>
+        public static string TextOf(string id) { return Load().Find(t => t.id == id)?.text; }
+
         static List<GuideTip> Load()
         {
             var asset = Resources.Load<TextAsset>(DefsLoader.ResourceName);
@@ -385,7 +388,7 @@ namespace AgeOfVillages.View
             string building = "", heroName = "";
             foreach (var b in s.Buildings) if (b.Id == subject) { building = d.buildings[b.Def].name; break; }
             if (hero >= 0 && hero < s.Heroes.Length && s.Heroes[hero].Def >= 0 && s.Heroes[hero].Def < d.heroes.Count) heroName = d.heroes[s.Heroes[hero].Def].name;
-            return (text ?? "")
+            return GameKeys.Fill(text ?? "")
                 .Replace("{trail}", StreamActions.LaneName(lane))
                 .Replace("{building}", building)
                 .Replace("{hero}", heroName)
