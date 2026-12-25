@@ -108,7 +108,11 @@ namespace AgeOfVillages.View
                 if (page.Kind == "building") Facts(e);
                 if (page.id == "helps") Pairs(e);
                 if (page.id == "townboard")
-                    foreach (var l in r.lines.Where(l => l.gains.Count > 0)) e.Say(l.buildings[0], l.name, "Level 2: " + l.gains[0] + ". Level 3: " + l.gains[1] + ".");
+                    foreach (var same in r.lines.Where(l => l.gains.Count > 0).GroupBy(l => string.Join("|", l.gains)))
+                    {
+                        var gains = same.First().gains;
+                        e.Say(same.First().buildings[0], same.Count() > 3 ? "Every soldier building" : string.Join(", ", same.Select(l => l.name)), gains[0] == gains[1] ? "Each level: " + gains[0] + "." : "Level 2: " + gains[0] + ". Level 3: " + gains[1] + ".");
+                    }
             }
             else { if (page.text.Length > 0) e.text = page.text; if (page.plan.good.Length > 0) e.plan = page.plan; }
             e.Lead("See also", page.links);
@@ -161,6 +165,7 @@ namespace AgeOfVillages.View
                 return;
             }
             if (b.laneTier > 0) { e.Know("Opens", "It stands from the start"); return; }
+            if (!string.IsNullOrEmpty(b.upgradeOf)) e.Know("How", "Build a " + d.buildings.Find(x => x.id == b.upgradeOf).name + ", click it and choose this one");
             e.Know("Opens", Opens(def));
             if (id == r.groves.building) e.Know("Only for", RaceName(r.groves.race));
             if (r.deep.gallery.without.Contains(id)) e.Know("Not for", RaceName(r.deep.gallery.race));
@@ -213,8 +218,8 @@ namespace AgeOfVillages.View
             var from = r.about.Find(a => d.buildings[DefIndex.Building(d, a.id)].unlocksUnit == k.unit);
             var e = new WikiEntry { id = "soldier:" + k.unit, category = "soldiers", icon = "icon-c-mil", name = u.name, text = k.text, brief = Regex.Match(k.text.StartsWith(u.name + ":") ? k.text.Substring(u.name.Length + 2) : k.text, @"^[^.:,]+").Value };
             e.brief = char.ToUpperInvariant(e.brief[0]) + e.brief.Substring(1);
-            e.Know("Good against", against.strong);
-            e.Know("Bad against", against.weak);
+            e.Know("Strong", against.strong);
+            e.Know("Weak", against.weak);
             e.Know("Reaches", u.range < 2 * Geo.Tile ? "Only what stands beside it" : (u.range / (float)Geo.Tile).ToString("0.#") + " tiles");
             if (from != null) e.Lead("Comes from", new[] { PageOf(from.id) });
             e.Lead("Play styles with it", r.board.builds.FindAll(s => Options(s).Any(o => o.escort == k.unit || o.stampedeUnit == k.unit || o.roarUnit == k.unit || o.faster == k.unit)).Select(s => "style:" + s.id));
@@ -249,7 +254,9 @@ namespace AgeOfVillages.View
             if (hall > 1) e.Know("Opens", Hall(hall));
             e.Lead("Made from", it.parts.Select(p => "item:" + p));
             e.Lead("Becomes", d.shop.items.Where(x => x.parts.Contains(it.id)).Select(x => "item:" + x.id));
-            e.Lead("Who takes it", d.heroes.Where(h => Wishes(h).Any(w => Within(w, it.id))).Select(h => "hero:" + h.id));
+            var takers = d.heroes.FindAll(h => Wishes(h).Any(w => Within(w, it.id)));
+            if (takers.Count == d.heroes.Count) e.Know("Who takes it", "Every hero");
+            else e.Lead("Who takes it", takers.Select(h => "hero:" + h.id));
             return e;
         }
 
@@ -369,8 +376,6 @@ namespace AgeOfVillages.View
                 case "noon": return Minute(r.noonTicks);
                 case "noonstep": return (d.lane.highNoonStepTicks / 10).ToString();
                 case "noondamage": return d.lane.highNoonCreepDamageStepPercent.ToString();
-                case "noonspeed": return r.noonSpeedPercent.ToString();
-                case "noonmost": return r.noonSpeedMost.ToString();
                 case "sundown": return Minute(d.lane.sundownTicks);
                 default: return null;
             }

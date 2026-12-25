@@ -38,7 +38,7 @@ namespace AgeOfVillages.View.Tests
             foreach (var u in soldiers)
             {
                 Need("soldier:" + u);
-                Assert.IsTrue(book.Find("soldier:" + u).Facts.Any(f => f.Name == "Good against") && book.Find("soldier:" + u).Facts.Any(f => f.Name == "Bad against"), u + ": good and bad against");
+                Assert.IsTrue(book.Find("soldier:" + u).Facts.Any(f => f.Name == "Strong") && book.Find("soldier:" + u).Facts.Any(f => f.Name == "Weak"), u + ": strong and weak against");
             }
             foreach (var h in d.heroes) { Need("hero:" + h.id); Assert.IsNotEmpty(book.Find("hero:" + h.id).text, h.id); }
             foreach (var it in d.shop.items) Need("item:" + it.id);

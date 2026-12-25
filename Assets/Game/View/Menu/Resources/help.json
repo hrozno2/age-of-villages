@@ -109,16 +109,10 @@
       "links": ["townboard", "towers", "building:outertower"]
     },
     {
-      "id": "building:gatlingtower", "category": "defence", "icon": "gatlingtower", "name": "Gatling tower", "brief": "Good against crowds",
-      "text": "Shoots very fast. It hits soldiers harder and heroes less.",
-      "use": "Click a Watchtower and turn it into this one. Good where many soldiers come.",
-      "links": ["building:watchtower", "building:sharpshootertower", "townboard"]
+      "id": "building:gatlingtower", "links": ["building:watchtower", "building:sharpshootertower", "townboard"]
     },
     {
-      "id": "building:sharpshootertower", "category": "defence", "icon": "sharpshootertower", "name": "Sharpshooter tower", "brief": "Good against heroes",
-      "text": "Shoots very far and aims at heroes first. It hits heroes much harder and soldiers less.",
-      "use": "Click a Watchtower and turn it into this one. Good where enemy heroes come.",
-      "links": ["building:watchtower", "building:gatlingtower", "townboard"]
+      "id": "building:sharpshootertower", "links": ["building:watchtower", "building:gatlingtower", "townboard"]
     },
     {
       "id": "building:wall", "category": "buildings", "group": "Defends", "icon": "wall", "name": "Town Wall", "brief": "Keeps enemies out",
@@ -142,7 +136,7 @@
       "id": "noon", "category": "trails", "icon": "icon-i-sun", "name": "High Noon and Sundown", "brief": "How a long match ends",
       "text": "Point at the clock at the top: it says what comes next, and when.",
       "lines": [
-        { "icon": "icon-i-sun", "name": "High Noon, minute {noon}", "text": "From now on, every {noonstep} seconds all soldiers hit {noondamage}% harder and march {noonspeed}% faster (at most {noonmost}%). Towers that stand behind another one get weaker." },
+        { "icon": "icon-i-sun", "name": "High Noon, minute {noon}", "text": "From now on, all soldiers hit harder: {noondamage}% more every {noonstep} seconds. Towers that stand behind another one get weaker." },
         { "icon": "icon-i-clock", "name": "Sundown, minute {sundown}", "text": "The match ends. The side whose towers and Town Hall have more health left wins." }
       ],
       "links": ["win", "building:wall"]
