@@ -62,7 +62,7 @@ namespace AgeOfVillages.Sim.Tests
         public void NothingIsSwappedWithoutAMarketplaceOrInTheOldGame()
         {
             Assert.IsFalse(Purse.CanPay(Town(false, 5000, 0, 5000).State, TestWorld.LoadDefs(), 0, 0, 10));
-            var old = new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.Badlands, 1), Seed = 1, TeamSize = 5 }, TestWorld.LoadDefs());
+            var old = new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.Badlands, 1), Seed = 1, TeamSize = 5, OldGame = true }, TestWorld.LoadDefs());
             old.State.Players[0].Gold = 0;
             old.State.Players[0].Food = old.State.Players[0].Wood = 5000000;
             old.State.Buildings.Add(new Building { Id = old.State.NextEntityId++, Def = DefIndex.Building(old.Defs, "market"), Hp = 500, Complete = true });

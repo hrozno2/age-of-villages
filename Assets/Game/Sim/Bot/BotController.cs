@@ -372,7 +372,7 @@ namespace AgeOfVillages.Sim
         // The core game: a building that has not opened yet keeps its place in the order; the next open one goes before it. False when none is open.
         bool NextOpen(MatchState s, GameDefs d)
         {
-            int at = Array.FindIndex(order, step, id => Stream.MayBuild(s, d, DefIndex.Building(d, id), player));
+            int at = Array.FindIndex(order, step, id => { int def = DefIndex.Building(d, id); return def >= 0 && Stream.MayBuild(s, d, def, player); });
             if (at < 0) return false;
             string next = order[at];
             Array.Copy(order, step, order, step + 1, at - step);

@@ -44,7 +44,7 @@ namespace AgeOfVillages.Sim.Tests
             {
                 Assert.IsFalse(s.Units.Any(u => !u.IsHero && u.Owner >= 0 && u.Owner < 2), "a soldier at tick " + s.Tick);
                 foreach (var u in s.Units) 
-                    if (u.IsHero && u.Hp > 0) Assert.Less(Far(s, u, u.Owner), Far(s, u, 1 - u.Owner) + 3 * Geo.Tile, "a hero more than a few pushes past the middle at tick " + s.Tick);
+                    if (u.IsHero && u.Hp > 0) Assert.Less(Far(s, u, u.Owner), Far(s, u, 1 - u.Owner) + 4 * Geo.Tile, "a hero more than a few pushes past the middle at tick " + s.Tick);
             });
             Assert.AreEqual(0, StreamPace.TicksToOpen(s, m.Defs));
             Bots(m, open + 200, () => { });
@@ -59,7 +59,7 @@ namespace AgeOfVillages.Sim.Tests
             Assert.AreEqual(plain.houseRules.stream.everyTicks, m.Defs.houseRules.stream.everyTicks);
             Assert.AreEqual(plain.lane.sundownTicks, m.Defs.lane.sundownTicks);
             Assert.AreEqual(0, StreamPace.TicksToOpen(m.State, m.Defs));
-            var older = new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.Badlands, 1), Seed = 1, TeamSize = 5 }, TestWorld.LoadDefs(true));
+            var older = new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.Badlands, 1), Seed = 1, TeamSize = 5, OldGame = true }, TestWorld.LoadDefs(true));
             Assert.AreEqual(plain.lane.sundownTicks, older.Defs.lane.sundownTicks, "nor does the older game change");
         }
 

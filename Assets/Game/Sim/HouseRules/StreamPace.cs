@@ -108,9 +108,10 @@ namespace AgeOfVillages.Sim
             var p = d.houseRules.stream.pace;
             if (p == null || p.everyTicks == 0) return;
             int tiers = d.tech.hallTiers.Count;
+            if (p.hallWood == null || p.hallWood.Count != tiers || p.hallGold == null || p.hallGold.Count != tiers) errors.Add("tech.hallTiers: houseRules.stream.pace needs a price for every hall tier");
             if (p.openingTicks < 0 || p.everyTicks < 1 || p.perBuilding < 1 || p.kindPercent < 1 || p.structurePercent < 1 || p.noonStepTicks < 1 || p.noonTicks <= p.openingTicks || p.sundownTicks <= p.noonTicks || p.hallDamagePercent < 1 || p.startPopulation < 1 || p.hallHousing < p.startPopulation || p.towerDamagePercent < 1 || p.leadPercent < 0 || p.towerFallTicks < 10 || p.hallFallTicks < 10 || p.allTicks < 1 || p.allWaitTicks < p.allTicks || p.trainEveryTicks < 1 || p.eventEveryTicks < 1
-                || p.heroLevelXp == null || p.heroLevelXp.Count != d.rules.heroLevelXp.Count || p.hallWood == null || p.hallWood.Count != tiers || p.hallGold == null || p.hallGold.Count != tiers || p.botSaveTierTicks == null)
-                errors.Add("houseRules.stream.pace: opening before High noon before Sundown, every number at least 1, a hero xp for every level and a price for every hall tier");
+                || p.heroLevelXp == null || p.heroLevelXp.Count != d.rules.heroLevelXp.Count || p.botSaveTierTicks == null)
+                errors.Add("houseRules.stream.pace: opening before High noon before Sundown, every number at least 1 and a hero xp for every level");
         }
     }
 }
