@@ -225,7 +225,7 @@ namespace AgeOfVillages.Sim.Tests
         public void TheBotBuildsAndUsesTheNewBuildings()
         {
             var defs = TestWorld.LoadDefs();
-            defs.houseRules.stream.structurePercent = 150; // a long match, so the late buildings get used (150 since the Generator, Farm and Windmill joined the order)
+            defs.houseRules.stream.structurePercent = 60; // a long match, so the late buildings get used by both towns (60 since the computer keeps its people at work: at 150 it won before the other town had its Monastery)
             var s = new MatchSession(MapLayout.Badlands, 3, 5, 0, defs, houseRules: "stream") { BotPlaysHuman = true }; // seed 3 is a long match (about 18000 ticks); seed 5 ends before 10000, sometimes before the Jail stands
             for (int i = 0; i < 20000 && s.Match.State.Winner == Winner.None; i++) s.Step(); // up to 33 minutes: the order grew (Generator, Farm, Windmill)
             var st = s.Match.State;
