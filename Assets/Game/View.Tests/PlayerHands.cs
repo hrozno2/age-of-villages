@@ -26,7 +26,7 @@ namespace AgeOfVillages.View.Tests
         // pressed in it one after the other (the beginning of a name: one of the buttons that can be pressed now).
         static readonly string[][] Windows =
         {
-            new[] { "build-board-button", "build-board", "build-board-close", "build-board-build-", "build-board-town-", "build-board-boom-", "build-board-perk-" },
+            new[] { "build-board-button", "build-board", "build-board-close", "build-board-build-", "build-board-option-", "build-board-confirm", "build-board-perk-" },
             new[] { "board-open", "town-board", "board-close", "board-hall-up", "board-level-", "board-tab-upgrades", "board-upgrade-", "board-tab-buildings" },
             new[] { "roster-tile-1", "hero-panel", "roster-tile-1" },
             new[] { "stats-open", "stats-board", "stats-close" },
