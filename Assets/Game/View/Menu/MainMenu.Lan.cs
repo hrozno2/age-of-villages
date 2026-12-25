@@ -217,7 +217,7 @@ namespace AgeOfVillages.View
             int me = LanGame.LocalSide;
             PlaceholderModels.SetViewer(me); // the map's picture shows this person's town in their own colour
             LanGame.SetBanners();
-            var flags = new SkirmishSetup { PlayerBanner = Banners.NameOf(me), PlayerLogo = Banners.LogoOf(me), RivalBanner = Banners.NameOf(1 - me), RivalLogo = Banners.LogoOf(1 - me) };
+            var flags = new SkirmishSetup { PlayerBanner = Banners.NameOf(me), PlayerLogo = Banners.LogoOf(me), RivalBanner = Banners.NameOf(1 - me), RivalLogo = Banners.LogoOf(1 - me), PlayerRace = setup.Races[me], RivalRace = setup.Races[1 - me] };
             Leave(() => MatchLaunch.StartLan(setup), LoadingScreen.ForMatch(this, setup.Layout, setup.Seed, flags, null));
         }
     }

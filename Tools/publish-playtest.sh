@@ -32,7 +32,7 @@ for p in mac windows linux; do
   zip="$here/Builds/release/AgeOfVillages-$version-$p.zip"
   [ -s "$zip" ] || stop "missing $zip (Tools/build-release.sh $version)"
   [ "$(cat "$zip.commit" 2>/dev/null)" = "$head" ] || stop "$(basename "$zip") was not built from this commit (${head:0:7}); build again"
-  if [ "$p" = mac ]; then stamp="AgeOfVillages.app/Contents/Resources/Data/StreamingAssets/release.txt"; else stamp="AgeOfVillages_Data/StreamingAssets/release.txt"; fi
+  if [ "$p" = mac ]; then stamp="Age of Villages.app/Contents/Resources/Data/StreamingAssets/release.txt"; else stamp="AgeOfVillages_Data/StreamingAssets/release.txt"; fi
   [ "$(unzip -p "$zip" "$stamp" 2>/dev/null)" = "Age of Villages $version" ] || stop "the game in $(basename "$zip") does not call itself $version"
   files+=("$zip")
 done

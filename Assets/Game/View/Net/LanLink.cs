@@ -25,8 +25,9 @@ namespace AgeOfVillages.View
         const int MaxHostLine = 4 * 1024 * 1024;
         // A machine that stops reading (asleep, unplugged) holds the game up this long at most, then it is cut off.
         const int SendMilliseconds = 3000;
-        // A machine that nothing has been heard from for this long is gone.
-        const int SilentMilliseconds = 8000, BeatMilliseconds = 2000;
+        // A machine that nothing has been heard from for this long is gone. Well above the freeze while a match loads
+        // (up to 9 seconds on a busy Mac), in which even the beats can stall.
+        const int SilentMilliseconds = 20000, BeatMilliseconds = 2000;
 
         sealed class Conn
         {
