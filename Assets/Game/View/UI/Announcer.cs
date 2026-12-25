@@ -124,11 +124,13 @@ namespace AgeOfVillages.View
                 string where = oneTrail && Lanes.Count(m.State.Map) > 1 ? " on the " + LaneColours.Trail(m.State.Map, more.Lane) : "";
                 Fill(Voice.Of(more, me), more.Side == me ? towers + " towers lost" + where + "." : towers + " of their towers fell" + where + "!", more);
             }
-            int next = waiting.FindIndex(e => Voice.Of(e, me).Place == Place.BannerAtOnce);
-            bool atOnce = next >= 0;
-            if (waiting.Count == 0 || tick - shownAt < (atOnce ? AtOnceApart : Apart) || (!atOnce && !Voice.MaySpeak(tick))) return;
-            shown = waiting[atOnce ? next : 0];
-            waiting.RemoveAt(atOnce ? next : 0);
+            if (waiting.Count == 0) return;
+            int next = 0;
+            bool atOnce = false;
+            for (int i = 0; i < waiting.Count && !atOnce; i++) if (Voice.Of(waiting[i], me).Place == Place.BannerAtOnce) { next = i; atOnce = true; }
+            if (tick - shownAt < (atOnce ? AtOnceApart : Apart) || (!atOnce && !Voice.MaySpeak(tick))) return;
+            shown = waiting[next];
+            waiting.RemoveAt(next);
             shownAt = tick; towers = 1; oneTrail = true;
             var how = Voice.Of(shown, me);
             Fill(how, Voice.Words(how, shown), shown);

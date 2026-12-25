@@ -48,14 +48,14 @@ namespace AgeOfVillages.View
                 case MatchEventKind.HighNoon: return Say(Place.Banner, NewsKind.Brass, Sun, "High Noon. From now on every soldier hits harder and marches faster, and towers get weaker.");
                 case MatchEventKind.Sundown: return Say(Place.Banner, NewsKind.Brass, Sun, "Sundown. The towns are open.");
                 case MatchEventKind.WagonLost: return Say(Place.Log, NewsKind.Red, Alert, "Robbed on the road: {0}. The shop makes it again.");
-                case MatchEventKind.Supplies: return Say(Place.Log, NewsKind.Grey, Good, "{0}: {1}");
-                case MatchEventKind.BossRisen: return Say(Place.Log, NewsKind.Brass, "icon-i-boss", "{0}: {1}", "Look", Act.Look);
+                case MatchEventKind.Supplies: return Say(Place.Log, NewsKind.Grey, Good, "{0}. {1}");
+                case MatchEventKind.BossRisen: return Say(Place.Log, NewsKind.Brass, "icon-i-boss", "{0}. {1}", "Look", Act.Look);
                 case MatchEventKind.BossTaken: return Say(Place.Log, NewsKind.Grey, "icon-i-boss", "{0}: {1}");
                 case MatchEventKind.HeroDied: return Say(Place.Log, NewsKind.Grey, "icon-i-death", "{0}");
-                case MatchEventKind.Signature: return Say(Place.Log, NewsKind.Grey, "icon-i-lead", "{0}: {1}");
+                case MatchEventKind.Signature: return Say(Place.Log, NewsKind.Grey, "icon-i-lead", "{0}. {1}");
                 case MatchEventKind.Call: return Say(Place.Log, NewsKind.Grey, e.Sub, "{0}");
                 case WeatherHud.WeatherEvent: return Say(Place.Log, NewsKind.Grey, Sun, "{0}: {1}");
-                default: return Say(Place.Log, NewsKind.Grey, Alert, string.IsNullOrEmpty(e.Sub) ? "{0}" : "{0}: {1}");
+                default: return Say(Place.Log, NewsKind.Grey, Alert, string.IsNullOrEmpty(e.Sub) ? "{0}" : e.Text.Contains(":") ? "{0}. {1}" : "{0}: {1}");
             }
         }
 

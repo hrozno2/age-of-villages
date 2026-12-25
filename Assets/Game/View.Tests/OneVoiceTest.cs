@@ -69,7 +69,7 @@ namespace AgeOfVillages.View.Tests
         {
             yield return Begin();
             var falls = new Dictionary<int, int> { { 4920, 0 }, { 8140, 1 }, { 9750, 2 }, { 10840, 0 } }; // 8:12, 13:34, 16:15, 18:04
-            var others = new List<int>();
+            var others = new List<int>(); var said = new Dictionary<string, int>();
             string banner = "", row = "";
             int news = 0;
             for (s.Tick = 4500; s.Tick <= 10900; s.Tick += 10)
@@ -95,7 +95,9 @@ namespace AgeOfVillages.View.Tests
                 if (Row != row)
                 {
                     row = Row;
-                    if (row.StartsWith("Enemies at") || row.Contains("Camp lost") || row.Contains("needs help")) others.Add(s.Tick);
+                    // Coming back to what is still true after a tower's alarm is no new message.
+                    bool known = said.TryGetValue(row, out int last) && s.Tick - last < 600;
+                    if (!known && (row.StartsWith("Enemies at") || row.Contains("Camp lost") || row.Contains("needs help"))) { said[row] = s.Tick; others.Add(s.Tick); }
                 }
             }
             Assert.IsNotEmpty(others, "the rest is said too");
