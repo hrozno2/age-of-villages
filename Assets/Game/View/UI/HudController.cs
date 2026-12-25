@@ -404,7 +404,7 @@ namespace AgeOfVillages.View
             else if (def.id == MarketSystem.MarketId)
             {
                 infoOutputKey.text = "Surplus";
-                infoOutput.text = d.market.lot + " food or wood for " + d.market.surplusGold + " gold";
+                infoOutput.text = d.market.lot + " for " + d.market.surplusGold + " gold";
             }
             else if (!string.IsNullOrEmpty(def.unlocksUnit))
             {
