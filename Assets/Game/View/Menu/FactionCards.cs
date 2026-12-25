@@ -48,24 +48,27 @@ namespace AgeOfVillages.View
             foreach (var id in b.buildings)
             {
                 var def = StreamKinds.Building(d, x => x.id == id);
-                if (def != null) Icon(row, id, def.name);
+                if (def != null) Icon(row, name + "-page-" + id, id, def.name, () => WikiPopup.Building(card, id));
             }
             MenuUi.Text("Perks you pick from in the match", "sk-people__key", card);
-            Pair(card, d, b.town);
-            Pair(card, d, b.boomtown);
-            foreach (var e in card.Query<VisualElement>().ToList()) if (e != card) e.pickingMode = PickingMode.Ignore;
+            Pair(name, card, d, b, b.town);
+            Pair(name, card, d, b, b.boomtown);
+            // The card itself is the button; only what opens a page of the wiki is one of its own.
+            foreach (var e in card.Query<VisualElement>().ToList()) if (e != card && !(e is Button)) e.pickingMode = PickingMode.Ignore;
             return card;
         }
 
-        static void Pair(VisualElement card, GameDefs d, List<BoardOption> pair)
+        static void Pair(string name, VisualElement card, GameDefs d, BoardBuild b, List<BoardOption> pair)
         {
             var row = MenuUi.Box("sk-faction__icons", card);
-            foreach (var o in pair) Icon(row, PerkIcon(d, o), o.name);
+            foreach (var o in pair) Icon(row, name + "-page-" + o.id, PerkIcon(d, o), o.name, () => WikiPopup.Perk(card, b, o));
         }
 
-        static void Icon(VisualElement row, string key, string words)
+        // A picture and a name; a click opens its page.
+        static void Icon(VisualElement row, string name, string key, string words, Action open)
         {
-            var one = MenuUi.Box("sk-faction__one", row);
+            var one = FrontendUi.Card(name, "sk-faction__one sk-faction__one--page", open);
+            row.Add(one);
             var icon = new DrawnIcon(key);
             icon.AddToClassList("sk-faction__icon");
             one.Add(icon);

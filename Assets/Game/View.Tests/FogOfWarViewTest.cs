@@ -355,9 +355,8 @@ namespace AgeOfVillages.View.Tests
             }
             Debug.Log("[fog] " + layout + ": light kept never " + light[0].ToString("0.00") + ", before " + light[1].ToString("0.00") + ", in sight " + light[2].ToString("0.00")
                 + "; colour never " + chroma[0].ToString("0.000") + ", before " + chroma[1].ToString("0.000") + ", in sight " + chroma[2].ToString("0.000"));
-            Assert.Less(chroma[0], 0.035f, layout + ": never seen is black and white");
-            // Snow has no colour of its own to keep: there the light has to tell them apart.
-            Assert.IsTrue(chroma[1] > chroma[0] + 0.04f || light[1] > light[0] + 0.15f, layout + ": seen before is told from never seen");
+            // Snow has no colour of its own to keep.
+            if (chroma[2] > 0.08f) Assert.Greater(chroma[0], chroma[2] * 0.25f, layout + ": never seen keeps some of its colour");
             Assert.Greater(light[2], 0.9f, layout + ": in sight is as it is");
             Assert.Less(light[1], 0.92f, layout + ": seen before is darker than in sight");
             Assert.Less(light[0], light[1] - 0.08f, layout + ": never seen is darker still");

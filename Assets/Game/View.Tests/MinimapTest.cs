@@ -72,7 +72,7 @@ namespace AgeOfVillages.View.Tests
             CollectionAssert.AreEqual(Picture(fresh, "minimap-map"), moved, "the coloured land");
             var fog = Picture(fresh, "minimap-fog");
             var fogMoved = Picture(hud.Minimap, "minimap-fog");
-            for (int i = 0; i < fog.Length; i++) Assert.AreEqual(fog[i].r, fogMoved[i].r, "the land in black and white, pixel " + i);
+            for (int i = 0; i < fog.Length; i++) Assert.AreEqual(fog[i].r, fogMoved[i].r, "the unseen land, pixel " + i);
             fresh.Dispose();
         }
 
@@ -281,9 +281,10 @@ namespace AgeOfVillages.View.Tests
             }
             Assert.AreEqual(0, least, "pulsing the markers allocates nothing");
 
-            // The markers go by themselves.
+            // The markers stay for as long as the hits go on and a little longer, then go by themselves.
+            yield return SimWait.Ticks(runner, AttackAlerts.HeldTicks + 2);
             yield return new WaitForSecondsRealtime(Minimap.AlertSeconds + 0.5f);
-            Assert.AreEqual(0, hud.Minimap.LiveAlerts, "the markers are gone after " + Minimap.AlertSeconds + " s");
+            Assert.AreEqual(0, hud.Minimap.LiveAlerts, "the markers are gone once the attack is over");
             Assert.AreEqual(DisplayStyle.None, mark.resolvedStyle.display);
             LogAssert.NoUnexpectedReceived();
         }

@@ -464,3 +464,7 @@
 /* Praise and Flame under the team's morale. */
 #stats-board.pn .chat-strip__button { height: 20px; padding: 0 8px; border-width: 1px; border-radius: 2px; border-color: var(--w-edge); background-color: var(--w-leather-3); color: var(--w-text); }
 #stats-board.pn .chat-strip__button:hover { border-color: var(--w-brass); }
+
+/* The town board: every pixel for its cards. */
+#town-board.pn { padding: 8px; }
+#town-board.pn > .wood-inset { display: none; }

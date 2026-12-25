@@ -146,7 +146,8 @@ namespace AgeOfVillages.View
             var at = RuntimePanelUtils.ScreenToPanel(root.panel, new Vector2(pointer.x, Screen.height - pointer.y));
             float w = root.resolvedStyle.width;
             float x = at.x + 18f;
-            if (w > 0f && x + 270f > w) x = at.x - 278f;
+            float wide = Mathf.Max(270f, float.IsNaN(box.resolvedStyle.width) ? 0f : box.resolvedStyle.width); // left of the pointer where its words would leave the screen
+            if (w > 0f && x + wide > w) x = at.x - wide - 8f;
             box.style.left = x;
             // Above the pointer where it would lie over the bottom bar.
             float y = at.y + 14f, high = box.resolvedStyle.height > 0f ? box.resolvedStyle.height : 40f;

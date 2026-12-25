@@ -131,6 +131,7 @@ namespace AgeOfVillages.View
         /// <summary>Esc (or the pad's east button) goes back one screen: the posse to the ground, any other screen to the title.</summary>
         public void Back()
         {
+            if (WikiPopup.Close()) return;
             switch (Showing)
             {
                 case Screen.Team: PrevStep(); break;
