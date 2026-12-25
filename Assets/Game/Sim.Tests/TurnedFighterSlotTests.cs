@@ -21,13 +21,13 @@ namespace AgeOfVillages.Sim.Tests
             Replay(MapLayout.Wheelhouse, 5, new[] { "ancient_elf", "ancient_elf" }, null, 6200);
         }
 
-        // The soak matrix's spec for that seed (no factions, no fuzz), played past the failing tick, checked every tick.
+        // The soak matrix's spec for that seed (no fuzz), played past the failing tick, checked every tick.
         static void Replay(MapLayout layout, int seed, string[] races, string weather, int until)
         {
             var spec = new SoakHarness.Spec
             {
                 Layout = layout, Seed = seed, TeamSize = 5, Human = seed % 2,
-                Races = races, Factions = new string[] { null, null }, Weather = weather,
+                Races = races, Weather = weather,
                 MaxTicks = until + 1, CheckEvery = 1, SaveChecks = 0, TwinTicks = 0, WatchStalls = false,
             };
             // Turned fighters seen last tick, and whether one left the field while still turned (the case replayed).

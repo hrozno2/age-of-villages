@@ -142,9 +142,10 @@ namespace AgeOfVillages.View
         {
             if (p == human) return "You";
             if (p == City) return "The city";
-            var f = FactionSystem.Def(s, d, p);
-            if (f == null || string.IsNullOrEmpty(f.name)) return "Volunteers";
-            return f.name.StartsWith("The ") ? f.name.Substring(4) : f.name;
+            string id = FactionLook.Nation(p);
+            if (string.IsNullOrEmpty(id)) return "Volunteers";
+            string name = Cine.CineText.FactionOf(id).Name;
+            return name.StartsWith("The ") ? name.Substring(4) : name;
         }
 
         public static int HallPercent(MatchState s, GameDefs d, int p)

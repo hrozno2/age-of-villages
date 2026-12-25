@@ -118,7 +118,7 @@ namespace AgeOfVillages.Sim
             if (setup == null) return;
             string id = setup.Weather;
             if (id == null || id == "clear" || id == "*") return;
-            var list = List(defs, setup.HouseRules);
+            var list = List(defs, Stream.On(setup));
             for (int i = 0; i < list.Count; i++)
             {
                 var w = list[i];
@@ -129,10 +129,10 @@ namespace AgeOfVillages.Sim
             }
         }
 
-        /// <summary>The weathers a match with these house rules can have: the core game has its own. Never null.</summary>
-        public static List<WeatherDef> List(GameDefs d, string houseRules)
+        /// <summary>The weathers a match can have: the core game has its own. Never null.</summary>
+        public static List<WeatherDef> List(GameDefs d, bool core = true)
         {
-            var list = (HouseRules.Read(d, houseRules) & HouseRule.Stream) != 0 ? d.houseRules.stream.weather : d.weather != null ? d.weather.weather : null;
+            var list = core ? d.houseRules.stream.weather : d.weather != null ? d.weather.weather : null;
             return list ?? new List<WeatherDef>();
         }
 
@@ -327,18 +327,15 @@ namespace AgeOfVillages.Sim
         /// </summary>
         public static UnitDef Stats(MatchState s, GameDefs d, Unit u, UnitDef def) { return Stats(s, d, def, u.Pos); }
 
-        /// <summary>The same for a unit of this def standing at this point: a Brazier melts the snow there, the Eclipse darkens it.</summary>
+        /// <summary>The same for a unit of this def standing at this point: a Brazier melts the snow there.</summary>
         public static UnitDef Stats(MatchState s, GameDefs d, UnitDef def, Vec2i at)
         {
-            if (def == null) return def;
             var w = s.Weather;
-            int speedPercent = 0, rangePercent = Eclipse.RangePercent(s, d, at); // house rules: the dark
-            if (w != null && (w.moveSpeedPercent != 0 || w.rangedRangePercent != 0) && Active(s)) { speedPercent = w.moveSpeedPercent; rangePercent += w.rangedRangePercent; }
-            if (speedPercent == 0 && rangePercent == 0) return def;
-            int speed = speedPercent == 0 || Melted(s, d, w, speedPercent, at) ? def.speed : Math.Max(1, Scale(def.speed, speedPercent));
+            if (w == null || def == null || (w.moveSpeedPercent == 0 && w.rangedRangePercent == 0) || !Active(s)) return def;
+            int speed = w.moveSpeedPercent == 0 || Melted(s, d, w, w.moveSpeedPercent, at) ? def.speed : Math.Max(1, Scale(def.speed, w.moveSpeedPercent));
             int range = def.range;
             int line = RangedMinRange(d);
-            if (rangePercent != 0 && def.range >= line) range = Math.Max(line, Scale(def.range, Math.Max(-90, rangePercent)));
+            if (w.rangedRangePercent != 0 && def.range >= line) range = Math.Max(line, Scale(def.range, w.rangedRangePercent));
             if (speed == def.speed && range == def.range) return def;
             var cache = s.WeatherDefs;
             if (cache == null) cache = s.WeatherDefs = new List<KeyValuePair<UnitDef, UnitDef>>();

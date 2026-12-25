@@ -10,7 +10,7 @@ namespace AgeOfVillages.Sim.Tests
             var defs = TestWorld.LoadDefs();
             foreach (var u in defs.units) u.speed = 0;
             if (tweak != null) tweak(defs);
-            return new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.ThreeLanes, 1), Seed = 1 }, defs);
+            return new Match(new MatchSetup { OldGame = true, Map = MapGenerator.Create(MapLayout.ThreeLanes, 1), Seed = 1 }, defs);
         }
 
         static TilePos PointTile(Match m) { return m.State.Points[0].Pos; }

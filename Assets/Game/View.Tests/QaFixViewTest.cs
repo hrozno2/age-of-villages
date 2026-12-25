@@ -32,7 +32,7 @@ namespace AgeOfVillages.View.Tests
         public void ASaveReplacesTheSlot()
         {
             var defs = DefsLoader.Load();
-            var session = new MatchSession(MapLayout.OneLane, 1, 1, 0, defs);
+            var session = new MatchSession(MapLayout.OneLane, 1, 1, 0, defs, oldGame: true);
             SaveSlots.Write("qa-replace", SaveFile.From(session));
             session.Step();
             SaveSlots.Write("qa-replace", SaveFile.From(session));

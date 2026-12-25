@@ -35,7 +35,7 @@ namespace AgeOfVillages.Sim
             for (int i = 0; i < pending.Count; i++) Apply(pending[i]);
             pending.Clear();
 
-            HouseRules.Step(s, Defs); // house rules: nothing in a match without any
+            if (Stream.On(s)) StreamNeighbours.Refresh(s, Defs);
             BuilderSystem.Step(s, Defs);
             PowerSystem.Step(s, Defs);
             EconomySystem.Step(s, Defs);
@@ -43,7 +43,7 @@ namespace AgeOfVillages.Sim
             PopulationSystem.Step(s, Defs);
             TechSystem.Step(s, Defs);
             FortSystem.Step(s, Defs);
-            WaveSystem.Step(s, Defs);
+            if (Stream.On(s)) Stream.Step(s, Defs); else WaveSystem.Step(s, Defs); // soldiers: the core game's stream, the old game's waves
             HeroSystem.Step(s, Defs);
             SupportSystem.Step(s, Defs);
             ShopSystem.Step(s, Defs);
@@ -60,18 +60,16 @@ namespace AgeOfVillages.Sim
             SeatSystem.Step(s, Defs); // nothing with two seats
             VictorySystem.Step(s, Defs);
             MatchStats.Step(s, Defs); // loss-feedback round: watches only
-            FactionSystem.Step(s, Defs); // factions round
             PeoplesSystem.Step(s, Defs); // peoples round: the Ruckus and the Supply Line; nothing without an orc town or a Depot
             GrovesAndGalleries.Step(s, Defs); // peoples round, Elves and Glacians: nothing unless the race plays
             Lattice.Step(s, Defs); // Ancient Elves
             FrontierSystem.Step(s, Defs); // content wave: the Night Freight, the Wheel and the storm answers; nothing unless the map or the weather has them
-            SheriffsHand.Step(s, Defs); // the Sheriff's Hand: cooldowns, the bugle, who a blast finished
             Bargains.Step(s, Defs); // peoples round, Hag Covens
             WeatherSystem.AdvanceTick(s, Defs); // weather round: rescale buildings when the weather flips
             BattleMissions.Step(s, Defs); // campaign: the battle's goal and its arriving troops
             TrainingSystem.Step(s, Defs); // tutorial: nothing in a match without a mission
             Demolition.Step(s, Defs); // demolish: nothing unless a teardown runs
-            HouseRules.EndStep(s, Defs); // house rules, after all that takes buildings away: the Eclipse's lit ground, the core game's good neighbours
+            if (Stream.On(s)) StreamNeighbours.Refresh(s, Defs); // after all that takes buildings away
             s.Tick++;
         }
 
@@ -134,7 +132,6 @@ namespace AgeOfVillages.Sim
                     if (PeoplesSystem.Apply(s, Defs, c)) break; // peoples round
                     if (FrontierSystem.Apply(s, Defs, c)) break; // content wave
                     if (Stream.Apply(s, Defs, c)) break; // the soldier stream
-                    if (SheriffsHand.Apply(s, Defs, c)) break; // the Sheriff's Hand
                     if (EconSystem.Apply(s, Defs, c)) break; // economy catch-up round
                     if (GrovesAndGalleries.Apply(s, Defs, c)) break; // peoples round, Elves and Glacians
                     if (Lattice.Apply(s, Defs, c)) break; // Ancient Elves
@@ -197,13 +194,12 @@ namespace AgeOfVillages.Sim
             if (Placement.Validate(s, Defs, player, defIndex, origin) != PlacementResult.Ok) return;
             var def = Defs.buildings[defIndex];
             var p = s.Players[player];
-            FactionSystem.BuildingCost(s, Defs, player, defIndex, out int costWood, out int costGold); // factions round
+            Placement.Cost(s, Defs, player, defIndex, out int costWood, out int costGold);
             p.Wood -= costWood * 1000;
             p.Gold -= costGold * 1000;
 
             var b = new Building { Id = s.NextEntityId++, Owner = player, Def = defIndex, Origin = origin, Hp = 1, PaidWood = costWood, PaidGold = costGold };
             Stream.Placed(s, Defs, b); // the soldier stream: its trail, and the free first one
-            FactionSystem.Placed(s, Defs, b); // factions round: a head start for a faster builder
             bool finished = PeoplesSystem.Placed(s, Defs, b) || StreamElves.IsGrove(Defs, defIndex); // peoples round: a Depot is counted; a slung post lands ready-built; the core game's Grove grows by itself
             s.Buildings.Add(b);
             s.Occupancy.Set(b, def);
@@ -337,7 +333,7 @@ namespace AgeOfVillages.Sim
 
             LaneSystem.Init(s, defs);
             TeamComps.Init(s, defs, setup);
-            TeamSystem.Init(s, defs);
+            TeamSystem.Init(s, defs, setup);
             TechSystem.Init(s, defs);
             SupportSystem.Init(s, defs);
             s.Support.OpenCalls = setup.OpenCalls;
@@ -349,18 +345,16 @@ namespace AgeOfVillages.Sim
             TownPlan.Init(s, defs); // loop-town
             EconSystem.Init(s, defs); // economy catch-up round
             MatchStats.Init(s, defs); // loss-feedback round
-            bool core = (HouseRules.Read(defs, setup.HouseRules) & HouseRule.Stream) != 0;
+            bool core = Stream.On(setup);
             if (!core) CampaignMatchHook.Init(s, defs, setup); // campaign-sim
-            FactionSystem.Init(s, defs, setup); // factions round
             RaceSystem.Init(s, defs, setup); // races round
             GrovesAndGalleries.Init(s, defs); // peoples round, Elves and Glacians (after the races are known)
             Lattice.Init(s, defs); // Ancient Elves
             WeatherSystem.Init(s, defs, setup); // weather round
             PeoplesSystem.Init(s, defs, setup); // peoples round
-            HouseRules.Init(s, defs, setup); // house rules: nothing unless the setup names one
+            if (core) Stream.Init(s, defs);
             if (core) CampaignMatchHook.Init(s, defs, setup); // once the match knows its own buildings and ground
             FrontierSystem.Init(s, defs); // content wave (after the weather is known)
-            SheriffsHand.Init(s, defs, setup); // the Sheriff's Hand: nothing unless the setup asks for it
             Outworks.Init(s, defs); // land round: the Outposts' buildings, last of all
             Bargains.Init(s, defs); // peoples round, Hag Covens: after the Outposts' buildings, so none of theirs moves
             StreamDeep.Init(s, defs); // the core game: Glacians, Ancient Elves and Hag Covens play their own way there
@@ -504,17 +498,15 @@ namespace AgeOfVillages.Sim
             EconSystem.Checksum(s, ref h); // economy catch-up round
             CampaignMatchHook.Checksum(s, ref h); // campaign-sim
             Demolition.Checksum(s, ref h); // demolish: adds nothing while no teardown runs
-            FactionSystem.Checksum(s, ref h); // factions round: nothing without factions
             RaceSystem.Checksum(s, ref h); // races round: nothing when nobody's race has a trait
             GrovesAndGalleries.Checksum(s, ref h); // peoples round, Elves and Glacians: nothing unless the race plays
             Lattice.Checksum(s, ref h); // Ancient Elves
             WeatherSystem.Checksum(s, ref h); // weather round: adds weather id when set
             SeatSystem.Checksum(s, ref h); // nothing with two seats
             PeoplesSystem.Checksum(s, ref h); // peoples round: nothing without an orc town or a Depot
-            HouseRules.Checksum(s, ref h); // house rules: nothing unless the setup names one
+            if (Stream.On(s)) Stream.Checksum(s, ref h);
             Land.Checksum(s, ref h); // land round: nothing unless the map's sites run out
             FrontierSystem.Checksum(s, ref h); // content wave: nothing until a freight map, the Wheel or a storm answer is in play
-            SheriffsHand.Checksum(s, ref h); // the Sheriff's Hand: nothing in a match without it
             BattleMissions.Checksum(s, ref h); // campaign: nothing without a mission
             TrainingSystem.Checksum(s, ref h); // tutorial: nothing without a mission
             Bargains.Checksum(s, ref h); // peoples round, Hag Covens: nothing unless the race plays

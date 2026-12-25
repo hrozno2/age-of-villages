@@ -27,7 +27,7 @@ namespace AgeOfVillages.Sim.Tests
             for (int i = 0; i < sides.Length; i++)
             {
                 var m = new Machine();
-                m.Session = new MatchSession(layout, seed, MatchSession.DefaultTeamSize(layout), 0, defs) { EnemyBotOff = anyOn1, BotPlaysHuman = !anyOn0 };
+                m.Session = new MatchSession(layout, seed, MatchSession.DefaultTeamSize(layout), 0, defs, oldGame: true) { EnemyBotOff = anyOn1, BotPlaysHuman = !anyOn0 };
                 m.Net = new Lockstep(sides, i);
                 m.Hands = new BotController(sides[i], seed + 100 + i);
                 all[i] = m;
@@ -129,7 +129,7 @@ namespace AgeOfVillages.Sim.Tests
             net.Receive(1, "3|-1|0|Resign Player=0");
             net.Receive(1, "3|-1|0|Resign Player=1");
             Assert.AreEqual(3, net.LastFrom(1), "the match can go on from tick 4 once the machine is gone");
-            var m = new MatchSession(MapLayout.ThreeLanes, 1, 1, 0, TestWorld.LoadDefs());
+            var m = new MatchSession(MapLayout.ThreeLanes, 1, 1, 0, TestWorld.LoadDefs(), oldGame: true);
             for (int i = 0; i < 4; i++) Assert.IsTrue(net.TryStep(m));
             Assert.AreEqual(Winner.None, m.Match.State.Winner, "the first bundle for tick 3 counts, and it gave an order for the other side");
         }
@@ -205,7 +205,7 @@ namespace AgeOfVillages.Sim.Tests
         {
             var all = Start(new[] { 0, 1 }, 13);
             // One machine is on another match altogether (a different map seed).
-            all[1].Session = new MatchSession(MapLayout.ThreeLanes, 99, 1, 0, TestWorld.LoadDefs()) { EnemyBotOff = true };
+            all[1].Session = new MatchSession(MapLayout.ThreeLanes, 99, 1, 0, TestWorld.LoadDefs(), oldGame: true) { EnemyBotOff = true };
             Run(all, 200);
             Assert.AreEqual(1, all[0].Net.DesyncPeer, "machine 0 sees that machine 1 differs");
             Assert.AreEqual(0, all[1].Net.DesyncPeer, "and machine 1 sees it of machine 0");

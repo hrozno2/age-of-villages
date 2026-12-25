@@ -11,7 +11,7 @@ namespace AgeOfVillages.Sim.Tests
             var defs = TestWorld.LoadDefs();
             defs.rules.foodPerPersonPerMinute = 0;
             defs.rules.growthThreshold = 1_000_000_000;
-            return new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.ThreeLanes, 1), Seed = 1 }, defs);
+            return new Match(new MatchSetup { OldGame = true, Map = MapGenerator.Create(MapLayout.ThreeLanes, 1), Seed = 1 }, defs);
         }
 
         // A finished, staffed marketplace for the player (direct test write), after one tick to staff it.

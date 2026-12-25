@@ -209,7 +209,7 @@ namespace AgeOfVillages.View.Tests
         [UnityTest, Timeout(300000)]
         public IEnumerator TheCardByThePointerPromisesOnlyWhatTheGroundGives()
         {
-            MatchLaunch.StartSkirmish(new SkirmishSetup { Layout = MapLayout.Badlands, Seed = 3, HouseRules = "stream" });
+            MatchLaunch.StartSkirmish(new SkirmishSetup { Layout = MapLayout.Badlands, Seed = 3 });
             yield return null;
             yield return SimWait.SceneStarted();
             var m = Object.FindAnyObjectByType<MatchRunner>().Match;

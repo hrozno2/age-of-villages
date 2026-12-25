@@ -37,7 +37,7 @@ namespace AgeOfVillages.View.Tests
 
         static IEnumerator Start(string race, string rival)
         {
-            MatchLaunch.StartSkirmish(new SkirmishSetup { HouseRules = "", Layout = MapLayout.Badlands, Seed = 3, PlayerRace = race, RivalRace = rival });
+            MatchLaunch.StartSkirmish(new SkirmishSetup { OldGame = true, Layout = MapLayout.Badlands, Seed = 3, PlayerRace = race, RivalRace = rival });
             yield return null;
             yield return SimWait.SceneStarted();
         }
@@ -270,7 +270,7 @@ namespace AgeOfVillages.View.Tests
             Assert.Greater(view.CarsShown, 0, "the freight is on the map");
             StringAssert.Contains("Freight ", PeoplesHud.LastLine);
             var run = s.Peoples.Supply.Freights[0];
-            var front = WorldSpace.FromMilli(SupplyLine.PointAlong(s, run.Owner, run.Lane, run.Front, out _));
+            var front = WorldSpace.FromMilli(Lanes.PointAlong(s, run.Owner, run.Lane, run.Front, out _));
             if (rts != null) rts.LookAt(front, rts.Height);
             yield return Shot(hud, Sizes[1], "peoples-human-freight");
 

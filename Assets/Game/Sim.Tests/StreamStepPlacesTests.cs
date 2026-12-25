@@ -8,7 +8,7 @@ namespace AgeOfVillages.Sim.Tests
     {
         static Match New(int seed = 1)
         {
-            return new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.Badlands, seed), Seed = seed, TeamSize = 5, HouseRules = "stream" }, TestWorld.LoadDefs());
+            return new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.Badlands, seed), Seed = seed, TeamSize = 5 }, TestWorld.LoadDefs());
         }
 
         // Places the building at the first tile round the hall that takes it, finishes and staffs it.
@@ -100,7 +100,7 @@ namespace AgeOfVillages.Sim.Tests
             Put(m, 0, "jail");
             Assert.AreEqual("railstation", Next(m));
             int def = DefIndex.Building(m.Defs, "railstation");
-            FactionSystem.BuildingCost(m.State, m.Defs, 0, def, out int wood, out int gold);
+            Placement.Cost(m.State, m.Defs, 0, def, out int wood, out int gold);
             m.State.Players[0].Gold = (gold + 50) * 1000;
             Assert.AreNotEqual("railstation", Next(m), "no gold to spare");
             m.State.Players[0].Gold = 5000000;
@@ -174,7 +174,7 @@ namespace AgeOfVillages.Sim.Tests
         [Test]
         public void AnItemPickedByHandComesNext()
         {
-            var m = new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.Badlands, 1), Seed = 1, TeamSize = 5, HouseRules = "stream" }, TestWorld.LoadDefs());
+            var m = new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.Badlands, 1), Seed = 1, TeamSize = 5 }, TestWorld.LoadDefs());
             for (int i = 0; i < 3; i++) m.Tick();
             foreach (var p in m.State.Players) { p.Wood = p.Gold = 5000000; }
             int knife = m.Defs.shop.items.FindIndex(x => x.id == "trailknife"), coat = m.Defs.shop.items.FindIndex(x => x.id == "dustercoat"), spurs = m.Defs.shop.items.FindIndex(x => x.id == "spurs");

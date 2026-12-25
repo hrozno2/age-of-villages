@@ -424,10 +424,10 @@ namespace AgeOfVillages.View
                     case "saloon": return Saloon;
                     case "stable": case "stagecoach": return Stable;
                     case "smithy": return Smith;
-                    case "generator": case "teslaworkshop": case "telegraph": case "boilerhouse": return Works;
+                    case "generator": case "teslaworkshop": case "telegraph": return Works;
                     case "market": case "depot": case "bank": return Store;
-                    case "chapel": case "docsoffice": case "reliquary": return Chapel;
-                    case "townhall": case "courthouse": return Hall;
+                    case "chapel": case "docsoffice": return Chapel;
+                    case "townhall": return Hall;
                     default: return Guard;
                 }
             }

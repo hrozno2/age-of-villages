@@ -133,7 +133,6 @@ namespace AgeOfVillages.View.Tests
             Assert.IsTrue(Stream.On(st), "the match plays the core game");
             Assert.AreEqual("heat", st.Weather.id, "on the map's own weather");
             Assert.IsNull(runner.Session.Factions, "the flag reaches no rule");
-            Assert.IsNull(FactionSystem.Def(st, runner.Match.Defs, 0));
             CollectionAssert.AreEqual(new[] { "human", "orc" }, runner.Session.Races);
             Assert.AreEqual("Dry Gulch Boys", Banners.NameOf(runner.HumanPlayer), "the flag is the match's to show");
             Assert.AreEqual(rivalName, Banners.NameOf(1 - runner.HumanPlayer));

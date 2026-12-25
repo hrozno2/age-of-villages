@@ -527,7 +527,7 @@ namespace AgeOfVillages.Sim.Tests
         public void AMatchOnAHazardLayoutSavesLoadsAndGoesOnTheSame(MapLayout layout)
         {
             var defs = TestWorld.LoadDefs();
-            var live = new MatchSession(layout, 2, MatchSession.DefaultTeamSize(layout), 0, defs) { BotPlaysHuman = true };
+            var live = new MatchSession(layout, 2, MatchSession.DefaultTeamSize(layout), 0, defs, oldGame: true) { BotPlaysHuman = true };
             for (int i = 0; i < 1500; i++) live.Step();
             var notes = new List<string>();
             var loaded = SaveFile.Load(SaveFile.Parse(SaveFile.From(live).Write()), TestWorld.LoadDefs(), null, out var error, notes);
@@ -542,7 +542,7 @@ namespace AgeOfVillages.Sim.Tests
                 if (i % 50 == 49) Assert.AreEqual(live.Match.Checksum(), loaded.Match.Checksum(), "diverged by tick " + live.Match.State.Tick);
             }
             // And the same match twice is the same match.
-            var again = new MatchSession(layout, 2, MatchSession.DefaultTeamSize(layout), 0, TestWorld.LoadDefs()) { BotPlaysHuman = true };
+            var again = new MatchSession(layout, 2, MatchSession.DefaultTeamSize(layout), 0, TestWorld.LoadDefs(), oldGame: true) { BotPlaysHuman = true };
             for (int i = 0; i < 1900; i++) again.Step();
             Assert.AreEqual(live.Match.Checksum(), again.Match.Checksum(), "deterministic");
         }

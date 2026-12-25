@@ -96,7 +96,7 @@ namespace AgeOfVillages.Sim
             if (hall == null) return TechResult.Unknown;
             var e = Entry(s, hall.Id);
             if (e != null && e.Job != TechJob.None) return TechResult.Busy;
-            if (!Affords(s.Players[player], BountyBoard.Price(s, player, TierPrice(d, tier + 1)))) return TechResult.CannotAfford;
+            if (!Affords(s.Players[player], TierPrice(d, tier + 1))) return TechResult.CannotAfford;
             return TechResult.Ok;
         }
 
@@ -115,7 +115,7 @@ namespace AgeOfVillages.Sim
             if (HallTier(s, player) < level + 1) return TechResult.NeedsTier;
             if (d.buildings[b.Def].workers > 0 && b.Workers <= 0) return TechResult.NeedsStaff;
             if (e != null && e.Job != TechJob.None) return TechResult.Busy;
-            if (!Affords(s.Players[player], BountyBoard.Price(s, player, LevelPrice(d, b.Def, level + 1)))) return TechResult.CannotAfford;
+            if (!Affords(s.Players[player], LevelPrice(d, b.Def, level + 1))) return TechResult.CannotAfford;
             return TechResult.Ok;
         }
 
@@ -136,7 +136,6 @@ namespace AgeOfVillages.Sim
             if (section > 0) return section;
             int percent = Rules(d).levelHpPercent * (Level(s, b) - 1) + FortSystem.HpPercent(s, d, b);
             if (def.laneTier == 1 || def.laneTier == 2) percent += ResearchPercent(s, d, b.Owner, LaneTowerHp, -1);
-            percent += FactionSystem.HpPercent(s, d, b); // factions round
             percent += RaceSystem.BuildingHpPercent(s, d, b); // races round
             percent += weatherPercent; // weather round
             return Scale(def.hp, percent);
@@ -174,7 +173,7 @@ namespace AgeOfVillages.Sim
         {
             var def = d.buildings[b.Def];
             int percent = 100 + Modifiers.Percent(s, d, b, Stat.TowerDamage) + Rules(d).levelTowerDamagePercent * (Level(s, b) - 1)
-                + FortSystem.TowerDamagePercent(s, d, b) + FactionSystem.TowerPercent(s, d, b) // factions round
+                + FortSystem.TowerDamagePercent(s, d, b)
                 + StreamPlaces.TowerDamagePercent(s, d, b); // the core game: the University
             if (percent <= 0) return 0;
             long shot = (long)def.towerDamage * percent / 100 * (100 + StreamNeighbours.Percent(s, d, b, StreamNeighbours.TowerDamage)) / 100; // the core game: a friend beside it
@@ -265,7 +264,7 @@ namespace AgeOfVillages.Sim
             if (def.workers > 0 && b.Workers <= 0) return TechResult.NeedsStaff;
             var e = Entry(s, b.Id);
             if (e != null && e.Job != TechJob.None) return TechResult.Busy;
-            if (!Affords(s.Players[player], BountyBoard.Price(s, player, ResearchPrice(d, research)))) return TechResult.CannotAfford;
+            if (!Affords(s.Players[player], ResearchPrice(d, research))) return TechResult.CannotAfford;
             return TechResult.Ok;
         }
 
@@ -385,7 +384,7 @@ namespace AgeOfVillages.Sim
             if (HallTier(s, player) < d.buildings[intoDef].hallTier) return TechResult.NeedsTier;
             var e = Entry(s, b.Id);
             if (e != null && e.Job != TechJob.None) return TechResult.Busy;
-            if (!Affords(s.Players[player], BountyBoard.Price(s, player, UpgradePrice(d, intoDef)))) return TechResult.CannotAfford;
+            if (!Affords(s.Players[player], UpgradePrice(d, intoDef))) return TechResult.CannotAfford;
             return TechResult.Ok;
         }
 

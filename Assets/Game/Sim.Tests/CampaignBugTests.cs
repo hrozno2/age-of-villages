@@ -50,7 +50,7 @@ namespace AgeOfVillages.Sim.Tests
         {
             var defs = TestWorld.LoadDefs();
             var bonus = new[] { new MatchBonus { StartGold = 100, FirstWavePercent = 20, FreeBuildings = new[] { "smithy", "saloon" } }, null };
-            var session = new MatchSession(MapLayout.Badlands, 4, 5, 0, defs, null, bonus);
+            var session = new MatchSession(MapLayout.Badlands, 4, 5, 0, defs, null, bonus, oldGame: true);
             for (int i = 0; i < 300; i++) session.Step();
             string text = SaveFile.From(session).Write();
             StringAssert.Contains("\nbonuses=100/20/smithy+saloon,*\n", text);

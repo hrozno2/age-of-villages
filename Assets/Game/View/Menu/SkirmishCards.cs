@@ -25,8 +25,7 @@ namespace AgeOfVillages.View
     /// <summary>
     /// Setup round: what the skirmish setup's cards say, read from the data so a number or a mechanic added there shows
     /// up here with no change to this file. Race mechanics are found by shape (an object anywhere in defs.json that
-    /// carries "race": "&lt;race id&gt;" and "name"; its "cardText" is the sentence shown); a faction's chips come from
-    /// the numbers in factions.json.
+    /// carries "race": "&lt;race id&gt;" and "name"; its "cardText" is the sentence shown).
     /// </summary>
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static class SetupFacts
@@ -131,103 +130,6 @@ namespace AgeOfVillages.View
             }
             i++;
             return sb.ToString();
-        }
-
-        static string Pct(int percent) { return (percent > 0 ? "+" : "") + percent + "%"; }
-
-        static string BuildingName(GameDefs d, string id)
-        {
-            if (d != null && d.buildings != null) foreach (var b in d.buildings) if (b != null && b.id == id) return b.name;
-            return id;
-        }
-
-        static string UnitName(GameDefs d, string id)
-        {
-            if (d != null && d.units != null) foreach (var u in d.units) if (u != null && u.id == id) return u.name;
-            return id;
-        }
-
-        // One stat of one thing: who it is for, the words ("-30% cost") and whether that is good for the owner.
-        struct Mod { public string Who, Words; public int Tone; }
-
-        static void Add(List<Mod> mods, string who, int percent, string stat, bool moreIsGood)
-        {
-            if (percent == 0) return;
-            mods.Add(new Mod { Who = who, Words = Pct(percent) + " " + stat, Tone = (percent > 0) == moreIsGood ? 1 : -1 });
-        }
-
-        static void AddBuilding(List<Mod> mods, string who, BuildingMod m)
-        {
-            if (m == null) return;
-            Add(mods, who, m.cost, "cost", false);
-            Add(mods, who, m.buildTime, "build time", false);
-            Add(mods, who, m.hp, "health", true);
-            Add(mods, who, m.strength, "damage", true);
-        }
-
-        static void AddUnit(List<Mod> mods, string who, UnitMod m)
-        {
-            if (m == null) return;
-            Add(mods, who, m.hp, "health", true);
-            Add(mods, who, m.damage, "damage", true);
-            Add(mods, who, m.speed, "speed", true);
-            Add(mods, who, m.cost, "cost", false);
-        }
-
-        /// <summary>
-        /// A faction's builder bonuses as chips with their numbers, straight from factions.json: things that share a
-        /// change share a chip ("Tesla Workshop, Smithy: -25% cost"), and good and bad changes never share one.
-        /// </summary>
-        public static List<SetupChip> FactionChips(FactionDef f, GameDefs d)
-        {
-            var chips = new List<SetupChip>();
-            if (f == null) return chips;
-            var mods = new List<Mod>();
-            AddBuilding(mods, "All buildings", f.allBuildings);
-            if (f.buildings != null) foreach (var b in f.buildings) if (b != null) AddBuilding(mods, BuildingName(d, b.id), b);
-            AddUnit(mods, "All fighters", f.allUnits);
-            if (f.units != null)
-                foreach (var u in f.units)
-                    if (u != null) AddUnit(mods, u.id == f.changedUnit && !string.IsNullOrEmpty(f.changedUnitName) ? f.changedUnitName : UnitName(d, u.id), u);
-
-            // Things with the same change become one name list; then one chip per name list and tone.
-            var whos = new List<string>(); var words = new List<string>(); var tones = new List<int>();
-            foreach (var m in mods)
-            {
-                int at = -1;
-                for (int i = 0; i < words.Count; i++) if (words[i] == m.Words && tones[i] == m.Tone) { at = i; break; }
-                if (at < 0) { whos.Add(m.Who); words.Add(m.Words); tones.Add(m.Tone); }
-                else whos[at] += ", " + m.Who;
-            }
-            for (int i = 0; i < whos.Count; i++)
-            {
-                if (whos[i] == null) continue;
-                string all = words[i];
-                for (int j = i + 1; j < whos.Count; j++)
-                    if (whos[j] == whos[i] && tones[j] == tones[i]) { all += ", " + words[j]; whos[j] = null; }
-                chips.Add(new SetupChip(whos[i] + ": " + all, tones[i]));
-            }
-
-            if (f.growthPercent != 0) chips.Add(new SetupChip("Town growth " + Pct(f.growthPercent), f.growthPercent > 0 ? 1 : -1));
-            if (f.wallRefundPercent != 0) chips.Add(new SetupChip("Town walls: " + f.wallRefundPercent + "% of the price back", 1));
-            if (f.gatherReach != 0) chips.Add(new SetupChip("Haulers hand over " + Tiles(f.gatherReach) + " tiles further out", f.gatherReach > 0 ? 1 : -1));
-            if (f.carryPercent != 0) chips.Add(new SetupChip("Haulers carry " + Pct(f.carryPercent), f.carryPercent > 0 ? 1 : -1));
-            if (f.wagonHpPercent != 0) chips.Add(new SetupChip("Supply wagon " + Pct(f.wagonHpPercent) + " health", f.wagonHpPercent > 0 ? 1 : -1));
-            if (f.scrapRadius > 0 && (f.scrapUnitGold > 0 || f.scrapBuildingPercent > 0))
-            {
-                var parts = new List<string>();
-                if (f.scrapUnitGold > 0) parts.Add(f.scrapUnitGold + " gold a unit");
-                if (f.scrapBuildingPercent > 0) parts.Add(f.scrapBuildingPercent + "% of a building's cost");
-                chips.Add(new SetupChip("Scrap within " + f.scrapRadius + " tiles of the hall: " + string.Join(", ", parts), 1));
-            }
-            return chips;
-        }
-
-        // Milli-tiles as tiles: 1500 is "1.5".
-        static string Tiles(int milli)
-        {
-            int tenths = Mathf.RoundToInt(milli / 100f);
-            return tenths % 10 == 0 ? (tenths / 10).ToString() : (tenths / 10) + "." + Mathf.Abs(tenths % 10);
         }
 
         /// <summary>Ticks as a clock: 1200 ticks is "2:00".</summary>

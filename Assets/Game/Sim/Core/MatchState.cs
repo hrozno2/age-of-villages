@@ -46,8 +46,6 @@ namespace AgeOfVillages.Sim
         public BoostState Boost = new BoostState();
         /// <summary>Campaign: the battle's goal as it stands; untouched unless the setup names a mission (see <see cref="BattleMissions"/>).</summary>
         public BattleMissionState Mission = new BattleMissionState();
-        /// <summary>Factions round: who plays which faction, and what the factions keep track of (see <see cref="FactionSystem"/>).</summary>
-        public FactionState Faction = new FactionState();
         /// <summary>Races round: per player, the index of its race in the race rules, or -1; empty when no player's race has a trait (see <see cref="RaceSystem"/>).</summary>
         public int[] Races = new int[0];
         /// <summary>Peoples round: each people's signature mechanic (see <see cref="PeoplesSystem"/>): the Ruckus meter and the Supply Line's roads and freights.</summary>
@@ -57,11 +55,10 @@ namespace AgeOfVillages.Sim
         public LandState Land = new LandState(); // land round: what is left in the ground; off on the old maps
         public GrovesState Groves = new GrovesState(); public GalleryState Galleries = new GalleryState(); // peoples round, Elves and Glacians: empty unless the race plays (see GrovesAndGalleries)
         public LatticeState Lattice = new LatticeState(); // Ancient Elves
-        public HandState Hand = new HandState(); // the Sheriff's Hand: off unless the setup asks for it (see SheriffsHand)
         public BargainState Bargains = new BargainState(); // peoples round, Hag Covens: empty unless the race plays (see Bargains)
         /// <summary>Weather round: the weather definition currently active (see <see cref="WeatherSystem"/>). Set by <see cref="WeatherSystem.Init"/>; null for clear/no weather, and rebuilt from the save's weather id.</summary>
         [NotSaved] public WeatherDef Weather;
-        /// <summary>House rules: which ones this match plays and what they keep (see <see cref="AgeOfVillages.Sim.HouseRules"/>); untouched in a match with none.</summary>
+        /// <summary>What the core game keeps (see <see cref="Stream"/>); untouched in a match of the old game.</summary>
         public HouseRuleState HouseRules = new HouseRuleState();
         /// <summary>Weather mechanics round: the gust blowing and the lightning strikes so far; untouched unless the weather has wind or lightning.</summary>
         public StormState Storm = new StormState();

@@ -17,7 +17,7 @@ namespace AgeOfVillages.Sim.Tests
         {
             var defs = TestWorld.LoadDefs();
             tweak(defs);
-            return new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.ThreeLanes, 1), Seed = 1 }, defs);
+            return new Match(new MatchSetup { OldGame = true, Map = MapGenerator.Create(MapLayout.ThreeLanes, 1), Seed = 1 }, defs);
         }
 
         static BuildingDef Watchtower(GameDefs d) { return d.buildings[DefIndex.Building(d, "watchtower")]; }

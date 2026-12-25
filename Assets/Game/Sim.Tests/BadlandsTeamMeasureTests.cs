@@ -43,7 +43,7 @@ namespace AgeOfVillages.Sim.Tests
         public static Report Run(int seed, int bot0Seed, int bot1Seed, string comp0, string comp1, string focus0, string focus1,
             bool gather = true, GameDefs defs = null)
         {
-            var setup = new MatchSetup { Map = MapGenerator.Create(MapLayout.Badlands, seed), Seed = seed, TeamSize = 5, Comps = new[] { comp0, comp1 } };
+            var setup = new MatchSetup { OldGame = true, Map = MapGenerator.Create(MapLayout.Badlands, seed), Seed = seed, TeamSize = 5, Comps = new[] { comp0, comp1 } };
             defs = defs ?? TestWorld.LoadDefs();
             if (!gather) defs.gather = null; // the old zone producers, for comparison
             var m = new Match(setup, defs);

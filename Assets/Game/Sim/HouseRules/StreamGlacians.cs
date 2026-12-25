@@ -136,7 +136,7 @@ namespace AgeOfVillages.Sim
             var taken = new List<TilePos>();
             foreach (var u in x.Under)
             {
-                if (WaveSystem.FreeTileNear(s, d, p, x.Lane, mouth.Origin, taken, out var tile)) { taken.Add(tile); u.Pos = Geo.TileCenter(tile); }
+                if (Soldiers.FreeTileNear(s, d, p, x.Lane, mouth.Origin, taken, out var tile)) { taken.Add(tile); u.Pos = Geo.TileCenter(tile); }
                 u.StunTicks = StreamNeighbours.WakesUp(d, u) ? 0 : Rules(d).dazeTicks;
                 s.Units.Add(u);
             }

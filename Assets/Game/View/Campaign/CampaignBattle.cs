@@ -167,24 +167,5 @@ namespace AgeOfVillages.View
             }
             catch (System.Exception e) { Debug.LogWarning("The battle's result could not be read: " + e.Message); return null; }
         }
-
-        /// <summary>The factions of the battle's match by player (the human is humanPlayer); null without a battle.</summary>
-        public static string[] Factions(GameDefs defs, int humanPlayer)
-        {
-            var b = Fighting;
-            if (b == null) return null;
-            var r = new string[2];
-            int me = humanPlayer == 1 ? 1 : 0;
-            r[me] = Known(defs, b.PlayerFaction);
-            r[1 - me] = Known(defs, b.EnemyFaction);
-            return r[0] == null && r[1] == null ? null : r;
-        }
-
-        static string Known(GameDefs defs, string id)
-        {
-            if (string.IsNullOrEmpty(id) || defs == null || defs.factions == null || defs.factions.factions == null) return null;
-            foreach (var f in defs.factions.factions) if (f.id == id) return id;
-            return null;
-        }
     }
 }

@@ -74,7 +74,7 @@ namespace AgeOfVillages.View.Tests
         IEnumerator CoreGame()
         {
             CineSettings.ForceAuto = false; // no opening scene
-            typeof(SkirmishSetup).GetProperty("Last").SetValue(null, new SkirmishSetup { HouseRules = "stream" });
+            typeof(SkirmishSetup).GetProperty("Last").SetValue(null, new SkirmishSetup());
             yield return MatchScene.Load(MapLayout.Badlands);
             yield return SimWait.SceneStarted();
             runner = Object.FindAnyObjectByType<MatchRunner>();

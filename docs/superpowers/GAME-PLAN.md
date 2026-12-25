@@ -84,7 +84,7 @@ The third column is being built as a **town foreman** that does the routine for 
 |---|---|---|
 | place buildings | the town's direction | three alike soldiers merge at the Smithy |
 | place soldiers on three lanes | one build for each hero | heroes shop, use wells and drink bottles |
-| the four powers | which Outpost to claim, and its three places | the builder sets up tower helpers of the kind you picked once |
+| | which Outpost to claim, and its three places | the builder sets up tower helpers of the kind you picked once |
 | | | sets and neighbours show on the building card, never as a list to learn |
 
 The test: a player who touches only the first two columns plays a full match and can win on normal. The third column is the difference
@@ -105,7 +105,7 @@ between good and excellent, never between working and broken.
 | training buildings, soldiers on the board, no merging | three alike merging into a better one |
 | five heroes whose builds pick themselves; you may change them | provisions, discounts, bounties, escorts |
 | Hero Shop; the supply wagon leaves by itself | sending the wagon by hand |
-| wall and towers | the four powers, weather with effects |
+| wall and towers | weather with effects |
 
 For new players, one part of the Full game comes in after each match, with a sentence of its own.
 
@@ -296,15 +296,7 @@ places of its building. In the Full game the button has to say so: "3 become 1 s
 
 ## 8. Your own powers
 
-**The Sheriff's Hand:** four aimed powers on Q, W, E, R, paid for by the town. A good economy is something you can throw at a fight.
-**Tonight**
-
-| Key | Power | What it does | Price |
-|---|---|---|---|
-| Q | Patch Up | heals heroes in a circle | 100 food |
-| W | Dynamite Drop | lands after 1.5 seconds; the enemy sees the mark too | 120 wood |
-| E | Bugle | nearby heroes ride to the mark | free, long wait |
-| R | Last Round | a fallen hero gets up at once | gold, more the more it owns |
+The Sheriff's Hand, the four aimed powers of the old game, went with it (25 December).
 
 **Team calls** work from the first minute: Group up, Back off, Take the Thunderbird. The Telegraph makes them faster. **Tonight**
 
@@ -315,7 +307,6 @@ places of its building. In the Full game the button has to say so: "3 become 1 s
 - **Camps** in the wild and **the Thunderbird**, the great boss. **In**
 - **Events of the land:** train, flash flood, rockslide, payroll stage, avalanche, storm tide, buffalo stampede, eruption, breaking ice,
   marsh lights. Each is announced by a short scene. **In**
-- **House rules** to switch on for a match: Gold Rush Fever, The Bounty Board, Eclipse. **Tonight**
 
 The big fights on a countdown were cut on 24 December 2026. Their design stays in `specs/2026-12-20-more-fun-plan.md`, stage 1.
 
@@ -342,12 +333,14 @@ graphics pass redraws them. **Building**
 
 ## 11. Nations
 
-| Nation | Who they are | Strength | Own building |
-|---|---|---|---|
-| **The Frontier Compact** | lawmen and homesteaders, led by Tamsin Hollis | cheap, fast-growing towns; heroes return 20% sooner | Courthouse: pays for every enemy hero brought down |
-| **The Rust Saints** | salvagers who keep the old machines holy | strip whatever breaks near town for gold | Reliquary: abilities recharge faster |
-| **The Dune Kin** | nomad riders and herders | cheap, light camps; fast riders | Waystation: speeds up heroes riding past |
-| **The Brass Dominion** | a steam and rail company state | dear but very tough; pays heroes wages | Boiler House: towers hit 30% harder |
+A nation gives a campaign town its houses and its name. It changes nothing in the rules (owner, 23 December).
+
+| Nation | Who they are | Their houses |
+|---|---|---|
+| **The Frontier Compact** | lawmen and homesteaders, led by Tamsin Hollis | grey boards and shingle |
+| **The Rust Saints** | salvagers who keep the old machines holy | riveted hull plates, lamps and scrap masts |
+| **The Dune Kin** | nomad riders and herders | hide tents, poles and bright cloth |
+| **The Brass Dominion** | a steam and rail company state | brick rows, brass pipes and steam stacks |
 
 **In**
 
@@ -448,7 +441,7 @@ mission 1.
 
 | Mode | |
 |---|---|
-| **Skirmish** against the computer: map, people, nation, rival, difficulty, weather | In; house rules tonight |
+| **Skirmish** against the computer: map, people, nation, rival, difficulty, weather | In |
 | **Campaign** | In, much larger tonight |
 | **LAN for 2, 3 or 4 people**, on either side, sharing a town or against each other | In; not yet tried between a Mac and a Windows machine |
 | **Teams and free-for-all** with three or four towns, the computer in empty seats | Tonight |

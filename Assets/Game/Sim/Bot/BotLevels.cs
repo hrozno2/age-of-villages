@@ -59,7 +59,7 @@ namespace AgeOfVillages.Sim
                 case PlaceBuilding pb:
                     if (pb.Def < 0 || pb.Def >= d.buildings.Count) return 0;
                     if (!Stream.On(s)) return d.buildings[pb.Def].costGold * 1000L;
-                    FactionSystem.BuildingCost(s, d, player, pb.Def, out _, out int gold);
+                    Placement.Cost(s, d, player, pb.Def, out _, out int gold);
                     return gold * 1000L;
                 case BuyHallTier _: return TownTech.TierPrice(d, TownTech.HallTier(s, player) + 1).Gold * 1000L;
                 case StartResearch sr: return TownTech.ResearchPrice(d, sr.Research).Gold * 1000L;
@@ -71,9 +71,6 @@ namespace AgeOfVillages.Sim
                 case SendSupplyWagon _: return d.shopLoop != null && d.shopLoop.wagon != null ? d.shopLoop.wagon.costGold * 1000L : 0;
                 case ThrowSwitch _: return d.frontier != null && d.frontier.freight != null && d.frontier.freight.switchHouse != null ? d.frontier.freight.switchHouse.costGold * 1000L : 0; // content wave
                 case HireBrigade _: return d.frontier != null && d.frontier.storm != null && d.frontier.storm.brigade != null ? d.frontier.storm.brigade.costGold * 1000L : 0;
-                case UseHand u when u.Power == HandPower.LastRound && d.hand != null: // the Sheriff's Hand
-                    var fallen = Teams.At(s, player, u.Hero);
-                    return fallen != null ? SheriffsHand.LastRoundPrice(d, fallen) * 1000L : 0;
                 default: return 0;
             }
         }

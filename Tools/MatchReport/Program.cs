@@ -17,9 +17,6 @@ static class Program
     {
         if (args.Length < 2) { Console.Error.WriteLine("usage: match-report.sh <file.sav | file.jsonl> [log.jsonl]"); return 2; }
         defs = JsonUtility.FromJson<GameDefs>(File.ReadAllText(Path.Combine(args[0], "Assets/Game/Data/Resources/defs.json")));
-        // Factions live in their own file; without them a save of a match with factions cannot be restored or replayed.
-        string factions = Path.Combine(args[0], "Assets/Game/Data/Resources/factions.json");
-        if (File.Exists(factions)) defs.factions = JsonUtility.FromJson<FactionRules>(File.ReadAllText(factions));
 
         if (args[1] == "--bot-match")
         {

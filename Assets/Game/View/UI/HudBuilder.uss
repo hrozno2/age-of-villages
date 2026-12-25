@@ -261,21 +261,3 @@
 #build-bar .build-buttons--dense .build-button { padding: 4px 4px 5px 6px; }
 #build-bar .build-buttons--dense .build-button__name { font-size: 13px; margin-right: 19px; }
 #build-bar .build-buttons--dense .build-button__desc { font-size: 13px; }
-
-/* The Sheriff's Hand: one slim row of powers along the bar's foot, where the build cards' descriptions were (the
-   hover cards still say them). Only in a match with the powers (HandHud adds the class); the bar is no taller. */
-#build-bar.build-bar--hand .build-button { height: 50px; }
-#build-bar.build-bar--hand .build-button__desc { display: none; }
-#build-bar .hand-row { flex-direction: row; flex-shrink: 0; height: 30px; margin: 4px 2px 0 2px; }
-#build-bar .hand-button {
-    flex-grow: 1; flex-shrink: 1; flex-basis: 0; min-width: 0; height: 30px;
-    margin: 0 4px 0 0; padding: 0 8px;
-    border-width: 1px; border-radius: 4px; border-color: var(--brass-dark);
-    color: var(--text); font-size: 14px; -unity-font-style: bold; -unity-text-align: middle-center;
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
-#build-bar .hand-button:hover { border-color: var(--brass-light); }
-.hand-reason {
-    position: absolute; max-width: 420px; padding: 3px 8px; font-size: 14px; white-space: normal;
-    background-color: rgba(41, 28, 18, 0.92); border-radius: 4px;
-}

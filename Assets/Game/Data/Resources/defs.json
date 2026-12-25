@@ -2898,22 +2898,6 @@
     "botReserveGold": 150
   },
   "houseRules": {
-    "rules": [
-      { "id": "gold_rush", "name": "Gold Rush Fever", "shortName": "Gold Rush", "blurb": "Gold pours in, and fallen heroes drop some of theirs." },
-      { "id": "bounty_board", "name": "The Bounty Board", "shortName": "Bounty Board", "blurb": "The richest hero on each side is Wanted. Bring it down for a free upgrade." },
-      { "id": "eclipse", "name": "Eclipse", "shortName": "Eclipse", "blurb": "The sun stays gone. Ranged fighters see less far away from lit buildings." },
-      { "id": "stream", "name": "Core game (first try)", "shortName": "Core game", "blurb": "No waves: your buildings send soldiers all the time, down the trail you pick." }
-    ],
-    "goldRush": {
-      "townGoldPercent": 50, "purseGoldPercent": 50,
-      "sackPursePercent": 40, "sackMinGold": 20, "sackLifeTicks": 900, "maxSacks": 12,
-      "fetchTiles": 40, "fetchDangerTiles": 6
-    },
-    "bounty": { "firstTick": 1200, "everyTicks": 1500, "markTicks": 1350, "maxFreeSteps": 3, "huntReach": 9000 },
-    "eclipse": {
-      "rangedRangePercent": -25, "litTiles": 5,
-      "botLamp": "watchtower", "botLamps": 3, "botLampFromTick": 2400, "botReserveWood": 120, "botReserveGold": 120
-    },
     "stream": {
       "everyTicks": 36,
       "perBuilding": 14,
@@ -3459,23 +3443,6 @@
     "botReserveGold": 120,
     "botRecallEnemyTiles": 8,
     "botSweepEnemies": 2
-  },
-  "hand": {
-    "name": "The Sheriff's Hand", "sightRange": 9000,
-    "patchUp": { "name": "Patch Up", "text": "Heals your heroes in the circle.", "costFood": 100, "cooldownTicks": 1800, "radius": 2500, "healFlat": 100, "healPercent": 22 },
-    "dynamite": { "name": "Dynamite Drop", "text": "Lands after a moment. Hurts enemy heroes and fighters in the circle, not buildings. They see the mark too.", "costWood": 120, "cooldownTicks": 1800, "radius": 2500, "fuseTicks": 15,
-      "heroFlat": 160, "heroPercent": 20, "fighterFlat": 90, "fighterPercent": 25,
-      "noticeTicks": 4, "stepMargin": 400, "stepPercent": [20, 35, 55], "weakHpPercent": 40, "weakStepPercent": 15,
-      "tempers": [ { "id": "tryhard", "percent": 15 }, { "id": "tilter", "percent": -10 }, { "id": "egocarry", "percent": -15 }, { "id": "veteran", "percent": 20 }, { "id": "troll", "percent": -5 } ] },
-    "bugle": { "name": "Bugle", "text": "Your heroes near the mark ride to it.", "cooldownTicks": 1500, "hearRange": 12000, "rideTicks": 80, "arriveRange": 2500 },
-    "lastRound": { "name": "Last Round", "text": "A fallen hero gets up at your Town Hall at once. It costs more the more the hero owns, and its next wait is longer.", "costGold": 120, "costGoldPerLevel": 15, "worthPercent": 8, "cooldownTicks": 1800, "nextWaitTicks": 250 },
-    "botSense": { "fightRange": 7000, "heroWorth": 4, "finishWorth": 3, "standingWorth": 2, "fighterWorth": 1, "siegeWaitTicks": 100 },
-    "bots": [
-      { "id": "easy", "everyTicks": 30, "chancePercent": 6, "reserveFood": 100, "reserveWood": 150, "reserveGold": 250, "patchBelowPercent": 35, "dynamiteScore": 4, "aimErrorTiles": 2, "readsStanding": false, "bugleHelpers": 0, "lastRoundWaitTicks": 250 },
-      { "id": "newplayer", "everyTicks": 20, "chancePercent": 3, "reserveFood": 100, "reserveWood": 150, "reserveGold": 300, "patchBelowPercent": 30, "dynamiteScore": 4, "aimErrorTiles": 2, "readsStanding": false, "bugleHelpers": 0, "lastRoundWaitTicks": 300 },
-      { "id": "normal", "everyTicks": 10, "chancePercent": 12, "reserveFood": 60, "reserveWood": 100, "reserveGold": 150, "patchBelowPercent": 40, "dynamiteScore": 7, "aimErrorTiles": 1, "readsStanding": false, "bugleHelpers": 1, "lastRoundWaitTicks": 200 },
-      { "id": "hard", "everyTicks": 10, "chancePercent": 60, "reserveFood": 40, "reserveWood": 60, "reserveGold": 80, "patchBelowPercent": 45, "dynamiteScore": 8, "aimErrorTiles": 0, "readsStanding": true, "bugleHelpers": 1, "lastRoundWaitTicks": 150 }
-    ]
   },
   "bargains": {
     "race": "hag",

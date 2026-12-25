@@ -107,18 +107,15 @@ namespace AgeOfVillages.Sim
             return b.Complete ? DemolishResult.Ok : DemolishResult.NotFinished;
         }
 
-        /// <summary>The percent of its cost an unfinished building gives back when cancelled: 100 before any work
-        /// (a faster builder's head start is not work), falling linearly to cancelRefundMinPercent at full progress.</summary>
+        /// <summary>The percent of its cost an unfinished building gives back when cancelled: 100 before any work,
+        /// falling linearly to cancelRefundMinPercent at full progress.</summary>
         public static int CancelPercent(MatchState s, GameDefs d, Building b)
         {
             var def = d.buildings[b.Def];
-            int head = FactionSystem.HeadStart(s, d, b.Owner, b.Def);
-            int span = def.buildTicks - head;
-            int work = b.BuildProgress - head;
-            if (span <= 0 || work <= 0) return 100;
-            if (work > span) work = span;
+            if (def.buildTicks <= 0 || b.BuildProgress <= 0) return 100;
+            int work = Math.Min(b.BuildProgress, def.buildTicks);
             int min = Math.Max(0, Math.Min(100, Rules(d).cancelRefundMinPercent));
-            return 100 - (int)((long)(100 - min) * work / span);
+            return 100 - (int)((long)(100 - min) * work / def.buildTicks);
         }
 
         /// <summary>Wood and gold (whole units) cancelling the building gives back.</summary>
@@ -136,7 +133,7 @@ namespace AgeOfVillages.Sim
         static void Refund(MatchState s, GameDefs d, Building b, int percent, out int wood, out int gold)
         {
             int costWood = b.PaidWood, costGold = b.PaidGold; // what was paid: the next copy costs more than this one did
-            if (!Stream.On(s)) FactionSystem.BuildingCost(s, d, b.Owner, b.Def, out costWood, out costGold);
+            if (!Stream.On(s)) Placement.Cost(s, d, b.Owner, b.Def, out costWood, out costGold);
             wood = (int)((long)Math.Max(0, costWood) * percent / 100);
             gold = (int)((long)Math.Max(0, costGold) * percent / 100);
         }

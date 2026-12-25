@@ -185,7 +185,7 @@ namespace AgeOfVillages.View
             if (m == null) return;
             if (cam == null) { cam = Camera.main; if (cam != null) baseBackground = cam.backgroundColor; }
             var s = m.State;
-            if (!ReferenceEquals(m, skyFor)) { skyFor = m; SetSky(MapSky.For(MapTerrainView.LayoutOf(s.Map), HouseRules.On(s, HouseRule.Eclipse))); }
+            if (!ReferenceEquals(m, skyFor)) { skyFor = m; SetSky(MapSky.For(MapTerrainView.LayoutOf(s.Map))); }
             var lane = m.Defs.lane;
             float noon = 0f, dusk = 0f;
             if (lane != null && LaneSystem.EndingRulesApply(s) && LaneSystem.HighNoonStart(s, m.Defs) > 0 && lane.sundownTicks > LaneSystem.HighNoonStart(s, m.Defs))
@@ -403,19 +403,6 @@ namespace AgeOfVillages.View
             WeatherShare = 0.6f,
         };
 
-        // Night, for the Eclipse house rule: a blue-black sky and far haze, cool
-        // moonlight strong enough that every figure still reads, and the lamps lit in every window.
-        public static readonly MapSky Night = new MapSky
-        {
-            Name = "night",
-            Sun = C(0.62f, 0.74f, 1f), SunStrength = 0.62f, Shadow = 0.8f,
-            Haze = C(0.08f, 0.1f, 0.18f), Background = C(0.03f, 0.04f, 0.09f), HazeAmount = 0.95f, FogScale = 0.85f,
-            Ambient = C(0.46f, 0.55f, 0.82f), Equator = C(0.38f, 0.44f, 0.64f), AmbientAmount = 0.95f,
-            Lamps = 1f, WeatherShare = 0.35f,
-        };
-
-        /// <summary>The sky of a match: night under the Eclipse, else the map's own.</summary>
-        public static MapSky For(MapLayout layout, bool eclipse) { return eclipse ? Night : For(layout); }
         // Content wave. A canyon late in the day, the engines' smoke hanging in it: a low copper sun, blue shade.
         static readonly MapSky CoalDusk = new MapSky
         {
@@ -492,7 +479,7 @@ namespace AgeOfVillages.View
             WeatherShare = 0.7f,
         };
 
-        // The bayou's own night: a green moon through wet air, lighter than the Eclipse's, so the mud roads show.
+        // The bayou's own night: a green moon through wet air, light enough that the mud roads show.
         static readonly MapSky BogMoon = new MapSky
         {
             Name = "bog moon", Veil = 0.8f,

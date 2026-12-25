@@ -8,16 +8,12 @@ namespace AgeOfVillages.View.Cine
     /// Words for the scenes that are not in cine.json: faction names and leaders for the campaign scenes, read from
     /// Resources/campaign-text.json when the campaign lanes have written it (the roadmap's layout), with built-in
     /// fallbacks for every faction and territory so a scene never shows an empty card. Read once, on first use.
-    /// The factions lane can name the two sides of a match through <see cref="SideName"/>.
     /// </summary>
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static class CineText
     {
         public const string ResourceName = "campaign-text";
 
-        /// <summary>Set by whoever knows the match's factions (the factions lane): a player's side name, or null for
-        /// the fallback (the comp's name, then cine.json's ownFallback / enemyFallback).</summary>
-        public static Func<int, string> SideName;
 
         public sealed class Faction
         {
@@ -31,7 +27,7 @@ namespace AgeOfVillages.View.Cine
         static bool loaded;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() { loaded = false; factions.Clear(); territories.Clear(); SideName = null; }
+        static void ResetStatics() { loaded = false; factions.Clear(); territories.Clear(); }
 
         /// <summary>Forget what was read, so the next scene reads the file again (tests, a campaign that rewrote it).</summary>
         public static void Reload() { loaded = false; factions.Clear(); territories.Clear(); }

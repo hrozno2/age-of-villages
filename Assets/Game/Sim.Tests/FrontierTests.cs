@@ -9,7 +9,7 @@ namespace AgeOfVillages.Sim.Tests
     {
         static Match New(MapLayout layout, string weather = null, GameDefs d = null)
         {
-            var m = new Match(new MatchSetup { Map = MapGenerator.Create(layout, 5), Seed = 5, TeamSize = 1, Comps = new[] { TeamComps.Classic, TeamComps.Classic }, Weather = weather }, d ?? TestWorld.LoadDefs());
+            var m = new Match(new MatchSetup { OldGame = true, Map = MapGenerator.Create(layout, 5), Seed = 5, TeamSize = 1, Comps = new[] { TeamComps.Classic, TeamComps.Classic }, Weather = weather }, d ?? TestWorld.LoadDefs());
             TestWorld.NoHeroes(m);
             return m;
         }
@@ -29,7 +29,7 @@ namespace AgeOfVillages.Sim.Tests
             return c;
         }
 
-        static Vec2i Mid(Match m, int lane) { return SupplyLine.PointAlong(m.State, 0, lane, SupplyLine.LaneLength(m.State, lane) / 2, out _); }
+        static Vec2i Mid(Match m, int lane) { return Lanes.PointAlong(m.State, 0, lane, Lanes.Length(m.State, lane) / 2, out _); }
 
         static Unit Stand(Match m, int player, Vec2i at)
         {
@@ -114,7 +114,7 @@ namespace AgeOfVillages.Sim.Tests
         [Test]
         public void AHeroStepsOffTheRailsInTime()
         {
-            var m = new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.IronhorseCut, 5), Seed = 5, TeamSize = 1 }, TestWorld.LoadDefs());
+            var m = new Match(new MatchSetup { OldGame = true, Map = MapGenerator.Create(MapLayout.IronhorseCut, 5), Seed = 5, TeamSize = 1 }, TestWorld.LoadDefs());
             var s = m.State;
             var h = HeroSystem.HeroUnit(s, s.Heroes[0]);
             s.Tick = m.Defs.frontier.freight.firstRunTicks - 20;
@@ -162,9 +162,9 @@ namespace AgeOfVillages.Sim.Tests
             var m = New(MapLayout.Wheelhouse, "rain");
             var s = m.State; var d = m.Defs;
             int house = DefIndex.Building(d, "house");
-            FactionSystem.BuildingCost(s, d, 0, house, out int wood, out _);
+            Placement.Cost(s, d, 0, house, out int wood, out _);
             WheelSystem.Turn(s, d, 0, (int)WheelEvent.GoldRain);
-            FactionSystem.BuildingCost(s, d, 0, house, out int cheap, out _);
+            Placement.Cost(s, d, 0, house, out int cheap, out _);
             Assert.AreEqual(wood * (100 - d.frontier.wheel.goldRainPercent) / 100, cheap);
 
             WheelSystem.Turn(s, d, 0, (int)WheelEvent.DoubleStakes);
@@ -294,7 +294,7 @@ namespace AgeOfVillages.Sim.Tests
 
         static MatchSession Session(MapLayout layout, string weather)
         {
-            return new MatchSession(layout, 7, 5, 0, TestWorld.LoadDefs(), new[] { TeamComps.Classic, TeamComps.Classic }, weather: weather) { BotPlaysHuman = true };
+            return new MatchSession(layout, 7, 5, 0, TestWorld.LoadDefs(), new[] { TeamComps.Classic, TeamComps.Classic }, weather: weather, oldGame: true) { BotPlaysHuman = true };
         }
 
         [TestCase(MapLayout.IronhorseCut, "dust", "switchhouse")]

@@ -45,7 +45,7 @@ namespace AgeOfVillages.View.Tests
             "bathhouse", "apothecary", "clocktower", "livery", "powderhouse", "waterwagon", "ammocrate", "hitchingpost",
             "outpost", "guardpost", "lightningrod", "brazier", "switchhouse", "croupierspost", "freightdepot", "scrappost",
             "outertower", "innertower", "heroshop", "docsoffice", "chapel", "trainingyard", "stagecoach", "telegraph",
-            "bank", "courthouse", "reliquary", "waystation", "boilerhouse", "gallerymouth", "latticespire", "wall",
+            "bank", "gallerymouth", "latticespire", "wall",
             "storehouse", "bunkhouse", "sawpit", "stampmill", "ranch", "picket", "relaystation", "deepshaft",
             "minespent", "lumberspent", "homesteadfield",
             "wagonworks", "gunworks", "foundry", "hawkhouse", "cartridgeworks", "church", "tonicshop", "skydock",

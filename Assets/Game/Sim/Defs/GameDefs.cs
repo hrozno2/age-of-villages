@@ -54,8 +54,6 @@ namespace AgeOfVillages.Sim
         public SummaryRules summary;
         /// <summary>Maps round: the terrain features' numbers (see <see cref="TerrainRules"/>); a missing block turns slowing and cover off.</summary>
         public MapRules maps;
-        /// <summary>Factions round: read from its own file, Resources/factions.json (not defs.json); null means no factions.</summary>
-        [NonSerialized] public FactionRules factions;
         /// <summary>The tutorial missions, from their own file, Resources/training.json; null means none.</summary>
         [NonSerialized] public TrainingRules training;
         /// <summary>Races round: the races and their one trait each (see <see cref="RaceSystem"/>); a missing block means everyone is human.</summary>
@@ -64,11 +62,10 @@ namespace AgeOfVillages.Sim
         public PeoplesRules peoples; // peoples round: the Ruckus and the Supply Line (see PeoplesSystem)
         /// <summary>Weather round: the weather types and their rules (see <see cref="WeatherSystem"/>); a missing block means no weather.</summary>
         public WeatherRules weather;
-        /// <summary>House rules: the optional rules a match can be set up with (see <see cref="HouseRules"/>); a missing block means none.</summary>
+        /// <summary>The core game's numbers (see <see cref="Stream"/>).</summary>
         public HouseRulesDef houseRules;
         public GrovesRules groves; public GalleryRules galleries; // peoples round, Elves and Glacians (see GrovesAndGalleries); a missing block turns that mechanic off
         public LatticeRules lattice; // Ancient Elves
-        public HandRules hand; // the Sheriff's Hand: the four powers aimed with the mouse (see SheriffsHand)
         public BargainRules bargains; // peoples round, Hag Covens (see Bargains); a missing block turns it off
         /// <summary>Cancelling planned buildings and demolishing finished ones (see <see cref="Demolition"/>); a missing block loads with zeros.</summary>
         public DemolishRules demolish;

@@ -16,18 +16,18 @@ Reading the code found them. They aren't all confirmed by play.
 - [ ] Meeting House boons and the Wells bar (on for every Badlands match)
 - [ ] The Badlands railway train on the dry riverbed. This is a different train from the core game's Railroad Station
 - [ ] Watchtower upgrade to Gatling or Sharpshooter tower (old tower tech, still offered)
-- [ ] Factions (the Compact and others): their deeds and unique buildings, picked at the flag step
+- [x] Factions (the Compact and others): their deeds and unique buildings, picked at the flag step (deleted 25 December; their looks and logos stay)
 - [ ] The other peoples' own systems when picked: Elves, Orcs, Glacians, Ancient Elves, Hags
 - [ ] Supply Line: Depot roads and freight, on once a Depot is built
 - [ ] Star fusion at the Smithy (an old board-token merge; it may do nothing without the board)
-- [ ] Gold Rush, Bounty Board and Eclipse: other house rules you can add next to the core game
+- [x] Gold Rush, Bounty Board and Eclipse: other house rules you can add next to the core game (deleted 24 December)
 - [ ] Screen parts: enemy roster, scoreboard, event feed, announcer, ending clock (check which ones you still want)
 
 ## B. Switched off in core, but still in the build (code only, you don't see it)
 - [ ] Waves, the soldier board, tokens, the wave timer
 - [ ] Research list in the town
 - [ ] Power and the Generator
-- [ ] Sheriff's Hand: the four powers
+- [x] Sheriff's Hand: the four powers (deleted 25 December)
 - [x] Objectives, big fights, the fight card, random events (deleted 24 December)
 - [x] Pace: acts, openings, masterworks, landmarks (deleted 24 December)
 - [ ] Night Freight and the Wheel (only on two other maps)
@@ -47,7 +47,7 @@ Reading the code found them. They aren't all confirmed by play.
 - [ ] Load and Continue for saves from old modes
 - [ ] Maps other than Badlands (14): Splitwater, Sawtooth Gorge, Bitter Flats, Crown Mesa, Hoarfrost, Thunderhead, Windscour, Ashfall, Longwinter, Hangmoss, Ironhorse Cut, Wheelhouse, One Lane, Three Lanes
 - [ ] Weather picker in the setup
-- [ ] House-rule picker
+- [x] House-rule picker (gone)
 - [x] Big fights switch (gone)
 - [ ] Race picker with six peoples, three of them locked
 - [ ] Faction pick, rival faction, posse pick (the flag step)

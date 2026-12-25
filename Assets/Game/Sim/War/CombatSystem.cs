@@ -26,7 +26,6 @@ namespace AgeOfVillages.Sim
             var world = stats ? scratch.World : scratch.UnitDamage;
             TerrainRules.Burn(s, d, world); // hazards round: lava burns whoever stands in it
             StormAnswers.Shock(s, world); // content wave: a ford conducts while it thunders
-            SheriffsHand.Blast(s, d, world); // the Sheriff's Hand: dynamite whose fuse has burnt down
             for (int i = 0; stats && i < s.Units.Count; i++) scratch.UnitDamage[i] += StreamStats.Hit(s, d, null, s.Units[i], world[i], HitFrom.World);
             TownPlan.Soften(s, scratch.UnitDamage); // loop-town: heroes' HeroTough
             Signatures.Soften(s, scratch.UnitDamage); // hero paths round: Armor buffs
@@ -188,27 +187,7 @@ namespace AgeOfVillages.Sim
             if (h.Focus == HeroFocus.Hunt)
                 targetUnit = PickUnit(s, d, u, def, careful ? def.range : d.rules.heroHuntReach, defending, avoid, true);
             else targetUnit = HeroAi.SiegeTarget(s, d, u, reach); // hero-first: town under attack
-            if (targetUnit < 0 && !careful && !defending) targetUnit = WantedTarget(s, d, u, def, avoid); // house rules: the Bounty Board
             return true;
-        }
-
-        // The enemy hero with the bounty on it, when it is within bounty.huntReach and can be got at; else -1.
-        static int WantedTarget(MatchState s, GameDefs d, Unit u, UnitDef def, List<int> avoid)
-        {
-            int quarry = BountyBoard.Quarry(s, u.Owner);
-            if (quarry < 0) return -1;
-            int id = s.Heroes[quarry].UnitId;
-            if (id == 0) return -1;
-            long reach = WeatherSystem.Sees(s, System.Math.Max(d.houseRules.bounty.huntReach, def.range)), rangeSq = (long)def.range * def.range;
-            for (int i = 0; i < s.Units.Count; i++)
-            {
-                var e = s.Units[i];
-                if (e.Id != id) continue;
-                long dist = Geo.DistSq(u.Pos, e.Pos);
-                if (e.Hp <= 0 || dist > reach * reach || (avoid != null && HeroAi.UnderTower(s, d, avoid, e.Pos))) return -1;
-                return dist > rangeSq && !MovementSystem.ClearApproach(s, u.Pos, e.Pos, def.range, 0) ? -1 : i;
-            }
-            return -1;
         }
 
         // Index of the enemy unit to attack, or -1. Nearest: the closest. BackLine: the one with the longest def range,

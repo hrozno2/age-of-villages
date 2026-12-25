@@ -22,7 +22,7 @@ namespace AgeOfVillages.View
     /// finished / gone / burning / being built, the human's buildings hurt (an alarm), the human's gold jumping
     /// (coins), hero modes (death, respawn), levels and ability casts, waves, High noon, the Thunderbird, the train,
     /// wagons, chat lines, and footsteps and hooves near the camera. Also keeps the fight level the music follows.
-    /// The wells, walls, levels, work, alarms, map events and house rules are in AudioEvents.World.cs.
+    /// The wells, walls, levels, work, alarms, map events and the core game's own events are in AudioEvents.World.cs.
     /// Reads the state only; allocates nothing per tick once its maps are warm.
     /// </summary>
     public sealed partial class AudioEvents
@@ -42,7 +42,7 @@ namespace AgeOfVillages.View
         bool[] campUp = new bool[0];
         int highNoon, bossKills, stamp;
         bool ended;
-        int frontierSeen, handSeen; // content wave
+        int frontierSeen; // content wave
         int trainSeen, chatSeen, rumbleAt = Never;
         int shopSeen;
         readonly List<int> asked = new List<int>(); // items the player picked himself that are not made yet
@@ -98,7 +98,6 @@ namespace AgeOfVillages.View
             trainSeen = s.Lane.Train != null ? s.Lane.Train.Total : 0;
             chatSeen = s.Morale != null ? s.Morale.Chat.Count : 0;
             frontierSeen = s.Frontier.Total;
-            handSeen = s.Hand.Total;
             shopSeen = s.Shop != null ? s.Shop.Total : 0;
             asked.Clear();
             choice = BoardChoice.None;
@@ -402,24 +401,7 @@ namespace AgeOfVillages.View
             if (freight.On && freight.Phase == TrainPhase.Running && s.Tick - rumbleAt >= RumbleEveryTicks)
             {
                 rumbleAt = s.Tick;
-                Add(into, Sound.TrainRumble, WorldSpace.FromMilli(SupplyLine.PointAlong(s, freight.From, freight.Lane, freight.Front, out _)), false, 1900 + s.Tick % 97);
-            }
-
-            // The Sheriff's Hand: each power where it is used, the caller's own bugle and Last Round everywhere.
-            var hand = s.Hand;
-            if (handSeen < hand.Dropped) handSeen = hand.Dropped;
-            if (handSeen > hand.Total) handSeen = hand.Total;
-            for (; handSeen < hand.Total; handSeen++)
-            {
-                var e = hand.Events[handSeen - hand.Dropped];
-                var at = WorldSpace.FromMilli(e.At);
-                bool mine = e.Player == HumanPlayer;
-                int seed = 2500 + handSeen % 60;
-                if (e.Kind == HandEventKind.Blast) Add(into, Sound.Dynamite, at, false, seed);
-                else if (e.Power == HandPower.PatchUp) Add(into, Sound.AbilityHymn, at, false, seed);
-                else if (e.Power == HandPower.Dynamite) Add(into, Sound.AbilityCast, at, false, seed);
-                else if (e.Power == HandPower.Bugle) Add(into, Sound.WaveHorn, at, mine, seed);
-                else Add(into, Sound.HighNoonBell, at, mine, seed);
+                Add(into, Sound.TrainRumble, WorldSpace.FromMilli(Lanes.PointAlong(s, freight.From, freight.Lane, freight.Front, out _)), false, 1900 + s.Tick % 97);
             }
 
             // A soft blip for each chat line the human's feed shows (its own team's, the enemy's banter).

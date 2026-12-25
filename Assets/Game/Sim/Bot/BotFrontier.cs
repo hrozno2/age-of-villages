@@ -81,7 +81,7 @@ namespace AgeOfVillages.Sim
         bool Wants(MatchState s, GameDefs d, int def, int count)
         {
             if (def < 0 || !MaySite(s, def) || FrontierSystem.Count(s, player, def, false) >= count) return false;
-            FactionSystem.BuildingCost(s, d, player, def, out int wood, out int gold);
+            Placement.Cost(s, d, player, def, out int wood, out int gold);
             var p = s.Players[player];
             return p.Wood >= wood * 1000L && p.Gold >= gold * 2000L;
         }
@@ -93,7 +93,7 @@ namespace AgeOfVillages.Sim
             for (long along = 4 * Geo.Tile; along <= TownGrowth.Radius(s, d, player) * (long)Geo.Tile; along += 2 * Geo.Tile)
                 for (int l = 0; l < s.Map.Lanes.Length; l++)
                 {
-                    var on = SupplyLine.PointAlong(s, player, l, along, out _);
+                    var on = Lanes.PointAlong(s, player, l, along, out _);
                     if (Ring(s, d, def, new TilePos(on.X / Geo.Tile, on.Y / Geo.Tile), 3, reach, output)) return true;
                 }
             noSiteVersion[def] = s.Occupancy.Version;

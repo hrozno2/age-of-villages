@@ -264,7 +264,7 @@ namespace AgeOfVillages.View.Tests
             ClearSaves();
             // A one-lane save, made the way the game makes one.
             var defs = DefsLoader.Load();
-            var other = new MatchSession(MapLayout.OneLane, 77, MatchSession.DefaultTeamSize(MapLayout.OneLane), 0, defs);
+            var other = new MatchSession(MapLayout.OneLane, 77, MatchSession.DefaultTeamSize(MapLayout.OneLane), 0, defs, oldGame: true);
             for (int i = 0; i < 300; i++) other.Step();
             SaveSlots.Write(SaveSlots.Quick, SaveFile.From(other));
 

@@ -510,10 +510,10 @@ namespace AgeOfVillages.Sim
             for (int l = 0; l < s.Map.Lanes.Length; l++)
             {
                 if (s.Map.Lanes[l].Waypoints == null || s.Map.Lanes[l].Waypoints.Length < 2) continue;
-                long len = SupplyLine.LaneLength(s, l);
+                long len = Lanes.Length(s, l);
                 for (long a = 0; a <= len; a += Geo.Tile)
                 {
-                    long sq = Geo.DistSq(SupplyLine.PointAlong(s, player, l, a, out _), c);
+                    long sq = Geo.DistSq(Lanes.PointAlong(s, player, l, a, out _), c);
                     if (sq < bestSq || (best < 0 && sq == bestSq)) { bestSq = sq; best = l; along = a; }
                 }
             }
@@ -538,8 +538,8 @@ namespace AgeOfVillages.Sim
             if (b.Lane >= 0)
             {
                 // Beside the lane by as much as the picked spot was, so it runs through that spot.
-                var mid = SupplyLine.PointAlong(s, b.Owner, b.Lane, b.From, out _);
-                var at = SupplyLine.PointAlong(s, b.Owner, b.Lane, b.From + run, out _);
+                var mid = Lanes.PointAlong(s, b.Owner, b.Lane, b.From, out _);
+                var at = Lanes.PointAlong(s, b.Owner, b.Lane, b.From + run, out _);
                 return OnMap(s, at.X + b.At.X - mid.X, at.Y + b.At.Y - mid.Y);
             }
             var o = s.Map.TownHalls[Sides.Rival(s, b.Owner)];

@@ -356,7 +356,7 @@ namespace AgeOfVillages.Sim
             return false;
         }
 
-        static int BossCamp(MatchState s, GameDefs d)
+        internal static int BossCamp(MatchState s, GameDefs d)
         {
             for (int c = 0; c < s.Lane.Camps.Length; c++)
                 if (s.Lane.Camps[c].Up && d.lane.campKinds[s.Lane.Camps[c].Kind].boss && !StreamLate.Away(s, d, c)) return c; // the core game: not while the Red Ghost is off on its charge

@@ -28,7 +28,7 @@ namespace AgeOfVillages.Sim.Tests
         /// <summary>As NewMatch, with each side's comp pinned (null: drawn from the seed; TeamComps.Classic: today's five).</summary>
         public static Match NewMatch(GameDefs defs, MapLayout layout, int teamSize, int seed, string comp0, string comp1)
         {
-            return new Match(new MatchSetup { Map = MapGenerator.Create(layout, seed), Seed = seed, TeamSize = teamSize,
+            return new Match(new MatchSetup { OldGame = true, Map = MapGenerator.Create(layout, seed), Seed = seed, TeamSize = teamSize,
                 Comps = new[] { comp0, comp1 } }, defs);
         }
 
@@ -86,7 +86,7 @@ namespace AgeOfVillages.Sim.Tests
         }
 
         /// <summary>
-        /// Test-only: adds a unit at the centre of the tile with the stats WaveSystem gives it when no board trait or
+        /// Test-only: adds a unit at the centre of the tile with the stats Soldiers.Field gives it when no board trait or
         /// building bonus applies, linked to no board slot (Slot -1).
         /// </summary>
         public static Unit SpawnUnit(Match m, int player, string unitId, TilePos at)

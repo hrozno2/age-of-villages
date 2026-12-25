@@ -9,7 +9,7 @@ namespace AgeOfVillages.Sim.Tests
     {
         static Match New(bool stream = true)
         {
-            return new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.Badlands, 1), Seed = 1, TeamSize = 5, HouseRules = stream ? "stream" : null }, TestWorld.LoadDefs());
+            return new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.Badlands, 1), Seed = 1, TeamSize = 5, OldGame = !stream }, TestWorld.LoadDefs());
         }
 
         static void Send(Match m, Command c) { m.Enqueue(c); m.Tick(); }
@@ -145,7 +145,7 @@ namespace AgeOfVillages.Sim.Tests
         [Test]
         public void TheMarkSurvivesASaveAndOneFromBeforeLoadsWithout()
         {
-            var s = new MatchSession(MapLayout.Badlands, 3, 5, 0, TestWorld.LoadDefs(), houseRules: "stream") { BotPlaysHuman = true };
+            var s = new MatchSession(MapLayout.Badlands, 3, 5, 0, TestWorld.LoadDefs()) { BotPlaysHuman = true };
             for (int i = 0; i < 200; i++) s.Step();
             var st = s.Match.State;
             var b = st.Buildings.First(x => x.Owner == 0 && x.Complete && s.Match.Defs.buildings[x.Def].workers > 0);

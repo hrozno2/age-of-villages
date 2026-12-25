@@ -83,7 +83,6 @@ namespace AgeOfVillages.Sim
             var r = d.gather;
             var camp = Find(s, h.CampId);
             if (camp == null) return;
-            if (GoldRush.Act(s, d, h, camp)) return; // house rules: out for a fallen hero's gold
             switch (h.State)
             {
                 case HaulerState.Down:
@@ -190,15 +189,8 @@ namespace AgeOfVillages.Sim
         // the owner's gates aside), else one step along the hauler field round walls and buildings, through the gates.
         static bool Walk(MatchState s, GameDefs d, Hauler h, Building b, Building camp, GatherRules r)
         {
-            int reach = r.deliverReach + (b.Id == camp.Id ? 0 : FactionSystem.GatherReach(s, d, h.Owner)); // factions round: Kin hand over from further away
-            return WalkTo(s, d, h, b, MovementSystem.NearestPoint(d, b, h.Pos), reach, camp.Id);
+            return WalkTo(s, d, h, b, MovementSystem.NearestPoint(d, b, h.Pos), r.deliverReach, camp.Id);
         }
-
-        /// <summary>House rules: the same walk for a hauler on an errand, to one of its town's drop-offs.</summary>
-        internal static bool WalkTo(MatchState s, GameDefs d, Hauler h, Building b, Building camp) { return Walk(s, d, h, b, camp, d.gather); }
-
-        /// <summary>House rules: the same walk to a spot on the ground.</summary>
-        internal static bool WalkTo(MatchState s, GameDefs d, Hauler h, Vec2i aim, int reach, int camp) { return WalkTo(s, d, h, null, aim, reach, camp); }
 
         // To the aim: a point of building b, or of the open ground when b is null.
         static bool WalkTo(MatchState s, GameDefs d, Hauler h, Building b, Vec2i aim, int reach, int camp)

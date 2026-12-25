@@ -11,7 +11,7 @@ namespace AgeOfVillages.Sim.Tests
 
         static Match NewBadlands(int seed)
         {
-            var setup = new MatchSetup { Map = MapGenerator.Create(MapLayout.Badlands, seed), Seed = seed, TeamSize = 1 };
+            var setup = new MatchSetup { OldGame = true, Map = MapGenerator.Create(MapLayout.Badlands, seed), Seed = seed, TeamSize = 1 };
             return new Match(setup, TestWorld.LoadDefs());
         }
 

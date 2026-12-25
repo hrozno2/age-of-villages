@@ -89,7 +89,7 @@ namespace AgeOfVillages.Sim.Tests
             Assert.AreEqual("marshal", HeroId(classic, 0, 0));
             Assert.AreEqual("outlaw", HeroId(classic, 0, 4));
 
-            var three = new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.ThreeLanes, 1), Seed = 1, TeamSize = 5 }, TestWorld.LoadDefs());
+            var three = new Match(new MatchSetup { OldGame = true, Map = MapGenerator.Create(MapLayout.ThreeLanes, 1), Seed = 1, TeamSize = 5 }, TestWorld.LoadDefs());
             Assert.IsNull(TeamComps.CompOf(three.State, three.Defs, 0), "no comps off Badlands");
         }
 
@@ -345,13 +345,13 @@ namespace AgeOfVillages.Sim.Tests
             var defs = TestWorld.LoadDefs();
             ulong Play()
             {
-                var s = new MatchSession(MapLayout.Badlands, 3, 5, 0, defs) { BotPlaysHuman = true };
+                var s = new MatchSession(MapLayout.Badlands, 3, 5, 0, defs, oldGame: true) { BotPlaysHuman = true };
                 for (int i = 0; i < 4000; i++) s.Step();
                 return s.Match.Checksum();
             }
             Assert.AreEqual(Play(), Play());
 
-            var live = new MatchSession(MapLayout.Badlands, 5, 5, 0, defs, new[] { "revival", null }) { BotPlaysHuman = true };
+            var live = new MatchSession(MapLayout.Badlands, 5, 5, 0, defs, new[] { "revival", null }, oldGame: true) { BotPlaysHuman = true };
             for (int i = 0; i < 4000; i++) live.Step();
             Assert.AreEqual("revival", TeamComps.CompOf(live.Match.State, defs, 0).id);
             var loaded = Replay.Run(SaveFile.Parse(SaveFile.From(live).Write()), defs, out var error);

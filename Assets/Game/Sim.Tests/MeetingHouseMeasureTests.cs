@@ -25,7 +25,7 @@ namespace AgeOfVillages.Sim.Tests
 
         static Res Run(int seed, int swap)
         {
-            var setup = new MatchSetup { Map = MapGenerator.Create(MapLayout.Badlands, seed), Seed = seed, TeamSize = 5 };
+            var setup = new MatchSetup { OldGame = true, Map = MapGenerator.Create(MapLayout.Badlands, seed), Seed = seed, TeamSize = 5 };
             var m = new Match(setup, TestWorld.LoadDefs());
             var s = m.State;
             var bots = new[] { new BotController(0, seed + swap), new BotController(1, seed + 1 - swap) };

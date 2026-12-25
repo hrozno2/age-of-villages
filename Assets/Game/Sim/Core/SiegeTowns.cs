@@ -28,7 +28,7 @@ namespace AgeOfVillages.Sim
             const int seats = BlackSpire.Seats, city = BlackSpire.City;
             var r = d.siege ?? new SiegeRules();
             var plan = new SeatPlan { Factions = new string[seats], Races = new string[seats], Bonuses = new MatchBonus[seats] };
-            plan.Factions[0] = Faction(d, playerFaction);
+            plan.Factions[0] = playerFaction;
             plan.Races[0] = Race(d, r.Nation(playerFaction));
             plan.Bonuses[0] = playerBonus;
             for (int p = city + 1; p < seats; p++)
@@ -37,11 +37,11 @@ namespace AgeOfVillages.Sim
                 bool marches = joined != null && n < joined.Count;
                 var nation = marches ? r.Nation(joined[n]) : null;
                 var town = nation == null ? r.volunteers : sworn != null && n < sworn.Count && !sworn[n] ? nation.taken : nation.sworn;
-                plan.Factions[p] = marches ? Faction(d, joined[n]) : null;
+                plan.Factions[p] = marches ? joined[n] : null;
                 plan.Races[p] = Race(d, nation);
                 plan.Bonuses[p] = town == null ? null : town.Bonus();
             }
-            plan.Factions[city] = Faction(d, cityFaction);
+            plan.Factions[city] = cityFaction;
             plan.Races[city] = CityRace(d);
             plan.Bonuses[city] = Add(r.city == null ? null : r.city.Bonus(), cityBonus);
             return plan;
@@ -62,13 +62,6 @@ namespace AgeOfVillages.Sim
             if (string.IsNullOrEmpty(id) || d.races == null || d.races.races == null) return false;
             foreach (var r in d.races.races) if (r.id == id) return true;
             return false;
-        }
-
-        static string Faction(GameDefs d, string id)
-        {
-            if (string.IsNullOrEmpty(id) || d.factions == null || d.factions.factions == null) return null;
-            foreach (var f in d.factions.factions) if (f.id == id) return id;
-            return null;
         }
 
         // The campaign's own bonus on top of the town's.

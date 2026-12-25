@@ -14,7 +14,7 @@ namespace AgeOfVillages.View
     /// AudioSources through the <see cref="SoundDirector"/> (distance from the camera, voice limit with priority,
     /// a peak budget so the mix cannot clip); mixes four buses (music, effects, ambience, interface) at the player's
     /// <see cref="SoundSettings"/> volumes; plays the music (the title song, the match's songs as <see cref="MatchMusic"/> picks
-    /// them, the high-noon cue's tolls and held silence, the end stings, the faction motifs); ducks the music
+    /// them, the high-noon cue's tolls and held silence, the end stings); ducks the music
     /// under big moments; and keeps the map's wind, positional loops (campfire, river) and distant birds and creaks.
     /// The trigger API is <see cref="Sfx"/>, <see cref="Music"/> and <see cref="Ambience"/>. Nothing allocates per frame.
     /// Without an audio device it stays silent and never throws.
@@ -446,7 +446,6 @@ namespace AgeOfVillages.View
                 case AgeOfVillages.View.Cue.Title: mode = Mode.Title; sting.Stop(); pendingSting = NoSting; break;
                 case AgeOfVillages.View.Cue.HighNoon: silenceUntil = Now + Score.Of(c).Seconds + 1f; pendingSting = c; break;
                 case AgeOfVillages.View.Cue.Victory: case AgeOfVillages.View.Cue.Defeat: mode = Mode.Ended; pendingSting = c; break;
-                default: Duck(Score.Of(c).Seconds); pendingSting = c; break;
             }
         }
 
@@ -824,8 +823,7 @@ namespace AgeOfVillages.View
     }
 
     /// <summary>
-    /// The score by cue id, for any lane: <c>Music.Cue("highNoon")</c>. Ids: title, highNoon, victory, defeat, compact, saints,
-    /// kin, dominion. Unknown ids are ignored.
+    /// The score by cue id, for any lane: <c>Music.Cue("highNoon")</c>. Ids: title, highNoon, victory, defeat. Unknown ids are ignored.
     /// </summary>
     public static class Music
     {

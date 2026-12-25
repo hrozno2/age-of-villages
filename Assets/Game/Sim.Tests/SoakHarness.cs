@@ -19,8 +19,8 @@ namespace AgeOfVillages.Sim.Tests
             public MapLayout Layout = MapLayout.Badlands;
             public int Seed = 1, TeamSize = 5, Human = 0;
             public string[] Comps;
-            /// <summary>Overnight matrix: race and faction ids per player and the weather id; null as in a plain match.</summary>
-            public string[] Races, Factions;
+            /// <summary>Overnight matrix: race ids per player and the weather id; null as in a plain match.</summary>
+            public string[] Races;
             public string Weather;
             /// <summary>Ticks to play at most (Badlands ends at sundown, 24000, by itself).</summary>
             public int MaxTicks = 24100;
@@ -46,7 +46,7 @@ namespace AgeOfVillages.Sim.Tests
             public override string ToString()
             {
                 return Layout + " seed " + Seed + " team " + TeamSize + " human p" + Human + " comps "
-                    + (Comps == null ? "drawn" : (Comps[0] ?? "*") + "/" + (Comps[1] ?? "*")) + (Races == null ? "" : " races " + Races[0] + "/" + Races[1]) + (Factions == null ? "" : " factions " + Factions[0] + "/" + Factions[1])
+                    + (Comps == null ? "drawn" : (Comps[0] ?? "*") + "/" + (Comps[1] ?? "*")) + (Races == null ? "" : " races " + Races[0] + "/" + Races[1])
                     + (Weather == null ? "" : " weather " + Weather) + (HumanBot ? "" : " (no human bot)")
                     + (Fuzzer == Fuzz.None ? "" : " fuzz " + Fuzzer + " " + FuzzPercent + "%");
             }
@@ -124,7 +124,7 @@ namespace AgeOfVillages.Sim.Tests
 
         public static MatchSession NewSession(Spec spec)
         {
-            var session = new MatchSession(spec.Layout, spec.Seed, spec.TeamSize, spec.Human, Defs(), spec.Comps, factions: spec.Factions, races: spec.Races, weather: spec.Weather);
+            var session = new MatchSession(spec.Layout, spec.Seed, spec.TeamSize, spec.Human, Defs(), spec.Comps, races: spec.Races, weather: spec.Weather, oldGame: true);
             session.BotPlaysHuman = spec.HumanBot;
             return session;
         }

@@ -20,7 +20,6 @@ namespace AgeOfVillages.Sim
             if (b.id == TownHallId || b.laneTier > 0 || !string.IsNullOrEmpty(b.upgradeOf) || b.prebuilt) return PlacementResult.UnknownBuilding;
             if (!Stream.Offered(s, d, def, player)) return PlacementResult.UnknownBuilding; // the core game keeps to its own few buildings, and its build board to its picks
             if (Stream.AtCap(s, d, player, def)) return PlacementResult.KindCap; // the core game: at most a few of a kind
-            if (!FactionSystem.Offered(s, d, player, def)) return PlacementResult.UnknownBuilding; // factions round: another faction's own building
             if (BuildBoard.HallTierFor(s, d, player, def) > TownTech.HallTier(s, player)) return PlacementResult.NeedsTier; // the build board may open one sooner
 
             var map = s.Map;
@@ -69,7 +68,7 @@ namespace AgeOfVillages.Sim
                 }
 
             var p = s.Players[player];
-            FactionSystem.BuildingCost(s, d, player, def, out int costWood, out int costGold); // factions round
+            Cost(s, d, player, def, out int costWood, out int costGold);
             if (p.Wood < costWood * 1000 || p.Gold < costGold * 1000) return PlacementResult.CannotAfford;
             if (PeoplesSystem.SkipsZone(s, d, def) || StreamElves.IsGrove(d, def)) return PlacementResult.Ok; // peoples round: a slung post is thrown and a Grove grows by itself, so no builder has to reach it
 
@@ -84,6 +83,17 @@ namespace AgeOfVillages.Sim
             // last, so the preview still names any other reason first. Wall pieces exist only on Badlands.
             if (Walls.IsPieceDef(s, def) && FortSystem.Active(s, d)) return PlacementResult.TownWallOnly;
             return PlacementResult.Ok;
+        }
+
+        /// <summary>What this player pays for the building, in whole wood and gold.</summary>
+        public static void Cost(MatchState s, GameDefs d, int player, int def, out int wood, out int gold)
+        {
+            wood = gold = 0;
+            if (Stream.NextIsFree(s, d, player, def) || BuildBoard.Free(s, d, player, def)) return; // the core game: the first soldier building; the board's free station
+            var b = d.buildings[def];
+            int percent = Math.Max(0, 100 + Stream.CopyPercent(s, d, player, def));
+            wood = WheelSystem.Cost(s, d, b.costWood * percent / 100); // content wave: Gold Rain
+            gold = WheelSystem.Cost(s, d, b.costGold * percent / 100);
         }
 
         /// <summary>Whether <see cref="Validate"/> refuses this building wherever it is put, by its def alone: an old zone producer

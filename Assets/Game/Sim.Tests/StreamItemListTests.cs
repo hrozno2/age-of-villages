@@ -9,7 +9,7 @@ namespace AgeOfVillages.Sim.Tests
     {
         static Match New(int build = -1, bool core = true)
         {
-            var m = new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.Badlands, 1), Seed = 1, TeamSize = 5, HouseRules = core ? "stream" : null }, TestWorld.LoadDefs());
+            var m = new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.Badlands, 1), Seed = 1, TeamSize = 5, OldGame = !core }, TestWorld.LoadDefs());
             m.Tick();
             if (build < 0) return m;
             for (int p = 0; p < 2; p++) m.Enqueue(new PickBuild { Player = p, Build = build });
@@ -46,7 +46,7 @@ namespace AgeOfVillages.Sim.Tests
         public void TheDataHoldsTogether()
         {
             var errors = new List<string>();
-            HouseRules.Validate(TestWorld.LoadDefs(), errors);
+            Stream.Validate(TestWorld.LoadDefs(), errors);
             CollectionAssert.IsEmpty(errors);
         }
 
@@ -72,7 +72,7 @@ namespace AgeOfVillages.Sim.Tests
             {
                 var defs = TestWorld.LoadDefs();
                 defs.houseRules.stream.board.builds[0].itemList = leaning;
-                var m = new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.Badlands, 1), Seed = 1, TeamSize = 5, HouseRules = "stream" }, defs);
+                var m = new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.Badlands, 1), Seed = 1, TeamSize = 5 }, defs);
                 m.Enqueue(new PickBuild { Player = 0, Build = 0 });
                 m.Tick();
                 m.State.Tech.Players[0].HallTier = 2;
@@ -291,7 +291,7 @@ namespace AgeOfVillages.Sim.Tests
         [Test]
         public void ItemsGoOffByThemselvesInABotMatch()
         {
-            var s = new MatchSession(MapLayout.Badlands, 5, 5, 0, TestWorld.LoadDefs(), houseRules: "stream") { BotPlaysHuman = true };
+            var s = new MatchSession(MapLayout.Badlands, 5, 5, 0, TestWorld.LoadDefs()) { BotPlaysHuman = true };
             var m = s.Match;
             s.Step();
             foreach (var h in m.State.Heroes)
@@ -318,7 +318,7 @@ namespace AgeOfVillages.Sim.Tests
         [Test]
         public void BotHeroesFinishItemsAndASaveKeepsThem()
         {
-            var s = new MatchSession(MapLayout.Badlands, 3, 5, 0, TestWorld.LoadDefs(), houseRules: "stream") { BotPlaysHuman = true };
+            var s = new MatchSession(MapLayout.Badlands, 3, 5, 0, TestWorld.LoadDefs()) { BotPlaysHuman = true };
             var st = s.Match.State;
             var items = s.Match.Defs.shop.items;
             while (st.Winner == Winner.None && st.Tick < 12000 && !st.Heroes.Any(h => h.Items.Any(x => items[x].tier == 3))) s.Step();

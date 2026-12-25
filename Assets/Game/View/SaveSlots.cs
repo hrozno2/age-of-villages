@@ -72,8 +72,7 @@ namespace AgeOfVillages.View
 
         // ---------------- Saves from before the core game ----------------
 
-        /// <summary>The last save version a match of the old game could be written in. A save that stops naming its house
-        /// rules must have a higher one, or it would be taken for an old one.</summary>
+        /// <summary>The last save version a match of the old game could be written in.</summary>
         const int LastOldVersion = 2;
 
         public const string OldRulesMessage = "This match was saved under the old rules, which the game no longer has.";
@@ -83,10 +82,7 @@ namespace AgeOfVillages.View
         public static bool Removed;
 
         /// <summary>Whether this match was played by the old rules: it can no longer go on.</summary>
-        public static bool OldRules(SaveFile f)
-        {
-            return !MatchWiring.OldGame && f.Version <= LastOldVersion && (f.HouseRules == null || Array.IndexOf(f.HouseRules.Split(HouseRules.Separator), Sim.Stream.Id) < 0);
-        }
+        public static bool OldRules(SaveFile f) { return f.OldGame && !MatchWiring.OldGame; }
 
         /// <summary>Strict, for the one place that deletes: a whole, sealed file this game wrote, of an old-rules match that is
         /// neither a campaign battle nor a lesson. Whatever is in doubt is not one.</summary>

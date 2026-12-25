@@ -338,7 +338,7 @@ namespace AgeOfVillages.Sim
             int def = DefIndex.Unit(d, d.bargains.beastUnit);
             if (def < 0) return false;
             int lane = Math.Max(0, Camps.PushLane(s, d, player));
-            if (!WaveSystem.FreeTileNear(s, d, player, lane, WaveSystem.SpawnTile(s, d, player, 0), NoTiles, out var tile)) return false;
+            if (!Soldiers.FreeTileNear(s, d, player, lane, WaveSystem.SpawnTile(s, d, player, 0), NoTiles, out var tile)) return false;
             var ud = d.units[def];
             int hp = Math.Max(1, d.bargains.beastHp), dmg = Math.Max(1, d.bargains.beastDamage);
             var u = new Unit
@@ -467,7 +467,7 @@ namespace AgeOfVillages.Sim
             if (CheckCall(s, d, player) != BargainResult.Ok) return;
             var h = Debtor(s, d, player);
             var u = HeroSystem.HeroUnit(s, h);
-            if (!WaveSystem.FreeTileNear(s, d, player, Math.Max(0, h.Lane), WaveSystem.SpawnTile(s, d, player, 0), NoTiles, out var tile)) return;
+            if (!Soldiers.FreeTileNear(s, d, player, Math.Max(0, h.Lane), WaveSystem.SpawnTile(s, d, player, 0), NoTiles, out var tile)) return;
             var r = d.bargains;
             s.Players[player].Gold -= r.calledInCostGold * 1000;
             s.Bargains.CallWait[player] = r.calledInCooldownTicks;

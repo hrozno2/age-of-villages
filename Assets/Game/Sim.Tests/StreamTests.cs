@@ -8,7 +8,7 @@ namespace AgeOfVillages.Sim.Tests
     {
         static Match New(bool stream = true, int seed = 1)
         {
-            return new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.Badlands, seed), Seed = seed, TeamSize = 5, HouseRules = stream ? "stream" : null }, TestWorld.LoadDefs());
+            return new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.Badlands, seed), Seed = seed, TeamSize = 5, OldGame = !stream }, TestWorld.LoadDefs());
         }
 
         static void Run(Match m, int ticks) { for (int i = 0; i < ticks; i++) m.Tick(); }
@@ -57,10 +57,10 @@ namespace AgeOfVillages.Sim.Tests
             var m = New();
             var p = m.State.Players[0];
             int def = DefIndex.Building(m.Defs, "sheriff");
-            FactionSystem.BuildingCost(m.State, m.Defs, 0, def, out int wood, out int gold);
+            Placement.Cost(m.State, m.Defs, 0, def, out int wood, out int gold);
             Assert.AreEqual(0, wood + gold);
             Put(m, 0, "sheriff");
-            FactionSystem.BuildingCost(m.State, m.Defs, 0, def, out wood, out gold);
+            Placement.Cost(m.State, m.Defs, 0, def, out wood, out gold);
             Assert.AreEqual(m.Defs.buildings[def].costWood * 150 / 100, wood, "the second one pays, and half again");
             Assert.AreEqual(m.Defs.buildings[def].costGold * 150 / 100, gold);
             Demolition.DemolishRefund(m.State, m.Defs, m.State.Buildings.Last(x => x.Def == def), out wood, out gold);
@@ -238,7 +238,7 @@ namespace AgeOfVillages.Sim.Tests
             var d = TestWorld.LoadDefs();
             foreach (var squad in d.houseRules.stream.squads)
             {
-                var m = new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.BitterFlats, 1), Seed = 1, TeamSize = 5, HouseRules = "stream", Comps = new[] { squad.id, squad.id } }, d);
+                var m = new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.BitterFlats, 1), Seed = 1, TeamSize = 5, Comps = new[] { squad.id, squad.id } }, d);
                 for (int p = 0; p < 2; p++)
                 {
                     var hold = m.State.Heroes.Where(h => h.Owner == p && !TeamSystem.Of(m.State, h).Roams).ToList();
@@ -301,7 +301,7 @@ namespace AgeOfVillages.Sim.Tests
         [Test]
         public void ASaveOfACoreGamePlaysOnTheSame()
         {
-            var s = new MatchSession(MapLayout.Badlands, 5, 5, 0, TestWorld.LoadDefs(), houseRules: "stream") { BotPlaysHuman = true };
+            var s = new MatchSession(MapLayout.Badlands, 5, 5, 0, TestWorld.LoadDefs()) { BotPlaysHuman = true };
             for (int i = 0; i < 2500; i++) s.Step();
             Assert.IsNotEmpty(s.Match.State.HouseRules.Posts);
             var file = SaveFile.Parse(SaveFile.From(s).Write());
@@ -319,7 +319,7 @@ namespace AgeOfVillages.Sim.Tests
         public void EveryKindMarchesFromItsOwnBuilding(string race)
         {
             var d = TestWorld.LoadDefs();
-            var m = new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.Badlands, 1), Seed = 1, TeamSize = 5, HouseRules = "stream", Races = new[] { race, "human" } }, d);
+            var m = new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.Badlands, 1), Seed = 1, TeamSize = 5, Races = new[] { race, "human" } }, d);
             var builds = d.houseRules.stream.board.builds;
             d.houseRules.stream.board = null; // every kind at once: no build board (see StreamBoardTests for what it holds back)
             m.State.Tech.Players[0].HallTier = 3;
@@ -397,7 +397,7 @@ namespace AgeOfVillages.Sim.Tests
         {
             foreach (var layout in MapCatalog.Picker(TestWorld.LoadDefs()))
             {
-                var m = new Match(new MatchSetup { Map = MapGenerator.Create(layout, 1), Seed = 1, TeamSize = 5, HouseRules = "stream" }, TestWorld.LoadDefs());
+                var m = new Match(new MatchSetup { Map = MapGenerator.Create(layout, 1), Seed = 1, TeamSize = 5 }, TestWorld.LoadDefs());
                 var s = m.State; var r = m.Defs.houseRules.stream;
                 Rich(m);
                 r.board = null;
@@ -477,11 +477,11 @@ namespace AgeOfVillages.Sim.Tests
             var m = New();
             Rich(m);
             int def = DefIndex.Building(m.Defs, "range");
-            FactionSystem.BuildingCost(m.State, m.Defs, 0, def, out int free, out int _);
+            Placement.Cost(m.State, m.Defs, 0, def, out int free, out int _);
             Put(m, 0, "range");
-            FactionSystem.BuildingCost(m.State, m.Defs, 0, def, out int first, out int _);
+            Placement.Cost(m.State, m.Defs, 0, def, out int first, out int _);
             Put(m, 0, "range");
-            FactionSystem.BuildingCost(m.State, m.Defs, 0, def, out int third, out int _);
+            Placement.Cost(m.State, m.Defs, 0, def, out int third, out int _);
             Assert.AreEqual(0, free, "the first soldier building is free");
             Assert.AreEqual(m.Defs.buildings[def].costWood * 150 / 100, first, "the second costs half again");
             Assert.AreEqual(m.Defs.buildings[def].costWood * 200 / 100, third, "the third twice");
@@ -490,7 +490,7 @@ namespace AgeOfVillages.Sim.Tests
             Assert.AreEqual(10, FortSystem.TowerCap(m.State, m.Defs));
             int house = DefIndex.Building(m.Defs, "house");
             Put(m, 0, "house"); Put(m, 0, "house");
-            FactionSystem.BuildingCost(m.State, m.Defs, 0, house, out int houseWood, out int _);
+            Placement.Cost(m.State, m.Defs, 0, house, out int houseWood, out int _);
             Assert.AreEqual(m.Defs.buildings[house].costWood, houseWood, "houses do not get dearer");
         }
 
@@ -533,11 +533,11 @@ namespace AgeOfVillages.Sim.Tests
         }
 
         // A player who only gives a few orders: the same orders played again land on the same match.
-        [TestCase("stream")]
-        [TestCase(null)]
-        public void AReplayLandsOnTheSameMatch(string rules)
+        [TestCase(true)]
+        [TestCase(false)]
+        public void AReplayLandsOnTheSameMatch(bool core)
         {
-            var s = new MatchSession(MapLayout.Badlands, 37161, 5, 0, SoakHarness.Defs(), houseRules: rules, openCalls: true);
+            var s = new MatchSession(MapLayout.Badlands, 37161, 5, 0, SoakHarness.Defs(), oldGame: !core, openCalls: true);
             for (int i = 0; i < 3000; i++) s.Step();
             var r = new Replay(SaveFile.Parse(SaveFile.From(s).Write()), SoakHarness.Defs());
             r.Advance(5000);
@@ -583,7 +583,6 @@ public void MeasureTheStream()
         public void RetellASavedMatch()
         {
             var full = SoakHarness.Defs();
-            full.factions = UnityEngine.JsonUtility.FromJson<FactionRules>(System.IO.File.ReadAllText("Assets/Game/Data/Resources/factions.json"));
             var r = new Replay(SaveFile.Parse(System.IO.File.ReadAllText(System.Environment.GetEnvironmentVariable("CORE_SAVE"))), full);
             var st = r.Session.Match.State; var d = r.Session.Match.Defs;
             int next = 0;

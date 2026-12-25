@@ -144,7 +144,7 @@ tags, alert chips over open panels, research icons all the same, Report a bug. S
    damaged one". Wanted: peel for a retreating ally, focus one target, do not trade one hero in as another leaves.
 3. Double-click a building to select every copy of it, and upgrade them all at once.
 4. Buildings that refuse to be built must say why in the build bar; a building with an invisible benefit must show
-   it when it pays (Courthouse: gold on an enemy hero's death, with no sign of it on screen).
+   it when it pays.
 5. Research buttons: the label under a button cuts its price off ("125w 1...").
 6. The alert chips need a home that no panel covers (they now sit under panels).
 
@@ -310,7 +310,7 @@ The full wording, with the factory idea and the order of work, is in `GAME-PLAN.
 
 Before any new people, map or system, the base match gets clear. Agreed by the owner on 21 Dec ("most of this is fine, except the fog. keep that"):
 - **Simple match, the standard:** town, people, soldiers on the board, five heroes whose builds pick themselves, wall and towers, three trails, **and fog**. Town sites do not run dry. Three alike soldiers do not merge.
-- **Full game, by a switch:** land that runs out, the places round an Outpost, weather with effects, objectives, the four powers, provisions, discounts, bounties, escorts. For new players one of these comes in after each match, with a sentence of its own.
+- **Full game, by a switch:** land that runs out, the places round an Outpost, weather with effects, objectives, provisions, discounts, bounties, escorts. For new players one of these comes in after each match, with a sentence of its own.
 - **A next-step line** in every match until it is switched off: what helps most now, and a button for it.
 - **No alarm without an answer:** "Mine empty. You still have 2,300 gold. A new mine can stand here." and the place lights up.
 - Measure: somebody who has never played says after ten minutes what they are doing and why.

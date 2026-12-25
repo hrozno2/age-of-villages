@@ -23,7 +23,7 @@ namespace AgeOfVillages.Sim.Tests
             var defs = TestWorld.LoadDefs();
             defs.rules.waveIntervalTicks = 1000000;
             if (frozenHeroes) defs.heroes[0].unit.speed = 0;
-            return new Match(new MatchSetup { Map = MapGenerator.Create(layout, 1), Seed = 1 }, defs);
+            return new Match(new MatchSetup { OldGame = true, Map = MapGenerator.Create(layout, 1), Seed = 1 }, defs);
         }
 
         // Takes player 1's hero off the field for good, as TestWorld.NoHeroes does for both.
@@ -239,7 +239,7 @@ namespace AgeOfVillages.Sim.Tests
             // A map with no points (the one-lane map once lane towers replace its points) behaves as Push.
             var map = MapGenerator.Create(MapLayout.OneLane, 1);
             map.Points = new TilePos[0];
-            var bare = new Match(new MatchSetup { Map = map, Seed = 1 }, TestWorld.LoadDefs());
+            var bare = new Match(new MatchSetup { OldGame = true, Map = map, Seed = 1 }, TestWorld.LoadDefs());
             var hb = Teams.At(bare.State, 0, 0);
             hb.Focus = HeroFocus.Points;
             HeroAi.Decide(bare.State, bare.Defs, hb);

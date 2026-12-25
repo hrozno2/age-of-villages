@@ -25,7 +25,7 @@ namespace AgeOfVillages.View.Tests
 
         IEnumerator Start(string race)
         {
-            MatchLaunch.StartSkirmish(new SkirmishSetup { Layout = MapLayout.Badlands, Seed = 3, PlayerRace = race, RivalRace = "human", HouseRules = "stream" });
+            MatchLaunch.StartSkirmish(new SkirmishSetup { Layout = MapLayout.Badlands, Seed = 3, PlayerRace = race, RivalRace = "human" });
             yield return null;
             yield return SimWait.SceneStarted();
             runner = Object.FindAnyObjectByType<MatchRunner>(); hud = Object.FindAnyObjectByType<HudController>(); rig = Object.FindAnyObjectByType<RtsCamera>();
@@ -38,7 +38,7 @@ namespace AgeOfVillages.View.Tests
 
         Sim.Unit Soldier(int owner, string id, Vec2i at)
         {
-            var u = WaveSystem.Field(s, d, owner, 0, DefIndex.Unit(d, id), 0, 1, new TilePos(at.X / Geo.Tile, at.Y / Geo.Tile), 0, 0, 0);
+            var u = Soldiers.Field(s, d, owner, 0, DefIndex.Unit(d, id), 0, 1, new TilePos(at.X / Geo.Tile, at.Y / Geo.Tile), 0, 0, 0);
             u.Pos = at;
             return u;
         }

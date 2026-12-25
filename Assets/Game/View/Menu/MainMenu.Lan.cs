@@ -53,12 +53,11 @@ namespace AgeOfVillages.View
                 Difficulty = difficulty, PlayerRace = playerRace ?? "", RivalRace = rivalRace ?? "", Weather = weather ?? "",
             };
             var defs = DefsLoader.Load();
-            var factions = MatchWiring.Factions(defs, 0, seed);
             var races = MatchWiring.Races(defs, 0, seed);
             var setup = new LanSetup
             {
                 Layout = layout, Seed = seed,
-                Factions = new[] { At(factions, 0), At(factions, 1) }, Races = new[] { At(races, 0), At(races, 1) },
+                Races = new[] { At(races, 0), At(races, 1) },
                 // The map's own weather (ash in the caldera, snow in the hollow...). The id goes out in the start line,
                 // so every machine plays the same weather.
                 Weather = MapCatalog.Weather(defs, layout), BotLevel = MatchWiring.BotLevel() ?? "",
@@ -143,9 +142,8 @@ namespace AgeOfVillages.View
                 MenuUi.Text(TownNames[sideIndex], "fe-lan__townname", col);
                 if (setup != null)
                 {
-                    var f = FactionCatalog.Find(setup.Factions[sideIndex]);
                     var race = RaceOf(setup.Races[sideIndex]);
-                    string banner = setup.Banners != null && sideIndex < setup.Banners.Length && setup.Banners[sideIndex].IndexOf(':') >= 0 ? setup.Banners[sideIndex].Substring(setup.Banners[sideIndex].IndexOf(':') + 1) : f != null ? f.name : "";
+                    string banner = setup.Banners != null && sideIndex < setup.Banners.Length && setup.Banners[sideIndex].IndexOf(':') >= 0 ? setup.Banners[sideIndex].Substring(setup.Banners[sideIndex].IndexOf(':') + 1) : "";
                     string who = (race != null ? race.name : "") + (race != null && banner.Length > 0 ? " of " : "") + banner;
                     if (who.Length > 0) MenuUi.Text(who, "fe-lan__who", col, "lan-who-" + sideIndex);
                 }

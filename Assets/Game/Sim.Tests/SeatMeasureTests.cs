@@ -74,7 +74,7 @@ namespace AgeOfVillages.Sim.Tests
                 for (int i = 0; i < map.Tiles.Length; i++) if (map.Tiles[i] == Terrain.Forest) map.Tiles[i] = Terrain.Grass;
             if (variant.Contains("flipmain")) FlipTowers(map);
             if (variant.Contains("nogather")) defs.gather = null;
-            var m = new Match(new MatchSetup { Map = map, Seed = seed, TeamSize = 5, Comps = new[] { comp, comp } }, defs);
+            var m = new Match(new MatchSetup { OldGame = true, Map = map, Seed = seed, TeamSize = 5, Comps = new[] { comp, comp } }, defs);
             var s = m.State;
             var bots = new[] { new BotController(0, seed), new BotController(1, seed) };
             var order = variant == "think1" ? new[] { 1, 0 } : new[] { 0, 1 };
@@ -168,7 +168,7 @@ namespace AgeOfVillages.Sim.Tests
             var map = MapGenerator.Create(MapLayout.Badlands, 1);
             map.LaneTowers = towers ? map.LaneTowers.Where(t => t.Lane == 1).ToArray() : new LaneTowerSite[0];
             map.Camps = new CampSite[0];
-            var m = new Match(new MatchSetup { Map = map, Seed = 1, TeamSize = 5, Comps = new[] { "hardriders", "hardriders" } }, defs);
+            var m = new Match(new MatchSetup { OldGame = true, Map = map, Seed = 1, TeamSize = 5, Comps = new[] { "hardriders", "hardriders" } }, defs);
             TestWorld.NoHeroes(m);
             var s = m.State;
             string mirror = null;
@@ -232,7 +232,7 @@ namespace AgeOfVillages.Sim.Tests
             int B = map.Width - 1;
             FlipTowers(map);
             if (heroes == 1) map.Camps = new CampSite[0];
-            var m = new Match(new MatchSetup { Map = map, Seed = 1, TeamSize = 5, Comps = new[] { comp, comp } }, defs);
+            var m = new Match(new MatchSetup { OldGame = true, Map = map, Seed = 1, TeamSize = 5, Comps = new[] { comp, comp } }, defs);
             var s = m.State;
             if (heroes == 1)
             {

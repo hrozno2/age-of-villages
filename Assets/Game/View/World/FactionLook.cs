@@ -1,14 +1,11 @@
-using System.Reflection;
 using AgeOfVillages.Sim;
 
 namespace AgeOfVillages.View
 {
     /// <summary>
-    /// Buildings lane: which faction's town look (skin) a side's buildings are drawn in. The faction itself is the sim's
-    /// (the factions lane adds it); the view reads it through this one accessor, so it never depends on how the sim
-    /// stores it. In order: a skin forced here (tests, the shot tool), a <see cref="Source"/> wired by whoever owns the
-    /// faction, a public string or int "Faction" member on the player's state or the match state if the sim has one,
-    /// and otherwise <see cref="Default"/>. A match with no faction draws the Frontier Compact, today's look.
+    /// Which nation's town look (skin) a side's buildings are drawn in; it changes nothing but the picture. In order: a
+    /// skin forced here (tests, the shot tool), the look of the outfit's own logo (<see cref="Banners"/>), the
+    /// campaign's nation, and otherwise <see cref="Default"/>, the Frontier Compact's.
     /// </summary>
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static class FactionLook
@@ -16,17 +13,13 @@ namespace AgeOfVillages.View
         public const string Compact = "compact", Saints = "saints", Kin = "kin", Dominion = "dominion";
         public const string Default = Compact;
 
-        /// <summary>The four skins in the roadmap's order (an int faction is read as an index into this).</summary>
+        /// <summary>The four skins in the roadmap's order.</summary>
         public static readonly string[] All = { Compact, Saints, Kin, Dominion };
 
-        /// <summary>Optional: the faction id of a side, wired by the faction's owner. Null or unknown ids fall through.</summary>
-        public static System.Func<MatchState, int, string> Source;
+        /// <summary>The nations of the match on screen, by town (<see cref="MatchSession.Factions"/>); null without any.</summary>
+        public static string[] Nations;
 
         static readonly string[] forced = new string[2];
-        static bool looked;
-        static FieldInfo playerField, stateField;
-        static PropertyInfo playerProp, stateProp;
-
         /// <summary>Draws this side in this skin whatever the sim says (null to stop).</summary>
         public static void Force(int owner, string skin)
         {
@@ -46,39 +39,11 @@ namespace AgeOfVillages.View
         {
             if (owner >= 0 && owner < forced.Length && forced[owner] != null) return forced[owner];
             if (s == null || owner < 0 || s.Players == null || owner >= s.Players.Length) return Default;
-            if (Source != null)
-            {
-                var id = Source(s, owner);
-                if (Known(id)) return id;
-            }
-            var found = Reflected(s, owner);
-            return Known(found) ? found : Default;
+            string id = Banners.LogoOf(owner) != null ? Banners.Skin(Banners.LogoOf(owner)) : Nation(owner);
+            return Known(id) ? id : Default;
         }
 
-        // A "Faction" on the player's state (a string id, or an index), or a per-side array of them on the match state.
-        static string Reflected(MatchState s, int owner)
-        {
-            if (!looked)
-            {
-                looked = true;
-                const BindingFlags flags = BindingFlags.Public | BindingFlags.Instance;
-                playerField = typeof(PlayerState).GetField("Faction", flags);
-                if (playerField == null) playerProp = typeof(PlayerState).GetProperty("Faction", flags);
-                stateField = typeof(MatchState).GetField("Factions", flags);
-                if (stateField == null) stateProp = typeof(MatchState).GetProperty("Factions", flags);
-            }
-            object v = null;
-            if (playerField != null) v = playerField.GetValue(s.Players[owner]);
-            else if (playerProp != null) v = playerProp.GetValue(s.Players[owner]);
-            else
-            {
-                object list = stateField != null ? stateField.GetValue(s) : stateProp != null ? stateProp.GetValue(s) : null;
-                if (list is string[] ids && owner < ids.Length) v = ids[owner];
-                else if (list is int[] nums && owner < nums.Length) v = nums[owner];
-            }
-            if (v is string str) return str;
-            if (v is int n && n >= 0 && n < All.Length) return All[n];
-            return null;
-        }
+        /// <summary>The nation whose town this is, or null.</summary>
+        public static string Nation(int owner) { return Nations != null && owner >= 0 && owner < Nations.Length ? Nations[owner] : null; }
     }
 }

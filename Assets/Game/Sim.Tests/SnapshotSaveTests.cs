@@ -67,7 +67,7 @@ namespace AgeOfVillages.Sim.Tests
             // looked for on the next seed.
             for (int seed = 3; seed <= 10 && (live == null || !AllFeatures.All(covered.Contains)); seed++)
             {
-            live = new MatchSession(MapLayout.Badlands, seed, 5, 0, defs) { BotPlaysHuman = true };
+            live = new MatchSession(MapLayout.Badlands, seed, 5, 0, defs, oldGame: true) { BotPlaysHuman = true };
             while (live.Match.State.Winner == Winner.None && live.Match.State.Tick < 40000)
             {
                 live.Step();
@@ -104,7 +104,7 @@ namespace AgeOfVillages.Sim.Tests
         public void TheOldMapsSaveAndLoadTheirSnapshotToo(MapLayout layout)
         {
             var defs = TestWorld.LoadDefs();
-            var live = new MatchSession(layout, 1, MatchSession.DefaultTeamSize(layout), 0, defs) { BotPlaysHuman = true };
+            var live = new MatchSession(layout, 1, MatchSession.DefaultTeamSize(layout), 0, defs, oldGame: true) { BotPlaysHuman = true };
             for (int i = 0; i < 3000; i++) live.Step();
             var loaded = LoadText(SaveText(live), TestWorld.LoadDefs());
             Assert.AreEqual(live.Match.Checksum(), loaded.Match.Checksum());
@@ -115,7 +115,7 @@ namespace AgeOfVillages.Sim.Tests
         public void ACommandQueuedJustBeforeTheSaveIsAppliedAfterLoadingTheSnapshot()
         {
             var defs = TestWorld.LoadDefs();
-            var live = new MatchSession(MapLayout.Badlands, 3, 5, 0, defs);
+            var live = new MatchSession(MapLayout.Badlands, 3, 5, 0, defs, oldGame: true);
             for (int i = 0; i < 400; i++) live.Step();
             int home = Targets.Home(live.Match.State);
             live.Enqueue(new SetTarget { Player = 0, TargetId = home });
@@ -130,7 +130,7 @@ namespace AgeOfVillages.Sim.Tests
         public void ASnapshotSaveStillReplaysForTheMatchReport()
         {
             var defs = TestWorld.LoadDefs();
-            var live = new MatchSession(MapLayout.Badlands, 3, 5, 0, defs) { BotPlaysHuman = true };
+            var live = new MatchSession(MapLayout.Badlands, 3, 5, 0, defs, oldGame: true) { BotPlaysHuman = true };
             for (int i = 0; i < 2000; i++) live.Step();
             var save = SaveFile.Parse(SaveText(live));
             Assert.IsTrue(save.HasSnapshot);
@@ -143,7 +143,7 @@ namespace AgeOfVillages.Sim.Tests
         public void AnOldFormatSaveLoadsByReplayAndSaysSoWhenItNoLongerFits()
         {
             var defs = TestWorld.LoadDefs();
-            var live = new MatchSession(MapLayout.Badlands, 3, 5, 0, defs) { BotPlaysHuman = true };
+            var live = new MatchSession(MapLayout.Badlands, 3, 5, 0, defs, oldGame: true) { BotPlaysHuman = true };
             for (int i = 0; i < 1500; i++) live.Step();
             var old = SaveFile.From(live);
             old.Snapshot = null;
@@ -178,7 +178,7 @@ namespace AgeOfVillages.Sim.Tests
         public void ACoreGameSaveKeepsItsPicksWhenTheListsChange()
         {
             var defs = TestWorld.LoadDefs();
-            var live = new MatchSession(MapLayout.Badlands, 3, 5, 0, defs, houseRules: Stream.Id) { BotPlaysHuman = true };
+            var live = new MatchSession(MapLayout.Badlands, 3, 5, 0, defs) { BotPlaysHuman = true };
             for (int i = 0; i < 600; i++) live.Step();
             var st = live.Match.State.HouseRules;
             var r = live.Match.Defs.houseRules.stream;
@@ -219,7 +219,7 @@ namespace AgeOfVillages.Sim.Tests
         public void ASaveLoadsAndPlaysOnUnderChangedDefs()
         {
             var defs = TestWorld.LoadDefs();
-            var live = new MatchSession(MapLayout.Badlands, 3, 5, 0, defs) { BotPlaysHuman = true };
+            var live = new MatchSession(MapLayout.Badlands, 3, 5, 0, defs, oldGame: true) { BotPlaysHuman = true };
             while (live.Match.State.Tick < 5000 || !live.Match.State.Heroes.Any(h => h.Items.Count > 0)) live.Step();
             var s = live.Match.State;
             // Remove an item a hero owns, and one before it in the list too would shift the rest: take the owned one.
@@ -262,7 +262,7 @@ namespace AgeOfVillages.Sim.Tests
         public void ASaveWithAnUnknownKeyAndAMissingKeyLoads()
         {
             var defs = TestWorld.LoadDefs();
-            var live = new MatchSession(MapLayout.Badlands, 3, 5, 0, defs) { BotPlaysHuman = true };
+            var live = new MatchSession(MapLayout.Badlands, 3, 5, 0, defs, oldGame: true) { BotPlaysHuman = true };
             for (int i = 0; i < 2500; i++) live.Step();
             var lines = SaveText(live).Split('\n').ToList();
             int state = lines.IndexOf("state {");
@@ -285,7 +285,7 @@ namespace AgeOfVillages.Sim.Tests
             var notes = new List<string>();
             var loaded = LoadText(SaveFile.Reseal(string.Join("\n", lines)), defs, notes);
             Assert.IsTrue(notes.Any(n => n.Contains("FutureField")), string.Join("; ", notes));
-            var fresh = new MatchSession(MapLayout.Badlands, 3, 5, 0, defs);
+            var fresh = new MatchSession(MapLayout.Badlands, 3, 5, 0, defs, oldGame: true);
             Assert.AreNotEqual(fresh.Match.State.Players[0].Food, live.Match.State.Players[0].Food, "the live town's food has moved");
             Assert.AreEqual(fresh.Match.State.Players[0].Food, loaded.Match.State.Players[0].Food);
             Assert.AreEqual(live.Match.State.Players[1].Food, loaded.Match.State.Players[1].Food);
@@ -294,11 +294,29 @@ namespace AgeOfVillages.Sim.Tests
             Assert.AreEqual(3000, loaded.Match.State.Tick);
         }
 
+        // Up to version 2 a save named its rules: the core game was one of them, "stream", and a match without it is of the old game.
+        [TestCase("stream", true)]
+        [TestCase("eclipse+stream", true)]
+        [TestCase("gold_rush", false)]
+        [TestCase(null, false)]
+        public void ASaveThatNamesItsRulesLoads(string rules, bool core)
+        {
+            var defs = TestWorld.LoadDefs();
+            var live = new MatchSession(MapLayout.OneLane, 3, 1, 0, defs, oldGame: !core) { BotPlaysHuman = true };
+            for (int i = 0; i < 1500; i++) live.Step();
+            string text = SaveText(live).Replace("oldGame=1\n", "").Replace("version=3\n", "version=2\n" + (rules == null ? "" : "houseRules=" + rules + "\n"));
+            StringAssert.StartsWith("version=2\n", text);
+            var loaded = LoadText(SaveFile.Reseal(text), defs);
+            Assert.AreEqual(core, Stream.On(loaded.Match.State));
+            StepTogether(live, loaded, 200);
+            Assert.AreEqual(core, Stream.On(LoadText(SaveText(loaded), defs).Match.State), "and saved again");
+        }
+
         [Test]
         public void ASaveIsPlainPortableText()
         {
             var defs = TestWorld.LoadDefs();
-            var live = new MatchSession(MapLayout.Badlands, 3, 5, 0, defs) { BotPlaysHuman = true };
+            var live = new MatchSession(MapLayout.Badlands, 3, 5, 0, defs, oldGame: true) { BotPlaysHuman = true };
             for (int i = 0; i < 1000; i++) live.Step();
             var save = SaveFile.From(live);
             save.Extras["camera"] = "1.5,2,24";

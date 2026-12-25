@@ -13,7 +13,7 @@ namespace AgeOfVillages.Sim.Tests
     {
         static Match New(MapLayout layout)
         {
-            var m = new Match(new MatchSetup { Map = MapGenerator.Create(layout, 7), Seed = 7, TeamSize = 1, HouseRules = "stream" }, TestWorld.LoadDefs());
+            var m = new Match(new MatchSetup { Map = MapGenerator.Create(layout, 7), Seed = 7, TeamSize = 1 }, TestWorld.LoadDefs());
             foreach (var p in m.State.Players) p.Wood = p.Gold = p.Food = 90000000;
             return m;
         }
@@ -161,7 +161,7 @@ namespace AgeOfVillages.Sim.Tests
         [Test]
         public void ASavedTownKeepsItsLand()
         {
-            var live = new MatchSession(MapLayout.Badlands, 5, 1, 0, TestWorld.LoadDefs(), houseRules: "stream") { BotPlaysHuman = true };
+            var live = new MatchSession(MapLayout.Badlands, 5, 1, 0, TestWorld.LoadDefs()) { BotPlaysHuman = true };
             FortSystem.RaiseAll(live.Match.State, live.Match.Defs, 0, 1);
             for (int i = 0; i < 50; i++) live.Step();
             var save = SaveFile.Parse(SaveFile.From(live).Write());
@@ -174,7 +174,7 @@ namespace AgeOfVillages.Sim.Tests
         [Test]
         public void TheBotsBuildOnTheWholeLandInsideTheirWalls()
         {
-            var live = new MatchSession(MapLayout.Badlands, 7, 5, 0, TestWorld.LoadDefs(), houseRules: "stream") { BotPlaysHuman = true };
+            var live = new MatchSession(MapLayout.Badlands, 7, 5, 0, TestWorld.LoadDefs()) { BotPlaysHuman = true };
             var s = live.Match.State;
             for (int p = 0; p < 2; p++) FortSystem.RaiseAll(s, live.Match.Defs, p, 1);
             for (int i = 0; i < 3000; i++) live.Step();

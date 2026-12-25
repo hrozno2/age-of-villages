@@ -28,7 +28,7 @@ namespace AgeOfVillages.Sim.Tests
         static (BotController bot, Match m) Badlands(string level, int seed = 3)
         {
             var defs = TestWorld.LoadDefs();
-            var m = new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.Badlands, seed), Seed = seed, TeamSize = 5 }, defs);
+            var m = new Match(new MatchSetup { OldGame = true, Map = MapGenerator.Create(MapLayout.Badlands, seed), Seed = seed, TeamSize = 5 }, defs);
             return (new BotController(1, seed) { Level = level }, m);
         }
 
@@ -86,7 +86,7 @@ namespace AgeOfVillages.Sim.Tests
         public void TheBotLevelIsKeptInASaveAndItsReplay()
         {
             var defs = TestWorld.LoadDefs();
-            var live = new MatchSession(MapLayout.Badlands, 3, 5, 0, defs, null, botLevel: BotLevels.Easy);
+            var live = new MatchSession(MapLayout.Badlands, 3, 5, 0, defs, null, botLevel: BotLevels.Easy, oldGame: true);
             for (int i = 0; i < 400; i++) live.Step();
             var text = SaveFile.From(live).Write();
             var save = SaveFile.Parse(text);
@@ -99,7 +99,7 @@ namespace AgeOfVillages.Sim.Tests
             Assert.AreEqual(live.Match.Checksum(), replayed.Match.Checksum());
             for (int i = 0; i < 200; i++) { live.Step(); loaded.Step(); }
             Assert.AreEqual(live.Match.Checksum(), loaded.Match.Checksum(), "the loaded match plays on as the live one");
-            Assert.IsFalse(SaveFile.From(new MatchSession(MapLayout.Badlands, 3, 5, 0, defs)).Write().Contains("botLevel="), "no level, no line");
+            Assert.IsFalse(SaveFile.From(new MatchSession(MapLayout.Badlands, 3, 5, 0, defs, oldGame: true)).Write().Contains("botLevel="), "no level, no line");
         }
 
         [Test]

@@ -135,7 +135,7 @@ namespace AgeOfVillages.View
 
         static string Lane(MatchState s, int lane)
         {
-            return s.Map.Lanes.Length == HeroNames.LaneNames.Length ? HeroNames.LaneNames[lane] : "trail " + (lane + 1);
+            return s.Map.Lanes.Length == Lanes.Names.Length ? Lanes.Names[lane] : "trail " + (lane + 1);
         }
 
         static string Clock(int ticks) { return HudArt.Clock(HudArt.Seconds(ticks)); }

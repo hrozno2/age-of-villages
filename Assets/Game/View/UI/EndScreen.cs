@@ -278,7 +278,6 @@ namespace AgeOfVillages.View
             if (MenuOpen) { Resume(); return; }
             if (placement != null && placement.EscapeUsedFrame == frame) return;
             if (board != null && board.EscapeUsedFrame == frame) return;
-            if (HandView.CancelOnEscape(frame)) return; // the Sheriff's Hand: Esc drops the aim first
             if (AdvancedStats.CloseOnEscape(frame)) return; // UI declutter round: Esc closes the stats board first
             if (BuildBoardHud.CloseOnEscape(frame) || StreamBoard.CloseOnEscape() || DeepRacesHud.CloseOnEscape()) return; // the core game: its two boards, the bargains
             if (TownPlanPanel.CloseOnEscape(frame)) return; // then the Town plan checklist

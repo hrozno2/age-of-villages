@@ -233,8 +233,8 @@ namespace AgeOfVillages.Sim
             for (int l = 0; l < s.Map.Lanes.Length; l++)
             {
                 if (owner >= 0 && !Lanes.Ends(s, l, owner)) continue;
-                SupplyLine.OnLane(s, 0, l, p, 1, out long along);
-                long sq = Geo.DistSq(SupplyLine.PointAlong(s, 0, l, along, out _), p);
+                Lanes.OnLane(s, 0, l, p, 1, out long along);
+                long sq = Geo.DistSq(Lanes.PointAlong(s, 0, l, along, out _), p);
                 if (sq < bestSq) { bestSq = sq; best = l; }
             }
             return best;

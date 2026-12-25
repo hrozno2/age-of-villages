@@ -8,7 +8,7 @@ namespace AgeOfVillages.Sim.Tests
     {
         public static Match New(string mine, string theirs = "human", MapLayout layout = MapLayout.Badlands, int seed = 1)
         {
-            var m = new Match(new MatchSetup { Map = MapGenerator.Create(layout, seed), Seed = seed, TeamSize = 5, HouseRules = "stream", Races = new[] { mine, theirs } }, TestWorld.LoadDefs());
+            var m = new Match(new MatchSetup { Map = MapGenerator.Create(layout, seed), Seed = seed, TeamSize = 5, Races = new[] { mine, theirs } }, TestWorld.LoadDefs());
             foreach (var p in m.State.Players) p.Wood = p.Gold = p.Food = 5000000;
             return m;
         }
@@ -37,7 +37,7 @@ namespace AgeOfVillages.Sim.Tests
         /// <summary>A soldier of this kind on the field here.</summary>
         public static Unit Soldier(Match m, int player, string id, Vec2i at)
         {
-            var u = WaveSystem.Field(m.State, m.Defs, player, 0, Unit(m, id), 0, 1, new TilePos(at.X / Geo.Tile, at.Y / Geo.Tile), 0, 0, 0);
+            var u = Soldiers.Field(m.State, m.Defs, player, 0, Unit(m, id), 0, 1, new TilePos(at.X / Geo.Tile, at.Y / Geo.Tile), 0, 0, 0);
             u.Pos = at;
             return u;
         }

@@ -26,7 +26,7 @@ namespace AgeOfVillages.View.Tests
 
         IEnumerator Start(string race, int build)
         {
-            SetLast(new SkirmishSetup { Layout = MapLayout.Badlands, PlayerRace = race, RivalRace = "human", HouseRules = "stream" });
+            SetLast(new SkirmishSetup { Layout = MapLayout.Badlands, PlayerRace = race, RivalRace = "human" });
             yield return MatchScene.Load(MapLayout.Badlands);
             yield return SimWait.SceneStarted();
             runner = Object.FindAnyObjectByType<MatchRunner>();

@@ -19,13 +19,13 @@ namespace AgeOfVillages.Sim.Tests
             Replay(MapLayout.ThunderheadStrand, 19, new[] { "human", "ancient_elf" }, 13990);
         }
 
-        // The soak matrix's spec for that seed (no factions, no fuzz, rain), played to the failing tick, checked every tick.
+        // The soak matrix's spec for that seed (no fuzz, rain), played to the failing tick, checked every tick.
         static void Replay(MapLayout layout, int seed, string[] races, int until)
         {
             var spec = new SoakHarness.Spec
             {
                 Layout = layout, Seed = seed, TeamSize = 5, Human = seed % 2,
-                Races = races, Factions = new string[] { null, null }, Weather = "rain",
+                Races = races, Weather = "rain",
                 MaxTicks = until + 1, SaveChecks = 0, TwinTicks = 0, WatchStalls = false,
             };
             string first = null;

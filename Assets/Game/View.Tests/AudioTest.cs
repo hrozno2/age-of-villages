@@ -192,7 +192,7 @@ namespace AgeOfVillages.View.Tests
             }
             for (int i = 0; i < Score.Count; i++) Assert.IsTrue(Music.Has(Score.Id((Cue)i)) && Score.TryParse(Score.Id((Cue)i), out var c) && c == (Cue)i);
             for (int i = 0; i < Beds.Count; i++) Assert.IsTrue(Ambience.Has(Beds.Id((Bed)i)));
-            Assert.IsTrue(Music.Has("highNoon") && Music.Has("compact") && Music.Has("saints") && Music.Has("kin") && Music.Has("dominion"));
+            Assert.IsTrue(Music.Has("highNoon"));
             Assert.IsFalse(Sfx.Has("nope") || Sfx.Has(null) || Music.Has("nope") || Ambience.Has("nope"));
             Assert.DoesNotThrow(() => { Sfx.Play("nope"); Sfx.PlayAt("nope", Vector3.zero); Sfx.Play((string)null); Music.Cue("nope"); Music.Cue((string)null); Ambience.SetWind("nope"); });
             Assert.AreEqual(-1, Ambience.AddEmitter("nope", Vector3.zero));
@@ -262,7 +262,7 @@ namespace AgeOfVillages.View.Tests
             var director = new SoundDirector(t, peaks, secs, SoundDirector.BedsPeak(t));
             Assert.Less(director.BedAmp, t.mixBudget * 0.5f, "the beds leave room for the game");
 
-            var session = new MatchSession(MapLayout.Badlands, 3, 5, 0, d) { BotPlaysHuman = true };
+            var session = new MatchSession(MapLayout.Badlands, 3, 5, 0, d, oldGame: true) { BotPlaysHuman = true };
             var events = new AudioEvents(t);
             events.Reset(session.Match, 0);
             var list = new List<AudioEvent>();
