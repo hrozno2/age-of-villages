@@ -52,7 +52,7 @@ namespace AgeOfVillages.View
             PanelKit.Frame(board);
             var title = HudArt.Box("scoreboard__title", board);
             HudArt.Text("Scoreboard", "scoreboard__heading", title);
-            HudArt.Text("hold Tab", "scoreboard__hint", title);
+            HudArt.Text("hold " + GameKeys.Score.Name, "scoreboard__hint", title);
             for (int k = 0; k < 2; k++)
             {
                 int side = k == 0 ? me : Sides.Rival(s, me);
@@ -112,7 +112,7 @@ namespace AgeOfVillages.View
                 int kills = ev != null ? ev.Kills(side) : 0, towers = ev != null ? ev.TowersStanding(side) : 0;
                 // Hero-first round: the comparison strip's numbers, per side.
                 var t = TeamTally.Of(s, d, side);
-                sideLines[k].text = (Banners.NameOf(side) ?? HudArt.SideName(side, me)) + "  ·  " + kills + " kills  ·  " + towers + " towers  ·  level "
+                sideLines[k].text = (Banners.NameOf(side) ?? HudArt.SideName(side, me)) + "  ·  " + MatchWiring.People(s, d, side) + "  ·  " + kills + " kills  ·  " + towers + " towers  ·  level "
                     + TeamTally.Level(t.LevelTenths) + "  ·  " + t.Items + " items" + (AgeOfVillages.Sim.Stream.On(s) ? "" : "  ·  " + t.Gold + " hero gold");
             }
             for (int i = 0; i < rows.Count; i++)

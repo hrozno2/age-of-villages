@@ -27,22 +27,36 @@ namespace AgeOfVillages.View
     {
         public const string PanelName = "guide";
         // Ticks a tip stays when its task is not done, and the quiet between two tips.
-        const int StayTicks = 450, GapTicks = 450; // 45 s between two tips (owner: fewer, not spam)
+        const int StayTicks = 450;
+        public const int GapTicks = 450; // 45 s between two tips (owner: fewer, not spam)
         /// <summary>The tip on screen (null for none), and the tips shown so far in this match, in order (for tests).</summary>
         public static string Now { get; private set; }
         public static readonly List<string> History = new List<string>();
         /// <summary>True once the player skipped all tips.</summary>
         public static bool Skipped { get; private set; }
+        // The ids of the tips this match is done with, and those of a save just loaded, for the match about to begin.
+        static readonly HashSet<string> seen = new HashSet<string>();
+        static string loaded;
+        const string SaveKey = "guide", SkippedWord = "skipped";
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() { Now = null; History.Clear(); Skipped = false; }
+        static void ResetStatics() { Now = null; History.Clear(); Skipped = false; seen.Clear(); loaded = null; }
+
+        /// <summary>Puts into a save that it is the tutorial, and how far the deputy has come.</summary>
+        public static void Write(SaveFile save) { if (MatchLaunch.Guided) save.Extras[SaveKey] = Skipped ? SkippedWord : string.Join(",", seen); }
+
+        /// <summary>A loaded match is the tutorial again if it was, and the deputy goes on where he stopped.</summary>
+        public static void Read(SaveFile save)
+        {
+            loaded = save.Extra(SaveKey);
+            MatchLaunch.Guided = loaded != null;
+        }
 
         MatchRunner runner;
         VisualElement root, panel;
         Label title, body, count;
         Button show;
         List<GuideTip> tips;
-        bool[] seen;
         int current = -1, shownAt, closedAt = -100000, lastTick = -1;
         Match boundTo;
         MatchSession listening;
@@ -116,6 +130,9 @@ namespace AgeOfVillages.View
         [Serializable] class Rules { public Tips stream; }
         [Serializable] class Tips { public List<GuideTip> guide; }
 
+        /// <summary>A tip's words as the data has them (the help page shows two), or null.</summary>
+        public static string TextOf(string id) { return Load().Find(t => t.id == id)?.text; }
+
         static List<GuideTip> Load()
         {
             var asset = Resources.Load<TextAsset>(DefsLoader.ResourceName);
@@ -141,12 +158,14 @@ namespace AgeOfVillages.View
                 else Say(m);
                 return;
             }
-            if (s.Tick - closedAt < GapTicks) return;
+            // No pause after the first choice: the play style is picked, what now?
+            bool first = History.Count == 1 && History[0] == "welcome" && Done(m, "welcome");
+            if (s.Tick - closedAt < GapTicks && !first) return;
             for (int i = 0; i < tips.Count; i++)
             {
-                if (seen[i] || !Ready(m, tips[i])) continue;
+                if (seen.Contains(tips[i].id) || !Ready(m, tips[i])) continue;
                 ordered = false;
-                if (Done(m, tips[i].id)) { seen[i] = true; continue; } // already done: no need to say it
+                if (Done(m, tips[i].id)) { seen.Add(tips[i].id); continue; } // already done: no need to say it
                 Open(m, i);
                 return;
             }
@@ -155,9 +174,12 @@ namespace AgeOfVillages.View
         void Begin(Match m)
         {
             boundTo = m;
-            seen = new bool[tips.Count];
             current = -1; closedAt = -100000; lastTick = -1;
-            Now = null; History.Clear(); Skipped = false;
+            Now = null; History.Clear();
+            seen.Clear();
+            if (loaded != null) seen.UnionWith(loaded.Split(','));
+            Skipped = loaded == SkippedWord;
+            loaded = null;
             if (listening != null) listening.CommandQueued -= OnCommand;
             listening = runner.Session;
             if (listening != null) listening.CommandQueued += OnCommand;
@@ -208,7 +230,7 @@ namespace AgeOfVillages.View
             if (current < 0) return;
             EventFeed.Retire("guide:" + tips[current].id);
             saidWords = "";
-            seen[current] = true;
+            seen.Add(tips[current].id);
             current = -1;
             Now = null;
             closedAt = runner != null && runner.Match != null ? runner.Match.State.Tick : 0;
@@ -230,14 +252,13 @@ namespace AgeOfVillages.View
             var s = m.State; var d = m.Defs; int me = runner.HumanPlayer;
             switch (t.id)
             {
-                case "welcome": return s.Tick >= t.amount;
+                case "welcome": case "economy": return s.Tick >= t.amount;
                 // The build board: its Town pair open, and the first time the points buy a perk.
                 case "boardtown": return BuildBoard.CanPickBranch(s, d, me, 0);
                 case "boardperk":
                     if (!BuildBoard.On(s, d) || BuildBoard.PerkCount(s, me) > 0) return false;
                     for (int i = 0; i < BuildBoard.Rules(d).perks.Count; i++) if (BuildBoard.CanPickPerk(s, d, me, i)) return true;
                     return false;
-                case "economy": return Posts(s, d, me, false) > 0;
                 case "trails": subject = FirstPost(s, d, me, true); return subject != 0;
                 case "heroes": return s.Tick >= t.amount;
                 case "neighbour":
@@ -348,14 +369,14 @@ namespace AgeOfVillages.View
         }
 
         // A trail pushed: at least `most` of the town's soldiers at the enemy's next building there, twice theirs.
-        bool Pushed(MatchState s, GameDefs d, int me, int most)
+        public bool Pushed(MatchState s, GameDefs d, int me, int most)
         {
-            int post = FirstPost(s, d, me, true);
+            int post = FirstPost(s, d, me, true), all = StreamOrders.SharedLane(s, StreamOrders.SoldierBuildings(s, me));
             if (post == 0) return false;
             for (int l = 0; l < Lanes.Count(s.Map); l++)
             {
                 var next = Lanes.NextEnemyStructure(s, d, me, l);
-                if (next == null) continue;
+                if (next == null || l == all) continue; // they all go there already
                 var at = Geo.TileCenter(next.Origin);
                 int ours = Near(s, at, me, false);
                 if (ours >= most && ours >= 2 * Near(s, at, me, true)) { lane = l; subject = post; number = ours; return true; }
@@ -369,7 +390,7 @@ namespace AgeOfVillages.View
             string building = "", heroName = "";
             foreach (var b in s.Buildings) if (b.Id == subject) { building = d.buildings[b.Def].name; break; }
             if (hero >= 0 && hero < s.Heroes.Length && s.Heroes[hero].Def >= 0 && s.Heroes[hero].Def < d.heroes.Count) heroName = d.heroes[s.Heroes[hero].Def].name;
-            return (text ?? "")
+            return GameKeys.Fill(text ?? "")
                 .Replace("{trail}", StreamActions.LaneName(lane))
                 .Replace("{building}", building)
                 .Replace("{hero}", heroName)
@@ -391,6 +412,7 @@ namespace AgeOfVillages.View
         {
             var m = runner.Match;
             if (m == null || current < 0) return;
+            if (tips[current].id == "upgrades") { StreamBoard.ShowBuildings(); return; } // its one button levels them all
             Building b = null;
             foreach (var x in m.State.Buildings) if (x.Id == subject) { b = x; break; }
             if (b == null) return;

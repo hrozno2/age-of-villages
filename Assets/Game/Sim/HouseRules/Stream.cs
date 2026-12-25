@@ -195,7 +195,7 @@ namespace AgeOfVillages.Sim
             st.WallWait = new int[n];
             st.Squad = new int[n]; st.SquadAsked = new int[n];
             for (int p = 0; p < n; p++) st.Squad[p] = st.SquadAsked[p] = -1;
-            st.AllLane = new int[n]; st.AllTicks = new int[n]; st.AllWait = new int[n]; st.FreeBuilding = new int[n];
+            st.AllLane = new int[n]; st.AllTicks = new int[n]; st.AllWait = new int[n]; st.FreeBuilding = new int[n]; st.TrailChosen = new bool[n];
             BuildBoard.Init(s);
             StreamStats.Init(s, d);
             StreamRaces.Init(s);
@@ -348,11 +348,10 @@ namespace AgeOfVillages.Sim
             if (s.HouseRules.FreeBuilding[b.Owner] == 0) s.HouseRules.FreeBuilding[b.Owner] = b.Id;
             int before = 0;
             foreach (var other in s.Buildings) if (other != b && other.Owner == b.Owner && Post(s, other.Id) != null) before++;
-            int lanes = Lanes.Count(s.Map), middle = lanes / 2;
             int lane = TurnLane(s, b.Owner, before);
-            // The player keeps all the others on one trail: this one goes there too. (A lone one in the middle is where the game put it.)
+            // The player chose a trail and keeps all the others on it: this one goes there too.
             int shared = StreamOrders.SharedLane(s, StreamOrders.SoldierBuildings(s, b.Owner));
-            if (shared >= 0 && (before > 1 || shared != Lanes.Nth(s, b.Owner, middle))) lane = shared;
+            if (shared >= 0 && s.HouseRules.TrailChosen[b.Owner]) lane = shared;
             s.HouseRules.Posts.Add(new StreamPost { Building = b.Id, Lane = lane });
         }
 
@@ -361,7 +360,9 @@ namespace AgeOfVillages.Sim
             if (c is SetBuildingLane lane)
             {
                 var b = On(s) && lane.Lane >= 0 && lane.Lane <= Lanes.Count(s.Map) ? TownTech.Find(s, lane.BuildingId) : null;
-                if (b != null && b.Owner == lane.Player && Post(s, b.Id) != null) Post(s, b.Id).Lane = lane.Lane;
+                if (b == null || b.Owner != lane.Player || Post(s, b.Id) == null) return true;
+                Post(s, b.Id).Lane = lane.Lane;
+                s.HouseRules.TrailChosen[lane.Player] = true;
                 return true;
             }
             if (c is SetPriority mark)
@@ -686,7 +687,7 @@ namespace AgeOfVillages.Sim
             foreach (var b in s.Buildings) { h.Add(b.PaidWood); h.Add(b.PaidGold); }
             h.Add(st.Posts.Count);
             foreach (var p in st.Posts) { h.Add(p.Building); h.Add(p.Lane); h.Add(p.Wait); h.Add(p.Turn); }
-            for (int p = 0; p < st.AllLane.Length; p++) { h.Add(st.AllLane[p]); h.Add(st.AllTicks[p]); h.Add(st.AllWait[p]); h.Add(st.FreeBuilding[p]); }
+            for (int p = 0; p < st.AllLane.Length; p++) { h.Add(st.AllLane[p]); h.Add(st.AllTicks[p]); h.Add(st.AllWait[p]); h.Add(st.FreeBuilding[p]); h.Add(st.TrailChosen[p]); }
         }
     }
 }

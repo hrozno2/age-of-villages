@@ -34,9 +34,11 @@ namespace AgeOfVillages.View
         }
 
         /// <summary>Races round: the races for a new match by player, or null when the setup picked none (everyone human).</summary>
-        public static string[] Races(GameDefs defs, int humanPlayer, int seed)
+        public static string[] Races(GameDefs defs, int humanPlayer, int seed) { return Races(SkirmishSetup.Last, defs, humanPlayer, seed); }
+
+        /// <summary>The same for a setup whose match has not started yet.</summary>
+        public static string[] Races(SkirmishSetup setup, GameDefs defs, int humanPlayer, int seed)
         {
-            var setup = SkirmishSetup.Last;
             if (setup == null || defs == null || defs.races == null || defs.races.races == null || defs.races.races.Count == 0) return null;
             if (string.IsNullOrEmpty(setup.PlayerRace) && string.IsNullOrEmpty(setup.RivalRace)) return null;
             var ids = new List<string>();
@@ -49,6 +51,16 @@ namespace AgeOfVillages.View
             result[me] = mine;
             result[1 - me] = rival;
             return result;
+        }
+
+        /// <summary>The name of a side's people ("Humans"), for every screen that names the two sides.</summary>
+        public static string People(MatchState s, GameDefs d, int player) { return People(d, StreamRaces.Of(s, d, player)); }
+
+        /// <summary>The name of the people with this id; "" for none.</summary>
+        public static string People(GameDefs d, string race)
+        {
+            var r = d == null || d.races == null || d.races.races == null ? null : d.races.races.Find(x => x.id == race);
+            return r != null ? r.name : "";
         }
 
         /// <summary>Weather round: the weather id the setup picked for a new match, or null for none.</summary>
