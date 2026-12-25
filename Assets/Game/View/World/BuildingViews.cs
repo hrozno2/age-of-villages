@@ -42,6 +42,21 @@ namespace AgeOfVillages.View
             }
         }
 
+        /// <summary>cine: a player's fallen hall once more, battered, as it stood before its end; the caller lets it fall.
+        /// Its rubble takes the place of the old one.</summary>
+        public BuildingView StandInHall(int player)
+        {
+            var s = runner.Match.State; var d = runner.Match.Defs;
+            int hall = DefIndex.Building(d, Placement.TownHallId);
+            var def = d.buildings[hall];
+            var b = new Building { Owner = player, Def = hall, Origin = s.Map.TownHalls[player], Hp = 1, Complete = true };
+            var view = Create(b, def, false, 0, 0, 0, TownTech.HallTier(s, player), false);
+            view.Apply(b, def, 1, def.hp, true);
+            ruins.Add(view);
+            shownDirty = true;
+            return view;
+        }
+
         /// <summary>How many ruins lie on the map now (for tests).</summary>
         public int Ruins
         {

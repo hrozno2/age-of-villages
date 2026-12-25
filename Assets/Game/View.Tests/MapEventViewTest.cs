@@ -10,8 +10,7 @@ using UnityEngine.UIElements;
 namespace AgeOfVillages.View.Tests
 {
     // Map events on screen: on every layout that has one the event is forced (MapEventSystem.StartIn), its first
-    // warning takes the camera to the place under a title card, the marks show, the thing itself shows, and the
-    // second warning is a Watch card and no scene. With cinematics off there is no scene at all. The railway gets
+    // warning is a Watch card and never a scene by itself, the marks show and the thing itself shows. The railway gets
     // the same. Each writes its pictures into ~/.cache/age-of-villages/events/.
     public class MapEventViewTest
     {
@@ -94,7 +93,7 @@ namespace AgeOfVillages.View.Tests
         }
 
         [UnityTest, Timeout(600000)]
-        public IEnumerator TheEventWarnsWithASceneThenShowsThenIsACard([ValueSource(nameof(WithEvent))] MapLayout layout)
+        public IEnumerator TheEventWarnsWithACardThenShows([ValueSource(nameof(WithEvent))] MapLayout layout)
         {
             yield return MatchScene.Load(layout);
             yield return null;
@@ -115,21 +114,14 @@ namespace AgeOfVillages.View.Tests
             var focus = new Vector3(site.Focus.X + 0.5f, 0f, site.Focus.Y + 0.5f);
             yield return Until(() => !d.Playing, 30f, "no scene plays before the event");
 
-            // The first warning: the camera goes there under the title card; the match is not held.
+            // The first warning: it is announced and offered as a Watch card; the camera stays the player's.
             CineSettings.ForceAuto = true;
             MapEventSystem.StartIn(s, 0, def.warningTicks);
             yield return Until(() => st.Phase == MapEventPhase.Warning, 60f, "the warning starts");
-            yield return Until(() => view.ScenesStarted == 1, 20f, "the first warning starts the scene");
-            Assert.IsTrue(d.Playing, "the scene plays");
-            Assert.IsFalse(runner.Paused, "the match goes on under it");
+            yield return Until(() => view.CardsOffered == 1, 20f, "the first warning is a Watch card");
+            Assert.IsFalse(d.Playing, "no scene plays by itself");
             Assert.IsNotEmpty(view.LastAnnounced, "and it is announced");
-            int tickAtScene = s.Tick;
-            yield return new WaitForSecondsRealtime(1.4f);
-            if (d.Playing) yield return Shot(layout + "-1-scene");
-            yield return Until(() => !d.Playing, 30f, "the scene ends by itself");
-            Assert.AreEqual("mapEvent", d.LastFinished);
-            Assert.Greater(s.Tick, tickAtScene, "ticks ran during the scene");
-            Assert.IsTrue(rts.enabled, "the camera is the player's again");
+            Assert.IsTrue(rts.enabled, "the camera is the player's");
 
             // The marks during the warning, then the thing itself.
             rts.LookAt(focus, 34f);
@@ -159,21 +151,19 @@ namespace AgeOfVillages.View.Tests
             if (st.Phase == MapEventPhase.Active) Assert.IsTrue(view.HazardOn, "the event shows while it acts");
             yield return Shot(layout + "-3-active");
 
-            // The second time: a Watch card, no scene.
+            // The second time: announced, but no card more.
             runner.DebugSpeed = 8;
             yield return Until(() => st.Phase == MapEventPhase.Idle, 180f, "the event ends");
             runner.DebugSpeed = 1;
-            int cards = view.CardsOffered;
             MapEventSystem.StartIn(s, 0, def.warningTicks);
             yield return Until(() => st.Phase == MapEventPhase.Warning, 60f, "it warns again");
             yield return null; yield return null;
-            Assert.AreEqual(1, view.ScenesStarted, "no second scene");
-            Assert.AreEqual(cards + 1, view.CardsOffered, "a Watch card instead");
+            Assert.AreEqual(1, view.CardsOffered, "only the first of a match brings a card");
             Assert.IsFalse(d.Playing);
         }
 
         [UnityTest, Timeout(600000)]
-        public IEnumerator WithCinematicsOffTheWarningIsOnlyACardAndASkippedSceneGivesTheCameraBack()
+        public IEnumerator ASkippedSceneGivesTheCameraBack()
         {
             yield return MatchScene.Load(MapLayout.WindscourPrairie);
             yield return null;
@@ -189,7 +179,6 @@ namespace AgeOfVillages.View.Tests
             MapEventSystem.StartIn(s, 0, def.warningTicks);
             yield return Until(() => st.Phase == MapEventPhase.Warning, 60f, "the warning starts");
             yield return null; yield return null;
-            Assert.AreEqual(0, view.ScenesStarted, "cinematics off: no scene");
             Assert.AreEqual(1, view.CardsOffered, "a Watch card");
             Assert.IsFalse(d.Playing);
 
@@ -210,7 +199,7 @@ namespace AgeOfVillages.View.Tests
         }
 
         [UnityTest, Timeout(600000)]
-        public IEnumerator TheRailwayGetsTheSameScene()
+        public IEnumerator TheFirstTrainIsACardToo()
         {
             yield return MatchScene.Load(MapLayout.Badlands);
             yield return null;
@@ -223,12 +212,13 @@ namespace AgeOfVillages.View.Tests
             CineSettings.ForceAuto = true;
             s.Lane.Train.NextRun = s.Tick + runner.Match.Defs.train.warningTicks;
             yield return Until(() => s.Lane.Train.Phase == TrainPhase.Warning, 60f, "the train warns");
-            yield return Until(() => view.ScenesStarted == 1, 20f, "its first warning starts the scene");
-            Assert.IsTrue(d.Playing);
+            yield return Until(() => view.CardsOffered == 1, 20f, "its first warning is a Watch card");
+            Assert.IsFalse(d.Playing, "no scene plays by itself");
+            Assert.IsTrue(CineAlertChips.Current.ClickNewest(), "clicked, it plays");
+            Assert.AreEqual("mapEvent", d.PlayingId);
             yield return new WaitForSecondsRealtime(1.4f);
             if (d.Playing) yield return Shot("Badlands-1-scene");
             yield return Until(() => !d.Playing, 30f, "the scene ends by itself");
-            Assert.AreEqual("mapEvent", d.LastFinished);
         }
     }
 }

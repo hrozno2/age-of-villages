@@ -55,17 +55,13 @@ namespace AgeOfVillages.View.Cine
         public float typeCharsPerSecond = 30f;
         /// <summary>An alert chip's life when nobody clicks it, and how many show at once.</summary>
         public float alertSeconds = 25f;
-        public int alertMax = 3;
+        public int alertMax = 1;
         /// <summary>The trail of recent hero positions: one sample every this many ticks, this many samples.</summary>
         public int trailSampleTicks = 5, trailSamples = 32;
-        /// <summary>Opposing heroes this close (tiles) during High noon start a duel scene.</summary>
-        public float duelRange = 9f;
-        public float duelCooldownSeconds = 240f;
-        public int duelMax = 3;
+        /// <summary>Match seconds between one Watch card and the next, whatever they are about.</summary>
+        public float cardGapSeconds = 120f;
+        /// <summary>A break-in is news again once the town has been free of enemies this long.</summary>
         public float breakInCooldownSeconds = 90f;
-        /// <summary>Hero kills: a plain kill is offered only this long after the last offered one; two or more kills
-        /// by one side inside the streak window are a run (Double kill, Triple kill, Rampage) and always offered.</summary>
-        public float killCooldownSeconds = 30f, streakWindowSeconds = 10f;
         /// <summary>The camera never goes lower than this above the ground under it.</summary>
         public float groundClearance = 0.8f;
         public List<string> keyBuildings = new List<string>();
@@ -88,7 +84,7 @@ namespace AgeOfVillages.View.Cine
         public string objective = "Burn down their town hall", objectiveSub = "or hold the stronger town when the sun goes down";
         public string victory = "Victory", defeat = "Defeat", draw = "A Draw";
         public string victoryLine = "", defeatLine = "", drawLine = "", sundownVictoryLine = "", sundownDefeatLine = "", resignLine = "";
-        public string duelKicker = "The clock strikes twelve", duelTitle = "High noon", duelDraw = "Draw.";
+        public string duelKicker = "The clock strikes twelve", duelTitle = "High noon", duelEnd = "";
         public string ago = "{n} seconds ago", justNow = "Just now";
         /// <summary>The Watch card's small line, and the end screen's button.</summary>
         public string watch = "Watch", showdownButton = "Watch the last fight";
@@ -148,8 +144,6 @@ namespace AgeOfVillages.View.Cine
         public string pick = "";
         /// <summary>"bell", "flash", "shake", "silence" or "".</summary>
         public string fx = "";
-        /// <summary>The two duelling heroes turn to face each other.</summary>
-        public bool face;
         /// <summary>Degrees the sun stands off the camera's own direction in this shot, so faces are lit (0: where the day has it).</summary>
         public float sun;
     }
@@ -168,7 +162,7 @@ namespace AgeOfVillages.View.Cine
         public float sep, maxDist;
         public float pitch = 40f;
         /// <summary>world (0 looks north), view (0 looks from your town toward theirs), side (across the duel line),
-        /// behindA / behindB (from behind one hero, at the other), faceA / faceB (in front of the hero, at it), trail.</summary>
+        /// clear (from where the fewest roofs stand before heroB, best from heroA's side), behindA / behindB (from behind one hero, at the other), faceA / faceB (in front of the hero, at it), trail.</summary>
         public string yawMode = "view";
         public float yaw;
         /// <summary>Sideways shift of the camera (to put a shoulder in the frame), still looking at the target.</summary>

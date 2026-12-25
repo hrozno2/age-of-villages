@@ -10,9 +10,8 @@ namespace AgeOfVillages.View
     /// <summary>
     /// Map events on screen (see <see cref="MapEventSystem"/>): the marks on the ground while an event warns, the
     /// thing itself (flood water, snow, the tide, the herd, lava bombs, marsh lights, the rock heap, open water in
-    /// the creek, the payroll stage), a poster and a minimap ping when the warning starts, and the short scene: the
-    /// first warning of a match takes the camera to the place under a title card (unless cinematics are off or
-    /// another scene plays); every later one is a Watch card instead. The railway gets the same scene and card.
+    /// the creek, the payroll stage), a poster and a minimap ping when the warning starts, and on the first
+    /// warning of a match a Watch card: clicked, it shows the place under a title card. The railway gets the same.
     /// Everything is drawn from code; it only reads the match. Adds itself to the scene's MatchRunner.
     /// </summary>
     public sealed partial class MapEventView : MonoBehaviour
@@ -60,9 +59,8 @@ namespace AgeOfVillages.View
         public bool TelegraphOn { get; private set; }
         /// <summary>Tests: the event itself shows (it is acting).</summary>
         public bool HazardOn { get; private set; }
-        /// <summary>Tests: the last poster's title, how many scenes this view started and how many Watch cards it offered.</summary>
+        /// <summary>Tests: the last poster's title, how many Watch cards this view offered.</summary>
         public string LastAnnounced { get; private set; } = "";
-        public int ScenesStarted { get; private set; }
         public int CardsOffered { get; private set; }
         /// <summary>Tests: quads drawn last frame.</summary>
         public int QuadsDrawn { get; private set; }
@@ -711,7 +709,7 @@ namespace AgeOfVillages.View
             if (!Low) Puff(soft, at - dir * 1.8f + Vector3.up * 0.3f, 1.1f, new Color32(205, 175, 130, 110));
         }
 
-        // ---- News: the poster, the ping, the scene or the Watch card ----
+        // ---- News: the poster, the ping, the Watch card ----
 
         void ReadLog(MatchState s)
         {
@@ -752,7 +750,7 @@ namespace AgeOfVillages.View
             return at;
         }
 
-        // The railway is told the same way: a scene the first time it warns, a card after.
+        // The railway is told the same way.
         void WatchTrain(MatchState s, GameDefs d)
         {
             var phase = s.Lane.Train.Phase;
@@ -773,16 +771,10 @@ namespace AgeOfVillages.View
             if (poster) Post(title, line, at, -1); // the railway keeps its own "Train coming" line
             if (hud == null) hud = FindAnyObjectByType<HudController>();
             if (hud != null && hud.Minimap != null) hud.Minimap.Ping(at);
-            var director = CineDirector.Current;
-            bool first = !shown;
+            // Only the first of a match brings a card: they come every few minutes and would keep the replays off the screen.
+            if (shown || CineMoments.Current == null || CineMoments.Current.MapEvent(at, chip, kicker, title, line) == null) return;
             shown = true;
-            if (director == null) return;
-            if (first && CineSettings.Auto && !MatchLaunch.Tutorial && !MatchLaunch.Guided && !director.Playing && director.PlayMapEvent(kicker, title, line, at))
-            {
-                ScenesStarted++;
-                return;
-            }
-            if (director.Moments != null && director.Moments.MapEvent(at, chip, kicker, title, line) != null) CardsOffered++;
+            CardsOffered++;
         }
 
         void Paid(MapEventLog e)
