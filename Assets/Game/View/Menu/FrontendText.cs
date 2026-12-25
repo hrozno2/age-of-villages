@@ -39,7 +39,6 @@ namespace AgeOfVillages.View
         public List<MapBrief> maps = new List<MapBrief>();
         public List<NamedLine> difficulty = new List<NamedLine>();
         public List<NamedLine> graphics = new List<NamedLine>();
-        public List<NamedLine> keys = new List<NamedLine>();
         public List<PeopleLine> peoples = new List<PeopleLine>();
         /// <summary>What the faction level pips mean, by level - 1.</summary>
         public List<string> levels = new List<string>();
@@ -85,7 +84,7 @@ namespace AgeOfVillages.View
             return sb.ToString();
         }
 
-        public string Tip(int index) { return tips[((index % tips.Count) + tips.Count) % tips.Count]; }
+        public string Tip(int index) { return GameKeys.Fill(tips[((index % tips.Count) + tips.Count) % tips.Count]); }
 
         public string Town(int index) { return towns[((index % towns.Count) + towns.Count) % towns.Count]; }
 

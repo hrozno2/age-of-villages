@@ -24,7 +24,7 @@ namespace AgeOfVillages.Sim.Tests
         {
             var spec = new SoakHarness.Spec
             {
-                Layout = layout, Seed = seed, TeamSize = 5, Human = seed % 2,
+                OldGame = true, Layout = layout, Seed = seed, TeamSize = 5, Human = seed % 2,
                 Races = races, Factions = new string[] { null, null }, Weather = "rain",
                 MaxTicks = until + 1, SaveChecks = 0, TwinTicks = 0, WatchStalls = false,
             };

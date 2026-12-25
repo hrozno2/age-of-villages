@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runs the explicit soak and fuzz tests (Assets/Game/Sim.Tests/SoakTests.cs) in bulk, without Unity.
-# Usage: Tools/soak.sh [TestName ...]   e.g. Tools/soak.sh BadlandsBotMatches WildFuzz
+# Usage: Tools/soak.sh [TestName ...]   e.g. Tools/soak.sh CoreMatches WildFuzz
 #   SOAK_SEEDS=40 SOAK_FROM=1 SOAK_THREADS=6 Tools/soak.sh      (matches per test, first seed, parallel matches)
 # Every match's result line is appended to SOAK_OUT (default: Tools/soak-out/<date>.log); lines starting FAIL
 # are the ones to look at, and "STALLS" lists things that stood still for minutes.
@@ -10,7 +10,7 @@ mkdir -p Tools/soak-out
 export SOAK_OUT="${SOAK_OUT:-$PWD/Tools/soak-out/$(date +%Y%m%d-%H%M%S).log}"
 tests=("$@")
 if [ ${#tests[@]} -eq 0 ]; then
-  tests=(BadlandsBotMatches OldMapBotMatches BadlandsOtherTeamSizes IdleHumanMatches WildFuzz PlausibleFuzz InvalidCommandsLeaveNoTrace)
+  tests=(CoreMatches IdleHumanMatches WildFuzz PlausibleFuzz InvalidCommandsLeaveNoTrace)
 fi
 filter=""
 for t in "${tests[@]}"; do

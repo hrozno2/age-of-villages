@@ -77,7 +77,7 @@ namespace AgeOfVillages.View
             w.position = Position.Absolute; w.right = 8; w.bottom = 236; w.width = 440; w.display = DisplayStyle.None;
             var head = StreamControls.Row(window);
             runningText = StreamControls.Word("", 16, head, "bargain-title");
-            runningText.style.flexGrow = 1;
+            runningText.style.flexGrow = 1; runningText.style.flexBasis = 0; runningText.style.whiteSpace = WhiteSpace.Normal; // a running bargain has a long sentence
             StreamControls.Small(head, "bargain-close", "Close (Esc)", () => Open = false);
             var pair = StreamControls.Row(window);
             pair.style.alignItems = Align.Stretch;

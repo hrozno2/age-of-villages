@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using System.Diagnostics;
 using UnityEngine;
-using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 
 namespace AgeOfVillages.View
@@ -201,11 +200,9 @@ namespace AgeOfVillages.View
 
         void Update()
         {
-            var k = Keyboard.current;
-            if (k == null) return;
-            if (k.mKey.wasPressedThisFrame) GameSettings.SetMuted(!GameSettings.Muted);
-            if (k.minusKey.wasPressedThisFrame) GameSettings.SetMaster(GameSettings.Master - VolumeStep);
-            if (k.equalsKey.wasPressedThisFrame) GameSettings.SetMaster(GameSettings.Master + VolumeStep);
+            if (GameKeys.Mute.Pressed) GameSettings.SetMuted(!GameSettings.Muted);
+            if (GameKeys.Quieter.Pressed) GameSettings.SetMaster(GameSettings.Master - VolumeStep);
+            if (GameKeys.Louder.Pressed) GameSettings.SetMaster(GameSettings.Master + VolumeStep);
         }
     }
 }

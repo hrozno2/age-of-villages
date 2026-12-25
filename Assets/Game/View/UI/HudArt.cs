@@ -146,6 +146,9 @@ namespace AgeOfVillages.View
             return d != null && d.heroes != null && heroDef >= 0 && heroDef < d.heroes.Count ? d.heroes[heroDef].id : "";
         }
 
+        /// <summary>The arrow before a number that is better (up) or worse (down) than theirs, so green and red are not the only sign.</summary>
+        public static string Sign(int better) { return better > 0 ? "\u25B2 " : better < 0 ? "\u25BC " : ""; }
+
         /// <summary>A plain element with an icon class, ignoring the pointer.</summary>
         public static VisualElement Icon(string iconClass, string extraClass = null)
         {

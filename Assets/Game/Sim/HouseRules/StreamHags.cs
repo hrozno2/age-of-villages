@@ -16,7 +16,7 @@ namespace AgeOfVillages.Sim
         public string id, name, now, later;
         /// <summary>What the other side reads when it is struck, for one that works against its soldiers; empty: nothing.</summary>
         public string foe;
-        /// <summary>Now: gold; soldiers that charge down the busiest trail; until laterTicks, percent of the usual wait for soldiers (0: as usual) and percent more damage from them.</summary>
+        /// <summary>Now: gold; soldiers that charge down the trail with the most enemy soldiers; until laterTicks, percent of the usual wait for soldiers (0: as usual) and percent more damage from them.</summary>
         public int gold, soldiers, waitPercent, damagePercent;
         public string soldier;
         public int laterTicks;

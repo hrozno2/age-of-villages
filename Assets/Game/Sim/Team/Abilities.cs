@@ -219,6 +219,7 @@ namespace AgeOfVillages.Sim
 
         static void QueueBlast(MatchState s, GameDefs d, Scratch sc, Unit hu, int building, int damage)
         {
+            if (Stream.On(s)) damage = LaneSystem.LoneHeroDamage(s, d, hu, s.Buildings[building], damage); // one road: a keg needs soldiers beside it too
             damage = StreamStats.HitBuilding(s, d, hu, s.Buildings[building], damage, HitFrom.Ability);
             sc.BlastIndex.Add(building);
             sc.BlastDamage.Add(damage);

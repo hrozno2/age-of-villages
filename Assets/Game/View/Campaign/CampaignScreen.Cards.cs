@@ -113,7 +113,7 @@ namespace AgeOfVillages.View
             var leader = text.Leader(who);
             bool own = who == defs.Factions[game.Player].Id;
             if ((own ? leader.Own : leader.Foe).TryGetValue(goal, out string line) && line.Length > 0)
-                MenuUi.Text(leader.Name + ": \"" + line + "\"", "fe-sub", card, "campaign-battle-leader");
+                MenuUi.Text(leader.Name + ": \"" + line + "\"", "campaign-leader__says", Beside(who, card), "campaign-battle-leader");
             if (game.Tries(b.Territory) > 0 && b.PlayerAttacks && game.Difficulty != null && game.Difficulty.HelpTries > 0)
                 MenuUi.Text("You know this ground now. Your last try here helps you this time.", "fe-sub", card, "campaign-battle-help");
         }
@@ -260,12 +260,14 @@ namespace AgeOfVillages.View
                 if (f == p || game.IsElder(f)) continue;
                 int who = f;
                 var info = text.Faction(defs.Factions[f].Id);
-                var row = MenuUi.Box("campaign-leader", list, "campaign-leader-" + defs.Factions[f].Id);
-                var top = MenuUi.Box("campaign-leader__top", row);
+                var row = MenuUi.Box("campaign-leader campaign-leader--faced", list, "campaign-leader-" + defs.Factions[f].Id);
+                var words = Beside(defs.Factions[f].Id, row);
+                var top = MenuUi.Box("campaign-leader__top", words);
                 var swatch = MenuUi.Box("campaign-leader__swatch", top);
                 swatch.style.backgroundColor = FactionArt.Of(defs.Factions[f].Id).Primary;
                 MenuUi.Text(info.Name, "campaign-leader__name", top);
                 if (!game.Alive(f)) { MenuUi.Text("Driven off the map.", "fe-sub", row); continue; }
+                MenuUi.Text(Says(f), "campaign-leader__says", words, "campaign-leader-says-" + defs.Factions[f].Id);
                 var stance = game.StanceOf(p, f);
                 int rel = game.Relation(p, f);
                 MenuUi.Text((info.Leader.Length > 0 ? info.Leader + ", " : "") + StanceWord(stance) + ", " + (Can("liking") ? RelationWord(rel) + " (" + rel + "), " : "") + "holds " + game.Held(f) + (game.Held(f) == 1 ? " region" : " regions"),

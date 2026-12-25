@@ -57,7 +57,7 @@ namespace AgeOfVillages.Sim
         public bool seeHeroes;
         /// <summary>Every mendTicks each building gets mendPercent of its health back; towers see towerSightPercent further.</summary>
         public int mendTicks, mendPercent, towerSightPercent;
-        /// <summary>Every strikeTicks, the strikeCount enemy soldiers on the busiest trail that are nearest the town lose strikePercent of their health, stand dazed for strikeDaze ticks, or change sides (strikeTurns).</summary>
+        /// <summary>Every strikeTicks, on the trail with the most enemy soldiers the strikeCount of them that are nearest the town lose strikePercent of their health, stand dazed for strikeDaze ticks, or change sides (strikeTurns).</summary>
         public int strikeTicks, strikeCount, strikePercent, strikeDaze;
         public bool strikeTurns;
         /// <summary>1: this side's soldiers' hits, or its towers' shots, slow whoever they hit. Percent faster its soldiers march.</summary>
@@ -68,7 +68,7 @@ namespace AgeOfVillages.Sim
         public int galleryWaitLess, galleryTravelLess, galleryDaze;
         /// <summary>Ancient Elves, for soldiers with a spark: more sparks, a shield of this percent of their health, and how many tiles they jump to an enemy.</summary>
         public int sparkMore, shieldPercent, jumpTiles;
-        /// <summary>Orcs: every roar sends roarCount of this kind charging down the busiest trail.</summary>
+        /// <summary>Orcs: every roar sends roarCount of this kind charging down the trail with the most enemy soldiers.</summary>
         public string roarUnit;
         public int roarCount;
         /// <summary>Orcs: these kinds go off as they fall and hurt every enemy within blastRadius (the strongest pick counts).</summary>
@@ -385,7 +385,7 @@ namespace AgeOfVillages.Sim
             return sum;
         }
 
-        /// <summary>The player's pick that strikes the busiest trail now and then, or null.</summary>
+        /// <summary>The player's pick that strikes the trail with the most enemy soldiers now and then, or null.</summary>
         public static BoardOption Striker(MatchState s, GameDefs d, int player) { return First(s, d, player, o => o.strikeTicks > 0); }
 
         static bool IsStation(GameDefs d, int def) { var p = d.houseRules.stream.places; return p != null && d.buildings[def].id == p.station; }
@@ -580,9 +580,8 @@ namespace AgeOfVillages.Sim
         {
             int unit = DefIndex.Unit(d, kindId), lane = BusiestTrail(s, p);
             if (unit < 0) return;
-            var w = s.Map.Lanes[lane].Waypoints;
-            var trail = s.Map.Lanes[lane];
-            var at = w[p == trail.B && p != trail.A ? w.Length - 1 : 0];
+            var w = Lanes.Way(s.Map, lane);
+            var at = w[Lanes.Backwards(s, lane, p) ? w.Length - 1 : 0];
             var claimed = new List<TilePos>();
             var kind = StreamKinds.Of(d, unit);
             int better = kind != null ? StreamKinds.SchoolPercent(s, d, p, kind.school) : 0;
@@ -597,7 +596,7 @@ namespace AgeOfVillages.Sim
             s.HouseRules.Add(new HouseRuleEvent { Tick = s.Tick, Kind = HouseRuleEventKind.Stampede, Player = p, Hero = lane, Gold = sent, At = Geo.TileCenter(at) });
         }
 
-        // Lightning, a frost, a summons: it finds the enemy soldiers of the busiest trail that came nearest the town. None there: it waits for some.
+        // Lightning, a frost, a summons: it finds the enemy soldiers of the trail with the most of them that came nearest the town. None there: it waits for some.
         static void Strike(MatchState s, GameDefs d, int p, BoardOption o)
         {
             int lane = BusiestTrail(s, p);

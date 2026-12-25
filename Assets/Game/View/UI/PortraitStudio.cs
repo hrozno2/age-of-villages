@@ -110,9 +110,16 @@ namespace AgeOfVillages.View
         /// <summary>Set by the portrait test: the whole figure in the frame, to see where the faces sit.</summary>
         public static bool WholeFigure;
 
-        static Texture2D Take(Job job)
+        /// <summary>Takes a figure made elsewhere (the campaign's leaders, by their test) in the same light: how tall it counts
+        /// as, and as shares of that where its eyes are and how much the frame holds. The figure is used up.</summary>
+        public static Texture2D Take(GameObject figure, float tall, float eyes, float span, int size)
         {
-            GameObject figure = null, stage = null;
+            return Take(new Job { Key = figure.name, Width = size, Height = size }, figure, tall, eyes, span);
+        }
+
+        static Texture2D Take(Job job, GameObject figure = null, float tall = 0f, float eyes = 0f, float span = 0f)
+        {
+            GameObject stage = null;
             var level = FigureStyle.LevelOverride;
             bool swap = job.Race != null && job.Race != PlaceholderModels.RaceOf(job.Owner);
             string[] before = swap ? new[] { PlaceholderModels.RaceOf(0), PlaceholderModels.RaceOf(1) } : null;
@@ -125,7 +132,8 @@ namespace AgeOfVillages.View
             {
                 FigureStyle.LevelOverride = GraphicsQuality.Level.High;
                 if (swap) PlaceholderModels.SetRaces(new[] { job.Race, job.Race });
-                figure = PlaceholderModels.Unit(job.Hero, Mathf.Clamp(job.Owner, 0, 1));
+                bool made = figure != null;
+                if (!made) figure = PlaceholderModels.Unit(job.Hero, Mathf.Clamp(job.Owner, 0, 1));
                 if (swap) PlaceholderModels.SetRaces(before[0] == "" && before[1] == "" ? null : before);
                 swap = false;
 
@@ -133,8 +141,11 @@ namespace AgeOfVillages.View
                 stage.transform.position = Studio;
                 figure.transform.SetParent(stage.transform, false);
                 figure.transform.localRotation = Quaternion.Euler(0f, -24f, 0f); // three quarters, facing the light
-                float tall = figure.GetComponent<ModelParts>().Height;
-                Framing(job.Hero, out float eyes, out float span);
+                if (!made)
+                {
+                    tall = figure.GetComponent<ModelParts>().Height;
+                    Framing(job.Hero, out eyes, out span);
+                }
                 // A wide plate holds the chest too, the eyes higher in it (its title runs across the foot).
                 bool wide = job.Width > job.Height;
                 span *= wide ? 1.15f : 0.9f;
