@@ -95,7 +95,7 @@ namespace AgeOfVillages.View
             HoverCard.Attach(discountMark, () => new CardInfo
             {
                 Title = "Catch-up discount " + shownOff + "% off", Icon = "buy",
-                Hint = "Your heroes pay " + shownOff + "% less for Hero Shop items while they are behind. The prices on the cards are the discounted ones. Turn it off in the Hero Shop (G).",
+                Hint = "Your heroes pay " + shownOff + "% less for Hero Shop items while they are behind. The prices on the cards are the discounted ones. Turn it off in the Hero Shop (" + GameKeys.Shop.Name + ").",
             });
             shownOff = 0;
             strip = new VisualElement { name = StripName, pickingMode = PickingMode.Ignore };
@@ -299,6 +299,7 @@ namespace AgeOfVillages.View
             }
             bool flashing = s.Tick < t.MetUntil;
             string text, why = "", verb = "";
+            int coming = -1; // the core game: the item on its way to the hero
             if (flashing)
             {
                 text = "Done: " + HeroNeeds.Label(s, d, t.Open);
@@ -306,8 +307,9 @@ namespace AgeOfVillages.View
             }
             else if (n.Kind == NeedKind.None)
             {
-                text = "All set";
-                SetIcon(t, "check", null);
+                text = HeroNeeds.Coming(s, d, h, out coming);
+                if (coming < 0) text = "All set";
+                SetIcon(t, coming < 0 ? "check" : CoreShop.Glyph(d.shop.items[coming]), null);
                 if (TownPlanLines.QuestRow(s, d, h, out string quest)) { text = quest; SetIcon(t, "quest", null); } // loop-town: the sidequest
             }
             else
@@ -323,7 +325,7 @@ namespace AgeOfVillages.View
             if (why != t.WhyShown) { t.NeedWhy.text = why; t.WhyShown = why; }
             t.NeedWhy.EnableInClassList("hidden", why.Length == 0);
             t.Need.EnableInClassList("roster-need--met", flashing);
-            t.Need.EnableInClassList("roster-need--none", !flashing && n.Kind == NeedKind.None);
+            t.Need.EnableInClassList("roster-need--none", !flashing && n.Kind == NeedKind.None && coming < 0);
             t.Need.EnableInClassList("roster-need--blocked", why.Length > 0);
             var label = t.NeedButton.Q<Label>();
             if (label.text != verb) label.text = verb;
@@ -379,7 +381,12 @@ namespace AgeOfVillages.View
         CardInfo NeedCard(Tile t)
         {
             var m = runner != null ? runner.Match : null;
-            if (m != null && t.Open.Kind == NeedKind.None) return TownPlanLines.QuestCard(m.State, m.Defs, Teams.At(m.State, runner.HumanPlayer, System.Array.IndexOf(tiles, t))); // loop-town
+            if (m != null && t.Open.Kind == NeedKind.None)
+            {
+                var idle = Teams.At(m.State, runner.HumanPlayer, System.Array.IndexOf(tiles, t));
+                HeroNeeds.Coming(m.State, m.Defs, idle, out int coming);
+                return coming >= 0 ? GameCards.ForItem(m.State, m.Defs, runner.HumanPlayer, coming) : TownPlanLines.QuestCard(m.State, m.Defs, idle); // loop-town
+            }
             if (m == null || t.Open.Kind == NeedKind.None) return null;
             var c = GameCards.ForNeed(m.State, m.Defs, runner.HumanPlayer, t.Open);
             var h = Teams.At(m.State, runner.HumanPlayer, System.Array.IndexOf(tiles, t));
@@ -415,6 +422,7 @@ namespace AgeOfVillages.View
                     int item = HeroNeeds.CraftStep(s, d, player, n.Subject);
                     if (item < 0) return;
                     var it = d.shop.items[item];
+                    if (why.Length > 0 && StreamItems.On(d)) return; // the row says why
                     if (why.Length > 0) { ResourceWarning.Report("the " + it.Label, it.costWood, 0, it.costGold); return; }
                     runner.Enqueue(new QueueCraft { Player = player, Item = item });
                     break;
@@ -447,14 +455,17 @@ namespace AgeOfVillages.View
             var c = new CardInfo { Title = def.name, IconClass = HudArt.Portrait(d, h.Def) };
             if (Stream.On(s)) c.Effects.Add(HudArt.RoleWords(d, h.Def)); // the core screen's squares show no role
             c.Effects.Add(HeroNames.Lane(s.Map, h.Lane, plan != null && plan.Roams) + ", level " + h.Level);
-            c.Effects.Add(HeroPanel.Intent(h) + (unit != null ? ", " + unit.Hp + " of " + unit.MaxHp + " health" : ""));
+            c.Effects.Add(Stream.On(s) ? HeroDoing.Line(s, d, h) : HeroPanel.Intent(h));
+            if (unit != null) c.Effects.Add(unit.Hp + " of " + unit.MaxHp + " health");
             if (def.ability != null && plan != null)
                 c.Effects.Add(def.ability.name + (unit == null ? "" : plan.AbilityCooldown <= 0 ? ": ready" : ": ready in " + HudArt.Seconds(plan.AbilityCooldown) + " s"));
-            c.Effects.Add("Next item: " + (Stream.On(s) ? NextName(d, ShopSystem.NextWanted(s, d, h, false)) : NextItem(s, d, h, h.Purse / 1000) + " gold"));
+            string coming = HeroNeeds.Coming(s, d, h, out _);
+            c.Effects.Add(coming.Length > 0 ? coming : "Next item: " + (Stream.On(s) ? NextName(d, ShopSystem.NextWanted(s, d, h, false)) : NextItem(s, d, h, h.Purse / 1000) + " gold"));
             var t = slot < tiles.Length ? tiles[slot] : null;
             if (t != null && t.Asks) c.Needs.Add(Stream.On(s) ? "Choose your play style first" : "Asks which build to play");
-            if (t != null && t.NeedKey > 0) c.Needs.Add("Wants: " + HeroNeeds.Label(s, d, t.Open) + (t.WhyShown.Length > 0 ? " (" + t.WhyShown + ")" : ""));
-            c.Hint = "Click for the full card. Space goes to the next hero.";
+            string wants = t != null && t.NeedKey > 0 ? HeroNeeds.Label(s, d, t.Open) : "";
+            if (wants.Length > 0) c.Needs.Add(char.ToUpperInvariant(wants[0]) + wants.Substring(1) + (t.WhyShown.Length > 0 ? " (" + t.WhyShown + ")" : ""));
+            c.Hint = "Click for the full card. " + GameKeys.Hero.Name + " goes to the next hero.";
             return c;
         }
 
@@ -534,6 +545,7 @@ namespace AgeOfVillages.View
                 t.NeedButton.AddToClassList("roster-need__button");
                 HudArt.Text("", "bar-trade__text", t.NeedButton);
                 t.Need.Add(t.NeedButton);
+                if (Stream.On(m.State)) t.NeedWhy.BringToFront(); // the core game: a line of its own under the row
                 var tile = t;
                 HoverCard.Attach(t.Need, () => NeedCard(tile));
                 HoverCard.Attach(t.Box, () => FaceCard(pick));

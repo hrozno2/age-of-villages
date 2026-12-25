@@ -36,6 +36,8 @@ namespace AgeOfVillages.Sim
         public int allTicks, allWaitTicks;
         /// <summary>The bot throws everything onto one trail from this tick on.</summary>
         public int botAllFromTick;
+        /// <summary>The soldier buildings the bot places before it raises its Town Hall, by the hall level it has.</summary>
+        public List<int> botHallPosts;
         // The kinds of soldiers and their helpers (see StreamKinds).
         public List<StreamKind> kinds;
         public List<StreamUpgrade> upgrades;
@@ -191,7 +193,7 @@ namespace AgeOfVillages.Sim
             st.WallWait = new int[n];
             st.Squad = new int[n]; st.SquadAsked = new int[n];
             for (int p = 0; p < n; p++) st.Squad[p] = st.SquadAsked[p] = -1;
-            st.AllLane = new int[n]; st.AllTicks = new int[n]; st.AllWait = new int[n]; st.FreeBuilding = new int[n];
+            st.AllLane = new int[n]; st.AllTicks = new int[n]; st.AllWait = new int[n]; st.FreeBuilding = new int[n]; st.TrailChosen = new bool[n];
             BuildBoard.Init(s);
             StreamStats.Init(s, d);
             StreamRaces.Init(s);
@@ -339,9 +341,9 @@ namespace AgeOfVillages.Sim
             foreach (var other in s.Buildings) if (other != b && other.Owner == b.Owner && Post(s, other.Id) != null) before++;
             int lanes = Lanes.Count(s.Map), turn = before % lanes, middle = lanes / 2;
             int lane = Lanes.Nth(s, b.Owner, turn == 0 ? middle : turn <= middle ? turn - 1 : turn); // with more than two towns: one of its own roads
-            // The player keeps all the others on one trail: this one goes there too. (A lone one in the middle is where the game put it.)
+            // The player chose a trail and keeps all the others on it: this one goes there too.
             int shared = StreamOrders.SharedLane(s, StreamOrders.SoldierBuildings(s, b.Owner));
-            if (shared >= 0 && (before > 1 || shared != Lanes.Nth(s, b.Owner, middle))) lane = shared;
+            if (shared >= 0 && s.HouseRules.TrailChosen[b.Owner]) lane = shared;
             s.HouseRules.Posts.Add(new StreamPost { Building = b.Id, Lane = lane });
         }
 
@@ -350,7 +352,9 @@ namespace AgeOfVillages.Sim
             if (c is SetBuildingLane lane)
             {
                 var b = On(s) && lane.Lane >= 0 && lane.Lane <= Lanes.Count(s.Map) ? TownTech.Find(s, lane.BuildingId) : null;
-                if (b != null && b.Owner == lane.Player && Post(s, b.Id) != null) Post(s, b.Id).Lane = lane.Lane;
+                if (b == null || b.Owner != lane.Player || Post(s, b.Id) == null) return true;
+                Post(s, b.Id).Lane = lane.Lane;
+                s.HouseRules.TrailChosen[lane.Player] = true;
                 return true;
             }
             if (c is SetPriority mark)
@@ -567,6 +571,16 @@ namespace AgeOfVillages.Sim
             return best;
         }
 
+        /// <summary>The bot raises its Town Hall behind enough soldier buildings; before that a town which held them back had the gold for it after two and a half minutes.</summary>
+        internal static bool ReadyForHall(MatchState s, GameDefs d, int player)
+        {
+            if (!On(s)) return true;
+            var need = d.houseRules.stream.botHallPosts;
+            int tier = TownTech.HallTier(s, player);
+            if (need == null || tier > need.Count) return true;
+            return StreamOrders.SoldierBuildings(s, player).Count >= need[tier - 1];
+        }
+
         // The trail where the enemy has the most soldiers near the bot's own next tower, if that is more than its own there; -1 for none.
         static int Pushed(MatchState s, GameDefs d, int player)
         {
@@ -627,7 +641,7 @@ namespace AgeOfVillages.Sim
         public static int Room(GameDefs d, Building b) { var r = d.houseRules.stream; return Math.Max(1, r.perBuilding * r.everyTicks / Every(d, r, b)); }
 
         /// <summary>The bot, now and then: everything onto the trail where the enemy has the fewest buildings left standing.</summary>
-        internal static void Bot(MatchState s, GameDefs d, int player, List<Command> output)
+        internal static void Bot(MatchState s, GameDefs d, int player, List<Command> output, bool neverAll = false)
         {
             if (!On(s)) return;
             BuildBoard.Bot(s, d, player, output); // the build board: a build at once, the rest as it opens
@@ -660,7 +674,7 @@ namespace AgeOfVillages.Sim
                     output.Add(new BuyLevel { Player = player, BuildingId = b.Id });
                     break;
                 }
-            if (s.Tick < d.houseRules.stream.botAllFromTick || s.HouseRules.AllWait[player] > 0) return;
+            if (neverAll || s.Tick < d.houseRules.stream.botAllFromTick || s.HouseRules.AllWait[player] > 0) return;
             int best = WeakTrail(s, d, player);
             if (best >= 0) output.Add(new SendAll { Player = player, Lane = best });
         }
@@ -684,7 +698,7 @@ namespace AgeOfVillages.Sim
             foreach (var b in s.Buildings) { h.Add(b.PaidWood); h.Add(b.PaidGold); }
             h.Add(st.Posts.Count);
             foreach (var p in st.Posts) { h.Add(p.Building); h.Add(p.Lane); h.Add(p.Wait); h.Add(p.Turn); }
-            for (int p = 0; p < st.AllLane.Length; p++) { h.Add(st.AllLane[p]); h.Add(st.AllTicks[p]); h.Add(st.AllWait[p]); h.Add(st.FreeBuilding[p]); }
+            for (int p = 0; p < st.AllLane.Length; p++) { h.Add(st.AllLane[p]); h.Add(st.AllTicks[p]); h.Add(st.AllWait[p]); h.Add(st.FreeBuilding[p]); h.Add(st.TrailChosen[p]); }
         }
     }
 }

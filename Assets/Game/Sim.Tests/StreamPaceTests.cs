@@ -45,7 +45,7 @@ namespace AgeOfVillages.Sim.Tests
             {
                 Assert.IsFalse(s.Units.Any(u => !u.IsHero && u.Owner >= 0 && u.Owner < 2), "a soldier at tick " + s.Tick);
                 foreach (var u in s.Units) 
-                    if (u.IsHero && u.Hp > 0) Assert.Less(Far(s, u, u.Owner), Far(s, u, 1 - u.Owner) + 3 * Geo.Tile, "a hero more than a few pushes past the middle at tick " + s.Tick);
+                    if (u.IsHero && u.Hp > 0) Assert.Less(Far(s, u, u.Owner), Far(s, u, 1 - u.Owner) + 8 * Geo.Tile, "a hero further past the middle than an enemy's pull at tick " + s.Tick); // a pull is 4 tiles, and counts twice
             });
             Assert.AreEqual(0, StreamPace.TicksToOpen(s, m.Defs));
             Bots(m, open + 200, () => { });
@@ -137,16 +137,6 @@ namespace AgeOfVillages.Sim.Tests
         }
 
         [Test]
-        public void TheEasyComputerStartsItsSoldiersAndItsTownAfterTheOpening()
-        {
-            var d = New().Defs;
-            var easy = BotLevels.Get(d, BotLevels.Easy);
-            Assert.Greater(easy.soldiersFromTicks, d.houseRules.stream.pace.openingTicks);
-            Assert.IsTrue(easy.lateTech);
-            Assert.Less(BotLevels.Get(TestWorld.LoadDefs(), BotLevels.Easy).soldiersFromTicks, d.houseRules.stream.pace.openingTicks, "a battle's easy computer stays as it was");
-        }
-
-        [Test]
         public void ABattleOfTheCampaignKeepsItsOwnPace()
         {
             var plain = TestWorld.LoadDefs();
@@ -182,14 +172,20 @@ namespace AgeOfVillages.Sim.Tests
             Assert.AreEqual(Winner.Player0, m.State.Winner, "both halls in one moment");
         }
 
-        [TestCase(1, 400)]
-        [TestCase(3, 900)]
-        public void HoweverManyAttackATowerOrHallTakesItsTimeToFall(int tier, int ticks)
+        // High noon steps: none, the first, and long after the last that counts.
+        [TestCase(1, 0, 400)]
+        [TestCase(1, 1, 320)]
+        [TestCase(1, 9, 200)]
+        [TestCase(3, 0, 900)]
+        [TestCase(3, 1, 720)]
+        [TestCase(3, 9, 450)]
+        public void HoweverManyAttackATowerOrHallTakesItsTimeToFallAndLessFromHighNoonOn(int tier, int step, int ticks)
         {
             var m = New();
             var s = m.State;
+            m.Defs.lane.highNoonStepTicks = 2000; // the whole fall within one step
             var b = s.Buildings.First(x => x.Owner == 1 && m.Defs.buildings[x.Def].laneTier == tier);
-            int hall = DefIndex.Building(m.Defs, Placement.TownHallId), start = s.Tick = 6000;
+            int hall = DefIndex.Building(m.Defs, Placement.TownHallId), start = s.Tick = step == 0 ? 6000 : m.Defs.houseRules.stream.noonTicks + (step - 1) * 2000;
             while (b.Hp > 0) { b.Hp -= CombatSystem.StructureTakes(s, m.Defs, b, hall, 100000); s.Tick++; }
             Assert.GreaterOrEqual(s.Tick - start, ticks - 10);
             Assert.Less(s.Tick - start, ticks + 30);
@@ -225,12 +221,13 @@ namespace AgeOfVillages.Sim.Tests
         [Test]
         public void TheEasyComputerNeverThrowsEverythingDownOneTrail()
         {
-            var m = New();
             foreach (var id in new[] { BotLevels.Easy, BotLevels.NewPlayer, BotLevels.Hard })
             {
-                var output = new List<Command> { new SendAll { Player = 1, Lane = 0 } };
-                BotLevels.Filter(m.State, m.Defs, 1, BotLevels.Get(m.Defs, id), output, 0);
-                Assert.AreEqual(id == BotLevels.Hard ? 1 : 0, output.Count, id);
+                var m = New();
+                m.State.Tick = m.Defs.houseRules.stream.botAllFromTick;
+                var output = new List<Command>();
+                new BotController(1, 2) { Level = id }.Think(m, output);
+                Assert.AreEqual(id == BotLevels.Hard, output.Any(c => c is SendAll), id);
             }
         }
 

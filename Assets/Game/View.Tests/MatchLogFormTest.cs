@@ -37,7 +37,7 @@ namespace AgeOfVillages.View.Tests
             var s = session.Match.State;
             var now = MatchPoint.Of(s, session.Match.Defs);
             StringAssert.Contains(", towers " + now.Towers[0] + " / " + now.Towers[1] + ", heroes killed " + now.Kills[0] + " / " + now.Kills[1] + "\n", mine);
-            Assert.AreEqual(MatchStats.Of(s, 1).HeroDeaths, now.Kills[0], "my kills are the other side's fallen heroes");
+            Assert.AreEqual(MatchRecap.Fallen(s, 1), now.Kills[0], "my kills are the other side's fallen heroes");
             Assert.Greater(now.Towers[0] + now.Towers[1], 0);
         }
 

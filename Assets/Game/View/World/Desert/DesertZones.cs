@@ -48,7 +48,7 @@ namespace AgeOfVillages.View
                     keepClear.Add(new Vector3(Map.Camps[i].Pos.X + 0.5f, Map.Camps[i].Pos.Y + 0.5f, Map.Camps[i].Kind == "thunderbird" ? 5.5f : 4.2f));
             if (Map.ResourcePoints != null)
                 for (int i = 0; i < Map.ResourcePoints.Length; i++)
-                    keepClear.Add(new Vector3(Map.ResourcePoints[i].Pos.X + 0.5f, Map.ResourcePoints[i].Pos.Y + 0.5f, 2.6f));
+                    keepClear.Add(new Vector3(Map.ResourcePoints[i].Pos.X + 0.5f, Map.ResourcePoints[i].Pos.Y + 0.5f, Map.ResourcePoints[i].Kind == Resource.Wood ? 2.6f : 4f)); // out past a site's ring (LandView.Spot)
         }
 
         public float MinX { get { return -Border; } }

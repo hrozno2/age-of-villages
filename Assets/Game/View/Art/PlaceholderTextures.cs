@@ -32,6 +32,7 @@ namespace AgeOfVillages.View
             {
                 var swatch = (Swatch)s;
                 var baseColor = Swatches.ColorOf(swatch);
+                var coat = Palette.Coat(swatch);
                 var pattern = Swatches.Pattern(swatch);
                 bool scaled = SurfacePaint.ToScale(pattern);
                 bool accent = swatch == Swatch.TeamRed || swatch == Swatch.TeamBlue || swatch == Swatch.Electric
@@ -49,7 +50,7 @@ namespace AgeOfVillages.View
                                 SurfacePaint.Bare((x + 0.5f - Inset) / (Cell - 2 * Inset) * SurfacePaint.Wide, t * SurfacePaint.Tall, s));
                             c = new Color(Mathf.Clamp01(under.r * m.x), Mathf.Clamp01(under.g * m.y), Mathf.Clamp01(under.b * m.z));
                         }
-                        else if (pattern == SwatchPattern.Sign) c = SignPaint.Pixel(s - (int)Swatch.SignA, (x + 0.5f - Inset) / (Cell - 2 * Inset), t);
+                        else if (pattern == SwatchPattern.Sign) c = SignPaint.Pixel(SignPaint.CellOf(swatch), (x + 0.5f - Inset) / (Cell - 2 * Inset), t);
                         else
                         {
                             int cx = x / Coarse, cy = y / Coarse;
@@ -57,7 +58,7 @@ namespace AgeOfVillages.View
                             shade += (Noise.Hash(cx, cy, s * 31 + 7) - 0.5f) * (accent ? 0.03f : 0.07f);
                             shade *= PatternShade(pattern, cx - Inset / Coarse, cy - Inset / Coarse, s);
                             if (swatch == Swatch.Dirt) shade *= Gravel(x, y, s);
-                            c = baseColor * shade;
+                            c = coat != null ? Palette.Along(coat, t) * (1f + (shade - 0.93f) * 0.3f) : baseColor * shade;
                         }
                         c.a = 1f;
                         px[(oy + y) * w + ox + x] = c;
@@ -427,8 +428,9 @@ namespace AgeOfVillages.View
                     var c = Color.Lerp(Palette.VeinRockDark, Palette.VeinRock, 0.35f + mid * 0.65f);
                     float vein = Mathf.Abs(Noise.Value(fx * 1.6f, fy * 1.6f, 14) - 0.5f);
                     if (vein < 0.045f) c = Color.Lerp(Palette.GoldFleck * 0.8f, c, vein / 0.045f);
-                    if (fine > 0.955f) c = Palette.GoldFleck * (1.05f + Noise.Hash(px, py, 15) * 0.25f);
-                    else if (fine < 0.05f) c *= 0.75f;
+                    // Dust and grains of gold washed into heaps, not an even sprinkle of single pixels.
+                    float grain = Bit(fx, fy, 0.45f, 6200, 0.5f, 0.05f, 0.13f, 1.4f, out float lit);
+                    if (grain > 0f) c = Color.Lerp(c, Palette.GoldFleck * lit, grain * 0.8f);
                     return c;
                 }
                 case Terrain.Forest:

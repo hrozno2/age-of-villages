@@ -31,7 +31,7 @@ namespace AgeOfVillages.Sim
         }
 
         /// <summary>The square root, rounded down.</summary>
-        internal static long ISqrt(long v)
+        public static long ISqrt(long v)
         {
             if (v <= 0) return 0;
             long r = (long)System.Math.Sqrt(v);

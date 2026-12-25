@@ -442,6 +442,7 @@ namespace AgeOfVillages.View.Tests
                 foreach (var word in new[] { "food", "wood" })
                     Assert.AreEqual(word == over ? DisplayStyle.Flex : DisplayStyle.None, root.Q("bar-trade-" + word).resolvedStyle.display, word + " with the pointer on " + over);
             }
+            Assert.AreEqual("Buy", root.Q("bar-buy-food").Q<Label>().text, "greyed before the first Marketplace, but not without its word");
             PointAt(root, new Vector2(screen.width * 0.62f, screen.height * 0.97f)); // off the stocks: the next test would find the pointer resting there
             yield return PointerAside();
             var panel = Object.FindAnyObjectByType<HeroPanel>();
@@ -458,7 +459,7 @@ namespace AgeOfVillages.View.Tests
             BuildBoardHud.SetOpen(false);
         }
 
-        static void PointAt(VisualElement root, Vector2 at)
+        public static void PointAt(VisualElement root, Vector2 at)
         {
             using (var e = PointerMoveEvent.GetPooled(new Event { type = EventType.MouseMove, mousePosition = at })) { e.target = root; root.SendEvent(e); }
         }
@@ -663,13 +664,15 @@ namespace AgeOfVillages.View.Tests
             Assert.AreEqual(1, chips.Showing, "a fallen tower: a replay");
         }
 
-        // The panel over the world at this size.
-        public static IEnumerator Shot(UIDocument doc, string name, int w, int h)
+        // The panel over the world at this size. "look" sees it settled, before the picture is taken.
+        public static IEnumerator Shot(UIDocument doc, string name, int w, int h, System.Action look = null)
         {
             var settings = doc.panelSettings;
             var rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32);
             settings.targetTexture = rt; settings.clearColor = true; settings.colorClearValue = new Color(0f, 0f, 0f, 0f);
-            for (int f = 0; f < 6; f++) yield return null;
+            float settle = Time.realtimeSinceStartup + (look != null ? 0.35f : 0f);
+            for (int f = 0; f < 6 || Time.realtimeSinceStartup < settle; f++) yield return null;
+            look?.Invoke();
             var top = Read(rt, w, h);
             var cam = Camera.main;
             var ground = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32);

@@ -79,6 +79,7 @@ namespace AgeOfVillages.View
         readonly List<Label> queueLabels = new List<Label>();
         Label reasonLabel;
         int shownPlacementVersion = -1, shownQueueCount = -1;
+        int boundKeys;
 
         void Awake()
         {
@@ -122,6 +123,7 @@ namespace AgeOfVillages.View
             var root = document != null ? document.rootVisualElement : null;
             if (root == null || runner == null || runner.Match == null) return;
             Root = root;
+            boundKeys = GameKeys.Version;
 
             foodValue = root.Q<Label>("food-value"); foodRate = root.Q<Label>("food-rate");
             woodValue = root.Q<Label>("wood-value"); woodRate = root.Q<Label>("wood-rate");
@@ -299,7 +301,7 @@ namespace AgeOfVillages.View
             if (noFood) starving.EnableInClassList("flash-on", (int)(ViewClock.Time * 2.5f) % 2 == 0);
         }
 
-        // "feeds N": the people the town's food buildings feed as staffed now. Growth needs only food in stock, so the
+        // The people the town's food buildings feed as staffed now. Growth needs only food in stock, so the
         // town grows until the farms just feed it and the stock hovers at 0, too little to pay any wave; red marks
         // housing that allows more people than that. Hidden when people eat nothing.
         void ShowFeeds(Match m, PlayerState p)
@@ -311,7 +313,7 @@ namespace AgeOfVillages.View
             bool bad = feeds >= 0 && p.PopulationCap > feeds;
             if (feeds == shownFeeds && bad == shownFeedsBad) return;
             feedsValue.EnableInClassList("hidden", feeds < 0);
-            if (feeds >= 0) feedsValue.text = "feeds " + feeds;
+            if (feeds >= 0) feedsValue.text = HudArt.Sign(bad ? -1 : 0) + feeds;
             feedsValue.EnableInClassList("bad", bad);
             shownFeeds = feeds; shownFeedsBad = bad;
         }
@@ -478,7 +480,7 @@ namespace AgeOfVillages.View
 
         void LateUpdate()
         {
-            if (Root == null) Bind();
+            if (Root == null || (boundKeys != GameKeys.Version && !runner.MenuUp)) Bind(); // a key changed: its letter stands on buttons
             if (Root == null) return;
             var m = runner.Match;
             if (m == null) return;
@@ -525,23 +527,25 @@ namespace AgeOfVillages.View
                 shownPlacementVersion = Placement.Version;
             }
 
-            reasonLabel.EnableInClassList("note", placing && Placement.Result == PlacementResult.Ok);
-            reasonLabel.EnableInClassList("hidden", !placing || (Placement.Result == PlacementResult.Ok && string.IsNullOrEmpty(Placement.Note)));
-            if (!placing)
-            {
-                for (int i = 0; i < synergyLabels.Count; i++) synergyLabels[i].EnableInClassList("hidden", true);
-                return;
-            }
-
-            if (Placement.Result != PlacementResult.Ok || !string.IsNullOrEmpty(Placement.Note))
+            // After the last one the town can have, why there is no next one stays at the pointer for a moment.
+            bool words = reasonLabel.text.Length > 0 && (placing || (Placement != null && Time.unscaledTime - Placement.EndedTime < EndedSeconds));
+            reasonLabel.EnableInClassList("note", !placing || Placement.Result == PlacementResult.Ok || Placement.JustPlaced);
+            reasonLabel.EnableInClassList("hidden", !words);
+            if (words)
             {
                 var p = Placement.Pointer;
                 var at = RuntimePanelUtils.ScreenToPanel(Root.panel, new Vector2(p.x, Screen.height - p.y));
                 // In full: its middle keeps half its width from the screen's sides, and some for the jump of a refused click.
                 float half = reasonLabel.layout.width * 0.6f;
                 reasonLabel.style.left = Mathf.Clamp(at.x, half, worldLabels.layout.width - half);
-                reasonLabel.style.top = at.y + 28f;
+                var land = Root.Q("land-hover"); // a camp's own card is at the pointer already: under it
+                reasonLabel.style.top = at.y + (land != null && !land.ClassListContains("hidden") ? 20f + land.layout.height : 28f);
                 reasonLabel.EnableInClassList("refused", Time.unscaledTime - Placement.RefusedAt < 0.3f);
+            }
+            if (!placing)
+            {
+                for (int i = 0; i < synergyLabels.Count; i++) synergyLabels[i].EnableInClassList("hidden", true);
+                return;
             }
 
             var views = buildingViews;
@@ -560,12 +564,25 @@ namespace AgeOfVillages.View
             }
         }
 
+        const float EndedSeconds = 2.5f;
+
+        // The words at the pointer: what is wrong or good about the spot, and once one was placed how to put the next one away.
+        string PointerWords(Match m)
+        {
+            if (Placement == null) return "";
+            if (!Placement.Active)
+                return Placement.EndedDef < 0 ? "" : ReasonText(m, Placement.Ended, Placement.EndedDef)
+                    + (Placement.Ended == PlacementResult.CannotAfford ? " for another " + m.Defs.buildings[Placement.EndedDef].name : "");
+            string words = Placement.JustPlaced ? "" : Placement.Result != PlacementResult.Ok ? ReasonText(m, Placement.Result, Placement.Def) : Placement.Note;
+            if (!Placement.Kept) return words;
+            return words + (words.Length > 0 ? "\n" : "") + "Another " + m.Defs.buildings[Placement.Def].name + " in hand. Right-click puts it away";
+        }
+
         void RebuildPlacementText(Match m)
         {
             for (int i = 0; i < synergyLabels.Count; i++) { synergyLabels[i].AddToClassList("unused"); synergyLabels[i].AddToClassList("hidden"); }
-            if (Placement == null || !Placement.Active) return;
-            if (Placement.Result != PlacementResult.Ok) reasonLabel.text = ReasonText(m, Placement.Result, Placement.Def);
-            else if (!string.IsNullOrEmpty(Placement.Note)) reasonLabel.text = Placement.Note; // town-wall round D: "Camp 2 of 3"
+            reasonLabel.text = PointerWords(m);
+            if (Placement == null || !Placement.Active || Placement.JustPlaced) return;
 
             var preview = Placement.Preview;
             int used = 0;
@@ -577,6 +594,11 @@ namespace AgeOfVillages.View
             }
             if (Placement.Result != PlacementResult.Ok) return;
             foreach (var l in Placement.Links) ShowSynergy(used++, l.A != 0 ? l.A : l.B, StreamNeighbours.Pairs(m.Defs)[l.Pair].name, true); // over each friend, the pair's name
+            foreach (var b in Placement.GridLinks) // Ancient Elves: over each soldier building that links here, the sparks it gains
+            {
+                int more = StreamAncients.Gain(m.State, m.Defs, b);
+                if (more > 0) ShowSynergy(used++, b.Id, "+" + NeighbourText.Sparks(more), true);
+            }
         }
 
         void ShowSynergy(int index, int building, string words, bool good)

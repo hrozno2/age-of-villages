@@ -26,6 +26,8 @@ namespace AgeOfVillages.Sim
         public int towerDamagePercent;
         /// <summary>However many attack, a trail tower stands at least this many ticks from full health, a Town Hall this many.</summary>
         public int towerFallTicks, hallFallTicks;
+        /// <summary>Each High noon step lets them fall this many percent faster, but never sooner than these.</summary>
+        public int noonFallPercent, towerFallLeast, hallFallLeast;
         /// <summary>From this tick nobody repairs a trail tower, so what an attack takes stays taken and the match ends.</summary>
         public int repairUntilTick;
         public int startPopulation, startWood, hallHousing;
@@ -33,8 +35,6 @@ namespace AgeOfVillages.Sim
         public int trainFirstTicks, trainEveryTicks, eventFirstTicks, eventEveryTicks;
         /// <summary>The computer picks its play style no sooner.</summary>
         public int botStyleTicks;
-        /// <summary>The easy computer builds no soldier building, buys no Town Hall level and researches nothing before this tick.</summary>
-        public int easyFromTicks;
         /// <summary>Hero levels, and by hall tier its price and the tick from which the computer saves for it.</summary>
         public List<int> heroLevelXp, hallWood, hallGold, botSaveTierTicks;
 
@@ -54,8 +54,6 @@ namespace AgeOfVillages.Sim
             foreach (var b in d.buildings) b.towerDamage = b.towerDamage * p.towerDamagePercent / 100;
             foreach (var e in d.mapEvents.events) { e.firstTicks = p.eventFirstTicks; e.intervalTicks = p.eventEveryTicks; }
             d.gather.botSaveTierTicks = p.botSaveTierTicks;
-            var easy = BotLevels.Get(d, BotLevels.Easy);
-            if (easy != null) { easy.soldiersFromTicks = p.easyFromTicks; easy.lateTech = true; }
             for (int i = 0; i < d.tech.hallTiers.Count; i++) { d.tech.hallTiers[i].costWood = p.hallWood[i]; d.tech.hallTiers[i].costGold = p.hallGold[i]; }
         }
 
@@ -105,7 +103,7 @@ namespace AgeOfVillages.Sim
         }
 
         /// <summary>The safety net: in the opening a hero turns back at the middle, whatever took it there.</summary>
-        internal static void Hold(MatchState s, GameDefs d, Unit u, Vec2i was)
+        public static void Hold(MatchState s, GameDefs d, Unit u, Vec2i was)
         {
             if (!u.IsHero || u.Hp <= 0 || !Opening(s, d) || !Beyond(s, d, u.Owner, u.Pos)) return;
             if (Past(s, d, u.Owner, u.Pos) > Past(s, d, u.Owner, was)) u.Pos = was;
@@ -130,10 +128,19 @@ namespace AgeOfVillages.Sim
             if (tier <= 0 || damage <= 0 || !On(s, d)) return damage;
             var p = d.houseRules.stream.pace;
             if (b.FallSecond != s.Tick / 10) { b.FallSecond = s.Tick / 10; b.FallTaken = 0; }
-            int most = (int)(TownTech.MaxHp(s, d, b) * 10L / (tier >= 3 ? p.hallFallTicks : p.towerFallTicks));
+            int most = (int)(TownTech.MaxHp(s, d, b) * 10L / FallTicks(s, d, tier));
             damage = Math.Min(damage, Math.Max(0, most - b.FallTaken));
             b.FallTaken += damage;
             return damage;
+        }
+
+        /// <summary>The shortest time in which a trail tower or hall (tier 3) can fall from full health now.</summary>
+        public static int FallTicks(MatchState s, GameDefs d, int tier)
+        {
+            var p = d.houseRules.stream.pace;
+            int ticks = tier >= 3 ? p.hallFallTicks : p.towerFallTicks, least = tier >= 3 ? p.hallFallLeast : p.towerFallLeast;
+            for (int i = LaneSystem.HighNoonSteps(s, d); i > 0 && ticks > least; i--) ticks = ticks * 100 / (100 + p.noonFallPercent);
+            return Math.Max(least, ticks);
         }
 
         /// <summary>Whether this point is past the middle, seen from the player's town.</summary>
@@ -164,9 +171,9 @@ namespace AgeOfVillages.Sim
         internal static void Validate(GameDefs d, List<string> errors)
         {
             var p = d.houseRules.stream.pace;
-            if (p == null || p.everyTicks == 0) return;
-            int tiers = d.tech.hallTiers.Count;
-            if (p.openingTicks < 0 || p.roundStopTicks < 1 || p.roundReadyTicks < 0 || p.everyTicks < 1 || p.perBuilding < 1 || p.kindPercent < 1 || p.structurePercent < 1 || p.noonStepTicks < 1 || p.noonTicks <= p.openingTicks || p.sundownTicks <= p.noonTicks || p.hallDamagePercent < 1 || p.startPopulation < 1 || p.hallHousing < p.startPopulation || p.towerDamagePercent < 1 || p.leadPercent < 0 || p.towerFallTicks < 10 || p.hallFallTicks < 10 || p.allTicks < 1 || p.allWaitTicks < p.allTicks || p.trainEveryTicks < 1 || p.eventEveryTicks < 1
+            int tiers = d.tech == null || d.tech.hallTiers == null ? 0 : d.tech.hallTiers.Count;
+            if (p == null || p.everyTicks == 0 || tiers == 0) return; // without a hall tier the tech block says so itself
+            if (p.openingTicks < 0 || p.roundStopTicks < 1 || p.roundReadyTicks < 0 || p.everyTicks < 1 || p.perBuilding < 1 || p.kindPercent < 1 || p.structurePercent < 1 || p.noonStepTicks < 1 || p.noonTicks <= p.openingTicks || p.sundownTicks <= p.noonTicks || p.hallDamagePercent < 1 || p.startPopulation < 1 || p.hallHousing < p.startPopulation || p.towerDamagePercent < 1 || p.leadPercent < 0 || p.towerFallLeast < 10 || p.hallFallLeast < 10 || p.towerFallTicks < p.towerFallLeast || p.hallFallTicks < p.hallFallLeast || p.noonFallPercent < 0 || p.allTicks < 1 || p.allWaitTicks < p.allTicks || p.trainEveryTicks < 1 || p.eventEveryTicks < 1
                 || p.heroLevelXp == null || p.heroLevelXp.Count != d.rules.heroLevelXp.Count || p.hallWood == null || p.hallWood.Count != tiers || p.hallGold == null || p.hallGold.Count != tiers || p.botSaveTierTicks == null)
                 errors.Add("houseRules.stream.pace: opening before High noon before Sundown, every number at least 1, a hero xp for every level and a price for every hall tier");
         }
