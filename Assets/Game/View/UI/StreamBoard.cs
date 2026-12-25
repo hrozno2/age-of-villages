@@ -498,7 +498,7 @@ namespace AgeOfVillages.View
         void FillHall(MatchState s, GameDefs d, int me, Card card, bool blocked)
         {
             int tier = TownTech.HallTier(s, me);
-            PanelKit.Set(card.Level, tier > 1 ? TownTech.TierName(d, tier) : "");
+            PanelKit.Set(card.Level, "Lv " + tier);
             if (tier >= TownTech.MaxTier(d)) { card.LevelUp.Show("Top level", new TechPrice(), false, false, false); return; }
             var e = TownTech.Entry(s, card.Ids[0]);
             if (e != null && e.Job == TechJob.Tier) { card.LevelUp.Show(TownTech.TierName(d, tier + 1) + ": " + Percent(e) + "%", new TechPrice(), false, false, false); return; }

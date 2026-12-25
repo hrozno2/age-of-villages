@@ -33,14 +33,12 @@ namespace AgeOfVillages.View
             if (old != null) old.RemoveFromHierarchy();
             button = null;
             shown = false;
-            var tools = root.Q(MatchScreen.ToolsName);
-            if (tools == null || placement == null || !CoreScreen.On(runner)) return;
-            button = new Button(() => { if (!placement.InputBlocked) placement.SetDemolishing(!placement.Demolishing); }) { name = ButtonName, focusable = false };
-            button.ClearClassList();
-            button.AddToClassList("tool-button");
-            HudArt.Text("Demolish", "tool-button__word", button);
+            var board = root.Q("board-open");
+            if (board == null || placement == null || !CoreScreen.On(runner)) return;
+            button = StreamControls.Small(board.parent, ButtonName, "Demolish", () => { if (!placement.InputBlocked) placement.SetDemolishing(!placement.Demolishing); });
+            button.AddToClassList("core-trails__board");
+            button.PlaceBehind(board);
             HoverCard.Attach(button, () => new CardInfo { Title = "Demolish", Icon = "down", Hint = "Press it, then click the building that shall go. Hold Shift for several." });
-            tools.Add(button);
             hint = HudArt.Text("", "demolish-hint", root.Q("hud") ?? root, HintName);
             hint.style.display = DisplayStyle.None;
         }

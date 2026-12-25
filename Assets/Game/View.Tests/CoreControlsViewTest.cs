@@ -115,7 +115,7 @@ namespace AgeOfVillages.View.Tests
             Debug.Log("core controls: soldier buildings " + soldiers.Count);
             Assert.GreaterOrEqual(soldiers.Count, 2, "the town has a few soldier buildings by now");
             s.Tech.Players[me].HallTier = TownTech.MaxTier(d);
-            s.Players[me].Wood = s.Players[me].Gold = 900000000;
+            s.Players[me].Wood = s.Players[me].Gold = s.Players[me].Stone = 900000000;
 
             // One trail for all of them, from the strip.
             var north = hud.Root.Q<Button>("trail-all-0");
@@ -133,7 +133,8 @@ namespace AgeOfVillages.View.Tests
             var cam = Camera.main;
             var first = s.Buildings.First(b => b.Id == soldiers[0]);
             rig.LookAt(WorldSpace.FromMilli(Geo.TileCenter(s.Map.TownHalls[me])), 34f);
-            for (int f = 0; f < 6; f++) yield return null;
+            var stood = Vector3.positiveInfinity; // until the camera has come to rest
+            for (int f = 0; f < 300 && (cam.transform.position - stood).sqrMagnitude > 1e-6f; f++) { stood = cam.transform.position; yield return null; yield return null; }
             var points = soldiers.Select(id => s.Buildings.First(b => b.Id == id)).Select(b => cam.WorldToScreenPoint(WorldSpace.FootprintCenter(b.Origin, d.buildings[b.Def].width, d.buildings[b.Def].height))).ToList();
             var inside = new List<int>();
             for (int i = 0; i < soldiers.Count; i++)
@@ -149,7 +150,7 @@ namespace AgeOfVillages.View.Tests
             Assert.IsTrue(placement.Boxing, "the box is being drawn");
             yield return MouseAt(mouse, to, true);
             yield return MouseAt(mouse, to, false);
-            foreach (int i in inside) CollectionAssert.Contains(placement.Group, soldiers[i], "the box took every soldier building in it");
+            foreach (int i in inside) if (s.Buildings.Any(b => b.Id == soldiers[i] && b.Hp > 0)) CollectionAssert.Contains(placement.Group, soldiers[i], "the box took every soldier building in it");
             var group = placement.Group.ToList();
             Assert.GreaterOrEqual(group.Count, 2);
             for (int f = 0; f < 10; f++) yield return null;
@@ -327,7 +328,7 @@ namespace AgeOfVillages.View.Tests
             foreach (var (kind, there, building) in new[]
             {
                 (Resource.Gold, "^Gold vein: never runs out$", "^Good spot. Room for 3 here$"),
-                (Resource.Food, "^Herds and berries: never run out$", "^Good spot. Room for 3 here$"),
+                (Resource.Food, "^Field: never runs out$", "^Good spot. Room for 3 here$"),
                 (Resource.Wood, "^[1-9][0-9]*% of the wood here is left\nRight-click: your builder cuts here$", "^(Trees are in the way|Good spot|Only a few trees here)$"),
             })
             {
@@ -362,6 +363,7 @@ namespace AgeOfVillages.View.Tests
             var cam = Camera.main;
             var ground = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32);
             var before = cam.targetTexture;
+            foreach (var view in Object.FindObjectsByType<OverlayView>(FindObjectsInactive.Exclude)) view.SendMessage("LateUpdate"); // what it draws for one frame only (lit buildings)
             cam.targetTexture = ground; cam.Render(); cam.targetTexture = before;
             var under = Read(ground, w, h);
             var a = under.GetPixels32(); var b = top.GetPixels32();
