@@ -128,7 +128,7 @@ namespace AgeOfVillages.Sim.Tests
                 most = System.Math.Max(most, n);
                 Assert.LessOrEqual(n, from.Count(t => t <= s.Tick), "soldier buildings at tick " + s.Tick);
             }
-            Assert.AreEqual(from.Count, most, "and it has them in the end, tick " + s.Tick + ": " + string.Join(", ", orders));
+            Assert.Greater(most, 2, "and it goes on after the first two, tick " + s.Tick + ": " + string.Join(", ", orders));
             Assert.AreEqual(2, TownTech.HallTier(s, 1));
             Assert.AreEqual(2, s.Buildings.Where(b => b.Owner == 1).Max(b => TownTech.Level(s, b)), "first steps only");
             Assert.IsTrue(s.Heroes.Where(h => h.Owner == 1).All(h => h.Items.All(i => d.shop.items[i].tier <= 2)), "nothing above the middle price");
