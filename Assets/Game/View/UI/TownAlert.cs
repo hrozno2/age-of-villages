@@ -69,7 +69,9 @@ namespace AgeOfVillages.View
                 if (a.Fell && !tower) continue;
                 if (!ours && !tower && !Sim.Placement.InZone(s, m.Defs, owner, a.Origin)) continue;
                 if (!ours && !(a.Fell && trail) && !FogOfWar.SeesAny(a.Origin, def.width, def.height)) continue;
-                minimap.Alert(WorldSpace.FootprintCenter(a.Origin, def.width, def.height), ours, a.Fell);
+                var alarm = a.Fell ? Minimap.Alarm.Fell : !ours ? Minimap.Alarm.Theirs
+                    : def.id == Sim.Placement.TownHallId ? Minimap.Alarm.MyHall : trail ? Minimap.Alarm.MyTower : Minimap.Alarm.MyBuilding;
+                minimap.Alert(WorldSpace.FootprintCenter(a.Origin, def.width, def.height), ours, alarm);
             }
         }
 

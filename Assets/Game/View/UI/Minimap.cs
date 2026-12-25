@@ -21,7 +21,7 @@ namespace AgeOfVillages.View
     /// side's hero heads are the last glyphs drawn (over the enemy's heads, the towers, the camps and the pins) and a
     /// little larger, and a hero of yours that is down stays on the map, dimmed, where it fell. Under the glyphs lie the
     /// big marks of an attack (<see cref="Alert"/>, fed by <see cref="TownAlert"/>): a red disc round what is ours, a
-    /// gold diamond round what is theirs, larger for a tower that falls; its place stays broken.
+    /// gold diamond round what is theirs, larger for our Town Hall and for a tower that falls; its place stays broken.
     /// </summary>
     public sealed class Minimap
     {
@@ -82,12 +82,13 @@ namespace AgeOfVillages.View
         public const int MaxAlerts = 4;
         /// <summary>How long a mark stays after the last word of an attack, and after a fall.</summary>
         public const float AlertSeconds = 5f, FellSeconds = 8f;
-        const float AlertPulseSeconds = 1.2f, AlertSide = 38f, FellSide = 56f;
+        const float AlertPulseSeconds = 1.2f, AlertSide = 38f, HallSide = 48f, FellSide = 56f;
         readonly VisualElement[] alertMarks = new VisualElement[MaxAlerts];
         readonly Vector3[] alertAt = new Vector3[MaxAlerts];
         readonly float[] alertEnd = new float[MaxAlerts];
-        // What each mark tells, the most important highest: 0 no mark, 1 theirs attacked, 2 ours attacked, 3 a tower fell.
-        readonly int[] alertRank = new int[MaxAlerts];
+        /// <summary>What a mark tells, the most important last.</summary>
+        public enum Alarm { None, Theirs, MyBuilding, MyTower, Fell, MyHall }
+        readonly Alarm[] alertRank = new Alarm[MaxAlerts];
 
         /// <summary>Alt+click on the map: the ground point, for a team call there.</summary>
         public event System.Action<Vector3> AltClicked;
@@ -183,17 +184,23 @@ namespace AgeOfVillages.View
         }
 
         /// <summary>
-        /// A building of ours or theirs is attacked there, or a tower has just fallen. One place has one mark, the most
-        /// important; with every mark in use a less important one gives way, else nothing new shows.
+        /// A building of ours or theirs is attacked there, or a tower has just fallen. One place (half a mark) has one mark,
+        /// the most important; with every mark in use a less important one gives way, else nothing new shows.
         /// </summary>
-        public void Alert(Vector3 world, bool ours, bool fell)
+        public void Alert(Vector3 world, bool ours, Alarm rank)
         {
             float size = map.contentRect.width;
             if (float.IsNaN(size) || size <= 0f) return;
-            int rank = fell ? 3 : ours ? 2 : 1, slot = -1;
+            int slot = -1;
+            float nearest = AlertSide * 0.5f;
             var at = ToMinimap(world);
-            for (int i = 0; i < MaxAlerts && slot < 0; i++)
-                if (alertRank[i] > 0 && (ToMinimap(alertAt[i]) - at).magnitude < AlertSide) slot = i;
+            for (int i = 0; i < MaxAlerts; i++)
+            {
+                float apart = (ToMinimap(alertAt[i]) - at).magnitude;
+                if (alertRank[i] == Alarm.None || apart >= nearest) continue;
+                nearest = apart;
+                slot = i;
+            }
             if (slot < 0)
             {
                 slot = 0;
@@ -201,16 +208,18 @@ namespace AgeOfVillages.View
                 if (alertRank[slot] >= rank) return;
             }
             if (rank < alertRank[slot]) return;
-            alertEnd[slot] = ViewClock.Time + (fell ? FellSeconds : AlertSeconds);
-            if (rank == alertRank[slot] && !fell) return; // it goes on
+            alertEnd[slot] = ViewClock.Time + (rank == Alarm.Fell ? FellSeconds : AlertSeconds);
+            if (rank == alertRank[slot] && rank != Alarm.Fell) return; // it goes on
             alertRank[slot] = rank;
             alertAt[slot] = world;
             alertMarks[slot].EnableInClassList("theirs", !ours);
             alertMarks[slot].RemoveFromClassList("hidden");
-            Put(alertMarks[slot], at, fell ? FellSide : AlertSide);
-            for (int r = 1; r <= 3; r++)
+            Put(alertMarks[slot], at, SideOf(rank));
+            for (var r = Alarm.Theirs; r <= Alarm.MyHall; r++)
                 for (int i = 0; i < MaxAlerts; i++) if (alertRank[i] == r) alertMarks[i].BringToFront();
         }
+
+        static float SideOf(Alarm rank) { return rank == Alarm.Fell ? FellSide : rank == Alarm.MyHall ? HallSide : AlertSide; }
 
         // Per frame: the ring goes out from each mark. Scale and opacity only (no layout, nothing allocated).
         void PulseAlerts()
@@ -218,10 +227,10 @@ namespace AgeOfVillages.View
             float f = Mathf.Repeat(ViewClock.Time, AlertPulseSeconds) / AlertPulseSeconds, k = 1f + f * 0.9f;
             for (int i = 0; i < MaxAlerts; i++)
             {
-                if (alertRank[i] == 0) continue;
+                if (alertRank[i] == Alarm.None) continue;
                 if (ViewClock.Time > alertEnd[i])
                 {
-                    alertRank[i] = 0;
+                    alertRank[i] = Alarm.None;
                     alertMarks[i].AddToClassList("hidden");
                     continue;
                 }
@@ -916,7 +925,7 @@ namespace AgeOfVillages.View
 
             // Attack marks follow the map's size.
             for (int i = 0; i < MaxAlerts; i++)
-                if (alertRank[i] > 0) Put(alertMarks[i], ToMinimap(alertAt[i]), alertRank[i] == 3 ? FellSide : AlertSide);
+                if (alertRank[i] != Alarm.None) Put(alertMarks[i], ToMinimap(alertAt[i]), SideOf(alertRank[i]));
         }
 
         // ---------------- Own heads, each in view ----------------
