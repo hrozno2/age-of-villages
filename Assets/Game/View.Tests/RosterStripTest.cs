@@ -78,7 +78,7 @@ namespace AgeOfVillages.View.Tests
             runner.Layout = MapLayout.OneLane; runner.Restart();
             yield return SimWait.Ticks(runner);
             Assert.AreEqual(1, root.Q("roster-strip").childCount);
-            StringAssert.StartsWith("Lane, level 1", Strip().FaceCard(0).Effects[0]);
+            StringAssert.StartsWith("Trail, level 1", Strip().FaceCard(0).Effects[0]);
             Assert.AreEqual("Push", root.Q<Button>("hero-focus-push").text);
             LogAssert.NoUnexpectedReceived();
         }
