@@ -69,6 +69,8 @@ namespace AgeOfVillages.Sim
         public int heroGoldHomePercent;
         /// <summary>Gold the town keeps for its buildings: the shop starts an item only with this much left over (0: the shop's own).</summary>
         public int itemReserveGold;
+        /// <summary>Ticks one finished item waits before its hero comes home for it.</summary>
+        public int itemWaitTicks;
         [NonSerialized] internal bool boosted, ownItems;
         public List<int> townRadius;
         /// <summary>The bot's build order in this mode.</summary>

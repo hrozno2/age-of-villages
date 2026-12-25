@@ -32,6 +32,19 @@ namespace AgeOfVillages.Sim.Tests
             return s;
         }
 
+        // The shop makes a hero's next item only after the last was handed over, so a hero does not leave one lying for long.
+        [Test]
+        public void AHeroComesHomeForOneItemAfterHalfAMinute()
+        {
+            var m = Open(0).Match;
+            var h = m.State.Heroes.First(x => x.Owner == 0);
+            var sp = ShopSystem.Of(m.State, 0);
+            sp.Shelf.Add(Item(m, "trailknife")); sp.ShelfIdle.Add(0); sp.ShelfFor.Add(h.Slot); sp.ShelfAt.Add(m.State.Tick - 299);
+            Assert.IsFalse(ShopSystem.WantsTrip(m.State, m.Defs, h), "not at once");
+            sp.ShelfAt[0]--;
+            Assert.IsTrue(ShopSystem.WantsTrip(m.State, m.Defs, h));
+        }
+
         // ---------------- The shut shop ----------------
 
         [Test]
