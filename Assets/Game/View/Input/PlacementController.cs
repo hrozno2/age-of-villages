@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using AgeOfVillages.Sim;
 using UnityEngine;
@@ -584,28 +585,39 @@ namespace AgeOfVillages.View
             return r;
         }
 
-        // The strips by the trails where a Grove may stand: every tile it would cover on a spot the rules allow.
-        void GroveGround(Match m, BuildingDef bd)
+        // The strips by the trails where a Grove may stand: every tile it would cover on a spot the rules allow. The whole
+        // map takes too long for one frame, so it is asked for 3 ms a frame and shown when it is done.
+        IEnumerator GroveGround(Match m, BuildingDef bd)
         {
+            const double Slice = 0.003;
+            int grove = def;
             var tiles = new HashSet<TilePos>();
+            double until = Time.realtimeSinceStartupAsDouble + Slice;
             for (int y = 0; y < m.State.Map.Height; y++)
+            {
                 for (int x = 0; x < m.State.Map.Width; x++)
                 {
                     var at = new TilePos(x, y);
-                    if (StreamElves.CheckPlace(m.State, m.Defs, runner.HumanPlayer, def, at) != PlacementResult.Ok) continue; // the quick look first
-                    var r = Placement.Validate(m.State, m.Defs, runner.HumanPlayer, def, at);
+                    if (StreamElves.CheckPlace(m.State, m.Defs, runner.HumanPlayer, grove, at) != PlacementResult.Ok) continue; // the quick look first
+                    var r = Placement.Validate(m.State, m.Defs, runner.HumanPlayer, grove, at);
                     if (r != PlacementResult.Ok && r != PlacementResult.CannotAfford) continue;
                     for (int j = 0; j < bd.height; j++) for (int i = 0; i < bd.width; i++) tiles.Add(new TilePos(x + i, y + j));
                 }
+                if (Time.realtimeSinceStartupAsDouble < until) continue;
+                yield return null;
+                if (def != grove) yield break; // put away meanwhile
+                until = Time.realtimeSinceStartupAsDouble + Slice;
+            }
             var fill = (Color32)new Color(Palette.NeededGround.r, Palette.NeededGround.g, Palette.NeededGround.b, 0.3f);
+            ground.Begin();
             foreach (var t in tiles) ground.Quad(new Vector3(t.X, 0.045f, t.Y), new Vector3(t.X, 0.045f, t.Y + 1), new Vector3(t.X + 1, 0.045f, t.Y + 1), new Vector3(t.X + 1, 0.045f, t.Y), fill);
+            ground.End();
         }
 
         // Tints every tile of the needed terrain inside the human's build zone.
         void HighlightNeededGround(Match m, BuildingDef bd)
         {
             ground.Begin();
-            if (StreamElves.IsGrove(m.Defs, def)) GroveGround(m, bd);
             if (!string.IsNullOrEmpty(bd.requiresTerrain) && System.Enum.TryParse(bd.requiresTerrain, out Sim.Terrain needed))
             {
                 var s = m.State;
@@ -627,6 +639,7 @@ namespace AgeOfVillages.View
                     }
             }
             ground.End();
+            if (StreamElves.IsGrove(m.Defs, def)) StartCoroutine(GroveGround(m, bd));
         }
 
         GameObject suggestion;

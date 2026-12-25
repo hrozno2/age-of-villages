@@ -155,6 +155,7 @@ namespace AgeOfVillages.View.Tests
             rig.LookAt(new Vector3(trail.X, 0f, trail.Y), 26f);
             yield return Frames(40);
             yield return Place("grove", Nearest(trail, t => Placement.Validate(s, d, me, grove, t) == PlacementResult.Ok));
+            yield return Frames(30); // the ground where it may stand is worked out over a few frames
             yield return Shot("elf-grove");
             Assert.IsTrue(runner.GetComponent<OverlayView>().RangeRingShown);
             StringAssert.Contains("heal inside the ring", placement.Note);
