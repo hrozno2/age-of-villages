@@ -75,7 +75,7 @@ namespace AgeOfVillages.View
                     if (attacked && t.FollowId == 0 && InTown(s, d, h.Owner, t.WalkTo)) return Guards;
                     if (t.BlockedBy != 0)
                     {
-                        var soldier = WaveTimer.FindUnit(s, t.FollowId);
+                        var soldier = WaveForecast.FindUnit(s, t.FollowId);
                         if (soldier != null && (soldier.IsHero || soldier.Hp <= 0)) soldier = null;
                         var to = soldier != null ? soldier.Pos : t.WalkTo;
                         bool near = Geo.DistSq(u.Pos, to) <= 9L * Geo.Tile * Geo.Tile;
