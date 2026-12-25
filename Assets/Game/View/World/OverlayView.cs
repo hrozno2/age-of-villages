@@ -139,8 +139,9 @@ namespace AgeOfVillages.View
         // The core game: the ground outside the town goes dark while placing, in strips along the rows.
         void DarkenOutside(Match m, int player, int x0, int x1, int y0, int y1)
         {
-            var map = m.State.Map;
-            Dark(0, 0, map.Width, y0); Dark(0, y1, map.Width, map.Height); Dark(0, y0, x0, y1); Dark(x1, y0, map.Width, y1);
+            const int Rim = 20; // the ground beyond the map's edge too
+            int w = m.State.Map.Width + Rim, h = m.State.Map.Height + Rim;
+            Dark(-Rim, -Rim, w, y0); Dark(-Rim, y1, w, h); Dark(-Rim, y0, x0, y1); Dark(x1, y0, w, y1);
             for (int ty = y0; ty < y1; ty++)
                 for (int tx = x0; tx < x1; tx++)
                 {
@@ -153,7 +154,7 @@ namespace AgeOfVillages.View
         void Dark(int x0, int y0, int x1, int y1)
         {
             const float y = 0.03f;
-            if (x1 > x0 && y1 > y0) shade.Quad(new Vector3(x0, y, y0), new Vector3(x0, y, y1), new Vector3(x1, y, y1), new Vector3(x1, y, y0), new Color32(0, 0, 0, 110));
+            if (x1 > x0 && y1 > y0) shade.Quad(new Vector3(x0, y, y0), new Vector3(x0, y, y1), new Vector3(x1, y, y1), new Vector3(x1, y, y0), new Color32(0, 0, 0, 140));
         }
 
         // One dash per tile edge, so the boundary reads as a surveyor's dashed line.
