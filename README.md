@@ -4,16 +4,22 @@
 
 **Build the town, back the posse.**
 
-A Wild West strategy game, half town builder, half MOBA. You run a frontier town: camps, mines, saloons, a shop that
-makes guns for heroes. Your soldiers march out of the gate and down the trails by themselves. Five heroes ride along,
-and they take orders from nobody, you included. Whether they come home depends on what you built. The first Town Hall
-to fall loses.
+A Wild West strategy game, half town builder, half MOBA. This West also has orcs, elves and hags, and they all build
+saloons.
+
+You run a frontier town: camps, mines, a shop that makes guns for heroes. Your soldiers march out of the gate and
+down the trails by themselves. Five heroes ride along, and they take orders from nobody, you included. So you build them
+a better gun, send it out with a carrier and hope nobody shoots the carrier. The first Town Hall to fall loses.
+
+You play against the computer, through a campaign of 32 regions, or with and against up to three friends on the same
+network. Most matches are over in about 20 minutes.
 
 **[Download it for Mac, Windows or Linux](https://github.com/hrozno2/age-of-villages/releases/latest)**, unzip it and run
-it. There is no account and there are no ads. The game keeps itself up to date and sends nothing home.
+it. The first time, a Mac blocks it like any stranger, and Windows may too; [here is what to press](#good-to-know). It is
+free, there is no account and there are no ads, and it sends nothing home.
 
-*This page shows version 0.5.0, which is nearly ready. Until it is out, the download is 0.4.0, an earlier and plainer cut
-of the same game.*
+*This page shows version 0.5.0, which is nearly ready. Today you get 0.4.0, an earlier and plainer cut of the same game.
+When 0.5.0 is out, your game fetches it by itself.*
 
 ![Two armies meet at a trail tower](docs/screenshots/battle.jpg)
 
@@ -21,91 +27,95 @@ of the same game.*
 
 | Clock | What happens |
 |---|---|
-| 0:00 | You pick a play style and put down the first buildings. Your heroes have already left. |
-| 5:00 | The Tombstone Flyer rises. Bring it down, and its feather makes the strongest brew in the shop. |
+| 0:00 | You pick a play style. Your heroes have already left. |
+| until 5:00 | You place camps, mines and houses, raise the first building that trains soldiers, choose their trail and save up for the first gun. |
+| 5:00 | A winged monster rises, the Tombstone Flyer. Whoever brings it down gets its feather, for the strongest brew in the shop. |
 | 8:00 | High Noon. From here on soldiers grow stronger and walls weaker, so nobody can sit behind a gate forever. |
-| 15:00 | The Red Ghost may ride. Whoever beats it can make the Ghost's Saddle, and there is only one in a match. |
-| about 20:00 | Most matches are decided. |
-| 40:00 | Sundown. If both halls still stand, the town with more left standing wins. |
+| 15:00 | The Red Ghost rides, as soon as the Flyer is out of its way: a giant red camel with a dead rider tied to its back. Left alone, it charges the town that is ahead. Whoever beats it can make the Ghost's Saddle, the only one in the match. |
+| 40:00 | Sundown. If both halls still stand, the side whose trail towers and Town Hall have more health left wins. |
 
-![A great monster against the posse](docs/screenshots/monster.jpg)
+![The match screen](docs/screenshots/match.jpg)
 
 ## What you do
 
-- **Lay out a town that works together.** A house next to a saloon fills twice as fast. Riders from a stable next to the
-  smithy hit 40% harder. A gunslinger from the shooting range climbs the tower beside it and shoots along. There are 13
-  pairs like that, and you see them while you place a building.
-- **Point the soldiers.** There are 17 kinds, from deputies and gunslingers to Gatling wagons, airships and a tamed
-  grizzly. They walk by themselves; you choose the trail.
-- **Arm the heroes.** The Hero Shop makes 36 items, among them the Buffalo Gun, the Undertaker's Flask and a Pine Box for
-  the day a hero should have died. A carrier brings them to the front. If somebody shoots the carrier, the goods are gone.
-- **Take the land outside.** Beat a trail tower and the wood, gold and food beside it are yours, for as long as you can
-  hold them.
-- **Try a stranger plan.** Pick Big Guns, build the railroad station and have a train drop 16 soldiers at the front.
+- **Lay out a town that works together.** A house next to a saloon fills twice as fast. A gunslinger from the shooting
+  range climbs the tower beside it, which then hits 50% harder. There are 17 pairs like that, five of them for one people
+  only, and you see them while you place a building.
+- **Point the soldiers.** They come in 17 kinds too, from deputies and gunslingers to Gatling wagons, airships and a tamed
+  grizzly. Your play style decides which of them you get. They walk by themselves; you choose the trail.
+- **Arm the heroes.** There are 36 items, and your play style decides which of the big ones your Hero Shop makes: the
+  Buffalo Gun, the Undertaker's Flask, or a Pine Box for the day a hero should have died.
+- **Take the land outside.** A mine far from home brings up to twice the gold a load, if the hauler makes it back. Break a
+  trail tower and your soldiers for that trail start farther forward.
+- **Play dirty.** Have a train drop 16 soldiers at the front. Lock up an enemy hero who falls in your town: the jail keeps
+  them twice as long as usual, unless friends break in. Or stay honest and build a monastery: every relic your heroes bring
+  home pays gold.
 
 ![A town with its wall up](docs/screenshots/town.jpg)
 
-## Six peoples, eighteen play styles
-
-You choose a people, then one of its three play styles when the match starts. The style decides what your town can build,
-what the shop sells and how your side fights. It branches twice, each time your Town Hall grows.
-
-| People | What only they have | Play styles |
-|---|---|---|
-| Humans | Nothing to look after, so they are the best start | Big Guns, Fast Riders, Healing and Magic |
-| Orcs | The Ruckus: every blow fills it, and when it is full, soldiers come twice as fast | Brawlers, Wagons That Blow Up, Riders and Bears |
-| Elves | Groves beside the trails that heal the soldiers near them | Healing Groves, Sharpshooters, Horse Raids |
-| Glacians | Galleries under the ice: soldiers go in at home and come up near the enemy | Tunnel Attack, Self-Healing Town, Slow the Enemy |
-| Ancient Elves | The Grid: linked buildings give soldiers a spark that jumps to a second enemy | Lightning Soldiers, Shielded Soldiers, Jumping Soldiers |
-| Hag Covens | Bargains: power now, a price later | Curses and Cures, Dead Enemies Join You, Gold for Your Dead |
-
-![Choosing a play style](docs/screenshots/choice.jpg)
-
 ## Eight heroes
 
-Five of them ride for each side. They pick their own fights, and they talk while they do it.
+The match deals each side a posse of five, and they pick their own fights. They ride out for a great monster on their own,
+once three of them are healthy and their trails are quiet. Keeping the trails quiet is your job.
 
 | Hero | In a fight |
 |---|---|
 | The Marshal | Stands back and works the rifle, up to three targets at once |
 | The Prospector | Goes in first and stuns a whole crowd with dynamite |
 | The Tinkerer | Throws lightning that jumps between enemies |
-| The Outlaw | Rides between the trails and jumps whoever is alone |
-| The Wrangler | Ropes an enemy hero and holds on until the posse arrives |
+| The Outlaw | Rides between the trails and jumps whoever is weakest |
+| The Wrangler | Ropes an enemy hero and drags them over for a word |
 | The Preacher | Sings a hymn that mends everybody nearby |
 | The Sawbones | Patches up the badly hurt behind the line |
 | The Sapper | Walks up to your tower and leaves a powder keg under it |
 
+## Six peoples, eighteen play styles
+
+You choose a people, then one of its three play styles when the match starts. The style decides what your town can build,
+what the shop sells and how your side fights. You choose twice more, each time your Town Hall grows. The names mean
+what they say: with Dead Enemies Join You, one in eight of them does.
+
+| People | What only they have | Play styles |
+|---|---|---|
+| Humans | Houses beside the Sheriff's Office send out deputies when the enemy is in town. Nothing else to look after, so start here | Big Guns, Fast Riders, Healing and Magic |
+| Orcs | The Ruckus: every blow fills it, and when it is full, soldiers come twice as fast | Brawlers, Wagons That Blow Up, Riders and Bears |
+| Elves | Groves beside the trails that heal the soldiers near them | Healing Groves, Sharpshooters, Horse Raids |
+| Glacians | Tunnels under the ice: soldiers go in at home and come up near the enemy | Tunnel Attack, Self-Healing Town, Slow the Enemy |
+| Ancient Elves | The Grid: linked buildings give soldiers a spark that jumps to a second enemy | Lightning Soldiers, Shielded Soldiers, Jumping Soldiers |
+| Hag Covens | Bargains: 300 gold now, 400 back in three minutes | Curses and Cures, Dead Enemies Join You, Gold for Your Dead |
+
+![Choosing a play style](docs/screenshots/choice.jpg)
+
 ## Five maps
 
-| | |
-|---|---|
-| ![Longwinter Hollow](docs/screenshots/snow.jpg) | ![Ashfall Caldera](docs/screenshots/lava.jpg) |
+![Longwinter Hollow: Glacians before two cannon towers](docs/screenshots/snow.jpg)
 
 - **Badlands:** three trails through red scrubland. Start here.
 - **Splitwater:** a river with two bridges and a ford in the middle, and side fords for people with bad intentions.
 - **Longwinter Hollow:** snowed in to the eaves. The frozen creek is the fast way between the trails.
 - **Bitter Flats:** two long trails round a white salt pan, with a ghost town and a railway out in the middle.
-- **Ashfall Caldera:** both trails squeeze through a crater where the great monster sits and lava rings the gold.
+- **Ashfall Caldera:** both trails squeeze through a crater where the Flyer rises and lava rings the gold.
 
 ## The campaign: the race for Kade
 
-Four nations race for the relics of a lost age, into lands nobody has mapped, and what they wake on the way is worse than
-any rival. There are 32 regions, each with a battle of its own. Between the battles you trade, sign pacts and break them;
-the other leaders remember it. The last battle puts you and everybody you won over against one city that was finished long
-before you came. It has three good endings, depending on how you got your allies, and three bad ones.
+Kade is the one blank on the map. Four nations are racing for the relics dropped there, and mules cost twice what they did
+last month. Each of the 32 regions has a battle of its own. Between the battles you trade and sign pacts. Break one with
+the Brass Dominion and you may hear from its Director: "Breach of contract. Remedies follow. My remedies have artillery."
+In the last battle you and whoever still speaks to you march on a city that has had centuries to get ready. It falls in
+four of the six endings.
 
 ![The campaign map](docs/screenshots/campaign.jpg)
 
 ## Good to know
 
-![The match screen](docs/screenshots/match.jpg)
-
-- A guided first match shows you the ropes. After that there are three levels of computer to beat.
-- Two to four people on the same network can play with or against each other. Everybody needs the same version.
-- It is a test version, so things break. Press Esc and choose "Report a bug" or "Send match log": both open a filled-in
-  form on this page.
-- One person makes this game, with a lot of help from AI tools. [Here is what that means](Assets/Game/View/Menu/Resources/Credits/ai-use.md).
+- A deputy talks you through your first match. After that the computer plays as a Tenderfoot, a Regular or a Hardcase.
+- To play together you need the same version and the same network. There is no online play.
+- **The first start.** On a Mac, put it into Applications, open it once, then choose Open Anyway in System Settings,
+  Privacy & Security. On Windows, click "More info", then "Run anyway".
+- It is a test version, so things break. Press Esc and choose "Report a bug" or "Send this match to the makers": both
+  open a filled-in form here on GitHub, which wants a free account. The second also opens a folder; drag the match file
+  from it into the form.
+- One person makes this game, with a lot of help from AI tools. [Who did what](Assets/Game/View/Menu/Resources/Credits/ai-use.md).
 
 **Rights and credits.** The code, the art and the world of Vitroseau belong to the game's creator, all rights reserved.
 Music and textures by others are listed in the [credits](Assets/Game/View/Menu/Resources/Credits/credits.md) with their own
