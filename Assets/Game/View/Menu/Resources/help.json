@@ -35,7 +35,7 @@
     {
       "id": "style",
       "title": "Your play style",
-      "text": "{tip:welcome} You choose once more at Town Hall level {town} and {boomtown}. Every {pointevery} buildings (not Houses) give a point, and {perkcost} points buy a small bonus. The Humans have these three:",
+      "text": "Press the Play Style button at the start of a match and pick one. You keep it for the whole match: it decides your soldiers, your heroes' gear and how they fight. You choose once more at Town Hall level {town} and {boomtown}. Every {pointevery} buildings (not Houses) give a point, and {perkcost} points buy a small bonus. The Humans have these three:",
       "lines": [
         { "icon": "gunworks", "name": "{style:ironhorse}" },
         { "icon": "stable", "name": "{style:openrange}" },
@@ -45,7 +45,7 @@
     {
       "id": "peoples",
       "title": "The six peoples",
-      "text": "You pick your people before a match. Each has one rule of its own."
+      "text": "You pick your people before a match. All but the Humans have one rule of their own."
     },
     {
       "id": "noon",

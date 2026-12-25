@@ -50,3 +50,4 @@
 .big-text .hud--core #building-slot .info-card__rule { display: none; }
 .big-text .hud--core #building-slot .buy-section.info-card__section { width: auto; margin: 0; }
 .big-text .hud--core #info-card.pn .info-card__modifiers.neighbours { width: 200px; margin: 0; }
+.big-text .hud--core #info-card.pn .action-cell { margin-right: 8px; } /* "125" beside "Demolish" */

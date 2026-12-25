@@ -25,7 +25,7 @@ namespace AgeOfVillages.View.Tests
         public void Keep()
         {
             core.ForgetSetupPicks();
-            prefs = new KeptPrefs(GameKeys.All.Where(k => k.Action != null).Select(k => "key." + k.Id).ToArray());
+            prefs = new KeptPrefs(GameKeys.All.Where(k => k.Action != null).Select(k => "key." + k.Id).Append(MatchAudio.MutedKey).ToArray());
             var set = InputSystem.settings; // a batch run has no focused game view
             keptBackground = set.backgroundBehavior; keptEditor = set.editorInputBehaviorInPlayMode;
             set.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
@@ -104,6 +104,33 @@ namespace AgeOfVillages.View.Tests
             GameKeys.Reset();
             GameKeys.ReadStored();
             Assert.AreEqual("G", GameKeys.Shop.Name, "forgotten");
+        }
+
+        // The letters on the buttons change, the messages stay: a tip whose line is gone is not said again.
+        [UnityTest, Timeout(300000)]
+        public IEnumerator AChangedKeyKeepsTheMessagesAndTheTip()
+        {
+            MatchLaunch.StartGuided(3);
+            yield return null;
+            yield return SimWait.SceneStarted();
+            var runner = Object.FindAnyObjectByType<MatchRunner>();
+            var hud = Object.FindAnyObjectByType<HudController>();
+            yield return SimWait.Ticks(runner, 30);
+            Assert.IsNotNull(GuideHud.Now);
+            GameSettings.SetMuted(true);
+            yield return null;
+            string[] Said() { return Enumerable.Range(0, EventFeed.Current.Count).Select(EventFeed.Current.TextOf).ToArray(); }
+            var before = Said();
+            Assert.IsNotEmpty(before);
+
+            GameKeys.Mute.Action.ApplyBindingOverride(0, "<Keyboard>/k");
+            GameKeys.ReadStored(); // says that a key changed, as the keys page does
+            yield return SimWait.Ticks(runner, 5);
+            Assert.AreEqual("Sound off. Press K.", hud.Root.Q<Label>("sound-sign").text);
+            yield return CoreHudTest.Shot(hud.GetComponent<UIDocument>(), "help-key-changed", 1366, 768);
+            CollectionAssert.IsSubsetOf(before, Said());
+            CoreHudTest.Click(hud.Root.Q(EventFeed.LogName).Q<Button>("guide-next"));
+            Assert.IsNull(GuideHud.Now, "the tip's button still answers it");
         }
 
         // The words of the help page come with names and numbers from the game's data: one that is gone would show as {this}.
