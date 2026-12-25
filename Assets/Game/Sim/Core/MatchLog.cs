@@ -16,6 +16,11 @@ namespace AgeOfVillages.Sim
     {
         public const int SnapshotTicks = 600;
 
+        /// <summary>How the match stood at every snapshot, for the short text of a sent log (the view's BugReport).</summary>
+        public readonly List<MatchPoint> Run = new List<MatchPoint>();
+        /// <summary>The game's last error in this match, in words fit to send; null when there was none. Set by the view.</summary>
+        public string LastError;
+
         readonly MatchSession session;
         readonly Action<string> sink;
         readonly Dictionary<int, Building> known = new Dictionary<int, Building>();
@@ -34,7 +39,6 @@ namespace AgeOfVillages.Sim
         int strikeEvents, gusts; // weather mechanics round: lightning strikes and gusts already written
         bool weatherOn;
         int ruleEvents; // house rules
-        int fightEvents; // objectives: big fights and the small events between them
         int[] feasts = new int[0]; // loss-feedback round: feasts held per side, as last seen
         bool ended;
         readonly GatherLog gatherLog = new GatherLog();
@@ -60,7 +64,6 @@ namespace AgeOfVillages.Sim
             handEvents = s.Hand.Total;
             strikeEvents = s.Storm.Total; gusts = s.Storm.Gusts; weatherOn = WeatherSystem.Active(s);
             ruleEvents = s.HouseRules.Total;
-            fightEvents = s.Objective.Dropped + s.Objective.Events.Count;
             feasts = new int[s.Econ.Sides.Length];
             for (int p = 0; p < feasts.Length; p++) feasts[p] = s.Econ.Sides[p].Feasts;
 
@@ -319,7 +322,6 @@ namespace AgeOfVillages.Sim
 
             WeatherLines(s, t);
             HouseRuleLines(s);
-            FightLines(s);
             FrontierLines(s, d);
             HandLines(s);
 
@@ -341,28 +343,6 @@ namespace AgeOfVillages.Sim
             }
             if (t % SnapshotTicks == 0) Snapshot(s, d, t);
         }
-
-        // Objectives: each round announced (with how many each side sends), started and settled, its rewards, and the small events.
-        void FightLines(MatchState s)
-        {
-            var st = s.Objective;
-            var defs = ObjectiveDefs.Shipped;
-            if (!st.On || defs == null) return;
-            if (fightEvents < st.Dropped) fightEvents = st.Dropped;
-            for (; fightEvents < st.Dropped + st.Events.Count; fightEvents++)
-            {
-                var e = st.Events[fightEvents - st.Dropped];
-                bool small = e.Kind == ObjectiveEventKind.EventStart || e.Kind == ObjectiveEventKind.EventEnd;
-                string id = small ? (e.Value >= 0 && e.Value < defs.events.kinds.Count ? defs.events.kinds[e.Value].id : "")
-                    : e.Objective >= 0 && e.Objective < defs.objectives.Count ? defs.objectives[e.Objective].id : "";
-                var line = new Line(e.Tick, small ? "small_event" : "big_fight").S("event", e.Kind.ToString()).S("id", id).N("round", e.Round).N("p", e.Player)
-                    .N("value", e.Value).N("x", e.Pos.X / Geo.Tile).N("y", e.Pos.Y / Geo.Tile);
-                if (e.Kind == ObjectiveEventKind.Start) line.N("sent0", Bits(st.Sent[0])).N("sent1", Bits(st.Sent[1]));
-                Emit(line);
-            }
-        }
-
-        static int Bits(int v) { int n = 0; for (; v != 0; v &= v - 1) n++; return n; }
 
         // The Sheriff's Hand: every use with what it did, and every blast with whom it hit.
         void HandLines(MatchState s)
@@ -500,6 +480,7 @@ namespace AgeOfVillages.Sim
 
         void Snapshot(MatchState s, GameDefs d, int t)
         {
+            Run.Add(MatchPoint.Of(s, d));
             var line = new Line(t, "snapshot");
             var players = new StringBuilder("[");
             for (int p = 0; p < s.Players.Length; p++)

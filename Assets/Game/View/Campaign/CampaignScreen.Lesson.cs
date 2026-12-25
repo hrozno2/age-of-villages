@@ -8,7 +8,7 @@ namespace AgeOfVillages.View
 {
     // The campaign's training section, "Boomtown Harbour": the same map screen on a small map of its own, with Barnaby
     // Quill's one line over it, a light on what it is about, and nothing on screen that no chapter has shown yet. The
-    // rules are in CampaignLesson. Nothing here writes the campaign's save, its recordings or its prizes.
+    // rules are in CampaignLesson. Nothing here writes the campaign's save or its prizes.
     public sealed partial class CampaignScreen
     {
         /// <summary>The chronicler who talks the player through the training.</summary>
@@ -157,7 +157,7 @@ namespace AgeOfVillages.View
         {
             if (game == null || i < 0 || i >= game.TerritoryCount) return "";
             int owner = game.Owner(i);
-            string s = owner == game.Player ? "Yours" : owner < 0 ? "Nobody's yet" : "Held by " + F(owner);
+            string s = owner == game.Player ? "Yours" : owner < 0 ? "Nobody's yet" : Sentence("Held by " + F(owner));
             if (Can("income")) s += "\nIncome: +" + defs.Territories[i].Gold + " gold, +" + defs.Territories[i].Food + " food";
             return s;
         }

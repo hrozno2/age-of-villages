@@ -6,7 +6,7 @@ using Terrain = AgeOfVillages.Sim.Terrain;
 namespace AgeOfVillages.View
 {
     /// <summary>
-    /// Cheap ambient life, view only, and little of it: now and then a tumbleweed bowls through the picture, and a few
+    /// Cheap ambient life, view only, and little of it: now and then a tumbleweed bowls through a desert's picture, and a few
     /// buzzards each circle wide over a wild place of their own, so they come into the picture and leave it by themselves.
     /// Counts per graphics level and pauses are in terrain.json. It also brings in the desert's dressing
     /// (<see cref="DesertScape"/>) and its smaller life (<see cref="DesertLife"/>).
@@ -192,7 +192,7 @@ namespace AgeOfVillages.View
                 {
                     // A new one, upwind and out of the picture.
                     var start = focus - Wind * reach + new Vector3(-Wind.z, 0, Wind.x) * ((Noise.Hash(i, Time.frameCount, 5202) - 0.5f) * 22f);
-                    if (Wooded(map, start)) { w.Born = now + 2f; continue; }
+                    if (!MapLook.Of(map).Desert || Wooded(map, start)) { w.Born = now + 2f; continue; }
                     int tx = Mathf.FloorToInt(start.x), tz = Mathf.FloorToInt(start.z);
                     w.Pos = start;
                     w.Born = now;

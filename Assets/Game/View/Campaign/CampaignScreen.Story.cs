@@ -29,14 +29,6 @@ namespace AgeOfVillages.View
             }
         }
 
-        // "ACT III - ONE BANNER", as the story text has it, in the menus' normal letters: "Act III, One banner".
-        static string ActLine(string act)
-        {
-            int dash = string.IsNullOrEmpty(act) ? -1 : act.IndexOf(" - ", System.StringComparison.Ordinal);
-            if (dash < 0 || !act.StartsWith("ACT ", System.StringComparison.Ordinal)) return act;
-            return "Act " + act.Substring(4, dash - 4).Trim() + ", " + Wood.Plain(act.Substring(dash + 3).Trim());
-        }
-
         string ActName()
         {
             int act = game.Act;
@@ -124,43 +116,30 @@ namespace AgeOfVillages.View
         {
             int beat = storyQueue.Peek();
             var words = text.StoryBeat(BeatKey(beat));
-            Head(card, Wood.Plain(words.Title), ActLine(words.Act));
+            Head(card, Wood.Plain(words.Title), words.Act);
             if (!string.IsNullOrEmpty(words.Text)) MenuUi.Text(words.Text, "fe-body campaign-discovery__text", card, "campaign-story-text");
-            if (!string.IsNullOrEmpty(words.UnlocksRace)) MenuUi.Text(UnlockLine(words.UnlocksRace, words.UnlocksRaceName), "fe-faction__bonus", card, "campaign-story-unlock");
+            if (!string.IsNullOrEmpty(words.UnlocksRace)) MenuUi.Text(WokenLine(words.UnlocksRace, words.UnlocksRaceName), "fe-faction__bonus", card, "campaign-story-unlock");
             if (beat == (int)StoryBeat.Pact)
                 MenuUi.Text("The Banner card shows what each nation asks for its oath, and the Dread.", "fe-sub", card, "campaign-story-hint");
             var foot = MenuUi.Box("menu-row menu-row--end", card);
             foot.Add(FrontendUi.Button("campaign-story-ok", "Ride on", ReadStory, true));
         }
 
-        readonly HashSet<string> newlyUnlocked = new HashSet<string>();
-        bool winterNew;
-
-        // Everything the campaign has earned so far is unlocked after every action, before any card is drawn: a card
+        // Everything the campaign has earned so far is kept after every action, before any card is drawn: a card
         // that is never read (Esc, a closed game) takes nothing away, and a campaign loaded later catches up.
         void GrantUnlocks()
         {
-            foreach (int beat in game.Beats) Grant(text.StoryBeat(BeatKey(beat)).UnlocksRace);
-            foreach (int t in game.Discoveries) if (game.DiscoveredBy(t) == game.Player) Grant(text.Discovery(defs.Territories[t].Id).UnlocksRace);
-            if (game.Story && game.PlayerWon && CampaignUnlocks.UnlockLongWinter()) winterNew = true;
+            foreach (int beat in game.Beats) RaceUnlocks.Unlock(text.StoryBeat(BeatKey(beat)).UnlocksRace);
+            foreach (int t in game.Discoveries) if (game.DiscoveredBy(t) == game.Player) RaceUnlocks.Unlock(text.Discovery(defs.Territories[t].Id).UnlocksRace);
+            if (game.Story && game.PlayerWon) CampaignUnlocks.UnlockLongWinter();
         }
 
-        void Grant(string raceId)
+        // The card that wakes a people keeps the story's record of it. It promises nothing: every people can be played
+        // in a skirmish from the start.
+        static string WokenLine(string raceId, string name)
         {
-            if (!string.IsNullOrEmpty(raceId) && RaceUnlocks.Unlock(raceId)) newlyUnlocked.Add(raceId);
-        }
-
-        // Says what GrantUnlocks has opened. A people whose rules are not in this build yet is
-        // unlocked all the same (the flag is kept), and the line says it is still to come.
-        string UnlockLine(string raceId, string name)
-        {
-            Grant(raceId);
-            bool first = newlyUnlocked.Contains(raceId);
-            AgeOfVillages.Sim.RaceDef race = null;
-            try { race = RaceUnlocks.Find(DefsLoader.Load(), raceId); } catch (System.Exception) { }
-            if (string.IsNullOrEmpty(name)) name = race != null ? race.name : raceId;
-            if (race == null) return name + " unlocked. They join the skirmish list in a coming update.";
-            return name + (first ? " unlocked: you can now play them in a skirmish." : " are already yours to play in a skirmish.");
+            RaceUnlocks.Unlock(raceId);
+            return "You can play the " + (string.IsNullOrEmpty(name) ? RaceUnlocks.Name(raceId) : name) + " in a skirmish too.";
         }
 
         /// <summary>Tests and shots: shows this story beat as if it had just been reached.</summary>
@@ -173,7 +152,7 @@ namespace AgeOfVillages.View
         /// <summary>Puts the shown story beat away and opens whatever waits next.</summary>
         public void ReadStory()
         {
-            if (storyQueue.Count > 0) newlyUnlocked.Remove(text.StoryBeat(BeatKey(storyQueue.Dequeue())).UnlocksRace ?? "");
+            if (storyQueue.Count > 0) storyQueue.Dequeue();
             CardShown = Card.None;
             NextCard();
         }
@@ -194,8 +173,8 @@ namespace AgeOfVillages.View
                 row.Add(new CampaignIcon("dread"));
             MenuUi.Text("Dread", "campaign-row__label", row);
                 row.Add(new CampaignMeter { Value = game.Rules.DreadCap > 0 ? game.Dread / (float)game.Rules.DreadCap : 0f });
-                MenuUi.Text(game.Dread + " of " + game.Rules.DreadCap + "   +" + game.DreadRise + " a turn", "campaign-row__value", row, "campaign-banner-dread-value");
-                MenuUi.Text(game.BannerFlying ? "Under the Banner a full Dread no longer ends the campaign, but the Pact fights harder the higher it stands."
+                MenuUi.Text(game.Dread + " of " + game.Rules.DreadCap + ", +" + game.DreadRise + " a turn", "campaign-row__value", row, "campaign-banner-dread-value");
+                MenuUi.Text(game.BannerFlying ? "Under the Banner a full Dread cannot end the campaign, but the Pact fights harder the higher it stands."
                     : game.LastMarch ? "The Dread is full, and the road to the Spire lies open. March with whoever came, or keep gathering the rest."
                     : !game.Strict ? "At " + game.Rules.DreadCap + " the road to the Spire opens for a last march, with whichever nations have joined you by then. The Pact is at its strongest there."
                     : "At " + game.Rules.DreadCap + " with the nations still apart, the campaign is lost. Each nation held by force adds " + game.Rules.DreadPerTaken + " a turn.",
@@ -206,7 +185,7 @@ namespace AgeOfVillages.View
             card.Add(scroll);
             for (int f = 0; f < defs.Factions.Count; f++) if (game.IsRival(f)) UnityRow(scroll.contentContainer, f);
             var foot = MenuUi.Box("menu-row menu-row--end", card);
-            foot.Add(FrontendUi.Button("campaign-card-close", "Close", CloseByButton, true, null, true));
+            foot.Add(FrontendUi.Button("campaign-card-close", "Close", CloseByButton, true));
         }
 
         void UnityRow(VisualElement list, int f)
@@ -226,13 +205,13 @@ namespace AgeOfVillages.View
             {
                 int homes = 0;
                 foreach (int h in game.Homes(f)) if (game.Owner(h) == p) homes++;
-                MenuUi.Text("Held by force: your garrison sits in " + T(game.Capital(f)) + ". Unrest there costs " + homes * game.Rules.UnrestFood + " food a turn.", "fe-sub", row);
+                MenuUi.Text(Sentence("Held by force: your garrison sits in " + T(game.Capital(f)) + ". Unrest there costs " + homes * game.Rules.UnrestFood + " food a turn."), "fe-sub", row);
                 MenuUi.Text("Brings to battles with the Pact: " + Boon(def.Taken) + ".", "fe-body fe-body--small", row, "campaign-unity-brings-" + def.Id);
                 return;
             }
             if (!game.Alive(f))
             {
-                MenuUi.Text("Driven off the map by another flag. Only holding " + T(game.Capital(f)) + " brings its people under the Banner now.", "fe-sub", row);
+                MenuUi.Text(Sentence("Driven off the map by another flag. Only holding " + T(game.Capital(f)) + " brings its people under the Banner now."), "fe-sub", row);
                 return;
             }
             if (unity == UnityState.Sworn)
@@ -330,7 +309,7 @@ namespace AgeOfVillages.View
                 case EventKind.Story:
                 {
                     var words = text.StoryBeat(BeatKey(e.Amount));
-                    return (words.Act.Length > 0 ? ActLine(words.Act) + ". " : "") + Wood.Plain(words.Title) + ". The Journal has it.";
+                    return (words.Act.Length > 0 ? words.Act + ". " : "") + Wood.Plain(words.Title) + ". The Journal has it.";
                 }
                 case EventKind.ElderRose:
                     return F(e.Faction) + " rose over " + T(e.Territory) + (e.Other >= 0 ? ", driving out " + F(e.Other) : "") + ".";

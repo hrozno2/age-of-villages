@@ -472,7 +472,11 @@ namespace AgeOfVillages.View
                     Line(p, P(0.2f, 0.44f), P(0.2f, 0.88f), P(0.8f, 0.88f), P(0.8f, 0.44f));
                     Rect(p, 0.42f, 0.6f, 0.16f, 0.28f, P, true);
                     break;
-                case "farm": case "homestead": // an ear of wheat
+                case "homestead": // a pitchfork: its people work the field by hand
+                    Line(p, P(0.5f, 0.94f), P(0.5f, 0.1f));
+                    Line(p, P(0.24f, 0.1f), P(0.24f, 0.34f), P(0.36f, 0.48f), P(0.64f, 0.48f), P(0.76f, 0.34f), P(0.76f, 0.1f));
+                    break;
+                case "farm": // an ear of wheat
                     Line(p, P(0.5f, 0.94f), P(0.5f, 0.2f));
                     for (int i = 0; i < 4; i++)
                     {

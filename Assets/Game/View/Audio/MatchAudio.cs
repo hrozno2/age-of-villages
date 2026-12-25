@@ -9,12 +9,13 @@ namespace AgeOfVillages.View
     /// <summary>
     /// The match's side of the sound: after every tick turns the sim's changes (<see cref="AudioEvents"/>) into sounds
     /// on the <see cref="AudioEngine"/>, feeds the fight level to the music, cues High noon and the end stings, sets the
-    /// map's wind and puts a campfire at each town hall. M mutes, minus and equals step the master volume; both are kept
-    /// in PlayerPrefs. Attaches itself to the scene's <see cref="MatchRunner"/>, so the scene needs no edit.
+    /// map's wind and puts a campfire at each town hall. M switches the sound off and on, minus and equals step the volume
+    /// (<see cref="GameSettings"/> keeps both, <see cref="SoundSign"/> shows them). Attaches itself to the scene's <see cref="MatchRunner"/>, so the scene needs no edit.
     /// </summary>
     public sealed class MatchAudio : MonoBehaviour
     {
-        public const string MasterKey = "audio.master", MutedKey = "audio.muted";
+        /// <summary>Not "audio.master", which was for a much quieter game: whoever had turned that up starts afresh.</summary>
+        public const string MasterKey = "audio.volume", MutedKey = "audio.muted";
         const float VolumeStep = 0.1f;
 
         MatchRunner runner;
@@ -23,9 +24,6 @@ namespace AgeOfVillages.View
         AudioEngine engine;
         readonly List<AudioEvent> pending = new List<AudioEvent>(256);
 
-        /// <summary>The master volume 0..1 and mute, as stored in PlayerPrefs.</summary>
-        public float Master { get; private set; }
-        public bool Muted { get; private set; }
         /// <summary>The engine now (it outlives scenes, but may be replaced; the match sets a new one up on its next tick).</summary>
         public AudioEngine Engine { get { Acquire(); return engine; } }
         public AudioEvents Events { get { return events; } }
@@ -60,9 +58,7 @@ namespace AgeOfVillages.View
             engine = AudioEngine.Ensure();
             tuning = engine != null ? engine.Tuning : AudioTuning.Load();
             events = new AudioEvents(tuning);
-            Master = Mathf.Clamp01(PlayerPrefs.GetFloat(MasterKey, tuning.masterDefault));
-            Muted = PlayerPrefs.GetInt(MutedKey, 0) != 0;
-            ApplyMaster();
+            GameSettings.ApplyVolume();
         }
 
         void OnEnable()
@@ -109,7 +105,7 @@ namespace AgeOfVillages.View
         {
             if (engine == null) return;
             engine.Director.Limiter.Clear();
-            engine.CueMusic(Cue.Town);
+            engine.BeginMatch();
             engine.Prepare(Cue.HighNoon); engine.Prepare(Cue.Victory); engine.Prepare(Cue.Defeat);
             engine.SetWind(tuning.WindFor(runner.Layout.ToString()));
             engine.SetBirds(tuning.BirdsOn(runner.Layout.ToString()));
@@ -174,6 +170,7 @@ namespace AgeOfVillages.View
             diff.Start();
             pending.Clear();
             if (engine != null) events.Focus = engine.ListenerNow().Focus;
+            events.Ordered = Ordered(runner.Session, events.HumanPlayer);
             events.Collect(runner.Match, pending);
             Requested += pending.Count;
             diff.Stop();
@@ -184,7 +181,19 @@ namespace AgeOfVillages.View
             engine.PlayAll(pending);
             engine.SetIntensity(events.Combat / Mathf.Max(0.1f, tuning.music.tensionAt));
             if (events.HighNoonNow) engine.CueMusic(Cue.HighNoon);
-            if (events.EndedNow != 0) engine.CueMusic(events.EndedNow > 0 ? Cue.Victory : Cue.Defeat);
+            if (events.EndedNow == 1) engine.CueMusic(Cue.Victory);
+            else if (events.EndedNow == -1) engine.CueMusic(Cue.Defeat);
+            else if (events.EndedNow != 0) engine.EndInADraw();
+        }
+
+        /// <summary>Whether the player himself (not a bot in his seat) gave an order that this tick carried out.</summary>
+        static bool Ordered(Sim.MatchSession session, int player)
+        {
+            var orders = session.Recorded;
+            int tick = session.Match.State.Tick - 1;
+            for (int i = orders.Count - 1; i >= 0 && orders[i].Tick == tick; i--)
+                if (!orders[i].AfterBots && orders[i].Command.Player == player) return true;
+            return false;
         }
 
         /// <summary>Plays a sound heard everywhere (UI feedback, tests).</summary>
@@ -194,25 +203,9 @@ namespace AgeOfVillages.View
         {
             var k = Keyboard.current;
             if (k == null) return;
-            if (k.mKey.wasPressedThisFrame) SetMuted(!Muted);
-            if (k.minusKey.wasPressedThisFrame) SetMaster(Master - VolumeStep);
-            if (k.equalsKey.wasPressedThisFrame) SetMaster(Master + VolumeStep);
+            if (k.mKey.wasPressedThisFrame) GameSettings.SetMuted(!GameSettings.Muted);
+            if (k.minusKey.wasPressedThisFrame) GameSettings.SetMaster(GameSettings.Master - VolumeStep);
+            if (k.equalsKey.wasPressedThisFrame) GameSettings.SetMaster(GameSettings.Master + VolumeStep);
         }
-
-        public void SetMaster(float v)
-        {
-            Master = Mathf.Clamp01(Mathf.Round(v * 10f) / 10f);
-            PlayerPrefs.SetFloat(MasterKey, Master);
-            ApplyMaster();
-        }
-
-        public void SetMuted(bool m)
-        {
-            Muted = m;
-            PlayerPrefs.SetInt(MutedKey, m ? 1 : 0);
-            ApplyMaster();
-        }
-
-        void ApplyMaster() { GameSettings.ApplyVolume(); }
     }
 }

@@ -5,7 +5,7 @@ namespace AgeOfVillages.View.Cine
 {
     /// <summary>
     /// The Watch cards (a HUD part): when something worth seeing happens (a hero kill, a tower, the Thunderbird, High
-    /// noon, an objective, a break-in) the match goes on and a small card comes up on the right edge, under the wave
+    /// noon, a break-in) the match goes on and a small card comes up on the right edge, under the wave
     /// panel: a swatch in the colour of the side whose news it is with the hero's initial (a play mark when no hero
     /// is in it), "WATCH" and the key, what happened in a few words, the hero's name, and a thin bar for the time it
     /// has left (cine.json's alertSeconds). A click, or R for the newest, plays the moment
