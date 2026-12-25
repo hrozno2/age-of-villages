@@ -46,9 +46,10 @@ namespace AgeOfVillages.View
                 b.AddToClassList("tower-choice__pick");
                 b.Add(new DrawnIcon(Kinds[i], HudArt.Cream));
                 BuildingPictures.Ask(Kinds[i], b);
-                HudArt.Text(d.buildings[def].name, "tower-choice__name", b);
-                HudArt.Text(BuildBoard.About(d, Kinds[i]).does, "tower-choice__text", b);
-                b.Add(prices[i] = new PriceTag("tb-price"));
+                var words = HudArt.Box("tower-choice__words", b);
+                HudArt.Text(d.buildings[def].name, "tower-choice__name", words);
+                HudArt.Text(BuildBoard.About(d, Kinds[i]).does, "tower-choice__text", words);
+                words.Add(prices[i] = new PriceTag("tb-price"));
                 two.Add(b);
             }
             caption = HudArt.Text("You choose one. It cannot be changed.", "tower-choice__caption", box);

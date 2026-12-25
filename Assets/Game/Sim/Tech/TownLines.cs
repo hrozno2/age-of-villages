@@ -255,7 +255,7 @@ namespace AgeOfVillages.Sim
                 foreach (var b in l.buildings) if (!seen.Add(b)) errors.Add("houseRules.stream.lines: '" + b + "' is in two lines");
                 int wood = l.wood == null ? 0 : l.wood.Count, gold = l.gold == null ? 0 : l.gold.Count;
                 if (wood != gold) errors.Add("houseRules.stream.lines '" + l.id + "' needs as many gold prices as wood prices");
-                if (Most(l) > d.tech.maxLevel || Most(l) > d.tech.levelTicksPercent.Count) errors.Add("houseRules.stream.lines '" + l.id + "' has more levels than tech.maxLevel");
+                if (d.tech.maxLevel > 0 && (Most(l) > d.tech.maxLevel || Most(l) > d.tech.levelTicksPercent.Count)) errors.Add("houseRules.stream.lines '" + l.id + "' has more levels than tech.maxLevel");
             }
             foreach (var u in d.houseRules.stream.upgrades) if (Index(d, u.line) < 0) errors.Add("houseRules.stream.upgrades '" + u.id + "' is in no line");
         }

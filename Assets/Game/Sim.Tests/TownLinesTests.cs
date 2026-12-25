@@ -38,8 +38,7 @@ namespace AgeOfVillages.Sim.Tests
                         if (Placement.Validate(m.State, m.Defs, player, def, at) != PlacementResult.Ok) continue;
                         Send(m, new PlaceBuilding { Player = player, Def = def, Origin = at });
                         var b = m.State.Buildings.Last(k => k.Owner == player && k.Def == def);
-                        b.BuildProgress = m.Defs.buildings[def].buildTicks;
-                        for (int i = 0; i < 600 && !b.Complete; i++) m.Tick();
+                        for (int i = 0; i < 3000 && !b.Complete; i++) m.Tick();
                         Assert.IsTrue(b.Complete, id + " stands");
                         return b;
                     }
@@ -154,7 +153,7 @@ namespace AgeOfVillages.Sim.Tests
             s.Tech.Buildings.Add(new BuildingTech { BuildingId = houses[0].Id, Level = 2 });
             s.Tech.Buildings.Add(new BuildingTech { BuildingId = houses[1].Id, Level = 3 });
             s.Tech.Buildings.Add(new BuildingTech { BuildingId = deputy.Id, Level = 1, Job = TechJob.Level, JobWhat = 2, JobTicks = 10, JobTotal = 200 });
-            var load = SaveFile.Load(SaveFile.Parse(SaveFile.From(q).ToString()), TestWorld.LoadDefs(), out string error);
+            var load = SaveFile.Load(SaveFile.Parse(SaveFile.From(q).Write()), TestWorld.LoadDefs(), out string error);
             Assert.IsNotNull(load, error);
             var m = load.Match;
             Assert.AreEqual(3, Now(m, "homes").Level, "the highest");
@@ -169,7 +168,7 @@ namespace AgeOfVillages.Sim.Tests
             for (int i = 0; i < 6000; i++) q.Step();
             Raise(q.Match, 0, "house", 2);
             q.Match.State.Tech.Players[1].RaiseTicks[Line(q.Match, "towers")] = 77;
-            var load = SaveFile.Load(SaveFile.Parse(SaveFile.From(q).ToString()), TestWorld.LoadDefs(), out string error);
+            var load = SaveFile.Load(SaveFile.Parse(SaveFile.From(q).Write()), TestWorld.LoadDefs(), out string error);
             Assert.IsNotNull(load, error);
             Assert.AreEqual(q.Match.Checksum(), load.Match.Checksum());
             Assert.AreEqual(77, load.Match.State.Tech.Players[1].RaiseTicks[Line(q.Match, "towers")]);
@@ -225,7 +224,7 @@ namespace AgeOfVillages.Sim.Tests
         [Test]
         public void AMatchOfFortyFiveMinutesNeedsAtMostTwentyFourPresses([Values(1, 2, 3, 4)] int seed)
         {
-            var q = new MatchSession(MapLayout.Badlands, seed, 5, 1, TestWorld.LoadDefs(), houseRules: Stream.Id) { BotPlaysHuman = true };
+            var q = new MatchSession(MapLayout.Badlands, seed, 5, 1, TestWorld.LoadDefs(true), houseRules: Stream.Id) { BotPlaysHuman = true };
             var s = q.Match.State;
             while (s.Winner == Winner.None && s.Tick < 27000) q.Step();
             for (int p = 0; p < 2; p++)

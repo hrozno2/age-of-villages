@@ -33,7 +33,7 @@ namespace AgeOfVillages.View
         {
             public int Line;
             public VisualElement Box, Dots, Pay, Bar, Fill, Trails;
-            public Label Text, Short, BarText;
+            public Label Text, Short, BarText, TrailWord;
             public PriceTag Price;
             public Button Buy, Trail;
             public readonly List<Single> Singles = new List<Single>();
@@ -77,8 +77,9 @@ namespace AgeOfVillages.View
 
             var head = HudArt.Box("tb-head", window);
             HudArt.Text("Town", "tb-title", head, "town-board-title");
-            var close = Press(head, "board-close", "Close", () => Open = false);
+            var close = Press(head, "board-close", "", () => Open = false);
             close.AddToClassList("tb-close");
+            HudArt.Text("Close", "tb-word", close); // a button with children is as wide as they are, not as its own text
             HudArt.Text(GameKeys.Board.Name, "key-badge tb-close__key", close);
 
             notice = HudArt.Box("tb-notice", window, "board-notice");
@@ -97,7 +98,7 @@ namespace AgeOfVillages.View
             var foot = HudArt.Box("tb-foot", window);
             buyAll = Press(foot, "board-buy-all", "Buy all I can pay", BuyAll);
             feast = Press(foot, "board-feast", "", FeastButton.Press);
-            feastText = HudArt.Text("Feast", "tb-feast__text", feast);
+            feastText = HudArt.Text("Feast", "tb-word", feast);
             feastPrice = new PriceTag("tb-price");
             feast.Add(feastPrice);
             HudArt.Box("tb-gap", foot);
@@ -145,6 +146,7 @@ namespace AgeOfVillages.View
             {
                 r.Trail = Press(top, "board-trail-" + l.id, "", () => { unfolded = unfolded == line ? -1 : line; shownTick = int.MinValue; });
                 r.Trail.AddToClassList("tb-trail");
+                r.TrailWord = HudArt.Text("", "tb-word", r.Trail);
                 r.Trail.tooltip = "Where they go: choose the trail, for all of them or for one building";
                 var arrow = new DrawnIcon("down", HudArt.Brass); arrow.AddToClassList("tb-trail__arrow");
                 r.Trail.Add(arrow);
@@ -180,13 +182,13 @@ namespace AgeOfVillages.View
         {
             var b = Press(parent, name, "", click);
             b.AddToClassList("tb-trail");
-            Trail(b, lane, 3);
+            Trail(b, b, lane, 3);
             return b;
         }
 
-        static void Trail(Button b, int lane, int lanes)
+        static void Trail(Button b, TextElement word, int lane, int lanes)
         {
-            Set(b, lane < 0 ? "Weakest trail" : StreamControls.TrailWord(lane, lanes));
+            Set(word, lane < 0 ? "Weakest trail" : StreamControls.TrailWord(lane, lanes));
             b.style.borderLeftColor = lane >= 0 && lane < lanes ? LaneColours.Of(lane) : HudArt.NeutralDark;
         }
 
@@ -336,8 +338,8 @@ namespace AgeOfVillages.View
             var ids = new List<int>();
             if (!train) foreach (int id in StreamOrders.SoldierBuildings(s, me)) if (TownLines.LineOf(s, TownTech.Find(s, id).Def) == r.Line) ids.Add(id);
             int shared = train ? s.HouseRules.TrainLane[me] : StreamOrders.SharedLane(s, ids);
-            if (train || shared >= 0) Trail(r.Trail, shared, lanes);
-            else { Set(r.Trail, "Mixed"); r.Trail.style.borderLeftColor = HudArt.NeutralDark; }
+            if (train || shared >= 0) Trail(r.Trail, r.TrailWord, shared, lanes);
+            else { Set(r.TrailWord, "Mixed"); r.Trail.style.borderLeftColor = HudArt.NeutralDark; }
             r.Trail.EnableInClassList("tb-trail--open", !folded);
             Show(r.Trails, !folded);
             if (folded) return;
@@ -376,7 +378,7 @@ namespace AgeOfVillages.View
             {
                 int lane = train ? l - 1 : l;
                 var b = TrailButton(one.Box, "", lane, () => To(r, one, lane, train));
-                Trail(b, lane, lanes);
+                Trail(b, b, lane, lanes);
                 one.Lanes.Add(b);
             }
             return one;
