@@ -137,7 +137,8 @@ namespace AgeOfVillages.View.Tests
         IEnumerator Page(string headline, string shot)
         {
             float giveUp = Time.realtimeSinceStartup + 20f;
-            while (!HudOverlapTest.Shown(Root.Q("end-screen")) && Time.realtimeSinceStartup < giveUp) yield return null;
+            var end = Root.Q("end-screen"); // by its class as well: the style of the page before it goes a frame later
+            while ((end.ClassListContains("hidden") || !HudOverlapTest.Shown(end)) && Time.realtimeSinceStartup < giveUp) yield return null;
             settings = Object.FindAnyObjectByType<HudController>().GetComponent<UIDocument>().panelSettings;
             var rt = new RenderTexture(1366, 768, 24, RenderTextureFormat.ARGB32);
             settings.targetTexture = rt;
