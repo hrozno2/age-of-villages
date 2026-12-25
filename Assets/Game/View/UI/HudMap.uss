@@ -34,6 +34,10 @@
 }
 
 .minimap__tower.fallen .minimap__cross { display: flex; }
+/* The place of a fallen tower: broken for the rest of the match, round and red if it was yours, square and blue if theirs. */
+.minimap__tower.fallen { border-width: 2px; background-color: #140C08; }
+.minimap__tower.fallen.ally { border-color: #FF2A1C; border-radius: 50%; }
+.minimap__tower.fallen.enemy { border-color: var(--enemy); border-radius: 2px; }
 
 .minimap__camp {
     position: absolute;
@@ -67,39 +71,26 @@
     -unity-background-scale-mode: scale-to-fit;
 }
 
-/* Under attack: a red dot and a ring the code scales and fades, in the layer over everything else. */
-.minimap__alert {
-    position: absolute;
-    align-items: center;
-    justify-content: center;
-}
+/* An attack: a red disc round what is yours, a gold diamond round what is theirs, and a ring the code sends out. */
+.minimap__alert { position: absolute; }
+.minimap__alert.theirs { rotate: 45deg; scale: 0.9 0.9; }
 
-.minimap__alert-ring {
+.minimap__alert-ring, .minimap__alert-shape, .minimap__alert-middle {
     position: absolute;
     left: 0;
     top: 0;
     right: 0;
     bottom: 0;
-    border-width: 2px;
-    border-color: #FF3B2E;
     border-radius: 50%;
-    background-color: rgba(255, 59, 46, 0.22);
 }
 
-.minimap__alert-dot {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    border-width: 1px;
-    border-color: #FFF1DC;
-    background-color: #FF3B2E;
-}
+.minimap__alert-ring { border-width: 3px; border-color: #FF2A1C; }
+.minimap__alert-shape { border-width: 2px; border-color: #FFF1DC; background-color: #FF2A1C; }
+.minimap__alert-middle { left: 22%; top: 22%; right: 22%; bottom: 22%; background-color: #140C08; }
 
-.minimap__alert.fell .minimap__alert-dot {
-    width: 9px;
-    height: 9px;
-    background-color: #7A1410;
-}
+.minimap__alert.theirs .minimap__alert-ring { border-color: #FFD21F; border-radius: 0; }
+.minimap__alert.theirs .minimap__alert-shape { border-color: #140C08; background-color: #FFD21F; border-radius: 0; }
+.minimap__alert.theirs .minimap__alert-middle { border-radius: 0; }
 
 /* ---------- Team calls ---------- */
 

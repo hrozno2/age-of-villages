@@ -4,7 +4,6 @@
    message list, three lines tall. Reference pixels 1600 x 900, as HudLayout.uss. Nothing here touches the normal game. */
 
 /* ---------- Gone from the core screen: their words are lines in the message list ---------- */
-.hud--core #announce,
 .hud--core #team-column > #wave-section,
 .hud--core #roster-mount > .roster-header__discount { display: none; }
 
@@ -112,8 +111,8 @@
 /* A hero's full card opens beside the message list, over the bottom bar. */
 .hud--core .region.selection-slot { left: 272px; top: auto; bottom: 126px; max-height: 560px; }
 
-/* ---------- The message list: five lines tall and no wider than the minimap (owner, 23 Dec), the newest at the
-   bottom, scrollable back; under it the next step, always there with its button ---------- */
+/* ---------- The one row over the minimap, no wider than it, and over that the log when it is open (its own parts:
+   HudMatchScreen.uss) ---------- */
 .hud--core .region.event-feed {
     left: 4px;
     top: auto;
@@ -127,11 +126,6 @@
     border-top-color: #6B4726;
     border-radius: 3px;
 }
-.hud--core .news-log { height: 100px; flex-shrink: 0; }
-.next-step { flex-direction: row; flex-wrap: wrap; justify-content: flex-end; align-items: center; flex-shrink: 0; margin: 0 0 0 -2px; padding: 3px 5px 4px 6px; border-top-width: 1px; border-color: var(--brass); background-color: #4A2E16; }
-.next-step__text { flex-grow: 1; flex-shrink: 1; flex-basis: 140px; margin: 0; padding: 0; font-size: 13px; white-space: normal; color: var(--text-bright); }
-.next-step .news__do { height: 18px; margin: 2px 0 0 6px; padding: 0 6px; font-size: 13px; }
-.next-step .news__do.hidden { display: none; }
 .hud--core .news-log .unity-scroller--vertical { width: 8px; }
 .hud--core .news-log .unity-scroller--vertical .unity-scroller__slider { width: 8px; min-width: 8px; margin: 0; }
 .hud--core .news-log .unity-scroller--vertical .unity-base-slider__dragger { width: 6px; left: 1px; background-color: #6B4726; border-width: 0; }

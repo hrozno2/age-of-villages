@@ -689,6 +689,30 @@
 }
 .news__do:hover { background-color: #F0D48A; }
 
+/* The core game's one row over the minimap (StreamHud.cs): three lines of words at most, and under them the log's button
+   and the row's own, each always in its place. The log over it (EventFeed.cs) is closed until it is asked for. */
+.next-step { height: 80px; flex-shrink: 0; margin: 0 0 0 -2px; padding: 3px 5px 4px 6px; border-left-width: 4px; border-color: var(--brass); background-color: #4A2E16; }
+.next-step--red { border-color: var(--danger); background-color: #5A1D12; }
+.next-step--calm { border-color: #6B4726; background-color: rgba(26, 16, 9, 0.94); }
+.next-step__text { flex-grow: 1; flex-shrink: 1; flex-basis: 0; margin: 0; padding: 0; font-size: 13px; white-space: normal; overflow: hidden; -unity-text-align: upper-left; color: var(--text-bright); }
+.next-step__foot { flex-direction: row; justify-content: space-between; height: 20px; flex-shrink: 0; }
+.next-step .news__do { height: 20px; margin: 0; padding: 0 8px; }
+.next-step .news__do.hidden, .poster .news__do.hidden { display: none; }
+.next-step #log-open { border-color: #6B4726; background-color: #2A1A0F; color: var(--text); }
+.next-step #log-open:hover { background-color: #4A2D1A; }
+.hud--core .news-log { height: 240px; flex-shrink: 0; }
+.hud--core .news-log.hidden { display: none; }
+
+/* The core game's banner under the clock (Announcer.cs): gold for a win, red for a loss. */
+.hud--core .poster { height: auto; min-height: 56px; border-color: #F0C24C; background-color: #3A2510; }
+.hud--core .poster__icon { -unity-background-image-tint-color: #F7D980; }
+.hud--core .poster__title { font-size: 22px; letter-spacing: 0; color: #F7D980; }
+.hud--core .poster__sub { max-width: 380px; font-size: 14px; white-space: normal; color: #F7ECD2; }
+.hud--core .poster--loss { border-color: #FF2A1C; background-color: #5A1410; }
+.hud--core .poster--loss .poster__icon { -unity-background-image-tint-color: #FFB9A8; }
+.hud--core .poster--loss .poster__title { color: #FFFFFF; }
+.poster .news__do { height: 26px; margin: 0 0 0 14px; font-size: 14px; }
+
 /* The sound keys' small sign (SoundSign.cs), left of the score. */
 .sound-sign {
     position: absolute;

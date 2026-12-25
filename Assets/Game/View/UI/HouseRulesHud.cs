@@ -102,9 +102,6 @@ namespace AgeOfVillages.View
                 case HouseRuleEventKind.Roar:
                     Post(e.Player, ours ? "The Ruckus roars!" : "The enemy roars!", (ours ? "Our" : "Their") + " buildings send soldiers faster for " + HudArt.Seconds(m.Defs.houseRules.stream.ruckus.roarTicks) + " seconds");
                     return;
-                case HouseRuleEventKind.Revived:
-                    if (ours) Post(e.Player, "Back on its feet", "a fallen soldier marches again from your town"); // said again only after a while (the feed's repeat)
-                    return;
                 case HouseRuleEventKind.BoardStrike:
                     var strike = BuildBoard.Striker(m.State, m.Defs, e.Player);
                     if (strike != null) Post(e.Player, strike.name, e.Gold + (ours ? " enemy soldiers struck on the " : " of our soldiers struck on the ") + StreamActions.LaneName(e.Hero));

@@ -9,7 +9,9 @@ namespace AgeOfVillages.View
     // Chat: a hero's chat line (morale round; posted by ChatStrip; Sub "ask" for a request).
     // Supplies: loop-shop round, items handed out in one batch (posted by SupplyMoment).
     // Signature: hero paths round, a hero reached its signature's first mark or full stage (posted by SupplyMoment).
-    public enum MatchEventKind { HeroDied, HeroLevel, TowerFell, BossRisen, BossTaken, HighNoon, Sundown, TownAttack, Call, Chat, Supplies, Signature }
+    // From TowerHit on: only in the core game (what is said of them: Voice).
+    public enum MatchEventKind { HeroDied, HeroLevel, TowerFell, BossRisen, BossTaken, HighNoon, Sundown, TownAttack, Call, Chat, Supplies, Signature,
+        TowerHit, TowerHeld, HallHit, HallGrown, TownHit, CampLost, WagonLost, HelpNeeded }
 
     /// <summary>One thing worth telling the player: who it is about (Side: a player, or -1 for neutral) and the words.</summary>
     public struct MatchEvent
@@ -25,6 +27,10 @@ namespace AgeOfVillages.View
         /// <summary>Land round: a click on the line moves the view to At.</summary>
         public bool Jump;
         public int AskItem, AskBuilding, AskUnit;
+        /// <summary>The trail it is about, for a tower and a trail in need.</summary>
+        public int Lane;
+        /// <summary>For what the core game says in its one row: whether it is still true.</summary>
+        public Func<bool> Still;
     }
 
     /// <summary>A lane tower as the HUD remembers it: where it stood and whether it still does.</summary>
@@ -33,6 +39,9 @@ namespace AgeOfVillages.View
         public int Id, Owner, Lane, Tier;
         public Vector3 At;
         public bool Standing = true;
+        /// <summary>Its health at the last look and before this attack, when it was last hit, and whether that was told.</summary>
+        public int Hp, HpBefore, HitAt = int.MinValue / 2;
+        public bool Attacked;
     }
 
     /// <summary>
@@ -61,7 +70,7 @@ namespace AgeOfVillages.View
         readonly int[] kills = new int[2];
         readonly List<TowerMark> towers = new List<TowerMark>();
         bool bossUp, sundown, alertOn;
-        int noonSteps;
+        int noonSteps, hallTier, weatherPercent;
         readonly int[] bossKills = new int[Sides.MaxSeats];
 
         public IReadOnlyList<TowerMark> Towers { get { return towers; } }
@@ -125,18 +134,36 @@ namespace AgeOfVillages.View
                 }
             }
 
+            bool core = Stream.On(s);
+            int percent = WeatherSystem.BuildingHpPercent(s);
+            bool rescaled = percent != weatherPercent; // the weather turning is no attack
+            weatherPercent = percent;
             for (int i = 0; i < towers.Count; i++)
             {
                 var t = towers[i];
                 if (!t.Standing) continue;
                 var b = Find(s, t.Id);
-                if (b != null && b.Hp > 0) continue;
+                if (b != null && b.Hp > 0)
+                {
+                    if (core && t.Owner == runner.HumanPlayer) Guard(s, t, b, rescaled);
+                    continue;
+                }
                 t.Standing = false;
                 if (t.Tier == 3 || SeatSystem.IsOut(s, t.Owner)) continue; // the Town Hall, which is no tower, or gone with its town
+                if (core)
+                {
+                    bool more = towers.Exists(o => o.Standing && o.Owner == t.Owner && o.Lane == t.Lane && o.Tier < 3);
+                    Post(new MatchEvent { Kind = MatchEventKind.TowerFell, Side = t.Owner, HeroDef = -1, Lane = t.Lane, At = t.At, Text = TowerName(s, t), Sub = more ? "The next one stands behind it." : "Nothing else guards that way to your town." });
+                    continue;
+                }
                 string lane = HeroNames.Lane(s.Map, t.Lane, false);
                 bool ours = t.Owner == runner.HumanPlayer, friend = HudArt.Friend(t.Owner, runner.HumanPlayer);
                 Raise(MatchEventKind.TowerFell, t.Owner, -1, ours ? "Tower lost" : friend ? "Allied tower lost" : "Tower destroyed", lane + (ours ? ": your tower fell" : friend ? ": an ally's tower fell" : ": their tower fell"), t.At);
             }
+
+            int tier = core ? TownTech.HallTier(s, runner.HumanPlayer) : 0;
+            if (tier > hallTier) Raise(MatchEventKind.HallGrown, runner.HumanPlayer, -1, "Town Hall " + tier, "", Vector3.zero);
+            hallTier = tier;
 
             if (s.Lane != null)
             {
@@ -154,7 +181,7 @@ namespace AgeOfVillages.View
                 {
                     int steps = LaneSystem.HighNoonSteps(s, d);
                     if (steps > 0 && noonSteps == 0)
-                        Raise(MatchEventKind.HighNoon, -1, -1, "High noon", Stream.On(s) ? "every soldier walks faster from here on" : "Creeps hit harder by the step", Vector3.zero);
+                        Raise(MatchEventKind.HighNoon, -1, -1, "High noon", "Creeps hit harder by the step", Vector3.zero);
                     noonSteps = steps;
                     if (s.Lane.Sundown && !sundown) Raise(MatchEventKind.Sundown, -1, -1, "Sundown", "The towns are open", Vector3.zero);
                     sundown = s.Lane.Sundown;
@@ -166,9 +193,47 @@ namespace AgeOfVillages.View
         void CheckAlert(Match m)
         {
             bool on = townAlert != null && !townAlert.ClassListContains("hidden");
-            if (on && !alertOn) Raise(MatchEventKind.TownAttack, runner.HumanPlayer, -1, "Town under attack", "Enemies in your build zone", Vector3.zero);
+            if (on && !alertOn && Stream.On(m.State)) TownHit(m);
+            else if (on && !alertOn) Raise(MatchEventKind.TownAttack, runner.HumanPlayer, -1, "Town under attack", "Enemies in your build zone", Vector3.zero);
             alertOn = on;
         }
+
+        // The core game: enemies near the town, by the side they come from.
+        void TownHit(Match m)
+        {
+            int me = runner.HumanPlayer;
+            if (!Defence.EnemyInZone(m.State, m.Defs, me, out var at)) return;
+            var hall = Defence.HallCentre(m.State, m.Defs, me);
+            int x = at.X - hall.X, y = at.Y - hall.Y;
+            string side = Mathf.Abs(x) > Mathf.Abs(y) ? (x > 0 ? "east" : "west") : y > 0 ? "north" : "south";
+            Post(new MatchEvent { Kind = MatchEventKind.TownHit, Side = me, HeroDef = -1, Text = side, At = WorldSpace.FromMilli(at), Still = () => alertOn });
+        }
+
+        // The core game: a trail tower of ours is attacked once it has lost a twentieth of its health, and held when nothing
+        // has hit it for five seconds. The Town Hall's first hit counts, and the next one after a minute without any.
+        void Guard(MatchState s, TowerMark t, Building b, bool rescaled)
+        {
+            bool hall = t.Tier == 3;
+            int quiet = hall ? 600 : 50, tick = s.Tick;
+            if (b.Hp < t.Hp && !rescaled)
+            {
+                if (tick - t.HitAt > quiet) t.HpBefore = t.Hp;
+                t.HitAt = tick;
+                if (!t.Attacked && t.HpBefore - b.Hp >= (hall ? 1 : TownTech.MaxHp(s, runner.Match.Defs, b) / 20))
+                {
+                    t.Attacked = true;
+                    Post(new MatchEvent { Kind = hall ? MatchEventKind.HallHit : MatchEventKind.TowerHit, Side = t.Owner, HeroDef = -1, Lane = t.Lane, At = t.At, Text = TowerName(s, t), Still = () => t.Attacked && t.Standing });
+                }
+            }
+            else if (t.Attacked && tick - t.HitAt > quiet)
+            {
+                t.Attacked = false;
+                if (!hall) Post(new MatchEvent { Kind = MatchEventKind.TowerHeld, Side = t.Owner, HeroDef = -1, Lane = t.Lane, Text = TowerName(s, t), Still = () => s.Tick - tick < 50 && !t.Attacked && t.Standing });
+            }
+            t.Hp = b.Hp;
+        }
+
+        static string TowerName(MatchState s, TowerMark t) { return Lanes.Count(s.Map) > 1 ? LaneColours.Name(s.Map, t.Lane) + " tower" : "tower"; }
 
         void Reset(Match m)
         {
@@ -198,9 +263,18 @@ namespace AgeOfVillages.View
                 towers.Add(new TowerMark
                 {
                     Id = b.Id, Owner = b.Owner, Lane = b.Lane, Tier = def.laneTier,
-                    At = WorldSpace.FootprintCenter(b.Origin, def.width, def.height), Standing = b.Hp > 0,
+                    At = WorldSpace.FootprintCenter(b.Origin, def.width, def.height), Standing = b.Hp > 0, Hp = b.Hp,
                 });
             }
+            // A loaded match: the towers that fell before.
+            foreach (var site in s.Map.LaneTowers)
+            {
+                int def = DefIndex.LaneTower(d, site.Tier);
+                if (def < 0 || towers.Exists(t => t.Owner == site.Owner && t.Lane == site.Lane && t.Tier == site.Tier)) continue;
+                towers.Add(new TowerMark { Owner = site.Owner, Lane = site.Lane, Tier = site.Tier, At = WorldSpace.FootprintCenter(site.Origin, d.buildings[def].width, d.buildings[def].height), Standing = false });
+            }
+            hallTier = Stream.On(s) ? TownTech.HallTier(s, runner.HumanPlayer) : 0;
+            weatherPercent = WeatherSystem.BuildingHpPercent(s);
             bossUp = false; sundown = false; noonSteps = 0;
             if (s.Lane != null)
             {

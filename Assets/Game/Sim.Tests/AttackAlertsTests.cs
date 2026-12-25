@@ -46,6 +46,19 @@ namespace AgeOfVillages.Sim.Tests
             Assert.AreEqual(0, alerts.Scan(s, 0));
         }
 
+        // The minimap's big marks ask every 2 s, so a mark lasts as long as the attack.
+        [Test]
+        public void TheQuietTimeCanBeShorter()
+        {
+            var m = World(out var tower, out _);
+            var s = m.State;
+            var alerts = new AttackAlerts(20);
+            alerts.Scan(s, 0);
+            int flags = 0;
+            for (int i = 0; i < 41; i++) { s.Tick++; tower.Hp -= 1; flags += alerts.Scan(s, 0); }
+            Assert.AreEqual(3, flags, "at once, after 2 s and after 4 s");
+        }
+
         [Test]
         public void EachBuildingKeepsItsOwnQuietTimeAndTheEnemysAreNotOurs()
         {

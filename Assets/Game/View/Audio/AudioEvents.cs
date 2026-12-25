@@ -302,7 +302,7 @@ namespace AgeOfVillages.View
                 var gone = buildings[id];
                 buildings.Remove(id);
                 var def = d.buildings[gone.Def];
-                Add(into, def.laneTier > 0 ? Sound.TowerFell : Walls.IsPieceDef(s, gone.Def) ? Sound.Breach : Sound.BuildingDestroyed, gone.Pos, false, id);
+                Add(into, def.laneTier > 0 ? Sound.TowerFell : Walls.IsPieceDef(s, gone.Def) ? Sound.Breach : Sound.BuildingDestroyed, gone.Pos, def.laneTier > 0 && Stream.On(s), id); // the core game: a trail tower's fall is heard everywhere
             }
 
             // Heroes.

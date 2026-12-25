@@ -18,10 +18,10 @@ namespace AgeOfVillages.View
     /// (<see cref="MatchEvents"/>) come in here by themselves; everything else says its piece with <see cref="Post"/>,
     /// mostly through <see cref="MatchNews"/>. Hero chat is spoken over the hero's head (<see cref="HeroSpeech"/>), only a
     /// request comes here. The three rows are made once and refilled only when a line comes or goes.
-    /// The core game (<see cref="CoreScreen"/>) keeps the list as a log instead: five lines tall over the hero squares, as wide as the minimap,
-    /// scrollable back over the last <see cref="LogLines"/> lines, the newest at the bottom, nothing pushed out or gone
-    /// after six seconds (older lines dim). There the big moments, the hero chat and the deputy's tips are lines too, the
-    /// next step stands under the list (<see cref="StreamHud"/>), and a line may carry up to three small buttons (<see cref="PostButtons"/>). Its rows are pooled.
+    /// The core game (<see cref="CoreScreen"/>) keeps the list as its log instead: every event is a line there
+    /// (<see cref="Voice"/> has the words), scrollable back over the last <see cref="LogLines"/> lines, the newest at the
+    /// bottom. It is closed until the player presses its button in the row under it (<see cref="StreamHud"/>), which counts
+    /// what came since; only the deputy of the guided first match opens it by itself.
     /// </summary>
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class EventFeed : IHudPart
@@ -66,6 +66,20 @@ namespace AgeOfVillages.View
         /// <summary>Whether the list is the core game's log (for tests).</summary>
         public bool Log { get { return log; } }
 
+        /// <summary>Whether the core game's log is open, and how many lines came since it was.</summary>
+        public bool Open { get; private set; }
+        public int Unread { get; private set; }
+        bool openedByGuide;
+
+        public void SetOpen(bool on)
+        {
+            if (!log) return;
+            Open = on;
+            Unread = 0;
+            openedByGuide = false;
+            scroll.EnableInClassList("hidden", !on);
+        }
+
         public void Build(VisualElement root, MatchRunner runner)
         {
             Current = this;
@@ -88,6 +102,7 @@ namespace AgeOfVillages.View
                 scroll.contentContainer.RegisterCallback(onLaidOut);
                 scroll.verticalScroller.valueChanged += OnScrolled;
                 follow = true;
+                SetOpen(false);
             }
             else feed.pickingMode = PickingMode.Ignore;
             for (int i = 0; i < rows.Length && !log; i++)
@@ -147,6 +162,7 @@ namespace AgeOfVillages.View
             l.Name = first.Name;
             l.More = buttons != null && buttons.Length > 1 ? buttons : null;
             f.Fill();
+            if (f.log && !f.Open) { f.SetOpen(true); f.openedByGuide = true; } // only the guided match's deputy speaks with several buttons
             return added;
         }
 
@@ -158,6 +174,7 @@ namespace AgeOfVillages.View
             if (l == null || (l.Go == null && l.More == null)) return;
             l.Button = null; l.Go = null; l.More = null; l.Name = null;
             f.Fill();
+            if (f.openedByGuide) f.SetOpen(false);
         }
 
         Line Find(string key)
@@ -226,12 +243,13 @@ namespace AgeOfVillages.View
             if (same != null) { same.Button = null; same.Go = null; same.More = null; same.Name = null; Fill(); } // the newest line of it has the button
             if (lines.Count >= LogLines)
             {
-                lines.RemoveAt(0);
-                var r0 = logRows[0];
-                logRows.RemoveAt(0);
+                int old = Mathf.Max(0, lines.FindIndex(l => l.Kind == NewsKind.Grey)); // small talk goes before a loss
+                lines.RemoveAt(old);
+                var r0 = logRows[old];
+                logRows.RemoveAt(old);
                 r0.Box.RemoveFromHierarchy();
                 spare.Add(r0);
-                if (firstBright > 0) firstBright--;
+                if (firstBright > old) firstBright--;
             }
             lines.Add(new Line { Kind = kind, Key = key, Text = text, Button = button, Go = go, Icon = icon, Born = now });
             var r = spare.Count > 0 ? spare[spare.Count - 1] : NewLogRow();
@@ -240,6 +258,7 @@ namespace AgeOfVillages.View
             scroll.Add(r.Box);
             r.Box.name = "news-" + (lines.Count - 1);
             Show(r, lines[lines.Count - 1]);
+            if (!Open) Unread++;
             return true;
         }
 
@@ -360,46 +379,60 @@ namespace AgeOfVillages.View
         {
             int me = runner != null ? runner.HumanPlayer : 0;
             bool mine = e.Side == me;
+            if (log) { Tell(e, me); return; }
             switch (e.Kind)
             {
                 case MatchEventKind.HeroDied: Say(e, NewsKind.Grey, "icon-i-death"); break;
-                case MatchEventKind.HeroLevel: if (mine && !log) Say(e, NewsKind.Grey, "icon-i-sun"); break; // theirs is on the scoreboard
-                // These come up large in the middle (Announcer), and the list does not say them again; the core game has
-                // no middle: they are lines in its log.
-                case MatchEventKind.TowerFell: if (log) Say(e, HudArt.Friend(e.Side, me) ? NewsKind.Red : NewsKind.Brass, "icon-i-tower"); break;
-                case MatchEventKind.BossRisen: break;
-                case MatchEventKind.Signature: if (log || !Announcer.Large(e)) Say(e, NewsKind.Grey, "icon-i-lead"); break;
+                case MatchEventKind.HeroLevel: if (mine) Say(e, NewsKind.Grey, "icon-i-sun"); break; // theirs is on the scoreboard
+                // These come up large in the middle (Announcer), and the list does not say them again.
+                case MatchEventKind.TowerFell: case MatchEventKind.BossRisen: break;
+                case MatchEventKind.Signature: if (!Announcer.Large(e)) Say(e, NewsKind.Grey, "icon-i-lead"); break;
                 // MatchNews says which building is hit, with the way there; only a lost wagon comes as an event alone.
                 case MatchEventKind.TownAttack: if (e.Text == "Supply wagon lost") Say(e, NewsKind.Red, "icon-i-alert"); break;
                 case MatchEventKind.Chat:
-                    // The core game's chat is in its log, not over the heroes' heads (HeroSpeech).
-                    if (log && !mine) break; // their chat is noise in your log
-                    if (log && !(mine && e.Ask && (e.AskItem >= 0 || e.AskBuilding >= 0 || e.AskUnit >= 0))) { Post(NewsKind.Grey, "chat:" + e.Side + ":" + e.HeroDef + ":" + e.Text, e.Text, null, null, Face(e), 20f); break; }
-                    if (!mine || !e.Ask || (e.AskItem < 0 && e.AskBuilding < 0 && e.AskUnit < 0)) break;
-                    var ask = e;
-                    Post(NewsKind.Brass, "ask:" + e.HeroDef, e.Text, "Show", () => AskJump.Go(runner, ask), Face(e));
+                    if (mine && Asks(e)) Ask(e);
                     break;
                 case MatchEventKind.Call: Say(e, NewsKind.Grey, e.Sub); break;
                 case MatchEventKind.BossTaken: Say(e, NewsKind.Grey, "icon-i-boss"); break;
                 case MatchEventKind.Supplies: case TownPlanLines.QuestEvent: Say(e, NewsKind.Grey, "icon-i-check"); break;
                 case MatchEventKind.HighNoon: case MatchEventKind.Sundown: Say(e, NewsKind.Grey, "icon-i-sun"); break;
-                case WeatherHud.WeatherEvent: Say(e, NewsKind.Grey, "icon-i-sun", log ? float.MaxValue : RepeatSeconds); break; // it comes every other minute and stands under the clock: the log tells it once
+                case WeatherHud.WeatherEvent: Say(e, NewsKind.Grey, "icon-i-sun"); break;
                 default: Say(e, NewsKind.Grey, "icon-i-alert"); break;
             }
         }
+
+        // The core game: every event is a line, in the words and with the button of the one table (Voice). Hero talk too,
+        // ours only.
+        void Tell(MatchEvent e, int me)
+        {
+            if (e.Kind == MatchEventKind.HeroLevel) return;
+            if (e.Kind == MatchEventKind.Chat)
+            {
+                if (e.Side != me) return;
+                if (Asks(e)) Ask(e);
+                else Post(NewsKind.Grey, "chat:" + e.HeroDef + ":" + e.Text, e.Text, null, null, Face(e), 20f);
+                return;
+            }
+            var how = Voice.Of(e, me);
+            // A tower is told every time; the weather, which stands under the clock while it blows, once.
+            float again = e.Kind >= MatchEventKind.TowerHit && e.Kind <= MatchEventKind.HelpNeeded || e.Kind == MatchEventKind.TowerFell ? 0f : e.Kind == WeatherHud.WeatherEvent ? float.MaxValue : RepeatSeconds;
+            Post(how.Kind, (int)e.Kind + ":" + e.Side + ":" + e.HeroDef + ":" + e.Text, Voice.Words(how, e), Voice.Button(how, e, runner), Voice.Do(how.Act, e, runner), Face(e) ?? how.Icon, again);
+        }
+
+        static bool Asks(MatchEvent e) { return e.Ask && (e.AskItem >= 0 || e.AskBuilding >= 0 || e.AskUnit >= 0); }
+
+        void Ask(MatchEvent e) { Post(NewsKind.Brass, "ask:" + e.HeroDef, e.Text, "Show", () => AskJump.Go(runner, e), Face(e)); }
 
         string Face(MatchEvent e)
         {
             return e.HeroDef >= 0 && runner != null && runner.Match != null ? HudArt.Portrait(runner.Match.Defs, e.HeroDef) : null;
         }
 
-        void Say(MatchEvent e, NewsKind kind, string icon, float again = RepeatSeconds, string look = null)
+        void Say(MatchEvent e, NewsKind kind, string icon)
         {
             Action go = null;
             if (e.At != Vector3.zero) { var at = e.At; go = () => MatchNews.Look(at); }
-            string text = Sentence(e.Text);
-            if (log && !string.IsNullOrEmpty(e.Sub)) text += ": " + e.Sub; // no poster under it to say the rest
-            Post(kind, (int)e.Kind + ":" + e.Side + ":" + e.HeroDef + ":" + (e.Kind == MatchEventKind.TowerFell ? e.Sub : e.Text), text, go != null ? look : null, go, Face(e) ?? icon, again);
+            Post(kind, (int)e.Kind + ":" + e.Side + ":" + e.HeroDef + ":" + e.Text, Sentence(e.Text), null, go, Face(e) ?? icon);
         }
 
         /// <summary>Words in capitals ("HIGH NOON") as a line of normal letters.</summary>
