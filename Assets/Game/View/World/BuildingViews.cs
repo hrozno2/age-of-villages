@@ -194,12 +194,14 @@ namespace AgeOfVillages.View
         bool Ordered(Building b, int tier, bool worn)
         {
             var s = runner.Match.State;
-            var o = new Order { Id = ModelOf(b, tier, worn), Owner = b.Owner, Skin = FactionLook.Of(s, b.Owner), Look = b.Id & 1023 };
+            var o = new Order { Id = ModelOf(b, tier, worn), Owner = b.Owner, Skin = FactionLook.Of(s, b.Owner), Look = LookOf(b) };
             if (PlaceholderModels.BuildingMade(o.Id, o.Owner, o.Skin, o.Look)) return false;
             for (int i = 0; i < orders.Count; i++) if (orders[i].Id == o.Id && orders[i].Owner == o.Owner && orders[i].Look == o.Look) return true;
             orders.Add(o);
             return true;
         }
+
+        int LookOf(Building b) { var def = runner.Match.Defs.buildings[b.Def]; return PlaceholderModels.LookAt(b.Origin.X, b.Origin.Y, def.width, def.height); }
 
         string ModelOf(Building b, int tier, bool worn) { return tier > 0 ? PlaceholderModels.HallModel(tier) : LandView.Look(runner.Match.Defs, b.Def, worn); }
 
@@ -398,7 +400,7 @@ namespace AgeOfVillages.View
             var s = runner.Match.State;
             string skin = FactionLook.Of(s, b.Owner);
             var go = piece ? PlaceholderModels.WallSection(Walls.IsGateDef(s, b.Def), b.Owner, links, gateLinks, wallLevel, skin)
-                : PlaceholderModels.Building(ModelOf(b, tier, worn), b.Owner, skin, b.Id & 1023);
+                : PlaceholderModels.Building(ModelOf(b, tier, worn), b.Owner, skin, LookOf(b));
             go.name = def.id + " #" + b.Id;
             go.transform.SetParent(transform, false);
             go.transform.localPosition = WorldSpace.FootprintCenter(b.Origin, def.width, def.height);
@@ -418,8 +420,9 @@ namespace AgeOfVillages.View
             var view = go.AddComponent<BuildingView>();
             view.Init(b.Id, b.Owner, b.Def, go.GetComponent<ModelParts>());
             view.Links = links; view.GateLinks = gateLinks; view.WallLevel = wallLevel; view.Tier = tier;
-            // Nobody in a frontier town built to a line: each house stands a few degrees off it (not towers, whose guns aim).
-            if (!piece && def.towerDamage <= 0) view.Turn = (Noise.Hash(b.Id, 7, 71) - 0.5f) * 9f;
+            // Nobody in a frontier town built to a line: each house stands a degree or so off it (not towers, whose guns aim).
+            if (!piece && def.towerDamage <= 0) view.Turn = (Noise.Hash(b.Id, 7, 71) - 0.5f) * 3f;
+            if (!piece) view.KeepEdge();
             view.Worn = worn; view.WornAt = s.Tick + 10 + b.Id % 10;
             view.BoardLook = piece ? null : PlaceholderModels.BoardLookOf(b.Owner);
             view.BoardLevel = view.BoardLook == null || tier > 0 ? 1 : PlaceholderModels.BoardLevelOf(b.Owner, def.id);

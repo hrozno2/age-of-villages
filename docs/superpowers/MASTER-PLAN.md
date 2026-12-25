@@ -126,7 +126,7 @@ The real test stays the owner saying "one more match".
 
 ## Waiting for the owner, not blocking
 
-Fog of war: does the bot also play blind (recommended: no, screen only). LAN: own colours or always red and blue. Names
+Fog of war: does the bot also play blind (recommended: no, screen only). Names
 for dwarves, gnomes and goblins as peoples.
 
 ## Running side by side (20 December, evening)

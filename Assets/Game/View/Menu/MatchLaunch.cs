@@ -45,6 +45,8 @@ namespace AgeOfVillages.View
 
         /// <summary>The main menu opens on the list of missions (a lesson left or done), once.</summary>
         public static bool OpenLessons;
+        /// <summary>It opens on the LAN lobby, or on the join page when there is none any more (Play again after a LAN match), once.</summary>
+        public static bool OpenLan;
 
         // Domain reload is off on entering play mode in the editor: what the last play left here (a tutorial that was
         // running when play stopped, a load the menu asked for) must not reach the next one.
@@ -59,6 +61,7 @@ namespace AgeOfVillages.View
             MatchRunner.StartSeed = null;
             MatchRunner.StartMission = null;
             OpenLessons = false;
+            OpenLan = false;
             MatchRunner.PinComps = null;
             MenuShot.ForcedSeed = null;
         }
@@ -76,6 +79,13 @@ namespace AgeOfVillages.View
             Tutorial = false;
             Guided = false;
             SceneManager.LoadScene(MatchSceneName);
+        }
+
+        /// <summary>Play again after a LAN match: to the lobby, where the same people are.</summary>
+        public static void ToLan()
+        {
+            OpenLan = true;
+            SceneManager.LoadScene(MenuScene);
         }
 
         public static void StartNew(MapLayout layout, int seed)

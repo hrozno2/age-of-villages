@@ -431,7 +431,7 @@ namespace AgeOfVillages.View.Tests
                     Check(r.xMin >= region.xMin - 1f && r.yMin >= region.yMin - 1f && r.xMax <= region.xMax + 1f && r.yMax <= region.yMax + 1f,
                         where + ": in " + name + ", " + Describe(child) + " " + r + " spills out of " + region);
                 if (child is ScrollView) continue; // its content scrolls under its own clip
-                if (child.ClassListContains("portrait") || child.ClassListContains("minimap__map")) continue; // badges hang over the frame by design
+                if (child.ClassListContains("portrait") || child.ClassListContains("minimap__map") || child.ClassListContains("stat__under")) continue; // badges hang over the frame, a stock's loss under it, by design
                 Spill(child, region, name, where);
             }
         }

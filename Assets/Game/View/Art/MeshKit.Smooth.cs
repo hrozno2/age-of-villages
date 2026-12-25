@@ -14,9 +14,11 @@ namespace AgeOfVillages.View
         /// A smooth surface through a grid of points, rows * cols of them (row by row). Seen from its front the rows go up
         /// and the columns to the left when they turn from x to z; flip turns it over. wrap closes each row into a ring.
         /// bands holds one swatch per strip between two rows (or one for all). v holds where each point lies in its
-        /// swatch's cell, 0 at the bottom; without it the rows run from v0 to v1.
+        /// swatch's cell, 0 at the bottom; without it the rows run from v0 to v1. lay says where each point lies on its
+        /// surface layer, so that hair runs along a lock (a ring has one point more a row, to close on); without it the
+        /// layer is wrapped round the figure.
         /// </summary>
-        public void Smooth(Vector3[] p, int cols, int rows, bool wrap, bool flip, Swatch[] bands, float v0 = 0f, float v1 = 1f, float[] v = null)
+        public void Smooth(Vector3[] p, int cols, int rows, bool wrap, bool flip, Swatch[] bands, float v0 = 0f, float v1 = 1f, float[] v = null, Vector2[] lay = null)
         {
             int n = cols * rows;
             if (sheetAt.Length < n) { sheetAt = new Vector3[n * 2]; sheetN = new Vector3[n * 2]; }
@@ -45,9 +47,9 @@ namespace AgeOfVillages.View
                 if (Remap != null) s = Remap[(int)s];
                 bool fresh = r == 0 || s != last;
                 last = s;
-                if (fresh) { first = verts.Count; Row(r, cols, rows, across, s, sign, v0, v1, v); }
+                if (fresh) { first = verts.Count; Row(r, cols, rows, across, s, sign, v0, v1, v, lay); }
                 else first += across;
-                Row(r + 1, cols, rows, across, s, sign, v0, v1, v);
+                Row(r + 1, cols, rows, across, s, sign, v0, v1, v, lay);
                 for (int c = 0; c < strips; c++)
                 {
                     int a = first + c, b = a + across, d = a + 1, e = b + 1;
@@ -59,11 +61,13 @@ namespace AgeOfVillages.View
 
         // Where a rounded point lies on its surface layer: the weave and grain wrapped round the figure, a person's
         // cloth finer than a wall's boards; no board edges to wear.
-        void Worn(Vector3 at)
+        void Worn(Vector3 at) { Worn(new Vector2(at.x * 0.8f + at.z * 0.6f, at.y)); }
+
+        void Worn(Vector2 at)
         {
             const float fine = 4f;
             edges.Add(default);
-            laid.Add(new Vector3((at.x * 0.8f + at.z * 0.6f) * fine, at.y * fine, 1f));
+            laid.Add(new Vector3(at.x * fine, at.y * fine, 1f));
         }
 
         void Corner(int a, int b, int c)
@@ -72,13 +76,15 @@ namespace AgeOfVillages.View
             tris.Add(a); tris.Add(b); tris.Add(c);
         }
 
-        void Row(int r, int cols, int rows, int across, Swatch s, float sign, float v0, float v1, float[] v)
+        void Row(int r, int cols, int rows, int across, Swatch s, float sign, float v0, float v1, float[] v, Vector2[] lay)
         {
             var cell = PlaceholderTextures.AtlasRect(s);
+            float size = lay != null ? m.MultiplyVector(Vector3.right).magnitude : 1f;
             for (int c = 0; c < across; c++)
             {
                 int i = r * cols + c % cols;
-                verts.Add(sheetAt[i]); Worn(sheetAt[i]);
+                verts.Add(sheetAt[i]);
+                if (lay != null) Worn(lay[r * across + c] * size); else Worn(sheetAt[i]);
                 var n = sheetN[i] * sign;
                 normals.Add(n.sqrMagnitude > 1e-16f ? n / Mathf.Sqrt(n.sqrMagnitude) : Vector3.up);
                 uvs.Add(new Vector2(Mathf.Lerp(cell.xMin, cell.xMax, c / (float)(across - 1)), Mathf.Lerp(cell.yMin, cell.yMax, v != null ? v[i] : Mathf.Lerp(v0, v1, r / (float)(rows - 1)))));

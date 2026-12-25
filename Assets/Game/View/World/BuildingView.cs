@@ -54,7 +54,7 @@ namespace AgeOfVillages.View
                 Mathf.Clamp(from.z, c.z - hz, c.z + hz));
         }
 
-        /// <summary>The building's level (or the hall's tier); each one above the first draws it 6% bigger.</summary>
+        /// <summary>The building's level (or the hall's tier); each one above the first draws it 6% taller.</summary>
         public int Level = 1;
 
         /// <summary>Fog of war: the viewer has had it in sight once (its model shows from then on), and has it in sight
@@ -70,6 +70,22 @@ namespace AgeOfVillages.View
 
         /// <summary>Degrees the model stands off the street's line.</summary>
         public float Turn;
+
+        // How much narrower than its model the building is drawn, along x and z, and where its middle goes.
+        Vector2 slim = Vector2.one;
+        Vector3 middle;
+
+        /// <summary>Draws the model narrow enough, and in the middle, that a strip of ground stays free all round inside its
+        /// plot: two buildings that touch have a lane between them.</summary>
+        public void KeepEdge()
+        {
+            const float edge = 0.1f;
+            var box = Parts.Body.GetComponent<MeshFilter>().sharedMesh.bounds;
+            float lean = Mathf.Sin(Mathf.Abs(Turn) * Mathf.Deg2Rad), x = Parts.Footprint.x * 0.5f - edge, z = Parts.Footprint.y * 0.5f - edge;
+            slim = new Vector2(Mathf.Min(1f, (x - z * lean) / box.extents.x), Mathf.Min(1f, (z - x * lean) / box.extents.z));
+            middle = Quaternion.Euler(0f, Turn, 0f) * new Vector3(-box.center.x * slim.x, 0f, -box.center.z * slim.y);
+            Parts.Body.localPosition = middle;
+        }
 
         /// <summary>Seconds rubble lies before it sinks away.</summary>
         public const float RubbleSeconds = 45f;
@@ -151,20 +167,20 @@ namespace AgeOfVillages.View
                 const float frameEnd = 0.35f;
                 float frame = Mathf.Clamp01(progress / frameEnd);
                 Life.Frame.SetActive(progress < 0.6f); // then the walls have closed round it
-                Life.Frame.transform.localScale = new Vector3(grow, Mathf.Lerp(0.08f, 1f, frame) * grow, grow);
+                Life.Frame.transform.localScale = new Vector3(slim.x, Mathf.Lerp(0.08f, 1f, frame) * grow, slim.y);
                 bool walls = progress >= frameEnd;
                 Parts.Body.gameObject.SetActive(walls);
-                if (walls) Parts.Body.localScale = new Vector3(grow, Mathf.Lerp(0.3f, 1f, (progress - frameEnd) / (1f - frameEnd)) * grow, grow);
+                if (walls) Parts.Body.localScale = new Vector3(slim.x, Mathf.Lerp(0.3f, 1f, (progress - frameEnd) / (1f - frameEnd)) * grow, slim.y);
                 if (Parts.Scaffold != null) Parts.Scaffold.transform.localScale = new Vector3(1f, Mathf.Lerp(0.35f, 1f, frame), 1f);
                 return;
             }
             Parts.Body.gameObject.SetActive(true);
             if (Life == null)
             {
-                Parts.Body.localScale = new Vector3(grow, Mathf.Lerp(0.06f, 1f, progress) * grow, grow);
+                Parts.Body.localScale = new Vector3(slim.x, Mathf.Lerp(0.06f, 1f, progress) * grow, slim.y);
                 return;
             }
-            Parts.Body.localScale = new Vector3(grow, grow, grow);
+            Parts.Body.localScale = new Vector3(slim.x, grow, slim.y);
             if (Parts.Scaffold != null) Parts.Scaffold.transform.localScale = Vector3.one;
             if (collapseStart < 0f)
                 Parts.Body.localRotation = Damage >= 2 ? Quaternion.Euler(2.5f, Turn, -3.5f) : stands;
@@ -181,7 +197,7 @@ namespace AgeOfVillages.View
             smokeOn = false;
             float grow = 1f + 0.06f * Mathf.Clamp(Level - 1, 0, 5);
             Parts.Body.gameObject.SetActive(true);
-            Parts.Body.localScale = new Vector3(grow, Mathf.Lerp(1f, 0.15f, Teardown) * grow, grow);
+            Parts.Body.localScale = new Vector3(slim.x, Mathf.Lerp(1f, 0.15f, Teardown) * grow, slim.y);
             if (collapseStart < 0f) Parts.Body.localRotation = Quaternion.Euler(4f * Teardown, Turn, -6f * Teardown);
             shownTeardown = Teardown;
             if (!on) { initialised = false; shownProgress = -1f; } // back to normal: redraw everything
@@ -291,7 +307,7 @@ namespace AgeOfVillages.View
             }
             float shake = t < 0.35f ? Mathf.Sin(ViewClock.Time * 70f) * 0.05f * (1f - t / 0.35f) : 0f;
             float sink = Mathf.Max(0f, t - 0.15f) / 0.85f;
-            Parts.Body.localPosition = new Vector3(shake, -sink * sink * Parts.Height, 0f);
+            Parts.Body.localPosition = middle + new Vector3(shake, -sink * sink * Parts.Height, 0f);
             Parts.Body.localRotation = Quaternion.Euler(sink * 11f, Turn, sink * 7f);
             if (Life != null && Life.Rubble != null && t > 0.5f)
             {
