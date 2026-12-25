@@ -450,7 +450,7 @@ mission 1.
 |---|---|
 | **Skirmish** against the computer: map, people, nation, rival, difficulty, weather | In; house rules tonight |
 | **Campaign** | In, much larger tonight |
-| **LAN for 2, 3 or 4 people**, on either side, sharing a town or against each other | In; not yet tried between a Mac and a Windows machine |
+| **LAN for 2, 3 or 4 people**, on either side, sharing a town or against each other | In: the games near show up by themselves, everybody picks their own people and flag, a lost person comes back, the group stays together. Not yet tried between two real computers |
 | **Teams and free-for-all** with three or four towns, the computer in empty seats | Tonight |
 | **Saves, quick save, replays** | In |
 | **Records:** posses played, maps won, best moments, one suggestion after each match | Planned |
@@ -519,7 +519,7 @@ You have the last word on both.
 ## 18. Sound, voices and scenes
 
 - **Music and sound** made for the game, for every map, monster and attack. **In**
-- **Audiologs:** 38 short recordings while you read the menus. Two are voiced; the rest wait for your yes to the script. **In**
+- **Audiologs:** short recordings while you read the menus. **Cut** on 24 December.
 - **Scenes:** the opening, map events, the High noon showdown. **In**
 - **Replays as scenes:** a great kill shown again, always optional. The opening scene's camera still has to be fixed. **Planned**
 
@@ -538,8 +538,9 @@ You have the last word on both.
 - **60 frames a second is the floor,** also on weak laptops at Low.
 - **Mac, Windows and Linux.** Windows and Linux builds exist but have never run on a real machine.
 - **The same match gives the same result every time.** Replays, saves and LAN rest on that. The rules count in whole numbers (only a few
-  square roots use decimals), which avoids the usual trouble between Mac and Windows. It is still unproven: the first test is a full match
-  to the end between an Apple Mac and a Windows PC, comparing both sides every two seconds.
+  square roots use decimals), which avoids the usual trouble between Mac and Windows. The pinned matches come out the
+  same on GitHub's Windows, Linux and Mac machines (24 Dec). Still to come: a full match to the end between an Apple Mac and a Windows
+  PC; the game itself compares both sides every two seconds.
 - **The game updates itself** from the public playtest page once this version is installed. Friends on 0.2.0 install the new one by hand
   once. **Tonight**
 - A release goes out whenever finished features are ready and checked.
@@ -605,7 +606,7 @@ Settled on 20 December, when you left them to my judgement. Say so if you want o
 | Colours | each town has its own colour; people sharing a town share it | built, being tested |
 | The hags' homeland | becomes a region of its own in southern Bomyardia | after the living map is in |
 | The Long Winter | four or five battles instead of six to eight | after the Full game is back |
-| Audiologs | no voices until you approve the script and the names in the game stop changing | waiting |
+| Audiologs | cut on 24 December | done |
 | Peoples | ten in the end: four at the start (Humans, Elves, Orcs, Undead), four from the campaign, two from skirmish (dwarves, goblins) | after your lore; until then only Humans on Badlands are finished |
 
 Settled on 21 December:

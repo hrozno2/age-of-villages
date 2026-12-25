@@ -36,6 +36,8 @@ namespace AgeOfVillages.Sim
         public int allTicks, allWaitTicks;
         /// <summary>The bot throws everything onto one trail from this tick on.</summary>
         public int botAllFromTick;
+        /// <summary>The soldier buildings the bot places before it raises its Town Hall, by the hall level it has.</summary>
+        public List<int> botHallPosts;
         // The kinds of soldiers and their helpers (see StreamKinds).
         public List<StreamKind> kinds;
         public List<StreamUpgrade> upgrades;
@@ -567,6 +569,16 @@ namespace AgeOfVillages.Sim
             return best;
         }
 
+        /// <summary>The bot raises its Town Hall behind enough soldier buildings; before that a town which held them back had the gold for it after two and a half minutes.</summary>
+        internal static bool ReadyForHall(MatchState s, GameDefs d, int player)
+        {
+            if (!On(s)) return true;
+            var need = d.houseRules.stream.botHallPosts;
+            int tier = TownTech.HallTier(s, player);
+            if (need == null || tier > need.Count) return true;
+            return StreamOrders.SoldierBuildings(s, player).Count >= need[tier - 1];
+        }
+
         // The trail where the enemy has the most soldiers near the bot's own next tower, if that is more than its own there; -1 for none.
         static int Pushed(MatchState s, GameDefs d, int player)
         {
@@ -627,7 +639,7 @@ namespace AgeOfVillages.Sim
         public static int Room(GameDefs d, Building b) { var r = d.houseRules.stream; return Math.Max(1, r.perBuilding * r.everyTicks / Every(d, r, b)); }
 
         /// <summary>The bot, now and then: everything onto the trail where the enemy has the fewest buildings left standing.</summary>
-        internal static void Bot(MatchState s, GameDefs d, int player, List<Command> output)
+        internal static void Bot(MatchState s, GameDefs d, int player, List<Command> output, bool neverAll = false)
         {
             if (!On(s)) return;
             BuildBoard.Bot(s, d, player, output); // the build board: a build at once, the rest as it opens
@@ -660,7 +672,7 @@ namespace AgeOfVillages.Sim
                     output.Add(new BuyLevel { Player = player, BuildingId = b.Id });
                     break;
                 }
-            if (s.Tick < d.houseRules.stream.botAllFromTick || s.HouseRules.AllWait[player] > 0) return;
+            if (neverAll || s.Tick < d.houseRules.stream.botAllFromTick || s.HouseRules.AllWait[player] > 0) return;
             int best = WeakTrail(s, d, player);
             if (best >= 0) output.Add(new SendAll { Player = player, Lane = best });
         }

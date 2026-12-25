@@ -31,8 +31,6 @@ namespace AgeOfVillages.Sim
         public int trainFirstTicks, trainEveryTicks, eventFirstTicks, eventEveryTicks;
         /// <summary>The computer picks its play style no sooner.</summary>
         public int botStyleTicks;
-        /// <summary>The easy computer builds no soldier building, buys no Town Hall level and researches nothing before this tick.</summary>
-        public int easyFromTicks;
         /// <summary>Hero levels, and by hall tier its price and the tick from which the computer saves for it.</summary>
         public List<int> heroLevelXp, hallWood, hallGold, botSaveTierTicks;
 
@@ -52,8 +50,6 @@ namespace AgeOfVillages.Sim
             foreach (var b in d.buildings) b.towerDamage = b.towerDamage * p.towerDamagePercent / 100;
             foreach (var e in d.mapEvents.events) { e.firstTicks = p.eventFirstTicks; e.intervalTicks = p.eventEveryTicks; }
             d.gather.botSaveTierTicks = p.botSaveTierTicks;
-            var easy = BotLevels.Get(d, BotLevels.Easy);
-            if (easy != null) { easy.soldiersFromTicks = p.easyFromTicks; easy.lateTech = true; }
             for (int i = 0; i < d.tech.hallTiers.Count; i++) { d.tech.hallTiers[i].costWood = p.hallWood[i]; d.tech.hallTiers[i].costGold = p.hallGold[i]; }
         }
 

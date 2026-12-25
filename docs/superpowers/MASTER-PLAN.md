@@ -18,7 +18,7 @@ else taken away.
 Three lanes with towers, High noon and Sundown; eight heroes with build paths, items and one ability; a town with research, levels,
 walls, gathering, market and wagons; an army board; weather and ground hazards; over 20 maps; four factions; humans, orcs, elves,
 Glacians, with ancient elves and hags built but not merged; a campaign map with 24 regions and story; LAN for two to four; saves, replays,
-audiologs, music and sound; Mac, Windows and Linux builds (the last two never run on a real machine).
+music and sound; Mac, Windows and Linux builds (the last two never run on a real machine).
 
 ## The order
 
@@ -83,7 +83,7 @@ low sun and long shadows, layered red rock, worn planks, clutter in every yard. 
 2. Nations joined by force or by treaty, both equal; what you bring decides the last battle's bonuses.
 3. Glacians and ancient elves unlocked on the way. Then the bonus campaign "The Long Winter" from the other side.
 4. Dialogue, a character for every leader, difficulty that climbs; coastline and regions clear on the map.
-5. Voices for the 38 audiologs, only after the owner approves the script.
+5. Voices for the 38 audiologs. **Cut** on 24 December, with the audiologs.
 
 ### Phase 7. More to come back for
 
@@ -126,7 +126,7 @@ The real test stays the owner saying "one more match".
 
 ## Waiting for the owner, not blocking
 
-Fog of war: does the bot also play blind (recommended: no, screen only). LAN: own colours or always red and blue. Audiolog script. Names
+Fog of war: does the bot also play blind (recommended: no, screen only). Names
 for dwarves, gnomes and goblins as peoples.
 
 ## Running side by side (20 December, evening)

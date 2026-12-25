@@ -4,6 +4,7 @@ using System.Globalization;
 using AgeOfVillages.Sim;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using UnityEngine.UIElements;
 
@@ -11,8 +12,8 @@ namespace AgeOfVillages.View.Tests
 {
     /// <summary>
     /// LAN round, over real sockets on this machine: the game hosts and other machines (played here by a small stand-in
-    /// that speaks the same lines and runs its own copy of the match) join, pick towns, play in step and leave; and
-    /// the game joins a host and plays the blue town.
+    /// that speaks the same lines and runs its own copy of the match) join, pick, play in step, lose their connection, come
+    /// back and leave; and the game finds a host, joins it, plays the second town and comes back itself.
     /// </summary>
     public class LanTest
     {
@@ -21,49 +22,67 @@ namespace AgeOfVillages.View.Tests
         {
             public LanLink Link;
             public bool Hosts;
-            public int Id = -1, Index;
-            public string LobbyLine, StartLine;
+            public int Id = -1, Conn;
+            /// <summary>Its key to its own seat, the lobby as it last heard of it, and "round|setup|people" of the match it plays.</summary>
+            public string Key = "0", Lobby, Match;
             public readonly List<string> Seen = new List<string>();
             public MatchSession Session;
             public Lockstep Net;
             BotController hands;
             readonly List<Command> buffer = new List<Command>();
-            public bool HostGone;
 
-            public void Begin(LanSetup setup, int[] sides, int index)
+            public string Round { get { return Match.Split('|')[0]; } }
+            public LanSetup Setup { get { return LanSetup.Parse(Match.Split('|')[1]); } }
+
+            /// <summary>Plays the match of a START line, or goes on from the host's.</summary>
+            public void Ride(string match, MatchSession from = null)
             {
-                Index = index;
-                var keep = LanGameSetup(setup);
-                Session = keep;
-                Net = new Lockstep(sides, index);
-                Net.Send = l => { if (Hosts) Link.SendAll("B|" + index + "|" + l); else Link.Send(0, "B|" + l); };
-                hands = new BotController(sides[index], 500 + index);
+                Match = match;
+                string round = Round;
+                var people = new List<string>(match.Split('|')[2].Split(';'));
+                int me = people.FindIndex(p => p.StartsWith(Id + ":"));
+                var sides = people.ConvertAll(p => Int(p.Split(':')[1])).ToArray();
+                Session = from ?? LanGame.SessionFor(Setup, DefsLoader.Load());
+                Net = new Lockstep(sides, me, start: Session.Match.State.Tick, before: from != null ? Net : null);
+                for (int i = 0; i < sides.Length; i++) if (people[i].EndsWith(":2")) Net.Drop(i, Session.Match.State.Tick);
+                Net.Send = l => { if (Hosts) Link.SendAll("B|0|" + l); else Link.Send(0, "B|" + round + "|" + l); };
+                hands = new BotController(sides[me], 500 + me);
             }
 
-            public static MatchSession LanGameSetup(LanSetup lan)
+            /// <summary>As a host: everybody goes on from this machine's match.</summary>
+            public void HandOut(string match, string line)
             {
-                return LanGame.SessionFor(lan, DefsLoader.Load());
+                string save = LanGame.Packed(Session);
+                Link.SendAll("STATE|" + match + "|" + line + "|" + save);
+                Ride(match, LanGame.Unpacked(save));
             }
 
             public void Pump(int maxSteps)
             {
                 while (Link.TryRead(out int conn, out string line))
                 {
-                    if (line == null) { if (!Hosts) HostGone = true; continue; }
+                    if (line == null) continue;
+                    Conn = conn;
                     Seen.Add(line);
                     var p = line.Split(new[] { '|' }, 3);
                     if (Hosts)
                     {
-                        if (p[0] == "B" && Net != null) Net.Receive(1, line.Substring(2));
+                        if (p[0] == "B" && Net != null && p[1] == Round) Net.Receive(1, p[2]);
                         continue;
                     }
                     switch (p[0])
                     {
-                        case "WELCOME": Id = int.Parse(p[1], CultureInfo.InvariantCulture); break;
-                        case "LOBBY": LobbyLine = line; break;
-                        case "START": StartLine = line; break;
-                        case "B": if (Net != null) Net.Receive(int.Parse(p[1], CultureInfo.InvariantCulture), p[2]); break;
-                        case "DROP": if (Net != null) Net.Drop(int.Parse(p[1], CultureInfo.InvariantCulture), int.Parse(p[2], CultureInfo.InvariantCulture)); break;
+                        case "WELCOME": Id = Int(p[1]); Key = p[2]; break;
+                        case "LOBBY": Lobby = line; break;
+                        case "START": Ride(line.Substring(6)); break;
+                        case "STATE":
+                        {
+                            var f = line.Substring(6).Split(new[] { '|' }, 5);
+                            Ride(f[0] + "|" + f[1] + "|" + f[2], LanGame.Unpacked(f[4]));
+                            break;
+                        }
+                        case "B": Net.Receive(Int(p[1]), p[2]); break;
+                        case "DROP": Net.Drop(Int(p[1]), Int(p[2])); break;
                     }
                 }
                 if (Net == null) return;
@@ -82,56 +101,92 @@ namespace AgeOfVillages.View.Tests
         }
 
         const int TestPort = 47793;
+        // What the skirmish screen and the LAN pages remember of the person who really plays here.
+        internal static readonly string[] Picks =
+        {
+            GameSettings.TutorialOfferedKey, Banners.NameKey, Banners.LogoKey, SkirmishSetup.DifficultyKey, SkirmishSetup.FogOfWarKey, SkirmishSetup.RaceKey,
+            SkirmishSetup.RivalRaceKey, SkirmishSetup.WeatherKey, SkirmishSetup.WeatherForKey, MainMenu.LanNameKey, MainMenu.LanAddressKey,
+        };
+        readonly List<Other> others = new List<Other>();
+        KeptPrefs kept;
+
+        [SetUp]
+        public void Open()
+        {
+            kept = new KeptPrefs(Picks);
+            PlayerPrefs.SetInt(GameSettings.TutorialOfferedKey, 1);
+            PlayerPrefs.SetString(MainMenu.LanNameKey, "Ann");
+            LanGame.Port = TestPort;
+        }
 
         [TearDown]
         public void Close()
         {
             typeof(SkirmishSetup).GetProperty("Last").SetValue(null, null); // the next test may open a match by itself
             LanGame.Clear();
-            PlayerPrefs.DeleteKey(SkirmishSetup.WeatherKey); // the weather picked for the hosted game is not the next test's
-            PlayerPrefs.DeleteKey(SkirmishSetup.WeatherForKey);
             LanGame.LoadScene = true;
             LanGame.Port = LanLink.Port;
-            foreach (var o in others) if (o.Link != null) o.Link.Dispose();
+            LanGame.DropAfterSeconds = 30f;
+            foreach (var o in others) o.Link.Dispose();
             others.Clear();
+            kept.Dispose();
         }
 
-        readonly List<Other> others = new List<Other>();
+        static int Int(string s) { return int.Parse(s, CultureInfo.InvariantCulture); }
 
         Other Joiner(string name)
         {
-            var link = LanLink.Join("127.0.0.1", out string error, TestPort);
-            Assert.IsNull(error, error);
-            var o = new Other { Link = link };
-            link.Send(0, "HELLO|" + name + "|" + LanGame.Version);
+            var o = new Other();
+            Dial(o, name);
             others.Add(o);
             return o;
+        }
+
+        static void Dial(Other o, string name)
+        {
+            o.Link = LanLink.Join("127.0.0.1", out string error, TestPort);
+            Assert.IsNull(error, error);
+            o.Link.Send(0, "HELLO|" + name + "|" + LanGame.Version + "|" + o.Key);
         }
 
         static IEnumerator Until(System.Func<bool> done, float seconds, string what)
         {
             float end = Time.realtimeSinceStartup + seconds;
             while (!done() && Time.realtimeSinceStartup < end) yield return null;
-            Assert.IsTrue(done(), what);
+            Assert.IsTrue(done(), what + " (status: " + LanGame.Status + ")");
         }
 
-        static int[] Sides(string peers)
+        static void Press(VisualElement root, string name)
         {
-            var list = new List<int>();
-            foreach (var one in peers.Split(';')) list.Add(int.Parse(one.Split(':')[1], CultureInfo.InvariantCulture));
-            return list.ToArray();
+            var b = root.Q<Button>(name);
+            Assert.IsNotNull(b, name);
+            using (var e = NavigationSubmitEvent.GetPooled()) { e.target = b; b.SendEvent(e); }
         }
 
-        [UnityTest, Timeout(240000)]
-        public IEnumerator ThreePeopleHostedFromTheSkirmishScreenPlayInStepAndOneLeaves()
+        MainMenu menu;
+        VisualElement root;
+
+        IEnumerator Menu()
         {
-            PlayerPrefs.SetInt(GameSettings.TutorialOfferedKey, 1);
-            LanGame.Port = TestPort;
-            yield return UnityEngine.SceneManagement.SceneManager.LoadSceneAsync(MatchLaunch.MenuScene);
+            yield return SceneManager.LoadSceneAsync(MatchLaunch.MenuScene);
+            yield return MenuIsOpen();
+        }
+
+        IEnumerator MenuIsOpen()
+        {
+            menu = null;
+            yield return Until(() => (menu = Object.FindAnyObjectByType<MainMenu>()) != null, 20f, "the menu opened");
             yield return null;
             yield return null;
-            var menu = Object.FindAnyObjectByType<MainMenu>();
-            var root = menu.GetComponent<UIDocument>().rootVisualElement;
+            root = menu.GetComponent<UIDocument>().rootVisualElement;
+        }
+
+        static bool Says(string line) { return LanGame.Status != null && LanGame.Status.StartsWith(line); }
+
+        [UnityTest, Timeout(300000)]
+        public IEnumerator FriendsPickPlayInStepComeBackLeaveAndPlayAgain()
+        {
+            yield return Menu();
             Assert.IsNotNull(root.Q<Button>("menu-lan"), "the title offers to join a LAN game");
             menu.NewGame();
             yield return null;
@@ -141,18 +196,30 @@ namespace AgeOfVillages.View.Tests
             Assert.AreEqual(LanGame.Phase.Lobby, LanGame.State, LanGame.Status);
             Assert.AreEqual(MainMenu.Screen.Lan, menu.Showing);
             Assert.AreEqual("dust", LanGame.Setup.Weather, "the map's own weather is the LAN game's");
-            Assert.IsNotNull(root.Q<Label>("lan-bot-1"), "nobody on the blue town yet: the bot has it");
+            Assert.IsNotNull(root.Q<Label>("lan-bot-1"), "nobody on the second town yet: the bot has it");
 
             var bob = Joiner("Bob");
             yield return Until(() => { bob.Pump(0); return bob.Id == 1 && LanGame.Peers.Count == 2; }, 5f, "Bob joined");
-            yield return null;
             Assert.AreEqual(1, LanGame.Peers[1].Side, "the second person goes to the emptier town");
             Assert.IsNotNull(root.Q<Label>("lan-person-1"), "the lobby lists Bob");
+            // Whoever is first on a town picks its people, its name and its flag; what the game does not have is not taken.
+            bob.Link.Send(0, "MINE|elf|" + Banners.Logos[4] + ":Night Riders|Bob");
+            yield return Until(() => LanGame.Setup.Races[1] == "elf", 5f, "Bob rides with the elves");
+            Assert.AreEqual("Night Riders", root.Q<Label>("lan-flag-1-name").text, "the host sees his outfit");
+            bob.Link.Send(0, "MINE|dragon|nothing:<b>x|<b>Bob</b>");
+            yield return Until(() => LanGame.Peers[1].Name == "bBobb", 5f, "a name is cleaned");
+            Assert.AreEqual("elf", LanGame.Setup.Races[1]);
+            Assert.AreEqual(Banners.Logos[4] + ":Night Riders", LanGame.Setup.Banners[1]);
+            bob.Link.Send(0, "MINE|elf|" + Banners.Logos[4] + ":Night Riders|Ann");
+            yield return Until(() => LanGame.Peers[1].Name == "Ann 2", 5f, "two of one name are told apart");
+            bob.Link.Send(0, "MINE|elf|" + Banners.Logos[4] + ":Night Riders|Bob");
+
             var cyd = Joiner("Cyd");
             yield return Until(() => { cyd.Pump(0); return cyd.Id == 2 && LanGame.Peers.Count == 3; }, 5f, "Cyd joined");
-            // Cyd changes town: two on blue against the host.
-            cyd.Link.Send(0, "SIDE|1");
-            yield return Until(() => LanGame.Peers[2].Side == 1, 5f, "Cyd moved to the blue town");
+            cyd.Link.Send(0, "SIDE|1"); // two on the second town against the host
+            cyd.Link.Send(0, "MINE|orc|" + Banners.Logos[0] + ":Late|Cyd");
+            yield return Until(() => LanGame.Peers[2].Side == 1 && LanGame.Peers[2].Race == "orc", 5f, "Cyd moved to the second town");
+            Assert.AreEqual("elf", LanGame.Setup.Races[1], "Bob was there first");
             var full = Joiner("Dee");
             var late = Joiner("Eve");
             yield return Until(() => { full.Pump(0); late.Pump(0); return LanGame.Peers.Count == 4 && late.Seen.Count > 0; }, 5f, "four is the most");
@@ -161,43 +228,153 @@ namespace AgeOfVillages.View.Tests
             full.Link.Dispose();
             yield return Until(() => LanGame.Peers.Count == 3, 5f, "someone leaving the lobby is taken off the list");
 
-            root.Q<Button>("lan-start").SendEvent(NavigationSubmitEvent.GetPooled());
-            if (LanGame.State != LanGame.Phase.Playing) LanGame.StartMatch();
-            yield return Until(() => { bob.Pump(0); cyd.Pump(0); return bob.StartLine != null && cyd.StartLine != null; }, 5f, "everyone is told to start");
-            var parts = bob.StartLine.Split('|');
-            var setup = LanSetup.Parse(parts[1]);
-            Assert.AreEqual(LanGame.Setup.Seed, setup.Seed);
-            var sides = Sides(parts[2]);
-            CollectionAssert.AreEqual(new[] { 0, 1, 1 }, sides);
-            bob.Begin(setup, sides, 1);
-            cyd.Begin(setup, sides, 2);
+            Press(root, "lan-start");
+            yield return Until(() => { bob.Pump(0); cyd.Pump(0); return bob.Match != null && cyd.Match != null; }, 5f, "everyone is told to start");
+            int seed = LanGame.Setup.Seed;
+            Assert.AreEqual(seed, bob.Setup.Seed);
+            Assert.AreEqual("elf", bob.Setup.Races[1]);
+            StringAssert.EndsWith("|0:0:Ann:0;1:1:Bob:0;2:1:Cyd:0", bob.Match);
 
             MatchRunner runner = null;
-            yield return Until(() => { runner = Object.FindAnyObjectByType<MatchRunner>(); return runner != null && runner.Match != null; }, 20f, "the match scene opened");
+            yield return Until(() => { runner = Object.FindAnyObjectByType<MatchRunner>(); return runner != null && runner.Match != null; }, 30f, "the match scene opened");
             Assert.IsTrue(runner.Lan);
             Assert.AreEqual(0, runner.HumanPlayer);
             Assert.IsFalse(runner.Save(SaveSlots.Quick, false), "a LAN match is not saved");
             yield return Until(() => { bob.Pump(40); cyd.Pump(40); return runner.Match.State.Tick >= 150; }, 60f, "the match runs with three machines");
-            Assert.AreEqual(-1, LanGame.Net.DesyncPeer, "in step");
-            Assert.AreEqual(-1, bob.Net.DesyncPeer);
-            Assert.AreEqual(-1, cyd.Net.DesyncPeer);
-            Assert.IsTrue(runner.Session.EnemyBotOff, "people hold the blue town, so its bot is silent");
-            // The host's own order travels the same road as everyone's.
-            int before = CountBuildings(runner.Match, 0);
+            Assert.IsTrue(runner.Session.EnemyBotOff, "people hold the second town, so its bot is silent");
             runner.Paused = true;
             Assert.IsFalse(runner.Paused, "a LAN match is never held");
 
-            // Cyd leaves: the others carry on.
+            // Cyd leaves on purpose: nobody waits.
+            cyd.Link.Send(0, "BYE");
+            yield return Until(() => { bob.Pump(40); return Says("Cyd left the match."); }, 5f, "the others hear it");
             int at = runner.Match.State.Tick;
-            cyd.Link.Dispose();
-            yield return Until(() => { bob.Pump(40); return runner.Match.State.Tick >= at + 150 && bob.Net.IsDropped(2); }, 60f, "the match goes on without Cyd");
-            Assert.AreEqual(-1, LanGame.Net.DesyncPeer);
-            Assert.AreEqual(-1, bob.Net.DesyncPeer);
-            // Bob leaves too: the bot takes the blue town and the host plays on alone.
-            at = runner.Match.State.Tick;
+            yield return Until(() => { bob.Pump(40); return runner.Match.State.Tick >= at + 60; }, 30f, "the match goes on without Cyd");
+            Assert.IsTrue(bob.Net.IsDropped(2));
+
+            // Bob's connection breaks: the match waits and says for whom, and he comes back into it.
+            LanGame.DropAfterSeconds = 15f;
             bob.Link.Dispose();
-            yield return Until(() => runner.Match.State.Tick >= at + 100, 60f, "the host plays on alone");
-            Assert.GreaterOrEqual(CountBuildings(runner.Match, 0), before);
+            yield return Until(() => Says("Waiting for Bob to come back, "), 10f, "it says for whom it waits");
+            at = runner.Match.State.Tick;
+            for (int f = 0; f < 30; f++) yield return null;
+            Assert.AreEqual(at, runner.Match.State.Tick, "nothing happens meanwhile");
+            Dial(bob, "Bob");
+            yield return Until(() => { bob.Pump(40); return bob.Round == "2" && Says("Bob is back."); }, 20f, "Bob is back");
+            yield return Until(() => { bob.Pump(40); return runner.Match.State.Tick >= at + 60; }, 30f, "and the match goes on");
+            Assert.IsTrue(bob.Net.IsDropped(2), "still without Cyd");
+            InStep(bob);
+
+            // Two machines that differ go on from the host's match.
+            bob.Session.Match.State.Players[1].Gold += 500;
+            yield return Until(() => { bob.Pump(40); return bob.Round == "3" && Says("Two machines did not agree on the match. It goes on from Ann's."); }, 20f, "a split is put right");
+            at = runner.Match.State.Tick;
+            yield return Until(() => { bob.Pump(40); return runner.Match.State.Tick >= at + 60; }, 30f, "and the match goes on");
+            InStep(bob);
+
+            // The match ends, and Play again finds the same people in the lobby.
+            runner.Enqueue(new Resign { Player = 0 });
+            yield return Until(() => { bob.Pump(40); return runner.Match.State.Winner != Winner.None && bob.Session.Match.State.Winner != Winner.None; }, 30f, "the order was carried out on both machines");
+            Assert.AreEqual(runner.Match.Checksum(), bob.Session.Match.Checksum(), "the same match on both");
+            Assert.AreEqual(LanGame.Phase.Lobby, LanGame.State);
+            yield return Until(() => { bob.Pump(0); return bob.Lobby.EndsWith("|0:0:Ann:0;1:1:Bob:0"); }, 5f, "Bob hears that both are there, and Cyd is not");
+            var hud = Object.FindAnyObjectByType<HudController>().GetComponent<UIDocument>().rootVisualElement;
+            yield return Until(() => !hud.Q("end-screen").ClassListContains("hidden"), 20f, "the end screen");
+            Press(hud, "end-play-again");
+            yield return MenuIsOpen();
+            Assert.AreEqual(MainMenu.Screen.Lan, menu.Showing);
+            Assert.IsNotNull(root.Q<Label>("lan-person-1"), "Bob is still there");
+            LanGame.LoadScene = false;
+            Press(root, "lan-start");
+            yield return Until(() => { bob.Pump(0); return bob.Round == "4"; }, 5f, "the next match");
+            Assert.AreEqual(seed + 1, bob.Setup.Seed, "is another one");
+        }
+
+        static void InStep(Other other)
+        {
+            Assert.AreEqual(-1, LanGame.Net.DesyncPeer, "in step");
+            Assert.AreEqual(-1, other.Net.DesyncPeer, "in step");
+        }
+
+        [UnityTest, Timeout(240000)]
+        public IEnumerator TheGameFindsAHostPlaysTheSecondTownAndComesBack()
+        {
+            var link = LanLink.Host(out string error, TestPort);
+            Assert.IsNull(error, error);
+            var host = new Other { Link = link, Hosts = true, Id = 0 };
+            others.Add(host);
+            using (new LanSearch(TestPort + 1, "9|1|" + (int)MapLayout.Badlands + "|Hosty"))
+            {
+                yield return Menu();
+                menu.ShowLanJoin();
+                Assert.IsNotNull(root.Q<Label>("lan-nothing"), "nothing heard yet: the page says what to do");
+                yield return Until(() => root.Q<Button>("lan-game-0") != null, 6f, "the game shows up by itself");
+                Press(root, "lan-game-0");
+            }
+            yield return Until(() => { host.Pump(0); return host.Seen.Count > 0; }, 5f, "the host hears the newcomer");
+            StringAssert.StartsWith("HELLO|Ann|" + LanGame.Version + "|0", host.Seen[0]);
+            var setup = new LanSetup { Layout = MapLayout.Badlands, Seed = 21, Races = new[] { "orc", "elf" } };
+            string game = setup.Write() + "|0:0:Hosty:0;1:1:Ann:0";
+            link.SendAll("LOBBY|" + game);
+            for (int f = 0; f < 20; f++) yield return null;
+            Assert.AreEqual(LanGame.Phase.None, LanGame.State, "a lobby without this person in it is not believed");
+            link.SendAll("WELCOME|1|77");
+            link.SendAll("LOBBY|" + game);
+            yield return Until(() => LanGame.Peers.Count == 2 && LanGame.LocalId == 1, 5f, "the lobby arrived");
+            yield return null;
+            Assert.AreEqual(1, LanGame.LocalSide);
+            Assert.IsNotNull(root.Q<Label>("lan-person-0"), "the lobby lists the host");
+            Assert.IsNull(root.Q<Button>("lan-start"), "only the host starts the match");
+            menu.PickRace("glacian");
+            yield return Until(() => { host.Pump(0); return host.Seen.Exists(l => l.StartsWith("MINE|glacian|") && l.EndsWith("|Ann")); }, 5f, "her pick goes to the host");
+            LanGame.SetSide(0);
+            yield return Until(() => { host.Pump(0); return host.Seen.Contains("SIDE|0"); }, 5f, "a town pick too");
+
+            link.SendAll("START|1|" + game);
+            host.Ride("1|" + game);
+            MatchRunner runner = null;
+            yield return Until(() => { runner = Object.FindAnyObjectByType<MatchRunner>(); return runner != null && runner.Match != null; }, 30f, "the match scene opened");
+            Assert.IsTrue(runner.Lan);
+            Assert.AreEqual(1, runner.HumanPlayer, "this screen plays the second town");
+            Assert.AreEqual(Palette.TeamRed, Palette.Team(1), "which wears the person's own colour all the same");
+            Assert.AreEqual(Palette.TeamBlue, Palette.Team(0));
+            yield return Until(() => { host.Pump(40); return runner.Match.State.Tick >= 100; }, 60f, "the match runs");
+            InStep(host);
+
+            // The connection breaks: this machine finds its way back by itself, with its key, and takes the host's match.
+            link.Dispose();
+            yield return Until(() => Says("The connection is lost. Trying to get back in"), 10f, "it says so");
+            host.Link = link = LanLink.Host(out error, TestPort);
+            Assert.IsNull(error, error);
+            yield return Until(() => { host.Pump(40); return host.Seen.Exists(l => l == "HELLO|Ann|" + LanGame.Version + "|77"); }, 10f, "and calls the host again");
+            link.SendAll("WELCOME|1|77");
+            host.HandOut("2|" + game, "Ann is back.");
+            int at = host.Session.Match.State.Tick;
+            yield return Until(() => { host.Pump(40); return runner.Match.State.Tick >= at + 60; }, 30f, "the match goes on");
+            Assert.AreEqual("Ann is back.", LanGame.Status);
+            Assert.AreEqual(1, runner.HumanPlayer);
+            InStep(host);
+
+            // An order from this screen reaches the other machine's match: resigning ends it on both. The host is a moment
+            // ahead and starts the next match at once: this machine ends its own first and then rides along.
+            runner.Enqueue(new Resign { Player = 1 });
+            var theirs = host.Session;
+            yield return Until(() => { host.Pump(40); return theirs.Match.State.Winner != Winner.None; }, 30f, "the order was carried out");
+            var mine = runner.Match;
+            setup.Seed++;
+            game = setup.Write() + "|0:0:Hosty:0;1:1:Ann:0";
+            link.SendAll("LOBBY|" + game);
+            link.SendAll("START|3|" + game);
+            host.Ride("3|" + game);
+            yield return Until(() => { host.Pump(40); runner = Object.FindAnyObjectByType<MatchRunner>(); return runner != null && runner.Match != null && runner.Match != mine && runner.Match.State.Tick >= 30; }, 40f, "the next match runs");
+            Assert.AreEqual(theirs.Match.Checksum(), mine.Checksum(), "the last one ended the same on both");
+            Assert.AreEqual(22, runner.Session.Seed);
+            InStep(host);
+
+            link.SendAll("BYE");
+            yield return Until(() => Says("The host left. The bot rides for the others."), 5f, "the host leaves");
+            at = runner.Match.State.Tick;
+            yield return Until(() => runner.Match.State.Tick >= at + 30, 10f, "the match goes on with the bot");
         }
 
         // Weather maps round, and the owner's decisions (23 Dec): a LAN game plays its map's own weather (it is not
@@ -205,14 +382,9 @@ namespace AgeOfVillages.View.Tests
         [UnityTest, Timeout(120000)]
         public IEnumerator ALanGameStartsWithTheMapsOwnWeather()
         {
-            PlayerPrefs.SetInt(GameSettings.TutorialOfferedKey, 1);
             PlayerPrefs.DeleteKey(SkirmishSetup.WeatherKey);
             PlayerPrefs.DeleteKey(SkirmishSetup.WeatherForKey);
-            LanGame.Port = TestPort; // the stand-in joiner dials this port
-            yield return UnityEngine.SceneManagement.SceneManager.LoadSceneAsync(MatchLaunch.MenuScene);
-            yield return null;
-            yield return null;
-            var menu = Object.FindAnyObjectByType<MainMenu>();
+            yield return Menu();
             var defs = DefsLoader.Load();
             menu.NewGame();
             yield return null;
@@ -234,20 +406,17 @@ namespace AgeOfVillages.View.Tests
             menu.HostLan();
             Assert.AreEqual("thunder", LanGame.Setup.Weather);
             var bob = Joiner("Bob");
-            yield return Until(() => { bob.Pump(0); return bob.LobbyLine != null; }, 5f, "Bob sees the lobby");
-            var heard = LanSetup.Parse(bob.LobbyLine.Split('|')[1]);
-            Assert.AreEqual("thunder", heard.Weather, "the weather id is in the host's line");
+            yield return Until(() => { bob.Pump(0); return bob.Lobby != null; }, 5f, "Bob sees the lobby");
+            Assert.AreEqual("thunder", LanSetup.Parse(bob.Lobby.Split('|')[1]).Weather, "the weather id is in the host's line");
             LanGame.LoadScene = false; // the lines and the matches built from them are the test; the scene stays the menu
             LanGame.StartMatch();
-            yield return Until(() => { bob.Pump(0); return bob.StartLine != null; }, 5f, "Bob is told to start");
-            var started = LanSetup.Parse(bob.StartLine.Split('|')[1]);
-            Assert.AreEqual("thunder", started.Weather, "and in the start line");
+            yield return Until(() => { bob.Pump(0); return bob.Match != null; }, 5f, "Bob is told to start");
+            Assert.AreEqual("thunder", bob.Setup.Weather, "and in the start line");
             var mine = LanGame.NewSession(defs); // the match this machine plays
-            var theirs = Other.LanGameSetup(started);
             Assert.IsNotNull(mine.Match.State.Weather, "the host's match has weather");
             Assert.AreEqual("thunder", mine.Match.State.Weather.id);
-            Assert.AreEqual("thunder", theirs.Match.State.Weather.id, "the joiner's match has the same weather");
-            Assert.AreEqual(mine.Match.Checksum(), theirs.Match.Checksum(), "the same match on both");
+            Assert.AreEqual("thunder", bob.Session.Match.State.Weather.id, "the joiner's match has the same weather");
+            Assert.AreEqual(mine.Match.Checksum(), bob.Session.Match.Checksum(), "the same match on both");
             bob.Link.Dispose();
             LanGame.Clear();
             yield return null;
@@ -261,75 +430,17 @@ namespace AgeOfVillages.View.Tests
             StringAssert.EndsWith(":" + menu.BannerName, LanGame.Setup.Banners[0], "the host's outfit is in the line, look only");
             Assert.AreEqual(LanGame.Setup.Banners[1], LanSetup.Parse(LanGame.Setup.Write()).Banners[1], "and survives the line");
             Assert.IsTrue(LanSetup.Parse(new LanSetup { FogOff = true }.Write()).FogOff, "the host's fog choice too");
-            LanGame.Clear();
-        }
-
-        static int CountBuildings(Match m, int owner)
-        {
-            int n = 0;
-            foreach (var b in m.State.Buildings) if (b != null && b.Owner == owner) n++;
-            return n;
-        }
-
-        [UnityTest, Timeout(240000)]
-        public IEnumerator TheGameJoinsAHostAndPlaysTheBlueTown()
-        {
-            PlayerPrefs.SetInt(GameSettings.TutorialOfferedKey, 1);
-            LanGame.Port = TestPort + 1;
-            var hostLink = LanLink.Host(out string error, TestPort + 1);
-            Assert.IsNull(error, error);
-            var host = new Other { Link = hostLink, Hosts = true };
-            others.Add(host);
-            yield return UnityEngine.SceneManagement.SceneManager.LoadSceneAsync(MatchLaunch.MenuScene);
-            yield return null;
-            yield return null;
-            var menu = Object.FindAnyObjectByType<MainMenu>();
-            var root = menu.GetComponent<UIDocument>().rootVisualElement;
-            menu.ShowLanJoin();
-            yield return null;
-            root.Q<TextField>("lan-name").value = "Ann";
-            root.Q<TextField>("lan-address").value = "127.0.0.1";
-            menu.JoinLan();
-            yield return Until(() => { host.Pump(0); return host.Seen.Count > 0; }, 5f, "the host hears the newcomer");
-            StringAssert.StartsWith("HELLO|Ann|", host.Seen[0]);
-            var setup = new LanSetup { Layout = MapLayout.ThreeLanes, Seed = 21, Races = new[] { "orc", "elf" } };
-            hostLink.SendAll("WELCOME|1");
-            hostLink.SendAll("LOBBY|" + setup.Write() + "|0:0:Hosty;1:1:Ann");
-            yield return Until(() => LanGame.Peers.Count == 2 && LanGame.LocalId == 1, 5f, "the lobby arrived");
-            yield return null;
-            Assert.AreEqual(1, LanGame.LocalSide);
-            Assert.IsNotNull(root.Q<Label>("lan-person-0"), "the lobby lists the host");
-            Assert.IsNull(root.Q<Button>("lan-start"), "only the host starts the match");
-            LanGame.SetSide(0);
-            yield return Until(() => { host.Pump(0); return host.Seen.Contains("SIDE|0"); }, 5f, "a town pick goes to the host");
-
-            hostLink.SendAll("START|" + setup.Write() + "|0:0:Hosty;1:1:Ann");
-            host.Begin(setup, new[] { 0, 1 }, 0);
-            MatchRunner runner = null;
-            yield return Until(() => { runner = Object.FindAnyObjectByType<MatchRunner>(); return runner != null && runner.Match != null; }, 20f, "the match scene opened");
-            Assert.IsTrue(runner.Lan);
-            Assert.AreEqual(1, runner.HumanPlayer, "this screen plays the blue town");
-            Assert.AreEqual(MapLayout.ThreeLanes, runner.Layout);
-            yield return Until(() => { host.Pump(40); return runner.Match.State.Tick >= 150; }, 60f, "the match runs");
-            // An order from this screen reaches the other machine's match: resigning ends it on both.
-            Assert.AreEqual(-1, LanGame.Net.DesyncPeer);
-            Assert.AreEqual(-1, host.Net.DesyncPeer);
-            runner.Enqueue(new Resign { Player = 1 });
-            yield return Until(() => { host.Pump(40); return runner.Match.State.Winner != Winner.None && host.Session.Match.State.Winner != Winner.None; }, 30f, "the order was carried out on both machines");
-            Assert.AreEqual(runner.Match.State.Winner, host.Session.Match.State.Winner);
-            Assert.AreEqual(runner.Match.Checksum(), host.Session.Match.Checksum(), "the same match on both");
         }
 
         // Code audit, 24 December: what one machine does wrong must not stop the match for the others.
         [UnityTest, Timeout(60000)]
         public IEnumerator AMachineThatGoesSilentOrSendsTooMuchIsDropped()
         {
-            LanGame.Port = TestPort;
             LanGame.LoadScene = false;
             LanGame.DropAfterSeconds = 1f;
             Assert.IsTrue(LanGame.Host("Hosty", new LanSetup { Seed = 3 }), LanGame.Status);
             var bob = Joiner("Bob");
-            bob.Link.Send(0, "HELLO|Bob|" + LanGame.Version);
+            bob.Link.Send(0, "HELLO|Bob|" + LanGame.Version + "|0");
             var cyd = Joiner("Cyd");
             yield return Until(() => { bob.Pump(0); cyd.Pump(0); return bob.Id > 0 && cyd.Id > 0; }, 5f, "both joined");
             Assert.AreEqual(3, LanGame.Peers.Count, "saying hello twice takes one seat");
@@ -337,7 +448,7 @@ namespace AgeOfVillages.View.Tests
             var match = LanGame.NewSession(DefsLoader.Load());
             cyd.Link.Send(0, new string('x', LanLink.MaxLine + 10));
             // Bob stays connected and sends nothing.
-            yield return Until(() => { LanGame.TryStep(match); return match.Match.State.Tick >= 30; }, 20f, "the host plays on: " + LanGame.Status);
+            yield return Until(() => { LanGame.TryStep(match); return match.Match.State.Tick >= 30; }, 20f, "the host plays on");
             Assert.IsTrue(LanGame.Net.IsDropped(1));
             Assert.IsTrue(LanGame.Net.IsDropped(2));
         }
@@ -345,13 +456,11 @@ namespace AgeOfVillages.View.Tests
         [UnityTest, Timeout(120000)]
         public IEnumerator AnotherVersionIsTurnedAwayAndBothSidesAreTold()
         {
-            LanGame.Port = TestPort + 3;
             Assert.IsTrue(LanGame.Host("Hosty", new LanSetup()), LanGame.Status);
-            var link = LanLink.Join("127.0.0.1", out string error, TestPort + 3);
+            var old = new Other { Link = LanLink.Join("127.0.0.1", out string error, TestPort) };
             Assert.IsNull(error, error);
-            var old = new Other { Link = link };
             others.Add(old);
-            link.Send(0, "HELLO|Olga|0.0.1");
+            old.Link.Send(0, "HELLO|Olga|0.0.1");
             yield return Until(() => { old.Pump(0); return old.Seen.Count > 0; }, 5f, "the host answers");
             StringAssert.StartsWith("NO|", old.Seen[0]);
             StringAssert.Contains("version 0.0.1", old.Seen[0]);
@@ -361,14 +470,25 @@ namespace AgeOfVillages.View.Tests
             Assert.AreEqual(1, LanGame.Peers.Count);
         }
 
-        [UnityTest, Timeout(120000)]
-        public IEnumerator AHostThatCannotBeReachedSaysSo()
+        // A Mac lets the game through only once its person has said yes, which may be many seconds after the click.
+        [UnityTest, Timeout(60000)]
+        public IEnumerator AHostThatAnswersLateIsJoinedAndOneThatNeverDoesIsNamed()
         {
-            LanGame.Port = TestPort + 2;
-            Assert.IsFalse(LanGame.Join("127.0.0.1", "Ann"));
-            Assert.IsNotNull(LanGame.Status);
+            LanGame.DropAfterSeconds = 2f;
+            LanGame.Join("127.0.0.1", "Ann");
+            Assert.AreEqual("Joining...", LanGame.Status);
+            yield return Until(() => LanGame.Status != "Joining...", 8f, "it gives up");
+            StringAssert.StartsWith("No answer from 127.0.0.1. Are you on the same Wi-Fi", LanGame.Status);
             Assert.AreEqual(LanGame.Phase.None, LanGame.State);
-            yield return null;
+
+            LanGame.DropAfterSeconds = 10f;
+            LanGame.Join("127.0.0.1", "Ann");
+            yield return new WaitForSecondsRealtime(1.5f);
+            var host = new Other { Link = LanLink.Host(out string error, TestPort), Hosts = true };
+            Assert.IsNull(error, error);
+            others.Add(host);
+            yield return Until(() => { host.Pump(0); return host.Seen.Count > 0; }, 5f, "a host that opens later is still joined");
+            StringAssert.StartsWith("HELLO|Ann|", host.Seen[0]);
         }
     }
 }

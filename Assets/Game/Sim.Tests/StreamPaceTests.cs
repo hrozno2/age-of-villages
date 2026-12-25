@@ -71,16 +71,6 @@ namespace AgeOfVillages.Sim.Tests
         }
 
         [Test]
-        public void TheEasyComputerStartsItsSoldiersAndItsTownAfterTheOpening()
-        {
-            var d = New().Defs;
-            var easy = BotLevels.Get(d, BotLevels.Easy);
-            Assert.Greater(easy.soldiersFromTicks, d.houseRules.stream.pace.openingTicks);
-            Assert.IsTrue(easy.lateTech);
-            Assert.Less(BotLevels.Get(TestWorld.LoadDefs(), BotLevels.Easy).soldiersFromTicks, d.houseRules.stream.pace.openingTicks, "a battle's easy computer stays as it was");
-        }
-
-        [Test]
         public void ABattleOfTheCampaignKeepsItsOwnPace()
         {
             var plain = TestWorld.LoadDefs();
@@ -159,12 +149,13 @@ namespace AgeOfVillages.Sim.Tests
         [Test]
         public void TheEasyComputerNeverThrowsEverythingDownOneTrail()
         {
-            var m = New();
             foreach (var id in new[] { BotLevels.Easy, BotLevels.NewPlayer, BotLevels.Hard })
             {
-                var output = new List<Command> { new SendAll { Player = 1, Lane = 0 } };
-                BotLevels.Filter(m.State, m.Defs, 1, BotLevels.Get(m.Defs, id), output, 0);
-                Assert.AreEqual(id == BotLevels.Hard ? 1 : 0, output.Count, id);
+                var m = New();
+                m.State.Tick = m.Defs.houseRules.stream.botAllFromTick;
+                var output = new List<Command>();
+                new BotController(1, 2) { Level = id }.Think(m, output);
+                Assert.AreEqual(id == BotLevels.Hard, output.Any(c => c is SendAll), id);
             }
         }
 
