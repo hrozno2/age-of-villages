@@ -114,6 +114,16 @@ namespace AgeOfVillages.Sim
             return f;
         }
 
+        /// <summary>The player's field back along a lane of the map to its guard spots at home.</summary>
+        internal static FlowField GetLaneHome(MatchState s, GameDefs d, int player, int lane)
+        {
+            var cache = FlowFieldCache.Of(s, d);
+            int slot = (s.Players.Length + player) * cache.LanesPerPlayer + lane;
+            var f = cache.LaneFields[slot] ?? (cache.LaneFields[slot] = new FlowField(player, Targets.Home(s), -1, lane, s.Map.Width, s.Map.Height));
+            if (!f.built || f.builtVersion != s.Occupancy.Version) f.Build(s, d, cache);
+            return f;
+        }
+
         /// <summary>
         /// QA 2 I2: the hauler field of the player to the building's footprint. Haulers do not fight their way through:
         /// every building is impassable to them but the player's own gates (and the goal itself). Built on first use and
@@ -299,7 +309,7 @@ namespace AgeOfVillages.Sim
                 }
             }
             else if (guardSpot >= 0) goal = Defence.GuardSpots(s, d, player)[guardSpot];
-            else if (lane >= 0)
+            else if (lane >= 0 && targetId < 0)
             {
                 // GetLane builds only with a structure standing.
                 var b = FlowFieldCache.Of(s, d).LaneGoal(s, d, player, lane);
@@ -755,7 +765,7 @@ namespace AgeOfVillages.Sim
             LanesPerPlayer = lanes;
             Fields = new FlowField[players * targetsPerPlayer];
             GuardFields = new FlowField[players * guardsPerPlayer];
-            LaneFields = new FlowField[players * lanes];
+            LaneFields = new FlowField[2 * players * lanes]; // forward, then home
             Corridors = new bool[lanes][];
             laneGoals = new Building[players * lanes];
             laneGoalsVersion = new int[players * lanes];

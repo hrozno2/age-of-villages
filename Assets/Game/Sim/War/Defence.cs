@@ -24,6 +24,13 @@ namespace AgeOfVillages.Sim
             return Geo.DistSq(p, HallCentre(s, d, player)) <= r * r;
         }
 
+        /// <summary>Whether a defending unit goes after an enemy there: in its build zone; a soldier the core game called home, once it is there itself, also close before the town.</summary>
+        internal static bool Guards(MatchState s, GameDefs d, Unit u, Vec2i p)
+        {
+            if (u.IsHero || !Stream.On(s)) return InZone(s, d, u.Owner, p);
+            return Stream.NearTown(s, d, u.Owner, u.Pos) && Stream.NearTown(s, d, u.Owner, p);
+        }
+
         /// <summary>The centre of the player's town hall, in milli-tiles.</summary>
         public static Vec2i HallCentre(MatchState s, GameDefs d, int player)
         {

@@ -34,6 +34,9 @@ namespace AgeOfVillages.Sim
         public int firstSoldiers;
         /// <summary>Everything onto one trail: how long, and the wait from its start to the next.</summary>
         public int allTicks, allWaitTicks;
+        /// <summary>Soldiers called home fight whoever stands in the town or this many tiles before it; whether the computer's towns call theirs (see ComeHome).</summary>
+        public int homeReach;
+        public bool botHome;
         /// <summary>The bot throws everything onto one trail from this tick on.</summary>
         public int botAllFromTick;
         // The kinds of soldiers and their helpers (see StreamKinds).
@@ -129,6 +132,12 @@ namespace AgeOfVillages.Sim
         public int Lane;
     }
 
+    /// <summary>All soldiers of the town walk home along their trails and stay there with the new ones (On), or go out again.</summary>
+    public sealed class ComeHome : Command
+    {
+        public bool On;
+    }
+
     /// <summary>
     /// The core game's soldier stream, as a house rule: no waves and no board. Every working soldier building sends one
     /// soldier of its kind every stream.everyTicks, for nothing, out of its own door and down the trail it is set to.
@@ -139,6 +148,16 @@ namespace AgeOfVillages.Sim
         public const string Id = "stream";
 
         public static bool On(MatchState s) { return HouseRules.On(s, HouseRule.Stream); }
+
+        /// <summary>Whether the player's soldiers are called home.</summary>
+        public static bool IsHome(MatchState s, int player) { return On(s) && s.Players[player].TargetId == Targets.Home(s); }
+
+        /// <summary>Whether the point is in the player's town or close before it: what soldiers called home clear.</summary>
+        public static bool NearTown(MatchState s, GameDefs d, int player, Vec2i p)
+        {
+            var hall = Defence.HallCentre(s, d, player); // the town is a square
+            return Math.Max(Math.Abs(p.X - hall.X), Math.Abs(p.Y - hall.Y)) <= (TownGrowth.Radius(s, d, player) + d.houseRules.stream.homeReach) * Geo.Tile;
+        }
 
         /// <summary>
         /// Fair corners: the map is the same turned half round, so of two towns the one past its middle looks for places the
@@ -350,6 +369,11 @@ namespace AgeOfVillages.Sim
                 if (b != null && b.Owner == lane.Player && Post(s, b.Id) != null) Post(s, b.Id).Lane = lane.Lane;
                 return true;
             }
+            if (c is ComeHome home)
+            {
+                if (On(s)) s.Players[home.Player].TargetId = home.On ? Targets.Home(s) : Targets.EnemyTown(s);
+                return true;
+            }
             if (c is SetPriority mark)
             {
                 var b = On(s) ? TownTech.Find(s, mark.BuildingId) : null;
@@ -362,6 +386,7 @@ namespace AgeOfVillages.Sim
             if (StreamSpoils.Apply(s, d, c) || StreamUpgrades.Apply(s, d, c) || StreamPlaces.Apply(s, d, c) || StreamSquadPath.Apply(s, d, c) || BuildBoard.Apply(s, d, c) || StreamRaces.Apply(s, d, c)) return true;
             if (!(c is SendAll all)) return false;
             if (!On(s) || all.Lane < 0 || all.Lane >= Lanes.Count(s.Map) || s.HouseRules.AllWait[all.Player] > 0) return true;
+            s.Players[all.Player].TargetId = Targets.EnemyTown(s); // they may be at home
             s.HouseRules.AllLane[all.Player] = all.Lane;
             s.HouseRules.AllTicks[all.Player] = d.houseRules.stream.allTicks;
             s.HouseRules.AllWait[all.Player] = d.houseRules.stream.allWaitTicks;
@@ -489,7 +514,7 @@ namespace AgeOfVillages.Sim
         public static Unit Field(MatchState s, GameDefs d, Building b, int lane, int unit, TilePos? at = null, List<TilePos> taken = null)
         {
             taken = taken ?? new List<TilePos>();
-            var from = at ?? (WonSpot(s, d, b.Owner, lane, out var spot) ? spot : Door(s, d, b));
+            var from = at ?? (!IsHome(s, b.Owner) && WonSpot(s, d, b.Owner, lane, out var spot) ? spot : Door(s, d, b));
             if (!WaveSystem.FreeTileNear(s, d, b.Owner, lane, from, taken, out var tile)) return null;
             taken.Add(tile);
             // A place in the old board's shape, so heroes' bonds and the lanes' formations know the soldier's row and trail.
@@ -514,6 +539,8 @@ namespace AgeOfVillages.Sim
             step = default(Vec2i);
             if (u.IsHero || u.Owner < 0 || u.Owner >= s.Players.Length || u.TargetEntityId != 0 || u.Lane < 0 || u.Lane >= s.Map.Lanes.Length) return false;
             if (s.Occupancy.BuildingAt(new TilePos(u.Pos.X / Geo.Tile, u.Pos.Y / Geo.Tile)) != 0) return false;
+            bool home = IsHome(s, u.Owner);
+            if (home && NearTown(s, d, u.Owner, u.Pos)) return false; // it has a place of its own there
             var w = s.Map.Lanes[u.Lane].Waypoints;
             long best = 6L * Geo.Tile, bx = 0, by = 0; // farther off than this it only walks back
             bool found = false;
@@ -540,7 +567,7 @@ namespace AgeOfVillages.Sim
             var there = new Vec2i(u.Pos.X + step.X, u.Pos.Y + step.Y);
             var next = Geo.TileCenter(way.Next(new TilePos(there.X / Geo.Tile, there.Y / Geo.Tile)));
             long nx = next.X - there.X, ny = next.Y - there.Y, along = nx * by - ny * bx, across = nx * bx + ny * by;
-            return 3 * (Lanes.Backwards(s, u.Lane, u.Owner) ? -along : along) >= Math.Abs(across);
+            return 3 * (Lanes.Backwards(s, u.Lane, u.Owner) != home ? -along : along) >= Math.Abs(across);
         }
 
         /// <summary>The share of a hero's hit the soldiers round its target take: grows with its level, so a grown hero holds a crowd and only a bigger one overwhelms it.</summary>
@@ -656,9 +683,25 @@ namespace AgeOfVillages.Sim
                     output.Add(new BuyLevel { Player = player, BuildingId = b.Id });
                     break;
                 }
-            if (s.Tick < d.houseRules.stream.botAllFromTick || s.HouseRules.AllWait[player] > 0) return;
+            // Twice a minute it looks: overrun at home, all come back; the town clear, all go out again.
+            bool home = IsHome(s, player);
+            if (d.houseRules.stream.botHome && s.Tick % 300 < MatchSession.BotThinkInterval && (home ? !Defence.EnemyInZone(s, d, player, out _) : Overrun(s, d, player)))
+                output.Add(new ComeHome { Player = player, On = !home });
+            if (home || s.Tick < d.houseRules.stream.botAllFromTick || s.HouseRules.AllWait[player] > 0) return;
             int best = WeakTrail(s, d, player);
             if (best >= 0) output.Add(new SendAll { Player = player, Lane = best });
+        }
+
+        // Whether clearly more enemy soldiers than own ones stand in or before the town.
+        static bool Overrun(MatchState s, GameDefs d, int player)
+        {
+            int more = 0;
+            foreach (var u in s.Units)
+            {
+                if (u.IsHero || u.Hp <= 0 || u.Owner == Camps.Neutral || !NearTown(s, d, player, u.Pos)) continue;
+                if (u.Owner == player) more--; else if (Sides.Hostile(s, u.Owner, player)) more++;
+            }
+            return more > 4;
         }
 
         internal static void Checksum(MatchState s, ref Match.Fnv h)

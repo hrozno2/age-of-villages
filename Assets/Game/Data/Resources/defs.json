@@ -2966,6 +2966,8 @@
       "firstSoldiers": 20,
       "allTicks": 200,
       "allWaitTicks": 1200,
+      "homeReach": 6,
+      "botHome": true,
       "botAllFromTick": 3000,
       "noonTicks": 4800,
       "upgrades": [

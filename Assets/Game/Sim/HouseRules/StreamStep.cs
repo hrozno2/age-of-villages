@@ -65,7 +65,7 @@ namespace AgeOfVillages.Sim
                     foreach (int def in kinds) if (!Stream.AtCap(s, d, player, def) && Stream.Offered(s, d, def, player)) { next = d.buildings[def].id; break; }
                 if (next != null) return Place(s, d, player, next, "Soldiers " + alive + " of " + room + ": another soldier building sends more.");
             }
-            if (posts >= 3 && s.HouseRules.AllWait[player] == 0)
+            if (posts >= 3 && s.HouseRules.AllWait[player] == 0 && !Stream.IsHome(s, player))
             {
                 int lane = Stream.WeakTrail(s, d, player);
                 if (lane >= 0) return new NextStep { Kind = StepKind.All, Subject = lane, Text = PlayHints.LaneNames[lane] + " looks weakest: send everybody there for a while.", Button = "All there" };

@@ -8,7 +8,7 @@ namespace AgeOfVillages.View
     /// <summary>
     /// The core game's orders for many buildings at once (see <see cref="StreamOrders"/>): an always-on block at the right
     /// end of the bottom bar that sets the trail of every soldier building (North, Middle, South, All 3), each button with
-    /// how many soldiers walk there, and opens the town board (<see cref="StreamBoard"/>, also on B); the box dragged over the map while it is being drawn; and, with several
+    /// how many soldiers walk there, calls them all home (<see cref="ComeHome"/>; it glows while the town is attacked), and opens the town board (<see cref="StreamBoard"/>, also on B); the box dragged over the map while it is being drawn; and, with several
     /// buildings selected (a double click, a box), a group card over the building card: how many, one trail for them
     /// all, and every next level the stock pays for, cheapest first. Hidden in every other match.
     /// </summary>
@@ -24,6 +24,10 @@ namespace AgeOfVillages.View
         readonly Label[] stripCounts = new Label[4];
         readonly int[] shownCounts = new int[4];
         VisualElement groupLaneRow;
+        Button home;
+        Label homeCount;
+        int shownHome;
+        bool attacked;
         Label groupTitle, groupKinds, levelText, levelWhy;
         Button levelAll;
         PriceTag levelPrice;
@@ -57,6 +61,11 @@ namespace AgeOfVillages.View
                 shownCounts[l] = -1;
                 stripLanes.Add(bt);
             }
+            home = Small(row, "trail-home", "Home", () => { if (placement != null && placement.InputBlocked) return; runner.Enqueue(new ComeHome { Player = runner.HumanPlayer, On = true }); Soon(); });
+            home.AddToClassList("core-trails__lane");
+            home.tooltip = "Every soldier turns round, walks home and drives out whoever is in your town. New soldiers stay too. Pick a trail to send them all out again";
+            homeCount = HudArt.Text("", "core-trails__count", home, "trail-count-home");
+            shownHome = -1; attacked = false;
             HudArt.Box("core-trails__tools", strip, ToolsSlot);
             strip.style.display = DisplayStyle.None;
             HoverCard.Tooltips(strip);
@@ -124,27 +133,37 @@ namespace AgeOfVillages.View
             if ((buySection == null || buySection.panel == null) && group.parent != null) buySection = group.parent.Q("buy-section");
             if (buySection != null) buySection.style.display = count > 1 ? DisplayStyle.None : StyleKeyword.Null;
             if (!on) return;
+            home.EnableInClassList("core-trails__lane--bright", attacked && ((int)(Time.unscaledTime / 0.55f) & 1) == 0);
             if (count == shownCount && s.Tick < shownTick + RefreshTicks && s.Tick >= shownTick) return;
             shownTick = s.Tick; shownCount = count;
             var d = m.Defs;
             int me = runner.HumanPlayer, lanes = Lanes.Count(s.Map);
             var mine = StreamOrders.SoldierBuildings(s, me);
-            ShowLanes(stripLanes, StreamOrders.SharedLane(s, mine), lanes, mine.Count > 0, "every soldier building");
-            Count(s, me);
+            bool called = Stream.IsHome(s, me);
+            ShowLanes(stripLanes, called ? -1 : StreamOrders.SharedLane(s, mine), lanes, mine.Count > 0, "every soldier building");
+            attacked = !called && Defence.EnemyInZone(s, d, me, out _);
+            home.EnableInClassList("core-trails__lane--alarm", attacked);
+            home.EnableInClassList("current", called);
+            SetOn(home, placement == null || !placement.InputBlocked);
+            Count(s, d, me, called);
             if (count > 1) FillGroup(s, d, me, lanes);
         }
 
-        // How many of the town's soldiers walk each trail; the last button: all of them. Texts only when a number changes.
-        void Count(MatchState s, int me)
+        // How many of the town's soldiers walk each trail; All 3: all of them; Home, once they are called: who has arrived. Texts only when a number changes.
+        void Count(MatchState s, GameDefs d, int me, bool called)
         {
-            int a = 0, b = 0, c = 0, all = 0;
+            int a = 0, b = 0, c = 0, all = 0, back = 0;
             foreach (var u in s.Units)
             {
                 if (u.Owner != me || u.IsHero || u.Hp <= 0) continue;
                 all++;
-                if (u.Lane == 0) a++; else if (u.Lane == 1) b++; else if (u.Lane == 2) c++;
+                if (called && Stream.NearTown(s, d, me, u.Pos)) back++;
+                else if (u.Lane == 0) a++; else if (u.Lane == 1) b++; else if (u.Lane == 2) c++;
             }
             SetCount(0, a); SetCount(1, b); SetCount(2, c); SetCount(3, all);
+            if (back == shownHome) return;
+            shownHome = back;
+            homeCount.text = back > 0 ? back.ToString() : "";
         }
 
         void SetCount(int i, int n)
@@ -229,7 +248,7 @@ namespace AgeOfVillages.View
         {
             var m = runner.Match;
             if (m == null || (placement != null && placement.InputBlocked)) return;
-            Send(runner, StreamOrders.SetLane(m.State, runner.HumanPlayer, StreamOrders.SoldierBuildings(m.State, runner.HumanPlayer), LaneOfButton(l)));
+            Send(runner, StreamOrders.AllTo(m.State, runner.HumanPlayer, LaneOfButton(l)));
             Soon();
         }
 

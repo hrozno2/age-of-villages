@@ -49,6 +49,14 @@ namespace AgeOfVillages.Sim
             return list;
         }
 
+        /// <summary>The whole town down one trail (or split over all): every soldier building set to it, and out again whoever was called home.</summary>
+        public static List<Command> AllTo(MatchState s, int player, int lane)
+        {
+            var list = SetLane(s, player, SoldierBuildings(s, player), lane);
+            if (Stream.IsHome(s, player)) list.Add(new ComeHome { Player = player, On = false });
+            return list;
+        }
+
         /// <summary>
         /// The next level for as many of these buildings as the wood and gold pay for, cheapest first (ties: the one
         /// placed first). Those that cannot take a level now for another reason (top level, hall tier, busy) are left out.

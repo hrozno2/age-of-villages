@@ -205,7 +205,7 @@ namespace AgeOfVillages.View
             int lanes = Lanes.Count(s.Map);
             bool blocked = placement != null && placement.InputBlocked;
             var soldiers = StreamOrders.SoldierBuildings(s, me);
-            int shared = StreamOrders.SharedLane(s, soldiers);
+            int shared = Stream.IsHome(s, me) ? -1 : StreamOrders.SharedLane(s, soldiers);
             for (int l = 0; l < allLanes.Count; l++) LaneButton(allLanes[l], l, lanes, soldiers.Count > 0 && shared == (l >= 3 ? lanes : l), soldiers.Count > 0 && !blocked);
             int tier = TownTech.HallTier(s, me);
             var grow = TownTech.CheckTier(s, d, me);
@@ -435,7 +435,7 @@ namespace AgeOfVillages.View
         {
             if (Blocked()) return;
             var s = runner.Match.State;
-            StreamControls.Send(runner, StreamOrders.SetLane(s, runner.HumanPlayer, StreamOrders.SoldierBuildings(s, runner.HumanPlayer), LaneOf(l)));
+            StreamControls.Send(runner, StreamOrders.AllTo(s, runner.HumanPlayer, LaneOf(l)));
             Again();
         }
 

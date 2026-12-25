@@ -148,11 +148,11 @@ namespace AgeOfVillages.Sim
             if (daze > 0) foreach (var u in s.Units) if (BuildBoard.IsFoe(s, u, p) && Geo.DistSq(u.Pos, at) <= reach) u.StunTicks = Math.Max(u.StunTicks, daze);
         }
 
-        /// <summary>A soldier just left its building: on the gallery's trail it goes under, unless it flies.</summary>
+        /// <summary>A soldier just left its building: on the gallery's trail it goes under, unless it flies or is to stay home.</summary>
         internal static void Sent(MatchState s, GameDefs d, Building from, Unit soldier)
         {
             var x = Of(s, d, from.Owner);
-            if (x == null || x.Mouth == 0 || x.OpenLeft == 0 || soldier.Lane != x.Lane || StreamLate.Flies(s, d, soldier)) return;
+            if (x == null || x.Mouth == 0 || x.OpenLeft == 0 || soldier.Lane != x.Lane || Stream.IsHome(s, from.Owner) || StreamLate.Flies(s, d, soldier)) return;
             if (!s.Buildings.Exists(b => b.Id == x.Mouth && b.Complete) || !s.Units.Remove(soldier)) return;
             if (x.Under.Count == 0) x.UpAt = s.Tick + Math.Max(Rules(d).warnTicks, Rules(d).travelTicks * (100 - BuildBoard.Sum(s, d, from.Owner, o => o.galleryTravelLess)) / 100);
             x.Under.Add(soldier);

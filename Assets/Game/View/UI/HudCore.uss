@@ -211,7 +211,7 @@
 .hud--core #town-board .trade-button.current .trade-button__text, .hud--core .core-trails__lane.current .trade-button__text, .hud--core #group-card .trade-button.current .trade-button__text { color: #231405; }
 
 /* ---------- The trail block at the bar's right end: every soldier building's trail, each with its soldiers ---------- */
-.hud--core .core-trails { flex-shrink: 0; flex-direction: column; width: 252px; margin: 0 0 0 6px; padding: 3px 6px; }
+.hud--core .core-trails { flex-shrink: 0; flex-direction: column; width: 314px; margin: 0 0 0 6px; padding: 3px 6px; }
 .core-trails__head { flex-direction: row; align-items: center; justify-content: space-between; height: 22px; }
 .core-trails__caption { margin: 0; padding: 0; font-size: 13px; -unity-font-style: bold; color: var(--brass-light); }
 .core-trails__lanes { flex-direction: row; margin: 3px 0 0 0; }
@@ -225,6 +225,9 @@
     align-items: center;
     margin: 0 3px 0 0;
 }
+/* Home, while the town is attacked: the glow of the Play Style button. */
+.hud--core .core-trails__lane.core-trails__lane--alarm { background-color: #7A4E1C; border-color: #F0D48A; transition-property: background-color, border-color; transition-duration: 0.45s; }
+.hud--core .core-trails__lane.core-trails__lane--alarm.core-trails__lane--bright { background-color: #B4741F; border-color: #FFF0B8; }
 .core-trails__count { margin: 0; padding: 0; font-size: 15px; -unity-font-style: bold; color: var(--text-bright); -unity-text-align: middle-center; }
 .core-trails .core-trails__lane.current .core-trails__count { color: #22160D; }
 .core-trails__tools { flex-direction: row; margin: 4px 0 0 0; height: 26px; }

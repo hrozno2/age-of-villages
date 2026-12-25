@@ -61,7 +61,7 @@ namespace AgeOfVillages.Sim
             u.Blocker = 0;
             if (u.StunTicks > 0 || StreamStats.Shut(s, d, u)) return;
             if (u.Hp <= 0) return;
-            if (StreamLate.Flies(s, d, u)) { var fa = u.Pos; bool has = u.TargetEntityId != 0 && LiveTargetPoint(s, d, u.TargetEntityId, u.Pos, out fa); StreamLate.Fly(s, d, u, UnitStats.Of(s, d, u), fa, has); return; } // the core game: airships go over walls
+            if (StreamLate.Flies(s, d, u)) { var fa = u.Pos; bool has = u.TargetEntityId != 0 && LiveTargetPoint(s, d, u.TargetEntityId, u.Pos, out fa) && (!Stream.IsHome(s, u.Owner) || Defence.Guards(s, d, u, fa)); StreamLate.Fly(s, d, u, UnitStats.Of(s, d, u), fa, has); return; } // the core game: airships go over walls
             // Soak fix: a unit caught on an enemy's building site walks off it first, whatever it was doing: one
             // standing in range of its target, or a hero holding, would otherwise stay inside for good.
             int site = s.Occupancy.BuildingAt(TileOf(u.Pos));
@@ -81,7 +81,7 @@ namespace AgeOfVillages.Sim
             // Playtest 4: a hero whose straight walk is blocked goes round by a field to that same point.
             var field = detour ?? (u.IsHero ? FlowField.Get(s, d, u.Owner, targetId) : LaneRoutes.Field(s, d, u.Owner, u.Lane, targetId));
             if (chase && u.TargetEntityId != 0 && LiveTargetPoint(s, d, u.TargetEntityId, u.Pos, out var aim)
-                && (!defending || Defence.InZone(s, d, u.Owner, aim) || !Defence.InZone(s, d, u.Owner, u.Pos))
+                && (!defending || Defence.Guards(s, d, u, aim) || ((u.IsHero || !Stream.On(s)) && !Defence.InZone(s, d, u.Owner, u.Pos))) // the core game: on the way home it stops for nobody
                 && TerrainRules.Engage(s, u.Pos, aim, def.range)) // maps round: across water, round by the crossing
             {
                 long range = def.range;

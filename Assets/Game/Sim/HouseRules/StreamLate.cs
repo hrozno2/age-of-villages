@@ -193,11 +193,11 @@ namespace AgeOfVillages.Sim
             return k != null && k.flies;
         }
 
-        /// <summary>A flying soldier's step: straight on to its target until in range, else on along its trail; nothing on the ground stops it.</summary>
+        /// <summary>A flying soldier's step: straight on to its target until in range, else on along its trail, or back to its near end when called home; nothing on the ground stops it.</summary>
         internal static void Fly(MatchState s, GameDefs d, Unit u, UnitDef def, Vec2i aim, bool hasTarget)
         {
             int range = hasTarget ? def.range : 0;
-            var to = hasTarget ? aim : HeroRoute.LanePoint(s, d, u.Owner, u.Lane, u.Pos, null);
+            var to = hasTarget ? aim : HeroRoute.LanePoint(s, d, Stream.IsHome(s, u.Owner) ? Sides.Rival(s, u.Owner) : u.Owner, u.Lane, u.Pos, null);
             long dx = to.X - u.Pos.X, dy = to.Y - u.Pos.Y;
             long dist = MovementSystem.CeilSqrt(dx * dx + dy * dy);
             long step = Math.Min(def.speed, dist - range);

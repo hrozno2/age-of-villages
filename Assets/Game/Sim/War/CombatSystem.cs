@@ -230,7 +230,7 @@ namespace AgeOfVillages.Sim
                 if (e.Owner == Camps.Neutral && !jungle && !StreamLate.Charging(s, e)) continue; // the core game: everyone fights the charging Red Ghost
                 if (StreamKinds.OutOfReach(s, d, def, e) || StreamStats.Shut(s, d, e)) continue; // the core game: it flies; nobody can touch it
                 long dist = Geo.DistSq(u.Pos, e.Pos);
-                if (defending ? dist > System.Math.Min(rangeSq, reachSq) && !Defence.InZone(s, d, u.Owner, e.Pos) : dist > reachSq) continue;
+                if (defending ? dist > System.Math.Min(rangeSq, reachSq) && !Defence.Guards(s, d, u, e.Pos) : dist > reachSq) continue;
                 int range = backLine ? UnitStats.Of(s, d, e).range : 0;
                 if (best >= 0)
                 {
