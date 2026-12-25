@@ -95,9 +95,6 @@ namespace AgeOfVillages.Sim
             return Geo.TileCenter(back ? wp[wp.Length - 1 - i] : wp[i]);
         }
 
-        /// <summary>Where the lane begins at the owner's town.</summary>
-        internal static Vec2i TownEnd(MatchState s, int lane, int owner) { return Point(s.Map.Lanes[lane].Waypoints, Lanes.Backwards(s, lane, owner), 0); }
-
         /// <summary>The place on the lane nearest to p.</summary>
         internal static Vec2i OnTrail(MatchState s, int lane, int owner, Vec2i p)
         {

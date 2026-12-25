@@ -73,12 +73,12 @@ namespace AgeOfVillages.Sim
             var p = d.houseRules.stream.pace;
             int next = h.Lane + Stream.Turn(s, d, h.Owner); // the map is turned half round: the same neighbour for both towns
             if (next < 0 || next >= s.Map.Lanes.Length) next = Math.Max(0, 2 * h.Lane - next);
-            Vec2i own = AtFront(s, d, h.Owner, h.Lane), town = HeroRoute.TownEnd(s, h.Lane, h.Owner), other = AtFront(s, d, h.Owner, next);
+            Vec2i own = AtFront(s, d, h.Owner, h.Lane), other = AtFront(s, d, h.Owner, next);
             long back = Geo.ISqrt(Geo.DistSq(hero.Pos, own)) * 5 / 4 / Math.Max(1, UnitStats.Of(s, d, hero).speed);
             if (TicksToOpen(s, d) <= p.roundReadyTicks + back) return own;
             bool there = Geo.DistSq(hero.Pos, last) <= 4L * Geo.Tile * Geo.Tile;
-            if (Same(last, own)) return there && (s.Tick + h.Slot * p.roundStopTicks / s.TeamSize) % p.roundStopTicks == 0 ? town : own;
-            if (Same(last, town)) return there ? other : town;
+            if (Same(last, own)) return there && (s.Tick + h.Slot * p.roundStopTicks / s.TeamSize) % p.roundStopTicks == 0 ? HeroRoute.ArrivalPoint(s, d, h) : own;
+            if (HeroRoute.OnPlaza(s, d, h.Owner, last)) return there ? other : HeroRoute.ArrivalPoint(s, d, h);
             return Same(last, other) && !there ? other : own;
         }
 
@@ -87,7 +87,7 @@ namespace AgeOfVillages.Sim
         static Vec2i AtFront(MatchState s, GameDefs d, int owner, int lane)
         {
             var b = Lanes.Front(s, d, owner, lane);
-            return b == null ? HeroRoute.TownEnd(s, lane, owner) : HeroRoute.OnTrail(s, lane, owner, Geo.TileCenter(b.Origin));
+            return HeroRoute.OnTrail(s, lane, owner, b == null ? Defence.HallCentre(s, d, owner) : Geo.TileCenter(b.Origin));
         }
 
         /// <summary>In the opening a hero does not go after what stands past the middle; what it can hit from where it is, it hits.</summary>
