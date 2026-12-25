@@ -31,7 +31,7 @@ namespace AgeOfVillages.View.Tests
         [UnityTest, Timeout(400000)]
         public IEnumerator KeptPanelsShowTheBuildingTheItemAndThePriceOfNow()
         {
-            typeof(SkirmishSetup).GetProperty("Last").SetValue(null, new SkirmishSetup { });
+            typeof(SkirmishSetup).GetProperty("Last").SetValue(null, new SkirmishSetup());
             yield return MatchScene.Load(MapLayout.Badlands);
             yield return SimWait.SceneStarted();
             var runner = Object.FindAnyObjectByType<MatchRunner>();
