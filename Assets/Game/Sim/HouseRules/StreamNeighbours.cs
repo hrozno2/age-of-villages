@@ -76,14 +76,6 @@ namespace AgeOfVillages.Sim
 
         static bool In(GameDefs d, List<string> list, int def) { return list.Contains(d.buildings[def].id) || (list.Contains(Soldiers) && !string.IsNullOrEmpty(d.buildings[def].unlocksUnit)); }
 
-        // Which building defs are in the list.
-        static bool[] Kinds(GameDefs d, List<string> list)
-        {
-            var kinds = new bool[d.buildings.Count];
-            for (int def = 0; def < kinds.Length; def++) kinds[def] = In(d, list, def);
-            return kinds;
-        }
-
         static bool Touch(BuildingDef a, int ax, int ay, BuildingDef b, TilePos at)
         {
             int x = Modifiers.Gap(ax, a.width, at.X, b.width), y = Modifiers.Gap(ay, a.height, at.Y, b.height);
@@ -109,25 +101,19 @@ namespace AgeOfVillages.Sim
             s.HouseRules.LinksKey = key.Value;
             var links = s.HouseRules.Links = new List<NeighbourLink>();
             var pairs = Pairs(d);
-            var friends = new List<Building>();
             for (int k = 0; k < pairs.Count; k++)
-            {
-                bool[] gains = Kinds(d, pairs[k].a), helps = Kinds(d, pairs[k].b);
-                friends.Clear(); // first the few buildings that can be a friend, for there are hundreds to find one for
-                foreach (var b in s.Buildings) if (helps[b.Def] && b.Hp > 0) friends.Add(b);
                 foreach (var a in s.Buildings)
                 {
-                    if (!gains[a.Def] || a.Hp <= 0 || a.Owner < 0 || a.Owner >= s.Players.Length || !ForRace(s, d, a.Owner, pairs[k])) continue;
+                    if (a.Hp <= 0 || a.Owner < 0 || a.Owner >= s.Players.Length || !In(d, pairs[k].a, a.Def) || !ForRace(s, d, a.Owner, pairs[k])) continue;
                     Building friend = null;
-                    foreach (var b in friends)
+                    foreach (var b in s.Buildings)
                     {
-                        if (b.Owner != a.Owner || b.Def == a.Def || !Touch(d.buildings[a.Def], a.Origin.X, a.Origin.Y, d.buildings[b.Def], b.Origin)) continue;
+                        if (b.Owner != a.Owner || b.Hp <= 0 || b.Def == a.Def || !In(d, pairs[k].b, b.Def) || !Touch(d.buildings[a.Def], a.Origin.X, a.Origin.Y, d.buildings[b.Def], b.Origin)) continue;
                         if (pairs[k].effect == Mill && Mills.FieldOf(s, d, b) != a) continue; // a mill grinds for one field
                         if (friend == null || (!Ready(s, d, friend) && Ready(s, d, b))) friend = b;
                     }
                     if (friend != null) links.Add(new NeighbourLink { Pair = k, A = a.Id, B = friend.Id, Works = Ready(s, d, a) && Ready(s, d, friend) });
                 }
-            }
         }
 
         /// <summary>Whether this link is an earlier one the other way round: two soldier buildings that help each other touch once, so the view shows it once.</summary>
@@ -281,8 +267,7 @@ namespace AgeOfVillages.Sim
             {
                 if (wait[p] > 0) { wait[p]--; continue; }
                 if (s.Tick % 10 != 0) continue;
-                NeighbourPair raid = null;
-                foreach (var x in Pairs(d)) if (raid == null && x.when == Raid && ForRace(s, d, p, x)) raid = x; // no lambda: it would be made anew every tick
+                var raid = Pairs(d).Find(x => x.when == Raid && ForRace(s, d, p, x));
                 if (raid == null || !Defence.EnemyInZone(s, d, p, out _)) continue;
                 wait[p] = raid.every;
                 Extra(s, d, p, Raid);
@@ -334,16 +319,9 @@ namespace AgeOfVillages.Sim
                     {
                         if (b.Owner != player || b.Hp <= 0 || b.Def == def) continue;
                         if (In(d, p.a, def) && In(d, p.b, b.Def) && (p.effect != Mill || Mills.FieldOf(s, d, b) == null)) friends.Add(new Friend { Pair = k, With = b, Gains = true });
-                        if (In(d, p.b, def) && In(d, p.a, b.Def) && !Helped(links, k, b.Id)) friends.Add(new Friend { Pair = k, With = b });
+                        if (In(d, p.b, def) && In(d, p.a, b.Def) && !links.Exists(l => l.Pair == k && l.A == b.Id)) friends.Add(new Friend { Pair = k, With = b });
                     }
                 }
-            }
-
-            // Whether the building has this pair's friend already.
-            static bool Helped(List<NeighbourLink> links, int pair, int id)
-            {
-                foreach (var l in links) if (l.Pair == pair && l.A == id) return true;
-                return false;
             }
 
             /// <summary>The standing buildings a spot could link to.</summary>
