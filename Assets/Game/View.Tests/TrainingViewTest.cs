@@ -232,6 +232,8 @@ namespace AgeOfVillages.View.Tests
             screen.StartChapter("ground");
             yield return Frames(3);
             var root = menu.GetComponent<UIDocument>().rootVisualElement;
+            // Only the step's own land: another one next door would be a full match, and the turn's one attack gone.
+            foreach (var id in new[] { "orchard", "quay", "mill" }) StringAssert.StartsWith("Not now", screen.AttackBlock(screen.Lesson.Defs.Map.Territory(id)), id);
             screen.SelectRegion(screen.Lesson.Defs.Map.Territory("flats"));
             yield return Frames(2);
             Click(root, "campaign-attack");
