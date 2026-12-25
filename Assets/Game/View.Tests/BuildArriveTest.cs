@@ -68,7 +68,7 @@ namespace AgeOfVillages.View.Tests
 
         IEnumerator Both(string name) { yield return CoreHudTest.Shot(doc, name, 1366, 768); yield return CoreHudTest.Shot(doc, name, 1920, 1080); }
 
-        List<string> Shown() { return d.buildings.Select(b => b.id).Where(id => HudOverlapTest.Shown(hud.Root.Q("build-" + id))).ToList(); }
+        List<string> Shown() { return d.buildings.Select(b => b.id).Where(id => hud.Root.Q("build-" + id) != null && HudOverlapTest.Shown(hud.Root.Q("build-" + id))).ToList(); }
 
         [UnityTest, Timeout(500000)]
         public IEnumerator TheBarGrowsWithTheTown()
@@ -82,7 +82,7 @@ namespace AgeOfVillages.View.Tests
                 runner.DebugFastForward(minutes[k] * 600 - s.Tick);
                 runner.DebugBotPlaysHuman = false;
                 Assert.AreEqual(Winner.None, s.Winner);
-                if (k >= 3) s.Tech.Players[me].HallTier = Mathf.Max(s.Tech.Players[me].HallTier, k - 1);
+                s.Tech.Players[me].HallTier = Mathf.Max(1, k - 1); // the plan's town, whatever the computer bought
                 BuildBoardHud.SetOpen(false);
                 yield return SimWait.Ticks(runner, 3);
                 var all = new List<string>();
