@@ -5,11 +5,18 @@ namespace AgeOfVillages.Sim.Tests
     public class ZzItemWait
     {
         // trip wait, trip items, wagon wait
-        [Test] public void V0() { Run(900, 2, 450); }
-        [Test] public void V1() { Run(300, 2, 450); }
-        [Test] public void V2() { Run(900, 2, 100); }
-        [Test] public void V3() { Run(300, 2, 100); }
-        [Test] public void V4() { Run(0, 1, 450); }
+        [Test]
+        public void One()
+        {
+            switch (System.Environment.GetEnvironmentVariable("PART"))
+            {
+                case "0": Run(900, 2, 450); break;
+                case "1": Run(300, 2, 450); break;
+                case "2": Run(900, 2, 100); break;
+                case "3": Run(300, 2, 100); break;
+                default: Run(0, 1, 450); break;
+            }
+        }
 
         static void Run(int tripWait, int tripItems, int wagonWait)
         {
