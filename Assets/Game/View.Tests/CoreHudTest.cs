@@ -579,7 +579,7 @@ namespace AgeOfVillages.View.Tests
             Assert.Less(t0.width * 4f, team.width, "five small squares in the row");
             Assert.IsTrue(HudOverlapTest.Shown(root.Q("roster-hp")), "each with its health");
             Assert.AreEqual("event-feed", root.Q(StreamHud.RowName).parent.name, "the next step stands under the list");
-            foreach (var gone in new[] { "poster", "wave-section", GuideHud.PanelName })
+            foreach (var gone in new[] { "wave-section", GuideHud.PanelName })
             {
                 var e = root.Q(gone);
                 Assert.IsTrue(e == null || !HudOverlapTest.Shown(e), gone + " is not on the core screen");

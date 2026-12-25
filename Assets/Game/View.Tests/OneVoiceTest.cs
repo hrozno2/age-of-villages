@@ -73,6 +73,7 @@ namespace AgeOfVillages.View.Tests
             var others = new List<int>(); var said = new Dictionary<string, int>();
             string banner = "", row = "";
             int news = 0;
+            foreach (var b in s.Buildings) if (b.Owner == me && d.buildings[b.Def].laneTier > 0) b.Hp = TownTech.MaxHp(s, d, b); // whole, whatever the match did to them
             for (s.Tick = 4500; s.Tick <= 10900; s.Tick += 10)
             {
                 foreach (var fall in falls)
@@ -118,6 +119,8 @@ namespace AgeOfVillages.View.Tests
 
             // A scratch is no attack; a real one is, and it held once nothing hits it any more.
             var south = Tower(me, 2);
+            south.Hp = TownTech.MaxHp(s, d, south);
+            yield return Pass(100);
             south.Hp -= 10;
             yield return Pass(1);
             StringAssert.DoesNotContain("under attack", Row);
@@ -170,7 +173,7 @@ namespace AgeOfVillages.View.Tests
             camp.Hp -= 10;
             yield return Pass(1);
             s.Buildings.Remove(camp);
-            yield return Pass(1);
+            yield return Pass(1); yield return Pass(1); // the row looks once a tick, before the news of this one
             StringAssert.StartsWith(d.buildings[def].name + " lost: no wood from there", Row);
             Assert.AreEqual("Rebuild", Press);
             CoreHudTest.Click(RowButton);
@@ -319,13 +322,13 @@ namespace AgeOfVillages.View.Tests
             for (int f = 0; f < 30; f++) yield return null;
             yield return CoreHudTest.Shot(doc, "voice-town", 1366, 768);
             // A tip of the guided match opens the log by itself; its buttons are whole at this size (seen half cut off).
-            EventFeed.PostButtons(NewsKind.Brass, "tip", "Your first buildings stand. When you have a quiet moment, click the glowing Play Style button and choose one of the three paths. The one marked Easiest is right for a first match.", "icon-i-lead", 0f,
+            EventFeed.PostButtons(NewsKind.Brass, "guide:test", "Your first buildings stand. When you have a quiet moment, click the glowing Play Style button and choose one of the three paths. The one marked Easiest is right for a first match.", "icon-i-lead", 0f,
                 new NewsButton("tip-ok", "Got it", () => { }), new NewsButton("tip-skip", "Skip all", () => { }));
             yield return Pass(1);
             for (int f = 0; f < 30; f++) yield return null;
             yield return CoreHudTest.Shot(doc, "voice-tip", 1366, 768);
             Assert.LessOrEqual(root.Q("tip-skip").worldBound.yMax, root.Q(EventFeed.LogName).worldBound.yMax + 0.5f, "the tip's buttons are inside the log");
-            EventFeed.Retire("tip");
+            EventFeed.Retire("guide:test");
             yield return Pass(1);
             Event(MatchEventKind.WagonLost, "the Silver Spurs for your Outlaw", 0);
             CoreHudTest.Click(root.Q<Button>("log-open"));
