@@ -12,10 +12,10 @@ namespace AgeOfVillages.Sim.Tests
             return new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.Badlands, 1), Seed = 1, TeamSize = 5, HouseRules = "stream" }, TestWorld.LoadDefs());
         }
 
-        static Building Saloon(Match m, int player)
+        static Building Sheriff(Match m, int player)
         {
             var s = m.State;
-            int def = DefIndex.Building(m.Defs, "saloon");
+            int def = DefIndex.Building(m.Defs, "sheriff");
             var hall = s.Map.TownHalls[player];
             for (int r = 4; r < 16; r++)
                 for (int y = -r; y <= r; y++)
@@ -30,7 +30,7 @@ namespace AgeOfVillages.Sim.Tests
                         for (int i = 0; i < 600 && !Stream.Works(m.Defs, b); i++) m.Tick();
                         return b;
                     }
-            Assert.Fail("no room for a saloon");
+            Assert.Fail("no room for a Sheriff");
             return null;
         }
 
@@ -66,7 +66,7 @@ namespace AgeOfVillages.Sim.Tests
         {
             var m = New();
             var s = m.State;
-            var b = Saloon(m, 0);
+            var b = Sheriff(m, 0);
             s.Units.RemoveAll(u => u.IsHero); // nobody shoots on the way
             var u1 = Far(m, b, lane, 45);
             Assert.IsFalse(Defence.InZone(s, m.Defs, 0, u1.Pos), "it starts outside the town");
@@ -95,8 +95,8 @@ namespace AgeOfVillages.Sim.Tests
         {
             var m = New();
             var s = m.State;
-            var b = Saloon(m, 0);
-            var theirs = Saloon(m, 1);
+            var b = Sheriff(m, 0);
+            var theirs = Sheriff(m, 1);
             s.Units.Clear();
             foreach (var h in s.Heroes) h.UnitId = 0;
             for (int i = 0; i < 12; i++) Far(m, b, 1, 30);
@@ -112,8 +112,8 @@ namespace AgeOfVillages.Sim.Tests
         {
             var m = New();
             var s = m.State;
-            var b = Saloon(m, 0);
-            var theirs = Saloon(m, 1);
+            var b = Sheriff(m, 0);
+            var theirs = Sheriff(m, 1);
             s.Units.Clear();
             foreach (var h in s.Heroes) h.UnitId = 0;
             var mine = Far(m, b, 1, 50);
