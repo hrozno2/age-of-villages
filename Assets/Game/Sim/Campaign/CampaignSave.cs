@@ -65,7 +65,6 @@ namespace AgeOfVillages.Sim.Campaign
                 BonusLine(sb, "battleAttacker", b.AttackerBonus);
                 BonusLine(sb, "battleDefender", b.DefenderBonus);
                 sb.Append("battleModifiers=").Append(string.Join(",", b.Modifiers)).Append('\n');
-                sb.Append("battleLayout=").Append(b.Layout).Append('\n');
                 sb.Append("battleTwist=").Append(b.Tier).Append('|').Append(b.Weather).Append("||") // two empty places, once the map objective's and the house rules'
                     .Append('|').Append(b.EnemyRace).Append('|').Append(b.BotLevel).Append('\n');
                 if (b.Final) Line(sb, "battleFinal", 1);
@@ -216,7 +215,7 @@ namespace AgeOfVillages.Sim.Campaign
                             Territory = v[0], TerritoryId = defs.Territories[v[0]].Id, Seed = v[1], Attacker = v[2], Defender = v[3],
                             PlayerAttacks = v[4] != 0, AttackerAlly = v[5], DefenderAlly = v[6],
                             AttackerId = defs.Factions[v[2]].Id, DefenderId = v[3] >= 0 ? defs.Factions[v[3]].Id : "",
-                            Weather = defs.Terrain(defs.Territories[v[0]].Terrain).Weather,
+                            Weather = defs.Terrain(defs.Territories[v[0]].Terrain).Weather, Layout = defs.Territories[v[0]].Layout,
                         };
                         s.Pending = battle;
                         break;
@@ -224,7 +223,6 @@ namespace AgeOfVillages.Sim.Campaign
                     case "battleAttacker": ReadBonus(battle, val, battle?.AttackerBonus); break;
                     case "battleDefender": ReadBonus(battle, val, battle?.DefenderBonus); break;
                     case "battleModifiers": if (battle != null && val.Length > 0) battle.Modifiers.AddRange(val.Split(',')); break;
-                    case "battleLayout": if (battle != null) battle.Layout = val; break;
                     case "event":
                     {
                         var parts = val.Split(new[] { ',' }, 8);
