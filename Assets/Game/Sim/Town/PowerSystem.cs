@@ -5,7 +5,7 @@ namespace AgeOfVillages.Sim
     /// <summary>
     /// Wood-burning generators. Rebuilt from scratch every tick: a complete, staffed generator whose owner has wood
     /// burns it and powers every complete building of that owner within powerRadius tiles of its footprint. In the core
-    /// game everything else counts as powered, and only the electric buildings (requiresPower) need a generator in reach.
+    /// game nothing needs one: every finished building counts as powered.
     /// </summary>
     public static class PowerSystem
     {
@@ -18,7 +18,7 @@ namespace AgeOfVillages.Sim
             for (int i = 0; i < s.Buildings.Count; i++)
             {
                 var b = s.Buildings[i];
-                b.Powered = Stream.On(s) && b.Complete && !d.buildings[b.Def].requiresPower; // the core game: only the electric buildings need a generator
+                b.Powered = Stream.On(s) && b.Complete;
                 if (!IsRunning(s, d, b)) continue;
                 Burn(s.Players[b.Owner], d.buildings[b.Def], b);
                 running.Add(b);
@@ -56,14 +56,14 @@ namespace AgeOfVillages.Sim
 
         /// <summary>
         /// Whether this building is a generator that runs (burns wood and gives power) at the town's present state:
-        /// complete, staffed and its owner has wood (in the core game more than it keeps back). Read-only; this system and the rate query both use it.
+        /// complete, staffed and its owner has wood. Read-only; this system and the rate query both use it.
         /// </summary>
         public static bool IsRunning(MatchState s, GameDefs d, Building b)
         {
             var def = d.buildings[b.Def];
             if (def.powerRadius <= 0 || !b.Complete || b.Workers <= 0) return false;
             if (b.Owner < 0 || b.Owner >= s.Players.Length) return false;
-            return s.Players[b.Owner].Wood > (Stream.On(s) ? d.houseRules.stream.generatorKeepsWood * 1000 : 0);
+            return s.Players[b.Owner].Wood > 0;
         }
 
         public enum Lack : byte { None, NoGenerator, GeneratorIdle, OutOfReach }

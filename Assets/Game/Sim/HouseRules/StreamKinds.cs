@@ -26,13 +26,13 @@ namespace AgeOfVillages.Sim
         public string look;
     }
 
-    /// <summary>A building whose every level makes all soldiers of one school stronger.</summary>
+    /// <summary>A building whose every level makes all soldiers of its schools stronger.</summary>
     [Serializable]
     public class StreamWorkshop
     {
-        public string id, school, look;
+        public string id;
+        public List<string> schools;
         public int percent;
-        public BuildingDef building;
     }
 
     /// <summary>A hawk in the air: it sees round it.</summary>
@@ -61,7 +61,6 @@ namespace AgeOfVillages.Sim
                 if (New(k.soldier) && DefIndex.Unit(d, k.soldier.id) < 0) d.units.Add(k.soldier);
                 if (New(k.building) && DefIndex.Building(d, k.building.id) < 0) d.buildings.Add(k.building);
             }
-            foreach (var w in Rules(d).workshops) if (New(w.building) && DefIndex.Building(d, w.building.id) < 0) d.buildings.Add(w.building);
         }
 
         static bool New(UnitDef u) { return u != null && !string.IsNullOrEmpty(u.id); }
@@ -77,7 +76,6 @@ namespace AgeOfVillages.Sim
         static BuildingDef Special(GameDefs d, string id)
         {
             foreach (var k in Rules(d).kinds) if (New(k.building) && k.building.id == id) return k.building;
-            foreach (var w in Rules(d).workshops) if (New(w.building) && w.building.id == id) return w.building;
             return null;
         }
 
@@ -127,7 +125,7 @@ namespace AgeOfVillages.Sim
             int percent = 0;
             foreach (var w in Rules(d).workshops)
             {
-                if (w.school != school) continue;
+                if (!w.schools.Contains(school)) continue;
                 foreach (var b in s.Buildings)
                     if (b.Owner == player && d.buildings[b.Def].id == w.id && Stream.Works(d, b)) percent = Math.Max(percent, w.percent * TownTech.Level(s, b));
             }

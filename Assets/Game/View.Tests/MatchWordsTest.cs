@@ -225,7 +225,7 @@ namespace AgeOfVillages.View.Tests
             Assert.Greater(shop.Workers, 1);
             Assert.AreEqual(1, Said(shop.Workers + " people now work in the Hero Shop"));
 
-            // The board: beside each lock what it waits for, and the University's rows only once one stands.
+            // The board: beside each lock what it waits for.
             p.Wood = p.Gold = 1000000; // direct test write: Put looks for a spot the purse can pay for
             HudOverlapTest.Put(m, "sheriff");
             p.Wood = p.Gold = 0;
@@ -234,38 +234,29 @@ namespace AgeOfVillages.View.Tests
             Assert.AreEqual("Town Hall level 1", root.Q<Label>("board-hall-name").text);
             StringAssert.StartsWith("Needs ", root.Q<Label>("board-hall-why").text);
             Assert.AreEqual("Town Hall level 2 (Town) first", root.Q<Label>("board-level-why").text);
-            Assert.AreEqual("Needs Town Hall level 2 (Town)", GameCards.ForBuilding(s, d, me, DefIndex.Building(d, "university")).Blocked, "the level is said before the price");
+            Assert.AreEqual("Needs Town Hall level 2 (Town)", GameCards.ForBuilding(s, d, me, DefIndex.Building(d, "wagonworks")).Blocked, "the level is said before the price");
             Reads(root.Q("town-board"));
             yield return Shot(doc, "board");
             CoreHudTest.Click(root.Q<Button>("board-tab-upgrades"));
             yield return SimWait.Ticks(runner, 12);
-            Assert.IsFalse(HudOverlapTest.Shown(root.Q("board-university")));
-            Assert.AreEqual("Build a University for more upgrades", root.Q<Label>("board-university-head").text);
+            // The towers' and the wall's upgrades are bought here, without a building: from Town Hall level 2 on.
+            var gunnery = root.Q<Button>("board-buy-gunnery1");
+            string Written(Button b) { return b.Q<Label>().text; }
+            Assert.IsTrue(HudOverlapTest.Shown(gunnery) && HudOverlapTest.Shown(root.Q("board-buy-masonry")));
+            Assert.AreEqual("", Written(gunnery));
+            Assert.AreEqual("Needs Town Hall level 2 (Town)", gunnery.tooltip);
             Reads(root.Q("town-board"));
             yield return Shot(doc, "upgrades");
             s.Tech.Players[me].HallTier = 2; // direct test write
             p.Wood = p.Gold = 3000000;
-            var university = HudOverlapTest.Put(m, "university");
             yield return SimWait.Ticks(runner, 12);
-            Assert.IsTrue(HudOverlapTest.Shown(root.Q("board-university")));
-            Assert.AreEqual("University upgrades", root.Q<Label>("board-university-head").text);
+            Assert.AreEqual("Buy", Written(gunnery));
+            CoreHudTest.Click(gunnery);
+            yield return SimWait.Ticks(runner, 12);
+            StringAssert.EndsWith("%", Written(gunnery));
+            Assert.AreEqual("One at a time: another one is under way", root.Q<Button>("board-buy-masonry").tooltip);
             Reads(root.Q("town-board"));
-            yield return Shot(doc, "upgrades-university");
-            // The Buildings page with its longest words: the longest name, and the University's last upgrade behind a lock.
-            var guns = HudOverlapTest.Put(m, "gunworks"); // direct test writes
-            Stream.Placed(s, d, guns);
-            for (int i = 0; i < d.houseRules.stream.upgrades.Count - 1; i++) s.HouseRules.Upgraded.Add(me * 1000 + i);
-            p.Wood = p.Gold = 0;
-            StreamBoard.ShowBuildings();
-            yield return SimWait.Ticks(runner, 12);
-            Reads(root.Q("town-board"));
-            yield return Shot(doc, "board-university");
-            // The University sends nobody: its upgrade stands where the others have their trail. The row it leaves has the next building's trail.
-            bool On(string part, Building b) { return HudOverlapTest.Shown(root.Q("board-" + part + "-" + b.Id + (part == "trail" ? "-0" : ""))); }
-            Assert.IsTrue(On("upgrade", university) && !On("trail", university), "the University's row");
-            university.Hp = 0; // direct test write
-            yield return SimWait.Ticks(runner, 12);
-            Assert.IsTrue(On("trail", guns) && !On("upgrade", guns), "the row after it");
+            yield return Shot(doc, "upgrades-level-2");
             StreamBoard.SetOpen(false);
             p.Wood = p.Gold = 3000000;
 
@@ -289,36 +280,6 @@ namespace AgeOfVillages.View.Tests
             Reads(root.Q("stats-hall").parent);
             CoreHudTest.Click(root.Q<Button>(AdvancedStats.CloseButton));
             yield return Frames(3);
-
-            // What a card needs is on it and under the pointer before it is placed.
-            int electric = Enumerable.Range(0, d.buildings.Count).First(i => d.buildings[i].requiresPower && Stream.Offered(s, d, i, me));
-            hud.BuildBar.SelectTab(2);
-            yield return Frames(4);
-            var card = root.Q("build-" + d.buildings[electric].id);
-            HoverCard.Show(card, () => GameCards.ForBuilding(s, d, me, electric));
-            yield return Frames(3);
-            StringAssert.Contains("Electric: it works only with a Generator within 6 tiles (Economy)", HoverCard.Shown.AllText());
-            yield return Shot(doc, "electric-card");
-            HoverCard.Hide();
-            p.Wood = p.Gold = 3000000;
-            Assert.IsTrue(TownForeman.FirstSite(s, d, me, electric, s.Map.TownHalls[me], 3, 30, out TilePos spot));
-            var middle = WorldSpace.FootprintCenter(spot, d.buildings[electric].width, d.buildings[electric].height);
-            rig.LookAt(middle, 26f);
-            yield return Frames(40);
-            place.Begin(electric);
-            settings.targetTexture = null;
-            yield return Mouse(Camera.main.WorldToScreenPoint(middle), 0, 0, 0);
-            Assert.AreEqual(PlacementResult.Ok, place.Result, "a free spot");
-            StringAssert.Contains("No power here", place.Note);
-            yield return Shot(doc, "no-power");
-            settings.targetTexture = null;
-            HudOverlapTest.Put(m, "generator").Origin = new TilePos(spot.X + 3, spot.Y); // direct test write: one beside it
-            yield return Mouse(Camera.main.WorldToScreenPoint(middle), 0, 0);
-            yield return SimWait.Ticks(runner, 12);
-            StringAssert.DoesNotContain("No power here", place.Note);
-            place.Cancel();
-            settings.targetTexture = small;
-            yield return Frames(6);
 
             // The food window's Feast says what the hall's own button says; a line when it starts, and one when it is over.
             p.Food = 1400000;
@@ -366,7 +327,7 @@ namespace AgeOfVillages.View.Tests
             {
                 s.HouseRules.BoardPick[me] = i;
                 yield return SimWait.Ticks(runner, 3);
-                for (int t = 0; t < 5; t++)
+                for (int t = 0; t < 4; t++)
                 {
                     hud.BuildBar.SelectTab(t);
                     yield return Frames(3);
@@ -468,7 +429,7 @@ namespace AgeOfVillages.View.Tests
             StreamBoard.SetOpen(false);
 
             // Nothing left to do: the next step says how the match is won.
-            s.Tech.Players[me].HallTier = TownTech.MaxTier(d); // direct test writes: a grown town without gold, with wood for its Generator and room for people and soldiers
+            s.Tech.Players[me].HallTier = TownTech.MaxTier(d); // direct test writes: a grown town without gold, with wood and room for people and soldiers
             p.Population = p.PopulationCap - 5;
             s.HouseRules.AllWait[me] = 600;
             foreach (var u in s.Units.Where(u => u.Owner == me && !u.IsHero).Skip(2)) u.Hp = 0;
@@ -489,14 +450,12 @@ namespace AgeOfVillages.View.Tests
                 ("Your Town Hall can grow: more ground, higher levels, one more choice.", "Grow"),
                 ("Your Town Hall can grow. Town Hall level 3 (Boomtown): 400 wood and 500 gold to go.", "Put in line"),
                 ("In line, the shop waits. Town Hall level 3 (Boomtown): 400 wood and 500 gold to go.", "Take out"),
-                ("No gold yet: soldiers' buildings and gear need it. Gun Carriage Works: 170 wood and 200 gold to go.", ""),
-                ("Your first soldier building is free. A Sheriff's Office sends defenders.", "Sheriff's Office"),
-                ("Your Generator stopped to leave you 100 wood. One more Lumber Camp feeds it.", "Lumber camp"),
+                ("No gold yet: soldiers' buildings and gear need it. Gun Works: 170 wood and 200 gold to go.", ""),
+                ("Your first soldier building is free. A Sheriff's Office sends Deputies.", "Sheriff's Office"),
                 ("Town Hall level 3 (Boomtown): 400 wood to go. A Marketplace sells it for gold.", "Marketplace"),
                 ("Town Hall level 3 (Boomtown): 400 wood to go. Your gold buys it.", "Buy wood"),
-                ("Gun Carriage Works has no power and sends nobody: put a Generator within 6 tiles.", "Generator"),
                 ("Spare gold: a Railroad Station sends trains of soldiers to the front.", "Railroad Station"),
-                ("Soldiers 143 of 160: another soldier building sends more.", "Gun Carriage Works"),
+                ("Soldiers 143 of 160: another soldier building sends more.", "Tesla Workshop"),
             })
             {
                 step.text = line; press.text = label;

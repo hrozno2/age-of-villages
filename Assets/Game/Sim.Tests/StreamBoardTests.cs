@@ -337,7 +337,7 @@ namespace AgeOfVillages.Sim.Tests
             int works = DefIndex.Building(m.Defs, "gunworks");
             Assert.AreEqual(2, BuildBoard.HallTierFor(m.State, m.Defs, 0, works), "before the pick it waits for Town");
             Send(m, new PickBuild { Player = 0, Build = IronHorse });
-            Assert.AreEqual(1, BuildBoard.HallTierFor(m.State, m.Defs, 0, works), "Big Guns builds its Gun Carriage Works at once");
+            Assert.AreEqual(1, BuildBoard.HallTierFor(m.State, m.Defs, 0, works), "Big Guns builds its Gun Works at once");
             Assert.AreEqual(2, BuildBoard.HallTierFor(m.State, m.Defs, 1, works), "the other town is not helped");
         }
 
@@ -355,11 +355,11 @@ namespace AgeOfVillages.Sim.Tests
         }
 
         [Test]
-        public void NoBuildingButTheUniversityResearchesUpgrades()
+        public void TheUpgradesAreForTheTowersAndTheTownWallOnly()
         {
-            var d = TestWorld.LoadDefs();
-            Assert.IsNotEmpty(d.houseRules.stream.upgrades);
-            Assert.IsTrue(d.houseRules.stream.upgrades.All(u => u.building == "university"), "the soldier research is gone from the core game");
+            var list = TestWorld.LoadDefs().houseRules.stream.upgrades;
+            Assert.IsNotEmpty(list);
+            Assert.IsTrue(list.All(u => new[] { "towerDamage", "towerRange", "towerHp", "wallHp", "repair" }.Contains(u.stat)), "the soldier research is gone from the core game");
         }
     }
 }

@@ -78,8 +78,7 @@ namespace AgeOfVillages.View
             if (d.houseRules != null && d.houseRules.stream != null) // the core game's buildings
             {
                 foreach (var k in d.houseRules.stream.kinds) if (k.building != null && k.building.id == id && !string.IsNullOrEmpty(k.look)) return k.look;
-                foreach (var w in d.houseRules.stream.workshops) if (w.building != null && w.building.id == id && !string.IsNullOrEmpty(w.look)) return w.look;
-                var place = StreamPlaces.Of(d, id); // the University, the Station, the Jail
+                var place = StreamPlaces.Of(d, id); // the Railroad Station
                 if (place != null && place.building != null && place.building.id == id && !string.IsNullOrEmpty(place.look)) return place.look;
             }
             return id;

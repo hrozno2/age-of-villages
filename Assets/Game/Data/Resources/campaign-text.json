@@ -832,9 +832,9 @@
       "defendTwist": "Fog hides them, and it hides you too. Harbour guards join the attackers every four minutes."
     },
     "t15": {
-      "reason": "Something from the First Landing is buried in the ruins.",
-      "goal": "Bring two relics home to your Monastery before the other side does.",
-      "twist": "A Monastery that falls leaves its relics lying for anyone."
+      "reason": "Something from the First Landing is buried in the ruins, and digging it out takes gold.",
+      "goal": "Carry 2500 gold into your town before the other side does.",
+      "twist": "What you spend still counts."
     },
     "t16": {
       "reason": "Old machines are being rebuilt under the red sand. Best to arrive before one is finished.",
@@ -907,8 +907,8 @@
       "defendTwist": "Something comes out of the mist to help you every minute and a half."
     },
     "t29": {
-      "reason": "Under the Great Tree, people stand in ice. The relics in the woods are the seals on their door, and its keepers want them too.",
-      "goal": "Bring four of the five relics home to your Monastery before the keepers do.",
+      "reason": "Under the Great Tree, people stand in ice. The keepers of their door will not let you near it.",
+      "goal": "Bring down ten of the keepers' heroes before they bring down ten of yours.",
       "twist": "The first ancient elves to wake ride with you, and more follow every six minutes. The keepers send for help as well.",
       "defendTwist": "The attackers have woken sleepers of their own. More follow every six minutes, and help comes to you as well."
     },
@@ -936,8 +936,7 @@
     "stock": "Fill the stores",
     "heroes": "Beat their heroes",
     "points": "Hold the flags",
-    "beast": "Hunt the beast",
-    "relics": "Bring the relics home"
+    "beast": "Hunt the beast"
   },
   "battleDefend": {
     "title": "Hold out",
@@ -967,8 +966,7 @@
         "stock": "Bring it in by the cart. Count it twice.",
         "heroes": "They have good shots. Ours are better rested.",
         "points": "Stand on the flag and do not step off it.",
-        "beast": "It has eaten two surveyors. That is enough.",
-        "relics": "Bring them home whole, and sign for each one."
+        "beast": "It has eaten two surveyors. That is enough."
       },
       "foe": {
         "hall": "This hall has stood through worse than you.",
@@ -977,8 +975,7 @@
         "stock": "Our people work for themselves. Watch them outwork you.",
         "heroes": "Send your best. I will write their names down.",
         "points": "That flag is ours by law.",
-        "beast": "Leave the beast to people who live here.",
-        "relics": "Those relics are on our books."
+        "beast": "Leave the beast to people who live here."
       }
     },
     "saints": {
@@ -990,8 +987,7 @@
         "stock": "More parts, please. I have an idea.",
         "heroes": "Aim for the ones with the good coats. They are in charge.",
         "points": "Three flags, three switches. Turn them all on.",
-        "beast": "Big, angry, and probably not a machine. A pity.",
-        "relics": "It still hums! Carry it gently, please."
+        "beast": "Big, angry, and probably not a machine. A pity."
       },
       "foe": {
         "hall": "Mind the floor. Some of it is not finished.",
@@ -1000,8 +996,7 @@
         "stock": "You carry like someone with no wheels.",
         "heroes": "My heroes have springs in their boots. Real ones.",
         "points": "Oh, that flag is wired. Did I not say?",
-        "beast": "Please do not shoot it. I am drawing it.",
-        "relics": "Do not drop that. You have no idea what it does."
+        "beast": "Please do not shoot it. I am drawing it."
       }
     },
     "kin": {
@@ -1013,8 +1008,7 @@
         "stock": "Fill the wagons. A hungry camp is a sad camp.",
         "heroes": "Stay close to your cousin and shoot what your cousin shoots.",
         "points": "Plant the flag and dance round it.",
-        "beast": "Grandfather said it was bigger. Grandfather lied a lot.",
-        "relics": "Heavy old thing. Pass it down the line and sing."
+        "beast": "Grandfather said it was bigger. Grandfather lied a lot."
       },
       "foe": {
         "hall": "You came without knocking. My mother would be ashamed of you.",
@@ -1023,8 +1017,7 @@
         "stock": "We have more hands than you, and they all like each other.",
         "heroes": "My riders against yours? Oh, I like you.",
         "points": "That flag is holding up our washing.",
-        "beast": "Shoo. That beast is a neighbour.",
-        "relics": "Finders keepers, neighbour."
+        "beast": "Shoo. That beast is a neighbour."
       }
     },
     "dominion": {
@@ -1036,8 +1029,7 @@
         "stock": "Deliver the goods on time, in full, and quietly.",
         "heroes": "Remove their best people. It is the cheapest way.",
         "points": "Own the flags and you own the road. I like owning roads.",
-        "beast": "A dead beast has no owner. Until we own it.",
-        "relics": "A relic at home is an asset. A relic on the road is a risk."
+        "beast": "A dead beast has no owner. Until we own it."
       },
       "foe": {
         "hall": "You are standing on an investment.",
@@ -1046,8 +1038,7 @@
         "stock": "You gather. I hire people who gather.",
         "heroes": "Every hero has a price. Yours was low.",
         "points": "That flag is leased to me for ninety years.",
-        "beast": "I had a buyer for that animal.",
-        "relics": "I had already sold those relics."
+        "beast": "I had a buyer for that animal."
       }
     },
     "hags": {
@@ -1061,8 +1052,7 @@
         "stock": "Fill your carts, dear. You will not be taking them home.",
         "heroes": "Such brave heroes. I shall keep their hats.",
         "points": "A flag! We had flags once. The moss took them.",
-        "beast": "My pet is hungry, and you did come all this way.",
-        "relics": "Put that back, dear. It was keeping something asleep."
+        "beast": "My pet is hungry, and you did come all this way."
       }
     },
     "glacians": {
@@ -1077,8 +1067,7 @@
         "stock": "Take what you can carry. You will not carry it far.",
         "heroes": "I do not hate you. I was told what you are.",
         "points": "That is our ground. It knows our feet.",
-        "beast": "Even the beasts here fear fire.",
-        "relics": "Those are seals. You do not know what you are carrying."
+        "beast": "Even the beasts here fear fire."
       }
     },
     "elves": {

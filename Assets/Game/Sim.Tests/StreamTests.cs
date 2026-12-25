@@ -421,7 +421,6 @@ namespace AgeOfVillages.Sim.Tests
                 seen++;
                 Rich(m);
                 m.State.Players[0].Population = 60;
-                if (b.requiresPower) Put(m, 0, "generator"); // the electric ones need a Generator beside them (owner, 23 December)
                 Put(m, 0, b.id);
                 int unit = DefIndex.Unit(d, k.unit);
                 for (int i = 0; i < 900 && !m.State.Units.Any(u => u.Owner == 0 && !u.IsHero && u.Def == unit); i++) m.Tick();
@@ -436,9 +435,9 @@ namespace AgeOfVillages.Sim.Tests
             var m = New(false);
             Assert.AreEqual(-1, DefIndex.Building(m.Defs, "church"));
             var core = New();
-            foreach (var id in new[] { "outpost", "storehouse" })
+            foreach (var id in new[] { "outpost", "storehouse", "farm", "windmill", "generator", "apothecary", "clocktower" })
                 Assert.IsFalse(Stream.Offered(core.State, core.Defs, DefIndex.Building(core.Defs, id)), id);
-            foreach (var id in new[] { "church", "saloon", "market", "depot", "bathhouse", "gunworks", "foundry", "generator", "farm", "windmill" }) Assert.IsTrue(Stream.Offered(core.State, core.Defs, DefIndex.Building(core.Defs, id)), id);
+            foreach (var id in new[] { "church", "saloon", "market", "depot", "bathhouse", "gunworks", "foundry" }) Assert.IsTrue(Stream.Offered(core.State, core.Defs, DefIndex.Building(core.Defs, id)), id);
         }
 
         [Test]

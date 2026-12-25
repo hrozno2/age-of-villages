@@ -151,7 +151,7 @@ namespace AgeOfVillages.View.Tests
             bar.SelectTab(2);
             for (int f = 0; f < 40; f++) yield return null;
             yield return Shot(hudDoc, "core-soldiers", 1920, 1080, true);
-            bar.SelectTab(4);
+            bar.SelectTab(3);
             for (int f = 0; f < 40; f++) yield return null;
             yield return Shot(hudDoc, "core-support", 1366, 768, true);
             bar.SelectTab(0);
@@ -171,7 +171,7 @@ namespace AgeOfVillages.View.Tests
             Assert.IsTrue(HudOverlapTest.Shown(button));
             Assert.IsNotNull(hud.Root.Q<Button>("send-all"));
             Assert.IsTrue(HudOverlapTest.Shown(hud.Root.Q<Button>("send-split")), "or down all of them");
-            // The build board took the soldiers' stat research (owner, 24 Dec): only the University has upgrades now.
+            // The build board took the soldiers' stat research (owner, 24 Dec): only the town board has upgrades now.
             Assert.IsFalse(hud.Root.Query<Button>().ToList().Any(x => x.name.StartsWith("upgrade-") && HudOverlapTest.Shown(x)), "no stat research on a soldier building");
             Assert.IsFalse(hud.Root.Query(className: "action-group__caption").ToList().Any(x => x is Label l && l.text == "Upgrades" && HudOverlapTest.Shown(x)), "and no empty Upgrades row");
             yield return Shot(hudDoc, "core-card", 1366, 768, true);
@@ -179,54 +179,6 @@ namespace AgeOfVillages.View.Tests
             using (var e = NavigationSubmitEvent.GetPooled()) { e.target = button; button.SendEvent(e); }
             yield return SimWait.Ticks(runner, 3);
             Assert.AreEqual(other, post.Lane, "pressing it sends the soldiers there");
-
-            // Only the electric buildings need a Generator: an unpowered Tesla Workshop's card says why it sends nothing.
-            {
-                var dd = runner.Match.Defs;
-                int tesla = DefIndex.Building(dd, "teslaworkshop");
-                s.Players[me].Wood = s.Players[me].Gold = 5000000;
-                var gens = s.Buildings.Where(b => b.Owner == me && dd.buildings[b.Def].powerRadius > 0).ToList();
-                var hallAt = s.Map.TownHalls[me];
-                TilePos site = default; bool found = false;
-                for (int r = 3; r < 20 && !found; r++)
-                    for (int y = -r; y <= r && !found; y++)
-                        for (int x = -r; x <= r && !found; x++)
-                        {
-                            var at = new TilePos(hallAt.X + x, hallAt.Y + y);
-                            if (gens.Any(g => System.Math.Abs(at.X - g.Origin.X) <= dd.buildings[g.Def].powerRadius + 4 && System.Math.Abs(at.Y - g.Origin.Y) <= dd.buildings[g.Def].powerRadius + 4)) continue;
-                            if (Placement.Validate(s, dd, me, tesla, at) == PlacementResult.Ok) { site = at; found = true; }
-                        }
-                Building unpowered = null;
-                if (found)
-                {
-                    runner.Enqueue(new PlaceBuilding { Player = me, Def = tesla, Origin = site });
-                    yield return SimWait.Ticks(runner, 2);
-                    unpowered = s.Buildings.FirstOrDefault(b => b.Owner == me && b.Def == tesla && b.Origin.X == site.X && b.Origin.Y == site.Y);
-                    if (unpowered != null)
-                    {
-                        unpowered.BuildProgress = dd.buildings[tesla].buildTicks; unpowered.Complete = true; unpowered.Hp = dd.buildings[tesla].hp;
-                        s.Builders[me].Queue.RemoveAll(o => o.BuildingId == unpowered.Id);
-                    }
-                }
-                bool cold = unpowered == null; // no room or at the cap: an electric building of ours with the Generators out of wood
-                if (cold) unpowered = s.Buildings.First(b => b.Owner == me && b.Complete && dd.buildings[b.Def].requiresPower);
-                for (int i = 0; i < 40 && !(unpowered.Complete && !unpowered.Powered); i++)
-                {
-                    if (cold) s.Players[me].Wood = 0;
-                    yield return SimWait.Ticks(runner, 1);
-                }
-                Debug.Log("unpowered test building " + dd.buildings[unpowered.Def].id + " complete " + unpowered.Complete + " powered " + unpowered.Powered + " progress " + unpowered.BuildProgress + " cold " + cold + " site " + found);
-                Assert.IsTrue(unpowered.Complete && !unpowered.Powered, "an unpowered electric building (cold: " + cold + ")");
-                rig.LookAt(WorldSpace.FromMilli(Geo.TileCenter(unpowered.Origin)), 18f);
-                Object.FindAnyObjectByType<PlacementController>().Select(unpowered.Id);
-                for (int f = 0; f < 12; f++) yield return null;
-                var powerLine = hud.Root.Q<Label>("info-power");
-                Debug.Log("unpowered " + dd.buildings[unpowered.Def].id + " card: " + powerLine.text);
-                Assert.IsTrue(powerLine.text == "No Generator near" || powerLine.text == "Generator idle", "the card says why it sends nothing: " + powerLine.text);
-                Debug.Log("next step with it unpowered: " + hud.Root.Q<Label>("next-step-text").text);
-                yield return Shot(hudDoc, "core-tesla-unpowered", 1366, 768, true);
-                s.Players[me].Wood = 5000000;
-            }
 
             // What the monsters leave, and one of every soldier side by side.
             s.HouseRules.Spoils[me].Stock[2] = 1;
@@ -469,12 +421,14 @@ namespace AgeOfVillages.View.Tests
             Assert.IsFalse(s.HouseRules.Traps.Any(k => k.Pos.X == at.X && k.Pos.Y == at.Y), "it went off");
             yield return null; yield return null;
             yield return Shot(hudDoc, "core-charge-blast", 1366, 768, true);
-            // The University, the Monastery, the Jail and the Railroad Station, the train's trail on its card, and a relic.
+            // The Railroad Station of Big Guns, with the train's trail on its card.
             var dd = runner.Match.Defs;
             s.Tech.Players[me].HallTier = 3;
             s.Players[me].Wood = s.Players[me].Gold = 5000000;
+            runner.Enqueue(new PickBuild { Player = me, Build = BuildBoard.Rules(dd).builds.FindIndex(b => b.id == "ironhorse") });
+            yield return SimWait.Ticks(runner, 2);
             var hall = s.Map.TownHalls[me];
-            foreach (var id in new[] { "university", "monastery", "jail", "railstation" })
+            foreach (var id in new[] { "railstation" })
             {
                 if (s.Buildings.Any(b => b.Owner == me && dd.buildings[b.Def].id == id)) continue;
                 int def = DefIndex.Building(dd, id);
@@ -494,8 +448,8 @@ namespace AgeOfVillages.View.Tests
             foreach (var b in s.Buildings.Where(b => b.Owner == me && !b.Complete)) { b.BuildProgress = dd.buildings[b.Def].buildTicks; b.Complete = true; b.Hp = TownTech.MaxHp(s, dd, b); }
             s.Builders[me].Queue.Clear();
             yield return SimWait.Ticks(runner, 3);
-            var news = s.Buildings.Where(b => b.Owner == me && new[] { "university", "monastery", "jail", "railstation" }.Contains(dd.buildings[b.Def].id)).ToList();
-            Assert.AreEqual(4, news.Count, "all four stand");
+            var news = s.Buildings.Where(b => b.Owner == me && dd.buildings[b.Def].id == "railstation").ToList();
+            Assert.AreEqual(1, news.Count, "it stands");
             var mid = new Vec2i((int)news.Average(b => Geo.TileCenter(b.Origin).X), (int)news.Average(b => Geo.TileCenter(b.Origin).Y));
             rig.LookAt(WorldSpace.FromMilli(mid), 20f);
             for (int f = 0; f < 30; f++) yield return null;
@@ -517,17 +471,6 @@ namespace AgeOfVillages.View.Tests
             using (var e = NavigationSubmitEvent.GetPooled()) { e.target = train; train.SendEvent(e); }
             yield return SimWait.Ticks(runner, 3);
             Assert.AreEqual(0, s.HouseRules.TrainLane[me]);
-            var uni = news.First(b => dd.buildings[b.Def].id == "university");
-            Object.FindAnyObjectByType<PlacementController>().Select(uni.Id);
-            for (int f = 0; f < 12; f++) yield return null;
-            var ups = dd.houseRules.stream.upgrades;
-            Assert.IsTrue(hud.Root.Query<Button>().ToList().Any(x => x.name.StartsWith("upgrade-") && HudOverlapTest.Shown(x)) || Enumerable.Range(0, ups.Count).Where(i => ups[i].building == "university").All(i => StreamUpgrades.Done(s, me, i)), "tower and wall upgrades at the University");
-            yield return Shot(hudDoc, "core-university", 1366, 768, true);
-            Object.FindAnyObjectByType<PlacementController>().Select(0);
-            var relic = s.HouseRules.Relics.FirstOrDefault(x => x.Home == 0) ?? s.HouseRules.Relics[0];
-            rig.LookAt(WorldSpace.FromMilli(relic.Pos), 10f);
-            for (int f = 0; f < 30; f++) yield return null;
-            yield return Shot(hudDoc, "core-relic", 1366, 768, true);
         }
 
         // The core game's hero paths come from the build board (owner, 24 Dec): the squad never asks, the three-card pick

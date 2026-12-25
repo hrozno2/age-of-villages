@@ -65,7 +65,7 @@ namespace AgeOfVillages.View
             var m = runner.Match;
             if (m == null) return null;
             var c = new CardInfo { Title = "Hero stops", Icon = "bathhouse" };
-            c.Effects.Add("Bathhouse, Apothecary, Clock Tower, Livery and Powder House: " + shownTaken + " of " + shownPlaces + " places taken");
+            c.Effects.Add((Stream.On(m.State) ? "Bathhouse, Livery and Powder House: " : "Bathhouse, Apothecary, Clock Tower, Livery and Powder House: ") + shownTaken + " of " + shownPlaces + " places taken");
             c.Effects.Add("A hero who walks up to one gets its effect at once; then it recharges");
             if (TownTech.HallTier(m.State, runner.HumanPlayer) < 3) c.Hint = "A bigger Town Hall gives another place.";
             return c;

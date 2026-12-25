@@ -260,7 +260,7 @@ namespace AgeOfVillages.Sim
         /// </summary>
         internal int PowerFirst(MatchState s, GameDefs d, int def)
         {
-            if (def < 0 || (s.Map.Layout != MapLayout.Badlands && !Stream.On(s)) || !d.buildings[def].requiresPower) return def;
+            if (def < 0 || s.Map.Layout != MapLayout.Badlands || !d.buildings[def].requiresPower) return def;
             int gen = -1;
             for (int i = 0; i < d.buildings.Count; i++) if (d.buildings[i].powerRadius > 0) { gen = i; break; }
             if (gen < 0) return def;
@@ -322,7 +322,6 @@ namespace AgeOfVillages.Sim
             bool fromOrder;
             int def = NextBuilding(s, d, out fromOrder);
             if (def < 0) return;
-            if (Stream.On(s) && PowerFirst(s, d, def) != def) { def = PowerFirst(s, d, def); fromOrder = false; } // the core game: a Generator before the first electric building
 
             var b = d.buildings[def];
             var p = s.Players[player];
@@ -357,13 +356,8 @@ namespace AgeOfVillages.Sim
             // waited for the food first stayed at eight people for good.
             if (Stream.On(s)) wanted = PopulationSystem.FoodEatenPerMinute(p, d);
             bool shortOfFood = EconomySystem.OutputPerMinute(s, d, player, "Food") < wanted;
-            if (shortOfFood && farm >= 0 && !Stream.On(s) && FoodBuildingsStaffed(s, d) && MaySite(s, farm)) return farm; // the core game feeds itself from its Homesteads; its farm is in the order
+            if (shortOfFood && farm >= 0 && !Stream.On(s) && FoodBuildingsStaffed(s, d) && MaySite(s, farm)) return farm; // the core game feeds itself from the Homesteads in its order
             if (!shortOfFood && p.Population >= p.PopulationCap && house >= 0 && MaySite(s, house)) return house;
-            if (BattleMissions.On(s) && s.Mission.Spec.Goal == MissionGoal.Relics) // a battle for relics: only a Monastery takes them
-            {
-                int monastery = StreamPlaces.BotNext(s, d, player, def => MaySite(s, def), d.houseRules.stream.places.monastery);
-                if (monastery >= 0) return monastery;
-            }
 
             fromOrder = true;
             while (step < order.Length)

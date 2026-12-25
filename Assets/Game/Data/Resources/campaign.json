@@ -145,7 +145,7 @@
     {"territory": "t12", "tier": 2, "goal": "stock", "count": 2500, "race": true, "stock": "gold", "limit": 15000},
     {"territory": "t13", "tier": 2, "goal": "stock", "count": 4000, "stock": "wood", "limit": 9000, "troops": [{"side": "attacker", "at": 3000, "every": 0, "unit": "deputy", "count": 2, "percent": 100}]},
     {"territory": "t14", "tier": 2, "goal": "heroes", "count": 6, "race": true, "limit": 15000, "troops": [{"side": "attacker", "at": 2400, "every": 2400, "unit": "gunslinger", "count": 1, "percent": 100}]},
-    {"territory": "t15", "tier": 2, "goal": "relics", "count": 2, "race": true, "limit": 15000},
+    {"territory": "t15", "tier": 2, "goal": "stock", "count": 2500, "race": true, "stock": "gold", "limit": 15000},
     {"territory": "t16", "tier": 3, "goal": "hall", "limit": 15000, "troops": [{"side": "defender", "at": 3000, "every": 3000, "unit": "sparker", "count": 1, "percent": 100}]},
     {"territory": "t17", "tier": 2, "goal": "towers", "count": 5, "limit": 15000},
     {"territory": "t18", "tier": 2, "goal": "beast", "count": 1, "race": true, "limit": 15000},
@@ -159,7 +159,7 @@
     {"territory": "t26", "tier": 3, "goal": "hold", "limit": 12000, "attackerTowers": 60, "troops": [{"side": "defender", "at": 1800, "every": 900, "unit": "rider", "count": 5, "percent": 110}]},
     {"territory": "t27", "tier": 3, "goal": "towers", "count": 4, "limit": 15000, "troops": [{"side": "attacker", "at": 3000, "every": 0, "unit": "gunslinger", "count": 1, "percent": 110}, {"side": "attacker", "at": 6000, "every": 0, "unit": "gunslinger", "count": 1, "percent": 110}]},
     {"territory": "t28", "tier": 4, "goal": "hold", "limit": 10800, "attackerTowers": 60, "troops": [{"side": "defender", "at": 1800, "every": 900, "unit": "sparker", "count": 3, "percent": 120}, {"side": "defender", "at": 1800, "every": 900, "unit": "deputy", "count": 3, "percent": 120}]},
-    {"territory": "t29", "tier": 4, "goal": "relics", "count": 4, "race": true, "limit": 15000, "troops": [{"side": "attacker", "at": 2400, "every": 3600, "unit": "rider", "count": 1, "percent": 100}, {"side": "defender", "at": 3000, "every": 1800, "unit": "deputy", "count": 2, "percent": 100}]},
+    {"territory": "t29", "tier": 4, "goal": "heroes", "count": 10, "race": true, "limit": 15000, "troops": [{"side": "attacker", "at": 2400, "every": 3600, "unit": "rider", "count": 1, "percent": 100}, {"side": "defender", "at": 3000, "every": 1800, "unit": "deputy", "count": 2, "percent": 100}]},
     {"territory": "t30", "tier": 4, "goal": "towers", "count": 3, "limit": 15000, "defenderTowers": 80, "troops": [{"side": "defender", "at": 1800, "every": 1800, "unit": "deputy", "count": 2, "percent": 100}]},
     {"territory": "t31", "tier": 4, "goal": "hold", "limit": 12000, "keepers": "glacian", "attackerTowers": 60, "troops": [{"side": "defender", "at": 1800, "every": 900, "unit": "deputy", "count": 6, "percent": 130}, {"side": "attacker", "at": 7200, "every": 1800, "unit": "deputy", "count": 3, "percent": 130}]},
     {"territory": "t32", "tier": 5, "goal": "hall", "troops": [{"side": "defender", "at": 2400, "every": 2400, "unit": "gunslinger", "count": 1, "percent": 110}]}

@@ -63,7 +63,7 @@ namespace AgeOfVillages.View
             if (u == null || t == null || h.Mode == HeroMode.Dead)
             {
                 string back = (h.RespawnTicks + TicksPerSecond - 1) / TicksPerSecond + " s";
-                return StreamPlaces.InJail(s, h) ? "In the enemy's Jail: out in " + back + ", or when friends get there." : "Down: back in " + back + ".";
+                return "Down: back in " + back + ".";
             }
             string well = WellAhead(s, d, h, u);
             if (well != null) return "Stopping at the " + well + ".";
@@ -98,7 +98,6 @@ namespace AgeOfVillages.View
                     foreach (var o in s.Heroes) if (t.FollowId != 0 && o.UnitId == t.FollowId) return "Riding with the " + HudArt.ShortName(d.heroes[o.Def].name) + ": no trail needs help now.";
                     break;
             }
-            if (StreamPlaces.Carries(s, h.Index) >= 0 && StreamPlaces.Steer(s, d, h, u, out _)) return "Taking a relic home to your Monastery.";
             int siege = HeroAi.SiegeLane(s, d, h.Owner); // late in a match all go for the same trail
             return InTown(s, d, h.Owner, u.Pos) ? "Heading out to " + Trail(s, siege >= 0 ? siege : h.Lane) + "." : "On " + here + ", heading for the enemy.";
         }

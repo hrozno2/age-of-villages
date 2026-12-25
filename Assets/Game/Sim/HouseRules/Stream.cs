@@ -9,8 +9,6 @@ namespace AgeOfVillages.Sim
     {
         /// <summary>Ticks between two soldiers of one building, and how many soldiers a town may have alive for each of its soldier buildings.</summary>
         public int everyTicks, perBuilding;
-        /// <summary>A Generator stops burning when the town is down to this much wood, so it can always build its way out.</summary>
-        public int generatorKeepsWood;
         /// <summary>The fives a side may play with; the seed picks one for each side (see TeamComps.DrawSquad).</summary>
         public List<StreamSquad> squads;
         /// <summary>The fighting stats: Armor, Magic Resist, mana and the rest (see StreamStats).</summary>
@@ -78,7 +76,7 @@ namespace AgeOfVillages.Sim
         /// <summary>Heroes' second abilities, one per hero (see StreamHeroes), and the one hero's hidden charges.</summary>
         public List<StreamArea> heroAreas;
         public StreamTrapRules heroTrap;
-        /// <summary>The University, Monastery, Railroad Station and Jail (see StreamPlaces).</summary>
+        /// <summary>The Railroad Station, the Grove and the Preacher (see StreamPlaces).</summary>
         public StreamPlaceRules places;
         /// <summary>The squad's one hero path pick (see StreamSquadPath).</summary>
         public SquadPathRules squad;
@@ -89,10 +87,10 @@ namespace AgeOfVillages.Sim
         public StreamGroveRules groves;
         /// <summary>Good neighbours: the buildings that help each other when they touch (see StreamNeighbours).</summary>
         public List<NeighbourPair> neighbours;
-        /// <summary>What towers and the Farm do here, in place of their defs' numbers.</summary>
+        /// <summary>What towers do here, in place of their defs' numbers.</summary>
         public List<StreamNumber> numbers;
-        /// <summary>Percent more a camp's hauler brings home than it takes from the ground, as levels and mills add it.</summary>
-        public int campPercent;
+        /// <summary>Percent more a camp's hauler brings home than it takes from the ground, as levels add it; and what each level of a Homestead above its first adds, in place of tech.levelOutputPercent.</summary>
+        public int campPercent, homesteadLevelPercent;
         /// <summary>Glacians, Ancient Elves and Hag Covens (see StreamDeep).</summary>
         public DeepRules deep;
     }
@@ -173,7 +171,6 @@ namespace AgeOfVillages.Sim
             StreamKinds.Extend(d);
             StreamSpoils.Extend(d);
             StreamPlaces.Extend(d);
-            StreamMills.Extend(d);
             StreamItems.Extend(d);
             StreamNeighbours.Extend(d); // last: it changes the buildings the others added
         }
@@ -257,13 +254,12 @@ namespace AgeOfVillages.Sim
 
         /// <summary>
         /// The first worker of every place nobody has set by hand, before anything else is staffed: first the food, wood and
-        /// gold places, so a town full of soldier buildings never starves or runs dry; then the Generators, so an electric building does not wait for one; then
+        /// gold places, so a town full of soldier buildings never starves or runs dry; then
         /// the soldier buildings. From the free people or, with none left, from the workplace that has the most.
         /// </summary>
         internal static void Staff(MatchState s, GameDefs d, int[] assigned, int[] available)
         {
             foreach (var b in s.Buildings) if (Gathers(d, b.Def)) FirstWorker(s, d, b, assigned, available);
-            foreach (var b in s.Buildings) if (d.buildings[b.Def].powerRadius > 0) FirstWorker(s, d, b, assigned, available);
             foreach (var post in s.HouseRules.Posts)
             {
                 var b = TownTech.Find(s, post.Building);
@@ -276,7 +272,7 @@ namespace AgeOfVillages.Sim
         static void FirstWorker(MatchState s, GameDefs d, Building b, int[] assigned, int[] available)
         {
             var def = d.buildings[b.Def];
-            if (!b.Complete || b.HandSet || b.Assigned > 0 || def.workers < 1 || b.Owner < 0 || b.Owner >= s.Players.Length || (def.requiresPower && !b.Powered)) return;
+            if (!b.Complete || b.HandSet || b.Assigned > 0 || def.workers < 1 || b.Owner < 0 || b.Owner >= s.Players.Length) return;
             if (available[b.Owner] <= assigned[b.Owner])
             {
                 int least = Gathers(d, b.Def) ? 0 : 1; // a gathering place may take the only worker of another
@@ -456,11 +452,10 @@ namespace AgeOfVillages.Sim
             return start;
         }
 
-        /// <summary>Whether the building sends soldiers now: finished, staffed, and powered if it needs that.</summary>
+        /// <summary>Whether the building sends soldiers now: finished and staffed.</summary>
         public static bool Works(GameDefs d, Building b)
         {
-            var def = d.buildings[b.Def];
-            return b.Complete && b.Hp > 0 && (def.workers == 0 || b.Workers > 0) && (!def.requiresPower || b.Powered);
+            return b.Complete && b.Hp > 0 && (d.buildings[b.Def].workers == 0 || b.Workers > 0);
         }
 
         // Ticks between two of the building's soldiers.
@@ -602,7 +597,7 @@ namespace AgeOfVillages.Sim
         public static int BotNextBuilding(MatchState s, GameDefs d, int player, Func<int, bool> hasSite)
         {
             var r = d.houseRules.stream;
-            int place = StreamPlaces.BotNext(s, d, player, hasSite); // the University, Monastery, Station and Jail, once each
+            int place = StreamPlaces.BotNext(s, d, player, hasSite); // the Station, once
             if (place >= 0) return place;
             int posts = 0, towers = 0;
             foreach (var b in s.Buildings)

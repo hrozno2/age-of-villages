@@ -115,37 +115,16 @@ namespace AgeOfVillages.Sim.Tests
         }
 
         [Test]
-        public void TowersSplashOnlyBesideARunningGeneratorAndHitHalfAgainAsHardBesideARange()
+        public void TowersHitHalfAgainAsHardBesideARange()
         {
             var m = Town(); var o = Field(m);
             var tower = At(m, "watchtower", o.X, o.Y);
             var foe = Soldier(m, 1, "deputy", Geo.TileCenter(o));
-            int plain = TownTech.TowerDamage(m.State, m.Defs, tower, foe);
-            Assert.AreEqual(36, plain, "as strong as before: 12 with 100% from power and 100% from the fort");
-            Assert.IsFalse(CombatSystem.Splashes(m.State, m.Defs, tower));
+            Assert.AreEqual(36, TownTech.TowerDamage(m.State, m.Defs, tower, foe), "as strong as before: 12 with 100% from power and 100% from the fort");
             At(m, "range", o.X, o.Y + 1);
             Assert.AreEqual(54, TownTech.TowerDamage(m.State, m.Defs, tower, foe));
-            var gen = At(m, "generator", o.X + 1, o.Y);
-            Assert.IsTrue(CombatSystem.Splashes(m.State, m.Defs, tower));
-            gen.Workers = 0;
-            StreamNeighbours.Refresh(m.State, m.Defs);
-            Assert.IsFalse(CombatSystem.Splashes(m.State, m.Defs, tower), "a Generator that stopped helps nobody");
-            foreach (var b in m.State.Buildings.Where(b => m.Defs.buildings[b.Def].laneTier > 0)) Assert.IsTrue(CombatSystem.Splashes(m.State, m.Defs, b), "the trails' towers always do");
-        }
-
-        [Test]
-        public void AMillGrindsForOneField()
-        {
-            var m = Town(); var o = Field(m);
-            var first = At(m, "farm", o.X, o.Y);
-            long made = EconomySystem.BuildingOutputPerMinute(m.State, m.Defs, first);
-            Assert.AreEqual(90000, made, "what a Farm always made here");
-            At(m, "windmill", o.X + 2, o.Y);
-            var second = At(m, "farm", o.X + 3, o.Y);
-            Assert.IsTrue(Linked(m, "millfield", first));
-            Assert.IsFalse(Linked(m, "millfield", second));
-            Assert.AreEqual(made * 3 / 2, EconomySystem.BuildingOutputPerMinute(m.State, m.Defs, first), "half again as much, counted once");
-            Assert.AreEqual(made, EconomySystem.BuildingOutputPerMinute(m.State, m.Defs, second));
+            Assert.IsFalse(CombatSystem.Splashes(m.State, m.Defs, tower), "a watchtower hits one");
+            foreach (var b in m.State.Buildings.Where(b => m.Defs.buildings[b.Def].laneTier > 0)) Assert.IsTrue(CombatSystem.Splashes(m.State, m.Defs, b), "the trails' towers always splash");
         }
 
         [Test]
@@ -169,15 +148,12 @@ namespace AgeOfVillages.Sim.Tests
         }
 
         [TestCase("range", "powderhouse", "gunslinger", true)]
-        [TestCase("teslaworkshop", "conjurer", "sparker", false)]
-        [TestCase("stable", "farm", "rider", false)]
+        [TestCase("stable", "homestead", "rider", false)]
         public void ASoldiersFirstHitGoesOffOnce(string home, string friend, string kind, bool blast)
         {
             var m = Town(); var o = Field(m);
-            At(m, "generator", o.X + 6, o.Y); m.State.Players[0].Wood = 5000000;
             var post = At(m, home, o.X, o.Y);
             At(m, friend, o.X, o.Y + 2);
-            PowerSystem.Step(m.State, m.Defs);
             var u = Stream.Field(m.State, m.Defs, post, 0, Unit(m, kind));
             Assert.AreNotEqual(0, u.Gifts, "it leaves with a first hit");
             m.State.Units.RemoveAll(x => x != u);
@@ -197,7 +173,7 @@ namespace AgeOfVillages.Sim.Tests
         public void AFirstHitReachesTheFightAndAStunSparesHeroes()
         {
             var m = New("human"); var o = Field(m);
-            At(m, "farm", o.X, o.Y + 2);
+            At(m, "homestead", o.X, o.Y + 2);
             var post = At(m, "stable", o.X, o.Y);
             Run(m, 2);
             var u = Stream.Field(m.State, m.Defs, post, 0, Unit(m, "rider"));
@@ -213,18 +189,11 @@ namespace AgeOfVillages.Sim.Tests
         }
 
         [Test]
-        public void AJailingATrainAndAChestPay()
+        public void ATrainAndAChestPay()
         {
             var m = New("human"); var o = Field(m); var s = m.State;
             s.Tech.Players[0].HallTier = 3;
             At(m, "sheriff", o.X, o.Y);
-            var jail = At(m, "jail", o.X + 2, o.Y);
-            var hero = s.Heroes.First(h => h.Owner == 1);
-            hero.RespawnTicks = 100;
-            int before = Soldiers(m);
-            StreamPlaces.HeroDown(s, m.Defs, hero, Geo.TileCenter(jail.Origin));
-            Assert.AreEqual(before + 4, Soldiers(m), "Lock and Key");
-
             At(m, "railstation", o.X, o.Y + 2);
             s.HouseRules.TrainWait[0] = 1;
             m.Tick();
@@ -399,7 +368,7 @@ namespace AgeOfVillages.Sim.Tests
         {
             var m = Town(); var o = Field(m);
             var post = At(m, "stable", o.X, o.Y);
-            At(m, "farm", o.X, o.Y + 2);
+            At(m, "homestead", o.X, o.Y + 2);
             var u = Stream.Field(m.State, m.Defs, post, 0, Unit(m, "rider"));
             m.State.Units.RemoveAll(x => x != u);
             var beast = Soldier(m, 1, "ironwagon", u.Pos);
@@ -434,7 +403,7 @@ namespace AgeOfVillages.Sim.Tests
             int Due(bool with)
             {
                 var m = Town("hag"); var o = Field(m); var s = m.State;
-                At(m, "apothecary", o.X, o.Y);
+                At(m, "bathhouse", o.X, o.Y);
                 At(m, "saloon", o.X + (with ? 2 : 5), o.Y);
                 var side = StreamHags.Of(s, m.Defs, 0);
                 side.OfferA = 0; side.OfferB = 1; // the Heavy Purse
@@ -507,7 +476,7 @@ namespace AgeOfVillages.Sim.Tests
             StringAssert.Contains("does nothing", Fault(p => p.amount = 0));
             StringAssert.Contains("needs a name", Fault(p => p.text = ""));
             StringAssert.Contains("is no people", Fault(p => p.race = "martian"));
-            StringAssert.Contains("an id of its own", Fault(p => p.id = "millfield"));
+            StringAssert.Contains("an id of its own", Fault(p => p.id = "trooptrain"));
             StringAssert.Contains("unknown {cuont}", Fault(p => p.text = "{cuont} more"));
         }
     }

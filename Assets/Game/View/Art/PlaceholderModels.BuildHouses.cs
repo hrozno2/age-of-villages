@@ -10,8 +10,7 @@ namespace AgeOfVillages.View
         {
             { "wagonworks", (WagonWorks, 2.1f) }, { "gunworks", (GunWorks, 2.1f) }, { "foundry", (Foundry, 2.7f) }, { "hawkhouse", (HawkHouse, 3.0f) },
             { "cartridgeworks", (CartridgeWorks, 2.0f) }, { "church", (Church, 3.4f) }, { "tonicshop", (TonicShop, 2.3f) }, { "skydock", (SkyDock, 3.3f) },
-            { "brawlpit", (BrawlPit, 1.8f) }, { "riflelodge", (RifleLodge, 2.0f) }, { "conjurer", (MagicWorkshop, 2.5f) }, { "railstation", (RailStation, 1.9f) },
-            { "university", (University, 2.3f) }, { "monastery", (Monastery, 3.4f) },
+            { "brawlpit", (BrawlPit, 1.8f) }, { "riflelodge", (RifleLodge, 2.0f) }, { "railstation", (RailStation, 1.9f) },
         };
 
         /// <summary>Whether it is one of them: it wears its own model, whatever look the data lends it.</summary>
@@ -50,7 +49,7 @@ namespace AgeOfVillages.View
             FlagPole(s, new Vector3(0.7f, b + wall, 0.7f), 0.95f);
         }
 
-        // The Gun Carriage Works: a long low shop behind, a timber gantry before it with a many-barrelled gun on its hook.
+        // The Gun Works: a long low shop behind, a timber gantry before it with a many-barrelled gun on its hook.
         static void GunWorks(Spec s, Swatch team)
         {
             Foundation(1.9f, 1.8f);

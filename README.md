@@ -33,7 +33,7 @@ of the same game.*
 ## What you do
 
 - **Lay out a town that works together.** A house next to a saloon fills twice as fast. Riders from a stable next to the
-  smithy hit 40% harder. A gunslinger from the shooting range climbs the tower beside it and shoots along. There are 17
+  smithy hit 40% harder. A gunslinger from the shooting range climbs the tower beside it and shoots along. There are 13
   pairs like that, and you see them while you place a building.
 - **Point the soldiers.** There are 17 kinds, from deputies and gunslingers to Gatling wagons, airships and a tamed
   grizzly. They walk by themselves; you choose the trail.
@@ -41,8 +41,7 @@ of the same game.*
   the day a hero should have died. A carrier brings them to the front. If somebody shoots the carrier, the goods are gone.
 - **Take the land outside.** Beat a trail tower and the wood, gold and food beside it are yours, for as long as you can
   hold them.
-- **Try a stranger plan.** Have a train drop 16 soldiers at the front. Keep a fallen enemy hero in your jail, twice as long
-  as usual, unless friends break in. Let your heroes carry relics home to the monastery, where each one pays gold.
+- **Try a stranger plan.** Pick Big Guns, build the railroad station and have a train drop 16 soldiers at the front.
 
 ![A town with its wall up](docs/screenshots/town.jpg)
 

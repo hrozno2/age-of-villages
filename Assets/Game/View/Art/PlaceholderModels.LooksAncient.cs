@@ -98,7 +98,7 @@ namespace AgeOfVillages.View
             if (!at.Big) { HangLamp(at.Back(0.14f), 1.1f); return; }
             // A white arch over the street with a great lamp in it, a lamp on a crook at each back corner.
             var foot = DoorStep(at);
-            bool wide = at.Hz > 1.2f; // on three tiles by three: the halls and the monastery
+            bool wide = at.Hz > 1.2f; // on three tiles by three: the halls
             float half = wide ? 0.85f : 0.62f, high = half + 0.72f;
             StreetArch(foot, half, high, 0.11f, Swatch.Snow);
             Lamp(foot + Vector3.up * (high - 0.33f), 0.12f);

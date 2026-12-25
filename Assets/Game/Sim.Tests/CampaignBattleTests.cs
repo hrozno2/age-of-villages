@@ -52,7 +52,6 @@ namespace AgeOfVillages.Sim.Tests
                 var m = new Match(b.ToMatchSetup(), TestWorld.LoadDefs());
                 Assert.IsTrue(Stream.On(m.State), id + " plays the core game");
                 if (def.Goal == MissionGoal.Towers) Assert.LessOrEqual(def.Count, m.State.Mission.StartTowers[1], id + " asks for more towers than the map has");
-                if (def.Goal == MissionGoal.Relics) Assert.LessOrEqual(def.Count, m.State.HouseRules.Relics.Count, id + " asks for more relics than the map has");
                 Assert.Greater(m.State.Map.Lanes.Length, 0, id + " has no trails: nobody could lead a hero or a squad there");
                 if (def.Goal == MissionGoal.Beast) Assert.Greater(m.State.Lane.Camps.Length, 0, id + " has camps");
                 Assert.LessOrEqual(def.Limit, 15000, id + " runs past half an hour on easy, which gives a fifth more time");
@@ -74,6 +73,7 @@ namespace AgeOfVillages.Sim.Tests
             Assert.Throws<System.FormatException>(() => BattleMission.Parse("goal:dance"));
             Assert.Throws<System.FormatException>(() => BattleMission.Parse("goal:hold;side:0"));
             Assert.AreEqual(MissionGoal.Hall, BattleMission.Parse("goal:rounds;side:0;count:2;limit:16000;race:1").Goal, "a battle saved with the old game's goal still opens");
+            Assert.AreEqual(MissionGoal.Hall, BattleMission.Parse("goal:relics;side:0;count:2;limit:16000;race:1").Goal, "and one saved with the relics to bring home");
         }
 
         [Test] public void EnoughTowersWinAndTooLittleTimeLoses()
@@ -147,27 +147,6 @@ namespace AgeOfVillages.Sim.Tests
             var replayed = SaveFile.Load(cut, defs, out error);
             Assert.IsNull(error, "rebuilt from its orders");
             Assert.AreEqual(500, replayed.Match.State.Tick);
-        }
-
-        [Test] public void EnoughRelicsAtHomeWin()
-        {
-            var s = Session("goal:relics;side:0;count:2;limit:9000;race:1");
-            Assert.AreEqual(Winner.None, Run(s, 5));
-            var st = s.Match.State;
-            for (int i = 0; i < 2; i++) { st.HouseRules.Relics[i].Home = st.Buildings.Find(b => b.Owner == 0).Id; st.HouseRules.Relics[i].Owner = 0; }
-            Assert.AreEqual(Winner.Player0, Run(s, 5));
-            Assert.AreEqual(MissionEnd.GoalMet, st.Mission.End);
-        }
-
-        // Both sides want the relics, and only a Monastery takes them: the computer's comes before the rest of its building order.
-        [Test] public void InABattleForRelicsTheComputerBuildsItsMonasteryFirst()
-        {
-            var s = Session("goal:relics;side:0;count:2;limit:9000;race:1");
-            var st = s.Match.State;
-            st.Tech.Players[1].HallTier = 2; // the level a Monastery needs
-            st.Players[1].Wood = st.Players[1].Gold = 2000 * 1000;
-            Run(s, 300);
-            Assert.IsTrue(st.Buildings.Exists(b => b.Owner == 1 && s.Match.Defs.buildings[b.Def].id == "monastery"));
         }
 
         // The duel and the landing are fought on open ground: a charge sets off from the hall there, a train stops on the straight way to the enemy's.
@@ -387,9 +366,6 @@ namespace AgeOfVillages.Sim.Tests
                 case MissionGoal.Heroes: st.Mission.HeroesFelled[0] = goal.Count; break;
                 case MissionGoal.Points: st.Mission.PointTicks[0] = goal.Count; break;
                 case MissionGoal.Beast: st.Lane.BossKills[0] = goal.Count; break;
-                case MissionGoal.Relics:
-                    foreach (var r in st.HouseRules.Relics.GetRange(0, goal.Count)) { r.Home = st.Buildings.Find(b => b.Owner == 0).Id; r.Owner = 0; }
-                    break;
             }
         }
 

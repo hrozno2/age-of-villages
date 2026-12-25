@@ -174,7 +174,7 @@ namespace AgeOfVillages.View
             {
                 var e = st.Events[seenEvents - st.Dropped];
                 if (e.Kind == HouseRuleEventKind.Posted) posted = true;
-                else if (StreamNews(m, e, me)) { } // the core game's relics, train and Jail
+                else if (StreamNews(m, e, me)) { } // the core game's own news
                 else if (e.Kind == HouseRuleEventKind.Claimed)
                     Post(e.Player, "Bounty claimed", Name(m, e.Hero) + (e.Player == me ? " is down. Our next upgrade is free" : " is down. Their next upgrade is free"));
             }
@@ -183,23 +183,14 @@ namespace AgeOfVillages.View
             Post(-1, them >= 0 ? "Wanted: " + Name(m, them) : "Wanted", (them >= 0 ? "Bring it down for a free upgrade" : "") + (us >= 0 ? (them >= 0 ? ". " : "") + "Ours: guard " + Name(m, us) : ""));
         }
 
-        // The core game's University, Monastery, Station and Jail: one line each for what the player should know.
+        // The core game: one line each for what the player should know.
         static bool StreamNews(Match m, HouseRuleEvent e, int me)
         {
             bool ours = e.Player == me;
             switch (e.Kind)
             {
-                case HouseRuleEventKind.RelicHome:
-                    Post(e.Player, ours ? "Relic brought home" : "The enemy has a relic home", Name(m, e.Hero) + " carried it to the Monastery: " + m.Defs.houseRules.stream.places.relicGold + " gold a minute for " + (ours ? "us" : "them"));
-                    return true;
                 case HouseRuleEventKind.TrainIn:
                     Post(e.Player, ours ? "The train is in" : "Enemy train!", e.Gold + " soldiers on the " + StreamActions.LaneName(e.Hero));
-                    return true;
-                case HouseRuleEventKind.InJail:
-                    Post(e.Player, ours ? "Into the Jail" : "Our hero is in jail", Name(m, e.Hero) + (ours ? " waits twice as long. Their side may try to break in" : " waits twice as long. Ride to their Jail to break it out"));
-                    return true;
-                case HouseRuleEventKind.PrisonBreak:
-                    Post(e.Player, "Prison break!", Name(m, e.Hero) + (ours ? " is out and back with us" : " broke out of our Jail"));
                     return true;
                 case HouseRuleEventKind.BoardPicked: // the build board: ours in full, theirs only the build itself
                     var picked = BoardPick(m, e);
@@ -238,7 +229,7 @@ namespace AgeOfVillages.View
                     else if (struck && !string.IsNullOrEmpty(deal.foe)) Post(e.Player, "Enemy bargain, " + deal.name, deal.foe);
                     return true;
                 default:
-                    return e.Kind == HouseRuleEventKind.GalleryUp || e.Kind == HouseRuleEventKind.RelicTaken || e.Kind == HouseRuleEventKind.Converted || e.Kind == HouseRuleEventKind.ScrapBlast;
+                    return e.Kind == HouseRuleEventKind.GalleryUp || e.Kind == HouseRuleEventKind.Converted || e.Kind == HouseRuleEventKind.ScrapBlast;
             }
         }
 
