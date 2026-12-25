@@ -56,3 +56,28 @@ No crit (random spikes make fights harder to read).
 1. Stat model, damage kinds, resists, towers, mana and wells (rules and view).
 2. Items and hero paths, with the shop lists.
 3. The batch pass.
+
+## Groups or Nonstop (owner, 24 Dec: "let the player switch between groups and all the time")
+
+New players watched their soldiers arrive one by one and die to a single hero. So each town has one switch (beside "All soldiers", key N) for all its trails, free and at any time.
+
+- **Nonstop**: every soldier walks straight on, as before.
+- **Groups**: a new soldier walks to the front of its trail and waits; every 30 seconds all who wait set off together, on every trail at once. Who is still walking there goes with the next group.
+- **The place**: the spot won from the enemy, else the trail's point nearest to the town's foremost tower, else just outside the town. Never inside the land its wall can close in, so with only the inner tower left the group stands in front of it.
+- Who waits fights whatever comes within 9 tiles of the place and does not run farther. Switching to Nonstop sends everyone who waits; nobody on the way is called back.
+- What charges by its own rule goes at once: rider and wagon charges, tunnels, the train, summoned soldiers, "All here".
+- A person's new match and the computer's towns start in Groups. An old save goes on as Nonstop.
+
+Numbers: `houseRules.stream` in `defs.json`: `groupTicks` 300, `groupReach` 9000, `botGroups` true. Code: `StreamGroups.cs`.
+
+Measured on Badlands, the computer (normal, Western towns) on both seats:
+
+| | matches | Groups : Nonstop | median | to Sundown | comebacks | soldiers lost to heroes |
+|---|---|---|---|---|---|---|
+| both Nonstop (before) | 32 | | 17 min | 0 | 11 of 23 | 18% |
+| both in Groups, 30 s | 32 | | 17 min | 1 | 12 of 17 | 14% |
+| one each, 20 s | 64 | 21 : 42, 1 draw | 16 min | 2 | 27 of 43 | 15% : 19% |
+| one each, 30 s | 64 | 22 : 42 | 17 min | 0 | 20 of 44 | 15% : 18% |
+| one each, 40 s | 64 | 23 : 41 | 17 min | 0 | 26 of 45 | 14% : 18% |
+
+Groups feeds the heroes less but loses to Nonstop two times in three, whatever the seconds: over the 60% we want. So the seconds stay at 30, and the computer uses Groups too, so that a new player and the computer play alike. A player who switches to Nonstop has the edge for now.
