@@ -16,6 +16,9 @@
     <!-- The updater's logic has no Unity calls either (Updater.cs, its Unity side, is left out). -->
     <Compile Include="../../Assets/Game/View/Update/*.cs" Exclude="../../Assets/Game/View/Update/Updater.cs" LinkBase="Update" />
     <Compile Include="../../Assets/Game/View.Tests/Update/*.cs" LinkBase="Update.Tests" />
+    <!-- Nor has the LAN wire. -->
+    <Compile Include="../../Assets/Game/View/Net/*.cs" Exclude="../../Assets/Game/View/Net/LanGame.cs;../../Assets/Game/View/Net/LanTrial.cs" LinkBase="Net" />
+    <Compile Include="../../Assets/Game/View.Tests/Net/*.cs" LinkBase="Net.Tests" />
     <Compile Include="Shim/*.cs" />
   </ItemGroup>
   <ItemGroup>

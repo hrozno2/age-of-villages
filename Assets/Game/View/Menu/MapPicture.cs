@@ -36,7 +36,7 @@ namespace AgeOfVillages.View
             catch (Exception e) { Debug.LogWarning("No picture of " + layout + ": " + e.Message); }
         }
 
-        static bool Yours(int owner) { return owner == 0; }
+        static bool Yours(int owner) { return Palette.Seen(owner) == 0; }
 
         static string Side(int owner) { return Yours(owner) ? "fe-mark--us" : "fe-mark--them"; }
 

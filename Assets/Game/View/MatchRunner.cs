@@ -23,7 +23,9 @@ namespace AgeOfVillages.View
         const float ReplaySecondsPerFrame = 0.05f;
 
         public int Seed = 1;
-        public int HumanPlayer = 0;
+        /// <summary>The town of the person at this screen. It wears "your own" colours on it, whichever town it is.</summary>
+        public int HumanPlayer { get { return humanPlayer; } set { humanPlayer = value; PlaceholderModels.SetViewer(value); } }
+        int humanPlayer;
         [Tooltip("The map: Badlands (three lanes, five heroes a side) by default; one lane or the old three-lane map for tests. Play again keeps it.")]
         public MapLayout Layout = MapLayout.Badlands;
 
@@ -204,7 +206,8 @@ namespace AgeOfVillages.View
                 // LAN round: the same match on every machine (side 0 is the rules' own "human" side everywhere; a side
                 // with nobody on it is the bot's). Which side this screen shows is this machine's person's.
                 HumanPlayer = LanGame.LocalSide;
-                var lanSession = LanGame.NewSession(defs);
+                var lanSession = LanGame.TakeResumed() ?? LanGame.NewSession(defs);
+                defs = lanSession.Match.Defs;
                 LanGame.SetBanners(); // look only: the outfits' names and logos from the host's line
                 SkirmishSetup.Last = SkirmishSetup.Of(lanSession, HumanPlayer, !LanGame.Setup.FogOff); // what Play again starts, from this person's side
                 MatchWiring.Hook(defs);
@@ -259,6 +262,7 @@ namespace AgeOfVillages.View
         void Update()
         {
             if (Match == null) return;
+            if (Lan && LanGame.Resumed) TakeOver();
             if (logFile != null && Time.realtimeSinceStartup >= nextFlush) { long t0 = PerfProbe.Begin(); logFile.FlushSoon(); nextFlush = Time.realtimeSinceStartup + FlushSeconds; PerfProbe.EndNamed("log flush", t0); }
             if (restoring != null) { if (restoreWait-- <= 0) FinishRestore(); return; }
             if (replay != null) { ContinueLoad(); return; }
@@ -291,6 +295,17 @@ namespace AgeOfVillages.View
             if (ticks == cap && accumulator > TickSeconds) accumulator = TickSeconds;
             TickAlpha = Mathf.Clamp01(accumulator / TickSeconds);
             AutosaveIfDue(ticks > 0);
+        }
+
+        // LAN: somebody came back, or two machines differed: the match goes on from the host's, with the view where it was.
+        void TakeOver()
+        {
+            var cam = FindAnyObjectByType<RtsCamera>();
+            Vector3 at = cam != null ? cam.Focus : Vector3.zero;
+            float height = cam != null ? cam.Height : 0f;
+            CreateMatch();
+            MatchStarted?.Invoke();
+            if (cam != null) cam.LookAt(at, height);
         }
 
         readonly Foreman foreman = new Foreman();
