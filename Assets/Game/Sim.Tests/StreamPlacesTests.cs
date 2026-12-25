@@ -223,6 +223,5 @@ namespace AgeOfVillages.Sim.Tests
             var hall = Geo.TileCenter(m.State.Map.TownHalls[0]);
             Assert.Greater(Geo.DistSq(stop, hall), 30L * Geo.Tile * 30L * Geo.Tile, "far out from home");
         }
-
     }
 }

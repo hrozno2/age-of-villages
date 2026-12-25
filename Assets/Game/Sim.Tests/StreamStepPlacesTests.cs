@@ -12,7 +12,7 @@ namespace AgeOfVillages.Sim.Tests
         }
 
         // Places the building at the first tile round the hall that takes it, finishes and staffs it.
-        static Building Put(Match m, int player, string id)
+        internal static Building Put(Match m, int player, string id)
         {
             int def = DefIndex.Building(m.Defs, id);
             var hall = m.State.Map.TownHalls[player];
@@ -139,7 +139,7 @@ namespace AgeOfVillages.Sim.Tests
         {
             var m = new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.Badlands, 1), Seed = 1, TeamSize = 5, HouseRules = "stream" }, TestWorld.LoadDefs());
             for (int i = 0; i < 3; i++) m.Tick();
-            foreach (var p in m.State.Players) { p.Wood = p.Gold = 5000000; }
+            foreach (var p in m.State.Players) { p.Wood = p.Gold = 5000000; p.Population = m.Defs.shop.botStaffPopulation; } // the shop is open
             int knife = m.Defs.shop.items.FindIndex(x => x.id == "trailknife"), coat = m.Defs.shop.items.FindIndex(x => x.id == "dustercoat"), spurs = m.Defs.shop.items.FindIndex(x => x.id == "spurs");
             var hall = m.State.Map.TownHalls[0];
             foreach (var id in new[] { "smithy", "stable" })

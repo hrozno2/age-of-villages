@@ -59,7 +59,7 @@ namespace AgeOfVillages.View
         // One prize and a button for each hero; brew -1 is the legendary item.
         void Row(MatchState s, GameDefs d, int player, string words, int brew)
         {
-            Line(words);
+            Line(words + (ShopSystem.Shut(s, d, player) ? ". " + ShopPanel.Reason(ShopResult.Shut, s, d, player, null) + "." : ""));
             var row = new VisualElement();
             row.style.flexDirection = FlexDirection.Row; row.style.flexWrap = Wrap.Wrap; row.style.marginBottom = 4;
             for (int h = 0; h < s.TeamSize; h++)

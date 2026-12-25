@@ -57,6 +57,8 @@ namespace AgeOfVillages.View
                 if (e.Kind == ShopEventKind.SignatureMark || e.Kind == ShopEventKind.SignatureFull) { Signature(m, e, me); continue; } // hero paths round
                 if (e.Player != me) continue;
                 if (e.Kind == ShopEventKind.Delivered && e.Count > 0) Spike(m, e);
+                else if (e.Kind == ShopEventKind.Scrapped && Stream.On(m.State)) // the core game: no gold is lost without a word
+                    EventFeed.Post(NewsKind.Grey, e.Tick + ":thrown:" + e.Item, "Thrown out, no hero needed it: " + m.Defs.shop.items[e.Item].name + ". " + e.Gold + " gold came back", null, null, "icon-i-gold");
                 else if (e.Kind == ShopEventKind.WagonLost && MatchEvents.Current != null)
                     MatchEvents.Current.Post(new MatchEvent { Kind = MatchEventKind.TownAttack, Side = me, HeroDef = -1, Text = "Supply wagon lost", Sub = Stream.On(m.State) ? "the gear on it is gone" : "Its items are back on the shelf" });
             }
