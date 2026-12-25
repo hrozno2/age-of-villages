@@ -461,6 +461,7 @@ namespace AgeOfVillages.View
                 // The game was started anew: the seat of that name if it is empty, else any empty one.
                 seat = Peers.Find(p => p.Seat != LanSeat.Here && p.Name == name) ?? Peers.Find(p => p.Seat != LanSeat.Here);
                 if (seat == null) no = "The match has already started.";
+                else seat.Key = UnityEngine.Random.Range(1, int.MaxValue); // the old key opens it no longer: two with one key would throw each other out
             }
             else if (Peers.Count >= LanLink.MaxPeople) no = "The game is full.";
             if (no != null) { link.Send(conn, "NO|" + no); link.Close(conn); return; }
