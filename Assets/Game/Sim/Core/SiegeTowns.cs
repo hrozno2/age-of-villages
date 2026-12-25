@@ -66,6 +66,7 @@ namespace AgeOfVillages.Sim
 
         static string Faction(GameDefs d, string id)
         {
+            if (BuildBoard.OfFaction(d, id) >= 0) return id;
             if (string.IsNullOrEmpty(id) || d.factions == null || d.factions.factions == null) return null;
             foreach (var f in d.factions.factions) if (f.id == id) return id;
             return null;

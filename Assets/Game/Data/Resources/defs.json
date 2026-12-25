@@ -2962,7 +2962,7 @@
         {"id": "homestead", "does": "Its workers grow food. People only come to town when they can eat.", "use": "Build it first. Put it on green ground, close to the Town Hall."},
         {"id": "lumbercamp", "does": "Its workers cut trees and carry the wood home.", "use": "Put it beside trees: the shorter the walk, the more wood comes in."},
         {"id": "mine", "does": "Its workers dig gold and carry it home.", "use": "Put it beside a gold vein. Soldier buildings and hero gear cost gold."},
-        {"id": "quarry", "does": "Its workers cut stone and carry it home.", "use": "Put it on the grey rock beside your Town Hall. Most buildings need stone."},
+        {"id": "quarry", "does": "Its workers cut stone and carry it home.", "use": "Put it on a big grey rock: one stands in the corner of your town, richer ones out in the country."},
         {"id": "windmill", "does": "One Homestead beside it brings in half as much food again. Levels add more.", "use": "Put it wall to wall with a Homestead. One for each."},
         {"id": "timbermill", "does": "One Lumber camp beside it brings in half as much wood again. Levels add more.", "use": "Put it wall to wall with a Lumber camp. One for each."},
         {"id": "oremill", "does": "One Mine beside it brings in half as much gold again. Levels add more.", "use": "Put it wall to wall with a Mine. One for each."},
@@ -2996,7 +2996,7 @@
       ],
       "campPercent": 50,
       "stone": {
-        "quarry": "quarry", "start": 150, "spotX": 5, "spotY": 2, "loadPercent": 40, "powerRadius": 5,
+        "quarry": "quarry", "start": 150, "spotX": 8, "spotY": 8, "wild": [{"x": 22, "y": 46, "tier": 1}, {"x": 46, "y": 24, "tier": 1}, {"x": 28, "y": 74, "tier": 2}], "loadPercent": 65, "powerRadius": 5,
         "buildings": [
           {"id": "quarry", "name": "Quarry", "category": "Economy", "width": 2, "height": 2, "costWood": 0, "costGold": 0, "buildTicks": 150, "hp": 500, "workers": 3, "housing": 0, "requiresTerrain": "", "produces": "", "outputPerMinute": 0, "woodBurnPerMinute": 0, "powerRadius": 0, "growthPoints": 0, "unlocksUnit": "", "isIndustry": false, "requiresPower": false, "towerRange": 0, "towerDamage": 0, "towerCooldownTicks": 0, "modifiers": []},
           {"id": "timbermill", "name": "Sawmill", "category": "Economy", "width": 1, "height": 1, "costWood": 0, "costGold": 0, "buildTicks": 120, "hp": 300, "workers": 1, "housing": 0, "requiresTerrain": "", "produces": "", "outputPerMinute": 0, "woodBurnPerMinute": 0, "powerRadius": 0, "growthPoints": 0, "unlocksUnit": "", "isIndustry": false, "requiresPower": false, "towerRange": 0, "towerDamage": 0, "towerCooldownTicks": 0, "modifiers": []},
@@ -3247,9 +3247,9 @@
         ]
       },
       "board": {
-        "pointEvery": 4, "pointSkip": ["house", "townhall", "grove"], "perkCost": 2, "perkMost": 2, "squadSize": 6, "townTier": 2, "boomtownTier": 3,
+        "pointEvery": 4, "pointSkip": ["house", "townhall", "grove"], "perkCost": 2, "perkMost": 0, "squadSize": 6, "townTier": 2, "boomtownTier": 3,
         "builds": [
-          {"id": "ironhorse", "firstPick": true, "name": "Big Guns", "text": "Iron wagons, Gatling wagons and field cannons: slow, tough and loud. The shop sells heavy guns that cut through armor. Your heroes hit harder.", "look": "ironroofs", "card": "gunpowder",
+          {"id": "ironhorse", "faction": "The Brass Dominion", "nation": "dominion", "line": "Slow, heavy wagons and cannons that break walls.", "firstPick": true, "name": "Big Guns", "text": "Iron wagons, Gatling wagons and field cannons: slow, tough and loud. The shop sells heavy guns that cut through armor. Your heroes hit harder.", "look": "ironroofs", "card": "gunpowder",
             "buildings": ["wagonworks", "gunworks", "foundry", "railstation"], "early": ["gunworks"],
             "itemList": "power",
             "town": [
@@ -3260,7 +3260,7 @@
               {"id": "siegeworks", "name": "Siege Works", "text": "A field cannon joins every other squad.", "escort": "fieldcannon", "escortEvery": 2},
               {"id": "armoredcolumn", "name": "Armored Column", "text": "An iron wagon rides with every squad.", "escort": "ironwagon", "escortEvery": 1}
             ]},
-          {"id": "openrange", "name": "Fast Riders", "text": "Riders come more often, with hawkers to spot and ammo mules to help. The shop sells fast guns and fast horses. Your heroes move and shoot faster.", "look": "redbarns", "card": "fasthorses",
+          {"id": "openrange", "faction": "The Frontier Compact", "nation": "compact", "line": "Many quick riders who arrive first and often.", "name": "Fast Riders", "text": "Riders come more often, with hawkers to spot and ammo mules to help. The shop sells fast guns and fast horses. Your heroes move and shoot faster.", "look": "redbarns", "card": "fasthorses",
             "buildings": ["hawkhouse", "cartridgeworks"], "faster": "rider", "fasterPercent": 70,
             "itemList": "speed",
             "town": [
@@ -3271,7 +3271,7 @@
               {"id": "hawkeyes", "name": "Hawk Eyes", "text": "A hawker, who sees far, walks with every squad.", "escort": "hawker", "escortEvery": 1},
               {"id": "supplytrain", "name": "Supply Train", "text": "An ammo mule walks with every squad.", "escort": "ammomule", "escortEvery": 1}
             ]},
-          {"id": "medicineshow", "name": "Healing and Magic", "text": "Medics and tonic sellers keep your side alive. Preachers or airships come at Hall level 3 (Boomtown). The shop sells magic, mana and cures. Your heroes last longer.", "look": "stripedcanvas", "card": "grit",
+          {"id": "medicineshow", "faction": "The Rust Saints", "nation": "saints", "line": "Medics, preachers and storms keep your side standing.", "name": "Healing and Magic", "text": "Medics and tonic sellers keep your side alive. Preachers or airships come at Hall level 3 (Boomtown). The shop sells magic, mana and cures. Your heroes last longer.", "look": "stripedcanvas", "card": "grit",
             "buildings": ["church", "tonicshop"],
             "itemList": "magic",
             "town": [
@@ -3282,7 +3282,7 @@
               {"id": "sermon", "name": "Sermon", "text": "A preacher walks with every squad.", "escort": "preacher", "escortEvery": 1},
               {"id": "skydock", "name": "Sky Dock", "text": "The Sky Dock opens: airships come out.", "buildings": ["skydock"]}
             ]},
-          {"id": "brawlpit", "firstPick": true, "race": "orc", "name": "Brawlers", "text": "Opens the Brawl Pit: brawlers go in front and hit everybody before them. Also opens the Tonic Shop. Your heroes last longer.", "look": "spikedhides", "card": "grit",
+          {"id": "brawlpit", "faction": "The Brawl Pit", "line": "Brawlers walk in front and hit everybody near them.", "firstPick": true, "race": "orc", "name": "Brawlers", "text": "Opens the Brawl Pit: brawlers go in front and hit everybody before them. Also opens the Tonic Shop. Your heroes last longer.", "look": "spikedhides", "card": "grit",
             "buildings": ["brawlpit", "tonicshop"], "early": ["brawlpit"],
             "itemList": "guard",
             "town": [
@@ -3293,7 +3293,7 @@
               {"id": "frontrow", "name": "Front Row", "text": "A brawler walks with every squad.", "escort": "brawler", "escortEvery": 1},
               {"id": "secondround", "name": "Second Round", "text": "A soldier that falls gets up once, at home.", "revive": true}
             ]},
-          {"id": "scrapyard", "race": "orc", "name": "Wagons That Blow Up", "text": "When a wagon of yours is destroyed, it blows up and hurts every enemy near it. Opens the Wagon Works and the Gun Carriage Works. Your heroes hit harder.", "look": "scrapplate", "card": "gunpowder",
+          {"id": "scrapyard", "faction": "The Scrapyard", "line": "Your wagons blow up when they fall.", "race": "orc", "name": "Wagons That Blow Up", "text": "When a wagon of yours is destroyed, it blows up and hurts every enemy near it. Opens the Wagon Works and the Gun Carriage Works. Your heroes hit harder.", "look": "scrapplate", "card": "gunpowder",
             "buildings": ["wagonworks", "gunworks"], "early": ["gunworks"], "blastDamage": 50, "blastUnits": ["ironwagon", "gatlingwagon", "fieldcannon"], "blastRadius": 2500,
             "itemList": "power",
             "town": [
@@ -3304,7 +3304,7 @@
               {"id": "junkparade", "name": "Junk Parade", "text": "An iron wagon rolls with every other squad.", "escort": "ironwagon", "escortEvery": 2},
               {"id": "bigbarrels", "name": "Big Barrels", "text": "The Cannon Foundry opens: field cannons, which go off when they fall too.", "buildings": ["foundry"]}
             ]},
-          {"id": "wildhunt", "race": "orc", "name": "Riders and Bears", "text": "Riders come more often, and a tamed grizzly walks with every third squad. Opens the Hawk House. Your heroes move and shoot faster.", "look": "hidetents", "card": "fasthorses",
+          {"id": "wildhunt", "faction": "The Wild Hunt", "line": "Riders with tamed grizzlies at their side.", "race": "orc", "name": "Riders and Bears", "text": "Riders come more often, and a tamed grizzly walks with every third squad. Opens the Hawk House. Your heroes move and shoot faster.", "look": "hidetents", "card": "fasthorses",
             "buildings": ["hawkhouse"], "faster": "rider", "fasterPercent": 70, "escort": "grizzly", "escortEvery": 3,
             "itemList": "speed",
             "town": [
@@ -3315,7 +3315,7 @@
               {"id": "bearline", "name": "Bear Line", "text": "One more tamed grizzly walks with every other squad.", "escort": "grizzly", "escortEvery": 2},
               {"id": "coyotepack", "name": "Coyote Pack", "text": "Every 2 minutes 10 tamed coyotes charge down the busiest trail.", "stampedeTicks": 1200, "stampedeCount": 10, "stampedeUnit": "coyote"}
             ]},
-          {"id": "heartwood", "firstPick": true, "race": "elf", "name": "Healing Groves", "text": "Plant one more Grove to heal your soldiers. Deputies come more often, and the Tonic Shop opens. Your heroes last longer.", "look": "livingwood", "card": "grit",
+          {"id": "heartwood", "faction": "The Heartwood", "line": "Groves heal your soldiers near home.", "firstPick": true, "race": "elf", "name": "Healing Groves", "text": "Plant one more Grove to heal your soldiers. Deputies come more often, and the Tonic Shop opens. Your heroes last longer.", "look": "livingwood", "card": "grit",
             "buildings": ["tonicshop"], "faster": "deputy", "fasterPercent": 80, "groveMore": 1,
             "itemList": "guard",
             "town": [
@@ -3326,7 +3326,7 @@
               {"id": "leafhealers", "name": "Leaf Healers", "text": "A medic walks with every squad.", "escort": "medic", "escortEvery": 1},
               {"id": "livingwalls", "name": "Living Walls", "text": "Your buildings, towers and Groves slowly repair themselves.", "mendTicks": 50, "mendPercent": 2}
             ]},
-          {"id": "longshot", "race": "elf", "name": "Sharpshooters", "text": "Opens the Rifle Lodge: long rifles shoot from very far. Also opens the Cartridge Works. Your heroes hit harder.", "look": "silverleaf", "card": "gunpowder",
+          {"id": "longshot", "faction": "The Longshots", "line": "Long rifles that hit from very far away.", "race": "elf", "name": "Sharpshooters", "text": "Opens the Rifle Lodge: long rifles shoot from very far. Also opens the Cartridge Works. Your heroes hit harder.", "look": "silverleaf", "card": "gunpowder",
             "buildings": ["riflelodge", "cartridgeworks"], "early": ["riflelodge"],
             "itemList": "power",
             "town": [
@@ -3337,7 +3337,7 @@
               {"id": "firingline", "name": "Firing Line", "text": "A long rifle walks with every squad.", "escort": "longrifle", "escortEvery": 1},
               {"id": "treetopwatch", "name": "Treetop Watch", "text": "A hawker walks with every squad, and your towers see 50% further.", "escort": "hawker", "escortEvery": 1, "towerSightPercent": 50}
             ]},
-          {"id": "windriders", "race": "elf", "name": "Horse Raids", "text": "Riders come more often. From Hall level 2 (Town) on they can ride out in raids. Opens the Hawk House. Your heroes move and shoot faster.", "look": "leafsails", "card": "fasthorses",
+          {"id": "windriders", "faction": "The Dune Kin", "nation": "kin", "line": "Riders who strike in sudden raids.", "race": "elf", "name": "Horse Raids", "text": "Riders come more often. From Hall level 2 (Town) on they can ride out in raids. Opens the Hawk House. Your heroes move and shoot faster.", "look": "leafsails", "card": "fasthorses",
             "buildings": ["hawkhouse"], "faster": "rider", "fasterPercent": 70,
             "itemList": "speed",
             "town": [
@@ -3348,7 +3348,7 @@
               {"id": "leafsails", "name": "Leaf Sails", "text": "The Sky Dock opens: airships come out.", "buildings": ["skydock"]},
               {"id": "outriders", "name": "Outriders", "text": "One more rider rides with every squad.", "escort": "rider", "escortEvery": 1}
             ]},
-          {"id": "deeproad", "name": "Tunnel Attack", "race": "glacian", "text": "Your soldiers attack out of the ice more often: the next gallery is ready in half the time. Opens the Wagon Works and the Cannon Foundry. Your heroes hit harder.", "look": "icegate", "card": "gunpowder", "itemList": "power", "buildings": ["wagonworks", "foundry"], "early": ["wagonworks"], "galleryWaitLess": 50,
+          {"id": "deeproad", "faction": "The Deep Road", "line": "Your soldiers come up from under the ice.", "name": "Tunnel Attack", "race": "glacian", "text": "Your soldiers attack out of the ice more often: the next gallery is ready in half the time. Opens the Wagon Works and the Cannon Foundry. Your heroes hit harder.", "look": "icegate", "card": "gunpowder", "itemList": "power", "buildings": ["wagonworks", "foundry"], "early": ["wagonworks"], "galleryWaitLess": 50,
             "town": [
               {"id": "breaktheice", "name": "Break the Ice", "text": "When your soldiers come up, every enemy soldier near the mouth is dazed too.", "galleryDaze": 40},
               {"id": "shortcut", "name": "Short Cut", "text": "Your soldiers spend half as long under the ice.", "galleryTravelLess": 50}
@@ -3357,7 +3357,7 @@
               {"id": "icedrills", "name": "Ice Drills", "text": "An iron wagon rides with every other squad.", "escort": "ironwagon", "escortEvery": 2},
               {"id": "powdersleds", "name": "Powder Sleds", "text": "An ammo mule walks with every squad.", "escort": "ammomule", "escortEvery": 1}
             ]},
-          {"id": "frozenwall", "firstPick": true, "name": "Self-Healing Town", "race": "glacian", "text": "Your buildings, towers and walls heal by themselves. Opens Gatling wagons and field cannons to hold the trails. Your heroes last longer.", "look": "rimewall", "card": "grit", "itemList": "guard", "buildings": ["gunworks", "foundry"], "early": ["gunworks"], "mendTicks": 100, "mendPercent": 1,
+          {"id": "frozenwall", "faction": "The Frozen Wall", "line": "A town that mends itself and holds its ground.", "firstPick": true, "name": "Self-Healing Town", "race": "glacian", "text": "Your buildings, towers and walls heal by themselves. Opens Gatling wagons and field cannons to hold the trails. Your heroes last longer.", "look": "rimewall", "card": "grit", "itemList": "guard", "buildings": ["gunworks", "foundry"], "early": ["gunworks"], "mendTicks": 100, "mendPercent": 1,
             "town": [
               {"id": "iceshot", "name": "Ice Shot", "text": "Whoever your towers hit walks at half speed for 3 seconds.", "towerChill": 1},
               {"id": "hail", "name": "Hail", "text": "Gatling wagons come twice as often.", "faster": "gatlingwagon", "fasterPercent": 50}
@@ -3366,7 +3366,7 @@
               {"id": "movingwall", "name": "Moving Wall", "text": "An iron wagon rides with every squad.", "escort": "ironwagon", "escortEvery": 1},
               {"id": "coldwelcome", "name": "Cold Welcome", "text": "A field cannon joins every fourth squad.", "escort": "fieldcannon", "escortEvery": 4}
             ]},
-          {"id": "longwinter", "name": "Slow the Enemy", "race": "glacian", "text": "Every enemy your soldiers hit walks at half speed for 3 seconds. Opens medics and tonic sellers. Your heroes last longer.", "look": "snowdrift", "card": "grit", "itemList": "magic", "buildings": ["church", "tonicshop"], "early": ["church"], "chill": 1,
+          {"id": "longwinter", "faction": "The Long Winter", "line": "Everyone you hit walks at half speed.", "name": "Slow the Enemy", "race": "glacian", "text": "Every enemy your soldiers hit walks at half speed for 3 seconds. Opens medics and tonic sellers. Your heroes last longer.", "look": "snowdrift", "card": "grit", "itemList": "magic", "buildings": ["church", "tonicshop"], "early": ["church"], "chill": 1,
             "town": [
               {"id": "deepfreeze", "name": "Deep Freeze", "text": "Every 90 seconds the enemy soldiers on the busiest trail freeze where they stand for 4 seconds.", "strikeTicks": 900, "strikeCount": 12, "strikeDaze": 40},
               {"id": "frostlanterns", "name": "Frost Lanterns", "text": "Sparkers come twice as often.", "faster": "sparker", "fasterPercent": 50}
@@ -3375,7 +3375,7 @@
               {"id": "longsleep", "name": "Long Sleep", "text": "A soldier that falls comes back once, at home.", "revive": true},
               {"id": "winterrations", "name": "Winter Rations", "text": "A medic walks with every squad.", "escort": "medic", "escortEvery": 1}
             ]},
-          {"id": "stormspire", "name": "Lightning Soldiers", "race": "ancient_elf", "text": "Sparkers come more often: their lightning hits a whole group. Opens the Sky Dock: airships. Your heroes hit harder.", "look": "stormcopper", "card": "gunpowder", "itemList": "magic", "buildings": ["skydock"], "faster": "sparker", "fasterPercent": 70,
+          {"id": "stormspire", "faction": "The Stormspire", "line": "Lightning that strikes whole groups.", "name": "Lightning Soldiers", "race": "ancient_elf", "text": "Sparkers come more often: their lightning hits a whole group. Opens the Sky Dock: airships. Your heroes hit harder.", "look": "stormcopper", "card": "gunpowder", "itemList": "magic", "buildings": ["skydock"], "faster": "sparker", "fasterPercent": 70,
             "town": [
               {"id": "thunderhead", "name": "Thunderhead", "text": "Every minute lightning strikes 6 enemy soldiers on the busiest trail for half their health.", "strikeTicks": 600, "strikeCount": 6, "strikePercent": 50},
               {"id": "longspark", "name": "Long Spark", "text": "Soldiers from a linked building carry 2 more sparks.", "sparkMore": 2}
@@ -3384,7 +3384,7 @@
               {"id": "stormkites", "name": "Storm Kites", "text": "An airship flies with every other squad.", "escort": "airship", "escortEvery": 2},
               {"id": "lampbearers", "name": "Lamp Bearers", "text": "A sparker walks with every squad.", "escort": "sparker", "escortEvery": 1}
             ]},
-          {"id": "brightgrid", "firstPick": true, "name": "Shielded Soldiers", "race": "ancient_elf", "text": "Soldiers from a linked building carry a shield worth a quarter of their health. Opens medics and iron wagons. Your heroes last longer.", "look": "glassgrid", "card": "grit", "itemList": "guard", "buildings": ["church", "wagonworks"], "early": ["wagonworks"], "shieldPercent": 25,
+          {"id": "brightgrid", "faction": "The Bright Grid", "line": "Soldiers march out behind shields.", "firstPick": true, "name": "Shielded Soldiers", "race": "ancient_elf", "text": "Soldiers from a linked building carry a shield worth a quarter of their health. Opens medics and iron wagons. Your heroes last longer.", "look": "glassgrid", "card": "grit", "itemList": "guard", "buildings": ["church", "wagonworks"], "early": ["wagonworks"], "shieldPercent": 25,
             "town": [
               {"id": "livingcopper", "name": "Living Copper", "text": "Your buildings slowly repair themselves.", "mendTicks": 50, "mendPercent": 2},
               {"id": "mirrorguard", "name": "Mirror Guard", "text": "Defenders come almost twice as often.", "faster": "deputy", "fasterPercent": 55}
@@ -3393,7 +3393,7 @@
               {"id": "glasscarriage", "name": "Glass Carriage", "text": "An iron wagon rides with every other squad.", "escort": "ironwagon", "escortEvery": 2},
               {"id": "lightkeepers", "name": "Light Keepers", "text": "A preacher walks with every other squad and turns enemy soldiers.", "escort": "preacher", "escortEvery": 2}
             ]},
-          {"id": "walkinglight", "name": "Jumping Soldiers", "race": "ancient_elf", "text": "A soldier with a spark jumps the last 3 tiles to its enemy, which uses the spark up. Opens hawkers and ammo mules. Your heroes move and shoot faster.", "look": "lanternarch", "card": "fasthorses", "itemList": "speed", "buildings": ["hawkhouse", "cartridgeworks"], "jumpTiles": 3,
+          {"id": "walkinglight", "faction": "The Walking Light", "line": "Soldiers who leap at the enemy.", "name": "Jumping Soldiers", "race": "ancient_elf", "text": "A soldier with a spark jumps the last 3 tiles to its enemy, which uses the spark up. Opens hawkers and ammo mules. Your heroes move and shoot faster.", "look": "lanternarch", "card": "fasthorses", "itemList": "speed", "buildings": ["hawkhouse", "cartridgeworks"], "jumpTiles": 3,
             "town": [
               {"id": "lamplitroad", "name": "Lamplit Road", "text": "Your soldiers march a third faster.", "marchPercent": 33},
               {"id": "lightriders", "name": "Light Riders", "text": "Every 2 minutes 8 riders charge down the busiest trail.", "stampedeTicks": 1200, "stampedeCount": 8, "stampedeUnit": "rider"}
@@ -3402,7 +3402,7 @@
               {"id": "hunterslamp", "name": "Hunters' Lamp", "text": "Riders go for enemy heroes first, and every enemy hero that falls pays 60 gold.", "hunter": "rider", "heroGold": 60},
               {"id": "farlanterns", "name": "Far Lanterns", "text": "A hawker walks with every squad.", "escort": "hawker", "escortEvery": 1}
             ]},
-          {"id": "blackkettle", "firstPick": true, "name": "Curses and Cures", "race": "hag", "text": "Every 90 seconds a curse takes a third of the health of 8 enemy soldiers on the busiest trail. Opens medics and tonic sellers. Your heroes last longer.", "look": "kettlesmoke", "card": "grit", "itemList": "magic", "buildings": ["church", "tonicshop"], "early": ["church"], "strikeTicks": 900, "strikeCount": 8, "strikePercent": 33,
+          {"id": "blackkettle", "faction": "The Black Kettle", "line": "Curse their soldiers, cure your own.", "firstPick": true, "name": "Curses and Cures", "race": "hag", "text": "Every 90 seconds a curse takes a third of the health of 8 enemy soldiers on the busiest trail. Opens medics and tonic sellers. Your heroes last longer.", "look": "kettlesmoke", "card": "grit", "itemList": "magic", "buildings": ["church", "tonicshop"], "early": ["church"], "strikeTicks": 900, "strikeCount": 8, "strikePercent": 33,
             "town": [
               {"id": "stickybrew", "name": "Sticky Brew", "text": "Whoever your soldiers hit walks at half speed for 3 seconds.", "chill": 1},
               {"id": "thickbroth", "name": "Thick Broth", "text": "Medics come twice as often.", "faster": "medic", "fasterPercent": 50}
@@ -3411,7 +3411,7 @@
               {"id": "roundforall", "name": "A Round for All", "text": "A tonic seller walks with every squad.", "escort": "tonicseller", "escortEvery": 1},
               {"id": "secondpot", "name": "The Second Pot", "text": "A sparker walks with every squad.", "escort": "sparker", "escortEvery": 1}
             ]},
-          {"id": "crookedcourt", "name": "Dead Enemies Join You", "race": "hag", "text": "One in eight enemy soldiers that die gets up again in your town, on your side. Opens hawkers and iron wagons. Your heroes hit harder.", "look": "crookedthatch", "card": "gunpowder", "itemList": "power", "buildings": ["hawkhouse", "wagonworks"], "early": ["wagonworks"], "turnPoints": 12,
+          {"id": "crookedcourt", "faction": "The Crooked Court", "line": "Some fallen enemies get up on your side.", "name": "Dead Enemies Join You", "race": "hag", "text": "One in eight enemy soldiers that die gets up again in your town, on your side. Opens hawkers and iron wagons. Your heroes hit harder.", "look": "crookedthatch", "card": "gunpowder", "itemList": "power", "buildings": ["hawkhouse", "wagonworks"], "early": ["wagonworks"], "turnPoints": 12,
             "town": [
               {"id": "quicksentence", "name": "Quick Sentence", "text": "One in four gets up instead.", "turnPoints": 13},
               {"id": "summons", "name": "Summons", "text": "Every 2 minutes 4 enemy soldiers on the busiest trail change sides.", "strikeTicks": 1200, "strikeCount": 4, "strikeTurns": true}
@@ -3420,7 +3420,7 @@
               {"id": "bailiffs", "name": "Bailiffs", "text": "A preacher walks with every other squad and turns enemy soldiers.", "escort": "preacher", "escortEvery": 2},
               {"id": "pardon", "name": "Grand Pardon", "text": "Your own soldier that falls comes back once, at home.", "revive": true}
             ]},
-          {"id": "nightmarket", "name": "Gold for Your Dead", "race": "hag", "text": "Each of your soldiers that dies pays the town 3 gold. Opens ammo mules and Gatling wagons. Your heroes move and shoot faster.", "look": "nightstalls", "card": "fasthorses", "itemList": "speed", "buildings": ["cartridgeworks", "gunworks"], "early": ["gunworks"], "fallGold": 3,
+          {"id": "nightmarket", "faction": "The Night Market", "line": "Every soldier you lose pays you gold.", "name": "Gold for Your Dead", "race": "hag", "text": "Each of your soldiers that dies pays the town 3 gold. Opens ammo mules and Gatling wagons. Your heroes move and shoot faster.", "look": "nightstalls", "card": "fasthorses", "itemList": "speed", "buildings": ["cartridgeworks", "gunworks"], "early": ["gunworks"], "fallGold": 3,
             "town": [
               {"id": "headprice", "name": "Price on Heads", "text": "Every enemy hero that falls pays the town 100 gold.", "heroGold": 100},
               {"id": "openstalls", "name": "Open Stalls", "text": "A tonic seller walks with every squad.", "escort": "tonicseller", "escortEvery": 1}
@@ -3430,13 +3430,7 @@
               {"id": "armoredstall", "name": "Armored Stall", "text": "An iron wagon rides with every other squad.", "escort": "ironwagon", "escortEvery": 2}
             ]}
         ],
-        "perks": [
-          {"id": "belltower", "name": "Bigger Squads", "text": "One more soldier in every squad.", "extraSoldier": true},
-          {"id": "bountyboard", "name": "Gold for Hero Kills", "text": "Every enemy hero that falls pays the town 100 gold.", "heroGold": 100},
-          {"id": "wantedposters", "name": "See Enemy Heroes", "text": "Enemy heroes show on your map.", "seeHeroes": true},
-          {"id": "watertower", "name": "Self-Repair", "text": "Your buildings slowly repair themselves.", "mendTicks": 50, "mendPercent": 1},
-          {"id": "lookout", "name": "Towers See Further", "text": "Your towers see 50% further.", "towerSightPercent": 50}
-        ]
+        "perks": []
       },
       "deep": {
         "gallery": {
@@ -3459,11 +3453,9 @@
           ]}
       },
       "guide": [
-        {"id": "welcome", "amount": 20, "title": "Pick your play style", "text": "Click the glowing Play Style button and take one of the three. You keep it for the whole match: it decides your soldiers, your heroes' gear and how they fight."},
         {"id": "economy", "amount": 0, "title": "Food, wood and gold", "text": "A Homestead, a Lumber Camp and a Mine keep the town going. The next step in this log always has a button that starts it."},
         {"id": "trails", "amount": 0, "title": "Pick a trail", "text": "Your {building} sends soldiers by itself. The buttons at the bottom right say where they all go: North, Middle, South or {all}."},
-        {"id": "boardtown", "amount": 0, "title": "One more choice", "text": "Your Town Hall is level 2 (Town) now. Click the glowing Play Style button and take one of the two. At Hall level 3 (Boomtown) you choose once more."},
-        {"id": "boardperk", "amount": 0, "title": "A small bonus", "text": "You have built enough to pick one. Click the glowing Play Style button; the small bonuses are at the bottom."},
+        {"id": "boardtown", "amount": 0, "title": "Pick a perk", "text": "Your Town Hall is level 2 (Town) now. Click the glowing Perks button and take one of the two. At Hall level 3 (Boomtown) you pick once more."},
         {"id": "heroes", "amount": 1500, "title": "Your heroes", "text": "They fight on their own; you give no orders. Help them with soldiers on their trail and gear from the Hero Shop."},
         {"id": "neighbour", "amount": 1200, "title": "Good neighbours", "text": "Some buildings help each other when they touch. Pick the Smithy, look for the gold tiles and put it against your {building}: its soldiers hit much harder."},
         {"id": "raid", "amount": 6, "title": "Riders coming", "text": "{count} enemy soldiers are at your tower on the {trail}. Send soldiers down that trail, or build a tower from the Town tab."},

@@ -85,7 +85,7 @@ namespace AgeOfVillages.View
             string name = people != null ? people.name : "Humans";
             if (!BuildBoard.On(s, d)) return name;
             int style = BuildBoard.BuildOf(s, player);
-            return name + ", " + (style < 0 ? "no play style yet" : "play style " + BuildBoard.Rules(d).builds[style].name);
+            return name + ", " + (style < 0 ? "no faction" : BuildBoard.Rules(d).builds[style].faction);
         }
 
         static string Line(MatchPoint at, int me, int them)

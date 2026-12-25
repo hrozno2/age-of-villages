@@ -6,10 +6,18 @@ namespace AgeOfVillages.View
     // (the Windmill's three cousins). Each helper has one big thing that turns or stands over it and names it from afar.
     public static partial class PlaceholderModels
     {
-        /// <summary>A town's rock before a Quarry stands on it: pale grey, with squared blocks broken off it. Never gold.</summary>
+        /// <summary>One of the boulders round a rock; they stay when the Quarry is built.</summary>
+        public static void StoneBoulder(MeshKit k, Vector3 at, float size, int seed)
+        {
+            k.Push(at, seed * 61 % 360);
+            k.Blob(new Vector3(0f, -0.12f * size, 0f), new Vector3(0.62f, 0.7f, 0.54f) * size, 7, 4, seed % 3 == 0 ? Swatch.RockDark : Swatch.Stone, 0.2f, seed);
+            k.Pop();
+        }
+
+        /// <summary>A big rock before a Quarry stands on it: pale grey, taller than a house, with squared blocks broken off it. Never gold.</summary>
         public static void StoneOutcrop(MeshKit k, Vector3 at, int seed)
         {
-            k.Push(at, seed * 47 % 360);
+            k.Push(at, seed * 47 % 360, 1.6f);
             k.Blob(new Vector3(-0.1f, -0.1f, 0.2f), new Vector3(0.98f, 0.92f, 0.8f), 9, 5, Swatch.Stone, 0.16f, seed);
             k.Blob(new Vector3(0.72f, -0.08f, -0.14f), new Vector3(0.52f, 0.52f, 0.5f), 8, 4, Swatch.Stone, 0.18f, seed + 1);
             k.Blob(new Vector3(-0.86f, -0.08f, -0.3f), new Vector3(0.42f, 0.4f, 0.44f), 7, 4, Swatch.RockDark, 0.18f, seed + 2);

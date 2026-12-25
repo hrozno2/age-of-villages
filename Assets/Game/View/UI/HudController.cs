@@ -387,8 +387,8 @@ namespace AgeOfVillages.View
 
             if (Stream.On(s)) infoStatus.text += CoreCard(d, def);
             infoStyleOwner = b.Owner; infoStyleDef = b.Def;
-            string style = StyleTag.Of(s, d, b.Owner, b.Def, true);
-            StyleTag.Set(infoStyle, style == null || style == "Perk" ? style : "Play style: " + style);
+            string style = StyleTag.Of(s, d, b.Owner, b.Def, true, out var styleFrom);
+            StyleTag.Set(infoStyle, style, styleFrom);
 
             infoHp.text = b.Hp + " / " + (b.Complete ? TownTech.MaxHp(s, d, b) : def.hp);
             infoWorkers.text = def.workers > 0 ? b.Workers + " / " + def.workers : "none needed";
@@ -719,7 +719,7 @@ namespace AgeOfVillages.View
                 // Gathering round
                 case PlacementResult.NeedsPoint:
                     var kind = Gathering.CampResource(m.Defs, def);
-                    return kind == Resource.Food ? "A " + bd.name + " goes on a field: the green ground" : kind == Resource.Gold ? "A " + bd.name + " goes on a gold vein: the green ground" : kind == Resource.Stone ? "A " + bd.name + " goes on the grey rock by your Town Hall" : "Build it inside one of the rings";
+                    return kind == Resource.Food ? "A " + bd.name + " goes on a field: the green ground" : kind == Resource.Gold ? "A " + bd.name + " goes on a gold vein: the green ground" : kind == Resource.Stone ? "A " + bd.name + " goes on a big grey rock: one stands in your town, more out in the country" : "Build it inside one of the rings";
                 case PlacementResult.PointTaken: return "That point is already claimed";
                 case PlacementResult.EnemyBase: return "Inside the enemy's base";
                 case PlacementResult.ReplacedByCamps: return "Here you gather from camps on resource points";

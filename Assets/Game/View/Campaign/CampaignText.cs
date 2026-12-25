@@ -274,7 +274,10 @@ namespace AgeOfVillages.View
             return new CampaignFactionText { Id = id ?? "", Name = Pretty(id) };
         }
 
-        public string FactionName(string id) { return Faction(id).Name; }
+        /// <summary>The nation whose place the player's own faction has on the map, and that faction's name; null when they lead a nation.</summary>
+        public string OwnPlace, OwnName;
+
+        public string FactionName(string id) { return id != null && id == OwnPlace ? OwnName : Faction(id).Name; }
 
         public CampaignTerritoryText Territory(string id)
         {

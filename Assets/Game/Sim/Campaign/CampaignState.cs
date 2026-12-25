@@ -63,6 +63,8 @@ namespace AgeOfVillages.Sim.Campaign
         public readonly List<int> Contests = new List<int>();
         /// <summary>Index of the difficulty in the defs, or -1 for the rules as they were before it could be chosen.</summary>
         public int Difficulty = -1;
+        /// <summary>The player's own faction, when they made one: its name, its people and its play style's id; empty when they lead one of the nations. It stands in that nation's place on the map.</summary>
+        public string OwnName = "", OwnRace = "", OwnStyle = "";
         /// <summary>Per territory: the player's lost attacks there since it was last won.</summary>
         public int[] Tries;
         /// <summary>Per faction: the region it has announced it will march on next, or -1 (CampaignIntent.cs).</summary>

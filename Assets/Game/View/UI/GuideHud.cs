@@ -246,13 +246,7 @@ namespace AgeOfVillages.View
             var s = m.State; var d = m.Defs; int me = runner.HumanPlayer;
             switch (t.id)
             {
-                case "welcome": return s.Tick >= t.amount;
-                // The build board: its Town pair open, and the first time the points buy a perk.
                 case "boardtown": return BuildBoard.CanPickBranch(s, d, me, 0);
-                case "boardperk":
-                    if (!BuildBoard.On(s, d) || BuildBoard.PerkCount(s, me) > 0) return false;
-                    for (int i = 0; i < BuildBoard.Rules(d).perks.Count; i++) if (BuildBoard.CanPickPerk(s, d, me, i)) return true;
-                    return false;
                 case "economy": return Posts(s, d, me, false) > 0;
                 case "trails": subject = FirstPost(s, d, me, true); return subject != 0;
                 case "heroes": return s.Tick >= t.amount;
@@ -294,9 +288,7 @@ namespace AgeOfVillages.View
             int picked = sel != null ? sel.SelectedBuildingId : 0;
             switch (id)
             {
-                case "welcome": return !BuildBoard.On(s, d) ? Posts(s, d, me, false) > 0 : BuildBoard.BuildOf(s, me) >= 0;
                 case "boardtown": return BuildBoard.BranchOf(s, me, 0) >= 0;
-                case "boardperk": return BuildBoard.PerkCount(s, me) > 0;
                 case "economy": return Has(s, d, me, "homestead") && Has(s, d, me, "lumbercamp") && Has(s, d, me, "mine");
                 case "trails": return ordered || (picked != 0 && IsPost(s, d, picked));
                 case "upgrades": return ordered;

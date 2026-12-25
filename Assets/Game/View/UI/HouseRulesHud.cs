@@ -190,12 +190,11 @@ namespace AgeOfVillages.View
                 case HouseRuleEventKind.TrainIn:
                     Post(e.Player, ours ? "The train is in" : "Enemy train!", e.Gold + " soldiers on the " + StreamActions.LaneName(e.Hero));
                     return true;
-                case HouseRuleEventKind.BoardPicked: // the build board: ours in full, theirs only the build itself
+                case HouseRuleEventKind.BoardPicked: // the build board: ours only
                     var picked = BoardPick(m, e);
-                    if (picked == null) return true;
+                    if (picked == null || e.Hero == 0) return true; // the faction itself was picked before the match
                     if (ours) StrongerMarks.OverHall(picked.name);
-                    if (ours) Post(e.Player, (e.Hero == 3 ? "Perk: " : e.Hero == 0 ? "Your play style: " : "You chose ") + picked.name, picked.text);
-                    else if (e.Hero == 0) Post(e.Player, "The enemy plays " + picked.name, "");
+                    if (ours) Post(e.Player, "Perk: " + picked.name, picked.text);
                     return true;
                 case HouseRuleEventKind.Stampede:
                     Post(e.Player, ours ? "Stampede!" : "Enemy stampede!", e.Gold + " soldiers charge down the " + StreamActions.LaneName(e.Hero) + StyleTag.Because(m.State, m.Defs, e.Player, o => o.stampedeTicks > 0 || o.roarCount > 0));

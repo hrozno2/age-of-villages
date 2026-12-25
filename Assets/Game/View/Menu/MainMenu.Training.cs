@@ -61,10 +61,10 @@ namespace AgeOfVillages.View
         public void StartTesting(MapLayout map)
         {
             const int seed = 1;
-            var info = LoadingScreen.ForMatch(this, map, seed, "", "", "The enemy does nothing here.");
+            var info = LoadingScreen.ForMatch(this, map, seed, "", "", "The enemy does nothing here. You play " + FactionName(playerFaction) + ", as last picked in Skirmish.");
             info.Heading = "Testing map";
             info.Objective = "Try things out in peace.";
-            Leave(() => MatchLaunch.StartSkirmish(new SkirmishSetup { Layout = map, Seed = seed, RivalRace = "human", Testing = true }), info);
+            Leave(() => MatchLaunch.StartSkirmish(new SkirmishSetup { Layout = map, Seed = seed, PlayerRace = playerRace, PlayerFaction = playerFaction, RivalRace = "human", Testing = true }), info);
         }
     }
 }

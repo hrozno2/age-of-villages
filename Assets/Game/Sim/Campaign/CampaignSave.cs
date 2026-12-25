@@ -54,6 +54,7 @@ namespace AgeOfVillages.Sim.Campaign
             Line(sb, "story", s.ElderEntered ? 1 : 0, s.Dread, s.BannerUp ? 1 : 0, (int)s.Ending);
             Line(sb, "beats", s.Beats.ToArray());
             Line(sb, "difficulty", s.Difficulty);
+            if (s.OwnStyle.Length > 0) sb.Append("own=").Append(s.OwnRace).Append('|').Append(s.OwnStyle).Append('|').Append(s.OwnName).Append('\n');
             if (s.Tries != null) Line(sb, "tries", s.Tries);
             if (s.Contests.Count > 0) Line(sb, "contests", s.Contests.ToArray());
             if (s.Intent != null) Line(sb, "intent", s.Intent);
@@ -168,6 +169,13 @@ namespace AgeOfVillages.Sim.Campaign
                     case "beats": s.Beats.Clear(); foreach (int b in Ints(val)) s.Beats.Add(b); break;
                     case "contests": s.Contests.Clear(); foreach (int c in Ints(val)) s.Contests.Add(c); break;
                     case "difficulty": { int x = Ints(val)[0]; s.Difficulty = x < defs.Difficulties.Count ? x : -1; hasDifficulty = true; break; }
+                    case "own":
+                    {
+                        var v = val.Split(new[] { '|' }, 3);
+                        if (v.Length < 3) throw new FormatException("campaign save: bad own faction " + val);
+                        s.OwnRace = v[0]; s.OwnStyle = v[1]; s.OwnName = v[2];
+                        break;
+                    }
                     case "tries": Fill(s.Tries, Ints(val)); break;
                     case "battleTwist":
                         if (battle != null)

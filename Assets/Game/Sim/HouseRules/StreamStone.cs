@@ -13,7 +13,9 @@ namespace AgeOfVillages.Sim
         public int start;
         /// <summary>Where a town's rock lies, in tiles from its hall's middle toward the map's near corner.</summary>
         public int spotX, spotY;
-        /// <summary>A load of stone, in percent of any other: the rock lies right by the hall, so the trips are short.</summary>
+        /// <summary>The big rocks out in the country, the same for every town: tiles from the map's corner behind the hall, and how rich.</summary>
+        public List<WildRock> wild;
+        /// <summary>A load of stone, in percent of any other: stone comes in slower than wood.</summary>
         public int loadPercent;
         /// <summary>How many tiles a Generator reaches here, in place of its def's number.</summary>
         public int powerRadius;
@@ -26,6 +28,12 @@ namespace AgeOfVillages.Sim
     }
 
     [Serializable]
+    public class WildRock
+    {
+        public int x, y, tier;
+    }
+
+    [Serializable]
     public class StonePrice
     {
         public string id;
@@ -33,7 +41,7 @@ namespace AgeOfVillages.Sim
     }
 
     /// <summary>
-    /// Stone in the core game: every town has one rock near its Town Hall, a Quarry works it, and most things cost wood and
+    /// Stone in the core game: every town has one big rock in the corner behind its Town Hall and more lie out in the country, a Quarry works them, and most things cost wood and
     /// stone. A map without resource points has none of it and keeps the old prices.
     /// </summary>
     public static class StreamStone
@@ -96,6 +104,14 @@ namespace AgeOfVillages.Sim
                 int sx = c.X * 2 < map.Width ? -1 : 1, sy = c.Y * 2 < map.Height ? -1 : 1;
                 points.Add(new ResourcePoint { Pos = Spot(map, d, points, at, hall, c, sx, sy), Kind = Resource.Stone, Tier = 0 });
             }
+            // Which corner each town sits in; a town in the middle has no country behind it.
+            var corners = new List<TilePos>();
+            foreach (var at in map.TownHalls)
+            {
+                int cx = at.X + hall.width / 2, cy = at.Y + hall.height / 2;
+                if (Math.Abs(cx * 2 - map.Width) >= map.Width / 4) corners.Add(new TilePos(cx * 2 < map.Width ? 1 : -1, cy * 2 < map.Height ? 1 : -1));
+            }
+            foreach (var w in Rules(d).wild) Wild(own, points, corners, w);
             own.ResourcePoints = points.ToArray();
             return own;
         }
@@ -114,6 +130,49 @@ namespace AgeOfVillages.Sim
                     }
             return new TilePos(c.X + sx * r.spotX, c.Y + sy * r.spotY);
         }
+
+        // A rock in the country for every town at the same distance, on the nearest open ground that all of them have, with the
+        // trees, sand and snow round it gone; none where there is no such ground.
+        static void Wild(MapDef own, List<ResourcePoint> points, List<TilePos> corners, WildRock w)
+        {
+            for (int ring = 0; ring <= 24; ring++)
+                for (int j = -ring; j <= ring; j++)
+                    for (int i = -ring; i <= ring; i++)
+                    {
+                        if (Math.Max(Math.Abs(i), Math.Abs(j)) != ring) continue;
+                        var spots = corners.ConvertAll(c => new TilePos(c.X > 0 ? w.x + i : own.Width - 1 - w.x - i, c.Y > 0 ? w.y + j : own.Height - 1 - w.y - j));
+                        if (!spots.TrueForAll(t => Open(own, points, t) && spots.FindAll(o => Apart(o, t) < 9).Count == 1)) continue;
+                        foreach (var t in spots)
+                        {
+                            for (int y = t.Y - 3; y <= t.Y + 3; y++)
+                                for (int x = t.X - 3; x <= t.X + 3; x++)
+                                    if (own.At(x, y) == Terrain.Forest || own.At(x, y) == Terrain.Dune) own.Tiles[y * own.Width + x] = Terrain.Grass;
+                            points.Add(new ResourcePoint { Pos = t, Kind = Resource.Stone, Tier = w.tier });
+                        }
+                        return;
+                    }
+        }
+
+        static bool Open(MapDef map, List<ResourcePoint> points, TilePos t)
+        {
+            for (int y = t.Y - 3; y <= t.Y + 3; y++)
+                for (int x = t.X - 3; x <= t.X + 3; x++)
+                    if (!map.InBounds(x, y) || (TerrainRules.Unbuildable(map.At(x, y)) && map.At(x, y) != Terrain.Dune)) return false; // sand and deep snow are cleared like the trees
+            foreach (var p in points) if (Apart(p.Pos, t) < 9) return false;
+            foreach (var p in map.Points) if (Apart(p, t) < 8) return false;
+            foreach (var l in map.LaneTowers) if (Apart(l.Origin, t) < 6) return false;
+            if (map.Camps != null) foreach (var c in map.Camps) if (Apart(c.Pos, t) < 8) return false;
+            foreach (var lane in map.Lanes)
+                for (int i = 0; i + 1 < lane.Waypoints.Length; i++)
+                {
+                    var a = lane.Waypoints[i]; var b = lane.Waypoints[i + 1];
+                    int n = Math.Max(1, Apart(a, b));
+                    for (int k = 0; k <= n; k++) if (Apart(new TilePos(a.X + (b.X - a.X) * k / n, a.Y + (b.Y - a.Y) * k / n), t) < 5) return false;
+                }
+            return true;
+        }
+
+        static int Apart(TilePos a, TilePos b) { return Math.Max(Math.Abs(a.X - b.X), Math.Abs(a.Y - b.Y)); }
 
         static bool Free(MapDef map, List<ResourcePoint> points, TilePos hallAt, BuildingDef hall, TilePos t)
         {
@@ -141,7 +200,7 @@ namespace AgeOfVillages.Sim
         {
             var r = Rules(d);
             if (r == null) return;
-            if (r.buildings == null || r.mills == null || r.prices == null) { errors.Add("houseRules.stream.stone needs buildings, mills and prices"); return; }
+            if (r.buildings == null || r.mills == null || r.prices == null || r.wild == null) { errors.Add("houseRules.stream.stone needs buildings, mills, prices and wild"); return; }
             if (!r.buildings.Exists(b => b.id == r.quarry)) errors.Add("houseRules.stream.stone.quarry '" + r.quarry + "' is not one of its buildings");
             if (r.start < 0 || r.powerRadius < 1) errors.Add("houseRules.stream.stone: start must not be negative and powerRadius at least 1");
             foreach (var m in r.mills) if (!Own(d, m.mill) || (!Own(d, m.field) && DefIndex.Building(d, m.field) < 0)) errors.Add("houseRules.stream.stone.mills: '" + m.mill + "' or '" + m.field + "' is not a building");

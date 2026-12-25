@@ -124,9 +124,11 @@ namespace AgeOfVillages.View
         public static SkirmishSetup Of(MatchSession s, int me, bool fog)
         {
             string Race(int p) { return s.Races == null ? "" : s.Races[p] ?? "human"; }
+            string Faction(int p) { return s.Factions == null || p >= s.Factions.Length ? "" : s.Factions[p] ?? ""; }
             return new SkirmishSetup
             {
                 Layout = s.Layout, Seed = s.Seed, Weather = s.Weather ?? "", HouseRules = s.HouseRules ?? "", FogOfWar = fog, PlayerRace = Race(me), RivalRace = Race(1 - me),
+                PlayerFaction = Faction(me), RivalFaction = Faction(1 - me),
                 Difficulty = LevelOf(s.BotLevel),
                 PlayerBanner = Banners.NameOf(me) ?? "", PlayerLogo = Banners.LogoOf(me) ?? "", RivalBanner = Banners.NameOf(1 - me) ?? "", RivalLogo = Banners.LogoOf(1 - me) ?? "",
             };

@@ -20,6 +20,8 @@ namespace AgeOfVillages.View
             public string PlayerFaction = "", RivalFaction = "";
             /// <summary>Look only: the outfits' own names and logos; empty falls back to the factions.</summary>
             public string PlayerBanner = "", PlayerLogo = "", RivalBanner = "", RivalLogo = "";
+            /// <summary>Which faction each side plays, under its name; empty when it is not known yet.</summary>
+            public string PlayerPlays = "", RivalPlays = "";
         }
 
         static int tipCounter = System.Environment.TickCount & 0xffff;
@@ -41,6 +43,7 @@ namespace AgeOfVillages.View
         {
             var info = ForMatch(menu, layout, seed, setup.PlayerFaction, setup.RivalFaction, line);
             info.PlayerBanner = setup.PlayerBanner ?? ""; info.PlayerLogo = setup.PlayerLogo ?? "";
+            info.PlayerPlays = menu.FactionName(setup.PlayerFaction); info.RivalPlays = menu.FactionName(setup.RivalFaction);
             info.RivalBanner = setup.RivalBanner ?? ""; info.RivalLogo = setup.RivalLogo ?? "";
             return info;
         }
@@ -76,9 +79,9 @@ namespace AgeOfVillages.View
             if (info.PlayerLogo != "" || info.PlayerFaction != "") // the tutorial rides under no flag
             {
                 var vs = MenuUi.Box("fe-versus", side, "loading-versus");
-                Side(vs, info.PlayerFaction, "You", info.PlayerLogo, info.PlayerBanner);
+                Side(vs, info.PlayerFaction, "You", info.PlayerLogo, info.PlayerBanner, info.PlayerPlays);
                 MenuUi.Text("against", "fe-versus__vs", vs);
-                Side(vs, info.RivalFaction, "The rival", info.RivalLogo, info.RivalBanner);
+                Side(vs, info.RivalFaction, "The rival", info.RivalLogo, info.RivalBanner, info.RivalPlays);
             }
 
             var tip = MenuUi.Box("fe-tip", card, "loading-tip");
@@ -97,7 +100,7 @@ namespace AgeOfVillages.View
             return card;
         }
 
-        static void Side(VisualElement row, string id, string who, string logo, string banner)
+        static void Side(VisualElement row, string id, string who, string logo, string banner, string plays)
         {
             var f = FactionCatalog.Find(id);
             var box = MenuUi.Box("fe-versus__side", row);
@@ -107,6 +110,7 @@ namespace AgeOfVillages.View
             box.Add(emblem);
             MenuUi.Text(who, "fe-key-label fe-versus__who", box);
             MenuUi.Text(own ? banner : f != null ? f.name : (who == "You" ? "No faction" : "Drawn at the table"), "fe-versus__name", box);
+            if (plays.Length > 0) MenuUi.Text(plays, "fe-body fe-versus__plays", box);
         }
     }
 }

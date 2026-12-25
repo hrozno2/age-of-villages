@@ -139,8 +139,8 @@ namespace AgeOfVillages.View
             for (int i = 0; i < points.Length; i++)
             {
                 if (points[i].Kind == Resource.Wood) continue;
-                bool rocky = points[i].Kind == Resource.Stone; // a town's rock: one lump, no ring round it
-                int n = rocky ? 1 : Standing(m, i);
+                bool rocky = points[i].Kind == Resource.Stone; // a big rock with its boulders all round it; it never runs out
+                int n = rocky ? Heaps : Standing(m, i);
                 // Which heaps stand (a bit each), whether the middle shows, and whether it is used up; the top bit: drawn at all.
                 int key = 1 << 30;
                 for (int k = 0; k < n; k++) if (s.Occupancy.BuildingAt(Tile(points[i].Pos, k)) == 0) key |= 1 << k;
@@ -169,6 +169,13 @@ namespace AgeOfVillages.View
                     at.y = WorldGround.Height(at.x, at.z);
                     float big = 0.65f + 0.6f * Noise.Hash(i, k, 5);
                     PlaceholderModels.OreBoulder(heapRock, at, big, i * 31 + k);
+                }
+                for (int k = 0; k < n && rocky; k++)
+                {
+                    if ((key & (1 << k)) == 0) continue;
+                    var at = Spot(points[i].Pos, k);
+                    at.y = WorldGround.Height(at.x, at.z);
+                    PlaceholderModels.StoneBoulder(kit, at, 0.45f + 0.55f * Noise.Hash(i, k, 5), i * 31 + k);
                 }
                 const string name = "Veins and berries";
                 var plain = ViewArt.Require().ModelMaterial;

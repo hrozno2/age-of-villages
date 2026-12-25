@@ -112,7 +112,8 @@ namespace AgeOfVillages.View
                 : game.IsElder(foe) ? (b.EnemyRace == "glacian" && !game.HasBeat(StoryBeat.Truth) ? "glacians" : "hags") : defs.Factions[foe].Id;
             var leader = text.Leader(who);
             bool own = who == defs.Factions[game.Player].Id;
-            if ((own ? leader.Own : leader.Foe).TryGetValue(goal, out string line) && line.Length > 0)
+            if (own && text.OwnPlace != null) { } // a faction of the player's own has no leader of the nation's
+            else if ((own ? leader.Own : leader.Foe).TryGetValue(goal, out string line) && line.Length > 0)
                 MenuUi.Text(leader.Name + ": \"" + line + "\"", "fe-sub", card, "campaign-battle-leader");
             if (game.Tries(b.Territory) > 0 && b.PlayerAttacks && game.Difficulty != null && game.Difficulty.HelpTries > 0)
                 MenuUi.Text("You know this ground now. Your last try here helps you this time.", "fe-sub", card, "campaign-battle-help");

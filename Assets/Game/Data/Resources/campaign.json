@@ -30,7 +30,7 @@
     {"id": "compact", "capital": "t01", "start": ["t03"], "temperament": "steady",
       "demand": {"regions": 1, "noBrokenFaith": true},
       "banner": {"sworn": {"wavePercent": 10, "freeBuildings": ["watchtower"]}, "taken": {"startGold": 100, "freeBuildings": ["watchtower"]}}},
-    {"id": "kin", "capital": "t05", "start": ["t04"], "temperament": "fickle",
+    {"id": "kin", "race": "elf", "capital": "t05", "start": ["t04"], "temperament": "fickle",
       "demand": {"food": 150, "peaceTurns": 6},
       "banner": {"sworn": {"wavePercent": 15}, "taken": {"startGold": 75, "wavePercent": 5}}},
     {"id": "elder", "capital": "t32", "start": ["t29", "t30", "t31"], "temperament": "steady", "elder": true, "race": "glacian", "lateRace": "hag",

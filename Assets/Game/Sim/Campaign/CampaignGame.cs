@@ -68,6 +68,9 @@ namespace AgeOfVillages.Sim.Campaign
             return g;
         }
 
+        /// <summary>The player leads a faction of their own making in the picked nation's place.</summary>
+        public void Found(string name, string race, string style) { State.OwnName = name ?? ""; State.OwnRace = race ?? ""; State.OwnStyle = style ?? ""; }
+
         // ---- queries -------------------------------------------------------------------------------------------
 
         public int Owner(int territory) { return State.Owner[territory]; }

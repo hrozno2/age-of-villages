@@ -1048,7 +1048,7 @@ namespace AgeOfVillages.View
                 case ShopResult.Ok: return "";
                 case ShopResult.NotOnSale:
                     int build = BuildBoard.BuildOf(s, player);
-                    return build < 0 ? "Pick your play style first: until then the shop sells only basic items" : BuildBoard.Rules(d).builds[build].name + " does not sell this";
+                    return build < 0 ? "Your faction does not sell this" : BuildBoard.Rules(d).builds[build].faction + " does not sell this";
                 case ShopResult.NoShop: return "Your shop is gone";
                 case ShopResult.Shut: return "The shop opens when your town has " + ShopSystem.OpensAt(s, d, player) + " people";
                 case ShopResult.NeedsTier: return "Needs " + TownTech.TierName(d, StreamItems.HallTier(d, it));

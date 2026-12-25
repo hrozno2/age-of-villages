@@ -74,6 +74,16 @@ namespace AgeOfVillages.Sim
             return StreamPlaces.Own(d, id) || StreamStone.Own(d, id);
         }
 
+        /// <summary>The first building that fits, those only the core game has among them (for the menus, before a match has added them); null for none.</summary>
+        public static BuildingDef Building(GameDefs d, System.Predicate<BuildingDef> fits)
+        {
+            var b = d.buildings.Find(fits);
+            if (b != null) return b;
+            foreach (var k in Rules(d).kinds) if (New(k.building) && fits(k.building)) return k.building;
+            foreach (var p in Rules(d).places.list) if (New(p.building) && fits(p.building)) return p.building;
+            return null;
+        }
+
         /// <summary>The kind of this unit def, or null.</summary>
         public static StreamKind Of(GameDefs d, int unit)
         {

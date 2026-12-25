@@ -276,7 +276,8 @@ namespace AgeOfVillages.View
             int level = TownTech.Level(s, b);
             string name = d.buildings[b.Def].name + "  Lv " + level;
             if (line.Name.text != name) line.Name.text = name;
-            StyleTag.Set(line.Style, StyleTag.Of(s, d, me, b.Def, false));
+            string from = StyleTag.Of(s, d, me, b.Def, false, out var style);
+            StyleTag.Set(line.Style, style != null ? null : from, style); // the emblem alone: its name is on the building's card
             int lane = Stream.LaneOf(s, b.Id);
             line.Trails.style.visibility = lane >= 0 ? Visibility.Visible : Visibility.Hidden; // a workshop sends nobody
             for (int l = 0; l < line.Lanes.Count; l++) LaneButton(line.Lanes[l], l, lanes, lane == (l >= 3 ? lanes : l), !blocked);

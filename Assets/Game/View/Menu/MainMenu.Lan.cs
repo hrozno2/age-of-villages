@@ -28,7 +28,7 @@ namespace AgeOfVillages.View
         static string LanName() { return PlayerPrefs.GetString(LanNameKey, "Player"); }
 
         // What this person rides with goes to the host; outside a lobby there is nobody to tell.
-        void TellLan() { LanGame.SetMine(playerRace, BannerLogo + ":" + BannerName, LanName()); }
+        void TellLan() { LanGame.SetMine(playerRace, BannerLogo + ":" + BannerName, LanName(), playerFaction); }
 
         void LanStatus(string text) { center.Q<Label>("lan-status").text = text ?? ""; }
 
@@ -114,7 +114,7 @@ namespace AgeOfVillages.View
             SkirmishSetup.Last = new SkirmishSetup
             {
                 Layout = layout, Seed = seed,
-                Difficulty = difficulty, PlayerRace = playerRace ?? "", RivalRace = rivalRace ?? "", Weather = weather ?? "",
+                Difficulty = difficulty, PlayerRace = playerRace ?? "", RivalRace = rivalRace ?? "", PlayerFaction = playerFaction, RivalFaction = rivalFaction, Weather = weather ?? "",
             };
             var defs = DefsLoader.Load();
             var factions = MatchWiring.Factions(defs, 0, seed);
@@ -185,6 +185,9 @@ namespace AgeOfVillages.View
                 MenuUi.Text("Your people", "fe-lan__label", picks);
                 var people = MenuUi.Box("fe-rivals sk-rivals", picks, "lan-people");
                 foreach (var race in defs.races.races) people.Add(PeopleChip("lan-race-" + race.id, race, race.id == playerRace, () => PickRace(race.id)));
+                MenuUi.Text("Your faction", "fe-lan__label", picks);
+                var factions = MenuUi.Box("fe-rivals sk-rivals", picks, "lan-factions");
+                foreach (var b in FactionCards.Of(defs, playerRace)) factions.Add(FactionCards.Chip("lan-faction-" + b.id, b, b.id == playerFaction, () => PickFaction(b.id)));
                 MenuUi.Text("Your flag", "fe-lan__label", picks);
                 var logos = MenuUi.Box("sk-flags sk-logos", picks, "lan-logos");
                 foreach (var id in Banners.Logos) logos.Add(LogoCard(id));
@@ -203,7 +206,7 @@ namespace AgeOfVillages.View
             Banners.Parse(setup.Banners[side], out string logo, out string outfit);
             var col = MenuUi.Box("fe-lan__town" + (mine ? " fe-lan__town--mine" : ""), towns, "lan-town-" + side);
             MenuUi.Text(TownNames[side] + (mine ? " (yours)" : ""), "fe-lan__townname", col);
-            BannerBlock(col, Banners.Logo(logo), outfit, "lan-flag-" + side, race != null ? race.name : "Humans");
+            BannerBlock(col, Banners.Logo(logo), outfit, "lan-flag-" + side, FactionName(setup.Factions[side]) + ", " + (race != null ? race.name : "Humans"));
             foreach (var p in riders) MenuUi.Text(p.Name + (p == LanGame.Local ? " (you)" : "") + (p == LanGame.Peers[0] ? ", host" : ""), "fe-lan__person", col, "lan-person-" + p.Id);
             if (riders.Count == 0) MenuUi.Text("The bot, " + fe.Difficulty(SkirmishSetup.LevelOf(setup.BotLevel)).name, "fe-lan__person fe-lan__person--bot", col, "lan-bot-" + side);
             if (riders.Count > 1) MenuUi.Text("These " + riders.Count + " run the town together.", "menu-hint", col);

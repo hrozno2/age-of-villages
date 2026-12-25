@@ -191,7 +191,9 @@ namespace AgeOfVillages.View
                 buttons[i].EnableInClassList("hidden", !on);
                 if (!on) continue;
                 buttonSlot[i] = count++; // the number keys follow what shows, without gaps
-                buttons[i].Q<Label>(className: "build-button__key").text = count <= 9 ? count.ToString() : "";
+                var key = buttons[i].Q<Label>(className: "build-button__key");
+                key.text = count <= 9 ? count.ToString() : "";
+                key.EnableInClassList("hidden", count > 9);
             }
             // Fortify works on a selected camp, whose own card has it: here it would only ever be refused.
             for (int i = 0; i < fortButtons.Count; i++)
@@ -416,13 +418,15 @@ namespace AgeOfVillages.View
             shownWood.Add(-1); shownStone.Add(-1); shownGold.Add(-1);
         }
 
-        // The play style a building comes with, on a violet band over its picture; none for what every town has.
-        void ShowStyle(int i, string style)
+        // The emblem of the faction a building belongs to, in its corner; none for what every town has. The testing maps show
+        // every faction's.
+        void ShowStyle(int i, List<BoardBuild> styles)
         {
-            var tag = buttons[i].Q<Label>(className: "style-tag");
-            if (tag == null && style == null) return;
-            StyleTag.Set(tag ?? StyleTag.Make(buttons[i], "build-button__style"), style);
-            buttons[i].EnableInClassList("build-button--style", style != null);
+            var row = buttons[i].Q(className: "build-button__styles");
+            if (row == null && styles.Count == 0) return;
+            if (row == null) row = HudArt.Box("build-button__styles", buttons[i]);
+            row.Clear();
+            foreach (var style in styles) { var emblem = new StyleEmblem("build-button__emblem"); emblem.Set(style); row.Add(emblem); }
         }
 
         // A coin of the resource's colour and the amount; added to row unless row is null.
@@ -506,9 +510,12 @@ namespace AgeOfVillages.View
             {
                 shownTier = seen;
                 for (int i = 0; i < buttons.Count; i++)
-                    buttonLocked[i] = board ? BuildBoard.HallTierFor(match.State, d, me, buttonDefs[i]) > tier || !Stream.Offered(match.State, d, buttonDefs[i], me)
-                        : d.buildings[buttonDefs[i]].hallTier > tier;
-                if (board) for (int i = 0; i < buttons.Count; i++) ShowStyle(i, StyleTag.Opens(match.State, d, me, buttonDefs[i]));
+                {
+                    int def = buttonDefs[i];
+                    if (!board) { buttonLocked[i] = d.buildings[def].hallTier > tier; continue; }
+                    buttonLocked[i] = BuildBoard.HallTierFor(match.State, d, me, def) > tier || !Stream.Offered(match.State, d, def, me);
+                    ShowStyle(i, StyleTag.Openers(match.State, d, me, def));
+                }
                 ShowTab();
             }
             for (int i = 0; i < buttons.Count; i++)

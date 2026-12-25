@@ -477,7 +477,7 @@ namespace AgeOfVillages.View
         /// <summary>
         /// Hero paths round: the line under the ability, e.g. "Lasso Hand: Lasso jumps to a second target · 2/3 items",
         /// "First mark: ... · full at 6 items", "Full: ...", with "· needs a Stable" while the capstone waits for its
-        /// home. Greyed until the first mark. "Pick a build for a signature" before the pick; nothing then in the core game, whose card asks for the play style.
+        /// home. Greyed until the first mark. "Pick a build for a signature" before the pick; nothing then in the core game, whose heroes follow the faction.
         /// </summary>
         public static string SignatureText(MatchState s, GameDefs d, HeroState h, out int stage)
         {
@@ -500,7 +500,7 @@ namespace AgeOfVillages.View
         {
             if (signatureLabel == null) return;
             string text = SignatureText(s, d, h, out int stage), style = StyleTag.Mine(s, d, h.Owner);
-            if (text.Length > 0 && style != null) text = StyleTag.Coloured("Play style " + style) + "\n" + text;
+            if (text.Length > 0 && style != null) text = StyleTag.Coloured(style) + "\n" + text;
             if (text == shownSignature) return;
             shownSignature = text;
             signatureLabel.text = text;

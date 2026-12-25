@@ -360,6 +360,7 @@ namespace AgeOfVillages.Sim
             WeatherSystem.Init(s, defs, setup); // weather round
             PeoplesSystem.Init(s, defs, setup); // peoples round
             HouseRules.Init(s, defs, setup); // house rules: nothing unless the setup names one
+            BuildBoard.Enter(s, defs, setup); // the core game: a faction brings its play style
             if (core) CampaignMatchHook.Init(s, defs, setup); // once the match knows its own buildings and ground
             FrontierSystem.Init(s, defs); // content wave (after the weather is known)
             SheriffsHand.Init(s, defs, setup); // the Sheriff's Hand: nothing unless the setup asks for it

@@ -19,21 +19,24 @@ namespace AgeOfVillages.View
         Difficulty difficulty = Difficulty.Regular;
 
         readonly Dictionary<MapLayout, Texture2D> previews = new Dictionary<MapLayout, Texture2D>();
-        VisualElement skirmish, seedBox, mapInfo, logoBox, bannerPreview, rivalBox, diffBox, colMap, colRival, colRace, colFlags, raceBox, rivalRaceBox, stepStrip, weatherBox, fogBox, summaryBox;
+        VisualElement skirmish, seedBox, mapInfo, logoBox, bannerPreview, rivalBox, diffBox, colMap, colRival, colRace, colFlags, raceBox, factionBox, rivalRaceBox, rivalFactionBox, stepStrip, weatherBox, fogBox, summaryBox;
         TextField bannerField;
         bool fogOfWar = true;
-        Label sumMap, sumWeather, sumPeople, sumFlag, sumRival;
+        Label raceLine, sumMap, sumWeather, sumPeople, sumFlag, sumRival;
         MapDef factsMap; MapLayout factsLayout; int factsSeed = -1;
         Button nextButton, prevButton;
         string playerRace = "human", rivalRace = "", weather = "";
+        string playerFaction = "", rivalFaction = ""; // faction ids; the rival's empty for any
 
-        /// <summary>The setup's step: 0 the ground (map), 1 the people (race), 2 the flag (name, logo, rival).</summary>
+        /// <summary>The setup's step: 0 the ground (map), 1 the people and its faction, 2 the flag (name, logo, rival).</summary>
         public int Step { get; private set; }
         public string PlayerRace { get { return playerRace; } }
         public string RivalRace { get { return rivalRace; } }
+        public string PlayerFaction { get { return playerFaction; } }
+        public string RivalFaction { get { return rivalFaction; } }
         /// <summary>The map's own weather id; empty for clear skies.</summary>
         public string Weather { get { return weather; } }
-        static readonly string[] StepNames = { "Map", "People", "Flag" };
+        static readonly string[] StepNames = { "Map", "Faction", "Flag" };
         IVisualElementScheduledItem pendingRefresh;
 
         /// <summary>The map and seed picked (for tests).</summary>
@@ -76,6 +79,9 @@ namespace AgeOfVillages.View
             fogOfWar = PlayerPrefs.GetInt(SkirmishSetup.FogOfWarKey, 1) != 0;
             playerRace = RaceOf(PlayerPrefs.GetString(SkirmishSetup.RaceKey, "human")) != null ? PlayerPrefs.GetString(SkirmishSetup.RaceKey, "human") : "human";
             rivalRace = RaceOf(PlayerPrefs.GetString(SkirmishSetup.RivalRaceKey, "human")) != null ? PlayerPrefs.GetString(SkirmishSetup.RivalRaceKey, "human") : "";
+            playerFaction = PlayerPrefs.GetString(SkirmishSetup.FactionKey, "");
+            rivalFaction = PlayerPrefs.GetString(SkirmishSetup.RivalKey, "");
+            FitFactions();
         }
 
         WeatherDef WeatherOf(string id)
@@ -99,6 +105,8 @@ namespace AgeOfVillages.View
             PlayerPrefs.SetInt(SkirmishSetup.DifficultyKey, (int)difficulty);
             PlayerPrefs.SetString(SkirmishSetup.RaceKey, playerRace ?? "");
             PlayerPrefs.SetString(SkirmishSetup.RivalRaceKey, rivalRace ?? "");
+            PlayerPrefs.SetString(SkirmishSetup.FactionKey, playerFaction ?? "");
+            PlayerPrefs.SetString(SkirmishSetup.RivalKey, rivalFaction ?? "");
             PlayerPrefs.SetInt(SkirmishSetup.FogOfWarKey, fogOfWar ? 1 : 0);
             TellLan();
         }
@@ -150,7 +158,7 @@ namespace AgeOfVillages.View
             if (!built) BuildSkirmish();
             Step = 1;
             Front(colRace);
-            nav.Reset("race-" + playerRace);
+            nav.Reset("faction-" + playerFaction);
         }
 
         /// <summary>The setup's main button: on to the next step, and on the last one the match starts.</summary>
@@ -211,7 +219,7 @@ namespace AgeOfVillages.View
             summaryBox.pickingMode = PickingMode.Ignore;
             sumMap = SummaryCell("Map", "summary-map");
             sumWeather = SummaryCell("Weather", "summary-weather");
-            sumPeople = SummaryCell("People", "summary-people");
+            sumPeople = SummaryCell("Faction", "summary-people");
             sumFlag = SummaryCell("Flag", "summary-flag");
             sumRival = SummaryCell("Against", "summary-rival");
 
@@ -231,12 +239,15 @@ namespace AgeOfVillages.View
             weatherBox = MenuUi.Box("fe-weather sk-weather", detail, "weather-row");
             fogBox = MenuUi.Box("fe-weather sk-weather sk-rules", detail, "rules-row");
 
-            // Step 2, the people: a card per race, and who the rival is.
+            // Step 2, the faction: the people in a row, that people's three factions large, and the rival's the same way, small.
             colRace = MenuUi.Box("sk-step sk-step--race", body);
-            raceBox = MenuUi.Box("sk-posters", colRace, "race-grid");
+            raceBox = MenuUi.Box("fe-rivals sk-rivals", colRace, "race-grid");
+            raceLine = MenuUi.Text("", "sk-people__line sk-raceline", colRace, "race-mechanic");
+            factionBox = MenuUi.Box("sk-posters", colRace, "faction-grid");
             var rivalPeople = MenuUi.Box("sk-rivalpeople", colRace);
-            MenuUi.Text("The rival's people", "fe-key-label", rivalPeople);
+            MenuUi.Text("The rival", "fe-key-label", rivalPeople);
             rivalRaceBox = MenuUi.Box("fe-rivals sk-rivals", rivalPeople, "rival-race-row");
+            rivalFactionBox = MenuUi.Box("fe-rivals sk-rivals sk-rivals--under", rivalPeople, "rival-faction-row");
 
             // Step 3, the flag: the outfit's own name and logo (look only: no effect on play); the rival and how hard it plays beside.
             colFlags = Column(body, "Your flag", "fe-col--flags");
@@ -574,16 +585,32 @@ namespace AgeOfVillages.View
             row.Add(no);
         }
 
-        public void PickRace(string id) { if (RaceOf(id) == null) return; playerRace = id; SaveChoices(); RefreshRaces(); }
+        public void PickRace(string id) { if (RaceOf(id) == null) return; playerRace = id; FitFactions(); SaveChoices(); RefreshRaces(); }
 
-        public void PickRivalRace(string id) { rivalRace = RaceOf(id) != null ? id : ""; SaveChoices(); RefreshRaces(); }
+        public void PickRivalRace(string id) { rivalRace = RaceOf(id) != null ? id : ""; FitFactions(); SaveChoices(); RefreshRaces(); }
+
+        public void PickFaction(string id) { playerFaction = id; FitFactions(); SaveChoices(); RefreshRaces(); }
+
+        /// <summary>The rival's faction; empty for any of its people's three.</summary>
+        public void PickRivalFaction(string id) { rivalFaction = id; FitFactions(); SaveChoices(); RefreshRaces(); }
+
+        // A faction always belongs to the people picked: another people brings its own.
+        void FitFactions()
+        {
+            if (defs == null) return;
+            playerFaction = FactionCards.FindOrFirst(defs, playerRace, playerFaction).id;
+            var rival = rivalRace == "" ? null : FactionCards.Find(defs, rivalRace, rivalFaction);
+            rivalFaction = rival != null ? rival.id : "";
+        }
+
+        /// <summary>A faction's name by its id; "" for none.</summary>
+        internal string FactionName(string id) { int i = defs == null ? -1 : BuildBoard.OfFaction(defs, id); return i < 0 ? "" : BuildBoard.Rules(defs).builds[i].faction; }
 
         void RefreshRaces()
         {
             if (raceBox == null) return;
             nav.Keep();
             raceBox.Clear();
-            raceBox.EnableInClassList("sk-posters--many", defs != null && defs.races != null && defs.races.races != null && defs.races.races.Count > 4);
             rivalRaceBox.Clear();
             var any = FrontendUi.Card("rival-race-any", "fe-rival", () => PickRivalRace(""));
             any.EnableInClassList("fe-rival--on", rivalRace == "");
@@ -593,54 +620,35 @@ namespace AgeOfVillages.View
                 foreach (var r in defs.races.races)
                 {
                     var race = r;
-                    raceBox.Add(RacePoster(race));
+                    raceBox.Add(PeopleChip("race-" + race.id, race, race.id == playerRace, () => PickRace(race.id)));
                     rivalRaceBox.Add(PeopleChip("rival-race-" + race.id, race, race.id == rivalRace, () => PickRivalRace(race.id)));
                 }
-            FrontendArt.Skin(raceBox);
+            factionBox.Clear();
+            rivalFactionBox.Clear();
+            Show(rivalFactionBox, rivalRace != "");
+            if (defs != null)
+            {
+                var mechanic = SetupFacts.Mechanics(playerRace);
+                raceLine.text = RaceOf(playerRace).name + (playerRace != "human" ? " (" + Experimental.ToLowerInvariant() + ")" : "") + ": " + (mechanic.Count > 0 ? mechanic[0].text : fe.Plays(playerRace));
+                foreach (var b in FactionCards.Of(defs, playerRace)) factionBox.Add(FactionCards.Card("faction-" + b.id, defs, b, b.id == playerFaction, () => PickFaction(b.id)));
+                var anyFaction = FrontendUi.Card("rival-faction-any", "fe-rival", () => PickRivalFaction(""));
+                anyFaction.EnableInClassList("fe-rival--on", rivalFaction == "");
+                MenuUi.Text("Any of the three", "fe-rival__name", anyFaction);
+                rivalFactionBox.Add(anyFaction);
+                if (rivalRace != "") foreach (var b in FactionCards.Of(defs, rivalRace)) rivalFactionBox.Add(FactionCards.Chip("rival-faction-" + b.id, b, b.id == rivalFaction, () => PickRivalFaction(b.id)));
+            }
+            FrontendArt.Skin(colRace);
             UpdateSummary();
         }
 
         // A people to pick, small: a face and the name.
-        static VisualElement PeopleChip(string name, RaceDef race, bool on, Action pick)
+        internal static VisualElement PeopleChip(string name, RaceDef race, bool on, Action pick)
         {
             var chip = FrontendUi.Card(name, "fe-rival", pick);
             chip.EnableInClassList("fe-rival--on", on);
             chip.Add(PeoplePortraits.Face(race.id));
             MenuUi.Text(race.name, "fe-rival__name", chip);
-            return chip;
-        }
-
-        // A people's card: a plate with one of their heroes photographed against their homeland and their name as its
-        // title, their own mechanic, and their three play styles with a few words each. Who they are and how they play are
-        // in the hover text.
-        VisualElement RacePoster(RaceDef race)
-        {
-            bool on = race.id == playerRace;
-            var card = FrontendUi.Card("race-" + race.id, "fe-race sk-people", () => PickRace(race.id));
-            card.EnableInClassList("sk-people--on", on);
-            card.Add(PeoplePortraits.Plate(race.id, race.name));
-            if (race.id != "human") MenuUi.Text(Experimental, "sk-experimental", card);
-            CoreFacts(card, race.id);
-            MenuTip.On(card, () => new TipText(race.name, race.blurb));
-            return card;
-        }
-
-        // The core game: the people's one mechanic in a line, and its three play styles with their colours and the first thing each does.
-        void CoreFacts(VisualElement card, string race)
-        {
-            var own = SetupFacts.Mechanics(race);
-            if (own.Count > 0) MenuUi.Text(own[0].name, "sk-people__key", card);
-            MenuUi.Text(own.Count > 0 ? own[0].text : fe.Plays(race), "sk-people__line", card, "race-mechanic-" + race);
-            MenuUi.Text("Play styles", "sk-people__key", card);
-            foreach (var b in BuildBoard.Rules(defs).builds)
-            {
-                if ((string.IsNullOrEmpty(b.race) ? StreamRaces.Human : b.race) != race) continue;
-                var row = MenuUi.Box("sk-build", card, "race-build-" + b.id);
-                row.pickingMode = PickingMode.Ignore;
-                foreach (var c in PlaceholderModels.LookColours(b.look)) MenuUi.Box("sk-build__colour", row).style.backgroundColor = c;
-                MenuUi.Text(b.name, "sk-people__line sk-build__name", row);
-                MenuUi.Text(b.text.Split('.')[0] + ".", "sk-people__line sk-build__text", card);
-            }
+            return MenuTip.On(chip, race.name, race.blurb);
         }
 
         void UpdateSummary()
@@ -651,9 +659,9 @@ namespace AgeOfVillages.View
             var w = WeatherOf(weather);
             sumMap.text = FrontendText.Title(layout, text);
             sumWeather.text = w != null ? w.name : "Clear";
-            sumPeople.text = pr != null ? pr.name : "Humans";
+            sumPeople.text = FactionName(playerFaction) + ", " + (pr != null ? pr.name : "Humans");
             sumFlag.text = BannerName;
-            sumRival.text = (rr != null ? rr.name + ", " : "") + RivalBanner + ", " + fe.Difficulty(difficulty).name;
+            sumRival.text = (rivalFaction != "" ? FactionName(rivalFaction) + ", " : rr != null ? rr.name + ", " : "") + RivalBanner + ", " + fe.Difficulty(difficulty).name;
         }
 
         /// <summary>Ride out: starts the match on the picked map and seed, the map's own weather, after the loading screen.</summary>
@@ -663,7 +671,7 @@ namespace AgeOfVillages.View
             var setup = new SkirmishSetup
             {
                 Layout = layout, Seed = seed, PlayerBanner = BannerName, PlayerLogo = bannerLogo, RivalBanner = RivalBanner, RivalLogo = RivalLogo,
-                Difficulty = difficulty, PlayerRace = playerRace ?? "", RivalRace = rivalRace ?? "", Weather = weather ?? "", FogOfWar = fogOfWar,
+                Difficulty = difficulty, PlayerRace = playerRace ?? "", RivalRace = rivalRace ?? "", PlayerFaction = playerFaction, RivalFaction = rivalFaction, Weather = weather ?? "", FogOfWar = fogOfWar,
             };
             SaveChoices();
             Leave(() => MatchLaunch.StartSkirmish(setup), LoadingScreen.ForMatch(this, layout, seed, setup, null));

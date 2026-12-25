@@ -14,6 +14,18 @@ namespace AgeOfVillages.View
         public static string[] Factions(GameDefs defs, int humanPlayer, int seed)
         {
             var setup = SkirmishSetup.Last;
+            if (setup != null && setup.HouseRules == Stream.Id && BuildBoard.Rules(defs) != null)
+            {
+                // The core game: each side's faction brings its play style. One that was not picked: the people's first for the
+                // player, and for the rival drawn from the seed.
+                var races = Races(defs, humanPlayer, seed) ?? new string[2];
+                int my = humanPlayer == 1 ? 1 : 0;
+                var theirs = FactionCards.Of(defs, races[1 - my]);
+                var both = new string[2];
+                both[my] = FactionCards.FindOrFirst(defs, races[my], setup.PlayerFaction).id;
+                both[1 - my] = (FactionCards.Find(defs, races[1 - my], setup.RivalFaction) ?? theirs[(int)((uint)seed % (uint)theirs.Count)]).id;
+                return both;
+            }
             if (setup == null || string.IsNullOrEmpty(setup.PlayerFaction)) return FactionPicker.ForMatch(humanPlayer);
             var ids = new List<string>();
             if (defs != null && defs.factions != null && defs.factions.factions != null)

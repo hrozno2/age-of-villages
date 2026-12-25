@@ -33,6 +33,7 @@ namespace AgeOfVillages.View
                 // what it gives the side against the player is the city's; the nations keep their own.
                 var peoples = CampaignRaces.For(battle, defs, 0);
                 if (peoples != null && peoples[1] != null) plan.Races[BlackSpire.City] = peoples[1];
+                if (battle.PlayerStyle.Length > 0) { plan.Factions[0] = battle.PlayerStyle; plan.Races[0] = battle.PlayerRace; }
             }
             var r = defs.siege;
             string level = r == null || string.IsNullOrEmpty(r.cityBotLevel) ? null : r.cityBotLevel;

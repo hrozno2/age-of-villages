@@ -175,13 +175,14 @@ namespace AgeOfVillages.View
             if (b == null) return null;
             var r = new string[2];
             int me = humanPlayer == 1 ? 1 : 0;
-            r[me] = Known(defs, b.PlayerFaction);
+            r[me] = Known(defs, b.PlayerStyle.Length > 0 ? b.PlayerStyle : b.PlayerFaction); // a faction of the player's own brings the play style they picked
             r[1 - me] = Known(defs, b.EnemyFaction);
             return r[0] == null && r[1] == null ? null : r;
         }
 
         static string Known(GameDefs defs, string id)
         {
+            if (defs != null && BuildBoard.OfFaction(defs, id) >= 0) return id;
             if (string.IsNullOrEmpty(id) || defs == null || defs.factions == null || defs.factions.factions == null) return null;
             foreach (var f in defs.factions.factions) if (f.id == id) return id;
             return null;

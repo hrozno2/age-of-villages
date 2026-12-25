@@ -172,7 +172,7 @@ namespace AgeOfVillages.View
                 if (t.Fresh || t.Card.ClassListContains("hidden") == sel) t.Card.EnableInClassList("hidden", !sel);
                 ShowNeed(m, h, t);
                 ShowPath(m, h, t);
-                bool mark = !dead && !Stream.On(s) && (t.Asks || t.NeedsYou); // the core game: the glowing Play Style button asks, the shop makes the items
+                bool mark = !dead && !Stream.On(s) && (t.Asks || t.NeedsYou); // the core game: the faction decides, the shop makes the items
                 if (mark != t.Marked || t.Fresh) { t.Marked = mark; t.Mark.EnableInClassList("hidden", !mark); }
                 if (t.Fresh || (s.Tick % 5 == 0 && s.Tick != t.CanBuyTick)) { t.CanBuyTick = s.Tick; ShowCanBuy(m, h, t); }
                 // Twice a second at most: what it is doing now (a death and a return are told at once).
@@ -227,11 +227,11 @@ namespace AgeOfVillages.View
 
         // ---------------- Hero paths round: the path row ----------------
 
-        /// <summary>The words of a hero's path row: "Pick a build" (the core game: "Choose your play style first"), or the path's name.</summary>
+        /// <summary>The words of a hero's path row: "Pick a build" , or the path's name.</summary>
         public static string PathRowText(MatchState s, GameDefs d, HeroState h)
         {
             var p = Signatures.PathOf(s, d, h);
-            if (p == null) return BuildBoard.On(s, d) ? "Choose your play style first" : "Pick a build";
+            if (p == null) return "Pick a build";
             return p.name;
         }
 
@@ -278,7 +278,7 @@ namespace AgeOfVillages.View
         void ShowNeed(Match m, HeroState h, Tile t)
         {
             var s = m.State; var d = m.Defs;
-            t.Need.EnableInClassList("hidden", BuildBoard.On(s, d) && BuildBoard.BuildOf(s, h.Owner) < 0); // the core game: first the play style, then what it wants
+            t.Need.EnableInClassList("hidden", BuildBoard.On(s, d) && BuildBoard.BuildOf(s, h.Owner) < 0); // the core game: nothing before its faction is known
             int turn = (s.Tick + h.Slot) / 5; // one hero a tick, not all five in one frame
             if (turn == t.NeedTurn && !t.Fresh && t.NeedKey >= 0) return;
             t.NeedTurn = turn;
@@ -374,7 +374,7 @@ namespace AgeOfVillages.View
             return new CardInfo
             {
                 Title = PathRowText(m.State, m.Defs, h), Icon = "buy",
-                Hint = sig + (locked ? "\nLocked for the match." : CoreScreen.On(runner) ? "\nClick to open Play Style." : "\nClick to pick or change the build."),
+                Hint = sig + (locked ? "\nLocked for the match." : CoreScreen.On(runner) ? "\nClick to open your perks." : "\nClick to pick or change the build."),
             };
         }
 
@@ -462,7 +462,7 @@ namespace AgeOfVillages.View
             string coming = HeroNeeds.Coming(s, d, h, out _);
             c.Effects.Add(coming.Length > 0 ? coming : "Next item: " + (Stream.On(s) ? NextName(d, ShopSystem.NextWanted(s, d, h, false)) : NextItem(s, d, h, h.Purse / 1000) + " gold"));
             var t = slot < tiles.Length ? tiles[slot] : null;
-            if (t != null && t.Asks) c.Needs.Add(Stream.On(s) ? "Choose your play style first" : "Asks which build to play");
+            if (t != null && t.Asks) c.Needs.Add("Asks which build to play");
             string wants = t != null && t.NeedKey > 0 ? HeroNeeds.Label(s, d, t.Open) : "";
             if (wants.Length > 0) c.Needs.Add(char.ToUpperInvariant(wants[0]) + wants.Substring(1) + (t.WhyShown.Length > 0 ? " (" + t.WhyShown + ")" : ""));
             c.Hint = "Click for the full card. Space goes to the next hero.";

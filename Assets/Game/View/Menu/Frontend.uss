@@ -213,8 +213,8 @@
 .fe .sk-face .sk-bust, .fe .sk-rivals .sk-face .sk-bust { position: absolute; left: 0; top: 0; width: 100%; height: 100%; margin: 0; background-color: rgba(0, 0, 0, 0); }
 .fe .sk-face__photo { position: absolute; left: 0; top: 0; right: 0; bottom: 0; -unity-background-scale-mode: scale-and-crop; }
 
-.fe .sk-rivalpeople { flex-direction: row; align-items: center; flex-shrink: 0; margin: 10px 0 0 0; }
-.fe .sk-rivalpeople .fe-key-label { margin: 0 16px 0 0; }
+.fe .sk-rivalpeople { flex-shrink: 0; margin: 10px 0 0 0; }
+.fe .sk-rivalpeople .fe-key-label { margin: 0 0 4px 0; }
 .fe .sk-rivals { flex-grow: 1; max-width: 1000px; }
 .fe .fe-rivals { flex-direction: row; }
 .fe .fe-rival { flex-basis: 0; flex-grow: 1; min-width: 0; align-items: center; justify-content: center; margin: 0 4px 0 0; padding: 4px; }
@@ -473,8 +473,23 @@
 
 /* Maps and peoples that are not finished yet. */
 .sk-experimental { font-size: 13px; color: #F0B85A; margin: 0; padding: 0; -unity-font-style: bold; white-space: nowrap; }
-.sk-build { flex-direction: row; align-items: center; margin: 0 0 1px 0; }
-.sk-build__colour { width: 9px; height: 16px; }
-.sk-build > .sk-people__line { margin: 0 0 0 7px; }
-.fe .sk-people .sk-build__name { color: var(--w-text); -unity-font-style: bold; }
-.fe .sk-people .sk-build__text { font-size: 13px; margin: 0 0 8px 0; }
+/* The faction cards: three to a people, in the skirmish setup and for the campaign's own faction. */
+.fe .sk-raceline { margin: 6px 0 8px 0; flex-shrink: 0; }
+.fe .fe-race.sk-people.sk-faction { padding: 14px 16px; }
+.fe .sk-posters > .sk-faction { margin: 0 5px; }
+.fe .sk-faction__top { flex-direction: row; align-items: center; margin: 0 0 8px 0; flex-shrink: 0; }
+.fe .sk-faction__emblem { width: 84px; height: 84px; flex-shrink: 0; }
+.fe .sk-faction__names { flex-grow: 1; flex-shrink: 1; margin: 0 0 0 14px; }
+.fe .sk-faction__name { font-size: 22px; -unity-font-style: bold; color: var(--w-text); white-space: normal; margin: 0; padding: 0; }
+.fe .sk-people--on .sk-faction__name { color: var(--w-brass-light); }
+.fe .sk-faction__style { font-size: 15px; color: var(--w-dim); white-space: normal; margin: 1px 0 0 0; padding: 0; }
+.fe .sk-faction__line { font-size: 16px; -unity-font-style: bold; color: var(--w-text); white-space: normal; margin: 0 0 4px 0; padding: 0; }
+.fe .sk-faction__icons { flex-direction: row; flex-wrap: wrap; flex-shrink: 0; }
+.fe .sk-faction__one { flex-direction: row; align-items: center; width: 50%; margin: 0 0 4px 0; }
+.fe .sk-faction__icon { width: 26px; height: 26px; flex-shrink: 0; margin: 0; }
+.fe .sk-faction__word { font-size: 14px; color: var(--w-text); white-space: normal; flex-shrink: 1; margin: 0 0 0 6px; padding: 0; }
+.fe .sk-chip__emblem { width: 28px; height: 28px; flex-shrink: 0; margin: 0 8px 0 0; }
+.fe .sk-rivals--under { margin-top: 5px; }
+.fe .fe-versus__plays { -unity-text-align: middle-center; }
+.fe .campaign-faction__plays { flex-direction: row; align-items: center; margin-top: 6px; }
+.fe .campaign-own__foot { margin-top: 12px; }

@@ -82,6 +82,8 @@ namespace AgeOfVillages.Sim
     [Serializable]
     public class BoardBuild : BoardOption
     {
+        /// <summary>The faction that fights this way (picked before the match), the campaign nation that is this faction, if one is, and the way it fights in a few words.</summary>
+        public string faction, nation, line;
         /// <summary>The look id the view dresses the town in; the squad path card's id.</summary>
         public string look, card;
         /// <summary>The people whose board it is on; empty: Humans, and any people without builds of its own.</summary>
@@ -145,12 +147,32 @@ namespace AgeOfVillages.Sim
             return d.houseRules != null && d.houseRules.stream != null ? d.houseRules.stream.board : null;
         }
 
+        /// <summary>The build a faction plays, by its own id or by its campaign nation's; -1 for none.</summary>
+        public static int OfFaction(GameDefs d, string id)
+        {
+            var r = Rules(d);
+            return r == null || r.builds == null || string.IsNullOrEmpty(id) ? -1 : r.builds.FindIndex(b => b.id == id || b.nation == id);
+        }
+
+        public static string RaceOf(BoardBuild b) { return string.IsNullOrEmpty(b.race) ? StreamRaces.Human : b.race; }
+
+        /// <summary>At match start: every faction comes with its build. A side without one (a neutral town, a test) picks its own later.</summary>
+        internal static void Enter(MatchState s, GameDefs d, MatchSetup setup)
+        {
+            if (!On(s, d) || setup.Factions == null) return;
+            for (int p = 0; p < s.Players.Length && p < setup.Factions.Length; p++)
+            {
+                int b = OfFaction(d, setup.Factions[p]);
+                if (b >= 0 && Offers(s, d, p, b)) s.HouseRules.BoardPick[p] = b;
+            }
+        }
+
         /// <summary>Whether this build is on the player's board: its own people's, or the Humans' when its people has none.</summary>
         public static bool Offers(MatchState s, GameDefs d, int player, int build)
         {
             var list = Rules(d).builds;
             if (build < 0 || build >= list.Count) return false;
-            string of = string.IsNullOrEmpty(list[build].race) ? StreamRaces.Human : list[build].race, mine = StreamRaces.Of(s, d, player);
+            string of = RaceOf(list[build]), mine = StreamRaces.Of(s, d, player);
             return of == mine || (of == StreamRaces.Human && !list.Exists(b => b.race == mine));
         }
 

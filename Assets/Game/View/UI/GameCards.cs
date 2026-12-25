@@ -14,7 +14,8 @@ namespace AgeOfVillages.View
         static CardInfo ForCoreBuilding(MatchState s, GameDefs d, int player, int def)
         {
             var bd = d.buildings[def];
-            var c = new CardInfo { Title = bd.name, Icon = BuildingIcons.Key(d, def), Ticks = bd.buildTicks, From = StyleTag.Opens(s, d, player, def) };
+            var c = new CardInfo { Title = bd.name, Icon = BuildingIcons.Key(d, def), Ticks = bd.buildTicks };
+            c.From.AddRange(StyleTag.Openers(s, d, player, def));
             FactionSystem.BuildingCost(s, d, player, def, out c.Wood, out c.Gold, out c.Stone);
             var about = d.houseRules.stream.about.Find(a => a.id == bd.id);
             if (about != null) { c.Effects.Add(about.does); c.Effects.Add(about.use); }
@@ -91,7 +92,8 @@ namespace AgeOfVillages.View
         public static CardInfo ForItem(MatchState s, GameDefs d, int player, int item)
         {
             var it = d.shop.items[item];
-            var c = new CardInfo { Title = it.name, Icon = CoreShop.Glyph(it), Wood = it.costWood, Gold = Stream.On(s) ? StreamItems.Total(d, item) : it.costGold, Ticks = it.ticks, From = StyleTag.Item(s, d, player, item) };
+            var c = new CardInfo { Title = it.name, Icon = CoreShop.Glyph(it), Wood = it.costWood, Gold = Stream.On(s) ? StreamItems.Total(d, item) : it.costGold, Ticks = it.ticks };
+            if (StyleTag.Item(s, d, player, item) != null) c.From.Add(StyleTag.Own(s, d, player));
             if (Stream.On(s)) c.Effects.Add(it.job);
             c.Effects.AddRange(ShopPanel.EffectLines(it));
             var sp = ShopSystem.Of(s, player);
@@ -165,7 +167,7 @@ namespace AgeOfVillages.View
                 c.Wood = price.Wood; c.Stone = price.Stone; c.Gold = price.Gold; c.Ticks = price.Ticks;
                 c.Effects.Add("Buildings can go up to level " + (tier + 1));
                 bool core = Stream.On(s);
-                if (core) c.Effects.Add("More ground to build on, and one more choice of your play style");
+                if (core) c.Effects.Add("More ground to build on, and one more perk to pick");
                 int items = 0, buildings = 0, research = 0;
                 if (d.shop != null) foreach (var it in d.shop.items) if (it.tier == tier + 1) items++;
                 for (int i = 0; i < d.buildings.Count; i++) if (d.buildings[i].hallTier == tier + 1 && (!core || Stream.Offered(s, d, i, player))) buildings++;

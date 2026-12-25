@@ -137,6 +137,11 @@ namespace AgeOfVillages.Sim.Campaign
         // The territory's goal and twist, from the data; a loaded campaign asks again, so a waiting battle always has today's.
         void SetMission(BattleSetup b)
         {
+            // The two nations' people; the player's own faction brings its people and its play style.
+            int foe = b.PlayerAttacks ? b.Defender : b.Attacker;
+            b.PlayerStyle = State.OwnStyle;
+            b.PlayerRace = State.OwnStyle.Length > 0 ? State.OwnRace : Defs.Factions[State.Player].Race;
+            b.EnemyRace = foe >= 0 ? Defs.Factions[foe].Race : "";
             var def = Defs.Battle(b.Territory);
             if (def == null) return;
             var dif = Difficulty;

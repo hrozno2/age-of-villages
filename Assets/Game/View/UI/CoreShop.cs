@@ -106,7 +106,7 @@ namespace AgeOfVillages.View
             if (sp == null || cells.Count == 0) return;
             if (picked < 0) picked = sp.Queue.Count > 0 ? sp.Queue[0] : cells[0].Item;
             PanelKit.Set(how, "Click an item to read it or have it made. Green: a hero needs it next. Dim: "
-                + (BuildBoard.BuildOf(s, player) < 0 ? "pick your play style first, it decides what the shop sells." : "your play style does not sell it. " + StyleTag.Coloured("Violet: comes from your play style, " + StyleTag.Mine(s, d, player) + ".")));
+                + "your faction does not sell it. " + StyleTag.Coloured("Violet: only " + StyleTag.Mine(s, d, player) + " sells it."));
             // Each hero is asked once a refresh, not once a cell; green as HeroNeeds.WantItem has it.
             StreamItems.Prices(s, d, player, prices);
             System.Array.Clear(wanted, 0, wanted.Length);
@@ -151,7 +151,7 @@ namespace AgeOfVillages.View
             HudArt.Text(item.name, "shop-page__name", words, "shop-page-name");
             HudArt.Text(item.job, "shop-page__job", words, "shop-page-job");
             string style = StyleTag.Item(runner.Match.State, d, runner.HumanPlayer, picked);
-            StyleTag.Set(StyleTag.Make(words, "shop-page__style"), style != null ? "Play style: " + style : null);
+            StyleTag.Set(StyleTag.Make(words, "shop-page__style"), style, style != null ? StyleTag.Own(runner.Match.State, d, runner.HumanPlayer) : null);
             cost = new PriceTag();
             words.Add(cost);
             whole = HudArt.Text("", "shop-page__who", words);
@@ -204,7 +204,7 @@ namespace AgeOfVillages.View
         {
             var c = PanelKit.Words(it.Label, Glyph(it), ShopPanel.EffectLines(it).ToArray());
             var m = runner.Match;
-            if (m != null) c.From = StyleTag.Item(m.State, m.Defs, runner.HumanPlayer, m.Defs.shop.items.IndexOf(it));
+            if (m != null && StyleTag.Item(m.State, m.Defs, runner.HumanPlayer, m.Defs.shop.items.IndexOf(it)) != null) c.From.Add(StyleTag.Own(m.State, m.Defs, runner.HumanPlayer));
             return c;
         }
     }

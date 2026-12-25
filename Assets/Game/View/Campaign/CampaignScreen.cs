@@ -13,7 +13,7 @@ namespace AgeOfVillages.View
     /// </summary>
     public sealed partial class CampaignScreen : ICampaignScreen
     {
-        public enum View { None, Pick, Confirm, Map, Victory, Defeat, Chapters }
+        public enum View { None, Pick, Confirm, Map, Victory, Defeat, Chapters, Own }
 
         VisualElement root;
         Action back;
@@ -22,6 +22,7 @@ namespace AgeOfVillages.View
         CampaignGame game, savedGame;
         CampaignMapView mapView;
         string pendingFaction;
+        bool pendingOwn;
         int selectedTerritory = -1;
 
         /// <summary>The screen shown right now (tests read it).</summary>
@@ -76,6 +77,7 @@ namespace AgeOfVillages.View
         void ShowPick()
         {
             Showing = View.Pick;
+            text.OwnPlace = null;
             root.Clear();
             var card = MenuUi.Box("menu-card fe-sheet fe-campaign campaign-pick", root, "campaign-pick");
             FrontendArt.Trim(card);
@@ -89,7 +91,7 @@ namespace AgeOfVillages.View
                 var contRow = MenuUi.Box("campaign-continue-row", card);
                 var cont = FrontendUi.Button("campaign-continue", "Continue", ContinueGame, true, "campaign-continue");
                 contRow.Add(cont);
-                MenuUi.Text("Turn " + savedGame.State.Turn + ", " + text.FactionName(savedGame.Defs.Factions[savedGame.Player].Id),
+                MenuUi.Text("Turn " + savedGame.State.Turn + ", " + NameOf(savedGame),
                     "fe-body campaign-continue-text", contRow, "campaign-continue-text");
             }
             else if (CampaignSaveSystem.HasSave)
@@ -100,6 +102,7 @@ namespace AgeOfVillages.View
             RopesRow(card);
             var grid = MenuUi.Box("fe-factions campaign-factions", card, "campaign-faction-grid");
             foreach (var fd in defs.Factions) if (!fd.Elder) grid.Add(FactionCard(fd));
+            card.Add(FrontendUi.Button("campaign-own", "Make your own faction", ShowOwn, false, "campaign-own"));
             DifficultyRow(card);
             if (defs.Elder >= 0)
                 MenuUi.Text("The other three can come to your side by oath or by force. How they come decides how the story ends.", "fe-sub campaign-bonus", card, "campaign-pick-endings");
@@ -146,6 +149,15 @@ namespace AgeOfVillages.View
             MenuUi.Text(info.Name, "fe-faction__name", top);
             MenuUi.Text(string.IsNullOrEmpty(info.Leader) ? info.Title : info.Leader + (string.IsNullOrEmpty(info.Title) ? "" : ", " + info.Title),
                 "fe-faction__bonus", card);
+            int style = AgeOfVillages.Sim.BuildBoard.OfFaction(MatchDefs(), def.Id);
+            if (style >= 0)
+            {
+                var plays = MenuUi.Box("campaign-faction__plays", card);
+                var mark = new StyleEmblem("sk-chip__emblem");
+                mark.Set(AgeOfVillages.Sim.BuildBoard.Rules(MatchDefs()).builds[style]);
+                plays.Add(mark);
+                MenuUi.Text(AgeOfVillages.Sim.BuildBoard.Rules(MatchDefs()).builds[style].line, "fe-faction__bonus", plays);
+            }
             MenuTip.On(card, info.Name, info.Blurb);
             return card;
         }
@@ -153,6 +165,7 @@ namespace AgeOfVillages.View
         /// <summary>Picks a faction: starts at once, or asks before replacing an existing save.</summary>
         public void PickFaction(string id)
         {
+            pendingOwn = Showing == View.Own;
             if (defs == null || defs.Faction(id) < 0 || defs.Factions[defs.Faction(id)].Elder) return;
             if (savedGame != null)
             {
@@ -160,7 +173,7 @@ namespace AgeOfVillages.View
                 ShowConfirm(id);
                 return;
             }
-            StartNew(id, NewSeed());
+            Begin(id);
         }
 
         void ShowConfirm(string id)
@@ -172,8 +185,8 @@ namespace AgeOfVillages.View
             var head = MenuUi.Box("fe-head", card);
             var words = MenuUi.Box("fe-head__words", head);
             MenuUi.Text("Start a new campaign?", "fe-heading campaign-confirm__heading", words);
-            string existing = text.FactionName(savedGame.Defs.Factions[savedGame.Player].Id) + ", turn " + savedGame.State.Turn;
-            MenuUi.Text(Sentence("A saved campaign is already in the slot: " + existing + ". Starting as " + text.FactionName(id) +
+            string existing = NameOf(savedGame) + ", turn " + savedGame.State.Turn;
+            MenuUi.Text(Sentence("A saved campaign is already in the slot: " + existing + ". Starting as " + (pendingOwn ? OwnFactionName : text.FactionName(id)) +
                 " replaces it. This cannot be undone."), "fe-body campaign-confirm__text", card, "campaign-confirm-text");
             var foot = MenuUi.Box("menu-row menu-row--end", card);
             foot.Add(FrontendUi.Button("campaign-confirm-cancel", "Cancel", ShowPick, false));
@@ -187,7 +200,7 @@ namespace AgeOfVillages.View
             string id = pendingFaction;
             pendingFaction = null;
             savedGame = null;
-            StartNew(id, NewSeed());
+            Begin(id);
         }
 
         static int NewSeed()
@@ -202,6 +215,7 @@ namespace AgeOfVillages.View
             lesson = null;
             game = CampaignGame.New(defs, seed, factionId, Difficulty);
             savedGame = null;
+            Named();
             ShowMap();
         }
 
@@ -220,6 +234,7 @@ namespace AgeOfVillages.View
                 }
             }
             savedGame = null;
+            Named();
             ShowMap();
         }
 
