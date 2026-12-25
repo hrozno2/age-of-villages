@@ -26,13 +26,9 @@ namespace AgeOfVillages.View.Tests
         public void Keep()
         {
             core.ForgetSetupPicks();
-            prefs = new KeptPrefs(GameSettings.TextSizeKey, Recordings);
-            PlayerPrefs.SetInt(Recordings, 0);
+            prefs = new KeptPrefs(GameSettings.TextSizeKey);
             problems.Clear();
         }
-
-        /// <summary>The recordings' strip is going out of the game: it is not looked at.</summary>
-        public const string Recordings = "audiolog.on";
 
         [TearDown]
         public void PutBack() { GameSettings.SetTextSize(0); prefs.Dispose(); core.PutThingsBack(); }
@@ -94,7 +90,7 @@ namespace AgeOfVillages.View.Tests
             s.Players[me].Gold = 40000;
             yield return SimWait.Ticks(runner, 25);
             EventFeed.Post(NewsKind.Red, "1:south", "Your south tower is under attack", "Look", () => { }, "icon-i-tower");
-            EventFeed.Post(NewsKind.Brass, "2:gen", "Tesla Workshop has no power: a Generator within 6 tiles runs it", "Generator", () => { }, "icon-i-alert");
+            EventFeed.Post(NewsKind.Brass, "2:room", "No room for more people: your next House brings five more workers", "House", () => { }, "icon-i-alert");
             yield return See("minute-5");
             var mine = s.Buildings.Where(b => b.Owner == me && b.Complete && b.Hp > 0).ToList();
             place.Select(s.Occupancy.BuildingAt(s.Map.TownHalls[me]));

@@ -31,8 +31,7 @@ namespace AgeOfVillages.View.Tests
         {
             yield return null;
             savedInts.Clear();
-            textSize = new KeptPrefs(GameSettings.TextSizeKey, TextSizeTest.Recordings);
-            PlayerPrefs.SetInt(TextSizeTest.Recordings, 0);
+            textSize = new KeptPrefs(GameSettings.TextSizeKey);
             if (PlayerPrefs.HasKey(GameSettings.TutorialOfferedKey)) savedInts[GameSettings.TutorialOfferedKey] = PlayerPrefs.GetInt(GameSettings.TutorialOfferedKey);
             if (PlayerPrefs.HasKey(GraphicsQuality.Key)) savedInts[GraphicsQuality.Key] = PlayerPrefs.GetInt(GraphicsQuality.Key);
             // A picture round shows the menu as a player on High sees it (the fine figures and textures), whatever level
