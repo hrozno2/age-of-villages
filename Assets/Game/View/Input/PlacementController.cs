@@ -109,7 +109,7 @@ namespace AgeOfVillages.View
             get
             {
                 var m = runner != null ? runner.Match : null;
-                return m == null || runner.Paused || runner.MenuUp || m.State.Winner != Winner.None;
+                return m == null || WikiPage.Reading || runner.Paused || runner.MenuUp || m.State.Winner != Winner.None;
             }
         }
 
@@ -339,6 +339,7 @@ namespace AgeOfVillages.View
             leftWasDown = leftDown;
             rightWasDown = rightDown;
 
+            if (WikiPage.Reading) return; // the i button is lit or the wiki is open: all stays as it is, the building in the hand too
             if (InputBlocked)
             {
                 // A paused or finished match takes no building orders; the menu or end screen covers the world.
@@ -350,7 +351,7 @@ namespace AgeOfVillages.View
 
             bool escape = keyboard != null && keyboard.escapeKey.wasPressedThisFrame;
             // Demolish: a right-click on a planned building of ours cancels it; Delete cancels or demolishes the selected one.
-            if (rightPressed && !Active && !PointerOverUi && DemolishActions.RightClick(runner, m.State, m.Defs, runner.HumanPlayer, PickBuilding(m))) rightPressed = false;
+            if (rightPressed && !Active && !PointerOverUi && DemolishActions.RightClick(runner, m.State, m.Defs, runner.HumanPlayer, PickBuilding(m, Pointer))) rightPressed = false;
             if (!Active && SelectedBuildingId != 0 && GameKeys.Demolish.Pressed)
                 DemolishActions.DeleteKey(runner, m.State, m.Defs, runner.HumanPlayer, SelectedBuildingId);
             if (escape || rightPressed)
@@ -362,7 +363,7 @@ namespace AgeOfVillages.View
 
             if (Kept && leftPressed && MeansSomethingElse(m)) Cancel(); // the click does what it does with empty hands
             if (Active) UpdatePlacing(m, keyboard);
-            else if (leftPressed && !PointerOverUi) Select(PickBuilding(m));
+            else if (leftPressed && !PointerOverUi) Select(PickBuilding(m, Pointer));
             if (!Active) UpdateGroup(m, mouse); else Boxing = boxArmed = false;
             for (int i = Group.Count - 1; i >= 0; i--) if (!Exists(m.State, Group[i])) Group.RemoveAt(i);
             if (Group.Count == 1) Group.Clear();
@@ -392,7 +393,7 @@ namespace AgeOfVillages.View
                 return bar == null || !bar.worldBound.Contains(RuntimePanelUtils.ScreenToPanel(bar.panel, new Vector2(Pointer.x, Screen.height - Pointer.y)));
             }
             if (Time.unscaledTime - placedTime < DoubleClickSeconds) return false;
-            return MarkNeeds.On(gameObject).HoveredUnit != 0 || (Result != PlacementResult.Ok && PickBuilding(m) != 0);
+            return MarkNeeds.On(gameObject).HoveredUnit != 0 || (Result != PlacementResult.Ok && PickBuilding(m, Pointer) != 0);
         }
 
         // Why the town cannot have one more of the building just placed, or Ok.
@@ -578,17 +579,19 @@ namespace AgeOfVillages.View
         }
 
         /// <summary>The building under the pointer now (0: none), and the ground there (false: none), for what shows on hover.</summary>
-        public int BuildingUnderPointer() { return runner.Match != null && cam != null ? PickBuilding(runner.Match) : 0; }
-        public bool PointerGround(out Vector3 at)
+        public int BuildingUnderPointer() { return BuildingAt(Pointer); }
+        public int BuildingAt(Vector2 screen) { return runner.Match != null && cam != null ? PickBuilding(runner.Match, screen) : 0; }
+        public bool PointerGround(out Vector3 at) { return GroundAt(Pointer, out at); }
+        public bool GroundAt(Vector2 screen, out Vector3 at)
         {
             at = default;
-            return cam != null && GroundPoint(Pointer, out at);
+            return cam != null && GroundPoint(screen, out at);
         }
 
         // The nearest building whose box (footprint by model height) the pointer's ray passes through.
-        int PickBuilding(Match m)
+        int PickBuilding(Match m, Vector2 screen)
         {
-            var ray = cam.ScreenPointToRay(Pointer);
+            var ray = cam.ScreenPointToRay(screen);
             var s = m.State;
             int best = 0;
             float bestDist = float.MaxValue;

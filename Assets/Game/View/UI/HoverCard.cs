@@ -20,7 +20,7 @@ namespace AgeOfVillages.View
         /// <summary>Why it cannot be done now; empty when it can.</summary>
         public string Blocked = "";
         public string Hint;
-        /// <summary>The wiki's page about it: the i button opens it (<see cref="WikiFinger"/>).</summary>
+        /// <summary>The wiki's page about it: the i button opens it (<see cref="AskButton"/>).</summary>
         public string Wiki;
 
         /// <summary>Every line of the card as plain text, for tests.</summary>
@@ -136,6 +136,7 @@ namespace AgeOfVillages.View
         /// <summary>Gives the element a hover card filled by the provider each time it shows.</summary>
         public static void Attach(VisualElement target, Func<CardInfo> info)
         {
+            AskButton.Mark(target, () => info()?.Wiki);
             target.RegisterCallback<PointerEnterEvent>(_ => Wait(target, info));
             target.RegisterCallback<PointerLeaveEvent>(_ => Leave(target));
             target.RegisterCallback<DetachFromPanelEvent>(_ => Leave(target));

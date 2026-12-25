@@ -313,6 +313,8 @@ namespace AgeOfVillages.View
             var card = NewButton(page, "bb-card", name, () => { if (name != null) Choose(s, d, k); });
             Place(card, x, y, w, h);
             card.EnableInClassList("bb-card--open", name != null);
+            string wiki = choice == BoardChoice.Perk ? "bonuses" : "style:" + (o as BoardBuild ?? BuildBoard.Rules(d).builds[BuildBoard.BuildOf(s, runner.HumanPlayer)]).id;
+            AskButton.Mark(card, () => wiki);
             var sky = HudArt.Box("bb-card__sky", card);
             sky.style.height = picture;
             sky.style.backgroundImage = new StyleBackground(PortraitStudio.Homeland(PlaceholderModels.RaceOf(runner.HumanPlayer)));

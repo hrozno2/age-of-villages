@@ -84,7 +84,7 @@ namespace AgeOfVillages.View
         {
             var m = runner != null ? runner.Match : null;
             if (m == null || !Lattice.Plays(m.State, runner.HumanPlayer)) { if (Mode != Pick.None) Cancel(); return; }
-            if (Mode == Pick.None || IgnorePointer) return;
+            if (Mode == Pick.None || IgnorePointer || WikiPage.Reading) return;
             if (placement == null) placement = FindAnyObjectByType<PlacementController>();
             if (cam == null) cam = Camera.main;
             var mouse = Mouse.current;

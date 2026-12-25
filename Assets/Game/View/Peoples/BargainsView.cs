@@ -61,7 +61,7 @@ namespace AgeOfVillages.View
 
         void Update()
         {
-            if (!Picking || IgnorePointer) return;
+            if (!Picking || IgnorePointer || WikiPage.Reading) return;
             var m = runner != null ? runner.Match : null;
             if (m == null || !Bargains.Plays(m.State, runner.HumanPlayer)) { Cancel(); return; }
             if (placement == null) placement = FindAnyObjectByType<PlacementController>();

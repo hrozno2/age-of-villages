@@ -317,6 +317,7 @@ namespace AgeOfVillages.View
         {
             if (CardUp()) return;
             if (Wiki != null) { CloseWiki(); return; }
+            if (AskButton.CloseOnEscape()) return;
             if (MenuOpen) { Resume(); return; }
             if (placement != null && placement.EscapeUsedFrame == frame) return;
             if (board != null && board.EscapeUsedFrame == frame) return;
@@ -333,6 +334,7 @@ namespace AgeOfVillages.View
         /// <summary>Opens the pause menu and pauses the match.</summary>
         public void OpenMenu()
         {
+            AskButton.CloseOnEscape();
             if (endScreen == null || runner.Match.State.Winner != Winner.None || CardUp()) return;
             MenuOpen = runner.MenuUp = true;
             runner.Paused = true;

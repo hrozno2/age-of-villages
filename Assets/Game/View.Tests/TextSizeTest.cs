@@ -216,7 +216,7 @@ namespace AgeOfVillages.View.Tests
         public static Dictionary<string, string> Faults(VisualElement root)
         {
             var found = new Dictionary<string, string>();
-            foreach (var over in new[] { "pause-menu", "end-screen", "campaign-card" }) if (root.Q(over) is VisualElement card && HudOverlapTest.Shown(card)) { root = card; break; } // it covers the rest
+            foreach (var over in new[] { "wiki", "pause-menu", "end-screen", "campaign-card" }) if (root.Q(over) is VisualElement card && HudOverlapTest.Shown(card)) { root = card; break; } // it covers the rest
             var screen = root.panel.visualTree.layout;
             var things = new List<KeyValuePair<VisualElement, Rect>>();
             root.Query<VisualElement>().ForEach(e =>

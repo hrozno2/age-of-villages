@@ -253,7 +253,7 @@ namespace AgeOfVillages.View
                 new Cine.CineNoonBanner(), // cine: High noon declared
                 // Match screen redesign: the wells beside the build tabs, hero chat over their heads, every message in the
                 // one list, and last the part that arranges what all the others built.
-                new WellsBar(), new HeroSpeech(), new MatchNews(), new MatchScreen(),
+                new WellsBar(), new HeroSpeech(), new MatchNews(), new MatchScreen(), new AskButton(),
                 new CoreScreen(), // the core game: its screen in three places (owner, 23 Dec), after what it moves
             };
         }

@@ -23,6 +23,8 @@ namespace AgeOfVillages.View
         public List<Line> lines = new List<Line>();
         public List<string> links = new List<string>();
         public Plan plan = new Plan();
+        /// <summary>The parts of the match screen that this page is about, by name; one that ends with "-" stands for a whole row.</summary>
+        public List<string> on = new List<string>();
 
         [NonSerialized] public Color Tint = HudArt.Cream;
         public readonly List<Fact> Facts = new List<Fact>();
@@ -89,6 +91,13 @@ namespace AgeOfVillages.View
         }
 
         public WikiEntry Find(string id) { return Entries.Find(e => e.id == id); }
+        /// <summary>The page about a part of the match screen, by its name, or null (<see cref="AskButton"/>).</summary>
+        public string PageOn(string part)
+        {
+            if (string.IsNullOrEmpty(part)) return null;
+            return Entries.Find(e => e.on.Exists(n => n == part || (n.EndsWith("-") && part.StartsWith(n))))?.id;
+        }
+
         public Category FindCategory(string id) { return Categories.Find(c => c.id == id); }
         public string NameOf(string id) { return Find(id)?.name ?? FindCategory(id)?.name; }
 
@@ -105,6 +114,8 @@ namespace AgeOfVillages.View
             if (e == null)
             {
                 Entries.Insert(page.id == "building:townhall" ? 0 : Entries.Count, e = page); // the hall comes first
+                if (page.id == "herostats") foreach (var w in CoreStats.All) if (!string.IsNullOrEmpty(w.Help)) e.Say(w.Icon, w.Name, w.Help);
+                if (page.id == "weather") foreach (var w in d.weather.weather) if (w.id != "clear") e.Say("icon-i-sun", w.name, w.blurb);
                 if (page.Kind == "building") Facts(e);
                 if (page.id == "helps") Pairs(e);
                 if (page.id == "townboard")
@@ -378,6 +389,9 @@ namespace AgeOfVillages.View
                 case "noon": return Minute(r.noonTicks);
                 case "noonstep": return (d.lane.highNoonStepTicks / 10).ToString();
                 case "noondamage": return d.lane.highNoonCreepDamageStepPercent.ToString();
+                case "allsoldiers": return CardInfo.Time(r.allTicks);
+                case "copy": return r.copyPercent.ToString();
+                case "most": return r.kindCap.ToString();
                 case "sundown": return Minute(d.lane.sundownTicks);
                 default: return null;
             }

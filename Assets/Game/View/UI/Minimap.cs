@@ -800,6 +800,7 @@ namespace AgeOfVillages.View
                 int hero = heads.Count;
                 heads.Add(head);
                 Says(head, () => (heads[hero].ClassListContains("ally") ? "Your hero: " : "Enemy hero: ") + MatchEvents.HeroName(runner.Match.Defs, runner.Match.State.Heroes[hero].Def));
+                AskButton.Mark(head, () => "hero:" + runner.Match.Defs.heroes[runner.Match.State.Heroes[hero].Def].id);
                 headFace.Add(null);
                 headAt.Add(Vector3.zero);
                 headSeen.Add(false);

@@ -9,6 +9,7 @@
     { "id": "peoples", "icon": "icon-i-people", "name": "Peoples", "text": "You pick your people before a match. Each has one rule of its own." },
     { "id": "defence", "icon": "watchtower", "name": "Towers and defence", "text": "" },
     { "id": "trails", "icon": "icon-i-tower", "name": "Trails and winning", "text": "" },
+    { "id": "screen", "icon": "plan", "name": "The screen", "text": "What the signs and numbers of a match mean. In a match: press the round i beside the small map, then click what you want to know about." },
     { "id": "keys", "icon": "board", "name": "Keys", "text": "" }
   ],
   "pages": [
@@ -19,7 +20,7 @@
     },
     {
       "id": "town", "category": "start", "icon": "homestead", "name": "Your first town", "brief": "The first {start} buildings",
-      "text": "Click a building on the bar, then the ground: your builder puts it up. Build one of each of these first. More buildings open after that.",
+      "text": "Click a building on the bar, then the ground: your builder puts it up. Build one of each of these first. More buildings open after that. You may have {most} soldier buildings of a kind, and each further one costs {copy}% more.",
       "lines": [
         { "icon": "homestead", "name": "{building:homestead}", "text": "{does:homestead}" },
         { "icon": "lumbercamp", "name": "{building:lumbercamp}", "text": "{does:lumbercamp}" },
@@ -30,7 +31,7 @@
       "links": ["people", "trails-three", "building:townhall"]
     },
     {
-      "id": "people", "category": "start", "icon": "house", "name": "People and food", "brief": "How to get more people",
+      "id": "people", "category": "start", "on": ["stock-people"], "icon": "house", "name": "People and food", "brief": "How to get more people",
       "text": "New people come by themselves while two things are true: there is room, and there is food.",
       "lines": [
         { "icon": "house", "name": "Room", "text": "Build Houses. Each has room for {housing:house} people, and every House brings them faster." },
@@ -52,7 +53,7 @@
       "links": ["soldiers", "forward", "beside"]
     },
     {
-      "id": "shop", "category": "start", "icon": "spurs", "name": "Heroes and the shop", "brief": "Items for your heroes",
+      "id": "shop", "category": "start", "on": ["tool-shop", "shop-panel", "shop-slot"], "icon": "spurs", "name": "Heroes and the shop", "brief": "Items for your heroes",
       "text": "Your heroes fight on their own. You help them with soldiers on their trail and with items. The Hero Shop makes items by itself; press {key:shop} and click one to have it made next. A fallen hero comes back after a while.",
       "links": ["heroes", "items", "camps"]
     },
@@ -68,7 +69,7 @@
       "links": ["townboard", "building:townhall", "styles"]
     },
     {
-      "id": "townboard", "category": "defence", "icon": "board", "name": "Town board", "brief": "Upgrade soldiers, towers and all else",
+      "id": "townboard", "category": "defence", "on": ["board-open", "town-board"], "icon": "board", "name": "Town board", "brief": "Upgrade soldiers, towers and all else",
       "text": "Press {key:board}. Here you make your whole town better. One click raises all buildings of a line, also those you build later. A line can reach level {boomtown}, but never a higher level than your Town Hall.",
       "use": "Upgrade the soldiers you send most, then the Smithy. When enemies reach your towers, upgrade the towers. Buy all I can pay does it in one click, cheapest first.",
       "links": ["building:townhall", "building:smithy", "building:watchtower"]
@@ -123,7 +124,7 @@
     {
       "id": "towers", "category": "trails", "icon": "icon-i-tower", "name": "Towers fall in order", "brief": "Outer, inner, then the Town Hall",
       "text": "Each trail has an outer and an inner tower on each side. The towers behind the first one take very little damage while it stands. When one inner tower is down, the Town Hall is open.",
-      "use": "Pick one trail and break through there. A tower that falls also gives you {bounty} gold.",
+      "use": "Pick one trail and break through there. A tower hits the same hero harder with each shot, so heroes need soldiers in front of them. A tower that falls also gives you {bounty} gold.",
       "links": ["building:outertower", "building:innertower", "forward"]
     },
     {
@@ -133,10 +134,10 @@
       "links": ["heroes", "trails-three"]
     },
     {
-      "id": "noon", "category": "trails", "icon": "icon-i-sun", "name": "High Noon and Sundown", "brief": "How a long match ends",
+      "id": "noon", "category": "trails", "on": ["score-centre", "score-clock"], "icon": "icon-i-sun", "name": "High Noon and Sundown", "brief": "How a long match ends",
       "text": "Point at the clock at the top: it says what comes next, and when.",
       "lines": [
-        { "icon": "icon-i-sun", "name": "High Noon, minute {noon}", "text": "From now on, all soldiers hit harder: {noondamage}% more every {noonstep} seconds. Towers that stand behind another one get weaker." },
+        { "icon": "icon-i-sun", "name": "High Noon, minute {noon}", "text": "From now on, all soldiers walk faster and hit harder: {noondamage}% more every {noonstep} seconds. Towers that stand behind another one get weaker." },
         { "icon": "icon-i-clock", "name": "Sundown, minute {sundown}", "text": "The match ends. The side whose towers and Town Hall have more health left wins." }
       ],
       "links": ["win", "building:wall"]
@@ -151,6 +152,141 @@
       "id": "camps", "category": "trails", "icon": "icon-i-camp", "name": "Wild camps", "brief": "Animals between the trails",
       "text": "Coyotes, grizzlies and other wild animals live between the trails. Your heroes hunt them by themselves. It makes them stronger and earns them gold for items.",
       "links": ["heroes", "items"]
+    },
+
+    {
+      "id": "fog", "category": "trails", "icon": "watchtower", "name": "What you cannot see", "brief": "The dim part of the map",
+      "text": "You see enemies only near your own soldiers, buildings and towers. The rest of the map is dim: something may be there.",
+      "links": ["building:watchtower", "smallmap"]
+    },
+    {
+      "id": "food", "category": "screen", "group": "At the top", "on": ["stock-food"], "icon": "icon-i-food", "name": "Food", "brief": "Feeds your people",
+      "text": "Food feeds your people. Without it nobody new comes, and people leave.",
+      "use": "Each person eats {eat} a minute. The small number says how much you win or lose a minute. When it is red, build a Homestead on a field. Fields never run out.",
+      "links": ["building:homestead", "people"]
+    },
+    {
+      "id": "wood", "category": "screen", "group": "At the top", "on": ["stock-wood"], "icon": "icon-i-wood", "name": "Wood", "brief": "Pays for buildings",
+      "text": "Wood pays for almost every building.",
+      "use": "Build a Lumber Camp beside trees. Trees are used up: when none are left near a camp, build a new one farther out.",
+      "links": ["building:lumbercamp", "building:depot"]
+    },
+    {
+      "id": "gold", "category": "screen", "group": "At the top", "on": ["stock-gold"], "icon": "icon-i-gold", "name": "Gold", "brief": "Pays for soldier buildings and items",
+      "text": "Gold pays for soldier buildings, for upgrades and for your heroes' items.",
+      "use": "Build a Mine on the gold. It never runs out. An enemy tower that falls gives {bounty} gold. The Hero Shop also spends gold by itself, so the number can go down without a click of yours.",
+      "links": ["building:mine", "building:market", "shop"]
+    },
+    {
+      "id": "towersleft", "category": "screen", "group": "At the top", "on": ["score-towers"], "icon": "icon-i-tower", "name": "Towers left", "brief": "Who is ahead",
+      "text": "Trail towers that still stand, yours first. This tells you best who is ahead.",
+      "links": ["towers", "forward"]
+    },
+    {
+      "id": "beaten", "category": "screen", "group": "At the top", "on": ["score-kills"], "icon": "icon-i-kills", "name": "Heroes beaten", "brief": "How often a hero fell",
+      "text": "How many heroes were beaten, yours first. A beaten hero comes back at home after a while. The higher the level, the longer it takes.",
+      "links": ["heroes", "statistics"]
+    },
+    {
+      "id": "smallmap", "category": "screen", "group": "The small map", "on": ["minimap"], "icon": "plan", "name": "The small map", "brief": "All signs on it",
+      "text": "The whole land at a glance. Click it to look there. Orange is you, blue is the enemy.",
+      "lines": [
+        { "icon": "icon-p-marshal", "name": "Faces", "text": "Heroes. Yours are round, the enemy's are square." },
+        { "icon": "icon-i-tower", "name": "Towers", "text": "Trail towers. A cross marks one that has fallen." },
+        { "icon": "icon-c-mil", "name": "Small dots", "text": "Soldiers. Yours are round, the enemy's are square." },
+        { "icon": "house", "name": "Squares", "text": "Buildings. The largest is a Town Hall." },
+        { "icon": "icon-i-camp", "name": "Tents", "text": "Wild camps. A ring round a tent fills until the animals are back." },
+        { "icon": "icon-i-alert", "name": "Large marks", "text": "Something is attacked there." }
+      ],
+      "links": ["attackmark", "camps", "fog"]
+    },
+    {
+      "id": "attackmark", "category": "screen", "group": "The small map", "on": ["minimap-alert-", "minimap-alerts", "town-alert"], "icon": "icon-i-alert", "name": "Under attack", "brief": "The large marks",
+      "text": "A red circle: something of yours is attacked. A gold diamond: your side attacks something of theirs. It is larger when a tower falls.",
+      "use": "Click it to look there. Is it a trail tower of yours? Send your soldiers down that trail.",
+      "links": ["allsoldiers", "building:watchtower"]
+    },
+    {
+      "id": "bars", "category": "screen", "group": "Heroes", "on": ["roster-hp", "roster-grit"], "icon": "stat-hp", "name": "The bars under a face", "brief": "Health and mana",
+      "text": "The first bar is the hero's health. The blue bar is mana: the hero needs it for abilities.",
+      "use": "You need not do anything. A hero with little health goes home, rests and comes back.",
+      "links": ["heroes", "herostats"]
+    },
+    {
+      "id": "herostats", "category": "screen", "group": "Heroes", "on": ["hero-statblock", "stat-"], "icon": "stat-damage", "name": "A hero's numbers", "brief": "Attack Damage, Armor and the rest",
+      "text": "Eight numbers say how strong a hero is. Levels and items raise them.",
+      "links": ["items", "heroes"]
+    },
+    {
+      "id": "allsoldiers", "category": "screen", "group": "At the bottom", "on": ["trail-strip"], "icon": "icon-c-mil", "name": "All soldiers", "brief": "One click for all buildings",
+      "text": "One click sends the new soldiers of all your buildings down one trail. All 3 spreads them. The number says how many of yours are on that trail now.",
+      "use": "Soldiers already on the way walk on. Heroes go where they want. The two other trails then have only their towers, so look at them now and then. All here on the Town board does the same for {allsoldiers}.",
+      "links": ["trails-three", "townboard"]
+    },
+    {
+      "id": "playstyle", "category": "screen", "group": "At the bottom", "on": ["build-board-button", "build-board"], "icon": "gunworks", "name": "The Play Style button", "brief": "It glows when you can choose",
+      "text": "It glows when a choice waits for you. The first is the big one: one of three play styles for the whole match.",
+      "use": "Not sure? Take the one that says it is fine for a first match.",
+      "links": ["styles", "bonuses"]
+    },
+    {
+      "id": "tab-makes", "category": "screen", "group": "At the bottom", "on": ["build-tab-makes"], "icon": "house", "name": "Tab: Makes", "brief": "Things and soldiers",
+      "text": "Buildings that make something: food, wood, gold, room for people, or soldiers. Start here.",
+      "links": ["building:homestead", "building:lumbercamp", "building:mine", "building:house", "building:sheriff"]
+    },
+    {
+      "id": "tab-helps", "category": "screen", "group": "At the bottom", "on": ["build-tab-helps"], "icon": "saloon", "name": "Tab: Helps others", "brief": "Better together",
+      "text": "Buildings that make others better. Most of them do nothing alone, so look first where they stand.",
+      "links": ["helps", "building:saloon", "building:smithy"]
+    },
+    {
+      "id": "tab-defends", "category": "screen", "group": "At the bottom", "on": ["build-tab-defends"], "icon": "wall", "name": "Tab: Defends", "brief": "Towers and the wall",
+      "text": "What shoots at enemies or keeps them out of your town.",
+      "links": ["building:watchtower", "building:wall"]
+    },
+    {
+      "id": "nextstep", "category": "screen", "group": "Messages", "on": ["next-step"], "icon": "icon-i-lead", "name": "What helps now", "brief": "The row over the small map",
+      "text": "It says one thing that helps your town now. The button beside it does it for you.",
+      "use": "It is only advice. Nothing happens when you leave it.",
+      "links": ["round", "messages"]
+    },
+    {
+      "id": "messages", "category": "screen", "group": "Messages", "on": ["news-log", "event-feed", "announce", "hero-toast"], "icon": "icon-i-lead", "name": "Messages", "brief": "What has just happened",
+      "text": "What has just happened, the newest at the bottom. Click a message to look there.",
+      "links": ["nextstep", "attackmark"]
+    },
+    {
+      "id": "statistics", "category": "screen", "group": "Messages", "on": ["stats-board"], "icon": "stat-growth", "name": "Statistics", "brief": "All numbers of the match",
+      "text": "Every hero and both towns in numbers. Press {key:stats}, or hold {key:score} for the heroes of both sides. You can win without ever looking at it.",
+      "links": ["herostats", "towersleft"]
+    },
+    {
+      "id": "speed", "category": "screen", "group": "Messages", "icon": "stat-speed", "name": "Pause and speed", "brief": "Stop the clock, or let it run",
+      "text": "Esc opens the pause menu and stops the match. Double speed is for quiet minutes: press {key:speed}.",
+      "use": "The match also stands still while you read here. In a match over the network nothing stops it.",
+      "links": ["keys"]
+    },
+    {
+      "id": "workers", "category": "screen", "group": "On the ground", "icon": "workers", "name": "Your workers", "brief": "They work by themselves",
+      "text": "They carry food, wood and gold home. They go to work by themselves. One man, your builder, puts up all your buildings, one after the other.",
+      "use": "When too few people are there for all the work, build a House.",
+      "links": ["people", "building:depot"]
+    },
+    {
+      "id": "wagon", "category": "screen", "group": "On the ground", "icon": "freightdepot", "name": "The supply wagon", "brief": "Brings items to your heroes",
+      "text": "It carries finished items from the Hero Shop to your heroes at the front.",
+      "use": "Soldiers on the trail keep it safe.",
+      "links": ["shop", "items"]
+    },
+    {
+      "id": "weather", "category": "screen", "group": "On the ground", "on": ["weather-readout"], "icon": "icon-i-sun", "name": "Weather", "brief": "The same for both sides",
+      "text": "Some maps have weather. It comes and goes, and it is the same for both sides."
+    },
+    {
+      "id": "mapevent", "category": "screen", "group": "On the ground", "icon": "railstation", "name": "Trains and floods", "brief": "The big thing of a map",
+      "text": "Some maps have a big thing of their own: a train that races through, a flood, falling rock. A message says so before it comes. It hits both sides.",
+      "use": "Stay out of its way. You need not do anything.",
+      "links": ["weather"]
     },
 
     { "id": "hero:marshal", "text": "Shoots fast at several enemies at once." },
@@ -182,10 +318,10 @@
     { "id": "coyote", "strong": "Shooters, before they get many shots", "weak": "Tough soldiers and towers" }
   ],
   "words": [
-    { "word": "wood", "page": "building:lumbercamp" }, { "word": "tree", "page": "building:lumbercamp" },
-    { "word": "gold", "page": "building:mine" }, { "word": "money", "page": "building:mine" },
-    { "word": "food", "page": "building:homestead" }, { "word": "farm", "page": "building:homestead" }, { "word": "hungry", "page": "people" },
-    { "word": "people", "page": "people" }, { "word": "population", "page": "people" }, { "word": "workers", "page": "people" },
+    { "word": "lumber", "page": "building:lumbercamp" }, { "word": "tree", "page": "building:lumbercamp" },
+    { "word": "money", "page": "building:mine" },
+    { "word": "farm", "page": "building:homestead" }, { "word": "hungry", "page": "people" },
+    { "word": "people", "page": "people" }, { "word": "population", "page": "people" }, { "word": "villagers", "page": "people" },
     { "word": "home", "page": "building:house" },
     { "word": "barracks", "page": "building:sheriff" }, { "word": "horses", "page": "building:stable" }, { "word": "archers", "page": "building:range" },
     { "word": "cannon", "page": "building:foundry" }, { "word": "magic", "page": "building:teslaworkshop" },
@@ -199,6 +335,7 @@
     { "word": "jungle", "page": "camps" }, { "word": "monsters", "page": "camps" }, { "word": "animals", "page": "camps" },
     { "word": "castle", "page": "building:townhall" }, { "word": "base", "page": "building:townhall" },
     { "word": "race", "page": "peoples" }, { "word": "faction", "page": "peoples" }, { "word": "strategy", "page": "styles" }, { "word": "controls", "page": "keys" },
+    { "word": "map", "page": "smallmap" }, { "word": "minimap", "page": "smallmap" }, { "word": "attack", "page": "attackmark" }, { "word": "mana", "page": "bars" }, { "word": "pause", "page": "speed" }, { "word": "score", "page": "towersleft" }, { "word": "hidden", "page": "fog" }, { "word": "storm", "page": "weather" }, { "word": "builder", "page": "workers" },
     { "word": "help", "page": "round" }, { "word": "start", "page": "town" }
   ]
 }

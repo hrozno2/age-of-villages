@@ -9,7 +9,7 @@ namespace AgeOfVillages.View
 {
     /// <summary>
     /// The wiki, over the whole screen: a search field at the top, the categories at the left, one page at the right. The
-    /// title screen, the pause menu, its key and the small "?" of a card open it (<see cref="Open"/>); closing it leads back
+    /// title screen, the pause menu and the i button of the match (<see cref="AskButton"/>) open it (<see cref="Open"/>); closing it leads back
     /// to exactly where the player was. What it says is <see cref="WikiBook"/>'s.
     /// </summary>
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
@@ -17,6 +17,9 @@ namespace AgeOfVillages.View
     {
         /// <summary>Opens the wiki at a page (null: the start). The screen that is on sets it.</summary>
         public static Action<string> Open;
+
+        /// <summary>The player reads, or asks with the i button (<see cref="AskButton"/>): the match takes no keys and no clicks, and everything stays as it is.</summary>
+        public static bool Reading;
 
         const int PhotoWidth = 420, PhotoHeight = 280;
         const string KeyNote = "Click a key to change it. The ones without a frame are fixed.";
@@ -69,8 +72,8 @@ namespace AgeOfVillages.View
             body.Add(page);
             hits = MenuUi.Box("wiki__hits hidden", this, "wiki-hits");
 
-            RegisterCallback<AttachToPanelEvent>(_ => { GameKeys.Quiet = true; schedule.Execute(() => search.Focus()); });
-            RegisterCallback<DetachFromPanelEvent>(_ => { GameKeys.StopListening(); GameKeys.Quiet = false; PlayerPrefs.Save(); });
+            RegisterCallback<AttachToPanelEvent>(_ => { Reading = GameKeys.Quiet = true; schedule.Execute(() => search.Focus()); });
+            RegisterCallback<DetachFromPanelEvent>(_ => { GameKeys.StopListening(); Reading = GameKeys.Quiet = false; PlayerPrefs.Save(); });
             Go(id != null && book.NameOf(id) != null ? id : "start");
         }
 

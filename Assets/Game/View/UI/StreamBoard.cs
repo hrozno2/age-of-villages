@@ -134,6 +134,7 @@ namespace AgeOfVillages.View
         {
             var l = TownLines.List(d)[line];
             var r = new Row { Line = line, Box = HudArt.Box("tb-line", parent, "board-line-" + l.id) };
+            AskButton.Mark(r.Box, () => l.buildings.Count > 0 ? "building:" + l.buildings[0] : null);
             var top = HudArt.Box("tb-row", r.Box);
             var icon = new DrawnIcon(BuildingIcons.Key(d, First(d, line)), HudArt.Cream);
             icon.AddToClassList("tb-row__icon");
