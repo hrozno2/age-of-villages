@@ -32,7 +32,7 @@ namespace AgeOfVillages.View
                 c.Effects.Add("Buy and sell wood and food from the resource bar: " + d.market.lot + " for " + d.market.buyWoodGold + " gold to start");
             if (d.shop != null && d.shop.families != null)
                 foreach (var f in d.shop.families)
-                    if (f.building == bd.id) c.Effects.Add("Lets the Hero Shop craft " + f.id + " items");
+                    if (f.building == bd.id) c.Effects.Add("Lets the Hero Shop make " + f.id + " items");
             // Peoples round: what the Depot's roads give, and the thrown post's terms.
             if (d.peoples != null && d.peoples.supply != null && d.peoples.supply.building != null && bd.id == d.peoples.supply.building.id)
             {
@@ -168,8 +168,8 @@ namespace AgeOfVillages.View
                 if (research > 0) c.Effects.Add(research + " research unlocks");
             }
             Want(c, d, HeroNeeds.WantBuilding(s, d, player, -2));
-            var r = TownTech.CheckTier(s, d, player);
-            c.Blocked = BuyPanel.Reason(r, s, d, player, 0, price);
+            c.Blocked = BuyPanel.HallBlocked(s, d, player);
+            c.Hint = BuyPanel.HallHint(s, d, player);
             return c;
         }
 

@@ -33,7 +33,7 @@ namespace AgeOfVillages.Sim
         public int Hero;
     }
 
-    public enum SpoilResult : byte { Ok, None, Busy, NoShop, NoHero, HasBuff, HeroTooYoung }
+    public enum SpoilResult : byte { Ok, None, Busy, NoShop, NoHero, HasBuff, HeroTooYoung, Shut }
 
     /// <summary>What a town has won from the monsters.</summary>
     public sealed class SpoilSide
@@ -132,6 +132,7 @@ namespace AgeOfVillages.Sim
             if (side.Stock[brew] < 1) return SpoilResult.None;
             if (side.Brew >= 0) return SpoilResult.Busy;
             if (ShopSystem.BuildingOf(s, player) == null) return SpoilResult.NoShop;
+            if (ShopSystem.Shut(s, d, player)) return SpoilResult.Shut;
             var h = Teams.At(s, player, slot);
             if (h == null) return SpoilResult.NoHero;
             return s.HouseRules.BuffOf[h.Index] >= 0 ? SpoilResult.HasBuff : SpoilResult.Ok;
@@ -141,6 +142,7 @@ namespace AgeOfVillages.Sim
         {
             if (!Stream.On(s) || player < 0 || player >= s.HouseRules.Spoils.Length || !s.HouseRules.Spoils[player].LegendWon) return SpoilResult.None;
             if (ShopSystem.BuildingOf(s, player) == null) return SpoilResult.NoShop;
+            if (ShopSystem.Shut(s, d, player)) return SpoilResult.Shut;
             var h = Teams.At(s, player, slot);
             if (h == null) return SpoilResult.NoHero;
             return h.Level < Rules(d).legend.heroLevel ? SpoilResult.HeroTooYoung : SpoilResult.Ok;

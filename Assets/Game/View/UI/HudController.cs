@@ -299,7 +299,7 @@ namespace AgeOfVillages.View
             if (noFood) starving.EnableInClassList("flash-on", (int)(ViewClock.Time * 2.5f) % 2 == 0);
         }
 
-        // "feeds N": the people the town's food buildings feed as staffed now. Growth needs only food in stock, so the
+        // The people the town's food buildings feed as staffed now. Growth needs only food in stock, so the
         // town grows until the farms just feed it and the stock hovers at 0, too little to pay any wave; red marks
         // housing that allows more people than that. Hidden when people eat nothing.
         void ShowFeeds(Match m, PlayerState p)
@@ -311,7 +311,7 @@ namespace AgeOfVillages.View
             bool bad = feeds >= 0 && p.PopulationCap > feeds;
             if (feeds == shownFeeds && bad == shownFeedsBad) return;
             feedsValue.EnableInClassList("hidden", feeds < 0);
-            if (feeds >= 0) feedsValue.text = "feeds " + feeds;
+            if (feeds >= 0) feedsValue.text = feeds.ToString();
             feedsValue.EnableInClassList("bad", bad);
             shownFeeds = feeds; shownFeedsBad = bad;
         }
