@@ -13,7 +13,7 @@ namespace AgeOfVillages.View
         // croup, a tucked flank, hocks and fetlocks, dark hooves. Its joints are the mounted figures' own.
         static readonly FourLegs horse = new FourLegs
         {
-            Coat = Swatch.Horse, Knee = 3, Soft = 0.03f,
+            Coat = Swatch.HorseCoat, Knee = 3, Soft = 0.03f,
             Trunk = new[]
             {
                 R(-0.41f, 0.54f, 0.05f, 0.05f, 0.07f), R(-0.375f, 0.542f, 0.1f, 0.09f, 0.115f), R(-0.29f, 0.54f, 0.129f, 0.115f, 0.135f), R(-0.18f, 0.525f, 0.121f, 0.113f, 0.125f),
@@ -38,14 +38,14 @@ namespace AgeOfVillages.View
                 R(-0.314f, 0.15f, 0.019f, 0.022f, 0.023f, 0f, 0.084f), R(-0.306f, 0.074f, 0.025f, 0.026f, 0.028f, 0f, 0.084f), R(-0.294f, 0.044f, 0.0225f, 0.024f, 0.025f, 0f, 0.084f), R(-0.284f, 0.01f, 0.033f, 0.041f, 0.034f, 0f, 0.084f),
             },
         };
-        static readonly Swatch[] horseLegs = { Swatch.Horse, Swatch.Horse, Swatch.Horse, Swatch.HorseDark, Swatch.HorseDark, Swatch.HorseDark, Swatch.FeltBlack };
-        static readonly Swatch[] horseFace = { Swatch.Horse, Swatch.Horse, Swatch.Horse, Swatch.Horse, Swatch.Horse, Swatch.Horse, Swatch.Horse, Swatch.Horse, Swatch.HorseDark, Swatch.HorseDark };
+        static readonly Swatch[] horseLegs = { Swatch.HorseCoat, Swatch.HorseCoat, Swatch.HorseCoat, Swatch.HorseMane, Swatch.HorseMane, Swatch.HorseMane, Swatch.FeltBlack };
+        static readonly Swatch[] horseFace = { Swatch.HorseCoat, Swatch.HorseCoat, Swatch.HorseCoat, Swatch.HorseCoat, Swatch.HorseCoat, Swatch.HorseCoat, Swatch.HorseCoat, Swatch.HorseCoat, Swatch.HorseMane, Swatch.HorseMane };
 
         static void HorseBarrel()
         {
-            Body(horse.Trunk, 16, 2, true, Swatch.Horse);
-            Body(horse.Tail, 8, 2, true, Swatch.HorseDark);
-            Locks(horse.Tail, new Vector2(3.3f, -150f), new Vector2(3.3f, 150f), new Vector2(-2.9f, 0f), 5, 0.012f, 0f, Swatch.HorseDark);
+            Body(horse.Trunk, 16, 2, true, Swatch.HorseCoat);
+            Body(horse.Tail, 8, 2, true, Swatch.HorseMane);
+            Locks(horse.Tail, new Vector2(3.3f, -150f), new Vector2(3.3f, 150f), new Vector2(-2.9f, 0f), 5, 0.012f, 0f, Swatch.HorseMane);
         }
 
         // Neck and head in one, the mane down the off side, a forelock, ears (a mule's are long), eyes, nostrils, the bridle.
@@ -53,12 +53,12 @@ namespace AgeOfVillages.View
         {
             var r = horse.Head;
             Body(r, 14, 2, true, horseFace);
-            Locks(r, new Vector2(4.6f, 2f), new Vector2(0.4f, 2f), new Vector2(-0.35f, 118f), 11, 0.022f, 0.02f, Swatch.HorseDark);
-            Locks(r, new Vector2(4.7f, -10f), new Vector2(0.5f, -10f), new Vector2(-0.2f, 70f), 8, 0.03f, 0f, Swatch.HorseDark);
-            Locks(r, new Vector2(4.75f, 26f), new Vector2(4.75f, -26f), new Vector2(1.5f, 0f), 3, 0.014f, 0f, Swatch.HorseDark);
+            Locks(r, new Vector2(4.6f, 2f), new Vector2(0.4f, 2f), new Vector2(-0.35f, 118f), 11, 0.022f, 0.02f, Swatch.HorseMane);
+            Locks(r, new Vector2(4.7f, -10f), new Vector2(0.5f, -10f), new Vector2(-0.2f, 70f), 8, 0.03f, 0f, Swatch.HorseMane);
+            Locks(r, new Vector2(4.75f, 26f), new Vector2(4.75f, -26f), new Vector2(1.5f, 0f), 3, 0.014f, 0f, Swatch.HorseMane);
             for (int side = -1; side <= 1; side += 2)
             {
-                EarShell(side, new Vector3(side * 0.027f, 0.884f, 0.448f), mule ? new Vector3(side * 0.062f, 1.05f, 0.42f) : new Vector3(side * 0.04f, 0.95f, 0.462f), mule ? 0.024f : 0.016f, 0.012f, 0f, Swatch.Horse, 0.55f, 0.1f);
+                EarShell(side, new Vector3(side * 0.027f, 0.884f, 0.448f), mule ? new Vector3(side * 0.062f, 1.05f, 0.42f) : new Vector3(side * 0.04f, 0.95f, 0.462f), mule ? 0.024f : 0.016f, 0.012f, 0f, Swatch.HorseCoat, 0.55f, 0.1f);
                 BeastEye(side, Skin(r, 5.75f, side * 58f, -0.003f), 0.0105f, Swatch.TimberDark, 0.25f);
                 f.Blob(Skin(r, 9.05f, side * 52f, -0.002f), new Vector3(0.007f, 0.011f, 0.009f), 5, 2, Swatch.FeltBlack);
                 // The bridle's cheek strap and the rein back to the hand.

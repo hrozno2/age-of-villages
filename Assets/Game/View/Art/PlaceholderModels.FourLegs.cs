@@ -103,7 +103,7 @@ namespace AgeOfVillages.View
             for (int face = 0; face < 2; face++)
             {
                 bool inner = face == 1;
-                Fall(fine ? 5 : 3, fine ? 4 : 2, inner, false, One(coat), (i, h) =>
+                Fall(fine ? 5 : 3, fine ? 4 : 2, !inner, false, One(coat), (i, h) =>
                 {
                     float u = i / (fine ? 4f : 2f) * 2f - 1f;
                     float wide = half * Mathf.Lerp(Mathf.Pow(1f - h, 0.8f) * (1f + 1.2f * h), Mathf.Sqrt(1f - h * h), round);

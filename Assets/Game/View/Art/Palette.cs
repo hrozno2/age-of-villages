@@ -244,11 +244,12 @@ namespace AgeOfVillages.View
         BlackIron, PlumCanvas, RanchRed, // the build looks; the tenth row
         OldBone, // teeth and tusks; into an eleventh row
         CoyoteCoat, BearCoat, CatCoat, GatorHide, StumpHide, HangMoss, // the wild animals' coats, each many colours (see Palette.Coat)
+        HorseCoat, HorseMane, // a horse's hair: Horse and HorseDark are only their colours, on people's hats, hair and roofs too
     }
 
     public static class Swatches
     {
-        public const int Count = (int)Swatch.HangMoss + 1;
+        public const int Count = (int)Swatch.HorseMane + 1;
 
         public static Swatch Team(int owner) { return owner == 1 ? Swatch.TeamBlue : owner == 0 ? Swatch.TeamRed : owner == Sim.Camps.Neutral ? Swatch.Neutral : owner == 2 ? Swatch.AllyGreen : owner == 3 ? Swatch.AllyPlum : owner == 4 ? Swatch.AllyBone : Swatch.Canvas; }
 
@@ -303,8 +304,8 @@ namespace AgeOfVillages.View
                 case Swatch.Felt: return Palette.Felt;
                 case Swatch.FeltBlack: return Palette.FeltBlack;
                 case Swatch.Duster: return Palette.Duster;
-                case Swatch.Horse: return Palette.Horse;
-                case Swatch.HorseDark: return Palette.HorseDark;
+                case Swatch.Horse: case Swatch.HorseCoat: return Palette.Horse;
+                case Swatch.HorseDark: case Swatch.HorseMane: return Palette.HorseDark;
                 case Swatch.HardHat: return Palette.HardHat;
                 case Swatch.TeamRed: return Palette.TeamRed;
                 case Swatch.TeamRedDark: return Palette.TeamRedDark;
