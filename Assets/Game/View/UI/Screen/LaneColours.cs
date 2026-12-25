@@ -6,13 +6,14 @@ namespace AgeOfVillages.View
 {
     /// <summary>
     /// The three trails' names and colours, the same wherever a trail is meant: the board's columns, the wave's cards, the
-    /// lines on the minimap and on the ground. North is yellow, the middle red, the south green
+    /// lines on the minimap and on the ground. North is yellow, the middle violet, the south green
     /// (HudCore.uss has the same three on the big control's buttons). The colour is
     /// always beside the name or the place, never alone.
     /// </summary>
     public static class LaneColours
     {
-        static readonly Color[] Colours = { new Color32(0xF2, 0xC9, 0x3C, 255), new Color32(0xC8, 0x32, 0x3A, 255), new Color32(0x5B, 0xAE, 0x4A, 255) };
+        // None of them a town's orange or blue, nor the red of danger.
+        static readonly Color[] Colours = { new Color32(0xF2, 0xC9, 0x3C, 255), new Color32(0x9F, 0x5F, 0xD6, 255), new Color32(0x5B, 0xAE, 0x4A, 255) };
         static readonly string[] Short = { "North", "Middle", "South" };
 
         public static Color Of(int lane) { return Colours[Mathf.Clamp(lane, 0, Colours.Length - 1)]; }

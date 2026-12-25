@@ -255,11 +255,11 @@
 /* Each trail's colour (LaneColours.cs): an edge always, the whole button while all new soldiers go there. */
 .core-trails .core-trails__lane { border-bottom-width: 4px; }
 .core-trails .core-trails__lane--0 { border-bottom-color: #F2C93C; }
-.core-trails .core-trails__lane--1 { border-bottom-color: #C8323A; }
+.core-trails .core-trails__lane--1 { border-bottom-color: #9F5FD6; }
 .core-trails .core-trails__lane--2 { border-bottom-color: #5BAE4A; }
 .core-trails .core-trails__lane--used { border-color: var(--text-bright); }
 .hud--core .core-trails .core-trails__lane--0.current { background-color: #F2C93C; border-color: #FFFFFF; }
-.hud--core .core-trails .core-trails__lane--1.current { background-color: #C8323A; border-color: #FFFFFF; }
+.hud--core .core-trails .core-trails__lane--1.current { background-color: #9F5FD6; border-color: #FFFFFF; }
 .hud--core .core-trails .core-trails__lane--2.current { background-color: #5BAE4A; border-color: #FFFFFF; }
 .hud--core .core-trails .core-trails__lane--1.current .trade-button__text, .hud--core .core-trails .core-trails__lane--1.current .core-trails__count { color: #FFFFFF; }
 .minimap__trail { position: absolute; margin: 0; padding: 0 2px; font-size: 11px; -unity-font-style: bold; background-color: rgba(18, 11, 6, 0.55); border-radius: 2px; }
@@ -270,7 +270,9 @@
 #tools-row > .tool-button .tool-button__word { display: flex; margin: 0; padding: 0; font-size: 16px; -unity-font-style: bold; color: var(--brass-light); }
 .hud--core #tools-row > .tool-button > .drawn-icon { display: none; }
 .hud--core #tools-row > .tool-button { margin: 0 4px; padding: 0; }
-.hud--core #tools-row > .tool-button > .key-badge { position: absolute; top: 70px; margin: 0; }
+.hud--core #tools-row > .tool-button > .key-badge { position: absolute; top: -3px; right: -3px; margin: 0; }
+.hud--core #tools-row .tool-button__sub { position: absolute; left: -10px; right: -10px; top: 69px; margin: 0; padding: 0; font-size: 13px; color: #D9C9A0; -unity-text-align: middle-center; white-space: nowrap; }
+/* The round i button of the wiki (lane/wiki) has its place right of the minimap, on the bar: left 272, bottom 128, 44 wide. Nothing else stands there. */
 .bb-button, .hud--core #tools-row > .tool-button {
     width: 68px;
     height: 68px;
