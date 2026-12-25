@@ -223,10 +223,10 @@ namespace AgeOfVillages.View
             hallText.text = grow == TechResult.MaxTier ? "The last level" : TownTech.HallWaits(s, me) ? BuyPanel.InLine(s, d, me) : "Grow to level " + (tier + 1);
             hallPrice.Set(cost.Wood, cost.Gold);
             hallPrice.style.display = grow == TechResult.MaxTier ? DisplayStyle.None : DisplayStyle.Flex;
-            string why = BuyPanel.HallBlocked(s, d, me), hint = BuyPanel.HallHint(s, d, me);
-            SetBuy(hallUp, why.Length == 0 && !blocked, grow != TechResult.MaxTier);
+            string hint = BuyPanel.HallHint(s, d, me);
+            SetBuy(hallUp, BuyPanel.HallBlocked(s, d, me).Length == 0 && !blocked, grow != TechResult.MaxTier);
             hallUp.tooltip = hint.Length > 0 ? hint : "More ground to build on, higher levels for your buildings, and one more choice";
-            hallWhy.text = grow == TechResult.MaxTier ? "" : why;
+            hallWhy.text = grow == TechResult.MaxTier || TownTech.HallWaits(s, me) ? "" : BuyPanel.Reason(grow, s, d, me, 0, cost); // in line, the button itself says what is missing
             var ups = StreamOrders.LevelUp(s, d, me, ids);
             int wood = 0, gold = 0;
             foreach (var c in ups) { var p = StreamOrders.LevelPrice(s, d, ((BuyLevel)c).BuildingId); wood += p.Wood; gold += p.Gold; }
