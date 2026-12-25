@@ -136,7 +136,7 @@ namespace AgeOfVillages.Sim
                 if (!placedAsk) placedAsk = LedgerBuild(s, d, output); // peoples round: the Hag Covens' Ledger House (BotBargains.cs)
             }
             if (!placedAsk && !Gather(s, d, output)) Build(s, d, output);
-            Stream.Bot(s, d, player, output); // the core game: trails, levels, buffs, everything onto one trail; after the building, whose step is gone when a level takes its money
+            Stream.Bot(s, d, player, output, level != null && level.neverAll); // the core game: trails, levels, buffs, everything onto one trail; after the building, whose step is gone when a level takes its money
             SellWood(s, d, output);
             MarketSystem.BotThink(s, d, player, output); // market round: banked gold buys wood or food (Badlands)
             FillBoard(s, d, output);

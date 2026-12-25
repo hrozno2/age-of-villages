@@ -67,12 +67,14 @@ namespace AgeOfVillages.Sim
         public int itemReserveGold;
         /// <summary>Ticks one finished item waits before its hero comes home for it.</summary>
         public int itemWaitTicks;
-        [NonSerialized] internal bool boosted, ownItems;
+        [NonSerialized] internal bool boosted, ownItems, paced;
         public List<int> townRadius;
         /// <summary>The bot's build order in this mode.</summary>
         public List<string> botOrder;
         /// <summary>The tick High noon begins in this mode.</summary>
         public int noonTicks;
+        /// <summary>An open match goes slower than a battle of the campaign with its own limit (see StreamPace).</summary>
+        public StreamPace pace;
         /// <summary>Heroes' second abilities, one per hero (see StreamHeroes), and the one hero's hidden charges.</summary>
         public List<StreamArea> heroAreas;
         public StreamTrapRules heroTrap;
@@ -173,6 +175,7 @@ namespace AgeOfVillages.Sim
             StreamPlaces.Extend(d);
             StreamItems.Extend(d);
             StreamNeighbours.Extend(d); // last: it changes the buildings the others added
+            if (setup.Mission == null && setup.Training == null && setup.Map.TownHalls.Length == 2) StreamPace.Extend(d);
         }
 
         internal static void Init(MatchState s, GameDefs d)
@@ -407,7 +410,7 @@ namespace AgeOfVillages.Sim
             foreach (var post in st.Posts)
             {
                 var b = TownTech.Find(s, post.Building);
-                if (SeatSystem.IsOut(s, b.Owner) || !Works(d, b) || StreamHags.Idle(s, d, b.Owner)) continue;
+                if (StreamPace.Opening(s, d) || SeatSystem.IsOut(s, b.Owner) || !Works(d, b) || StreamHags.Idle(s, d, b.Owner)) continue;
                 if (post.Wait > 0) { post.Wait--; continue; }
                 int lane = LaneNow(s, b);
                 int unit = DefIndex.Unit(d, d.buildings[b.Def].unlocksUnit);
@@ -483,6 +486,7 @@ namespace AgeOfVillages.Sim
         /// </summary>
         public static Unit Field(MatchState s, GameDefs d, Building b, int lane, int unit, TilePos? at = null, List<TilePos> taken = null)
         {
+            if (StreamPace.Opening(s, d)) return null;
             taken = taken ?? new List<TilePos>();
             var from = at ?? Door(s, d, StartTower(s, d, b.Owner, lane) ?? b);
             if (!WaveSystem.FreeTileNear(s, d, b.Owner, lane, from, taken, out var tile)) return null;
@@ -628,7 +632,7 @@ namespace AgeOfVillages.Sim
         public static int Room(GameDefs d, Building b) { var r = d.houseRules.stream; return Math.Max(1, r.perBuilding * r.everyTicks / Every(d, r, b)); }
 
         /// <summary>The bot, now and then: everything onto the trail where the enemy has the fewest buildings left standing.</summary>
-        internal static void Bot(MatchState s, GameDefs d, int player, List<Command> output)
+        internal static void Bot(MatchState s, GameDefs d, int player, List<Command> output, bool neverAll = false)
         {
             if (!On(s)) return;
             BuildBoard.Bot(s, d, player, output); // the build board: a build at once, the rest as it opens
@@ -661,7 +665,7 @@ namespace AgeOfVillages.Sim
                     output.Add(new BuyLevel { Player = player, BuildingId = b.Id });
                     break;
                 }
-            if (s.Tick < d.houseRules.stream.botAllFromTick || s.HouseRules.AllWait[player] > 0) return;
+            if (neverAll || s.Tick < d.houseRules.stream.botAllFromTick || s.HouseRules.AllWait[player] > 0) return;
             int best = WeakTrail(s, d, player);
             if (best >= 0) output.Add(new SendAll { Player = player, Lane = best });
         }

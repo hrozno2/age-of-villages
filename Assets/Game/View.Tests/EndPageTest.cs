@@ -60,14 +60,23 @@ namespace AgeOfVillages.View.Tests
             var s = runner.Match.State; var d = runner.Match.Defs;
             int sundown = d.lane.sundownTicks;
             d.lane.sundownTicks = s.Tick + 1;
+            var towers = s.Buildings.FindAll(b => b.Hp > 0 && EconSystem.IsLaneTower(d, b));
+            var ours = towers.FindAll(b => b.Owner == 0); var theirs = towers.FindAll(b => b.Owner == 1);
+            int each = Mathf.Min(ours.Count, theirs.Count), oneMore = ours[0].Hp;
+            Assert.GreaterOrEqual(each, 2);
+            for (int i = each; i < ours.Count; i++) ours[i].Hp = 0;
+            for (int i = each; i < theirs.Count; i++) theirs[i].Hp = 0;
             runner.DebugFastForward(1);
-            yield return Page("Sundown: at 12:00 your Town Hall and towers had ", "2-sundown");
+            yield return Page("Sundown: at 12:00 both towns had " + each + " trail towers standing. Health left with the Town Hall: you ", "2-sundown"); // the longest one
+            ours[0].Hp = 0;
+            Assert.AreEqual("Sundown: at 12:00 you had " + (each - 1) + (each == 2 ? " trail tower" : " trail towers") + " standing, they had " + each + ".", EndPage.Headline(s, d, 0));
+            ours[0].Hp = oneMore;
 
             d.lane.sundownTicks = sundown; s.Lane.Sundown = false; s.Winner = Winner.None;
             yield return null;
             foreach (var b in s.Buildings) if (b.Owner == 1 && d.buildings[b.Def].id == Placement.TownHallId) b.Hp = 0;
-            SideStats ours = MatchStats.Of(s, 0), theirs = MatchStats.Of(s, 1); // far ahead in two things, for the fullest page a winner gets
-            ours.GoldEarned = 2 * theirs.GoldEarned; ours.SoldiersSent = 2 * theirs.SoldiersSent;
+            SideStats we = MatchStats.Of(s, 0), they = MatchStats.Of(s, 1); // far ahead in two things, for the fullest page a winner gets
+            we.GoldEarned = 2 * they.GoldEarned; we.SoldiersSent = 2 * they.SoldiersSent;
             runner.DebugFastForward(1);
             yield return Page("Their Town Hall fell at 12:00.", "3-won");
             Assert.AreEqual("Victory", Root.Q<Label>("end-title").text);

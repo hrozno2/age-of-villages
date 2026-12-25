@@ -124,12 +124,12 @@ namespace AgeOfVillages.Sim
             return (int)((long)damage * p / 100);
         }
 
-        /// <summary>A hero's damage to a tower or hall with no soldiers of its own beside it, on a map with one road.</summary>
+        /// <summary>A hero's damage to a tower or hall with no soldiers of its own beside it, in an open core match and on a map with one road.</summary>
         public static int LoneHeroDamage(MatchState s, GameDefs d, Unit u, Building b, int damage)
         {
             int p = d.lane == null ? 0 : d.lane.loneHeroStructurePercent;
             if (p <= 0 || damage <= 0 || !u.IsHero || d.buildings[b.Def].laneTier <= 0) return damage;
-            if (s.Map.Lanes == null || s.Map.Lanes.Length != 1 || !EndingRulesApply(s)) return damage;
+            if (s.Map.Lanes == null || (s.Map.Lanes.Length != 1 && !StreamPace.On(s, d)) || !EndingRulesApply(s)) return damage;
             long reach = (long)d.lane.loneHeroRange * d.lane.loneHeroRange;
             for (int i = 0; i < s.Units.Count; i++)
             {
@@ -143,6 +143,7 @@ namespace AgeOfVillages.Sim
         public static int CreepDamage(MatchState s, GameDefs d, Unit u, int damage)
         {
             if (u.IsHero) return damage;
+            if (StreamPace.On(s, d)) damage = StreamPace.Lead(s, d, u.Owner, damage);
             int steps = HighNoonSteps(s, d);
             if (steps == 0) return damage;
             int scaled = (int)((long)damage * (100 + (long)steps * d.lane.highNoonCreepDamageStepPercent) / 100);
@@ -159,6 +160,14 @@ namespace AgeOfVillages.Sim
                 if (b.Owner == owner && b.Hp > 0 && d.buildings[b.Def].laneTier > 0) sum += b.Hp;
             }
             return sum;
+        }
+
+        /// <summary>How many of the player's trail towers stand.</summary>
+        public static int Towers(MatchState s, GameDefs d, int player)
+        {
+            int n = 0;
+            foreach (var b in s.Buildings) if (b.Owner == player && b.Hp > 0 && d.buildings[b.Def].laneTier > 0 && d.buildings[b.Def].laneTier < 3) n++;
+            return n;
         }
 
         /// <summary>Ticks until High noon starts, never below 0 (for the HUD).</summary>

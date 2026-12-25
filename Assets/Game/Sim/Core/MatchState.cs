@@ -206,6 +206,8 @@ namespace AgeOfVillages.Sim
         public int Cooldown;
         /// <summary>The core game: the hero this tower last shot at (unit id, 0 for none) and how often in a row (see StreamStats.TowerShot).</summary>
         public int RampUnit, RampShots;
+        /// <summary>The core game: the second in which this tower or hall was last hurt, and how much it took in it (see StreamPace.Slowly).</summary>
+        public int FallSecond, FallTaken;
         /// <summary>Production carried between ticks, in 1/(workers*100*600) of a milli-unit, so no output is lost to rounding.</summary>
         public int OutputRemainder;
         /// <summary>Wood burn carried between ticks, in 1/600 of a milli-unit, so no burn is lost to rounding.</summary>

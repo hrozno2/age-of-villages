@@ -28,11 +28,19 @@ namespace AgeOfVillages.View
                     : won ? "The city has fallen. Four towns stand in the ruins, and the lanterns are out."
                     : s.Lane.Sundown ? "Sundown: the city has outlasted the siege." : "The last of the four towns has fallen.") + took;
             int them = Sides.Rival(s, me);
-            if (s.Lane.Sundown)
-                return "Sundown: at " + at + " your Town Hall and towers had " + Number(LaneSystem.StructureHealth(s, me, d)) + " health left, theirs " + Number(LaneSystem.StructureHealth(s, them, d)) + ".";
+            if (s.Lane.Sundown) return Sundown(s, d, me, them, at);
             if (draw) return "Both towns fell at the same moment, at " + at + ".";
             if (s.Players[won ? them : me].Resigned) return (won ? "They" : "You") + " gave up at " + at + ".";
             return (won ? "Their" : "Your") + " Town Hall fell at " + at + ".";
+        }
+
+        // As VictorySystem decides it: the trail towers standing, and only with as many the health left.
+        static string Sundown(MatchState s, GameDefs d, int me, int them, string at)
+        {
+            int ours = LaneSystem.Towers(s, d, me), theirs = LaneSystem.Towers(s, d, them);
+            if (ours != theirs) return "Sundown: at " + at + " you had " + Count(ours, "trail tower", "trail towers") + " standing, they had " + Number(theirs) + ".";
+            return "Sundown: at " + at + " both towns had " + Count(ours, "trail tower", "trail towers") + " standing. Health left with the Town Hall: you "
+                + Number(LaneSystem.StructureHealth(s, me, d)) + ", they " + Number(LaneSystem.StructureHealth(s, them, d)) + ".";
         }
 
         public static void Show(VisualElement page, MatchState s, GameDefs d, int me)

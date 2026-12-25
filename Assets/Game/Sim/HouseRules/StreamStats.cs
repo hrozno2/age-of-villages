@@ -275,7 +275,7 @@ namespace AgeOfVillages.Sim
 
         internal static void Checksum(MatchState s, ref Match.Fnv h)
         {
-            foreach (var b in s.Buildings) { h.Add(b.RampUnit); h.Add(b.RampShots); }
+            foreach (var b in s.Buildings) { h.Add(b.RampUnit); h.Add(b.RampShots); if (b.FallTaken != 0) { h.Add(b.FallSecond); h.Add(b.FallTaken); } }
         }
 
         internal static void Validate(GameDefs d, List<string> errors)
