@@ -183,7 +183,7 @@ namespace AgeOfVillages.Sim.Tests
                 Assert.IsTrue(TownForeman.FirstSite(m.State, m.Defs, 0, def, m.State.Map.TownHalls[0], 2, 30, out var at), id + " has room");
                 m.Enqueue(new PlaceBuilding { Player = 0, Def = def, Origin = at }); m.Tick(); m.Tick();
                 var b = m.State.Buildings.Last(x => x.Owner == 0 && x.Def == def);
-                b.BuildProgress = m.Defs.buildings[def].buildTicks;
+                b.BuildProgress = m.Defs.buildings[def].buildTicks; b.Complete = true; b.Hp = m.Defs.buildings[def].hp;
                 b.Workers = b.Assigned = m.Defs.buildings[def].workers;
                 foreach (var h in m.State.Heroes.Where(h => h.Owner == 0)) // whichever of them comes first
                 {
