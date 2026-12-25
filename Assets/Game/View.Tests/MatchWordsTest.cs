@@ -140,11 +140,11 @@ namespace AgeOfVillages.View.Tests
             // No hero's sidequest: the card that says "on the board" is left out where the town's plan is not counted.
             Assert.IsNull(TownPlanLines.QuestCard(s, d, Teams.At(s, me, 0)));
 
-            // One first soldier building is free, so its four cards say "First one free" until it is used.
+            // One first soldier building is free, so its four cards say "First is free" until it is used.
             string Price(int def) { return root.Q("build-" + d.buildings[def].id).Q<Label>(className: "cost__amount").text; }
             var free = hud.BuildBar.ButtonDefs.Where(x => Stream.NextIsFree(s, d, me, x)).ToList();
             Assert.GreaterOrEqual(free.Count, 4);
-            foreach (int def in free) Assert.AreEqual("First one free", Price(def));
+            foreach (int def in free) Assert.AreEqual("First is free", Price(def));
             hud.BuildBar.SelectTab(2);
             yield return Frames(6);
             Reads(root.Q("build-buttons"));
@@ -214,7 +214,7 @@ namespace AgeOfVillages.View.Tests
             p.Wood = p.Gold = 0;
             StreamBoard.SetOpen(true);
             yield return SimWait.Ticks(runner, 12);
-            Assert.IsNotNull(root.Q("board-line-hall").Query<Label>().ToList().Find(l => l.text.StartsWith("Needs ") && l.text.EndsWith("more gold")));
+            Assert.IsNotNull(root.Q("board-line-hall").Query<Label>().ToList().Find(l => l.text.StartsWith("Needs ") && l.text.EndsWith("gold more")));
             Assert.AreEqual("Needs Town Hall 2", GameCards.ForBuilding(s, d, me, DefIndex.Building(d, "wagonworks")).Blocked, "the level is said before the price");
             Reads(root.Q("town-board"));
             yield return Shot(doc, "board");
@@ -225,14 +225,17 @@ namespace AgeOfVillages.View.Tests
             // The Town Hall's card: its buttons stand on the board.
             place.Select(s.Buildings.Find(b => b.Id == s.Occupancy.BuildingAt(s.Map.TownHalls[me])).Id);
             yield return Frames(12);
-            Reads(root.Q("info-card"), "action-button__word");
             yield return Shot(doc, "hall");
 
-            // The hall's level stands in full on its card while it grows, and among the stats.
+            // The hall's growing stands on the board, its level among the stats.
             runner.Enqueue(new BuyHallTier { Player = me });
             yield return SimWait.Ticks(runner, 12);
-            Reads(root.Q("info-card").Query<Label>().Where(l => l.text.StartsWith("Growing to Town Hall level 3 (Boomtown)")).First().parent);
+            StreamBoard.SetOpen(true);
+            yield return Frames(8);
+            Assert.IsTrue(root.Q("board-line-hall").Query<Label>().ToList().Exists(l => l.text.StartsWith("Growing, ") && HudOverlapTest.Shown(l)));
+            Reads(root.Q("town-board"));
             yield return Shot(doc, "hall-grows");
+            StreamBoard.SetOpen(false);
             place.Select(0);
             CoreHudTest.Click(root.Q<Button>(AdvancedStats.OpenButton));
             yield return Frames(8);

@@ -348,12 +348,12 @@ namespace AgeOfVillages.View
             }
         }
 
-        // What is still missing for a price: "40 more wood and 60 more gold"; empty when it can be paid.
+        // What is still missing for a price: "40 more wood", "40 wood, 60 gold more"; empty when it can be paid.
         static string Lacks(MatchState s, int player, TechPrice price)
         {
             var p = s.Players[player];
             int wood = price.Wood - p.Wood / 1000, gold = price.Gold - p.Gold / 1000;
-            return (wood > 0 ? wood + " more wood" : "") + (wood > 0 && gold > 0 ? " and " : "") + (gold > 0 ? gold + " more gold" : "");
+            return wood > 0 && gold > 0 ? wood + " wood, " + gold + " gold more" : wood > 0 ? wood + " more wood" : gold > 0 ? gold + " more gold" : "";
         }
 
         static TechPrice HallPrice(MatchState s, GameDefs d, int player) { return BountyBoard.Price(s, player, TownTech.TierPrice(d, TownTech.HallTier(s, player) + 1)); }

@@ -533,7 +533,7 @@ namespace AgeOfVillages.View
                     {
                         shownWood[i] = needWood; shownGold[i] = needGold;
                         bool free = needWood == 0 && needGold == 0;
-                        woodCosts[i].text = !free ? needWood.ToString() : Stream.NextIsFree(match.State, d, me, buttonDefs[i]) ? "First one free" : "Free";
+                        woodCosts[i].text = !free ? needWood.ToString() : Stream.NextIsFree(match.State, d, me, buttonDefs[i]) ? "First is free" : "Free";
                         woodCosts[i].parent[0].style.display = free ? DisplayStyle.None : StyleKeyword.Null; // no wood beside "free"
                         goldCosts[i].text = needGold.ToString();
                         goldCosts[i].parent.style.display = free ? DisplayStyle.None : StyleKeyword.Null;
