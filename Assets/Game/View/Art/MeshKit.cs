@@ -77,6 +77,18 @@ namespace AgeOfVillages.View
             }
         }
 
+        /// <summary>Moves every face painted in a row's first swatch to that row's swatch number to.</summary>
+        public void Repaint(Swatch[][] rows, int to)
+        {
+            for (int i = 0; i < uvs.Count; i++)
+            {
+                int column = (int)(uvs[i].x * PlaceholderTextures.AtlasColumns), row = (int)(uvs[i].y * PlaceholderTextures.AtlasRows);
+                var from = (Swatch)(row * PlaceholderTextures.AtlasColumns + column);
+                foreach (var tones in rows)
+                    if (tones[0] == from) { uvs[i] += PlaceholderTextures.AtlasRect(tones[to]).min - PlaceholderTextures.AtlasRect(from).min; break; }
+            }
+        }
+
         /// <summary>The height of the highest face built so far over the point (x, z), or 0 where there is none.</summary>
         public float HeightAt(float x, float z)
         {

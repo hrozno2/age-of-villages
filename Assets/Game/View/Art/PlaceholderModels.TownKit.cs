@@ -17,7 +17,37 @@ namespace AgeOfVillages.View
         static int variant;
 
         /// <summary>How many looks a building has, so that two side by side need not be copies.</summary>
-        public static int Looks(string id) { return id == "house" ? 4 : 1; }
+        public static int Looks(string id)
+        {
+            var kind = KindOf(id);
+            return kind == LookKind.Hall || kind == LookKind.Field || !RaceLooks(id) || id == "outertower" || id == "innertower" ? 1 : 4;
+        }
+
+        /// <summary>Which look a building at this place gets. Read off the place alone, so it never changes; any two of one
+        /// size that touch, by a side or a corner, get different ones.</summary>
+        public static int LookAt(int x, int y, int width, int height) { return (x / width + 2 * (y / height)) & 3; }
+
+        // What each roof is laid in instead, in looks 1 to 3. A swatch not named here stays.
+        static readonly Swatch[][] RoofTones =
+        {
+            new[] { Swatch.Shingle, Swatch.Timber, Swatch.Tin, Swatch.Mesa },
+            new[] { Swatch.Cedar, Swatch.Timber, Swatch.Shingle, Swatch.Mesa },
+            new[] { Swatch.Tin, Swatch.Shingle, Swatch.Timber, Swatch.Mesa },
+            new[] { Swatch.Leather, Swatch.Duster, Swatch.HorseDark, Swatch.Mesa },
+            new[] { Swatch.Leaf, Swatch.Crop, Swatch.Hay, Swatch.Juniper },
+            new[] { Swatch.IceDark, Swatch.Snow, Swatch.BlackIron, Swatch.SkinGlacian },
+            new[] { Swatch.Lapis, Swatch.IceStone, Swatch.SkinGlacian, Swatch.IceDark },
+            new[] { Swatch.Pine, Swatch.Juniper, Swatch.BogWater, Swatch.Bark },
+            // the build looks' own
+            new[] { Swatch.BlackIron, Swatch.IceDark, Swatch.Tin, Swatch.RockDark },
+            new[] { Swatch.RanchRed, Swatch.BarnRed, Swatch.Timber, Swatch.Mesa },
+            new[] { Swatch.PlumCanvas, Swatch.HagShawl, Swatch.Ochre, Swatch.Sage },
+            new[] { Swatch.HorseDark, Swatch.Leather, Swatch.Duster, Swatch.Bark },
+            new[] { Swatch.Crop, Swatch.Juniper, Swatch.Pine, Swatch.Hay },
+            new[] { Swatch.Hay, Swatch.Tuft, Swatch.Crop, Swatch.Shingle },
+            new[] { Swatch.SkinGlacian, Swatch.IceStone, Swatch.Snow, Swatch.IceDark },
+            new[] { Swatch.Copper, Swatch.Timber, Swatch.Brass, Swatch.Mesa },
+        };
 
         // ---------------------------------------------------------------- cloth and crests
 
