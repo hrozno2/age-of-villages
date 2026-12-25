@@ -75,16 +75,16 @@
   ],
   "mapEvents": [
     { "id": "train", "kicker": "On the railway", "title": "Train coming", "line": "It stops for nobody. Heroes step off the track; soldiers on it do not.", "chip": "Train coming" },
-    { "id": "flashFlood", "kicker": "Up the river", "title": "Flash flood", "line": "The fords go under and whoever wades them is carried off. The bridges stand.", "chip": "Flash flood coming" },
-    { "id": "rockslide", "kicker": "In the gorge", "title": "Rockslide", "line": "The road shuts at the middle until the rocks are cleared. The side passes stay open.", "chip": "Rockslide coming" },
+    { "id": "flashFlood", "kicker": "Up the river", "title": "Flash flood", "line": "The fords go under and whoever wades them is carried off. The bridges stand. It hits both sides.", "chip": "Flash flood coming" },
+    { "id": "rockslide", "kicker": "In the gorge", "title": "Rockslide", "line": "The road shuts at the middle until the rocks are cleared. The side passes stay open. It hits both sides.", "chip": "Rockslide coming" },
     { "id": "payrollCoach", "kicker": "Through the slot canyon", "title": "The payroll stage", "line": "Heroes near it ride along. The side that rides with it longest is paid in gold.", "chip": "Payroll stage rolling",
       "wonLine": "Your heroes rode longest: {gold} gold each for the town.", "lostLine": "Their posse rode with it and took the pay.", "nobodyLine": "Neither side rode with it longer, so the pay went on east." },
-    { "id": "avalanche", "kicker": "Off the mountain wall", "title": "Avalanche", "line": "Snow comes down across the road to the tarn. Heroes step clear of it; soldiers do not.", "chip": "Avalanche coming" },
-    { "id": "stormTide", "kicker": "On both beaches", "title": "Storm tide", "line": "The sea comes up over the shore roads and throws back whoever stands there.", "chip": "Storm tide rising" },
-    { "id": "stampede", "kicker": "Across the roads", "title": "Buffalo stampede", "line": "The herd runs the middle line through the gaps. Heroes step aside; soldiers do not.", "chip": "Stampede coming" },
-    { "id": "lavaBombs", "kicker": "In the bowl", "title": "The mountain spits fire", "line": "Lava bombs fall along both roads. Heroes step off the marked rings; soldiers do not.", "chip": "Lava bombs falling" },
-    { "id": "iceBreak", "kicker": "Along the creek", "title": "The ice is breaking", "line": "The creek opens to black water for a while. Heroes step off it in time; soldiers do not.", "chip": "Creek ice breaking" },
-    { "id": "marshLights", "kicker": "On the swamp roads", "title": "Marsh lights", "line": "Lights rise out of the bog. Whoever is near one when it bursts stands frozen with fright.", "chip": "Marsh lights rising" }
+    { "id": "avalanche", "kicker": "Off the mountain wall", "title": "Avalanche", "line": "Snow comes down across the road to the tarn. Heroes step clear of it; soldiers do not. It hits both sides.", "chip": "Avalanche coming" },
+    { "id": "stormTide", "kicker": "On both beaches", "title": "Storm tide", "line": "The sea comes up over the shore roads and throws back whoever stands there. It hits both sides.", "chip": "Storm tide rising" },
+    { "id": "stampede", "kicker": "Across the roads", "title": "Buffalo stampede", "line": "The herd runs the middle line through the gaps. Heroes step aside; soldiers do not. It hits both sides.", "chip": "Stampede coming" },
+    { "id": "lavaBombs", "kicker": "In the bowl", "title": "The mountain spits fire", "line": "Lava bombs fall along both roads. Heroes step off the marked rings; soldiers do not. It hits both sides.", "chip": "Lava bombs falling" },
+    { "id": "iceBreak", "kicker": "Along the creek", "title": "The ice is breaking", "line": "The creek opens to black water for a while. Heroes step off it in time; soldiers do not. It hits both sides.", "chip": "Creek ice breaking" },
+    { "id": "marshLights", "kicker": "On the swamp roads", "title": "Marsh lights", "line": "Lights rise out of the bog. Whoever is near one when it bursts stands frozen with fright. It hits both sides.", "chip": "Marsh lights rising" }
   ],
   "scenes": [
     { "id": "mapEvent", "pause": false, "shots": [

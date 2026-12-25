@@ -476,21 +476,6 @@ namespace AgeOfVillages.View.Tests
             using (var e = PointerMoveEvent.GetPooled(new Event { type = EventType.MouseMove, mousePosition = at })) { e.target = root; root.SendEvent(e); }
         }
 
-        // The owner's towers fell unnoticed: the first hit on one is in the news, with the button that goes there.
-        [UnityTest, Timeout(200000)]
-        public IEnumerator ATowerThatIsHitIsInTheNews()
-        {
-            yield return StartCoreGame();
-            var runner = Object.FindAnyObjectByType<MatchRunner>();
-            var s = runner.Match.State; var d = runner.Match.Defs;
-            yield return SimWait.Ticks(runner, 20);
-            var tower = s.Buildings.First(b => b.Owner == runner.HumanPlayer && d.buildings[b.Def].laneTier > 0 && d.buildings[b.Def].id != Placement.TownHallId);
-            tower.Hp -= 10;
-            yield return SimWait.Ticks(runner, 3);
-            var line = Object.FindAnyObjectByType<HudController>().Root.Query(className: "news--log").ToList().First(r => r.Q<Label>(className: "news__text").text.EndsWith("tower is under attack"));
-            Assert.AreEqual("Look", line.Q<Button>(className: "news__do").text);
-        }
-
         // A choice that worked is seen once, over the town hall, then it is gone (coordinator, 24 Dec).
         [UnityTest, Timeout(300000)]
         public IEnumerator AChoiceThatWorkedShowsOnceOverTheHall()
@@ -595,14 +580,10 @@ namespace AgeOfVillages.View.Tests
             Assert.LessOrEqual(team.yMax, map.yMin + 1f, "the heroes stand over the minimap");
             Assert.Less(map.yMin - team.yMax, 24f, "just over it");
             Assert.LessOrEqual(feed.yMax, team.yMin + 1f, "the list stands over the heroes");
-            Assert.LessOrEqual(root.Q(EventFeed.LogName).layout.height, 110f, "the list is five lines tall");
-            Assert.LessOrEqual(root.Q("event-feed").layout.height, 180f, "and the next step under it at most four");
+            Assert.IsFalse(HudOverlapTest.Shown(root.Q(EventFeed.LogName)), "the log is closed until it is asked for");
+            Assert.LessOrEqual(root.Q("event-feed").layout.height, 105f, "one row of at most four lines and its buttons");
             Assert.LessOrEqual(feed.width, map.width + 8f, "no wider than the minimap");
             Assert.LessOrEqual(feed.xMax, map.xMax + 1f, "and over it");
-            var log = root.Q<ScrollView>(EventFeed.LogName);
-            float edge = log.contentViewport.worldBound.yMin;
-            foreach (var line in log.Query(className: "news--log").ToList())
-                Assert.IsFalse(line.worldBound.yMin < edge - 1f && line.worldBound.yMax > edge + 1f, "no line of the log is cut at its top edge");
             var bar = root.Q("build-buttons"); var shownButtons = bar.Children().Where(b => HudOverlapTest.Shown(b)).ToList();
             foreach (var b in shownButtons) Assert.LessOrEqual(b.worldBound.width, 118f, b.name + " is not stretched to fill the row");
             Assert.LessOrEqual(shownButtons.Last().worldBound.xMax, bar.worldBound.xMax + 1f, "and a full tab still fits");
@@ -613,7 +594,7 @@ namespace AgeOfVillages.View.Tests
             Assert.Less(t0.width * 4f, team.width, "five small squares in the row");
             Assert.IsTrue(HudOverlapTest.Shown(root.Q("roster-hp")), "each with its health");
             Assert.AreEqual("event-feed", root.Q(StreamHud.RowName).parent.name, "the next step stands under the list");
-            foreach (var gone in new[] { "announce", "wave-section", GuideHud.PanelName })
+            foreach (var gone in new[] { "wave-section", GuideHud.PanelName })
             {
                 var e = root.Q(gone);
                 Assert.IsTrue(e == null || !HudOverlapTest.Shown(e), gone + " is not on the core screen");

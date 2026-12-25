@@ -46,7 +46,8 @@ namespace AgeOfVillages.View.Tests
             yield return Shot("start");
             Assert.IsNotNull(Said("Destroy their Town Hall to win"));
 
-            // The next step stays under the list, with its button, however much news there is.
+            // The next step stays under the log, with its button, however much news there is.
+            EventFeed.Current.SetOpen(true);
             for (int i = 0; i < 40; i++) EventFeed.Post(NewsKind.Grey, i + ":test", "News number " + i + " that pushes the older lines up");
             for (int f = 0; f < 10; f++) yield return null;
             var row = root.Q("event-feed").Q(StreamHud.RowName);

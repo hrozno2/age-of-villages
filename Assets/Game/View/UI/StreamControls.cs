@@ -229,8 +229,14 @@ namespace AgeOfVillages.View
         {
             var m = runner.Match;
             if (m == null || (placement != null && placement.InputBlocked)) return;
-            SetTrail(runner, StreamOrders.SoldierBuildings(m.State, runner.HumanPlayer), LaneOfButton(l));
+            AllTo(runner, LaneOfButton(l));
             Soon();
+        }
+
+        /// <summary>Sends every soldier building's men down one trail.</summary>
+        public static void AllTo(MatchRunner r, int lane)
+        {
+            SetTrail(r, StreamOrders.SoldierBuildings(r.Match.State, r.HumanPlayer), lane);
         }
 
         void GroupTo(int l)

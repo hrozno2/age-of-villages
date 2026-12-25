@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using AgeOfVillages.Sim;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -5,8 +6,10 @@ using UnityEngine.UIElements;
 namespace AgeOfVillages.View
 {
     /// <summary>
-    /// The core game's next step (see <see cref="StreamStep"/>): the last row of the message list, always there with its
-    /// button, under all the news; with nothing left to do, how the match is won. Also the goal, said first. Hidden in every other match.
+    /// The core game's one row over the minimap: what matters most now, with one button in a fixed place. First the answer
+    /// to a press that could not be paid, then what goes wrong (the events <see cref="Voice"/> gives to the row, as long as
+    /// each is true), then the next useful step (<see cref="StreamStep"/>), else "All is well." Beside the button the one
+    /// that opens the log. Also the goal, said first. Hidden in every other match.
     /// </summary>
     public sealed class StreamHud : IHudPart
     {
@@ -14,8 +17,12 @@ namespace AgeOfVillages.View
         MatchRunner runner;
         VisualElement row;
         Label text;
-        Button button;
-        NextStep shown;
+        Button button, log;
+        System.Action act;
+        NextStep step;
+        MatchEvents events;
+        sealed class Trouble { public MatchEvent Event; public Saying How; public string Words, Press, Call; public System.Action Go, Defend; public bool Said; }
+        readonly List<Trouble> troubles = new List<Trouble>(); // oldest first
         Match boundTo;
         int shownTick;
 
@@ -26,11 +33,30 @@ namespace AgeOfVillages.View
             if (old != null) old.RemoveFromHierarchy();
             row = HudArt.Box("next-step hidden", root.Q("event-feed"), RowName);
             text = HudArt.Text("", "next-step__text", row, "next-step-text");
-            button = new Button(Do) { name = "next-step-do", focusable = false, text = "" };
-            button.ClearClassList();
-            button.AddToClassList("news__do");
-            row.Add(button);
+            var foot = HudArt.Box("next-step__foot", row);
+            log = Small(foot, "log-open", () => { EventFeed.Current.SetOpen(!EventFeed.Current.Open); ShowLog(); });
+            button = Small(foot, "next-step-do", () => { if (act != null) act(); });
             boundTo = null;
+            if (events != null) events.Raised -= OnEvent;
+            events = MatchEvents.Current;
+            if (events != null) events.Raised += OnEvent;
+        }
+
+        /// <summary>One of the core game's small buttons.</summary>
+        public static Button Small(VisualElement parent, string name, System.Action go)
+        {
+            var b = new Button(go) { name = name, focusable = false, text = "" };
+            b.ClearClassList();
+            b.AddToClassList("news__do");
+            parent.Add(b);
+            return b;
+        }
+
+        void OnEvent(MatchEvent e)
+        {
+            if (!Stream.On(runner.Match.State)) return;
+            var how = Voice.Of(e, runner.HumanPlayer);
+            if (how.Place == View.Place.Row || how.Defend && e.Side == runner.HumanPlayer) troubles.Add(new Trouble { Event = e, How = how, Words = Voice.Words(how, e), Press = Voice.Button(how, e, runner), Go = Voice.Do(how.Act, e, runner), Call = Voice.Defence(how, e, runner), Defend = () => StreamControls.AllTo(runner, e.Lane) });
         }
 
         public void Refresh()
@@ -41,28 +67,93 @@ namespace AgeOfVillages.View
             shownTick = m.State.Tick;
             if (boundTo != m)
             {
-                boundTo = m;
-                if (OwnGoal()) EventFeed.Post(NewsKind.Brass, "goal", Goal(m.State, runner.HumanPlayer), null, null, "icon-i-lead");
+                boundTo = m; troubles.Clear(); Voice.Reset();
+                if (OwnGoal()) MatchEvents.Current.Post(new MatchEvent { Kind = MatchEventKind.Goal, Side = runner.HumanPlayer, HeroDef = -1, Text = Goal(m.State, runner.HumanPlayer) });
             }
-            shown = StreamStep.For(m.State, m.Defs, runner.HumanPlayer);
-            bool none = shown.Kind == StepKind.None;
-            row.EnableInClassList("hidden", m.State.Winner != Winner.None || (none && !OwnGoal()));
-            string words = none ? "Burn their Town Hall to win." : shown.Text;
+            row.EnableInClassList("hidden", m.State.Winner != Winner.None);
+            Say(m);
+            ShowLog();
+        }
+
+        void ShowLog()
+        {
+            int n = EventFeed.Current.Unread;
+            string words = EventFeed.Current.Open ? "Close" : n > 0 ? "Log " + n : "Log";
+            if (log.text != words) log.text = words;
+        }
+
+        // What the row says now: the first of these that is true.
+        void Say(Match m)
+        {
+            var s = m.State; var d = m.Defs; int me = runner.HumanPlayer;
+            troubles.RemoveAll(t => !t.Event.Still());
+            bool hungry = s.Players[me].Food < 1000;
+            var trouble = Worst(s.Tick);
+            bool town = trouble != null && trouble.How.Defend; // then nothing but the defence
+            if (ResourceWarning.Urgent && !hungry && !town) Short();
+            else if (trouble != null)
+            {
+                bool there = (town || trouble.How.Act == Act.AllTo) && StreamOrders.SharedLane(s, StreamOrders.SoldierBuildings(s, me)) == trouble.Event.Lane;
+                if (trouble.Call != null && !there) Fill(trouble.Words, trouble.Call, trouble.Defend, trouble.How.Kind);
+                else Fill(trouble.Words, there && !town ? null : trouble.Press, trouble.Go, trouble.How.Kind);
+            }
+            else if (EventFeed.Current.Answer != null) Fill(EventFeed.Current.Answer, null, null, NewsKind.Grey);
+            else if (ResourceWarning.Urgent) Short();
+            else
+            {
+                step = StreamStep.For(s, d, me);
+                bool open = step.Kind != StepKind.Build || (Stream.Offered(s, d, step.Subject, me) && BuildBoard.HallTierFor(s, d, me, step.Subject) <= TownTech.HallTier(s, me));
+                if (step.Kind == StepKind.None || !open)
+                {
+                    if (BuildBoard.Open(s, d, me) != BoardChoice.None) Fill("A choice is waiting for you.", "Play Style", ShowBoard, NewsKind.Brass);
+                    else Fill("All is well.", null, null, NewsKind.Grey);
+                }
+                else Fill(step.Text, step.Saving && step.Kind != StepKind.Hall ? null : step.Button, Do, NewsKind.Brass); // nothing to press before it can be paid; the hall is put in line
+            }
+        }
+
+        static readonly System.Action ShowBoard = () => BuildBoardHud.SetOpen(true);
+
+        // The town first, then a trail tower, else the newest. What is neither waits until something may be said again.
+        Trouble Worst(int tick)
+        {
+            for (int i = troubles.Count - 1; i >= 0; i--) if (troubles[i].How.Defend) return troubles[i];
+            for (int i = troubles.Count - 1; i >= 0; i--)
+                if (troubles[i].Event.Kind == MatchEventKind.TowerHit || troubles[i].Event.Kind == MatchEventKind.TowerHeld) return troubles[i];
+            for (int i = troubles.Count - 1; i >= 0; i--)
+                if (troubles[i].Said || (troubles[i].Said = Voice.MaySpeak(tick))) return troubles[i];
+            return null;
+        }
+
+        void Short() { Fill(ResourceWarning.Text, ResourceWarning.FixText, ResourceWarning.Fix, NewsKind.Red); }
+
+        void Fill(string words, string press, System.Action go, NewsKind kind)
+        {
+            act = go;
             if (text.text != words) text.text = words;
-            if (!none && button.text != shown.Button) button.text = shown.Button;
-            button.EnableInClassList("hidden", none || (shown.Saving && shown.Kind != StepKind.Hall)); // nothing to press before it can be paid; the hall is put in line
+            bool on = !string.IsNullOrEmpty(press);
+            if (on && button.text != press) button.text = press;
+            button.EnableInClassList("hidden", !on);
+            row.EnableInClassList("next-step--red", kind == NewsKind.Red);
+            row.EnableInClassList("next-step--calm", kind == NewsKind.Grey);
+        }
+
+        /// <summary>Takes a building up to place.</summary>
+        public static void Place(int def)
+        {
+            var p = Object.FindAnyObjectByType<PlacementController>();
+            if (p != null && !p.InputBlocked) p.Begin(def);
         }
 
         void Do()
         {
             int me = runner.HumanPlayer;
-            var p = Object.FindAnyObjectByType<PlacementController>();
-            if (shown.Kind == StepKind.Build) { if (p != null) p.Begin(shown.Subject); }
-            else if (shown.Kind == StepKind.Buy) MarketBar.Trade(runner, p, Resource.Wood, true, shown.Subject);
-            else if (shown.Kind == StepKind.Staff) runner.Enqueue(new AutoWorkers { Player = me, BuildingId = shown.Subject });
-            else if (shown.Kind == StepKind.Level) runner.Enqueue(new BuyLevel { Player = me, BuildingId = shown.Subject });
-            else if (shown.Kind == StepKind.Hall) runner.Enqueue(new BuyHallTier { Player = me, Wait = true });
-            else if (shown.Kind == StepKind.All) runner.Enqueue(new SendAll { Player = me, Lane = shown.Subject });
+            if (step.Kind == StepKind.Build) Place(step.Subject);
+            else if (step.Kind == StepKind.Buy) MarketBar.Trade(runner, Object.FindAnyObjectByType<PlacementController>(), Resource.Wood, true, step.Subject);
+            else if (step.Kind == StepKind.Staff) runner.Enqueue(new AutoWorkers { Player = me, BuildingId = step.Subject });
+            else if (step.Kind == StepKind.Level) runner.Enqueue(new BuyLevel { Player = me, BuildingId = step.Subject });
+            else if (step.Kind == StepKind.Hall) runner.Enqueue(new BuyHallTier { Player = me, Wait = true });
+            else if (step.Kind == StepKind.All) runner.Enqueue(new SendAll { Player = me, Lane = step.Subject });
         }
 
         // A lesson and a campaign battle say their own goal.

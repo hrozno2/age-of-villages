@@ -20,7 +20,7 @@ namespace AgeOfVillages.View
         BoardPanel board;
         PlacementController placement;
         Match boundTo;
-        int shownTick = -1;
+        int shownTick = -1, pushed = -1, pushedAt, helpAt;
         int asked; // the building "Put to work" was pressed for, until the line has said who works there now
         string watched = "", saved = "";
         /// <summary>Whether a trail tower or the town was hit in the last 10 seconds (a building is flagged again every 8).</summary>
@@ -28,7 +28,7 @@ namespace AgeOfVillages.View
         static int attackedAt = -100;
 
         readonly AttackAlerts attacks = new AttackAlerts(), theirs = new AttackAlerts();
-        bool hallSaid;
+        bool hallSaid, helpSaid;
         static RtsCamera rig;
 
         public void Build(VisualElement root, MatchRunner runner)
@@ -59,9 +59,10 @@ namespace AgeOfVillages.View
             var s = m.State;
             if (s.Tick == shownTick && boundTo == m) return;
             shownTick = s.Tick;
-            if (boundTo != m) { boundTo = m; attacks.Scan(s, runner.HumanPlayer); hallSaid = false; attackedAt = -100; }
+            if (boundTo != m) { boundTo = m; attacks.Scan(s, runner.HumanPlayer); hallSaid = false; pushed = -1; helpAt = 0; attackedAt = -100; }
             if (s.Winner != Winner.None) return;
             Attacks(m);
+            if (Stream.On(s) && s.Tick >= helpAt) Help(m);
             if (!hallSaid) TheirHall(m);
             if (s.Tick % 5 != 0) return;
             Wants(m);
@@ -82,16 +83,37 @@ namespace AgeOfVillages.View
                 if (bd.laneTier > 0 || Sim.Placement.InZone(s, d, me, a.Origin)) attackedAt = s.Tick;
                 if (bd.laneTier > 0)
                 {
-                    if (a.Fell) continue; // that comes up large
+                    if (a.Fell || Stream.On(s)) continue; // that comes up large; the core game's towers are MatchEvents'
                     Building tower = null;
                     foreach (var b in s.Buildings) if (b.Id == a.BuildingId) tower = b;
                     string which = tower != null && bd.id != Sim.Placement.TownHallId && s.Map.Lanes.Length > 1 ? LaneColours.Name(s.Map, tower.Lane).ToLowerInvariant() + " tower" : bd.id == Sim.Placement.TownHallId ? "town hall" : "tower";
                     EventFeed.Post(NewsKind.Red, "hit:" + which, "Your " + which + " is under attack", "Look", () => Look(at), "icon-i-tower", 30f);
                 }
+                else if (a.Fell && Stream.On(s) && Gathering.IsCamp(d, a.Def))
+                {
+                    int until = s.Tick + 600, def = a.Def, id = a.BuildingId;
+                    MatchEvents.Current.Post(new MatchEvent
+                    {
+                        Kind = MatchEventKind.CampLost, Side = me, HeroDef = -1, Text = bd.name, Sub = Gathering.CampResource(d, def).ToString().ToLowerInvariant(), AskBuilding = def, At = at,
+                        Still = () => s.Tick < until && !s.Buildings.Exists(b => b.Owner == me && b.Def == def && b.Id > id),
+                    });
+                }
                 else if (a.Fell) EventFeed.Post(NewsKind.Red, "fell:" + a.BuildingId, "Your " + bd.name + " is gone", "Look", () => Look(at), "icon-i-alert");
                 else if (Sim.Placement.InZone(s, d, me, a.Origin)) EventFeed.Post(NewsKind.Red, "hit:town", "Your town is under attack", "Look", () => Look(at), "icon-i-alert", 30f);
                 else EventFeed.Post(NewsKind.Red, "hit:" + bd.id, "Your " + bd.name + " is under attack", "Look", () => Look(at), "icon-i-alert");
             }
+        }
+
+        // The core game: a trail of ours where theirs are far more than ours for three seconds on end.
+        void Help(Match m)
+        {
+            var s = m.State;
+            int now = Stream.Pushed(s, m.Defs, runner.HumanPlayer);
+            helpAt = s.Tick + 10;
+            if (now != pushed) { pushed = now; pushedAt = s.Tick; helpSaid = false; }
+            if (now < 0 || helpSaid || s.Tick - pushedAt < 30) return;
+            helpSaid = true;
+            MatchEvents.Current.Post(new MatchEvent { Kind = MatchEventKind.HelpNeeded, Side = runner.HumanPlayer, HeroDef = -1, Lane = now, Text = LaneColours.Name(s.Map, now), Still = () => pushed == now });
         }
 
         // The goal of the match, said once: the first hit on their Town Hall.
@@ -114,7 +136,8 @@ namespace AgeOfVillages.View
             var s = m.State; var d = m.Defs; int me = runner.HumanPlayer;
             var p = s.Players[me];
 
-            string t = ResourceWarning.Text;
+            bool core = Stream.On(s); // it says what is short in its one row (StreamHud)
+            string t = core ? "" : ResourceWarning.Text;
             if (t.Length > 0)
             {
                 bool hungry = p.Food < 1000;
@@ -127,7 +150,7 @@ namespace AgeOfVillages.View
                 string label = HeroPrompt.FixText;
                 EventFeed.Post(NewsKind.Brass, "prompt:" + HeroPrompt.Kind, HeroPrompt.Text, label.Length > 0 ? label : null, label.Length > 0 ? () => { if (HeroPrompt.Current != null) HeroPrompt.Current.OnFix(); } : (System.Action)null, "icon-i-alert", Nag);
             }
-            string hint = Stream.On(s) ? "" : CompareStrip.Hint; // the core game gives its advice in one place, the next step
+            string hint = core ? "" : CompareStrip.Hint; // the core game gives its advice in one place, the next step
             if (!string.IsNullOrEmpty(hint))
             {
                 bool feast = hint == EconSystem.FeastHint;

@@ -73,10 +73,9 @@ namespace AgeOfVillages.View
                 new Part(Instrument.Reed, 0.3f, 0.3f, TitleReed), new Part(Instrument.Drum, 0.6f, 0.2f, TitleDrum),
                 new Part(Instrument.Banjo, 0.3f, 0.2f, TitleBanjo), new Part(Instrument.Bell, 0.6f, 0.5f, "D4 . . . . . . ."),
             } },
-            // The duel at noon: three tolls, then nothing but the held breath, then one reed note swelling.
+            // The duel at noon: after the one bell (Sound.HighNoonBell) nothing but the held breath, then one reed note swelling.
             new Piece { Id = "highNoon", Bpm = 60, Bars = 3, Loop = false, Tail = 3f, Room = 1.1f, Parts = new[]
             {
-                new Part(Instrument.Bell, 1f, 0.6f, "D3 . . . D3 . . . | D3 . . . . . . . | . . . . . . . ."),
                 new Part(Instrument.Reed, 0.5f, 0.4f, ". . . . . . . . | . . . . . . . . | . . . . A3 - - -"),
                 new Part(Instrument.Drum, 0.45f, 0.3f, ". . . . . . . . | . . . . . . . . | . . o . . . o ."),
             } },

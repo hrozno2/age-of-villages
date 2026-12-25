@@ -206,6 +206,7 @@ namespace AgeOfVillages.View.Tests
             var shop = ShopSystem.BuildingOf(s, me);
             ShopSystem.Of(s, me).AutoStaffed = true; // direct test writes: the shop has opened once, and its people were sent away
             shop.HandSet = true; shop.Assigned = 0;
+            EventFeed.Current.SetOpen(true);
             VisualElement idle = null;
             for (int i = 0; i < 40 && idle == null; i++)
             {
@@ -215,6 +216,7 @@ namespace AgeOfVillages.View.Tests
             }
             Assert.IsNotNull(idle, "people without work and a shop that waits for them");
             CoreHudTest.Click(idle.Q<Button>(className: "news__do"));
+            EventFeed.Current.SetOpen(false);
             yield return SimWait.Ticks(runner, 5);
             Assert.Greater(shop.Workers, 1);
             Assert.AreEqual(1, Said(shop.Workers + " people now work in the Hero Shop"));
@@ -341,7 +343,7 @@ namespace AgeOfVillages.View.Tests
         }
 
         [UnityTest, Timeout(500000)]
-        public IEnumerator ATrailButtonSaysWhoGoesAndTheLastStepIsTheGoal()
+        public IEnumerator ATrailButtonSaysWhoGoesAndNoChoiceWaitsUnsaid()
         {
             yield return CoreHudTest.StartCoreGame();
             var runner = Object.FindAnyObjectByType<MatchRunner>();
@@ -401,8 +403,8 @@ namespace AgeOfVillages.View.Tests
             Assert.IsFalse(new GuideHud().Pushed(s, d, me, 8), "all go down the middle already");
             StreamBoard.SetOpen(false);
 
-            // Nothing left to do: the next step says how the match is won.
-            s.Tech.Players[me].HallTier = TownTech.MaxTier(d); // direct test writes: a grown town without gold, with wood and room for people and soldiers
+            // Nothing left to do but the choice this grown town has open: the row names it.
+            s.Tech.Players[me].HallTier = TownTech.MaxTier(d); // direct test writes: a grown town without gold, with wood for its Generator and room for people and soldiers
             p.Population = p.PopulationCap - 5;
             s.HouseRules.AllWait[me] = 600;
             foreach (var u in s.Units.Where(u => u.Owner == me && !u.IsHero).Skip(2)) u.Hp = 0;
@@ -411,10 +413,10 @@ namespace AgeOfVillages.View.Tests
             p.Gold = 0;
             Assert.AreEqual(StepKind.None, StreamStep.For(s, d, me).Kind, StreamStep.For(s, d, me).Text);
             var step = root.Q<Label>("next-step-text");
-            Assert.AreEqual("Burn their Town Hall to win.", step.text);
+            Assert.AreEqual("A choice is waiting for you.", step.text);
             Assert.IsTrue(HudOverlapTest.Shown(step));
             var press = root.Q<Button>("next-step-do");
-            Assert.IsFalse(HudOverlapTest.Shown(press), "nothing to press");
+            Assert.AreEqual("Play Style", press.text);
             yield return Shot(doc, "goal");
 
             // The next step's longest lines (StreamStep), each with its own button: the box keeps its height.

@@ -138,7 +138,7 @@ namespace AgeOfVillages.View.Tests
             Assert.IsFalse(Object.FindAnyObjectByType<BoardPanel>().Open, "no board");
             Assert.IsFalse(runner.Session.Hand, "no powers");
             for (int f = 0; f < 6; f++) yield return null;
-            // The next step stands under the one message list (new-player round, 24 Dec), not in a box under the score.
+            // The next step is the one row over the minimap.
             string step = hud.Root.Q<Label>("next-step-text").text;
             Assert.IsTrue(EventFeed.Current.Log, "the core game's list is a log");
             Assert.IsTrue(HudOverlapTest.Shown(hud.Root.Q("event-feed").Q(StreamHud.RowName)), "the next step is there from the start: " + step);
