@@ -496,6 +496,7 @@ namespace AgeOfVillages.View.Tests
                 if (bld.Id == st.Occupancy.BuildingAt(st.Map.TownHalls[runner.HumanPlayer])) bld.Hp = 100000000;
             runner.DebugFastForward(lane.highNoonStartTicks - 3 - runner.Match.State.Tick);
             Assert.AreEqual(Winner.None, runner.Match.State.Winner, "the match is still on at High noon");
+            CineData.File.settings.cardGapSeconds = 0f; // else it waits up to two minutes for the last kill's card
             yield return null;
             // Even with scenes allowed to start by themselves, High noon cuts to nothing: it offers a card.
             CineSettings.ForceAuto = true;
