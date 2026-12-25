@@ -9,6 +9,9 @@
 .tb-gap { flex-grow: 1; }
 .wood-panel .tb-button { margin: 0 0 0 8px; padding: 0 16px; height: 34px; font-size: 16px; white-space: nowrap; flex-shrink: 0; }
 
+.wood-panel .tb-close { padding: 0 44px 0 16px; }
+.tb-close__key { position: absolute; right: 12px; top: 6px; margin: 0; }
+
 /* ---------- The notice: a tower's kind is to be chosen ---------- */
 .tb-notice { flex-direction: row; align-items: center; flex-shrink: 0; margin: 4px 0 8px 0; padding: 9px 14px; background-color: #5A3A17; border-width: 1px; border-color: #F3D891; border-radius: 3px; }
 .tb-notice__round { width: 42px; height: 42px; margin: 0 8px 0 0; align-items: center; justify-content: center; background-color: #24160C; border-width: 2px; border-color: #D9AD52; border-radius: 21px; }
