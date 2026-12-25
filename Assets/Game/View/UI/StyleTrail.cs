@@ -68,9 +68,9 @@ namespace AgeOfVillages.View
 
             // The land: a pale sky, the sun, two rows of mesas and the sand in three long dunes.
             Shape(p, Sky, V(0, 0), V(w, 0), V(w, 80), V(0, 80));
-            Dot(p, V(w * 0.71f, 48), 22, Sun);
-            Mesa(p, Far, w * 0.50f, 74, 150, 26); Mesa(p, Far, w * 0.82f, 74, 210, 34); Mesa(p, Far, w * 0.05f, 74, 170, 22);
-            Mesa(p, Near, w * 0.62f, 76, 74, 32); Mesa(p, Near, w * 0.93f, 76, 96, 24);
+            Dot(p, V(w * 0.76f, 46), 22, Sun);
+            Mesa(p, Far, w * 0.61f, 74, 150, 26); Mesa(p, Far, w * 0.85f, 74, 210, 34);
+            Mesa(p, Near, w * 0.68f, 76, 74, 32); Mesa(p, Near, w * 0.95f, 76, 90, 22);
             Hill(p, Sand, w, h, 72, 5); Hill(p, Dune, w, h, h * 0.52f, 15); Hill(p, Low, w, h, h * 0.84f, -13);
 
             float grown = Grown;

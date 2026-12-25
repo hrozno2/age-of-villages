@@ -83,11 +83,12 @@ namespace AgeOfVillages.View
                 string id = job.Group[i].TrimStart('!', '#');
                 var one = job.Group[i][0] == '#' ? PlaceholderModels.Building(id, job.Owner) : PlaceholderModels.Unit(id, job.Group[i][0] == '!' ? 1 - job.Owner : job.Owner);
                 one.transform.SetParent(all.transform, false);
-                one.transform.localRotation = Quaternion.Euler(0f, -32f, 0f);
+                one.transform.localRotation = Quaternion.Euler(0f, job.Group[i][0] == '#' ? 148f : -32f, 0f); // a building's front looks the other way
+                foreach (Transform child in one.transform) if (child.name == "Marker") child.gameObject.SetActive(false); // the side's ring on the ground
                 var size = Bounds(one).size;
-                x += size.x * 0.46f; // they stand close, a shoulder before the next
+                x += size.x * 0.38f; // they stand close, a shoulder before the next
                 one.transform.localPosition = new Vector3(x, 0f, i == 1 ? size.z * 0.5f : 0f);
-                x += size.x * 0.46f;
+                x += size.x * 0.38f;
             }
             return all;
         }
@@ -189,7 +190,7 @@ namespace AgeOfVillages.View
                 if (job.Group != null)
                 {
                     look = whole.center;
-                    away = whole.extents.z + 1.06f * Mathf.Max(whole.extents.y, whole.extents.x * job.Height / job.Width) / Mathf.Tan(Fov * 0.5f * Mathf.Deg2Rad);
+                    away = whole.extents.z * 0.5f + 1.04f * Mathf.Max(whole.extents.y, whole.extents.x * job.Height / job.Width) / Mathf.Tan(Fov * 0.5f * Mathf.Deg2Rad);
                 }
                 var camGo = new GameObject("Portrait camera");
                 camGo.transform.SetParent(stage.transform, false);
