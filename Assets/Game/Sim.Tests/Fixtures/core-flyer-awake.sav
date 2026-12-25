@@ -1,0 +1,2959 @@
+version=2
+layout=Splitwater
+seed=3
+teamSize=5
+human=0
+houseRules=stream
+tick=8812
+checksum=12796938707070671322
+winner=None
+snapshot=1
+defs=019c1e7c85dac795
+botPlaysHuman=1
+state {
+ Bargains {
+  BeastId=[]
+  BeastWait=[]
+  CallWait=[]
+  Called=[]
+  Extra=[]
+  Offer=[]
+  PageTicks=[]
+  Plays=[]
+  Pools [table At Owner TicksLeft
+  ]
+  SignWait=[]
+  Signed [table Bargain Hero Owner Tick
+  ]
+  WaterWait=[]
+ }
+ Boost {
+  WavePercent=~
+ }
+ Builders [
+  {
+   HandCarry=0
+   HandKind=None
+   HandPoint=0
+   HandTimer=0
+   Owner=0
+   Path=[17,4 16,4 15,4 14,4]
+   PathBuildingId=1735
+   PathIndex=4
+   PathVersion=201
+   Pos=14500,4500
+   Queue [table BuildingId Def Origin
+    1735 b:gunworks 12,4
+    1862 b:house 6,7
+    1936 b:house 17,7
+   ]
+  }
+  {
+   HandCarry=0
+   HandKind=None
+   HandPoint=0
+   HandTimer=0
+   Owner=1
+   Path=[114,124 113,124 112,124 111,124 111,123]
+   PathBuildingId=1799
+   PathIndex=5
+   PathVersion=201
+   Pos=111500,123500
+   Queue [table BuildingId Def Origin
+    1799 b:conjurer 110,121
+    1829 b:house 108,117
+    1955 b:house 109,119
+   ]
+  }
+ ]
+ Buildings [table Assigned BuildProgress BurnRemainder Complete Cooldown Def HandSet Hp Id Lane Opened Origin OutputRemainder Owner PaidGold PaidWood Powered Priority RampShots RampUnit Workers
+  0 0 0 1 0 b:townhall 0 24000 1 0 0 12,12 0 0 0 0 1 0 0 0 0
+  0 0 0 1 0 b:townhall 0 24000 2 0 0 113,113 0 1 0 0 1 0 0 0 0
+  0 1 0 1 0 b:outertower 0 4798 3 0 0 16,70 0 0 0 0 1 0 0 0 0
+  0 1 0 1 0 b:innertower 0 7000 4 0 0 16,28 0 0 0 0 1 0 0 0 0
+  0 1 0 1 0 b:outertower 0 2240 5 1 0 41,48 0 0 0 0 1 0 12 0 0
+  0 1 0 1 0 b:innertower 0 7000 6 1 0 20,27 0 0 0 0 1 0 0 0 0
+  0 1 0 1 0 b:outertower 0 4158 7 2 0 70,16 0 0 0 0 1 0 8 0 0
+  0 1 0 1 0 b:innertower 0 7000 8 2 0 28,16 0 0 0 0 1 0 5 0 0
+  0 1 0 1 0 b:outertower 0 5000 11 1 0 85,78 0 1 0 0 1 0 2 0 0
+  0 1 0 1 0 b:innertower 0 7000 12 1 0 106,99 0 1 0 0 1 0 0 0 0
+  0 1 0 1 0 b:outertower 0 5000 13 2 0 110,56 0 1 0 0 1 0 1 0 0
+  0 1 0 1 0 b:innertower 0 7000 14 2 0 110,98 0 1 0 0 1 0 0 0 0
+  4 120 0 1 0 b:homestead 0 350 25 0 1 121,109 0 1 0 50 1 0 0 0 4
+  4 120 0 1 0 b:homestead 0 350 26 0 1 5,17 0 0 0 50 1 0 0 0 4
+  3 1 0 1 0 b:heroshop 0 1500 27 0 1 8,12 0 0 0 0 1 0 0 0 3
+  3 1 0 1 0 b:heroshop 0 1500 28 0 1 118,114 0 1 0 0 1 0 0 0 3
+  4 120 0 1 0 b:lumbercamp 0 400 29 0 1 114,116 0 1 0 50 1 0 0 0 4
+  4 120 0 1 0 b:lumbercamp 0 400 30 0 1 12,10 0 0 0 50 1 0 0 0 4
+  1 150 0 1 0 b:sheriff 0 780 31 0 1 116,114 0 1 0 0 1 0 0 0 1
+  1 150 0 1 0 b:sheriff 0 780 32 0 1 10,12 0 0 0 0 1 0 0 0 1
+  0 100 0 1 0 b:house 0 400 33 0 0 116,112 0 1 0 40 1 0 0 0 0
+  0 100 0 1 0 b:house 0 400 34 0 0 10,14 0 0 0 40 1 0 0 0 0
+  1 150 0 1 0 b:range 0 650 35 0 1 112,116 0 1 80 100 1 0 0 0 1
+  1 150 0 1 0 b:range 0 650 36 0 1 14,10 0 0 80 100 1 0 0 0 1
+  0 100 0 1 0 b:house 0 400 39 0 0 117,116 0 1 0 40 1 0 0 0 0
+  0 100 0 1 0 b:house 0 400 40 0 0 9,10 0 0 0 40 1 0 0 0 0
+  2 150 0 1 0 b:saloon 0 400 87 0 1 118,112 0 1 60 80 1 0 0 0 2
+  2 150 0 1 0 b:saloon 0 400 88 0 1 8,14 0 0 60 80 1 0 0 0 2
+  1 120 0 1 0 b:market 0 450 115 0 1 117,110 0 1 0 120 1 0 0 0 1
+  1 120 0 1 0 b:market 0 450 116 0 1 9,16 0 0 0 120 1 0 0 0 1
+  0 100 0 1 0 b:house 0 400 127 0 0 120,113 0 1 0 40 1 0 0 0 0
+  0 100 0 1 0 b:house 0 400 128 0 0 6,13 0 0 0 40 1 0 0 0 0
+  1 150 0 1 0 b:sheriff 0 780 142 0 1 120,115 0 1 90 150 1 0 0 0 1
+  1 150 0 1 0 b:sheriff 0 780 143 0 1 6,11 0 0 90 150 1 0 0 0 1
+  4 150 0 1 0 b:mine 0 143 158 0 1 106,110 0 1 0 80 1 0 0 0 4
+  4 150 0 1 0 b:mine 0 500 159 0 1 20,16 0 0 0 80 1 0 0 0 4
+  2 150 0 1 0 b:smithy 0 500 172 0 1 113,118 0 1 80 100 1 0 0 0 2
+  2 150 0 1 0 b:smithy 0 500 173 0 1 13,8 0 0 80 100 1 0 0 0 2
+  0 100 0 1 0 b:house 0 400 186 0 0 120,111 0 1 0 40 1 0 0 0 0
+  0 100 0 1 0 b:house 0 400 187 0 0 6,15 0 0 0 40 1 0 0 0 0
+  2 180 0 1 0 b:stable 0 715 222 0 1 115,118 0 1 100 120 1 0 0 0 2
+  2 180 0 1 0 b:stable 0 715 223 0 1 10,8 0 0 100 120 1 0 0 0 2
+  2 200 0 1 0 b:generator 0 450 245 0 1 110,117 0 1 200 150 1 0 0 0 2
+  2 200 0 1 0 b:teslaworkshop 0 585 264 0 1 111,119 0 1 180 120 1 0 0 0 2
+  0 100 0 1 0 b:house 0 400 275 0 0 119,117 0 1 0 40 1 0 0 0 0
+  2 200 0 1 0 b:generator 0 450 276 0 1 16,9 0 0 200 150 1 0 0 0 2
+  2 200 0 1 0 b:teslaworkshop 0 585 334 0 1 15,7 0 0 180 120 1 0 0 0 2
+  0 100 0 1 0 b:house 0 400 335 0 0 7,9 0 0 0 40 1 0 0 0 0
+  1 150 0 1 0 b:powderhouse 0 450 342 0 1 108,115 0 1 130 60 1 0 0 0 1
+  1 150 0 1 0 b:powderhouse 0 450 361 0 1 18,11 0 0 130 60 1 0 0 0 1
+  0 100 0 1 0 b:house 0 400 373 0 0 121,117 0 1 0 40 1 0 0 0 0
+  0 100 0 1 0 b:house 0 400 374 0 0 5,9 0 0 0 40 1 0 0 0 0
+  0 100 0 1 0 b:house 0 400 461 0 0 122,114 0 1 0 40 1 0 0 0 0
+  0 100 0 1 0 b:house 0 400 462 0 0 115,108 0 1 0 40 1 0 0 0 0
+  4 150 0 1 0 b:mine 0 500 470 0 1 6,40 0 0 0 80 1 0 0 0 4
+  4 120 0 1 0 b:lumbercamp 0 182 514 0 1 106,116 0 1 0 50 1 0 0 0 4
+  0 120 0 1 0 b:depot 0 450 515 0 0 8,40 0 0 40 100 1 0 0 0 0
+  4 150 0 1 0 b:mine 0 500 538 0 1 60,17 0 0 0 80 1 0 0 0 4
+  4 120 0 1 0 b:homestead 0 350 554 0 1 103,95 0 1 0 50 1 0 0 0 4
+  0 100 0 1 0 b:house 0 400 566 0 0 4,12 0 0 0 40 1 0 0 0 0
+  0 100 0 1 0 b:house 0 400 571 0 0 11,18 0 0 0 40 1 0 0 0 0
+  4 120 0 1 0 b:lumbercamp 0 400 603 0 1 102,122 0 1 0 50 1 0 0 0 4
+  0 100 0 1 0 b:house 0 400 621 0 0 114,120 0 1 0 40 1 0 0 0 0
+  0 100 0 1 0 b:house 0 400 636 0 0 12,6 0 0 0 40 1 0 0 0 0
+  0 100 0 1 0 b:house 0 400 642 0 0 117,108 0 1 0 40 1 0 0 0 0
+  0 100 0 1 0 b:house 0 400 649 0 0 116,120 0 1 0 40 1 0 0 0 0
+  1 150 0 1 0 b:range 0 650 670 0 1 106,114 0 1 120 150 1 0 0 0 1
+  1 150 0 1 0 b:hawkhouse 0 780 690 0 1 118,119 0 1 80 80 1 0 0 0 1
+  0 100 0 1 0 b:house 0 400 719 0 0 114,106 0 1 0 40 1 0 0 0 0
+  0 120 0 1 0 b:depot 0 450 747 0 0 62,17 0 0 40 100 1 0 0 0 0
+  0 100 0 1 0 b:house 0 400 784 0 0 112,121 0 1 0 40 1 0 0 0 0
+  1 150 0 1 0 b:range 0 650 845 0 1 20,12 0 0 120 150 1 0 0 0 1
+  0 100 0 1 0 b:house 0 400 848 0 0 9,18 0 0 0 40 1 0 0 0 0
+  0 100 0 1 0 b:house 0 400 857 0 0 116,106 0 1 0 40 1 0 0 0 0
+  0 100 0 1 0 b:house 0 400 858 0 0 10,6 0 0 0 40 1 0 0 0 0
+  0 100 0 1 0 b:watchtower 0 1000 903 0 0 110,116 0 1 120 60 1 0 0 0 0
+  0 100 0 1 0 b:house 0 400 931 0 0 8,7 0 0 0 40 1 0 0 0 0
+  1 150 0 1 0 b:bathhouse 0 500 968 0 1 114,122 0 1 90 80 1 0 0 0 1
+  0 100 0 1 0 b:house 0 400 981 0 0 12,20 0 0 0 40 1 0 0 0 0
+  4 120 0 1 0 b:homestead 0 350 1113 0 1 23,31 0 0 0 50 1 0 0 0 4
+  4 120 0 1 0 b:homestead 0 350 1165 0 1 41,6 0 0 0 50 1 0 0 0 4
+  4 150 0 1 0 b:mine 0 500 1231 0 1 120,86 0 1 0 80 1 0 0 0 4
+  0 120 0 1 0 b:depot 0 450 1238 0 0 43,6 0 0 40 100 1 0 0 0 0
+  4 120 0 1 0 b:lumbercamp 0 400 1259 0 1 44,4 0 0 0 50 1 0 0 0 4
+  4 120 0 1 0 b:lumbercamp 0 400 1295 0 1 6,38 0 0 0 50 1 0 0 0 4
+  0 30 0 1 0 b:gate 0 1200 1304 0 0 12,34 0 0 0 0 1 0 0 0 0
+  0 30 0 1 0 b:gate 0 1200 1307 0 0 33,32 0 0 0 0 1 0 0 0 0
+  0 30 0 1 0 b:gate 0 1200 1310 0 0 34,12 0 0 0 0 1 0 0 0 0
+  0 30 0 1 0 b:gate 0 1200 1311 0 0 7,34 0 0 0 0 1 0 0 0 0
+  0 30 0 1 0 b:gate 0 1200 1315 0 0 34,7 0 0 0 0 1 0 0 0 0
+  0 30 0 1 0 b:gate 0 1200 1317 0 0 34,6 0 0 0 0 1 0 0 0 0
+  0 30 0 1 0 b:gate 0 1200 1321 0 0 34,8 0 0 0 0 1 0 0 0 0
+  0 30 0 1 0 b:gate 0 1200 1328 0 0 34,11 0 0 0 0 1 0 0 0 0
+  0 30 0 1 0 b:gate 0 1200 1330 0 0 34,13 0 0 0 0 1 0 0 0 0
+  0 30 0 1 0 b:gate 0 1200 1334 0 0 34,31 0 0 0 0 1 0 0 0 0
+  0 30 0 1 0 b:gate 0 1200 1336 0 0 32,33 0 0 0 0 1 0 0 0 0
+  0 30 0 1 0 b:gate 0 1200 1339 0 0 6,34 0 0 0 0 1 0 0 0 0
+  0 30 0 1 0 b:gate 0 1200 1346 0 0 8,34 0 0 0 0 1 0 0 0 0
+  0 120 0 1 0 b:depot 0 450 1347 0 0 118,86 0 1 40 100 1 0 0 0 0
+  0 30 0 1 0 b:gate 0 1200 1351 0 0 11,34 0 0 0 0 1 0 0 0 0
+  0 30 0 1 0 b:gate 0 1200 1352 0 0 13,34 0 0 0 0 1 0 0 0 0
+  0 12 0 1 0 b:wall 0 1200 1356 0 0 34,5 0 0 0 0 1 0 0 0 0
+  0 12 0 1 0 b:wall 0 1200 1357 0 0 34,9 0 0 0 0 1 0 0 0 0
+  0 12 0 1 0 b:wall 0 1200 1358 0 0 34,10 0 0 0 0 1 0 0 0 0
+  0 12 0 1 0 b:wall 0 1200 1364 0 0 34,14 0 0 0 0 1 0 0 0 0
+  0 12 0 1 0 b:wall 0 1200 1367 0 0 34,30 0 0 0 0 1 0 0 0 0
+  0 12 0 1 0 b:wall 0 1200 1372 0 0 35,30 0 0 0 0 1 0 0 0 0
+  0 12 0 1 0 b:wall 0 1200 1375 0 0 5,34 0 0 0 0 1 0 0 0 0
+  0 12 0 1 0 b:wall 0 1200 1380 0 0 9,34 0 0 0 0 1 0 0 0 0
+  0 12 0 1 0 b:wall 0 1200 1383 0 0 10,34 0 0 0 0 1 0 0 0 0
+  0 12 0 1 0 b:wall 0 1200 1390 0 0 14,34 0 0 0 0 1 0 0 0 0
+  0 12 0 1 0 b:wall 0 1200 1391 0 0 31,34 0 0 0 0 1 0 0 0 0
+  0 12 0 1 0 b:wall 0 1200 1394 0 0 34,4 0 0 0 0 1 0 0 0 0
+  0 100 0 1 0 b:house 0 400 1397 0 0 120,119 0 1 0 40 1 0 0 0 0
+  0 100 0 1 0 b:house 0 400 1398 0 0 14,5 0 0 0 40 1 0 0 0 0
+  0 12 0 1 0 b:wall 0 1200 1402 0 0 34,15 0 0 0 0 1 0 0 0 0
+  0 100 0 1 0 b:house 0 400 1404 0 0 122,112 0 1 0 40 1 0 0 0 0
+  0 100 0 1 0 b:house 0 400 1405 0 0 20,10 0 0 0 40 1 0 0 0 0
+  0 12 0 1 0 b:wall 0 1200 1407 0 0 36,30 0 0 0 0 1 0 0 0 0
+  0 100 0 1 0 b:house 0 400 1412 0 0 105,112 0 1 0 40 1 0 0 0 0
+  0 12 0 1 0 b:wall 0 1200 1413 0 0 4,34 0 0 0 0 1 0 0 0 0
+  0 12 0 1 0 b:wall 0 1200 1416 0 0 15,34 0 0 0 0 1 0 0 0 0
+  0 12 0 1 0 b:wall 0 1200 1422 0 0 30,34 0 0 0 0 1 0 0 0 0
+  0 12 0 1 0 b:wall 0 1200 1425 0 0 34,3 0 0 0 0 1 0 0 0 0
+  0 12 0 1 0 b:wall 0 1200 1432 0 0 34,16 0 0 0 0 1 0 0 0 0
+  0 12 0 1 0 b:wall 0 1200 1433 0 0 37,28 0 0 0 0 1 0 0 0 0
+  0 12 0 1 0 b:wall 0 1200 1436 0 0 37,29 0 0 0 0 1 0 0 0 0
+  0 12 0 1 0 b:wall 0 1200 1442 0 0 3,34 0 0 0 0 1 0 0 0 0
+  0 12 0 1 0 b:wall 0 1200 1445 0 0 16,34 0 0 0 0 1 0 0 0 0
+  0 12 0 1 0 b:wall 0 1200 1449 0 0 29,34 0 0 0 0 1 0 0 0 0
+  0 12 0 1 0 b:wall 0 1200 1452 0 0 34,2 0 0 0 0 1 0 0 0 0
+  0 12 0 1 0 b:wall 0 1200 1456 0 0 34,17 0 0 0 0 1 0 0 0 0
+  0 12 0 1 0 b:wall 0 1200 1459 0 0 37,27 0 0 0 0 1 0 0 0 0
+  0 12 0 1 0 b:wall 0 1200 1464 0 0 2,34 0 0 0 0 1 0 0 0 0
+  0 12 0 1 0 b:wall 0 1200 1467 0 0 17,34 0 0 0 0 1 0 0 0 0
+  0 12 0 1 0 b:wall 0 1200 1472 0 0 28,34 0 0 0 0 1 0 0 0 0
+  0 12 0 1 0 b:wall 0 1200 1474 0 0 34,1 0 0 0 0 1 0 0 0 0
+  0 12 0 1 0 b:wall 0 1200 1478 0 0 34,18 0 0 0 0 1 0 0 0 0
+  0 12 0 1 0 b:wall 0 1200 1483 0 0 37,26 0 0 0 0 1 0 0 0 0
+  0 12 0 1 0 b:wall 0 1200 1486 0 0 1,34 0 0 0 0 1 0 0 0 0
+  0 12 0 1 0 b:wall 0 1200 1490 0 0 18,34 0 0 0 0 1 0 0 0 0
+  0 12 0 1 0 b:wall 0 1200 1494 0 0 27,34 0 0 0 0 1 0 0 0 0
+  0 12 0 1 0 b:wall 0 1200 1500 0 0 34,0 0 0 0 0 1 0 0 0 0
+  0 12 0 1 0 b:wall 0 1200 1501 0 0 34,19 0 0 0 0 1 0 0 0 0
+  0 12 0 1 0 b:wall 0 1200 1507 0 0 37,25 0 0 0 0 1 0 0 0 0
+  0 12 0 1 0 b:wall 0 1200 1510 0 0 0,34 0 0 0 0 1 0 0 0 0
+  0 12 0 1 0 b:wall 0 1200 1513 0 0 19,34 0 0 0 0 1 0 0 0 0
+  0 12 0 1 0 b:wall 0 1200 1520 0 0 26,35 0 0 0 0 1 0 0 0 0
+  0 12 0 1 0 b:wall 0 1200 1523 0 0 34,20 0 0 0 0 1 0 0 0 0
+  0 12 0 1 0 b:wall 0 1200 1527 0 0 34,24 0 0 0 0 1 0 0 0 0
+  0 12 0 1 0 b:wall 0 1200 1531 0 0 35,24 0 0 0 0 1 0 0 0 0
+  0 100 0 1 0 b:house 0 400 1537 0 0 10,20 0 0 0 40 1 0 0 0 0
+  0 12 0 1 0 b:wall 0 1200 1538 0 0 36,24 0 0 0 0 1 0 0 0 0
+  0 12 0 1 0 b:wall 0 1200 1539 0 0 20,34 0 0 0 0 1 0 0 0 0
+  0 12 0 1 0 b:wall 0 1200 1545 0 0 25,35 0 0 0 0 1 0 0 0 0
+  0 12 0 1 0 b:wall 0 1200 1548 0 0 34,21 0 0 0 0 1 0 0 0 0
+  0 12 0 1 0 b:wall 0 1200 1551 0 0 34,23 0 0 0 0 1 0 0 0 0
+  0 12 0 1 0 b:wall 0 1200 1556 0 0 21,34 0 0 0 0 1 0 0 0 0
+  0 12 0 1 0 b:wall 0 1200 1560 0 0 24,35 0 0 0 0 1 0 0 0 0
+  0 12 0 1 0 b:wall 0 1200 1564 0 0 34,22 0 0 0 0 1 0 0 0 0
+  0 12 0 1 0 b:wall 0 1200 1567 0 0 22,35 0 0 0 0 1 0 0 0 0
+  0 12 0 1 0 b:wall 0 1200 1574 0 0 23,35 0 0 0 0 1 0 0 0 0
+  2 200 0 1 0 b:wagonworks 0 1040 1606 0 1 16,5 0 0 180 160 1 0 0 0 2
+  0 120 0 1 0 b:depot 0 450 1654 0 0 107,122 0 1 40 100 1 0 0 0 0
+  0 100 0 1 0 b:watchtower 0 1000 1660 0 0 17,11 0 0 120 60 1 0 0 0 0
+  0 16 0 0 0 b:gunworks 0 58 1735 0 0 12,4 0 0 200 170 0 0 0 0 0
+  4 120 0 1 0 b:homestead 0 350 1747 0 1 85,120 0 1 0 50 1 0 0 0 4
+  1 180 0 1 0 b:monastery 0 800 1785 0 1 118,121 0 1 140 120 1 0 0 0 1
+  0 14 0 0 0 b:conjurer 0 56 1799 0 0 110,121 0 1 120 100 0 0 0 0 0
+  0 0 0 0 0 b:house 0 1 1829 0 0 108,117 0 1 0 40 0 0 0 0 0
+  0 0 0 0 0 b:house 0 1 1862 0 0 6,7 0 0 0 40 0 0 0 0 0
+  0 0 0 0 0 b:house 0 1 1936 0 0 17,7 0 0 0 40 0 0 0 0 0
+  0 0 0 0 0 b:house 0 1 1955 0 0 109,119 0 1 0 40 0 0 0 0 0
+ ]
+ Demolish {
+  Ends=[]
+  Gold=[]
+  Ids=[]
+  Wood=[]
+ }
+ Econ {
+  Heroes [table InZone ProvisionCooldown ProvisionTicks
+   1 0 0
+   0 0 0
+   0 0 0
+   0 0 0
+   0 0 0
+   1 0 0
+   0 0 0
+   0 0 0
+   0 0 0
+   0 0 0
+  ]
+  PointBank=[250000 0 200000 325000 0 232700 293475 0 286400 400000 0 400000 400000 250000 0 200000 325000 0 231400 325000 0 320000 400000 0 400000 400000]
+  RepairIds=[5]
+  RepairReady=[9420]
+  Sides [table Bounties BountyCooldown BountyTicks DiscountOn DiscountTicks FeastCooldown FeastTicks Feasts HireCooldown HireTicks Hires Provisioned Provisions Repairs Step
+   0 0 0 0 0 0 0 0 0 0 0 0 0 1 0
+   0 0 0 0 0 0 0 0 0 0 0 0 0 3 0
+  ]
+ }
+ Faction {
+  Bounty=[]
+  Charge=[]
+  Haste=[]
+  Of=[]
+  Scrap=[]
+  Scrip=[]
+  ScripTimer=[]
+  WallPaid=[]
+ }
+ Fort {
+  AlertIds=[]
+  AlertNext=[]
+  Dropped=0
+  Events [table BuildingId Kind Level Player Tick X Y
+   0 WallBought 1 0 7200 0 0
+   0 WallUp 1 0 7752 0 0
+  ]
+  Fortified=[]
+  Sides [
+   {
+    EscortHits=0
+    EscortRemainder=0
+    Escorts=0
+    Fortifies=0
+    Gaps=0
+    Gate=[1*15 0*55]
+    JobTicks=0
+    Level=1
+    Lost=0
+    NextGate=[]
+    NextRaise=0
+    NextRing=[]
+    NextTier=0
+    Pending=0
+    Raise=70
+    RaiseTimer=8
+    Ring=[12,34 33,32 34,12 7,34 34,7 34,6 34,8 34,11 34,13 34,31 32,33 6,34 8,34 11,34 13,34 34,5 34,9 34,10 34,14 34,30 35,30 5,34 9,34 10,34 14,34 31,34 34,4 34,15 36,30 4,34 15,34 30,34 34,3 34,16 37,28 37,29 3,34 16,34 29,34 34,2 34,17 37,27 2,34 17,34 28,34 34,1 34,18 37,26 1,34 18,34 27,34 34,0 34,19 37,25 0,34 19,34 26,35 34,20 34,24 35,24 36,24 20,34 25,35 34,21 34,23 21,34 24,35 34,22 22,35 23,35]
+    RingTier=3
+    Sections=70
+   }
+   {
+    EscortHits=0
+    EscortRemainder=0
+    Escorts=0
+    Fortifies=0
+    Gaps=0
+    Gate=[]
+    JobTicks=0
+    Level=0
+    Lost=0
+    NextGate=[]
+    NextRaise=0
+    NextRing=[]
+    NextTier=0
+    Pending=0
+    Raise=0
+    RaiseTimer=0
+    Ring=[]
+    RingTier=0
+    Sections=0
+   }
+  ]
+ }
+ Frontier {
+  Dropped=0
+  Events [table A B Kind Lane Player Tick
+   361 70 WellUsed 4 0 3320
+   342 70 WellUsed 6 1 3482
+   342 70 WellUsed 7 1 3732
+   361 70 WellUsed 3 0 3811
+   361 70 WellUsed 1 0 4095
+   342 70 WellUsed 9 1 4290
+   361 70 WellUsed 1 0 4564
+   342 70 WellUsed 6 1 4776
+   361 70 WellUsed 3 0 5064
+   342 70 WellUsed 7 1 5311
+   361 70 WellUsed 2 0 5345
+   342 70 WellUsed 6 1 5694
+   342 70 WellUsed 9 1 6058
+   361 70 WellUsed 1 0 6092
+   361 70 WellUsed 1 0 6547
+   342 70 WellUsed 6 1 6643
+   361 70 WellUsed 2 0 6852
+   342 70 WellUsed 9 1 6990
+   361 70 WellUsed 1 0 7102
+   361 70 WellUsed 2 0 7378
+   342 70 WellUsed 9 1 7504
+   361 70 WellUsed 3 0 7754
+   361 70 WellUsed 1 0 8014
+   342 70 WellUsed 8 1 8219
+   361 70 WellUsed 3 0 8281
+   342 70 WellUsed 6 1 8472
+   361 70 WellUsed 2 0 8533
+  ]
+  Freight {
+   Cooldown=[]
+   From=0
+   Front=0
+   Hit=[]
+   Lane=0
+   NextLane=0
+   NextRun=0
+   NextThrower=-1
+   On=0
+   Phase=Idle
+   Runs=0
+   Thrower=-1
+   Throws=[]
+  }
+  Storm {
+   Brigade=[]
+   Charge=[]
+   FireX=[]
+   FireY=[]
+   RodStrikes=0
+   Spent=[]
+  }
+  Wells {
+   Heroes [table Bottle DamagePercent DamageTicks Drunk LastHp MountPercent MountTicks SeekTicks Used
+    0 0 0 0 2100 0 0 28 0
+    0 12 0 0 1270 0 0 0 6
+    0 12 172 0 1716 0 0 0 4
+    0 12 0 0 1382 0 0 0 4
+    0 12 0 0 1396 0 0 0 1
+    0 0 0 0 2140 0 0 89 0
+    0 12 111 0 1937 0 0 0 5
+    0 12 0 0 1753 0 0 0 2
+    0 12 0 0 1258 0 0 0 1
+    0 12 0 0 1307 0 0 0 4
+   ]
+   Live=1
+  }
+  Wheel {
+   Bans=[]
+   CalmFrom=0
+   CalmUntil=0
+   EndTick=0
+   Event=0
+   On=0
+   Risen=[]
+   Seen=[]
+   Side=-1
+   Spins=0
+  }
+ }
+ Galleries {
+  Craters [table At Owner TicksLeft
+  ]
+  Digs=[]
+  Plays=[]
+  SinkholeCooldown=[]
+  StandX=[]
+  StandY=[]
+  Stood=[]
+  Surveys [table At Owner
+  ]
+  Trips=[]
+  TripsNow [table From Id Kind Owner TicksLeft To
+  ]
+  WinterCooldown=[]
+  WinterTicks=[]
+ }
+ Gather {
+  Delivered=[6987600 5886000 9644400 4667400 6174000 6343200]
+  Drops=[0 9]
+  Haulers [table CampId Carry DropId Id Kind Owner Pos State Timer Tree
+   25 0 0 1 Food 1 113831,110139 ToCamp 0 0
+   25 0 0 2 Food 1 113831,110139 ToCamp 0 0
+   25 0 0 3 Food 1 113831,110139 ToCamp 0 0
+   26 0 0 5 Food 0 7415,19433 Loading 37 0
+   26 0 0 6 Food 0 7415,19433 Loading 37 0
+   26 0 0 7 Food 0 7415,19433 Loading 37 0
+   29 2700 2 9 Wood 1 113490,117356 ToDrop 0 0
+   29 2700 2 10 Wood 1 113490,117236 ToDrop 0 0
+   30 0 0 11 Wood 0 22190,10384 ToCamp 0 1044
+   30 0 0 12 Wood 0 21672,9925 ToCamp 0 1172
+   29 2700 2 17 Wood 1 113489,118196 ToDrop 0 0
+   30 0 0 18 Wood 0 22323,11255 ToCamp 0 1044
+   29 0 0 19 Wood 1 113490,118316 Loading 1 0
+   30 0 0 20 Wood 0 22174,12802 ToCamp 0 1044
+   158 0 0 23 Gold 1 108588,112121 Loading 35 0
+   159 0 0 24 Gold 0 18747,15744 ToCamp 0 0
+   158 0 0 27 Gold 1 108588,112121 Loading 4 0
+   159 0 0 28 Gold 0 18747,15744 ToCamp 0 0
+   158 18000 2 29 Gold 1 112332,112863 ToDrop 0 0
+   159 0 0 30 Gold 0 18747,15744 ToCamp 0 0
+   158 0 0 31 Gold 1 108588,112121 Loading 43 0
+   159 0 0 32 Gold 0 18747,15744 ToCamp 0 0
+   25 0 0 35 Food 1 113635,107283 ToCamp 0 0
+   26 18000 1 36 Food 0 9068,21285 ToDrop 0 0
+   470 0 0 37 Gold 0 7987,39400 Loading 17 0
+   470 0 0 38 Gold 0 7987,39400 Loading 17 0
+   470 0 0 39 Gold 0 7987,39400 Loading 17 0
+   470 0 0 40 Gold 0 7987,39400 Loading 17 0
+   514 0 0 41 Wood 1 106822,120121 Loading 4 15339
+   514 0 0 42 Wood 1 107464,120200 Loading 21 15340
+   514 0 0 43 Wood 1 106605,120192 Loading 42 15339
+   514 0 0 44 Wood 1 107408,120194 Loading 28 15340
+   554 0 0 45 Food 1 106132,94389 ToCamp 0 0
+   554 0 0 46 Food 1 106132,94389 ToCamp 0 0
+   554 0 0 47 Food 1 106132,94389 ToCamp 0 0
+   554 0 0 48 Food 1 106132,94389 ToCamp 0 0
+   538 0 0 49 Gold 0 61400,16989 Loading 17 0
+   538 0 0 50 Gold 0 61400,16989 Loading 17 0
+   538 0 0 51 Gold 0 61400,16989 Loading 17 0
+   538 0 0 52 Gold 0 61400,16989 Loading 17 0
+   603 18000 1654 53 Wood 1 103910,124124 ToDrop 0 0
+   603 0 0 54 Wood 1 105185,121647 Loading 27 15593
+   603 18000 1654 55 Wood 1 106360,122060 ToDrop 0 0
+   603 0 0 56 Wood 1 106400,122060 ToCamp 0 0
+   1113 0 0 57 Food 0 11244,37953 ToCamp 0 0
+   1113 0 0 58 Food 0 11244,37953 ToCamp 0 0
+   1113 0 0 59 Food 0 11244,37953 ToCamp 0 0
+   1113 0 0 60 Food 0 11244,37953 ToCamp 0 0
+   1165 0 0 65 Food 0 43546,8251 Loading 28 0
+   1165 0 0 66 Food 0 43546,8251 Loading 28 0
+   1165 0 0 67 Food 0 43546,8251 Loading 28 0
+   1165 0 0 68 Food 0 43546,8251 Loading 28 0
+   1259 0 0 69 Wood 0 47004,3994 Loading 15 432
+   1259 18000 1238 70 Wood 0 45345,5429 ToDrop 0 0
+   1259 0 0 71 Wood 0 46177,4121 Loading 45 431
+   1259 0 0 72 Wood 0 47004,3994 Loading 26 432
+   1231 0 0 73 Gold 1 119810,88570 Loading 1 0
+   1231 0 0 74 Gold 1 119810,88570 Loading 1 0
+   1231 0 0 75 Gold 1 119810,88570 Loading 1 0
+   1231 0 0 76 Gold 1 119810,88570 Loading 1 0
+   1295 0 0 77 Wood 0 6815,37125 Loading 33 4615
+   1295 18000 515 78 Wood 0 7818,38815 ToDrop 0 0
+   1295 18000 515 79 Wood 0 7818,38815 ToDrop 0 0
+   1295 0 0 80 Wood 0 6757,36151 Loading 5 4487
+   1747 0 0 81 Food 1 88880,121969 ToCamp 0 0
+   1747 0 0 82 Food 1 88880,121969 ToCamp 0 0
+   1747 0 0 83 Food 1 88880,121969 ToCamp 0 0
+   1747 0 0 84 Food 1 88880,121969 ToCamp 0 0
+  ]
+  Loads=[1101 907]
+  NextHaulerId=85
+ }
+ Groves {
+  FoodPaid=[]
+  FoodRemainder=[]
+  Moves [table BuildingId From Owner TicksLeft Total
+  ]
+  Plays=[]
+  RegrowCooldown=[]
+  Regrown [table Index Owner
+  ]
+  WoodPaid=[]
+  WoodRemainder=[]
+ }
+ Hand {
+  BugleAt=[]
+  BugleTicks=[]
+  Cooldown=[]
+  Dropped=0
+  Events [table Amount At Hero Heroes Killed Kind Player Power Tick
+  ]
+  Fuses [table At BlowTick LitTick Owner Steppers
+  ]
+  On=0
+  Owed=[]
+  Riders=[]
+  Uses=[]
+ }
+ Heroes [
+  {
+   AggroTicks=0
+   Def=h:wrangler
+   Focus=Push
+   Goal=0
+   Guard=0
+   Index=0
+   Items=[i:horseshoe i:ironstirrups i:ironclad i:safecracker i:cactuscoat i:dustercoat]
+   Lane=0
+   Level=1
+   Mode=Lane
+   Owner=0
+   Purse=16
+   PurseRemainder=400
+   RegenRemainder=0
+   RespawnTicks=0
+   SaloonCooldown=0
+   Slot=0
+   Stance=Steady
+   UnitId=15
+   Xp=0
+  }
+  {
+   AggroTicks=0
+   Def=h:sapper
+   Focus=Push
+   Goal=0
+   Guard=0
+   Index=1
+   Items=[i:squirrelrifle i:courierboots i:nitrocrate]
+   Lane=1
+   Level=4
+   Mode=Jungle
+   Owner=0
+   Purse=16
+   PurseRemainder=400
+   RegenRemainder=0
+   RespawnTicks=0
+   SaloonCooldown=0
+   Slot=1
+   Stance=Steady
+   UnitId=386
+   Xp=588
+  }
+  {
+   AggroTicks=0
+   Def=h:outlaw
+   Focus=Push
+   Goal=0
+   Guard=0
+   Index=2
+   Items=[i:squirrelrifle i:courierboots i:trailknife]
+   Lane=0
+   Level=9
+   Mode=Jungle
+   Owner=0
+   Purse=16
+   PurseRemainder=400
+   RegenRemainder=0
+   RespawnTicks=0
+   SaloonCooldown=0
+   Slot=2
+   Stance=Steady
+   UnitId=17
+   Xp=2520
+  }
+  {
+   AggroTicks=0
+   Def=h:marshal
+   Focus=Push
+   Goal=0
+   Guard=0
+   Index=3
+   Items=[i:squirrelrifle i:rowelspurs]
+   Lane=2
+   Level=5
+   Mode=Jungle
+   Owner=0
+   Purse=16
+   PurseRemainder=400
+   RegenRemainder=0
+   RespawnTicks=0
+   SaloonCooldown=0
+   Slot=3
+   Stance=Steady
+   UnitId=243
+   Xp=990
+  }
+  {
+   AggroTicks=0
+   Def=h:sawbones
+   Focus=Push
+   Goal=0
+   Guard=0
+   Index=4
+   Items=[i:primer i:courierboots i:snakeoil]
+   Lane=2
+   Level=6
+   Mode=Jungle
+   Owner=0
+   Purse=16
+   PurseRemainder=400
+   RegenRemainder=10560
+   RespawnTicks=0
+   SaloonCooldown=0
+   Slot=4
+   Stance=Steady
+   UnitId=19
+   Xp=1308
+  }
+  {
+   AggroTicks=0
+   Def=h:prospector
+   Focus=Push
+   Goal=0
+   Guard=0
+   Index=5
+   Items=[i:horseshoe i:ironstirrups i:ironclad i:cactuscoat]
+   Lane=0
+   Level=1
+   Mode=Lane
+   Owner=1
+   Purse=16
+   PurseRemainder=400
+   RegenRemainder=0
+   RespawnTicks=0
+   SaloonCooldown=0
+   Slot=0
+   Stance=Steady
+   UnitId=20
+   Xp=72
+  }
+  {
+   AggroTicks=0
+   Def=h:wrangler
+   Focus=Push
+   Goal=0
+   Guard=0
+   Index=6
+   Items=[i:horseshoe i:ironstirrups i:dustercoat i:dustercoat]
+   Lane=1
+   Level=5
+   Mode=Lane
+   Owner=1
+   Purse=16
+   PurseRemainder=400
+   RegenRemainder=5952
+   RespawnTicks=0
+   SaloonCooldown=0
+   Slot=1
+   Stance=Steady
+   UnitId=21
+   Xp=906
+  }
+  {
+   AggroTicks=0
+   Def=h:outlaw
+   Focus=Push
+   Goal=1
+   Guard=0
+   Index=7
+   Items=[i:squirrelrifle i:courierboots i:trailknife]
+   Lane=0
+   Level=10
+   Mode=Jungle
+   Owner=1
+   Purse=16
+   PurseRemainder=400
+   RegenRemainder=5088
+   RespawnTicks=0
+   SaloonCooldown=0
+   Slot=2
+   Stance=Steady
+   UnitId=22
+   Xp=3630
+  }
+  {
+   AggroTicks=0
+   Def=h:preacher
+   Focus=Push
+   Goal=0
+   Guard=0
+   Index=8
+   Items=[i:primer i:courierboots i:telegraphkey i:canteen]
+   Lane=2
+   Level=5
+   Mode=Lane
+   Owner=1
+   Purse=16
+   PurseRemainder=400
+   RegenRemainder=0
+   RespawnTicks=0
+   SaloonCooldown=0
+   Slot=3
+   Stance=Steady
+   UnitId=23
+   Xp=924
+  }
+  {
+   AggroTicks=0
+   Def=h:sawbones
+   Focus=Push
+   Goal=0
+   Guard=0
+   Index=9
+   Items=[i:primer i:courierboots i:telegraphkey i:canteen]
+   Lane=2
+   Level=5
+   Mode=Fight
+   Owner=1
+   Purse=3616
+   PurseRemainder=400
+   RegenRemainder=47952
+   RespawnTicks=0
+   SaloonCooldown=0
+   Slot=4
+   Stance=Steady
+   UnitId=24
+   Xp=792
+  }
+ ]
+ HouseRules {
+  AllLane=[1 1]
+  AllTicks=[0 0]
+  AllWait=[188 188]
+  AreaWait=[0*9 88]
+  Banked=[0 0]
+  Blown=[0 0]
+  BoardBoom=[1 0]
+  BoardEarned=[6 6]
+  BoardPerks=[1@e:wantedposters e:belltower e:bountyboard 1@e:watertower]
+  BoardPick=[d:ironhorse d:openrange]
+  BoardRevivals [table Owner Unit
+  ]
+  BoardRevived=[]
+  BoardSent=[701 772]
+  BoardStampede=[0 692]
+  BoardTown=[1 0]
+  BuffOf=[0 1 0 0 -1 -1 0 0 1 -1]
+  BuffTicks=[338 188 788 38 0 0 548 698 848 0]
+  Claimed=[0 0]
+  Deep {
+   Sides [
+   ]
+  }
+  Dropped=192
+  Errands [table At Carry Hauler Hero Owner Sack
+  ]
+  Events [table At Gold Hero Kind Player Tick
+   56629,55848 6 -1 Neighbour 1 7590
+   87240,113795 6 -1 Neighbour 0 7613
+   59634,59587 6 -1 Neighbour 1 7617
+   60859,59905 0 1 HeroArea 0 7634
+   114105,53185 0 4 HeroArea 0 7640
+   83291,109468 6 -1 Neighbour 0 7657
+   83291,109468 6 -1 Neighbour 0 7657
+   83543,109610 6 -1 Neighbour 0 7658
+   113989,51417 6 -1 Neighbour 1 7662
+   83989,110451 6 -1 Neighbour 0 7662
+   83655,113276 0 7 HeroArea 1 7663
+   113912,50310 6 -1 Neighbour 1 7701
+   86304,112393 6 -1 Neighbour 0 7710
+   60012,59313 0 1 HeroArea 0 7729
+   83901,113093 6 -1 Neighbour 0 7729
+   113912,50310 6 -1 Neighbour 1 7741
+   114054,52463 0 4 HeroArea 0 7750
+   113895,50315 6 -1 Neighbour 1 7778
+   118000,111000 11 -1 Neighbour 1 7800
+   10000,17000 11 -1 Neighbour 0 7800
+   113792,49972 6 -1 Neighbour 1 7819
+   117000,113000 12 -1 Neighbour 1 7850
+   118000,117000 12 -1 Neighbour 1 7850
+   121000,114000 12 -1 Neighbour 1 7850
+   120000,118000 12 -1 Neighbour 1 7850
+   122000,118000 12 -1 Neighbour 1 7850
+   123000,115000 12 -1 Neighbour 1 7850
+   99047,113729 6 -1 Neighbour 0 7877
+   76155,78688 0 6 HeroArea 1 7970
+   97062,112587 0 8 HeroArea 1 7989
+   100115,113463 6 -1 Neighbour 0 8011
+   102086,110013 6 -1 Neighbour 0 8018
+   102086,110013 6 -1 Neighbour 0 8050
+   92124,23418 0 3 HeroArea 0 8053
+   102086,110013 6 -1 Neighbour 0 8054
+   102086,110013 6 -1 Neighbour 0 8054
+   105006,115684 6 -1 Neighbour 1 8078
+   76557,76333 6 -1 Neighbour 1 8079
+   90063,22653 6 -1 Neighbour 1 8084
+   104284,111647 0 8 HeroArea 1 8105
+   71632,70942 0 6 HeroArea 1 8114
+   104922,117252 6 -1 Neighbour 0 8118
+   111500,111500 8 1 Stampede 1 8119
+   107083,109860 6 -1 Neighbour 0 8122
+   105302,108864 6 -1 Neighbour 0 8149
+   117000,113000 12 -1 Neighbour 1 8160
+   118000,117000 12 -1 Neighbour 1 8160
+   121000,114000 12 -1 Neighbour 1 8160
+   120000,118000 12 -1 Neighbour 1 8160
+   122000,118000 12 -1 Neighbour 1 8160
+   123000,115000 12 -1 Neighbour 1 8160
+   104818,109809 0 7 HeroArea 1 8170
+   69446,69775 6 -1 Neighbour 1 8170
+   104228,107585 6 -1 Neighbour 0 8182
+   102387,109277 0 8 HeroArea 1 8201
+   65223,65547 0 6 HeroArea 1 8224
+   65583,65818 6 -1 Neighbour 0 8234
+   75891,12845 0 4 HeroArea 0 8241
+   78116,15038 0 2 HeroArea 0 8245
+   75244,15435 6 -1 Neighbour 1 8252
+   64665,64947 6 -1 Neighbour 0 8254
+   63688,63176 6 -1 Neighbour 1 8267
+   73683,13737 6 -1 Neighbour 1 8281
+   63723,63009 6 -1 Neighbour 0 8281
+   76449,14376 6 -1 Neighbour 1 8291
+   62925,61918 6 -1 Neighbour 0 8303
+   80735,15416 6 -1 Neighbour 1 8317
+   61113,60338 6 -1 Neighbour 0 8330
+   81946,15802 0 2 HeroArea 0 8333
+   58101,57896 0 6 HeroArea 1 8334
+   84245,21466 6 -1 Neighbour 1 8336
+   84176,17453 0 4 HeroArea 0 8338
+   99932,110615 6 -1 Neighbour 1 8349
+   103553,111800 6 -1 Neighbour 0 8351
+   86133,19125 6 -1 Neighbour 1 8354
+   87775,20006 6 -1 Neighbour 1 8368
+   101676,110917 6 -1 Neighbour 1 8371
+   56629,55848 0 1 TrapBlast 0 8383
+   89947,22232 6 -1 Neighbour 1 8395
+   118000,111000 11 -1 Neighbour 1 8400
+   10000,17000 11 -1 Neighbour 0 8400
+   62222,60240 0 1 HeroArea 0 8430
+   89261,21431 0 4 HeroArea 0 8433
+   89703,20712 6 -1 Neighbour 1 8440
+   48130,49121 0 1 HeroArea 0 8567
+   79304,14045 6 -1 Neighbour 0 8570
+   76909,13975 6 -1 Neighbour 0 8585
+   75571,14032 6 -1 Neighbour 1 8589
+   32500,60500 0 3 RelicTaken 0 8590
+   75900,14114 6 -1 Neighbour 0 8616
+   79305,13947 6 -1 Neighbour 0 8692
+   0,0 1 2 BoardPicked 0 8730
+   57504,57871 6 -1 Neighbour 0 8774
+   0,0 0 2 BoardPicked 1 8780
+   90682,21690 0 9 HeroArea 1 8811
+  ]
+  FreeBuilding=[32 31]
+  FreeSteps=[0 0]
+  GhostCame=0
+  GhostFoe=-1
+  GhostId=0
+  GhostLane=-1
+  GhostStill=0
+  GroveHealed=[0 0]
+  GrovesFelled=[0 0]
+  GrovesPlanted=[0 0]
+  Hawks [table Owner Pos
+   1 115500,93500
+   1 115500,73500
+   1 115500,53500
+   1 105601,37601
+   1 91459,23459
+   1 75997,12500
+   1 55997,12500
+   1 35997,12500
+  ]
+  HeroHelp=[0 9 6 0 0 9 0*4]
+  HeroHurt=[28846 1799 31185 1645]
+  ItemHits [table By Damage Kind Target
+  ]
+  ItemMarks [table Kind Ticks Unit Value
+  ]
+  Jailed [table Hero Jail
+  ]
+  MarkTicks=[0 0]
+  Marked=[-1 -1]
+  NextPosting=0
+  NextSackId=1
+  On=8
+  Posts [table Building Lane Turn Wait
+   31 2 179 30
+   32 0 179 13
+   35 0 160 0
+   36 1 149 30
+   142 2 129 0
+   143 0 123 0
+   222 3 149 0
+   223 3 107 1
+   264 2 79 0
+   334 0 90 0
+   670 2 61 1
+   690 2 15 176
+   845 0 50 0
+   1606 0 3 7
+   1735 3 0 0
+   1785 3 0 0
+  ]
+  RaidWait=[0 0]
+  Relics [table Carrier Home Owner Pos
+   6 0 -1 64964,66976
+   2 0 -1 15570,74568
+   8 0 -1 103365,45547
+   3 0 -1 19273,103583
+   7 0 -1 78142,104219
+  ]
+  Researching [table BuildingId Player Ticks Upgrade
+  ]
+  Sacks [table Gold Hero Id Pos Ticks
+  ]
+  Spoils [
+   {
+    Brew=-1
+    BrewFor=2
+    BrewTicks=0
+    LegendFor=-1
+    LegendHero=-1
+    LegendTicks=0
+    LegendWon=0
+    Stock=[0*3]
+   }
+   {
+    Brew=0
+    BrewFor=4
+    BrewTicks=98
+    LegendFor=-1
+    LegendHero=-1
+    LegendTicks=0
+    LegendWon=0
+    Stock=[0 1 0]
+   }
+  ]
+  Squad=[0 2]
+  SquadAsked=[-1 -1]
+  TrainLane=[-1 -1]
+  TrainWait=[0 0]
+  TrapWait=[0 107 0*8]
+  Traps [table Hero Owner Pos Ticks
+   1 0 69116,48684 1072
+   1 0 44182,53365 1306
+   1 0 19685,80051 1456
+  ]
+  Upgraded=[]
+  WallWait=[0 0]
+ }
+ Land {
+  Away=[2184000 1860000 4377600 1107600 0 1372800]
+  ClearTimer=103
+  Cut=[3591 3590 3588 2844 540 3587 2460 3584 12792 12793 12795 13539 15843 12796 13923 12799 15214 1169 15342 1041 15470 913 1170 15213 1042 15341 15211 785 15974 15210 15598 15591 914 15212 15469 1171 15209 15973 428 4359 802 674 555 546 3876 4356 3621 3749 3493 4354 4369 4380 2338 3365 4353 4379 4869 3237 4352 4371 4506 3106 3107 3108 4372 686 2722 2978 4503 4614 813 15340 430 1043 15339 431 15592 4486]
+  Fallen=[15340 15209]
+  Felled=69
+  Hash=-434979149
+  Home=[2498400 2100000 2052000 2016000 4205400 2868000]
+  On=1
+  PointFull=[3000000 0 3000000 4000000 0 4000000 4000000 0 6000000 6000000 0 8000000 8000000 3000000 0 3000000 4000000 0 4000000 4000000 0 6000000 6000000 0 8000000 8000000]
+  PointLeft=[3000000 0 3000000 4000000 0 4000000 4000000 0 6000000 6000000 0 8000000 8000000 3000000 0 3000000 4000000 0 4000000 4000000 0 6000000 6000000 0 8000000 8000000]
+  Taken=[60000*3 76000 65000 60000*6 76000 65000 60000*3 65000*19 54000 65000 57000 60000*6 76000 60000 76000*3 60000*4 76000 60000*3 76000 60000*3 76000*3 60000 60000 76000 76000 60000 57000 60000 65000 57000 9000 48000 27000 21000 24000]
+  TreeWood=[0 65000 0 0 76000 0 0 122000 0 0 60000 0*3 65000 0 0 76000 0 0 122000 0 0 60000 0 0]
+  Version=85
+ }
+ Lane {
+  BossKills=[0 0]
+  BuffTicks=[0 0]
+  Camps [table FirstId Kind Pos RespawnTicks Up
+   1225 k:small 26,41 59 0
+   1932 k:small 43,69 0 1
+   1802 k:small 43,22 0 1
+   1875 k:small 66,37 0 1
+   1267 k:large 30,63 270 0
+   1018 k:large 64,28 6 0
+   1664 k:small 101,86 395 0
+   1627 k:small 84,58 518 0
+   1845 k:small 84,105 747 0
+   1158 k:small 61,90 0 1
+   1816 k:large 97,64 900 0
+   944 k:large 63,99 1148 0
+   404 k:flyer 20,107 0 1
+   1667 k:large 107,20 0 1
+  ]
+  CampsCleared=[18 27]
+  Events {
+   Dropped=0
+   Events [table At Damage HeroIndex Killed Kind Owner Site Tick UnitId
+    63500,63500 0 -1 0 Warning -1 0 2580 0
+    63500,63500 0 -1 0 Start -1 0 2700 0
+    65936,64946 78 -1 1 Hit 1 0 2835 278
+    63500,63500 0 -1 0 End -1 0 2948 0
+    63500,63500 0 -1 0 Warning -1 0 4680 0
+    63500,63500 0 -1 0 Start -1 0 4800 0
+    61097,63028 70 -1 1 Hit 0 0 4908 617
+    63004,61112 87 -1 0 Hit 0 0 4922 620
+    64891,66558 78 -1 1 Hit 1 0 4924 667
+    62067,63058 87 -1 0 Hit 0 0 4927 619
+    62071,62096 87 -1 0 Hit 0 0 4941 646
+    63500,63500 0 -1 0 End -1 0 5048 0
+    63500,63500 0 -1 0 Warning -1 0 6780 0
+    63500,63500 0 -1 0 Start -1 0 6900 0
+    61047,63028 97 -1 0 Hit 1 0 6989 1137
+    62742,63734 74 -1 1 Hit 1 0 6990 1094
+    64832,65823 97 -1 0 Hit 1 0 6990 1124
+    62231,62233 97 -1 0 Hit 1 0 6991 1101
+    64703,62723 97 -1 0 Hit 1 0 6992 1115
+    64157,62177 74 -1 1 Hit 1 0 6992 1125
+    64440,62459 97 -1 0 Hit 1 0 6992 1150
+    65719,65904 97 -1 0 Hit 1 0 6996 1161
+    66727,64908 97 -1 0 Hit 1 0 7024 1140
+    64903,65894 97 -1 0 Hit 1 0 7028 1164
+    63500,63500 0 -1 0 End -1 0 7148 0
+   ]
+   Sites [
+    {
+     EndsAt=6901
+     Escort=[0 0]
+     Front=0
+     HitThisRun=[]
+     LastWinner=-1
+     MarkAt=[]
+     Marks=[]
+     NextStart=9000
+     Phase=Idle
+     Runs=3
+    }
+   ]
+  }
+  Sundown=0
+  Train {
+   Dir=1
+   Dropped=0
+   Events [table Damage Dir HeroIndex Killed Kind Owner Tick UnitId
+   ]
+   Front=0
+   HitThisRun=[]
+   NextRun=2400
+   Phase=Idle
+   Runs=0
+  }
+ }
+ Lattice {
+  Beams [table At From Lane Owner StartTick Turned
+  ]
+  Echoes [table EndTick Id
+  ]
+  Fallen [table At Def Lane Owner
+  ]
+  GoldPaid=[]
+  Plays=[]
+  Raising=[]
+  RecallCooldown=[]
+  Shields [table Full Hp UnitId
+  ]
+  SweepCooldown=[]
+  Turned [table EndTick From UnitId
+  ]
+ }
+ Map {
+  Arroyo=[]
+  Camps [table Kind Pos
+   'small 26,41
+   'small 43,69
+   'small 43,22
+   'small 66,37
+   'large 30,63
+   'large 64,28
+   'small 101,86
+   'small 84,58
+   'small 84,105
+   'small 61,90
+   'large 97,64
+   'large 63,99
+   'thunderbird 20,107
+   'large 107,20
+  ]
+  Features {
+   AnyBlocked=1
+   AnyIce=0
+   AnyLava=0
+   Blocked=[0*125 1*3 0*123 1*5 0*120 1*8 0*118 1*10 0*116 1*12 0*114 1*12 0*116 1*8 0*119 1*7 0*120 1*7 0*121 1*5 0*107 1 0*14 1*6 0*105 1*5 0*12 1*5 0*106 1*5 0*12 1*5 0*105 1*7 0*11 1*4 0*107 1*5 0*11 1*5 0*108 1*4 0*10 1*6 0*109 1 0*11 1*6 0*123 1*5 0*124 1*3 0*126 1 0*505 1 0*126 1*3 0*124 1*5 0*121 1*8 0*119 1*9 0*120 1*6 0*123 1*4 0*115 1 0*9 1 0*117 1 1 0*124 1*5 0*121 1*8 0*118 1*9 0*119 1*9 0*117 1*9 0*118 1*8 0*119 1*8 0*120 1*6 0*122 1*5 0*124 1*3 0*126 1 1 0*121 1 0*126 1*3 0*124 1*5 0*122 1*7 0*120 1*7 0*106 1 0*14 1*7 0*105 1*4 0*11 1*6 0*108 1 0*13 1*5 0*123 1*5 0*123 1*4 0*123 1*5 0*122 1*5 0*123 1*5 0*122 1*6 0*122 1*5 0*121 1*7 0*119 1*8 0*118 1*9 0*119 1*9 0*120 1*6 0*123 1*3 0*114 1*3 0*123 1*6 0*120 1*9 0*119 1*9 0*118 1*8 0*119 1*7 0*121 1*5 0*122 1*6 0*122 1*5 0*123 1*5 0*122 1*5 0*123 1*4 0*123 1*5 0*123 1*5 0*13 1 0*108 1*6 0*11 1*4 0*105 1*7 0*14 1 0*106 1*7 0*120 1*7 0*122 1*5 0*124 1*3 0*126 1 0*121 1 1 0*126 1*3 0*124 1*5 0*122 1*6 0*120 1*8 0*119 1*8 0*118 1*9 0*117 1*9 0*119 1*9 0*118 1*8 0*121 1*5 0*124 1 1 0*117 1 0*9 1 0*115 1*4 0*123 1*6 0*120 1*9 0*119 1*8 0*121 1*5 0*124 1*3 0*126 1 0*505 1 0*126 1*3 0*124 1*5 0*123 1*6 0*11 1 0*109 1*6 0*10 1*4 0*108 1*5 0*11 1*5 0*107 1*4 0*11 1*7 0*105 1*5 0*12 1*5 0*106 1*5 0*12 1*5 0*105 1*6 0*14 1 0*107 1*5 0*121 1*7 0*120 1*7 0*119 1*8 0*116 1*12 0*114 1*12 0*116 1*10 0*118 1*8 0*120 1*5 0*123 1*3 0*125]
+   BridgeAt=[-1*3554 2 2 -1*124 2*5 -1*121 2*8 -1*120 2*9 -1*120 2*5 -1*124 2 2 -1*7996 6 6 -1*124 6*5 -1*120 6*9 -1*120 6*8 -1*121 6*5 -1*124 6 6 -1*3554]
+   Crossings [
+    {
+     Bridge=0
+     Centre=108,17
+     Id='sandbar2
+     Lane=-1
+     Tiles=[2284]
+    }
+    {
+     Bridge=0
+     Centre=108,23
+     Id='sandbar2_1
+     Lane=-1
+     Tiles=[2542 2670 2671 2798 2799 2926 3050 3051 3052 3053 3054 3179 3180 3181 3308 3309]
+    }
+    {
+     Bridge=1
+     Centre=97,29
+     Id='southBridge
+     Lane=2
+     Tiles=[3554 3555 3680 3681 3682 3683 3684 3806 3807 3808 3809 3810 3811 3812 3813 3934 3935 3936 3937 3938 3939 3940 3941 3942 4063 4064 4065 4066 4067 4192 4193]
+    }
+    {
+     Bridge=0
+     Centre=82,42
+     Id='ford2
+     Lane=-1
+     Tiles=[5201 5202 5329 5330 5331 5456 5457 5458 5459 5460 5585 5586 5587 5588 5714 5715 5716 5843]
+    }
+    {
+     Bridge=0
+     Centre=63,63
+     Id='midFord
+     Lane=1
+     Tiles=[7871 7872 7873 7998 7999 8000 8001 8002 8125 8126 8127 8128 8129 8130 8131 8252 8253 8254 8255 8256 8257 8258 8381 8382 8383 8384 8385 8510 8511 8512]
+    }
+    {
+     Bridge=0
+     Centre=44,84
+     Id='ford1
+     Lane=-1
+     Tiles=[10540 10667 10668 10669 10795 10796 10797 10798 10923 10924 10925 10926 10927 11052 11053 11054 11181 11182]
+    }
+    {
+     Bridge=1
+     Centre=29,97
+     Id='northBridge
+     Lane=0
+     Tiles=[12190 12191 12316 12317 12318 12319 12320 12441 12442 12443 12444 12445 12446 12447 12448 12449 12570 12571 12572 12573 12574 12575 12576 12577 12699 12700 12701 12702 12703 12828 12829]
+    }
+    {
+     Bridge=0
+     Centre=18,104
+     Id='sandbar1
+     Lane=-1
+     Tiles=[13074 13075 13202 13203 13204 13329 13330 13331 13332 13333 13457 13584 13585 13712 13713 13841]
+    }
+    {
+     Bridge=0
+     Centre=19,110
+     Id='sandbar1_1
+     Lane=-1
+     Tiles=[14099]
+    }
+   ]
+   Events [
+    {
+     Event='flashFlood
+     Focus=63,63
+     Lines [table From To
+      6,121 121,6
+      121,6 6,121
+     ]
+     Radius=0
+    }
+   ]
+   Holders=[0 0 1 0*3 1 0 0]
+   Points [table Id Pos
+    'mid 63,63
+    'sandbar2 108,17
+    'sandbar2_1 108,23
+    'southBridge 97,29
+    'ford2 82,42
+    'midFord 63,63
+    'ford1 44,84
+    'northBridge 29,97
+    'sandbar1 18,104
+    'sandbar1_1 19,110
+    'tollHouse 28,86
+    'fordRuins 68,50
+    'boss 20,107
+    'bossTwin 107,20
+    'rock1 61,49
+    'rock2 96,13
+   ]
+   Shape=Splitwater
+   Shut=~
+   ShutKey=0
+   Variant=0
+   width=128
+  }
+  Height=128
+  LaneTowers [table Lane Origin Owner Tier
+   0 16,70 0 1
+   0 16,28 0 2
+   1 41,48 0 1
+   1 20,27 0 2
+   2 70,16 0 1
+   2 28,16 0 2
+   0 56,110 1 1
+   0 98,110 1 2
+   1 85,78 1 1
+   1 106,99 1 2
+   2 110,56 1 1
+   2 110,98 1 2
+  ]
+  Lanes [
+   {
+    A=0
+    B=1
+    Waypoints=[12,16 12,80 47,115 111,115]
+   }
+   {
+    A=0
+    B=1
+    Waypoints=[16,16 111,111]
+   }
+   {
+    A=0
+    B=1
+    Waypoints=[16,12 80,12 115,47 115,111]
+   }
+  ]
+  Layout=Badlands
+  Points=[]
+  ResourcePoints [table Kind Pos Tier
+   Food 6,18 0
+   Wood 21,4 0
+   Gold 21,17 0
+   Food 24,32 1
+   Wood 34,27 1
+   Gold 7,41 1
+   Food 42,7 1
+   Wood 17,64 2
+   Gold 61,18 2
+   Food 45,57 2
+   Wood 56,39 2
+   Gold 32,78 3
+   Gold 76,32 3
+   Food 121,109 0
+   Wood 106,123 0
+   Gold 106,110 0
+   Food 103,95 1
+   Wood 93,100 1
+   Gold 120,86 1
+   Food 85,120 1
+   Wood 110,63 2
+   Gold 66,109 2
+   Food 82,70 2
+   Wood 71,88 2
+   Gold 95,49 3
+   Gold 51,95 3
+  ]
+  Teams=~
+  Tiles=[Grass*3 Forest Forest Grass*19 Forest Grass Grass Forest Grass*3 Forest*3 Grass Grass Forest Forest Grass Forest Grass Forest Grass*4 Forest*4 Grass Grass Forest Forest Grass Grass Forest Grass*8 Forest Grass Grass Forest Grass*4 Forest Grass Forest Forest Grass*4 Forest Grass Grass Forest Grass Forest Grass Grass Forest Forest Grass Forest Grass Grass Forest*3 Grass Grass Forest Forest Grass Forest Grass Forest Grass*3 Forest*3 Grass Grass Forest*3 Grass*5 Dune*3 Water*3 Forest Grass Forest Forest Grass*19 Forest Grass Forest*3 Grass Forest Grass Forest Forest Grass Grass Forest*3 Grass Forest Grass Grass Forest Grass Grass Forest Grass Grass Forest*3 Grass*9 Forest Forest Grass Forest Grass*3 Forest*3 Grass Forest Forest Grass Forest Grass*3 Forest*3 Grass Forest Grass Forest Grass Forest Grass Forest*3 Grass*3 Forest Grass Grass Forest Grass Forest*4 Grass Grass Forest*4 Grass*4 Forest Grass Forest Grass Forest Grass Grass Dune Grass Dune Water*5 Grass Forest Forest Grass*21 Forest Grass Grass Forest Grass*3 Forest Forest Grass Grass Forest Forest Grass Forest Grass*3 Forest Grass*8 Forest*4 Grass Forest Forest Grass Grass Forest Forest Grass Forest Grass Forest Grass Forest Forest Grass Grass Forest*3 Grass*5 Forest Forest Grass Grass Forest Grass*3 Forest Forest Grass Grass Forest*3 Grass Grass Forest Forest Grass Grass Forest Forest Grass*3 Forest Grass Forest Grass*8 Forest Grass Dune Dune Water*8 Forest Grass*24 Forest Forest Grass*6 Forest Grass Forest Forest Grass*3 Forest Grass*5 Forest*5 Grass Grass Forest*5 Grass Grass Forest Grass Grass Forest Grass Forest Grass*3 Forest Grass*4 Forest Grass Forest*3 Grass Forest Forest Grass*6 Forest*3 Grass Forest Forest Grass Grass Forest Grass Grass Forest*3 Grass Forest Grass Forest Grass Grass Forest Forest Grass Forest Grass Forest Forest Dune Grass Grass Water*10 Grass*27 Forest Grass*3 Forest Forest Grass Grass Forest Grass*4 Forest Grass*10 Forest Grass*3 Forest Forest Grass Grass Forest Forest Grass Grass Forest Grass*3 Forest*3 Grass Forest*3 Grass Grass Forest*6 Grass Forest Forest Grass*4 Forest Grass*10 Forest Grass Forest Grass Forest Forest Grass Grass Forest*5 Grass Grass Dune Water*12 Forest Grass*26 Forest Grass Forest Grass Grass Forest Forest Grass Forest Grass Grass Forest Grass*9 Forest Grass*3 Forest Forest Grass*7 Forest Grass Forest Grass Forest Grass Forest Grass Grass Forest Forest Grass*5 Forest Grass*4 Forest*3 Grass*5 Forest Grass Forest Grass*3 Forest Grass Forest Grass Forest Grass Grass Forest Forest Grass Forest Forest Grass Forest Grass Forest Grass Grass Water*12 Grass Dune Grass*18 Forest*7 Grass*13 Forest Forest Grass Fertile*3 Grass*3 Forest Grass Grass Forest Grass Grass Forest Grass*7 Forest Forest Grass Grass Forest*3 Grass Forest Grass Grass Forest Grass Forest Forest Grass Forest Grass Forest Grass*4 Forest Grass Grass Forest*3 Grass Grass Forest Grass*5 Forest*3 Grass*3 Forest Grass*5 Forest Grass Grass Dune Water*8 Grass Dune Dune Grass Dune Forest Grass*19 Forest*6 Grass Grass Forest Grass Forest Grass*3 Forest Grass*7 Fertile*3 Grass*3 Forest Forest Grass Forest Forest Grass*3 Forest Grass Forest Grass Forest Grass Forest Forest Grass*4 Forest*3 Grass Forest Grass Grass Forest Forest Grass Forest Grass Forest Grass Forest*3 Grass Grass Forest*3 Grass*3 Forest Grass*3 Forest Grass Forest Forest Grass*7 Forest Grass Forest Grass*3 Water*7 Grass Dune Dune Forest Grass*3 Forest Grass*19 Forest*6 Grass*16 Fertile*3 Grass*40 Forest Grass Grass Forest Grass*5 Forest Grass Forest Forest Grass*5 Forest Grass*4 Forest Grass Forest Forest Dune Water*7 Grass*3 Forest Grass Grass Forest*3 Grass*19 Forest*6 Grass*58 Forest Grass Grass Forest Forest Grass Forest Forest Grass Grass Forest Grass Grass Forest Grass Grass Forest*3 Grass*4 Forest Forest Grass Grass Dune Grass Water*5 Grass Grass Dune Grass Forest Grass Grass Forest Grass Forest Grass*17 Dirt*65 Grass*3 Forest*3 Grass Grass Forest Grass*4 Forest Grass Mesa Forest Grass Forest*3 Grass Forest Grass Forest Forest Grass Forest Grass Grass Water*6 Dune Forest Grass Forest Grass Forest Grass Grass Forest Grass Forest Grass*11 Dirt*71 Grass*6 Forest Grass Grass Forest Grass Forest Mesa*5 Forest*5 Grass Grass Forest Grass Grass Forest Grass Water*5 Grass*4 Forest Grass Grass Forest Grass*15 Dirt*72 Grass*5 Forest Grass Forest Grass*3 Mesa*5 Forest Grass Forest Grass Forest Grass Forest*4 Grass Grass Water*5 Dune Forest*4 Grass Grass Forest Forest Grass Forest Grass*12 Dirt*73 Grass*3 Forest Grass Grass Forest Forest Grass Mesa*7 Grass Forest Grass*4 Forest Grass*4 Water*4 Dune Grass Forest Grass*3 Forest Grass*3 Forest Grass*13 Dirt*74 Grass*3 Forest Grass Grass Forest Grass Forest Mesa*5 Grass Grass Forest Grass*7 Dune Water*5 Grass*3 Forest Grass Grass Forest Grass*4 Forest Forest Grass*11 Dirt*7 Grass GoldVein GoldVein Grass*60 Dirt*5 Grass*3 Forest Grass Forest Grass*3 Mesa*4 Forest Grass*3 Forest Grass*3 Dune Grass Water*6 Dune Forest*5 Grass Grass Forest Grass*3 Forest Grass*10 Dirt*9 GoldVein GoldVein Grass GoldVein GoldVein Grass*58 Dirt*5 Grass*3 Forest Grass Forest Grass*3 Mesa Grass*6 Forest Grass*4 Water*6 Grass Grass Forest Forest Grass Grass Forest Grass Forest*5 Grass*5 Fertile*5 Grass Dirt*10 Grass Grass GoldVein GoldVein Grass*8 Forest Forest Grass Grass Forest Grass Forest Forest Grass*6 Forest Grass Forest Grass Grass Forest Grass*6 Forest Grass*8 Forest Grass*5 Forest Grass Forest Forest Grass Grass Forest Grass*3 Dirt*5 Grass*4 Forest*6 Grass Grass Forest Forest Grass*6 Ford Water*5 Dune Grass Forest*3 Grass*3 Forest Grass Grass Forest Grass*6 Fertile*5 Grass Dirt*5 Grass Dirt*5 Grass*14 Forest Grass Forest Forest Grass*8 Forest Grass*3 Forest*4 Grass*6 GoldVein GoldVein Grass*5 Forest Grass*4 Forest Grass*4 Forest Grass Forest Grass*3 Dirt*5 Grass*4 Forest Grass*3 Forest*5 Grass*8 Water*3 Dune Dune Grass Grass Forest*4 Grass Grass Forest Grass*3 Forest Grass*4 Fertile*5 Grass Dirt*5 Grass Grass Dirt*5 Grass*7 Forest*3 Grass Forest Grass*3 Forest Grass*10 Forest Forest Grass Forest Grass*3 Forest Grass Forest Grass*3 GoldVein GoldVein Grass Grass Forest Grass Forest Grass Forest Grass Forest Grass Forest Grass*5 Forest Grass Forest Grass*3 Dirt*5 Grass*3 Forest Grass*4 Forest Grass*11 Ford Water Dune Grass*3 Forest Grass Grass Forest Forest Grass Forest*6 Grass*4 Fertile*5 Grass Dirt*5 Grass*3 Dirt*5 Grass*6 Forest*3 Grass*3 Forest*4 Grass*11 Forest Forest Grass*3 Forest Grass Forest Grass*7 Forest Grass Forest Grass*4 Forest*4 Grass Grass Forest*3 Grass*5 Dirt*5 Grass*5 Forest Grass Forest Forest Grass Forest Grass*8 Ford Ford Grass Forest Grass Forest Grass*3 Forest Forest Grass Grass Forest Grass Grass Forest Forest Grass*10 Dirt*5 Grass*4 Dirt*5 Grass*6 Forest Grass*17 Forest*3 Grass Forest Grass*5 Forest Forest Grass Grass Forest*5 Grass*4 Forest Grass Forest*4 Grass Grass Forest*5 Grass*3 Dirt*5 Grass*3 Forest Grass*4 Forest Grass Forest Grass*7 Ford Ford Grass Grass Forest*4 Grass Forest*3 Grass Forest Grass Grass Forest Grass Forest Grass*9 Dirt*5 Grass*5 Dirt*5 Grass*4 Forest Grass Forest Grass*5 Forest Grass*13 Forest Grass Forest Forest Grass Forest*6 Grass*3 Forest Grass*5 Forest Grass*3 Forest Forest Grass*4 Forest Grass Forest Forest Grass*3 Dirt*5 Grass*3 Forest*3 Grass Grass Forest Grass Grass Dune Grass*5 Ford Dune Grass*3 Forest Forest Grass Grass Forest Forest Grass Grass Forest Forest Grass Grass Forest Grass*10 Dirt*5 Grass*6 Dirt*5 Grass*4 Forest*4 Grass Forest*4 Grass*12 Forest Grass*6 Forest Forest Grass Grass Forest Grass*3 Forest*7 Grass Forest Grass Grass Forest Forest Grass Forest Grass Grass Forest Grass Forest Grass*3 Dirt*5 Grass*9 Dune Grass Water Ford*5 Grass Grass Forest*3 Grass Forest Forest Grass*5 Forest Grass*5 Forest Grass*7 Dirt*5 Grass*7 Dirt*5 Grass*3 Forest*4 Grass*3 Forest Forest Grass*13 Forest Grass*7 Forest Grass*8 Forest*3 Grass Forest Grass Grass Forest*3 Grass Forest Grass Grass Forest*4 Grass*3 Dirt*5 Grass*4 Forest*3 Grass Grass Water*3 Ford*3 Dune Grass*10 Forest Grass Grass Forest Grass Grass Forest Grass*10 Dirt*5 Grass*8 Dirt*5 Grass*3 Forest Grass*6 Forest Grass*9 Forest Grass Forest Grass*3 Forest*3 Grass Forest Grass*10 Forest*5 Grass*3 Forest Grass Forest Forest Grass Forest Grass Grass Forest Grass Forest Grass*3 Dirt*5 Grass*3 Forest Dune Grass Dune Water*5 Ford Ford Grass Forest Forest Grass Forest Grass Forest Grass Grass Forest Grass Forest Grass*3 Forest Grass Forest Forest Grass Forest*3 Grass*5 Dirt*5 Grass*9 Dirt*5 Grass*9 Forest Forest Grass*7 Forest*4 Grass Forest Forest Grass Grass Forest Grass Grass Forest Grass*11 Forest Grass Grass Forest Grass Forest Forest Grass Forest Grass Forest Grass*6 Forest Grass*3 Dirt*5 Grass Dune Grass Grass Water*8 Grass*4 Forest Forest Grass Forest Forest Grass Forest Forest Grass Forest Grass Forest Grass*3 Forest Forest Grass Grass Forest Forest Grass*4 Dirt*5 Grass*10 Dirt*5 Grass*8 Forest Grass Grass Forest Forest Grass*3 Forest*4 Grass Grass Forest Forest Grass*3 Forest Grass*11 Forest Grass Forest*4 Grass Grass Forest Grass Forest Grass Grass Forest*3 Grass Forest Grass*6 Dirt*5 Bridge Bridge Water*9 Grass*4 Forest Grass*9 Forest Grass*14 Dirt*5 Grass*11 Dirt*5 Grass*7 Forest Grass Forest Grass*3 Forest Grass Grass Forest Grass*3 Forest Grass Forest Grass Forest Grass*15 Forest Grass Grass Forest*3 Grass Forest Forest Grass Grass Forest Grass Forest*3 Grass Forest Grass Forest Grass*3 Dirt Dirt Bridge*5 Water*6 Grass Grass Dune Grass*3 Forest Forest Grass Grass Forest Forest Grass Forest*3 Grass Forest Forest Grass*4 Forest Grass Grass Forest*3 Grass Grass Dirt*5 Grass*8 Forest Grass*3 Dirt*5 Grass*6 Forest Grass*3 Forest Grass*3 Forest Grass*3 Forest Grass Forest Grass Grass Forest*4 Grass*10 Forest Forest Grass Grass Forest Grass*3 Forest Grass*4 Forest Grass Forest Grass Grass Forest Grass Forest Forest Grass Grass Dune Bridge*8 Water*4 Grass Dune Grass Grass Forest Grass*3 Forest Forest Grass Forest Forest Grass Forest*3 Grass Grass Forest Grass*6 Forest Grass Grass Forest Grass Grass Dirt*5 Grass*13 Dirt*5 Grass*4 Forest*3 Grass*3 Forest Grass Grass Forest Grass Grass Forest Grass Grass Forest Forest Grass Grass Forest Forest Grass*11 Forest Grass*11 Forest*4 Grass Forest Grass Forest Grass*4 Water Bridge*9 Water Dune Dune Grass Forest Grass Forest Grass*6 Forest Grass Grass Forest Grass*11 Forest*5 Grass Grass Dirt*5 Grass*3 Forest*3 Grass Grass Fertile*3 Grass*3 Dirt*5 Grass*3 Forest*3 Grass Grass Forest Grass Grass Forest Grass Forest*3 Grass*4 Forest Grass Forest Grass*14 Forest Grass Forest Grass*5 Forest*4 Grass Forest*6 Dune Grass Dune Water Water Bridge*5 Dirt Dirt Grass*10 Forest Grass*3 Forest Grass Grass Forest*3 Grass Grass Forest Grass*4 Forest Grass Forest Grass*3 Forest Grass Grass Dirt*5 Grass*3 Forest Grass Forest Grass Grass Fertile*3 Grass*4 Dirt*5 Grass*4 Forest Forest Grass Grass Forest Grass*3 Forest*5 Grass Forest Grass*3 Forest Grass Forest Forest Grass*7 Forest Grass Forest Forest Grass*4 GoldVein GoldVein Grass Grass Forest Grass*5 Forest Grass Grass Dune Dune Water*5 Bridge Bridge Dirt*5 Grass*4 Forest Grass Grass Forest*4 Grass Grass Forest Grass*6 Forest Grass Forest Grass Forest Grass Forest*3 Grass*3 Forest Grass Grass Dirt*5 Grass*3 Forest Forest Grass*3 Fertile*3 Grass*5 Dirt*5 Grass*7 Forest Grass Grass Forest Grass Forest Grass*3 Forest Grass Forest Grass*4 Forest Grass Grass Forest Grass*8 Forest Grass Forest Grass Grass GoldVein GoldVein Grass Grass Forest Grass*5 Dune Grass Grass Water*8 Grass Grass Dirt*5 Grass*4 Forest Forest Grass Forest Grass Forest Grass*5 Forest Grass*3 Forest Grass Forest Forest Grass*11 Dirt*5 Grass*17 Dirt*5 Grass*5 Forest Forest Grass Forest Grass Forest Forest Grass*5 Forest Grass Grass Forest Grass Forest Grass Forest Grass*9 Forest Grass*7 Forest*3 Grass*3 Forest Dune Water*9 Dune Grass*3 Dirt*5 Grass*3 Forest Forest Grass Forest Grass Forest Grass Forest Forest Grass Forest Grass Forest*4 Grass*3 Forest Forest Grass*5 Forest Forest Grass Grass Dirt*5 Grass Grass Forest Grass*3 Forest Grass*5 Forest Forest Grass*4 Dirt*5 Grass*3 Forest*3 Grass*3 Forest*4 Grass Forest*9 Grass*11 Forest Grass*4 Forest*3 Grass Forest Grass*4 Dune Water*9 Grass*5 Dirt*5 Grass*6 Forest*3 Grass Forest Forest Grass Forest Grass Grass Forest*3 Grass Forest Grass Forest Grass Forest Forest Grass Grass Forest Grass*3 Dirt*5 Grass Grass Forest Forest Grass*4 Forest*3 Grass*8 Dirt*5 Grass*3 Forest Grass Forest*3 Grass*3 Forest*12 Grass*11 Forest Grass Forest Grass*5 Forest Forest Grass Dune Water*9 Grass Grass Dune Grass Forest Grass*3 Dirt*5 Grass*6 Forest Grass Forest Grass Forest Forest Grass*3 Forest Grass*3 Forest Grass*4 Forest Grass*6 Dirt*5 Grass*3 Forest Grass Forest*3 Grass*8 Forest Grass*3 Dirt*5 Grass*4 Forest Forest Grass*3 Forest Grass Forest*3 Grass*5 Forest Forest Grass*11 Forest Forest Grass Grass Forest Forest Grass*3 Forest Grass Dune Water*8 Grass Grass Dune Forest Grass Forest Forest Grass*4 Dirt*5 Grass*7 Forest Forest Grass Grass Forest Grass Grass Forest Grass*3 Forest Grass Forest*4 Grass*6 Dirt*5 Grass*6 Forest Grass*9 Forest Forest Grass*3 Dirt*5 Grass*5 Forest Forest Grass Forest*5 Grass*5 Forest Forest Grass*12 Forest Grass Forest Grass Grass Forest Grass Forest Forest Grass Water*8 Dune Dune Grass*3 Forest*5 Grass*3 Dirt*5 Grass*3 Forest Grass Forest Forest Grass Forest*5 Grass Grass Forest Grass Grass Forest*3 Grass*8 Dirt*5 Grass Grass Forest*4 Grass*10 Forest Grass*5 Dirt*5 Grass*4 Forest Grass Grass Forest Forest Grass Forest Forest Grass*5 Forest Forest Grass*10 Forest*3 Grass*3 Forest*3 Grass Dune Dune Water*6 Grass Dune Grass Grass Forest*3 Grass Forest Grass Ruins Grass*5 Dirt*5 Grass*3 Forest Forest Grass*4 Forest Grass*6 Forest Grass Forest*3 Grass*7 Dirt*5 Grass Grass Forest Forest Grass Grass Forest Grass*9 Forest Grass*6 Dirt*5 Grass*4 Forest Forest Grass Forest Grass Forest Forest Grass*5 Forest*3 Grass*9 Forest Forest Grass Forest Grass Forest*3 Grass Grass Ford Ford Water*5 Dune Grass Forest*3 Grass*3 Forest Forest Ruins Ruins Forest Grass*5 Dirt*5 Grass*3 Forest Grass Forest Grass Grass Forest Grass*4 Forest Grass Forest Grass Grass Forest Forest Grass*4 GoldVein GoldVein Grass Dirt*5 Grass*5 Forest Grass*12 Forest Grass*5 Dirt*5 Grass*3 Forest Grass Grass Forest*4 Grass*5 Forest Forest Grass Forest Grass*8 Forest*8 Grass Dune Ford*3 Water*3 Dune Grass Grass Forest Forest Grass Forest*4 Ruins Grass Grass Ruins Forest Grass Forest Grass*3 Dirt*5 Grass*3 Forest*3 Grass Forest Forest Grass*3 Forest Grass Forest Forest Grass Forest Forest Grass Forest Grass Grass GoldVein GoldVein Grass Dirt*5 Grass Grass Forest Grass Forest Forest Grass*12 Forest Grass Grass Forest Grass*3 Dirt*5 Grass*4 Forest*12 Grass Forest Grass Grass Forest Grass Forest*5 Grass Forest Grass Forest Forest Grass*3 Ford*5 Water Water Dune Grass Grass Forest Grass Forest Grass Forest Forest Grass Ruins*4 Grass*7 Dirt*5 Grass*6 Forest Grass*4 Forest Grass Forest Forest Grass Forest Grass*8 Dirt*5 Grass*3 Forest Forest Grass Forest Grass*10 Forest Grass*4 Forest Grass*3 Dirt*5 Grass*4 Forest Grass Forest*9 Grass Forest Grass Grass Forest Grass Forest Grass*5 Forest Grass Forest Grass Grass Dune Grass Water Ford*4 Grass*8 Forest*5 Grass Forest*3 Grass*7 Dirt*5 Grass*4 Forest Grass Forest Grass*5 Forest Grass Grass Forest*3 Grass Grass Forest Grass*3 Dirt*5 Grass Grass Forest Grass Forest Grass*13 Forest Grass Grass Forest Forest Grass*4 Dirt*5 Grass*7 Forest*4 Grass Grass Forest*4 Grass*3 Forest Forest Grass Forest Grass Grass Forest Forest Grass Forest Dune Dune Water*3 Ford*3 Grass*8 Forest Grass*3 Forest Forest Grass Forest Grass*3 Forest*3 Grass*3 Dirt*5 Grass*3 Forest Grass Grass Forest Forest Grass*3 Forest Grass Forest Grass*3 Forest Grass Grass Forest Grass Grass Dirt*5 Grass Grass Forest Forest Grass Forest Grass Forest Grass*8 Forest Grass Forest Forest Grass Forest Grass*6 Dirt*5 Grass*3 Forest Grass Grass Forest Grass Grass Forest Grass Grass Forest Grass Forest Grass*3 Forest*3 Grass*5 Forest Forest Grass Grass Water*5 Ford Grass Dune Forest Forest Grass*6 Forest Forest Grass Forest Grass*6 Forest*3 Grass*4 Dirt*5 Grass*4 Forest Grass*3 Forest*3 Grass*4 Forest Grass*3 Forest Grass Grass Dirt*5 Grass*7 Forest Forest Grass*4 Forest Grass Forest*3 Grass*3 Forest Forest Grass Forest Grass*4 Dirt*5 Grass*6 Forest*3 Grass Forest Grass*4 Forest Forest Grass Forest Grass*4 Forest Grass Forest Grass Dune Water*7 Dune Grass Forest Grass Grass Forest Grass*4 Forest Grass Forest Grass Forest Grass*3 Forest Grass Forest Grass*7 Dirt*5 Grass Grass Forest*3 Grass*4 Forest Grass*3 Forest Grass Forest Grass*5 Dirt*5 Grass*3 Forest Grass Forest Forest Grass Forest*3 Grass*5 Forest Grass Forest Grass Forest Grass*9 Dirt*5 Grass*7 Forest Grass Forest Grass Forest Grass Grass Forest*4 Grass Forest Grass Grass Forest Grass Forest Grass Water*7 Grass*6 Forest*4 Grass*5 Forest*3 Grass Forest*3 Grass Forest*4 Grass*3 Dirt*5 Grass*5 Forest Grass*3 Forest*3 Grass Forest Grass*3 Forest Grass Grass Dirt*5 Grass Grass Forest*3 Grass Forest Forest Grass Grass Forest Grass Grass Forest*5 Grass*4 Forest Forest Grass*7 Dirt*5 Grass*4 Forest Forest Grass Grass Forest Grass Mesa Grass*4 Forest Forest Grass Forest Forest Grass Forest Forest Grass Dune Water*7 Dune Forest Forest Grass Grass Forest Grass*3 Forest Grass GoldVein GoldVein Grass Grass Forest Grass*4 Forest*4 Grass Forest Grass Forest Grass Grass Dirt*5 Grass*6 Forest*5 Grass Forest Grass*7 Dirt*5 Grass*5 Forest Grass*5 Forest Grass Forest Grass*7 Forest Grass*10 Dirt*5 Grass*4 Forest Grass Grass Forest Mesa*4 Forest Grass Grass Forest Ruins Forest Ruins Forest Grass Forest Dune Water*6 Grass Grass Dune Grass Forest Grass*3 Forest Forest Grass*3 GoldVein GoldVein Grass*8 Forest Grass*3 Forest Grass*4 Dirt*5 Grass Grass Forest Grass Forest Grass Forest Grass*4 Forest Forest Grass Grass Forest Forest Grass*3 Dirt*5 Grass Grass Forest Grass Forest Grass Grass Forest Forest Grass Forest Grass Forest Grass Grass Forest Grass Grass Forest Grass Grass Forest Grass Grass Forest Grass*4 Forest Grass*3 Dirt*5 Grass*8 Mesa Grass Forest*3 Grass Forest Ruins*3 Forest Grass Forest Grass Water*5 Grass Grass Forest Grass Forest*5 Grass Forest Forest Grass*7 Forest*4 Grass Grass Forest Forest Grass Forest*3 Grass Grass Dirt*5 Grass Grass Forest Grass Forest Forest Grass Forest Grass Forest Grass*3 Forest Forest Grass*5 Dirt*5 Grass*4 Forest*6 Grass Grass Forest*3 Grass*8 Forest*4 Grass Forest Grass*5 Dirt*5 Grass*7 Forest Forest Grass Forest Grass Ruins Grass*5 Forest Forest Grass Water*5 Grass Forest Forest Grass Grass Forest Grass Forest Grass*10 Forest Grass Forest Grass*3 Forest Grass Grass Forest*3 Grass*3 Dirt*5 Grass*3 Forest Forest Grass Grass Forest Grass Grass Forest Grass*3 Forest Grass Forest Grass*3 Dirt*5 Grass Grass Forest*3 Grass Grass Forest*3 Grass Grass Forest Grass Grass Forest Grass*5 Forest Grass Grass Forest Grass Forest Grass Forest Grass Forest Grass*4 Dirt*5 Grass*6 Forest*6 Grass Forest Forest Grass Grass Forest Dune Dune Water*4 Grass Dune Grass Forest Forest Grass Forest Forest Grass*3 Forest Grass*7 Forest Grass*3 Forest Grass Forest Grass*4 Forest Grass*3 Dirt*5 Grass Grass Forest Forest Grass Forest Grass Grass Forest Forest Grass*3 Forest Forest Grass*5 Dirt*5 Grass Grass Forest Grass Forest Grass Forest Forest Grass Grass Forest Forest Grass Forest Grass Forest Grass Forest*6 Grass*3 Forest Grass*4 Forest Grass*4 Dirt*5 Grass*3 Forest Forest Grass Forest*7 Grass Forest Forest Grass Grass Water*5 Grass Grass Forest Grass Forest Grass Forest Grass Grass Forest Forest Grass*3 Forest Forest Grass Forest*3 Grass*3 Forest Forest Grass Forest Grass*4 Forest Grass Grass Dirt*5 Grass Grass Forest Grass Forest*8 Grass Grass Forest Grass Grass Forest Grass Grass Dirt*5 Grass*5 Forest Grass*5 Forest Grass Forest Grass Forest Grass Forest Grass Grass Forest*3 Grass Forest Grass*4 Forest Grass*3 Forest Grass*3 Dirt*5 Grass*5 Forest Forest Grass Forest*3 Grass*3 Forest Grass Water*5 Grass*10 Forest Grass*3 Forest Grass Grass Forest Forest Grass*4 Forest Grass*5 Forest Forest Grass*4 Dirt*5 Grass*3 Forest Grass*9 Forest Grass*3 Forest Grass Grass Dirt*5 Grass*5 Forest Forest Grass*5 Forest Grass Forest Grass Forest*3 Grass*3 Forest Grass*4 Forest Grass*5 Forest Grass*4 Dirt*5 Grass*4 Forest Forest Grass Grass Forest*3 Grass Grass Dune Grass Water*5 Grass Forest Grass*9 Forest Grass Grass Forest Forest Grass Grass Forest Grass Grass Forest Forest Grass Forest Forest Grass Forest*3 Grass*5 Dirt*5 Grass Grass Forest Grass Forest Grass*3 Forest Grass Forest*5 Grass Forest Grass*3 Dirt*5 Grass Grass Forest Forest Grass*6 Forest Grass Grass Forest*4 Grass Forest Grass Forest*3 Grass Grass Forest*3 Grass Fertile*3 Grass Forest Grass*5 Dirt*5 Grass*4 Forest Grass Grass Forest Forest Grass Forest Grass Grass Water*6 Dune Grass*11 Forest Forest Grass Grass Forest Grass*5 Forest Grass Forest*3 Grass Forest Grass*6 Dirt*5 Grass*4 Forest Forest Grass Forest Grass Forest Grass Forest Grass Forest Grass Forest Forest Grass*3 Dirt*5 Grass Grass Forest Grass*5 Forest Forest Grass Forest Grass*4 Forest Grass Forest Grass Forest*3 Grass Grass Forest Forest Grass Grass Fertile*3 Grass Grass Forest Forest Grass*4 Dirt*5 Grass*4 Forest Grass Forest Forest Grass Grass Dune Dune Water*5 Grass Dune Forest Grass*9 Forest Grass Forest*6 Grass Forest*3 Grass Grass Forest*4 Grass*6 Dirt*5 Grass*3 Forest*3 Grass Forest Grass Forest Grass Forest*5 Grass*4 Dirt*5 Grass Grass Forest Forest Grass*3 Forest Grass*3 Forest Forest Grass*4 Forest Forest Grass Forest Forest Grass Forest*3 Grass Forest Grass Fertile*3 Grass Forest Forest Grass*6 Dirt*5 Grass*5 Forest Grass Dune Dune Water*7 Grass Forest Grass*11 Forest Grass Grass Forest Grass*3 Forest Grass Forest Grass*3 Forest Grass Forest Grass*7 Dirt*5 Grass*7 Forest Forest Grass Forest Grass*3 Forest Forest Grass Forest Grass Grass Dirt*5 Grass*4 Forest Grass Forest Forest Grass*11 Forest Grass Grass Forest Forest Grass Grass Forest Forest Grass*5 Forest Grass*3 Forest Grass*4 Dirt*5 Grass*4 Dune Grass Water*8 Dune Grass Forest Forest Grass*14 Forest Grass Forest Grass Forest*4 Grass*4 Forest*5 Grass Grass Dirt*5 Grass Grass Forest Forest Grass Grass Forest Grass Grass Forest Grass*4 Forest Grass*5 Dirt*5 Grass Grass Forest*5 Grass Forest Grass*11 Forest Grass Forest Grass Grass Forest Grass Grass Forest Forest Grass*4 Forest Forest Grass*3 Forest Grass*3 Dirt*5 Dune Grass Grass Water*9 Dune Grass Forest Grass Forest Grass*9 Forest Grass*11 Forest Grass*4 Forest*5 Grass Grass Dirt*5 Grass Grass Forest Forest Grass*10 Forest Grass Forest Grass*3 Dirt*5 Grass Grass Forest*5 Grass Forest*3 Grass*9 Forest Grass Forest Grass Forest Forest Grass Forest Forest Grass*3 Forest Grass Forest Grass*3 Forest Forest Grass*4 Dirt*4 Ford*3 Water*9 Grass*16 Forest Grass*10 Forest Grass Forest Grass Forest Forest Grass*5 Dirt*5 Grass*4 Forest Grass*5 Forest Grass Forest Forest Grass Grass Forest Forest Grass Grass Dirt*5 Grass*5 Forest Forest Grass Forest Grass*13 Forest Grass Forest Forest Grass Grass Forest Grass Grass Forest*4 Grass Grass Forest Grass*7 Dirt Dirt Ford*5 Water*6 Dune Grass*3 Forest Grass Forest Grass*11 Forest Grass*10 Forest*3 Grass Forest Forest Grass*5 Dirt*5 Grass*4 Forest Forest Grass Forest Grass*5 Forest Grass Forest Grass*4 Dirt*5 Grass*5 Forest Forest Grass*14 Forest*3 Grass*8 Forest Grass Forest Grass Grass Forest Grass Forest Forest Grass Dune Dune Grass Dune Ford*7 Water*3 Grass Grass Dune Grass Forest*6 Grass Grass Forest Grass Grass Forest Grass*3 Forest Forest Grass*13 Forest*3 Grass*5 Dirt*5 Grass Grass Forest Forest Grass Forest Grass Forest*6 Grass Forest Grass Forest Forest Grass Grass Dirt*5 Grass*5 Forest*3 Grass*13 Forest Forest Grass*3 Forest Grass Grass Forest Grass Grass Forest*6 Grass Dune Grass Grass Water*3 Ford*7 Dune Grass Dune Dune Grass Forest Forest Grass Forest Grass Grass Forest Grass Forest Grass*8 Forest*3 Grass*14 Forest Forest Grass*5 Dirt*5 Grass*4 Forest Grass Forest Grass*5 Forest Grass Forest Forest Grass*4 Dirt*5 Grass*5 Forest Forest Grass Forest*3 Grass*10 Forest Grass*11 Forest Grass Forest Grass*3 Dune Water*6 Ford*5 Dirt Dirt Grass*7 Forest Grass Grass Forest*4 Grass Grass Forest Grass Grass Forest Forest Grass Forest Grass*13 Forest Grass Forest Forest Grass*5 Dirt*5 Grass Grass Forest Forest Grass Grass Forest Forest Grass Forest Grass*5 Forest Grass*4 Dirt*5 Grass*5 Forest Forest Grass Forest Grass Forest Grass*10 Forest Grass*16 Water*9 Ford*3 Dirt*4 Grass*4 Forest Forest Grass*3 Forest Grass Forest Grass*3 Forest Forest Grass Forest Forest Grass Forest Grass Forest Grass*9 Forest*3 Grass Forest*5 Grass Grass Dirt*5 Grass*3 Forest Grass Forest Grass*10 Forest Forest Grass Grass Dirt*5 Grass Grass Forest*5 Grass*4 Forest Grass*11 Forest Grass*9 Forest Grass Forest Grass Dune Water*9 Grass Grass Dune Dirt*5 Grass*3 Forest Grass*3 Forest Forest Grass*4 Forest Forest Grass Grass Forest Grass Grass Forest Grass Forest Grass*11 Forest Grass Forest*5 Grass Grass Dirt*5 Grass*5 Forest Grass*4 Forest Grass Grass Forest Grass Grass Forest Forest Grass Grass Dirt*5 Grass Grass Forest*5 Grass*4 Forest*4 Grass Forest Grass Forest Grass*14 Forest Forest Grass Dune Water*8 Grass Dune Grass*4 Dirt*5 Grass*4 Forest Grass*3 Forest Grass*5 Forest Forest Grass Grass Forest Forest Grass Grass Forest Grass*11 Forest Forest Grass Forest Grass*4 Dirt*5 Grass Grass Forest Grass Forest Forest Grass*3 Forest Grass Forest Forest Grass*7 Dirt*5 Grass*7 Forest Grass Forest Grass*3 Forest Grass Forest Grass*3 Forest Grass Grass Forest Grass*11 Forest Grass Water*7 Dune Dune Grass Forest Grass*5 Dirt*5 Grass*6 Forest Forest Grass Fertile*3 Grass Forest Grass Forest*3 Grass Forest Forest Grass Forest Forest Grass*4 Forest Forest Grass*3 Forest Grass*3 Forest Forest Grass Grass Dirt*5 Grass*4 Forest*5 Grass Forest Grass Forest Grass Forest*3 Grass*3 Dirt*5 Grass*6 Forest*4 Grass Grass Forest*3 Grass Forest*6 Grass Forest Grass*9 Forest Dune Grass Water*5 Dune Dune Grass Grass Forest Forest Grass Forest Grass*4 Dirt*5 Grass*4 Forest Forest Grass Grass Fertile*3 Grass Grass Forest Forest Grass Grass Forest*3 Grass Forest Grass Forest Grass*4 Forest Grass Forest Forest Grass*5 Forest Grass Grass Dirt*5 Grass*3 Forest Forest Grass Forest Grass Forest Grass Forest Grass Forest Grass Forest Forest Grass*4 Dirt*5 Grass*6 Forest Grass Forest*3 Grass Forest Grass*5 Forest Grass Grass Forest Forest Grass*11 Dune Water*6 Grass Grass Forest Grass Forest Forest Grass Grass Forest Grass*4 Dirt*5 Grass*5 Forest Grass Fertile*3 Grass Forest*3 Grass Grass Forest*3 Grass Forest Grass Forest*4 Grass Grass Forest Grass*6 Forest Forest Grass Grass Dirt*5 Grass*3 Forest Grass Forest*5 Grass Forest Grass*3 Forest Grass Forest Grass Grass Dirt*5 Grass*5 Forest*3 Grass Forest Forest Grass Forest Forest Grass Grass Forest Grass Grass Forest Forest Grass Grass Forest Grass*9 Forest Grass Water*5 Grass Dune Grass Grass Forest*3 Grass Grass Forest Forest Grass*4 Dirt*5 Grass*4 Forest Grass*5 Forest Grass*4 Forest Grass*3 Forest*3 Grass Forest Grass Forest Grass*5 Forest Forest Grass*5 Dirt*5 Grass Grass Forest Grass*3 Forest Grass*9 Forest Grass*3 Dirt*5 Grass*4 Forest Forest Grass*5 Forest Grass*4 Forest Forest Grass Grass Forest Grass*3 Forest Grass*10 Water*5 Grass Forest Grass*3 Forest*3 Grass Forest Forest Grass*5 Dirt*5 Grass*3 Forest Grass*3 Forest Grass*4 Forest Grass Forest*3 Grass Grass Forest Grass Forest Grass Forest Grass Forest Grass*5 Forest Grass*5 Dirt*5 Grass Grass Forest Grass Grass Forest Grass Grass Forest*8 Grass Forest Grass Grass Dirt*5 Grass Grass Forest Grass*4 Forest Grass Forest Forest Grass*3 Forest*3 Grass Forest Forest Grass*3 Forest Forest Grass Grass Forest Grass Forest Grass Forest Grass Grass Water*5 Grass Grass Forest Forest Grass Forest*7 Grass Forest Forest Grass*3 Dirt*5 Grass*4 Forest Grass*4 Forest Grass*3 Forest*6 Grass Forest Grass Forest Grass Forest Forest Grass Grass Forest Forest Grass Forest Grass Forest Grass Grass Dirt*5 Grass*5 Forest Forest Grass*3 Forest Forest Grass Grass Forest Grass Forest Forest Grass Grass Dirt*5 Grass*3 Forest Grass*4 Forest Grass Forest Grass*3 Forest Grass*7 Forest Grass*3 Forest Forest Grass Forest Forest Grass Dune Grass Water*4 Dune Dune Forest Grass Grass Forest Forest Grass Forest*6 Grass*6 Dirt*5 Grass*4 Forest Grass Forest Grass Forest Grass Forest Grass Grass Forest Grass*5 Forest Grass Grass Forest Grass Grass Forest*3 Grass Grass Forest*3 Grass Grass Dirt*5 Grass*3 Forest Grass Forest Grass*3 Forest Grass Grass Forest Grass Grass Forest Forest Grass*3 Dirt*5 Grass*3 Forest*3 Grass Grass Forest Grass*3 Forest Grass Forest Grass*10 Forest Grass Forest Grass Grass Forest Forest Grass Water*5 Grass Forest Forest Grass*5 Ruins Grass Forest Grass Forest Forest Grass*7 Dirt*5 Grass*5 Forest Grass Forest*4 Grass*8 Forest*3 Grass Grass Forest*6 Grass*4 Dirt*5 Grass*5 Forest Forest Grass*3 Forest Grass Forest Grass Forest Forest Grass Forest Grass Grass Dirt*5 Grass Grass Forest*3 Grass Forest Forest Grass Grass Forest*4 Grass*7 Forest Forest Grass Forest*5 Grass Forest Grass Grass Water*5 Grass Forest Grass Forest Ruins*3 Forest Grass Forest*3 Grass Mesa Grass*8 Dirt*5 Grass*3 Forest Grass*4 Forest Grass Grass Forest Grass Grass Forest Grass Grass Forest Grass Grass Forest Grass Forest Grass Forest Forest Grass Grass Forest Grass Forest Grass Grass Dirt*5 Grass*3 Forest Forest Grass Grass Forest Forest Grass*4 Forest Grass Forest Grass Forest Grass Grass Dirt*5 Grass*4 Forest Grass*3 Forest Grass*8 GoldVein GoldVein Grass*3 Forest Forest Grass*3 Forest Grass Dune Grass Grass Water*6 Dune Forest Grass Forest Ruins Forest Ruins Forest Grass Grass Forest Mesa*4 Forest Grass Grass Forest Grass*4 Dirt*5 Grass*10 Forest Grass*7 Forest Grass Forest Grass*5 Forest Grass*5 Dirt*5 Grass*7 Forest Grass Forest*5 Grass*6 Dirt*5 Grass Grass Forest Grass Forest Grass Forest*4 Grass*4 Forest Grass Grass GoldVein GoldVein Grass Forest Grass*3 Forest Grass Grass Forest Forest Dune Water*7 Dune Grass Forest Forest Grass Forest Forest Grass Forest Forest Grass*4 Mesa Grass Forest Grass Grass Forest Forest Grass*4 Dirt*5 Grass*7 Forest Forest Grass*4 Forest*5 Grass Grass Forest Grass Grass Forest Forest Grass Forest*3 Grass Grass Dirt*5 Grass Grass Forest Grass*3 Forest Grass Forest*3 Grass*3 Forest Grass*5 Dirt*5 Grass*3 Forest*4 Grass Forest*3 Grass Forest*3 Grass*5 Forest*4 Grass*6 Water*7 Grass Forest Grass Forest Grass Grass Forest Grass Forest*4 Grass Grass Forest Grass Forest Grass Forest Grass*7 Dirt*5 Grass*9 Forest Grass Forest Grass Forest Grass*5 Forest*3 Grass Forest Forest Grass Forest Grass*3 Dirt*5 Grass*5 Forest Grass Forest Grass*3 Forest Grass*4 Forest*3 Grass Grass Dirt*5 Grass*7 Forest Grass Forest Grass*3 Forest Grass Forest Grass Forest Grass*4 Forest Grass Grass Forest Grass Dune Water*7 Dune Grass Forest Grass Forest Grass*4 Forest Grass Forest Forest Grass*4 Forest Grass Forest*3 Grass*6 Dirt*5 Grass*4 Forest Grass Forest Forest Grass*3 Forest*3 Grass Forest Grass*4 Forest Forest Grass*7 Dirt*5 Grass Grass Forest Grass*3 Forest Grass*4 Forest*3 Grass*3 Forest Grass*4 Dirt*5 Grass*4 Forest*3 Grass*6 Forest Grass Forest Forest Grass*6 Forest Forest Dune Grass Ford Water*5 Grass Grass Forest Forest Grass*5 Forest*3 Grass*3 Forest Grass Forest Grass Grass Forest Grass Grass Forest Grass Grass Forest Grass*3 Dirt*5 Grass*6 Forest Grass Forest Forest Grass Forest Grass*8 Forest Grass Forest Grass Forest Forest Grass Grass Dirt*5 Grass Grass Forest Grass Grass Forest Grass*3 Forest Grass Forest Grass*3 Forest Forest Grass Grass Forest Grass*3 Dirt*5 Grass*3 Forest*3 Grass*3 Forest Grass Forest Forest Grass*3 Forest Grass*8 Ford*3 Water*3 Dune Dune Forest Grass Forest Forest Grass Grass Forest Grass Forest Forest Grass*3 Forest*4 Grass Grass Forest*4 Grass*7 Dirt*5 Grass*4 Forest Forest Grass Grass Forest Grass*13 Forest Grass Forest Grass Grass Dirt*5 Grass*3 Forest Grass Grass Forest*3 Grass Grass Forest Grass*5 Forest Grass Forest Grass*4 Dirt*5 Grass*7 Forest*3 Grass Forest*5 Grass*8 Ford*4 Water Grass Dune Grass Grass Forest Grass Forest Grass*5 Forest Grass Forest Grass Grass Forest Grass Forest*9 Grass Forest Grass*4 Dirt*5 Grass*3 Forest Grass*4 Forest Grass*10 Forest Grass Forest Forest Grass*3 Dirt*5 Grass*8 Forest Grass Forest Forest Grass Forest Grass*4 Forest Grass*6 Dirt*5 Grass*7 Ruins*4 Grass Forest Forest Grass Forest Grass Forest Grass Grass Dune Water Water Ford*5 Grass*3 Forest Forest Grass Forest Grass Forest*5 Grass Forest Grass Grass Forest Grass Forest*12 Grass*4 Dirt*5 Grass*3 Forest Grass Grass Forest Grass*12 Forest Forest Grass Forest Grass Grass Dirt*5 Grass GoldVein GoldVein Grass Grass Forest Grass Forest Forest Grass Forest Forest Grass Forest Grass*3 Forest Forest Grass Forest*3 Grass*3 Dirt*5 Grass*3 Forest Grass Forest Ruins Grass Grass Ruins Forest*4 Grass Forest Forest Grass Grass Dune Water*3 Ford*3 Dune Grass Forest*8 Grass*8 Forest Grass Forest Forest Grass*5 Forest*4 Grass Grass Forest Grass*3 Dirt*5 Grass*5 Forest Grass*12 Forest Grass*5 Dirt*5 Grass GoldVein GoldVein Grass*4 Forest Forest Grass Grass Forest Grass Forest Grass*4 Forest Grass Grass Forest Grass Forest Grass*3 Dirt*5 Grass*5 Forest Ruins Ruins Forest Forest Grass*3 Forest*3 Grass Dune Water*5 Ford Ford Grass Grass Forest*3 Grass Forest Grass Forest Forest Grass*9 Forest*3 Grass*5 Forest Forest Grass Forest Grass Forest Forest Grass*4 Dirt*5 Grass*6 Forest Grass*9 Forest Grass Grass Forest Forest Grass Grass Dirt*5 Grass*7 Forest*3 Grass Forest Grass*6 Forest Grass*4 Forest Forest Grass*3 Dirt*5 Grass*5 Ruins Grass Forest Grass Forest*3 Grass Grass Dune Grass Water*6 Dune Dune Grass Forest*3 Grass*3 Forest*3 Grass*10 Forest Forest Grass*5 Forest Forest Grass Forest Forest Grass Grass Forest Grass*4 Dirt*5 Grass*5 Forest Grass*10 Forest*4 Grass Grass Dirt*5 Grass*8 Forest*3 Grass Grass Forest Grass Grass Forest*5 Grass Forest Forest Grass Forest Grass*3 Dirt*5 Grass*3 Forest*5 Grass*3 Dune Dune Water*8 Grass Forest Forest Grass Forest Grass Grass Forest Grass Forest Grass*12 Forest Forest Grass*5 Forest*5 Grass Forest Forest Grass*5 Dirt*5 Grass*3 Forest Forest Grass*9 Forest Grass*6 Dirt*5 Grass*4 Forest Grass Forest*4 Grass Forest Grass*3 Forest Grass Grass Forest Grass Grass Forest Forest Grass*7 Dirt*5 Grass*4 Forest Forest Grass Forest Dune Grass Grass Water*8 Dune Grass Forest Grass*3 Forest Forest Grass Grass Forest Forest Grass*11 Forest Forest Grass*5 Forest*3 Grass Forest Grass*3 Forest Forest Grass*4 Dirt*5 Grass*3 Forest Grass*8 Forest*3 Grass Forest Grass*3 Dirt*5 Grass*6 Forest Grass*4 Forest Grass*3 Forest Grass*3 Forest Forest Grass Forest Grass Forest Grass*6 Dirt*5 Grass*3 Forest Grass Dune Grass Grass Water*9 Dune Grass Forest Forest Grass*5 Forest Grass Forest Grass*11 Forest*12 Grass*3 Forest*3 Grass Forest Grass*3 Dirt*5 Grass*8 Forest*3 Grass*4 Forest Forest Grass Grass Dirt*5 Grass*3 Forest Grass Grass Forest Forest Grass Forest Grass Forest Grass Forest*3 Grass Grass Forest Grass Forest Forest Grass Forest*3 Grass*6 Dirt*5 Grass*5 Water*9 Dune Grass*4 Forest Grass Forest*3 Grass*4 Forest Grass*11 Forest*9 Grass Forest*4 Grass*3 Forest*3 Grass*3 Dirt*5 Grass*4 Forest*3 Grass Grass Forest Grass Forest Grass*3 Forest Grass Grass Dirt*5 Grass Grass Forest Forest Grass*5 Forest Forest Grass*3 Forest*4 Grass Forest Grass Forest Forest Grass Forest Grass Forest Grass Forest Forest Grass*3 Dirt*5 Grass*3 Dune Water*9 Dune Forest Grass*3 Forest*3 Grass*7 Forest Grass*9 Forest Grass Forest Grass Forest Grass Grass Forest Grass*5 Forest Forest Grass Forest Grass Forest Forest Grass*5 Dirt*5 Grass*3 Forest Forest Grass*6 Forest Forest Grass Forest Grass Grass Dirt*5 Grass Grass Forest Grass Grass Forest Grass Forest*3 Grass Forest Forest Grass Forest Grass*3 Forest Grass*5 Forest Grass Forest Grass Forest Forest Grass*4 Dirt*5 Grass Grass Water*8 Grass Grass Dune Grass*5 Forest Grass Grass GoldVein GoldVein Grass Grass Forest Grass Forest Grass*8 Forest Grass Grass Forest Grass*4 Forest Grass Forest Grass*3 Forest Grass Forest Grass Grass Forest Grass*7 Dirt*5 Grass*5 Fertile*3 Grass*3 Forest Forest Grass*3 Dirt*5 Grass Grass Forest Grass*3 Forest*3 Grass Forest Grass Forest Grass Forest Grass*6 Forest Grass Grass Forest*4 Grass Grass Forest Grass*4 Dirt*5 Bridge Bridge Water*5 Dune Dune Grass Grass Forest Grass*5 Forest Grass Grass GoldVein GoldVein Grass*4 Forest Forest Grass Forest Grass*7 Forest Forest Grass Forest Grass*3 Forest Grass Forest*5 Grass*3 Forest Grass Grass Forest Forest Grass*4 Dirt*5 Grass*4 Fertile*3 Grass Grass Forest Grass Forest Grass*3 Dirt*5 Grass Grass Forest Grass*3 Forest Grass Forest Grass*4 Forest Grass Grass Forest*3 Grass Grass Forest Grass*3 Forest Grass*10 Dirt Dirt Bridge*5 Water Water Dune Grass Dune Forest*6 Grass Forest*4 Grass*5 Forest Grass Forest Grass*14 Forest Grass Forest Grass*4 Forest*3 Grass Forest Grass Grass Forest Grass Grass Forest*3 Grass*3 Dirt*5 Grass*3 Fertile*3 Grass Grass Forest*3 Grass*3 Dirt*5 Grass Grass Forest*5 Grass*11 Forest Grass Grass Forest Grass*6 Forest Grass Forest Grass Dune Dune Water Bridge*9 Water Grass*4 Forest Grass Forest Grass Forest*4 Grass*11 Forest Grass*11 Forest Forest Grass Grass Forest Forest Grass Grass Forest Grass Grass Forest Grass Grass Forest Grass*3 Forest*4 Grass*3 Dirt*5 Grass*13 Dirt*5 Grass Grass Forest Grass Grass Forest Grass*6 Forest Grass Grass Forest*3 Grass Forest Forest Grass Forest Forest Grass*3 Forest Grass Grass Dune Grass Water*4 Bridge*8 Dune Grass Grass Forest Forest Grass Forest Grass Grass Forest Grass Forest Grass*4 Forest Grass*3 Forest Grass Grass Forest Forest Grass*10 Forest*4 Grass Grass Forest Grass Forest Grass*3 Forest Grass*3 Forest Grass*3 Forest Forest Grass*5 Dirt*5 Grass*3 Forest Grass*8 Dirt*5 Grass Grass Forest*3 Grass Grass Forest Grass*4 Forest Forest Grass Forest*3 Grass Forest Forest Grass Grass Forest Forest Grass*3 Dune Grass Grass Water*6 Bridge*5 Dirt Dirt Grass*3 Forest Grass Forest Grass Forest*3 Grass Forest Grass Grass Forest Forest Grass Forest*3 Grass Grass Forest Grass*15 Forest Grass Forest Grass Forest Grass*3 Forest Grass Grass Forest Grass*3 Forest Grass Forest Forest Grass*6 Dirt*5 Grass*11 Dirt*5 Grass*14 Forest Grass*9 Forest Grass*4 Water*9 Bridge Bridge Dirt*5 Grass*6 Forest Grass Forest*3 Grass Grass Forest Grass Forest Grass Grass Forest*4 Grass Forest Grass*11 Forest Grass*3 Forest Forest Grass Grass Forest*4 Grass*3 Forest Forest Grass Grass Forest Forest Grass*7 Dirt*5 Grass*10 Dirt*5 Grass*4 Forest Forest Grass Grass Forest Forest Grass*3 Forest Grass Forest Grass Forest Forest Grass Forest Forest Grass Forest Forest Grass*4 Water*8 Grass Grass Dune Grass Dirt*5 Grass*3 Forest Grass*6 Forest Grass Forest Grass Forest Forest Grass Forest Grass Grass Forest Grass*11 Forest Grass Grass Forest Grass Grass Forest Forest Grass Forest*4 Grass*7 Forest*3 Grass*8 Dirt*5 Grass*9 Dirt*5 Grass*5 Forest*3 Grass Forest Forest Grass Forest Grass*3 Forest Grass Forest Grass Grass Forest Grass Forest Grass Forest Forest Grass Ford Ford Water*5 Dune Grass Dune Forest Grass*3 Dirt*5 Grass*3 Forest Grass Forest Grass Grass Forest Grass Forest Forest Grass Forest Grass*3 Forest*5 Grass*10 Forest Grass Forest*3 Grass*3 Forest Grass Forest Grass*9 Forest Forest Grass*5 Forest Grass*3 Dirt*5 Grass*8 Dirt*5 Grass*10 Forest Grass Grass Forest Grass Grass Forest Grass*10 Dune Ford*3 Water*3 Grass Grass Forest*3 Grass*4 Dirt*5 Grass*3 Forest*4 Grass Grass Forest Grass Forest*3 Grass Grass Forest Grass Forest*3 Grass*8 Forest Grass*7 Forest Grass*13 Forest*9 Grass*3 Dirt*5 Grass*7 Dirt*5 Grass*7 Forest Grass*5 Forest Grass*5 Forest Forest Grass Forest*3 Grass Grass Ford*5 Water Grass Dune Grass*9 Dirt*5 Grass*3 Forest Grass Forest Grass Grass Forest Grass Forest Forest Grass Grass Forest Grass Forest*7 Grass*3 Forest Grass Grass Forest Forest Grass*6 Forest Grass*12 Forest*9 Grass*4 Dirt*5 Grass*6 Dirt*5 Grass*10 Forest Grass Grass Forest Forest Grass Grass Forest Forest Grass Grass Forest Forest Grass*3 Dune Ford Grass*5 Dune Grass Grass Forest Grass Grass Forest*3 Grass*3 Dirt*5 Grass*3 Forest Forest Grass Forest Grass*4 Forest Forest Grass*3 Forest Grass*5 Forest Grass*3 Forest*6 Grass Forest Forest Grass Forest Grass*13 Forest Grass*5 Forest Grass Forest Grass*4 Dirt*5 Grass*5 Dirt*5 Grass*9 Forest Grass Forest Grass Grass Forest Grass Forest*3 Grass Forest*4 Grass Grass Ford Ford Grass*7 Forest Grass Forest Grass*4 Forest Grass*3 Dirt*5 Grass*3 Forest*5 Grass Grass Forest*4 Grass Forest Grass*4 Forest*5 Grass Grass Forest Forest Grass*5 Forest Grass Forest*3 Grass*13 Forest Grass*3 Forest Grass*6 Dirt*5 Grass*4 Dirt*5 Grass*10 Forest Forest Grass Grass Forest Grass Grass Forest Forest Grass*3 Forest Grass Forest Grass Ford Ford Grass*8 Forest Grass Forest Forest Grass Forest Grass*5 Dirt*5 Grass*5 Forest*3 Grass Grass Forest*4 Grass*4 Forest Grass Forest Grass*7 Forest Grass Forest Grass*3 Forest Forest Grass*11 Forest*4 Grass*3 Forest*3 Grass*6 Dirt*5 Grass*3 Dirt*5 Grass Fertile*5 Grass*4 Forest*6 Grass Forest Forest Grass Grass Forest Grass*3 Dune Water Ford Grass*11 Forest Grass*4 Forest Grass*3 Dirt*5 Grass*3 Forest Grass Forest Grass*5 Forest Grass Forest Grass Forest Grass Forest Grass Forest Grass Grass GoldVein GoldVein Grass*3 Forest Grass Forest Grass*3 Forest Grass Forest Forest Grass*10 Forest Grass*3 Forest Grass Forest*3 Grass*7 Dirt*5 Grass Grass Dirt*5 Grass Fertile*5 Grass*4 Forest Grass*3 Forest Grass Grass Forest*4 Grass Grass Dune Dune Water*3 Grass*8 Forest*5 Grass*3 Forest Grass*4 Dirt*5 Grass*3 Forest Grass Forest Grass*4 Forest Grass*4 Forest Grass*5 GoldVein GoldVein Grass*6 Forest*4 Grass*3 Forest Grass*8 Forest Forest Grass Forest Forest Grass*13 Dirt*5 Grass Dirt*5 Grass Fertile*5 Grass*6 Forest Grass Grass Forest Grass*3 Forest*3 Grass Dune Water*5 Ford Grass*6 Forest Forest Grass Grass Forest*6 Grass*4 Dirt*5 Grass*3 Forest Grass Grass Forest Forest Grass Forest Grass*5 Forest Grass*8 Forest Grass*6 Forest Grass Grass Forest Grass Forest Grass*6 Forest Forest Grass Forest Grass Grass Forest Forest Grass*8 GoldVein GoldVein Grass Grass Dirt*10 Grass Fertile*5 Grass*5 Forest*5 Grass Forest Grass Grass Forest Forest Grass Grass Water*6 Grass*4 Forest Grass*6 Mesa Grass*3 Forest Grass Forest Grass*3 Dirt*5 Grass*58 GoldVein GoldVein Grass GoldVein GoldVein Dirt*9 Grass*10 Forest Grass*3 Forest Grass Grass Forest*5 Dune Water*6 Grass Dune Grass*3 Forest Grass*3 Forest Mesa*4 Grass*3 Forest Grass Forest Grass*3 Dirt*5 Grass*60 GoldVein GoldVein Grass Dirt*7 Grass*11 Forest Forest Grass*4 Forest Grass Grass Forest Grass*3 Water*5 Dune Grass*7 Forest Grass Grass Mesa*5 Forest Grass Forest Grass Grass Forest Grass*3 Dirt*74 Grass*13 Forest Grass*3 Forest Grass*3 Forest Grass Dune Water*4 Grass*4 Forest Grass*4 Forest Grass Mesa*7 Grass Forest Forest Grass Grass Forest Grass*3 Dirt*73 Grass*12 Forest Grass Forest Forest Grass Grass Forest*4 Dune Water*5 Grass Grass Forest*4 Grass Forest Grass Forest Grass Forest Mesa*5 Grass*3 Forest Grass Forest Grass*5 Dirt*72 Grass*15 Forest Grass Grass Forest Grass*4 Water*5 Grass Forest Grass Grass Forest Grass Grass Forest*5 Mesa*5 Forest Grass Forest Grass Grass Forest Grass*6 Dirt*71 Grass*11 Forest Grass Forest Grass Grass Forest Grass Forest Grass Forest Dune Water*6 Grass Grass Forest Grass Forest Forest Grass Forest Grass Forest*3 Grass Forest Mesa Grass Forest Grass*4 Forest Grass Grass Forest*3 Grass*3 Dirt*65 Grass*17 Forest Grass Forest Grass Grass Forest Grass Dune Grass Grass Water*5 Grass Dune Grass Grass Forest Forest Grass*4 Forest*3 Grass Grass Forest Grass Grass Forest Grass Grass Forest Forest Grass Forest Forest Grass Grass Forest Grass*58 Forest*3 Grass*22 Forest*3 Grass Grass Forest Grass*3 Water*7 Dune Forest Forest Grass Forest Grass*4 Forest Grass*5 Forest Forest Grass Forest Grass*5 Forest Grass Grass Forest Grass*40 Fertile*3 Grass*16 Forest*6 Grass*19 Forest Grass*3 Forest Dune Dune Grass Water*7 Grass*3 Forest Grass Forest Grass*7 Forest Forest Grass Forest Grass*3 Forest Grass*3 Forest*3 Grass Grass Forest*3 Grass Forest Grass Forest Grass Forest Forest Grass Grass Forest Grass Forest*3 Grass*4 Forest Forest Grass Forest Grass Forest Grass Forest Grass*3 Forest Forest Grass Forest Forest Grass*3 Fertile*3 Grass*7 Forest Grass*3 Forest Grass Forest Grass Grass Forest*6 Grass*19 Forest Dune Grass Dune Dune Grass Water*8 Dune Grass Grass Forest Grass*5 Forest Grass*3 Forest*3 Grass*5 Forest Grass Grass Forest*3 Grass Grass Forest Grass*4 Forest Grass Forest Grass Forest Forest Grass Forest Grass Grass Forest Grass Forest*3 Grass Grass Forest Forest Grass*7 Forest Grass Grass Forest Grass Grass Forest Grass Forest Grass Fertile*3 Grass Forest Forest Grass*3 Forest Grass*10 Forest*6 Grass*18 Dune Grass Water*12 Grass Grass Forest Grass Forest Grass Forest Forest Grass Forest Forest Grass Grass Forest Grass Forest Grass Forest Grass*3 Forest Grass Forest Grass*5 Forest*3 Grass*4 Forest Grass*5 Forest Forest Grass Grass Forest Grass Forest Grass Forest Grass Forest Grass*7 Forest Forest Grass*3 Forest Grass Forest Grass*7 Forest Grass Grass Forest*4 Grass Grass Forest Grass Forest Grass*26 Forest Water*12 Dune Grass Grass Forest*5 Grass Grass Forest Forest Grass Forest Grass Forest Grass*10 Forest Grass*4 Forest Forest Grass Forest*6 Grass Grass Forest*3 Grass Forest*3 Grass*3 Forest Grass Grass Forest Forest Grass Grass Forest Forest Grass*3 Forest Grass*7 Forest Grass Grass Forest Grass*4 Forest Forest Grass Forest Forest Grass*3 Forest Grass*27 Water*10 Grass Grass Dune Forest Forest Grass Forest Grass Forest Forest Grass Grass Forest Grass Forest Grass Forest*3 Grass Grass Forest Grass Grass Forest Forest Grass Forest*3 Grass*6 Forest Forest Grass Forest*3 Grass Forest Grass*4 Forest Grass*3 Forest Grass Forest Grass Grass Forest Grass Grass Forest*5 Grass Grass Forest*5 Grass Forest Grass*3 Forest Grass*3 Forest Forest Grass Forest Grass*6 Forest Grass*25 Forest Water*8 Dune Dune Grass Forest Grass*8 Forest Grass Forest Grass*3 Forest Forest Grass Grass Forest Forest Grass Grass Forest*3 Grass Grass Forest Forest Grass*3 Forest Grass Grass Forest Forest Grass*5 Forest*3 Grass Grass Forest Forest Grass Forest Grass Forest Grass Forest Forest Grass Grass Forest Forest Grass Forest*4 Grass*8 Forest Grass*3 Forest Grass Forest Forest Grass Grass Forest Forest Grass*3 Forest Grass Grass Forest Grass*21 Forest Forest Grass Water*5 Dune Grass Dune Grass Grass Forest Grass Forest Grass Forest Grass*4 Forest*4 Grass Grass Forest*4 Grass Forest Grass Grass Forest Grass*3 Forest*3 Grass Forest Grass Forest Grass Forest Grass Forest*3 Grass*3 Forest Grass Forest Forest Grass Forest*3 Grass*3 Forest Grass Forest Forest Grass*9 Forest*3 Grass Grass Forest Grass Grass Forest Grass Grass Forest Grass Forest*3 Grass Grass Forest Forest Grass Forest Grass Forest*3 Grass Forest Grass*19 Forest Forest Grass Forest Water*3 Dune*3 Grass*5 Forest*3 Grass Grass Forest*3 Grass*3 Forest Grass Forest Grass Forest Forest Grass Grass Forest*3 Grass Grass Forest Grass Forest Forest Grass Grass Forest Grass Forest Grass Grass Forest Grass*4 Forest Forest Grass Forest Grass*4 Forest Grass Grass Forest Grass*8 Forest Grass Grass Forest Forest Grass Grass Forest*4 Grass*4 Forest Grass Forest Grass Forest Forest Grass Grass Forest*3 Grass*3 Forest Grass Grass Forest Grass*19 Forest Forest Grass*3]
+  TownHalls=[12,12 113,113]
+  Width=128
+ }
+ Mission {
+  End=None
+  HeroesFelled=[0 0]
+  LastTroops=-1
+  LastTroopsTick=-1
+  PointTicks=[0 0]
+  StartTowers=[0 0]
+ }
+ Morale {
+  Bosses=[0 0]
+  Chat [table Building Event Group Hero Item Lane Line Number Other Player Tick Unit
+   -1 AskItem 0 2 i:squirrelrifle -1 0 0 -1 1 1 -1
+   -1 AskItem 0 4 i:primer -1 0 0 -1 0 22 -1
+   -1 Complain 30 1 i:squirrelrifle -1 0 0 -1 0 993 -1
+   -1 Complain 28 2 i:squirrelrifle -1 0 0 -1 1 1051 -1
+   -1 Complain 28 4 i:primer -1 1 0 -1 0 1272 -1
+   -1 Complain 32 3 i:primer -1 0 0 -1 1 1594 -1
+   -1 AskItem 1 0 i:horseshoe -1 1 0 -1 0 1750 -1
+   -1 AskItem 0 2 i:squirrelrifle -1 1 0 -1 1 1901 -1
+   -1 AskItem 0 4 i:primer -1 1 0 -1 0 2022 -1
+   -1 Died 41 3 -1 2 1 0 -1 0 2028 -1
+   -1 Kill 50 3 -1 2 0 0 3 1 2028 -1
+   -1 AskItem 2 1 i:spurs -1 1 0 -1 0 2093 -1
+   -1 Thanks 24 0 i:horseshoe -1 1 0 -1 1 2133 -1
+   -1 Thanks 25 1 i:horseshoe -1 1 0 -1 1 2393 -1
+   -1 Thanks 27 2 i:squirrelrifle -1 0 0 -1 0 2627 -1
+   -1 Thanks 24 0 i:horseshoe -1 0 0 -1 0 2675 -1
+   -1 Complain 31 4 i:primer -1 1 0 -1 1 2687 -1
+   -1 Died 40 1 -1 1 1 0 -1 0 2805 -1
+   -1 Kill 47 0 -1 1 0 0 1 1 2805 -1
+   -1 Thanks 27 3 i:primer -1 1 0 -1 1 3041 -1
+   -1 Complain 28 4 i:primer -1 1 0 -1 0 3072 -1
+   -1 Thanks 24 0 i:spurs -1 1 0 -1 1 3185 -1
+   -1 Complain 28 2 i:squirrelrifle -1 1 0 -1 1 3251 -1
+   -1 Complain 30 1 i:spurs -1 0 0 -1 0 3343 -1
+   -1 Thanks 25 1 i:spurs -1 0 0 -1 1 3483 -1
+   -1 AskItem 1 0 i:leathervest -1 0 0 -1 0 3650 -1
+   -1 Thanks 24 0 i:leathervest -1 0 0 -1 1 3685 -1
+   -1 Thanks 26 3 i:squirrelrifle -1 0 0 -1 0 3702 -1
+   -1 Thanks 23 4 i:spurs -1 1 0 -1 0 3865 -1
+   -1 Thanks 24 0 i:leathervest -1 0 0 -1 0 3925 -1
+   -1 AskItem 1 0 i:dustercoat -1 1 0 -1 1 3965 -1
+   -1 Thanks 24 0 i:dustercoat -1 0 0 -1 1 4095 -1
+   -1 Thanks 25 1 i:spurs -1 0 0 -1 0 4096 -1
+   -1 AskItem 0 2 i:squirrelrifle -1 0 0 -1 1 4151 -1
+   -1 Thanks 23 2 i:squirrelrifle -1 1 0 -1 1 4280 -1
+   -1 AskItem 3 4 i:courierboots -1 1 0 -1 1 4337 -1
+   -1 AskItem 3 3 i:spurs -1 1 0 -1 0 4379 -1
+   -1 AskItem 2 1 i:leathervest -1 0 0 -1 1 4608 -1
+   -1 AskItem 0 4 i:courierboots -1 0 0 -1 0 4672 -1
+   -1 Thanks 25 1 i:leathervest -1 0 0 -1 1 4845 -1
+   -1 Thanks 26 4 i:courierboots -1 1 0 -1 1 4894 -1
+   -1 AskItem 0 2 i:spurs -1 0 0 -1 1 4951 -1
+   -1 AskItem 4 2 i:spurs -1 1 0 -1 0 4986 -1
+   -1 LaneCall 17 0 -1 0 0 11 -1 1 5221 -1
+   -1 Thanks 23 2 i:spurs -1 0 0 -1 1 5265 -1
+   -1 Thanks 24 0 i:trailknife -1 1 0 -1 0 5295 -1
+   -1 Thanks 26 3 i:spurs -1 0 0 -1 0 5384 -1
+   -1 AskItem 2 1 i:trailknife -1 0 0 -1 0 5443 -1
+   -1 Thanks 25 1 i:trailknife -1 1 0 -1 0 5493 -1
+   -1 AskItem 1 0 i:ironclad -1 0 0 -1 1 5515 -1
+   -1 Complain 28 4 i:courierboots -1 1 0 -1 0 5722 -1
+   -1 AskItem 2 1 i:ironstirrups -1 0 0 -1 1 5808 -1
+   -1 Thanks 24 0 i:pearlgrips -1 0 0 -1 0 6025 -1
+   -1 AskItem 3 4 i:telegraphkey -1 1 0 -1 1 6087 -1
+   -1 Thanks 24 0 i:ironclad -1 1 0 -1 1 6240 -1
+   -1 AskItem 4 3 i:snakeoil -1 0 0 -1 1 6294 -1
+   -1 LaneCall 17 0 -1 0 0 13 -1 0 6305 -1
+   -1 AskItem 3 3 i:rowelspurs -1 0 0 -1 0 6579 -1
+   -1 AskItem 0 2 i:courierboots -1 0 0 -1 1 6601 -1
+   -1 Thanks 25 1 i:ironstirrups -1 0 0 -1 1 6665 -1
+   -1 LaneCall 17 0 -1 0 0 8 -1 1 6766 -1
+   -1 Thanks 27 2 i:spurs -1 1 0 -1 0 6792 -1
+   -1 TowerLost 53 2 -1 0 1 0 -1 1 6926 -1
+   -1 TowerTaken 51 0 -1 0 1 0 -1 0 6926 -1
+   -1 Thanks 27 3 i:snakeoil -1 0 0 -1 1 6981 -1
+   -1 Thanks 26 4 i:telegraphkey -1 0 0 -1 1 6991 -1
+   -1 LaneCall 17 1 -1 1 1 8 -1 0 7006 -1
+   -1 AskItem 1 0 i:buffalocoat -1 0 0 -1 1 7065 -1
+   -1 Thanks 27 2 i:courierboots -1 0 0 -1 0 7351 -1
+   -1 Thanks 24 0 i:buffalocoat -1 0 0 -1 1 7465 -1
+   -1 Thanks 25 1 i:dustercoat -1 1 0 -1 1 7616 -1
+   -1 AskItem 0 4 i:courierboots -1 0 0 -1 0 7622 -1
+   -1 Thanks 23 4 i:courierboots -1 1 0 -1 0 7745 -1
+   -1 Thanks 23 2 i:courierboots -1 0 0 -1 1 7748 -1
+   -1 LaneCall 17 0 -1 0 0 8 -1 1 7809 -1
+   -1 Thanks 25 1 i:nitrocrate -1 1 0 -1 0 7976 -1
+   -1 TowerLost 54 3 -1 0 0 0 -1 1 7999 -1
+   -1 TowerTaken 51 2 -1 0 0 0 -1 0 7999 -1
+   -1 AskItem 2 1 i:dustercoat -1 1 0 -1 1 8058 -1
+   -1 Thanks 26 3 i:rowelspurs -1 1 0 -1 0 8065 -1
+   -1 Thanks 25 1 i:dustercoat -1 1 0 -1 1 8108 -1
+   -1 AskItem 1 0 i:dustercoat -1 0 0 -1 0 8150 -1
+   -1 AskItem 3 4 i:canteen -1 1 0 -1 1 8187 -1
+   -1 Thanks 26 4 i:canteen -1 1 0 -1 1 8237 -1
+   -1 AskItem 4 3 i:canteen -1 0 0 -1 1 8294 -1
+   -1 Thanks 27 3 i:canteen -1 0 0 -1 1 8344 -1
+   -1 AskItem 1 0 i:dustercoat -1 0 0 -1 1 8415 -1
+   -1 LaneCall 17 1 -1 1 0 8 -1 0 8443 -1
+   -1 Thanks 24 0 i:dustercoat -1 0 0 -1 0 8630 -1
+   -1 AskItem 0 4 i:telegraphkey -1 1 0 -1 0 8722 -1
+  ]
+  CheerCooldown=[0 0]
+  Heroes [
+   {
+    Ask=None
+    AskAge=0
+    AskCooldown=419
+    AskCounts=[0*4]
+    AskItem=-1
+    AskKeys=[-1*4]
+    AskLane=-1
+    AskNext=3
+    AskSubject=-1
+    Asked=3
+    BondSaid=0
+    ChatCooldown=99
+    DecayRemainder=0
+    Ignored=0
+    LastLine=6144
+    LastMode=Lane
+    Met=3
+    Morale=0
+    Personality=p:tilter
+   }
+   {
+    Ask=None
+    AskAge=0
+    AskCooldown=0
+    AskCounts=[1 1 0 0]
+    AskItem=-1
+    AskKeys=[16781312 16822272 -1 -1]
+    AskLane=-1
+    AskNext=3
+    AskSubject=-1
+    Asked=3
+    BondSaid=0
+    ChatCooldown=0
+    DecayRemainder=0
+    Ignored=2
+    LastLine=4352
+    LastMode=Jungle
+    Met=1
+    Morale=0
+    Personality=p:egocarry
+   }
+   {
+    Ask=None
+    AskAge=0
+    AskCooldown=0
+    AskCounts=[0*4]
+    AskItem=-1
+    AskKeys=[-1*4]
+    AskLane=-1
+    AskNext=2
+    AskSubject=-1
+    Asked=2
+    BondSaid=0
+    ChatCooldown=0
+    DecayRemainder=0
+    Ignored=0
+    LastLine=13056
+    LastMode=Jungle
+    Met=2
+    Morale=0
+    Personality=p:troll
+   }
+   {
+    Ask=None
+    AskAge=0
+    AskCooldown=0
+    AskCounts=[0*4]
+    AskItem=-1
+    AskKeys=[-1*4]
+    AskLane=-1
+    AskNext=3
+    AskSubject=-1
+    Asked=3
+    BondSaid=0
+    ChatCooldown=0
+    DecayRemainder=0
+    Ignored=0
+    LastLine=6657
+    LastMode=Jungle
+    Met=3
+    Morale=0
+    Personality=p:veteran
+   }
+   {
+    Ask=Item
+    AskAge=50
+    AskCooldown=0
+    AskCounts=[2 0 1 0]
+    AskItem=-1
+    AskKeys=[16785408 -1 16850944 -1]
+    AskLane=-1
+    AskNext=3
+    AskSubject=i:telegraphkey
+    Asked=5
+    BondSaid=0
+    ChatCooldown=226
+    DecayRemainder=0
+    Ignored=3
+    LastLine=1
+    LastMode=Jungle
+    Met=1
+    Morale=0
+    Personality=p:tryhard
+   }
+   {
+    Ask=Item
+    AskAge=150
+    AskCooldown=0
+    AskCounts=[1 0*3]
+    AskItem=-1
+    AskKeys=[16809984 -1*3]
+    AskLane=-1
+    AskNext=1
+    AskSubject=i:dustercoat
+    Asked=5
+    BondSaid=0
+    ChatCooldown=0
+    DecayRemainder=0
+    Ignored=0
+    LastLine=256
+    LastMode=Lane
+    Met=4
+    Morale=0
+    Personality=p:tilter
+   }
+   {
+    Ask=None
+    AskAge=0
+    AskCooldown=0
+    AskCounts=[0*4]
+    AskItem=-1
+    AskKeys=[-1*4]
+    AskLane=-1
+    AskNext=0
+    AskSubject=-1
+    Asked=4
+    BondSaid=0
+    ChatCooldown=0
+    DecayRemainder=0
+    Ignored=0
+    LastLine=6401
+    LastMode=Lane
+    Met=4
+    Morale=0
+    Personality=p:egocarry
+   }
+   {
+    Ask=None
+    AskAge=0
+    AskCooldown=0
+    AskCounts=[0*4]
+    AskItem=-1
+    AskKeys=[-1*4]
+    AskLane=-1
+    AskNext=3
+    AskSubject=-1
+    Asked=5
+    BondSaid=0
+    ChatCooldown=0
+    DecayRemainder=0
+    Ignored=2
+    LastLine=5888
+    LastMode=Jungle
+    Met=3
+    Morale=0
+    Personality=p:tryhard
+   }
+   {
+    Ask=None
+    AskAge=0
+    AskCooldown=133
+    AskCounts=[1 0*3]
+    AskItem=-1
+    AskKeys=[16785408 -1*3]
+    AskLane=-1
+    AskNext=3
+    AskSubject=-1
+    Asked=3
+    BondSaid=0
+    ChatCooldown=0
+    DecayRemainder=0
+    Ignored=1
+    LastLine=6912
+    LastMode=Lane
+    Met=2
+    Morale=0
+    Personality=p:troll
+   }
+   {
+    Ask=None
+    AskAge=0
+    AskCooldown=26
+    AskCounts=[1 0*3]
+    AskItem=-1
+    AskKeys=[16785408 -1*3]
+    AskLane=-1
+    AskNext=0
+    AskSubject=-1
+    Asked=4
+    BondSaid=0
+    ChatCooldown=0
+    DecayRemainder=0
+    Ignored=1
+    LastLine=6657
+    LastMode=Fight
+    Met=3
+    Morale=0
+    Personality=p:veteran
+   }
+  ]
+  LaneCall=[0 532 0*4]
+  ShopCursor=358
+  SideChat=[181 0]
+  Towers=[2*3 0 2 2]
+ }
+ NextEntityId=1964
+ Occupancy {
+  Version=201
+  height=128
+  ids=[0*34 1500 0*127 1474 0*127 1452 0*127 1425 0*105 1735 1735 0*20 1394 0*9 1259 1259 0*94 1735 1735 1398 1398 1606 1606 0*16 1356 0*9 1259 1259 0*92 858 858 636 636 1398 1398 1606 1606 0*16 1317 0*6 1165 1165 1238 1238 0*89 1862 1862 931 931 858 858 636 636 0 334 334 1936 1936 0*15 1315 0*6 1165 1165 1238 1238 0*89 1862 1862 931 931 223*3 173 173 334 334 1936 1936 0*15 1321 0*98 374 374 335 335 0 223*3 173 173 0 276 276 0*16 1357 0*98 374 374 335 335 40 40 0 30 30 36 36 276 276 0 0 1405 1405 0*12 1358 0*99 143 143 0 40 40 0 30 30 36 36 0 1660 361 361 1405 1405 0*12 1328 0*97 566 566 143 143 27 27 32 32 1*3 0*3 361 361 845 845 0*12 1310 0*97 566 566 128 128 27 27 32 32 1*3 0*5 845 845 0*12 1330 0*99 128 128 88 88 34 34 1*3 0*19 1364 0*99 187 187 88 88 34 34 0*22 1402 0*99 187 187 0 116 116 0*9 159 159 0*6 8 8 0*4 1432 0*35 7 7 0*61 26 26 0 0 116 116 0*9 159 159 0*6 8 8 0*4 1456 0*25 538 538 747 747 0*6 7 7 0*61 26 26 0 0 848 848 571 571 0*21 1478 0*25 538 538 747 747 0*73 848 848 571 571 0*21 1501 0*103 1537 1537 981 981 0*20 1523 0*103 1537 1537 981 981 0*20 1548 0*127 1564 0*127 1551 0*127 1527 1531 1538 0*128 1507 0*127 1483 0*110 6 6 0*15 1459 0*106 4 4 0 0 6 6 0*15 1433 0*106 4 4 0*19 1436 0*124 1367 1372 1407 0*114 1113 1113 0*9 1334 0*116 1113 1113 0*8 1307 0*126 1336 0*95 1510 1486 1464 1442 1413 1375 1339 1311 1346 1380 1383 1351 1304 1352 1390 1416 1445 1467 1490 1513 1539 1556 0*5 1494 1472 1449 1422 1391 0*118 1567 1574 1560 1545 1520 0*363 1295 1295 0*126 1295 1295 0*126 470 470 515 515 0*124 470 470 515 515 0*927 5 5 0*126 5 5 0*963 13 13 0*126 13 13 0*1568 3 3 0*126 3 3 0*963 11 11 0*126 11 11 0*927 1347 1347 1231 1231 0*124 1347 1347 1231 1231 0*1005 554 554 0*126 554 554 0*261 14 14 0*122 12 12 0 0 14 14 0*122 12 12 0*774 719 719 857 857 0*124 719 719 857 857 0*125 462 462 642 642 0*124 462 462 642 642 0 0 25 25 0*111 158 158 0*9 115 115 0 0 25 25 0*111 158 158 0*9 115 115 0 186 186 0*111 1412 1412 0*9 33 33 87 87 186 186 1404 1404 0*109 1412 1412 0*6 2*3 33 33 87 87 127 127 1404 1404 0*110 670 670 0*5 2*3 31 31 28 28 127 127 461 461 0*110 670 670 342 342 0*3 2*3 31 31 28 28 142 142 461 461 0*110 514 514 342 342 903 0 35 35 29 29 0 39 39 0 142 142 0*112 514 514 1829 1829 245 245 35 35 29 29 0 39 39 275 275 373 373 0*113 1829 1829 245 245 0 172 172 222*3 0 275 275 373 373 0*114 1955 1955 264 264 172 172 222*3 690 690 1397 1397 0*91 1747 1747 0*22 1955 1955 264 264 0 621 621 649 649 690 690 1397 1397 0*91 1747 1747 0*23 1799 1799 784 784 621 621 649 649 1785*3 0*109 603 603 0*3 1654 1654 0 1799 1799 784 784 968 968 0 0 1785*3 0*109 603 603 0*3 1654 1654 0*5 968 968 0 0 1785*3 0*519]
+  width=128
+ }
+ Peoples {
+  Kind=[0 0]
+  Named=[0 0]
+  Ruckus {
+   BuildCarry=[]
+   Meter=[]
+   PostEnds=[]
+   PostIds=[]
+   Roar=[]
+   Roars=[]
+   SlingCooldown=[]
+   Slings=[]
+  }
+  Supply {
+   CutIds=[]
+   CutUntil=[]
+   Depots=0
+   FreightCooldown=[0 0]
+   Freights [
+   ]
+   FreightsCalled=[0 0]
+  }
+ }
+ Plan {
+  Advancing=[0*6]
+  Heroes [
+   {
+    Done=0
+    DoneTick=-1
+    Entry=5
+    Held=0
+    Likes=[0*3]
+    Percent=[0*13]
+   }
+   {
+    Done=0
+    DoneTick=-1
+    Entry=6
+    Held=0
+    Likes=[0*3]
+    Percent=[0*13]
+   }
+   {
+    Done=0
+    DoneTick=-1
+    Entry=4
+    Held=0
+    Likes=[0*3]
+    Percent=[0*13]
+   }
+   {
+    Done=0
+    DoneTick=-1
+    Entry=0
+    Held=0
+    Likes=[0 0]
+    Percent=[0*13]
+   }
+   {
+    Done=0
+    DoneTick=-1
+    Entry=7
+    Held=0
+    Likes=[0*3]
+    Percent=[0*13]
+   }
+   {
+    Done=0
+    DoneTick=-1
+    Entry=3
+    Held=0
+    Likes=[0*3]
+    Percent=[0*13]
+   }
+   {
+    Done=0
+    DoneTick=-1
+    Entry=5
+    Held=0
+    Likes=[0*3]
+    Percent=[0*13]
+   }
+   {
+    Done=0
+    DoneTick=-1
+    Entry=4
+    Held=0
+    Likes=[0*3]
+    Percent=[0*13]
+   }
+   {
+    Done=0
+    DoneTick=-1
+    Entry=1
+    Held=0
+    Likes=[0*3]
+    Percent=[0*13]
+   }
+   {
+    Done=0
+    DoneTick=-1
+    Entry=7
+    Held=0
+    Likes=[0*3]
+    Percent=[0*13]
+   }
+  ]
+  Leader=[-1*4 4 6]
+  Members=[34 38 43 54 60 114 46]
+  Owned=[0*83]
+  Pace=[0*6]
+  Places={1880=63778,66060 1751=103220,43756 1773=104989,46316 1787=104387,47026 1859=102596,47171 1764=101574,45692}
+  Sides [
+   {
+    Pairs=[0*6]
+    Sets=[0*4]
+    Team=[0*13]
+   }
+   {
+    Pairs=[0*6]
+    Sets=[0*4]
+    Team=[0*13]
+   }
+  ]
+ }
+ Players [
+  {
+   BoardSlots=[u:deputy*4 u:rider u:ironwagon u:rider u:gunslinger u:ironwagon -1*3 u:gunslinger u:gunslinger u:sparker u:sparker u:gunslinger -1]
+   Enlisted=0
+   Food=3443210
+   FoodRemainder=0
+   Gold=2782450
+   GrowthProgress=70
+   HeldBack={deputy=0 gunslinger=0 rider=0 sparker=0 medic=0 hawker=0 ironwagon=0 airship=0 ammomule=0 tonicseller=0 gatlingwagon=0 fieldcannon=0 preacher=0 brawler=0 longrifle=0 grizzly=0 coyote=0}
+   MarketFood=0
+   MarketWood=0
+   Population=88
+   PopulationCap=88
+   Resigned=0
+   SlotActive=[0*18]
+   SlotUnitId=[0*18]
+   StarveProgress=0
+   TargetId=0
+   TokensSeen={deputy=0 gunslinger=0 rider=0 sparker=0 medic=0 hawker=0 ironwagon=0 airship=0 ammomule=0 tonicseller=0 gatlingwagon=0 fieldcannon=0 preacher=0 brawler=0 longrifle=0 grizzly=0 coyote=0}
+   WaveCountdown=450
+   Wood=980600
+   WorkersSeen=88
+   WorkersSetByHand=0
+  }
+  {
+   BoardSlots=[u:deputy*4 u:rider -1 u:rider u:hawker u:hawker u:preacher -1 -1 u:gunslinger*3 u:sparker u:gunslinger u:sparker]
+   Enlisted=0
+   Food=656690
+   FoodRemainder=0
+   Gold=1692050
+   GrowthProgress=110
+   HeldBack={deputy=0 gunslinger=0 rider=0 sparker=0 medic=0 hawker=0 ironwagon=0 airship=0 ammomule=0 tonicseller=0 gatlingwagon=0 fieldcannon=0 preacher=0 brawler=0 longrifle=0 grizzly=0 coyote=0}
+   MarketFood=0
+   MarketWood=0
+   Population=93
+   PopulationCap=93
+   Resigned=0
+   SlotActive=[0*18]
+   SlotUnitId=[0*18]
+   StarveProgress=0
+   TargetId=0
+   TokensSeen={deputy=0 gunslinger=0 rider=0 sparker=0 medic=0 hawker=0 ironwagon=0 airship=0 ammomule=0 tonicseller=0 gatlingwagon=0 fieldcannon=0 preacher=0 brawler=0 longrifle=0 grizzly=0 coyote=0}
+   WaveCountdown=450
+   Wood=800750
+   WorkersSeen=93
+   WorkersSetByHand=0
+  }
+ ]
+ Points [table Capturer GoldRemainder Id Owner Pos Progress
+ ]
+ Races=[]
+ Rng {
+  State=3
+ }
+ Seats {
+  Focus=[]
+  Guard=[]
+  Out=[]
+  OutAt=[]
+  Teams=[]
+ }
+ Shop {
+  Buffs [table Percent Stat Ticks UnitId
+  ]
+  Claimed=[0*36]
+  Count=[0*36]
+  Dropped=0
+  Events [table Auto ByWagon Count Gold Hero HeroMask Item Kind Player Tick
+   0 0 2 0 0 0 -1 PathPicked 0 0
+   0 0 2 0 1 0 -1 PathPicked 0 0
+   0 0 1 0 2 0 -1 PathPicked 0 0
+   0 0 0 0 3 0 -1 PathPicked 0 0
+   0 0 0 0 4 0 -1 PathPicked 0 0
+   0 0 2 0 0 0 -1 PathPicked 1 0
+   0 0 0 0 1 0 -1 PathPicked 1 0
+   0 0 0 0 2 0 -1 PathPicked 1 0
+   0 0 2 0 3 0 -1 PathPicked 1 0
+   0 0 2 0 4 0 -1 PathPicked 1 0
+   1 0 0 0 -1 0 i:horseshoe Queued 0 0
+   1 0 0 0 -1 0 i:horseshoe Queued 1 0
+   1 0 0 0 -1 0 i:squirrelrifle Queued 0 1200
+   1 0 0 0 -1 0 i:horseshoe Queued 1 1320
+   0 0 0 0 -1 0 i:horseshoe Finished 0 1748
+   0 0 0 0 -1 0 i:horseshoe Finished 1 1748
+   0 0 1 0 -1 0 -1 WagonSent 0 1750
+   0 0 1 0 -1 0 -1 WagonSent 1 1750
+   0 0 0 0 -1 0 i:squirrelrifle Finished 0 1915
+   0 0 0 0 -1 0 i:horseshoe Finished 1 1915
+   0 0 0 0 1 0 i:squirrelrifle Bought 0 2048
+   0 0 1 0 -1 2 -1 Delivered 0 2048
+   0 0 0 0 0 0 i:horseshoe Bought 1 2133
+   0 1 1 0 0 1 -1 Delivered 1 2133
+   0 0 0 0 1 0 i:horseshoe Bought 1 2393
+   0 0 1 0 -1 2 -1 Delivered 1 2393
+   1 0 0 0 -1 0 i:squirrelrifle Queued 0 2400
+   0 0 0 0 -1 0 -1 WagonHome 1 2508
+   0 0 0 0 -1 0 i:squirrelrifle Finished 0 2525
+   0 0 0 0 2 0 i:squirrelrifle Bought 0 2627
+   0 0 1 0 -1 4 -1 Delivered 0 2627
+   1 0 0 0 -1 0 i:squirrelrifle Queued 1 2640
+   0 0 0 0 0 0 i:horseshoe Bought 0 2675
+   0 1 1 0 0 1 -1 Delivered 0 2675
+   0 0 0 0 -1 0 -1 WagonHome 0 2714
+   0 0 0 0 -1 0 i:squirrelrifle Finished 1 2765
+   0 0 1 0 -1 0 -1 WagonSent 1 2770
+   1 0 0 0 -1 0 i:primer Queued 1 2810
+   1 0 0 0 -1 0 i:primer Queued 1 2820
+   0 0 0 0 -1 0 i:primer Finished 1 2935
+   1 0 0 0 -1 0 i:spurs Queued 1 2940
+   0 0 0 0 3 0 i:primer Bought 1 3041
+   0 0 1 0 -1 8 -1 Delivered 1 3041
+   1 0 0 0 -1 0 i:squirrelrifle Queued 0 3050
+   0 0 0 0 -1 0 i:primer Finished 1 3060
+   1 0 0 0 -1 0 i:spurs Queued 1 3060
+   0 0 0 0 4 0 i:primer Bought 1 3060
+   0 0 1 0 -1 16 -1 Delivered 1 3060
+   1 0 0 0 -1 0 i:primer Queued 0 3160
+   0 0 0 0 -1 0 i:squirrelrifle Finished 0 3175
+   0 0 1 0 -1 0 -1 WagonSent 0 3180
+   0 0 0 0 -1 0 i:spurs Finished 1 3185
+   0 0 0 0 0 0 i:spurs Bought 1 3185
+   0 0 1 0 -1 1 -1 Delivered 1 3185
+   1 0 0 0 -1 0 i:spurs Queued 1 3190
+   0 0 0 0 -1 0 i:primer Finished 0 3300
+   1 0 0 0 -1 0 i:spurs Queued 0 3300
+   0 0 0 0 4 0 i:primer Bought 0 3300
+   0 0 1 0 -1 16 -1 Delivered 0 3300
+   0 0 0 0 -1 0 i:spurs Finished 1 3310
+   1 0 0 0 -1 0 i:spurs Queued 1 3310
+   1 0 0 0 -1 0 i:spurs Queued 0 3410
+   0 0 0 0 -1 0 i:spurs Finished 0 3425
+   0 0 0 0 0 0 i:spurs Bought 0 3425
+   0 0 1 0 -1 1 -1 Delivered 0 3425
+   0 0 0 0 -1 0 i:spurs Finished 1 3435
+   1 0 0 0 -1 0 i:leathervest Queued 1 3440
+   0 0 0 0 1 0 i:spurs Bought 1 3483
+   0 0 1 0 -1 2 -1 Delivered 1 3483
+   1 0 0 0 -1 0 i:spurs Queued 0 3530
+   0 0 0 0 -1 0 i:spurs Finished 0 3550
+   0 0 0 0 -1 0 i:spurs Finished 1 3560
+   1 0 0 0 -1 0 i:leathervest Queued 1 3560
+   1 0 0 0 -1 0 i:spurs Queued 0 3600
+   0 0 0 0 -1 0 i:spurs Finished 0 3675
+   1 0 0 0 -1 0 i:leathervest Queued 0 3680
+   0 0 0 0 -1 0 i:leathervest Finished 1 3685
+   0 0 0 0 0 0 i:leathervest Bought 1 3685
+   0 0 1 0 -1 1 -1 Delivered 1 3685
+   0 0 0 0 3 0 i:squirrelrifle Bought 0 3702
+   0 1 1 0 3 8 -1 Delivered 0 3702
+   1 0 0 0 -1 0 i:ironstirrups Queued 1 3750
+   0 0 0 0 -1 0 i:spurs Finished 0 3800
+   0 0 0 0 -1 0 i:leathervest Finished 1 3810
+   1 0 0 0 -1 0 i:spurs Queued 0 3860
+   0 0 0 0 4 0 i:spurs Bought 0 3865
+   0 0 1 0 -1 16 -1 Delivered 0 3865
+   0 0 0 0 -1 0 i:leathervest Finished 0 3925
+   0 0 0 0 0 0 i:leathervest Bought 0 3925
+   0 0 1 0 -1 1 -1 Delivered 0 3925
+   0 0 0 0 -1 0 i:ironstirrups Finished 1 3960
+   0 0 0 0 0 0 i:ironstirrups Bought 1 3960
+   0 0 1 0 -1 1 -1 Delivered 1 3960
+   1 0 0 0 -1 0 i:dustercoat Queued 1 3970
+   1 0 0 0 -1 0 i:courierboots Queued 0 4030
+   0 0 0 0 -1 0 i:spurs Finished 0 4050
+   1 0 0 0 -1 0 i:ironstirrups Queued 0 4080
+   0 0 0 0 -1 0 i:dustercoat Finished 1 4095
+   0 0 0 0 0 0 i:dustercoat Bought 1 4095
+   0 0 1 0 -1 1 -1 Delivered 1 4095
+   0 0 0 0 1 0 i:spurs Bought 0 4096
+   0 0 1 0 -1 2 -1 Delivered 0 4096
+   1 0 0 0 -1 0 i:dustercoat Queued 1 4100
+   0 0 0 0 -1 0 i:courierboots Finished 0 4200
+   1 0 0 0 -1 0 i:courierboots Queued 0 4200
+   0 0 0 0 -1 0 -1 WagonHome 0 4212
+   0 0 3 0 -1 0 -1 WagonSent 0 4220
+   0 0 0 0 -1 0 i:dustercoat Finished 1 4225
+   0 0 0 0 0 0 i:dustercoat Bought 1 4225
+   0 0 1 0 -1 1 -1 Delivered 1 4225
+   1 0 0 0 -1 0 i:buffalocoat Queued 1 4230
+   0 0 0 0 2 0 i:squirrelrifle Bought 1 4280
+   0 1 1 0 2 4 -1 Delivered 1 4280
+   1 0 0 0 -1 0 i:spurs Queued 1 4290
+   0 0 0 0 4 0 i:spurs Bought 1 4291
+   0 0 1 0 -1 16 -1 Delivered 1 4291
+   0 0 0 0 3 0 i:spurs Bought 1 4306
+   0 0 1 0 -1 8 -1 Delivered 1 4306
+   0 0 0 0 -1 0 i:ironstirrups Finished 0 4350
+   0 0 0 0 0 0 i:ironstirrups Bought 0 4350
+   0 0 1 0 -1 1 -1 Delivered 0 4350
+   1 0 0 0 -1 0 i:dustercoat Queued 0 4360
+   0 0 0 0 -1 0 i:buffalocoat Finished 1 4380
+   1 0 0 0 -1 0 i:courierboots Queued 1 4380
+   0 0 0 0 0 0 i:buffalocoat Bought 1 4380
+   0 0 1 0 -1 1 -1 Delivered 1 4380
+   0 0 0 0 -1 0 i:courierboots Finished 0 4500
+   0 0 0 0 -1 0 -1 WagonHome 1 4500
+   0 0 0 0 -1 0 i:spurs Finished 1 4505
+   0 0 2 0 -1 0 -1 WagonSent 1 4510
+   1 0 0 0 -1 0 i:courierboots Queued 1 4510
+   0 0 0 0 1 0 i:courierboots Bought 0 4539
+   0 0 1 0 -1 2 -1 Delivered 0 4539
+   1 0 0 0 -1 0 i:trailknife Queued 0 4540
+   0 0 0 0 -1 0 i:dustercoat Finished 0 4625
+   0 0 0 0 0 0 i:dustercoat Bought 0 4625
+   0 0 1 0 -1 1 -1 Delivered 0 4625
+   1 0 0 0 -1 0 i:dustercoat Queued 0 4630
+   0 0 0 0 -1 0 i:courierboots Finished 1 4655
+   1 0 0 0 -1 0 i:dustercoat Queued 1 4670
+   0 0 0 0 -1 0 i:trailknife Finished 0 4750
+   0 0 0 0 -1 0 i:courierboots Finished 1 4805
+   0 0 0 0 1 0 i:leathervest Bought 1 4845
+   0 1 1 0 1 2 -1 Delivered 1 4845
+   0 0 0 0 -1 0 i:dustercoat Finished 0 4875
+   0 0 0 0 0 0 i:dustercoat Bought 0 4875
+   0 0 1 0 -1 1 -1 Delivered 0 4875
+   1 0 0 0 -1 0 i:buffalocoat Queued 0 4880
+   0 0 0 0 4 0 i:courierboots Bought 1 4894
+   0 0 1 0 -1 16 -1 Delivered 1 4894
+   1 0 0 0 -1 0 i:ironstirrups Queued 1 4910
+   0 0 0 0 -1 0 i:dustercoat Finished 1 4930
+   0 0 0 0 0 0 i:dustercoat Bought 1 4930
+   0 0 1 0 -1 1 -1 Delivered 1 4930
+   0 0 0 0 3 0 i:courierboots Bought 1 4964
+   0 0 1 0 -1 8 -1 Delivered 1 4964
+   0 0 0 0 -1 0 i:buffalocoat Finished 0 5030
+   0 0 0 0 0 0 i:buffalocoat Bought 0 5030
+   0 0 1 0 -1 1 -1 Delivered 0 5030
+   1 0 0 0 -1 0 i:dustercoat Queued 0 5040
+   0 0 0 0 -1 0 i:ironstirrups Finished 1 5080
+   1 0 0 0 -1 0 i:snakeoil Queued 1 5150
+   0 0 0 0 -1 0 i:dustercoat Finished 0 5165
+   0 0 0 0 0 0 i:dustercoat Bought 0 5165
+   0 0 1 0 -1 1 -1 Delivered 0 5165
+   1 0 0 0 -1 0 i:trailknife Queued 0 5170
+   0 0 0 0 2 0 i:spurs Bought 1 5265
+   0 1 1 0 2 4 -1 Delivered 1 5265
+   0 0 0 0 -1 0 i:snakeoil Finished 1 5275
+   0 0 0 0 -1 0 i:trailknife Finished 0 5295
+   0 0 0 0 0 0 i:trailknife Bought 0 5295
+   0 0 1 0 -1 1 -1 Delivered 0 5295
+   1 0 0 0 -1 0 i:trailknife Queued 0 5300
+   0 0 0 0 3 0 i:spurs Bought 0 5384
+   0 1 1 0 3 8 -1 Delivered 0 5384
+   1 0 0 0 -1 0 i:hairtrigger Queued 0 5390
+   0 0 0 0 -1 0 i:trailknife Finished 0 5425
+   0 0 0 0 0 0 i:trailknife Bought 0 5425
+   0 0 1 0 -1 1 -1 Delivered 0 5425
+   1 0 0 0 -1 0 i:ironclad Queued 0 5430
+   0 0 0 0 1 0 i:trailknife Bought 0 5431
+   0 0 1 0 -1 2 -1 Delivered 0 5431
+   1 0 0 0 -1 0 i:courierboots Queued 1 5480
+   0 0 0 0 -1 0 i:hairtrigger Finished 0 5550
+   1 0 0 0 -1 0 i:trailknife Queued 0 5550
+   1 0 0 0 -1 0 i:snakeoil Queued 1 5560
+   0 0 0 0 -1 0 -1 WagonHome 1 5621
+   0 0 2 0 -1 0 -1 WagonSent 1 5630
+   0 0 0 0 -1 0 i:courierboots Finished 1 5630
+   0 0 0 0 -1 0 i:ironclad Finished 0 5750
+   0 0 0 0 0 0 i:ironclad Bought 0 5750
+   0 0 1 0 -1 1 -1 Delivered 0 5750
+   0 0 2 0 0 0 -1 SignatureMark 0 5751
+   0 0 0 0 -1 0 i:snakeoil Finished 1 5755
+   1 0 0 0 -1 0 i:pearlgrips Queued 0 5760
+   0 0 0 0 -1 0 i:trailknife Finished 0 5875
+   0 0 0 0 -1 0 i:pearlgrips Finished 0 6025
+   0 0 0 0 0 0 i:pearlgrips Bought 0 6025
+   0 0 1 0 -1 1 -1 Delivered 0 6025
+   1 0 0 0 -1 0 i:trailknife Queued 0 6030
+   1 0 0 0 -1 0 i:ironclad Queued 1 6040
+   0 0 0 0 4 0 i:snakeoil Bought 1 6059
+   0 0 1 0 -1 16 -1 Delivered 1 6059
+   0 0 0 0 1 0 i:trailknife Bought 0 6093
+   0 0 1 0 -1 2 -1 Delivered 0 6093
+   1 0 0 0 -1 0 i:pearlgrips Queued 0 6100
+   0 0 0 0 -1 0 i:trailknife Finished 0 6155
+   0 0 0 0 0 0 i:trailknife Bought 0 6155
+   0 0 1 0 -1 1 -1 Delivered 0 6155
+   1 0 0 0 -1 0 i:safecracker Queued 0 6160
+   0 0 0 0 -1 0 -1 WagonLost 0 6162
+   0 0 1 0 -1 0 -1 WagonSent 0 6170
+   1 0 0 0 -1 0 i:telegraphkey Queued 1 6200
+   0 0 0 0 -1 0 i:ironclad Finished 1 6240
+   0 0 0 0 0 0 i:ironclad Bought 1 6240
+   0 0 1 0 -1 1 -1 Delivered 1 6240
+   0 0 2 0 0 0 -1 SignatureMark 1 6241
+   1 0 0 0 -1 0 i:dustercoat Queued 1 6300
+   0 0 0 0 -1 0 i:pearlgrips Finished 0 6305
+   1 0 0 0 -1 0 i:spurs Queued 0 6310
+   0 0 0 0 -1 0 -1 WagonLost 1 6323
+   0 0 1 0 -1 0 -1 WagonSent 1 6330
+   0 0 0 0 -1 0 i:telegraphkey Finished 1 6390
+   1 0 0 0 -1 0 i:ironstirrups Queued 1 6410
+   0 0 0 0 1 0 i:pearlgrips Bought 0 6492
+   0 0 1 0 -1 2 -1 Delivered 0 6492
+   0 0 0 0 -1 0 i:safecracker Finished 0 6505
+   0 0 0 0 0 0 i:safecracker Bought 0 6505
+   0 0 1 0 -1 1 -1 Delivered 0 6505
+   1 0 0 0 -1 0 i:courierboots Queued 0 6510
+   0 0 0 0 -1 0 i:dustercoat Finished 1 6515
+   0 0 0 0 0 0 i:dustercoat Bought 1 6515
+   0 0 1 0 -1 1 -1 Delivered 1 6515
+   1 0 0 0 -1 0 i:snakeoil Queued 1 6520
+   0 0 0 0 3 0 i:hairtrigger Bought 0 6555
+   0 1 1 0 3 8 -1 Delivered 0 6555
+   0 0 0 0 -1 0 i:spurs Finished 0 6630
+   1 0 0 0 -1 0 i:rowelspurs Queued 0 6630
+   0 0 0 0 -1 0 i:ironstirrups Finished 1 6665
+   0 0 0 0 1 0 i:ironstirrups Bought 1 6665
+   0 0 1 0 -1 2 -1 Delivered 1 6665
+   1 0 0 0 -1 0 i:dustercoat Queued 1 6670
+   0 0 0 0 -1 0 i:courierboots Finished 0 6780
+   1 0 0 0 -1 0 i:dustercoat Queued 0 6780
+   0 0 0 0 -1 0 i:snakeoil Finished 1 6790
+   1 0 0 0 -1 0 i:dustercoat Queued 1 6790
+   0 0 0 0 2 0 i:spurs Bought 0 6792
+   0 0 1 0 -1 4 -1 Delivered 0 6792
+   0 0 0 0 -1 0 i:dustercoat Finished 1 6915
+   0 0 0 0 -1 0 i:rowelspurs Finished 0 6930
+   1 0 0 0 -1 0 i:courierboots Queued 0 6930
+   0 0 0 0 -1 0 -1 WagonHome 0 6933
+   0 0 2 0 -1 0 -1 WagonSent 0 6940
+   0 0 0 0 3 0 i:snakeoil Bought 1 6981
+   0 0 1 0 -1 8 -1 Delivered 1 6981
+   1 0 0 0 -1 0 i:telegraphkey Queued 1 6990
+   0 0 0 0 4 0 i:telegraphkey Bought 1 6991
+   0 0 1 0 -1 16 -1 Delivered 1 6991
+   0 0 0 0 -1 0 i:dustercoat Finished 1 7040
+   1 0 0 0 -1 0 i:canteen Queued 1 7040
+   0 0 0 0 0 0 i:dustercoat Bought 1 7040
+   0 0 1 0 -1 1 -1 Delivered 1 7040
+   0 0 0 0 -1 0 i:dustercoat Finished 0 7055
+   0 0 0 0 1 0 i:dustercoat Bought 0 7055
+   0 0 1 0 -1 2 -1 Delivered 0 7055
+   1 0 0 0 -1 0 i:nitrocrate Queued 0 7060
+   0 0 0 0 -1 0 i:telegraphkey Finished 1 7190
+   1 0 0 0 -1 0 i:buffalocoat Queued 1 7190
+   0 0 0 0 -1 0 i:courierboots Finished 0 7205
+   1 0 0 0 -1 0 i:dustercoat Queued 0 7210
+   0 0 0 0 -1 0 i:canteen Finished 1 7315
+   0 0 0 0 2 0 i:courierboots Bought 0 7351
+   0 0 1 0 -1 4 -1 Delivered 0 7351
+   0 0 0 0 -1 0 i:nitrocrate Finished 0 7405
+   1 0 0 0 -1 0 i:trailknife Queued 0 7410
+   0 0 0 0 -1 0 i:buffalocoat Finished 1 7465
+   0 0 0 0 0 0 i:buffalocoat Bought 1 7465
+   0 0 1 0 -1 1 -1 Delivered 1 7465
+   1 0 0 0 -1 0 i:leathervest Queued 1 7470
+   0 0 0 0 4 0 i:canteen Bought 1 7505
+   0 0 1 0 -1 16 -1 Delivered 1 7505
+   1 0 0 0 -1 0 i:canteen Queued 1 7510
+   0 0 0 0 -1 0 i:dustercoat Finished 0 7530
+   0 0 0 0 0 0 i:dustercoat Bought 0 7530
+   0 0 1 0 -1 1 -1 Delivered 0 7530
+   1 0 0 0 -1 0 i:dustercoat Queued 0 7540
+   0 0 0 0 -1 0 i:leathervest Finished 1 7595
+   0 0 0 0 0 0 i:leathervest Bought 1 7595
+   0 0 1 0 -1 1 -1 Delivered 1 7595
+   0 0 0 0 1 0 i:dustercoat Bought 1 7616
+   0 0 1 0 -1 2 -1 Delivered 1 7616
+   1 0 0 0 -1 0 i:dustercoat Queued 1 7640
+   0 0 0 0 -1 0 i:trailknife Finished 0 7655
+   0 0 0 0 3 0 i:telegraphkey Bought 1 7679
+   0 0 1 0 -1 8 -1 Delivered 1 7679
+   0 0 0 0 -1 0 i:canteen Finished 1 7720
+   1 0 0 0 -1 0 i:canteen Queued 1 7720
+   0 0 0 0 4 0 i:courierboots Bought 0 7745
+   0 1 1 0 4 16 -1 Delivered 0 7745
+   0 0 0 0 2 0 i:courierboots Bought 1 7748
+   0 1 1 0 2 4 -1 Delivered 1 7748
+   1 0 0 0 -1 0 i:snakeoil Queued 0 7750
+   0 0 0 0 -1 0 i:dustercoat Finished 0 7780
+   0 0 0 0 0 0 i:dustercoat Bought 0 7780
+   0 0 1 0 -1 1 -1 Delivered 0 7780
+   1 0 0 0 -1 0 i:cactuscoat Queued 0 7790
+   0 0 0 0 -1 0 i:dustercoat Finished 1 7845
+   1 0 0 0 -1 0 i:trailknife Queued 1 7850
+   0 0 0 0 -1 0 i:snakeoil Finished 0 7905
+   0 0 0 0 -1 0 -1 WagonHome 1 7908
+   0 0 2 0 -1 0 -1 WagonSent 1 7910
+   0 0 0 0 4 0 i:snakeoil Bought 0 7923
+   0 0 1 0 -1 16 -1 Delivered 0 7923
+   1 0 0 0 -1 0 i:telegraphkey Queued 0 7930
+   0 0 0 0 -1 0 i:canteen Finished 1 7970
+   1 0 0 0 -1 0 i:cactuscoat Queued 1 7970
+   0 0 0 0 3 0 i:canteen Bought 1 7970
+   0 0 1 0 -1 8 -1 Delivered 1 7970
+   0 0 0 0 1 0 i:nitrocrate Bought 0 7976
+   0 0 1 0 -1 2 -1 Delivered 0 7976
+   0 0 2 0 1 0 -1 SignatureMark 0 7977
+   0 0 0 0 3 0 i:rowelspurs Bought 0 8065
+   0 1 1 0 3 8 -1 Delivered 0 8065
+   0 0 0 0 -1 0 i:trailknife Finished 1 8095
+   0 0 0 0 2 0 i:trailknife Bought 1 8095
+   0 0 1 0 -1 4 -1 Delivered 1 8095
+   1 0 0 0 -1 0 i:leechjar Queued 1 8100
+   0 0 0 0 -1 0 i:cactuscoat Finished 0 8105
+   0 0 0 0 0 0 i:cactuscoat Bought 0 8105
+   0 0 1 0 -1 1 -1 Delivered 0 8105
+   0 0 2 0 0 0 -1 SignatureFull 0 8106
+   1 0 0 0 -1 0 i:trailknife Queued 0 8110
+   0 0 0 0 -1 0 i:telegraphkey Finished 0 8255
+   1 0 0 0 -1 0 i:trailknife Queued 0 8260
+   0 0 0 0 -1 0 i:cactuscoat Finished 1 8295
+   0 0 0 0 0 0 i:cactuscoat Bought 1 8295
+   0 0 1 0 -1 1 -1 Delivered 1 8295
+   1 0 0 0 -1 0 i:canteen Queued 1 8300
+   0 0 0 0 -1 0 i:trailknife Finished 0 8380
+   1 0 0 0 -1 0 i:dustercoat Queued 0 8380
+   0 0 0 0 1 0 i:dustercoat Bought 1 8399
+   0 1 1 0 1 2 -1 Delivered 1 8399
+   0 0 0 0 -1 0 i:leechjar Finished 1 8445
+   1 0 0 0 -1 0 i:buffalocoat Queued 1 8450
+   0 0 0 0 2 0 i:trailknife Bought 0 8473
+   0 0 1 0 -1 4 -1 Delivered 0 8473
+   0 0 0 0 -1 0 i:trailknife Finished 0 8505
+   1 0 0 0 -1 0 i:trailknife Queued 0 8510
+   0 0 0 0 -1 0 i:canteen Finished 1 8570
+   1 0 0 0 -1 0 i:dustercoat Queued 1 8570
+   0 0 0 0 -1 0 -1 WagonHome 0 8587
+   0 0 3 0 -1 0 -1 WagonSent 0 8590
+   0 0 0 0 -1 0 i:dustercoat Finished 0 8630
+   0 0 0 0 0 0 i:dustercoat Bought 0 8630
+   0 0 1 0 -1 1 -1 Delivered 0 8630
+   1 0 0 0 -1 0 i:prairiequilt Queued 0 8640
+   0 0 0 0 -1 0 i:buffalocoat Finished 1 8720
+   0 0 0 0 -1 0 i:trailknife Finished 0 8755
+  ]
+  Placed=1
+  Players [
+   {
+    AskedAt=[-1*5]
+    Auto=1
+    AutoStaffed=1
+    BuildingId=27
+    Deliveries=32
+    Discount=0
+    Finished=44
+    FullAt=[8106 -1*4]
+    MarkAt=[5751 7977 -1*3]
+    Paid=0
+    Path=[2 2 1 0 0]
+    PickedBy=[1*5]
+    Progress=11200
+    Queue=[i:prairiequilt]
+    QueueFor=[0]
+    Reserved=[-1 -1 3 -1 -1]
+    Scrapped=0
+    Serving=[0 1 2 3 4]
+    Shelf=[i:trailknife]
+    ShelfAt=[8755]
+    ShelfFor=[2]
+    ShelfIdle=[0]
+    Sold=17
+    Stage=[2 1 0*3]
+    Trip=[0*5]
+    TripTicks=[0*5]
+    Trips=[0*5]
+    Wagon {
+     Cart {
+      Escorted=0
+      For=[1 3 4]
+      Hp=140
+      Id=1889
+      Items=[i:trailknife i:trailknife i:telegraphkey]
+      Lane=1
+      Leg=Out
+      MaxHp=140
+      Pos=25852,33878
+      Target=4
+      Ticks=222
+      Way=1
+     }
+     Cooldown=0
+     Delivered=6
+     Lost=1
+     LostEscorted=0
+     Sent=6
+     SentEscorted=0
+    }
+    WentWithout=[0*5]
+   }
+   {
+    AskedAt=[-1*5]
+    Auto=1
+    AutoStaffed=1
+    BuildingId=28
+    Deliveries=30
+    Discount=0
+    Finished=42
+    FullAt=[-1*5]
+    MarkAt=[6241 -1*4]
+    Paid=0
+    Path=[2 0 0 2 2]
+    PickedBy=[1*5]
+    Progress=18200
+    Queue=[i:dustercoat]
+    QueueFor=[0]
+    Reserved=[-1 18 16 6 -1]
+    Scrapped=0
+    Serving=[0 1 2 3 4]
+    Shelf=[i:leechjar i:canteen i:buffalocoat]
+    ShelfAt=[8445 8570 8720]
+    ShelfFor=[2 3 1]
+    ShelfIdle=[0*3]
+    Sold=19
+    Stage=[1 0*4]
+    Trip=[0*5]
+    TripTicks=[0*5]
+    Trips=[0*5]
+    Wagon {
+     Cart {
+      Escorted=0
+      For=[4]
+      Hp=140
+      Id=1639
+      Items=[i:canteen]
+      Lane=1
+      Leg=Out
+      MaxHp=140
+      Pos=106613,106429
+      Target=4
+      Ticks=902
+      Way=1
+     }
+     Cooldown=0
+     Delivered=6
+     Lost=1
+     LostEscorted=0
+     Sent=6
+     SentEscorted=0
+    }
+    WentWithout=[0*5]
+   }
+  ]
+  Take=[]
+  Tried=[0*5]
+ }
+ Stats {
+  Sides [table EmptyWaves FirstItemTick FirstSoldiersTick FirstUnitBuildingTick FullStoreTicks HeroDeaths IdleAskTicks ItemsAtTen LastEmptyWaveTick
+   0 2049 470 470 2741 2 4256 13 -1
+   0 2134 470 470 0 0 1305 13 -1
+  ]
+ }
+ Storm {
+  Dropped=0
+  Events [table Buildings Killed Radius Tick Units X Y
+  ]
+  Gusts=0
+  WindDir=-1
+ }
+ Support {
+  DepthPct=[100*12]
+  Heroes [table Answering Gallop GallopPercent Grit GritRemainder Refills RespawnRemainder XpRemainder
+   0 0 0 300000 0 0 0 0
+   0 0 0 448000 0 0 0 0
+   0 0 0 520000 0 0 0 0
+   0 0 0 420000 0 0 0 0
+   0 0 0 546650 0 0 0 0
+   0 0 0 320000 0 0 0 0
+   0 0 0 428000 0 0 0 0
+   0 0 0 529750 0 0 0 0
+   0 0 0 728000 0 0 0 0
+   0 0 0 693316 400 0 0 0
+  ]
+  Level=[0*12]
+  OpenCalls=0
+  Sides [
+   {
+    Boons=[]
+    Call=0
+    CallLane=0
+    CallTicks=0
+    CallsIssued=0
+    CampsSeen=18
+    Cooldown=[0*3]
+    LastAnswered=0
+    Shared=0
+   }
+   {
+    Boons=[]
+    Call=0
+    CallLane=0
+    CallTicks=0
+    CallsIssued=0
+    CampsSeen=27
+    Cooldown=[0*3]
+    LastAnswered=0
+    Shared=0
+   }
+  ]
+ }
+ Team {
+  Abilities {
+   BlastDamage=[]
+   BlastIndex=[]
+   Caster=3
+   Damage=[0*422]
+   Heal=[0*422]
+   HealCast=0
+   Hit=[129 82 7 0*5]
+   HitCount=0
+   Jungle=0
+   Picked=[0*5 113 1 531 0*6 407 0*47 551 0*5 376 0 870 0*8 95 0 0 531 0*3 531 530 0*17 532 537 0*11 526 0*8 529 113 0*13 94 0*279]
+   Power=0
+   PullIndex=[]
+   PullTo=[]
+   ResetHero=[]
+   ResetHit=[]
+   Second=0
+   Stamp=1423
+   Stun=[0*422]
+   StunAll=0
+  }
+  Comp {
+   PinImmune=[0*10]
+   Pins=[]
+   Sides [
+    {
+     Actives [table Immune Kind Percent Ticks Unit
+     ]
+     Comp=-1
+     Focus=-1
+     Met=[]
+     Squad=4
+    }
+    {
+     Actives [table Immune Kind Percent Ticks Unit
+     ]
+     Comp=-1
+     Focus=-1
+     Met=[]
+     Squad=3
+    }
+   ]
+  }
+  Heroes [
+   {
+    AbilityCooldown=0
+    Assists=0
+    BlockedBy=0
+    BlockedWait=0
+    Dealt=1340
+    Deaths=0
+    FollowId=0
+    HasWalk=1
+    HitTick=[-1*5 2058 -1*4]
+    Kills=0
+    LastHp=2100
+    LastKiller=-1
+    ModeTicks=5541
+    PlazaPause=0
+    PlazaRemainder=27000
+    QuietTicks=6679
+    RecallArrive=0
+    RecallTicks=0
+    Roams=0
+    WalkTo=18000,11000
+   }
+   {
+    AbilityCooldown=0
+    Assists=0
+    BlockedBy=0
+    BlockedWait=0
+    Dealt=5273
+    Deaths=1
+    FollowId=0
+    HasWalk=1
+    HitTick=[-1*6 7446 3919 -1 -1]
+    Kills=0
+    LastHp=1270
+    LastKiller=7
+    ModeTicks=65
+    PlazaPause=0
+    PlazaRemainder=7800
+    QuietTicks=233
+    RecallArrive=0
+    RecallTicks=0
+    Roams=0
+    WalkTo=20500,107500
+   }
+   {
+    AbilityCooldown=0
+    Assists=0
+    BlockedBy=0
+    BlockedWait=0
+    Dealt=19438
+    Deaths=0
+    FollowId=0
+    HasWalk=1
+    HitTick=[-1*6 7187 5097 5268 5275]
+    Kills=0
+    LastHp=1716
+    LastKiller=-1
+    ModeTicks=55
+    PlazaPause=0
+    PlazaRemainder=27360
+    QuietTicks=400
+    RecallArrive=0
+    RecallTicks=0
+    Roams=1
+    WalkTo=20500,107500
+   }
+   {
+    AbilityCooldown=0
+    Assists=0
+    BlockedBy=0
+    BlockedWait=0
+    Dealt=15724
+    Deaths=1
+    FollowId=0
+    HasWalk=1
+    HitTick=[-1*7 6446 5823 8106]
+    Kills=0
+    LastHp=1382
+    LastKiller=7
+    ModeTicks=65
+    PlazaPause=0
+    PlazaRemainder=53880
+    QuietTicks=700
+    RecallArrive=0
+    RecallTicks=0
+    Roams=0
+    WalkTo=20500,107500
+   }
+   {
+    AbilityCooldown=13
+    Assists=0
+    BlockedBy=13
+    BlockedWait=0
+    Dealt=4252
+    Deaths=0
+    FollowId=0
+    HasWalk=1
+    HitTick=[-1*7 6512 7520 8262]
+    Kills=0
+    LastHp=1396
+    LastKiller=-1
+    ModeTicks=65
+    PlazaPause=29
+    PlazaRemainder=0
+    QuietTicks=0
+    RecallArrive=0
+    RecallTicks=0
+    Roams=0
+    WalkTo=20500,107500
+   }
+   {
+    AbilityCooldown=0
+    Assists=0
+    BlockedBy=0
+    BlockedWait=0
+    Dealt=1430
+    Deaths=0
+    FollowId=0
+    HasWalk=1
+    HitTick=[2079 -1*9]
+    Kills=0
+    LastHp=2140
+    LastKiller=-1
+    ModeTicks=439
+    PlazaPause=0
+    PlazaRemainder=17400
+    QuietTicks=516
+    RecallArrive=0
+    RecallTicks=0
+    Roams=0
+    WalkTo=110000,117000
+   }
+   {
+    AbilityCooldown=0
+    Assists=0
+    BlockedBy=0
+    BlockedWait=0
+    Dealt=8402
+    Deaths=0
+    FollowId=0
+    HasWalk=1
+    HitTick=[-1 7486 5619 -1*7]
+    Kills=0
+    LastHp=1937
+    LastKiller=-1
+    ModeTicks=47
+    PlazaPause=0
+    PlazaRemainder=22440
+    QuietTicks=65
+    RecallArrive=0
+    RecallTicks=0
+    Roams=0
+    WalkTo=118000,121000
+   }
+   {
+    AbilityCooldown=0
+    Assists=0
+    BlockedBy=0
+    BlockedWait=0
+    Dealt=23138
+    Deaths=0
+    FollowId=0
+    HasWalk=1
+    HitTick=[-1 3888 5128 6274 6250 -1*5]
+    Kills=2
+    LastHp=1753
+    LastKiller=-1
+    ModeTicks=49
+    PlazaPause=0
+    PlazaRemainder=2880
+    QuietTicks=56
+    RecallArrive=0
+    RecallTicks=0
+    Roams=1
+    WalkTo=118000,121000
+   }
+   {
+    AbilityCooldown=0
+    Assists=0
+    BlockedBy=0
+    BlockedWait=0
+    Dealt=3781
+    Deaths=0
+    FollowId=0
+    HasWalk=1
+    HitTick=[-1 -1 5258 7526 7524 -1*5]
+    Kills=0
+    LastHp=1258
+    LastKiller=-1
+    ModeTicks=439
+    PlazaPause=0
+    PlazaRemainder=18120
+    QuietTicks=652
+    RecallArrive=0
+    RecallTicks=0
+    Roams=0
+    WalkTo=118000,121000
+   }
+   {
+    AbilityCooldown=0
+    Assists=0
+    BlockedBy=0
+    BlockedWait=0
+    Dealt=3411
+    Deaths=0
+    FollowId=0
+    HasWalk=0
+    HitTick=[-1 -1 8271 7421 8271 -1*5]
+    Kills=0
+    LastHp=1307
+    LastKiller=-1
+    ModeTicks=1
+    PlazaPause=24
+    PlazaRemainder=45120
+    QuietTicks=5
+    RecallArrive=0
+    RecallTicks=0
+    Roams=0
+    WalkTo=0,0
+   }
+  ]
+  Pressure {
+   FightAt=[16500,70500 41500,48500 70500,16500 113500,113500 85500,78500 110500,56500]
+   Lanes=3
+   Need=[-3 0 0 -3 0 0]
+  }
+ }
+ TeamSize=5
+ Tech {
+  Buildings [table BuildingId Job JobTicks JobTotal JobWhat Level
+   2 None 0 0 0 1
+   1 None 0 0 0 1
+   31 Level 32 225 3 2
+   35 Level 22 225 3 2
+   142 Level 12 225 3 2
+   222 Level 2 270 3 2
+   264 None 0 0 0 2
+   670 None 0 0 0 2
+   32 Level 82 225 3 2
+   36 Level 72 225 3 2
+   690 None 0 0 0 2
+   143 Level 62 225 3 2
+   223 Level 52 270 3 2
+   334 Level 42 300 3 2
+   845 Level 32 225 3 2
+   1606 Level 22 300 3 2
+   1785 Level 42 180 2 1
+  ]
+  Players [
+   {
+    Done={weapons1=0 weapons2=0 weapons3=0 coats1=0 coats2=0 coats3=0 tinstars=0 longbarrels=0 freshhorses=0 overcharge=0 reinforcedtowers=0}
+    ForgeSlot=5
+    ForgeTaken=768
+    ForgeTicks=282
+    ForgeTotal=300
+    HallTier=3
+    Stars=[2 2 1*3 2*3 1*4 2 1 1 2 1 1]
+   }
+   {
+    Done={weapons1=0 weapons2=0 weapons3=0 coats1=0 coats2=0 coats3=0 tinstars=0 longbarrels=0 freshhorses=0 overcharge=0 reinforcedtowers=0}
+    ForgeSlot=9
+    ForgeTaken=3072
+    ForgeTicks=32
+    ForgeTotal=300
+    HallTier=3
+    Stars=[2 2 1*4 2 2 1 2 1 1 2 2 1 2 1 1]
+   }
+  ]
+ }
+ Tick=8812
+ Training {
+  BackHp=-1
+  Deaths=0
+  Done=0
+  FirstId=0
+  HeroHeld=[0 0]
+  HeroX=[0 0]
+  HeroY=[0 0]
+  Level=0
+  LingerTicks=0
+  LowHp=100
+  Marched=0
+  Mission=-1
+  Posts [table Gang Stays UnitId X Y
+  ]
+  Repeats=0
+  Step=0
+  StepTicks=0
+  WithSoldiers=0
+ }
+ Units [table Blocker Cooldown CooldownTicks Damage Def Gifts HeroIndex Hp Id IsHero Lane MaxHp Owner PlainDamage PlainMaxHp Pos Slot Sparks Star StunTicks TargetEntityId
+  0 0 9 46 -1 0 0 2100 15 1 0 2100 0 0 0 11500,10500 -1 0 0 0 0
+  0 0 7 63 -1 0 2 1716 17 1 0 1716 0 0 0 15615,74868 -1 0 0 0 0
+  0 7 10 24 -1 0 4 1396 19 1 2 1440 0 0 0 40709,67173 -1 0 0 0 1932
+  0 0 9 22 -1 0 5 2140 20 1 0 2140 1 0 0 116500,117500 -1 0 0 0 0
+  0 0 9 33 -1 0 6 1937 21 1 1 1992 1 0 0 65083,67097 -1 0 0 0 0
+  0 0 7 66 -1 0 7 1753 22 1 0 1818 1 0 0 78422,104336 -1 0 0 0 0
+  0 0 10 25 -1 0 8 1258 23 1 2 1258 1 0 0 103415,45806 -1 0 0 0 0
+  0 0 10 22 -1 0 9 1307 24 1 2 1332 1 0 0 92661,25240 -1 0 0 0 1743
+  0 0 10 6 u:deputy 0 -1 96 216 0 2 96 1 6 96 116406,117890 4 0 1 0 0
+  0 0 10 6 u:deputy 0 -1 96 217 0 1 96 0 6 96 11594,10110 3 0 1 0 0
+  0 6 6 48 -1 0 3 1382 243 1 2 1382 0 0 0 19305,103684 -1 0 0 0 404
+  0 0 10 6 u:deputy 0 -1 110 274 0 2 110 1 6 110 119767,116964 4 0 1 0 0
+  0 0 11 48 -1 0 1 1270 386 1 1 1270 0 0 0 19993,91183 -1 0 0 0 0
+  0 0 12 45 m:flyer 0 -1 3453 404 0 0 3500 7 0 0 20500,107500 12 0 0 0 0
+  0 0 10 9 m:coyote 0 -1 140 1158 0 0 140 7 0 0 61500,90500 9 0 0 0 0
+  0 0 10 9 m:coyote 0 -1 140 1159 0 0 140 7 0 0 62400,90500 9 0 0 0 0
+  0 0 10 9 m:coyote 0 -1 140 1160 0 0 140 7 0 0 60600,90500 9 0 0 0 0
+  0 0 12 18 m:grizzly 0 -1 360 1667 0 0 360 7 0 0 107500,20500 13 0 0 0 0
+  0 0 12 18 m:grizzly 0 -1 360 1668 0 0 360 7 0 0 108400,20500 13 0 0 0 0
+  0 0 10 9 u:deputy 0 -1 148 1681 0 0 148 1 9 148 29058,97057 1 0 1 0 0
+  0 0 10 1 u:hawker 0 -1 58 1691 0 0 58 1 1 58 34730,102729 13 0 1 0 0
+  0 0 10 9 u:deputy 0 -1 148 1696 0 0 148 1 9 148 31574,99573 0 0 1 0 0
+  0 0 10 9 u:deputy 0 -1 123 1700 0 0 148 1 9 148 29855,95873 0 0 1 0 0
+  0 0 10 9 u:deputy 0 -1 148 1721 0 2 148 1 9 148 96271,28272 5 0 1 0 0
+  0 3 10 9 u:deputy 0 -1 148 1722 0 2 148 1 9 148 91935,25917 4 0 1 0 0
+  0 4 10 9 u:deputy 0 -1 148 1723 0 2 148 1 9 148 93440,24572 5 0 1 0 0
+  0 0 10 9 u:deputy 0 -1 148 1724 0 2 148 1 9 148 99149,32140 4 0 1 0 0
+  0 0 10 9 u:deputy 0 -1 148 1725 0 2 148 1 9 148 101652,31671 5 0 1 0 0
+  0 0 10 9 u:deputy 0 -1 148 1726 0 2 148 1 9 148 99474,31475 4 0 1 0 0
+  0 0 10 9 u:deputy 0 -1 148 1730 0 2 148 0 9 148 86618,16637 4 0 1 0 0
+  0 8 12 16 u:gunslinger 4 -1 74 1737 0 0 74 0 16 74 24293,94145 13 0 1 0 1834
+  0 0 10 9 u:deputy 0 -1 148 1738 0 2 148 0 9 148 83334,14342 4 0 1 0 0
+  0 0 10 9 u:deputy 0 -1 46 1743 0 2 148 0 9 148 90794,21814 5 0 1 0 1793
+  0 0 10 9 u:deputy 0 -1 148 1744 0 2 148 1 9 148 102260,35251 4 0 1 0 0
+  0 0 12 16 u:gunslinger 4 -1 46 1745 0 0 74 1 16 74 43080,109099 13 0 1 0 0
+  0 0 12 16 u:gunslinger 4 -1 74 1746 0 0 74 0 16 74 21886,89885 12 0 1 0 0
+  0 0 10 9 u:deputy 0 -1 148 1748 0 2 148 0 9 148 78766,11881 4 0 1 0 0
+  0 0 10 9 u:deputy 0 -1 148 1751 0 2 148 1 9 148 110115,42966 5 0 1 0 0
+  0 0 15 16 u:sparker 4 -1 58 1753 0 2 58 0 16 58 84592,15600 17 0 1 0 0
+  0 0 15 16 u:sparker 4 -1 28 1755 0 2 58 1 16 58 114356,61331 17 0 1 0 0
+  0 0 10 9 u:deputy 0 -1 148 1756 0 2 148 0 9 148 86752,18753 4 0 1 0 0
+  0 0 12 16 u:gunslinger 4 -1 74 1757 0 0 74 0 16 74 16221,86202 13 0 1 0 0
+  0 0 10 9 u:deputy 0 -1 148 1758 0 2 148 1 9 148 108456,39465 4 0 1 0 0
+  0 0 12 16 u:gunslinger 4 -1 74 1759 0 0 74 1 16 74 49065,114079 13 0 1 0 0
+  0 0 10 9 u:deputy 0 -1 148 1760 0 2 148 0 9 148 72509,11885 4 0 1 0 0
+  0 0 12 12 u:gunslinger 64 -1 74 1764 0 2 74 1 12 74 112851,46527 16 0 1 0 0
+  0 0 10 9 u:deputy 0 -1 148 1765 0 2 148 1 9 148 116025,47491 5 0 1 0 0
+  0 0 10 1 u:hawker 0 -1 58 1766 0 2 58 1 1 58 115221,61585 16 0 1 0 0
+  0 0 15 16 u:sparker 4 -1 58 1767 0 2 58 0 16 58 81577,15558 17 0 1 0 0
+  0 0 15 16 u:sparker 4 -1 58 1769 0 2 58 1 16 58 114209,63430 17 0 1 0 0
+  0 0 10 9 u:deputy 0 -1 148 1770 0 2 148 0 9 148 83321,13783 4 0 1 0 0
+  0 0 12 16 u:gunslinger 4 -1 74 1772 0 0 74 0 16 74 13010,81031 12 0 1 0 0
+  0 0 10 9 u:deputy 0 -1 148 1773 0 2 148 1 9 148 112674,46114 5 0 1 0 0
+  0 0 12 16 u:gunslinger 4 -1 74 1774 0 0 74 1 16 74 54037,114071 12 0 1 0 0
+  0 0 10 9 u:deputy 0 -1 148 1775 0 0 148 0 9 148 13925,78928 1 0 1 0 0
+  0 0 12 12 u:gunslinger 0 -1 18 1778 0 2 74 1 12 74 114099,55100 16 0 1 0 0
+  0 0 10 9 u:deputy 0 -1 148 1779 0 2 148 1 9 148 114132,52685 5 0 1 0 0
+  0 0 15 16 u:sparker 4 -1 58 1783 0 2 58 1 16 58 114196,67644 17 0 1 0 0
+  0 0 10 9 u:deputy 0 -1 148 1787 0 2 148 1 9 148 113869,49916 5 0 1 0 0
+  0 0 12 16 u:gunslinger 4 -1 74 1788 0 0 74 1 16 74 57673,114121 12 0 1 0 0
+  0 0 10 9 u:deputy 0 -1 148 1789 0 0 148 0 9 148 11892,72558 1 0 1 0 0
+  0 0 12 12 u:gunslinger 0 -1 74 1792 0 2 74 1 12 74 114053,56978 16 0 1 0 0
+  0 2 9 13 u:rider 4 -1 102 1793 0 2 102 1 13 102 92576,23786 5 0 1 0 1743
+  0 0 10 9 u:deputy 0 -1 148 1794 0 2 148 1 9 148 114102,57828 4 0 1 0 0
+  0 0 15 16 u:sparker 4 -1 58 1795 0 0 58 0 16 58 13921,58986 13 0 1 0 0
+  0 0 12 12 u:gunslinger 64 -1 74 1796 0 0 74 0 12 74 12925,69957 12 0 1 0 0
+  0 0 15 16 u:sparker 4 -1 58 1797 0 2 58 1 16 58 114100,70257 17 0 1 0 0
+  0 0 10 9 u:deputy 0 -1 148 1798 0 0 148 0 9 148 13902,75411 0 0 1 0 0
+  0 0 12 16 u:gunslinger 4 -1 74 1800 0 1 74 0 16 74 61310,59329 14 0 1 0 0
+  0 0 10 9 m:coyote 0 -1 140 1802 0 0 140 7 0 0 43500,22500 2 0 0 0 0
+  0 0 10 9 m:coyote 0 -1 140 1803 0 0 140 7 0 0 44400,22500 2 0 0 0 0
+  0 0 10 9 m:coyote 0 -1 140 1804 0 0 140 7 0 0 42600,22500 2 0 0 0 0
+  0 0 10 9 u:deputy 0 -1 148 1805 0 2 148 1 9 148 114086,55748 5 0 1 0 0
+  0 0 12 16 u:gunslinger 4 -1 74 1806 0 0 74 1 16 74 63224,114115 12 0 1 0 0
+  0 0 10 9 u:deputy 0 -1 148 1807 0 0 148 0 9 148 12871,65487 1 0 1 0 0
+  0 0 12 12 u:gunslinger 64 -1 74 1810 0 2 74 1 12 74 114095,61632 16 0 1 0 0
+  0 0 10 9 u:deputy 0 -1 148 1811 0 2 148 1 9 148 115107,62301 5 0 1 0 0
+  0 0 15 16 u:sparker 4 -1 58 1812 0 0 58 0 16 58 11786,53690 12 0 1 0 0
+  0 0 12 12 u:gunslinger 64 -1 74 1813 0 0 74 0 12 74 13893,65700 13 0 1 0 0
+  0 0 15 16 u:sparker 4 -1 58 1815 0 2 58 1 16 58 114292,75702 17 0 1 0 0
+  0 0 10 9 u:deputy 0 -1 148 1818 0 0 148 0 9 148 13916,69947 0 0 1 0 0
+  0 6 12 16 u:gunslinger 4 -1 74 1819 0 1 74 0 16 74 58579,59570 15 0 1 0 0
+  0 0 10 9 u:deputy 0 -1 148 1820 0 2 148 1 9 148 114003,61140 4 0 1 0 0
+  0 0 12 16 u:gunslinger 4 -1 74 1821 0 0 74 1 16 74 68228,114118 13 0 1 0 0
+  0 0 10 9 u:deputy 0 -1 148 1822 0 1 148 0 9 148 45110,47089 2 0 1 0 0
+  0 0 12 12 u:gunslinger 64 -1 74 1825 0 2 74 1 12 74 114119,66345 17 0 1 0 0
+  0 0 9 13 u:rider 4 -1 102 1826 0 2 102 1 13 102 99975,31976 4 0 1 0 0
+  0 0 10 9 u:deputy 0 -1 148 1827 0 2 148 1 9 148 114078,66799 5 0 1 0 0
+  0 0 15 16 u:sparker 4 -1 58 1828 0 1 58 0 16 58 51708,50717 14 0 1 0 0
+  0 4 12 12 u:gunslinger 0 -1 74 1830 0 1 74 0 12 74 60261,58280 14 0 1 0 0
+  0 0 15 16 u:sparker 4 -1 58 1831 0 2 58 1 16 58 114228,80711 17 0 1 0 0
+  0 0 10 9 u:deputy 0 -1 148 1832 0 1 148 0 9 148 54578,56559 2 0 1 0 0
+  0 0 12 16 u:gunslinger 4 -1 74 1833 0 2 74 0 16 74 62327,12879 17 0 1 0 0
+  0 0 9 13 u:rider 4 -1 53 1834 0 0 102 1 13 102 26402,95562 0 0 1 0 1737
+  0 0 10 9 u:deputy 0 -1 148 1835 0 2 148 1 9 148 114047,65945 5 0 1 0 0
+  0 0 12 16 u:gunslinger 4 -1 74 1836 0 0 74 1 16 74 73490,114114 12 0 1 0 0
+  0 0 10 9 u:deputy 0 -1 148 1837 0 1 148 0 9 148 41061,43042 3 0 1 0 0
+  0 0 12 12 u:gunslinger 64 -1 74 1840 0 2 74 1 12 74 114137,71211 16 0 1 0 0
+  0 0 10 9 u:deputy 0 -1 148 1841 0 2 148 1 9 148 115108,72328 5 0 1 0 0
+  0 0 15 16 u:sparker 4 -1 58 1842 0 1 58 0 16 58 45392,47373 14 0 1 0 0
+  0 0 12 12 u:gunslinger 64 -1 74 1843 0 1 74 0 12 74 56330,55339 15 0 1 0 0
+  0 0 15 16 u:sparker 4 -1 58 1844 0 2 58 1 16 58 114274,84792 16 0 1 0 0
+  0 0 10 9 u:deputy 0 -1 148 1849 0 1 148 0 9 148 51260,52252 3 0 1 0 0
+  0 0 12 16 u:gunslinger 4 -1 74 1850 0 2 74 0 16 74 57330,12880 16 0 1 0 0
+  0 0 10 1 u:hawker 0 -1 58 1851 0 2 58 1 1 58 115169,90008 17 0 1 0 0
+  0 0 10 9 u:deputy 0 -1 148 1852 0 2 148 1 9 148 114100,70658 4 0 1 0 0
+  0 0 12 16 u:gunslinger 4 -1 74 1853 0 0 74 1 16 74 77668,114118 13 0 1 0 0
+  0 0 10 9 u:deputy 0 -1 148 1854 0 1 148 0 9 148 37703,38695 2 0 1 0 0
+  0 0 9 13 u:rider 4 -1 102 1855 0 0 102 0 13 102 14188,73665 1 0 1 0 0
+  0 0 9 13 u:rider 4 -1 102 1856 0 0 102 0 13 102 14231,74062 0 0 1 0 0
+  0 0 12 12 u:gunslinger 64 -1 74 1857 0 2 74 1 12 74 114101,76397 17 0 1 0 0
+  0 0 10 9 u:deputy 0 -1 148 1858 0 2 148 1 9 148 116062,76969 4 0 1 0 0
+  0 0 9 13 u:rider 4 -1 102 1859 0 2 102 1 13 102 112493,49262 5 0 1 0 0
+  0 0 15 16 u:sparker 4 -1 58 1860 0 1 58 0 16 58 43272,41291 14 0 1 0 0
+  0 0 18 23 u:ironwagon 0 -1 427 1861 0 1 427 0 23 427 33684,33685 3 0 1 0 0
+  0 0 12 12 u:gunslinger 64 -1 74 1863 0 1 74 0 12 74 51426,50435 15 0 1 0 0
+  0 0 15 16 u:sparker 4 -1 58 1864 0 2 58 1 16 58 114231,89569 16 0 1 0 0
+  0 0 10 9 u:deputy 0 -1 148 1865 0 1 148 0 9 148 47985,46004 3 0 1 0 0
+  0 0 12 16 u:gunslinger 4 -1 74 1866 0 2 74 0 16 74 53361,12897 16 0 1 0 0
+  0 0 9 13 u:rider 4 -1 102 1867 0 0 102 1 13 102 43414,111477 1 0 1 0 0
+  0 0 10 9 u:deputy 0 -1 148 1868 0 2 148 1 9 148 114015,76009 4 0 1 0 0
+  0 0 12 16 u:gunslinger 4 -1 74 1869 0 0 74 1 16 74 84042,114075 13 0 1 0 0
+  0 0 10 9 u:deputy 0 -1 148 1870 0 1 148 0 9 148 34563,32581 2 0 1 0 0
+  0 0 10 9 u:deputy 0 -1 148 1871 0 1 148 0 9 148 33185,32965 3 0 1 0 0
+  0 0 9 13 u:rider 4 -1 102 1872 0 1 102 0 13 102 58593,60574 2 0 1 0 0
+  0 0 15 16 u:sparker 4 -1 58 1873 0 1 58 0 16 58 39394,38402 15 0 1 0 0
+  0 0 12 12 u:gunslinger 64 -1 74 1874 0 1 74 0 12 74 46534,47525 14 0 1 0 0
+  0 0 10 9 m:coyote 0 -1 140 1875 0 0 140 7 0 0 66500,37500 3 0 0 0 0
+  0 0 10 9 m:coyote 0 -1 140 1876 0 0 140 7 0 0 67400,37500 3 0 0 0 0
+  0 0 10 9 m:coyote 0 -1 140 1877 0 0 140 7 0 0 65600,37500 3 0 0 0 0
+  0 0 10 9 u:deputy 0 -1 148 1878 0 2 148 1 9 148 116108,83442 4 0 1 0 0
+  0 0 10 9 u:deputy 0 -1 148 1879 0 1 148 0 9 148 42734,43726 3 0 1 0 0
+  0 0 9 13 u:rider 4 -1 102 1880 0 1 102 1 13 102 73525,71547 2 0 1 0 0
+  0 0 15 16 u:sparker 4 -1 58 1881 0 2 58 1 16 58 114244,94671 17 0 1 0 0
+  0 0 12 12 u:gunslinger 64 -1 74 1882 0 2 74 1 12 74 114018,85114 16 0 1 0 0
+  0 0 12 16 u:gunslinger 4 -1 74 1883 0 2 74 0 16 74 47335,12883 17 0 1 0 0
+  0 0 10 9 u:deputy 0 -1 148 1884 0 2 148 1 9 148 114074,81104 4 0 1 0 0
+  0 0 12 16 u:gunslinger 4 -1 74 1885 0 0 74 1 16 74 86520,114100 13 0 1 0 0
+  0 0 10 9 u:deputy 0 -1 148 1886 0 1 148 0 9 148 29737,29738 2 0 1 0 0
+  0 0 10 9 u:deputy 0 -1 148 1887 0 1 148 0 9 148 28413,30394 3 0 1 0 0
+  0 0 9 13 u:rider 4 -1 102 1888 0 2 102 0 13 102 72162,14237 4 0 1 0 0
+  0 0 15 16 u:sparker 4 -1 58 1890 0 0 58 0 16 58 13900,30624 12 0 1 0 0
+  0 0 9 13 u:rider 4 -1 102 1891 0 2 102 1 13 102 113730,70423 5 0 1 0 0
+  0 0 12 12 u:gunslinger 64 -1 74 1892 0 0 74 0 12 74 12854,39493 12 0 1 0 0
+  0 0 10 9 u:deputy 0 -1 148 1893 0 2 148 1 9 148 116135,88528 5 0 1 0 0
+  0 0 10 9 u:deputy 0 -1 148 1894 0 0 148 0 9 148 12917,44256 0 0 1 0 0
+  0 0 15 16 u:sparker 4 -1 58 1895 0 2 58 1 16 58 114205,99565 17 0 1 0 0
+  0 0 12 12 u:gunslinger 64 -1 74 1896 0 2 74 1 12 74 114045,89977 16 0 1 0 0
+  0 0 12 16 u:gunslinger 4 -1 74 1897 0 1 74 0 16 74 36337,38318 15 0 1 0 0
+  0 0 10 9 u:deputy 0 -1 148 1898 0 2 148 1 9 148 114118,85668 4 0 1 0 0
+  0 0 12 16 u:gunslinger 4 -1 74 1899 0 0 74 1 16 74 94038,114072 13 0 1 0 0
+  0 0 10 9 u:deputy 0 -1 148 1900 0 0 148 0 9 148 13900,38639 0 0 1 0 0
+  0 0 10 9 u:deputy 0 -1 148 1901 0 0 148 0 9 148 12798,36883 1 0 1 0 0
+  0 0 9 13 u:rider 4 -1 102 1902 0 0 102 0 13 102 14228,55530 0 0 1 0 0
+  0 0 9 13 u:rider 4 -1 102 1903 0 0 102 1 13 102 64883,113749 1 0 1 0 0
+  0 0 18 23 u:ironwagon 0 -1 427 1904 0 0 427 0 23 427 13867,19508 0 0 1 0 0
+  0 0 15 16 u:sparker 4 -1 58 1905 0 0 58 0 16 58 13900,25665 13 0 1 0 0
+  0 0 12 12 u:gunslinger 64 -1 74 1906 0 0 74 0 12 74 12513,35291 12 0 1 0 0
+  0 0 10 9 u:deputy 0 -1 148 1907 0 2 148 1 9 148 114100,93469 5 0 1 0 0
+  0 0 10 9 u:deputy 0 -1 148 1908 0 0 148 0 9 148 13929,40045 0 0 1 0 0
+  0 0 15 16 u:sparker 4 -1 58 1909 0 2 58 1 16 58 114097,104009 17 0 1 0 0
+  0 0 12 12 u:gunslinger 64 -1 74 1910 0 2 74 1 12 74 114090,95072 16 0 1 0 0
+  0 0 12 16 u:gunslinger 4 -1 74 1911 0 1 74 0 16 74 33405,33403 15 0 1 0 0
+  0 0 12 16 u:gunslinger 4 -1 74 1912 0 1 74 0 16 74 32164,33832 14 0 1 0 0
+  0 0 9 13 u:rider 4 -1 102 1913 0 1 102 1 13 102 89243,88252 3 0 1 0 0
+  0 0 10 9 u:deputy 0 -1 148 1914 0 2 148 1 9 148 114124,90678 4 0 1 0 0
+  0 0 12 16 u:gunslinger 4 -1 74 1915 0 0 74 1 16 74 96667,114100 13 0 1 0 0
+  0 0 10 9 u:deputy 0 -1 148 1916 0 0 148 0 9 148 12929,32019 0 0 1 0 0
+  0 0 9 13 u:rider 4 -1 102 1917 0 1 102 0 13 102 35292,37273 3 0 1 0 0
+  0 0 15 16 u:sparker 4 -1 58 1918 0 0 58 0 16 58 14052,20596 12 0 1 0 0
+  0 0 12 12 u:gunslinger 64 -1 74 1919 0 0 74 0 12 74 12928,29962 13 0 1 0 0
+  0 0 9 13 u:rider 4 -1 102 1920 0 2 102 1 13 102 113757,92956 4 0 1 0 0
+  0 0 10 9 u:deputy 0 -1 148 1921 0 2 148 1 9 148 115051,98893 5 0 1 0 0
+  0 0 10 9 u:deputy 0 -1 148 1922 0 0 148 0 9 148 12104,34652 0 0 1 0 0
+  0 0 15 16 u:sparker 4 -1 58 1923 0 2 58 1 16 58 113259,108904 17 0 1 0 0
+  0 0 12 16 u:gunslinger 4 -1 74 1924 0 1 74 0 16 74 28576,29567 14 0 1 0 0
+  0 0 12 16 u:gunslinger 4 -1 74 1925 0 1 74 0 16 74 30089,28110 15 0 1 0 0
+  0 0 12 12 u:gunslinger 64 -1 74 1926 0 2 74 1 12 74 114100,100195 16 0 1 0 0
+  0 0 10 9 u:deputy 0 -1 148 1927 0 0 148 0 9 148 11866,26917 1 0 1 0 0
+  0 0 9 13 u:rider 4 -1 102 1928 0 2 102 0 13 102 40645,14179 4 0 1 0 0
+  0 0 10 9 u:deputy 0 -1 148 1929 0 2 148 1 9 148 114125,96370 5 0 1 0 0
+  0 0 12 16 u:gunslinger 4 -1 74 1930 0 0 74 1 16 74 102655,113886 12 0 1 0 0
+  0 0 9 13 u:rider 4 -1 102 1931 0 0 102 1 13 102 86989,113776 1 0 1 0 0
+  0 7 10 9 m:coyote 0 -1 23 1932 0 0 140 7 0 0 41216,67639 1 0 0 0 19
+  0 9 10 9 m:coyote 0 -1 48 1933 0 0 140 7 0 0 41613,67600 1 0 0 0 19
+  0 1 10 9 m:coyote 0 -1 22 1934 0 0 140 7 0 0 41203,68037 1 0 0 0 19
+  0 0 15 16 u:sparker 4 -1 58 1935 0 0 58 0 16 58 15297,15937 13 0 1 0 0
+  0 0 12 12 u:gunslinger 64 -1 74 1937 0 0 74 0 12 74 13106,23832 13 0 1 0 0
+  0 0 10 9 u:deputy 0 -1 148 1938 0 2 148 1 9 148 116182,103386 4 0 1 0 0
+  0 0 10 9 u:deputy 0 -1 148 1939 0 0 148 0 9 148 12904,29414 1 0 1 0 0
+  0 0 12 16 u:gunslinger 4 -1 74 1940 0 1 74 0 16 74 25506,23525 14 0 1 0 0
+  0 0 12 16 u:gunslinger 4 -1 74 1941 0 1 74 0 16 74 25148,25146 15 0 1 0 0
+  0 0 18 31 u:ironwagon 0 -1 576 1942 0 0 576 0 31 576 22061,14667 0 0 1 0 0
+  0 0 10 9 u:deputy 0 -1 148 1943 0 0 148 0 9 148 9951,22799 1 0 1 0 0
+  0 0 9 13 u:rider 4 -1 102 1944 0 0 102 0 13 102 12357,25532 0 0 1 0 0
+  0 0 15 16 u:sparker 4 -1 58 1945 0 0 58 0 16 58 19352,15463 13 0 1 0 0
+  0 0 12 12 u:gunslinger 64 -1 74 1946 0 0 74 0 12 74 14090,19320 12 0 1 0 0
+  0 0 10 9 u:deputy 0 -1 148 1947 0 0 148 0 9 148 13030,25096 1 0 1 0 0
+  0 0 18 31 u:ironwagon 0 -1 576 1948 0 0 576 0 31 576 13478,19417 0 0 1 0 0
+  0 0 10 9 u:deputy 0 -1 148 1949 0 0 148 0 9 148 13007,24506 1 0 1 0 0
+  0 0 10 9 u:deputy 0 -1 148 1950 0 2 148 1 9 148 114003,105749 4 0 1 0 0
+  0 0 12 16 u:gunslinger 4 -1 74 1951 0 1 74 0 16 74 19231,19230 15 0 1 0 0
+  0 0 12 16 u:gunslinger 4 -1 74 1952 0 0 74 1 16 74 108546,113445 12 0 1 0 0
+  0 0 10 9 u:deputy 0 -1 148 1953 0 2 148 1 9 148 123710,110454 5 0 1 0 0
+  0 0 9 13 u:rider 4 -1 102 1954 0 1 102 1 13 102 104764,122285 2 0 1 0 0
+  0 0 10 9 u:deputy 0 -1 148 1956 0 0 148 0 9 148 4410,16208 0 0 1 0 0
+  0 0 15 16 u:sparker 4 -1 58 1957 0 2 58 1 16 58 105333,118176 17 0 1 0 0
+  0 0 9 13 u:rider 4 -1 102 1958 0 1 102 0 13 102 18291,4665 2 0 1 0 0
+  0 0 12 12 u:gunslinger 64 -1 74 1959 0 2 74 1 12 74 105861,109766 17 0 1 0 0
+  0 0 10 1 u:hawker 0 -1 58 1960 0 2 58 1 1 58 119579,124463 16 0 1 0 0
+  0 0 10 9 u:deputy 0 -1 148 1961 0 0 148 0 9 148 13816,18219 1 0 1 0 0
+  0 0 10 9 u:deputy 0 -1 148 1962 0 2 148 1 9 148 114792,111792 4 0 1 0 0
+  0 0 12 16 u:gunslinger 4 -1 74 1963 0 1 74 0 16 74 16500,12508 15 0 1 0 0
+ ]
+ Winner=None
+}
+bot {
+ AnswersAsks=1
+ BuildsSupport=~
+ BuysTech=~
+ Focus=~
+ FollowsPlan=1
+ GuardsHoldings=1
+ Holdings {
+  raided=[1193 1143 514 158]
+ }
+ Level=~
+ MakesCalls=1
+ OrderIndex=2
+ SupportPlan=~
+ UsesPeoples=1
+ Walls {
+  Focus=~
+  Mode=Default
+  Roll=79
+  budgeted=0
+  plan=~
+  planGold=0
+  planWood=0
+  spentGold=0
+  spentWood=0
+ }
+ focus=~
+ focusResolved=1
+ focusSetTick=[-1073741824*5]
+ noSiteVersion={townhall=-1 house=-1 farm=-1 windmill=-1 sawmill=-1 goldmine=-1 saloon=-1 generator=-1 sheriff=-1 range=-1 stable=-1 teslaworkshop=-1 smithy=-1 watchtower=-1 market=-1 outertower=-1 innertower=-1 gatlingtower=-1 sharpshootertower=-1 homestead=18 lumbercamp=-1 mine=22 depot=-1 docsoffice=-1 chapel=-1 trainingyard=-1 stagecoach=-1 telegraph=-1 bank=-1 church=-1 hawkhouse=-1 wagonworks=-1 skydock=-1 cartridgeworks=-1 tonicshop=-1 gunworks=-1 foundry=-1 monastery=-1 brawlpit=-1 riflelodge=-1 conjurer=-1 university=-1 jail=-1 railstation=-1 grove=-1 wall=-1 gate=-1 meetinghouse=-1 heroshop=-1 guardpost=-1 outpost=-1 gallerymouth=-1 latticespire=-1 echo_watchtower=-1 echo_outertower=-1 echo_innertower=-1 echo_gatlingtower=-1 echo_sharpshootertower=-1 echo_guardpost=-1 echo_outpost=-1 freightdepot=-1 scrappost=-1 switchhouse=-1 croupierspost=-1 lightningrod=-1 brazier=-1 bathhouse=-1 apothecary=-1 clocktower=-1 livery=-1 powderhouse=-1 waterwagon=-1 ammocrate=-1 hitchingpost=-1 storehouse=-1 bunkhouse=-1 sawpit=-1 stampmill=-1 ranch=-1 picket=-1 relaystation=-1 deepshaft=-1 ledgerhouse=-1}
+ order=['homestead 'lumbercamp 'sheriff 'mine 'house 'range 'house 'saloon 'church 'market 'house 'sheriff 'smithy 'house 'stable 'brawlpit 'riflelodge 'generator 'teslaworkshop 'house 'powderhouse 'range 'hawkhouse 'house 'wagonworks 'watchtower 'skydock 'gunworks 'bathhouse 'foundry 'depot 'monastery 'house 'conjurer 'cartridgeworks 'house 'tonicshop 'university 'jail 'farm 'windmill 'sheriff 'range 'watchtower 'stable 'house 'teslaworkshop 'church 'railstation]
+ pathsPicked=1
+ pickRoll=33303097
+ planNextTick=0
+ planWant={}
+ player=1
+ repathed=0
+ slotTaken=[1*5 0 1*4 0 0 1*6]
+ step=34
+ thinks=0
+}
+humanBot {
+ AnswersAsks=1
+ BuildsSupport=~
+ BuysTech=~
+ Focus=~
+ FollowsPlan=1
+ GuardsHoldings=1
+ Holdings {
+  raided=[]
+ }
+ Level=~
+ MakesCalls=1
+ OrderIndex=0
+ SupportPlan=~
+ UsesPeoples=1
+ Walls {
+  Focus=~
+  Mode=Default
+  Roll=3
+  budgeted=0
+  plan=~
+  planGold=0
+  planWood=0
+  spentGold=0
+  spentWood=0
+ }
+ focus=~
+ focusResolved=1
+ focusSetTick=[-1073741824*5]
+ noSiteVersion={townhall=-1 house=-1 farm=-1 windmill=-1 sawmill=-1 goldmine=-1 saloon=-1 generator=-1 sheriff=-1 range=-1 stable=-1 teslaworkshop=-1 smithy=-1 watchtower=-1 market=-1 outertower=-1 innertower=-1 gatlingtower=-1 sharpshootertower=-1 homestead=18 lumbercamp=-1 mine=22 depot=-1 docsoffice=-1 chapel=-1 trainingyard=-1 stagecoach=-1 telegraph=-1 bank=-1 church=-1 hawkhouse=-1 wagonworks=-1 skydock=-1 cartridgeworks=-1 tonicshop=-1 gunworks=-1 foundry=-1 monastery=-1 brawlpit=-1 riflelodge=-1 conjurer=-1 university=-1 jail=-1 railstation=-1 grove=-1 wall=-1 gate=-1 meetinghouse=-1 heroshop=-1 guardpost=-1 outpost=-1 gallerymouth=-1 latticespire=-1 echo_watchtower=-1 echo_outertower=-1 echo_innertower=-1 echo_gatlingtower=-1 echo_sharpshootertower=-1 echo_guardpost=-1 echo_outpost=-1 freightdepot=-1 scrappost=-1 switchhouse=-1 croupierspost=-1 lightningrod=-1 brazier=-1 bathhouse=-1 apothecary=-1 clocktower=-1 livery=-1 powderhouse=-1 waterwagon=-1 ammocrate=-1 hitchingpost=-1 storehouse=-1 bunkhouse=-1 sawpit=-1 stampmill=-1 ranch=-1 picket=-1 relaystation=-1 deepshaft=-1 ledgerhouse=-1}
+ order=['homestead 'lumbercamp 'sheriff 'mine 'house 'range 'house 'saloon 'church 'market 'house 'sheriff 'smithy 'house 'stable 'brawlpit 'riflelodge 'generator 'teslaworkshop 'house 'powderhouse 'range 'hawkhouse 'house 'wagonworks 'watchtower 'skydock 'gunworks 'bathhouse 'foundry 'depot 'monastery 'house 'conjurer 'cartridgeworks 'house 'tonicshop 'university 'jail 'farm 'windmill 'sheriff 'range 'watchtower 'stable 'house 'teslaworkshop 'church 'railstation]
+ pathsPicked=1
+ pickRoll=967339379
+ planNextTick=0
+ planWant={}
+ player=0
+ repathed=0
+ slotTaken=[1*9 0*3 1*5 0]
+ step=28
+ thinks=0
+}
+pending [
+]

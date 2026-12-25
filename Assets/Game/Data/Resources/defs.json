@@ -3020,26 +3020,8 @@
       ],
       "hawkApart": 20000,
       "hawkSight": 12000,
-      "monsterUnits": [
-        {"id": "flyer", "name": "The Tombstone Flyer", "hp": 3500, "damage": 45, "range": 2500, "cooldownTicks": 12, "speed": 150, "splashRadius": 1200, "costFood": 0, "costGold": 0, "targeting": "Nearest", "preferredRow": "Front", "traits": []},
-        {"id": "redghost", "name": "The Red Ghost", "hp": 6500, "damage": 70, "range": 1800, "cooldownTicks": 12, "speed": 170, "splashRadius": 1500, "costFood": 0, "costGold": 0, "targeting": "Nearest", "preferredRow": "Front", "traits": []}
-      ],
-      "monsters": [
-        {"id": "flyer", "unit": "flyer", "count": 1, "xp": 250, "purse": 150, "firstSpawnTicks": 3000, "respawnTicks": 3000, "boss": true},
-        {"id": "redghost", "unit": "redghost", "count": 1, "xp": 500, "purse": 300, "firstSpawnTicks": 1, "respawnTicks": 3000, "boss": true}
-      ],
-      "dragon": "flyer",
-      "ghost": "redghost",
-      "ghostTick": 9000,
-      "ghostChargeTicks": 600,
       "noonSpeedPercent": 8,
       "noonSpeedMost": 40,
-      "brews": [
-        {"name": "Coyote Tonic", "ingredient": "coyote teeth", "text": "20% more damage for 90 seconds", "from": ["small", "stalkers"], "ticks": 150, "lastTicks": 900, "damagePercent": 20, "armorPercent": 0},
-        {"name": "Bearskin Salve", "ingredient": "bear fat", "text": "20% less damage taken for 90 seconds", "from": ["large", "lurker", "hollowback"], "ticks": 150, "lastTicks": 900, "damagePercent": 0, "armorPercent": 20},
-        {"name": "Storm Brew", "ingredient": "flyer's feather", "text": "35% more damage and 25% less taken for 2 minutes", "from": ["flyer"], "ticks": 300, "lastTicks": 1200, "damagePercent": 35, "armorPercent": 25}
-      ],
-      "legend": {"name": "The Ghost's Saddle", "text": "50% more damage and 25% less taken, for the rest of the match", "ticks": 600, "heroLevel": 6, "damagePercent": 50, "armorPercent": 25},
       "carrier": {"costWood": 0, "costGold": 0, "cooldownTicks": 150, "hp": 140, "speed": 150, "reach": 1500, "maxTicks": 2400, "seekRange": 10000, "raidSeekRange": 20000, "seekHpPercent": 50, "escortPercent": 100},
       "brokenWallTicks": 900, "towerCap": 10, "structurePercent": 585, "kindCap": 3, "copyPercent": 50,
       "townRadius": [16, 19, 22],
@@ -3078,9 +3060,7 @@
           {"id": "grizzly", "attack": "physical", "armor": 20, "magicResist": 10},
           {"id": "lanterneye", "attack": "physical", "armor": 0, "magicResist": 15},
           {"id": "mudjaw", "attack": "physical", "armor": 30, "magicResist": 0},
-          {"id": "hollowback", "attack": "physical", "armor": 30, "magicResist": 20},
-          {"id": "flyer", "attack": "physical", "armor": 20, "magicResist": 30},
-          {"id": "redghost", "attack": "magic", "armor": 30, "magicResist": 40}
+          {"id": "hollowback", "attack": "physical", "armor": 30, "magicResist": 20}
         ],
         "buildings": [
           {"id": "townhall", "armor": 10, "magicResist": 10},
@@ -3417,9 +3397,7 @@
         {"id": "raid", "amount": 6, "title": "Riders coming", "text": "{count} enemy soldiers are at your tower on the {trail}. Send soldiers down that trail, or build a tower from the Defence tab."},
         {"id": "upgrades", "amount": 250, "title": "Spend that gold", "text": "Press B and level up all your buildings with one click. Each level makes their soldiers {percent}% stronger."},
         {"id": "shop", "amount": 250, "title": "Gear for a hero", "text": "{hero} needs gear. The Hero Shop makes it by itself; click an item there to have it made next."},
-        {"id": "brew", "amount": 0, "title": "A strong drink", "text": "You cleared a camp and won what a strong drink is made of. Open the Hero Shop, make it and choose the hero who drinks it."},
         {"id": "bugle", "amount": 8, "title": "All here", "text": "You are winning the {trail}. Click a soldier building and press All here: every new soldier goes there for {seconds} seconds."},
-        {"id": "ghost", "amount": 0, "title": "The Red Ghost", "text": "The biggest monster is awake; it comes once a match. The side that kills it can make the strongest item in the game. Your heroes go for it by themselves."},
         {"id": "tower", "amount": 0, "title": "A tower down", "text": "Their tower on the {trail} fell. The spot is yours until more of their soldiers than yours stand on it, and your soldiers for that trail start there. Burn their Town Hall to win."}
       ]
     }
@@ -3489,7 +3467,7 @@
     "list": [
       {"id": "blood", "name": "A Little Blood", "boon": "One hero hits 30% harder.", "price": "That hero loses 1% of its health each second in a fight.", "needsHero": true, "heroDamagePercent": 30, "heroBleedPercent": 1, "botRank": 55, "botFocuses": ["jungle"]},
       {"id": "procession", "name": "The Long Procession", "boon": "Your waves are 25% larger, at no cost.", "price": "Your towers hit 25% weaker.", "wavePercent": 25, "towerDamagePercent": -25, "botRank": 65, "botFocuses": ["siege"]},
-      {"id": "beast", "name": "A Beast on a String", "boon": "A great beast walks your lane. When it falls, another comes.", "price": "Each time a beast sets out, that wave stays home.", "beast": true, "botRank": 60, "botFocuses": ["siege", "jungle"]},
+      {"id": "beast", "name": "A Beast on a String", "boon": "A tamed beast walks your trail. When it falls, another comes.", "price": "Each time a beast sets out, that wave stays home.", "beast": true, "botRank": 60, "botFocuses": ["siege", "jungle"]},
       {"id": "years", "name": "Borrowed Years", "boon": "Your heroes come back 25% sooner.", "price": "Your heroes earn 12% less experience.", "heroRespawnPercent": -25, "heroXpPercent": -12, "botRank": 0},
       {"id": "purse", "name": "The Heavy Purse", "boon": "400 gold, in your hand, now.", "price": "Your fighters cost 20% more.", "goldNow": 400, "fighterCostPercent": 20, "botRank": 30},
       {"id": "thorns", "name": "The Thorn Fence", "boon": "Your towers hit 30% harder.", "price": "Your fighters have 12% less health.", "towerDamagePercent": 30, "fighterHpPercent": -12, "botRank": 35, "botFocuses": ["defensive"]},

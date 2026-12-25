@@ -1,3 +1,6 @@
+using System;
+using System.Collections.Generic;
+
 namespace AgeOfVillages.Sim
 {
     /// <summary>Maps round (see <see cref="TerrainRules"/>): Water and Mesa block every ground unit, Ford and Dune slow, Bridge
@@ -70,12 +73,30 @@ namespace AgeOfVillages.Sim
         public LaneDef[] Lanes;
         /// <summary>The arroyo's centre line, end to end; never null. Badlands: (8,119) to (119,8). Empty on OneLane and ThreeLanes.</summary>
         public TilePos[] Arroyo;
-        /// <summary>Neutral camps; null or empty on OneLane and ThreeLanes. Badlands: two small and one large per wedge, the boss in the arroyo.</summary>
-        public CampSite[] Camps;
+        /// <summary>Neutral camps; null or empty on OneLane and ThreeLanes. Badlands: two small and one large per wedge, the boss in the arroyo. Not saved: the
+        /// match's own camps are (LaneState.Camps), and an older save's still name the boss the core game no longer has.</summary>
+        [NotSaved] public CampSite[] Camps;
         /// <summary>Spots camps are built on (gathering round); null or empty on OneLane and ThreeLanes.</summary>
         public ResourcePoint[] ResourcePoints;
         /// <summary>Maps round: the terrain features and named points of a Badlands-family layout; null on every other map.</summary>
         public MapFeatures Features;
+
+        /// <summary>The core game's map: it has no boss. Where a camp stands on the boss's mirror spot, one like it takes the
+        /// boss's place, so both towns have as many; else the spot stays empty.</summary>
+        public MapDef WithoutBoss()
+        {
+            if (Camps == null) return this;
+            var m = (MapDef)MemberwiseClone();
+            var camps = new List<CampSite>();
+            foreach (var c in Camps)
+            {
+                string kind = c.Kind;
+                if (kind == BadlandsFamily.Boss) kind = Array.Find(Camps, t => t.Pos.X == Width - 1 - c.Pos.X && t.Pos.Y == Height - 1 - c.Pos.Y).Kind;
+                if (kind != null && kind != BadlandsFamily.Boss) camps.Add(new CampSite { Pos = c.Pos, Kind = kind });
+            }
+            m.Camps = camps.ToArray();
+            return m;
+        }
 
         /// <summary>The same map with a copy of its tiles, for a match that changes them.</summary>
         internal MapDef WithOwnTiles() { var m = (MapDef)MemberwiseClone(); m.Tiles = (Terrain[])Tiles.Clone(); return m; }

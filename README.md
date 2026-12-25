@@ -22,13 +22,9 @@ of the same game.*
 | Clock | What happens |
 |---|---|
 | 0:00 | You pick a play style and put down the first buildings. Your heroes have already left. |
-| 5:00 | The Tombstone Flyer rises. Bring it down, and its feather makes the strongest brew in the shop. |
 | 8:00 | High Noon. From here on soldiers grow stronger and walls weaker, so nobody can sit behind a gate forever. |
-| 15:00 | The Red Ghost may ride. Whoever beats it can make the Ghost's Saddle, and there is only one in a match. |
 | about 20:00 | Most matches are decided. |
 | 40:00 | Sundown. If both halls still stand, the town with more left standing wins. |
-
-![A great monster against the posse](docs/screenshots/monster.jpg)
 
 ## What you do
 
@@ -87,7 +83,7 @@ Five of them ride for each side. They pick their own fights, and they talk while
 - **Splitwater:** a river with two bridges and a ford in the middle, and side fords for people with bad intentions.
 - **Longwinter Hollow:** snowed in to the eaves. The frozen creek is the fast way between the trails.
 - **Bitter Flats:** two long trails round a white salt pan, with a ghost town and a railway out in the middle.
-- **Ashfall Caldera:** both trails squeeze through a crater where the great monster sits and lava rings the gold.
+- **Ashfall Caldera:** both trails squeeze through a crater where lava rings the gold.
 
 ## The campaign: the race for Kade
 

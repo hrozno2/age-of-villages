@@ -63,12 +63,8 @@ namespace AgeOfVillages.Sim
         /// <summary>Soldier upgrades: done (player * 1000 + upgrade) and being researched.</summary>
         [SaveDef(DefList.Upgrade)] public List<int> Upgraded = new List<int>();
         public List<UpgradeJob> Researching = new List<UpgradeJob>();
-        /// <summary>Per hero: the percent the soldiers beside it add, its buff (-1 none) and the ticks that lasts.</summary>
-        public int[] HeroHelp = new int[0], BuffOf = new int[0], BuffTicks = new int[0];
-        public SpoilSide[] Spoils = new SpoilSide[0];
-        public bool GhostCame;
-        /// <summary>The risen Red Ghost: its unit id (0 none), the ticks it has stood unfought, the trail it charges down (-1 not yet) and whose town it charges.</summary>
-        public int GhostId, GhostStill, GhostLane = -1, GhostFoe = -1;
+        /// <summary>Per hero: the percent the soldiers beside it add to its hits.</summary>
+        public int[] HeroHelp = new int[0];
         // Soldiers' quicker march from High noon: copies of their defs (see StreamLate.Hasty).
         [NotSaved] internal Dictionary<UnitDef, UnitDef> Haste;
         [NotSaved] internal int HastePercent;

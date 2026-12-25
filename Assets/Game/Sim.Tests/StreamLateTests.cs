@@ -3,7 +3,7 @@ using NUnit.Framework;
 
 namespace AgeOfVillages.Sim.Tests
 {
-    /// <summary>The core game's late game: the quicker march from High noon, the Red Ghost's charge, and airships over walls.</summary>
+    /// <summary>The core game's late game: the quicker march from High noon, and airships over walls.</summary>
     public class StreamLateTests
     {
         static Match New(bool stream = true)
@@ -35,52 +35,6 @@ namespace AgeOfVillages.Sim.Tests
             var v = TestWorld.SpawnUnit(normal, 0, "deputy", Mid(normal));
             normal.State.Tick = LaneSystem.HighNoonStart(normal.State, normal.Defs) + 2 * normal.Defs.lane.highNoonStepTicks;
             Assert.AreEqual(normal.Defs.units[v.Def].speed, UnitStats.Of(normal.State, normal.Defs, v).speed, "the normal game is untouched");
-        }
-
-        static Unit RaiseGhost(Match m)
-        {
-            m.State.Tick = m.Defs.houseRules.stream.ghostTick;
-            foreach (var c in m.State.Lane.Camps) if (m.Defs.lane.campKinds[c.Kind].boss) c.Up = false;
-            m.State.Units.RemoveAll(u => u.Owner == Camps.Neutral);
-            Run(m, 3);
-            return m.State.Units.First(u => u.Owner == Camps.Neutral && u.Id == m.State.HouseRules.GhostId);
-        }
-
-        [Test]
-        public void TheRedGhostLeftAloneChargesTheTownThatIsAheadAndStillPaysItsKiller()
-        {
-            var m = New();
-            TestWorld.NoHeroes(m);
-            var st = m.State.HouseRules;
-            var ghost = RaiseGhost(m);
-            Assert.AreEqual(-1, st.GhostLane, "it stands at first");
-            Run(m, m.Defs.houseRules.stream.ghostChargeTicks - 10);
-            Assert.AreEqual(-1, st.GhostLane, "not before its time");
-            // Player 1 is ahead: a tower of player 0 is down.
-            m.State.Buildings.First(b => b.Owner == 0 && m.Defs.buildings[b.Def].laneTier == 1).Hp = 1;
-            Run(m, 12);
-            Assert.GreaterOrEqual(st.GhostLane, 0, "then it charges");
-            Assert.AreEqual(1, st.GhostFoe, "at the town that is ahead");
-            Assert.IsTrue(StreamLate.Charging(m.State, ghost));
-            var hall = Defence.HallCentre(m.State, m.Defs, 1);
-            long before = Geo.DistSq(ghost.Pos, hall);
-            Run(m, 200);
-            Assert.Less(Geo.DistSq(ghost.Pos, hall), before, "down the trail toward that town");
-            // A soldier in its way gets trampled, and fights back.
-            var soldier = TestWorld.SpawnUnit(m, 1, "deputy", new TilePos(ghost.Pos.X / Geo.Tile, ghost.Pos.Y / Geo.Tile));
-            soldier.Hp = soldier.MaxHp = 100000;
-            Run(m, 40);
-            Assert.Less(soldier.Hp, soldier.MaxHp, "it hits what it meets");
-            Assert.Less(ghost.Hp, ghost.MaxHp, "and soldiers fight it");
-            soldier.Hp = 0;
-            ghost.Hp = 1;
-            ghost.Pos = Geo.TileCenter(Mid(m));
-            m.State.Units.RemoveAll(u => u.Owner != Camps.Neutral && Geo.DistSq(u.Pos, ghost.Pos) < 400L * Geo.Tile * Geo.Tile);
-            TestWorld.SpawnUnit(m, 0, "deputy", Mid(m)).Damage = 1000;
-            Run(m, 30);
-            Assert.IsTrue(st.Spoils[0].LegendWon, "whoever kills it gets the legend");
-            Assert.AreEqual(0, st.GhostId);
-            Assert.AreEqual(-1, st.GhostLane);
         }
 
         [Test]

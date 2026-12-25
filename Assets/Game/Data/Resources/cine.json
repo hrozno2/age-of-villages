@@ -76,8 +76,8 @@
       "ownChip": "First blood: {name}", "ownTitle": "First blood: {hero} drops their {name}", "ownMeaning": "First blood is yours. Keep them on the back foot." },
     { "kind": "streak", "enemyChip": "{lane}: {hero}", "enemyTitle": "{lane}: {hero} drops your {name}", "enemyMeaning": "Their guns are hot. Do not meet them in ones and twos.",
       "ownChip": "{lane}: {hero}", "ownTitle": "{lane}: {hero} drops their {name}", "ownMeaning": "Your posse is on a run. Take a tower while they are down." },
-    { "kind": "boss", "enemyChip": "They felled {name}", "enemyTitle": "{name} falls to them", "enemyMeaning": "Its prize is theirs, and it makes their heroes stronger.",
-      "ownChip": "{name} is down", "ownTitle": "{name} falls to you", "ownMeaning": "Its prize is yours. Look in the Hero Shop." },
+    { "kind": "boss", "enemyChip": "They took the Thunderbird", "enemyTitle": "The Thunderbird falls to them", "enemyMeaning": "They carry its storm. Fight them where your towers stand.",
+      "ownChip": "Thunderbird taken", "ownTitle": "The Thunderbird falls to you", "ownMeaning": "Your posse carries its storm. Use it before it fades." },
     { "kind": "noon", "enemyChip": "High noon: the stand-off", "enemyTitle": "High noon", "enemyMeaning": "Every soldier walks faster from here on. Somebody ends this.",
       "ownChip": "High noon: the stand-off", "ownTitle": "High noon", "ownMeaning": "Every soldier walks faster from here on. Somebody ends this." }
   ],

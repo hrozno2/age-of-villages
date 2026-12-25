@@ -405,7 +405,7 @@ namespace AgeOfVillages.Sim.Tests
             beast.Owner = Camps.Neutral;
             var stun = new int[2];
             StreamNeighbours.FirstHit(m.State, m.Defs, u, beast, new int[2], stun);
-            Assert.AreEqual(0, stun[1], "a stream of Riders would hold the Red Ghost for good");
+            Assert.AreEqual(0, stun[1], "a stream of Riders would hold a beast for good");
             Assert.AreNotEqual(0, u.Gifts, "the charge waits for a soldier");
         }
 

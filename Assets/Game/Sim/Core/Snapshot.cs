@@ -236,18 +236,11 @@ namespace AgeOfVillages.Sim
                 if (b.Workers > places) b.Workers = places;
                 r.Note("sent workers home from a building that needs fewer now");
             }
-            // The core game's lists: what today's defs no longer have goes, a brew that is new starts empty.
+            // The core game's lists: what today's defs no longer have goes.
             var core = s.HouseRules;
             core.Upgraded.RemoveAll(x => x < 0);
             core.Researching.RemoveAll(x => x.Upgrade < 0);
             core.BoardPerks.RemoveAll(x => x < 0);
-            int brews = Stream.On(s) ? d.houseRules.stream.brews.Count : 0;
-            foreach (var side in core.Spoils)
-            {
-                while (side.Stock.Count < brews) side.Stock.Add(0);
-                if (side.Stock.Count > brews) side.Stock.RemoveRange(brews, side.Stock.Count - brews);
-                if (side.Brew >= brews) side.Brew = -1;
-            }
             foreach (var bu in s.Builders)
                 if (bu != null && bu.Queue != null && bu.Queue.RemoveAll(o => o.Def < 0 || o.Def >= nb) > 0) r.Note("dropped a build order whose def no longer exists");
 
@@ -341,8 +334,19 @@ namespace AgeOfVillages.Sim
 
             int kinds = d.lane != null && d.lane.campKinds != null ? d.lane.campKinds.Count : 0;
             if (s.Lane != null && s.Lane.Camps != null)
-                foreach (var c in s.Lane.Camps)
-                    if (c != null && kinds > 0 && (c.Kind < 0 || c.Kind >= kinds)) { c.Kind = 0; r.Note("a camp whose kind no longer exists became " + d.lane.campKinds[0].id); }
+            {
+                for (int i = 0; i < s.Lane.Camps.Length; i++)
+                {
+                    var c = s.Lane.Camps[i];
+                    if (c == null || kinds == 0 || (c.Kind >= 0 && c.Kind < kinds)) continue;
+                    c.Kind = s.Map.Camps != null && i < s.Map.Camps.Length ? Math.Max(0, Camps.KindIndex(d, s.Map.Camps[i].Kind)) : 0; // what the map has there today
+                    c.Up = false;
+                    c.RespawnTicks = d.lane.campKinds[c.Kind].respawnTicks;
+                    r.Note("a camp whose kind no longer exists became " + d.lane.campKinds[c.Kind].id);
+                }
+                // A save with a camp more (the great monsters') keeps the new match's empty camps: beasts without their camp go, and it fills again.
+                if (s.Units.RemoveAll(u => u.Owner == Camps.Neutral && (u.Slot < 0 || u.Slot >= s.Lane.Camps.Length || !s.Lane.Camps[u.Slot].Up)) > 0) r.Note("sent home beasts whose camp no longer stands");
+            }
 
             if (s.Morale != null)
             {
@@ -398,19 +402,14 @@ namespace AgeOfVillages.Sim
             var st = s.HouseRules;
             var rules = d.houseRules.stream;
             int builds = rules.board != null && rules.board.builds != null ? rules.board.builds.Count : 0, perks = rules.board != null && rules.board.perks != null ? rules.board.perks.Count : 0;
-            int cards = rules.squad != null && rules.squad.cards != null ? rules.squad.cards.Count : 0, brews = rules.brews.Count;
+            int cards = rules.squad != null && rules.squad.cards != null ? rules.squad.cards.Count : 0;
             int gone = st.BoardPerks.RemoveAll(x => x % 1000 >= perks) + st.Upgraded.RemoveAll(x => x % 1000 >= rules.upgrades.Count) + st.Researching.RemoveAll(j => j.Upgrade >= rules.upgrades.Count);
             for (int p = 0; p < s.Players.Length; p++)
             {
                 if (st.BoardPick[p] >= builds) { st.BoardPick[p] = st.BoardTown[p] = st.BoardBoom[p] = -1; gone++; }
                 if (st.Squad[p] >= cards) { st.Squad[p] = -1; gone++; }
-                var side = st.Spoils[p];
-                if (side.Brew >= brews) { side.Brew = -1; gone++; }
-                while (side.Stock.Count < brews) side.Stock.Add(0);
-                if (side.Stock.Count > brews) side.Stock.RemoveRange(brews, side.Stock.Count - brews);
             }
-            for (int i = 0; i < st.BuffOf.Length; i++) if (st.BuffOf[i] >= brews) { st.BuffOf[i] = -1; st.BuffTicks[i] = 0; gone++; }
-            if (gone > 0) r.Note("dropped " + gone + " picks, upgrades or brews that no longer exist");
+            if (gone > 0) r.Note("dropped " + gone + " picks or upgrades that no longer exist");
         }
 
         // ---------------- Check: a loaded state must hold together ----------------

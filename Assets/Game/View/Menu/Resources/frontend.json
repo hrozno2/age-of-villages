@@ -52,8 +52,6 @@
     "Break one of their towers and your soldiers for that trail start from its spot, until more of theirs than yours stand on it.",
     "The Hero Shop makes gear by itself. Press G and click an item to have it made next.",
     "A wagon takes gear to the front. If it is lost, so is the gear on it: keep your soldiers near its road.",
-    "A cleared camp leaves what a strong drink is made of. Make it in the Hero Shop for the hero who needs it.",
-    "The Red Ghost comes once a match, at minute 15. The side that kills it can make the strongest item in the game.",
     "The Tesla Workshop, the Magic Workshop and the Sky Dock need a Generator close by.",
     "A second copy of a soldier building costs more, and three is the most. Mix the kinds instead.",
     "Short on wood or food? A Marketplace buys it, but every buy raises the price a little.",
@@ -69,7 +67,7 @@
   "maps": [
     {
       "layout": "Badlands",
-      "description": "Three trails cross the badlands between two towns. Five heroes a side, camps in the scrub and a great monster in the hills.",
+      "description": "Three trails cross the badlands between two towns. Five heroes a side, and camps in the scrub.",
       "objective": "Push a trail past its towers and burn the rival Town Hall. If neither falls by sundown, the side with more left standing wins."
     },
     {

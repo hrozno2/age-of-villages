@@ -192,7 +192,6 @@
 #shop-panel.pn.shop-panel--core .shop-now__name { white-space: normal; }
 #shop-panel.pn.shop-panel--core .shop-switches { width: 170px; flex-shrink: 0; margin: 0 -6px 0 10px; }
 #shop-panel.pn.shop-panel--core .shop-auto__next { white-space: normal; }
-#shop-panel.pn.shop-panel--core .shop-spoils { margin: 0 0 6px 0; }
 
 /* ================= A hero's sheet ================= */
 

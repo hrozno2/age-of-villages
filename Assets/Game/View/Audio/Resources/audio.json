@@ -1468,14 +1468,6 @@
   {
    "id": "thunderbird",
    "sound": "world.thunderbirdCry"
-  },
-  {
-   "id": "flyer",
-   "sound": "weapon.zap"
-  },
-  {
-   "id": "redghost",
-   "sound": "monster.hollowback"
   }
  ],
  "steps": [
@@ -1524,15 +1516,7 @@
    "sound": "unit.paws"
   },
   {
-   "id": "redghost",
-   "sound": "unit.paws"
-  },
-  {
    "id": "thunderbird",
-   "sound": "unit.wings"
-  },
-  {
-   "id": "flyer",
    "sound": "unit.wings"
   }
  ],

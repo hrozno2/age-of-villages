@@ -155,7 +155,6 @@ namespace AgeOfVillages.Sim
         // A neutral monster (see Camps): attacks the player unit its camp is angry with, never a building.
         static void MonsterTurn(MatchState s, GameDefs d, Unit u, CombatScratch scratch)
         {
-            if (StreamLate.GhostTurn(s, d, u, scratch.UnitDamage, scratch.BuildingDamage)) return; // the core game: the Red Ghost's charge
             int target = Camps.Target(s, d, u);
             if (target < 0) { u.TargetEntityId = 0; return; }
             var t = s.Units[target];
@@ -227,7 +226,7 @@ namespace AgeOfVillages.Sim
             {
                 var e = s.Units[i];
                 if (!Sides.Hostile(s, e.Owner, u.Owner) || e.Hp <= 0 || (heroesOnly && !e.IsHero)) continue;
-                if (e.Owner == Camps.Neutral && !jungle && !StreamLate.Charging(s, e)) continue; // the core game: everyone fights the charging Red Ghost
+                if (e.Owner == Camps.Neutral && !jungle) continue;
                 if (StreamKinds.OutOfReach(s, d, def, e) || StreamStats.Shut(s, d, e)) continue; // the core game: it flies; nobody can touch it
                 long dist = Geo.DistSq(u.Pos, e.Pos);
                 if (defending ? dist > System.Math.Min(rangeSq, reachSq) && !Defence.InZone(s, d, u.Owner, e.Pos) : dist > reachSq) continue;
@@ -359,7 +358,7 @@ namespace AgeOfVillages.Sim
             for (int i = 0; i < s.Units.Count; i++)
             {
                 var e = s.Units[i];
-                if (!Sides.Hostile(s, e.Owner, b.Owner) || (e.Owner == Camps.Neutral && !StreamLate.Charging(s, e)) || e.Hp <= 0 || Bargains.Hidden(s, d, e) || StreamStats.Shut(s, d, e)) continue;
+                if (!Sides.Hostile(s, e.Owner, b.Owner) || e.Owner == Camps.Neutral || e.Hp <= 0 || Bargains.Hidden(s, d, e) || StreamStats.Shut(s, d, e)) continue;
                 long dist = Geo.DistSq(MovementSystem.NearestPoint(d, b, e.Pos), e.Pos);
                 if (dist > rangeSq) continue;
                 // Lower tier shoots first: 0 a marked hero, 1 a creep, 2 an unmarked hero. Watchtowers: all 0, except

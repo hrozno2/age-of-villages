@@ -62,8 +62,32 @@ namespace AgeOfVillages.Sim
 
         internal static void Init(MatchState s)
         {
+            s.HouseRules.HeroHelp = new int[s.Heroes.Length];
             s.HouseRules.AreaWait = new int[s.Heroes.Length];
             s.HouseRules.TrapWait = new int[s.Heroes.Length];
+        }
+
+        /// <summary>A hit in the core game: a hero's with the help of the soldiers beside it, a soldier's with a hero to lead it.</summary>
+        internal static int Damage(MatchState s, GameDefs d, Unit u, int damage)
+        {
+            if (!Stream.On(s)) return damage;
+            damage = StreamHags.Damage(s, d, u, damage);
+            int percent = u.IsHero ? s.HouseRules.HeroHelp[Teams.Of(s, u).Index] : Captained(s, d, u) ? d.houseRules.stream.captainPercent : 0;
+            return (int)((long)damage * (100 + percent) / 100);
+        }
+
+        /// <summary>Whether a living hero of the soldier's side leads it: near by, on its trail.</summary>
+        public static bool Captained(MatchState s, GameDefs d, Unit u)
+        {
+            if (u.IsHero || u.Owner < 0 || u.Owner >= s.Players.Length) return false;
+            long reach = (long)d.houseRules.stream.captainReach * d.houseRules.stream.captainReach;
+            foreach (var h in s.Heroes)
+            {
+                if (h.Owner != u.Owner || h.UnitId == 0) continue;
+                var hu = HeroSystem.HeroUnit(s, h);
+                if (hu != null && hu.Hp > 0 && Geo.DistSq(hu.Pos, u.Pos) <= reach) return true;
+            }
+            return false;
         }
 
         // A soldier of a town hostile to the player (no monster, no hero).
@@ -197,6 +221,7 @@ namespace AgeOfVillages.Sim
         internal static void Checksum(MatchState s, ref Match.Fnv h)
         {
             var st = s.HouseRules;
+            foreach (int n in st.HeroHelp) h.Add(n);
             foreach (int w in st.AreaWait) h.Add(w);
             foreach (int w in st.TrapWait) h.Add(w);
             h.Add(st.Traps.Count);

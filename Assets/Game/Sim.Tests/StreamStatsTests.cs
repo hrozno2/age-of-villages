@@ -76,7 +76,7 @@ namespace AgeOfVillages.Sim.Tests
             var r = d.houseRules.stream.stats;
             foreach (var h in d.heroes) Assert.IsTrue(r.heroes.Exists(x => x.id == h.id), h.id);
             foreach (var k in d.houseRules.stream.kinds) Assert.IsTrue(r.units.Exists(x => x.id == k.unit), k.unit);
-            foreach (var u in d.houseRules.stream.monsterUnits) Assert.IsTrue(r.units.Exists(x => x.id == u.id), u.id);
+            foreach (var u in d.lane.campUnits) if (u.id != BadlandsFamily.Boss) Assert.IsTrue(r.units.Exists(x => x.id == u.id), u.id);
             foreach (var id in new[] { Placement.TownHallId, "outertower", "innertower", "watchtower" }) Assert.IsTrue(r.buildings.Exists(x => x.id == id), id);
         }
 
@@ -307,28 +307,6 @@ namespace AgeOfVillages.Sim.Tests
         }
 
         // ---------------- One path for every hit ----------------
-
-        [Test]
-        public void ASalveHelpsAgainstTowersAbilitiesAndTheWorldAndNeverMakesAHeroImmune()
-        {
-            var m = New();
-            var s = m.State;
-            var h = s.Heroes[0];
-            var u = HeroSystem.HeroUnit(s, h);
-            var foe = HeroSystem.HeroUnit(s, s.Heroes.First(x => x.Owner == 1));
-            int[] Hits() { return new[] { StreamStats.Hit(s, m.Defs, null, u, 1000, HitFrom.Attack), StreamStats.Hit(s, m.Defs, foe, u, 1000, HitFrom.Ability), StreamStats.Hit(s, m.Defs, foe, u, 1000, HitFrom.Splash), StreamStats.Hit(s, m.Defs, null, u, 1000, HitFrom.World) }; }
-            var bare = Hits();
-            int storm = m.Defs.houseRules.stream.brews.FindIndex(b => b.damagePercent > 0 && b.armorPercent > 0);
-            var brew = m.Defs.houseRules.stream.brews[storm];
-            s.HouseRules.BuffOf[h.Index] = storm;
-            var salved = Hits();
-            for (int i = 0; i < bare.Length; i++) Assert.AreEqual(bare[i] * (100 - brew.armorPercent) / 100, salved[i]);
-            s.HouseRules.Spoils[0].LegendHero = h.Slot;
-            h.Level = 10;
-            Assert.Greater(StreamStats.Hit(s, m.Defs, null, u, 1000, HitFrom.Attack), 200, "brew, legend and level together");
-            var weak = Soldier(m, "hawker", 1, foe.Pos);
-            Assert.Greater(StreamStats.Hit(s, m.Defs, u, weak, 1000, HitFrom.Ability), 1500, "and its own abilities hit harder too");
-        }
 
         [Test]
         public void ArmorOfTheHeroInFrontDoesNotCoverTheSoldiersBesideIt()

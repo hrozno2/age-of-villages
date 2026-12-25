@@ -159,7 +159,7 @@ namespace AgeOfVillages.View.Cine
                     {
                         int camp = MatchEvents.BossCamp(s, d);
                         var at = camp >= 0 ? WorldSpace.TileCenter(s.Lane.Camps[camp].Pos) : new Vector3(s.Map.Width * 0.5f, 0f, s.Map.Height * 0.5f);
-                        Record("boss", side, at, MatchEvents.LastBoss, null, null);
+                        Record("boss", side, at, null, null, null);
                     }
                     bossKills[side] = s.Lane.BossKills[side];
                 }
@@ -354,8 +354,8 @@ namespace AgeOfVillages.View.Cine
         {
             var text = CineData.File.Alert(kind);
             if (text == null || runner == null || runner.Match == null) return null;
-            // The core game offers only these: a tower, a great monster and the high noon stand-off (the hall's fall is on the end screen).
-            if (Stream.On(runner.Match.State) && kind != "tower" && kind != "boss" && kind != "noon") return null;
+            // The core game offers only these: a tower and the high noon stand-off (the hall's fall is on the end screen).
+            if (Stream.On(runner.Match.State) && kind != "tower" && kind != "noon") return null;
             // High noon is nobody's: it reads as the viewer's own news.
             bool ours = HudArt.Friend(side, runner.HumanPlayer) || side < 0;
             // The oldest record goes when all are in use.
