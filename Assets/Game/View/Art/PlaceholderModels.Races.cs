@@ -223,6 +223,7 @@ namespace AgeOfVillages.View
         static bool FindApex(Spec s, Vector2 fp, out Vector3 apex)
         {
             apex = Vector3.zero;
+            if (s.OwnTop) return false;
             for (int j = 0; j < ApexGrid; j++)
                 for (int i = 0; i < ApexGrid; i++)
                     apexHeights[j * ApexGrid + i] = body.HeightAt((i / (ApexGrid - 1f) - 0.5f) * fp.x * 0.84f, (j / (ApexGrid - 1f) - 0.5f) * fp.y * 0.84f);
@@ -314,7 +315,7 @@ namespace AgeOfVillages.View
                             HidePatch(p - cross * (0.3f * k) - dir * (0.12f * k), dir, cross, k, p.y, Swatch.Leather);
                         HidePatch(p - cross * (0.26f * k) + dir * (0.3f * k), dir, cross, k * 0.7f, p.y, Swatch.Hay);
                     }
-                    if (fp.x >= 2f) HideAwning(fp, k);
+                    if (fp.x >= 2f && !s.OwnTop) HideAwning(fp, k);
                     return p.y + 0.44f * k;
                 default:
                     return p.y;
@@ -562,10 +563,10 @@ namespace AgeOfVillages.View
             float tall = Mathf.Max(0.3f * h, 0.5f * k);
             if (!roofed)
             {
-                // A heap of snow in a back corner with the shards standing in it.
+                // A heap of snow in a back corner with the shards standing in it, a small one where the corner is a roof.
                 var at = BackCorner(fp, fp.x * 0.36f);
                 tall = Mathf.Max(tall, 0.95f * k);
-                body.Blob(at, new Vector3(0.42f, 0.2f, 0.38f) * k, 6, 2, Swatch.Snow, 0.08f, 21);
+                body.Blob(at, new Vector3(0.42f, 0.2f, 0.38f) * (at.y > 0.35f ? 0.55f * k : k), 6, 2, Swatch.Snow, 0.08f, 21);
                 Shards(at + Vector3.up * (0.08f * k), tall, Vector3.right, Vector3.forward);
                 return at.y + 0.08f * k + tall;
             }
