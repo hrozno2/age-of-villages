@@ -46,7 +46,7 @@ namespace AgeOfVillages.View
             return list;
         }
 
-        /// <summary>Every object in the JSON text with a "race" and a "name" string (not the build board's builds, which have a "look"); empty when the text does not parse.</summary>
+        /// <summary>Every object in the JSON text with a "race", a "name" and a "cardText" string (so not a people's building bonuses; not the build board's builds, which have a "look"); empty when the text does not parse.</summary>
         public static List<RaceMechanic> ScanMechanics(string json)
         {
             var found = new List<RaceMechanic>();
@@ -84,7 +84,7 @@ namespace AgeOfVillages.View
 
         static void Object(string t, ref int i, List<RaceMechanic> found)
         {
-            string race = null, name = null, card = null, alt = null;
+            string race = null, name = null, card = null;
             bool build = false;
             i++;
             while (true)
@@ -105,13 +105,12 @@ namespace AgeOfVillages.View
                     else if (key == "race") race = v;
                     else if (key == "name") name = v;
                     else if (key == "cardText") card = v;
-                    else if (key == "text" || key == "line" || key == "blurb") alt = alt ?? v;
                 }
                 else if (key == "stream") { inStream = true; Value(t, ref i, found); inStream = false; }
                 else Value(t, ref i, found);
             }
-            if (!build && !string.IsNullOrEmpty(race) && !string.IsNullOrEmpty(name))
-                found.Add(new RaceMechanic { race = race, name = name, text = card ?? alt ?? "", core = inStream });
+            if (!build && card != null && !string.IsNullOrEmpty(race) && !string.IsNullOrEmpty(name))
+                found.Add(new RaceMechanic { race = race, name = name, text = card, core = inStream });
         }
 
         static string Str(string t, ref int i)

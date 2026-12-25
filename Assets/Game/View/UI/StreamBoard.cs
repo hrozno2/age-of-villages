@@ -71,6 +71,7 @@ namespace AgeOfVillages.View
         sealed class Card
         {
             public int Key, Tab, Order, Looked;
+            public bool Fresh = true; // not filled in yet
             public VisualElement Box;
             public Label Count, Level;
             public Buy LevelUp, Walk, Repair;
@@ -102,8 +103,8 @@ namespace AgeOfVillages.View
         readonly List<int> group = new List<int>(), into = new List<int>();
         readonly ActionContext context = new ActionContext();
         Card hovered;
-        int tab, turn, shownTick = int.MinValue;
-        bool wasOpen;
+        int tab, turn, aheadTick, shownTick = int.MinValue;
+        bool wasOpen, half;
         Match boundTo;
 
         public void Build(VisualElement root, MatchRunner matchRunner)
@@ -208,7 +209,7 @@ namespace AgeOfVillages.View
             if (!shows && hovered != null) Hover(null);
             PanelKit.Runner = runner;
             walk.Refresh(on);
-            if (!shows) { wasOpen = false; return; }
+            if (!shows) { wasOpen = false; if (on) MakeAhead(s, m.Defs, runner.HumanPlayer); return; }
             if (s.Tick < shownTick + RefreshTicks && s.Tick >= shownTick) return;
             bool all = shownTick == int.MinValue || !wasOpen; // just opened, turned or clicked
             wasOpen = true;
@@ -217,7 +218,9 @@ namespace AgeOfVillages.View
             Sort(s, m.Defs, runner.HumanPlayer);
             bool blocked = placement != null && placement.InputBlocked;
             turn = shown.Count > 0 ? (turn + 1) % shown.Count : 0;
-            for (int i = 0; i < shown.Count; i++) Fill(s, m.Defs, runner.HumanPlayer, shown[i], blocked, all || i == turn);
+            half = !half; // every card once a second, half of them at a time
+            for (int i = 0; i < shown.Count; i++)
+                if (all || i == turn || shown[i].Fresh || i % 2 == 0 == half) Fill(s, m.Defs, runner.HumanPlayer, shown[i], blocked, all || i == turn);
             FillTools(s, m.Defs, runner.HumanPlayer, blocked);
             if (hovered != null && overlay != null) overlay.Light(hovered.Ids); // one more built, one fallen
         }
@@ -235,6 +238,26 @@ namespace AgeOfVillages.View
 
         // ---- Which cards there are ----
 
+        static int KeyOf(MatchState s, GameDefs d, Building b)
+        {
+            return Walls.IsPieceDef(s, b.Def) ? TownWall : d.buildings[b.Def].laneTier > 0 && d.buildings[b.Def].id != Placement.TownHallId ? TrailTowers : b.Def;
+        }
+
+        // While the board is closed one card at a time is made for what has been built, so the first opening does not stutter.
+        void MakeAhead(MatchState s, GameDefs d, int me)
+        {
+            if (s.Tick < aheadTick + RefreshTicks && s.Tick >= aheadTick) return;
+            aheadTick = s.Tick;
+            foreach (var b in s.Buildings)
+            {
+                if (b.Owner != me || b.Hp <= 0 || !b.Complete) continue;
+                int key = KeyOf(s, d, b);
+                if (cards.ContainsKey(key)) continue;
+                cards[key] = Make(d, key, b.Def);
+                return;
+            }
+        }
+
         // Puts every finished building of the player on its card and lays out the open tab's.
         void Sort(MatchState s, GameDefs d, int me)
         {
@@ -242,7 +265,7 @@ namespace AgeOfVillages.View
             foreach (var b in s.Buildings)
             {
                 if (b.Owner != me || b.Hp <= 0 || !b.Complete) continue;
-                int key = Walls.IsPieceDef(s, b.Def) ? TownWall : d.buildings[b.Def].laneTier > 0 && d.buildings[b.Def].id != Placement.TownHallId ? TrailTowers : b.Def;
+                int key = KeyOf(s, d, b);
                 if (!cards.TryGetValue(key, out var card)) cards[key] = card = Make(d, key, b.Def);
                 card.Ids.Add(b.Id);
             }
@@ -335,6 +358,7 @@ namespace AgeOfVillages.View
 
         void Fill(MatchState s, GameDefs d, int me, Card card, bool blocked, bool own)
         {
+            card.Fresh = false;
             int n = card.Key == TownWall ? 1 : card.Ids.Count;
             PanelKit.Set(card.Count, n > 1 ? "×" + n : "");
             card.Count.EnableInClassList("hidden", n < 2);

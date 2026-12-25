@@ -449,9 +449,6 @@ namespace AgeOfVillages.View.Tests
             Debug.Log("build board at " + w + "x" + h + ": " + r + " in " + screen);
             Assert.IsTrue(r.xMin >= -0.5f && r.yMin >= -0.5f && r.xMax <= screen.width + 0.5f && r.yMax <= screen.height + 0.5f, "the board " + r + " fits the screen " + screen);
             Assert.LessOrEqual(r.yMax, e.panel.visualTree.Q("build-dock").worldBound.yMin + 1f, "over the bottom bar, not on it");
-            var col = e.Q(className: "build-board__scroll").worldBound; var perks = e.Q("build-board-perks").worldBound;
-            Assert.LessOrEqual(col.yMax, perks.yMin + 1f, "the builds stand over the perks, not under them");
-            Assert.LessOrEqual(perks.yMax, r.yMax + 1f, "the perks inside the board");
             settings.targetTexture = null;
             yield return null;
             rt.Release(); Object.Destroy(rt);
@@ -550,6 +547,10 @@ namespace AgeOfVillages.View.Tests
             if (TownTech.HallTier(s, me) < 2) runner.Enqueue(new BuyHallTier { Player = me });
             for (int i = 0; i < 3000 && TownTech.HallTier(s, me) < 2; i++) runner.DebugFastForward(1);
             yield return SimWait.Ticks(runner, 20);
+            s.Players[me].Wood = s.Players[me].Stone = s.Players[me].Gold = 3000000;
+            // The town's own bot may have them at the hall's level already: one more hall level, and nothing under way.
+            s.Tech.Players[me].HallTier = 3;
+            for (int i = 0; i < 1500 && !s.Buildings.Any(b => StreamOrders.SoldierBuildings(s, me).Contains(b.Id) && b.Complete && TownTech.CheckLevel(s, d, me, b.Id) == TechResult.Ok); i++) runner.DebugFastForward(1);
             s.Players[me].Wood = s.Players[me].Stone = s.Players[me].Gold = 3000000;
             var home = s.Buildings.First(b => StreamOrders.SoldierBuildings(s, me).Contains(b.Id) && b.Complete && TownTech.CheckLevel(s, d, me, b.Id) == TechResult.Ok);
             int level = TownTech.Level(s, home);

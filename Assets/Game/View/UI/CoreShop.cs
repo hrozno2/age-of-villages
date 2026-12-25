@@ -106,7 +106,7 @@ namespace AgeOfVillages.View
             if (sp == null || cells.Count == 0) return;
             if (picked < 0) picked = sp.Queue.Count > 0 ? sp.Queue[0] : cells[0].Item;
             PanelKit.Set(how, "Click an item to read it or have it made. Green: a hero needs it next. Dim: "
-                + "your faction does not sell it. " + StyleTag.Coloured("Violet: only " + StyleTag.Mine(s, d, player) + " sells it."));
+                + "your faction does not sell it. " + StyleTag.Coloured("Violet: only yours does."));
             // Each hero is asked once a refresh, not once a cell; green as HeroNeeds.WantItem has it.
             StreamItems.Prices(s, d, player, prices);
             System.Array.Clear(wanted, 0, wanted.Length);
