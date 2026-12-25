@@ -31,7 +31,7 @@ namespace AgeOfVillages.View
             {
                 case "grizzly": return new Manner { Beat = amble, Swing = 24f, Fold = 34f, Roll = 5f, Wind = 5f, Carry = 6f, Sniff = 26f, Rear = 24f, Lunge = 0.16f, Gape = 26f, Swipe = 70f, Tail = 8f, Over = 78f, Lie = 0.16f };
                 case "lanterneye": return new Manner { Beat = new Vector4(0f, 0.5f, 0.25f, 0.75f), Swing = 27f, Fold = 52f, Roll = 2f, Wind = 4f, Carry = 12f, Sniff = 24f, Rear = 7f, Lunge = 0.4f, Gape = 34f, Swipe = 50f, Tail = 14f, Over = 84f, Lie = 0.07f };
-                case "mudjaw": return new Manner { Beat = trot, Swing = 20f, Fold = 22f, Roll = 3f, Wind = 9f, Rear = 5f, Lunge = 0.34f, Gape = 32f, Over = 172f, Lie = 0.32f };
+                case "mudjaw": return new Manner { Beat = trot, Swing = 20f, Fold = 22f, Roll = 3f, Wind = 9f, Rear = 5f, Lunge = 0.34f, Gape = 32f, Over = 172f, Lie = 0.52f };
                 case "hollowback": return new Manner { Beat = amble, Swing = 19f, Fold = 24f, Roll = 4f, Wind = 3f, Carry = 5f, Sniff = 14f, Rear = 13f, Lunge = 0.14f, Gape = 20f, Tail = 8f, Over = 76f, Lie = 0.17f };
                 default: return new Manner { Beat = trot, Swing = 30f, Fold = 55f, Roll = 1.5f, Wind = 2f, Carry = 14f, Sniff = 42f, Rear = 9f, Lunge = 0.34f, Gape = 30f, Tail = 22f, Over = 84f, Lie = 0.07f };
             }
@@ -85,11 +85,11 @@ namespace AgeOfVillages.View
         void Slump(float e)
         {
             if (step.Swing == 0f) step = MannerOf(DefId);
-            float dir = Mathf.Sign(fallRoll);
+            float dir = Mathf.Sign(fallRoll), limp = step.Over > 90f ? 40f * e : 0f; // on its back its legs drop outward
             Parts.Body.localRotation = Quaternion.Euler(0f, 0f, step.Over * dir * e);
             Parts.Body.localPosition += new Vector3(0f, step.Lie * Parts.Height * e, 0f);
-            legBL.localRotation = Quaternion.Euler(-16f * e, 0f, 0f); legBR.localRotation = Quaternion.Euler(14f * e, 0f, 0f);
-            legFL.localRotation = Quaternion.Euler(20f * e, 0f, 0f); legFR.localRotation = Quaternion.Euler(-24f * e, 0f, 0f);
+            legBL.localRotation = Quaternion.Euler(-16f * e, 0f, -limp); legBR.localRotation = Quaternion.Euler(14f * e, 0f, limp);
+            legFL.localRotation = Quaternion.Euler(20f * e, 0f, -limp); legFR.localRotation = Quaternion.Euler(-24f * e, 0f, limp);
             Knee(shinBL, -22f * e); Knee(shinBR, -40f * e); Knee(shinFL, 34f * e); Knee(shinFR, 52f * e);
             upper.localRotation = Quaternion.Euler((step.Over > 90f ? -7f : 16f) * e, 0f, -14f * dir * e); // one on its back lets it sink the other way
             head.localRotation = Quaternion.Euler(13f * e, 0f, 0f);

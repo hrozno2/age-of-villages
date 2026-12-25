@@ -46,7 +46,7 @@ namespace AgeOfVillages.View
         /// bands holds one swatch per length between two rings, or one for all.</summary>
         static void Body(Girth[] r, int sides, int sub, bool along, params Swatch[] bands)
         {
-            sides = Detail(sides); sub = Steps(sub);
+            sides = Mathf.Max(4, Detail(sides) / 2 * 2); sub = Steps(sub); // even, or the hair on the lowest strip is drawn out into bars
             int last = r.Length - 1, body = last * sub + 1, rows = body + 2;
             var p = new Vector3[rows * sides]; var v = new float[rows * sides]; var lay = new Vector2[rows * (sides + 1)]; var paint = new Swatch[rows - 1];
             float way = 0f, wide = r[last / 2].Size.x;
