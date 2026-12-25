@@ -5,7 +5,7 @@ using UnityEngine.UIElements;
 namespace AgeOfVillages.View
 {
     /// <summary>
-    /// The screen between the menu and the match: the map's picture, its name and objective, the two factions face to
+    /// The screen between the menu and the match: the map's picture, its name and objective, the two outfits face to
     /// face, a tip from frontend.json and a moving bar. For a save, the save's line instead of the map.
     /// </summary>
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
