@@ -32,6 +32,8 @@ namespace AgeOfVillages.View
             public bool Roofed;
             public RoofBox Roof;
             public float PlainTop;
+            /// <summary>It is known by the great piece on its top (a fist, a hat): a people's crown goes to a back corner.</summary>
+            public bool OwnTop;
         }
 
         const float NoDoor = 50f;
@@ -473,6 +475,7 @@ namespace AgeOfVillages.View
 
         static Spec Finish(Spec s, string name, Vector2 footprint, float height, bool building)
         {
+            if (building && variant > 0) body.Repaint(RoofTones, variant);
             s.Body = body.ToMesh(name);
             s.Glow = glow.VertexCount > 0 ? glow.ToMesh(name + " glow") : null;
             s.Lit = lit.VertexCount > 0 ? lit.ToMesh(name + " windows") : null;

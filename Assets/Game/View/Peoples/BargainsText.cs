@@ -106,7 +106,7 @@ namespace AgeOfVillages.View
             if (left > 0) c.Blocked = "Ready in " + Clock(left);
             else c.Blocked = Reason(d, Bargains.CheckCall(s, d, player));
             var h = Bargains.Plays(s, player) ? Bargains.Debtor(s, d, player) : null;
-            if (h != null && c.Blocked.Length == 0) c.Hint = "Now: " + HudArt.ShortName(MatchEvents.HeroName(d, h.Def)) + ", carrying " + h.Purse / 1000 + " gold";
+            if (h != null && c.Blocked.Length == 0) c.Hint = "Now: " + HudArt.ShortName(MatchEvents.HeroName(d, h.Def)) + (Stream.On(s) ? "" : ", carrying " + h.Purse / 1000 + " gold"); // the core game: heroes carry none
             return c;
         }
 
