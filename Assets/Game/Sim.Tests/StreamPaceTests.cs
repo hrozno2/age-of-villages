@@ -34,6 +34,7 @@ namespace AgeOfVillages.Sim.Tests
 
         [TestCase(MapLayout.Badlands)]
         [TestCase(MapLayout.Splitwater)]
+        [TestCase(MapLayout.BitterFlats)]
         public void InTheOpeningNoSoldierLeavesAndNoHeroCrossesTheMiddle(MapLayout layout)
         {
             var m = New(null, layout);
@@ -114,6 +115,34 @@ namespace AgeOfVillages.Sim.Tests
             Assert.IsNull(error, error);
             for (int i = 0; i < 2300; i++) { live.Step(); loaded.Step(); }
             Assert.AreEqual(live.Match.Checksum(), loaded.Match.Checksum());
+        }
+
+        [Test]
+        public void AHeroDoesNotSlipSidewaysAcrossTheMiddle()
+        {
+            var m = New();
+            var s = m.State;
+            var a = Geo.TileCenter(s.Map.TownHalls[0]); var b = Geo.TileCenter(s.Map.TownHalls[1]);
+            int ax = (b.X - a.X) / 2, ay = (b.Y - a.Y) / 2; // home to the middle
+            var was = new Vec2i(a.X + ax * 9 / 10 - ay, a.Y + ay * 9 / 10 + ax); // short of it, far out to the side
+            var over = new Vec2i(a.X + ax * 11 / 10, a.Y + ay * 11 / 10);          // past it, and yet nearer home
+            var hero = s.Units.First(u => u.IsHero && u.Owner == 0);
+            hero.Pos = over;
+            StreamPace.Hold(s, m.Defs, hero, was);
+            Assert.AreEqual(was, hero.Pos);
+            hero.Pos = was;
+            StreamPace.Hold(s, m.Defs, hero, over);
+            Assert.AreEqual(was, hero.Pos, "back home it may go");
+        }
+
+        [Test]
+        public void TheEasyComputerStartsItsSoldiersAndItsTownAfterTheOpening()
+        {
+            var d = New().Defs;
+            var easy = BotLevels.Get(d, BotLevels.Easy);
+            Assert.Greater(easy.soldiersFromTicks, d.houseRules.stream.pace.openingTicks);
+            Assert.IsTrue(easy.lateTech);
+            Assert.Less(BotLevels.Get(TestWorld.LoadDefs(), BotLevels.Easy).soldiersFromTicks, d.houseRules.stream.pace.openingTicks, "a battle's easy computer stays as it was");
         }
 
         [Test]
