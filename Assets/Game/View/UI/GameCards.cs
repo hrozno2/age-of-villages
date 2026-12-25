@@ -21,6 +21,7 @@ namespace AgeOfVillages.View
                 int u = DefIndex.Unit(d, bd.unlocksUnit);
                 if (u >= 0) c.Effects.Add("Trains " + HudController.Plural(d.units[u].name) + " (" + d.units[u].hp + " health, " + d.units[u].damage + " damage)");
             }
+            if (bd.requiresPower) c.Effects.Add("Electric: " + PowerText.Need(d) + " (Economy)");
             if (Stream.On(s))
             {
                 Placement.Cost(s, d, player, def, out c.Wood, out c.Gold);
@@ -69,13 +70,12 @@ namespace AgeOfVillages.View
             BargainsText.AddTo(c, d, bd); // Hag Covens
             if (bd.workers > 0) c.Needs.Add("Staff: " + bd.workers + (bd.workers == 1 ? " worker" : " workers"));
             if (!string.IsNullOrEmpty(bd.requiresTerrain)) c.Needs.Add("Build on " + (bd.requiresTerrain == "GoldVein" ? "a gold vein" : bd.requiresTerrain.ToLowerInvariant() + " ground"));
-            if (bd.requiresPower) c.Needs.Add("Needs power: a Generator close by (Economy)");
             Want(c, d, HeroNeeds.WantBuilding(s, d, player, def));
             var p = s.Players[player];
             int tier = BuildBoard.HallTierFor(s, d, player, def);
             if (c.Blocked.Length > 0) { } // at its limit: nothing to save up for
-            else if (p.Wood < c.Wood * 1000 || p.Gold < c.Gold * 1000) c.Blocked = Short(p, c.Wood, c.Gold);
             else if (tier > TownTech.HallTier(s, player)) c.Blocked = "Needs " + TownTech.TierName(d, tier);
+            else if (p.Wood < c.Wood * 1000 || p.Gold < c.Gold * 1000) c.Blocked = Short(p, c.Wood, c.Gold);
             TownPlanLines.AddTo(c, s, d, player, def); // loop-town: liked by, sets
             return c;
         }

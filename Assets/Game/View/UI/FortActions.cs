@@ -33,7 +33,7 @@ namespace AgeOfVillages.View
             var d = c.D;
             into.Add(new BuildingAction
             {
-                Name = "buy-town-wall", Icon = "wall", What = "the Town Wall",
+                Name = "buy-town-wall", Icon = "wall", What = "the Town Wall", Word = "Wall",
                 Title = () =>
                 {
                     int n = Next(c);
@@ -88,7 +88,7 @@ namespace AgeOfVillages.View
             var d = c.D;
             into.Add(new BuildingAction
             {
-                Name = "repair-town-wall", Icon = "repair", What = "the wall repair",
+                Name = "repair-town-wall", Icon = "repair", What = "the wall repair", Word = "Repair",
                 Title = () => "Repair the Town Wall — " + BuyPanel.Price(FortSystem.RepairPrice(c.S, d, c.Player)),
                 Cost = () => { var r = FortSystem.CheckRepair(c.S, d, c.Player); return r == FortResult.Ok || r == FortResult.CannotAfford ? BuildingActions.Short(FortSystem.RepairPrice(c.S, d, c.Player), false) : "-"; },
                 Price = () => FortSystem.RepairPrice(c.S, d, c.Player),

@@ -128,6 +128,14 @@ namespace AgeOfVillages.Sim
             return new Vec2i((int)(a.X + (dx * along - dy * across) / len), (int)(a.Y + (dy * along + dx * across) / len));
         }
 
+        /// <summary>Whether the train hits what stands here, or within this many milli-tiles of here.</summary>
+        public static bool Near(MatchState s, GameDefs d, Vec2i p, int margin)
+        {
+            if (!Active(s, d)) return false;
+            Project(s, p, out _, out long across);
+            return Math.Abs(across) <= (long)d.train.halfWidth + margin;
+        }
+
         /// <summary>The span of the track the train covers now, as distances from the first point; false unless it is running.</summary>
         public static bool Body(MatchState s, GameDefs d, out long lo, out long hi)
         {

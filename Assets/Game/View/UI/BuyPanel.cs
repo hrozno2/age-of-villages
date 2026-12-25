@@ -175,7 +175,7 @@ namespace AgeOfVillages.View
             hpFill.style.width = Length.Percent(Mathf.Clamp01(b.Hp / (float)max) * 100f);
             if (b.Hp != shownHp || max != shownMax) headHp.text = b.Hp + " / " + max;
             shownHp = b.Hp; shownMax = max;
-            string lv = TownTech.Levels(d, b) ? "Lv " + TownTech.Level(s, b) : d.buildings[b.Def].id == Sim.Placement.TownHallId ? "Tier " + TownTech.HallTier(s, b.Owner) : "";
+            string lv = TownTech.Levels(d, b) ? "Lv " + TownTech.Level(s, b) : d.buildings[b.Def].id == Sim.Placement.TownHallId ? "Level " + TownTech.HallTier(s, b.Owner) : "";
             if (headLevel.text != lv) headLevel.text = lv;
         }
 
@@ -226,6 +226,7 @@ namespace AgeOfVillages.View
             var face = it.Face = HudArt.Box("action-button__face", it.Button);
             if (!string.IsNullOrEmpty(a.IconClass)) face.Add(HudArt.Icon(a.IconClass, "action-button__image"));
             else { var icon = new DrawnIcon(a.Icon); icon.AddToClassList("action-button__icon"); face.Add(icon); }
+            if (a.Word != null) HudArt.Text(a.Word, "action-button__word", it.Button);
             it.Cost = new PriceTag("action-button__cost");
             it.Button.Add(it.Cost);
             // The full lines stay on the button, hidden: the hover card and the tests read them.

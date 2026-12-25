@@ -5,6 +5,9 @@ namespace AgeOfVillages.View
     /// <summary>The power line of a building's card: in the core game only the electric buildings need a Generator, and an unpowered one says why in a few words (the next-step line says the rest).</summary>
     public static class PowerText
     {
+        /// <summary>What an electric building asks for, said on its card and on the ghost while it is placed.</summary>
+        public static string Need(GameDefs d) { return "it works only with a Generator within " + d.buildings[DefIndex.Building(d, "generator")].powerRadius + " tiles"; }
+
         public static string Of(MatchState s, GameDefs d, Building b)
         {
             var def = d.buildings[b.Def];

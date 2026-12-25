@@ -29,7 +29,7 @@ namespace AgeOfVillages.View
                     Title = () => "Send this building's soldiers down the " + LaneName(lane),
                     Cost = () => LaneName(lane).Split(' ')[0],
                     Blocked = () => Stream.LaneOf(c.S, c.B.Id) == lane ? "Done" : "",
-                    Run = () => c.Send(new SetBuildingLane { Player = c.Player, BuildingId = c.B.Id, Lane = lane }),
+                    Run = () => StreamControls.SetTrail(c.Runner, new List<int> { c.B.Id }, lane),
                 });
             }
             int every = Lanes.Count(c.S.Map);
@@ -39,7 +39,7 @@ namespace AgeOfVillages.View
                 Title = () => "Share this building's soldiers over all trails, one after the other",
                 Cost = () => StreamControls.TrailWord(every, every),
                 Blocked = () => Stream.LaneOf(c.S, c.B.Id) == every ? "Done" : "",
-                Run = () => c.Send(new SetBuildingLane { Player = c.Player, BuildingId = c.B.Id, Lane = every }),
+                Run = () => StreamControls.SetTrail(c.Runner, new List<int> { c.B.Id }, every),
             });
             into.Add(new BuildingAction
             {

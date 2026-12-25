@@ -18,6 +18,8 @@ namespace AgeOfVillages.View
             public MapLayout Layout;
             public int Seed;
             public string PlayerBanner = "", PlayerLogo = "", RivalBanner = "", RivalLogo = "";
+            /// <summary>The two peoples, by name; empty: not said.</summary>
+            public string PlayerPeople = "", RivalPeople = "";
         }
 
         static int tipCounter = System.Environment.TickCount & 0xffff;
@@ -34,12 +36,15 @@ namespace AgeOfVillages.View
             };
         }
 
-        /// <summary>A skirmish: its map, and the two outfits' own names and logos.</summary>
+        /// <summary>A skirmish: its map, the two outfits' own names and logos, and their peoples ("Any" is drawn by now).</summary>
         public static Info ForMatch(MainMenu menu, MapLayout layout, int seed, SkirmishSetup setup, string line)
         {
             var info = ForMatch(menu, layout, seed, line);
             info.PlayerBanner = setup.PlayerBanner ?? ""; info.PlayerLogo = setup.PlayerLogo ?? "";
             info.RivalBanner = setup.RivalBanner ?? ""; info.RivalLogo = setup.RivalLogo ?? "";
+            var races = MatchWiring.Races(setup, menu.Defs, 0, seed); // null: Humans both
+            info.PlayerPeople = MatchWiring.People(menu.Defs, races != null ? races[0] : StreamRaces.Human);
+            info.RivalPeople = MatchWiring.People(menu.Defs, races != null ? races[1] : StreamRaces.Human);
             return info;
         }
 
@@ -74,9 +79,9 @@ namespace AgeOfVillages.View
             if (info.PlayerLogo != "") // the tutorial rides under no flag
             {
                 var vs = MenuUi.Box("fe-versus", side, "loading-versus");
-                Side(vs, "You", info.PlayerLogo, info.PlayerBanner);
+                Side(vs, "You", info.PlayerLogo, info.PlayerBanner, info.PlayerPeople);
                 MenuUi.Text("against", "fe-versus__vs", vs);
-                Side(vs, "The rival", info.RivalLogo, info.RivalBanner);
+                Side(vs, "The rival", info.RivalLogo, info.RivalBanner, info.RivalPeople);
             }
 
             var tip = MenuUi.Box("fe-tip", card, "loading-tip");
@@ -95,7 +100,7 @@ namespace AgeOfVillages.View
             return card;
         }
 
-        static void Side(VisualElement row, string who, string logo, string banner)
+        static void Side(VisualElement row, string who, string logo, string banner, string people)
         {
             var box = MenuUi.Box("fe-versus__side", row);
             bool own = !string.IsNullOrEmpty(logo);
@@ -104,6 +109,7 @@ namespace AgeOfVillages.View
             box.Add(emblem);
             MenuUi.Text(who, "fe-key-label fe-versus__who", box);
             if (own) MenuUi.Text(banner, "fe-versus__name", box);
+            if (people.Length > 0) MenuUi.Text(people, "fe-versus__people", box);
         }
     }
 }
