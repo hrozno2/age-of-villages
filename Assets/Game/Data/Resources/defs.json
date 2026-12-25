@@ -3006,12 +3006,12 @@
       "pace": {
         "openingTicks": 3600, "everyTicks": 72, "perBuilding": 7, "kindPercent": 200, "campPercent": 0,
         "botAllFromTick": 7200, "allTicks": 600, "allWaitTicks": 3000,
-        "structurePercent": 585, "hallDamagePercent": 800, "leadPercent": 20, "towerDamagePercent": 50, "towerFallTicks": 400, "hallFallTicks": 900, "repairUntilTick": 19200,
+        "structurePercent": 585, "hallDamagePercent": 800, "leadPercent": 20, "towerDamagePercent": 25, "towerFallTicks": 400, "hallFallTicks": 900, "repairUntilTick": 19200,
         "noonTicks": 19200, "noonStepTicks": 900, "noonSpeedPercent": 4, "sundownTicks": 36000, "heroSplashPercent": 20, "heroSplashPerLevel": 4,
         "startPopulation": 10, "startWood": 300, "hallHousing": 12,
         "trainFirstTicks": 9000, "trainEveryTicks": 6000, "eventFirstTicks": 9000, "eventEveryTicks": 6000,
         "heroLevelXp": [0, 200, 500, 950, 1550, 2300, 3200, 4300, 5550, 7000],
-        "hallWood": [0, 300, 800], "hallGold": [0, 375, 1000], "botStyleTicks": 1200, "botSaveTierTicks": [0, 4200, 9600]
+        "hallWood": [0, 300, 800], "hallGold": [0, 375, 1000], "botStyleTicks": 1200, "easyFromTicks": 4800, "botSaveTierTicks": [0, 4200, 9600]
       },
       "upgrades": [
         {"id": "gunnery1", "name": "Gunnery I", "school": "", "unit": "", "stat": "towerDamage", "percent": 20, "costWood": 100, "costGold": 120, "ticks": 450, "needsLevel": 2, "after": "", "text": "Your towers hit harder: +20%"},
