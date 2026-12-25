@@ -248,7 +248,7 @@ namespace AgeOfVillages.Sim.Tests
             Assert.IsNull(Stream.StartTower(m.State, m.Defs, lanes[1].A, 0), "not its ally, who has no tower here");
             Assert.AreEqual(0, Start(m, lanes[1].A, 1));
             Fell(m, ally, 0, 2); Fell(m, ally, 0, 1);
-            Assert.AreEqual(2, Start(m, city, 0), "the city goes by the same rule");
+            Assert.AreEqual(1, Start(m, city, 0), "the city goes by the same rule; its own outer tower is gone, so the one behind it");
             Assert.AreEqual(0, Start(m, city, 1));
         }
 
