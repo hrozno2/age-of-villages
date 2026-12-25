@@ -33,6 +33,7 @@ To publish version X.Y.Z:
 3. Push `main`, then `Tools/publish-playtest.sh X.Y.Z` checks the zips and shows what would go out on both pages;
    nothing is sent.
 4. `Tools/publish-playtest.sh X.Y.Z --yes` publishes it on both. Installed copies find it the next time they start.
+   To try it on other machines before anybody gets it, publish it as a pre-release first: [how](OTHER-MACHINES.md).
 
 People who play on a LAN all need the same version; a different one is turned away with both numbers.
 

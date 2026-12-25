@@ -2,16 +2,17 @@
 # Plays the game all night and writes down what broke. Stages run one after another and a failure never stops the next.
 # Usage: Tools/overnight.sh [out-dir]        Results: <out-dir>/summary.txt, play.log, one log per stage, pictures.
 #   NIGHT_STAGES="sim soak campaign scene scampaign view"   which stages, in order (default: all)
-#   NIGHT_ROUNDS=3        rounds of real-scene matches over every map (a new seed, people and weather each round)
-#   NIGHT_SEEDS=20        rules-only matches per map;  NIGHT_FROM=1 first seed;  NIGHT_THREADS=2
-#   NIGHT_LAYOUTS="..."   only these maps in the scene stage
+#   NIGHT_MATCHES=30      matches in the real scene, five after each other in one Unity (about an hour): 30 have every
+#                         people on every map and at every level
+#   NIGHT_SEEDS=36        matches in each rules-only test: 36 have every people against every other;  NIGHT_THREADS=2
+#   NIGHT_FROM=1          the first match of both: the same number is the same match again
 # Every rules-only match writes its line to matches.log as it ends, so a stopped night still shows what it played.
 # Rules-only work runs at background priority so the fans stay quiet; Unity must not be throttled, so it is not.
 set -uo pipefail
 here="$(cd "$(dirname "$0")/.." && pwd)"; cd "$here"
 out="${1:-$HOME/.cache/age-of-villages/overnight-$(date +%Y%m%d-%H%M)}"; mkdir -p "$out"
 stages="${NIGHT_STAGES:-sim soak campaign scene scampaign view}"
-rounds="${NIGHT_ROUNDS:-3}"; seeds="${NIGHT_SEEDS:-20}"; from="${NIGHT_FROM:-1}"; threads="${NIGHT_THREADS:-2}"
+matches="${NIGHT_MATCHES:-30}"; seeds="${NIGHT_SEEDS:-36}"; from="${NIGHT_FROM:-1}"; threads="${NIGHT_THREADS:-2}"
 editor="$(sed -n 's/^m_EditorVersion: //p' ProjectSettings/ProjectVersion.txt)"
 unity="/Applications/Unity/Hub/Editor/$editor/Unity.app/Contents/MacOS/Unity"
 sum="$out/summary.txt"
@@ -39,21 +40,11 @@ for s in $stages; do case "$s" in
   sim) stage sim-suite 5400 bash Tools/sim-test.sh ;;
   soak)
     export SOAK_SEEDS="$seeds" SOAK_FROM="$from" SOAK_THREADS="$threads" SOAK_OUT="$out/matches.log"
-    for t in EveryMapMatrix PlausibleFuzz WildFuzz InvalidCommandsLeaveNoTrace IdleHumanMatches; do sim "soak-$t" 10800 "Name=$t"; done ;;
+    for t in CoreMatches PlausibleFuzz WildFuzz InvalidCommandsLeaveNoTrace IdleHumanMatches; do sim "soak-$t" 10800 "Name=$t"; done ;;
   campaign) CAMPAIGN_SEEDS="$((seeds * 3))" sim campaign-soak 5400 "Name=CampaignSoak" ;;
   scene)
-    layouts="${NIGHT_LAYOUTS:-$(python3 -c "
-import re
-t=open('Assets/Game/Sim/Map/MapDef.cs').read(); b=re.search(r'enum MapLayout[^{]*\{(.*?)\}',t,re.S).group(1)
-print(*[n for n in re.findall(r'[A-Za-z]+',re.sub(r'//.*','',b)) if n not in ('OneLane','ThreeLanes')])")}"
-    races=($(python3 -c "import json;print(*[r['id'] for r in json.load(open('Assets/Game/Data/Resources/defs.json'))['races']['races'] if not r.get('locked')])" 2>/dev/null || echo human elf orc))
-    weathers=("" dust snow heat rain ash thunder twister snowfall fog)
-    export AOV_PLAY_OUT="$out"
-    for r in $(seq 1 "$rounds"); do i=0
-      for l in $layouts; do i=$((i+1)); k=$((from + r*7 + i))
-        export AOV_PLAY_LAYOUT="$l" AOV_PLAY_SEED="$((from*100 + r*20 + i))" AOV_PLAY_RACES="${races[$((k % ${#races[@]}))]},${races[$(((k/2) % ${#races[@]}))]}" AOV_PLAY_WEATHER="${weathers[$((k % ${#weathers[@]}))]}"
-        scene "scene-$l-r$r" 3600 AMatchPlaysItselfToTheEnd
-      done; done ;;
+    export AOV_PLAY_OUT="$out" AOV_PLAY_MATCHES=5
+    for n in $(seq "$from" 5 $((from + matches - 1))); do export AOV_PLAY_SEED="$n"; scene "scene-from-$n" 9000 CoreMatchesOneAfterAnother; done ;;
   scampaign)
     export AOV_PLAY_OUT="$out"
     for f in $(python3 -c "import json;d=json.load(open('Assets/Game/Data/Resources/campaign.json'));print(*[x['id'] for x in d['factions'] if x['id']!='elder'])"); do

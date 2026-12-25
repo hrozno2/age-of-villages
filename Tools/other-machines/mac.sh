@@ -10,6 +10,10 @@ own="$HOME/Library/Application Support/DefaultCompany/age of villages"
 note() { echo "$(date +%H:%M:%S) $*" | tee -a "$out/summary.txt"; }
 fail() { note "FAILED: $*"; bad=1; }
 shot() { screencapture -x "$out/$1.png" || note "no picture $1"; }
+finish() {
+  grep -rnIE "Exception|Crash|[Ss]hader.*(not supported|error|missing)|Failed|ERROR" "$out" --include='*.txt' --exclude=summary.txt | cut -c1-300 | head -200 >"$out/problems.txt"
+  note "done, bad=$bad"; exit $bad
+}
 note "macOS $(sw_vers -productVersion), $(sysctl -n machdep.cpu.brand_string), $(sysctl -n hw.ncpu) threads"
 swiftc -O "$here/mac-window.swift" -o "$work/mac-window" || note "no window tool"
 stamp() { cat "$1/Contents/Resources/Data/StreamingAssets/release.txt" 2>/dev/null || echo none; }
@@ -18,11 +22,13 @@ pidof_game() { pgrep -f "$1/Contents/MacOS/" | head -1; }
 
 new=$("$here/fetch.sh" "$version" mac "$work") || { fail "no $version"; exit 1; }
 game="$HOME/Applications/new/AgeOfVillages.app"; put "$new"; mkdir -p "$out/plain"
-open -n "$game" --args -screen-fullscreen 0 -screen-width 960 -screen-height 600 -perfLog "$out/plain/perf.txt" -perfPhases title,early,late -perfSeconds 10 -perfLateMinute 6 -perfGraphics Low -logFile "$out/plain/player.txt"
-for _ in $(seq 1 120); do grep -q '^= late' "$out/plain/perf.txt" 2>/dev/null && break; sleep 1; done
-if grep -q '^= late' "$out/plain/perf.txt"; then note "plain: played title, early and late"; else fail "$version did not play"; fi
+open -n "$game" --args -screen-fullscreen 0 -screen-width 960 -screen-height 600 -perfLog "$out/plain/perf.txt" -perfPhases title,early,late,load -perfSeconds 10 -perfLateMinute 6 -perfGraphics Low -logFile "$out/plain/player.txt"
+for _ in $(seq 1 180); do grep -q '^= load' "$out/plain/perf.txt" 2>/dev/null && break; sleep 1; done
+if said=$("$here/played.sh" "$out/plain/perf.txt"); then note "plain: $said"; else fail "$version: $said"; fi
 sleep 3; pkill -f "$game/Contents/MacOS/"
 
+newest=$("$here/fetch.sh" newest) || { fail "GitHub does not say which version is the newest, so no copy can update itself now: start this job again"; finish; }
+[ "$newest" = "$version" ] || older="$newest" # a pre-release: the copy that everybody has must leave it alone
 old=$("$here/fetch.sh" "$older" mac "$work") || { fail "no $older"; exit 1; }
 game="$HOME/Applications/Hry a jiné/AgeOfVillages.app"
 mkdir -p "$own/saves"; echo "not a real save" >"$own/saves/quicksave.sav"; before=$(shasum <"$own/saves/quicksave.sav")
@@ -39,12 +45,13 @@ gone() { for _ in $(seq 1 60); do kill -0 "$1" 2>/dev/null || return 0; sleep 1;
 installed() { for _ in $(seq 1 60); do grep -q installed "$own/updates/helper.log" 2>/dev/null && break; sleep 1; done; sleep 1; cat "$own/updates/helper.log" 2>/dev/null; }
 quit() { osascript -e "tell application \"$game\" to quit" || kill "$pid"; gone "$pid" || { kill -9 "$pid"; gone "$pid"; }; }
 
-# A runner shares its address with many others, and GitHub answers one address 60 questions an hour.
-for _ in $(seq 1 14); do
-  code=$(curl -s -o /dev/null -w '%{http_code}' -H "User-Agent: AgeOfVillages-Check" https://api.github.com/repos/hrozno2/age-of-villages-playtest/releases/latest)
-  [ "$code" = 200 ] && break; sleep 20
-done
-note "the release page answers $code"
+if [ "$newest" != "$version" ]; then
+  note "--- $version is a pre-release: $older, which everybody has, must leave it alone"
+  put "$old"; begin prerelease; quit; installed
+  grep -q "no update: " "$out/prerelease.txt" || fail "$older did not say that there is no update for it (after a 403: start this job again)"
+  note "stays: $(stamp "$game")"; [ "$(stamp "$game")" = "Age of Villages $older" ] || fail "$older took the pre-release"
+  finish
+fi
 note "--- $older, closed"
 put "$old"; begin update-close
 grep -q "is ready" "$out/update-close.txt" || fail "$older found no update"
@@ -72,5 +79,4 @@ game="$HOME/Downloads/AgeOfVillages.app"; put "$old"
 xattr -w com.apple.quarantine "01c1;$(printf %x "$(date +%s)");Safari;$(uuidgen)" "$game"
 begin update-quarantine; [ -n "$pid" ] && { kill "$pid"; gone "$pid"; }
 note "stays: $(stamp "$game")"; [ "$(stamp "$game")" = "Age of Villages $older" ] || fail "changed while run from a random place"
-grep -rnIE "Exception|Crash|[Ss]hader.*(not supported|error|missing)|Failed|ERROR" "$out" --include='*.txt' --exclude=summary.txt | cut -c1-300 | head -200 >"$out/problems.txt"
-note "done, bad=$bad"; exit $bad
+finish
