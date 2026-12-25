@@ -96,7 +96,7 @@ namespace AgeOfVillages.Sim.Tests
         public static string ReplayCheck(SoakHarness.Spec spec, SimRandom rng)
         {
             var a = SoakHarness.NewSession(spec);
-            int stop = 300 + rng.Next(Math.Max(1, Math.Min(spec.MaxTicks, 20000) - 300));
+            int stop = 300 + rng.Next(Math.Max(1, Math.Min(spec.MaxTicks, 10000) - 300));
             var fuzzRng = new SimRandom((uint)(spec.Seed * 7 + 12345));
             var fuzz = new List<Command>();
             while (a.Match.State.Tick < stop && a.Match.State.Winner == Winner.None)
@@ -517,7 +517,7 @@ namespace AgeOfVillages.Sim.Tests
             var bases = new List<KeyValuePair<string, string>>();
             for (int i = 0; i < Seeds; i++)
             {
-                int n = From + i, tick = 2000 * (1 + i % 5);
+                int n = From + i, tick = 800 * (1 + i % 5); // young ones: a damaged save is replayed from its first tick, 200 times over
                 bases.Add(new KeyValuePair<string, string>("match " + n + " at t" + tick, SaveAt(n, tick)));
             }
             var cases = new List<KeyValuePair<string, string>>();

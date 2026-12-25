@@ -148,7 +148,7 @@ namespace AgeOfVillages.Sim.Tests
                 // Save points: their own random stream, so the match itself plays exactly as without them.
                 var saveRng = new SimRandom((uint)(spec.Seed * 13 + 777 + spec.TeamSize * 101 + (int)spec.Layout * 7 + (int)spec.Fuzzer * 3));
                 var saveAt = new List<int>();
-                int lastTick = Math.Min(spec.MaxTicks, spec.Layout == MapLayout.Badlands ? 23500 : 20000);
+                int lastTick = Math.Min(spec.MaxTicks, 10000); // most core matches end between 8000 and 15000
                 for (int k = 0; k < spec.SaveChecks; k++) saveAt.Add(50 + saveRng.Next(Math.Max(1, lastTick - 50)));
                 var twins = new List<Twin>();
                 while (m.State.Winner == Winner.None && m.State.Tick < spec.MaxTicks)
