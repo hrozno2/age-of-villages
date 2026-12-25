@@ -25,6 +25,7 @@ namespace AgeOfVillages.View
         const float NoonPitch = 45f;
         static readonly Color NoonHaze = new Color(0.88f, 0.75f, 0.58f);
         static readonly Color DuskHaze = new Color(0.8f, 0.58f, 0.46f);
+        static readonly Color NightTint = new Color(0.4f, 0.46f, 0.66f);
         static readonly Color DuskSky = new Color(0.72f, 0.7f, 0.88f);
         static readonly Color DuskEquator = new Color(0.8f, 0.68f, 0.62f);
 
@@ -71,6 +72,9 @@ namespace AgeOfVillages.View
 
         /// <summary>0 until well after High noon, 1 at Sundown.</summary>
         public float Dusk { get; private set; }
+
+        /// <summary>0 until the last minute before Death March, 1 from then on.</summary>
+        public float Night { get; private set; }
 
         void Awake()
         {
@@ -187,15 +191,22 @@ namespace AgeOfVillages.View
             var s = m.State;
             if (!ReferenceEquals(m, skyFor)) { skyFor = m; SetSky(MapSky.For(MapTerrainView.LayoutOf(s.Map), HouseRules.On(s, HouseRule.Eclipse))); }
             var lane = m.Defs.lane;
-            float noon = 0f, dusk = 0f;
+            float noon = 0f, dusk = 0f, night = 0f;
             if (lane != null && LaneSystem.EndingRulesApply(s) && LaneSystem.HighNoonStart(s, m.Defs) > 0 && lane.sundownTicks > LaneSystem.HighNoonStart(s, m.Defs))
             {
                 float tick = s.Tick + runner.TickAlpha;
                 float n0 = LaneSystem.HighNoonStart(s, m.Defs);
                 noon = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(n0 * 0.6f, n0, tick));
-                if (LaneSystem.SundownApplies(s)) dusk = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(n0 + (lane.sundownTicks - n0) * 0.25f, lane.sundownTicks, tick));
+                if (Stream.On(s))
+                {
+                    // The core game: the sun goes down from High noon to Death March; the last minute before it brings the dark.
+                    float end = m.Defs.houseRules.stream.deathMarchTicks;
+                    dusk = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(n0, end, tick));
+                    night = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(end - 600f, end, tick));
+                }
+                else dusk = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(n0 + (lane.sundownTicks - n0) * 0.25f, lane.sundownTicks, tick));
             }
-            Apply(noon, dusk);
+            Apply(noon, dusk, night);
         }
 
         /// <summary>
@@ -238,12 +249,13 @@ namespace AgeOfVillages.View
         {
             if (sceneYaw.Equals(yaw)) return;
             sceneYaw = yaw;
-            Apply(Noon, Dusk);
+            Apply(Noon, Dusk, Night);
         }
 
-        /// <summary>Sets the look for these two phases (also used by tests and screenshots).</summary>
-        public void Apply(float noon, float dusk)
+        /// <summary>Sets the look for these phases (also used by tests and screenshots).</summary>
+        public void Apply(float noon, float dusk, float night = 0f)
         {
+            Night = night;
             Noon = noon;
             Dusk = dusk;
             if (sun != null)
@@ -267,10 +279,24 @@ namespace AgeOfVillages.View
             if (cam != null) cam.backgroundColor = Color.Lerp(baseBackground, DuskHaze, dusk);
 
             volume.weight = Mathf.Clamp01(Mathf.Max(noon, dusk));
-            grade.postExposure.value = Mathf.Lerp(0.28f, 0.45f, dusk);
+            grade.postExposure.value = Mathf.Lerp(Mathf.Lerp(0.28f, 0.45f, dusk), -0.05f, night);
             WindowGlow.Level = Mathf.Max(sky.Lamps, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.45f, 0.9f, dusk)));
             ApplySky();
+            ApplyNight();
             ApplyWeather();
+        }
+
+        // Death March: a dark blue night over the day's and the map's own colours, still light enough to follow the fight.
+        void ApplyNight()
+        {
+            if (Night <= 0f) return;
+            var dim = Color.Lerp(Color.white, NightTint, Night);
+            if (sun != null) sun.color = sun.color * dim;
+            RenderSettings.fogColor = RenderSettings.fogColor * dim;
+            RenderSettings.ambientSkyColor = RenderSettings.ambientSkyColor * dim;
+            RenderSettings.ambientEquatorColor = RenderSettings.ambientEquatorColor * dim;
+            RenderSettings.ambientGroundColor = RenderSettings.ambientGroundColor * dim;
+            if (cam != null) cam.backgroundColor = cam.backgroundColor * dim;
         }
 
         // The weather over whatever the time of day just set: every value here was written fresh above, so a weight

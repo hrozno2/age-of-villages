@@ -640,14 +640,18 @@ namespace AgeOfVillages.Sim
         public static int SiegeLane(MatchState s, GameDefs d, int owner)
         {
             var team = d.team;
-            if (s.Map.Layout != MapLayout.Badlands || team == null || team.siegeTowersDown <= 0 || s.Tick < team.siegeStartTicks) return -1;
+            bool core = Stream.On(s) && !SeatSystem.Active(s); // the core game: by its own phases, on every map
+            if ((!core && s.Map.Layout != MapLayout.Badlands) || team == null || team.siegeTowersDown <= 0) return -1;
+            var phases = d.houseRules == null ? null : d.houseRules.stream;
+            if (s.Tick < (core ? phases.groupTicks : team.siegeStartTicks)) return -1;
+            int needed = core && s.Tick >= phases.lateTicks ? 0 : team.siegeTowersDown;
             int best = -1, bestDown = 0, bestHp = 0;
             for (int lane = 0; lane < s.Map.Lanes.Length; lane++)
             {
                 var b = Lanes.NextEnemyStructure(s, d, owner, lane);
                 if (b == null) continue;
                 int down = d.buildings[b.Def].laneTier - 1;
-                if (down < team.siegeTowersDown) continue;
+                if (down < needed) continue;
                 if (best >= 0 && (down < bestDown || (down == bestDown && b.Hp >= bestHp))) continue;
                 best = lane; bestDown = down; bestHp = b.Hp;
             }
@@ -809,7 +813,7 @@ namespace AgeOfVillages.Sim
         // included, pushes it together instead of farming camps or other lanes (team.pressureFinish 0: off).
         static void Finish(MatchState s, GameDefs d, HeroState h, Unit hero, TeamHero t, ref HeroMode best, ref Plan plan)
         {
-            if (d.team.pressureFinish <= 0 || !Calm(best) || Camps.Buffed(s, h.Owner) || (t.Roams && best == HeroMode.Jungle && s.Tick < (Stream.On(s) ? d.houseRules.stream.roamTicks : LaneSystem.HighNoonStart(s, d)))) return;
+            if (d.team.pressureFinish <= 0 || !Calm(best) || Camps.Buffed(s, h.Owner) || (!Stream.On(s) && t.Roams && best == HeroMode.Jungle && s.Tick < LaneSystem.HighNoonStart(s, d))) return;
             if (best == HeroMode.Jungle && plan.Walk && IsBossAt(s, d, plan.To)) return;
             int lane = SiegeLane(s, d, h.Owner);
             if (lane < 0) return;

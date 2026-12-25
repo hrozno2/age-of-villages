@@ -62,7 +62,7 @@ namespace AgeOfVillages.View
         readonly List<TowerMark> towers = new List<TowerMark>();
         /// <summary>The great monster that was up last, by name.</summary>
         public static string LastBoss { get; private set; } = "The Thunderbird";
-        bool bossUp, sundown, alertOn, ghostCharge;
+        bool bossUp, sundown, deathMarch, alertOn, ghostCharge;
         int noonSteps;
         readonly int[] bossKills = new int[Sides.MaxSeats];
 
@@ -169,6 +169,9 @@ namespace AgeOfVillages.View
                     noonSteps = steps;
                     if (s.Lane.Sundown && !sundown) Raise(MatchEventKind.Sundown, -1, -1, "Sundown", "The towns are open", Vector3.zero);
                     sundown = s.Lane.Sundown;
+                    bool march = LaneSystem.DeathMarch(s, d);
+                    if (march && !deathMarch) Raise(MatchEventKind.Sundown, -1, -1, "Death March", "all protection is gone and every hit does double damage", Vector3.zero);
+                    deathMarch = march;
                 }
             }
             CheckAlert(m);
@@ -212,7 +215,7 @@ namespace AgeOfVillages.View
                     At = WorldSpace.FootprintCenter(b.Origin, def.width, def.height), Standing = b.Hp > 0,
                 });
             }
-            bossUp = false; sundown = false; noonSteps = 0;
+            bossUp = false; sundown = false; deathMarch = LaneSystem.DeathMarch(s, d); noonSteps = 0;
             if (s.Lane != null)
             {
                 int boss = BossCamp(s, d);

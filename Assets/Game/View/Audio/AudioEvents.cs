@@ -102,7 +102,7 @@ namespace AgeOfVillages.View
             shopSeen = s.Shop != null ? s.Shop.Total : 0;
             asked.Clear();
             choice = BoardChoice.None;
-            sundown = s.Lane.Sundown;
+            sundown = s.Lane.Sundown || LaneSystem.DeathMarch(s, d);
             rumbleAt = Never;
             goldSeen = humanPlayer < s.Players.Length ? s.Players[humanPlayer].Gold : 0;
             attackAlertAt = Never;
@@ -362,8 +362,9 @@ namespace AgeOfVillages.View
             if (noon > 0 && highNoon == 0) { Add(into, Sound.HighNoonBell, Vector3.zero, true, 1600); HighNoonNow = true; }
             highNoon = noon;
 
-            if (s.Lane.Sundown && !sundown) Add(into, Sound.Sundown, Vector3.zero, true, 1700);
-            sundown = s.Lane.Sundown;
+            bool dark = s.Lane.Sundown || LaneSystem.DeathMarch(s, d); // the core game: Death March
+            if (dark && !sundown) Add(into, Sound.Sundown, Vector3.zero, true, 1700);
+            sundown = dark;
             if (s.Winner != Winner.None && !ended)
             {
                 ended = true;

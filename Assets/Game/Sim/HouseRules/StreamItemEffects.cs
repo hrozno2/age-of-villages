@@ -109,7 +109,7 @@ namespace AgeOfVillages.Sim
         public static bool Blocks(MatchState s, GameDefs d, Unit by, Unit target)
         {
             if (by == null || !Sides.Hostile(s, by.Owner, target.Owner)) return false;
-            if (Fire(s, d, target, "spellshield") != null) return true;
+            if (!LaneSystem.DeathMarch(s, d) && Fire(s, d, target, "spellshield") != null) return true;
             var it = Fire(s, d, by, "burst");
             if (it == null) return false;
             Hit(s, by, target, Magic(s, d, by, it), DamageKind.Magic);
@@ -126,6 +126,7 @@ namespace AgeOfVillages.Sim
             if (it != null) Mark(s, target, ItemMarkKind.AntiHeal, it.percent, it.effectTicks);
             if (!target.IsHero) return damage;
             if (kind != DamageKind.True) s.HouseRules.HeroHurt[target.Owner * 2 + (int)kind] += damage; // what the heroes buy against
+            if (LaneSystem.DeathMarch(s, d)) return damage; // no shield and no stasis saves anyone now
 
             if (Low(target, damage, Carried(s, d, target, "shield")) && (it = Fire(s, d, target, "shield")) != null)
                 Mark(s, target, ItemMarkKind.Shield, (int)((long)target.MaxHp * it.percent / 100), it.effectTicks);

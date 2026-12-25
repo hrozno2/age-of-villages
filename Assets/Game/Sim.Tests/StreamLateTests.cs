@@ -50,6 +50,36 @@ namespace AgeOfVillages.Sim.Tests
             }
         }
 
+        [Test]
+        public void DeathMarchDoublesEveryHitAndNothingProtects()
+        {
+            var m = New();
+            var s = m.State; var d = m.Defs;
+            var by = TestWorld.SpawnUnit(m, 0, "deputy", Mid(m));
+            var hero = HeroSystem.HeroUnit(s, s.Heroes[s.TeamSize]);
+            var hall = s.Buildings.Find(b => b.Owner == 1 && d.buildings[b.Def].laneTier == 3);
+            s.Tick = d.houseRules.stream.deathMarchTicks - 1;
+            Assert.IsFalse(LaneSystem.DeathMarch(s, d));
+            Assert.Less(StreamStats.Hit(s, d, by, hero, 100, HitFrom.Attack), 100, "armor counts before it");
+            Assert.IsTrue(LaneShield.Shielded(s, d, hall));
+            s.Tick++;
+            Assert.AreEqual(200, StreamStats.Hit(s, d, by, hero, 100, HitFrom.Attack));
+            Assert.AreEqual(200, StreamStats.HitBuilding(s, d, by, hall, 100, HitFrom.Attack));
+            Assert.IsFalse(LaneShield.Shielded(s, d, hall));
+            Assert.AreEqual(0, StreamStats.Of(s, d, hero).Armor);
+        }
+
+        [Test]
+        public void HeroesGroupUpLateAndNotBefore()
+        {
+            var m = New();
+            var r = m.Defs.houseRules.stream;
+            m.State.Tick = r.lateTicks - 1;
+            Assert.AreEqual(-1, HeroAi.SiegeLane(m.State, m.Defs, 0), "no trail lies open");
+            m.State.Tick = r.lateTicks;
+            Assert.GreaterOrEqual(HeroAi.SiegeLane(m.State, m.Defs, 0), 0, "all of them push one trail");
+        }
+
         static Unit RaiseGhost(Match m)
         {
             m.State.Tick = m.Defs.houseRules.stream.ghostTick;

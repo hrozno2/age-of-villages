@@ -99,6 +99,9 @@ namespace AgeOfVillages.Sim
         /// <summary>Only the old game ends by the clock; the core game has no time limit.</summary>
         public static bool SundownApplies(MatchState s) { return EndingRulesApply(s) && !Stream.On(s); }
 
+        /// <summary>Death March, the core game's last phase (owner, 26 Dec 2026): no shield, armor, resist, cover or ward counts any more and all damage is deathMarchPercent of itself.</summary>
+        public static bool DeathMarch(MatchState s, GameDefs d) { return Stream.On(s) && EndingRulesApply(s) && s.Tick >= d.houseRules.stream.deathMarchTicks; }
+
         /// <summary>The tick High noon begins.</summary>
         public static int HighNoonStart(MatchState s, GameDefs d) { return Stream.On(s) ? d.houseRules.stream.noonTicks : d.lane.highNoonStartTicks; }
 
@@ -144,7 +147,7 @@ namespace AgeOfVillages.Sim
         public static int LoneHeroDamage(MatchState s, GameDefs d, Unit u, Building b, int damage)
         {
             int p = d.lane == null ? 0 : d.lane.loneHeroStructurePercent;
-            if (p <= 0 || damage <= 0 || !u.IsHero || d.buildings[b.Def].laneTier <= 0) return damage;
+            if (p <= 0 || damage <= 0 || !u.IsHero || d.buildings[b.Def].laneTier <= 0 || DeathMarch(s, d)) return damage;
             if (s.Map.Lanes == null || s.Map.Lanes.Length != 1 || !EndingRulesApply(s)) return damage;
             long reach = (long)d.lane.loneHeroRange * d.lane.loneHeroRange;
             for (int i = 0; i < s.Units.Count; i++)

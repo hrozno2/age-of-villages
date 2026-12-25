@@ -124,8 +124,9 @@ namespace AgeOfVillages.Sim
             sc.Mods = null;
             if (!any) return;
 
-            TownPlan.Soften(s, sc.Damage); // loop-town: heroes' HeroTough
-            Signatures.Soften(s, sc.Damage); // hero paths round: Armor buffs
+            bool march = LaneSystem.DeathMarch(s, d);
+            if (!march) TownPlan.Soften(s, sc.Damage); // loop-town: heroes' HeroTough
+            if (!march) Signatures.Soften(s, sc.Damage); // hero paths round: Armor buffs
             for (int i = 0; i < s.Units.Count; i++) s.Units[i].Hp -= sc.Damage[i];
             // Hero paths round: a cast that killed gives back part of its cooldown (ResetOnKill).
             for (int k = 0; k < sc.ResetHero.Count; k++)

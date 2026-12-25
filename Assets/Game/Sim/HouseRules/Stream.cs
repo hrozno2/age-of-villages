@@ -77,8 +77,11 @@ namespace AgeOfVillages.Sim
         public int noonTicks, noonSteps;
         /// <summary>What each step adds: percent to a soldier's damage, and percent points to what a protected tower, hall or wall lets through.</summary>
         public int noonDamagePercent, noonShieldPercent;
-        /// <summary>From this tick the hero who roams the wild camps joins the others at a trail that lies open.</summary>
-        public int roamTicks;
+        /// <summary>Death March: from this tick every protection and resist is gone and all damage is this percent of itself (LaneSystem.DeathMarch).</summary>
+        public int deathMarchTicks, deathMarchPercent;
+        /// <summary>The heroes' phases, as in a MOBA: until groupTicks each holds its trail and the roamer farms the camps; then all of
+        /// them go for a trail that lies open; from lateTicks they push one trail together, open or not.</summary>
+        public int groupTicks, lateTicks;
         /// <summary>Heroes' second abilities, one per hero (see StreamHeroes), and the one hero's hidden charges.</summary>
         public List<StreamArea> heroAreas;
         public StreamTrapRules heroTrap;

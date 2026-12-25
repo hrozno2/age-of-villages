@@ -14,7 +14,7 @@ namespace AgeOfVillages.Sim
         public static bool Shielded(MatchState s, GameDefs d, Building b)
         {
             int tier = d.buildings[b.Def].laneTier;
-            if (tier <= 0) return false;
+            if (tier <= 0 || LaneSystem.DeathMarch(s, d)) return false;
             if (LaneRoutes.Active(s)) return ShieldedPerLane(s, d, b, tier);
             for (int i = 0; i < s.Buildings.Count; i++)
             {

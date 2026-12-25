@@ -28,10 +28,11 @@ namespace AgeOfVillages.Sim
             StormAnswers.Shock(s, world); // content wave: a ford conducts while it thunders
             SheriffsHand.Blast(s, d, world); // the Sheriff's Hand: dynamite whose fuse has burnt down
             for (int i = 0; stats && i < s.Units.Count; i++) scratch.UnitDamage[i] += StreamStats.Hit(s, d, null, s.Units[i], world[i], HitFrom.World);
-            TownPlan.Soften(s, scratch.UnitDamage); // loop-town: heroes' HeroTough
-            Signatures.Soften(s, scratch.UnitDamage); // hero paths round: Armor buffs
+            bool march = LaneSystem.DeathMarch(s, d); // nothing softens a hit any more
+            if (!march) TownPlan.Soften(s, scratch.UnitDamage); // loop-town: heroes' HeroTough
+            if (!march) Signatures.Soften(s, scratch.UnitDamage); // hero paths round: Armor buffs
             RuckusSystem.Hurt(s, d, scratch.UnitDamage); // peoples round: the Ruckus rises when its town's units are hurt
-            Lattice.Soak(s, scratch.UnitDamage); // Ancient Elves: shields, last
+            if (!march) Lattice.Soak(s, scratch.UnitDamage); // Ancient Elves: shields, last
             Bargains.Bleed(s, d, scratch.UnitDamage); // peoples round, Hag Covens: a hero's price in blood
             for (int i = 0; i < s.Units.Count; i++) { s.Units[i].Hp -= scratch.UnitDamage[i]; s.Units[i].StunTicks = System.Math.Max(s.Units[i].StunTicks, scratch.Stun[i]); }
             WheelSystem.Burst(s, d); // content wave: Powder Night
@@ -49,6 +50,7 @@ namespace AgeOfVillages.Sim
         /// <summary>What a building takes of the damage on it: its kind's share, the Town Wall's shield over the hall and inner towers, the final battle's ward over the city, the core game's University.</summary>
         internal static int StructureTakes(MatchState s, GameDefs d, Building b, int hallDef, int damage)
         {
+            if (LaneSystem.DeathMarch(s, d)) return LaneSystem.StructureDamage(s, d, b, damage);
             return StreamPlaces.Taken(s, d, b, Siege.Warded(s, d, b, hallDef, FortSystem.WallShield(s, d, b, LaneSystem.StructureDamage(s, d, b, damage))));
         }
 
@@ -135,7 +137,7 @@ namespace AgeOfVillages.Sim
             if (targetUnit >= 0)
             {
                 var t = s.Units[targetUnit];
-                landed = TerrainRules.Cover(s, d, u, def, t, Walls.Cover(s, d, u, def, t, damage)); // maps round: ruins and held bridges
+                landed = LaneSystem.DeathMarch(s, d) ? damage : TerrainRules.Cover(s, d, u, def, t, Walls.Cover(s, d, u, def, t, damage)); // maps round: ruins and held bridges
                 landed = StreamStats.Hit(s, d, u, t, landed, HitFrom.Attack);
                 scratch.UnitDamage[targetUnit] += landed;
                 if (u.Gifts != 0) StreamNeighbours.FirstHit(s, d, u, t, scratch.UnitDamage, scratch.Stun);

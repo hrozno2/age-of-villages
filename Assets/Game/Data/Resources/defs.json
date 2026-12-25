@@ -3028,7 +3028,10 @@
       "noonSteps": 10,
       "noonDamagePercent": 5,
       "noonShieldPercent": 3,
-      "roamTicks": 4800,
+      "deathMarchTicks": 36000,
+      "deathMarchPercent": 200,
+      "groupTicks": 12600,
+      "lateTicks": 21000,
       "upgrades": [
         {"id": "gunnery1", "name": "Gunnery I", "school": "", "unit": "", "stat": "towerDamage", "percent": 20, "costWood": 100, "costGold": 120, "ticks": 450, "needsLevel": 2, "after": "", "text": "Your towers hit harder: +20%"},
         {"id": "gunnery2", "name": "Gunnery II", "school": "", "unit": "", "stat": "towerDamage", "percent": 20, "costWood": 160, "costGold": 200, "ticks": 600, "needsLevel": 2, "after": "gunnery1", "text": "Your towers hit harder: +20% more"},
