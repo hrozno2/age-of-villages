@@ -192,7 +192,7 @@ namespace AgeOfVillages.View
                     var bd = d.buildings[n.Subject];
                     if (Has(s, player, n.Subject, false)) return "Being built";
                     if (bd.hallTier > TownTech.HallTier(s, player)) return "Needs " + TownTech.TierName(d, bd.hallTier);
-                    return Short(p, bd.costWood, bd.costGold);
+                    return Short(p, bd.costWood, bd.costGold, bd.costStone);
                 }
                 case NeedKind.Item:
                 {
@@ -289,13 +289,10 @@ namespace AgeOfVillages.View
             return false;
         }
 
-        static string Short(PlayerState p, int wood, int gold)
+        static string Short(PlayerState p, int wood, int gold, int stone = 0)
         {
-            int w = wood - p.Wood / 1000, g = gold - p.Gold / 1000;
-            if (w > 0 && g > 0) return "Needs " + w + " wood, " + g + " gold";
-            if (w > 0) return "Needs " + w + " more wood";
-            if (g > 0) return "Needs " + g + " more gold";
-            return "";
+            string lacks = GameCards.Lacks(p, wood, gold, stone);
+            return lacks.Length > 0 ? "Needs " + lacks : "";
         }
 
         static bool Has(MatchState s, int player, int def, bool complete)

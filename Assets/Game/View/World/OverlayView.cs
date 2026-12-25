@@ -18,6 +18,8 @@ namespace AgeOfVillages.View
     {
         /// <summary>The building the player has selected (0 for none). A generator shows its power area.</summary>
         public int SelectedBuildingId;
+        /// <summary>A building that needs power is being placed: how far the player's Generators reach shows.</summary>
+        public bool ShowGenerators;
         /// <summary>The core game: the buildings selected together (see PlacementController.Group), outlined.</summary>
         public System.Collections.Generic.List<int> SelectedGroup;
 
@@ -96,6 +98,7 @@ namespace AgeOfVillages.View
             var m = runner.Match;
             if (m == null) return;
             SelectedBuildingId = 0;
+            ShowGenerators = false;
             previewPower = false;
             previewReach = false;
             previewRange = false;
@@ -226,11 +229,11 @@ namespace AgeOfVillages.View
 
             Reaches(s, d);
 
-            if (SelectedBuildingId != 0)
+            if (SelectedBuildingId != 0 || ShowGenerators)
                 for (int i = 0; i < s.Buildings.Count; i++)
                 {
                     var b = s.Buildings[i];
-                    if (b.Id != SelectedBuildingId) continue;
+                    if (b.Id != SelectedBuildingId && !(ShowGenerators && b.Owner == runner.HumanPlayer)) continue;
                     var def = d.buildings[b.Def];
                     if (def.powerRadius > 0) PowerArea(b.Origin, def.width, def.height, def.powerRadius);
                 }

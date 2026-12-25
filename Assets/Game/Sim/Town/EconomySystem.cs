@@ -210,6 +210,7 @@ namespace AgeOfVillages.Sim
                     }
                     return wood;
                 }
+                case "Stone": return OutputPerMinute(s, d, player, resource);
                 default:
                     return 0;
             }

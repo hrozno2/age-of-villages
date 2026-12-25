@@ -4,22 +4,22 @@ using UnityEngine.UIElements;
 namespace AgeOfVillages.View
 {
     /// <summary>
-    /// The trades on the info card of the human's selected marketplace: four buttons with the exact exchange on each
+    /// The trades on the info card of the human's selected marketplace: six buttons (the two for stone only where there is stone) with the exact exchange on each
     /// ("100 wood → 25 gold"), and a cooldown bar. A button is disabled while <see cref="MarketSystem.Check"/> refuses
     /// its trade, or while the match is paused or over; the reason shows under the buttons (one the market as a whole
     /// has, such as cooling down), or on the button itself when the town cannot pay. A click sends <see cref="Trade"/>.
     /// </summary>
     public sealed class MarketPanel
     {
-        static readonly Resource[] Gives = { Resource.Wood, Resource.Food, Resource.Gold, Resource.Gold };
-        static readonly Resource[] Gets = { Resource.Gold, Resource.Gold, Resource.Wood, Resource.Food };
+        static readonly Resource[] Gives = { Resource.Wood, Resource.Food, Resource.Gold, Resource.Gold, Resource.Stone, Resource.Gold };
+        static readonly Resource[] Gets = { Resource.Gold, Resource.Gold, Resource.Wood, Resource.Food, Resource.Gold, Resource.Stone };
 
         readonly MatchRunner runner;
         readonly PlacementController placement;
         readonly VisualElement root, fill;
-        readonly Button[] buttons = new Button[4];
-        readonly Label[] shorts = new Label[4];
-        readonly PriceTag[] gives = new PriceTag[4], gets = new PriceTag[4];
+        readonly Button[] buttons = new Button[6];
+        readonly Label[] shorts = new Label[6];
+        readonly PriceTag[] gives = new PriceTag[6], gets = new PriceTag[6];
         readonly Label status;
         int marketId;
         bool labelled;
@@ -89,6 +89,8 @@ namespace AgeOfVillages.View
             if (MarketSystem.Live(s, d)) LiveLabel(s, d);
             else if (!labelled) Label(d.rules);
 
+            bool stone = StreamStone.On(s, d);
+            for (int i = 4; i < 6; i++) buttons[i].EnableInClassList("hidden", !stone);
             bool blocked = placement == null || placement.InputBlocked;
             TradeResult shared = TradeResult.Ok;
             for (int i = 0; i < buttons.Length; i++)

@@ -125,8 +125,8 @@ namespace AgeOfVillages.Sim
             if (def < 0) return false;
             var bd = d.buildings[def];
             var pl = s.Players[player];
-            int wood = pl.Wood, gold = pl.Gold;
-            pl.Wood = pl.Gold = 100000 * 1000; // the rules for a site, without its price
+            int wood = pl.Wood, gold = pl.Gold, stone = pl.Stone;
+            pl.Wood = pl.Gold = pl.Stone = 100000 * 1000; // the rules for a site, without its price
             var hall = s.Map.TownHalls[player];
             int cx = hall.X + 1, cy = hall.Y + 1;
             bool edge = bd.towerRange > 0, placed = false;
@@ -149,7 +149,7 @@ namespace AgeOfVillages.Sim
                         placed = true;
                     }
             }
-            pl.Wood = wood; pl.Gold = gold;
+            pl.Wood = wood; pl.Gold = gold; pl.Stone = stone;
             return placed;
         }
 

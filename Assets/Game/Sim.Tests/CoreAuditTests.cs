@@ -47,11 +47,12 @@ namespace AgeOfVillages.Sim.Tests
             int smithy = DefIndex.Building(m.Defs, "smithy");
             for (int copy = 0; copy < 2; copy++)
             {
-                FactionSystem.BuildingCost(m.State, m.Defs, 0, smithy, out int costWood, out int costGold);
+                FactionSystem.BuildingCost(m.State, m.Defs, 0, smithy, out int costWood, out int costGold, out int costStone);
                 Assert.Greater(costWood, 0);
                 int wood = p.Wood, gold = p.Gold;
                 var b = Put(m, "smithy", false);
-                Demolition.CancelRefund(m.State, m.Defs, b, out int backWood, out int backGold);
+                Demolition.CancelRefund(m.State, m.Defs, b, out int backWood, out int backGold, out int backStone);
+                Assert.AreEqual(costStone, backStone, "stone back for copy " + copy);
                 Assert.AreEqual(costWood, backWood, "wood back for copy " + copy);
                 Assert.AreEqual(costGold, backGold, "gold back for copy " + copy);
                 Send(m, new CancelBuilding { Player = 0, BuildingId = b.Id });

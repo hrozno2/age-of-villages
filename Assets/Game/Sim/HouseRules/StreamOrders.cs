@@ -61,17 +61,17 @@ namespace AgeOfVillages.Sim
                 var r = TownTech.CheckLevel(s, d, player, id);
                 if (r != TechResult.Ok && r != TechResult.CannotAfford) continue;
                 var p = LevelPrice(s, d, player, id);
-                ready.Add(new KeyValuePair<long, int>((long)(p.Wood + p.Gold) * 100000 + ready.Count, id));
+                ready.Add(new KeyValuePair<long, int>((long)(p.Wood + p.Gold + p.Stone) * 100000 + ready.Count, id));
             }
             ready.Sort((a, b) => a.Key.CompareTo(b.Key));
             var list = new List<Command>();
             var pl = s.Players[player];
-            long wood = pl.Wood, gold = pl.Gold;
+            long wood = pl.Wood, gold = pl.Gold, stone = pl.Stone;
             foreach (var kv in ready)
             {
                 var p = LevelPrice(s, d, player, kv.Value);
-                if (wood < p.Wood * 1000L || gold < p.Gold * 1000L) continue;
-                wood -= p.Wood * 1000L; gold -= p.Gold * 1000L;
+                if (wood < p.Wood * 1000L || gold < p.Gold * 1000L || stone < p.Stone * 1000L) continue;
+                wood -= p.Wood * 1000L; gold -= p.Gold * 1000L; stone -= p.Stone * 1000L;
                 list.Add(new BuyLevel { Player = player, BuildingId = kv.Value });
             }
             return list;

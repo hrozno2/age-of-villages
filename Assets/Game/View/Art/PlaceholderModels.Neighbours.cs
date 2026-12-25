@@ -45,6 +45,23 @@ namespace AgeOfVillages.View
                     k.Cylinder(new Vector3(0.42f, 0.48f, 0f), 0.17f, 0.03f, 0.22f, 8, Swatch.Stone, Swatch.Stone); // its horn
                     k.Block(new Vector3(-0.1f, 0.7f, 0f), new Vector3(0.62f, 0.09f, 0.15f), Swatch.GoldFleck); // the bar on it, hot
                     break;
+                case "sacks":
+                    for (int i = -1; i <= 1; i++) k.Blob(new Vector3(0f, 0.17f, i * 0.3f), new Vector3(0.2f, 0.19f, 0.16f), 8, 5, Swatch.Canvas);
+                    k.Blob(new Vector3(0f, 0.42f, 0f), new Vector3(0.19f, 0.16f, 0.17f), 8, 5, Swatch.Whitewash);
+                    break;
+                case "planks":
+                    for (int i = 0; i < 4; i++) k.Block(new Vector3(0f, i * 0.12f, 0f), new Vector3(0.34f, 0.09f, 0.9f - i * 0.1f), Swatch.Plank, Swatch.Plank);
+                    break;
+                case "ore":
+                    for (int i = 0; i < 4; i++) k.Blob(new Vector3(0f, i == 3 ? 0.38f : 0.15f, i == 3 ? 0f : (i - 1) * 0.3f), Vector3.one * 0.18f, 6, 4, i % 2 == 0 ? Swatch.Rock : Swatch.GoldFleck, 0.2f, i);
+                    break;
+                case "blocks":
+                    for (int i = 0; i < 3; i++) k.Block(new Vector3(0f, i == 2 ? 0.27f : 0f, i == 2 ? 0f : (i * 2 - 1) * 0.22f), new Vector3(0.36f, 0.25f, 0.4f), Swatch.Stone, Swatch.Stone);
+                    break;
+                case "coil":
+                    for (int i = 0; i < 4; i++) k.Cylinder(new Vector3(0f, i * 0.13f, 0f), 0.15f - i * 0.02f, 0.15f - i * 0.02f, 0.07f, 10, Swatch.Copper, Swatch.Copper);
+                    k.Blob(new Vector3(0f, 0.62f, 0f), Vector3.one * 0.15f, 8, 6, Swatch.Electric);
+                    break;
                 case "ladder":
                     for (int i = -1; i <= 1; i += 2) k.Beam(new Vector3(-0.75f, -1.9f, i * 0.16f), new Vector3(0.45f, 0.5f, i * 0.16f), 0.06f, Swatch.Timber);
                     for (int i = 0; i < 8; i++) { var at = Vector3.Lerp(new Vector3(-0.75f, -1.9f, 0f), new Vector3(0.45f, 0.5f, 0f), (i + 0.5f) / 8f); k.Beam(at - Vector3.forward * 0.16f, at + Vector3.forward * 0.16f, 0.045f, Swatch.Timber); }

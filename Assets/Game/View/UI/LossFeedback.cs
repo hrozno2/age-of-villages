@@ -189,7 +189,7 @@ namespace AgeOfVillages.View
                 if (def < 0 || s.Tick - waitSince[h.Index] < askTicks || Has(s, me, def)) continue;
                 var bd = d.buildings[def];
                 if (bd.hallTier > TownTech.HallTier(s, me)) continue;
-                bool afford = p.Wood >= bd.costWood * 1000L && p.Gold >= bd.costGold * 1000L;
+                bool afford = p.Wood >= bd.costWood * 1000L && p.Stone >= bd.costStone * 1000L && p.Gold >= bd.costGold * 1000L;
                 if (!afford && p.Gold < idleGold * 1000L) continue;
                 var n = HeroNeeds.Of(s, d, h);
                 string hero = d.heroes[h.Def].name;

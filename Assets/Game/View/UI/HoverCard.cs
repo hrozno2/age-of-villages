@@ -10,7 +10,7 @@ namespace AgeOfVillages.View
     {
         public string Title = "", Icon, IconClass;
         public readonly List<string> Effects = new List<string>();
-        public int Wood, Gold, Food, Ticks;
+        public int Wood, Stone, Gold, Food, Ticks;
         public string CostNote;
         /// <summary>The core game: the buildings it is good beside, in words and as their icons.</summary>
         public string Beside = "";
@@ -39,6 +39,7 @@ namespace AgeOfVillages.View
         {
             var c = new List<string>();
             if (Wood > 0) c.Add(Wood + " wood");
+            if (Stone > 0) c.Add(Stone + " stone");
             if (Food > 0) c.Add(Food + " food");
             if (Gold > 0) c.Add(Gold + " gold");
             string cost = c.Count > 0 ? "Cost: " + string.Join(", ", c) : (CostNote ?? "");
@@ -270,8 +271,8 @@ namespace AgeOfVillages.View
 
         static void ShowPrice(CardInfo i)
         {
-            bool any = i.Wood + i.Gold + i.Food > 0;
-            if (any) priceTag.Set(i.Wood, i.Gold, i.Food); else priceTag.SetShort(i.CostNote ?? "");
+            bool any = i.Wood + i.Stone + i.Gold + i.Food > 0;
+            if (any) priceTag.Set(i.Wood, i.Gold, i.Food, i.Stone); else priceTag.SetShort(i.CostNote ?? "");
             string time = i.Ticks > 0 ? CardInfo.Time(i.Ticks) : "";
             if (priceTime.text != time) priceTime.text = time;
             price.EnableInClassList("hidden", !any && string.IsNullOrEmpty(i.CostNote) && time.Length == 0);

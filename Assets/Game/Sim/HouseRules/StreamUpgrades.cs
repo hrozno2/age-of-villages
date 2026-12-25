@@ -10,7 +10,7 @@ namespace AgeOfVillages.Sim
         public string id, name, school, unit, text;
         /// <summary>towerDamage, towerRange, towerHp, wallHp or repair (see StreamPlaces.TownPercent), damage or hp for soldiers, and by how many percent.</summary>
         public string stat;
-        public int percent, costWood, costGold, ticks;
+        public int percent, costWood, costGold, costStone, ticks;
         /// <summary>The Town Hall level it needs, and the upgrade that comes before it (empty for none).</summary>
         public int needsLevel;
         public string after;
@@ -55,7 +55,7 @@ namespace AgeOfVillages.Sim
                 if (before >= 0 && !Done(s, player, before)) return UpgradeResult.NeedsEarlier;
             }
             var p = s.Players[player];
-            return p.Wood < u.costWood * 1000L || p.Gold < u.costGold * 1000L ? UpgradeResult.CannotAfford : UpgradeResult.Ok;
+            return p.Wood < u.costWood * 1000L || p.Gold < u.costGold * 1000L || p.Stone < u.costStone * 1000L ? UpgradeResult.CannotAfford : UpgradeResult.Ok;
         }
 
         internal static bool Apply(MatchState s, GameDefs d, Command c)
@@ -64,7 +64,7 @@ namespace AgeOfVillages.Sim
             if (Check(s, d, buy.Player, buy.Upgrade) != UpgradeResult.Ok) return true;
             var u = List(d)[buy.Upgrade];
             var p = s.Players[buy.Player];
-            p.Wood -= u.costWood * 1000; p.Gold -= u.costGold * 1000;
+            p.Wood -= u.costWood * 1000; p.Gold -= u.costGold * 1000; p.Stone -= u.costStone * 1000;
             s.HouseRules.Researching.Add(new UpgradeJob { Player = buy.Player, Upgrade = buy.Upgrade, Ticks = u.ticks });
             return true;
         }

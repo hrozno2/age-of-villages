@@ -71,6 +71,16 @@
                             </ui:VisualElement>
                         </ui:VisualElement>
                     </ui:VisualElement>
+                    <ui:VisualElement name="stone-stat" class="stat">
+                        <ui:VisualElement class="stat__icon icon-stone" />
+                        <ui:VisualElement class="stat__body">
+                            <ui:Label text="Stone" class="caption" />
+                            <ui:VisualElement class="stat__row">
+                                <ui:Label name="stone-value" text="0" class="stat__value" />
+                                <ui:Label name="stone-rate" text="" class="stat__rate" />
+                            </ui:VisualElement>
+                        </ui:VisualElement>
+                    </ui:VisualElement>
                     <ui:VisualElement class="stat">
                         <ui:VisualElement class="stat__icon icon-gold" />
                         <ui:VisualElement class="stat__body">

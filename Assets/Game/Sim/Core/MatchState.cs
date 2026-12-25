@@ -2,7 +2,7 @@ using System.Collections.Generic;
 
 namespace AgeOfVillages.Sim
 {
-    public enum Resource : byte { None, Food, Wood, Gold }
+    public enum Resource : byte { None, Food, Wood, Gold, Stone }
     public enum Stat : byte { Output, Growth, UnitDamage, TowerDamage }
     public enum Winner : byte { None, Player0, Player1, Draw, Player2, Player3, Player4 }
     public enum HeroMode : byte { Lane, Fight, Retreat, Defend, Dead, Recall, Heal, Rotate, Group, Jungle }
@@ -112,6 +112,8 @@ namespace AgeOfVillages.Sim
     {
         /// <summary>Milli-units (1 food = 1000).</summary>
         public int Food, Wood, Gold;
+        /// <summary>The core game's fourth stock; 0 everywhere else.</summary>
+        public int Stone;
         public int Population, PopulationCap, Enlisted;
         public int GrowthProgress, StarveProgress;
         /// <summary>Food eaten but not yet taken off the stock, in 1/600 of a milli-unit, so no meal is lost to rounding.</summary>
@@ -138,7 +140,7 @@ namespace AgeOfVillages.Sim
         public int WorkersSeen;
         /// <summary>Market round: how far this town's own buying has pushed the wood and food prices, in 1/100 percent
         /// (negative after selling); drifts back to 0. See <see cref="MarketSystem"/>.</summary>
-        public int MarketWood, MarketFood;
+        public int MarketWood, MarketFood, MarketStone;
     }
 
     /// <summary>One hero of a town's team apart from its unit: level, xp, purse, respawn and what it is doing.</summary>
@@ -213,7 +215,7 @@ namespace AgeOfVillages.Sim
         /// <summary>For a lane tower, the lane of its site; 0 for every other building.</summary>
         public int Lane;
         /// <summary>Whole wood and gold its owner paid to place it: what the core game's refunds are a share of.</summary>
-        public int PaidWood, PaidGold;
+        public int PaidWood, PaidGold, PaidStone;
     }
 
     public sealed class Unit

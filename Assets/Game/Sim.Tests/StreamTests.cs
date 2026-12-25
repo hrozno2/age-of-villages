@@ -63,7 +63,7 @@ namespace AgeOfVillages.Sim.Tests
             FactionSystem.BuildingCost(m.State, m.Defs, 0, def, out wood, out gold);
             Assert.AreEqual(m.Defs.buildings[def].costWood * 150 / 100, wood, "the second one pays, and half again");
             Assert.AreEqual(m.Defs.buildings[def].costGold * 150 / 100, gold);
-            Demolition.DemolishRefund(m.State, m.Defs, m.State.Buildings.Last(x => x.Def == def), out wood, out gold);
+            Demolition.DemolishRefund(m.State, m.Defs, m.State.Buildings.Last(x => x.Def == def), out wood, out gold, out _);
             Assert.AreEqual(0, wood + gold, "what cost nothing gives nothing back");
             Assert.AreEqual(0, m.State.HouseRules.FreeBuilding[1], "the other town still has its own");
         }

@@ -59,6 +59,7 @@ namespace AgeOfVillages.Sim
                 case "Food": return Resource.Food;
                 case "Wood": return Resource.Wood;
                 case "Gold": return Resource.Gold;
+                case "Stone": return Resource.Stone;
                 default: return Resource.None;
             }
         }
@@ -196,6 +197,8 @@ namespace AgeOfVillages.Sim
             bool camp = IsCamp(d, def), depot = IsDepot(d, def);
             if (!Active(s, d)) return camp || depot ? PlacementResult.NeedsPoint : PlacementResult.Ok;
             if (ReplacedHere(s, d, def)) return PlacementResult.ReplacedByCamps;
+            var rock = StreamStone.CheckPlace(s, d, def, origin); // the core game: a town's rock is for its Quarry
+            if (rock != PlacementResult.Ok) return rock;
             if (!camp && !depot) return PlacementResult.Ok;
             var b = d.buildings[def];
             var kind = CampResource(d, def);
@@ -261,6 +264,7 @@ namespace AgeOfVillages.Sim
             long load = (long)d.gather.haulerLoad * 1000 * RichnessAt(s, d, point) / 100 * percent / 100;
             load = load * ShareYieldPercent(s, d, b) / 100;
             if (Land.On(s)) load = load * Land.YieldPercent(s, d, b) / 100;
+            if (CampResource(d, b.Def) == Resource.Stone && StreamStone.On(s, d)) load = load * d.houseRules.stream.stone.loadPercent / 100;
             if (CampResource(d, b.Def) == Resource.Gold) load = GoldRush.TownGold(s, d, (int)load); // house rules
             return FactionSystem.Load(s, d, b.Owner, (int)load); // factions round: Dominion wagons carry more
         }

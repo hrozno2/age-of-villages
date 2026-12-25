@@ -204,7 +204,7 @@ namespace AgeOfVillages.View
             overlay.HidePowerArea();
             overlay.HideReachArea();
             overlay.HideRangeRing();
-            overlay.ShowWallLine = false;
+            overlay.ShowWallLine = overlay.ShowGenerators = false;
             Version++;
         }
 
@@ -385,6 +385,7 @@ namespace AgeOfVillages.View
             // The last one a town may have is placed: nothing is left to hold.
             if (evaluated && Result == PlacementResult.KindCap) { Cancel(); RestEscape(); return; }
             ghost.SetActive(HasSpot && !JustPlaced);
+            overlay.ShowGenerators = bd.requiresPower;
             overlay.ShowWallLine = HasSpot && Result == PlacementResult.OnWallLine;
             if (HasSpot)
             {

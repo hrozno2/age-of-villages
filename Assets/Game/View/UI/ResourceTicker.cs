@@ -14,13 +14,13 @@ namespace AgeOfVillages.View
     public sealed class ResourceTicker : IHudPart
     {
         public const int PopAt = 10;
-        static readonly string[] Words = { "food", "wood", "gold" };
-        static readonly string[] Resources = { "Food", "Wood", "Gold" };
+        static readonly string[] Words = { "food", "wood", "gold", "stone" };
+        static readonly string[] Resources = { "Food", "Wood", "Gold", "Stone" };
 
         MatchRunner runner;
         HudController hudc;
-        readonly Label[] values = new Label[3], incomes = new Label[3], pops = new Label[3];
-        readonly int[] lastStock = new int[3], shownIncome = new int[3];
+        readonly Label[] values = new Label[4], incomes = new Label[4], pops = new Label[4];
+        readonly int[] lastStock = new int[4], shownIncome = new int[4];
         int shownTick = int.MinValue;
         Match boundTo;
         VisualElement hud;
@@ -32,7 +32,7 @@ namespace AgeOfVillages.View
             runner = matchRunner;
             hudc = Object.FindAnyObjectByType<HudController>();
             hud = root.Q("hud") ?? root;
-            for (int i = 0; i < 3; i++)
+            for (int i = 0; i < 4; i++)
             {
                 foreach (var n in new[] { Words[i] + "-income", Words[i] + "-pop" })
                 {
@@ -66,10 +66,10 @@ namespace AgeOfVillages.View
             var p = s.Players[runner.HumanPlayer];
             bool fresh = boundTo != m;
             boundTo = m;
-            for (int i = 0; i < 3; i++)
+            for (int i = 0; i < 4; i++)
             {
                 if (values[i] == null) continue;
-                int stock = (i == 0 ? p.Food : i == 1 ? p.Wood : p.Gold) / 1000;
+                int stock = (i == 0 ? p.Food : i == 1 ? p.Wood : i == 2 ? p.Gold : p.Stone) / 1000;
                 int was = lastStock[i];
                 lastStock[i] = stock;
                 if (!fresh && was != int.MinValue && Mathf.Abs(stock - was) >= PopAt && !HudSkin.Still) Pop(i, stock - was);

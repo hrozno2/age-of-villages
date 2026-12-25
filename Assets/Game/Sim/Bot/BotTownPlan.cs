@@ -87,7 +87,7 @@ namespace AgeOfVillages.Sim
         {
             if (def < 0 || owned.Contains(def)) return;
             var b = d.buildings[def];
-            if (Gathering.IsCamp(d, def) || b.id == d.mills?.millId || def == SupportSystem.HouseDef(d)) return;
+            if (Gathering.IsCamp(d, def) || Mills.IsMill(d, def) || def == SupportSystem.HouseDef(d)) return;
             planWant.TryGetValue(def, out int w);
             planWant[def] = w + weight;
         }

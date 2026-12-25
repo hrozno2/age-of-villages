@@ -322,13 +322,14 @@ namespace AgeOfVillages.Sim
             bool fromOrder;
             int def = NextBuilding(s, d, out fromOrder);
             if (def < 0) return;
+            if (Stream.On(s) && PowerFirst(s, d, def) != def) { def = PowerFirst(s, d, def); fromOrder = false; } // the core game: a Generator before the first electric building
 
             var b = d.buildings[def];
             var p = s.Players[player];
             var save = BotGathering.Saving(s, d, player); // Badlands: the next hall tier's price stays in stock
             if (level != null && BotLevels.IsSoldierBuilding(d, def) && s.Tick < (StreamOrders.SoldierBuildings(s, player).Count + 1) * level.soldierEvery) return; // the level's pace
-            FactionSystem.BuildingCost(s, d, player, def, out int costWood, out int costGold); // what it really costs (the core game: copies dearer, the first free)
-            if (p.Wood < (costWood + save.Wood) * 1000L || p.Gold < (costGold + save.Gold) * 1000L) return; // wait for it
+            FactionSystem.BuildingCost(s, d, player, def, out int costWood, out int costGold, out int costStone); // what it really costs (the core game: copies dearer, the first free)
+            if (p.Wood < (costWood + save.Wood) * 1000L || p.Gold < (costGold + save.Gold) * 1000L || p.Stone < (costStone + save.Stone) * 1000L) return; // wait for it
 
             TilePos origin;
             if (FindSite(s, d, def, out origin))
@@ -412,7 +413,7 @@ namespace AgeOfVillages.Sim
         bool FindSite(MatchState s, GameDefs d, int def, out TilePos origin)
         {
             origin = default(TilePos);
-            if (Mills.SkipsZone(s, d, def)) return Mills.Spot(s, d, player, out origin); // D2: a windmill goes on a field
+            if (Mills.SkipsZone(s, d, def)) return Mills.Spot(s, d, player, def, out origin); // D2: a windmill goes on a field
             if (Placement.Never(s, d, def)) return false;
             var b = d.buildings[def];
             var map = s.Map;
@@ -545,7 +546,7 @@ namespace AgeOfVillages.Sim
                 return;
             }
             var save = BotGathering.Saving(s, d, player); // Badlands: research and levels leave the next tier's price
-            if (save.Wood > 0 || save.Gold > 0) p = new PlayerState { Wood = p.Wood - save.Wood * 1000, Gold = p.Gold - save.Gold * 1000 };
+            if (save.Wood > 0 || save.Gold > 0) p = new PlayerState { Wood = p.Wood - save.Wood * 1000, Gold = p.Gold - save.Gold * 1000, Stone = p.Stone - save.Stone * 1000 };
 
             if (focus != null && BuyFocusTech(s, d, p, output)) return;
 

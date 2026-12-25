@@ -46,9 +46,9 @@ namespace AgeOfVillages.Sim
             var w = WellSystem.Of(s, d, def);
             if (w == null || !w.byTower || s.Builders[player].Queue.Count > 0) return false;
             var r = d.frontier.wells;
-            FactionSystem.BuildingCost(s, d, player, def, out int wood, out int gold);
+            FactionSystem.BuildingCost(s, d, player, def, out int wood, out int gold, out int stone);
             var p = s.Players[player];
-            if (p.Wood < (wood + r.foremanWood) * 1000L || p.Gold < (gold + r.foremanGold) * 1000L) return false;
+            if (p.Wood < (wood + r.foremanWood) * 1000L || p.Gold < (gold + r.foremanGold) * 1000L || p.Stone < stone * 1000L) return false;
             for (int tier = 1; tier <= 2; tier++)
                 for (int free = tier == 1 ? r.outerPlaces : r.innerPlaces; free > 0; free--)
                     for (int i = 0; i < s.Buildings.Count; i++)

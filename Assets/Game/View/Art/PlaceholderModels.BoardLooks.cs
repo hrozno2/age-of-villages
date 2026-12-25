@@ -151,7 +151,7 @@ namespace AgeOfVillages.View
                 case "gunworks": case "foundry": case "meetinghouse": case "brawlpit": case "riflelodge":
                     return LookKind.Soldier;
                 case "house": return LookKind.House;
-                case "farm": case "windmill": case "outpost": case "guardpost": case "picket": case "lightningrod": case "brazier": case "gallerymouth":
+                case "farm": case "windmill": case "timbermill": case "oremill": case "stonecutter": case "outpost": case "guardpost": case "picket": case "lightningrod": case "brazier": case "gallerymouth":
                 case "waterwagon": case "ammocrate": case "hitchingpost": case "scrappost": case "switchhouse": case MineSpentId: case LumberSpentId: case FieldId:
                     return LookKind.Field;
                 default: return LookKind.Plain;

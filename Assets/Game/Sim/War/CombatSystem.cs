@@ -329,10 +329,12 @@ namespace AgeOfVillages.Sim
             if (Splashes(s, d, b)) Splash(s, d, null, b.Owner, s.Units[target].Pos, d.rules.poweredTowerSplashRadius, target, damage, scratch);
         }
 
-        /// <summary>Whether the tower's shots leap on to the enemies round the one hit: a powered one; in the core game the trails' own.</summary>
+        /// <summary>Whether the tower's shots leap on to the enemies round the one hit: a powered one; in the core game the trails' own, and one with a Generator beside it.</summary>
         public static bool Splashes(MatchState s, GameDefs d, Building b)
         {
-            return Stream.On(s) ? d.buildings[b.Def].laneTier > 0 : b.Powered;
+            if (!Stream.On(s)) return b.Powered;
+            foreach (var l in StreamNeighbours.Links(s, d)) if (l.A == b.Id && l.Works && StreamNeighbours.Pairs(d)[l.Pair].effect == StreamNeighbours.TowerSplash) return true;
+            return d.buildings[b.Def].laneTier > 0;
         }
 
         /// <summary>How far the tower shoots now: walls, the Ancient Elves' lattice, the core game's upgrades, and dust, rain and fog.</summary>

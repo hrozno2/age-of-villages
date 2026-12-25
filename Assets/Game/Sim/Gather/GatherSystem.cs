@@ -177,8 +177,9 @@ namespace AgeOfVillages.Sim
                 case Resource.Food: p.Food += h.Carry; break;
                 case Resource.Wood: p.Wood += h.Carry; break;
                 case Resource.Gold: p.Gold += h.Carry; break;
+                case Resource.Stone: p.Stone += h.Carry; break;
             }
-            int slot = h.Owner * 3 + (int)h.Kind - 1;
+            int slot = h.Kind == Resource.Stone ? -1 : h.Owner * 3 + (int)h.Kind - 1; // the report counts food, wood and gold
             if (slot >= 0 && slot < g.Delivered.Length) g.Delivered[slot] += h.Carry;
             if (h.Owner < g.Loads.Length) g.Loads[h.Owner]++;
             h.Carry = 0;

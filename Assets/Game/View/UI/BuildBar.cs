@@ -23,7 +23,7 @@ namespace AgeOfVillages.View
         readonly List<Button> tabs = new List<Button>();
         readonly List<Button> buttons = new List<Button>();
         readonly List<int> buttonDefs = new List<int>(), buttonTab = new List<int>(), buttonSlot = new List<int>();
-        readonly List<Label> woodCosts = new List<Label>(), goldCosts = new List<Label>();
+        readonly List<Label> woodCosts = new List<Label>(), stoneCosts = new List<Label>(), goldCosts = new List<Label>();
         int tab = -1, shownPlacingDef = -2;
         // Hidden until the town hall reaches the building's tier.
         readonly List<bool> buttonLocked = new List<bool>();
@@ -181,7 +181,7 @@ namespace AgeOfVillages.View
         // ---- Town-wall round: the Town Wall, its repair, hauler escorts and fortifying the selected camp ----
 
         readonly List<Button> fortButtons = new List<Button>();
-        readonly List<Label> fortTitles = new List<Label>(), fortDescs = new List<Label>(), fortWood = new List<Label>(), fortGold = new List<Label>();
+        readonly List<Label> fortTitles = new List<Label>(), fortDescs = new List<Label>(), fortWood = new List<Label>(), fortStone = new List<Label>(), fortGold = new List<Label>();
         readonly List<string> fortReasons = new List<string>();
         readonly List<TechPrice> fortPrices = new List<TechPrice>();
         const int FortHover = 1000;
@@ -192,7 +192,7 @@ namespace AgeOfVillages.View
         CardInfo FortCard(int i)
         {
             var info = new CardInfo { Title = fortTitles[i].text, Hint = fortDescs[i].text, Icon = "boon" };
-            info.Wood = fortPrices[i].Wood; info.Gold = fortPrices[i].Gold;
+            info.Wood = fortPrices[i].Wood; info.Stone = fortPrices[i].Stone; info.Gold = fortPrices[i].Gold;
             info.Blocked = fortReasons[i];
             return info;
         }
@@ -223,6 +223,7 @@ namespace AgeOfVillages.View
             var cost = new VisualElement();
             cost.AddToClassList("build-button__cost");
             var wood = CostLabel(cost, 0, "cost--wood");
+            fortStone.Add(CostLabel(cost, 0, "cost--stone"));
             var gold = CostLabel(cost, 0, "cost--gold");
             var desc = new Label("");
             desc.AddToClassList("build-button__desc");
@@ -296,7 +297,7 @@ namespace AgeOfVillages.View
         // What each fort card's words were built from (-1: never), the prices and results they show.
         readonly long[] fortTextKey = { -1, -1, -1, -1 };
         long fortShownKey1 = -1;
-        readonly int[] fortShownWood = { -1, -1, -1, -1 }, fortShownGold = { -1, -1, -1, -1 };
+        readonly int[] fortShownWood = { -1, -1, -1, -1 }, fortShownStone = { -1, -1, -1, -1 }, fortShownGold = { -1, -1, -1, -1 };
         readonly FortResult[] fortShownResult = new FortResult[4];
         readonly bool[] fortShownAny = new bool[4];
         readonly long[] fortShownWhy = new long[4];
@@ -308,16 +309,18 @@ namespace AgeOfVillages.View
             if (title != null && fortTitles[i].text != title) fortTitles[i].text = title;
             if (desc != null && fortDescs[i].text != desc) fortDescs[i].text = desc;
             if (price.Wood != fortShownWood[i]) { fortWood[i].text = price.Wood.ToString(); fortShownWood[i] = price.Wood; }
+            if (price.Stone != fortShownStone[i]) { fortStone[i].text = price.Stone.ToString(); fortShownStone[i] = price.Stone; }
             if (price.Gold != fortShownGold[i]) { fortGold[i].text = price.Gold.ToString(); fortShownGold[i] = price.Gold; }
             fortWood[i].parent.EnableInClassList("hidden", price.Wood <= 0);
+            fortStone[i].parent.EnableInClassList("hidden", price.Stone <= 0);
             fortGold[i].parent.EnableInClassList("hidden", price.Gold <= 0);
             bool on = r == FortResult.Ok;
             if (fortButtons[i].enabledSelf != on) fortButtons[i].SetEnabled(on);
             fortPrices[i] = price;
             // The reason in words (it was the result's name, "CannotAfford"), worked out again only when its inputs change.
             var pl = fortContext.S.Players[fortContext.Player];
-            long whyKey = ((long)price.Wood * 1000003L + price.Gold) * 31 + fortLevel;
-            if (r == FortResult.CannotAfford) whyKey = whyKey * 1000003L + (pl.Wood / 1000) * 7919L + pl.Gold / 1000;
+            long whyKey = (((long)price.Wood * 1000003L + price.Gold) * 31 + price.Stone) * 31 + fortLevel;
+            if (r == FortResult.CannotAfford) whyKey = whyKey * 1000003L + ((pl.Wood / 1000) * 7919L + pl.Stone / 1000) * 7919L + pl.Gold / 1000;
             if (fortShownAny[i] && !textChanged && r == fortShownResult[i] && whyKey == fortShownWhy[i]) return;
             fortShownAny[i] = true; fortShownResult[i] = r; fortShownWhy[i] = whyKey;
             string why = on ? "" : FortActions.Reason(fortContext, r, price, fortLevel);
@@ -338,7 +341,7 @@ namespace AgeOfVillages.View
             return true;
         }
 
-        readonly List<int> shownWood = new List<int>(), shownGold = new List<int>(); // the price on each button now
+        readonly List<int> shownWood = new List<int>(), shownStone = new List<int>(), shownGold = new List<int>(); // the price on each button now
         MatchRunner cardRunner;
         int hovered = -1;
 
@@ -365,6 +368,7 @@ namespace AgeOfVillages.View
             var cost = new VisualElement();
             cost.AddToClassList("build-button__cost");
             var wood = CostLabel(cost, bd.costWood, "cost--wood");
+            var stone = CostLabel(bd.costStone > 0 ? cost : null, bd.costStone, "cost--stone");
             var gold = CostLabel(bd.costGold > 0 ? cost : null, bd.costGold, "cost--gold");
 
             var desc = new Label(Description(bd.id));
@@ -374,8 +378,8 @@ namespace AgeOfVillages.View
             buttonRow.Add(button);
             buttonLocked.Add(false);
             buttons.Add(button); buttonDefs.Add(defIndex); buttonTab.Add(tabIndex); buttonSlot.Add(slot);
-            woodCosts.Add(wood); goldCosts.Add(gold);
-            shownWood.Add(-1); shownGold.Add(-1);
+            woodCosts.Add(wood); stoneCosts.Add(stone); goldCosts.Add(gold);
+            shownWood.Add(-1); shownStone.Add(-1); shownGold.Add(-1);
         }
 
         // A coin of the resource's colour and the amount; added to row unless row is null.
@@ -423,19 +427,19 @@ namespace AgeOfVillages.View
         }
 
         // What this building costs the player now: a further copy costs more in the core game.
-        void Price(int def, out int wood, out int gold)
+        void Price(int def, out int wood, out int stone, out int gold)
         {
-            wood = defs.buildings[def].costWood; gold = defs.buildings[def].costGold;
+            stone = defs.buildings[def].costStone; wood = defs.buildings[def].costWood; gold = defs.buildings[def].costGold;
             var m = placement != null && placement.Runner != null ? placement.Runner.Match : null;
-            if (m != null && Stream.On(m.State)) FactionSystem.BuildingCost(m.State, defs, placement.Runner.HumanPlayer, def, out wood, out gold);
+            if (m != null && Stream.On(m.State)) FactionSystem.BuildingCost(m.State, defs, placement.Runner.HumanPlayer, def, out wood, out gold, out stone);
         }
 
         void Refuse(int i)
         {
             if (defs == null) return;
             var bd = defs.buildings[buttonDefs[i]];
-            Price(buttonDefs[i], out int wood, out int gold);
-            ResourceWarning.Report("a " + bd.name, wood, 0, gold);
+            Price(buttonDefs[i], out int wood, out int stone, out int gold);
+            ResourceWarning.Report("a " + bd.name, wood, 0, gold, stone);
         }
 
         // Briefly marks a button the player tried to use but cannot.
@@ -466,21 +470,23 @@ namespace AgeOfVillages.View
             for (int i = 0; i < buttons.Count; i++)
             {
                 var bd = d.buildings[buttonDefs[i]];
-                int needWood = bd.costWood, needGold = bd.costGold;
+                int needWood = bd.costWood, needStone = bd.costStone, needGold = bd.costGold;
                 if (match != null && Stream.On(match.State)) // the core game: the first soldier building is free
                 {
-                    FactionSystem.BuildingCost(match.State, d, placement.Runner.HumanPlayer, buttonDefs[i], out needWood, out needGold);
-                    if (needWood != shownWood[i] || needGold != shownGold[i])
+                    FactionSystem.BuildingCost(match.State, d, placement.Runner.HumanPlayer, buttonDefs[i], out needWood, out needGold, out needStone);
+                    if (needWood != shownWood[i] || needStone != shownStone[i] || needGold != shownGold[i])
                     {
-                        shownWood[i] = needWood; shownGold[i] = needGold;
-                        bool free = needWood == 0 && needGold == 0;
+                        shownWood[i] = needWood; shownStone[i] = needStone; shownGold[i] = needGold;
+                        bool free = needWood == 0 && needStone == 0 && needGold == 0;
                         woodCosts[i].text = free ? "First one free" : needWood.ToString();
+                        stoneCosts[i].text = needStone.ToString();
+                        stoneCosts[i].parent.style.display = free ? DisplayStyle.None : StyleKeyword.Null;
                         goldCosts[i].text = needGold.ToString();
                         goldCosts[i].parent.style.display = free ? DisplayStyle.None : StyleKeyword.Null;
                     }
                 }
-                bool woodShort = p.Wood < needWood * 1000, goldShort = p.Gold < needGold * 1000;
-                bool affordable = !woodShort && !goldShort;
+                bool woodShort = p.Wood < needWood * 1000, stoneShort = p.Stone < needStone * 1000, goldShort = p.Gold < needGold * 1000;
+                bool affordable = !woodShort && !stoneShort && !goldShort;
                 if (buttons[i].enabledSelf != affordable)
                 {
                     buttons[i].SetEnabled(affordable);
@@ -488,6 +494,7 @@ namespace AgeOfVillages.View
                     if (affordable && updated) HudSkin.Pulse(buttons[i], "build-button--affordable", 700);
                 }
                 woodCosts[i].EnableInClassList("short", woodShort);
+                stoneCosts[i].EnableInClassList("short", stoneShort);
                 goldCosts[i].EnableInClassList("short", goldShort);
             }
             updated = true;
@@ -514,7 +521,7 @@ namespace AgeOfVillages.View
                 case "sheriff": return "Trains Deputies";
                 case "range": return "Trains Gunslingers";
                 case "stable": return "Trains Riders";
-                case "teslaworkshop": return "Trains Sparkers";
+                case "teslaworkshop": return "Trains Sparkers; needs a Generator";
                 case "watchtower": return "Shoots enemy units; few per town";
                 case "outpost": return "Holds a site outside the town: warns, shoots and has places round it";
                 case "market": return "Trades wood or food for gold";

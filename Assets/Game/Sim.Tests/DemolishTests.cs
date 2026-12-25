@@ -83,7 +83,7 @@ namespace AgeOfVillages.Sim.Tests
             m.Tick();
             Assert.AreEqual(DemolishResult.Ok, Demolition.CheckDemolish(m.State, m.Defs, 0, mill.Id));
             Assert.AreEqual(DemolishResult.Finished, Demolition.CheckCancel(m.State, m.Defs, 0, mill.Id), "a finished one is not cancelled");
-            Demolition.DemolishRefund(m.State, m.Defs, mill, out int rw, out int rg);
+            Demolition.DemolishRefund(m.State, m.Defs, mill, out int rw, out int rg, out _);
             Assert.AreEqual(10, rw, "25% of 40 wood");
             Assert.AreEqual(5, rg, "25% of 20 gold");
             m.Enqueue(new DemolishBuilding { Player = 0, BuildingId = mill.Id });

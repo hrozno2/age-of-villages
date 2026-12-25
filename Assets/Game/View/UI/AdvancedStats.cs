@@ -399,6 +399,7 @@ namespace AgeOfVillages.View
             var list = new List<string>();
             if (EconSystem.Full(s, d, me, Resource.Food)) list.Add("food");
             if (EconSystem.Full(s, d, me, Resource.Wood)) list.Add("wood");
+            if (StreamStone.On(s, d) && EconSystem.Full(s, d, me, Resource.Stone)) list.Add("stone");
             if (EconSystem.Full(s, d, me, Resource.Gold)) list.Add("gold");
             return string.Join(", ", list);
         }

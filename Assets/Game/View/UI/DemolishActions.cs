@@ -28,24 +28,25 @@ namespace AgeOfVillages.View
             else if (Demolition.CheckDemolish(c.S, c.D, c.Player, c.B.Id) != DemolishResult.Fixed) Demolish(c, into);
         }
 
-        static string Refund(int wood, int gold)
+        static string Refund(int wood, int stone, int gold)
         {
-            if (wood <= 0 && gold <= 0) return "nothing";
+            if (wood <= 0 && stone <= 0 && gold <= 0) return "nothing";
             string s = wood > 0 ? wood + " wood" : "";
+            if (stone > 0) s += (s.Length > 0 ? ", " : "") + stone + " stone";
             if (gold > 0) s += (s.Length > 0 ? ", " : "") + gold + " gold";
             return s;
         }
 
         static string CancelRefundText(ActionContext c)
         {
-            Demolition.CancelRefund(c.S, c.D, c.B, out int w, out int g);
-            return Refund(w, g) + " (" + Demolition.CancelPercent(c.S, c.D, c.B) + "%)";
+            Demolition.CancelRefund(c.S, c.D, c.B, out int w, out int g, out int st);
+            return Refund(w, st, g) + " (" + Demolition.CancelPercent(c.S, c.D, c.B) + "%)";
         }
 
         static string DemolishRefundText(ActionContext c)
         {
-            Demolition.DemolishRefund(c.S, c.D, c.B, out int w, out int g);
-            return Refund(w, g);
+            Demolition.DemolishRefund(c.S, c.D, c.B, out int w, out int g, out int st);
+            return Refund(w, st, g);
         }
 
         static string Why(DemolishResult r)

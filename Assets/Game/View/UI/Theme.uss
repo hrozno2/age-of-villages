@@ -76,6 +76,7 @@
     --gold-c: #F4C64E;
     --food-c: #B5D46A;
     --wood-c: #D99A5E;
+    --stone-c: #C3CCD4;
     --good: #9BE07A;
     --bad: #FF7259;
     --star: #F4C64E;

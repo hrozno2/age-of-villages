@@ -43,7 +43,7 @@ namespace AgeOfVillages.Sim
     public class WallLevelDef
     {
         public string name, text;
-        public int costWood, costGold, hallTier, ticks, sectionHp;
+        public int costWood, costGold, costStone, hallTier, ticks, sectionHp;
     }
 
     public enum FortResult : byte { Ok, Unavailable, Unknown, NotOwned, HasWall, NoWall, MaxLevel, NeedsTier, Busy, CannotAfford, NothingToRepair, NotACamp, Fortified, NoRoom, NeedsBuilding }
@@ -231,7 +231,7 @@ namespace AgeOfVillages.Sim
         {
             if (level <= 0 || level > MaxLevel(d)) return new TechPrice();
             var l = d.fort.wallLevels[level - 1];
-            return new TechPrice { Wood = l.costWood, Gold = l.costGold, Ticks = l.ticks };
+            return new TechPrice { Wood = l.costWood, Gold = l.costGold, Stone = l.costStone, Ticks = l.ticks };
         }
 
         // ---------------- Checks ----------------
@@ -264,13 +264,14 @@ namespace AgeOfVillages.Sim
             if (!Active(s, d) || f == null || f.Level == 0 || f.Ring.Count == 0) return new TechPrice();
             long full = (long)f.Ring.Count * SectionHp(d, f.Level), missing = Missing(s, d, player, f);
             if (missing <= 0 || full <= 0) return new TechPrice();
-            long wood = 0, gold = 0;
-            for (int l = 1; l <= f.Level; l++) { wood += d.fort.wallLevels[l - 1].costWood; gold += d.fort.wallLevels[l - 1].costGold; }
+            long wood = 0, gold = 0, stone = 0;
+            for (int l = 1; l <= f.Level; l++) { wood += d.fort.wallLevels[l - 1].costWood; gold += d.fort.wallLevels[l - 1].costGold; stone += d.fort.wallLevels[l - 1].costStone; }
             long div = full * 100 * 100 / (100 - StreamPlaces.RepairPercent(s, d, player)); // the core game: Repair Crews make repairs cheaper
             return new TechPrice
             {
                 Wood = (int)((wood * d.fort.repairPercent * missing + div - 1) / div),
                 Gold = (int)((gold * d.fort.repairPercent * missing + div - 1) / div),
+                Stone = (int)((stone * d.fort.repairPercent * missing + div - 1) / div),
             };
         }
 
@@ -500,10 +501,10 @@ namespace AgeOfVillages.Sim
         {
             if (!Active(s, d) || Side(s, player) == null) return;
             var p = s.Players[player];
-            int wood = p.Wood, gold = p.Gold;
-            p.Wood = p.Gold = 100000 * 1000;
+            int wood = p.Wood, gold = p.Gold, stone = p.Stone;
+            p.Wood = p.Gold = p.Stone = 100000 * 1000;
             Buy(s, d, player);
-            p.Wood = wood; p.Gold = gold;
+            p.Wood = wood; p.Gold = gold; p.Stone = stone;
             var f = Side(s, player);
             if (f.Level == 0) return;
             f.Level = Math.Min(level, MaxLevel(d));
@@ -851,9 +852,9 @@ namespace AgeOfVillages.Sim
             return null;
         }
 
-        static bool Affords(PlayerState p, TechPrice price) { return p.Wood >= price.Wood * 1000L && p.Gold >= price.Gold * 1000L; }
+        static bool Affords(PlayerState p, TechPrice price) { return p.Wood >= price.Wood * 1000L && p.Gold >= price.Gold * 1000L && p.Stone >= price.Stone * 1000L; }
 
-        static void Pay(PlayerState p, TechPrice price) { p.Wood -= price.Wood * 1000; p.Gold -= price.Gold * 1000; }
+        static void Pay(PlayerState p, TechPrice price) { p.Wood -= price.Wood * 1000; p.Gold -= price.Gold * 1000; p.Stone -= price.Stone * 1000; }
 
         static void Event(MatchState s, FortEventKind kind, int player, int building, TilePos at, int level)
         {

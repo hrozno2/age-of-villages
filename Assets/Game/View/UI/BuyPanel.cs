@@ -293,7 +293,7 @@ namespace AgeOfVillages.View
             string why = a.Blocked != null ? a.Blocked() : "";
             if (why.Length > 0)
             {
-                if (a.Price != null) { var p = a.Price(); ResourceWarning.Report(a.What ?? a.Name, p.Wood, 0, p.Gold); }
+                if (a.Price != null) { var p = a.Price(); ResourceWarning.Report(a.What ?? a.Name, p.Wood, 0, p.Gold, p.Stone); }
                 it.Button.AddToClassList("refused");
                 it.Button.schedule.Execute(() => it.Button.RemoveFromClassList("refused")).ExecuteLater(250);
                 return;
@@ -350,9 +350,7 @@ namespace AgeOfVillages.View
         // What is still missing for a price: "40 more wood and 60 more gold"; empty when it can be paid.
         static string Lacks(MatchState s, int player, TechPrice price)
         {
-            var p = s.Players[player];
-            int wood = price.Wood - p.Wood / 1000, gold = price.Gold - p.Gold / 1000;
-            return (wood > 0 ? wood + " more wood" : "") + (wood > 0 && gold > 0 ? " and " : "") + (gold > 0 ? gold + " more gold" : "");
+            return GameCards.Lacks(s.Players[player], price.Wood, price.Gold, price.Stone);
         }
 
         static TechPrice HallPrice(MatchState s, GameDefs d, int player) { return BountyBoard.Price(s, player, TownTech.TierPrice(d, TownTech.HallTier(s, player) + 1)); }
@@ -406,6 +404,7 @@ namespace AgeOfVillages.View
         {
             string cost = "";
             if (p.Wood > 0) cost = p.Wood + " wood";
+            if (p.Stone > 0) cost += (cost.Length > 0 ? ", " : "") + p.Stone + " stone";
             if (p.Gold > 0) cost += (cost.Length > 0 ? ", " : "") + p.Gold + " gold";
             if (cost.Length == 0) cost = "free";
             return cost + " · " + Seconds(p.Ticks);

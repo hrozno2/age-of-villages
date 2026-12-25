@@ -211,16 +211,16 @@ namespace AgeOfVillages.View
             var cost = BountyBoard.Price(s, me, TownTech.TierPrice(d, tier + 1));
             hallName.text = "Town Hall: " + TownTech.TierName(d, tier);
             hallText.text = grow == TechResult.MaxTier ? "The last one" : TownTech.HallWaits(s, me) ? BuyPanel.InLine(s, d, me) : "Grow to " + TownTech.TierName(d, tier + 1);
-            hallPrice.Set(cost.Wood, cost.Gold);
+            hallPrice.Set(cost.Wood, cost.Gold, 0, cost.Stone);
             hallPrice.style.display = grow == TechResult.MaxTier ? DisplayStyle.None : DisplayStyle.Flex;
             string hallWhy = BuyPanel.HallBlocked(s, d, me), hint = BuyPanel.HallHint(s, d, me);
             SetBuy(hallUp, hallWhy.Length == 0 && !blocked, grow != TechResult.MaxTier);
             hallUp.tooltip = hallWhy.Length > 0 ? hallWhy : hint.Length > 0 ? hint : "More ground to build on, higher levels for your buildings, and one more choice";
             var ups = StreamOrders.LevelUp(s, d, me, ids);
-            int wood = 0, gold = 0;
-            foreach (var c in ups) { var p = StreamOrders.LevelPrice(s, d, me, ((BuyLevel)c).BuildingId); wood += p.Wood; gold += p.Gold; }
+            int wood = 0, stone = 0, gold = 0;
+            foreach (var c in ups) { var p = StreamOrders.LevelPrice(s, d, me, ((BuyLevel)c).BuildingId); wood += p.Wood; stone += p.Stone; gold += p.Gold; }
             allLevelText.text = ups.Count > 0 ? "Level up " + ups.Count + " of " + ids.Count : "Level up all";
-            allPrice.Set(wood, gold);
+            allPrice.Set(wood, gold, 0, stone);
             allPrice.style.display = ups.Count > 0 ? DisplayStyle.Flex : DisplayStyle.None;
             SetBuy(allLevel, ups.Count > 0 && !blocked, ids.Count > 0);
             allLevel.tooltip = "Starts the next level of as many of them as your wood and gold pay for, cheapest first";
@@ -284,7 +284,7 @@ namespace AgeOfVillages.View
             var price = StreamOrders.LevelPrice(s, d, me, b.Id);
             if (e != null && e.Job == TechJob.Level) { line.LevelText.text = "Lv " + e.JobWhat + " " + (e.JobTotal > 0 ? e.JobTicks * 100 / e.JobTotal : 0) + "%"; line.LevelPrice.style.display = DisplayStyle.None; }
             else if (r == TechResult.MaxLevel) { line.LevelText.text = "Top level"; line.LevelPrice.style.display = DisplayStyle.None; }
-            else { line.LevelText.text = "Lv " + (level + 1); line.LevelPrice.Set(price.Wood, price.Gold); line.LevelPrice.style.display = DisplayStyle.Flex; }
+            else { line.LevelText.text = "Lv " + (level + 1); line.LevelPrice.Set(price.Wood, price.Gold, 0, price.Stone); line.LevelPrice.style.display = DisplayStyle.Flex; }
             SetBuy(line.Level, r == TechResult.Ok && !blocked, r != TechResult.MaxLevel && r != TechResult.Busy);
             line.Level.tooltip = r == TechResult.Ok ? "Buy level " + (level + 1) + ": " + BuyPanel.Price(price) : BuyPanel.Reason(r, s, d, me, b.Id, price, level + 1);
 
@@ -312,7 +312,7 @@ namespace AgeOfVillages.View
                 var tr = TownTech.CheckLevel(s, d, me, best.Id);
                 var price = StreamOrders.LevelPrice(s, d, me, best.Id);
                 line.UpText.text = tr == TechResult.MaxLevel ? "Top level" : "Lv " + (level + 1);
-                line.UpPrice.Set(price.Wood, price.Gold);
+                line.UpPrice.Set(price.Wood, price.Gold, 0, price.Stone);
                 line.UpPrice.style.display = tr == TechResult.MaxLevel ? DisplayStyle.None : DisplayStyle.Flex;
                 SetBuy(line.Up, tr == TechResult.Ok && !blocked, tr != TechResult.MaxLevel && tr != TechResult.Busy);
                 line.Up.tooltip = tr == TechResult.Ok ? "Buy the next level" : BuyPanel.Reason(tr, s, d, me, best.Id, price, level + 1);
@@ -364,7 +364,7 @@ namespace AgeOfVillages.View
             var job = StreamUpgrades.Job(s, me);
             if (job != null && job.Upgrade != line.Upgrade) job = null;
             var r = StreamUpgrades.Check(s, d, me, line.Upgrade);
-            line.UpPrice.Set(u.costWood, u.costGold);
+            line.UpPrice.Set(u.costWood, u.costGold, 0, u.costStone);
             line.UpPrice.style.display = DisplayStyle.Flex;
             if (StreamUpgrades.Done(s, me, line.Upgrade)) { line.UpText.text = "Done"; line.UpPrice.style.display = DisplayStyle.None; }
             else if (job != null) { line.UpText.text = (100 - job.Ticks * 100 / Mathf.Max(1, u.ticks)) + "%"; line.UpPrice.style.display = DisplayStyle.None; }

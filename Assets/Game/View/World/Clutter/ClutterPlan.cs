@@ -419,8 +419,8 @@ namespace AgeOfVillages.View
                 {
                     case "house": case "homestead": case "meetinghouse": return Home;
                     case "farm": case "windmill": return Farm;
-                    case "sawmill": case "lumbercamp": return Wood;
-                    case "goldmine": case "mine": return Mine;
+                    case "sawmill": case "lumbercamp": case "timbermill": return Wood;
+                    case "goldmine": case "mine": case "quarry": case "oremill": case "stonecutter": return Mine;
                     case "saloon": return Saloon;
                     case "stable": case "stagecoach": return Stable;
                     case "smithy": return Smith;

@@ -6,27 +6,27 @@ using UnityEngine.UIElements;
 namespace AgeOfVillages.View
 {
     /// <summary>
-    /// Market round: "Buy" and "Sell" right on the resource bar, beside wood and food, once the town owns a finished
+    /// Market round: "Buy" and "Sell" right on the resource bar, beside wood, stone and food, once the town owns a finished
     /// Marketplace. A click trades one lot at the current price; shift-click or holding the button trades
     /// market.bulkLots lots. The price on the button is the live one (it rises with each purchase and drifts back).
     /// Without a Marketplace the buttons stay, greyed, and their hover card says to build one.
     /// </summary>
     public sealed class MarketBar : IHudPart
     {
-        static readonly Resource[] Goods = { Resource.Wood, Resource.Food };
+        static readonly Resource[] Goods = { Resource.Wood, Resource.Food, Resource.Stone };
 
         MatchRunner runner;
         PlacementController placement;
-        readonly Button[] buy = new Button[2], sell = new Button[2];
-        readonly Label[] buyText = new Label[2], sellText = new Label[2];
-        readonly string[] shown = { "", "", "", "" };
+        readonly Button[] buy = new Button[3], sell = new Button[3];
+        readonly Label[] buyText = new Label[3], sellText = new Label[3];
+        readonly string[] shown = new string[6];
         int shownLive = -1;
 
         public void Build(VisualElement root, MatchRunner runner)
         {
             this.runner = runner;
             placement = Object.FindAnyObjectByType<PlacementController>();
-            for (int g = 0; g < 2; g++)
+            for (int g = 0; g < 3; g++)
             {
                 string word = Word(Goods[g]);
                 foreach (var n in new[] { "bar-buy-" + word, "bar-sell-" + word, "bar-trade-" + word })
@@ -120,7 +120,7 @@ namespace AgeOfVillages.View
             return c;
         }
 
-        readonly int[] shownPrice = { int.MinValue, int.MinValue };
+        readonly int[] shownPrice = { int.MinValue, int.MinValue, int.MinValue };
 
         public void Refresh()
         {
@@ -130,7 +130,7 @@ namespace AgeOfVillages.View
             int player = runner.HumanPlayer;
             var market = MarketSystem.FirstMarket(s, d, player);
             int live = market != null ? 1 : 0;
-            for (int g = 0; g < 2; g++)
+            for (int g = 0; g < 3; g++)
             {
                 if (buy[g] == null) continue;
                 int price = market != null ? MarketSystem.BuyPrice(s, d, player, Goods[g]) : int.MinValue;
@@ -149,7 +149,7 @@ namespace AgeOfVillages.View
             }
             if (live != shownLive)
             {
-                for (int g = 0; g < 2; g++) if (buy[g] != null) buy[g].parent.EnableInClassList("bar-trade--none", market == null);
+                for (int g = 0; g < 3; g++) if (buy[g] != null) buy[g].parent.EnableInClassList("bar-trade--none", market == null);
                 shownLive = live;
             }
         }

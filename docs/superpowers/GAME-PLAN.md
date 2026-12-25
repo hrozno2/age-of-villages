@@ -60,7 +60,7 @@ no ages. Heroes fight, shop and heal by themselves.
 
 **The core loop**
 
-1. **Goes in:** people, food, wood and gold. Three materials, no more.
+1. **Goes in:** people, food, wood, stone and gold. Four materials, no more.
 2. **The town works:** training buildings make soldiers, the Hero Shop makes gear, Main Street heals.
 3. **Goes out of the gate:** soldiers on the trails, the supply wagon with gear, rested heroes.
 4. **You see what it did** on the trail.
@@ -137,13 +137,15 @@ The three acts, the four openings, Masterworks, the siege train and the landmark
 
 ## 3. The town
 
-**Materials:** food feeds people, wood builds, gold pays for gear. Workers staff buildings; Houses bring people. **In**
+**Materials:** food feeds people, wood and stone build, gold pays for gear. Workers staff buildings; Houses bring people. **In**
 
 **Buildings of the core game** (owner, 25 December 2026) **In**
 
-Sixteen kinds that every people shares: House, Saloon, Marketplace, Homestead, Lumber camp, Mine, Depot, Sheriff's Office, Shooting Range,
+Twenty-two kinds that every people shares: House, Saloon, Marketplace, Homestead, Lumber camp, Quarry, Mine, each camp's helper (Windmill,
+Sawmill, Stonecutter, Stamp Mill), Generator, Depot, Sheriff's Office, Shooting Range,
 Stable, Tesla Workshop, Smithy, Bathhouse, Livery, Powder House, Watchtower. A play style adds its own; the Railroad Station is Big Guns' alone.
-Glacians have no Stable, Elves have their Grove. Upgrades of the towers and the town wall are bought on the town board. Nothing needs power.
+Glacians have no Stable, Elves have their Grove. Upgrades of the towers and the town wall are bought on the town board. The Tesla
+Workshop and the Sky Dock need a Generator close by. Most buildings cost wood and stone; a town's first camp is free.
 
 **Buildings of the old game** **In**
 

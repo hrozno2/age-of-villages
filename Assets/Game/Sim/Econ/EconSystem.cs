@@ -462,10 +462,10 @@ namespace AgeOfVillages.Sim
                 int more = LevelAt(d.econ.storage.depot, level, 0) - LevelAt(d.econ.storage.depot, now, 0);
                 if (more > 0) lines.Add("+" + more + " storage of each resource");
             }
-            if (def.id == "windmill" && d.mills != null && d.mills.boostPercent != null && d.mills.boostPercent.Count > 0)
+            if (Mills.IsMill(d, b.Def) && d.mills.boostPercent != null && d.mills.boostPercent.Count > 0)
             {
                 int to = LevelAt(d.mills.boostPercent, level, 0), from = LevelAt(d.mills.boostPercent, now, 0);
-                if (to > from) lines.Add("its Homestead's boost " + from + "% to " + to + "%");
+                if (to > from) lines.Add("what it adds to its camp: " + from + "% to " + to + "%");
             }
             if (def.id == "saloon")
             {
@@ -552,7 +552,7 @@ namespace AgeOfVillages.Sim
 
         static int Stock(PlayerState p, Resource r)
         {
-            return r == Resource.Food ? p.Food : r == Resource.Wood ? p.Wood : r == Resource.Gold ? p.Gold : 0;
+            return r == Resource.Food ? p.Food : r == Resource.Wood ? p.Wood : r == Resource.Gold ? p.Gold : r == Resource.Stone ? p.Stone : 0;
         }
 
         /// <summary>Whether the player's stock of the resource is at its storage limit (its haulers wait).</summary>
@@ -565,7 +565,7 @@ namespace AgeOfVillages.Sim
         /// <summary>Whether any of the player's food, wood or gold is at its storage limit.</summary>
         public static bool AnyFull(MatchState s, GameDefs d, int player)
         {
-            return Full(s, d, player, Resource.Food) || Full(s, d, player, Resource.Wood) || Full(s, d, player, Resource.Gold);
+            return Full(s, d, player, Resource.Food) || Full(s, d, player, Resource.Wood) || Full(s, d, player, Resource.Gold) || Full(s, d, player, Resource.Stone);
         }
 
         /// <summary>What a point gives a minute (milli-units, before the camps' output bonuses); long.MaxValue off Badlands.</summary>

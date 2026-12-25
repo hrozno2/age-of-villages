@@ -139,7 +139,8 @@ namespace AgeOfVillages.View
             for (int i = 0; i < points.Length; i++)
             {
                 if (points[i].Kind == Resource.Wood) continue;
-                int n = Standing(m, i);
+                bool rocky = points[i].Kind == Resource.Stone; // a town's rock: one lump, no ring round it
+                int n = rocky ? 1 : Standing(m, i);
                 // Which heaps stand (a bit each), whether the middle shows, and whether it is used up; the top bit: drawn at all.
                 int key = 1 << 30;
                 for (int k = 0; k < n; k++) if (s.Occupancy.BuildingAt(Tile(points[i].Pos, k)) == 0) key |= 1 << k;
@@ -157,7 +158,8 @@ namespace AgeOfVillages.View
                 if (bare)
                 {
                     var mid = WorldGround.On(WorldSpace.TileCenter(points[i].Pos));
-                    if (n == 0) PlaceholderModels.SpentSite(kit, mid, gold, i);
+                    if (rocky) PlaceholderModels.StoneOutcrop(kit, mid, i);
+                    else if (n == 0) PlaceholderModels.SpentSite(kit, mid, gold, i);
                     else if (gold) PlaceholderModels.OreOutcrop(heapRock, mid, i);
                 }
                 for (int k = 0; k < n && gold; k += 2) // every other one: a full ring looks laid out by hand

@@ -353,7 +353,7 @@ namespace AgeOfVillages.Sim
 
         static void Count(MatchState s, GameDefs d, int player, Resource kind, TilePos at, int amount)
         {
-            int slot = player * 3 + (int)kind - 1;
+            int slot = kind == Resource.Stone ? -1 : player * 3 + (int)kind - 1;
             if (slot < 0 || slot >= 6) return;
             if (Placement.InZone(s, d, player, at)) s.Land.Home[slot] += amount; else s.Land.Away[slot] += amount;
         }

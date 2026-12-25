@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Draws the four stock icons (Assets/Game/View/Art/Icons/i-gold, i-wood, i-food, i-people .png, 128 x 128, in colour).
+"""Draws the five stock icons (Assets/Game/View/Art/Icons/i-gold, i-wood, i-food, i-people, i-stone .png, 128 x 128, in colour).
 
 Owner: "lets redo the resource icons so theyre clearer both in resources and in store items where you buy things."
 Each has its own outline and colour so it reads at 16 to 20 px: gold a stack of coins with one standing in front,
@@ -166,6 +166,21 @@ def people(path):
     finish(img, path)
 
 
+# ---------------- Stone: three squared blocks, one on two ----------------
+
+def stone(path):
+    img = layer()
+    d = ImageDraw.Draw(img)
+    for x, y in ((24, 270), (262, 270), (143, 84)):
+        w, h, k = 206, 158, 44  # front face, and how far the top and side go back
+        d.polygon([(x, y), (x + k, y - k), (x + w + k, y - k), (x + w, y)], fill=(206, 212, 218, 255), outline=INK, width=9)
+        d.polygon([(x + w, y), (x + w + k, y - k), (x + w + k, y + h - k), (x + w, y + h)], fill=(108, 114, 122, 255), outline=INK, width=9)
+        d.rectangle([x, y, x + w, y + h], fill=(156, 163, 171, 255), outline=INK, width=9)
+        for i in range(3):  # chisel marks
+            d.line([x + 34 + i * 54, y + 44, x + 62 + i * 54, y + 104], fill=(118, 125, 133, 255), width=9)
+    finish(img, path)
+
+
 def main():
     out = sys.argv[1] if len(sys.argv) > 1 else "Assets/Game/View/Art/Icons"
     os.makedirs(out, exist_ok=True)
@@ -173,6 +188,7 @@ def main():
     wood(os.path.join(out, "i-wood.png"))
     food(os.path.join(out, "i-food.png"))
     people(os.path.join(out, "i-people.png"))
+    stone(os.path.join(out, "i-stone.png"))
 
 
 if __name__ == "__main__":

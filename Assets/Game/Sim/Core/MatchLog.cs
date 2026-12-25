@@ -509,6 +509,7 @@ namespace AgeOfVillages.Sim
                     .L("foodRate", EconomySystem.RatePerMinute(s, d, p, "Food") / 1000)
                     .L("woodRate", EconomySystem.RatePerMinute(s, d, p, "Wood") / 1000)
                     .L("goldRate", EconomySystem.RatePerMinute(s, d, p, "Gold") / 1000)
+                    .N("stone", pl.Stone / 1000).L("stoneRate", EconomySystem.RatePerMinute(s, d, p, "Stone") / 1000)
                     .N("people", pl.Population).N("housing", pl.PopulationCap).N("workers", workers).N("enlisted", pl.Enlisted)
                     .N("buildings", buildings).N("hallTier", tech != null ? tech.HallTier : 1)
                     .Raw("research", Strings(research)).Raw("board", Strings(board)).Raw("towers", Ints(towers))

@@ -45,6 +45,11 @@ namespace AgeOfVillages.View
                 case "lumbercamp": LumberCamp(s, team); h = 1.5f; break;
                 case "goldmine": GoldMine(s, team); h = 2.3f; break;
                 case "mine": MineCamp(s, team); h = 1.7f; break;
+                // the core game's stone and its camps' helpers (PlaceholderModels.Stone.cs)
+                case "quarry": QuarryCamp(s, team); h = 1.8f; break;
+                case "timbermill": HelperSaw(s, team); fp = new Vector2(1, 1); h = 1.6f; break;
+                case "oremill": HelperStamps(s, team); fp = new Vector2(1, 1); h = 1.6f; break;
+                case "stonecutter": HelperStone(s, team); fp = new Vector2(1, 1); h = 1.6f; break;
                 case "saloon": Saloon(s, team); h = 2.5f; break;
                 case "generator": Generator(s, team); h = 2.7f; break;
                 case "smithy": Smithy(s, team); h = 2.1f; break;

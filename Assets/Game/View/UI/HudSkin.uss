@@ -111,6 +111,7 @@
 }
 #food-value { color: var(--food-c); }
 #wood-value { color: var(--wood-c); }
+#stone-value { color: var(--stone-c); }
 #gold-value { color: var(--gold-c); }
 #resource-bar .stat__value.stat__value--gained { color: #FFF3C4; }
 #resource-bar .stat__value.stat__value--spent { color: var(--bad); }
@@ -126,6 +127,7 @@
 }
 .stat__income--food { color: #8FB255; }
 .stat__income--wood { color: #B9814C; }
+.stat__income--stone { color: #9DA8B2; }
 .stat__income--gold { color: #CFA640; }
 .stat__income.stat__income--falling { color: var(--bad); }
 

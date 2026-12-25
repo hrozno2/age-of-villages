@@ -102,7 +102,7 @@
       "buildings": [
         { "id": "watchtower", "count": 4 }, { "id": "house", "count": 8 }, { "id": "mine", "count": 1 }, { "id": "lumbercamp", "count": 1 }, { "id": "homestead", "count": 2 },
         { "id": "saloon", "count": 1 }, { "id": "sheriff", "count": 2 }, { "id": "range", "count": 2 }, { "id": "stable", "count": 1 },
-        { "id": "smithy", "count": 1 }, { "id": "teslaworkshop", "count": 1 }, { "id": "market", "count": 1 }
+        { "id": "smithy", "count": 1 }, { "id": "generator", "count": 1 }, { "id": "teslaworkshop", "count": 1 }, { "id": "market", "count": 1 }
       ],
       "text": "A finished city behind black water: its wall stands, its streets are full and its champions are grown"
     },
@@ -2679,13 +2679,13 @@
     ]
   },
   "market": {
-    "badlandsOnly": true, "lot": 100, "bulkLots": 5, "buyWoodGold": 60, "buyFoodGold": 45, "sellWoodGold": 20, "sellFoodGold": 20,
+    "badlandsOnly": true, "lot": 100, "bulkLots": 5, "buyWoodGold": 60, "buyFoodGold": 45, "sellWoodGold": 20, "sellFoodGold": 20, "buyStoneGold": 60, "sellStoneGold": 20,
     "stepPercent": 8, "maxPercent": 200, "maxSellDropPercent": 50, "driftPercentPerMinute": 24, "needsWorker": false,
     "botBuyAboveGold": 600, "botBuyBelowStock": 150, "botMaxPercent": 60, "botKeepGold": 300
   },
   "econ": {
     "discount": { "checkTicks": 100, "startTicks": 1800, "levelGap": [100, 200, 300], "valueGap": [300, 600, 1000], "percent": [10, 15, 20], "levelBack": 50, "valueBack": 150 },
-    "storage": { "hall": [1500, 2500, 3500], "depot": [250, 375, 500], "pointPerMinute": [750, 600, 600], "pointBankTicks": 200 },
+    "storage": { "hall": [1500, 2500, 3500], "depot": [250, 375, 500], "pointPerMinute": [750, 600, 600, 600], "pointBankTicks": 200 },
     "helps": {
       "provisionFood": 20, "provisionTicks": 200, "provisionRegenPercent": 60, "provisionCooldownTicks": 600,
       "wagonHealPercent": 25,
@@ -2916,6 +2916,7 @@
     "stream": {
       "everyTicks": 36,
       "perBuilding": 14,
+      "generatorKeepsWood": 100,
       "neighbours": [
         {"id": "saloonrow", "name": "Saloon Row", "text": "People move into the House {amount}% faster.",
          "a": ["house"], "b": ["saloon"], "effect": "growth", "amount": 100, "prop": "lanterns", "worth": 60},
@@ -2942,7 +2943,17 @@
         {"id": "hotspring", "name": "Hot Spring", "text": "Soldiers from this door come up from the ice wide awake.",
          "a": ["@soldiers"], "b": ["bathhouse"], "effect": "awake", "prop": "steam", "worth": 30, "race": "glacian"},
         {"id": "slowcandle", "name": "Slow Candle", "text": "The price of a bargain comes due {seconds} seconds later.",
-         "a": ["bathhouse"], "b": ["saloon"], "effect": "priceLater", "ticks": 300, "prop": "candle", "worth": 40, "race": "hag"}
+         "a": ["bathhouse"], "b": ["saloon"], "effect": "priceLater", "ticks": 300, "prop": "candle", "worth": 40, "race": "hag"},
+        {"id": "millfield", "name": "Mill Field", "text": "The mill grinds for this one field: much more food, and more with each mill level.",
+         "a": ["homestead"], "b": ["windmill"], "effect": "mill", "prop": "sacks", "worth": 50},
+        {"id": "sawyard", "name": "Saw Yard", "text": "The Sawmill cuts for this one camp: much more wood, and more with each Sawmill level.",
+         "a": ["lumbercamp"], "b": ["timbermill"], "effect": "mill", "prop": "planks", "worth": 50},
+        {"id": "orecrusher", "name": "Ore Crusher", "text": "The Stamp Mill crushes ore for this one Mine: much more gold, and more with each Stamp Mill level.",
+         "a": ["mine"], "b": ["oremill"], "effect": "mill", "prop": "ore", "worth": 50},
+        {"id": "cutstone", "name": "Cut Stone", "text": "The Stonecutter works for this one Quarry: much more stone, and more with each Stonecutter level.",
+         "a": ["quarry"], "b": ["stonecutter"], "effect": "mill", "prop": "blocks", "worth": 50},
+        {"id": "stormtower", "name": "Storm Tower", "text": "The tower's shots leap to every enemy around the one it hits.",
+         "a": ["watchtower", "gatlingtower", "sharpshootertower"], "b": ["generator"], "effect": "towerSplash", "prop": "coil", "worth": 50}
       ],
       "numbers": [
         {"id": "watchtower", "towerDamage": 18}, {"id": "gatlingtower", "towerDamage": 12}, {"id": "sharpshootertower", "towerDamage": 68}
@@ -2951,16 +2962,22 @@
         {"id": "homestead", "does": "Its workers grow food. People only come to town when they can eat.", "use": "Build it first. Put it on green ground, close to the Town Hall."},
         {"id": "lumbercamp", "does": "Its workers cut trees and carry the wood home.", "use": "Put it beside trees: the shorter the walk, the more wood comes in."},
         {"id": "mine", "does": "Its workers dig gold and carry it home.", "use": "Put it beside a gold vein. Soldier buildings and hero gear cost gold."},
+        {"id": "quarry", "does": "Its workers cut stone and carry it home.", "use": "Put it on the grey rock beside your Town Hall. Most buildings need stone."},
+        {"id": "windmill", "does": "One Homestead beside it brings in half as much food again. Levels add more.", "use": "Put it wall to wall with a Homestead. One for each."},
+        {"id": "timbermill", "does": "One Lumber camp beside it brings in half as much wood again. Levels add more.", "use": "Put it wall to wall with a Lumber camp. One for each."},
+        {"id": "oremill", "does": "One Mine beside it brings in half as much gold again. Levels add more.", "use": "Put it wall to wall with a Mine. One for each."},
+        {"id": "stonecutter", "does": "One Quarry beside it brings in half as much stone again. Levels add more.", "use": "Put it wall to wall with a Quarry. One for each."},
+        {"id": "generator", "does": "Burns wood and gives power to the electric buildings close around it.", "use": "The Tesla Workshop and the Sky Dock need one. A tower wall to wall with it shoots lightning."},
         {"id": "house", "does": "People move in. They work in your camps.", "use": "Build another one whenever the town is full."},
-        {"id": "market", "does": "Swaps gold for wood or food, and wood or food for gold.", "use": "One is enough. Use it when one store is full and another is empty."},
+        {"id": "market", "does": "Swaps gold for wood, stone or food, and any of them for gold.", "use": "One is enough. Use it when one store is full and another is empty."},
         {"id": "sheriff", "does": "Sends Deputies: tough soldiers that hold a trail.", "use": "Put them in front. Shooters behind them live longer."},
         {"id": "range", "does": "Sends Gunslingers: they shoot from afar.", "use": "They fall fast up close, so send Deputies down the same trail."},
         {"id": "stable", "does": "Sends Riders: fast, and they go for shooters and healers first.", "use": "Good against a trail full of shooters."},
-        {"id": "teslaworkshop", "does": "Sends Sparkers: their magic hits a whole group.", "use": "Good against a crowd of weak soldiers."},
+        {"id": "teslaworkshop", "does": "Sends Sparkers: their magic hits a whole group.", "use": "Needs a running Generator close by."},
         {"id": "church", "does": "Sends Medics: they heal the soldiers beside them.", "use": "Send them down a trail that already has fighters."},
         {"id": "hawkhouse", "does": "Sends Hawkers: their hawks show you what comes down the trail.", "use": "One is enough for a trail you cannot see."},
         {"id": "wagonworks", "does": "Sends Iron Wagons: slow, very tough, and they break towers.", "use": "Send them where an enemy tower stands in the way."},
-        {"id": "skydock", "does": "Sends Airships: only shooters, magic and towers can hit them.", "use": "Good against an enemy with many Deputies and Riders."},
+        {"id": "skydock", "does": "Sends Airships: only shooters, magic and towers can hit them.", "use": "Needs a running Generator close by."},
         {"id": "cartridgeworks", "does": "Sends Ammo Mules: every hero beside one hits harder.", "use": "Send them down the trail where your heroes fight."},
         {"id": "tonicshop", "does": "Sends Tonic Sellers: every hero beside one gets mana back.", "use": "Send them down the trail where your heroes fight."},
         {"id": "gunworks", "does": "Sends Gatling Wagons: they mow down whole crowds.", "use": "Good against many weak soldiers. Keep fighters in front of them."},
@@ -2977,8 +2994,29 @@
         {"id": "grove", "does": "Heals your soldiers beside it. It grows by itself.", "use": "Works for soldiers on a trail. Enemies that pass attack it."},
         {"id": "watchtower", "does": "Shoots enemies that come into its circle.", "use": "Put it where a trail comes into town."}
       ],
-      "campPercent": 50, "homesteadLevelPercent": 50,
-      "buildings": ["house", "homestead", "lumbercamp", "mine", "sheriff", "range", "stable", "teslaworkshop", "smithy", "saloon", "market", "watchtower", "depot", "bathhouse", "livery", "powderhouse"],
+      "campPercent": 50,
+      "stone": {
+        "quarry": "quarry", "start": 150, "spotX": 5, "spotY": 2, "loadPercent": 40, "powerRadius": 5,
+        "buildings": [
+          {"id": "quarry", "name": "Quarry", "category": "Economy", "width": 2, "height": 2, "costWood": 0, "costGold": 0, "buildTicks": 150, "hp": 500, "workers": 3, "housing": 0, "requiresTerrain": "", "produces": "", "outputPerMinute": 0, "woodBurnPerMinute": 0, "powerRadius": 0, "growthPoints": 0, "unlocksUnit": "", "isIndustry": false, "requiresPower": false, "towerRange": 0, "towerDamage": 0, "towerCooldownTicks": 0, "modifiers": []},
+          {"id": "timbermill", "name": "Sawmill", "category": "Economy", "width": 1, "height": 1, "costWood": 0, "costGold": 0, "buildTicks": 120, "hp": 300, "workers": 1, "housing": 0, "requiresTerrain": "", "produces": "", "outputPerMinute": 0, "woodBurnPerMinute": 0, "powerRadius": 0, "growthPoints": 0, "unlocksUnit": "", "isIndustry": false, "requiresPower": false, "towerRange": 0, "towerDamage": 0, "towerCooldownTicks": 0, "modifiers": []},
+          {"id": "oremill", "name": "Stamp Mill", "category": "Economy", "width": 1, "height": 1, "costWood": 0, "costGold": 0, "buildTicks": 120, "hp": 300, "workers": 1, "housing": 0, "requiresTerrain": "", "produces": "", "outputPerMinute": 0, "woodBurnPerMinute": 0, "powerRadius": 0, "growthPoints": 0, "unlocksUnit": "", "isIndustry": false, "requiresPower": false, "towerRange": 0, "towerDamage": 0, "towerCooldownTicks": 0, "modifiers": []},
+          {"id": "stonecutter", "name": "Stonecutter", "category": "Economy", "width": 1, "height": 1, "costWood": 0, "costGold": 0, "buildTicks": 120, "hp": 300, "workers": 1, "housing": 0, "requiresTerrain": "", "produces": "", "outputPerMinute": 0, "woodBurnPerMinute": 0, "powerRadius": 0, "growthPoints": 0, "unlocksUnit": "", "isIndustry": false, "requiresPower": false, "towerRange": 0, "towerDamage": 0, "towerCooldownTicks": 0, "modifiers": []}
+        ],
+        "mills": [{"mill": "timbermill", "field": "lumbercamp"}, {"mill": "oremill", "field": "mine"}, {"mill": "stonecutter", "field": "quarry"}],
+        "prices": [
+          {"id": "house", "wood": 30, "stone": 15, "gold": 0}, {"id": "homestead", "wood": 40, "stone": 15, "gold": 0}, {"id": "lumbercamp", "wood": 50, "stone": 0, "gold": 0}, {"id": "quarry", "wood": 80, "stone": 0, "gold": 0}, {"id": "mine", "wood": 60, "stone": 30, "gold": 0},
+          {"id": "windmill", "wood": 40, "stone": 30, "gold": 0}, {"id": "timbermill", "wood": 40, "stone": 30, "gold": 0}, {"id": "oremill", "wood": 30, "stone": 50, "gold": 0}, {"id": "stonecutter", "wood": 50, "stone": 20, "gold": 0}, {"id": "generator", "wood": 50, "stone": 100, "gold": 150},
+          {"id": "depot", "wood": 70, "stone": 50, "gold": 0}, {"id": "market", "wood": 70, "stone": 50, "gold": 0}, {"id": "saloon", "wood": 60, "stone": 20, "gold": 60}, {"id": "smithy", "wood": 30, "stone": 70, "gold": 80}, {"id": "bathhouse", "wood": 30, "stone": 50, "gold": 90}, {"id": "livery", "wood": 70, "stone": 20, "gold": 80}, {"id": "powderhouse", "wood": 10, "stone": 50, "gold": 130},
+          {"id": "sheriff", "wood": 60, "stone": 40, "gold": 60}, {"id": "range", "wood": 60, "stone": 40, "gold": 80}, {"id": "stable", "wood": 90, "stone": 30, "gold": 100}, {"id": "teslaworkshop", "wood": 40, "stone": 80, "gold": 180},
+          {"id": "church", "wood": 40, "stone": 70, "gold": 90}, {"id": "hawkhouse", "wood": 70, "stone": 20, "gold": 80}, {"id": "wagonworks", "wood": 120, "stone": 60, "gold": 180}, {"id": "skydock", "wood": 140, "stone": 60, "gold": 240}, {"id": "cartridgeworks", "wood": 60, "stone": 50, "gold": 100}, {"id": "tonicshop", "wood": 70, "stone": 30, "gold": 110},
+          {"id": "gunworks", "wood": 70, "stone": 110, "gold": 200}, {"id": "foundry", "wood": 60, "stone": 160, "gold": 260}, {"id": "brawlpit", "wood": 60, "stone": 50, "gold": 90}, {"id": "riflelodge", "wood": 90, "stone": 30, "gold": 100}, {"id": "railstation", "wood": 180, "stone": 180, "gold": 400},
+          {"id": "watchtower", "wood": 40, "stone": 80, "gold": 60}, {"id": "gatlingtower", "wood": 40, "stone": 60, "gold": 150}, {"id": "sharpshootertower", "wood": 50, "stone": 40, "gold": 180},
+          {"id": "hall2", "wood": 200, "stone": 200, "gold": 250}, {"id": "hall3", "wood": 400, "stone": 400, "gold": 500}, {"id": "wall1", "wood": 150, "stone": 50, "gold": 100}, {"id": "wall2", "wood": 200, "stone": 120, "gold": 160}, {"id": "wall3", "wood": 100, "stone": 350, "gold": 250},
+          {"id": "gunnery1", "wood": 40, "stone": 60, "gold": 120}, {"id": "gunnery2", "wood": 80, "stone": 100, "gold": 200}, {"id": "spyglasses", "wood": 60, "stone": 40, "gold": 140}, {"id": "braces", "wood": 60, "stone": 60, "gold": 140}, {"id": "masonry", "wood": 40, "stone": 200, "gold": 120}, {"id": "repaircrews", "wood": 80, "stone": 60, "gold": 100}
+        ]
+      },
+      "buildings": ["house", "homestead", "lumbercamp", "mine", "sheriff", "range", "stable", "teslaworkshop", "smithy", "saloon", "market", "watchtower", "depot", "bathhouse", "livery", "powderhouse", "windmill", "generator"],
       "rewardPercent": 30,
       "levelPercent": 40,
       "spotReach": 6000,
@@ -3004,7 +3042,7 @@
         {"unit": "medic", "school": "help", "everyTicks": 45, "help": "heal", "flies": false, "heroes": ["support", "healer"], "text": "Healer: mends the most hurt friend beside it. Helps your healer.", "look": "chapel", "soldier": {"id": "medic", "name": "Medic", "hp": 90, "damage": 20, "range": 3500, "cooldownTicks": 10, "speed": 115, "splashRadius": 0, "costFood": 0, "costGold": 0, "targeting": "Nearest", "preferredRow": "Back", "traits": []}, "building": {"id": "church", "name": "Church", "category": "Support", "width": 2, "height": 2, "costWood": 90, "costGold": 90, "buildTicks": 150, "hp": 600, "workers": 1, "housing": 0, "requiresTerrain": "", "produces": "", "outputPerMinute": 0, "woodBurnPerMinute": 0, "powerRadius": 0, "growthPoints": 0, "unlocksUnit": "medic", "isIndustry": false, "requiresPower": false, "hallTier": 1, "towerRange": 0, "towerDamage": 0, "towerCooldownTicks": 0, "modifiers": []}},
         {"unit": "hawker", "school": "help", "everyTicks": 200, "help": "hawk", "flies": false, "heroes": [], "text": "Hawks keep the fog off its trail.", "look": "telegraph", "soldier": {"id": "hawker", "name": "Hawker", "hp": 70, "damage": 1, "range": 5000, "cooldownTicks": 10, "speed": 110, "splashRadius": 0, "costFood": 0, "costGold": 0, "targeting": "Nearest", "preferredRow": "Back", "traits": []}, "building": {"id": "hawkhouse", "name": "Hawk House", "category": "Support", "width": 2, "height": 2, "costWood": 80, "costGold": 80, "buildTicks": 150, "hp": 600, "workers": 1, "housing": 0, "requiresTerrain": "", "produces": "", "outputPerMinute": 0, "woodBurnPerMinute": 0, "powerRadius": 0, "growthPoints": 0, "unlocksUnit": "hawker", "isIndustry": false, "requiresPower": false, "hallTier": 1, "towerRange": 0, "towerDamage": 0, "towerCooldownTicks": 0, "modifiers": []}},
         {"unit": "ironwagon", "school": "body", "everyTicks": 100, "help": "", "flies": false, "heroes": ["tank", "siege"], "text": "Tank: very tough, slow, breaks towers.", "look": "stagecoach", "soldier": {"id": "ironwagon", "name": "Iron Wagon", "hp": 620, "damage": 34, "range": 1500, "cooldownTicks": 18, "speed": 80, "splashRadius": 0, "costFood": 0, "costGold": 0, "targeting": "Nearest", "preferredRow": "Front", "traits": []}, "building": {"id": "wagonworks", "name": "Wagon Works", "category": "Military", "width": 2, "height": 2, "costWood": 160, "costGold": 180, "buildTicks": 200, "hp": 800, "workers": 2, "housing": 0, "requiresTerrain": "", "produces": "", "outputPerMinute": 0, "woodBurnPerMinute": 0, "powerRadius": 0, "growthPoints": 0, "unlocksUnit": "ironwagon", "isIndustry": false, "requiresPower": false, "hallTier": 2, "towerRange": 0, "towerDamage": 0, "towerCooldownTicks": 0, "modifiers": []}},
-        {"unit": "airship", "school": "magic", "everyTicks": 110, "help": "", "flies": true, "heroes": ["mage"], "text": "Flies: only shooters, magic and towers can hit it.", "look": "clocktower", "soldier": {"id": "airship", "name": "Airship", "hp": 240, "damage": 34, "range": 2600, "cooldownTicks": 18, "speed": 120, "splashRadius": 1500, "costFood": 0, "costGold": 0, "targeting": "Nearest", "preferredRow": "Back", "traits": []}, "building": {"id": "skydock", "name": "Sky Dock", "category": "Military", "width": 2, "height": 2, "costWood": 180, "costGold": 240, "buildTicks": 220, "hp": 700, "workers": 2, "housing": 0, "requiresTerrain": "", "produces": "", "outputPerMinute": 0, "woodBurnPerMinute": 0, "powerRadius": 0, "growthPoints": 0, "unlocksUnit": "airship", "isIndustry": false, "requiresPower": false, "hallTier": 2, "towerRange": 0, "towerDamage": 0, "towerCooldownTicks": 0, "modifiers": []}},
+        {"unit": "airship", "school": "magic", "everyTicks": 110, "help": "", "flies": true, "heroes": ["mage"], "text": "Flies: only shooters, magic and towers can hit it.", "look": "clocktower", "soldier": {"id": "airship", "name": "Airship", "hp": 240, "damage": 34, "range": 2600, "cooldownTicks": 18, "speed": 120, "splashRadius": 1500, "costFood": 0, "costGold": 0, "targeting": "Nearest", "preferredRow": "Back", "traits": []}, "building": {"id": "skydock", "name": "Sky Dock", "category": "Military", "width": 2, "height": 2, "costWood": 180, "costGold": 240, "buildTicks": 220, "hp": 700, "workers": 2, "housing": 0, "requiresTerrain": "", "produces": "", "outputPerMinute": 0, "woodBurnPerMinute": 0, "powerRadius": 0, "growthPoints": 0, "unlocksUnit": "airship", "isIndustry": false, "requiresPower": true, "hallTier": 2, "towerRange": 0, "towerDamage": 0, "towerCooldownTicks": 0, "modifiers": []}},
         {"unit": "ammomule", "school": "help", "everyTicks": 90, "help": "ammo", "flies": false, "heroes": [], "text": "Ammunition: every hero beside it hits harder.", "look": "powderhouse", "soldier": {"id": "ammomule", "name": "Ammo Mule", "hp": 130, "damage": 1, "range": 4000, "cooldownTicks": 10, "speed": 115, "splashRadius": 0, "costFood": 0, "costGold": 0, "targeting": "Nearest", "preferredRow": "Back", "traits": []}, "building": {"id": "cartridgeworks", "name": "Cartridge Works", "category": "Support", "width": 2, "height": 2, "costWood": 100, "costGold": 100, "buildTicks": 150, "hp": 600, "workers": 1, "housing": 0, "requiresTerrain": "", "produces": "", "outputPerMinute": 0, "woodBurnPerMinute": 0, "powerRadius": 0, "growthPoints": 0, "unlocksUnit": "ammomule", "isIndustry": false, "requiresPower": false, "hallTier": 2, "towerRange": 0, "towerDamage": 0, "towerCooldownTicks": 0, "modifiers": []}},
         {"unit": "tonicseller", "school": "help", "everyTicks": 90, "help": "grit", "flies": false, "heroes": [], "text": "Tonic: every hero beside it gets mana back.", "look": "apothecary", "soldier": {"id": "tonicseller", "name": "Tonic Seller", "hp": 100, "damage": 1, "range": 4000, "cooldownTicks": 10, "speed": 115, "splashRadius": 0, "costFood": 0, "costGold": 0, "targeting": "Nearest", "preferredRow": "Back", "traits": []}, "building": {"id": "tonicshop", "name": "Tonic Shop", "category": "Support", "width": 2, "height": 2, "costWood": 90, "costGold": 110, "buildTicks": 150, "hp": 600, "workers": 1, "housing": 0, "requiresTerrain": "", "produces": "", "outputPerMinute": 0, "woodBurnPerMinute": 0, "powerRadius": 0, "growthPoints": 0, "unlocksUnit": "tonicseller", "isIndustry": false, "requiresPower": false, "hallTier": 2, "towerRange": 0, "towerDamage": 0, "towerCooldownTicks": 0, "modifiers": []}},
         {"unit": "gatlingwagon", "school": "body", "everyTicks": 110, "help": "", "flies": false, "heroes": ["carry"], "text": "Gatling Wagon: mows down whole crowds of soldiers.", "look": "stagecoach", "soldier": {"id": "gatlingwagon", "name": "Gatling Wagon", "hp": 420, "damage": 9, "range": 3200, "cooldownTicks": 3, "speed": 90, "splashRadius": 600, "costFood": 0, "costGold": 0, "targeting": "Nearest", "preferredRow": "Back", "traits": []}, "building": {"id": "gunworks", "name": "Gun Carriage Works", "category": "Military", "width": 2, "height": 2, "costWood": 170, "costGold": 200, "buildTicks": 220, "hp": 800, "workers": 2, "housing": 0, "requiresTerrain": "", "produces": "", "outputPerMinute": 0, "woodBurnPerMinute": 0, "powerRadius": 0, "growthPoints": 0, "unlocksUnit": "gatlingwagon", "isIndustry": false, "requiresPower": false, "hallTier": 2, "towerRange": 0, "towerDamage": 0, "towerCooldownTicks": 0, "modifiers": []}},
@@ -3062,7 +3100,7 @@
       "carrier": {"costWood": 0, "costGold": 0, "cooldownTicks": 150, "hp": 140, "speed": 150, "reach": 1500, "maxTicks": 2400, "seekRange": 10000, "raidSeekRange": 20000, "seekHpPercent": 50, "escortPercent": 100},
       "brokenWallTicks": 900, "towerCap": 10, "structurePercent": 585, "kindCap": 3, "copyPercent": 50,
       "townRadius": [16, 19, 22],
-      "botOrder": ["homestead", "lumbercamp", "sheriff", "mine", "house", "range", "house", "saloon", "church", "market", "house", "sheriff", "smithy", "house", "stable", "brawlpit", "riflelodge", "teslaworkshop", "house", "powderhouse", "range", "hawkhouse", "house", "wagonworks", "watchtower", "skydock", "gunworks", "bathhouse", "foundry", "depot", "house", "cartridgeworks", "house", "tonicshop", "homestead", "sheriff", "range", "watchtower", "stable", "house", "teslaworkshop", "church", "railstation"],
+      "botOrder": ["homestead", "lumbercamp", "quarry", "sheriff", "mine", "house", "range", "house", "saloon", "church", "market", "house", "sheriff", "smithy", "house", "windmill", "oremill", "stable", "brawlpit", "riflelodge", "teslaworkshop", "house", "timbermill", "stonecutter", "powderhouse", "range", "hawkhouse", "house", "wagonworks", "watchtower", "skydock", "gunworks", "bathhouse", "foundry", "depot", "house", "cartridgeworks", "house", "tonicshop", "homestead", "sheriff", "range", "watchtower", "stable", "house", "teslaworkshop", "church", "railstation"],
       "heroSplash": 1600,
       "heroSplashPercent": 40, "heroSplashPerLevel": 8, "heroSplashPerItem": 6,
       "stats": {

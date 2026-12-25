@@ -97,6 +97,7 @@ namespace AgeOfVillages.Sim
             if (b.HandKind == Resource.Food) player.Food += b.HandCarry;
             else if (b.HandKind == Resource.Wood) player.Wood += b.HandCarry;
             else if (b.HandKind == Resource.Gold) player.Gold += b.HandCarry;
+            else if (b.HandKind == Resource.Stone) player.Stone += b.HandCarry;
             b.HandCarry = 0;
             b.HandKind = Resource.None;
         }

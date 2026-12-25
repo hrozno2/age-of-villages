@@ -317,10 +317,10 @@ namespace AgeOfVillages.Sim
             if (p.Wood < d.groves.strikeCostWood * 1000) return StrikeResult.CannotAfford;
             if (origin.X == b.Origin.X && origin.Y == b.Origin.Y) return StrikeResult.SameSite;
             // The ordinary rules, with the price out of the question: the building is already paid for.
-            int wood = p.Wood, gold = p.Gold;
-            p.Wood = int.MaxValue / 2; p.Gold = int.MaxValue / 2;
+            int wood = p.Wood, gold = p.Gold, stone = p.Stone;
+            p.Wood = p.Gold = p.Stone = int.MaxValue / 2;
             site = Placement.Validate(s, d, player, b.Def, origin);
-            p.Wood = wood; p.Gold = gold;
+            p.Wood = wood; p.Gold = gold; p.Stone = stone;
             if (site != PlacementResult.Ok) return StrikeResult.BadSite;
             var def = d.buildings[b.Def];
             if (GrovesAndGalleries.AnyoneOn(s, origin, def.width, def.height)) return StrikeResult.UnitInTheWay;

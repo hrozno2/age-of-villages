@@ -411,7 +411,7 @@ namespace AgeOfVillages.View
                 case NeedKind.Building:
                 {
                     var bd = d.buildings[n.Subject];
-                    if (why.Length > 0) { ResourceWarning.Report("a " + bd.name, bd.costWood, 0, bd.costGold); return; }
+                    if (why.Length > 0) { ResourceWarning.Report("a " + bd.name, bd.costWood, 0, bd.costGold, bd.costStone); return; }
                     var hudc = Object.FindAnyObjectByType<HudController>();
                     if (hudc != null && hudc.BuildBar != null) hudc.BuildBar.Reveal(n.Subject);
                     placement.Begin(n.Subject);
@@ -430,7 +430,7 @@ namespace AgeOfVillages.View
                 case NeedKind.Tier:
                 {
                     var price = TownTech.TierPrice(d, TownTech.HallTier(s, player) + 1);
-                    if (why.Length > 0) { ResourceWarning.Report("the hall upgrade", price.Wood, 0, price.Gold); return; }
+                    if (why.Length > 0) { ResourceWarning.Report("the hall upgrade", price.Wood, 0, price.Gold, price.Stone); return; }
                     runner.Enqueue(new BuyHallTier { Player = player });
                     break;
                 }

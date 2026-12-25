@@ -210,6 +210,7 @@ namespace AgeOfVillages.View
             if (top) return "top";
             string s = "";
             if (p.Wood > 0) s = p.Wood + "w";
+            if (p.Stone > 0) s += (s.Length > 0 ? " " : "") + p.Stone + "t";
             if (p.Gold > 0) s += (s.Length > 0 ? " " : "") + p.Gold + "g";
             return s.Length == 0 ? "free" : s;
         }

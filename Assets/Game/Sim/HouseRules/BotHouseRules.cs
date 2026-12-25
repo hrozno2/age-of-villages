@@ -34,7 +34,7 @@ namespace AgeOfVillages.Sim
             return true;
         }
 
-        static int Sum(TechPrice p) { return p.Wood + p.Gold; }
+        static int Sum(TechPrice p) { return p.Wood + p.Gold + p.Stone; }
 
         // The Eclipse: with its builder idle and the opening behind it, the bot adds a few towers for their light and
         // their full reach. True when it placed one.
@@ -46,8 +46,8 @@ namespace AgeOfVillages.Sim
             int def = DefIndex.Building(d, r.botLamp);
             if (def < 0 || !MaySite(s, def) || Owned(s, def) >= r.botLamps) return false;
             var p = s.Players[player];
-            FactionSystem.BuildingCost(s, d, player, def, out int wood, out int gold);
-            if (p.Wood < (wood + r.botReserveWood) * 1000L || p.Gold < (gold + r.botReserveGold) * 1000L) return false;
+            FactionSystem.BuildingCost(s, d, player, def, out int wood, out int gold, out int stone);
+            if (p.Wood < (wood + r.botReserveWood) * 1000L || p.Gold < (gold + r.botReserveGold) * 1000L || p.Stone < stone * 1000L) return false;
             if (!FindSite(s, d, def, out TilePos at)) { noSiteVersion[def] = s.Occupancy.Version; return false; }
             output.Add(new PlaceBuilding { Player = player, Def = def, Origin = at });
             return true;

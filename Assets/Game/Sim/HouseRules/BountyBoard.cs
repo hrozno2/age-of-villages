@@ -29,7 +29,7 @@ namespace AgeOfVillages.Sim
         /// <summary>The price the player pays for an upgrade step now: nothing while it has a free one (the work takes as long).</summary>
         public static TechPrice Price(MatchState s, int player, TechPrice price)
         {
-            if (FreeSteps(s, player) > 0) { price.Wood = 0; price.Gold = 0; }
+            if (FreeSteps(s, player) > 0) { price.Wood = 0; price.Gold = 0; price.Stone = 0; }
             return price;
         }
 
@@ -39,7 +39,7 @@ namespace AgeOfVillages.Sim
             if (FreeSteps(s, player) <= 0) return price;
             s.HouseRules.FreeSteps[player]--;
             s.HouseRules.Add(new HouseRuleEvent { Tick = s.Tick, Kind = HouseRuleEventKind.FreeStepUsed, Player = player, Hero = -1, Gold = price.Gold });
-            price.Wood = 0; price.Gold = 0;
+            price.Wood = 0; price.Gold = 0; price.Stone = 0;
             return price;
         }
 

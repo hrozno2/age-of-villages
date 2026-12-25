@@ -56,7 +56,7 @@ namespace AgeOfVillages.Sim
     /// <summary>What a purchase costs, in whole units, and how many ticks of work it takes.</summary>
     public struct TechPrice
     {
-        public int Wood, Gold, Ticks;
+        public int Wood, Gold, Stone, Ticks;
     }
 
     /// <summary>The tech stream's numbers, read from the "tech" block of defs.json (stream C). A missing block loads as an empty object.</summary>

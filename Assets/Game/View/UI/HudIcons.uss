@@ -48,6 +48,7 @@
 .icon-i-sun { background-image: url("project://database/Assets/Game/View/Art/Icons/i-sun.png"); -unity-background-scale-mode: scale-to-fit; }
 .icon-i-tower { background-image: url("project://database/Assets/Game/View/Art/Icons/i-tower.png"); -unity-background-scale-mode: scale-to-fit; }
 .icon-i-wood { background-image: url("project://database/Assets/Game/View/Art/Icons/i-wood.png"); -unity-background-scale-mode: scale-to-fit; }
+.icon-i-stone { background-image: url("project://database/Assets/Game/View/Art/Icons/i-stone.png"); -unity-background-scale-mode: scale-to-fit; }
 .icon-i-x { background-image: url("project://database/Assets/Game/View/Art/Icons/i-x.png"); -unity-background-scale-mode: scale-to-fit; }
 .icon-p-marshal { background-image: url("project://database/Assets/Game/View/Art/Icons/p-marshal.png"); -unity-background-scale-mode: scale-to-fit; }
 .icon-p-outlaw { background-image: url("project://database/Assets/Game/View/Art/Icons/p-outlaw.png"); -unity-background-scale-mode: scale-to-fit; }

@@ -15,7 +15,7 @@ namespace AgeOfVillages.Sim
             if (!Gathering.Active(s, d) || s.Builders[player].Queue.Count > 0) return false;
             var r = d.gather;
             var p = s.Players[player];
-            var count = new int[4];
+            var count = new int[5];
             int room = 0, spare = 0;
             for (int i = 0; i < s.Buildings.Count; i++)
             {
@@ -27,12 +27,12 @@ namespace AgeOfVillages.Sim
                 if (Land.Lean(s, d, b)) { spare += b.Assigned; continue; } // its people would rather work elsewhere
                 room += d.buildings[b.Def].workers - (b.Complete ? b.Assigned : 0);
             }
-            for (int k = 1; k <= 3; k++)
+            for (int k = 1; k <= 4; k++)
                 if (count[k] == 0)
                 {
                     int def = CampDef(d, (Resource)k);
                     if (def < 0) continue;
-                    if (!Affords(p, d.buildings[def])) return true;
+                    if (!Stream.NextIsFree(s, d, player, def) && !Affords(p, d.buildings[def])) return true;
                     if (Claim(s, d, player, def, (Resource)k, output)) return true;
                 }
 
@@ -43,9 +43,9 @@ namespace AgeOfVillages.Sim
             int mouths = house >= 0 ? d.buildings[house].housing : 0;
             long wanted = (long)(p.Population + mouths) * d.rules.foodPerPersonPerMinute * 1000 * foodMarginPercent / 100;
             var first = EconomySystem.OutputPerMinute(s, d, player, "Food") < wanted ? Resource.Food : Needed(s, d, player);
-            for (int k = 0; k < 3; k++)
+            for (int k = 0; k < 4; k++)
             {
-                var kind = (Resource)(((int)first - 1 + k) % 3 + 1);
+                var kind = (Resource)(((int)first - 1 + k) % 4 + 1);
                 int def = CampDef(d, kind);
                 if (def < 0 || !Affords(p, d.buildings[def])) continue;
                 if (Claim(s, d, player, def, kind, output)) return true;
@@ -64,6 +64,8 @@ namespace AgeOfVillages.Sim
             var price = TownTech.TierPrice(d, tier + 1);
             long woodShort = (price.Wood + BotController.TechReserveWood) * 1000L - p.Wood;
             long goldShort = (price.Gold + BotController.TechReserveGold) * 1000L - p.Gold;
+            // Stone first when it is what the town lacks most of.
+            if (StreamStone.On(s, d) && p.Stone < p.Wood && p.Stone < p.Gold && EconomySystem.OutputPerMinute(s, d, player, "Stone") < woodRate) return Resource.Stone;
             // Minutes to go, compared as woodShort / woodRate against goldShort / goldRate without dividing.
             if (woodShort <= 0 && goldShort <= 0) return woodRate <= goldRate ? Resource.Wood : Resource.Gold;
             if (woodShort <= 0) return Resource.Gold;
@@ -86,7 +88,7 @@ namespace AgeOfVillages.Sim
 
         static bool Affords(PlayerState p, BuildingDef b)
         {
-            return p.Wood >= b.costWood * 1000 && p.Gold >= b.costGold * 1000;
+            return p.Wood >= b.costWood * 1000 && p.Gold >= b.costGold * 1000 && p.Stone >= b.costStone * 1000;
         }
 
         static int CampDef(GameDefs d, Resource kind)

@@ -34,7 +34,7 @@ namespace AgeOfVillages.View
         UIDocument document;
         Camera cam;
 
-        Label foodValue, woodValue, goldValue, foodRate, woodRate, goldRate, populationValue, feedsValue, enlistedValue, starving;
+        Label foodValue, woodValue, goldValue, stoneValue, foodRate, woodRate, goldRate, stoneRate, populationValue, feedsValue, enlistedValue, starving;
         VisualElement infoCard, worldLabels, buildBar;
         Label infoName, infoStatus, infoHp, infoWorkers, infoOutputKey, infoOutput, infoPower, infoModifiers, infoOutputDetail;
         VisualElement infoWorkersRow;
@@ -44,7 +44,8 @@ namespace AgeOfVillages.View
         /// <summary>The build bar with its category tabs.</summary>
         public BuildBar BuildBar { get { return buildMenu; } }
 
-        readonly int[] shownValue = new int[3];
+        VisualElement stoneStat;
+        readonly int[] shownValue = new int[4];
         ResourceRates rates;
 
         /// <summary>The per-minute rates under the stocks.</summary>
@@ -126,6 +127,7 @@ namespace AgeOfVillages.View
             foodValue = root.Q<Label>("food-value"); foodRate = root.Q<Label>("food-rate");
             woodValue = root.Q<Label>("wood-value"); woodRate = root.Q<Label>("wood-rate");
             goldValue = root.Q<Label>("gold-value"); goldRate = root.Q<Label>("gold-rate");
+            stoneStat = root.Q("stone-stat"); stoneValue = root.Q<Label>("stone-value"); stoneRate = root.Q<Label>("stone-rate");
             populationValue = root.Q<Label>("population-value");
             feedsValue = root.Q<Label>("feeds-value");
             enlistedValue = root.Q<Label>("enlisted-value");
@@ -161,8 +163,8 @@ namespace AgeOfVillages.View
             for (int i = 0; i < parts.Length; i++) parts[i].Build(root, runner);
             HudSkin.Apply(root); // HUD theme round: the frames' trim and the Low preset's stillness, after the parts
 
-            rates = new ResourceRates(foodRate, woodRate, goldRate);
-            for (int i = 0; i < 3; i++) shownValue[i] = int.MinValue;
+            rates = new ResourceRates(foodRate, woodRate, goldRate, stoneRate);
+            for (int i = 0; i < 4; i++) shownValue[i] = int.MinValue;
             shownWorkers = shownPopulation = shownCap = shownEnlisted = -1;
             shownFeeds = -2; feedsTick = -1; shownFeedsBad = false;
             shownSelection = -1;
@@ -267,6 +269,8 @@ namespace AgeOfVillages.View
             ShowValue(0, p.Food, foodValue);
             ShowValue(1, p.Wood, woodValue);
             ShowValue(2, p.Gold, goldValue);
+            ShowValue(3, p.Stone, stoneValue);
+            stoneStat.EnableInClassList("hidden", !StreamStone.On(s, m.Defs));
 
             int workers = 0;
             for (int i = 0; i < s.Buildings.Count; i++)
@@ -314,6 +318,14 @@ namespace AgeOfVillages.View
             if (feeds >= 0) feedsValue.text = feeds.ToString();
             feedsValue.EnableInClassList("bad", bad);
             shownFeeds = feeds; shownFeedsBad = bad;
+        }
+
+        // The camp a helper works for, by name ("Homestead" for the Windmill).
+        static string MillField(Match m, int def)
+        {
+            for (int i = 0; i < m.Defs.buildings.Count; i++)
+                if (Gathering.IsCamp(m.Defs, i) && Mills.Fits(m.Defs, def, i)) return m.Defs.buildings[i].name;
+            return "camp";
         }
 
         void ShowValue(int r, int milli, Label label)
@@ -684,16 +696,15 @@ namespace AgeOfVillages.View
                     return OnTiles(bd, t => Land.WoodAt(m.State, t.X, t.Y) > 0) ? "Trees are in the way" : "Nothing can stand on this ground";
                 case PlacementResult.CannotAfford:
                     var p = m.State.Players[runner.HumanPlayer];
-                    FactionSystem.BuildingCost(m.State, m.Defs, runner.HumanPlayer, def, out int needWood, out int needGold);
-                    long wood = needWood - p.Wood / 1000, gold = needGold - p.Gold / 1000;
-                    return "Not enough: " + (wood > 0 ? wood + " wood" : "") + (wood > 0 && gold > 0 ? " and " : "") + (gold > 0 ? gold + " gold" : "") + " to go";
+                    FactionSystem.BuildingCost(m.State, m.Defs, runner.HumanPlayer, def, out int needWood, out int needGold, out int needStone);
+                    return "Not enough: " + GameCards.Lacks(p, needWood, needGold, needStone, " ") + " to go";
                 case PlacementResult.BlocksTownHall: return "Would wall in your town hall";
                 case PlacementResult.Unreachable: return "Your builder couldn't reach it";
                 case PlacementResult.NeedsTier: return "Needs " + TownTech.TierName(m.Defs, BuildBoard.HallTierFor(m.State, m.Defs, runner.HumanPlayer, def));
                 // Gathering round
                 case PlacementResult.NeedsPoint:
                     var kind = Gathering.CampResource(m.Defs, def);
-                    return kind == Resource.Food ? "A " + bd.name + " goes on a field: the green ground" : kind == Resource.Gold ? "A " + bd.name + " goes on a gold vein: the green ground" : "Build it inside one of the rings";
+                    return kind == Resource.Food ? "A " + bd.name + " goes on a field: the green ground" : kind == Resource.Gold ? "A " + bd.name + " goes on a gold vein: the green ground" : kind == Resource.Stone ? "A " + bd.name + " goes on the grey rock by your Town Hall" : "Build it inside one of the rings";
                 case PlacementResult.PointTaken: return "That point is already claimed";
                 case PlacementResult.EnemyBase: return "Inside the enemy's base";
                 case PlacementResult.ReplacedByCamps: return "Here you gather from camps on resource points";
@@ -711,8 +722,9 @@ namespace AgeOfVillages.View
                 case PlacementResult.OutpostCap: return "Outpost limit reached (" + Outworks.Cap(m.State, m.Defs, runner.HumanPlayer) + "): raise the town hall for more";
                 case PlacementResult.OutpostInTown: return "Outposts go out by the resource points";
                 case PlacementResult.PointFull: return "This place is full (" + m.Defs.gather.homeCampCap + " of " + m.Defs.gather.homeCampCap + ")";
-                case PlacementResult.NeedsField: return "A Windmill goes on the edge of one of your Homesteads";
-                case PlacementResult.FieldHasMill: return "That field already has its Windmill";
+                case PlacementResult.NeedsField: return "Put the " + bd.name + " wall to wall with your " + MillField(m, def);
+                case PlacementResult.FieldHasMill: return "That " + MillField(m, def) + " already has its " + bd.name;
+                case PlacementResult.RockKept: return "The rock is kept for your Quarry";
                 case PlacementResult.HouseCap: return "One Meeting House per town: raise its level for more boons";
                 case PlacementResult.Retired: return "Here this is a boon of the Meeting House";
                 case PlacementResult.OnWallLine: return "On the Town Wall's line: build inside or outside it";

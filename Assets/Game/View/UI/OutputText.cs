@@ -21,7 +21,7 @@ namespace AgeOfVillages.View
             string text = "Makes " + now + " " + resource + " a minute now";
             text += b.Complete && b.Workers >= def.workers ? " (fully staffed)" : " · " + full + " when fully staffed";
             if (levelPercent > 0) text += " · " + Signed(levelPercent) + " from level " + TownTech.Level(s, b);
-            if (Mills.BoostPercent(s, d, b) > 0) text += " · " + Signed(Mills.BoostPercent(s, d, b)) + " from its windmill";
+            if (Mills.BoostPercent(s, d, b) > 0) text += " · " + Signed(Mills.BoostPercent(s, d, b)) + " from its " + (Stream.On(s) ? "helper" : "windmill");
             if (def.modifiers == null) return text;
             for (int i = 0; i < def.modifiers.Count; i++)
             {

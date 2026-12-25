@@ -33,7 +33,7 @@ namespace AgeOfVillages.View
             "item-attack", "item-magic", "item-defence", "item-support", "item-boots",
             // the core screen: its build bar is glyphs, one per building of the core game
             "church", "hawkhouse", "wagonworks", "skydock", "cartridgeworks", "tonicshop", "gunworks", "foundry",
-            "railstation", "brawlpit", "riflelodge", "grove",
+            "railstation", "brawlpit", "riflelodge", "grove", "quarry", "timbermill", "oremill", "stonecutter",
         };
 
         string key;
@@ -494,7 +494,7 @@ namespace AgeOfVillages.View
                         Poly(p, true, c0, c0 + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * 0.3f * s, c0 + new Vector2(Mathf.Cos(b), Mathf.Sin(b)) * 0.3f * s);
                     }
                     break;
-                case "sawmill": // a round saw
+                case "sawmill": case "timbermill": // a round saw
                     Circle(p, P(0.5f, 0.5f), 0.26f * s, false);
                     Circle(p, P(0.5f, 0.5f), 0.07f * s, true);
                     for (int i = 0; i < 8; i++)
@@ -511,6 +511,25 @@ namespace AgeOfVillages.View
                 case "goldmine": case "mine": // a pick
                     Line(p, P(0.5f, 0.22f), P(0.5f, 0.92f));
                     Poly(p, true, P(0.06f, 0.46f), P(0.24f, 0.2f), P(0.5f, 0.1f), P(0.76f, 0.2f), P(0.94f, 0.46f), P(0.7f, 0.32f), P(0.5f, 0.28f), P(0.3f, 0.32f));
+                    break;
+                case "quarry": // three cut blocks
+                    Rect(p, 0.08f, 0.54f, 0.4f, 0.32f, P, true);
+                    Rect(p, 0.52f, 0.54f, 0.4f, 0.32f, P, true);
+                    Rect(p, 0.3f, 0.18f, 0.4f, 0.32f, P, true);
+                    break;
+                case "oremill": // three stamps over a box
+                    for (int i = 0; i < 3; i++)
+                    {
+                        float x = 0.26f + i * 0.24f, y = i == 1 ? 0.34f : 0.46f;
+                        Line(p, P(x, 0.1f), P(x, y));
+                        Rect(p, x - 0.08f, y, 0.16f, 0.18f, P, true);
+                    }
+                    Line(p, P(0.1f, 0.7f), P(0.14f, 0.9f), P(0.86f, 0.9f), P(0.9f, 0.7f));
+                    break;
+                case "stonecutter": // a grindstone on its stand
+                    Circle(p, P(0.5f, 0.42f), 0.32f * s, false);
+                    Circle(p, P(0.5f, 0.42f), 0.08f * s, true);
+                    Line(p, P(0.2f, 0.92f), P(0.5f, 0.42f), P(0.8f, 0.92f));
                     break;
                 case "depot": case "freightdepot": // a crate
                     Rect(p, 0.14f, 0.22f, 0.72f, 0.62f, P, false);

@@ -18,7 +18,7 @@ namespace AgeOfVillages.Sim
             if (Live(s, d))
             {
                 int drift = d.market.driftPercentPerMinute * 100 / 600;
-                foreach (var p in s.Players) { p.MarketWood = Toward0(p.MarketWood, drift); p.MarketFood = Toward0(p.MarketFood, drift); }
+                foreach (var p in s.Players) { p.MarketWood = Toward0(p.MarketWood, drift); p.MarketFood = Toward0(p.MarketFood, drift); p.MarketStone = Toward0(p.MarketStone, drift); }
             }
             int market = DefIndex.Building(d, MarketId);
             if (market < 0) return;
@@ -32,8 +32,7 @@ namespace AgeOfVillages.Sim
         /// <summary>Whether this trade would go through now. Read-only; for the command, the HUD and the bot.</summary>
         public static TradeResult Check(MatchState s, GameDefs d, int player, int marketId, Resource give, Resource get)
         {
-            bool selling = get == Resource.Gold && (give == Resource.Wood || give == Resource.Food);
-            bool buying = give == Resource.Gold && (get == Resource.Wood || get == Resource.Food);
+            bool selling = get == Resource.Gold && Good(s, d, give), buying = give == Resource.Gold && Good(s, d, get);
             if (!selling && !buying) return TradeResult.BadTrade;
             var b = Find(s, marketId);
             if (b == null || d.buildings[b.Def].id != MarketId) return TradeResult.NotMarket;
@@ -53,6 +52,9 @@ namespace AgeOfVillages.Sim
             if (Stock(s.Players[player], give) < price) return TradeResult.CannotAfford;
             return TradeResult.Ok;
         }
+
+        // Wood and food; in the core game stone too.
+        static bool Good(MatchState s, GameDefs d, Resource r) { return r == Resource.Wood || r == Resource.Food || (r == Resource.Stone && StreamStone.On(s, d) && Live(s, d)); }
 
         /// <summary>Makes the trade if <see cref="Check"/> allows it; otherwise changes nothing.</summary>
         public static void Trade(MatchState s, GameDefs d, int player, int marketId, Resource give, Resource get)
@@ -92,7 +94,7 @@ namespace AgeOfVillages.Sim
         public static int BuyPrice(MatchState s, GameDefs d, int player, Resource good)
         {
             if (!Live(s, d)) return d.rules.marketBuyGold;
-            int basePrice = good == Resource.Food ? d.market.buyFoodGold : d.market.buyWoodGold;
+            int basePrice = good == Resource.Food ? d.market.buyFoodGold : good == Resource.Stone ? d.market.buyStoneGold : d.market.buyWoodGold;
             int price = Scale(basePrice, Pressure(s.Players[player], good));
             int better = EconSystem.MarketPercent(s, d, player); // economy catch-up round: market levels
             return better > 0 ? System.Math.Max(1, price * (100 - better) / 100) : price;
@@ -102,7 +104,7 @@ namespace AgeOfVillages.Sim
         public static int SellPrice(MatchState s, GameDefs d, int player, Resource good)
         {
             if (!Live(s, d)) return d.rules.marketSellGold;
-            int basePrice = good == Resource.Food ? d.market.sellFoodGold : d.market.sellWoodGold;
+            int basePrice = good == Resource.Food ? d.market.sellFoodGold : good == Resource.Stone ? d.market.sellStoneGold : d.market.sellWoodGold;
             int price = System.Math.Max(1, Scale(basePrice, Pressure(s.Players[player], good)));
             int better = EconSystem.MarketPercent(s, d, player); // economy catch-up round: market levels
             return better > 0 ? price * (100 + better) / 100 : price;
@@ -148,6 +150,7 @@ namespace AgeOfVillages.Sim
             Resource want = Resource.None;
             if (p.Wood < mr.botBuyBelowStock * 1000L && (p.Food >= mr.botBuyBelowStock * 1000L || p.Wood <= p.Food)) want = Resource.Wood;
             else if (p.Food < mr.botBuyBelowStock * 1000L) want = Resource.Food;
+            if (StreamStone.On(s, d) && p.Stone < mr.botBuyBelowStock * 1000L && (want == Resource.None || p.Stone < Stock(p, want))) want = Resource.Stone;
             if (want == Resource.None || PressurePercent(s, player, want) >= mr.botMaxPercent) return;
             if (p.Gold - BuyPrice(s, d, player, want) * 1000L < mr.botKeepGold * 1000L) return;
             if (Check(s, d, player, b.Id, Resource.Gold, want) != TradeResult.Ok) return;
@@ -165,11 +168,11 @@ namespace AgeOfVillages.Sim
             return v > 0 ? System.Math.Max(0, v - step) : System.Math.Min(0, v + step);
         }
 
-        static int Pressure(PlayerState p, Resource r) { return r == Resource.Food ? p.MarketFood : r == Resource.Wood ? p.MarketWood : 0; }
+        static int Pressure(PlayerState p, Resource r) { return r == Resource.Food ? p.MarketFood : r == Resource.Wood ? p.MarketWood : r == Resource.Stone ? p.MarketStone : 0; }
 
         static void SetPressure(PlayerState p, Resource r, int v)
         {
-            if (r == Resource.Food) p.MarketFood = v; else if (r == Resource.Wood) p.MarketWood = v;
+            if (r == Resource.Food) p.MarketFood = v; else if (r == Resource.Wood) p.MarketWood = v; else if (r == Resource.Stone) p.MarketStone = v;
         }
 
         // Fully staffed now: its workers were at work last tick and are still assigned (a SetWorkers earlier in this
@@ -193,6 +196,7 @@ namespace AgeOfVillages.Sim
                 case Resource.Food: return p.Food;
                 case Resource.Wood: return p.Wood;
                 case Resource.Gold: return p.Gold;
+                case Resource.Stone: return p.Stone;
                 default: return 0;
             }
         }
@@ -204,6 +208,7 @@ namespace AgeOfVillages.Sim
                 case Resource.Food: p.Food += milli; break;
                 case Resource.Wood: p.Wood += milli; break;
                 case Resource.Gold: p.Gold += milli; break;
+                case Resource.Stone: p.Stone += milli; break;
             }
         }
     }
@@ -217,7 +222,7 @@ namespace AgeOfVillages.Sim
         /// <summary>Wood or food per trade; the HUD's bulk click (shift or hold) makes bulkLots trades.</summary>
         public int lot, bulkLots;
         /// <summary>Base gold per lot, before this town's own trading moves the price.</summary>
-        public int buyWoodGold, buyFoodGold, sellWoodGold, sellFoodGold;
+        public int buyWoodGold, buyFoodGold, buyStoneGold, sellWoodGold, sellFoodGold, sellStoneGold;
         /// <summary>Each purchase makes the next stepPercent dearer (a sale that much cheaper), up to maxPercent dearer
         /// or maxSellDropPercent cheaper; the change drifts back by driftPercentPerMinute.</summary>
         public int stepPercent, maxPercent, maxSellDropPercent, driftPercentPerMinute;

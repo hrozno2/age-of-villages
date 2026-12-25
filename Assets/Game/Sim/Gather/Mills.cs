@@ -11,8 +11,17 @@ namespace AgeOfVillages.Sim
         public string millId;
         /// <summary>The camps it may sit on (the Homestead).</summary>
         public List<string> fieldIds;
+        /// <summary>More of them: the core game's helpers for wood, gold and stone, set as its match starts (see StreamStone).</summary>
+        public List<MillPair> more;
         /// <summary>Output percent the mill adds to its field, by the mill's level (1, 2, 3...); the last entry holds above.</summary>
         public List<int> boostPercent;
+    }
+
+    /// <summary>A helper building and the camp it stands by.</summary>
+    [Serializable]
+    public class MillPair
+    {
+        public string mill, field;
     }
 
     /// <summary>
@@ -30,19 +39,33 @@ namespace AgeOfVillages.Sim
 
         public static int MillDef(GameDefs d) { return d.mills == null ? -1 : DefIndex.Building(d, d.mills.millId); }
 
-        public static bool IsField(GameDefs d, int def)
+        /// <summary>Whether this kind of mill belongs on this kind of field.</summary>
+        public static bool Fits(GameDefs d, int mill, int field)
         {
-            return d.mills != null && d.mills.fieldIds != null && d.mills.fieldIds.Contains(d.buildings[def].id);
+            if (d.mills == null || mill < 0 || field < 0) return false;
+            string m = d.buildings[mill].id, f = d.buildings[field].id;
+            return (m == d.mills.millId && d.mills.fieldIds != null && d.mills.fieldIds.Contains(f)) || (d.mills.more != null && d.mills.more.Exists(p => p.mill == m && p.field == f));
+        }
+
+        public static bool IsMill(GameDefs d, int def)
+        {
+            return d.mills != null && def >= 0 && (d.buildings[def].id == d.mills.millId || (d.mills.more != null && d.mills.more.Exists(p => p.mill == d.buildings[def].id)));
+        }
+
+        static bool IsField(GameDefs d, int def)
+        {
+            string id = d.buildings[def].id;
+            return d.mills != null && ((d.mills.fieldIds != null && d.mills.fieldIds.Contains(id)) || (d.mills.more != null && d.mills.more.Exists(p => p.field == id)));
         }
 
         /// <summary>The field the mill belongs to, or null (its field is gone).</summary>
         public static Building FieldOf(MatchState s, GameDefs d, Building mill)
         {
-            if (!Active(s, d) || mill.Def != MillDef(d)) return null;
+            if (!Active(s, d) || !IsMill(d, mill.Def)) return null;
             var taken = new List<int>();
             foreach (var m in Sorted(s, d, mill.Owner))
             {
-                var f = FirstFreeField(s, d, m.Owner, m.Origin, d.buildings[m.Def], taken);
+                var f = FirstFreeField(s, d, m.Owner, m.Origin, m.Def, taken);
                 if (f != null) taken.Add(f.Id);
                 if (m.Id == mill.Id) return f;
             }
@@ -56,7 +79,7 @@ namespace AgeOfVillages.Sim
             var taken = new List<int>();
             foreach (var m in Sorted(s, d, field.Owner))
             {
-                var f = FirstFreeField(s, d, m.Owner, m.Origin, d.buildings[m.Def], taken);
+                var f = FirstFreeField(s, d, m.Owner, m.Origin, m.Def, taken);
                 if (f == null) continue;
                 taken.Add(f.Id);
                 if (f.Id == field.Id) return m.Complete ? m : null;
@@ -78,30 +101,32 @@ namespace AgeOfVillages.Sim
         /// <summary>Placement's mill check: Ok for anything else; NeedsField when the site touches none of the player's fields, FieldHasMill when each it touches has one.</summary>
         public static PlacementResult CheckSite(MatchState s, GameDefs d, int player, int def, TilePos origin)
         {
-            if (!Active(s, d) || def != MillDef(d)) return PlacementResult.Ok;
+            if (!Active(s, d) || !IsMill(d, def)) return PlacementResult.Ok;
             var taken = new List<int>();
             foreach (var m in Sorted(s, d, player))
             {
-                var f = FirstFreeField(s, d, player, m.Origin, d.buildings[m.Def], taken);
+                var f = FirstFreeField(s, d, player, m.Origin, m.Def, taken);
                 if (f != null) taken.Add(f.Id);
             }
-            if (FirstFreeField(s, d, player, origin, d.buildings[def], taken) != null) return PlacementResult.Ok;
-            return FirstFreeField(s, d, player, origin, d.buildings[def], null) != null ? PlacementResult.FieldHasMill : PlacementResult.NeedsField;
+            if (FirstFreeField(s, d, player, origin, def, taken) != null) return PlacementResult.Ok;
+            return FirstFreeField(s, d, player, origin, def, null) != null ? PlacementResult.FieldHasMill : PlacementResult.NeedsField;
         }
 
         /// <summary>A mill is placed by its field, not the build zone.</summary>
-        public static bool SkipsZone(MatchState s, GameDefs d, int def) { return Active(s, d) && def == MillDef(d); }
+        public static bool SkipsZone(MatchState s, GameDefs d, int def) { return Active(s, d) && IsMill(d, def); }
 
         /// <summary>Bot: the valid mill spot beside the player's lowest-id complete field without a mill, farthest from its hall.</summary>
-        public static bool Spot(MatchState s, GameDefs d, int player, out TilePos origin)
+        public static bool Spot(MatchState s, GameDefs d, int player, out TilePos origin) { return Spot(s, d, player, MillDef(d), out origin); }
+
+        /// <summary>The same for one kind of mill.</summary>
+        public static bool Spot(MatchState s, GameDefs d, int player, int def, out TilePos origin)
         {
             origin = default(TilePos);
-            int def = MillDef(d);
             if (!Active(s, d) || def < 0) return false;
             var md = d.buildings[def];
             foreach (var f in s.Buildings)
             {
-                if (f.Owner != player || !f.Complete || f.Hp <= 0 || !IsField(d, f.Def) || HasAnyMill(s, d, f)) continue;
+                if (f.Owner != player || !f.Complete || f.Hp <= 0 || !Fits(d, def, f.Def) || HasAnyMill(s, d, f)) continue;
                 var fd = d.buildings[f.Def];
                 // On the field's far side from the hall, out of the haulers' way.
                 var c = Defence.HallCentre(s, d, player);
@@ -129,7 +154,7 @@ namespace AgeOfVillages.Sim
             var taken = new List<int>();
             foreach (var m in Sorted(s, d, field.Owner))
             {
-                var f = FirstFreeField(s, d, m.Owner, m.Origin, d.buildings[m.Def], taken);
+                var f = FirstFreeField(s, d, m.Owner, m.Origin, m.Def, taken);
                 if (f == null) continue;
                 if (f.Id == field.Id) return true;
                 taken.Add(f.Id);
@@ -141,19 +166,19 @@ namespace AgeOfVillages.Sim
         static List<Building> Sorted(MatchState s, GameDefs d, int player)
         {
             var list = new List<Building>();
-            int def = MillDef(d);
-            foreach (var b in s.Buildings) if (b.Owner == player && b.Def == def && b.Hp > 0) list.Add(b);
+            foreach (var b in s.Buildings) if (b.Owner == player && IsMill(d, b.Def) && b.Hp > 0) list.Add(b);
             list.Sort((a, b) => a.Id.CompareTo(b.Id));
             return list;
         }
 
         // The lowest-id standing field of the player that a footprint at origin touches along an edge, skipping taken ids.
-        static Building FirstFreeField(MatchState s, GameDefs d, int player, TilePos origin, BuildingDef md, List<int> taken)
+        static Building FirstFreeField(MatchState s, GameDefs d, int player, TilePos origin, int mill, List<int> taken)
         {
+            var md = d.buildings[mill];
             Building best = null;
             foreach (var f in s.Buildings)
             {
-                if (f.Owner != player || f.Hp <= 0 || !IsField(d, f.Def) || (taken != null && taken.Contains(f.Id))) continue;
+                if (f.Owner != player || f.Hp <= 0 || !Fits(d, mill, f.Def) || (taken != null && taken.Contains(f.Id))) continue;
                 if (best != null && f.Id >= best.Id) continue;
                 var fd = d.buildings[f.Def];
                 bool overlapX = origin.X < f.Origin.X + fd.width && f.Origin.X < origin.X + md.width;

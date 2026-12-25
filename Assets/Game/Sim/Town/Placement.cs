@@ -3,7 +3,7 @@ using System;
 namespace AgeOfVillages.Sim
 {
     /// <summary>Why a placement was refused. Validate runs the checks in this order and reports the first failure.</summary>
-    public enum PlacementResult { Ok, UnknownBuilding, OutOfMap, OutOfZone, Occupied, WrongTerrain, CannotAfford, BlocksTownHall, Unreachable, NeedsTier, NeedsPoint, PointTaken, EnemyBase, ReplacedByCamps, UnitInTheWay, TowerCap, OutpostCap, OutpostInTown, PointFull, NeedsField, FieldHasMill, HouseCap, Retired, OnWallLine, TownWallOnly, SlingCooldown, NeedsCamp, OutOfSight, NeedsRail, NeedsLaneTower, PostCap, StreetFull, TowerPostsFull, NeedsTrees, NeedsOutpost, OutpostFull, LedgerCap, KindCap, NeedsTrail, OnTrail }
+    public enum PlacementResult { Ok, UnknownBuilding, OutOfMap, OutOfZone, Occupied, WrongTerrain, CannotAfford, BlocksTownHall, Unreachable, NeedsTier, NeedsPoint, PointTaken, EnemyBase, ReplacedByCamps, UnitInTheWay, TowerCap, OutpostCap, OutpostInTown, PointFull, NeedsField, FieldHasMill, HouseCap, Retired, OnWallLine, TownWallOnly, SlingCooldown, NeedsCamp, OutOfSight, NeedsRail, NeedsLaneTower, PostCap, StreetFull, TowerPostsFull, NeedsTrees, NeedsOutpost, OutpostFull, LedgerCap, KindCap, NeedsTrail, OnTrail, RockKept }
 
     /// <summary>
     /// Where a player may put a building. Read-only queries over the state.
@@ -69,8 +69,8 @@ namespace AgeOfVillages.Sim
                 }
 
             var p = s.Players[player];
-            FactionSystem.BuildingCost(s, d, player, def, out int costWood, out int costGold); // factions round
-            if (p.Wood < costWood * 1000 || p.Gold < costGold * 1000) return PlacementResult.CannotAfford;
+            FactionSystem.BuildingCost(s, d, player, def, out int costWood, out int costGold, out int costStone); // factions round
+            if (p.Wood < costWood * 1000 || p.Gold < costGold * 1000 || p.Stone < costStone * 1000) return PlacementResult.CannotAfford;
             if (PeoplesSystem.SkipsZone(s, d, def) || StreamElves.IsGrove(d, def)) return PlacementResult.Ok; // peoples round: a slung post is thrown and a Grove grows by itself, so no builder has to reach it
 
             // Walls round: a gate site is open to its own side, so it seals and strands nothing.

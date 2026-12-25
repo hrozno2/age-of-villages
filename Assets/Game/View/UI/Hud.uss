@@ -84,6 +84,7 @@
 
 .icon-food { background-color: #D7B45E; }
 .icon-wood { background-color: #8A5A36; }
+.icon-stone { background-color: #9AA0A6; }
 .icon-gold { background-color: #F4C64E; border-color: var(--brass-light); }
 .icon-people { background-color: #E3D3B0; }
 .icon-enlisted { background-color: var(--team); border-color: var(--team-dark); }
@@ -634,6 +635,7 @@
 
 /* The painted stock icons (Tools/stock-icons.py), the same as the top bar's and the shop's. */
 .cost--wood .cost__coin { background-image: url("project://database/Assets/Game/View/Art/Icons/i-wood.png"); }
+.cost--stone .cost__coin { background-image: url("project://database/Assets/Game/View/Art/Icons/i-stone.png"); }
 .cost--gold .cost__coin { background-image: url("project://database/Assets/Game/View/Art/Icons/i-gold.png"); }
 
 .cost__amount {

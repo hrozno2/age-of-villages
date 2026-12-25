@@ -165,13 +165,17 @@ namespace AgeOfVillages.Sim
         }
 
         /// <summary>What this player pays for the def, in whole wood and gold (the def's own cost without a faction).</summary>
-        public static void BuildingCost(MatchState s, GameDefs d, int player, int def, out int wood, out int gold)
+        public static void BuildingCost(MatchState s, GameDefs d, int player, int def, out int wood, out int gold) { BuildingCost(s, d, player, def, out wood, out gold, out _); }
+
+        /// <summary>The same with its stone, which only the core game asks for.</summary>
+        public static void BuildingCost(MatchState s, GameDefs d, int player, int def, out int wood, out int gold, out int stone)
         {
-            if (Stream.NextIsFree(s, d, player, def) || BuildBoard.Free(s, d, player, def)) { wood = gold = 0; return; } // the core game: the first soldier building; the board's free station
+            if (Stream.NextIsFree(s, d, player, def) || BuildBoard.Free(s, d, player, def)) { wood = gold = stone = 0; return; } // the core game: the first camp and the first soldier building; the board's free station
             var b = d.buildings[def];
             int percent = Percent(s, d, player, def, Cost) + Stream.CopyPercent(s, d, player, def);
             wood = WheelSystem.Cost(s, d, Scale(b.costWood, percent)); // content wave: Gold Rain
             gold = WheelSystem.Cost(s, d, Scale(b.costGold, percent));
+            stone = WheelSystem.Cost(s, d, Scale(b.costStone, percent));
         }
 
         /// <summary>A placed site's head start: a faction that builds faster starts it part done (with that part's health).</summary>
@@ -410,7 +414,7 @@ namespace AgeOfVillages.Sim
             {
                 var f = Def(s, d, p);
                 if (f == null || f.scrapBuildingPercent <= 0 || !NearHall(s, d, p, Centre(d, b), f.scrapRadius)) continue;
-                int gold = (int)((long)(def.costWood + def.costGold) * f.scrapBuildingPercent / 100);
+                int gold = (int)((long)(def.costWood + def.costGold + def.costStone) * f.scrapBuildingPercent / 100);
                 if (gold <= 0) continue;
                 s.Players[p].Gold += gold * 1000;
                 st.Scrap[p] += gold;
@@ -484,6 +488,7 @@ namespace AgeOfVillages.Sim
                 var price = FortSystem.LevelPrice(d, st.WallPaid[p]);
                 s.Players[p].Wood += (int)((long)price.Wood * f.wallRefundPercent * 10);
                 s.Players[p].Gold += (int)((long)price.Gold * f.wallRefundPercent * 10);
+                s.Players[p].Stone += (int)((long)price.Stone * f.wallRefundPercent * 10);
             }
         }
 

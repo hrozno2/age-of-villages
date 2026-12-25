@@ -19,7 +19,7 @@ namespace AgeOfVillages.View
         GameObject points;
         Mesh pointMesh;
         readonly Mesh[] figure = new Mesh[Sides.MaxSeats];
-        Mesh sackMesh, logsMesh, oreMesh;
+        Mesh sackMesh, logsMesh, oreMesh, stoneMesh;
         readonly Dictionary<int, Transform> haulers = new Dictionary<int, Transform>();
         readonly List<int> stale = new List<int>();
         readonly HashSet<int> seen = new HashSet<int>();
@@ -149,6 +149,7 @@ namespace AgeOfVillages.View
             Clear();
             if (sackMesh != null) Destroy(sackMesh);
             if (logsMesh != null) Destroy(logsMesh);
+            if (stoneMesh != null) Destroy(stoneMesh);
             if (oreMesh != null) Destroy(oreMesh);
         }
 
@@ -168,7 +169,7 @@ namespace AgeOfVillages.View
 
         public static Swatch ResourceSwatch(Resource kind)
         {
-            return kind == Resource.Food ? Swatch.Crop : kind == Resource.Wood ? Swatch.PineLight : Swatch.GoldFleck;
+            return kind == Resource.Food ? Swatch.Crop : kind == Resource.Wood ? Swatch.PineLight : kind == Resource.Stone ? Swatch.Stone : Swatch.GoldFleck;
         }
 
         void Rebuild(Match m)
@@ -211,6 +212,8 @@ namespace AgeOfVillages.View
                     kit.Pop();
                 }
             }
+            else if (kind == Resource.Stone)
+                for (int i = 0; i < 3; i++) kit.Blob(new Vector3(i * 0.3f - 0.3f, 0.08f, i % 2 * 0.16f), new Vector3(0.22f, 0.17f, 0.2f), 6, 3, i == 1 ? Swatch.RockDark : Swatch.Stone, 0.2f, seed + i);
             else if (kind == Resource.Gold)
             {
                 kit.Blob(new Vector3(0f, 0.1f, 0f), new Vector3(0.3f, 0.24f, 0.25f), 7, 4, Swatch.Rock, 0.22f, seed);
@@ -263,6 +266,14 @@ namespace AgeOfVillages.View
                 oreMesh = k.ToMesh("Hauler ore");
                 return oreMesh;
             }
+            if (kind == Resource.Stone)
+            {
+                if (stoneMesh != null) return stoneMesh;
+                var k = new MeshKit();
+                k.Block(new Vector3(0f, 0.27f, 0.16f), new Vector3(0.2f, 0.12f, 0.14f), Swatch.Stone, Swatch.Stone);
+                stoneMesh = k.ToMesh("Hauler stone");
+                return stoneMesh;
+            }
             if (sackMesh != null) return sackMesh;
             var kit = new MeshKit();
             kit.Blob(new Vector3(0, 0.36f, -0.12f), new Vector3(0.11f, 0.13f, 0.08f), 6, 3, Swatch.Canvas);
@@ -299,11 +310,11 @@ namespace AgeOfVillages.View
                 float bob = walking ? Mathf.Abs(Mathf.Sin(ViewClock.Time * 11f + h.Id)) * 0.03f : 0f;
                 body.localRotation = down ? Quaternion.Euler(-90f, 0f, 0f) : Quaternion.Euler(walking ? Mathf.Sin(ViewClock.Time * 11f + h.Id) * 4f : 0f, 0f, 0f);
                 body.localPosition = down ? new Vector3(0f, 0.08f, 0f) : new Vector3(0f, bob, 0f);
-                int kind = h.Kind == Resource.Wood ? 1 : h.Kind == Resource.Gold ? 2 : 0;
+                int kind = h.Kind == Resource.Wood ? 1 : h.Kind == Resource.Gold ? 2 : h.Kind == Resource.Stone ? 3 : 0;
                 var errand = GoldRush.ErrandOf(m.State, h.Id); // house rules: a fallen hero's gold on its back
                 bool loaded = h.Carry > 0;
                 if (errand != null && errand.Carry > 0) { loaded = true; kind = 0; }
-                for (int c = 0; c < 3; c++)
+                for (int c = 0; c < 4; c++)
                 {
                     var load = body.GetChild(c).gameObject;
                     bool on = loaded && c == kind;
@@ -328,12 +339,12 @@ namespace AgeOfVillages.View
             body.transform.SetParent(root, false);
             body.AddComponent<MeshFilter>().sharedMesh = Figure(owner > 0 && owner < Sides.MaxSeats ? owner : 0);
             body.AddComponent<MeshRenderer>().sharedMaterial = mat;
-            for (int c = 0; c < 3; c++)
+            for (int c = 0; c < 4; c++)
             {
-                var load = new GameObject(c == 0 ? "Sack" : c == 1 ? "Logs" : "Ore");
+                var load = new GameObject(c == 0 ? "Sack" : c == 1 ? "Logs" : c == 2 ? "Ore" : "Stone");
                 load.transform.SetParent(body.transform, false);
                 load.transform.localPosition = new Vector3(0f, 0.06f, 0f);
-                load.AddComponent<MeshFilter>().sharedMesh = Cargo(c == 0 ? Resource.Food : c == 1 ? Resource.Wood : Resource.Gold);
+                load.AddComponent<MeshFilter>().sharedMesh = Cargo(c == 0 ? Resource.Food : c == 1 ? Resource.Wood : c == 2 ? Resource.Gold : Resource.Stone);
                 load.AddComponent<MeshRenderer>().sharedMaterial = mat;
                 load.SetActive(false);
             }

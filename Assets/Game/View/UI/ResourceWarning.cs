@@ -32,7 +32,7 @@ namespace AgeOfVillages.View
 
         // The last refused purchase.
         string blockedWhat;
-        int blockedWood, blockedFood, blockedGold, blockedTick = int.MinValue;
+        int blockedWood, blockedStone, blockedFood, blockedGold, blockedTick = int.MinValue;
         int idleSince = -1;
 
         /// <summary>Loss-feedback round: the line shows the town starving or a refused purchase (HeroPrompt then waits).</summary>
@@ -46,11 +46,11 @@ namespace AgeOfVillages.View
         public static void Fix() { if (current != null && current.runner != null && current.runner.Match != null) current.OnFix(); }
 
         /// <summary>Something the player tried could not be paid: what it was and its full price.</summary>
-        public static void Report(string what, int wood, int food, int gold)
+        public static void Report(string what, int wood, int food, int gold, int stone = 0)
         {
             var w = current;
             if (w == null || w.runner == null || w.runner.Match == null) return;
-            w.blockedWhat = what; w.blockedWood = wood; w.blockedFood = food; w.blockedGold = gold;
+            w.blockedWhat = what; w.blockedWood = wood; w.blockedStone = stone; w.blockedFood = food; w.blockedGold = gold;
             w.blockedTick = w.runner.Match.State.Tick;
             w.Refresh();
             // An answer to a press: said every time, however lately it was said before.
@@ -117,8 +117,9 @@ namespace AgeOfVillages.View
             int blockedFor = (hr != null && hr.blockedSeconds > 0 ? hr.blockedSeconds : 12) * 10;
             if (msg.Length == 0 && blockedWhat != null && s.Tick - blockedTick <= blockedFor && s.Tick >= blockedTick)
             {
-                int w = blockedWood - p.Wood / 1000, f = blockedFood - p.Food / 1000, g = blockedGold - p.Gold / 1000;
+                int w = blockedWood - p.Wood / 1000, st = blockedStone - p.Stone / 1000, f = blockedFood - p.Food / 1000, g = blockedGold - p.Gold / 1000;
                 if (w > 0) { msg = "Out of wood: " + blockedWhat + " needs " + blockedWood + "."; good = Resource.Wood; shortBy = w; }
+                else if (st > 0) { msg = "Out of stone: " + blockedWhat + " needs " + blockedStone + "."; good = Resource.Stone; shortBy = st; }
                 else if (f > 0) { msg = "Out of food: " + blockedWhat + " needs " + blockedFood + "."; good = Resource.Food; shortBy = f; }
                 else if (g > 0) msg = "Out of gold: " + blockedWhat + " needs " + blockedGold + ".";
                 else blockedWhat = null;
@@ -149,7 +150,7 @@ namespace AgeOfVillages.View
                     fixGood = good;
                     int cap = d.market != null && d.market.bulkLots > 0 ? d.market.bulkLots * 2 : 2;
                     fixLots = Mathf.Clamp((shortBy + lot - 1) / lot, 1, cap);
-                    fixLabel = "Buy " + (good == Resource.Wood ? "wood" : "food") + (fixLots > 1 ? " x" + fixLots : "");
+                    fixLabel = "Buy " + good.ToString().ToLowerInvariant() + (fixLots > 1 ? " x" + fixLots : "");
                 }
                 else if (!MarketSystem.HasMarket(s, d, player))
                 {

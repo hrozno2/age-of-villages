@@ -10,23 +10,23 @@ namespace AgeOfVillages.View
     /// </summary>
     public sealed class ResourceRates
     {
-        static readonly string[] Resources = { "Food", "Wood", "Gold" };
+        static readonly string[] Resources = { "Food", "Wood", "Gold", "Stone" };
 
         readonly Label[] labels;
-        readonly int[] shown = new int[3];
+        readonly int[] shown = new int[4];
         int shownTick = -1;
 
-        public ResourceRates(Label food, Label wood, Label gold)
+        public ResourceRates(Label food, Label wood, Label gold, Label stone)
         {
-            labels = new[] { food, wood, gold };
-            for (int r = 0; r < 3; r++)
+            labels = new[] { food, wood, gold, stone };
+            for (int r = 0; r < 4; r++)
             {
                 labels[r].RemoveFromClassList("hidden");
                 shown[r] = int.MinValue;
             }
         }
 
-        /// <summary>The rate shown for "Food", "Wood" or "Gold", in whole units a minute.</summary>
+        /// <summary>The rate shown for "Food", "Wood", "Gold" or "Stone", in whole units a minute.</summary>
         public int Shown(string resource)
         {
             int r = System.Array.IndexOf(Resources, resource);
@@ -37,7 +37,7 @@ namespace AgeOfVillages.View
         {
             if (m.State.Tick == shownTick) return;
             shownTick = m.State.Tick;
-            for (int r = 0; r < 3; r++)
+            for (int r = 0; r < 4; r++)
             {
                 int rate = (int)(EconomySystem.RatePerMinute(m.State, m.Defs, player, Resources[r]) / 1000);
                 if (rate == shown[r]) continue;

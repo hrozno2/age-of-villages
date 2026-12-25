@@ -7,7 +7,7 @@ namespace AgeOfVillages.Sim
     public class HallTierDef
     {
         public string name;
-        public int costWood, costGold, ticks;
+        public int costWood, costGold, costStone, ticks;
     }
 
     /// <summary>

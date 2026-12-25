@@ -12,15 +12,15 @@ namespace AgeOfVillages.View
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class StorageMarks : IHudPart
     {
-        static readonly Resource[] Kinds = { Resource.Food, Resource.Wood, Resource.Gold };
-        static readonly string[] Words = { "food", "wood", "gold" };
+        static readonly Resource[] Kinds = { Resource.Food, Resource.Wood, Resource.Gold, Resource.Stone };
+        static readonly string[] Words = { "food", "wood", "gold", "stone" };
 
         MatchRunner runner;
-        readonly Label[] values = new Label[3], marks = new Label[3];
-        readonly int[] shown = { -1, -1, -1 };
+        readonly Label[] values = new Label[4], marks = new Label[4];
+        readonly int[] shown = { -1, -1, -1, -1 };
 
         /// <summary>Whether the resource shows full now (for tests).</summary>
-        public static bool[] ShownFull { get; } = new bool[3];
+        public static bool[] ShownFull { get; } = new bool[4];
 
         /// <summary>The part built last (for tests).</summary>
         public static StorageMarks Current { get; private set; }
@@ -29,7 +29,7 @@ namespace AgeOfVillages.View
         {
             runner = matchRunner;
             Current = this;
-            for (int i = 0; i < 3; i++)
+            for (int i = 0; i < 4; i++)
             {
                 var old = root.Q("storage-max-" + Words[i]);
                 if (old != null) old.RemoveFromHierarchy();
@@ -53,7 +53,7 @@ namespace AgeOfVillages.View
             var m = runner != null ? runner.Match : null;
             if (m == null) return;
             int player = runner.HumanPlayer;
-            for (int i = 0; i < 3; i++)
+            for (int i = 0; i < 4; i++)
             {
                 if (marks[i] == null) continue;
                 bool full = EconSystem.Full(m.State, m.Defs, player, Kinds[i]);
@@ -74,7 +74,7 @@ namespace AgeOfVillages.View
             var s = m.State; var d = m.Defs;
             int player = runner.HumanPlayer;
             var p = s.Players[player];
-            int stock = (i == 0 ? p.Food : i == 1 ? p.Wood : p.Gold) / 1000;
+            int stock = (i == 0 ? p.Food : i == 1 ? p.Wood : i == 2 ? p.Gold : p.Stone) / 1000;
             int cap = EconSystem.StorageCap(s, d, player);
             var c = new CardInfo { Title = char.ToUpperInvariant(Words[i][0]) + Words[i].Substring(1) + " " + stock, Icon = "building" };
             if (cap == int.MaxValue) { c.Hint = "Your town's " + Words[i] + " in stock."; return c; }

@@ -128,7 +128,7 @@ namespace AgeOfVillages.Sim
     public class BuildingDef
     {
         public string id, name, category;
-        public int width, height, costWood, costGold, buildTicks, hp, workers, housing;
+        public int width, height, costWood, costGold, costStone, buildTicks, hp, workers, housing;
         public string requiresTerrain, produces;
         public int outputPerMinute, woodBurnPerMinute, powerRadius, growthPoints;
         public string unlocksUnit;

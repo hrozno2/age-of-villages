@@ -64,7 +64,7 @@ namespace AgeOfVillages.Sim
             var tiers = Rules(d).hallTiers;
             if (tiers == null || tier < 1 || tier > tiers.Count) return new TechPrice();
             var t = tiers[tier - 1];
-            return new TechPrice { Wood = t.costWood, Gold = t.costGold, Ticks = t.ticks };
+            return new TechPrice { Wood = t.costWood, Gold = t.costGold, Stone = t.costStone, Ticks = t.ticks };
         }
 
         /// <summary>What raising a building of this def to this level costs: the level's percent of its cost and buildTicks.</summary>
@@ -80,6 +80,7 @@ namespace AgeOfVillages.Sim
             {
                 Wood = (int)((long)def.costWood * cost / 100),
                 Gold = (int)((long)def.costGold * cost / 100),
+                Stone = (int)((long)def.costStone * cost / 100),
                 Ticks = (int)((long)def.buildTicks * ticks / 100),
             };
         }
@@ -157,10 +158,10 @@ namespace AgeOfVillages.Sim
             return PerLevelOutput(s, d, b.Def) * (Level(s, b) - 1);
         }
 
-        /// <summary>Percent one level adds to what a building of this def brings in: levelOutputPercent; the core game's Homestead has its own number.</summary>
+        /// <summary>Percent one level adds to what a building of this def brings in: levelOutputPercent.</summary>
         internal static int PerLevelOutput(MatchState s, GameDefs d, int def)
         {
-            return Stream.On(s) && Gathering.CampResource(d, def) == Resource.Food ? d.houseRules.stream.homesteadLevelPercent : Rules(d).levelOutputPercent;
+            return Rules(d).levelOutputPercent;
         }
 
         /// <summary>
@@ -366,7 +367,7 @@ namespace AgeOfVillages.Sim
         {
             if (intoDef < 0 || intoDef >= d.buildings.Count) return new TechPrice();
             var def = d.buildings[intoDef];
-            return new TechPrice { Wood = def.costWood, Gold = def.costGold, Ticks = def.buildTicks };
+            return new TechPrice { Wood = def.costWood, Gold = def.costGold, Stone = def.costStone, Ticks = def.buildTicks };
         }
 
         /// <summary>Fills `into` with the defs that are upgrades of this def, in defs order.</summary>
@@ -419,7 +420,7 @@ namespace AgeOfVillages.Sim
 
         static bool Affords(PlayerState p, TechPrice price)
         {
-            return p.Wood >= price.Wood * 1000 && p.Gold >= price.Gold * 1000;
+            return p.Wood >= price.Wood * 1000 && p.Gold >= price.Gold * 1000 && p.Stone >= price.Stone * 1000;
         }
 
         // value x (100 + percent) / 100, never below 0.

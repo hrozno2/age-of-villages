@@ -76,6 +76,8 @@ namespace AgeOfVillages.Sim
         public int[] WallWait = new int[2];
         /// <summary>Per player: the id of its free soldier building; 0 while it has none.</summary>
         public int[] FreeBuilding = new int[2];
+        /// <summary>Per player: the id of its free first camp; 0 while it has none.</summary>
+        public int[] FreeCamp = new int[2];
         /// <summary>Per hero: ticks until its second ability and its next charge (see StreamHeroes); the charges down.</summary>
         public int[] AreaWait = new int[0], TrapWait = new int[0];
         public List<HeroTrap> Traps = new List<HeroTrap>();
@@ -341,7 +343,7 @@ namespace AgeOfVillages.Sim
                 if (t == null) errors.Add("houseRules.stream is missing");
                 else if (t.buildings == null || t.buildings.Count == 0) errors.Add("houseRules.stream.buildings must not be empty"); // some are added only when a match starts (wells, camps)
                 else if (t.everyTicks < 1 || t.hawkApart < 1 || t.perBuilding < 1 || t.rewardPercent < 0 || t.allTicks < 1 || t.allWaitTicks < t.allTicks || t.noonTicks < 1 || t.spotReach < 1 || (d.lane != null && d.lane.sundownTicks > 0 && t.noonTicks >= d.lane.sundownTicks)) errors.Add("houseRules.stream: everyTicks, hawkApart, perBuilding, spotReach and allTicks must be at least 1, allWaitTicks no less than allTicks, rewardPercent not negative, noonTicks before sundown");
-                if (t != null) { Stream.ValidateSquads(d, errors); BuildBoard.Validate(d, errors); StreamStats.Validate(d, errors); StreamItems.Validate(d, errors); StreamOrcs.Validate(d, errors); StreamElves.Validate(d, errors); StreamDeep.Validate(d, errors); StreamNeighbours.Validate(d, errors); } // the build board, the stats, the items and the peoples
+                if (t != null) { Stream.ValidateSquads(d, errors); BuildBoard.Validate(d, errors); StreamStats.Validate(d, errors); StreamItems.Validate(d, errors); StreamOrcs.Validate(d, errors); StreamElves.Validate(d, errors); StreamDeep.Validate(d, errors); StreamNeighbours.Validate(d, errors); StreamStone.Validate(d, errors); } // the build board, the stats, the items and the peoples
             }
             var c = r.eclipse;
             if ((seen & (int)HouseRule.Eclipse) != 0)

@@ -61,7 +61,7 @@ namespace AgeOfVillages.View
                     if (n > 0)
                     {
                         var p = FortSystem.LevelPrice(d, n);
-                        card.Wood = p.Wood; card.Gold = p.Gold; card.Ticks = d.fort.wallLevels[n - 1].ticks;
+                        card.Wood = p.Wood; card.Stone = p.Stone; card.Gold = p.Gold; card.Ticks = d.fort.wallLevels[n - 1].ticks;
                         if (d.fort.wallLevels[n - 1].hallTier > 1) card.Needs.Add("Needs " + TownTech.TierName(d, d.fort.wallLevels[n - 1].hallTier));
                     }
                     card.Blocked = Reason(c, WallCheck(c), FortSystem.LevelPrice(d, Mathf.Max(1, n)), Mathf.Max(1, n));
@@ -98,7 +98,7 @@ namespace AgeOfVillages.View
                 Card = () =>
                 {
                     var p = FortSystem.RepairPrice(c.S, d, c.Player);
-                    var card = new CardInfo { Title = "Repair the Town Wall", Icon = "repair", Wood = p.Wood, Gold = p.Gold };
+                    var card = new CardInfo { Title = "Repair the Town Wall", Icon = "repair", Wood = p.Wood, Stone = p.Stone, Gold = p.Gold };
                     card.Effects.Add("Heals every section and rebuilds the fallen ones");
                     card.Effects.Add("Costs " + d.fort.repairPercent + "% of what is missing");
                     card.Blocked = Reason(c, FortSystem.CheckRepair(c.S, d, c.Player), p, 1);
@@ -145,7 +145,7 @@ namespace AgeOfVillages.View
                 Run = () => c.Send(new FortifyBuilding { Player = c.Player, BuildingId = c.B.Id }),
                 Card = () =>
                 {
-                    var card = new CardInfo { Title = "Fortify", Icon = "fortify", Wood = price.Wood, Gold = price.Gold };
+                    var card = new CardInfo { Title = "Fortify", Icon = "fortify", Wood = price.Wood, Stone = price.Stone, Gold = price.Gold };
                     card.Effects.Add("+" + d.fort.fortifyHpPercent + "% health for this building");
                     card.Effects.Add("A guard post beside it that shoots raiders");
                     card.Blocked = Reason(c, FortSystem.CheckFortify(c.S, d, c.Player, c.B.Id), price, 1);
@@ -163,9 +163,7 @@ namespace AgeOfVillages.View
                 case FortResult.CannotAfford:
                 {
                     var p = c.S.Players[c.Player];
-                    int w = price.Wood - p.Wood / 1000, g = price.Gold - p.Gold / 1000;
-                    if (w > 0 && g > 0) return "Needs " + w + " more wood and " + g + " more gold";
-                    return w > 0 ? "Needs " + w + " more wood" : "Needs " + g + " more gold";
+                    return GameCards.Short(p, price.Wood, price.Gold, price.Stone);
                 }
                 case FortResult.NeedsTier: return "Needs " + TownTech.TierName(c.D, c.D.fort.wallLevels[Mathf.Clamp(level, 1, c.D.fort.wallLevels.Count) - 1].hallTier);
                 case FortResult.Busy: return "The wall is being built";

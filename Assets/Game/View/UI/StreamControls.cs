@@ -174,10 +174,10 @@ namespace AgeOfVillages.View
             groupLaneRow.style.display = soldiers.Count > 0 ? DisplayStyle.Flex : DisplayStyle.None;
             ShowLanes(groupLanes, StreamOrders.SharedLane(s, soldiers), lanes, soldiers.Count > 0, "the selected soldier buildings");
             var list = StreamOrders.LevelUp(s, d, me, ids);
-            int wood = 0, gold = 0;
-            foreach (var c in list) { var p = StreamOrders.LevelPrice(s, d, me, ((BuyLevel)c).BuildingId); wood += p.Wood; gold += p.Gold; }
+            int wood = 0, stone = 0, gold = 0;
+            foreach (var c in list) { var p = StreamOrders.LevelPrice(s, d, me, ((BuyLevel)c).BuildingId); wood += p.Wood; stone += p.Stone; gold += p.Gold; }
             levelText.text = list.Count == 0 ? "Level up all" : "Level up " + list.Count + " of " + ids.Count;
-            levelPrice.Set(wood, gold);
+            levelPrice.Set(wood, gold, 0, stone);
             levelPrice.style.display = list.Count > 0 ? DisplayStyle.Flex : DisplayStyle.None;
             SetOn(levelAll, list.Count > 0 && !placement.InputBlocked);
             levelAll.tooltip = "Starts the next level of as many of them as your wood and gold pay for, cheapest first";

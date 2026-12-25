@@ -38,8 +38,8 @@ namespace AgeOfVillages.Sim
             foreach (var u in s.Units) if (u.Owner == player && !u.IsHero && u.Hp > 0) alive++;
 
             if (posts == 0) return Place(s, d, player, "sheriff", (s.HouseRules.FreeBuilding[player] == 0 ? "Your first soldier building is free. " : "") + "A Sheriff's Office sends defenders.");
-            foreach (var id in new[] { "homestead", "lumbercamp", "mine" })
-                if (!Has(s, d, player, id)) return Place(s, d, player, id, id == "homestead" ? "No food yet: people only come when they can eat." : id == "lumbercamp" ? "No wood yet: everything you build needs it." : "No gold yet: soldiers' buildings and gear need it.");
+            foreach (var id in new[] { "homestead", "lumbercamp", "mine", "quarry" })
+                if (DefIndex.Building(d, id) >= 0 && !Has(s, d, player, id)) return Place(s, d, player, id, (Stream.NextIsFree(s, d, player, DefIndex.Building(d, id)) ? "Your first camp is free. " : "") + (id == "homestead" ? "No food yet: people only come when they can eat." : id == "lumbercamp" ? "No wood yet: everything you build needs it." : id == "mine" ? "No gold yet: soldiers' buildings and gear need it." : "No stone yet: most buildings need it."));
             int opens = ShopSystem.OpensAt(s, d, player);
             if (p.Population >= p.PopulationCap - 2 && (EconomySystem.FreeWorkers(s, d, player) == 0 || opens > p.PopulationCap) && !Building(s, player, d, "house"))
                 return Place(s, d, player, "house", (p.Population < p.PopulationCap ? "Little" : "No") + " room for more people: " + p.Population + " of " + p.PopulationCap + "." + (opens > 0 ? " The Hero Shop opens at " + opens + "." : ""));
@@ -84,14 +84,29 @@ namespace AgeOfVillages.Sim
             var price = BountyBoard.Price(s, player, TownTech.TierPrice(d, tier + 1));
             string text = waits ? "Your Town Hall is in line: the Hero Shop starts nothing by itself until it is paid."
                 : "Your Town Hall can grow to " + TownTech.TierName(d, tier + 1) + ": more ground, higher levels and one more choice.";
-            return Save(s, d, player, new NextStep { Kind = StepKind.Hall, Subject = tier + 1, Button = can == TechResult.Ok ? "Grow" : waits ? "Take out" : "Put in line", Text = text }, price.Wood, price.Gold);
+            return Save(s, d, player, new NextStep { Kind = StepKind.Hall, Subject = tier + 1, Button = can == TechResult.Ok ? "Grow" : waits ? "Take out" : "Put in line", Text = text }, price.Wood, price.Gold, price.Stone);
         }
 
         // A soldier building that sends nothing. None when nothing has to be pressed: the town staffs itself.
         static NextStep Unstaffed(MatchState s, GameDefs d, int player, Building b)
         {
-            if (b == null || !b.HandSet || EconomySystem.FreeWorkers(s, d, player) == 0) return default(NextStep);
-            return new NextStep { Kind = StepKind.Staff, Subject = b.Id, Text = d.buildings[b.Def].name + ": you sent its workers away, so it does nothing.", Button = "Send one" };
+            if (b == null) return default(NextStep);
+            string name = d.buildings[b.Def].name;
+            if (d.buildings[b.Def].requiresPower && !b.Powered)
+            {
+                int gen = DefIndex.Building(d, "generator");
+                if (Building(s, player, d, "generator")) return default(NextStep); // one is going up
+                if (PowerSystem.Why(s, d, b) != PowerSystem.Lack.GeneratorIdle)
+                    return Place(s, d, player, "generator", name + " has no power, so it sends nothing: a Generator within " + d.buildings[gen].powerRadius + " tiles runs it.");
+                int keep = d.houseRules.stream.generatorKeepsWood;
+                if (s.Players[player].Wood <= keep * 1000 && !Building(s, player, d, "lumbercamp"))
+                    return Place(s, d, player, "lumbercamp", "Your Generator stopped: it leaves you your last " + keep + " wood. Another Lumber Camp feeds it.");
+                b = s.Buildings.Find(g => g.Owner == player && g.Complete && d.buildings[g.Def].powerRadius > 0 && g.HandSet);
+                if (b == null) return default(NextStep);
+                name = d.buildings[b.Def].name;
+            }
+            if (!b.HandSet || EconomySystem.FreeWorkers(s, d, player) == 0) return default(NextStep);
+            return new NextStep { Kind = StepKind.Staff, Subject = b.Id, Text = name + ": you sent its workers away, so it does nothing.", Button = "Send one" };
         }
 
         static int SoldierBuilding(GameDefs d, string unit)
@@ -116,21 +131,25 @@ namespace AgeOfVillages.Sim
         static NextStep Place(MatchState s, GameDefs d, int player, string id, string text)
         {
             int def = DefIndex.Building(d, id);
-            FactionSystem.BuildingCost(s, d, player, def, out int wood, out int gold);
+            FactionSystem.BuildingCost(s, d, player, def, out int wood, out int gold, out int stone);
             string name = d.buildings[def].name;
-            return Save(s, d, player, new NextStep { Kind = StepKind.Build, Subject = def, Text = text, Button = name }, wood, gold, name + ": ");
+            return Save(s, d, player, new NextStep { Kind = StepKind.Build, Subject = def, Text = text, Button = name }, wood, gold, stone, name + ": ");
         }
 
-        // The step as it is when the town can pay; else what is still to go. Only wood short under a full store of gold: buy it.
-        static NextStep Save(MatchState s, GameDefs d, int player, NextStep step, int wood, int gold, string what = "")
+        // The step as it is when the town can pay; else what is still to go. Only wood or stone short under a full store of gold: buy it.
+        static NextStep Save(MatchState s, GameDefs d, int player, NextStep step, int wood, int gold, int stone, string what = "")
         {
             var p = s.Players[player];
-            wood -= p.Wood / 1000; gold -= p.Gold / 1000;
-            if (wood <= 0 && gold <= 0) return step;
+            wood -= p.Wood / 1000; gold -= p.Gold / 1000; stone -= p.Stone / 1000;
+            var lacks = new System.Collections.Generic.List<string>();
+            if (wood > 0) lacks.Add(wood + " wood");
+            if (stone > 0) lacks.Add(stone + " stone");
+            if (gold > 0) lacks.Add(gold + " gold");
+            if (lacks.Count == 0) return step;
             step.Saving = true;
-            step.Text += " " + what + (wood > 0 ? wood + " wood" : "") + (wood > 0 && gold > 0 ? " and " : "") + (gold > 0 ? gold + " gold" : "") + " to go.";
+            step.Text += " " + what + string.Join(" and ", lacks) + " to go.";
             var market = MarketSystem.FirstMarket(s, d, player);
-            if (gold > 0 || !EconSystem.Full(s, d, player, Resource.Gold) || market == null || MarketSystem.Check(s, d, player, market.Id, Resource.Gold, Resource.Wood) != TradeResult.Ok) return step;
+            if (gold > 0 || wood <= 0 || stone > 0 || !EconSystem.Full(s, d, player, Resource.Gold) || market == null || MarketSystem.Check(s, d, player, market.Id, Resource.Gold, Resource.Wood) != TradeResult.Ok) return step;
             int lot = MarketSystem.Lot(s, d);
             return new NextStep { Kind = StepKind.Buy, Subject = (wood + lot - 1) / lot, Button = "Buy wood", Text = step.Text + " Your gold is full: buy wood." };
         }

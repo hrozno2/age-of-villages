@@ -197,11 +197,12 @@ namespace AgeOfVillages.Sim
             if (Placement.Validate(s, Defs, player, defIndex, origin) != PlacementResult.Ok) return;
             var def = Defs.buildings[defIndex];
             var p = s.Players[player];
-            FactionSystem.BuildingCost(s, Defs, player, defIndex, out int costWood, out int costGold); // factions round
+            FactionSystem.BuildingCost(s, Defs, player, defIndex, out int costWood, out int costGold, out int costStone); // factions round
             p.Wood -= costWood * 1000;
             p.Gold -= costGold * 1000;
+            p.Stone -= costStone * 1000;
 
-            var b = new Building { Id = s.NextEntityId++, Owner = player, Def = defIndex, Origin = origin, Hp = 1, PaidWood = costWood, PaidGold = costGold };
+            var b = new Building { Id = s.NextEntityId++, Owner = player, Def = defIndex, Origin = origin, Hp = 1, PaidWood = costWood, PaidGold = costGold, PaidStone = costStone };
             Stream.Placed(s, Defs, b); // the soldier stream: its trail, and the free first one
             FactionSystem.Placed(s, Defs, b); // factions round: a head start for a faster builder
             bool finished = PeoplesSystem.Placed(s, Defs, b) || StreamElves.IsGrove(Defs, defIndex); // peoples round: a Depot is counted; a slung post lands ready-built; the core game's Grove grows by itself
@@ -216,7 +217,8 @@ namespace AgeOfVillages.Sim
             Stream.Extend(defs, setup); // the core game's own soldiers and buildings, before anything counts them
             Walls.AddPieces(defs, setup.Map);
             var r = defs.rules;
-            var map = Land.Own(setup.Map, defs); // land round: its own tiles, as trees fall
+            bool core = (HouseRules.Read(defs, setup.HouseRules) & HouseRule.Stream) != 0;
+            var map = StreamStone.WithRocks(Land.Own(setup.Map, defs), defs, core); // land round: its own tiles, as trees fall
             int teamSize = Teams.Clamp(setup.TeamSize);
             int PlayerCount = map.TownHalls.Length; // a seat per town hall on the map
             var roster = new HeroState[PlayerCount * teamSize];
@@ -260,6 +262,7 @@ namespace AgeOfVillages.Sim
                     Food = r.startFood * 1000,
                     Wood = r.startWood * 1000,
                     Gold = r.startGold * 1000,
+                    Stone = StreamStone.Start(defs, core) * 1000,
                     Population = r.startPopulation,
                     PopulationCap = hall.housing,
                     TargetId = s.Points.Length,
@@ -349,7 +352,6 @@ namespace AgeOfVillages.Sim
             TownPlan.Init(s, defs); // loop-town
             EconSystem.Init(s, defs); // economy catch-up round
             MatchStats.Init(s, defs); // loss-feedback round
-            bool core = (HouseRules.Read(defs, setup.HouseRules) & HouseRule.Stream) != 0;
             if (!core) CampaignMatchHook.Init(s, defs, setup); // campaign-sim
             FactionSystem.Init(s, defs, setup); // factions round
             RaceSystem.Init(s, defs, setup); // races round
@@ -430,6 +432,7 @@ namespace AgeOfVillages.Sim
                 h.Add(p.GrowthProgress); h.Add(p.StarveProgress); h.Add(p.FoodRemainder);
                 h.Add(p.TargetId);
                 h.Add(p.MarketWood); h.Add(p.MarketFood);
+                if (Stream.On(s)) { h.Add(p.Stone); h.Add(p.MarketStone); }
                 h.Add(p.BoardSlots.Length);
                 for (int i = 0; i < p.BoardSlots.Length; i++)
                 {

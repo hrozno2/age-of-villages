@@ -22,7 +22,7 @@ namespace AgeOfVillages.Sim
         /// <summary>The tick each teardown ends on.</summary>
         public List<int> Ends = new List<int>();
         /// <summary>What each pays back when it ends, in milli-units.</summary>
-        public List<int> Wood = new List<int>(), Gold = new List<int>();
+        public List<int> Wood = new List<int>(), Gold = new List<int>(), Stone = new List<int>();
     }
 
     public enum DemolishResult : byte { Ok, NotFound, NotYours, Fixed, Finished, NotFinished, TearingDown }
@@ -121,24 +121,25 @@ namespace AgeOfVillages.Sim
             return 100 - (int)((long)(100 - min) * work / span);
         }
 
-        /// <summary>Wood and gold (whole units) cancelling the building gives back.</summary>
-        public static void CancelRefund(MatchState s, GameDefs d, Building b, out int wood, out int gold)
+        /// <summary>Wood, gold and stone (whole units) cancelling the building gives back.</summary>
+        public static void CancelRefund(MatchState s, GameDefs d, Building b, out int wood, out int gold, out int stone)
         {
-            Refund(s, d, b, CancelPercent(s, d, b), out wood, out gold);
+            Refund(s, d, b, CancelPercent(s, d, b), out wood, out gold, out stone);
         }
 
-        /// <summary>Wood and gold (whole units) tearing the building down gives back.</summary>
-        public static void DemolishRefund(MatchState s, GameDefs d, Building b, out int wood, out int gold)
+        /// <summary>Wood, gold and stone (whole units) tearing the building down gives back.</summary>
+        public static void DemolishRefund(MatchState s, GameDefs d, Building b, out int wood, out int gold, out int stone)
         {
-            Refund(s, d, b, Math.Max(0, Math.Min(100, Rules(d).demolishRefundPercent)), out wood, out gold);
+            Refund(s, d, b, Math.Max(0, Math.Min(100, Rules(d).demolishRefundPercent)), out wood, out gold, out stone);
         }
 
-        static void Refund(MatchState s, GameDefs d, Building b, int percent, out int wood, out int gold)
+        static void Refund(MatchState s, GameDefs d, Building b, int percent, out int wood, out int gold, out int stone)
         {
             int costWood = b.PaidWood, costGold = b.PaidGold; // what was paid: the next copy costs more than this one did
             if (!Stream.On(s)) FactionSystem.BuildingCost(s, d, b.Owner, b.Def, out costWood, out costGold);
             wood = (int)((long)Math.Max(0, costWood) * percent / 100);
             gold = (int)((long)Math.Max(0, costGold) * percent / 100);
+            stone = (int)((long)Math.Max(0, b.PaidStone) * percent / 100);
         }
 
         /// <summary>Applies the two commands; false for any other.</summary>
@@ -177,11 +178,16 @@ namespace AgeOfVillages.Sim
         {
             if (CheckCancel(s, d, player, buildingId) != DemolishResult.Ok) return;
             var b = Find(s, buildingId);
-            CancelRefund(s, d, b, out int wood, out int gold);
+            CancelRefund(s, d, b, out int wood, out int gold, out int stone);
             var p = s.Players[player];
             p.Wood += wood * 1000;
             p.Gold += gold * 1000;
-            if (Stream.On(s) && s.HouseRules.FreeBuilding[player] == b.Id) s.HouseRules.FreeBuilding[player] = 0; // the next one is free again
+            p.Stone += stone * 1000;
+            if (Stream.On(s)) // the next one is free again
+            {
+                if (s.HouseRules.FreeBuilding[player] == b.Id) s.HouseRules.FreeBuilding[player] = 0;
+                if (s.HouseRules.FreeCamp[player] == b.Id) s.HouseRules.FreeCamp[player] = 0;
+            }
             Remove(s, d, b);
         }
 
@@ -189,7 +195,7 @@ namespace AgeOfVillages.Sim
         {
             if (CheckDemolish(s, d, player, buildingId) != DemolishResult.Ok) return;
             var b = Find(s, buildingId);
-            DemolishRefund(s, d, b, out int wood, out int gold);
+            DemolishRefund(s, d, b, out int wood, out int gold, out int stone);
             // The workers go home at once and the building no longer fills itself.
             b.Assigned = 0;
             b.Workers = 0;
@@ -209,6 +215,7 @@ namespace AgeOfVillages.Sim
                 var p = s.Players[player];
                 p.Wood += price.Wood * 1000;
                 p.Gold += price.Gold * 1000;
+                p.Stone += price.Stone * 1000;
                 e.Job = TechJob.None; e.JobWhat = 0; e.JobTicks = 0; e.JobTotal = 0;
             }
             var st = s.Demolish;
@@ -216,6 +223,7 @@ namespace AgeOfVillages.Sim
             st.Ends.Add(s.Tick + TeardownTicks(d));
             st.Wood.Add(wood * 1000);
             st.Gold.Add(gold * 1000);
+            st.Stone.Add(stone * 1000);
         }
 
         /// <summary>Ends the teardowns whose time is up; one whose building fell first is dropped unpaid.</summary>
@@ -238,9 +246,11 @@ namespace AgeOfVillages.Sim
                     var p = s.Players[b.Owner];
                     p.Wood += st.Wood[i];
                     p.Gold += st.Gold[i];
+                    if (i < st.Stone.Count) p.Stone += st.Stone[i]; // an older save has none
                     Remove(s, d, b);
                 }
                 st.Ids.RemoveAt(i); st.Ends.RemoveAt(i); st.Wood.RemoveAt(i); st.Gold.RemoveAt(i);
+                if (i < st.Stone.Count) st.Stone.RemoveAt(i);
             }
         }
 
@@ -264,6 +274,7 @@ namespace AgeOfVillages.Sim
             if (st == null || st.Ids.Count == 0) return; // matches without a teardown keep their checksum
             h.Add(st.Ids.Count);
             for (int i = 0; i < st.Ids.Count; i++) { h.Add(st.Ids[i]); h.Add(st.Ends[i]); h.Add(st.Wood[i]); h.Add(st.Gold[i]); }
+            if (Stream.On(s)) foreach (int stone in st.Stone) h.Add(stone);
         }
     }
 }

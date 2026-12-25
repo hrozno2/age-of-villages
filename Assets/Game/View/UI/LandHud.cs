@@ -122,7 +122,7 @@ namespace AgeOfVillages.View
             if (at2 < 0 || at2 >= HandGather.TreeBase || s.Map.ResourcePoints[at2].Kind == Resource.Wood) { Hide(); return; }
             var p = s.Map.ResourcePoints[at2];
             Show(s.Land.PointLeft[at2] <= 0 ? Spent(p.Kind, p.Tier == 0)
-                : Stream.On(s) ? (p.Kind == Resource.Gold ? "Gold vein: never runs out" : "Field: never runs out")
+                : Stream.On(s) ? (p.Kind == Resource.Gold ? "Gold vein: never runs out" : p.Kind == Resource.Stone ? "Rock: put a Quarry on it. It never runs out" : "Field: never runs out")
                 : (p.Kind == Resource.Gold ? "Gold vein: " : "Field: ") + s.Land.PointLeft[at2] / 1000 + " of " + s.Land.PointFull[at2] / 1000 + " left",
                 Land.PointPercent(s, d, at2) / 100f, p.Kind, placement.Pointer);
             view.Highlight(p.Pos, -1, at2);
@@ -151,7 +151,7 @@ namespace AgeOfVillages.View
 
         // ---------------- Words ----------------
 
-        static string Word(Resource kind) { return kind == Resource.Wood ? "wood" : kind == Resource.Gold ? "gold" : "food"; }
+        static string Word(Resource kind) { return kind == Resource.Wood ? "wood" : kind == Resource.Gold ? "gold" : kind == Resource.Stone ? "stone" : "food"; }
 
         static string Spent(Resource kind, bool home)
         {

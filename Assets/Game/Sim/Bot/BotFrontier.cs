@@ -81,9 +81,9 @@ namespace AgeOfVillages.Sim
         bool Wants(MatchState s, GameDefs d, int def, int count)
         {
             if (def < 0 || !MaySite(s, def) || FrontierSystem.Count(s, player, def, false) >= count) return false;
-            FactionSystem.BuildingCost(s, d, player, def, out int wood, out int gold);
+            FactionSystem.BuildingCost(s, d, player, def, out int wood, out int gold, out int stone);
             var p = s.Players[player];
-            return p.Wood >= wood * 1000L && p.Gold >= gold * 2000L;
+            return p.Wood >= wood * 1000L && p.Stone >= stone * 1000L && p.Gold >= gold * 2000L;
         }
 
         // The Switch House: the first free spot beside one of the town's rail beds, walking out from the hall.

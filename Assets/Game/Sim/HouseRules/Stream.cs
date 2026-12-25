@@ -9,6 +9,8 @@ namespace AgeOfVillages.Sim
     {
         /// <summary>Ticks between two soldiers of one building, and how many soldiers a town may have alive for each of its soldier buildings.</summary>
         public int everyTicks, perBuilding;
+        /// <summary>A Generator stops burning when the town is down to this much wood, so it can always build its way out.</summary>
+        public int generatorKeepsWood;
         /// <summary>The fives a side may play with; the seed picks one for each side (see TeamComps.DrawSquad).</summary>
         public List<StreamSquad> squads;
         /// <summary>The fighting stats: Armor, Magic Resist, mana and the rest (see StreamStats).</summary>
@@ -91,8 +93,10 @@ namespace AgeOfVillages.Sim
         public List<NeighbourPair> neighbours;
         /// <summary>What towers do here, in place of their defs' numbers.</summary>
         public List<StreamNumber> numbers;
-        /// <summary>Percent more a camp's hauler brings home than it takes from the ground, as levels add it; and what each level of a Homestead above its first adds, in place of tech.levelOutputPercent.</summary>
-        public int campPercent, homesteadLevelPercent;
+        /// <summary>Percent more a camp's hauler brings home than it takes from the ground, as levels and mills add it.</summary>
+        public int campPercent;
+        /// <summary>Stone, the Quarry, the camps' helpers and all prices (see StreamStone).</summary>
+        public StoneRules stone;
         /// <summary>Glacians, Ancient Elves and Hag Covens (see StreamDeep).</summary>
         public DeepRules deep;
     }
@@ -177,6 +181,7 @@ namespace AgeOfVillages.Sim
             StreamSpoils.Extend(d);
             StreamPlaces.Extend(d);
             StreamItems.Extend(d);
+            StreamStone.Extend(d, setup.Map); // the prices of all of them
             StreamNeighbours.Extend(d); // last: it changes the buildings the others added
         }
 
@@ -192,7 +197,7 @@ namespace AgeOfVillages.Sim
             st.WallWait = new int[n];
             st.Squad = new int[n]; st.SquadAsked = new int[n];
             for (int p = 0; p < n; p++) st.Squad[p] = st.SquadAsked[p] = -1;
-            st.AllLane = new int[n]; st.AllTicks = new int[n]; st.AllWait = new int[n]; st.FreeBuilding = new int[n];
+            st.AllLane = new int[n]; st.AllTicks = new int[n]; st.AllWait = new int[n]; st.FreeBuilding = new int[n]; st.FreeCamp = new int[n];
             BuildBoard.Init(s);
             StreamStats.Init(s, d);
             StreamRaces.Init(s);
@@ -259,12 +264,13 @@ namespace AgeOfVillages.Sim
 
         /// <summary>
         /// The first worker of every place nobody has set by hand, before anything else is staffed: first the food, wood and
-        /// gold places, so a town full of soldier buildings never starves or runs dry; then
+        /// gold places, so a town full of soldier buildings never starves or runs dry; then the Generators, so an electric building does not wait for one; then
         /// the soldier buildings. From the free people or, with none left, from the workplace that has the most.
         /// </summary>
         internal static void Staff(MatchState s, GameDefs d, int[] assigned, int[] available)
         {
             foreach (var b in s.Buildings) if (Gathers(d, b.Def)) FirstWorker(s, d, b, assigned, available);
+            foreach (var b in s.Buildings) if (d.buildings[b.Def].powerRadius > 0) FirstWorker(s, d, b, assigned, available);
             foreach (var post in s.HouseRules.Posts)
             {
                 var b = TownTech.Find(s, post.Building);
@@ -277,7 +283,7 @@ namespace AgeOfVillages.Sim
         static void FirstWorker(MatchState s, GameDefs d, Building b, int[] assigned, int[] available)
         {
             var def = d.buildings[b.Def];
-            if (!b.Complete || b.HandSet || b.Assigned > 0 || def.workers < 1 || b.Owner < 0 || b.Owner >= s.Players.Length) return;
+            if (!b.Complete || b.HandSet || b.Assigned > 0 || def.workers < 1 || b.Owner < 0 || b.Owner >= s.Players.Length || (def.requiresPower && !b.Powered)) return;
             if (available[b.Owner] <= assigned[b.Owner])
             {
                 int least = Gathers(d, b.Def) ? 0 : 1; // a gathering place may take the only worker of another
@@ -322,10 +328,12 @@ namespace AgeOfVillages.Sim
             return On(s) && ((Counted(d, def) && Copies(s, player, def) >= d.houseRules.stream.kindCap) || StreamPlaces.AtCap(s, d, player, def) || (StreamElves.IsGrove(d, def) && StreamElves.Count(s, d, player) >= StreamElves.Most(s, d, player)));
         }
 
-        /// <summary>Whether the player's next soldier building costs nothing.</summary>
+        /// <summary>Whether this building costs the player nothing now: the first soldier building, and the first camp (food, wood, gold or stone).</summary>
         public static bool NextIsFree(MatchState s, GameDefs d, int player, int def)
         {
-            return On(s) && Trains(d, def) && s.HouseRules.FreeBuilding[player] == 0;
+            if (!On(s)) return false;
+            if (Trains(d, def)) return s.HouseRules.FreeBuilding[player] == 0;
+            return Gathering.IsCamp(d, def) && s.HouseRules.FreeCamp[player] == 0 && !s.Buildings.Exists(b => b.Owner == player && Gathering.IsCamp(d, b.Def)); // an older save may have camps already
         }
 
         /// <summary>A building was placed: a soldier building gets its trail, the middle one first, then the others in turn.</summary>
@@ -333,6 +341,7 @@ namespace AgeOfVillages.Sim
         {
             if (!On(s)) return;
             if (StreamElves.IsGrove(d, b.Def)) s.HouseRules.GrovesPlanted[b.Owner]++;
+            if (Gathering.IsCamp(d, b.Def) && s.HouseRules.FreeCamp[b.Owner] == 0) s.HouseRules.FreeCamp[b.Owner] = b.Id;
             if (!Trains(d, b.Def)) return;
             if (s.HouseRules.FreeBuilding[b.Owner] == 0) s.HouseRules.FreeBuilding[b.Owner] = b.Id;
             int before = 0;
@@ -459,10 +468,11 @@ namespace AgeOfVillages.Sim
             return more <= 0;
         }
 
-        /// <summary>Whether the building sends soldiers now: finished and staffed.</summary>
+        /// <summary>Whether the building sends soldiers now: finished, staffed, and powered if it needs that.</summary>
         public static bool Works(GameDefs d, Building b)
         {
-            return b.Complete && b.Hp > 0 && (d.buildings[b.Def].workers == 0 || b.Workers > 0);
+            var def = d.buildings[b.Def];
+            return b.Complete && b.Hp > 0 && (def.workers == 0 || b.Workers > 0) && (!def.requiresPower || b.Powered);
         }
 
         // Ticks between two of the building's soldiers.
@@ -623,8 +633,8 @@ namespace AgeOfVillages.Sim
                 {
                     if (!Counted(d, def) || !hasSite(def) || !Offered(s, d, def, player) || AtCap(s, d, player, def) || BuildBoard.HallTierFor(s, d, player, def) > TownTech.HallTier(s, player)) continue;
                     if (pass == 0 && Copies(s, player, def) > 0) continue; // first the kinds it lacks
-                    FactionSystem.BuildingCost(s, d, player, def, out int wood, out int gold);
-                    if (wood + gold < bestCost) { best = def; bestCost = wood + gold; }
+                    FactionSystem.BuildingCost(s, d, player, def, out int wood, out int gold, out int stone);
+                    if (wood + gold + stone < bestCost) { best = def; bestCost = wood + gold + stone; }
                 }
                 if (best >= 0) return best;
             }
@@ -689,10 +699,10 @@ namespace AgeOfVillages.Sim
             StreamNeighbours.Checksum(s, ref h);
             StreamDeep.Checksum(s, ref h);
             foreach (int w in st.WallWait) h.Add(w);
-            foreach (var b in s.Buildings) { h.Add(b.PaidWood); h.Add(b.PaidGold); }
+            foreach (var b in s.Buildings) { h.Add(b.PaidWood); h.Add(b.PaidGold); h.Add(b.PaidStone); }
             h.Add(st.Posts.Count);
             foreach (var p in st.Posts) { h.Add(p.Building); h.Add(p.Lane); h.Add(p.Wait); h.Add(p.Turn); }
-            for (int p = 0; p < st.AllLane.Length; p++) { h.Add(st.AllLane[p]); h.Add(st.AllTicks[p]); h.Add(st.AllWait[p]); h.Add(st.FreeBuilding[p]); }
+            for (int p = 0; p < st.AllLane.Length; p++) { h.Add(st.AllLane[p]); h.Add(st.AllTicks[p]); h.Add(st.AllWait[p]); h.Add(st.FreeBuilding[p]); h.Add(st.FreeCamp[p]); }
         }
     }
 }

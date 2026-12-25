@@ -39,6 +39,7 @@
 
 #resource-bar .icon-food { background-image: url("project://database/Assets/Game/View/Art/Icons/i-food.png"); -unity-background-image-tint-color: #FFFFFF; }
 #resource-bar .icon-wood { background-image: url("project://database/Assets/Game/View/Art/Icons/i-wood.png"); -unity-background-image-tint-color: #FFFFFF; }
+#resource-bar .icon-stone { background-image: url("project://database/Assets/Game/View/Art/Icons/i-stone.png"); -unity-background-image-tint-color: #FFFFFF; }
 #resource-bar .icon-gold { background-image: url("project://database/Assets/Game/View/Art/Icons/i-gold.png"); -unity-background-image-tint-color: #FFFFFF; }
 #resource-bar .icon-people { background-image: url("project://database/Assets/Game/View/Art/Icons/i-people.png"); -unity-background-image-tint-color: #FFFFFF; }
 #resource-bar .icon-enlisted { background-image: url("project://database/Assets/Game/View/Art/Icons/i-enlisted.png"); -unity-background-image-tint-color: var(--ally-light); }

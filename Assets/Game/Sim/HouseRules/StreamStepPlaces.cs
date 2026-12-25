@@ -11,9 +11,9 @@ namespace AgeOfVillages.Sim
             var r = d.houseRules.stream.places;
             int def = r == null ? -1 : DefIndex.Building(d, r.station);
             if (def < 0 || TownTech.HallTier(s, player) < 3 || Has(s, d, player, r.station) || !Stream.Offered(s, d, def, player)) return default(NextStep);
-            FactionSystem.BuildingCost(s, d, player, def, out int wood, out int gold);
+            FactionSystem.BuildingCost(s, d, player, def, out int wood, out int gold, out int stone);
             var p = s.Players[player];
-            if (p.Wood / 1000 < wood || p.Gold / 1000 < gold + StationSpareGold) return default(NextStep);
+            if (p.Wood / 1000 < wood || p.Stone / 1000 < stone || p.Gold / 1000 < gold + StationSpareGold) return default(NextStep);
             return Place(s, d, player, r.station, "Spare gold: a Railroad Station sends trains of soldiers to the front.");
         }
     }

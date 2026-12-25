@@ -41,6 +41,7 @@ namespace AgeOfVillages.Sim
             var p = s.Players[b.Owner];
             p.Wood -= price.Wood * 1000;
             p.Gold -= price.Gold * 1000;
+            p.Stone -= price.Stone * 1000;
             var e = EntryFor(s, b.Id);
             e.Job = job;
             e.JobWhat = what;
