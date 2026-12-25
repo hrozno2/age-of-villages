@@ -26,7 +26,8 @@ namespace AgeOfVillages.View
         static int shownVsync = -1, shownTarget = -1;
 
         /// <summary>A measuring run in the background (<see cref="PerfLog"/>): never wait for the display, which shows a
-        /// covered window no frames, so that the game would stand still.</summary>
+        /// covered window no frames, so that the game would stand still. The same while another program is in front, or
+        /// friends would wait for this machine.</summary>
         internal static bool Unseen;
 
         /// <summary>
@@ -40,7 +41,7 @@ namespace AgeOfVillages.View
             // while vsync is on: so in the editor the cap alone is used.
             // Relaxed on a faster display: vsync off and a plain 60 cap. Waiting for every second refresh (vSyncCount 2)
             // fell to 20 to 30 fps on a 120 Hz Mac when a paused frame ran a little long (20 Dec 2026, perf runs).
-            int vsync = Application.isEditor || Unseen ? 0 : relaxed && hz >= 2 * Cap ? 0 : 1;
+            int vsync = Application.isEditor || Unseen || GameWindow.Away ? 0 : relaxed && hz >= 2 * Cap ? 0 : 1;
             // Never capped below the display while playing: 60 is the floor the game must hold, not its ceiling.
             int target = relaxed ? Cap : Mathf.Max(Cap, hz);
             if (vsync == shownVsync && target == shownTarget && QualitySettings.vSyncCount == vsync && Application.targetFrameRate == target) return;

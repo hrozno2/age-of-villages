@@ -42,7 +42,7 @@ namespace AgeOfVillages.View
         HeroPortrait portrait;
         Label roleLabel, damageLabel, rangeLabel, deathsLabel, nextLabel, abilityName, abilityState;
         Label signatureLabel; // hero paths round
-        Label abilityCost;
+        Label abilityCost, doingLabel;
         int shownWait = -1;
         string shownSignature = "";
         VisualElement hpTicks, abilityIcon;
@@ -142,11 +142,14 @@ namespace AgeOfVillages.View
             portrait = new HeroPortrait(true, "portrait--panel");
             portraitMount.Add(portrait.Root);
             // The core game: nobody orders a hero, and the card says so first.
-            foreach (var n in new[] { "hero-how", "hero-items-caption" }) { var old = panel.Q(n); if (old != null) old.RemoveFromHierarchy(); }
+            doingLabel = null;
+            foreach (var n in new[] { "hero-how", "hero-doing", "hero-items-caption" }) { var old = panel.Q(n); if (old != null) old.RemoveFromHierarchy(); }
             if (CoreScreen.On(runner))
             {
                 var top = panel.Q(className: "hero-panel__top");
                 top.parent.Insert(top.parent.IndexOf(top), HudArt.Text("Fights without your orders. Help with gear, and with soldiers on the same trail.", "hero-panel__how", null, "hero-how"));
+                doingLabel = HudArt.Text("", "hero-panel__now", null, "hero-doing");
+                top.parent.Insert(top.parent.IndexOf(top) + 1, doingLabel);
                 var lowerRow = panel.Q(className: "hero-panel__lower");
                 lowerRow.parent.Insert(lowerRow.parent.IndexOf(lowerRow), HudArt.Text("Items", "hero-panel__how", null, "hero-items-caption"));
             }
@@ -400,8 +403,6 @@ namespace AgeOfVillages.View
                 shownAbilityClass = HudArt.Ability(d, h.Def);
                 abilityIcon.AddToClassList(shownAbilityClass);
                 abilityName.text = ab != null ? ab.name : "";
-                var area = AgeOfVillages.Sim.Stream.On(s) ? StreamHeroes.AreaOf(d, h.Def) : null; // the core game: both abilities by name
-                if (area != null) abilityName.text = (ab != null ? ab.name + " · " : "") + area.name;
                 shownAbilityDef = h.Def;
                 shownWait = -1;
             }
@@ -409,6 +410,7 @@ namespace AgeOfVillages.View
             {
                 ShowSignature(s, d, h); // both follow the sim: once a tick, not every frame
                 nextWanted = ShopSystem.NextWanted(s, d, h, false);
+                if (doingLabel != null) PanelKit.Set(doingLabel, HeroDoing.Line(s, d, h));
                 shownSignatureTick = s.Tick; shownSignatureHero = h.Index;
             }
             if (ab != null && plan != null)
@@ -421,8 +423,8 @@ namespace AgeOfVillages.View
                     var st = CoreStats.Hero(d, h.Def);
                     var kind = StreamStats.Kind(st != null ? st.ability : null);
                     var area = StreamHeroes.AreaOf(d, h.Def);
-                    abilityCost.text = (area != null ? "First: " : "") + (st != null ? st.abilityMana + " mana  ·  " : "") + HudArt.Seconds(full) + " s  ·  " + (ab.damage > 0 ? kind + " damage" : "Healing")
-                        + (area != null && st != null ? "\nSecond: " + st.areaMana + " mana  ·  " + HudArt.Seconds(area.cooldownTicks) + " s" : "");
+                    abilityCost.text = (st != null ? st.abilityMana + " mana  ·  " : "") + HudArt.Seconds(full) + " s  ·  " + (ab.damage > 0 ? kind + " damage" : "Healing")
+                        + (area != null && st != null ? "\n" + area.name + ": " + st.areaMana + " mana  ·  " + HudArt.Seconds(area.cooldownTicks) + " s" : ""); // the second ability, by name
                     abilityCost.style.color = CoreStats.Colour(kind);
                     shownWait = full;
                 }

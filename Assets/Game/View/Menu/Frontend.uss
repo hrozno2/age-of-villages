@@ -151,6 +151,14 @@
 .fe .fe-map-big { padding: 3px; background-color: #120A05; border-width: 1px; border-color: var(--w-edge); border-bottom-color: var(--w-line); border-radius: 3px; }
 .fe .fe-map-big__pic { flex-grow: 1; -unity-background-scale-mode: scale-to-fit; }
 .fe .fe-map-big.sk-map__frame { width: 290px; height: 290px; flex-shrink: 0; margin: 0 20px 0 0; }
+/* What stands on a map's picture (MapPicture): the towers, the two towns with their names. */
+.fe .fe-mark { position: absolute; translate: -50% 50%; width: 20px; height: 20px; align-items: center; justify-content: center; border-width: 1px; border-color: #120A05; border-radius: 50%; }
+.fe .fe-mark--us { background-color: var(--ally); }
+.fe .fe-mark--them { background-color: var(--enemy); }
+.fe .fe-mark--town { width: 30px; height: 30px; border-width: 2px; padding: 3px; }
+.fe .fe-mark__icon { width: 86%; height: 86%; -unity-background-image-tint-color: var(--w-text); }
+.fe .fe-mark__name { position: absolute; top: 24px; width: 38px; padding: 0; margin: 0; background-color: #120A05; border-radius: 3px; font-size: 13px; -unity-font-style: bold; -unity-text-align: middle-center; color: var(--w-text); }
+.fe .fe-mark--them .fe-mark__name { top: auto; bottom: 24px; width: 46px; }
 .fe .sk-map__words { flex-basis: 0; flex-grow: 1; flex-shrink: 1; min-width: 0; }
 .fe .fe-map-title { font-size: 24px; -unity-font-style: bold; color: var(--w-text); white-space: normal; padding: 0; margin: 0 0 8px 0; }
 .fe .sk-map .fe-chips { margin: 8px 0 0 0; }
