@@ -168,7 +168,7 @@ namespace AgeOfVillages.View.Tests
             // Levels, trails and upgrades are the town board's (owner, 24 Dec): the card keeps what the building does.
             foreach (var gone in new[] { "send-lane-0", "send-all", "buy-level", "buy-town-wall" }) Assert.IsNull(hud.Root.Q<Button>(gone), gone);
             StringAssert.Contains(BuildBoard.About(runner.Match.Defs, runner.Match.Defs.buildings[home.Def].id).does, hud.Root.Q("info-card").Query<Label>().ToList().Select(l => l.text).Aggregate((x, y) => x + "\n" + y));
-            // The build board took the soldiers' stat research (owner, 24 Dec): only the University has upgrades now.
+            // The build board took the soldiers' stat research (owner, 24 Dec): only the town board has upgrades now.
             Assert.IsFalse(hud.Root.Query<Button>().ToList().Any(x => x.name.StartsWith("upgrade-") && HudOverlapTest.Shown(x)), "no stat research on a soldier building");
             Assert.IsFalse(hud.Root.Query(className: "action-group__caption").ToList().Any(x => x is Label l && l.text == "Upgrades" && HudOverlapTest.Shown(x)), "and no empty Upgrades row");
             yield return Shot(hudDoc, "core-card", 1366, 768, true);

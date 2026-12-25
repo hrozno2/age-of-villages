@@ -14,9 +14,13 @@ namespace AgeOfVillages.View
         static readonly string[] words =
         {
             "TOWN HALL", "SALOON", "SHERIFF", "SMITHY", "BANK",
-            "STABLE", "DOCTOR", "TRADE", "FREIGHT", "BATHS",
+            "STABLE", "DOCTOR", "HERO SHOP", "FREIGHT", "BATHS",
             "DEPOT", "POWER", "TELEGRAPH", "MILL", "STAGE",
+            "LIVERY", "STATION",
         };
+
+        // The atlas cells they are painted in, five words each.
+        static readonly Swatch[] cells = { Swatch.SignA, Swatch.SignB, Swatch.SignC, Swatch.SignD };
 
         // Strokes as x0 y0 x1 y1, one digit each, from the lower left of the letter.
         static string Strokes(char c)
@@ -41,6 +45,7 @@ namespace AgeOfVillages.View
                 case 'R': return "0006 0636 3645 4544 4433 3303 2340";
                 case 'S': return "4536 3616 1605 0504 0413 1333 3342 4241 4130 3010 1001";
                 case 'T': return "2026 0646";
+                case 'V': return "0620 4620";
                 case 'W': return "0610 1024 2430 3046";
                 case 'Y': return "0623 2346 2320";
                 default: return "";
@@ -53,8 +58,11 @@ namespace AgeOfVillages.View
             int i = Mathf.Max(0, System.Array.IndexOf(words, word));
             v0 = (i % Rows) / (float)Rows;
             v1 = v0 + 1f / Rows;
-            return (Swatch)((int)Swatch.SignA + i / Rows);
+            return cells[i / Rows];
         }
+
+        /// <summary>Which sign cell a swatch is, from 0.</summary>
+        public static int CellOf(Swatch s) { return System.Array.IndexOf(cells, s); }
 
         /// <summary>One point of a sign cell (u and v 0 to 1 across the cell's used part): dark old board, pale paint.</summary>
         public static Color Pixel(int cell, float u, float v)
