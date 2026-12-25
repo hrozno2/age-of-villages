@@ -125,8 +125,8 @@ The rest of this section describes the Full game.
 
 A match takes 22 to 28 minutes and ends when a Town Hall falls.
 
-**High noon** comes at minute 20: towers lose their protection and soldiers hit harder, step by step. **Sundown** at minute 40 ends a match
-nobody has won, on the health of towers and halls. **In**
+**High noon** comes at minute 20: towers lose their protection and soldiers hit harder, step by step. There is no time limit: a match ends when a Town Hall falls
+(owner, 25 December 2026). **In**
 
 Nobody can starve to a dead end: hunger stops at the last three people, and the builder can gather by hand. **In**
 

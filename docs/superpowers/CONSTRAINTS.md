@@ -1,3 +1,9 @@
+## Core rules of the game (owner, 25 Dec 2026; above all others)
+
+- Never invent a mechanic. No new rule, limit, bonus, event or automatic effect goes into the game before the owner has heard the idea and said yes. Ideas are always asked first, in plain words.
+- An existing mechanic the owner may not know about is told to them as soon as it is found, not quietly kept or changed.
+- A match has no time limit: it ends when a Town Hall falls. If matches drag, tell the owner instead of adding a fix.
+
 Global constraints that bind every task (verbatim from the plan):
 - The simulation assembly `AgeOfVillages.Sim` has `"noEngineReferences": true`. Nothing under `Assets/Game/Sim/` may use `UnityEngine` or `UnityEditor`.
 - Simulation state uses `int`/`long` only. No `float`, `double`, `System.Random`, `DateTime`, `Dictionary` iteration, or LINQ ordering inside `Assets/Game/Sim/`. Randomness goes through `SimRandom`.

@@ -96,6 +96,9 @@ namespace AgeOfVillages.Sim
             return LaneRoutes.Active(s) && !TrainingSystem.On(s); // a tutorial mission has no sundown
         }
 
+        /// <summary>Only the old game ends by the clock; the core game has no time limit.</summary>
+        public static bool SundownApplies(MatchState s) { return EndingRulesApply(s) && !Stream.On(s); }
+
         /// <summary>The tick High noon begins: earlier in the core game, whose even streams would hold each other for ever.</summary>
         public static int HighNoonStart(MatchState s, GameDefs d) { return Stream.On(s) ? d.houseRules.stream.noonTicks : d.lane.highNoonStartTicks; }
 

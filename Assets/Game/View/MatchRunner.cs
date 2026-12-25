@@ -247,7 +247,7 @@ namespace AgeOfVillages.View
             UseSession(session, matchLog, file);
         }
 
-        // The testing map: the enemy's player is silent, its heroes never come and the match has no end by the clock. All else is a
+        // The testing map: the enemy's player is silent, its heroes never come. All else is a
         // skirmish's, unless the helpers are on: then building takes a second and everything is open.
         static void EmptyEnemy(MatchSession session)
         {
@@ -257,7 +257,6 @@ namespace AgeOfVillages.View
             foreach (var h in s.Heroes) if (h.Owner != me) { h.Mode = HeroMode.Dead; h.UnitId = 0; h.RespawnTicks = 0; }
             s.Units.RemoveAll(u => u.Owner == 1 - me);
             var d = session.Match.Defs;
-            d.lane.sundownTicks = int.MaxValue / 2;
             if (!SkirmishSetup.Last.Helpers) return;
             foreach (var b in d.buildings) if (b.buildTicks > 10) b.buildTicks = Math.Max(10, b.buildTicks / 15); // a building takes a second
             d.rules.builderSpeed *= 4;

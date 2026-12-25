@@ -13,6 +13,14 @@ namespace AgeOfVillages.Sim.Tests
 
         static void Run(Match m, int ticks) { for (int i = 0; i < ticks; i++) m.Tick(); }
 
+        [Test] public void AMatchHasNoTimeLimit()
+        {
+            var m = New();
+            m.Defs.lane.sundownTicks = 100;
+            Run(m, 150);
+            Assert.AreEqual(Winner.None, m.State.Winner);
+        }
+
         static void Rich(Match m) { foreach (var p in m.State.Players) { p.Wood = p.Stone = p.Gold = p.Food = 5000000; } }
 
         // Places the building at the first tile round the hall that takes it, and finishes and staffs it.

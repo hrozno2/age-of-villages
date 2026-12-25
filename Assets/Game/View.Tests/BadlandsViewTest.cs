@@ -9,7 +9,7 @@ using Terrain = AgeOfVillages.Sim.Terrain;
 
 namespace AgeOfVillages.View.Tests
 {
-    // The Badlands map on screen: its size, lanes, minimap, the ending clock and the Sundown end screen.
+    // The Badlands map on screen: its size, lanes, minimap, the ending clock, and no end by the clock.
     public class BadlandsViewTest
     {
         [UnitySetUp]
@@ -128,20 +128,13 @@ namespace AgeOfVillages.View.Tests
         }
 
         [UnityTest]
-        public IEnumerator SundownEndsTheMatchWithItsOwnWords()
+        public IEnumerator TheCoreGameHasNoTimeLimit()
         {
             yield return LoadBadlands();
             var runner = Object.FindAnyObjectByType<MatchRunner>();
-            var root = Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
             runner.Match.Defs.lane.sundownTicks = runner.Match.State.Tick + 3;
-            float giveUp = Time.realtimeSinceStartup + 10f;
-            while (runner.Match.State.Winner == Winner.None && Time.realtimeSinceStartup < giveUp) yield return null;
-            Assert.AreNotEqual(Winner.None, runner.Match.State.Winner);
-            yield return null; yield return null;
-            var title = root.Q<Label>("end-title").text;
-            Assert.IsTrue(title == "Draw" || title == "Victory" || title == "Defeat", title);
-            StringAssert.StartsWith("Sundown: ", root.Q<Label>("end-subtitle").text);
-            yield return SimWait.Ticks(runner);
+            yield return SimWait.Ticks(runner, 10);
+            Assert.AreEqual(Winner.None, runner.Match.State.Winner);
             LogAssert.NoUnexpectedReceived();
         }
     }

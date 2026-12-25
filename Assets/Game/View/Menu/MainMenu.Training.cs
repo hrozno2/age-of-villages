@@ -65,7 +65,7 @@ namespace AgeOfVillages.View
             TestMatch.Load(defs);
             var card = OpenCenter("fe-sheet fe-campaign campaign-pick", "menu-testing-card");
             FrontendArt.Trim(card);
-            Head(card, "Testing map", "A skirmish by the same rules, but the enemy does nothing and there is no time limit.");
+            Head(card, "Testing map", "A skirmish by the same rules, but the enemy does nothing.");
             MenuUi.Text("Your people", "fe-key-label", card);
             var people = MenuUi.Box("fe-rivals sk-rivals", card, "testing-people");
             foreach (var r in defs.races.races) people.Add(PeopleChip("testing-race-" + r.id, r, r.id == TestMatch.Race, () => { TestMatch.PickRace(defs, r.id); ShowTesting(); }));

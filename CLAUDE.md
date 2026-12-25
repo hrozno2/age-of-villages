@@ -2,6 +2,11 @@
 
 Western RTS/MOBA. Unity 6000.7.0f1, URP, UI Toolkit, Input System, Force Text serialization. Desktop only.
 
+## Core rules (owner, 25 Dec 2026; they win over everything else here)
+- Never invent a mechanic. No new rule, limit, bonus, event or automatic effect goes into the game before the owner has heard the idea and said yes. Ideas are always asked first, in plain words.
+- An existing mechanic the owner may not know about is told to them as soon as it is found, not quietly kept or changed.
+- A match has no time limit: it ends when a Town Hall falls. If matches drag, tell the owner instead of adding a fix.
+
 ## Where things are
 - `Assets/Game/Sim`: the rules. Plain C#, integers only, deterministic, 10 ticks a second, no Unity types.
 - `Assets/Game/View`: draws and takes input. Never changes the match except through commands.

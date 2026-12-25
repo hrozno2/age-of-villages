@@ -72,7 +72,7 @@
     {
       "layout": "Badlands",
       "description": "Three trails cross the badlands between two towns. Five heroes a side, camps in the scrub and a great monster in the hills.",
-      "objective": "Push a trail past its towers and burn the rival Town Hall. If neither falls by sundown, the side with more left standing wins."
+      "objective": "Push a trail past its towers and burn the rival Town Hall."
     },
     {
       "layout": "ThreeLanes",

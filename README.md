@@ -32,7 +32,7 @@ When 0.5.0 is out, your game fetches it by itself.*
 | 5:00 | A winged monster rises, the Tombstone Flyer. Whoever brings it down gets its feather, for the strongest brew in the shop. |
 | 8:00 | High Noon. From here on soldiers grow stronger and walls weaker, so nobody can sit behind a gate forever. |
 | 15:00 | The Red Ghost rides, as soon as the Flyer is out of its way: a giant red camel with a dead rider tied to its back. Left alone, it charges the town that is ahead. Whoever beats it can make the Ghost's Saddle, the only one in the match. |
-| 40:00 | Sundown. If both halls still stand, the side whose trail towers and Town Hall have more health left wins. |
+| The end | There is no time limit. The match is over when a Town Hall falls. |
 
 ![The match screen](docs/screenshots/match.jpg)
 
