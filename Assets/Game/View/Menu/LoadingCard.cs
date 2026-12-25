@@ -12,7 +12,8 @@ namespace AgeOfVillages.View
     /// continued it says so and offers the main menu or the fresh match behind it, instead of dropping the player into a
     /// match they did not ask for. A replay (an old-format save, or a save whose snapshot could not be read) also shows
     /// the card when started in the match (F9, the pause menu's Load); Esc calls it off: back to the menu when the menu
-    /// asked for the load, else back to the match shown before. Adds itself to the HUD.
+    /// asked for the load, else back to the match shown before. The card also says when an error stopped the match
+    /// (<see cref="MatchRunner.Broken"/>). Adds itself to the HUD.
     /// </summary>
     [DefaultExecutionOrder(130)]
     public sealed class LoadingCard : MonoBehaviour
@@ -21,7 +22,7 @@ namespace AgeOfVillages.View
         VisualElement screen, fill;
         Label line, title;
         VisualElement buttons;
-        bool watching, failed, inMatch;
+        bool watching, failed, inMatch, broken;
         string lastNotice = "";
 
         /// <summary>Whether the card is up (loading or showing why the load failed).</summary>
@@ -96,8 +97,27 @@ namespace AgeOfVillages.View
         {
             failed = false;
             watching = false;
-            if (screen != null) screen.AddToClassList("hidden");
+            if (screen != null) screen.RemoveFromHierarchy();
+            screen = null; // the next card is built anew
             if (runner != null) runner.Paused = false;
+        }
+
+        // An error stopped the match for good: the last save, or a new match when none can go on, and the main menu.
+        void SayBroken()
+        {
+            if (screen != null) screen.RemoveFromHierarchy();
+            Build();
+            if (screen == null) return;
+            string slot = runner.Lan ? null : MatchLaunch.Newest(out _);
+            if (slot != null && SaveSlots.Read(slot, out _).Winner != Winner.None) slot = null; // that match is over
+            title.text = "Something went wrong in this match";
+            line.text = slot != null ? "Your last save is safe." : "It cannot go on.";
+            fill.parent.AddToClassList("hidden");
+            buttons.Q("loading-play").RemoveFromHierarchy();
+            if (slot != null) buttons.Add(MenuUi.Button("loading-last", "Load your last save", () => MatchLaunch.StartLoad(slot), true));
+            else buttons.Add(MenuUi.Button("loading-again", "Play again", () => { runner.Restart(); Dismiss(); }, true));
+            buttons.RemoveFromClassList("hidden");
+            broken = true;
         }
 
         /// <summary>The card's line while a save replays.</summary>
@@ -106,6 +126,8 @@ namespace AgeOfVillages.View
         void Update()
         {
             if (runner == null) return;
+            if (runner.Broken) { if (!broken) SayBroken(); return; }
+            broken = false;
             // A replay started in the match (F9 or the pause menu's Load) shows the card too, so it can be called off.
             if (!watching && runner.IsReplaying) { watching = true; inMatch = true; failed = false; }
             if (!watching) return;
