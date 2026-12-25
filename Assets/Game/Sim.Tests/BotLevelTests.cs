@@ -47,7 +47,7 @@ namespace AgeOfVillages.Sim.Tests
                 Assert.GreaterOrEqual(has, 3, "the Town came at tick " + town);
             }
             Assert.Greater(town, 0, "the Town came");
-            Assert.GreaterOrEqual(has, 5, "it goes on building, later");
+            Assert.GreaterOrEqual(has, 4, "it goes on building, later"); // five before towns needed stone
         }
 
         [Test]

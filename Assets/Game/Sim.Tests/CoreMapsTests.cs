@@ -70,8 +70,8 @@ namespace AgeOfVillages.Sim.Tests
             var marched = new bool[2, lanes];
             var hit = new bool[lanes];
             var hitBy = new bool[2];
-            // Fifteen minutes: with the build board a town has fewer soldier kinds before Town, and one trail can stand still longer (24 Dec).
-            for (int i = 0; i < 9000 && st.Winner == Winner.None; i++)
+            // Up to twenty-five minutes: towns grow more slowly since they need stone, and one trail can stand still longer (25 Dec).
+            for (int i = 0; i < 15000 && (i < 9000 || hit.Contains(false) || hitBy.Contains(false)) && st.Winner == Winner.None; i++)
             {
                 s.Step();
                 if (i % 50 != 0) continue;
@@ -90,7 +90,7 @@ namespace AgeOfVillages.Sim.Tests
             for (int p = 0; p < 2; p++) for (int l = 0; l < lanes; l++) if (!marched[p, l]) missing.Add("side " + p + " sent nobody down trail " + l);
             for (int l = 0; l < lanes; l++) if (!hit[l]) missing.Add("no tower on trail " + l + " was hit");
             for (int p = 0; p < 2; p++) if (!hitBy[p]) missing.Add("side " + p + " never hit a tower");
-            Assert.IsEmpty(missing, layout + " in fifteen minutes of the core game");
+            Assert.IsEmpty(missing, layout + " in twenty-five minutes of the core game");
         }
     }
 }

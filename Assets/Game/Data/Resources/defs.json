@@ -2950,7 +2950,7 @@
          "a": ["lumbercamp"], "b": ["timbermill"], "effect": "mill", "prop": "planks", "worth": 50},
         {"id": "orecrusher", "name": "Ore Crusher", "text": "The Stamp Mill works for this one Mine: much more gold, and more with each level.",
          "a": ["mine"], "b": ["oremill"], "effect": "mill", "prop": "ore", "worth": 50},
-        {"id": "cutstone", "name": "Cut Stone", "text": "The Stonecutter works for this one Quarry: much more stone, and more with each Stonecutter level.",
+        {"id": "cutstone", "name": "Cut Stone", "text": "The Stonecutter works for this one Quarry: much more stone, and more with each level.",
          "a": ["quarry"], "b": ["stonecutter"], "effect": "mill", "prop": "blocks", "worth": 50},
         {"id": "stormtower", "name": "Storm Tower", "text": "The tower's shots leap to every enemy around the one it hits.",
          "a": ["watchtower", "gatlingtower", "sharpshootertower"], "b": ["generator"], "effect": "towerSplash", "prop": "coil", "worth": 50}

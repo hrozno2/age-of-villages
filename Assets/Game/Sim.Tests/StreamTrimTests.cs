@@ -53,11 +53,11 @@ namespace AgeOfVillages.Sim.Tests
         // ---- Power ----
 
         [Test]
-        public void OnlyTheElectricBuildingNeedsAGeneratorInTheCoreGame()
+        public void OnlyTheElectricBuildingsNeedAGeneratorInTheCoreGame()
         {
             var m = New();
             Rich(m);
-            CollectionAssert.AreEqual(new[] { "teslaworkshop" }, m.Defs.buildings.Where(b => b.requiresPower).Select(b => b.id).ToArray());
+            CollectionAssert.AreEquivalent(new[] { "teslaworkshop", "skydock" }, m.Defs.buildings.Where(b => b.requiresPower).Select(b => b.id).ToArray());
             var tesla = Put(m, 0, "teslaworkshop");
             Run(m, 600);
             Assert.IsFalse(Stream.Works(m.Defs, tesla));

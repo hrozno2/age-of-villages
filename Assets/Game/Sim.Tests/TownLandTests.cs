@@ -74,7 +74,7 @@ namespace AgeOfVillages.Sim.Tests
                             if (!zone && level > 0) no++;
                             if (!zone || !Buildable(s, t)) continue;
                             var r = Placement.Validate(s, m.Defs, player, tower, t);
-                            if (r == PlacementResult.Ok) continue;
+                            if (r == PlacementResult.Ok || r == PlacementResult.RockKept) continue; // the rock is the Quarry's
                             denied++;
                             why.TryGetValue(r, out int n);
                             why[r] = n + 1;
