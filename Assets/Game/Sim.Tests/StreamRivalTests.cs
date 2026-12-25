@@ -144,13 +144,5 @@ namespace AgeOfVillages.Sim.Tests
             }
             Assert.AreEqual(2, TownTech.Level(m.State, smithy));
         }
-
-        [Test]
-        public void ItsOrderNamesEveryBuildingOfTheCoreGameButTheCamps()
-        {
-            var d = TestWorld.LoadDefs();
-            var r = d.houseRules.stream;
-            CollectionAssert.AreEquivalent(new[] { "homestead", "lumbercamp", "mine" }, r.buildings.Except(r.botOrder), "camps go where people are free; the others would never stand in a computer's town");
-        }
     }
 }

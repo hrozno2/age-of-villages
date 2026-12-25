@@ -390,7 +390,7 @@ namespace AgeOfVillages.Sim
         }
 
         /// <summary>The building with this id, or null.</summary>
-        internal static Building Find(MatchState s, int buildingId)
+        public static Building Find(MatchState s, int buildingId)
         {
             for (int i = 0; i < s.Buildings.Count; i++)
                 if (s.Buildings[i].Id == buildingId) return s.Buildings[i];

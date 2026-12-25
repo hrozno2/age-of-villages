@@ -645,6 +645,7 @@ namespace AgeOfVillages.Sim
             if (!On(s)) return;
             BuildBoard.Bot(s, d, player, output); // the build board: a build at once, the rest as it opens
             StreamRaces.Bot(s, d, player, output);
+            if (BotLevelDef.Buys(top, 2)) BotTowers.Think(s, d, player, output);
             StreamSpoils.Bot(s, d, player, output);
             StreamUpgrades.Bot(s, d, player, top, output);
             StreamSquadPath.Bot(s, d, player, output);

@@ -157,10 +157,6 @@ namespace AgeOfVillages.Sim.Tests
         {
             var env = BalanceHarness.FromEnv();
             var text = new System.Text.StringBuilder();
-            // The new tests with their messages, for a log that hides them.
-            foreach (var test in typeof(StreamRivalTests).GetMethods().Where(x => x.IsDefined(typeof(TestAttribute), false)))
-                try { using (new NUnit.Framework.Internal.TestExecutionContext.IsolatedContext()) test.Invoke(new StreamRivalTests(), null); text.Append("PASS ").Append(test.Name).Append('\n'); }
-                catch (System.Reflection.TargetInvocationException e) { text.Append("FAIL ").Append(test.Name).Append(": ").Append(e.InnerException.GetType().Name).Append(' ').Append(e.InnerException.Message.Replace("\n", " / ")).Append('\n').Append(string.Join("\n", e.InnerException.StackTrace.Split('\n').Where(l => l.Contains("StreamRivalTests")).Take(2))).Append('\n'); }
             foreach (var order in (Environment.GetEnvironmentVariable("BAL_ORDERS") ?? "").Split('|'))
             for (int seed = env.From; seed < env.From + env.Seeds; seed++)
             {

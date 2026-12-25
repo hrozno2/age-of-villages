@@ -325,7 +325,7 @@ namespace AgeOfVillages.Sim
         void ResolveFocus(MatchState s, GameDefs d)
         {
             focusResolved = true;
-            if (Stream.On(s)) { order = d.houseRules.stream.botOrder.ToArray(); return; }
+            if (Stream.On(s)) { order = d.houseRules.stream.botOrder.FindAll(id => !Gathering.IsCamp(d, DefIndex.Building(d, id))).ToArray(); return; } // camps come from BotGathering, where people are free
             string id = Focus;
             if (id == null)
             {
