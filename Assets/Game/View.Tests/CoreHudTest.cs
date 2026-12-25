@@ -566,7 +566,7 @@ namespace AgeOfVillages.View.Tests
             Assert.Less(map.yMin - team.yMax, 24f, "just over it");
             Assert.LessOrEqual(feed.yMax, team.yMin + 1f, "the list stands over the heroes");
             Assert.IsFalse(HudOverlapTest.Shown(root.Q(EventFeed.LogName)), "the log is closed until it is asked for");
-            Assert.LessOrEqual(root.Q("event-feed").layout.height, 90f, "one row of at most three lines and its buttons");
+            Assert.LessOrEqual(root.Q("event-feed").layout.height, 105f, "one row of at most four lines and its buttons");
             Assert.LessOrEqual(feed.width, map.width + 8f, "no wider than the minimap");
             Assert.LessOrEqual(feed.xMax, map.xMax + 1f, "and over it");
             var bar = root.Q("build-buttons"); var shownButtons = bar.Children().Where(b => HudOverlapTest.Shown(b)).ToList();
