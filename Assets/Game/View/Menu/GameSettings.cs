@@ -22,6 +22,11 @@ namespace AgeOfVillages.View
 
         public static bool Muted { get { return PlayerPrefs.GetInt(MatchAudio.MutedKey, 0) != 0; } }
 
+        /// <summary>The sound goes on while another program is in front. Off unless switched on.</summary>
+        public const string SoundAwayKey = "audio.away";
+        public static bool SoundAway { get { return PlayerPrefs.GetInt(SoundAwayKey, 0) != 0; } }
+        public static void SetSoundAway(bool on) { PlayerPrefs.SetInt(SoundAwayKey, on ? 1 : 0); }
+
         public static bool EdgePan { get { return PlayerPrefs.GetInt(EdgePanKey, 1) != 0; } }
         /// <summary>W, A, S and D move the view in every match; the dynamite, W otherwise, is on X then.</summary>
         public static bool Wasd { get { return PlayerPrefs.GetInt(WasdKey, 0) != 0; } }
@@ -39,7 +44,9 @@ namespace AgeOfVillages.View
         public static void SetForemanMerges(bool on) { PlayerPrefs.SetInt(ForemanMergeKey, on ? 1 : 0); }
         public static void SetForemanHelpers(bool on) { PlayerPrefs.SetInt(ForemanHelpersKey, on ? 1 : 0); }
 
-        public static bool Fullscreen { get { return PlayerPrefs.GetInt(FullscreenKey, Screen.fullScreen ? 1 : 0) != 0; } }
+        /// <summary>As the window is now: the system's own keys and the mouse change it too. The editor has no window of the
+        /// game's, so there the last choice is shown.</summary>
+        public static bool Fullscreen { get { return Application.isEditor ? PlayerPrefs.GetInt(FullscreenKey, 1) != 0 : Screen.fullScreen; } }
 
         public static void SetMaster(float v)
         {
@@ -60,40 +67,38 @@ namespace AgeOfVillages.View
             if (cam != null) cam.EdgePan = on;
         }
 
-        public static void SetFullscreen(bool on)
-        {
-            PlayerPrefs.SetInt(FullscreenKey, on ? 1 : 0);
-            ApplyWindow();
-        }
+        /// <summary>The full screen at the display's own size, or a window that leaves room around it.</summary>
+        public static void SetFullscreen(bool on) { SetWindow(GameWindow.Largest(on), on); }
 
-        public static void SetResolution(int width, int height)
-        {
-            PlayerPrefs.SetInt(WidthKey, width);
-            PlayerPrefs.SetInt(HeightKey, height);
-            ApplyWindow();
-        }
+        /// <summary>The next smaller (-1) or larger (1) size.</summary>
+        public static void StepResolution(int step) { SetWindow(GameWindow.Next(Resolution, step, GameWindow.Largest(Fullscreen)), Fullscreen); }
 
-        /// <summary>The stored resolution, or the current one.</summary>
+        /// <summary>The size of the game's picture now; in the editor the last choice, as with <see cref="Fullscreen"/>.</summary>
         public static Vector2Int Resolution
         {
-            get { return new Vector2Int(PlayerPrefs.GetInt(WidthKey, Screen.width), PlayerPrefs.GetInt(HeightKey, Screen.height)); }
+            get
+            {
+                if (!Application.isEditor) return new Vector2Int(Screen.width, Screen.height);
+                return new Vector2Int(PlayerPrefs.GetInt(WidthKey, Screen.width), PlayerPrefs.GetInt(HeightKey, Screen.height));
+            }
         }
 
-        /// <summary>Puts every stored setting into effect (at launch; the window is left alone in the editor and batch mode).</summary>
+        /// <summary>Puts every stored setting into effect (at launch). The window opens as it was closed, by itself.</summary>
         public static void ApplyAll()
         {
             ApplyVolume();
-            if (PlayerPrefs.HasKey(FullscreenKey) || PlayerPrefs.HasKey(WidthKey)) ApplyWindow();
             if (!Application.isBatchMode) GraphicsQuality.Apply(GraphicsQuality.Current);
         }
 
-        public static void ApplyVolume() { AudioListener.volume = Muted ? 0f : Master; }
+        public static void ApplyVolume() { AudioListener.volume = Muted || (GameWindow.Away && !SoundAway) ? 0f : Master; }
 
-        static void ApplyWindow()
+        static void SetWindow(Vector2Int size, bool fullscreen)
         {
+            PlayerPrefs.SetInt(FullscreenKey, fullscreen ? 1 : 0);
+            PlayerPrefs.SetInt(WidthKey, size.x);
+            PlayerPrefs.SetInt(HeightKey, size.y);
             if (Application.isEditor || Application.isBatchMode) return;
-            var r = Resolution;
-            Screen.SetResolution(Mathf.Max(640, r.x), Mathf.Max(480, r.y), Fullscreen ? FullScreenMode.FullScreenWindow : FullScreenMode.Windowed);
+            Screen.SetResolution(size.x, size.y, fullscreen ? FullScreenMode.FullScreenWindow : FullScreenMode.Windowed);
         }
     }
 }
