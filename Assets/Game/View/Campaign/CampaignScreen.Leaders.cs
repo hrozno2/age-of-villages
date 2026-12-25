@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using AgeOfVillages.Sim.Campaign;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -12,11 +11,11 @@ namespace AgeOfVillages.View
     public sealed partial class CampaignScreen
     {
         /// <summary>A leader's picture in a brass frame; nothing where there is none.</summary>
-        static void Face(string leader, VisualElement parent, string cls)
+        static void Face(string leader, VisualElement parent)
         {
             var picture = Resources.Load<Texture2D>("leaders/" + leader);
             if (picture == null) return;
-            var face = MenuUi.Box(cls, parent, "campaign-face-" + leader);
+            var face = MenuUi.Box("campaign-face", parent, "campaign-face-" + leader);
             face.pickingMode = PickingMode.Ignore;
             face.style.backgroundImage = picture;
         }
@@ -25,15 +24,8 @@ namespace AgeOfVillages.View
         static VisualElement Beside(string leader, VisualElement parent)
         {
             var row = MenuUi.Box("campaign-speaker", parent);
-            Face(leader, row, "campaign-face");
+            Face(leader, row);
             return MenuUi.Box("campaign-speaker__words", row);
-        }
-
-        /// <summary>The nations under the Banner, face by face, before the last battle.</summary>
-        static void Faces(List<string> leaders, VisualElement parent)
-        {
-            var row = MenuUi.Box("campaign-speaker", parent, "campaign-battle-faces");
-            foreach (var id in leaders) Face(id, row, "campaign-face campaign-face--small");
         }
 
         /// <summary>What a leader says to the player's face: glad of a pact, bitter over a broken one, at war, or a greeting.</summary>

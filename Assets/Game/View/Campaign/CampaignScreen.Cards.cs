@@ -86,7 +86,6 @@ namespace AgeOfVillages.View
                     with.Add(text.FactionName(b.Joined[k]) + (b.JoinedSworn[k] ? " (sworn)" : " (taken)") + (brings.Length > 0 ? ": " + char.ToLowerInvariant(brings[0]) + brings.Substring(1) : ""));
                 }
                 MenuUi.Text("Under your Banner: " + string.Join(b.Final ? "; " : ", ", with) + ".", "fe-body", card, "campaign-battle-joined");
-                if (b.Final) Faces(b.Joined, card);
             }
             if (lesson == null) MenuUi.Text("They bring: " + (b.Final && FinalBattle.CityBrings(MatchDefs()).Length > 0 ? FinalBattle.CityBrings(MatchDefs()) + ". On top of it, " : "") + Bonus(b.EnemyBonus), "fe-body", card, "campaign-battle-theirs");
             int chance = game.AttackChance(b);

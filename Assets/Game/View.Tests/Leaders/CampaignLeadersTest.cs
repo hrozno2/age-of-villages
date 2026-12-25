@@ -103,6 +103,35 @@ namespace AgeOfVillages.View.Tests
 
             game.State.Turn = 1;
             Assert.AreEqual(ActionResult.Ok, screen.Attack(game.Targets(p)[0]));
+            yield return BattleCard(root, "battle");
+
+            // The fullest card there is: the last battle, tried once before, with the longest words under the Banner.
+            screen.StartNew("dominion", 5);
+            game = screen.Game;
+            game.State.ElderEntered = true;
+            game.State.Factions[game.Defs.Elder].Alive = true;
+            foreach (int home in game.Homes(game.Defs.Elder)) game.State.Owner[home] = game.Defs.Elder;
+            foreach (var id in new[] { "compact", "saints", "kin" }) game.State.Factions[game.Defs.Faction(id)].Sworn = true;
+            for (int k = 1; k < game.MaxSpine; k++) game.State.DiscoveredBy[game.SpineTerritory(k)] = game.Defs.Faction("saints");
+            game.State.Dread = game.Rules.DreadCap; // the road to the Spire is open
+            game.State.Tries[game.Spire] = 1;
+            game.State.Factions[game.Player].Food = game.State.Factions[game.Player].Gold = 5000;
+            Assert.AreEqual(ActionResult.Ok, screen.Attack(game.Spire));
+            for (int guard = 0; guard < 20 && screen.CardShown != CampaignScreen.Card.Battle; guard++)
+                if (screen.CardShown == CampaignScreen.Card.Story) screen.ReadStory();
+                else if (screen.CardShown == CampaignScreen.Card.Discovery) screen.ReadDiscovery();
+                else yield return null;
+            Assert.AreEqual("The final battle", root.Q<Label>("campaign-card-title").text);
+            Assert.AreEqual(3, root.Q<Label>("campaign-battle-joined").text.Split(new[] { "(sworn)" }, System.StringSplitOptions.None).Length - 1, "three nations sworn");
+            Assert.IsNotNull(root.Q("campaign-battle-help"), "a lost try helps");
+            yield return BattleCard(root, "final");
+            menu.ShowTitle();
+            Assert.IsEmpty(problems, string.Join("\n", problems));
+        }
+
+        // The battle card that is open: its leader face to face, everything inside and apart.
+        IEnumerator BattleCard(VisualElement root, string name)
+        {
             foreach (var size in Sizes)
             {
                 string at = " at " + size.x + "x" + size.y;
@@ -111,13 +140,11 @@ namespace AgeOfVillages.View.Tests
                 var said = root.Q("campaign-battle-leader");
                 Assert.IsNotNull(said, "a leader speaks before the battle");
                 Assert.IsNotNull(said.parent.parent.Q(className: "campaign-face"), "face to face");
-                Tidy(said.parent.parent, "the battle card's leader" + at);
-                Tidy(root.Q("campaign-card"), "the battle card" + at, false);
-                yield return Shot(rt, "battle-" + size.x);
+                Tidy(said.parent.parent, name + ", the leader" + at);
+                Tidy(root.Q("campaign-card"), name + ", the card" + at, false);
+                yield return Shot(rt, name + "-" + size.x);
                 yield return Close(rt);
             }
-            menu.ShowTitle();
-            Assert.IsEmpty(problems, string.Join("\n", problems));
         }
 
         RenderTexture Screen(Vector2Int size)
@@ -145,6 +172,12 @@ namespace AgeOfVillages.View.Tests
                 if (!Placed(box[i])) continue;
                 if (a.xMin < frame.xMin - 1f || a.yMin < frame.yMin - 1f || a.xMax > frame.xMax + 1f || a.yMax > frame.yMax + 1f)
                     problems.Add(where + ": " + box[i].name + " " + a + " leaves " + frame);
+                // A card that is too full squeezes its texts: they keep their place and run over the next one.
+                if (box[i] is Label words)
+                {
+                    float needs = words.MeasureTextSize(words.text, words.contentRect.width, VisualElement.MeasureMode.Exactly, 0f, VisualElement.MeasureMode.Undefined).y;
+                    if (needs > words.contentRect.height + 1f) problems.Add(where + ": " + words.name + " needs " + needs + " and has " + words.contentRect.height);
+                }
                 for (int k = i + 1; k < box.childCount; k++)
                 {
                     var b = box[k].worldBound;
