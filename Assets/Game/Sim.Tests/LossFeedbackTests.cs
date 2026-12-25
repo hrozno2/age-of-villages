@@ -106,7 +106,7 @@ namespace AgeOfVillages.Sim.Tests
             Assert.IsNull(error, error);
             Assert.AreEqual(EconSystem.Side(s, 0).FeastTicks, EconSystem.Side(loaded.Match.State, 0).FeastTicks);
             Assert.AreEqual(MatchStats.Of(s, 0).EmptyWaves, MatchStats.Of(loaded.Match.State, 0).EmptyWaves, "the stats come along");
-            Assert.AreEqual(MatchStats.Of(s, 1).FirstUnitBuildingTick, MatchStats.Of(loaded.Match.State, 1).FirstUnitBuildingTick);
+            Assert.AreEqual(MatchStats.Of(s, 1).SoldiersSent, MatchStats.Of(loaded.Match.State, 1).SoldiersSent);
             for (int i = 0; i < 1200; i++)
             {
                 live.Step(); loaded.Step();
@@ -153,13 +153,13 @@ namespace AgeOfVillages.Sim.Tests
             for (int p = 0; p < 2; p++)
             {
                 var st = MatchStats.Of(s, p);
-                Assert.AreEqual(deaths[p], st.HeroDeaths, "p" + p + " hero deaths");
+                Assert.AreEqual(deaths[p], HeroesFallen(s, p), "p" + p + " hero deaths");
                 Assert.AreEqual(firstWave[p], st.FirstSoldiersTick, "p" + p + " first wave with soldiers");
                 Assert.AreEqual(feasts[p], EconSystem.Side(s, p).Feasts, "p" + p + " feasts logged");
-                Assert.GreaterOrEqual(st.FirstSoldiersTick, st.FirstUnitBuildingTick, "soldiers come from a soldier building");
-                if (s.Tick >= MatchStats.TenMinutes) Assert.GreaterOrEqual(st.ItemsAtTen, 0);
             }
         }
+
+        static int HeroesFallen(MatchState s, int side) { return s.Stats.Moments.FindAll(m => m.Kind == MomentKind.HeroFell && m.Side == side).Count; }
 
         static int Tick(string line)
         {
@@ -183,8 +183,8 @@ namespace AgeOfVillages.Sim.Tests
             Assert.IsNotNull(hero);
             hero.Hp = 0; // direct test write
             TestWorld.Run(m, 2);
-            Assert.AreEqual(1, st.HeroDeaths);
-            Assert.AreEqual(0, MatchStats.Of(m.State, 1).HeroDeaths);
+            Assert.AreEqual(1, HeroesFallen(m.State, 0));
+            Assert.AreEqual(0, HeroesFallen(m.State, 1));
         }
     }
 }

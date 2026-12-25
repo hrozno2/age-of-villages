@@ -198,7 +198,9 @@ namespace AgeOfVillages.Sim
         {
             target.LastHit = kind;
             damage = After(damage, Resist(s, d, target, kind), Penetration(s, d, by, kind));
-            return StreamItemEffects.OnDamaged(s, d, by, target, damage, kind);
+            damage = StreamItemEffects.OnDamaged(s, d, by, target, damage, kind);
+            MatchStats.HitUnit(s, by, target, damage);
+            return damage;
         }
 
         /// <summary>The same for a building: the attacker's buffs, and the building's resist less penetration.</summary>
@@ -208,7 +210,9 @@ namespace AgeOfVillages.Sim
             if (by != null) damage = StreamHeroes.Damage(s, d, by, damage);
             var kind = KindOf(s, d, by, from);
             var def = Find(Rules(d).buildings, ref Rules(d).buildingById, d.buildings[b.Def].id);
-            return After(damage, kind == DamageKind.Magic ? def.magicResist : def.armor, Penetration(s, d, by, kind));
+            damage = After(damage, kind == DamageKind.Magic ? def.magicResist : def.armor, Penetration(s, d, by, kind));
+            MatchStats.HitBuilding(s, d, by, b, damage);
+            return damage;
         }
 
         /// <summary>Every healing of a unit goes through here: less what cuts it, up to full health.</summary>

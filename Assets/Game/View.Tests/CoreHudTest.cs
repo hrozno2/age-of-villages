@@ -459,7 +459,7 @@ namespace AgeOfVillages.View.Tests
             BuildBoardHud.SetOpen(false);
         }
 
-        static void PointAt(VisualElement root, Vector2 at)
+        public static void PointAt(VisualElement root, Vector2 at)
         {
             using (var e = PointerMoveEvent.GetPooled(new Event { type = EventType.MouseMove, mousePosition = at })) { e.target = root; root.SendEvent(e); }
         }
@@ -498,6 +498,8 @@ namespace AgeOfVillages.View.Tests
             var seen = hud.Root.Query<Label>(className: "stronger-mark").Where(l => l.style.opacity.value > 0f).ToList().Select(l => l.text).ToList();
             CollectionAssert.Contains(seen, "first", "a mark over another place does not wait for the hall's");
             CollectionAssert.DoesNotContain(seen, "second", "one over the same place waits its turn");
+            for (int i = 1; i <= 8; i++) StrongerMarks.Over(beside + Vector3.forward * i, "every House"); // a raid rings the bell of every pair at once
+            Assert.AreEqual(1, StrongerMarks.Shown.Count(w => w == "every House"), "the same words once, not over every building");
 
             runner.DebugBotPlaysHuman = true;
             runner.DebugFastForward(4000);
@@ -664,13 +666,15 @@ namespace AgeOfVillages.View.Tests
             Assert.AreEqual(1, chips.Showing, "a fallen tower: a replay");
         }
 
-        // The panel over the world at this size.
-        public static IEnumerator Shot(UIDocument doc, string name, int w, int h)
+        // The panel over the world at this size. "look" sees it settled, before the picture is taken.
+        public static IEnumerator Shot(UIDocument doc, string name, int w, int h, System.Action look = null)
         {
             var settings = doc.panelSettings;
             var rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32);
             settings.targetTexture = rt; settings.clearColor = true; settings.colorClearValue = new Color(0f, 0f, 0f, 0f);
-            for (int f = 0; f < 6; f++) yield return null;
+            float settle = Time.realtimeSinceStartup + (look != null ? 0.35f : 0f);
+            for (int f = 0; f < 6 || Time.realtimeSinceStartup < settle; f++) yield return null;
+            look?.Invoke();
             var top = Read(rt, w, h);
             var cam = Camera.main;
             var ground = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32);

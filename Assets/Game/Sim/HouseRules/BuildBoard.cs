@@ -57,7 +57,7 @@ namespace AgeOfVillages.Sim
         public bool seeHeroes;
         /// <summary>Every mendTicks each building gets mendPercent of its health back; towers see towerSightPercent further.</summary>
         public int mendTicks, mendPercent, towerSightPercent;
-        /// <summary>Every strikeTicks, the strikeCount enemy soldiers on the busiest trail that are nearest the town lose strikePercent of their health, stand dazed for strikeDaze ticks, or change sides (strikeTurns).</summary>
+        /// <summary>Every strikeTicks, on the trail with the most enemy soldiers the strikeCount of them that are nearest the town lose strikePercent of their health, stand dazed for strikeDaze ticks, or change sides (strikeTurns).</summary>
         public int strikeTicks, strikeCount, strikePercent, strikeDaze;
         public bool strikeTurns;
         /// <summary>1: this side's soldiers' hits, or its towers' shots, slow whoever they hit. Percent faster its soldiers march.</summary>
@@ -68,7 +68,7 @@ namespace AgeOfVillages.Sim
         public int galleryWaitLess, galleryTravelLess, galleryDaze;
         /// <summary>Ancient Elves, for soldiers with a spark: more sparks, a shield of this percent of their health, and how many tiles they jump to an enemy.</summary>
         public int sparkMore, shieldPercent, jumpTiles;
-        /// <summary>Orcs: every roar sends roarCount of this kind charging down the busiest trail.</summary>
+        /// <summary>Orcs: every roar sends roarCount of this kind charging down the trail with the most enemy soldiers.</summary>
         public string roarUnit;
         public int roarCount;
         /// <summary>Orcs: these kinds go off as they fall and hurt every enemy within blastRadius (the strongest pick counts).</summary>
@@ -143,13 +143,35 @@ namespace AgeOfVillages.Sim
             return d.houseRules != null && d.houseRules.stream != null ? d.houseRules.stream.board : null;
         }
 
-        /// <summary>Whether this build is on the player's board: its own people's, or the Humans' when its people has none.</summary>
+        /// <summary>Whether this build is on the player's board.</summary>
         public static bool Offers(MatchState s, GameDefs d, int player, int build)
         {
             var list = Rules(d).builds;
-            if (build < 0 || build >= list.Count) return false;
-            string of = string.IsNullOrEmpty(list[build].race) ? StreamRaces.Human : list[build].race, mine = StreamRaces.Of(s, d, player);
-            return of == mine || (of == StreamRaces.Human && !list.Exists(b => b.race == mine));
+            return build >= 0 && build < list.Count && IsOf(d, list[build], StreamRaces.Of(s, d, player));
+        }
+
+        /// <summary>Whether this build is this people's: its own, or the Humans' when it has none.</summary>
+        public static bool IsOf(GameDefs d, BoardBuild build, string race)
+        {
+            string of = string.IsNullOrEmpty(build.race) ? StreamRaces.Human : build.race;
+            return of == race || (of == StreamRaces.Human && !Rules(d).builds.Exists(b => b.race == race));
+        }
+
+        /// <summary>The buildings (ids) this people never gets, whatever it picks: what it does without, and what only other peoples' builds open.</summary>
+        public static List<string> Never(GameDefs d, string race)
+        {
+            var deep = StreamDeep.Rules(d);
+            var own = new List<string>();
+            var never = new List<string>();
+            if (deep != null && deep.gallery.race == race && deep.gallery.without != null) never.AddRange(deep.gallery.without);
+            foreach (var b in Rules(d).builds)
+                foreach (var o in new List<BoardOption>(Pair(b)) { b })
+                {
+                    var to = IsOf(d, b, race) ? own : never;
+                    if (o.buildings != null) to.AddRange(o.buildings.FindAll(id => !to.Contains(id)));
+                }
+            never.RemoveAll(own.Contains);
+            return never;
         }
 
         public static bool On(MatchState s, GameDefs d)
@@ -363,7 +385,7 @@ namespace AgeOfVillages.Sim
             return sum;
         }
 
-        /// <summary>The player's pick that strikes the busiest trail now and then, or null.</summary>
+        /// <summary>The player's pick that strikes the trail with the most enemy soldiers now and then, or null.</summary>
         public static BoardOption Striker(MatchState s, GameDefs d, int player) { return First(s, d, player, o => o.strikeTicks > 0); }
 
         static bool IsStation(GameDefs d, int def) { var p = d.houseRules.stream.places; return p != null && d.buildings[def].id == p.station; }
@@ -421,12 +443,8 @@ namespace AgeOfVillages.Sim
         /// <summary>See Enemy Heroes: the player's map shows the enemy heroes.</summary>
         public static bool SeesEnemyHeroes(MatchState s, GameDefs d, int player) { return First(s, d, player, o => o.seeHeroes) != null; }
 
-        /// <summary>Towers See Further: percent further the player's towers see.</summary>
-        public static int TowerSightPercent(MatchState s, GameDefs d, int player)
-        {
-            var o = First(s, d, player, x => x.towerSightPercent > 0);
-            return o != null ? o.towerSightPercent : 0;
-        }
+        /// <summary>Percent further the player's towers see, its picks added up.</summary>
+        public static int TowerSightPercent(MatchState s, GameDefs d, int player) { return Sum(s, d, player, o => o.towerSightPercent); }
 
         /// <summary>An enemy hero fell: Posse and Gold for Hero Kills pay their towns.</summary>
         public static void HeroDown(MatchState s, GameDefs d, HeroState h)
@@ -477,8 +495,11 @@ namespace AgeOfVillages.Sim
                 }
                 var strike = Striker(s, d, p);
                 if (strike != null && ++st.BoardStampede[p] >= strike.strikeTicks) { st.BoardStampede[p] = 0; Strike(s, d, p, strike); }
-                var mend = First(s, d, p, o => o.mendTicks > 0);
-                if (mend != null && s.Tick % mend.mendTicks == 0) Mend(s, d, p, Sum(s, d, p, o => o.mendPercent));
+                for (int k = 0; k < Slots(d); k++) // each pick that mends has a clock of its own
+                {
+                    var mend = Pick(s, d, p, k);
+                    if (mend != null && mend.mendTicks > 0 && s.Tick % mend.mendTicks == 0) Mend(s, d, p, mend.mendPercent);
+                }
             }
             Revive(s, d);
         }
@@ -559,9 +580,8 @@ namespace AgeOfVillages.Sim
         {
             int unit = DefIndex.Unit(d, kindId), lane = BusiestTrail(s, p);
             if (unit < 0) return;
-            var w = s.Map.Lanes[lane].Waypoints;
-            var trail = s.Map.Lanes[lane];
-            var at = w[p == trail.B && p != trail.A ? w.Length - 1 : 0];
+            var w = Lanes.Way(s.Map, lane);
+            var at = w[Lanes.Backwards(s, lane, p) ? w.Length - 1 : 0];
             var claimed = new List<TilePos>();
             var kind = StreamKinds.Of(d, unit);
             int better = kind != null ? StreamKinds.SchoolPercent(s, d, p, kind.school) : 0;
@@ -576,7 +596,7 @@ namespace AgeOfVillages.Sim
             s.HouseRules.Add(new HouseRuleEvent { Tick = s.Tick, Kind = HouseRuleEventKind.Stampede, Player = p, Hero = lane, Gold = sent, At = Geo.TileCenter(at) });
         }
 
-        // Lightning, a frost, a summons: it finds the enemy soldiers of the busiest trail that came nearest the town. None there: it waits for some.
+        // Lightning, a frost, a summons: it finds the enemy soldiers of the trail with the most of them that came nearest the town. None there: it waits for some.
         static void Strike(MatchState s, GameDefs d, int p, BoardOption o)
         {
             int lane = BusiestTrail(s, p);

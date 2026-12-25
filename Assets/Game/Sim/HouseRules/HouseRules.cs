@@ -59,6 +59,8 @@ namespace AgeOfVillages.Sim
         public List<StreamPost> Posts = new List<StreamPost>();
         /// <summary>Per player: the trail everything goes down, the ticks that lasts and the wait for the next time.</summary>
         public int[] AllLane = new int[2], AllTicks = new int[2], AllWait = new int[2];
+        /// <summary>Per player: it has chosen a trail for a soldier building, so new ones follow the trail all are on.</summary>
+        public bool[] TrailChosen = new bool[2];
         public List<Hawk> Hawks = new List<Hawk>();
         /// <summary>Soldier upgrades: done (player * 1000 + upgrade) and being researched.</summary>
         [SaveDef(DefList.Upgrade)] public List<int> Upgraded = new List<int>();

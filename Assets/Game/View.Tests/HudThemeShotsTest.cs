@@ -168,8 +168,6 @@ namespace AgeOfVillages.View.Tests
             var me = runner.HumanPlayer;
             var a = MatchStats.Of(s, me); var b = MatchStats.Of(s, 1 - me);
             a.FirstSoldiersTick = 6600; b.FirstSoldiersTick = 1200;
-            a.ItemsAtTen = 2; b.ItemsAtTen = 9;
-            a.HeroDeaths = 17; b.HeroDeaths = 8;
             runner.Enqueue(new Resign { Player = me });
             yield return SimWait.Ticks(runner, 2);
             for (int f = 0; f < 3; f++) yield return null;

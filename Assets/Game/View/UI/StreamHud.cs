@@ -6,7 +6,7 @@ namespace AgeOfVillages.View
 {
     /// <summary>
     /// The core game's next step (see <see cref="StreamStep"/>): the last row of the message list, always there with its
-    /// button, under all the news. Also the goal, said first. Hidden in every other match.
+    /// button, under all the news; with nothing left to do, how the match is won. Also the goal, said first. Hidden in every other match.
     /// </summary>
     public sealed class StreamHud : IHudPart
     {
@@ -42,14 +42,15 @@ namespace AgeOfVillages.View
             if (boundTo != m)
             {
                 boundTo = m;
-                if (runner.Mission == null && CampaignBattle.Fighting == null) EventFeed.Post(NewsKind.Brass, "goal", Goal(m.State, runner.HumanPlayer), null, null, "icon-i-lead"); // a lesson and a battle say their own
+                if (OwnGoal()) EventFeed.Post(NewsKind.Brass, "goal", Goal(m.State, runner.HumanPlayer), null, null, "icon-i-lead");
             }
             shown = StreamStep.For(m.State, m.Defs, runner.HumanPlayer);
-            row.EnableInClassList("hidden", shown.Kind == StepKind.None || m.State.Winner != Winner.None);
-            if (shown.Kind == StepKind.None) return;
-            if (text.text != shown.Text) text.text = shown.Text;
-            if (button.text != shown.Button) button.text = shown.Button;
-            button.EnableInClassList("hidden", shown.Saving && shown.Kind != StepKind.Hall); // nothing to press before it can be paid; the hall is put in line
+            bool none = shown.Kind == StepKind.None;
+            row.EnableInClassList("hidden", m.State.Winner != Winner.None || (none && !OwnGoal()));
+            string words = none ? "Burn their Town Hall to win." : shown.Text;
+            if (text.text != words) text.text = words;
+            if (!none && button.text != shown.Button) button.text = shown.Button;
+            button.EnableInClassList("hidden", none || (shown.Saving && shown.Kind != StepKind.Hall)); // nothing to press before it can be paid; the hall is put in line
         }
 
         void Do()
@@ -63,6 +64,9 @@ namespace AgeOfVillages.View
             else if (shown.Kind == StepKind.Hall) runner.Enqueue(new BuyHallTier { Player = me, Wait = true });
             else if (shown.Kind == StepKind.All) runner.Enqueue(new SendAll { Player = me, Lane = shown.Subject });
         }
+
+        // A lesson and a campaign battle say their own goal.
+        bool OwnGoal() { return runner.Mission == null && CampaignBattle.Fighting == null; }
 
         /// <summary>How to win, and where on the small map their Town Hall stands.</summary>
         public static string Goal(MatchState s, int me)

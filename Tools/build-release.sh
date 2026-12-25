@@ -19,6 +19,8 @@ commit="$(git -C "$here" rev-parse HEAD)"
 [ -z "$(git -C "$here" status --porcelain)" ] || commit="$commit with uncommitted changes"
 # The build sets the version and puts it back itself; this also covers a build that is cut off.
 settings="$here/ProjectSettings/ProjectSettings.asset"
+# A project linked to Unity Cloud makes games that report to Unity. "Link project" in the editor would write the id back.
+if grep -qE '^  cloudProjectId: *[^ ]' "$settings"; then echo "ProjectSettings has a cloudProjectId: this project must not be linked to Unity"; exit 1; fi
 keep="$(mktemp)"
 cp "$settings" "$keep"
 trap 'cp "$keep" "$settings"; rm -f "$keep"' EXIT

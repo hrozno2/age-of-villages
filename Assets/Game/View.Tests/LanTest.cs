@@ -229,6 +229,10 @@ namespace AgeOfVillages.View.Tests
             yield return Until(() => LanGame.Peers.Count == 3, 5f, "someone leaving the lobby is taken off the list");
 
             Press(root, "lan-start");
+            yield return Until(() => root.Q("loading-versus") != null, 5f, "the loading screen");
+            var peoples = root.Query<Label>(className: "fe-versus__people").ToList();
+            Assert.AreEqual(2, peoples.Count);
+            Assert.AreEqual(MatchWiring.People(DefsLoader.Load(), "elf"), peoples[1].text, "the loading screen names Bob's people");
             yield return Until(() => { bob.Pump(0); cyd.Pump(0); return bob.Match != null && cyd.Match != null; }, 5f, "everyone is told to start");
             int seed = LanGame.Setup.Seed;
             Assert.AreEqual(seed, bob.Setup.Seed);

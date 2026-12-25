@@ -33,7 +33,8 @@ namespace AgeOfVillages.Sim.Tests
         {
             var d = Defs();
             var defs = TestWorld.LoadDefs();
-            string words = File.ReadAllText("Assets/Game/Data/Resources/campaign-text.json");
+            var words = JsonNode.Parse(File.ReadAllText("Assets/Game/Data/Resources/campaign-text.json"))["battles"];
+            string[] numbers = { "", "", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve" };
             Assert.AreEqual(d.Territories.Count, d.Battles.Count);
             var g = CampaignGame.New(d, 3, "compact", "normal");
             var seen = new Dictionary<string, string>();
@@ -52,8 +53,11 @@ namespace AgeOfVillages.Sim.Tests
                 Assert.IsTrue(Stream.On(m.State), id + " plays the core game");
                 if (def.Goal == MissionGoal.Towers) Assert.LessOrEqual(def.Count, m.State.Mission.StartTowers[1], id + " asks for more towers than the map has");
                 if (def.Goal == MissionGoal.Relics) Assert.LessOrEqual(def.Count, m.State.HouseRules.Relics.Count, id + " asks for more relics than the map has");
-                if (def.Goal == MissionGoal.Points) Assert.Greater(m.State.Points.Length, 0, id + " has flags");
-                StringAssert.Contains("\"" + id + "\": {\n", words, id + " has words");
+                Assert.Greater(m.State.Map.Lanes.Length, 0, id + " has no trails: nobody could lead a hero or a squad there");
+                Assert.LessOrEqual(def.Limit, 15000, id + " runs past half an hour on easy, which gives a fifth more time");
+                Assert.IsNotNull(words[id], id + " has words");
+                if (def.Goal == MissionGoal.Stock || def.Count > 1)
+                    StringAssert.Contains(def.Goal == MissionGoal.Stock ? def.Count + " " + def.Stock.ToString().ToLowerInvariant() : numbers[def.Count], words[id].StringOr("goal", ""), id + " says what it asks for");
             }
             foreach (var dif in d.Difficulties)
                 foreach (var level in dif.Levels) Assert.IsTrue(defs.qa.levels.Exists(l => l.id == level), dif.Id + " level " + level);
@@ -153,6 +157,33 @@ namespace AgeOfVillages.Sim.Tests
             for (int i = 0; i < 2; i++) { st.HouseRules.Relics[i].Home = st.Buildings.Find(b => b.Owner == 0).Id; st.HouseRules.Relics[i].Owner = 0; }
             Assert.AreEqual(Winner.Player0, Run(s, 5));
             Assert.AreEqual(MissionEnd.GoalMet, st.Mission.End);
+        }
+
+        // Both sides want the relics, and only a Monastery takes them: the computer's comes before the rest of its building order.
+        [Test] public void InABattleForRelicsTheComputerBuildsItsMonasteryFirst()
+        {
+            var s = Session("goal:relics;side:0;count:2;limit:9000;race:1");
+            var st = s.Match.State;
+            st.Tech.Players[1].HallTier = 2; // the level a Monastery needs
+            st.Players[1].Wood = st.Players[1].Gold = 2000 * 1000;
+            Run(s, 300);
+            Assert.IsTrue(st.Buildings.Exists(b => b.Owner == 1 && s.Match.Defs.buildings[b.Def].id == "monastery"));
+        }
+
+        // The duel and the landing are fought on open ground: a charge sets off from the hall there, a train stops on the straight way to the enemy's.
+        [Test] public void AMapWithoutTrailsTakesACharge([Values(MapLayout.OneLane, MapLayout.ThreeLanes)] MapLayout layout, [Values(0, 1)] int player)
+        {
+            var m = Session(null, layout).Match;
+            var st = m.State.HouseRules;
+            var home = Geo.TileCenter(m.State.Map.TownHalls[player]);
+            st.BoardPick[player] = 1; // Fast Riders
+            st.BoardTown[player] = 0; // Stampede: riders every two minutes
+            for (int i = 0; i < 1205; i++) m.Tick();
+            var charge = st.Events.FindLast(e => e.Kind == HouseRuleEventKind.Stampede);
+            Assert.AreEqual(8, charge.Gold, "the whole pack rides");
+            Assert.Less(Geo.DistSq(charge.At, home), 64L * Geo.Tile * Geo.Tile, "from its own hall");
+            var stop = StreamPlaces.Stop(m.State, m.Defs, player, 0);
+            Assert.Less(Geo.DistSq(stop, Geo.TileCenter(m.State.Map.TownHalls[1 - player])), Geo.DistSq(stop, home), "a train goes most of the way");
         }
 
         // A battle saved with a goal the old game had: the same ground and supplies, today's goal.
@@ -337,85 +368,104 @@ namespace AgeOfVillages.Sim.Tests
             }
         }
 
-        // ---- every battle to its end: CAMPAIGN_SPLIT=1 and --filter "FullyQualifiedName~ABattle" --parts 8 in the cloud ----
+        // ---- every battle, and the whole campaign as a chain (to their real ends, in the cloud: CampaignBatch) ----
 
         // By number, not from the file: test cases are listed before the working folder is set.
         static IEnumerable<string> Territories() { for (int i = 1; i <= 32; i++) yield return "t" + i.ToString("00"); }
 
-        // With CAMPAIGN_SPLIT=1 in the cloud (Tools/cloud-rules.sh) each machine plays its own share of the battles.
-        static void MyShare(string id)
+        // The player's side reaches its goal, whatever it is.
+        static void Meet(Match m)
         {
-            if (System.Environment.GetEnvironmentVariable("CAMPAIGN_SPLIT") != "1") return;
-            int part = int.Parse(System.Environment.GetEnvironmentVariable("PART")), parts = int.Parse(System.Environment.GetEnvironmentVariable("PARTS"));
-            if (int.Parse(id.Substring(1)) % parts != part) Assert.Ignore("another machine's");
-        }
-
-        // The player's attack on this territory: with a bot in the player's chair, or with nobody there.
-        static BattleResult Fight(string id, string difficulty, int seed, bool played, out string line)
-        {
-            var d = Defs();
-            var g = CampaignGame.New(d, 3, "compact", difficulty);
-            int t = d.Territory(id), p = g.Player;
-            if (g.State.Owner[t] == p) g.State.Owner[t] = d.Faction("kin");
-            var b = g.MakeBattle(p, t, seed, -1, -1);
-            var s = b.ToSession(TestWorld.LoadDefs());
-            s.BotPlaysHuman = played;
-            Run(s, 24100);
-            var st = s.Match.State;
-            line = id + " " + difficulty + (played ? " played " : " idle ") + seed + " " + b.Layout + " " + b.Mission.Goal + " " + st.Winner + " tick " + st.Tick + " " + st.Mission.End
-                + " progress " + BattleMissions.Progress(st, s.Match.Defs, 0) + ":" + BattleMissions.Progress(st, s.Match.Defs, 1) + " of " + b.Mission.Count;
-            TestContext.Out.WriteLine(line);
-            string report = System.Environment.GetEnvironmentVariable("CAMPAIGN_REPORT");
-            if (!string.IsNullOrEmpty(report)) lock (typeof(CampaignBattleTests)) File.AppendAllText(report, line + "\n");
-            return BattleResult.From(st.Winner, 0, true);
-        }
-
-        [TestCaseSource(nameof(Territories)), Explicit("long: half an hour on eight machines"), Parallelizable(ParallelScope.Children)]
-        public void ABattleCanBeWonAndLost(string id)
-        {
-            MyShare(id);
-            if (id == "t32") Assert.Ignore("the final battle has five towns: FinalBattleBatch");
-            bool won = false;
-            string line = "";
-            for (int seed = 1; seed <= 3 && !won; seed++) won = Fight(id, "easy", 1000 * seed, true, out line).PlayerWon;
-            Assert.IsTrue(won, "won on Easy: " + line);
-            bool lost = false;
-            for (int seed = 1; seed <= 3 && !lost; seed++) lost = !Fight(id, "hard", 1000 * seed, false, out line).PlayerWon;
-            Assert.IsTrue(lost, "lost by a player who does nothing: " + line);
-        }
-
-        [TestCaseSource(nameof(Territories)), Explicit("long, as above"), Parallelizable(ParallelScope.Children)]
-        public void ABattlePlaysToItsEnd(string id)
-        {
-            MyShare(id);
-            foreach (bool attack in new[] { true, false })
+            var st = m.State;
+            var goal = st.Mission.Spec;
+            switch (goal.Goal)
             {
-                var d = Defs();
-                var g = CampaignGame.New(d, 3, "compact", "normal");
-                int t = d.Territory(id), p = g.Player;
-                BattleSetup b;
-                if (attack)
-                {
-                    if (g.State.Owner[t] == p) g.State.Owner[t] = d.Faction("kin");
-                    b = g.MakeBattle(p, t, 1000 + t, -1, -1);
-                }
-                else
-                {
-                    g.State.Owner[t] = p;
-                    b = g.MakeBattle(d.Faction(t >= d.Territory("t28") ? "elder" : "kin"), t, 2000 + t, -1, -1);
-                }
-                var s = b.ToSession(TestWorld.LoadDefs());
-                s.BotPlaysHuman = true;
-                Run(s, 24100);
-                var st = s.Match.State;
-                string line = id + (attack ? " attack " : " defend ") + b.Layout + " " + b.Mission.Goal + " " + st.Winner + " tick " + st.Tick + " " + st.Mission.End
-                    + " progress " + BattleMissions.Progress(st, s.Match.Defs, 0) + ":" + BattleMissions.Progress(st, s.Match.Defs, 1) + " of " + b.Mission.Count;
-                TestContext.Out.WriteLine(line);
-                string report = System.Environment.GetEnvironmentVariable("CAMPAIGN_REPORT");
-                if (!string.IsNullOrEmpty(report)) lock (typeof(CampaignBattleTests)) File.AppendAllText(report, line + "\n");
-                Assert.AreNotEqual(Winner.None, st.Winner, line);
-                Assert.IsNotNull(BattleResult.From(st.Winner, 0, b.PlayerAttacks));
+                case MissionGoal.Hall: st.Buildings.Find(b => b.Owner == 1 && m.Defs.buildings[b.Def].id == Placement.TownHallId).Hp = 0; break;
+                case MissionGoal.Towers: Fell(m, 1, goal.Count); break;
+                case MissionGoal.Hold: goal.Limit = st.Tick + 1; break;
+                case MissionGoal.Stock: st.Gather.Delivered[(int)goal.Stock - 1] = goal.Count * 1000; break;
+                case MissionGoal.Heroes: st.Mission.HeroesFelled[0] = goal.Count; break;
+                case MissionGoal.Points: st.Mission.PointTicks[0] = goal.Count; break;
+                case MissionGoal.Relics:
+                    foreach (var r in st.HouseRules.Relics.GetRange(0, goal.Count)) { r.Home = st.Buildings.Find(b => b.Owner == 0).Id; r.Owner = 0; }
+                    break;
             }
+        }
+
+        [TestCaseSource(nameof(Territories)), Parallelizable(ParallelScope.Children)]
+        public void EveryBattleRunsFiveMinutesAndCanBeDecided(string id)
+        {
+            var s = CampaignBatch.Session(CampaignBatch.Reached(id, "normal", 1));
+            s.BotPlaysHuman = true;
+            Assert.AreEqual(Winner.None, Run(s, 3000), "nobody has won yet");
+            Meet(s.Match);
+            Assert.AreEqual(Winner.Player0, Run(s, 2));
+        }
+
+        static CampaignGame Reloaded(CampaignGame g)
+        {
+            var back = CampaignGame.Load(Defs(), g.Save());
+            Assert.AreEqual(g.Save(), back.Save());
+            return back;
+        }
+
+        // Fought as the game starts it: both towns have what the briefing says they bring (else a fault), and the player reaches the goal.
+        static BattleResult FoughtAndWon(BattleSetup b, List<string> faults)
+        {
+            var s = CampaignBatch.Session(b);
+            var st = s.Match.State;
+            var d = s.Match.Defs;
+            for (int p = 0; p < (b.Final ? 1 : 2); p++) // the last city has a town of its own on top
+            {
+                var brings = p == 0 ? b.PlayerBonus : b.EnemyBonus;
+                string who = b.TerritoryId + (p == 0 ? ", the player's " : ", the enemy's ");
+                int gold = st.Players[p].Gold / 1000 - d.rules.startGold, stand = st.Buildings.FindAll(x => x.Owner == p && d.buildings[x.Def].laneTier == 0 && d.buildings[x.Def].id != Placement.TownHallId).Count;
+                if (gold != brings.StartGold) faults.Add(who + "gold: " + gold + " of " + brings.StartGold);
+                if (CampaignMatchHook.WavePercent(st, p) != brings.WavePercent) faults.Add(who + "first soldiers: " + CampaignMatchHook.WavePercent(st, p) + " of " + brings.WavePercent + "%");
+                if (stand != brings.FreeBuildings.Count) faults.Add(who + "buildings: " + stand + " of " + string.Join(",", brings.FreeBuildings));
+            }
+            Run(s, 10);
+            Meet(s.Match);
+            Assert.AreEqual(Winner.Player0, Run(s, 2), b.TerritoryId);
+            return BattleResult.From(st.Winner, 0, b.PlayerAttacks);
+        }
+
+        // The most a campaign can give: all the land, every find, every step bought, each leader on the player's side the way that brings more buildings.
+        [Test] public void AllThePlayerGathersStandsWhenTheBattleStarts([Values("dominion", "saints", "compact", "kin")] string who, [Values("t06", "t32")] string where)
+        {
+            var g = CampaignGame.New(Defs(), 1, who, "easy");
+            var st = g.State;
+            st.ElderEntered = true;
+            st.Factions[g.Player].BuyBuilding = g.Rules.BuyMaxSteps;
+            for (int t = 0; t < st.Owner.Length; t++)
+            {
+                st.Owner[t] = st.DiscoveredBy[t] = g.Player;
+                if (g.Defs.TreasureAt(t) != null) st.Treasure[t] = g.Player;
+            }
+            for (int f = 0; f < g.FactionCount; f++)
+                if (g.IsRival(f) && g.Defs.Factions[f].Sworn.FreeBuildings.Length > 0) { st.Owner[g.Capital(f)] = f; st.Factions[f].Sworn = true; }
+            int at = g.Defs.Territory(where);
+            st.Owner[at] = g.Elder;
+            var faults = new List<string>();
+            FoughtAndWon(g.MakeBattle(g.Player, at, 5, -1, -1), faults);
+            CollectionAssert.IsEmpty(faults);
+        }
+
+        // From the first battle to the ending on easy, every battle fought from the save and the campaign loaded again each turn.
+        [Test] public void TheCampaignGoesFromItsFirstBattleToItsEnding([Values("dominion", "saints", "compact", "kin")] string who)
+        {
+            var g = CampaignGame.New(Defs(), 1, who, "easy");
+            List<string> fought = new List<string>(), faults = new List<string>();
+            while (!g.Over && g.State.Turn < 100)
+            {
+                CampaignAutoPlayer.PlayTurn(g, b => { fought.Add(b.TerritoryId); return FoughtAndWon(Reloaded(g).State.Pending, faults); });
+                g = Reloaded(g);
+            }
+            TestContext.Out.WriteLine(who + ": " + g.Ending + " on turn " + g.State.Turn + " after " + string.Join(" ", fought));
+            CollectionAssert.IsEmpty(faults, "a battle that starts otherwise than its briefing");
+            Assert.IsTrue(g.PlayerWon);
+            Assert.AreEqual("t32", fought[fought.Count - 1]);
+            Assert.Greater(g.Treasures(g.Player), 3, "relics found on the way");
         }
     }
 }

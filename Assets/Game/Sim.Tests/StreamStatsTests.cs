@@ -370,6 +370,25 @@ namespace AgeOfVillages.Sim.Tests
         }
 
         [Test]
+        public void OnAMapWithOneTrailTheKegNeedsSoldiersBesideItToo()
+        {
+            int Blast(bool soldier)
+            {
+                var m = New(MapLayout.SawtoothGorge);
+                var tower = m.State.Buildings.First(b => b.Owner == 1 && m.Defs.buildings[b.Def].laneTier == 1);
+                Alone(m, "sapper", new Vec2i((tower.Origin.X - 2) * Geo.Tile, (tower.Origin.Y - 2) * Geo.Tile), out var hu);
+                hu.Cooldown = 1000;
+                if (soldier) Soldier(m, "deputy", 0, hu.Pos);
+                int was = tower.Hp;
+                m.Tick();
+                return was - tower.Hp;
+            }
+            int alone = Blast(false);
+            Assert.Greater(alone, 0, "the keg went off");
+            Assert.Less(alone, Blast(true) / 5);
+        }
+
+        [Test]
         public void HeroesKnowHowFarAnUpgradedTowerShoots()
         {
             var m = New();
