@@ -13,7 +13,7 @@ namespace AgeOfVillages.View
     public static class LaneColours
     {
         // None of them a town's orange or blue, nor the red of danger.
-        static readonly Color[] Colours = { new Color32(0xF2, 0xC9, 0x3C, 255), new Color32(0x9F, 0x5F, 0xD6, 255), new Color32(0x5B, 0xAE, 0x4A, 255) };
+        static readonly Color[] Colours = { new Color32(0xF2, 0xC9, 0x3C, 255), new Color32(0x9F, 0x5F, 0xD6, 255), new Color32(0x3D, 0xA8, 0x5C, 255) };
         static readonly string[] Short = { "North", "Middle", "South" };
 
         public static Color Of(int lane) { return Colours[Mathf.Clamp(lane, 0, Colours.Length - 1)]; }
@@ -65,7 +65,7 @@ namespace AgeOfVillages.View
     {
         const float Half = 0.55f, Step = 0.5f, Lift = 0.06f;
         // The stretch near the own town, tiles from its hall, and where in it the name lies.
-        const float NearFrom = 9f, NearTo = 30f, NameAt = 17f;
+        const float NearFrom = 9f, NearTo = 30f, NameAt = 13f;
 
         GameObject holder, whole, near;
         VisualElement layer;
@@ -73,6 +73,7 @@ namespace AgeOfVillages.View
         MapDef builtFor;
         Match match;
         bool shown;
+        int player;
 
         /// <summary>Whether the whole trails are marked now (for tests).</summary>
         public bool Shown { get { return shown; } }
@@ -85,12 +86,13 @@ namespace AgeOfVillages.View
             if (!on && !always && builtFor == null) return; // nothing to put away yet
             shown = on;
             match = runner.Match;
+            player = runner.HumanPlayer;
             if (builtFor != map) Ground(runner);
             if (mini != null && (mini != minimap || layer == null || layer.panel == null)) Layer(mini, map);
             if (holder != null) { whole.SetActive(on); near.SetActive(always && !on); }
             if (layer == null) return;
             layer.style.display = on || always ? DisplayStyle.Flex : DisplayStyle.None;
-            layer.style.opacity = on ? 1f : 0.6f;
+            layer.style.opacity = on ? 1f : 0.8f;
             layer.MarkDirtyRepaint();
         }
 
@@ -109,12 +111,12 @@ namespace AgeOfVillages.View
                 if (way == null || way.Length < 2) continue;
                 var name = HudArt.Text(LaneColours.Name(map, l), "minimap__trail", layer, "minimap-trail-" + l);
                 name.style.color = Color.Lerp(LaneColours.Of(l), Color.white, 0.45f);
-                var at = Along(way, 0.5f * Length(way), out _);
+                var at = Home(map, way, 0.35f * Length(way)); // clear of the corners and of the middle
                 name.RegisterCallback<GeometryChangedEvent>(_ =>
                 {
                     var p = mini.ToMinimap(at);
-                    name.style.left = p.x - name.layout.width * 0.5f;
-                    name.style.top = p.y - name.layout.height * 0.5f;
+                    name.style.left = Mathf.Clamp(p.x - name.layout.width * 0.5f, 0f, layer.layout.width - name.layout.width);
+                    name.style.top = Mathf.Clamp(p.y - name.layout.height * 0.5f, 0f, layer.layout.height - name.layout.height);
                 });
             }
         }
@@ -156,15 +158,14 @@ namespace AgeOfVillages.View
             var all = new QuadBatch("Trails", whole.transform, ViewArt.Require().Overlay);
             var start = new QuadBatch("Trail starts", near.transform, ViewArt.Require().Overlay);
             all.Begin(); start.Begin();
-            var hall = WorldSpace.TileCenter(map.TownHalls[Mathf.Clamp(runner.HumanPlayer, 0, map.TownHalls.Length - 1)]);
             for (int l = 0; l < map.Lanes.Length; l++)
             {
                 var way = map.Lanes[l].Waypoints;
                 if (way == null || way.Length < 2) continue;
                 float length = Length(way);
-                bool back = Vector3.Distance(WorldSpace.TileCenter(way[0]), hall) > Vector3.Distance(WorldSpace.TileCenter(way[way.Length - 1]), hall);
+                bool back = Back(map, way);
                 Color strong = LaneColours.Of(l), quiet = strong;
-                strong.a = 0.5f; quiet.a = 0.3f;
+                strong.a = 0.55f; quiet.a = 0.42f;
                 for (float t = 0f; t < length; t += Step)
                 {
                     float home = back ? length - t : t; // how far from the own end
@@ -174,7 +175,7 @@ namespace AgeOfVillages.View
                     all.Quad(a, b, c, d, strong);
                     if (home >= NearFrom && home <= NearTo) start.Quad(a, b, c, d, quiet);
                 }
-                Name(LaneColours.Name(map, l), Along(way, back ? length - NameAt : NameAt, out _), LaneColours.Of(l));
+                Name(LaneColours.Name(map, l), Home(map, way, NameAt), LaneColours.Of(l));
             }
             all.End(); start.End();
         }
@@ -190,9 +191,19 @@ namespace AgeOfVillages.View
             go.GetComponent<MeshRenderer>().sharedMaterial = HeroBars.LabelMaterial(t.font);
             t.anchor = TextAnchor.MiddleCenter;
             t.fontSize = 48; t.characterSize = 0.22f; t.fontStyle = FontStyle.Bold;
-            t.color = Color.Lerp(colour, Color.white, 0.35f);
+            t.color = Color.Lerp(colour, Color.white, 0.25f);
             t.text = word;
         }
+
+        // Whether the trail is written down from their end to ours.
+        bool Back(MapDef map, TilePos[] way)
+        {
+            var hall = WorldSpace.TileCenter(map.TownHalls[Mathf.Clamp(player, 0, map.TownHalls.Length - 1)]);
+            return Vector3.Distance(WorldSpace.TileCenter(way[0]), hall) > Vector3.Distance(WorldSpace.TileCenter(way[way.Length - 1]), hall);
+        }
+
+        // The point this far from the own end of the trail.
+        Vector3 Home(MapDef map, TilePos[] way, float far) { return Along(way, Back(map, way) ? Length(way) - far : far, out _); }
 
         static float Length(TilePos[] way)
         {

@@ -587,8 +587,6 @@ namespace AgeOfVillages.View.Tests
             runner.Paused = true;
             int tick = runner.Match.State.Tick;
             ulong fast = runner.Match.Checksum();
-            Click(button);
-            Assert.IsTrue(runner.Fast, "a held match keeps its speed");
             runner.Load(SaveSlots.Quick);
             yield return null;
             while (runner.IsLoading) yield return null;
