@@ -275,7 +275,7 @@ namespace AgeOfVillages.Sim
             Line(sb, "teamSize", Num(TeamSize));
             Line(sb, "human", Num(HumanPlayer));
             if (Comps != null) Line(sb, "comps", string.Join(",", Array.ConvertAll(Comps, c => c ?? "*")));
-            if (Factions != null) Line(sb, "factions", string.Join(",", Array.ConvertAll(Factions, c => c ?? "*"))); // factions round
+            if (Factions != null) Line(sb, "factions", string.Join(",", Array.ConvertAll(Factions, c => c ?? "*")));
             if (Races != null) Line(sb, "races", string.Join(",", Array.ConvertAll(Races, c => c ?? "*"))); // races round
             if (Weather != null) Line(sb, "weather", Weather); // weather round
             if (OldGame) Line(sb, "oldGame", "1");
@@ -376,7 +376,7 @@ namespace AgeOfVillages.Sim
                     case "teamSize": f.TeamSize = Int(value); break;
                     case "human": f.HumanPlayer = Int(value); break;
                     case "comps": f.Comps = Array.ConvertAll(value.Split(','), c => c == "*" ? null : c); break;
-                    case "factions": f.Factions = Array.ConvertAll(value.Split(','), c => c == "*" ? null : c); break; // factions round
+                    case "factions": f.Factions = Array.ConvertAll(value.Split(','), c => c == "*" ? null : c); break;
                     case "races": f.Races = Array.ConvertAll(value.Split(','), c => c == "*" ? null : c); break; // races round
                     case "weather": f.Weather = value.Length > 0 ? value : null; break; // weather round
                     case "houseRules": houseRules = value; break;
