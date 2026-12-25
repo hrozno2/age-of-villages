@@ -23,7 +23,7 @@ namespace AgeOfVillages.View.Tests
         int me, them;
 
         [SetUp] public void AsInTheApp() { MatchWiring.OldGame = false; }
-        [TearDown] public void PutBack() { MatchWiring.OldGame = true; FogOfWar.Force = null; }
+        [TearDown] public void PutBack() { MatchWiring.OldGame = true; FogOfWar.Force = false; } // as FogOffForOtherTests leaves it
 
         IEnumerator Begin(bool fog)
         {
