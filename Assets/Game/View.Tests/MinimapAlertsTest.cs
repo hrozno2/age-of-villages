@@ -318,7 +318,8 @@ namespace AgeOfVillages.View.Tests
             yield return Shots("3-theirs-fell");
             yield return new WaitForSeconds(9f);
             yield return Shots("4-afterwards");
-            InnerTower(me, 0).Hp -= 20;
+            Tower(me, 2).Hp -= 20; // its inner one, the outer one has long fallen
+            yield return Frames();
             yield return Fight(Hall(me), Tower(them, 1));
             yield return Shots("5-my-hall");
         }

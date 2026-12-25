@@ -213,6 +213,7 @@ namespace AgeOfVillages.View
             alertRank[slot] = rank;
             alertAt[slot] = world;
             alertMarks[slot].EnableInClassList("theirs", !ours);
+            alertMarks[slot].EnableInClassList("hall", rank == Alarm.MyHall);
             alertMarks[slot].RemoveFromClassList("hidden");
             Put(alertMarks[slot], at, SideOf(rank));
             for (var r = Alarm.Theirs; r <= Alarm.MyHall; r++)

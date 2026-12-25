@@ -85,6 +85,7 @@
 }
 
 .minimap__alert-ring { border-width: 3px; border-color: #FF2A1C; }
+.minimap__alert.hall .minimap__alert-ring { border-width: 7px; }
 .minimap__alert-shape { border-width: 2px; border-color: #FFF1DC; background-color: #FF2A1C; }
 .minimap__alert-middle { left: 22%; top: 22%; right: 22%; bottom: 22%; background-color: #140C08; }
 
