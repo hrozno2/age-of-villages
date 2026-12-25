@@ -190,14 +190,13 @@ namespace AgeOfVillages.Sim.Tests
 
             var changed = TestWorld.LoadDefs();
             var c = changed.houseRules.stream;
-            c.upgrades.Insert(0, new StreamUpgrade { id = "new" });
+            c.upgrades.Insert(0, new StreamUpgrade { id = "new", line = "towers", level = 2 });
             c.board.perks.Insert(0, new BoardOption { id = "new" });
             c.board.builds.Insert(0, new BoardBuild { id = "new" });
             c.brews.Add(c.brews[0]);
             foreach (var b in changed.buildings) b.hp = Math.Max(1, b.hp - 5);
             var ls = LoadText(SaveText(live), changed).Match.State;
-            CollectionAssert.AreEqual(new[] { 2, 1003 }, ls.HouseRules.Upgraded);
-            Assert.AreEqual(4, ls.HouseRules.Researching[0].Upgrade);
+            CollectionAssert.AreEqual(new[] { 2, 1003, 1004 }, ls.HouseRules.Upgraded, "one that was still under way in an old save was paid for: it is there");
             CollectionAssert.AreEqual(new[] { 1001 }, ls.HouseRules.BoardPerks);
             Assert.AreEqual(picked + 1, ls.HouseRules.BoardPick[1]);
             Assert.AreEqual(r.brews.Count + 1, ls.HouseRules.Spoils[0].Stock.Count);

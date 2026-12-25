@@ -62,9 +62,7 @@ namespace AgeOfVillages.Sim.Tests
                     }
             Assert.IsNotNull(b, "room for a sheriff");
             // At its top level, where elites used to come from.
-            var e = TownTech.Entry(s, b.Id);
-            if (e == null) s.Tech.Buildings.Add(e = new BuildingTech { BuildingId = b.Id });
-            e.Level = m.Defs.tech.maxLevel;
+            TownLinesTests.Raise(m, 0, "sheriff", m.Defs.tech.maxLevel);
             var seen = new System.Collections.Generic.Dictionary<int, Unit>();
             for (int i = 0; i < 4000 && seen.Count < 12; i++)
             {

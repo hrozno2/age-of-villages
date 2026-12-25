@@ -350,6 +350,7 @@ namespace AgeOfVillages.View
                 Show(one.Box, i < need);
                 if (i >= need) continue;
                 one.Id = i == 0 ? 0 : ids[i - 1];
+                for (int l = 0; l < one.Lanes.Count; l++) one.Lanes[l].name = "board-trail-" + (one.Id != 0 ? one.Id.ToString() : TownLines.List(d)[r.Line].id) + "-" + l;
                 Set(one.Name, train ? "The next train goes to" : i == 0 ? ids.Count > 1 ? "All " + ids.Count + " go to" : "They go to" : d.buildings[TownTech.Find(s, one.Id).Def].name + " " + i);
                 one.Show.style.visibility = one.Id != 0 ? Visibility.Visible : Visibility.Hidden;
                 int lane = one.Id != 0 ? Stream.LaneOf(s, one.Id) : shared;

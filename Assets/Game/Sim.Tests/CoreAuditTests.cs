@@ -296,7 +296,7 @@ namespace AgeOfVillages.Sim.Tests
                 {
                     output.Clear();
                     bot.Think(m, output);
-                    int place = output.FindIndex(c => c is PlaceBuilding), spend = output.FindIndex(c => c is BuyLevel || c is BuyUpgrade);
+                    int place = output.FindIndex(c => c is PlaceBuilding), spend = output.FindIndex(c => c is BuyLevel);
                     Assert.IsTrue(place < 0 || spend < 0 || place < spend, "tick " + s.Tick + ": a building it could pay is not lost to a level");
                     foreach (var c in output) m.Enqueue(c);
                 }

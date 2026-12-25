@@ -162,7 +162,6 @@ namespace AgeOfVillages.Sim.Tests
             if (c is PlaceBuilding b) { string id = d.buildings[b.Def].id; return id == "house" ? null : "+" + id; }
             if (c is BuyLevel l) { var at = s.Buildings.Find(x => x.Id == l.BuildingId); return at == null ? null : "^" + d.buildings[at.Def].id; }
             if (c is PickBuild || c is PickBranch || c is PickPerk) return "PICK";
-            if (c is BuyUpgrade u) return "*" + d.houseRules.stream.upgrades[u.Upgrade].id;
             if (c is SendAll a) return "ALL" + a.Lane;
             return c is BuyHallTier ? "HALL" : null;
         }

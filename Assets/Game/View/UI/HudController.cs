@@ -434,11 +434,12 @@ namespace AgeOfVillages.View
             infoModifiers.EnableInClassList("neighbours", Stream.On(s) && mods.Length > 0);
         }
 
-        // The core game: a tower's armor and magic resist, and those of the soldier a building sends, under its name.
+        // The core game: what the building does and whom it helps, a tower's armor and magic resist, and those of the soldier a building sends.
         static string CoreCard(GameDefs d, BuildingDef def)
         {
             var own = CoreStats.Building(d, def.id);
-            string text = own != null ? "\n" + CoreStats.Resists(own) : "";
+            var about = BuildBoard.About(d, def.id);
+            string text = (about != null ? "\n" + about.does + " " + about.use : "") + (own != null ? "\n" + CoreStats.Resists(own) : "");
             int u = string.IsNullOrEmpty(def.unlocksUnit) ? -1 : DefIndex.Unit(d, def.unlocksUnit);
             if (u < 0) return text;
             var unit = d.units[u];
