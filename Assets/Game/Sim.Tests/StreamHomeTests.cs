@@ -34,6 +34,14 @@ namespace AgeOfVillages.Sim.Tests
             return null;
         }
 
+        static void House(Match m, int x, int y)
+        {
+            int def = DefIndex.Building(m.Defs, "house");
+            var b = new Building { Id = m.State.NextEntityId++, Owner = 0, Def = def, Origin = new TilePos(x, y), Hp = 1000, Complete = true };
+            m.State.Buildings.Add(b);
+            m.State.Occupancy.Set(b, m.Defs.buildings[def]);
+        }
+
         static List<Unit> Soldiers(Match m, int player) { return m.State.Units.Where(u => u.Owner == player && !u.IsHero && u.Hp > 0).ToList(); }
 
         static void Order(Match m, bool on) { m.Enqueue(new ComeHome { Player = 0, On = on }); m.Tick(); }
@@ -114,6 +122,44 @@ namespace AgeOfVillages.Sim.Tests
             Order(m, true);
             for (int i = 0; i < 1500; i++) m.Tick();
             Assert.GreaterOrEqual(army.Count(u => u.Hp > 0 && u.TargetEntityId == raider.Id), 8, "the army is back and fights the raider");
+        }
+
+        [Test]
+        public void TheyGoRoundTheHousesToARaiderBehindThem()
+        {
+            var m = New();
+            var s = m.State;
+            var b = Sheriff(m, 0);
+            var theirs = Sheriff(m, 1);
+            s.Units.Clear();
+            foreach (var h in s.Heroes) h.UnitId = 0;
+            var c = Defence.HallCentre(s, m.Defs, 0);
+            var at = new TilePos(c.X / Geo.Tile + 9, c.Y / Geo.Tile + 9);
+            // Two rows of houses that meet between the hall and the raider: nobody at the hall has a straight way.
+            for (int k = -4; k < 4; k += 2) { House(m, at.X + k, at.Y - 4); House(m, at.X - 4, at.Y + k); }
+            int kind = DefIndex.Unit(m.Defs, m.Defs.buildings[b.Def].unlocksUnit);
+            var raider = Stream.Field(s, m.Defs, theirs, 1, kind, at);
+            raider.Hp = raider.MaxHp = 100000000;
+            raider.StunTicks = 100000;
+            Assert.IsTrue(Defence.InZone(s, m.Defs, 0, raider.Pos), "the raider stands in the town");
+            var army = Enumerable.Range(0, 12).Select(i => Stream.Field(s, m.Defs, b, 1, kind, new TilePos(c.X / Geo.Tile - 4, c.Y / Geo.Tile - 4))).ToList();
+            Order(m, true);
+            for (int i = 0; i < 600; i++) m.Tick();
+            Assert.GreaterOrEqual(army.Count(u => u.TargetEntityId == raider.Id), 8, "they go round the houses and fight the raider");
+        }
+
+        [Test]
+        public void NobodyNewIsShutInBetweenTheHouses()
+        {
+            var m = New();
+            var s = m.State;
+            var b = Sheriff(m, 0);
+            Order(m, true);
+            var c = Defence.HallCentre(s, m.Defs, 0);
+            int x = c.X / Geo.Tile, y = c.Y / Geo.Tile;
+            for (int k = -8; k < 8; k += 2) { House(m, x + k, y - 8); House(m, x + k, y + 6); House(m, x - 8, y + k); House(m, x + 6, y + k); } // all round the hall
+            var u = Stream.Field(s, m.Defs, b, 1, DefIndex.Unit(m.Defs, m.Defs.buildings[b.Def].unlocksUnit), new TilePos(x + 4, y + 4));
+            Assert.AreNotEqual(FlowField.Unreachable, FlowField.GetLane(s, m.Defs, 0, 1).Cost(new TilePos(u.Pos.X / Geo.Tile, u.Pos.Y / Geo.Tile)), "it has a way out onto its trail");
         }
 
         [Test]

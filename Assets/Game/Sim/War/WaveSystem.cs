@@ -202,7 +202,7 @@ namespace AgeOfVillages.Sim
         internal static bool FreeTileNear(MatchState s, GameDefs d, int player, int lane, TilePos ideal, List<TilePos> claimed, out TilePos best)
         {
             var map = s.Map;
-            var field = LaneRoutes.Field(s, d, player, lane, s.Players[player].TargetId);
+            var field = Stream.IsHome(s, player) ? FlowField.GetLane(s, d, player, lane) : LaneRoutes.Field(s, d, player, lane, s.Players[player].TargetId); // called home, some guard spots lie in such a pocket
             int maxRing = map.Width > map.Height ? map.Width : map.Height, turn = Stream.Turn(s, d, player);
             bool found = false;
             best = ideal;

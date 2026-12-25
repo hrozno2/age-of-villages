@@ -772,8 +772,11 @@ namespace AgeOfVillages.Sim
             for (int i = 0; i < laneGoalsVersion.Length; i++) laneGoalsVersion[i] = -1;
             Spots = new TilePos[players][];
             SpotsVersion = new int[players];
-            for (int i = 0; i < players; i++) SpotsVersion[i] = -1;
+            raiderTick = new int[players];
+            for (int i = 0; i < players; i++) SpotsVersion[i] = raiderTick[i] = -1;
             Work = new FlowFieldWork(rimmed);
+            raiders = new Vec2i[players];
+            raided = new bool[players];
             grounds = new FlowGround[Math.Max(players, Sides.MaxSeats) * 2];
         }
 
@@ -796,6 +799,18 @@ namespace AgeOfVillages.Sim
                 s.FlowFields = new FlowFieldCache(s.Players.Length, Targets.Count(s), Defence.SlotCount(d), Lanes.Count(s.Map),
                     (s.Map.Width + 2) * (s.Map.Height + 2));
             return s.FlowFields;
+        }
+
+        readonly int[] raiderTick;
+        readonly Vec2i[] raiders;
+        readonly bool[] raided;
+
+        /// <summary><see cref="Defence.EnemyInZone"/>, looked up once a tick for all of the town's soldiers.</summary>
+        public bool Raider(MatchState s, GameDefs d, int player, out Vec2i at)
+        {
+            if (raiderTick[player] != s.Tick) { raided[player] = Defence.EnemyInZone(s, d, player, out raiders[player]); raiderTick[player] = s.Tick; }
+            at = raiders[player];
+            return raided[player];
         }
 
         /// <summary>
