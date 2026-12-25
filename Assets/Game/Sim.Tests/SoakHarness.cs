@@ -440,7 +440,7 @@ namespace AgeOfVillages.Sim.Tests
                         Add("w" + p + "-" + cart.Id, "t" + t + " wagon p" + p + " on the road since t" + wagonSince[p] + " (" + cart.Leg + ", ticks " + cart.Ticks + ") at " + cart.Pos.X / Geo.Tile + "," + cart.Pos.Y / Geo.Tile);
                 }
 
-                // Gold ledger: what the heroes' purses lost this tick is exactly what their shop was paid.
+                // Gold ledger: what the heroes' purses lost this tick is exactly what their shop was paid (in the core game their gold is the town's).
                 var spent = new long[2];
                 for (int i = 0; i < s.Heroes.Length && i < heroPurse.Length; i++)
                 {
@@ -452,7 +452,7 @@ namespace AgeOfVillages.Sim.Tests
                 {
                     var sp = s.Shop.Players[p];
                     if (sp == null) continue;
-                    if (paid[p] >= 0 && spent[p] > sp.Paid - paid[p])
+                    if (paid[p] >= 0 && spent[p] > sp.Paid - paid[p] && !Stream.On(s))
                         Add("g" + p + "-" + t, "t" + t + " p" + p + " heroes' purses lost " + spent[p] + " but the shop was paid " + (sp.Paid - paid[p]));
                     paid[p] = sp.Paid;
                 }
