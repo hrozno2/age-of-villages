@@ -34,16 +34,29 @@ namespace AgeOfVillages.View
         public static readonly List<string> History = new List<string>();
         /// <summary>True once the player skipped all tips.</summary>
         public static bool Skipped { get; private set; }
+        // The ids of the tips this match is done with, and those of a save just loaded, for the match about to begin.
+        static readonly HashSet<string> seen = new HashSet<string>();
+        static string loaded;
+        const string SaveKey = "guide", SkippedWord = "skipped";
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() { Now = null; History.Clear(); Skipped = false; }
+        static void ResetStatics() { Now = null; History.Clear(); Skipped = false; seen.Clear(); loaded = null; }
+
+        /// <summary>Puts into a save that it is the tutorial, and how far the deputy has come.</summary>
+        public static void Write(SaveFile save) { if (MatchLaunch.Guided) save.Extras[SaveKey] = Skipped ? SkippedWord : string.Join(",", seen); }
+
+        /// <summary>A loaded match is the tutorial again if it was, and the deputy goes on where he stopped.</summary>
+        public static void Read(SaveFile save)
+        {
+            loaded = save.Extra(SaveKey);
+            MatchLaunch.Guided = loaded != null;
+        }
 
         MatchRunner runner;
         VisualElement root, panel;
         Label title, body, count;
         Button show;
         List<GuideTip> tips;
-        bool[] seen;
         int current = -1, shownAt, closedAt = -100000, lastTick = -1;
         Match boundTo;
         MatchSession listening;
@@ -147,9 +160,9 @@ namespace AgeOfVillages.View
             if (s.Tick - closedAt < GapTicks && !first) return;
             for (int i = 0; i < tips.Count; i++)
             {
-                if (seen[i] || !Ready(m, tips[i])) continue;
+                if (seen.Contains(tips[i].id) || !Ready(m, tips[i])) continue;
                 ordered = false;
-                if (Done(m, tips[i].id)) { seen[i] = true; continue; } // already done: no need to say it
+                if (Done(m, tips[i].id)) { seen.Add(tips[i].id); continue; } // already done: no need to say it
                 Open(m, i);
                 return;
             }
@@ -158,9 +171,12 @@ namespace AgeOfVillages.View
         void Begin(Match m)
         {
             boundTo = m;
-            seen = new bool[tips.Count];
             current = -1; closedAt = -100000; lastTick = -1;
-            Now = null; History.Clear(); Skipped = false;
+            Now = null; History.Clear();
+            seen.Clear();
+            if (loaded != null) seen.UnionWith(loaded.Split(','));
+            Skipped = loaded == SkippedWord;
+            loaded = null;
             if (listening != null) listening.CommandQueued -= OnCommand;
             listening = runner.Session;
             if (listening != null) listening.CommandQueued += OnCommand;
@@ -211,7 +227,7 @@ namespace AgeOfVillages.View
             if (current < 0) return;
             EventFeed.Retire("guide:" + tips[current].id);
             saidWords = "";
-            seen[current] = true;
+            seen.Add(tips[current].id);
             current = -1;
             Now = null;
             closedAt = runner != null && runner.Match != null ? runner.Match.State.Tick : 0;

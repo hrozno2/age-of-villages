@@ -137,6 +137,11 @@ if ($p.WaitForExit(30000)) {
 } else { Fail 'the button did not close the game'; $p.Kill(); $p.WaitForExit() }
 Get-ChildItem -Recurse -Depth 2 -LiteralPath $own, $game | ForEach-Object { "$($_.FullName) $($_.Length)" } | Out-File -Encoding utf8 "$Out\folders.txt"
 if ((Get-FileHash -LiteralPath $save).Hash -eq $before) { Note 'the save is as it was' } else { Fail 'the save changed' }
+# Windows ignores capitals, so "Age of Villages" after 0.4.0 must be the same folder and the same settings as "age of villages".
+$places = @(Get-ChildItem (Split-Path $own)) + @(Get-ChildItem HKCU:\Software\DefaultCompany)
+if ($places.Count -eq 2) { Note 'one folder and one place for the settings' } else { Fail "the player's things are in more than one place: $($places.PSChildName -join ', ')" }
+$about = (Get-Item "$work\new\AgeOfVillages.exe").VersionInfo
+Note "details of the program: $($about.FileDescription), $($about.CompanyName), $($about.ProductVersion)"
 
 Note "--- $Older, among other files"
 Put $old $game; Set-Content -LiteralPath "$game\letter.txt" 'mine'
