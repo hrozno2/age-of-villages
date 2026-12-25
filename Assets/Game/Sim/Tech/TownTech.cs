@@ -389,16 +389,11 @@ namespace AgeOfVillages.Sim
             return TechResult.Ok;
         }
 
-        /// <summary>The building with this id, or null. They stand in the order of their ids: a new one gets the next id and goes to the end.</summary>
+        /// <summary>The building with this id, or null.</summary>
         internal static Building Find(MatchState s, int buildingId)
         {
-            int from = 0, to = s.Buildings.Count - 1;
-            while (from <= to)
-            {
-                int middle = (from + to) / 2, id = s.Buildings[middle].Id;
-                if (id == buildingId) return s.Buildings[middle];
-                if (id < buildingId) from = middle + 1; else to = middle - 1;
-            }
+            for (int i = 0; i < s.Buildings.Count; i++)
+                if (s.Buildings[i].Id == buildingId) return s.Buildings[i];
             return null;
         }
 

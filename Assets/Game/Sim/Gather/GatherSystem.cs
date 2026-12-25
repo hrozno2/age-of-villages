@@ -26,7 +26,7 @@ namespace AgeOfVillages.Sim
             var list = g.Haulers;
             for (int i = list.Count - 1; i >= 0; i--)
             {
-                var camp = TownTech.Find(s, list[i].CampId);
+                var camp = Find(s, list[i].CampId);
                 if (camp == null || camp.Hp <= 0 || !camp.Complete) list.RemoveAt(i);
             }
             for (int b = 0; b < s.Buildings.Count; b++)
@@ -92,7 +92,7 @@ namespace AgeOfVillages.Sim
         static void Act(MatchState s, GameDefs d, GatherState g, Hauler h)
         {
             var r = d.gather;
-            var camp = TownTech.Find(s, h.CampId);
+            var camp = Find(s, h.CampId);
             if (camp == null) return;
             if (GoldRush.Act(s, d, h, camp)) return; // house rules: out for a fallen hero's gold
             switch (h.State)
@@ -123,7 +123,7 @@ namespace AgeOfVillages.Sim
                 }
                 case HaulerState.ToDrop:
                 {
-                    var drop = TownTech.Find(s, h.DropId);
+                    var drop = Find(s, h.DropId);
                     if (drop == null || drop.Hp <= 0 || !drop.Complete)
                     {
                         drop = Gathering.Dropoff(s, d, h.Owner, h.Pos);
@@ -286,8 +286,16 @@ namespace AgeOfVillages.Sim
         {
             int id = s.Occupancy.BuildingAt(t);
             if (id == 0 || id == goal || id == camp) return false;
-            var b = TownTech.Find(s, id);
+            var b = Find(s, id);
             return b == null || b.Owner != h.Owner || !Walls.IsGateDef(s, b.Def);
+        }
+
+        static Building Find(MatchState s, int id)
+        {
+            if (id == 0) return null;
+            for (int i = 0; i < s.Buildings.Count; i++)
+                if (s.Buildings[i].Id == id) return s.Buildings[i];
+            return null;
         }
 
         /// <summary>Adds all of the gathering round's mutable state to the match checksum.</summary>
