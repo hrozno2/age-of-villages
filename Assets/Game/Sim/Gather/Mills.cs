@@ -39,15 +39,29 @@ namespace AgeOfVillages.Sim
         public static Building FieldOf(MatchState s, GameDefs d, Building mill)
         {
             if (!Active(s, d) || mill.Def != MillDef(d)) return null;
-            foreach (var f in s.Buildings) if (Touches(d, mill.Owner, mill.Def, mill.Origin, f) && Holder(s, d, f) == mill) return f;
+            var taken = new List<int>();
+            foreach (var m in Sorted(s, d, mill.Owner))
+            {
+                var f = FirstFreeField(s, d, m.Owner, m.Origin, d.buildings[m.Def], taken);
+                if (f != null) taken.Add(f.Id);
+                if (m.Id == mill.Id) return f;
+            }
             return null;
         }
 
         /// <summary>The complete, standing mill on this field, or null.</summary>
         public static Building MillOn(MatchState s, GameDefs d, Building field)
         {
-            var mill = Active(s, d) && IsField(d, field.Def) ? Holder(s, d, field) : null;
-            return mill != null && mill.Complete ? mill : null;
+            if (!Active(s, d) || !IsField(d, field.Def)) return null;
+            var taken = new List<int>();
+            foreach (var m in Sorted(s, d, field.Owner))
+            {
+                var f = FirstFreeField(s, d, m.Owner, m.Origin, d.buildings[m.Def], taken);
+                if (f == null) continue;
+                taken.Add(f.Id);
+                if (f.Id == field.Id) return m.Complete ? m : null;
+            }
+            return null;
         }
 
         /// <summary>Output percent the field's mill adds to it: boostPercent at the mill's level; 0 without one.</summary>
@@ -65,14 +79,14 @@ namespace AgeOfVillages.Sim
         public static PlacementResult CheckSite(MatchState s, GameDefs d, int player, int def, TilePos origin)
         {
             if (!Active(s, d) || def != MillDef(d)) return PlacementResult.Ok;
-            var result = PlacementResult.NeedsField;
-            foreach (var f in s.Buildings)
+            var taken = new List<int>();
+            foreach (var m in Sorted(s, d, player))
             {
-                if (!Touches(d, player, def, origin, f)) continue;
-                if (Holder(s, d, f) == null) return PlacementResult.Ok;
-                result = PlacementResult.FieldHasMill;
+                var f = FirstFreeField(s, d, player, m.Origin, d.buildings[m.Def], taken);
+                if (f != null) taken.Add(f.Id);
             }
-            return result;
+            if (FirstFreeField(s, d, player, origin, d.buildings[def], taken) != null) return PlacementResult.Ok;
+            return FirstFreeField(s, d, player, origin, d.buildings[def], null) != null ? PlacementResult.FieldHasMill : PlacementResult.NeedsField;
         }
 
         /// <summary>A mill is placed by its field, not the build zone.</summary>
@@ -87,7 +101,7 @@ namespace AgeOfVillages.Sim
             var md = d.buildings[def];
             foreach (var f in s.Buildings)
             {
-                if (f.Owner != player || !f.Complete || f.Hp <= 0 || !IsField(d, f.Def) || Holder(s, d, f) != null) continue;
+                if (f.Owner != player || !f.Complete || f.Hp <= 0 || !IsField(d, f.Def) || HasAnyMill(s, d, f)) continue;
                 var fd = d.buildings[f.Def];
                 // On the field's far side from the hall, out of the haulers' way.
                 var c = Defence.HallCentre(s, d, player);
@@ -110,33 +124,45 @@ namespace AgeOfVillages.Sim
             return false;
         }
 
-        // The mill (a site too) a standing field belongs to, or null: the oldest that touches it and has no older field to take.
-        static Building Holder(MatchState s, GameDefs d, Building field)
+        static bool HasAnyMill(MatchState s, GameDefs d, Building field)
         {
-            Building best = null;
-            int def = MillDef(d);
-            foreach (var m in s.Buildings)
-                if (m.Def == def && m.Hp > 0 && (best == null || m.Id < best.Id) && Touches(d, m.Owner, def, m.Origin, field) && !TakesOlder(s, d, m, field)) best = m;
-            return best;
-        }
-
-        static bool TakesOlder(MatchState s, GameDefs d, Building mill, Building field)
-        {
-            foreach (var f in s.Buildings)
+            var taken = new List<int>();
+            foreach (var m in Sorted(s, d, field.Owner))
             {
-                if (f.Id >= field.Id || !Touches(d, mill.Owner, mill.Def, mill.Origin, f)) continue;
-                var by = Holder(s, d, f);
-                if (by == null || by.Id >= mill.Id) return true;
+                var f = FirstFreeField(s, d, m.Owner, m.Origin, d.buildings[m.Def], taken);
+                if (f == null) continue;
+                if (f.Id == field.Id) return true;
+                taken.Add(f.Id);
             }
             return false;
         }
 
-        // Whether f is a standing field of the player that a mill at origin touches along an edge.
-        static bool Touches(GameDefs d, int player, int mill, TilePos origin, Building f)
+        // The player's standing mills (sites too), by id.
+        static List<Building> Sorted(MatchState s, GameDefs d, int player)
         {
-            if (f.Owner != player || f.Hp <= 0) return false;
-            BuildingDef fd = d.buildings[f.Def], md = d.buildings[mill];
-            return Modifiers.Gap(origin.X, md.width, f.Origin.X, fd.width) + Modifiers.Gap(origin.Y, md.height, f.Origin.Y, fd.height) == 1 && IsField(d, f.Def);
+            var list = new List<Building>();
+            int def = MillDef(d);
+            foreach (var b in s.Buildings) if (b.Owner == player && b.Def == def && b.Hp > 0) list.Add(b);
+            list.Sort((a, b) => a.Id.CompareTo(b.Id));
+            return list;
+        }
+
+        // The lowest-id standing field of the player that a footprint at origin touches along an edge, skipping taken ids.
+        static Building FirstFreeField(MatchState s, GameDefs d, int player, TilePos origin, BuildingDef md, List<int> taken)
+        {
+            Building best = null;
+            foreach (var f in s.Buildings)
+            {
+                if (f.Owner != player || f.Hp <= 0 || !IsField(d, f.Def) || (taken != null && taken.Contains(f.Id))) continue;
+                if (best != null && f.Id >= best.Id) continue;
+                var fd = d.buildings[f.Def];
+                bool overlapX = origin.X < f.Origin.X + fd.width && f.Origin.X < origin.X + md.width;
+                bool overlapY = origin.Y < f.Origin.Y + fd.height && f.Origin.Y < origin.Y + md.height;
+                bool touchX = origin.X + md.width == f.Origin.X || f.Origin.X + fd.width == origin.X;
+                bool touchY = origin.Y + md.height == f.Origin.Y || f.Origin.Y + fd.height == origin.Y;
+                if ((touchX && overlapY) || (touchY && overlapX)) best = f;
+            }
+            return best;
         }
     }
 }
