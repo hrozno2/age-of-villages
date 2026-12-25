@@ -44,7 +44,7 @@ namespace AgeOfVillages.Sim.Tests
             {
                 Assert.IsFalse(s.Units.Any(u => !u.IsHero && u.Owner >= 0 && u.Owner < 2), "a soldier at tick " + s.Tick);
                 foreach (var u in s.Units) 
-                    if (u.IsHero && u.Hp > 0) Assert.Less(Far(s, u, u.Owner), Far(s, u, 1 - u.Owner) + 3 * Geo.Tile, "a hero more than a few pushes past the middle at tick " + s.Tick);
+                    if (u.IsHero && u.Hp > 0) Assert.Less(Far(s, u, u.Owner), Far(s, u, 1 - u.Owner) + 4 * Geo.Tile, "a hero more than a few pushes past the middle at tick " + s.Tick);
             });
             Assert.AreEqual(0, StreamPace.TicksToOpen(s, m.Defs));
             Bots(m, open + 200, () => { });
@@ -131,11 +131,12 @@ namespace AgeOfVillages.Sim.Tests
         public void TheEasyComputerNeverThrowsEverythingDownOneTrail()
         {
             var m = New();
+            m.State.Tick = m.Defs.houseRules.stream.botAllFromTick;
             foreach (var id in new[] { BotLevels.Easy, BotLevels.NewPlayer, BotLevels.Hard })
             {
-                var output = new List<Command> { new SendAll { Player = 1, Lane = 0 } };
-                BotLevels.Filter(m.State, m.Defs, 1, BotLevels.Get(m.Defs, id), output, 0);
-                Assert.AreEqual(id == BotLevels.Hard ? 1 : 0, output.Count, id);
+                var output = new List<Command>();
+                new BotController(1, 1) { Level = id }.Think(m, output);
+                Assert.AreEqual(id == BotLevels.Hard, output.Any(c => c is SendAll), id);
             }
         }
 

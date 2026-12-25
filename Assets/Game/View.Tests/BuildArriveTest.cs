@@ -94,7 +94,7 @@ namespace AgeOfVillages.View.Tests
                     all.AddRange(here);
                     var wide = here.Select(id => Mathf.Round(hud.Root.Q("build-" + id).worldBound.width)).Distinct().ToList();
                     Debug.Log("arrive minute " + minutes[k] + " tab " + t + ": " + string.Join(" ", here) + " width " + string.Join("/", wide) + " | " + hud.Root.Q<Label>("build-more").text);
-                    if (here.Count > 0) Assert.LessOrEqual(wide.Max() - wide.Min(), 1f, "one width");
+                    if (here.Count > 0) Assert.LessOrEqual(wide.Max() - wide.Min(), 2f, "one width, but for the pixel a full tab rounds to");
                     CollectionAssert.Contains(words, hud.Root.Q<Label>("build-more").text);
                     if (t == 0) yield return Both("arrive-bar-minute-" + minutes[k]);
                     else yield return CoreHudTest.Shot(doc, "arrive-bar-minute-" + minutes[k] + "-tab-" + t, 1366, 768);
@@ -137,10 +137,13 @@ namespace AgeOfVillages.View.Tests
         {
             yield return Start("human");
             s.Players[me].Wood = s.Players[me].Gold = 5000000;
+            yield return PointAt(new Vector2(700f, 400f));
+            yield return Frames(40);
             yield return CoreHudTest.Shot(doc, "arrive-placing-0-before", 1366, 768);
             int house = DefIndex.Building(d, "house");
             placement.Begin(house);
-            yield return PointAt(new Vector2(500f, 40f));
+            var over = hud.Root.Q("build-house").worldBound.center * (768f / hud.Root.worldBound.height);
+            yield return PointAt(new Vector2(over.x, 768f - over.y));
             var words = hud.Root.Q<Label>("placement-reason");
             Assert.IsTrue(HudOverlapTest.Shown(words), "at once, still over the bar");
             Assert.AreEqual(PlacingText.Hint, words.text);

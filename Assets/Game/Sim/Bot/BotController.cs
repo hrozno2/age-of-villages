@@ -137,6 +137,7 @@ namespace AgeOfVillages.Sim
             }
             if (!placedAsk && !Gather(s, d, output)) Build(s, d, output);
             Stream.Bot(s, d, player, output); // the core game: trails, levels, buffs, everything onto one trail; after the building, whose step is gone when a level takes its money
+            if (level != null && level.neverAll) output.RemoveAll(c => c is SendAll);
             if (!Stream.On(s)) { SellWood(s, d, output); MarketSystem.BotThink(s, d, player, output); } // market round; in the core game surplus pays by itself
             FillBoard(s, d, output);
             if (AnswersAsks) AnswerBondAsks(s, d, output);

@@ -2724,10 +2724,10 @@
   },
   "qa": {
     "levels": [
-      { "id": "easy", "soldierEvery": 2200 },
+      { "id": "easy", "neverAll": true, "soldierEvery": 2200 },
       { "id": "normal" },
       { "id": "hard" },
-      { "id": "newplayer", "soldierEvery": 1100 }
+      { "id": "newplayer", "neverAll": true, "soldierEvery": 1100 }
     ]
   },
   "peoples": {
