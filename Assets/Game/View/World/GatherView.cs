@@ -60,6 +60,7 @@ namespace AgeOfVillages.View
             for (int i = 0; i < list.Length; i++)
             {
                 bool want = all || i == needs.HoveredPoint || i == ofSelected || i == ofHovered;
+                want &= list[i].Kind != Resource.Wood || !Land.On(s); // a Lumber camp goes beside any trees
                 ringShown[i] = MarkNeeds.Fade(ringShown[i], want);
                 any |= ringShown[i] > 0f;
             }

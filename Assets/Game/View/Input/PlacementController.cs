@@ -103,9 +103,6 @@ namespace AgeOfVillages.View
         /// <summary>True from a placing click until the pointer leaves that spot: the ghost steps aside for the new site.</summary>
         public bool JustPlaced { get; private set; }
 
-        /// <summary>True once one was placed since the building was taken in hand: the player knows how.</summary>
-        public bool PlacedAny { get; private set; }
-
         MatchRunner runner;
 
         /// <summary>The match runner this controller places for (town-wall round: the build bar's wall buttons send through it).</summary>
@@ -172,7 +169,6 @@ namespace AgeOfVillages.View
             if (buildingDef == def) return;
             Cancel();
             def = buildingDef;
-            PlacedAny = false;
             Select(0);
             var bd = m.Defs.buildings[def];
             reachRadius = ReachRadius(m.Defs, bd);
@@ -412,7 +408,7 @@ namespace AgeOfVillages.View
             Evaluate(m, Origin); // the answer of this very moment, so the order is not dropped without a word
             if (Result != PlacementResult.Ok) { RefusedAt = Time.unscaledTime; Sfx.Play(Sound.UiError); return; }
             runner.Enqueue(new PlaceBuilding { Player = runner.HumanPlayer, Def = def, Origin = Origin });
-            JustPlaced = PlacedAny = true;
+            JustPlaced = true;
             Version++;
             // The site appears on the next tick; look again then.
             evaluatedTick = s.Tick + 1 - ReevaluateTicks;

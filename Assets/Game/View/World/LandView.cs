@@ -6,8 +6,8 @@ namespace AgeOfVillages.View
 {
     /// <summary>
     /// Land round, on the ground: tells <see cref="MapView"/> which trees have fallen (their chunk is drawn again over the
-    /// next frames), draws every gold and food site (a rich outcrop or a berry thicket in the middle until somebody builds
-    /// there, and a ring of ore boulders or berry bushes that thins out as the site is used up), and lights up the trees or
+    /// next frames), draws every gold and food site (a rich outcrop in the middle until somebody builds there and ore
+    /// boulders round it, fewer as it is used up; a food site is its ploughed ground), and lights up the trees or
     /// the site the player points at. Added to the match runner by <see cref="LandHud"/>.
     /// </summary>
     public sealed class LandView : MonoBehaviour
@@ -160,16 +160,14 @@ namespace AgeOfVillages.View
                     var mid = WorldGround.On(WorldSpace.TileCenter(points[i].Pos));
                     if (n == 0) PlaceholderModels.SpentSite(kit, mid, gold, i);
                     else if (gold) PlaceholderModels.OreOutcrop(heapRock, mid, i);
-                    else PlaceholderModels.BerryThicket(kit, mid, i);
                 }
-                for (int k = 0; k < n; k++)
+                for (int k = 0; k < n && gold; k += 2) // every other one: a full ring looks laid out by hand
                 {
                     if ((key & (1 << k)) == 0) continue;
                     var at = Spot(points[i].Pos, k);
                     at.y = WorldGround.Height(at.x, at.z);
                     float big = 0.65f + 0.6f * Noise.Hash(i, k, 5);
-                    if (gold) PlaceholderModels.OreBoulder(heapRock, at, big, i * 31 + k);
-                    else PlaceholderModels.BerryBush(kit, at, big, i * 31 + k);
+                    PlaceholderModels.OreBoulder(heapRock, at, big, i * 31 + k);
                 }
                 const string name = "Veins and berries";
                 var plain = ViewArt.Require().ModelMaterial;

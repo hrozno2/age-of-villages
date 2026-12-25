@@ -134,10 +134,10 @@ namespace AgeOfVillages.View
             zone.End();
         }
 
-        // One dash per tile edge, so the boundary reads as a surveyor's dashed line.
+        // One dash per tile edge, so the boundary reads as a surveyor's dashed line; from high up one whole line.
         void Dash(Vector3 a, Vector3 b, float width, Color32 color)
         {
-            var gap = (b - a) * 0.14f;
+            var gap = zoneWidth >= 0.2f ? Vector3.zero : (b - a) * 0.14f;
             zone.GroundLine(a + gap, b - gap, width, color);
         }
 

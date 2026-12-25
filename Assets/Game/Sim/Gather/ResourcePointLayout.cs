@@ -13,7 +13,7 @@ namespace AgeOfVillages.Sim
 
         static readonly ResourcePoint[] PlayerZero =
         {
-            P(6, 18, Resource.Food, 0), P(21, 4, Resource.Wood, 0), P(21, 17, Resource.Gold, 0),
+            P(6, 18, Resource.Food, 0), P(20, 4, Resource.Wood, 0), P(21, 17, Resource.Gold, 0),
             P(24, 34, Resource.Food, 1), P(34, 24, Resource.Wood, 1), P(5, 42, Resource.Gold, 1), P(42, 5, Resource.Food, 1),
             P(20, 62, Resource.Wood, 2), P(62, 20, Resource.Gold, 2), P(40, 56, Resource.Food, 2), P(56, 40, Resource.Wood, 2),
             P(36, 84, Resource.Gold, 3), P(84, 36, Resource.Gold, 3),

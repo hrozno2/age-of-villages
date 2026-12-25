@@ -184,15 +184,13 @@ namespace AgeOfVillages.View.Tests
                     yield return At(foodAt, 24f, "food-far");
                     yield return At(goldAt, 12f, "gold");
                     yield return At(foodAt, 12f, "food");
-                    foreach (bool ore in new[] { true, false })
                     {
-                        var kit = new MeshKit { Fine = level != GraphicsQuality.Level.Low }; var rock = new RockMesh();
+                        var rock = new RockMesh();
                         var watch = System.Diagnostics.Stopwatch.StartNew();
-                        if (ore) PlaceholderModels.OreOutcrop(rock, goldAt, 1); else PlaceholderModels.BerryThicket(kit, foodAt, 1);
-                        for (int k = 0; k < LandView.Heaps; k++)
-                            if (ore) PlaceholderModels.OreBoulder(rock, LandView.Spot(s.Map.ResourcePoints[gold].Pos, k), 1f, k); else PlaceholderModels.BerryBush(kit, LandView.Spot(s.Map.ResourcePoints[food].Pos, k), 1f, k);
-                        var made = ore ? rock.ToMesh("Timed") : kit.ToMesh("Timed");
-                        report.AppendLine(name + (ore ? " a gold" : " a food") + " site takes " + watch.Elapsed.TotalMilliseconds.ToString("0.00") + " ms to make");
+                        PlaceholderModels.OreOutcrop(rock, goldAt, 1);
+                        for (int k = 0; k < LandView.Heaps; k++) PlaceholderModels.OreBoulder(rock, LandView.Spot(s.Map.ResourcePoints[gold].Pos, k), 1f, k);
+                        var made = rock.ToMesh("Timed");
+                        report.AppendLine(name + " a gold site takes " + watch.Elapsed.TotalMilliseconds.ToString("0.00") + " ms to make");
                         Object.Destroy(made);
                     }
                     foreach (var f in runner.GetComponentsInChildren<MeshFilter>())

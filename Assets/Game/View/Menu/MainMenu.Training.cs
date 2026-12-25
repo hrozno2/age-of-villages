@@ -57,14 +57,14 @@ namespace AgeOfVillages.View
             Leave(() => MatchLaunch.StartGuided(seed), info);
         }
 
-        /// <summary>The main map with an enemy that does nothing, to try things out in peace.</summary>
-        public void StartTesting()
+        /// <summary>The main map, or one in the snow, with an enemy that does nothing, to try things out in peace.</summary>
+        public void StartTesting(MapLayout map)
         {
             const int seed = 1;
-            var info = LoadingScreen.ForMatch(this, MapLayout.Badlands, seed, "", "", "The enemy does nothing here.");
+            var info = LoadingScreen.ForMatch(this, map, seed, "", "", "The enemy does nothing here.");
             info.Heading = "Testing map";
             info.Objective = "Try things out in peace.";
-            Leave(() => MatchLaunch.StartSkirmish(new SkirmishSetup { Layout = MapLayout.Badlands, Seed = seed, RivalRace = "human", Testing = true }), info);
+            Leave(() => MatchLaunch.StartSkirmish(new SkirmishSetup { Layout = map, Seed = seed, RivalRace = "human", Testing = true }), info);
         }
     }
 }

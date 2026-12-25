@@ -193,6 +193,7 @@ namespace AgeOfVillages.View
             var rot = Quaternion.Euler(Pitch, 0f, 0f);
             float dist = Height / Mathf.Sin(Pitch * Mathf.Deg2Rad);
             transform.SetPositionAndRotation(Focus - rot * Vector3.forward * dist, rot);
+            GraphicsQuality.ShadowsFrom(Height);
         }
     }
 }

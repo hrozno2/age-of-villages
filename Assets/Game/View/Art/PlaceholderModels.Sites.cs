@@ -2,25 +2,25 @@ using UnityEngine;
 
 namespace AgeOfVillages.View
 {
-    // What marks a place on the ground: dark rock with gold running through it at a gold site and bushes full of berries at
-    // a food site (LandView places them), and the flag on a won spot (SpotFlags does).
+    // What marks a place on the ground: the map's own rock with gold running through it at a gold site (LandView
+    // places it), and the flag on a won spot (SpotFlags does).
     public static partial class PlaceholderModels
     {
-        static readonly Leafage BerryLeaf = new Leafage(0x1E2E1A, 0x3A5429, 0x6E8745), Berry = new Leafage(0x7A0F28, 0xD42A40, 0xF2606A);
-
         /// <summary>The rich outcrop in the middle of a gold site that nobody mines yet: low enough to walk over.</summary>
         public static void OreOutcrop(RockMesh m, Vector3 at, int seed)
         {
+            at.y -= 0.14f; // out of the ground, not on it
             Ore(m, at, 1.15f, 0.62f, OreSides(24), 3, seed);
             for (int i = 0; i < 3; i++) Ore(m, at + Round(i * 2.1f + seed, 1.2f), 0.42f, 0.32f, OreSides(11), 1, seed + 7 + i);
-            Nuggets(m, at, 1.35f, 7, seed);
+            Nuggets(m, at + Vector3.up * 0.14f, 1.35f, 5, seed);
         }
 
         /// <summary>One boulder of the ring round it.</summary>
         public static void OreBoulder(RockMesh m, Vector3 at, float size, int seed)
         {
+            at.y -= 0.07f;
             Ore(m, at, 0.42f * size, 0.42f * size, OreSides(11), 1, seed);
-            Nuggets(m, at, 0.5f * size, 2, seed);
+            Nuggets(m, at + Vector3.up * 0.07f, 0.5f * size, 1, seed);
         }
 
         static int OreSides(int most) { return Flora.Detail == 0 ? most * 2 / 3 : most; } // Low graphics
@@ -35,7 +35,7 @@ namespace AgeOfVillages.View
             for (int i = from; i <= crown; i++)
             {
                 var c = m.Colors[i];
-                m.Colors[i] = new Color32(c.r, c.g, 40, (byte)Mathf.Min(255, c.a * 3)); // the ground's dust lies on its foot only
+                m.Colors[i] = new Color32(c.r, c.g, 6, (byte)Mathf.Min(255, c.a * 3 / 2)); // the colour of the map's other rock, the ground's dust banked against it
             }
             for (int s = 0; s < seams; s++)
             {
@@ -64,21 +64,6 @@ namespace AgeOfVillages.View
         static void Gild(RockMesh m, int corner, byte gold) { var c = m.Colors[corner]; c.b = gold; m.Colors[corner] = c; }
 
         static Vector3 Round(float a, float r) { return new Vector3(Mathf.Cos(a) * r, 0f, Mathf.Sin(a) * r); }
-
-        /// <summary>A bush heavy with berries.</summary>
-        public static void BerryBush(MeshKit k, Vector3 at, float scale, int seed)
-        {
-            Bush(k, at, Th(seed, 1) * 360f, scale, seed, BerryLeaf);
-            k.Push(at, Th(seed, 1) * 360f, scale);
-            Puff(k, new Vector3(0f, 0.19f, 0f), new Vector3(0.33f, 0.26f, 0.33f), 9, 0.27f, Leaf.Berries, Leaf.Berries, Berry, 0.1f, 1f, seed + 5, 0.35f);
-            k.Pop();
-        }
-
-        /// <summary>The thicket in the middle of a food site that nobody gathers yet.</summary>
-        public static void BerryThicket(MeshKit k, Vector3 at, int seed)
-        {
-            for (int i = 0; i < 6; i++) BerryBush(k, at + Round(i * 1.26f + seed, i == 5 ? 0f : 0.85f), 1.5f + 0.5f * Th(seed, 60 + i), seed + i * 11);
-        }
 
         /// <summary>The flag on a won spot: a tall pole with a brass ball in a heap of stones, and the cloth flying from it. The
         /// cloth sags a little and lies in soft folds, and its lower edge blows towards the player, who looks down on it.

@@ -122,8 +122,8 @@ namespace AgeOfVillages.View
             if (at2 < 0 || at2 >= HandGather.TreeBase || s.Map.ResourcePoints[at2].Kind == Resource.Wood) { Hide(); return; }
             var p = s.Map.ResourcePoints[at2];
             Show(s.Land.PointLeft[at2] <= 0 ? Spent(p.Kind, p.Tier == 0)
-                : Stream.On(s) ? (p.Kind == Resource.Gold ? "Gold vein: never runs out" : "Herds and berries: never run out")
-                : (p.Kind == Resource.Gold ? "Gold vein: " : "Herds and berries: ") + s.Land.PointLeft[at2] / 1000 + " of " + s.Land.PointFull[at2] / 1000 + " left",
+                : Stream.On(s) ? (p.Kind == Resource.Gold ? "Gold vein: never runs out" : "Field: never runs out")
+                : (p.Kind == Resource.Gold ? "Gold vein: " : "Field: ") + s.Land.PointLeft[at2] / 1000 + " of " + s.Land.PointFull[at2] / 1000 + " left",
                 Land.PointPercent(s, d, at2) / 100f, p.Kind, placement.Pointer);
             view.Highlight(p.Pos, -1, at2);
         }

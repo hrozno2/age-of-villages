@@ -166,6 +166,12 @@ namespace AgeOfVillages.Sim
 
             // The first gold vein moves off the main street's dirt; the zone is otherwise the other layouts'.
             AuthorZone(tiles, n, new TilePos(19, 15));
+            // The town's trees are the near end of the forest east of it (owner, 25 Dec), not a stand of their own: the
+            // block goes, and the forest comes in to the town's edge with a ragged side.
+            Fill(tiles, n, 17, 6, 8, 4, Terrain.Grass);
+            for (int y = 0; y < 8; y++)
+                for (int x = 23 + (y * 5 + 3) % 4 / 2; x < 31; x++)
+                    if ((x * 7 + y * 11) % 6 != 0 && !NearTowerSite(sites, x, y)) tiles[y * n + x] = Terrain.Forest;
             Mirror(tiles);
             var camps = BadlandsCamps();
             // Each camp stands in a grass clearing cut out of the wedge's forest (the boss on the arroyo's dirt).

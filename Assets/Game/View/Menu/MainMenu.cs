@@ -176,7 +176,8 @@ namespace AgeOfVillages.View
             // The smaller things, two a row under the board's rule.
             var links = MenuUi.Box("fe-links", board);
             links.Add(FrontendUi.Button("menu-tutorial", "Tutorial", StartGuided, false, "fe-link")); // the guided match; the old lessons are off the menu
-            links.Add(FrontendUi.Button("menu-testing", "Testing map", StartTesting, false, "fe-link"));
+            links.Add(FrontendUi.Button("menu-testing", "Testing map", () => StartTesting(MapLayout.Badlands), false, "fe-link"));
+            links.Add(FrontendUi.Button("menu-testing-snow", "Testing map: snow", () => StartTesting(MapLayout.LongwinterHollow), false, "fe-link"));
             links.Add(FrontendUi.Button("menu-load", "Load a save", ShowLoad, false, "fe-link"));
             links.Add(FrontendUi.Button("menu-lan", "Join a LAN game", ShowLanJoin, false, "fe-link"));
             links.Add(FrontendUi.Button("menu-bug", "Report a bug", () => BugReport.Open(null), false, "fe-link"));

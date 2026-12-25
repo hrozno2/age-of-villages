@@ -519,18 +519,6 @@ namespace AgeOfVillages.View
         void UpdatePlacementLabels(Match m)
         {
             bool placing = Placement != null && Placement.Active && Placement.HasSpot;
-            if (Placement != null && Placement.Active && !placing && !Placement.PlacedAny)
-            {
-                // The button was pressed and the pointer is still on it: say what comes next, in the middle of the ground.
-                shownPlacementVersion = -1;
-                reasonLabel.text = "Now click on the ground\n" + Cost(m);
-                reasonLabel.EnableInClassList("note", true);
-                reasonLabel.EnableInClassList("hidden", false);
-                reasonLabel.style.left = worldLabels.layout.width * 0.5f;
-                reasonLabel.style.top = worldLabels.layout.height * 0.4f;
-                for (int i = 0; i < synergyLabels.Count; i++) synergyLabels[i].EnableInClassList("hidden", true);
-                return;
-            }
             if (Placement != null && Placement.Version != shownPlacementVersion)
             {
                 RebuildPlacementText(m);
@@ -538,7 +526,7 @@ namespace AgeOfVillages.View
             }
 
             bool fine = placing && (Placement.JustPlaced || Placement.Result == PlacementResult.Ok);
-            bool says = placing && (!fine || Placement.JustPlaced || !Placement.PlacedAny || !string.IsNullOrEmpty(Placement.Note));
+            bool says = placing && (!fine || Placement.JustPlaced || !string.IsNullOrEmpty(Placement.Note));
             reasonLabel.EnableInClassList("note", fine);
             reasonLabel.EnableInClassList("hidden", !says);
             if (!placing)
@@ -580,11 +568,7 @@ namespace AgeOfVillages.View
             if (Placement == null || !Placement.Active) return;
             if (Placement.JustPlaced) { reasonLabel.text = "Placed. Click elsewhere for another, right-click when done"; return; }
             if (Placement.Result != PlacementResult.Ok) reasonLabel.text = ReasonText(m, Placement.Result, Placement.Def);
-            else // town-wall round D: "Camp 2 of 3"
-            {
-                bool noted = !string.IsNullOrEmpty(Placement.Note);
-                reasonLabel.text = Placement.PlacedAny ? Placement.Note : "Click to place. " + Cost(m) + (noted ? "\n" + Placement.Note : "");
-            }
+            else reasonLabel.text = Placement.Note; // town-wall round D: "Camp 2 of 3"
 
             var preview = Placement.Preview;
             int used = 0;
@@ -670,14 +654,6 @@ namespace AgeOfVillages.View
 
         // ---------------- Text ----------------
 
-        // "House: 40 wood", as the building in hand costs now.
-        string Cost(Match m)
-        {
-            FactionSystem.BuildingCost(m.State, m.Defs, runner.HumanPlayer, Placement.Def, out int wood, out int gold);
-            string price = wood > 0 && gold > 0 ? wood + " wood and " + gold + " gold" : wood > 0 ? wood + " wood" : gold > 0 ? gold + " gold" : "free";
-            return m.Defs.buildings[Placement.Def].name + ": " + price;
-        }
-
         // The first building of the town's or anybody's that the ghost would stand on.
         string StandsThere(Match m, BuildingDef bd)
         {
@@ -700,7 +676,7 @@ namespace AgeOfVillages.View
             switch (r)
             {
                 case PlacementResult.OutOfMap: return "Off the edge of the map";
-                case PlacementResult.OutOfZone: return "Outside your town: stay inside the dashed line";
+                case PlacementResult.OutOfZone: return "Outside your town: stay inside the line";
                 case PlacementResult.Occupied: return StandsThere(m, bd);
                 case PlacementResult.WrongTerrain:
                     if (bd.requiresTerrain == "Fertile") return "Needs fertile ground";

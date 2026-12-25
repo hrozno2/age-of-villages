@@ -105,7 +105,7 @@ namespace AgeOfVillages.View
             applied = level;
             appliedLines = Screen.height;
             SetCheapWear(level == Level.Low);
-            if (level == Level.High && reach <= 0f)
+            if (level == Level.High && reach <= 0f && far <= 0f)
             {
                 if (QualitySettings.renderPipeline != authored) QualitySettings.renderPipeline = authored;
                 ApplyLights();
@@ -121,14 +121,27 @@ namespace AgeOfVillages.View
             copy.upscalingFilter = UpscalingFilterSelection.Auto;
             copy.shadowCascadeCount = Mathf.Min(p.Cascades, authored.shadowCascadeCount);
             copy.mainLightShadowmapResolution = Mathf.Min(p.ShadowRes, authored.mainLightShadowmapResolution);
-            copy.shadowDistance = reach > 0f ? reach : Mathf.Min(p.ShadowDistance, authored.shadowDistance);
+            usual = Mathf.Min(p.ShadowDistance, authored.shadowDistance);
+            copy.shadowDistance = reach > 0f ? reach : Mathf.Max(usual, far);
             copy.msaaSampleCount = Mathf.Min(p.Msaa, authored.msaaSampleCount);
             copy.supportsHDR = p.Hdr && authored.supportsHDR;
             if (QualitySettings.renderPipeline != copy) QualitySettings.renderPipeline = copy;
             ApplyLights();
         }
 
-        static float reach;
+        static float reach, far, usual;
+
+        /// <summary>The match camera's height: from high up the ground is further away than the usual shadows reach, so
+        /// they reach as much further. From the home view down it is each level's own distance.</summary>
+        public static void ShadowsFrom(float height)
+        {
+            float want = height <= 26f ? 0f : Mathf.Ceil(height * 50f / 24f / 4f) * 4f; // in steps, so they do not crawl
+            if (want == far || (want <= 0f && copy == null)) return;
+            far = want;
+            // Once the runtime copy is in use it stays: to change the pipeline costs a hitch.
+            if (copy != null && QualitySettings.renderPipeline == copy) { if (reach <= 0f) copy.shadowDistance = Mathf.Max(usual, far); }
+            else if (hooked) Apply(applied);
+        }
 
         /// <summary>For the title's staged scene, which looks further than a match: how far the shadows reach there (m); 0
         /// gives the level's own distance back. High then runs on the runtime copy, the asset stays as authored.</summary>
