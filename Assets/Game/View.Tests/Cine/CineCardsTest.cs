@@ -66,7 +66,10 @@ namespace AgeOfVillages.View.Tests
             }
             Debug.Log("[cine-cards] " + runner.Match.State.Winner + " at " + runner.Match.State.Tick + ": " + string.Join(" | ", cards.Select(c => c.Tick / 600 + ":" + (c.Tick / 10 % 60).ToString("00") + " " + c.Kind + " " + c.Chip)));
             Assert.Greater(cards.Count, 2, "cards were offered");
-            for (int i = 1; i < cards.Count; i++) Assert.GreaterOrEqual(cards[i].Tick - cards[i - 1].Tick, 1200, cards[i - 1].Chip + ", then " + cards[i].Chip);
+            // Only something that really happened may follow a staged scene sooner.
+            for (int i = 1; i < cards.Count; i++)
+                if (Staged(cards[i].Kind) || !Staged(cards[i - 1].Kind))
+                    Assert.GreaterOrEqual(cards[i].Tick - cards[i - 1].Tick, 1200, cards[i - 1].Chip + ", then " + cards[i].Chip);
             Assert.LessOrEqual(cards.Count(c => c.Kind == CineMoments.MapEventKind), 2, "the first train and the first map event");
         }
 
@@ -116,6 +119,26 @@ namespace AgeOfVillages.View.Tests
             Kill(s, me, them[4]);
             yield return SimWait.Ticks(runner, 3);
             Assert.AreEqual(2, kinds.Count, "no card so soon after the last");
+        }
+
+        static bool Staged(string kind) { return kind == CineMoments.MapEventKind || kind == "noon"; }
+
+        [UnityTest, Timeout(240000)]
+        public IEnumerator TheTrainNeverHoldsBackTheFirstKill()
+        {
+            yield return CoreMatch();
+            var runner = Object.FindAnyObjectByType<MatchRunner>();
+            var s = runner.Match.State;
+            Assert.AreEqual(120f, CineData.File.settings.cardGapSeconds);
+            var moments = CineMoments.Current;
+            Assert.IsNotNull(moments.MapEvent(Vector3.zero, "Train coming", "", "", ""));
+            Assert.IsNull(moments.MapEvent(Vector3.zero, "Flash flood coming", "", "", ""), "two staged scenes keep apart");
+            var kinds = new List<string>();
+            moments.Raised += a => kinds.Add(a.Kind);
+            Kill(s, Side(s, runner.HumanPlayer)[0], Side(s, 1 - runner.HumanPlayer)[0]);
+            yield return SimWait.Ticks(runner, 3);
+            CollectionAssert.AreEqual(new[] { "firstblood" }, kinds);
+            Assert.IsNull(moments.MapEvent(Vector3.zero, "Train coming", "", "", ""), "a staged scene waits for the kill's card");
         }
 
         static int WatchButtons(VisualElement root)

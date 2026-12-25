@@ -72,7 +72,7 @@ namespace AgeOfVillages.View.Cine
         Vector3[] heroAt = new Vector3[0];
         int[] streak = new int[0];
         readonly int[] bossKills = new int[Sides.MaxSeats];
-        int kills, lastCard;
+        int kills, lastCard, lastStaged;
         bool noon;
 
         /// <summary>The unit a hero was last seen as (its living unit, or the one it had when it fell); 0 if never.</summary>
@@ -115,7 +115,7 @@ namespace AgeOfVillages.View.Cine
         public CineAlert MapEvent(Vector3 at, string chip, string kicker, string title, string line)
         {
             if (runner == null || runner.Match == null) return null;
-            var a = Next();
+            var a = Next(true);
             if (a == null) return null;
             a.Kind = MapEventKind;
             a.Ours = true;
@@ -247,7 +247,7 @@ namespace AgeOfVillages.View.Cine
             }
             System.Array.Clear(inside, 0, inside.Length);
             System.Array.Clear(zoneQuietUntil, 0, zoneQuietUntil.Length);
-            lastCard = int.MinValue / 2;
+            lastCard = lastStaged = int.MinValue / 2;
             for (int i = 0; i < pool.Length; i++) pool[i].Live = false;
             heroUp = new bool[heroes]; heroUnit = new int[heroes]; heroAt = new Vector3[heroes]; streak = new int[heroes];
             kills = 0;
@@ -324,13 +324,15 @@ namespace AgeOfVillages.View.Cine
             return new Vector3(h.X + 1.5f, 0f, h.Y + 1.5f);
         }
 
-        // The record for a new card, or null while the last one is too fresh: this alone keeps the cards apart. The
-        // oldest record goes when all are in use.
-        CineAlert Next()
+        // The record for a new card, or null while the last one is too fresh: this alone keeps the cards apart. A staged
+        // scene (the train, High Noon) waits for every other card, but never holds back something that really happened.
+        // The oldest record goes when all are in use.
+        CineAlert Next(bool staged)
         {
             int tick = runner.Match.State.Tick;
-            if (tick - lastCard < CineData.File.settings.cardGapSeconds * 10f) return null;
-            lastCard = tick;
+            float gap = CineData.File.settings.cardGapSeconds * 10f;
+            if (tick - lastCard < gap || (staged && tick - lastStaged < gap)) return null;
+            if (staged) lastStaged = tick; else lastCard = tick;
             var a = pool[0];
             for (int i = 1; i < pool.Length; i++) if (a.Live && (!pool[i].Live || pool[i].Serial < a.Serial)) a = pool[i];
             a.Live = true;
@@ -346,7 +348,9 @@ namespace AgeOfVillages.View.Cine
             if (Stream.On(runner.Match.State) && (kind == "building" || kind == "signature")) return null;
             // High noon is nobody's: it reads as the viewer's own news.
             bool ours = HudArt.Friend(side, runner.HumanPlayer) || side < 0;
-            var a = Next();
+            // An enemy in the player's own town is a moment to act, not to watch.
+            if (kind == "breakin" && !ours) return null;
+            var a = Next(kind == "noon");
             if (a == null) return null;
             a.Kind = kind;
             a.Ours = ours;
