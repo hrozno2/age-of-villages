@@ -72,8 +72,15 @@ namespace AgeOfVillages.View
                 case HeroMode.Jungle: return "Hunting monsters near " + here + ".";
                 case HeroMode.Group:
                     if (attacked && t.FollowId == 0 && InTown(s, d, h.Owner, t.WalkTo)) return Guards;
-                    if (t.BlockedBy != 0 && (t.FollowId != 0 || Geo.DistSq(u.Pos, t.WalkTo) <= 9L * Geo.Tile * Geo.Tile))
-                        return (t.FollowId != 0 ? "With the soldiers on " : "Waiting for soldiers on ") + here + ": the tower is too strong alone.";
+                    if (t.BlockedBy != 0)
+                    {
+                        var soldier = WaveForecast.FindUnit(s, t.FollowId);
+                        if (soldier != null && (soldier.IsHero || soldier.Hp <= 0)) soldier = null;
+                        var to = soldier != null ? soldier.Pos : t.WalkTo;
+                        bool near = Geo.DistSq(u.Pos, to) <= 9L * Geo.Tile * Geo.Tile;
+                        if (near) return (soldier != null ? "With the soldiers on " : "Waiting for soldiers on ") + here + ": the tower is too strong alone.";
+                        if (soldier != null) return "On the way to the soldiers on " + Trail(s, WhereOn(s, to)) + ".";
+                    }
                     foreach (var o in s.Heroes) if (t.FollowId != 0 && o.UnitId == t.FollowId) return "Riding with the " + HudArt.ShortName(d.heroes[o.Def].name) + ": no trail needs help now.";
                     break;
             }

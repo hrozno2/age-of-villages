@@ -119,7 +119,7 @@ Adopted from the outside audit, minus its first phase (the thirteen lanes are al
 - Campaign map screen behind `ICampaignScreen`, then tune the campaign AI and length.
 - Terrain round two: wood as sparse groves with open sand between, fix the blocky red ground, a real Low path.
 - Hero gold: about 14,000 unspent a side at the end; give late gold something to buy or speed up unlocks.
-- A harder Hardcase bot (needs bot code, not numbers); put newplayer below easy.
+- A harder Hardcase bot (needs bot code, not numbers): in the core game it plays exactly like Regular.
 - Faction tuning (Saints weak), Bitter Flats leaning east.
 - Cinematics: fix frame capture, then look at every scene.
 - Sound: cache generated clips on disk; listen to the score.

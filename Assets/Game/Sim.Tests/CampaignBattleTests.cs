@@ -182,7 +182,7 @@ namespace AgeOfVillages.Sim.Tests
             var d = Defs();
             int t08 = d.Territory("t08"), t32 = d.Territory("t32");
             BattleSetup Make(string dif, int t) { var g = CampaignGame.New(d, 3, "compact", dif); return g.MakeBattle(g.Player, t, 7, -1, -1); }
-            Assert.AreEqual("newplayer", Make("easy", t08).BotLevel);
+            Assert.AreEqual("easy", Make("easy", t08).BotLevel);
             Assert.AreEqual("easy", Make("easy", t32).BotLevel);
             Assert.AreEqual("hard", Make("hard", t32).BotLevel);
             Assert.Greater(Make("easy", t08).Mission.Limit, Make("normal", t08).Mission.Limit);

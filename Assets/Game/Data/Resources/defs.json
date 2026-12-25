@@ -2724,10 +2724,10 @@
   },
   "qa": {
     "levels": [
-      { "id": "easy", "neverAll": true, "thinkEvery": 3, "soldiersFromTicks": 1500, "idleGold": 150, "pickDelayTicks": 600, "forgetsFeast": true, "ignoresAsks": false, "noWagon": false, "lateTech": false, "techReserve": 100 },
+      { "id": "easy", "soldierEvery": 2200 },
       { "id": "normal" },
-      { "id": "hard", "thinkEvery": 1, "soldiersFromTicks": 0, "idleGold": 0, "pickDelayTicks": -300, "forgetsFeast": false, "ignoresAsks": false, "noWagon": false, "lateTech": false, "techReserve": -50 },
-      { "id": "newplayer", "neverAll": true, "thinkEvery": 2, "soldiersFromTicks": 4800, "idleGold": 300, "pickDelayTicks": 1800, "forgetsFeast": true, "ignoresAsks": true, "noWagon": true, "lateTech": true, "techReserve": 0 }
+      { "id": "hard" },
+      { "id": "newplayer", "soldierEvery": 1100 }
     ]
   },
   "peoples": {
@@ -3001,6 +3001,7 @@
       "allTicks": 200,
       "allWaitTicks": 1200,
       "botAllFromTick": 3000,
+      "botHallPosts": [3, 6],
       "noonTicks": 4800,
       "pace": {
         "openingTicks": 3600, "everyTicks": 72, "perBuilding": 7, "kindPercent": 200, "campPercent": 0,
