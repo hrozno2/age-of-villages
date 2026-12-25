@@ -311,9 +311,9 @@ namespace AgeOfVillages.View.Tests
             Assert.GreaterOrEqual(hawks.Shown, 60, "every hawk is drawn");
         }
 
-        // The core game: where the last tower fell our flag is up while our soldiers hold the spot; the log says it when won and when lost.
+        // The core game: with an enemy tower down our flag is up beside our first tower, soldiers come up there, and the log says it when the start moves.
         [UnityTest, Timeout(300000)]
-        public IEnumerator TheCoreGameShowsWhichSpotIsWon()
+        public IEnumerator TheCoreGameShowsWhereSoldiersStart()
         {
             PlayerPrefs.SetInt(GameSettings.TutorialOfferedKey, 1);
             yield return UnityEngine.SceneManagement.SceneManager.LoadSceneAsync(MatchLaunch.MenuScene);
@@ -330,25 +330,35 @@ namespace AgeOfVillages.View.Tests
             var s = runner.Match.State; var d = runner.Match.Defs; int me = runner.HumanPlayer;
             var hudDoc = Object.FindAnyObjectByType<HudController>().GetComponent<UIDocument>();
             yield return SimWait.Ticks(runner, 30);
-            var tower = s.Buildings.First(b => b.Owner == 1 - me && b.Lane == 1 && d.buildings[b.Def].laneTier == 1);
-            Object.FindAnyObjectByType<RtsCamera>().LookAt(WorldSpace.FromMilli(Geo.TileCenter(tower.Origin)), 18f);
-            for (int f = 0; f < 60; f++) yield return null;
-            yield return Shot(hudDoc, "core-spot-before", 1366, 768, true);
-            tower.Hp = 0;
+            Building Tower(int owner, int tier) { return s.Buildings.First(b => b.Owner == owner && b.Lane == 1 && d.buildings[b.Def].laneTier == tier); }
+            bool Said(string what) { return Enumerable.Range(0, EventFeed.Current.Count).Any(i => EventFeed.Current.TextOf(i).Contains(what)); }
+            Building first = Tower(me, 2), outer = Tower(me, 1);
+            var flag = runner.GetComponentsInChildren<MeshFilter>(true).Where(x => x.name == "Spot flag").ElementAt(me * Lanes.Count(s.Map) + 1).gameObject;
+            var rig = Object.FindAnyObjectByType<RtsCamera>();
+            IEnumerator Picture(Building at, string name)
+            {
+                rig.LookAt(WorldSpace.FootprintCenter(at.Origin, 2, 2), 18f);
+                for (int f = 0; f < 60; f++) yield return null;
+                yield return Shot(hudDoc, name, 1366, 768, true);
+            }
+            yield return Picture(first, "core-start-first-before");
+            yield return Picture(outer, "core-start-outer-before");
+            Assert.IsFalse(flag.activeSelf, "every tower stands: no flag");
+            Tower(1 - me, 1).Hp = 0;
             yield return SimWait.Ticks(runner, 10);
-            var flag = Object.FindAnyObjectByType<HouseRulesView>().GetComponentsInChildren<MeshFilter>(true).Where(x => x.name == "Spot flag").ElementAt(me * Lanes.Count(s.Map) + 1).gameObject;
-            Assert.IsTrue(Enumerable.Range(0, EventFeed.Current.Count).Any(i => EventFeed.Current.TextOf(i).Contains("the spot is yours")), "the log says what it gives");
-            yield return SimWait.Ticks(runner, 80);
             Assert.IsTrue(flag.activeSelf, "its flag is up");
-            Assert.IsTrue(Enumerable.Range(0, EventFeed.Current.Count).Any(i => EventFeed.Current.TextOf(i).Contains("start there now")), "the log says it is won");
-            for (int f = 0; f < 60; f++) yield return null;
-            yield return Shot(hudDoc, "core-spot-after", 1366, 768, true);
-            var at = Geo.TileCenter(tower.Origin);
-            for (int k = 0; k < 6; k++)
-                s.Units.Add(new Unit { Id = 830000 + k, Owner = 1 - me, Def = DefIndex.Unit(d, "deputy"), Slot = 0, Lane = 1, Pos = new Vec2i(at.X - 3000 + k * 1200, at.Y - 2500), Hp = 50000, MaxHp = 50000, Damage = 1, CooldownTicks = 10, StunTicks = 1000 });
-            yield return SimWait.Ticks(runner, 80);
-            Assert.IsFalse(flag.activeSelf, "more of theirs stand there: the flag is down");
-            Assert.IsTrue(Enumerable.Range(0, EventFeed.Current.Count).Any(i => EventFeed.Current.TextOf(i).Contains("start at home again")), "the log says it is lost");
+            Assert.Less(Vector3.Distance(flag.transform.position, WorldSpace.FootprintCenter(first.Origin, 2, 2)), 5f, "beside our first tower");
+            Assert.IsTrue(Said("beside your inner tower"), "the log says where they start");
+            yield return Picture(first, "core-start-first-after");
+            Tower(1 - me, 2).Hp = 0;
+            yield return SimWait.Ticks(runner, 10);
+            Assert.Less(Vector3.Distance(flag.transform.position, WorldSpace.FootprintCenter(outer.Origin, 2, 2)), 5f, "two down: beside our outer tower");
+            Assert.IsTrue(Said("beside your outer tower"), "the log says it moved on");
+            yield return Picture(outer, "core-start-outer-after");
+            first.Hp = outer.Hp = 0;
+            yield return SimWait.Ticks(runner, 10);
+            Assert.IsFalse(flag.activeSelf, "our own towers fell: the flag is down");
+            Assert.IsTrue(Said("start farther back"), "the log says it is lost");
         }
 
         // The core game's heroes: the second ability bursts over a crowd of enemy soldiers, the hero's card names it, and

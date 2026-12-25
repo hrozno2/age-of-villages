@@ -3,7 +3,7 @@ using UnityEngine;
 namespace AgeOfVillages.View
 {
     // What marks a place on the ground: dark rock with gold running through it at a gold site and bushes full of berries at
-    // a food site (LandView places them), and the flag on a won spot (SpotFlags does).
+    // a food site (LandView places them), and the flag where soldiers start (SpotFlags does).
     public static partial class PlaceholderModels
     {
         static readonly Leafage BerryLeaf = new Leafage(0x1E2E1A, 0x3A5429, 0x6E8745), Berry = new Leafage(0x7A0F28, 0xD42A40, 0xF2606A);
@@ -80,7 +80,7 @@ namespace AgeOfVillages.View
             for (int i = 0; i < 6; i++) BerryBush(k, at + Round(i * 1.26f + seed, i == 5 ? 0f : 0.85f), 1.5f + 0.5f * Th(seed, 60 + i), seed + i * 11);
         }
 
-        /// <summary>The flag on a won spot: a tall pole with a brass ball in a heap of stones, and the cloth flying from it. The
+        /// <summary>The flag beside the tower soldiers start from: a tall pole with a brass ball in a heap of stones, and the cloth flying from it. The
         /// cloth sags a little and lies in soft folds, and its lower edge blows towards the player, who looks down on it.
         /// It is made of leaf cards, so the plants' shader waves it (<see cref="Flora"/>): fast at the pole, loose at the fly.</summary>
         public static void SpotFlag(MeshKit k)

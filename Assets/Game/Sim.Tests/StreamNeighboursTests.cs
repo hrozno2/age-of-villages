@@ -367,9 +367,10 @@ namespace AgeOfVillages.Sim.Tests
             foreach (var post in s.HouseRules.Posts) post.Lane = 0;
             var tower = s.Buildings.First(b => b.Owner == 1 && b.Lane == 0 && m.Defs.buildings[b.Def].laneTier == 1);
             s.Buildings.Remove(tower);
+            var start = Stream.StartTower(s, m.Defs, 0, 0);
             int newest = s.NextEntityId;
             StreamOrcs.RoarBegins(s, m.Defs, 0);
-            Assert.AreEqual(6, s.Units.Count(u => u.Id >= newest && Geo.DistSq(u.Pos, Geo.TileCenter(tower.Origin)) < 25L * Geo.Tile * Geo.Tile), "from a spot the town has won, as its other soldiers");
+            Assert.AreEqual(6, s.Units.Count(u => u.Id >= newest && Geo.DistSq(u.Pos, Geo.TileCenter(start.Origin)) < 25L * Geo.Tile * Geo.Tile), "from the own tower the trail starts at, as its other soldiers");
         }
 
         static int Shown(Match m) { var links = StreamNeighbours.Links(m.State, m.Defs); return Enumerable.Range(0, links.Count).Count(i => !StreamNeighbours.Again(links, i)); }
