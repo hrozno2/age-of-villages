@@ -128,7 +128,7 @@ namespace AgeOfVillages.View
             choice = BuildBoard.Open(s, d, me);
             // Nobody is asked to read while a tower or the town is being hit; the first choice comes before any attack.
             ready = due != BoardChoice.None && !(build >= 0 && MatchNews.Attacked(s));
-            string sub = due == BoardChoice.Build ? "Choose one" : due == BoardChoice.Perk ? "Small bonus" : due != BoardChoice.None ? "Choose 1 of 2"
+            string sub = due == BoardChoice.Build ? "Choose one" : due == BoardChoice.Perk ? "Small bonus" : due != BoardChoice.None ? "One of two"
                 : build >= 0 ? BuildBoard.Rules(d).builds[build].name : "No hurry";
             if (buttonSub.text != sub) buttonSub.text = sub;
             // The glow: a slow pulse while a choice is due; one class flip a beat, nothing made.
@@ -195,7 +195,7 @@ namespace AgeOfVillages.View
                 land.Way(false, town, new Vector2(480 + (i - 1) * 170, 452), new Vector2(x + 144, 410));
             }
             land.Mark(town, StyleTrail.Stop.Now);
-            HudArt.Text("Your town", "bb-stop bb-stop--under", At(page, "", 420, 496, 120, 20));
+            HudArt.Text("Your town", "bb-stop bb-stop--under", At(page, "", 420, 493, 120, 20));
             Plant(60, 452, 46); Plant(880, 446, 54);
         }
 
@@ -285,7 +285,7 @@ namespace AgeOfVillages.View
             for (int i = 0; i < 3; i++) land.Mark(at[i], i < now ? StyleTrail.Stop.Passed : i == now ? StyleTrail.Stop.Now : StyleTrail.Stop.Ahead);
             if (choice == BoardChoice.None) return; // the cards under the stops say it
             for (int i = 0; i < now; i++)
-                HudArt.Text(i == 0 ? b.name : b.town[BuildBoard.BranchOf(s, me, 0)].name, "bb-stop bb-stop--under", At(page, "", 70 + i * 310, 158, 200, 22));
+                HudArt.Text(i == 0 ? b.name : b.town[BuildBoard.BranchOf(s, me, 0)].name, "bb-stop bb-stop--under", At(page, "", 70 + i * 310, i == 0 ? 158 : 165, 200, 22));
         }
 
         void Bonus(MatchState s, GameDefs d, int me)
@@ -389,6 +389,7 @@ namespace AgeOfVillages.View
             void Add(string unit) { if (!string.IsNullOrEmpty(unit) && !cast.Contains(unit) && cast.Count < 3) cast.Add(unit); }
             void Homes(List<string> ids) { if (ids != null) foreach (var id in ids) { int at = DefIndex.Building(d, id); if (at >= 0) Add(d.buildings[at].unlocksUnit); } }
             Add(o.faster); Add(o.stampedeUnit); Add(o.roarUnit);
+            if (o.blastUnits != null) foreach (var unit in o.blastUnits) Add(unit);
             if (cast.Count == 0) { Homes(o.early); Homes(o.buildings); }
             if (cast.Count == 0) cast.Add("deputy");
             while (cast.Count < 3) cast.Add(cast[0]);

@@ -105,6 +105,8 @@ namespace AgeOfVillages.View.Tests
             {
                 if (l.text.Length == 0) continue;
                 var words = l.MeasureTextSize(l.text, l.contentRect.width + 1f, VisualElement.MeasureMode.AtMost, 0f, VisualElement.MeasureMode.Undefined);
+                float line = l.MeasureTextSize(l.text, 0f, VisualElement.MeasureMode.Undefined, 0f, VisualElement.MeasureMode.Undefined).x;
+                if (l.resolvedStyle.whiteSpace == WhiteSpace.NoWrap && line > l.contentRect.width + 2f) bad.Add(at + "'" + l.text + "' is cut off");
                 var inner = l.worldBound; var box = l.parent.worldBound;
                 if (inner.yMax > box.yMax + 1f || inner.xMax > box.xMax + 1f || inner.xMin < box.xMin - 1f || words.y > l.contentRect.height + 2f || words.x > l.contentRect.width + 2f) bad.Add(at + "'" + l.text + "' " + inner + " leaves " + box + ", needs " + words);
             }
