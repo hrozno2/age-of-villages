@@ -22,7 +22,8 @@ namespace AgeOfVillages.View.Tests
         public static string GameCharacters()
         {
             var set = new SortedSet<char>();
-            var literal = new Regex("\"((?:[^\"\\\\\\n]|\\\\.)*)\"");
+            // A verbatim string (@"...") is a pattern, not words, and cannot be unescaped: matched first, its group stays empty.
+            var literal = new Regex("@\"(?:[^\"]|\"\")*\"|\"((?:[^\"\\\\\\n]|\\\\.)*)\"");
             string game = Path.Combine(Application.dataPath, "Game");
             foreach (var file in Directory.GetFiles(game, "*.cs", SearchOption.AllDirectories))
             {
