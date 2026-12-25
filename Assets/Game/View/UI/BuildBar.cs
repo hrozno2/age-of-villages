@@ -339,11 +339,15 @@ namespace AgeOfVillages.View
             return m != null ? GameCards.ForBuilding(m.State, m.Defs, cardRunner.HumanPlayer, buttonDefs[i]) : null;
         }
 
+        /// <summary>On every button that takes a building in hand, and on nothing else.</summary>
+        public const string KindClass = "build-button--kind";
+
         void AddButton(BuildingDef bd, int defIndex, int tabIndex, int slot)
         {
             var button = new Button(() => OnBuildClicked(defIndex)) { name = "build-" + bd.id, focusable = false };
             button.ClearClassList();
             button.AddToClassList("build-button");
+            button.AddToClassList(KindClass);
             button.Add(new DrawnIcon(BuildingIcons.Key(defs, defIndex)));
             if (!glyphs) BuildingPictures.Ask(LandView.Look(defs, bd.id), button);
 

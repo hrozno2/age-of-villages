@@ -327,6 +327,111 @@ namespace AgeOfVillages.View.Tests
             Assert.IsFalse(placement.Active, "a hero"); Assert.AreEqual(had + next, Mine(house), "nothing is built on it");
         }
 
+        // "I did not notice that a building still hung in my hand": for seven minutes.
+        [UnityTest, Timeout(300000)]
+        public IEnumerator AForgottenHouseLeavesTheHandByItself()
+        {
+            yield return CoreGame();
+            int house = DefIndex.Building(runner.Match.Defs, "house");
+            var row = Row(house, 2);
+            rig.LookAt(row[0], 18f);
+            yield return Frames(5);
+            int had = Mine(house);
+
+            // Taken in hand and never placed.
+            yield return Click(On("build-house"));
+            yield return MouseAt(Camera.main.WorldToScreenPoint(row[0]));
+            yield return new WaitForSecondsRealtime(6f);
+            Assert.IsTrue(placement.Active, "time enough to look for a place");
+            yield return Click(Camera.main.WorldToScreenPoint(row[0]));
+            yield return SimWait.Ticks(runner, 3);
+            Assert.AreEqual(had + 1, Mine(house));
+
+            // One was placed: the time counts from there.
+            yield return MouseAt(Camera.main.WorldToScreenPoint(row[1]));
+            yield return new WaitForSecondsRealtime(5f);
+            Assert.IsTrue(placement.Active, "the next one is in hand");
+            yield return Shot("forgotten-still-in-hand");
+            yield return new WaitForSecondsRealtime(4f);
+            Assert.IsFalse(placement.Active, "nine seconds after the last one");
+            yield return Shot("forgotten-gone");
+            yield return PressEscape();
+            Assert.IsFalse(end.MenuOpen, "an Esc that comes late does not pause the match");
+            yield return Click(Camera.main.WorldToScreenPoint(row[1]));
+            yield return SimWait.Ticks(runner, 3);
+            Assert.AreEqual(had + 1, Mine(house), "the click on free ground builds nothing");
+
+            yield return Click(On("build-house"));
+            yield return new WaitForSecondsRealtime(9f);
+            Assert.IsFalse(placement.Active, "never placed, forgotten too");
+        }
+
+        [UnityTest, Timeout(300000)]
+        public IEnumerator AClickOnTheHudEmptiesTheHandAndStillDoesItsJob()
+        {
+            yield return CoreGame();
+            var d = runner.Match.Defs;
+            int house = DefIndex.Building(d, "house");
+            Building sheriff = null;
+            yield return BuySectionTest.Build(runner, "sheriff", x => sheriff = x, x => x.Complete);
+            var spot = Row(house, 1)[0];
+            rig.LookAt(spot, 24f);
+            yield return Frames(10);
+            int had = Mine(house);
+
+            // Nothing placed yet.
+            int trail = Sim.Stream.LaneOf(s, sheriff.Id) == 0 ? 1 : 0;
+            yield return Click(On("build-house"));
+            Assert.AreEqual(house, placement.Def);
+            yield return Click(On("trail-all-" + trail));
+            Assert.IsFalse(placement.Active, "the trail control");
+            yield return SimWait.Ticks(runner, 3);
+            Assert.AreEqual(trail, Sim.Stream.LaneOf(s, sheriff.Id), "and the soldiers go there");
+
+            yield return Click(On("build-house"));
+            hud.State.SetHero(false);
+            yield return Click(On("roster-tile-0"));
+            Assert.IsFalse(placement.Active, "a face");
+            Assert.IsTrue(hud.State.HeroOpen, "and the hero opens");
+            hud.State.SetHero(false);
+            yield return Frames(10);
+
+            int tab = hud.BuildBar.Tab;
+            yield return Click(On("build-house"));
+            yield return Click(On("build-tab-support"));
+            Assert.IsFalse(placement.Active, "a tab, nothing placed");
+            Assert.AreNotEqual(tab, hud.BuildBar.Tab, "and it opens");
+            hud.BuildBar.SelectTab(tab);
+            yield return Frames(5);
+
+            // The minimap only shows another place for it.
+            yield return Click(On("build-house"));
+            var map = hud.Root.Q("minimap-map").worldBound; var all = hud.Root.worldBound; var before = rig.Focus;
+            yield return Click(new Vector2(map.center.x / all.width * Screen.width, Screen.height - map.center.y / all.height * Screen.height));
+            Assert.AreEqual(house, placement.Def, "the minimap keeps it in hand");
+            yield return Frames(20);
+            Assert.Greater(Apart(before, rig.Focus), 2f, "and the view goes there");
+            rig.LookAt(spot, 24f);
+            yield return Frames(10);
+
+            // One placed, the next in hand.
+            yield return Click(Camera.main.WorldToScreenPoint(spot));
+            yield return SimWait.Ticks(runner, 3);
+            Assert.AreEqual(had + 1, Mine(house)); Assert.IsTrue(placement.Active);
+            yield return Click(On("build-tab-support"));
+            Assert.IsFalse(placement.Active, "a tab");
+            Assert.AreNotEqual(tab, hud.BuildBar.Tab, "and it opens");
+            yield return Shot("a-tab-empties-the-hand");
+
+            // Another building's button changes what is in hand.
+            hud.BuildBar.SelectTab(tab);
+            yield return Frames(5);
+            yield return Click(On("build-house"));
+            var other = hud.BuildBar.Buttons.First(b => b.enabledSelf && b.name != "build-house" && b.worldBound.width > 0f && b.resolvedStyle.display != DisplayStyle.None);
+            yield return Click(On(other.name));
+            Assert.AreEqual(other.name, "build-" + d.buildings[placement.Def].id, "the other one instead of the House");
+        }
+
         [UnityTest, Timeout(300000)]
         public IEnumerator TheHeldHouseGoesWhenThePurseIsEmpty()
         {
