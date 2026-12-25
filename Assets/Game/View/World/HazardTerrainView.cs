@@ -64,14 +64,7 @@ namespace AgeOfVillages.View
                 var ice = new Sheet(); var bank = new Sheet();
                 Fill(f, ice, Lift, Color.white);
                 Rim(f, bank, -0.35f, 0.5f, 0.045f, SnowLip);
-                var tex = MapRelief.IceTexture();
-                var mat = new Material(art.Ground) { name = "Ice (runtime)" };
-                mat.SetTexture("_BaseMap", tex);
-                mat.SetTextureScale("_BaseMap", new Vector2(1f / 11f, 1f / 11f));
-                mat.SetColor("_BaseColor", (Color)IceColor);
-                mat.SetFloat("_Smoothness", 0.72f);
-                owned.Add(tex); owned.Add(mat);
-                Add(parent, built, owned, ice.ToMesh("Ice"), mat, false);
+                Add(parent, built, owned, ice.ToMesh("Ice"), IceMaterial(art, owned), false);
                 Add(parent, built, owned, bank.ToMesh("Ice bank"), art.Overlay, false);
             }
             if (anyLava)
@@ -120,6 +113,19 @@ namespace AgeOfVillages.View
                 }
 
             if (solids.VertexCount > 0) Add(parent, built, owned, solids.ToMesh("Thicket crowns"), art.ModelMaterial, !low);
+        }
+
+        /// <summary>What a sheet of ice looks like, and the floes it breaks into; uv are world units.</summary>
+        public static Material IceMaterial(ViewArt art, List<Object> owned)
+        {
+            var tex = MapRelief.IceTexture();
+            var mat = new Material(art.Ground) { name = "Ice (runtime)" };
+            mat.SetTexture("_BaseMap", tex);
+            mat.SetTextureScale("_BaseMap", new Vector2(1f / 11f, 1f / 11f));
+            mat.SetColor("_BaseColor", (Color)IceColor);
+            mat.SetFloat("_Smoothness", 0.72f);
+            owned.Add(tex); owned.Add(mat);
+            return mat;
         }
 
         // The whole of a field as one flat sheet following the ground; uv are world units.

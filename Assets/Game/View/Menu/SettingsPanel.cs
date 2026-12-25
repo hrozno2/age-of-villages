@@ -21,9 +21,7 @@ namespace AgeOfVillages.View
             var rows = MenuUi.Box("settings", parent, "settings");
             var refresh = new List<Action>();
 
-            Stepper(rows, refresh, "settings-volume", "Master volume", () => Mathf.RoundToInt(GameSettings.Master * 100f) + "%",
-                d => GameSettings.SetMaster(GameSettings.Master + d * 0.1f));
-            Switch(rows, refresh, "settings-mute", "Sound", () => !GameSettings.Muted, on => GameSettings.SetMuted(!on), "On", "Muted");
+            Volumes(rows, refresh);
             Switch(rows, refresh, "settings-fullscreen", "Window", () => GameSettings.Fullscreen, GameSettings.SetFullscreen, "Fullscreen", "Windowed");
 
             var sizes = Resolutions();
@@ -41,7 +39,6 @@ namespace AgeOfVillages.View
             Switch(rows, refresh, "settings-edgepan", "Edge scroll", () => GameSettings.EdgePan, GameSettings.SetEdgePan, "On", "Off");
             Switch(rows, refresh, "settings-tips", "Tips", () => GameSettings.Tips, GameSettings.SetTips, "On", "Off");
             Switch(rows, refresh, "settings-marks", GroundMarks.Title, () => GroundMarks.Always, GroundMarks.SetAlways, "Always", "When needed");
-            Switch(rows, refresh, "settings-audiologs", "Audiologs", () => Audiologs.On, Audiologs.SetOn, "On", "Off");
             Cine.CineSettings.AddRow(rows, refresh); // cine: Cinematics Full / Short / Off
 
             var foot = MenuUi.Box("menu-row menu-row--end", rows);
@@ -63,9 +60,7 @@ namespace AgeOfVillages.View
             var right = MenuUi.Box("fe-settings__col", cols);
 
             var sound = Group(left, "Sound");
-            Stepper(sound, refresh, "settings-volume", "Volume", () => Mathf.RoundToInt(GameSettings.Master * 100f) + "%",
-                d => GameSettings.SetMaster(GameSettings.Master + d * 0.1f));
-            Switch(sound, refresh, "settings-mute", "Sound", () => !GameSettings.Muted, on => GameSettings.SetMuted(!on), "On", "Muted");
+            Volumes(sound, refresh);
 
             // The game's own switches: one more (updates, say) is one more Switch line here.
             var play = Group(left, "Game");
@@ -75,8 +70,6 @@ namespace AgeOfVillages.View
                 () => "Hints, the next step and your heroes' requests in the message log. Off: only warnings and what happens in the match.");
             Switch(play, refresh, "settings-marks", GroundMarks.Title, () => GroundMarks.Always, GroundMarks.SetAlways, "Always", "When needed",
                 () => "The build zone, resource circles, tower ranges and the way to the target. When needed: only while you build, point at them or select them.");
-            Switch(play, refresh, "settings-audiologs", "Audiologs", () => Audiologs.On, Audiologs.SetOn, "On", "Off",
-                () => "Recordings of the people of Kade, offered between matches and found on the campaign map.");
             Cine.CineSettings.AddRow(play, refresh);
             Switch(play, refresh, "settings-update", "Update by itself", () => Updates.Updater.Auto, Updates.Updater.SetAuto, "On", "Off",
                 () => "The game looks for a newer version when the menu opens and installs it by itself.");
@@ -107,6 +100,21 @@ namespace AgeOfVillages.View
             var foot = MenuUi.Box("menu-row menu-row--end", rows);
             foot.Add(MenuUi.Button("settings-back", "Back", () => { PlayerPrefs.Save(); back(); }, true));
             rows.schedule.Execute(() => { foreach (var r in refresh) r(); }).Every(RefreshMs);
+        }
+
+        /// <summary>The volume of everything, of the music and of the effects, and the switch for all sound.</summary>
+        static void Volumes(VisualElement rows, List<Action> refresh)
+        {
+            Volume(rows, refresh, "settings-volume", "Volume", () => GameSettings.Master, GameSettings.SetMaster);
+            Volume(rows, refresh, "settings-music", "Music", () => SoundSettings.Get(Bus.Music), v => SoundSettings.Set(Bus.Music, v));
+            Volume(rows, refresh, "settings-effects", "Effects", () => SoundSettings.Get(Bus.Fx),
+                v => { SoundSettings.Set(Bus.Fx, v); SoundSettings.Set(Bus.Ambience, v); SoundSettings.Set(Bus.Ui, v); });
+            Switch(rows, refresh, "settings-mute", "Sound", () => !GameSettings.Muted, on => GameSettings.SetMuted(!on), "On", "Muted");
+        }
+
+        static void Volume(VisualElement rows, List<Action> refresh, string name, string title, Func<float> get, Action<float> set)
+        {
+            Stepper(rows, refresh, name, title, () => Mathf.RoundToInt(get() * 100f) + "%", d => set(get() + d * 0.1f));
         }
 
         static VisualElement Group(VisualElement parent, string title)

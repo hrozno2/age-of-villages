@@ -132,6 +132,8 @@ namespace AgeOfVillages.View.Tests
             Assert.AreEqual(before, fx.ParticlesAlive, "out of sight");
             fx.Fog(near, 1f, 4, Color.white);
             Assert.AreEqual(before + 4, fx.ParticlesAlive, "in sight");
+            fx.Muzzle(near, near + Vector3.right * 3f, 0.4f, Color.white);
+            Assert.AreEqual(before + 4 + CombatEffects.SoldierSmoke, fx.ParticlesAlive, "a soldier's shot leaves one cloud, or a big fight vanishes in smoke");
         }
 
         static bool NearSight(Vector3 at, int tiles)
@@ -149,15 +151,12 @@ namespace AgeOfVillages.View.Tests
         void CheckOwnHeads(string when)
         {
             var s = runner.Match.State;
-            var glyphs = hud.Root.Q("minimap-glyphs");
             var at = new List<Vector2>();
             for (int i = 0; i < s.Heroes.Length; i++)
             {
                 if (s.Heroes[i].Owner != Me || HeroSystem.HeroUnit(s, s.Heroes[i]) == null) continue;
                 var head = hud.Root.Q("minimap-head-" + i);
                 Assert.IsFalse(head.ClassListContains("hidden"), when + ": my hero " + i + " is on the minimap");
-                foreach (var mark in hud.Root.Query<VisualElement>(className: "objective-mark").ToList())
-                    if (mark.parent == glyphs.parent) Assert.Less(mark.parent.IndexOf(mark), mark.parent.IndexOf(glyphs), when + ": " + mark.name + " lies under the heads");
                 var c = new Vector2(head.style.left.value.value, head.style.top.value.value);
                 foreach (var other in at) Assert.GreaterOrEqual((other - c).magnitude, 9.9f, when + ": my heroes do not cover each other");
                 at.Add(c);

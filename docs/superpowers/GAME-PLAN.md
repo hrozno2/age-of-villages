@@ -25,7 +25,7 @@ data and will move with balancing.
 6. [Soldiers and the army board](#6-soldiers-and-the-army-board)
 7. [Defence](#7-defence)
 8. [Your own powers](#8-your-own-powers)
-9. [Big fights and map events](#9-big-fights-and-map-events)
+9. [Map events](#9-map-events)
 10. [Peoples](#10-peoples)
 11. [Nations](#11-nations)
 12. [Maps and weather](#12-maps-and-weather)
@@ -84,8 +84,8 @@ The third column is being built as a **town foreman** that does the routine for 
 |---|---|---|
 | place buildings | the town's direction | three alike soldiers merge at the Smithy |
 | place soldiers on three lanes | one build for each hero | heroes shop, use wells and drink bottles |
-| the four powers | ride or hold at each big fight | the builder sets up tower helpers of the kind you picked once |
-| | which Outpost to claim, and its three places | sets and neighbours show on the building card, never as a list to learn |
+| the four powers | which Outpost to claim, and its three places | the builder sets up tower helpers of the kind you picked once |
+| | | sets and neighbours show on the building card, never as a list to learn |
 
 The test: a player who touches only the first two columns plays a full match and can win on normal. The third column is the difference
 between good and excellent, never between working and broken.
@@ -105,7 +105,7 @@ between good and excellent, never between working and broken.
 | training buildings, soldiers on the board, no merging | three alike merging into a better one |
 | five heroes whose builds pick themselves; you may change them | provisions, discounts, bounties, escorts |
 | Hero Shop; the supply wagon leaves by itself | sending the wagon by hand |
-| wall and towers | the four powers, objectives, weather with effects |
+| wall and towers | the four powers, weather with effects |
 
 For new players, one part of the Full game comes in after each match, with a sentence of its own.
 
@@ -310,24 +310,14 @@ places of its building. In the Full game the button has to say so: "3 become 1 s
 
 ---
 
-## 9. Big fights and map events
-
-A countdown at the top names the next big fight, and thirty seconds before it one question appears: **ride for it, or hold the lanes?**
-**Tonight**
-
-| Fight | Prize |
-|---|---|
-| Water Rights | stronger waves; the other town goes thirsty |
-| The Payroll Train | gold, and a posse that fights like it was paid |
-| Dust Storm | the other town's towers fire half blind |
-| Bounty Board | a hired gun |
-| The First Landing Relic | an old machine fires on the enemy's front tower |
-| Cattle Drive | food and a stampede |
+## 9. Map events
 
 - **Camps** in the wild and **the Thunderbird**, the great boss. **In**
 - **Events of the land:** train, flash flood, rockslide, payroll stage, avalanche, storm tide, buffalo stampede, eruption, breaking ice,
   marsh lights. Each is announced by a short scene. **In**
 - **House rules** to switch on for a match: Gold Rush Fever, The Bounty Board, Eclipse. **Tonight**
+
+The big fights on a countdown were cut on 24 December 2026. Their design stays in `specs/2026-12-20-more-fun-plan.md`, stage 1.
 
 ---
 
@@ -438,13 +428,13 @@ before it is built. **Planned**
 
 What exists today:
 
-**Tutorial, eight small missions of 3 to 5 minutes.** You see a fight go wrong, change one thing, and see it go right. **Tonight**
+**Tutorial, seven small missions of 3 to 5 minutes.** You see a fight go wrong, change one thing, and see it go right. **Tonight**
 
-| 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
-|---|---|---|---|---|---|---|---|
-| Your hero | Soldiers | Workers | Items | Defence | Your powers | The big fight | Builds: Lawman's Iron |
+| 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+|---|---|---|---|---|---|---|
+| Your hero | Soldiers | Workers | Items | Defence | Your powers | Builds: Lawman's Iron |
 
-Missions 6 and 7 still have to be written, now that the powers and big fights exist.
+Mission 6 still has to be written, now that the powers exist.
 
 **Campaign training at Boomtown Harbour**, seven short chapters on their own small map: taking ground, living off it, holding it, preparing a
 battle, dealing, friends, then on your own. **Tonight**
@@ -474,7 +464,7 @@ Wood as the frame, dark leather as the page, brass for what you can click. No pa
 
 - **As in your target picture:** one dark console along the bottom, with pictures on the building cards, the powers as square buttons, the team
   calls beside the minimap, and under each hero two words on what it is doing: "Fighting North", "Heading to Well".
-- **Always there:** minimap and building at the bottom, your powers, the next wave by lane, resources, score with the next big fight, five
+- **Always there:** minimap and building at the bottom, your powers, the next wave by lane, resources, score, five
   hero faces.
 - **Only when asked:** hero card, shop, army board, town plan, statistics. One at a time; Escape closes it.
 - **One place for messages,** three lines at most: red for losing something, brass for something you can do, grey for good to know.
@@ -529,7 +519,7 @@ You have the last word on both.
 ## 18. Sound, voices and scenes
 
 - **Music and sound** made for the game, for every map, monster and attack. **In**
-- **Audiologs:** 38 short recordings while you read the menus. Two are voiced; the rest wait for your yes to the script. **In**
+- **Audiologs:** short recordings while you read the menus. **Cut** on 24 December.
 - **Scenes:** the opening, map events, the High noon showdown. **In**
 - **Replays as scenes:** a great kill shown again, always optional. The opening scene's camera still has to be fixed. **Planned**
 
@@ -615,7 +605,7 @@ Settled on 20 December, when you left them to my judgement. Say so if you want o
 | Colours | each town has its own colour; people sharing a town share it | built, being tested |
 | The hags' homeland | becomes a region of its own in southern Bomyardia | after the living map is in |
 | The Long Winter | four or five battles instead of six to eight | after the Full game is back |
-| Audiologs | no voices until you approve the script and the names in the game stop changing | waiting |
+| Audiologs | cut on 24 December | done |
 | Peoples | ten in the end: four at the start (Humans, Elves, Orcs, Undead), four from the campaign, two from skirmish (dwarves, goblins) | after your lore; until then only Humans on Badlands are finished |
 
 Settled on 21 December:
