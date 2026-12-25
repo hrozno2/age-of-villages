@@ -208,6 +208,7 @@ namespace AgeOfVillages.View.Tests
             runner.Enqueue(new PickBuild { Player = me, Build = 0 });
 
             // The board: beside each lock what it waits for.
+            for (int i = 0; i < 40 && !s.Buildings.Exists(b => b.Owner == me && b.Def == sheriff && b.Complete); i++) { runner.DebugFastForward(50); yield return Frames(3); }
             p.Wood = p.Gold = 1000000; // direct test write: Put looks for a spot the purse can pay for
             HudOverlapTest.Put(m, "sheriff");
             p.Wood = p.Gold = 0;
