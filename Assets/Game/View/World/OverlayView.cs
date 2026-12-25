@@ -104,6 +104,7 @@ namespace AgeOfVillages.View
             BuildPoints(m);
         }
 
+        float zoneWidth = 0.075f;
         int zoneShape; // land round: the shape of the town the rope was laid for
 
         void BuildZone(Match m, int player)
@@ -114,9 +115,10 @@ namespace AgeOfVillages.View
             var map = s.Map;
             zoneShape = TownGrowth.Shape(s, m.Defs, player);
             wallLine = null;
-            var rope = (Color32)WithAlpha(Palette.ZoneRope, 0.55f);
+            var rope = (Color32)WithAlpha(Palette.ZoneRope, 0.85f);
             zone.Begin();
-            const float y = 0.035f, w = 0.075f;
+            const float y = 0.035f;
+            float w = zoneWidth;
             // No town reaches further from its hall's corner than this.
             var hall = map.TownHalls[player];
             int reach = TownGrowth.Radius(s, m.Defs, player) + 8;
@@ -172,7 +174,9 @@ namespace AgeOfVillages.View
             if (cam == null) return;
             var s = m.State;
             var d = m.Defs;
-            if (zoneShape != TownGrowth.Shape(s, d, runner.HumanPlayer)) BuildZone(m, runner.HumanPlayer);
+            // The higher the camera, the wider the line, so it looks as wide from anywhere.
+            float wide = Mathf.Clamp(Mathf.Round(cam.transform.position.y / 8f) * 0.05f, 0.1f, 0.4f);
+            if (zoneShape != TownGrowth.Shape(s, d, runner.HumanPlayer) || wide != zoneWidth) { zoneWidth = wide; BuildZone(m, runner.HumanPlayer); }
             var right = cam.transform.right;
             var up = cam.transform.up;
             zone.Fade(needs.Zone);

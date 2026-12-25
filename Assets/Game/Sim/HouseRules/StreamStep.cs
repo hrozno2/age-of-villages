@@ -38,7 +38,7 @@ namespace AgeOfVillages.Sim
             foreach (var u in s.Units) if (u.Owner == player && !u.IsHero && u.Hp > 0) alive++;
 
             if (posts == 0) return Place(s, d, player, "sheriff", (s.HouseRules.FreeBuilding[player] == 0 ? "Your first soldier building is free. " : "") + "A Sheriff's Office sends defenders.");
-            foreach (var id in new[] { Has(s, d, player, "farm") ? "farm" : "homestead", "lumbercamp", "mine" })
+            foreach (var id in new[] { "homestead", "lumbercamp", "mine" })
                 if (!Has(s, d, player, id)) return Place(s, d, player, id, id == "homestead" ? "No food yet: people only come when they can eat." : id == "lumbercamp" ? "No wood yet: everything you build needs it." : "No gold yet: soldiers' buildings and gear need it.");
             int opens = ShopSystem.OpensAt(s, d, player);
             if (p.Population >= p.PopulationCap - 2 && (EconomySystem.FreeWorkers(s, d, player) == 0 || opens > p.PopulationCap) && !Building(s, player, d, "house"))

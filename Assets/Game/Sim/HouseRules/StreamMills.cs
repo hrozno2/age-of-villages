@@ -1,8 +1,8 @@
 namespace AgeOfVillages.Sim
 {
     /// <summary>
-    /// The core game's Farm and Windmill (the owner brought them back): a Farm stands on any ground of the town, as the
-    /// camps took the fertile patches; a Windmill goes on the edge of a Homestead or a Farm (see <see cref="Mills"/>)
+    /// The core game's Farm and Windmill. The Farm is cut (owner, 25 Dec): nobody can build one, but one standing in an
+    /// older save goes on working, on any ground of the town. A Windmill goes on the edge of a Homestead or a Farm (see <see cref="Mills"/>)
     /// and grinds for that one field.
     /// </summary>
     public static class StreamMills

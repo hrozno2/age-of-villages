@@ -103,6 +103,9 @@ namespace AgeOfVillages.View
         /// <summary>True from a placing click until the pointer leaves that spot: the ghost steps aside for the new site.</summary>
         public bool JustPlaced { get; private set; }
 
+        /// <summary>True once one was placed since the building was taken in hand: the player knows how.</summary>
+        public bool PlacedAny { get; private set; }
+
         MatchRunner runner;
 
         /// <summary>The match runner this controller places for (town-wall round: the build bar's wall buttons send through it).</summary>
@@ -112,6 +115,7 @@ namespace AgeOfVillages.View
         QuadBatch ground;
         Camera cam;
         Material ghostOk, ghostBad;
+        Material[] showOk, showBad; // each with a second one, for what trees or snow hide of it
         readonly Dictionary<int, GameObject> ghosts = new Dictionary<int, GameObject>();
         readonly Dictionary<int, MeshRenderer[]> ghostRenderers = new Dictionary<int, MeshRenderer[]>();
         GameObject ghost;
@@ -136,6 +140,8 @@ namespace AgeOfVillages.View
             ground = new QuadBatch("Placement ground", transform, art.Overlay);
             ghostOk = GhostMaterial(art, Palette.GhostOk, GhostAlpha);
             ghostBad = GhostMaterial(art, Palette.GhostBad, GhostBadAlpha);
+            showOk = new[] { Behind(ghostOk), ghostOk };
+            showBad = new[] { Behind(ghostBad), ghostBad };
         }
 
         void OnEnable() { runner.MatchStarted += OnMatchStarted; }
@@ -144,8 +150,8 @@ namespace AgeOfVillages.View
 
         void OnDestroy()
         {
-            if (ghostOk != null) Destroy(ghostOk);
-            if (ghostBad != null) Destroy(ghostBad);
+            foreach (var m in showOk) Destroy(m);
+            foreach (var m in showBad) Destroy(m);
         }
 
         void OnMatchStarted()
@@ -166,6 +172,7 @@ namespace AgeOfVillages.View
             if (buildingDef == def) return;
             Cancel();
             def = buildingDef;
+            PlacedAny = false;
             Select(0);
             var bd = m.Defs.buildings[def];
             reachRadius = ReachRadius(m.Defs, bd);
@@ -405,7 +412,7 @@ namespace AgeOfVillages.View
             Evaluate(m, Origin); // the answer of this very moment, so the order is not dropped without a word
             if (Result != PlacementResult.Ok) { RefusedAt = Time.unscaledTime; Sfx.Play(Sound.UiError); return; }
             runner.Enqueue(new PlaceBuilding { Player = runner.HumanPlayer, Def = def, Origin = Origin });
-            JustPlaced = true;
+            JustPlaced = PlacedAny = true;
             Version++;
             // The site appears on the next tick; look again then.
             evaluatedTick = s.Tick + 1 - ReevaluateTicks;
@@ -434,7 +441,7 @@ namespace AgeOfVillages.View
             Origin = origin;
             Result = result;
             preview = next;
-            if (recolour) SetGhostMaterial(Result == PlacementResult.Ok ? ghostOk : ghostBad);
+            if (recolour) SetGhostMaterial(Result == PlacementResult.Ok ? showOk : showBad);
             Version++;
         }
 
@@ -659,11 +666,23 @@ namespace AgeOfVillages.View
             return go;
         }
 
-        void SetGhostMaterial(Material mat)
+        void SetGhostMaterial(Material[] show)
         {
             if (ghostParts == null) return;
             for (int i = 0; i < ghostParts.Length; i++)
-                if (ghostParts[i].sharedMaterial != mat) ghostParts[i].sharedMaterial = mat;
+                if (ghostParts[i].sharedMaterial != show[0]) ghostParts[i].sharedMaterials = show;
+        }
+
+        // The same colour, drawn only where something stands in front of the ghost.
+        static Material Behind(Material ghost)
+        {
+            var mat = new Material(ghost) { name = "Ghost behind things (runtime)", renderQueue = ghost.renderQueue - 1 };
+            mat.SetFloat("_ZWrite", 0f);
+            mat.SetFloat("_ZTest", (float)UnityEngine.Rendering.CompareFunction.Greater);
+            var c = mat.GetColor("_Color");
+            c.a = 0.4f;
+            mat.SetColor("_Color", c);
+            return mat;
         }
 
         // The model atlas through the alpha-blended overlay shader, tinted: the building keeps its look, washed in the

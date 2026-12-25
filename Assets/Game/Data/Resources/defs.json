@@ -2922,7 +2922,7 @@
         {"id": "saloonrow", "name": "Saloon Row", "text": "People move into the House {amount}% faster.",
          "a": ["house"], "b": ["saloon"], "effect": "growth", "amount": 100, "prop": "lanterns", "worth": 60},
         {"id": "millfield", "name": "Mill Field", "text": "The mill grinds for this one field: much more food, and more with each mill level.",
-         "a": ["farm", "homestead"], "b": ["windmill"], "effect": "mill", "prop": "sacks", "worth": 50},
+         "a": ["homestead"], "b": ["windmill"], "effect": "mill", "prop": "sacks", "worth": 50},
         {"id": "smithsyard", "name": "Smith's Yard", "text": "Soldiers from this door hit {amount}% harder.",
          "a": ["sheriff", "range", "stable", "teslaworkshop", "brawlpit", "riflelodge", "wagonworks", "gunworks", "foundry", "skydock"], "b": ["smithy"], "effect": "soldierDamage", "amount": 40, "prop": "anvil", "worth": 80},
         {"id": "stormtower", "name": "Storm Tower", "text": "The tower's shots leap to every enemy around the one it hits.",
@@ -2936,7 +2936,7 @@
         {"id": "stormcellar", "name": "Storm Cellar", "text": "Each Sparker's first bolt stuns the soldiers it hits.",
          "a": ["teslaworkshop"], "b": ["conjurer"], "effect": "firstStun", "ticks": 12, "radius": 1500, "prop": "arc", "worth": 50},
         {"id": "fullcharge", "name": "Full Charge", "text": "Each Rider knocks down the first soldier it hits.",
-         "a": ["stable"], "b": ["farm", "homestead"], "effect": "firstStun", "ticks": 20, "prop": "hay", "worth": 40},
+         "a": ["stable"], "b": ["homestead"], "effect": "firstStun", "ticks": 20, "prop": "hay", "worth": 40},
         {"id": "lockandkey", "name": "Lock and Key", "text": "Lock up an enemy hero, and {count} Deputies ride out at once.",
          "a": ["jail"], "b": ["sheriff"], "effect": "extraSoldiers", "when": "jail", "count": 4, "room": 4, "prop": "poster", "worth": 40},
         {"id": "trooptrain", "name": "Troop Train", "text": "Every train brings {count} more soldiers, from the building beside the Station.",
@@ -2955,11 +2955,10 @@
          "a": ["apothecary"], "b": ["saloon"], "effect": "priceLater", "ticks": 300, "prop": "candle", "worth": 40, "race": "hag"}
       ],
       "numbers": [
-        {"id": "watchtower", "towerDamage": 18}, {"id": "gatlingtower", "towerDamage": 12}, {"id": "sharpshootertower", "towerDamage": 68},
-        {"id": "farm", "outputPerMinute": 90}
+        {"id": "watchtower", "towerDamage": 18}, {"id": "gatlingtower", "towerDamage": 12}, {"id": "sharpshootertower", "towerDamage": 68}
       ],
       "campPercent": 50,
-      "buildings": ["house", "homestead", "lumbercamp", "mine", "sheriff", "range", "stable", "teslaworkshop", "smithy", "saloon", "market", "watchtower", "depot", "bathhouse", "apothecary", "clocktower", "livery", "powderhouse", "generator", "farm", "windmill"],
+      "buildings": ["house", "homestead", "lumbercamp", "mine", "sheriff", "range", "stable", "teslaworkshop", "smithy", "saloon", "market", "watchtower", "depot", "bathhouse", "apothecary", "clocktower", "livery", "powderhouse", "generator", "windmill"],
       "rewardPercent": 30,
       "levelPercent": 40,
       "spotReach": 6000,
@@ -3044,7 +3043,7 @@
       "carrier": {"costWood": 0, "costGold": 0, "cooldownTicks": 150, "hp": 140, "speed": 150, "reach": 1500, "maxTicks": 2400, "seekRange": 10000, "raidSeekRange": 20000, "seekHpPercent": 50, "escortPercent": 100},
       "brokenWallTicks": 900, "towerCap": 10, "structurePercent": 585, "kindCap": 3, "copyPercent": 50,
       "townRadius": [16, 19, 22],
-      "botOrder": ["homestead", "lumbercamp", "sheriff", "mine", "house", "range", "house", "saloon", "church", "market", "house", "sheriff", "smithy", "house", "stable", "brawlpit", "riflelodge", "generator", "teslaworkshop", "house", "powderhouse", "range", "hawkhouse", "house", "wagonworks", "watchtower", "skydock", "gunworks", "bathhouse", "foundry", "depot", "monastery", "house", "conjurer", "cartridgeworks", "house", "tonicshop", "university", "jail", "farm", "windmill", "sheriff", "range", "watchtower", "stable", "house", "teslaworkshop", "church", "railstation"],
+      "botOrder": ["homestead", "lumbercamp", "sheriff", "mine", "house", "range", "house", "saloon", "church", "market", "house", "sheriff", "smithy", "house", "stable", "brawlpit", "riflelodge", "generator", "teslaworkshop", "house", "powderhouse", "range", "hawkhouse", "house", "wagonworks", "watchtower", "skydock", "gunworks", "bathhouse", "foundry", "depot", "monastery", "house", "conjurer", "cartridgeworks", "house", "tonicshop", "university", "jail", "windmill", "sheriff", "range", "watchtower", "stable", "house", "teslaworkshop", "church", "railstation"],
       "heroSplash": 1600,
       "heroSplashPercent": 40, "heroSplashPerLevel": 8, "heroSplashPerItem": 6,
       "stats": {
