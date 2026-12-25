@@ -280,12 +280,12 @@
 .bb-card__whom { position: absolute; right: 6px; top: 6px; margin: 0; padding: 2px 7px; font-size: 13px; -unity-font-style: bold; color: #F6E9C6; background-color: rgba(42, 25, 13, 0.85); border-radius: 3px; }
 .bb-card__whom--easy { color: #2A190D; background-color: #E9B949; }
 .bb-card__name { margin: 0 10px; padding: 0; font-size: 21px; -unity-font-style: bold; color: #3A2414; }
-.bb-card__text { margin: 1px 10px 0 10px; padding: 0; font-size: 15px; color: #3A2414; white-space: normal; }
-.bb-fact { flex-direction: row; margin: 6px 10px 0 10px; }
-.bb-fact__head { width: 52px; flex-shrink: 0; margin: 0; padding: 0; font-size: 14px; -unity-font-style: bold; }
+.bb-card__text { margin: 1px 10px 0 10px; padding: 0; font-size: 16px; color: #3A2414; white-space: normal; }
+.bb-fact { flex-direction: row; margin: 4px 10px 0 10px; }
+.bb-fact__head { width: 52px; flex-shrink: 0; margin: 0; padding: 0; font-size: 15px; -unity-font-style: bold; }
 .bb-fact--strong .bb-fact__head { color: #3F6B24; }
 .bb-fact--weak .bb-fact__head { color: #A8321A; }
-.bb-fact__text { flex-shrink: 1; margin: 0; padding: 0; font-size: 14px; color: #3A2414; white-space: normal; }
+.bb-fact__text { flex-shrink: 1; margin: 0; padding: 0; font-size: 15px; color: #3A2414; white-space: normal; }
 
 .bb-key { flex-shrink: 0; min-width: 24px; height: 24px; margin: 0; padding: 0 6px; font-size: 14px; -unity-font-style: bold; color: #3A2414; background-color: #F8EDCF; border-width: 1px; border-bottom-width: 3px; border-color: #7A4E2A; border-radius: 4px; -unity-text-align: middle-center; }
 .bb-key--corner { position: absolute; left: 6px; top: 6px; }
@@ -293,7 +293,7 @@
 .bb-stop--under { -unity-text-align: upper-center; }
 .bb-note { padding: 7px 10px; background-color: rgba(248, 237, 207, 0.94); border-width: 1px; border-color: #B98A55; border-radius: 4px; }
 .bb-note__head { margin: 0 0 3px 0; padding: 0; font-size: 16px; -unity-font-style: bold; color: #8A3A18; }
-.bb-note__text { margin: 0; padding: 0; font-size: 14px; color: #3A2414; white-space: normal; }
+.bb-note__text { margin: 0; padding: 0; font-size: 15px; color: #3A2414; white-space: normal; }
 .bb-first__row { flex-direction: row; align-items: center; }
 .bb-first__number { margin: 0 6px 0 0; border-bottom-width: 1px; border-radius: 12px; }
 .bb-first__text { flex-grow: 1; flex-basis: 0; flex-shrink: 1; margin: 0 6px 0 0; padding: 0; font-size: 14px; color: #3A2414; white-space: normal; }
