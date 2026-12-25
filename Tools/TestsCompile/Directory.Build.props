@@ -1,0 +1,19 @@
+<Project>
+  <!-- The game and its tests as four assemblies, as in Unity: a test that uses something "internal" fails here too. -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <NoWarn>$(NoWarn);CS0649;CS0414;CS0169;CS0618;CS1701;CS1702;MSB3277</NoWarn>
+    <RunAnalyzers>false</RunAnalyzers>
+    <Game>$(MSBuildThisFileDirectory)../../Assets/Game/</Game>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(MSBuildProjectName)' != 'AgeOfVillages.Sim'">
+    <Reference Include="$(UnityManagedDir)/UnityEngine*.dll;$(UnityManagedDir)/Unity.Scripting.dll" />
+    <Reference Include="$(UnityPackageDir)/Unity.InputSystem.dll;$(UnityPackageDir)/Unity.RenderPipelines.Core.Runtime.dll;$(UnityPackageDir)/Unity.RenderPipelines.Universal.Runtime.dll" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)Sim/AgeOfVillages.Sim.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="$(MSBuildProjectName.EndsWith('.Tests'))">
+    <Reference Include="$(UnityPackageDir)/UnityEngine.TestRunner.dll;$(Nunit)" />
+  </ItemGroup>
+</Project>
