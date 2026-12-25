@@ -257,13 +257,6 @@ namespace AgeOfVillages.View.Tests
             Assert.AreEqual("One at a time: another one is under way", root.Q<Button>("board-buy-masonry").tooltip);
             Reads(root.Q("town-board"));
             yield return Shot(doc, "upgrades-level-2");
-            // The Buildings page with its longest name.
-            Stream.Placed(s, d, HudOverlapTest.Put(m, "gunworks")); // direct test writes
-            p.Wood = p.Gold = 0;
-            StreamBoard.ShowBuildings();
-            yield return SimWait.Ticks(runner, 12);
-            Reads(root.Q("town-board"));
-            yield return Shot(doc, "board-longest");
             StreamBoard.SetOpen(false);
             p.Wood = p.Gold = 3000000;
 
@@ -421,15 +414,17 @@ namespace AgeOfVillages.View.Tests
             var next = Lanes.NextEnemyStructure(s, d, me, 1);
             void Push()
             {
-                foreach (var u in s.Units) // direct test write: twelve of ours at their next building, theirs gone
+                foreach (var u in s.Units) // direct test write: twelve of ours at their next building in the middle, the others at home, theirs gone
                     if (!u.IsHero && Sides.Hostile(s, u.Owner, me)) u.Hp = 0;
-                foreach (var u in s.Units.Where(u => u.Owner == me && !u.IsHero && u.Hp > 0).Take(12)) u.Pos = Geo.TileCenter(next.Origin);
+                int n = 0;
+                foreach (var u in s.Units.Where(u => u.Owner == me && !u.IsHero && u.Hp > 0)) u.Pos = Geo.TileCenter(n++ < 12 ? next.Origin : s.Map.TownHalls[me]);
             }
             Push();
             Assert.IsTrue(new GuideHud().Pushed(s, d, me, 8), "their buildings send elsewhere too");
             CoreHudTest.Click(root.Q<Button>("board-all-trail-1"));
             yield return SimWait.Ticks(runner, 2);
             Push();
+            Assert.AreEqual(1, StreamOrders.SharedLane(s, StreamOrders.SoldierBuildings(s, me)), "every building sends down the middle");
             Assert.IsFalse(new GuideHud().Pushed(s, d, me, 8), "all go down the middle already");
             StreamBoard.SetOpen(false);
 
@@ -455,12 +450,12 @@ namespace AgeOfVillages.View.Tests
                 ("Your Town Hall can grow: more ground, higher levels, one more choice.", "Grow"),
                 ("Your Town Hall can grow. Town Hall level 3 (Boomtown): 400 wood and 500 gold to go.", "Put in line"),
                 ("In line, the shop waits. Town Hall level 3 (Boomtown): 400 wood and 500 gold to go.", "Take out"),
-                ("No gold yet: soldiers' buildings and gear need it. Gun Carriage Works: 170 wood and 200 gold to go.", ""),
+                ("No gold yet: soldiers' buildings and gear need it. Gun Works: 170 wood and 200 gold to go.", ""),
                 ("Your first soldier building is free. A Sheriff's Office sends Deputies.", "Sheriff's Office"),
                 ("Town Hall level 3 (Boomtown): 400 wood to go. A Marketplace sells it for gold.", "Marketplace"),
                 ("Town Hall level 3 (Boomtown): 400 wood to go. Your gold buys it.", "Buy wood"),
                 ("Spare gold: a Railroad Station sends trains of soldiers to the front.", "Railroad Station"),
-                ("Soldiers 143 of 160: another soldier building sends more.", "Gun Carriage Works"),
+                ("Soldiers 143 of 160: another soldier building sends more.", "Tesla Workshop"),
             })
             {
                 step.text = line; press.text = label;

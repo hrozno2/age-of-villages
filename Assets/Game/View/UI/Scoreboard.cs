@@ -52,7 +52,7 @@ namespace AgeOfVillages.View
             PanelKit.Frame(board);
             var title = HudArt.Box("scoreboard__title", board);
             HudArt.Text("Scoreboard", "scoreboard__heading", title);
-            HudArt.Text("hold Tab", "scoreboard__hint", title);
+            HudArt.Text("hold " + GameKeys.Score.Name, "scoreboard__hint", title);
             for (int k = 0; k < 2; k++)
             {
                 int side = k == 0 ? me : Sides.Rival(s, me);

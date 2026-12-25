@@ -49,7 +49,7 @@ namespace AgeOfVillages.View
             FlagPole(s, new Vector3(0.7f, b + wall, 0.7f), 0.95f);
         }
 
-        // The Gun Carriage Works: a long low shop behind, a timber gantry before it with a many-barrelled gun on its hook.
+        // The Gun Works: a long low shop behind, a timber gantry before it with a many-barrelled gun on its hook.
         static void GunWorks(Spec s, Swatch team)
         {
             Foundation(1.9f, 1.8f);

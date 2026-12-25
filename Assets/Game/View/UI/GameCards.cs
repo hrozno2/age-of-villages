@@ -201,7 +201,7 @@ namespace AgeOfVillages.View
                     c.Effects.Add("Bonded creeps beside the hero: it fights harder");
                     c.Effects.Add(u.name + ": " + u.hp + " health, " + u.damage + " damage");
                     c.CostNote = "Cost a wave: " + u.costFood + " food" + (u.costGold > 0 ? ", " + u.costGold + " gold" : "");
-                    c.Hint = "Opens the board (B): put them in that trail's columns";
+                    c.Hint = "Opens the board (" + GameKeys.Board.Name + "): put them in that trail's columns";
                     return c;
                 }
                 default: return null;

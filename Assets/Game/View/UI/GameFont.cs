@@ -253,11 +253,17 @@ namespace AgeOfVillages.View
 
         static void OnFocus(bool focused) { if (focused) CheckSheets(); }
 
-        /// <summary>Gives every panel in the loaded scenes the game's font sheets.</summary>
+        /// <summary>On a document's root while the texts are larger than normal: BigText.uss lays out what would not fit.</summary>
+        public const string BigTextClass = "big-text";
+
+        /// <summary>Gives every panel in the loaded scenes the game's font sheets and the player's text size.</summary>
         public static void ApplyToAll()
         {
             foreach (var doc in Object.FindObjectsByType<UIDocument>(FindObjectsInactive.Include))
+            {
                 Apply(doc.panelSettings);
+                if (doc.rootVisualElement != null) doc.rootVisualElement.EnableInClassList(BigTextClass, GameSettings.TextSize > 0);
+            }
             // Sheets made just now (the first scene with a panel, or a rebuild) are warmed before any panel lays them out.
             if (cold) Warm();
         }
@@ -267,6 +273,7 @@ namespace AgeOfVillages.View
             if (panel == null) return;
             var s = Settings;
             if (panel.textSettings != s) panel.textSettings = s;
+            panel.scale = GameSettings.TextScale;
         }
 
         /// <summary>
