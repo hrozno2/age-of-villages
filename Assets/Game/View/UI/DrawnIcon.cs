@@ -14,7 +14,7 @@ namespace AgeOfVillages.View
     {
         public static readonly string[] Keys =
         {
-            "level", "tier", "research", "upgrade", "repair", "wall", "fortify", "outpost", "escort", "buy", "sell",
+            "level", "tier", "research", "upgrade", "repair", "wall", "fortify", "outpost", "escort", "buy",
             "craft", "board", "boon", "docsoffice", "chapel", "trainingyard", "stagecoach", "telegraph", "bank", "trade",
             "workers", "building", "up", "down", "even", "check",
             "bathhouse", "apothecary", "clocktower", "livery", "powderhouse", "waterwagon", "ammocrate", "hitchingpost", // wells
@@ -126,10 +126,9 @@ namespace AgeOfVillages.View
                     Star(p, P(0.82f, 0.26f), 0.14f * s);
                     break;
                 case "buy": // coin with a plus
-                case "sell": // coin with a minus
                     Circle(p, P(0.5f, 0.5f), 0.36f * s, false);
                     Line(p, P(0.32f, 0.5f), P(0.68f, 0.5f));
-                    if (key == "buy") Line(p, P(0.5f, 0.32f), P(0.5f, 0.68f));
+                    Line(p, P(0.5f, 0.32f), P(0.5f, 0.68f));
                     break;
                 case "craft": // an anvil
                     Poly(p, true, P(0.1f, 0.32f), P(0.78f, 0.32f), P(0.9f, 0.42f), P(0.62f, 0.5f), P(0.6f, 0.66f), P(0.74f, 0.82f), P(0.26f, 0.82f), P(0.4f, 0.66f), P(0.38f, 0.5f), P(0.22f, 0.46f));

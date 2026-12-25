@@ -10,7 +10,7 @@ namespace AgeOfVillages.View
     /// how many people the farms feed, the food warning, the selected building's info card, and the labels anchored to
     /// the world (the placement's synergy preview and refusal reason, and the builder's queue numbers). The card's
     /// workers row, the pips over short-staffed buildings and the free-workers readout are <see cref="WorkersPanel"/>,
-    /// <see cref="ShortStaffMarkers"/> and <see cref="FreeWorkersReadout"/>; a marketplace's trades are <see cref="MarketPanel"/>;
+    /// <see cref="ShortStaffMarkers"/> and <see cref="FreeWorkersReadout"/>;
     /// the minimap is <see cref="View.Minimap"/>; the build bar is <see cref="View.BuildBar"/>; the rates under the
     /// stocks are <see cref="ResourceRates"/>.
     /// It only reads the match; building goes through <see cref="PlacementController"/>.
@@ -58,7 +58,6 @@ namespace AgeOfVillages.View
         WorkersPanel workersPanel;
         ShortStaffMarkers staffMarkers;
         FreeWorkersReadout freeReadout;
-        MarketPanel marketPanel;
         Minimap minimap;
 
         // The parts the work streams own, built in one place (CreateParts) and refreshed with the HUD.
@@ -149,8 +148,7 @@ namespace AgeOfVillages.View
             worldLabels.parent.Insert(worldLabels.parent.IndexOf(root.Q("build-dock")) + 1, reasonLabel); // under the bottom bar nobody can read it
             workersPanel = new WorkersPanel(root.Q("info-workers-panel"), runner, Placement);
             staffMarkers = new ShortStaffMarkers(worldLabels, buildingViews);
-            marketPanel = new MarketPanel(root.Q("info-market"), runner, Placement);
-            freeReadout = new FreeWorkersReadout(root.Q<Label>("free-value"), root.Q<Label>("free-note"));
+            freeReadout = new FreeWorkersReadout(root.Q<Label>("free-value"));
             if (minimap != null) minimap.Dispose();
             minimap = new Minimap(root.Q("minimap"), runner);
 
@@ -221,10 +219,10 @@ namespace AgeOfVillages.View
                 // Morale
                 new ChatStrip(),
                 // end Morale
-                // Hero-first HUD: the market on the bar
-                new MarketBar(), new ResourceWarning(), new HeroPrompt(), new CompareStrip(), // loss-feedback round: the prompt
+                // Hero-first HUD
+                new ResourceWarning(), new HeroPrompt(), new CompareStrip(), // loss-feedback round: the prompt
                 // end hero-first HUD
-                new StorageMarks(), new HelpChips(), // glue round: the storage limit on the bar, the helps' timers
+                new StockCards(), new HelpChips(), // glue round: the stocks' hover cards, the helps' timers
                 new FeastButton(), // loss-feedback round: the feast among the strip's chips
                 new TownPlanPanel(), // loop-town: the Town plan checklist
                 new SupplyMoment(), // loop-shop round: the batch hand-out banner, flash and glow
@@ -340,7 +338,6 @@ namespace AgeOfVillages.View
             if (id != 0)
                 for (int i = 0; i < s.Buildings.Count; i++) if (s.Buildings[i].Id == id) { b = s.Buildings[i]; break; }
             workersPanel.Show(m, b);
-            marketPanel.Show(m, b);
             infoWorkersRow.EnableInClassList("hidden", workersPanel.Visible);
             if (b == null || (s.Tick < infoTick + InfoRefreshTicks && s.Tick >= infoTick)) return;
             infoTick = s.Tick;
@@ -402,8 +399,8 @@ namespace AgeOfVillages.View
             }
             else if (def.id == MarketSystem.MarketId)
             {
-                infoOutputKey.text = "Trades";
-                infoOutput.text = MarketSystem.Live(s, d) ? "at the going price" : "one every " + (d.rules.marketCooldownTicks / 10) + " s";
+                infoOutputKey.text = "Surplus";
+                infoOutput.text = d.market.lot + " for " + d.market.surplusGold + " gold";
             }
             else if (!string.IsNullOrEmpty(def.unlocksUnit))
             {
@@ -434,9 +431,10 @@ namespace AgeOfVillages.View
             infoModifiers.EnableInClassList("neighbours", Stream.On(s) && mods.Length > 0);
         }
 
-        // The core game: a tower's armor and magic resist, and those of the soldier a building sends, under its name.
+        // The core game: a tower's armor and magic resist, those of the soldier a building sends, or what a Marketplace does, under its name.
         static string CoreCard(GameDefs d, BuildingDef def)
         {
+            if (def.id == MarketSystem.MarketId) return "\n" + GameCards.MarketText;
             var own = CoreStats.Building(d, def.id);
             string text = own != null ? "\n" + CoreStats.Resists(own) : "";
             int u = string.IsNullOrEmpty(def.unlocksUnit) ? -1 : DefIndex.Unit(d, def.unlocksUnit);
@@ -470,7 +468,7 @@ namespace AgeOfVillages.View
             infoOutput.text = f.Ring.Count + " sections along the town's edge, " + gates + " of them gates";
             infoPower.text = "Unpowered";
             infoPower.EnableInClassList("powered", false);
-            infoModifiers.text = "One wall: upgrade and repair it here or at the town hall";
+            infoModifiers.text = "One wall: upgrade it here or at the town hall";
             infoModifiers.RemoveFromClassList("neighbours");
         }
 

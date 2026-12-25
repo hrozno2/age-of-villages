@@ -11,7 +11,7 @@ namespace AgeOfVillages.Sim
         {
             var hall = TownTech.HallOf(s, d, player);
             int tier = TownTech.HallTier(s, player) + 1;
-            Start(s, hall, TechJob.Tier, tier, TownTech.TierPrice(d, tier));
+            Start(s, d, hall, TechJob.Tier, tier, TownTech.TierPrice(d, tier));
         }
 
         /// <summary>Pays for the building's next level and starts it. The caller has checked it with CheckLevel.</summary>
@@ -19,27 +19,25 @@ namespace AgeOfVillages.Sim
         {
             var b = TownTech.Find(s, buildingId);
             int level = TownTech.Level(s, b) + 1;
-            Start(s, b, TechJob.Level, level, TownTech.LevelPrice(d, b.Def, level));
+            Start(s, d, b, TechJob.Level, level, TownTech.LevelPrice(d, b.Def, level));
         }
 
         /// <summary>Pays for the research and starts it at the building. The caller has checked it with CheckResearch.</summary>
         internal static void StartResearch(MatchState s, GameDefs d, int buildingId, int research)
         {
-            Start(s, TownTech.Find(s, buildingId), TechJob.Research, research, TownTech.ResearchPrice(d, research));
+            Start(s, d, TownTech.Find(s, buildingId), TechJob.Research, research, TownTech.ResearchPrice(d, research));
         }
 
         /// <summary>Pays for the upgrade and starts it on the tower. The caller has checked it with CheckUpgrade.</summary>
         internal static void StartUpgrade(MatchState s, GameDefs d, int buildingId, int intoDef)
         {
-            Start(s, TownTech.Find(s, buildingId), TechJob.Upgrade, intoDef, TownTech.UpgradePrice(d, intoDef));
+            Start(s, d, TownTech.Find(s, buildingId), TechJob.Upgrade, intoDef, TownTech.UpgradePrice(d, intoDef));
         }
 
-        static void Start(MatchState s, Building b, TechJob job, int what, TechPrice price)
+        static void Start(MatchState s, GameDefs d, Building b, TechJob job, int what, TechPrice price)
         {
             price = BountyBoard.Spend(s, b.Owner, price); // house rules: a bounty's free step
-            var p = s.Players[b.Owner];
-            p.Wood -= price.Wood * 1000;
-            p.Gold -= price.Gold * 1000;
+            Purse.Pay(s, d, b.Owner, price.Wood, price.Gold);
             var e = EntryFor(s, b.Id);
             e.Job = job;
             e.JobWhat = what;

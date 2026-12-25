@@ -54,8 +54,7 @@ namespace AgeOfVillages.Sim
                 int before = List(d).FindIndex(x => x.id == u.after);
                 if (before >= 0 && !Done(s, player, before)) return UpgradeResult.NeedsEarlier;
             }
-            var p = s.Players[player];
-            return p.Wood < u.costWood * 1000L || p.Gold < u.costGold * 1000L ? UpgradeResult.CannotAfford : UpgradeResult.Ok;
+            return Purse.CanPay(s, d, player, u.costWood, u.costGold) ? UpgradeResult.Ok : UpgradeResult.CannotAfford;
         }
 
         internal static bool Apply(MatchState s, GameDefs d, Command c)
@@ -63,8 +62,7 @@ namespace AgeOfVillages.Sim
             if (!(c is BuyUpgrade buy)) return false;
             if (Check(s, d, buy.Player, buy.Upgrade) != UpgradeResult.Ok) return true;
             var u = List(d)[buy.Upgrade];
-            var p = s.Players[buy.Player];
-            p.Wood -= u.costWood * 1000; p.Gold -= u.costGold * 1000;
+            Purse.Pay(s, d, buy.Player, u.costWood, u.costGold);
             s.HouseRules.Researching.Add(new UpgradeJob { Player = buy.Player, Upgrade = buy.Upgrade, Ticks = u.ticks });
             return true;
         }

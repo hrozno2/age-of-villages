@@ -109,22 +109,6 @@ namespace AgeOfVillages.Sim.Tests
 
         // The owner, 24 December: the line told players to buy wood and to send workers. Wood short under a full store of gold only says what is to go.
         [Test]
-        public void NoStepBuysWoodOrSendsWorkers()
-        {
-            var m = Town(1, basics: false);
-            Put(m, 0, "mine");
-            Put(m, 0, MarketSystem.MarketId);
-            var p = m.State.Players[0];
-            p.Population = p.PopulationCap;
-            p.Wood = 0;
-            p.Gold = EconSystem.StorageCap(m.State, m.Defs, 0) * 1000;
-            m.State.Buildings.First(b => b.Owner == 0 && m.Defs.buildings[b.Def].id == "sheriff").HandSet = true;
-            var step = StreamStep.For(m.State, m.Defs, 0);
-            Assert.AreEqual("house", Next(m));
-            Assert.IsTrue(step.Saving, step.Text);
-        }
-
-        [Test]
         public void TheShopCraftsByItselfFromTheStart()
         {
             var m = New();

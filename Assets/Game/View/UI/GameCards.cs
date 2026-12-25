@@ -10,6 +10,8 @@ namespace AgeOfVillages.View
     /// </summary>
     public static class GameCards
     {
+        public const string MarketText = "Turns surplus food and wood into gold whenever you are short.";
+
         public static CardInfo ForBuilding(MatchState s, GameDefs d, int player, int def)
         {
             var bd = d.buildings[def];
@@ -28,8 +30,10 @@ namespace AgeOfVillages.View
                 foreach (var mod in bd.modifiers)
                     if (mod.source != "Powered") // the electric bonus is said with the Generator, not as a neighbour
                     c.Effects.Add(Signed(mod.percentEach) + " " + StatWord(mod.stat) + " next to " + SourceWord(d, mod));
-            if (bd.id == MarketSystem.MarketId && MarketSystem.Live(s, d))
-                c.Effects.Add("Buy and sell wood and food from the resource bar: " + d.market.lot + " for " + d.market.buyWoodGold + " gold to start");
+            var friends = StreamNeighbours.Friends(s, d, player, def);
+            foreach (int friend in friends) c.BesideIcons.Add(BuildingIcons.Key(d, friend));
+            c.Beside = NeighbourText.Beside(s, d, player, def, friends);
+            if (bd.id == MarketSystem.MarketId) c.Effects.Add(MarketText);
             if (d.shop != null && d.shop.families != null)
                 foreach (var f in d.shop.families)
                     if (f.building == bd.id) c.Effects.Add("Lets the Hero Shop craft " + f.id + " items");
@@ -58,7 +62,7 @@ namespace AgeOfVillages.View
             var p = s.Players[player];
             int tier = BuildBoard.HallTierFor(s, d, player, def);
             if (c.Blocked.Length > 0) { } // at its limit: nothing to save up for
-            else if (p.Wood < c.Wood * 1000 || p.Gold < c.Gold * 1000) c.Blocked = Short(p, c.Wood, c.Gold);
+            else if (!Purse.CanPay(s, d, player, c.Wood, c.Gold)) c.Blocked = Short(p, c.Wood, c.Gold);
             else if (tier > TownTech.HallTier(s, player)) c.Blocked = "Needs " + TownTech.TierName(d, tier);
             TownPlanLines.AddTo(c, s, d, player, def); // loop-town: liked by, sets
             return c;

@@ -84,7 +84,7 @@ namespace AgeOfVillages.View.Tests
         }
 
         // Wall-edge round: the Town Wall is one thing to the player. Any section selects the whole wall: one panel with
-        // one health, the wall's upgrade and repair (and no per-section actions); the wall button's hover shows the line.
+        // one health, the wall's upgrade (and no per-section actions); the wall button's hover shows the line.
         [UnityTest]
         public IEnumerator TheTownWallIsOneStructureWithOnePanel()
         {
@@ -125,7 +125,6 @@ namespace AgeOfVillages.View.Tests
             FortSystem.WallHealth(m.State, m.Defs, me, out long hp, out long full, out _);
             Assert.AreEqual(hp + " / " + full, root.Q<Label>("info-hp").text, "one health for the whole wall");
             Assert.IsNotNull(root.Q("cell-buy-town-wall"), "the wall's upgrade is on its own panel");
-            Assert.IsNotNull(root.Q("cell-repair-town-wall"), "and its repair");
             Assert.IsNull(root.Q("cell-buy-level"), "no per-section levels");
 
             if (System.Environment.GetEnvironmentVariable("AOV_HUD_SHOTS") == "1")

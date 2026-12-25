@@ -68,9 +68,8 @@ namespace AgeOfVillages.Sim
                     if (t == Terrain.Forest || TerrainRules.Unbuildable(t) || (needsTerrain && t != required)) return PlacementResult.WrongTerrain; // maps round: water, mesa, ruins and the rest
                 }
 
-            var p = s.Players[player];
             FactionSystem.BuildingCost(s, d, player, def, out int costWood, out int costGold); // factions round
-            if (p.Wood < costWood * 1000 || p.Gold < costGold * 1000) return PlacementResult.CannotAfford;
+            if (!Purse.CanPay(s, d, player, costWood, costGold)) return PlacementResult.CannotAfford;
             if (PeoplesSystem.SkipsZone(s, d, def) || StreamElves.IsGrove(d, def)) return PlacementResult.Ok; // peoples round: a slung post is thrown and a Grove grows by itself, so no builder has to reach it
 
             // Walls round: a gate site is open to its own side, so it seals and strands nothing.

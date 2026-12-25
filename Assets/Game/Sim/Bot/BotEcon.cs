@@ -26,7 +26,7 @@ namespace AgeOfVillages.Sim
                 if (busy >= System.Math.Max(1, r.feastHeroes)) output.Add(new Feast { Player = player });
             }
             if (s.Tick < r.fromTicks) return; // the town grows first
-            if (Stream.On(s)) { Repair(s, d, player, output); return; } // the core game: the helps a player has there
+            if (Stream.On(s)) return; // the core game has none of the rest, and mends by itself
             if (!side.Provisions && p.Food >= r.provisionAboveFood * 1000L) output.Add(new SetProvisions { Player = player, On = true });
             else if (side.Provisions && p.Food < r.provisionAboveFood * 500L) output.Add(new SetProvisions { Player = player, On = false });
             Repair(s, d, player, output);
