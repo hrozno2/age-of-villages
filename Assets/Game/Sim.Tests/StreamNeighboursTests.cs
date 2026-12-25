@@ -240,7 +240,7 @@ namespace AgeOfVillages.Sim.Tests
             At(m, "grove", tower.Origin.X, tower.Origin.Y + 2);
             Assert.IsTrue(Linked(m, "rootedtower", tower));
             tower.Hp = 1000;
-            s.Players[0].Wood = 0; // or the town mends the tower itself
+            s.Players[0].Wood = 0; // no wood: the town repairs nothing, only the Grove mends
             Run(m, 41); // ticks 0, 20 and 40
             Assert.AreEqual(1000 + 3 * (TownTech.MaxHp(s, m.Defs, tower) / 100), tower.Hp);
 

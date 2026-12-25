@@ -159,7 +159,7 @@ namespace AgeOfVillages.View
             r.Price = new PriceTag("tb-price");
             price.Add(r.Price);
             r.Short = HudArt.Text("", "tb-pay__short", price);
-            r.Buy = Press(r.Pay, "board-buy-" + l.id, l.id == TownLines.Hall ? "Grow" : "Buy", () => Buy(line), true);
+            r.Buy = Press(r.Pay, "board-buy-" + l.id, "Buy", () => Buy(line), true);
             r.Buy.AddToClassList("tb-buy");
             r.Bar = HudArt.Box("tb-bar", top);
             r.Fill = HudArt.Box("tb-bar__fill", r.Bar);
@@ -291,8 +291,10 @@ namespace AgeOfVillages.View
             else if (now.Next)
             {
                 r.Price.Set(now.Price.Wood, now.Price.Gold);
-                Set(r.Short, paid ? "" : now.Check == TechResult.CannotAfford ? BuyPanel.Reason(now.Check, s, d, me, 0, now.Price) : "Under way");
-                r.Buy.SetEnabled(paid && !InputBlocked);
+                bool hall = l.id == TownLines.Hall; // short of its price, it can be put in line and is bought the moment the town can pay
+                if (hall) { Set(r.Buy, paid ? "Grow" : TownTech.HallWaits(s, me) ? "Take out" : "Put in line"); r.Buy.tooltip = BuyPanel.HallHint(s, d, me); }
+                Set(r.Short, paid ? "" : hall && TownTech.HallWaits(s, me) ? BuyPanel.InLine(s, d, me) : now.Check == TechResult.CannotAfford ? BuyPanel.Reason(now.Check, s, d, me, 0, now.Price) : "Under way");
+                r.Buy.SetEnabled((hall ? BuyPanel.HallBlocked(s, d, me).Length == 0 : paid) && !InputBlocked);
             }
             if (r.Trail == null) return;
             FillTrails(s, d, me, r);
@@ -328,7 +330,8 @@ namespace AgeOfVillages.View
         {
             if (Blocked()) return;
             var now = TownLines.Of(runner.Match.State, runner.Match.Defs, runner.HumanPlayer, line);
-            if (now.Next && now.Check == TechResult.Ok) Send(now.Buy);
+            if (now.Buy is BuyHallTier) Send(new BuyHallTier { Player = runner.HumanPlayer, Wait = true });
+            else if (now.Next && now.Check == TechResult.Ok) Send(now.Buy);
         }
 
         // ---- The trails ----

@@ -34,6 +34,19 @@ namespace AgeOfVillages.Sim.Tests
             CollectionAssert.AreEqual(MapCatalog.Menu, MapCatalog.Picker(null));
         }
 
+        [TestCaseSource(nameof(Strongest))]
+        public void TheTrailsAreTheSameForEverySeed(MapLayout layout)
+        {
+            // The saved picture of the map (View/Menu/MapPicture) has its trails painted in.
+            var trails = MapGenerator.Create(layout, 1).Lanes;
+            for (int seed = 2; seed <= 100; seed++)
+            {
+                var other = MapGenerator.Create(layout, seed).Lanes;
+                Assert.AreEqual(trails.Length, other.Length, "seed " + seed);
+                for (int l = 0; l < trails.Length; l++) CollectionAssert.AreEqual(trails[l].Waypoints, other[l].Waypoints, "trail " + l + ", seed " + seed);
+            }
+        }
+
         [TestCase(MapLayout.Badlands)]
         [TestCase(MapLayout.Splitwater)]
         [TestCase(MapLayout.LongwinterHollow)]

@@ -2608,11 +2608,11 @@
       {"id": "troll", "name": "Troll", "retreatShift": 0, "rotateNeedShift": 0, "gainPercent": 100, "lossPercent": 100, "flamePercent": 0, "patiencePercent": 100, "chatGapPercent": 70}
     ],
     "lines": [
-      {"event": "AskItem", "personality": "tryhard", "when": "", "lines": ["I'm ready for more. Craft me the {item}.", "Every minute without a {item} costs us. Get one on the shelf."]},
-      {"event": "AskItem", "personality": "tilter", "when": "", "lines": ["Please, somebody craft the {item}.", "{item}, please, before it all goes wrong."]},
+      {"event": "AskItem", "personality": "tryhard", "when": "", "lines": ["I'm ready for more. Make me the {item}.", "Every minute without a {item} costs us. Get one on the shelf."]},
+      {"event": "AskItem", "personality": "tilter", "when": "", "lines": ["Please, somebody make the {item}.", "{item}, please, before it all goes wrong."]},
       {"event": "AskItem", "personality": "egocarry", "when": "", "lines": ["I'm the one winning this. Put a {item} on the shelf for me.", "{item}. For me. First in line."]},
       {"event": "AskItem", "personality": "veteran", "when": "", "lines": ["When you get a chance, a {item} would suit me fine.", "No rush, partner, but I've had my eye on a {item}."]},
-      {"event": "AskItem", "personality": "troll", "when": "", "lines": ["Craft me a {item} or I start picking flowers.", "I'd like a {item}. Also a pony. Mostly the {item}."]},
+      {"event": "AskItem", "personality": "troll", "when": "", "lines": ["Make me a {item} or I start picking flowers.", "I'd like a {item}. Also a pony. Mostly the {item}."]},
       {"event": "AskBuilding", "personality": "tryhard", "when": "", "lines": ["We need a {building}. It opens up my next piece.", "Build a {building}. I have plans and they need it."]},
       {"event": "AskBuilding", "personality": "tilter", "when": "", "lines": ["No {building}? How am I supposed to get anything?", "Town, a {building}. Today, please."]},
       {"event": "AskBuilding", "personality": "egocarry", "when": "", "lines": ["A real town has a {building}. Build one for me.", "Put up a {building}. You'll thank me later."]},
@@ -2643,7 +2643,7 @@
       {"event": "Complain", "personality": "troll", "when": "", "lines": ["Day three of asking. The cactus listens better.", "I'll write my request on a rock and throw it at the hall."]},
       {"event": "WentWithout", "personality": "tryhard", "when": "", "lines": ["Came home for a {item} and the shelf's bare."]},
       {"event": "WentWithout", "personality": "tilter", "when": "", "lines": ["Rode all the way back. No {item}. Wonderful."]},
-      {"event": "WentWithout", "personality": "egocarry", "when": "", "lines": ["Empty shelf? For me? Craft the {item}."]},
+      {"event": "WentWithout", "personality": "egocarry", "when": "", "lines": ["Empty shelf? For me? Make the {item}."]},
       {"event": "WentWithout", "personality": "veteran", "when": "", "lines": ["Shelf's empty. I'll come back for that {item}."]},
       {"event": "WentWithout", "personality": "troll", "when": "", "lines": ["I came for a {item}. They handed me air."]},
       {"event": "Died", "personality": "tryhard", "when": "", "lines": ["My fault. Back in a minute.", "Caught out. Won't happen twice."]},
@@ -2724,10 +2724,10 @@
   },
   "qa": {
     "levels": [
-      { "id": "easy", "neverAll": true, "thinkEvery": 3, "soldiersFromTicks": 1500, "idleGold": 150, "pickDelayTicks": 600, "forgetsFeast": true, "ignoresAsks": false, "noWagon": false, "lateTech": false, "techReserve": 100 },
+      { "id": "easy", "soldierEvery": 2200 },
       { "id": "normal" },
-      { "id": "hard", "thinkEvery": 1, "soldiersFromTicks": 0, "idleGold": 0, "pickDelayTicks": -300, "forgetsFeast": false, "ignoresAsks": false, "noWagon": false, "lateTech": false, "techReserve": -50 },
-      { "id": "newplayer", "neverAll": true, "thinkEvery": 2, "soldiersFromTicks": 4800, "idleGold": 300, "pickDelayTicks": 1800, "forgetsFeast": true, "ignoresAsks": true, "noWagon": true, "lateTech": true, "techReserve": 0 }
+      { "id": "hard" },
+      { "id": "newplayer", "soldierEvery": 1100 }
     ]
   },
   "peoples": {
@@ -2786,7 +2786,7 @@
         {"id": "gravecall", "name": "Gravecall", "text": "The dead rise at the ruins and walk the nearest road against the town they rose by."},
         {"id": "goldrain", "name": "Gold Rain", "text": "Every building costs 40% less."},
         {"id": "deadcalm", "name": "Dead Calm", "text": "The weather stops, and fighters and heroes of both towns mend."},
-        {"id": "doublestakes", "name": "Double Stakes", "text": "Heroes earn twice the purse for every kill."},
+        {"id": "doublestakes", "name": "Double Stakes", "text": "Heroes earn twice the gold for every kill."},
         {"id": "snakeeyes", "name": "Snake Eyes", "text": "No tower fires. It only lasts 15 seconds, so go now."}
       ],
       "powderDamage": 35, "powderRadius": 2000,
@@ -3020,6 +3020,7 @@
       "allTicks": 200,
       "allWaitTicks": 1200,
       "botAllFromTick": 3000,
+      "botHallPosts": [3, 6],
       "noonTicks": 4800,
       "lines": [
         {"id": "hall", "name": "Town Hall", "buildings": ["townhall"], "gains": []},

@@ -34,6 +34,8 @@ namespace AgeOfVillages.Sim
         public int allTicks, allWaitTicks;
         /// <summary>The bot throws everything onto one trail from this tick on.</summary>
         public int botAllFromTick;
+        /// <summary>The soldier buildings the bot places before it raises its Town Hall, by the hall level it has.</summary>
+        public List<int> botHallPosts;
         // The kinds of soldiers and their helpers (see StreamKinds).
         public List<StreamKind> kinds;
         public List<StreamUpgrade> upgrades;
@@ -582,6 +584,16 @@ namespace AgeOfVillages.Sim
                 if (next != null && next.Hp < bestHp) { best = lane; bestHp = next.Hp; }
             }
             return best;
+        }
+
+        /// <summary>The bot raises its Town Hall behind enough soldier buildings; before that a town which held them back had the gold for it after two and a half minutes.</summary>
+        internal static bool ReadyForHall(MatchState s, GameDefs d, int player)
+        {
+            if (!On(s)) return true;
+            var need = d.houseRules.stream.botHallPosts;
+            int tier = TownTech.HallTier(s, player);
+            if (need == null || tier > need.Count) return true;
+            return StreamOrders.SoldierBuildings(s, player).Count >= need[tier - 1];
         }
 
         // The trail where the enemy has the most soldiers near the bot's own next tower, if that is more than its own there; -1 for none.

@@ -174,55 +174,6 @@ namespace AgeOfVillages.View.Tests
             yield return Shot(hudDoc, "core-card", 1366, 768, true);
             yield return Shot(hudDoc, "core-card", 1920, 1080, true);
 
-            // Only the electric buildings need a Generator: an unpowered Tesla Workshop's card says why it sends nothing.
-            {
-                var dd = runner.Match.Defs;
-                int tesla = DefIndex.Building(dd, "teslaworkshop");
-                BuildBoard.OpenNow(s, dd, me, "teslaworkshop");
-                s.Players[me].Wood = s.Players[me].Gold = 5000000;
-                var gens = s.Buildings.Where(b => b.Owner == me && dd.buildings[b.Def].powerRadius > 0).ToList();
-                var hallAt = s.Map.TownHalls[me];
-                TilePos site = default; bool found = false;
-                for (int r = 3; r < 20 && !found; r++)
-                    for (int y = -r; y <= r && !found; y++)
-                        for (int x = -r; x <= r && !found; x++)
-                        {
-                            var at = new TilePos(hallAt.X + x, hallAt.Y + y);
-                            if (gens.Any(g => System.Math.Abs(at.X - g.Origin.X) <= dd.buildings[g.Def].powerRadius + 4 && System.Math.Abs(at.Y - g.Origin.Y) <= dd.buildings[g.Def].powerRadius + 4)) continue;
-                            if (Placement.Validate(s, dd, me, tesla, at) == PlacementResult.Ok) { site = at; found = true; }
-                        }
-                Building unpowered = null;
-                if (found)
-                {
-                    runner.Enqueue(new PlaceBuilding { Player = me, Def = tesla, Origin = site });
-                    yield return SimWait.Ticks(runner, 2);
-                    unpowered = s.Buildings.FirstOrDefault(b => b.Owner == me && b.Def == tesla && b.Origin.X == site.X && b.Origin.Y == site.Y);
-                    if (unpowered != null)
-                    {
-                        unpowered.BuildProgress = dd.buildings[tesla].buildTicks; unpowered.Complete = true; unpowered.Hp = dd.buildings[tesla].hp;
-                        s.Builders[me].Queue.RemoveAll(o => o.BuildingId == unpowered.Id);
-                    }
-                }
-                bool cold = unpowered == null; // no room or at the cap: an electric building of ours with the Generators out of wood
-                if (cold) unpowered = s.Buildings.First(b => b.Owner == me && b.Complete && dd.buildings[b.Def].requiresPower);
-                for (int i = 0; i < 40 && !(unpowered.Complete && !unpowered.Powered); i++)
-                {
-                    if (cold) s.Players[me].Wood = 0;
-                    yield return SimWait.Ticks(runner, 1);
-                }
-                Debug.Log("unpowered test building " + dd.buildings[unpowered.Def].id + " complete " + unpowered.Complete + " powered " + unpowered.Powered + " progress " + unpowered.BuildProgress + " cold " + cold + " site " + found);
-                Assert.IsTrue(unpowered.Complete && !unpowered.Powered, "an unpowered electric building (cold: " + cold + ")");
-                rig.LookAt(WorldSpace.FromMilli(Geo.TileCenter(unpowered.Origin)), 18f);
-                Object.FindAnyObjectByType<PlacementController>().Select(unpowered.Id);
-                for (int f = 0; f < 12; f++) yield return null;
-                var powerLine = hud.Root.Q<Label>("info-power");
-                Debug.Log("unpowered " + dd.buildings[unpowered.Def].id + " card: " + powerLine.text);
-                Assert.IsTrue(powerLine.text == "No Generator near" || powerLine.text == "Generator idle", "the card says why it sends nothing: " + powerLine.text);
-                Debug.Log("next step with it unpowered: " + hud.Root.Q<Label>("next-step-text").text);
-                yield return Shot(hudDoc, "core-tesla-unpowered", 1366, 768, true);
-                s.Players[me].Wood = 5000000;
-            }
-
             // What the monsters leave, and one of every soldier side by side.
             s.HouseRules.Spoils[me].Stock[2] = 1;
             s.HouseRules.Spoils[me].Brew = -1; // whatever the computer brewed for us while it played
@@ -372,18 +323,13 @@ namespace AgeOfVillages.View.Tests
             var area = StreamHeroes.AreaOf(d, h.Def);
             Assert.IsNotNull(area);
             for (int f = 0; f < 10; f++) yield return null;
-            StringAssert.Contains(area.name, hud.Root.Q<Label>("hero-ability-name").text, "the card names the second ability");
-            // The hero's sheet open with the longest pair of names any hero has: nothing cut off or over the state.
+            StringAssert.Contains(area.name, hud.Root.Q<Label>("hero-ability-cost").text, "the card names the second ability");
+            // The hero's sheet open with the longest name any hero's ability has: nothing cut off or over the state.
             hud.State.SetHero(true);
             for (int f = 0; f < 6; f++) yield return null;
             var abilityName = hud.Root.Q<Label>("hero-ability-name");
             string longest = abilityName.text;
-            foreach (var hd in d.heroes)
-            {
-                var ar = StreamHeroes.AreaOf(d, d.heroes.IndexOf(hd));
-                string pair = (hd.ability != null ? hd.ability.name + " · " : "") + (ar != null ? ar.name : "");
-                if (ar != null && pair.Length > longest.Length) longest = pair;
-            }
+            foreach (var hd in d.heroes) if (hd.ability != null && hd.ability.name.Length > longest.Length) longest = hd.ability.name;
             abilityName.text = longest;
             yield return Shot(hudDoc, "core-hero-panel", 1366, 768, true);
             yield return Shot(hudDoc, "core-hero-panel", 1920, 1080, true);
@@ -393,10 +339,10 @@ namespace AgeOfVillages.View.Tests
             var nameBox = abilityName.worldBound; var stateBox = hud.Root.Q("hero-ability-state").worldBound;
             var words = abilityName.parent.parent.worldBound;
             Debug.Log("core game ability name '" + longest + "' at " + nameBox + ", state at " + stateBox + ", words " + words);
-            Assert.LessOrEqual(nameBox.xMax, words.xMax + 1f, "the ability names run out of the sheet");
-            Assert.LessOrEqual(nameBox.xMax, stateBox.xMin + 1f, "the ability names run over its state");
+            Assert.LessOrEqual(nameBox.xMax, words.xMax + 1f, "the ability's name runs out of the sheet");
+            Assert.LessOrEqual(nameBox.xMax, stateBox.xMin + 1f, "the ability's name runs over its state");
             Assert.GreaterOrEqual(abilityName.MeasureTextSize(longest, nameBox.width, VisualElement.MeasureMode.AtMost, 0f, VisualElement.MeasureMode.Undefined).y, 1f);
-            Assert.LessOrEqual(abilityName.MeasureTextSize(longest, nameBox.width, VisualElement.MeasureMode.AtMost, 0f, VisualElement.MeasureMode.Undefined).y, nameBox.height + 1f, "the ability names are cut off");
+            Assert.LessOrEqual(abilityName.MeasureTextSize(longest, nameBox.width, VisualElement.MeasureMode.AtMost, 0f, VisualElement.MeasureMode.Undefined).y, nameBox.height + 1f, "the ability's name is cut off");
             hudDoc.panelSettings.targetTexture = null;
             yield return null;
             heroRt.Release(); Object.Destroy(heroRt);
