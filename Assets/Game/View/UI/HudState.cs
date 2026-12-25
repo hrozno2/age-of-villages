@@ -52,7 +52,7 @@ namespace AgeOfVillages.View
             var toggle = root.Q<Button>("builder-toggle");
             if (toggle != null)
             {
-                toggle.text = "Show the bar (" + GameKeys.Bar.Name + ")";
+                toggle.text = "Show bar (" + GameKeys.Bar.Name + ")";
                 toggle.clicked -= ToggleCollapsed;
                 toggle.clicked += ToggleCollapsed;
             }

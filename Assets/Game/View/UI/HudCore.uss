@@ -82,11 +82,11 @@
 .core-shop__turn { width: 170px; height: 30px; margin: 0; flex-shrink: 0; justify-content: center; }
 .core-shop__best { flex-direction: row; flex-wrap: wrap; }
 .core-shop__best.hidden, .best-item.hidden { display: none; }
-.best-item { width: 49%; height: 58px; flex-direction: row; align-items: center; margin: 0 1% 5px 0; padding: 0 8px 0 6px; border-width: 1px; border-color: #A67C35; border-radius: 3px; background-color: #2A1A0F; }
+.best-item { width: 49%; height: 50px; flex-direction: row; align-items: center; margin: 0 1% 5px 0; padding: 0 8px 0 6px; border-width: 1px; border-color: #A67C35; border-radius: 3px; background-color: #2A1A0F; }
 .best-item:hover { background-color: #3B2415; }
 .best-item.core-item--wanted { background-color: #24361A; }
 .best-item.core-item--picked { border-width: 1px; border-color: #FFFFFF; background-color: #4A2D1A; }
-.best-item__icon { width: 40px; height: 40px; margin: 0 8px 0 0; flex-shrink: 0; }
+.best-item__icon { width: 36px; height: 36px; margin: 0 8px 0 0; flex-shrink: 0; }
 .best-item__words { flex-grow: 1; flex-shrink: 1; flex-basis: 0; }
 .best-item__name { margin: 0; padding: 0; font-size: 15px; -unity-font-style: bold; color: #F7ECD2; white-space: normal; }
 .best-item__who { margin: 0; padding: 0; font-size: 13px; color: #CDB68F; }

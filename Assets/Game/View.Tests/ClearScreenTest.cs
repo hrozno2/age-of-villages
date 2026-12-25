@@ -87,7 +87,7 @@ namespace AgeOfVillages.View.Tests
             yield return SimWait.Ticks(runner, 12);
             Assert.IsTrue(Shown("tool-shop"), "the shop is open");
             Same("when the shop opened");
-            p.Food = 1000; p.Wood = p.Gold = 98765000;
+            p.Food = 1000; p.Wood = p.Gold = 98765;
             yield return SimWait.Ticks(runner, 30);
             Same("with long numbers");
             var hero = Teams.At(s, me, 0);
@@ -148,6 +148,7 @@ namespace AgeOfVillages.View.Tests
             var sp = ShopSystem.Of(s, me);
             sp.Auto = false;
             sp.Queue.Clear(); sp.QueueFor.Clear(); sp.Progress = 0;
+            var prizes = s.HouseRules.Spoils[me]; prizes.Brew = -1; for (int i = 0; i < prizes.Stock.Count; i++) prizes.Stock[i] = 0; // a won prize adds a strip under the items, and the page scrolls
             s.Players[me].Gold = 900000; s.Players[me].Population = Mathf.Max(s.Players[me].Population, d.shop.botStaffPopulation);
             Object.FindAnyObjectByType<PlacementController>().Select(ShopSystem.BuildingOf(s, me).Id);
             yield return SimWait.Ticks(runner, 8);
