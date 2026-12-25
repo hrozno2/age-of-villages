@@ -543,7 +543,7 @@ namespace AgeOfVillages.View.Tests
 
         // A batch run's screen is 640x480, and what a picture of another size shows is not where the game thinks it is: signs
         // stand off their buildings and clicks land elsewhere. So the game view takes its own entry of the picture's size.
-        internal static void SetScreenSize()
+        internal static void SetScreenSize(int width = W, int height = H)
         {
             var editor = typeof(EditorWindow).Assembly;
             var view = EditorWindow.GetWindow(editor.GetType("UnityEditor.GameView"));
@@ -553,7 +553,7 @@ namespace AgeOfVillages.View.Tests
             for (int i = (int)group.GetType().GetMethod("GetTotalCount").Invoke(group, null) - 1; i >= 0; i--)
             {
                 var size = group.GetType().GetMethod("GetGameViewSize").Invoke(group, new object[] { i });
-                if (Of(size, "width") == W && Of(size, "height") == H) view.GetType().GetMethod("SizeSelectionCallback").Invoke(view, new object[] { i, null });
+                if (Of(size, "width") == width && Of(size, "height") == height) view.GetType().GetMethod("SizeSelectionCallback").Invoke(view, new object[] { i, null });
             }
         }
     }

@@ -144,14 +144,14 @@ namespace AgeOfVillages.View.Tests
             Assert.IsTrue(HudOverlapTest.Shown(hud.Root.Q("event-feed").Q(StreamHud.RowName)), "the next step is there from the start: " + step);
             Assert.IsFalse(HudOverlapTest.Shown(hud.Root.Q("team-calls")), "no team calls in the core game (Push here, Fall back, Take the boss, Guard here)");
             foreach (var call in new[] { "call-push", "call-back", "call-boss", "call-guard" }) Assert.IsFalse(HudOverlapTest.Shown(hud.Root.Q(call)), call);
-            StringAssert.Contains("free", hud.Root.Q<Label>("next-step-text").text);
+            StringAssert.StartsWith("No food comes in yet", hud.Root.Q<Label>("next-step-text").text);
             yield return Shot(hudDoc, "core-start", 1366, 768, true);
             var bar = hud.BuildBar;
             foreach (int def in bar.ButtonDefs) Assert.IsTrue(AgeOfVillages.Sim.Stream.Offered(s, runner.Match.Defs, def), runner.Match.Defs.buildings[def].id);
-            bar.SelectTab(2);
+            bar.SelectTab(0);
             for (int f = 0; f < 40; f++) yield return null;
             yield return Shot(hudDoc, "core-soldiers", 1920, 1080, true);
-            bar.SelectTab(3);
+            bar.SelectTab(1);
             for (int f = 0; f < 40; f++) yield return null;
             yield return Shot(hudDoc, "core-support", 1366, 768, true);
             bar.SelectTab(0);
@@ -184,6 +184,7 @@ namespace AgeOfVillages.View.Tests
             {
                 var dd = runner.Match.Defs;
                 int tesla = DefIndex.Building(dd, "teslaworkshop");
+                BuildBoard.OpenNow(s, dd, me, "teslaworkshop");
                 s.Players[me].Wood = s.Players[me].Gold = 5000000;
                 var gens = s.Buildings.Where(b => b.Owner == me && dd.buildings[b.Def].powerRadius > 0).ToList();
                 var hallAt = s.Map.TownHalls[me];

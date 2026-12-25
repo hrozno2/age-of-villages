@@ -49,7 +49,7 @@ namespace AgeOfVillages.Sim
         /// <summary>What a building takes of the damage on it: its kind's share, the Town Wall's shield over the hall and inner towers, the final battle's ward over the city, the core game's University.</summary>
         internal static int StructureTakes(MatchState s, GameDefs d, Building b, int hallDef, int damage)
         {
-            return StreamPlaces.Taken(s, d, b, Siege.Warded(s, d, b, hallDef, FortSystem.WallShield(s, d, b, LaneSystem.StructureDamage(s, d, b, damage))));
+            return StreamPace.Slowly(s, d, b, StreamPlaces.Taken(s, d, b, Siege.Warded(s, d, b, hallDef, FortSystem.WallShield(s, d, b, LaneSystem.StructureDamage(s, d, b, damage)))));
         }
 
         // Damage queued this tick, by index into s.Units and s.Buildings, which do not change until it is applied.
@@ -115,7 +115,7 @@ namespace AgeOfVillages.Sim
             if (StreamKinds.Helps(s, d, u)) return; // the core game: helpers keep their distance and hurt nobody
             int damage = u.Damage;
             // Stream A: High noon scales damage here
-            damage = LaneSystem.CreepDamage(s, d, u, damage);
+            damage = LaneSystem.CreepDamage(s, d, u, damage, targetUnit < 0);
             //
             // Stream B: bond bonus scales damage here
             damage = (int)((long)damage * (100 + TeamSystem.AttackBonusPercent(s, d, u)) / 100);
@@ -130,7 +130,7 @@ namespace AgeOfVillages.Sim
             damage = TerrainRules.Footing(s, d, u, def, damage); // hazards round: poor footing on ice
             if (targetUnit >= 0) TeamComps.NoteHit(s, u, s.Units[targetUnit]);
             if (targetUnit < 0) damage = ShopSystem.StructureDamage(s, d, u, damage);
-            if (targetUnit < 0) damage = LaneSystem.LoneHeroDamage(s, d, u, s.Buildings[targetBuilding], damage); // one road: heroes need their soldiers
+            if (targetUnit < 0) damage = LaneSystem.LoneHeroDamage(s, d, u, s.Buildings[targetBuilding], damage); // heroes need their soldiers
             int landed;
             if (targetUnit >= 0)
             {

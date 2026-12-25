@@ -108,6 +108,29 @@ namespace AgeOfVillages.Sim
         public int squadSize, townTier, boomtownTier;
     }
 
+    /// <summary>
+    /// houseRules.stream.opens: when a building opens. start: at once; basics: for good once all of start stand; town and
+    /// boomtown: at Town Hall 2 and 3. Every other one opens with the gates (<see cref="StreamPace.Opening"/> is over): at
+    /// once in a battle without that quiet start. A play style's own buildings open no sooner than the gates either.
+    /// </summary>
+    [Serializable]
+    public class StreamOpens
+    {
+        public List<string> start, basics, town, boomtown;
+        /// <summary>The hall tier of the first Town Wall.</summary>
+        public int wallTier;
+    }
+
+    /// <summary>houseRules.stream.about: the build bar's tab ("makes", "helps", "defends") and the words for a building: what it does, and how best to use it.</summary>
+    [Serializable]
+    public class BuildingAbout
+    {
+        public string id, tab, does, use;
+    }
+
+    /// <summary>When a building opens (see <see cref="StreamOpens"/>).</summary>
+    public enum Moment { Start, Basics, Gates, Town, Boomtown }
+
     /// <summary>Picks one of the three builds (an index into board.builds). Once a match.</summary>
     public sealed class PickBuild : Command
     {
@@ -272,8 +295,58 @@ namespace AgeOfVillages.Sim
             if (b.boomtown != null) foreach (var o in b.boomtown) yield return o;
         }
 
-        /// <summary>Whether the player may have this building: always, unless the board holds it back and no pick opens it.</summary>
-        public static bool Opens(MatchState s, GameDefs d, int player, string id)
+        /// <summary>The building's words, or null for one the core game does not have.</summary>
+        public static BuildingAbout About(GameDefs d, string id) { return d.houseRules.stream.about.Find(a => a.id == id); }
+
+        /// <summary>When this building opens.</summary>
+        public static Moment MomentOf(GameDefs d, int def)
+        {
+            var o = d.houseRules.stream.opens;
+            string id = d.buildings[def].id;
+            if (o == null || o.start.Contains(id)) return Moment.Start;
+            if (o.basics.Contains(id)) return Moment.Basics;
+            if (o.town.Contains(id) || d.buildings[def].hallTier == 2) return Moment.Town;
+            return o.boomtown.Contains(id) || d.buildings[def].hallTier > 2 ? Moment.Boomtown : Moment.Gates;
+        }
+
+        /// <summary>Opens this building for the player for good, whatever the moment (the tutorial's steps; the basics).</summary>
+        public static void OpenNow(MatchState s, GameDefs d, int player, string id)
+        {
+            int def = DefIndex.Building(d, id);
+            if (def >= 0) s.HouseRules.OpenTo[def] |= 1 << player;
+        }
+
+        static bool OpenedTo(MatchState s, int player, int def) { return def < s.HouseRules.OpenTo.Length && (s.HouseRules.OpenTo[def] >> player & 1) != 0; }
+
+        // The first town stands: its next buildings open, and stay open when one of the first burns.
+        static void OpenBasics(MatchState s, GameDefs d, int player)
+        {
+            var o = d.houseRules.stream.opens;
+            if (o == null || o.basics.TrueForAll(id => OpenedTo(s, player, DefIndex.Building(d, id)))) return;
+            if (o.start.TrueForAll(id => s.Buildings.Exists(b => b.Owner == player && b.Complete && b.Hp > 0 && d.buildings[b.Def].id == id)))
+                foreach (var id in o.basics) OpenNow(s, d, player, id);
+        }
+
+        /// <summary>When this building opens for the player, whose picks may open it sooner; Start once it is open for good.</summary>
+        public static Moment MomentFor(MatchState s, GameDefs d, int player, int def)
+        {
+            var moment = MomentOf(d, def);
+            if (OpenedTo(s, player, def)) return Moment.Start;
+            if (moment <= Moment.Basics) return moment;
+            int tier = HallTierFor(s, d, player, def);
+            return tier <= 1 ? Moment.Gates : tier == 2 ? Moment.Town : Moment.Boomtown;
+        }
+
+        /// <summary>Whether the player may have this building: its moment has come (<see cref="HallTierFor"/> says the hall's part), and one the board holds back needs the pick that opens it.</summary>
+        public static bool Opens(MatchState s, GameDefs d, int player, int def)
+        {
+            if (OpenedTo(s, player, def)) return true;
+            var moment = MomentFor(s, d, player, def);
+            return moment != Moment.Basics && !(moment == Moment.Gates && StreamPace.Opening(s, d)) && Chosen(s, d, player, d.buildings[def].id);
+        }
+
+        /// <summary>Whether the board lets the player have this building at all: it holds nothing back of it, or a pick opens it.</summary>
+        public static bool Chosen(MatchState s, GameDefs d, int player, string id)
         {
             if (!On(s, d) || !Gated(d, id)) return true;
             for (int k = 0; k < Slots(d); k++)
@@ -389,9 +462,9 @@ namespace AgeOfVillages.Sim
         /// <summary>The hall tier this building needs for the player (Rail Raiders opens the station sooner).</summary>
         public static int HallTierFor(MatchState s, GameDefs d, int player, int def)
         {
-            int tier = d.buildings[def].hallTier;
-            string id = d.buildings[def].id;
-            if (Early(s, d, player, id)) return 1;
+            var moment = MomentOf(d, def);
+            int tier = moment == Moment.Boomtown ? 3 : moment == Moment.Town ? 2 : d.buildings[def].hallTier;
+            if (OpenedTo(s, player, def) || Early(s, d, player, d.buildings[def].id)) return 1;
             if (!IsStation(d, def)) return tier;
             var o = First(s, d, player, x => x.stationTier > 0);
             return o != null ? Math.Min(tier, o.stationTier) : tier;
@@ -464,7 +537,7 @@ namespace AgeOfVillages.Sim
             var r = Rules(d);
             for (int p = 0; p < s.Players.Length && p < st.BoardPick.Length; p++)
             {
-                if (s.Tick % 10 == 0) st.BoardEarned[p] = Math.Max(st.BoardEarned[p], Counted(s, d, p) / Math.Max(1, r.pointEvery));
+                if (s.Tick % 10 == 0) { st.BoardEarned[p] = Math.Max(st.BoardEarned[p], Counted(s, d, p) / Math.Max(1, r.pointEvery)); OpenBasics(s, d, p); }
                 int build = st.BoardPick[p];
                 if (build < 0 || SeatSystem.IsOut(s, p)) continue;
                 int card = StreamSquadPath.Active(s, d) ? StreamSquadPath.Cards(d).FindIndex(c => c.id == r.builds[build].card) : -1;
@@ -636,6 +709,7 @@ namespace AgeOfVillages.Sim
             switch (Open(s, d, player))
             {
                 case BoardChoice.Build:
+                    if (StreamPace.On(s, d) && s.Tick < d.houseRules.stream.pace.botStyleTicks) break;
                     int offered = 0;
                     for (int i = 0; i < r.builds.Count; i++) if (Offers(s, d, player, i)) offered++;
                     if (offered == 0) break;
@@ -657,10 +731,11 @@ namespace AgeOfVillages.Sim
             }
         }
 
-        internal static void Init(MatchState s)
+        internal static void Init(MatchState s, GameDefs d)
         {
             int n = s.Players.Length;
             var st = s.HouseRules;
+            st.OpenTo = new int[d.buildings.Count];
             st.BoardPick = Filled(n); st.BoardTown = Filled(n); st.BoardBoom = Filled(n);
             st.BoardEarned = new int[n]; st.BoardSent = new int[n]; st.BoardStampede = new int[n];
         }
@@ -671,6 +746,7 @@ namespace AgeOfVillages.Sim
         {
             var st = s.HouseRules;
             for (int p = 0; p < st.BoardPick.Length; p++) { h.Add(st.BoardPick[p]); h.Add(st.BoardTown[p]); h.Add(st.BoardBoom[p]); h.Add(st.BoardEarned[p]); h.Add(st.BoardSent[p]); h.Add(st.BoardStampede[p]); }
+            foreach (int x in st.OpenTo) h.Add(x);
             h.Add(st.BoardPerks.Count);
             foreach (int x in st.BoardPerks) h.Add(x);
             h.Add(st.BoardRevived.Count);
