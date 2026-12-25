@@ -223,9 +223,10 @@ namespace AgeOfVillages.Sim
             {
                 var b = s.Buildings[i];
                 if (b.Def >= 0 && b.Def < nb) continue;
+                if (b.Owner >= 0 && b.Owner < s.Players.Length) { s.Players[b.Owner].Wood += b.PaidWood * 1000; s.Players[b.Owner].Gold += b.PaidGold * 1000; }
                 s.Occupancy.ClearId(b.Id);
                 s.Buildings.RemoveAt(i);
-                r.Note("removed a building whose def no longer exists");
+                r.Note("took down a building this version does not have; what it cost went back to its town");
             }
             // Walls and gates took a worker until 20 December 2026: a building that asks for fewer people now sends the rest home.
             foreach (var b in s.Buildings)
@@ -411,6 +412,12 @@ namespace AgeOfVillages.Sim
             }
             for (int i = 0; i < st.BuffOf.Length; i++) if (st.BuffOf[i] >= brews) { st.BuffOf[i] = -1; st.BuffTicks[i] = 0; gone++; }
             if (gone > 0) r.Note("dropped " + gone + " picks, upgrades or brews that no longer exist");
+            if (r.SameDefs) return;
+            // Pairs of good neighbours are told apart by their place in the list, which may be another one now.
+            foreach (var u in s.Units) u.Gifts = 0;
+            foreach (var side in st.Deep.Sides) foreach (var u in side.Under) u.Gifts = 0;
+            st.Dropped += st.Events.Count;
+            st.Events.Clear();
         }
 
         // ---------------- Check: a loaded state must hold together ----------------

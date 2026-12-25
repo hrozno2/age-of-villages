@@ -3,7 +3,7 @@ using NUnit.Framework;
 
 namespace AgeOfVillages.Sim.Tests
 {
-    /// <summary>The next-step line suggests the University, Monastery, Jail and Railroad Station when they are the useful next thing.</summary>
+    /// <summary>The next-step line suggests the Railroad Station when it is the useful next thing.</summary>
     public class StreamStepPlacesTests
     {
         static Match New(int seed = 1)
@@ -48,8 +48,6 @@ namespace AgeOfVillages.Sim.Tests
             return m;
         }
 
-        static void TakeRelics(Match m) { foreach (var r in m.State.HouseRules.Relics) r.Carrier = 0; }
-
         static string Next(Match m)
         {
             var step = StreamStep.For(m.State, m.Defs, 0);
@@ -57,47 +55,12 @@ namespace AgeOfVillages.Sim.Tests
         }
 
         [Test]
-        public void TheUniversityComesOnceThreeTurretsStandAtTierTwo()
-        {
-            var m = Town(2);
-            TakeRelics(m);
-            Put(m, 0, "watchtower"); Put(m, 0, "watchtower");
-            Assert.AreNotEqual("university", Next(m), "two turrets");
-            Put(m, 0, "watchtower");
-            Assert.AreEqual("university", Next(m));
-            m.State.Tech.Players[0].HallTier = 1;
-            Assert.AreNotEqual("university", Next(m), "tier one");
-            m.State.Tech.Players[0].HallTier = 2;
-            Put(m, 0, "university");
-            Assert.AreNotEqual("university", Next(m), "already has one");
-        }
-
-        [Test]
-        public void TheMonasteryComesWhileARelicLiesFree()
-        {
-            var m = Town(2);
-            Assert.IsTrue(m.State.HouseRules.Relics.Count > 0);
-            Assert.AreEqual("monastery", Next(m));
-            TakeRelics(m);
-            Assert.AreNotEqual("monastery", Next(m), "no relic free");
-        }
-
-        [Test]
-        public void TheJailComesAtTierTwo()
-        {
-            var m = Town(2);
-            TakeRelics(m);
-            Assert.AreEqual("jail", Next(m));
-            m.State.Tech.Players[0].HallTier = 1;
-            Assert.AreNotEqual("jail", Next(m), "tier one");
-        }
-
-        [Test]
-        public void TheRailroadStationComesAtTierThreeWithSpareGold()
+        public void TheRailroadStationComesToBigGunsAtTierThreeWithSpareGold()
         {
             var m = Town(3);
-            TakeRelics(m);
-            Put(m, 0, "jail");
+            Assert.AreNotEqual("railstation", Next(m), "only for Big Guns");
+            m.Enqueue(new PickBuild { Player = 0, Build = m.Defs.houseRules.stream.board.builds.FindIndex(b => b.id == "ironhorse") });
+            m.Tick();
             Assert.AreEqual("railstation", Next(m));
             int def = DefIndex.Building(m.Defs, "railstation");
             Placement.Cost(m.State, m.Defs, 0, def, out int wood, out int gold);

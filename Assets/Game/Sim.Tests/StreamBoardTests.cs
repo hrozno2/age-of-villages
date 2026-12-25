@@ -355,11 +355,11 @@ namespace AgeOfVillages.Sim.Tests
         }
 
         [Test]
-        public void NoBuildingButTheUniversityResearchesUpgrades()
+        public void TheUpgradesAreForTheTowersAndTheTownWallOnly()
         {
-            var d = TestWorld.LoadDefs();
-            Assert.IsNotEmpty(d.houseRules.stream.upgrades);
-            Assert.IsTrue(d.houseRules.stream.upgrades.All(u => u.building == "university"), "the soldier research is gone from the core game");
+            var list = TestWorld.LoadDefs().houseRules.stream.upgrades;
+            Assert.IsNotEmpty(list);
+            Assert.IsTrue(list.All(u => new[] { "towerDamage", "towerRange", "towerHp", "wallHp", "repair" }.Contains(u.stat)), "the soldier research is gone from the core game");
         }
     }
 }

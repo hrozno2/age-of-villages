@@ -183,7 +183,7 @@ namespace AgeOfVillages.Sim.Tests
             var st = live.Match.State.HouseRules;
             var r = live.Match.Defs.houseRules.stream;
             st.Upgraded.Clear(); st.Upgraded.Add(1); st.Upgraded.Add(1002);
-            st.Researching.Clear(); st.Researching.Add(new UpgradeJob { Player = 1, Upgrade = 3, BuildingId = live.Match.State.Buildings[0].Id, Ticks = 50 });
+            st.Researching.Clear(); st.Researching.Add(new UpgradeJob { Player = 1, Upgrade = 3, Ticks = 50 });
             st.BoardPerks.Clear(); st.BoardPerks.Add(1000);
             int picked = st.BoardPick[1];
             Assert.GreaterOrEqual(picked, 0, "the bot picked a build");

@@ -85,25 +85,23 @@ namespace AgeOfVillages.Sim.Tests
         }
 
         [Test]
-        public void AnUpgradeIsBoughtAtTheUniversityOneAtATime()
+        public void AnUpgradeNeedsTheTownHallsSecondLevelAndGoesOneAtATime()
         {
             var m = New();
             Rich(m);
-            m.State.Tech.Players[0].HallTier = 2;
+            m.State.Tech.Players[0].HallTier = 1;
             var ups = m.Defs.houseRules.stream.upgrades;
             int gunnery = ups.FindIndex(u => u.id == "gunnery1"), braces = ups.FindIndex(u => u.id == "braces");
-            StreamOrders.UpgradeAt(m.State, m.Defs, 0, gunnery, out var r);
-            Assert.AreEqual(UpgradeResult.Unknown, r, "no University yet");
-            var uni = Put(m, 0, "university");
-            var first = (BuyUpgrade)StreamOrders.BuyUpgrade(m.State, m.Defs, 0, gunnery);
-            Assert.AreEqual(uni.Id, first.BuildingId);
-            Send(m, new Command[] { first });
-            Assert.IsNull(StreamOrders.BuyUpgrade(m.State, m.Defs, 0, braces), "the University is busy");
-            StreamOrders.UpgradeAt(m.State, m.Defs, 0, braces, out r);
-            Assert.AreEqual(UpgradeResult.Busy, r);
+            Assert.AreEqual(UpgradeResult.NeedsLevel, StreamUpgrades.Check(m.State, m.Defs, 0, gunnery));
+            m.State.Tech.Players[0].HallTier = 2;
+            int wood = m.State.Players[0].Wood;
+            Send(m, new Command[] { new BuyUpgrade { Player = 0, Upgrade = gunnery }, new BuyUpgrade { Player = 0, Upgrade = braces } });
+            Assert.AreEqual(UpgradeResult.Busy, StreamUpgrades.Check(m.State, m.Defs, 0, braces));
+            Assert.AreEqual(1, m.State.HouseRules.Researching.Count);
+            Assert.Less(wood - m.State.Players[0].Wood, (ups[gunnery].costWood + ups[braces].costWood) * 1000, "the second one was not paid for");
             Run(m, ups[gunnery].ticks + 2);
             Assert.IsTrue(StreamUpgrades.Done(m.State, 0, gunnery));
-            Assert.IsNotNull(StreamOrders.BuyUpgrade(m.State, m.Defs, 0, braces), "free again");
+            Assert.AreEqual(UpgradeResult.Ok, StreamUpgrades.Check(m.State, m.Defs, 0, braces), "free again");
         }
     }
 }

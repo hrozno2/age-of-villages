@@ -1152,15 +1152,6 @@ namespace AgeOfVillages.View
                 p.fillColor = HudArt.Side(side, runner.HumanPlayer);
                 p.BeginPath(); p.Arc(ToMinimap(WorldSpace.FromMilli(Geo.TileCenter(spot))), 9f, 0f, 360f); p.Fill();
             }
-            for (int i = 0; i < rules.Relics.Count; i++) // the core game: relics on the ground or carried, a white-gold diamond
-            {
-                if (rules.Relics[i].Home != 0 || (rules.Relics[i].Carrier >= 0 && FogOfWar.HidesHero(s, s.Heroes[rules.Relics[i].Carrier]))) continue;
-                var at = ToMinimap(WorldSpace.FromMilli(rules.Relics[i].Pos));
-                p.fillColor = new Color(0.08f, 0.05f, 0.03f, 0.95f);
-                p.BeginPath(); p.MoveTo(at + new Vector2(0f, -5.5f)); p.LineTo(at + new Vector2(5.5f, 0f)); p.LineTo(at + new Vector2(0f, 5.5f)); p.LineTo(at + new Vector2(-5.5f, 0f)); p.ClosePath(); p.Fill();
-                p.fillColor = new Color(1f, 0.95f, 0.7f);
-                p.BeginPath(); p.MoveTo(at + new Vector2(0f, -3.5f)); p.LineTo(at + new Vector2(3.5f, 0f)); p.LineTo(at + new Vector2(0f, 3.5f)); p.LineTo(at + new Vector2(-3.5f, 0f)); p.ClosePath(); p.Fill();
-            }
             DrawTarget(m, p, px);
             DrawPings(p, px);
         }

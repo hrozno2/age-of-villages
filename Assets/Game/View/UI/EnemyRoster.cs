@@ -83,7 +83,7 @@ namespace AgeOfVillages.View
                     continue;
                 }
                 var u = HeroSystem.HeroUnit(s, h);
-                t.Portrait.Show(m.Defs, h, u != null, StreamPlaces.InJail(s, h)); // the core game: "In jail"
+                t.Portrait.Show(m.Defs, h, u != null);
                 int hp = u != null ? u.Hp : 0;
                 if (u != null) t.Max = Mathf.Max(1, u.MaxHp);
                 if (hp != t.Hp) { t.Fill.style.width = Length.Percent(100f * hp / t.Max); t.Hp = hp; }

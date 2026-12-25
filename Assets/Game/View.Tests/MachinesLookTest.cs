@@ -147,7 +147,7 @@ namespace AgeOfVillages.View.Tests
 
         static Unit Field(MatchState s, GameDefs d, string id, int owner, int lane, Vec2i at)
         {
-            var u = WaveSystem.Field(s, d, owner, 0, DefIndex.Unit(d, id), lane, 1, new TilePos(at.X / Geo.Tile, at.Y / Geo.Tile), 0, 0, 0);
+            var u = Soldiers.Field(s, d, owner, 0, DefIndex.Unit(d, id), lane, 1, new TilePos(at.X / Geo.Tile, at.Y / Geo.Tile), 0, 0, 0);
             u.Pos = at;
             u.Hp = u.MaxHp = 60000;
             return u;
@@ -280,6 +280,7 @@ namespace AgeOfVillages.View.Tests
             var s = runner.Match.State; var d = runner.Match.Defs;
             s.Tech.Players[player].HallTier = 3;
             s.Players[player].Wood = s.Players[player].Gold = 5000000;
+            s.HouseRules.BoardPick[player] = BuildBoard.Rules(d).builds.FindIndex(b => b.id == "ironhorse"); // the Station is Big Guns' alone
             int def = DefIndex.Building(d, "railstation");
             var hall = s.Map.TownHalls[player];
             for (int r = 5; r < 24; r++)

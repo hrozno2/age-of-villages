@@ -136,7 +136,6 @@ namespace AgeOfVillages.View.Tests
             Assert.AreEqual(DisplayStyle.None, hud.Root.Q("wave-timer").resolvedStyle.display, "no wave clock");
             Object.FindAnyObjectByType<BoardPanel>().SetOpen(true);
             Assert.IsFalse(Object.FindAnyObjectByType<BoardPanel>().Open, "no board");
-            Assert.IsFalse(runner.Session.Hand, "no powers");
             for (int f = 0; f < 6; f++) yield return null;
             // The next step stands under the one message list (new-player round, 24 Dec), not in a box under the score.
             string step = hud.Root.Q<Label>("next-step-text").text;
@@ -151,7 +150,7 @@ namespace AgeOfVillages.View.Tests
             bar.SelectTab(2);
             for (int f = 0; f < 40; f++) yield return null;
             yield return Shot(hudDoc, "core-soldiers", 1920, 1080, true);
-            bar.SelectTab(4);
+            bar.SelectTab(3);
             for (int f = 0; f < 40; f++) yield return null;
             yield return Shot(hudDoc, "core-support", 1366, 768, true);
             bar.SelectTab(0);
@@ -464,12 +463,14 @@ namespace AgeOfVillages.View.Tests
             Assert.IsFalse(s.HouseRules.Traps.Any(k => k.Pos.X == at.X && k.Pos.Y == at.Y), "it went off");
             yield return null; yield return null;
             yield return Shot(hudDoc, "core-charge-blast", 1366, 768, true);
-            // The University, the Monastery, the Jail and the Railroad Station, the train's trail on its card, and a relic.
+            // The Railroad Station of Big Guns, with the train's trail on its card.
             var dd = runner.Match.Defs;
             s.Tech.Players[me].HallTier = 3;
             s.Players[me].Wood = s.Players[me].Gold = 5000000;
+            runner.Enqueue(new PickBuild { Player = me, Build = BuildBoard.Rules(dd).builds.FindIndex(b => b.id == "ironhorse") });
+            yield return SimWait.Ticks(runner, 2);
             var hall = s.Map.TownHalls[me];
-            foreach (var id in new[] { "university", "monastery", "jail", "railstation" })
+            foreach (var id in new[] { "railstation" })
             {
                 if (s.Buildings.Any(b => b.Owner == me && dd.buildings[b.Def].id == id)) continue;
                 int def = DefIndex.Building(dd, id);
@@ -489,8 +490,8 @@ namespace AgeOfVillages.View.Tests
             foreach (var b in s.Buildings.Where(b => b.Owner == me && !b.Complete)) { b.BuildProgress = dd.buildings[b.Def].buildTicks; b.Complete = true; b.Hp = TownTech.MaxHp(s, dd, b); }
             s.Builders[me].Queue.Clear();
             yield return SimWait.Ticks(runner, 3);
-            var news = s.Buildings.Where(b => b.Owner == me && new[] { "university", "monastery", "jail", "railstation" }.Contains(dd.buildings[b.Def].id)).ToList();
-            Assert.AreEqual(4, news.Count, "all four stand");
+            var news = s.Buildings.Where(b => b.Owner == me && dd.buildings[b.Def].id == "railstation").ToList();
+            Assert.AreEqual(1, news.Count, "it stands");
             var mid = new Vec2i((int)news.Average(b => Geo.TileCenter(b.Origin).X), (int)news.Average(b => Geo.TileCenter(b.Origin).Y));
             rig.LookAt(WorldSpace.FromMilli(mid), 20f);
             for (int f = 0; f < 30; f++) yield return null;
@@ -512,16 +513,6 @@ namespace AgeOfVillages.View.Tests
             using (var e = NavigationSubmitEvent.GetPooled()) { e.target = train; train.SendEvent(e); }
             yield return SimWait.Ticks(runner, 3);
             Assert.AreEqual(0, s.HouseRules.TrainLane[me]);
-            var uni = news.First(b => dd.buildings[b.Def].id == "university");
-            Object.FindAnyObjectByType<PlacementController>().Select(uni.Id);
-            for (int f = 0; f < 12; f++) yield return null;
-            var ups = dd.houseRules.stream.upgrades;
-            Assert.IsTrue(hud.Root.Query<Button>().ToList().Any(x => x.name.StartsWith("upgrade-") && HudOverlapTest.Shown(x)) || Enumerable.Range(0, ups.Count).Where(i => ups[i].building == "university").All(i => StreamUpgrades.Done(s, me, i)), "tower and wall upgrades at the University");
-            yield return Shot(hudDoc, "core-university", 1366, 768, true);
-            Object.FindAnyObjectByType<PlacementController>().Select(0);
-            var relic = s.HouseRules.Relics.FirstOrDefault(x => x.Home == 0) ?? s.HouseRules.Relics[0];
-            rig.LookAt(WorldSpace.FromMilli(relic.Pos), 10f);
-            for (int f = 0; f < 30; f++) yield return null;
             yield return Shot(hudDoc, "core-relic", 1366, 768, true);
         }
 

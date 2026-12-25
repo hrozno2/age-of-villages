@@ -147,10 +147,16 @@ namespace AgeOfVillages.Sim
             return Scale(d.buildings[b.Def].housing, Rules(d).levelHousingPercent * (Level(s, b) - 1));
         }
 
-        /// <summary>The output percent the building's levels add: levelOutputPercent for each level above 1.</summary>
+        /// <summary>The output percent the building's levels add: PerLevelOutput for each level above 1.</summary>
         public static int LevelOutputPercent(MatchState s, GameDefs d, Building b)
         {
-            return Rules(d).levelOutputPercent * (Level(s, b) - 1);
+            return PerLevelOutput(s, d, b.Def) * (Level(s, b) - 1);
+        }
+
+        /// <summary>Percent one level adds to what a building of this def brings in: levelOutputPercent; the core game's Homestead has its own number.</summary>
+        internal static int PerLevelOutput(MatchState s, GameDefs d, int def)
+        {
+            return Stream.On(s) && Gathering.CampResource(d, def) == Resource.Food ? d.houseRules.stream.homesteadLevelPercent : Rules(d).levelOutputPercent;
         }
 
         /// <summary>
@@ -174,7 +180,7 @@ namespace AgeOfVillages.Sim
             var def = d.buildings[b.Def];
             int percent = 100 + Modifiers.Percent(s, d, b, Stat.TowerDamage) + Rules(d).levelTowerDamagePercent * (Level(s, b) - 1)
                 + FortSystem.TowerDamagePercent(s, d, b)
-                + StreamPlaces.TowerDamagePercent(s, d, b); // the core game: the University
+                + StreamPlaces.TowerDamagePercent(s, d, b); // the core game: Gunnery
             if (percent <= 0) return 0;
             long shot = (long)def.towerDamage * percent / 100 * (100 + StreamNeighbours.Percent(s, d, b, StreamNeighbours.TowerDamage)) / 100; // the core game: a friend beside it
             int bonus = 100 + (target.IsHero ? def.towerHeroBonusPercent : def.towerCreepBonusPercent);

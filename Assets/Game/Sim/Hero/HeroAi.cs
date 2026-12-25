@@ -210,7 +210,6 @@ namespace AgeOfVillages.Sim
             if (TeamCalls.Steer(s, d, h, hero, best, out var called, out var callTo)) { ordered = true; best = called; plan = new Plan { Walk = true, To = callTo, Lane = -1 }; }
             // Balance3: an enemy supply wagon on the road near a hero that is not pulling back is worth a detour.
             if (s.Map.Layout == MapLayout.Badlands && Calm(best) && WagonNear(s, d, h, hero, out var cartAt)) plan = new Plan { Walk = true, To = cartAt, Lane = -1 };
-            if (Calm(best) && !ordered && StreamPlaces.Steer(s, d, h, hero, out var relicAt)) plan = new Plan { Walk = true, To = relicAt, Lane = -1 }; // the core game: a relic, home with it, or a friend to break out
             if (WellSystem.Steer(s, d, h, hero, best, ordered, out var wellAt)) plan = new Plan { Walk = true, To = wellAt, Lane = -1 }; // a ready well it needs
             if (best != h.Mode) t.ModeTicks = 0; else if (t.ModeTicks < 10000) t.ModeTicks++;
             if (best == HeroMode.Recall && t.RecallTicks <= 0)

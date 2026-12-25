@@ -12,7 +12,7 @@ namespace AgeOfVillages.View.Tests
     {
         static MatchSession Core(MapLayout map, int seed, string mine, string theirs, GameDefs defs)
         {
-            return new MatchSession(map, seed, MatchSession.DefaultTeamSize(map), 0, defs, races: new[] { mine, theirs }, houseRules: Stream.Id) { BotPlaysHuman = true };
+            return new MatchSession(map, seed, MatchSession.DefaultTeamSize(map), 0, defs, races: new[] { mine, theirs }) { BotPlaysHuman = true };
         }
 
         static string Body(string url) { return Uri.UnescapeDataString(url.Substring(url.IndexOf("&body=", StringComparison.Ordinal) + 6)); }
@@ -56,7 +56,7 @@ namespace AgeOfVillages.View.Tests
         public void TheFinalBattleOfFiveTownsIsToldAsYouAgainstTheCity()
         {
             var defs = DefsLoader.Load();
-            var session = new MatchSession(MapLayout.BlackSpire, 3, defs.siege.teamSize, 0, defs, houseRules: Stream.Id) { BotPlaysHuman = true };
+            var session = new MatchSession(MapLayout.BlackSpire, 3, defs.siege.teamSize, 0, defs) { BotPlaysHuman = true };
             var log = new MatchLog(session, line => { });
             for (int i = 0; i < 20; i++) session.Step();
             string body = Body(BugReport.LogUrl(session, "m", "1", "x", log));

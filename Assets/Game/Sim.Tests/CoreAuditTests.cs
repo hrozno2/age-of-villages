@@ -72,25 +72,6 @@ namespace AgeOfVillages.Sim.Tests
         }
 
         [Test]
-        public void DemolishingAUniversityPaysItsResearchBackAndTakesNoMore()
-        {
-            var m = New();
-            var s = m.State;
-            var b = Put(m, "university");
-            int first = m.Defs.houseRules.stream.upgrades.FindIndex(u => u.building == "university" && u.needsLevel <= 1 && string.IsNullOrEmpty(u.after));
-            var up = m.Defs.houseRules.stream.upgrades[first];
-            Send(m, new BuyUpgrade { Player = 0, BuildingId = b.Id, Upgrade = first });
-            Assert.AreEqual(1, s.HouseRules.Researching.Count);
-            int wood = s.Players[0].Wood, gold = s.Players[0].Gold;
-            m.Enqueue(new DemolishBuilding { Player = 0, BuildingId = b.Id });
-            m.Enqueue(new BuyUpgrade { Player = 0, BuildingId = b.Id, Upgrade = first });
-            m.Tick();
-            Assert.AreEqual(0, s.HouseRules.Researching.Count, "nothing is researched in a building coming down");
-            Assert.AreEqual(up.costWood * 1000, s.Players[0].Wood - wood);
-            Assert.GreaterOrEqual(s.Players[0].Gold - gold, up.costGold * 1000);
-        }
-
-        [Test]
         public void AnItemsHealthStaysOnTheHero()
         {
             var m = New();
@@ -113,7 +94,7 @@ namespace AgeOfVillages.Sim.Tests
             {
                 var m = new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.Badlands, 1), Seed = 1, TeamSize = 5, Comps = new[] { comp.id, comp.id } }, TestWorld.LoadDefs());
                 foreach (var p in m.State.Players) { p.Wood = p.Gold = p.Food = 5000000; }
-                Put(m, "watchtower"); Put(m, "watchtower"); Put(m, "watchtower"); Put(m, "generator");
+                Put(m, "watchtower"); Put(m, "watchtower"); Put(m, "watchtower");
                 FortSystem.Side(m.State, 0).Level = 2;
                 m.Tick();
                 var tower = m.State.Buildings.First(b => b.Owner == 0 && m.Defs.buildings[b.Def].laneTier > 0);
@@ -227,7 +208,7 @@ namespace AgeOfVillages.Sim.Tests
             for (int i = 0; i < 50; i++) session.Step();
             var st = session.Match.State.HouseRules;
             st.BoardPick[0] = 90; st.BoardTown[0] = 5; st.BoardPerks.Add(77); st.Upgraded.Add(88); st.BuffOf[0] = 40; st.BuffTicks[0] = 500; st.Spoils[0].Brew = 40; st.Spoils[0].BrewTicks = 500;
-            st.Researching.Add(new UpgradeJob { Player = 0, Upgrade = 99, BuildingId = 1, Ticks = 50 });
+            st.Researching.Add(new UpgradeJob { Player = 0, Upgrade = 99, Ticks = 50 });
             var save = SaveFile.From(session);
             var newer = TestWorld.LoadDefs(); // an update: one brew more
             var brews = newer.houseRules.stream.brews;
@@ -287,58 +268,6 @@ namespace AgeOfVillages.Sim.Tests
             p.Wood = 0;
             for (int i = 0; i < 6100 && p.Wood < m.Defs.buildings[camp].costWood * 1000; i++) m.Tick();
             Assert.GreaterOrEqual(p.Wood, m.Defs.buildings[camp].costWood * 1000);
-        }
-
-        [Test]
-        public void ARelicUnderANewBuildingMovesBesideIt()
-        {
-            var m = New();
-            var s = m.State;
-            var b = Put(m, "monastery");
-            var relic = s.HouseRules.Relics[0];
-            relic.Pos = Geo.TileCenter(new TilePos(b.Origin.X + 1, b.Origin.Y + 1));
-            m.Tick();
-            Assert.IsTrue(Placement.Walkable(s, relic.Pos.X / Geo.Tile, relic.Pos.Y / Geo.Tile), "a hero can reach it");
-        }
-
-        [Test]
-        public void TheRelicsLieFairlyBetweenTheTowns()
-        {
-            var m = New();
-            var s = m.State;
-            var own = new List<long>(); var theirs = new List<long>();
-            foreach (var r in s.HouseRules.Relics) { own.Add(Geo.DistSq(r.Pos, Defence.HallCentre(s, m.Defs, 0))); theirs.Add(Geo.DistSq(r.Pos, Defence.HallCentre(s, m.Defs, 1))); }
-            own.Sort(); theirs.Sort();
-            CollectionAssert.AreEqual(own, theirs, "as far for one town as for the other");
-        }
-
-        [Test]
-        public void NoHintSendsAWorkerToAnUnfinishedGenerator()
-        {
-            var m = New();
-            var s = m.State;
-            foreach (var id in new[] { "homestead", "lumbercamp", "mine" }) s.Buildings.Add(new Building { Id = s.NextEntityId++, Owner = 0, Def = DefIndex.Building(m.Defs, id), Hp = 1, Complete = true });
-            s.Players[0].Population = 0; // nobody to work
-            Put(m, "teslaworkshop");
-            var gen = Put(m, "generator", false);
-            var step = StreamStep.For(s, m.Defs, 0);
-            Assert.AreNotEqual(gen.Id, step.Subject, "it is still going up: no worker can be sent. " + step.Text);
-        }
-
-        [Test]
-        public void AGeneratorGetsAWorkerEvenWhenEverybodyIsBusy()
-        {
-            var m = New();
-            var s = m.State;
-            var works = new Building { Id = s.NextEntityId++, Owner = 0, Def = DefIndex.Building(m.Defs, "range"), Hp = 100, Complete = true };
-            m.Defs.buildings[works.Def].workers = 3;
-            s.Buildings.Add(works);
-            s.Players[0].Population = 3;
-            for (int i = 0; i < 5; i++) m.Tick();
-            Assert.AreEqual(3, works.Assigned, "everybody works there");
-            var gen = Put(m, "generator");
-            for (int i = 0; i < 5; i++) m.Tick();
-            Assert.AreEqual(1, gen.Assigned);
         }
 
         [Test]

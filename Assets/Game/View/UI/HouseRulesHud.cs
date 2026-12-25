@@ -84,17 +84,8 @@ namespace AgeOfVillages.View
             bool ours = e.Player == me;
             switch (e.Kind)
             {
-                case HouseRuleEventKind.RelicHome:
-                    Post(e.Player, ours ? "Relic brought home" : "The enemy has a relic home", Name(m, e.Hero) + " carried it to the Monastery: " + m.Defs.houseRules.stream.places.relicGold + " gold a minute for " + (ours ? "us" : "them"));
-                    return;
                 case HouseRuleEventKind.TrainIn:
                     Post(e.Player, ours ? "The train is in" : "Enemy train!", e.Gold + " soldiers on the " + StreamActions.LaneName(e.Hero));
-                    return;
-                case HouseRuleEventKind.InJail:
-                    Post(e.Player, ours ? "Into the Jail" : "Our hero is in jail", Name(m, e.Hero) + (ours ? " waits twice as long. Their side may try to break in" : " waits twice as long. Ride to their Jail to break it out"));
-                    return;
-                case HouseRuleEventKind.PrisonBreak:
-                    Post(e.Player, "Prison break!", Name(m, e.Hero) + (ours ? " is out and back with us" : " broke out of our Jail"));
                     return;
                 case HouseRuleEventKind.BoardPicked: // the build board: ours in full, theirs only the build itself
                     var picked = BoardPick(m, e);

@@ -37,9 +37,7 @@ namespace AgeOfVillages.Sim.Tests
             switch (step.Kind)
             {
                 case StepKind.Build:
-                    var cold = s.Buildings.Find(b => b.Owner == 0 && d.buildings[b.Def].requiresPower && !b.Powered);
-                    var near = d.buildings[step.Subject].powerRadius > 0 && cold != null ? cold.Origin : s.Map.TownHalls[0];
-                    if (TownForeman.FirstSite(s, d, 0, step.Subject, near, 2, 30, out var at)) m.Enqueue(new PlaceBuilding { Player = 0, Def = step.Subject, Origin = at });
+                    if (TownForeman.FirstSite(s, d, 0, step.Subject, s.Map.TownHalls[0], 2, 30, out var at)) m.Enqueue(new PlaceBuilding { Player = 0, Def = step.Subject, Origin = at });
                     break;
                 case StepKind.Staff: m.Enqueue(new AutoWorkers { Player = 0, BuildingId = step.Subject }); break;
                 case StepKind.Level: m.Enqueue(new BuyLevel { Player = 0, BuildingId = step.Subject }); break;
@@ -130,29 +128,5 @@ namespace AgeOfVillages.Sim.Tests
             Assert.Greater(s.Players[0].Food, 0);
         }
 
-        [Test]
-        public void AGeneratorLeavesTheTownItsLastWood()
-        {
-            var m = Session(1, BotLevels.Easy);
-            var s = m.Match.State; var d = m.Match.Defs;
-            m.EnemyBotOff = true;
-            s.Players[0].Wood = s.Players[0].Gold = 9000000;
-            Put(m, "sheriff", s.Map.TownHalls[0]);
-            foreach (var id in new[] { "homestead", "lumbercamp", "mine" }) Put(m, id, s.Map.TownHalls[0]);
-            var tesla = Put(m, "teslaworkshop", s.Map.TownHalls[0]);
-            s.Players[0].Population = 30; s.Players[0].Food = 9000000;
-            var gen = Put(m, "generator", tesla.Origin, 2);
-            for (int i = 0; i < 900; i++) m.Step(); // the builder walks to each site
-            Assert.IsTrue(tesla.Powered);
-            int keep = d.houseRules.stream.generatorKeepsWood * 1000;
-            s.Players[0].Wood = keep;
-            m.Step();
-            Assert.IsFalse(PowerSystem.IsRunning(s, d, gen));
-            Assert.GreaterOrEqual(s.Players[0].Wood, keep, "it burns nothing below what it leaves");
-            s.Players[0].Wood = keep; s.Players[0].Population = s.Players[0].PopulationCap - 5;
-            var step = StreamStep.For(s, d, 0);
-            Assert.AreEqual(StepKind.Build, step.Kind, step.Text);
-            Assert.AreEqual("lumbercamp", d.buildings[step.Subject].id, "the line says how to get wood: " + step.Text);
-        }
     }
 }

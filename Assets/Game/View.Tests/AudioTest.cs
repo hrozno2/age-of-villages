@@ -393,7 +393,7 @@ namespace AgeOfVillages.View.Tests
         public IEnumerator EveryWindowOfTheCoreGameOpensAndClosesWithTheDrawer()
         {
             var last = typeof(SkirmishSetup).GetProperty("Last");
-            last.SetValue(null, new SkirmishSetup { Layout = MapLayout.Badlands, PlayerRace = "hag", RivalRace = "human", HouseRules = "stream" });
+            last.SetValue(null, new SkirmishSetup { Layout = MapLayout.Badlands, PlayerRace = "hag", RivalRace = "human" });
             yield return MatchScene.Load(MapLayout.Badlands);
             yield return SimWait.SceneStarted();
             var runner = UnityEngine.Object.FindAnyObjectByType<MatchRunner>();
