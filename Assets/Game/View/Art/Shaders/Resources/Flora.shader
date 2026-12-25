@@ -169,7 +169,7 @@ Shader "AgeOfVillages/Flora"
                     ambient *= lerp(1.0h, ao.indirectAmbientOcclusion, keep);
                 #endif
                 half3 lit = col * 0.96h * (direct + ambient) + through * light.color * cloudShade;
-                lit = MixFog(FogUnseenGrey(lit, input.positionWS), input.tint.a);
+                lit = MixFog(lit, input.tint.a);
                 return half4(lit, 1);
             }
             ENDHLSL

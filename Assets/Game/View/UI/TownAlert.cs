@@ -58,12 +58,10 @@ namespace AgeOfVillages.View
             }
         }
 
-        // Playtest 5, then "towers fall and I did not notice": each of the player's buildings that loses health gets
-        // the minimap's under-attack marker (Minimap.Alert, drawn over everything), towers out on the lanes
-        // included, each building at most once in 8 s, and once more when it falls. Which and how often is
-        // Sim.AttackAlerts (tested without Unity); before, one thin ring for the first hurt building, at most once in
-        // 1.5 s for the whole town, was drawn under the tower's own glyph.
+        // Each of the player's buildings under attack, towers out on the trails included, flashes red on the minimap (Minimap.Alert,
+        // drawn over everything) until the attack is over, and for a while more where one fell. Which: Sim.AttackAlerts.
         readonly AttackAlerts attacks = new AttackAlerts();
+        readonly System.Collections.Generic.List<AttackAlerts.Alert> held = new System.Collections.Generic.List<AttackAlerts.Alert>();
 
         /// <summary>How many times a damaged (or fallen) building has been marked (for tests).</summary>
         public int BuildingPings { get; private set; }
@@ -71,11 +69,14 @@ namespace AgeOfVillages.View
         void PingHitBuildings(Match m, int player, Minimap minimap)
         {
             int n = attacks.Scan(m.State, player);
-            for (int i = 0; i < n; i++)
+            BuildingPings += n;
+            if (minimap == null) return;
+            for (int i = 0; i < n; i++) if (attacks[i].Fell) Mark(attacks[i]);
+            attacks.UnderAttack(held);
+            foreach (var a in held) Mark(a);
+
+            void Mark(AttackAlerts.Alert a)
             {
-                var a = attacks[i];
-                BuildingPings++;
-                if (minimap == null || a.Def < 0 || a.Def >= m.Defs.buildings.Count) continue;
                 var def = m.Defs.buildings[a.Def];
                 minimap.Alert(WorldSpace.FootprintCenter(a.Origin, def.width, def.height), a.Fell);
             }

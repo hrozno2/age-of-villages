@@ -170,7 +170,7 @@ Shader "AgeOfVillages/DesertRock"
                     direct *= ao.directAmbientOcclusion;
                     ambient *= ao.indirectAmbientOcclusion;
                 #endif
-                half3 lit = MixFog(FogUnseenGrey(col * 0.96h * (direct + ambient) + light.color * half3(1.0h, 0.76h, 0.3h) * glint, input.positionWS), input.fog);
+                half3 lit = MixFog(col * 0.96h * (direct + ambient) + light.color * half3(1.0h, 0.76h, 0.3h) * glint, input.fog);
                 return half4(lit, 1);
             }
             ENDHLSL

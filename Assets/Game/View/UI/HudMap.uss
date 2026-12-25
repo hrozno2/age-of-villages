@@ -80,24 +80,22 @@
     top: 0;
     right: 0;
     bottom: 0;
-    border-width: 2px;
-    border-color: #FF3B2E;
+    border-width: 3px;
+    border-color: #FF2A1C;
     border-radius: 50%;
-    background-color: rgba(255, 59, 46, 0.22);
+    background-color: rgba(255, 42, 28, 0.28);
 }
 
 .minimap__alert-dot {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    border-width: 1px;
+    width: 16px;
+    height: 16px;
+    border-radius: 3px;
+    border-width: 2px;
     border-color: #FFF1DC;
-    background-color: #FF3B2E;
+    background-color: #FF1E10;
 }
 
 .minimap__alert.fell .minimap__alert-dot {
-    width: 9px;
-    height: 9px;
     background-color: #7A1410;
 }
 

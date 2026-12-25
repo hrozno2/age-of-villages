@@ -79,10 +79,10 @@ namespace AgeOfVillages.View
         BuildingViews buildingViews;
 
         /// <summary>How many under-attack markers can show at once (the oldest gives way).</summary>
-        public const int MaxAlerts = 6;
+        public const int MaxAlerts = 24;
         /// <summary>How long a marker pulses for a building under attack, and for one that fell.</summary>
-        public const float AlertSeconds = 5f, FellSeconds = 8f;
-        const float AlertPulseSeconds = 0.9f, AlertSide = 20f;
+        public const float AlertSeconds = 0.5f, FellSeconds = 8f;
+        const float AlertPulseSeconds = 0.7f, AlertSide = 34f;
         VisualElement alertLayer;
         readonly VisualElement[] alertMarks = new VisualElement[MaxAlerts];
         readonly VisualElement[] alertRings = new VisualElement[MaxAlerts];
@@ -114,7 +114,7 @@ namespace AgeOfVillages.View
             marks.AddToClassList("minimap__layer");
             marks.generateVisualContent += DrawMarks;
             map.Add(marks);
-            // Fog of war: the land in black and white, over the coloured one and under every mark.
+            // Fog of war: the land muted and darker, over the bright one and under every mark.
             fog = new VisualElement { name = "minimap-fog", pickingMode = PickingMode.Ignore };
             fog.AddToClassList("minimap__layer");
             fog.style.display = DisplayStyle.None;
@@ -238,7 +238,8 @@ namespace AgeOfVillages.View
                     alertMarks[i].AddToClassList("hidden");
                     continue;
                 }
-                float f = Mathf.Repeat(age, AlertPulseSeconds) / AlertPulseSeconds;
+                float f = Mathf.Repeat(now, AlertPulseSeconds) / AlertPulseSeconds; // all flash together, however often one is raised again
+                alertMarks[i][1].style.opacity = f < 0.55f ? 1f : 0.12f;
                 float k = 0.5f + f * 1.5f;
                 alertRings[i].style.scale = new Scale(new Vector3(k, k, 1f));
                 alertRings[i].style.opacity = 1f - f * f;
@@ -600,7 +601,7 @@ namespace AgeOfVillages.View
             return true;
         }
 
-        // The black and white picture's pixel after the coloured one's; it goes to the graphics card with the fog's next look.
+        // The unseen picture's pixel after the bright one's; it goes to the graphics card with the fog's next look.
         void Grey(int i)
         {
             if (unseen == null) return;
@@ -610,13 +611,11 @@ namespace AgeOfVillages.View
             px[i] = c;
         }
 
-        // Unseen land: grey, darker than the land. The core screen keeps a touch of its colour (owner, 23 Dec: "add some
-        // color back into the minimap, just a touch"): half the land's own colour under the grey, still darker than seen land.
-        Color32 Unlit(Color32 c)
+        // Unseen land: in its own colour, a little muted and darker, as on the ground (FogSight.hlsl).
+        static Color32 Unlit(Color32 c)
         {
-            byte g = (byte)(((c.r * 54 + c.g * 183 + c.b * 19) >> 8) * 62 / 100);
-            if (!tinted) return new Color32(g, g, g, 255);
-            return new Color32((byte)((g * 42 + c.r * 52) / 100), (byte)((g * 42 + c.g * 52) / 100), (byte)((g * 42 + c.b * 52) / 100), 255);
+            int g = (c.r * 54 + c.g * 183 + c.b * 19) >> 8;
+            return new Color32((byte)((g * 14 + c.r * 46) / 100), (byte)((g * 14 + c.g * 46) / 100), (byte)((g * 14 + c.b * 46) / 100), 255);
         }
 
         // Land round: felled forest turns from pine to open ground; the zones' edges drawn over it stay. Returns whether
@@ -649,7 +648,7 @@ namespace AgeOfVillages.View
             return changed;
         }
 
-        // The land in black and white, as clear as the coloured one under it but darker; PaintUnseen lays it on by how
+        // The land as nobody has seen it, as clear as the bright one under it but darker; PaintUnseen lays it on by how
         // little is seen.
         void BuildUnseen(Color32[] land, int w, int h)
         {

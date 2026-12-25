@@ -65,7 +65,7 @@ namespace AgeOfVillages.View
             TestMatch.Load(defs);
             var card = OpenCenter("fe-sheet fe-campaign campaign-pick", "menu-testing-card");
             FrontendArt.Trim(card);
-            Head(card, "Testing map", "The enemy does nothing, you never run out of anything, and building takes a second.");
+            Head(card, "Testing map", "A skirmish by the same rules, but the enemy does nothing and there is no time limit.");
             MenuUi.Text("Your people", "fe-key-label", card);
             var people = MenuUi.Box("fe-rivals sk-rivals", card, "testing-people");
             foreach (var r in defs.races.races) people.Add(PeopleChip("testing-race-" + r.id, r, r.id == TestMatch.Race, () => { TestMatch.PickRace(defs, r.id); ShowTesting(); }));
@@ -80,6 +80,15 @@ namespace AgeOfVillages.View
                 chip.EnableInClassList("fe-rival--on", l == TestMatch.Map);
                 MenuUi.Text(TitleOf(l), "fe-rival__name", chip);
                 maps.Add(chip);
+            }
+            MenuUi.Text("The rules", "fe-key-label sk-raceline", card);
+            var rules = MenuUi.Box("fe-rivals sk-rivals", card, "testing-rules");
+            foreach (bool helpers in new[] { false, true })
+            {
+                var chip = FrontendUi.Card(helpers ? "testing-rules-helpers" : "testing-rules-real", "fe-rival", () => { TestMatch.Helpers = helpers; ShowTesting(); });
+                chip.EnableInClassList("fe-rival--on", helpers == TestMatch.Helpers);
+                MenuUi.Text(helpers ? "Endless resources, fast building, everything open" : "Same as a skirmish", "fe-rival__name", chip);
+                rules.Add(chip);
             }
             var foot = MenuUi.Box("menu-row menu-row--end campaign-own__foot", card);
             foot.Add(FrontendUi.Button("testing-back", "Back", ShowTitle, false));

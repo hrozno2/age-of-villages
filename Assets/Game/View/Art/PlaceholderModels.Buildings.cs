@@ -46,7 +46,7 @@ namespace AgeOfVillages.View
                 case "goldmine": GoldMine(s, team); h = 2.3f; break;
                 case "mine": MineCamp(s, team); h = 1.7f; break;
                 // the core game's stone and its camps' helpers (PlaceholderModels.Stone.cs)
-                case "quarry": QuarryCamp(s, team); h = 1.8f; break;
+                case "quarry": QuarryCamp(s, team); h = 2.9f; break;
                 case "timbermill": HelperSaw(s, team); fp = new Vector2(1, 1); h = 1.6f; break;
                 case "oremill": HelperStamps(s, team); fp = new Vector2(1, 1); h = 1.6f; break;
                 case "stonecutter": HelperStone(s, team); fp = new Vector2(1, 1); h = 1.6f; break;
@@ -1330,9 +1330,9 @@ namespace AgeOfVillages.View
         // The mine camp: a low timbered adit in broken rock, an ore tipple on tall legs with its chute over a cart.
         static void MineCamp(Spec s, Swatch team)
         {
-            body.Blob(new Vector3(0.42f, -0.08f, 0.5f), new Vector3(0.56f, 0.78f, 0.48f), 8, 5, Swatch.Rock, 0.14f, 41);
-            body.Blob(new Vector3(-0.1f, -0.08f, 0.72f), new Vector3(0.4f, 0.44f, 0.28f), 7, 4, Swatch.RockDark, 0.16f, 12);
-            body.Blob(new Vector3(0.84f, -0.05f, 0.12f), new Vector3(0.18f, 0.28f, 0.3f), 6, 3, Swatch.RockDark, 0.16f, 8);
+            // The way down is a plank house in the gold rock, which itself stays as it was (LandView).
+            body.Block(new Vector3(0.42f, 0f, 0.3f), new Vector3(0.62f, 0.78f, 0.62f), Swatch.Weathered, Swatch.TimberDark);
+            Lean(0.02f, 0.82f, -0.1f, 0.98f, 0.7f, 0.7f, Swatch.Shingle);
             body.Block(new Vector3(0.42f, 0, -0.04f), new Vector3(0.5f, 0.56f, 0.16f), Swatch.FeltBlack, Swatch.TimberDark);
             for (int sx = -1; sx <= 1; sx += 2) Post(0.42f + sx * 0.27f, -0.16f, 0, 0.62f, 0.09f, Swatch.Timber);
             body.Block(new Vector3(0.42f, 0.6f, -0.17f), new Vector3(0.76f, 0.1f, 0.13f), Swatch.Timber);

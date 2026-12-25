@@ -6,8 +6,8 @@ namespace AgeOfVillages.View
 {
     /// <summary>
     /// Land round, on the ground: tells <see cref="MapView"/> which trees have fallen (their chunk is drawn again over the
-    /// next frames), draws every gold and food site (a rich outcrop in the middle until somebody builds there and ore
-    /// boulders round it, fewer as it is used up; a food site is its ploughed ground), and lights up the trees or
+    /// next frames), draws every gold, stone and food site (a rich outcrop in the middle, which stays as it is when a camp is
+    /// built on it, and boulders round it, fewer as it is used up; a food site is its ploughed ground), and lights up the trees or
     /// the site the player points at. Added to the match runner by <see cref="LandHud"/>.
     /// </summary>
     public sealed class LandView : MonoBehaviour
@@ -144,14 +144,9 @@ namespace AgeOfVillages.View
                 // Which heaps stand (a bit each), whether the middle shows, and whether it is used up; the top bit: drawn at all.
                 int key = 1 << 30;
                 for (int k = 0; k < n; k++) if (s.Occupancy.BuildingAt(Tile(points[i].Pos, k)) == 0) key |= 1 << k;
-                bool bare = Bare(s, points[i].Pos), gold = points[i].Kind == Resource.Gold;
-                if (bare) key |= 1 << 29;
+                bool gold = points[i].Kind == Resource.Gold, middle = n > 0 || Bare(s, points[i].Pos); // the rock stays under a camp; a used-up site's litter does not
+                if (middle) key |= 1 << 29;
                 if (n == 0) key |= 1 << 28;
-                // A camp on the site stands inside it: rocks close round its back and sides, open at the front.
-                var camp = bare ? null : Camp(m, i);
-                for (int k = 0; k < Rim && camp != null; k++)
-                    if (k * Heaps < n * Rim && RimFree(s, camp, RimSpot(m.Defs, camp, k))) key |= 1 << (Heaps + k);
-                if (camp != null) key |= (camp.Origin.X - points[i].Pos.X + 3) << 18 | (camp.Origin.Y - points[i].Pos.Y + 3) << 21;
                 if (key == heapKeys[i]) continue;
                 // Out of sight a site stays as last seen: that somebody builds there is not given away.
                 if (heapKeys[i] != 0 && !FogOfWar.SeesAny(new TilePos(points[i].Pos.X - 1, points[i].Pos.Y - 1), 3, 3)) continue;
@@ -160,7 +155,7 @@ namespace AgeOfVillages.View
                 var kit = heapKit.Clear();
                 kit.Fine = PlaceholderModels.DrawsCloseUp;
                 heapRock.Clear();
-                if (bare)
+                if (middle)
                 {
                     var mid = WorldGround.On(WorldSpace.TileCenter(points[i].Pos));
                     if (rocky) PlaceholderModels.StoneOutcrop(kit, mid, i);
@@ -182,16 +177,6 @@ namespace AgeOfVillages.View
                     at.y = WorldGround.Height(at.x, at.z);
                     PlaceholderModels.StoneBoulder(kit, at, 0.45f + 0.55f * Noise.Hash(i, k, 5), i * 31 + k);
                 }
-                for (int k = 0; k < Rim && (rocky || gold); k++)
-                {
-                    if ((key & (1 << (Heaps + k))) == 0) continue;
-                    var at = RimSpot(m.Defs, camp, k);
-                    at.y = WorldGround.Height(at.x, at.z);
-                    // Highest at the back, and together no wider than the rock was before the camp stood in it.
-                    float big = 0.75f + 0.3f * Mathf.Sin((k + 0.5f) / Rim * Mathf.PI) + 0.15f * Noise.Hash(i, k, 9);
-                    if (rocky) PlaceholderModels.StoneBoulder(kit, at, big * 0.85f, i * 17 + k);
-                    else PlaceholderModels.OreBoulder(heapRock, at, big, i * 17 + k);
-                }
                 const string name = "Veins and berries";
                 var plain = ViewArt.Require().ModelMaterial;
                 bool rock = heapRock.Tris.Count > 0;
@@ -204,37 +189,6 @@ namespace AgeOfVillages.View
         }
 
         static int Standing(Match m, int point) { return (LandHud.Left(m, point) * Heaps + 99) / 100; }
-
-        const int Rim = 8;
-
-        // The camp that works the site, or null.
-        static Building Camp(Match m, int point)
-        {
-            foreach (var b in m.State.Buildings)
-                if (b.Hp > 0 && Gathering.IsCamp(m.Defs, b.Def) && Gathering.PointOf(m.State, m.Defs, b) == point) return b;
-            return null;
-        }
-
-        // The k-th of the rocks round a camp, from its right side over the back to its left.
-        static Vector3 RimSpot(GameDefs d, Building camp, int k)
-        {
-            var def = d.buildings[camp.Def];
-            float a = Mathf.Lerp(-18f, 198f, k / (Rim - 1f)) * Mathf.Deg2Rad;
-            return new Vector3(camp.Origin.X + def.width * 0.5f + Mathf.Cos(a) * (def.width * 0.5f + 0.2f), 0f, camp.Origin.Y + def.height * 0.5f + Mathf.Sin(a) * (def.height * 0.5f + 0.2f));
-        }
-
-        // No other building where the rock would lie.
-        static bool RimFree(MatchState s, Building camp, Vector3 at)
-        {
-            for (int i = 0; i < 4; i++)
-            {
-                var t = new TilePos(Mathf.FloorToInt(at.x + (i % 2 == 0 ? -0.5f : 0.5f)), Mathf.FloorToInt(at.z + (i < 2 ? -0.5f : 0.5f)));
-                if (!s.Map.InBounds(t.X, t.Y)) return false;
-                int there = s.Occupancy.BuildingAt(t);
-                if (there != 0 && there != camp.Id) return false;
-            }
-            return true;
-        }
 
         // Nothing stands on the middle of the site, so what is left of it shows.
         static bool Bare(MatchState s, TilePos p)

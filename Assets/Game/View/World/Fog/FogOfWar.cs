@@ -11,8 +11,8 @@ namespace AgeOfVillages.View
 {
     /// <summary>
     /// The fog of war: what the side on this screen sees, asked of the rules-side <see cref="Sight"/> five times a
-    /// second and a few eyes a frame, drawn as one flat quad over the ground (black and white where nobody of ours
-    /// ever was, muted where somebody was, in full colour where somebody is), and the questions every other view puts before it draws
+    /// second and a few eyes a frame, drawn as one flat quad over the ground (a little muted and darker where nobody of ours
+    /// ever was, a shade darker where somebody was, in full light where somebody is), and the questions every other view puts before it draws
     /// something of the enemy's: <see cref="Sees(Vector3)"/>, <see cref="Seen"/>, <see cref="Hides"/>. A picture only:
     /// the match never hears of it. Off with the match setup's switch, in the tutorial, when the match is over and
     /// while a cutscene or replay plays; every question then answers "in sight". Added by <see cref="UnitViews"/> and
@@ -28,8 +28,8 @@ namespace AgeOfVillages.View
         const float GlideSeconds = 0.22f;
         /// <summary>Eyes looked through in one frame.</summary>
         const int EyesPerFrame = 48;
-        /// <summary>How far the dark reaches past the map's edge, in tiles.</summary>
-        const float Margin = 160f;
+        /// <summary>How far the quad reaches past the map's edge, in tiles: over the first few the land comes back to its full light.</summary>
+        const float Margin = 12f;
 
         /// <summary>Tests and tools: fog on or off whatever the match setup says; null follows the setup.</summary>
         public static bool? Force;
@@ -65,7 +65,6 @@ namespace AgeOfVillages.View
         readonly HashSet<int> noted = new HashSet<int>();
         readonly System.Diagnostics.Stopwatch clock = new System.Diagnostics.Stopwatch();
         static readonly int SightId = Shader.PropertyToID("_FogSight"), MapId = Shader.PropertyToID("_FogSightMap"), CopyId = Shader.PropertyToID("_FogSceneCopy");
-        static readonly int LowId = Shader.PropertyToID("_FogNeutralLow"), MidId = Shader.PropertyToID("_FogNeutralMid"), HighId = Shader.PropertyToID("_FogNeutralHigh");
 
         /// <summary>Milliseconds the fog took last frame, and the bytes it allocated (should stay 0).</summary>
         public double LastMs { get; private set; }
@@ -157,11 +156,11 @@ namespace AgeOfVillages.View
         /// something changes looks again when this does. 0 without fog.</summary>
         public static int Slow { get { return On ? 1 + current.map.Passes / 5 : 0; } }
 
-        /// <summary>For the minimap: how much of the land's black and white lies over each tile, row by row from tile
+        /// <summary>For the minimap: how much of the unseen land's darker picture lies over each tile, row by row from tile
         /// (0,0): 255 never seen, <see cref="DarkBefore"/> seen before, 0 in sight. Changes with every look
         /// (<see cref="Looks"/>); null before the first.</summary>
         public static byte[] Dark { get { return current != null ? current.dark : null; } }
-        public const int DarkBefore = 140;
+        public const int DarkBefore = 128;
 
         // ---------------- in a save ----------------
 
@@ -323,7 +322,6 @@ namespace AgeOfVillages.View
             dark = new byte[map.Width * map.Height];
             if (material == null) material = new Material(Resources.Load<Shader>("FogOfWar")) { name = "Fog of war" };
             Shader.SetGlobalTexture(SightId, picture);
-            foreach (int id in new[] { LowId, MidId, HighId }) Shader.SetGlobalVector(id, Vector4.one); // until Neutral knows the grade
             var pipe = UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline as UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset;
             Shader.SetGlobalFloat(CopyId, pipe == null || pipe.supportsCameraOpaqueTexture ? 1f : 0f);
             if (sheet == null)
@@ -362,80 +360,8 @@ namespace AgeOfVillages.View
                 dark[i] = (byte)((255 - (255 - DarkBefore) * Ramp(e) / 255) * (255 - Ramp(n)) / 255);
             }
             picture.Apply(false);
-            Neutral();
             shownAt = Time.unscaledTime;
             if (atOnce) shownAt -= GlideSeconds;
-        }
-
-        // What the grade on the picture does to grey, taken the other way round, so that never seen land comes out black
-        // and white whatever the hour, the weather or the map's own light: the pipeline's steps (the film curve, white balance,
-        // contrast, filter, split toning, shadows and lights) are followed for a dark, a middling and a light grey.
-        static void Neutral()
-        {
-            var stack = VolumeManager.instance.stack;
-            // A new graphics level empties the grade until the next picture is drawn: what was worked out before still holds.
-            if (stack == null || stack.GetComponent<ColorAdjustments>() == null) return;
-            var adjust = stack.GetComponent<ColorAdjustments>();
-            var balance = stack.GetComponent<WhiteBalance>();
-            var tones = stack.GetComponent<ShadowsMidtonesHighlights>();
-            var split = stack.GetComponent<SplitToning>();
-            float exposure = Mathf.Pow(2f, adjust.postExposure.value), k = 1f + adjust.contrast.value * 0.01f;
-            var f = adjust.colorFilter.value.linear;
-            var filter = new Vector3(f.r, f.g, f.b);
-            var eye = ColorUtils.ColorBalanceToLMSCoeffs(balance.temperature.value, balance.tint.value);
-            var (dark, middle, bright) = ColorUtils.PrepareShadowsMidtonesHighlights(tones.shadows.value, tones.midtones.value, tones.highlights.value);
-            var (splitDark, splitBright) = ColorUtils.PrepareSplitToning(split.shadows.value, split.highlights.value, split.balance.value);
-            var limits = new Vector4(tones.shadowsStart.value, tones.shadowsEnd.value, tones.highlightsStart.value, tones.highlightsEnd.value);
-            Vector4 low = Undo(0.015f), mid = Undo(0.12f), high = Undo(0.5f);
-            low.w = exposure;
-
-            Vector4 Undo(float grey)
-            {
-                var by = Vector3.one;
-                for (int i = 0; i < 4; i++)
-                {
-                    var c = Graded(by * grey);
-                    float g = Grey(c);
-                    by = new Vector3(Fix(by.x, g, c.x), Fix(by.y, g, c.y), Fix(by.z, g, c.z));
-                    by /= Mathf.Max(0.01f, Grey(by));
-                }
-                return by;
-            }
-
-            float Fix(float was, float g, float c) { return Mathf.Clamp(was * Mathf.Pow(g / Mathf.Max(1e-5f, c), 1f / Mathf.Max(0.2f, k)), 0.4f, 2.5f); }
-
-            Vector3 Graded(Vector3 c)
-            {
-                c = new Vector3(Film(c.x), Film(c.y), Film(c.z));
-                // White balance in the eye's cone response (the pipeline's own matrices).
-                float l = (0.390405f * c.x + 0.549941f * c.y + 0.00892632f * c.z) * eye.x;
-                float m = (0.0708416f * c.x + 0.963172f * c.y + 0.00135775f * c.z) * eye.y;
-                float s = (0.0231082f * c.x + 0.128021f * c.y + 0.936245f * c.z) * eye.z;
-                c = new Vector3(2.85847f * l - 1.62879f * m - 0.024891f * s, -0.210182f * l + 1.1582f * m + 0.000324281f * s, -0.041812f * l - 0.118169f * m + 1.06867f * s);
-                c = new Vector3(Contrast(c.x) * filter.x, Contrast(c.y) * filter.y, Contrast(c.z) * filter.z);
-                c = new Vector3(Mathf.Pow(c.x, 1f / 2.2f), Mathf.Pow(c.y, 1f / 2.2f), Mathf.Pow(c.z, 1f / 2.2f));
-                float luma = Mathf.Clamp01(Grey(new Vector3(Mathf.Clamp01(c.x), Mathf.Clamp01(c.y), Mathf.Clamp01(c.z))) + splitDark.w);
-                for (int i = 0; i < 3; i++)
-                    c[i] = Mathf.Pow(Mathf.Max(0f, Soft(Soft(c[i], Mathf.Lerp(0.5f, splitDark[i], 1f - luma)), Mathf.Lerp(0.5f, splitBright[i], luma))), 2.2f);
-                luma = Grey(c);
-                float d = 1f - Step(limits.x, limits.y, luma), h = Step(limits.z, limits.w, luma);
-                for (int i = 0; i < 3; i++) c[i] *= dark[i] * d + middle[i] * (1f - d - h) + bright[i] * h;
-                return c;
-            }
-
-            float Contrast(float v) { return 0.18f * Mathf.Pow(Mathf.Max(1e-6f, v) / 0.18f, k); }
-            Shader.SetGlobalVector(LowId, low);
-            Shader.SetGlobalVector(MidId, mid);
-            Shader.SetGlobalVector(HighId, high);
-        }
-
-        // The film curve (ACES), which comes before the grade: the pipeline grades in low dynamic range.
-        static float Film(float v) { return Mathf.Max(0f, (v * (v + 0.0245786f) - 0.000090537f) / (v * (0.983729f * v + 0.432951f) + 0.238081f)); }
-        static float Grey(Vector3 c) { return c.x * 0.2126f + c.y * 0.7152f + c.z * 0.0722f; }
-        static float Step(float a, float b, float v) { v = Mathf.Clamp01((v - a) / Mathf.Max(1e-5f, b - a)); return v * v * (3f - 2f * v); }
-        static float Soft(float c, float with)
-        {
-            return with < 0.5f ? 2f * c * with + c * c * (1f - 2f * with) : Mathf.Sqrt(c) * (2f * with - 1f) + 2f * c * (1f - with);
         }
 
         static int Ramp(int v) { v = (v - 77) * 2; return v < 0 ? 0 : v > 255 ? 255 : v; }

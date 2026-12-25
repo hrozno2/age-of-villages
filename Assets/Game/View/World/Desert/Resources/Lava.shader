@@ -74,7 +74,7 @@ Shader "AgeOfVillages/Lava"
                 // The melt still shows red in the cracks, less the further in from the raft's edge.
                 rock += half3(1.0h, 0.13h, 0.01h) * ((1.0h - smoothstep(0.02h, 0.14h, crust.b)) * (1.0h - smoothstep(0.04h, 0.14h, raft)));
 
-                half3 col = FogUnseenGrey(lerp(melt, rock, solid), input.positionWS);
+                half3 col = lerp(melt, rock, solid);
                 col *= 0.3h + 0.7h * FogSightAt(w).x; // out of sight it does not shine
                 return half4(MixFog(col, input.fog), 1);
             }

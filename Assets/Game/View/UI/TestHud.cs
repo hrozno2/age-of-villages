@@ -62,6 +62,9 @@ namespace AgeOfVillages.View
             var maps = Group("Map");
             var words = MenuText.Load();
             foreach (var l in MapCatalog.Picker(d)) Choice(maps, "test-map-" + l, FrontendText.Title(l, words), l == TestMatch.Map, () => TestMatch.Map = l);
+            var rules = Group("Rules");
+            Choice(rules, "test-rules-real", "Same as a skirmish", !TestMatch.Helpers, () => TestMatch.Helpers = false);
+            Choice(rules, "test-rules-helpers", "Endless resources, fast building, everything open", TestMatch.Helpers, () => TestMatch.Helpers = true);
             var foot = StreamControls.Row(body);
             foot.style.marginTop = 10; foot.style.justifyContent = Justify.FlexEnd;
             StreamControls.Small(foot, "test-restart", "Restart with these", TestMatch.Start);

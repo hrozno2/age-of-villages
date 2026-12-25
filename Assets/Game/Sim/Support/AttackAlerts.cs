@@ -17,6 +17,9 @@ namespace AgeOfVillages.Sim
         /// <summary>A building that goes within this many ticks of its last hit fell to the enemy (3 s).</summary>
         public const int FellTicks = 30;
 
+        /// <summary>A building counts as under attack for this long after its last hit (4 s).</summary>
+        public const int HeldTicks = 40;
+
         public struct Alert
         {
             public int BuildingId, Def;
@@ -42,6 +45,14 @@ namespace AgeOfVillages.Sim
         public Alert this[int i] { get { return raised[i]; } }
         /// <summary>Flags raised since the match was first looked at.</summary>
         public int Total { get; private set; }
+
+        /// <summary>The buildings under attack now, as of the last <see cref="Scan"/>.</summary>
+        public void UnderAttack(List<Alert> into)
+        {
+            into.Clear();
+            foreach (var kv in seen)
+                if (kv.Value.HitAt != int.MinValue && lastTick - kv.Value.HitAt <= HeldTicks) into.Add(new Alert { BuildingId = kv.Key, Def = kv.Value.Def, Origin = kv.Value.Origin });
+        }
 
         /// <summary>Looks at the player's buildings; returns how many flags this look raised (read them by index).</summary>
         public int Scan(MatchState s, int forPlayer)

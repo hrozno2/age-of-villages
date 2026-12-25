@@ -32,7 +32,7 @@ namespace AgeOfVillages.View
             runner.Notice += OnNotice;
             refused = placement != null ? placement.RefusedAt : 0f;
             since = Time.unscaledTime;
-            Note("test", TestMatch.Race + ", " + TestMatch.Faction + ", " + TestMatch.Map + ", screen " + Screen.width + "x" + Screen.height + ", graphics " + QualitySettings.names[QualitySettings.GetQualityLevel()] + ", version " + Application.version);
+            Note("test", TestMatch.Race + ", " + TestMatch.Faction + ", " + TestMatch.Map + (TestMatch.Helpers ? ", helpers" : ", skirmish rules") + ", screen " + Screen.width + "x" + Screen.height + ", graphics " + QualitySettings.names[QualitySettings.GetQualityLevel()] + ", version " + Application.version);
         }
 
         void OnDestroy() { Unhook(); }

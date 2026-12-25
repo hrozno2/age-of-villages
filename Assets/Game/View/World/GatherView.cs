@@ -56,10 +56,11 @@ namespace AgeOfVillages.View
             int placing = needs.Placing;
             bool all = GroundMarks.Always || (placing >= 0 && Gathering.IsDepot(d, placing) && !Stream.On(s)) /* there it goes anywhere */;
             int ofSelected = CampPoint(s, d, needs.Selected), ofHovered = CampPoint(s, d, needs.HoveredBuilding);
+            var kind = placing >= 0 ? Gathering.CampResource(d, placing) : Resource.None;
             bool any = false;
             for (int i = 0; i < list.Length; i++)
             {
-                bool want = all || i == needs.HoveredPoint || i == ofSelected || i == ofHovered;
+                bool want = all || i == needs.HoveredPoint || i == ofSelected || i == ofHovered || (kind == list[i].Kind && Gathering.ClaimedBy(s, d, i) == null); // placing a camp: the free sites of its kind
                 want &= list[i].Kind != Resource.Wood || !Land.On(s); // a Lumber camp goes beside any trees
                 ringShown[i] = MarkNeeds.Fade(ringShown[i], want);
                 any |= ringShown[i] > 0f;

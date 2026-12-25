@@ -15,7 +15,7 @@ namespace AgeOfVillages.Sim
         public int spotX, spotY;
         /// <summary>The big rocks out in the country, the same for every town: tiles from the map's corner behind the hall, and how rich.</summary>
         public List<WildRock> wild;
-        /// <summary>A load of stone, in percent of any other: stone comes in slower than wood.</summary>
+        /// <summary>A load of stone, in percent of any other: nearly everything costs stone and rocks are few, so a load is a little bigger.</summary>
         public int loadPercent;
         /// <summary>How many tiles a Generator reaches here, in place of its def's number.</summary>
         public int powerRadius;

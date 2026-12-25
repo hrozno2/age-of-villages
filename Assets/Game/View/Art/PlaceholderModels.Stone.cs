@@ -6,7 +6,7 @@ namespace AgeOfVillages.View
     // (the Windmill's three cousins). Each helper has one big thing that turns or stands over it and names it from afar.
     public static partial class PlaceholderModels
     {
-        /// <summary>One of the boulders round a rock; they stay when the Quarry is built, and larger ones close in on it.</summary>
+        /// <summary>One of the boulders round a rock; they stay when the Quarry is built.</summary>
         public static void StoneBoulder(MeshKit k, Vector3 at, float size, int seed)
         {
             k.Push(at, seed * 61 % 360);
@@ -14,7 +14,7 @@ namespace AgeOfVillages.View
             k.Pop();
         }
 
-        /// <summary>A big rock before a Quarry stands on it: pale grey, taller than a house, with squared blocks broken off it. Never gold.</summary>
+        /// <summary>The big rock of a stone site, with a Quarry on it or not: pale grey, taller than a house, with squared blocks broken off it. Never gold.</summary>
         public static void StoneOutcrop(MeshKit k, Vector3 at, int seed)
         {
             k.Push(at, seed * 47 % 360, 1.6f);
@@ -34,26 +34,29 @@ namespace AgeOfVillages.View
             k.Pop();
         }
 
-        // The Quarry: the rock cut back in two steps, a crane with a block on its rope, dressed blocks ready to go.
+        // The Quarry: a timber derrick standing on the rock, which itself stays as it was (LandView), taller than it: a deck with
+        // a winch, the arm with a cut block on its rope, a ladder down the front, dressed blocks ready to go.
         static void QuarryCamp(Spec s, Swatch team)
         {
-            body.Blob(new Vector3(-0.2f, -0.1f, 0.74f), new Vector3(0.82f, 0.92f, 0.34f), 9, 5, Swatch.Stone, 0.14f, 41);
-            body.Block(new Vector3(-0.24f, 0f, 0.44f), new Vector3(1.24f, 0.62f, 0.5f), Swatch.Stone, Swatch.Stone);
-            body.Block(new Vector3(-0.36f, 0f, 0.08f), new Vector3(0.98f, 0.3f, 0.42f), Swatch.Stone, Swatch.Stone);
-            for (int i = 0; i < 3; i++) body.Block(new Vector3(-0.66f + i * 0.38f, 0.1f, 0.18f), new Vector3(0.02f, 0.52f, 0.02f), Swatch.RockDark); // wedge holes
-            // The crane: a mast on a cross of sleepers, its arm over the cut.
-            body.Block(new Vector3(0.7f, 0f, 0.02f), new Vector3(0.52f, 0.07f, 0.12f), Swatch.TimberDark);
-            body.Block(new Vector3(0.7f, 0f, 0.02f), new Vector3(0.12f, 0.07f, 0.52f), Swatch.TimberDark);
-            Post(0.7f, 0.02f, 0.05f, 1.66f, 0.1f, Swatch.Timber);
-            body.Beam(new Vector3(0.7f, 0.5f, 0.02f), new Vector3(0.02f, 1.6f, -0.16f), 0.075f, Swatch.Timber);
-            body.Beam(new Vector3(0.7f, 1.62f, 0.02f), new Vector3(0.02f, 1.6f, -0.16f), 0.025f, Swatch.Leather);
-            body.Beam(new Vector3(0.02f, 1.58f, -0.16f), new Vector3(0.02f, 0.98f, -0.16f), 0.025f, Swatch.Leather);
-            CutBlock(body, new Vector3(0.02f, 0.72f, -0.16f), 0.32f, 18f);
-            // Dressed blocks, a sledge, the board.
-            for (int i = 0; i < 3; i++) CutBlock(body, new Vector3(-0.72f + (i % 2) * 0.4f, i == 2 ? 0.24f : 0f, -0.66f), 0.29f, i * 7f);
-            Tools(0.36f, -0.74f, 0f, 2);
-            CrestBoard(new Vector3(0.72f, 0.72f, -0.06f), 0.34f, 0.24f, team);
-            FlagPole(s, new Vector3(0.86f, 0f, 0.82f), 1.3f);
+            for (int i = 0; i < 4; i++)
+            {
+                float x = i % 2 == 0 ? -0.62f : 0.42f, z = i < 2 ? -0.5f : 0.54f;
+                body.Beam(new Vector3(x, 0f, z), new Vector3(Mathf.Lerp(x, -0.1f, 0.2f), 1.62f, Mathf.Lerp(z, 0.02f, 0.2f)), 0.1f, Swatch.Timber);
+            }
+            body.Beam(new Vector3(-0.6f, 0.5f, -0.48f), new Vector3(0.34f, 1.5f, -0.42f), 0.05f, Swatch.TimberDark);
+            body.Beam(new Vector3(0.4f, 0.5f, -0.48f), new Vector3(-0.54f, 1.5f, -0.42f), 0.05f, Swatch.TimberDark);
+            body.Block(new Vector3(-0.1f, 1.6f, 0.02f), new Vector3(1.16f, 0.07f, 1.1f), Swatch.Plank, Swatch.TimberDark);
+            Post(-0.1f, 0.1f, 1.66f, 2.9f, 0.11f, Swatch.Timber);
+            body.Beam(new Vector3(-0.1f, 1.95f, 0.1f), new Vector3(0.62f, 2.72f, -0.72f), 0.08f, Swatch.Timber);
+            body.Beam(new Vector3(-0.1f, 2.86f, 0.1f), new Vector3(0.62f, 2.72f, -0.72f), 0.03f, Swatch.Leather);
+            body.Beam(new Vector3(0.62f, 2.7f, -0.72f), new Vector3(0.62f, 1.5f, -0.72f), 0.03f, Swatch.Leather);
+            CutBlock(body, new Vector3(0.62f, 1.22f, -0.72f), 0.34f, 18f);
+            body.Block(new Vector3(-0.38f, 1.67f, 0.12f), new Vector3(0.26f, 0.26f, 0.42f), Swatch.TimberDark, Swatch.Iron); // the winch
+            Ladder(new Vector3(-0.42f, 0f, -0.98f), new Vector3(-0.42f, 1.68f, -0.56f), 0.2f, 7);
+            for (int i = 0; i < 3; i++) CutBlock(body, new Vector3(0.3f + (i % 2) * 0.42f, i == 2 ? 0.24f : 0f, -0.86f), 0.3f, i * 7f);
+            Tools(-0.8f, -0.9f, 0f, 2);
+            CrestBoard(new Vector3(-0.1f, 1.7f, -0.54f), 0.4f, 0.26f, team);
+            FlagPole(s, new Vector3(-0.56f, 1.66f, 0.46f), 1.2f);
             doorX = float.NaN;
         }
 

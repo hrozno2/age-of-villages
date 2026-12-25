@@ -247,7 +247,8 @@ namespace AgeOfVillages.View
             UseSession(session, matchLog, file);
         }
 
-        // The testing map: the enemy's player is silent, its heroes never come, the match has no end by the clock and building takes a second.
+        // The testing map: the enemy's player is silent, its heroes never come and the match has no end by the clock. All else is a
+        // skirmish's, unless the helpers are on: then building takes a second and everything is open.
         static void EmptyEnemy(MatchSession session)
         {
             session.EnemyBotOff = true;
@@ -256,7 +257,8 @@ namespace AgeOfVillages.View
             foreach (var h in s.Heroes) if (h.Owner != me) { h.Mode = HeroMode.Dead; h.UnitId = 0; h.RespawnTicks = 0; }
             s.Units.RemoveAll(u => u.Owner == 1 - me);
             var d = session.Match.Defs;
-            d.lane.highNoonStartTicks = d.lane.sundownTicks = d.houseRules.stream.noonTicks = int.MaxValue / 2;
+            d.lane.sundownTicks = int.MaxValue / 2;
+            if (!SkirmishSetup.Last.Helpers) return;
             foreach (var b in d.buildings) if (b.buildTicks > 10) b.buildTicks = Math.Max(10, b.buildTicks / 15); // a building takes a second
             d.rules.builderSpeed *= 4;
             if (BuildBoard.On(s, d)) d.houseRules.stream.board.openAll = true;
@@ -375,10 +377,10 @@ namespace AgeOfVillages.View
         bool StepOnce(bool running = false)
         {
             if (!Lan) Session.BotPlaysHuman = DebugBotPlaysHuman;
-            if (!Lan && SkirmishSetup.Last != null && SkirmishSetup.Last.Testing)
+            if (!Lan && SkirmishSetup.Last != null && SkirmishSetup.Last.Testing && SkirmishSetup.Last.Helpers)
             {
                 var mine = Match.State.Players[HumanPlayer];
-                mine.Food = mine.Wood = mine.Stone = mine.Gold = 99999 * 1000; // the testing map: never short of anything
+                mine.Food = mine.Wood = mine.Stone = mine.Gold = 99999 * 1000; // the testing map's helpers: never short of anything
             }
             long t0 = PerfProbe.Begin();
             bool wasOn = Match.State.Winner == Winner.None;

@@ -292,7 +292,7 @@ Shader "AgeOfVillages/Weathered"
                 d.preExposureMultiplier = GetPreExposureMultiplier();
 
                 half4 color = UniversalFragmentPBR(d, s, false, true, false, false, true, false, false);
-                color.rgb = BlendDistanceFog(FogUnseenGrey(color.rgb, input.positionWS), input.positionCS);
+                color.rgb = BlendDistanceFog(color.rgb, input.positionCS);
                 return half4(color.rgb, 1);
             }
             ENDHLSL
