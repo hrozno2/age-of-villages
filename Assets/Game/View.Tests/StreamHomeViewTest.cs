@@ -77,11 +77,16 @@ namespace AgeOfVillages.View.Tests
                 foreach (var other in buttons) Assert.IsFalse(other != b && other.worldBound.Overlaps(b.worldBound), b.name + " covers " + other.name);
             }
 
-            // Ten raiders before the hall.
+            // Ten raiders at the edge of the town, on its own land.
             var from = s.Buildings.First(b => b.Owner == 1 - me && Sim.Stream.LaneOf(s, b.Id) >= 0);
-            var at = new TilePos(hall.X / Geo.Tile + 6, hall.Y / Geo.Tile + 6);
-            var taken = new List<TilePos>();
-            for (int i = 0; i < 10; i++) Sim.Stream.Field(s, d, from, 1, DefIndex.Unit(d, d.buildings[from.Def].unlocksUnit), at, taken);
+            var spots = new List<TilePos>();
+            int hx = hall.X / Geo.Tile, hy = hall.Y / Geo.Tile;
+            for (int r = 14; r > 5 && spots.Count < 10; r--)
+                for (int k = 0; k <= r && spots.Count < 10; k++)
+                    foreach (var t in new[] { new TilePos(hx + r, hy + k), new TilePos(hx + k, hy + r) })
+                        if (spots.Count < 10 && Placement.Walkable(s, t.X, t.Y) && Defence.InZone(s, d, me, Geo.TileCenter(t))) spots.Add(t);
+            Assert.AreEqual(10, spots.Count, "room for the raiders");
+            foreach (var t in spots) Sim.Stream.Field(s, d, from, 1, DefIndex.Unit(d, d.buildings[from.Def].unlocksUnit), t).Pos = Geo.TileCenter(t);
             yield return SimWait.Ticks(runner, 8);
             Assert.IsTrue(home.ClassListContains("core-trails__lane--alarm"), "it glows");
             yield return CoreHudTest.Shot(doc, "home-2-attacked", 1366, 768);

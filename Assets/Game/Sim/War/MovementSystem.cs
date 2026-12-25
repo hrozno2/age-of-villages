@@ -104,7 +104,7 @@ namespace AgeOfVillages.Sim
                 var guard = FlowField.GetGuard(s, d, u.Owner, Defence.SpotIndex(d, u));
                 if (guard != null && guard.Cost(TileOf(u.Pos)) != FlowField.Unreachable) field = guard;
                 // The core game: an enemy in the town whom no straight way reaches is walked to round the houses.
-                if (!u.IsHero && Stream.On(s) && FlowFieldCache.Of(s, d).Raider(s, d, u.Owner, out var raider)) field = Detour(s, d, u, raider) ?? field;
+                if (!u.IsHero && Stream.On(s) && FlowFieldCache.Of(s, d).Raider(s, d, u.Owner, out var raider)) field = TownDetour(s, d, u, raider) ?? field;
             }
             if (field == null) return;
             int budget = def.speed;
