@@ -211,12 +211,12 @@
 .hud--core #town-board .trade-button.current .trade-button__text, .hud--core .core-trails__lane.current .trade-button__text, .hud--core #group-card .trade-button.current .trade-button__text { color: #231405; }
 
 /* ---------- The trail block at the bar's right end: every soldier building's trail, each with its soldiers ---------- */
-.hud--core .core-trails { flex-shrink: 0; flex-direction: column; width: 314px; margin: 0 0 0 6px; padding: 3px 6px; }
+.hud--core .core-trails { flex-shrink: 0; flex-direction: column; width: 332px; margin: 0 0 0 6px; padding: 3px 6px; }
 .core-trails__head { flex-direction: row; align-items: center; justify-content: space-between; height: 22px; }
 .core-trails__caption { margin: 0; padding: 0; font-size: 13px; -unity-font-style: bold; color: var(--brass-light); }
 .core-trails__lanes { flex-direction: row; margin: 3px 0 0 0; }
 .core-trails .core-trails__lane {
-    width: 57px;
+    width: 60px;
     height: 38px;
     min-height: 38px;
     flex-direction: column;
