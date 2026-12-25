@@ -103,6 +103,8 @@ namespace AgeOfVillages.Sim
         public List<BoardOption> perks;
         /// <summary>A point for every pointEvery finished buildings (not these, nor walls); a perk costs perkCost, at most perkMost.</summary>
         public int pointEvery, perkCost, perkMost;
+        /// <summary>The testing map: every building is open from the start, whatever the play style and the hall's level.</summary>
+        [NonSerialized] public bool openAll;
         public List<string> pointSkip;
         /// <summary>Soldiers in a squad (what escorts go along with), and the hall tiers that open the two pairs.</summary>
         public int squadSize, townTier, boomtownTier;
@@ -275,7 +277,7 @@ namespace AgeOfVillages.Sim
         /// <summary>Whether the player may have this building: always, unless the board holds it back and no pick opens it.</summary>
         public static bool Opens(MatchState s, GameDefs d, int player, string id)
         {
-            if (!On(s, d) || !Gated(d, id)) return true;
+            if (!On(s, d) || Rules(d).openAll || !Gated(d, id)) return true;
             for (int k = 0; k < Slots(d); k++)
             {
                 var o = Pick(s, d, player, k);
@@ -391,6 +393,7 @@ namespace AgeOfVillages.Sim
         {
             int tier = d.buildings[def].hallTier;
             string id = d.buildings[def].id;
+            if (On(s, d) && Rules(d).openAll) return 1;
             if (Early(s, d, player, id)) return 1;
             if (!IsStation(d, def)) return tier;
             var o = First(s, d, player, x => x.stationTier > 0);

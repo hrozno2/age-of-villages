@@ -98,7 +98,10 @@ namespace AgeOfVillages.View
             int me = placement != null && placement.Runner != null ? placement.Runner.HumanPlayer : 0;
             BuildingPictures.Begin(me, FactionLook.Of(s, me));
             var perTab = new int[categories.Count];
-            for (int i = 0; i < d.buildings.Count; i++)
+            var order = new List<int>();
+            for (int i = 0; i < d.buildings.Count; i++) order.Add(i);
+            if (glyphs) order.Sort((a, b) => Group(d, a) != Group(d, b) ? Group(d, a) - Group(d, b) : a - b);
+            foreach (int i in order)
             {
                 var bd = d.buildings[i];
                 int t = TabOf(categories, bd.category);
@@ -118,6 +121,29 @@ namespace AgeOfVillages.View
             }
             if (s != null && FortSystem.Active(s, d)) AddFortButtons(d, TabOf(categories, "Defence"));
             SelectTab(0);
+        }
+
+        // What a camp brings in, or the camp a helper works for; None for every other building.
+        static Resource Brings(GameDefs d, int def)
+        {
+            if (Gathering.IsCamp(d, def)) return Gathering.CampResource(d, def);
+            for (int i = 0; i < d.buildings.Count; i++)
+                if (Gathering.IsCamp(d, i) && Mills.Fits(d, def, i)) return Gathering.CampResource(d, i);
+            return Resource.None;
+        }
+
+        // The core game's Economy tab: by resource in the order of the bar on top, each camp before its helper, the rest after.
+        static int Group(GameDefs d, int def)
+        {
+            int helper = Gathering.IsCamp(d, def) ? 0 : 1;
+            switch (Brings(d, def))
+            {
+                case Resource.Food: return helper;
+                case Resource.Wood: return 2 + helper;
+                case Resource.Stone: return 4 + helper;
+                case Resource.Gold: return 6 + helper;
+                default: return 8;
+            }
         }
 
         // The core game's tabs: a tab for its one Defence building alone is a click too many.
@@ -357,6 +383,14 @@ namespace AgeOfVillages.View
             var button = new Button(() => OnBuildClicked(defIndex)) { name = "build-" + bd.id, focusable = false };
             button.ClearClassList();
             button.AddToClassList("build-button");
+            var brings = glyphs ? Brings(defs, defIndex) : Resource.None;
+            if (brings != Resource.None)
+            {
+                var tint = new VisualElement { pickingMode = PickingMode.Ignore };
+                tint.AddToClassList("build-tint");
+                tint.AddToClassList("build-tint--" + brings.ToString().ToLowerInvariant());
+                button.Add(tint);
+            }
             button.Add(new DrawnIcon(BuildingIcons.Key(defs, defIndex)));
             if (!glyphs) BuildingPictures.Ask(LandView.Look(defs, bd.id), button);
 

@@ -259,6 +259,7 @@ namespace AgeOfVillages.View
             d.lane.highNoonStartTicks = d.lane.sundownTicks = d.houseRules.stream.noonTicks = int.MaxValue / 2;
             foreach (var b in d.buildings) if (b.buildTicks > 10) b.buildTicks = Math.Max(10, b.buildTicks / 15); // a building takes a second
             d.rules.builderSpeed *= 4;
+            if (BuildBoard.On(s, d)) d.houseRules.stream.board.openAll = true;
         }
 
         void UseSession(MatchSession session, MatchLog matchLog, MatchLogFile file)

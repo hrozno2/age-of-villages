@@ -178,15 +178,21 @@
     justify-content: flex-start;
 }
 .hud--core #build-bar .build-button > .drawn-icon,
-.hud--core #build-bar .build-buttons--dense .build-button > .drawn-icon { width: 30px; height: 30px; margin: 2px 0 0 0; }
+.hud--core #build-bar .build-buttons--dense .build-button > .drawn-icon { width: 24px; height: 24px; margin: 2px 0 0 0; }
 .hud--core #build-bar .build-button__name,
 .hud--core #build-bar .build-buttons--dense .build-button__name { height: 16px; margin: 1px 0; font-size: 12px; white-space: nowrap; overflow: hidden; }
 .hud--core #build-bar .build-button__cost,
-.hud--core #build-bar .build-buttons--dense .build-button__cost { flex-direction: row; height: 16px; }
+.hud--core #build-bar .build-buttons--dense .build-button__cost { flex-direction: row; flex-wrap: wrap; align-content: flex-start; width: 100%; height: 28px; margin: 0; } /* three prices on a narrow card: two over one */
 .hud--core #build-bar .build-button .cost,
-.hud--core #build-bar .build-buttons--dense .cost { height: 13px; margin: 0; }
-.hud--core #build-bar .build-button .cost__coin { width: 12px; height: 12px; }
-.hud--core #build-bar .build-button .cost__amount { font-size: 12px; }
+.hud--core #build-bar .build-buttons--dense .cost { height: 14px; margin: 0 1px; flex-shrink: 0; }
+.hud--core #build-bar .build-button .cost__coin { width: 11px; height: 11px; margin: 0 1px 0 0; }
+.hud--core #build-bar .build-button .cost__amount { font-size: 11px; }
+/* The Economy tab: a camp and its helper in the colour of what they bring in. */
+#build-bar .build-tint { position: absolute; left: 0; right: 0; top: 0; bottom: 0; border-left-width: 3px; }
+#build-bar .build-tint--food { border-left-color: var(--food-c); background-color: rgba(181, 212, 106, 0.16); }
+#build-bar .build-tint--wood { border-left-color: var(--wood-c); background-color: rgba(217, 122, 60, 0.18); }
+#build-bar .build-tint--stone { border-left-color: var(--stone-c); background-color: rgba(170, 195, 220, 0.2); }
+#build-bar .build-tint--gold { border-left-color: var(--gold-c); background-color: rgba(244, 198, 78, 0.18); }
 .hud--core #build-bar .build-button__key { left: 2px; top: 2px; min-width: 14px; height: 14px; font-size: 11px; }
 
 /* Several buildings chosen: the group's card, without the numbers of the first one. */

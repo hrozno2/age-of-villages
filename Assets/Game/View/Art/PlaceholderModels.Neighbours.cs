@@ -4,12 +4,38 @@ using UnityEngine;
 namespace AgeOfVillages.View
 {
     /// <summary>
-    /// What stands between two buildings that help each other: a plank path across their shared wall and, once both work,
-    /// one small thing that says which pair it is, held up between two posts so it shows over the roofs.
+    /// What stands between two buildings that help each other: a plank path across their shared wall and one thing that
+    /// says which pair it is. While placing it is held up between two posts, over the roofs; in the town it is small, on
+    /// a short post by the doors, so a packed block of houses stays a block of houses.
     /// </summary>
     public static partial class PlaceholderModels
     {
         static readonly Dictionary<string, Mesh> paths = new Dictionary<string, Mesh>();
+
+        /// <summary>The pair's small sign in the town: the same thing at half its size, on a post as high as a door.</summary>
+        public static Mesh NeighbourSign(string prop)
+        {
+            string key = "sign " + prop;
+            if (paths.TryGetValue(key, out var made) && made != null) return made;
+            var k = new MeshKit();
+            if (prop == "lanterns")
+            {
+                k.Block(Vector3.zero, new Vector3(0.06f, 0.95f, 0.06f), Swatch.TimberDark);
+                k.Beam(new Vector3(0f, 0.92f, 0f), new Vector3(0f, 0.92f, -0.22f), 0.05f, Swatch.TimberDark);
+                k.Push(Matrix4x4.TRS(new Vector3(0f, 0.86f, -0.2f), Quaternion.identity, Vector3.one * 0.55f));
+                Lamp(k, Vector3.zero);
+                k.Pop();
+            }
+            else
+            {
+                float lift = prop == "bell" ? 0.3f : 0f; // it hangs
+                k.Block(Vector3.zero, new Vector3(0.08f, prop == "ladder" ? 0.3f : 0.6f, 0.08f), Swatch.TimberDark);
+                k.Push(Matrix4x4.TRS(new Vector3(0f, (prop == "ladder" ? 0.95f : 0.6f) + lift, 0f), Quaternion.identity, Vector3.one * 0.5f));
+                NeighbourProp(k, prop);
+                k.Pop();
+            }
+            return paths[key] = k.ToMesh("Neighbours " + key);
+        }
 
         /// <summary>The path for this prop, along x from one building to the other; not whole: every other board, and no prop.</summary>
         public static Mesh NeighbourPath(string prop, bool whole)

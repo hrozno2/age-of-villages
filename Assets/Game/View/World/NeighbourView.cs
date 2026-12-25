@@ -5,8 +5,8 @@ using UnityEngine;
 namespace AgeOfVillages.View
 {
     /// <summary>
-    /// Good neighbours on the ground (<see cref="StreamNeighbours"/>): a plank path and one small thing between two
-    /// buildings of the player's town that help each other, half laid while one is not finished. While placing: the friends
+    /// Good neighbours on the ground (<see cref="StreamNeighbours"/>): one small sign by the doors where two buildings of
+    /// the player's town help each other, one for each pair a building is the heart of (a Saloon among ten houses has one). While placing: the friends
     /// already in town in a white outline, gold tiles where the building may stand beside one, and the same path between the
     /// ghost and its friends. Nothing is built again until the links, the spot or the town change. Added to the match
     /// runner by <see cref="HouseRulesView"/>.
@@ -154,11 +154,17 @@ namespace AgeOfVillages.View
         {
             var s = m.State; var d = m.Defs;
             int n = 0;
+            signed.Clear();
             for (int i = 0; i < links.Count; i++)
             {
                 var a = s.Buildings.Find(x => x.Id == links[i].A);
                 var b = s.Buildings.Find(x => x.Id == links[i].B);
                 if ((ghost ? a ?? b : b == null ? null : a) == null || (a ?? b).Owner != runner.HumanPlayer || StreamNeighbours.Again(links, i)) continue;
+                if (!ghost)
+                {
+                    if (!links[i].Works || !SignSpot(s, d, links, i, a, b)) continue;
+                    signed.Add((b.Id, links[i].Pair));
+                }
                 if (pool.Count == n)
                 {
                     var go = new GameObject("Neighbours' path");
@@ -169,14 +175,29 @@ namespace AgeOfVillages.View
                 }
                 var path = pool[n++];
                 Seam(Foot(d, a), Foot(d, b), out var at, out bool turned);
+                if (!ghost) { turned = false; at.z -= SignOut; }
                 at.y = WorldGround.Height(at.x, at.z) + (turned ? 0.7f : 0f); // behind a roof the sign stands higher
                 path.transform.localPosition = at;
                 path.transform.localRotation = Quaternion.Euler(0f, turned ? 90f : 0f, 0f);
-                path.GetComponent<MeshFilter>().sharedMesh = PlaceholderModels.NeighbourPath(StreamNeighbours.Pairs(d)[links[i].Pair].prop, ghost || links[i].Works);
+                path.GetComponent<MeshFilter>().sharedMesh = ghost ? PlaceholderModels.NeighbourPath(StreamNeighbours.Pairs(d)[links[i].Pair].prop, true)
+                    : PlaceholderModels.NeighbourSign(StreamNeighbours.Pairs(d)[links[i].Pair].prop);
                 path.SetActive(true);
             }
             for (int i = n; i < pool.Count; i++) pool[i].SetActive(false);
             return n;
+        }
+
+        const float SignOut = 0.35f; // before the wall, from the seam's near end
+        readonly HashSet<(int, int)> signed = new HashSet<(int, int)>();
+
+        // A sign goes where the two stand side by side and nothing is built before their shared wall; one for each heart and pair.
+        bool SignSpot(MatchState s, GameDefs d, List<NeighbourLink> links, int i, Building a, Building b)
+        {
+            if (signed.Contains((b.Id, links[i].Pair))) return false;
+            Seam(Foot(d, a), Foot(d, b), out var at, out bool turned);
+            if (turned) return false;
+            int x = Mathf.RoundToInt(at.x), y = Mathf.FloorToInt(at.z) - 1;
+            return s.Occupancy.BuildingAt(new TilePos(x - 1, y)) == 0 && s.Occupancy.BuildingAt(new TilePos(x, y)) == 0;
         }
 
         // The building's footprint, or the ghost's for the one being placed.
