@@ -108,6 +108,7 @@ namespace AgeOfVillages.View
                 case "building": return d.buildings.Find(b => b.id == id)?.name;
                 case "kind": return r.kinds.Find(k => k.unit == id)?.text;
                 case "style": return r.board.builds.Find(b => b.id == id)?.name;
+                case "setup": return r.board.setupBuildings.ToString();
                 case "town": return r.board.townTier.ToString();
                 case "boomtown": return r.board.boomtownTier.ToString();
                 case "pointevery": return r.board.pointEvery.ToString();

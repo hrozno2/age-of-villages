@@ -18,7 +18,7 @@ namespace AgeOfVillages.View.Tests
     // core-hud-<moment>-<AOV_SHOT_TAG or "after">-<size>.png in AOV_HOUSERULES_SHOTS (or ~/.cache/age-of-villages/houserules-shots).
     public class CoreHudTest
     {
-        static readonly string[] SetupKeys = { SkirmishSetup.WeatherKey, SkirmishSetup.WeatherForKey, SkirmishSetup.RaceKey, SkirmishSetup.RivalRaceKey };
+        internal static readonly string[] SetupKeys = { SkirmishSetup.WeatherKey, SkirmishSetup.WeatherForKey, SkirmishSetup.RaceKey, SkirmishSetup.RivalRaceKey };
         readonly Dictionary<string, string> kept = new Dictionary<string, string>();
         bool inputChanged;
         InputSettings.BackgroundBehavior keptBackground;
@@ -179,9 +179,9 @@ namespace AgeOfVillages.View.Tests
         }
 
         // The build board (owner, 24 Dec: "dont open the board up yourself, just have its icon glow"): the Build button
-        // glows from the start and nothing opens by itself; a click opens the board, which fits the screen and no more of
-        // it than the town board; a pick sends its command and the glow goes off; the town wears its build. Pictures:
-        // build-board-bar, build-board-open, build-board-town-before/after (the same camera), build-board-their-town.
+        // glows once the first buildings stand and nothing opens by itself; a pick sends its command and the glow goes off;
+        // the town wears its build (the board's own pages: StylePathTest). Pictures: build-board-bar,
+        // build-board-town-before/after (the same camera), build-board-their-town.
         [UnityTest, Timeout(400000)]
         public IEnumerator TheBuildButtonGlowsAndOnlyAClickOpensTheBoard()
         {
@@ -211,7 +211,7 @@ namespace AgeOfVillages.View.Tests
                 var window = hud.Root.Q(BuildBoardHud.WindowName);
                 Assert.IsTrue(HudOverlapTest.Shown(button), "the Build button is on the bottom bar");
                 Assert.IsNotNull(hud.Root.Q("build-dock").Q(BuildBoardHud.ButtonName), "in the bottom bar");
-                Assert.IsTrue(button.ClassListContains(BuildBoardHud.ReadyClass), "it glows: the build waits");
+                foreach (var id in new[] { "homestead", "lumbercamp", "mine", "house", "house", "sheriff" }) HudOverlapTest.Put(runner.Match, id);
                 runner.DebugFastForward(300);
                 for (int f = 0; f < 10; f++) yield return null;
                 Assert.IsFalse(BuildBoardHud.Open, "the board never opens by itself");
@@ -234,28 +234,18 @@ namespace AgeOfVillages.View.Tests
                 for (int f = 0; f < 4; f++) yield return null;
                 Assert.IsTrue(BuildBoardHud.Open, "a click opens it");
                 Assert.IsTrue(HudOverlapTest.Shown(window));
-                Assert.IsFalse(HudOverlapTest.Shown(hud.Root.Q("build-board-town-" + build + "-0").Q<Label>(className: "bb-option__tag")), "no tag on what waits: the heading over it says when");
-                yield return Fits(hudDoc, window, 1366, 768);
-                yield return Fits(hudDoc, window, 1920, 1080);
-                runner.Paused = true;
-                yield return Shot(hudDoc, "build-board-open-" + Tag, 1366, 768);
-                yield return Shot(hudDoc, "build-board-open-" + Tag, 1920, 1080);
-                runner.Paused = false;
-
                 Click(hud.Root.Q<Button>("build-board-build-" + build));
+                for (int f = 0; f < 3; f++) yield return null;
+                Click(hud.Root.Q<Button>("build-board-confirm"));
                 yield return SimWait.Ticks(runner, 3);
                 for (int f = 0; f < 3; f++) yield return null;
                 Assert.AreEqual(build, BuildBoard.BuildOf(s, me), "the click sent the pick");
                 Assert.AreEqual(BoardChoice.None, BuildBoard.Open(s, d, me));
                 Assert.IsFalse(button.ClassListContains(BuildBoardHud.ReadyClass), "the glow is off");
-                Assert.IsTrue(hud.Root.Q("build-board-col-" + build).ClassListContains("bb-col--chosen"), "the chosen build is marked");
+                Assert.IsFalse(BuildBoardHud.Open, "taken, the board makes room for the town");
                 string name = BuildBoard.Rules(d).builds[build].name;
                 Assert.IsTrue(Enumerable.Range(0, EventFeed.Current.Count).Any(i => EventFeed.Current.TextOf(i).Contains(name)), "the log says the pick");
                 Assert.IsTrue(Enumerable.Range(0, EventFeed.Current.Count).Any(i => EventFeed.Current.TextOf(i).Contains("The enemy plays " + BuildBoard.Rules(d).builds[theirs].name)), "and theirs");
-                Click(button);
-                for (int f = 0; f < 3; f++) yield return null;
-                Assert.IsFalse(BuildBoardHud.Open, "the button closes it again");
-
                 // The town wears its build: every model made again in the build's look.
                 var views = Object.FindAnyObjectByType<BuildingViews>();
                 var hallB = s.Buildings.First(x => x.Owner == me && d.buildings[x.Def].id == AgeOfVillages.Sim.Placement.TownHallId);
@@ -393,25 +383,6 @@ namespace AgeOfVillages.View.Tests
             StringAssert.Contains("of its wood is left", HoverCard.Shown.AllText());
             yield return Shot(hudDoc, "core-camp-hover-" + Tag, 1366, 768);
             HoverCard.Hide();
-        }
-
-        static IEnumerator Fits(UIDocument doc, VisualElement e, int w, int h)
-        {
-            var settings = doc.panelSettings;
-            var rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32);
-            settings.targetTexture = rt;
-            for (int f = 0; f < 6; f++) yield return null;
-            var screen = e.panel.visualTree.layout;
-            var r = e.worldBound;
-            Debug.Log("build board at " + w + "x" + h + ": " + r + " in " + screen);
-            Assert.IsTrue(r.xMin >= -0.5f && r.yMin >= -0.5f && r.xMax <= screen.width + 0.5f && r.yMax <= screen.height + 0.5f, "the board " + r + " fits the screen " + screen);
-            Assert.LessOrEqual(r.yMax, e.panel.visualTree.Q("build-dock").worldBound.yMin + 1f, "over the bottom bar, not on it");
-            var col = e.Q(className: "build-board__scroll").worldBound; var perks = e.Q("build-board-perks").worldBound;
-            Assert.LessOrEqual(col.yMax, perks.yMin + 1f, "the builds stand over the perks, not under them");
-            Assert.LessOrEqual(perks.yMax, r.yMax + 1f, "the perks inside the board");
-            settings.targetTexture = null;
-            yield return null;
-            rt.Release(); Object.Destroy(rt);
         }
 
         // The small signs over buildings and the Buy and Sell under a stock, on the game's own screen (a picture taken at

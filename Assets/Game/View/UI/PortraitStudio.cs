@@ -21,7 +21,7 @@ namespace AgeOfVillages.View
         static readonly Vector3 Studio = new Vector3(-40f, -340f, -40f);
         const float Fov = 17f;
 
-        struct Job { public string Key, Hero, Race; public int Owner, Width, Height; public System.Action<Texture2D> Done; }
+        struct Job { public string Key, Hero, Race; public string[] Group; public int Owner, Width, Height; public System.Action<Texture2D> Done; }
 
         static readonly Dictionary<string, Texture2D> taken = new Dictionary<string, Texture2D>();
         static readonly List<Job> jobs = new List<Job>();
@@ -50,12 +50,55 @@ namespace AgeOfVillages.View
             if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null) return;
             string key = Key(hero, owner, race, width, height);
             if (taken.TryGetValue(key, out var t) && t != null) { done(t); return; }
-            jobs.Add(new Job { Key = key, Hero = hero, Race = race, Owner = owner, Width = width, Height = height, Done = done });
-            if (runner == null)
+            Add(new Job { Key = key, Hero = hero, Race = race, Owner = owner, Width = width, Height = height, Done = done });
+        }
+
+        /// <summary>
+        /// Asks for a picture of up to three figures side by side, whole, in this match's looks (the play style board): unit
+        /// ids of the owner's, with ! before the id the other side's, with # one of the owner's buildings.
+        /// </summary>
+        public static void AskGroup(string[] group, int owner, int width, int height, System.Action<Texture2D> done)
+        {
+            if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null) return;
+            string key = string.Join("+", group) + ":" + owner + ":" + PlaceholderModels.RaceOf(0) + ":" + PlaceholderModels.RaceOf(1) + ":" + width + "x" + height;
+            if (taken.TryGetValue(key, out var t) && t != null) { done(t); return; }
+            Add(new Job { Key = key, Hero = group[0], Group = group, Owner = owner, Width = width, Height = height, Done = done });
+        }
+
+        static void Add(Job job)
+        {
+            jobs.Add(job);
+            if (runner != null) return;
+            var go = new GameObject("Portrait studio") { hideFlags = HideFlags.HideInHierarchy };
+            runner = go.AddComponent<Runner>();
+        }
+
+        // The figures in a row, the middle one a step nearer the camera, all turned a little to the light.
+        static GameObject Together(Job job)
+        {
+            var all = new GameObject("Group");
+            float x = 0f;
+            for (int i = 0; i < job.Group.Length; i++)
             {
-                var go = new GameObject("Portrait studio") { hideFlags = HideFlags.HideInHierarchy };
-                runner = go.AddComponent<Runner>();
+                string id = job.Group[i].TrimStart('!', '#');
+                var one = job.Group[i][0] == '#' ? PlaceholderModels.Building(id, job.Owner) : PlaceholderModels.Unit(id, job.Group[i][0] == '!' ? 1 - job.Owner : job.Owner);
+                one.transform.SetParent(all.transform, false);
+                one.transform.localRotation = Quaternion.Euler(0f, job.Group[i][0] == '#' ? 148f : -32f, 0f); // a building's front looks the other way
+                foreach (Transform child in one.transform) if (child.name == "Marker") child.gameObject.SetActive(false); // the side's ring on the ground
+                var size = Bounds(one).size;
+                x += size.x * 0.38f; // they stand close, a shoulder before the next
+                one.transform.localPosition = new Vector3(x, 0f, i == 1 ? size.z * 0.5f : 0f);
+                x += size.x * 0.38f;
             }
+            return all;
+        }
+
+        static Bounds Bounds(GameObject g)
+        {
+            var parts = g.GetComponentsInChildren<MeshRenderer>();
+            var b = parts[0].bounds;
+            foreach (var r in parts) b.Encapsulate(r.bounds);
+            return b;
         }
 
         /// <summary>A portrait already taken, or null.</summary>
@@ -125,15 +168,16 @@ namespace AgeOfVillages.View
             {
                 FigureStyle.LevelOverride = GraphicsQuality.Level.High;
                 if (swap) PlaceholderModels.SetRaces(new[] { job.Race, job.Race });
-                figure = PlaceholderModels.Unit(job.Hero, Mathf.Clamp(job.Owner, 0, 1));
+                figure = job.Group != null ? Together(job) : PlaceholderModels.Unit(job.Hero, Mathf.Clamp(job.Owner, 0, 1));
                 if (swap) PlaceholderModels.SetRaces(before[0] == "" && before[1] == "" ? null : before);
                 swap = false;
 
                 stage = new GameObject("Portrait stage");
                 stage.transform.position = Studio;
                 figure.transform.SetParent(stage.transform, false);
-                figure.transform.localRotation = Quaternion.Euler(0f, -24f, 0f); // three quarters, facing the light
-                float tall = figure.GetComponent<ModelParts>().Height;
+                if (job.Group == null) figure.transform.localRotation = Quaternion.Euler(0f, -24f, 0f); // three quarters, facing the light
+                var whole = Bounds(figure);
+                float tall = job.Group != null ? whole.size.magnitude : figure.GetComponent<ModelParts>().Height;
                 Framing(job.Hero, out float eyes, out float span);
                 // A wide plate holds the chest too, the eyes higher in it (its title runs across the foot).
                 bool wide = job.Width > job.Height;
@@ -143,6 +187,11 @@ namespace AgeOfVillages.View
                 // The camera a little above the eyes, looking just down; the lens long, so the face is not drawn out.
                 var look = Studio + Vector3.up * (tall * eyes - tall * span * (wide ? 0.13f : 0.08f));
                 float away = tall * span * 0.5f / Mathf.Tan(Fov * 0.5f * Mathf.Deg2Rad);
+                if (job.Group != null)
+                {
+                    look = whole.center;
+                    away = whole.extents.z * 0.5f + 1.04f * Mathf.Max(whole.extents.y, whole.extents.x * job.Height / job.Width) / Mathf.Tan(Fov * 0.5f * Mathf.Deg2Rad);
+                }
                 var camGo = new GameObject("Portrait camera");
                 camGo.transform.SetParent(stage.transform, false);
                 var dir = Quaternion.Euler(-6f, 0f, 0f) * Vector3.forward;
