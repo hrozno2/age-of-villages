@@ -262,7 +262,8 @@ namespace AgeOfVillages.View.Tests
                 for (int f = 0; f < 120 && !button.ClassListContains(BuildBoardHud.BrightClass); f++) yield return null;
                 yield return Shot(hudDoc, "build-board-bar-" + Tag, 1366, 768);
 
-                // The enemy's bot picks at once; ours is another, so the two towns differ.
+                // The enemy's bot picks after two minutes; ours is another, so the two towns differ.
+                runner.DebugFastForward(Mathf.Max(0, d.houseRules.stream.pace.botStyleTicks - s.Tick));
                 for (int i = 0; i < 50 && BuildBoard.BuildOf(s, them) < 0; i++) yield return SimWait.Ticks(runner, 5);
                 int theirs = BuildBoard.BuildOf(s, them);
                 Assert.GreaterOrEqual(theirs, 0, "the bot picked its build");
@@ -377,7 +378,7 @@ namespace AgeOfVillages.View.Tests
             yield return null; yield return null; yield return null;
             Assert.IsTrue(HudOverlapTest.Shown(root.Q("info-workers-panel")), "the workers row shows");
             foreach (var name in new[] { "workers-minus", "workers-plus", "workers-fill", "workers-empty", "workers-auto" })
-                Assert.IsFalse(HudOverlapTest.Shown(root.Q(name)), name + " is gone");
+                Assert.IsNull(root.Q(name), name + " is gone");
             var priority = root.Q<Button>("workers-priority");
             Assert.IsTrue(HudOverlapTest.Shown(priority), "the Priority toggle shows");
             Assert.IsFalse(b.Priority);
@@ -480,6 +481,7 @@ namespace AgeOfVillages.View.Tests
             var p = s.Players[me];
             int marketDef = DefIndex.Building(d, MarketSystem.MarketId);
             p.Wood = p.Gold = 2000 * 1000; // direct test write: the town can pay
+            BuildBoard.OpenNow(s, d, me, MarketSystem.MarketId);
             Building market = null;
             yield return BuySectionTest.Build(runner, MarketSystem.MarketId, b => market = b, b => b.Complete && b.Workers > 0);
             Object.FindAnyObjectByType<PlacementController>().Select(market.Id);
@@ -618,7 +620,7 @@ namespace AgeOfVillages.View.Tests
             Assert.LessOrEqual(root.Q("event-feed").layout.height, 105f, "one row of at most four lines and its buttons");
             Assert.LessOrEqual(feed.width, map.width + 8f, "no wider than the minimap");
             Assert.LessOrEqual(feed.xMax, map.xMax + 1f, "and over it");
-            var bar = root.Q("build-buttons"); var shownButtons = bar.Children().Where(b => HudOverlapTest.Shown(b)).ToList();
+            var bar = root.Q("build-buttons"); var shownButtons = bar.Children().Where(b => b.name != "build-more" && HudOverlapTest.Shown(b)).ToList();
             foreach (var b in shownButtons) Assert.LessOrEqual(b.worldBound.width, 118f, b.name + " is not stretched to fill the row");
             Assert.LessOrEqual(shownButtons.Last().worldBound.xMax, bar.worldBound.xMax + 1f, "and a full tab still fits");
             var t0 = root.Q("roster-tile-0").worldBound; var t1 = root.Q("roster-tile-1").worldBound;

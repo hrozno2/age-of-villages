@@ -198,6 +198,7 @@ namespace AgeOfVillages.View.Tests
         public IEnumerator TheTownIsDefendedByOneButton()
         {
             yield return Begin();
+            s.Tick += StreamPace.TicksToOpen(s, d); // no soldier leaves before the gates open
             var hall = Defence.HallCentre(s, d, me);
             int rider = DefIndex.Unit(d, "rider");
             StreamControls.AllTo(runner, 0);
@@ -277,7 +278,7 @@ namespace AgeOfVillages.View.Tests
 
             var rules = BuildBoard.Rules(d);
             foreach (var b in rules.builds) Assert.IsNotEmpty(rules.answers.Find(a => a.id == b.id)?.text ?? "", b.id + ": what helps against it");
-            foreach (var id in new[] { "stable", "range", "sheriff", "watchtower" }) Assert.IsTrue(AgeOfVillages.Sim.Stream.Offered(s, d, DefIndex.Building(d, id), me), id + " is what the answers name");
+            foreach (var id in new[] { "stable", "range", "sheriff", "watchtower" }) Assert.IsTrue(BuildBoard.Chosen(s, d, me, id), id + " is what the answers name");
 
             var hall = s.Buildings.First(b => b.Owner == them && d.buildings[b.Def].id == Placement.TownHallId);
             hall.Hp = TownTech.MaxHp(s, d, hall) / 2 - 1;
