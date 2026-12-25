@@ -11,15 +11,16 @@ namespace AgeOfVillages.View
 
     /// <summary>
     /// The HUD's modes (v2): builder panels collapsed (`), the Hero Shop open (G, or selecting the shop), the
-    /// scoreboard held (Tab) and what the selection slot shows. Each mode is a class on #hud ("hud--collapsed",
-    /// "hud--shop", "hud--scoreboard", "hud--building") that HudLayout.uss turns into which regions show, so no part
-    /// moves another part's elements. Match screen redesign: a hero's full card (a click on its face) and
+    /// scoreboard held (Tab) and what the selection slot shows. Each mode is a class ("hud--shop", "hud--scoreboard",
+    /// "hud--town") on the regions HudLayout.uss shows, hides or moves by it, so no part moves another part's
+    /// elements; only the rare "hud--collapsed" is on #hud itself (see <see cref="Mark"/>), and a selected building has
+    /// no class (see ShowBuilding). Match screen redesign: a hero's full card (a click on its face) and
     /// the town drawer are modes too ("hud--hero", "hud--town"); <see cref="MatchScreen"/> keeps one panel
     /// open at a time. Owned and updated by <see cref="HudController"/>.
     /// </summary>
     public sealed class HudState
     {
-        VisualElement hud;
+        VisualElement hud, bar, slot, dock, board, card; // the last five: what a selected building moves
         bool collapsed, shop, scoreboard, hero, town;
         HudSelection selection;
         bool applied;
@@ -45,6 +46,8 @@ namespace AgeOfVillages.View
         public void Bind(VisualElement root)
         {
             hud = root.Q("hud") ?? root;
+            bar = hud.Q("build-bar"); slot = hud.Q("building-slot"); dock = hud.Q("build-dock");
+            board = hud.Q("army-column"); card = hud.Q("selection-slot");
             applied = false;
             hero = town = false;
             var toggle = root.Q<Button>("builder-toggle");
@@ -98,14 +101,36 @@ namespace AgeOfVillages.View
         {
             if (hud == null) return;
             hud.EnableInClassList("hud--collapsed", collapsed);
-            hud.EnableInClassList("hud--shop", shop);
-            hud.EnableInClassList("hud--scoreboard", scoreboard);
-            hud.EnableInClassList("hud--building", selection == HudSelection.Building);
-            hud.EnableInClassList("hud--hero", hero);
-            hud.EnableInClassList("hud--town", town);
+            Mark(hud, "hud--shop", shop, "shop-slot");
+            Mark(hud, "hud--scoreboard", scoreboard, "scoreboard", "event-feed", "announce", "stats-board", "fight-card");
+            ShowBuilding(selection == HudSelection.Building);
+            Mark(hud, "hud--hero", hero, "selection-slot");
+            Mark(hud, "hud--town", town, "town-drawer");
             collapsedShown = collapsed;
             applied = true;
             if (Changed != null) Changed();
+        }
+
+        // A building selected: its card takes the place of the build pictures, the console grows for its buttons (the calm
+        // screen stays under 22 percent), and what stands on the console, the board and the hero's card, moves up with it.
+        // Written on the elements, not as a class: one on the console would restyle the 740 elements in it, 5 ms a click.
+        void ShowBuilding(bool on)
+        {
+            bool core = hud.ClassListContains(CoreScreen.ClassName);
+            bar.style.display = on ? DisplayStyle.None : StyleKeyword.Null;
+            slot.style.display = on ? DisplayStyle.Flex : StyleKeyword.Null;
+            dock.style.height = !on ? StyleKeyword.Null : core ? StyleKeyword.Auto : new StyleLength(262f);
+            board.style.bottom = on ? 266f : StyleKeyword.Null;
+            card.style.bottom = on && core ? 212f : StyleKeyword.Null;
+        }
+
+        /// <summary>
+        /// Puts a mode's class on the regions that change with it, all of them children of #hud. Never on #hud: a class
+        /// there makes each of the HUD's 3,500 elements look up its style again, a stutter of 26 ms at every opening and closing.
+        /// </summary>
+        public static void Mark(VisualElement hud, string mode, bool on, params string[] regions)
+        {
+            foreach (var e in hud.Children()) if (Array.IndexOf(regions, e.name) >= 0) e.EnableInClassList(mode, on);
         }
 
         static void ToggleShop(MatchState s, int player, PlacementController placement)

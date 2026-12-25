@@ -22,7 +22,7 @@ namespace AgeOfVillages.View
 
         MatchRunner runner;
         HudController hudc;
-        VisualElement panel, hudRoot, heroes;
+        VisualElement panel, heroes;
         Label sub, deal;
         Button sign;
         Card[] cards = new Card[0];
@@ -69,8 +69,7 @@ namespace AgeOfVillages.View
             sign = BargainsHud.Button(panel, "bargains-picker-sign", Sign);
             sign.style.alignSelf = Align.Center; sign.style.marginTop = 8; sign.style.fontSize = 15;
             sign.style.paddingLeft = sign.style.paddingRight = 24;
-            hudRoot = root.Q("hud") ?? root;
-            hudRoot.Add(panel);
+            (root.Q("hud") ?? root).Add(panel);
             cards = new Card[0]; heroButtons = new Button[0];
             boundTo = null; open = false;
         }
@@ -111,7 +110,7 @@ namespace AgeOfVillages.View
             int signed = Bargains.SignedCount(s, me);
             if (openedFor != signed) { openedFor = signed; open = true; chosen = hero = -1; }
             if (hudc == null) hudc = Object.FindAnyObjectByType<HudController>();
-            bool behind = (hudc != null && hudc.State != null && hudc.State.ShopOpen) || hudRoot.ClassListContains("hud--scoreboard") || (PathPicker.Current != null && PathPicker.Current.IsOpen);
+            bool behind = (hudc != null && hudc.State != null && (hudc.State.ShopOpen || hudc.State.ScoreboardHeld)) || (PathPicker.Current != null && PathPicker.Current.IsOpen);
             bool showing = open && !behind;
             if (showing && panel.ClassListContains("hidden")) HudSkin.Enter(panel);
             panel.EnableInClassList("hidden", !showing);

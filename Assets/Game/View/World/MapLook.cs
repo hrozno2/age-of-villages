@@ -55,6 +55,8 @@ namespace AgeOfVillages.View
         // ---- Map looks round (appended): each map's own flora, far scenery and ground detail ----
         /// <summary>Which country this is: picks the tree species, the wild props, the set pieces and the landmarks.</summary>
         public MapBiome Biome = MapBiome.Badlands;
+        /// <summary>Dry open country: the only place for tumbleweeds, lizards and dust devils.</summary>
+        public bool Desert { get { return Biome is MapBiome.Badlands or MapBiome.Trail or MapBiome.Mission or MapBiome.Canyon or MapBiome.Salt or MapBiome.Mesa; } }
         /// <summary>The rock of the far scenery (edge buttes, the mesa ring, the mountains): a swatch remap, null for the
         /// desert's own red rock. See <see cref="Remap"/>.</summary>
         public Swatch[] Scenery;

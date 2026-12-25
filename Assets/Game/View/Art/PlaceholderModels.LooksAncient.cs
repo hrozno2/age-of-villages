@@ -98,14 +98,15 @@ namespace AgeOfVillages.View
             if (!at.Big) { HangLamp(at.Back(0.14f), 1.1f); return; }
             // A white arch over the street with a great lamp in it, a lamp on a crook at each back corner.
             var foot = DoorStep(at);
-            float half = at.Kind == LookKind.Hall ? 0.85f : 0.62f, high = half + 0.72f;
+            bool wide = at.Hz > 1.2f; // on three tiles by three: the halls and the monastery
+            float half = wide ? 0.85f : 0.62f, high = half + 0.72f;
             StreetArch(foot, half, high, 0.11f, Swatch.Snow);
             Lamp(foot + Vector3.up * (high - 0.33f), 0.12f);
             Gem(foot + Vector3.up * high, 0.3f, Swatch.GoldFleck);
             HangLamp(at.Back(0.14f), 1.7f);
             HangLamp(at.Back(0.14f, -1f), 1.7f);
             // A round dome on the ridge, a lamp for its point.
-            float r = at.Kind == LookKind.Hall ? 0.46f : 0.27f;
+            float r = wide ? 0.46f : 0.27f;
             body.Cylinder(top + Vector3.down * 0.05f, r, r, r * 0.7f, 10, Swatch.Snow, Swatch.GoldFleck);
             body.Blob(top + Vector3.up * r * 0.6f, new Vector3(r * 1.1f, r * 1.05f, r * 1.1f), 10, 6, Swatch.Lapis);
             Lamp(top + Vector3.up * r * 1.6f, r * 0.4f);

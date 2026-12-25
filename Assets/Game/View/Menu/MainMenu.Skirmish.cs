@@ -19,7 +19,6 @@ namespace AgeOfVillages.View
         Difficulty difficulty = Difficulty.Regular;
 
         readonly Dictionary<MapLayout, Texture2D> previews = new Dictionary<MapLayout, Texture2D>();
-        Texture2D bigPreview;
         VisualElement skirmish, seedBox, mapInfo, logoBox, bannerPreview, rivalBox, diffBox, colMap, colRival, colRace, colFlags, raceBox, rivalRaceBox, stepStrip, weatherBox, fogBox, summaryBox;
         TextField bannerField;
         bool fogOfWar = true;
@@ -101,6 +100,7 @@ namespace AgeOfVillages.View
             PlayerPrefs.SetString(SkirmishSetup.RaceKey, playerRace ?? "");
             PlayerPrefs.SetString(SkirmishSetup.RivalRaceKey, rivalRace ?? "");
             PlayerPrefs.SetInt(SkirmishSetup.FogOfWarKey, fogOfWar ? 1 : 0);
+            TellLan();
         }
 
         /// <summary>The maps the setup offers (defs.json maps.offered: the strongest; the rest are saved for later).</summary>
@@ -156,15 +156,14 @@ namespace AgeOfVillages.View
         /// <summary>The setup's main button: on to the next step, and on the last one the match starts.</summary>
         public void NextStep()
         {
-            if (Step == 0) { MenuSounds.Press(); ShowPeople(); }
-            else if (Step == 1) { MenuSounds.Press(); ShowTeam(); }
+            if (Step == 0) ShowPeople();
+            else if (Step == 1) ShowTeam();
             else StartMatch();
         }
 
         /// <summary>One step back; from the first step, back to the title.</summary>
         public void PrevStep()
         {
-            MenuSounds.Back();
             if (Step == 2) ShowPeople(); else if (Step == 1) ShowMaps(); else ShowTitle();
         }
 
@@ -204,7 +203,7 @@ namespace AgeOfVillages.View
                 MenuUi.Text((i + 1).ToString(), "fe-step__n", st);
                 MenuUi.Text(StepNames[i], "fe-step__name", st);
             }
-            prevButton = FrontendUi.Button("map-back", "Back", PrevStep, false, null, true);
+            prevButton = FrontendUi.Button("map-back", "Back", PrevStep, false);
             head.Add(prevButton);
 
             // The picks so far, in sight on every step.
@@ -241,13 +240,7 @@ namespace AgeOfVillages.View
 
             // Step 3, the flag: the outfit's own name and logo (look only: no effect on play); the rival and how hard it plays beside.
             colFlags = Column(body, "Your flag", "fe-col--flags");
-            MenuUi.Text("Your outfit's name", "fe-key-label", colFlags);
-            bannerField = new TextField { name = "banner-name", value = bannerName, isDelayed = false, maxLength = Banners.MaxName };
-            bannerField.AddToClassList("fe-lan__field");
-            bannerField.AddToClassList("sk-banner__field");
-            // Only letters and single spaces stay, typed or pasted; left empty, the default name shows.
-            bannerField.RegisterValueChangedCallback(e => PickBannerName(e.newValue));
-            colFlags.Add(bannerField);
+            BannerField(colFlags);
             MenuUi.Text("Its logo", "fe-key-label sk-banner__key", colFlags);
             logoBox = MenuUi.Box("sk-flags sk-logos", colFlags, "logo-row");
             bannerPreview = MenuUi.Box("sk-deed sk-banner", colFlags, "banner-preview");
@@ -279,7 +272,7 @@ namespace AgeOfVillages.View
             die.Add(new DieIcon());
             MenuUi.Text("Roll", "fe-die__text", die);
             seedBox.Add(die);
-            foot.Add(AudiologStrip.Slot(quiet: true)); // two buttons called "Next" side by side confused new players
+            MenuUi.Box("menu-grow", foot).pickingMode = PickingMode.Ignore;
             foot.Add(MenuTip.On(FrontendUi.Button("lan-host", "Host on LAN", HostLan, false, "fe-lanhost"), "Host on LAN", "Opens this match to up to three others on your network. They join from the title screen."));
             nextButton = FrontendUi.Button("team-continue", "Next", NextStep, true, "fe-start");
             foot.Add(nextButton);
@@ -290,6 +283,18 @@ namespace AgeOfVillages.View
             RefreshMap();
             RefreshFlags();
             FrontendArt.Skin(card);
+        }
+
+        // The outfit's name, here and in a LAN lobby.
+        void BannerField(VisualElement parent)
+        {
+            MenuUi.Text("Your outfit's name", "fe-key-label", parent);
+            bannerField = new TextField { name = "banner-name", value = bannerName, isDelayed = false, maxLength = Banners.MaxName };
+            bannerField.AddToClassList("fe-lan__field");
+            bannerField.AddToClassList("sk-banner__field");
+            // Only letters and single spaces stay, typed or pasted; left empty, the default name shows.
+            bannerField.RegisterValueChangedCallback(e => PickBannerName(e.newValue));
+            parent.Add(bannerField);
         }
 
         Label SummaryCell(string key, string name)
@@ -345,7 +350,6 @@ namespace AgeOfVillages.View
             weather = MapCatalog.Weather(defs, layout); // every map has its own weather; it is not picked
             if (skirmish == null || skirmish.panel == null) return;
             RefreshWeather();
-            RefreshFog(); // whether the map can hold big fights
             RefreshMap();
         }
 
@@ -399,6 +403,8 @@ namespace AgeOfVillages.View
 
         Texture2D Preview(MapLayout l)
         {
+            var saved = MapPicture.Saved(l);
+            if (saved != null) return saved;
             if (previews.TryGetValue(l, out var t) && t != null) return t;
             try { t = MapPreview.Make(l, seed, 160); }
             catch (Exception e) { Debug.LogWarning("No preview for " + l + ": " + e.Message); t = null; }
@@ -410,8 +416,6 @@ namespace AgeOfVillages.View
         {
             foreach (var t in previews.Values) if (t != null) Destroy(t);
             previews.Clear();
-            if (bigPreview != null) Destroy(bigPreview);
-            bigPreview = null;
         }
 
         // ---------------- The ground ----------------
@@ -425,14 +429,11 @@ namespace AgeOfVillages.View
             }
             nav.Keep();
             mapInfo.Clear();
-            if (bigPreview != null) Destroy(bigPreview);
-            bigPreview = null;
-            try { bigPreview = MapPreview.Make(layout, seed, 300); } catch (Exception e) { Debug.LogWarning(e.Message); }
             var frame = MenuUi.Box("fe-map-big sk-map__frame", mapInfo, "map-preview");
             frame.pickingMode = PickingMode.Ignore;
             var pic = MenuUi.Box("fe-map-big__pic", frame);
             pic.pickingMode = PickingMode.Ignore;
-            if (bigPreview != null) pic.style.backgroundImage = new StyleBackground(bigPreview);
+            MapPicture.Show(pic, layout, seed);
             var blurb = text.Map(layout);
             var brief = fe.Map(layout, text);
             var words = MenuUi.Box("sk-map__words", mapInfo);
@@ -593,14 +594,20 @@ namespace AgeOfVillages.View
                 {
                     var race = r;
                     raceBox.Add(RacePoster(race));
-                    var chip = FrontendUi.Card("rival-race-" + race.id, "fe-rival", () => PickRivalRace(race.id));
-                    chip.EnableInClassList("fe-rival--on", race.id == rivalRace);
-                    chip.Add(PeoplePortraits.Face(race.id));
-                    MenuUi.Text(race.name, "fe-rival__name", chip);
-                    rivalRaceBox.Add(chip);
+                    rivalRaceBox.Add(PeopleChip("rival-race-" + race.id, race, race.id == rivalRace, () => PickRivalRace(race.id)));
                 }
             FrontendArt.Skin(raceBox);
             UpdateSummary();
+        }
+
+        // A people to pick, small: a face and the name.
+        static VisualElement PeopleChip(string name, RaceDef race, bool on, Action pick)
+        {
+            var chip = FrontendUi.Card(name, "fe-rival", pick);
+            chip.EnableInClassList("fe-rival--on", on);
+            chip.Add(PeoplePortraits.Face(race.id));
+            MenuUi.Text(race.name, "fe-rival__name", chip);
+            return chip;
         }
 
         // A people's card: a plate with one of their heroes photographed against their homeland and their name as its

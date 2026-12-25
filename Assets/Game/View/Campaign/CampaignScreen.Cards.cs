@@ -38,7 +38,6 @@ namespace AgeOfVillages.View
                 default: CloseCard(); return;
             }
             FrontendArt.Skin(card);
-            LogFor(which);
         }
 
         /// <summary>Closes the card over the map (the cards that must be answered open again at once).</summary>
@@ -52,7 +51,6 @@ namespace AgeOfVillages.View
 
         void CloseByButton()
         {
-            MenuSounds.Back();
             CloseCard();
             StoryNotes();
         }
@@ -226,10 +224,10 @@ namespace AgeOfVillages.View
                         "fe-sub", card, "campaign-end-unity");
                 }
                 MenuUi.Text("Relics carried home: " + game.Treasures(p) + " of " + defs.Treasures.Count + ".", "fe-sub", card, "campaign-end-relics");
-                if (won) MenuUi.Text("You have earned The Long Winter, the same war from the Elder Pact's side. It is still being made.", "fe-faction__bonus", card, "campaign-end-unlock");
+                if (won) MenuUi.Text("How the other three came to you, by oath, by force or not at all, made this ending. Ride out again and it can end another way.", "fe-faction__bonus", card, "campaign-end-again");
             }
             var foot = MenuUi.Box("menu-row menu-row--end", card);
-            foot.Add(FrontendUi.Button("campaign-end-ok", "Back to menu", OnBack, true, null, true));
+            foot.Add(FrontendUi.Button("campaign-end-ok", "Back to menu", OnBack, true));
             Showing = won ? View.Victory : View.Defeat;
         }
 
@@ -288,7 +286,7 @@ namespace AgeOfVillages.View
                 }
             }
             var foot = MenuUi.Box("menu-row menu-row--end", card);
-            foot.Add(FrontendUi.Button("campaign-card-close", "Close", CloseByButton, true, null, true));
+            foot.Add(FrontendUi.Button("campaign-card-close", "Close", CloseByButton, true));
         }
 
         static void Add(VisualElement row, string name, string label, Action onClick, bool enabled)
@@ -338,7 +336,7 @@ namespace AgeOfVillages.View
             Supply(card, BuyKind.FreeBuilding, "A tower raised ahead", "A " + r.BuyBuilding + " stands ready beside your hall.", fs.BuyBuilding);
             RelicsList(card);
             var foot = MenuUi.Box("menu-row menu-row--end", card);
-            foot.Add(FrontendUi.Button("campaign-card-close", "Close", CloseByButton, true, null, true));
+            foot.Add(FrontendUi.Button("campaign-card-close", "Close", CloseByButton, true));
         }
 
         void Supply(VisualElement card, BuyKind kind, string title, string what, int owned)
@@ -388,7 +386,6 @@ namespace AgeOfVillages.View
                 MenuUi.Text(words.Title, "campaign-leader__name", entry);
                 if (words.Act.Length > 0) MenuUi.Text(words.Act, "fe-sub", entry);
                 if (words.Text.Length > 0) MenuUi.Text(words.Text, "fe-body fe-body--small", entry);
-                ListenButton(entry, beat == (int)StoryBeat.Race ? defs.Factions[game.Player].Id : "story." + BeatKey(beat));
             }
             var list = game.Discoveries;
             if (list.Count == 0) MenuUi.Text("Nothing yet. The unknown lands lie south-west and far to the east.", "fe-body", scroll.contentContainer, "campaign-journal-empty");
@@ -408,7 +405,6 @@ namespace AgeOfVillages.View
                         "fe-body fe-body--small", entry, "campaign-journal-relic-" + t.Id);
                 }
                 if (game.DiscoveredBy(list[k]) == game.Player && !string.IsNullOrEmpty(d.Text)) MenuUi.Text(d.Text, "fe-body fe-body--small", entry);
-                if (game.DiscoveredBy(list[k]) == game.Player) ListenButton(entry, "find." + t.Id);
             }
             for (int k = 1; k <= max; k++)
             {
@@ -418,7 +414,7 @@ namespace AgeOfVillages.View
                 break;
             }
             var foot = MenuUi.Box("menu-row menu-row--end", card);
-            foot.Add(FrontendUi.Button("campaign-card-close", "Close", CloseByButton, true, null, true));
+            foot.Add(FrontendUi.Button("campaign-card-close", "Close", CloseByButton, true));
         }
     }
 }

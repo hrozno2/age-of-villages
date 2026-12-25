@@ -29,6 +29,8 @@ namespace AgeOfVillages.EditorTools
             if (timing) PlayerSettings.enableFrameTimingStats = true;
             string release = Environment.GetEnvironmentVariable("AOV_VERSION") ?? "", hadVersion = PlayerSettings.bundleVersion;
             if (release.Length > 0 && !View.Updates.GameVersion.TryParse(release, out _)) throw new ArgumentException("AOV_VERSION is not X.Y.Z: " + release);
+            // The players' saves lie under this name; a test run that was cut off can leave its own in ProjectSettings (TestSettings).
+            if (PlayerSettings.companyName != "DefaultCompany") throw new InvalidOperationException("the maker's name is not the game's: git checkout -- ProjectSettings");
             bool madeFolder = !Directory.Exists(Stamps);
             var failed = new List<string>();
             try
@@ -42,7 +44,13 @@ namespace AgeOfVillages.EditorTools
                     File.WriteAllText(Stamp, View.Updates.GameFolder.StampHead + release + "\n");
                     AssetDatabase.Refresh();
                 }
-                if (Wanted(only, "mac") && !Build(BuildTarget.StandaloneOSX, "mac/" + Product + ".app")) failed.Add("mac");
+                // The processors are said here, because every folder's Library remembers its own answer, and many say ARM for
+                // Windows, which no ordinary PC can start. The Mac gets one app for Apple's processors and for Intel's.
+                EditorUserBuildSettings.SetPlatformSettings("OSXUniversal", "Architecture", "x64ARM64");
+                EditorUserBuildSettings.SetPlatformSettings("Win64", "Architecture", "x64");
+                // The Mac app has the name people read in Finder and in the Dock. Program and folder keep theirs on Windows and
+                // Linux: the updater in every copy out there asks for them.
+                if (Wanted(only, "mac") && !Build(BuildTarget.StandaloneOSX, "mac/" + PlayerSettings.productName + ".app")) failed.Add("mac");
                 if (Wanted(only, "windows") && !Build(BuildTarget.StandaloneWindows64, "windows/" + Product + ".exe")) failed.Add("windows");
                 if (Wanted(only, "linux") && !Build(BuildTarget.StandaloneLinux64, "linux/" + Product + ".x86_64")) failed.Add("linux");
             }

@@ -49,7 +49,7 @@ namespace AgeOfVillages.View.Tests
 
         static void ClearSaves()
         {
-            foreach (var s in SaveSlots.All) if (File.Exists(SaveSlots.PathOf(s))) File.Delete(SaveSlots.PathOf(s));
+            foreach (var s in SaveSlots.Newest()) SaveSlots.Delete(s);
         }
 
         static IEnumerator OpenMenu()
@@ -128,7 +128,7 @@ namespace AgeOfVillages.View.Tests
             yield return MatchScene.Load();
             yield return SimWait.SceneStarted();
             var runner = Object.FindAnyObjectByType<MatchRunner>();
-            runner.DebugFastForward(200);
+            runner.DebugFastForward(MatchRunner.AutosaveFrom);
             yield return SimWait.Ticks(runner, 2);
             runner.Paused = true;
             int tick = runner.Match.State.Tick;
@@ -176,8 +176,7 @@ namespace AgeOfVillages.View.Tests
             yield return MatchScene.Load();
             yield return SimWait.SceneStarted();
             Assert.IsFalse(Object.FindAnyObjectByType<RtsCamera>().EdgePan, "edge scroll stays off in the match");
-            var audio = Object.FindAnyObjectByType<MatchAudio>();
-            Assert.AreEqual(0.3f, audio.Master, 1e-4f, "the match plays at the stored volume");
+            Assert.AreEqual(0.3f, AudioListener.volume, 1e-4f, "the match plays at the stored volume");
 
             // The pause menu has the same settings.
             var screen = Object.FindAnyObjectByType<EndScreen>();

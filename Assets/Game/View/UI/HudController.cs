@@ -229,7 +229,6 @@ namespace AgeOfVillages.View
                 new TownPlanPanel(), // loop-town: the Town plan checklist
                 new SupplyMoment(), // loop-shop round: the batch hand-out banner, flash and glow
                 new PathPicker(), // hero paths round: the three-card pick
-                new ObjectiveHud(), new FightCard(), // objectives lane: the fight's line and map markers; ride for it or hold the lanes
                 new SiegeHud(), // the final battle: the five towns and the city's ward
                 new WeatherHud(), // weather round: the weather's line, in a match that has weather
                 new RuckusHud(), // the core game: the Orcs' meter, and each people's one tip (before the next steps, so it gets its turn)
@@ -239,6 +238,7 @@ namespace AgeOfVillages.View
                 new BuildBoardHud(), // the core game: the build board and its glowing button (owner, 24 Dec)
                 new DeepRacesHud(), // the core game: the Glacians' gallery, the Hag Covens' bargains
                 new PriorityMarks(), // the core game: a star over the buildings marked Priority (owner, 24 Dec)
+                new SoundSign(), // M, - and =: the sound is off, or the new volume
                 new HouseRulesHud(), // house rules: their row, the marks and sacks in the world; hidden without any
                 new FrontierHud(), // content wave: the Night Freight, the Wheel and the Bucket Brigade
                 new PeoplesHud(), // peoples round: the Ruckus meter or the Supply Line's count and freight
@@ -299,7 +299,7 @@ namespace AgeOfVillages.View
             if (noFood) starving.EnableInClassList("flash-on", (int)(ViewClock.Time * 2.5f) % 2 == 0);
         }
 
-        // "feeds N": the people the town's food buildings feed as staffed now. Growth needs only food in stock, so the
+        // The people the town's food buildings feed as staffed now. Growth needs only food in stock, so the
         // town grows until the farms just feed it and the stock hovers at 0, too little to pay any wave; red marks
         // housing that allows more people than that. Hidden when people eat nothing.
         void ShowFeeds(Match m, PlayerState p)
@@ -311,7 +311,7 @@ namespace AgeOfVillages.View
             bool bad = feeds >= 0 && p.PopulationCap > feeds;
             if (feeds == shownFeeds && bad == shownFeedsBad) return;
             feedsValue.EnableInClassList("hidden", feeds < 0);
-            if (feeds >= 0) feedsValue.text = "feeds " + feeds;
+            if (feeds >= 0) feedsValue.text = feeds.ToString();
             feedsValue.EnableInClassList("bad", bad);
             shownFeeds = feeds; shownFeedsBad = bad;
         }

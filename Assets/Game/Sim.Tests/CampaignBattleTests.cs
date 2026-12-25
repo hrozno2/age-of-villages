@@ -48,7 +48,6 @@ namespace AgeOfVillages.Sim.Tests
                 Assert.IsFalse(seen.ContainsKey(same), id + " is the same battle as " + (seen.ContainsKey(same) ? seen[same] : ""));
                 seen[same] = id;
                 foreach (var tr in def.Troops) Assert.IsTrue(defs.units.Exists(u => u.id == tr.Unit), id + " sends " + tr.Unit);
-                Assert.AreNotEqual(MissionGoal.Rounds, def.Goal, id + ": the core game has no map objectives");
                 var m = new Match(b.ToMatchSetup(), TestWorld.LoadDefs());
                 Assert.IsTrue(Stream.On(m.State), id + " plays the core game");
                 if (def.Goal == MissionGoal.Towers) Assert.LessOrEqual(def.Count, m.State.Mission.StartTowers[1], id + " asks for more towers than the map has");
@@ -70,6 +69,7 @@ namespace AgeOfVillages.Sim.Tests
             Assert.IsNull(BattleMission.Parse(null));
             Assert.Throws<System.FormatException>(() => BattleMission.Parse("goal:dance"));
             Assert.Throws<System.FormatException>(() => BattleMission.Parse("goal:hold;side:0"));
+            Assert.AreEqual(MissionGoal.Hall, BattleMission.Parse("goal:rounds;side:0;count:2;limit:16000;race:1").Goal, "a battle saved with the old game's goal still opens");
         }
 
         [Test] public void EnoughTowersWinAndTooLittleTimeLoses()
@@ -192,7 +192,7 @@ namespace AgeOfVillages.Sim.Tests
             var d = Defs();
             int t08 = d.Territory("t08"), t32 = d.Territory("t32");
             BattleSetup Make(string dif, int t) { var g = CampaignGame.New(d, 3, "compact", dif); return g.MakeBattle(g.Player, t, 7, -1, -1); }
-            Assert.AreEqual("newplayer", Make("easy", t08).BotLevel);
+            Assert.AreEqual("easy", Make("easy", t08).BotLevel);
             Assert.AreEqual("easy", Make("easy", t32).BotLevel);
             Assert.AreEqual("hard", Make("hard", t32).BotLevel);
             Assert.Greater(Make("easy", t08).Mission.Limit, Make("normal", t08).Mission.Limit);

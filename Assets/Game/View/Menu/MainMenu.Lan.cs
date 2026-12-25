@@ -5,42 +5,106 @@ using UnityEngine.UIElements;
 
 namespace AgeOfVillages.View
 {
-    // LAN round: the menu's part of a LAN game. "Host on LAN" on the skirmish screen takes the map, seed, flags, races,
-    // the map's weather and difficulty picked there and opens the lobby; "Join a LAN game" on the title asks for the host's
-    // address. In the lobby each person picks a town; the host starts the match for everyone (see LanGame).
+    // LAN round: the menu's part of a LAN game. "Host on LAN" on the skirmish screen takes the map with its own weather, the
+    // fog, the rival and the difficulty picked there and opens the lobby; "Join a LAN game" on the title lists the games on
+    // the network and takes a typed address too. In the lobby each person picks a town, and whoever is first on it its people
+    // and its flag; the host starts the match for everyone (see LanGame).
     public sealed partial class MainMenu
     {
         public const string LanNameKey = "lan.name", LanAddressKey = "lan.address";
-        TextField lanName, lanAddress;
-        bool lanHooked;
+        TextField lanAddress;
+        string gamesShown;
 
-        static readonly string[] TownNames = { "Red town", "Blue town" };
-
-        void HookLan()
-        {
-            if (lanHooked) return;
-            lanHooked = true;
-            LanGame.Changed += LanChanged;
-        }
-
-        void UnhookLan()
-        {
-            if (!lanHooked) return;
-            lanHooked = false;
-            LanGame.Changed -= LanChanged;
-        }
+        // As the camera shows them on every map for two: the first town at the bottom left, the second at the top right.
+        static readonly string[] TownNames = { "South town", "North town" };
 
         void LanChanged()
         {
-            if (this == null || center == null) return;
             if (Showing != Screen.Lan) return;
-            if (LanGame.State == LanGame.Phase.Lobby) ShowLanLobby();
-            else if (LanGame.State == LanGame.Phase.None) ShowLanJoin();
+            if (LanGame.State == LanGame.Phase.Lobby) { if (center.Q("lan-towns") != null) RefreshLobby(); else ShowLanLobby(); }
+            else if (LanGame.State == LanGame.Phase.None) { if (center.Q("lan-games") != null) LanStatus(LanGame.Status); else ShowLanJoin(); }
         }
 
         static string LanName() { return PlayerPrefs.GetString(LanNameKey, "Player"); }
 
-        /// <summary>Skirmish screen: host a LAN game on the map, seed, flags, races, the map's weather and difficulty picked there.</summary>
+        // What this person rides with goes to the host; outside a lobby there is nobody to tell.
+        void TellLan() { LanGame.SetMine(playerRace, BannerLogo + ":" + BannerName, LanName()); }
+
+        void LanStatus(string text) { center.Q<Label>("lan-status").text = text ?? ""; }
+
+        void LeaveLan()
+        {
+            LanGame.Clear();
+            ShowTitle();
+        }
+
+        // Their name, on the join page and in the lobby alike.
+        void NameField(VisualElement parent)
+        {
+            MenuUi.Text("Your name", "fe-lan__label", parent);
+            var field = new TextField { name = "lan-name", value = LanName(), maxLength = 16 };
+            field.AddToClassList("fe-lan__field");
+            field.RegisterValueChangedCallback(e => { PlayerPrefs.SetString(LanNameKey, e.newValue); TellLan(); });
+            parent.Add(field);
+        }
+
+        // ---------------- Joining ----------------
+
+        /// <summary>Title screen: the games on this network, each joined with a click, or the host's address to type.</summary>
+        public void ShowLanJoin()
+        {
+            Showing = Screen.Lan;
+            var card = OpenCenter("fe-sheet fe-lan", "lan-card");
+            FrontendArt.Trim(card);
+            Head(card, "Join a LAN game", "One of you opens a game: Skirmish, then Host on LAN. It shows up here by itself.");
+            NameField(card);
+            MenuUi.Text("Games on your network", "fe-lan__label", card);
+            MenuUi.Box("fe-lan__games", card, "lan-games");
+            MenuUi.Text("Not in the list? Type the address the host's screen shows", "fe-lan__label", card);
+            lanAddress = new TextField { name = "lan-address", value = PlayerPrefs.GetString(LanAddressKey, ""), maxLength = 64 };
+            lanAddress.AddToClassList("fe-lan__field");
+            card.Add(lanAddress);
+            MenuUi.Text(LanGame.Status ?? "", "menu-hint fe-lan__status", card, "lan-status");
+            var foot = MenuUi.Box("menu-row menu-row--end", card);
+            foot.Add(FrontendUi.Button("lan-back", "Back", LeaveLan, false));
+            foot.Add(FrontendUi.Button("lan-join", "Join", JoinLan, true));
+            FrontendArt.Skin(card);
+            gamesShown = null;
+            ShowGames();
+            card.schedule.Execute(ShowGames).Every(500);
+        }
+
+        // The games heard of in the last moments, each a button that joins it; none: what to do about it.
+        void ShowGames()
+        {
+            var games = LanGame.Look();
+            var lines = games.ConvertAll(g => g.Host + "'s game: " + TitleOf(g.Map) + ", " + (g.People == 0 ? "the match is on" : g.People == 1 ? "1 person" : g.People + " people"));
+            string all = string.Join("\n", lines);
+            var list = center.Q("lan-games");
+            if (list == null || all == gamesShown) return;
+            gamesShown = all;
+            nav.Keep();
+            list.Clear();
+            for (int i = 0; i < games.Count; i++)
+            {
+                var game = games[i];
+                list.Add(FrontendUi.Button("lan-game-" + i, lines[i], () => LanGame.Join(game.Address, LanName()), false, "fe-slot"));
+            }
+            if (games.Count == 0) MenuUi.Text("None found yet. Be on the same Wi-Fi, and when a computer asks, allow the game on the network (Windows: the firewall, Mac: the local network).", "fe-body", list, "lan-nothing");
+        }
+
+        /// <summary>Joins the host at the typed address.</summary>
+        public void JoinLan()
+        {
+            string address = lanAddress.value.Trim();
+            PlayerPrefs.SetString(LanAddressKey, address);
+            if (address.Length == 0) LanStatus("Pick a game from the list, or type the host's address.");
+            else LanGame.Join(address, LanName());
+        }
+
+        // ---------------- The lobby ----------------
+
+        /// <summary>Skirmish screen: host a LAN game on the map, seed, people, flags, fog and difficulty picked there.</summary>
         public void HostLan()
         {
             ShowSeed();
@@ -63,128 +127,98 @@ namespace AgeOfVillages.View
                 // so every machine plays the same weather.
                 Weather = MapCatalog.Weather(defs, layout), BotLevel = MatchWiring.BotLevel() ?? "",
                 FogOff = !fogOfWar,
-                // Look only: the host's outfit flies over the red town, the rival's over the blue.
                 Banners = new[] { BannerLogo + ":" + BannerName, RivalLogo + ":" + RivalBanner },
             };
             SkirmishSetup.Last = keep;
-            HookLan();
             LanGame.Host(LanName(), setup);
-            Showing = Screen.Lan;
             if (LanGame.State == LanGame.Phase.Lobby) ShowLanLobby(); else ShowLanJoin();
         }
 
         static string At(string[] two, int i) { return two != null && i < two.Length && two[i] != null ? two[i] : ""; }
 
-        /// <summary>Title screen: type a name and the host's address.</summary>
-        public void ShowLanJoin()
-        {
-            HookLan();
-            Showing = Screen.Lan;
-            var card = OpenCenter("fe-sheet fe-lan", "lan-card");
-            FrontendArt.Trim(card);
-            Head(card, "Join a LAN game", "One of you hosts from the Skirmish screen; the rest join here.");
-            var form = MenuUi.Box("fe-lan__form", card);
-            MenuUi.Text("Your name", "fe-lan__label", form);
-            lanName = new TextField { name = "lan-name", value = LanName(), maxLength = 16 };
-            lanName.AddToClassList("fe-lan__field");
-            form.Add(lanName);
-            MenuUi.Text("The host's address, as their screen shows it", "fe-lan__label", form);
-            lanAddress = new TextField { name = "lan-address", value = PlayerPrefs.GetString(LanAddressKey, ""), maxLength = 64 };
-            lanAddress.AddToClassList("fe-lan__field");
-            form.Add(lanAddress);
-            MenuUi.Text(LanGame.Status ?? "", "menu-hint fe-lan__status", card, "lan-status");
-            var foot = MenuUi.Box("menu-row menu-row--end", card);
-            foot.Add(FrontendUi.Button("lan-back", "Back", () => { MenuSounds.Back(); LeaveLan(); }, false, null, true));
-            foot.Add(FrontendUi.Button("lan-join", "Join", JoinLan, true));
-            FrontendArt.Skin(card);
-        }
-
-        public void JoinLan()
-        {
-            string name = lanName != null ? lanName.value : LanName();
-            string address = lanAddress != null ? lanAddress.value.Trim() : "";
-            PlayerPrefs.SetString(LanNameKey, name);
-            PlayerPrefs.SetString(LanAddressKey, address);
-            if (address.Length == 0) { SetLanStatus("Type the host's address first."); return; }
-            LanGame.Join(address, name);
-            if (LanGame.State == LanGame.Phase.Lobby) ShowLanLobby();
-            else ShowLanJoin();
-        }
-
-        void SetLanStatus(string text)
-        {
-            var l = center.Q<Label>("lan-status");
-            if (l != null) l.text = text ?? "";
-        }
-
+        /// <summary>The two towns with their people, flags and riders; this person's name and picks; for the host, the start.</summary>
         public void ShowLanLobby()
         {
             Showing = Screen.Lan;
-            var card = OpenCenter("fe-sheet fe-lan", "lan-card");
+            var card = OpenCenter("fe-sheet fe-lan fe-lan--lobby", "lan-card");
             FrontendArt.Trim(card);
-            bool host = LanGame.IsHost;
-            var setup = LanGame.Setup;
-            string sub;
-            if (host)
-            {
-                var at = LanLink.LocalAddresses();
-                sub = at.Count > 0 ? "The others join at " + string.Join(" or ", at) + "." : "No network found: the others cannot join yet.";
-            }
-            else sub = "Waiting for the host to start.";
-            Head(card, "LAN game", sub);
-            if (setup != null)
-                MenuUi.Text(LanSummary(setup), "fe-lan__setup", card, "lan-setup");
-
-            var towns = MenuUi.Box("fe-lan__towns", card);
-            for (int sideIndex = 0; sideIndex < 2; sideIndex++)
-            {
-                int pick = sideIndex;
-                var col = MenuUi.Box("fe-lan__town fe-lan__town--" + sideIndex, towns, "lan-town-" + sideIndex);
-                MenuUi.Text(TownNames[sideIndex], "fe-lan__townname", col);
-                if (setup != null)
-                {
-                    var f = FactionCatalog.Find(setup.Factions[sideIndex]);
-                    var race = RaceOf(setup.Races[sideIndex]);
-                    string banner = setup.Banners != null && sideIndex < setup.Banners.Length && setup.Banners[sideIndex].IndexOf(':') >= 0 ? setup.Banners[sideIndex].Substring(setup.Banners[sideIndex].IndexOf(':') + 1) : f != null ? f.name : "";
-                    string who = (race != null ? race.name : "") + (race != null && banner.Length > 0 ? " of " : "") + banner;
-                    if (who.Length > 0) MenuUi.Text(who, "fe-lan__who", col, "lan-who-" + sideIndex);
-                }
-                int n = 0;
-                foreach (var p in LanGame.Peers)
-                {
-                    if (p.Side != sideIndex) continue;
-                    n++;
-                    MenuUi.Text(p.Name + (p.Id == LanGame.LocalId ? " (you)" : "") + (p.Id == 0 ? ", host" : ""), "fe-lan__person", col, "lan-person-" + p.Id);
-                }
-                if (n == 0) MenuUi.Text("The bot", "fe-lan__person fe-lan__person--bot", col, "lan-bot-" + sideIndex);
-                if (n > 1) MenuUi.Text("These " + n + " run the town together.", "menu-hint", col);
-                var me = LanGame.Local;
-                var join = FrontendUi.Button("lan-side-" + sideIndex, "Ride with this town", () => LanGame.SetSide(pick), false);
-                join.SetEnabled(me != null && me.Side != sideIndex);
-                col.Add(join);
-            }
-            MenuUi.Text(LanGame.Status ?? (LanGame.Peers.Count < 2 && host ? "You can start alone, or wait for others." : ""), "menu-hint fe-lan__status", card, "lan-status");
+            var at = LanLink.LocalAddresses();
+            Head(card, "LAN game", !LanGame.IsHost ? "Waiting for " + LanGame.Peers[0].Name + " to start the match."
+                : at.Count == 0 ? "No network found: the others cannot join yet."
+                : "The others pick Join a LAN game on their title screen: this game shows up there, or they type " + string.Join(" or ", at) + ". When this computer asks, allow the game on the network.");
+            MenuUi.Text("", "fe-lan__setup", card, "lan-setup");
+            MenuUi.Box("fe-lan__towns", card, "lan-towns");
+            // The two fields are made once: what the others do must not take the words out of one's hands.
+            var fields = MenuUi.Box("fe-lan__fields", card);
+            NameField(MenuUi.Box("fe-lan__fieldbox", fields));
+            BannerField(MenuUi.Box("fe-lan__fieldbox", fields, "lan-outfit"));
+            MenuUi.Box(null, card, "lan-picks");
+            MenuUi.Text("", "menu-hint fe-lan__status", card, "lan-status");
             var foot = MenuUi.Box("menu-row menu-row--end", card);
-            var leave = FrontendUi.Button("lan-leave", "Leave", () => { MenuSounds.Back(); LeaveLan(); }, false, null, true);
+            var leave = FrontendUi.Button("lan-leave", "Leave", LeaveLan, false);
             leave.AddToClassList("menu-button--danger"); // leaving drops the lobby: the danger variant
             foot.Add(leave);
-            if (host) foot.Add(FrontendUi.Button("lan-start", "Ride out", LanGame.StartMatch, true, "fe-start"));
+            if (LanGame.IsHost) foot.Add(FrontendUi.Button("lan-start", "Ride out", LanGame.StartMatch, true, "fe-start"));
             FrontendArt.Skin(card);
+            RefreshLobby();
+            TellLan();
         }
 
-        string LanSummary(LanSetup s)
+        // Everything in the lobby that anybody can change.
+        void RefreshLobby()
         {
-            var parts = new List<string> { "Map: " + FrontendText.Title(s.Layout, null), "seed " + s.Seed };
-            if (!string.IsNullOrEmpty(s.Weather)) parts.Add("weather: " + s.Weather);
-            if (s.FogOff) parts.Add("no fog of war");
-            if (!string.IsNullOrEmpty(s.BotLevel)) parts.Add("bot: " + s.BotLevel);
-            return string.Join(", ", parts);
+            var setup = LanGame.Setup;
+            var w = WeatherOf(setup.Weather);
+            center.Q<Label>("lan-setup").text = "Map: " + TitleOf(setup.Layout) + ".  Weather: " + (w != null ? w.name : "Clear") + "." + (setup.FogOff ? "  No fog of war." : "");
+            nav.Keep();
+            var towns = center.Q("lan-towns");
+            towns.Clear();
+            for (int side = 0; side < 2; side++) LanTown(towns, side);
+
+            var me = LanGame.Local;
+            var first = LanGame.First(LanGame.LocalSide);
+            var picks = center.Q("lan-picks");
+            picks.Clear();
+            Show(center.Q("lan-outfit"), first == me);
+            if (first == me)
+            {
+                MenuUi.Text("Your people", "fe-lan__label", picks);
+                var people = MenuUi.Box("fe-rivals sk-rivals", picks, "lan-people");
+                foreach (var race in defs.races.races) people.Add(PeopleChip("lan-race-" + race.id, race, race.id == playerRace, () => PickRace(race.id)));
+                MenuUi.Text("Your flag", "fe-lan__label", picks);
+                var logos = MenuUi.Box("sk-flags sk-logos", picks, "lan-logos");
+                foreach (var id in Banners.Logos) logos.Add(LogoCard(id));
+                FrontendArt.Skin(picks);
+            }
+            else MenuUi.Text(first.Name + " was first on this town and picks its people and its flag.", "fe-body", picks, "lan-notmine");
+            LanStatus(LanGame.Status ?? (LanGame.IsHost && LanGame.Peers.Count < 2 ? "You can start alone, or wait for others." : ""));
         }
 
-        void LeaveLan()
+        void LanTown(VisualElement towns, int side)
         {
-            LanGame.Clear();
-            ShowTitle();
+            var setup = LanGame.Setup;
+            bool mine = side == LanGame.LocalSide;
+            var race = RaceOf(setup.Races[side]);
+            var riders = LanGame.Peers.FindAll(p => p.Side == side);
+            Banners.Parse(setup.Banners[side], out string logo, out string outfit);
+            var col = MenuUi.Box("fe-lan__town" + (mine ? " fe-lan__town--mine" : ""), towns, "lan-town-" + side);
+            MenuUi.Text(TownNames[side] + (mine ? " (yours)" : ""), "fe-lan__townname", col);
+            BannerBlock(col, Banners.Logo(logo), outfit, "lan-flag-" + side, race != null ? race.name : "Humans");
+            foreach (var p in riders) MenuUi.Text(p.Name + (p == LanGame.Local ? " (you)" : "") + (p == LanGame.Peers[0] ? ", host" : ""), "fe-lan__person", col, "lan-person-" + p.Id);
+            if (riders.Count == 0) MenuUi.Text("The bot, " + fe.Difficulty(SkirmishSetup.LevelOf(setup.BotLevel)).name, "fe-lan__person fe-lan__person--bot", col, "lan-bot-" + side);
+            if (riders.Count > 1) MenuUi.Text("These " + riders.Count + " run the town together.", "menu-hint", col);
+            if (!mine) col.Add(FrontendUi.Button("lan-side-" + side, "Ride with this town", () => LanGame.SetSide(side), false));
+        }
+
+        /// <summary>The LAN match starts: the loading screen, then the match scene.</summary>
+        public void RideOutLan()
+        {
+            var setup = LanGame.Setup;
+            int me = LanGame.LocalSide;
+            PlaceholderModels.SetViewer(me); // the map's picture shows this person's town in their own colour
+            LanGame.SetBanners();
+            var flags = new SkirmishSetup { PlayerBanner = Banners.NameOf(me), PlayerLogo = Banners.LogoOf(me), RivalBanner = Banners.NameOf(1 - me), RivalLogo = Banners.LogoOf(1 - me) };
+            Leave(() => MatchLaunch.StartLan(setup), LoadingScreen.ForMatch(this, setup.Layout, setup.Seed, flags, null));
         }
     }
 }

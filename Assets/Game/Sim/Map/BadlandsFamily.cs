@@ -78,9 +78,6 @@ namespace AgeOfVillages.Sim
         /// <summary>True for a layout this generator makes (not Badlands itself, which stays MapGenerator's).</summary>
         public static bool Owns(MapLayout layout) { return layout >= MapLayout.Splitwater && layout <= MapLayout.Wheelhouse; }
 
-        /// <summary>True for Badlands and every layout of its family.</summary>
-        public static bool IsFamily(MapLayout layout) { return layout == MapLayout.Badlands || Owns(layout); }
-
         /// <summary>The map for the layout and seed (see the class summary). Throws for a layout outside the family.</summary>
         public static MapDef Create(MapLayout layout, int seed)
         {

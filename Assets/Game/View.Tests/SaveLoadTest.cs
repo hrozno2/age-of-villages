@@ -16,6 +16,7 @@ namespace AgeOfVillages.View.Tests
         [OneTimeSetUp]
         public void PointSavesAtTemp()
         {
+            Assert.AreNotEqual("DefaultCompany", Application.companyName, "these tests would write over the player's own settings: start them with Tools/unity-test.sh");
             folder = Path.Combine(Path.GetTempPath(), "age-of-villages-tests-" + System.Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(folder);
             SaveSlots.RootOverride = folder;
@@ -106,7 +107,7 @@ namespace AgeOfVillages.View.Tests
             old.Version = 1;
             old.Checksum ^= 1;
             SaveSlots.Write(SaveSlots.Quick, old);
-            StringAssert.Contains("old format", SaveSlots.Describe(SaveSlots.Quick, out _));
+            StringAssert.Contains("old format", MatchLaunch.Describe(SaveSlots.Quick).Text);
             runner.Load(SaveSlots.Quick);
             Assert.IsTrue(runner.IsReplaying);
             float giveUp = Time.realtimeSinceStartup + 30f;

@@ -442,6 +442,7 @@ namespace AgeOfVillages.View.Tests
                 foreach (var word in new[] { "food", "wood" })
                     Assert.AreEqual(word == over ? DisplayStyle.Flex : DisplayStyle.None, root.Q("bar-trade-" + word).resolvedStyle.display, word + " with the pointer on " + over);
             }
+            Assert.AreEqual("Buy", root.Q("bar-buy-food").Q<Label>().text, "greyed before the first Marketplace, but not without its word");
             PointAt(root, new Vector2(screen.width * 0.62f, screen.height * 0.97f)); // off the stocks: the next test would find the pointer resting there
             yield return PointerAside();
             var panel = Object.FindAnyObjectByType<HeroPanel>();
@@ -463,9 +464,24 @@ namespace AgeOfVillages.View.Tests
             using (var e = PointerMoveEvent.GetPooled(new Event { type = EventType.MouseMove, mousePosition = at })) { e.target = root; root.SendEvent(e); }
         }
 
-        // A choice that worked is seen once over the buildings it changed, then it is gone (coordinator, 24 Dec).
+        // The owner's towers fell unnoticed: the first hit on one is in the news, with the button that goes there.
+        [UnityTest, Timeout(200000)]
+        public IEnumerator ATowerThatIsHitIsInTheNews()
+        {
+            yield return StartCoreGame();
+            var runner = Object.FindAnyObjectByType<MatchRunner>();
+            var s = runner.Match.State; var d = runner.Match.Defs;
+            yield return SimWait.Ticks(runner, 20);
+            var tower = s.Buildings.First(b => b.Owner == runner.HumanPlayer && d.buildings[b.Def].laneTier > 0 && d.buildings[b.Def].id != Placement.TownHallId);
+            tower.Hp -= 10;
+            yield return SimWait.Ticks(runner, 3);
+            var line = Object.FindAnyObjectByType<HudController>().Root.Query(className: "news--log").ToList().First(r => r.Q<Label>(className: "news__text").text.EndsWith("tower is under attack"));
+            Assert.AreEqual("Look", line.Q<Button>(className: "news__do").text);
+        }
+
+        // A choice that worked is seen once, over the town hall, then it is gone (coordinator, 24 Dec).
         [UnityTest, Timeout(300000)]
-        public IEnumerator AChoiceThatWorkedShowsOnceOverItsBuildings()
+        public IEnumerator AChoiceThatWorkedShowsOnceOverTheHall()
         {
             yield return StartCoreGame();
             var runner = Object.FindAnyObjectByType<MatchRunner>();
@@ -476,6 +492,12 @@ namespace AgeOfVillages.View.Tests
             runner.Enqueue(new PickBuild { Player = me, Build = 0 });
             yield return SimWait.Ticks(runner, 4);
             CollectionAssert.Contains(StrongerMarks.Shown, BuildBoard.Rules(d).builds[0].name, "the pick, over the hall");
+            var beside = WorldSpace.TileCenter(s.Map.TownHalls[me]) + Vector3.right * 6f;
+            StrongerMarks.Over(beside, "first"); StrongerMarks.Over(beside, "second");
+            yield return null; yield return null;
+            var seen = hud.Root.Query<Label>(className: "stronger-mark").Where(l => l.style.opacity.value > 0f).ToList().Select(l => l.text).ToList();
+            CollectionAssert.Contains(seen, "first", "a mark over another place does not wait for the hall's");
+            CollectionAssert.DoesNotContain(seen, "second", "one over the same place waits its turn");
 
             runner.DebugBotPlaysHuman = true;
             runner.DebugFastForward(4000);
@@ -495,17 +517,17 @@ namespace AgeOfVillages.View.Tests
             Assert.AreEqual(level + 1, TownTech.Level(s, home), "the building went up a level");
             Assert.Greater(AgeOfVillages.Sim.Stream.Better(s, d, home, unit, "hp"), before);
             s.HouseRules.Upgraded.Add(me * 1000);
-            Object.FindAnyObjectByType<RtsCamera>().LookAt(WorldSpace.FromMilli(Geo.TileCenter(home.Origin)), 20f);
+            Object.FindAnyObjectByType<RtsCamera>().LookAt(WorldSpace.TileCenter(s.Map.TownHalls[me]), 20f);
             yield return SimWait.Ticks(runner, 12);
             string words = HudController.Plural(d.units[unit].name) + " stronger";
             CollectionAssert.Contains(StrongerMarks.Shown, words);
-            CollectionAssert.Contains(StrongerMarks.Shown, d.houseRules.stream.upgrades[0].name, "and the towers' upgrade over the towers");
+            Assert.AreEqual(1, StrongerMarks.Shown.Count(w => w == d.houseRules.stream.upgrades[0].name), "and the towers' upgrade, once however many towers");
             runner.Paused = true;
             yield return ScreenShot(hud, "stronger");
             runner.Paused = false;
             float until = Time.time + 6f;
-            while (Time.time < until && StrongerMarks.Shown.Count > 0) yield return null;
-            Assert.IsEmpty(StrongerMarks.Shown, "gone again, and not said twice");
+            while (Time.time < until && StrongerMarks.Shown.Contains(words)) yield return null;
+            CollectionAssert.DoesNotContain(StrongerMarks.Shown, words, "gone again, and not said twice");
         }
 
         // Double speed is twice as many of the same ticks: the match comes out as it would have at normal speed.
@@ -567,8 +589,9 @@ namespace AgeOfVillages.View.Tests
             float edge = log.contentViewport.worldBound.yMin;
             foreach (var line in log.Query(className: "news--log").ToList())
                 Assert.IsFalse(line.worldBound.yMin < edge - 1f && line.worldBound.yMax > edge + 1f, "no line of the log is cut at its top edge");
-            var bar = root.Q("build-buttons"); var lastButton = bar.Children().Last(b => HudOverlapTest.Shown(b));
-            Assert.Less(bar.worldBound.xMax - lastButton.worldBound.xMax, 12f, "the open tab's buildings fill the bar");
+            var bar = root.Q("build-buttons"); var shownButtons = bar.Children().Where(b => HudOverlapTest.Shown(b)).ToList();
+            foreach (var b in shownButtons) Assert.LessOrEqual(b.worldBound.width, 118f, b.name + " is not stretched to fill the row");
+            Assert.LessOrEqual(shownButtons.Last().worldBound.xMax, bar.worldBound.xMax + 1f, "and a full tab still fits");
             var t0 = root.Q("roster-tile-0").worldBound; var t1 = root.Q("roster-tile-1").worldBound;
             Assert.AreEqual(t0.y, t1.y, 1f, "the heroes side by side");
             var face = root.Q("roster-tile-0").Q(className: "portrait").worldBound;
