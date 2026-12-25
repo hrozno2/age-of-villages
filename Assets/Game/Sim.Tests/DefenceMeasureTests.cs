@@ -7,16 +7,14 @@ using NUnit.Framework;
 
 namespace AgeOfVillages.Sim.Tests
 {
-    // Measuring harness for town defence (Balance3): Badlands 5v5 bot matches, both seats. "shape": drawn comps and
-    // income per minute at 10 and 20 minutes; "walldef"/"wallgen": a walled town against the same town without a wall.
-    // DEF_SUITE=shape,walldef,wallgen,hold DEF_SEEDS=12 DEF_OUT=file Tools/sim-test.sh -c Release --filter DefenceMeasureTests
+    // Measuring harness for town defence (Balance3): Badlands 5v5 bot matches, both seats. "shape": income per minute at 10 and 20 minutes; "wall": a walled town against the same town without a wall.
+    // DEF_SUITE=shape,wall,hold DEF_SEEDS=12 DEF_OUT=file Tools/sim-test.sh -c Release --filter DefenceMeasureTests
     [Explicit("defence harness")]
     public class DefenceMeasureTests
     {
         public sealed class Cfg
         {
             public int Seed, Bot0, Bot1;
-            public string Focus0, Focus1;
             public BotWallMode Wall0 = BotWallMode.Default, Wall1 = BotWallMode.Default;
             public bool Hold0 = true, Hold1 = true;
             public string Tag = "";
@@ -42,7 +40,7 @@ namespace AgeOfVillages.Sim.Tests
             Override(defs);
             var m = new Match(setup, defs);
             var s = m.State;
-            var bots = new[] { new BotController(0, c.Bot0) { Focus = c.Focus0 }, new BotController(1, c.Bot1) { Focus = c.Focus1 } };
+            var bots = new[] { new BotController(0, c.Bot0), new BotController(1, c.Bot1) };
             bots[0].Walls.Mode = c.Wall0; bots[1].Walls.Mode = c.Wall1;
             HoldHook(bots[0], c.Hold0); HoldHook(bots[1], c.Hold1);
             var r = new Res { C = c };
@@ -211,15 +209,11 @@ namespace AgeOfVillages.Sim.Tests
                         var l = new List<Cfg>();
                         for (int seed = 1; seed <= Seeds; seed++)
                             for (int seat = 0; seat < 2; seat++) l.Add(new Cfg { Seed = seed + 100 * seat, Bot0 = seed + seat, Bot1 = seed + 1 - seat });
-                        sb.Append(Shape("drawn comps, default bots", RunAll(l)));
+                        sb.Append(Shape("default bots", RunAll(l)));
                         break;
                     }
-                    case "walldef":
-                        sb.Append(Arm("defensive wall v defensive none", (c, side) => { c.Focus0 = c.Focus1 = "defensive"; if (side == 0) c.Wall0 = BotWallMode.Ring; else c.Wall1 = BotWallMode.Ring; },
-                            (c, side) => { if (side == 0) c.Wall0 = BotWallMode.Off; else c.Wall1 = BotWallMode.Off; }));
-                        break;
-                    case "wallgen":
-                        sb.Append(Arm("generic wall v generic none", (c, side) => { c.Focus0 = c.Focus1 = BotController.Generic; if (side == 0) c.Wall0 = BotWallMode.Ring; else c.Wall1 = BotWallMode.Ring; },
+                    case "wall":
+                        sb.Append(Arm("wall v none", (c, side) => { if (side == 0) c.Wall0 = BotWallMode.Ring; else c.Wall1 = BotWallMode.Ring; },
                             (c, side) => { if (side == 0) c.Wall0 = BotWallMode.Off; else c.Wall1 = BotWallMode.Off; }));
                         break;
                     case "hold":

@@ -24,7 +24,6 @@ namespace AgeOfVillages.Sim.Tests
             public int Seed, Swap, Silent = -1, Tick;
             public Winner Winner;
             public bool Sundown;
-            public string[] Comp = new string[2];
             public int[,] Bank10 = new int[2, 3], Bank20 = new int[2, 3], Rate10 = new int[2, 3], Rate20 = new int[2, 3];
             public int[] Items20 = new int[2], Value20 = new int[2], Earned20 = new int[2], NoGoldMinutes = new int[2], Bought = new int[2];
             public double[] Level15 = new double[2], Level20 = new double[2];
@@ -51,7 +50,7 @@ namespace AgeOfVillages.Sim.Tests
         public static Res Run(int seed, int swap, int silent)
         {
             var defs = Defs();
-            var setup = new MatchSetup { OldGame = true, Map = MapGenerator.Create(MapLayout.Badlands, seed), Seed = seed, TeamSize = 5, Comps = LoopTownMeasureTests.Mirror(seed, swap, defs) };
+            var setup = new MatchSetup { OldGame = true, Map = MapGenerator.Create(MapLayout.Badlands, seed), Seed = seed, TeamSize = 5 };
             var m = new Match(setup, defs);
             var bots = new[] { new BotController(0, seed + (silent == 0 ? 7919 : 0)), new BotController(1, seed + (silent == 1 ? 7919 : 0)) };
             var r = new Res { Seed = seed, Swap = swap, Silent = silent };
@@ -115,7 +114,6 @@ namespace AgeOfVillages.Sim.Tests
             for (int i = 0; i < d.heroes.Count; i++) if (d.heroes[i].id == "tinkerer") tinkerer = i;
             for (int p = 0; p < 2; p++)
             {
-                var cs = s.Team.Comp.Sides; r.Comp[p] = p < cs.Length && cs[p].Comp >= 0 ? d.comps.comps[cs[p].Comp].id : "-";
                 var sp = ShopSystem.Of(s, p);
                 r.Bought[p] = sp != null ? sp.Sold : 0;
                 r.Tesla[p] = s.Buildings.Any(b => b.Owner == p && b.Def == tesla && b.Complete);

@@ -24,8 +24,6 @@ namespace AgeOfVillages.Sim.Tests
             public int[] CampsLost = new int[2], DepotsLost = new int[2], CampsBuilt = new int[2]; // camps and Depots destroyed, camps placed
             public string Stock = ""; // wood/gold in stock every three minutes
             public int[] Tier2 = { -1, -1 }, Tier3 = { -1, -1 }; // tick each hall reached tier 2 and 3, -1 never
-            public int FocusShare0, FocusShare1; // % of ticks the side's town had the focus its bot aimed for
-            public string Focus0, Focus1; // the town focus at the end
             public int Paid0, Paid1, Crafted0, Crafted1; // Hero Shop: gold paid to each town, items crafted
             public int Repeats; // the most times one hero made one request
             public int[] Bought, TripTicks, Trips, PurseEnd; // per hero
@@ -36,19 +34,11 @@ namespace AgeOfVillages.Sim.Tests
 
         public static Report Run(int seed, int bot0Seed, int bot1Seed, bool gather = true, GameDefs defs = null)
         {
-            return Run(seed, bot0Seed, bot1Seed, TeamComps.Classic, TeamComps.Classic, null, null, gather, defs);
-        }
-
-        /// <summary>As Run, with each side's comp pinned and each bot's town focus set (see BotController.Focus).</summary>
-        public static Report Run(int seed, int bot0Seed, int bot1Seed, string comp0, string comp1, string focus0, string focus1,
-            bool gather = true, GameDefs defs = null)
-        {
-            var setup = new MatchSetup { OldGame = true, Map = MapGenerator.Create(MapLayout.Badlands, seed), Seed = seed, TeamSize = 5, Comps = new[] { comp0, comp1 } };
+            var setup = new MatchSetup { OldGame = true, Map = MapGenerator.Create(MapLayout.Badlands, seed), Seed = seed, TeamSize = 5 };
             defs = defs ?? TestWorld.LoadDefs();
             if (!gather) defs.gather = null; // the old zone producers, for comparison
             var m = new Match(setup, defs);
-            var bots = new[] { new BotController(0, bot0Seed) { Focus = focus0 }, new BotController(1, bot1Seed) { Focus = focus1 } };
-            var focusTicks = new int[2];
+            var bots = new[] { new BotController(0, bot0Seed), new BotController(1, bot1Seed) };
             int towers0 = Towers(m, 0), towers1 = Towers(m, 1);
             int heroes = m.State.Heroes.Length;
             var r = new Report { Modes = new int[heroes, 10], GroupHome = new int[heroes], Income10 = new long[2, 3], IncomeAll = new long[2, 3] };
@@ -87,9 +77,6 @@ namespace AgeOfVillages.Sim.Tests
                     int tier = TownTech.HallTier(m.State, p);
                     if (tier >= 2 && r.Tier2[p] < 0) r.Tier2[p] = m.State.Tick;
                     if (tier >= 3 && r.Tier3[p] < 0) r.Tier3[p] = m.State.Tick;
-                    var comp = TeamComps.CompOf(m.State, m.Defs, p);
-                    var f = TeamComps.FocusOf(m.State, m.Defs, p);
-                    if (comp != null && f != null && f.id == (p == 0 ? focus0 ?? comp.best : focus1 ?? comp.best)) focusTicks[p]++;
                 }
                 if (Towers(m, 0) < before0) falls += " p0@" + (m.State.Tick / 600);
                 if (Towers(m, 1) < before1) falls += " p1@" + (m.State.Tick / 600);
@@ -110,10 +97,6 @@ namespace AgeOfVillages.Sim.Tests
                 }
             }
             r.Tick = m.State.Tick;
-            r.FocusShare0 = focusTicks[0] * 100 / System.Math.Max(1, m.State.Tick);
-            r.FocusShare1 = focusTicks[1] * 100 / System.Math.Max(1, m.State.Tick);
-            r.Focus0 = TeamComps.FocusOf(m.State, m.Defs, 0)?.id ?? "-";
-            r.Focus1 = TeamComps.FocusOf(m.State, m.Defs, 1)?.id ?? "-";
             r.Winner = m.State.Winner;
             r.Sundown = m.State.Lane.Sundown;
             r.Lost0 = towers0 - Towers(m, 0);

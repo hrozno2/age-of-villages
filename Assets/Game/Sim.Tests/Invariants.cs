@@ -212,12 +212,10 @@ namespace AgeOfVillages.Sim.Tests
                 }
             }
 
-            // Support: calls and cooldowns.
+            // Support: boons.
             for (int p = 0; p < s.Support.Sides.Length; p++)
             {
                 var side = s.Support.Sides[p];
-                if (side.Call < 0 || side.Call > TeamCalls.Kinds) bad.Add("support p" + p + " call " + side.Call);
-                if (side.Call == 1 + (int)TeamCallKind.GroupUp && (side.CallLane < 0 || side.CallLane >= Math.Max(1, map.Lanes.Length))) bad.Add("support p" + p + " group-up lane " + side.CallLane);
                 foreach (int b in side.Boons) if (b < 0 || b > (int)Boon.Bank) bad.Add("support p" + p + " boon " + b);
             }
 

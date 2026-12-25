@@ -17,9 +17,6 @@ namespace AgeOfVillages.View.Tests
             yield return null;
         }
 
-        [TearDown]
-        public void Unpin() { MatchRunner.PinComps = null; }
-
         static void Submit(Button b)
         {
             using (var e = NavigationSubmitEvent.GetPooled()) { e.target = b; b.SendEvent(e); }
@@ -28,7 +25,6 @@ namespace AgeOfVillages.View.Tests
         [UnityTest]
         public IEnumerator PickAPathItCraftsAndTheWagonEquipsTheHeroInTheField()
         {
-            MatchRunner.PinComps = new[] { TeamComps.Classic, TeamComps.Classic };
             yield return MatchScene.Load(MapLayout.Badlands);
             yield return SimWait.SceneStarted();
             var runner = Object.FindAnyObjectByType<MatchRunner>();

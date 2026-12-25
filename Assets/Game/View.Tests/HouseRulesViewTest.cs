@@ -35,7 +35,7 @@ namespace AgeOfVillages.View.Tests
             foreach (var key in SetupKeys)
                 if (kept.TryGetValue(key, out string was)) PlayerPrefs.SetString(key, was); else PlayerPrefs.DeleteKey(key);
             typeof(SkirmishSetup).GetProperty("Last").SetValue(null, null);
-            MatchRunner.StartLayout = null; MatchRunner.StartSeed = null; MatchRunner.PinComps = null;
+            MatchRunner.StartLayout = null; MatchRunner.StartSeed = null;
         }
 
         static string Folder
@@ -141,8 +141,6 @@ namespace AgeOfVillages.View.Tests
             string step = hud.Root.Q<Label>("next-step-text").text;
             Assert.IsTrue(EventFeed.Current.Log, "the core game's list is a log");
             Assert.IsTrue(HudOverlapTest.Shown(hud.Root.Q("event-feed").Q(StreamHud.RowName)), "the next step is there from the start: " + step);
-            Assert.IsFalse(HudOverlapTest.Shown(hud.Root.Q("team-calls")), "no team calls in the core game (Push here, Fall back, Take the boss, Guard here)");
-            foreach (var call in new[] { "call-push", "call-back", "call-boss", "call-guard" }) Assert.IsFalse(HudOverlapTest.Shown(hud.Root.Q(call)), call);
             StringAssert.Contains("free", hud.Root.Q<Label>("next-step-text").text);
             yield return Shot(hudDoc, "core-start", 1366, 768, true);
             var bar = hud.BuildBar;

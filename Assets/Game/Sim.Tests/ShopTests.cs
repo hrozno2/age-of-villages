@@ -19,7 +19,7 @@ namespace AgeOfVillages.Sim.Tests
             // Hero paths round: heroes start with no build; these tests run with each hero on its comp's default
             // (direct test write of the pick).
             for (int p = 0; p < 2; p++)
-                for (int slot = 0; slot < 5; slot++) ShopSystem.Of(m.State, p).Path[slot] = BuildPaths.DefaultFor(m.State, m.Defs, Teams.At(m.State, p, slot));
+                for (int slot = 0; slot < 5; slot++) ShopSystem.Of(m.State, p).Path[slot] = BuildPaths.DefaultFor(m.Defs, Teams.At(m.State, p, slot));
             return m;
         }
 

@@ -916,7 +916,7 @@ namespace AgeOfVillages.Sim.Tests
         {
             var defs = TestWorld.LoadDefs();
             var bonus = new[] { new MatchBonus { StartGold = 100, FirstWavePercent = 20, FreeBuildings = new[] { "smithy" } }, null };
-            var session = new MatchSession(MapLayout.Badlands, 4, 5, 0, defs, null, bonus, oldGame: true);
+            var session = new MatchSession(MapLayout.Badlands, 4, 5, 0, defs, bonus, oldGame: true);
             for (int i = 0; i < 50; i++) session.Step();
             var file = SaveFile.Parse(SaveFile.From(session).Write());
             var loaded = SaveFile.Load(file, defs, out string error);

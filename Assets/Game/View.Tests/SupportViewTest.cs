@@ -9,8 +9,7 @@ using UnityEngine.UIElements;
 namespace AgeOfVillages.View.Tests
 {
     // Support round on screen, Meeting House round: the Support tab holds the one Meeting House; its panel offers the
-    // boons as a pick-one group (BuildingAction.Group); picking the Telegraph Desk closes the group and lets the
-    // minimap's Push here button call the team.
+    // boons as a pick-one group (BuildingAction.Group); picking one closes the group.
     public class SupportViewTest
     {
         [UnitySetUp]
@@ -20,7 +19,7 @@ namespace AgeOfVillages.View.Tests
         }
 
         [UnityTest]
-        public IEnumerator PickingTheTelegraphBoonLetsThePlayerCallTheTeam()
+        public IEnumerator PickingABoonClosesTheGroupAndShowsItInThePanel()
         {
             yield return MatchScene.Load(); yield return SimWait.SceneStarted();
             var runner = Object.FindAnyObjectByType<MatchRunner>();
@@ -31,12 +30,6 @@ namespace AgeOfVillages.View.Tests
             var placement = Object.FindAnyObjectByType<PlacementController>();
             var m = runner.Match;
 
-            // HUD v2: the four call buttons beside the minimap; Push here is the sim's Group up.
-            var group = root.Q<Button>("call-push");
-            Assert.IsNotNull(group, "the Push here button exists");
-            Assert.IsFalse(group.enabledSelf, "no Telegraph boon yet");
-            StringAssert.Contains("Telegraph Desk", group.tooltip, "greyed with its reason");
-            Assert.IsTrue(root.Q<Button>("call-guard").enabledSelf, "Guard here only pings");
             Assert.IsNotNull(root.Q("roster-grit"), "grit bars on the roster");
             Assert.IsNotNull(root.Q("build-tab-support"), "a Support tab on Badlands");
             Assert.IsNotNull(root.Q("build-meetinghouse"), "the Meeting House on the build bar");
@@ -70,15 +63,6 @@ namespace AgeOfVillages.View.Tests
             Assert.IsNull(root.Q(className: "action-group"), "the pick is spent: the group closes");
             Assert.IsNotNull(root.Q<Button>("boon-telegraph"), "the taken boon shows in the panel");
 
-            Assert.IsTrue(group.enabledSelf, "Group up is ready");
-            using (var submit = NavigationSubmitEvent.GetPooled())
-            {
-                submit.target = group;
-                group.SendEvent(submit);
-            }
-            yield return SimWait.Ticks(runner, 2);
-            Assert.AreEqual(1, SupportSystem.Side(m.State, 0).CallsIssued, "the button made the call");
-            Assert.IsTrue(group.ClassListContains("running"));
             LogAssert.NoUnexpectedReceived();
         }
 

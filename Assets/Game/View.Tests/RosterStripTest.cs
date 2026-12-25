@@ -30,14 +30,9 @@ namespace AgeOfVillages.View.Tests
         {
             yield return MatchScene.Load(); yield return SimWait.SceneStarted();
             var runner = Object.FindAnyObjectByType<MatchRunner>();
-            // Today's five heroes, as these tests were written for (no comp drawn).
-            MatchRunner.PinComps = new[] { TeamComps.Classic, TeamComps.Classic };
             runner.Layout = MapLayout.Badlands; runner.Restart();
             yield return SimWait.Ticks(runner);
         }
-
-        [TearDown]
-        public void Unpin() { MatchRunner.PinComps = null; }
 
         static RosterStrip Strip()
         {

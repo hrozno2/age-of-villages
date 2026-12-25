@@ -7,7 +7,7 @@ namespace AgeOfVillages.Sim.Tests
     {
         static Match Badlands(int seed = 1)
         {
-            return TestWorld.NewMatch(TestWorld.LoadDefs(), MapLayout.Badlands, 5, seed, TeamComps.Classic, TeamComps.Classic);
+            return TestWorld.NewMatch(TestWorld.LoadDefs(), MapLayout.Badlands, 5, seed);
         }
 
         // A finished building on free dirt in the player's zone (first fit in row-major order).
@@ -49,12 +49,12 @@ namespace AgeOfVillages.Sim.Tests
             Assert.IsTrue(TownPlan.Active(m.State, m.Defs));
             var marshal = Hero(m, 0, "marshal");
             var hu = UnitOf(m, marshal);
-            Assert.AreEqual(100, TeamComps.AttackDamage(m.State, hu, 100, false), "no likes owned yet");
+            Assert.AreEqual(100, TownPlan.AttackDamage(m.State, hu, 100, false), "no likes owned yet");
             Put(m, 0, "sheriff");
             TownPlan.Step(m.State, m.Defs);
             Assert.AreEqual(6, TownPlan.HeroPercent(m.State, marshal, TownPlan.HeroDamage));
             Assert.IsTrue(TownPlan.Of(m.State, marshal).Likes[0]);
-            Assert.AreEqual(106, TeamComps.AttackDamage(m.State, hu, 100, false), "Sheriff's Office: +6% attack");
+            Assert.AreEqual(106, TownPlan.AttackDamage(m.State, hu, 100, false), "Sheriff's Office: +6% attack");
             var enemy = Hero(m, 1, "marshal");
             Assert.AreEqual(0, TownPlan.HeroPercent(m.State, enemy, TownPlan.HeroDamage), "the other town's marshal gains nothing");
         }
@@ -98,12 +98,12 @@ namespace AgeOfVillages.Sim.Tests
             var stable = Put(m, 0, "stable");
             TownPlan.Step(s, m.Defs);
             Assert.IsTrue(TownPlan.Side(s, 0).Sets[garrison]);
-            Assert.AreEqual(10, TownPlan.TeamPercent(s, 0, TownPlan.CreepDamage, -1));
-            Assert.AreEqual(10, TeamComps.Percent(s, 0, TeamComps.CreepDamage), "reaches the creeps through the comps' percent");
+            Assert.AreEqual(10, TownPlan.TeamPercent(s, 0, TownPlan.CreepDamage));
+            Assert.AreEqual(110, TownPlan.Scaled(s, 0, TownPlan.CreepDamage, 100), "reaches the creeps");
             stable.Hp = 0;
             TownPlan.Step(s, m.Defs);
             Assert.IsFalse(TownPlan.Side(s, 0).Sets[garrison], "the Stable burnt: the set is off");
-            Assert.AreEqual(0, TownPlan.TeamPercent(s, 0, TownPlan.CreepDamage, -1));
+            Assert.AreEqual(0, TownPlan.TeamPercent(s, 0, TownPlan.CreepDamage));
         }
 
         [Test]

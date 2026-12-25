@@ -49,22 +49,10 @@ namespace AgeOfVillages.Sim.Tests
 
         const long ReachRange = 7000;
 
-        /// <summary>
-        /// Balance3: seat-fair pairs. Swap 0 plays the comps the seed draws; swap 1 the same two comps with the seats
-        /// exchanged (pinned), so a seat's wins are not the comp draw's. LOOP_MIRROR=0: the old pairs (only the bots'
-        /// seeds swap). Null: draw from the seed.
-        /// </summary>
-        public static string[] Mirror(int seed, int swap, GameDefs d)
-        {
-            if (swap == 0 || Environment.GetEnvironmentVariable("LOOP_MIRROR") == "0" || d.comps == null || d.comps.comps == null) return null;
-            var drawn = new MatchSetup { OldGame = true, Seed = seed };
-            return new[] { d.comps.comps[TeamComps.Draw(drawn, d, 1)].id, d.comps.comps[TeamComps.Draw(drawn, d, 0)].id };
-        }
-
         public static Res Run(int seed, int swap)
         {
             var defs = TestWorld.LoadDefs();
-            var setup = new MatchSetup { OldGame = true, Map = MapGenerator.Create(MapLayout.Badlands, seed), Seed = seed, TeamSize = 5, Comps = Mirror(seed, swap, defs) };
+            var setup = new MatchSetup { OldGame = true, Map = MapGenerator.Create(MapLayout.Badlands, seed), Seed = seed, TeamSize = 5 };
             // LOOP_NOPLAN=1: the town plan off (as before the round); LOOP_NOFORM=1: the plan on, formations off.
             if (Environment.GetEnvironmentVariable("LOOP_NOPLAN") == "1") defs.plan = null;
             else if (Environment.GetEnvironmentVariable("LOOP_NOFORM") == "1") defs.plan.leash = 0;

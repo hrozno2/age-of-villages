@@ -30,7 +30,7 @@ namespace AgeOfVillages.View.Tests
             kept.Dispose();
             typeof(SkirmishSetup).GetProperty("Last").SetValue(null, null);
             typeof(MatchLaunch).GetProperty("Guided").SetValue(null, false);
-            MatchRunner.StartLayout = null; MatchRunner.StartSeed = null; MatchRunner.PinComps = null;
+            MatchRunner.StartLayout = null; MatchRunner.StartSeed = null;
         }
 
         static string Folder
@@ -230,7 +230,6 @@ namespace AgeOfVillages.View.Tests
             Assert.IsFalse(Shown(guide));
             var left = hud.Root.Q<Button>("guide-next");
             Assert.IsTrue(left == null || !Shown(left), "the answered tip keeps its words, not its buttons");
-            Assert.IsFalse(Shown(hud.Root.Q("team-calls")), "no hero calls in the core game (owner, 23 Dec)");
             int seen = GuideHud.History.Count, tick = s.Tick;
             runner.DebugBotPlaysHuman = true;
             for (int i = 0; i < 60; i++) { runner.DebugFastForward(20); yield return null; Assert.IsNull(GuideHud.Now, "no tip after Skip all"); }

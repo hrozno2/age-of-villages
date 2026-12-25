@@ -235,10 +235,11 @@ namespace AgeOfVillages.Sim.Tests
         [Test]
         public void OnTwoTrailsTwoHeroesHoldEachAndOneRoams()
         {
-            var d = TestWorld.LoadDefs();
-            foreach (var squad in d.houseRules.stream.squads)
+            foreach (var squad in TestWorld.LoadDefs().houseRules.stream.squads)
             {
-                var m = new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.BitterFlats, 1), Seed = 1, TeamSize = 5, Comps = new[] { squad.id, squad.id } }, d);
+                var d = TestWorld.LoadDefs();
+                d.houseRules.stream.squads.RemoveAll(q => q.id != squad.id); // both sides play with this one
+                var m = new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.BitterFlats, 1), Seed = 1, TeamSize = 5 }, d);
                 for (int p = 0; p < 2; p++)
                 {
                     var hold = m.State.Heroes.Where(h => h.Owner == p && !TeamSystem.Of(m.State, h).Roams).ToList();
@@ -539,7 +540,7 @@ namespace AgeOfVillages.Sim.Tests
         [TestCase(false)]
         public void AReplayLandsOnTheSameMatch(bool core)
         {
-            var s = new MatchSession(MapLayout.Badlands, 37161, 5, 0, SoakHarness.Defs(), oldGame: !core, openCalls: true);
+            var s = new MatchSession(MapLayout.Badlands, 37161, 5, 0, SoakHarness.Defs(), oldGame: !core);
             for (int i = 0; i < 3000; i++) s.Step();
             var r = new Replay(SaveFile.Parse(SaveFile.From(s).Write()), SoakHarness.Defs());
             r.Advance(5000);

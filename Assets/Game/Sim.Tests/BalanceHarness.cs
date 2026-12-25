@@ -46,7 +46,6 @@ namespace AgeOfVillages.Sim.Tests
             public Winner Winner;
             public bool Sundown;
             public string[] Levels = new string[2];
-            public string[] Comps = new string[2];
             public List<Hero> Heroes = new List<Hero>();
             public int[] Deaths = new int[2];
             public int[,] ItemsAt = new int[2, Minutes.Length];
@@ -258,7 +257,6 @@ namespace AgeOfVillages.Sim.Tests
                 var m = new Match(new MatchSetup { Map = MapGenerator.Create(spec.Layout, seed), Seed = seed, TeamSize = spec.TeamSize, Races = races }, defs);
                 var s = m.State;
                 var bots = new[] { new BotController(1, seed) { Level = level1 }, new BotController(0, seed + 7919) { Level = level0 } };
-                for (int p = 0; p < 2; p++) r.Comps[p] = TeamComps.CompOf(s, m.Defs, p)?.id ?? "-";
                 int[] towersAtStart = { Towers(s, m.Defs, 0), Towers(s, m.Defs, 1) };
                 var wasDead = new bool[s.Heroes.Length];
                 var did = new[] { new List<string>(), new List<string>() };
@@ -595,9 +593,9 @@ namespace AgeOfVillages.Sim.Tests
                 var never = defs.shopLoop.paths.Where(p => rosterHeroes.Contains(p.hero) && !seen.Contains(p.hero + "/" + p.id)).Select(p => p.hero + "/" + p.id).ToList();
                 sb.Append("never picked: ").Append(never.Count == 0 ? "none" : string.Join(", ", never)).Append('\n');
             }
-            sb.Append("\nper match: seed levels comps -> winner minute leadchanges ahead@8 first-tower\n");
+            sb.Append("\nper match: seed levels -> winner minute leadchanges ahead@8 first-tower\n");
             foreach (var r in ok)
-                sb.Append("  ").Append(r.Seed).Append(' ').Append(r.Levels[0]).Append('/').Append(r.Levels[1]).Append(' ').Append(r.Comps[0]).Append('/').Append(r.Comps[1])
+                sb.Append("  ").Append(r.Seed).Append(' ').Append(r.Levels[0]).Append('/').Append(r.Levels[1])
                     .Append(" -> ").Append(r.Winner).Append(r.Sundown ? " (sundown)" : "").Append(' ').Append(r.Tick / 600).Append(" min, ").Append(LeadChanges(r))
                     .Append(" changes, ahead@8 p").Append(Ahead(r, EarlyMinute)).Append(", first tower ").Append(r.FirstTower < 0 ? "-" : (r.FirstTower / 600).ToString())
                     .Append(r.Picks[0] == "" ? "" : ", towers " + r.TowersLeft[0] + ":" + r.TowersLeft[1] + ", hall " + r.HallLeft[0] + ":" + r.HallLeft[1] + ", fight " + r.FirstFight + ", town " + r.ActAt[0, 0] + ":" + r.ActAt[1, 0] + ", boom " + r.ActAt[0, 1] + ":" + r.ActAt[1, 1]

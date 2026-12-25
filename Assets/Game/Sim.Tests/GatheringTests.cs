@@ -293,14 +293,14 @@ namespace AgeOfVillages.Sim.Tests
             Assert.AreEqual(live.Match.State.Gather.Haulers.Count, loaded.Match.State.Gather.Haulers.Count);
         }
 
-        // Sim audit: seat fairness. Both seats with the same comp and the same bot build the same town, so each camp
+        // Sim audit: seat fairness. Both seats with the same heroes and the same bot build the same town, so each camp
         // and Depot player 1's bot places is the point mirror of one of player 0's (the tie between two equally
         // central spots in a claim area used to go to the lower row for both seats, which put every player 0 camp
         // a diagonal tile nearer its hall: about a fifth more gathered by minute 20, 77 of 120 matches won).
         [Test]
         public void BothSeatsPlaceTheirCampsAsMirrorImages()
         {
-            var m = TestWorld.NewMatch(TestWorld.LoadDefs(), MapLayout.Badlands, 5, 1, "revival", "revival");
+            var m = TestWorld.NewMatch(TestWorld.LoadDefs(), MapLayout.Badlands, 5);
             var bots = new[] { new BotController(0, 1), new BotController(1, 1) };
             var buffer = new System.Collections.Generic.List<Command>();
             var s = m.State;

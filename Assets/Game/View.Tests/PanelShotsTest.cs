@@ -175,7 +175,7 @@ namespace AgeOfVillages.View.Tests
             TownPlanPanel.Current.SetOpen(true);
             TownPlanPanel.Current.Expand(1, true);
             for (int f = 0; f < 3; f++) yield return null;
-            yield return Shot(hud, "07-town-plan", r => r.Q(TownPlanPanel.PanelName), r => r.Q("town-plan-group-2"));
+            yield return Shot(hud, "07-town-plan", r => r.Q(TownPlanPanel.PanelName), r => r.Q("town-plan-group-" + TownPlanLines.Sets));
             TownPlanPanel.Current.SetOpen(false);
 
             AdvancedStats.Current.SetOpen(true);

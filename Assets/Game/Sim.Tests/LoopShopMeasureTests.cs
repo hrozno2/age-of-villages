@@ -35,7 +35,7 @@ namespace AgeOfVillages.Sim.Tests
         {
             var defs = TestWorld.LoadDefs();
             // Balance3: a silent match in seat 1 plays the same two comps as its seat-0 twin with the seats exchanged.
-            var setup = new MatchSetup { OldGame = true, Map = MapGenerator.Create(MapLayout.Badlands, seed), Seed = seed, TeamSize = 5, Comps = silent == 1 || swap == 1 ? LoopTownMeasureTests.Mirror(seed, 1, defs) : null };
+            var setup = new MatchSetup { OldGame = true, Map = MapGenerator.Create(MapLayout.Badlands, seed), Seed = seed, TeamSize = 5 };
             var m = new Match(setup, defs);
             var s = m.State;
             var bots = new[] { new BotController(0, seed + (silent == 0 ? 7919 : 0)), new BotController(1, seed + (silent == 1 ? 7919 : 1)) };

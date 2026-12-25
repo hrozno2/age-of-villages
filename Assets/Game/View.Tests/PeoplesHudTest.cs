@@ -32,7 +32,7 @@ namespace AgeOfVillages.View.Tests
             if (settings != null) { settings.targetTexture = null; settings.clearColor = false; }
             settings = null;
             typeof(SkirmishSetup).GetProperty("Last").SetValue(null, null);
-            MatchRunner.StartLayout = null; MatchRunner.StartSeed = null; MatchRunner.PinComps = null;
+            MatchRunner.StartLayout = null; MatchRunner.StartSeed = null;
         }
 
         static IEnumerator Start(string race, string rival)

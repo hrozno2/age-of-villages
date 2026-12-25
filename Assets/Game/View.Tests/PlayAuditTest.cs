@@ -78,7 +78,7 @@ namespace AgeOfVillages.View.Tests
             BuildBoardHud.SetOpen(false);
             typeof(SkirmishSetup).GetProperty("Last").SetValue(null, null);
             typeof(MatchLaunch).GetProperty("Guided").SetValue(null, false);
-            MatchRunner.StartLayout = null; MatchRunner.StartSeed = null; MatchRunner.PinComps = null;
+            MatchRunner.StartLayout = null; MatchRunner.StartSeed = null;
             kept.Dispose();
         }
 

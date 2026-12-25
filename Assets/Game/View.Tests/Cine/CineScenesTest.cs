@@ -37,7 +37,6 @@ namespace AgeOfVillages.View.Tests
             Time.timeScale = 1f;
             Time.captureDeltaTime = 0f;
             CineData.Reload();
-            MatchRunner.PinComps = null;
         }
 
         struct CamPose { public Vector3 Pos; public Quaternion Rot; public float Fov; }
@@ -101,7 +100,6 @@ namespace AgeOfVillages.View.Tests
 
         static IEnumerator Match(int fastForward = 400)
         {
-            MatchRunner.PinComps = new[] { TeamComps.Classic, TeamComps.Classic };
             yield return MatchScene.Load(MapLayout.Badlands);
             yield return SimWait.SceneStarted();
             var runner = Object.FindAnyObjectByType<MatchRunner>();
@@ -383,7 +381,6 @@ namespace AgeOfVillages.View.Tests
         public IEnumerator TheIntroStartsByItselfOnANewMatch()
         {
             CineSettings.ForceAuto = true;
-            MatchRunner.PinComps = new[] { TeamComps.Classic, TeamComps.Classic };
             yield return MatchScene.Load(MapLayout.Badlands);
             var runner = Object.FindAnyObjectByType<MatchRunner>();
             var d = runner.GetComponent<CineDirector>();

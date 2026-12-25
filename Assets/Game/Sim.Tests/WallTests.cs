@@ -283,22 +283,14 @@ namespace AgeOfVillages.Sim.Tests
         }
 
         [Test]
-        public void ABotBuysTheTownWallByItsFocusAndNeverPlacesPieces()
+        public void ABotBuysTheTownWallByItsRollAndNeverPlacesPieces()
         {
             var m = NewBadlands();
             var s = m.State;
             var d = m.Defs;
             TestWorld.Give(m, 0, 2000, 2000, 2000);
             var output = new List<Command>();
-            var defensive = new BotWalls { Mode = BotWallMode.Default, Focus = d.fort.botFocus, Roll = 99 };
-            s.Tick = d.fort.botWallStartTicks - 10;
-            defensive.Think(0, m, output);
-            Assert.AreEqual(0, output.Count, "not before fort.botWallStartTicks");
             s.Tick = d.fort.botWallStartTicks;
-            defensive.Think(0, m, output);
-            Assert.IsTrue(output.Exists(c => c is BuyTownWall), "the Defensive town buys its wall at any tier");
-
-            output.Clear();
             var generic = new BotWalls { Mode = BotWallMode.Default, Roll = 99 };
             generic.Think(0, m, output);
             Assert.AreEqual(0, output.Count, "a town that rolled high never walls");
@@ -306,21 +298,22 @@ namespace AgeOfVillages.Sim.Tests
             lucky.Think(0, m, output);
             Assert.AreEqual(0, output.Count, "the others wait for fort.botOtherTier");
             s.Tech.Players[0].HallTier = d.fort.botOtherTier;
+            s.Tick = d.fort.botWallStartTicks - 10;
+            lucky.Think(0, m, output);
+            Assert.AreEqual(0, output.Count, "not before fort.botWallStartTicks");
+            s.Tick = d.fort.botWallStartTicks;
             lucky.Think(0, m, output);
             Assert.IsTrue(output.Exists(c => c is BuyTownWall));
             Assert.IsFalse(output.Exists(c => c is PlaceBuilding), "no piece-by-piece walls");
 
-            // Bought: the Defensive town upgrades to fort.botFocusLevel once its hall allows.
+            // Bought: it stays a palisade.
             m.Enqueue(new BuyTownWall { Player = 0 });
             m.Tick();
             output.Clear();
             s.Tech.Players[0].HallTier = 3;
             TestWorld.Give(m, 0, 2000, 2000, 2000);
-            defensive.Think(0, m, output);
-            Assert.IsTrue(output.Exists(c => c is UpgradeTownWall));
-            output.Clear();
             lucky.Think(0, m, output);
-            Assert.IsFalse(output.Exists(c => c is UpgradeTownWall), "the others keep a palisade");
+            Assert.IsFalse(output.Exists(c => c is UpgradeTownWall), "the bot keeps a palisade");
         }
 
         static int Pieces(Match m, int player)

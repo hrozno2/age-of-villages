@@ -18,7 +18,7 @@ namespace AgeOfVillages.View.Tests
         }
 
         [TearDown]
-        public void Unpin() { MatchRunner.PinComps = null; HoverCard.Hide(); }
+        public void HideTheCard() { HoverCard.Hide(); }
 
         [UnityTest]
         public IEnumerator BuyOnTheResourceBarTradesALotAtTheMarketplace()
@@ -52,7 +52,6 @@ namespace AgeOfVillages.View.Tests
         [UnityTest]
         public IEnumerator AHeroCardsNeedButtonDoesWhatItSays()
         {
-            MatchRunner.PinComps = new[] { TeamComps.Classic, TeamComps.Classic };
             yield return MatchScene.Load(MapLayout.Badlands);
             yield return SimWait.SceneStarted();
             var runner = Object.FindAnyObjectByType<MatchRunner>();

@@ -22,9 +22,6 @@ namespace AgeOfVillages.View.Tests
             yield return null;
         }
 
-        [TearDown]
-        public void Unpin() { MatchRunner.PinComps = null; }
-
         static string Folder { get { return System.Environment.GetEnvironmentVariable("AOV_TEXT_SHOTS"); } }
 
         static void Render(Camera cam, RenderTexture rt)
@@ -101,7 +98,6 @@ namespace AgeOfVillages.View.Tests
         [UnityTest]
         public IEnumerator SignatureCastRingsTheSecondRopeAndBuffRingsShow()
         {
-            MatchRunner.PinComps = new[] { "hardriders", TeamComps.Classic };
             yield return MatchScene.Load(MapLayout.Badlands);
             yield return SimWait.SceneStarted();
             var runner = Object.FindAnyObjectByType<MatchRunner>();
@@ -114,13 +110,8 @@ namespace AgeOfVillages.View.Tests
             Assert.IsNotNull(cam);
             var m = runner.Match;
             var s = m.State; var d = m.Defs;
-            HeroState w = null;
-            for (int k = 0; k < s.TeamSize; k++)
-            {
-                var h = Teams.At(s, 0, k);
-                if (h != null && d.heroes[h.Def].id == "wrangler") w = h;
-            }
-            Assert.IsNotNull(w, "the Hard Riders have the Wrangler");
+            var w = Teams.At(s, 0, 0);
+            w.Def = d.heroes.FindIndex(x => x.id == "wrangler"); // direct test write
             int path = PathIndex(d, w.Def, "lassohand");
             Assert.GreaterOrEqual(path, 0);
             var items = BuildPaths.Items(s, d, w.Def, path);

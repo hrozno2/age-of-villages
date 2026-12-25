@@ -3,7 +3,7 @@ using NUnit.Framework;
 
 namespace AgeOfVillages.Sim.Tests
 {
-    // Support round: support buildings, grit and team calls (prototype mode: the rules a player would notice).
+    // Support round: support buildings and grit (prototype mode: the rules a player would notice).
     public class SupportTests
     {
         const int Marshal = 0, Preacher = 1, Tinkerer = 2;
@@ -198,98 +198,13 @@ namespace AgeOfVillages.Sim.Tests
         }
 
         [Test]
-        public void ATeamCallNeedsATelegraphAndKeepsItsCooldown()
-        {
-            var m = Badlands();
-            var s = m.State;
-            var side = SupportSystem.Side(s, 0);
-            m.Enqueue(new TeamCall { Player = 0, Call = TeamCallKind.GroupUp, Lane = 0 });
-            m.Tick();
-            Assert.AreEqual(0, side.CallsIssued, "no Telegraph Office, no call");
-
-            Support(m, 0, SupportSystem.Telegraph);
-            m.Enqueue(new TeamCall { Player = 0, Call = TeamCallKind.GroupUp, Lane = 0 });
-            m.Tick();
-            Assert.AreEqual(1, side.CallsIssued);
-            Assert.AreEqual(5, side.LastAnswered, "healthy heroes all answer");
-            int grouped = 0;
-            for (int slot = 0; slot < 5; slot++) if (Teams.At(s, 0, slot).Mode == HeroMode.Group) grouped++;
-            Assert.GreaterOrEqual(grouped, 4, "the heroes group up");
-
-            m.Enqueue(new TeamCall { Player = 0, Call = TeamCallKind.BackOff });
-            m.Tick();
-            Assert.AreEqual(1, side.CallsIssued, "the shared cooldown refuses a second call at once");
-            TestWorld.Run(m, m.Defs.support.callSharedTicks);
-            Assert.AreEqual(CallResult.Cooldown, TeamCalls.Check(s, m.Defs, 0, TeamCallKind.GroupUp, 0), "Group up keeps its own cooldown");
-            Assert.AreEqual(CallResult.Ok, TeamCalls.Check(s, m.Defs, 0, TeamCallKind.BackOff, 0));
-        }
-
-        [Test]
-        public void OpenCallsNeedNoTelegraphOnlyMoreTimeAndTheBotsUseThem()
-        {
-            int calls = 0;
-            for (int seed = 1; seed <= 3 && calls == 0; seed++)
-            {
-                var m = new MatchSession(MapLayout.Badlands, seed, 5, 0, TestWorld.LoadDefs(), oldGame: true, openCalls: true) { BotPlaysHuman = true };
-                var s = m.Match.State; var d = m.Match.Defs;
-                for (int p = 0; p < 2; p++) Assert.AreEqual(CallResult.Ok, TeamCalls.Check(s, d, p, TeamCallKind.GroupUp, 0), "side " + p);
-                Assert.Greater(TeamCalls.CooldownFor(s, d, 0, TeamCallKind.GroupUp), d.support.callCooldownTicks[0], "slower than with an office");
-                Assert.IsTrue(SaveFile.Parse(SaveFile.From(m).Write()).OpenCalls, "a save keeps it");
-                while (s.Tick < 6000 && s.Winner == Winner.None && calls == 0)
-                {
-                    m.Step();
-                    for (int p = 0; p < 2; p++)
-                        if (s.Support.Sides[p].CallsIssued > 0 && !SupportSystem.Has(s, d, p, SupportSystem.Telegraph)) calls++;
-                }
-            }
-            Assert.Greater(calls, 0, "a bot called without an office");
-        }
-
-        [Test]
-        public void GroupUpBringsTheTeamToTheLane()
-        {
-            // Measured: the lane-2 pair (Marshal, Preacher) ends far nearer lane 0's front with the call than without.
-            long Distance(bool call)
-            {
-                var m = Badlands();
-                Support(m, 0, SupportSystem.Telegraph);
-                if (call) m.Enqueue(new TeamCall { Player = 0, Call = TeamCallKind.GroupUp, Lane = 0 });
-                TestWorld.Run(m, 400);
-                var at = TeamSystem.FightAt(m.State, 0, 0);
-                var u = HeroSystem.HeroUnit(m.State, Teams.At(m.State, 0, Marshal));
-                return (long)System.Math.Sqrt(Geo.DistSq(u.Pos, at));
-            }
-            long with = Distance(true), without = Distance(false);
-            TestContext.Out.WriteLine("Marshal to lane 0's front after 40 s: " + with + " with Group up, " + without + " without");
-            Assert.Less(with * 2, without);
-        }
-
-        [Test]
-        public void TakeTheThunderbirdSendsTheTeamToTheBoss()
-        {
-            var m = Badlands(tweak: d => { foreach (var k in d.lane.campKinds) if (k.boss) k.firstSpawnTicks = 5; });
-            Support(m, 0, SupportSystem.Telegraph);
-            TestWorld.Run(m, 10);
-            Assert.GreaterOrEqual(TeamCalls.BossCamp(m.State, m.Defs), 0, "the boss is up");
-            m.Enqueue(new TeamCall { Player = 0, Call = TeamCallKind.Thunderbird });
-            m.Tick();
-            int jungle = 0;
-            for (int slot = 0; slot < 5; slot++) if (Teams.At(m.State, 0, slot).Mode == HeroMode.Jungle) jungle++;
-            Assert.GreaterOrEqual(jungle, 4);
-        }
-
-        [Test]
         public void SupportMatchesAreDeterministicAndReplay()
         {
             var defs = TestWorld.LoadDefs();
             var session = new MatchSession(MapLayout.Badlands, 3, 5, 0, defs, oldGame: true) { BotPlaysHuman = true };
             // long enough for the bots' tier II buildings (loop-town: or until a hall falls, so it cannot spin)
             while (session.Match.State.Tick < 9000 && session.Match.State.Winner == Winner.None)
-            {
-                if (session.Match.State.Tick % 1500 == 0)
-                    session.Enqueue(new TeamCall { Player = 0, Call = TeamCallKind.GroupUp, Lane = 1 });
                 session.Step();
-            }
             var save = SaveFile.Parse(SaveFile.From(session).Write());
             var replayed = Replay.Run(save, defs, out var error);
             Assert.IsNotNull(replayed, error);
@@ -299,60 +214,6 @@ namespace AgeOfVillages.Sim.Tests
             foreach (var b in session.Match.State.Buildings) if (b.Def == SupportSystem.HouseDef(defs)) built++;
             Assert.Greater(built, 0, "the bots built a Meeting House");
             Assert.Greater(SupportSystem.Picks(session.Match.State, 0).Count + SupportSystem.Picks(session.Match.State, 1).Count, 0, "and picked boons");
-        }
-
-        // The point of the building's footprint nearest p.
-        static Vec2i Nearest(Match m, Building b, Vec2i p)
-        {
-            var def = m.Defs.buildings[b.Def];
-            int x0 = b.Origin.X * Geo.Tile, y0 = b.Origin.Y * Geo.Tile;
-            return new Vec2i(System.Math.Min(System.Math.Max(p.X, x0), x0 + def.width * Geo.Tile),
-                System.Math.Min(System.Math.Max(p.Y, y0), y0 + def.height * Geo.Tile));
-        }
-
-        static Vec2i Toward(Vec2i from, Vec2i to, long milli)
-        {
-            long dx = to.X - from.X, dy = to.Y - from.Y;
-            long len = (long)System.Math.Sqrt((double)(dx * dx + dy * dy));
-            return new Vec2i(from.X + (int)(dx * milli / len), from.Y + (int)(dy * milli / len));
-        }
-
-        // I1: a hero backing off with an enemy just outside the hold range flipped Group/Retreat every tick and froze.
-        [Test]
-        public void BackingOffAHeroHoldsAtItsTowerWithoutFlipping()
-        {
-            var defs = TestWorld.LoadDefs();
-            defs.rules.waveIntervalTicks = 1000000;
-            foreach (var ud in defs.units) ud.speed = 0;
-            var m = TestWorld.NewMatch(defs, MapLayout.Badlands, 5, 1, TeamComps.Classic, TeamComps.Classic);
-            var s = m.State;
-            Support(m, 0, SupportSystem.Telegraph);
-            var h = Teams.At(s, 0, 4);
-            var hu = HeroSystem.HeroUnit(s, h);
-            var front = Lanes.NextEnemyStructure(s, m.Defs, 1, h.Lane);
-            var enemyHall = Defence.HallCentre(s, m.Defs, 1);
-            var post = Nearest(m, front, enemyHall);
-            long hold = m.Defs.support.backOffHoldRange;
-            hu.Pos = Toward(post, enemyHall, hold * 3);
-            var creep = TestWorld.SpawnUnit(m, 1, "deputy", new TilePos(0, 0));
-            creep.Pos = Toward(post, enemyHall, hold + 2500); // stands just outside the hold range
-            creep.Hp = creep.MaxHp = 100000;
-            m.Enqueue(new TeamCall { Player = 0, Call = TeamCallKind.BackOff });
-            m.Tick();
-            Assert.IsTrue(SupportSystem.Of(s, h).Answering, "the Outlaw answers");
-            int flips = 0;
-            var last = h.Mode;
-            int ticks = m.Defs.support.callTicks[(int)TeamCallKind.BackOff] - 5;
-            for (int i = 0; i < ticks; i++)
-            {
-                m.Tick();
-                if (h.Mode != last && (h.Mode == HeroMode.Retreat || h.Mode == HeroMode.Group) && (last == HeroMode.Retreat || last == HeroMode.Group)) flips++;
-                last = h.Mode;
-            }
-            TestContext.Out.WriteLine("Group/Retreat flips during Back off: " + flips);
-            Assert.LessOrEqual(flips, 2, "it walks back once and holds");
-            long buffer = 2000;
-            Assert.LessOrEqual(Geo.DistSq(Nearest(m, front, hu.Pos), hu.Pos), (hold + buffer) * (hold + buffer), "it holds at its tower");
         }
     }
 }

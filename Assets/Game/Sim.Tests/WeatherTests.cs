@@ -8,7 +8,7 @@ namespace AgeOfVillages.Sim.Tests
     {
         static MatchSession Session(GameDefs d, string weather)
         {
-            return new MatchSession(MapLayout.Badlands, 7, 5, 0, d, new[] { TeamComps.Classic, TeamComps.Classic }, weather: string.IsNullOrEmpty(weather) ? null : weather, oldGame: true) { BotPlaysHuman = true };
+            return new MatchSession(MapLayout.Badlands, 7, 5, 0, d, weather: string.IsNullOrEmpty(weather) ? null : weather, oldGame: true) { BotPlaysHuman = true };
         }
 
         static void Run(MatchSession s, int ticks) { for (int i = 0; i < ticks; i++) s.Step(); }

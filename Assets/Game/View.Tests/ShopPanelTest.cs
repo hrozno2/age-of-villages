@@ -16,13 +16,8 @@ namespace AgeOfVillages.View.Tests
             yield return null;
         }
 
-        [TearDown]
-        public void Unpin() { MatchRunner.PinComps = null; }
-
         static IEnumerator Open(System.Action<MatchRunner, VisualElement> found)
         {
-            // Today's five heroes, as these tests were written for (no comp drawn).
-            MatchRunner.PinComps = new[] { TeamComps.Classic, TeamComps.Classic };
             yield return MatchScene.Load(MapLayout.Badlands);
             yield return SimWait.SceneStarted();
             var runner = Object.FindAnyObjectByType<MatchRunner>();
@@ -109,7 +104,7 @@ namespace AgeOfVillages.View.Tests
             runner.Enqueue(new SetWorkers { Player = 0, BuildingId = shop.Id, Count = 3 });
             for (int slot = 0; slot < s.TeamSize; slot++) Teams.At(s, 0, slot).Purse = 0; // direct test write: poor heroes
             // Hero paths round: heroes start with no build; each takes its default (direct test write of the picks).
-            for (int slot = 0; slot < s.TeamSize; slot++) ShopSystem.Of(s, 0).Path[slot] = BuildPaths.DefaultFor(s, m.Defs, Teams.At(s, 0, slot));
+            for (int slot = 0; slot < s.TeamSize; slot++) ShopSystem.Of(s, 0).Path[slot] = BuildPaths.DefaultFor(m.Defs, Teams.At(s, 0, slot));
             yield return SimWait.Ticks(runner, 6);
             StringAssert.StartsWith("Waiting on hero gold", root.Q<Label>("shop-auto-next").text);
             Assert.AreEqual(0, ShopSystem.Of(s, 0).Queue.Count, "and nothing is crafting");

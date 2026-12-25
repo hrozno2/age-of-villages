@@ -9,7 +9,7 @@ namespace AgeOfVillages.Sim.Tests
         static Match NewMatch(GameDefs d, string race0, string race1, MapLayout layout = MapLayout.ThreeLanes, int team = 1, int seed = 1)
         {
             return new Match(new MatchSetup { OldGame = true, Map = MapGenerator.Create(layout, seed), Seed = seed, TeamSize = team,
-                Comps = new[] { TeamComps.Classic, TeamComps.Classic }, Races = new[] { race0, race1 } }, d);
+                Races = new[] { race0, race1 } }, d);
         }
 
         static void Run(Match m, int ticks) { for (int i = 0; i < ticks; i++) m.Tick(); }

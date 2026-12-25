@@ -6,11 +6,11 @@ namespace AgeOfVillages.Sim.Tests
     // rules a player would notice).
     public class MeetingHouseTests
     {
-        static Match Badlands(string comp = TeamComps.Classic)
+        static Match Badlands()
         {
             var defs = TestWorld.LoadDefs();
             defs.rules.waveIntervalTicks = 1000000;
-            return TestWorld.NewMatch(defs, MapLayout.Badlands, 5, 1, comp, comp);
+            return TestWorld.NewMatch(defs, MapLayout.Badlands, 5);
         }
 
         // A finished, staffed Meeting House of the player's.
@@ -40,10 +40,8 @@ namespace AgeOfVillages.Sim.Tests
             var s = m.State;
             var b = House(m, 0);
             Assert.AreEqual(1, SupportSystem.Unspent(s, m.Defs, 0), "level 1 comes with one pick");
-            Assert.AreEqual(CallResult.NoTelegraph, TeamCalls.Check(s, m.Defs, 0, TeamCallKind.BackOff, 0));
             Pick(m, b, Boon.Telegraph);
             CollectionAssert.AreEqual(new[] { (int)Boon.Telegraph }, SupportSystem.Picks(s, 0));
-            Assert.AreEqual(CallResult.Ok, TeamCalls.Check(s, m.Defs, 0, TeamCallKind.BackOff, 0), "the Telegraph boon makes team calls");
             Pick(m, b, Boon.Chapel);
             Assert.AreEqual(1, SupportSystem.Picks(s, 0).Count, "no second pick at level 1");
 
@@ -126,18 +124,6 @@ namespace AgeOfVillages.Sim.Tests
                 CommandText.Write(new PickBoon { Player = 0, BuildingId = ha.Id, Boon = Boon.Bank }));
             var back = (PickBoon)CommandText.Parse(CommandText.Write(new PickBoon { Player = 0, BuildingId = ha.Id, Boon = Boon.Bank }));
             Assert.AreEqual(Boon.Bank, back.Boon);
-        }
-
-        [Test]
-        public void TheBotPicksTheBoonsItsCompFits()
-        {
-            var m = Badlands("hardriders"); // best town focus: jungle
-            var bot = new BotController(0, 1);
-            int first = bot.BestBoon(m.State, m.Defs);
-            Assert.That(first == (int)Boon.Telegraph || first == (int)Boon.Bank, "a jungle comp picks a jungle boon first");
-            var r = Badlands("revival"); // best: sustain (the healer boons)
-            int heal = new BotController(0, 1).BestBoon(r.State, r.Defs);
-            Assert.That(heal == (int)Boon.DocsOffice || heal == (int)Boon.Chapel, "a sustain comp picks a healer boon first");
         }
     }
 }

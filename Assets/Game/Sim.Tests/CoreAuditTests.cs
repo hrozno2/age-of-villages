@@ -109,16 +109,12 @@ namespace AgeOfVillages.Sim.Tests
         [Test]
         public void DefencesNeverWeakenTheTownsTowers()
         {
-            foreach (var comp in TestWorld.LoadDefs().comps.comps)
-            {
-                var m = new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.Badlands, 1), Seed = 1, TeamSize = 5, Comps = new[] { comp.id, comp.id } }, TestWorld.LoadDefs());
-                foreach (var p in m.State.Players) { p.Wood = p.Gold = p.Food = 5000000; }
-                Put(m, "watchtower"); Put(m, "watchtower"); Put(m, "watchtower"); Put(m, "generator");
-                FortSystem.Side(m.State, 0).Level = 2;
-                m.Tick();
-                var tower = m.State.Buildings.First(b => b.Owner == 0 && m.Defs.buildings[b.Def].laneTier > 0);
-                Assert.AreEqual(100, TeamComps.TowerShot(m.State, tower, 100), comp.id);
-            }
+            var m = new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.Badlands, 1), Seed = 1, TeamSize = 5 }, TestWorld.LoadDefs());
+            foreach (var p in m.State.Players) { p.Wood = p.Gold = p.Food = 5000000; }
+            Put(m, "watchtower"); Put(m, "watchtower"); Put(m, "watchtower"); Put(m, "generator");
+            FortSystem.Side(m.State, 0).Level = 2;
+            m.Tick();
+            Assert.AreEqual(100, TownPlan.Scaled(m.State, 0, TownPlan.TowerDamage, 100));
         }
 
         [Test]
@@ -174,8 +170,6 @@ namespace AgeOfVillages.Sim.Tests
                 string line = EconSystem.HintLine(s, m.Defs, 0);
                 foreach (var gone in new[] { "board", "discount", "hired hands", "bounties", "provisions" }) StringAssert.DoesNotContain(gone, line);
             }
-            var hints = new PlayHints();
-            for (s.Tick = 0; s.Tick < 12000; s.Tick += 100) Assert.AreEqual("", hints.Update(s, m.Defs, 0) ?? "", "tick " + s.Tick);
         }
 
         [Test]

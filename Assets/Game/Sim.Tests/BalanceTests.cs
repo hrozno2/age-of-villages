@@ -54,7 +54,7 @@ namespace AgeOfVillages.Sim.Tests
         public void TheBotLevelIsKeptInASaveAndItsReplay()
         {
             var defs = TestWorld.LoadDefs();
-            var live = new MatchSession(MapLayout.Badlands, 3, 5, 0, defs, null, botLevel: BotLevels.Easy, oldGame: true);
+            var live = new MatchSession(MapLayout.Badlands, 3, 5, 0, defs, botLevel: BotLevels.Easy, oldGame: true);
             for (int i = 0; i < 400; i++) live.Step();
             var text = SaveFile.From(live).Write();
             var save = SaveFile.Parse(text);

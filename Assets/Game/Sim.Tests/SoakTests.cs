@@ -15,7 +15,6 @@ namespace AgeOfVillages.Sim.Tests
         static int Env(string name, int fallback) { return int.TryParse(Environment.GetEnvironmentVariable(name), out var n) ? n : fallback; }
         static readonly int Seeds = Env("SOAK_SEEDS", 8), From = Env("SOAK_FROM", 1), Threads = Env("SOAK_THREADS", 4);
         static readonly ParallelOptions Parallelism = new ParallelOptions { MaxDegreeOfParallelism = Threads };
-        static readonly string[] Comps = { null, TeamComps.Classic, "hardriders", "powdergang", "revival" };
         static readonly object outLock = new object();
 
         static void Write(string line)
@@ -108,7 +107,7 @@ namespace AgeOfVillages.Sim.Tests
             return null;
         }
 
-        // Every comp pairing (drawn, classic and the three comps, each side), both seats, many seeds; teams of five.
+        // Both seats, many seeds; teams of five.
         [Test]
         public void BadlandsBotMatches()
         {
@@ -116,11 +115,9 @@ namespace AgeOfVillages.Sim.Tests
             for (int i = 0; i < Seeds; i++)
             {
                 int seed = From + i;
-                int pair = (seed * 7) % (Comps.Length * Comps.Length);
                 specs.Add(new SoakHarness.Spec
                 {
                     Layout = MapLayout.Badlands, Seed = seed, TeamSize = 5, Human = seed % 2,
-                    Comps = new[] { Comps[pair / Comps.Length], Comps[pair % Comps.Length] },
                 });
             }
             Soak("badlands", specs);
@@ -191,7 +188,7 @@ namespace AgeOfVillages.Sim.Tests
                 specs.Add(new SoakHarness.Spec
                 {
                     Layout = layout, Seed = From + i, TeamSize = layout == MapLayout.Badlands ? 5 : 1, Human = i % 2, HumanBot = false,
-                    Comps = new[] { Comps[i % Comps.Length], Comps[(i + 2) % Comps.Length] }, MaxTicks = layout == MapLayout.Badlands ? 24100 : 30000,
+                    MaxTicks = layout == MapLayout.Badlands ? 24100 : 30000,
                 });
             }
             Soak("idle", specs);
@@ -228,7 +225,6 @@ namespace AgeOfVillages.Sim.Tests
                 {
                     Layout = i % 4 == 3 ? MapLayout.ThreeLanes : MapLayout.Badlands, Seed = From + i, TeamSize = i % 4 == 3 ? 1 : 5, Human = i % 2,
                     Fuzzer = SoakHarness.Fuzz.Plausible, FuzzPercent = 10 + (i % 3) * 20, CheckEvery = 5, HumanBot = i % 2 == 0,
-                    Comps = new[] { Comps[i % Comps.Length], Comps[(i / Comps.Length) % Comps.Length] },
                 });
             Soak("plausible", specs, replayEvery: 2);
         }

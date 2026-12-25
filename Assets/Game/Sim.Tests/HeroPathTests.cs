@@ -71,7 +71,7 @@ namespace AgeOfVillages.Sim.Tests
             Assert.LessOrEqual(sp.AskedAt[1], r.askTicks + r.askStaggerTicks);
             Assert.Greater(r.askStaggerTicks, 0);
             TestWorld.Run(m, sp.AskedAt[1] + r.timeoutTicks - s.Tick + 1);
-            Assert.AreEqual(BuildPaths.DefaultFor(s, d, h), sp.Path[1], "picked its team's default by itself");
+            Assert.AreEqual(BuildPaths.DefaultFor(d, h), sp.Path[1], "took its first path by itself");
             Assert.AreEqual(2, sp.PickedBy[1]);
 
             // Changeable while it owns fewer than three items of its path; locked from three.

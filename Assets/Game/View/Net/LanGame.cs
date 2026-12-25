@@ -362,7 +362,7 @@ namespace AgeOfVillages.View
         /// <summary>The session of a setup: the same on every machine that has the same line.</summary>
         public static MatchSession SessionFor(LanSetup lan, GameDefs defs)
         {
-            return new MatchSession(lan.Layout, lan.Seed, MatchSession.DefaultTeamSize(lan.Layout), 0, defs, null,
+            return new MatchSession(lan.Layout, lan.Seed, MatchSession.DefaultTeamSize(lan.Layout), 0, defs,
                 botLevel: string.IsNullOrEmpty(lan.BotLevel) ? null : lan.BotLevel, races: lan.RacesOrNull, weather: string.IsNullOrEmpty(lan.Weather) ? null : lan.Weather);
         }
 

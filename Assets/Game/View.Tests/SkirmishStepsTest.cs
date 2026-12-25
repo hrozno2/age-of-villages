@@ -94,7 +94,6 @@ namespace AgeOfVillages.View.Tests
             yield return null;
             Assert.AreEqual(2, menu.Step);
             Assert.IsTrue(!Shown(root, "race-grid") && Shown(root, "logo-row") && Shown(root, "banner-name"), "step 3 shows the flag");
-            Assert.IsNull(root.Q("comp-row"), "no posse pick");
             Assert.IsNull(root.Q("faction-grid"), "no factions to pick");
             Assert.AreEqual("Ride out", root.Q<Button>("team-continue").text);
             Assert.AreEqual(Banners.Logos.Length, root.Q("logo-row").childCount, "a card a logo");

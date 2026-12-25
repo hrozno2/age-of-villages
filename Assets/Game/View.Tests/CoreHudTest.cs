@@ -313,7 +313,7 @@ namespace AgeOfVillages.View.Tests
             yield return null; yield return null;
             var strip = root.Q("chat-strip");
             if (strip != null) Assert.AreEqual(DisplayStyle.None, strip.resolvedStyle.display, "no morale row");
-            foreach (var name in new[] { "chat-praise", "chat-flame", "chat-morale", "comp-panel", TownPlanPanel.ToggleName })
+            foreach (var name in new[] { "chat-praise", "chat-flame", "chat-morale", TownPlanPanel.ToggleName })
             {
                 var e = root.Q(name);
                 Assert.IsTrue(e == null || !HudOverlapTest.Shown(e), name + " is not shown");

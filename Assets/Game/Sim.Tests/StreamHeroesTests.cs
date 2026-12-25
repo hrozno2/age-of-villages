@@ -243,5 +243,77 @@ namespace AgeOfVillages.Sim.Tests
                 Assert.AreEqual(towers.Count, m.State.Buildings.Count(b => towers.ContainsKey(b.Id)), "seed " + seed + ": every tower stands");
             }
         }
+
+        // The hero of player 0, ready to use its first ability, with nobody else on the field but this enemy hero (null: none).
+        static HeroState Ready(Match m, string id, out Unit hu, out Unit enemy, bool alone = false)
+        {
+            foreach (var u in m.Defs.units) u.speed = 0;
+            foreach (var x in m.Defs.heroes) x.unit.speed = 0;
+            var h = Teams.At(m.State, 0, 0);
+            var foe = Teams.At(m.State, 1, 0);
+            h.Def = m.Defs.heroes.FindIndex(x => x.id == id);
+            var mine = hu = HeroSystem.HeroUnit(m.State, h);
+            var theirs = enemy = alone ? null : HeroSystem.HeroUnit(m.State, foe);
+            m.State.Units.RemoveAll(u => u != mine && u != theirs);
+            foreach (var o in m.State.Heroes) if (o != h && (alone || o != foe)) { o.UnitId = 0; o.Mode = HeroMode.Dead; o.RespawnTicks = 1000000; }
+            var halls = m.State.Map.TownHalls;
+            hu.Pos = Geo.TileCenter(new TilePos((halls[0].X + halls[1].X) / 2, (halls[0].Y + halls[1].Y) / 2));
+            hu.MaxHp = hu.Hp = 100000; hu.Damage = 0;
+            if (enemy != null) { enemy.Pos = new Vec2i(hu.Pos.X + 4500, hu.Pos.Y); enemy.MaxHp = enemy.Hp = 100000; enemy.Damage = 0; }
+            h.Mode = HeroMode.Fight;
+            SupportSystem.Of(m.State, h).Grit = 1000000;
+            return h;
+        }
+
+        [Test]
+        public void TheLassoHurtsStunsAndDragsAnEnemyHero()
+        {
+            var m = New();
+            var h = Ready(m, "wrangler", out var hu, out var enemy);
+            m.Tick();
+            Assert.Less(Geo.DistSq(hu.Pos, enemy.Pos), 1000L * 1000, "pulled to the Wrangler");
+            Assert.Greater(enemy.StunTicks, 0);
+            Assert.Less(enemy.Hp, 100000);
+            Assert.Greater(TeamSystem.Of(m.State, h).AbilityCooldown, 0);
+        }
+
+        // QA 2 M2: a wall between the Wrangler and its mark stops the pull (the rope still hurts and stuns).
+        [Test]
+        public void TheLassoDoesNotDragAcrossAWall()
+        {
+            var m = New();
+            Ready(m, "wrangler", out var hu, out var enemy);
+            var at = enemy.Pos;
+            for (int dy = -3; dy <= 3; dy++) TestWorld.CompleteBuilding(m, 1, "wall", hu.Pos.X / Geo.Tile + 2, hu.Pos.Y / Geo.Tile + dy);
+            m.Tick();
+            Assert.Greater(enemy.StunTicks, 0, "the rope still lands");
+            Assert.Less(enemy.Hp, 100000);
+            Assert.AreEqual(at.X, enemy.Pos.X, "not dragged through the wall");
+        }
+
+        [Test]
+        public void ThePowderKegHitsTheNearestEnemyTower()
+        {
+            var m = New();
+            Ready(m, "sapper", out var hu, out _, alone: true);
+            var tower = m.State.Buildings.First(b => b.Owner == 1 && m.Defs.buildings[b.Def].laneTier == 1);
+            var def = m.Defs.buildings[tower.Def];
+            hu.Pos = new Vec2i(tower.Origin.X * Geo.Tile + def.width * Geo.Tile / 2, (tower.Origin.Y + def.height) * Geo.Tile + 3000);
+            int hp = tower.Hp;
+            m.Tick();
+            Assert.Less(tower.Hp, hp);
+        }
+
+        [Test]
+        public void FieldSurgeryHealsTheHurt()
+        {
+            var m = New();
+            Ready(m, "sawbones", out var hu, out _, alone: true);
+            var friend = TestWorld.SpawnUnit(m, 0, "deputy", new TilePos(64, 30));
+            friend.Pos = new Vec2i(hu.Pos.X + 1000, hu.Pos.Y);
+            friend.MaxHp = 1000; friend.Hp = 400;
+            m.Tick();
+            Assert.Greater(friend.Hp, 400);
+        }
     }
 }

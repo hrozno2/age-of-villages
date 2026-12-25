@@ -18,7 +18,6 @@ namespace AgeOfVillages.Sim.Tests
         {
             public MapLayout Layout = MapLayout.Badlands;
             public int Seed = 1, TeamSize = 5, Human = 0;
-            public string[] Comps;
             /// <summary>Overnight matrix: race ids per player and the weather id; null as in a plain match.</summary>
             public string[] Races;
             public string Weather;
@@ -45,8 +44,8 @@ namespace AgeOfVillages.Sim.Tests
 
             public override string ToString()
             {
-                return Layout + " seed " + Seed + " team " + TeamSize + " human p" + Human + " comps "
-                    + (Comps == null ? "drawn" : (Comps[0] ?? "*") + "/" + (Comps[1] ?? "*")) + (Races == null ? "" : " races " + Races[0] + "/" + Races[1])
+                return Layout + " seed " + Seed + " team " + TeamSize + " human p" + Human
+                    + (Races == null ? "" : " races " + Races[0] + "/" + Races[1])
                     + (Weather == null ? "" : " weather " + Weather) + (HumanBot ? "" : " (no human bot)")
                     + (Fuzzer == Fuzz.None ? "" : " fuzz " + Fuzzer + " " + FuzzPercent + "%");
             }
@@ -124,7 +123,7 @@ namespace AgeOfVillages.Sim.Tests
 
         public static MatchSession NewSession(Spec spec)
         {
-            var session = new MatchSession(spec.Layout, spec.Seed, spec.TeamSize, spec.Human, Defs(), spec.Comps, races: spec.Races, weather: spec.Weather, oldGame: true);
+            var session = new MatchSession(spec.Layout, spec.Seed, spec.TeamSize, spec.Human, Defs(), races: spec.Races, weather: spec.Weather, oldGame: true);
             session.BotPlaysHuman = spec.HumanBot;
             return session;
         }

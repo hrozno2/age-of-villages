@@ -589,7 +589,6 @@ namespace AgeOfVillages.View.Tests
         [UnityTest]
         public IEnumerator EveryControlInEveryStateNeverThrows()
         {
-            MatchRunner.PinComps = null;
             yield return MatchScene.Load(MapLayout.Badlands);
             yield return SimWait.SceneStarted();
             var runner = Object.FindAnyObjectByType<MatchRunner>();
@@ -738,7 +737,7 @@ namespace AgeOfVillages.View.Tests
         }
 
         // Space jumps to the hero and Enter is free: no button may hold the keyboard focus, or a key would press a
-        // button the pointer left (the comp panel's toggle took focus and Space flipped it).
+        // button the pointer left.
         [UnityTest]
         public IEnumerator NoButtonInTheHudOrMenusTakesTheKeyboardFocus()
         {
@@ -996,12 +995,11 @@ namespace AgeOfVillages.View.Tests
             using (var e = PointerMoveEvent.GetPooled(ev)) target.SendEvent(e);
         }
 
-        // A greyed Town Wall button or team-call button says why on its hover card (a disabled button gets no pointer
+        // A greyed Town Wall button says why on its hover card (a disabled button gets no pointer
         // events itself, and a tooltip shows only in the editor; the wall's said "CannotAfford").
         [UnityTest]
-        public IEnumerator GreyedTownWallAndCallButtonsSayWhyOnHover()
+        public IEnumerator AGreyedTownWallSaysWhyOnHover()
         {
-            typeof(SkirmishSetup).GetProperty("Last").SetValue(null, null); // a skirmish has its calls from the start; any other match needs the Telegraph Desk
             yield return MatchScene.Load(MapLayout.Badlands);
             yield return SimWait.SceneStarted();
             var runner = Object.FindAnyObjectByType<MatchRunner>();
@@ -1024,18 +1022,6 @@ namespace AgeOfVillages.View.Tests
             StringAssert.StartsWith("Needs", blocked, "and says what it needs");
             StringAssert.DoesNotContain("CannotAfford", wall.tooltip);
 
-            var call = hud.Root.Q<Button>("call-push");
-            Assert.IsNotNull(call);
-            yield return SimWait.Ticks(runner, 2);
-            Assert.IsFalse(call.enabledSelf, "no Telegraph Desk yet: Push here is greyed");
-            var picked = hud.Root.panel.Pick(call.worldBound.center);
-            Assert.IsNotNull(picked, "something is under the pointer at the call button");
-            // Straight from the build bar's card to the call: the build bar's leave (which comes after) keeps the call's card.
-            MoveOver(picked, call.worldBound.center);
-            Assert.IsTrue(HoverCard.Open, "the greyed call shows its card");
-            yield return null;
-            Assert.IsTrue(HoverCard.Open, "and keeps it a frame on");
-            StringAssert.Contains("Telegraph", hud.Root.Q<Label>("hover-card-blocked").text);
             HoverCard.Hide();
             LogAssert.NoUnexpectedReceived();
         }

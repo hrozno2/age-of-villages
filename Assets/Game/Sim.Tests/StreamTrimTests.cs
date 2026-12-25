@@ -7,19 +7,19 @@ using UnityEngine;
 namespace AgeOfVillages.Sim.Tests
 {
     /// <summary>
-    /// The owner's decisions on the old game's leftovers (23 December), in the core game only: no town plan, no team calls,
+    /// The owner's decisions on the old game's leftovers (23 December), in the core game only: no town plan,
     /// no storm answers, factions only for looks; the Generator back for the electric buildings alone; the Farm and the
     /// Windmill back.
     /// </summary>
     public class StreamTrimTests
     {
-        static Match New(bool core = true, string weather = null, bool openCalls = false, int seed = 1)
+        static Match New(bool core = true, string weather = null, int seed = 1)
         {
             var d = TestWorld.LoadDefs();
             return new Match(new MatchSetup
             {
                 Map = MapGenerator.Create(MapLayout.Badlands, seed), Seed = seed, TeamSize = 5, OldGame = !core,
-                Weather = weather, OpenCalls = openCalls,
+                Weather = weather,
             }, d);
         }
 
@@ -177,19 +177,6 @@ namespace AgeOfVillages.Sim.Tests
                     for (int k = 0; k < TownPlan.KindCount; k++) sum += TownPlan.HeroPercent(m.State, h, k);
                 if (core) Assert.AreEqual(0, sum, "no likes, sets or sidequests in the core game");
                 else Assert.Greater(sum, 0, "the normal game keeps its plan");
-            }
-        }
-
-        [Test]
-        public void ThereAreNoTeamCallsInTheCoreGame()
-        {
-            foreach (bool core in new[] { false, true })
-            {
-                var m = New(core, openCalls: true);
-                Assert.AreEqual(!core, TeamCalls.Allowed(m.State, m.Defs, 0));
-                m.Enqueue(new TeamCall { Player = 0, Call = TeamCallKind.BackOff });
-                Run(m, 2);
-                Assert.AreEqual(!core, TeamCalls.Running(m.State, 0, out _), core ? "a call does nothing" : "the normal game calls");
             }
         }
 

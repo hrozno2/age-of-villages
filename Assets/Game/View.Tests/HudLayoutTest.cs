@@ -162,14 +162,10 @@ namespace AgeOfVillages.View.Tests
                         case 14: name = "15-stats-board"; AdvancedStats.Current.SetOpen(true); break;
                         case 15: name = "16-defence-tab"; hud.BuildBar.SelectTab(3); break;
                         case 16:
-                            // Glue round: gold at the storage limit (its card open), a bounty running, provisions on, the
-                            // catch-up discount on, and the enemy's Group up call on the hint line (direct test writes).
+                            // Glue round: gold at the storage limit (its card open), a bounty running, provisions on and
+                            // the catch-up discount on (direct test writes).
                             name = "17-glue";
                             Glue(runner.Match);
-                            CompareStrip.Moments.Reset();
-                            yield return SimWait.Ticks(runner, 6);
-                            var them = SupportSystem.Side(s, 1);
-                            them.CallsIssued++; them.Call = (int)TeamCallKind.GroupUp + 1; them.CallLane = 0; them.CallTicks = 300;
                             yield return SimWait.Ticks(runner, 6);
                             break;
                         case 13:
@@ -342,9 +338,6 @@ namespace AgeOfVillages.View.Tests
             var side = EconSystem.Side(m.State, 0);
             side.BountyTicks = 0; side.HireCooldown = 0; side.Provisions = false; side.DiscountOn = false;
             if (savedGold >= 0) m.State.Players[0].Gold = savedGold;
-            var them = SupportSystem.Side(m.State, 1);
-            if (them != null) { them.Call = 0; them.CallTicks = 0; }
-            CompareStrip.Moments.Reset();
         }
 
         // Loop-shop round: three crafted items on player 0's shelf, made for its first heroes (direct test write).
@@ -356,7 +349,7 @@ namespace AgeOfVillages.View.Tests
             for (int slot = 0; slot < 3 && slot < s.TeamSize; slot++)
             {
                 // Hero paths round: a hero still without a build takes its default (direct test write of the pick).
-                if (sp.Path[slot] < 0) sp.Path[slot] = BuildPaths.DefaultFor(s, d, Teams.At(s, 0, slot));
+                if (sp.Path[slot] < 0) sp.Path[slot] = BuildPaths.DefaultFor(d, Teams.At(s, 0, slot));
                 var path = BuildPaths.ChosenItems(s, d, Teams.At(s, 0, slot));
                 int item = -1;
                 foreach (int it in path) if (!Teams.At(s, 0, slot).Items.Contains(it)) { item = it; break; }
