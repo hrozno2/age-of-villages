@@ -86,7 +86,7 @@ namespace AgeOfVillages.Sim.Tests
         {
             var m = New(null, layout);
             var s = m.State;
-            // Along the first trail, a point a tile: the last on this side of the middle, and five on.
+            // Along the first trail, a point a tile: the last on this side of the middle, and the first out of reach past it.
             var way = s.Map.Lanes[0].Waypoints.Select(w => Geo.TileCenter(w)).ToArray();
             var points = new List<Vec2i>();
             for (int k = 0; k + 1 < way.Length; k++)
@@ -96,11 +96,12 @@ namespace AgeOfVillages.Sim.Tests
             }
             Vec2i hall = Geo.TileCenter(s.Map.TownHalls[0]), theirs = Geo.TileCenter(s.Map.TownHalls[1]);
             int middle = points.FindLastIndex(x => Geo.DistSq(x, hall) < Geo.DistSq(x, theirs));
-            Vec2i from = points[middle], to = points[middle + 5];
             var hero = HeroSystem.HeroUnit(s, Teams.At(s, 0, 0));
             var foe = HeroSystem.HeroUnit(s, Teams.At(s, 1, 0));
+            long reach = UnitStats.Of(s, m.Defs, hero).range + 1000;
+            Vec2i from = points[middle], to = points.Skip(middle).First(x => Geo.DistSq(x, from) > reach * reach);
             hero.Pos = from;
-            for (int i = 0; i < 200; i++) { foe.Pos = to; foe.Hp = foe.MaxHp; m.Tick(); }
+            for (int i = 0; i < 200; i++) { foe.Pos = to; foe.Hp = foe.MaxHp; hero.Hp = hero.MaxHp; m.Tick(); }
             Assert.Greater(Geo.DistSq(hero.Pos, from), 25L * Geo.Tile * Geo.Tile, "it has gone on with its round");
         }
 

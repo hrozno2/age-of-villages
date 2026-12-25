@@ -310,7 +310,7 @@ namespace AgeOfVillages.Sim
             // Already at it (in the jungle, or standing at a camp it was clearing a moment ago): no hp check.
             bool engaged = h.Mode == HeroMode.Jungle || AtCamp(s, d, hero.Pos);
             if (!engaged && (long)hero.Hp * 100 < (long)r.jungleHpPercent * hero.MaxHp) return -1;
-            int boss = BossCamp(s, d);
+            int boss = StreamPace.Opening(s, d) ? -1 : BossCamp(s, d); // it stands in the middle
             if (boss >= 0 && BossFit(s, d, h, hero, t, boss) && BossCalled(s, d, h.Owner, boss)) return boss;
             if (t == null || !t.Roams) return -1;
             var own = Defence.HallCentre(s, d, h.Owner);
