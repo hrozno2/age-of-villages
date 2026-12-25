@@ -171,7 +171,7 @@ namespace AgeOfVillages.View.Tests
             Assert.IsTrue(HudOverlapTest.Shown(button));
             Assert.IsNotNull(hud.Root.Q<Button>("send-all"));
             Assert.IsTrue(HudOverlapTest.Shown(hud.Root.Q<Button>("send-split")), "or down all of them");
-            // The build board took the soldiers' stat research (owner, 24 Dec): only the University has upgrades now.
+            // The build board took the soldiers' stat research (owner, 24 Dec): only the town board has upgrades now.
             Assert.IsFalse(hud.Root.Query<Button>().ToList().Any(x => x.name.StartsWith("upgrade-") && HudOverlapTest.Shown(x)), "no stat research on a soldier building");
             Assert.IsFalse(hud.Root.Query(className: "action-group__caption").ToList().Any(x => x is Label l && l.text == "Upgrades" && HudOverlapTest.Shown(x)), "and no empty Upgrades row");
             yield return Shot(hudDoc, "core-card", 1366, 768, true);
