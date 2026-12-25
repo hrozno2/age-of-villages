@@ -27,6 +27,51 @@ namespace AgeOfVillages.Sim.Tests
             Assert.AreEqual(0, errors, "matches threw");
         }
 
+        // Who gets past the middle in the opening, and how: steps of its own, wind, or one big jump. 8 seeds on each map.
+        [Test, Explicit("a minute")] public void TheOpening()
+        {
+            var out_ = new List<string>();
+            foreach (var map in SoakHarness.Defs().maps.offered)
+                for (int seed = 1; seed <= Int("BAL_SEEDS", 8); seed++)
+                {
+                    var defs = SoakHarness.Defs();
+                    var layout = (MapLayout)Enum.Parse(typeof(MapLayout), map);
+                    var ids = defs.races.races;
+                    var m = new Match(new MatchSetup { Map = MapGenerator.Create(layout, seed), Weather = MapCatalog.Weather(defs, layout), Seed = seed, TeamSize = 5, Races = new[] { ids[seed % 6].id, ids[(seed + 1 + seed / 6) % 6].id } }, defs);
+                    var s = m.State; var d = m.Defs;
+                    var bots = new[] { new BotController(1, seed), new BotController(0, seed + 7919) };
+                    var buffer = new List<Command>();
+                    var was = new Dictionary<int, Vec2i>(); var worst = new Dictionary<int, int[]>(); var told = new HashSet<int>();
+                    int open = d.houseRules.stream.pace.openingTicks, windy = 0;
+                    Func<Unit, int> past = u => (int)(Geo.ISqrt(Geo.DistSq(u.Pos, Defence.HallCentre(s, d, u.Owner))) - Geo.ISqrt(Geo.DistSq(u.Pos, Defence.HallCentre(s, d, 1 - u.Owner))));
+                    while (s.Tick < open)
+                    {
+                        if (s.Tick % MatchSession.BotThinkInterval == 0) foreach (var bot in bots) { buffer.Clear(); bot.Think(m, buffer); foreach (var c in buffer) m.Enqueue(c); }
+                        m.Tick();
+                        bool wind = WeatherSystem.WindX(s) != 0 || WeatherSystem.WindY(s) != 0;
+                        if (wind) windy++;
+                        foreach (var u in s.Units)
+                        {
+                            if (!u.IsHero || u.Hp <= 0 || u.Owner > 1) { continue; }
+                            int now = past(u);
+                            if (!worst.TryGetValue(u.HeroIndex, out var w)) worst[u.HeroIndex] = w = new[] { -99999, 0, 0, 0, 0 }; // farthest, tick, gained while past the middle by jumps, with wind, else
+                            if (now > w[0]) { w[0] = now; w[1] = s.Tick; }
+                            if (now > 0 && was.TryGetValue(u.Id, out var from))
+                            {
+                                var here = u.Pos; int by = (int)Geo.ISqrt(Geo.DistSq(from, here)); u.Pos = from; int before = past(u); u.Pos = here;
+                                int gain = now - Math.Max(0, before);
+                                if (gain > 0) w[by > 600 ? 2 : wind ? 3 : 4] += gain;
+                                if (by > 600 && gain > 300) out_.Add("JUMP " + map + " seed " + seed + " tick " + s.Tick + " " + d.heroes[s.Heroes[u.HeroIndex].Def].id + " seat " + u.Owner + " by " + by + " to " + now + " past, stunned " + u.StunTicks + ", casts near: " + string.Join(" ", s.Heroes.Where(h => h.Owner != u.Owner && HeroSystem.HeroUnit(s, h) is Unit e && Geo.DistSq(e.Pos, here) < 144000000L).Select(h => d.heroes[h.Def].id + "(" + TeamSystem.Of(s, h)?.AbilityCooldown + ")")));
+                            }
+                            was[u.Id] = u.Pos;
+                        }
+                    }
+                    foreach (var w in worst.Where(x => x.Value[0] > 1000)) out_.Add("PAST " + map + " seed " + seed + " " + d.heroes[s.Heroes[w.Key].Def].id + " seat " + s.Heroes[w.Key].Owner + " farthest " + w.Value[0] + " at " + w.Value[1] + "; gained past the middle by jumps " + w.Value[2] + ", in wind " + w.Value[3] + ", else " + w.Value[4] + "; windy ticks " + windy);
+                    out_.Add("DONE " + map + " " + seed);
+                }
+            File.WriteAllLines(Env("BAL_OUT", "Tools/soak-out/opening.md"), out_);
+        }
+
         static string Js(IEnumerable<int> xs) { return "[" + string.Join(",", xs) + "]"; }
         static string Jj(IEnumerable<int[]> xs) { return "[" + string.Join(",", xs.Select(x => Js(x))) + "]"; }
 

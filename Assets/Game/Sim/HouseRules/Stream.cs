@@ -524,6 +524,25 @@ namespace AgeOfVillages.Sim
             return kind == null ? better : better + StreamKinds.SchoolPercent(s, d, b.Owner, kind.school) + StreamUpgrades.Percent(s, d, b.Owner, kind, stat);
         }
 
+        // Throw-away check: the rule before step-up (153fe3ff), to measure what the new one does to the length of matches.
+        static readonly bool OldStart = Environment.GetEnvironmentVariable("BAL_OLDSTART") == "1";
+        static bool WonSpot(MatchState s, GameDefs d, int player, int lane, out TilePos spot)
+        {
+            spot = default(TilePos);
+            int down = FallenTowers(s, d, player, lane);
+            bool fell = false;
+            foreach (var t in s.Map.LaneTowers) if (t.Lane == lane && t.Tier == down && Sides.Hostile(s, t.Owner, player)) { spot = Middle(s, d, t.Owner, t.Origin, 2, 2); fell = true; }
+            if (!fell) return false;
+            var at = Geo.TileCenter(spot);
+            int more = 0;
+            foreach (var u in s.Units)
+            {
+                if (u.IsHero || u.Hp <= 0 || u.Owner == Camps.Neutral || Geo.DistSq(u.Pos, at) > 36000000L) continue;
+                if (u.Owner == player) more--; else if (Sides.Hostile(s, u.Owner, player)) more++;
+            }
+            return more <= 0;
+        }
+
         internal static TilePos Door(MatchState s, GameDefs d, Building b) { return Middle(s, d, b.Owner, b.Origin, d.buildings[b.Def].width, d.buildings[b.Def].height); }
 
         /// <summary>
@@ -535,7 +554,7 @@ namespace AgeOfVillages.Sim
         {
             if (StreamPace.Opening(s, d)) return null;
             taken = taken ?? new List<TilePos>();
-            var from = at ?? Door(s, d, StartTower(s, d, b.Owner, lane) ?? b);
+            var from = at ?? (OldStart && WonSpot(s, d, b.Owner, lane, out var spot) ? spot : Door(s, d, (OldStart ? null : StartTower(s, d, b.Owner, lane)) ?? b));
             if (!Soldiers.FreeTileNear(s, d, b.Owner, lane, from, taken, out var tile)) return null;
             taken.Add(tile);
             // A place in the old board's shape, so heroes' bonds and the lanes' formations know the soldier's row and trail.
