@@ -604,9 +604,6 @@ namespace AgeOfVillages.View.Tests
             Say("B opens the town board: " + StreamBoard.Open);
             Words("town board", root.Q(StreamBoard.WindowName)); Hovers("town board", root.Q(StreamBoard.WindowName));
             yield return Shot("match-12-townboard");
-            Click(root.Q<Button>("board-tab-upgrades")); yield return Frames(15);
-            Words("town board, upgrades", root.Q(StreamBoard.WindowName)); Hovers("town board, upgrades", root.Q(StreamBoard.WindowName));
-            yield return Shot("match-13-townboard-upgrades", 1366, 768);
             yield return Key(UnityEngine.InputSystem.Key.Escape);
             Say("Esc closes it: " + !StreamBoard.Open + ", pause menu stays away: " + !end.MenuOpen);
             if (end.MenuOpen) end.Resume();

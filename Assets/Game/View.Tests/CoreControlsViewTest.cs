@@ -85,7 +85,7 @@ namespace AgeOfVillages.View.Tests
         }
 
         [UnityTest, Timeout(400000)]
-        public IEnumerator ABoxOverTheTownLevelsThemAllAndOneTrailSetsEverySoldierBuilding()
+        public IEnumerator ABoxOverTheTownAndOneTrailSetEverySoldierBuilding()
         {
             PlayerPrefs.SetInt(GameSettings.TutorialOfferedKey, 1);
             yield return UnityEngine.SceneManagement.SceneManager.LoadSceneAsync(MatchLaunch.MenuScene);
@@ -160,19 +160,7 @@ namespace AgeOfVillages.View.Tests
             Assert.IsTrue(Shown(card), "the card is for the group");
             StringAssert.Contains(group.Count + " buildings", hud.Root.Q<Label>("group-title").text);
 
-            // One click: the next level for every one of them.
-            var ready = group.Where(id => TownTech.CheckLevel(s, d, me, id) == TechResult.Ok).ToList();
-            Assert.GreaterOrEqual(ready.Count, 2, "rich enough and a big enough hall to level them");
             yield return Shot(hudDoc, "core-group", 1366, 768);
-            var levelAll = hud.Root.Q<Button>("group-level-all");
-            Assert.IsTrue(levelAll.enabledSelf);
-            Press(levelAll);
-            yield return SimWait.Ticks(runner, 3);
-            foreach (int id in ready)
-            {
-                var e = TownTech.Entry(s, id);
-                Assert.IsTrue(e != null && (e.Job == TechJob.Level || e.Level > 1), "building " + id + " is levelling");
-            }
             // The group's own trail.
             Press(hud.Root.Q<Button>("group-trail-2"));
             yield return SimWait.Ticks(runner, 3);
@@ -184,23 +172,24 @@ namespace AgeOfVillages.View.Tests
             if (kind > 1) Assert.AreEqual(kind, placement.Group.Count, "every one of its kind");
             placement.Select(0);
 
-            // The town board: every soldier building in one window.
+            // The town board: a line's trails open beneath it, for all of them and for each building.
             StreamBoard.SetOpen(true);
             for (int f = 0; f < 12; f++) yield return null;
-            var board = hud.Root.Q(StreamBoard.WindowName);
-            Assert.IsTrue(Shown(board));
-            foreach (int id in soldiers) Assert.IsNotNull(hud.Root.Q("board-row-" + id), "a row for building " + id);
-            var rowTrail = hud.Root.Q<Button>("board-trail-" + soldiers[0] + "-1");
-            Press(rowTrail);
-            yield return SimWait.Ticks(runner, 3);
-            Assert.AreEqual(1, Stream.LaneOf(s, soldiers[0]), "the board's trail button sets that one");
-            for (int f = 0; f < 10; f++) yield return null;
-            yield return Shot(hudDoc, "core-board", 1366, 768);
-            yield return Shot(hudDoc, "core-board", 1920, 1080);
-            Press(hud.Root.Q<Button>("board-tab-upgrades"));
+            Assert.IsTrue(Shown(hud.Root.Q(StreamBoard.WindowName)));
+            var many = soldiers.GroupBy(id => s.Buildings.First(b => b.Id == id).Def).OrderByDescending(g => g.Count()).First();
+            string line = TownLines.List(d)[TownLines.LineOf(s, many.Key)].id;
+            Press(hud.Root.Q<Button>("board-trail-" + line));
             for (int f = 0; f < 12; f++) yield return null;
-            Assert.IsTrue(Shown(hud.Root.Q("board-upgrades")));
-            yield return Shot(hudDoc, "core-board-upgrades", 1366, 768);
+            Press(hud.Root.Q<Button>("board-trail-" + line + "-1"));
+            yield return SimWait.Ticks(runner, 6);
+            foreach (int id in many) Assert.AreEqual(1, Stream.LaneOf(s, id), "one press for the whole line");
+            if (many.Count() > 1)
+            {
+                Press(hud.Root.Q<Button>("board-trail-" + many.First() + "-0"));
+                yield return SimWait.Ticks(runner, 6);
+                Assert.AreEqual(0, Stream.LaneOf(s, many.First()), "and a single building its own");
+                Assert.AreEqual(1, Stream.LaneOf(s, many.Last()));
+            }
             StreamBoard.SetOpen(false);
         }
 
@@ -245,7 +234,7 @@ namespace AgeOfVillages.View.Tests
         }
 
         // The panel over the world at this size.
-        static IEnumerator Shot(UIDocument doc, string name, int w, int h)
+        internal static IEnumerator Shot(UIDocument doc, string name, int w, int h)
         {
             var settings = doc.panelSettings;
             var rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32);
