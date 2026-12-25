@@ -60,7 +60,9 @@ namespace AgeOfVillages.Sim
         {
             if (!u.IsHero || u.Hp <= 0 || !Opening(s, d) || !Beyond(s, d, u.Owner, u.Pos)) return;
             var home = Defence.HallCentre(s, d, u.Owner);
-            if (Geo.DistSq(u.Pos, home) > Geo.DistSq(was, home)) u.Pos = was;
+            var rival = Defence.HallCentre(s, d, Sides.Rival(s, u.Owner));
+            long past(Vec2i at) { return Geo.DistSq(at, home) - Geo.DistSq(at, rival); } // grows evenly from hall to hall: nobody slips past sideways
+            if (past(u.Pos) > past(was)) u.Pos = was;
         }
 
         internal static int Lead(MatchState s, GameDefs d, int player, int damage)

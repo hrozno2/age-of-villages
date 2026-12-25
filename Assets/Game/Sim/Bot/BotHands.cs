@@ -54,18 +54,18 @@ namespace AgeOfVillages.Sim
             }
         }
 
-        // How much an order matters: the lower, the sooner.
+        // How much an order matters: the lower, the sooner. After a building it is the turn of an upgrade, if it can pay for one.
         int Rank(Command c)
         {
             if (c is SetBuildingLane) return home ? 0 : attacking ? 2 : 6;
             if (c is PickBuild || c is PickBranch || c is PickPerk) return 1;
             if (c is BuyHallTier) return 3;
-            if (c is PlaceBuilding) return 4;
-            return c is BuyLevel || c is BuyUpgrade || c is UpgradeTower || c is BuyTownWall || c is UpgradeTownWall || c is StartResearch ? 5 : 6;
+            if (c is PlaceBuilding) return lastRank == 4 ? 7 : 4;
+            return c is BuyLevel || c is BuyUpgrade || c is UpgradeTower || c is BuyTownWall || c is UpgradeTownWall || c is StartResearch ? 5 : 8;
         }
 
-        // Of everything it would like to do now it orders one thing. Buildings, upgrades and the rest take turns. All its
-        // buildings onto a trail are one order, as they are one button for a person.
+        // Of everything it would like to do now it orders one thing. All its buildings onto a trail are
+        // one order, as they are one button for a person.
         void OrderOne(MatchState s, GameDefs d, List<Command> output)
         {
             wishes.RemoveAll(c => c is BuyHallTier ? !BotLevelDef.Buys(level.topHall, TownTech.HallTier(s, player) + 1)
@@ -75,13 +75,12 @@ namespace AgeOfVillages.Sim
             foreach (var c in wishes)
             {
                 int rank = Rank(c);
-                if (rank == lastRank && rank > 3) rank += 10;
                 if (rank < best) { best = rank; first = c; }
             }
             if (first == null) return;
             foreach (var c in wishes) if (c == first || (c is SetBuildingLane && first is SetBuildingLane)) output.Add(c);
             if (stepped != null && stepped != first) step--; // its turn comes again
-            lastRank = Rank(first);
+            lastRank = first is PlaceBuilding ? 4 : best;
             nextOrder = s.Tick + 600 / level.orders;
         }
 

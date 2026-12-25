@@ -122,6 +122,7 @@ namespace AgeOfVillages.Sim.Tests
             while (s.Tick < 15000 && s.Winner == Winner.None)
             {
                 s.Players[1].Wood = s.Players[1].Gold = s.Players[1].Food = 3000000; // money is not what holds it back
+                foreach (var b in s.Buildings) if (b.Owner == 0) b.Hp = TownTech.MaxHp(s, d, b); // nobody plays the other town, and it may not fall
                 m.Step();
                 int n = Soldiers(m.Match, 1);
                 most = System.Math.Max(most, n);
