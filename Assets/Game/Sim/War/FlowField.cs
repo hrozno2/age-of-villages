@@ -33,7 +33,7 @@ namespace AgeOfVillages.Sim
         int[] goals = new int[1];
         int goalCount;
         bool built;
-        int builtVersion, landMade, goalBuildingId;
+        int builtVersion, landSeen, goalBuildingId;
         int windowX0, windowY0, windowW, windowH, stride;
         // The eight steps as offsets in the arrays: the four straight ones, then the diagonals.
         readonly int[] step = new int[8];
@@ -263,7 +263,7 @@ namespace AgeOfVillages.Sim
             if (built && Repair(land, corridor, factor)) cache.Repairs++;
             else { cache.Fills++; Fill(land, corridor, factor); }
             built = true;
-            landMade = land.Made;
+            landSeen = land.Changes;
         }
 
         void SetWindow(int x0, int y0, int w, int h)
@@ -416,18 +416,18 @@ namespace AgeOfVillages.Sim
         }
 
         // Works out again only what the changed tiles touch, as far as the field was worked out; false when Fill is cheaper:
-        // the one goal moved, the field missed more than the last change of the ground, much more of it is worked out than
-        // anybody asks for, or so much changed (Fill then starts over, so what this left half done does not matter).
+        // the one goal moved, much more of it is worked out than anybody asks for, or so much changed (Fill then starts over, so
+        // what this left half done does not matter).
         bool Repair(FlowGround land, bool[] corridor, int factor)
         {
             bool goalsMoved = goalCount != work.GoalCount;
             for (int i = 0; i < goalCount && !goalsMoved; i++) goalsMoved = !work.IsGoal(goals[i]);
-            if ((goalsMoved && goalCount == 1) || land.Made > landMade + 1 || reach == 0 || top / 2 > far) return false;
+            if ((goalsMoved && goalCount == 1) || land.Changes - landSeen > land.Changed.Length || reach == 0 || top / 2 > far) return false;
 
             int limit = windowW * windowH / FillShare;
-            for (int k = 0; k < land.ChangedCount && land.Made > landMade; k++)
+            for (int k = landSeen; k < land.Changes; k++)
             {
-                int tile = land.Changed[k], i = IndexOf(tile % width, tile / width);
+                int tile = land.Changed[k % land.Changed.Length], i = IndexOf(tile % width, tile / width);
                 if (i >= 0) Update(i, tile, land, corridor, factor);
             }
             for (int k = 0; k < goalCount && goalsMoved; k++) Update(goals[k], TileOf(goals[k]), land, corridor, factor);
@@ -594,8 +594,8 @@ namespace AgeOfVillages.Sim
         /// <summary>Per tile four times the cost of entering it (or Impassable), plus 2 when a diagonal may pass its corner
         /// (no building, water or mesa on it), plus 1 when the cost is a building's.</summary>
         public int[] Tiles;
-        /// <summary>How often it came out different, and the tiles that did the last time.</summary>
-        public int Made, ChangedCount;
+        /// <summary>How many times a tile came out different so far, and the last of those tiles, in a list that goes round.</summary>
+        public int Changes;
         public int[] Changed;
         /// <summary>The highest cost of entering a tile.</summary>
         public int Dearest;
@@ -608,7 +608,7 @@ namespace AgeOfVillages.Sim
         {
             var map = s.Map;
             var shutNow = map.Features != null ? map.Features.Shut : null;
-            bool sameLand = Made > 0 && tileChanges == map.TileChanges && ReferenceEquals(shut, shutNow);
+            bool sameLand = Tiles != null && tileChanges == map.TileChanges && ReferenceEquals(shut, shutNow);
             if (sameLand && version == s.Occupancy.Version && tick == s.Tick) return;
             version = s.Occupancy.Version; tick = s.Tick; tileChanges = map.TileChanges; shut = shutNow;
             int n = map.Width * map.Height, width = map.Width;
@@ -646,15 +646,11 @@ namespace AgeOfVillages.Sim
                     }
             }
 
-            int changed = 0;
             for (int row = 0; row < n; row += width)
             {
                 if (Tiles.AsSpan(row, width).SequenceEqual(before.AsSpan(row, width))) continue;
-                for (int i = row; i < row + width; i++) if (Tiles[i] != before[i]) Changed[changed++] = i;
+                for (int i = row; i < row + width; i++) if (Tiles[i] != before[i]) Changed[Changes++ % n] = i;
             }
-            if (changed == 0) return; // nothing new: a field that missed only the last change still finds it in Changed
-            ChangedCount = changed;
-            Made++;
         }
     }
 

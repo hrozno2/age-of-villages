@@ -110,6 +110,14 @@ namespace AgeOfVillages.Sim.Tests
                 if (some.Next(3) > 0) Change(rng, live, fresh);
                 foreach (var f in Fields(live, spots, some)) { Ask(f, some); Assert.IsTrue(f == null || f.MatchesPlain(), layout + " later round " + round); }
             }
+            // The ground turns over again and again, more often than it is remembered, while most fields are asked nothing.
+            for (int round = 0; round < 4 && map.Features != null; round++)
+            {
+                map.Features.Shut = fresh.State.Map.Features.Shut = new bool[map.Tiles.Length];
+                for (int i = round; i < map.Tiles.Length; i += 3) map.Features.Shut[i] = true;
+                live.State.Occupancy.Touch();
+                FlowField.Get(live.State, live.Defs, 0, 0);
+            }
             // The other match has the same buildings and never built a field until now.
             var a = Fields(live, spots);
             var b = Fields(fresh, spots);
