@@ -580,9 +580,8 @@ namespace AgeOfVillages.Sim
         {
             int unit = DefIndex.Unit(d, kindId), lane = BusiestTrail(s, p);
             if (unit < 0) return;
-            var w = s.Map.Lanes[lane].Waypoints;
-            var trail = s.Map.Lanes[lane];
-            var at = w[p == trail.B && p != trail.A ? w.Length - 1 : 0];
+            var w = Lanes.Way(s.Map, lane);
+            var at = w[Lanes.Backwards(s, lane, p) ? w.Length - 1 : 0];
             var claimed = new List<TilePos>();
             var kind = StreamKinds.Of(d, unit);
             int better = kind != null ? StreamKinds.SchoolPercent(s, d, p, kind.school) : 0;

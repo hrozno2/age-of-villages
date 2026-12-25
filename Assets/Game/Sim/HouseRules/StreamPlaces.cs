@@ -341,9 +341,8 @@ namespace AgeOfVillages.Sim
 
         internal static Vec2i Stop(MatchState s, GameDefs d, int player, int lane, int stopTiles)
         {
-            var l = s.Map.Lanes[lane];
-            var w = l.Waypoints;
-            bool back = player == l.B && player != l.A;
+            var w = Lanes.Way(s.Map, lane);
+            bool back = Lanes.Backwards(s, lane, player);
             var target = Lanes.NextEnemyStructure(s, d, player, lane);
             var start = Geo.TileCenter(w[back ? w.Length - 1 : 0]);
             var aim = target != null ? MovementSystem.NearestPoint(d, target, start) : Geo.TileCenter(w[w.Length / 2]);
@@ -501,12 +500,13 @@ namespace AgeOfVillages.Sim
 
         // ---------------- The bot ----------------
 
-        /// <summary>The bot's next special building: the first of these it lacks and may place now, or -1.</summary>
-        public static int BotNext(MatchState s, GameDefs d, int player, Func<int, bool> hasSite)
+        /// <summary>The bot's next special building: the first of these (or only the one named) it lacks and may place now, or -1.</summary>
+        public static int BotNext(MatchState s, GameDefs d, int player, Func<int, bool> hasSite, string only = null)
         {
             if (!Has(d)) return -1;
             foreach (var p in Rules(d).list)
             {
+                if (only != null && p.id != only) continue;
                 int def = DefIndex.Building(d, p.id);
                 if (def < 0 || !hasSite(def) || StreamElves.IsGrove(d, def) || BuildBoard.HallTierFor(s, d, player, def) > TownTech.HallTier(s, player) || !Stream.Offered(s, d, def, player)) continue;
                 bool has = false;

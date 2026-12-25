@@ -359,6 +359,11 @@ namespace AgeOfVillages.Sim
             bool shortOfFood = EconomySystem.OutputPerMinute(s, d, player, "Food") < wanted;
             if (shortOfFood && farm >= 0 && !Stream.On(s) && FoodBuildingsStaffed(s, d) && MaySite(s, farm)) return farm; // the core game feeds itself from its Homesteads; its farm is in the order
             if (!shortOfFood && p.Population >= p.PopulationCap && house >= 0 && MaySite(s, house)) return house;
+            if (BattleMissions.On(s) && s.Mission.Spec.Goal == MissionGoal.Relics) // a battle for relics: only a Monastery takes them
+            {
+                int monastery = StreamPlaces.BotNext(s, d, player, def => MaySite(s, def), d.houseRules.stream.places.monastery);
+                if (monastery >= 0) return monastery;
+            }
 
             fromOrder = true;
             while (step < order.Length)
