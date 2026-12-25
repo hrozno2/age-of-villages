@@ -74,7 +74,7 @@ namespace AgeOfVillages.View
                     var card = new CardInfo { Title = "Cancel " + c.Def.name, Icon = "down" };
                     card.Effects.Add("Takes it off the plan and frees the ground at once");
                     card.Effects.Add("Refunds " + CancelRefundText(c));
-                    card.Hint = "Right-click the planned building or press Delete";
+                    card.Hint = "Right-click the planned building or press " + GameKeys.Demolish.Name;
                     return card;
                 },
             });
@@ -102,7 +102,7 @@ namespace AgeOfVillages.View
                     card.Effects.Add("Refunds " + DemolishRefundText(c));
                     var e = TownTech.Entry(c.S, c.B.Id);
                     if (e != null && e.Job != TechJob.None) card.Effects.Add("Stops the job under way here (paid back)");
-                    card.Hint = "Click twice, or press Delete twice";
+                    card.Hint = "Click twice, or press " + GameKeys.Demolish.Name + " twice";
                     return card;
                 },
             });

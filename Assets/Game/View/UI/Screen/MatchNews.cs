@@ -236,7 +236,7 @@ namespace AgeOfVillages.View
             watched = now;
             if (now.Length == 0) return;
             System.Action play = () => { if (Cine.CineAlertChips.Current != null) Cine.CineAlertChips.Current.ClickNewest(); };
-            const string Button = "Watch (" + Cine.CineAlertChips.KeyName + ")";
+            string Button = "Watch (" + Cine.CineAlertChips.KeyName + ")";
             if (!EventFeed.Attach(Button, play)) EventFeed.Post(NewsKind.Grey, "watch:" + now, EventFeed.Sentence(now), Button, play, "icon-i-lead");
         }
 
