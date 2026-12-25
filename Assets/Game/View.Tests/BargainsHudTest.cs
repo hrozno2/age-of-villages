@@ -363,10 +363,7 @@ namespace AgeOfVillages.View.Tests
                 yield return null; yield return null;
                 Assert.AreEqual("hag", menu.PlayerRace);
                 Assert.IsNull(root.Q("race-locked-hag"));
-                var card = root.Q("race-hag");
-                string all = "";
-                card.Query<Label>().ForEach(l => all += l.text + "\n");
-                StringAssert.Contains(DefsLoader.Load().houseRules.stream.deep.covens.cardText, all, "the mechanic is on the poster");
+                Assert.AreEqual(FrontendText.Load().People("hag").plays, root.Q<Label>("race-rule").text, "what is special about them stands under the cards");
                 yield return MenuShot(menu, "16-poster");
             }
             finally

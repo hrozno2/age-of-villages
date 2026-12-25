@@ -160,7 +160,7 @@ namespace AgeOfVillages.View.Tests
         }
 
         [UnityTest]
-        public IEnumerator TheRaceCardsNameTheMechanicAndStayOnScreen()
+        public IEnumerator TheClickedPeopleSaysItsRuleAndStaysOnScreen()
         {
             yield return UnityEngine.SceneManagement.SceneManager.LoadSceneAsync(MatchLaunch.MenuScene);
             yield return null;
@@ -172,7 +172,6 @@ namespace AgeOfVillages.View.Tests
             yield return null;
             menu.NextStep();
             yield return null;
-            var d = DefsLoader.Load();
             foreach (var size in Sizes)
             {
                 settings = doc.panelSettings;
@@ -185,14 +184,15 @@ namespace AgeOfVillages.View.Tests
                 var screen = root.panel.visualTree.layout;
                 foreach (var id in new[] { "orc", "elf" })
                 {
-                    var line = root.Q<Label>("race-mechanic-" + id);
-                    Assert.IsNotNull(line, "the " + id + " card names its mechanic");
-                    Assert.AreEqual(id == "orc" ? d.houseRules.stream.ruckus.cardText : d.houseRules.stream.groves.cardText, line.text);
-                    var card = root.Q("race-" + id);
+                    menu.PickRace(id);
+                    for (int f = 0; f < 3; f++) yield return null;
+                    var line = root.Q<Label>("race-rule");
+                    StringAssert.StartsWith(FrontendText.Load().People(id).plays + " Cannot build: ", line.text);
+                    var card = root.Q("race-styles");
                     var r = card.worldBound; var l = line.worldBound;
-                    if (r.yMax > screen.height + 0.5f || r.xMax > screen.width + 0.5f || r.yMin < -0.5f) problems.Add("the " + id + " card " + r + " leaves the screen" + at);
-                    if (l.yMax > r.yMax + 0.5f || l.xMax > r.xMax + 0.5f) problems.Add("the " + id + " mechanic line " + l + " leaves its card " + r + at);
-                    if (line.resolvedStyle.fontSize < 12.9f) problems.Add("the mechanic line is smaller than 13 px" + at);
+                    if (r.yMax > screen.height + 0.5f || r.xMax > screen.width + 0.5f || r.yMin < -0.5f) problems.Add("what is said of " + id + " " + r + " leaves the screen" + at);
+                    if (l.yMax > r.yMax + 0.5f || l.xMax > r.xMax + 0.5f) problems.Add("the " + id + " rule " + l + " leaves its card " + r + at);
+                    if (line.resolvedStyle.fontSize < 12.9f) problems.Add("the rule is smaller than 13 px" + at);
                 }
                 var folder = System.Environment.GetEnvironmentVariable("AOV_TEXT_SHOTS");
                 if (!string.IsNullOrEmpty(folder))

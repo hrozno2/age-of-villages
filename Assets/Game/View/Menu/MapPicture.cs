@@ -8,7 +8,7 @@ namespace AgeOfVillages.View
     /// <summary>
     /// A map on the set-up page and the loading screen. Every map the setup offers has a saved picture: its own ground from
     /// straight above with the trails on it (Resources/Maps, made by MapPictureTest). On it stand, where this seed has them,
-    /// the two towns and the towers. A map without a picture is drawn by MapPreview.
+    /// the two towns, the towers and the word for a trail. A map without a picture is drawn by MapPreview.
     /// </summary>
     public static class MapPicture
     {
@@ -31,7 +31,10 @@ namespace AgeOfVillages.View
                 var map = MapGenerator.Create(layout, seed);
                 foreach (var t in map.LaneTowers) Mark(on, map, t.Origin, 1f, "icon-i-tower", Side(t.Owner));
                 for (int p = 0; p < map.TownHalls.Length; p++)
-                    MenuUi.Text(Yours(p) ? "You" : "Rival", "fe-mark__name", Mark(on, map, map.TownHalls[p], 1.5f, "icon-i-hall", "fe-mark--town " + Side(p)));
+                    MenuUi.Text(Yours(p) ? "You" : "They", "fe-mark__name", Mark(on, map, map.TownHalls[p], 1.5f, "icon-i-hall", "fe-mark--town " + Side(p)));
+                var way = map.Lanes[0].Waypoints;
+                var word = MenuUi.Text("Trail", "fe-mark__name fe-mark__trail", on);
+                Place(word, map, way[way.Length / 2], 0.5f);
             }
             catch (Exception e) { Debug.LogWarning("No picture of " + layout + ": " + e.Message); }
         }
@@ -45,10 +48,15 @@ namespace AgeOfVillages.View
         {
             var mark = MenuUi.Box("fe-mark " + cls, on);
             mark.pickingMode = PickingMode.Ignore;
-            mark.style.left = Length.Percent(100f * (at.X + middle) / map.Width);
-            mark.style.bottom = Length.Percent(100f * (at.Y + middle) / map.Height);
+            Place(mark, map, at, middle);
             mark.Add(HudArt.Icon(icon, "fe-mark__icon"));
             return mark;
+        }
+
+        static void Place(VisualElement mark, MapDef map, TilePos at, float middle)
+        {
+            mark.style.left = Length.Percent(100f * (at.X + middle) / map.Width);
+            mark.style.bottom = Length.Percent(100f * (at.Y + middle) / map.Height);
         }
     }
 }

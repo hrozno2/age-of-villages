@@ -401,8 +401,8 @@ namespace AgeOfVillages.View.Cine
             MatchTokens(m);
             Token("heroA", MatchEvents.HeroName(m.Defs, s.Heroes[heroA].Def));
             Token("heroB", MatchEvents.HeroName(m.Defs, s.Heroes[heroB].Def));
-            Token("sideA", SideName(m, a.Owner));
-            Token("sideB", SideName(m, b.Owner));
+            Token("sideA", Banners.NameOf(s.Heroes[heroA].Owner));
+            Token("sideB", Banners.NameOf(s.Heroes[heroB].Owner));
             Token("duelKicker", text.duelKicker);
             Token("duelTitle", text.duelTitle);
             Token("duelEnd", text.duelEnd.Replace("{heroA}", MatchEvents.HeroName(m.Defs, s.Heroes[heroA].Def)));
@@ -596,19 +596,6 @@ namespace AgeOfVillages.View.Cine
             return c != null ? c.Art : null;
         }
 
-        string SideName(Match m, int player)
-        {
-            var text = CineData.File.text;
-            string n = CineText.SideName != null ? CineText.SideName(player) : null;
-            if (string.IsNullOrEmpty(n))
-            {
-                var comp = TeamComps.CompOf(m.State, m.Defs, player);
-                if (comp != null && !string.IsNullOrEmpty(comp.name) && comp.id != TeamComps.Classic) n = comp.name.StartsWith("The ") ? comp.name : "The " + comp.name;
-            }
-            if (string.IsNullOrEmpty(n)) n = player == runner.HumanPlayer ? text.ownFallback : text.enemyFallback;
-            return n;
-        }
-
         void BeginTokens(int seed)
         {
             tokenKeys.Clear(); tokenValues.Clear();
@@ -622,8 +609,10 @@ namespace AgeOfVillages.View.Cine
         {
             var text = CineData.File.text;
             int me = runner.HumanPlayer;
-            Token("own", SideName(m, me));
-            Token("enemy", SideName(m, Sides.Rival(m.State, me)));
+            // The two outfits' own names. A save or a battle without both has none, and Play leaves the boards out that need them.
+            string own = Banners.NameOf(me), enemy = Banners.NameOf(Sides.Rival(m.State, me));
+            Token("own", enemy != null ? own : null);
+            Token("enemy", own != null ? enemy : null);
             var info = MapCatalog.Info(MapTerrainView.LayoutOf(m.State.Map)); // Badlands and the old test maps have none
             Token("map", info != null ? info.Name : m.State.Map.Layout == MapLayout.Badlands ? text.mapName : text.mapNameOld);
             string goal = CampaignBattle.Fighting != null ? CampaignGoal.Goal(CampaignBattle.Fighting) : "";
@@ -663,6 +652,7 @@ namespace AgeOfVillages.View.Cine
                 planStyle[count] = StyleOf(sh.card);
                 kicker[count] = Fill(sh.card.kicker).ToUpperInvariant();
                 title[count] = Fill(sh.card.title);
+                if (title[count].Length == 0 && !string.IsNullOrEmpty(sh.card.title)) planStyle[count] = CineOverlay.Style.None;
                 if (planStyle[count] == CineOverlay.Style.Title || planStyle[count] == CineOverlay.Style.Clock || planStyle[count] == CineOverlay.Style.Name
                     || planStyle[count] == CineOverlay.Style.Territory)
                     title[count] = title[count].ToUpperInvariant();

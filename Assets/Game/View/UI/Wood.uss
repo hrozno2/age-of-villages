@@ -132,10 +132,6 @@
 
 .menu-tip__title { font-size: 16px; -unity-font-style: bold; color: var(--w-brass-light); white-space: normal; padding: 0; margin: 0 0 4px 0; }
 .menu-tip__body { font-size: 14px; color: var(--w-text); white-space: normal; padding: 0; margin: 0; }
-.menu-tip__facts { margin-top: 8px; padding-top: 6px; border-top-width: 1px; border-color: var(--w-line); }
-.menu-tip__fact { font-size: 14px; color: var(--w-dim); white-space: normal; padding: 0; margin: 2px 0 0 0; }
-.menu-tip__fact--good { color: var(--w-good); }
-.menu-tip__fact--bad { color: var(--w-bad); }
 
 /* ---------------- The match's cards: end, pause (they carry the HUD's own classes too) ---------------- */
 

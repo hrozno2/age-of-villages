@@ -168,7 +168,6 @@ namespace AgeOfVillages.View.Tests
             yield return Shot(doc, "menu-title");
             Object.FindAnyObjectByType<MainMenu>().ShowMaps();
             yield return null;
-            Assert.IsNull(root.Q("summary-rules"));
             Assert.IsNotNull(root.Q("fog-row"), "the fog of war is still a choice");
             yield return Shot(doc, "menu-setup");
         }

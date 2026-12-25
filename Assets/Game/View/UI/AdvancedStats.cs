@@ -417,7 +417,7 @@ namespace AgeOfVillages.View
         {
             switch (f)
             {
-                case HeroFocus.Push: return s.Map.Lanes != null && s.Map.Lanes.Length > 0 ? "Lane" : "Push";
+                case HeroFocus.Push: return s.Map.Lanes != null && s.Map.Lanes.Length > 0 ? "Trail" : "Push";
                 case HeroFocus.Points: return "Take points";
                 default: return f.ToString();
             }

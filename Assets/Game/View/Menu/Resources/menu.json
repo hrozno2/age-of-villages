@@ -72,13 +72,12 @@
       "special": [
         "3 trails",
         "5 heroes a side",
-        "Camps in the scrub",
-        "Town walls"
+        "Railway"
       ]
     },
     {
       "layout": "ThreeLanes",
-      "title": "Three Lanes",
+      "title": "Three Trails",
       "line": "The original open range: many ways in and capture points to fight over.",
       "special": [
         "Open range",
@@ -88,10 +87,10 @@
     },
     {
       "layout": "OneLane",
-      "title": "One Lane",
+      "title": "One Trail",
       "line": "One road, two towns, nowhere to hide: a short duel.",
       "special": [
-        "1 trail",
+        "One trail",
         "Trail towers",
         "1 hero a side"
       ]

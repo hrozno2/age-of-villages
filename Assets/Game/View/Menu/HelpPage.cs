@@ -54,7 +54,7 @@ namespace AgeOfVillages.View
             if (c.id == "win") Map(rows);
             foreach (var l in c.lines) Row(rows, Icon(l.icon), Fill(l.name, d), Fill(l.text, d));
             if (c.id == "heroes") for (int i = 0; i < d.heroes.Count; i++) Row(rows, Face(d.heroes[i].id), d.heroes[i].name, HudArt.RoleWords(d, i), "help__row help__row--half");
-            if (c.id == "peoples") foreach (var r in d.races.races) Row(rows, PeoplePortraits.Face(r.id), r.name, FrontendText.Load().Plays(r.id));
+            if (c.id == "peoples") foreach (var r in d.races.races) Row(rows, PeoplePortraits.Face(r.id), r.name, FrontendText.Load().People(r.id).plays);
         }
 
         // ---------------- Pictures: the ones the game has ----------------

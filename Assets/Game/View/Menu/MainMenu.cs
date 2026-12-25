@@ -10,7 +10,7 @@ namespace AgeOfVillages.View
     /// The front end (MainMenu scene, the first in the build), over the dusk town of <see cref="MenuShot"/>. The title
     /// has the drawn wordmark and a short menu: Continue (the newest save that still loads), Campaign (a seam:
     /// <see cref="ICampaignScreen"/>), Skirmish, Settings and Quit, with Tutorial and Load under it. Skirmish is one
-    /// screen (MainMenu.Skirmish.cs): the ground, the flags and the posse, a seed with a die, and Ride out, which shows
+    /// screen (MainMenu.Skirmish.cs): the map, the people and the rival, the rest behind More, and Ride out, which shows
     /// the loading screen (<see cref="LoadingScreen"/>) and starts the match. Screens fade in; buttons tick and click
     /// (<see cref="AudioEngine"/>); arrows, Tab, Enter, Esc and a gamepad move a focus ring (<see cref="MenuNav"/>).
     /// The first Skirmish offers the tutorial once. The look is Frontend.uss.
@@ -18,7 +18,7 @@ namespace AgeOfVillages.View
     [RequireComponent(typeof(UIDocument))]
     public sealed partial class MainMenu : MonoBehaviour
     {
-        /// <summary>Maps and Team are the skirmish screen with the ground or the posse in front.</summary>
+        /// <summary>Maps and Team are the skirmish screen with the map or the people in front.</summary>
         public enum Screen { Title, Load, Settings, Maps, Team, Offer, Leaving, Campaign, Lan, Lessons, Credits, Help }
 
         UIDocument document;
@@ -128,7 +128,7 @@ namespace AgeOfVillages.View
             return id;
         }
 
-        /// <summary>Esc (or the pad's east button) goes back one screen: the posse to the ground, any other screen to the title.</summary>
+        /// <summary>Esc (or the pad's east button) goes back one screen: the people to the map, any other screen to the title.</summary>
         public void Back()
         {
             switch (Showing)
@@ -345,6 +345,9 @@ namespace AgeOfVillages.View
             var card = OpenCenter("fe-sheet menu-offer", "menu-offer");
             FrontendArt.Trim(card);
             Head(card, "First time in town?", null);
+            var plays = MatchLaunch.GuidedSetup(seed);
+            var people = RaceOf(plays.PlayerRace) ?? RaceOf(StreamRaces.Human);
+            MenuUi.Text("You play " + people.name + " on " + FrontendText.Title(plays.Layout, text) + ".", "sk-map__line", card, "offer-line");
             MenuUi.Text("Play a real match against an easy town. The deputy tells you one thing at a time, when it comes up; skip the tips whenever you like.", "fe-body", card);
             var row = MenuUi.Box("menu-row menu-row--end", card);
             row.Add(FrontendUi.Button("offer-no", "No thanks", ShowMaps, false));

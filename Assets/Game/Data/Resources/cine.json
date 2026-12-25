@@ -28,8 +28,6 @@
   },
   "text": {
     "skipHint": "CLICK OR ESC  SKIP",
-    "ownFallback": "The Posse",
-    "enemyFallback": "The Ambush",
     "mapName": "The Badlands",
     "mapNameOld": "The Frontier",
     "objective": "Burn down their town hall",
@@ -112,7 +110,7 @@
       { "dur": 3.6, "cut": true, "ease": "inout", "run": true, "sun": 20,
         "from": { "at": "team", "dist": 11, "pitch": 9, "yawMode": "view", "yaw": 150, "fov": 30, "oy": 0.9 },
         "to":   { "at": "team", "dist": 9, "pitch": 12, "yawMode": "view", "yaw": 172, "fov": 30, "oy": 0.9 },
-        "card": { "kicker": "The posse rides out", "title": "{heroes}", "style": "lower", "at": 0.5 } }
+        "card": { "kicker": "Your heroes ride out", "title": "{heroes}", "style": "lower", "at": 0.5 } }
     ] },
 
     { "id": "duel", "pause": true, "shots": [
