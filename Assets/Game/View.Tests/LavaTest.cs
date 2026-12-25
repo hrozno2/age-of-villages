@@ -42,7 +42,7 @@ namespace AgeOfVillages.View.Tests
         static bool Inside(Vector2 p, Vector3 a, Vector3 b, Vector3 c)
         {
             float x = Cross(p, a, b), y = Cross(p, b, c), z = Cross(p, c, a);
-            return (x >= 0f && y >= 0f && z >= 0f) || (x <= 0f && y <= 0f && z <= 0f);
+            return x + y + z != 0f && ((x >= 0f && y >= 0f && z >= 0f) || (x <= 0f && y <= 0f && z <= 0f)); // no sliver of no size
         }
 
         static float Cross(Vector2 p, Vector3 a, Vector3 b) { return (b.x - a.x) * (p.y - a.z) - (b.z - a.z) * (p.x - a.x); }

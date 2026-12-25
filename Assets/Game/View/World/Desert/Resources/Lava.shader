@@ -66,8 +66,8 @@ Shader "AgeOfVillages/Lava"
                 half seam = smoothstep(-0.03h, 0.012h, raft);
 
                 half heat = 0.36h + (swirl.r - 0.47h) * 2.4h + (fine.a - 0.44h) * 0.7h + (swirl.a - 0.44h) * 0.6h;
-                heat = saturate(heat) * (1.0h - 0.5h * bank);
-                half3 melt = lerp(half3(0.5h, 0.04h, 0.004h), half3(1.35h, 0.23h, 0.015h), smoothstep(0.0h, 0.6h, heat));
+                heat = saturate(heat) * (1.0h - 0.3h * bank);
+                half3 melt = lerp(half3(0.62h, 0.07h, 0.006h), half3(1.35h, 0.23h, 0.015h), smoothstep(0.0h, 0.6h, heat));
                 melt = lerp(melt, half3(2.4h, 0.95h, 0.13h), max(smoothstep(0.6h, 1.05h, heat) * 0.75h, seam * 0.8h));
 
                 half3 rock = half3(0.046h, 0.04h, 0.04h) * input.light * (0.4h + 2.0h * fine.g * crust.a) * (0.5h + saturate((fine.r - 0.47h) * 2.5h + 0.5h));
@@ -75,6 +75,7 @@ Shader "AgeOfVillages/Lava"
                 rock += half3(1.0h, 0.13h, 0.01h) * ((1.0h - smoothstep(0.02h, 0.14h, crust.b)) * (1.0h - smoothstep(0.04h, 0.14h, raft)));
 
                 half3 col = FogUnseenGrey(lerp(melt, rock, solid), input.positionWS);
+                col *= 0.3h + 0.7h * FogSightAt(w).x; // out of sight it does not shine
                 return half4(MixFog(col, input.fog), 1);
             }
             ENDHLSL

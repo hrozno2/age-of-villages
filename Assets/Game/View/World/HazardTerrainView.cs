@@ -69,22 +69,19 @@ namespace AgeOfVillages.View
             }
             if (anyLava)
             {
-                // Not softened: that rounded one burning tile in eight away, so it looked safe.
-                var f = new ReliefField(map, t => t == Sim.Terrain.Lava, perTile, 1);
+                // Not softened: that rounded one burning tile in eight away, so it looked safe. The edge a little wide,
+                // so tiles that touch at a corner hang together.
+                const float edge = 0.46f;
+                var f = new ReliefField(map, t => t == Sim.Terrain.Lava, 3, 1);
                 var melt = new Sheet(); var lip = new Sheet(); var light = new Sheet();
-                Fill(f, melt, 0.05f, Color.white);
-                for (int i = 0; i < melt.V.Count; i++) melt.U[i] = new Vector2(Mathf.Clamp01((f.At(melt.V[i].x, melt.V[i].z) - 0.5f) * 2.2f), 0f);
-                Rim(f, lip, -0.1f, 0.4f, 0.03f, Scorch); // black against the melt: what burns ends here
+                Fill(f, melt, 0.02f, Color.white, edge);
+                for (int i = 0; i < melt.V.Count; i++) melt.U[i] = new Vector2(Mathf.Clamp01((f.At(melt.V[i].x, melt.V[i].z) - edge) * 2f), 0f);
+                Rim(f, lip, -0.1f, 0.3f, 0.015f, Scorch, edge); // black against the melt: what burns ends here
                 GroundLight(map, light);
                 var hot = new Material(Resources.Load<Shader>("Lava")) { name = "Lava (runtime)" };
                 hot.SetTexture("_NoiseMap", DesertTextures.NoiseMap);
-                // Light, not paint: it multiplies the ground, so stones and ash stay to be seen in it. Low has no HDR and
-                // cuts off at 1.
-                var warm = new Material(art.Overlay) { name = "Lava light (runtime)" };
-                warm.SetFloat("_SrcBlend", (float)BlendMode.DstColor);
-                warm.SetFloat("_DstBlend", (float)BlendMode.One);
-                warm.SetColor("_Color", new Color(1f, 0.28f, 0.05f) * (low ? 1f : 3.2f));
-                warm.SetFloat("_Fogged", 1f); // fog of war: no orange in the black and white land
+                var warm = new Material(Resources.Load<Shader>("LavaLight")) { name = "Lava light (runtime)" };
+                warm.SetFloat("_Strength", low ? 1f : 3.5f); // Low has no HDR and cuts off at 1
                 owned.Add(hot); owned.Add(warm);
                 Add(parent, built, owned, melt.ToMesh("Lava"), hot, false);
                 Add(parent, built, owned, lip.ToMesh("Lava lip"), art.Overlay, false);
@@ -129,9 +126,9 @@ namespace AgeOfVillages.View
         }
 
         // The whole of a field as one flat sheet following the ground; uv are world units.
-        static void Fill(ReliefField f, Sheet s, float lift, Color32 col)
+        static void Fill(ReliefField f, Sheet s, float lift, Color32 col, float level = 0.5f)
         {
-            f.March(0.5f, null, null, (p, count) =>
+            f.March(level, null, null, (p, count) =>
             {
                 int k = s.V.Count;
                 for (int i = 0; i < count; i++) s.Point(new Vector3(p[i].x, WorldGround.Height(p[i].x, p[i].z) + lift, p[i].z), col);
@@ -141,10 +138,10 @@ namespace AgeOfVillages.View
         }
 
         // A soft band along a field's edge, full at the edge and gone at its two borders (inside is negative).
-        static void Rim(ReliefField f, Sheet s, float inside, float outside, float lift, Color32 col)
+        static void Rim(ReliefField f, Sheet s, float inside, float outside, float lift, Color32 col, float level = 0.5f)
         {
             var clear = new Color32(col.r, col.g, col.b, 0);
-            f.March(0.5f, null, null, null, (a, b) =>
+            f.March(level, null, null, null, (a, b) =>
             {
                 var na = f.Outward(a.x, a.z); var nb = f.Outward(b.x, b.z);
                 int k = s.V.Count;
@@ -198,8 +195,8 @@ namespace AgeOfVillages.View
                     for (int c = 0; c < 4; c++)
                     {
                         int cx = x + (c & 1), cy = y + (c >> 1);
-                        float v = Mathf.Min(1f, sum[cy * wide + cx]);
-                        s.Point(new Vector3(cx, WorldGround.Height(cx, cy) + 0.04f, cy), new Color(v, v, v, 1f));
+                        s.Point(new Vector3(cx, WorldGround.Height(cx, cy) + 0.012f, cy), Color.white);
+                        s.U[k + c] = new Vector2(Mathf.Min(1f, sum[cy * wide + cx]), 0f);
                     }
                     s.T.Add(k); s.T.Add(k + 2); s.T.Add(k + 3); s.T.Add(k); s.T.Add(k + 3); s.T.Add(k + 1);
                 }
@@ -222,7 +219,7 @@ namespace AgeOfVillages.View
                     var lamp = go.AddComponent<Light>();
                     lamp.type = LightType.Point;
                     lamp.color = new Color(1f, 0.4f, 0.12f);
-                    lamp.intensity = 6f;
+                    lamp.intensity = 12f;
                     lamp.range = 5f;
                     lamp.shadows = LightShadows.None;
                     built.Add(go);
