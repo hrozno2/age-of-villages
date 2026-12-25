@@ -57,14 +57,42 @@ namespace AgeOfVillages.View
             Leave(() => MatchLaunch.StartGuided(seed), info);
         }
 
-        /// <summary>The main map, or one in the snow, with an enemy that does nothing, to try things out in peace.</summary>
-        public void StartTesting(MapLayout map)
+        /// <summary>The testing map: pick a people, one of its factions and a map (<see cref="TestMatch"/>); the enemy does nothing there.</summary>
+        public void ShowTesting()
         {
-            const int seed = 1;
-            var info = LoadingScreen.ForMatch(this, map, seed, "", "", "The enemy does nothing here. You play " + FactionName(playerFaction) + ", as last picked in Skirmish.");
+            if (defs == null) return;
+            Showing = Screen.Testing;
+            TestMatch.Load(defs);
+            var card = OpenCenter("fe-sheet fe-campaign campaign-pick", "menu-testing-card");
+            FrontendArt.Trim(card);
+            Head(card, "Testing map", "The enemy does nothing, you never run out of anything, and building takes a second.");
+            MenuUi.Text("Your people", "fe-key-label", card);
+            var people = MenuUi.Box("fe-rivals sk-rivals", card, "testing-people");
+            foreach (var r in defs.races.races) people.Add(PeopleChip("testing-race-" + r.id, r, r.id == TestMatch.Race, () => { TestMatch.PickRace(defs, r.id); ShowTesting(); }));
+            MenuUi.Text("Your faction", "fe-key-label sk-raceline", card);
+            var factions = MenuUi.Box("sk-posters", card, "testing-factions");
+            foreach (var b in FactionCards.Of(defs, TestMatch.Race)) factions.Add(FactionCards.Card("testing-faction-" + b.id, defs, b, b.id == TestMatch.Faction, () => { TestMatch.Faction = b.id; ShowTesting(); }));
+            MenuUi.Text("The map", "fe-key-label sk-raceline", card);
+            var maps = MenuUi.Box("fe-rivals sk-rivals", card, "testing-maps");
+            foreach (var l in Layouts())
+            {
+                var chip = FrontendUi.Card("testing-map-" + l, "fe-rival", () => { TestMatch.Map = l; ShowTesting(); });
+                chip.EnableInClassList("fe-rival--on", l == TestMatch.Map);
+                MenuUi.Text(TitleOf(l), "fe-rival__name", chip);
+                maps.Add(chip);
+            }
+            var foot = MenuUi.Box("menu-row menu-row--end campaign-own__foot", card);
+            foot.Add(FrontendUi.Button("testing-back", "Back", ShowTitle, false));
+            foot.Add(FrontendUi.Button("testing-start", "Start", StartTesting, true));
+            FrontendArt.Skin(card);
+        }
+
+        void StartTesting()
+        {
+            var info = LoadingScreen.ForMatch(this, TestMatch.Map, TestMatch.Seed, "", "", "You play " + FactionName(TestMatch.Faction) + ". The enemy does nothing here.");
             info.Heading = "Testing map";
-            info.Objective = "Try things out in peace.";
-            Leave(() => MatchLaunch.StartSkirmish(new SkirmishSetup { Layout = map, Seed = seed, PlayerRace = playerRace, PlayerFaction = playerFaction, RivalRace = "human", Testing = true }), info);
+            info.Objective = "Try things out in peace. F8 changes the people, faction or map.";
+            Leave(TestMatch.Start, info);
         }
     }
 }

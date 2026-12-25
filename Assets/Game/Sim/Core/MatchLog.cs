@@ -68,7 +68,8 @@ namespace AgeOfVillages.Sim
             for (int p = 0; p < feasts.Length; p++) feasts[p] = s.Econ.Sides[p].Feasts;
 
             Emit(new Line(s.Tick, "start").S("layout", session.Layout.ToString()).N("seed", session.Seed)
-                .N("teamSize", session.TeamSize).N("human", session.HumanPlayer));
+                .N("teamSize", session.TeamSize).N("human", session.HumanPlayer)
+                .S("races", session.Races == null ? "" : string.Join(",", session.Races)).S("factions", session.Factions == null ? "" : string.Join(",", session.Factions)));
             StartComps(s, session.Match.Defs);
             session.CommandQueued += OnCommand;
             session.Ticked += OnTicked;

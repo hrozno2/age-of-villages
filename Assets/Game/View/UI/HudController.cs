@@ -248,6 +248,7 @@ namespace AgeOfVillages.View
                 new StreamHud(), // the core game: the next step, with a button
                 new GuideHud(), // the tutorial: the deputy's tips in a guided core-game match
                 new StreamControls(), new StreamBoard(), // the core game: one trail for all, a group's card, the town board
+                new TestHud(), // the testing map: change its people, faction and map, and its debug log
                 new BuildBoardHud(), // the core game: the build board and its glowing button (owner, 24 Dec)
                 new DeepRacesHud(), // the core game: the Glacians' gallery, the Hag Covens' bargains
                 new PriorityMarks(), // the core game: a star over the buildings marked Priority (owner, 24 Dec)

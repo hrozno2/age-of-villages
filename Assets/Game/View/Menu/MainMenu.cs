@@ -19,7 +19,7 @@ namespace AgeOfVillages.View
     public sealed partial class MainMenu : MonoBehaviour
     {
         /// <summary>Maps and Team are the skirmish screen with the ground or the posse in front.</summary>
-        public enum Screen { Title, Load, Settings, Maps, Team, Offer, Leaving, Campaign, Lan, Lessons, Credits }
+        public enum Screen { Title, Load, Settings, Maps, Team, Offer, Leaving, Campaign, Lan, Lessons, Credits, Testing }
 
         UIDocument document;
         VisualElement root, side, center, fader;
@@ -136,7 +136,7 @@ namespace AgeOfVillages.View
                 case Screen.Team: PrevStep(); break;
                 case Screen.Lan: LeaveLan(); break;
                 case Screen.Campaign when Campaign is CampaignScreen marching && marching.TakesBack(): return; // Esc skips the marches on show
-                case Screen.Load: case Screen.Settings: case Screen.Maps: case Screen.Offer: case Screen.Campaign: case Screen.Lessons: case Screen.Credits:
+                case Screen.Load: case Screen.Settings: case Screen.Maps: case Screen.Offer: case Screen.Campaign: case Screen.Lessons: case Screen.Credits: case Screen.Testing:
                     ShowTitle(); break;
                 default: return;
             }
@@ -176,8 +176,7 @@ namespace AgeOfVillages.View
             // The smaller things, two a row under the board's rule.
             var links = MenuUi.Box("fe-links", board);
             links.Add(FrontendUi.Button("menu-tutorial", "Tutorial", StartGuided, false, "fe-link")); // the guided match; the old lessons are off the menu
-            links.Add(FrontendUi.Button("menu-testing", "Testing map", () => StartTesting(MapLayout.Badlands), false, "fe-link"));
-            links.Add(FrontendUi.Button("menu-testing-snow", "Testing map: snow", () => StartTesting(MapLayout.LongwinterHollow), false, "fe-link"));
+            links.Add(FrontendUi.Button("menu-testing", "Testing map", ShowTesting, false, "fe-link"));
             links.Add(FrontendUi.Button("menu-load", "Load a save", ShowLoad, false, "fe-link"));
             links.Add(FrontendUi.Button("menu-lan", "Join a LAN game", ShowLanJoin, false, "fe-link"));
             links.Add(FrontendUi.Button("menu-bug", "Report a bug", () => BugReport.Open(null), false, "fe-link"));
