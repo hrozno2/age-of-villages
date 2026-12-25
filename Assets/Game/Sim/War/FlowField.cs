@@ -33,7 +33,6 @@ namespace AgeOfVillages.Sim
         int[] goals = new int[1];
         int goalCount;
         bool built;
-        FlowGround land;
         int builtVersion, landMade, goalBuildingId;
         int windowX0, windowY0, windowW, windowH, stride;
         // The eight steps as offsets in the arrays: the four straight ones, then the diagonals.
@@ -60,6 +59,15 @@ namespace AgeOfVillages.Sim
         /// <summary>The tile the field leads to (the first goal, for a field with several).</summary>
         public TilePos Goal { get { return goal; } }
 
+        // Allies have the same enemies, so they march on the same places over the same ground: the first of them keeps the
+        // field for all.
+        static int Keeper(MatchState s, int player)
+        {
+            int p = 0;
+            while (Sides.Hostile(s, p, player)) p++;
+            return p;
+        }
+
         /// <summary>
         /// The player's field to the target (see <see cref="Targets"/>), built on first use and rebuilt when
         /// Occupancy.Version has changed since. Null for an unknown player or target.
@@ -67,6 +75,7 @@ namespace AgeOfVillages.Sim
         public static FlowField Get(MatchState s, GameDefs d, int player, int targetId)
         {
             if (player < 0 || player >= s.Players.Length || targetId < 0 || targetId >= Targets.Count(s)) return null;
+            if (targetId != Targets.Home(s)) player = Keeper(s, player);
             var cache = FlowFieldCache.Of(s, d);
             int slot = player * cache.TargetsPerPlayer + targetId;
             var f = cache.Fields[slot];
@@ -105,6 +114,7 @@ namespace AgeOfVillages.Sim
         public static FlowField GetLane(MatchState s, GameDefs d, int player, int lane)
         {
             if (player < 0 || player >= s.Players.Length || lane < 0 || lane >= s.Map.Lanes.Length) return null;
+            player = Keeper(s, player);
             var cache = FlowFieldCache.Of(s, d);
             var goalBuilding = cache.LaneGoal(s, d, player, lane);
             if (goalBuilding == null) return null;
@@ -217,8 +227,7 @@ namespace AgeOfVillages.Sim
         // Brings the field up to the state as it stands now. The field is one certain function of the state: a tile's cost
         // is its cheapest route, and its next tile is, of the neighbours on such a route, the one with the lowest cost
         // and then the lowest index. So it does not matter how it is reached: when only some tiles changed since the
-        // last build, only the routes over them are worked out again (Repair); otherwise all of it is (Fill). An ally's
-        // field to the same place is simply taken over.
+        // last build, only the routes over them are worked out again (Repair); otherwise all of it is (Fill).
         void Build(MatchState s, GameDefs d, FlowFieldCache cache)
         {
             builtVersion = s.Occupancy.Version;
@@ -234,13 +243,10 @@ namespace AgeOfVillages.Sim
             asked = 0;
             work.Begin();
             FindGoals(s, d);
-            var twin = Twin(cache, land);
-            if (twin != null) { cache.Copies++; CopyFrom(twin); }
-            else if (built && Repair(land, corridor, factor)) cache.Repairs++;
+            if (built && Repair(land, corridor, factor)) cache.Repairs++;
             else { cache.Fills++; Fill(land, corridor, factor); }
             built = true;
             landMade = land.Made;
-            this.land = land;
         }
 
         void SetWindow(int x0, int y0, int w, int h)
@@ -256,35 +262,6 @@ namespace AgeOfVillages.Sim
         }
 
         void SetRim(int a, int b) { cost[a] = cost[b] = -1; next[a] = next[b] = -1; }
-
-        // Another field built on this very ground to the same tiles: a town's allies march on the same hall and down the
-        // same lanes. Null for none, and for the kinds of field that have none. Goals are compared in the order they were
-        // found, so a pair in another order is only missed.
-        FlowField Twin(FlowFieldCache cache, FlowGround land)
-        {
-            if (pointTile >= 0 || haulTo != 0 || guardSpot >= 0) return null;
-            var fields = lane >= 0 ? cache.LaneFields : cache.Fields;
-            for (int i = 0; i < fields.Length; i++)
-            {
-                var f = fields[i];
-                if (f == null || f == this || !f.built || f.lane != lane || f.land != land || f.landMade != land.Made || f.goalCount != cache.Work.GoalCount) continue;
-                bool same = true;
-                for (int g = 0; g < f.goalCount && same; g++) same = f.goals[g] == cache.Work.Goals[g];
-                if (same) return f;
-            }
-            return null;
-        }
-
-        void CopyFrom(FlowField twin)
-        {
-            Array.Copy(twin.cost, cost, cost.Length);
-            Array.Copy(twin.next, next, next.Length);
-            Array.Copy(twin.ground, ground, ground.Length);
-            reach = twin.reach; top = twin.top;
-            goalCount = twin.goalCount;
-            if (goals == null || goals.Length < goalCount) goals = new int[goalCount];
-            Array.Copy(twin.goals, goals, goalCount);
-        }
 
         // What a tile is to this field (at i in its arrays, at tile on the map), in one number like those of FlowGround.Tiles:
         // the side's ground, a lane field's terrain times offLanePathFactor outside its corridor, and a goal enterable
@@ -793,8 +770,8 @@ namespace AgeOfVillages.Sim
         public readonly int[] SpotsVersion;
         public readonly bool[][] Corridors;
         public readonly FlowFieldWork Work;
-        /// <summary>How many builds worked a whole field out, only the part that changed, or took an ally's (for tests and measuring).</summary>
-        public int Fills, Repairs, Copies;
+        /// <summary>How many builds worked a whole field out, or only the part that changed (for tests and measuring).</summary>
+        public int Fills, Repairs;
         /// <summary>QA 2 I2: hauler fields by building id * 8 + player.</summary>
         public readonly System.Collections.Generic.Dictionary<int, FlowField> HaulFields = new System.Collections.Generic.Dictionary<int, FlowField>();
         public readonly System.Collections.Generic.Dictionary<int, FlowField> PointFields = new System.Collections.Generic.Dictionary<int, FlowField>();

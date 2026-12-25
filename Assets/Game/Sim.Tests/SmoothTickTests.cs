@@ -295,6 +295,34 @@ namespace AgeOfVillages.Sim.Tests
             Assert.Greater(seen.Count, 6, "the answers changed as the towns fell");
         }
 
+        // Allies share the fields to the enemy: each seat must get one to its own goal, as towers and whole towns fall.
+        [TestCase(null)]
+        [TestCase(new[] { 0, 1, 0, 2, 2 })]
+        public void EverySeatsFieldLeadsToItsOwnGoal(int[] teams)
+        {
+            var m = new Match(new MatchSetup { Map = MapGenerator.Create(MapLayout.BlackSpire, 1), Seed = 1, TeamSize = 5, Teams = teams, HouseRules = Stream.Id }, TestWorld.LoadDefs());
+            var s = m.State;
+            var rng = new Random(6);
+            int fallen = 0;
+            for (int round = 0; s.Winner == Winner.None && round < 80; round++)
+            {
+                var standing = s.Buildings.FindAll(x => x.Hp > 0 && (m.Defs.buildings[x.Def].laneTier > 0 || (round % 5 == 4 && m.Defs.buildings[x.Def].id == Placement.TownHallId)));
+                if (standing.Count > 0) { standing[rng.Next(standing.Count)].Hp = 0; fallen++; }
+                for (int i = 0; i < 12; i++) m.Tick(); // the seats look for their next enemy every ten
+                for (int p = 0; p < s.Players.Length; p++)
+                {
+                    Assert.AreEqual(MovementSystem.TargetTile(s, p, Targets.EnemyTown(s)), FlowField.Get(s, m.Defs, p, Targets.EnemyTown(s)).Goal, "round " + round + " seat " + p);
+                    for (int lane = 0; lane < s.Map.Lanes.Length; lane++)
+                    {
+                        var goal = Lanes.NextEnemyStructure(s, m.Defs, p, lane);
+                        var field = FlowField.GetLane(s, m.Defs, p, lane);
+                        Assert.AreEqual(goal == null ? 0 : goal.Id, field == null ? 0 : s.Occupancy.BuildingAt(field.Goal), "round " + round + " seat " + p + " trail " + lane);
+                    }
+                }
+            }
+            Assert.Greater(fallen, 10, "much fell on the way");
+        }
+
         // Garbage made in every tick piles up until the game stops to clear it away. Some is made when a soldier appears or
         // falls, or a path is asked for the first time; in most ticks nothing of that happens.
         [TestCase("human", "orc")]
