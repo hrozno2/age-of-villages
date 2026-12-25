@@ -8,7 +8,7 @@ namespace AgeOfVillages.Sim
     public class StreamRules
     {
         /// <summary>Ticks between two soldiers of one building, and how many soldiers a town may have alive for each of its soldier buildings.</summary>
-        public int everyTicks, perBuilding, zzOld;
+        public int everyTicks, perBuilding;
         /// <summary>A Generator stops burning when the town is down to this much wood, so it can always build its way out.</summary>
         public int generatorKeepsWood;
         /// <summary>The fives a side may play with; the seed picks one for each side (see TeamComps.DrawSquad).</summary>
@@ -450,24 +450,6 @@ namespace AgeOfVillages.Sim
             return start;
         }
 
-        static bool ZzWonSpot(MatchState s, GameDefs d, int player, int lane, out TilePos spot)
-        {
-            spot = default(TilePos);
-            int down = FallenTowers(s, d, player, lane);
-            bool fell = false;
-            foreach (var t in s.Map.LaneTowers) if (t.Lane == lane && t.Tier == down && Sides.Hostile(s, t.Owner, player)) { spot = Middle(s, d, t.Owner, t.Origin, 2, 2); fell = true; }
-            if (!fell) return false;
-            var at = Geo.TileCenter(spot);
-            long reach = 6000;
-            int more = 0;
-            foreach (var u in s.Units)
-            {
-                if (u.IsHero || u.Hp <= 0 || u.Owner == Camps.Neutral || Geo.DistSq(u.Pos, at) > reach * reach) continue;
-                if (u.Owner == player) more--; else if (Sides.Hostile(s, u.Owner, player)) more++;
-            }
-            return more <= 0;
-        }
-
         /// <summary>Whether the building sends soldiers now: finished, staffed, and powered if it needs that.</summary>
         public static bool Works(GameDefs d, Building b)
         {
@@ -501,7 +483,7 @@ namespace AgeOfVillages.Sim
         public static Unit Field(MatchState s, GameDefs d, Building b, int lane, int unit, TilePos? at = null, List<TilePos> taken = null)
         {
             taken = taken ?? new List<TilePos>();
-            var from = at ?? (d.houseRules.stream.zzOld == 1 && ZzWonSpot(s, d, b.Owner, lane, out var zz) ? zz : Door(s, d, (d.houseRules.stream.zzOld == 0 ? StartTower(s, d, b.Owner, lane) : null) ?? b));
+            var from = at ?? Door(s, d, StartTower(s, d, b.Owner, lane) ?? b);
             if (!WaveSystem.FreeTileNear(s, d, b.Owner, lane, from, taken, out var tile)) return null;
             taken.Add(tile);
             // A place in the old board's shape, so heroes' bonds and the lanes' formations know the soldier's row and trail.
