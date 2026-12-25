@@ -179,18 +179,14 @@ namespace AgeOfVillages.Sim.Tests
             m.State.Players[0].Wood = m.State.Players[0].Gold = 5000000;
             foreach (var id in new[] { "bathhouse", "livery", "powderhouse" })
             {
-                int def = DefIndex.Building(m.Defs, id);
-                Assert.IsTrue(TownForeman.FirstSite(m.State, m.Defs, 0, def, m.State.Map.TownHalls[0], 2, 30, out var at), id + " has room");
-                m.Enqueue(new PlaceBuilding { Player = 0, Def = def, Origin = at }); m.Tick(); m.Tick();
-                var b = m.State.Buildings.Last(x => x.Owner == 0 && x.Def == def);
-                b.BuildProgress = m.Defs.buildings[def].buildTicks;
-                b.Workers = b.Assigned = m.Defs.buildings[def].workers;
+                var b = StreamStepPlacesTests.Put(m, 0, id); // fails where there is no room
+                b.Assigned = b.Workers;
                 foreach (var h in m.State.Heroes.Where(h => h.Owner == 0)) // whichever of them comes first
                 {
                     h.Mode = HeroMode.Lane;
                     var hero = HeroSystem.HeroUnit(m.State, h);
                     hero.Hp = id == "bathhouse" ? hero.MaxHp / 4 : hero.MaxHp; // a badly hurt hero looks for healing only
-                    hero.Pos = Geo.TileCenter(at);
+                    hero.Pos = Geo.TileCenter(b.Origin);
                 }
                 int used = Used(m);
                 Run(m, 30);
