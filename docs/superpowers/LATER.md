@@ -314,3 +314,12 @@ Before any new people, map or system, the base match gets clear. Agreed by the o
 - **A next-step line** in every match until it is switched off: what helps most now, and a button for it.
 - **No alarm without an answer:** "Mine empty. You still have 2,300 gold. A new mine can stand here." and the place lights up.
 - Measure: somebody who has never played says after ten minutes what they are doing and why.
+
+## Set aside, may come back: the great monsters and the relics (24 Dec 2026)
+
+Taken out because a match had too much going on. They come back only if the slower match leaves the player room to look around.
+
+- **What:** the Tombstone Flyer (from 5:00) and the Red Ghost (from 15:00), their feather and saddle, and the relics heroes carry home to the Monastery.
+- **Where it still works, whole:** branch `archive/great-monsters` (rules, data, models, sounds, films, tests). Never delete it. Newer looks for both monsters: branch `lane/monsters`.
+- **To bring back:** take the parts from there one at a time, the Flyer first; one monster, one clear reward, announced on the minimap.
+- **Before that:** a player of a full match says they had time to spare, and noticed when a tower fell.

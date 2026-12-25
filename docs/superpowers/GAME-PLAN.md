@@ -520,7 +520,7 @@ You have the last word on both.
 ## 18. Sound, voices and scenes
 
 - **Music and sound** made for the game, for every map, monster and attack. **In**
-- **Audiologs:** 38 short recordings while you read the menus. Two are voiced; the rest wait for your yes to the script. **In**
+- **Audiologs:** short recordings while you read the menus. **Cut** on 24 December.
 - **Scenes:** the opening, map events, the High noon showdown. **In**
 - **Replays as scenes:** a great kill shown again, always optional. The opening scene's camera still has to be fixed. **Planned**
 
@@ -606,7 +606,7 @@ Settled on 20 December, when you left them to my judgement. Say so if you want o
 | Colours | each town has its own colour; people sharing a town share it | built, being tested |
 | The hags' homeland | becomes a region of its own in southern Bomyardia | after the living map is in |
 | The Long Winter | five battles in a row, no map and no turns | built, not yet played by a person |
-| Audiologs | no voices until you approve the script and the names in the game stop changing | waiting |
+| Audiologs | cut on 24 December | done |
 | Peoples | ten in the end: four at the start (Humans, Elves, Orcs, Undead), four from the campaign, two from skirmish (dwarves, goblins) | after your lore; until then only Humans on Badlands are finished |
 
 Settled on 21 December:
