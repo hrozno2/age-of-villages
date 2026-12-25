@@ -698,7 +698,10 @@ namespace AgeOfVillages.Sim
             // Twice a minute it looks: overrun at home, all come back; the town clear, all go out again.
             bool home = IsHome(s, player);
             if (d.houseRules.stream.botHome && s.Tick % 300 < MatchSession.BotThinkInterval && (home ? !Defence.EnemyInZone(s, d, player, out _) : Overrun(s, d, player)))
+            {
                 output.Add(new ComeHome { Player = player, On = !home });
+                return;
+            }
             if (home || s.Tick < d.houseRules.stream.botAllFromTick || s.HouseRules.AllWait[player] > 0) return;
             int best = WeakTrail(s, d, player);
             if (best >= 0) output.Add(new SendAll { Player = player, Lane = best });
