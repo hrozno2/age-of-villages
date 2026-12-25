@@ -176,16 +176,20 @@
 .hud--core .news--log.news--wide { flex-wrap: wrap; justify-content: flex-end; }
 .hud--core .news--log.news--wide .news__text { flex-shrink: 0; flex-basis: 212px; }
 
-/* ---------- The bottom bar: lower, with flat glyphs ---------- */
+/* ---------- The bottom bar: lower, with flat glyphs. Four blocks side by side, each as high as the bar: the tabs as a
+   column, the open tab's buildings, the Perks, the soldiers. 106 high inside, everywhere ---------- */
 .hud--core .region.build-dock { height: 130px; min-height: 130px; max-height: 206px; }
-.hud--core #build-bar .build-tabs { height: 22px; margin-bottom: 3px; }
-.hud--core #build-bar .build-tab, .hud--core #build-bar .build-tab.current { height: 22px; }
+.hud--core #build-dock > .build-bar { flex-direction: row; padding: 5px; }
+.hud--core #build-bar .build-tabs { flex-direction: column; align-items: stretch; width: 104px; height: auto; margin: 0 6px 0 0; }
+.hud--core #build-bar .build-tab, .hud--core #build-bar .build-tab.current { flex-grow: 1; flex-basis: 0; height: auto; margin: 0; padding: 0 5px 0 8px; justify-content: space-between; border-width: 0 0 0 3px; border-radius: 0; }
+.hud--core #build-bar .build-tab.current { border-left-color: var(--brass); background-color: #4A2E16; }
+.hud--core #build-bar .build-tab:hover { border-left-color: var(--brass-light); }
 /* Every building the same width, from the left; narrower only when the tab is full (owner: not stretched to fill the row).
    The look of the Perks button beside them (owner, 25 Dec): the picture on top, its name in bold brass under it. */
 .hud--core #build-bar .build-button {
-    width: 116px;
+    width: 104px;
     margin: 0 4px 0 0;
-    padding: 5px 2px 2px 2px;
+    padding: 14px 2px 2px 2px;
     align-items: center;
     justify-content: flex-start;
     background-color: #3A2414;
@@ -201,10 +205,10 @@
 .hud--core #build-bar .build-button:disabled > .drawn-icon { opacity: 0.5; }
 .hud--core #build-bar .build-button:disabled .build-button__name { color: var(--text-dim); }
 .hud--core #build-bar .build-button > .drawn-icon,
-.hud--core #build-bar .build-buttons--dense .build-button > .drawn-icon { width: 30px; height: 30px; margin: 0; flex-shrink: 0; }
+.hud--core #build-bar .build-buttons--dense .build-button > .drawn-icon { width: 34px; height: 34px; margin: 0; flex-shrink: 0; }
 /* Names begin on one line across the row, whether they take one line or two. */
 .hud--core #build-bar .build-button__name,
-.hud--core #build-bar .build-buttons--dense .build-button__name { width: 100%; height: 38px; margin: 2px 0 0 0; font-size: 15px; -unity-font-style: bold; color: var(--brass-light); white-space: normal; overflow: hidden; text-overflow: clip; -unity-text-align: upper-center; }
+.hud--core #build-bar .build-buttons--dense .build-button__name { width: 100%; height: 34px; margin: 7px 0 0 0; font-size: 13px; -unity-font-style: bold; color: var(--brass-light); white-space: normal; overflow: hidden; text-overflow: clip; -unity-text-align: upper-center; }
 /* What it costs stands on the hover card (owner, 25 Dec). */
 .hud--core #build-bar .build-button__cost,
 .hud--core #build-bar .build-buttons--dense .build-button__cost { display: none; }
@@ -256,61 +260,70 @@
 
 /* ---------- The town board (StreamBoard.cs, owner 25 Dec): the bar's tabs, a card for every kind of building built:
    its picture, the name beside it, the upgrade buttons under the name ---------- */
-#town-board { position: absolute; top: 106px; right: 8px; width: 660px; bottom: 150px; flex-direction: column; }
-.tb-head { flex-direction: row; align-items: center; justify-content: center; height: 28px; flex-shrink: 0; }
+#town-board { position: absolute; top: 52px; right: 4px; width: 800px; bottom: 138px; flex-direction: column; }
+.tb-head { flex-direction: row; align-items: center; height: 26px; flex-shrink: 0; }
 .tb-head__star { width: 22px; height: 22px; margin: 0 8px 0 0; }
 .tb-close { flex-direction: row; align-items: center; justify-content: center; height: 26px; margin: 0; padding: 0 10px; background-color: #3A2414; border-width: 2px; border-color: #6B4726; border-radius: 4px; }
 .tb-close:hover { background-color: #5A3A1E; border-color: var(--brass); }
-.tb-head > .tb-close { position: absolute; right: 0; top: 1px; }
+.tb-head > .tb-close { height: 24px; flex-shrink: 0; }
+#town-board .tb-head__title { font-size: 18px; }
 .tb-close__text { margin: 0; padding: 0; font-size: 14px; -unity-font-style: bold; color: var(--brass-light); }
-.tb-tabs { flex-direction: row; height: 32px; margin: 8px 0 8px 0; flex-shrink: 0; }
+.tb-tabs { flex-direction: row; height: 26px; margin: 4px 0; flex-shrink: 0; }
 .tb-tab { flex-grow: 1; flex-basis: 0; flex-direction: row; align-items: center; justify-content: center; margin: 0 2px; padding: 0; background-color: #24170D; border-width: 2px; border-color: #432C18; border-radius: 4px; }
 .tb-tab:hover { background-color: #5A3A1E; border-color: var(--brass); }
 .tb-tab.current { background-color: #7A4E1C; border-color: #F0D48A; }
-.tb-tab__name { margin: 0; padding: 0; font-size: 16px; -unity-font-style: bold; color: #D9C9A0; }
+.tb-tab__name { margin: 0; padding: 0; font-size: 14px; -unity-font-style: bold; color: #D9C9A0; }
 .tb-tab.current .tb-tab__name { color: var(--text-bright); }
 .tb-tab__key { margin: 0 0 0 7px; padding: 0 3px; font-size: 11px; -unity-font-style: bold; color: var(--brass-light); background-color: var(--gunmetal); border-width: 1px; border-color: var(--brass-dark); border-radius: 2px; }
-.tb-tools, .tb-allhere { flex-direction: row; flex-shrink: 0; margin: 0 0 7px 0; padding: 0 3px; align-items: center; }
-.tb-tools > .tb-buy { flex-grow: 1; flex-basis: 0; margin: 0 2px; }
+.tb-tools { flex-direction: row; flex-grow: 1; flex-shrink: 1; justify-content: flex-end; align-items: center; margin: 0 6px 0 12px; }
+.tb-tools > .tb-buy { height: 24px; min-height: 24px; flex-wrap: nowrap; margin: 0 0 0 4px; }
+.tb-allhere { flex-direction: row; flex-shrink: 0; margin: 0 0 4px 0; padding: 0 3px; align-items: center; }
 .tb-allhere__word { margin: 0 8px 0 0; padding: 0; font-size: 14px; color: #D9C9A0; }
 .tb-row { flex-direction: row; flex-wrap: wrap; }
-.tb-small { align-items: center; justify-content: center; height: 24px; margin: 5px 3px 0 0; padding: 0 4px; background-color: #24170D; border-width: 1px; border-color: #6B4726; border-radius: 4px; }
+.tb-small { align-items: center; justify-content: center; height: 20px; margin: 3px 3px 0 0; padding: 0 4px; background-color: #24170D; border-width: 1px; border-color: #6B4726; border-radius: 4px; }
 .tb-allhere > .tb-small { margin-top: 0; }
 .tb-small:hover { background-color: #5A3A1E; border-color: var(--brass-light); }
 .tb-small:disabled { opacity: 1; }
 .tb-allhere > .tb-small { padding: 0 9px; }
-.tb-market { flex-direction: row; flex-wrap: wrap; justify-content: space-between; margin: 3px 0 0 0; }
+.tb-market { flex-direction: row; flex-wrap: wrap; justify-content: space-between; }
 .tb-market.hidden, .tb-market > .info-card__caption, .tb-market > .trade-cooldown { display: none; }
-.tb-market > .trade-button { flex-direction: row; flex-wrap: nowrap; align-items: center; width: 100%; min-height: 24px; height: 24px; margin: 3px 0 0 0; padding: 0 3px; justify-content: center; background-color: #24170D; border-width: 1px; border-color: #6B4726; border-radius: 4px; }
+.tb-market > .trade-button { flex-direction: row; flex-wrap: nowrap; align-items: center; width: 49%; min-height: 20px; height: 20px; margin: 3px 0 0 0; padding: 0 1px; justify-content: center; background-color: #24170D; border-width: 1px; border-color: #6B4726; border-radius: 4px; }
 .tb-market .pn-price { flex-wrap: nowrap; flex-shrink: 0; }
+.tb-market .trade-button__short { display: none; }
+#town-board .tb-market .trade-button__arrow { width: 12px; height: 12px; margin: 0 2px; }
+#town-board .pn-price__coin { width: 12px; height: 12px; margin: 0 2px 0 0; }
+#town-board .pn-price__amount { margin: 0 5px 0 0; font-size: 13px; }
+#town-board .tb-market .pn-price__amount { margin: 0; font-size: 12px; }
 .tb-market > .trade-button:hover { background-color: #5A3A1E; border-color: var(--brass-light); }
 .tb-small.current { background-color: #7A4E1C; border-color: #F0D48A; }
-.tb-small__text { margin: 0; padding: 0; font-size: 13px; -unity-font-style: bold; color: #E4D3A8; }
+.tb-small__text { margin: 0; padding: 0; font-size: 12px; -unity-font-style: bold; color: #E4D3A8; }
 .tb-small:disabled .tb-small__text { color: #A08E70; }
 .tb-small.current .tb-small__text { color: var(--text-bright); }
 .demolish-hint { position: absolute; left: 50%; bottom: 150px; translate: -50% 0; margin: 0; padding: 7px 14px; font-size: 16px; -unity-font-style: bold; color: var(--text-bright); background-color: rgba(70, 22, 14, 0.94); border-width: 2px; border-color: #C8553A; border-radius: 4px; }
 .tb-scroll { flex-grow: 1; flex-shrink: 1; min-height: 0; }
-.tb-grid { flex-direction: row; flex-wrap: wrap; align-items: stretch; }
+.tb-grid { flex-direction: row; align-items: flex-start; }
+.tb-column { flex-grow: 1; flex-shrink: 1; flex-basis: 0; min-width: 0; margin: 0 2px; }
 .tb-empty { position: absolute; left: 0; right: 0; top: 50%; font-size: 15px; color: #CDB68F; -unity-text-align: middle-center; }
 .tb-empty.hidden { display: none; }
-.tb-card { flex-direction: row; align-items: flex-start; width: 48.8%; min-height: 78px; margin: 0 0.6% 7px 0.6%; padding: 7px; background-color: #3A2414; border-width: 2px; border-color: #6B4726; border-radius: 4px; }
+.tb-card { flex-direction: row; align-items: flex-start; margin: 0 0 4px 0; padding: 4px; background-color: #3A2414; border-width: 1px; border-color: #6B4726; border-radius: 4px; }
 .tb-card.tb-card--lit { background-color: #4A2F19; border-color: #F0D48A; }
-.tb-card__picture { width: 58px; height: 58px; flex-shrink: 0; margin: 0 9px 0 0; padding: 0; align-items: center; justify-content: center; background-color: #24170D; border-width: 1px; border-color: #6B4726; border-radius: 4px; }
+.tb-card__picture { width: 38px; height: 38px; flex-shrink: 0; margin: 0 6px 0 0; padding: 0; align-items: center; justify-content: center; background-color: #24170D; border-width: 1px; border-color: #6B4726; border-radius: 4px; }
 .tb-card__picture:hover { border-color: var(--brass-light); }
-.tb-card__picture > .drawn-icon { width: 40px; height: 40px; }
-.tb-card__count { position: absolute; right: -5px; bottom: -5px; min-width: 20px; margin: 0; padding: 0 4px; font-size: 14px; -unity-font-style: bold; color: #231405; background-color: #F0D48A; border-radius: 4px; -unity-text-align: middle-center; }
+.tb-card__picture > .drawn-icon { width: 28px; height: 28px; }
+.tb-card__count { position: absolute; right: -4px; bottom: -4px; min-width: 16px; margin: 0; padding: 0 3px; font-size: 12px; -unity-font-style: bold; color: #231405; background-color: #F0D48A; border-radius: 4px; -unity-text-align: middle-center; }
 .tb-card__count.hidden { display: none; }
 .tb-card__side { flex-grow: 1; flex-shrink: 1; flex-basis: 0; min-width: 0; }
-.tb-card__line { flex-direction: row; align-items: center; justify-content: space-between; }
-.tb-card__name { margin: 0; padding: 0; font-size: 16px; -unity-font-style: bold; color: var(--brass-light); flex-shrink: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.tb-card__level { margin: 0 0 0 6px; padding: 0; font-size: 13px; color: #D9C9A0; flex-shrink: 0; }
-.tb-buy { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: center; min-height: 28px; margin: 5px 0 0 0; padding: 2px 6px; background-color: #6A4424; border-width: 1px; border-color: var(--brass); border-radius: 4px; }
+.tb-card__line { flex-direction: row; align-items: center; height: 18px; }
+.tb-card__line > .tb-small { width: 20px; height: 18px; margin: 0 0 0 4px; padding: 0; flex-shrink: 0; }
+.tb-card__name { margin: 0; padding: 0; font-size: 14px; -unity-font-style: bold; color: var(--brass-light); flex-grow: 1; flex-shrink: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tb-card__level { margin: 0 0 0 4px; padding: 0; font-size: 12px; color: #D9C9A0; flex-shrink: 0; }
+.tb-buy { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: center; min-height: 20px; margin: 3px 0 0 0; padding: 0 4px; background-color: #6A4424; border-width: 1px; border-color: var(--brass); border-radius: 4px; }
 .tb-buy:hover { background-color: #8A5A2C; border-color: #F0D48A; }
 .tb-buy:disabled { opacity: 1; background-color: #2A1B10; border-color: #4A331E; }
-.tb-buy__text { margin: 0 8px 0 0; padding: 0; font-size: 14px; -unity-font-style: bold; color: var(--text-bright); white-space: nowrap; }
+.tb-buy__text { margin: 0 6px 0 0; padding: 0; font-size: 13px; -unity-font-style: bold; color: var(--text-bright); white-space: nowrap; }
 .tb-buy:disabled .tb-buy__text { color: #B7A585; }
 .tb-buy.tb-buy--done .tb-buy__text { color: #A6D98A; }
-.tb-buy__lock { width: 13px; height: 13px; margin: 0 5px 0 0; flex-shrink: 0; }
+.tb-buy__lock { width: 11px; height: 11px; margin: 0 4px 0 0; flex-shrink: 0; }
 .tb-buy__lock.hidden { display: none; }
 
 /* Choosing an upgrade tower by tower (UpgradeWalk.cs): over the bottom bar, the tower itself in the middle of the screen. */
@@ -323,36 +336,39 @@
 .uw-foot > .tb-close { margin: 0 4px; }
 
 /* ---------- The trail block at the bar's right end: every soldier building's trail, each with its soldiers ---------- */
-.hud--core .core-trails { flex-shrink: 0; flex-direction: column; width: 252px; margin: 0 0 0 6px; padding: 5px 6px; }
-.core-trails__head { flex-direction: row; align-items: center; justify-content: space-between; height: 22px; }
-.core-trails__caption { margin: 0; padding: 0; font-size: 13px; -unity-font-style: bold; color: var(--brass-light); }
-.core-trails__lanes { flex-direction: row; margin: 3px 0 0 0; }
+.hud--core .core-trails { flex-shrink: 0; flex-direction: column; justify-content: space-between; width: 252px; margin: 0 0 0 6px; padding: 5px 2px 5px 5px; }
+.core-trails__head { flex-direction: row; align-items: center; height: 26px; }
+.core-trails__head > .core-trails__board { flex-grow: 1; height: 26px; justify-content: center; }
+.core-trails__caption { margin: 0 6px 0 2px; padding: 0; font-size: 13px; -unity-font-style: bold; color: var(--brass-light); }
+.core-trails__lanes { flex-direction: row; }
 .core-trails .core-trails__lane {
-    width: 57px;
-    height: 48px;
-    min-height: 48px;
+    flex-grow: 1;
+    flex-basis: 0;
+    height: 46px;
     flex-direction: column;
     flex-wrap: nowrap;
     justify-content: center;
     align-items: center;
-    margin: 0 3px 0 0;
+    margin: 0;
 }
 .core-trails__count { margin: 0; padding: 0; font-size: 15px; -unity-font-style: bold; color: var(--text-bright); -unity-text-align: middle-center; }
 .core-trails .core-trails__lane.current .core-trails__count { color: #22160D; }
-.core-trails__tools { flex-direction: row; margin: 7px 0 0 0; height: 26px; }
-.hud--core #tools-row { position: relative; left: auto; right: auto; top: auto; height: 26px; flex-direction: row; }
-.hud--core #tools-row > .tool-button, .hud--core #tools-row .town-plan-toggle, .hud--core #tools-row .stats-toggle__button { height: 24px; }
-.hud--core #tools-row > .stats-toggle { height: 24px; }
+.core-trails__tools { flex-direction: row; height: 26px; }
+.hud--core #tools-row { position: relative; left: auto; right: auto; top: auto; width: 100%; height: 26px; flex-direction: row; }
+.hud--core #tools-row > .tool-button, .hud--core #tools-row > .stats-toggle { flex-grow: 1; flex-basis: 0; margin: 0 3px 0 0; }
+.hud--core #tools-row .stats-toggle__button { width: 100%; margin: 0; }
+.hud--core #tools-row > .tool-button, .hud--core #tools-row .town-plan-toggle, .hud--core #tools-row .stats-toggle__button { height: 26px; }
+.hud--core #tools-row > .stats-toggle { height: 26px; }
 .hud--core #tools-row .tool-button__word, .hud--core #tools-row .stats-toggle__text { display: flex; margin: 0; padding: 0; font-size: 13px; color: var(--brass-light); }
 .hud--core #tools-row .drawn-icon { display: none; }
 
 /* ---------- The build board (BuildBoardHud.cs, owner 24 Dec): its button in the bottom bar glows while a choice waits
    and never opens the board by itself; the board stands where the town board does, no larger ---------- */
 /* As high as the building cards, on the same line. */
-.bb-block { flex-shrink: 0; margin: 0 0 0 6px; padding: 5px 4px; justify-content: flex-end; }
+.bb-block { flex-shrink: 0; margin: 0 0 0 6px; padding: 5px; }
 .bb-button {
-    width: 78px;
-    height: 81px;
+    width: 86px;
+    flex-grow: 1;
     margin: 0;
     padding: 4px 2px;
     flex-direction: column;
@@ -366,8 +382,8 @@
     transition-duration: 0.45s;
 }
 .bb-button:hover { background-color: #5A3A1E; border-color: var(--brass); }
-.bb-button__emblem { width: 30px; height: 30px; }
-.bb-button__title { margin: 0; padding: 0; font-size: 16px; -unity-font-style: bold; color: var(--brass-light); -unity-text-align: middle-center; }
+.bb-button__emblem { width: 34px; height: 34px; }
+.bb-button__title { margin: 2px 0 0 0; padding: 0; font-size: 13px; -unity-font-style: bold; color: var(--brass-light); -unity-text-align: middle-center; }
 .bb-button__sub { margin: 2px 0 0 0; padding: 0; font-size: 11px; color: #D9C9A0; -unity-text-align: middle-center; white-space: normal; }
 .bb-button.bb-button--ready { background-color: #7A4E1C; border-color: #F0D48A; }
 .bb-button.bb-button--ready .bb-button__sub { color: var(--text-bright); -unity-font-style: bold; }

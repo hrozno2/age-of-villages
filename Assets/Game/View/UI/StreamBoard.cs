@@ -71,6 +71,7 @@ namespace AgeOfVillages.View
         sealed class Card
         {
             public int Key, Tab, Order, Looked;
+            public int Rows = 2; // how high it is, about: lines of buttons under its name
             public bool Fresh = true; // not filled in yet
             public VisualElement Box;
             public Label Count, Level;
@@ -91,7 +92,8 @@ namespace AgeOfVillages.View
         PlacementController placement;
         OverlayView overlay;
         UpgradeWalk walk;
-        VisualElement window, grid;
+        VisualElement window;
+        readonly VisualElement[] columns = new VisualElement[3]; // each card under the shortest one, so none is stretched
         Label empty;
         Buy repairAll, repairTab;
         VisualElement allHere;
@@ -124,6 +126,10 @@ namespace AgeOfVillages.View
             star.AddToClassList("tb-head__star");
             head.Add(star);
             HudArt.Text("Town board", "pn-title tb-head__title", head, "town-board-title");
+            // What is for the whole town: repairs, and (under the tabs) every new soldier onto one trail.
+            var tools = HudArt.Box("tb-tools", head);
+            repairAll = new Buy(tools, "board-repair-all", () => Repair(-1));
+            repairTab = new Buy(tools, "board-repair-tab", () => Repair(tab));
             var close = new Button(() => Open = false) { name = "board-close", focusable = false };
             close.ClearClassList();
             close.AddToClassList("tb-close");
@@ -143,10 +149,6 @@ namespace AgeOfVillages.View
                 row.Add(b);
                 tabs.Add(b);
             }
-            // What is for the whole town: repairs, and every new soldier onto one trail.
-            var tools = HudArt.Box("tb-tools", window);
-            repairAll = new Buy(tools, "board-repair-all", () => Repair(-1));
-            repairTab = new Buy(tools, "board-repair-tab", () => Repair(tab));
             allHere = HudArt.Box("tb-allhere", window, "board-all-here");
             HudArt.Text("Every new soldier to one trail:", "tb-allhere__word", allHere);
             allHereButtons.Clear();
@@ -158,8 +160,8 @@ namespace AgeOfVillages.View
             var scroll = new ScrollView(ScrollViewMode.Vertical) { name = "board-cards", horizontalScrollerVisibility = ScrollerVisibility.Hidden };
             scroll.AddToClassList("tb-scroll");
             window.Add(scroll);
-            grid = scroll.contentContainer;
-            grid.AddToClassList("tb-grid");
+            scroll.contentContainer.AddToClassList("tb-grid");
+            for (int i = 0; i < columns.Length; i++) columns[i] = HudArt.Box("tb-column", scroll.contentContainer);
             empty = HudArt.Text("Nothing built here yet", "tb-empty", window, "board-empty");
 
             HoverCard.Tooltips(window);
@@ -182,7 +184,7 @@ namespace AgeOfVillages.View
         // Another match: other buildings, and maybe other numbers for them.
         void Forget()
         {
-            grid.Clear();
+            foreach (var c in columns) c.Clear();
             cards.Clear(); shown.Clear();
             hovered = null;
             shownTick = int.MinValue;
@@ -276,9 +278,16 @@ namespace AgeOfVillages.View
             bool same = now.Count == shown.Count;
             for (int i = 0; same && i < now.Count; i++) same = now[i] == shown[i];
             if (same) return;
-            grid.Clear();
+            foreach (var c in columns) c.Clear();
             shown.Clear();
-            foreach (var card in now) { shown.Add(card); grid.Add(card.Box); }
+            int left = 0, middle = 0, right = 0;
+            foreach (var card in now)
+            {
+                shown.Add(card);
+                if (left <= middle && left <= right) { columns[0].Add(card.Box); left += card.Rows; }
+                else if (middle <= right) { columns[1].Add(card.Box); middle += card.Rows; }
+                else { columns[2].Add(card.Box); right += card.Rows; }
+            }
             if (hovered != null && !shown.Contains(hovered)) Hover(null);
         }
 
@@ -304,6 +313,7 @@ namespace AgeOfVillages.View
             var line = HudArt.Box("tb-card__line", side);
             HudArt.Text(name, "tb-card__name", line);
             card.Level = HudArt.Text("", "tb-card__level", line);
+            if (key >= 0 && d.buildings[def].workers > 0) card.Priority = Small(line, "board-priority-" + id, "☆", () => Mark(card));
 
             // Its own next step: the hall's, the wall's, the building's level. The Hero Shop has none.
             bool shop = d.shop != null && d.shop.building != null && d.shop.building.id == id;
@@ -330,9 +340,9 @@ namespace AgeOfVillages.View
                     card.TrailButtons.Add(Small(card.Trails, "board-trail-" + id + "-" + l, "", () => Trail(card, button)));
                 }
             }
-            if (key >= 0 && d.buildings[def].workers > 0) card.Priority = Small(HudArt.Box("tb-row", side), "board-priority-" + id, "☆ Priority", () => Mark(card));
             if (id == MarketSystem.MarketId) card.Market = new MarketPanel(HudArt.Box("tb-market", side), runner, placement);
             if (key >= 0) card.Own = HudArt.Box("tb-row", side);
+            card.Rows += card.Upgrades.Count + (card.Walk != null ? 1 : 0) + (card.Trails != null ? 1 : 0) + (card.Market != null ? 3 : 0);
             if (id != Placement.TownHallId) card.Repair = new Buy(side, "board-repair-" + (key == TownWall ? "townwall" : key == TrailTowers ? "trailtowers" : id), () => Repair(card));
             return card;
         }
@@ -467,10 +477,10 @@ namespace AgeOfVillages.View
         void FillPriority(MatchState s, Card card, bool blocked)
         {
             bool marked = AllMarked(s, card);
-            PanelKit.Set(card.Priority.Q<Label>(), marked ? "★ Priority" : "☆ Priority");
+            PanelKit.Set(card.Priority.Q<Label>(), marked ? "★" : "☆");
             card.Priority.EnableInClassList("current", marked);
             if (card.Priority.enabledSelf == blocked) card.Priority.SetEnabled(!blocked);
-            card.Priority.tooltip = "Gets its workers before your other buildings";
+            card.Priority.tooltip = "Priority: gets its workers before your other buildings";
         }
 
         void Mark(Card card)

@@ -293,7 +293,6 @@ namespace AgeOfVillages.View
                 if (Stream.On(s)) // no room for more people: as loud as a full stock
                 {
                     bool full = p.Population >= p.PopulationCap;
-                    if (full) populationValue.text += " full";
                     populationValue.EnableInClassList("stat__value--crowded", full);
                 }
                 shownWorkers = workers; shownPopulation = p.Population; shownCap = p.PopulationCap;
