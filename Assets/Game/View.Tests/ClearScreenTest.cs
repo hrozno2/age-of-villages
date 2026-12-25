@@ -51,7 +51,7 @@ namespace AgeOfVillages.View.Tests
         Dictionary<string, Vector2> Places()
         {
             var at = Fixed.ToDictionary(n => n, n => root.Q(n).worldBound.position);
-            foreach (var b in hud.BuildBar.Buttons.Where(HudOverlapTest.Shown)) at["build " + hud.BuildBar.Buttons.ToList().IndexOf(b)] = b.worldBound.position;
+            for (int i = 0; i < hud.BuildBar.Buttons.Count; i++) if (HudOverlapTest.Shown(hud.BuildBar.Buttons[i])) at["build " + i] = hud.BuildBar.Buttons[i].worldBound.position;
             return at;
         }
 
@@ -67,6 +67,9 @@ namespace AgeOfVillages.View.Tests
             // The shop's button waits for the shop; the other two are there from the start, each with its word.
             Assert.IsFalse(Shown("tool-shop"));
             Assert.IsNotNull(root.Q("board-open").Query<Label>().ToList().Find(l => l.text == "Town"));
+            // The wiki's round button gets its place beside the minimap: nothing else stands there.
+            var free = new Rect(272, root.panel.visualTree.layout.height - 172, 44, 44);
+            foreach (var n in new[] { "minimap", "build-dock", "team-column", "event-feed" }) Assert.IsFalse(root.Q(n).worldBound.Overlaps(free), n + " " + root.Q(n).worldBound);
             // No numbers over the ground unless asked for.
             Assert.IsFalse(HeroEffects.ShowNumbers);
             // The stocks without their gain.
