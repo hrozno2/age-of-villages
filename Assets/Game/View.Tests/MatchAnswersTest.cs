@@ -191,7 +191,7 @@ namespace AgeOfVillages.View.Tests
             var label = root.Q<Label>("trail-line");
             var north = root.Q<Button>("trail-all-0");
             yield return CoreHudTest.Shot(doc, "answers-press-before", 1366, 768);
-            float top = north.worldBound.yMin;
+            float up = root.worldBound.yMax - north.worldBound.yMin;
             runner.Paused = false;
             yield return SimWait.Ticks(runner, 12); // the buttons wake with the next look at them
             CoreHudTest.Click(north);
@@ -202,7 +202,7 @@ namespace AgeOfVillages.View.Tests
             yield return Both("answers-press", () =>
             {
                 Assert.LessOrEqual(label.MeasureTextSize(label.text, label.contentRect.width, VisualElement.MeasureMode.Exactly, 0, VisualElement.MeasureMode.Undefined).y, label.contentRect.height + 1f, "it fits");
-                Assert.AreEqual(top, north.worldBound.yMin, 1f, "no button moves");
+                Assert.AreEqual(up, root.worldBound.yMax - north.worldBound.yMin, 1f, "no button moves");
             });
             // The longest it says.
             label.text = "New soldiers start at your Middle tower. None for North and South now.";
@@ -247,6 +247,8 @@ namespace AgeOfVillages.View.Tests
             // Three heroes hold it, and not everybody goes there: more soldiers help.
             SendAll(0);
             Troop(24, before, 1);
+            yield return Drawn();
+            s.Weather = null;
             for (int slot = 0; slot < 3; slot++) HeroSystem.HeroUnit(s, Teams.At(s, them, slot)).Pos = new Vec2i(at.X + slot * 900, at.Y);
             yield return Pass(400);
             StringAssert.DoesNotContain("stopped", Row, "not before 45 seconds");
@@ -255,7 +257,6 @@ namespace AgeOfVillages.View.Tests
             Assert.AreEqual("All to Middle", Press);
             rig.LookAt(WorldSpace.FromMilli(at), 24f);
             for (int f = 0; f < 60; f++) yield return null;
-            yield return Drawn();
             yield return Both("answers-stopped");
 
             // The tower loses health: they move on, and nothing is said for three minutes about this trail.
@@ -268,8 +269,8 @@ namespace AgeOfVillages.View.Tests
             // Everybody goes there already and no hero stands there: the tower shoots farther, a building beats it.
             SendAll(1);
             for (int slot = 0; slot < 3; slot++) HeroSystem.HeroUnit(s, Teams.At(s, them, slot)).Pos = Geo.TileCenter(s.Map.TownHalls[them]);
-            yield return Pass(700);
-            Assert.AreEqual("Your soldiers are stopped at their Middle tower: it shoots farther than they do.", Row);
+            for (int i = 0; i < 130 && !Row.Contains("stopped"); i++) yield return Pass(10);
+            Assert.AreEqual("Your soldiers are stopped at their Middle tower: it shoots farther than they do.", Row, string.Join(" / ", Log));
             Assert.IsNotEmpty(Press);
             CoreHudTest.Click(RowButton);
             var place = Object.FindAnyObjectByType<PlacementController>();

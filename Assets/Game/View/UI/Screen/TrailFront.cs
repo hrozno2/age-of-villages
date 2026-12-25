@@ -82,7 +82,7 @@ namespace AgeOfVillages.View
             {
                 Kind = MatchEventKind.Stopped, Side = me, HeroDef = -1, Lane = lane, At = WorldSpace.FootprintCenter(t.Origin, 2, 2),
                 Text = "Your soldiers are stopped at their " + where + ": " + why, Sub = beats < 0 ? "" : d.buildings[beats].name, AskBuilding = beats,
-                Still = () => since[lane] == from && s.Tick - now < 600,
+                Still = () => since[lane] == from && s.Tick - now < 900, // it may wait up to a minute for its turn
             });
         }
 
