@@ -123,7 +123,7 @@ namespace AgeOfVillages.View
         {
             view.InSight = FogOfWar.SeesBuilding(b, def);
             // What shows while the fog is off (a cutscene) is not known for that once it is back.
-            if (view.InSight && FogOfWar.On) view.Known = view.Scouted = true;
+            if (view.InSight && FogOfWar.On) { view.Known = view.Scouted = true; FogOfWar.Found.Add(b.Id); }
             if (view.InSight && !view.gameObject.activeSelf) view.gameObject.SetActive(true);
             return view.InSight;
         }
@@ -302,7 +302,8 @@ namespace AgeOfVillages.View
                     views.Add(b.Id, view);
                     if (!Look(view, b, def))
                     {
-                        if (def.laneTier > 0)
+                        if (FogOfWar.Found.Contains(b.Id)) view.Known = view.Scouted = true; // found before (a loaded match, new models): it shows as it is now
+                        else if (def.laneTier > 0)
                         {
                             // What every match starts with is no news: it stands there, as it did at the start.
                             view.Known = true;
@@ -310,7 +311,7 @@ namespace AgeOfVillages.View
                             seenAt[b.Id] = stamp;
                             continue;
                         }
-                        view.gameObject.SetActive(false);
+                        else view.gameObject.SetActive(false);
                     }
                     shownDirty = true;
                 }

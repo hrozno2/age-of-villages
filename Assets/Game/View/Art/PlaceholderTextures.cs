@@ -32,6 +32,7 @@ namespace AgeOfVillages.View
             {
                 var swatch = (Swatch)s;
                 var baseColor = Swatches.ColorOf(swatch);
+                var coat = Palette.Coat(swatch);
                 var pattern = Swatches.Pattern(swatch);
                 bool scaled = SurfacePaint.ToScale(pattern);
                 bool accent = swatch == Swatch.TeamRed || swatch == Swatch.TeamBlue || swatch == Swatch.Electric
@@ -57,7 +58,7 @@ namespace AgeOfVillages.View
                             shade += (Noise.Hash(cx, cy, s * 31 + 7) - 0.5f) * (accent ? 0.03f : 0.07f);
                             shade *= PatternShade(pattern, cx - Inset / Coarse, cy - Inset / Coarse, s);
                             if (swatch == Swatch.Dirt) shade *= Gravel(x, y, s);
-                            c = baseColor * shade;
+                            c = coat != null ? Palette.Along(coat, t) * (1f + (shade - 0.93f) * 0.3f) : baseColor * shade;
                         }
                         c.a = 1f;
                         px[(oy + y) * w + ox + x] = c;

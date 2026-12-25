@@ -152,10 +152,10 @@ namespace AgeOfVillages.View
             public void Pop() { Whole.Pop(); WholeGlow.Pop(); K.Pop(); G.Pop(); }
 
             /// <summary>A smooth surface (see <see cref="MeshKit.Sheet"/>).</summary>
-            public void Sheet(Vector3[] p, int cols, int rows, bool wrap, bool flip, Swatch[] bands, float v0 = 0f, float v1 = 1f, float[] v = null)
+            public void Sheet(Vector3[] p, int cols, int rows, bool wrap, bool flip, Swatch[] bands, float v0 = 0f, float v1 = 1f, float[] v = null, Vector2[] lay = null)
             {
                 if (Mute) return;
-                Whole.Smooth(p, cols, rows, wrap, flip, bands, v0, v1, v); K.Smooth(p, cols, rows, wrap, flip, bands, v0, v1, v);
+                Whole.Smooth(p, cols, rows, wrap, flip, bands, v0, v1, v, lay); K.Smooth(p, cols, rows, wrap, flip, bands, v0, v1, v, lay);
             }
 
             readonly Vector3[] soft = new Vector3[8];

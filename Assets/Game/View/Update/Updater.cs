@@ -75,7 +75,7 @@ namespace AgeOfVillages.View.Updates
                 string stamp = System.IO.Path.Combine(GameFolder.Streaming(game, system), GameFolder.StampName);
                 if (!System.IO.File.Exists(stamp)) return null;
                 // In the player's own folder, not the shared temporary one, where another user could put files first.
-                string work = System.IO.Path.GetFullPath(System.IO.Path.Combine(Application.persistentDataPath, "updates"));
+                string work = System.IO.Path.GetFullPath(System.IO.Path.Combine(SaveSlots.Root, "updates"));
                 return new UpdateFlow(version, system, game, work) { Read = JsonUtility.FromJson<ReleaseInfo>, Log = t => Debug.Log("Updater: " + t) };
             }
             catch (Exception e) { Debug.LogWarning("Updater: " + e.Message); return null; }
