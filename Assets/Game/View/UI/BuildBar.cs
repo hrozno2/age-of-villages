@@ -533,8 +533,8 @@ namespace AgeOfVillages.View
                         goldCosts[i].parent.style.display = free ? DisplayStyle.None : StyleKeyword.Null;
                     }
                 }
-                bool woodShort = p.Wood < needWood * 1000, goldShort = p.Gold < needGold * 1000;
-                bool affordable = !woodShort && !goldShort;
+                bool affordable = match != null ? Purse.CanPay(match.State, d, me, needWood, needGold) : p.Wood >= needWood * 1000 && p.Gold >= needGold * 1000; // surplus pays by itself
+                bool woodShort = !affordable && p.Wood < needWood * 1000, goldShort = !affordable && p.Gold < needGold * 1000;
                 if (buttons[i].enabledSelf != affordable)
                 {
                     buttons[i].SetEnabled(affordable);

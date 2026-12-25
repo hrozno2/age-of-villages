@@ -403,8 +403,7 @@ namespace AgeOfVillages.View
             var r = Placement.Validate(s, m.Defs, runner.HumanPlayer, def, placed);
             if (r == PlacementResult.KindCap || r == PlacementResult.TowerCap) return r;
             Placement.Cost(s, m.Defs, runner.HumanPlayer, def, out int wood, out int gold);
-            var p = s.Players[runner.HumanPlayer];
-            return p.Wood < wood * 1000 || p.Gold < gold * 1000 ? PlacementResult.CannotAfford : PlacementResult.Ok;
+            return Purse.CanPay(s, m.Defs, runner.HumanPlayer, wood, gold) ? PlacementResult.Ok : PlacementResult.CannotAfford;
         }
 
         void UpdatePlacing(Match m, Keyboard keyboard)
