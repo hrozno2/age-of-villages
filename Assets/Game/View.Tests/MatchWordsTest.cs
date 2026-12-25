@@ -184,13 +184,7 @@ namespace AgeOfVillages.View.Tests
             StringAssert.EndsWith(" people (now " + p.Population + ").|", Warning());
             place.Select(0);
 
-            // The play style's name fits its button, whichever it is; the small bonuses say what does not count.
-            BuildBoardHud.SetOpen(true);
-            yield return Frames(8);
-            StringAssert.Contains("(Houses and walls do not count)", root.Q<Label>("build-board-points").text);
-            Reads(root.Q("build-board"));
-            yield return Shot(doc, "play-style");
-            BuildBoardHud.SetOpen(false);
+            // The play style's name fits its button, whichever it is (the board's own words: StylePathTest).
             runner.Paused = true;
             yield return Frames(3);
             var button = root.Q<Button>("build-board-button");

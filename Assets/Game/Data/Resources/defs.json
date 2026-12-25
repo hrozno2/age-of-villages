@@ -3307,7 +3307,7 @@
               {"id": "outriders", "name": "Outriders", "text": "One more rider rides with every squad.", "escort": "rider", "escortEvery": 1}
             ]},
           {"id": "deeproad", "name": "Tunnel Attack", "race": "glacian", "text": "Your soldiers attack out of the ice more often: the next gallery is ready in half the time. Opens the Wagon Works and the Cannon Foundry. Your heroes hit harder.", "look": "icegate", "card": "gunpowder", "itemList": "power", "buildings": ["wagonworks", "foundry"], "early": ["wagonworks"], "galleryWaitLess": 50,
-            "forWhom": "Harder", "strong": "attacks by surprise, close to their town", "weak": "loses the surprise when enemies break the tunnel's mouth", "firstBuild": ["Wagon Works", "Smithy beside it", "Saloon beside your Houses"],
+            "forWhom": "Harder", "strong": "attacks close to their town", "weak": "struggles when enemies break the tunnel's mouth", "firstBuild": ["Wagon Works", "Smithy beside it", "Saloon beside your Houses"],
             "town": [
               {"id": "breaktheice", "name": "Break the Ice", "text": "When your soldiers come up, every enemy soldier near the mouth is dazed too.", "galleryDaze": 40},
               {"id": "shortcut", "name": "Short Cut", "text": "Your soldiers spend half as long under the ice.", "galleryTravelLess": 50}
@@ -3367,7 +3367,7 @@
               {"id": "farlanterns", "name": "Far Lanterns", "text": "A hawker walks with every squad.", "escort": "hawker", "escortEvery": 1}
             ]},
           {"id": "blackkettle", "firstPick": true, "name": "Curses and Cures", "race": "hag", "text": "Every 90 seconds a curse takes a third of the health of 8 enemies on the trail with the most enemy soldiers. Opens medics and tonic sellers. Your heroes last longer.", "look": "kettlesmoke", "card": "grit", "itemList": "magic", "buildings": ["church", "tonicshop"], "early": ["church"], "strikeTicks": 900, "strikeCount": 8, "strikePercent": 33,
-            "forWhom": "Easiest", "strong": "stops big attacks down one trail", "weak": "struggles when enemies spread over all trails", "firstBuild": ["Church", "Shooting Range", "Smithy beside the Range"],
+            "forWhom": "Easiest", "strong": "beats crowds on one trail", "weak": "struggles when enemies use every trail", "firstBuild": ["Church", "Shooting Range", "Smithy beside the Range"],
             "town": [
               {"id": "stickybrew", "name": "Sticky Brew", "text": "Whoever your soldiers hit walks at half speed for 3 seconds.", "chill": 1},
               {"id": "thickbroth", "name": "Thick Broth", "text": "Medics come twice as often.", "faster": "medic", "fasterPercent": 50}
