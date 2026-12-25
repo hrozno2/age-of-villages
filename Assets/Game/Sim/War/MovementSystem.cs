@@ -470,7 +470,9 @@ namespace AgeOfVillages.Sim
             long dist = CeilSqrt(dx * dx + dy * dy);
             int gap = h.Mode == HeroMode.Group && d.team != null ? d.team.followGap : 0;
             if (dist <= gap) return true;
-            long ahead = d.team != null ? d.team.walkLookAhead : 0;
+            // The core game: on its way to a camp a hero looks all the way there; looking only a little ahead it stood at a
+            // mesa for minutes, a step straight on and a step back round it in turn.
+            long ahead = Stream.On(s) && h.Mode == HeroMode.Jungle ? dist : d.team != null ? d.team.walkLookAhead : 0;
             var look = dist <= ahead ? to : new Vec2i(u.Pos.X + (int)(dx * ahead / dist), u.Pos.Y + (int)(dy * ahead / dist));
             if (!ClearApproach(s, u.Pos, look, 0, 0) || TerrainRules.Scorches(s, u.Pos, look)) // hazards round: lava ahead, the field decides
             {

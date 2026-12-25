@@ -48,5 +48,24 @@ namespace AgeOfVillages.Sim.Tests
                 Assert.IsTrue(s.Lane.Camps[c].Up == s.Units.Exists(u => u.Owner == Camps.Neutral && u.Slot == c), "a camp without beasts waits for its next ones");
             }
         }
+
+        // With no monster to go to, a roamer has only the camps: on Ashfall Caldera one stood at this mesa for three minutes,
+        // a step straight on and a step back round it in turn, on its way to the camp at 104,54.
+        [Test]
+        public void ARoamerWalksRoundAMesaToItsCamp()
+        {
+            var m = new MatchSession(MapLayout.AshfallCaldera, 27, 5, 0, TestWorld.LoadDefs(), houseRules: Stream.Id).Match;
+            var s = m.State;
+            int camp = System.Array.FindIndex(s.Lane.Camps, c => c.Pos.X == 104 && c.Pos.Y == 54);
+            var h = s.Heroes[7];
+            var hero = HeroSystem.HeroUnit(s, h);
+            var t = TeamSystem.Of(s, h);
+            hero.Pos = new Vec2i(90138, 48758);
+            h.Mode = HeroMode.Jungle;
+            t.HasWalk = true;
+            t.WalkTo = Camps.Centre(s, camp);
+            for (int i = 0; i < 600; i++) MovementSystem.Step(s, m.Defs);
+            Assert.Less(Geo.DistSq(hero.Pos, t.WalkTo), 4L * Geo.Tile * Geo.Tile, "still at " + hero.Pos.X + "," + hero.Pos.Y);
+        }
     }
 }
