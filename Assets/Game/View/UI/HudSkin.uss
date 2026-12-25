@@ -121,7 +121,7 @@
 .stat__income, .stat__gift {
     display: none;
     margin: 0 0 2px 0;
-    padding: 1px 7px 2px 7px;
+    padding: 1px 4px 2px 4px;
     font-size: 14px;
     -unity-font-style: bold;
     white-space: nowrap;

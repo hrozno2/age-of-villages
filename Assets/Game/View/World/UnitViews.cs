@@ -246,7 +246,7 @@ namespace AgeOfVillages.View
         // pass over the units.
         const int Square = 3 * Geo.Tile;
 
-        /// <summary>More fighters than this within about 5 tiles are a crowd: only the bars that count show there (<see cref="OverlayView"/>).</summary>
+        /// <summary>More fighters than this within about 7 tiles are a crowd: only the bars that count show there (<see cref="OverlayView"/>).</summary>
         public const int Crowd = 12;
 
         /// <summary>Whether a crowd stands round this place.</summary>
@@ -255,7 +255,8 @@ namespace AgeOfVillages.View
             int w = s.Map.Width * Geo.Tile / Square + 3, h = s.Map.Height * Geo.Tile / Square + 3;
             if (many.Length != w * h) return false;
             int c = Cell(at, w, h), n = 0;
-            for (int dy = -w; dy <= w; dy += w) n += many[c + dy - 1] + many[c + dy] + many[c + dy + 1];
+            for (int y = Mathf.Max(0, c / w - 2); y <= Mathf.Min(h - 1, c / w + 2); y++)
+                for (int x = Mathf.Max(0, c % w - 2); x <= Mathf.Min(w - 1, c % w + 2); x++) n += many[y * w + x];
             return n > Crowd;
         }
 

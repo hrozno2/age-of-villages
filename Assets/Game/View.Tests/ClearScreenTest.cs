@@ -259,7 +259,9 @@ namespace AgeOfVillages.View.Tests
             rules.BoardPick[me] = rules.BoardTown[me] = rules.BoardBoom[me] = -1;
             var races = s.Races;
             s.Races = new int[s.Players.Length];
-            var side = rules.Deep.Sides[me];
+            var sides = rules.Deep.Sides;
+            var side = new DeepSide();
+            rules.Deep.Sides = s.Players.Select(_ => side).ToArray();
             s.Races[me] = d.races.races.FindIndex(x => x.id == StreamRaces.Hag);
             for (int b = 0; b < d.houseRules.stream.deep.covens.bargains.Count; b++)
             {
@@ -267,7 +269,7 @@ namespace AgeOfVillages.View.Tests
                 side.Deal = b; side.DealTick = s.Tick;
                 Assert.AreEqual(deal.goldBack > 0, GoldTakers.Now(s, d, me).Exists(l => l.StartsWith(deal.name + ": " + deal.goldBack)), deal.name);
             }
-            side.Deal = -1; s.Races = races;
+            rules.Deep.Sides = sides; s.Races = races;
             s.Tech.Players[me].HallWaits = true;
             StringAssert.StartsWith("Town Hall level 2: ", GoldTakers.Now(s, d, me)[0]);
             s.Tech.Players[me].HallWaits = false;
@@ -361,7 +363,7 @@ namespace AgeOfVillages.View.Tests
             }
             yield return SimWait.Ticks(runner, 4);
             var units = Object.FindAnyObjectByType<UnitViews>();
-            Assert.IsTrue(units.Crowded(s, ground));
+            for (int i = 0; i <= UnitViews.Crowd; i++) if (men[i].Hp > 0) Assert.IsTrue(units.Crowded(s, men[i].Pos), "also at the edge of the crowd");
             runner.Paused = true;
             Object.FindAnyObjectByType<RtsCamera>().LookAt(WorldSpace.FromMilli(ground), 18f);
             yield return Frames(5);
