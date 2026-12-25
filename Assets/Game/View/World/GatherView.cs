@@ -54,13 +54,12 @@ namespace AgeOfVillages.View
             var list = s.Map.ResourcePoints;
             if (ringShown.Length != list.Length) ringShown = new float[list.Length];
             int placing = needs.Placing;
-            var kind = placing >= 0 ? Gathering.CampResource(d, placing) : Resource.None;
             bool all = GroundMarks.Always || (placing >= 0 && Gathering.IsDepot(d, placing));
             int ofSelected = CampPoint(s, d, needs.Selected), ofHovered = CampPoint(s, d, needs.HoveredBuilding);
             bool any = false;
             for (int i = 0; i < list.Length; i++)
             {
-                bool want = all || (kind != Resource.None && list[i].Kind == kind) || i == needs.HoveredPoint || i == ofSelected || i == ofHovered;
+                bool want = all || i == needs.HoveredPoint || i == ofSelected || i == ofHovered;
                 ringShown[i] = MarkNeeds.Fade(ringShown[i], want);
                 any |= ringShown[i] > 0f;
             }

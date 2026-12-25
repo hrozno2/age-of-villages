@@ -525,15 +525,17 @@ namespace AgeOfVillages.View
                 shownPlacementVersion = Placement.Version;
             }
 
-            reasonLabel.EnableInClassList("note", placing && Placement.Result == PlacementResult.Ok);
-            reasonLabel.EnableInClassList("hidden", !placing || (Placement.Result == PlacementResult.Ok && string.IsNullOrEmpty(Placement.Note)));
+            bool fine = placing && (Placement.JustPlaced || Placement.Result == PlacementResult.Ok);
+            bool says = placing && (!fine || Placement.JustPlaced || !string.IsNullOrEmpty(Placement.Note));
+            reasonLabel.EnableInClassList("note", fine);
+            reasonLabel.EnableInClassList("hidden", !says);
             if (!placing)
             {
                 for (int i = 0; i < synergyLabels.Count; i++) synergyLabels[i].EnableInClassList("hidden", true);
                 return;
             }
 
-            if (Placement.Result != PlacementResult.Ok || !string.IsNullOrEmpty(Placement.Note))
+            if (says)
             {
                 var p = Placement.Pointer;
                 var at = RuntimePanelUtils.ScreenToPanel(Root.panel, new Vector2(p.x, Screen.height - p.y));
@@ -564,6 +566,7 @@ namespace AgeOfVillages.View
         {
             for (int i = 0; i < synergyLabels.Count; i++) { synergyLabels[i].AddToClassList("unused"); synergyLabels[i].AddToClassList("hidden"); }
             if (Placement == null || !Placement.Active) return;
+            if (Placement.JustPlaced) { reasonLabel.text = "Placed. Click elsewhere for another, right-click when done"; return; }
             if (Placement.Result != PlacementResult.Ok) reasonLabel.text = ReasonText(m, Placement.Result, Placement.Def);
             else if (!string.IsNullOrEmpty(Placement.Note)) reasonLabel.text = Placement.Note; // town-wall round D: "Camp 2 of 3"
 
@@ -651,28 +654,46 @@ namespace AgeOfVillages.View
 
         // ---------------- Text ----------------
 
+        // The first building of the town's or anybody's that the ghost would stand on.
+        string StandsThere(Match m, BuildingDef bd)
+        {
+            Building there = null;
+            OnTiles(bd, t => { int id = m.State.Occupancy.BuildingAt(t); there = id != 0 ? m.State.Buildings.Find(b => b.Id == id) : null; return there != null; });
+            return there == null ? "Something already stands here" : "Too close to the " + m.Defs.buildings[there.Def].name;
+        }
+
+        bool OnTiles(BuildingDef bd, System.Func<TilePos, bool> test)
+        {
+            for (int y = 0; y < bd.height; y++)
+                for (int x = 0; x < bd.width; x++)
+                    if (test(new TilePos(Placement.Origin.X + x, Placement.Origin.Y + y))) return true;
+            return false;
+        }
+
         string ReasonText(Match m, PlacementResult r, int def)
         {
             var bd = m.Defs.buildings[def];
             switch (r)
             {
                 case PlacementResult.OutOfMap: return "Off the edge of the map";
-                case PlacementResult.OutOfZone: return "Outside your build zone";
-                case PlacementResult.Occupied: return "Something is already built there";
+                case PlacementResult.OutOfZone: return "Outside your town: stay inside the dashed line";
+                case PlacementResult.Occupied: return StandsThere(m, bd);
                 case PlacementResult.WrongTerrain:
                     if (bd.requiresTerrain == "Fertile") return "Needs fertile ground";
                     if (bd.requiresTerrain == "GoldVein") return "Needs a gold vein";
-                    return "Can't build in the forest";
+                    return OnTiles(bd, t => Land.WoodAt(m.State, t.X, t.Y) > 0) ? "Trees are in the way" : "Nothing can stand on this ground";
                 case PlacementResult.CannotAfford:
                     var p = m.State.Players[runner.HumanPlayer];
                     FactionSystem.BuildingCost(m.State, m.Defs, runner.HumanPlayer, def, out int needWood, out int needGold);
-                    bool wood = p.Wood < needWood * 1000, gold = p.Gold < needGold * 1000;
-                    return wood && gold ? "Not enough wood and gold" : gold ? "Not enough gold" : "Not enough wood";
+                    long wood = needWood - p.Wood / 1000, gold = needGold - p.Gold / 1000;
+                    return "Not enough: " + (wood > 0 ? wood + " wood" : "") + (wood > 0 && gold > 0 ? " and " : "") + (gold > 0 ? gold + " gold" : "") + " to go";
                 case PlacementResult.BlocksTownHall: return "Would wall in your town hall";
                 case PlacementResult.Unreachable: return "Your builder couldn't reach it";
                 case PlacementResult.NeedsTier: return "Needs " + TownTech.TierName(m.Defs, BuildBoard.HallTierFor(m.State, m.Defs, runner.HumanPlayer, def));
                 // Gathering round
-                case PlacementResult.NeedsPoint: return "Build it on a resource point";
+                case PlacementResult.NeedsPoint:
+                    var kind = Gathering.CampResource(m.Defs, def);
+                    return kind == Resource.Food ? "A " + bd.name + " goes on a field: the green ground" : kind == Resource.Gold ? "A " + bd.name + " goes on a gold vein: the green ground" : "Build it inside one of the rings";
                 case PlacementResult.PointTaken: return "That point is already claimed";
                 case PlacementResult.EnemyBase: return "Inside the enemy's base";
                 case PlacementResult.ReplacedByCamps: return "Here you gather from camps on resource points";
@@ -688,7 +709,7 @@ namespace AgeOfVillages.View
                 case PlacementResult.TowerCap: return "Tower limit reached (" + FortSystem.TowerCap(m.State, m.Defs) + "): upgrade a tower instead";
                 case PlacementResult.OutpostCap: return "Outpost limit reached (" + Outworks.Cap(m.State, m.Defs, runner.HumanPlayer) + "): raise the town hall for more";
                 case PlacementResult.OutpostInTown: return "Outposts go out by the resource points";
-                case PlacementResult.PointFull: return "This point holds no more camps (" + m.Defs.gather.homeCampCap + " of " + m.Defs.gather.homeCampCap + ")";
+                case PlacementResult.PointFull: return "This place is full (" + m.Defs.gather.homeCampCap + " of " + m.Defs.gather.homeCampCap + ")";
                 case PlacementResult.NeedsField: return "A Windmill goes on the edge of one of your Homesteads";
                 case PlacementResult.FieldHasMill: return "That field already has its Windmill";
                 case PlacementResult.HouseCap: return "One Meeting House per town: raise its level for more boons";
@@ -702,7 +723,7 @@ namespace AgeOfVillages.View
                 case PlacementResult.StreetFull: return "No place for another hero stop: a bigger Town Hall gives one more";
                 case PlacementResult.NeedsOutpost: return "Build it within " + m.Defs.land.outworks.reachTiles + " tiles of one of your Outposts"; // land round
                 case PlacementResult.OutpostFull: return "This Outpost has no place left (" + m.Defs.land.outworks.places + " of " + m.Defs.land.outworks.places + ")";
-                case PlacementResult.NeedsTrees: return "Build it within " + m.Defs.land.chopReach + " tiles of standing trees"; // land round
+                case PlacementResult.NeedsTrees: return "Too far from the trees: put it beside them";
                 case PlacementResult.TowerPostsFull: return "This tower has no room for another post";
                 default: return "Can't build that";
             }

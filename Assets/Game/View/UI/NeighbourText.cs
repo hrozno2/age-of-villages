@@ -7,10 +7,10 @@ namespace AgeOfVillages.View
     /// <summary>The words for good neighbours: what a spot would give, whom a building is good beside, and what one has now.</summary>
     public static class NeighbourText
     {
-        /// <summary>While placing: one line for each pair the spot makes, or that there is none here.</summary>
+        /// <summary>While placing: one line for each pair the spot makes.</summary>
         public static string Spot(GameDefs d, List<NeighbourLink> links)
         {
-            return links.Count > 0 ? Lines(d, links, " When both are finished.", (p, g) => Times(g.Count()) + ": " + StreamNeighbours.Says(p)) : "No neighbour here";
+            return Lines(d, links, " When both are finished.", (p, g) => Times(g.Count()) + ": " + StreamNeighbours.Says(p));
         }
 
         /// <summary>The links a standing building is in, one line for each pair; "" for none.</summary>

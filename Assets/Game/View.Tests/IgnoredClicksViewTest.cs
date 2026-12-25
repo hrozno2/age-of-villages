@@ -208,6 +208,90 @@ namespace AgeOfVillages.View.Tests
             Assert.IsFalse(placement.Active, "a right-click puts it away");
         }
 
+        // Piece 1 (25 Dec): several in a row with one press of the button, every refusal said at the pointer, good ground lit, one label.
+        [UnityTest, Timeout(600000)]
+        public IEnumerator PlacingABuilding()
+        {
+            yield return CoreGame();
+            var m = runner.Match; var d = m.Defs;
+            var why = hud.Root.Q<Label>("placement-reason");
+            string Says() { return why.ClassListContains("hidden") ? "" : why.text; }
+            int house = DefIndex.Building(d, "house");
+            Vector3 Middle(TilePos o, int def) { return WorldSpace.FootprintCenter(o, d.buildings[def].width, d.buildings[def].height); }
+            IEnumerator Over(TilePos o, int def) { yield return MouseAt(Camera.main.WorldToScreenPoint(Middle(o, def))); yield return Frames(3); }
+            int Houses() { return s.Buildings.Count(b => b.Owner == me && b.Def == house); }
+
+            // Three houses, one press.
+            rig.LookAt(HallAt(me) + new Vector3(0f, 0f, -1f), 22f);
+            yield return Frames(40);
+            Press(hud.Root.Q<Button>("build-house"));
+            yield return Frames(2);
+            int before = Houses(); // sites count from the order on
+            var stood = new System.Collections.Generic.List<TilePos>();
+            var hall = s.Map.TownHalls[me];
+            for (int y = hall.Y + 7; y > hall.Y - 8 && stood.Count < 3; y--)
+                for (int x = hall.X - 8; x < hall.X + 9 && stood.Count < 3; x++)
+                {
+                    var o = new TilePos(x, y);
+                    if (Placement.Validate(s, d, me, house, o) != PlacementResult.Ok) continue;
+                    yield return Over(o, house);
+                    if (!placement.HasSpot || placement.Result != PlacementResult.Ok || placement.Origin.X != x || placement.Origin.Y != y) continue;
+                    if (stood.Count == 0) yield return Shot("piece1-house-in-hand");
+                    yield return Click(Camera.main.WorldToScreenPoint(Middle(o, house)));
+                    StringAssert.StartsWith("Placed.", Says());
+                    yield return SimWait.Ticks(runner, 3);
+                    yield return Frames(3);
+                    StringAssert.StartsWith("Placed.", Says(), "its own new site is no refusal");
+                    if (stood.Count == 1) yield return Shot("piece1-placed");
+                    stood.Add(o);
+                }
+            Assert.AreEqual(3, stood.Count);
+            Assert.AreEqual(before + 3, Houses(), "three houses with one press of the button");
+            Assert.IsTrue(placement.Active, "still in hand");
+
+            // On a building, outside the town, without the money.
+            yield return Over(hall, house);
+            Assert.AreEqual("Too close to the " + d.buildings[DefIndex.Building(d, "townhall")].name, Says());
+            yield return Shot("piece1-too-close");
+            rig.LookAt(HallAt(me) + new Vector3(16f, 0f, 0f), 26f);
+            yield return Frames(40);
+            bool outside = false;
+            for (int x = 8; x < 40 && !outside; x++) { yield return Over(new TilePos(hall.X + x, hall.Y + 1), house); outside = placement.Result == PlacementResult.OutOfZone; }
+            Assert.IsTrue(outside); StringAssert.StartsWith("Outside your town", Says());
+            yield return Shot("piece1-outside");
+            yield return Click(new Vector2(W * 0.5f, H * 0.6f), MouseButton.Right);
+            Assert.IsFalse(placement.Active);
+
+            // The three camps: their ground is lit and good.
+            var view = runner.GetComponent<NeighbourView>();
+            foreach (var id in new[] { "homestead", "lumbercamp", "mine" })
+            {
+                int camp = DefIndex.Building(d, id);
+                float t0 = Time.realtimeSinceStartup;
+                placement.Begin(camp);
+                yield return Frames(3);
+                Assert.Greater(view.GoodGround.Count, 3, id + ": lit ground");
+                var near = view.GoodGround.OrderBy(t => (WorldSpace.TileCenter(t) - HallAt(me)).sqrMagnitude).First();
+                rig.LookAt(WorldSpace.TileCenter(near), 22f);
+                yield return Frames(40);
+                TilePos spot = default; bool ok = false;
+                foreach (var t in view.GoodGround.OrderBy(t => (WorldSpace.TileCenter(t) - HallAt(me)).sqrMagnitude).Take(60).ToList())
+                    if (Placement.Validate(s, d, me, camp, t) == PlacementResult.Ok) { spot = t; ok = true; break; }
+                Assert.IsTrue(ok, id + ": a camp may stand on its lit ground");
+                yield return Over(spot, camp);
+                StringAssert.StartsWith("Good spot", Says(), id);
+                Assert.AreEqual("", hud.GetComponent<HudController>().Root.Q("land-hover").ClassListContains("hidden") ? "" : "a second label", id);
+                yield return Shot("piece1-" + id);
+                yield return Over(hall, camp);
+                Debug.Log("piece 1: " + id + " on the hall: \"" + Says() + "\", " + view.GoodGround.Count + " lit tiles");
+                Assert.AreNotEqual("", Says());
+                if (id == "homestead") { rig.LookAt(HallAt(me), 22f); yield return Frames(40); yield return Over(new TilePos(hall.X - 5, hall.Y), camp); yield return Shot("piece1-homestead-wrong"); }
+            }
+            placement.Cancel();
+            yield return null;
+            Assert.AreEqual(0, view.GoodGround.Count, "dark again");
+        }
+
         // Finding 12: the building was placed, so it was no longer in hand, and the Esc meant for it paused the match.
         [UnityTest, Timeout(300000)]
         public IEnumerator OneEscIsLetGoWhenTheThingHasClosedByItself()
@@ -220,9 +304,9 @@ namespace AgeOfVillages.View.Tests
             Press(hud.Root.Q<Button>("build-house"));
             yield return Frames(2);
             yield return Click(Camera.main.WorldToScreenPoint(middle));
-            Assert.IsFalse(placement.Active, "placed, and out of the hand");
-            yield return new WaitForSecondsRealtime(2f); // the two players' Esc came 1.2 and 2.1 seconds after the click
+            Assert.IsTrue(placement.Active, "placed, and the next one is in hand");
             yield return PressEscape();
+            Assert.IsFalse(placement.Active);
             Assert.IsFalse(end.MenuOpen, "the Esc meant for the building does not pause the match");
             yield return PressEscape();
             Assert.IsTrue(end.MenuOpen, "the next Esc is the pause menu's again");

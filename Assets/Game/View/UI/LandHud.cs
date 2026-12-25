@@ -90,14 +90,8 @@ namespace AgeOfVillages.View
             {
                 int def = placement.Def;
                 var kind = Gathering.CampResource(d, def);
-                if (kind == Resource.None || !placement.HasSpot) { Hide(); return; }
-                int minutes = Land.MinutesLeft(s, d, me, def, placement.Origin, out long there);
-                int point = Gathering.PointAt(s, d, def, placement.Origin);
-                if (kind != Resource.Wood && point < 0) { Hide(); return; }
-                Show(there <= 0 ? Spent(kind, point >= 0 && s.Map.ResourcePoints[point].Tier == 0)
-                    : Stream.On(s) ? CoreLeft(kind, Land.WoodPercent(s, d, Land.Centre(d.buildings[def], placement.Origin)))
-                    : "About " + minutes + " minutes of " + Word(kind) + " here (" + (there / 1000) + ")", -1f, kind, placement.Pointer);
-                view.Highlight(placement.Origin, def, point);
+                Hide(); // the placement's own words stand by the pointer: never two labels there
+                if (kind == Resource.Wood && placement.HasSpot && !placement.JustPlaced) view.Highlight(placement.Origin, def, -1); // the trees it would cut
                 return;
             }
             if (placement.PointerOverUi || !view.Ground(placement.Pointer, out var at)) { Hide(); return; }

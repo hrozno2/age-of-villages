@@ -148,7 +148,7 @@ namespace AgeOfVillages.View.Tests
             yield return PointAt(hall + new Vector3(5f, 0f, -5f));
             yield return Until(() => needs.Zone == 1f, "the zone shows while placing");
             for (int i = 0; i < points.Length; i++)
-                Assert.AreEqual(points[i].Kind == Resource.Gold ? 1f : 0f, gather.RingShown(i), 0.01f, "a Mine shows the gold points only");
+                Assert.AreEqual(0f, gather.RingShown(i), 0.01f, "no ring: the good ground is lit instead");
             yield return Shot("town-placing-mine");
             placement.Begin(DefIndex.Building(d, "watchtower"));
             yield return PointAt(hall + new Vector3(-6f, 0f, -6f));

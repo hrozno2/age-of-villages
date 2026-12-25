@@ -28,6 +28,11 @@ namespace AgeOfVillages.View
         /// <summary>Paths standing now, and gold tiles while placing (for tests).</summary>
         public int Paths { get; private set; }
         public int GoldTiles { get { return drawn ? spots.Count : 0; } }
+        public ICollection<TilePos> GoodGround { get { return good; } }
+
+        const int Around = 44;
+        static readonly Color32 Good = new Color32(110, 225, 90, 95);
+        readonly HashSet<TilePos> good = new HashSet<TilePos>();
 
         void Awake()
         {
@@ -56,7 +61,7 @@ namespace AgeOfVillages.View
         {
             drawn = placement.Active;
             gold.Begin();
-            if (drawn) Glow(m);
+            if (drawn) Glow(m); else { good.Clear(); spotsDef = -1; }
             gold.End();
             Lay(m, drawn && placement.HasSpot && placement.Result == PlacementResult.Ok ? placement.Links : Nothing, ghosts, true);
         }
@@ -75,8 +80,10 @@ namespace AgeOfVillages.View
             {
                 spotsDef = def; spotsTown = s.Occupancy.Version; paid = pays;
                 FindSpots(s, d, me, def);
+                FindGoodGround(s, d, me, def);
             }
             const float y = 0.06f, inset = 0.05f;
+            foreach (var t in good) gold.Quad(new Vector3(t.X + inset, y, t.Y + inset), new Vector3(t.X + inset, y, t.Y + 1 - inset), new Vector3(t.X + 1 - inset, y, t.Y + 1 - inset), new Vector3(t.X + 1 - inset, y, t.Y + inset), Good);
             foreach (var t in spots) gold.Quad(new Vector3(t.X + inset, y, t.Y + inset), new Vector3(t.X + inset, y, t.Y + 1 - inset), new Vector3(t.X + 1 - inset, y, t.Y + 1 - inset), new Vector3(t.X + 1 - inset, y, t.Y + inset), Fill);
             foreach (var b in friends)
             {
@@ -85,6 +92,43 @@ namespace AgeOfVillages.View
                 gold.GroundLine(a, new Vector3(c.x, a.y, a.z), 0.12f, Edge); gold.GroundLine(new Vector3(c.x, a.y, a.z), c, 0.12f, Edge);
                 gold.GroundLine(c, new Vector3(a.x, a.y, c.z), 0.12f, Edge); gold.GroundLine(new Vector3(a.x, a.y, c.z), a, 0.12f, Edge);
             }
+        }
+
+        // Where a camp goes: a Homestead or Mine on its field or vein, a Lumber camp right beside trees. Lit whether the
+        // town can pay or not. Looks no farther than Around tiles from the hall.
+        void FindGoodGround(MatchState s, GameDefs d, int me, int def)
+        {
+            good.Clear();
+            if (!Gathering.IsCamp(d, def)) return;
+            var bd = d.buildings[def];
+            var hall = s.Map.TownHalls[me];
+            bool wood = Gathering.CampResource(d, def) == Resource.Wood;
+            for (int y = Mathf.Max(1, hall.Y - Around); y < Mathf.Min(s.Map.Height - bd.height - 1, hall.Y + Around); y++)
+                for (int x = Mathf.Max(1, hall.X - Around); x < Mathf.Min(s.Map.Width - bd.width - 1, hall.X + Around); x++)
+                {
+                    if (wood && !BesideTrees(s, bd, x, y)) continue;
+                    if (Gathering.CheckSite(s, d, me, def, new TilePos(x, y)) != PlacementResult.Ok || !Free(s, bd, x, y)) continue;
+                    for (int j = 0; j < bd.height; j++) for (int i = 0; i < bd.width; i++) good.Add(new TilePos(x + i, y + j));
+                }
+        }
+
+        static bool Free(MatchState s, BuildingDef bd, int x, int y)
+        {
+            for (int j = y; j < y + bd.height; j++)
+                for (int i = x; i < x + bd.width; i++)
+                {
+                    var t = s.Map.At(i, j);
+                    if (t == Sim.Terrain.Forest || TerrainRules.Unbuildable(t) || s.Occupancy.BuildingAt(new TilePos(i, j)) != 0) return false;
+                }
+            return true;
+        }
+
+        static bool BesideTrees(MatchState s, BuildingDef bd, int x, int y)
+        {
+            for (int j = y - 1; j <= y + bd.height; j++)
+                for (int i = x - 1; i <= x + bd.width; i++)
+                    if (Land.WoodAt(s, i, j) > 0) return true;
+            return false;
         }
 
         // The tiles the building would cover on every spot the rules allow that touches a friend.

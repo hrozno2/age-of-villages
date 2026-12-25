@@ -220,9 +220,9 @@ namespace AgeOfVillages.View.Tests
             var card = hud.Root.Q("land-hover");
             foreach (var (kind, there, building) in new[]
             {
-                (Resource.Gold, "^Gold vein: never runs out$", "^Never runs out$"),
-                (Resource.Food, "^Herds and berries: never run out$", "^Never runs out$"),
-                (Resource.Wood, "^[1-9][0-9]*% of the wood here is left\nRight-click: your builder cuts here$", "^[1-9][0-9]*% of its wood is left$"),
+                (Resource.Gold, "^Gold vein: never runs out$", "^Good spot. Room for 3 here$"),
+                (Resource.Food, "^Herds and berries: never run out$", "^Good spot. Room for 3 here$"),
+                (Resource.Wood, "^[1-9][0-9]*% of the wood here is left\nRight-click: your builder cuts here$", "^(Trees are in the way|Good spot|Only a few trees here)$"),
             })
             {
                 Assert.IsTrue(ActionShotsTest.Nearest(s.Map, kind, TownLookViewTest.HallCentre(m, 0), out var at));
@@ -238,7 +238,8 @@ namespace AgeOfVillages.View.Tests
                 yield return Shot(hud.GetComponent<UIDocument>(), "pointer-" + kind, Screen.width, Screen.height);
                 placement.Begin(Enumerable.Range(0, d.buildings.Count).First(b => Gathering.CampResource(d, b) == kind && Stream.Offered(s, d, b)));
                 yield return new WaitForSecondsRealtime(0.4f);
-                StringAssert.IsMatch(building, card.Q<Label>().text);
+                Assert.IsFalse(Shown(card), kind + ": one label by the pointer, not two");
+                StringAssert.IsMatch(building, hud.Root.Q<Label>("placement-reason").text);
                 yield return Shot(hud.GetComponent<UIDocument>(), "pointer-camp-" + kind, Screen.width, Screen.height);
                 placement.Cancel();
             }

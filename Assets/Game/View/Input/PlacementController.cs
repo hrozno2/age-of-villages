@@ -10,7 +10,7 @@ namespace AgeOfVillages.View
     /// Turns the mouse into building commands. While placing, a translucent ghost of the chosen building follows the
     /// pointer snapped to the grid, green where <see cref="Placement.Validate"/> allows it and red where not; the tiles
     /// the building needs are highlighted, and its power or synergy reach is outlined. Left click enqueues
-    /// <see cref="PlaceBuilding"/> (Shift keeps placing); right click or Esc cancels. When not placing, left click
+    /// <see cref="PlaceBuilding"/> and the building stays in hand for the next one; right click or Esc puts it away. When not placing, left click
     /// selects a building and Esc or right click clears the selection. Clicks on the HUD never reach the world.
     /// While the match is paused or over, placing stops and the world takes no clicks or keys.
     /// Reads the match only; validation and the synergy preview run when the hovered tile or the building changes,
@@ -54,7 +54,7 @@ namespace AgeOfVillages.View
         public int Version { get; private set; }
 
         /// <summary>
-        /// A line about the spot when it is valid, or empty: on a shared home point "Camp 2 of 3 here, 70% yield"; for a
+        /// A line about the spot when it is valid, or empty: on a shared home point "Number 2 of 3 here: brings 70%"; for a
         /// Windmill on a field the boost it gives. Changes bump Version.
         /// </summary>
         public string Note { get; private set; } = "";
@@ -99,6 +99,9 @@ namespace AgeOfVillages.View
                 return m == null || runner.Paused || runner.MenuUp || m.State.Winner != Winner.None;
             }
         }
+
+        /// <summary>True from a placing click until the pointer leaves that spot: the ghost steps aside for the new site.</summary>
+        public bool JustPlaced { get; private set; }
 
         MatchRunner runner;
 
@@ -183,6 +186,7 @@ namespace AgeOfVillages.View
         {
             if (!Active) return;
             def = -1;
+            JustPlaced = false;
             dragging = false;
             line.Clear();
             if (ghost != null) ghost.SetActive(false);
@@ -375,7 +379,9 @@ namespace AgeOfVillages.View
             }
             if (hasSpot != HasSpot) { HasSpot = hasSpot; Version++; }
 
-            ghost.SetActive(HasSpot);
+            // The last one a town may have is placed: nothing is left to hold.
+            if (evaluated && Result == PlacementResult.KindCap) { Cancel(); RestEscape(); return; }
+            ghost.SetActive(HasSpot && !JustPlaced);
             overlay.ShowWallLine = HasSpot && Result == PlacementResult.OnWallLine;
             if (HasSpot)
             {
@@ -395,12 +401,13 @@ namespace AgeOfVillages.View
 
             // Walls round: a wall or gate is dragged out as a line and placed on release.
             if (Walls.IsPieceDef(s, def)) { UpdateLine(m, keyboard); return; }
-            if (!leftPressed || !HasSpot || PointerOverUi) return;
+            if (!leftPressed || !HasSpot || PointerOverUi || JustPlaced) return;
+            Evaluate(m, Origin); // the answer of this very moment, so the order is not dropped without a word
             if (Result != PlacementResult.Ok) { RefusedAt = Time.unscaledTime; Sfx.Play(Sound.UiError); return; }
             runner.Enqueue(new PlaceBuilding { Player = runner.HumanPlayer, Def = def, Origin = Origin });
-            bool keepPlacing = keyboard != null && keyboard.shiftKey.isPressed;
-            if (!keepPlacing) { Cancel(); RestEscape(); return; }
-            // The site appears on the next tick; look again then, so the ghost turns red where it now stands.
+            JustPlaced = true;
+            Version++;
+            // The site appears on the next tick; look again then.
             evaluatedTick = s.Tick + 1 - ReevaluateTicks;
         }
 
@@ -410,6 +417,7 @@ namespace AgeOfVillages.View
         {
             var s = m.State;
             bool moved = !evaluated || origin.X != Origin.X || origin.Y != Origin.Y;
+            if (moved) JustPlaced = false;
             var result = Placement.Validate(s, m.Defs, runner.HumanPlayer, def, origin);
             var next = Modifiers.Preview(s, m.Defs, runner.HumanPlayer, def, origin);
             var links = new List<NeighbourLink>();
@@ -418,7 +426,7 @@ namespace AgeOfVillages.View
             evaluatedTick = s.Tick;
             evaluated = true;
             string note = NoteFor(s, m.Defs, result, origin);
-            if (hasFriends && result == PlacementResult.Ok) note += (note.Length > 0 ? "\n" : "") + NeighbourText.Spot(m.Defs, links);
+            if (hasFriends && result == PlacementResult.Ok && links.Count > 0) note += (note.Length > 0 ? "\n" : "") + NeighbourText.Spot(m.Defs, links);
             if (!moved && result == Result && note == Note && SamePreview(next, preview)) return;
             Links = links;
             bool recolour = moved || result != Result;
@@ -441,7 +449,11 @@ namespace AgeOfVillages.View
                 int n = Gathering.CampsOn(s, d, point) + 1;
                 var list = d.gather.homeYieldPercent;
                 int yield = list == null || list.Count == 0 ? 100 : list[Mathf.Min(n, list.Count) - 1];
-                return "Camp " + n + " of " + cap + " here, " + yield + "% yield";
+                return n == 1 ? "Good spot. Room for " + cap + " here" : "Number " + n + " of " + cap + " here: brings " + yield + "%";
+            }
+            if (Land.On(s) && Gathering.CampResource(d, def) == Resource.Wood)
+            {
+                return Land.MinutesLeft(s, d, runner.HumanPlayer, def, origin, out _) >= 3 ? "Good spot" : "Only a few trees here";
             }
             if (!Stream.On(s) && Mills.SkipsZone(s, d, def) && d.mills.boostPercent != null && d.mills.boostPercent.Count > 0)
                 return "On this field: +" + d.mills.boostPercent[0] + "% food (more with levels)";
