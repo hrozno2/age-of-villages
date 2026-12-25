@@ -104,7 +104,7 @@ namespace AgeOfVillages.Sim.Tests
 
         static void Batch(string set)
         {
-            int seeds = int.Parse(Env("SIEGE_SEEDS", "4")), from = int.Parse(Env("SIEGE_FROM", "1")), threads = int.Parse(Env("SIEGE_THREADS", "2"));
+            int seeds = int.Parse(Env("SIEGE_SEEDS", "4")), from = int.Parse(Env("SIEGE_FROM", "1")) + int.Parse(Env("PART", "0")) * seeds, threads = int.Parse(Env("SIEGE_THREADS", "2"));
             var kinds = Env("SIEGE_KINDS", "sworn,taken,mixed,alone").Split(',');
             var all = new Result[kinds.Length * seeds];
             Parallel.For(0, all.Length, new ParallelOptions { MaxDegreeOfParallelism = threads }, i => all[i] = Play(kinds[i / seeds], from + i % seeds, set));
