@@ -542,23 +542,19 @@ namespace AgeOfVillages.View.Tests
         }
 
         // A batch run's screen is 640x480, and what a picture of another size shows is not where the game thinks it is: signs
-        // stand off their buildings and clicks land elsewhere. So the game view takes its own entry of the picture's size, or
-        // the entry given. Returns the entry it had.
-        internal static int SetScreenSize(int entry = -1)
+        // stand off their buildings and clicks land elsewhere. So the game view takes its own entry of the picture's size.
+        internal static void SetScreenSize()
         {
             var editor = typeof(EditorWindow).Assembly;
             var view = EditorWindow.GetWindow(editor.GetType("UnityEditor.GameView"));
             var sizes = editor.GetType("UnityEditor.GameViewSizes");
             var group = sizes.GetProperty("currentGroup").GetValue(sizes.BaseType.GetProperty("instance").GetValue(null));
             int Of(object size, string what) { return (int)size.GetType().GetProperty(what).GetValue(size); }
-            int before = (int)view.GetType().GetProperty("selectedSizeIndex", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance).GetValue(view);
-            for (int i = (int)group.GetType().GetMethod("GetTotalCount").Invoke(group, null) - 1; i >= 0 && entry < 0; i--)
+            for (int i = (int)group.GetType().GetMethod("GetTotalCount").Invoke(group, null) - 1; i >= 0; i--)
             {
                 var size = group.GetType().GetMethod("GetGameViewSize").Invoke(group, new object[] { i });
-                if (Of(size, "width") == W && Of(size, "height") == H) entry = i;
+                if (Of(size, "width") == W && Of(size, "height") == H) view.GetType().GetMethod("SizeSelectionCallback").Invoke(view, new object[] { i, null });
             }
-            view.GetType().GetMethod("SizeSelectionCallback").Invoke(view, new object[] { entry, null });
-            return before;
         }
     }
 }

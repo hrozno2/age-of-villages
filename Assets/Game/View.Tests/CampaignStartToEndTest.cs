@@ -1,9 +1,11 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Reflection;
 using AgeOfVillages.Sim;
 using AgeOfVillages.Sim.Campaign;
 using NUnit.Framework;
+using UnityEditor;
 using UnityEngine;
 using UnityEngine.TestTools;
 using UnityEngine.UIElements;
@@ -20,12 +22,16 @@ namespace AgeOfVillages.View.Tests
         KeptPrefs kept;
         int size, pictures;
 
+        // The size the editor's game view has chosen, put back afterwards for the tests that come next.
+        static EditorWindow GameView { get { return EditorWindow.GetWindow(typeof(EditorWindow).Assembly.GetType("UnityEditor.GameView")); } }
+
         [SetUp]
         public void Keep()
         {
             var keys = new List<string>(KeptPrefs.Campaign) { GameSettings.TutorialOfferedKey, RaceUnlocks.Key("glacian"), RaceUnlocks.Key(CampaignUnlocks.AncientElfRace) };
             kept = new KeptPrefs(keys.ToArray());
-            size = NewPlayerSeat.SetScreenSize();
+            size = (int)GameView.GetType().GetProperty("selectedSizeIndex", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance).GetValue(GameView);
+            NewPlayerSeat.SetScreenSize();
             pictures = 0;
         }
 
@@ -34,7 +40,7 @@ namespace AgeOfVillages.View.Tests
         {
             CampaignSaveSystem.Delete();
             CampaignBattle.Clear();
-            NewPlayerSeat.SetScreenSize(size);
+            GameView.GetType().GetMethod("SizeSelectionCallback").Invoke(GameView, new object[] { size, null });
             kept.Dispose();
         }
 
