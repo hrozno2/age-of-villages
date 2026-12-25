@@ -1,24 +1,16 @@
 using System;
-using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace AgeOfVillages.View
 {
-    /// <summary>What a menu hover card says: a name, a sentence or two, then facts (green helps, red costs).</summary>
+    /// <summary>What a menu hover card says: a name and a sentence or two.</summary>
     public sealed class TipText
     {
         public string Title = "", Body = "";
-        public readonly List<SetupChip> Facts = new List<SetupChip>();
 
         public TipText(string title, string body) { Title = title ?? ""; Body = body ?? ""; }
-
-        public TipText Fact(string text, int tone = 0)
-        {
-            if (!string.IsNullOrEmpty(text)) Facts.Add(new SetupChip(text, tone));
-            return this;
-        }
     }
 
     /// <summary>
@@ -40,7 +32,6 @@ namespace AgeOfVillages.View
         readonly VisualElement root;
         public readonly VisualElement Card;
         readonly Label title, body;
-        readonly VisualElement facts;
         VisualElement anchor;
         IVisualElementScheduledItem waiting;
         // The screen changed under a pointer that rests: whatever came to stand there opens no card until the pointer moves.
@@ -54,8 +45,6 @@ namespace AgeOfVillages.View
             Card.pickingMode = PickingMode.Ignore;
             title = MenuUi.Text("", "menu-tip__title", Card, "menu-tip-title");
             body = MenuUi.Text("", "menu-tip__body", Card, "menu-tip-body");
-            facts = MenuUi.Box("menu-tip__facts", Card, "menu-tip-facts");
-            facts.pickingMode = PickingMode.Ignore;
             Card.RegisterCallback<GeometryChangedEvent>(_ => Place());
             root.RegisterCallback<PointerMoveEvent>(e =>
             {
@@ -118,15 +107,12 @@ namespace AgeOfVillages.View
         {
             if (target == null || target.panel == null || !texts.TryGetValue(target, out var text)) { Hide(); return; }
             var t = text();
-            if (t == null || t.Title.Length + t.Body.Length + t.Facts.Count == 0) { Hide(); return; }
+            if (t == null || t.Title.Length + t.Body.Length == 0) { Hide(); return; }
             anchor = target;
             title.text = t.Title;
             title.EnableInClassList("hidden", t.Title.Length == 0);
             body.text = t.Body;
             body.EnableInClassList("hidden", t.Body.Length == 0);
-            facts.Clear();
-            foreach (var f in t.Facts) MenuUi.Text(f.Text, "menu-tip__fact" + (f.Tone > 0 ? " menu-tip__fact--good" : f.Tone < 0 ? " menu-tip__fact--bad" : ""), facts);
-            facts.EnableInClassList("hidden", t.Facts.Count == 0);
             Card.style.visibility = Visibility.Hidden; // until it has its size and place
             Card.RemoveFromClassList("hidden");
             Card.schedule.Execute(() => { Place(); Card.style.visibility = Visibility.Visible; }).ExecuteLater(20);

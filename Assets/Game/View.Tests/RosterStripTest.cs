@@ -71,14 +71,14 @@ namespace AgeOfVillages.View.Tests
             }
             // Under each face, what the hero is doing now.
             for (int slot = 0; slot < 5; slot++) Assert.IsNotEmpty(root.Q<Label>("roster-doing-" + slot).text, "what hero " + slot + " is doing");
-            Assert.AreEqual("Lane", root.Q<Button>("hero-focus-push").text);
+            Assert.AreEqual("Trail", root.Q<Button>("hero-focus-push").text);
             Assert.IsTrue(root.Q<Button>("hero-focus-points").ClassListContains("hidden"));
 
             var runner = Object.FindAnyObjectByType<MatchRunner>();
             runner.Layout = MapLayout.OneLane; runner.Restart();
             yield return SimWait.Ticks(runner);
             Assert.AreEqual(1, root.Q("roster-strip").childCount);
-            StringAssert.StartsWith("Lane, level 1", Strip().FaceCard(0).Effects[0]);
+            StringAssert.StartsWith("Trail, level 1", Strip().FaceCard(0).Effects[0]);
             Assert.AreEqual("Push", root.Q<Button>("hero-focus-push").text);
             LogAssert.NoUnexpectedReceived();
         }

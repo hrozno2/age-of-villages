@@ -42,7 +42,7 @@ namespace AgeOfVillages.View
             {
                 HasMap = true, Layout = layout, Seed = seed, PlayerFaction = player ?? "", RivalFaction = rival ?? "",
                 Title = menu.TitleOf(layout), Objective = menu.ObjectiveOf(layout), Tip = NextTip(menu),
-                Line = line ?? "Seed " + seed + ".  Saddling the posse...",
+                Line = line ?? "Saddling the horses...",
             };
         }
 

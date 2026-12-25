@@ -285,8 +285,8 @@ namespace AgeOfVillages.View.Tests
             yield return Screen("setup-1-map");
             Click(root.Q<Button>("team-continue"));
             yield return Screen("setup-2-people");
-            Click(root.Q<Button>("team-continue"));
-            yield return Screen("setup-3-flag");
+            Click(root.Q<Button>("setup-more"));
+            yield return Screen("setup-3-more");
             menu.HostLan();
             yield return Screen("lan-lobby");
             Click(root.Q<Button>("lan-leave"));

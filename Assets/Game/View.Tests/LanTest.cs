@@ -105,7 +105,7 @@ namespace AgeOfVillages.View.Tests
         internal static readonly string[] Picks =
         {
             GameSettings.TutorialOfferedKey, Banners.NameKey, Banners.LogoKey, SkirmishSetup.DifficultyKey, SkirmishSetup.FogOfWarKey, SkirmishSetup.RaceKey,
-            SkirmishSetup.RivalRaceKey, SkirmishSetup.WeatherKey, SkirmishSetup.WeatherForKey, MainMenu.LanNameKey, MainMenu.LanAddressKey,
+            SkirmishSetup.RivalRaceKey, SkirmishSetup.MapKey, SkirmishSetup.WeatherKey, SkirmishSetup.WeatherForKey, MainMenu.LanNameKey, MainMenu.LanAddressKey,
         };
         readonly List<Other> others = new List<Other>();
         KeptPrefs kept;
@@ -191,7 +191,8 @@ namespace AgeOfVillages.View.Tests
             menu.NewGame();
             yield return null;
             Assert.IsNotNull(root.Q<Button>("lan-host"), "the skirmish screen offers to host one");
-            menu.HostLan(); // Badlands: its own weather is the dust
+            menu.PickMap(MapLayout.Badlands); // its own weather is the dust
+            menu.HostLan();
             yield return null;
             Assert.AreEqual(LanGame.Phase.Lobby, LanGame.State, LanGame.Status);
             Assert.AreEqual(MainMenu.Screen.Lan, menu.Showing);
@@ -329,7 +330,7 @@ namespace AgeOfVillages.View.Tests
             Assert.AreEqual(1, LanGame.LocalSide);
             Assert.IsNotNull(root.Q<Label>("lan-person-0"), "the lobby lists the host");
             Assert.IsNull(root.Q<Button>("lan-start"), "only the host starts the match");
-            menu.PickRace("glacian");
+            Press(root, "lan-race-glacian"); // she came from the title: the skirmish pages were never built
             yield return Until(() => { host.Pump(0); return host.Seen.Exists(l => l.StartsWith("MINE|glacian|") && l.EndsWith("|Ann")); }, 5f, "her pick goes to the host");
             LanGame.SetSide(0);
             yield return Until(() => { host.Pump(0); return host.Seen.Contains("SIDE|0"); }, 5f, "a town pick too");

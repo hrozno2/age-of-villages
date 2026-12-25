@@ -159,9 +159,10 @@ namespace AgeOfVillages.View.Tests
             {
                 menu.PickRace(race.id);
                 Assert.AreEqual(race.id, menu.PlayerRace, race.name + " can be picked");
-                Assert.IsNotEmpty(doc.rootVisualElement.Q<Label>("race-mechanic-" + race.id).text);
+                Assert.IsNotEmpty(doc.rootVisualElement.Q<Label>("race-rule").text);
+                foreach (var b in BuildBoard.Rules(defs).builds)
+                    Assert.AreEqual((string.IsNullOrEmpty(b.race) ? "human" : b.race) == race.id, doc.rootVisualElement.Q("race-build-" + b.id) != null, b.name + " under " + race.name);
             }
-            foreach (var b in BuildBoard.Rules(defs).builds) Assert.IsNotNull(doc.rootVisualElement.Q("race-build-" + b.id), b.name);
             yield return Shot(doc, "people");
         }
 

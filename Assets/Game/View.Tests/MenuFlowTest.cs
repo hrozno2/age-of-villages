@@ -89,7 +89,7 @@ namespace AgeOfVillages.View.Tests
             var root = menu.GetComponent<UIDocument>().rootVisualElement;
             Assert.IsNotNull(root.Q("map-Badlands"));
             menu.PickMap(MapLayout.Splitwater);
-            menu.ShowTeam();
+            menu.ShowPeople();
             Assert.AreEqual(MainMenu.Screen.Team, menu.Showing);
             int seed = menu.Seed;
             menu.StartMatch();
@@ -223,7 +223,7 @@ namespace AgeOfVillages.View.Tests
                             case 2: menu.ShowSettings(); name = "settings"; break;
                             case 3: menu.NewGame(); name = "tutorial-offer"; break;
                             case 4: menu.ShowMaps(); name = "maps"; break;
-                            default: menu.PickMap(MapLayout.Badlands); menu.ShowTeam(); name = "team"; break;
+                            default: menu.PickMap(MapLayout.Badlands); menu.ShowPeople(); name = "people"; break;
                         }
                         for (int f = 0; f < 4; f++) yield return null;
                         Check(root, name + " at " + size.x, problems);
