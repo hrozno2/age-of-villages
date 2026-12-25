@@ -709,6 +709,7 @@ namespace AgeOfVillages.Sim
             switch (Open(s, d, player))
             {
                 case BoardChoice.Build:
+                    if (StreamPace.On(s, d) && s.Tick < d.houseRules.stream.pace.botStyleTicks) break;
                     int offered = 0;
                     for (int i = 0; i < r.builds.Count; i++) if (Offers(s, d, player, i)) offered++;
                     if (offered == 0) break;
