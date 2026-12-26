@@ -166,6 +166,7 @@ namespace AgeOfVillages.View.Tests
 
             // The basics, done only by what the guide shows: its building on its spot, its lit button.
             string was = "";
+            var steps = new System.Collections.Generic.HashSet<LessonGoal>();
             for (int i = 0; i < 9000 && !list.Choosing; i++)
             {
                 var g = list.Now;
@@ -179,11 +180,13 @@ namespace AgeOfVillages.View.Tests
                     yield return Shot(doc, "step-" + list.Chapter + "-" + (g != null ? (g.title + lit).Replace(' ', '-').Replace(",", "").Replace("'", "") : "done"), 1366, 768);
                 }
                 if (g == null) { for (float until = Time.realtimeSinceStartup + 6f; list.Now == null && !list.Choosing && Time.realtimeSinceStartup < until;) yield return null; continue; } // the breath between two chapters
+                steps.Add(g);
                 if (i % 5 == 0) Do(runner, hud, list, g);
                 runner.DebugFastForward(10); yield return null;
                 Assert.AreEqual(Winner.None, s.Winner, "the match still runs");
             }
             Assert.IsTrue(list.Choosing, "after the basics the player picks");
+            foreach (var g in Lessons.Find(Lessons.First).chapters.Take(5).SelectMany(c => c.goals)) Assert.IsTrue(steps.Contains(g), g.title + ": shown before it is ticked off");
             Assert.IsTrue(runner.Paused, "and the match waits");
             yield return null;
             Assert.IsTrue(Shown(hud.Root.Q(LessonHud.ChoiceName)));

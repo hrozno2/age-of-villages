@@ -64,6 +64,8 @@ namespace AgeOfVillages.View
         bool folded;
         readonly HashSet<string> hand = new HashSet<string>(); // goals' kinds the player's own hand has just met
         bool trailSet;
+        const int MendTicks = 50;
+        int mendTick;
 
         /// <summary>The chapter on screen, and whether the match waits for the player's choice (tests).</summary>
         public int Chapter { get; private set; }
@@ -238,7 +240,10 @@ namespace AgeOfVillages.View
                 if (h != null && h.Items.Count > 0) Did("gear");
             }
             if (placement != null && placement.SelectedBuildingId != 0 && ShopSystem.BuildingOf(s, runner.HumanPlayer) is Building shop && shop.Id == placement.SelectedBuildingId) Did("shop");
-            if (StreamBoard.Open && Waits("repair") && NothingToMend(s)) Did("repair"); // seen, and there is nothing to click
+            // Nothing to mend: the step is done once its button has been in sight for a while.
+            var now = Now;
+            if (!StreamBoard.Open || now == null || now.kind != "repair" || !NothingToMend(s)) mendTick = s.Tick;
+            else if (s.Tick - mendTick >= MendTicks) Did("repair");
             if (Waits("look") && UnityEngine.Object.FindAnyObjectByType<RtsCamera>() is RtsCamera rig && (rig.Focus - EnemyHall(s)).sqrMagnitude < 14f * 14f) Did("look");
         }
 
