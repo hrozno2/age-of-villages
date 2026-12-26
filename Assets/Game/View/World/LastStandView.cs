@@ -11,9 +11,10 @@ namespace AgeOfVillages.View
     /// </summary>
     public sealed class LastStandView : MonoBehaviour
     {
-        const int MostBursts = 10; // a tick: a big fight fells dozens at once
-        static readonly Color Core = new Color(1f, 0.86f, 0.42f), Flame = new Color(1f, 0.42f, 0.08f), Smoke = new Color(0.13f, 0.12f, 0.12f);
-        static readonly Color Ice = new Color(0.62f, 0.86f, 1f), Thorn = new Color(0.32f, 0.72f, 0.2f), Bolt = new Color(0.72f, 0.9f, 1f), Pale = new Color(0.55f, 1f, 0.72f);
+        const int MostBursts = 5; // a tick: a big fight fells dozens at once
+        static readonly Color Core = new Color(1f, 0.6f, 0.14f), Flame = new Color(1f, 0.2f, 0.02f), Smoke = new Color(0.56f, 0.52f, 0.5f), Dust = new Color(0.72f, 0.58f, 0.42f);
+        // Strong colours: the red light of Death March turns pale ones to cream.
+        static readonly Color Ice = new Color(0.3f, 0.68f, 1f), Thorn = new Color(0.2f, 0.8f, 0.1f), Bolt = new Color(0.25f, 0.5f, 1f), Pale = new Color(0.08f, 0.85f, 0.35f);
 
         sealed class Body
         {
@@ -32,7 +33,7 @@ namespace AgeOfVillages.View
         readonly List<Mesh> meshes = new List<Mesh>();
         Mesh engine, bull;
         Match shownFor;
-        int tick = -1;
+        int tick = -1, lastFlash;
         bool drawn;
 
         /// <summary>Things on the move, flames and frozen buildings drawn now (tests).</summary>
@@ -53,7 +54,7 @@ namespace AgeOfVillages.View
         void LateUpdate()
         {
             var m = runner != null ? runner.Match : null;
-            if (m != shownFor) { Clear(); shownFor = m; tick = -1; }
+            if (m != shownFor) { Clear(); shownFor = m; tick = -1; lastFlash = m != null ? m.State.Tick : 0; }
             var st = m != null ? m.State.HouseRules.LastStand : null;
             bool any = st != null && StreamLastStand.Open(m.State, m.Defs) && !units.Hidden;
             if (!any && !drawn) return;
@@ -105,12 +106,14 @@ namespace AgeOfVillages.View
                 Destroy(bodies[id].Root);
                 bodies.Remove(id);
             }
+            int flashesFrom = lastFlash;
+            lastFlash = s.Tick; // a burst carries the tick before the one it is seen in
             if (effects == null) return;
             int shown = 0;
             for (int i = st.Flashes.Count - 1; i >= 0 && shown < MostBursts; i--)
             {
                 var f = st.Flashes[i];
-                if (f.Tick != s.Tick) break;
+                if (f.Tick < flashesFrom) break;
                 var at = WorldGround.On(WorldSpace.FromMilli(f.At));
                 if (!FogOfWar.Sees(at)) continue;
                 shown++;
@@ -131,12 +134,7 @@ namespace AgeOfVillages.View
             }
             var c = race == StreamRaces.Elf ? Thorn : Ice;
             effects.Ring(at, radius, c, 0.4f);
-            effects.Spark(at + Vector3.up * 0.4f, 0.5f, c);
-            for (int k = 0; k < 7; k++) // thorns or shards flying out
-            {
-                var way = Quaternion.Euler(0f, k * 51f + at.x * 40f, 0f) * Vector3.forward;
-                effects.Slash(at + way * radius * 0.55f + Vector3.up * 0.4f, c, k * 0.015f);
-            }
+            effects.Puff(at + Vector3.up * 0.4f, 0.5f, 6, c, 0f, true); // thorns or shards flying out
         }
 
         GameObject Make(MatchState s, GameDefs d, StandMover x)
@@ -199,8 +197,7 @@ namespace AgeOfVillages.View
                 case StreamRaces.AncientElf: Storm(at, StreamLastStand.Of(s, d, x.Owner).spell.radius / (float)Geo.Tile, t); return;
                 case StreamRaces.Elf: // it rocks from root to root
                     root.GetChild(0).localRotation = Quaternion.Euler(Mathf.Sin(t * 3f + x.Id) * 5f, 0f, Mathf.Cos(t * 1.5f + x.Id) * 6f);
-                    for (int i = 0; i < 6; i++) Cloud(at + Around(i, 1.1f) + Vector3.up * 0.2f, 0.7f, new Color(0.5f, 0.4f, 0.28f), 0.3f);
-                    Glow(at + Vector3.up * 2f, 2.4f, Thorn, 0.35f);
+                    for (int i = 0; i < 6; i++) Cloud(at + Around(i, 1.1f) + Vector3.up * 0.2f, 0.9f, Dust, 0.6f);
                     return;
                 case StreamRaces.Orc:
                     for (int i = 0; i < root.childCount; i++)
@@ -208,13 +205,13 @@ namespace AgeOfVillages.View
                         var c = root.GetChild(i);
                         var p = c.localPosition; p.y = Mathf.Abs(Mathf.Sin(t * 9f + i * 1.7f)) * 0.25f; c.localPosition = p;
                         c.localRotation = Quaternion.Euler(Mathf.Sin(t * 9f + i * 1.7f) * 9f, 0f, 0f);
-                        Fire(c.position + Vector3.up * 0.75f, 0.5f, i + x.Id * 10);
+                        for (int k = -1; k <= 1; k++) Fire(c.TransformPoint(0f, 0.36f, k * 0.17f), 0.6f, i * 3 + k + x.Id * 10);
                     }
-                    for (int i = 0; i < 6; i++) Cloud(root.TransformPoint((i % 3 - 1) * 1.1f, 0.4f, -3f - i * 0.4f), 0.9f, new Color(0.5f, 0.4f, 0.28f), 0.35f);
+                    for (int i = 0; i < 6; i++) Cloud(root.TransformPoint((i % 3 - 1) * 1.1f, 0.4f, -3f - i * 0.4f), 1.2f, Dust, 0.65f);
                     return;
                 default:
-                    for (int i = 0; i < 9; i++) Fire(root.TransformPoint((i % 3 - 1) * 0.5f, 1.4f, 1.2f - i * 0.95f), 0.75f, i + x.Id * 10);
-                    for (int i = 0; i < 8; i++) Cloud(root.TransformPoint(Mathf.Sin(t * 2f + i) * 0.3f, 2.4f + i * 0.35f, 0.9f - i * 1.1f), 0.5f + i * 0.17f, Smoke, 0.6f - i * 0.06f);
+                    for (int i = 0; i < 21; i++) Fire(root.TransformPoint((i % 3 - 1) * 0.55f, i % 3 == 1 ? 1.5f : 0.9f, 1.4f - i * 0.4f), 0.6f, i + x.Id * 10);
+                    for (int i = 0; i < 8; i++) Cloud(root.TransformPoint(Mathf.Sin(t * 2f + i) * 0.3f, 2.4f + i * 0.35f, 0.9f - i * 1.1f), 0.8f + i * 0.22f, Smoke, 0.95f - i * 0.08f);
                     return;
             }
         }
@@ -222,14 +219,14 @@ namespace AgeOfVillages.View
         // A dark lid of cloud, low enough for the camera, and bolts that hit somewhere new several times a second.
         void Storm(Vector3 at, float radius, float t)
         {
-            for (int i = 0; i < 22; i++)
+            for (int i = 0; i < 34; i++)
             {
-                float a = i * 2.4f + t * 0.25f, r = radius * Mathf.Sqrt((i + 0.5f) / 22f);
-                Cloud(at + new Vector3(Mathf.Cos(a) * r, 5f + Mathf.Sin(i * 1.7f) * 0.5f, Mathf.Sin(a) * r), 1.5f, new Color(0.16f, 0.18f, 0.26f), 0.5f);
+                float a = i * 2.4f + t * 0.25f, r = radius * Mathf.Sqrt((i + 0.5f) / 34f);
+                Cloud(at + new Vector3(Mathf.Cos(a) * r, 5f + Mathf.Sin(i * 1.7f) * 0.5f, Mathf.Sin(a) * r), 2f, new Color(0.24f, 0.28f, 0.42f), 0.8f);
             }
-            for (int k = 0; k < 3; k++)
+            for (int k = 0; k < 6; k++)
             {
-                float turn = t * 5f + k * 0.33f;
+                float turn = t * 3f + k * 0.17f;
                 int n = Mathf.FloorToInt(turn);
                 float age = turn - n;
                 if (age > 0.45f) continue;
@@ -244,9 +241,8 @@ namespace AgeOfVillages.View
                     glow.Line(p, q, 0.28f, c, cam.transform.position);
                     p = q;
                 }
-                Glow(foot + Vector3.up * 0.3f, 1.3f, Bolt, 0.8f * (1f - age / 0.45f));
+                Glow(foot + Vector3.up * 0.8f, 0.8f, Bolt, 0.4f * (1f - age / 0.45f));
             }
-            Glow(at + Vector3.up * 0.2f, radius, Bolt, 0.12f);
         }
 
         void BuildingFire(MatchState s, GameDefs d, StandFire f)
@@ -261,7 +257,7 @@ namespace AgeOfVillages.View
             {
                 var p = at + new Vector3((Noise.Hash(b.Id, i, 81) - 0.5f) * def.width * 0.9f, 0.5f + Noise.Hash(b.Id, i, 82) * 1.1f, (Noise.Hash(b.Id, i, 83) - 0.5f) * def.height * 0.9f);
                 Fire(p, 0.6f, b.Id * 9 + i);
-                if ((i & 1) == 0) Cloud(p + Vector3.up * 1.5f, 0.8f, Smoke, 0.4f);
+                if ((i & 1) == 0) Cloud(p + Vector3.up * 1.5f, 1f, Smoke, 0.8f);
             }
         }
 
@@ -283,15 +279,15 @@ namespace AgeOfVillages.View
                         Fire(at + Vector3.up * 0.12f, 0.3f, u.Id);
                         break;
                     case StreamRaces.Human:
-                        Glow(at + Vector3.up * 0.45f, 0.13f + 0.06f * Noise.Hash(u.Id, (int)(Time.time * 14f), 85), Core, 0.95f);
+                        if (Noise.Hash(u.Id, (int)(Time.time * 9f), 85) > 0.5f) Glow(at + v.transform.right * 0.12f + Vector3.up * 0.28f, 0.045f, Core, 0.5f);
                         break;
                     case StreamRaces.AncientElf:
-                        if (d.units[u.Def].range > 2000) Glow(at + Vector3.up * 0.55f, 0.24f, Bolt, 0.4f + 0.4f * Noise.Hash(u.Id, (int)(Time.time * 10f), 86));
+                        if (d.units[u.Def].range > 2000) Glow(at + Vector3.up * 0.55f, 0.16f, Bolt, 0.15f + 0.25f * Noise.Hash(u.Id, (int)(Time.time * 10f), 86));
                         break;
                     case StreamRaces.Hag:
                         if (!StreamLastStand.Ghost(s, u)) break;
                         v.Haunt();
-                        Glow(at + Vector3.up * 0.45f, 0.65f, Pale, 0.75f);
+                        Glow(at + Vector3.up * 0.45f, 0.6f, Pale, 0.4f);
                         Cloud(at + Vector3.up * 0.15f, 0.5f, Pale, 0.35f);
                         break;
                 }
@@ -329,15 +325,17 @@ namespace AgeOfVillages.View
 
         void Cloud(Vector3 at, float size, Color c, float alpha) { c.a = alpha; soft.Billboard(at, cam.transform.right * size, cam.transform.up * size, c); }
 
-        // One flame: a wide orange foot and a narrow bright tongue that licks up and dies, over and over.
+        // One flame: four puffs of light one after the other, each rising from the foot, narrowing and reddening as it goes.
         void Fire(Vector3 at, float size, int seed)
         {
             Flames++;
-            float t = Time.time * 2.2f + seed * 0.37f, lick = t - Mathf.Floor(t);
-            var c = Flame; c.a = 0.8f;
-            glow.Billboard(at, cam.transform.right * size * 0.8f, cam.transform.up * size, c);
-            c = Core; c.a = 0.9f * (1f - lick);
-            glow.Billboard(at + Vector3.up * size * lick * 1.3f, cam.transform.right * size * 0.35f * (1f - lick * 0.5f), cam.transform.up * size * 0.65f, c);
+            for (int k = 0; k < 4; k++)
+            {
+                float p = Mathf.Repeat(Time.time * 1.7f + seed * 0.37f + k * 0.25f, 1f);
+                var c = Color.Lerp(Core, Flame, p * 1.4f); c.a = 0.6f * (1f - p);
+                float wide = size * 0.42f * (1f - p * 0.75f), sway = Mathf.Sin(Time.time * 6f + seed + k * 2f) * size * 0.14f * p;
+                glow.Billboard(at + Vector3.up * size * (p * 1.7f - 0.2f) + cam.transform.right * sway, cam.transform.right * wide, cam.transform.up * wide * 1.5f, c);
+            }
         }
     }
 }

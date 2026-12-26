@@ -220,7 +220,7 @@ namespace AgeOfVillages.View
                 case HouseRuleEventKind.LastStand:
                     var stand = StreamLastStand.Of(m.State, m.Defs, e.Player);
                     var power = e.Gold == 0 ? stand.buff : stand.spell;
-                    Post(e.Player, (ours ? "" : "Enemy: ") + power.name + "!", power.trail ? "On the " + StreamActions.LaneName(e.Hero) : ours ? power.text : e.Gold == 0 ? "Their soldiers carry it from now on" : "Look out for your town");
+                    Post(e.Player, (ours ? "" : "Enemy: ") + power.name, power.trail ? "On the " + StreamActions.LaneName(e.Hero) : ours ? power.text : e.Gold == 0 ? "Their soldiers carry it from now on" : "Look out for your town");
                     return true;
                 case HouseRuleEventKind.BargainOffered:
                     if (ours) EventFeed.Post(NewsKind.Brass, "bargain", "The covens offer two bargains", "Look", () => { if (!DeepRacesHud.Open) DeepRacesHud.Toggle(); });

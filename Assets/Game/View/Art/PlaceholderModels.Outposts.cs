@@ -403,9 +403,14 @@ namespace AgeOfVillages.View
         /// <summary>One bull, built along +z at life size (the Orcs' Mad Stampede).</summary>
         public static Mesh Bull()
         {
+            var mesh = CloseUp(() =>
+            {
+                body.Clear();
+                Steer(Vector3.zero, 0f, Swatch.HorseDark);
+                return body.ToMesh("Bull");
+            });
             body.Clear();
-            Steer(Vector3.zero, 0f, Swatch.HorseDark);
-            return body.ToMesh("Bull");
+            return mesh;
         }
 
         // A longhorn, standing.

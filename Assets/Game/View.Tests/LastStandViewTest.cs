@@ -34,7 +34,7 @@ namespace AgeOfVillages.View.Tests
         IEnumerator Start(string race)
         {
             var builds = BuildBoard.Rules(DefsLoader.Load()).builds;
-            SetLast(new SkirmishSetup { Layout = MapLayout.Badlands, PlayerRace = race, PlayerFaction = builds.First(b => b.race == race).id, RivalRace = "human", HouseRules = "stream" });
+            SetLast(new SkirmishSetup { Layout = MapLayout.Badlands, PlayerRace = race, PlayerFaction = (builds.FirstOrDefault(b => b.race == race) ?? builds[0]).id, RivalRace = "human", HouseRules = "stream" });
             yield return MatchScene.Load(MapLayout.Badlands);
             yield return SimWait.SceneStarted();
             runner = Object.FindAnyObjectByType<MatchRunner>();
@@ -122,9 +122,10 @@ namespace AgeOfVillages.View.Tests
             LastStandHud.Toggle();
             var hall = Defence.HallCentre(s, d, 1 - me);
             var st = s.HouseRules.LastStand;
-            for (int i = 0; i < 600 && st.Movers.Count > 0 && !st.Movers.Any(x => Geo.DistSq(x.Pos, hall) < 9000L * 9000); i++) runner.DebugFastForward(1);
+            for (int i = 0; i < 600 && st.Movers.Any(x => x.Owner == me) && !st.Movers.Any(x => x.Owner == me && Geo.DistSq(x.Pos, hall) < 9000L * 9000); i++) runner.DebugFastForward(1);
             yield return SimWait.Ticks(runner, 6);
-            if (st.Movers.Count > 0) { Assert.Greater(view.Bodies, 0); rig.LookAt(WorldSpace.FromMilli(st.Movers[0].Pos), 15f); }
+            var mover = st.Movers.Find(x => x.Owner == me);
+            if (mover != null) { Assert.Greater(view.Bodies, 0); rig.LookAt(WorldSpace.FromMilli(mover.Pos), 15f); }
             else if (st.Turned.Count > 0) rig.LookAt(WorldSpace.FromMilli(s.Units.First(u => u.Id == st.Turned[0].Unit).Pos), 13f);
             else rig.LookAt(WorldSpace.FromMilli(hall), 18f);
             yield return null;
@@ -132,11 +133,17 @@ namespace AgeOfVillages.View.Tests
             yield return Shot(race + "-2-spell");
             // The soldiers' power, in the thick of a fight: beside the foremost of ours with an enemy near.
             Unit At() { return s.Units.Where(u => u.Owner == me && !u.IsHero && u.Hp > 0).OrderBy(u => s.Units.Where(e => e.Owner == 1 - me && !e.IsHero && e.Hp > 0).Select(e => Geo.DistSq(e.Pos, u.Pos)).DefaultIfEmpty(long.MaxValue).Min()).FirstOrDefault(); }
-            bool Showy() { return race == "hag" ? st.Ghosts.Count > 0 : race == "orc" ? st.Fires.Count > 0 : race == "ancient_elf" ? s.HouseRules.Deep.Zaps.Any(z => s.Tick - z.Tick < 2) : st.Flashes.Any(f => f.Tick == s.Tick); }
+            bool Showy() { return race == "hag" ? st.Ghosts.Count > 0 : race == "orc" ? st.Fires.Count > 0 : race == "ancient_elf" ? s.HouseRules.Deep.Zaps.Any(z => s.Tick - z.Tick < 2) : st.Flashes.Any(f => f.Owner == me && s.Tick - f.Tick < 2); }
+            if (race == "orc") // our soldiers beside an enemy tower, whatever the bots are up to
+            {
+                var post = s.Buildings.First(b => b.Owner == 1 - me && b.Hp > 0);
+                var near = Geo.TileCenter(new TilePos(post.Origin.X - 1, post.Origin.Y));
+                foreach (var u in s.Units.Where(u => u.Owner == me && !u.IsHero).Take(6)) { u.Pos = near; u.Hp = u.MaxHp = 5000; }
+            }
             for (int i = 0; i < 1500 && !Showy() && s.Winner == Winner.None; i++) runner.DebugFastForward(1);
             Assert.IsTrue(Showy(), "the soldiers' power never showed");
             Vec2i spot = race == "hag" ? s.Units.First(u => st.Ghosts.Contains(u.Id)).Pos : race == "orc" ? Geo.TileCenter(s.Buildings.First(b => b.Id == st.Fires[0].Building).Origin)
-                : race == "ancient_elf" ? s.HouseRules.Deep.Zaps.Last().To : st.Flashes.Last().At;
+                : race == "ancient_elf" ? s.HouseRules.Deep.Zaps.Last().To : st.Flashes.Last(f => f.Owner == me).At;
             rig.LookAt(WorldSpace.FromMilli(spot), 11f);
             yield return SimWait.Ticks(runner, 1);
             yield return Shot(race + "-3-soldiers");
