@@ -87,6 +87,16 @@ namespace AgeOfVillages.View
             Paint(cull is SkinnedMeshRenderer ? ViewArt.Require().TravelMaterial : ViewArt.Require().FigureMaterial);
         }
 
+        bool haunted;
+
+        /// <summary>Hag Covens: it got up as a ghost, pale from head to foot.</summary>
+        public void Haunt()
+        {
+            if (haunted) return;
+            haunted = true;
+            Paint(ViewArt.Require().GhostMaterial);
+        }
+
         void Paint(Material material)
         {
             foreach (var r in Parts.Body.GetComponentsInChildren<Renderer>()) r.sharedMaterial = material;

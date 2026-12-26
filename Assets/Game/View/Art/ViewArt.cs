@@ -32,7 +32,7 @@ namespace AgeOfVillages.View
         Texture2D atlas;
         Material runtimeModels;
 
-        Material runtimeFigures, runtimeTravel, runtimeWrecks;
+        Material runtimeFigures, runtimeTravel, runtimeWrecks, runtimeGhosts;
         Texture2D table;
 
         /// <summary>The model material in use: the asset's settings with the generated atlas. It weathers: for what stands on
@@ -84,6 +84,20 @@ namespace AgeOfVillages.View
             }
         }
 
+        /// <summary>The figures' material gone pale and green: a soldier that got up as a ghost.</summary>
+        public Material GhostMaterial
+        {
+            get
+            {
+                if (runtimeGhosts == null)
+                {
+                    runtimeGhosts = new Material(FigureMaterial) { name = "Ghosts (runtime)" };
+                    runtimeGhosts.SetColor("_BaseColor", new Color(0.7f, 1.5f, 1.05f));
+                }
+                return runtimeGhosts;
+            }
+        }
+
         /// <summary>The travellers' material burnt black: what is left of a machine.</summary>
         public Material WreckMaterial
         {
@@ -110,6 +124,7 @@ namespace AgeOfVillages.View
             if (runtimeFigures != null) Destroy(runtimeFigures);
             if (runtimeTravel != null) Destroy(runtimeTravel);
             if (runtimeWrecks != null) Destroy(runtimeWrecks);
+            if (runtimeGhosts != null) Destroy(runtimeGhosts);
             if (atlas != null) Destroy(atlas);
             if (table != null) Destroy(table);
         }

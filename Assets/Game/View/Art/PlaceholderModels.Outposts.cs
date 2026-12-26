@@ -400,6 +400,14 @@ namespace AgeOfVillages.View
             doorX = x0 - 0.24f;
         }
 
+        /// <summary>One bull, built along +z at life size (the Orcs' Mad Stampede).</summary>
+        public static Mesh Bull()
+        {
+            body.Clear();
+            Steer(Vector3.zero, 0f, Swatch.HorseDark);
+            return body.ToMesh("Bull");
+        }
+
         // A longhorn, standing.
         static void Steer(Vector3 at, float yaw, Swatch hide)
         {

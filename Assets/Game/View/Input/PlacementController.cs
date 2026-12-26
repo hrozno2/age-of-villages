@@ -513,7 +513,7 @@ namespace AgeOfVillages.View
         static readonly string[] SolidPanels =
         {
             "build-dock", "minimap", "hero-panel", "army-column", "shop-panel", "town-drawer", "team-calls", "score-header", "resource-strip",
-            "stats-board", TownPlanPanel.PanelName, PathPicker.RegionName, BuildBoardHud.WindowName, DeepRacesHud.WindowName, StreamBoard.WindowName, "scoreboard", WellsBar.RowName,
+            "stats-board", TownPlanPanel.PanelName, PathPicker.RegionName, BuildBoardHud.WindowName, DeepRacesHud.WindowName, LastStandHud.WindowName, StreamBoard.WindowName, "scoreboard", WellsBar.RowName,
         };
         readonly List<VisualElement> solid = new List<VisualElement>();
         VisualElement solidRoot;

@@ -251,6 +251,7 @@ namespace AgeOfVillages.View
                 new TestHud(), // the testing map: change its people, faction and map, and its debug log
                 new BuildBoardHud(), // the core game: the build board and its glowing button (owner, 24 Dec)
                 new DeepRacesHud(), // the core game: the Glacians' gallery, the Hag Covens' bargains
+                new LastStandHud(), // and the powers of Death March
                 new PriorityMarks(), // the core game: a star over the buildings marked Priority (owner, 24 Dec)
                 new SoundSign(), // M, - and =: the sound is off, or the new volume
                 new HouseRulesHud(), // house rules: their row, the marks and sacks in the world; hidden without any

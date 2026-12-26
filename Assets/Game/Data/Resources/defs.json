@@ -3541,7 +3541,7 @@
         {"id": "tower", "amount": 0, "title": "A tower down", "text": "Their tower on the {trail} fell. Each of their towers down lets your soldiers for that trail start one tower farther forward, beside your own. Burn their Town Hall to win."},
         {"id": "spent", "amount": 30, "title": "Running dry", "text": "Your {building} is nearly dug out. Open the next one before it is empty: the small map shows where there is more."},
         {"id": "noon", "amount": 0, "title": "High Noon", "text": "From now on soldiers hit harder and walk faster every minute, and towers and halls get softer. If you have saved an attack, this is what for."},
-        {"id": "marchsoon", "amount": 1800, "title": "Night is coming", "text": "In three minutes the Death March begins: no towers, no armour, and every hit grows until a Town Hall falls. Have your soldiers on the road by then."}
+        {"id": "marchsoon", "amount": 1800, "title": "Night is coming", "text": "In three minutes the Death March begins: no towers, no armour, and every hit grows until a Town Hall falls. Save up for it: a Last Stand button will offer your people's two strongest powers."}
       ],
       "lessons": [
         {"id": "first", "name": "The first match", "race": "human", "faction": "ironhorse", "idea": "From the first camp to the last tower.", "learn": "Start here. A real match against a slow rival, that shows you where to build and why. You can leave the list whenever you like.", "weak": "", "chapters": [
@@ -3593,7 +3593,7 @@
             {"kind": "kinds", "what": "", "amount": 4, "title": "An army of many kinds", "text": "Tough ones in front, shooters behind, something that breaks walls, somebody who heals. A second building of the same kind costs half as much again and you can have three, so mix. Magic soldiers need a Generator close by.", "near": "sheriff", "side": "front"},
             {"kind": "wall", "what": "", "amount": 1, "title": "A wall round the town", "text": "On the town board, in the Town tab: one wall round everything, with gates for your own people. Broken pieces and buildings are repaired from the same board.", "point": "board-level-townwall|board-tab-town|board-open"},
             {"kind": "noon", "what": "", "amount": 1, "title": "High Noon, minute 25", "text": "For ten minutes soldiers hit harder and walk faster, a little more every minute, and towers and halls get softer. Save your big attack for it."},
-            {"kind": "march", "what": "", "amount": 1, "title": "Death March, minute 45", "text": "Night falls. Towers are chained, no armour counts and every hit grows until a Town Hall falls. Do not sit and wait for it."},
+            {"kind": "march", "what": "", "amount": 1, "title": "Death March, minute 45", "text": "Night falls. Towers are chained, no armour counts and every hit grows until a Town Hall falls. The Last Stand button now sells your people's two strongest powers: spend everything you have saved."},
             {"kind": "win", "what": "", "amount": 1, "title": "Burn their Town Hall", "text": "Three towers down on one trail opens the road. Walls and gates stand in the way: wagons and cannons first."}
           ]}]},
         {"id": "grow", "name": "Grow first", "race": "human", "faction": "openrange", "idea": "More people early means more of everything later.", "learn": "Humans have no special rule, so their town has to do it: beds, helpers and trade before soldiers.", "weak": "An early attack. Keep one Watchtower on the trail they use.", "chapters": [

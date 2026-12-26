@@ -237,6 +237,7 @@ namespace AgeOfVillages.View
                     // What the news tells both sides is heard everywhere, the rival's softer.
                     case HouseRuleEventKind.BoardStrike: Add(into, tuning.AbilityOf(BuildBoard.Striker(s, d, e.Player)?.id, ""), at, true, 3621, far); break;
                     case HouseRuleEventKind.Stampede: Add(into, Sound.Stampede, at, true, 3622, far); break;
+                    case HouseRuleEventKind.LastStand: Add(into, StandSound(StreamRaces.Of(s, d, e.Player), e.Gold == 1), at, true, 3634, far); break;
                     case HouseRuleEventKind.GalleryOpen: Add(into, Sound.IceCrack, at, true, 3626, far); break;
                     // Only the player's own business.
                     case HouseRuleEventKind.BargainOffered: if (ours) Add(into, Sound.BargainOffered, at, true, 3627); break;
@@ -247,6 +248,20 @@ namespace AgeOfVillages.View
                     case HouseRuleEventKind.ItemFired: Add(into, Sound.ItemFired, at, false, 3632); break;
                     case HouseRuleEventKind.GalleryUp: Add(into, Sound.IceCrack, at, false, 3633, 0.5f); break;
                 }
+            }
+        }
+
+        // The powers of Death March, by the people that uses them: the soldiers' power as it is bought, the spell as it is cast.
+        static Sound StandSound(string race, bool spell)
+        {
+            switch (race)
+            {
+                case StreamRaces.Orc: return spell ? Sound.Stampede : Sound.Drums;
+                case StreamRaces.Elf: return spell ? Sound.TreeFall : Sound.AbilityAmbush;
+                case StreamRaces.Glacian: return Sound.IceCrack;
+                case StreamRaces.AncientElf: return spell ? Sound.Thunder : Sound.AbilityChain;
+                case StreamRaces.Hag: return spell ? Sound.BargainDue : Sound.Turns;
+                default: return spell ? Sound.TrainWhistle : Sound.Dynamite;
             }
         }
 
