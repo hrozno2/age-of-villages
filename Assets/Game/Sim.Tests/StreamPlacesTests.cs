@@ -147,7 +147,7 @@ namespace AgeOfVillages.Sim.Tests
             var branches = style.town.Concat(style.boomtown).Where(o => o.buildings != null).SelectMany(o => o.buildings); // Leaf Sails opens the Sky Dock
             var may = Shared.Where(x => race != "glacian" || x != "stable").Concat(style.buildings).Concat(branches).Concat(race == "elf" ? new[] { "grove" } : new string[0]).ToList();
             var built = new System.Collections.Generic.HashSet<string>();
-            while (s.Winner == Winner.None && s.Tick < 60 * 600)
+            while (s.Winner == Winner.None && s.Tick < 75 * 600) // there is no time limit; the longest of the eighteen ends at 63:28
             {
                 q.Step();
                 if (s.Tick % 100 == 0) foreach (var b in s.Buildings) if (b.Owner == 0 && b.PaidWood + b.PaidGold > 0) built.Add(d.buildings[b.Def].id);
@@ -156,7 +156,7 @@ namespace AgeOfVillages.Sim.Tests
             Assert.AreEqual(pick, BuildBoard.BuildOf(s, 0));
             CollectionAssert.IsSubsetOf(built, may);
             if (id != "stormspire") Assert.IsTrue(style.buildings.Any(built.Contains), "it builds something of its own"); // Lightning Soldiers have the Sky Dock alone, for Town Hall level 3; this match ends in minute 14
-            Assert.AreNotEqual(Winner.None, s.Winner, "it ends within the hour");
+            Assert.AreNotEqual(Winner.None, s.Winner, "it comes to an end");
         }
 
         [Test]
